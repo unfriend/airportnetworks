@@ -1,0 +1,260 @@
+{
+ "v": 1,
+ "label": "drift: one pretend person for 8 minutes, the tick read each minute, by hand only",
+ "need": "ar",
+ "view": "asis",
+ "limit": 900,
+ "ttl": 1800,
+ "with": {
+  "occl": "off",
+  "auto": false,
+  "hz": 120,
+  "fps": false,
+  "fov": "story",
+  "bodies": true,
+  "people": false,
+  "cards": "fixed"
+ },
+ "steps": [
+  {
+   "cmd": "report"
+  },
+  {
+   "cmd": "room",
+   "do": "home",
+   "label": "the shell's Stories screen, no story"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "idle",
+   "sec": 30
+  },
+  {
+   "cmd": "peer",
+   "do": "make",
+   "label": "a bench room from the relay, its second member in the page"
+  },
+  {
+   "cmd": "room",
+   "do": "join",
+   "all": false,
+   "label": "join from the Stories screen"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "welcomed",
+   "sec": 20
+  },
+  {
+   "cmd": "room",
+   "do": "calibrate",
+   "sec": 20,
+   "soft": true,
+   "label": "the owner's two spots, touched by the pretend hand (SPEC 32.10)"
+  },
+  {
+   "cmd": "room",
+   "do": "calibrate",
+   "by": "spots",
+   "soft": true,
+   "label": "the bench's spots, if the hand did not line it up"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "aligned",
+   "sec": 10,
+   "label": "lined up: nobody is drawn in a room that is not"
+  },
+  {
+   "cmd": "peer",
+   "do": "at",
+   "story": "hello",
+   "id": "c1",
+   "label": "a circle of hello written at the head"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "story",
+   "sec": 60
+  },
+  {
+   "cmd": "room",
+   "do": "check",
+   "want": {
+    "story": "hello",
+    "mine": "c1"
+   },
+   "label": "hello at its circle, the headset at it"
+  },
+  {
+   "cmd": "wait",
+   "sec": 5
+  },
+  {
+   "cmd": "measure",
+   "sec": 20,
+   "name": "0 people: hello at its circle"
+  },
+  {
+   "cmd": "peer",
+   "do": "crowd",
+   "n": 1,
+   "layout": "front",
+   "mine": 1,
+   "walk": 0,
+   "here": 0,
+   "seed": 1,
+   "label": "one person, standing still: does the tick grow with time alone?"
+  },
+  {
+   "cmd": "room",
+   "do": "people",
+   "sec": 5,
+   "label": "one person, minute 0: the tick's steps"
+  },
+  {
+   "cmd": "measure",
+   "sec": 10,
+   "name": "one person, minute 0"
+  },
+  {
+   "cmd": "wait",
+   "sec": 40
+  },
+  {
+   "cmd": "room",
+   "do": "people",
+   "sec": 5,
+   "label": "one person, minute 1: the tick's steps"
+  },
+  {
+   "cmd": "measure",
+   "sec": 10,
+   "name": "one person, minute 1"
+  },
+  {
+   "cmd": "wait",
+   "sec": 40
+  },
+  {
+   "cmd": "room",
+   "do": "people",
+   "sec": 5,
+   "label": "one person, minute 2: the tick's steps"
+  },
+  {
+   "cmd": "measure",
+   "sec": 10,
+   "name": "one person, minute 2"
+  },
+  {
+   "cmd": "wait",
+   "sec": 40
+  },
+  {
+   "cmd": "room",
+   "do": "people",
+   "sec": 5,
+   "label": "one person, minute 3: the tick's steps"
+  },
+  {
+   "cmd": "measure",
+   "sec": 10,
+   "name": "one person, minute 3"
+  },
+  {
+   "cmd": "wait",
+   "sec": 40
+  },
+  {
+   "cmd": "room",
+   "do": "people",
+   "sec": 5,
+   "label": "one person, minute 4: the tick's steps"
+  },
+  {
+   "cmd": "measure",
+   "sec": 10,
+   "name": "one person, minute 4"
+  },
+  {
+   "cmd": "wait",
+   "sec": 40
+  },
+  {
+   "cmd": "room",
+   "do": "people",
+   "sec": 5,
+   "label": "one person, minute 5: the tick's steps"
+  },
+  {
+   "cmd": "measure",
+   "sec": 10,
+   "name": "one person, minute 5"
+  },
+  {
+   "cmd": "wait",
+   "sec": 40
+  },
+  {
+   "cmd": "room",
+   "do": "people",
+   "sec": 5,
+   "label": "one person, minute 6: the tick's steps"
+  },
+  {
+   "cmd": "measure",
+   "sec": 10,
+   "name": "one person, minute 6"
+  },
+  {
+   "cmd": "wait",
+   "sec": 40
+  },
+  {
+   "cmd": "room",
+   "do": "people",
+   "sec": 5,
+   "label": "one person, minute 7: the tick's steps"
+  },
+  {
+   "cmd": "measure",
+   "sec": 10,
+   "name": "one person, minute 7"
+  },
+  {
+   "cmd": "wait",
+   "sec": 40
+  },
+  {
+   "cmd": "peer",
+   "do": "crowd",
+   "n": 0
+  },
+  {
+   "cmd": "wait",
+   "sec": 5
+  },
+  {
+   "cmd": "measure",
+   "sec": 20,
+   "name": "0 people again"
+  },
+  {
+   "cmd": "peer",
+   "do": "clear"
+  },
+  {
+   "cmd": "room",
+   "do": "leave"
+  },
+  {
+   "cmd": "room",
+   "do": "clean"
+  }
+ ]
+}

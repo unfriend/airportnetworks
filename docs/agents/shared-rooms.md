@@ -47,50 +47,50 @@
   - 1458: The menu: Circles tab and the keypad (2.7 KB)
   - 1485: The menu: Debug tab (3.6 KB)
   - 1520: Limited and full menus (7.6 KB)
-- 1595: Drawing people, and the room's running costs (10.4 KB)
-  - 1613: A room's running costs cut (v222) (5.7 KB)
-  - 1669: The headset tick and its profile (v252) (1.5 KB)
-  - 1686: The menu's hover (0.8 KB)
-  - 1696: Other people in a headset (0.9 KB)
-- 1710: People's bodies (10.1 KB)
-  - 1777: A story's own figures (3.1 KB)
-- 1808: At a station: the scene, the panel and the first question (5.2 KB)
-  - 1845: No Stories screen in a shared room (1.2 KB)
-  - 1861: The question the menu asks in VR (0.3 KB)
-- 1867: The room's floor, the shared space and calibration (34.3 KB)
-  - 1894: Floor spots (4.1 KB)
-  - 1938: The shared space (3.3 KB)
-  - 1973: Standby with the shared space in use (2.0 KB)
-  - 1993: Off and on again (2.6 KB)
-  - 2021: The browser's store of saved anchors can be full (0.9 KB)
-  - 2036: Calibrating (1.5 KB)
-  - 2054: Areas: more tape crosses in one room (6.8 KB)
-  - 2119: Places: a calibration kept per room (10.6 KB)
-- 2223: The explore view and others' moves (4.1 KB)
-  - 2234: Others' moves, smooth (3.1 KB)
-- 2267: The relay (25.0 KB)
-  - 2305: Updating a room (8.7 KB)
-  - 2390: The relay's password (2.8 KB)
-  - 2420: The studio's scenes on the relay (4.7 KB)
-  - 2467: The studio's scenes in R2 (5.1 KB)
-- 2518: How a story hooks into the room (13.7 KB)
-  - 2530: The hooks every story keeps (6.3 KB)
-  - 2599: The pointer, grab, begin and update lines (2.3 KB)
-  - 2631: The lines that changed in v145, and the idle frame (4.6 KB)
-- 2680: What stories share (15.4 KB)
-  - 2685: What each story shares (10.9 KB)
-  - 2713: The cell story's shared networks (1.7 KB)
-  - 2731: Rules that matter most (1.5 KB)
-  - 2757: Testing and what is not confirmed on headsets (1.3 KB)
-- 2772: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 2809: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 2825: The wire and who hears whom (3.3 KB)
-  - 2859: Sending, hearing and voices (4.0 KB)
-  - 2900: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 2956: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 2964: The bridge and the relay (v126) (3.6 KB)
-  - 2999: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 3073: From CLAUDE.md (2.0 KB)
+- 1595: Drawing people, and the room's running costs (12.6 KB)
+  - 1613: A room's running costs cut (v222) (7.9 KB)
+  - 1688: The headset tick and its profile (v252) (1.5 KB)
+  - 1705: The menu's hover (0.8 KB)
+  - 1715: Other people in a headset (0.9 KB)
+- 1729: People's bodies (13.0 KB)
+  - 1823: A story's own figures (3.2 KB)
+- 1855: At a station: the scene, the panel and the first question (5.2 KB)
+  - 1892: No Stories screen in a shared room (1.2 KB)
+  - 1908: The question the menu asks in VR (0.3 KB)
+- 1914: The room's floor, the shared space and calibration (34.3 KB)
+  - 1941: Floor spots (4.1 KB)
+  - 1985: The shared space (3.3 KB)
+  - 2020: Standby with the shared space in use (2.0 KB)
+  - 2040: Off and on again (2.6 KB)
+  - 2068: The browser's store of saved anchors can be full (0.9 KB)
+  - 2083: Calibrating (1.5 KB)
+  - 2101: Areas: more tape crosses in one room (6.8 KB)
+  - 2166: Places: a calibration kept per room (10.6 KB)
+- 2270: The explore view and others' moves (4.1 KB)
+  - 2281: Others' moves, smooth (3.1 KB)
+- 2314: The relay (25.0 KB)
+  - 2352: Updating a room (8.7 KB)
+  - 2437: The relay's password (2.8 KB)
+  - 2467: The studio's scenes on the relay (4.7 KB)
+  - 2514: The studio's scenes in R2 (5.1 KB)
+- 2565: How a story hooks into the room (13.7 KB)
+  - 2577: The hooks every story keeps (6.3 KB)
+  - 2646: The pointer, grab, begin and update lines (2.3 KB)
+  - 2678: The lines that changed in v145, and the idle frame (4.6 KB)
+- 2727: What stories share (15.4 KB)
+  - 2732: What each story shares (10.9 KB)
+  - 2760: The cell story's shared networks (1.7 KB)
+  - 2778: Rules that matter most (1.5 KB)
+  - 2804: Testing and what is not confirmed on headsets (1.3 KB)
+- 2819: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 2856: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 2872: The wire and who hears whom (3.3 KB)
+  - 2906: Sending, hearing and voices (4.0 KB)
+  - 2947: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 3003: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 3011: The bridge and the relay (v126) (3.6 KB)
+  - 3046: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3120: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -1656,15 +1656,34 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
     and when the packages' index arrives or changes (`HOST.listRev`, checked by the pump in a room), so a station whose
     story or miniature was not known yet gets its icon then (before, only the next change of the room's keys built it).
   - People's bodies out of view (`eyeCones`, `bodySeen`, `EYEC`; `bodies.js` `I.unseen`): in a headset's own session,
-    lined up, with this frame's viewer pose, each eye's view is a cone from the frame's own `views` (its pose in room
-    coordinates through `R.mi`, its half-angle the corner of its projection plus 5 degrees); a person's body is a sphere of
-    1.6 m round a point 0.7 m under their head. A body in no eye's cone is neither solved nor drawn: `addTo` only samples
-    its standing height (`eyeStep`, so its size comes out as if drawn) and marks it `away`; the frame it is seen again is a
-    jump (feet planted under it, hands where they are). Never culled: a camera (camera mode), a spaceship flying, the
-    goggles on, an unusual projection (not a plain perspective, or a cone whose half-angle with the margin reaches 162
-    degrees, `0.9 * PI`), more than four views, your own body, a story's figures. The Statistics panel's triangles and
-    draw calls and the debug hook's `HOST.bodies.stats()` count only the bodies drawn, so they fall while people are out
-    of view. Untested on a headset: whether a body ever pops in at the edge of the view on a real Quest.
+    lined up, with this frame's viewer pose, each eye's view is its four sides: planes through the eye from the frame's
+    own `views` (its pose in room coordinates through `R.mi`; each side's tangent from its projection, `(1 ± e[8]) / e[0]`
+    and `(1 ± e[9]) / e[5]`, its angle widened by 5 degrees, `EYEC.margin`, which also covers a glow's spread on the screen,
+    at most `0.055` of its distance, about 3 degrees). A person's body is a vertical capsule round their drawn head's
+    vertical (`o.e.p`), radius 1.1 m (`EYEC.r`), from 5 cm under the floor to 0.3 m over the head (`EYEC.low`,
+    `EYEC.top`); it is out of an eye's view when both its ends lie further than the radius outside one of that eye's sides
+    (a convex capsule, so it is then wholly outside). v299, after the Quest's crowd (40 in a ring drew 28 bodies of which
+    14 were in view): until then a cone round each eye's diagonal and a ball of 1.6 m round a point 0.7 m under the
+    head, which at 2 m widened the view by about 50 degrees. Now 18 of 40 in the ring here (the investigation's count
+    with the eyes' own matrices: 20 of 40, 14 really in view; 27 of 60, 18). The bound: every vertex of a posed body,
+    every glow's middle and every corner of a pool of light at its boots lies inside the capsule with 0.1 m or more to
+    spare over about 30,000 random poses (eyes 0.9 to 2.1 m, looking up and down to 60 degrees, grips anywhere within
+    and beyond reach, rays, walking, gliding, jumps; the widest, 1.0 m from the head's vertical, a pool of light with the
+    person looking at their feet; `tools/studio/test-ik.mjs` checks 5 cm on its own 200 poses with eyes from 0.3 m, a
+    person crouching, kneeling or sitting on the floor too, and reads the numbers out of `shared.js` and `bodies.js`;
+    the nearest there 15.9 cm inside, and 37 cm over 400 poses with eyes of 0.15 to 1 m alone, so the bound is proven
+    for heads 0.3 m over the floor or more, not for someone lying flat), so a body cut is never one whose any part is
+    in view, and a capsule round each hand added nearly nothing. A body in no eye's view is neither solved nor drawn: `addTo` only samples its standing
+    height (`eyeStep`, so its size comes out as if drawn) and marks it `away`; the frame it is seen again is a jump (feet
+    planted under it, hands where they are): with the tighter test that frame comes nearer the edge of the view (still
+    outside it by the margin and the capsule's spare), so a walker or someone half turned may be seen standing at rest
+    a moment sooner after you turn to them than before. Never culled: a camera (camera mode), a spaceship flying, the
+    goggles on, an unusual projection (not a plain perspective, or a side whose widened half-angle reaches 89 degrees,
+    `EYEC.max`), more than four views, your own body, a story's figures. The Statistics panel's triangles and draw
+    calls and the debug hook's `HOST.bodies.stats()` count only the bodies drawn, so they fall while people are out of
+    view. The smoke test's `bodies` block: a person behind and one 3 m to the side not drawn (the old cone drew the
+    latter), one ahead drawn, one beside the view whose hand reaches into it drawn. Untested on a headset: whether a
+    body ever pops in at the edge of the view on a real Quest.
 
 ### The headset tick and its profile (v252)
 
@@ -1747,10 +1766,11 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
       `o.hands[i].visible` (a hand drawn: a ball, or a body's own, both of them) and adds `o.asBody`.
   - One draw for every body: the mannequin's geometry instanced (`InstancedBufferGeometry`, a person an instance, at
     most 65 since v296: the overlay's 64 and your own; 49 before), each person's 23 bones solved on their own skeleton and written into a
-    float `DataTexture` (70 x 65 texels of four floats since v296, 70 x 49 before: a row a person, three texels a bone, the rows of its matrix
-    with the room's frame and the bind pose folded in, then the figure's look, v173; sent each frame a body shows, since
-    v296 only as many rows as are in use, a multiple of 16: 17 KB for up to 16 bodies, 71 KB for 49 to 65; before, the
-    whole 54 KB every frame), an instance's row, colour, scan phase, self flag and floor height as attributes. The design's
+    float `DataTexture` (69 x 65 texels of four floats since v299: a row a person, three texels a bone, the rows of its
+    matrix with the room's frame and the bind pose folded in; 70 x 65 in v296 and 70 x 49 before, the row's last texel
+    the figure's look, v173, an instance attribute since v299; sent each frame a body shows, since v296 only as many rows
+    as are in use, a multiple of 16: 17 KB for up to 16 bodies, 70 KB for 49 to 65; before, the whole 54 KB every frame),
+    an instance's row, colour, scan phase, self flag and floor height as attributes, and its look (`aLook`, v299). The design's
     SHADING and HALO blocks are kept as they were; only the TRANSFORM block is the app's (the bone's matrix read from
     the texture).
     - The glows (camera-facing soft spots along the lights and the floor pools, additive, no depth written) are the
@@ -1759,6 +1779,32 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
       "People's bodies"). The two meshes hang in the overlay root (the reference space): others' bones go through the
       room's frame (`R.m`), yours not. Nothing is made a frame (V8 still boxes some numbers: about 1 to 2 KB a body a
       frame measured in Node); about 0.02 ms a person a frame to pose and write on the test machine.
+    - What a crowd costs (v299; the Quest 3's first crowd, `tools/bench/SPEC.md` 33.9): drawing the others,
+      `drawPeople` with their bodies (the tick's *overlay: room, people, bodies*), cost 3.08 ms a frame of script for 40
+      in front and 4.50 ms for 60 on v296, and the GPU went from 46 % busy (40 as heads and hands) to 73 % (40 bodies, 144k
+      triangles an eye). About three quarters of the script is the solve (`ik.js` `solve`, once a frame for each body in
+      view, never once an eye). v299 cut what drew the same picture, bit for bit (the bones' texture compared over 4,800
+      frames of 40 people in front, 3,600 of 60 and 3,600 of 40 in a ring, and the pixels of 40 and 60 people and of a
+      story's set with every look: not a float and not a pixel apart):
+      - `ik.js`: each bone's local turn worked out in a scratch quaternion and set once (each change of a three.js
+        quaternion recomputed the bone's Euler `.rotation`, a quarter of a solve, three times a bone); the parts placed by
+        `fk` and those carried at rest listed once on the rig (`fkParts`, `atRest`: no regular expression a part a frame);
+        the parts' turns at rest in the world kept on the rig (`rig.rwq`), made again only when its frame turns (never for
+        a body; the studio's puppet when moved).
+      - `bodies.js`: a figure's bones' quaternions update no Euler angles (`_onChange` a no-op: the skeletons are never
+        drawn and nothing reads their `.rotation`); the shoulders read from the matrices the solve has just made
+        (`setFromMatrixPosition`, not `getWorldPosition`, which made both chains' matrices again); the look an instance
+        attribute (one texture read fewer at each vertex of both draws and both eyes: 418,000 fewer a frame at 40).
+      - `shared.js`: the view test above (bodies out of view in a ring: 26 to 18 of 40 here, 37 to 32 of 60).
+      Headless (this machine, a pretend Quest, `relay/crowd.mjs`'s people fed each frame, the tick's profile, two runs
+      each): *overlay* 0.94 to 1.08 ms a frame for 40 in front before, 0.75 to 0.86 after; 60 in front 1.43 to 1.50, then
+      1.00 to 1.04; 40 in a ring 0.74 to 0.92, then 0.44 to 0.56; 60 in a ring 1.08 to 1.16, then 0.68 to 0.73. In Node
+      the posing alone of 40 is 34 % cheaper (0.83 to 0.55 ms), of 60 17 % (1.24 to 1.03). The Quest's own figures are
+      for the next crowd run (33.9). Not done: writing each row straight from the solver's world turns (skips the local
+      quaternions, `updateMatrixWorld` and the row's multiply; about 1e-7 m off, not bit for bit); adding bodies nearest
+      first (12 to 31 % fewer body fragments passing the depth test here, but a Quest's GPU may reject hidden ones by
+      itself: one A/B round on the headset would decide); anything that changes the picture (posing at 60 Hz, simpler
+      far bodies, no glows far off).
     - The renderer cannot read floats in a vertex shader (`capabilities.floatVertexTextures`, WebGL1 without
       `OES_texture_float` or vertex texture units): never loaded, heads and hands (the Debug tab's row says *Bodies:
       heads only*).
@@ -1789,8 +1835,9 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
     nodes, 3 visor, 4 helmet lights, 5 torso lights, 6 arm lights, 7 leg lights, 8 boots; 511 the whole figure),
     `power` (0 to 1: every light and glow, the rim at `mix(0.25, 1, power)` and the plates at `mix(0.45, 1, power)`),
     `flash` (`[part, a]`: that part's lights towards white by 0.6 a; part 0 never), `ease` (the hands' easing, s: 0.2,
-    0 none) and `warm` (solve only: no row, not counted). They go into the row's last texel (`[hide, dark, power,
-    flash]`); the part rides in `aMat` and `aKind` (+ 4 x part), so neither shader gains an attribute.
+    0 none) and `warm` (solve only: no row, not counted). They go into the instance's `aLook` (`[hide, dark, power,
+    flash]`; until v299 the row's last texel, read by both shaders at every vertex); the part rides in `aMat` and `aKind`
+    (+ 4 x part).
   - Helpers: `size(B, eye)` (a fixed size, never sampled), `grip(side, wrist, aim, out, k)` (the grip pose that puts a
     wrist there with the forearm along `aim`), `point(B, name, I, out)` (a rest point in the world after the last
     `add`: `emblem0` to `3`, `spine0` to `4`, `visor`, `chest`, `lfist`, `rfist`, `lboot`, `rboot`); `info(B).started`

@@ -544,5 +544,60 @@ function fitFrom(names, at, from) {
   ok(inShared && inMirror && wq < 0.01 && wa <= 20 && gw.every(g => g[2] < -0.37), 'a tracked hand\'s wrist made a grip (shared.js WRIST_G, the mirror\'s MIR_WRIST): the natural hold\'s grip, 5.5 cm on, the hand along it', JSON.stringify({ inShared, inMirror, wq, wa }));
 }
 
+// ---- (v299) the bodies' bound: shared.js draws or solves no person whose body lies wholly outside every eye's view
+// (bodySeen), each body taken as a vertical capsule round its drawn head's vertical (EYEC: its radius r, from low to top
+// over the head). Random poses held and moved to (eye 0.3 to 2.1 m: standing, crouching, kneeling or sitting on the
+// floor, the fix round's review; turned, looking up and down to 60 degrees, grips anywhere within and beyond reach, held,
+// dropped, swapped for rays; walking, gliding, jumps): every vertex of the body, every glow's middle and every corner of a
+// pool of light at its boots (its height aside: laid on the floor) lies inside the capsule with 5 cm or more to spare
+// (0.1 m when it was set; heads of 0.15 to 1 m alone: 37 cm). A glow spreads on the screen by at most 0.055 of its
+// distance (bodies.js), which EYEC.margin's angle covers
+{
+  const BD = globalThis.HOST.bodies, M = BD.mannequin(), SH = fs.readFileSync(path.join(ROOT, 'shared.js'), 'utf8'), BS = fs.readFileSync(path.join(ROOT, 'bodies.js'), 'utf8');
+  const m = SH.match(/const EYEC = \{ n: 0, r: ([\d.]+), low: (-?[\d.]+), top: ([\d.]+), margin: ([\d.]+) \* Math\.PI \/ 180/), spread = BS.match(/min\(aW, dist \* ([\d.]+)\)/);
+  ok(!!m && !!spread, 'bodies\' bound: shared.js\'s EYEC and bodies.js\'s glow spread found', JSON.stringify({ EYEC: !!m, spread: !!spread }));
+  if (m && spread) {
+    const [RT, LOW, TOP, MARGIN] = m.slice(1).map(Number), G = M.geometry, HG = M.halo;
+    ok(Math.atan(+spread[1]) * 180 / Math.PI < MARGIN, 'bodies\' bound: a glow\'s spread on the screen within EYEC.margin', `${(Math.atan(+spread[1]) * 180 / Math.PI).toFixed(2)}° against ${MARGIN}°`);
+    const P = G.attributes.position.array, BI = G.attributes.aBone.array, HP = HG.attributes.position.array, HB = HG.attributes.aBone.array, HK = HG.attributes.aKind.array;
+    const D = () => BD.meshes().body.material.uniforms.uBones.value.image.data;
+    const B = BD.person('bound'), q = new THREE.Quaternion(), e = new THREE.Euler();
+    const I = { head: [0, 0, 0, 0, 0, 0, 1], g: [null, null], ray: [null, null], floor: 0, toWorld: null, rgb: [1, 1, 1], self: false, dt: 1 / 72, jump: true, unseen: false };
+    const out = [0, 0, 0], at = (arr, bone, j, d) => { const o = bone * 3 * 4, x = arr[j * 3], y = arr[j * 3 + 1], z = arr[j * 3 + 2]; out[0] = d[o] * x + d[o + 1] * y + d[o + 2] * z + d[o + 3]; out[1] = d[o + 4] * x + d[o + 5] * y + d[o + 6] * z + d[o + 7]; out[2] = d[o + 8] * x + d[o + 9] * y + d[o + 10] * z + d[o + 11]; return out; };
+    let worst = -Infinity, what = '', frames = 0, pts = 0;
+    const from = [0, 0, 0];
+    for (let tr = 0; tr < 200; tr++) {
+      const eye = rr(0.3, 2.1), yaw = rr(0, 2 * Math.PI), pitch = (rnd() - 0.6) * 1.8, x = rr(-3, 3), z = rr(-3, 3), mode = rnd();
+      const hands = [0, 1].map(() => { const k = rnd(); return k < 0.15 ? null : k < 0.3 ? 'ray' : 'grip'; });
+      const gp = hands.map(() => { const r = rr(0.2, 1.2), th = rr(0, 2 * Math.PI), ph = (rnd() - 0.3) * 3; return [Math.cos(th) * Math.cos(ph) * r, Math.sin(ph) * r, Math.sin(th) * Math.cos(ph) * r]; });
+      from[0] = I.head[0]; from[2] = I.head[2];
+      const steps = mode < 0.2 ? 1 : 60 + Math.floor(rnd() * 60), speed = mode < 0.5 ? 0.8 : 1.6;
+      for (let s = 0; s < steps; s++) {
+        const u = steps === 1 ? 1 : Math.min(1, (s + 1) / 72 * speed / Math.max(0.01, Math.hypot(x - from[0], z - from[2])));
+        q.setFromEuler(e.set(pitch * Math.min(1, s / 30), yaw, 0, 'YXZ'));
+        I.head = [from[0] + (x - from[0]) * u, eye + 0.02 * Math.sin(s / 5), from[2] + (z - from[2]) * u, q.x, q.y, q.z, q.w];
+        for (let i = 0; i < 2; i++) {
+          const on = (s > steps * 0.3 && s < steps * (0.6 + 0.3 * ((tr * 7 + i * 3) % 10) / 10)) || (s <= steps * 0.3 && rnd() < 0.5) ? hands[i] : null;
+          const p = [I.head[0] + gp[i][0], I.head[1] - 0.25 + gp[i][1], I.head[2] + gp[i][2]];
+          I.g[i] = on === 'grip' ? [...p, q.x, q.y, q.z, q.w] : null;
+          I.ray[i] = on === 'ray' ? { o: new THREE.Vector3(...p), d: new THREE.Vector3(0, -0.5, -1).applyQuaternion(q) } : null;
+        }
+        I.jump = tr === 0 && s === 0;
+        BD.begin(frames * 14); BD.add(B, I); BD.end(); frames++;
+        if (s % 9 && s !== steps - 1) continue;
+        const d = D(), h = I.head, y1 = h[1] + TOP;
+        const test = (p, kind) => {
+          const ty = Math.max(LOW, Math.min(y1, p[1])), ex = Math.hypot(p[0] - h[0], p[1] - ty, p[2] - h[2]) - RT;
+          pts++; if (ex > worst) { worst = ex; what = `${kind}, eye ${eye.toFixed(2)}, pitch ${pitch.toFixed(2)}, hands ${hands.join('/')}`; }
+        };
+        for (let j = 0; j < G.attributes.position.count; j++) test(at(P, BI[j], j, d), 'a vertex');
+        for (let j = 0; j < HG.attributes.position.count; j++) { const kind = HK[j] % 4 > 1.5; const p = at(HP, HB[j], j, d); if (kind) p[1] = 0.004; test(p, kind ? 'a pool of light' : 'a glow'); }
+      }
+    }
+    console.log(`the bodies' bound: ${frames} frames, ${pts} points, the nearest to the capsule's edge ${(-worst * 100).toFixed(1)} cm inside (${what})`);
+    ok(worst <= -0.05, 'bodies\' bound (v299): every vertex, glow and pool of light of a posed body inside its capsule with 5 cm to spare', `${(worst * 100).toFixed(1)} cm (${what})`);
+  }
+}
+
 console.log(`${checks} checks, ${fails} failed (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 process.exit(fails ? 1 : 0);

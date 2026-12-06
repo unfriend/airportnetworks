@@ -1551,8 +1551,12 @@ function liveEmit(ctx, now) {
   if (lv.p.refDistance !== best.rec.r) lv.p.refDistance = best.rec.r;
   return true;
 }
+// (v299, as the shell's sound zone, index.html setP) a param's automation events cleared before it is set: .value is
+// setValueAtTime(v, currentTime), and a context that does not render (a "running" one whose clock stands still, an unworn
+// headset) keeps every one, each write walking them all. Only instant settings are written to these, so the sound is the same
+const setP = (P, v) => { P.cancelScheduledValues(0); P.value = v; };
 function setPos(n, p) {
-  try { if (n.positionX) { n.positionX.value = p.x; n.positionY.value = p.y; n.positionZ.value = p.z; } else n.setPosition(p.x, p.y, p.z); } catch (e) { /* an old engine */ }
+  try { if (n.positionX) { setP(n.positionX, p.x); setP(n.positionY, p.y); setP(n.positionZ, p.z); } else n.setPosition(p.x, p.y, p.z); } catch (e) { /* an old engine */ }
 }
 function listen(ctx, p, q) {
   const L = ctx.listener;
@@ -1560,8 +1564,8 @@ function listen(ctx, p, q) {
   _ef.set(0, 0, -1).applyQuaternion(q); _eu.set(0, 1, 0).applyQuaternion(q);
   try {
     if (L.positionX) {
-      L.positionX.value = p.x; L.positionY.value = p.y; L.positionZ.value = p.z;
-      L.forwardX.value = _ef.x; L.forwardY.value = _ef.y; L.forwardZ.value = _ef.z; L.upX.value = _eu.x; L.upY.value = _eu.y; L.upZ.value = _eu.z;
+      setP(L.positionX, p.x); setP(L.positionY, p.y); setP(L.positionZ, p.z);
+      setP(L.forwardX, _ef.x); setP(L.forwardY, _ef.y); setP(L.forwardZ, _ef.z); setP(L.upX, _eu.x); setP(L.upY, _eu.y); setP(L.upZ, _eu.z);
     } else { L.setPosition(p.x, p.y, p.z); L.setOrientation(_ef.x, _ef.y, _ef.z, _eu.x, _eu.y, _eu.z); }
   } catch (e) { /* an old engine */ }
 }

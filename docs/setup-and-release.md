@@ -6,7 +6,7 @@ version, and undo one. Start with [HANDOVER.md](../HANDOVER.md). [AGENTS.md](../
 *checked 22 October 2026* were read from GitHub or the live site on that day.
 
 <!-- state (tools/release.mjs) -->
-The current release is `networks-v298` (shell 298), the room format `networks-65`, released 6 December 2026. (Written by `node tools/release.mjs`, checked by its `--check`.)
+The current release is `networks-v299` (shell 299), the room format `networks-65`, released 6 December 2026. (Written by `node tools/release.mjs`, checked by its `--check`.)
 <!-- /state -->
 
 ## 1. Setting up a machine

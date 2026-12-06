@@ -572,14 +572,19 @@
     if (k !== 1) { for (const [q, b] of d.tune) q.value = b * k; d.k = k; }
     return d;
   }
-  // a drone follows what it is asked for, smoothly (0.08 s), changed only where it changed (few automation events)
+  // a drone follows what it is asked for, smoothly (0.08 s), changed only where it changed (few automation events). (v299,
+  // as Talk's voices, shared.js talkTo: each glide clears the param's events from t on first, t the context's time now, so
+  // a "running" context whose clock stands still, an unworn headset, never piles them up as a robot moves; while the clock
+  // runs there are none from t on but this frame's own, which the new glide replaced anyway: the same sound. Only
+  // droneOff schedules ahead, on a drone no longer followed)
+  const follow = (P, v, t, k) => { P.cancelScheduledValues(t); P.setTargetAtTime(v, t, k); };
   function droneFollow(d, o, t) {
     const gn = clamp(o.gain == null ? 1 : +o.gain || 0, 0, 2), k = clamp(+o.pitch || 1, 0.25, 4);
-    if (Math.abs(gn - d.gn) > 0.004) { d.lv.gain.setTargetAtTime(gn, t, d.gn ? 0.08 : 0.1); d.gn = gn; }
-    if (Math.abs(k - d.k) > 0.002) { for (const [q, b] of d.tune) q.setTargetAtTime(b * k, t, 0.08); d.k = k; }
+    if (Math.abs(gn - d.gn) > 0.004) { follow(d.lv.gain, gn, t, d.gn ? 0.08 : 0.1); d.gn = gn; }
+    if (Math.abs(k - d.k) > 0.002) { for (const [q, b] of d.tune) follow(q, b * k, t, 0.08); d.k = k; }
     if (d.sp && o.at && d.p.positionX && (!d.at || Math.hypot(o.at[0] - d.at[0], o.at[1] - d.at[1], o.at[2] - d.at[2]) > 0.01)) {
-      d.p.positionX.setTargetAtTime(o.at[0], t, 0.08); d.p.positionY.setTargetAtTime(o.at[1], t, 0.08); d.p.positionZ.setTargetAtTime(o.at[2], t, 0.08); d.at = o.at.slice();
-    } else if (!d.sp && d.p && d.p.pan && o.pan != null && Math.abs(o.pan - d.pan) > 0.01) { d.p.pan.setTargetAtTime(clamp(+o.pan || 0, -1, 1), t, 0.08); d.pan = +o.pan || 0; }
+      follow(d.p.positionX, o.at[0], t, 0.08); follow(d.p.positionY, o.at[1], t, 0.08); follow(d.p.positionZ, o.at[2], t, 0.08); d.at = o.at.slice();
+    } else if (!d.sp && d.p && d.p.pan && o.pan != null && Math.abs(o.pan - d.pan) > 0.01) { follow(d.p.pan, clamp(+o.pan || 0, -1, 1), t, 0.08); d.pan = +o.pan || 0; }
   }
   function droneOff(d, t, secs) {
     try {
@@ -870,16 +875,19 @@
       }
       prune(c);
     }
-    // the listener at your head (a headset's frame; the reference space's coordinates), or back at the origin
+    // the listener at your head (a headset's frame; the reference space's coordinates), or back at the origin. (v299, as the
+    // shell's sound zone, index.html setP: each param's automation events cleared before it is set, so a context that does
+    // not render never piles them up; only instant settings are written to the listener, so the sound is the same)
+    const setP = (P, v) => { P.cancelScheduledValues(0); P.value = v; };
     function listener() {
       const c = S.c;
       if (!c || !c.listener) return;
       const L = c.listener, h = S.head || { p: [0, 0, 0], f: [0, 0, -1], u: [0, 1, 0] };
       try {
         if (L.positionX) {
-          L.positionX.value = h.p[0]; L.positionY.value = h.p[1]; L.positionZ.value = h.p[2];
-          L.forwardX.value = h.f[0]; L.forwardY.value = h.f[1]; L.forwardZ.value = h.f[2];
-          L.upX.value = h.u[0]; L.upY.value = h.u[1]; L.upZ.value = h.u[2];
+          setP(L.positionX, h.p[0]); setP(L.positionY, h.p[1]); setP(L.positionZ, h.p[2]);
+          setP(L.forwardX, h.f[0]); setP(L.forwardY, h.f[1]); setP(L.forwardZ, h.f[2]);
+          setP(L.upX, h.u[0]); setP(L.upY, h.u[1]); setP(L.upZ, h.u[2]);
         } else { L.setPosition(h.p[0], h.p[1], h.p[2]); L.setOrientation(h.f[0], h.f[1], h.f[2], h.u[0], h.u[1], h.u[2]); }
       } catch (e) { /* an old engine: the listener stays */ }
     }

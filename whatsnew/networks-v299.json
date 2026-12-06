@@ -1,0 +1,17 @@
+{
+  "version": "networks-v299",
+  "date": "2026-12-06",
+  "new": [
+    "A headset in a shared room no longer gets slower minute by minute. The sound that follows you round the room kept a growing list each time it moved; it now starts the list afresh.",
+    "The same fix for talking in a room, the studio's sound emitters and the moving sound effects.",
+    "Other people's bodies cost less to draw, and people who are out of view are skipped more exactly. They look the same."
+  ],
+  "test": [
+    "Stand at a circle in a shared room for ten minutes: the frame rate should stay the same throughout.",
+    "With many people in a room, turn round: bodies should be there as soon as you look at them, with no popping in at the edge of the view."
+  ],
+  "untested": [
+    "The fix has been measured only on a page so far; the headset's drift and crowd runs follow.",
+    "The sound should be unchanged (the renders are identical), but it is unheard."
+  ]
+}

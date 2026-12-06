@@ -7148,7 +7148,8 @@ function makeIK(THREE) {
     const eye = rp.head.clone().addScaledVector(up, above);
     const track = {};
     for (const p of parts) track[p] = /[[\].:/]/.test(bones[p].name) || !bones[p].name ? bones[p].uuid : bones[p].name;
-    const rig = { ok: true, root, bones, parts, PAR, spines, chest, rest, rp, rq, rs, up, left, fwd, limbs, eye, track };
+    const fkParts = parts.filter(p => p !== 'hips' && !LIMB_RE.test(p) && p !== 'headtop'), atRest = parts.map(p => p === 'headtop' || TOE_RE.test(p));
+    const rig = { ok: true, root, bones, parts, PAR, spines, chest, rest, rp, rq, rs, up, left, fwd, limbs, eye, track, fkParts, atRest };
     rig.toRest = () => { for (const p of parts) { const b = bones[p], r = rest[p]; b.position.copy(r.p); b.quaternion.copy(r.q); b.scale.setScalar(r.s); } };
     return rig;
   }
@@ -7381,9 +7382,10 @@ function makeIK(THREE) {
     }
     return { ok: true, v: 1, setup, s: k, floor: r4(floor), map: Object.assign({}, use), cal };
   }
-  const F0 = { p: V(), q: Q(), s: 1 }, G = {}, WP = {}, WQ = {}, WS = {}, RWQ = {};
+  const F0 = { p: V(), q: Q(), s: 1 }, G = {}, WP = {}, WQ = {}, WS = {};
+  let RWQ = null;
   for (const s of Object.keys(SLOT_BONE)) G[s] = newPose();
-  for (const p of Object.keys(NAMES)) { WP[p] = V(); WQ[p] = Q(); RWQ[p] = Q(); WS[p] = 0.5; }
+  for (const p of Object.keys(NAMES)) { WP[p] = V(); WQ[p] = Q(); WS[p] = 0.5; }
   const QI = Q(), q1 = Q(), q2 = Q(), Dh = Q(), Dc = Q(), Dhd = Q(), Dn = Q(), Dq = Q(), v1 = V(), v2 = V(), v3 = V(), hip = V();
   const FW = V(), UW = V(), LW = V(), HD = V(), E = V(), UU = V(), VV = V(), HH = V(), HC = V(), PL = V(), PC = V(), KP = V(), H1 = V(), H2 = V();
   const OFF = newPose(), TG = newPose(), HAVE = {}, CHEST_TILT = 0.1, SOLVED = Object.freeze({ ok: true });
@@ -7434,7 +7436,9 @@ function makeIK(THREE) {
     if (setup === 'any' && !have.head && !have.hips) return { ok: false, why: 'Nothing tracks the head or the hips yet.' };
     const headT = !!have.head, feetT = !!(have.lfoot && have.rfoot), stepL = setup === 'head' || (setup === 'any' && !have.lfoot), stepR = setup === 'head' || (setup === 'any' && !have.rfoot);
     const F = frameOf(rig, F0), B = rig.bones, R = rig.rest;
-    for (const p of rig.parts) RWQ[p].copy(F.q).multiply(rig.rq[p]);
+    const RW = rig.rwq || (rig.rwq = { q: new T.Quaternion(NaN, NaN, NaN, NaN), of: Object.fromEntries(Object.keys(NAMES).map(p => [p, Q()])) });
+    RWQ = RW.of;
+    if (!RW.q.equals(F.q)) { for (const p of rig.parts) RWQ[p].copy(F.q).multiply(rig.rq[p]); RW.q.copy(F.q); }
     FW.copy(rig.fwd).applyQuaternion(F.q); UW.copy(rig.up).applyQuaternion(F.q); LW.copy(rig.left).applyQuaternion(F.q);
     if (headT) Dhd.copy(G.head.q).multiply(q1.copy(RWQ.head).invert());
     if (have.hips) Dh.copy(G.hips.q).multiply(q1.copy(RWQ.hips).invert());
@@ -7469,7 +7473,7 @@ function makeIK(THREE) {
     if (headT) WQ.head.copy(G.head.q); else WQ.head.copy(Dhd).multiply(RWQ.head);
     for (const s of ['lsh', 'rsh']) if (B[s]) WQ[s].copy(Dc).multiply(RWQ[s]);
     WP.hips.set(0, 0, 0); WS.hips = F.s * R.hips.s;
-    for (const p of rig.parts) if (p !== 'hips' && !LIMB_RE.test(p) && p !== 'headtop') fk(rig, p);
+    for (const p of rig.fkParts) fk(rig, p);
     if (have.hips) hip.copy(G.hips.p);
     else hip.copy(G.head.p).sub(WP.head);
     if (!have.hips && (have.lfoot || have.rfoot)) {
@@ -7505,14 +7509,15 @@ function makeIK(THREE) {
     }
     q1.copy(F.q).invert();
     B.hips.position.copy(hip).sub(F.p).applyQuaternion(q1).divideScalar(F.s);
-    B.hips.quaternion.copy(q1).multiply(WQ.hips);
-    for (const p of rig.parts) {
-      const b = B[p], r = R[p];
+    B.hips.quaternion.copy(q2.copy(q1).multiply(WQ.hips));
+    const ps = rig.parts, rest = rig.atRest;
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i], b = B[p], r = R[p];
       b.scale.setScalar(r.s);
       if (p === 'hips') continue;
       b.position.copy(r.p);
-      if (p === 'headtop' || TOE_RE.test(p)) { b.quaternion.copy(r.q); continue; }
-      b.quaternion.copy(WQ[rig.PAR[p]]).invert().multiply(WQ[p]);
+      if (rest[i]) { b.quaternion.copy(r.q); continue; }
+      b.quaternion.copy(q2.copy(WQ[rig.PAR[p]]).invert().multiply(WQ[p]));
     }
     B.hips.updateMatrixWorld(true);
     return SOLVED;
@@ -9223,8 +9228,9 @@ function liveEmit(ctx, now) {
   if (lv.p.refDistance !== best.rec.r) lv.p.refDistance = best.rec.r;
   return true;
 }
+const setP = (P, v) => { P.cancelScheduledValues(0); P.value = v; };
 function setPos(n, p) {
-  try { if (n.positionX) { n.positionX.value = p.x; n.positionY.value = p.y; n.positionZ.value = p.z; } else n.setPosition(p.x, p.y, p.z); } catch (e) {   }
+  try { if (n.positionX) { setP(n.positionX, p.x); setP(n.positionY, p.y); setP(n.positionZ, p.z); } else n.setPosition(p.x, p.y, p.z); } catch (e) {   }
 }
 function listen(ctx, p, q) {
   const L = ctx.listener;
@@ -9232,8 +9238,8 @@ function listen(ctx, p, q) {
   _ef.set(0, 0, -1).applyQuaternion(q); _eu.set(0, 1, 0).applyQuaternion(q);
   try {
     if (L.positionX) {
-      L.positionX.value = p.x; L.positionY.value = p.y; L.positionZ.value = p.z;
-      L.forwardX.value = _ef.x; L.forwardY.value = _ef.y; L.forwardZ.value = _ef.z; L.upX.value = _eu.x; L.upY.value = _eu.y; L.upZ.value = _eu.z;
+      setP(L.positionX, p.x); setP(L.positionY, p.y); setP(L.positionZ, p.z);
+      setP(L.forwardX, _ef.x); setP(L.forwardY, _ef.y); setP(L.forwardZ, _ef.z); setP(L.upX, _eu.x); setP(L.upY, _eu.y); setP(L.upZ, _eu.z);
     } else { L.setPosition(p.x, p.y, p.z); L.setOrientation(_ef.x, _ef.y, _ef.z, _eu.x, _eu.y, _eu.z); }
   } catch (e) {   }
 }
@@ -25711,7 +25717,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '07528c0ebbdfa201';
+const STUDIO_BUILD = '2a4a9e4630ad63bf';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

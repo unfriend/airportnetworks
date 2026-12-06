@@ -168,7 +168,9 @@ function makeIK(THREE) {
     // the names a clip's tracks bind by (three.js's PropertyBinding takes no . [ ] : / in a name: then the bone's uuid)
     const track = {};
     for (const p of parts) track[p] = /[[\].:/]/.test(bones[p].name) || !bones[p].name ? bones[p].uuid : bones[p].name;
-    const rig = { ok: true, root, bones, parts, PAR, spines, chest, rest, rp, rq, rs, up, left, fwd, limbs, eye, track };
+    // (made once: the parts placed by fk down the spine, and those carried along at rest; solve tests no names a frame)
+    const fkParts = parts.filter(p => p !== 'hips' && !LIMB_RE.test(p) && p !== 'headtop'), atRest = parts.map(p => p === 'headtop' || TOE_RE.test(p));
+    const rig = { ok: true, root, bones, parts, PAR, spines, chest, rest, rp, rq, rs, up, left, fwd, limbs, eye, track, fkParts, atRest };
     rig.toRest = () => { for (const p of parts) { const b = bones[p], r = rest[p]; b.position.copy(r.p); b.quaternion.copy(r.q); b.scale.setScalar(r.s); } };
     return rig;
   }
@@ -448,9 +450,10 @@ function makeIK(THREE) {
 
   // ---- solve
   // (scratch, kept between calls: one solve at a time)
-  const F0 = { p: V(), q: Q(), s: 1 }, G = {}, WP = {}, WQ = {}, WS = {}, RWQ = {};
+  const F0 = { p: V(), q: Q(), s: 1 }, G = {}, WP = {}, WQ = {}, WS = {};
+  let RWQ = null;   // (the rig's own, solve)
   for (const s of Object.keys(SLOT_BONE)) G[s] = newPose();
-  for (const p of Object.keys(NAMES)) { WP[p] = V(); WQ[p] = Q(); RWQ[p] = Q(); WS[p] = 0.5; }   // (WS: every part, a fraction from the start, so its scales are kept in place, not boxed anew)
+  for (const p of Object.keys(NAMES)) { WP[p] = V(); WQ[p] = Q(); WS[p] = 0.5; }   // (WS: every part, a fraction from the start, so its scales are kept in place, not boxed anew)
   const QI = Q(), q1 = Q(), q2 = Q(), Dh = Q(), Dc = Q(), Dhd = Q(), Dn = Q(), Dq = Q(), v1 = V(), v2 = V(), v3 = V(), hip = V();
   const FW = V(), UW = V(), LW = V(), HD = V(), E = V(), UU = V(), VV = V(), HH = V(), HC = V(), PL = V(), PC = V(), KP = V(), H1 = V(), H2 = V();
   const OFF = newPose(), TG = newPose(), HAVE = {}, CHEST_TILT = 0.1, SOLVED = Object.freeze({ ok: true });
@@ -517,7 +520,10 @@ function makeIK(THREE) {
     if (setup === 'any' && !have.head && !have.hips) return { ok: false, why: 'Nothing tracks the head or the hips yet.' };
     const headT = !!have.head, feetT = !!(have.lfoot && have.rfoot), stepL = setup === 'head' || (setup === 'any' && !have.lfoot), stepR = setup === 'head' || (setup === 'any' && !have.rfoot);
     const F = frameOf(rig, F0), B = rig.bones, R = rig.rest;
-    for (const p of rig.parts) RWQ[p].copy(F.q).multiply(rig.rq[p]);
+    // (the parts' turns at rest in the world: the rig's own, made again only when its frame turns)
+    const RW = rig.rwq || (rig.rwq = { q: new T.Quaternion(NaN, NaN, NaN, NaN), of: Object.fromEntries(Object.keys(NAMES).map(p => [p, Q()])) });
+    RWQ = RW.of;
+    if (!RW.q.equals(F.q)) { for (const p of rig.parts) RWQ[p].copy(F.q).multiply(rig.rq[p]); RW.q.copy(F.q); }
     FW.copy(rig.fwd).applyQuaternion(F.q); UW.copy(rig.up).applyQuaternion(F.q); LW.copy(rig.left).applyQuaternion(F.q);
     // the turns, as deltas from rest in the world: the head's, the hips' (from their tracker, or a heading only), the
     // chest's (from its tracker, or half way from the hips to the head), the spine's spread between them, the neck's half
@@ -561,7 +567,7 @@ function makeIK(THREE) {
     // the places down the spine from the hips at the origin; then the hips: their tracker's, else under the head so that
     // the head is where its target is
     WP.hips.set(0, 0, 0); WS.hips = F.s * R.hips.s;
-    for (const p of rig.parts) if (p !== 'hips' && !LIMB_RE.test(p) && p !== 'headtop') fk(rig, p);
+    for (const p of rig.fkParts) fk(rig, p);
     if (have.hips) hip.copy(G.hips.p);
     else hip.copy(G.head.p).sub(WP.head);
     // ('feet', and 'any' with no hips tracker: the hips lowered as far as the tracked feet need to be reached)
@@ -601,14 +607,15 @@ function makeIK(THREE) {
     // the bones' local turns (and the hips' place); the others at rest
     q1.copy(F.q).invert();
     B.hips.position.copy(hip).sub(F.p).applyQuaternion(q1).divideScalar(F.s);
-    B.hips.quaternion.copy(q1).multiply(WQ.hips);
-    for (const p of rig.parts) {
-      const b = B[p], r = R[p];
+    B.hips.quaternion.copy(q2.copy(q1).multiply(WQ.hips));   // (worked out aside, then set once: each change of a bone's quaternion updates its Euler rotation too)
+    const ps = rig.parts, rest = rig.atRest;
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i], b = B[p], r = R[p];
       b.scale.setScalar(r.s);
       if (p === 'hips') continue;
       b.position.copy(r.p);
-      if (p === 'headtop' || TOE_RE.test(p)) { b.quaternion.copy(r.q); continue; }
-      b.quaternion.copy(WQ[rig.PAR[p]]).invert().multiply(WQ[p]);
+      if (rest[i]) { b.quaternion.copy(r.q); continue; }
+      b.quaternion.copy(q2.copy(WQ[rig.PAR[p]]).invert().multiply(WQ[p]));
     }
     B.hips.updateMatrixWorld(true);
     return SOLVED;

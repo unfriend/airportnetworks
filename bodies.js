@@ -35,7 +35,7 @@
 HOST.bodies = (function () {
   'use strict';
   const T = THREE;
-  const CAP = 65;   // (the people overlay's 64, and your own; v296, until then 49: its bones' texture 70 x 65 texels at most, sent a frame only as far as the rows in use, endOf)
+  const CAP = 65;   // (the people overlay's 64, and your own; v296, until then 49: its bones' texture 69 x 65 texels at most (70 before v299), sent a frame only as far as the rows in use, endOf)
   // the parts of a figure (HOST.bodies.set: a story hides or darkens them), packed into the materials' and the halo's
   // kinds as kind + PSTRIDE * part (both only 0 to 3 of their own)
   const PARTS = { body: 0, emblem: 1, spine: 2, visor: 3, helmet: 4, torso: 5, arms: 6, legs: 7, boots: 8 }, PSTRIDE = 4;
@@ -524,9 +524,10 @@ mat4 boneOf(float row, float b) {
   vec4 r2 = texture2D(uBones, vec2((x + 2.5) / uSize.x, y));
   return mat4(r0.x, r1.x, r2.x, 0.0, r0.y, r1.y, r2.y, 0.0, r0.z, r1.z, r2.z, 0.0, r0.w, r1.w, r2.w, 1.0);
 }
-// (the row's last texel: a story's look for the figure, [hide, dark, power, flash]: bit masks over the parts, the
-// lights' strength, a part's flash as part + amount; people's [0, 0, 1, 0]. Bits without integer maths, for WebGL1)
-vec4 lookOf(float row) { return texture2D(uBones, vec2((uSize.x - 0.5) / uSize.x, (row + 0.5) / uSize.y)); }
+// (aLook, an instance's: a story's look for the figure, [hide, dark, power, flash]: bit masks over the parts, the lights'
+// strength, a part's flash as part + amount; people's [0, 0, 1, 0]. Bits without integer maths, for WebGL1. v299: an
+// attribute, where it was each row's last texel: one texture read fewer a vertex, the same numbers)
+attribute vec4 aLook;
 float bitOf(float m, float p) { return mod(floor(m / exp2(p)), 2.0); }
 float flashOf(vec4 S, float part) { float fp = floor(S.w); return fp > 0.5 && abs(part - fp) < 0.5 ? S.w - fp : 0.0; }`;
   // (aInst: the person's row, their scan's phase, 1 for your own body, the floor's height in the world; aCol their colour)
@@ -548,7 +549,7 @@ ${BONES}
 void main() {
   // (aMat: the material plus 4 times the part; the figure's look: its lights on and power, flash)
   float part = floor(aMat / 4.0);
-  vec4 S = lookOf(aInst.x);
+  vec4 S = aLook;
   vSet = vec3((1.0 - bitOf(S.y, part)) * S.z, S.z, flashOf(S, part));
   // ==== TRANSFORM (the app's: the bone's matrix from the bones' texture; the mesh hangs in the world's frame) ====
   mat4 bm = boneOf(aInst.x, aBone);
@@ -635,7 +636,7 @@ ${BONES}
 void main() {
   // (aKind: the kind plus 4 times the part; the figure's look)
   float part = floor(aKind / 4.0), kind = aKind - 4.0 * part;
-  vec4 S = lookOf(aInst.x);
+  vec4 S = aLook;
   // ==== TRANSFORM (the app's): the world place ====
   mat4 bm = boneOf(aInst.x, aBone);
   vec4 wp = modelMatrix * (bm * vec4(position, 1.0));
@@ -678,11 +679,11 @@ void main() {
   // ---------------------------------------------------------------------------------------------- the draw
   // Made the first time a body is drawn (the mannequin, its two base geometries and the calibration, shared; the people's
   // draw set: about 1 MB); then nothing is made a frame. A draw set (the people's, W.def, and a story's own, set()): its
-  // bones' texture (70 x cap floats of four: 23 bones of three texels, then the figure's look, a row a figure, sent whole
-  // each frame a body shows: 54 KB for the people's 49), its instance attributes, its two materials (the same sources,
-  // so the programs are linked once) and two instanced wrappers over the shared geometries' attributes
+  // bones' texture (69 x cap floats of four: 23 bones of three texels, a row a figure, its rows in use sent each frame a
+  // body shows), its instance attributes (the row and the rest, the colour, the look), its two materials (the same
+  // sources, so the programs are linked once) and two instanced wrappers over the shared geometries' attributes
   const W = { M: null, IK: null, def: null, t0: 0, cal0: null, eye0: 1.62, arm: 0.545, why: '', free: [] };
-  const NB = 23, TW = NB * 3 + 1;
+  const NB = 23, TW = NB * 3;
   function newSet(cap, name) {
     const M = W.M, S = { cap, n: 0, calls: { body: 0, halo: 0 }, dead: false };
     S.data = new Float32Array(TW * cap * 4);
@@ -692,15 +693,16 @@ void main() {
     // (a disposed set's wrappers and instance attributes taken again: they are never disposed, since disposing a wrapper
     // would free the shared geometries' buffers too)
     const k = W.free.findIndex(f => f.cap === cap), f = k >= 0 ? W.free.splice(k, 1)[0] : null;
-    if (f) Object.assign(S, { inst: f.inst, col: f.col, geo: f.geo });
+    if (f) Object.assign(S, { inst: f.inst, col: f.col, look: f.look, geo: f.geo });
     else {
       S.inst = new T.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(T.DynamicDrawUsage);
       S.col = new T.InstancedBufferAttribute(new Float32Array(cap * 3), 3).setUsage(T.DynamicDrawUsage);
+      S.look = new T.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(T.DynamicDrawUsage);
       const inst = g => {
         const ig = new T.InstancedBufferGeometry();
         for (const a of Object.keys(g.attributes)) ig.setAttribute(a, g.attributes[a]);
         ig.setIndex(g.index);
-        ig.setAttribute('aInst', S.inst); ig.setAttribute('aCol', S.col);
+        ig.setAttribute('aInst', S.inst); ig.setAttribute('aCol', S.col); ig.setAttribute('aLook', S.look);
         return ig;
       };
       S.geo = [inst(M.geometry), inst(M.halo)];
@@ -743,8 +745,10 @@ void main() {
     return true;
   }
   // (a new figure: the mannequin's bones under a root at the origin, at rest)
+  const NOOP = () => {};
   function figure() {
-    const M = W.M, root = new T.Group(), bs = M.bones.map(b => { const o = new T.Bone(); o.name = b.name; o.position.fromArray(b.p); return o; });
+    // (never drawn, never read by .rotation: a quaternion's change updates no Euler angles, which cost a quarter of a solve)
+    const M = W.M, root = new T.Group(), bs = M.bones.map(b => { const o = new T.Bone(); o.name = b.name; o.position.fromArray(b.p); o.quaternion._onChange(NOOP); return o; });
     M.bones.forEach((b, i) => { if (b.parent) bs[M.BI[b.parent.replace('mixamorig', '')]].add(bs[i]); });
     root.add(bs[0]); root.updateMatrixWorld(true);
     return { root, bs, rig: W.IK.rigOf(root) };
@@ -880,7 +884,7 @@ void main() {
     }
     const r = W.IK.solve(B.rig, B.cal, tg, dt, B.st);
     if (!r.ok) { W.why = r.why; return false; }
-    for (let i = 0; i < 2; i++) { B.rig.bones[i ? 'rarm' : 'larm'].getWorldPosition(B.H[i].sh); B.H[i].shOK = true; }
+    for (let i = 0; i < 2; i++) { B.H[i].sh.setFromMatrixPosition(B.rig.bones[i ? 'rarm' : 'larm'].matrixWorld); B.H[i].shOK = true; }   // (solve has just updated every bone's matrixWorld)
     if (I.self && B.neck) { B.neck.scale.setScalar(1e-4); B.neck.updateMatrixWorld(true); }   // (your own: the head and neck folded away)
     if (only) return true;
     // its bones into its row: the frame's matrix, the bone's, then back from the bind pose (every bone's rest turn the
@@ -892,10 +896,10 @@ void main() {
       d[o + 4] = e[1]; d[o + 5] = e[5]; d[o + 6] = e[9]; d[o + 7] = e[13] - (e[1] * a[0] + e[5] * a[1] + e[9] * a[2]);
       d[o + 8] = e[2]; d[o + 9] = e[6]; d[o + 10] = e[10]; d[o + 11] = e[14] - (e[2] * a[0] + e[6] * a[1] + e[10] * a[2]);
     }
-    // its look, the row's last texel: [hide, dark, power, flash] (people give none: [0, 0, 1, 0], today's look)
-    const o = (row * TW + NB * 3) * 4, F = I.flash, fp = F ? Math.round(+F[0]) : 0, fa = F ? Math.min(0.99, clamp01(+F[1] || 0)) : 0;
-    d[o] = (+I.hide || 0) & 511; d[o + 1] = (+I.dark || 0) & 511; d[o + 2] = I.power == null ? 1 : clamp01(+I.power || 0);
-    d[o + 3] = fp >= 1 && fp <= 8 && fa > 0 ? fp + fa : 0;   // (part 0, the body, has no lights of its own: never flashed)
+    // its look, an instance's: [hide, dark, power, flash] (people give none: [0, 0, 1, 0], today's look)
+    const L = S.look.array, o = row * 4, F = I.flash, fp = F ? Math.round(+F[0]) : 0, fa = F ? Math.min(0.99, clamp01(+F[1] || 0)) : 0;
+    L[o] = (+I.hide || 0) & 511; L[o + 1] = (+I.dark || 0) & 511; L[o + 2] = I.power == null ? 1 : clamp01(+I.power || 0);
+    L[o + 3] = fp >= 1 && fp <= 8 && fa > 0 ? fp + fa : 0;   // (part 0, the body, has no lights of its own: never flashed)
     // its colour, scan phase, self flag and its floor in the world (where the boots' pools of light lie)
     let fy = I.floor;
     if (I.toWorld) fy = _w.set(head[0], I.floor, head[2]).applyMatrix4(I.toWorld).y;
@@ -921,7 +925,7 @@ void main() {
     const rows = Math.min(S.cap, Math.ceil(n / 16) * 16);
     if (S.tex.image.height !== rows) { S.tex.image.height = rows; S.uni.uSize.value.y = rows; }
     S.tex.needsUpdate = true;
-    for (const a of [S.inst, S.col]) { a.updateRange.offset = 0; a.updateRange.count = n * a.itemSize; a.needsUpdate = true; }
+    for (const a of [S.inst, S.col, S.look]) { a.updateRange.offset = 0; a.updateRange.count = n * a.itemSize; a.needsUpdate = true; }
   }
   function attachTo(S, parent) {
     if (!parent || S.dead) return false;
@@ -949,7 +953,7 @@ void main() {
         S.dead = true;
         for (const m of [S.body, S.halo]) { if (m.parent) m.parent.remove(m); m.material.dispose(); m.visible = false; }
         S.tex.dispose();
-        W.free.push({ cap: S.cap, inst: S.inst, col: S.col, geo: S.geo });
+        W.free.push({ cap: S.cap, inst: S.inst, col: S.col, look: S.look, geo: S.geo });
       } };
   }
   // the two programs linked before the first body shows (a headset links each in 10 to 100 ms, a hitch): compiled once,

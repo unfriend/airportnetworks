@@ -1,17 +1,17 @@
 {
-  "version": "networks-v298",
+  "version": "networks-v299",
   "date": "2026-12-06",
   "new": [
-    "The test headset's own check after a release is short now: every story opened once and measured for a few seconds, about 8 minutes.",
-    "The long check of every story runs by itself only once the headset has been idle for 15 minutes, one part at a time, so other tests go first.",
-    "A test that a restart cut off is marked lost at once, so nothing waits for it."
+    "A headset in a shared room no longer gets slower minute by minute. The sound that follows you round the room kept a growing list each time it moved; it now starts the list afresh.",
+    "The same fix for talking in a room, the studio's sound emitters and the moving sound effects.",
+    "Other people's bodies cost less to draw, and people who are out of view are skipped more exactly. They look the same."
   ],
   "test": [
-    "After this release reaches the test headset, its check should end in about 8 minutes.",
-    "Nothing changes in the stories, the studio or shared rooms."
+    "Stand at a circle in a shared room for ten minutes: the frame rate should stay the same throughout.",
+    "With many people in a room, turn round: bodies should be there as soon as you look at them, with no popping in at the edge of the view."
   ],
   "untested": [
-    "The short check's real length and the long check's start after 15 idle minutes have not been seen on the headset yet.",
-    "No sounds changed."
+    "The fix has been measured only on a page so far; the headset's drift and crowd runs follow.",
+    "The sound should be unchanged (the renders are identical), but it is unheard."
   ]
 }
