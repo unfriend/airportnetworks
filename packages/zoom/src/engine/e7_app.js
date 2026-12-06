@@ -15,9 +15,7 @@ function audioInit() {
     APP[name] = function (...args) { const r = f.apply(APP, args); if (AUD) { AUD.seeked(); audioSync(); } return r; };   // (AUD: a copy's recording may come and go)
   }
 }
-//#use audioSync audioFollow audioLabel audioToggle SLIDE slidesOn slideStop slideVoice slideStep slideTail slideSound
-//#use slideNext slideToggle slideSig SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
-//#use sfxPos
+//#use @audio -slideDOM
 // the engine's slideDOM, with the chapter's top kept below the read-out held at the panel's top (zoomClearTop), not
 // under it: Next while the story waits (index.html's row at the foot of the panel, brought into sight as far as the
 // chapter's top allows; on a phone, beside Play in the bar instead) and the switch

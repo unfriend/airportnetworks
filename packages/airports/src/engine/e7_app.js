@@ -15,8 +15,7 @@ function audioInit() {
     APP[name] = function (...args) { const r = f.apply(APP, args); if (AUD) { AUD.seeked(); audioSync(); } return r; };   // (AUD: a copy's recording may come and go)
   }
 }
-//#use audioSync audioFollow audioLabel audioToggle SLIDE slidesOn slideStop slideVoice slideStep slideTail slideSound
-//#use slideNext slideToggle slideSig slideDOM SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
+//#use @audio -sfxPos
 // a sound's place (sound effects): an airport (its index, or its code) on the globe, or [x, y, z] in the globe's frame;
 // none: the globe's middle (the hand-written story's own: the engine's sfxPos knows only a set's anchors)
 function sfxPos(set, at, out) {

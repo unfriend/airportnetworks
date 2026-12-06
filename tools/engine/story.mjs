@@ -9,6 +9,12 @@
 //   together when the story opens (engine.js, HOST.engine.assemble, the same text as tools/engine/late.mjs's assemble).
 //   --check then also proves, with late.mjs on the sources' parts and with engine.js as it is, that the program put
 //   together is byte for byte the whole program above, and that story.json's needs names a shell that has engine.js.
+// Each engine file is read as tools/engine/groups.mjs gives it (slice P1-3): the story's own src/engine/<f>.js, or for a
+// missing e1_head, e2_scene, e5_xr, e6_panels or e7_app the default in tools/engine/defaults/, its //#use @group lines
+// (and -name) put back as the plain //#use lines they stand for; so main.js holds plain //#use lines whichever way the
+// story wrote them. Every build (write, --check, --full) first refuses a name the program declares at top level more
+// than once (a part it takes and again, or twice in its own text: groups.mjs twice(), the studio's guard), naming each
+// place; --check also notes an engine file of the story's own that reads as the default does (it may go).
 // usage, from a build:  build({ src: here, sets });   (src: the build's own folder, packages/<key>/src/; engine: the
 //                       engine files after the head, the six of every story unless given; args: the build's arguments)
 // The build's arguments: none -> writes packages/<key>/main.js; --check -> exits 1 if it is out of date (or the proof
@@ -20,6 +26,7 @@ import { fileURLToPath } from 'url';
 import { expand } from './parts.mjs';
 import { assemble, kitText } from './late.mjs';
 import { packed } from './pack.mjs';
+import { engineFile, twice, resolve, DEFAULTABLE, DEFAULTS } from './groups.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..');
 export const ENGINE = ['e2_scene', 'e3_story', 'e4_explore', 'e5_xr', 'e6_panels', 'e7_app'];
 // the oldest shell that can put a story together (v276: engine.js, HOST.loadLate); a story's needs must be at least this
@@ -40,17 +47,29 @@ export function storyOf(src) {
   if (path.basename(pkg) !== key) fail(`story.json's key is ${key}, but its folder is ${path.basename(pkg)}.`);
   return { pkg, key, sj, late: Number.isInteger(sj.engine) && sj.engine >= 1 };
 }
-// the two texts: { full, own, open } (own: main.js in the new form; full: the whole program, which is main.js without
-// engine; open: the engine files, but the last, that do not end with a newline)
+// the two texts: { full, own, open, files, kit } (own: main.js in the new form; full: the whole program, which is main.js
+// without engine; open: the engine files, but the last, that do not end with a newline; files: groups.mjs engineFile()'s
+// of e1_head and the engine files, in order; kit: the kit as pasted)
 export function texts(src, key, sets, engine = ENGINE) {
-  const read = f => fs.readFileSync(path.join(src, f), 'utf8');
-  const open = ['e1_head', ...engine].slice(0, -1).filter(f => !read(`engine/${f}.js`).endsWith('\n'));
+  const files = ['e1_head', ...engine].map(f => engineFile(src, f)), E = new Map(files.map(e => [e.area, e]));
+  const read = f => E.get(f).text;
+  const open = ['e1_head', ...engine].slice(0, -1).filter(f => !read(f).endsWith('\n'));
   const kit = kitText(fs.readFileSync(path.join(root, 'tools', 'engine', 'kit.js'), 'utf8'));
-  let full = expand(read('engine/e1_head.js'), 'e1_head').split('@@KEY@@').join(key).replace('//@@KIT@@\n', () => kit).replace('//@@SETS@@\n', () => sets);
-  for (const f of engine) full += expand(read(`engine/${f}.js`), f);
-  let own = '//#from e1_head\n' + read('engine/e1_head.js').split('@@KEY@@').join(key).replace('//@@SETS@@\n', () => sets);
-  for (const f of engine) own += `//#from ${f}\n` + read(`engine/${f}.js`);
-  return { full, own, open };
+  let full = expand(read('e1_head'), 'e1_head').split('@@KEY@@').join(key).replace('//@@KIT@@\n', () => kit).replace('//@@SETS@@\n', () => sets);
+  for (const f of engine) full += expand(read(f), f);
+  let own = '//#from e1_head\n' + read('e1_head').split('@@KEY@@').join(key).replace('//@@SETS@@\n', () => sets);
+  for (const f of engine) own += `//#from ${f}\n` + read(f);
+  return { full, own, open, files, kit };
+}
+// the duplicate-name check of a story (groups.mjs twice()): [] or one message a name; the sets are named by the file of
+// src/sets/ that declares the name at column 0, where one does (a set pasted from another package: by its line)
+export function dupes(src, sets, files, kit) {
+  const setFile = (line, n) => {
+    const d = path.join(src, 'sets'), re = new RegExp(`^(?:(?:async\\s+)?function\\s*\\*?\\s*|class\\s+|(?:const|let|var)\\s+(?:[^\\n]*[,{\\[]\\s*)?)${n.replace(/\$/g, '\\$')}(?![\\w$])`, 'm');
+    const f = fs.existsSync(d) && fs.readdirSync(d).sort().find(f => f.endsWith('.js') && re.test(fs.readFileSync(path.join(d, f), 'utf8')));
+    return f ? `the set file ${path.relative(root, path.join(d, f)).split(path.sep).join('/')}` : `the sets the build gives, line ${line}`;
+  };
+  return twice(files, [[setFile, sets], [() => 'the kit (tools/engine/kit.js)', kit]]);
 }
 // what is wrong with a story put together, [] when nothing: the program from own must be full, by assemble on the
 // sources' parts (late.mjs) and by engine.js as it is (the shell's copy); story.json's needs a shell with engine.js
@@ -77,7 +96,12 @@ export function proof(name, sj, own, full, open = []) {
 }
 // a build's end: write, --check or --full, as the usage above says
 export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2) }) {
-  const { pkg, key, sj, late } = storyOf(src), { full, own, open } = texts(src, key, sets, engine);
+  const { pkg, key, sj, late } = storyOf(src);
+  let T;
+  try { T = texts(src, key, sets, engine); } catch (e) { fail(`packages/${key}: ${e.message}`); }
+  const { full, own, open, files, kit } = T;
+  const dup = dupes(src, sets, files, kit);
+  if (dup.length) fail(`packages/${key}: a name is declared at top level more than once in the program (the later one would win, or lose, silently):\n${dup.map(d => '  ' + d).join('\n')}`);
   const out = late ? own : full, target = path.join(pkg, 'main.js'), name = `packages/${key}/main.js`, fi = args.indexOf('--full');
   if (fi >= 0 && args[fi + 1] === '-') { fs.writeSync(1, full); process.exit(0); }   // (--full -: to the standard output, for a test)
   if (fi >= 0) {
@@ -92,6 +116,9 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
     const bad = late ? proof(name, sj, own, full, open) : [];
     for (const b of bad) console.log(b);
     if (late && !bad.length) console.log(`${name} put together (late.mjs and engine.js) is the whole program byte for byte (${full.length} characters)`);
+    // (a file of the story's own that reads as the default does: it may go, the build then takes the default)
+    for (const e of files) if (!e.isDefault && DEFAULTABLE.includes(e.area) && fs.existsSync(path.join(DEFAULTS, e.area + '.js'))
+      && resolve(fs.readFileSync(path.join(DEFAULTS, e.area + '.js'), 'utf8'), e.area).text === e.text) console.log(`note: ${e.file} reads as tools/engine/defaults/${e.area}.js does: it may go (a story with no ${e.area}.js takes the default)`);
     process.exit(same && !bad.length ? 0 : 1);
   }
   fs.writeFileSync(target, out);

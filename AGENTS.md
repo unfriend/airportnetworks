@@ -400,6 +400,7 @@ once (`--only`).
 | a story's maths, data or sets | its `packages/<key>/src/test-*.mjs`; a changed set: its harness (`src/shot.mjs`), then `sweep.mjs` |
 | spatial's lists, cell or `solveLayout()` | `node packages/spatial/src/layout.mjs --check` |
 | a package or the template | `node tools/packages/check.mjs packages/<key> --load` |
+| `tools/engine/groups.mjs`, a group, `tools/engine/defaults/` | `node tools/engine/test-groups.mjs`, then `node tools/engine/all.mjs --check` |
 | `ik.js`, `bodies.js`'s mannequin | `node tools/studio/test-ik.mjs` |
 | the studio's images or converter | `node tools/studio/test-images.mjs`, `tools/studio/convert.mjs <model>` |
 | an example's generator | that folder's `make.mjs --check` |

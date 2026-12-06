@@ -11,12 +11,12 @@
 - 231: The rules a package keeps (0.4 KB)
 - 238: The app's own stories as packages (v185) (3.8 KB)
 - 275: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.2 KB)
-- 354: Writing one (12.4 KB)
-  - 365: The template (`tools/packages/template/`) (3.1 KB)
-  - 399: The example (`packages/hello/`) (2.5 KB)
-  - 428: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 451: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 480: Checking one (`tools/packages/check.mjs`) (0.5 KB)
+- 354: Writing one (12.8 KB)
+  - 365: The template (`tools/packages/template/`) (3.6 KB)
+  - 403: The example (`packages/hello/`) (2.5 KB)
+  - 432: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 455: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 484: Checking one (`tools/packages/check.mjs`) (0.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -388,6 +388,10 @@ packages/<key>/src/build.mjs` (its `README.md` says each step). It holds:
   `XR_TITLE` (story.json's title), `sigMainS`, `sigMainX`, `drawTabPane` and `drawScenesPane` in `e6_panels.js`; `APP`
   (entering explore mode from the story's moment, as qubits does), `frameLife` and the others off, `initEnd` (a link's
   `&explore&scene=&<control>=&tab=&now`) and the returned contract in `e7_app.js`. `e5_xr.js` is all shared parts.
+  Since slice P1-3 (6 December 2026) the build reads each engine file through `tools/engine/groups.mjs`: a `//#use @xr`
+  line (a group of parts, `-name` dropping one) is written out as the plain `//#use` lines it stands for, a missing
+  `e5_xr.js` is `tools/engine/defaults/e5_xr.js` (`//#use @xr`), and a name declared twice at top level fails the build
+  (`tools/engine/SPEC.md`, "Groups, defaults and the duplicate-name check"). The template keeps its five copies for now.
 - Narration: none by default (`AUD` stays null, as in the design room). `narrationFile()` is
   `pkgUrl('audio/narration.mp3')`, and `audioInit` starts it only when the index lists that file for the package
   (`pkgMeta().files`), so a package without one never asks for it (no 404).

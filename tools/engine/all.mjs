@@ -27,6 +27,7 @@ import { fileURLToPath } from 'url';
 import { parts } from './parts.mjs';
 import { assemble } from './late.mjs';
 import { packed } from './pack.mjs';
+import { engineFile, hasEngine } from './groups.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), tools = path.join(here, '..'), root = path.join(tools, '..');
 const check = process.argv.includes('--check');
 // (a build that ends with tools/engine/story.mjs's build() uses the parts through it)
@@ -55,6 +56,8 @@ for (const f of builds) {
 if (check) {
   const code = t => t.split('\n').map(l => l.replace(/(^|\s+)\/\/.*$/, '')).join('\n').replace(/\/\*[\s\S]*?\*\//g, ' ').split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
   const useOf = f => { const u = new Set(); if (fs.existsSync(f)) for (const m of fs.readFileSync(f, 'utf8').matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) u.add(n); return u; };
+  // (a story's engine file as its build reads it, P1-3: its own or the default, its groups resolved, tools/engine/groups.mjs)
+  const storyUse = (k, area) => { const src = path.join(root, 'packages', k, 'src'); return fs.existsSync(path.join(src, 'engine')) && hasEngine(src, area) ? new Set(engineFile(src, area).uses.map(u => u.name)) : new Set(); };
   // (every part the studio takes: [area, name], from each studio engine file's //#from line and its //#use lines)
   const shared = [], SE = path.join(tools, 'studio', 'engine'), built = new Map();
   for (const f of fs.readdirSync(SE).filter(f => f.endsWith('.js')).sort()) {
@@ -71,7 +74,7 @@ if (check) {
     const P = parts(area);
     if (!P.has(name)) { miss.push(`tools/engine/${area}.js has no part ${name}`); continue; }
     const want = '\n' + code(P.get(name)) + '\n', where = [path.join(root, 'stories', 'studio.js')];
-    for (const k of named) if (useOf(path.join(root, 'packages', k, 'src', 'engine', area + '.js')).has(name)) where.push(path.join(root, 'packages', k, 'main.js'));
+    for (const k of named) if (storyUse(k, area).has(name)) where.push(path.join(root, 'packages', k, 'main.js'));
     for (const f of where) { n++; if (!fs.existsSync(f) || !text(f).includes(want)) miss.push(`${path.relative(root, f)}: ${area} ${name}`); }
   }
   const areas = Object.entries(per).map(([a, c]) => `${a} ${c}`).join(', ');

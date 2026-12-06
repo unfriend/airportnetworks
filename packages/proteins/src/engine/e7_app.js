@@ -15,8 +15,7 @@ function audioInit() {
     APP[name] = function (...args) { const r = f.apply(APP, args); if (AUD) { AUD.seeked(); audioSync(); } return r; };   // (AUD: a copy's recording may come and go)
   }
 }
-//#use audioSync audioFollow audioLabel audioToggle SLIDE slidesOn slideStop slideVoice slideStep slideTail slideSound
-//#use slideNext slideToggle slideSig slideDOM SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
+//#use @audio -sfxPos
 // a sound's place (sound effects): a protein (its index, or its gene symbol) in the cell, just above it, or [x, y, z] in
 // the cell's frame; none: the cell's middle (the hand-written story's own, in the set's frame)
 const _sfxP = [0, 0, 0];

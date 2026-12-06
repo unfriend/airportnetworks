@@ -4,11 +4,17 @@
 // tools/engine/<the same file name>.js, in that order, joined by newlines. A parts file is a header comment, then each
 // part as a line `//#part name` followed by its text. A part is a declaration with the comment block above it; a name
 // with more than one shared version has the others as name~2, name~3 ...
+// A story's engine file may also name a group of parts (//#use @xr) and drop parts of it (-name): tools/engine/groups.mjs
+// resolves those into plain //#use lines before expand() sees the text (the story build, tools/engine/story.mjs); expand()
+// itself refuses them.
 // usage, from a build:  import { expand } from '../engine/parts.mjs';  out += expand(read('engine/e5_xr.js'), 'e5_xr');
-//        report:        node tools/engine/parts.mjs   (which stories use each part; parts no story uses)
+//        report:        node tools/engine/parts.mjs   (which stories use each part, their engine files read as their
+//                       builds read them: groups resolved, a missing file the default; parts no story uses)
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+// (for the report only: groups.mjs imports this file too, and neither runs the other's functions while it loads)
+import { engineFile, hasEngine, DEFAULTABLE } from './groups.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const cache = new Map();
 export function parts(area) {
@@ -27,23 +33,28 @@ export function parts(area) {
 export function expand(text, area) {
   const P = parts(area);
   return text.replace(/^\/\/#use (.+)$/gm, (_, names) => names.trim().split(/\s+/).map(n => {
+    if (/^[@-]/.test(n)) throw new Error(`//#use ${names.trim()}: ${n} is a group or a -name, which tools/engine/groups.mjs resolves before the parts are pasted (a story's build does; here they are not)`);
     if (!P.has(n)) throw new Error(`tools/engine/${area}.js has no part ${n}`);
     return P.get(n);
   }).join('\n'));
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const tools = path.join(here, '..'), used = new Map();
+  const tools = path.join(here, '..'), pk = path.join(here, '..', '..', 'packages'), used = new Map();
+  const note = (area, n, k) => { const key = area + ' ' + n; if (!used.has(key)) used.set(key, []); if (!used.get(key).includes(k)) used.get(key).push(k); };
+  // (the stories, packages/<key>/src/engine/, as their builds read them; then the parked design room, tools/design/engine/)
+  for (const k of fs.readdirSync(pk).sort()) {
+    const src = path.join(pk, k, 'src'), d = path.join(src, 'engine');
+    if (!fs.existsSync(d)) continue;
+    const areas = new Set([...fs.readdirSync(d).filter(f => /^e\d.*\.js$/.test(f)).map(f => f.slice(0, -3)), ...DEFAULTABLE.filter(f => hasEngine(src, f))]);
+    for (const area of areas) for (const u of engineFile(src, area).uses) note(area, u.name, k);
+  }
   for (const k of fs.readdirSync(tools).sort()) {
     const d = path.join(tools, k, 'engine');
     if (k === 'engine' || k === 'studio' || !fs.existsSync(d)) continue;
     for (const f of fs.readdirSync(d).filter(f => /^e\d.*\.js$/.test(f))) {
       const area = f.slice(0, -3);
       for (const m of fs.readFileSync(path.join(d, f), 'utf8').matchAll(/^\/\/#use (.+)$/gm))
-        for (const n of m[1].trim().split(/\s+/)) {
-          const key = area + ' ' + n;
-          if (!used.has(key)) used.set(key, []);
-          used.get(key).push(k);
-        }
+        for (const n of m[1].trim().split(/\s+/)) note(area, n, k);
     }
   }
   let unused = 0;

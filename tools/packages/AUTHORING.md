@@ -140,8 +140,13 @@ You now have the template's set (points in a ball) in a two-chapter story. Make 
 End every engine file with a newline: a file that ends in a `//#use` line without one cannot be put together byte for
 byte, and the build says so.
 
-*Coming (step 6):* groups at build time (`//#use @xr` for the 113 headset names), shared defaults for the engine files
-you do not change, and a check for a name declared twice. The template then shrinks to the files you write.
+**Groups and defaults** (step 6). Most engine code is shared parts named on `//#use` lines, and a group names many at
+once: `//#use @xr` in `engine/e5_xr.js` is the whole headset (113 parts), `//#use @panel` at the top of
+`engine/e6_panels.js` and `//#use @audio` in `engine/e7_app.js` the panel's and the sound's shared parts; `node
+tools/engine/groups.mjs @xr` prints a group's names (`tools/engine/SPEC.md`, "Groups, defaults and the duplicate-name
+check"). The build writes the group out as plain `//#use` lines, so `main.js` is the same as if you had listed them. If
+you leave out `engine/e5_xr.js`, the build takes `tools/engine/defaults/e5_xr.js` (`//#use @xr`); `e1_head.js`,
+`e2_scene.js`, `e6_panels.js` and `e7_app.js` have no default yet, so keep the template's.
 
 ## 3. Sets: what the story draws
 
@@ -519,15 +524,16 @@ When no hook does what you need, replace the part:
 3. Write your own declaration with the same name, in the same file, where the part stood.
 4. Build, and read the whole program if in doubt: `node packages/<key>/src/build.mjs --full -`.
 
-The trap: forget step 2 and the name is declared twice. A `const` declared twice stops the story at load. A `function`
-declared twice is no error: the later one in the program wins, silently, and it may be the shared one. Read
-`node tools/engine/hooks.mjs <key>`: your replacement shows as NEW (a warning, not a failure).
+The trap: forget step 2 and the name is declared twice. The build refuses that (since step 6): a name declared twice at
+top level, a part you take and your own declaration or two of your own, fails the build, and the message names both
+places and says to write `-name` on the group's line or to rename yours. Read `node tools/engine/hooks.mjs <key>` too:
+your replacement shows as NEW (a warning, not a failure).
 
 Replace as little as you can. A replaced part no longer gets the shared fixes. Since slice S6 no built story replaces a
 part of `e5_xr` or `e6_panels` except to fill a hook.
 
-*Coming (step 6):* `//#use @xr -xrTip`: a group of names with one taken out, and a build check that refuses a name
-declared twice.
+To write one part of a group yourself, drop it on the group's line and declare it in that file: `//#use @xr -xrTip`,
+then `function xrTip(...) { ... }`. Name each group once on a line.
 
 ## 10. Testing
 
@@ -639,9 +645,9 @@ From `docs/plan-2026-12-06.md`. Until a step is done, use the way this guide des
 
 | Step | What it brings an author |
 | --- | --- |
-| 3 | network parts (`NETK`, `NETD`), the drawing budget `DRAW`, links kept within a budget, a grid for picking |
+| 3 | done (v300): network parts (`NETK`, `NETD`), the drawing budget `DRAW`, links kept within a budget, a pick tree; `tools/nets/SPEC.md` |
 | 4 | `drawlab`, a hidden test story: what each kind of drawing costs on the Quest; its numbers fill `DRAWING.md` |
-| 6 | groups at build time (`//#use @xr`, `-name`), shared defaults for unchanged engine files, the duplicate-name check; the template then shrinks |
+| 6 | done: groups at build time (`//#use @xr`, `-name`), a shared default for `e5_xr.js`, the duplicate-name check (sections 2 and 9) |
 | 10 | drawing parts: balls, molecule crowds at three distances, label batches, build slices, the kit's maths |
 | 11 | shared code as parts (the end block, the chapter list) |
 | 12 | one set harness for every story |

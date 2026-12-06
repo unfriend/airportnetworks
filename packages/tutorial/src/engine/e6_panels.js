@@ -1,6 +1,4 @@
-//#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
-//#use panelPaint FADE FADECV panelFade panelSend panelPatch
-//#use sigMain
+//#use @panel
 const sigMainS = () => (THOLD.on ? 'hold' : '');
 // explore mode in the main panel's signature (sigMain)
 function sigMainX() {

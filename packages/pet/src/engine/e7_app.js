@@ -1,8 +1,6 @@
 //#use AUD audioInit
 const narrationFile = () => HOST.pkgUrl('pet', 'audio/narration.mp3');
-//#use audioSync audioFollow audioLabel audioToggle SLIDE slidesOn slideStop slideVoice slideStep slideTail slideSound
-//#use slideNext slideToggle slideSig slideDOM SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
-//#use sfxPos
+//#use @audio
 // ================================================================== APP ==
 const APP = {
   mode: 'story', t: 0, playing: true,
