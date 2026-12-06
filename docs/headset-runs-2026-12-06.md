@@ -261,6 +261,42 @@ frame; the cause and its fix are step 1b of `docs/plan-2026-12-06.md`. The main 
 hour in one room would not be usable until the fix is on `main`. Bodies cost about 3 ms of script a frame for 40 and 4.5
 ms for 60 on top, and the GPU's share rose from 42 to 73 % with 40 bodies in view (144k triangles).
 
+## 5. The same two runs on v299 (step 1b's fix)
+
+**The drift plan** (`bench/plans/drift.json`, job `20261206-221055-nbd4`, 45 steps, every one ok, 514 s): one pretend
+person standing still at the circle for 8 minutes. The bench's case: the job is hushed and nobody wears or taps the
+headset, so the shell's audio context does not render, the case that piled up on v297 (`tools/bench/SPEC.md` 33.10).
+
+| minute in the room | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | after |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| frame mean (ms), v297 | 8.33 | 8.79 | 10.42 | 11.50 | 12.94 | 13.97 | 15.16 | 16.25 | 16.75 |
+| frame mean (ms), v299 | 8.33 | 8.36 | 8.33 | 8.34 | 8.33 | 8.33 | 8.34 | 8.37 | 8.33 |
+| the whole room tick (ms a frame), v299 | 0.94 | 0.79 | 0.80 | 0.75 | 0.73 | 0.73 | 0.72 | 0.72 | - |
+
+**Flat: the room no longer slows down with time** (on v297 the tick's `soundZone` alone went from 1.22 to 10.96 ms).
+A worn headset whose sound plays was never the case that grew, and is not shown here either.
+
+**The crowd plan** (job `20261206-221057-9elp`, 56 steps, every one ok, 318 s; it ran before the short run's later parts,
+which waited). Everyone was drawn at 40 and 60 (bodies 60 of 65); the relay used under 4 % of a core and passed nothing by.
+
+| stretch | frame mean v296 | frame mean v299 | p95 v299 | missed a second v299 | GPU % v296 | GPU % v299 | room tick v296 | room tick v299 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 people (start) | 8.35 | 8.34 | 9.05 | 0.1 | 42 | 41 | - | - |
+| 40 in front, bodies | 10.92 | 8.56 | 11.37 | 4.3 | 73 | 83 | 5.37 | 2.99 |
+| 40, heads and hands | 8.75 | 8.37 | 9.35 | 0.5 | 46 | 46 | - | - |
+| 40 round the circle | 12.04 | 8.35 | 9.40 | 0.4 | 60 | 72 | 6.72 | 2.37 |
+| 40 *here* (AR, no bodies) | 10.90 | 8.33 | 9.22 | 0 | 41 | 43 | 5.85 | 1.04 |
+| 20 in front, bodies | 13.35 | 8.34 | 9.27 | 0 | 59 | 75 | - | - |
+| 60 in front, bodies | 17.18 | 9.05 | 10.58 | 0.8 | 62 | 83 | 11.74 | 3.92 |
+| 60 round the circle | 16.65 | 8.61 | 11.06 | 4.3 | 57 | 79 | 11.30 | 3.03 |
+| 0 people again (end) | 12.25 | 8.35 | 9.06 | 0.2 | 38 | 41 | - | - |
+
+The GPU's share is higher on v299 because the headset now draws every frame of 120 instead of falling behind. **What
+is left:** with 40 or 60 full bodies in view the graphics chip is at 79 to 83 % and a few frames a second are missed (4.3
+at most, p95 about 11 ms); heads and hands only, or AR's rays, dots and signs, stay at 120 Hz with room to spare. The
+script of 40 people is now about 3 ms a frame and 60 about 4 ms (the whole room tick, bodies included). Pictures: the
+five match v296's (bodies at 40 and 60, heads and hands, and AR's rays and signs).
+
 ## What the numbers point to (not done)
 
 - **A bench job must be able to calibrate the room.** Until then the rooms plan shows joins, leaves, the reload and the
