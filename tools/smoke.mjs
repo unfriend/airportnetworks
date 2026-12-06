@@ -1484,7 +1484,7 @@ async function homeContext() {
   return ctx;
 }
 if (runs('start page headset')) {
-  await step('start page headset: Enter VR from the start page opens the shell\'s own Stories screen with no story, the trigger on a card starts its story in the session, leaving or failing is the start page or the cards again; without a home of api 2 the first story plays with no Stories button (v270; before, the landing)', async () => {
+  await step('start page headset: Enter VR from the start page opens the shell\'s own Stories screen with no story, the trigger on a card starts its story in the session, leaving or failing is the start page or the cards again; without a home of api 2 the first story plays with no Stories button (v270; before, the landing); in a joined shared room the same home, a story run meanwhile taking the session over (v294, R2)', async () => {
     const ctx = await homeContext(), out = [];
     const shot = async (p, name) => { if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS.replace(/\/?$/, '/') + name + '.png' }); };
     const sp = await ctx.newPage();
@@ -1762,6 +1762,66 @@ if (runs('start page headset')) {
       if (l0 !== 'bare' || !l.same || l.home !== 'bare' || !l.shown || l.key || l.cur || l.busy) out.push('(l) an unknown story key in a headset session on the home: ' + JSON.stringify(Object.assign({ before: l0 }, l)));
       await sp.evaluate(async () => { if (HOST.session) await HOST.session.end(); });
       await sp.waitForFunction(() => !HOST.session, null, { timeout: 30000 }).catch(() => {});
+      // (m) v294, R2: in a joined shared room (HOST.collab.joined faked before the press, put back after) Enter VR from the
+      // start page opens the bare home with no story at the seat's head (until v293 the first story loaded as a hidden
+      // carrier); HOST.go, as the room's goTo asks for a circle's story, loads it in the same session, the home handing over
+      const fakeJoined = () => sp.evaluate(() => { if (!window.__jdSet) { window.__jd = Object.getOwnPropertyDescriptor(HOST.collab, 'joined'); window.__jdSet = true; } Object.defineProperty(HOST.collab, 'joined', { get: () => true, configurable: true }); });
+      const realJoined = () => sp.evaluate(() => { if (!window.__jdSet) return !!HOST.collab.joined; const d = window.__jd; if (d) Object.defineProperty(HOST.collab, 'joined', d); else delete HOST.collab.joined; window.__jdSet = false; return !!HOST.collab.joined; });
+      const seatDiff = (rig, seat) => Math.max(...rig.slice(0, 3).map((v, k) => Math.abs(v - seat[k])), Math.abs(Math.atan2(Math.sin(rig[3] - seat[3]), Math.cos(rig[3] - seat[3]))));
+      await fresh();
+      await fakeJoined();
+      try {
+        await enterHome();
+        const m = await sp.evaluate(() => { const S = HOST.home.state(), seat = window.__xrSeat; window.__m = { s: HOST.session, rp: HOST.home.parts().rig.position.toArray() };
+          return { key: HOST.curKey, cur: !!HOST.cur, busy: HOST.busy, session: !!HOST.session, joined: !!HOST.collab.joined, mode: S.mode, shown: S.shown, listeners: S.listeners, gpair: S.gpair,
+            rig: S.rig, seat: [seat.x, 1.6, seat.z, seat.yaw], stage: HOST.stage() === HOST.home.scene, built: HOST.loading.built(), loaded: Object.keys(HOST.factories || {}) };
+        });
+        if (!m.joined || m.key || m.cur || m.busy || !m.session || m.mode !== 'bare' || m.listeners !== 3 || m.gpair !== 1 || !m.stage || m.built || m.loaded.length) out.push('(m) Enter VR from the start page in a joined room: not the bare home with no story: ' + JSON.stringify(m));
+        if (!(seatDiff(m.rig, m.seat) < 1e-3)) out.push('(m) the home in a joined room not in front of the head (the seat): ' + JSON.stringify({ rig: m.rig, seat: m.seat }));
+        await sp.evaluate(() => { HOST.go('hello'); });
+        await sp.waitForFunction(() => HOST.curKey === 'hello' && HOST.cur && HOST.loading.built() && HOST.cur.peek('XR.on'), null, { timeout: 120000 }).catch(() => {});
+        await sp.evaluate(() => window.__fp.runUntil(null, 300));
+        const m2 = await sp.evaluate(() => { const M = window.__m, rp = HOST.cur ? HOST.cur.peek('GL.rig.position').toArray() : [NaN, NaN, NaN];
+          return { key: HOST.curKey, same: !!HOST.session && HOST.session === M.s, ended: !!window.__fp.session.ended, on: !!(HOST.cur && HOST.cur.peek('XR.on')), home: HOST.home.mode,
+            d: Math.max(...rp.map((v, k) => Math.abs(v - M.rp[k]))), stories: HOST.cur ? HOST.cur.peek('XR.stories') : null, msg: document.getElementById('xrmsg').style.display === 'block' ? document.getElementById('xrmsg').textContent : '' };
+        });
+        if (m2.key !== 'hello' || !m2.same || m2.ended || !m2.on || m2.home !== 'hosted' || !(m2.d < 1e-6) || m2.msg) out.push('(m) HOST.go from the home in a joined room: the story not in the same session at the home\'s place: ' + JSON.stringify(m2));
+        await sp.evaluate(async () => { if (HOST.session) await HOST.session.end(); });
+        await sp.waitForFunction(() => !HOST.session, null, { timeout: 30000 }).catch(() => {});
+        // (m2) the session ends on the home in a joined room: the start page with no story, still joined (until v293 the
+        // carrier story's page, the first story loaded)
+        await fresh();
+        await fakeJoined();
+        await enterHome();
+        await sp.evaluate(async () => { await HOST.session.end(); });
+        await sp.waitForFunction(() => !HOST.curKey && !HOST.session && !HOST.busy && HOST.home.mode === 'off', null, { timeout: 10000 }).catch(() => {});
+        await sp.waitForTimeout(500);
+        const m3 = await startPage();
+        m3.joined = await sp.evaluate(() => !!HOST.collab.joined);
+        if (!isStart(m3) || !m3.joined) out.push('(m2) the session ended on the home in a joined room: not the start page with no story: ' + JSON.stringify(m3));
+        // (n) v294, R2: a story that runs while the session is asked for (the request held back; HOST.go as the room's goTo,
+        // in a joined room): it takes the session over (it runs again once the session is on), never the home refusing it
+        // and the session ending with "the Stories screen did not open"
+        await fresh();
+        await fakeJoined();
+        await sp.evaluate(() => { window.__xrReq = HOST.xr.request; window.__xrGo = null; HOST.xr.request = (mode, extra) => new Promise(ok => { window.__xrGo = () => ok(window.__xrReq(mode, extra)); }); });
+        try {
+          await sp.click('#btnVR');
+          await sp.waitForFunction(() => !!window.__xrGo && HOST.bare.state().busy, null, { timeout: 10000 }).catch(() => {});
+          await sp.evaluate(() => { HOST.go('hello'); });
+          await sp.waitForFunction(() => HOST.curKey === 'hello' && HOST.cur && !HOST.busy && HOST.loading.built(), null, { timeout: 120000 }).catch(() => {});
+          const n0 = await sp.evaluate(() => { window.__cur0 = HOST.cur; return { key: HOST.curKey, session: !!HOST.session, held: !!window.__xrGo, on: !!(HOST.cur && HOST.cur.peek('XR.on')) }; });
+          await sp.evaluate(() => { if (window.__xrGo) window.__xrGo(); });
+          await sp.waitForFunction(() => HOST.session && HOST.curKey === 'hello' && HOST.cur && HOST.loading.built() && HOST.cur.peek('XR.on'), null, { timeout: 120000 }).catch(() => {});
+          await sp.evaluate(() => window.__fp.runUntil(null, 300));
+          const n = await sp.evaluate(() => ({ key: HOST.curKey, session: !!HOST.session && HOST.session === window.__fp.session, ended: !!(window.__fp.session && window.__fp.session.ended), on: !!(HOST.cur && HOST.cur.peek('XR.on')),
+            home: HOST.home.mode, busy: HOST.bare.state().busy, rerun: !!HOST.cur && HOST.cur !== window.__cur0, msg: document.getElementById('xrmsg').style.display === 'block' ? document.getElementById('xrmsg').textContent : '' }));
+          if (n0.key !== 'hello' || n0.session || !n0.held || n0.on) out.push('(n) a story run while the session was asked for: nothing was tested: ' + JSON.stringify(n0));
+          else if (n.key !== 'hello' || !n.session || n.ended || !n.on || !n.rerun || n.home === 'bare' || n.busy || /Could not start/.test(n.msg)) out.push('(n) a story run while the session was asked for, in a joined room: it did not take the session over: ' + JSON.stringify(n));
+        } finally { await sp.evaluate(() => { if (window.__xrReq) HOST.xr.request = window.__xrReq; }); }
+        await sp.evaluate(async () => { if (HOST.session) await HOST.session.end(); });
+        await sp.waitForFunction(() => !HOST.session, null, { timeout: 30000 }).catch(() => {});
+      } finally { await realJoined(); }
       // (i) #landing on a page, a key this app does not know since the landing package went (v292; before, a hidden package
       // the shell refused to start): the start page, no story; HOST.start of it starts nothing and asks for no update (the
       // shell's live.missing: the latest release has no such story either), the index has no such package, and developer
@@ -1794,10 +1854,11 @@ if (runs('start page headset')) {
 //  - a saved place handed to the story a card starts (XR.globeOff), the trigger on a story's controller after the
 //    hand-over leaves the home alone, toBare where the story stood with its controllers, its listener pair added once;
 //  - the cards the same pixels as the landing's (the pasted drawing and its stand-ins);
-//  - a reload on it: the start page with Enter VR to continue, which opens it again
+//  - a reload on it: the start page with Enter VR to continue, which opens it again;
+//  - (v294, R2) enterBare in a joined shared room: the home, its cards hidden away from every station
 if (runs('home')) {
   // the menu, the eye lock, anchors, the pretend hand, the Update question
-  await step('home: on the shell\'s own Stories screen the menu opens every tab and Recenter is its own, the eye lock holds, an anchor holds the cards, a pretend hand points, the Update question hangs there', async () => {
+  await step('home: on the shell\'s own Stories screen the menu opens every tab and Recenter is its own, the eye lock holds, an anchor holds the cards, a pretend hand points, the Update question hangs there; in a joined room enterBare opens it, the cards hidden away from every station (v294, R2)', async () => {
     const ctx = await homeContext(), out = [];
     const hp = await ctx.newPage();
     hp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message)));
@@ -1934,15 +1995,29 @@ if (runs('home')) {
         return o;
       });
       if (!uq.parent || !uq.visible || !uq.cam || uq.after) out.push('the Update question on the home: ' + JSON.stringify(uq));
-      // a room joined while the session was asked for (HOST.collab.joined faked, put back): enterBare refuses, nothing of the home left
-      const jr = await hp.evaluate(() => {
-        const d = Object.getOwnPropertyDescriptor(HOST.collab, 'joined'), s = HOST.session, o = { exit: HOST.home.exit() }, g0 = HOST.home.state().gpair;
-        Object.defineProperty(HOST.collab, 'joined', { get: () => true, configurable: true });
-        try { o.ok = HOST.home.enterBare(s); } finally { if (d) Object.defineProperty(HOST.collab, 'joined', d); else delete HOST.collab.joined; }
-        const S = HOST.home.state();
-        return Object.assign(o, { mode: S.mode, listeners: S.listeners, gpair: S.gpair === g0, joined: !!HOST.collab.joined });
+      // (v294, R2) in a joined shared room (HOST.collab.joined faked, HOST.room.inRoom and away stubbed: in the room, at no
+      // station; all put back): enterBare opens the home (until v293 it refused), its cards hidden away from every station,
+      // one listener pair, then exit lets it go
+      const jr = await hp.evaluate(async () => {
+        const C = HOST.collab, R = HOST.room, d = Object.getOwnPropertyDescriptor(C, 'joined'), stub = { inRoom: R.inRoom, away: R.away }, s = HOST.session, o = { exit: HOST.home.exit() }, g0 = HOST.home.state().gpair;
+        Object.defineProperty(C, 'joined', { get: () => true, configurable: true });
+        R.inRoom = () => true; R.away = () => true;
+        try {
+          o.ok = HOST.home.enterBare(s);
+          await window.__fp.runUntil(() => HOST.home.state().frames > 5, 3000);
+          await window.__fp.runUntil(null, 200);
+          const S = HOST.home.state();
+          Object.assign(o, { mode: S.mode, shown: S.shown, cards: S.cards, seen: HOST.home.parts().land.filter(P => P.mesh.visible).length, listeners: S.listeners, gpair: S.gpair === g0, frames: S.frames,
+            stage: HOST.stage() === HOST.home.scene, key: HOST.curKey, cur: !!HOST.cur, same: HOST.session === s });
+          o.exit2 = HOST.home.exit();
+          const T = HOST.home.state();
+          o.after = { mode: T.mode, listeners: T.listeners };
+        } finally { if (d) Object.defineProperty(C, 'joined', d); else delete C.joined; Object.assign(R, stub); }
+        o.joined = !!C.joined;
+        return o;
       });
-      if (!jr.exit || jr.ok !== false || jr.mode !== 'off' || jr.listeners || !jr.gpair || jr.joined) out.push('enterBare in a joined room: ' + JSON.stringify(jr));
+      if (!jr.exit || jr.ok !== true || jr.mode !== 'bare' || jr.shown || !jr.cards || jr.seen || jr.listeners !== 3 || !jr.gpair || !(jr.frames > 5) || !jr.stage || jr.key || jr.cur || !jr.same) out.push('enterBare in a joined room (R2: the home, its cards hidden away from every station): ' + JSON.stringify(jr));
+      if (!jr.exit2 || jr.after.mode !== 'off' || jr.after.listeners || jr.joined) out.push('enterBare in a joined room, then exit: ' + JSON.stringify(jr));
       await hp.evaluate(async () => { if (HOST.session) await HOST.session.end(); });
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'home: ' + o));

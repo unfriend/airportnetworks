@@ -1,0 +1,21 @@
+{
+  "version": "networks-v294",
+  "date": "2026-12-06",
+  "new": [
+    "In a shared room, Enter VR or AR from the start page now opens the Stories screen at once, with no story loaded behind it.",
+    "Away from every circle the cards stay hidden, as before; at an All stories circle the Stories screen's own cards show.",
+    "Walking into a circle loads its story then, so the first circle takes a moment longer than before.",
+    "When the headset view ends in a room, the page shows the start page again, and you stay in the room."
+  ],
+  "test": [
+    "Join a shared room on the page, then press Enter VR or AR: you stand in the room with the circles, people and the menu, and no story loads.",
+    "Walk into a circle: its story loads and plays there; walk to an All stories circle: the Stories cards show.",
+    "Take the headset off or end the view: the start page shows, still in the room."
+  ],
+  "untested": [
+    "Nobody has worn a headset with this version yet, nor with several headsets in one real room.",
+    "Whether VR's empty background in a room looks like before is unknown.",
+    "Sound zones and Talk in a room with no story loaded were not tried.",
+    "No sounds changed."
+  ]
+}

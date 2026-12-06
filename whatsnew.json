@@ -1,18 +1,21 @@
 {
-  "version": "networks-v293",
+  "version": "networks-v294",
   "date": "2026-12-06",
   "new": [
-    "Nothing you can see or hear has changed, in any story, on the Stories screen or in the studio.",
-    "The test headset on the bench can now try shared rooms by itself: it makes a short-lived room of its own, joins it, and forgets it when the test ends.",
-    "Such a test room is never listed, never kept on the device except for the few seconds between a test's keep and its reload, and never joined again by a headset someone wears."
+    "In a shared room, Enter VR or AR from the start page now opens the Stories screen at once, with no story loaded behind it.",
+    "Away from every circle the cards stay hidden, as before; at an All stories circle the Stories screen's own cards show.",
+    "Walking into a circle loads its story then, so the first circle takes a moment longer than before.",
+    "When the headset view ends in a room, the page shows the start page again, and you stay in the room."
   ],
   "test": [
-    "In a headset, join a shared room from the menu, then leave it: the Stories cards come back as before.",
-    "Reload the page: the room you left is offered again as before, and no room you do not know shows up."
+    "Join a shared room on the page, then press Enter VR or AR: you stand in the room with the circles, people and the menu, and no story loads.",
+    "Walk into a circle: its story loads and plays there; walk to an All stories circle: the Stories cards show.",
+    "Take the headset off or end the view: the start page shows, still in the room."
   ],
   "untested": [
-    "The real Quest on the bench has not run the shared-room test yet.",
-    "Nobody has worn a headset with this version yet.",
+    "Nobody has worn a headset with this version yet, nor with several headsets in one real room.",
+    "Whether VR's empty background in a room looks like before is unknown.",
+    "Sound zones and Talk in a room with no story loaded were not tried.",
     "No sounds changed."
   ]
 }

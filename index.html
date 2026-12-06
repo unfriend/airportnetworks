@@ -894,7 +894,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 293, id: '3914c3a5d24809dc', format: 'networks-64' },
+  shell: { n: 294, id: '477774adb9c15683', format: 'networks-64' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -5399,7 +5399,7 @@ HOST.unknown = (function () {
 </script>
 <script src="sfx.js"></script>
 <script src="shared.js"></script>
-<script src="home.js?v=66ae24830498219e"></script>
+<script src="home.js?v=06268f0057266914"></script>
 <script>
 'use strict';
 // the Stories screen's cards, one per story (again when the list changes while the app runs: HOST.live). A story
@@ -6221,14 +6221,17 @@ HOST.arrange = (function () {
 // The start page runs no story (v219; the owner, 26 November 2026: "the start page should load nothing in the
 // background, just have the cards there"). Enter VR or AR with no story started asks for the session here, within the
 // tap (a request needs it), and gives it to the renderer made with the stories' own settings (every story asks
-// makeRenderer for the same). (v268, the owner, 3 December 2026: "do the shell owning the headset layer") Outside a shared
-// room the shell then draws the headset's Stories screen itself, with no story loaded: HOST.home (home.js, built from
-// tools/home/), 'bare'. A card pressed there starts its story, which takes the session over as after any change of story
+// makeRenderer for the same). (v268, the owner, 3 December 2026: "do the shell owning the headset layer") The shell then
+// draws the headset's Stories screen itself, with no story loaded: HOST.home (home.js, built from tools/home/), 'bare'.
+// (v294, R2; the owner, 6 December 2026: "Should a shared room use the Stories screen why not?") In a joined shared room
+// too, where until v293 the first story loaded as a hidden carrier: the cards hide away from every station and show at an
+// All stories circle (the home's loop), and walking into a circle loads its story (shared.js goTo, HOST.go), handed over
+// as from a card. A card pressed there starts its story, which takes the session over as after any change of story
 // (HOST.run hands it over: HOST.home.leave, then xrAdopt with the place and the controllers from HOST.xrPose and
 // HOST.inputs); a story that fails or is refused leaves the cards up, the reason on their header (failed). When the session
-// ends on the home the start page shows again with no story (leave). Where the home cannot be used (home.js missing or of
-// another release, useHome) the first story opens, playing, with no Stories button (v270, D6); in a joined shared room
-// the first story, as before (the room's station decides). Once a story has started, its own buttons do it, and this
+// ends on the home the start page shows again with no story (leave), in a room as outside one (still joined). Where the
+// home cannot be used (home.js missing or of another release, useHome) the first story opens, playing, with no Stories
+// button (v270, D6). Once a story has started, its own buttons do it, and this
 // stands aside: a story's Stories button shows the home's cards hosted in its frame (HOST.home.hosted), and HOST.teardown
 // takes them off its rig (HOST.home.detach). (v292: the landing, the hidden package that drew this screen before the
 // home, removed; unused since v270)
@@ -6238,9 +6241,9 @@ HOST.bare = (function () {
   // the start page's own words where HOST.run puts a story's (leave puts them back)
   const PAGE = { ar: el('btnAR').title, gl: el('gl').getAttribute('aria-label'), nogl: el('nogl').textContent };
   const first = () => { const f = HOST.list.find(s => !s.intro) || HOST.list[0]; return f ? f.key : ''; };
-  // (v268) the shell's own Stories screen: home.js here, run, of an api this shell knows, with every member it calls, outside
-  // a joined room (home.js, like shared.js, is a plain tag: a cache could answer it from another release, D1b)
-  const useHome = () => !!(HOST.home && HOST.home.ok && HOST.home.api >= 1 && ['enterBare', 'leave', 'exit', 'xrPose', 'say'].every(k => typeof HOST.home[k] === 'function') && !(HOST.collab && HOST.collab.joined));
+  // (v268) the shell's own Stories screen: home.js here, run, of an api this shell knows, with every member it calls; in a
+  // joined room too since v294 (R2) (home.js, like shared.js, is a plain tag: a cache could answer it from another release, D1b)
+  const useHome = () => !!(HOST.home && HOST.home.ok && HOST.home.api >= 1 && ['enterBare', 'leave', 'exit', 'xrPose', 'say'].every(k => typeof HOST.home[k] === 'function'));
   // the session ended on the home with no story (or while a story picked there loaded, HOST.start)
   const homeBare = () => !!(!HOST.curKey && HOST.home && HOST.home.mode === 'bare');
   const ends = () => !HOST.session && homeBare();
@@ -6289,7 +6292,13 @@ HOST.bare = (function () {
       take();
       // (v268: the shell's own Stories screen in this session, no story loaded; else the loading scene until the first story
       // takes it over)
-      if (home) { HOST.landingVR = false; if (!HOST.home.enterBare(s)) throw new Error('the Stories screen did not open'); }
+      // (v294, R2: a story that ran while the session was asked for, in a room a station's through goTo, never saw the
+      // session (a story takes one over only as it runs, xrAdopt): it runs again, here, and takes it over, the loading scene
+      // until then, instead of the home refusing it and the session ending. One still loading needs nothing: its run hands
+      // the home over as a card's)
+      const ran = home && !!HOST.cur && !!HOST.curKey && !HOST.busy && HOST.meta(HOST.curKey);
+      if (ran) { r.setAnimationLoop(HOST.loading.start(true)); HOST.rerun(ran); }
+      else if (home) { HOST.landingVR = false; if (!HOST.home.enterBare(s)) throw new Error('the Stories screen did not open'); }
       else r.setAnimationLoop(HOST.loading.start(true));
     } catch (e) {
       HOST.landingVR = false;

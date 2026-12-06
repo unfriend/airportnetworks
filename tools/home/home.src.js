@@ -6,6 +6,8 @@
 // (marked shell: HOST.loading.wrap gives it the shell's frame wrappers, never a story's chime or fade). A card pressed starts
 // its story (HOST.go); HOST.run hands the session over (leave: the place and the controllers, as a story change hands them)
 // and the story opens in it at the same place, as from the landing before. The session ended here: HOST.bare.leave (exit).
+// (v294, R2) In a joined shared room too: the cards hide away from every station (loop: xrRoomOnly) and show at an All
+// stories circle; walking into a circle loads its story through the room (shared.js goTo, HOST.go), handed over as a card's.
 // The shared room's menu hangs in its scene (shared.js, HOST.stage()); shared.js's ray and press reach the cards
 // (HOST.home.ray, press), the release acts here (release). Nothing of it is in any state(), room key or log key (no FORMAT).
 // (v270, slice 2: docs/stories-screen/plan-slice2.md, 4.0 and S1) 'hosted': a story's Stories button shows these same cards
@@ -331,7 +333,6 @@ function sessionLook(s) {
 function enterBare(s, why) {
   const r = HOST.renderer;
   if (!s || s !== HOST.session || HOST.cur || HOST.curKey || H.mode === 'bare' || !r) return false;
-  if (HOST.collab && HOST.collab.joined) return false;   // (a room joined while the session was asked for: slice 1 has no home in a room)
   make();
   listenControllers(r);
   if (H.mode === 'hosted') { unlisten(); hideCards(); }   // (v270, toBare from a story: the hosted session's listeners go, its cards stay)

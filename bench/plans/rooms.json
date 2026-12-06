@@ -213,8 +213,12 @@
   },
   {
    "cmd": "room",
-   "do": "state",
-   "label": "Enter from the start page in the room (today: the first story, home hosted)"
+   "do": "check",
+   "want": {
+    "story": "",
+    "home": "bare"
+   },
+   "label": "Enter in the room: the shell's Stories screen, no story (v293: airports, hosted)"
   },
   {
    "cmd": "room",
@@ -279,9 +283,13 @@
   },
   {
    "cmd": "room",
-   "do": "state",
+   "do": "check",
+   "want": {
+    "home": "bare",
+    "story": ""
+   },
    "soft": true,
-   "label": "All stories in the session begun on the start page (today: home hosted)"
+   "label": "All stories from the start page: the home's own cards (v293: hosted in airports)"
   },
   {
    "cmd": "pic",
@@ -310,7 +318,7 @@
    "until": "story",
    "sec": 60,
    "soft": true,
-   "label": "the first story's circle (today: loaded already)"
+   "label": "the first story's circle: its load (until v293 loaded already)"
   },
   {
    "cmd": "room",

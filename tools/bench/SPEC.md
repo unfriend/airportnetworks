@@ -2328,9 +2328,9 @@ The owner, 6 December 2026: *add testing for shared rooms on the bench headset*.
 of every shared room (section 17), so nothing about rooms was ever measured or seen there. R1 lets a job take the headset
 into a **bench room**: a real shared room on the test place's relay, made for that job, with a second member inside
 `bench.js` on the headset itself (the *peer*: a plain WebSocket to the same relay; the cloud's proxy carries no WebSocket
-upgrade, so it cannot live in the cloud). The next release (R2) makes a shared room use the shell's Stories screen
-instead of loading the first story as an invisible carrier; the plan of 32.7 records today's behaviour so R2 can be
-compared with it. Builder A (relay and cloud) wrote 32.1, 32.2, 32.4 to 32.7 and the tests of 32.8; builder B builds the
+upgrade, so it cannot live in the cloud). The next release (R2, networks-v294) makes a shared room use the shell's Stories
+screen instead of loading the first story as an invisible carrier; the plan of 32.7 recorded v293's behaviour on the Quest
+(R1's run, `docs/headset-runs-2026-12-06.md`) and since R2 checks R2's. Builder A (relay and cloud) wrote 32.1, 32.2, 32.4 to 32.7 and the tests of 32.8; builder B builds the
 page side (`bench.js`, `shared.js`, `index.html`, `tools/bench/test.mjs --only rooms`) to this contract.
 
 What must hold, in this order: (1) a headset somebody wears later never finds itself in a bench room, rejoining one or
@@ -2519,23 +2519,24 @@ story is loaded. 9. `pic`. 10. `room leave`. 11. `room check { joined: false, sh
 }`: the cards come back at once, and nothing of the room is kept.
 12. `room join` again. 13. `room wait welcomed`. 14. `room wait aligned` (30 s): whether a lone Quest aligns in a fresh
 relay room. 15. `peer at hello b1`. 16. `room wait story` (60 s). 17. `room check { story: 'hello', mine: 'b1', same:
-true, home: 'hosted' }`: the hand-over from the Stories screen keeps the session (the story is hosted by the shell's
-home, as after Enter in a room). 18. `pic`. 19. `peer move b1 3`: walking
+true, home: 'hosted' }`: the hand-over from the Stories screen keeps the session (the story hosts the shell's home, as
+after any card). 18. `pic`. 19. `peer move b1 3`: walking
 out. 20. `wait 3`. 21. `room check { story: 'hello', mine: 'b1', away: false }`: walking out keeps the story. 22. `peer
 at all a1`. 23. `room wait cards`. 24. `pic`. 25. `peer clear`. 26. `room check { kept: false, listed: false, places: 0,
 marker: false }`: nothing of the room kept while it is joined. 27. `room keep until:welcomed sec:180`. 28. `reload`.
 
-Job 2 (32 steps). Steps 1 to 4 need no alignment and are the record R2 is compared with: 1. `room wait idle` (60 s): the
-shell idle after the helper's press of Enter AR on the start page (today the first story's load). 2. `room state`: today
-`story: 'airports'`, `home: 'hosted'`; after R2 `story: ''`, `home: 'bare'`. 3. `room check { joined: true, welcomed:
+Job 2 (32 steps). Steps 1 to 4 need no alignment and prove R2 (on v293, R1's run, step 2 was a `room state` that read
+`story: 'airports'`, `home: 'hosted'`): 1. `room wait idle` (60 s): the shell idle after the helper's press of Enter AR on
+the start page (until v293 the first story's load). 2. `room check { story: '', home: 'bare' }`: the shell's Stories
+screen, no story loaded. 3. `room check { joined: true, welcomed:
 true, joinHow: 'auto', pressJoined: true, marker: false }`: the boot rejoined, Enter was pressed while joined, and the
 job took the room over. 4. `pic`. 5. `peer again`. Then the steps that need an aligned headset, all `soft` (6 to 16 and
 25 to 30), so a Quest that does not align still leaves, is seen gone, cleans, and makes and joins the second room from
 inside a story: 6. `room wait aligned` (30 s, with `state.guide`).
 7. `room check { away: true, mine: '' }`: no first-headset arc (the marker's `autoAll: false`). 8. `pic` *away*. 9.
-`peer at all a2`. 10. `room wait cards`. 11. `room state`: today home `hosted` in airports; after R2 `bare`, no story.
-12. `pic`. 13. `peer at airports c1`. 14. `peer move a2 3`. 15. `room wait story` (60 s; today about 0 ms, after R2 a
-load). 16. `room check { story: 'airports', mine: 'c1', same: true }`. 17. `room leave`. 18. `peer seen { present: false
+`peer at all a2`. 10. `room wait cards`. 11. `room check { home: 'bare', story: '' }`: the home's own cards (until v293 a `room state`: hosted in airports).
+12. `pic`. 13. `peer at airports c1`. 14. `peer move a2 3`. 15. `room wait story` (60 s; a load since R2, about 0 ms
+until v293). 16. `room check { story: 'airports', mine: 'c1', same: true }`. 17. `room leave`. 18. `peer seen { present: false
 }`: the relay's members prove the headset left. 19. `room clean`. 20. `open airports`. 21. `room wait idle`. 22. `peer
 make` (a second bench room). 23. `room join all:true`: the join from inside a story. 24. `room wait welcomed`. 25. `room
 wait aligned`. 26. `room wait cards`: the first headset's All arc by itself; a lone headset that keeps its first-headset
@@ -2543,8 +2544,8 @@ two-spot guide open (`state.guide` *open 1 on lined*, seen headless) gets no arc
 26 and 27 fail softly and 28 writes the circle anyway. 27. `room check { story: 'airports', allHere: true }`. 28. `peer at hello d1`. 29. `room wait story`. 30. `room check { story: 'hello', same: true }`. 31.
 `room leave`. 32. `room clean`.
 
-R2 then turns job 2's steps 2 and 11 into checks (`{ story: '', home: 'bare' }`). If the Quest does not align, the only
-R2 evidence is job 2's steps 1 to 4.
+R2 (v294) turned job 2's steps 2 and 11 from `room state` into these checks (`{ story: '', home: 'bare' }`). If the Quest
+does not align, the only R2 evidence is job 2's steps 1 to 4.
 
 **32.8 Tests.** `node relay/test.mjs --bench` (*bench rooms: ...*, five steps): the endpoint off without `--bench`, its
 password, method and body checks, the three main-site refusals; a room made marked, not one of `avoid`, in none of
@@ -2564,7 +2565,8 @@ side's tests: `node tools/bench/test.mjs --only rooms` (a relay of its own with 
 in AR off the origin, its session given a shared space with an id and a fixed pose so it lines up alone; peer to peer
 off; `--bench-expire 20`): `bench/plans/rooms.json` as shipped through `bench.mjs run` (both jobs run to their last step,
 `#benchEnter` pressed after the reload only once the room is joined again and welcomed, the pretend Quest's soft failures
-listed, each job's `roomEnd`); after it nothing of the room is left (copy, marker, place, `collabHere`, `#s=`)
+listed, each job's `roomEnd`; since R2, Enter in the room the shell's Stories screen with no story: job 2's step 2, and
+step 11 at the All stories circle, both ok); after it nothing of the room is left (copy, marker, place, `collabHere`, `#s=`)
 and its joins say `bench: 1` in the room's log; a job kept and reloaded, the page closed in the room again with the
 marker set, then a fresh page with neither bench mode nor developer mode (bench.js not loaded) and the room's `#s=`:
 swept, nothing of it joined; a code in a step refused at the relay, another code refused on the page, an ordinary room

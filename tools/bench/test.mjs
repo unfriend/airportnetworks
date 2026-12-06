@@ -799,6 +799,12 @@ async function roomsRound() {
     const n1 = j1 && j1.result ? j1.result.steps.length : 0, n2 = j2 && j2.result ? j2.result.steps.length : 0;
     ok(rA.code === 0 && j1 && j1.result && j1.result.ok && j2 && j2.result && j2.result.ok && n1 === cutAt && n2 === PA.length - cutAt,
       'bench/plans/rooms.json as shipped: both jobs done, every step run to the end, every step ok but soft ones (' + (rA.code === 0 ? 'ok' : whyNot(rA, j2 && !j2.result.ok ? j2 : j1)) + '; steps ' + n1 + ' + ' + n2 + ' of ' + cutAt + ' + ' + (PA.length - cutAt) + ')');
+    // (v294, R2) Enter AR from the start page in the room: the shell's Stories screen with no story (job 2's step 2, a hard
+    // check), and at the All stories circle the home's own cards (step 11, soft on the Quest, which does not line up alone;
+    // the pretend Quest here does, so it must pass); until v293 the first story, home hosted
+    const r2 = [1, 10].map(k => st(j2, k)), r2ok = x => !!(x && x.ok && x.out && x.out.do === 'check' && x.out.state && x.out.state.story === '' && x.out.state.home === 'bare');
+    ok(r2.every(r2ok), 'R2: Enter from the start page in the room opens the shell\'s Stories screen with no story, its own cards at an All stories circle (job 2\'s steps 2 and 11: '
+      + JSON.stringify(r2.map(x => x && { label: x.label, ok: x.ok, story: x.out && x.out.state && x.out.state.story, home: x.out && x.out.state && x.out.state.home, diff: x.out && x.out.diff, err: String(x.err || '').slice(0, 120) })) + ')');
     const e1 = j1 && j1.result && j1.result.roomEnd, e2 = j2 && j2.result && j2.result.roomEnd;
     ok(!!(e1 && e1.kept) && !!(e2 && Array.isArray(e2.held) && !e2.held.length), 'the job ends: job 1 kept its room for the reload, job 2 left nothing of it (' + JSON.stringify({ e1, e2 }) + ')');
     ok(/^[A-Z]{3}$/.test(code) && back.code === code && back.welcomed && back.how === 'auto' && back.marker && back.marker.code === code && !back.session,
