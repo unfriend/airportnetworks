@@ -90,6 +90,10 @@ function xrIdle(xr, dt) {
   audioSync(); try { GL.renderer.render(GL.scene, GL.camera); } finally { LOOKS.unhide(); } window.__frames = (window.__frames || 0) + 1;   // (v247: the looks' roots hidden for the render shown again, as renderSplit)
   return true;
 }
+// (T4, v290) compileLate is the shared part: it compiles a label's sprite and sign as they are made (the shared
+// labelSprite, labelSign) with the scene's lights and sends its picture to the card then. Never an owner's model: their
+// warm-up stays warmModel and its queue (WUP, e6_items.js), a picture or 150,000 triangles a frame
+//#use compileLate
 // the headset's own materials compiled in the load, not in the frame that first shows one (v137): a label's sprite, a 3D
 // sign or panel, a panel on top, a controller's dot and ray. Kept (never disposed: a compiled program goes when the last
 // material that uses it does), a handful of objects. (v254) Compiled with the scene's own lights beside them: three.js
@@ -111,6 +115,9 @@ function xrWarm() {
     XR.warmed = sc;
   } catch (e) { /* compiled on first use instead */ }
 }
+// (T4: the shared xrWarm, through compileLate, compiles the same five objects into the same programs, but compileLate
+// keeps going past a compile that throws and xrWarm then keeps its objects, where this one keeps none: same.mjs's
+// warm:throws sees XR.warmed differ, so this stays the studio's own)
 //#use xrCards xrAllHere xrCaption _fq yawOf xrQ
 // the scene's own turn (free moving only: otherwise it faces you)
 function xrSceneRot(q) { if (!(xrFreeOn() && xrQ(q, XR.rot))) XR.rot.identity(); }
@@ -142,9 +149,6 @@ function xrSettings() {
 // (T4) the labels' styles and words are the shared ones (they add violet and teal, 'vio' and 'tl', which no label of the
 // studio names: its labels are '' and 'cyn', the hover's and the selection's)
 //#use LBL_STYLE labelWords
-// the label drawn on cv at its left, its plate as wide as its words; fit: cv sized for it (a label made once), else (the
-// hover's and the selection's, LBLX) drawn on the canvas as it is, cleared as far as it was used before, made wider only
-// when the words do not fit it. Returns its class and the width it uses
 // (v256) The hover's and the selection's label keep a canvas and a texture of one size (LBLX.w wide, wider once for words
 // longer than that, and so it stays), show only the part their words use (the texture's repeat, which the sprite and the
 // sign both read; their proportions from that width, so the words are as large to the eye as before) and send only that
@@ -155,26 +159,20 @@ function xrSettings() {
 // sharper than mipmapped and change 2 to 3 % in their edges' contrast as they move a fraction of a pixel, against 1 %
 // mipmapped; true makes the mipmaps again after each part sent, the canvas and texture still never resized)
 const LBLX = { w: 1024, step: 256, H: 56, mip: false };
-function labelPaint(L, cv, fit) {
-  const [bold, rest, cls] = labelWords(L), ctx = cv.getContext('2d'), px = 34, H = LBLX.H, pad = 16, gap = bold && rest ? 10 : 0;
-  setFont(ctx, vfont(px, 700)); const wb = bold ? textW(ctx, bold) : 0;
-  setFont(ctx, vfont(px)); const wr = rest ? textW(ctx, rest) : 0;
-  const w = Math.ceil(pad * 2 + wb + gap + wr), o = L.ltex;
-  if (fit) { cv.width = w; cv.height = H; ctx.__vf = undefined; }   // (a canvas sized afresh forgets its font: setFont)
-  else if (w > cv.width || cv.height !== H) { cv.width = Math.max(LBLX.w, Math.ceil(w / LBLX.step) * LBLX.step); cv.height = H; ctx.__vf = undefined; pC('labels: canvas made wider'); }
-  else {   // (the state a fresh canvas has, where the label sets none; what it used before cleared, two columns past it)
+// (T4, v290) the label's plate is the shared labelPaint (the stories' and the studio's one copy: the same plate, fonts and
+// widths); fresh (a label of its own size) it sizes the canvas to the words, else a label of the studio's pool (L.pool, set
+// by labelTex on the hover's and the selection's labels) is drawn on its canvas as it is through labelPool below
+//#use labelPaint
+// a pool label's canvas before its plate is drawn again (labelPaint): made wider only when the words do not fit it (in steps
+// of LBLX.step, at least LBLX.w), else cleared as far as it was used before, two columns past it, in the state a fresh canvas
+// has where the label sets none
+function labelPool(L, cv, ctx, w, H) {
+  const o = L.ltex;
+  if (w > cv.width || cv.height !== H) { cv.width = Math.max(LBLX.w, Math.ceil(w / LBLX.step) * LBLX.step); cv.height = H; ctx.__vf = undefined; pC('labels: canvas made wider'); }
+  else {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.textAlign = 'start';
     ctx.clearRect(0, 0, Math.min(cv.width, Math.max(w, o && o.uw || 0) + 2), H);
   }
-  const [col, acc] = LBL_STYLE[cls] || LBL_STYLE[''];
-  ctx.save(); rr(ctx, 0, 0, w, H, 8); ctx.clip();
-  ctx.fillStyle = cls === 'tip' ? 'rgba(10,19,34,0.97)' : 'rgba(3,8,16,0.82)'; ctx.fillRect(0, 0, w, H);
-  if (acc) { ctx.fillStyle = acc; ctx.fillRect(0, 0, 5, H); }
-  ctx.restore();
-  ctx.textBaseline = 'middle'; ctx.fillStyle = col;
-  setFont(ctx, vfont(px, 700)); ctx.fillText(bold, pad, H / 2 + 1);
-  setFont(ctx, vfont(px)); ctx.fillText(rest, pad + wb + gap, H / 2 + 1);
-  return { cls, w };
 }
 // (v257) the part shown ends half a texel inside the words' width: the quad's right edge at column w would blend the
 // plate's last column with the cleared one past it (no mipmaps, linear), its edge faded
@@ -184,7 +182,7 @@ function labelTex(L) {
   // (v235) drawn on the CPU (willReadFrequently): its upload to the card is then a plain copy, as the stories' labelTex
   const cv = document.createElement('canvas'), fixed = L.kind === 'extra';
   cv.getContext('2d', { willReadFrequently: true });
-  if (fixed) { cv.width = LBLX.w; cv.height = LBLX.H; }
+  if (fixed) { cv.width = LBLX.w; cv.height = LBLX.H; L.pool = 1; }   // (T4: the flag the shared labelPaint reads; the studio's own choice by kind, in its own code)
   const p = labelPaint(L, cv, !fixed), tex = new THREE.CanvasTexture(cv);
   tex.anisotropy = 4;
   if (fixed) { if (!LBLX.mip) { tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; } tex.repeat.set(labelRep(p.w, cv.width), 1); }
@@ -241,45 +239,9 @@ function labelAspect(L) {
     L.sign.userData.aspect = a;
   }
 }
-// labels on top: a sprite turned to you, drawn over everything, beside its point
-function labelSprite(L) {
-  if (L.sprite) return L.sprite;
-  const t = labelTex(L);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t.tex, transparent: true, depthTest: false, depthWrite: false }));
-  sp.renderOrder = t.tip ? 11 : 10;
-  sp.userData.aspect = t.aspect;
-  sp.center.set(-0.35 / sp.userData.aspect, 0.5);
-  GL.world.add(sp);
-  return (L.sprite = sp);
-}
-// labels in 3D: a flat sign at the sprite's place and size, turned to you each frame, readable from both sides (a quad facing +z and one facing
-// -z with its picture flipped, so its text never reads mirrored), in the scene's depth: what stands in front of it
-// hides it, and it hides what is behind it (drawn first of the see-through things; its clear corners cut away)
-function labelSign(L) {
-  if (L.sign) return L.sign;
-  const t = labelTex(L), a = 0.35 / t.aspect, b = a + 1;   // (in its width, as the sprite's centre)
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute([a, -0.5, 0, b, -0.5, 0, b, 0.5, 0, a, 0.5, 0, a, -0.5, 0, b, -0.5, 0, b, 0.5, 0, a, 0.5, 0], 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 1, 1, 1], 2));
-  g.setIndex([0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6]);
-  const sg = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t.tex, transparent: true, alphaTest: 0.1 }));
-  sg.renderOrder = -1;
-  sg.userData.aspect = t.aspect;
-  GL.world.add(sg);
-  return (L.sign = sg);
-}
-function dropSprite(L) {
-  if (!L) return;
-  for (const k of ['sprite', 'sign']) {
-    const o = L[k];
-    if (!o) continue;
-    if (o.parent) o.parent.remove(o);
-    if (k === 'sign') o.geometry.dispose();
-    o.material.dispose();
-    L[k] = null;
-  }
-  if (L.ltex) { L.ltex.tex.dispose(); L.ltex = null; pC('labels: dropped'); }
-}
+// (T4, v290) a label's sprite and sign and their dropping are the shared parts (compileLate as each is made: its program
+// is the one xrWarm linked, its picture sent to the card at once; dropSprite counts 'labels: dropped' through pC)
+//#use labelSprite labelSign dropSprite
 //#use hideLabelXR xrLabelH~2 placeLabelXR
 //#use xrTip~2
 

@@ -319,7 +319,10 @@ function labelWords(L) {
 // the label drawn on cv at its left, its plate as wide as its words; fresh: cv sized for it (a function's label with room
 // to spare), else cleared and drawn again, or false when its words no longer fit. (v289) Its widths from the text memo
 // (textW); a canvas drawn again in place sets its fonts through setFont (the memo then knows its font), a new one directly
-// (a tag for each new canvas would cost more than it saves) and looks its widths up by the font it was just given
+// (a tag for each new canvas would cost more than it saves) and looks its widths up by the font it was just given.
+// Returns its class and the width its words use. (T4, v290) A label of a pool (L.pool, set only by the studio on its hover's
+// and selection's labels: a canvas kept at one size whose words change) is drawn again in place by the taker's labelPool
+// (it makes the canvas wider or clears what was used before); no story sets L.pool or states labelPool
 function labelPaint(L, cv, fresh) {
   TXW.on = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.text', 1) : 1;   // (the bench's switch for the text memo: read each paint)
   const [bold, rest, cls] = labelWords(L), ctx = cv.getContext('2d'), px = 34, H = 56, pad = 16, gap = bold && rest ? 10 : 0, fb = vfont(px, 700), fr = vfont(px);
@@ -328,6 +331,7 @@ function labelPaint(L, cv, fresh) {
   else { setFont(ctx, fb); wb = bold ? textW(ctx, bold) : 0; setFont(ctx, fr); wr = rest ? textW(ctx, rest) : 0; }
   const w = Math.ceil(pad * 2 + wb + gap + wr);
   if (fresh) { cv.width = L.fn ? Math.ceil(w * 1.3 + 40) : w; cv.height = H; }
+  else if (L.pool && typeof labelPool === 'function') labelPool(L, cv, ctx, w, H);
   else if (w > cv.width) return false;
   else ctx.clearRect(0, 0, cv.width, H);
   const [col, acc] = LBL_STYLE[cls] || LBL_STYLE[''];
@@ -340,7 +344,7 @@ function labelPaint(L, cv, fresh) {
   ctx.fillText(bold, pad, H / 2 + 1);
   if (fresh) ctx.font = fr; else setFont(ctx, fr);
   ctx.fillText(rest, pad + wb + gap, H / 2 + 1);
-  return { cls };
+  return { cls, w };
 }
 //#part labelTex
 function labelTex(L) {
@@ -400,7 +404,7 @@ function dropSprite(L) {
     o.material.dispose();
     L[k] = null;
   }
-  if (L.ltex) { L.ltex.tex.dispose(); L.ltex = null; }
+  if (L.ltex) { L.ltex.tex.dispose(); L.ltex = null; if (typeof pC === 'function') pC('labels: dropped'); }   // (T4: the studio's profile count; no story states pC)
 }
 //#part hideLabelXR
 function hideLabelXR(L) { if (L.sprite) L.sprite.visible = false; if (L.sign) L.sign.visible = false; }

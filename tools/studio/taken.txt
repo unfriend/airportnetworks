@@ -48,6 +48,7 @@ e5_xr xrPanels
 e5_xr xrRoomOnly
 e5_xr xrAway
 e5_xr _xrNoWalk
+e5_xr compileLate
 e5_xr xrCards
 e5_xr xrAllHere
 e5_xr xrCaption
@@ -58,6 +59,10 @@ e5_xr xrPanelPose
 e5_xr xrRigTurn
 e5_xr LBL_STYLE
 e5_xr labelWords
+e5_xr labelPaint
+e5_xr labelSprite
+e5_xr labelSign
+e5_xr dropSprite
 e5_xr hideLabelXR
 e5_xr xrLabelH~2
 e5_xr placeLabelXR

@@ -23119,6 +23119,19 @@ function xrIdle(xr, dt) {
   audioSync(); try { GL.renderer.render(GL.scene, GL.camera); } finally { LOOKS.unhide(); } window.__frames = (window.__frames || 0) + 1;
   return true;
 }
+function compileLate(o) {
+  const r = GL.renderer;
+  if (!r || !o || !GL.scene) return o;
+  const sc = compileLate.sc || (compileLate.sc = new THREE.Scene());
+  try {
+    sc.children = GL.scene.children.filter(x => x.isLight).concat({ traverse: f => o.traverse(f), traverseVisible() {} });
+    r.compile(sc, GL.camera);
+    const tex = t => { if (t && t.isTexture && t.image) r.initTexture(t); };
+    o.traverse(x => { for (const m of [].concat(x.material || [])) { tex(m.map); for (const k in m.uniforms || {}) tex(m.uniforms[k].value); } });
+  } catch (e) {   }
+  sc.children = [];
+  return o;
+}
 function xrWarm() {
   try {
     const sc = new THREE.Scene(), t = new THREE.Texture(), g = new THREE.BufferGeometry();
@@ -23186,33 +23199,43 @@ function labelWords(L) {
   return [bold, L.el.textContent.slice(bold.length).trim(), ['mag', 'vio', 'amb', 'grn', 'cyn', 'tl'].find(k => L.el.classList.contains(k)) || ''];
 }
 const LBLX = { w: 1024, step: 256, H: 56, mip: false };
-function labelPaint(L, cv, fit) {
-  const [bold, rest, cls] = labelWords(L), ctx = cv.getContext('2d'), px = 34, H = LBLX.H, pad = 16, gap = bold && rest ? 10 : 0;
-  setFont(ctx, vfont(px, 700)); const wb = bold ? textW(ctx, bold) : 0;
-  setFont(ctx, vfont(px)); const wr = rest ? textW(ctx, rest) : 0;
-  const w = Math.ceil(pad * 2 + wb + gap + wr), o = L.ltex;
-  if (fit) { cv.width = w; cv.height = H; ctx.__vf = undefined; }
-  else if (w > cv.width || cv.height !== H) { cv.width = Math.max(LBLX.w, Math.ceil(w / LBLX.step) * LBLX.step); cv.height = H; ctx.__vf = undefined; pC('labels: canvas made wider'); }
-  else {
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.textAlign = 'start';
-    ctx.clearRect(0, 0, Math.min(cv.width, Math.max(w, o && o.uw || 0) + 2), H);
-  }
+function labelPaint(L, cv, fresh) {
+  TXW.on = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.text', 1) : 1;
+  const [bold, rest, cls] = labelWords(L), ctx = cv.getContext('2d'), px = 34, H = 56, pad = 16, gap = bold && rest ? 10 : 0, fb = vfont(px, 700), fr = vfont(px);
+  let wb, wr;
+  if (fresh) { ctx.font = fb; wb = bold ? textW(ctx, bold, fb) : 0; ctx.font = fr; wr = rest ? textW(ctx, rest, fr) : 0; }
+  else { setFont(ctx, fb); wb = bold ? textW(ctx, bold) : 0; setFont(ctx, fr); wr = rest ? textW(ctx, rest) : 0; }
+  const w = Math.ceil(pad * 2 + wb + gap + wr);
+  if (fresh) { cv.width = L.fn ? Math.ceil(w * 1.3 + 40) : w; cv.height = H; }
+  else if (L.pool && typeof labelPool === 'function') labelPool(L, cv, ctx, w, H);
+  else if (w > cv.width) return false;
+  else ctx.clearRect(0, 0, cv.width, H);
   const [col, acc] = LBL_STYLE[cls] || LBL_STYLE[''];
   ctx.save(); rr(ctx, 0, 0, w, H, 8); ctx.clip();
   ctx.fillStyle = cls === 'tip' ? 'rgba(10,19,34,0.97)' : 'rgba(3,8,16,0.82)'; ctx.fillRect(0, 0, w, H);
   if (acc) { ctx.fillStyle = acc; ctx.fillRect(0, 0, 5, H); }
   ctx.restore();
   ctx.textBaseline = 'middle'; ctx.fillStyle = col;
-  setFont(ctx, vfont(px, 700)); ctx.fillText(bold, pad, H / 2 + 1);
-  setFont(ctx, vfont(px)); ctx.fillText(rest, pad + wb + gap, H / 2 + 1);
+  if (fresh) ctx.font = fb; else setFont(ctx, fb);
+  ctx.fillText(bold, pad, H / 2 + 1);
+  if (fresh) ctx.font = fr; else setFont(ctx, fr);
+  ctx.fillText(rest, pad + wb + gap, H / 2 + 1);
   return { cls, w };
+}
+function labelPool(L, cv, ctx, w, H) {
+  const o = L.ltex;
+  if (w > cv.width || cv.height !== H) { cv.width = Math.max(LBLX.w, Math.ceil(w / LBLX.step) * LBLX.step); cv.height = H; ctx.__vf = undefined; pC('labels: canvas made wider'); }
+  else {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.textAlign = 'start';
+    ctx.clearRect(0, 0, Math.min(cv.width, Math.max(w, o && o.uw || 0) + 2), H);
+  }
 }
 const labelRep = (w, cw) => Math.max(0, w - 0.5) / cw;
 function labelTex(L) {
   if (L.ltex) return L.ltex;
   const cv = document.createElement('canvas'), fixed = L.kind === 'extra';
   cv.getContext('2d', { willReadFrequently: true });
-  if (fixed) { cv.width = LBLX.w; cv.height = LBLX.H; }
+  if (fixed) { cv.width = LBLX.w; cv.height = LBLX.H; L.pool = 1; }
   const p = labelPaint(L, cv, !fixed), tex = new THREE.CanvasTexture(cv);
   tex.anisotropy = 4;
   if (fixed) { if (!LBLX.mip) { tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; } tex.repeat.set(labelRep(p.w, cv.width), 1); }
@@ -23268,7 +23291,7 @@ function labelSprite(L) {
   sp.renderOrder = t.tip ? 11 : 10;
   sp.userData.aspect = t.aspect;
   sp.center.set(-0.35 / sp.userData.aspect, 0.5);
-  GL.world.add(sp);
+  GL.world.add(compileLate(sp));
   return (L.sprite = sp);
 }
 function labelSign(L) {
@@ -23281,7 +23304,7 @@ function labelSign(L) {
   const sg = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t.tex, transparent: true, alphaTest: 0.1 }));
   sg.renderOrder = -1;
   sg.userData.aspect = t.aspect;
-  GL.world.add(sg);
+  GL.world.add(compileLate(sg));
   return (L.sign = sg);
 }
 function dropSprite(L) {
@@ -23294,7 +23317,7 @@ function dropSprite(L) {
     o.material.dispose();
     L[k] = null;
   }
-  if (L.ltex) { L.ltex.tex.dispose(); L.ltex = null; pC('labels: dropped'); }
+  if (L.ltex) { L.ltex.tex.dispose(); L.ltex = null; if (typeof pC === 'function') pC('labels: dropped'); }
 }
 function hideLabelXR(L) { if (L.sprite) L.sprite.visible = false; if (L.sign) L.sign.visible = false; }
 function xrLabelH(sp) { return 0.021 * Math.max(1, sp.position.distanceTo(XR.camLocal)); }
@@ -25297,7 +25320,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '469d6a82fb4424b1';
+const STUDIO_BUILD = 'c181a239754b7724';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

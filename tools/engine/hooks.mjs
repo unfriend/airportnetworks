@@ -95,6 +95,9 @@ export const STATED = {
   xrFloor: 'a function (session): once the session is set (xrStart) or taken over (xrAdopt) (unstated: nothing; the studio asks for the session\'s local floor)',
   xrFontsIn: 'a function: the fonts are in, after XR.fontOK is set and the text memo cleared (xrEnterScene; unstated: nothing; v289: the studio\'s, which cleared TXW, went: xrEnterScene clears it)',
   xrFreshHome: 'a function: a new wearer, in place of xrLifeHome (xrFreshStart; unstated: xrLifeHome(); the studio xrLost, its walk kept)',
+  // (T4, v290: the studio's labels on the shared label parts; no story states these, the shared lines are the default)
+  labelPool: 'a function (L, cv, ctx, w, H): a label of a pool (L.pool) drawn again in place: its canvas made wider or cleared as far as it was used, before labelPaint draws its plate (labelPaint; unstated, or no L.pool: a redraw clears the whole canvas, or gives false when the words no longer fit; the studio its hover\'s and selection\'s labels, LBLX)',
+  pC: 'a function (k, n): a count in the taker\'s profile (dropSprite counts \'labels: dropped\'; unstated: none; the studio its PRF counts)',
   xrModeBtn: 'a function (story): the main panel\'s mode button as [its words, its width] (drawMain; unstated: Explore now or Replay story, 186; the studio Intro, 110, or To the scene, 186)',
 };
 // the replacements still to share: the baseline after slice S1 (tools/engine/hooks.mjs --check fails on a pair no longer
