@@ -2963,7 +2963,7 @@ releases when it runs*. Until now a new shell made the headset post the whole `b
 with the first openings after a deploy), and a push to `dev` meanwhile restarted the test relay: a job whose result was
 lost in the restart stayed *running* in the relay's records, the headset idle, until its limit and a minute had passed.
 
-**34.1 The short run.** `bench/plans/after.json`, *after a release: every story opened, explore measured 5 s*: the 22
+**34.1 The short run.** `bench/plans/after.json`, *after a release: every story opened, explore measured 5 s*: the 21
 stories `dev.json` opens, the zoom and the dive, and the studio's `bliss-xp`, each `open`, `explore`, `wait 4`, `measure
 5` (*explore*; the scene `wait 4`, `measure 5` *scene*), all soft; four pictures (airports, lbi, ppicell, the dive);
 the shipped plans' `with` (occlusion off, automatic quality off, 120 Hz, the counter off, the story's field of view);
