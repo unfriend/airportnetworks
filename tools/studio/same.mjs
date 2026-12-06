@@ -84,6 +84,10 @@
 // header's ways (anchored, a room placing, an All stories circle, no home), the footer's (editing, AR, moving with the
 // sticks, the room's grip hint, no scene), a hover patch on a button and off one, the scroll, a fade, wrapLines and
 // fitText at two widths, panelSend with and without a pane, and after each kind of change that should repaint.
+// (T3, last in the block) frame by frame (H.S: each frame's counts, patched pixels, the bars' and picker's timers, and both
+// panels' hover and pixels): a hover while idle (the frame its light comes in), a hover within 60 ms of a paint, the box's
+// bar ticking while the ray moves, a fade while the ray moves on the footer, the footer's clock over a second while the ray
+// moves, the colour picker following a drag while the ray moves.
 // Steady: in every block performance.now is a fixed clock that steps 1/60 s once a frame and Math.random a seeded
 // generator (and seeded from the page's start), both put back at the block's end. Base against base reports 0 with
 // --exact (NOISE names any value left out, with its reason). A moment that throws is recorded as thrown with its message
@@ -1017,6 +1021,16 @@ const PH = async function (H) {
     if (o.post) o.post();
     return { v, rd, quiet: RD(H.cnt(), c1), panels, html, X: sc, app: [APP.mode, r(APP.t), APP.playing], stu: [STU.sel, STU.edit, editOn(), STU.scene], xr: [XR.stories, XR.needRecenter, XR.clear, XR.free] };
   });
+  // (T3) frame by frame: the state set, then n frames, before each its step act(i): each frame's counts (H.cnt's, and the
+  // patched pixels, the bars' and the picker's timers P.tb and P.tk) and each panel's hover and pixels as the ticks left
+  // them; at the end whether each panel equals a fresh paint
+  H.S = (name, set, n, act, o = {}) => H.M(name, () => {
+    const v = set ? set() : undefined, fr = [], c3 = () => P2().map(P => [P.patchPx || 0, P.tb || 0, P.tk || 0]);
+    for (let i = 0; i < n; i++) { if (act) act(i); const c0 = H.cnt(), x0 = c3(); H.frames(1); fr.push([RD(H.cnt(), c0), RD(c3(), x0), P2().map(P => [P.hover, H.hash(P.cv)])]); }
+    const panels = P2().map(P => { const left = H.hash(P.cv), f = H.fresh(P); return [left === f.hash, f.hash]; });
+    if (o.post) o.post();
+    return { v, fr, panels };
+  });
   // a button of a panel pressed (its region's function), after the panels caught up; the state after 4 frames
   H.press = (name, set, pn, id) => H.M(name, () => {
     if (set) set();
@@ -1121,6 +1135,20 @@ const P_ALL = async function (H) {
   for (const id of ['play', 'prev', 'next', 'slides']) await H.press('click:foot:' + id, story(T_END * 0.5), 'foot', id);
   await H.press('click:story:mode', story(T_END * 0.5), 'main', 'mode');
   await H.M('back', () => { APP.enterExplore(); setEdit(false); select(''); X.tab = 'scene'; dirty(); H.frames(4); return H.cnt(); });
+  // (T3, before the studio takes the shared panelTick) what one shared update could change and no moment above records,
+  // frame by frame (H.S): a hover while the panel is idle (the frame its light comes in), a hover within 60 ms of a paint
+  // (the throttle), the box's bar ticking while the ray moves across the card's buttons, a fade running while the ray moves
+  // on the footer, the footer's clock going over a second while the ray moves, the colour picker following a drag while
+  // the ray moves
+  const offM = { post: () => { XR.main.hover = null; } }, offF = { post: () => { APP.playing = false; XR.foot.hover = null; } };
+  const cyc = (P, i, k) => { const L = [...new Set(P.regions.filter(q => q.fn).map(q => q.id))]; return L.length ? L[Math.floor(i / k) % L.length] : null; };
+  await H.S('t3:idle', () => { expl('scene', true)(); XR.main.hover = null; H.frames(12); }, 6, i => { if (i === 1) XR.main.hover = 'tab:items'; }, offM);
+  await H.S('t3:soon', () => { expl('scene', true)(); XR.main.hover = null; H.frames(12); }, 10, i => { if (i === 0) XR.main.hover = 'tab:items'; if (i === 1) XR.main.hover = 'tab:add'; if (i === 6) XR.main.hover = null; }, offM);
+  const seek = (k, f) => { for (let sc = 0; sc <= 2400; sc += 60) { X.scroll.item = sc; H.frames(4); if ((XR.main[k] || []).length) break; } return [X.scroll.item, (XR.main[k] || []).length, f ? f() : null]; };   // (scrolled until it shows in full)
+  await H.S('t3:bar', () => { expl('item', true)(); select('box001'); XR.main.hover = null; return seek('bars'); }, 30, i => { if (i % 3 === 0) XR.main.hover = cyc(XR.main, i, 3); }, { post: () => { XR.main.hover = null; X.scroll.item = 0; } });
+  await H.S('t3:fade', () => { story(T_END * 0.05)(); APP.playing = true; XR.foot.hover = null; }, 18, i => { if (i % 3 === 0) XR.foot.hover = ['play', 'prev', 'next', null, 'track', 'play'][i / 3]; }, offF);
+  await H.S('t3:clock', () => { story(Math.floor(T_END * 0.5) + 0.9)(); XR.foot.hover = null; H.frames(4); APP.playing = true; }, 14, i => { if (i % 4 === 1) XR.foot.hover = ['prev', 'next', 'play', null][(i - 1) / 4]; }, offF);
+  await H.S('t3:picker', () => { expl('item', true)(); select('shp901'); XR.main.hover = null; XR.on = true; let ok = 'no button'; for (let sc = 0; sc <= 2400 && ok === 'no button'; sc += 60) { X.scroll.item = sc; H.frames(4); const q = XR.main.regions.find(x => x.id === 'cpk:shape'); if (q && q.fn) { q.fn(); ok = !!CPK.open; } } return seek('pickers', () => [ok, CPK.open && CPK.open.tgt]); }, 18, i => { if (CPK.open) cpkSet(CPK.h + 0.013, CPK.s, CPK.v); if (i % 3 === 0) XR.main.hover = cyc(XR.main, i, 3); }, { post: () => { XR.main.hover = null; cpkCancel(); X.scroll.item = 0; XR.on = false; } });   // (XR.on: a headset's picker closes without a session, cpkTick)
 };
 
 // ---------------------------------------------------------------- the runner --

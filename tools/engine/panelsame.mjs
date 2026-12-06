@@ -37,7 +37,7 @@
 // then roomLine() was '' and the line's place, size, colour and weight went unchecked), and once still being looked for
 // (cap:find) and in a real room (cap:real: none offered; cap:real:x: explore names the room).
 // usage: node tools/engine/panelsame.mjs <before dir> <after dir> [--keys a,b] [--out dir] [--live] [--b-texts dir] [--no-clicks] [--only re]
-//        [--count] [--harvest dir] [--ab name=value,...]
+//        [--count] [--harvest dir] [--ab name=value,...] [--sweep]
 // (slice T1, the shared text memo) Three switches that only report, none of them changes what is compared: --count
 // prints for each key, in both copies, the measureText calls and the real font sets (calls of the context's own font
 // setter, counted on its prototype before the page loads) of a cold paint (the text memo TXW cleared, where a copy has
@@ -59,6 +59,7 @@ const OUT = opt('--out'), LIVE = ARGS.includes('--live'), CLICKS = !ARGS.include
 const COUNT = ARGS.includes('--count'), HARVEST = opt('--harvest') ? path.resolve(opt('--harvest')) : null;
 const ABSET = Object.fromEntries((opt('--ab') || '').split(',').filter(Boolean).map(x => { const i = x.indexOf('='), v = x.slice(i + 1); let j; try { j = JSON.parse(v); } catch (e) { j = v; } return [x.slice(0, i), j]; }));
 const BTEXTS = opt('--b-texts') ? path.resolve(opt('--b-texts')) : null;
+const SWEEPON = ARGS.includes('--sweep'), HOVAB = !!ABSET['engine.hover'];   // (T3: the pointing sweep; with --ab engine.hover=1 its counts are reported, not compared)
 const FRAMES = 4, QUIET = 24, ONLY = opt('--only') ? new RegExp(opt('--only')) : null;
 // (the studio's move onto the shared engine, E2a) the studio is not a story: `--keys studio` hands the run to
 // tools/studio/same.mjs panels (its own moments in the generated test scene, compared exactly; --out and --against), alone;
@@ -233,6 +234,65 @@ const COUNTPAINT = `(() => { const C = window.__cnt, out = {};
   const paint = P => { const ctx = P.ctx; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, P.w, P.h); ctx.globalAlpha = 1; ctx.textBaseline = 'top'; ctx.textAlign = 'left'; P.regions = []; C.m = 0; C.f = 0; try { panelPaint(ctx, P); } catch (e) { return [-1, -1]; } return [C.m, C.f]; };
   for (const [n, P] of [['main', XR.main], ['foot', XR.foot]]) { if (typeof TXW === 'object' && TXW && typeof TXW.clear === 'function') TXW.clear(); const cold = paint(P), warm = paint(P); out[n] = [...cold, ...warm]; }
   return JSON.stringify(out); })()`;
+// (T3, --sweep) the pointing sweep, after a moment's own record, in the story's scope on the fixed clock. Its own run
+// (the click-through and the moments' records stay as they were; with --no-clicks the run is mostly the sweep). Steps:
+// both panels painted whole through panelTick (P.last emptied), the clock moved on 0.5 s by frames (frame() and the
+// panels, as a headset's xrUpdate ticks them) with the story playing in story mode (its text and fades move as they do
+// while playing) and the live simulations running, then for each panel (main, then foot) its region ids, each once:
+// nothing to a, a to b (neighbours), b to nothing, ..., each step the hover set as xrUpdate sets it (P.hover = the id
+// under the ray) and 5 ticks (panelTick on both panels, 1/60 s apart, so the 60 ms throttle passes; robots' livePatch
+// too, which a headset's frame calls after xrUpdate); then 'run': 70 frames (1.2 s) with nothing pointed at. After each
+// step: the panel's pixels as the ticks left them (hash), whether a fresh whole paint of the same state on a canvas of
+// its own (P's fields kept and put back) is the same byte for byte (stale when not), whether the pixels the texture
+// would hold equal the canvas (a shadow canvas: a whole upload, a new tex.version at a tick's end, copies the canvas,
+// each panelPatch call draws its rectangle into it; stale texture when not), the signature, the regions, and what the
+// step did: draws P.nd, whole uploads tex.version, band sends P.faded, patches and patched pixels (counted at
+// panelPatch, whether or not the texture is on a GPU: what a headset would send), hover patches P.hovPatched. The panel
+// pointed at must equal its fresh paint in each copy; the other panel and 'run' may lag as designed (the foot's knob within
+// its second, a moment's stand-in put back), so there the two copies' answers are compared; the texture must equal the
+// canvas always. Hello takes about 25 s with --no-clicks (723 steps).
+const SWEEP = (pre, post) => WRAP(`
+  const CTXST = ['lineCap', 'lineJoin', 'miterLimit', 'lineDashOffset', 'lineWidth', 'strokeStyle', 'fillStyle', 'shadowBlur', 'shadowColor', 'shadowOffsetX', 'shadowOffsetY', 'globalCompositeOperation', 'imageSmoothingEnabled', 'imageSmoothingQuality', 'filter', 'direction', 'fontKerning', 'letterSpacing', 'wordSpacing', 'textRendering', 'fontStretch', 'fontVariantCaps', 'font'];
+  const S = window.__sw || (window.__sw = { cv: document.createElement('canvas'), sh: new Map(), sv: new Map(), pc: 0, px: 0 });
+  if (!S.on) { S.on = 1; const o = panelPatch; panelPatch = function (P, cv, x, y) { S.pc++; S.px += cv.width * cv.height; const sh = S.sh.get(P); if (sh) { const c = sh.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(x, y, cv.width, cv.height); c.drawImage(cv, x, y); } return o.apply(this, arguments); }; }
+  const PS = [XR.main, XR.foot];
+  for (const P of PS) if (!S.sh.has(P)) { const c = document.createElement('canvas'); c.width = P.w; c.height = P.h; S.sh.set(P, c); S.sv.set(P, -1); }
+  const sync = () => { for (const P of PS) if (P.tex.version !== S.sv.get(P)) { S.sv.set(P, P.tex.version); const c = S.sh.get(P).getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, P.w, P.h); c.drawImage(P.cv, 0, 0); } };
+  const tk = n => { for (let i = 0; i < n; i++) { W.T += 1000 / 60; for (const P of PS) panelTick(P, W.T); if (typeof livePatch === 'function') livePatch(); sync(); } };
+  const fr = n => { const rr = GL.renderer.render; GL.renderer.render = () => {}; try { for (let i = 0; i < n; i++) { W.T += 1000 / 60; frame(W.T, null); for (const P of PS) panelTick(P, W.T); if (typeof livePatch === 'function') livePatch(); sync(); } } finally { GL.renderer.render = rr; } };
+  const px = (cv, w, h) => new Uint32Array(cv.getContext('2d').getImageData(0, 0, w, h).data.buffer);
+  const hs = d => { let h = 2166136261; for (let i = 0; i < d.length; i++) h = Math.imul(h ^ d[i], 16777619); return (h >>> 0).toString(16); };
+  const hz = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(16); };
+  const eq = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+  const fresh = P => { const cv = S.cv = document.createElement('canvas'); cv.width = P.w; cv.height = P.h;   // (a canvas of its own each time: a context's state left by another paint is not a fresh paint's)
+    const c = cv.getContext('2d'), keep = {}; for (const k of Object.keys(P)) if (k !== 'ctx') keep[k] = P[k];
+    // (the panel's own context carries what its last paint left, lineCap and the like, into its next whole paint: a paint
+    // that sets no line cap, the search field's magnifier, comes out as that left it; so the fresh paint starts from it too)
+    const pc = P.ctx; for (const k of CTXST) if (k in pc) try { c[k] = pc[k]; } catch (e) { /* not settable */ } c.setLineDash(pc.getLineDash());
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, P.w, P.h); c.globalAlpha = 1; c.textBaseline = 'top'; c.textAlign = 'left';
+    P.regions = []; if (P.drawn) P.drawn = []; if (P.bars) P.bars = []; if (P.pickers) P.pickers = [];
+    P.cx = c;   // (P.ctx is the scratch context meanwhile: a story's paint that draws through P.ctx, crowds' readBlock, draws there too)
+    try { panelPaint(c, P); } catch (e) { return null; } finally { for (const k of Object.keys(P)) if (k !== 'ctx' && !(k in keep)) delete P[k]; for (const k in keep) P[k] = keep[k]; }
+    return px(cv, P.w, P.h); };
+  const cnt = () => PS.map(P => [P.nd || 0, P.tex.version, P.faded || 0, P.hovPatched || 0]).concat([[S.pc, S.px]]);
+  const rec = (name, c0) => { const c1 = cnt(); const o = { n: name, d: c1.map((x, j) => x.map((v, k) => v - c0[j][k])), p: [] };
+    for (const P of PS) { const left = px(P.cv, P.w, P.h), f = fresh(P), sh = px(S.sh.get(P), P.w, P.h);
+      if (f && !eq(left, f) && name.startsWith(P === XR.main ? 'main:' : 'foot:') && !S.dump) S.dump = [name, P.cv.toDataURL(), S.cv.toDataURL()];   // (--out: the first stale step's pictures)
+      o.p.push([hs(left), f ? (eq(left, f) ? 1 : 0) : 'paint error', eq(left, sh) ? 1 : 0, hz(P.sig()), hz(JSON.stringify(P.regions.map(r => [r.id, Math.round(r.x), Math.round(r.y), Math.round(r.w), Math.round(r.h)])))]); }
+    return o; };
+  const out = [];
+  for (const P of PS) { P.hover = null; P.last = ''; }
+  fr(5);
+  const pl = APP.playing; if (APP.mode === 'story') APP.playing = true; fr(30); APP.playing = pl; fr(5);
+  ${pre}
+  for (const [j, P] of PS.entries()) {
+    const ids = [...new Set(P.regions.map(r => r.id))], seq = [];
+    for (let i = 0; i < ids.length; i += 2) { seq.push(ids[i]); if (i + 1 < ids.length) seq.push(ids[i + 1]); seq.push(null); }
+    for (const id of seq) { const c0 = cnt(); P.hover = id; tk(5); out.push(rec((j ? 'foot' : 'main') + ':' + id, c0)); }
+  }
+  ${post}
+  { const c0 = cnt(); for (const P of PS) P.hover = null; fr(70); out.push(rec('run', c0)); }
+  return JSON.stringify(out);`);
 const flat = (o, pre = '', acc = {}) => { if (o && typeof o === 'object') { for (const k of Object.keys(o)) flat(o[k], pre + '.' + k, acc); } else acc[pre] = o; return acc; };
 const h = s => crypto.createHash('md5').update(s).digest('hex').slice(0, 8);
 async function open(ctx, base, key, errs, which) {
@@ -320,6 +380,7 @@ for (const key of KEYS) {
   const reachX = [...REACH_ALL, ...(REACH[key] || [])], REACHSRC = `JSON.stringify([${reachX.map(r => `(() => { try { return ${r[1]}; } catch (e) { return 'err'; } })()`).join(', ')}])`;
   const reached = reachX.map(() => new Map()), regSeen = (REGS[key] || []).map(() => []), quiet = [];
   const diffs = [...pre], clicked = [], ids = new Set();
+  const SWT = { ms: 0, steps: 0, stale: { before: 0, after: 0 }, tstale: { before: 0, after: 0 }, tot: [0, 1].map(() => [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0]]) };
   for (const [n, src, o = {}] of run) {
     const body = src.replace(/; 0$/, '; return 0;');
     const r = await Promise.all([pA, pB].map(async p => {
@@ -352,6 +413,37 @@ for (const key of KEYS) {
       }
       if (d.length) diffs.push(`${n} ${pn}: ${d.join('; ')}`);
     }
+    // (T3) the pointing sweep: step names, pixels, signature and regions compared; each copy's panels must equal a fresh
+    // paint and the texture its canvas (stale otherwise); the counts compared too, unless --ab engine.hover=1 (reported)
+    if (SWEEPON && !LIVE) {
+      const ts = Date.now();
+      const sw = await Promise.all([pA, pB].map(async p => { try { return JSON.parse(await peek(p, SWEEP(o.pre || '', o.pre && o.post ? o.post : ''))); } catch (e) { return { e: String(e).split('\n')[0] }; } }));
+      SWT.ms += Date.now() - ts;
+      if (OUT) for (const [w, p] of [['before', pA], ['after', pB]]) { const dm = await p.evaluate(() => { const d = window.__sw && window.__sw.dump; if (d) window.__sw.dump = 0; return d || null; }); if (dm) { fs.mkdirSync(OUT, { recursive: true }); dm.slice(1).forEach((u, k) => fs.writeFileSync(path.join(OUT, `${key}-${n.replace(/:/g, '_')}-stale-${w}-${dm[0].replace(/[^a-z0-9]+/gi, '_')}-${k ? 'fresh' : 'left'}.png`), Buffer.from(u.split(',')[1], 'base64'))); } }
+      if (sw[0].e || sw[1].e) diffs.push(`${n} sweep: error ${sw[0].e || ''} | ${sw[1].e || ''}`);
+      else {
+        if (sw[0].map(x => x.n).join() !== sw[1].map(x => x.n).join()) diffs.push(`${n} sweep: steps ${sw[0].map(x => x.n).join(',').slice(0, 120)} | ${sw[1].map(x => x.n).join(',').slice(0, 120)}`);
+        else sw[0].forEach((a, i) => {
+          const b = sw[1][i], d = [];
+          SWT.steps++;
+          for (const j of [0, 1]) {
+            const pn = j ? 'foot' : 'main', pa = a.p[j], pb = b.p[j];
+            if (pa[0] !== pb[0]) d.push(`${pn} img ${pa[0]} ${pb[0]}`);
+            // (the panel pointed at must equal its fresh paint in each copy; the other panel, and both in 'run', may lag by
+            // design, as today: the foot's knob moves within a second, a stand-in put back behind the signature's back,
+            // so there only the two copies' answers are compared)
+            const mine = a.n.startsWith(pn + ':');
+            for (const [w, q] of [['before', pa], ['after', pb]]) { if (mine && q[1] !== 1) { d.push(`${pn} stale ${w} (${q[1]})`); SWT.stale[w]++; } if (q[2] !== 1) { d.push(`${pn} texture stale ${w}`); SWT.tstale[w]++; } }
+            if (!mine && pa[1] !== pb[1]) d.push(`${pn} lag ${pa[1]} | ${pb[1]}`);
+            if (pa[3] !== pb[3]) d.push(`${pn} sig`);
+            if (pa[4] !== pb[4]) d.push(`${pn} regions`);
+          }
+          if (!HOVAB && JSON.stringify(a.d) !== JSON.stringify(b.d)) d.push(`counts ${JSON.stringify(a.d)} | ${JSON.stringify(b.d)}`);
+          for (const [w, x] of [[0, a], [1, b]]) x.d.forEach((v, j) => v.forEach((c, k) => { SWT.tot[w][j][k] += c; }));
+          if (d.length) diffs.push(`${n} sweep ${a.n}: ${d.join('; ')}`);
+        });
+      }
+    }
     // the click-through at explore mode and each tab (and their German twins): every tab button and every footer button;
     // (S5) at explore mode also the main panel's header buttons, at the keyboard moments as at a tab, at the story
     // moments STORY_CLICKS and the extra moments that say so every main and footer button
@@ -379,6 +471,8 @@ for (const key of KEYS) {
   console.log(`   reached: ${reachX.map((x, j) => `${x[0]} ${[...reached[j]].map(([v, m]) => `${v}(${m})`).join(' ')}`).join(' | ')}`);
   if ((REGS[key] || []).length) console.log(`   regions drawn: ${REGS[key].map((re, j) => `${re} at ${regSeen[j].length ? regSeen[j].length + ' moments, first ' + regSeen[j][0] : 'none'}`).join(' | ')}`);
   console.log(`   quiet stretches that redrew (main draws/uploads/sends foot ...): ${quiet.length ? quiet.slice(0, 8).join('; ') + (quiet.length > 8 ? ` and ${quiet.length - 8} more` : '') : 'none'}`);
+  if (SWEEPON && !LIVE) { const f = t => `main ${t[0].join('/')} foot ${t[1].join('/')} patches ${t[2][0]} px ${t[2][1]}`;
+    console.log(`   sweep: ${SWT.steps} steps in ${(SWT.ms / 1000).toFixed(0)} s; stale before ${SWT.stale.before} after ${SWT.stale.after}; texture stale before ${SWT.tstale.before} after ${SWT.tstale.after}; counts (draws/whole uploads/band sends/hover patches) before: ${f(SWT.tot[0])} | after: ${f(SWT.tot[1])}${HOVAB ? ' (engine.hover on in the second copy: counts reported, not compared)' : ''}`); }
   for (const d of diffs.slice(0, 12)) console.log('   ' + d);
   for (const e of [...new Set(eB)].slice(0, 3)) console.log('   after error: ' + e);
   if (diffs.length) bad++;
