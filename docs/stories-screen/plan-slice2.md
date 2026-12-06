@@ -580,6 +580,8 @@ The first list was the plan's; this one is what the code now has, read from the 
 - The `XR.land`, `XR.landRev` and `XR.landGroup` fields the plan listed are no longer in the stories' `XR` object: nothing is left of them
   there (`home.js` has its own).
 
+**Note, 6 December 2026 (v292): everything listed here that concerned the landing was cleared** (the owner: "yes delete packages/landing/"): the package, its `index.json` entry, the `sw.js` halves, the `index.html` lines, the smoke's landing checks (check (i) rewritten), the engine parts `xrLandingSetup` and `XR_STORIES`, the `HOST.home.keep` switch (S1 to S3). Open: S4 and S5 (the test of a room joined from the Stories screen; whether a room should use it). The list above is as it was.
+
 ### 7.4 Size
 
 | Who | Files | Hours | Tokens (rough) |

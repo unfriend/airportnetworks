@@ -106,8 +106,8 @@ its proof of the same look and one measurement on the Quest:
   stick scrolling stayed the studio's. On the Quest (6 December 2026): the every-story run against v289 has no step past
   a threshold, and the studio's own plan, twice on each release, stays within 0.2 ms.
 - **T5, walking the scene only when something moved:** only if a count on the Quest finds a story with more than about a
-  thousand objects in its scene.
-- **Afterwards:** the Stories screen clean-up: looked into on 6 December 2026, the plan is in `docs/packages-migration.md` (c); waiting on the owner: the word to delete `packages/landing/`, and whether a shared room should use the shell's Stories screen.
+  thousand objects in its scene. Counted (6 December 2026) on the Quest: 25 stories, 75 moments, at most 48 objects reached by the visible walk (288 in all), the two walks together at most 0.081 ms a frame; on a computer at most 264 objects in a scene and 38 reached by the walk. Not worth building by this count; not built.
+- **Afterwards:** the Stories screen clean-up: S1 to S3 built in v292 (6 December 2026: `packages/landing/`, its dead lines, the `HOST.home.keep` switch and two engine parts gone; the plan is in `docs/packages-migration.md` (c)); open: S4, the test of a room joined from the shell's Stories screen, and S5, whether a shared room should use the shell's Stories screen (the owner's decision; a room still starts the first story).
 
 One list, last checked against the code and the newer docs on 26 November 2026 (v213); nothing in it was run on that day.
 Where a line says "last recorded", the state may have changed since. Each entry's own *Untested* is in

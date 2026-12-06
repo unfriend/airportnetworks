@@ -3,20 +3,20 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 32: The folder (1.4 KB)
 - 55: The index: `tools/packages/scan.mjs` (1.6 KB)
-- 72: The shell (`index.html`, `HOST.packages`) (6.3 KB)
-- 131: The service worker (`sw.js`) (6.4 KB)
-- 194: The relay (`relay/server.mjs`) (0.8 KB)
-- 205: Shared rooms (1.2 KB)
-- 219: Miniatures (v190) (1.3 KB)
-- 233: The rules a package keeps (0.4 KB)
-- 240: The app's own stories as packages (v185) (3.8 KB)
-- 277: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.2 KB)
-- 356: Writing one (12.4 KB)
-  - 367: The template (`tools/packages/template/`) (3.1 KB)
-  - 401: The example (`packages/hello/`) (2.5 KB)
-  - 430: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 453: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 482: Checking one (`tools/packages/check.mjs`) (0.5 KB)
+- 72: The shell (`index.html`, `HOST.packages`) (6.2 KB)
+- 129: The service worker (`sw.js`) (6.4 KB)
+- 192: The relay (`relay/server.mjs`) (0.8 KB)
+- 203: Shared rooms (1.2 KB)
+- 217: Miniatures (v190) (1.3 KB)
+- 231: The rules a package keeps (0.4 KB)
+- 238: The app's own stories as packages (v185) (3.8 KB)
+- 275: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.2 KB)
+- 354: Writing one (12.4 KB)
+  - 365: The template (`tools/packages/template/`) (3.1 KB)
+  - 399: The example (`packages/hello/`) (2.5 KB)
+  - 428: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 451: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 480: Checking one (`tools/packages/check.mjs`) (0.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -114,13 +114,11 @@ keeps").
 - The headset's Stories screen is each story's own code (`tools/engine/e6_panels.js`, `drawLandCard`): it reads
   `HOST.menu.cards()` (the set on show; `HOST.list` on a shell without it) and draws kick, title, description, length and colour, so a listed package's card is there like a story's
   (no picture: no story card has one in the headset), a refused one says so in its length line, and hidden packages are
-  not on it (open them by address or `HOST.go`). With no story loaded (Enter VR or AR from the start page, v267 to v269) the
-  shell opened `packages/landing/`, a hidden package of its own that was only that screen (`docs/agents/shell.md`, "The
-  start screen and the address"); developer mode's cards leave it out, `#landing` is the start page, `takeMains` and
-  the `pkgMains` signature count it as a listed package.
-  Since v270 it is inert: nothing loads it (the shell's own `home.js` is the screen, bare and hosted in a story's frame),
-  it stays in the index, `sw.js` and Take all only until the owner removes it, and every package, it among them, says
-  `"needs": 270` because its built file changed.
+  not on it (open them by address or `HOST.go`). With no story loaded (Enter VR or AR from the start page) the shell's own
+  `home.js` draws the screen (`docs/agents/shell.md`, "The start screen and the address"). Before that, in v267 to v269, the shell
+  opened `packages/landing/`, a hidden package of its own that was only that screen; it was inert from v270 and removed in v292
+  (the owner, 6 December 2026). An installed device may keep an unused copy of its `main.js` (about 23 KB) in its package
+  cache: `sw.js` prunes only listed packages. `#landing` is no key the app knows: it is the start page.
 - `HOST.live`: every check (about once a minute, on coming back into view, after a new service worker) reads the index
   again too, and so does every reading of `stories/list.js` (`reread`: the relay's `--watch` `list` and reconnects).
   `take` keeps the listed packages after the app's own. A package already run here whose `fp` changed is taken as a

@@ -120,10 +120,10 @@ the Stories screen after these (list "stories" in its story.json), in the
 Experiments set (list "experiments"), or hidden (list "hidden": only in developer
 mode and by their address, #<key>). node tools/packages/scan.mjs lists them in
 packages/index.json; tools/packages/SPEC.md says how to write one. One hidden
-package is the app's own: packages/landing/ (v267), the headset's Stories screen
-with no story. Since v268 the shell draws that screen itself (home.js, built from
-tools/home/); since v270 nothing opens the landing package (it is inert, until the
-owner removes it), and every package says "needs": 270.
+package was the app's own: packages/landing/ (v267 to v269), the headset's Stories
+screen with no story. Since v268 the shell draws that screen itself (home.js, built
+from tools/home/); the landing package was removed in v292, and every package says
+"needs": 270.
 
 The design room (a table with a small model of every prop of the stories) is
 put away for now (v217): it is no longer in the app; its sources stay in

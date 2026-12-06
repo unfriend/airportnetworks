@@ -223,3 +223,5 @@ in `HOST.run`; a story that fails keeps the session. Shell files only, no packag
 hosted inside a running story, the stories' own copies of the Stories screen and the studio's hand copy removed, every
 package rebuilt, a shared room using the home. No list for the owner of files to clear away is needed after slice 1: the
 landing stays as the fallback and nothing became dead.
+
+**Note, 6 December 2026 (v292): S1 to S3 of the clean-up built.** The owner said "yes delete packages/landing/": the package, its dead lines in `index.html`, `sw.js` and the tools, the `HOST.home.keep` switch and the engine parts `XR_STORIES` and `xrLandingSetup` are gone; nothing a person sees changed (`docs/history.md`, networks-v292). Open: S4, the test of a room joined from the shell's Stories screen, and S5, whether a shared room should use it (the owner's decision). The text above is as it was.

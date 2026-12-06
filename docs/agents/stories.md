@@ -2,7 +2,7 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 37: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (13.3 KB)
-- 160: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (14.3 KB)
+- 160: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (14.4 KB)
 - 288: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
 - 328: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
 - 400: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
@@ -274,9 +274,9 @@ lbi and nmd's index-based picking; pass's languages). `node tools/engine/parts.m
 
 **What every story pastes for the headset since v270** (`tools/engine/e5_xr.js`, `e6_panels.js`):
 - The shell's Stories screen: `XR_HOME`, `xrHomeOK`, `xrHome` (the last line of `xrBegin`; `docs/agents/shell.md`, "Hosted mode").
-  The stories' own landing parts (`XR_LAND`, `xrLandingCards`, `drawLandHead`, `drawLandCard`, `xrLandingSetup`) are no longer pasted
-  by any story; they live on in `home.js` (`tools/home/` pastes `xrLandingCards`, `drawLandCard` and the card panel kit) and in the inert
-  `packages/landing`. `tools/packages/check.mjs --load` and the smoke block *headset* refuse a story that still contains `xrLandingCards`, `xrLandingSetup` or
+  The stories' own landing parts (`XR_LAND`, `xrLandingCards`, `drawLandHead`, `drawLandCard`) are no longer pasted
+  by any story; they live on in `home.js` (`tools/home/` pastes `xrLandingCards`, `drawLandCard` and the card panel kit). `XR_STORIES` and
+  `xrLandingSetup`, which only the removed landing package took, are gone from `e6_panels.js` (v292). `tools/packages/check.mjs --load` and the smoke block *headset* refuse a story that still contains `xrLandingCards`, `xrLandingSetup` (no engine part now: kept as a guard) or
   `drawLandCard`. A Stories button exists only where `xrHomeOK()` (the shell's home api is 2 or more) and, as ever, not in a shared room.
 - The sticks while a grip carries: `HOLD`, `holdDz`, `holdTrig`, `holdInit`, `OWN_ORDER`, `ownNear`, `ownUp`, `ownFacing`, `ownTurn`,
   `ownIdx` (the same text as the studio's) and, the stories' own, `steers`, `stkCarry`, `trigOnly`, `trigFree`, `holdStick`, `HS`,
