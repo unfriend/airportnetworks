@@ -127,7 +127,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `bench.js` - the headset bench (`HOST.bench`, v232): bench mode (developer mode, `#dev=on&bench=on`) takes jobs from the
   relay's `--bench` and runs them (open, seek, explore, measure with perfrun's recorder, pretend rays, the eye's picture,
   borrowed settings, probes); loaded on demand (`HOST.mods`). Its line in a headset is drawn by `shared.js`
-  (`drawBench`). `bench/probes/<name>.js` (picks, scene, loads) and `bench/plans/<name>.json` (quick, dev, picking, near, after: the short run a new shell posts, step 1c; by hand only: rooms, v293, and crowd, v296) are
+  (`drawBench`). `bench/probes/<name>.js` (picks, scene, loads) and `bench/plans/<name>.json` (quick, dev, picking, near, after: the short run a new shell posts, step 1c; by hand only: rooms, v293, crowd, v296, and drawlab, the draw lab's ladders) are
   served by the site, never cached (`sw.js`), the relay's `APP_DIRS`/`APP_DEEP`. `relay/bench.mjs` - its jobs' store and
   checks (beside the notes, `.notes/.bench/`). `tools/bench/` - `SPEC.md` (the design), `bench.mjs` (the cloud's tool:
   status, send, run, whole, jobs, show, pic, devshot, cancel), `whole-step.js` (the whole-story run's script step,
@@ -349,6 +349,12 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   (built), `README.md`, `src/` (`build.mjs`, which reads ppicell's `structs.js`, `balls.js` and `crowd.js`; `engine/`;
   `sets/cull.js`, `sets/crowds.js`; `minis.js`; `test-cull.mjs`; `sweep.mjs`; `README.md`, `SPEC.md`);
   `docs/agents/stories.md`, "Protein crowds".
+- `packages/drawlab/` - *Draw lab* (*Measuring*, hidden: `#drawlab`, developer mode, the bench; step 4 of
+  `docs/plan-2026-12-06.md`): `story.json`, `main.js` (built), `README.md`, `data/page.ktx2` (the picture page, generated),
+  `src/` (`build.mjs`, which reads ppicell's `structs.js`, `balls.js`, `crowd.js` and `models/index.json`; `engine/`;
+  `sets/` (`lab.js`, the shared tables and shaders, and a file a kind: `balls`, `mols`, `labels`, `meshes`, `lines`,
+  `points`, `pics`); `page.mjs`, the page's seeded generator (`--check`); `test-lab.mjs`; `README.md`, `SPEC.md`); its
+  plan `bench/plans/drawlab.json` (by hand only); `docs/agents/stories.md`, "Draw lab".
 - `packages/exposome/` - *Invisible threads*, the chemical exposome (v212, on the Experiments set): `story.json`, `main.js`
   (built), `minis.js`, `icon.png`, `audio/`, `data/` (derived numbers, `targets.bin`, `ppi.bin`, `diseases.bin`,
   `names.json`), `README.md`, and `src/` its sources (`build.mjs`, `c-cut.mjs`, `engine/`, `sets/`, the data generator
