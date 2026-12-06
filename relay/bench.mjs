@@ -366,11 +366,13 @@ export function fits(r, ask) {
 export const order = (a, b) => ((a.from === 'auto') - (b.from === 'auto')) || ((+a.at || 0) - (+b.at || 0)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 // (SPEC 34.3) a page job running for a headset whose page asks for work again: lost, failed at once with LOST_WHY. A page
-// asks only while it runs no job (bench.js's loop waits for its job's end, the result's post included), so the page that
+// asks only while it runs no job (bench.js's loop waits for its job's end, the result's post included: its guard on B.job
+// and B.ending, which this rule needs, and a loop that took over gives back what an older one was handed), so the page that
 // took the job (its boot, the ms on the headset's clock it was loaded, named in its asks) asking again has dropped it: the
 // result's post failed while the relay restarted. Another page of the headset (a reload: its boot later) only once the
 // job has had no word for LOST_MS (its page posts progress every 10 s), so a second tab still running it is never cut. A
-// page that names no boot (from before this) never, as before: the sweep's limit and a minute still end such a job
+// page that names no boot (from before this) never, as before: the sweep's limit and a minute still end such a job. The
+// loss is the relay's reading, taken back should the page still post the job's result, or hand it back unbegun (server.mjs)
 export const LOST_MS = 30000, LOST_WHY = 'lost: the headset dropped it (a reload or a relay restart), no step failed';
 export function lost(r, boot, now) {
   if (!r || r.state !== 'running' || r.to !== 'page' || r.cancel || !(boot > 0)) return false;

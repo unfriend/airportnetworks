@@ -66,7 +66,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // misses, cuts: asks that went unanswered, long polls cut short; waiting: jobs queued that need a session
   const B = { on: false, until: 0, hs: '', want: 'ar', plan: 'dev', phase: 'off', why: '', job: null, press: { n: 0, trusted: false, at: 0, err: '' },
     misses: 0, cuts: 0, waiting: 0, auto: null, scripts: false, loop: 0, ac: null, relay: null, pingAt: 0, helloAt: 0, helloSig: '', idleSince: 0, sig: 0, errs: 0, frameN: 0, picWant: null, rays: null, dry: false, ed: null, probes: {}, loading: '', back: '', fell: null,
-    ov: null, ovTok: '', ovMap: {}, ovKeys: new Set(), views: null, beat: 0, at: '', deaf: 0, deafAt: '', loopErr: '', quiet: 0, long: null };
+    ov: null, ovTok: '', ovMap: {}, ovKeys: new Set(), views: null, beat: 0, at: '', deaf: 0, deafAt: '', loopErr: '', quiet: 0, long: null, ending: '' };
   // (ov: the relay's overlay as the last next answer named it, without its token; ovTok: the token, in memory only, for the
   // cookie; ovMap: { key: { <overlay fp>: <deploy fp> } } every overlay seen, until the index read after its end, so the automatic plan
   // never takes an overlay or its end for a change; ovKeys: the keys overlaid meanwhile; views: the session's views, as
@@ -334,9 +334,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         if (Date.now() > B.until) { set(false, 'twelve hours passed'); break; }
         // (R1: a job that ended with room keep and reload: no hello and no next in the moment before the page reloads)
         if (B.reloading > now()) { beat('reloading'); await sleep(500); continue; }
-        // (SPEC 34.3: never an ask while a job of this page still ends, as after a switch off and on: the relay takes an ask
-        // from the page that holds a job for that job's loss)
-        if (B.job) { beat('job'); await sleep(500); continue; }
+        // (SPEC 34.3: never an ask while a job of this page still ends, its result's post included (B.ending), as after a
+        // switch off and on: the relay takes an ask from the page that holds a job for that job's loss, relay/bench.mjs lost)
+        if (B.job || B.ending) { beat('job'); await sleep(500); continue; }
         roomOut('bench mode is on');
         B.at = 'ping';
         const h = heldWhy() || roomHeld() || (await ping());
@@ -349,9 +349,10 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
           if (h !== 'main site' && h !== 'developer mode is off' && (now() - B.helloAt > T.hello || B.helloSig !== B.phase + B.why + xrNow())) await hello();
           beat('held');
           await sleep(h === 'developer mode is off' ? 2000 : h === ROOMHOLD ? 500 : 5000);
+          B.quiet = now();   // (SPEC 34.2: a held headset is no quiet: the long run's quiet starts as the hold ends)
           continue;
         }
-        if (HOST.perfRun && HOST.perfRun.on && HOST.perfRun.on()) { if (B.ov || B.ovTok) ovSeen(null); phaseSet('held', 'the performance run is on'); beat('held'); await sleep(5000); continue; }
+        if (HOST.perfRun && HOST.perfRun.on && HOST.perfRun.on()) { if (B.ov || B.ovTok) ovSeen(null); phaseSet('held', 'the performance run is on'); beat('held'); await sleep(5000); B.quiet = now(); continue; }
         // (a job kept from before a reload: failed, said once)
         const kept = getJ('benchJob');
         if (kept && kept.id) { put('benchJob', null); B.at = 'kept'; await send(kept.id, 'result', { hs: B.hs, ok: false, why: 'the page reloaded during step ' + ((+kept.step || 0) + 1) + (B.back ? ' (' + B.back + ')' : ''), t0: kept.at || 0, t1: Date.now(), steps: [], report: null }).catch(() => {}); }
@@ -391,6 +392,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
           // (v240: no job on a stale shell. The site serves a newer one: the job handed back and the page reloaded, at most once
           // in ten minutes; when it may not reload yet the job runs and its result says so)
           const sv = await servedNew(true);
+          // (a newer loop took over while the site was asked: given back, never run beside it, SPEC 34.3)
+          if (gone()) { send(a.j.job.id, 'back', { hs: B.hs }).catch(() => {}); break; }
           if (sv && reloadOk() && !HOST.busy && !B.room && location.protocol !== 'file:') {   // (R1: never with a bench room live)
             const back = await send(a.j.job.id, 'back', { hs: B.hs }).catch(() => null);
             if (back && back.status === 200) { await hello(); G(() => HOST.live.reload('bench')); break; }
@@ -587,10 +590,11 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // (step 1c, SPEC 34; the owner, 6 December 2026: "running a 45 minute test after each dev release is too much anyway,
   // shorten that test run and only run long versions of it when the headset is idle and do not block releases when it runs")
   // The long run: bench/plans/<benchPlan>.json whole, armed by a new shell (benchLong: { shell, n, k, kId, id, of, done,
-  // why }; k the next part, kId and id the last one posted), posted by itself only once nothing of an update is wanted any
-  // more (the short run posted), nothing is queued or running for this headset (the short run ended, no cloud job waits),
-  // the headset has been quiet T.long (no job but the long run's own ended, no cloud job seen waiting, bench mode on and
-  // the page loaded that long: B.quiet) and idle T.idle. One part at a time, its page part first: the next only when the
+  // why, sig }; k the next part, kId and id the last one posted, sig the plan's fingerprint as part 1 went), posted by itself
+  // only once nothing of an update is wanted any more (the short run posted), nothing is queued or running for this headset
+  // (the short run ended, no cloud job waits), the headset has been quiet T.long (no job but the long run's own ended, no
+  // cloud job seen waiting, not held (the performance run above all) since, bench mode on and the page loaded
+  // that long: B.quiet) and idle T.idle. One part at a time, its page part first: the next only when the
   // last has ended and the headset is idle again, so a cloud job always goes first, and after one the long run waits its
   // quiet again. A part the cloud cancelled ends the long run for this shell; a newer shell arms its own (autoPlan), so it
   // runs at most once a shell. A part is counted as posted before it is sent: a reload in between skips it, never posts it
@@ -631,12 +635,16 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (!plan || !Array.isArray(plan.steps)) { B.auto = { at: Date.now(), status: 0, err: 'the plan ' + B.plan + ' could not be read' }; B.idleSince = now(); return longSay(L); }
     if ([...plan.steps, ...(Array.isArray(plan.page) ? plan.page : [])].some(x => x && x.cmd === 'script')) { Object.assign(L, { done: true, why: 'the plan ' + B.plan + ' holds a script step' }); put('benchLong', JSON.stringify(L)); return longSay(L); }
     const parts = [...(Array.isArray(plan.page) && plan.page.length ? [{ page: true, steps: plan.page }] : []), ...splitPics(plan.steps, AUTO_OPENS).map(steps => ({ steps }))];
+    // (the plan as its first part was posted: one changed since (a push of tools or docs edits it and keeps the shell) ends the
+    // long run, which would otherwise skip or repeat a part)
+    const sig = String(G(() => HOST.fingerprint(JSON.stringify([B.plan, parts])), '') || '');
+    if (L.sig && sig !== L.sig) { Object.assign(L, { done: true, why: 'the plan ' + B.plan + ' changed after part ' + (+L.k || 0) }); put('benchLong', JSON.stringify(L)); return longSay(L); }
     const k = Math.max(0, Math.floor(+L.k || 0)), P = parts[k];
     if (!P) { Object.assign(L, { done: true, of: parts.length }); put('benchLong', JSON.stringify(L)); return longSay(L); }
     // (the relay's own default when a plan names no need: any for a part of reports and waits only, else xr)
     const need = P.page ? 'page' : plan.need || (P.steps.every(x => x && (x.cmd === 'report' || x.cmd === 'wait')) ? 'any' : 'xr');
     if (!fits(need)) return longSay(L, { session: need });   // (a part it could not take now is not posted: it waits for the session)
-    Object.assign(L, { kId: k, k: k + 1, id: '', of: parts.length, done: k + 1 >= parts.length });
+    Object.assign(L, { kId: k, k: k + 1, id: '', of: parts.length, done: k + 1 >= parts.length, sig });
     put('benchLong', JSON.stringify(L));
     const main = parts.length - (parts[0].page ? 1 : 0), m = k - (parts[0].page ? 1 : 0), label = String(plan.label || B.plan);
     const base = Object.assign({}, plan, { from: 'auto', why: ('idle: the long run after shell ' + (L.n || G(() => HOST.shell.n, ''))).slice(0, 120), hs: B.hs });
@@ -806,9 +814,14 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       // (v251 review: the loop's last beat is from before the job; marked now, or the watchdog's tick during the result's
       // send, B.job already null, would call a long job's end deaf and start a second loop)
       B.beat = now(); B.at = 'job result';
+      // (SPEC 34.3: B.ending until the result's post has returned: no loop asks for work meanwhile, which the relay would take
+      // for this job's loss, as after a switch off and on while the post is slow)
+      B.ending = J.id;
       B.job = null;
-      phaseSet(B.on ? phaseNow() : 'off');
-      await send(J.id, 'result', redOut(out)).catch(() => {});
+      try {
+        phaseSet(B.on ? phaseNow() : 'off');
+        await send(J.id, 'result', redOut(out)).catch(() => {});
+      } finally { if (B.ending === J.id) B.ending = ''; }
     }
     if (J.reload && B.on) setTimeout(() => G(() => HOST.live.reload('bench')), 300);
   }
@@ -2516,6 +2529,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     settings: () => Object.keys(SET),
     // (tests: shorter waits)
     test(o) { if (o && typeof o === 'object') { for (const k of Object.keys(T)) if (o[k] > 0) T[k] = +o[k]; if ('host' in o) TH = MAIN.includes(String(o.host)) ? String(o.host) : ''; } return Object.assign({ host: TH }, T); },
-    split: steps => splitPics(Array.isArray(steps) ? steps : []).map(p => p.length),
+    // (auto: cut as the automatic plans are, at most AUTO_OPENS opens a job too)
+    split: (steps, auto) => splitPics(Array.isArray(steps) ? steps : [], auto ? AUTO_OPENS : 0).map(p => p.length),
   };
 });

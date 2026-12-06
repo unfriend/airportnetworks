@@ -41,16 +41,16 @@
   - 2132: Run logs (*Record a run*) (7.0 KB)
   - 2197: Reading notes in a headset (v148) (2.4 KB)
 - 2223: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2353: The headset bench (`HOST.bench`, `bench.js`, v232) (31.6 KB)
-  - 2610: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.6 KB)
-- 2647: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2691: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2756: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2800: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2887: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2953: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3061: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3152: From CLAUDE.md (6.1 KB)
+- 2353: The headset bench (`HOST.bench`, `bench.js`, v232) (31.9 KB)
+  - 2613: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.6 KB)
+- 2650: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2694: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2759: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2803: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2890: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2956: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3064: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3155: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -2526,16 +2526,19 @@ how the shell does it.
   too much anyway, shorten that test run and only run long versions of it when the headset is idle"): a new shell posts the
   **short run**, `bench/plans/after.json` (every story opened, explore measured 5 s after 4 s, four pictures; six jobs,
   about 7.5 minutes on the Quest, estimated), whatever `benchPlan` names; `<benchPlan>.json` is the **long run**, armed by
-  the new shell (`benchLong`) and posted by itself only after 15 quiet minutes (`T.long`: no job but its own ended, no
-  cloud job seen waiting, the page loaded and bench mode on that long), with nothing queued or running for the headset, one
+  the new shell (`benchLong`) and posted by itself only after 15 quiet minutes (`T.long`: no job but its own ended, the
+  short run's included, so at the earliest about 23 minutes after the release; no cloud job seen waiting; no hold such as
+  the performance run; the page loaded and bench mode on that long), with nothing queued or running for the headset, one
   part at a time (its page part first; the next only when the last has ended and the headset is idle again, so a cloud job
   always goes first and the long run then waits its quiet again), at most once a shell. A part the cloud cancels ends the
-  long run for that release; a newer shell arms its own and its short run cancels the old run's queued part. The report's
+  long run for that release, as does a change to the plan's file between parts; a newer shell arms its own and its short
+  run cancels the old run's queued part. The report's
   `long` says where it stands and `bench.mjs status` prints it. **Lost jobs**: every ask names the page's boot
   (`&boot=`), and a page job still *running* for a headset whose page asks again is failed at once as lost (`lost: true`,
   *lost: the headset dropped it (a reload or a relay restart), no step failed*): by the page that took it (its result's
   post lost to a relay restart), or by another page of the headset once the job has had no word for 30 s; `bench.mjs
-  show` and `jobs` say *lost*. The loop never asks while a job of its own still ends.
+  show` and `jobs` say *lost*. The loop never asks while a job of its own still runs or its result is being posted
+  (`B.job`, `B.ending`), which the relay's rule needs; should the result come after all, the relay takes the loss back.
 - **Fresh files** (v240): as a job arrives the page reads `version.json` past every cache; when the site serves another
   shell it hands the job back (`POST /api/bench/jobs/<id>/back`) and reloads, at most once in ten minutes, else runs it
   with the result's `stale` line. Before each story `open` it reads the package index again with `HOST.packages.read()`

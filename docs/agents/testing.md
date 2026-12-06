@@ -4,17 +4,17 @@
 - 25: When the suites run (1.7 KB)
 - 42: Which suite after which change (3.6 KB)
 - 74: Listing the tests and the docs' tools (3.0 KB)
-- 110: The smoke test (`tools/smoke.mjs`) (44.9 KB)
+- 110: The smoke test (`tools/smoke.mjs`) (45.5 KB)
   - 157: Smoke blocks (25.1 KB)
   - 234: `--only <words>` and `--block <id>` (1.7 KB)
   - 253: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 263: The headset bench: testing on the real Quest from the cloud (v232) (12.7 KB)
-- 388: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (10.6 KB)
-- 464: Other tools (20.8 KB)
-- 511: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 520: Known red results on this machine (9.1 KB)
-- 557: Traps for a test writer (7.0 KB)
-- 627: Useful URL hashes and the console (4.8 KB)
+  - 263: The headset bench: testing on the real Quest from the cloud (v232) (13.4 KB)
+- 394: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (10.6 KB)
+- 470: Other tools (20.8 KB)
+- 517: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 526: Known red results on this machine (9.1 KB)
+- 563: Traps for a test writer (7.0 KB)
+- 633: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -367,13 +367,19 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   say nothing of a Quest's. At 60 bodies the pretend page falls behind its socket and the relay passes presences by
   (counted, not refused). After touching `peer crowd` or `room people` in `bench.js`, `shared.js`'s people overlay
   (`PPL`, `drawPeople`, the signs' atlas), `bodies.js`'s `CAP` or `relay/crowd.mjs`.
-- `node tools/bench/test.mjs --only short` (step 1c, about 90 s, a relay of its own; the whole test runs it too): the
+- `node tools/bench/test.mjs --only short` (step 1c, about 4 minutes, a relay of its own; the whole test runs it too): the
   automatic plans after a release on a page with no session, the plans stand-ins and the waits shortened
-  (`tools/bench/SPEC.md` 34.4): a new shell posts the short run, not the long plan; the long run's page part after the
-  quiet, its parts one at a time; a cloud job sent during a part goes before the next, which waits the quiet again; three
-  parts in all, nothing more after another quiet or a reload; a newer shell cancels a queued part and arms its own long
-  run; a job whose result post is aborted is failed as lost at the page's next ask, and `show` and `jobs` say lost. After
-  touching `bench.js`'s `autoPlan`, `longRun` or loop, or the relay's `next`.
+  (`tools/bench/SPEC.md` 34.4): the real `after.json` cut into six jobs; a new shell posts the short run, not the long
+  plan; the long run's page part after the quiet, its parts one at a time; a cloud job sent during a part goes before the
+  next, which waits the quiet again; three parts in all, nothing more after another quiet or a reload; a newer shell
+  cancels a queued part and arms its own long run; a job whose result post is aborted is failed as lost at the page's next
+  ask, and `show` and `jobs` say lost; bench mode off and on during a result's post asks nothing until it is in; a hold
+  (the performance run) restarts the quiet; a cancelled part ends the long run; a 503, a post with no answer and a reload
+  never post a part twice; a changed plan ends the long run; `benchplan` none and after. After touching `bench.js`'s
+  `autoPlan`, `longRun` or loop, or the relay's `next`.
+- `node tools/bench/test.mjs --only auto` (about a minute, the main test's relay): the whole test's automatic-plan
+  sections alone, v238's cut (tried on `after.json`) and v240's packages-only plans; two of its checks are the known red
+  of `tools/bench/SPEC.md` 31.2 (a need-xr job on a page without a session, the deadbeef message).
 - `node relay/load.mjs` (v296, the cloud only, about 90 s, no browser): the relay under 10 to 80 real sockets in one
   ordinary room, each a presence 15 times a second; prints the relay's CPU and memory, what each client got, presences
   missing and passed by, the delay (`tools/bench/SPEC.md` 33.8, its numbers of 6 December 2026). A measuring tool, not a

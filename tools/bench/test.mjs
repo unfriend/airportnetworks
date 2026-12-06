@@ -1,4 +1,4 @@
-// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|short]
+// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|short|auto]
 // Starts its own relay (relay/server.mjs on a free port, loopback only, --static . --bench --token <random> --notes <a
 // temporary folder>), opens the app in headless Chromium as the smoke test's pretend Quest (tools/smoke.mjs's XR_SEAT
 // and FPS_FAKE, read out of it as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
@@ -1229,7 +1229,9 @@ async function crowdRound() {
 // when the headset is quiet, one part at a time, the cloud first, once a shell; a newer shell's short run first; a lost job.
 // node tools/bench/test.mjs --only short runs this alone: a relay of its own, a page (no session) whose plans are stand-ins
 // (after.json: a report and a second's wait; benchplan=longtest: a page part and five opens of hello, so two parts of four
-// stories), the waits shortened (idle 1 s, the long run's quiet 10 s)
+// stories), the waits shortened (idle 1 s, the long run's quiet 10 s). Then (the fix round): the real after.json's cut; a switch
+// off and on during a result's post; a held headset's quiet; a cancelled part; a fault, no answer and a reload; a changed
+// plan; benchplan none and after
 async function shortRound() {
   const ND = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-notes-'));
   notesDirs.push(ND);
@@ -1252,6 +1254,13 @@ async function shortRound() {
   const fast = () => sp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.bench && HOST.bench.test, null, { timeout: 60000 }).then(() => sp.evaluate(q => HOST.bench.test({ idle: 1000, long: q, ask: 2 }), QUIET));
   await fast();
   const hs = await sp.evaluate(() => HOST.bench.state().hs);
+  // 0. the real bench/plans/after.json, cut as the page cuts an automatic plan: six jobs, each at most four opens and 20 pictures
+  const AFTER = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench', 'plans', 'after.json'), 'utf8'));
+  const cut = await sp.evaluate(st => HOST.bench.split(st, true), AFTER.steps);
+  let cutAt = 0;
+  const cutParts = cut.map(n => { const p = AFTER.steps.slice(cutAt, cutAt + n); cutAt += n; return p; });
+  ok(cut.length === 6 && cutAt === AFTER.steps.length && cutParts.every(p => p.filter(x => x.cmd === 'open').length <= 4 && p.filter(x => x.cmd === 'pic').length <= 20) && AFTER.steps.filter(x => x.cmd === 'open').length === 24,
+    'bench/plans/after.json cut as the page cuts it: six jobs of at most four opens (' + JSON.stringify(cutParts.map(p => p.filter(x => x.cmd === 'open').length)) + ')');
   // (every job of this headset as the relay lists it, polled; seen: the most of the long run's parts queued or running at once)
   const rows = async () => (await api('/api/bench/jobs?limit=200')).jobs.filter(r => r.hs === hs);
   let most = 0;
@@ -1320,7 +1329,222 @@ async function shortRound() {
   r = bench(['jobs'], so);
   ok(r.out.split('\n').some(l => l.includes(lj.id) && /\| lost \|/.test(l)), 'jobs lists it as lost');
   ok(/bench job \S+ lost \d+/.test(RS.out), 'the relay\'s log says lost');
+  // 7. bench mode switched off and on while a job's result is on its way (SPEC 34.3, B.ending): no ask meanwhile, so the job
+  // ends done, never taken for lost (the relay would take the loss back on the result: its log says so, and must not here)
+  const asks = [];
+  await ctx.route('**/api/bench/next*', route => { asks.push(Date.now()); return route.fallback(); });
+  const ej = await api('/api/bench/jobs', { need: 'page', hs, label: 'ending test', steps: [{ cmd: 'wait', sec: 1 }] });
+  let rs0 = 0, rs1 = 0;
+  await ctx.route('**/api/bench/jobs/*/result', async route => {
+    if (!route.request().url().includes(ej.id)) return route.fallback();
+    rs0 = Date.now();
+    await sp.evaluate(() => { HOST.bench.set(false); HOST.bench.set(true); }).catch(() => {});
+    await sleep(4000);
+    rs1 = Date.now();
+    return route.fallback();
+  });
+  const ee = await watch(L => rs1 && L.find(r => r.id === ej.id && r.state !== 'queued' && r.state !== 'running'), 60);   // (read once the result was let through)
+  await ctx.unroute('**/api/bench/jobs/*/result');
+  for (let i = 0; i < 60 && !asks.some(t => t >= rs1); i++) await sleep(250);   // (the new loop asks again once the result is in)
+  const eer = await rec(ej.id), during = asks.filter(t => t > rs0 && t < rs1).length, after7 = asks.filter(t => t >= rs1).length;
+  await ctx.unroute('**/api/bench/next*');
+  ok(ee && rs0 && eer.state === 'done' && !eer.lost && during === 0 && after7 > 0 && !RS.out.includes('bench job ' + ej.id + ' lost'),
+    'bench mode off and on while a result is posted: no ask until it is in, the job done, not lost (' + JSON.stringify({ state: eer.state, asksDuring: during, asksAfter: after7 }) + ')');
+  // (the page's asks held while hold is set: what it posts stays queued)
+  let hold = false;
+  const holdAsks = async route => { if (!hold) return route.fallback(); await sleep(1500); await route.fulfill({ status: 204, headers: { 'Cache-Control': 'no-store' }, body: '' }).catch(() => {}); };
+  const newShell = n => sp.evaluate(v => { const s = JSON.parse(localStorage.getItem('benchSig')); s.shell = v; localStorage.setItem('benchSig', JSON.stringify(s)); }, n);
+  const longNow = () => sp.evaluate(() => HOST.bench.state().long);
+  const longOf = t => rows().then(L => L.filter(r => /^long test/.test(r.label) && r.at >= t));
+  // 8. a held headset (here the performance run, stood in for) is no quiet: the long run waits its quiet after the hold, not
+  // from the short run's end
+  const t8 = Date.now();
+  await newShell('old4');
+  const s8 = await watch(L => L.find(r => r.label === 'short test' && r.at >= t8 && r.state === 'done'), 60);
+  await sp.evaluate(() => { window.__prOn = HOST.perfRun.on; HOST.perfRun.on = () => true; });
+  await sleep(QUIET + 3000);
+  const h8 = await sp.evaluate(() => HOST.bench.state().phase + ': ' + HOST.bench.state().why);
+  hold = true;
+  await ctx.route('**/api/bench/next*', holdAsks);
+  await sp.evaluate(() => { HOST.perfRun.on = window.__prOn; });
+  let tOn = 0;
+  for (let i = 0; i < 100 && !tOn; i++) { if ((await sp.evaluate(() => HOST.bench.state().phase)) !== 'held') tOn = Date.now(); else await sleep(100); }
+  const q8 = await watch(L => L.find(r => r.label === 'long test (page part)' && r.at >= t8), 40);
+  const q8r = q8 ? await rec(q8.id) : {};
+  ok(s8 && h8 === 'held: the performance run is on' && tOn && q8 && q8r.at - tOn >= QUIET - 1500, 'held (the performance run) longer than the quiet after the short run: the long run\'s page part only a quiet after the hold (' + JSON.stringify({ held: h8, afterHold: q8 && tOn ? q8r.at - tOn : null }) + ')');
+  // 9. a part of the long run the cloud cancels ends the long run for that shell
+  if (q8) await api('/api/bench/jobs/' + q8.id + '/cancel', {});
+  let d9 = null;
+  for (let i = 0; i < 60 && !(d9 && d9.done); i++) { d9 = await longNow(); if (!(d9 && d9.done)) await sleep(250); }
+  hold = false;
+  await ctx.unroute('**/api/bench/next*');
+  await sleep(QUIET + 3000);
+  const n9 = (await longOf(t8)).length;
+  ok(d9 && d9.done && d9.why === 'part 1 was cancelled' && n9 === 1, 'its part cancelled by the cloud: the long run ends for that shell, nothing more posted (' + JSON.stringify({ long: d9, parts: n9 }) + ')');
+  // 10. a fault of the relay (503) puts the part back; one that had no answer counts as posted (skipped); a reload with part 1
+  // queued posts it never again, part 2 after it
+  let posts = 0;
+  await ctx.route('**/api/bench/jobs', route => {
+    const q = route.request();
+    if (q.method() !== 'POST' || !/^long test/.test((q.postDataJSON() || {}).label || '')) return route.fallback();
+    posts++;
+    if (posts === 1) return route.fulfill({ status: 503, json: { error: 'test: a fault of the relay' } });
+    if (posts === 2) return route.abort();
+    return route.fallback();
+  });
+  const t10 = Date.now();
+  await newShell('old5');
+  const s10 = await watch(L => L.find(r => r.label === 'short test' && r.at >= t10 && r.state === 'done'), 60);
+  hold = true;
+  await ctx.route('**/api/bench/next*', holdAsks);
+  const p10 = await watch(L => L.find(r => r.label === 'long test (1 of 2)' && r.at >= t10), 60);
+  await ctx.unroute('**/api/bench/jobs');
+  const k10 = await sp.evaluate(() => JSON.parse(localStorage.getItem('benchLong') || 'null'));
+  hold = false;
+  await ctx.unroute('**/api/bench/next*');
+  await sp.reload();
+  await fast();
+  const p10b = await watch(L => L.find(r => r.label === 'long test (2 of 2)' && r.at >= t10 && r.state === 'done'), 90);
+  await sleep(QUIET + 3000);
+  const l10 = await longOf(t10), k10b = await sp.evaluate(() => JSON.parse(localStorage.getItem('benchLong') || 'null'));
+  ok(s10 && p10 && p10b && posts === 3 && k10 && k10.k === 2 && k10.id === p10.id && l10.length === 2 && !l10.some(r => /page part/.test(r.label)) && l10.every(r => r.state === 'done') && k10b && k10b.done && k10b.k === 3,
+    'a 503 put the page part back, its post with no answer counted it (skipped); part 1, queued over a reload, and part 2 posted once each (' + JSON.stringify({ posts, kBeforeReload: k10 && k10.k, parts: l10.map(r => r.label + ': ' + r.state), long: k10b }) + ')');
+  // 11. the long plan changed between parts (a push of tools or docs, the same shell): the long run ends, nothing skipped or repeated
+  const LONGP2 = Object.assign({}, LONGP, { steps: [...LONGP.steps, ...hello] });
+  const t11 = Date.now();
+  await newShell('old6');
+  const s11 = await watch(L => L.find(r => r.label === 'short test' && r.at >= t11 && r.state === 'done'), 60);
+  hold = true;
+  await ctx.route('**/api/bench/next*', holdAsks);
+  const q11 = await watch(L => L.find(r => r.label === 'long test (page part)' && r.at >= t11), 40);
+  await ctx.unroute('**/bench/plans/longtest.json*');
+  await ctx.route('**/bench/plans/longtest.json*', route => route.fulfill({ json: LONGP2 }));
+  hold = false;
+  await ctx.unroute('**/api/bench/next*');
+  let d11 = null;
+  for (let i = 0; i < 120 && !(d11 && d11.done); i++) { d11 = await longNow(); if (!(d11 && d11.done)) await sleep(250); }
+  await sleep(3000);
+  const l11 = await longOf(t11);
+  ok(s11 && q11 && d11 && d11.done && /^the plan longtest changed after part 1$/.test(d11.why) && l11.length === 1, 'the long plan changed after its page part: the long run ends saying so, no other part posted (' + JSON.stringify({ long: d11, parts: l11.map(r => r.label) }) + ')');
+  // 12. benchplan none: nothing posted after a new shell; benchplan after: the short run, no long run
+  const t12 = Date.now();
+  await sp.evaluate(() => localStorage.setItem('benchPlan', 'none'));
+  await newShell('old7');
+  await sp.goto(`${RB}/index.html#dev=on&bench=on&benchplan=none`);
+  await sp.reload();
+  await fast();
+  await sleep(QUIET + 4000);
+  const n12 = (await rows()).filter(r => r.from === 'auto' && r.at >= t12).length;
+  ok(n12 === 0 && !(await longNow()), 'benchplan none: a new shell posts nothing (' + n12 + ')');
+  await sp.evaluate(() => localStorage.setItem('benchPlan', 'after'));
+  await sp.goto(`${RB}/index.html#dev=on&bench=on&benchplan=after`);
+  await sp.reload();
+  await fast();
+  const s12 = await watch(L => L.find(r => r.label === 'short test' && r.at >= t12 && r.state === 'done'), 60);
+  await sleep(QUIET + 4000);
+  const a12 = (await rows()).filter(r => r.from === 'auto' && r.at >= t12);
+  ok(s12 && a12.length === 1 && !(await longNow()), 'benchplan after: the short run only, no long run (' + JSON.stringify(a12.map(r => r.label)) + ')');
   await ctx.close();
+}
+// ------------------------------------------------------------ the automatic plan after an update (v238, v240; SPEC 34: a new shell's
+// cut tried on after.json): on the main relay. node tools/bench/test.mjs --only auto runs these alone
+async function autoSections() {
+  let r, j;
+  // ------------------------------------------------------------ v238: the automatic plan cut at 20 pictures; a newer shell served
+  {
+    const fake = { v: 1, label: 'split test', need: 'xr', steps: [{ cmd: 'open', story: 'airports' }, ...Array(12).fill({ cmd: 'pic' }), { cmd: 'open', story: 'cdk5' }, ...Array(12).fill({ cmd: 'pic' })] };
+    const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' });
+      await ctx.addInitScript(([origin, pass]) => { try { for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off'); localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('devSeen', 'networks-v999'); localStorage.setItem('relayTokens', JSON.stringify({ [origin]: pass })); if (!localStorage.getItem('benchSig')) localStorage.setItem('benchSig', JSON.stringify({ shell: 'old', pk: 'x' })); } catch (e) { /* blocked */ } }, [BASE, PASS]);
+    await ctx.route('**/bench/plans/splittest.json*', route => route.fulfill({ json: fake }));
+    // (SPEC 34: a new shell posts the short run, after.json, whatever benchPlan names: the cut is tried on it)
+    await ctx.route('**/bench/plans/after.json*', route => route.fulfill({ json: fake }));
+    // (the site serves a shell this page does not run: version.json answered with another id)
+    await ctx.route('**/version.json*', async route => { const res = await route.fetch(); const b = await res.json(); b.shell = { n: 999, id: 'ffffffffffffffff' }; b.version = 'networks-v999'; await route.fulfill({ response: res, json: b }); });
+    const ap = await ctx.newPage();
+    ap.on('pageerror', e => errors.push('auto: page error: ' + (e.stack || e.message).slice(0, 300)));
+    let loads = 0;
+    ap.on('load', () => { loads++; });
+    await ap.goto(`${BASE}/index.html#dev=on&bench=on&benchplan=splittest`);
+    let jl = [];
+    for (let i = 0; i < 90 && jl.length < 2; i++) { await sleep(1000); const x = bench(['jobs', '--state', 'queued']); jl = x.out.split('\n').filter(l => /split test \(\d of \d\)/.test(l)); }
+    ok(jl.length === 2 && jl.some(l => /\(1 of 2\)/.test(l)) && jl.some(l => /\(2 of 2\)/.test(l)), 'the automatic plan after an update with 24 pictures: posted as two jobs, cut before an open (' + jl.length + ')');
+    const ahs = await ap.evaluate(() => HOST.bench.state().hs).catch(() => '');
+    let sr = '';
+    for (let i = 0; i < 30 && !/the site serves networks-v999/.test(sr); i++) { await sleep(1000); sr = (bench(['status']).out.split('\n').find(l => l.includes(ahs)) || ''); }
+    ok(/networks-v\d+ \(the site serves networks-v999: not reloaded yet\)/.test(sr) && loads >= 2, 'a page whose site serves a newer shell reloads (' + loads + ' loads) and status names both releases (' + sr.trim() + ')');
+    for (const l of jl) { const id = (l.match(/\d{8}-\d{6}-[a-z0-9]{4}/) || [])[0]; if (id) bench(['cancel', id]); }
+    await ctx.close();
+  }
+
+  // ------------------------------------------------------------ v240: after a change to packages only the short plan; one
+  // automatic plan at a time; none while a cloud job waits; a fingerprint expected; a job handed back on a stale shell
+  {
+    const api = (p, b) => fetch(BASE + p, { method: b ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + PASS, ...(b ? { 'Content-Type': 'application/json' } : {}) }, body: b ? JSON.stringify(b) : undefined }).then(x => x.json());
+    const IDX = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'index.json'), 'utf8')), FPS = {};
+    for (const p of IDX.packages) if (p.list !== 'hidden') FPS[p.key] = p.fp;
+    const SHELL = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).shell.id;
+    const DEV = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench', 'plans', 'dev.json'), 'utf8'));
+    const devGroup = k => { const i = DEV.steps.findIndex(s => s.cmd === 'open' && s.story === k), j = DEV.steps.findIndex((s, n) => n > i && s.cmd === 'open'); return DEV.steps.slice(i, j < 0 ? undefined : j); };
+    const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' });
+      // (what this page ran before: the same shell, crowds at another fingerprint)
+    await ctx.addInitScript(([origin, pass, sig]) => { try { for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off'); localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('devSeen', 'networks-v999'); localStorage.setItem('relayTokens', JSON.stringify({ [origin]: pass })); if (!localStorage.getItem('benchSig')) localStorage.setItem('benchSig', sig); } catch (e) { /* blocked */ } },
+      [BASE, PASS, JSON.stringify({ shell: SHELL, pk: 'x', fps: Object.assign({}, FPS, { crowds: '0000000000000000' }) })]);
+    let v999 = false;
+    await ctx.route('**/version.json*', async route => { try { const res = await route.fetch(); const b = await res.json(); if (v999) { b.shell = { n: 999, id: 'ffffffffffffffff' }; b.version = 'networks-v999'; } await route.fulfill({ response: res, json: b }); } catch (e) { /* the page or context went meanwhile */ } });
+    const vp = await ctx.newPage();
+    vp.on('pageerror', e => errors.push('v240: page error: ' + (e.stack || e.message).slice(0, 300)));
+    let loads = 0;
+    vp.on('load', () => { loads++; });
+    await vp.goto(`${BASE}/index.html#dev=on&bench=on&benchplan=dev`);
+    await vp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.bench && HOST.bench.test, null, { timeout: 60000 });
+    await vp.evaluate(() => HOST.bench.test({ idle: 1000, ask: 2, expect: 3000, expectEvery: 500 }));
+    const vhs = await vp.evaluate(() => HOST.bench.state().hs);
+    const autos = async () => (await api('/api/bench/jobs?state=queued,running&limit=200')).jobs.filter(r => r.hs === vhs && r.from === 'auto');
+    const waitAuto = async (re, sec = 60) => { for (let i = 0; i < sec; i++) { const a = (await autos()).filter(r => re.test(r.label)); if (a.length) return a; await sleep(1000); } return []; };
+    let a1 = await waitAuto(/^after an update: crowds$/);
+    const r1 = a1.length ? await api('/api/bench/jobs/' + a1[0].id) : { steps: [] };
+    const opens1 = r1.steps.filter(s => s.cmd === 'open').map(s => s.story);
+    ok(a1.length === 1 && r1.steps[0].cmd === 'report' && opens1.join() === 'crowds' && JSON.stringify(r1.steps.slice(1)) === JSON.stringify(devGroup('crowds')) && r1.asked === 'update: packages crowds' && (await autos()).length === 1,
+      'a change to crowds only: the automatic plan is the report and dev.json\'s own crowds steps, labelled after an update: crowds (' + JSON.stringify({ n: a1.length, opens1, why: r1.asked }) + ')');
+    // a newer update (cdk5) while it is still queued: it is cancelled and the new plan measures both
+    await vp.evaluate(() => { const s = JSON.parse(localStorage.getItem('benchSig')); s.pk = 'y'; s.fps.cdk5 = '0000000000000000'; localStorage.setItem('benchSig', JSON.stringify(s)); });
+    const a2 = await waitAuto(/^after an update: cdk5, crowds$/);
+    const r2 = a2.length ? await api('/api/bench/jobs/' + a2[0].id) : { steps: [] };
+    ok(a2.length === 1 && (await api('/api/bench/jobs/' + a1[0].id)).state === 'cancelled' && (await autos()).length === 1 && r2.steps.filter(s => s.cmd === 'open').map(s => s.story).join() === 'cdk5,crowds',
+      'a newer update replaces the automatic plan still queued (cancelled) with one that measures both (' + (a2[0] ? a2[0].label : 'none') + ')');
+    // a cloud job queued for this headset: no automatic plan is posted until it has gone, then the newer update folded in
+    const cj = await api('/api/bench/jobs', { need: 'xr', hs: vhs, label: 'cloud waits', steps: [{ cmd: 'report' }] });
+    await vp.evaluate(() => { const s = JSON.parse(localStorage.getItem('benchSig')); s.pk = 'z'; s.fps.lbi = '0000000000000000'; localStorage.setItem('benchSig', JSON.stringify(s)); });
+    await sleep(8000);
+    const held = await autos(), rep = await vp.evaluate(() => HOST.bench.state());
+    ok(held.length === 1 && held[0].id === a2[0].id, 'while a cloud job is queued for the headset no automatic plan is posted or replaced (' + held.map(r => r.label).join('; ') + ', ' + JSON.stringify(rep.auto || null) + ')');
+    await api('/api/bench/jobs/' + cj.id + '/cancel', {});
+    const a3 = await waitAuto(/^after an update: lbi, cdk5, crowds$/);
+    ok(a3.length === 1 && (await autos()).length === 1, 'once the cloud job has gone the newer update is posted, the one it replaced folded in (' + (a3[0] ? a3[0].label : (await autos()).map(r => r.label).join('; ')) + ')');
+    for (const r of await autos()) await api('/api/bench/jobs/' + r.id + '/cancel', {});
+    // (benchAsync from here: this page's version.json is answered by a route of this process)
+    // a fingerprint the job expects that the site does not serve: the page waits (here 3 s), then fails the open saying both
+    r = await benchAsync(['send', 'open', 'story=airports', '--need', 'page', '--hs', vhs, '--fp', 'airports=deadbeef', '--json'], { timeout: 300 });
+    j = r.code === 1 ? jobOf(r) : {};
+    const e1 = j.result && j.result.steps[0] ? j.result.steps[0].err : '';
+    ok(r.code === 1 && e1 === `the site serves airports ${FPS.airports.slice(0, 8)}, the job expects deadbeef (not deployed yet?)`, 'an expected fingerprint the site does not serve: the open fails saying both (' + (e1 || whyNot(r, j)) + ')');
+    r = await benchAsync(['send', 'open', 'story=airports', '--need', 'page', '--hs', vhs, '--json'], { timeout: 300 });
+    j = r.code === 0 ? jobOf(r) : {};
+    const o1 = j.result && j.result.steps[0] ? j.result.steps[0].out : {};
+    ok(r.code === 0 && j.expect && j.expect.airports === FPS.airports && o1.fp === FPS.airports.slice(0, 8), 'send open: the checkout\'s fingerprint expected, and the open names the one it loaded (' + JSON.stringify({ expect: j.expect, fp: o1.fp }) + ')');
+    r = bench(['show', j.id || 'none']);
+    ok(r.code === 0 && r.out.includes('| open | yes |') && r.out.includes('airports ' + FPS.airports.slice(0, 8) + ':'), 'show prints the fingerprint in the open row');
+    // the site serves a newer shell than the page runs: a job it takes is handed back while it reloads, then runs saying so
+    v999 = true;
+    const l0 = loads;
+    r = await benchAsync(['send', 'report', '--need', 'page', '--hs', vhs, '--json'], { timeout: 300 });
+    j = r.code === 0 ? jobOf(r) : {};
+    ok(r.code === 0 && loads > l0 && /^stale shell: runs networks-v\d+, the site serves networks-v999$/.test(j.result && j.result.stale) && /bench job \S+ handed back by [a-z0-9]{8}/.test(R.out),
+      'a newer shell served: the job handed back, the page reloaded, the job run with its stale line (' + JSON.stringify({ loads: loads - l0, stale: j.result && j.result.stale, err: r.code ? whyNot(r, j) : '' }) + ')');
+    r = bench(['show', j.id || 'none']);
+    ok(/\*\*stale shell: runs networks-v\d+, the site serves networks-v999\*\*/.test(r.out), 'show prints the stale line');
+    await ctx.close();
+  }
 }
 async function shorterLoop(which) {
   const R5 = { overlay: overlayRound, ab: abRound, budget: budgetRound, replay: replayRound, wake: wakeRound, deaf: deafRound };
@@ -1331,6 +1555,7 @@ async function shorterLoop(which) {
 try {
   if (['overlay', 'ab', 'budget', 'replay', 'wake', 'deaf'].includes(ONLY)) { await shorterLoop(ONLY); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'rooms') { console.log('-- rooms (' + el() + ')'); await roomsRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
+  if (ONLY === 'auto') { console.log('-- auto (' + el() + ')'); await autoSections(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'short') { console.log('-- short (' + el() + ')'); await shortRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'crowd') { console.log('-- crowd (' + el() + ')'); await crowdRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'whole') { await wholeChecks(); await wholeLive(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
@@ -1798,101 +2023,7 @@ try {
   }
   await wholeLive();
 
-  // ------------------------------------------------------------ v238: the automatic plan cut at 20 pictures; a newer shell served
-  {
-    const fake = { v: 1, label: 'split test', need: 'xr', steps: [{ cmd: 'open', story: 'airports' }, ...Array(12).fill({ cmd: 'pic' }), { cmd: 'open', story: 'cdk5' }, ...Array(12).fill({ cmd: 'pic' })] };
-    const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' });
-      await ctx.addInitScript(([origin, pass]) => { try { for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off'); localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('devSeen', 'networks-v999'); localStorage.setItem('relayTokens', JSON.stringify({ [origin]: pass })); if (!localStorage.getItem('benchSig')) localStorage.setItem('benchSig', JSON.stringify({ shell: 'old', pk: 'x' })); } catch (e) { /* blocked */ } }, [BASE, PASS]);
-    await ctx.route('**/bench/plans/splittest.json*', route => route.fulfill({ json: fake }));
-    // (SPEC 34: a new shell posts the short run, after.json, whatever benchPlan names: the cut is tried on it)
-    await ctx.route('**/bench/plans/after.json*', route => route.fulfill({ json: fake }));
-    // (the site serves a shell this page does not run: version.json answered with another id)
-    await ctx.route('**/version.json*', async route => { const res = await route.fetch(); const b = await res.json(); b.shell = { n: 999, id: 'ffffffffffffffff' }; b.version = 'networks-v999'; await route.fulfill({ response: res, json: b }); });
-    const ap = await ctx.newPage();
-    ap.on('pageerror', e => errors.push('auto: page error: ' + (e.stack || e.message).slice(0, 300)));
-    let loads = 0;
-    ap.on('load', () => { loads++; });
-    await ap.goto(`${BASE}/index.html#dev=on&bench=on&benchplan=splittest`);
-    let jl = [];
-    for (let i = 0; i < 90 && jl.length < 2; i++) { await sleep(1000); const x = bench(['jobs', '--state', 'queued']); jl = x.out.split('\n').filter(l => /split test \(\d of \d\)/.test(l)); }
-    ok(jl.length === 2 && jl.some(l => /\(1 of 2\)/.test(l)) && jl.some(l => /\(2 of 2\)/.test(l)), 'the automatic plan after an update with 24 pictures: posted as two jobs, cut before an open (' + jl.length + ')');
-    const ahs = await ap.evaluate(() => HOST.bench.state().hs).catch(() => '');
-    let sr = '';
-    for (let i = 0; i < 30 && !/the site serves networks-v999/.test(sr); i++) { await sleep(1000); sr = (bench(['status']).out.split('\n').find(l => l.includes(ahs)) || ''); }
-    ok(/networks-v\d+ \(the site serves networks-v999: not reloaded yet\)/.test(sr) && loads >= 2, 'a page whose site serves a newer shell reloads (' + loads + ' loads) and status names both releases (' + sr.trim() + ')');
-    for (const l of jl) { const id = (l.match(/\d{8}-\d{6}-[a-z0-9]{4}/) || [])[0]; if (id) bench(['cancel', id]); }
-    await ctx.close();
-  }
-
-  // ------------------------------------------------------------ v240: after a change to packages only the short plan; one
-  // automatic plan at a time; none while a cloud job waits; a fingerprint expected; a job handed back on a stale shell
-  {
-    const api = (p, b) => fetch(BASE + p, { method: b ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + PASS, ...(b ? { 'Content-Type': 'application/json' } : {}) }, body: b ? JSON.stringify(b) : undefined }).then(x => x.json());
-    const IDX = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'index.json'), 'utf8')), FPS = {};
-    for (const p of IDX.packages) if (p.list !== 'hidden') FPS[p.key] = p.fp;
-    const SHELL = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).shell.id;
-    const DEV = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench', 'plans', 'dev.json'), 'utf8'));
-    const devGroup = k => { const i = DEV.steps.findIndex(s => s.cmd === 'open' && s.story === k), j = DEV.steps.findIndex((s, n) => n > i && s.cmd === 'open'); return DEV.steps.slice(i, j < 0 ? undefined : j); };
-    const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' });
-      // (what this page ran before: the same shell, crowds at another fingerprint)
-    await ctx.addInitScript(([origin, pass, sig]) => { try { for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off'); localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('devSeen', 'networks-v999'); localStorage.setItem('relayTokens', JSON.stringify({ [origin]: pass })); if (!localStorage.getItem('benchSig')) localStorage.setItem('benchSig', sig); } catch (e) { /* blocked */ } },
-      [BASE, PASS, JSON.stringify({ shell: SHELL, pk: 'x', fps: Object.assign({}, FPS, { crowds: '0000000000000000' }) })]);
-    let v999 = false;
-    await ctx.route('**/version.json*', async route => { try { const res = await route.fetch(); const b = await res.json(); if (v999) { b.shell = { n: 999, id: 'ffffffffffffffff' }; b.version = 'networks-v999'; } await route.fulfill({ response: res, json: b }); } catch (e) { /* the page or context went meanwhile */ } });
-    const vp = await ctx.newPage();
-    vp.on('pageerror', e => errors.push('v240: page error: ' + (e.stack || e.message).slice(0, 300)));
-    let loads = 0;
-    vp.on('load', () => { loads++; });
-    await vp.goto(`${BASE}/index.html#dev=on&bench=on&benchplan=dev`);
-    await vp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.bench && HOST.bench.test, null, { timeout: 60000 });
-    await vp.evaluate(() => HOST.bench.test({ idle: 1000, ask: 2, expect: 3000, expectEvery: 500 }));
-    const vhs = await vp.evaluate(() => HOST.bench.state().hs);
-    const autos = async () => (await api('/api/bench/jobs?state=queued,running&limit=200')).jobs.filter(r => r.hs === vhs && r.from === 'auto');
-    const waitAuto = async (re, sec = 60) => { for (let i = 0; i < sec; i++) { const a = (await autos()).filter(r => re.test(r.label)); if (a.length) return a; await sleep(1000); } return []; };
-    let a1 = await waitAuto(/^after an update: crowds$/);
-    const r1 = a1.length ? await api('/api/bench/jobs/' + a1[0].id) : { steps: [] };
-    const opens1 = r1.steps.filter(s => s.cmd === 'open').map(s => s.story);
-    ok(a1.length === 1 && r1.steps[0].cmd === 'report' && opens1.join() === 'crowds' && JSON.stringify(r1.steps.slice(1)) === JSON.stringify(devGroup('crowds')) && r1.asked === 'update: packages crowds' && (await autos()).length === 1,
-      'a change to crowds only: the automatic plan is the report and dev.json\'s own crowds steps, labelled after an update: crowds (' + JSON.stringify({ n: a1.length, opens1, why: r1.asked }) + ')');
-    // a newer update (cdk5) while it is still queued: it is cancelled and the new plan measures both
-    await vp.evaluate(() => { const s = JSON.parse(localStorage.getItem('benchSig')); s.pk = 'y'; s.fps.cdk5 = '0000000000000000'; localStorage.setItem('benchSig', JSON.stringify(s)); });
-    const a2 = await waitAuto(/^after an update: cdk5, crowds$/);
-    const r2 = a2.length ? await api('/api/bench/jobs/' + a2[0].id) : { steps: [] };
-    ok(a2.length === 1 && (await api('/api/bench/jobs/' + a1[0].id)).state === 'cancelled' && (await autos()).length === 1 && r2.steps.filter(s => s.cmd === 'open').map(s => s.story).join() === 'cdk5,crowds',
-      'a newer update replaces the automatic plan still queued (cancelled) with one that measures both (' + (a2[0] ? a2[0].label : 'none') + ')');
-    // a cloud job queued for this headset: no automatic plan is posted until it has gone, then the newer update folded in
-    const cj = await api('/api/bench/jobs', { need: 'xr', hs: vhs, label: 'cloud waits', steps: [{ cmd: 'report' }] });
-    await vp.evaluate(() => { const s = JSON.parse(localStorage.getItem('benchSig')); s.pk = 'z'; s.fps.lbi = '0000000000000000'; localStorage.setItem('benchSig', JSON.stringify(s)); });
-    await sleep(8000);
-    const held = await autos(), rep = await vp.evaluate(() => HOST.bench.state());
-    ok(held.length === 1 && held[0].id === a2[0].id, 'while a cloud job is queued for the headset no automatic plan is posted or replaced (' + held.map(r => r.label).join('; ') + ', ' + JSON.stringify(rep.auto || null) + ')');
-    await api('/api/bench/jobs/' + cj.id + '/cancel', {});
-    const a3 = await waitAuto(/^after an update: lbi, cdk5, crowds$/);
-    ok(a3.length === 1 && (await autos()).length === 1, 'once the cloud job has gone the newer update is posted, the one it replaced folded in (' + (a3[0] ? a3[0].label : (await autos()).map(r => r.label).join('; ')) + ')');
-    for (const r of await autos()) await api('/api/bench/jobs/' + r.id + '/cancel', {});
-    // (benchAsync from here: this page's version.json is answered by a route of this process)
-    // a fingerprint the job expects that the site does not serve: the page waits (here 3 s), then fails the open saying both
-    r = await benchAsync(['send', 'open', 'story=airports', '--need', 'page', '--hs', vhs, '--fp', 'airports=deadbeef', '--json'], { timeout: 300 });
-    j = r.code === 1 ? jobOf(r) : {};
-    const e1 = j.result && j.result.steps[0] ? j.result.steps[0].err : '';
-    ok(r.code === 1 && e1 === `the site serves airports ${FPS.airports.slice(0, 8)}, the job expects deadbeef (not deployed yet?)`, 'an expected fingerprint the site does not serve: the open fails saying both (' + (e1 || whyNot(r, j)) + ')');
-    r = await benchAsync(['send', 'open', 'story=airports', '--need', 'page', '--hs', vhs, '--json'], { timeout: 300 });
-    j = r.code === 0 ? jobOf(r) : {};
-    const o1 = j.result && j.result.steps[0] ? j.result.steps[0].out : {};
-    ok(r.code === 0 && j.expect && j.expect.airports === FPS.airports && o1.fp === FPS.airports.slice(0, 8), 'send open: the checkout\'s fingerprint expected, and the open names the one it loaded (' + JSON.stringify({ expect: j.expect, fp: o1.fp }) + ')');
-    r = bench(['show', j.id || 'none']);
-    ok(r.code === 0 && r.out.includes('| open | yes |') && r.out.includes('airports ' + FPS.airports.slice(0, 8) + ':'), 'show prints the fingerprint in the open row');
-    // the site serves a newer shell than the page runs: a job it takes is handed back while it reloads, then runs saying so
-    v999 = true;
-    const l0 = loads;
-    r = await benchAsync(['send', 'report', '--need', 'page', '--hs', vhs, '--json'], { timeout: 300 });
-    j = r.code === 0 ? jobOf(r) : {};
-    ok(r.code === 0 && loads > l0 && /^stale shell: runs networks-v\d+, the site serves networks-v999$/.test(j.result && j.result.stale) && /bench job \S+ handed back by [a-z0-9]{8}/.test(R.out),
-      'a newer shell served: the job handed back, the page reloaded, the job run with its stale line (' + JSON.stringify({ loads: loads - l0, stale: j.result && j.result.stale, err: r.code ? whyNot(r, j) : '' }) + ')');
-    r = bench(['show', j.id || 'none']);
-    ok(/\*\*stale shell: runs networks-v\d+, the site serves networks-v999\*\*/.test(r.out), 'show prints the stale line');
-    await ctx.close();
-  }
+  await autoSections();
 
   console.log('-- short (' + el() + ')');
   await shortRound();

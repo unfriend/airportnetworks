@@ -2967,7 +2967,8 @@ lost in the restart stayed *running* in the relay's records, the headset idle, u
 stories `dev.json` opens, the zoom and the dive, and the studio's `bliss-xp`, each `open`, `explore`, `wait 4`, `measure
 5` (*explore*; the scene `wait 4`, `measure 5` *scene*), all soft; four pictures (airports, lbi, ppicell, the dive);
 the shipped plans' `with` (occlusion off, automatic quality off, 120 Hz, the counter off, the story's field of view);
-`need: xr`, `limit` 1800, `ttl` 3600; no page part. A new shell posts it at once in place of the long plan, whatever
+`need: xr`, `limit` 1800, `ttl` 3600; no page part (`dev.json`'s page part, an opening of cdk5 and the load and scene
+probes, now runs only in the long run: a page-side change in load time is seen when the headset has been idle). A new shell posts it at once in place of the long plan, whatever
 `benchPlan` names (`why: 'update: shell N'`), cut as every automatic plan at four stories (`AUTO_OPENS`): six jobs.
 The 4 s wait lets explore mode's values ease and the garbage collection about 7 s after an opening pass (section 10, v236),
 so the 5 s stretch is explore's steady state, comparable from one release's short run to the next (not with `dev.json`'s
@@ -2988,24 +2989,29 @@ after a deploy. Untested on the Quest until its first run.
 
 **34.2 The long run.** `<benchPlan>.json` whole (`dev` by default; a headset whose `benchPlan` names `quick` or another
 plan keeps that as its long run; none for `none`, nor for `after`, the short run then being the whole plan). A new shell
-arms it (`benchLong`, kept on the device: `{ shell, n, k, kId, id, of, done, why }`, `k` the next part to post, `kId` and
-`id` the last one posted). It is posted by itself only when all of these hold:
+arms it (`benchLong`, kept on the device: `{ shell, n, k, kId, id, of, done, why, sig }`, `k` the next part to post, `kId`
+and `id` the last one posted, `sig` the plan's fingerprint as its first part went). It is posted by itself only when all of
+these hold:
 
 - nothing of an update is still wanted (`benchWant` empty: the short run, or a packages-only plan, has been posted);
 - nothing is queued or running for this headset (`GET /api/bench/jobs?state=queued,running`, jobs `to: 'page'` for this
-  headset or for none): no job of the cloud's (any, even one this page cannot take now), no automatic job of its own
+  headset or for none): no job of the cloud's (any, even one this page cannot take now: a cloud job queued for a session
+  the page is not in holds the long run until it is taken, cancelled or past its `ttl`), no automatic job of its own
   (the short run's parts, the long run's last part);
-- the headset has been **quiet for 15 minutes** (`T.long`): no job but a part of the long run has ended, no cloud job was
-  seen queued or running, and bench mode has been on and the page loaded that long (`B.quiet`, in memory: a reload or
-  switching bench mode on starts it again);
+- the headset has been **quiet for 15 minutes** (`T.long`): no job but a part of the long run has ended (the short run's
+  parts included), no cloud job was seen queued or running, the page has not been held since (the performance run above
+  all; developer mode off switches bench mode off), and bench mode has been on and the page loaded that long (`B.quiet`,
+  in memory: a reload, switching bench mode on or the end of a hold starts it again);
 - it has been idle 20 s (`T.idle`) with no job running, no bench room or its marker, no reload pending;
 - it can take the part now: its page part at any time, its other parts in a headset session when they need one.
 
 One part at a time, its page part first (*(page part)*), then parts of four stories (*(k of n)*), each `from: 'auto'`,
 `why: 'idle: the long run after shell N'`. The next part only once the last has ended and the headset has been idle 20 s
 again, so a job the cloud sends always goes before the long run's next part: it never waits behind more than the one
-part running (about 4 minutes), and after it the long run waits its 15 quiet minutes again. With nothing else sent, the
-seven parts of `dev.json` follow each other 20 to 40 s apart. Nothing in this holds back a push: a push while a part runs
+part running (about 4 minutes), and after it the long run waits its 15 quiet minutes again. The quiet counts from the
+short run's last part's end, so the long run's first part comes at the earliest 15 minutes after the short run has ended,
+about 23 minutes after the release reached the headset. With nothing else sent, the seven parts of `dev.json` follow each
+other 20 to 40 s apart. Nothing in this holds back a push: a push while a part runs
 loses that part as any job (34.3), and a new shell arms a new long run.
 
 **At most once a shell.** A part is counted as posted (`k` moved on, written to `benchLong`) before it is sent, so a
@@ -3016,7 +3022,10 @@ cancelled** (`bench.mjs cancel <id>`, queued or running) ends the long run for t
 cancelled'`): that is how to stop it. **A newer shell supersedes it**: the new shell's long run is armed in place of the
 old one; its short run, posted first, cancels any queued part of the old long run (the fold code of section 18); and the
 new long run waits for its own 15 quiet minutes after that short run. A packages-only update that cancels a queued part
-of the long run puts it back (`k = kId`), so it is posted again later.
+of the long run puts it back (`k = kId`), so it is posted again later. **A plan changed between parts** (a push of tools
+or docs that edits `bench/plans/<benchPlan>.json` restarts the relay and keeps the shell) ends the long run (`why: 'the
+plan dev changed after part N'`): the parts are cut again from the file each time, and a changed plan would skip or repeat
+one.
 
 The page's report (and `HOST.bench.state()`) carries `long`: `{ plan, n, k, of, done, why }`, and `left` (seconds of
 quiet still wanted) or `session` (the need it waits for) when it waits. `bench.mjs status` prints one line for them: *The
@@ -3025,7 +3034,10 @@ waits 11 more min of quiet* (or *not begun*, *next part when idle*, *all 7 parts
 cancelled)*). The report reaches the relay with the page's hello, once a minute.
 
 **34.3 Lost jobs.** A page asks for work (`GET /api/bench/next`) only while it runs no job: the loop awaits each job to its
-end, the result's post included, and (new) waits while a job still ends after bench mode was switched off and on again.
+end, the result's post included, and (new) every loop waits while a job still runs or its result is still being posted
+(`B.job`, then `B.ending` until the post has returned), as after bench mode was switched off and on during a job's end;
+a loop that a newer one replaced while it asked the site what it serves (just after it was handed a job) gives the job
+back rather than run it beside the newer one. The relay's rule below rests on these guards.
 Every ask now names the page's boot (`&boot=<ms>`, `performance.timeOrigin` on the headset's clock, as the report's
 `boot`), and the relay keeps it on the job it hands to a page (`boot`). As a page asks, each job running for its headset
 with `to: 'page'` and no cancel asked (`relay/bench.mjs` `lost`) is **failed at once**, `lost: true`, `why: 'lost: the
@@ -3035,12 +3047,15 @@ headset dropped it (a reload or a relay restart), no step failed'`, when
   for a push at that moment; or
 - another page of the headset asks (a reload: a later boot) and the job has had no word for 30 s (`LOST_MS`: neither its
   taking nor a progress; a page running a job posts progress every 10 s, so a second tab still running it is never cut).
+  A job dropped by a reload is so said up to about 30 s after its last progress, not at the reloaded page's first ask.
 
 A page that names no boot (one from before this) cuts nothing, as before; the sweep still ends such a job at its limit and
 a minute (`no word from the headset`). A running job whose cancel was asked still ends as `cancelled`. The page's own word
 after a reload in the middle of a job (`the page reloaded during step <n>`, section 3) is posted before its first ask, so
 it is what the record says whenever the relay was up for it. The relay's log: `bench job <id> lost <ms>`; the listing's
-summary has `lost: true`; a result that comes after is refused as for any ended job (409). Never cut: the adb helper's
+summary has `lost: true`. **The loss is the relay's reading**: a result its headset still posts for it is taken (the job
+done or failed by its result, `lost` gone, the log line *(its loss taken back)*), and a hand-back (`back`) of one never
+begun queues it again likewise; a result from another headset is refused (409). Never cut: the adb helper's
 jobs (`to: 'adb'`, asked for apart), a whole-story job (one job the page runs to its end, asking nothing meanwhile), the
 rooms plan (`reload` is a job's last step: that job has ended and its result is posted before the page reloads, and the
 part after it is a job of its own, section 32.5), a plan's page part, the overlay (not a job) and A/B jobs (steps of a
@@ -3050,15 +3065,26 @@ and `whole` end 1 as for any job that is not done.
 
 **34.4 Tests.** `node relay/test.mjs --bench`: a job taken by a page naming its boot keeps it; another boot within 30 s of
 its last word and a page naming none cut nothing; the page that took it asking again fails it as lost (the summary says
-lost, the log says lost, a late result 409); the adb helper's job of that headset still runs; a cancelled one ends
-cancelled; the rule on a record's clock; `after.json` taken as an automatic plan. `node tools/bench/test.mjs --only short`
-(a relay of its own, a page with no session, the plans stand-ins, idle 1 s and the quiet 10 s; about 90 s; the whole test
-runs it too): a new shell posts the short run, not the long one; the long run's page part comes 10 s after the short
+lost, the log says lost); its result after all from its headset is taken (the loss taken back), from another headset 409;
+a lost job never begun, handed back, is queued again; the adb helper's job of that headset still runs; a cancelled one
+ends cancelled; the rule on a record's clock; after a restart, a page job and an adb job of one headset 40 s without word:
+the page job lost as a reloaded page asks, the adb job still running; `after.json` taken as an automatic plan. `node
+tools/bench/test.mjs --only short` (a relay of its own, a page with no session, the plans stand-ins, idle 1 s and the quiet
+10 s; about 4 minutes; the whole test runs it too): the real `after.json` cut by the page's own cut into six jobs of at
+most four openings; a new shell posts the short run, not the long one; the long run's page part comes 10 s after the short
 run's end, its first part only after the page part ended; a cloud job sent while part 1 runs goes before part 2, which
 comes 10 s after the cloud job; never two parts at once; three parts in all, nothing after another quiet or a reload; a
 newer shell cancels a queued part (the page's asks held), posts its short run and arms its long run afresh, which waits
 its own quiet; a job whose result post is aborted is failed as lost at the page's next ask, and `show` and `jobs` say
-lost. `node tools/bench/test-tool.mjs`: `show` of a lost record, and `status`'s long-run line.
+lost; bench mode switched off and on while a job's result is held 4 s on its way: no ask until it is in, the job done and
+never lost; the performance run on (stood in for) longer than the quiet after a short run: the long run's page part a full
+quiet after it ends; a part cancelled by the cloud ends the long run (*part 1 was cancelled*), nothing more posted; a
+503 puts the page part back, a post with no answer counts it (skipped), and part 1, queued over a reload, and part 2 are
+posted once each; the plan changed after the page part ends the long run (*the plan longtest changed after part 1*);
+`benchplan=none` posts nothing after a new shell, `benchplan=after` the short run and no long run. `node
+tools/bench/test.mjs --only auto` runs the automatic plan's sections of the whole test alone (v238's cut, tried on
+`after.json`, and v240's packages-only plans; about a minute; the two failures of section 31.2 in its v240 block are
+still there). `node tools/bench/test-tool.mjs`: `show` of a lost record, and `status`'s long-run line.
 
 **34.5 Untested on the Quest 3**: the short run's real time, a real relay restart in the middle of a job, and the long run
 starting by itself after a real quiet quarter of an hour.

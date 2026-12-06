@@ -3523,9 +3523,12 @@ async function benchApi(req, res, url) {
       const b = await benchJson(req, res, MAX_PROGRESS, 'a hand-back');
       if (b === undefined) return;
       const hs = b && typeof b.hs === 'string' && BENCH_HS.test(b.hs) ? b.hs : '';
-      const r = await BENCH.update(id, x => { if (x.state !== 'running' || !hs || x.hs !== hs || x.to !== 'page' || x.progress) return false; x.state = 'queued'; x.taken = 0; if (!x.own) x.hs = ''; });
+      // (SPEC 34.3: one taken for lost meanwhile too, a newer loop of the same page having asked before the older one's
+      // hand-back came: queued again, its loss taken back)
+      let was = false;
+      const r = await BENCH.update(id, x => { if (!(x.state === 'running' || (x.state === 'failed' && x.lost)) || !hs || x.hs !== hs || x.to !== 'page' || x.progress) return false; was = !!x.lost; x.state = 'queued'; x.taken = 0; if (!x.own) x.hs = ''; if (was) { delete x.lost; x.ended = 0; x.why = ''; } });
       if (!r || r.state !== 'queued') return json(res, 409, { error: 'the job is not running for that headset, or it has begun' });
-      log(`bench job ${id} handed back by ${hs}`);
+      log(`bench job ${id} handed back by ${hs}${was ? ' (its loss taken back)' : ''}`);
       benchWake();
       return json(res, 200, { ok: true }, noStore);
     }
@@ -3548,15 +3551,18 @@ async function benchApi(req, res, url) {
       if (b === undefined) return;
       const u = parseResult(b);
       if (u.error) return json(res, 400, { error: u.error });
-      let late = false;
+      let late = false, was = false;
       const r = await BENCH.update(id, x => {
-        if (x.state !== 'running' || (x.to === 'page' && x.hs !== u.result.hs)) { late = true; return false; }
+        // (SPEC 34.3: a job taken for lost whose page still ends it, its result here after all: the result stands, the loss is
+        // taken back)
+        if (!(x.state === 'running' || (x.state === 'failed' && x.lost)) || (x.to === 'page' && x.hs !== u.result.hs)) { late = true; return false; }
+        was = !!x.lost; delete x.lost;
         x.result = u.result; x.ended = Date.now(); x.rb = JSON.stringify(u.result).length;
         x.state = x.cancel ? 'cancelled' : u.result.ok ? 'done' : 'failed';
         x.why = x.cancel ? 'cancelled' : u.result.why;
       });
       if (late) return json(res, 409, { error: `the job is ${r.state}, not running for ${u.result.hs}` });
-      log(`bench job ${id} ${r.state} ${r.ended - r.at}`);
+      log(`bench job ${id} ${r.state} ${r.ended - r.at}${was ? ' (its loss taken back)' : ''}`);
       const h = BH.heads.get(u.result.hs);
       if (h && h.job === id) h.job = '';
       return json(res, 200, { ok: true }, noStore);
