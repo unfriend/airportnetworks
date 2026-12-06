@@ -27,6 +27,11 @@ session and every agent and workflow it starts avoid them, and every agent promp
 - A background server or test is stopped by letting it end (`timeout <s> ...`), not by killing it afterwards.
 - Waiting for bench jobs is a background command with an until-loop (a foreground `sleep` is refused here); the loop
   must not end on one failed fetch: it ends only after two quiet checks in a row.
+- Every agent brief also forbids `git stash`, `kill` and `pkill`, any `git push` by the agent (the main conversation
+  pushes), and a bare `sleep` (a wait is `node -e "setTimeout(()=>{},N)"`); long commands run under `timeout` with at
+  most 590 s, since a foreground command is cut there; an agent runs smoke only as `node tools/smoke-all.mjs --blocks
+  "<id,id>" -j 1 --logs <dir>` (one block at a time, the logs outside the tree); commits go by explicit paths; and no
+  builder runs a bench command while another agent is measuring (5 and 6 December 2026).
 - If a prompt still comes, find which command caused it and add a line here so the next session avoids it too.
 - `node tools/notes/notes.mjs done <id>` (marking a developer note done): the session marks a note done once its
   change is pushed to `dev`, and says which ones it marked (the owner, 25 November 2026). A note that is only
@@ -37,6 +42,10 @@ session and every agent and workflow it starts avoid them, and every agent promp
 
 - Builders started with the Agent tool cannot start agents of their own: the main conversation starts the review
   itself when the builder reports, then one fix round.
+- The fix agent is given every review finding, the low ones too, not only the medium and high ones (3 December 2026:
+  slice 1's first fix round got only the two medium findings because the script filtered by severity, and the lows needed
+  a small workflow of their own; v270's round with every finding still left one real fault, `B.first`, that only a second
+  look found).
 - Sub-agents may not write report files with the Write tool: they return their findings as text (working notes
   appended with a shell redirect in the scratchpad survive a cut-off).
 - While a builder is still running, its uncommitted files are its own work in progress: do not commit them because the
@@ -51,11 +60,18 @@ session and every agent and workflow it starts avoid them, and every agent promp
 - A brief says: never end your turn while a command of yours still runs in the background; checks run in the
   foreground, one smoke block a command (3 December 2026: a fix agent's checks went unread, its work uncommitted).
 - One A/B round on the headset where an effect over 1 ms is expected, more only where one leaves the verdict open
-  (the owner, 3 December 2026: "dive checks takes forever, why?"). Where a session stopped: `docs/handover-2026-12-03.md`.
+  (the owner, 3 December 2026: "dive checks takes forever, why?"). Where a session stopped: `docs/handover-2026-12-06.md` (the latest, with the Stories-screen and bench-rooms
+  designs) and `docs/handover-2026-12-03.md`.
 - `tools/studio/test/make.mjs` and an example's `make.mjs` rewrite the other scenes' `files.json` and `index.json`
   with new file times only: commit them with the change (the scan's `--check` calls them current), do not leave them.
 - `--block <id>` belongs to `tools/smoke.mjs <url>`; `tools/smoke-all.mjs` takes `--blocks <id,id>` (given `--block`
   it reads the id as the address and fails every block in 0 s).
+- No task list in the owner's chat: do not use TaskCreate or TaskUpdate, and ignore the periodic task-tool reminders
+  (the owner, 4 December 2026: "can you remove the steps from the chat window? they are blocking nearly all of it").
+- On `dev` the owner wants it lean (the owner, 4 December 2026: "dont overthink this, we are in dev mode and i am nearly
+  the only one using dev branch atm so just do things and its ok if we double download or something, we will only push
+  this to main once we figured things out"): decide and build, with one review and one fix round; no extra design rounds
+  to rule out small waste such as a double download. `main` moves only when the owner says.
 
 **The machine and the checkout**
 
@@ -66,6 +82,24 @@ session and every agent and workflow it starts avoid them, and every agent promp
   Kokoro, but `tools/voice/README.md`'s "Setup (once)" takes a few minutes there (`~/kokoro`, outside the repository).
   Never hand a render to the owner because the tool "is not here"; set it up, render, and report the recording as
   unheard.
+- Push to no branch but `dev` without the owner's say, and open no pull request unless asked. The owner allowed one
+  other push, on 4 December 2026: "yes push the relay-stories branch so its not lost" (`origin/relay-stories`, aaa8251a:
+  a relay's own stories, parked; `docs/independence-plan.md`). Delete nothing on your own word: the one deletion the
+  owner ordered was `packages/landing/` (6 December 2026: "yes delete packages/landing/").
+- `git rev-parse --short A B` fails here ("Needed a single revision") and breaks an `&&` chain in front of a push: one
+  `rev-parse` a revision.
+- The shell's working directory drifts into a worktree (`.claude/worktrees/<name>`) after a command that ended there,
+  and the harness moves the primary directory between the main checkout and a worktree during a session (it drifted at
+  least four times on 3 and 4 December 2026): start every command with `cd /home/user/airportnetworks &&`, or use
+  `git -C <dir>` and absolute paths.
+- While a workflow builds on a worktree branch (`rest`), never commit on `dev` in the main checkout: it diverges and
+  breaks the fast-forward. Bring `dev` forward with `git -C /home/user/airportnetworks merge --ff-only <a commit on
+  rest>` (a named commit works while the workflow goes on), then push; after a docs commit on `dev`, fast-forward the
+  branch with `git -C .claude/worktrees/rest merge --ff-only dev`.
+- The cloud machine's proxy carries no WebSocket upgrades (`/root/.ccr/README.md`, "Not supported through the proxy"),
+  so a shared room's relay socket cannot be driven from the cloud session; a room can be reached only by a page that runs
+  on the headset itself, which is why room tests on the bench need a member inside the headset's page
+  (`docs/handover-2026-12-06.md`, R1).
 
 **The headset first** (the owner, 29 November 2026: "if a headset is available we should prefer that for testing
 faster"). When `node tools/bench/bench.mjs status` shows a headset idle in bench mode, a change that is about frame
@@ -85,6 +119,9 @@ blaming script.
 of a worn headset outside bench mode is never seen on the bench: v277's "every story falls back to the Stories cards"
 was a room joined by its kept place every 10 s, hidden for weeks. For such a report, pull the owner's automatic log
 first (`node tools/notes/notes.mjs list`, `pull <id> --out <dir>`): its `putback` and `room` events name the path.
+The bench's page also comes back from every reload on the tutorial, inside a headset session with `engine.js` loaded, so
+it can show neither the idle load of a start page nor the first story of a page: *open tutorial* reads *already open*,
+and a "first opening" is the first opening of a story after the tutorial (5 December 2026, v283: 19 of 20 opening jobs).
 
 **The shorter loop** (v250, `tools/bench/SPEC.md` 21 to 31). Try a package change on the headset before a push with
 `bench.mjs overlay put <key> --build` (then `overlay clear`; a shell change still goes by a push); decide between two ways
@@ -97,11 +134,29 @@ Bench mode switches itself off twelve hours after it was put on (`status` then s
 with *twelve hours passed*): `bench.mjs send open --to adb --hs <id>` puts it on again (the helper opens the bench
 address; the owner need not touch the headset), so look at the phase before queueing behind a long plan (1 December
 2026: the v252 measurement waited behind the automatic plan and never ran). A reload onto a new release starts the
-automatic plan first (about 25 minutes, up to six jobs labelled *dev: every story ...*, why *update: shell N*). When a
+automatic plan first (about 25 minutes, seven jobs (the plan's page part first, as a job of its own) labelled *dev: every
+story ...*, why *update: shell N*). A push of packages only posts a short *after an update: <keys>* plan (3 jobs); a push
+of tools or docs only posts none; `bench.mjs run dev` from the cloud queues 3 jobs. When a
 measuring job is waiting, cancel it (`bench.mjs cancel <id>` for each of its parts) and run it later when the headset is
 free (`node tools/bench/bench.mjs run dev`); with nothing waiting, let it run (the owner, 3 December 2026: "yes do
 that", after a day of dive jobs queued behind it). The headset posts none while a cloud job is already queued, so a job
 queued as soon as the headset asks again after a push keeps it away; the gate after a push opens then, not after the plan.
+Waiting for a release to reach the headset: grep the status row as `| networks-vN |`, not `networks-vN`, because a page
+that has not reloaded reads *(the site serves networks-vN: not reloaded yet)* and a plain grep takes that for the new
+release (v275); after the first match check three times in a row before measuring or telling the owner (v278: the first
+match came while another fetch still showed v277, a rollover moment). If the headset page stays on the old shell (*stale
+shell: runs networks-v280, the site serves networks-v282*, stories in the new form *did not start within 90 s*):
+`node tools/bench/bench.mjs send reload --hs <id> --need any --wait 90`; the automatic plan then queues (cancel its parts
+if a measuring job waits). If `status` says *No headset seen in the last ten minutes* while the adb helper is alive,
+`send open --to adb --hs <id>` once; the headset came back within about a minute (v286). `status` has no JSON mode: with
+nothing listening it exits 3, so test the exit code before parsing anything (4 and 5 December 2026).
+Never push to `dev` while a headset job runs or waits, also when the stop hook asks to commit and push: a push restarts
+the test relay and a job that is already running is lost, not only one sent during the deploy (6 December 2026). Commit,
+say that the push waits, and push once `bench.mjs status` shows the headset idle with no job. A push that changes only
+tools or docs restarts the relay too but shows no sign of it (no release, no `packages/index.json` change) and the
+headset then posts no automatic plan: wait about eight minutes and take two idle checks in a row before sending a job.
+With no headset listed at all the two quiet checks can never pass (the gate said *not quiet ... NOT pushed*, 4 December
+2026): push with a plain `git push -u origin dev` (retry a failed fetch) when no job runs, and tell the owner.
 A headset picture hunt (2 December 2026, the dive's glitches): the bench's pictures are the left eye looking where the
 headset lies, at most 20 a job, so looking up, sideways and behind is checked headless only and said so. A glitch the
 owner reports without a place is found by a sweep of the whole story on the headset (a picture every few seconds, denser
@@ -116,6 +171,13 @@ at the hand-overs) beside a headless one in six looks; unclear ones go to the ow
   them whole. `docs/narration.md` and `docs/props.md` are print-outs: Grep them, do not open them.
 - The `docs/agents/` files open with a generated table of contents: read it, then one line range; run
   `node tools/docs/toc.mjs` after editing one. `docs/history/` is the old, longer text: Grep it, never read it whole.
+- Merging a branch that regenerated a `docs/agents/*.md` file conflicts in its generated contents table (3 December
+  2026, `stories.md`): take either side of the table by script, then run `node tools/docs/toc.mjs`; never merge the
+  table by hand. A conflict in `packages/index.json` is `git show <branch>:packages/index.json > packages/index.json`
+  and `node tools/packages/scan.mjs`.
+- A recursive search over the whole repository (`grep -rn ... .`) does not end in two minutes here (the git-ignored
+  worktrees under `.claude/worktrees/` and files with lines of hundreds of kilobytes): name the folders or files, and
+  say so in every agent brief (6 December 2026).
 - Prefer small, exact edits.
 - Verify visual changes by serving the folder and taking headless Chromium screenshots (hashes such as
   `#spatial&t=60` jump straight to a moment). Report anything that can only be checked on a real headset as untested.

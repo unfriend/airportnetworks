@@ -30,8 +30,9 @@ So of this plan only **S2** is built now (a story's place in the order moves int
 folder and the list file, nothing else; the shared tables (AGENTS.md, README.txt, the docs) are brought up to date at a
 release, never in a story's branch. The list file is `packages/index.json`, written by `node tools/packages/scan.mjs`: a
 conflict in it is settled by running scan again, never by hand. Parked, nothing of it merged: section 3, S1 (built and
-verified on the local branch `relay-stories`: 0a7959df, ba445345, 64cbd949; public as built), its password design (the
-session's scratchpad only), S3a, S3b, S4, S7, S8. S0 is left out too: looked at again, a story's engine files weave
+verified on the branch `relay-stories`, pushed to GitHub on 4 December 2026 at the owner's word: 0a7959df, ba445345,
+64cbd949, parked in aaa8251a; public as built), its password design (on the same branch: `docs/relay-stories/PARKED.md`,
+`password-design.md` and its two critiques), S3a, S3b, S4, S7, S8. S0 is left out too: looked at again, a story's engine files weave
 their own code between nine or more `//#use` lines each, so one `//#use *` cannot give the same bytes; a change to the
 headset layer still rebuilds every story, as today (`node tools/engine/all.mjs`, whose `--check` finds a story that a
 merge left stale).
