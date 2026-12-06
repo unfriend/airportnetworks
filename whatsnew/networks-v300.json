@@ -1,0 +1,15 @@
+{
+  "version": "networks-v300",
+  "date": "2026-12-06",
+  "new": [
+    "Groundwork for networks in the studio: the shared engine can now read network tables in the wwiznet layout, pack them into one file, and draw up to 100,000 nodes with small pictures in a few draws.",
+    "Nothing you see changes yet: no story and no studio item uses these parts so far."
+  ],
+  "test": [
+    "Every story opens and plays as before."
+  ],
+  "untested": [
+    "How 100,000 pictured nodes run and look in a headset has not been measured yet.",
+    "No sounds changed."
+  ]
+}
