@@ -1,20 +1,18 @@
 {
-  "version": "networks-v292",
+  "version": "networks-v293",
   "date": "2026-12-06",
   "new": [
     "Nothing you can see or hear has changed, in any story, on the Stories screen or in the studio.",
-    "A hidden leftover package that drew the headset's Stories screen before the app drew it itself is gone, and installs no longer download it.",
-    "An unused switch of the headset's Stories screen is gone; its cards are kept for the session as before."
+    "The test headset on the bench can now try shared rooms by itself: it makes a short-lived room of its own, joins it, and forgets it when the test ends.",
+    "Such a test room is never listed, never kept on the device and never joined again by a headset someone wears."
   ],
   "test": [
-    "In a headset, Enter VR from the start page: the Stories cards show as before.",
-    "Press a card: its story starts in the same headset view.",
-    "In a story, press Stories: the cards show; Back returns to the story.",
-    "Leave VR from the Stories screen: the start page shows again, with no story."
+    "In a headset, join a shared room from the menu, then leave it: the Stories cards come back as before.",
+    "Reload the page: the room you left is offered again as before, and no room you do not know shows up."
   ],
   "untested": [
+    "The real Quest on the bench has not run the shared-room test yet.",
     "Nobody has worn a headset with this version yet.",
-    "A device that installed an earlier version keeps an unused copy of the old package's main file (about 23 KB) in its cache.",
     "No sounds changed."
   ]
 }
