@@ -19,7 +19,10 @@ behind the rules are `docs/agents/stories.md`, "Frame time in a headset".
   line no longer says it, search the file for the quoted words.
 - **An eye, a frame.** three.js r128 draws every object once for each eye. The bench's counts (`budget`) are an eye's;
   points "both eyes" are twice as many. An eye in the bench's baseline is 1,680 x 1,760 pixels (scale 1, measured,
-  `tools/bench/budgets/quest-3.json`).
+  `tools/bench/budgets/quest-3.json`). The eye's size follows the headset's resolution setting, so other sources name
+  other sizes: 1,512 x 1,584 at the automatic scale (the bench's report of 29 November,
+  `packages/crowds/src/README.md:174`) and 2,064 x 2,208, the Quest eye the headless counts used
+  (`docs/agents/stories.md:1594`). A count of pixels holds only for the eye size it was counted at.
 - **GPU busy** is the graphics chip's share of the time, from the headset's own VrApi rows (the adb helper). The Quest
   has no GPU timer: the cost of one thing is found by taking it away and watching the mean.
 
@@ -74,10 +77,10 @@ the same. Near the eye let points grow only as the square root of how much neare
 
 | Number | What | Tag | Source |
 | --- | --- | --- | --- |
-| 100,000 balls, 199,672 points both eyes | held 120 Hz at GPU 58 to 83 % (crowds' default scene, v239) | measured | `packages/crowds/src/README.md:190` |
+| 100,000 balls, 199,672 points both eyes | held 120 Hz at GPU 58 to 83 % (crowds' default scene, v239) | measured | `packages/crowds/src/README.md:190`, `:210` (v239) |
 | 200,000 points at GPU 60 % | the same hundred thousand on v242 | measured | `packages/crowds/src/README.md:252` |
 | GPU 40 % | the crowds story with none of its balls drawn | measured | `packages/crowds/src/README.md:251` |
-| 2,001,524 points: GPU 98 %, 60 frames a second | a million balls from near, before any budget (v239) | measured | `packages/crowds/src/README.md:189` |
+| 2,001,524 points: GPU 98 %, 60 frames a second | a million balls from near, before any budget (v239) | measured | `packages/crowds/src/README.md:189`, `:210` (v239) |
 | about 400,000 points (both eyes) | a million balls thinned to a budget (v240): GPU 97 % from outside, 98 % and 94 frames a second from near, 88 % from inside. Too many from near: the limit depends on the view | measured | `packages/crowds/src/README.md:220` to `:221` |
 | 250,000 points a frame (both eyes) | crowds' shipped budget since v241 (`BUDGET.pts`): a chosen default, not a measured limit | guess | `packages/crowds/src/README.md:192` |
 | 99,836 points an eye | the most points a shipped story draws (crowds' explore mode) | measured | `tools/bench/budgets/quest-3.json` |
@@ -98,7 +101,7 @@ so nothing flickers) instead of fading it, and move segments not yet revealed of
 | 51,508 segments, 37,632 points both eyes, 54 draws | the exposome's cell in explore: 8.33 ms (GPU 84 %) from 1.73 m and from inside it (v239) | measured | `docs/agents/stories.md:1591` |
 | 9.84 ms, p95 12.2, 37 missed of 1,200, GPU 97 to 98 %, script 2 ms | the same cell with the head a third of the way in: fill | measured | `docs/agents/stories.md:1592` |
 | 0.61 to 2.80 layers a pixel (the threads 0.47 to 1.28) | that cell from the fixed view to the near one, counted for a Quest eye | derived (counted headless) | `docs/agents/stories.md:1594` |
-| GPU 47 to 75 % near, 54 to 76 % inside with 22,502 threads where 6,752 were | the exposome's networks drawn whole however near you come (3 December 2026); the frame held 120 Hz (8.33 to 8.37 ms, at most 7 missed in 10 s) | measured | `docs/agents/stories.md:1604` to `:1606` |
+| GPU 47 to 75 % with the head a third of the way into chapter 3's cloud, 43 to 59 % inside it; 54 to 76 % standing inside chapter 8's cloud, with 22,502 threads drawn where 6,752 were | the exposome's networks drawn whole however near you come (3 December 2026); the frame held 120 Hz in every view (8.33 to 8.37 ms, at most 7 missed in 10 s) | measured | `docs/agents/stories.md:1604` to `:1606` |
 | 1.7 layers of line pixels: 9.11 to 8.44 ms, 9.84 to 8.43 ms | the muscle story's 27 stacked faint link copies, thinned (chapters 6 and 7) | measured | `docs/agents/stories.md:1636` to `:1637` |
 | 0.8 layers of line pixels: 8.77 ms with slices of 10.5, to 8.39 | long chords on the exposome's shelves, thinned | measured | `docs/agents/stories.md:1634` |
 | 10.32 ms and 1,012 missed in 75 s, to 8.41 ms and 80 | the exposome's chapter 5, thinned | measured | `docs/agents/stories.md:1633` |
@@ -177,7 +180,7 @@ once, unseen, ahead of time.
 | about 85 MB | the same 8,192 px texture as ASTC | derived | `docs/history.md:856` |
 | 25 and 27 ms, against 9 ms | the frame after seventeen new card textures were first drawn, and with them drawn unseen beforehand | measured | `docs/agents/stories.md:1547` |
 | 7,024 to 310,753 KB | what a whole run of every chapter sends to the chip (the cell stress test to the tissue topology, v250) | measured | `tools/bench/budgets/quest-3.json` (`run.upKB`) |
-| 16 MB a file, 64 MB a package | what `check.mjs` allows (a `main.js` over 4 MB is warned: it loads slowly in a headset) | a rule | `tools/packages/check.mjs:124` |
+| 16 MB a file, 64 MB a package | what `check.mjs` allows (a `main.js` over 4 MB is warned: it loads slowly in a headset) | a rule | `tools/packages/check.mjs:124`, `:126`, `:269` |
 
 ## Picture points (coming: steps 3, 4 and 7)
 
@@ -269,12 +272,12 @@ to 20 minutes. Its job fills in the last column; step 19 refreshes this page.
 | Balls (instanced spheres) | up to 100,000 and beyond | 100,000 held 120 Hz in crowds (measured); `drawlab`'s own spheres not yet | |
 | Molecules at three distances | far as 6 to 25 balls each (thousands), middle as low-detail surfaces, near as full surfaces (tens) | surfaces at every distance would cap a crowd at about 100 molecules (guess, `docs/details-to-agree-2026-12-06.md:33`) | |
 | Labels, one sprite each against one batched draw | 10, 20, 50, 100, 200 | about 14 to 50 µs a label (derived); batch past about 20 (guess, `docs/details-to-agree-2026-12-06.md:36`) | |
-| Meshes, separate against merged or instanced | 10, 25, 50, 100, 200 | about 25 objects before joining pays (guess, `docs/details-to-agree-2026-12-06.md:85`) | |
+| Meshes, separate against merged or instanced | 10, 25, 50, 100, 200 | 25 objects (guess, `docs/details-to-agree-2026-12-06.md:85`, which names the number without its meaning: read here as the count past which joining pays) | |
 | Lines, 1-pixel `LineSegments` against ribbons, additive and opaque, near the head | 1,000 to 60,000 | their pixels near the head, not their count (measured above); no own number yet | |
 | Plain points, glow and discs | up to 100,000 | 200,000 points both eyes at GPU 58 to 83 % in crowds (measured) | |
 | Picture points, KTX2 pages against uncompressed | up to 30,000, up to 4 pages | none: never on a Quest | |
 | The point size limit (`ALIASED_POINT_SIZE_RANGE`) | read once | 1,023 px headless (measured); the Quest's unknown | |
-| Headroom | all scenes | GPU busy at about 75 % as the line to stay under (guess, `docs/details-to-agree-2026-12-06.md:85`) | |
+| Headroom | all scenes | 75 % GPU (guess, `docs/details-to-agree-2026-12-06.md:85`, which names the number without its meaning: read here as the GPU busy to stay under) | |
 
 Also only the headset can show: whether WebGL 2 paths run, whether molecule crowds change level without popping, and
 whether batched labels stay legible and do not stall on their first draw (`docs/details-to-agree-2026-12-06.md:445`).

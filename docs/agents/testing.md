@@ -10,7 +10,7 @@
   - 254: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 264: The headset bench: testing on the real Quest from the cloud (v232) (13.4 KB)
 - 395: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (10.6 KB)
-- 471: Other tools (21.0 KB)
+- 471: Other tools (21.3 KB)
 - 518: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
 - 527: Known red results on this machine (9.1 KB)
 - 564: Traps for a test writer (7.0 KB)
@@ -513,7 +513,7 @@ logs `showTab`. `xrsame` (S6) also runs the placing block `place`: the story's o
 | `panelsame`'s pass moments `cell:prot:0` to `7` and `cell:move:0` to `6`, each also in German (slice T2, 6 December 2026) | a change of the pass story's cell pane | the cell tab with each quick protein picked (its partners named by place) and with each move played: the story's own measuring lines there, which no moment reached before (a fault on them passed every kept proof) |
 | `node tools/engine/pack.mjs --check`, `node packages/<key>/src/build.mjs --check` | every push to `dev` (both in `tools/engine/all.mjs --check`; pack's also in `tools/release.mjs --check`) | v276: `engine.js` is what the parts and the kit pack into; a story in the form (`story.json` `engine`: every built story, lbi since slice S1) has a current `main.js`, the program put together from it (by `late.mjs` on the sources' parts and by `engine.js` as it is) is byte for byte the program the build pastes the old way (`--full <file>` writes it), and its `needs` is 276 or more (`tools/engine/story.mjs`, which every story's build ends with); `pack.mjs` (both ways) also fails when `late.mjs`'s split of a parts file differs from `parts.mjs`'s or a build that reads `kit.js` pastes it otherwise than `kitText` |
 | `node tools/packages/scan.mjs --check` | every push to `dev` | `packages/index.json` is current and no folder in `packages/` is left out |
-| `node tools/packages/check.mjs packages/<key> [--build] [--load] [--phone]` | a package or the template | the package rules of `tools/packages/SPEC.md`, one line a finding (`FAIL` or `warn`); `--load` runs the package's code in a page (read it first), `--build` its build script. The example `packages/hello` passes with `--load --phone`; a hidden package the shell refuses to start (landing, v270) is a note under `--load`, not a failure (v283) |
+| `node tools/packages/check.mjs packages/<key> [--build] [--load] [--phone]` | a package or the template | the package rules of `tools/packages/SPEC.md`, one line a finding (`FAIL` or `warn`); `--load` runs the package's code in a page (read it first), `--build` its build script. The example `packages/hello` passes with `--load --phone`; a hidden package the shell refuses to start (landing, v270) is a note under `--load`, not a failure (v283); but every hidden package fails `--load` today: the check's page then has no card, and `HOST.openPicker`'s focus in `index.html` throws *Cannot read properties of null (reading 'focus')* (6 December 2026; a shell fix to come; the workaround: `tools/packages/AUTHORING.md`, section 10) |
 
 ## `tools/sfx-cues.mjs` and `tools/sfx-render.mjs`
 

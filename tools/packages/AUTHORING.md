@@ -71,9 +71,9 @@ Every built story is in this form. Use it.
 
 `needs`. The oldest shell release your story works with. An older app shows its card as needing a newer app. Give it the
 release in `sw.js`'s `VERSION` when you build (`networks-v299`: `"needs": 299`). The build refuses anything below 276
-(`FIRST_SHELL` in `tools/engine/story.mjs`), and below 289 if your code calls `textW(` (`NEEDS_FLOOR`). (The template's
-README still says 280, and hello has 282: both work, but a story that takes a newer part with an old `needs` would break
-on an older app.)
+(`FIRST_SHELL` in `tools/engine/story.mjs`), and below 289 if your code calls `textW(` (`NEEDS_FLOOR`). Nothing else
+is checked: hello's 282 works, but a story that takes a part newer than its `needs` would break on an older app, and the
+build would not say so.
 
 A first `story.json`:
 
@@ -97,11 +97,17 @@ A first `story.json`:
 ## 2. Making one from the template
 
 1. Pick the key (above).
-2. Copy `tools/packages/template/` to `packages/<key>/src/`. Its `README.md` becomes your `src/README.md`: rewrite it to
-   say what your story is.
-3. The template's `minis.js` is an example miniature named `yourkey`. Either leave it out of your copy for now, or rename
-   it and name it in `story.json` (`"minis": "minis.js"`, `"icon": "<key>.<set>"`). A `src/minis.js` that `story.json`
-   does not name fails the check.
+2. Copy the template to `packages/<key>/src/`, all but its `minis.js`, from the repository's root:
+
+   ```
+   mkdir -p packages/<key>/src
+   cp -r tools/packages/template/build.mjs tools/packages/template/engine tools/packages/template/sets tools/packages/template/README.md packages/<key>/src/
+   ```
+
+   The template's `README.md` is now your `src/README.md`: rewrite it to say what your story is, its sets and its data.
+3. The template's `minis.js` (left out above) is an example miniature named `yourkey`. Take it only when you make your
+   own: rename it and name it in `story.json` (`"minis": "minis.js"`, `"icon": "<key>.<set>"`). A `src/minis.js` that
+   `story.json` does not name fails the check.
 4. Write `packages/<key>/story.json` (above) and `packages/<key>/README.md`.
 5. Build, list and check it, from the repository's root:
 
@@ -111,6 +117,9 @@ A first `story.json`:
    node tools/packages/check.mjs packages/<key>      # the rules it can read off the code
    ```
 
+   Run the build and then the scan after every change in `src/`: each build changes `main.js`, and the index holds its
+   fingerprint, so `scan.mjs --check` fails until the scan has run again. (The relay's `--build`, below, does both for
+   you each time you save.)
 6. Look at it. `node relay/server.mjs --static . --watch --build` serves the app and builds your story again each time
    you save a file in `src/`; open `http://localhost:8787/#<key>`. Add `--lan` and open the address it prints in a
    headset's browser on the same Wi-Fi. (Any plain server works too: `python3 -m http.server 8123`, then
@@ -308,10 +317,71 @@ const STEP = new Set(['path_from', 'path_to']);
 - `CAM_ALIAS` names a control option's camera where it is not the view of the same name.
 
 **Every pane twice.** Each tab is drawn as HTML on the page (`render<Tab>()` writes `#pane-<tab>`) and on a canvas for
-the headset's panel (`drawTabPane(ctx, P, x, y, W, bottom)` in `engine/e6_panels.js`). Keep the two in step: what one
-shows, the other shows. hello's `renderNetwork()` and `drawNetworkPane()` show the same chips, the same rows of numbers
-(`statRows()`, shared by both) and the same note. The canvas has its helpers: `textBlock`, `head`, `flow` (a row of
-buttons), `vButton`, `stats`, `vSlider`.
+the headset's panel (`drawTabPane(ctx, P, x, y, W, bottom)` in `engine/e6_panels.js`, which calls your
+`draw<Tab>Pane`). Keep the two in step: what one shows, the other shows. hello's `renderNetwork()` and
+`drawNetworkPane()` show the same chips, the same rows of numbers (`statRows()`, shared by both) and the same note.
+Section 10 shows how to look at both without a headset. The canvas's helpers (all in `tools/engine/e6_panels.js`; the
+template's `//#use` lines already take them; each `id` names one thing on the panel, for pointing):
+
+- `textBlock(ctx, text, x, y, W, px, lineHeight, colour, weight, maxLines)`: wrapped text; gives back its height.
+- `head(ctx, x, y, text)`: a small grey heading; gives back 34.
+- `flow(ctx, P, items, x, y, W, bottom, { px, h })`: chips that wrap, as the HTML's; an item is
+  `{ id, label, on, col, fn }`; gives back its height.
+- `vButton(ctx, P, id, x, y, w, h, label, fn, { on, primary, px })`: one button.
+- `stats(ctx, x, y, W, rows)`: rows of `[name, value, more]`, as the HTML's `dl.stats`; gives back their height.
+- `vSlider(ctx, P, id, x, y, w, value, lo, hi, colour, set)`: a slider 48 px high; dragging it calls `set(v)` with
+  `v` not rounded.
+
+**Your own fields in `X`.** A set's `controls` come with everything wired: both panes, the room, the address and
+entering explore mode. A field of your own (hello's `a` and `b`; a count, an age) goes through each place by hand:
+
+1. `X` (`e4_explore.js`): its first value.
+2. `exploreTargets()`: the params it asks for, after the set's `explore(c)` (`tg.ring_n = X.n`).
+3. A setter that checks the value, changes `X` and redraws the panes (`renderAll()`; a slider's readout changes in
+   place instead, below). Nothing else: section 6 says why it need not send anything.
+4. Both panes: the HTML in `render<Tab>()`, the canvas in `draw<Tab>Pane()`.
+5. `sigMainX()` (`e6_panels.js`): the field, so the headset's panel is drawn again when it changes.
+6. `collabState()` and `collabApply()` (section 6).
+7. `APP.enterExplore()` (`e7_app.js`): the value nearest to what the story showed. `S` there holds the story's params
+   at that moment (`X.n = Math.round(clamp(S.ring_n, N0, N1))`).
+8. If a link or a picture should open there: `initEnd()` reads it from the address (micro: `&age=70`).
+
+**A number control: a slider.** micro's age slider is the one to copy (`packages/micro/src/engine/e4_explore.js`:
+`setAge`, `syncAge` and the `input` listener in `buildExplore`; its `e6_panels.js`: `drawAge`). For a count `X.n`
+from 8 to 400 that sets the param `ring_n`:
+
+```js
+// e4_explore.js: the field (step 1 above: the template's X, with n) and its setter (step 3)
+const N0 = 8, N1 = 400;
+const X = { tab: 'scenes', scene: SET_ORDER[0], ctl: {}, t0: 0, turn: 'on', n: 200 };
+function setN(v, ui = false) {
+  const n0 = X.n;
+  X.n = Math.round(clamp(+v, N0, N1));
+  if (X.n === n0) return;
+  if (ui && Math.floor(n0 / 50) !== Math.floor(X.n / 50)) sfxAct('step', X.scene, null);   // by hand: a tick each 50
+  syncN();
+}
+// the readout and the slider changed in place: a whole redraw would cut a drag short
+function syncN() {
+  document.querySelectorAll('[data-nv]').forEach(el => { el.textContent = X.n; });
+  document.querySelectorAll('input[data-n]').forEach(el => { if (document.activeElement !== el) el.value = X.n; });
+}
+// in render<Tab>(), the HTML:
+//   <p class="grp-h">Balls <b data-nv style="margin-left:auto;color:var(--ink)">${X.n}</b></p>
+//   <input type="range" data-n min="${N0}" max="${N1}" step="1" value="${X.n}" aria-label="Number of balls">
+// in buildExplore(), once:
+$('#explore').addEventListener('input', ev => { if (ev.target.dataset.n !== undefined) setN(+ev.target.value, true); });
+
+// e6_panels.js, in draw<Tab>Pane(): the twin, with its readout
+ctx.font = vfont(23); ctx.fillStyle = VC.muted; ctx.textBaseline = 'middle'; ctx.fillText('Balls', x, y + 25);
+ctx.font = vfont(26, 700); ctx.fillStyle = VC.ink; ctx.textAlign = 'right'; ctx.fillText(String(X.n), x + W, y + 25);
+ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+vSlider(ctx, P, 'n', x + 90, y, W - 180, X.n, N0, N1, VC.cyan, v => setN(v, true));
+y += 60;   // (what follows goes below it)
+```
+
+`collabApply` takes it back with the same setter: `if (Number.isInteger(v.n) && v.n >= N0 && v.n <= N1 && v.n !== X.n)
+setN(v.n);`.
 
 **When the headset's panel is drawn again.** The panel is repainted only when its signature changes. Your part is
 `sigMainX()`: every value the panes show, joined. A value that changes often (a live count) goes after `'\u0001'` in the
@@ -323,10 +393,12 @@ it is in its set's frame; `pickText(p)` the tip's two lines; `choosePick(p)` wha
 every frame: sample where things are at load, or give a pick a time budget a frame.
 
 **Entering explore mode.** `APP.enterExplore()` in `engine/e7_app.js` carries the story's look over: the scene on show,
-its view and the control values nearest to what the story showed.
+its view and the control values nearest to what the story showed. Your own fields it carries only where you add them
+(step 7 above).
 
 **The address.** `initEnd()` reads it: `#hello&explore&scene=ring&rw=0.1&view=top&tab=network&now` opens explore mode
-there (`&now`: no easing), and `#hello&t=60` opens the story at 60 s, paused. Tests and pictures use both.
+there (`&now`: no easing), and `#hello&t=60` opens the story at 60 s, paused. A set's controls go by their `key`; your
+own fields only where `initEnd()` reads them (step 8 above). Tests and pictures use both.
 
 *Coming (step 13):* panes and state described once (`PANES`, `XDEF`), so the HTML pane, the canvas pane and the shared
 state come from one description.
@@ -350,6 +422,14 @@ function collabApply(v) {
   // ... every field checked, then set with the story's own setters
 }
 ```
+
+**How a change reaches the room.** You never send the state yourself. The shell reads `collabState()` five times a
+second and sends it when its value changed (`docs/agents/shared-rooms.md`, "How a story hooks into the room"). So a
+setter only changes `X` and redraws. A field that `collabState()` leaves out never leaves the device, and the check
+cannot see that (`apply(state())` still gives the same state back): put every field another person should see into
+both functions. The template's `pushState()` sends nothing either: it brings the labels your panes add up to date
+(`updateExtraLabels()`, empty in the template). Keep each thing a person can change in a top-level field of its own:
+when two people change different fields at once, the room keeps both (it merges field by field).
 
 The rules:
 
@@ -415,7 +495,7 @@ story that breaks it; the others are yours to keep.
 | A file at most 16 MB, the folder at most 64 MB | a headset downloads and keeps it | yes (a warning over 4 MB for `main.js`) |
 | `update` depends only on params and time; step params are never eased | the story can be sought, and a shared room jumps | no |
 | A load step never runs long; long builds share the build budget | a headset draws its loading scene only between steps | no |
-| Every pane twice (`render*` and `draw*`), kept in step | a headset cannot show the page's HTML | no |
+| Every pane twice (`render*` and `draw*`), kept in step | a headset cannot show the page's HTML | no (look at both: section 10, "Pictures") |
 | `dispose()` clears the story's timers | a timer left running writes into the next story's panes (they share ids) | no |
 | Never move `GL.rig` past `HOST.anchor`: check `HOST.anchor.held()` and `HOST.anchor.locked(kind)` first; wait on `xrWalking()` | a placement the person anchored is theirs; moving with the sticks is the shell's | no |
 | Nothing moves away or shrinks because a head comes close; a close view is fitted to the rig's origin | the owner, 4 December 2026 | no |
@@ -454,6 +534,7 @@ declared twice.
 What to run, cheapest first:
 
 ```
+node packages/<key>/src/build.mjs && node tools/packages/scan.mjs   # after every change: build, then scan
 node --check packages/<key>/main.js
 node packages/<key>/src/build.mjs --check          # main.js is current, and put together byte for byte
 node tools/packages/scan.mjs --check               # the index is current
@@ -461,17 +542,54 @@ node tools/packages/check.mjs packages/<key> --load --phone
 ```
 
 `check.mjs --load` serves the app with your package alone, opens it headless (Playwright with Chromium), waits for it to
-load, plays a moment, opens explore mode and fails on any console error; `--phone` does it again at a phone's size
-(390 x 844, touch);
-`--shots <dir>` keeps pictures. hello passes with `--load --phone`.
+load, plays a moment, opens explore mode, checks that `apply(state())` gives the same state back and fails on any
+console error; `--phone` does it again at a phone's size (390 x 844, touch); `--shots <dir>` keeps pictures. hello
+passes with `--load --phone`.
+
+Playwright must be where Node finds it from the repository's folder: `npm i --no-save playwright` and
+`npx playwright install chromium` there, once (git ignores `node_modules`). With Playwright installed globally, set
+`PLAYWRIGHT_MODULE` to its `index.mjs` (for example `/usr/lib/node_modules/playwright/index.mjs`), or link the global
+`node_modules` folder into the repository's folder. A new `git worktree` has no `node_modules` of its own. Without it,
+`--load` stops with *Cannot find package 'playwright'*.
 
 *A known fault (6 December 2026):* a package with `"list": "hidden"` fails `--load` with *TypeError: Cannot read
 properties of null (reading 'focus')* at `index.html` line 4970. The check's page holds only your package, a hidden one
 gives the Stories screen no card, and the screen's focus finds none. Until it is fixed, run the check with `"list":
-"experiments"`, and set `"hidden"` back before you publish (`publish.mjs` runs `--load` too, when Playwright is there).
+"experiments"` and set `"hidden"` back after it. `publish.mjs` runs the same check where Playwright is installed, so it
+stops on a hidden package too: publish with `PLAYWRIGHT_MODULE=none` before the command (it then says Playwright is not
+there and checks the code alone), or ask the maintainer.
 
-**Pictures.** Serve the folder and open `#<key>&t=60` or `#<key>&explore&scene=<set>&now` in headless Chromium
-(`check.mjs --shots` does it for you). Keep them small (640 x 400) and few.
+**Pictures.** `check.mjs --shots <dir>` keeps two for each page size: the story half way, and explore mode as it
+opens. For a moment of your choosing, open an address in headless Chromium: `#<key>&t=60` (the story at 60 s, paused)
+or `#<key>&explore&scene=<set>&<control>=<option>&now`. For a state no address reaches, set it as the room would,
+`HOST.cur.collab.apply(...)`, or run any expression inside the story with `HOST.cur.peek('...')`. The headset's panel
+can be painted on a page too: `panelTick(XR.main, performance.now(), true)` draws the main panel (1,024 x 1,200) on its
+canvas, `XR.main.cv`. That is how to put a canvas pane beside its HTML twin without a headset. A script that does all
+of it (keep it outside the repository; it opens the page as `check.mjs` does; tried on hello):
+
+```js
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+const REPO = '/path/to/the/repository/';
+const { serve } = await import(REPO + 'tools/lib/serve.mjs');
+const { chromium } = createRequire(REPO)('playwright');
+const srv = await serve(REPO);
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const c = await b.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' });
+await c.addInitScript(() => { for (const [k, v] of Object.entries({ collabAutoWelcome: 'off', collabMenus: 'full', collabAutoAll: 'off',
+  collabAskDefault: 'walk', tutorialHold: 'off', runAuto: 'off' })) localStorage.setItem(k, v); });
+const p = await c.newPage();
+await p.goto(srv.url + 'index.html?nosw#yourkey&explore&now');
+await p.waitForFunction(() => typeof HOST === 'object' && HOST.cur && HOST.cur.peek('LOAD.done'), null, { timeout: 120000 });
+await p.evaluate(() => HOST.cur.collab.apply({ ...HOST.cur.collab.state(), n: 20 }));   // a state of your own
+await p.waitForTimeout(2500);                                                           // the params ease there
+await p.screenshot({ path: 'page.png' });
+const png = await p.evaluate(() => HOST.cur.peek('panelTick(XR.main, performance.now(), true), XR.main.cv.toDataURL()'));
+fs.writeFileSync('panel.png', Buffer.from(png.split(',')[1], 'base64'));
+await b.close(); await srv.close();
+```
+
+A 404 for a narration your story does not have is expected. Keep pictures small (640 x 400) and few.
 
 **Your own tests.** Put plain Node tests of your maths and data in `src/test-*.mjs`; `publish.mjs` runs them.
 

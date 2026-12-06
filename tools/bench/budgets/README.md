@@ -16,4 +16,4 @@ the fair settings and the fixed view: a run on another device, eye size, scale, 
 - `budget --stale`: the stories whose checkout fingerprint differs from the baseline's, or that it lacks (no relay, no
   headset): the list to measure next. The cheap check on `dev` (SPEC 25.4).
 
-None is here yet: the first comes after the owner's Quest 3 run (SPEC 30.2, step 3).
+The first is here: `quest-3.json`, the owner's Quest 3 on networks-v250 (30 November 2026; SPEC 30.2, step 3).
