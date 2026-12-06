@@ -1972,7 +1972,7 @@ function chipFlow(ctx, P, items, x, y, W, maxY, label, fn, idp) {
   let cx = x, cy = y, shown = 0;
   ctx.font = vfont(23);
   for (const it of items) {
-    const t = label(it), w = ctx.measureText(t).width + 26;
+    const t = label(it), w = textW(ctx, t) + 26;
     if (cx + w > x + W) { cx = x; cy += 50; }
     if (cy + 42 > maxY) break;
     vButton(ctx, P, idp + it, cx, cy, w, 42, t, () => fn(it), { px: 23, r: 6 });
@@ -2160,7 +2160,7 @@ function drawClosePane(ctx, P, x, y, W, bottom) {
     ctx.font = vfont(20);
     let lx = x;
     for (const [lab, col] of [['Most central first', VC.red], ['most routes first', VC.amber], ['random', VC.green]]) {
-      ctx.fillStyle = col; ctx.fillText(lab, lx, y); lx += ctx.measureText(lab).width + 22;
+      ctx.fillStyle = col; ctx.fillText(lab, lx, y); lx += textW(ctx, lab) + 22;
     }
     y += 40;
   }
@@ -2179,7 +2179,7 @@ function drawKeyboard(ctx, P, x, y, W) {
   ctx.font = vfont(32); ctx.fillStyle = kb.q ? VC.ink : VC.faint;
   const shown = kb.q || 'Type with the keys below';
   ctx.fillText(shown, x + 20, y + 18);
-  if (kb.q) { const w = ctx.measureText(kb.q).width; ctx.fillStyle = VC.cyan; ctx.fillRect(x + 24 + w, y + 16, 3, 38); }
+  if (kb.q) { const w = textW(ctx, kb.q); ctx.fillStyle = VC.cyan; ctx.fillRect(x + 24 + w, y + 16, 3, 38); }
   y += 88;
   const route = /\s(to|-|>)\s/i.test(kb.q.trim()), sug = route ? [] : matches(kb.q, 5);
   if (route) textBlock(ctx, 'Press Find route for the shortest path between these two airports.', x, y, W, 25, 36, VC.muted);

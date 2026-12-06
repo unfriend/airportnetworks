@@ -43,15 +43,15 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "airports.globe",
-      "needs": 286,
+      "needs": 289,
       "engine": 1,
-      "fp": "0adf5c2ec46e07e8",
-      "bytes": 5225512,
+      "fp": "6108f7e4471f9ed0",
+      "bytes": 5225479,
       "files": {
         "audio/narration.mp3": "5f4b1b8b4f230902",
-        "main.js": "db49289cbbb4b0e4",
+        "main.js": "375673700cbada21",
         "minis.js": "1474faa0f4adb756",
-        "story.json": "e4de9f3fc1614787"
+        "story.json": "4a5db741038c40ba"
       }
     },
     {
@@ -74,15 +74,15 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "lbi.int",
-      "needs": 286,
+      "needs": 289,
       "engine": 1,
-      "fp": "cae0e5a6d88b1e1b",
-      "bytes": 5848392,
+      "fp": "f2c98936ac9b0bb0",
+      "bytes": 5848359,
       "files": {
         "audio/narration.mp3": "3845dddd3829424b",
-        "main.js": "b367441c47c45d52",
+        "main.js": "18e72a650cba3ac1",
         "minis.js": "c8a81245a10692e4",
-        "story.json": "667c0e5302c6fae0"
+        "story.json": "a9571e4723148f9f"
       }
     },
     {
@@ -105,15 +105,15 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "nmd.tower",
-      "needs": 284,
+      "needs": 289,
       "engine": 1,
-      "fp": "dbf5c7acc217a9ea",
-      "bytes": 5056307,
+      "fp": "3c46ecdc12f0380c",
+      "bytes": 5056296,
       "files": {
         "audio/narration.mp3": "2f06d429ae2161eb",
-        "main.js": "99e6df571f6cae57",
+        "main.js": "d12510a5a7a429a2",
         "minis.js": "f8d703f3f0a478fb",
-        "story.json": "d58b3d20fda018c8"
+        "story.json": "6d6e1e6b8a4df906"
       }
     },
     {
@@ -136,15 +136,15 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "endo.syn",
-      "needs": 283,
+      "needs": 289,
       "engine": 1,
-      "fp": "98f2d32dc1d7821a",
-      "bytes": 4579284,
+      "fp": "73f8336d537ab48c",
+      "bytes": 4579273,
       "files": {
         "audio/narration.mp3": "fb647e0514771dfa",
-        "main.js": "2c0dc1f4efa01968",
+        "main.js": "1e81b9a85d47b6cc",
         "minis.js": "c4f96aa455be6354",
-        "story.json": "e1b59769786df0af"
+        "story.json": "4fffdde815fd5d3d"
       }
     },
     {
@@ -229,15 +229,15 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "ovary.organ",
-      "needs": 282,
+      "needs": 289,
       "engine": 1,
-      "fp": "2e95d77390e02b9d",
-      "bytes": 4032052,
+      "fp": "3d8a4cd492ba5cdc",
+      "bytes": 4032041,
       "files": {
         "audio/narration.mp3": "0ebe5ce62e30c0b1",
-        "main.js": "824363446952b15e",
+        "main.js": "ba8673cdf4a198e5",
         "minis.js": "505b88b6c3a1b5b3",
-        "story.json": "3270dcf3ab494be7"
+        "story.json": "9ccd648b33e5e9c2"
       }
     },
     {
@@ -353,16 +353,16 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "pass.fish",
-      "needs": 286,
+      "needs": 289,
       "engine": 1,
-      "fp": "e4581488eddcd03e",
-      "bytes": 7399684,
+      "fp": "efee5b7c268dd389",
+      "bytes": 7399629,
       "files": {
         "audio/narration-de.mp3": "1d3995bde9711a52",
         "audio/narration.mp3": "0c33c976e1f19b54",
-        "main.js": "b09319349ff330bb",
+        "main.js": "1a094d5757fa9ba1",
         "minis.js": "66b58e9acbc896e9",
-        "story.json": "a0bfcb5bb5282faf"
+        "story.json": "1b98dbd8c3979462"
       }
     },
     {
@@ -493,15 +493,15 @@
       "list": "experiments",
       "minis": "minis.js",
       "icon": "proteins.cell",
-      "needs": 286,
+      "needs": 289,
       "engine": 1,
-      "fp": "b0d2b68c16f9de88",
-      "bytes": 2963482,
+      "fp": "b05f644101685cf1",
+      "bytes": 2963449,
       "files": {
         "audio/narration.mp3": "a415e6baa85b71bf",
-        "main.js": "5f2493fb4ee24ef7",
+        "main.js": "81759469ae99f4c1",
         "minis.js": "96c168e9775a4f1b",
-        "story.json": "68ad203048f1d330"
+        "story.json": "1de244666979efe7"
       }
     },
     {
@@ -524,15 +524,15 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "spatial.cell",
-      "needs": 286,
+      "needs": 289,
       "engine": 1,
-      "fp": "0d0733ca5daeaa1e",
-      "bytes": 2944651,
+      "fp": "42b7884271430663",
+      "bytes": 2944618,
       "files": {
         "audio/narration.mp3": "00886ba8d141ecf8",
-        "main.js": "1a9f8af1264f505a",
+        "main.js": "50c1eefbb8d0b167",
         "minis.js": "c0520a8890297ce2",
-        "story.json": "10e5dd4f2aa0509e"
+        "story.json": "6e9667b12a543611"
       }
     },
     {
@@ -607,15 +607,15 @@
       "list": "experiments",
       "minis": "minis.js",
       "icon": "flock.flock",
-      "needs": 285,
+      "needs": 289,
       "engine": 1,
-      "fp": "3d5acd8616257ed6",
-      "bytes": 875072,
+      "fp": "cab3f83ab500832f",
+      "bytes": 875061,
       "files": {
         "audio/narration.mp3": "e8062c756dc05e94",
-        "main.js": "09efe7d2579a4f53",
+        "main.js": "d324d2fdf14855a1",
         "minis.js": "f4bd30366c117992",
-        "story.json": "d86c8cc659f447c5"
+        "story.json": "4de47ecde29dc0b9"
       }
     },
     {
@@ -638,15 +638,15 @@
       "list": "experiments",
       "minis": "minis.js",
       "icon": "robots.robots",
-      "needs": 286,
+      "needs": 289,
       "engine": 1,
-      "fp": "d200ca8e2cb9d7cc",
-      "bytes": 1095551,
+      "fp": "84c29716185e8380",
+      "bytes": 1095540,
       "files": {
         "audio/narration.mp3": "7b766e4d5f6856c9",
-        "main.js": "64d816fbb14d6930",
+        "main.js": "d9a521e8688f85b5",
         "minis.js": "f3be0659550df328",
-        "story.json": "5a331c2e4bf70e8c"
+        "story.json": "0f4f7d16ace3cc93"
       }
     },
     {

@@ -31,7 +31,7 @@ function drawExplorePane(ctx, P, x, y, W) {
     let bx = x, by = y;
     ctx.font = vfont(24);
     for (const [v, n] of c.options) {
-      const w = Math.max(110, ctx.measureText(n).width + 40);
+      const w = Math.max(110, textW(ctx, n) + 40);
       if (bx + w > x + W) { bx = x; by += 66; }
       vButton(ctx, P, 'ctl:' + c.key + ':' + v, bx, by, w, 56, n, () => setCtl(X.scene, c.key, v), { on: ctlValue(X.scene, c) === v, px: 24 });
       bx += w + 10;

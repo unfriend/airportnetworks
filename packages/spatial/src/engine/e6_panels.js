@@ -41,7 +41,7 @@ function chipFlow(ctx, P, items, x, y, W, maxY, label, fn, idp, colorOf) {
   let cx = x, cy = y, shown = 0;
   ctx.font = vfont(23);
   for (const it of items) {
-    const t = label(it), col = colorOf ? colorOf(it) : null, sw = col ? 22 : 0, w = ctx.measureText(t).width + 26 + sw;
+    const t = label(it), col = colorOf ? colorOf(it) : null, sw = col ? 22 : 0, w = textW(ctx, t) + 26 + sw;
     if (cx + w > x + W) { cx = x; cy += 50; }
     if (cy + 42 > maxY) break;
     vButton(ctx, P, idp + it, cx, cy, w, 42, '', () => fn(it), { r: 6 });
@@ -167,7 +167,7 @@ function drawMovesPane(ctx, P, x, y, W, bottom) {
     ctx.fillStyle = VC.line; ctx.fillRect(x, y, W, 2);
     y += 12;
     ctx.font = vfont(27, 700); ctx.fillStyle = VC.ink; ctx.fillText(m.name, x, y);
-    if (m.disease) { const w = ctx.measureText(m.name).width; ctx.font = vfont(18, 700); ctx.fillStyle = VC.red; ctx.fillText('DISEASE', x + w + 14, y + 7); }
+    if (m.disease) { const w = textW(ctx, m.name); ctx.font = vfont(18, 700); ctx.fillStyle = VC.red; ctx.fillText('DISEASE', x + w + 14, y + 7); }
     ctx.font = vfont(22); ctx.fillStyle = VC.muted; ctx.fillText(m.title, x, y + 36);
     vButton(ctx, P, 'mv:' + k, x + W - 150, y + 2, 150, 56, on ? 'Undo' : m.disease ? 'Show' : 'Start', () => {
       setMove(k, !X.scen[k]);
@@ -222,7 +222,7 @@ function drawKeyboard(ctx, P, x, y, W) {
   ctx.font = vfont(32); ctx.fillStyle = kb.q ? VC.ink : VC.faint;
   const shown = kb.q || 'Type with the keys below';
   ctx.fillText(shown, x + 20, y + 18);
-  if (kb.q) { const w = ctx.measureText(kb.q).width; ctx.fillStyle = VC.cyan; ctx.fillRect(x + 24 + w, y + 16, 3, 38); }
+  if (kb.q) { const w = textW(ctx, kb.q); ctx.fillStyle = VC.cyan; ctx.fillRect(x + 24 + w, y + 16, 3, 38); }
   y += 88;
   const route = /\s(to|-|>)\s/i.test(kb.q.trim()), sug = route ? [] : matches(kb.q, 5);
   if (route) textBlock(ctx, 'Press Find path for the shortest path between these two proteins.', x, y, W, 25, 36, VC.muted);

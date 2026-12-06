@@ -128,6 +128,10 @@ const EXTRA = {
     // stand-in text added to the chapter on show round the paint, the stand-in session too, both taken away after)
     ['cap:long', STORY(12) + '0', { pre: 'window.__xs = XR.session; XR.session = { initiateRoomCapture() {} }; window.__lp = document.createElement("p"); window.__lp.textContent = "Stand-in text. ".repeat(300); (ST.items.find(i => i.ch === curCh) || ST.items[0]).sec.appendChild(window.__lp);', post: 'XR.session = window.__xs; window.__lp.remove();' }]],
   // (S5, builder B: the keyboard left open on the Scenes tab: lbi's pane draws the keyboard only on the Proteins tab)
+  // (T2: pass's cell tab with each quick protein picked, its partners named by place, and with each move played, the
+  // proteins that lose or gain partners: the story's own measures there, drawCellPane; both put back after)
+  pass: [...Array.from({ length: 8 }, (_, i) => [`cell:prot:${i}`, EXPL + `X.tab = "cell"; pickTab("cell"); setMove("none"); selectProtein(QUICK_PROT[${i}]); 0`, { post: 'selectProtein(-1); setMove("none");' }]),
+    ...Array.from({ length: 7 }, (_, i) => [`cell:move:${i}`, EXPL + `X.tab = "cell"; pickTab("cell"); selectProtein(-1); setMove(MOVE_KEYS()[${i}] || "none"); 0`, { post: 'selectProtein(-1); setMove("none");' }])],
   lbi: [['side:x', EXPL + 'openScene("sankey"); 0', { clicks: 'hdr' }], ['kbdopen:scenes', EXPL + 'X.tab = "scenes"; showTab("scenes"); XR.kbd.open = true; XR.kbd.q = "ab"; 0', { clicks: 'tf', post: 'XR.kbd.open = false; XR.kbd.q = "";' }]],
 };
 const STORY_CLICKS = ['t3', 't18'];

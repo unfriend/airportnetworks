@@ -9602,7 +9602,7 @@ function chipFlow(ctx, P, items, x, y, W, maxY, label, fn, idp, colorOf) {
   let cx = x, cy = y, shown = 0;
   ctx.font = vfont(23);
   for (const it of items) {
-    const t = label(it), col = colorOf ? colorOf(it) : null, sw = col ? 22 : 0, w = ctx.measureText(t).width + 26 + sw;
+    const t = label(it), col = colorOf ? colorOf(it) : null, sw = col ? 22 : 0, w = textW(ctx, t) + 26 + sw;
     if (cx + w > x + W) { cx = x; cy += 50; }
     if (cy + 42 > maxY) break;
     vButton(ctx, P, idp + it, cx, cy, w, 42, '', () => fn(it), { r: 6 });
@@ -9630,7 +9630,7 @@ function drawScenesPane(ctx, P, x, y, W, bottom) {
     let bx = x, by = y;
     ctx.font = vfont(24);
     for (const [v, n] of c.options) {
-      const w = Math.max(110, ctx.measureText(n).width + 40);
+      const w = Math.max(110, textW(ctx, n) + 40);
       if (bx + w > x + W) { bx = x; by += 66; }
       vButton(ctx, P, 'ctl:' + c.key + ':' + v, bx, by, w, 56, n, () => setCtl(X.scene, c.key, v), { on: ctlValue(X.scene, c) === v, px: 24 });
       bx += w + 10;
@@ -9710,7 +9710,7 @@ function drawKeyboard(ctx, P, x, y, W) {
   ctx.font = vfont(32); ctx.fillStyle = kb.q ? VC.ink : VC.faint;
   const shown = kb.q || 'Type with the keys below';
   ctx.fillText(shown, x + 20, y + 18);
-  if (kb.q) { const w = ctx.measureText(kb.q).width; ctx.fillStyle = VC.cyan; ctx.fillRect(x + 24 + w, y + 16, 3, 38); }
+  if (kb.q) { const w = textW(ctx, kb.q); ctx.fillStyle = VC.cyan; ctx.fillRect(x + 24 + w, y + 16, 3, 38); }
   y += 88;
   const route = /\s(to|-|>)\s/i.test(kb.q.trim()), sug = route ? [] : matches(kb.q, 5);
   if (route) textBlock(ctx, 'Press Find route for the fewest steps between these two proteins.', x, y, W, 25, 36, VC.muted);

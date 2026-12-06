@@ -38,7 +38,7 @@ function rows(ctx, list, x, y, W, bottom) {
     if (col) swatch(ctx, x, yy + 6, 20, col);
     ctx.font = vfont(24); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, name, 260), x + (col ? 32 : 0), yy + 2);
     ctx.font = vfont(26, 700); ctx.fillStyle = VC.ink; ctx.fillText(v, x + 300, yy);
-    if (note) { const w = ctx.measureText(v).width; ctx.font = vfont(21); ctx.fillStyle = VC.faint; ctx.fillText(fitText(ctx, note, W - 300 - w - 16), x + 300 + w + 14, yy + 4); }
+    if (note) { const w = textW(ctx, v); ctx.font = vfont(21); ctx.fillStyle = VC.faint; ctx.fillText(fitText(ctx, note, W - 300 - w - 16), x + 300 + w + 14, yy + 4); }
     yy += 42;
   }
   return yy - y;
