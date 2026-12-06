@@ -253,6 +253,9 @@ const COUNTPAINT = `(() => { const C = window.__cnt, out = {};
 // canvas, but that with the hover patches on (--ab engine.hover=1) it may lag away from the rectangles a step sent (what the
 // signature does not hold, the foot's knob within its second, a fade between its steps, which a whole upload carries
 // along: counted and printed), never next to one (a patch torn at its edge). Hello takes about 25 s with --no-clicks.
+// (the T3 review) With --ab engine.hover=1 the counts are not compared, but a key fails where the second copy's sweep pointed
+// at a panel's regions and that panel made no hover patch, and where the switch flipped while the story runs (FLIP) is not
+// followed: a panelTick that read the switch once passed before.
 const SWEEP = (pre, post) => WRAP(`
   const CTXST = ['lineCap', 'lineJoin', 'miterLimit', 'lineDashOffset', 'lineWidth', 'strokeStyle', 'fillStyle', 'shadowBlur', 'shadowColor', 'shadowOffsetX', 'shadowOffsetY', 'globalCompositeOperation', 'imageSmoothingEnabled', 'imageSmoothingQuality', 'filter', 'direction', 'fontKerning', 'letterSpacing', 'wordSpacing', 'textRendering', 'fontStretch', 'fontVariantCaps', 'font'];
   const S = window.__sw || (window.__sw = { cv: document.createElement('canvas'), sh: new Map(), sv: new Map(), rs: new Map(), pc: 0, px: 0 });
@@ -302,6 +305,17 @@ const SWEEP = (pre, post) => WRAP(`
   ${post}
   { const c0 = cnt(); for (const Q of PS) S.rs.set(Q, []); for (const P of PS) P.hover = null; fr(70); out.push(rec('run', c0)); }
   return JSON.stringify(out);`);
+// (T3 review, --sweep with --ab engine.hover=1) the switch flipped while the story runs, in the second copy only: at explore
+// mode, the main panel pointed at its first 4 regions (each, then nothing; 5 ticks each) with engine.hover 0, then 1, then 0
+// again, the hover patches of each stretch counted; they must follow the switch (0, above 0, 0): a panelTick that read the
+// switch once (at load, or at the first tick) and kept it fails. The switch is put back after
+const FLIP = WRAP(`${EXPL}frames(${FRAMES});
+  const P = XR.main, tk = n => { for (let i = 0; i < n; i++) { W.T += 1000 / 60; panelTick(XR.main, W.T); panelTick(XR.foot, W.T); if (typeof livePatch === 'function') livePatch(); } };
+  P.hover = null; P.last = ''; tk(5);
+  const ids = [...new Set(P.regions.map(r => r.id))].slice(0, 4), v0 = window.__ab['engine.hover'], out = [];
+  try { for (const v of [0, 1, 0]) { window.__ab['engine.hover'] = v; P.hover = null; tk(5); const c0 = P.hovPatched || 0; for (const id of ids) { P.hover = id; tk(5); P.hover = null; tk(5); } out.push((P.hovPatched || 0) - c0); } }
+  finally { window.__ab['engine.hover'] = v0; P.hover = null; tk(5); }
+  return JSON.stringify([ids.length, out]);`);
 const flat = (o, pre = '', acc = {}) => { if (o && typeof o === 'object') { for (const k of Object.keys(o)) flat(o[k], pre + '.' + k, acc); } else acc[pre] = o; return acc; };
 const h = s => crypto.createHash('md5').update(s).digest('hex').slice(0, 8);
 async function open(ctx, base, key, errs, which) {
@@ -312,7 +326,8 @@ async function open(ctx, base, key, errs, which) {
   if (!LIVE) await p.waitForFunction(() => HOST.cur.peek('!GL.jobPend'), null, { timeout: 90000, polling: 250 }).catch(() => errs.push('still building after 90 s'));
   await settle(1500);
   if (!LIVE) await p.evaluate(s => HOST.cur.peek(s), PREP(key));
-  if (which === 'B' && Object.keys(ABSET).length) await p.evaluate(o => { HOST.bench = Object.assign(Object.create(HOST.bench || null), { ab: (n, d) => (Object.prototype.hasOwnProperty.call(o, n) ? o[n] : d) }); }, ABSET);
+  // (the switches in window.__ab, which the stand-in reads at each call: the sweep's flip changes them while the story runs)
+  if (which === 'B' && Object.keys(ABSET).length) await p.evaluate(o => { window.__ab = Object.assign({}, o); HOST.bench = Object.assign(Object.create(HOST.bench || null), { ab: (n, d) => (Object.prototype.hasOwnProperty.call(window.__ab, n) ? window.__ab[n] : d) }); }, ABSET);
   if (which === 'A' && HARVEST) await p.evaluate(s => HOST.cur.peek(s), HARV);
   return p;
 }
@@ -389,7 +404,7 @@ for (const key of KEYS) {
   const reachX = [...REACH_ALL, ...(REACH[key] || [])], REACHSRC = `JSON.stringify([${reachX.map(r => `(() => { try { return ${r[1]}; } catch (e) { return 'err'; } })()`).join(', ')}])`;
   const reached = reachX.map(() => new Map()), regSeen = (REGS[key] || []).map(() => []), quiet = [];
   const diffs = [...pre], clicked = [], ids = new Set();
-  const SWT = { ms: 0, steps: 0, stale: { before: 0, after: 0 }, tstale: { before: 0, after: 0 }, lag: { before: 0, after: 0 }, tot: [0, 1].map(() => [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0]]) };
+  const SWT = { ms: 0, steps: 0, stale: { before: 0, after: 0 }, tstale: { before: 0, after: 0 }, lag: { before: 0, after: 0 }, tot: [0, 1].map(() => [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0]]), hp: [[0, 0], [0, 0]] };   // (hp: the second copy's steps pointing at a region of each panel, and that panel's hover patches)
   for (const [n, src, o = {}] of run) {
     const body = src.replace(/; 0$/, '; return 0;');
     const r = await Promise.all([pA, pB].map(async p => {
@@ -431,6 +446,7 @@ for (const key of KEYS) {
       if (OUT) for (const [w, p] of [['before', pA], ['after', pB]]) { const dm = await p.evaluate(() => { const d = window.__sw && window.__sw.dump; if (d) window.__sw.dump = 0; return d || null; }); if (dm) { fs.mkdirSync(OUT, { recursive: true }); dm.slice(1).forEach((u, k) => fs.writeFileSync(path.join(OUT, `${key}-${n.replace(/:/g, '_')}-stale-${w}-${dm[0].replace(/[^a-z0-9]+/gi, '_')}-${k ? 'fresh' : 'left'}.png`), Buffer.from(u.split(',')[1], 'base64'))); } }
       if (sw[0].e || sw[1].e) diffs.push(`${n} sweep: error ${sw[0].e || ''} | ${sw[1].e || ''}`);
       else {
+        for (const x of sw[1]) for (const j of [0, 1]) { if (x.n.startsWith((j ? 'foot' : 'main') + ':') && !x.n.endsWith(':null')) SWT.hp[j][0]++; SWT.hp[j][1] += x.d[j][3]; }
         if (sw[0].map(x => x.n).join() !== sw[1].map(x => x.n).join()) diffs.push(`${n} sweep: steps ${sw[0].map(x => x.n).join(',').slice(0, 120)} | ${sw[1].map(x => x.n).join(',').slice(0, 120)}`);
         else sw[0].forEach((a, i) => {
           const b = sw[1][i], d = [];
@@ -476,13 +492,24 @@ for (const key of KEYS) {
     }
     if (o.post && !LIVE) await Promise.all([pA, pB].map(p => peek(p, WRAP(o.post + ' return 0;')).catch(e => diffs.push(`${n}: post error ${String(e).split('\n')[0]}`))));
   }
+  // (T3 review) with the hover patches on in the second copy, a panel the sweep pointed at must have been patched there (a
+  // panelTick that read the switch only once passed with 0 hover patches: the counts are only reported); a panel with no
+  // regions is no failure. Then the switch flipped while the story runs (FLIP): its patches must follow it
+  let flip = null;
+  if (SWEEPON && HOVAB && !LIVE) {
+    SWT.hp.forEach(([st, hp], j) => { if (st > 0 && hp === 0) diffs.push(`sweep: engine.hover on in the second copy, but its ${j ? 'foot' : 'main'} panel made 0 hover patches in ${st} steps pointing at its regions (the switch not read each tick?)`); });
+    const ts = Date.now();
+    try { flip = JSON.parse(await peek(pB, FLIP)); } catch (e) { flip = null; diffs.push(`flip: error ${String(e).split('\n')[0]}`); }
+    SWT.ms += Date.now() - ts;
+    if (flip && flip[0] > 0 && !(flip[1][0] === 0 && flip[1][1] > 0 && flip[1][2] === 0)) diffs.push(`flip: engine.hover switched off, on, off while the story runs, the main panel pointed at ${flip[0]} regions: hover patches ${flip[1].join('/')}, wanted 0, above 0, 0 (the switch not read each tick?)`);
+  }
   console.log(`${key.padEnd(10)} ${run.length} moments${base.some(m => /^kbd:/.test(m[0])) ? ` (the keyboard on ${base.filter(m => /^kbd:/.test(m[0])).map(m => m[0].slice(4)).join(', ')})` : ''}, ${clicked.length} clicks: ${diffs.length ? diffs.length + ' differ' : 'same'}${eA.length || eB.length ? ` errors before ${eA.length} after ${eB.length}` : ''} [${((Date.now() - t0) / 1000).toFixed(0)} s]`);
   if (CLICKS && !LIVE) console.log(`   buttons pressed: ${[...ids].join(' ')}`);
   console.log(`   reached: ${reachX.map((x, j) => `${x[0]} ${[...reached[j]].map(([v, m]) => `${v}(${m})`).join(' ')}`).join(' | ')}`);
   if ((REGS[key] || []).length) console.log(`   regions drawn: ${REGS[key].map((re, j) => `${re} at ${regSeen[j].length ? regSeen[j].length + ' moments, first ' + regSeen[j][0] : 'none'}`).join(' | ')}`);
   console.log(`   quiet stretches that redrew (main draws/uploads/sends foot ...): ${quiet.length ? quiet.slice(0, 8).join('; ') + (quiet.length > 8 ? ` and ${quiet.length - 8} more` : '') : 'none'}`);
   if (SWEEPON && !LIVE) { const f = t => `main ${t[0].join('/')} foot ${t[1].join('/')} patches ${t[2][0]} px ${t[2][1]}`;
-    console.log(`   sweep: ${SWT.steps} steps in ${(SWT.ms / 1000).toFixed(0)} s; stale before ${SWT.stale.before} after ${SWT.stale.after}; texture stale before ${SWT.tstale.before} after ${SWT.tstale.after} (lagging away from the rectangles sent: before ${SWT.lag.before} after ${SWT.lag.after}); counts (draws/whole uploads/band sends/hover patches) before: ${f(SWT.tot[0])} | after: ${f(SWT.tot[1])}${HOVAB ? ' (engine.hover on in the second copy: counts reported, not compared)' : ''}`); }
+    console.log(`   sweep: ${SWT.steps} steps in ${(SWT.ms / 1000).toFixed(0)} s; stale before ${SWT.stale.before} after ${SWT.stale.after}; texture stale before ${SWT.tstale.before} after ${SWT.tstale.after} (lagging away from the rectangles sent: before ${SWT.lag.before} after ${SWT.lag.after}); counts (draws/whole uploads/band sends/hover patches) before: ${f(SWT.tot[0])} | after: ${f(SWT.tot[1])}${HOVAB ? ` (engine.hover on in the second copy: counts reported, not compared; steps pointing at a region / hover patches there: main ${SWT.hp[0].join('/')} foot ${SWT.hp[1].join('/')}; switch flipped off, on, off at explore: ${flip ? (flip[0] ? `hover patches ${flip[1].join('/')} over ${flip[0]} regions` : 'no regions on the main panel') : 'not run'})` : ''}`); }
   for (const d of diffs.slice(0, 12)) console.log('   ' + d);
   for (const e of [...new Set(eB)].slice(0, 3)) console.log('   after error: ' + e);
   if (diffs.length) bad++;

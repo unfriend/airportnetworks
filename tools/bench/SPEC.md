@@ -1498,7 +1498,12 @@ A story that ships a switch says so in its README beside the switch's default.
 The shell's own switch: `home.bands` (`home.js`, v274; default false: a lit Stories card sent whole; true: only its
 outline's bands, v273's way; read each frame), described in `docs/agents/shell.md`. `engine.text` (the shared part `vfont`,
 `tools/engine/e6_panels.js`, v289; default 1: the text memo on; 0: every font set and every width measured, the same
-pixels; read at each `panelTick` and `labelPaint` of every story, the home and the studio's labels).
+pixels; read at each `panelTick` and `labelPaint` of every story, the home and the studio's labels). `engine.hover` (the
+shared `panelTick`'s button patches, `tools/engine/e6_panels.js`, v291; default the stated constant `HOVER_PATCH`: 0 for the
+stories and the Stories screen, 1 for the studio; 1: a change of what is pointed at repaints the pane whole and sends only
+the lit rectangles, not the whole card; the studio's own small-canvas patches are its own way behind `HOVER_OWN`; read at
+every `panelTick`, never only at load; a taker opts a pane out with a stated `panelHoverOK(P)`, which none does), described
+in `docs/agents/shell.md`.
 
 **23.3 The tool** (R): `node tools/bench/bench.mjs ab <story> <name> <a> <b> [--sec 10] [--rounds 2] [--order abba|abab]
 [--settle 2] [--t s [--play]] [--explore [--tab n]] [--rays sweep] [--view ...] [--hs id] [--no-wait] [--dry]` posts one
