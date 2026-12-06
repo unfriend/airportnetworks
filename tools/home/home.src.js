@@ -13,18 +13,18 @@
 // have asked HOST.collab.ray, and through it ray() here, by then); the cards hang on the story's rig (hook.rig()), are lit
 // where its rays point (hook.hover(i): the point homeRay returned) and drawn by its render. The story's own trigger presses
 // (xrPress, HOST.collab.press, press() here); the release is this file's selectend listener's (release(), the only call
-// that fires a card). The cards are kept for the session (D12; H.keep false frees them at each close), taken off a story's
+// that fires a card). The cards are kept for the session (D12), taken off a story's
 // rig before it is disposed (detach(), HOST.teardown) and freed at the session's end. A story of an older release never
 // calls hosted(): the home stays 'off' with it and draws its own cards. (v271) While the screen is closed the cards are
 // drawn and sent to the graphics chip in the background, one step every few frames (warmTick; H.warm false: not), so the first
 // opening in a session that began inside a story, or after the other set of cards was on show, is as quick as the next.
 Object.assign(H, {
-  mode: 'off', s: null, scene: null, cam: null, rig: null, stars: null, bg: null, rc: null, hits: [], vis: [], rays: [],
+  mode: 'off', s: null, scene: null, cam: null, rig: null, stars: null, rc: null, hits: [], vis: [], rays: [],
   gFor: null, gpair: 0, src: [null, null], hov: [null, null], hvo: [null, null], res: [null, null], pt: [null, null],
   armed: [null, null], wantPress: [false, false], asked: [false, false], keyK: [-2, -2], keyId: ['', ''],
   needRecenter: false, placed: false, show: false, msg: '', msgAt: 0, hiddenAt: 0, frames: 0, listeners: 0, fov: false,
   ref: null, onVis: null, onEnd: null, onReset: null,
-  keep: true, back: null, keptFor: null, onKeptEnd: null, hostedN: 0, wasShow: false,   // (v270: hosted mode; keep: D12's switch)
+  back: null, keptFor: null, onKeptEnd: null, hostedN: 0, wasShow: false,   // (v270: hosted mode)
   warm: true, wCur: null, wAt: 0, wLast: 0, wMin: 0, wGap: 0, wUp: null, wK: 0, wSweep: 0, wDraws: 0, wUploads: 0,   // (v271: warm)
   wJob: null, wWhy: '', sel: [false, false],   // (v271: the story's own build check, why the last due step waited, a pinch or grip held)
   wHeld: [0, 0], wHold: null,   // (v272: when each hand's unbroken hold was first seen, 0 none; the hold limit's test and bench value, null WARM.hold)
@@ -133,7 +133,7 @@ function freeCards() {
 // built once for a session (v270: kept by leave, toBare and a change of story, D12): kept cards of the list as it is are
 // only hung on the home's rig again (a story added meanwhile: its card joins, xrLandingCards)
 function buildCards() {
-  if (H.keep !== false && XR.land.length && XR.landGroup) {
+  if (XR.land.length && XR.landGroup) {
     quietly(() => { if (XR.landGroup.parent !== H.rig) H.rig.add(XR.landGroup); if (XR.landRev !== HOST.listRev) xrLandingCards(); });
     return false;
   }
@@ -385,7 +385,7 @@ function done(keep) {
   try { if (HOST.collab && typeof HOST.collab.detach === 'function') HOST.collab.detach(); } catch (e) { /* no overlay */ }
   try { if (HOST.ships && typeof HOST.ships.detach === 'function') HOST.ships.detach(); } catch (e) { /* no ships */ }
   hideRays();
-  if (keep && H.keep !== false) hideCards(); else freeCards();
+  if (keep) hideCards(); else freeCards();
   clearHands();
   H.mode = 'off'; H.s = null; H.msg = ''; H.show = false; H.back = null;
 }
@@ -419,9 +419,9 @@ function hosted(hook) {
     H.wCur = null; H.wLast = 0; H.wMin = 0; H.wUp = null; H.wGap = 0; H.wJob = null; H.sel[0] = H.sel[1] = false; H.wHeld[0] = H.wHeld[1] = 0;   // (v271: warming starts afresh in a new session)
   }
   // the cards built at the story's first session frame, as its own xrSetup built them, never on a press (R-H7); kept ones
-  // (leave, a story before) reused. With H.keep false (D12's switch) built at each opening and freed at each close
+  // (leave, a story before) reused
   const open = !!hook.open();
-  if (!XR.landGroup && (open || H.keep !== false)) buildCards();
+  if (!XR.landGroup) buildCards();
   // (1) the cards on this story's rig, this story's card the one here
   const rig = hook.rig(), g = XR.landGroup;
   if (g && rig && g.parent !== rig) quietly(() => rig.add(g));
@@ -458,7 +458,6 @@ function hosted(hook) {
   // (5) the next frame's rays ask afresh
   H.asked[0] = H.asked[1] = false;
   H.frames++;
-  if (!H.show && H.wasShow && H.keep === false && XR.landGroup) { hideCards(); freeCards(); }   // (D12's switch: freed at each close)
   H.wasShow = H.show;
   warmTick(s, now, away);
   return true;
@@ -643,8 +642,6 @@ HOST.home = {
   ok: true, api: 2,
   get mode() { return H.mode; },
   get scene() { return H.scene; },
-  get keep() { return H.keep !== false; },
-  set keep(v) { H.keep = v !== false; },   // (D12's switch: false frees the hosted cards at each close)
   get warm() { return H.warm !== false; },
   set warm(v) { H.warm = v !== false; },   // (v271's switch, for the bench: false draws nothing before an opening, as v270)
   // (v272, tests and the bench) the hold limit in ms (WARM.hold); a number of 0 or more sets it (Infinity: v271's way, any
