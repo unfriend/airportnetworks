@@ -224,6 +224,43 @@ modified 16:30:40, then 17:09:46) and the tags stayed (`LICENSE` `"tt-a65ac9cc4a
 v293's first runs after a deploy read 1,030 to 1,251 ms. Against the earlier v295 run: nothing past a threshold (mean
 frame time -0.08 to +0.07 ms, script -0.17 to +0.12 ms, GPU busy -2 to +2 points).
 
+## 4. The crowd on the Quest (v296), and a room that slows down by the minute (v297)
+
+**The crowd plan** (`node tools/bench/bench.mjs run crowd`, job `20261206-200725-s8dh`, 56 steps, every one ok, about 8
+minutes; the long automatic plan after v296 cancelled first). The relay played 0, 20, 40 and 60 pretend people into the
+headset's bench room. Every person was drawn at 40 and at 60 (bodies 60 of 65, 60 signs, none unsigned); the relay used
+under 4 % of a core and passed nothing by at any size; the page handled 600 messages a second at 40 (12.7 ms a second)
+and 900 at 60 (15.7 ms). The pictures show 40 and 60 avatars with their name signs, and the 40 *here* (AR) as rays, dots
+and signs only.
+
+| stretch | frame mean (ms) | GPU busy % | the room tick (ms a frame) | its `soundZone` step | its people and bodies step |
+|---|---:|---:|---:|---:|---:|
+| 0 people (start) | 8.35 | 42 | - | - | - |
+| 40 in front, bodies | 10.92 | 73 | 5.37 | 1.63 | 3.08 |
+| 40, bodies off (heads and hands) | 8.75 | 46 | - | - | - |
+| 40 round the circle | 12.04 | 60 | 6.72 | 3.62 | 2.52 |
+| 40 *here* (AR, no bodies) | 10.90 | 41 | 5.85 | 4.87 | 0.43 |
+| 20 in front, bodies | 13.35 | 59 | - | - | - |
+| 60 in front, bodies | 17.18 | 62 | 11.74 | 6.60 | 4.50 |
+| 60 round the circle | 16.65 | 57 | 11.30 | 7.28 | 3.39 |
+| 0 people again (end) | 12.25 | 38 | - | - | - |
+
+20 people cost more than 40 had, and the room stayed slow after everyone left: the tick's `soundZone` step grew through
+the run whatever the count. **The drift plan** (job `20261206-201623-n1p6`: one pretend person standing still for 8
+minutes, the tick read each minute; the plan is a scratch file, to be committed as `bench/plans/drift.json`) proved it:
+
+| minute in the room | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | after |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| frame mean (ms) | 8.33 | 8.79 | 10.42 | 11.50 | 12.94 | 13.97 | 15.16 | 16.25 | 16.75 |
+| `soundZone` (ms a frame) | 1.22 | 3.10 | 4.84 | 6.17 | 7.56 | 8.70 | 9.92 | 10.96 | - |
+
+**A headset in a shared room at a circle slows down by about 1.5 ms a frame every minute** and does not recover while it
+stays in the room: after 8 minutes it runs at 60 frames a second. `soundZone()` (`shared.js`) only calls
+`HOST.audio.zone()` (`index.html`), which writes the narration's panner and the listener's AudioParams every headset
+frame; the cause and its fix are step 1b of `docs/plan-2026-12-06.md`. The main site has the same code: an event of an
+hour in one room would not be usable until the fix is on `main`. Bodies cost about 3 ms of script a frame for 40 and 4.5
+ms for 60 on top, and the GPU's share rose from 42 to 73 % with 40 bodies in view (144k triangles).
+
 ## What the numbers point to (not done)
 
 - **A bench job must be able to calibrate the room.** Until then the rooms plan shows joins, leaves, the reload and the
