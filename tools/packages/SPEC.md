@@ -47,9 +47,9 @@ never a word the address already uses (`s`, `t`, `explore`, `tab`, `scene`, `vie
 - `list`: `"stories"` (default: on the Stories screen's main set of cards, after the app's own, and in Arrange all),
   `"experiments"` (v188: on the Experiments set of cards, which the main set's last card opens, page and headset; not
   in Arrange all; Add and an All stories circle take it) or `"hidden"` (opened only by its address `#<key>` or
-  `HOST.go`, and listed on the Stories screen in developer mode). One hidden package is the shell's own, `landing`
-  (v267, the headset's Stories screen with no story, `HOST.bare`): never a card, not even in developer mode, never a
-  page story (`#landing` is the start page), and the service worker takes its `main.js` at install as a listed one's.
+  `HOST.go`, and listed on the Stories screen in developer mode). No package is hidden since v292: the shell's own
+  hidden `landing` (v267, the headset's Stories screen with no story) was unused from v270, `home.js` drawing that
+  screen, and was removed (`#landing` is an unknown key: the start page).
 - `needs` (optional): the oldest shell release it works with (`HOST.shell.n`); refused on an older shell, as a story.
 - `minis` (optional, v190): the file of its miniatures, `minis.js` (a `.js` file of the folder; "Miniatures" below).
 - `icon` (optional, v185): its stations' miniature in a shared room, a miniature's name `<key>.<set>`: one of its own
@@ -244,7 +244,7 @@ wrote before (each build's `--check` proves it, with `late.mjs` and with `engine
 ends in a `//#use` line with no newline after it cannot take this form byte for byte (its last part runs into the next
 file in the whole program); the build says so. In the form since v276: airports; since the first batch after it (4
 December 2026): hello, cellstress, crowds, proteins, spatial, micro, mutation, ovary, qubits, soil, topo, zoom; since
-the second: cdk5, dive, endo, exposome, flock, landing, nmd, pass, pet, ppicell, robots, tutorial. Since slice S1: lbi,
+the second: cdk5, dive, endo, exposome, flock, landing (removed in v292), nmd, pass, pet, ppicell, robots, tutorial. Since slice S1: lbi,
 whose kit's head comment of its own became the shared kit's (its program differs from its old `main.js` by that comment
 line and two blank lines). No built story is built whole any more.
 

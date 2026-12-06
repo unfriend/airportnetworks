@@ -84,7 +84,7 @@ const ARGS = process.argv.slice(2), opt = n => { const i = ARGS.indexOf(n); retu
 const A = path.resolve(ARGS[0]), B = path.resolve(ARGS[1]);
 const OUT = opt('--out'), BHASH = opt('--b-hash'), BTEXTS = opt('--b-texts') ? path.resolve(opt('--b-texts')) : null;
 const EXACT = ARGS.includes('--exact'), ORIGIN = ARGS.includes('--origin');
-// every story the tool can open (landing cannot: hidden, the shell's own Stories screen with no story to drive)
+// every story the tool can open
 const ALL = 'airports,proteins,spatial,lbi,nmd,endo,pet,micro,ovary,qubits,mutation,topo,soil,pass,flock,robots,tutorial,cdk5,dive,exposome,ppicell,zoom,crowds,cellstress,hello';
 const KEYS = (opt('--keys') || ALL).split(',');   // (the design room's 'design' until v217: parked)
 // (the studio's move onto the shared engine, E2a) the studio is not a story: `--keys studio` hands the run to
@@ -95,7 +95,7 @@ if (KEYS.includes('studio')) {
   const r = spawnSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'studio', 'same.mjs'), 'xr', A, B, ...(EXACT ? ['--exact'] : []), ...(OUT ? ['--out', OUT] : []), ...(opt('--against') ? ['--against', opt('--against')] : [])], { stdio: 'inherit' });
   process.exit(r.status === null ? 1 : r.status);
 }
-const CANNOT = { landing: 'hidden: the shell\'s Stories screen with no story (the fallback of HOST.bare), nothing to drive' };
+const CANNOT = {};   // (a story it cannot open, by key, and why: none since the hidden landing package went, v292)
 const TOL = EXACT ? 1e-9 : 2e-3;
 // values left out of the comparison, by key and a pattern of the flattened name, each with its reason (printed)
 // (pass, the review of S3: the shark a press sends in sea-send starts at the school's middle height, CEN[1] in

@@ -97,8 +97,7 @@ function takeMains(keep) {
   if (MAINS) return MAINS;
   return (MAINS = (async () => {
     const c = await caches.open(PKG), j = await pkgIndex(), want = [];
-    // (v267: and the landing's, the headset's Stories screen with no story, a hidden package of the shell's own: HOST.bare)
-    for (const m of listedPkgs(j, true).filter(m => m.list !== 'hidden' || m.key === 'landing')) for (const f of ['main.js', m.minis]) if (typeof f === 'string' && m.files[f]) want.push({ m, f, u: pkgAddr(m, f) });
+    for (const m of listedPkgs(j, true).filter(m => m.list !== 'hidden')) for (const f of ['main.js', m.minis]) if (typeof f === 'string' && m.files[f]) want.push({ m, f, u: pkgAddr(m, f) });
     let i = 0;
     const lane = async () => {
       while (i < want.length) {
@@ -136,7 +135,7 @@ function takeAll(hidden) {
     const pc = await caches.open(PKG), want = [];
     // what is missing, in bytes: the index's (each file's share is not listed: the package's bytes spread by its files'
     // count is close enough)
-    for (const m of listedPkgs(j, true).filter(m => hidden || m.list !== 'hidden' || m.key === 'landing')) {   // (v267: the landing too, as takeMains)
+    for (const m of listedPkgs(j, true).filter(m => hidden || m.list !== 'hidden')) {
       const size = (+m.bytes || 0) / Math.max(1, Object.keys(m.files).length);
       for (const f of Object.keys(m.files)) { const u = pkgAddr(m, f); if (!(await pc.match(u))) want.push({ u, c: pc, size, f, want: m.files[f] }); }
     }

@@ -54,7 +54,7 @@ const ARGS = process.argv.slice(2), opt = n => { const i = ARGS.indexOf(n); retu
 const A = path.resolve(ARGS[0]), B = path.resolve(ARGS[1]);
 const ALL = 'airports,proteins,spatial,lbi,nmd,endo,pet,micro,ovary,qubits,mutation,topo,soil,pass,flock,robots,tutorial,cdk5,dive,exposome,ppicell,zoom,crowds,cellstress,hello';
 const KEYS = (opt('--keys') || ALL).split(',');   // (the design room's 'design' until v217: parked)
-const CANNOT = { landing: 'hidden: the shell\'s Stories screen with no story (the fallback of HOST.bare), no panel of its own to compare' };
+const CANNOT = {};   // (a story it cannot open, by key, and why: none since the hidden landing package went, v292)
 const OUT = opt('--out'), LIVE = ARGS.includes('--live'), CLICKS = !ARGS.includes('--no-clicks');
 const COUNT = ARGS.includes('--count'), HARVEST = opt('--harvest') ? path.resolve(opt('--harvest')) : null;
 const ABSET = Object.fromEntries((opt('--ab') || '').split(',').filter(Boolean).map(x => { const i = x.indexOf('='), v = x.slice(i + 1); let j; try { j = JSON.parse(v); } catch (e) { j = v; } return [x.slice(0, i), j]; }));

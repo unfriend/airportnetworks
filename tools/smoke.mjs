@@ -1422,7 +1422,7 @@ if (runs('headset')) {
 // announces its controllers by an inputsourceschange a moment after the session starts, as Quest Browser does, long
 // before anything makes its controllers: the trigger still reaches what is pointed at (v220: in v219 three.js had mapped
 // none, so nothing was pressed). v268: what opens is the shell's own Stories screen, HOST.home (home.js, 'bare': no story
-// loaded); the landing (packages/landing/, v267) only where home.js cannot be used. The pretend controller is aimed at a
+// loaded); where home.js cannot be used, the first story (v270). The pretend controller is aimed at a
 // card from the seat (window.__xrSeat), never from the origin:
 //  (a) it is the home, bare: no story, its cards drawn (two first draws a frame at most), placed at your head, the menu's
 //      overlay in its scene, the controllers announced late known, the trigger heard;
@@ -1432,13 +1432,14 @@ if (runs('headset')) {
 //  (c) the session ended on the home: the start page with no story, as fresh (SHOTS=<dir>: both pictures);
 //  (h) a card pressed there, the session ended while its story loads, and that load failing: the start page too;
 //  (g2) a card whose story does not load: the session and the cards stay, the reason on their header;
-//  (d) home.js missing: the landing (v267's way), a card there starting its story in the same session at its place;
-//  (d2) home.js of another release (api 0): the landing too;
+//  (d) home.js missing: the first story in the same session, at its start, playing, with no Stories button (v270);
+//  (d2) home.js of another release (api 0, api 1): the first story too;
 //  (k) a usable home.js whose enterBare returns false or throws: the session ends, 'Could not start VR', the start page;
-//  (e) home.js and the landing missing: the first story instead, on its Stories screen, the session kept;
+//  (e) home.js missing: no story's file but the first story's asked for (before v270 the landing's came first);
 //  (f) home.js and every story missing: the session ends and the start page says why (v220);
-//  (j) home.js missing, the session ended while the landing still loads: the start page with no story;
-//  (i) #landing on a page: the start page, no story, and developer mode's cards never show the landing
+//  (j) home.js missing, the session ended while the first story still loads: the start page with no story;
+//  (i) #landing on a page, a key this app does not know (the landing package, removed in v292): the start page, no story,
+//      nothing started or asked for, and no such card in developer mode
 // (the pretend headset of these two blocks: FPS_FAKE, its controllers announced 30 ms late, a frame every 15 ms, and the
 // helpers that aim a controller at the home's card k from the seat, point it at nothing and press its trigger)
 async function homeContext() {
@@ -1504,8 +1505,7 @@ if (runs('start page headset')) {
     const isStart = r => !r.key && !r.cur && !r.session && r.picking && r.vr && r.gone && (r.hash === '#stories' || r.hash === '') && r.nostory && !r.landingVR && !r.inputs && !r.here
       && (r.home === 'off' || r.home === 'none') && !r.homeL
       && r.words === 'Mixed reality: the network floats in your room | Interactive 3D network | This app needs WebGL, which this browser has turned off.';   // (the start page's own words: HOST.bare's leave)
-    // (v270) with no usable home (home.js missing or older than api 2): no landing any more (packages/landing is dead), the
-    // first story opens in the session at its start and plays, with no Stories button on its panel (D6: the way out is the
+    // (v270) with no usable home (home.js missing or older than api 2): the first story opens in the session at its start and plays, with no Stories button on its panel (D6: the way out is the
     // shell's menu, Exit), its controllers handed over and its trigger heard
     const firstOpen = () => sp.waitForFunction(() => HOST.curKey && HOST.curKey === HOST.menu.cards()[0].key && HOST.cur && HOST.loading.built() && HOST.cur.peek('XR.on'), null, { timeout: 120000 });
     const noHome = () => sp.evaluate(async () => {
@@ -1697,18 +1697,18 @@ if (runs('start page headset')) {
         if (!ku || !isStart(k) || kx.exits !== 1 || !want.test(kx.msg)) out.push(`(k) enterBare ${how === 'throw' ? 'throwing' : 'returning false'}: ` + JSON.stringify(Object.assign(k, kx, { use: ku })));
       }
       await sp.unroute('**/home.js*');
-      // (e) home.js and the landing missing: the first story in the same session, playing (v270: the landing is never asked
-      // for; before, the first story on its own Stories screen)
+      // (e) home.js missing: the first story in the same session, playing, and no other story's file asked for on the way
+      // (before v270 the landing's main.js was asked for first, the first story only where that failed)
       await sp.route('**/home.js*', r => r.abort());
-      let landAsked = 0;
-      await sp.route('**/packages/landing/main.js*', r => { landAsked++; return r.abort(); });
       await fresh();
+      const eFirst = await sp.evaluate(() => HOST.menu.cards()[0].key), eOthers = [];
+      await sp.route('**/packages/*/main.js*', r => { const m = /\/packages\/([^/]+)\/main\.js/.exec(r.request().url()); if (m && m[1] !== eFirst) eOthers.push(m[1]); return r.continue(); });
       await sp.click('#btnVR');
       await firstOpen().catch(() => {});
       const e = await noHome();
-      if (!playsNoHome(e) || landAsked) out.push('(e) home.js and the landing missing: ' + JSON.stringify(Object.assign(e, { landAsked })));
+      if (!playsNoHome(e) || eOthers.length) out.push('(e) home.js missing, only the first story\'s file: ' + JSON.stringify(Object.assign(e, { eOthers })));
       await sp.evaluate(async () => { if (HOST.session) await HOST.session.end(); });
-      await sp.unroute('**/packages/landing/main.js*');
+      await sp.unroute('**/packages/*/main.js*');
       // (f) home.js and every story missing: the session ends, the start page says why (v220)
       await sp.route('**/packages/*/main.js*', r => r.abort());
       await fresh();
@@ -1720,7 +1720,7 @@ if (runs('start page headset')) {
       if (f.session || !f.ended || f.landing || f.mode || f.inputs || !f.picking || f.cur || !/headset view ended/.test(f.msg)) out.push('(f) home.js and every story missing: ' + JSON.stringify(f));
       await sp.unroute('**/packages/*/main.js*');
       // (j) home.js missing, the session ends while the first story still loads (its file held back until then; before v270, the
-      // landing's): the start page with no story, as with the landing (HOST.bare's took and leave, the v270 review)
+      // landing's): the start page with no story (HOST.bare's took and leave, the v270 review)
       let free = null;
       await sp.route('**/packages/airports/main.js*', async r => { await new Promise(ok => { free = ok; }); await r.continue(); });
       await fresh();
@@ -1747,18 +1747,23 @@ if (runs('start page headset')) {
       const k = await sp.evaluate(() => ({ key: HOST.curKey, cur: !!HOST.cur, session: !!HOST.session, msg: document.getElementById('xrmsg').textContent }));
       if (k.key !== 'airports' || !k.cur || k.session || !/Could not start VR/.test(k.msg)) out.push('(k) home.js missing, Enter VR refused: the story then picked on the page did not stay ' + JSON.stringify(k));
       await sp.unroute('**/home.js*');
-      // (i) #landing on a page: the start page; developer mode's cards never list the landing
+      // (i) #landing on a page, a key this app does not know since the landing package went (v292; before, a hidden package
+      // the shell refused to start): the start page, no story; HOST.start of it starts nothing and asks for no update (the
+      // shell's live.missing: the latest release has no such story either), the index has no such package, and developer
+      // mode's cards (the hidden packages) show none
       await sp.goto(base + 'index.html#landing');
       await sp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.picking && document.getElementById('loading').classList.contains('gone'), null, { timeout: 30000 });
       await sp.waitForTimeout(500);
-      const i = await sp.evaluate(() => {
+      const i = await sp.evaluate(async () => {
         HOST.start('landing');
+        await new Promise(ok => setTimeout(ok, 1500));   // (live.missing reads the index and version.json again first)
         const was = HOST.dev.on(); HOST.dev.set(true); HOST.cards();
         const card = !!document.querySelector('#picker [data-story="landing"]');
         HOST.dev.set(was); HOST.cards();
-        return { key: HOST.curKey, cur: !!HOST.cur, busy: HOST.busy, picking: HOST.picking, card, home: HOST.home ? HOST.home.mode : 'none' };
+        return { key: HOST.curKey, cur: !!HOST.cur, busy: HOST.busy, picking: HOST.picking, card, home: HOST.home ? HOST.home.mode : 'none',
+          pkg: !!HOST.packages.get('landing'), asked: HOST.live.question };
       });
-      if (i.key || i.cur || i.busy || !i.picking || i.card || i.home !== 'off') out.push('(i) #landing on a page: ' + JSON.stringify(i));
+      if (i.key || i.cur || i.busy || !i.picking || i.card || i.home !== 'off' || i.pkg || i.asked) out.push('(i) #landing on a page: ' + JSON.stringify(i));
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'start page headset: ' + o));
   });

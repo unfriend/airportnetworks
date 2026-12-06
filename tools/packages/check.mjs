@@ -330,9 +330,9 @@ async function load() {
     p.on('response', r => { const u = r.url().replace(url, ''); if (r.status() >= 400 && u.startsWith(`packages/${name}/`)) errs.push(`${r.status()} for ${u}`); });
     const at = `${where} ${vn}`;
     try {
-      // (a hidden package the shell refuses to start, as HOST.start refuses landing since v270, the shell's own fallback
-      // Stories screen that no person opens: asked for once on a page with no story, and when nothing starts it is a note,
-      // not a failure; the checks above still hold for it. tools/engine/xrsame.mjs names landing likewise)
+      // (a hidden package, opened only by its address: asked for once on a page with no story; if the shell refuses to start
+      // it, as it refused the landing from v270 until that package went in v292, it is a note, not a failure, and the checks
+      // above still hold for it. No package is hidden since v292: kept for a future one)
       if (sj.list === 'hidden') {
         await p.goto(`${url}index.html?nosw`);
         await p.waitForFunction(k => typeof HOST === 'object' && HOST.packages && HOST.packages.get(k) && !HOST.busy, name, { timeout: 60000 });
