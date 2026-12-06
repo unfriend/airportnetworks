@@ -6,10 +6,13 @@ e1_head esc
 e1_head css
 e1_head K
 e1_head d_smooth_clamp
+e1_head NETK
 e2_scene GL
 e2_scene _vd
 e2_scene resize
 e2_scene LV
+e2_scene DRAW
+e2_scene NETD
 e3_story storyT
 e3_story narrT
 e3_story T_END

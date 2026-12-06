@@ -509,3 +509,5 @@ function updateLight(xr) {
   if (xr) K.U.uPx.value = XR.viewH * 0.5 * XR.R;
   else K.U.uPx.value = GL.renderer.getDrawingBufferSize(_v2).y * 0.5;
 }
+// (slice N2) what may be drawn and a network pack drawn (tools/nets/SPEC.md): the studio's Data network, e6zp_dnet.js
+//#use DRAW NETD

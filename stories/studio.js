@@ -212,6 +212,481 @@ void main() {
 }
 const K = makeKit(THREE);
 const { smooth, clamp } = K;
+const NETK = (() => {
+  const LIMITS = { nets: 4, nodes: 100000, links: 1000000, layouts: 8 };
+  const NONE = 0xffffffff;
+  const lim = o => Object.assign({}, LIMITS, (o && o.limits) || {});
+  const NUM = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/, MISS = /^[-+]?(?:nan|na|n\/a|null|inf|infinity)$/i;
+  const coord = c => { const m = /^([xyz])(?:_(.+))?$/.exec(c); return m && !(m[2] && /_(n|norm|c|a|kv)$/.test(m[2])) ? { ax: 'xyz'.indexOf(m[1]), name: m[2] || 'default' } : null; };
+  const numeric = (c, edges) => /_(n|norm)$/.test(c) || (edges && c === 'weight');
+  function f32(v) {
+    if (v !== v) return '';
+    const f = Math.fround(v);
+    if (f === 0) return Object.is(f, -0) ? '-0' : '0';
+    for (let p = 1; p < 10; p++) { const s = +f.toPrecision(p); if (Math.fround(s) === f) return String(s); }
+    return String(f);
+  }
+  function tsv(text, edges) {
+    const t = String(text || '').replace(/^﻿/, '');
+    let i = 0, head = null;
+    const rows = [];
+    while (i <= t.length) {
+      let j = t.indexOf('\n', i); if (j < 0) j = t.length;
+      const line = t.charCodeAt(j - 1) === 13 ? t.slice(i, j - 1) : t.slice(i, j);
+      i = j + 1;
+      if (!line.trim()) continue;
+      if (!head) head = line.split('\t').map(c => c.trim()); else rows.push(line);
+    }
+    head = head || [];
+    const n = rows.length, raw = head.map(() => new Array(n));
+    let extra = 0, bad = 0;
+    for (let r = 0; r < n; r++) {
+      const f = rows[r].split('\t');
+      if (f.length > head.length) extra++;
+      for (let c = 0; c < head.length; c++) raw[c][r] = c < f.length ? f[c] : '';
+    }
+    const cols = head.map((name, c) => {
+      const v = raw[c], xyz = !edges && coord(name);
+      if (xyz || (numeric(name, edges) && v.every(s => { s = s.trim(); return !s || NUM.test(s) || MISS.test(s); }))) {
+        const a = new Float32Array(n);
+        let b = 0;
+        for (let r = 0; r < n; r++) { const s = v[r].trim(); a[r] = s && NUM.test(s) ? +s : NaN; if (!Number.isFinite(a[r])) { a[r] = NaN; if (s) b++; } }
+        if (xyz) bad += b;
+        return { name, k: 'f', v: a, bad: b };
+      }
+      return { name, k: 's', v, bad: 0 };
+    });
+    return { head, n, cols, extra, bad };
+  }
+  const col = (tb, name) => tb.cols.find(c => c.name === name) || null;
+  function tables(files, o) {
+    const L = lim(o), warn = [], nodes = tsv(files.nodes, false), edges = tsv(files.edges, true);
+    const idc = nodes.cols[0];
+    if (!idc || (idc.name !== 'id' && idc.name !== '_id')) throw new Error('nodes.tsv: its first column is not id');
+    const at = new Map(), keep = [];
+    for (let r = 0; r < nodes.n; r++) { const id = String(idc.v[r]).trim(); if (!at.has(id)) { at.set(id, keep.length); keep.push(r); } }
+    const dup = nodes.n - keep.length;
+    if (dup) { cut(nodes, keep); warn.push(`${dup} node rows repeat an id: the first kept`); }
+    const sc = col(edges, 'source'), tc = col(edges, 'target');
+    if (!sc || !tc) throw new Error('edges.tsv: no source and target columns');
+    const ea = [], eb = [], ek = [];
+    for (let r = 0; r < edges.n; r++) {
+      const a = at.get(String(sc.v[r]).trim()), b = at.get(String(tc.v[r]).trim());
+      if (a === undefined || b === undefined) continue;
+      ea.push(a); eb.push(b); ek.push(r);
+    }
+    const skipped = edges.n - ek.length;
+    if (skipped) { cut(edges, ek); warn.push(`${skipped} links name an id the nodes lack: left out`); }
+    let config = files.config == null ? null : files.config;
+    if (typeof config === 'string') { try { config = JSON.parse(config); } catch (e) { config = null; warn.push('config.json is no JSON: not read'); } }
+    if (config && config.version !== 1) { warn.push(`config.json is version ${config.version}: only version 1 is read`); config = null; }
+    if (nodes.n > L.nodes) warn.push(`${nodes.n} nodes: over the limit of ${L.nodes}`);
+    if (edges.n > L.links) warn.push(`${edges.n} links: over the limit of ${L.links}`);
+    if (nodes.extra || edges.extra) warn.push(`${nodes.extra + edges.extra} rows have cells past their header: not read`);
+    if (nodes.bad) warn.push(`${nodes.bad} coordinates are no finite number: read as empty`);
+    for (const c of nodes.cols.filter(c => !coord(c.name)).concat(edges.cols)) if (c.bad) warn.push(`${c.bad} cells of ${c.name} are no finite number (NA, NaN, inf): read as empty`);
+    return { nodes, edges, n: nodes.n, m: edges.n, ea: Uint32Array.from(ea), eb: Uint32Array.from(eb), config,
+      description: files.description == null ? null : String(files.description), skipped, dup, warn };
+  }
+  function cut(tb, rows) {
+    for (const c of tb.cols) c.v = c.k === 'f' ? Float32Array.from(rows, r => c.v[r]) : rows.map(r => c.v[r]);
+    tb.n = rows.length;
+  }
+  function write(T) {
+    const one = tb => {
+      const out = [tb.head.join('\t')], C = tb.cols.map(c => (c.k === 'f' ? Array.from(c.v, f32) : c.v));
+      for (let r = 0; r < tb.n; r++) { let s = ''; for (let c = 0; c < C.length; c++) s += (c ? '\t' : '') + C[c][r]; out.push(s); }
+      return out.join('\n') + '\n';
+    };
+    return { nodes: one(T.nodes), edges: one(T.edges), config: T.config ? JSON.stringify(T.config, null, 2) + '\n' : null, description: T.description };
+  }
+  function layouts(T, o) {
+    const L = lim(o), by = new Map();
+    for (const c of T.nodes.cols) {
+      const k = coord(c.name);
+      if (!k || c.k !== 'f') continue;
+      if (!by.has(k.name)) by.set(k.name, [null, null, null]);
+      by.get(k.name)[k.ax] = c;
+    }
+    const out = [];
+    if (by.has('default') && by.get('default')[0] && by.get('default')[1]) out.push({ name: 'default', c: by.get('default') });
+    let named = 0, left = 0;
+    for (const [name, c] of by) if (name !== 'default' && c[0] && c[1]) { if (named < L.layouts) { out.push({ name, c }); named++; } else left++; }
+    return { list: out, left };
+  }
+  function csr(n, e, m) {
+    const ro = new Uint32Array(n + 1);
+    for (let k = 0; k < m; k++) { const a = e[2 * k], b = e[2 * k + 1]; ro[a + 1]++; if (b !== a) ro[b + 1]++; }
+    for (let i = 0; i < n; i++) ro[i + 1] += ro[i];
+    const rn = new Uint32Array(ro[n]), re = new Uint32Array(ro[n]), fill = ro.slice(0, n);
+    for (let k = 0; k < m; k++) {
+      const a = e[2 * k], b = e[2 * k + 1];
+      rn[fill[a]] = b; re[fill[a]++] = k;
+      if (b !== a) { rn[fill[b]] = a; re[fill[b]++] = k; }
+    }
+    return { n, m, ro, rn, re };
+  }
+  const degree = (G, i) => G.ro[i + 1] - G.ro[i];
+  function bfs(G, s, o) {
+    const n = G.n, d = new Int32Array(n).fill(-1), q = new Uint32Array(n), max = o && o.max >= 0 ? o.max : Infinity, par = o && o.par;
+    if (par) par.fill(-1);
+    let h = 0, t = 0;
+    d[s] = 0; q[t++] = s;
+    while (h < t) {
+      const u = q[h++];
+      if (d[u] >= max) continue;
+      for (let k = G.ro[u], e = G.ro[u + 1]; k < e; k++) { const v = G.rn[k]; if (d[v] < 0) { d[v] = d[u] + 1; if (par) par[v] = u; q[t++] = v; } }
+    }
+    return d;
+  }
+  function path(G, a, b) {
+    const par = new Int32Array(G.n), d = bfs(G, a, { par });
+    if (d[b] < 0) return [];
+    const out = [];
+    for (let v = b; v !== -1; v = par[v]) out.push(v);
+    return out.reverse();
+  }
+  function components(G) {
+    const n = G.n, of = new Uint32Array(n).fill(NONE), q = new Uint32Array(n), sizes = [];
+    for (let s = 0; s < n; s++) {
+      if (of[s] !== NONE) continue;
+      const c = sizes.length; let h = 0, t = 0;
+      of[s] = c; q[t++] = s;
+      while (h < t) { const u = q[h++]; for (let k = G.ro[u], e = G.ro[u + 1]; k < e; k++) { const v = G.rn[k]; if (of[v] === NONE) { of[v] = c; q[t++] = v; } } }
+      sizes.push(t);
+    }
+    return { of, sizes, count: sizes.length };
+  }
+  function order(w, m) {
+    const key = i => (w[i] === w[i] ? w[i] : -Infinity);
+    return Uint32Array.from({ length: m }, (_, i) => i).sort((a, b) => key(b) - key(a) || a - b);
+  }
+  function keep(w, k, idx, m) {
+    const list = idx || Uint32Array.from({ length: m === undefined ? w.length : m }, (_, i) => i), n = list.length;
+    const key = i => (w[i] === w[i] ? w[i] : -Infinity), cmp = (a, b) => key(b) - key(a) || a - b;
+    if (k >= n) return Uint32Array.from(list).sort(cmp);
+    if (k <= 0) return new Uint32Array(0);
+    const a = Uint32Array.from(list);
+    let lo = 0, hi = n - 1;
+    while (lo < hi) {
+      const p = a[(lo + hi) >> 1];
+      let i = lo, j = hi;
+      while (i <= j) { while (cmp(a[i], p) < 0) i++; while (cmp(a[j], p) > 0) j--; if (i <= j) { const t = a[i]; a[i++] = a[j]; a[j--] = t; } }
+      if (k - 1 <= j) hi = j; else if (k - 1 >= i) lo = i; else break;
+    }
+    return a.slice(0, k).sort(cmp);
+  }
+  function strongest(G, i, k, w) {
+    const row = G.re.subarray(G.ro[i], G.ro[i + 1]);
+    return G.sorted ? row.slice(0, Math.max(0, k)) : keep(w, k, row);
+  }
+  const top = (G, k, w) => (G.sorted ? Uint32Array.from({ length: Math.min(k, G.m) }, (_, i) => i) : keep(w, k, null, G.m));
+  function selLinks(G, nodes, k, w) {
+    const seen = new Set();
+    for (const i of nodes) for (let x = G.ro[i], e = G.ro[i + 1]; x < e; x++) seen.add(G.re[x]);
+    const list = Uint32Array.from(seen);
+    return G.sorted ? list.sort().slice(0, k) : keep(w, k, list);
+  }
+  function slots(pos, n, has, o) {
+    const cols = (o && o.cols) || 128, rows = (o && o.rows) || 64, per = cols * rows, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    const list = [];
+    for (let i = 0; i < n; i++) if (has(i)) { list.push(i); for (let a = 0; a < 3; a++) { const v = pos[3 * i + a]; if (v < lo[a]) lo[a] = v; if (v > hi[a]) hi[a] = v; } }
+    const spread = x => { x &= 1023; x = (x | (x << 16)) & 0x030000ff; x = (x | (x << 8)) & 0x0300f00f; x = (x | (x << 4)) & 0x030c30c3; return (x | (x << 2)) & 0x09249249; };
+    const q = (v, a) => (hi[a] > lo[a] ? Math.min(1023, Math.floor((v - lo[a]) / (hi[a] - lo[a]) * 1024)) : 0);
+    const mk = Uint32Array.from(list, i => spread(q(pos[3 * i], 0)) | (spread(q(pos[3 * i + 1], 1)) << 1) | (spread(q(pos[3 * i + 2], 2)) << 2));
+    const key = Uint32Array.from(list, (_, j) => j).sort((a, b) => mk[a] - mk[b] || a - b);
+    const xb = Math.log2(cols), yb = Math.log2(rows), cell = new Uint32Array(per);
+    for (let r = 0; r < per; r++) {
+      let x = 0, y = 0, bx = 0, by = 0, b = 0;
+      while (bx < xb || by < yb) { if (bx < xb && (by >= yb || bx <= by)) x |= ((r >> b++) & 1) << bx++; if (by < yb && (bx >= xb || by < bx)) y |= ((r >> b++) & 1) << by++; }
+      cell[r] = y * cols + x;
+    }
+    const out = new Uint32Array(n).fill(NONE);
+    for (let j = 0; j < key.length; j++) out[list[key[j]]] = Math.floor(j / per) * per + cell[j % per];
+    return out;
+  }
+  const MAGIC = 0x5054454e, VERSION = 1;
+  const TYPES = { f32: Float32Array, u32: Uint32Array, u8: Uint8Array };
+  const hex = x => (x >>> 0).toString(16).padStart(8, '0');
+  function hash(u) {
+    if (u.byteOffset & 3) u = u.slice();
+    const w = new Uint32Array(u.buffer, u.byteOffset, u.length >> 2), tail = u.length & 3;
+    let a = 0x811c9dc5 ^ u.length, b = 0x9e3779b9;
+    for (let i = 0; i <= w.length; i++) {
+      let x = 0;
+      if (i < w.length) x = w[i]; else if (tail) for (let j = 0; j < tail; j++) x |= u[u.length - tail + j] << (8 * j); else break;
+      a = Math.imul(a ^ x, 0x01000193); b = Math.imul(b ^ x ^ (b >>> 15), 0x5bd1e995);
+    }
+    a = Math.imul(a ^ (a >>> 16), 0x85ebca6b); a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35); a ^= a >>> 16;
+    b = Math.imul(b ^ (b >>> 16), 0x85ebca6b); b = Math.imul(b ^ (b >>> 13), 0xc2b2ae35); b ^= b >>> 16;
+    return hex(a) + hex(b);
+  }
+  const rgb = s => { const m = /^#?([0-9a-f]{6})$/i.exec(String(s).trim()); return m ? parseInt(m[1], 16) : -1; };
+  function pack(T, o) {
+    o = o || {};
+    const L = lim(o), n = T.n, warn = T.warn.slice(), nb = T.nodes;
+    const ly = layouts(T, o);
+    if (ly.left) warn.push(`${ly.left} named layouts past the limit of ${L.layouts}: left out`);
+    const A = {};
+    const lays = ly.list.length ? ly.list : [{ name: 'default', c: [null, null, null] }];
+    if (!ly.list.length) warn.push('no layout (x, y, z): a seeded scatter in a cube (a stand-in, not a layout)');
+    const pos = A.pos = new Float32Array(lays.length * n * 3), boxes = [];
+    let r = (o.seed >>> 0) || 1;
+    const rnd = () => { r ^= r << 13; r ^= r >>> 17; r ^= r << 5; return (r >>> 0) / 4294967296; };
+    lays.forEach((l, li) => {
+      const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+      let empty = 0;
+      for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) {
+        let v = l.c[a] ? l.c[a].v[i] : ly.list.length ? 0 : rnd() * 2 - 1;
+        if (!Number.isFinite(v)) { v = 0; empty++; }
+        pos[(li * n + i) * 3 + a] = v; if (v < lo[a]) lo[a] = v; if (v > hi[a]) hi[a] = v;
+      }
+      if (empty) warn.push(`layout ${l.name}: ${empty} empty coordinates read as 0`);
+      boxes.push({ name: l.name, lo: n ? lo : [0, 0, 0], hi: n ? hi : [0, 0, 0] });
+    });
+    const cc = col(nb, 'color'), cl = A.col = new Uint8Array(4 * n);
+    if (cc) for (let i = 0; i < n; i++) { const c = rgb(cc.v[i]); if (c >= 0) { cl[4 * i] = c >> 16; cl[4 * i + 1] = (c >> 8) & 255; cl[4 * i + 2] = c & 255; cl[4 * i + 3] = 255; } }
+    const wn = o.weight || 'weight', wc = col(T.edges, wn), wk = wc && wc.k === 'f' ? wc.v : null, m = T.m;
+    if (wc && !wk) warn.push(`the links' strength column ${wn} is not all numbers: every link weighs 1`);
+    else if (!wc && o.weight) warn.push(`no links' strength column ${wn}: every link weighs 1`);
+    const ord = wk ? order(wk, m) : Uint32Array.from({ length: m }, (_, i) => i);
+    const e = A.e = new Uint32Array(2 * m), w = A.w = new Float32Array(m);
+    let wlo = Infinity, whi = -Infinity;
+    for (let k = 0; k < m; k++) { const s = ord[k]; e[2 * k] = T.ea[s]; e[2 * k + 1] = T.eb[s]; const v = wk ? wk[s] : 1; w[k] = v; if (Number.isFinite(v)) { if (v < wlo) wlo = v; if (v > whi) whi = v; } }
+    const G = csr(n, e, m);
+    A.ro = G.ro; A.rn = G.rn; A.re = G.re;
+    const pre = T.config && T.config.presets && T.config.lastUsedPreset && T.config.presets[T.config.lastUsedPreset];
+    const want = o.size || (pre && pre.nodeSizeAttribute), sz = want && col(nb, want), sc = sz && sz.k === 'f' ? sz : null;
+    if (want && !sz) warn.push(`no size column ${want}: sizes from the degree`);
+    else if (sz && !sc) warn.push(`the size column ${want} is not all numbers: sizes from the degree`);
+    const size = A.size = new Float32Array(n), val = i => (sc ? sc.v[i] : Math.log1p(degree(G, i)));
+    let slo = Infinity, shi = -Infinity;
+    for (let i = 0; i < n; i++) { const v = val(i); if (Number.isFinite(v)) { if (v < slo) slo = v; if (v > shi) shi = v; } }
+    for (let i = 0; i < n; i++) { const v = val(i); size[i] = !Number.isFinite(v) ? 0 : shi > slo ? (v - slo) / (shi - slo) : 0.5; }
+    const page = Object.assign({ w: 4096, h: 2048, px: 32 }, o.page || {}), cols = page.w / page.px, rows = page.h / page.px;
+    const ic = col(nb, 'image');
+    let pics = null;
+    if (o.pics !== false && (o.pics || (ic && ic.v.some(s => String(s).trim())))) {
+      A.pic = o.pics ? Uint32Array.from(o.pics) : slots(pos, n, i => !!String(ic.v[i]).trim(), { cols, rows });
+      let most = -1; for (let i = 0; i < n; i++) if (A.pic[i] !== NONE && A.pic[i] > most) most = A.pic[i];
+      pics = { w: page.w, h: page.h, px: page.px, per: cols * rows, pages: most < 0 ? 0 : Math.floor(most / (cols * rows)) + 1 };
+    }
+    const special = new Set(['id', '_id', 'name', 'image', 'url', 'color']);
+    const fields = ['id', 'name', 'image', 'url'], src = [nb.cols[0], col(nb, 'name'), ic, col(nb, 'url')], cols2 = [];
+    for (const c of nb.cols.slice(1)) {
+      if (special.has(c.name) || (coord(c.name) && c.k === 'f')) continue;
+      if (c.k === 'f') { const key = 'c' + cols2.length; A[key] = Float32Array.from(c.v); cols2.push({ name: c.name, a: key }); }
+      else { cols2.push({ name: c.name, f: fields.length }); fields.push(c.name); src.push(c); }
+    }
+    const enc = new TextEncoder(), so = A.so = new Uint32Array(fields.length * n + 1);
+    let txt = new Uint8Array(1 << 16), tl = 0;
+    src.forEach((c, f) => {
+      for (let i = 0; i < n; i++) {
+        const s = c ? String(c.v[i]) : '';
+        if (tl + s.length * 3 > txt.length) { const g = new Uint8Array(Math.max(txt.length * 2, tl + s.length * 3)); g.set(txt.subarray(0, tl)); txt = g; }
+        tl += enc.encodeInto(s, txt.subarray(tl)).written;
+        so[f * n + i + 1] = tl;
+      }
+    });
+    A.txt = txt.slice(0, tl);
+    let big = null;
+    if (o.big) { A.big = Uint32Array.from(o.big.at); big = { px: o.big.px | 0, type: String(o.big.type), files: Array.from(o.big.files, Number) }; }
+    const kind = a => (a instanceof Float32Array ? 'f32' : a instanceof Uint32Array ? 'u32' : 'u8');
+    const at = {}; let off = 0;
+    for (const [k, a] of Object.entries(A)) { at[k] = [off, a.length, kind(a)]; off = (off + a.byteLength + 7) & ~7; }
+    const head = { v: VERSION, n, m, layouts: boxes, fields, cols: cols2, weight: wk ? wc.name : null, w: wlo <= whi ? [wlo, whi] : null,
+      size: sc ? sc.name : 'degree', pics, skipped: T.skipped, dup: T.dup, warn, a: at };
+    if (big) head.big = big;
+    let js = enc.encode(JSON.stringify(head));
+    const J = (js.length + 4 + 7) & ~7;
+    const pad = new Uint8Array(J - 4).fill(32); pad.set(js); js = pad;
+    const out = new Uint8Array(20 + js.length + off), dv = new DataView(out.buffer);
+    dv.setUint32(0, MAGIC, true); dv.setUint32(4, VERSION, true); dv.setUint32(16, js.length, true);
+    out.set(js, 20);
+    const D = 20 + js.length;
+    for (const [k, a] of Object.entries(A)) out.set(new Uint8Array(a.buffer, a.byteOffset, a.byteLength), D + at[k][0]);
+    const fp = hash(out.subarray(16));
+    dv.setUint32(8, parseInt(fp.slice(0, 8), 16), true); dv.setUint32(12, parseInt(fp.slice(8), 16), true);
+    return out;
+  }
+  const ARRAYS = { pos: 'f32', col: 'u8', e: 'u32', w: 'f32', ro: 'u32', rn: 'u32', re: 'u32', size: 'f32', pic: 'u32', so: 'u32', txt: 'u8', big: 'u32' };
+  const TAKEN = new Set(['head', 'fp', 'n', 'm', 'bytes', 'sorted', 'layouts', 'layout', 'str', 'id', 'name', 'image', 'url', 'num', 'find', 'bigOf']);
+  const BIG_TYPES = ['image/jpeg', 'image/webp', 'image/png'], BIG_FILE = 256 * 1048576, BIG_ONE = 16 * 1048576;
+  function load(buf, o) {
+    let u = buf instanceof Uint8Array ? buf : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) : new Uint8Array(buf);
+    if (u.byteOffset % 8) u = u.slice();
+    const dv = new DataView(u.buffer, u.byteOffset, u.byteLength);
+    if (u.length < 24 || dv.getUint32(0, true) !== MAGIC) throw new Error('not a network pack');
+    if (dv.getUint32(4, true) > VERSION) throw new Error('a newer network pack: update the app');
+    const fp = hex(dv.getUint32(8, true)) + hex(dv.getUint32(12, true));
+    if (o && o.verify && hash(u.subarray(16)) !== fp) throw new Error('a network pack whose fingerprint does not match its bytes');
+    const J = dv.getUint32(16, true), D = 20 + J;
+    if (D > u.length) throw new Error('a network pack cut short');
+    const bad = why => new Error(`a network pack with a damaged header (${why})`), worn = why => new Error(`a network pack with damaged arrays (${why})`);
+    let head = null;
+    try { head = JSON.parse(new TextDecoder().decode(u.subarray(20, D))); } catch (e) { throw bad('no JSON'); }
+    const int = (x, most) => Number.isInteger(x) && x >= 0 && x <= most, box = b => Array.isArray(b) && b.length === 3 && b.every(Number.isFinite);
+    if (!head || typeof head !== 'object' || !int(head.n, 2147483647) || !int(head.m, 2147483647)) throw bad('its counts');
+    if (D % 8) throw bad('its arrays not 8-byte aligned');
+    const n = head.n, m = head.m, F = head.fields, L = head.layouts, pics = head.pics, C = head.cols;
+    if (!Array.isArray(L) || !L.length || !L.every(l => l && typeof l.name === 'string' && box(l.lo) && box(l.hi))) throw bad('its layouts');
+    if (!Array.isArray(F) || F.length < 4 || !F.every(f => typeof f === 'string')) throw bad('its fields');
+    if (pics != null && !(pics && [pics.w, pics.h, pics.px, pics.per, pics.pages].every(x => int(x, 1 << 30)) && pics.px > 0 && pics.w % pics.px === 0 && pics.h % pics.px === 0 && pics.per === (pics.w / pics.px) * (pics.h / pics.px))) throw bad('its pictures');
+    if (!head.a || typeof head.a !== 'object' || Array.isArray(head.a)) throw bad('its arrays');
+    const BG = head.big;
+    if (BG != null && !(BG && int(BG.px, 1 << 16) && BG.px > 0 && BIG_TYPES.includes(BG.type) && Array.isArray(BG.files) && BG.files.length <= 1024 && BG.files.every(x => int(x, BIG_FILE)))) throw bad('its bundles');
+    const want = { pos: L.length * n * 3, col: 4 * n, e: 2 * m, w: m, ro: n + 1, size: n, pic: n, so: F.length * n + 1, big: 3 * n };
+    const P = { head, fp, n, m, bytes: u.length, sorted: true, layouts: L.map(l => l.name) };
+    for (const [k, v] of Object.entries(head.a)) {
+      const [off, len, t] = Array.isArray(v) ? v : [], T = Object.prototype.hasOwnProperty.call(TYPES, t) ? TYPES[t] : null;
+      if (!/^[a-z][a-z0-9]*$/i.test(k) || TAKEN.has(k) || !T || !int(off, 2 ** 52) || !int(len, 2 ** 52) || off % T.BYTES_PER_ELEMENT) throw bad(`its array ${k}`);
+      if ((ARRAYS[k] && ARRAYS[k] !== t) || (want[k] !== undefined && len !== want[k]) || (/^c\d+$/.test(k) && (t !== 'f32' || len !== n))) throw bad(`its array ${k}: ${t} x ${len}`);
+      if (D + off + len * T.BYTES_PER_ELEMENT > u.length) throw new Error('a network pack cut short');
+      P[k] = new T(u.buffer, u.byteOffset + D + off, len);
+    }
+    for (const k of Object.keys(ARRAYS)) if (!!P[k] !== (k === 'pic' ? !!pics : k === 'big' ? !!BG : true)) throw bad(k === 'pic' ? 'its slots and pictures' : k === 'big' ? 'its bundles\' index' : `no array ${k}`);
+    if (!Array.isArray(C) || !C.every(c => c && typeof c.name === 'string' && (c.a !== undefined ? /^c\d+$/.test(c.a) && P[c.a] : int(c.f, F.length - 1) && c.f >= 4))) throw bad('its columns');
+    const { ro, rn, re, e, so, pic } = P, top = a => { let x = 0; for (let k = 0; k < a.length; k++) if (a[k] > x) x = a[k]; return x; };
+    const rising = a => { let ok = 1; for (let k = 1; k < a.length; k++) ok &= a[k] >= a[k - 1] ? 1 : 0; return ok === 1; };
+    if (rn.length !== ro[n] || re.length !== ro[n] || ro[0] !== 0 || !rising(ro)) throw worn('ro');
+    if ((n && top(rn) >= n) || (m && top(re) >= m)) throw worn('rn, re');
+    if (m && top(e) >= n) throw worn('e');
+    if (so[0] !== 0 || so[so.length - 1] > P.txt.length || !rising(so)) throw worn('so');
+    if (pic) { const most = pics.pages * pics.per; let bad = 0; for (let i = 0; i < n; i++) bad |= pic[i] !== NONE && pic[i] >= most ? 1 : 0; if (bad) throw worn('pic'); }
+    if (P.big) { const g = P.big, fl = BG.files; let bad = 0; for (let i = 0; i < 3 * n; i += 3) { const b = g[i]; bad |= b === NONE ? (g[i + 1] | g[i + 2] ? 1 : 0) : b >= fl.length || !g[i + 2] || g[i + 2] > BIG_ONE || g[i + 1] + g[i + 2] > fl[b] ? 1 : 0; } if (bad) throw worn('big'); }
+    const dec = new TextDecoder();
+    P.layout = l => P.pos.subarray(l * n * 3, (l + 1) * n * 3);
+    P.str = (f, i) => { const k = typeof f === 'number' ? f : F.indexOf(f); return k < 0 ? '' : dec.decode(P.txt.subarray(P.so[k * n + i], P.so[k * n + i + 1])); };
+    P.id = i => P.str(0, i); P.name = i => P.str(1, i); P.image = i => P.str(2, i); P.url = i => P.str(3, i);
+    P.num = (c, i) => { const d = C.find(x => x.name === c); return d && d.a ? P[d.a][i] : NaN; };
+    let ids = null;
+    P.find = id => { if (!ids) { ids = new Map(); for (let i = 0; i < n; i++) ids.set(P.id(i), i); } const i = ids.get(String(id)); return i === undefined ? -1 : i; };
+    P.bigOf = i => (P.big && i >= 0 && i < n && P.big[3 * i] !== NONE ? { b: P.big[3 * i], off: P.big[3 * i + 1], len: P.big[3 * i + 2], type: BG.type } : null);
+    return P;
+  }
+  const SHARP = 30000;
+  const pageFor = count => (count <= SHARP ? { w: 4096, h: 4096, px: 64 } : { w: 4096, h: 2048, px: 32 });
+  function bundles(n, get, o) {
+    o = o || {};
+    const max = Math.min(BIG_FILE, o.max || BIG_FILE), files = [], at = new Uint32Array(3 * n);
+    let cur = null, count = 0, all = 0;
+    for (let i = 0; i < n; i++) {
+      const u = get(i);
+      at[3 * i] = NONE;
+      if (!u || !u.length) continue;
+      if (u.length > BIG_ONE) throw new Error(`node ${i}'s picture is over ${BIG_ONE >> 20} MB`);
+      if (!cur || cur.bytes + u.length > max) files.push(cur = { parts: [], bytes: 0 });
+      at[3 * i] = files.length - 1; at[3 * i + 1] = cur.bytes; at[3 * i + 2] = u.length;
+      cur.parts.push(u); cur.bytes += u.length; count++; all += u.length;
+    }
+    return { px: o.px || 512, type: o.type || 'image/jpeg', files, at, count, bytes: all };
+  }
+  function grid(pos, n, o) {
+    const leaf = Math.max(1, (o && o.leaf) | 0 || 16), most = 2 * Math.ceil(n / Math.max(1, (leaf + 1) >> 1)) + 1;
+    const items = new Uint32Array(n), B = new Float32Array(6 * most), kid = new Uint32Array(most), ia = new Uint32Array(most), ib = new Uint32Array(most);
+    for (let i = 0; i < n; i++) items[i] = i;
+    const kv = new Float32Array(n), key = (q, ax) => pos[3 * items[q] + ax];
+    let count = 0, depth = 0;
+    const build = (a, b, lb, dep) => {
+      const k = count++, o6 = 6 * k;
+      if (dep > depth) depth = dep;
+      ia[k] = a; ib[k] = b;
+      if (b - a <= leaf) {
+        for (let c = 0; c < 3; c++) { B[o6 + c] = Infinity; B[o6 + 3 + c] = -Infinity; }
+        for (let q = a; q < b; q++) for (let c = 0; c < 3; c++) { const v = key(q, c); if (v < B[o6 + c]) B[o6 + c] = v; if (v > B[o6 + 3 + c]) B[o6 + 3 + c] = v; }
+        return k;
+      }
+      const ax = lb[3] - lb[0] >= lb[4] - lb[1] ? (lb[3] - lb[0] >= lb[5] - lb[2] ? 0 : 2) : (lb[4] - lb[1] >= lb[5] - lb[2] ? 1 : 2), mid = (a + b) >> 1;
+      for (let q = a; q < b; q++) kv[q] = pos[3 * items[q] + ax];
+      let lo = a, hi = b - 1;
+      while (lo < hi) {
+        const p = kv[(lo + hi) >> 1];
+        let i = lo, j = hi;
+        while (i <= j) { while (kv[i] < p) i++; while (kv[j] > p) j--; if (i <= j) { const t = items[i], v = kv[i]; items[i] = items[j]; kv[i++] = kv[j]; items[j] = t; kv[j--] = v; } }
+        if (mid <= j) hi = j; else if (mid >= i) lo = i; else break;
+      }
+      const cut = kv[mid], l1 = lb.slice(), l2 = lb.slice();
+      l1[3 + ax] = cut; l2[ax] = cut;
+      build(a, mid, l1, dep + 1);
+      const r = kid[k] = build(mid, b, l2, dep + 1);
+      for (let c = 0; c < 3; c++) { B[o6 + c] = Math.min(B[6 * (k + 1) + c], B[6 * r + c]); B[o6 + 3 + c] = Math.max(B[6 * (k + 1) + 3 + c], B[6 * r + 3 + c]); }
+      return k;
+    };
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { const v = pos[3 * i + c]; if (v < lo[c]) lo[c] = v; if (v > hi[c]) hi[c] = v; }
+    if (!n) for (let c = 0; c < 3; c++) { lo[c] = 0; hi[c] = 0; }
+    if (n) build(0, n, lo.concat(hi), 0);
+    const big = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) || 1;
+    const stack = new Uint32Array(2 * depth + 8), stT = new Float64Array(2 * depth + 8), res = { i: -1, d: 0, t: 0 };
+    let T0 = 0, T1 = 0;
+    const slab = (l, h, o, d) => { if (d === 0) { if (o < l || o > h) T1 = -1; return; } let ta = (l - o) / d, tb = (h - o) / d; if (ta > tb) { const t = ta; ta = tb; tb = t; } if (ta > T0) T0 = ta; if (tb < T1) T1 = tb; };
+    const enter = (k, ox, oy, oz, dx, dy, dz, R) => { const b = 6 * k; T0 = 0; T1 = Infinity; slab(B[b] - R, B[b + 3] + R, ox, dx); slab(B[b + 1] - R, B[b + 4] + R, oy, dy); slab(B[b + 2] - R, B[b + 5] + R, oz, dz); return T0 <= T1 ? T0 : Infinity; };
+    const gap = (v, l, h) => (v < l ? l - v : v > h ? v - h : 0);
+    const away = (k, x, y, z) => { const b = 6 * k, gx = gap(x, B[b], B[b + 3]), gy = gap(y, B[b + 1], B[b + 4]), gz = gap(z, B[b + 2], B[b + 5]); return gx * gx + gy * gy + gz * gz; };
+    function near(x, y, z, r) {
+      res.i = -1; res.d = Infinity;
+      const r2 = r * r;
+      let sp = 0;
+      if (n && away(0, x, y, z) <= r2) { stack[0] = 0; stT[0] = away(0, x, y, z); sp = 1; }
+      while (sp) {
+        let k = stack[--sp];
+        if (stT[sp] > (res.i < 0 ? r2 : res.d)) continue;
+        for (;;) {
+          const lim = res.i < 0 ? r2 : res.d, c = kid[k];
+          if (!c) {
+            for (let q = ia[k], e = ib[k]; q < e; q++) {
+              const p = items[q], ddx = pos[3 * p] - x, ddy = pos[3 * p + 1] - y, ddz = pos[3 * p + 2] - z, d2 = ddx * ddx + ddy * ddy + ddz * ddz;
+              if (d2 <= r2 && (d2 < res.d || (d2 === res.d && p < res.i))) { res.d = d2; res.i = p; }
+            }
+            break;
+          }
+          const da = away(k + 1, x, y, z), db = away(c, x, y, z), nk = da <= db ? k + 1 : c, fk = da <= db ? c : k + 1, nd = Math.min(da, db), fd = Math.max(da, db);
+          if (fd <= lim) { stack[sp] = fk; stT[sp++] = fd; }
+          if (nd > lim) break;
+          k = nk;
+        }
+      }
+      res.d = res.i < 0 ? Infinity : Math.sqrt(res.d);
+      return res;
+    }
+    function ray(ox, oy, oz, dx, dy, dz, r) {
+      res.i = -1; res.t = Infinity;
+      if (!n) return res;
+      const r2 = r * r, R = r + 1e-9 * (r + big + Math.abs(ox) + Math.abs(oy) + Math.abs(oz));
+      let sp = 0;
+      const t0 = enter(0, ox, oy, oz, dx, dy, dz, R);
+      if (t0 < Infinity) { stack[0] = 0; stT[0] = t0; sp = 1; }
+      while (sp) {
+        let k = stack[--sp];
+        if (stT[sp] > res.t) continue;
+        for (;;) {
+          const c = kid[k];
+          if (!c) {
+            for (let q = ia[k], e = ib[k]; q < e; q++) {
+              const p = items[q], px = pos[3 * p] - ox, py = pos[3 * p + 1] - oy, pz = pos[3 * p + 2] - oz;
+              const tp = px * dx + py * dy + pz * dz, d2 = px * px + py * py + pz * pz - tp * tp;
+              if (d2 > r2) continue;
+              const h = Math.sqrt(r2 - d2);
+              if (tp + h < 0) continue;
+              const tt = Math.max(0, tp - h);
+              if (tt < res.t || (tt === res.t && p < res.i)) { res.t = tt; res.i = p; }
+            }
+            break;
+          }
+          const ta = enter(k + 1, ox, oy, oz, dx, dy, dz, R), tb = enter(c, ox, oy, oz, dx, dy, dz, R);
+          const nk = ta <= tb ? k + 1 : c, fk = ta <= tb ? c : k + 1, nt = Math.min(ta, tb), ft = Math.max(ta, tb);
+          if (ft < Infinity && ft <= res.t) { stack[sp] = fk; stT[sp++] = ft; }
+          if (nt === Infinity || nt > res.t) break;
+          k = nk;
+        }
+      }
+      return res;
+    }
+    return { n, lo, hi, leaf, boxes: count, depth, near, ray, bytes: items.byteLength + B.byteLength + kid.byteLength + ia.byteLength + ib.byteLength };
+  }
+  return { LIMITS, NONE, f32, tsv, tables, write, layouts, csr, degree, bfs, path, components, order, keep, strongest, top,
+    selLinks, slots, pack, load, hash, grid, bundles, pageFor, SHARP };
+})();
 // three.js r128's own add-ons (three@0.128.0, examples/js; MIT, as three.min.js: three.LICENSE.txt), and r133's
 // KTX2Loader and WorkerPool (three@0.133.0, examples/js: the KTX2 textures; MIT likewise), unchanged, and
 // fflate 0.6.9 (MIT, Arjun Barrett, https://github.com/101arrowz/fflate), which the FBX loader needs to unpack
@@ -4182,6 +4657,289 @@ function updateLight(xr) {
   if (xr) K.U.uPx.value = XR.viewH * 0.5 * XR.R;
   else K.U.uPx.value = GL.renderer.getDrawingBufferSize(_v2).y * 0.5;
 }
+const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 18 };
+const NETD = (() => {
+  const NONE = 0xffffffff;
+  const CAPS = new WeakMap();
+  function caps(r) {
+    if (CAPS.has(r)) return CAPS.get(r);
+    const gl = r.getContext(), has = n => !!gl.getExtension(n), pt = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE);
+    const c = { etc2: has('WEBGL_compressed_texture_etc'), etc1: has('WEBGL_compressed_texture_etc1'), astc: has('WEBGL_compressed_texture_astc'),
+      bc: has('WEBGL_compressed_texture_s3tc'), maxPt: pt && pt[1] ? pt[1] : 64 };
+    CAPS.set(r, c);
+    return c;
+  }
+  const target = c => (c.etc2 ? { tf: 0, gl: 37492 } : c.etc1 ? { tf: 0, gl: 36196 } : c.astc ? { tf: 10, gl: 37808 } : c.bc ? { tf: 2, gl: 33776 } : null);
+  const SRC = `let M = null, ready = null;
+onmessage = async e => {
+  const d = e.data;
+  if (d.init) { ready = new Promise((res, rej) => { try { importScripts(d.js); const m = { wasmBinary: d.wasm, onRuntimeInitialized: () => res(m) }; BASIS(m); } catch (err) { rej(err); } }).then(m => { m.initializeBasis(); M = m; }); ready.catch(() => {}); return; }
+  try { await ready; } catch (err) { postMessage({ id: d.id, ok: false, fatal: true, err: 'the transcoder could not start: ' + ((err && err.message) || err) }); return; }
+  const f = new M.KTX2File(new Uint8Array(d.bytes)), out = [];
+  try {
+    if (!f.isValid() || !f.startTranscoding()) throw new Error('not a picture page it can read');
+    for (let L = 0; L < f.getLevels(); L++) {
+      const li = f.getImageLevelInfo(L, 0, 0), dst = new Uint8Array(f.getImageTranscodedSizeInBytes(L, 0, 0, d.tf));
+      if (!f.transcodeImage(dst, L, 0, 0, d.tf, 0, -1, -1)) throw new Error('its level ' + L + ' could not be transcoded');
+      out.push({ width: li.origWidth, height: li.origHeight, data: dst });
+    }
+    postMessage({ id: d.id, ok: true, w: f.getWidth(), h: f.getHeight(), levels: out }, out.map(x => x.data.buffer));
+  } catch (err) { postMessage({ id: d.id, ok: false, err: String((err && err.message) || err) }); } finally { f.close(); f.delete(); }
+};`;
+  function reader(base) {
+    let w = null, url = '', id = 0, ready = null, closed = false, broken = '';
+    const wait = new Map(), fail = why => { for (const [, k] of wait) k.rej(new Error(why)); wait.clear(); };
+    const stop = why => { broken = broken || why; if (w) w.terminate(); if (url) URL.revokeObjectURL(url); w = null; url = ''; fail(broken); };
+    const start = () => fetch(base + 'basis_transcoder.wasm').then(r => { if (!r.ok) throw new Error('the transcoder could not be fetched (HTTP ' + r.status + ')'); return r.arrayBuffer(); }).then(wasm => {
+      if (closed) throw new Error('closed');
+      url = URL.createObjectURL(new Blob([SRC], { type: 'text/javascript' }));
+      w = new Worker(url);
+      w.onmessage = e => { const k = wait.get(e.data.id); wait.delete(e.data.id); if (e.data.fatal) stop(e.data.err); if (k) { if (e.data.ok) k.res(e.data); else k.rej(new Error(e.data.err)); } };
+      w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); stop('the picture reader stopped'); };
+      w.postMessage({ init: true, js: new URL(base + 'basis_transcoder.js', location.href).href, wasm }, [wasm]);
+    }).catch(e => { stop(String((e && e.message) || e)); throw e; });
+    return {
+      run: (bytes, tf) => (broken ? Promise.reject(new Error(broken)) : (ready = ready || start()).then(() => new Promise((res, rej) => {
+        if (!w) { rej(new Error(broken || 'closed')); return; }
+        const i = ++id; wait.set(i, { res, rej }); w.postMessage({ id: i, bytes, tf }, [bytes]);
+      }))),
+      broken: () => broken,
+      close() { closed = true; stop('closed'); },
+    };
+  }
+  const HEAD = `
+attribute vec3 aTo; attribute vec4 aCol; attribute float aSize, aPic;
+uniform float uMix, uHalfH, uFit, uMaxPt, uK; uniform vec2 uNode; uniform vec3 uCol;
+varying vec3 vC;
+float netPx(vec4 mv) { return clamp(uK * mix(uNode.x, uNode.y, aSize) / uFit * length(modelViewMatrix[0].xyz) * uHalfH * projectionMatrix[1][1] / max(-mv.z, 1e-4), 1.0, uMaxPt); }
+vec4 netMv() { vC = aCol.a > 0.5 ? aCol.rgb : uCol; return modelViewMatrix * vec4(mix(position, aTo, uMix), 1.0); }
+`;
+  const PIC_V = HEAD + `
+uniform float uLodMax, uCellPx; uniform vec2 uGrid;
+varying vec2 vCell; varying float vBias, vIn;
+void main() {
+  vec4 mv = netMv(); gl_Position = projectionMatrix * mv;
+  float px = netPx(mv); gl_PointSize = px;
+  vCell = vec2(mod(aPic, uGrid.x), floor(aPic / uGrid.x));
+  float lod = log2(uCellPx / px);
+  vBias = min(0.0, uLodMax - lod);
+  vIn = 0.5 * exp2(clamp(ceil(lod), 0.0, uLodMax)) / uCellPx;
+}`;
+  const PIC_F = `uniform sampler2D uMap; uniform vec2 uGrid; varying vec2 vCell; varying float vBias, vIn;
+void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_FragColor = vec4(texture2D(uMap, (vCell + pc) / uGrid, vBias).rgb, 1.0); }`;
+  const DOT_V = HEAD + `void main() { vec4 mv = netMv(); gl_Position = projectionMatrix * mv; gl_PointSize = netPx(mv); }`;
+  const DISC_F = `varying vec3 vC; void main() { vec2 c = gl_PointCoord - 0.5; float d = dot(c, c); if (d > 0.25) discard; gl_FragColor = vec4(vC * (1.0 - 0.9 * d), 1.0); }`;
+  const GLOW_F = `uniform float uA; varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(mix(vC, vec3(1.0), 0.45), pow(max(0.0, 1.0 - d), 1.5) * uA); }`;
+  const LINE_V = HEAD + `void main() { gl_Position = projectionMatrix * netMv(); }`;
+  const LINE_F = `uniform float uA; varying vec3 vC; void main() { gl_FragColor = vec4(vC, uA); }`;
+  function make(P, o) {
+    o = o || {};
+    const T = THREE, n = P.n, r = o.renderer || (typeof GL !== 'undefined' && GL.renderer) || null;
+    const B = Object.assign({}, typeof DRAW === 'object' ? DRAW : {}, o.budget || {});
+    const cap = r ? caps(r) : { maxPt: 64 }, pics = P.pic && P.head.pics && P.head.pics.pages ? P.head.pics : null;
+    const tgt = (o.look || 'pictures') === 'pictures' && pics && o.pages ? target(cap) : null;
+    const lodMax = pics ? Math.max(0, Math.log2(pics.px / 4)) : 0;
+    const ord = new Uint32Array(n), at = new Uint32Array(n), pages = [];
+    let k = 0;
+    if (pics) {
+      const cnt = new Uint32Array(pics.pages + 1), pg = i => (P.pic[i] === NONE ? pics.pages : Math.floor(P.pic[i] / pics.per));
+      for (let i = 0; i < n; i++) cnt[pg(i)]++;
+      const st = new Uint32Array(pics.pages + 2);
+      for (let p = 0; p <= pics.pages; p++) st[p + 1] = st[p] + cnt[p];
+      const fill = st.slice(0, pics.pages + 1);
+      for (let i = 0; i < n; i++) { const s = fill[pg(i)]++; ord[s] = i; at[i] = s; }
+      for (let p = 0; p < pics.pages; p++) pages.push({ p, start: st[p], count: cnt[p], c: new Float32Array(3), tex: null, ready: null, state: 0 });
+      k = st[pics.pages];
+    } else for (let i = 0; i < n; i++) { ord[i] = i; at[i] = i; }
+    if (!tgt) { pages.length = 0; k = 0; }
+    const rest = { start: k, count: n - k };
+    const posA = new Float32Array(3 * n), toA = new Float32Array(3 * n), colA = new Uint8Array(4 * n), sizeA = new Float32Array(n), picA = new Float32Array(n);
+    const lay = l => P.layout(Math.max(0, Math.min(P.layouts.length - 1, l | 0)));
+    const put = (dst, l) => { const s = lay(l); for (let j = 0; j < n; j++) { const i = ord[j]; dst[3 * j] = s[3 * i]; dst[3 * j + 1] = s[3 * i + 1]; dst[3 * j + 2] = s[3 * i + 2]; } };
+    let cur = Math.max(0, Math.min(P.layouts.length - 1, o.layout | 0));
+    put(posA, cur); toA.set(posA);
+    for (let j = 0; j < n; j++) { const i = ord[j]; colA.set(P.col.subarray(4 * i, 4 * i + 4), 4 * j); sizeA[j] = P.size[i]; picA[j] = pics && P.pic[i] !== NONE ? P.pic[i] % pics.per : -1; }
+    const aPos = new T.BufferAttribute(posA, 3), aTo = new T.BufferAttribute(toA, 3), aCol = new T.BufferAttribute(colA, 4, true), aSize = new T.BufferAttribute(sizeA, 1), aPic = new T.BufferAttribute(picA, 1);
+    const geo = (start, count, index) => {
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', aPos); g.setAttribute('aTo', aTo); g.setAttribute('aCol', aCol); g.setAttribute('aSize', aSize); g.setAttribute('aPic', aPic);
+      if (index) g.setIndex(new T.BufferAttribute(index, 1));
+      g.setDrawRange(start, count);
+      return g;
+    };
+    const col = o.color ? new T.Color(o.color) : new T.Color(0.55, 0.72, 1.0), nodeD = o.node || [0.006, 0.02];
+    const U = { uMix: { value: 0 }, uHalfH: { value: 400 }, uFit: { value: 1 }, uMaxPt: { value: cap.maxPt }, uNode: { value: new T.Vector2(nodeD[0], nodeD[1]) }, uCol: { value: col } };
+    const mat = (vs, fs, more, look) => new T.ShaderMaterial(Object.assign({ uniforms: Object.assign({}, U, more), vertexShader: vs, fragmentShader: fs }, look || {}));
+    const add = { transparent: true, depthWrite: false, blending: T.AdditiveBlending };
+    const disc = mat(DOT_V, DISC_F, { uK: { value: 1 } });
+    const lineA = { value: o.linkA === undefined ? 0.08 : o.linkA };
+    const lineM = mat(LINE_V, LINE_F, { uK: { value: 1 }, uA: lineA }, add), selM = mat(LINE_V, LINE_F, { uK: { value: 1 }, uA: { value: 0.6 } }, add);
+    const glowM = mat(DOT_V, GLOW_F, { uK: { value: 2.4 }, uA: { value: 0.75 } }, add), markM = mat(DOT_V, GLOW_F, { uK: { value: 3.6 }, uA: { value: 1 } }, add);
+    const group = new T.Group(), inner = new T.Group();
+    group.name = o.name || 'net'; group.add(inner);
+    const obj = (g, m, ro) => { const x = new T.Points(g, m); x.frustumCulled = false; x.renderOrder = ro || 0; inner.add(x); return x; };
+    const base = o.order | 0;
+    for (const pg of pages) { pg.obj = obj(geo(pg.start, pg.count), disc, base + pg.p); pg.mat = null; }
+    const glowAll = o.look === 'glow' ? mat(DOT_V, GLOW_F, { uK: { value: 1.6 }, uA: { value: o.glowA === undefined ? 0.8 : o.glowA } }, add) : null;
+    const restObj = rest.count ? obj(geo(rest.start, rest.count), glowAll || disc, base + pages.length) : null;
+    const LM = Math.min(P.m, B.linksMax), li = new Uint32Array(2 * LM);
+    for (let e = 0; e < LM; e++) { li[2 * e] = at[P.e[2 * e]]; li[2 * e + 1] = at[P.e[2 * e + 1]]; }
+    const linkG = geo(0, 0, li), linkO = new T.LineSegments(linkG, lineM);
+    linkO.frustumCulled = false; inner.add(linkO);
+    let drawn = 0;
+    const links = kk => { drawn = Math.max(0, Math.min(LM, kk === undefined ? B.links : kk | 0)); linkG.setDrawRange(0, 2 * drawn); linkO.visible = drawn > 0; return drawn; };
+    links(o.links);
+    const SL = Math.max(0, B.sel | 0), si = new Uint32Array(2 * SL), ni = new Uint32Array(Math.max(1, SL));
+    const selG = geo(0, 0, si), selO = new T.LineSegments(selG, selM); selO.frustumCulled = false; selO.visible = false; inner.add(selO);
+    const nbG = new T.BufferGeometry(); nbG.setAttribute('position', aPos); nbG.setAttribute('aTo', aTo); nbG.setAttribute('aCol', aCol); nbG.setAttribute('aSize', aSize); nbG.setIndex(new T.BufferAttribute(ni, 1)); nbG.setDrawRange(0, 0);
+    const nbO = obj(nbG, glowM, 0); nbO.visible = false;
+    const MK = 16, mp = new Float32Array(3 * MK), mc = new Uint8Array(4 * MK), ms = new Float32Array(MK), mk = new T.BufferGeometry();
+    mk.setAttribute('position', new T.BufferAttribute(mp, 3)); mk.setAttribute('aTo', mk.attributes.position); mk.setAttribute('aCol', new T.BufferAttribute(mc, 4, true)); mk.setAttribute('aSize', new T.BufferAttribute(ms, 1));
+    const mkO = obj(mk, markM, 0); mkO.visible = false;
+    let sel = [], hov = -1, hovT = -1, glide = null, dead = false;
+    const grids = [], gridOf = l => grids[l] || (grids[l] = NETK.grid(P.layout(l), n));
+    gridOf(cur);
+    const fit = l => { const b = P.head.layouts[l], e = Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) || 1, s = (o.size || 1) / e; return { s, c: [0, 1, 2].map(a => (b.lo[a] + b.hi[a]) / 2) }; };
+    const place = (f, g, x) => {
+      const s = f.s + (g.s - f.s) * x;
+      inner.scale.setScalar(s); inner.position.set(-(f.c[0] + (g.c[0] - f.c[0]) * x) * s, -(f.c[1] + (g.c[1] - f.c[1]) * x) * s, -(f.c[2] + (g.c[2] - f.c[2]) * x) * s); U.uFit.value = s;
+    };
+    let F = fit(cur);
+    place(F, F, 0);
+    const mark1 = (i, j, x) => { const s = at[i]; for (let a = 0; a < 3; a++) mp[3 * j + a] = posA[3 * s + a] + (toA[3 * s + a] - posA[3 * s + a]) * x; for (let a = 0; a < 4; a++) mc[4 * j + a] = colA[4 * s + a]; ms[j] = sizeA[s]; };
+    const marks = () => {
+      const x = U.uMix.value;
+      let j = 0;
+      for (let q = 0; q < sel.length && j < MK - 1; q++) mark1(sel[q], j++, x);
+      if (hov >= 0) mark1(hov, j++, x);
+      mk.attributes.position.needsUpdate = true; mk.attributes.aCol.needsUpdate = true; mk.attributes.aSize.needsUpdate = true;
+      mk.setDrawRange(0, j); mkO.visible = j > 0;
+    };
+    function select(list) {
+      sel = Array.from(list || []).filter(i => i >= 0 && i < n);
+      const E = sel.length ? NETK.selLinks(P, sel, SL) : new Uint32Array(0), lit = new Set(), mine = new Set(sel);
+      for (let e = 0; e < E.length; e++) {
+        const a = P.e[2 * E[e]], b = P.e[2 * E[e] + 1];
+        si[2 * e] = at[a]; si[2 * e + 1] = at[b];
+        if (!mine.has(a)) lit.add(a); if (!mine.has(b)) lit.add(b);
+      }
+      let j = 0; for (const i of lit) { if (j >= ni.length) break; ni[j++] = at[i]; }
+      selG.index.needsUpdate = true; selG.setDrawRange(0, 2 * E.length); selO.visible = E.length > 0;
+      nbG.index.needsUpdate = true; nbG.setDrawRange(0, j); nbO.visible = j > 0;
+      marks();
+      return { nodes: sel.length + j, links: E.length };
+    }
+    const M4 = new T.Matrix4(), V1 = new T.Vector3(), V2 = new T.Vector3();
+    function pick(origin, dir, rr) {
+      if (glide || dead) return -1;
+      inner.updateWorldMatrix(true, false);
+      M4.copy(inner.matrixWorld).invert();
+      V1.copy(origin).applyMatrix4(M4); V2.copy(origin).add(dir).applyMatrix4(M4).sub(V1);
+      const k2 = V2.length() / (dir.length() || 1); V2.normalize();
+      return gridOf(cur).ray(V1.x, V1.y, V1.z, V2.x, V2.y, V2.z, rr === undefined ? nodeD[1] * 0.75 / U.uFit.value : rr * k2).i;
+    }
+    function hover(origin, dir, now, rr) {
+      if (glide) { if (hov >= 0) { hov = -1; marks(); } return -1; }
+      if (hovT >= 0 && now - hovT < 0.1) return hov;
+      hovT = now;
+      const h = origin ? pick(origin, dir, rr) : -1;
+      if (h !== hov) { hov = h; marks(); }
+      return hov;
+    }
+    function hoverAt(i) { const h = !glide && !dead && Number.isInteger(i) && i >= 0 && i < n ? i : -1; if (h !== hov) { hov = h; marks(); } return hov; }
+    function layout(l, now, secs) {
+      l = Math.max(0, Math.min(P.layouts.length - 1, l | 0));
+      let from = F;
+      if (glide) {
+        const x = U.uMix.value, g = glide;
+        for (let j = 0; j < 3 * n; j++) posA[j] += (toA[j] - posA[j]) * x;
+        aPos.needsUpdate = true;
+        from = { s: g.from.s + (g.to.s - g.from.s) * x, c: [0, 1, 2].map(a => g.from.c[a] + (g.to.c[a] - g.from.c[a]) * x) };
+      }
+      put(toA, l); aTo.needsUpdate = true; U.uMix.value = 0;
+      const G = fit(l);
+      gridOf(l);
+      glide = { from, to: G, l, t0: now || 0, secs: secs === undefined ? 1.5 : secs };
+      F = G; cur = l; hov = -1;
+      marks();
+      if (!(glide.secs > 0)) step(glide.t0 + 1);
+    }
+    function step(now) {
+      const g = glide, x = Math.min(1, Math.max(0, (now - g.t0) / g.secs)), e = x * x * (3 - 2 * x);
+      U.uMix.value = e; place(g.from, g.to, e);
+      if (x >= 1) { posA.set(toA); aPos.needsUpdate = true; U.uMix.value = 0; glide = null; place(g.to, g.to, 0); }
+      if (sel.length || hov >= 0 || mkO.visible) marks();
+    }
+    const rd = tgt && typeof Worker === 'function' && typeof WebAssembly === 'object' ? reader(o.basis || 'basis/') : null;
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    let camL = null, queue = [];
+    const near = () => { let best = -1, bd = Infinity; for (const pg of pages) if (pg.state === 0) { const d = camL ? (pg.c[0] - camL.x) ** 2 + (pg.c[1] - camL.y) ** 2 + (pg.c[2] - camL.z) ** 2 : pg.p; if (d < bd) { bd = d; best = pg.p; } } return best < 0 ? null : pages[best]; };
+    const src = i => (typeof o.pages === 'function' ? o.pages(i) : o.pages[i]);
+    const bytesOf = s => Promise.resolve(s).then(v => (typeof v === 'string' ? fetch(v, { cache: 'no-cache', signal: ctl ? ctl.signal : undefined }).then(x => { if (!x.ok) throw new Error('HTTP ' + x.status); return x.arrayBuffer(); }) : v instanceof ArrayBuffer ? v.slice(0) : new Uint8Array(v).slice().buffer));
+    let loaded = 0, read = 0, failed = 0, why = '', held = 0, kick = null;
+    const ready = !rd ? Promise.resolve({ read: 0, failed: 0, why: '' }) : new Promise(go => { kick = go; }).then(async () => {
+      for (let pg; !dead && (pg = near());) {
+        pg.state = 1;
+        try { const m = await rd.run(await bytesOf(src(pg.p)), tgt.tf); if (!dead) { m.bytes = m.levels.reduce((a, L) => a + L.data.byteLength, 0); held += m.bytes; queue.push([pg, m]); read++; } }
+        catch (e) {
+          pg.state = 3; failed++; why = String((e && e.message) || e);
+          const all = rd.broken();
+          if (all) for (const q of pages) if (q.state === 0) { q.state = 3; failed++; }
+          if (!dead) console.warn(all ? `network picture pages not loaded (${failed} of ${pages.length}): ${why}` : `network picture page ${pg.p} not loaded: ${why}`);
+        }
+      }
+      rd.close();
+      return { read, failed, why };
+    });
+    const centres = () => { for (const pg of pages) { pg.c.fill(0); for (let j = pg.start; j < pg.start + pg.count; j++) for (let a = 0; a < 3; a++) pg.c[a] += toA[3 * j + a]; for (let a = 0; a < 3; a++) pg.c[a] /= Math.max(1, pg.count); } };
+    centres();
+    const rank = new Int32Array(pages.length), dist = new Float64Array(pages.length), V0 = new T.Vector2();
+    let lastL = cur;
+    function update(now, camera) {
+      if (dead) return;
+      if (glide) step(now);
+      if (lastL !== cur && !glide) { centres(); lastL = cur; }
+      const xs = r && r.xr && r.xr.isPresenting && r.xr.getSession && r.xr.getSession(), bl = xs && xs.renderState && xs.renderState.baseLayer;
+      if (r) U.uHalfH.value = 0.5 * (bl && bl.framebufferHeight ? bl.framebufferHeight : r.getDrawingBufferSize(V0).y);
+      const q = queue.shift();
+      if (q) {
+        const [pg, m] = q, tex = new T.CompressedTexture(m.levels, m.w, m.h, tgt.gl);
+        tex.minFilter = T.LinearMipmapLinearFilter; tex.magFilter = T.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+        tex.onUpdate = () => { tex.mipmaps = []; tex.onUpdate = null; held -= m.bytes; };
+        pg.tex = tex; pg.state = 2; loaded++;
+        pg.mat = mat(PIC_V, PIC_F, { uK: { value: 1 }, uMap: { value: tex }, uLodMax: { value: lodMax }, uCellPx: { value: pics.px }, uGrid: { value: new T.Vector2(pics.w / pics.px, pics.h / pics.px) } });
+        pg.obj.material = pg.mat;
+      }
+      if (camera && pages.length) {
+        inner.updateWorldMatrix(true, false);
+        const e = camera.matrixWorld.elements;
+        camL = (camL || new T.Vector3()).set(e[12], e[13], e[14]).applyMatrix4(M4.copy(inner.matrixWorld).invert());
+        for (let p = 0; p < pages.length; p++) { const c = pages[p].c; dist[p] = (c[0] - camL.x) ** 2 + (c[1] - camL.y) ** 2 + (c[2] - camL.z) ** 2; rank[p] = p; }
+        for (let a = 1; a < pages.length; a++) { const v = rank[a]; let b = a - 1; while (b >= 0 && dist[rank[b]] > dist[v]) { rank[b + 1] = rank[b]; b--; } rank[b + 1] = v; }
+        for (let p = 0; p < pages.length; p++) pages[rank[p]].obj.renderOrder = base + p;
+      }
+      if (kick) { const k = kick; kick = null; k(); }
+    }
+    const draws = () => pages.length + (restObj ? 1 : 0) + (linkO.visible ? 1 : 0) + (selO.visible ? 1 : 0) + (nbO.visible ? 1 : 0) + (mkO.visible ? 1 : 0);
+    const mode = () => (tgt && !(pages.length && failed === pages.length) ? 'pictures' : glowAll ? 'glow' : 'discs');
+    const stats = () => ({ nodes: n, pictures: mode() === 'pictures' ? n - rest.count : 0, pages: pages.length, loaded, failed, why, held, links: drawn, sel: selG.drawRange.count / 2, lit: nbG.drawRange.count, draws: draws(), mode: mode(), maxPt: cap.maxPt });
+    const over = () => { const s = stats(), out = []; if (s.nodes > B.points) out.push(`points ${s.nodes} > ${B.points}`); if (s.pictures > B.pictures) out.push(`pictures ${s.pictures} > ${B.pictures}`); if (s.links > B.links) out.push(`links ${s.links} > ${B.links}`); if (s.draws > B.draws) out.push(`draws ${s.draws} > ${B.draws}`); return out; };
+    function dispose() {
+      dead = true;
+      if (ctl) ctl.abort();
+      if (rd) rd.close();
+      if (kick) { const k = kick; kick = null; k(); }
+      held = 0;
+      inner.traverse(x => { if (x.geometry) x.geometry.dispose(); });
+      for (const m of [disc, lineM, selM, glowM, markM, glowAll]) if (m) m.dispose();
+      for (const pg of pages) { if (pg.tex) pg.tex.dispose(); if (pg.mat) pg.mat.dispose(); }
+      queue = [];
+      if (group.parent) group.parent.remove(group);
+    }
+    return { group, inner, P, update, layout, links, select, pick, hover, hoverAt, stats, over, ready, dispose, mode, at: i => at[i], layoutNow: () => cur, gliding: () => !!glide };
+  }
+  return { make, caps, target, NONE };
+})();
 const NARRATION_SYNC = [[0, 0], [5, 5]];
 function storyT(t) {
   const W = NARRATION_SYNC;
@@ -4621,7 +5379,7 @@ function openScene(name, how, again) {
   Object.assign(STU, { scene: name, listing: name ? 'loading' : 'none', files: [], fileMap: new Map(), saved: '', savedAt: 0, savedBy: '', layoutAt: 0,
     bad: 0, badTex: 0, badPlay: 0, badSeq: 0, badSend: 0, badStream: 0, sxp: null, stp: null, qprev: null, qsel: -1, note: '', saveNote: '', saving: false, draft: null, sel: '', hover: '', pick: null, txp: null, plp: null, write: how !== 'room', fresh: how === 'fresh', t0: performance.now(), loadAsk: 0, upNote: '',
     settings: normSettings(), lockSaid: null, story: null });
-  STU.seen.clear(); UNDO.length = 0; STU.qr.clear(); STU.qOwn.clear(); STU.pr.clear(); STU.prOwn.clear(); STU.sw.clear(); STU.nr.clear(); SENDS.hov.clear(); STU.prp = null; PRESS.try.clear(); PRESS.hv.clear(); PRESS.last.clear(); PRESS.mine.clear(); SEQ.opened = -1; SEQ.t0 = 0;
+  STU.seen.clear(); UNDO.length = 0; STU.qr.clear(); STU.qOwn.clear(); STU.pr.clear(); STU.prOwn.clear(); STU.sw.clear(); STU.nr.clear(); STU.wr.clear(); DN.own.clear(); SENDS.hov.clear(); STU.prp = null; PRESS.try.clear(); PRESS.hv.clear(); PRESS.last.clear(); PRESS.mine.clear(); SEQ.opened = -1; SEQ.t0 = 0;
   FROM.gen++; Object.assign(FROM, { open: false, scene: '', files: null, pv: null, loading: false, busy: '', note: '', orig: false });
   if (name && how !== 'room' && !atStation()) store.set(lastKey(), name);
   if (name) loadScene();
@@ -4689,7 +5447,7 @@ async function refreshFiles(changed) {
   } catch (e) {   }
   dirty();
 }
-const LIMITS = { o: 300, c: 100, s: 60, x: 100, g: 50, p: 200, e: 100, v: 20, d: 50, q: 50, n: 2, k: 20 };
+const LIMITS = { o: 300, c: 100, s: 60, x: 100, g: 50, p: 200, e: 100, v: 20, d: 50, q: 50, n: 2, k: 20, w: NETK.LIMITS.nets };
 function readLayout(j) {
   const out = { items: [], bad: 0, texBad: 0, playBad: 0, seqBad: 0, sendBad: 0, streamBad: 0, at: 0, by: '', settings: normSettings() };
   if (!j || typeof j !== 'object') return out;
@@ -4700,7 +5458,7 @@ function readLayout(j) {
   if (S) out.settings = S; else out.bad++;
   const ids = new Set();
   let keys = 0, ppts = 0, evs = 0, streams = 0;
-  for (const [kind, list] of [['o', j.objects], ['c', j.cubes], ['s', j.sounds], ['x', j.cuts], ['g', j.groups], ['p', j.shapes], ['e', j.empties], ['v', j.screens], ['d', j.paintings], ['q', j.sequences], ['n', j.networks], ['k', j.links]]) {
+  for (const [kind, list] of [['o', j.objects], ['c', j.cubes], ['s', j.sounds], ['x', j.cuts], ['g', j.groups], ['p', j.shapes], ['e', j.empties], ['v', j.screens], ['d', j.paintings], ['q', j.sequences], ['n', j.networks], ['k', j.links], ['w', j.datanets]]) {
     if (list === undefined) continue;
     if (!Array.isArray(list)) { out.bad++; continue; }
     let n = 0;
@@ -4759,6 +5517,7 @@ function layoutOut() {
   if (P.some(it => it.kind === 'd')) L.paintings = P.filter(it => it.kind === 'd').map(it => Object.assign({ id: it.id }, it.rec));
   if (P.some(it => it.kind === 'v')) L.screens = P.filter(it => it.kind === 'v').map(it => { const r = Object.assign({ id: it.id }, it.rec); delete r.play; return r; });
   if (P.some(it => it.kind === 'k')) L.links = list('k');
+  if (P.some(it => it.kind === 'w')) L.datanets = list('w');
   L.settings = Object.assign({}, STU.settings);
   return L;
 }
@@ -8144,6 +8903,7 @@ function norm(kind, x, id) {
   if (kind === 'v') return normScreen(x, P, has, name, one);
   if (kind === 'd') return normPainting(x, P, has, name, one);
   if (kind === 'k') return normLink(x, P, has, name, one);
+  if (kind === 'w') return normDnet(x, P, has, name, one);
   return null;
 }
 function showsOf(x, r) {
@@ -8168,11 +8928,11 @@ function quatOf(a) {
   if (!v || n < 1e-6) return null;
   return (Math.abs(n - 1) > 2e-3 ? v.map(c => c / n) : v).map(c => nz(r4(c)));
 }
-const KIND_NAME = { o: 'object', c: 'trigger cube', s: 'sound', x: 'cut-out', g: 'group', p: 'shape', e: 'empty', v: 'screen', d: 'painting', q: 'sequence', n: 'network', k: 'link card' };
-const KIND_PLURAL = { o: 'objects', c: 'trigger cubes', s: 'sounds', x: 'cut-outs', g: 'groups', p: 'shapes', e: 'empties', v: 'screens', d: 'paintings', q: 'sequences', n: 'networks', k: 'link cards' };
-const GROUP_KINDS = ['o', 's', 'c', 'p', 'e', 'v', 'd', 'k'], GROUP_ITEMS = 760;
+const KIND_NAME = { o: 'object', c: 'trigger cube', s: 'sound', x: 'cut-out', g: 'group', p: 'shape', e: 'empty', v: 'screen', d: 'painting', q: 'sequence', n: 'network', k: 'link card', w: 'data network' };
+const KIND_PLURAL = { o: 'objects', c: 'trigger cubes', s: 'sounds', x: 'cut-outs', g: 'groups', p: 'shapes', e: 'empties', v: 'screens', d: 'paintings', q: 'sequences', n: 'networks', k: 'link cards', w: 'data networks' };
+const GROUP_KINDS = ['o', 's', 'c', 'p', 'e', 'v', 'd', 'k', 'w'], GROUP_ITEMS = 760;
 const FOLLOW_KINDS = ['o', 'p', 'e'];
-const SHOWS_KINDS = ['o', 's', 'p', 'e', 'v', 'd', 'k'];
+const SHOWS_KINDS = ['o', 's', 'p', 'e', 'v', 'd', 'k', 'w'];
 const SHAPE_PRIMS = ['cube', 'sphere', 'cylinder', 'plane'], SHAPE_KINDS = SHAPE_PRIMS.concat(['goggles']);
 const SHAPE_SIZE = { cube: [0.5, 0.5, 0.5], sphere: [0.5, 0.5, 0.5], cylinder: [0.5, 1, 0.5], plane: [1, 1, 0.01], goggles: [0.18, 0.09, 0.1] }, SHAPE_COL = '#c9d1dc';
 const BOX1 = new THREE.BoxGeometry(1, 1, 1), HIDDEN = new THREE.MeshBasicMaterial({ visible: false });
@@ -8239,6 +8999,11 @@ function makeItem(id, kind) {
     it.holder = it.look.body;
     it.look.hit.userData.id = id;
     GL.edit.add(it.look.deco);
+  } else if (kind === 'w') {
+    it.look = dnetLook(id);
+    it.holder = it.look.body;
+    it.look.hit.userData.id = id;
+    GL.edit.add(it.look.deco);
   } else if (kind === 'd') {
     it.look = paintLook(id);
     it.holder = it.look.body;
@@ -8264,7 +9029,7 @@ function removeItem(id) {
   if (!it) return;
   STU.items.delete(id); STU.rev++;
   if (it.kind === 'o') { mirDrop(it); dropModel(it); libRelease(it.E, id); it.grey.group.parent && it.grey.group.parent.remove(it.grey.group); it.grey.drop(); }
-  else { if (it.kind === 'v') screenDrop(it); if (it.kind === 'd') paintDrop(it); if (it.kind === 'k') linkDrop(it); it.look.drop(); for (const k of ['deco', 'ring', 'link']) if (it.look[k]) GL.edit.remove(it.look[k]); }
+  else { if (it.kind === 'v') screenDrop(it); if (it.kind === 'd') paintDrop(it); if (it.kind === 'k') linkDrop(it); if (it.kind === 'w') dnetDrop(it); it.look.drop(); for (const k of ['deco', 'ring', 'link']) if (it.look[k]) GL.edit.remove(it.look[k]); }
   if (it.kind === 's') emitStop(it, true);
   if (it.kind === 'n') netDrop(it);
   if (it.tick) { GL.edit.remove(it.tick); it.tick.userData.drop(); }
@@ -8296,7 +9061,7 @@ function poseOf(it) {
   else if (it.kind === 'c') { _pq.setFromAxisAngle(_yUp, r.yaw); _ps.fromArray(r.size); }
   else if (it.kind === 'x') cutPose(it, _pp, _pq, _ps);
   else if (it.kind === 'p') { _pq.fromArray(r.q); _ps.fromArray(r.size); }
-  else if (it.kind === 'v' || it.kind === 'k') { _pq.fromArray(r.q); _ps.setScalar(r.w); }
+  else if (it.kind === 'v' || it.kind === 'k' || it.kind === 'w') { _pq.fromArray(r.q); _ps.setScalar(r.w); }
   else if (it.kind === 'd') { _pq.fromArray(r.q); _ps.setScalar(r.s); }
   else if (it.kind === 'e') { _pq.fromArray(r.q); _ps.set(1, 1, 1); }
   else { _pq.identity(); _ps.set(1, 1, 1); }
@@ -8319,6 +9084,7 @@ function applyRec(it, was, glide) {
   else if (it.kind === 'p') it.look.set(r);
   else if (it.kind === 'v') screenRec(it, was);
   else if (it.kind === 'k') linkRec(it, was);
+  else if (it.kind === 'w') dnetRec(it, was);
   else if (it.kind === 'd') paintRec(it, was);
   else if (it.kind === 'e') it.look.name.userData.set(tagName(r), it.look.col, 0.07);
   else {
@@ -8863,7 +9629,7 @@ function itemsStep(dt, now) {
     const p0 = pT();
     if (L0.poses) poseStep(it, now, clockS);
     if (PRF.on) pp += performance.now() - p0;
-    if (it.kind === 'd') { const vis = it.shown || (editing && heldHere(it)); it.hid = editing && !vis; it.a = vis ? 1 : 0; }
+    if (it.kind === 'd' || it.kind === 'w') { const vis = it.shown || (editing && heldHere(it)); it.hid = editing && !vis; it.a = vis ? 1 : 0; }
     else if (editing && (it.kind === 'o' || it.kind === 'p' || it.kind === 'v' || it.kind === 'k')) { it.hid = !it.shown && !heldHere(it); it.a = it.hid ? 0 : 1; }
     else {
       const tgt = it.kind === 'x' ? (editing && !cutsHid(it) ? 1 : 0) : it.kind === 'c' || it.kind === 'e' ? (editing ? 1 : 0) : it.shown ? 1 : 0;
@@ -8930,6 +9696,7 @@ function itemsStep(dt, now) {
   q = pA('items: groups', q);
   if (L0.screens) screensStep(editing, now, dt);
   if (L0.screens) linksStep(editing, now);
+  if (L0.screens) dnetsStep(editing, now);
   q = pA('items: screens', q);
   if (L0.edit) editStep(editing);
   q = pA('items: edit looks (outlines, links, ticks)', q);
@@ -9118,7 +9885,7 @@ function itemTopInto(it, out, mid) {
     out.set((_sb.min.x + _sb.max.x) / 2, mid ? (_sb.min.y + _sb.max.y) / 2 : Math.max(_sb.min.y, _sb.max.y), (_sb.min.z + _sb.max.z) / 2);
   } else if (it.kind === 'c') out.set(it.holder.position.x, it.holder.position.y + (mid ? 0 : it.holder.scale.y / 2), it.holder.position.z);
   else if (it.kind === 'p') { const b = shapeBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
-  else if (it.kind === 'v' || it.kind === 'k') { const b = it.kind === 'k' ? linkBox(it, _sb) : screenBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
+  else if (it.kind === 'v' || it.kind === 'k' || it.kind === 'w') { const b = it.kind === 'k' ? linkBox(it, _sb) : it.kind === 'w' ? dnetBox(it, _sb) : screenBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
   else if (it.kind === 'd') { const b = paintBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
   else if (it.kind === 'e') { if (it.holder.matrixAutoUpdate) out.copy(it.holder.position); else out.setFromMatrixPosition(it.holder.matrix); out.y += mid ? 0 : 0.2; }
   else if (it.kind === 'x') { out.copy(it.holder.position); if (!mid) out.y += cutHalfHeight(it); }
@@ -9598,7 +10365,7 @@ function duplicateItem(id) {
   const nid = newId(), o = it.rec.o || [0, 0, 0];
   change(() => {
     STREAMCUT = 0;
-    putItem(nid, it.kind, streamFit(norm(it.kind, Object.assign({}, it.rec, { name: nameFor(it.rec.name.replace(/ \d+$/, '')), p: [it.rec.p[0] + 0.5, it.rec.p[1], it.rec.p[2]], locked: undefined, cutsLocked: undefined, trk: undefined, puppet: undefined },
+    putItem(nid, it.kind, streamFit(norm(it.kind, Object.assign({}, it.rec, { name: nameFor(it.rec.name.replace(/ \d+$/, '')), p: [it.rec.p[0] + (it.kind === 'w' ? r2(it.rec.w + 0.3) : 0.5), it.rec.p[1], it.rec.p[2]], locked: undefined, cutsLocked: undefined, trk: undefined, puppet: undefined },
       it.kind === 's' && it.rec.on ? { o: [o[0] + 0.5, o[1], o[2]] } : {}))));
     if (it.kind === 'o') for (const x of cutsOn(id)) { const xid = newId(); if (countOf('x') < LIMITS.x && putItem(xid, 'x', norm('x', Object.assign({}, x.rec, { on: nid, name: nameFor(x.rec.name.replace(/ \d+$/, '')), locked: undefined })))) cubeCopy(x.id, xid); }
     if (it.kind === 'o') texCopy(id, nid);
@@ -9693,7 +10460,7 @@ function itemAct(act, v, id) {
 function turnAbout(it, q) {
   if (it.kind === 'x') { cutTurn(it); return; }
   if (it.kind === 'g') { groupMove(groupBase(it), new THREE.Vector3(), Math.PI / 2, 1, true); return; }
-  if (it.kind === 'p' || it.kind === 'e' || it.kind === 'v' || it.kind === 'd' || it.kind === 'k') { setRec(it.id, { q: _tq2.copy(q).multiply(_pq.fromArray(it.rec.q)).normalize().toArray() }); return; }
+  if (it.kind === 'p' || it.kind === 'e' || it.kind === 'v' || it.kind === 'd' || it.kind === 'k' || it.kind === 'w') { setRec(it.id, { q: _tq2.copy(q).multiply(_pq.fromArray(it.rec.q)).normalize().toArray() }); return; }
   if (it.kind !== 'o') { if (it.kind === 'c') setRec(it.id, { yaw: it.rec.yaw + Math.PI / 2 }); return; }
   const b = objBox(it), mid = b ? b.getCenter(new THREE.Vector3()) : new THREE.Vector3().fromArray(it.rec.p);
   const nq = _tq2.copy(q).multiply(_pq.fromArray(it.rec.q)).normalize(), p = new THREE.Vector3().fromArray(it.rec.p).sub(mid).applyQuaternion(q).add(mid);
@@ -9745,6 +10512,7 @@ function roomState() {
   for (const [id, v] of STU.pr) if (STU.items.has(id)) { ref(id); ref(v); }
   for (const [id, v] of STU.sw) { const it = STU.items.get(id); if (it && SW_KINDS.includes(it.kind)) { ref(id); ref(v); } }
   for (const [id, v] of STU.nr) if (netRec(id)) { ref(id); ref(v); }
+  for (const [id, v] of STU.wr) { const w = dnRec(id); if (w && !dnOwn(w)) { ref(id); ref(v); } }
   ref(STU.bt || null);
   if (same && n === RSM.n) return RSM.s;
   R.length = RSM.n = n;
@@ -9754,10 +10522,11 @@ function roomState() {
   for (const [id, v] of STU.pr) if (STU.items.has(id)) s['pr.' + id] = v;
   for (const [id, v] of STU.sw) { const it = STU.items.get(id); if (it && SW_KINDS.includes(it.kind)) s['sw.' + id] = v; }
   for (const [id, v] of STU.nr) if (netRec(id)) s['nr.' + id] = v;
+  for (const [id, v] of STU.wr) { const w = dnRec(id); if (w && !dnOwn(w)) s['wr.' + id] = v; }
   if (STU.bt) s.bt = STU.bt;
   return (RSM.s = s);
 }
-const ITEM_KEY = /^[ocsxgpevdqnk]\.[a-z0-9]{6}$/;
+const ITEM_KEY = /^[ocsxgpevdqnkw]\.[a-z0-9]{6}$/;
 const stationId = () => { try { const st = HOST.collab && HOST.collab.live && HOST.collab.live(); return st && st.story === XR_HERE ? String(st.id || '') : ''; } catch (e) { return ''; } };
 function collabApply(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return;
@@ -9768,12 +10537,12 @@ function collabApply(v) {
   if (ok && (v.scene !== STU.scene || (moved && fresh))) openScene(v.scene, fresh ? 'fresh' : 'room', true);
   else if (items && STU.write && STU.fresh) STU.write = false;
   if (!fresh || items || v.settings !== undefined) { const S = normSettings(v.settings); if (S) putSettings(S); }
-  const keep = new Set(), n = { o: 0, c: 0, s: 0, x: 0, g: 0, p: 0, e: 0, v: 0, d: 0, q: 0, n: 0, k: 0 };
+  const keep = new Set(), n = { o: 0, c: 0, s: 0, x: 0, g: 0, p: 0, e: 0, v: 0, d: 0, q: 0, n: 0, k: 0, w: 0 };
   let evs = 0;
   let sts = 0;
   let keys = 0, ppts = 0;
   for (const k of Object.keys(v)) {
-    const m = /^([ocsxgpevdqnk])\.([a-z0-9]{6})$/.exec(k);
+    const m = /^([ocsxgpevdqnkw])\.([a-z0-9]{6})$/.exec(k);
     if (!m || keep.has(m[2])) continue;
     const it = STU.items.get(m[2]);
     let rec = n[m[1]] < LIMITS[m[1]] ? norm(m[1], v[k], m[2]) : null;
@@ -9813,6 +10582,15 @@ function collabApply(v) {
     if (val && netRec(m[1])) { const o = STU.nr.get(m[1]); if (!o || JSON.stringify(o) !== JSON.stringify(val)) STU.nr.set(m[1], val); }
   }
   for (const id of [...STU.nr.keys()]) if (!nk.has(id)) STU.nr.delete(id);
+  const wk = new Set();
+  for (const k of Object.keys(v)) {
+    const m = /^wr\.([a-z0-9]{6})$/.exec(k);
+    if (!m) continue;
+    wk.add(m[1]);
+    const val = normWr(v[k]);
+    if (val && dnRec(m[1])) { const o = STU.wr.get(m[1]); if (!o || JSON.stringify(o) !== JSON.stringify(val)) STU.wr.set(m[1], val); }
+  }
+  for (const id of [...STU.wr.keys()]) if (!wk.has(id)) STU.wr.delete(id);
   const swk = new Set();
   for (const k of Object.keys(v)) {
     const m = /^sw\.([a-z0-9]{6})$/.exec(k), it = m && STU.items.get(m[1]);
@@ -10080,13 +10858,14 @@ function groupBox(g, out, solid) {
   if (!BOX1.boundingBox) BOX1.computeBoundingBox();
   GL.items.updateWorldMatrix(true, false);
   _gm.copy(GL.items.matrixWorld).invert();
-  const ms = members(g), objs = solid ? ms.filter(m => m.kind === 'o' || m.kind === 'p' || m.kind === 'v' || m.kind === 'd' || m.kind === 'k') : [];
+  const ms = members(g), objs = solid ? ms.filter(m => m.kind === 'o' || m.kind === 'p' || m.kind === 'v' || m.kind === 'd' || m.kind === 'k' || m.kind === 'w') : [];
   for (const it of objs.length ? objs : ms) {
     if (it.kind === 's') { out.expandByPoint(soundPoint(it, _gp)); continue; }
     if (it.kind === 'e') { out.expandByPoint(it.holder.position); continue; }
     if (it.kind === 'p') { out.union(shapeBox(it, _gb)); continue; }
     if (it.kind === 'v') { out.union(screenBox(it, _gb)); continue; }
     if (it.kind === 'k') { out.union(linkBox(it, _gb)); continue; }
+    if (it.kind === 'w') { out.union(dnetBox(it, _gb)); continue; }
     if (it.kind === 'd') { out.union(paintBox(it, _gb)); continue; }
     if (it.kind === 'o' && !it.model) { out.expandByPoint(it.holder.position); out.expandByPoint(_gp.copy(it.holder.position).setY(it.holder.position.y + 0.4)); continue; }
     const t = it.kind === 'o' ? it.proxy : it.holder;
@@ -10140,8 +10919,8 @@ function groupMove(B, t, th, k, write) {
       const p = at(_gpv.fromArray(r.p), it), yaw = r.yaw + th, size = r.size.map(v => lim(v * k, 0.05, 100, it));
       if (write) setRec(it.id, { p: p.toArray(), yaw, size });
       if (it.carry) { it.holder.position.copy(p); it.holder.quaternion.setFromAxisAngle(_gpy, yaw); it.holder.scale.fromArray(size); }
-    } else if (m.kind === 'v' || m.kind === 'k') {
-      const p = at(_gpv.fromArray(r.p), it), q = _gpq.clone().multiply(new THREE.Quaternion().fromArray(r.q)).normalize(), w = lim(r.w * k, 0.2, m.kind === 'k' ? LK_WMAX : 20, it);
+    } else if (m.kind === 'v' || m.kind === 'k' || m.kind === 'w') {
+      const p = at(_gpv.fromArray(r.p), it), q = _gpq.clone().multiply(new THREE.Quaternion().fromArray(r.q)).normalize(), w = lim(r.w * k, 0.2, m.kind === 'k' ? LK_WMAX : m.kind === 'w' ? DN_WMAX : 20, it);
       if (write) setRec(it.id, { p: p.toArray(), q: q.toArray(), w });
       if (it.carry) { it.holder.position.copy(p); it.holder.quaternion.copy(q); it.holder.scale.setScalar(w); }
     } else if (m.kind === 'd') {
@@ -10239,7 +11018,7 @@ function gpickEnd() {
   change(() => removeItem(g.id));
 }
 function groupDupWhy(g) {
-  const ms = members(g), need = { o: 0, c: 0, s: 0, x: 0, g: 1, p: 0, e: 0, v: 0, d: 0, k: 0 };
+  const ms = members(g), need = { o: 0, c: 0, s: 0, x: 0, g: 1, p: 0, e: 0, v: 0, d: 0, k: 0, w: 0 };
   if (!ms.length) return 'It has no members here.';
   for (const m of ms) { need[m.kind]++; if (m.kind === 'o') need.x += cutsOn(m.id).length; }
   const k = Object.keys(need).find(q => need[q] && countOf(q) + need[q] > LIMITS[q]);
@@ -10258,7 +11037,7 @@ function duplicateGroup(g) {
       putItem(map.get(m.id), 'o', streamFit(norm('o', Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), locked: undefined, trk: undefined, puppet: undefined }))));
       for (const x of cutsOn(m.id)) putItem(map.get(x.id), 'x', norm('x', Object.assign({}, x.rec, { on: map.get(m.id), name: base(x.rec.name), locked: undefined })));
     }
-    for (const m of ms) if (m.kind === 'p' || m.kind === 'e' || m.kind === 'v' || m.kind === 'd' || m.kind === 'k') putItem(map.get(m.id), m.kind, streamFit(norm(m.kind, Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), locked: undefined, trk: undefined }))));
+    for (const m of ms) if (m.kind === 'p' || m.kind === 'e' || m.kind === 'v' || m.kind === 'd' || m.kind === 'k' || m.kind === 'w') putItem(map.get(m.id), m.kind, streamFit(norm(m.kind, Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), locked: undefined, trk: undefined }))));
     const mapL = l => [...new Set(l.map(i => map.get(i) || i))];
     const mapT = l => (l ? l.map(e => Object.assign({}, e, { on: map.get(e.on) || e.on })) : undefined);
     for (const m of ms) if (m.kind === 'c') putItem(map.get(m.id), 'c', streamFit(norm('c', Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), show: mapL(m.rec.show), hide: mapL(m.rec.hide), tex: mapT(m.rec.tex), plays: mapT(m.rec.plays), locked: undefined }))));
@@ -15394,7 +16173,7 @@ function duplicatePainting(it) {
   return nid;
 }
 const SEQ_EV_MAX = 200, SEQ_EV_SCENE = 2000, SEQ_COL = '#46d9ff', SEQ_WHAT = ['clip', 'sound', 'path', 'motion', 'show', 'hide', 'tex', 'seq', 'press', 'send'];
-const SEQ_RUN = ['clip', 'sound', 'path', 'motion'], SEQ_SHOW = ['o', 's', 'p', 'e', 'v', 'd', 'x', 'c', 'k'];
+const SEQ_RUN = ['clip', 'sound', 'path', 'motion'], SEQ_SHOW = ['o', 's', 'p', 'e', 'v', 'd', 'x', 'c', 'k', 'w'];
 const SEQ = { last: new Map(), nudge: null, opened: -1, t0: 0, log: [], fired: 0, parents: null, rev: -1, texList: [], texRev: -1, page: 0 };
 Object.assign(STU, { qr: new Map(), qOwn: new Map(), qprev: null, qsel: -1, badSeq: 0 });
 const seqNow = () => behNow();
@@ -19029,6 +19808,549 @@ function linkState(id) {
   return { rec: it.rec, foot: lkFoot(it, now), armed: (LK.armed.get(id) || 0) > now, draws: L.draws, size: [L.cv.width, L.cv.height], shown: it.shown, visible: it.holder.visible,
     panel: L.panel.visible, linkable: linkable(it), log: LK.log.slice(), picture: it.rec.pic ? ((LKP.get(it.rec.pic) || {}).state || '') : '', faces: lkFaces(L), w: it.holder.scale.x, h: it.holder.scale.x * LK_ASP, draft: LK.draft && LK.draft.id === id ? Object.assign({}, LK.draft) : null };
 }
+const DN_WMAX = 20, DN_TAB = 20000, DN_TAB_MB = 32, DN_SEL = 12, DN_BIG_MB = 32, DN_ARM = 8000, DN_SAY = 5000, DN_HOV = 100;
+const DN_LOOKS = ['pictures', 'discs', 'glow'], DN_LINKS = [0, 2000, 5000, 10000, 20000, 40000, 60000];
+const DN_PAL = ['#46d9ff', '#ff6b8b', '#ffd166', '#7ae582', '#b388ff', '#ff9f43', '#4dd0e1', '#f78fb3', '#c5e1a5', '#90caf9', '#ffab91', '#e6ee9c'];
+const DN_ADD = 'A network from a folder of the scene\'s files: a pack made on a laptop (net.bin, its picture pages and pictures), or wwiznet\'s tables (nodes.tsv, edges.tsv) for up to 20,000 nodes with coordinates. Pointing at a node shows its name; a press shows its card, for everyone here.';
+const DN_PW = 512, DN_TW = 512, DN_TH = 256;
+const DN = { list: [], rev: -1, page: null, shift: false, armed: new Map(), said: new Map(), own: new Map(), log: [], folders: null, fRev: -1, cam: { matrixWorld: new THREE.Matrix4() }, bad: 0 };
+Object.assign(STU, { wr: new Map() });
+const dnRec = id => { const it = STU.items.get(id); return it && it.kind === 'w' ? it : null; };
+const dnPad = i => String(i).padStart(2, '0');
+const dnSite = to => { try { return new URL(to).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+const _dnv = new THREE.Vector3(), _dnv2 = new THREE.Vector3(), _dnm = new THREE.Matrix4(), _dno = new THREE.Vector3(1, 1, 1), _dnq = new THREE.Quaternion(), _dnWhite = new THREE.Color(1, 1, 1);
+const _dnRay = new THREE.Raycaster();
+const dnCol = v => (typeof v === 'string' && v.trim() && v.length <= 64 && !/[\u0000-\u001f\u007f]/.test(v) ? v : null);
+function normDnet(x, P, has, name, one) {
+  const q = has('q') ? quatOf(x.q) : [0, 0, 0, 1], src = typeof x.src === 'string' ? x.src.replace(/\/+$/, '') : '';
+  if (!q || (has('w') && !fin(x.w)) || !okFile(src) || src.length > 160) return null;
+  const r = { name: name('Data network'), p: P, q, w: has('w') ? r2(clamp(x.w, 0.2, DN_WMAX)) : 2, src, look: one('look', DN_LOOKS, 'pictures') };
+  if (x.links != null) r.links = Number.isInteger(x.links) && x.links >= 0 ? Math.min(x.links, DRAW.linksMax) : null;
+  for (const k of ['size', 'color', 'label', 'lay']) if (x[k] != null) r[k] = dnCol(x[k]);
+  if (x.sync != null) r.sync = x.sync === 'own' ? 'own' : null;
+  return lockOf(x, showsOf(x, r));
+}
+const dnOwn = it => it.rec.sync === 'own';
+function normWr(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v) || typeof v.fp !== 'string' || !/^[0-9a-f]{16}$/.test(v.fp) || !Array.isArray(v.n) || !fin(v.at) || v.at < 0) return null;
+  const n = [...new Set(v.n.filter(i => Number.isInteger(i) && i >= 0 && i < 1e7))].slice(0, DN_SEL);
+  return { fp: v.fp, n, at: Math.round(v.at) };
+}
+const wrOf = it => (dnOwn(it) ? DN.own.get(it.id) : STU.wr.get(it.id)) || null;
+function wrSet(it, n) {
+  const D = it.dn;
+  if (!D || !D.P) return;
+  const v = { fp: D.P.fp, n: n.slice(0, DN_SEL), at: Math.round(behNow()) };
+  if (dnOwn(it)) DN.own.set(it.id, v); else STU.wr.set(it.id, v);
+  dirty();
+}
+const dnetSub = r => 'Data network · ' + r.src;
+const DN_BOX = new THREE.BoxGeometry(1, 1, 1), DN_EDGE = new THREE.EdgesGeometry(DN_BOX), DN_PLANE = new THREE.PlaneGeometry(1, 1);
+function dnCanvas(w, h) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; }
+function dnetLook(id) {
+  const body = new THREE.Group(), deco = new THREE.Group(), col = LOOKS.colOf(id), mid = new THREE.Group();
+  const hit = LOOKS.unseen(new THREE.Mesh(DN_BOX, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })));
+  const line = LOOKS.batched(new THREE.LineSegments(DN_EDGE, new THREE.LineBasicMaterial({ color: 0xffffff })), 'line'); line.renderOrder = 6; line.visible = false;
+  body.add(mid, hit, line);
+  const name = LOOKS.tag(30); deco.add(name);
+  const card = new THREE.Group(), pcv = dnCanvas(DN_PW, DN_PW), tcv = dnCanvas(DN_TW, DN_TH), ptex = scrTex(pcv), ttex = scrTex(tcv);
+  const pm = new THREE.MeshBasicMaterial({ map: ptex, toneMapped: false }), tm = new THREE.MeshBasicMaterial({ map: ttex, toneMapped: false });
+  const pic = new THREE.Mesh(DN_PLANE, pm), picB = new THREE.Mesh(DN_PLANE, pm), text = new THREE.Mesh(DN_PLANE, tm), textB = new THREE.Mesh(DN_PLANE, tm);
+  pic.position.y = picB.position.y = 0.25; text.position.y = textB.position.y = -0.5; text.scale.y = textB.scale.y = 0.5;
+  picB.rotation.y = textB.rotation.y = Math.PI; picB.position.z = textB.position.z = -0.002;
+  card.add(pic, picB, text, textB); card.visible = false;
+  const tip = LOOKS.tag(30); tip.visible = false;
+  const L = { body, deco, mid, hit, line, name, col, card, pcv, tcv, ptex, ttex, pm, tm, pic, picB, text, textB, tip, box: [1, 1, 1], cardW: 0.5,
+    look(o) {
+      line.visible = !!o.editing && (o.hid || o.hot || o.selected);
+      if (line.visible) line.material.color.set(col).lerp(_dnWhite, o.selected || o.hot ? 0.6 : 0.1);
+      mid.visible = !o.hid && o.a > 0.002;
+      name.visible = !!o.editing && !(o.hot || o.selected);
+    },
+    drop() { for (const m of [hit.material, line.material, pm, tm]) m.dispose(); ptex.dispose(); ttex.dispose(); name.userData.drop(); tip.userData.drop(); },
+  };
+  return L;
+}
+function dnetRec(it, was) {
+  it.look.name.userData.set(tagName(it.rec) + ' · data network', it.look.col, 0.075);
+  if (was && was.sync !== it.rec.sync) { it.dn && (it.dn.selK = ''); }
+}
+function dnetDrop(it) {
+  dnUnmake(it);
+  if (it.dn) { it.dn.gen++; it.dn = null; }
+  if (it.dnPic && it.dnPic.url) URL.revokeObjectURL(it.dnPic.url);
+  it.dnPic = null;
+  const L = it.look;
+  if (L.card.parent) L.card.parent.remove(L.card);
+  if (L.tip.parent) L.tip.parent.remove(L.tip);
+  DN.armed.delete(it.id); DN.said.delete(it.id); DN.own.delete(it.id); STU.wr.delete(it.id);
+  if (DN.page && DN.page.id === it.id) DN.page = null;
+}
+function dnetBox(it, out) {
+  const s = it.holder.scale.x, b = it.look.box;
+  _dnm.compose(it.holder.position, it.holder.quaternion, _dno);
+  out.makeEmpty();
+  for (let k = 0; k < 8; k++) out.expandByPoint(_dnv.set((k & 1 ? 0.5 : -0.5) * b[0] * s, (k & 2 ? 0.5 : -0.5) * b[1] * s, (k & 4 ? 0.5 : -0.5) * b[2] * s).applyMatrix4(_dnm));
+  return out;
+}
+function dnSrcOf(src) {
+  const f = STU.fileMap.get(src + '/net.bin');
+  if (f) return { kind: 'pack', key: 'p|' + (f.at || '') + '|' + f.bytes, bytes: +f.bytes || 0 };
+  const a = STU.fileMap.get(src + '/nodes.tsv'), b = STU.fileMap.get(src + '/edges.tsv');
+  if (a && b) return { kind: 'tables', key: 't|' + (a.at || '') + '|' + a.bytes + '|' + (b.at || '') + '|' + b.bytes, bytes: (+a.bytes || 0) + (+b.bytes || 0) };
+  return { kind: 'none', key: 'none', bytes: 0 };
+}
+function dnFolders() {
+  if (DN.fRev === STU.files && DN.folders) return DN.folders;
+  const seen = new Map();
+  for (const f of STU.files) {
+    const m = /^(.+)\/(net\.bin|nodes\.tsv|edges\.tsv)$/.exec(f.path);
+    if (!m || /\/(pages|big)$/.test(m[1])) continue;
+    const e = seen.get(m[1]) || { path: m[1], pack: false, nodes: false, edges: false, bytes: 0 };
+    if (m[2] === 'net.bin') e.pack = true; else if (m[2] === 'nodes.tsv') e.nodes = true; else e.edges = true;
+    seen.set(m[1], e);
+  }
+  DN.folders = [...seen.values()].filter(e => e.pack || (e.nodes && e.edges)).sort((a, b) => (a.path < b.path ? -1 : 1));
+  for (const e of DN.folders) for (const f of STU.files) if (f.path.startsWith(e.path + '/')) e.bytes += +f.bytes || 0;
+  DN.fRev = STU.files;
+  return DN.folders;
+}
+const dnGet = (p, o) => call(fileUrl(p), Object.assign({ cache: 'no-cache' }, o || {}));
+function dnLoad(it) {
+  const r = it.rec;
+  if (STU.listing !== 'ok') { if (!it.dn) it.dn = { key: '', gen: 0, state: 'wait', why: '' }; return; }
+  const S = dnSrcOf(r.src);
+  let D = it.dn;
+  if (!D || D.key !== S.key) {
+    dnUnmake(it);
+    D = it.dn = { key: S.key, gen: (D ? D.gen : 0) + 1, state: 'fetch', why: '', P: null, net: null, desc: '' };
+    it.dnPic = null; it.look.card.visible = false;
+    const g = D.gen, still = () => it.dn === D && D.gen === g && STU.items.get(it.id) === it;
+    const fail = e => { if (still()) { D.state = 'failed'; D.why = String((e && e.message) || e); dirty(); } };
+    const F = r.src;
+    if (STU.fileMap.has(F + '/data_description.txt')) dnGet(F + '/data_description.txt').then(x => x.text()).then(t => { if (still()) { D.desc = words(t, 600); dirty(); } }, () => {});
+    if (S.kind === 'none') { D.state = 'none'; D.why = `No network in ${F}: it needs net.bin, or nodes.tsv and edges.tsv.`; return; }
+    if (S.kind === 'pack') { dnGet(F + '/net.bin').then(x => x.arrayBuffer()).then(b => { if (still()) { D.buf = b; D.state = 'verify'; } }, fail); return; }
+    if (S.bytes > DN_TAB_MB * 1048576) { D.state = 'convert'; D.why = `Its tables are over ${DN_TAB_MB} MB: convert it on a laptop (tools/nets/pack.mjs).`; return; }
+    const txt = p => (STU.fileMap.has(p) ? dnGet(p).then(x => x.text()) : Promise.resolve(null));
+    Promise.all([txt(F + '/nodes.tsv'), txt(F + '/edges.tsv'), txt(F + '/config.json')]).then(([nodes, edges, config]) => { if (still()) { D.files = { nodes, edges, config }; D.state = 'tables'; } }, fail);
+    return;
+  }
+  if (D.state === 'tables') {
+    try {
+      const T = NETK.tables(D.files);
+      D.files = null;
+      if (T.n > DN_TAB) { D.state = 'convert'; D.why = `${T.n.toLocaleString('en-GB')} nodes: over the ${DN_TAB.toLocaleString('en-GB')} the studio packs itself. Convert it on a laptop (tools/nets/pack.mjs).`; return; }
+      if (!T.nodes.cols.some(c => /^x(_|$)/.test(c.name))) { D.state = 'convert'; D.why = 'Its nodes have no coordinates (x, y, z): lay it out and convert it on a laptop.'; return; }
+      const u = NETK.pack(T, { pics: false });
+      D.buf = u.buffer.byteLength === u.length ? u.buffer : u.slice().buffer; D.state = 'verify';
+    } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); }
+    dirty();
+    return;
+  }
+  if (D.state === 'verify') {
+    try { D.P = NETK.load(D.buf, { verify: true }); D.state = 'make'; } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); }
+    D.buf = null;
+    dirty();
+    return;
+  }
+  if (D.state === 'make') { dnMake(it); dirty(); return; }
+  if (D.state === 'ready') {
+    if (dnMk(r) !== D.mk) { dnUnmake(it); D.state = 'make'; return; }
+    const l = dnLay(D.P, r);
+    if (l !== D.lay) { D.lay = l; D.net.layout(l, performance.now() / 1000, 1.5); dnFit(it); }
+    const k = r.links === undefined ? DRAW.links : r.links;
+    if (k !== D.links) { D.links = k; D.net.links(k); }
+  }
+}
+const dnMk = r => [r.look, r.size || '', r.color || ''].join('|');
+const dnLay = (P, r) => Math.max(0, r.lay ? P.layouts.indexOf(r.lay) : 0);
+function dnMake(it) {
+  const D = it.dn, r = it.rec, P = D.P, F = r.src, pics = P.head.pics;
+  const maxT = GL.renderer && GL.renderer.capabilities ? GL.renderer.capabilities.maxTextureSize : 4096;
+  D.big = !!(pics && Math.max(pics.w, pics.h) > maxT);
+  const Q = dnView(P, r);
+  try {
+    D.net = NETD.make(Q, { renderer: GL.renderer, look: r.look, size: 1, layout: dnLay(P, r), links: r.links === undefined ? DRAW.links : r.links, name: 'dnet ' + it.id, basis: 'basis/',
+      pages: pics && !D.big ? i => dnGet(F + '/pages/page-' + dnPad(i) + '.bin').then(x => x.arrayBuffer()) : null });
+  } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); return; }
+  D.mk = dnMk(r); D.lay = D.net.layoutNow(); D.links = r.links === undefined ? DRAW.links : r.links; D.selK = ''; D.hov = -1;
+  it.look.mid.add(D.net.group);
+  D.state = 'ready';
+  dnFit(it);
+  wkTouch(it.holder);
+}
+function dnUnmake(it) { const D = it.dn; if (D && D.net) { D.net.dispose(); D.net = null; wkTouch(it.holder); } }
+function dnFit(it) {
+  const D = it.dn, L = it.look;
+  if (!D || !D.P) return;
+  const b = D.P.head.layouts[D.lay || 0], e = Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) || 1;
+  L.box = [0, 1, 2].map(a => Math.max(0.02, (b.hi[a] - b.lo[a]) / e) + 0.04);
+  L.hit.scale.fromArray(L.box); L.line.scale.fromArray(L.box);
+  wkTouch(it.holder);
+}
+function dnView(P, r) {
+  if (!r.size && !r.color) return P;
+  const Q = Object.create(P), n = P.n, C = P.head.cols, cs = name => C.find(c => c.name === name) || null;
+  const sc = r.size && r.size !== 'degree' ? cs(r.size) : null;
+  if (r.size === 'degree' || (sc && sc.a)) {
+    const v = i => (sc ? P[sc.a][i] : Math.log1p(P.ro[i + 1] - P.ro[i])), out = new Float32Array(n);
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < n; i++) { const x = v(i); if (Number.isFinite(x)) { if (x < lo) lo = x; if (x > hi) hi = x; } }
+    for (let i = 0; i < n; i++) { const x = v(i); out[i] = !Number.isFinite(x) ? 0 : hi > lo ? (x - lo) / (hi - lo) : 0.5; }
+    Q.size = out;
+  }
+  const cc = r.color ? cs(r.color) : null;
+  if (cc) {
+    const out = new Uint8Array(4 * n), put = (i, c) => { out[4 * i] = (c >> 16) & 255; out[4 * i + 1] = (c >> 8) & 255; out[4 * i + 2] = c & 255; out[4 * i + 3] = 255; };
+    if (cc.a) {
+      const a = P[cc.a];
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i < n; i++) if (Number.isFinite(a[i])) { if (a[i] < lo) lo = a[i]; if (a[i] > hi) hi = a[i]; }
+      const A = [0x2c, 0x7b, 0xd6], B = [0xff, 0xb3, 0x3b];
+      for (let i = 0; i < n; i++) { const t = Number.isFinite(a[i]) && hi > lo ? (a[i] - lo) / (hi - lo) : 0.5; put(i, (Math.round(A[0] + (B[0] - A[0]) * t) << 16) | (Math.round(A[1] + (B[1] - A[1]) * t) << 8) | Math.round(A[2] + (B[2] - A[2]) * t)); }
+    } else {
+      const seen = new Map();
+      for (let i = 0; i < n; i++) { const s = P.str(cc.f, i); let k = seen.get(s); if (k === undefined) { k = seen.size; seen.set(s, k); } put(i, parseInt(DN_PAL[k % DN_PAL.length].slice(1), 16)); }
+    }
+    Q.col = out;
+  }
+  return Q;
+}
+function dnName(it, i) {
+  const P = it.dn.P, r = it.rec, c = r.label ? P.head.cols.find(x => x.name === r.label) : null;
+  let s = '';
+  if (r.label === 'id') s = P.id(i); else if (c) s = c.a ? dnNum(P[c.a][i]) : P.str(c.f, i);
+  return words(s || P.name(i) || P.id(i), 80);
+}
+const dnNum = v => (Number.isFinite(v) ? (Math.abs(v) >= 1e5 || (Math.abs(v) < 1e-3 && v !== 0) ? v.toExponential(2) : String(+v.toPrecision(4))) : '-');
+function dnValues(it, i) {
+  const P = it.dn.P, r = it.rec, C = P.head.cols, first = [r.color, r.size].filter(Boolean), out = [];
+  const order = C.filter(c => first.includes(c.name)).concat(C.filter(c => !first.includes(c.name) && c.name !== r.label));
+  for (const c of order) {
+    if (out.length >= 3) break;
+    const v = c.a ? dnNum(P[c.a][i]) : words(P.str(c.f, i), 40);
+    if (v !== '') out.push([c.name.replace(/_[nca]$|_norm$/, ''), v]);
+  }
+  return out;
+}
+function dnPicFor(it, i) {
+  const D = it.dn, P = D.P, B = P.bigOf ? P.bigOf(i) : null, key = D.key + '|' + i;
+  if (it.dnPic && it.dnPic.key === key) return it.dnPic;
+  if (it.dnPic && it.dnPic.url) URL.revokeObjectURL(it.dnPic.url);
+  const e = it.dnPic = { key, i, state: 'loading', img: null, url: '' };
+  const still = () => it.dnPic === e && STU.items.get(it.id) === it;
+  const done = s => { if (still()) { e.state = s; it.dn && (it.dn.cardK = ''); dirty(); } };
+  if (!B) {
+    const im = String(P.image ? P.image(i) : '').trim(), f = im && okFile(im) && kindOf(im) === 'image' ? STU.fileMap.get(it.rec.src + '/' + im) : null;
+    if (!f || f.bytes > DN_BIG_MB * 1048576) { e.state = 'none'; return e; }
+    dnGet(f.path).then(x => { if (!x.ok) throw new Error('HTTP ' + x.status); return x.blob(); }).then(b => {
+      if (!still()) return;
+      e.url = URL.createObjectURL(b);
+      const g = new Image();
+      g.onload = () => { if (still()) { e.img = g; done('ready'); } };
+      g.onerror = () => done('failed');
+      g.src = e.url;
+    }).catch(() => done('failed'));
+    return e;
+  }
+  const path = it.rec.src + '/big/big-' + dnPad(B.b) + '.bin';
+  if (!STU.fileMap.has(path)) { e.state = 'none'; return e; }
+  dnGet(path, { headers: { Range: `bytes=${B.off}-${B.off + B.len - 1}` } }).then(async x => {
+    if (!x.ok) throw new Error('HTTP ' + x.status);
+    if (x.status === 206) return x.blob();
+    if (B.off + B.len > DN_BIG_MB * 1048576) { try { x.body && x.body.cancel(); } catch (er) {   } throw new Error('no byte ranges'); }
+    const rd = x.body.getReader(), parts = [];
+    let got = 0;
+    while (got < B.off + B.len) { const s = await rd.read(); if (s.done) break; parts.push(s.value); got += s.value.length; }
+    try { rd.cancel(); } catch (er) {   }
+    const all = new Uint8Array(got); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+    if (got < B.off + B.len) throw new Error('cut short');
+    return new Blob([all.subarray(B.off, B.off + B.len)]);
+  }).then(b => {
+    if (!still()) return;
+    if (b.size !== B.len) throw new Error('not its picture');
+    e.url = URL.createObjectURL(new Blob([b], { type: B.type }));
+    const im = new Image();
+    im.onload = () => { if (still()) { e.img = im; done('ready'); } };
+    im.onerror = () => done('failed');
+    im.src = e.url;
+  }).catch(() => done('failed'));
+  return e;
+}
+function dnCardDraw(it, i, now, changed) {
+  const L = it.look, D = it.dn, P = D.P, x = L.pcv.getContext('2d'), t = L.tcv.getContext('2d');
+  const e = i >= 0 ? dnPicFor(it, i) : null;
+  x.fillStyle = '#0b1322'; x.fillRect(0, 0, DN_PW, DN_PW);
+  if (e && e.img) {
+    const w = e.img.naturalWidth || DN_PW, h = e.img.naturalHeight || DN_PW, k = Math.min(DN_PW / w, DN_PW / h);
+    x.drawImage(e.img, (DN_PW - w * k) / 2, (DN_PW - h * k) / 2, w * k, h * k);
+  } else {
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    cvsFit(x, changed ? 'The network changed' : !e || e.state === 'none' ? 'No picture' : e.state === 'loading' ? 'Loading its picture...' : 'Its picture could not be read', 34, 600, '#8ea3bf', DN_PW / 2, DN_PW / 2, DN_PW - 40, 20);
+  }
+  t.fillStyle = '#0a121e'; t.fillRect(0, 0, DN_TW, DN_TH);
+  t.fillStyle = L.col; t.fillRect(0, 0, DN_TW, 6);
+  t.textAlign = 'left'; t.textBaseline = 'alphabetic';
+  cvsFit(t, '✕', 34, 700, '#8ea3bf', DN_TW - 44, 46, 40, 20);
+  if (changed) {
+    cvsFit(t, 'The network changed', 36, 700, '#f2f6fc', 20, 52, DN_TW - 80, 20);
+    t.font = `400 24px B612, ${CVS_FONT}`; t.fillStyle = '#c9d6e8';
+    cvsWrap(t, 'This device has another version of its data than the one the selection was made in.', DN_TW - 40).slice(0, 3).forEach((s, k) => t.fillText(s, 20, 98 + k * 32));
+  } else {
+    cvsFit(t, dnName(it, i), 36, 700, '#f2f6fc', 20, 52, DN_TW - 80, 20);
+    const deg = P.ro[i + 1] - P.ro[i];
+    cvsFit(t, `${P.id(i)} · ${deg} link${deg === 1 ? '' : 's'}`, 24, 400, '#8ea3bf', 20, 88, DN_TW - 40, 16);
+    dnValues(it, i).forEach(([k, v], j) => cvsFit(t, `${k}: ${v}`, 24, 400, '#c9d6e8', 20, 124 + j * 30, DN_TW - 40, 16));
+    const to = P.url(i), ok = to && !linkRule(to), sd = DN.said.get(it.id), armed = (DN.armed.get(it.id) || 0) > now;
+    t.fillStyle = ok ? 'rgba(70,217,255,0.14)' : 'rgba(255,255,255,0.05)'; t.fillRect(0, DN_TH - 56, DN_TW, 56);
+    const foot = sd && now < sd.until ? sd.text : armed ? 'This leaves the headset view: press again' : ok ? '↗ ' + dnSite(to) : to ? 'Its address is not one a card opens' : 'No address';
+    cvsFit(t, foot, 26, 700, ok ? '#46d9ff' : '#8ea3bf', 20, DN_TH - 19, DN_TW - 40, 16);
+  }
+  L.ptex.needsUpdate = true; L.ttex.needsUpdate = true;
+  D.draws = (D.draws || 0) + 1;
+}
+function dnCardPlace(it) {
+  const L = it.look, s = it.holder.scale.x, cw = clamp(0.3 * s, 0.35, 0.7);
+  L.cardW = cw;
+  L.card.position.copy(it.holder.position).add(_dnv.set(L.box[0] * s / 2 + 0.06 + cw / 2, 0, 0).applyQuaternion(it.holder.quaternion));
+  L.card.quaternion.copy(it.holder.quaternion);
+  L.card.scale.setScalar(cw);
+  wkChk(L.card);
+}
+function dnetsStep(editing, now) {
+  if (DN.rev !== STU.rev) { DN.rev = STU.rev; DN.list = []; for (const it of STU.items.values()) if (it.kind === 'w') DN.list.push(it); }
+  if (!DN.list.length) return;
+  if (DN.armed.size) for (const [id, t] of DN.armed) if (now > t) { DN.armed.delete(id); const it = dnRec(id); if (it && it.dn) it.dn.cardK = ''; }
+  if (DN.said.size) for (const [id, s] of DN.said) if (now > s.until) { DN.said.delete(id); const it = dnRec(id); if (it && it.dn) it.dn.cardK = ''; }
+  if (XR.on && GL.renderer.xr.isPresenting) DN.cam.matrixWorld.makeTranslation(XR.head.x, XR.head.y, XR.head.z);
+  else { GL.camera.updateMatrixWorld(); DN.cam.matrixWorld.copy(GL.camera.matrixWorld); }
+  const secs = now / 1000;
+  let did = false;
+  for (const it of DN.list) {
+    const L = it.look;
+    it.fa = it.sa;
+    it.holder.visible = it.a > 0.002 || editing;
+    L.look({ a: it.a, hid: it.hid, editing, hot: editing && STU.hover === it.id, selected: editing && STU.sel === it.id });
+    L.deco.visible = editing && it.holder.visible;
+    if (L.deco.visible) { L.deco.position.copy(it.holder.position); L.deco.quaternion.copy(it.holder.quaternion); L.name.position.set(0, it.holder.scale.x * L.box[1] / 2 + 0.06, 0); decoChk(L); }
+    if (!did || (it.dn && it.dn.state === 'ready')) { const st = it.dn && it.dn.state; dnLoad(it); if (!it.dn || it.dn.state !== st) did = true; }
+    const D = it.dn, net = D && D.net;
+    if (net) {
+      if (it.holder.visible && L.mid.visible) net.update(secs, DN.cam);
+      if (net.gliding()) wkTouch(it.holder);
+    }
+    const W = net && it.shown && !it.notHere ? wrOf(it) : null, same = !!W && W.fp === D.P.fp, sel = same ? W.n.filter(i => i < D.P.n) : [];
+    const sk = W ? W.fp + ':' + sel.join(',') : '';
+    if (net && sk !== D.selK) { D.selK = sk; net.select(sel); D.cardK = ''; }
+    const showCard = !!net && !!W && (!same || sel.length > 0) && it.holder.visible && L.mid.visible;
+    if (showCard !== L.card.visible) { L.card.visible = showCard; wkTouch(L.card); }
+    if (showCard) {
+      if (!L.card.parent) GL.items.add(L.card);
+      dnCardPlace(it);
+      const i = same ? sel[sel.length - 1] : -1, e = i >= 0 ? dnPicFor(it, i) : null;
+      const ck = [sk, e ? e.state : '', (DN.armed.get(it.id) || 0) > now, (DN.said.get(it.id) || {}).text || ''].join('|');
+      if (ck !== D.cardK) { D.cardK = ck; dnCardDraw(it, i, now, !same); }
+    }
+    let hv = -1;
+    if (net && !editing && it.shown && !it.notHere && !net.gliding()) {
+      if (DN.page && DN.page.id === it.id && DN.page.part === 'node') hv = DN.page.i;
+      for (const c of XR.ctrls || []) if (hv < 0 && c.dnH && c.dnH.id === it.id && c.dnH.part === 'node' && c.hover && c.hover.kind === 'dnet') hv = c.dnH.i;
+    }
+    if (net && hv !== D.hov) { D.hov = net.hoverAt(hv); }
+    const tipOn = hv >= 0;
+    if (tipOn) {
+      if (!L.tip.parent) GL.items.add(L.tip);
+      L.tip.userData.set(dnName(it, hv), L.col, 0.06);
+      dnNodeAt(it, hv, _dnv); GL.items.worldToLocal(_dnv); L.tip.position.copy(_dnv).y += 0.03; wkChk(L.tip);
+    }
+    if (tipOn !== L.tip.visible) { L.tip.visible = tipOn; wkTouch(L.tip); }
+  }
+}
+function dnNodeAt(it, i, out) {
+  const D = it.dn, pos = D.P.layout(D.net.layoutNow());
+  D.net.inner.updateWorldMatrix(true, false);
+  return out.set(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]).applyMatrix4(D.net.inner.matrixWorld);
+}
+const dnUsable = it => !!(it && it.kind === 'w' && it.dn && it.dn.net && STU.scene && !editOn() && it.shown && !it.notHere && it.holder.visible && it.look.mid.visible && APP.mode === 'explore');
+function dnetHit(rc) {
+  let best = null;
+  for (const it of DN.list) {
+    if (!dnUsable(it)) continue;
+    const L = it.look, net = it.dn.net;
+    if (L.card.visible) {
+      L.card.updateMatrixWorld(true);
+      const h = rc.intersectObjects([L.text, L.textB, L.pic, L.picB], false)[0];
+      if (h && (!best || h.distance < best.dist)) {
+        let part = 'card';
+        if ((h.object === L.text || h.object === L.textB) && h.uv) {
+          const px = h.uv.x * DN_TW, py = (1 - h.uv.y) * DN_TH;
+          part = py > DN_TH - 56 ? 'link' : px > DN_TW - 64 && py < 64 ? 'close' : 'card';
+        }
+        best = { id: it.id, i: -1, part, dist: h.distance, point: h.point.clone() };
+      }
+    }
+    if (net.gliding()) continue;
+    const i = net.pick(rc.ray.origin, rc.ray.direction);
+    if (i < 0) continue;
+    const p = dnNodeAt(it, i, new THREE.Vector3()), d = p.distanceTo(rc.ray.origin);
+    if (!best || d < best.dist) best = { id: it.id, i, part: 'node', dist: d, point: p };
+  }
+  return best;
+}
+function dnetRay(rc, c) {
+  if (!DN.list.length || editOn()) { c.dnH = null; return null; }
+  const now = performance.now();
+  if (c.dnT && now - c.dnT < DN_HOV) return c.dnH;
+  c.dnT = now;
+  return (c.dnH = dnetHit(rc));
+}
+function dnetPagePoint(rc, other) {
+  const h = DN.list.length && !editOn() ? dnetHit(rc) : null, on = !!h && (!other || h.dist <= other.dist);
+  DN.page = on ? h : null;
+  return on;
+}
+function dnetPress(h, c, shift) {
+  const it = dnRec(h && h.id);
+  if (!dnUsable(it)) return false;
+  const D = it.dn, W = wrOf(it), cur = W && W.fp === D.P.fp ? W.n : [], now = performance.now();
+  if (h.part === 'node') {
+    let n;
+    if (shift) n = cur.includes(h.i) ? cur.filter(j => j !== h.i) : cur.concat(h.i).slice(-DN_SEL);
+    else n = cur.length === 1 && cur[0] === h.i ? [] : [h.i];
+    wrSet(it, n);
+    DN.armed.delete(it.id); DN.said.delete(it.id);
+    dnNote(it, h.i, n.length ? 'selected' : 'cleared');
+    sfxAct(n.length ? 'pick' : 'click', 'world', h.point.toArray());
+    if (c) buzz(c, 0.3, 20);
+    return true;
+  }
+  if (h.part === 'close') { wrSet(it, []); dnNote(it, -1, 'closed'); sfxAct('click', 'world', h.point.toArray()); return true; }
+  if (h.part !== 'link' || !(W && W.fp === D.P.fp && cur.length)) return true;
+  const i = cur[cur.length - 1], to = D.P.url(i);
+  if (!to || linkRule(to)) { dnSay(it, to ? 'Its address is not one a card opens' : 'No address', now); return true; }
+  sfxAct('click', 'world', h.point.toArray());
+  if (!c) { dnOpen(it, i); return true; }
+  if ((DN.armed.get(it.id) || 0) >= now) { c.dnGo = it.id + ':' + i; return true; }
+  DN.armed.clear(); DN.armed.set(it.id, now + DN_ARM); D.cardK = '';
+  buzz(c, 0.3, 20);
+  dnNote(it, i, 'asked');
+  return true;
+}
+function dnetRelease(c) {
+  const v = c && c.dnGo;
+  if (!v) return;
+  c.dnGo = '';
+  const [id, s] = v.split(':'), it = dnRec(id), i = +s;
+  if (dnUsable(it) && (DN.armed.get(id) || 0) >= performance.now()) dnOpen(it, i);
+}
+function dnOpen(it, i) {
+  DN.armed.delete(it.id);
+  const res = HOST.link ? HOST.link(it.dn.P.url(i)) : { ok: false, why: 'refused' };
+  dnNote(it, i, res.ok ? (res.ended ? 'opened, session ended' : 'opened') : 'refused: ' + res.why);
+  if (!res.ok) dnSay(it, res.why === 'bench' ? 'Links open nothing on the bench' : res.why === 'address' ? 'This address is refused' : 'The browser did not open it', performance.now());
+  if (it.dn) it.dn.cardK = '';
+  return res;
+}
+function dnSay(it, text, now) { DN.said.set(it.id, { text, until: now + DN_SAY }); if (it.dn) it.dn.cardK = ''; }
+function dnNote(it, i, what) { DN.log.push({ id: it.id, i, what, at: Math.round(performance.now()) }); if (DN.log.length > 20) DN.log.shift(); }
+const DN_ACT = { dnClear: id => { const it = dnRec(id || STU.sel); if (it && it.dn && it.dn.P) wrSet(it, []); } };
+function addDnet(src) {
+  if (!canAdd('w') || !dnFolders().some(f => f.path === src)) return '';
+  const at = frontAt(), id = newId(), c = _dnv;
+  GL.world.updateMatrixWorld(true);
+  if (XR.on && GL.renderer.xr.isPresenting) GL.world.worldToLocal(c.copy(XR.head)); else GL.world.worldToLocal(GL.camera.getWorldPosition(c));
+  const yaw = Math.atan2(c.x - at[0], c.z - at[1]), q = new THREE.Quaternion().setFromAxisAngle(_yUp, yaw).toArray();
+  change(() => putItem(id, 'w', norm('w', { name: nameFor(baseName(src) || 'Data network'), p: [at[0], 1.4, at[1]], q, w: 2, src })));
+  if (!STU.items.has(id)) return '';
+  select(id);
+  sfxAct('place', 'world', null);
+  return id;
+}
+function dnAddBlocks(B, full) {
+  const fs = dnFolders();
+  B.push({ label: `Data networks (${fs.length})`, list: fs.map(f => ({ id: 'dnadd:' + f.path, label: f.path, sub: (f.pack ? 'a pack' : 'tables') + ' · ' + mb(f.bytes), act: 'dnetAdd', v: f.path, dis: full('w') })) }, { p: DN_ADD, c: 'faint' });
+  if (!fs.length) B.push({ p: 'No data folder in the scene: a folder holding net.bin (tools/nets/pack.mjs on a laptop), or nodes.tsv and edges.tsv (as uploaded: under originals/).', c: 'faint' });
+}
+const dnSet = (it, patch) => { if (it.kind === 'w') setRec(it.id, patch); };
+Object.assign(ITEM_ACT, {
+  dnSrc: (it, v) => { if (dnFolders().some(f => f.path === v)) dnSet(it, { src: v, size: undefined, color: undefined, label: undefined, lay: undefined }); },
+  dnLook: (it, v) => { if (DN_LOOKS.includes(v)) dnSet(it, { look: v }); },
+  dnLay: (it, v) => { const P = it.dn && it.dn.P; if (P && P.layouts.includes(v)) dnSet(it, { lay: P.layouts.indexOf(v) ? v : undefined }); },
+  dnLinks: (it, d) => { const k = it.rec.links === undefined ? DRAW.links : it.rec.links, j = DN_LINKS.findIndex(x => x >= k), n = DN_LINKS[clamp((j < 0 ? DN_LINKS.length - 1 : j) + (+d || 0), 0, DN_LINKS.length - 1)]; dnSet(it, { links: n === DRAW.links ? undefined : n }); },
+  dnSize: (it, v) => dnSet(it, { size: v ? dnCol(v) || undefined : undefined }),
+  dnColor: (it, v) => dnSet(it, { color: v ? dnCol(v) || undefined : undefined }),
+  dnLabel: (it, v) => dnSet(it, { label: v ? dnCol(v) || undefined : undefined }),
+  dnSync: (it, v) => {
+    const own = v === 'own';
+    if (own === dnOwn(it)) return;
+    const W = wrOf(it);
+    if (own && W) DN.own.set(it.id, W);
+    dnSet(it, { sync: own ? 'own' : undefined });
+    if (!own) DN.own.delete(it.id);
+  },
+  dnWidth: (it, v) => { if ([0.5, 2].includes(+v)) dnSet(it, { w: r2(clamp(it.rec.w * +v, 0.2, DN_WMAX)) }); },
+  dnWidthD: (it, d) => dnSet(it, { w: r2(clamp(it.rec.w + (+d || 0), 0.2, DN_WMAX)) }),
+});
+MOVE_ACTS.push('dnWidth', 'dnWidthD');
+const DN_STATE = { wait: 'waiting for the scene\'s files', fetch: 'reading its files', tables: 'reading its tables', verify: 'checking its pack', make: 'drawing it', ready: 'shown', none: 'no network in its folder', convert: 'to convert on a laptop', failed: 'could not be read' };
+function dnetBlocks(it, B, dis, mv) {
+  const r = it.rec, D = it.dn, P = D && D.P, net = D && D.net, st = net ? net.stats() : null;
+  B.push({ h: r.name, sub: 'Data network' + hiddenSub(it, it.shown) },
+    { kv: [['Data', r.src], ['State', D ? DN_STATE[D.state] || D.state : 'waiting'], ['Nodes', P ? P.n.toLocaleString('en-GB') : '-'], ['Links', P ? P.m.toLocaleString('en-GB') + (st ? ` (${st.links.toLocaleString('en-GB')} drawn)` : '') : '-'],
+      ['Look', st ? (st.mode === 'pictures' ? `pictures, ${st.loaded} of ${st.pages} pages` : st.mode) : r.look], ['Selection', dnOwn(it) ? 'each person their own' : 'everyone here, the same']] });
+  if (D && D.why && D.state !== 'ready') B.push({ p: D.why, c: 'amber' });
+  if (D && D.big) B.push({ p: 'Its picture pages are larger than this device\'s graphics take: drawn as discs.', c: 'amber' });
+  if (st && st.why) B.push({ p: `Some picture pages were not read (${st.failed} of ${st.pages}): ${st.why}`, c: 'amber' });
+  if (net && net.over().length) B.push({ p: 'Past what may be drawn: ' + net.over().join(', ') + '.', c: 'amber' });
+  if (P && P.head.warn && P.head.warn.length) B.push({ p: 'From its tables: ' + P.head.warn.slice(0, 3).join('; ') + '.', c: 'faint' });
+  if (D && D.desc) B.push({ p: D.desc, c: 'muted' });
+  const W = P ? wrOf(it) : null;
+  if (W && W.fp !== P.fp) B.push({ p: 'Its selection was made in another version of its data: the network changed.', c: 'amber' });
+  else if (W && W.n.length) B.push({ p: 'Selected: ' + W.n.filter(i => i < P.n).map(i => dnName(it, i)).join(', '), c: 'muted' }, { row: [{ id: 'dn:clear', label: 'Clear the selection', act: 'dnClear', v: it.id }] });
+  B.push({ p: 'With editing off, anyone pointing at a node sees its name; a press shows its card (its picture, its values, its link), for everyone here or each person on their own. Shift-click adds nodes (12 at most).', c: 'faint' });
+  if (dis) return;
+  const fs = dnFolders();
+  if (fs.length > 1) B.push({ label: 'Data folder', list: fs.map(f => ({ id: 'dn:src:' + f.path, label: f.path, sub: (f.pack ? 'a pack' : 'tables') + ' · ' + mb(f.bytes), act: 'i:dnSrc', v: f.path, on: f.path === r.src, dis })) });
+  B.push({ label: 'Look', row: [['pictures', 'Pictures'], ['discs', 'Discs'], ['glow', 'Glow']].map(([k, n]) => ({ id: 'dn:look:' + k, label: n, act: 'i:dnLook', v: k, on: r.look === k, dis })) });
+  if (P && P.layouts.length > 1) B.push({ label: 'Layout', row: P.layouts.map((n, k) => ({ id: 'dn:lay:' + k, label: n, act: 'i:dnLay', v: n, on: dnLay(P, r) === k, dis })) });
+  const k = r.links === undefined ? DRAW.links : r.links;
+  B.push({ label: `Links drawn: at most ${k.toLocaleString('en-GB')}, the strongest`, row: [{ id: 'dn:lk:-', label: 'Fewer', act: 'i:dnLinks', v: -1, dis: dis || k <= 0 }, { id: 'dn:lk:+', label: 'More', act: 'i:dnLinks', v: 1, dis: dis || k >= DRAW.linksMax }] });
+  if (P) {
+    const nums = P.head.cols.filter(c => c.a).slice(0, 8), all = P.head.cols.slice(0, 8), texts = P.head.cols.filter(c => !c.a).slice(0, 6);
+    B.push({ label: 'Size by', row: [{ id: 'dn:sz:', label: 'Its own', act: 'i:dnSize', v: '', on: !r.size, dis }, { id: 'dn:sz:degree', label: 'Links', act: 'i:dnSize', v: 'degree', on: r.size === 'degree', dis }].concat(nums.map(c => ({ id: 'dn:sz:' + c.name, label: c.name, act: 'i:dnSize', v: c.name, on: r.size === c.name, dis }))) },
+      { label: 'Colour by', row: [{ id: 'dn:co:', label: 'Its own', act: 'i:dnColor', v: '', on: !r.color, dis }].concat(all.map(c => ({ id: 'dn:co:' + c.name, label: c.name, act: 'i:dnColor', v: c.name, on: r.color === c.name, dis }))) },
+      { label: 'Names from', row: [{ id: 'dn:lb:', label: 'name', act: 'i:dnLabel', v: '', on: !r.label, dis }, { id: 'dn:lb:id', label: 'id', act: 'i:dnLabel', v: 'id', on: r.label === 'id', dis }].concat(texts.map(c => ({ id: 'dn:lb:' + c.name, label: c.name, act: 'i:dnLabel', v: c.name, on: r.label === c.name, dis }))) });
+  }
+  B.push({ label: `Width: ${metres(r.w)}`, row: [{ id: 'dn:w:-', label: '−0.2 m', act: 'i:dnWidthD', v: -0.2, dis: mv }, { id: 'dn:w:+', label: '+0.2 m', act: 'i:dnWidthD', v: 0.2, dis: mv }, { id: 'dn:w:h', label: '×0.5', act: 'i:dnWidth', v: 0.5, dis: mv }, { id: 'dn:w:d', label: '×2', act: 'i:dnWidth', v: 2, dis: mv }] },
+    { label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }] },
+    { label: 'Selection for', row: [{ id: 'dn:sync:all', label: 'Everyone here', act: 'i:dnSync', v: 'all', on: !dnOwn(it), dis }, { id: 'dn:sync:own', label: 'Each person', act: 'i:dnSync', v: 'own', on: dnOwn(it), dis }] });
+}
+function dnPaneSig() {
+  const it = STU.items.get(STU.sel);
+  if (!it || it.kind !== 'w') return DN.folders ? DN.folders.length : '';
+  const D = it.dn, st = D && D.net ? D.net.stats() : null, W = wrOf(it);
+  return [D ? D.state : '', D ? D.why : '', D ? !!D.desc : '', st ? st.loaded + '/' + st.failed : '', W ? W.fp + W.n.join(',') : '', dnFolders().length].join();
+}
+function dnetsDispose() {
+  for (const it of DN.list) dnetDrop(it);
+  DN.list = []; DN.rev = -1; DN.page = null; DN.armed.clear(); DN.said.clear(); DN.own.clear(); DN.folders = null; DN.fRev = null;
+}
+function dnetState(id) {
+  const it = dnRec(id);
+  if (!it) return null;
+  const D = it.dn || {}, net = D.net, W = wrOf(it), L = it.look;
+  return { rec: it.rec, state: D.state || '', why: D.why || '', fp: D.P ? D.P.fp : '', n: D.P ? D.P.n : 0, m: D.P ? D.P.m : 0, layouts: D.P ? D.P.layouts : [], layout: net ? net.layoutNow() : -1,
+    stats: net ? net.stats() : null, over: net ? net.over() : [], sel: W ? { fp: W.fp, n: W.n.slice(), at: W.at } : null, room: STU.wr.has(id), own: DN.own.has(id), hov: D.hov === undefined ? -1 : D.hov,
+    card: L.card.visible, cardDraws: D.draws || 0, picture: it.dnPic ? it.dnPic.state : '', tip: L.tip.visible ? L.tip.userData.text : '', box: L.box.slice(), visible: it.holder.visible, usable: dnUsable(it),
+    desc: D.desc || '', log: DN.log.slice(), armed: (DN.armed.get(id) || 0) > performance.now() };
+}
+function dnetNodeOnPage(id, i) {
+  const it = dnRec(id);
+  if (!it || !it.dn || !it.dn.net) return null;
+  const p = dnNodeAt(it, i, new THREE.Vector3()), s = p.clone().project(GL.camera);
+  return { x: (s.x + 1) / 2 * innerWidth, y: (1 - s.y) / 2 * innerHeight, world: p.toArray() };
+}
 const TABS = [['scene', 'Scene'], ['add', 'Add'], ['item', 'Item'], ['items', 'Items'], ['upload', 'Upload'], ['paint', 'Paint']];
 const X = { tab: 'scene', view: 'orbit', tcMode: 'translate', dirty: false, drawn: 0, tcDrag: false, tcUp: 0, scroll: {}, scrollMax: {}, scrollView: 0, scrollF: { tab: '', v: 0, at: -1 }, orig: false, texAdd: null, texFor: null, sliding: false };
 const XS = {};
@@ -19068,6 +20390,7 @@ function frameScene(now) {
     else if (it.kind === 's' || it.kind === 'e' || it.kind === 'k') b.expandByPoint(_sv.fromArray(it.rec.p));
     else if (it.kind === 'p') b.union(shapeBox(it, new THREE.Box3(), true));
     else if (it.kind === 'd') b.union(paintBoxRec(it, new THREE.Box3()));
+    else if (it.kind === 'w') b.union(dnetBox(it, new THREE.Box3()));
   }
   if (b.isEmpty()) b.set(new THREE.Vector3(-2, 0, -2), new THREE.Vector3(2, 2, 2));
   const c = b.getCenter(new THREE.Vector3()), r = Math.max(1, b.getSize(new THREE.Vector3()).length() / 2);
@@ -19223,6 +20546,7 @@ function paneBlocks(tab) {
     B.push({ label: 'Screens', row: [{ id: 'screen:screen', label: 'Screen', act: 'screenAdd', v: 'screen', dis: full('v') }, { id: 'screen:audio', label: 'Audio player', act: 'screenAdd', v: 'audio', dis: full('v') }] },
       { p: 'A panel that plays the scene\'s videos (or, as an audio player, a small speaker with its sound) from a playlist, its sound from where it stands. One play state for everyone at the circle by default; its bar (under it) works without editing when its card says so.', c: 'faint' });
     B.push({ label: 'Link card', row: [{ id: 'linkadd', label: 'Link card', act: 'linkAdd', dis: full('k') }] }, { p: LK_ADD, c: 'faint' });
+    dnAddBlocks(B, full);
     if (SCR.note) B.push({ p: SCR.note, c: 'amber' });
     B.push({ label: `Videos (${vids.length})`, grid: vids.map(f => ({ id: 'addv:' + f.path, label: f.path.replace(/^videos\//i, ''), title: f.path, act: 'addv', v: f.path, kind: extOf(f.path).toUpperCase(), sub: mb(f.bytes), dis: full('v') })) });
     if (!vids.length) B.push({ p: 'No videos in the scene\'s folder (.mp4, .m4v, .mov, .mkv; .webm is listed with the sounds): drop them under Upload; they go into videos/.', c: 'faint' });
@@ -19241,7 +20565,7 @@ function paneBlocks(tab) {
       { p: 'A box that hides the part of a model inside it (a door in a wall), without changing the model\'s file.', c: 'faint' });
     if (so && cutsOn(so.id).length >= CUT_MAX) B.push({ p: `${so.rec.name} has ${CUT_MAX} cut-outs: the most one model takes.`, c: 'amber' });
     if (so && so.rec.cutsLocked) B.push({ p: `${so.rec.name}'s cut-outs are locked: unlock them on its card to add one.`, c: 'amber' });
-    for (const k of ['o', 'c', 's', 'x', 'p', 'e', 'v', 'd', 'q', 'n', 'k']) if (full(k)) B.push({ p: `The scene has ${LIMITS[k]} ${KIND_PLURAL[k]}: the most it can hold.`, c: 'amber' });
+    for (const k of ['o', 'c', 's', 'x', 'p', 'e', 'v', 'd', 'q', 'n', 'k', 'w']) if (full(k)) B.push({ p: `The scene has ${LIMITS[k]} ${KIND_PLURAL[k]}: the most it can hold.`, c: 'amber' });
   } else if (tab === 'upload') {
     uploadBlocks(B);
   } else if (tab === 'paint') {
@@ -19252,7 +20576,7 @@ function paneBlocks(tab) {
     itemBlocks(it, B, ed);
   } else {
     const all = [...STU.items.values()], P = STU.pick && STU.items.get(STU.pick.id), GP = STU.gpick && STU.items.get(STU.gpick.id);
-    B.push({ h: 'Items', sub: `${countOf('o')} objects · ${countOf('c')} cubes · ${countOf('s')} sounds` + (countOf('x') ? ` · ${countOf('x')} cut-outs` : '') + (countOf('p') ? ` · ${countOf('p')} shapes` : '') + (countOf('v') ? ` · ${countOf('v')} screens` : '') + (countOf('k') ? ` · ${countOf('k')} link cards` : '') + (countOf('e') ? ` · ${countOf('e')} empties` : '') + (countOf('g') ? ` · ${countOf('g')} groups` : '') + (countOf('q') ? ` · ${countOf('q')} sequences` : '') });
+    B.push({ h: 'Items', sub: `${countOf('o')} objects · ${countOf('c')} cubes · ${countOf('s')} sounds` + (countOf('x') ? ` · ${countOf('x')} cut-outs` : '') + (countOf('p') ? ` · ${countOf('p')} shapes` : '') + (countOf('v') ? ` · ${countOf('v')} screens` : '') + (countOf('k') ? ` · ${countOf('k')} link cards` : '') + (countOf('w') ? ` · ${countOf('w')} data networks` : '') + (countOf('e') ? ` · ${countOf('e')} empties` : '') + (countOf('g') ? ` · ${countOf('g')} groups` : '') + (countOf('q') ? ` · ${countOf('q')} sequences` : '') });
     if (P) B.push({ p: `Picking what ${P.rec.name} ${STU.pick.list === 'show' ? 'shows' : 'hides'}: press items to add or remove them (a group's name: all of its members).`, c: 'amber' }, { row: [{ id: 'pickdone', label: 'Done', act: 'pickdone', primary: true }] });
     if (GP) B.push({ p: `Picking what is in ${GP.rec.name}: press items to put them in or take them out.`, c: 'amber' }, { row: [{ id: 'gpickdone', label: 'Done', act: 'gpickdone', primary: true }] });
     if (!all.length) B.push({ p: STU.scene ? 'Nothing placed yet.' : 'No scene open.', c: 'muted' });
@@ -19267,7 +20591,7 @@ function paneBlocks(tab) {
       B.push({ label: g === gs[0] ? `Groups (${gs.length})` : '', gh: { id: 'sel:' + g.id, label: (inAll ? '✓ ' : '') + '▣ ' + g.rec.name, sub: itemSub(g), act: P ? 'linkg' : 'sel', v: g.id, on: g.id === STU.sel || (!!GP && GP === g), sel: g.id === STU.sel, lock: !!g.rec.locked, col: g.look.col } });
       if (ms.length) B.push({ grid: ms.map(m => itemCard(m, C)) });
     }
-    for (const [k, title] of [['o', 'Objects'], ['v', 'Screens'], ['k', 'Link cards'], ['d', 'Paintings'], ['q', 'Sequences'], ['n', 'Networks'], ['p', 'Shapes'], ['e', 'Empties'], ['c', 'Trigger cubes'], ['s', 'Sounds'], ['x', 'Cut-outs cutting nothing']]) {
+    for (const [k, title] of [['o', 'Objects'], ['v', 'Screens'], ['k', 'Link cards'], ['w', 'Data networks'], ['d', 'Paintings'], ['q', 'Sequences'], ['n', 'Networks'], ['p', 'Shapes'], ['e', 'Empties'], ['c', 'Trigger cubes'], ['s', 'Sounds'], ['x', 'Cut-outs cutting nothing']]) {
       const L = all.filter(it => it.kind === k && !grouped.has(it.id) && (k !== 'x' || !cutObj(it)));
       if (L.length) B.push({ label: title + ` (${L.length})`, grid: L.map(it => itemCard(it, C)) });
     }
@@ -19304,6 +20628,7 @@ function itemSub(it) {
   if (it.kind === 'p') return SHAPE_WORD[r.shape] + (r.look === 'hide' ? ' · hides things' : '') + me;
   if (it.kind === 'v') return screenSub(r) + (r.sync === 'own' ? ' · each person' : '') + me;
   if (it.kind === 'k') return linkSub(r) + me;
+  if (it.kind === 'w') return dnetSub(r) + me;
   if (it.kind === 'd') return paintSub(r) + me;
   if (it.kind === 'q') return seqSub(r) + (r.sync === 'own' ? ' · each person' : '') + (r.locked ? ' · locked' : '');
   if (it.kind === 'n') return netSub(r) + (r.locked ? ' · locked' : '');
@@ -19335,6 +20660,7 @@ function itemCard(it, C) {
   } else if (it.kind === 'p') { card.tile = { k: r.shape, col: r.colour, hide: r.look === 'hide' }; card.sub = SHAPE_WORD[r.shape] + (r.look === 'hide' ? ' · hides things' : ''); }
   else if (it.kind === 'v') { card.tile = { k: r.look === 'audio' ? 'sound' : 'screen', col: it.look.col }; card.sub = screenSub(r); state.unshift(r.ctl === 'any' ? 'controls for anyone' : '', r.sync === 'own' ? 'each person' : ''); }
   else if (it.kind === 'k') { card.tile = { k: 'link', col: r.col }; card.sub = linkSub(r); }
+  else if (it.kind === 'w') { card.tile = { k: 'dnet', col: it.look.col }; card.sub = dnetSub(r); state.unshift(r.sync === 'own' ? 'each person' : ''); }
   else if (it.kind === 'd') { card.tile = { k: 'paint', col: paintCols(r)[0] || it.look.col, cols: paintCols(r) }; card.sub = paintSub(r) + (r.src ? ' · in a file' : ''); }
   else if (it.kind === 'n') { card.tile = { k: 'seq', col: NET_PAL[0] }; card.sub = 'Network · ' + netSub(r); }
   else if (it.kind === 'q') { const P = seqEff(it), U = seqU(it, P, behNow()); card.tile = { k: 'seq', col: seqCol(r) }; card.sub = seqSub(r) + (U && U.playing ? ' · playing' : ''); state.unshift(r.sync === 'own' ? 'each person' : '', r.loop ? 'loops' : ''); }
@@ -19483,6 +20809,8 @@ function itemBlocks(it, B, ed) {
     screenBlocks(it, B, dis, mv);
   } else if (it.kind === 'k') {
     linkBlocks(it, B, dis, mv);
+  } else if (it.kind === 'w') {
+    dnetBlocks(it, B, dis, mv);
   } else if (it.kind === 'd') {
     paintingBlocks(it, B, dis, mv);
   } else if (isLive(it)) {
@@ -19718,6 +21046,7 @@ function act(a, v) {
   if (PAINT_ACT[a]) { PAINT_ACT[a](v); dirty(true); return; }
   if (SCR_ACT[a]) { SCR_ACT[a](v); dirty(true); return; }
   if (NET_ACT[a]) { NET_ACT[a](v); dirty(true); return; }
+  if (DN_ACT[a]) { DN_ACT[a](v); dirty(true); return; }
   if (SEQ_ACT[a]) { SEQ_ACT[a](v); dirty(true); return; }
   if (ANIM_ACT[a]) { if (!OPT.visit) ANIM_ACT[a](v); dirty(true); return; }
   if (UP_ACT[a]) { if (!XR.on && !OPT.visit) UP_ACT[a](v); dirty(true); return; }
@@ -19764,6 +21093,7 @@ function act(a, v) {
     screenAdd: () => addScreen(v),
     addv: () => addScreen('screen', v),
     linkAdd: () => addLink(),
+    dnetAdd: () => addDnet(v),
     empty: () => addEmpty(),
     seqadd: () => addSequence(),
     netadd: () => addNetwork(),
@@ -19796,7 +21126,7 @@ function act(a, v) {
 }
 function pickTab(k) { if (!TABS.some(t => t[0] === k) || (k === 'upload' && (XR.on || OPT.visit)) || (k === 'paint' && !PAINT.on)) return; X.tab = k; dirty(true); }
 function dirty(now) { X.dirty = true; if (now === true) renderPanes(); }
-function paneSig() { return [X.tab, liteSig(), XR.hold, stickMode(), XR.free, PV.rev, PV.make && PV.make.i + PV.make.path + PV.make.stop, PV.note, NS.open, NS.making, NS.asking, NS.note, canMake(), FROM.open, FROM.scene, FROM.loading, !!FROM.files, FROM.busy, FROM.note, FROM.orig, canCopy(), UP.rev, UP.busy, UP.scene, CV.note, CV.busy, JSON.stringify(X.texAdd && [X.texAdd.id, X.texAdd.mat, X.texAdd.slot, X.texAdd.pic && X.texAdd.pic.name, X.texAdd.pic && X.texAdd.pic.why]), X.orig, SRC.upload, STU.files.length, paneRev(), STU.libRev, STU.sel, STU.edit, STU.listing, SRC.state, SRC.scenes.length, COPIES.list.length, COPIES.read, STU.saving, STU.savedAt, STU.loadAsk, !!STU.draft, UNDO.length, STU.pick && STU.pick.id + STU.pick.list, STU.txp && [STU.txp.id, STU.txp.step, STU.txp.on, STU.txp.mat, STU.txp.slot, STU.txp.page].join(), STU.badTex, paintSig(), cpkSig(), STU.plp && [STU.plp.id, STU.plp.step, STU.plp.on, STU.plp.what, STU.plp.clip, STU.plp.how, STU.plp.when, STU.plp.page].join(), STU.badPlay, STU.badSeq, playSig(), seqSig(), pressSig(), sendSig(), STU.badSend, streamSig(), STU.badStream, loopSig(), STU.gpick && STU.gpick.id, STU.follow, STU.bones, STU.bonePage, STU.cutTo, [...STU.whole].join(), [...STU.cutF].join(), editLocked(), X.tcMode, STU.seen.size, STU.note, STU.saveNote, STU.upNote, CIRC.note, recSig(), animSig(false), exSig(), scrSig(), SCR.adding, SCR.listPage, SCR.addPage, SCR.note, lkPaneSig(), WALLS.n, WALLS.list.length, (BEH.st.get(STU.sel) || {}).wall, PANE_ITEMS.includes(X.tab) ? itemFlags() : ''].join('|'); }
+function paneSig() { return [X.tab, liteSig(), XR.hold, stickMode(), XR.free, PV.rev, PV.make && PV.make.i + PV.make.path + PV.make.stop, PV.note, NS.open, NS.making, NS.asking, NS.note, canMake(), FROM.open, FROM.scene, FROM.loading, !!FROM.files, FROM.busy, FROM.note, FROM.orig, canCopy(), UP.rev, UP.busy, UP.scene, CV.note, CV.busy, JSON.stringify(X.texAdd && [X.texAdd.id, X.texAdd.mat, X.texAdd.slot, X.texAdd.pic && X.texAdd.pic.name, X.texAdd.pic && X.texAdd.pic.why]), X.orig, SRC.upload, STU.files.length, paneRev(), STU.libRev, STU.sel, STU.edit, STU.listing, SRC.state, SRC.scenes.length, COPIES.list.length, COPIES.read, STU.saving, STU.savedAt, STU.loadAsk, !!STU.draft, UNDO.length, STU.pick && STU.pick.id + STU.pick.list, STU.txp && [STU.txp.id, STU.txp.step, STU.txp.on, STU.txp.mat, STU.txp.slot, STU.txp.page].join(), STU.badTex, paintSig(), cpkSig(), STU.plp && [STU.plp.id, STU.plp.step, STU.plp.on, STU.plp.what, STU.plp.clip, STU.plp.how, STU.plp.when, STU.plp.page].join(), STU.badPlay, STU.badSeq, playSig(), seqSig(), pressSig(), sendSig(), STU.badSend, streamSig(), STU.badStream, loopSig(), STU.gpick && STU.gpick.id, STU.follow, STU.bones, STU.bonePage, STU.cutTo, [...STU.whole].join(), [...STU.cutF].join(), editLocked(), X.tcMode, STU.seen.size, STU.note, STU.saveNote, STU.upNote, CIRC.note, recSig(), animSig(false), exSig(), scrSig(), SCR.adding, SCR.listPage, SCR.addPage, SCR.note, lkPaneSig(), dnPaneSig(), WALLS.n, WALLS.list.length, (BEH.st.get(STU.sel) || {}).wall, PANE_ITEMS.includes(X.tab) ? itemFlags() : ''].join('|'); }
 const PANE_ITEMS = ['item', 'items'];
 function itemFlags() { let s = ''; for (const it of STU.items.values()) s += +it.shown + +it.act + +it.heard + +!!it.model + +!!it.cutting + +!!it.over + (it.cutNote || it.note ? 'n' : '') + (it.notHere ? 'h' : '') + (it.on === false ? 'f' + (it.offBy ? it.offBy.id : '') : ''); return s; }
 const PSIG = { s: '', on: false };
@@ -20026,6 +21356,7 @@ function pickables() {
     else if (it.kind === 'e' && it.holder.visible) L.push(it.look.hit);
     else if (it.kind === 'v' && it.holder.visible) L.push(it.look.hit);
     else if (it.kind === 'k' && it.holder.visible) L.push(it.look.hit);
+    else if (it.kind === 'w' && it.holder.visible) L.push(it.look.hit);
     else if (it.kind === 'd' && it.holder.visible) L.push(it.look.hit);
   }
   for (const h of ghostHits()) L.push(h);
@@ -20174,12 +21505,14 @@ function bindCanvas() {
           const h = visitPick(pointerRay(ev.clientX, ev.clientY)), it = h && STU.items.get(h.id);
           PRESS.hovPage = it && pressable(it) ? it.id : '';
           PRESS.cur = PRESS.hovPage || linkable(it) ? 'pointer' : it ? 'move' : 'grab';
+          if (dnetPagePoint(_rc, h)) PRESS.cur = 'pointer';
         }
         cv.style.cursor = PRESS.cur || 'grab';
       }
       if (APP.mode === 'explore' && ev.pointerType !== 'touch' && editOn() && !(GL.tc && GL.tc.axis)) {
         const ray = pointerRay(ev.clientX, ev.clientY), h = pagePick(ray);
         STU.hover = h ? h.id : ''; cv.style.cursor = h ? 'pointer' : 'grab';
+        DN.page = null;
       }
       return;
     }
@@ -20207,6 +21540,7 @@ function bindCanvas() {
     pts.delete(ev.pointerId);
     if (pts.size < 2) pinch = 0;
     if (APP.mode === 'explore' && down && !down.moved && !down.tc && ev.type === 'pointerup' && performance.now() - X.tcUp > 200) {
+      DN.shift = !!down.shift;
       if (GRAB.on) { if (down.b === 0) clickAt(window.innerWidth / 2, window.innerHeight / 2); }
       else if (!grabTry(ev, down.b)) clickAt(ev.clientX, ev.clientY);
     }
@@ -20303,7 +21637,7 @@ function grabEnd() {
 function clickAt(mx, my) {
   const ray = pointerRay(mx, my), h = editOn() ? pagePick(ray) : null;
   if (h) { pressItem(h.id, h.ray); return; }
-  if (!editOn()) { GL.world.updateMatrixWorld(true); const ph = visitPick(ray), pit = ph && STU.items.get(ph.id); if (linkable(pit)) { linkPress(pit, null); return; } if (pit && pressable(pit) && (pit.rec.press.do || pit.rec.press.send)) { pressGo(pit.id, ph.point, null); return; } }
+  if (!editOn()) { GL.world.updateMatrixWorld(true); const ph = visitPick(ray), pit = ph && STU.items.get(ph.id), dh = dnetHit(ray); if (dh && (!ph || dh.dist <= ph.dist)) { dnetPress(dh, null, DN.shift); DN.shift = false; return; } if (linkable(pit)) { linkPress(pit, null); return; } if (pit && pressable(pit) && (pit.rec.press.do || pit.rec.press.send)) { pressGo(pit.id, ph.point, null); return; } }
   if (X.view === 'walk') {
     const p = walkFloor(ray);
     if (p) { WALK.to = p; sfxAct('step', 'world', p.toArray()); return; }
@@ -20395,8 +21729,8 @@ function tcRead(it) {
   } else if (it.kind === 'p') {
     h.scale.set(...h.scale.toArray().map(v => clamp(Math.abs(v), 0.01, 100)));
     setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), size: h.scale.toArray() });
-  } else if (it.kind === 'v' || it.kind === 'k') {
-    const v = [h.scale.x, h.scale.y, h.scale.z], d = v.map(x => Math.abs(x - it.rec.w)), w = clamp(Math.abs(v[d.indexOf(Math.max(...d))]), 0.2, it.kind === 'k' ? LK_WMAX : 20);
+  } else if (it.kind === 'v' || it.kind === 'k' || it.kind === 'w') {
+    const v = [h.scale.x, h.scale.y, h.scale.z], d = v.map(x => Math.abs(x - it.rec.w)), w = clamp(Math.abs(v[d.indexOf(Math.max(...d))]), 0.2, it.kind === 'k' ? LK_WMAX : it.kind === 'w' ? DN_WMAX : 20);
     h.scale.setScalar(w); setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), w });
   } else if (it.kind === 'd') {
     const v = [h.scale.x, h.scale.y, h.scale.z], d = v.map(x => Math.abs(x - it.rec.s)), sc = clamp(Math.abs(v[d.indexOf(Math.max(...d))]), 0.05, 20);
@@ -22076,6 +23410,11 @@ function tileFor(t) {
     poly([[30, 72], [196, 72], [196, 84], [30, 84]], rgb(1));
     x.lineWidth = 8; x.strokeStyle = rgb(1, 0.4); x.beginPath(); x.moveTo(110, 112); x.lineTo(70, 112); x.lineTo(70, 168); x.lineTo(126, 168); x.lineTo(126, 128); x.stroke();
     line([96, 142], [146, 100], rgb(1, 0.4), 8); poly([[124, 96], [154, 92], [150, 122]], rgb(1, 0.4));
+  } else if (t.k === 'dnet') {
+    const P = [[52, 92], [86, 64], [124, 84], [168, 60], [204, 96], [70, 140], [112, 128], [150, 118], [190, 146], [96, 186], [140, 170], [182, 196], [60, 196], [128, 210], [214, 176]];
+    for (const [a, b] of [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 2], [6, 7], [7, 3], [7, 8], [8, 4], [5, 9], [9, 10], [10, 6], [10, 11], [11, 8], [9, 12], [10, 13], [8, 14]]) line(P[a], P[b], rgb(0.55, 0.1), 2);
+    for (const [a, b] of [[6, 7], [6, 10], [6, 2]]) line(P[a], P[b], '#ffffff', 4);
+    P.forEach((p, i) => { x.beginPath(); x.arc(p[0], p[1], i === 6 ? 13 : 8, 0, 7); x.fillStyle = i === 6 ? '#ffffff' : [7, 10, 2].includes(i) ? rgb(1, 0.5) : rgb(0.85); x.fill(); });
   } else if (t.k === 'screen') {
     poly([[34, 70], [222, 70], [222, 176], [34, 176]], rgb(0.3), rgb(1, 0.3), 5); poly([[44, 80], [212, 80], [212, 166], [44, 166]], rgb(0.18));
     poly([[110, 98], [110, 148], [154, 123]], rgb(1, 0.25)); poly([[104, 176], [152, 176], [152, 200], [104, 200]], rgb(0.5));
@@ -23698,7 +25037,7 @@ function xrController(i) {
   g.addEventListener('connected', e => { c.src = e.data; c.ray.visible = e.data.targetRayMode !== 'screen'; });
   g.addEventListener('disconnected', () => { c.src = null; c.press = null; xrLetGo(c); c.hover = null; c.wantPress = false; c.dot.visible = false; });
   g.addEventListener('selectstart', () => { c.wantPress = !trigOnly(c); });
-  g.addEventListener('selectend', () => { if (c.wantPress) { c.wantPress = false; if (!trigOnly(c)) xrPress(c); } linkRelease(c); xrRelease(c); });
+  g.addEventListener('selectend', () => { if (c.wantPress) { c.wantPress = false; if (!trigOnly(c)) xrPress(c); } linkRelease(c); dnetRelease(c); xrRelease(c); });
   g.addEventListener('squeezestart', () => xrGrab(c, true));
   g.addEventListener('squeezeend', () => xrGrab(c, false));
   GL.scene.add(g);
@@ -23724,6 +25063,9 @@ function xrPress(c) {
   } else if (h.kind === 'bar' && !XR.stories) {
     c.press = { kind: 'bar', id: h.id, seek: h.key === 'seek', frac: h.frac };
     if (screenBarPress(h.id, h.key, h.frac)) buzz(c, 0.3, 25);
+  } else if (h.kind === 'dnet' && !XR.stories) {
+    c.press = { kind: 'dnet' };
+    dnetPress(h, c, false);
   } else if (h.kind === 'item' && !XR.stories) {
     c.press = { kind: 'item' };
     if (!editOn()) { const pit = STU.items.get(h.id); if (linkable(pit)) linkPress(pit, c); else if (pressable(pit)) pressGo(h.id, h.point, c); return; }
@@ -23881,6 +25223,7 @@ function carryWrite(it, now) {
   else if (it.kind === 'p') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), size: h.scale.toArray().map(v => clamp(v, 0.01, 100)) });
   else if (it.kind === 'v') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), w: clamp(h.scale.x, 0.2, 20) });
   else if (it.kind === 'k') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), w: clamp(h.scale.x, 0.2, LK_WMAX) });
+  else if (it.kind === 'w') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), w: clamp(h.scale.x, 0.2, DN_WMAX) });
   else if (it.kind === 'd') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), s: +clamp(h.scale.x, 0.05, 20).toPrecision(4) });
   else if (it.kind === 'e') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray() });
   else setRec(it.id, Object.assign(soundAt(it, h.position), it.carryR ? { r: it.carryR } : {}));
@@ -24011,8 +25354,8 @@ function holdSticks(c, G, dt, lo, hi) {
 }
 function holdRange(it, G) {
   const s = G.s0, mn = Math.min(s.x, s.y, s.z), mx = Math.max(s.x, s.y, s.z);
-  const a = it.kind === 'o' ? 1e-4 / mx : it.kind === 'c' ? 0.05 / mn : it.kind === 'p' ? 0.01 / mn : it.kind === 'v' || it.kind === 'k' ? 0.2 / mn : it.kind === 'd' ? 0.05 / mn : it.kind === 'x' ? 0.01 / mn : it.kind === 's' ? 0.1 / G.rr : 1;
-  const b = it.kind === 'o' ? 1e4 / mx : it.kind === 'c' ? 100 / mx : it.kind === 'p' ? 100 / mx : it.kind === 'v' ? 20 / mx : it.kind === 'k' ? LK_WMAX / mx : it.kind === 'd' ? 20 / mx : it.kind === 'x' ? 50 / mx : it.kind === 's' ? 20 / G.rr : 1;
+  const a = it.kind === 'o' ? 1e-4 / mx : it.kind === 'c' ? 0.05 / mn : it.kind === 'p' ? 0.01 / mn : it.kind === 'v' || it.kind === 'k' || it.kind === 'w' ? 0.2 / mn : it.kind === 'd' ? 0.05 / mn : it.kind === 'x' ? 0.01 / mn : it.kind === 's' ? 0.1 / G.rr : 1;
+  const b = it.kind === 'o' ? 1e4 / mx : it.kind === 'c' ? 100 / mx : it.kind === 'p' ? 100 / mx : it.kind === 'v' ? 20 / mx : it.kind === 'k' ? LK_WMAX / mx : it.kind === 'w' ? DN_WMAX / mx : it.kind === 'd' ? 20 / mx : it.kind === 'x' ? 50 / mx : it.kind === 's' ? 20 / G.rr : 1;
   HR.lo = Math.max(1 / 20, a); HR.hi = Math.min(20, b);
   return HR;
 }
@@ -24054,9 +25397,9 @@ function carryItem(c, dt) {
   const o = carryOther(c, 'item', G.id);
   GL.world.updateWorldMatrix(true, false);
   _mi.copy(GL.world.getWorldQuaternion(_mq)).invert();
-  if (o && !G.vis && (it.kind === 'o' || it.kind === 'x' || it.kind === 'p' || it.kind === 'v' || it.kind === 'd' || it.kind === 'k')) {
+  if (o && !G.vis && (it.kind === 'o' || it.kind === 'x' || it.kind === 'p' || it.kind === 'v' || it.kind === 'd' || it.kind === 'k' || it.kind === 'w')) {
     if (c.i < o.i) return;
-    const d = c.o.distanceTo(o.o), vec = it.kind === 'x' || it.kind === 'p' || it.kind === 'v' || it.kind === 'd' || it.kind === 'k';
+    const d = c.o.distanceTo(o.o), vec = it.kind === 'x' || it.kind === 'p' || it.kind === 'v' || it.kind === 'd' || it.kind === 'k' || it.kind === 'w';
     _mv.copy(c.o).add(o.o).multiplyScalar(0.5);
     const W = G.two || (G.two = o.grab.two = { d0: Math.max(0.05, d), s0: vec ? it.holder.scale.clone() : it.holder.scale.x, m0: _mv.clone(), p0: it.holder.getWorldPosition(new THREE.Vector3()) });
     it.holder.position.copy(GL.world.worldToLocal(W.p0.clone().add(_mv).sub(W.m0)));
@@ -24242,7 +25585,9 @@ function xrPoint(c, dt) {
     if (XR.pickStale && editOn()) { XR.pickStale = false; GL.world.updateMatrixWorld(true); }
     const ih = !DEV.pick ? null : editOn() ? rayPick(XR.raycaster, { inside: true }) : visitPick(XR.raycaster);
     const bh = DEV.pick ? screenRay(XR.raycaster, performance.now()) : null;
-    if (bh && (!ih || bh.dist <= ih.dist + 0.02)) { hit = { kind: 'bar', id: bh.id, key: bh.key, frac: bh.frac, point: bh.point }; dist = bh.dist; }
+    const dh = DEV.pick ? dnetRay(XR.raycaster, c) : null;
+    if (dh && (!ih || dh.dist < ih.dist) && (!bh || dh.dist < bh.dist)) { hit = { kind: 'dnet', id: dh.id, i: dh.i, part: dh.part, point: dh.point }; dist = dh.dist; }
+    else if (bh && (!ih || bh.dist <= ih.dist + 0.02)) { hit = { kind: 'bar', id: bh.id, key: bh.key, frac: bh.frac, point: bh.point }; dist = bh.dist; }
     else if (ih) { hit = { kind: 'item', id: ih.id, corner: ih.corner, point: ih.point, ray: ih.ray, inside: !!ih.inside }; dist = ih.dist; }
     else {
       const ts = XR.raycaster.intersectObjects(XR.solid, false);
@@ -25717,7 +27062,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '2a4a9e4630ad63bf';
+const STUDIO_BUILD = '6450df77aa93c511';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
@@ -25850,6 +27195,9 @@ const STUDIO = {
   seqViewDrag: (i, dt) => seqViewDrag(i, dt),
   screen: id => screenState(id),
   link: id => linkState(id),
+  dnet: id => dnetState(id),
+  dnetNode: (id, i) => dnetNodeOnPage(id, i),
+  dnetRoom: () => Object.fromEntries([...STU.wr].map(([k, v]) => ['wr.' + k, v])),
   colour: () => ({ open: CPK.open, hsv: [CPK.h, CPK.s, CPK.v], hex: cpkNow(), from: CPK.from, drag: CPK.drag, pend: CPK.pend, live: CPK.live, previews: CPK.previews, commits: CPK.commits, patches: CPK.patches, recents: cpkRecents() }),
   colourTest: { hex2hsv, hsv2hex, xrPoint: cpkTestPoint },
   paint: () => paintState(),
@@ -25906,6 +27254,7 @@ return {
     try { paintDispose(); } catch (e) {   }
     try { screensDispose(); } catch (e) {   }
     try { linksDispose(); } catch (e) {   }
+    try { dnetsDispose(); } catch (e) {   }
     try { netDispose(); } catch (e) {   }
     try { netbDispose(); } catch (e) {   }
     try { emitAll(true); if (EM.ctx && EM.lis) listen(EM.ctx, new THREE.Vector3(), new THREE.Quaternion()); } catch (e) {   }

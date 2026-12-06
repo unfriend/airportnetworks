@@ -373,6 +373,12 @@ function tileFor(t) {
     poly([[30, 72], [196, 72], [196, 84], [30, 84]], rgb(1));
     x.lineWidth = 8; x.strokeStyle = rgb(1, 0.4); x.beginPath(); x.moveTo(110, 112); x.lineTo(70, 112); x.lineTo(70, 168); x.lineTo(126, 168); x.lineTo(126, 128); x.stroke();
     line([96, 142], [146, 100], rgb(1, 0.4), 8); poly([[124, 96], [154, 92], [150, 122]], rgb(1, 0.4));
+  } else if (t.k === 'dnet') {
+    // a data network (slice N2): a cloud of nodes in its colour, their links faint, three lit with their links
+    const P = [[52, 92], [86, 64], [124, 84], [168, 60], [204, 96], [70, 140], [112, 128], [150, 118], [190, 146], [96, 186], [140, 170], [182, 196], [60, 196], [128, 210], [214, 176]];
+    for (const [a, b] of [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 2], [6, 7], [7, 3], [7, 8], [8, 4], [5, 9], [9, 10], [10, 6], [10, 11], [11, 8], [9, 12], [10, 13], [8, 14]]) line(P[a], P[b], rgb(0.55, 0.1), 2);
+    for (const [a, b] of [[6, 7], [6, 10], [6, 2]]) line(P[a], P[b], '#ffffff', 4);
+    P.forEach((p, i) => { x.beginPath(); x.arc(p[0], p[1], i === 6 ? 13 : 8, 0, 7); x.fillStyle = i === 6 ? '#ffffff' : [7, 10, 2].includes(i) ? rgb(1, 0.5) : rgb(0.85); x.fill(); });
   } else if (t.k === 'screen') {
     // a screen: a panel on a stand with a play triangle on it (v143)
     poly([[34, 70], [222, 70], [222, 176], [34, 176]], rgb(0.3), rgb(1, 0.3), 5); poly([[44, 80], [212, 80], [212, 166], [44, 166]], rgb(0.18));
