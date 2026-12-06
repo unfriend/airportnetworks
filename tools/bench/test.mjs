@@ -1,4 +1,4 @@
-// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio|whole|overlay|ab|budget|replay|wake|deaf]
+// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio|whole|overlay|ab|budget|replay|wake|deaf|rooms]
 // Starts its own relay (relay/server.mjs on a free port, loopback only, --static . --bench --token <random> --notes <a
 // temporary folder>), opens the app in headless Chromium as the smoke test's pretend Quest (tools/smoke.mjs's XR_SEAT
 // and FPS_FAKE, read out of it as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
@@ -194,22 +194,26 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
     '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });   // (the replay round's note: Chromium's fake microphone)
 const errors = [];
 async function page(url, o = {}) {
-  const ctx = await browser.newContext({ viewport: o.viewport || { width: 1280, height: 800 }, serviceWorkers: 'block' });
-  await ctx.addInitScript(([origin, pass]) => {
+  // (o.ctx: another page of the same device, its storage shared, the context's scripts as they are)
+  const ctx = o.ctx || await browser.newContext({ viewport: o.viewport || { width: 1280, height: 800 }, serviceWorkers: 'block' });
+  if (!o.ctx) await ctx.addInitScript(([origin, pass]) => {
     try {
       for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off');
       localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('devSeen', 'networks-v999');
       localStorage.setItem('relayTokens', JSON.stringify({ [origin]: pass }));
     } catch (e) { /* storage blocked */ }
   }, [new URL(url).origin, PASS]);
+  // (the rooms round, R1: no peer to peer at all, so nothing ever asks PeerJS's public server)
+  if (o.peerOff && !o.ctx) await ctx.addInitScript(() => { try { localStorage.setItem('collabPeer', 'off'); } catch (e) { /* storage blocked */ } });
   if (o.mic) await ctx.grantPermissions(['microphone'], { origin: new URL(url).origin }).catch(() => {});
   // (the wake round: navigator.wakeLock stubbed, window.__wake.mode 'ok' grants it, anything else refuses)
   if (o.wake) await ctx.addInitScript(() => { const W = window.__wake = { mode: 'ok', n: 0, lock: null }; Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => { W.n++; if (W.mode !== 'ok') throw new Error('stubbed refusal'); const l = { released: false, release: async () => { l.released = true; }, addEventListener() {} }; W.lock = l; return l; } } }); });
-  if (o.xr !== false) {
+  if (o.xr !== false && !o.ctx) {
     await ctx.addInitScript(o.lying ? `(${XR_LYING})(${JSON.stringify(o.lying)});` : `(${SEAT})(${JSON.stringify([1.8, 1.8, 37])});`);
     if (o.shake) await ctx.addInitScript(`(${XR_SHAKE})();`);
     if (o.turn) await ctx.addInitScript(`(${XR_TURN})();`);
     await ctx.addInitScript(`(${FAKE})();`);
+    if (o.shared) await ctx.addInitScript(`(${XR_SHARED})();`);
     await ctx.addInitScript(`(${XR_OFFSETS})();`);
     // (the pretend headset's frames: a timer steps its session, as the headset's own display would, on the page's clock as
     // a real session's frame times are)
@@ -719,6 +723,185 @@ async function deafRound() {
     await P.ctx.close();
   } finally { X.close(); }
 }
+// ---- rooms on the bench (R1, SPEC 32.8): node tools/bench/test.mjs --only rooms. A relay of its own with --bench (no --keep,
+// a random password), one pretend Quest in AR (off the origin) whose session has a shared space with an id and a fixed pose,
+// so a lone headset lines up as in a fresh room; peer to peer off. It runs a shortened copy of bench/plans/rooms.json through
+// tools/bench/bench.mjs (two jobs, the second held until the page has reloaded and #benchEnter was pressed again), then the
+// guarantees: nothing of the bench room is left after the jobs; a page closed with the room joined again and its marker set,
+// then opened afresh with neither bench mode nor developer mode, forgets it and joins nothing of it (bench.js not loaded);
+// a code in a step refused at the relay, another code refused on the page, an ordinary room joined mid-job stops the job;
+// the relay restarted mid-job brings back no room under the bench room's code; an ordinary room kept on the same device is
+// untouched, listed and joined again by itself; the password nowhere in the job records, the relay's log or its files
+function XR_SHARED() {
+  const F = window.__fp;
+  if (!F || !window.XRSession) return;
+  const P = window.XRSession.prototype, rq = P.requestReferenceSpace;
+  P.requestReferenceSpace = async function (type) { const sp = await rq.call(this, type); if (type === 'shared') Object.assign(sp, { UUId: 'benchtestshared0001', shared: true }); return sp; };
+  // (the shared space's origin 0.4 m right and 0.6 m ahead of the session's, not turned: never the head's own pose)
+  const M = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.4, 0, -0.6, 1]);
+  const f0 = F.frame;
+  F.frame = () => { const fr = f0(), gp = fr.getPose; fr.getPose = (s, b) => (s && s.shared ? { transform: { matrix: M, position: { x: 0.4, y: 0, z: -0.6, w: 1 }, orientation: { x: 0, y: 0, z: 0, w: 1 } } } : gp.call(fr, s, b)); return fr; };
+}
+const freePort = () => new Promise((res, rej) => { const s = net.createServer(); s.on('error', rej); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
+async function roomsRound() {
+  const ND = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-notes-')), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-rooms-'));
+  notesDirs.push(ND, DIR);
+  const port = await freePort(), RB = `http://127.0.0.1:${port}`, RA = ['--port', String(port), '--bench', '--token', PASS, '--notes', ND], o = { relay: RB };
+  let RR = await relay(RA);
+  const outs = [], texts = [];
+  const plan = (name, steps) => { const f = path.join(DIR, name + '.json'); fs.writeFileSync(f, JSON.stringify({ v: 1, label: 'rooms test: ' + name, need: 'ar', view: 'asis', limit: 400, ttl: 900, with: { occl: 'off', fps: false }, steps }, null, 1)); return f; };
+  // (the jobs a run queued, in order: its Queued line, or with --no-wait its output)
+  const idsOf = r => { const m = /Queued: ([\d\w, -]+)/.exec(r.err || ''); return [...((m ? m[1] : r.out || '').matchAll(/\b(\d{8}-\d{6}-[a-z0-9]{4})\b/g))].map(x => x[1]); };
+  const rec = id => { const r = bench(['show', id, '--json'], o); texts.push(r.out + r.err); try { return JSON.parse(r.out); } catch (e) { return null; } };
+  const st = (R, k) => ((R && R.result && R.result.steps) || [])[k] || null;
+  const stOf = (R, cmd, d) => ((R && R.result && R.result.steps) || []).filter(x => x.cmd === cmd && x.out && x.out.do === d);
+  const look = (p, code) => p.evaluate(code => ({ code: HOST.collab.code, welcomed: HOST.collab.welcomed, held: HOST.collab.bench.held(code), copy: localStorage.getItem('collabRoom.' + code) !== null,
+    marker: localStorage.getItem('benchRoom'), here: Object.prototype.hasOwnProperty.call(JSON.parse(localStorage.getItem('collabHere') || '{}'), code), hash: location.hash,
+    places: HOST.room.places().list.filter(x => x.code === code).length, kept: HOST.collab.kept().map(r => r.code) }), code);
+  const ordOk = (p, ord) => p.evaluate(ord => { const c = JSON.parse(localStorage.getItem('collabRoom.' + ord) || 'null'); return { copy: !!c, left: !!(c && c.left), bench: !!(c && c.bench), listed: HOST.collab.kept().some(r => r.code === ord) }; }, ord);
+  const enterAgain = async p => {
+    await p.evaluate(() => HOST.bench.test({ stillMs: 300, stillMax: 3000 }));
+    await p.click('#benchEnter');
+    await p.waitForFunction(() => !!HOST.session, null, { timeout: 30000 });
+  };
+  try {
+    // an ordinary room on this device first: made from a page, welcomed, the page closed while in it (kept, not left)
+    const P0 = await page(`${RB}/index.html#dev=on`, { tag: 'rooms-plain', viewport: { width: 640, height: 400 }, shared: true, peerOff: true });
+    await P0.p.waitForFunction(() => typeof HOST !== 'undefined' && HOST.collab && HOST.collab.detect, null, { timeout: 30000 });
+    await P0.p.evaluate(() => HOST.collab.detect());
+    await P0.p.waitForFunction(() => HOST.collab.relay, null, { timeout: 30000 });
+    await P0.p.evaluate(() => HOST.collab.create());
+    await P0.p.waitForFunction(() => HOST.collab.welcomed, null, { timeout: 30000 });
+    const ord = await P0.p.evaluate(() => HOST.collab.code);
+    await P0.p.waitForFunction(ord => { const c = JSON.parse(localStorage.getItem('collabRoom.' + ord) || 'null'); return !!(c && c.keys && c.keys.rid && c.net); }, ord, { timeout: 15000 });
+    await P0.p.close();
+    const ctx = P0.ctx;
+    console.log('  (an ordinary room ' + ord + ' kept on the device)');
+
+    // ---- 1. the plan, shortened: job 1 (made, joined from the Stories screen, left, joined, a circle, kept, reloaded) and job 2
+    // (joined again by itself before the press, the peer back, an All stories circle, left, cleaned)
+    const D = await page(`${RB}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'rooms', ctx });
+    await waitPhase(D.p, 'enter');
+    const hs = (await state(D.p)).hs;
+    await enterAgain(D.p);
+    await waitPhase(D.p, 'idle');
+    const fA = plan('a', [
+      { cmd: 'report' }, { cmd: 'room', do: 'home' }, { cmd: 'room', do: 'wait', until: 'idle', sec: 30 }, { cmd: 'room', do: 'state' },
+      { cmd: 'peer', do: 'make' }, { cmd: 'room', do: 'join', all: false }, { cmd: 'room', do: 'wait', until: 'welcomed', sec: 20 },
+      { cmd: 'room', do: 'check', want: { joined: true, via: 'relay', welcomed: true, home: 'bare', story: '', shown: false } },
+      { cmd: 'room', do: 'leave' }, { cmd: 'room', do: 'check', want: { joined: false, kept: false, listed: false } },
+      { cmd: 'room', do: 'join', all: false }, { cmd: 'room', do: 'wait', until: 'welcomed', sec: 20 },
+      { cmd: 'room', do: 'wait', until: 'aligned', sec: 30, soft: true }, { cmd: 'peer', do: 'at', story: 'hello', id: 'b1', sec: 15, soft: true },
+      { cmd: 'room', do: 'wait', until: 'story', sec: 60, soft: true }, { cmd: 'room', do: 'check', want: { story: 'hello', mine: 'b1', same: true }, soft: true },
+      { cmd: 'peer', do: 'clear' }, { cmd: 'room', do: 'check', want: { kept: false, listed: false, places: 0, marker: false } },
+      { cmd: 'room', do: 'keep', until: 'welcomed', sec: 180 }, { cmd: 'reload' },
+      { cmd: 'room', do: 'wait', until: 'idle', sec: 60 }, { cmd: 'room', do: 'state' },
+      { cmd: 'room', do: 'check', want: { joined: true, welcomed: true, joinHow: 'auto', pressJoined: true, marker: false } },
+      { cmd: 'peer', do: 'again' }, { cmd: 'peer', do: 'seen', want: { present: true } },
+      { cmd: 'room', do: 'wait', until: 'aligned', sec: 30, soft: true }, { cmd: 'peer', do: 'at', story: 'all', id: 'a2', sec: 15, soft: true },
+      { cmd: 'room', do: 'wait', until: 'cards', sec: 30, soft: true }, { cmd: 'room', do: 'state' },
+      { cmd: 'room', do: 'leave' }, { cmd: 'peer', do: 'seen', want: { present: false } }, { cmd: 'room', do: 'clean' },
+    ]);
+    const runA = benchAsync(['run', fA, '--hs', hs, '--hold', '240'], { relay: RB, timeout: 420 });
+    // (after job 1's reload: #benchEnter shows only once the room is joined again and welcomed, as room keep said)
+    await D.p.waitForSelector('#benchCard:not([hidden]) #benchEnter', { timeout: 300000 });
+    const back = await D.p.evaluate(() => ({ code: HOST.collab.code, welcomed: HOST.collab.welcomed, how: HOST.collab.joinHow, marker: JSON.parse(localStorage.getItem('benchRoom') || 'null'), session: !!HOST.session }));
+    await enterAgain(D.p);
+    const rA = await runA;
+    const [j1, j2] = idsOf(rA).map(rec);
+    const code = (stOf(j1, 'peer', 'make')[0] || { out: {} }).out.code || '';
+    ok(rA.code === 0 && j1 && j1.result && j1.result.ok && j2 && j2.result && j2.result.ok, 'the rooms plan, shortened: both jobs done, every step ok but soft ones (' + (rA.code === 0 ? 'ok' : whyNot(rA, j2 && !j2.result.ok ? j2 : j1)) + ')');
+    ok(/^[A-Z]{3}$/.test(code) && back.code === code && back.welcomed && back.how === 'auto' && back.marker && back.marker.code === code && !back.session,
+      'after job 1\'s reload: the bench room joined again by itself and welcomed before #benchEnter shows, its marker live (' + JSON.stringify({ code, back: { code: back.code, welcomed: back.welcomed, how: back.how, marker: !!back.marker } }) + ')');
+    const soft = [...(j1 ? j1.result.steps : []), ...(j2 ? j2.result.steps : [])].filter(x => !x.ok).map(x => (x.label || x.cmd + ' ' + (x.out && x.out.do || '')) + ': ' + String(x.err || '').slice(0, 120));
+    console.log('  (soft steps that failed here, a pretend Quest: ' + (soft.length ? soft.join(' | ') : 'none') + ')');
+    const after = await look(D.p, code);
+    ok(!after.code && !after.held.length && !after.copy && !after.marker && !after.here && !after.places && !/s=/.test(after.hash) && !after.kept.includes(code),
+      'after the jobs: no room joined, no kept copy, marker, place or collabHere entry, no #s= in the address (' + JSON.stringify(after) + ')');
+    const lg = await D.p.evaluate(code => (window.__collabLog || []).filter(e => e.code === code && /^join|^rejoin|^welcome/.test(e.ev)).map(e => !!e.bench), code);
+    ok(lg.length > 0 && lg.every(Boolean), 'the room\'s own log marks every join of the bench room bench: 1 (' + JSON.stringify(lg) + ')');
+    let oo = await ordOk(D.p, ord);
+    ok(oo.copy && !oo.left && !oo.bench && oo.listed, 'the ordinary room kept on the device: untouched, not marked left, listed (' + JSON.stringify(oo) + ')');
+
+    // ---- 2. a job killed: job 1 alone (made, joined, kept, reloaded); the page closed once the room is joined again with the
+    // marker set; a fresh page with neither bench mode nor developer mode (no bench.js) forgets it and joins nothing of it
+    const fB = plan('b', [{ cmd: 'peer', do: 'make' }, { cmd: 'room', do: 'join', all: false }, { cmd: 'room', do: 'wait', until: 'welcomed', sec: 20 }, { cmd: 'room', do: 'keep', until: 'welcomed', sec: 120 }, { cmd: 'reload' }]);
+    const rB = await benchAsync(['run', fB, '--hs', hs], { relay: RB, timeout: 200 });
+    const jB = rec(idsOf(rB)[0]), codeB = (stOf(jB, 'peer', 'make')[0] || { out: {} }).out.code || '';
+    await D.p.waitForFunction(c => typeof HOST !== 'undefined' && HOST.collab && HOST.collab.code === c && HOST.collab.welcomed && !!localStorage.getItem('benchRoom'), codeB, { timeout: 120000 }).catch(() => {});
+    const killed = await look(D.p, codeB);
+    await D.p.close();
+    const C0 = await ctx.newPage();
+    await C0.goto(`${RB}/version.json`);
+    await C0.evaluate(() => { localStorage.removeItem('benchOn'); localStorage.setItem('devMode', 'off'); });
+    await C0.close();
+    const F = await page(`${RB}/index.html#s=${codeB}`, { tag: 'rooms-fresh', ctx });
+    await F.p.waitForFunction(() => HOST.collab && HOST.collab.net, null, { timeout: 30000 }).catch(() => {});
+    await sleep(6000);
+    const fresh = await look(F.p, codeB), freshOrd = await F.p.evaluate(ord => ({ code: HOST.collab.code, how: HOST.collab.joinHow, bench: typeof HOST.bench, dev: HOST.dev.on(), swept: (window.__collabLog || []).some(e => e.ev === 'boot: bench rooms forgotten') }), ord);
+    ok(rB.code === 0 && /^[A-Z]{3}$/.test(codeB) && killed.code === codeB && !!killed.marker, 'a job kept its room and reloaded: the page closed with the room joined again and its marker set (' + JSON.stringify({ exit: rB.code, code: codeB, joined: killed.code, marker: !!killed.marker }) + ')');
+    ok(fresh.code !== codeB && !fresh.held.length && !fresh.copy && !fresh.marker && freshOrd.bench === 'undefined' && !freshOrd.dev && freshOrd.swept,
+      'opened afresh (no bench mode, no developer mode, no bench.js, its #s= in the address): the boot\'s sweep forgot it, nothing of it joined (' + JSON.stringify({ fresh: { code: fresh.code, held: fresh.held, copy: fresh.copy, marker: !!fresh.marker }, freshOrd }) + ')');
+    ok(freshOrd.code === ord && freshOrd.how === 'auto', 'the ordinary room kept here is joined again by itself on that page (' + JSON.stringify(freshOrd) + ')');
+    await F.p.close();
+
+    // ---- 3. refusals: a code in a step (the relay); another code on the page; an ordinary room joined during a job stops it
+    const D2 = await page(`${RB}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'rooms-2', ctx });
+    await waitPhase(D2.p, 'enter');
+    await enterAgain(D2.p);
+    await waitPhase(D2.p, 'idle');
+    const fBad = plan('bad', [{ cmd: 'peer', do: 'make' }, { cmd: 'room', do: 'join', code: ord }]);
+    const rBad = bench(['run', fBad, '--hs', hs], o);
+    ok(rBad.code !== 0 && /steps\[1\]\.code: not a field of room/.test(rBad.err + rBad.out), 'a step naming a code: refused by the relay (' + (rBad.err + rBad.out).trim().split('\n').pop().slice(0, 160) + ')');
+    const fC = plan('c', [{ cmd: 'peer', do: 'make' }, { cmd: 'room', do: 'join', all: false }, { cmd: 'room', do: 'wait', until: 'welcomed', sec: 20 }, { cmd: 'wait', sec: 20 }]);
+    const runC = benchAsync(['run', fC, '--hs', hs], { relay: RB, timeout: 200 });
+    await D2.p.waitForFunction(() => HOST.bench.state().job && HOST.collab.welcomed, null, { timeout: 90000 });
+    const codeC = await D2.p.evaluate(() => HOST.collab.code);
+    const other = await D2.p.evaluate(([ord, base]) => ({ allows: HOST.bench.allows(ord), join: HOST.collab.bench.join(ord, base), still: HOST.collab.code }), [ord, RB]);
+    await D2.p.evaluate(ord => HOST.collab.join(ord), ord);
+    const rC = await runC, jC = rec(idsOf(rC)[0]);
+    await D2.p.waitForFunction(() => !HOST.bench.state().job, null, { timeout: 30000 });
+    await sleep(2500);
+    const afterC = await look(D2.p, codeC);
+    ok(!other.allows && other.join === '' && other.still === codeC, 'during a job another room\'s code is not let past the bars, nor joined as a bench room (' + JSON.stringify(other) + ')');
+    ok(jC && jC.result && !jC.result.ok && /a shared room was joined/.test(jC.result.why || '') && !afterC.held.length && afterC.code !== codeC,
+      'an ordinary room joined mid-job stops the job; the bench room forgotten (' + JSON.stringify({ why: jC && jC.result && jC.result.why, held: afterC.held, code: afterC.code }) + ')');
+    oo = await ordOk(D2.p, ord);
+    ok(oo.copy && !oo.left && !oo.bench && oo.listed, 'the ordinary room, joined by hand and left by bench mode: still kept, not marked left (' + JSON.stringify(oo) + ')');
+
+    // ---- 4. the relay restarted mid-job (no --keep): no ordinary room under the bench room's code, then or after
+    const fE = plan('e', [{ cmd: 'peer', do: 'make' }, { cmd: 'room', do: 'join', all: false }, { cmd: 'room', do: 'wait', until: 'welcomed', sec: 20 }, { cmd: 'wait', sec: 25 }]);
+    const rE = bench(['run', fE, '--hs', hs, '--no-wait'], o);
+    const jE = idsOf(rE)[0];
+    await D2.p.waitForFunction(() => HOST.bench.state().job && HOST.collab.welcomed, null, { timeout: 90000 });
+    const codeE = await D2.p.evaluate(() => HOST.collab.code);
+    for (const id of [...idsOf(rA), idsOf(rB)[0], idsOf(rC)[0], jE].filter(Boolean)) rec(id);   // (the records, read before the restart takes them)
+    RR.kill();
+    await new Promise(r => (RR.exitCode !== null ? r() : RR.on('exit', r)));
+    outs.push(RR.out);
+    RR = await relay(RA);
+    const rooms = async () => { const a = await fetch(RB + '/api/rooms/' + codeE, { headers: { Authorization: 'Bearer ' + PASS } }); return a.status; };
+    const seen = [];
+    for (let k = 0; k < 8; k++) { await sleep(1500); seen.push(await rooms()); }
+    await D2.p.waitForFunction(() => !HOST.bench.state().job, null, { timeout: 60000 });
+    await sleep(2500);
+    seen.push(await rooms());
+    const afterE = await look(D2.p, codeE);
+    ok(/^[A-Z]{3}$/.test(codeE) && seen.every(x => x === 404 || x === 410) && !afterE.held.length && afterE.code !== codeE,
+      'the relay restarted mid-job: no room under the bench room\'s code ever came back, the page forgot it (' + JSON.stringify({ seen, held: afterE.held, code: afterE.code }) + ')');
+    await D2.ctx.close();
+
+    // ---- 5. the password: never in a job record, the relay's log or its files
+    outs.push(RR.out);
+    const files = [];
+    const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else files.push(fs.readFileSync(f, 'latin1')); } };
+    walk(ND);
+    const count = list => list.reduce((n, t) => n + String(t).split(PASS).length - 1, 0);
+    ok(texts.length >= 5 && count(texts) === 0 && count(outs) === 0 && count(files) === 0, 'the password: in no job record (' + texts.length + ' read), none of the relay\'s log, none of its files (counts ' + [count(texts), count(outs), count(files)].join(', ') + ')');
+  } finally {
+    if (RR.exitCode === null) RR.kill();
+  }
+}
 async function shorterLoop(which) {
   const R5 = { overlay: overlayRound, ab: abRound, budget: budgetRound, replay: replayRound, wake: wakeRound, deaf: deafRound };
   // (each round on pages of its own: one that throws fails, and the next still runs)
@@ -727,6 +910,7 @@ async function shorterLoop(which) {
 
 try {
   if (['overlay', 'ab', 'budget', 'replay', 'wake', 'deaf'].includes(ONLY)) { await shorterLoop(ONLY); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
+  if (ONLY === 'rooms') { console.log('-- rooms (' + el() + ')'); await roomsRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'whole') { await wholeChecks(); await wholeLive(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   await wholeChecks();
   if (ONLY === 'studio') { await studioSection(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
