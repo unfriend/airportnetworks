@@ -139,7 +139,7 @@ The header: `v` (1), `n` nodes, `m` links, `layouts` (`[{ name, lo, hi }]`: each
 text fields in the strings block: `id`, `name`, `image`, `url`, then every other text column), `cols` (every other node
 column: `{ name, a }` a number array, `{ name, f }` a text field), `weight` (the strength column, or null), `w` (its least
 and most finite strength, or null when there is none), `size` (the size column, or `degree`), `pics` (`{ w, h, px, per,
-pages }`, or null), `skipped`, `dup`, `warn`
+pages }`, or null), `big` (`{ px, type, files }`, only where bundles were made: "The bundles" below), `skipped`, `dup`, `warn`
 (what reading and packing left out or read as empty), `a` (`{ <array>: [offset, length, 'f32' | 'u32' | 'u8'] }`).
 
 | Array | Type | Length | What |
@@ -152,6 +152,7 @@ pages }`, or null), `skipped`, `dup`, `warn`
 | `rn`, `re` | u32 | 2 m less the links to themselves | each entry's neighbour and link; each row in link order, so strongest first |
 | `size` | f32 | n | each node's size, 0 to 1: the size column (config.json's preset's `nodeSizeAttribute`, or `o.size`) from its least to its most, else log(1 + degree) so |
 | `pic` | u32 | n | each node's thumbnail slot (`page * per + row * cols + col`), `NONE` for none; only with pictures |
+| `big` | u32 | n x 3 | each node's 512-pixel picture: its bundle, offset and length in bytes (`NONE`, 0, 0 for none); only with `big` (slice N2) |
 | `c0`, `c1` ... | f32 | n | the other number columns, as `cols` names them |
 | `so` | u32 | fields x n + 1 | where each string starts in `txt`: field f of node i is `txt[so[f n + i]]` to `txt[so[f n + i + 1]]` |
 | `txt` | u8 | | the strings, UTF-8, one block |
@@ -176,6 +177,24 @@ a link, `so` starts at 0, only rises and ends within `txt`, every slot lies on a
 
 The pack keeps no `data_description.txt`: it stays in the tables (`NETK.tables(...).description`) and in the wwiznet
 folder beside the pack (the plan shows it on the card: N2).
+
+## The bundles
+
+(Slice N2.) A selected node's picture at 512 px comes from a bundle by one byte-range request: `big/big-00.bin`,
+`big-01.bin` ... beside the pack, each the pictures' own files (JPEG, WebP or PNG, one type a pack) one after another
+in node order, under 256 MB a bundle (`NETK.bundles(n, get, { max })`), at most 16 MB a picture and 1,024 bundles. The
+pack holds the index: the header's `big` (`px`, the pictures' size; `type`, their MIME type; `files`, each bundle's length
+in bytes) and the array `big` (bundle, offset, length a node). `load` checks that every entry lies inside its bundle and
+`P.bigOf(i)` gives `{ b, off, len, type }` or null. A bundle is named `.bin` so the relay takes it as data on upload, and
+the relay answers one byte range for scene files (`relay/server.mjs`, `sendFile`). `gen.mjs` draws its 512-pixel
+pictures as small indexed PNGs (`pages.mjs`, `bigPicture`: Node has no JPEG or WebP encoder and no package may be
+added): 3,000 of them make 1.2 MB. The laptop's converter (N3) writes JPEG or WebP.
+
+Which picture page (`NETK.pageFor(n)`, the brief of N2): up to 30,000 nodes (`NETK.SHARP`) 64 px thumbnails on 4,096 x
+4,096 pages (4,096 a page: 8 pages for 30,000, 8 draws and 5 more within `DRAW.draws`, about 89 MB with mips in ETC2), above
+that 32 px on 4,096 x 2,048 (8,192 a page: 13 pages for 100,000). `pack()`'s own default stays 4,096 x 2,048 at 32 px;
+`gen.mjs` takes `--px 64|32` and `--page WxH`. A 4,096 x 4,096 page is twice the upload of a 4,096 x 2,048 one in its
+frame (11.2 MB with mips): the bench measures it.
 
 ## Picture pages
 
@@ -246,6 +265,8 @@ It is built in about three times the grid's time (9 ms), once a layout.
 | 4,000 links of a selection | `DRAW.sel` | the plan (details doc, "Drawing") |
 | 18 draws an eye | `DRAW.draws` | the plan: 13 pages, the links, the selection's links, its glow, the marks |
 | 32 px thumbnails, 4,096 x 2,048 pages, 8,192 a page | the pack's `pics`, `NETK.slots` | the plan ("To agree" 4 and 5: 26 MB to download, 73 MB of headset memory for 100,000) |
+| 64 px thumbnails on 4,096 x 4,096 pages up to 30,000 nodes, 32 px above | `NETK.pageFor`, `NETK.SHARP` | N2's brief (the owner's "up close"); "The bundles" above |
+| 256 MB a bundle, 16 MB a picture | `NETK.bundles` | N2's brief |
 | level 3 the smallest drawn | NETD's `uLodMax` | the bleeding check above |
 | a hover pick every 100 ms at most | `net.hover` | the plan ("Picking"), as the screens do |
 
@@ -258,9 +279,12 @@ in the pack's header), `net.over()` what is past `DRAW`.
 - `netk.mjs` - NETK for Node: the part's text from `tools/engine/e1_head.js` (through `tools/engine/parts.mjs`) run as a
   function.
 - `pack.mjs <wwiznet folder> [--out <file.bin>] [--size <column>] [--weight <column>] [--check]` - a folder packed
-  (`packFolder` for other tools); `--check` says whether the file is what the folder makes now.
-- `gen.mjs --out <dir> [--n 100000] [--deg 6] [--seed 1] [--no-pages] [--workers 3] [--quality 128] [--busy] [--bleed]` -
-  the seeded test set (below), its pack and its picture pages (worker threads, one encoder each); `--busy` draws the
+  (`packFolder` for other tools); `--check` says whether the file is what the folder makes now. An existing pack's page
+  size and bundle index are kept when packed again.
+- `gen.mjs --out <dir> [--n 100000] [--deg 6] [--seed 1] [--no-pages] [--no-big] [--px 64|32] [--page 4096x4096]
+  [--workers 3] [--quality 128] [--busy] [--bleed]` - the seeded test set (below), its pack, its bundles (`big/`) and its
+  picture pages (worker threads, one encoder each; the page by `NETK.pageFor` unless `--px` or `--page`; `makeSet(out, o)`
+  for other tools, the studio's test scene among them); `--busy` draws the
   thumbnails as photographs would be, `--bleed` reads page 0 back level by level (the table above). Write it outside the
   repository: 50 MB and more.
 - `pages.mjs` - pages in Node: `encode`, `transcode` (to ETC1, BC1, ASTC or RGBA), `drawPage`, `tile`, `bleed`, `ENC`.

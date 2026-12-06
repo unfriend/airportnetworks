@@ -2,6 +2,8 @@
 // A wwiznet folder (nodes.tsv, edges.tsv, config.json and data_description.txt where there) made the binary pack NETD
 // draws (tools/nets/SPEC.md, "The pack, byte by byte"), through NETK run in Node (netk.mjs: the very text of the part).
 // --out defaults to <folder>/net.bin; --check only says whether that file is what the folder makes now (exit 1 if not).
+// A pack already there keeps its pictures' page size and its bundles' index (the 512-pixel pictures in big/: gen.mjs, the
+// laptop's converter), which the tables alone cannot give: packed again, or checked, with the same.
 // Prints the counts, the bytes, the fingerprint and what was left out (links naming unknown ids, repeated ids).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,8 +16,16 @@ export function readFolder(dir) {
   if (nodes == null || edges == null) throw new Error(`${dir}: no nodes.tsv or edges.tsv (a wwiznet folder has both)`);
   return { nodes, edges, config: rd('config.json'), description: rd('data_description.txt') };
 }
-// a folder packed: { bytes, n, m, fp, warn, pack (the bytes) }; o.out writes them there (o.check: compares instead)
+// a folder packed: { bytes, n, m, fp, warn, pack (the bytes) }; o.out writes them there (o.check: compares instead). Without
+// o.page and o.big, a pack already at o.out lends its own (o.keep false: not)
 export function packFolder(dir, o = {}) {
+  if (o.out && o.keep !== false && !o.page && !o.big && fs.existsSync(o.out)) {
+    try {
+      const Q = NETK.load(fs.readFileSync(o.out));
+      if (Q.head.pics) o = Object.assign({}, o, { page: { w: Q.head.pics.w, h: Q.head.pics.h, px: Q.head.pics.px } });
+      if (Q.big) o = Object.assign({}, o, { big: { px: Q.head.big.px, type: Q.head.big.type, files: Q.head.big.files, at: Q.big } });
+    } catch (e) { /* not a pack it can read: packed afresh */ }
+  }
   const T = NETK.tables(readFolder(dir), o), bin = NETK.pack(T, o), P = NETK.load(bin);
   const r = { bytes: bin.length, n: P.n, m: P.m, fp: P.fp, warn: P.head.warn, pack: bin, same: null };
   if (o.out && o.check) r.same = fs.existsSync(o.out) && Buffer.compare(fs.readFileSync(o.out), Buffer.from(bin.buffer, bin.byteOffset, bin.length)) === 0;

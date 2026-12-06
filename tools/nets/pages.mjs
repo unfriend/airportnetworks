@@ -7,6 +7,7 @@
 //   import { encode, transcode, drawPage, bleed, FORMAT } from './pages.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), BASIS = path.join(HERE, '..', '..', 'basis');
@@ -60,9 +61,10 @@ export async function transcode(bytes, fmt = FORMAT.ETC1, upto = 99) {
 }
 // a 3 x 5 pixel font for the digits
 const DIG = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001010010', '111101111101111', '111101111001111'];
-// one thumbnail (px x px) at (x0, y0) of a page w wide: its colour, the number in black or white in the middle, and a
-// darker band along its bottom (so a picture shows which way up it is drawn). busy: drawn as a photograph would be, the
-// colour shading into another across it with grain, so the encoder has as much to do as on real pictures
+// one thumbnail (px x px) at (x0, y0) of a page w wide: its colour, the number in black or white in the middle (its digits'
+// pixels px / 32 texels square: 3 x 5 at 32 px, 6 x 10 at 64), and a darker band along its bottom (so a picture shows which
+// way up it is drawn). busy: drawn as a photograph would be, the colour shading into another across it with grain, so the
+// encoder has as much to do as on real pictures
 export function tile(page, w, x0, y0, px, rgb, num, busy) {
   const [r, g, b] = rgb, dark = 0.299 * r + 0.587 * g + 0.114 * b < 140, ink = dark ? 255 : 0, band = px >> 3;
   let sd = (num * 2654435761) >>> 0 || 1;
@@ -77,14 +79,40 @@ export function tile(page, w, x0, y0, px, rgb, num, busy) {
     } else { page[i] = r * k; page[i + 1] = g * k; page[i + 2] = b * k; }
     page[i + 3] = 255;
   }
-  const s = String(num), tw = s.length * 4 - 1, tx = x0 + ((px - tw) >> 1), ty = y0 + ((px - 5) >> 1) - 2;
+  const s = String(num), z = Math.max(1, px >> 5), tw = (s.length * 4 - 1) * z, tx = x0 + ((px - tw) >> 1), ty = y0 + ((px - 5 * z) >> 1) - 2 * z;
+  if (tw > px) return;   // (a number wider than its tile: none drawn)
   for (let d = 0; d < s.length; d++) {
     const f = DIG[s.charCodeAt(d) - 48];
-    for (let yy = 0; yy < 5; yy++) for (let xx = 0; xx < 3; xx++) if (f[yy * 3 + xx] === '1') {
-      const i = ((ty + yy) * w + tx + d * 4 + xx) * 4;
+    for (let yy = 0; yy < 5 * z; yy++) for (let xx = 0; xx < 3 * z; xx++) if (f[Math.floor(yy / z) * 3 + Math.floor(xx / z)] === '1') {
+      const i = ((ty + yy) * w + tx + d * 4 * z + xx) * 4;
       page[i] = page[i + 1] = page[i + 2] = ink;
     }
   }
+}
+// ---- the 512-pixel pictures (tools/nets/SPEC.md, "The bundles"): PNG here (Node has no JPEG or WebP encoder, and the app
+// adds no packages; a flat tile is smaller as PNG anyway); the laptop's converter (N3) writes JPEG or WebP in the browser
+const CRC = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc = b => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+// an indexed PNG: w x h, depth bits a pixel (1, 2, 4 or 8), palette [[r, g, b] ...], px(x, y) -> its palette index
+export function pngIndexed(w, h, depth, palette, px) {
+  const rowB = Math.ceil(w * depth / 8), raw = Buffer.alloc((rowB + 1) * h), per = 8 / depth;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = px(x, y); if (v) raw[y * (rowB + 1) + 1 + Math.floor(x / per)] |= v << (8 - depth * (1 + (x % per))); }
+  const chunk = (t, d) => { const len = Buffer.alloc(4); len.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t, 'latin1'), d]), c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = depth; ihdr[9] = 3;
+  return new Uint8Array(Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('PLTE', Buffer.from(palette.flat())), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]));
+}
+// a node's large picture as the generated sets draw it: its thumbnail's look at px (512) pixels, the number big in its
+// middle (its digits' pixels px / 32 square), the darker band at its bottom and a thin frame of the band's colour
+export function bigPicture(rgb, num, px = 512) {
+  const [r, g, b] = rgb, dark = 0.299 * r + 0.587 * g + 0.114 * b < 140, z = Math.max(1, px >> 5), band = px >> 3, s = String(num);
+  const tw = (s.length * 4 - 1) * z, tx = (px - tw) >> 1, ty = ((px - band - 5 * z) >> 1);
+  const pal = [[r, g, b], [Math.round(r * 0.55), Math.round(g * 0.55), Math.round(b * 0.55)], dark ? [255, 255, 255] : [0, 0, 0]];
+  return pngIndexed(px, px, 2, pal, (x, y) => {
+    if (y >= px - band || x < z || y < z || x >= px - z) return 1;
+    const dx = x - tx, dy = y - ty, d = Math.floor(dx / (4 * z));
+    if (dx < 0 || dy < 0 || dy >= 5 * z || d >= s.length || dx % (4 * z) >= 3 * z) return 0;
+    return DIG[s.charCodeAt(d) - 48][Math.floor(dy / z) * 3 + Math.floor((dx % (4 * z)) / z)] === '1' ? 2 : 0;
+  });
 }
 // one page drawn: the cells (index in the page) of the nodes on it, each node's colour and number; empty cells dark grey
 export function drawPage(w, h, px, cells, rgbOf, numOf, busy) {

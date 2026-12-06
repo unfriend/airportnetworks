@@ -1,9 +1,13 @@
-// node tools/nets/gen.mjs --out <dir> [--n 100000] [--deg 6] [--seed 1] [--no-pages] [--workers 3] [--quality 128] [--busy] [--bleed]
+// node tools/nets/gen.mjs --out <dir> [--n 100000] [--deg 6] [--seed 1] [--no-pages] [--no-big] [--px 64|32] [--page 4096x4096]
+//                         [--workers 3] [--quality 128] [--busy] [--bleed]
 // A seeded test network (tools/nets/SPEC.md, "The test set"): a wwiznet folder of n nodes in clusters, three layouts
 // (default, ring, flat), links mostly within a cluster with skewed weights, config.json (version 1) and
-// data_description.txt; the pack (net.bin, through pack.mjs's packFolder: NETK run in Node); and its thumbnails, each a
-// tile of the node's colour with its number, on KTX2 picture pages (pages/page-00.bin ...: ETC1S, 4,096 x 2,048 px, 8,192
-// thumbnails of 32 px, grouped by where their nodes sit, encoded by the encoder the app ships in worker threads).
+// data_description.txt; each node's 512-pixel picture (its tile drawn large, a PNG) in bundles (big/big-00.bin ..., at most
+// 256 MB each, their index in the pack: tools/nets/SPEC.md, "The bundles"); the pack (net.bin, through pack.mjs's
+// packFolder: NETK run in Node); and its thumbnails, each a tile of the node's colour with its number, on KTX2 picture
+// pages (pages/page-00.bin ...: ETC1S, grouped by where their nodes sit, encoded by the encoder the app ships in worker
+// threads). The pages' size by NETK.pageFor: up to 30,000 nodes with pictures 64 px thumbnails on 4,096 x 4,096 pages
+// (4,096 a page), more 32 px on 4,096 x 2,048 (8,192 a page); --px and --page choose others.
 // --busy draws each thumbnail as a photograph would be (shading and grain: the encoder's size and time on real pictures);
 // --bleed also reads page 0 back level by level and prints how far each level is from its own box-filtered mip.
 // The same seed gives the same bytes. The set is 50 MB and more for 100,000 nodes: write it outside the repository.
@@ -13,7 +17,7 @@ import path from 'node:path';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { NETK } from './netk.mjs';
-import { encode, drawPage, transcode, bleed, FORMAT, ENC } from './pages.mjs';
+import { encode, drawPage, transcode, bleed, bigPicture, FORMAT, ENC } from './pages.mjs';
 const SELF = fileURLToPath(import.meta.url);
 
 // a seeded xorshift: () -> [0, 1)
@@ -72,49 +76,79 @@ if (!isMainThread) {
     try { const r = await makePage(m.L, m.rgb, m.head, m.o); parentPort.postMessage({ id: m.id, ok: true, bytes: r.bytes, ms: r.ms }, [r.bytes.buffer]); }
     catch (e) { parentPort.postMessage({ id: m.id, ok: false, err: String(e && e.stack || e) }); }
   });
-} else if (process.argv[1] && path.resolve(process.argv[1]) === SELF) {
-  const A = process.argv.slice(2), arg = (k, d) => { const i = A.indexOf(k); return i >= 0 ? A[i + 1] : d; };
-  const out = arg('--out'), n = +arg('--n', 100000), seed = +arg('--seed', 1), deg = +arg('--deg', 6), q = +arg('--quality', ENC.quality), busy = A.includes('--busy');
-  if (!out) { console.log('usage: node tools/nets/gen.mjs --out <dir> [--n 100000] [--deg 6] [--seed 1] [--no-pages] [--workers 3] [--quality 128] [--busy] [--bleed]'); process.exit(2); }
+}
+// a whole set written to out: the tables, the bundles of 512-pixel pictures, the pack, the pages. o: { n, deg, seed, pages
+// (false: none), big (false: none), bigPx (512), page ({ w, h, px }: NETK.pageFor the count by default), workers (worker
+// threads for the pages; 0: here), quality, busy, quiet } -> { n, m, fp, bytes, pages: [bytes], big: [bytes], page }
+export async function makeSet(out, o = {}) {
   const { packFolder } = await import('./pack.mjs');
-  fs.mkdirSync(path.join(out, 'pages'), { recursive: true });
+  const n = o.n || 100000, say = o.quiet ? () => {} : s => console.log(s);
+  fs.mkdirSync(out, { recursive: true });
   let t = performance.now();
-  const G = genTables({ n, deg, seed });
+  const G = genTables({ n, deg: o.deg || 6, seed: o.seed || 1 });
   for (const [f, k] of [['nodes.tsv', 'nodes'], ['edges.tsv', 'edges'], ['config.json', 'config'], ['data_description.txt', 'description']]) fs.writeFileSync(path.join(out, f), G[k]);
-  console.log(`tables: ${n} nodes, ${(G.nodes.length / 1e6).toFixed(1)} + ${(G.edges.length / 1e6).toFixed(1)} MB, ${Math.round(performance.now() - t)} ms`);
-  t = performance.now();
-  const r = packFolder(out, { out: path.join(out, 'net.bin') });
-  console.log(`pack: ${(r.bytes / 1e6).toFixed(2)} MB, ${r.m} links, fingerprint ${r.fp}, ${Math.round(performance.now() - t)} ms${r.warn.length ? '; ' + r.warn.join('; ') : ''}`);
-  if (!A.includes('--no-pages')) {
-    const P = NETK.load(fs.readFileSync(path.join(out, 'net.bin'))), head = P.head.pics, lists = pageLists(P.pic, head.per);
-    const nw = Math.max(1, Math.min(+arg('--workers', Math.max(1, os.cpus().length - 1)), lists.length));
-    console.log(`pages: ${lists.length} of ${head.w} x ${head.h}, ${head.per} thumbnails of ${head.px} px each, ${nw} worker threads`);
+  say(`tables: ${n} nodes, ${(G.nodes.length / 1e6).toFixed(1)} + ${(G.edges.length / 1e6).toFixed(1)} MB, ${Math.round(performance.now() - t)} ms`);
+  // (every node of the generated set has a picture: its image column names one for each)
+  const page = o.page || NETK.pageFor(n), res = { page, pages: [], big: [] };
+  let big = null;
+  if (o.big !== false) {
     t = performance.now();
-    const W = Array.from({ length: nw }, () => new Worker(SELF)), todo = lists.slice(), sizes = [], times = [];
-    await Promise.all(W.map(w => new Promise((res, rej) => {
+    const px = o.bigPx || 512, B = NETK.bundles(n, i => bigPicture([G.rgb[3 * i], G.rgb[3 * i + 1], G.rgb[3 * i + 2]], i, px), { px, type: 'image/png' });
+    fs.mkdirSync(path.join(out, 'big'), { recursive: true });
+    B.files.forEach((f, b) => { const fd = fs.openSync(path.join(out, 'big', `big-${String(b).padStart(2, '0')}.bin`), 'w'); try { for (const u of f.parts) fs.writeSync(fd, u); } finally { fs.closeSync(fd); } res.big.push(f.bytes); });
+    big = { px: B.px, type: B.type, files: B.files.map(f => f.bytes), at: B.at };
+    say(`bundles: ${B.count} pictures of ${px} px, ${(B.bytes / 1e6).toFixed(2)} MB in ${B.files.length} bundle${B.files.length === 1 ? '' : 's'}, ${Math.round(performance.now() - t)} ms`);
+  }
+  t = performance.now();
+  const r = packFolder(out, { out: path.join(out, 'net.bin'), page, big });
+  Object.assign(res, { n: r.n, m: r.m, fp: r.fp, bytes: r.bytes });
+  say(`pack: ${(r.bytes / 1e6).toFixed(2)} MB, ${r.m} links, fingerprint ${r.fp}, ${Math.round(performance.now() - t)} ms${r.warn.length ? '; ' + r.warn.join('; ') : ''}`);
+  if (o.pages === false) return res;
+  fs.mkdirSync(path.join(out, 'pages'), { recursive: true });
+  const P = NETK.load(fs.readFileSync(path.join(out, 'net.bin'))), head = P.head.pics, lists = pageLists(P.pic, head.per);
+  const nw = o.workers === 0 ? 0 : Math.max(1, Math.min(o.workers || Math.max(1, os.cpus().length - 1), lists.length));
+  say(`pages: ${lists.length} of ${head.w} x ${head.h}, ${head.per} thumbnails of ${head.px} px each, ${nw ? nw + ' worker threads' : 'here'}`);
+  t = performance.now();
+  const sizes = [], times = [], q = { quality: o.quality || ENC.quality, busy: !!o.busy };
+  const done = (L, bytes, ms) => {
+    fs.writeFileSync(path.join(out, 'pages', `page-${String(L.page).padStart(2, '0')}.bin`), bytes);
+    sizes.push(bytes.length); times.push(ms); res.pages[L.page] = bytes.length;
+    say(`  page ${L.page}: ${L.nodes.length} thumbnails, ${(bytes.length / 1e6).toFixed(2)} MB, ${(ms / 1000).toFixed(1)} s`);
+  };
+  if (!nw) for (const L of lists) { const m = await makePage(L, pageRGB(L, G.rgb), head, q); done(L, m.bytes, m.ms); }
+  else {
+    const W = Array.from({ length: nw }, () => new Worker(SELF)), todo = lists.slice();
+    await Promise.all(W.map(w => new Promise((ok, no) => {
       const go = () => {
         const L = todo.shift();
-        if (!L) { w.terminate(); res(); return; }
-        w.once('message', m => {
-          if (!m.ok) { rej(new Error(m.err)); return; }
-          fs.writeFileSync(path.join(out, 'pages', `page-${String(L.page).padStart(2, '0')}.bin`), m.bytes);
-          sizes.push(m.bytes.length); times.push(m.ms);
-          console.log(`  page ${L.page}: ${L.nodes.length} thumbnails, ${(m.bytes.length / 1e6).toFixed(2)} MB, ${(m.ms / 1000).toFixed(1)} s`);
-          go();
-        });
-        w.postMessage({ id: L.page, L: { nodes: L.nodes, cells: L.cells }, rgb: pageRGB(L, G.rgb), head, o: { quality: q, busy } });
+        if (!L) { w.terminate(); ok(); return; }
+        w.once('message', m => { if (!m.ok) { no(new Error(m.err)); return; } done(L, m.bytes, m.ms); go(); });
+        w.postMessage({ id: L.page, L: { nodes: L.nodes, cells: L.cells }, rgb: pageRGB(L, G.rgb), head, o: q });
       };
       go();
     })));
-    const tot = sizes.reduce((a, b) => a + b, 0);
-    console.log(`pages: ${(tot / 1e6).toFixed(2)} MB in all, ${(tot / sizes.length / 1e6).toFixed(2)} MB a page, ${(times.reduce((a, b) => a + b, 0) / times.length / 1000).toFixed(1)} s a page on one thread, ${((performance.now() - t) / 1000).toFixed(1)} s in all`);
-    if (A.includes('--bleed')) {
-      const L = lists[0], src = await makePage(L, pageRGB(L, G.rgb), head, { quality: q, keep: true, busy });
-      const used = new Set(L.cells), T0 = performance.now(), E = await transcode(fs.readFileSync(path.join(out, 'pages', 'page-00.bin')), FORMAT.ETC1), etc = performance.now() - T0;
-      const R2 = await transcode(fs.readFileSync(path.join(out, 'pages', 'page-00.bin')), FORMAT.RGBA, 7);
-      console.log(`page 0 read back: ${E.count} levels, to ETC1 in ${etc.toFixed(0)} ms (${(E.levels.reduce((a, l) => a + l.data.length, 0) / 1e6).toFixed(2)} MB on the GPU)`);
-      for (const b of bleed(src.rgba, head.w, head.h, head.px, R2.levels, c => used.has(c)))
-        console.log(`  level ${b.level} (${b.w} x ${b.h}, a thumbnail ${b.cell} texels): off by ${b.rms.toFixed(1)} RMS, on the cells' edges ${b.edge.toFixed(1)}; a cell's mean colour, 99%: ${b.cell99.toFixed(1)}`);
-    }
+  }
+  const tot = sizes.reduce((a, b) => a + b, 0);
+  say(`pages: ${(tot / 1e6).toFixed(2)} MB in all, ${(tot / Math.max(1, sizes.length) / 1e6).toFixed(2)} MB a page, ${(times.reduce((a, b) => a + b, 0) / Math.max(1, times.length) / 1000).toFixed(1)} s a page on one thread, ${((performance.now() - t) / 1000).toFixed(1)} s in all`);
+  res.G = G; res.P = P; res.lists = lists;
+  return res;
+}
+if (isMainThread && process.argv[1] && path.resolve(process.argv[1]) === SELF) {
+  const A = process.argv.slice(2), arg = (k, d) => { const i = A.indexOf(k); return i >= 0 ? A[i + 1] : d; };
+  const out = arg('--out'), n = +arg('--n', 100000), seed = +arg('--seed', 1), deg = +arg('--deg', 6), q = +arg('--quality', ENC.quality), busy = A.includes('--busy');
+  if (!out) { console.log('usage: node tools/nets/gen.mjs --out <dir> [--n 100000] [--deg 6] [--seed 1] [--no-pages] [--no-big] [--px 64|32] [--page 4096x4096] [--workers 3] [--quality 128] [--busy] [--bleed]'); process.exit(2); }
+  // (the pages' size: NETK.pageFor the count, unless --px or --page say: --px alone keeps the rule's page for that size)
+  let page = NETK.pageFor(n);
+  if (arg('--px')) page = +arg('--px') >= 64 ? { w: 4096, h: 4096, px: +arg('--px') } : { w: 4096, h: 2048, px: +arg('--px') };
+  if (arg('--page')) { const [w, h] = arg('--page').split('x').map(Number); page = { w, h, px: page.px }; }
+  if (!(page.w > 0 && page.h > 0 && page.px > 0 && page.w % page.px === 0 && page.h % page.px === 0 && Number.isInteger(Math.log2(page.w / page.px)) && Number.isInteger(Math.log2(page.h / page.px)))) { console.log('the page must hold a whole power-of-two grid of thumbnails'); process.exit(2); }
+  const r = await makeSet(out, { n, deg, seed, page, pages: !A.includes('--no-pages'), big: !A.includes('--no-big'), workers: +arg('--workers', Math.max(1, os.cpus().length - 1)), quality: q, busy });
+  if (A.includes('--bleed') && r.lists) {
+    const { G, P, lists } = r, head = P.head.pics, L = lists[0], src = await makePage(L, pageRGB(L, G.rgb), head, { quality: q, keep: true, busy });
+    const used = new Set(L.cells), T0 = performance.now(), E = await transcode(fs.readFileSync(path.join(out, 'pages', 'page-00.bin')), FORMAT.ETC1), etc = performance.now() - T0;
+    const R2 = await transcode(fs.readFileSync(path.join(out, 'pages', 'page-00.bin')), FORMAT.RGBA, 7);
+    console.log(`page 0 read back: ${E.count} levels, to ETC1 in ${etc.toFixed(0)} ms (${(E.levels.reduce((a, l) => a + l.data.length, 0) / 1e6).toFixed(2)} MB on the GPU)`);
+    for (const b of bleed(src.rgba, head.w, head.h, head.px, R2.levels, c => used.has(c)))
+      console.log(`  level ${b.level} (${b.w} x ${b.h}, a thumbnail ${b.cell} texels): off by ${b.rms.toFixed(1)} RMS, on the cells' edges ${b.edge.toFixed(1)}; a cell's mean colour, 99%: ${b.cell99.toFixed(1)}`);
   }
 }
