@@ -1,22 +1,20 @@
 {
-  "version": "networks-v291",
+  "version": "networks-v292",
   "date": "2026-12-06",
   "new": [
     "Nothing you can see or hear has changed, in any story, on the Stories screen or in the studio.",
-    "The stories, the Stories screen and the studio now share one piece of code for keeping their panels up to date.",
-    "The studio's way of redrawing only the button you point at is in that shared code now; in the stories it stays switched off until the headset has measured it.",
-    "The studio's footer buttons are drawn by the stories' footer code too; its hints in explore mode read as before."
+    "A hidden leftover package that drew the headset's Stories screen before the app drew it itself is gone, and installs no longer download it.",
+    "An unused switch of the headset's Stories screen is gone; its cards are kept for the session as before."
   ],
   "test": [
-    "In a story in a headset, point across the buttons of the main panel and of the footer: each lights up as before, with no flicker.",
-    "Change a tab in a story's panel: the text fades in as before.",
-    "Watch the clock in the footer while a story plays: it ticks once a second as before.",
-    "On the Stories screen, point across the cards: each lights up as before.",
-    "In the studio, point across its panel's buttons, open a colour picker and drag in it, and scrub a bar: all behave as before."
+    "In a headset, Enter VR from the start page: the Stories cards show as before.",
+    "Press a card: its story starts in the same headset view.",
+    "In a story, press Stories: the cards show; Back returns to the story.",
+    "Leave VR from the Stories screen: the start page shows again, with no story."
   ],
   "untested": [
     "Nobody has worn a headset with this version yet.",
-    "The Quest's numbers are not in; the checks came from a pretend headset on a computer.",
+    "A device that installed an earlier version keeps an unused copy of the old package's main file (about 23 KB) in its cache.",
     "No sounds changed."
   ]
 }
