@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network pack viewer</title>
+<!-- A small page for tools/nets/ (tools/nets/SPEC.md, "The viewer"): a network pack drawn through NETD, NETK and DRAW as the
+     shell's engine.js carries them (the same text a story pastes), with three.js r128 from the app's root. Serve the
+     repository's folder and open tools/nets/view.html?set=<folder with net.bin and pages/>. Not part of the app: no story,
+     no room, nothing saved. Point to see a node's name, click to select it (and its neighbours), keys 1 to 9 a layout.
+     Address options: set, look=discs, layout, sel, links, size, spin=0 (hold still), cam=x,y,z, basis (the transcoder's
+     folder, ../../basis/). window.__view holds what the tests read: { ready, P, net, NETK, renderer, camera, frames }. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #05070c; color: #cfd8e6; font: 13px/1.4 sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #info { position: absolute; left: 10px; top: 8px; pointer-events: none; white-space: pre; text-shadow: 0 0 3px #000; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="info">loading</div>
+<script src="../../three.min.js"></script>
+<script>window.HOST = {};</script>
+<script src="../../engine.js"></script>
+<script>
+'use strict';
+(function () {
+  const Q = new URLSearchParams(location.search), info = document.getElementById('info');
+  const say = s => { info.textContent = s; };
+  const V = window.__view = { frames: 0 };
+  const E = HOST.engine && HOST.engine.parts, need = [['e1_head', 'NETK'], ['e2_scene', 'DRAW'], ['e2_scene', 'NETD']];
+  if (!E || need.some(([a, n]) => !E[a] || !E[a][n])) { say('engine.js has no NETK, DRAW or NETD: run node tools/engine/pack.mjs'); V.ready = Promise.reject(new Error('no parts')); return; }
+  const { NETK, DRAW, NETD } = new Function('THREE', need.map(([a, n]) => E[a][n]).join('\n') + '\nreturn { NETK, DRAW, NETD };')(THREE);
+  V.NETK = NETK; V.DRAW = DRAW; V.NETD = NETD;
+  const set = (Q.get('set') || '').replace(/\/?$/, '/'), canvas = document.getElementById('c');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.01, 100);
+  scene.background = new THREE.Color(0x05070c);
+  V.renderer = renderer; V.camera = camera;
+  const resize = () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / Math.max(1, innerHeight); camera.updateProjectionMatrix(); };
+  addEventListener('resize', resize); resize();
+  const cam = (Q.get('cam') || '0,0.35,1.6').split(',').map(Number), spin = Q.get('spin') !== '0';
+  const R = Math.hypot(cam[0], cam[2]), a0 = Math.atan2(cam[0], cam[2]);
+  V.ready = (async () => {
+    const t0 = performance.now(), res = await fetch(set + 'net.bin', { cache: 'no-cache' });
+    if (!res.ok) throw new Error('net.bin: HTTP ' + res.status);
+    const buf = await res.arrayBuffer(), t1 = performance.now(), P = NETK.load(buf, { verify: true }), t2 = performance.now();   // (fetched: its fingerprint checked)
+    V.P = P; V.loadMs = t2 - t1; V.fetchMs = t1 - t0;
+    const pics = P.head.pics, pages = pics ? i => set + 'pages/page-' + String(i).padStart(2, '0') + '.bin' : null, t3 = performance.now();
+    const net = V.net = NETD.make(P, { renderer, pages, basis: Q.get('basis') || '../../basis/', look: Q.get('look') || 'pictures',
+      layout: +(Q.get('layout') || 0), size: +(Q.get('size') || 1), links: Q.get('links') ? +Q.get('links') : undefined });
+    V.makeMs = performance.now() - t3;
+    scene.add(net.group);
+    if (Q.get('sel')) V.sel = net.select(Q.get('sel').split(',').map(Number));
+    say(`${P.n.toLocaleString('en-GB')} nodes, ${P.m.toLocaleString('en-GB')} links, ${P.layouts.join(', ')}; ${net.mode()}`);
+    const r = await net.ready;
+    V.pagesMs = performance.now() - t2;
+    return Object.assign({ n: P.n, m: P.m, fp: P.fp, loadMs: V.loadMs, pagesMs: V.pagesMs }, r, { stats: net.stats() });
+  })();
+  V.ready.catch(e => say('could not load: ' + e.message));
+  // pointing and pressing: the ray from the camera through the pointer
+  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+  let hov = -1, layoutKey = 0;
+  canvas.addEventListener('pointermove', e => { ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); });
+  canvas.addEventListener('click', () => { if (V.net) V.sel = V.net.select(hov >= 0 ? [hov] : []); });
+  addEventListener('keydown', e => { const k = +e.key; if (V.net && k >= 1 && k <= V.P.layouts.length) { layoutKey = k - 1; V.net.layout(layoutKey, performance.now() / 1000, 1.5); } });
+  const loop = () => {
+    const t = performance.now() / 1000, a = a0 + (spin ? t * 0.1 : 0);
+    camera.position.set(Math.sin(a) * R, cam[1], Math.cos(a) * R); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+    if (V.net) {
+      V.net.update(t, camera);
+      ray.setFromCamera(ptr, camera);
+      hov = V.net.hover(ray.ray.origin, ray.ray.direction, t);
+      const s = V.net.stats();
+      info.textContent = `${V.P.n.toLocaleString('en-GB')} nodes, ${s.links.toLocaleString('en-GB')} of ${V.P.m.toLocaleString('en-GB')} links drawn, layout ${V.P.layouts[V.net.layoutNow()]}; ${s.mode}: ${s.loaded} of ${s.pages} pages; ${s.draws} draws` +
+        (hov >= 0 ? `\n${V.P.name(hov)} (${V.P.id(hov)})` : '') + (V.sel ? `\nselected: ${V.sel.nodes} lit, ${V.sel.links} links` : '');
+    }
+    renderer.render(scene, camera);
+    V.frames++;
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

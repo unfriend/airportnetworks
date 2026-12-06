@@ -453,3 +453,348 @@ function molInstanced(set, name, opts = {}) {
     mesh.instanceMatrix.needsUpdate = true;
   } };
 }
+//#part DRAW
+// ================================================================ BUDGET ==
+// What a story or the studio may draw (docs/details-to-agree-2026-12-06.md, "DRAW"; tools/nets/SPEC.md, "The limits"):
+// points, pictures and links drawn, links of a selection, and draws an eye. Advice only: nothing refuses a count. NETD
+// reads it (a call overrides any field: NETD.make(P, { budget: { links: 30000 } })), and its over() names what is past
+// it; bench.mjs budget --against shows the same on the headset. Links: the owner's starting limits of 6 December 2026
+// (20,000 drawn by default, 60,000 at most); the rest the plan's (docs/details-to-agree-2026-12-06.md, 2 to 4): guesses
+// until the bench measures them, and a story that uses the parts may set its own.
+const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 18 };
+//#part NETD
+// ========================================================= NETWORK LOOK ==
+// A network pack (NETK.load) drawn (tools/nets/SPEC.md, "NETD"): its nodes as pictures (opaque squares written to depth,
+// no discard, as large as the chip's points go, their thumbnails on KTX2 picture pages transcoded in a worker of its own
+// for the chip: ETC2, else ASTC, else BC1 on a laptop; a chip with none of them draws discs), as discs or as glow; its links
+// additive, strongest first, in one draw range kept within DRAW; a selection lit (the nodes, their neighbours and at most
+// DRAW.sel of their links in a second draw); a hover mark. In all about 18 draws an eye for 100,000 nodes on 13 pages.
+// Nothing is thinned out, faded or hidden as a head comes near (the owner: "i want to see the networks up close"): only
+// texture detail drops, apart from what points cannot do: a node stops growing at the chip's largest point (so very close
+// it draws smaller than its size), and one whose middle leaves the view goes at once. Reads story globals only with typeof
+// (GL, DRAW), so the studio can take it too; needs NETK and DRAW.
+// NETD.make(P, o) -> net; o: { renderer (GL.renderer), size (the layout's longest side, 1), node ([least, most] diameter
+//   after the fit, [0.006, 0.02]), color (for nodes without one), look ('pictures' | 'discs' | 'glow'), pages (each page's address,
+//   ArrayBuffer or a function i -> either), basis (the transcoder's folder, 'basis/'), layout (0), linkA (0.08), links
+//   (DRAW.links), budget (fields over DRAW), order (renderOrder of the first page) }
+// net: { group (add it to the scene; NETD fits the layout inside it), update(now, camera) each frame, layout(l, now, secs),
+//   links(k), select(nodes), pick(origin, dir, r), hover(origin, dir, now, r), stats(), over(), mode(), ready (the pages
+//   read, from the first update on), dispose() }. P comes from NETK.load; a pack fetched from elsewhere is loaded with
+//   { verify: true }.
+const NETD = (() => {
+  const NONE = 0xffffffff;
+  // the chip's picture formats and its largest point, once a renderer
+  const CAPS = new WeakMap();
+  function caps(r) {
+    if (CAPS.has(r)) return CAPS.get(r);
+    const gl = r.getContext(), has = n => !!gl.getExtension(n), pt = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE);
+    const c = { etc2: has('WEBGL_compressed_texture_etc'), etc1: has('WEBGL_compressed_texture_etc1'), astc: has('WEBGL_compressed_texture_astc'),
+      bc: has('WEBGL_compressed_texture_s3tc'), maxPt: pt && pt[1] ? pt[1] : 64 };
+    CAPS.set(r, c);
+    return c;
+  }
+  // the transcoder's format (Basis Universal's numbers) and three.js's for that chip, or null: discs. ETC first: a page
+  // takes 4 bits a texel there (5.6 MB with its mips), 8 in ASTC
+  const target = c => (c.etc2 ? { tf: 0, gl: 37492 } : c.etc1 ? { tf: 0, gl: 36196 } : c.astc ? { tf: 10, gl: 37808 } : c.bc ? { tf: 2, gl: 33776 } : null);
+  // the transcoder (basis/basis_transcoder.js, three.js r133's) in a worker of its own: a page's KTX2 -> every level
+  const SRC = `let M = null, ready = null;
+onmessage = async e => {
+  const d = e.data;
+  if (d.init) { ready = new Promise((res, rej) => { try { importScripts(d.js); const m = { wasmBinary: d.wasm, onRuntimeInitialized: () => res(m) }; BASIS(m); } catch (err) { rej(err); } }).then(m => { m.initializeBasis(); M = m; }); ready.catch(() => {}); return; }
+  try { await ready; } catch (err) { postMessage({ id: d.id, ok: false, fatal: true, err: 'the transcoder could not start: ' + ((err && err.message) || err) }); return; }
+  const f = new M.KTX2File(new Uint8Array(d.bytes)), out = [];
+  try {
+    if (!f.isValid() || !f.startTranscoding()) throw new Error('not a picture page it can read');
+    for (let L = 0; L < f.getLevels(); L++) {
+      const li = f.getImageLevelInfo(L, 0, 0), dst = new Uint8Array(f.getImageTranscodedSizeInBytes(L, 0, 0, d.tf));
+      if (!f.transcodeImage(dst, L, 0, 0, d.tf, 0, -1, -1)) throw new Error('its level ' + L + ' could not be transcoded');
+      out.push({ width: li.origWidth, height: li.origHeight, data: dst });
+    }
+    postMessage({ id: d.id, ok: true, w: f.getWidth(), h: f.getHeight(), levels: out }, out.map(x => x.data.buffer));
+  } catch (err) { postMessage({ id: d.id, ok: false, err: String((err && err.message) || err) }); } finally { f.close(); f.delete(); }
+};`;
+  // (a reader that could not start, or whose worker stopped, is broken: every page still to read fails at once, with one
+  // reason; close() during the transcoder's fetch starts no worker)
+  function reader(base) {
+    let w = null, url = '', id = 0, ready = null, closed = false, broken = '';
+    const wait = new Map(), fail = why => { for (const [, k] of wait) k.rej(new Error(why)); wait.clear(); };
+    const stop = why => { broken = broken || why; if (w) w.terminate(); if (url) URL.revokeObjectURL(url); w = null; url = ''; fail(broken); };
+    const start = () => fetch(base + 'basis_transcoder.wasm').then(r => { if (!r.ok) throw new Error('the transcoder could not be fetched (HTTP ' + r.status + ')'); return r.arrayBuffer(); }).then(wasm => {
+      if (closed) throw new Error('closed');
+      url = URL.createObjectURL(new Blob([SRC], { type: 'text/javascript' }));
+      w = new Worker(url);
+      w.onmessage = e => { const k = wait.get(e.data.id); wait.delete(e.data.id); if (e.data.fatal) stop(e.data.err); if (k) { if (e.data.ok) k.res(e.data); else k.rej(new Error(e.data.err)); } };
+      w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); stop('the picture reader stopped'); };
+      w.postMessage({ init: true, js: new URL(base + 'basis_transcoder.js', location.href).href, wasm }, [wasm]);
+    }).catch(e => { stop(String((e && e.message) || e)); throw e; });
+    return {
+      run: (bytes, tf) => (broken ? Promise.reject(new Error(broken)) : (ready = ready || start()).then(() => new Promise((res, rej) => {
+        if (!w) { rej(new Error(broken || 'closed')); return; }
+        const i = ++id; wait.set(i, { res, rej }); w.postMessage({ id: i, bytes, tf }, [bytes]);
+      }))),
+      broken: () => broken,
+      close() { closed = true; stop('closed'); },
+    };
+  }
+  // ---- the shaders: positions glide from position to aTo (uMix); a node's diameter is uNode's (after the fit) by its size,
+  // in pixels through the model-view's own scale, so a scaled scene or world draws it right; at least 1 px, at most the chip's
+  const HEAD = `
+attribute vec3 aTo; attribute vec4 aCol; attribute float aSize, aPic;
+uniform float uMix, uHalfH, uFit, uMaxPt, uK; uniform vec2 uNode; uniform vec3 uCol;
+varying vec3 vC;
+float netPx(vec4 mv) { return clamp(uK * mix(uNode.x, uNode.y, aSize) / uFit * length(modelViewMatrix[0].xyz) * uHalfH * projectionMatrix[1][1] / max(-mv.z, 1e-4), 1.0, uMaxPt); }
+vec4 netMv() { vC = aCol.a > 0.5 ? aCol.rgb : uCol; return modelViewMatrix * vec4(mix(position, aTo, uMix), 1.0); }
+`;
+  // pictures: the thumbnail's cell on its page; the level never past uLodMax, where a thumbnail is one 4 x 4 block (the
+  // levels past it mix thumbnails: tools/nets/SPEC.md, "Bleeding"), and the lookup kept half a texel of that level inside
+  // its cell, so a neighbour never bleeds in
+  const PIC_V = HEAD + `
+uniform float uLodMax, uCellPx; uniform vec2 uGrid;
+varying vec2 vCell; varying float vBias, vIn;
+void main() {
+  vec4 mv = netMv(); gl_Position = projectionMatrix * mv;
+  float px = netPx(mv); gl_PointSize = px;
+  vCell = vec2(mod(aPic, uGrid.x), floor(aPic / uGrid.x));
+  float lod = log2(uCellPx / px);
+  vBias = min(0.0, uLodMax - lod);
+  vIn = 0.5 * exp2(clamp(ceil(lod), 0.0, uLodMax)) / uCellPx;
+}`;
+  const PIC_F = `uniform sampler2D uMap; uniform vec2 uGrid; varying vec2 vCell; varying float vBias, vIn;
+void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_FragColor = vec4(texture2D(uMap, (vCell + pc) / uGrid, vBias).rgb, 1.0); }`;
+  const DOT_V = HEAD + `void main() { vec4 mv = netMv(); gl_Position = projectionMatrix * mv; gl_PointSize = netPx(mv); }`;
+  const DISC_F = `varying vec3 vC; void main() { vec2 c = gl_PointCoord - 0.5; float d = dot(c, c); if (d > 0.25) discard; gl_FragColor = vec4(vC * (1.0 - 0.9 * d), 1.0); }`;
+  const GLOW_F = `uniform float uA; varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(mix(vC, vec3(1.0), 0.45), pow(max(0.0, 1.0 - d), 1.5) * uA); }`;
+  const LINE_V = HEAD + `void main() { gl_Position = projectionMatrix * netMv(); }`;
+  const LINE_F = `uniform float uA; varying vec3 vC; void main() { gl_FragColor = vec4(vC, uA); }`;
+
+  function make(P, o) {
+    o = o || {};
+    const T = THREE, n = P.n, r = o.renderer || (typeof GL !== 'undefined' && GL.renderer) || null;
+    const B = Object.assign({}, typeof DRAW === 'object' ? DRAW : {}, o.budget || {});
+    const cap = r ? caps(r) : { maxPt: 64 }, pics = P.pic && P.head.pics && P.head.pics.pages ? P.head.pics : null;
+    const tgt = (o.look || 'pictures') === 'pictures' && pics && o.pages ? target(cap) : null;
+    const lodMax = pics ? Math.max(0, Math.log2(pics.px / 4)) : 0;
+    // the draw order: the nodes on each page together (page by page), then those without a picture
+    const ord = new Uint32Array(n), at = new Uint32Array(n), pages = [];
+    let k = 0;
+    if (pics) {
+      const cnt = new Uint32Array(pics.pages + 1), pg = i => (P.pic[i] === NONE ? pics.pages : Math.floor(P.pic[i] / pics.per));
+      for (let i = 0; i < n; i++) cnt[pg(i)]++;
+      const st = new Uint32Array(pics.pages + 2);
+      for (let p = 0; p <= pics.pages; p++) st[p + 1] = st[p] + cnt[p];
+      const fill = st.slice(0, pics.pages + 1);
+      for (let i = 0; i < n; i++) { const s = fill[pg(i)]++; ord[s] = i; at[i] = s; }
+      for (let p = 0; p < pics.pages; p++) pages.push({ p, start: st[p], count: cnt[p], c: new Float32Array(3), tex: null, ready: null, state: 0 });
+      k = st[pics.pages];
+    } else for (let i = 0; i < n; i++) { ord[i] = i; at[i] = i; }
+    if (!tgt) { pages.length = 0; k = 0; }   // (discs or glow: every node in one draw)
+    const rest = { start: k, count: n - k };
+    // the shared attributes, in draw order
+    const posA = new Float32Array(3 * n), toA = new Float32Array(3 * n), colA = new Uint8Array(4 * n), sizeA = new Float32Array(n), picA = new Float32Array(n);
+    const lay = l => P.layout(Math.max(0, Math.min(P.layouts.length - 1, l | 0)));
+    const put = (dst, l) => { const s = lay(l); for (let j = 0; j < n; j++) { const i = ord[j]; dst[3 * j] = s[3 * i]; dst[3 * j + 1] = s[3 * i + 1]; dst[3 * j + 2] = s[3 * i + 2]; } };
+    let cur = Math.max(0, Math.min(P.layouts.length - 1, o.layout | 0));
+    put(posA, cur); toA.set(posA);
+    for (let j = 0; j < n; j++) { const i = ord[j]; colA.set(P.col.subarray(4 * i, 4 * i + 4), 4 * j); sizeA[j] = P.size[i]; picA[j] = pics && P.pic[i] !== NONE ? P.pic[i] % pics.per : -1; }
+    const aPos = new T.BufferAttribute(posA, 3), aTo = new T.BufferAttribute(toA, 3), aCol = new T.BufferAttribute(colA, 4, true), aSize = new T.BufferAttribute(sizeA, 1), aPic = new T.BufferAttribute(picA, 1);
+    const geo = (start, count, index) => {
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', aPos); g.setAttribute('aTo', aTo); g.setAttribute('aCol', aCol); g.setAttribute('aSize', aSize); g.setAttribute('aPic', aPic);
+      if (index) g.setIndex(new T.BufferAttribute(index, 1));
+      g.setDrawRange(start, count);
+      return g;
+    };
+    // the uniforms the materials share
+    const col = o.color ? new T.Color(o.color) : new T.Color(0.55, 0.72, 1.0), nodeD = o.node || [0.006, 0.02];
+    const U = { uMix: { value: 0 }, uHalfH: { value: 400 }, uFit: { value: 1 }, uMaxPt: { value: cap.maxPt }, uNode: { value: new T.Vector2(nodeD[0], nodeD[1]) }, uCol: { value: col } };
+    const mat = (vs, fs, more, look) => new T.ShaderMaterial(Object.assign({ uniforms: Object.assign({}, U, more), vertexShader: vs, fragmentShader: fs }, look || {}));
+    const add = { transparent: true, depthWrite: false, blending: T.AdditiveBlending };
+    const disc = mat(DOT_V, DISC_F, { uK: { value: 1 } });
+    const lineA = { value: o.linkA === undefined ? 0.08 : o.linkA };
+    const lineM = mat(LINE_V, LINE_F, { uK: { value: 1 }, uA: lineA }, add), selM = mat(LINE_V, LINE_F, { uK: { value: 1 }, uA: { value: 0.6 } }, add);
+    const glowM = mat(DOT_V, GLOW_F, { uK: { value: 2.4 }, uA: { value: 0.75 } }, add), markM = mat(DOT_V, GLOW_F, { uK: { value: 3.6 }, uA: { value: 1 } }, add);
+    const group = new T.Group(), inner = new T.Group();
+    group.name = o.name || 'net'; group.add(inner);
+    const obj = (g, m, ro) => { const x = new T.Points(g, m); x.frustumCulled = false; x.renderOrder = ro || 0; inner.add(x); return x; };
+    const base = o.order | 0;
+    for (const pg of pages) { pg.obj = obj(geo(pg.start, pg.count), disc, base + pg.p); pg.mat = null; }
+    const glowAll = o.look === 'glow' ? mat(DOT_V, GLOW_F, { uK: { value: 1.6 }, uA: { value: o.glowA === undefined ? 0.8 : o.glowA } }, add) : null;
+    const restObj = rest.count ? obj(geo(rest.start, rest.count), glowAll || disc, base + pages.length) : null;
+    // the links, strongest first: the first linksMax of the pack's (already strongest first), drawn in one range
+    const LM = Math.min(P.m, B.linksMax), li = new Uint32Array(2 * LM);
+    for (let e = 0; e < LM; e++) { li[2 * e] = at[P.e[2 * e]]; li[2 * e + 1] = at[P.e[2 * e + 1]]; }
+    const linkG = geo(0, 0, li), linkO = new T.LineSegments(linkG, lineM);
+    linkO.frustumCulled = false; inner.add(linkO);
+    let drawn = 0;
+    const links = kk => { drawn = Math.max(0, Math.min(LM, kk === undefined ? B.links : kk | 0)); linkG.setDrawRange(0, 2 * drawn); linkO.visible = drawn > 0; return drawn; };
+    links(o.links);
+    // the selection: its links (at most B.sel) in a second draw, its nodes' neighbours glowing (one draw), the selected
+    // nodes and the hover mark glowing brighter (a few points of their own, placed each frame)
+    const SL = Math.max(0, B.sel | 0), si = new Uint32Array(2 * SL), ni = new Uint32Array(Math.max(1, SL));
+    const selG = geo(0, 0, si), selO = new T.LineSegments(selG, selM); selO.frustumCulled = false; selO.visible = false; inner.add(selO);
+    const nbG = new T.BufferGeometry(); nbG.setAttribute('position', aPos); nbG.setAttribute('aTo', aTo); nbG.setAttribute('aCol', aCol); nbG.setAttribute('aSize', aSize); nbG.setIndex(new T.BufferAttribute(ni, 1)); nbG.setDrawRange(0, 0);
+    const nbO = obj(nbG, glowM, 0); nbO.visible = false;
+    const MK = 16, mp = new Float32Array(3 * MK), mc = new Uint8Array(4 * MK), ms = new Float32Array(MK), mk = new T.BufferGeometry();
+    mk.setAttribute('position', new T.BufferAttribute(mp, 3)); mk.setAttribute('aTo', mk.attributes.position); mk.setAttribute('aCol', new T.BufferAttribute(mc, 4, true)); mk.setAttribute('aSize', new T.BufferAttribute(ms, 1));
+    const mkO = obj(mk, markM, 0); mkO.visible = false;
+    let sel = [], hov = -1, hovT = -1, glide = null, dead = false;
+    // the pick grid of each layout: built here and when a layout is chosen, never in a frame of pointing
+    const grids = [], gridOf = l => grids[l] || (grids[l] = NETK.grid(P.layout(l), n));
+    gridOf(cur);
+    // the fit: layout l's box centred, its longest side o.size
+    const fit = l => { const b = P.head.layouts[l], e = Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) || 1, s = (o.size || 1) / e; return { s, c: [0, 1, 2].map(a => (b.lo[a] + b.hi[a]) / 2) }; };
+    const place = (f, g, x) => {   // (no closure made: it runs each frame of a glide)
+      const s = f.s + (g.s - f.s) * x;
+      inner.scale.setScalar(s); inner.position.set(-(f.c[0] + (g.c[0] - f.c[0]) * x) * s, -(f.c[1] + (g.c[1] - f.c[1]) * x) * s, -(f.c[2] + (g.c[2] - f.c[2]) * x) * s); U.uFit.value = s;
+    };
+    let F = fit(cur);
+    place(F, F, 0);
+    // (the marks placed where their nodes are now: the selected ones, at most MK - 1, then the hovered one; nothing made, as
+    // it runs each frame of a glide)
+    const mark1 = (i, j, x) => { const s = at[i]; for (let a = 0; a < 3; a++) mp[3 * j + a] = posA[3 * s + a] + (toA[3 * s + a] - posA[3 * s + a]) * x; for (let a = 0; a < 4; a++) mc[4 * j + a] = colA[4 * s + a]; ms[j] = sizeA[s]; };
+    const marks = () => {
+      const x = U.uMix.value;
+      let j = 0;
+      for (let q = 0; q < sel.length && j < MK - 1; q++) mark1(sel[q], j++, x);
+      if (hov >= 0) mark1(hov, j++, x);
+      mk.attributes.position.needsUpdate = true; mk.attributes.aCol.needsUpdate = true; mk.attributes.aSize.needsUpdate = true;
+      mk.setDrawRange(0, j); mkO.visible = j > 0;
+    };
+    function select(list) {
+      sel = Array.from(list || []).filter(i => i >= 0 && i < n);
+      const E = sel.length ? NETK.selLinks(P, sel, SL) : new Uint32Array(0), lit = new Set(), mine = new Set(sel);
+      for (let e = 0; e < E.length; e++) {
+        const a = P.e[2 * E[e]], b = P.e[2 * E[e] + 1];
+        si[2 * e] = at[a]; si[2 * e + 1] = at[b];
+        if (!mine.has(a)) lit.add(a); if (!mine.has(b)) lit.add(b);
+      }
+      let j = 0; for (const i of lit) { if (j >= ni.length) break; ni[j++] = at[i]; }
+      selG.index.needsUpdate = true; selG.setDrawRange(0, 2 * E.length); selO.visible = E.length > 0;
+      nbG.index.needsUpdate = true; nbG.setDrawRange(0, j); nbO.visible = j > 0;
+      marks();
+      return { nodes: sel.length + j, links: E.length };
+    }
+    // the pick: a ray in world space -> the node whose ball it meets first, or -1; never while positions glide. r in world
+    // units; by default three quarters of the largest node's diameter (o.node, in the group's own units): a ball in the
+    // world, not the pixels drawn, so a far node drawn at 1 px is as small a target as it looks (pass r for a tolerance)
+    const M4 = new T.Matrix4(), V1 = new T.Vector3(), V2 = new T.Vector3();
+    function pick(origin, dir, rr) {
+      if (glide || dead) return -1;
+      inner.updateWorldMatrix(true, false);
+      M4.copy(inner.matrixWorld).invert();
+      V1.copy(origin).applyMatrix4(M4); V2.copy(origin).add(dir).applyMatrix4(M4).sub(V1);
+      const k2 = V2.length() / (dir.length() || 1); V2.normalize();
+      return gridOf(cur).ray(V1.x, V1.y, V1.z, V2.x, V2.y, V2.z, rr === undefined ? nodeD[1] * 0.75 / U.uFit.value : rr * k2).i;
+    }
+    function hover(origin, dir, now, rr) {
+      if (glide) { if (hov >= 0) { hov = -1; marks(); } return -1; }
+      if (hovT >= 0 && now - hovT < 0.1) return hov;
+      hovT = now;
+      const h = origin ? pick(origin, dir, rr) : -1;
+      if (h !== hov) { hov = h; marks(); }
+      return hov;
+    }
+    // another layout: glide to it over secs (on the graphics chip: position to aTo by uMix), then the new positions kept.
+    // Chosen while gliding: it glides on from where the nodes are. Its pick grid is built now (once a layout)
+    function layout(l, now, secs) {
+      l = Math.max(0, Math.min(P.layouts.length - 1, l | 0));
+      let from = F;
+      if (glide) {
+        const x = U.uMix.value, g = glide;
+        for (let j = 0; j < 3 * n; j++) posA[j] += (toA[j] - posA[j]) * x;
+        aPos.needsUpdate = true;
+        from = { s: g.from.s + (g.to.s - g.from.s) * x, c: [0, 1, 2].map(a => g.from.c[a] + (g.to.c[a] - g.from.c[a]) * x) };
+      }
+      put(toA, l); aTo.needsUpdate = true; U.uMix.value = 0;
+      const G = fit(l);
+      gridOf(l);
+      glide = { from, to: G, l, t0: now || 0, secs: secs === undefined ? 1.5 : secs };
+      F = G; cur = l; hov = -1;
+      marks();   // (the hover mark gone at once: nothing hovers while it glides)
+      if (!(glide.secs > 0)) step(glide.t0 + 1);
+    }
+    function step(now) {
+      const g = glide, x = Math.min(1, Math.max(0, (now - g.t0) / g.secs)), e = x * x * (3 - 2 * x);
+      U.uMix.value = e; place(g.from, g.to, e);
+      if (x >= 1) { posA.set(toA); aPos.needsUpdate = true; U.uMix.value = 0; glide = null; place(g.to, g.to, 0); }
+      if (sel.length || hov >= 0 || mkO.visible) marks();
+    }
+    // the pages: fetched one at a time, nearest first, transcoded in the worker, each handed to the chip in its own frame
+    const rd = tgt && typeof Worker === 'function' && typeof WebAssembly === 'object' ? reader(o.basis || 'basis/') : null;
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    let camL = null, queue = [];
+    const near = () => { let best = -1, bd = Infinity; for (const pg of pages) if (pg.state === 0) { const d = camL ? (pg.c[0] - camL.x) ** 2 + (pg.c[1] - camL.y) ** 2 + (pg.c[2] - camL.z) ** 2 : pg.p; if (d < bd) { bd = d; best = pg.p; } } return best < 0 ? null : pages[best]; };
+    const src = i => (typeof o.pages === 'function' ? o.pages(i) : o.pages[i]);
+    const bytesOf = s => Promise.resolve(s).then(v => (typeof v === 'string' ? fetch(v, { cache: 'no-cache', signal: ctl ? ctl.signal : undefined }).then(x => { if (!x.ok) throw new Error('HTTP ' + x.status); return x.arrayBuffer(); }) : v instanceof ArrayBuffer ? v.slice(0) : new Uint8Array(v).slice().buffer));
+    // (ready: once every page has been read or has failed -> { read, failed, why }; each goes to the chip in a later frame.
+    // The reading starts at the first update, which knows where the eye is, so even the first page is the nearest; a
+    // broken reader fails every page left at once, said once)
+    let loaded = 0, read = 0, failed = 0, why = '', held = 0, kick = null;
+    const ready = !rd ? Promise.resolve({ read: 0, failed: 0, why: '' }) : new Promise(go => { kick = go; }).then(async () => {
+      for (let pg; !dead && (pg = near());) {
+        pg.state = 1;
+        try { const m = await rd.run(await bytesOf(src(pg.p)), tgt.tf); if (!dead) { m.bytes = m.levels.reduce((a, L) => a + L.data.byteLength, 0); held += m.bytes; queue.push([pg, m]); read++; } }
+        catch (e) {
+          pg.state = 3; failed++; why = String((e && e.message) || e);
+          const all = rd.broken();
+          if (all) for (const q of pages) if (q.state === 0) { q.state = 3; failed++; }
+          if (!dead) console.warn(all ? `network picture pages not loaded (${failed} of ${pages.length}): ${why}` : `network picture page ${pg.p} not loaded: ${why}`);
+        }
+      }
+      rd.close();
+      return { read, failed, why };
+    });
+    // the page centres in the layout (for nearest first), where the layout is now
+    const centres = () => { for (const pg of pages) { pg.c.fill(0); for (let j = pg.start; j < pg.start + pg.count; j++) for (let a = 0; a < 3; a++) pg.c[a] += toA[3 * j + a]; for (let a = 0; a < 3; a++) pg.c[a] /= Math.max(1, pg.count); } };
+    centres();
+    const rank = new Int32Array(pages.length), dist = new Float64Array(pages.length), V0 = new T.Vector2();
+    let lastL = cur;
+    function update(now, camera) {
+      if (dead) return;
+      if (glide) step(now);
+      if (lastL !== cur && !glide) { centres(); lastL = cur; }
+      // (half the eye's height in pixels: the headset's frame buffer's, else the page's drawing buffer)
+      const xs = r && r.xr && r.xr.isPresenting && r.xr.getSession && r.xr.getSession(), bl = xs && xs.renderState && xs.renderState.baseLayer;
+      if (r) U.uHalfH.value = 0.5 * (bl && bl.framebufferHeight ? bl.framebufferHeight : r.getDrawingBufferSize(V0).y);
+      // (a page that came is given its texture and its picture look: one a frame, so no frame uploads two)
+      const q = queue.shift();
+      if (q) {
+        const [pg, m] = q, tex = new T.CompressedTexture(m.levels, m.w, m.h, tgt.gl);
+        tex.minFilter = T.LinearMipmapLinearFilter; tex.magFilter = T.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+        // (once on the chip its levels are let go: 5.6 MB a page not kept twice; a lost context draws it black until made again)
+        tex.onUpdate = () => { tex.mipmaps = []; tex.onUpdate = null; held -= m.bytes; };
+        pg.tex = tex; pg.state = 2; loaded++;
+        pg.mat = mat(PIC_V, PIC_F, { uK: { value: 1 }, uMap: { value: tex }, uLodMax: { value: lodMax }, uCellPx: { value: pics.px }, uGrid: { value: new T.Vector2(pics.w / pics.px, pics.h / pics.px) } });
+        pg.obj.material = pg.mat;
+      }
+      if (camera && pages.length) {
+        inner.updateWorldMatrix(true, false);
+        const e = camera.matrixWorld.elements;
+        camL = (camL || new T.Vector3()).set(e[12], e[13], e[14]).applyMatrix4(M4.copy(inner.matrixWorld).invert());
+        for (let p = 0; p < pages.length; p++) { const c = pages[p].c; dist[p] = (c[0] - camL.x) ** 2 + (c[1] - camL.y) ** 2 + (c[2] - camL.z) ** 2; rank[p] = p; }
+        for (let a = 1; a < pages.length; a++) { const v = rank[a]; let b = a - 1; while (b >= 0 && dist[rank[b]] > dist[v]) { rank[b + 1] = rank[b]; b--; } rank[b + 1] = v; }
+        for (let p = 0; p < pages.length; p++) pages[rank[p]].obj.renderOrder = base + p;
+      }
+      if (kick) { const k = kick; kick = null; k(); }
+    }
+    const draws = () => pages.length + (restObj ? 1 : 0) + (linkO.visible ? 1 : 0) + (selO.visible ? 1 : 0) + (nbO.visible ? 1 : 0) + (mkO.visible ? 1 : 0);
+    // (pictures unless the chip takes no picture format or every page failed: then every node is a disc)
+    const mode = () => (tgt && !(pages.length && failed === pages.length) ? 'pictures' : glowAll ? 'glow' : 'discs');
+    const stats = () => ({ nodes: n, pictures: mode() === 'pictures' ? n - rest.count : 0, pages: pages.length, loaded, failed, why, held, links: drawn, sel: selG.drawRange.count / 2, lit: nbG.drawRange.count, draws: draws(), mode: mode(), maxPt: cap.maxPt });
+    const over = () => { const s = stats(), out = []; if (s.nodes > B.points) out.push(`points ${s.nodes} > ${B.points}`); if (s.pictures > B.pictures) out.push(`pictures ${s.pictures} > ${B.pictures}`); if (s.links > B.links) out.push(`links ${s.links} > ${B.links}`); if (s.draws > B.draws) out.push(`draws ${s.draws} > ${B.draws}`); return out; };
+    function dispose() {
+      dead = true;
+      if (ctl) ctl.abort();
+      if (rd) rd.close();
+      if (kick) { const k = kick; kick = null; k(); }   // (a reading never started ends at once)
+      held = 0;
+      inner.traverse(x => { if (x.geometry) x.geometry.dispose(); });
+      for (const m of [disc, lineM, selM, glowM, markM, glowAll]) if (m) m.dispose();
+      for (const pg of pages) { if (pg.tex) pg.tex.dispose(); if (pg.mat) pg.mat.dispose(); }
+      queue = [];
+      if (group.parent) group.parent.remove(group);
+    }
+    return { group, inner, P, update, layout, links, select, pick, hover, stats, over, ready, dispose, mode, at: i => at[i], layoutNow: () => cur, gliding: () => !!glide };
+  }
+  return { make, caps, target, NONE };
+})();
