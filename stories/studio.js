@@ -23953,7 +23953,7 @@ function xrBegin(frame, dt) {
     const A = HOST.anchor.frame(frame, ref);
     if (A) { GL.rig.position.fromArray(A.p); GL.rig.quaternion.setFromAxisAngle(_xUp, A.yaw); }
     XR.atSt = !!(A && A.room);
-    if (XR.floorSpace) { try { const fp = frame.getPose(XR.floorSpace, ref); if (fp) XR.floorY = fp.transform.position.y; } catch (e) { XR.floorSpace = null; } }
+    xrFloorRead(frame, ref);
     const roomOnly = xrRoomOnly();
     if (XR.inRoom && !roomOnly) xrFreshStart();
     XR.inRoom = roomOnly;
@@ -24144,6 +24144,9 @@ function xrFloor(session) {
   XR.floorSpace = null; XR.floorY = null;
   if (!session || !session.requestReferenceSpace) return;
   session.requestReferenceSpace('local-floor').then(s => { if (XR.session === session) XR.floorSpace = s; }, () => {   });
+}
+function xrFloorRead(frame, ref) {
+  if (XR.floorSpace) { try { const fp = frame.getPose(XR.floorSpace, ref); if (fp) XR.floorY = fp.transform.position.y; } catch (e) { XR.floorSpace = null; } }
 }
 function xrEnded() {
   if (!XR.on) return;
@@ -25339,7 +25342,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '3a79c4ae26a2941b';
+const STUDIO_BUILD = 'd0a0fa30c779d3cc';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

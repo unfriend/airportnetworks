@@ -1110,6 +1110,22 @@ function xrAdopt() {
   if (ref && ref.addEventListener) ref.addEventListener('reset', xrOnReset);
   if (typeof xrFloor === 'function') xrFloor(XR.session);   // (the studio's xrFloor, as in xrStart)
 }
+//#part xrFloor
+// (T4, v290: the studio's real floor; no story takes it yet) the session's local-floor, asked for once the session is set
+// (xrStart) or taken over (xrAdopt): XR.floorSpace (null till it comes, or refused), its height XR.floorY (null: unknown).
+// A taker states xrFloor by taking it, calls xrFloorRead(frame, ref) each session frame (a story: from xrPosed) and places
+// its scene on XR.floorY where known (null or undefined: 1.6 m under the eyes)
+function xrFloor(session) {
+  XR.floorSpace = null; XR.floorY = null;
+  if (!session || !session.requestReferenceSpace) return;
+  session.requestReferenceSpace('local-floor').then(s => { if (XR.session === session) XR.floorSpace = s; }, () => { /* none: 1.6 m under the eyes */ });
+}
+//#part xrFloorRead
+// (T4, v290: with xrFloor) the real floor's height in the local space ref, from XR.floorSpace in this XRFrame; a pose
+// that throws forgets the space
+function xrFloorRead(frame, ref) {
+  if (XR.floorSpace) { try { const fp = frame.getPose(XR.floorSpace, ref); if (fp) XR.floorY = fp.transform.position.y; } catch (e) { XR.floorSpace = null; } }
+}
 //#part xrEnded
 function xrEnded() {
   if (!XR.on) return;

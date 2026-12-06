@@ -103,6 +103,8 @@ e5_xr XR_AWAY_MS
 e5_xr xrVisibility
 e5_xr xrFreshStart
 e5_xr xrAdopt
+e5_xr xrFloor
+e5_xr xrFloorRead
 e6_panels VC
 e6_panels vfont
 e6_panels cssColor

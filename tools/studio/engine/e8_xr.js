@@ -960,7 +960,7 @@ function xrBegin(frame, dt) {
     if (A) { GL.rig.position.fromArray(A.p); GL.rig.quaternion.setFromAxisAngle(_xUp, A.yaw); }
     XR.atSt = !!(A && A.room);   // (at a station the rig is its spot, 1.6 m over the room's floor; the scene the room's: xrPlace)
     // the real floor: the session's local-floor, as a height in the renderer's local space
-    if (XR.floorSpace) { try { const fp = frame.getPose(XR.floorSpace, ref); if (fp) XR.floorY = fp.transform.position.y; } catch (e) { XR.floorSpace = null; } }
+    xrFloorRead(frame, ref);
     // in a shared room no Stories screen: a story is reached by walking into its station's circle, and at its station it
     // is the station's (a shell without HOST.room.away: only there); leaving the room brings it back, as for a new wearer
     const roomOnly = xrRoomOnly();
@@ -1067,12 +1067,8 @@ function xrUpdate(S) {
 function xrFreshHome() { xrLost(); }
 //#use xrAdopt
 // the session's own local-floor (asked for as an optional feature): where the real floor is, for objects to stand on (the
-// shared xrStart, once the session is set, and xrAdopt ask it)
-function xrFloor(session) {
-  XR.floorSpace = null; XR.floorY = null;
-  if (!session || !session.requestReferenceSpace) return;
-  session.requestReferenceSpace('local-floor').then(s => { if (XR.session === session) XR.floorSpace = s; }, () => { /* none: 1.6 m under the eyes */ });
-}
+// shared xrStart, once the session is set, and xrAdopt ask it); (T4, v290) the shared parts xrFloor and xrFloorRead
+//#use xrFloor xrFloorRead
 function xrEnded() {
   if (!XR.on) return;
   const away = xrAway();   // (asked while the session is still the shell's)
