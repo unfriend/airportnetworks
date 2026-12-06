@@ -101,7 +101,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   try { T = texts(src, key, sets, engine); } catch (e) { fail(`packages/${key}: ${e.message}`); }
   const { full, own, open, files, kit } = T;
   const dup = dupes(src, sets, files, kit);
-  if (dup.length) fail(`packages/${key}: a name a part the story takes declares at top level is declared again (the later one would win, or lose, silently):\n${dup.map(d => '  ' + d).join('\n')}`);
+  if (dup.length) fail(`packages/${key}: a name is declared at top level more than once in the program (the later one would win, or lose, silently):\n${dup.map(d => '  ' + d).join('\n')}`);
   const out = late ? own : full, target = path.join(pkg, 'main.js'), name = `packages/${key}/main.js`, fi = args.indexOf('--full');
   if (fi >= 0 && args[fi + 1] === '-') { fs.writeSync(1, full); process.exit(0); }   // (--full -: to the standard output, for a test)
   if (fi >= 0) {
