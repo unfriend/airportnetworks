@@ -24465,7 +24465,7 @@ function panelTick(P, now, force) {
   if (P.head) P.dfr = 0;
   P.t = now;
   P.last = s; P.base = base; P.fb = null; P.sg = sg; P.fo = XR.fontOK; P.hv = P.hover;
-  const ctx = P.ctx, y0 = pane ? P.paneY : 0, e0 = P.paneEnd, t0 = typeof pT === 'function' ? pT() : 0;
+  const ctx = P.ctx, y0 = pane ? P.paneY : 0, e0 = P.paneEnd, t0 = typeof PRF === 'object' && PRF.on ? performance.now() : 0;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (clip) { ctx.save(); ctx.beginPath(); for (const r of R) ctx.rect(r[0], r[1], r[2], r[3]); ctx.clip(); }
   else if (pane) { ctx.save(); ctx.beginPath(); ctx.rect(0, y0, P.w, P.h - y0); ctx.clip(); }
@@ -25379,7 +25379,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'a96baf1e69b6b4ea';
+const STUDIO_BUILD = 'ed15b5adbfe38b53';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

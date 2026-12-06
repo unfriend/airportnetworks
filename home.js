@@ -307,7 +307,8 @@ function makePanel(w, h, mw, draw, sig) {
 // different, up to 4 levels in a few edge pixels, in the panel proof's sweep: T3); a text fade alone (only
 // its rows sent: panelFade; painted clipped to them, or whole where FADE_WHOLE is stated); the pane under an unchanged
 // header (P.head, stated by the studio's main card: v254, only the pane painted and sent, a frame later, P.dfr); the
-// foot's clock band (P.tick); a whole paint. pC, pT and PRF are the studio's profile, read where it has them
+// foot's clock band (P.tick); a whole paint. pC and PRF are the studio's profile, read where it has them (its clock
+// pT not called by name: the ovary story's pT is a number's text)
 function panelTick(P, now, force) {
   TXW.on = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.text', 1) : 1;   // (the bench's switch for the text memo, v289: read each tick, SPEC 23.2)
   if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) return;
@@ -350,7 +351,7 @@ function panelTick(P, now, force) {
   if (P.head) P.dfr = 0;
   P.t = now;
   P.last = s; P.base = base; P.fb = null; P.sg = sg; P.fo = XR.fontOK; P.hv = P.hover;
-  const ctx = P.ctx, y0 = pane ? P.paneY : 0, e0 = P.paneEnd, t0 = typeof pT === 'function' ? pT() : 0;
+  const ctx = P.ctx, y0 = pane ? P.paneY : 0, e0 = P.paneEnd, t0 = typeof PRF === 'object' && PRF.on ? performance.now() : 0;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   // (v236) a fade alone is painted only inside its bands too (clipped; the drawing calls all run, so P.regions and P.fb
   // come out whole): painting the whole 1.2 MP card for a fade was most of its cost in a headset. The foot's tick is

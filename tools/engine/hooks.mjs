@@ -106,7 +106,6 @@ export const STATED = {
   panelHoverOK: 'a function (P): false where a panel\'s look depends on something its signature does not hold, so a change of what is pointed at paints it whole (panelTick; unstated: true)',
   barsTick: 'a function (P, now): a panel\'s timeline bars drawn again on their own strips while its look is unchanged (panelTick, where P.bars has some; unstated: none; the studio\'s)',
   pickersTick: 'a function (P, now): a panel\'s colour picker drawn again on its own while its look is unchanged (panelTick, where P.pickers has some; unstated: none; the studio\'s)',
-  pT: 'a function: the taker\'s profile clock (panelTick\'s paint ms; unstated: none; the studio\'s, with PRF)',
   PRF: 'an object: the taker\'s profile, PRF.on (panelTick\'s paint ms; unstated: none; the studio\'s)',
   xrModeBtn: 'a function (story): the main panel\'s mode button as [its words, its width] (drawMain; unstated: Explore now or Replay story, 186; the studio Intro, 110, or To the scene, 186)',
 };
