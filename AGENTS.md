@@ -131,7 +131,7 @@ file gets at most a line per feature, and only when an agent needs it before it 
   `#handson`); read with `node tools/notes/notes.mjs perfrun` (`docs/agents/shell.md`).
 - The headset bench (`bench.js`, `HOST.bench`, v232): a headset left in bench mode runs jobs the cloud sends through the
   test relay's `--bench` (`node tools/bench/bench.mjs status|send|run|show|pic|whole`; `tools/bench/SPEC.md`, shell.md;
-  v293: `run rooms` takes it into a bench room, only when asked, SPEC 32).
+  v293: `run rooms` takes it into a bench room, only when asked, SPEC 32; v296: `run crowd`, 0 to 60 people played by the relay, SPEC 33).
   The shorter loop (v250, SPEC 21 to 31): an overlay of a package's uncommitted files (`--bench-overlay`), A/B, budgets,
   replay of a note's snapshot, a phone and traces on the adb helper, the test list (`HOST.notes.checks`), screen recording.
 - Releases: bump `VERSION` in `sw.js`, run `node tools/release.mjs`, rewrite `whatsnew.json`. The main site is
