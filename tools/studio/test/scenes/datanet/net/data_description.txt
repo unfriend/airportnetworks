@@ -1,0 +1,1 @@
+A made-up test network (tools/nets/gen.mjs, seed 7): 2000 nodes in 9 clusters, about 5 links a node, mostly within a cluster, weights skewed towards 0. Three layouts: default (the clusters in a box), ring (round a circle), flat (the default's x and y, z 0). Its pictures are coloured tiles with each node's number. Nothing in it is real data.

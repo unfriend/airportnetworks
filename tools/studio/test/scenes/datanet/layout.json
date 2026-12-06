@@ -1,0 +1,11 @@
+{
+  "studio": 1,
+  "scene": "datanet",
+  "saved": "2026-12-06T12:00:00.000Z",
+  "objects": [],
+  "cubes": [],
+  "sounds": [],
+  "datanets": [
+    {"id":"dnet01","name":"Test network","p":[0,1.4,-2.2],"q":[0,0,0,1],"w":1.6,"src":"net","look":"pictures"}
+  ]
+}
