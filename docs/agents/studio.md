@@ -21,70 +21,70 @@
   - 583: Moved by anyone (1.1 KB)
   - 595: Cubes with a key (0.9 KB)
   - 606: Cubes that switch cubes (4.7 KB)
-- 649: Screens, paintings and the room scan (16.5 KB)
+- 649: Screens, paintings and the room scan (17.0 KB)
   - 651: Screens: video and audio players (6.3 KB)
-  - 697: Link cards (3.6 KB)
-  - 733: Paintings: drawing in the air (4.3 KB)
-  - 767: The room scan (2.2 KB)
-- 794: Showing by kind of session, and cubes that change and start things (13.3 KB)
-  - 796: AR or VR only (1.2 KB)
-  - 810: Trigger cubes that change textures (4.0 KB)
-  - 847: Trigger cubes that start things (8.0 KB)
-- 919: Sounds (6.5 KB)
-  - 921: Sounds (1.8 KB)
-  - 940: Sounds that follow a model (4.7 KB)
-- 975: Cut-outs, groups, faces, tint and the colour picker (16.3 KB)
-  - 977: Cut-outs (7.7 KB)
-  - 1033: Groups (4.7 KB)
-  - 1071: Faces (0.9 KB)
-  - 1081: Tint and brightness (1.4 KB)
-  - 1096: The colour picker (1.6 KB)
-- 1103: Sequences, pressing, sends to the output page, streams (12.1 KB)
-  - 1105: Sequences (3.7 KB)
-  - 1120: Press and hover (2.2 KB)
-  - 1129: Sends to the output page (MIDI and OSC) (2.5 KB)
-  - 1136: The dub techno demo (0.9 KB)
-  - 1147: Streams, trails and loops on the beat (2.7 KB)
-- 1171: Networks (17.1 KB)
-  - 1173: Networks (Small World): the contract (17.1 KB)
-- 1330: Shapes, locks, goggles and behaviours (17.3 KB)
-  - 1332: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
-  - 1389: VR goggles (2.3 KB)
-  - 1410: Behaviours (5.0 KB)
-  - 1453: Things on walls (3.7 KB)
-- 1486: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 1488: Motions (3.7 KB)
-  - 1523: Recorded paths (13.7 KB)
-  - 1641: The ghost, Pause and placing what moves (5.4 KB)
-  - 1690: A model's timeline (4.0 KB)
-  - 1728: As it moves: clip by distance (3.8 KB)
-- 1760: Editing, performance and saving (76.8 KB)
-  - 1762: Nothing see-through while editing (3.1 KB)
-  - 1792: Performance (4.6 KB)
-  - 1834: Editing without the cost (2.7 KB)
-  - 1860: Frame time while editing (v242) (48.8 KB)
-  - 2320: Editing (11.2 KB)
-  - 2420: The panes (5.3 KB)
-  - 2469: Saving (1.1 KB)
-- 2482: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2484: Example scenes (4.2 KB)
-  - 2522: Placement in a headset (3.0 KB)
-  - 2551: Shared rooms (0.7 KB)
-  - 2561: Trackers (0.5 KB)
-  - 2569: The Bliss XP room (example scene) (3.8 KB)
-  - 2602: The studio tour (example scene) (2.2 KB)
-  - 2625: Game screens (0.9 KB)
-  - 2636: The tracker guide (example scene) (2.9 KB)
-  - 2663: Untested on a headset (2.2 KB)
-- 2685: Live sound (v162) (0.9 KB)
-- 2696: Props on trackers and a character worn with them (6.5 KB)
-  - 2698: The trackers here (0.5 KB)
-  - 2705: Props (0.9 KB)
-  - 2716: A character worn with trackers (3.0 KB)
-  - 2745: Takes (0.6 KB)
-  - 2754: Mirror the visitor (1.5 KB)
-- 2771: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2827: From CLAUDE.md (1.9 KB)
+  - 697: Link cards (4.2 KB)
+  - 737: Paintings: drawing in the air (4.3 KB)
+  - 771: The room scan (2.2 KB)
+- 798: Showing by kind of session, and cubes that change and start things (13.3 KB)
+  - 800: AR or VR only (1.2 KB)
+  - 814: Trigger cubes that change textures (4.0 KB)
+  - 851: Trigger cubes that start things (8.0 KB)
+- 923: Sounds (6.5 KB)
+  - 925: Sounds (1.8 KB)
+  - 944: Sounds that follow a model (4.7 KB)
+- 979: Cut-outs, groups, faces, tint and the colour picker (16.3 KB)
+  - 981: Cut-outs (7.7 KB)
+  - 1037: Groups (4.7 KB)
+  - 1075: Faces (0.9 KB)
+  - 1085: Tint and brightness (1.4 KB)
+  - 1100: The colour picker (1.6 KB)
+- 1107: Sequences, pressing, sends to the output page, streams (12.1 KB)
+  - 1109: Sequences (3.7 KB)
+  - 1124: Press and hover (2.2 KB)
+  - 1133: Sends to the output page (MIDI and OSC) (2.5 KB)
+  - 1140: The dub techno demo (0.9 KB)
+  - 1151: Streams, trails and loops on the beat (2.7 KB)
+- 1175: Networks (17.1 KB)
+  - 1177: Networks (Small World): the contract (17.1 KB)
+- 1334: Shapes, locks, goggles and behaviours (17.3 KB)
+  - 1336: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
+  - 1393: VR goggles (2.3 KB)
+  - 1414: Behaviours (5.0 KB)
+  - 1457: Things on walls (3.7 KB)
+- 1490: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 1492: Motions (3.7 KB)
+  - 1527: Recorded paths (13.7 KB)
+  - 1645: The ghost, Pause and placing what moves (5.4 KB)
+  - 1694: A model's timeline (4.0 KB)
+  - 1732: As it moves: clip by distance (3.8 KB)
+- 1764: Editing, performance and saving (76.8 KB)
+  - 1766: Nothing see-through while editing (3.1 KB)
+  - 1796: Performance (4.6 KB)
+  - 1838: Editing without the cost (2.7 KB)
+  - 1864: Frame time while editing (v242) (48.8 KB)
+  - 2324: Editing (11.2 KB)
+  - 2424: The panes (5.3 KB)
+  - 2473: Saving (1.1 KB)
+- 2486: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2488: Example scenes (4.2 KB)
+  - 2526: Placement in a headset (3.0 KB)
+  - 2555: Shared rooms (0.7 KB)
+  - 2565: Trackers (0.5 KB)
+  - 2573: The Bliss XP room (example scene) (3.8 KB)
+  - 2606: The studio tour (example scene) (2.2 KB)
+  - 2629: Game screens (0.9 KB)
+  - 2640: The tracker guide (example scene) (2.9 KB)
+  - 2667: Untested on a headset (2.2 KB)
+- 2689: Live sound (v162) (0.9 KB)
+- 2700: Props on trackers and a character worn with them (6.5 KB)
+  - 2702: The trackers here (0.5 KB)
+  - 2709: Props (0.9 KB)
+  - 2720: A character worn with trackers (3.0 KB)
+  - 2749: Takes (0.6 KB)
+  - 2758: Mirror the visitor (1.5 KB)
+- 2775: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2831: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -708,7 +708,9 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
 - **Its look:** a story card (kicker, title, text, a bottom line, a colour band) marked as a link: a link glyph and *LINK*
   as the kicker, the site's name with an arrow out of a box on the bottom line, and a folded top right corner. One
   canvas, 768 x 480, mipmapped (`scrTex`), drawn again only when its record, its picture, a colour preview or its asking
-  changes; its back shows the same face, read the right way round. Opaque, as everything while editing.
+  changes; its back shows the same face, read the right way round (the same plane turned half round, its picture never
+  flipped: a flipped one mirrors the back; `STUDIO.link(id).faces` checks both). Opaque, as everything while editing. Its
+  outline's colour is worked out only while the outline shows, with nothing made each frame.
 - **Pressing it** (`linkable`: with editing off, shown here, in explore mode; a visitor with `&visit` too): on a page one
   click opens it (`HOST.link`, inside the click); in a headset the first press asks on the card's bottom line, *This
   leaves the headset view: press again*, for 8 s, and a second press within them opens it as the trigger comes up
@@ -720,13 +722,15 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
 - **Editing** (the Items pane's card, page and headset): on a page three inputs (title, text, address), the address
   checked as typed against the shell's rule (*Not taken: <why>* in amber, *Taken: it opens <site>* in green), written
   together with *Use these* (one Undo step; refused while the address is refused), *Put back* the typed words; Enter in
-  an input is *Use these*. A headset cannot type: its card shows the words and the address with a line to type them on a
+  an input is *Use these*. What is typed (`LK.draft`) is let go when the card's words or address change by anything else
+  (Undo, the room, a copy put back), so *Use these* never writes an old draft back; a colour, a picture or a move keeps it. A headset cannot type: its card shows the words and the address with a line to type them on a
   laptop, and sets the picture, the colour (six swatches and the colour picker), the width and the turn. With editing off
   (and always with `&visit`) the card shows the words only, nothing to change.
 - **Add pane:** *Link card* places a ready card 1.4 m up in front, facing you, titled *Network stories* and opening
   `https://stories.lbi-netmed.com/` (a headset cannot type an address; the owner's first try).
 - The test scenes (`tools/studio/test/make.mjs`) have `links/`: one card, *Test link: Network stories*, to the stories'
-  site, with a picture (`card.png`). `STUDIO.link(id)` for tests; the smoke block `studio links`. Untested on a headset:
+  site, with a picture (`card.png`). `STUDIO.link(id)` for tests; the smoke block `studio links` (also the 8 s asking
+  waited for, a trigger held past its end opening nothing, the limit of 20, a draft let go by Undo). Untested on a headset:
   the two presses with a real ray, the Quest Browser opening the page from the press and the session's end, Enter AR or
   VR to continue there, the card's look and its frame time.
 

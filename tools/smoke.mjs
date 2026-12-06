@@ -13526,14 +13526,16 @@ if (runs('studio screens')) {
 }
 // Link cards (v297; the owner, 6 December 2026: "just one card with a test for now, can go to stories.lbi-netmed.com for
 // now, should be placeable like a story card now but different look since its a link"; docs/agents/studio.md, "Link cards";
-// docs/agents/shell.md, "Links: HOST.link"): the shell's gate's address rule the same text in index.html and
+// docs/agents/shell.md, "Links out of the app"): the shell's gate's address rule the same text in index.html and
 // tools/packages/check.mjs and both copies giving one list's verdicts; a refused address opening nothing and saying so; a
 // page's click on the test scene's card opening the stories' site in a new tab (the opener cleared), nothing of it in the
 // room's state; a visitor (&visit) pressing it too, offered no editing; a card added, moved, sized, turned, saved
-// (layout.json) and read back, a refused address never kept; a pretend headset off the origin pressing twice (the first
-// asks on the card's bottom line), the page opened, the session ended by the shell (AR's ladder not stepped down), the place
-// kept and Enter AR to continue bringing the scene back, also after a reload; #linkend=keep keeping the session; the bench
-// refusing. The stories' site is answered by the test (nothing leaves the machine)
+// (layout.json) and read back, a refused address never kept, both faces read the right way round, at most 20 a scene, a
+// typed draft let go by Undo; a pretend headset off the origin pressing twice (the first asks on the card's bottom line for
+// its 8 s, waited for; a trigger held past them opens nothing), the page opened, the session ended by the shell (AR's
+// ladder not stepped down, also for a session younger than 1.5 s), the place kept and Enter AR to continue bringing the
+// scene back, also after a reload; another story letting the keep go; the hello story paused by a link and playing on after
+// Enter AR to continue; #linkend=keep keeping the session and the story playing; the bench refusing. The stories' site is answered by the test (nothing leaves the machine)
 if (runs('studio links')) {
   const fs = await import('node:fs'), path = await import('node:path'), { fileURLToPath } = await import('node:url');
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), SITE = 'https://stories.lbi-netmed.com/';
@@ -13575,6 +13577,11 @@ if (runs('studio links')) {
       ['https://example.com/?client_secret=1', false], ['https://example.com/?signature=1', false], ['https://example.com/?sig=1', false], ['https://example.com/?X-Amz-Date=1', false], ['https://example.com/?x-amz-credential=1', false],
       ['https://example.com/#id_token=1', false], ['https://example.com/?a=1&Token=2', false], ['https://example.com/%3Ftoken', true], ['https://example.com/?%74oken=1', false],
       ['https://example.com/ a', false], ['https://example.com/\\a', false], ['https://example.com/' + 'a'.repeat(1990), false], ['https://example.com/' + 'a'.repeat(1980), true],
+      // (the review's: ; as a separator, plurals and numbered names, authorization and bearer, direction and unseen characters)
+      ['https://example.com/?a=1;token=2', false], ['https://example.com/?q=a;b', true], ['https://example.com/?tokens=1', false], ['https://example.com/?secrets=1', false],
+      ['https://example.com/?password2=1', false], ['https://example.com/?pass2=1', false], ['https://example.com/?key2=1', false], ['https://example.com/?authorization=1', false],
+      ['https://example.com/?bearer=1', false], ['https://example.com/a‮b', false], ['https://example.com/a​b', false], ['https://example.com/a⁦b', false],
+      ['https://example.com/?tokenizer=1&passage=2&compass=3&keynote=4', true], ['https://localhost/', true], ['https://192.168.1.2/', true],
     ];
     await lp.goto(base + 'index.html');
     await lp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.link, null, { timeout: 30000 });
@@ -13609,6 +13616,8 @@ if (runs('studio links')) {
     await lp.waitForTimeout(300);
     const s0 = await P(lp, 'STUDIO.link("lnk001")');
     if (!s0 || J(s0.size) !== '[768,480]' || s0.foot[0] !== 'site' || s0.foot[1] !== 'stories.lbi-netmed.com' || !s0.linkable || !s0.panel) out.push('the card: ' + J(s0));
+    // (both faces read the right way round from their own side: the back is not mirrored)
+    if (s0 && J(s0.faces) !== '[true,true]') out.push('its faces (front, back) read the right way round: ' + J(s0.faces));
     await lp.waitForTimeout(1200);
     const d1 = (await P(lp, 'STUDIO.link("lnk001")')).draws;
     if (d1 !== s0.draws) out.push(`drawn again while nothing changed (${s0.draws} -> ${d1})`);
@@ -13687,8 +13696,13 @@ if (runs('studio links')) {
       const n0 = countOf('k'); itemAct('dup', null, ${J(id)}); const cp = [...STU.items.values()].find(x => x.kind === 'k' && x.id !== ${J(id)} && x.id !== 'lnk001');
       return { kept, n: countOf('k') - n0, copy: cp && { to: cp.rec.to, title: cp.rec.title, locked: !!cp.rec.locked } }; })()`);
     if (!lk.kept || lk.n !== 1 || !lk.copy || lk.copy.to !== 'https://example.com/page' || lk.copy.locked) out.push('locked and duplicated: ' + J(lk));
+    // (a draft typed, then Undo takes the words back: the draft is let go, and Use these writes nothing old back)
+    await P(lp, `(select(${J(id)}), linkInput('stuLinkTitle', 'Typed, not used'), 0)`);
+    const dr0 = await P(lp, `STUDIO.link(${J(id)}).draft`);
     await P(lp, '(undo(), undo(), undo(), 0)');
     if ((await P(lp, `STU.items.get(${J(id)}).rec.to`)) !== SITE) out.push('Undo did not take the words back');
+    const dr1 = await P(lp, `(() => { const d = STUDIO.link(${J(id)}).draft; itemAct('lkSave', '', ${J(id)}); const r = STU.items.get(${J(id)}).rec; return { d, title: r.title, to: r.to }; })()`);
+    if (!dr0 || dr0.title !== 'Typed, not used' || dr1.d || dr1.title === 'Typed, not used' || dr1.to !== SITE) out.push('a draft kept over Undo: ' + J({ dr0, dr1 }));
     // in a group with the test card: turned about the group's pivot together, the group duplicated with both (three Undo steps)
     const gr = await P(lp, `(() => { const gid = newId(), a0 = JSON.stringify(STU.items.get(${J(id)}).rec.q), b0 = JSON.stringify(STU.items.get('lnk001').rec.p);
       change(() => putItem(gid, 'g', norm('g', { name: 'Two cards', items: [${J(id)}, 'lnk001'] }))); itemAct('turn', null, gid);
@@ -13703,6 +13717,12 @@ if (runs('studio links')) {
     if (pop) { out.push('a press while editing opened a page'); await pop.close(); }
     const sel = await P(lp, 'STU.sel');
     if (sel !== 'lnk001') out.push('a press while editing selected ' + J(sel));
+    // at most 20 a scene: Add stops at 20 (the Add pane says so), a layout's 21st card is dropped
+    const lim = await P(lp, `(() => { let n = 0; while (n < 30 && addLink()) n++; const k = countOf('k'), more = addLink(), full = !canAdd('k');
+      const L = layoutOut(), one = L.links[0], links = []; for (let i = 0; i < 21; i++) links.push(Object.assign({}, one, { id: 'lim' + String(i).padStart(3, '0') }));
+      const back = readLayout(Object.assign({}, JSON.parse(JSON.stringify(L)), { links }));
+      return { k, more, full, read: back.items.filter(x => x.kind === 'k').length, max: LIMITS.k }; })()`);
+    if (lim.k !== 20 || lim.more || !lim.full || lim.read !== 20 || lim.max !== 20) out.push('at most 20 link cards: ' + J(lim));
     bad(out);
   });
   bad(lerr, 'page');
@@ -13744,16 +13764,34 @@ if (runs('studio links')) {
     if (aim !== 'lnk001') { bad(['the ray did not find the card: ' + aim], 'headset'); return; }
     const opened1 = hpop(2500);
     await press(); await release();
+    const tArm = Date.now();
     await hp.evaluate(() => window.__fp.runUntil(null, 150));
     const a1 = await hp.evaluate(() => HOST.cur.peek('STUDIO.link("lnk001")'));
     if (!a1.armed || a1.foot[0] !== 'arm' || a1.foot[1] !== 'This leaves the headset view: press again') out.push('the first press: ' + J({ armed: a1.armed, foot: a1.foot }));
     if (await opened1) out.push('the first press opened a page');
     if (!await hp.evaluate(() => !!HOST.session)) out.push('the first press ended the session');
-    // the asking ends by itself (its 8 s, shortened here by moving its time back)
-    await hp.evaluate(() => HOST.cur.peek('(LK.armed.set("lnk001", performance.now() - 1), 0)'));
+    // the asking lasts its 8 s (still there at 6.5 s), then ends by itself (gone at 8.4 s): waited for, not shortened
+    await hp.waitForTimeout(Math.max(0, tArm + 6500 - Date.now()));
+    await hp.evaluate(() => window.__fp.runUntil(null, 60));
+    const a15 = await hp.evaluate(() => HOST.cur.peek('STUDIO.link("lnk001")'));
+    if (Date.now() - tArm < 7800 && (!a15.armed || a15.foot[0] !== 'arm')) out.push('the asking ended before its 8 s: ' + J(a15.foot));
+    await hp.waitForTimeout(Math.max(0, tArm + 8400 - Date.now()));
     await hp.evaluate(() => window.__fp.runUntil(null, 120));
     const a2 = await hp.evaluate(() => HOST.cur.peek('STUDIO.link("lnk001")'));
-    if (a2.armed || a2.foot[0] !== 'site') out.push('the asking did not end: ' + J(a2.foot));
+    if (a2.armed || a2.foot[0] !== 'site') out.push('the asking did not end after 8 s: ' + J(a2.foot));
+    // a second press made in time, its trigger held past the asking's end: the trigger coming up opens nothing (linkRelease
+    // checks the asking again; its end moved here to the moment the trigger is held)
+    await press(); await release();
+    const lg0 = (await hp.evaluate(() => HOST.cur.peek('STUDIO.link("lnk001").log'))).length;
+    const heldOpen = hpop(2500);
+    await press();
+    await hp.evaluate(() => HOST.cur.peek('(LK.armed.set("lnk001", performance.now() - 1), 0)'));
+    await release();
+    await hp.evaluate(() => window.__fp.runUntil(null, 120));
+    const held = await hp.evaluate(() => ({ log: HOST.cur.peek('STUDIO.link("lnk001").log'), session: !!HOST.session }));
+    const hpg = await heldOpen;
+    if (hpg) { out.push('a trigger held past the asking\'s end opened the page'); await hpg.close(); }
+    if (!held.session || held.log.slice(lg0 > 19 ? 0 : lg0).some(e => /^opened/.test(e.what))) out.push('a trigger held past the asking\'s end: ' + J(held));
     // asked again, then the second press: the page opens as the trigger comes up, the session ends
     await press(); await release();
     const steps0 = await hp.evaluate(() => localStorage.getItem('xrSteps'));
@@ -13790,8 +13828,8 @@ if (runs('studio links')) {
     await hp.reload();
     await hp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'studio' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 60000 }).catch(() => out.push('the studio did not come back'));
     await hp.waitForFunction(() => { try { return HOST.cur.peek('STUDIO.ready() && STU.scene === "links" && STU.items.has("lnk001")'); } catch (e) { return false; } }, null, { timeout: 60000 }).catch(async () => out.push('the studio did not come back on the scene: ' + J(await hp.evaluate(() => { try { return [HOST.curKey, HOST.cur.peek('STU.scene'), HOST.cur.peek('STU.listing'), HOST.cur.peek('SRC.state'), HOST.cur.peek('SRC.note'), HOST.cur.peek('SRC.kind'), HOST.cur.peek('SRC.folder')]; } catch (e) { return e.message; } }).catch(e => e.message))));
-    const go = await hp.evaluate(() => { const b = document.getElementById('xrgo'); return { hidden: b.hidden, text: b.textContent }; });
-    if (go.hidden || go.text !== 'Enter AR to continue') out.push('after the reload, the page\'s button: ' + J(go));
+    const go = await hp.evaluate(() => { const b = document.getElementById('xrgo'); return { hidden: b.hidden, text: b.textContent, keep: HOST.live.kept() }; });
+    if (go.hidden || go.text !== 'Enter AR to continue' || !go.keep || go.keep.why !== 'link' || go.keep.key !== 'studio') out.push('after the reload, the page\'s button and the keep (another story lets it go): ' + J(go));
     await hp.click('#xrgo').catch(() => {});
     await hp.waitForFunction(() => window.__fp.session && HOST.session === window.__fp.session, null, { timeout: 20000 }).catch(() => out.push('no session after the reload'));
     await hp.evaluate(() => window.__fp.runUntil(null, 300));
@@ -13806,7 +13844,72 @@ if (runs('studio links')) {
     if (!await hp.evaluate(() => !!HOST.session)) out.push('linkend=keep: the session ended');
     if (await kept()) out.push('linkend=keep: a place was kept');
     await hp.evaluate(() => sessionStorage.removeItem('linkEnd'));
-    await hp.evaluate(async () => { const s = HOST.session; if (s) { await s.end(); await window.__fp.runUntil(() => !HOST.session, 2000).catch(() => 0); } });
+    await hp.evaluate(async () => { const s = HOST.session; if (s) { await HOST.xr.endOwn(s); await window.__fp.runUntil(() => !HOST.session, 2000).catch(() => 0); } });   // (the page's own end: nothing stepped down)
+    bad(out, 'headset');
+  });
+
+  await step('studio links: a session younger than 1.5 s ended by a link is the page\'s own end (AR\'s ladder not stepped down); another story opened lets a link\'s kept place go (no Enter AR to continue into it, nothing kept for a reload); a story playing outside a room pauses as its link opens and plays on after Enter AR to continue; with #linkend=keep it plays on in the session', async () => {
+    const out = [];
+    // (a) a young session: AR's ladder clean, the session asked for, the card pressed twice within its first 1.5 s (the
+    // shell's endOwn: without it a session ended this young counts as one that closed by itself); the ladder put back in
+    // memory too (HOST.xr.layersAgain), whatever the page's earlier sessions left there
+    const ys0 = await hp.evaluate(() => { HOST.xr.layersAgain(); try { return JSON.parse(localStorage.getItem('xrSteps')); } catch (e) { return null; } });
+    if (!ys0 || ys0.ar || ys0.arNote) out.push('AR\'s ladder not put back before the young session: ' + J(ys0));
+    const [ypop, young] = await Promise.all([hpop(10000), hp.evaluate(async aim => {
+      HOST.cur.peek('xrStart("immersive-ar")');
+      const t0 = performance.now();
+      while (!(window.__fp.session && HOST.session === window.__fp.session) && performance.now() - t0 < 10000) await new Promise(r => setTimeout(r, 2));
+      const t1 = performance.now();
+      HOST.cur.peek('(XR.stories = false, XR.inStory = true, 0)');
+      const hit = HOST.cur.peek(aim), go = () => HOST.cur.peek('(xrPress(XR.ctrls[0]), XR.ctrls[0].g.dispatchEvent({ type: "selectend" }), 0)');
+      if (hit === 'lnk001') { go(); go(); }
+      return { hit, age: Math.round(performance.now() - t1), session: !!HOST.session };
+    }, AIM)]);
+    if (ypop) await ypop.close(); else out.push('the young session: no page opened (' + J(young) + ')');
+    if (young.hit !== 'lnk001') out.push('the young session: the ray did not find the card: ' + young.hit);
+    else if (young.age >= 1400) out.push(`the young session: pressed at ${young.age} ms, not within its first 1.5 s: nothing was tested`);
+    await hp.waitForFunction(() => !HOST.session, null, { timeout: 8000 }).catch(() => out.push('the young session did not end'));
+    await hp.waitForTimeout(200);
+    const ys = await hp.evaluate(() => { try { return JSON.parse(localStorage.getItem('xrSteps')); } catch (e) { return null; } });
+    if (!ys || ys.ar || ys.arNote || ys.arOpen) out.push('a young session ended by a link stepped AR down: ' + J(ys));
+    // (b) another story opened (no session, outside a room): the link's kept place and its button let go
+    const k0 = await hp.evaluate(() => ({ keep: HOST.live.kept(), go: !document.getElementById('xrgo').hidden, P: !!sessionStorage.getItem('livePlace') }));
+    if (!k0.keep || k0.keep.why !== 'link' || k0.keep.key !== 'studio' || !k0.go || !k0.P) out.push('kept before another story: ' + J(k0));
+    await hp.evaluate(() => HOST.go('hello'));
+    await hp.waitForFunction(() => HOST.curKey === 'hello' && HOST.cur && !HOST.busy && HOST.loading.built(), null, { timeout: 120000 }).catch(() => out.push('the hello story did not open'));
+    const k1 = await hp.evaluate(() => ({ keep: HOST.live.kept(), go: !document.getElementById('xrgo').hidden, P: sessionStorage.getItem('livePlace') }));
+    if (k1.keep || k1.go || k1.P) out.push('another story opened kept the link\'s place: ' + J(k1));
+    // (c) the hello story playing in a pretend headset outside a room: a link opened pauses it, Enter AR to continue plays on
+    const A = s => hp.evaluate(s => HOST.cur.peek(s), s);
+    await A('xrStart("immersive-ar")');
+    await hp.waitForFunction(() => window.__fp.session && HOST.session === window.__fp.session && window.__fp.session.cbs.size, null, { timeout: 20000 }).catch(() => out.push('hello: no session'));
+    await hp.evaluate(() => window.__fp.runUntil(null, 400));
+    const play = () => hp.evaluate(() => { HOST.cur.peek('(XR.stories = false, XR.inStory = true, 0)'); const a = HOST.cur.collab.APP; if (a.mode !== 'story') a.enterStory(0); a.playing = true; return window.__fp.runUntil(null, 200).then(() => ({ mode: a.mode, playing: a.playing })); });
+    const p0 = await play();
+    if (p0.mode !== 'story' || !p0.playing) out.push('hello: not playing before the link: ' + J(p0));
+    const [spop, sl] = await Promise.all([hpop(), hp.evaluate(S => { const r = HOST.link(S), a = HOST.cur.collab.APP; return { r, playing: a.playing }; }, SITE)]);
+    if (spop) await spop.close(); else out.push('hello: no page opened');
+    if (!sl.r.ok || !sl.r.ended || sl.playing) out.push('hello: the link did not pause the story and end the session: ' + J(sl));
+    await hp.waitForFunction(() => !HOST.session, null, { timeout: 8000 }).catch(() => out.push('hello: the session did not end'));
+    await hp.waitForTimeout(200);
+    const HP = await kept(), hgo = await hp.evaluate(() => ({ hidden: document.getElementById('xrgo').hidden, playing: HOST.cur.collab.APP.playing }));
+    if (!HP || HP.why !== 'link' || HP.key !== 'hello' || HP.playing !== true || HP.room || HP.landing) out.push('hello: the place kept: ' + J(HP && { why: HP.why, key: HP.key, playing: HP.playing, room: HP.room, landing: HP.landing }));
+    if (hgo.hidden || hgo.playing) out.push('hello: after the link: ' + J(hgo));
+    await hp.click('#xrgo').catch(() => out.push('hello: no Enter AR to continue'));
+    await hp.waitForFunction(() => window.__fp.session && HOST.session === window.__fp.session && window.__fp.session.cbs.size, null, { timeout: 20000 }).catch(() => out.push('hello: Enter AR to continue started no session'));
+    await hp.evaluate(() => window.__fp.runUntil(() => HOST.cur.collab.APP.playing, 3000));
+    await hp.evaluate(() => window.__fp.runUntil(null, 300));
+    const back = await hp.evaluate(() => ({ key: HOST.curKey, mode: HOST.cur.collab.APP.mode, playing: HOST.cur.collab.APP.playing, keep: HOST.live.kept() }));
+    if (back.key !== 'hello' || back.mode !== 'story' || !back.playing || back.keep) out.push('hello: back in AR, it did not play on: ' + J(back));
+    // (d) #linkend=keep: the page opens, the session stays and the story plays on
+    await hp.evaluate(() => sessionStorage.setItem('linkEnd', 'keep'));
+    await play();
+    const [kpop, kl] = await Promise.all([hpop(), hp.evaluate(S => { const r = HOST.link(S); return { r, playing: HOST.cur.collab.APP.playing, session: !!HOST.session }; }, SITE)]);
+    if (kpop) await kpop.close(); else out.push('linkend=keep, hello: no page opened');
+    await hp.evaluate(() => window.__fp.runUntil(null, 200));
+    if (!kl.r.ok || kl.r.ended || !kl.playing || !kl.session || !await hp.evaluate(() => !!HOST.session) || await kept()) out.push('linkend=keep, hello: ' + J(kl));
+    await hp.evaluate(() => sessionStorage.removeItem('linkEnd'));
+    await hp.evaluate(async () => { const s = HOST.session; if (s) { await HOST.xr.endOwn(s); await window.__fp.runUntil(() => !HOST.session, 2000).catch(() => 0); } });   // (the page's own end: nothing stepped down)
     bad(out, 'headset');
   });
   bad(herr, 'headset page');

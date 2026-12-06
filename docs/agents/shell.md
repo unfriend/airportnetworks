@@ -48,10 +48,10 @@
 - 2736: Spaceships: the controller, the look, sounds and tests (4.7 KB)
 - 2780: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
 - 2867: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2933: Links out of the app (`HOST.link`, v297) (2.6 KB)
-- 2962: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3070: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3161: From CLAUDE.md (6.1 KB)
+- 2933: Links out of the app (`HOST.link`, v297) (3.9 KB)
+- 2972: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3080: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3171: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -2933,16 +2933,22 @@ engine's. The shell's side is `HOST.arrange` in `index.html` (before the boot):
 ## Links out of the app (`HOST.link`, v297)
 
 Every opening of another page goes through the shell's gate, `HOST.link(address)` in `index.html` (beside `HOST.go`); a
-story or the studio never calls `window.open` itself (`tools/packages/check.mjs` refuses it in a package). The first user
-is the studio's link card (`docs/agents/studio.md`, "Link cards").
+story or the studio never calls `window.open` itself (`tools/packages/check.mjs` refuses `window.open(` and
+`window['open'](`, with `self`, `globalThis`, `top` and `parent`, in a package: a lint, not a guarantee, since an alias of
+`window`, a bare `open(` or a link clicked by script pass it). The first user is the studio's link card
+(`docs/agents/studio.md`, "Link cards").
 
 - **The address rule** (`HOST.link.why(address)`: `''` or why not; the same lines between `link-rule:start` and
   `link-rule:end` in `tools/packages/check.mjs`, which the smoke block `studio links` compares and tries on one list):
-  https only; at most 2,000 characters; no space or control character; no name or password (`user:pass@`, `user@`); no
-  query or fragment parameter named like a token, key, password, secret or signature (`token`, `access_token`, `apiKey`,
-  `api-key`, `key`, `sig`, `auth`, `pwd`, `jwt`, `otp`, `client_secret`, `credentials` ...), none starting `x-amz-`.
-  `node tools/packages/check.mjs --link <address>` prints the verdict; check.mjs also tries every `HOST.link('...')`
-  literal in a package with it.
+  https only; at most 2,000 characters; no space, control character, direction mark or unseen format character (U+202E
+  and the like, C1 controls, zero-width ones); no name or password (`user:pass@`, `user@`); no query or fragment
+  parameter (split at `&` and `;`, its name decoded and split at camel case and punctuation) named like a token, key,
+  password, secret or signature (`token`, `tokens`, `access_token`, `apiKey`, `api-key`, `key`, `key2`, `sig`, `auth`,
+  `authorization`, `bearer`, `pass2`, `pwd`, `jwt`, `otp`, `client_secret`, `secrets`, `credentials` ...), none starting
+  `x-amz-`. It filters no host: `localhost`, an IP address and an international name pass (the card shows the host as
+  the browser reads it, `xn--...` for an international one), and a secret in the path (`/s/<token>`) cannot be told
+  apart from a page's name, so it passes too. `node tools/packages/check.mjs --link <address>` prints the verdict;
+  check.mjs also tries every `HOST.link('...')` literal in a package with it.
 - **What it does** (returns `{ ok, why, say, ended }`): a refused address opens nothing and says so (`why: 'address'`;
   the room's notice in a session, the page's message line outside); in bench mode (`HOST.benchSoon`, `HOST.bench.on()`
   or `hold()`) and the performance run nothing opens (`why: 'bench'`). Else `window.open(address, '_blank')` inside the
@@ -2954,8 +2960,12 @@ is the studio's link card (`docs/agents/studio.md`, "Link cards").
   session itself (`HOST.xr.endOwn(session)`: its own end, so AR or VR is not stepped down for the next time). When the
   session has gone the page shows *Enter AR to continue* (or VR) at once (`HOST.live.restored`), back on the same story
   or studio scene, a story playing again if it played (outside a room); the next session (`HOST.xr.request`) lets the
-  keep go (`HOST.live.unkeep('link')`). `#linkend=keep` (sessionStorage `linkEnd`, a developer's word) leaves the session
-  running; `#linkend=end` as before.
+  keep go (`HOST.live.unkeep('link')`), and so does another story opened outside a room (`HOST.start`: the keep holds
+  its story's key; after a reload `HOST.live.restored` keeps it again). Another studio scene opened on the page keeps it:
+  Enter AR to continue then enters on the scene now open, and a reload within the 30 minutes brings the kept scene back.
+  `#linkend=keep` (a tester's address word, read into sessionStorage `linkEnd` as the page loads and removed by a load
+  without it) leaves the session running and the story playing; `#linkend=end` as before. The desktop preview camera's
+  pretend session (`HOST.collab.previewOn()`) is no headset session for the gate: the page opens, nothing ends.
 - Nothing of a link goes into `state()`, a room key, an effect or a log line. Untested on a headset: the Quest Browser
   opening the page from a controller's press and what it shows meanwhile, the session's end and Enter AR to continue.
 

@@ -4,8 +4,8 @@
 - 25: When the suites run (1.7 KB)
 - 42: Which suite after which change (3.6 KB)
 - 74: Listing the tests and the docs' tools (3.0 KB)
-- 110: The smoke test (`tools/smoke.mjs`) (42.9 KB)
-  - 157: Smoke blocks (25.6 KB)
+- 110: The smoke test (`tools/smoke.mjs`) (43.2 KB)
+  - 157: Smoke blocks (25.9 KB)
   - 235: `--only <words>` and `--block <id>` (1.7 KB)
   - 254: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 264: The headset bench: testing on the real Quest from the cloud (v232) (10.2 KB)
@@ -223,7 +223,7 @@ tablets, iPhone) and `old links`.
 | `studio shows` | under 1 min | shown in AR only, VR only, or on a page |
 | `studio screens` | a few minutes; needs `ffmpeg` | screens and audio players from WebM clips (Chromium has no H.264 or AAC); skipped with `--skip-missing` |
 | `studio paint` | a few minutes | the four brushes, a real pointer drag, Eraser, the 4,000-point limit |
-| `studio links` | under a minute | link cards and `HOST.link` (v297): the address rule's two copies alike and one list's verdicts, refusals (an address, the bench, the performance run), a page's click opening the stories' site (answered by the test), a visitor pressing it with no editing offered, a card added, moved, sized, turned, saved and read back, locked, duplicated; a pretend headset off the origin pressing twice, the session ended with no step-down, the place kept (also across a reload) and Enter AR to continue, `linkend=keep` |
+| `studio links` | about 40 s | link cards and `HOST.link` (v297): the address rule's two copies alike and one list's verdicts, refusals (an address, the bench, the performance run), a page's click opening the stories' site (answered by the test), a visitor pressing it with no editing offered, a card added, moved, sized, turned, saved and read back, locked, duplicated; both faces read the right way round, the limit of 20, a typed draft let go by Undo; a pretend headset off the origin pressing twice (the asking waited for its 8 s, a trigger held past its end opening nothing), the session ended with no step-down (also one younger than 1.5 s), the place kept (also across a reload) and Enter AR to continue, another story letting the keep go, the hello story paused by a link and playing on after Enter AR to continue, `linkend=keep` (the story plays on) |
 | `studio examples` | about 4 min | the test example opens read only; the headset's Scene pane |
 | `studio trackers` | about 1 min | a pretend station's trackers (`HOST.collab.trackers` stubbed) |
 | `studio puppet` | two pages, under 2 min | trackers on a rig's bones through `ik.js`, seeded offsets |

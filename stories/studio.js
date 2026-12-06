@@ -18733,7 +18733,7 @@ const LKP = new Map();
 const linkRule = to => (HOST.link && HOST.link.why ? HOST.link.why(to) : 'this version of the app cannot open links');
 const lkPicOk = p => okFile(p) && LK_PICS.includes(extOf(p));
 const lkSite = to => { try { return new URL(to).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
-const _lkv = new THREE.Vector3(), _lkm = new THREE.Matrix4(), _lko = new THREE.Vector3(1, 1, 1);
+const _lkv = new THREE.Vector3(), _lkm = new THREE.Matrix4(), _lko = new THREE.Vector3(1, 1, 1), _lkWhite = new THREE.Color(1, 1, 1);
 function normLink(x, P, has, name) {
   const q = has('q') ? quatOf(x.q) : [0, 0, 0, 1];
   if (!q || (has('w') && !fin(x.w)) || (has('col') && !(typeof x.col === 'string' && /^#[0-9a-f]{6}$/i.test(x.col)))) return null;
@@ -18745,12 +18745,11 @@ function normLink(x, P, has, name) {
 }
 const linkSub = r => 'Link card · ' + (r.to ? lkSite(r.to) : 'no address yet');
 const LK_PLANE = new THREE.PlaneGeometry(1, LK_ASP), LK_EDGE = new THREE.EdgesGeometry(LK_PLANE);
-const LK_BACKG = (() => { const g = LK_PLANE.clone(), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)); return g; })();
 function linkLook(id) {
   const body = new THREE.Group(), deco = new THREE.Group(), col = LOOKS.colOf(id);
   const cv = document.createElement('canvas'); cv.width = LK_W; cv.height = LK_H;
   const tex = scrTex(cv), mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
-  const panel = new THREE.Mesh(LK_PLANE, mat), back = new THREE.Mesh(LK_BACKG, mat);
+  const panel = new THREE.Mesh(LK_PLANE, mat), back = new THREE.Mesh(LK_PLANE, mat);
   back.rotation.y = Math.PI; back.position.z = -0.002;
   const hit = LOOKS.unseen(new THREE.Mesh(LK_PLANE, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })));
   const line = LOOKS.batched(new THREE.LineSegments(LK_EDGE, new THREE.LineBasicMaterial({ color: 0xffffff })), 'line'); line.renderOrder = 6; line.visible = false;
@@ -18759,7 +18758,7 @@ function linkLook(id) {
   const L = { body, deco, name, panel, back, hit, line, cv, tex, mat, col, sig: '', ps: '', fs: '', pc: '', draws: 0, prev: '', transp: false, lastA: -1,
     look(o) {
       line.visible = !!o.editing && (o.hid || o.hot || o.selected);
-      line.material.color.set(col).lerp(new THREE.Color(1, 1, 1), o.selected || o.hot ? 0.6 : 0.1);
+      if (line.visible) line.material.color.set(col).lerp(_lkWhite, o.selected || o.hot ? 0.6 : 0.1);
       panel.visible = back.visible = !o.hid && o.a > 0.002;
       name.visible = !!o.editing && !(o.hot || o.selected);
       if (Math.abs(o.a - L.lastA) > 1e-3) {
@@ -18779,6 +18778,7 @@ function linkRec(it, was) {
   L.sig = '';
   if (r.pic) lkPic(r.pic);
   if (was && was.to !== r.to) { LK.armed.delete(it.id); LK.said.delete(it.id); }
+  if (LK.draft && LK.draft.id === it.id && (!was || was.title !== r.title || was.text !== r.text || was.to !== r.to)) { LK.draft = null; dirty(); }
 }
 function linkDrop(it) { LK.armed.delete(it.id); LK.said.delete(it.id); if (LK.draft && LK.draft.id === it.id) LK.draft = null; }
 function linkBox(it, out) {
@@ -19003,12 +19003,25 @@ function lkPaneSig() {
   const P = it.rec.pic ? LKP.get(it.rec.pic) : null;
   return [P ? P.state : '', LK.picOpen, LK.picPage].join();
 }
+function lkFaces(L) {
+  return [L.panel, L.back].map(m => {
+    m.updateMatrixWorld(true);
+    const uv = m.geometry.attributes.uv, pos = m.geometry.attributes.position;
+    let i = 0;
+    while (i < uv.count && !(uv.getX(i) > 0.5 && uv.getY(i) > 0.5)) i++;
+    if (i === uv.count) return false;
+    const o = new THREE.Vector3().setFromMatrixPosition(m.matrixWorld), p = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld).sub(o);
+    const n = new THREE.Vector3(0, 0, 1).transformDirection(m.matrixWorld), up = new THREE.Vector3(0, 1, 0).transformDirection(m.matrixWorld);
+    const right = new THREE.Vector3().crossVectors(n.clone().negate(), up);
+    return p.dot(right) > 0 && p.dot(up) > 0;
+  });
+}
 function linkState(id) {
   const it = STU.items.get(id);
   if (!it || it.kind !== 'k') return null;
   const now = performance.now(), L = it.look;
   return { rec: it.rec, foot: lkFoot(it, now), armed: (LK.armed.get(id) || 0) > now, draws: L.draws, size: [L.cv.width, L.cv.height], shown: it.shown, visible: it.holder.visible,
-    panel: L.panel.visible, linkable: linkable(it), log: LK.log.slice(), picture: it.rec.pic ? ((LKP.get(it.rec.pic) || {}).state || '') : '', w: it.holder.scale.x, h: it.holder.scale.x * LK_ASP, draft: LK.draft && LK.draft.id === id ? Object.assign({}, LK.draft) : null };
+    panel: L.panel.visible, linkable: linkable(it), log: LK.log.slice(), picture: it.rec.pic ? ((LKP.get(it.rec.pic) || {}).state || '') : '', faces: lkFaces(L), w: it.holder.scale.x, h: it.holder.scale.x * LK_ASP, draft: LK.draft && LK.draft.id === id ? Object.assign({}, LK.draft) : null };
 }
 const TABS = [['scene', 'Scene'], ['add', 'Add'], ['item', 'Item'], ['items', 'Items'], ['upload', 'Upload'], ['paint', 'Paint']];
 const X = { tab: 'scene', view: 'orbit', tcMode: 'translate', dirty: false, drawn: 0, tcDrag: false, tcUp: 0, scroll: {}, scrollMax: {}, scrollView: 0, scrollF: { tab: '', v: 0, at: -1 }, orig: false, texAdd: null, texFor: null, sliding: false };
@@ -25698,7 +25711,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '2330f040868a3332';
+const STUDIO_BUILD = '07528c0ebbdfa201';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

@@ -27,20 +27,20 @@ const LINK_MAX = 2000;
 const linkSecret = n => {
   const raw = String(n), w = raw.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
   if (raw.toLowerCase().startsWith('x-amz-')) return true;
-  return w.some(x => /^(key|keys|sig|auth|pass|pwd|jwt|otp)$/.test(x) || /(token|secret|signature|passwd|password|apikey|accesskey|privatekey|secretkey|authkey|sessionkey|credentials?)$/.test(x));
+  return w.some(x => /^(keys?|sigs?|auth|authori[sz]ation|bearer|pass|pwd|jwt|otp)\d*$/.test(x) || /(tokens?|secrets?|signatures?|passwds?|passwords?|apikeys?|accesskeys?|privatekeys?|secretkeys?|authkeys?|sessionkeys?|credentials?)\d*$/.test(x));
 };
 function linkWhy(to) {
   const s = typeof to === 'string' ? to : '';
   if (!s) return 'no address';
   if (s.length > LINK_MAX) return 'longer than 2,000 characters';
-  if (/[\s\\\u0000-\u001f\u007f]/.test(s)) return 'a space or a control character in it';
+  if (/[\s\\\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/.test(s)) return 'a space or a control character in it';
   if (!/^https:\/\/[^/?#]/i.test(s)) return 'not an https:// address';
   let u;
   try { u = new URL(s); } catch (e) { return 'not an address'; }
   if (u.protocol !== 'https:' || !u.hostname) return 'not an https:// address';
   if (u.username || u.password || /^https:\/\/[^/?#]*@/i.test(s)) return 'a name or password in it';
   for (const part of [u.search.slice(1), u.hash.slice(1)]) {
-    for (const kv of part.split('&')) {
+    for (const kv of part.split(/[&;]/)) {
       let n = kv.split('=')[0];
       try { n = decodeURIComponent(n.replace(/\+/g, ' ')); } catch (e) { /* as written */ }
       if (n && linkSecret(n)) return 'a parameter named like a password, key or token';
@@ -192,8 +192,9 @@ const RULES = [
   [/\bbuttons\s*\[\s*4\s*\]/, 'reads buttons[4] (A or X): the spaceship\'s boost'],
   [/\beval\s*\(|\bnew\s+Function\s*\(/, 'eval or new Function outside the engine\'s own peek'],
   // (v297) an address opens only through the shell's gate, HOST.link: https only, no secrets in it, nothing on the bench, a
-  // headset's session ended and its place kept
-  [/\b(?:window|self|globalThis|top|parent)\.open\s*\(/, 'window.open: a story opens an address only through the shell\'s HOST.link(address)'],
+  // headset's session ended and its place kept. A lint, not a guarantee: it finds window.open( and window['open']( (and
+  // self, globalThis, top, parent), not an alias of window, a bare open( or a link clicked by script
+  [/\b(?:window|self|globalThis|top|parent)\s*(?:\.\s*open|\[\s*['"`]open['"`]\s*\])\s*\(/, 'window.open: a story opens an address only through the shell\'s HOST.link(address)'],
   // (v268) HOST.loading.wrap takes a frame loop marked .shell = true as the shell's own (home.js): no chime, no fade, the
   // story never counted as built. Only the shell's home.js marks one so
   [/\.shell\s*=(?!=)\s*true\b|\[\s*['"]shell['"]\s*\]\s*=(?!=)\s*true\b/, 'sets .shell = true: only the shell\'s own Stories screen (home.js) marks its frame loop so (HOST.loading.wrap would take the story\'s loop for the shell\'s)'],

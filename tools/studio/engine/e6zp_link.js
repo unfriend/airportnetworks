@@ -10,8 +10,8 @@
 // (linkRelease), the shell ending the session and keeping the place. A press leaves nothing in the room (no record, no stamp,
 // no effect, no log line); a trigger cube or a sequence may show or hide a card, never open it. With editing on a press
 // selects it. One canvas texture (768 x 480, mipmapped), drawn again only when its record, its picture or its asking
-// changes; the same face on both sides. Its record keeps only an address the gate takes (normLink): a refused one is said on
-// the card while typed and never written into the room, a layout or Undo.
+// changes; the same face on both sides, each read the right way round. Its record keeps only an address the gate takes
+// (normLink): a refused one is said on the card while typed and never written into the room, a layout or Undo.
 
 const LK_W = 768, LK_H = 480, LK_ASP = LK_H / LK_W, LK_ARM = 8000, LK_SAY = 5000, LK_TITLE = 80, LK_TEXT = 200, LK_WMAX = 4, LK_PIC_MB = 8;
 const LK_COL = '#46d9ff', LK_PICS = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
@@ -28,7 +28,7 @@ const LKP = new Map();   // (a picture of the scene, by path: { key, state, img,
 const linkRule = to => (HOST.link && HOST.link.why ? HOST.link.why(to) : 'this version of the app cannot open links');
 const lkPicOk = p => okFile(p) && LK_PICS.includes(extOf(p));
 const lkSite = to => { try { return new URL(to).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
-const _lkv = new THREE.Vector3(), _lkm = new THREE.Matrix4(), _lko = new THREE.Vector3(1, 1, 1);
+const _lkv = new THREE.Vector3(), _lkm = new THREE.Matrix4(), _lko = new THREE.Vector3(1, 1, 1), _lkWhite = new THREE.Color(1, 1, 1);
 
 // ---------------------------------------------------------------- the record --
 // { name, p, q, w, title, text, to, col, pic, locked, shows }: w 0.2 to 4 m (the card's width; its height 0.625 of it), the
@@ -47,13 +47,13 @@ const linkSub = r => 'Link card · ' + (r.to ? lkSite(r.to) : 'no address yet');
 
 // ----------------------------------------------------------------------- looks --
 const LK_PLANE = new THREE.PlaneGeometry(1, LK_ASP), LK_EDGE = new THREE.EdgesGeometry(LK_PLANE);
-// (its back: the same face, read the right way round from behind)
-const LK_BACKG = (() => { const g = LK_PLANE.clone(), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)); return g; })();
 function linkLook(id) {
   const body = new THREE.Group(), deco = new THREE.Group(), col = LOOKS.colOf(id);
   const cv = document.createElement('canvas'); cv.width = LK_W; cv.height = LK_H;
   const tex = scrTex(cv), mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
-  const panel = new THREE.Mesh(LK_PLANE, mat), back = new THREE.Mesh(LK_BACKG, mat);
+  // (its back: the same plane turned half round, which alone reads the face the right way round from behind; its picture's
+  // u never flipped, or the back is mirrored: the smoke's faces check)
+  const panel = new THREE.Mesh(LK_PLANE, mat), back = new THREE.Mesh(LK_PLANE, mat);
   back.rotation.y = Math.PI; back.position.z = -0.002;
   const hit = LOOKS.unseen(new THREE.Mesh(LK_PLANE, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })));
   const line = LOOKS.batched(new THREE.LineSegments(LK_EDGE, new THREE.LineBasicMaterial({ color: 0xffffff })), 'line'); line.renderOrder = 6; line.visible = false;
@@ -63,7 +63,7 @@ function linkLook(id) {
     // (as a screen's: the outline while editing, pointed at or selected; hidden by a cube, only that outline; its fade)
     look(o) {
       line.visible = !!o.editing && (o.hid || o.hot || o.selected);
-      line.material.color.set(col).lerp(new THREE.Color(1, 1, 1), o.selected || o.hot ? 0.6 : 0.1);
+      if (line.visible) line.material.color.set(col).lerp(_lkWhite, o.selected || o.hot ? 0.6 : 0.1);   // (nothing made each frame)
       panel.visible = back.visible = !o.hid && o.a > 0.002;
       name.visible = !!o.editing && !(o.hot || o.selected);
       if (Math.abs(o.a - L.lastA) > 1e-3) {
@@ -84,6 +84,9 @@ function linkRec(it, was) {
   L.sig = '';
   if (r.pic) lkPic(r.pic);
   if (was && was.to !== r.to) { LK.armed.delete(it.id); LK.said.delete(it.id); }   // (another address: asked afresh)
+  // (its words or address changed by anything but Use these (Undo, the room, a copy put back): what the page's inputs held
+  // is let go, so Use these never writes an old draft back; a colour, a picture or a move keeps it)
+  if (LK.draft && LK.draft.id === it.id && (!was || was.title !== r.title || was.text !== r.text || was.to !== r.to)) { LK.draft = null; dirty(); }
 }
 function linkDrop(it) { LK.armed.delete(it.id); LK.said.delete(it.id); if (LK.draft && LK.draft.id === it.id) LK.draft = null; }
 // its box in the items' frame
@@ -351,11 +354,26 @@ function lkPaneSig() {
   const P = it.rec.pic ? LKP.get(it.rec.pic) : null;
   return [P ? P.state : '', LK.picOpen, LK.picPage].join();
 }
+// (for tests) each face, the front and the back, seen from its own side: whether its picture's top right corner (u 1, v 1)
+// lies at the viewer's top right, that is, the face reads the right way round
+function lkFaces(L) {
+  return [L.panel, L.back].map(m => {
+    m.updateMatrixWorld(true);
+    const uv = m.geometry.attributes.uv, pos = m.geometry.attributes.position;
+    let i = 0;
+    while (i < uv.count && !(uv.getX(i) > 0.5 && uv.getY(i) > 0.5)) i++;
+    if (i === uv.count) return false;
+    const o = new THREE.Vector3().setFromMatrixPosition(m.matrixWorld), p = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld).sub(o);
+    const n = new THREE.Vector3(0, 0, 1).transformDirection(m.matrixWorld), up = new THREE.Vector3(0, 1, 0).transformDirection(m.matrixWorld);
+    const right = new THREE.Vector3().crossVectors(n.clone().negate(), up);   // (looking at its front, along -n)
+    return p.dot(right) > 0 && p.dot(up) > 0;
+  });
+}
 // for tests (STUDIO.link(id)): its record, what its face shows, its asking, the last presses
 function linkState(id) {
   const it = STU.items.get(id);
   if (!it || it.kind !== 'k') return null;
   const now = performance.now(), L = it.look;
   return { rec: it.rec, foot: lkFoot(it, now), armed: (LK.armed.get(id) || 0) > now, draws: L.draws, size: [L.cv.width, L.cv.height], shown: it.shown, visible: it.holder.visible,
-    panel: L.panel.visible, linkable: linkable(it), log: LK.log.slice(), picture: it.rec.pic ? ((LKP.get(it.rec.pic) || {}).state || '') : '', w: it.holder.scale.x, h: it.holder.scale.x * LK_ASP, draft: LK.draft && LK.draft.id === id ? Object.assign({}, LK.draft) : null };
+    panel: L.panel.visible, linkable: linkable(it), log: LK.log.slice(), picture: it.rec.pic ? ((LKP.get(it.rec.pic) || {}).state || '') : '', faces: lkFaces(L), w: it.holder.scale.x, h: it.holder.scale.x * LK_ASP, draft: LK.draft && LK.draft.id === id ? Object.assign({}, LK.draft) : null };
 }
