@@ -1,22 +1,22 @@
 {
-  "version": "networks-v296",
+  "version": "networks-v297",
   "date": "2026-12-06",
   "new": [
-    "The headset bench can now fill its test room with up to 64 pretend people, to see how a headset copes with a crowd before the event with 40.",
-    "The pretend people stand in front of you or round your circle; some walk about, some point, and each has a name sign.",
-    "A shared room now draws up to 64 other people, with their bodies and name signs. Until now it was 48 people and 32 signs.",
-    "To fit 64 names, each name sign is drawn with a little less detail. It stays the same size.",
-    "The bench's room test now turns the All stories arc into a circle the way the app does.",
-    "In a room with only a few people, their bodies now take a little less work each frame."
+    "The studio has a new item: a link card. It opens another web page, for now the stories' own site.",
+    "Add, then Link card, places a card that is ready to use. On a laptop you can change its title, text, address, picture and colour.",
+    "In a headset, press the card once and it asks you to press again, because the page leaves the headset view. The second press opens the page.",
+    "When you come back, Enter AR to continue brings back the same scene.",
+    "The app refuses a link that would carry a password or a key in its address.",
+    "Shared rooms now need this version (format 65), because a room can hold link cards."
   ],
   "test": [
-    "In a shared room with a few people, the name signs over their heads are still easy to read.",
-    "The others' bodies, heads and hands look as before."
+    "In the studio, add a link card, then walk round it: both sides read the right way round.",
+    "With editing off, press the card twice in a headset: the site opens and AR ends; back in the app's tab, Enter AR to continue brings the scene back.",
+    "On a laptop, a click on the card opens the site in a new tab."
   ],
   "untested": [
-    "Nobody has run the crowd on a Quest yet: its first run will show how many people a headset can draw at full speed.",
-    "A room with more than four real headsets has still never been tried.",
-    "Nobody has worn a headset with this version yet.",
+    "Nobody has pressed a link card in a headset yet: whether the Quest's browser opens the page from the press is still to be seen.",
+    "A link card in a shared room has not been tried on headsets.",
     "No sounds changed."
   ]
 }
