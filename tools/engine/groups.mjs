@@ -6,7 +6,8 @@
 //   puts the group's own lines in its place: plain //#use lines, in the group's order and wrapping (and its comment
 //   lines), the very text a story that wrote them out holds. `-name` on the group's line drops a part of it (the story
 //   declares its own, or takes it on a line of its own elsewhere); a //#use line the drops empty goes, and with it the
-//   comment lines just above it in the group. A line that names a group names only groups and -names.
+//   comment lines just above it in the group. A line that names a group names only groups and -names, and no part twice
+//   (a group once, never beside a group that holds it).
 // - A story whose src/engine/ has no e1_head.js, e2_scene.js, e5_xr.js, e6_panels.js or e7_app.js takes the file of that
 //   name in tools/engine/defaults/ (today e5_xr.js alone: `//#use @xr`). A missing file with no default fails the build;
 //   e3_story.js and e4_explore.js are always the story's own.
@@ -67,9 +68,11 @@ export const GROUPS = {
 
 const USE = /^\/\/#use (.+)$/;
 const toks = line => line.trim().split(/\s+/);
+// (own keys only: @toString or @constructor is no group)
+const isGroup = g => Object.prototype.hasOwnProperty.call(GROUPS, g);
 // a group's lines with the drops taken out: [text] (a //#use line left with no part goes, with the comments just above it)
 function groupLines(g, drops, stack = []) {
-  if (!Object.prototype.hasOwnProperty.call(GROUPS, g)) throw new Error(`no group @${g} (tools/engine/groups.mjs: ${Object.keys(GROUPS).map(n => '@' + n).join(' ')})`);
+  if (!isGroup(g)) throw new Error(`no group @${g} (tools/engine/groups.mjs: ${Object.keys(GROUPS).map(n => '@' + n).join(' ')})`);
   if (stack.includes(g)) throw new Error(`the group @${g} names itself (${[...stack, g].map(n => '@' + n).join(' > ')})`);
   const out = [];
   let pend = [];
@@ -82,7 +85,7 @@ function groupLines(g, drops, stack = []) {
       if (!t.every(n => n[0] === '@')) throw new Error(`the group @${g}: a //#use line naming a group names only groups: ${l}`);
       lines = t.flatMap(n => {
         const h = n.slice(1);
-        if (GROUPS[h] && GROUPS[h].area !== GROUPS[g].area) throw new Error(`the group @${g} (${GROUPS[g].area}) names @${h}, a group of ${GROUPS[h].area}`);
+        if (isGroup(h) && GROUPS[h].area !== GROUPS[g].area) throw new Error(`the group @${g} (${GROUPS[g].area}) names @${h}, a group of ${GROUPS[h].area}`);
         return groupLines(h, drops, [...stack, g]);
       });
     } else {
@@ -117,29 +120,33 @@ export function checkGroups() {
 // a story's engine file with its group lines resolved: { text, uses: [{ name, line, via }] } (via: the group line's text,
 // for a part a group brought; line: the line of the file that named it). Throws, naming the file and the line, on an
 // unknown group, a group of another area, a -name not in the line's groups, a line that mixes groups and parts, a group
-// line that drops every part, or an indented //#use line naming a group (it would be neither expanded nor taken out)
+// line that drops every part, groups on one line that name a part twice, or an indented //#use line naming a group (it
+// would be neither expanded nor taken out). A line ending in \r (a checkout with Windows line ends) is read without it,
+// and the group's lines it becomes end in \r too
 export function resolve(text, area, file = `engine/${area}.js`) {
   const out = [], uses = [];
-  text.split('\n').forEach((line, i) => {
-    const at = `${file} line ${i + 1}`;
+  text.split('\n').forEach((whole, i) => {
+    const at = `${file} line ${i + 1}`, cr = whole.endsWith('\r') ? '\r' : '', line = cr ? whole.slice(0, -1) : whole;
     if (/^\s+\/\/#use\s(.*\s)?[@-]\S/.test(line)) throw new Error(`${at}: an indented //#use line with a group or a -name; write it at column 0`);
     const m = USE.exec(line);
-    if (!m) { out.push(line); return; }
+    if (!m) { out.push(whole); return; }
     const t = toks(m[1]), gs = t.filter(n => n[0] === '@'), drops = t.filter(n => n[0] === '-');
-    if (!gs.length && !drops.length) { out.push(line); for (const n of t) uses.push({ name: n, line: i + 1, via: null }); return; }
+    if (!gs.length && !drops.length) { out.push(whole); for (const n of t) uses.push({ name: n, line: i + 1, via: null }); return; }
     if (!gs.length) throw new Error(`${at}: ${drops.join(' ')} with no group: a -name drops a part of a group named on the same line (//#use @group -name)`);
     const plain = t.filter(n => n[0] !== '@' && n[0] !== '-');
     if (plain.length) throw new Error(`${at}: a //#use line naming a group names only groups and -names; put ${plain.join(' ')} on a //#use line of its own`);
     const D = new Set(drops.map(n => n.slice(1)));
     let lines, all;
     try {
-      for (const n of gs) if (GROUPS[n.slice(1)] && GROUPS[n.slice(1)].area !== area) throw new Error(`@${n.slice(1)} is a group of ${GROUPS[n.slice(1)].area}, not of ${area}`);
+      for (const n of gs) if (isGroup(n.slice(1)) && GROUPS[n.slice(1)].area !== area) throw new Error(`@${n.slice(1)} is a group of ${GROUPS[n.slice(1)].area}, not of ${area}`);
       all = gs.flatMap(n => groupNames(n.slice(1)));
       lines = gs.flatMap(n => groupLines(n.slice(1), D));
     } catch (e) { throw new Error(`${at}: ${e.message}`); }
+    const two = [...new Set(all.filter((n, k) => all.indexOf(n) !== k))];
+    if (two.length) throw new Error(`${at}: ${gs.join(' ')} name ${two.slice(0, 3).join(' ')}${two.length > 3 ? ` and ${two.length - 3} more` : ''} twice: name each group once, and no group beside one that holds it`);
     for (const d of D) if (!all.includes(d)) throw new Error(`${at}: -${d}: ${gs.join(' ')} has no part ${d}`);
     if (!lines.some(l => USE.test(l))) throw new Error(`${at}: the drops leave ${gs.join(' ')} no part`);
-    out.push(...lines);
+    out.push(...lines.map(l => l + cr));
     for (const l of lines) { const u = USE.exec(l); if (u) for (const n of toks(u[1])) uses.push({ name: n, line: i + 1, via: line }); }
   });
   return { text: out.join('\n'), uses };
@@ -277,7 +284,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const asked = process.argv.slice(2).filter(a => a[0] === '@');
   if (asked.length) {
     for (const g of asked) {
-      if (!GROUPS[g.slice(1)]) { console.log(`no group ${g} (${Object.keys(GROUPS).map(n => '@' + n).join(' ')})`); process.exit(1); }
+      if (!isGroup(g.slice(1))) { console.log(`no group ${g} (${Object.keys(GROUPS).map(n => '@' + n).join(' ')})`); process.exit(1); }
       console.log(`${g} (${GROUPS[g.slice(1)].area}, ${groupNames(g.slice(1)).length} parts):\n${groupLines(g.slice(1), new Set()).join('\n')}`);
     }
     process.exit(0);

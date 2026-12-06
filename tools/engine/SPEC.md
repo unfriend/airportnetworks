@@ -1,7 +1,8 @@
-# Arrangements: a story's copy on the relay, retimed and rearranged (step 3 of the packages plan)
+# The shared engine: arrangements, and the story build's groups, defaults and duplicate-name check
 
-(The story build's part groups, default engine files and duplicate-name check, slice P1-3: the last section, "Groups,
-defaults and the duplicate-name check".)
+Two specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages plan;
+from here to "The shell's side"), and the story build's part groups (`//#use @xr`, `-name`), default engine files and
+duplicate-name check (slice P1-3; the last section, "Groups, defaults and the duplicate-name check").
 
 The owner, 18 and 19 November 2026: the stories stay as they are in git; "a copy button to copy them to the relay and
 then edit in case this is wanted"; what is edited is "rearranging and timing etc, no logic"; captions may be edited, the
@@ -190,11 +191,14 @@ and every older shell that opens the stories never see a group, and `node tools/
   A `//#use` line the drops empty goes, with the comment lines just above it in the group. Two groups may share a line
   (`//#use @xr-core @xr-home`); a line that names a group names only groups and `-name`s.
 - Refused when the story is built, its file and line named: an unknown group, a group of another area, a `-name` the
-  line's groups do not hold, a `-name` with no group, a part beside a group, drops that leave no part, an indented group
-  line (it would be neither resolved nor taken out).
+  line's groups do not hold, a `-name` with no group, a part beside a group, drops that leave no part, groups on one
+  line that name a part twice (a group twice, or beside a group that holds it), an indented group line (it would be
+  neither resolved nor taken out). A `-name` written twice is harmless. A line ending in `\r` (a Windows checkout's line
+  ends) resolves as the same line without it, its group's lines ending in `\r`.
 - Changing a group changes the `main.js` of every story that names it, as editing their files would: run
   `node tools/engine/all.mjs` and commit them (a story change, no release; the relay's `--watch` does not see
-  `groups.mjs`, as it does not see `story.mjs`).
+  `groups.mjs`, as it does not see `story.mjs`), and write the group's new hash into `PINNED` in
+  `tools/engine/test-groups.mjs` (each group's lines are pinned there, so a group changed by mistake fails the test).
 - The groups (`node tools/engine/groups.mjs` prints them, with the stories that name each, from the tree;
   `node tools/engine/groups.mjs @xr` a group's lines, as a `main.js` gets them):
 
@@ -243,5 +247,8 @@ and every older shell that opens the stories never see a group, and `node tools/
   @xr-core) and packages/zoom/src/engine/e5_xr.js line 11. Keep one: write -xrCap on the group's line
   (packages/zoom/src/engine/e5_xr.js line 1); or take out the story's own`. For a default's part: `give the story its own
   engine/e5_xr.js (it takes tools/engine/defaults/e5_xr.js): //#use @xr -xrCap`.
-- `node tools/engine/test-groups.mjs`: the groups well formed and in order, `-name`, every refusal, a default taken, a
-  story's own file kept, each file that may go, the check on each kind of duplicate, every real story clean.
+- `node tools/engine/test-groups.mjs` (`--keep` leaves its made-up stories in the system's temporary folder; otherwise
+  it removes them when it ends): the groups well formed and in order, each group's lines pinned (`PINNED`), `-name`,
+  every refusal, a line ending in `\r`, a default taken, a story's own file kept, each file that may go, the check on
+  each kind of duplicate, and every real story's build clean with its real sets and the kit (`--full -`, which writes no
+  file). Run it after changing `groups.mjs`, a group or `tools/engine/defaults/`, then `node tools/engine/all.mjs --check`.

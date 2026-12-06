@@ -1,32 +1,41 @@
-// node tools/engine/test-groups.mjs
+// node tools/engine/test-groups.mjs [--keep]
 // The part groups, the shared default engine files and the duplicate-name check of the story builds (tools/engine/
 // groups.mjs; SPEC.md, "Groups, defaults and the duplicate-name check"), in Node, writing only into a folder of the
-// system's temporary files (stories made up for the test; left there, as tools/notes/test.mjs leaves its own):
+// system's temporary files (stories made up for the test), which it removes when it ends, as tools/live.mjs and
+// relay/test.mjs remove theirs (--keep leaves it, to read; the last line names it):
 // - the groups are well formed (every part in its area's parts file, none twice), @xr is @xr-core, the comment line and
-//   @xr-home (113 parts), @xr-on is @xr with xrOn straight after xrZoom;
+//   @xr-home (113 parts), @xr-on is @xr with xrOn straight after xrZoom and the very list airports, proteins and spatial
+//   name; each group's lines are pinned (PINNED, a hash of its names, order and wrapping: a group changed by mistake
+//   fails here, not only in a main.js that tools/engine/all.mjs --check finds out of date);
 // - a group line resolves to the group's own lines in its order and wrapping; -name drops a part from its line, a line
-//   it empties goes with the comment above it, the rest of the file stays as it was (line for line);
-// - refused, naming the file and the line: an unknown group, a group of another area, a -name the group lacks, a -name
-//   with no group, a line mixing a group and parts, drops that leave no part, an indented group line;
+//   it empties goes with the comment above it, the rest of the file stays as it was (line for line); a line ending in \r
+//   resolves as well (its group's lines end in \r); a -name written twice is harmless;
+// - refused, naming the file and the line: an unknown group (@toString too), a group of another area, a -name the group
+//   lacks, a -name with no group, a line mixing a group and parts, drops that leave no part, groups on a line that name
+//   a part twice (a group twice, a group beside one that holds it), an indented group line;
 // - defaults: a story with no e5_xr.js takes tools/engine/defaults/e5_xr.js (its main.js text as if it held the file), a
 //   story with its own keeps it, a missing file with no default (e2_scene.js today, e3_story.js always) is refused; each
 //   real story whose own e5_xr.js reads as the default builds the same text without it (the files the main conversation
 //   may delete);
 // - the duplicate-name check: a part a group brings and the story's own declaration, the same part taken twice (a group
 //   and its own //#use line), a variant beside the group's part, a default's part and the story's own, and two of the
-//   story's own, each refused with every place named; -name on the group line clears it; and every real story passes.
+//   story's own, each refused with every place named; -name on the group line clears it; and every real story's build
+//   passes it with its real sets and the kit (node packages/<key>/src/build.mjs --full -, which writes nothing).
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import crypto from 'crypto';
+import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
-import { GROUPS, groupNames, checkGroups, resolve, engineFile, twice, topLevel, DEFAULTS } from './groups.mjs';
+import { GROUPS, groupNames, checkGroups, resolve, engineFile, topLevel, DEFAULTS } from './groups.mjs';
 import { texts, dupes, ENGINE } from './story.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 let fails = 0, checks = 0;
 const ok = (c, what, more) => { checks++; if (!c) { fails++; console.log('FAIL ' + what + (more !== undefined ? ': ' + more : '')); } };
 const throws = (f, re, what) => { let m = null; try { f(); } catch (e) { m = e.message; } ok(m !== null && re.test(m), what, m === null ? 'no error' : m); };
 const uses = t => [...t.matchAll(/^\/\/#use (.+)$/gm)].flatMap(m => m[1].trim().split(/\s+/));
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'groups-test-'));
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'groups-test-')), KEEP = process.argv.includes('--keep');
+process.on('exit', () => { if (!KEEP) fs.rmSync(TMP, { recursive: true, force: true }); });
 
 // ---- the groups
 ok(checkGroups().length === 0, 'every group well formed', checkGroups().join('; '));
@@ -37,6 +46,19 @@ const on = groupNames('xr-on'), zi = xr.indexOf('xrZoom');
 ok(on.join(' ') === [...xr.slice(0, zi + 1), 'xrOn', ...xr.slice(zi + 1)].join(' '), '@xr-on is @xr with xrOn straight after xrZoom');
 ok(groupNames('panel').length === 21 && groupNames('audio').length === 26, '@panel 21 parts, @audio 26');
 ok(Object.values(GROUPS).every(g => fs.existsSync(path.join(HERE, g.area + '.js'))), 'each group\'s area has a parts file');
+// (each group's lines as a main.js gets them, pinned: names, order and wrapping. A change meant: every story that names
+// the group changes its main.js (node tools/engine/all.mjs, then commit them); write the new hash here)
+const PINNED = { 'xr-core': '56842d6c13b36597', 'xr-home': '39555deb43655397', xr: 'a9abf2bd1bac4932', 'xr-on': 'b64da043e415cba5', panel: '7ed81eec85d85f88', audio: '1be10b08d21d8339' };
+ok(Object.keys(PINNED).join(' ') === Object.keys(GROUPS).join(' '), 'every group pinned', Object.keys(GROUPS).join(' '));
+for (const g of Object.keys(GROUPS)) {
+  const h = crypto.createHash('sha256').update(resolve('//#use @' + g, GROUPS[g].area).text).digest('hex').slice(0, 16);
+  ok(h === PINNED[g], `@${g}: its lines as pinned`, `now ${h}`);
+}
+ok(resolve('//#use @xr', 'e5_xr').text.split('\n')[0] === '//#use WEBXR XR _xd _xq2 _xa _xX xrPlace xrPlaceLife xrCap xrRecenterAsk xrRecenter xrLifeHome xrLabelMode xrCardMode', '@xr\'s first line as the nine stories wrote it');
+for (const k of ['airports', 'proteins', 'spatial']) {
+  const u = engineFile(path.join(ROOT, 'packages', k, 'src'), 'e5_xr').uses.map(x => x.name);
+  ok(u.join(' ') === on.join(' '), `@xr-on is ${k}'s e5_xr list, in order`, u.length);
+}
 
 // ---- resolving
 const R = (t, a = 'e5_xr', f = 'engine/x.js') => resolve(t, a, f);
@@ -62,6 +84,12 @@ throws(() => R('//#use WEBXR -XR\n'), /with no group/, 'a -name with no group re
 throws(() => R('//#use @xr xrOn\n'), /names only groups and -names; put xrOn on a \/\/#use line of its own/, 'a line mixing a group and a part refused');
 throws(() => R('//#use @xr-home ' + home.map(n => '-' + n).join(' ') + '\n'), /leave @xr-home no part/, 'drops that leave no part refused');
 throws(() => R('  //#use @xr\n'), /indented/, 'an indented group line refused');
+throws(() => R('//#use @toString\n'), /line 1: no group @toString/, 'a name of Object.prototype is no group');
+throws(() => R('//#use @xr-core @xr-core\n'), /line 1: @xr-core @xr-core name WEBXR XR _xd and 90 more twice/, 'a group twice on a line refused');
+throws(() => R('//#use @xr @xr-home\n'), /line 1: @xr @xr-home name XR_HOME xrHomeOK xrHome and 17 more twice/, 'a group beside one that holds it refused');
+ok(uses(R('//#use @xr -xrCap -xrCap\n').text).join(' ') === xr.filter(n => n !== 'xrCap').join(' '), 'a -name written twice: harmless, the part dropped once');
+const CR = R('// a\r\n//#use @xr-core -xrCap\r\n//#use WEBXR\r\n');
+ok(CR.text.split('\n').slice(0, -1).every(l => l.endsWith('\r')) && CR.text.split('\n').length === 11 && !/@/.test(CR.text) && CR.uses.length === 93, 'a line ending in \\r (Windows line ends): resolved, its group\'s lines end in \\r', JSON.stringify(CR.text.slice(0, 80)));
 
 // ---- defaults, on made-up stories (hello's engine files)
 const HELLO = path.join(ROOT, 'packages', 'hello', 'src');
@@ -118,14 +146,13 @@ ok(D(story('clean', {})).length === 0, 'hello\'s own files: nothing declared twi
 const tl = topLevel('const a = 1, b = [2, 3], { c, d: e } = o;\nfunction f() {\nconst inner = 1;\n}\nconst s = `\nconst t = 1;\n`;\n/* \nconst u = 1;\n*/\nconst r = /[\'"`]/;\nlet v;\nclass W {}\n').map(d => d.name);
 ok(tl.join(' ') === 'a b c e f s r v W', 'top level: a const list, a function, a template literal, a block comment, a regular expression', tl.join(' '));
 ok(topLevel('HOST.register(\'k\', function (HOST) {\nconst x = 1;\n', 1).map(d => d.name).join(' ') === 'x', 'top level inside HOST.register\'s function (base 1, e1_head)');
-// (every real story: nothing declared twice; their builds run the check too)
+// (every real story: nothing declared twice, its build's own check with its real sets and the kit; --full - writes the
+// whole program to the standard output, read and dropped here, and nothing to a file)
 for (const k of fs.readdirSync(path.join(ROOT, 'packages')).sort()) {
-  const src = path.join(ROOT, 'packages', k, 'src');
-  if (!fs.existsSync(path.join(src, 'engine')) || !fs.existsSync(path.join(src, 'build.mjs'))) continue;
-  const bf = fs.readFileSync(path.join(src, 'build.mjs'), 'utf8'), E = /const ENGINE = (\[[^\]]*\])/.exec(bf);
-  const list = E ? JSON.parse(E[1].replace(/'/g, '"')) : ENGINE;
-  const fl = ['e1_head', ...list].map(f => engineFile(src, f)), d = twice(fl, []);
-  ok(d.length === 0, `${k}: no name its parts declare is declared twice in its engine files`, d.join(' | '));
+  const b = path.join(ROOT, 'packages', k, 'src', 'build.mjs');
+  if (!fs.existsSync(path.join(ROOT, 'packages', k, 'src', 'engine')) || !fs.existsSync(b)) continue;
+  const r = spawnSync(process.execPath, [b, '--full', '-'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+  ok(r.status === 0, `${k}: its build finds no name declared twice (its engine files, sets and the kit)`, r.status === null ? String(r.error) : (r.stdout.length < 4000 ? r.stdout : '') + r.stderr);
 }
-console.log(`${checks - fails} of ${checks} checks ${fails ? 'passed, ' + fails + ' FAILED' : 'passed'} (made-up stories in ${TMP})`);
+console.log(`${checks - fails} of ${checks} checks ${fails ? 'passed, ' + fails + ' FAILED' : 'passed'} (made-up stories in ${TMP}${KEEP ? ', kept' : ', removed'})`);
 process.exit(fails ? 1 : 0);
