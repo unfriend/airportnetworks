@@ -116,7 +116,8 @@ story on the headset (`node tools/bench/bench.mjs whole <key>`), and read the jo
 blaming script.
 
 **What the bench cannot show** (4 December 2026, v279). Bench mode holds back every join a headset makes by itself
-(the rejoin of its last room, a place's: `benchBars` in `shared.js`), and nobody wears the headset there. So a fault
+(the rejoin of its last room, a place's: `benchBars` in `shared.js`; since v293 only a rooms job's own bench room gets
+through), and nobody wears the headset there. So a fault
 of a worn headset outside bench mode is never seen on the bench: v277's "every story falls back to the Stories cards"
 was a room joined by its kept place every 10 s, hidden for weeks. For such a report, pull the owner's automatic log
 first (`node tools/notes/notes.mjs list`, `pull <id> --out <dir>`): its `putback` and `room` events name the path.

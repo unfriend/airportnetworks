@@ -143,7 +143,7 @@ file gets at most a line per feature, and only when an agent needs it before it 
   it: done in v292 (the owner, 6 December 2026: "yes delete packages/landing/": the landing package, the `HOST.home.keep`
   switch and two engine parts only the landing took are gone); left: a shared room still starts the first story until
   R2 (the owner, 6 December 2026: "Should a shared room use the Stories screen why not?" and "do the stories screen thing
-  and add testing for shared rooms on the bench headset"); R1, rooms on the bench headset, is being built first
+  and add testing for shared rooms on the bench headset"); R1, rooms on the bench headset, came first (v293)
   (`docs/handover-2026-12-06.md`; `docs/packages-migration.md`, "(c) The Stories screen without a story").
 
 ## Rules every change must keep

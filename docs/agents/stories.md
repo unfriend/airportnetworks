@@ -25,7 +25,7 @@
 - 1353: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
 - 1426: The design room (`stories/design.js`) is built the same way (5.2 KB)
 - 1477: A free head (v280 to v282) (3.8 KB)
-- 1514: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.0 KB)
+- 1514: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.1 KB)
 - 1750: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
@@ -1740,7 +1740,7 @@ computer counted in a pointing sweep (`panelsame --sweep`; draws / whole uploads
 against on: airports 648 / 648 / 0 against 648 / 6 / 642 (21.7 MP sent in 1,175 patches over the run); lbi 911 / 911 / 0
 against 911 / 6 / 905; pass 2699 / 2699 / 0 against 2699 / 12 / 2687. The whole paints stay; the whole-card uploads
 (about 1.2 MP each) give way to patches. **On the Quest the patches lost** (6 December 2026, one A/B job on
-`engine.hover`, explore mode, a pretend ray moved to a new button every 0.15 s, eight stretches of 20 s in the order off,
+`engine.hover`: the plan `bench/plans/hover-ab.json`, read by `tools/bench/hover-read.mjs`; explore mode, a pretend ray moved to a new button every 0.15 s, eight stretches of 20 s in the order off,
 on, on, off, off, on, on, off; the headset on a desk): airports missed 402 frames with whole uploads against 516 with
 patches, the 95th percentile of the frame time 11.5 against 14.2 ms; lbi 338 against 527 and 11.1 against 13.4 ms; GPU
 busy the same (81 against 80 per cent, 68 against 67), script 0.1 ms more. Every stretch agrees. So the stories keep the
