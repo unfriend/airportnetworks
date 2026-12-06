@@ -1,8 +1,9 @@
-# The shared engine: arrangements, and the story build's groups, defaults and duplicate-name check
+# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, and the set harness
 
-Two specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages plan;
-from here to "The shell's side"), and the story build's part groups (`//#use @xr`, `-name`), default engine files and
-duplicate-name check (slice P1-3; the last section, "Groups, defaults and the duplicate-name check").
+Three specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
+plan; from here to "The shell's side"), the story build's part groups (`//#use @xr`, `-name`), default engine files and
+duplicate-name check (slice P1-3; "Groups, defaults and the duplicate-name check"), and the set harness that draws one
+set of any built story by itself (slice P1-4; the last section, "The set harness").
 
 The owner, 18 and 19 November 2026: the stories stay as they are in git; "a copy button to copy them to the relay and
 then edit in case this is wanted"; what is edited is "rearranging and timing etc, no logic"; captions may be edited, the
@@ -252,3 +253,116 @@ and every older shell that opens the stories never see a group, and `node tools/
   every refusal, a line ending in `\r`, a default taken, a story's own file kept, each file that may go, the check on
   each kind of duplicate, and every real story's build clean with its real sets and the kit (`--full -`, which writes no
   file). Run it after changing `groups.mjs`, a group or `tools/engine/defaults/`, then `node tools/engine/all.mjs --check`.
+
+## The set harness (slice P1-4, 6 December 2026)
+
+Before it, 17 stories each carried a `src/harness.html` and `src/shot.mjs` of their own (cdk5, dive, endo, flock, lbi,
+micro, mutation, nmd, ovary, pass, pet, qubits, robots, soil, topo, tutorial, zoom) and hello and the template none. Now one
+harness draws one set (or several in one frame) of any built story by itself, from the story's own sources as its build
+puts them together; nothing a story ships changes (`node tools/engine/all.mjs --check` byte for byte). The stories' own
+harnesses stay (none deleted); the author's guide is `tools/packages/AUTHORING.md`, section 10, "A set on its own".
+
+### The set program (`tools/engine/story.mjs`)
+
+- Every build ends with `build()` of `story.mjs`, so every build takes `--sets [file]`: it writes the story's *set
+  program* (`setProgram(src, key, sets, engine)`) to the file, or to `packages/<key>/src/shots/set-program.js` (git
+  ignores `packages/*/src/shots/`), and not `main.js`; the duplicate-name check runs first, as for every build. A build that
+  reads its arguments itself passes `--sets` on (dive's `--out`, zoom's and dive's `--harness` are theirs); pass's writes
+  its `gen/` (git-ignored) as on any build without `--check` or `--full`.
+- The program, in order: the whole program's head exactly as the build pastes it (`headText`, shared with `texts()`:
+  `e1_head` with its parts, the key and the kit, then the sets the build gives, so the story's other sets, pasted files and
+  data are there as in `main.js`); then the parts of the engine files after the head that the sets name, in the whole
+  program's order, each after a line `// (part <area> <name>)`; then the end, `return { SETS, K, peek: src => eval(src) };`
+  and `});`. The program runs inside the story's own `HOST.register` function, strict, as in the story.
+- Which parts (`setParts(files, sets)`): every part a story's engine files take (`//#use`, groups resolved) declares names
+  (`groups.mjs` `topLevel`); a part goes in when the sets refer to a name it declares, and so do the parts such a part
+  refers to, in turn. `refs(text)` reads a text's identifiers outside comments, strings, regular expressions and template
+  text (their `${}` read), leaving out a property's name after a dot, an object's key before a colon, a method's name, the
+  language's words and every name the text binds anywhere (const, let, var, function, class, parameters, patterns), read
+  for the whole text, not per scope. It may take a part a set names but never calls: declared and never run. On 6
+  December 2026: none for 13 stories; `GL` (and `XR`) for most others; crowds `buildMs`; micro `PRIME`, `compileLate`;
+  ovary `compileLate`; exposome `f2`; ppicell `LV MOLS molLoad molParse molMaterial molMesh`.
+- `setNames(sets)`: the sets a story defines, each `SETS.<name> =` at the sets' own depth (another story's file pasted
+  inside a function keeps its `SETS` to itself, as zoom's `REUSE`), in order; the build prints them with the parts.
+- Nothing else of the story's own engine text goes in. A set that reads a name the story's engine files declare
+  themselves is not drawn (airports' globe reads `AM`, proteins' and spatial's cells `CM`, made in their own
+  `e2_scene.js` from `GL.renderer` as the program loads): such a name belongs in a set file, or the story keeps its harness.
+
+### The page (`tools/engine/harness.html`)
+
+- Served from the app's folder (`<base href="../../">`, so a set's `pkgUrl` and data files resolve as in the app); it
+  loads `three.min.js`, then the program (`packages/<key>/src/shots/set-program.js`, or `program=<address>`), runs its
+  factory with the page's `HOST` and reads `SETS`, `K` and `peek`.
+- The scene is the story harnesses' own: a renderer with `antialias`, pixel ratio 1, cleared to `0x040912`; a camera of
+  32 degrees, 0.01 to 200 (`fov`, `near`, `far`); a hemisphere light (`0xdde8ff`, `0x1a2233`, 0.85) and a directional one
+  (0.85) on the camera at (-0.5, 0.6, 1); the view `[az, el, dist, tx, ty, tz]` placed as they place it; the labels as
+  HTML over the canvas, a label's text re-read every frame; the line of numbers bottom right (`info=0` hides it).
+- Stand-ins for what a set reads of the engine and the shell: the program's own `GL` (its part, where the sets name it)
+  and the page's are given `renderer`, `scene`, `camera`, `world` (the scene), `canvas` and `sets`; `XR` is off (`on:
+  false`, `R` 0.36, `viewH` 1600, as zoom's); `K.renderer` (pass's engine gives its globe the renderer); `HOST.register`,
+  `HOST.renderer` and `HOST.needBodies` (loads `ik.js` and `bodies.js` as `shared.js` does; `bodies=0` refuses: the
+  tutorial's plain guide); nothing else of `HOST` (no `bench`, no `dev`).
+- The build, in the engine's order: each set's `prep(25)` a frame at a time until it says done (the load's step; 60 s at
+  most), then `SETS[k](K)`; `build=finish` (default) calls `finish()` at once, where the story harnesses call it;
+  `build=slices` builds as the engine builds a hidden set, `early(30)` a frame, then `idle(dt, ms)` by turns with the page's
+  budget `ms = clamp(dt * 125, 2, 8)` (`e2_scene.js` `buildMs`), until each says done, and counts the frames; `build=none`
+  (or `nofinish=1`) leaves it to `update`.
+- The params: each set's own (the first set's win where two name one), `<set>_a` 1 where the params do not give it, then
+  `p=name:value,...` and `params={json}`. `cam`: a view of any of the sets by name (the first set's first), or six numbers.
+- A frame, as the engine's: `K.U.uTime` the time, `K.U.uPx` half the drawing buffer's height, the camera placed and its
+  matrix updated, each set faded (`setAlpha`) and updated where it shows (the first always, as the story harnesses), then
+  drawn. The time stands still and `update` is given `dt` 0 unless `anim=1`, so one address gives one picture, a live
+  simulation's too; `sim=<s>` runs the sets s seconds first in steps of 1/60 s, the time going on (as the robots'
+  harness); `see=cam` or `x,y,z` tells a live set's `see(head, hands)` where the viewer is, every frame (flock, robots, the
+  fish); `call=<code>` runs once before the first frame with `set`, `sets`, `S`, `K`, `peek`. The page is ready
+  (`window.__ready`) after its third frame and three more once a shell load the set asked for (`needBodies`) has come.
+- For tests: `window.__stats` (key, sets, build, build ms and frames, draws, triangles, points, lines, frame ms, t, each
+  set's params and view names), `__errors`, `__list` (no `set=`: the story's sets), `__pixels()` (one more frame drawn and
+  its pixels read: `{ w, h, data }`, RGBA in base64, rows from the bottom), `__program`, `__gl` (renderer, scene, camera, S).
+
+### The tool (`tools/engine/shot.mjs`)
+
+`node tools/engine/shot.mjs <key> <set>[,<set>...] [--t s,s] [--cam view|view] [--params json] [--p name:value,...]
+[--size WxH] [--out file.png] [--build finish|slices|none] [--fov --near --far] [--sim s] [--anim s] [--see cam]
+[--call code] [--no-labels] [--no-info] [--bg rrggbb] [--no-build] [--port n]`, or `<key> --list`. It runs the story's
+build with `--sets` (unless `--no-build`), serves the app's folder (`tools/lib/serve.mjs`, a free port), opens the page in
+headless Chromium with software graphics (SwiftShader, the smoke test's switches; `PLAYWRIGHT_MODULE`, `CHROMIUM_PATH`)
+at 640 x 400 by default, once a picture (every time at every view), and writes `packages/<key>/src/shots/<set>.png`
+(`-1`, `-2` ... for several) or `--out`. It prints each picture's file and numbers and the page's errors; exit 1 on any.
+
+### The proof (6 December 2026)
+
+Software graphics draw the same pixels for the same program, scene and size, so the pictures were compared exactly.
+- hello's ring (hello has no harness): the story itself (`index.html#hello&t=<T>`, its `main.js` put together by
+  `engine.js`), its own ring set taken at the story's params and time (`storyState(storyT(APP.t))`) and drawn through the
+  harness's camera and lights in the story's own renderer, read back at once; against the harness at those params and
+  time (`__pixels()`): 0 pixels differ at t = 10, 30, 60, 80, each from the views `default` and `top` (the rewiring at
+  0, 0.57 and 1).
+- soil (against `packages/soil/src/harness.html`, screenshots with the labels, the line of numbers hidden): `field`
+  (`p=field_date:2,field_chl:1&cam=low`), `field` with `net` (`with=net`; here `set=field,net`) and `soil`: 0 pixels.
+- Every story with a harness of its own, its sets at their defaults (`t=3`, the camera of that harness):
+
+| Story | Sets compared | Result | Why |
+| --- | --- | --- | --- |
+| cdk5 | net, core | 0 px | |
+| endo | net, tree | 0 px | |
+| lbi | atp, web | 0 px | |
+| micro | hier, slide (tiles, features) | 0 px | `build=slices` gives hier's same picture too |
+| mutation | rule, tree | 0 px | |
+| nmd | tower, motor | 0 px | |
+| ovary | organ, section | 0 px | `build=slices`: organ's same picture in 6 frames |
+| pass | globe, cell | 0 px | `far=3000`; the globe matched once the kit had the renderer (`K.renderer`, as pass's engine) |
+| pass | fish | differs | a live simulation; its harness steps it by the frames' wall-clock time and differs from itself (14,552 px run to run) |
+| pet | scan, liver | 0 px | |
+| qubits | cube, pairs | 0 px | |
+| robots | robots; robots with `sim=4` in the box room | 0 px | `fov=50&near=0.03&far=3000&see=cam`, the room through `call=set.setRoom(...)` |
+| soil | field, field + net, soil | 0 px | |
+| topo | tower, map | 0 px | |
+| flock | flock | differs | a live simulation; its harness steps it by wall-clock time and differs from itself (115 px); the shared harness repeats itself exactly |
+| tutorial | guide at 60 s (`fov=58`, bodies loaded) | 23 px | the guide's own clock (`LC.t`: its gems and nodes turn) adds up the frames' `dt`, which its harness gives and this one does not |
+| zoom | cell, earth, nucleus | 0, 0, 0 px drawn; with the labels 1 and 4 px of 1/255 | `far=400`; the scene is the same, the few pixels are at a label's edge in the HTML over it |
+| dive | (not compared) | | the dive's sets have no params or views of their own and draw nothing alone: its chain (`diveSetup`, `diveBuild`, `diveApply` at a zoom) places, scales and shows them, which its own harness does |
+
+Stories without a harness, drawn without an error: hello, cellstress (cell), exposome (cloud, ppi: its `prep` reads the
+data files), ppicell (cell; walls and lens after the cell), crowds (its crowd builds in `update` over many frames: 3
+frames show its frame only). Not drawn: airports, proteins, spatial (`AM`, `CM`, above).

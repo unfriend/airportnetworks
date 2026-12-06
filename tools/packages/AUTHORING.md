@@ -597,8 +597,39 @@ A 404 for a narration your story does not have is expected. Keep pictures small 
 
 **Your own tests.** Put plain Node tests of your maths and data in `src/test-*.mjs`; `publish.mjs` runs them.
 
-**A set on its own.** lbi has a harness that draws one set (`packages/lbi/src/harness.html`, `shot.mjs`). *Coming (step
-12):* one set harness for every story. Until then, open the set's scene in explore mode with `&now`.
+**A set on its own.** One harness draws any set of any built story by itself (step 12, 6 December 2026), put together
+from your sources the way your build puts them: the kit, the head's parts, every set and its data as `build.mjs` gives
+them, and the parts of the other engine files your sets name. Headless Chromium, software graphics, 640 x 400:
+
+```
+node tools/engine/shot.mjs hello --list                     # the story's sets
+node tools/engine/shot.mjs hello ring                       # packages/hello/src/shots/ring.png (git ignores shots/)
+node tools/engine/shot.mjs hello ring --t 30,80 --cam top --params '{"ring_rw":0.05}'   # ring-1.png, ring-2.png
+node tools/engine/shot.mjs soil field,net --t 2             # two sets in one frame (the first one's params win)
+```
+
+- `--t` story time in seconds (several: a picture each); `--cam` a view the set names (its `cam.default` unless given)
+  or six numbers `az,el,dist,tx,ty,tz`, several split by `|`; `--params '<json>'` or `--p name:value,...` over the sets'
+  defaults (a set's fade `<set>_a` as its params give it, 1 where they do not); `--size WxH`; `--out file.png`.
+- `--build finish` (the default: `finish()` once the set is made), `slices` (as the engine builds a hidden set: `early`
+  then `idle(dt, ms)` within the build budget, the picture once it is done; it says how many frames) or `none`. A set's
+  `prep(25)` runs a frame at a time before the set is made, as a load step.
+- The time stands still unless you say: the same command gives the same picture. A live simulation: `--sim 4` runs it
+  4 s first in steps of 1/60 s, `--anim 2` lets it run 2 s in real time, `--see cam` tells its `see()` where the camera is.
+  `--call '<code>'` runs once first, with `set`, `sets`, `S`, `K` and `peek` (an expression read inside your program).
+- `--fov`, `--near`, `--far` (32, 0.01, 200), `--no-labels`, `--no-info`, `--bg rrggbb`, `--no-build`.
+
+It prints each picture's file and numbers (build ms, draws, triangles, points, lines, the params and views) and the page's
+errors, and exits 1 on an error. By hand: `node packages/<key>/src/build.mjs --sets` writes the set program
+(`packages/<key>/src/shots/set-program.js`); serve the app's folder and open
+`tools/engine/harness.html?key=<key>&set=<set>&t=3&cam=default` (the page's head comment lists every word of the
+address). Your set sees what it sees in the story: its own names, `HOST` (a stand-in with `needBodies`), `GL.renderer`,
+`GL.camera`, `GL.scene`, `GL.sets` and `XR.on` false. A set that reads another set is drawn after it (ppicell's walls read
+the cell: `cell,walls --p cell_a:0`). What the harness cannot draw: a set that reads a name your engine files declare
+themselves rather than take as a part (airports' globe reads `AM`, proteins' and spatial's cells `CM`, made in their own
+`e2_scene.js`), and the dive's sets, which only its chain (`diveApply`) places and shows: keep such a name in a set file
+or use the story's own harness. The stories' own harnesses (`packages/<key>/src/harness.html`) stay; a new story needs
+none.
 
 **The smoke test** is the maintainers'. It runs before `main` moves; a package has no block of its own (hello is covered
 by `check.mjs --load`, `docs/agents/testing.md`).
@@ -650,7 +681,7 @@ From `docs/plan-2026-12-06.md`. Until a step is done, use the way this guide des
 | 6 | done: groups at build time (`//#use @xr`, `-name`), a shared default for `e5_xr.js`, the duplicate-name check (sections 2 and 9) |
 | 10 | drawing parts: balls, molecule crowds at three distances, label batches, build slices, the kit's maths |
 | 11 | shared code as parts (the end block, the chapter list) |
-| 12 | one set harness for every story |
+| 12 | done: one set harness for every story (`node tools/engine/shot.mjs <key> <set>`, section 10) |
 | 13 | panes and state described once (`PANES`, `XDEF`) |
 | 15 | search parts, and one way to take other stories' sets (`uses`) |
 | 16 | the timeline as data, edited as a studio sequence |

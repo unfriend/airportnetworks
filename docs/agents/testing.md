@@ -10,11 +10,11 @@
   - 255: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 265: The headset bench: testing on the real Quest from the cloud (v232) (13.4 KB)
 - 396: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (10.6 KB)
-- 472: Other tools (22.0 KB)
-- 520: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 529: Known red results on this machine (9.1 KB)
-- 566: Traps for a test writer (7.0 KB)
-- 636: Useful URL hashes and the console (4.8 KB)
+- 472: Other tools (22.9 KB)
+- 521: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 530: Known red results on this machine (9.1 KB)
+- 567: Traps for a test writer (7.0 KB)
+- 637: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -56,7 +56,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | `sw.js` or how files load | `git worktree add /tmp/old <commit> && node tools/update.mjs /tmp/old .` |
 | `shared.js`, the relay, a story's hooks or `state()` | `node relay/test.mjs` and `node tools/collab.mjs` (about 50 min, 27 rounds; one round with its flag) |
 | `output.js` | `node tools/output/test-page.mjs` |
-| a story's maths, data or sets | its `packages/<key>/src/test-*.mjs`; a changed set: its harness (`src/shot.mjs`), then `sweep.mjs` |
+| a story's maths, data or sets | its `packages/<key>/src/test-*.mjs`; a changed set: `node tools/engine/shot.mjs <key> <set>` (or the story's own `src/shot.mjs`), then `sweep.mjs` |
 | a package or the template | `node tools/packages/check.mjs packages/<key> --load` |
 | `ik.js`, `bodies.js`'s mannequin | `node tools/studio/test-ik.mjs` |
 | the studio's images or converter | `node tools/studio/test-images.mjs`, `tools/studio/convert.mjs <model>` |
@@ -487,6 +487,7 @@ One row a tool; each is a Node script run from the repository's root.
 | `node tools/bench/test-tool.mjs`, `node tools/notes/test.mjs` | `tools/bench/bench.mjs` and `tools/bench/cmd/`; `notes.js`, `notes/index.html` | the cloud tool's commands; the replay snapshot and the test list (above, "The shorter loop") |
 | `node tools/notes/notes.mjs perfrun <a> [<b>] [--md f]` | (reading, not a test) | the performance run's results as a Markdown table, or two compared segment by segment; each a run log's id on the relay (`NOTES_RELAY`, `NOTES_TOKEN`), its pulled `log.json` or a page's *Download JSON* file. Headless numbers are software drawing: they mean nothing for a headset |
 | `node tools/perf.mjs` | (measuring, not a test) | exits 0 always; script ms and counts, never GPU time; reads `FPS_FAKE` and `OCCL_FAKE` out of `tools/smoke.mjs`: do not rename them; run groups of scenes (about 90 in a run exceeds a background limit); `--from` compares two runs |
+| `node tools/engine/shot.mjs <key> <set>[,<set>] [--t s] [--cam view] [--params json] [--size WxH] [--out f.png] [--build finish\|slices\|none] [--sim s]`, `<key> --list` | any built story's set (slice P1-4) | a few seconds a picture: the story's build writes its set program (`--sets`), `tools/engine/harness.html` draws the set by itself in headless Chromium (software graphics, 640 x 400), the numbers printed, exit 1 on a page error. The time stands still unless `--anim`: one command, one picture. Matched soil's and 13 other stories' own harnesses (zoom's with the HTML labels hidden) and hello's story pixel for pixel; not the live simulations' own harnesses (wall-clock steps), the tutorial's guide (its clock adds up `dt`) or the dive (its chain); cannot draw airports', proteins' and spatial's sets (`AM`, `CM` are their engine's own) (`tools/engine/SPEC.md`, "The set harness") |
 | `packages/<key>/src/shot.mjs`, `sweep.mjs`, `test-*.mjs` | a story's maths, data or sets | a set harness first (cheap), then the story at a few seconds, then the smoke test; plain Node data tests of a second or two. Each story's own list: its `README.md` |
 | `node tools/studio/scan.mjs <folder> [--check]` | the test scene | writes `index.json` and `files.json` as the relay's API answers them |
 | `node tools/studio/convert.mjs <model>` | the converter | converts with the studio's own converter in a headless page, checks the GLB against the original, writes nothing on a mismatch (exit 1); `--ktx2`, `--textures`, `--texture`, `--shots` |
