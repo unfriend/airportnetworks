@@ -376,7 +376,7 @@ try {
       const done = new Promise(r => p.on('exit', r));
       let J1 = null;
       for (let i = 0; i < 20 && !J1; i++) { const n = await fetch(BASE + '/api/bench/next?hs=pagea001&xr=ar&wait=1', { headers: H }); if (n.status === 200) J1 = (await n.json()).job; }
-      ok(J1 && J1.steps.length === 27 && J1.view === 'asis' && J1.need === 'ar' && J1.ttl === 1800 && J1.steps[26].cmd === 'reload', 'job 1 taken: 27 steps ending with the reload, asis, ar, ttl 1800');
+      ok(J1 && J1.steps.length === 28 && J1.view === 'asis' && J1.need === 'ar' && J1.ttl === 1800 && J1.steps[27].cmd === 'reload', 'job 1 taken: 28 steps ending with the reload, asis, ar, ttl 1800');
       ok((await queued()).length === 0, 'while job 1 runs, job 2 is not queued');
       const t1 = Date.now();
       if (J1) await api(`/api/bench/jobs/${J1.id}/result`, { hs: 'pagea001', ok: good, why: good ? '' : 'room wait: timed out', t0: t1 - 5000, t1, steps: [{ i: 0, cmd: 'report', ok: true, out: {} }] });
