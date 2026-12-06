@@ -242,7 +242,8 @@ const LAND_CHECK = `{
 }`;
 // (v270, T-1) a story's own Stories screen is gone (the shell's hosts it: LAND_CHECK in the home block): with its Stories
 // screen open (no session here) the story holds no cards of its own, its panels and scene are hidden (xrUpdate: the shell's cards
-// stand there), and its built file has none of the landing's parts (xrLandingCards, xrLandingSetup)
+// stand there), and its built file has none of the landing's parts (xrLandingCards, xrLandingSetup; the second is no
+// engine part since v292, the landing package and its parts gone, so that half is only a guard against its return)
 const STORY_NO_CARDS = `{
   if (XR.land && XR.land.length) throw new Error('the story built its own Stories cards (' + XR.land.length + '; the shell\\'s since v270)');
   if (typeof xrLandingCards !== 'undefined' || typeof xrLandingSetup !== 'undefined') throw new Error('the story still pastes the landing\\'s cards (xrLandingCards, xrLandingSetup)');
@@ -15335,6 +15336,7 @@ if (inGroup('headset settings') && (BLOCK || !ONLY || ONLY === 'headset settings
     const miss = await sp.evaluate(async ([keys, lines, own, every, home]) => (await Promise.all(keys.map(async k => {
       const t = await (await fetch(k === 'home' ? 'home.js' : (m => (m && m.pkg ? m.base + 'main.js' : 'stories/' + k + '.js'))(HOST.meta(k)))).text();
       const m = (k === 'home' ? home : lines.concat(own[k] || every)).filter(l => !t.includes(l));
+      // (xrLandingSetup: no engine part since v292, a guard against its return; the other two are the home's, never a story's)
       const gone = k === 'home' ? [] : ['function xrLandingCards(', 'function xrLandingSetup(', 'function drawLandCard('].filter(l => t.includes(l));
       return m.length || gone.length ? k + ': ' + (m.length ? m.length + ' missing (' + m.map(l => l.slice(0, 40)).join(' | ') + ')' : '') + (gone.length ? ' the landing\'s own ' + gone.join(' ') : '') : '';
     }))).filter(Boolean), [[...STORY_KEYS, ...EXTRA, 'home'], lines, own, every, home]);

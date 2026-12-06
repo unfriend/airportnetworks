@@ -11,7 +11,7 @@ const XR_HERE = 'design';
 // the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
 // its own
 const XR_STEP_LINES = 3, XR_STEP_COL = 'var(--amber)';
-//#use XR_STORIES XR_LAND xrLandingSetup xrLandingCards xrLandingClose drawLandHead drawLandCard drawStoriesPane
+//#use XR_LAND xrLandingCards xrLandingClose drawLandHead drawLandCard drawStoriesPane
 function drawMain(ctx, P) {
   const story = APP.mode === 'story';
   let x = P.w - 36;

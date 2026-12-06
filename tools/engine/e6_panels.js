@@ -504,8 +504,6 @@ function panelPatch(P, cv, x, y, noMip) {
   } catch (e) { T.needsUpdate = true; }
 }
 
-//#part XR_STORIES
-const XR_STORIES = HOST.list;
 //#part XR_LAND
 // ------------------------------------------------------- headset landing --
 // The Stories screen in the headset: a title panel and one card per story,
@@ -514,18 +512,6 @@ const XR_STORIES = HOST.list;
 // 0.05 m apart, the upper one's top 0.03 m under the header), so it reaches from 0.56 m above your eyes to 0.61 m below
 // hb: the bands of a card (640 x 820) its light is drawn in, its outline and colour bar (drawLandCard; panelTick, v273)
 const XR_LAND = { head: 0.475, rows: [0.13, -0.38], hb: [[0, 0, 640, 32], [0, 788, 640, 32], [0, 32, 32, 756], [608, 32, 32, 756]] };
-//#part xrLandingSetup
-function xrLandingSetup() {
-  XR.land = [];
-  XR.landGroup = new THREE.Group();
-  GL.rig.add(XR.landGroup);
-  // the header: the title, a hint and Back to the story (the sound, Sound check, Anchor, Exit, Recenter and Repeat are
-  // in the shell's menu, which a stick's click opens)
-  const head = makePanel(1400, 236, 1.02, drawLandHead, () => 'h' + XR.inStory + xrCards() + HOST.anchor.status() + HOST.list.length + xrLandTitle());
-  head.mesh.position.set(0, XR_LAND.head, -1.22);
-  XR.landGroup.add(head.mesh); XR.land.push(head); XR.panels.push(head);
-  xrLandingCards();
-}
 //#part xrLandingCards
 // One card per story, 0.36 m wide, in two rows on one arc, as the All stories circle's icon has them: the first half of
 // the stories (rounded up) in the upper row, in the list's order, the rest under them, a shorter row centred. In a row
