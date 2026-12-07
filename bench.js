@@ -1512,8 +1512,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const r = HOST.renderer;
     if (!r) return;
     if (cgR !== r) { cgR = r; CG[0] = r.xr.getController(0); CG[1] = r.xr.getController(1); }
-    if (!RY || RY.hand !== 0) CG[0].visible = false;
-    if (!RY || RY.hand !== 1) CG[1].visible = false;
+    const own = RY && RY.go ? RY.hand : -1;   // (a rays step's hand before its first viewer pose hidden too: pre shows it at go)
+    if (own !== 0) CG[0].visible = false;
+    if (own !== 1) CG[1].visible = false;
     if (!J.over && J.realS !== HOST.session) realOn(J);   // (a session begun during the job: its presses counted too)
   }
   function realOn(J) {
@@ -1529,11 +1530,14 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (S && J.realF) try { S.removeEventListener('selectstart', J.realF); S.removeEventListener('squeezestart', J.realF); } catch (e) { /* the session went */ }
   }
   // the session's inputs in a line (a job's report): hands and controllers, and whether their target rays' poses are
-  // emulated, read in a session frame (post's, once: B.inAsk), or without poses after 1.5 s with no frame
-  const inputsNow = () => new Promise(res => {
-    const t = setTimeout(() => { if (B.inAsk === ask) B.inAsk = null; res(inputsOf(null)); }, 1500);
-    const ask = B.inAsk = fr => { clearTimeout(t); res(inputsOf(fr)); };
-  });
+  // emulated, read in a session frame (post's, once: B.inAsk), or without poses after 1.5 s with no frame; a second ask
+  // meanwhile shares the first's answer
+  let inP = null;
+  const inputsNow = () => inP || (inP = new Promise(res => {
+    const done = fr => { clearTimeout(t); if (B.inAsk === ask) B.inAsk = null; inP = null; res(inputsOf(fr)); };
+    const t = setTimeout(() => done(null), 1500);
+    const ask = B.inAsk = done;
+  }));
   function inputsOf(fr) {
     const L = G(() => Array.from(HOST.session.inputSources || []), []), ref = fr ? G(() => HOST.renderer.xr.getReferenceSpace(), null) : null;
     const n = { hands: 0, controllers: 0, other: 0 }, P = { hands: [0, 0], controllers: [0, 0], other: [0, 0] };   // ([posed, emulated])

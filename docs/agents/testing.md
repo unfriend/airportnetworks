@@ -4,17 +4,17 @@
 - 25: When the suites run (1.7 KB)
 - 42: Which suite after which change (3.9 KB)
 - 75: Listing the tests and the docs' tools (3.0 KB)
-- 111: The smoke test (`tools/smoke.mjs`) (52.5 KB)
+- 111: The smoke test (`tools/smoke.mjs`) (52.6 KB)
   - 158: Smoke blocks (30.9 KB)
   - 238: `--only <words>` and `--block <id>` (1.7 KB)
   - 257: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 267: The headset bench: testing on the real Quest from the cloud (v232) (14.6 KB)
-- 409: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (11.4 KB)
-- 486: Other tools (23.0 KB)
-- 535: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 544: Known red results on this machine (9.1 KB)
-- 581: Traps for a test writer (7.0 KB)
-- 651: Useful URL hashes and the console (4.8 KB)
+- 410: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (11.4 KB)
+- 487: Other tools (23.0 KB)
+- 536: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 545: Known red results on this machine (9.1 KB)
+- 582: Traps for a test writer (7.0 KB)
+- 652: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -318,7 +318,8 @@ pitched and rolled near the floor, `XR_LYING`, with offset spaces the smoke fake
 `tools/bench/bench.mjs` (`--only whole`, about 30 s: the whole-story run's command, step and table; `--only studio`).
 Its main section, after the probes, checks the ghost hands (7 December 2026, `tools/bench/SPEC.md` 35): a job hides both
 real controller groups each frame (no dot, no hover) and three.js shows them again after it, two selects and a squeeze
-dispatched on the session meanwhile come back as the result's `presses`, and the report names *0 hands, 2 controllers*.
+dispatched on the session meanwhile come back as the result's `presses`, and the report names *0 hands, 2 controllers*
+(`--only ghost` runs them alone, on a page of their own).
 `node tools/bench/adb/test.mjs [--tmp dir]` (about 2 min) is the adb helper's, against a
 stand-in adb, a stand-in relay and a local Chromium (a headset clock five minutes ahead, a pinch-zoomed page among its
 checks); run it after touching `tools/bench/adb/` or `HOST.bench.state()`. Since v250 it also covers the phone, the

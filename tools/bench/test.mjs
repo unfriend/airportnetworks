@@ -1,4 +1,4 @@
-// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio|datanet|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|short|auto]
+// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio|datanet|ghost|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|short|auto]
 // Starts its own relay (relay/server.mjs on a free port, loopback only, --static . --bench --token <random> --notes <a
 // temporary folder>), opens the app in headless Chromium as the smoke test's pretend Quest (tools/smoke.mjs's XR_SEAT
 // and FPS_FAKE, read out of it as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
@@ -1576,7 +1576,7 @@ async function autoSections() {
     r = await benchAsync(['send', 'open', 'story=airports', '--need', 'page', '--hs', vhs, '--fp', 'airports=deadbeef', '--json'], { timeout: 300 });
     j = r.code === 1 ? jobOf(r) : {};
     const e1 = j.result && j.result.steps[0] ? j.result.steps[0].err : '';
-    ok(r.code === 1 && e1 === `the site serves airports ${FPS.airports.slice(0, 8)}, the job expects deadbeef (not deployed yet?)`, 'an expected fingerprint the site does not serve: the open fails saying both (' + (e1 || whyNot(r, j)) + ')');
+    ok(r.code === 1 && e1 === `the site serves airports ${FPS.airports.slice(0, 8)}, the job expects deadbeef (not deployed yet? --any-fp runs on what the site serves)`, 'an expected fingerprint the site does not serve: the open fails saying both (' + (e1 || whyNot(r, j)) + ')');
     r = await benchAsync(['send', 'open', 'story=airports', '--need', 'page', '--hs', vhs, '--json'], { timeout: 300 });
     j = r.code === 0 ? jobOf(r) : {};
     const o1 = j.result && j.result.steps[0] ? j.result.steps[0].out : {};
@@ -1595,6 +1595,44 @@ async function autoSections() {
     await ctx.close();
   }
 }
+// ---- the ghost hands (SPEC 35): while a job runs the real sources' groups hidden each frame (no ray, tip, dot or hover),
+// their presses counted, not stopped; the report names the inputs; after the job three.js shows the groups again. On a
+// page in a session with a story open (the main section's, after the probes; --only ghost: a page of its own, airports)
+async function ghostChecks(P, hs) {
+  const ghPlan = path.join(SHOTS, 'test-ghost.json');
+  fs.writeFileSync(ghPlan, JSON.stringify({ v: 1, label: 'ghost hands', need: 'xr', steps: [{ cmd: 'report' }, { cmd: 'wait', sec: 3 }] }));
+  const ghId = bench(['run', ghPlan, '--hs', hs, '--no-wait']).out.trim();
+  await P.waitForFunction(() => { const s = HOST.bench.state(); return s.job && s.job.step === 1; }, null, { timeout: 30000 });
+  const ghMid = await P.evaluate(async () => {
+    await new Promise(r => setTimeout(r, 400));
+    const x = HOST.renderer.xr, S = HOST.session;
+    const ev = (t, i) => { const e = new Event(t); e.inputSource = S.inputSources[i]; e.frame = window.__fp.frame(); S.dispatchEvent(e); };
+    for (const [t, i] of [['selectstart', 0], ['selectend', 0], ['selectstart', 1], ['selectend', 1], ['squeezestart', 1], ['squeezeend', 1]]) ev(t, i);
+    await new Promise(r => setTimeout(r, 300));
+    return { vis: [x.getController(0).visible, x.getController(1).visible], dots: HOST.cur.peek('[XR.ctrls[0].dot.visible, XR.ctrls[1].dot.visible, !!XR.ctrls[0].hover, !!XR.ctrls[1].hover]') };
+  });
+  await P.waitForFunction(() => !HOST.bench.state().job, null, { timeout: 60000 });
+  await P.evaluate(() => new Promise(r => setTimeout(r, 400)));
+  const ghAfter = await P.evaluate(() => [HOST.renderer.xr.getController(0).visible, HOST.renderer.xr.getController(1).visible]);
+  const ghRec = recOf(ghId) || {}, ghRes = ghRec.result || {}, ghIn = (ghRes.report && ghRes.report.inputs) || null, ghStep = ghRes.steps && ghRes.steps[0] && ghRes.steps[0].out;
+  ok(ghMid.vis.every(v => v === false) && ghMid.dots.every(v => v === false) && ghAfter.every(v => v === true),
+    'a job hides the real sources\' groups each frame, no dot or hover, shown again after it (' + JSON.stringify({ mid: ghMid, after: ghAfter }) + ')');
+  ok(ghRes.presses && ghRes.presses.select === 2 && ghRes.presses.squeeze === 1, 'the real sources\' presses during the job counted: select 2, squeeze 1 (' + JSON.stringify(ghRes.presses || ghRec.why || null) + ')');
+  ok(ghIn && ghIn.controllers === 2 && ghIn.hands === 0 && /^0 hands, 2 controllers$/.test(ghIn.line) && ghStep && ghStep.inputs && ghStep.inputs.line === ghIn.line && /Inputs: 0 hands, 2 controllers; real presses 3 \(select 2, squeeze 1\)/.test(bench(['show', ghId]).out),
+    'the job\'s report and its report step name the inputs, show says them and the presses (' + JSON.stringify({ ghIn, step: ghStep && ghStep.inputs }) + ')');
+}
+async function ghostRound() {
+  const G = await page(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'ghost' });
+  await waitPhase(G.p, 'enter');
+  const hs = (await state(G.p)).hs;
+  await G.p.click('#benchEnter');
+  await G.p.waitForFunction(() => !!HOST.session && HOST.bench.state().xr === 'ar', null, { timeout: 30000 });
+  const r = bench(['send', 'open', 'story=airports', '--hs', hs, '--json'], { timeout: 200 });
+  const j = r.code === 0 ? jobOf(r) : {};
+  ok(r.code === 0 && j.result.steps[0].out.key === 'airports', 'ghost: airports open in the session (' + (r.code ? whyNot(r, j) : el()) + ')');
+  await ghostChecks(G.p, hs);
+  await G.ctx.close();
+}
 async function shorterLoop(which) {
   const R5 = { overlay: overlayRound, ab: abRound, budget: budgetRound, replay: replayRound, wake: wakeRound, deaf: deafRound };
   // (each round on pages of its own: one that throws fails, and the next still runs)
@@ -1607,6 +1645,7 @@ try {
   if (ONLY === 'auto') { console.log('-- auto (' + el() + ')'); await autoSections(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'short') { console.log('-- short (' + el() + ')'); await shortRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'crowd') { console.log('-- crowd (' + el() + ')'); await crowdRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
+  if (ONLY === 'ghost') { console.log('-- ghost (' + el() + ')'); await ghostRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'whole') { await wholeChecks(); await wholeLive(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   await wholeChecks();
   if (ONLY === 'studio') { await studioSection(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
@@ -1710,29 +1749,7 @@ try {
   ok(r.code === 0 && j.result.steps[0].out.sets && Object.keys(j.result.steps[0].out.sets).length > 0, 'probe scene: counts by set (' + (j.result ? Object.keys(j.result.steps[0].out.sets).join(',') : r.err.slice(-200)) + ')');
   r = bench(['send', 'probe', 'name=nosuch', '--json']);
   ok(r.code === 1 && /no such probe/.test(r.out), 'a probe that is not in the repository: no such probe');
-  // the ghost hands (SPEC 35): while a job runs the real sources' groups hidden each frame (no ray, tip, dot or hover), their
-  // presses counted, not stopped; the report names the inputs; after the job three.js shows the groups again
-  const ghPlan = path.join(SHOTS, 'test-ghost.json');
-  fs.writeFileSync(ghPlan, JSON.stringify({ v: 1, label: 'ghost hands', need: 'xr', steps: [{ cmd: 'report' }, { cmd: 'wait', sec: 3 }] }));
-  const ghId = bench(['run', ghPlan, '--no-wait']).out.trim();
-  await H.p.waitForFunction(() => { const s = HOST.bench.state(); return s.job && s.job.step === 1; }, null, { timeout: 30000 });
-  const ghMid = await H.p.evaluate(async () => {
-    await new Promise(r => setTimeout(r, 400));
-    const x = HOST.renderer.xr, S = HOST.session;
-    const ev = (t, i) => { const e = new Event(t); e.inputSource = S.inputSources[i]; e.frame = window.__fp.frame(); S.dispatchEvent(e); };
-    for (const [t, i] of [['selectstart', 0], ['selectend', 0], ['selectstart', 1], ['selectend', 1], ['squeezestart', 1], ['squeezeend', 1]]) ev(t, i);
-    await new Promise(r => setTimeout(r, 300));
-    return { vis: [x.getController(0).visible, x.getController(1).visible], dots: HOST.cur.peek('[XR.ctrls[0].dot.visible, XR.ctrls[1].dot.visible, !!XR.ctrls[0].hover, !!XR.ctrls[1].hover]') };
-  });
-  await H.p.waitForFunction(() => !HOST.bench.state().job, null, { timeout: 60000 });
-  await H.p.evaluate(() => new Promise(r => setTimeout(r, 400)));
-  const ghAfter = await H.p.evaluate(() => [HOST.renderer.xr.getController(0).visible, HOST.renderer.xr.getController(1).visible]);
-  const ghRec = recOf(ghId) || {}, ghRes = ghRec.result || {}, ghIn = (ghRes.report && ghRes.report.inputs) || null, ghStep = ghRes.steps && ghRes.steps[0] && ghRes.steps[0].out;
-  ok(ghMid.vis.every(v => v === false) && ghMid.dots.every(v => v === false) && ghAfter.every(v => v === true),
-    'a job hides the real sources\' groups each frame, no dot or hover, shown again after it (' + JSON.stringify({ mid: ghMid, after: ghAfter }) + ')');
-  ok(ghRes.presses && ghRes.presses.select === 2 && ghRes.presses.squeeze === 1, 'the real sources\' presses during the job counted: select 2, squeeze 1 (' + JSON.stringify(ghRes.presses || ghRec.why || null) + ')');
-  ok(ghIn && ghIn.controllers === 2 && ghIn.hands === 0 && /^0 hands, 2 controllers$/.test(ghIn.line) && ghStep && ghStep.inputs && ghStep.inputs.line === ghIn.line && /Inputs: 0 hands, 2 controllers; real presses 3 \(select 2, squeeze 1\)/.test(bench(['show', ghId]).out),
-    'the job\'s report and its report step name the inputs, show says them and the presses (' + JSON.stringify({ ghIn, step: ghStep && ghStep.inputs }) + ')');
+  await ghostChecks(H.p, HS);
 
   // ------------------------------------------------------------ a setting borrowed and put back
   const raw0 = await H.p.evaluate(() => ({ auto: localStorage.getItem('xrAuto'), occl: localStorage.getItem('xrOccl'), now: HOST.xr.auto() }));
