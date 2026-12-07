@@ -26,8 +26,8 @@
 - 1520: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
 - 1560: The design room (`stories/design.js`) is built the same way (5.2 KB)
 - 1613: A free head (v280 to v282) (3.8 KB)
-- 1650: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.1 KB)
-- 1886: From CLAUDE.md (6.4 KB)
+- 1650: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.7 KB)
+- 1891: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1795,6 +1795,11 @@ when pixels are cut is fill, one that falls when vertices are cut is triangles.
 - A seek's own frame cost 23 ms (`compileLate` 3.2 ms, six `labelTex`). Do the work in load steps, never in the first frame
   of a chapter or in the frame that opens explore (ppicell's explore entry built the cell 4.5 ms a frame for 200 ms). A
   load step never runs long: this is the rule behind both.
+- A set that makes something big when a story's params jump (ppicell's cell at chapter 7's seven jumps, 68 to 103 ms
+  each on the Quest, 7 December 2026) keeps what it made and makes the story's next ones ahead in slices (1 ms a frame in
+  a headset, after 30 quiet frames; ppicell's `src/SPEC.md`, "Drawings kept and made ahead"); a jump then only puts one up
+  (about 5 ms). The price: the making's garbage lives across hundreds of frames, and on the Quest one pause outside the
+  story's code (26 and 65 ms) followed it, most likely a garbage collection. A seek straight to a jump still makes at once.
 
 **Shader work a pixel pays for nothing (the dive's frame-time round, 3 December 2026, Quest 3, one `ab` job each)**
 - In an octave loop, skip an octave whose weight is 0 (`if (a > 0.0)`). When the weight comes from uniforms only (pixels a
