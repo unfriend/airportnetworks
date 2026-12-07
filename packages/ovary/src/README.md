@@ -23,7 +23,7 @@ node packages/ovary/src/build.mjs --check      # exits 1 if out of date
 | `engine/e1_head.js` ... `e7_app.js` | the story engine, adapted from the microanatomy story's: the six chapters, the explore tabs (Objects, Age, Methods, Scenes) and the headset panels |
 | `SPEC.md` | what each set and the engine must do, the chapters, explore mode; read with `packages/lbi/src/SPEC.md` |
 | `build.mjs` | the assembler |
-| `harness.html`, `shot.mjs`, `sweep.mjs` | one set alone (`with=body` draws the body behind it; `cam=` a view by name or six numbers; `nofinish=1` leaves what builds between frames unbuilt), its screenshots, and screenshots of the whole story (`SHOTS=<dir>` and `PORT=<port>` for both tools) |
+| `sweep.mjs` | screenshots of the whole story (`SHOTS=<dir>` and `PORT=<port>`); one set alone: `node tools/engine/shot.mjs ovary body,<set> [--cam view] [--build slices\|none]` (the body drawn behind it; the story's own `harness.html` and `shot.mjs` were deleted on 7 December 2026) |
 
 The story draws no trend, comparison or score charts and no dots (the owner's rule against 2D graphs, October 2026):
 the trends are told on the ovary, whose tags give each method's count on the poster's lines (read off its figures:

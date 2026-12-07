@@ -16,9 +16,10 @@ as in the tour and the muscle story. Card title: **Endotypes**; tagline "one dis
 "Palette and look", and `tools/engine/kit.js`. Everything there holds here (runtime, code style, pure `update`, exports,
 labels, controls, camera views, performance budget, harness, palette), with these differences:
 
-- Your set files live in `packages/endo/src/sets/`, the harness is `packages/endo/src/harness.html` (same query syntax) and the
-  screenshot tool is `packages/endo/src/shot.mjs` (run it from `packages/endo/src`; shots go to `packages/endo/src/shots/`, ignored by
-  git). Serve the repository root on port 8123 first (`python3 -m http.server 8123` from the root works).
+- Your set files live in `packages/endo/src/sets/`; a set alone is drawn by the shared harness,
+  `node tools/engine/shot.mjs endo <set> [--cam view] [--p name:value,...]` (shots go to `packages/endo/src/shots/`, ignored by
+  git; the story's own `harness.html` and `shot.mjs` were deleted on 7 December 2026). `sweep.mjs` needs the repository root served on
+  port 8123 (`python3 -m http.server 8123` from the root works).
   Playwright: `node_modules` is linked into the repository root, so the tools find it.
 - The data is the global constant `ENDO_DATA` (`packages/endo/src/sets/data.js`, made by `packages/endo/src/data/gen_data.py`
   from the authors' files, which are not in the repository; never edit it by hand). Its header comment documents

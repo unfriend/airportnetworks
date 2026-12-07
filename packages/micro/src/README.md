@@ -26,7 +26,7 @@ node packages/micro/src/build.mjs --check                                       
 | `engine/e1_head.js` ... `e7_app.js` | the story engine, adapted from the PET story |
 | `SPEC.md` | what each set and the engine must do; read with `packages/lbi/src/SPEC.md` |
 | `build.mjs` | the assembler |
-| `harness.html`, `shot.mjs`, `sweep.mjs` | one set alone (the body and tissue sets and the organ models always loaded; `cam=` a view by name or six numbers; `nofinish=1` leaves what builds between frames unbuilt, for build times), its screenshots, and screenshots of the whole story (`SHOTS=<dir>` and `PORT=<port>` for both tools) |
+| `sweep.mjs` | screenshots of the whole story (`SHOTS=<dir>` and `PORT=<port>`); one set alone: `node tools/engine/shot.mjs micro <set> [--cam view] [--build slices\|none]` (the story's own `harness.html` and `shot.mjs` were deleted on 7 December 2026) |
 
 The slides, sections and tiles are drawn, never the GTEx images. Where the talk's figures give no numbers (the shape
 of a section, the volcano's unlabelled points, most contact networks), the story's pictures are illustrative and it

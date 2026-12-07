@@ -81,8 +81,8 @@ The words changed in v205 (sides and complexes: `src/SCRIPT-sides.md`); the synt
 set up on the cloud machine at v210 and made the recording: `audio/narration.mp3` (15:08), with the real
 `NARRATION_SYNC` and `NARRATION_ENDS` in `src/engine/e3_story.js`. Nobody has heard it yet. `tools/voice/say.json`
 (`stories.ppicell`) respells `RELA` (*Rel Eigh*, so the A is a letter and not the article), `A T P` and `D N A` (read
-as letters). The v204 recording (the old words) is kept as `src/narration-v204-old.mp3` (not in the package's index;
-delete it once the new one is liked). To make it again after a change of words (cached lines are reused):
+as letters). The v204 recording (the old words), `src/narration-v204-old.mp3`, was deleted on 7 December 2026 (the owner's
+word; git history keeps it). To make it again after a change of words (cached lines are reused):
 
 ```
 node tools/voice/narrate.mjs ppicell --lines    # what will be read (check A T P, E R, N F kappa B, proteasome)

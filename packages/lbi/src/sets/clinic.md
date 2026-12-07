@@ -1,7 +1,8 @@
 # clinic.js: sets `crowd` and `sankey` (slides 24-27)
 
-Two sets in one file. For the harness, `sets/crowd.js` and `sets/sankey.js` are symlinks to `clinic.js` (the harness
-loads `sets/<key>.js`); `build.sh` only needs `clinic`.
+Two sets in one file. For the story's own harness (deleted on 7 December 2026), `sets/crowd.js` and `sets/sankey.js` were
+symlinks to `clinic.js`, never in git (that harness loaded `sets/<key>.js`); the shared `tools/engine/shot.mjs lbi crowd`
+needs none; `build.sh` only needs `clinic`.
 
 ## `crowd`: one patient among many rare diseases
 

@@ -45,7 +45,7 @@ function returning `[bold, rest]`, read again while it shows, as the qubits stor
 | `sets/organ.js`, `sets/section.js`, `sets/charts.js` | the three sets, each with a manifest `sets/<name>.md` |
 | `engine/*.js` | the engine, adapted from the microanatomy story's (see "The engine" below) |
 | `build.mjs` | assembles `packages/ovary/main.js`: kit, data, look, `packages/lbi/src/sets/body.js` (unchanged), organ, section, charts, engine |
-| `harness.html`, `shot.mjs`, `sweep.mjs` | one set alone (`?set=organ&with=body&p=...&cam=<view or six numbers>`; `nofinish=1` leaves what builds between frames unbuilt), its screenshots, screenshots of the whole story |
+| `sweep.mjs` | screenshots of the whole story; one set alone: `node tools/engine/shot.mjs ovary body,organ --p ... --cam <view>` (`--build none` leaves what builds between frames unbuilt; the story's own `harness.html` and `shot.mjs` were deleted on 7 December 2026) |
 
 ## Data (`OVARY_DATA`, `OVARY_TREND`)
 

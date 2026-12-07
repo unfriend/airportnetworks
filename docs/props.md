@@ -1,6 +1,6 @@
 # Props: the catalogue of 3D sets
 
-Every 3D scene the stories are made from is a **set** (a "prop"): a self-contained group of meshes that the story engine fades in and out, flies the camera round, and drives with numbers called **params**. This page lists all of them, for the planned story design room and for a player that plays stories written as data. The machine-readable twin is each story package's `src/props.json` (same facts, one object per set; until v190 all in `tools/design/props.json`, which now keeps only the shell's own part and the notes): `tools/lowpoly/build.mjs` makes the design room's cards from them. Where a manifest and the code disagree, the code is right: the disagreements are listed at the end.
+Every 3D scene the stories are made from is a **set** (a "prop"): a self-contained group of meshes that the story engine fades in and out, flies the camera round, and drives with numbers called **params**. This page lists all of them, made for the planned story design room (deleted on 7 December 2026) and for a player that plays stories written as data. The machine-readable twin is each story package's `src/props.json` (same facts, one object per set; until v190 all in `tools/design/props.json`, since 7 December 2026 `tools/lowpoly/props.json`, which now keeps only the shell's own part and the notes): `tools/lowpoly/build.mjs` makes the miniatures from them (once the design room's cards). Where a manifest and the code disagree, the code is right: the disagreements are listed at the end.
 
 Sources: each set's manifest (`packages/<story>/src/sets/<name>.md`) and code (`packages/<story>/src/sets/<name>.js`), the set contract `packages/lbi/src/SPEC.md`, and the stories' engines for which params are steps. The params, defaults, camera views, controls, anchors and labels below were read by building every set in Node (three.js runs there; nothing is drawn) and dumping what its returned object holds.
 
@@ -78,7 +78,7 @@ Data kinds: **real** = the authors' or a public dataset; **figures** = numbers t
 - `soil/net` is drawn in `soil/field`'s frame (the cloud and the network over the field, centred at (0, 1.3, 0)); the soil story also uses `lbi/web` unchanged, only its globe (with the engine's hop from Vienna to Japan). `soil/net` adapts the endotype story's `net` set, and `soil/field` the flock's swaying reeds (its wheat) and the ovary charts' stacking movement (its cores); the soil story pastes the topology story's look (`TLOOK`) unchanged.
 - `pass/globe` and `pass/cell` are the airports story's globe and the cell map story's cell, taken unchanged from `packages/airports/src/sets/model.js` and `packages/spatial/src/sets/model.js` (whole) at build time by `packages/pass/src/build.mjs` (rebuild the pass story after changing either) and wrapped as sets (`packages/pass/src/sets/globe.js`, `cell.js`). `pass/fish` adapts the flock's simulation. The flock and the robots are life size (1 unit = 1 m); so are `pass/fish` and the PET scanner.
 - `tutorial/guide` is drawn by the people's bodies (`bodies.js`, a draw set of its own) and props of its own; its script, `packages/tutorial/src/sets/script.js`, is a shared part, not a prop.
-- `packages/lbi/src/sets/demo.js` is a tiny example set (points on a sphere) used by the harness; no story uses it, so it is not listed.
+- `packages/lbi/src/sets/demo.js` was a tiny example set (points on a sphere) for lbi's own set harness; no story used it, so it was never listed (both deleted on 7 December 2026; git history keeps them).
 
 ## Stories not built from sets
 
@@ -2140,7 +2140,6 @@ These files in `tools/*/sets/` are pasted before the sets and are not props them
 - `packages/soil/src/sets/sdata.js`: SDATA, the decoders and look-ups for SOIL_DATA
 - `packages/soil/src/sets/look.js`: SLOOK, the soil story's palette and colour rules
 - `packages/tutorial/src/sets/script.js`: GUIDE, SCRIPT and evalGuide: the tutorial guide's timeline as data and its evaluator (plain maths, tested in Node)
-- `packages/lbi/src/sets/demo.js`: a tiny example set (points on a sphere) for the set harness; no story uses it
 
 ## Where manifests disagree with the code
 
@@ -2150,7 +2149,7 @@ Found by comparing every manifest with what the built set returns (param names a
 - `mutation/tree`, view `pair`: the manifest says `[47, 14, 4.6, 0.29, 0.3, -0.15]` ("computed for seed 1"), the code gives `[47, 14, 4.6, 0.39, 0.3, -0.26]` (the target is computed from the branches when built).
 - `topo/cohort`, view `wall`: the manifest says `[80, 8, 4.6, -0.03, 0.69, 0.16]`, the code computes `[80, 8, 4.6, -0.03, 0.71, 0.15]`.
 - `micro/organs` (and the topology story, which pastes it): the code has a fade param `organs_a` that the manifest does not list (it lists only `organs_spin`, `organs_tint`, `organs_pics`, `organs_lite`). Its manifest has no anchors or camera section; the code gives one view, `default`, and no controls.
-- `lbi/clinic.md` says `sets/crowd.js` and `sets/sankey.js` are symlinks to `clinic.js` for the harness; there are no such files in `packages/lbi/src/sets/` (one file, `clinic.js`, defines both sets).
+- `lbi/clinic.md` said `sets/crowd.js` and `sets/sankey.js` are symlinks to `clinic.js` for the harness; there are no such files in `packages/lbi/src/sets/` (one file, `clinic.js`, defines both sets). Settled on 7 December 2026: lbi's own harness is deleted and `clinic.md` says the symlinks were never in git.
 - Step params: the manifests of `pet/organs` (`organs_focus`, `organs_pair`, `organs_which`, `organs_prev`, `organs_mix`), `micro/slide` (`slide_focus`), `micro/atlas` (`atlas_focus`), `micro/hier` (`hier_focus`), `pass/fish` (`fish_n`, `fish_k`, `fish_hunt`), `flock/flock` (`flock_birds`, `flock_hunt`) and `robots/robots` (`robots_rule`, `robots_n`, `robots_walk`, `robots_dust`, `robots_crumbs`) do not say that the explore engine jumps them rather than easing (`STEP` in each story's `engine/e4_explore.js`); `pass/globe` says `globe_day` is "continuous; ease it" while the pass engine lists it in `STEP`; `pet/organs_mix` is eased in the story (0 to 1 over 2 s) but jumps in explore. `micro`'s `STEP` also lists `dots_pick`, which no set has as a param (a dead entry). `lbi` has no `STEP`: `sankey_hi` is a step only by being keyed with jumps, and explore uses `sankey_h1..h9` instead.
 - `tissue_near`: the tissue manifest names it only to say it was not added (the story reads the five anchors instead); nothing is missing.
 

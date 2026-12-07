@@ -21,7 +21,7 @@ node packages/endo/src/build.mjs --full <file>                    # the whole pr
 | `engine/e1_head.js` ... `e7_app.js` | the story engine, adapted from the muscle story |
 | `SPEC.md` | what each set and the engine must do; read with `packages/lbi/src/SPEC.md` |
 | `build.mjs` | the assembler (it gives the motor set the muscle story's disease groups) |
-| `harness.html`, `shot.mjs`, `sweep.mjs` | one set alone, its screenshots, and screenshots of the whole story (as in `packages/nmd/src/`) |
+| `sweep.mjs` | screenshots of the whole story (as in `packages/nmd/src/`); one set alone: `node tools/engine/shot.mjs endo <set>` (the story's own `harness.html` and `shot.mjs` were deleted on 7 December 2026) |
 
 The endotypes are the authors' result. The steps before them are re-run here on the same network with the
 package's default settings, to illustrate the method (the authors' own settings are not known); the tree is drawn to

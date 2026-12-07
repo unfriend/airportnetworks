@@ -41,7 +41,8 @@ export function expand(text, area) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const tools = path.join(here, '..'), pk = path.join(here, '..', '..', 'packages'), used = new Map();
   const note = (area, n, k) => { const key = area + ' ' + n; if (!used.has(key)) used.set(key, []); if (!used.get(key).includes(k)) used.get(key).push(k); };
-  // (the stories, packages/<key>/src/engine/, as their builds read them; then the parked design room, tools/design/engine/)
+  // (the stories, packages/<key>/src/engine/, as their builds read them; then any tools/<dir>/engine/ but the engine's and
+  // the studio's: none since the design room's, tools/design/engine/, was deleted on 7 December 2026)
   for (const k of fs.readdirSync(pk).sort()) {
     const src = path.join(pk, k, 'src'), d = path.join(src, 'engine');
     if (!fs.existsSync(d)) continue;

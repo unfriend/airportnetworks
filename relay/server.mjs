@@ -1861,10 +1861,7 @@ const APP_FILES = new Set(['index.html', 'sfx.js', 'occlusion.js', 'ships.js', '
   'peerjs.min.js', 'PEERJS-LICENSE.txt', 'proteins.html', 'spatial.html', 'README.txt', 'version.json', 'whatsnew.json', 'lowpoly.js', 'output.js',
   'LICENSE', 'NOTICE.md']);   // (the project's licence and notices go with every copy of the app it serves)
 const APP_DIRS = new Set(['stories', 'icons', 'p2p', 'room-test', 'examples', 'notes', 'whatsnew', 'basis', 'packages', 'fonts', 'bench']), APP_DEEP = new Set(['examples', 'packages', 'bench']);
-// (files of an app folder that are no longer the app's: the design room, parked since v217, whose built file stays in the
-// tree for the room to come back, tools/design/README.md)
-const PARKED = new Set(['stories/design.js']);
-const appFile = segs => !PARKED.has(segs.join('/')) && ((segs.length === 1 && APP_FILES.has(segs[0])) || (segs.length === 2 && APP_DIRS.has(segs[0])) || (segs.length > 2 && segs.length <= 7 && APP_DEEP.has(segs[0])));
+const appFile = segs => ((segs.length === 1 && APP_FILES.has(segs[0])) || (segs.length === 2 && APP_DIRS.has(segs[0])) || (segs.length > 2 && segs.length <= 7 && APP_DEEP.has(segs[0])));
 
 async function serve(req, res, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return plain(res, 405, 'Method not allowed', { Allow: 'GET, HEAD' });
@@ -2038,15 +2035,13 @@ function changedFile(f, kind) {
 // takes the airports story's globe from packages/airports/src/ and the cell map's model cell from packages/spatial/src/). Folders whose files a build or a tool writes
 // (shots, gen) and the data generators' folders are not sources.
 // (the moved stories whose sources a build reads: '../../packages/<key>/src/...' or packages/<key>/src/ named in it, as
-// tools/packages/move.mjs rewrites a reader's paths when a story whose sources others read moves)
+// the one-off move of v185 to v187 rewrote a reader's paths when a story whose sources others read moved)
 const pkgsOf = src => new Set([...src.matchAll(/packages\/([\w-]+)\/src\//g)].map(m => m[1]));
 function buildMap() {
   const dir = path.join(WATCH, 'tools');
   let names = [];
   try { names = fs.readdirSync(dir); } catch { return; }
   for (const k of names) {
-    // (a build whose file is parked is not run: the design room's, since v217, PARKED above; tools/design/README.md)
-    if (PARKED.has(`stories/${k}.js`)) continue;
     const f = path.join(dir, k, 'build.mjs');
     let src;
     try { src = fs.readFileSync(f, 'utf8'); } catch { continue; }
@@ -2064,7 +2059,7 @@ function buildMap() {
     let src;
     try { src = fs.readFileSync(f, 'utf8'); } catch { continue; }
     const dirs = new Set(['engine']), files = new Set();
-    // (tools/packages/move.mjs's builds read a shared source as '../<dir>/...', resolved in tools/)
+    // (the builds the move of v185 to v187 wrote read a shared source as '../<dir>/...', resolved in tools/)
     for (const m of src.matchAll(/['"`]tools['"`]\s*,\s*['"`]([\w-]+)['"`]|['"`/]tools\/([\w-]+)\/|['"`]\.\.\/([\w-]+)\//g)) dirs.add(m[1] || m[2] || m[3]);
     for (const m of src.matchAll(/['"`]stories\/([\w-]+\.js)['"`]/g)) files.add('stories/' + m[1]);
     W.builds.set('pkg:' + k, { dirs, files, pkgs: pkgsOf(src), script: f, pkg: k });

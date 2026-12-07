@@ -36,7 +36,7 @@
 - 1153: Arranging stations and station icons (5.9 KB)
   - 1165: Station icons and halos (0.7 KB)
   - 1174: Station icons (`makeIcon`, `iconDef`, `miniDef`) (4.2 KB)
-- 1215: Pages that are not stories, in a room (6.1 KB)
+- 1215: Pages that are not stories, in a room (6.2 KB)
   - 1229: The studio in a room (4.8 KB)
 - 1278: Moving a station by hand, and the two locks (3.1 KB)
   - 1297: Two locks (1.4 KB)
@@ -144,7 +144,7 @@ The current `FORMAT` is networks-66 (`shared.js`, slice N2: the studio's data ne
 stories circle `st.<id>` = `{ story: 'all' | <a story's key>, kind: 'all', sync, arc, x, z, yaw }`, a lobby circle `{
 story: 'lobby', kind: 'lobby', x, z, yaw }`, with the room's key `allp` (`{ by, at }`, `pg: 1` while the arc is a
 page's); a studio circle made for a scene `{ story: 'studio', sc: true, x, z, yaw }`. The plan is
-`docs/shared-space-plan.md`.
+`docs/history/plans/shared-space-plan.md`.
 
 ## The All stories circle and Back to the lobby
 
@@ -1214,7 +1214,7 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
 
 ## Pages that are not stories, in a room
 
-- The design room in a room: parked since v217 (`tools/design/`; out of the app, no Add choice, no menu button: an old
+- The design room in a room: parked since v217 (out of the app; its sources, `tools/design/`, deleted on 7 December 2026; no Add choice, no menu button: an old
   room's design station shows as *Not on this device*, `HOST.unknown`). Until then: not one of the stories, so never part of
   Arrange all (it neither places nor moves nor removes a station of it), but a station like any other once placed: the
   page's Shared dialog lists it after the stories in its station picker (Add), the headset's Add here page too, and the

@@ -24,12 +24,11 @@ python3 -I packages/cdk5/src/data/gen_data.py <folder of the CDK5_data clone> --
 # every protein as balls (AlphaFold DB and three PDB entries; downloads kept in <cache>; numpy; seconds once cached):
 python3 -I packages/cdk5/src/data/gen_balls.py <cache folder>                               # sets/balls.js
 # (until 30 November 2026 the core drew nine surface models built by tools/mol/build.py from models.json into
-#  packages/cdk5/models/; those files are left in place, no longer read by the story)
+#  packages/cdk5/models/; both were deleted on 7 December 2026, the owner's word: git history keeps them)
 ```
 
 | Path | What it is |
 | --- | --- |
-| `models.json` | no longer used (30 November 2026): the nine PDB surface models the core drew until then (built into `packages/cdk5/models/`, about 2 MB, still there and still listed in the package index, so a device that keeps a package's files still downloads them: the owner may remove both) |
 | `data/gen_data.py` | the generator: decodes the analytics project's textures (every protein's place and colour in each of the six scenes, the scenes' links) and input files (the interactome, gene symbols, the two Reactome pathways, the Disease Ontology associations) and computes the over-representation counts. Its header says where every field comes from |
 | `data/gen_balls.py` | the balls' generator: each of the 325 proteins' alpha carbons (AlphaFold DB, pLDDT under 70 and runs under 10 residues cut; 1H4L, 3OL2, 5O3L for the centre's experimental pairs and Tau) grouped into about one ball per 5 residues. Its header says how |
 | `sets/balls.js` | `CDK5_BALLS` (about 310 KB): per gene symbol, its balls (base64 Int16 x, y, z, r in tenths of an angstrom), source, accession and counts. Generated: never edit |
@@ -44,7 +43,7 @@ python3 -I packages/cdk5/src/data/gen_balls.py <cache folder>                   
 so the narration leaves it out); explore's tabs Scenes, Proteins, Diseases and About, the shared state (`COLLAB_V`) and picking in `e4_explore.js`; the headset's placement (since v287 the engine's `xrPlace` and `xrStandIn`, 1.2 m in front as every story's scene and with no limit near the eyes; the story states its size law `xrSize`, its ray's ball `xrHitR` (`xrBound`), `xrStand` and `XR_IN`), the net's frame for the shared `xrTip`, `xrBallHit` and `xrMinD` (`XR_PICK_SET`, `XR_MIN_SET`, `XR_MIN_SKIP`) in `e5_xr.js`; the headset twins of the panes in `e6_panels.js`; explore's start, the links and its own `frame` (the shared one with explore's views as the net's, `sceneCam`, and `XR.inW`) in `e7_app.js` |
 | `SPEC.md` | what the data, the sets and the engine must do (with the owner's decisions: the v191 rework; the v189 brief it overrides is `docs/history/specs/cdk5-superseded.md`); read with `packages/lbi/src/SPEC.md` |
 | `build.mjs` | the assembler |
-| `harness.html`, `shot.mjs`, `sweep.mjs` | one set alone (`&with=<set>` adds the other), its screenshots, and screenshots of the whole story (`SHOTS=<dir>`, `PORT=<port>`) |
+| `sweep.mjs` | screenshots of the whole story (`SHOTS=<dir>`, `PORT=<port>`); one set alone: `node tools/engine/shot.mjs cdk5 <set>[,<set>]` (the story's own `harness.html` and `shot.mjs` were deleted on 7 December 2026) |
 
 **The authors'**: the interactome (16,376 proteins, 309,355 links), every layout of the nine scenes (the map of
 processes, a sphere by Gene Ontology biological processes; the centres of scenes 1 to 4; the disease landscape by

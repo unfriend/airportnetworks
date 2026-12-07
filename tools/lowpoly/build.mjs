@@ -1,7 +1,7 @@
 // Builds the low-poly miniatures (tools/packages/SPEC.md, "Miniatures"): the shell's own into lowpoly.js at the root
 // (tools/lowpoly/shell.js after kit b: the studio's and the shell's circles' icons), and each story
 // package's into its own file (packages/<key>/src/minis.js after the kit it names, written to the file its story.json
-// names in minis, minis.js), with the design room's cards of its miniatures (the room parked since v217, its cards kept) (from its src/props.json and every other
+// names in minis, minis.js), with the design room's cards of its miniatures (the room deleted on 7 December 2026, its cards kept) (from its src/props.json and every other
 // catalogue) and its station icon marked (story.json's icon). HOST.lowpoly(name) in index.html loads a file when a
 // miniature in it is first asked for (a station's icon). Every miniature is built here with
 // three.js (the app's three.min.js) and its triangles counted: a wrong tris, or more than 1,200, fails the build.

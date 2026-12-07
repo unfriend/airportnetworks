@@ -80,7 +80,7 @@ change to the shell, `tools/lowpoly/` or the design room.
   does nothing else when it runs. Each entry is `LOWPOLY_MODELS['<key>.<set>'] = { story: '<key>', set, name, shows, tris,
   build(THREE), card, icon }`: `build` returns a `THREE.Group` centred on x and z, standing on y = 0 and fitting a 1 x 1 x
   1 box (the caller scales it), with three.js r128 only; `tris` is its triangle count, exact; `card` (optional) is what
-  the design room's card shows (`tools/design/SPEC.md`: `{ story, set, name, tris, id, shows, size, frame, params, views,
+  the design room's card shows (its `tools/design/SPEC.md`, deleted with the room on 7 December 2026: `{ story, set, name, tris, id, shows, size, frame, params, views,
   reusedBy, reuses, file, manifest, note }`; without one the miniature is not on the table); `icon: true` on the one
   `story.json`'s `icon` names (a device without the package's entry in its index finds the icon by it). Every name
   starts with the package's key. It never needs the story's `main.js`: a station's icon shows for a story that is not
@@ -107,9 +107,10 @@ change to the shell, `tools/lowpoly/` or the design room.
   one a frame); every device that has the file shows the same one, from the same room keys (nothing about miniatures is
   in a room key). For a key this device does not list (*Not on this device*) it tries `packages/<key>/minis.js` and takes
   the entry marked `icon`, tinted in that card's grey; with no such file, the plain shape.
-- **The design room** loads every listed package's file before it lays out its table (`HOST.lowpoly('*')`, at most 8 s;
-  `takeCards`): each miniature with a `card` stands on its package's plate, the packages in the table's order before v190
-  and any other after them in the index's order. `tools/design/props.json` keeps only the shell's own part of the
+- **The design room** (deleted on 7 December 2026; the cards stay in the built files) loaded every listed package's file
+  before it laid out its table (`HOST.lowpoly('*')`, at most 8 s; `takeCards`): each miniature with a `card` stood on its
+  package's plate, the packages in the table's order before v190 and any other after them in the index's order.
+  `tools/lowpoly/props.json` (until 7 December 2026 `tools/design/props.json`) keeps only the shell's own part of the
   catalogue (none yet).
 - **Offline**: the service worker's install takes every listed package's `main.js` and its `minis` file; *Take all
   stories* takes every file of the package, the miniatures among them; the relay serves them as the rest of `packages/`.

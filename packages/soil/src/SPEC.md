@@ -59,11 +59,10 @@ correlation across the samples), "modules" (groups that rise together), "the cro
 
 **The rules for sets are the tour's**: `packages/lbi/src/SPEC.md` from the top down to "Palette and look", and
 `tools/engine/kit.js`, with these differences (as the tissue topology story's, `packages/topo/src/SPEC.md`):
-- Set files live in `packages/soil/src/sets/`; the harness is `packages/soil/src/harness.html`
-  (`?set=<name>&p=k:v,...&t=..&cam=<view or six numbers>&anim=1&with=<second set>`) and the screenshot tool
-  `packages/soil/src/shot.mjs` (run it from `packages/soil/src`; `SHOTS=<dir>` and `PORT=<port>`). The harness always loads
-  `SOIL_DATA`, `SDATA`, `SLOOK`, `TLOOK` and the tour's `web` set (`set=web` shows the globe:
-  `set=web&p=web_net:0,web_globe:1,web_spin:-0.25&cam=globe`).
+- Set files live in `packages/soil/src/sets/`; a set alone is drawn by the shared harness,
+  `node tools/engine/shot.mjs soil <set>[,<second set>] [--p k:v,...] [--t s] [--cam view] [--anim s]` (the story's own
+  `harness.html` and `shot.mjs` were deleted on 7 December 2026). The harness always loads `SOIL_DATA`, `SDATA`, `SLOOK`, `TLOOK` and the
+  tour's `web` set (`web` shows the globe: `web --p web_net:0,web_globe:1,web_spin:-0.25 --cam globe`).
 - Shared globals before the sets (the build pastes them inside the story's closure in this order): `SOIL_DATA`
   (`sets/data.js`, generated), `SDATA` (`sets/sdata.js`: decoders and lookups, no science), `SLOOK` (`sets/look.js`: the
   story's palette and colour rules; a shape both A's sets draw, the wheat plant, may be added there), `TLOOK`
@@ -417,7 +416,7 @@ state, not effects.
 ## Testing
 
 - `node packages/soil/src/test-data.mjs` (a second) after the data or the decoders change; `node packages/soil/src/build.mjs --check`.
-- A set alone: `node shot.mjs <set> "<query>|..." <prefix> 640 400` from `packages/soil/src` (serve the repository root on
-  8123), e.g. `node shot.mjs field "p=field_date:4,field_chl:1&cam=low|p=field_jars:1,field_inc:0.4&cam=jars" f`.
+- A set alone: `node tools/engine/shot.mjs soil <set> [--p k:v,...] [--cam view]` (640 x 400), e.g.
+  `node tools/engine/shot.mjs soil field --p field_date:4,field_chl:1 --cam low`.
 - The story: `sweep.mjs` once the story is in `HOST.list` (the integrator), then the smoke test.
 - Report headset behaviour (sizes, the pore's bubble, the life-size field) as untested.

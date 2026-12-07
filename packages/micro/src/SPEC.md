@@ -22,9 +22,9 @@ Card: kick "Tissue microanatomy", title **Tissue and time**, tagline "how organs
 **The rules for sets are those of the tour**: read `packages/lbi/src/SPEC.md` from the top down to (and including)
 "Palette and look", and `tools/engine/kit.js`. Everything there holds here, with these differences:
 
-- Set files live in `packages/micro/src/sets/`, the harness is `packages/micro/src/harness.html` (same query syntax) and the
-  screenshot tool `packages/micro/src/shot.mjs` (run it from `packages/micro/src`; shots go to `packages/micro/src/shots/`, ignored by
-  git, or to the folder in `SHOTS`; `cam=` takes a view of the set by name too). The server on port 8123 (or `PORT`)
+- Set files live in `packages/micro/src/sets/`; a set alone is drawn by the shared harness,
+  `node tools/engine/shot.mjs micro <set> [--cam view] [--p name:value,...]` (shots go to `packages/micro/src/shots/`, ignored by
+  git; `--cam` takes a view of the set by name too; the story's own `harness.html` and `shot.mjs` were deleted on 7 December 2026). The server on port 8123 (or `PORT`)
   serves the repository root (check with `curl -sI http://127.0.0.1:8123/ | head -1`;
   if it is down: `setsid nohup python3 -m http.server 8123 --bind 127.0.0.1 --directory /home/user/airportnetworks
   >/dev/null 2>&1 < /dev/null &`).

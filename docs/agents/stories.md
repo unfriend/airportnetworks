@@ -1,33 +1,33 @@
 # The built stories (tour, muscle, endotype, PET, microanatomy, ovary, qubits, mutation, tissue topology, soil, CDK5, pass, flock, robots, tutorial, design room)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (13.3 KB)
-- 161: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (19.7 KB)
-- 337: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 377: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
-- 449: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 471: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 519: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 542: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 589: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 619: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 667: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 731: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
-- 803: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
-- 906: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 992: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1075: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1143: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1193: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1247: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
-- 1321: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1375: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1402: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1475: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
-- 1515: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1566: A free head (v280 to v282) (3.8 KB)
-- 1603: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.1 KB)
-- 1839: From CLAUDE.md (6.4 KB)
+- 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (13.4 KB)
+- 162: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (20.0 KB)
+- 339: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 379: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
+- 451: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 473: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 521: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 544: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 591: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 621: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 669: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 733: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
+- 805: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
+- 909: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 995: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1078: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1147: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1197: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1251: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
+- 1325: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1379: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1406: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1479: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
+- 1519: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1572: A free head (v280 to v282) (3.8 KB)
+- 1609: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.1 KB)
+- 1845: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -37,7 +37,8 @@ sound-effect lines, the narration commands, the anchor rule).
 
 ## Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass)
 
-Moved by `tools/packages/move.mjs <key>` (`docs/packages-migration.md`): the sources are `packages/<key>/src/` (the
+Moved by a one-off script (`tools/packages/move.mjs`, deleted on 7 December 2026; git history keeps it;
+`docs/packages-migration.md`): the sources are `packages/<key>/src/` (the
 same files; build with `node packages/<key>/src/build.mjs`, then `node tools/packages/scan.mjs`), the built file
 `packages/<key>/main.js` (the same code: only the comment and narration lines naming the folders changed), the
 narration `packages/<key>/audio/narration.mp3` (`narrationFile()` through `HOST.pkgUrl`; the pass story's German
@@ -46,8 +47,8 @@ narration `packages/<key>/audio/narration.mp3` (`narrationFile()` through `HOST.
 unchanged. Shared sources stay with their owners (the lean route: no shared library yet): a build reads another
 story's set from that story's `src/` by path, `'../../packages/<owner>/src/sets/<set>'` (endo: nmd's motor and data;
 pet: lbi's body, micro's organs; micro: lbi's body and tissue; ovary: the body; topo: the body and the organs; soil:
-topo's look, lbi's web), resolved through the moved build's `src()`; its harness loads them from
-`../../../packages/<owner>/src/`. A data generator or a data test in `src/` finds the app three folders up (four from
+topo's look, lbi's web), resolved through the moved build's `src()`; its own harness loaded them from
+`../../../packages/<owner>/src/` (those harnesses were deleted on 7 December 2026: `tools/engine/shot.mjs` draws a set). A data generator or a data test in `src/` finds the app three folders up (four from
 `src/data/`). The pass story's build takes the airports' globe whole from `packages/airports/src/sets/model.js` and the cell map's
 cell whole from `packages/spatial/src/sets/model.js` (`ORIGINALS`; build airports and spatial first, then pass). The sections below give each story's old notes with the new paths.
 
@@ -199,7 +200,7 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   and drawlab): `node tools/engine/progdiff.mjs <base> <key>` 0 lines for all 22, their set programs unchanged, `needs`
   308 (`PART_FLOOR` in `tools/engine/story.mjs` refuses a lower one). Who kept which copy: SPEC.md. The small helpers
   `smin`, `smax` and `perp` are `e1_head` parts for new sets; the sets' copies stay (each story's own `harness.html`
-  loads its set files with the kit alone).
+  loaded its set files with the kit alone; twelve of those harnesses were deleted on 7 December 2026).
 - Story-specific code (`CH`, `NARRATION_SYNC`, `NARRATION_ENDS`, `buildStory`, the panes, the collab state) stays in the
   story's own files: `tools/voice/narrate.mjs` and `tools/pace.mjs` write the narration tables there as before.
 - The relay's `--build` sees `'../engine/` in each `build.mjs` and rebuilds every story when a part changes.
@@ -318,8 +319,9 @@ lbi and nmd's index-based picking; pass's languages). `node tools/engine/parts.m
   and as 13 of the other own harnesses (zoom's with the HTML labels hidden; pass's globe and cell); the flock's and the
   fish's harnesses step their simulation by wall-clock time, the tutorial's guide adds up `dt`, the dive's sets show
   only through its chain. The build warns where the sets read a name the story's engine files declare themselves
-  (airports' `AM`, proteins' and spatial's `CM`: not drawn). The stories' own `src/harness.html` and `shot.mjs` stay; a
-  new story needs none (`tools/packages/AUTHORING.md`, section 10).
+  (airports' `AM`, proteins' and spatial's `CM`: not drawn). Twelve stories' own `src/harness.html` and `shot.mjs` (cdk5,
+  endo, lbi, micro, mutation, nmd, ovary, pet, qubits, robots, soil, topo) were deleted on 7 December 2026 (the owner's
+  word); dive's, flock's, pass's, tutorial's and zoom's stay; a new story needs none (`tools/packages/AUTHORING.md`, section 10).
 
 **What every story pastes for the headset since v270** (`tools/engine/e5_xr.js`, `e6_panels.js`):
 - The shell's Stories screen: `XR_HOME`, `xrHomeOK`, `xrHome` (the last line of `xrBegin`; `docs/agents/shell.md`, "Hosted mode").
@@ -855,7 +857,8 @@ lists them). `packages/cdk5/src/SPEC.md` is the builder's brief (its rework; the
   and structures as the voice says them). Three scenes from the second VR project, `CDK5_minimal_new` (the 205-partner
   star, Semaphorin interactions, NPAS4), decoded by the generator (the 311 proteins told apart by their links; six pairs
   with identical links may be swapped, said on the About tab). PDB structures at the centre (`src/models.json`, built by
-  `tools/mol/build.py` into `packages/cdk5/models/`, about 2 MB, fetched once the close-up shows, a ball until then):
+  `tools/mol/build.py` into `packages/cdk5/models/`, about 2 MB, fetched once the close-up shows, a ball until then; both
+  deleted on 7 December 2026):
   CDK5 with p35's gripping part (1H4L, docking), calpain-1's core (1ZCM), BDNF (1BND), NTRK2's domain d5 (1HCF),
   SEMA4D and PLXNB1 (3OL2), mouse NPAS4 (7XI3), a Tau filament (5O3L); p39 a ball (replaced on 30 November 2026,
   below). Every number from `CDATA` (`FACTS`).
@@ -877,8 +880,8 @@ lists them). `packages/cdk5/src/SPEC.md` is the builder's brief (its rework; the
   protein at its node, in its node's colour in the authors' scene (the centre's ten in their models' colours). One
   scale a scene, measured at load (the largest at which no two neighbours' bodies overlap; 3.2e-4 to 6.9e-4 scene units
   an angstrom in the dense scenes, capped at 1.8e-3 in the activators' and calpain's); the About pane says so, credits
-  AlphaFold (CC BY 4.0) and says what was cut. The nine `.mol` models are no longer read (the files, `src/models.json`
-  and `tools/mol` stay; the package index still lists the files). Untested in a headset: frame time (the star shows
+  AlphaFold (CC BY 4.0) and says what was cut. The nine `.mol` models are no longer read; the files and `src/models.json`
+  were deleted on 7 December 2026 (the owner's word), `tools/mol` stays. Untested in a headset: frame time (the star shows
   14,104 balls), point sizes, the dithered fades.
 - Explore: Scenes (the nine, with switches per scene, Stand inside), Proteins (search, partners, terms, pathways,
   its shape; a picked protein's balls show at its point in a scene without it), Diseases (88 terms, CDK5's own first)
@@ -1074,7 +1077,8 @@ scene list).
 
 ## The robot gang (`packages/robots/`, a story package since v185) is built the same way
 
-The first of the app's stories moved into a story package (`docs/packages-migration.md`, `tools/packages/move.mjs`):
+The first of the app's stories moved into a story package (`docs/packages-migration.md`; moved by a one-off script, since
+deleted):
 `packages/robots/main.js` is generated from `packages/robots/src/` (`node packages/robots/src/build.mjs`, `--check` as
 for the tour; then `node tools/packages/scan.mjs`): the shared kit (`tools/engine/kit.js`), one set (`sets/robots.js`,
 manifest `sets/robots.md`) and engine parts adapted from the flock's. `packages/robots/src/SPEC.md` is the contract
@@ -1514,10 +1518,12 @@ bench/plans/drawlab.json`; written from the ladders by `src/plan.mjs`, `--check`
 
 ## The design room (`stories/design.js`) is built the same way
 
-Parked since v217 (`tools/design/`, its `README.md`; the owner, 26 November 2026): out of the app, no longer in
-`STORY_EXTRA`, built only by hand. Its built file `stories/design.js` is not in the repository since 3 December 2026 (the owner: "drop stories/design.js"); `node tools/design/build.mjs` writes it again. What follows describes it as it was.
+Parked since v217 (the owner, 26 November 2026): out of the app, no longer in `STORY_EXTRA`, built only by hand. Its
+built file `stories/design.js` is not in the repository since 3 December 2026 (the owner: "drop stories/design.js"), and
+its sources `tools/design/` were deleted on 7 December 2026 (the owner's word; git history keeps them; its catalogue
+`props.json` is now `tools/lowpoly/props.json`). What follows describes it as it was.
 
-`stories/design.js` (the props table; absent until built) is generated from `tools/design/` (`node tools/design/build.mjs`, `--check` as
+`stories/design.js` (the props table) was generated from `tools/design/` (`node tools/design/build.mjs`, `--check` as
 for the tour): the shared kit (`tools/engine/kit.js`), the shell's own props' cards (`DESIGN_CARDS`, made at build time
 from `tools/design/props.json` and `tools/lowpoly/shell.js`: none yet), one set (`sets/table.js`) and engine parts
 adapted from the flock's (the shared-room, headset-setting and subtitle lines copied unchanged). `tools/design/SPEC.md`
@@ -1802,7 +1808,7 @@ over about 1,000 frames):
   exhausted at this size.
 - After the script the main thread waits: about 1.5 ms a frame for the GPU process's fence and 0.4 ms at submit
   (`tools/bench/SPEC.md` 31.4). It uses about 3.4 ms of CPU a frame and is done after about 5 ms of the 8.33.
-- A newer three.js does not change this at a story's size: `bench/exp/multiview/README.md` has the Quest's table (r128,
+- A newer three.js does not change this at a story's size: `docs/history/multiview-2026-12.md` has the Quest's table (r128,
   r187, r187 with multiview) and `docs/history.md` ("Texture size, compressed textures and three.js r128") the decision.
 - No story is bound by its object count (the same day, from the Quest's budget baseline of v250 and the automatic plan's
   41 measured stretches on v253): the most any chapter draws is 34 calls an eye (the tour's chapter 8; 173 chapters and
@@ -1847,8 +1853,8 @@ These notes were in `CLAUDE.md` (Notes for Claude Code); they are kept here word
   `packages/flock/main.js` likewise from `packages/flock/src/` (`node packages/flock/src/build.mjs`),
   and `packages/robots/main.js` from `packages/robots/src/` (`node packages/robots/src/build.mjs`; a story package
   since v185).
-  `stories/design.js` (the design room, parked since v217, out of the app; the file itself dropped on 3 December 2026) likewise from `tools/design/`
-  (`node tools/design/build.mjs`), its models and cards from the packages' `minis.js`, built from their `src/minis.js`
+  `stories/design.js` (the design room, parked since v217, out of the app; the file itself dropped on 3 December 2026, its
+  sources `tools/design/` on 7 December 2026) was built likewise, its models and cards from the packages' `minis.js`, built from their `src/minis.js`
   and `src/props.json` (`node tools/lowpoly/build.mjs`; every miniature under 1,200 triangles, its `tris` exact).
   `packages/endo/main.js` likewise from `packages/endo/src/` (`node packages/endo/src/build.mjs`; data
   from the authors' files via `packages/endo/src/data/gen_data.py`, which are not in the

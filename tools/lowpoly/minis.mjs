@@ -1,6 +1,6 @@
 // The miniatures' build parts (tools/packages/SPEC.md, "Miniatures"), shared by tools/lowpoly/build.mjs (it writes
-// lowpoly.js and every package's minis.js), tools/packages/check.mjs (a package's rules) and tools/design/build.mjs (the
-// shell's own cards). No three.js is needed to list a file's miniatures (their build runs only when asked); measure()
+// lowpoly.js and every package's minis.js), tools/packages/check.mjs (a package's rules); tools/design/build.mjs (the
+// shell's own cards) read them too until the design room was deleted on 7 December 2026. No three.js is needed to list a file's miniatures (their build runs only when asked); measure()
 // loads the app's three.min.js into a sandbox and builds each one to count its triangles.
 import fs from 'fs';
 import path from 'path';
@@ -61,8 +61,8 @@ export function problems(M, prefix) {
 }
 
 // ---------------------------------------------------------------- the cards --
-// What the design room's card of a miniature shows (tools/design/SPEC.md), from the catalogue (props.json: the shell's
-// tools/design/props.json, a package's src/props.json): its set's entry, or a hand-written story's; a miniature with
+// What the design room's card of a miniature shows (the room was deleted on 7 December 2026; the cards stay in the built
+// files), from the catalogue (props.json: the shell's tools/lowpoly/props.json, a package's src/props.json): its set's entry, or a hand-written story's; a miniature with
 // neither gets a short card of its own name and shows.
 const one = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 // at most n characters, cut at a word
@@ -101,7 +101,7 @@ export function catalogue(root) {
     if (o.handwritten) cat.handwritten.push(o.handwritten);
   };
   const read = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { if (fs.existsSync(f)) throw new Error(`${path.relative(root, f)} is not JSON: ${e.message}`); return null; } };
-  add(read(path.join(root, 'tools/design/props.json')));
+  add(read(path.join(root, 'tools/lowpoly/props.json')));
   for (const k of packageKeys(root)) add(read(path.join(root, 'packages', k, 'src/props.json')));
   return cat;
 }

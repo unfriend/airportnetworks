@@ -1,7 +1,7 @@
 // The shell's own miniatures (lowpoly.js): the station icon of the page that is not a story (the studio's stage) and of
-// the shell's own circles (All stories, Back to the lobby: shared.js's KINDS). Not props: the design room's table leaves
-// them out (tools/design/build.mjs, ICONS). The design room's own icon, design.table, went with the room when it was
-// parked (v217): it is in this file at v216 (tools/design/README.md). Built with tools/lowpoly/kit-b.js
+// the shell's own circles (All stories, Back to the lobby: shared.js's KINDS). Not props: the design room's table left
+// them out (its build's ICONS). The design room's own icon, design.table, went with the room when it was parked (v217):
+// it is in this file at v216; the room's sources were deleted on 7 December 2026 (git history keeps them). Built with tools/lowpoly/kit-b.js
 // into lowpoly.js by node tools/lowpoly/build.mjs; a story's miniatures are its package's (packages/<key>/src/minis.js).
 // kit: b
   // ================================================================== the studio (its station icon, not a prop)

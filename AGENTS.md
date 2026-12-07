@@ -45,8 +45,8 @@ and its authors: `docs/agents/stories.md` and `docs/data-and-permissions.md`.
 
 Besides the stories there is one page that is not a story (`STORY_EXTRA` in `stories/list.js`, on no Stories
 screen): the studio (`stories/studio.js`, `#studio`: the owner's own models, trigger cubes and sounds placed
-life size in the room, served and saved by the relay). The design room (`tools/design/`) is parked since v217:
-its sources stay, the app does not offer it.
+life size in the room, served and saved by the relay). The design room (`tools/design/`, parked since v217) was
+deleted on 7 December 2026 (the owner's word); git history keeps it.
 
 ## Layout
 

@@ -512,8 +512,8 @@ from them, in gene number order). `src/sets/psides.js` (`PSIDES`) decodes it ove
   their verdicts' colours; listed apart, a disk per space (the nucleoplasm and cytosol parts facing each other across
   the envelope) and an amber (one gate) or red (no way) tie between. The mitochondria's gap is space 9 (judged, with
   its gates) and drawn between the two skins.
-- **The voice**: at v205 not made on the cloud machine (no Kokoro): the v204 recording (old words) is kept unserved as
-  `src/narration-v204-old.mp3`, and the story ran on subtitles with a table laid out by `narrate.mjs --dry` on
+- **The voice**: at v205 not made on the cloud machine (no Kokoro): the v204 recording (old words) was kept unserved as
+  `src/narration-v204-old.mp3` (deleted on 7 December 2026), and the story ran on subtitles with a table laid out by `narrate.mjs --dry` on
   estimated durations. Since v210 `audio/narration.mp3` is a new synthetic recording of the v205 words (15 min 8 s, the
   real timings; `story.json` `len` 15:08); still unheard by the owner until played.
 

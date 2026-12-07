@@ -9,14 +9,14 @@
 - 203: Shared rooms (1.2 KB)
 - 217: Miniatures (v190) (1.3 KB)
 - 231: The rules a package keeps (0.4 KB)
-- 238: The app's own stories as packages (v185) (3.8 KB)
-- 275: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.2 KB)
-- 354: Writing one (12.8 KB)
-  - 365: The template (`tools/packages/template/`) (3.6 KB)
-  - 403: The example (`packages/hello/`) (2.5 KB)
-  - 432: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 455: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 484: Checking one (`tools/packages/check.mjs`) (0.5 KB)
+- 238: The app's own stories as packages (v185) (3.9 KB)
+- 276: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.2 KB)
+- 355: Writing one (12.8 KB)
+  - 366: The template (`tools/packages/template/`) (3.6 KB)
+  - 404: The example (`packages/hello/`) (2.5 KB)
+  - 433: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 456: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 485: Checking one (`tools/packages/check.mjs`) (0.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -248,12 +248,13 @@ The plan and its decided route: `docs/packages-migration.md`. What is in place:
 - `tools/release.mjs` wrote `packages: { <key>: { fp, needs } }` into `version.json` for the moved ones until 4 December
   2026 (no page read it: an older shell refuses a package by the index's `needs`, `HOST.packages`); it accepts an empty
   `STORY_LIST` and runs the scan's `--check` in its own. `tools/engine/all.mjs` builds them too.
-- **Moving one** (a record since v263: every story has moved and the tool is no longer run): `node tools/packages/move.mjs <key> [--needs <n>] [--dry]` (a built story; the tree clean): `git mv`
+- **Moving one** (a record: every story has moved; the one-off script, `tools/packages/move.mjs`, was deleted on 7
+  December 2026, git history keeps it). It took a built story (`<key> [--needs <n>] [--dry]`, the tree clean): `git mv`
   of `tools/<key>/` to `packages/<key>/src/` and of `stories/<key>.js` to `packages/<key>/main.js`, its build patched
   (parts and shared sources from `tools/`, the target), its narration(s) to `packages/<key>/audio/narration[-<lang>].mp3`
   with `narrationFile()` through `HOST.pkgUrl`, `story.json` from its list entry, a `README.md`, its entry out of
-  `stories/list.js`, `.gitignore`'s and `props.json`'s paths; then it builds, compares the new `main.js` with the old
-  built file (only the lines naming the narration or the folders may differ) and runs the scan and the design room's
+  `stories/list.js`, `.gitignore`'s and `props.json`'s paths; then it built, compared the new `main.js` with the old
+  built file (only the lines naming the narration or the folders could differ) and ran the scan and the design room's
   build. Then by hand: the `VERSION` bump and the release, `node tools/narration.mjs <url>`, the story's docs.
 - **Its readers** (v187): when a story whose sources others read moves (lbi: body, tissue, web; micro: organs; nmd:
   motor and data; topo: look), every other source folder whose `build.mjs` or `harness.html` reads it by path follows:

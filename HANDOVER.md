@@ -130,7 +130,8 @@ Where a line says "last recorded", the state may have changed since. Each entry'
 4. The knee trackers' place in the tracker guide (on the thigh just above the knee: an assumption, `KNEE` in
    `tools/studio/tracker-guide/parts.js`); the other places are the owner's.
 5. Recordings unheard: Back into the cell's new voice (15:08, the longest story: trim if too long; JAK2 is spelt out and BiP
-   read "bye pee"; the old one is kept as `packages/ppicell/src/narration-v204-old.mp3` until then), the exposome story's
+   read "bye pee"; the old v204 recording, `packages/ppicell/src/narration-v204-old.mp3`, was deleted on 7 December
+   2026, the owner's word: git history keeps it), the exposome story's
    voice (9:48) and its sound cues; the CDK5 story's voice. Nothing of the exposome story has been in a headset or a shared
    room (v212's `whatsnew.json`).
 6. Every device in a room must be on one release (FORMAT went 55 to 59 from v196 to v208); the main relay gets the shared
@@ -531,7 +532,7 @@ one review round); building the tour with the strongest model throughout took ab
 - The shell: `index.html`, `shared.js` (shared rooms, the menu, the trackers), `sfx.js`, `sw.js`, and three modules loaded on demand, `occlusion.js`, `ships.js` and `notes.js` (`docs/agents/shell.md`, "The shell's modules on demand").
 - `packages/`: one folder a story (v187: all of them), `packages/<key>/main.js` built from `packages/<key>/src/` (every
   story since December 2026), its narration `packages/<key>/audio/narration.mp3`; each `story.json`'s `order` their order (the index's, written by the scan).
-- `stories/`: the studio (`studio.js` and its two parts `studio-convert.js` and `studio-edit.js`, built from `tools/studio/`) and `list.js` (by hand; it lists only the studio). The design room is parked since v217: out of the app, its sources kept in `tools/design/` (its built file `stories/design.js` was dropped on 3 December 2026; `node tools/design/build.mjs` writes it again).
+- `stories/`: the studio (`studio.js` and its two parts `studio-convert.js` and `studio-edit.js`, built from `tools/studio/`) and `list.js` (by hand; it lists only the studio). The design room was parked at v217 (out of the app) and deleted on 7 December 2026, the owner's word: its built file `stories/design.js` went on 3 December 2026, its sources `tools/design/` then (git history keeps them; its catalogue `props.json` moved to `tools/lowpoly/`).
 - `tools/`: the shared engine (`tools/engine/`), `tools/packages/` (the packages' contract, scan and checks); `tools/studio/` (the studio, its test scenes), `tools/trackers/`
   (the bridge and the fake), `tools/voice/` (the narrations), `tools/lowpoly/` (the miniatures' kits and build; each story's miniatures are in its package since v190); the test scripts.
 - `relay/`: the server (rooms, scenes, R2, trackers), its tests and Dockerfile.

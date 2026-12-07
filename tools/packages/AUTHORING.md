@@ -695,8 +695,9 @@ every word of the address). Your set sees what it sees in the story: its own nam
 drawn after it (ppicell's walls read the cell: `cell,walls --p cell_a:0`). What the harness cannot draw: a set that
 reads a name your engine files declare themselves rather than take as a part (airports' globe reads `AM`, proteins' and
 spatial's cells `CM`, made in their own `e2_scene.js`), and the dive's sets, which only its chain (`diveApply`) places
-and shows: keep such a name in a set file or use the story's own harness. The stories' own harnesses
-(`packages/<key>/src/harness.html`) stay; a new story needs none.
+and shows: keep such a name in a set file or use the story's own harness. Only dive, flock, pass, tutorial and zoom keep
+one of their own (`packages/<key>/src/harness.html`); the other stories' were deleted on 7 December 2026, and a new
+story needs none.
 
 **The smoke test** is the maintainers'. It runs before `main` moves; a package has no block of its own (hello is covered
 by `check.mjs --load`, `docs/agents/testing.md`).

@@ -19,7 +19,7 @@ node packages/nmd/src/build.mjs --full <file> # the whole program the shell puts
 | `engine/e1_head.js` ... `e7_app.js` | the story engine, adapted from the tour: chapters and text (`e3_story.js`), explore mode (`e4_explore.js`), headset code (`e5_xr.js`, shared with the other stories), headset panels (`e6_panels.js`), narration and frame loop (`e7_app.js`) |
 | `SPEC.md` | what each set must do; read with `packages/lbi/src/SPEC.md` |
 | `build.mjs` | the assembler |
-| `harness.html`, `shot.mjs` | render one set alone, take screenshots (run `shot.mjs` from this folder; shots go to `shots/`, ignored by git) |
+| (none) | one set alone: `node tools/engine/shot.mjs nmd <set>` (shots go to `shots/`, ignored by git; the story's own `harness.html` and `shot.mjs` were deleted on 7 December 2026) |
 | `sweep.mjs` | screenshots of the whole story at chosen story seconds, from one page load (`node sweep.mjs <prefix> "6,46,300"`) |
 
 When the authors send more data (the other layers' links, their own z-scores, endotype names), add it to

@@ -29,7 +29,7 @@ python -I packages/soil/src/data/gen_data.py <folder with Soil_ASVs.csv, ASV_Ide
 | `engine/e1_head.js` ... `e7_app.js` | the story engine, copied from the tissue topology story's (its shared lines kept identical: diff them against `packages/topo/src/engine/` when either changes). The story's own parts: the hop from Vienna to Japan (`e2_scene.js`); the eight chapters, their text from `SOIL_DATA` (`FACTS`), keys, cameras and the pace (`NARRATION_SYNC`, from `tools/pace.mjs`) in `e3_story.js`; explore's tabs Field, Nitrogen, Microbes, Network and Scenes, the shared state and picking in `e4_explore.js`; their headset twins in `e6_panels.js`; explore's start and the links (`#soil&explore&tab=network&mod=3&rho=0.7`, `&split=line`, `&kind=215`, `&plot=1`, `&shuffle`) in `e7_app.js` |
 | `SPEC.md` | what the data, the sets and the engine must do (with the owner's decisions); read with `packages/lbi/src/SPEC.md` |
 | `build.mjs` | the assembler |
-| `harness.html`, `shot.mjs`, `sweep.mjs` | one set alone (`cam=` a view by name or six numbers; `&with=<set>` adds a second set; the data, its decoders, both looks and the globe always loaded), its screenshots, and screenshots of the whole story (`SHOTS=<dir>` and `PORT=<port>` for both tools) |
+| `sweep.mjs` | screenshots of the whole story (`SHOTS=<dir>` and `PORT=<port>`); one set alone: `node tools/engine/shot.mjs soil <set>[,<set>] [--cam view]` (the story's own `harness.html` and `shot.mjs` were deleted on 7 December 2026) |
 
 What is real, read off and illustrative: the field measures, the microbes and the network are the trial's data; the day-70
 chlorophyll, the N2O incubation curves and the qPCR counts are read off the slides (approximate); the soil block, the

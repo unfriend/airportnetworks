@@ -13,7 +13,8 @@ file, the detail file says what is current.
 
 The longer retellings that were moved out of the detail files, word for word, are in `docs/history/<file>.md` (`testing.md`, `shell.md`,
 `shared-rooms.md`, `studio-spec.md`, `specs/cdk5-superseded.md`); finished plans, session records and reviews are in
-`docs/history/plans/`, `sessions/`, `audit-2026-11/`, `dive-look/` and `stories-screen/`; `docs/agents/layout.md` lists them.
+`docs/history/plans/`, `sessions/`, `audit-2026-11/`, `dive-look/` and `stories-screen/`, the multiview experiment's
+numbers in `multiview-2026-12.md`; `docs/agents/layout.md` lists them.
 
 ## The shell (moved out of AGENTS.md, now docs/agents/shell.md)
 
@@ -143,7 +144,7 @@ The longer retellings that were moved out of the detail files, word for word, ar
   list, and `tools/collab.mjs` leaves out the rounds of stories no longer listed. Removing one of our stories is now its
   entry in `stories/list.js`, its files, the design room's props, the steps that test it by name, and a release.
 - v185 to v187 (the owner, 23 November 2026: every story a story package "like the new ppicell"): the stories moved
-  into `packages/<key>/` one commit each (`tools/packages/move.mjs`), the three hand-written ones wrapped as they were
+  into `packages/<key>/` one commit each (`tools/packages/move.mjs`, a one-off script deleted on 7 December 2026), the three hand-written ones wrapped as they were
   (v187), `STORY_LIST` left empty. v187's update test found a new page given the browser's old `stories/list.js` (ten
   minutes on GitHub Pages; a reload's memory cache), which named stories that had moved: `index.html` now loads it as
   `stories/list.js?v=<its fingerprint>`, stamped by `tools/release.mjs` like the shell's release. Shared sets stay with
@@ -835,8 +836,11 @@ narration heard from out of the circle, the locks and the People toggle in use.
 - v136, few draws: the sweep found 235 draws an eye and 5.4 ms of script a frame, a mesh per material of every miniature.
 - v217, parked: the owner, 26 November 2026: "remove the whole design room for now". Out of the app (no `STORY_EXTRA`
   entry, not precached or served, not built by `tools/engine/all.mjs`, its tests gone), its sources kept in `tools/design/`
-  (its `README.md` says how to bring it back). `FORMAT` unchanged: no key or `state()` changed shape, only a station kind
+  (its `README.md` said how to bring it back). `FORMAT` unchanged: no key or `state()` changed shape, only a station kind
   stopped being offered; an old room's design station shows as *Not on this device*.
+- Deleted on 7 December 2026 (the owner, that day: "delete the duplicate engine files and other stuff that can be
+  deleted", the list confirmed): `tools/design/` (its engine files were old copies of the shared parts), the relay's
+  `PARKED` guard and its test; the catalogue `props.json` moved to `tools/lowpoly/`. Git history keeps the rest.
 
 ## The studio (moved out of AGENTS.md, now docs/agents/studio.md)
 
@@ -868,8 +872,8 @@ narration heard from out of the circle, the locks and the People toggle in use.
   (r170, r187). So r128 stays until there is a reason worth a pass over all sixteen stories, the design room and the
   studio.
 - "why are we using that old three.js version, wouldnt use a newer one get us a lot of performance improvements?" (the
-  owner, 1 December 2026). Measured on the Quest 3 with one test scene (`bench/exp/multiview/`, its `README.md` has the
-  table): at a story's size (17 objects) r128 and r187's `WebGLRenderer` cost the same script (0.87 and 0.86 ms a frame);
+  owner, 1 December 2026). Measured on the Quest 3 with one test scene (`bench/exp/multiview/`, deleted on 7 December 2026;
+  the table is in `docs/history/multiview-2026-12.md`): at a story's size (17 objects) r128 and r187's `WebGLRenderer` cost the same script (0.87 and 0.86 ms a frame);
   with 200 more objects r187 needs about 40 % less an object (2.51 against 3.65 ms), since it loops eye by eye. Multiview
   exists only in r187's `WebGPURenderer` (on WebGL 2), which cannot run `ShaderMaterial` or `onBeforeCompile` (24 and 4
   files here); it engaged on Quest Browser 157 and halved the draws, but its script was no better than r187's ordinary

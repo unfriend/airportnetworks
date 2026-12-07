@@ -21,7 +21,7 @@ editing, which improved over four rounds (v254 to v258) but is limited by its ba
 | v251 | The bench page asks again by itself after the relay restarts (every fetch has a deadline; a watchdog after 90 s, counted as `deaf`); the trace's name list and discovery of unlisted names; the v250 review's leftovers | `docs/agents/shell.md` ("The loop never goes deaf"), SPEC 27 and 31 |
 | v252, v253 | A slightly cheaper headset frame: `shared.js`'s tick without garbage, the engine's pointer with kept arrays, hidden cards not ticked; `HOST.collab.prf()` times the tick's steps | `docs/agents/shared-rooms.md` ("The headset tick and its profile"), `docs/agents/stories.md` |
 | (helper only) | The trace says CPU time beside wall time, what runs inside the largest name, and which calls the main thread blocks in and when in the frame; about 880 Chromium names | SPEC 27.2 to 27.4, 31.4 |
-| (experiment) | `bench/exp/multiview/`: one scene on three.js r128, r187 and r187 with multiview, measured on the Quest | its `README.md` |
+| (experiment) | `bench/exp/multiview/`: one scene on three.js r128, r187 and r187 with multiview, measured on the Quest (deleted on 7 December 2026) | `docs/history/multiview-2026-12.md` |
 | v254 to v258 | The studio's editing: no shader compiled on a hover or selection change, labels kept on a fixed texture, text widths and wraps remembered, only the pane sent on a selection; the pane in two parts tried (v256) and taken out (v258) | `docs/agents/studio.md`, "Frame time while editing" |
 
 ## What the Quest 3 showed (the numbers to trust)
@@ -44,7 +44,7 @@ All on the owner's Quest 3 (Quest Browser 157, immersive AR, 120 Hz, 8.33 ms a f
   `ShaderMaterial` or `onBeforeCompile` (24 and 4 files here); it engaged on the Quest and halved the draws, but its
   script was no better and the GPU's load did not change. **Decided: no multiview, no upgrade for speed; r128 stays
   until a story is bound by hundreds of objects or needs a newer feature.** (`docs/history.md`, "Texture size, compressed
-  textures and three.js r128"; `bench/exp/multiview/README.md` has the table.)
+  textures and three.js r128"; `docs/history/multiview-2026-12.md` has the table.)
 - **The studio's editing (bliss-xp).** v241: 88 to 92 frames a second while editing. Now nearly 120, with frames missed
   when the hover or the selection changes. Missed in 10 s, fixed view, v253 then v258 (twice): one item selected 25, then
   13 and 5; an item selected each second about 52, then 37 and 27; the ray sweeping items 60, then 37 and 18; viewing 0.
@@ -100,7 +100,8 @@ prints the commands.
    (`LBLX.mip = true` in `tools/studio/engine/e8_xr.js` brings them back).
 4. The phone on adb: `node tools/bench/adb/adb.mjs check --phone --browser com.chrome.beta`, then SPEC 30.2 step 9; and
    whether Chrome Beta is acceptable. Nothing of the phone has run on a real phone.
-5. Whether to keep `bench/exp/multiview/` (4.5 MB, three.js r187 vendored for the experiment; the app loads none of it).
+5. Settled: `bench/exp/multiview/` and its test were deleted on 7 December 2026 (the owner's word); the table is in
+   `docs/history/multiview-2026-12.md`.
 6. Optional: ffmpeg on the owner's PATH, so a screen recording also leaves a still.
 
 **Before `main` moves** (nothing from v136 on is on `main`)
@@ -144,7 +145,7 @@ prints the commands.
 | The bench, the loop, the adb helper, what each trace showed | `tools/bench/SPEC.md` (21 to 31; 31.4 the Quest's traces), `tools/bench/adb/README.md` |
 | Where a headset frame goes; no story bound by objects | `docs/agents/stories.md`, "Frame time in a headset" |
 | The studio's editing, the four rounds, the rules | `docs/agents/studio.md`, "Frame time while editing" |
-| The three.js decision | `docs/history.md`, "Texture size, compressed textures and three.js r128"; `bench/exp/multiview/README.md` |
+| The three.js decision | `docs/history.md`, "Texture size, compressed textures and three.js r128"; `docs/history/multiview-2026-12.md` |
 | `shared.js`'s tick and its profile | `docs/agents/shared-rooms.md` |
 | What each release brought and what is untested | `whatsnew/networks-v250.json` to `networks-v258.json` |
 | The rules for an agent on this machine | `CLAUDE.md` |

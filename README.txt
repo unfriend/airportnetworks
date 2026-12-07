@@ -125,10 +125,10 @@ screen with no story. Since v268 the shell draws that screen itself (home.js, bu
 from tools/home/); the landing package was removed in v292, and every package says
 "needs": 270.
 
-The design room (a table with a small model of every prop of the stories) is
-put away for now (v217): it is no longer in the app; its sources stay in
-tools/design/. In a shared room, over every circle its story's small model
-turns, so circles tell apart.
+The design room (a table with a small model of every prop of the stories) was
+put away in v217 and deleted on 7 December 2026 (git history keeps it). In a
+shared room, over every circle its story's small model turns, so circles tell
+apart.
 
 The studio (#studio, stories/studio.js; not on the Stories screen either) is
 for your own scenes: your models (textured, some animated), placed life size
@@ -1115,8 +1115,7 @@ sources of Network theory: node packages/airports/src/build.mjs writes its main.
 is pasted by the pass story and the exposome too), packages/flock/src/ (sources of the flock; node packages/flock/src/build.mjs
 writes packages/flock/main.js), packages/robots/src/ (sources of the robot gang,
 a story package: node packages/robots/src/build.mjs writes packages/robots/main.js), packages/tutorial/src/ (sources of the tutorial; node
-packages/tutorial/src/build.mjs writes packages/tutorial/main.js, node packages/tutorial/src/test-script.mjs checks the guide's script), tools/design/ (sources of the design room, parked since v217; node
-tools/design/build.mjs writes stories/design.js again; the file is not in the repository), tools/studio/ (sources of the studio; node tools/studio/build.mjs
+packages/tutorial/src/build.mjs writes packages/tutorial/main.js, node packages/tutorial/src/test-script.mjs checks the guide's script), tools/studio/ (sources of the studio; node tools/studio/build.mjs
 writes stories/studio.js; its README is the formats guide), tools/lowpoly/ (the miniatures' kits; node tools/lowpoly/build.mjs writes
 lowpoly.js, the shell's own miniatures, and each package's minis.js from its src/minis.js: the miniatures the stations'
 icons use), tools/voice/ (a

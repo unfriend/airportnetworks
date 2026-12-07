@@ -24,7 +24,7 @@ node packages/mutation/src/build.mjs --check  # exits 1 if out of date
 | `engine/e1_head.js` ... `e7_app.js` | the story engine, adapted from the qubits story's (its shared lines kept identical): the chapters and their text (`e3_story.js`, with `FACTS` from `MMATH` and `MUT_DATA`), explore's Letters, Rule, Tree, Stem and Scenes tabs (`e4_explore.js`, canvas twins in `e6_panels.js`) |
 | `SPEC.md` | what the sets, the maths and the engine must do (with the author's answers and the owner's rules); read with `packages/lbi/src/SPEC.md` |
 | `build.mjs` | the assembler |
-| `harness.html`, `shot.mjs`, `sweep.mjs` | one set alone (`cam=` a view by name or six numbers; `&with=<set>` adds a second set; the maths, data and look always loaded), its screenshots, and screenshots of the whole story (`SHOTS=<dir>` and `PORT=<port>` for both tools) |
+| `sweep.mjs` | screenshots of the whole story (`SHOTS=<dir>` and `PORT=<port>`); one set alone: `node tools/engine/shot.mjs mutation <set>[,<set>] [--cam view]` (the story's own `harness.html` and `shot.mjs` were deleted on 7 December 2026) |
 
 Explore hashes: `#mutation&t=100`, `#mutation&explore&tab=letters&mix=G` (or `mix=rule&time=0.45&reads=100`),
 `#mutation&explore&tab=rule&model=even&start=C&time=0.8`, `#mutation&explore&tab=rule&view=steps&parent=T`,

@@ -50,9 +50,9 @@ Decisions (the owner's and the author's, 28 Oct 2026):
 
 **The rules for sets are the tour's**: `packages/lbi/src/SPEC.md` from the top down to "Palette and look", and
 `tools/engine/kit.js`, with these differences (as the mutation story's, `packages/mutation/src/SPEC.md`):
-- Set files live in `packages/topo/src/sets/`; the harness is `packages/topo/src/harness.html` (`?set=<name>&p=k:v,...&t=..&
-  cam=<view or six numbers>&anim=1&with=<second set>`) and the screenshot tool `packages/topo/src/shot.mjs` (run it from
-  `packages/topo/src`; `SHOTS=<dir>` and `PORT=<port>`). The harness loads `TOPO_DATA`, `TLOOK` (and the body set and
+- Set files live in `packages/topo/src/sets/`; a set alone is drawn by the shared harness,
+  `node tools/engine/shot.mjs topo <set>[,<second set>] [--p k:v,...] [--t s] [--cam view] [--anim s]` (the story's own
+  `harness.html` and `shot.mjs` were deleted on 7 December 2026). The harness loads `TOPO_DATA`, `TLOOK` (and the body set and
   `ORGAN3D` where a set needs them) before the set.
 - Shared globals before the sets (the build pastes them inside the story's closure in this order): `TOPO_DATA`
   (`sets/data.js`, generated), `TDATA` (`sets/tdata.js`: the decoders and lookups below, no science), `TLOOK`
@@ -347,8 +347,8 @@ anything per device; `apply(state())` gives `state()` back; the shell's `FORMAT`
 
 ## Testing
 
-- `node packages/topo/src/build.mjs --check`; a set alone: `node shot.mjs <set> "<query>|..." <prefix> 640 400` from
-  `packages/topo/src` (serve the repository root); the story: `sweep.mjs`, then the smoke test (once the story is in
+- `node packages/topo/src/build.mjs --check`; a set alone: `node tools/engine/shot.mjs topo <set> [--p k:v,...] [--cam view]`
+  (640 x 400); the story: `sweep.mjs`, then the smoke test (once the story is in
   `HOST.list` and the smoke test knows it).
 - `node packages/topo/src/test-data.mjs`: `TDATA` decodes `TOPO_DATA` and its lookups give the poster's numbers (the patch's
   counts at the snapshots, the window shares 2.73 and 4.65 and the gap 7.04 summed from the fine shares, 62/4/10/47 from

@@ -309,7 +309,7 @@ Order: S0 and S1 can start now. Do S0 before taking a colleague's story. Then S2
 - stories.mjs:29;
 - scan.mjs:112-120;
 - smoke.mjs:75, :15536 and :20773;
-- move.mjs:55 and :79;
+- move.mjs:55 and :79 (the script was deleted on 7 December 2026);
 - update.mjs:213, keeping order.json as a fallback for an old tree, and :118-122 (it reads `v.packages`).
 
 Put `order` on a line of its own, because narrate.mjs writes `len` into the same file.

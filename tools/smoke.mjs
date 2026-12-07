@@ -2561,7 +2561,7 @@ if (runs('home')) {
     if (out.length) errors.push(...out.map(o => 'home: open frame: ' + o));
   });
 }
-// The design room is parked since v217 (tools/design/README.md; the owner, 26 November 2026): not in STORY_EXTRA, no card,
+// The design room was parked at v217 (the owner, 26 November 2026) and its sources deleted on 7 December 2026: not in STORY_EXTRA, no card,
 // and #design, HOST.go('design') and HOST.start('design') behave as any key this device does not know (nothing starts)
 if (inGroup('parked')) await step('parked: the design room is not offered, and asking for it starts nothing', async () => {
   const r = await page.evaluate(async () => {

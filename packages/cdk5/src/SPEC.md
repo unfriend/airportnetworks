@@ -56,7 +56,7 @@ the v189 brief (`docs/history/specs/cdk5-superseded.md`) wherever they differ (t
   with PLXNB1's first two domains (3OL2) and a Tau filament (5O3L), beside the centre, its line to CDK5 the
   interactome's link (Tau, MAPT, is a partner of CDK5, not in the Alzheimer's pathway's list). One scale a scene. Until
   then nine surface models from `src/models.json` (`tools/mol/build.py`, `packages/cdk5/models/`, also 1ZCM, 1BND, 1HCF,
-  7XI3), not to scale; those files stay, unread.
+  7XI3), not to scale; those files and `src/models.json` were deleted on 7 December 2026 (the owner's word).
 - **Decided wording**: calpain cuts p35, not CDK5 (the owner answered C2); scene 7 names no mechanism for CDK5's move
   (asked of the author: `docs/questions-for-authors.md`); the NPAS4 scene's tie to the body's clock is "reported, not
   shown here".
@@ -87,8 +87,8 @@ wherever they differ; `packages/cdk5/src/README.md` and `docs/agents/stories.md`
   drawn as a lit sphere with its true depth), "fine" = about one ball per 5 residues (the crowd: about 25). "Cut the
   uncertainties" = residues with AlphaFold's pLDDT below 70 are not drawn, then runs shorter than 10 residues; a protein
   left with under 30 residues is one plain ball the size of a compact chain of its length; no threads or faint balls for
-  the cut parts. The nine surface models at the centre are replaced (no `.mol` read any more; the files and `tools/mol`
-  stay, unreferenced). Experimental coordinates kept where the story needs them: CDK5 with p25 (1H4L, their crystal's
+  the cut parts. The nine surface models at the centre are replaced (no `.mol` read any more; `tools/mol` stays, the
+  story's files were deleted on 7 December 2026). Experimental coordinates kept where the story needs them: CDK5 with p25 (1H4L, their crystal's
   docking, the cut), SEMA4D with PLXNB1 (3OL2), Tau's filament (5O3L); every other protein AlphaFold DB v6 (calpain-1,
   BDNF, NTRK2, NPAS4 now whole predicted human chains, not cut-out domains; NPAS4 human, no longer mouse).
 - **Counts** (`CDK5_BALLS.totals`): 325 proteins asked and matched (311 by UniProt's gene name, 9 by hand: ARNTL,
@@ -116,7 +116,7 @@ wherever they differ; `packages/cdk5/src/README.md` and `docs/agents/stories.md`
 ### Counted and estimated (25 November 2026; the owner: "count the nodes and estimate the filesize / total triangle count, do not start yet, wait for my go")
 
 Nothing is built. Counted from `CDATA.pathways` (the members) and the scenes; lengths from UniProt (reviewed human
-entries, by gene name); sizes scaled from this story's nine models (`models/*.mol`: about 13.4 bytes a triangle over
+entries, by gene name); sizes scaled from this story's nine models (`models/*.mol`, deleted on 7 December 2026: about 13.4 bytes a triangle over
 their three levels, 800 to 1,400 triangles at the coarsest).
 
 | Subnetwork | Proteins | Drawn in its scene | Triangles, coarsest level | Size |

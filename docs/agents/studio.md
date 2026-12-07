@@ -2720,7 +2720,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   room glide there in 0.25 s unless carried here (the carry wins until let go); one effect, `beh`, a behaviour's driver's
   samples ("Behaviours" above); `view()` null; `place` and
   `panel` as the design room's (only the panel moves). Its station's icon is its own miniature, `studio.stage`
-  (skipped by `tools/design/build.mjs`: not a prop).
+  (the design room's build skipped it: not a prop).
   - Also from the v165 contract (`docs/history/studio-spec.md`, moved from `tools/studio/SPEC.md`):
     - A scene emptied at a station by hand and left unsaved comes back as saved for a device that arrives later (its state then holds no item): Save the empty scene to keep it so.
 

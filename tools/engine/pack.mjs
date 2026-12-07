@@ -47,7 +47,8 @@ export function drift() {
   // (kitText's two replaces, as its source has them, are in every build that reads kit.js)
   const calls = kitText.toString().split('.replace(').slice(1).map(c => '.replace(' + c.split('\n')[0].replace(/[;\s]*$/, ''));
   // (every build that reads the kit, however it names the path: 'kit.js', '../engine/kit.js', path.join(..., 'kit.js');
-  // a story's, the template's and each tools/<dir>/build.mjs (the studio, the parked design room). Until v283 only a quoted
+  // a story's, the template's and each tools/<dir>/build.mjs (the studio; the design room's until it was deleted, 7
+  // December 2026). Until v283 only a quoted
   // 'kit.js' was seen, so lbi's '../engine/kit.js' under a head comment of its own went unnoticed.)
   const builds = fs.readdirSync(path.join(root, 'packages')).map(k => path.join(root, 'packages', k, 'src', 'build.mjs'))
     .concat(path.join(root, 'tools', 'packages', 'template', 'build.mjs'))

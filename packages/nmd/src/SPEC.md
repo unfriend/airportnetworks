@@ -15,8 +15,9 @@ explore mode, on desktop, phones and in VR/AR headsets (Meta Quest Browser). Be 
 "Palette and look", and `tools/engine/kit.js`. Everything there holds here (runtime, code style, pure `update`,
 exports, labels, controls, camera views, performance budget, harness, palette), with these differences:
 
-- Your set files live in `packages/nmd/src/sets/`, the harness is `packages/nmd/src/harness.html` (same query syntax) and the
-  screenshot tool is `packages/nmd/src/shot.mjs` (run it from `packages/nmd/src`; shots go to `packages/nmd/src/shots/`).
+- Your set files live in `packages/nmd/src/sets/`; a set alone is drawn by the shared harness,
+  `node tools/engine/shot.mjs nmd <set> [--cam view] [--p name:value,...]` (shots go to `packages/nmd/src/shots/`; the
+  story's own `harness.html` and `shot.mjs` were deleted on 7 December 2026).
 - The real data of the analysis is the global constant `NMD_DATA` (file `packages/nmd/src/sets/data.js`, made by
   `packages/nmd/src/data/gen_data.mjs`; never edit it by hand). It is loaded before the sets, in the harness and in the
   story. Its header comment documents every field. Decode it once per set (base64 to typed arrays).

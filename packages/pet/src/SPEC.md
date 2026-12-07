@@ -50,9 +50,9 @@ Card: kick "Whole-body PET", title **One scan, one system**, tagline "the body a
 "Palette and look", and `tools/engine/kit.js`. Everything there holds here (runtime, code style, pure `update`, exports,
 labels, controls, camera views, performance budget, harness, palette), with these differences:
 
-- Your set files live in `packages/pet/src/sets/`, the harness is `packages/pet/src/harness.html` (same query syntax) and the
-  screenshot tool is `packages/pet/src/shot.mjs` (run it from `packages/pet/src`; shots go to `packages/pet/src/shots/`, ignored by git).
-  Serve the repository root on port 8123 first (`python3 -m http.server 8123` from the root; check first whether
+- Your set files live in `packages/pet/src/sets/`; a set alone is drawn by the shared harness,
+  `node tools/engine/shot.mjs pet <set> [--cam view] [--p name:value,...]` (shots go to `packages/pet/src/shots/`, ignored by git;
+  the story's own `harness.html` and `shot.mjs` were deleted on 7 December 2026). For `sweep.mjs` serve the repository root on port 8123 first (`python3 -m http.server 8123` from the root; check first whether
   one is already running: `curl -sI http://127.0.0.1:8123/ | head -1`). Playwright: `node_modules` is linked into the
   repository root, so the tools find it.
 - The data is the global constant `PET_DATA` (`packages/pet/src/sets/data.js`, made by `node packages/pet/src/data/gen_data.mjs`
@@ -60,7 +60,7 @@ labels, controls, camera views, performance budget, harness, palette), with thes
   every field. It may be regenerated while you work (refined figure readings), with the same shape.
 - The organ icons are the global `PET_ICONS` (`packages/pet/src/sets/icons.js`, see "Organ icons"); the harness loads it.
 - The tour's PET body set (`packages/lbi/src/sets/body.js`, manifest `packages/lbi/src/sets/body.md`) is used unchanged: never
-  edit it. The harness always loads it (`harness.html?set=body` shows it alone), so a set may also make its own
+  edit it. The harness always loads it (`node tools/engine/shot.mjs pet body` shows it alone), so a set may also make its own
   instance with `SETS.body(K)` (it returns `{ group, params, update, setAlpha, ... }`: add its group as a child,
   drive its params in your `update`, call its `setAlpha`).
 - No patient data anywhere: everything shown is the paper's printed numbers, values read off its figures and the

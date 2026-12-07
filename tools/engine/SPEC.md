@@ -319,8 +319,8 @@ initKeys initPlay`), pinned in `test-groups.mjs`.
   template, pass and lbi, and the smoke blocks `engine` (every story put together by the page's `engine.js` is its build's
   whole program, hello and the template among them), `micro`, `pass` and `robots`.
 - The helpers were moved and taken back: hoisting `smin` and `smax` out of the sets makes progdiff 2 to 10 lines a story
-  (the same function, declared once at the top), and each of those stories' own `harness.html` loads its set files with
-  the kit alone, where a part is not, so a set that read the shared `smin` would stop there. `perp`'s copies use the
+  (the same function, declared once at the top), and each of those stories' own `harness.html` (deleted since, 7 December
+  2026) loaded its set files with the kit alone, where a part is not, so a set that read the shared `smin` would stop there. `perp`'s copies use the
   set's own `v3`; the part reads `K.v3`.
 
 ### Found repeated, not moved
@@ -339,8 +339,10 @@ flock, lbi, pass, robots, tutorial). `rampAt` is step 10's (`MATHS`).
 Before it, 17 stories each carried a `src/harness.html` and `src/shot.mjs` of their own (cdk5, dive, endo, flock, lbi,
 micro, mutation, nmd, ovary, pass, pet, qubits, robots, soil, topo, tutorial, zoom) and hello and the template none. Now one
 harness draws one set (or several in one frame) of any built story by itself, from the story's own sources as its build
-puts them together; nothing a story ships changes (`node tools/engine/all.mjs --check` byte for byte). The stories' own
-harnesses stay (none deleted); the author's guide is `tools/packages/AUTHORING.md`, section 10, "A set on its own".
+puts them together; nothing a story ships changes (`node tools/engine/all.mjs --check` byte for byte). Twelve stories'
+own harnesses, proven at 0 px below, were deleted on 7 December 2026 (the owner's word: cdk5, endo, lbi, micro,
+mutation, nmd, ovary, pet, qubits, robots, soil, topo; each story's `sweep.mjs` stays); dive's, flock's, pass's,
+tutorial's and zoom's stay (their builds or tests use them, or the shared one differs). The author's guide is `tools/packages/AUTHORING.md`, section 10, "A set on its own".
 
 ### The set program (`tools/engine/story.mjs`)
 
@@ -452,7 +454,7 @@ Software graphics draw the same pixels for the same program, scene and size, so 
   harness's camera and lights in the story's own renderer, read back at once; against the harness at those params and
   time (`__pixels()`): 0 pixels differ at t = 10, 30, 60, 80, each from the views `default` and `top` (the rewiring at
   0, 0.57 and 1).
-- soil (against `packages/soil/src/harness.html`, screenshots with the labels): `field`
+- soil (against `packages/soil/src/harness.html`, deleted since, 7 December 2026; screenshots with the labels): `field`
   (`p=field_date:2,field_chl:1&cam=low`), `field` with `net` (`with=net`; here `set=field,net`) and `soil`: 0 pixels.
   The line of numbers bottom right (`#info`) was hidden in both pages before each screenshot (`visibility: hidden`, by
   the comparing script): the two pages write it differently (soil's own its numbers, this one the key, the sets and
@@ -461,7 +463,8 @@ Software graphics draw the same pixels for the same program, scene and size, so 
   hello's was read from the canvas (`__pixels()`), which holds no HTML.
 - Run again after the review's fix round (6 December 2026: the scoped `refs`, the checks, the params' proxy): hello's ring
   0 pixels at the eight times and views, soil's three 0, micro's `slide` (`p=slide_tiles:1,slide_feat:1`) and `hier` 0.
-- Every story with a harness of its own, its sets at their defaults (`t=3`, the camera of that harness):
+- Every story with a harness of its own, its sets at their defaults (`t=3`, the camera of that harness); the twelve at
+  0 px (pass's globe and cell aside) had their own harness and `shot.mjs` deleted on 7 December 2026:
 
 | Story | Sets compared | Result | Why |
 | --- | --- | --- | --- |

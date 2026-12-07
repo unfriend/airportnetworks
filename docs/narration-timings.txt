@@ -75,8 +75,8 @@ synthetic voice (Kokoro af_heart). Its chapters start at 0:00, 0:56, 2:09, 3:10,
 Back into the cell (#ppicell, a story package) has packages/ppicell/audio/narration.mp3, a synthetic voice (Kokoro
 af_heart; v210; the words of v205: sides and complexes). Its chapters start at 0:00, 1:12, 2:16, 4:26, 5:57, 7:37, 8:48,
 11:56 and 13:35, ending at 15:08 (the layout's estimate was 15:07); its tables are in
-packages/ppicell/src/engine/e3_story.js (then rebuild). The v204 recording (the old words) is kept unserved as
-packages/ppicell/src/narration-v204-old.mp3.
+packages/ppicell/src/engine/e3_story.js (then rebuild). The v204 recording (the old words), kept unserved as
+packages/ppicell/src/narration-v204-old.mp3, was deleted on 7 December 2026 (git history keeps it).
 
 The network-medicine story (#proteins) has packages/proteins/audio/narration.mp3. Its
 chapters start at 0:00, 0:21, 0:50, 1:21, 1:49, 2:25, 3:20, 3:54, 4:34 and

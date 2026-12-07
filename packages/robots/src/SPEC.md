@@ -26,7 +26,7 @@ model; copy and adapt rather than invent):
 | `packages/robots/src/sets/robots.md` | its manifest (params, anchors, labels, views, controls, API, numbers that were measured) |
 | `packages/robots/src/engine/e1_head.js` ... `e7_app.js` | engine parts, adapted from `packages/flock/src/engine/` |
 | `packages/robots/src/build.mjs` | like the flock's: kit + set + engine into `packages/robots/main.js`, `--check` |
-| `packages/robots/src/harness.html`, `shot.mjs`, `sweep.mjs`, `README.md` | set harness and screenshot tools, as the flock's |
+| `packages/robots/src/sweep.mjs`, `README.md` | screenshot tool, as the flock's (the set harness and `shot.mjs` were deleted on 7 December 2026: `node tools/engine/shot.mjs robots robots`) |
 | `packages/robots/main.js` | generated; never edit by hand |
 
 Shots go to `packages/robots/src/shots/` (git-ignored). Narration file (optional): `packages/robots/audio/narration.mp3`.

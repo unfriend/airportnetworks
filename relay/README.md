@@ -8,7 +8,7 @@
 <!-- /toc -->
 
 A small server that lets several headsets and desktop browsers share a room: each sees the same stations
-playing the same stories in step (the plan is [docs/shared-space-plan.md](../docs/shared-space-plan.md)). It keeps,
+playing the same stories in step (the plan is [docs/history/plans/shared-space-plan.md](../docs/history/plans/shared-space-plan.md)). It keeps,
 per room, the latest value of every shared state key and passes ephemeral messages (pointer rays, effects) on
 without storing them. One file, `server.mjs` (and `scenes.mjs`, the studio's listing and upload path rules, which
 `tools/studio/scan.mjs` shares): Node 18 or newer, no packages (its own minimal WebSocket code). It

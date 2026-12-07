@@ -3422,8 +3422,6 @@ try {
     const missing = [];
     for (const f of want) if (!f || fs.existsSync(path.join(REPO, f))) { const r = await req('HEAD', '/' + f); if (r.status !== 200) missing.push(`/${f} (${r.status})`); }
     ok(!missing.length, 'every file sw.js caches is served' + (missing.length ? ': not ' + missing.join(' ') : ''));
-    // (the design room, parked since v217: its built file stays in the tree but is not the app's, relay/server.mjs PARKED)
-    { const r = await req('GET', '/stories/design.js'); ok(r.status === 404, `the parked design room's stories/design.js is not served (${r.status})`); }
     // (the studio's KTX2 encoder and transcoder, basis/, v151: not in SHELL, fetched when first used; the WebAssembly as
     // application/wasm, which compiling it as it streams needs, and gzipped)
     const bas = [];
@@ -3432,7 +3430,7 @@ try {
     const bw = await req('GET', '/basis/basis_transcoder.wasm', { headers: { 'Accept-Encoding': 'gzip' } });
     ok(bw.status === 200 && /^application\/wasm/.test(bw.headers['content-type']) && bw.headers['content-encoding'] === 'gzip', `basis/basis_transcoder.wasm served as WebAssembly, gzipped (${bw.status} ${bw.headers['content-type']} ${bw.headers['content-encoding']})`);
     const data = 'iker_nodes.tsv';   // (the authors' files: never served, also from a copy kept in the folder)
-    const not = ['/ikerdata/' + encodeURIComponent(data), '/tools/smoke.mjs', '/tools/lowpoly/build.mjs', '/docs/shared-space-plan.md', '/relay/server.mjs', '/relay/README.md',
+    const not = ['/ikerdata/' + encodeURIComponent(data), '/tools/smoke.mjs', '/tools/lowpoly/build.mjs', '/docs/history/plans/shared-space-plan.md', '/relay/server.mjs', '/relay/README.md',
       '/AGENTS.md', '/README.md', '/stories/', '/audio', '/ikerdata/', '/stories/x/../../tools/smoke.mjs', '/INDEX.HTML'];
     for (const p of not) { const r = await req('GET', p); ok(r.status === 404, `not served: ${p} (${r.status})`); }
   });

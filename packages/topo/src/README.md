@@ -27,7 +27,7 @@ node packages/topo/src/build.mjs --check   # exits 1 if out of date
 | `engine/e1_head.js` ... `e7_app.js` | the story engine, adapted from the mutation story's (its shared lines kept identical): the liver lifting out of the body and its slice falling flat as the tile (`makeLiver` in `e2_scene.js`), the chapters and their text (`e3_story.js`, with `FACTS` from `TOPO_DATA`; the tower's radius eased on the log ruler; the tower standing tall in a headset in chapters 3 and 4, `standView`), explore's Patch, Cohort, Scales, Cells and Scenes tabs (`e4_explore.js`, canvas twins in `e6_panels.js`) |
 | `SPEC.md` | what the data, the sets and the engine must do (with the owner's and the author's decisions); read with `packages/lbi/src/SPEC.md` |
 | `build.mjs` | the assembler |
-| `harness.html`, `shot.mjs`, `sweep.mjs` | one set alone (`cam=` a view by name or six numbers; `&with=<set>` adds a second set; the data, its decoders, the look, the body and the organ models always loaded), its screenshots, and screenshots of the whole story (`SHOTS=<dir>` and `PORT=<port>` for both tools) |
+| `sweep.mjs` | screenshots of the whole story (`SHOTS=<dir>` and `PORT=<port>`); one set alone: `node tools/engine/shot.mjs topo <set>[,<set>] [--cam view]` (the story's own `harness.html` and `shot.mjs` were deleted on 7 December 2026) |
 
 Explore hashes: `#topo&t=100`, `#topo&explore&tab=patch&r=13.5&tower=on` (`tower=off`: the balls; `view=bars`: the
 barcode; `lit=loops`), `#topo&explore&tab=cohort&dim=1&view=space&slide=17` (`dim=0`: pieces; `view=rack|space|held`),

@@ -11,7 +11,7 @@ Checked in the code on 23 November 2026 (v184, `FORMAT` `networks-55`). Anything
 
 These decisions override the plan of v184 (the record) where they differ.
 
-- **Lean** (the review's, `docs/packages-migration-review.md`): no `FORMAT` bump and no per-station copy record (**G4
+- **Lean** (the review's, `docs/history/plans/packages-migration-review.md`): no `FORMAT` bump and no per-station copy record (**G4
   dropped**: `needs`, `HOST.unknown` and `HOST.live` cover mixed copies). **G3 deferred**: shared sources stay where
   they are (`tools/lbi/sets/body.js` ...); a moved story's build finds them by path; a shared library comes later.
 - **The three hand-written stories** (airports, proteins, spatial) were to be **wrapped** as packages later in the migration
@@ -30,7 +30,8 @@ These decisions override the plan of v184 (the record) where they differ.
   all stories* row on the Stories screen (and the headset menu's Settings tab) does the same with progress in a browser.
   Storage is checked (`navigator.storage.estimate`, `persist`) and a failure is soft.
 - **First slice:** G2 (`tools/stories.mjs`), G1-lite and G7-lite, the offline download, the pilot **robots** (not flock:
-  flock is collab's `HEADSET_STORY`) and `tools/packages/move.mjs` for the next moves. Then the built stories tail first
+  flock is collab's `HEADSET_STORY`) and `tools/packages/move.mjs` for the next moves (a one-off script, deleted on 7 December
+  2026 once every move was done; git history keeps it). Then the built stories tail first
   in batches, the tutorial last of them, then the three wrapped (v187; since rebuilt on the engine, 2 December 2026), airports last; cleanup (Z) at the end.
 
 ### Status (v185 to v264) and how the next stories move
@@ -51,7 +52,8 @@ Done at v263 (the small clean-up): the headset menu's Settings tab has a *Take a
 with a `src/build.mjs`, those `packages/order.json` names first, then crowds, cellstress, hello, zoom and dive; the old
 paths are gone from the comments (the engine's `e7_app.js` now says `packages/<key>/audio/narration.mp3`, ppicell's and
 cellstress's cell `packages/spatial/main.js`; `tools/pace.mjs`'s and `tools/voice/narrate.mjs`'s fallback for an unknown
-key is the package's narration); `tools/packages/move.mjs` is kept as a record and no longer run. `tools/stories.mjs` and
+key is the package's narration); `tools/packages/move.mjs` was kept as a record, no longer run, and deleted on 7 December 2026 (git
+history keeps it). `tools/stories.mjs` and
 `tools/update.mjs` still know the old tree (`stories/<key>.js`, `audio/narration-<key>.mp3`) on purpose: `update.mjs`
 compares an old commit, which has it.
 
@@ -61,7 +63,7 @@ order, then the rest by name. Also at v264: proteins and airports rebuilt the sa
 hand-written any more.
 
 What is still left: `stories/list.js`, once `main` has carried v187 or later for a while (above; not yet);
-`stories/design.js` (the parked design room) was dropped on 3 December 2026 (its sources stay in `tools/design/`); the shared library (G3); and `collab.mjs`'s
+`stories/design.js` (the parked design room) was dropped on 3 December 2026 and its sources, `tools/design/`, on 7 December 2026; the shared library (G3); and `collab.mjs`'s
 per-story expressions for the three (they run in the page; their names kept, but the shared-view rounds turn the engine's
 azimuth, `orbit.cur[0]`, since v264: `orbit.cur[1]` is the elevation now).
 
@@ -70,7 +72,7 @@ azimuth, `orbit.cur[0]`, since v264: `orbit.cur[1]` is the elevation now).
 ### (a) The shared library (G3)
 
 **Today.** Sets that several stories draw live in the package of the story that first made them, and the readers' builds
-paste them in by path (`'../../packages/<owner>/src/...'`, rewritten by `tools/packages/move.mjs` as each owner moved):
+paste them in by path (`'../../packages/<owner>/src/...'`, rewritten by the one-off move script, since deleted, as each owner moved):
 
 | Shared source | Owner | Read by (pasted in at build time) | Size |
 | --- | --- | --- | --- |
@@ -105,7 +107,7 @@ owner's `build.mjs` `src()` and harness paths; `tools/engine/all.mjs` and the re
 **Risks.** A path missed in one reader fails only that build (`all.mjs --check` catches it); harnesses and `shot.mjs`
 tools find sets by relative path and fail quietly (open each harness once); a package from outside that pasted an
 owner's set by path breaks (none does today; `SPEC.md` should say the library is the app's, not a package API); the
-owners' own `README`s describe their sets as theirs (say where they went); `move.mjs`'s readers logic becomes dead code.
+owners' own `README`s describe their sets as theirs (say where they went); `move.mjs`'s readers logic would have become dead code (moot: the script was deleted on 7 December 2026).
 Cost, by the plan's own numbers: about 0.5M on the strongest model plus 0.2M for checks, one session.
 
 ### (b) Rewriting airports, proteins and spatial onto the shared engine (R1 to R3): done 2 December 2026, v264 and v265

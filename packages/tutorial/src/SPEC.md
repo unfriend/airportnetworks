@@ -85,7 +85,7 @@ an older shell. The colour `#e8eef8` (pearl) is the guide's own and the card's; 
 4. Miniature: `tools/lowpoly/models-b.js` `def('tutorial.guide', 'Tutorial robot', 'The guide: a small armoured
    robot with a glowing visor and the network badge on its chest.', <exact tris>, ...)` under 1,200 triangles
    (a standing figure, one arm raised, the visor and emblem as lit faces); `node tools/lowpoly/build.mjs`.
-5. `tools/design/props.json`: a `sets` entry `{ story: 'tutorial', key: 'guide', id: 'tutorial/guide', file, manifest,
+5. `tools/design/props.json` (since 7 December 2026 `tools/lowpoly/props.json`; the design room deleted): a `sets` entry `{ story: 'tutorial', key: 'guide', id: 'tutorial/guide', file, manifest,
    shows, frame, size, params, views, reusedBy: [], reuses: ['bodies.js mannequin'] }` (required: the design build
    throws for a miniature with no entry); `node tools/design/build.mjs`; `docs/props.md` by hand.
 6. `sw.js`: bump `VERSION` to `networks-v173` by hand; `SHELL` and `AUDIO` are written by `node tools/release.mjs`.
@@ -685,7 +685,7 @@ The proper page version (a guide that points at the page's own buttons) is later
   counts the spoken words. Speeds are checked twice: in story time from `SCRIPT`, and in real time with the built
   story's `NARRATION_SYNC` applied (read from `packages/tutorial/main.js`), so it is run again after `narrate.mjs`.
 - **Design** (`stories/design.js`): the `tutorial.guide` miniature and its props entry; `node tools/design/build.mjs
-  --check`.
+  --check` (the design room was deleted on 7 December 2026: no longer run).
 - **Sound** (`node tools/sfx-cues.mjs <url> tutorial`): 48 cues planned, so not in `FEW`; `MANY.tutorial = 70` in
   `tools/sfx-cues.mjs` for headroom; report as unheard.
 - **Same** (`tools/engine/same.mjs`, `panelsame.mjs` ~l.10, `xrsame.mjs` ~l.15: each has its own `KEYS`): `tutorial`
@@ -705,7 +705,7 @@ The proper page version (a guide that points at the page's own buttons) is later
 2. Story: `packages/tutorial/src/` (script first, with its test; then the set in its harness: shots of the boot-up at t 4, the
    T-pose at 9, the pointing at 39, the markers at 60, the network at 95, the glide at 117, the copy at 155, the end
    at 172, a contact sheet at 640 x 400); `node packages/tutorial/src/build.mjs`.
-3. List, miniature, props, design: `node tools/lowpoly/build.mjs`, `node tools/design/build.mjs`.
+3. List, miniature, props: `node tools/lowpoly/build.mjs` (the design room's build went with the room, 7 December 2026).
 4. Narration: serve the folder; `VOICE_PYTHON=~/kokoro/venv/bin/python KOKORO_DIR=~/kokoro node tools/voice/narrate.mjs
    tutorial` (the model and venv are in `/root/kokoro` on this machine), then `node tools/voice/check.mjs tutorial`
    (`--lines` and `--phonemes` for "Recenter", "thumbstick", "Kokoro", "centimetres"); rebuild; `len`; the `.txt`;
@@ -715,7 +715,7 @@ The proper page version (a guide that points at the page's own buttons) is later
 ### On `dev` (cheap checks only; a red result there is not chased)
 
 `node --check` on every changed `.js`; `node packages/tutorial/src/build.mjs --check`, `node tools/engine/all.mjs --check`,
-`node tools/lowpoly/build.mjs --check`, `node tools/design/build.mjs --check`; `node packages/tutorial/src/test-script.mjs`;
+`node tools/lowpoly/build.mjs --check`; `node packages/tutorial/src/test-script.mjs`;
 `node tools/release.mjs --check`.
 
 ### Release (v173)

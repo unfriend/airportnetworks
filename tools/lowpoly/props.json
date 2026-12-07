@@ -1,5 +1,5 @@
 {
- "generated": "tools/design/props.json: the shell's own part of the catalogue of 3D sets (props; none yet: each story's sets are in its package, packages/<key>/src/props.json); code is authoritative, see docs/props.md",
+ "generated": "tools/lowpoly/props.json (moved from tools/design/ on 7 December 2026, when the design room was deleted): the shell's own part of the catalogue of 3D sets (props; none yet: each story's sets are in its package, packages/<key>/src/props.json); code is authoritative, see docs/props.md",
  "coordinates": "camera views are [az, el, dist, tx, ty, tz]: degrees, degrees, local units; camera = target + dist * (cos el sin az, sin el, cos el cos az); vertical field of view 32 degrees",
  "sets": [],
  "handwrittenStories": [],
@@ -92,10 +92,6 @@
   {
    "file": "packages/tutorial/src/sets/script.js",
    "what": "GUIDE, SCRIPT and evalGuide: the tutorial guide's timeline as data and its evaluator (plain maths, tested in Node)"
-  },
-  {
-   "file": "packages/lbi/src/sets/demo.js",
-   "what": "a tiny example set (points on a sphere) for the set harness; no story uses it"
   }
  ]
 }

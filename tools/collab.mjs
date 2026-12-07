@@ -468,8 +468,8 @@ const argv = process.argv.slice(2), shots = argv.includes('--shots') ? argv[argv
 const P2P = argv.includes('--p2p'), P2P_KEY = 'spatial', P2P_T = STORIES[P2P_KEY];
 const NAMES_ONLY = argv.includes('--names');   // (only room names: namesRound, a relay of its own with --proxy)
 const NEAR_ONLY = argv.includes('--near');   // (only rooms on this network)
-// (--design ran the design room in a room until v217: the design room is parked, tools/design/README.md)
-if (argv.includes('--design')) { console.error('--design: the design room is parked since v217 (tools/design/README.md): there is no such round'); process.exit(2); }
+// (--design ran the design room in a room until v217: the design room was parked then and deleted on 7 December 2026)
+if (argv.includes('--design')) { console.error('--design: the design room was parked at v217 and deleted on 7 December 2026: there is no such round'); process.exit(2); }
 const FOLLOW_ONLY = argv.includes('--follow');   // (only following a person: personFollow, in a room of its own)
 const CIRCLES_ONLY = argv.includes('--circles');   // (only the ten-headset round: headsetRound, in a room of its own)
 const SMOOTH_ONLY = argv.includes('--smooth');   // (only others' moves drawn smoothly: smoothRound, in a room of its own)

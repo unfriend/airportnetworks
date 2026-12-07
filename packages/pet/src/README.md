@@ -26,7 +26,7 @@ node packages/pet/src/build.mjs --full <file> # the whole program the shell puts
 | `engine/e1_head.js` ... `e7_app.js` | the story engine, adapted from the endotype story |
 | `SPEC.md` | what each set and the engine must do; read with `packages/lbi/src/SPEC.md` |
 | `build.mjs` | the assembler |
-| `harness.html`, `shot.mjs`, `sweep.mjs` | one set alone (the body set, the icons and the 3D organs always loaded), its screenshots, and screenshots of the whole story |
+| `sweep.mjs` | screenshots of the whole story; one set alone: `node tools/engine/shot.mjs pet <set>` (the story's own `harness.html` and `shot.mjs` were deleted on 7 December 2026) |
 
 No patient data belongs in this story. The authors' VR viewer (`Network_VR`) holds a patient's CT surface and PET/CT
 volume: none of it is used here; its ideas (the organ network in the body, an organ as a network of patches) are

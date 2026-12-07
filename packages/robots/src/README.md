@@ -18,11 +18,12 @@ and bump `VERSION` in `sw.js`. The contract between the parts is `SPEC.md`.
 | `sets/robots.js` | the one set: the simulation (rules, bumps, crumbs, the avatar), the robots, the model living room, rooms drawn from a description, the dusty floor, the links (manifest: `sets/robots.md`) |
 | `engine/` | the flock's engine parts, adapted: one scene, a screen camera with three views (above, low down on the gang, your eyes), click to walk, the headset's room (`xrRoom` in `e5_xr.js`), the trigger on the floor spills crumbs |
 | `build.mjs` | puts the shared kit (`tools/engine/kit.js`), the set and the engine parts together |
-| `harness.html`, `shot.mjs`, `sweep.mjs` | the set on its own (`harness.html?set=robots&room=box&sim=20&anim=1`, see its header) and screenshots, as in `packages/flock/src` |
+| `sweep.mjs` | screenshots of the whole story, as in `packages/flock/src` |
 
-Serve the repository root (`python3 -m http.server 8123`) and run the tools from this folder
-(`node shot.mjs robots "<query>|<query>" <prefix>`, `node sweep.mjs <prefix> "5,25,65" [width height]`); shots go to
-`shots/`. The gang is a live simulation, so `sweep.mjs` runs the story on (without drawing) up to each shot.
+The set on its own: `node tools/engine/shot.mjs robots robots --sim 20 --see cam` (a room through `--call
+"set.setRoom(...)"`; the box and the L-shaped room of the story's own harness, deleted on 7 December 2026 with its `shot.mjs`, are in
+`git show c67518b:packages/robots/src/harness.html`). Serve the repository root (`python3 -m http.server 8123`) and run
+`node sweep.mjs <prefix> "5,25,65" [width height]` from this folder; shots go to `shots/`. The gang is a live simulation, so `sweep.mjs` runs the story on (without drawing) up to each shot.
 
 In the browser console: `HOST.cur.peek('GL.sets.robots.state()')` (robots, piles, the player, the room),
 `HOST.cur.peek('simStory(0, 30)')` or `simExplore(20)` (run on fast), `HOST.cur.peek('XRR')` (the headset's room).

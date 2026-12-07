@@ -42,7 +42,7 @@ Everything of yours is in `packages/cdk5/`. The parts you edit are in `packages/
 | Explore mode: the tabs Scenes, Proteins, Diseases and About | `src/engine/e4_explore.js` |
 | The 3D pieces: the network (`net.js`), the close-up at the centre (`core.js`), the colours (`look.js`) | `src/sets/` |
 | The data (`sets/data.js`) | made by `src/data/gen_data.py` from a clone of CDK5_data; never edit it by hand (see below) |
-| The protein structures | listed in `src/models.json`, made into `packages/cdk5/models/` by `tools/mol/` (see below) |
+| The protein structures | every protein as balls, `src/sets/balls.js`, made by `src/data/gen_balls.py` (the nine surface models of `src/models.json` and `packages/cdk5/models/`, unread since 30 November 2026, were deleted on 7 December 2026) |
 | The story's card: title, description, length; its place (`order`, `list`) | `packages/cdk5/story.json` |
 
 `src/README.md` says more about each file, and `src/SPEC.md` what the story must do.
@@ -105,7 +105,8 @@ The rules from the app's guide (`AGENTS.md`) that matter for your story:
   maintainer to record it.
 - **New data.** `src/data/gen_data.py` needs a clone of CDK5_data and a Python with numpy, Pillow, scipy and
   scikit-learn; the command is in `src/README.md`.
-- **New protein structures.** `tools/mol/` needs its own Python set-up (`tools/mol/README.md`).
+- **New protein structures.** `src/data/gen_balls.py` (its command is in `src/README.md`); surface models would come
+  from `tools/mol/`, which needs its own Python set-up (`tools/mol/README.md`).
 - **Anything in the app itself** (the menu, the headset controls, other stories): ask the maintainer.
 
 ## When the command stops
