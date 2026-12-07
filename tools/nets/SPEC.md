@@ -71,7 +71,8 @@ units: a label's height, 0.012, and the distance past which it grows, 0.35).
 
 `net`: `group` (add it to a scene; `net.inner` inside it is the layout fitted, centred and scaled), `update(now, camera)`
 (each frame: the glide, the page order, at most one page handed to the chip, the hover mark), `layout(l, now, secs)`
-(glide to another layout, on the chip: `position` to `aTo` by `uMix`; its pick grid built then), `links(k)` (drawn, at most
+(glide to another layout, on the chip: `position` to `aTo` by `uMix`; its pick grid built then, unless `prep` built it),
+`prep(warm)` (made ready ahead, one piece a call, true while pieces are left: below, "What a switch costs"), `links(k)` (drawn, at most
 `DRAW.linksMax`), `select(nodes)` (`[]` clears; -> `{ nodes lit, links }`), `pick(origin, dir, r)` (a world ray -> a node
 or -1; `r` in world units, three quarters of the largest node by default), `hover(origin, dir, now, r)` (a pick at most
 every 100 ms), `hoverAt(i)` (the hover mark on node i, -1 none, from the caller's own pick: the studio's pointer and two
@@ -88,7 +89,7 @@ signature read each frame: `{ loaded, failed, pages, mode, hidden, links, sharpF
 fields, nothing walked or made; `stats()` walks and makes, for tests, the bench and `over()`); `stats()` adds
 `hidden` (counted once a `filter`), `kinds` (`[{ on, sel, drawn }]`), `near` (the nodes near the eye counted), `nearPx`
 (the largest of them drawn, in pixels) and `p11` (the projection's vertical scale the last query used: in the studio's
-headset `DN_XR_P11`, a guess the bench's `near` step compares with the eye's own), `sharp` (`{ on, n, px, want,
+headset the eye's own, `DN_XR_P11` until one is known; the bench's `near` step says both), `sharp` (`{ on, n, px, want,
 resident, shown, asking, uploads, bytes, failed, atlas }`), `names` (`{ on, n, named, drawn }`), `axes` (`{ n, shown, drawn
 }`: `shown` those asked for on this layout, `drawn` those LABELD draws now) and `labels` (LABELD's).
 
@@ -98,6 +99,9 @@ What step 17 draws (NETD, `tools/engine/e2_scene.js`):
   sort of the pack's order, made once). The links drawn (`links(k)`, `DRAW.links` by default) are shared among the kinds
   switched on: each its even part, the kinds with fewest first, so what one kind lacks goes to the others; within a kind
   the strongest; never a link with a hidden end. One draw, as before (its index buffer sent again only where it changed).
+  Each kind's shown links (at most the count drawn) are kept once found, with the hidden nodes and the count they were
+  found for, so a switch of the kinds alone only copies them; a kind is walked again only once the hidden nodes or the
+  count changed (step 17's follow-up).
 - **Hidden nodes.** A hidden node's size is sent as -1, so its point is put out of the view in the vertex shader (no
   discard); its links are not drawn, it is never picked or hovered (the grid's `skip`), and no selection's ribbon reaches
   it (a selected node hidden since keeps its own).
@@ -120,7 +124,8 @@ What step 17 draws (NETD, `tools/engine/e2_scene.js`):
   not be read gives its place among the wanted to the next and is asked again after `sharp.retry` ms. One draw over the thumbnails, the same points (so their pixels are drawn twice). 32 of 256 px: an atlas of
   2,048 x 1,024, about 11 MB with its levels (64: 2,048 x 2,048, 22 MB).
 - **Names and labels.** One LABELD batch (`page` 2,048 x 1,024): the names of the largest drawn nodes near the eye (at
-  most `DRAW.names`, from at least 16 px; a name keeps its place while its node stays among them) a little over each node,
+  most `DRAW.names`, from at least 16 px; a name keeps its place while its node stays among them; each name's place on
+  the page 1,008 px wide, two a row, so a name painted again for another node fits it and the page is not outgrown) a little over each node,
   and the caller's own labels (`axes`). None while gliding; placed again at its end. Each name place and each of the
   caller's labels keeps the label number LABELD's `add` gave it, whichever was wanted first (the studio asks for its map's
   labels before any name; `test.mjs` checks both orders).
@@ -128,6 +133,39 @@ What step 17 draws (NETD, `tools/engine/e2_scene.js`):
 `P` is a loaded pack (`NETK.load`); NETD never fetches one. A pack fetched from elsewhere is loaded with `{ verify: true }`
 (`view.html` does; N2's item will). The pick's default ball is in the world, not in pixels: a far node drawn at 1 px is
 as small a target as it looks; a caller that wants a tolerance in pixels passes its own `r`.
+
+### What a switch costs, and what is made ahead (step 17's follow-up, 7 December 2026)
+
+The meme set on the Quest 3 (bench job 20261207-150612-oqpk, networks-v314, `bench/plans/memes.json`; its report is
+`docs/headset-runs-2026-12-07.md` part 16) held 8.33 ms almost everywhere (GPU 55 to 80 %) but had single long frames at a
+few switches and in the first walk near. Each was looked for headless first (the studio with the meme scene served from
+scratch, a Chromium trace and the script's own times around the code a switch runs; 4 cloud cores, software graphics, so
+the graphics card's own work is not seen), then moved out of the frame that switches, without changing what is drawn:
+
+| On the Quest 3 | Found headless (before, the switch's frame of script) | Now (headless) | What changed |
+| --- | --- | --- | --- |
+| A. the first walk near with the sharp pictures on: one frame of 117 ms (its twins 16.4 and 16.7) | the walk made the sharp pictures' shader program (programs 30 to 31 on the headset in that walk, none in its twins), their atlas (2,048 x 1,024 with its levels) and a second labels' page (the names' places outgrown); headless the program's frame 105 ms | programs all made at load (16 from the start, none in a walk); one labels' page after two walks (was two) | `prep`: the shaders of what is drawn later compiled at load with the scene's lights, the atlas made there; the names' places 1,008 px wide |
+| first selection (fixed view, not measured by the plan) | 47 ms: the ribbons' and glows' programs, the card's first paint (its canvases' contexts, its fonts) | 8 to 11 ms | `prep` and the studio's `dnCardWarm` at load |
+| B. the tags layout after its glide: 62.1 ms, 12 missed | the switch's frame: 13 to 17 ms (the tags layout's pick grid built in it, 8 to 11 ms, and the links chosen again); nothing after the glide | under 4 ms | every layout's grid built at load (`prep`), the kinds' links kept |
+| C. the time layout, its labels hidden: 45.6 ms, 6 missed | the switch's frame under 1 ms; nothing after it | the same | not found headless |
+| D. a selection's ribbons near: 22.2 ms, 6 missed | the card's picture coming painted the whole card again (its words measured and sent again) | only its picture's face painted and sent, the picture decoded off the page's thread first | a likely cause, not proven: the bench measures it again |
+| E. flips every 2 s: hubs 16.4, layers 17.2, kinds 20.1 | hubs 16 ms (the filter, a walk of up to every link twice, and the glide), kinds 5 to 7 ms | hubs 4 to 6 ms, kinds under 1 ms (the first time a kind is on: up to 7 ms) | each kind's links kept; `flip lays` added to the plan for the layouts |
+| F. the eye's projection: 0.835 on the Quest 3, the studio's guess 0.9 | | read from the eye | `dnEyeP11`: the eye camera's projection (`HOST.xrEyes`), 0.835 until one is known |
+| G. load: the map's labels' longest part 17.1 ms (`marksMost`) | the legend in one part, 9 ms | its stretches and its picture a part each (2 to 3 ms) | `dnLegendOf`, `dnLegend` |
+
+`prep(warm)`: what a first use would otherwise do in its own frame, one piece a call, so the caller gives each a frame of its
+own while it loads: each layout's pick grid not built yet (`NETK.grid`, 7 to 11 ms here for the meme set), the sharp
+pictures' atlas (where this device has them on and the look is pictures), and the shaders of the selection's ribbons, its
+lit neighbours and marks, the sharp pictures and the labels' pages, each through `warm(obj)` (the caller's compile with its
+scene's lights: the studio's `warmModel`; else a stand-in scene with `GL.scene`'s lights). A piece with nothing to do takes
+no call. The studio calls it in a stage of its own (`prep`, *getting it ready*, after `marks`), then makes its card ready
+(`dnCardWarm`); `stages.prep` and `prepMost` say their sum and longest frame (headless: about 64 to 97 ms in 10 to 12
+frames, the longest 17 to 27 ms, a shader compiled in software). Unmeasured on a Quest: the bench's `load` step says them.
+
+Not found headless: what made C's 45.6 ms and most of B's 62.1 ms frame some seconds after the switch (no script frame
+over 4 ms there, no garbage collection over 3 ms); the headset's heap fell from 501 to 468 MB in B's step against 78 MB
+live here, so a major collection on the headset (or the graphics card's own work) is a guess. The switch's frame itself was not measured by the plan's `set` steps; `flip`
+measures it (`lays`, `hubs`, `layers`, `kinds`, `marks`).
 
 How it draws (one eye; 100,000 nodes on 13 pages):
 
@@ -556,7 +594,8 @@ the time layout is in 3D. What the item does with a pack's kinds and hints (`e6z
   `createImageBitmap` at `DRAW.sharpPx` with its smaller levels, copies one into its atlas a frame (`copyTextureToTexture`,
   each level to its place; the atlas's levels never made again), at most `DRAW.sharp` resident, dropped as you move away,
   one that could not be read asked again after 10 s. The eye's projection on a page is the camera's; in a
-  headset `DN_XR_P11` (0.9, a guess for a Quest 3's eye; three.js r128's eye cameras are not read in a frame hook).
+  headset the eye's own (`dnEyeP11`: the projection matrix of the first eye camera the shell has locked, `HOST.xrEyes`,
+  read, never a pose asked of it), `DN_XR_P11` (0.835, the Quest 3's eye on the bench, 7 December 2026) until one is known.
 - **Names near the eye** (NETD's `names`): up to `DRAW.names` of the nearest nodes' names, `DN_LABEL_H` (1.2 cm) high up to
   `DN_LABEL_NEAR` (0.35 m), growing past it so they stay about 2 degrees high (NETD's own defaults).
 - **Ribbons.** The selected node's links as flat ribbons facing the eye, in their kind's colour (`edgeKindColors`, else the
@@ -1290,7 +1329,7 @@ laptop (the same conversion, run here in Node only), the time and memory on a la
 
 Step 17, only a headset shows: the frame time with the sharp pictures (32 resident at 256 px, one upload a frame), the
 names and the ribbons on top of 34,967 picture points (the budget's 23 draws an eye, a guess); whether 32 sharp pictures
-are enough near you and 256 px sharp enough; the eye's projection guess (`DN_XR_P11`, 0.9) choosing the right nodes at the
-view's edge; the 1.5 s glides between the five layouts and to `net_memes` with the hubs off; how the names (1.2 cm up to 0.35 m)
+are enough near you and 256 px sharp enough; the eye's projection (read from the eye since step 17's follow-up; `DN_XR_P11`
+0.835 until then) choosing the right nodes at the view's edge; the 1.5 s glides between the five layouts and to `net_memes` with the hubs off; how the names (1.2 cm up to 0.35 m)
 and the time layout's years, lanes and legend read in 3D; the selected node's ribbons in a headset's eyes. Every one of
 these is in `bench/plans/memes.json` (not run from here: no bench command in this step).

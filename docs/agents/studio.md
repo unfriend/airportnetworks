@@ -1552,7 +1552,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   tables have kinds, hubs (`group_c`), a layer column and hints (`tools/studio/test/make.mjs`); the smoke block `studio
   datanet`'s step *step 17* drives them on a page (`docs/agents/testing.md`).
 - Untested on a headset: everything it draws (frame time with sharp pictures, names and ribbons on 34,967 picture points;
-  whether 32 sharp pictures at 256 px are enough; the eye's projection guess, `DN_XR_P11`; the glides; how the labels read
+  whether 32 sharp pictures at 256 px are enough; the eye's projection (read from the eye, `DN_XR_P11` 0.835 until then); the glides; how the labels read
   in 3D).
 
 ## Shapes, locks, goggles and behaviours

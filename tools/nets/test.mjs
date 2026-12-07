@@ -641,6 +641,15 @@ if (!A.includes('--no-browser')) {
         const hide = new Uint8Array(P.n); for (let i = 0; i < P.n; i += 3) hide[i] = 1;
         let elig = 0; for (let e = 0; e < P.m; e++) if (!hide[P.e[2 * e]] && !hide[P.e[2 * e + 1]]) elig++;
         out.hid = [net.filter({ hide }), elig, net.stats().hidden, net.links(P.m), net.hidden(3), net.hidden(4)];
+        // (each kind's shown links kept between switches (step 17's follow-up): the same links drawn after the kinds were
+        // switched and back, and after the hidden nodes changed and came back, as when first chosen)
+        const idx = () => { const g = net.inner.children.find(x => x.isLineSegments).geometry; return Array.from(g.index.array.subarray(0, g.drawRange.count)).join(); };
+        net.links(400); const c0 = idx();
+        net.filter({ hide, on: [0, 1, 1, 0] }); net.filter({ hide }); const c1 = idx();
+        net.filter({}); net.filter({ hide }); const c2 = idx();
+        net.links(300); net.links(400); const c3 = idx();
+        out.cache = [c0.length > 0, c1 === c0, c2 === c0, c3 === c0];
+        net.links(P.m);
         // (a ray at every node: one at a shown node meets a node, none meets a hidden one)
         net.inner.updateWorldMatrix(true, false);
         const T = THREE, s = P.layout(0), o = new T.Vector3(0, 0, 3);
@@ -673,6 +682,7 @@ if (!A.includes('--no-browser')) {
       ok(kr.hid[1] === kr.hid[3] && kr.hid[2] === Math.ceil(kindPack.P.n / 3) && kr.hid[4] && !kr.hid[5] && kr.pickHid[0] > kindPack.P.n / 2 && !kr.pickHid[1], 'every third node hidden: none of their links drawn, none of them picked', JSON.stringify([kr.hid, kr.pickHid]));
       ok(kr.sel[0] === kr.sel[1] && kr.sel[2] && kr.sel[3] === kr.sel[0] && kr.sel[4] >= 1 && kr.selK[0] === kr.selK[1] && kr.selK[2] === kr.selK[0] && kr.selK[0] < kr.sel[0], 'a selection\'s ribbons: one instanced draw, its links to shown nodes, only the kinds its own switches keep', JSON.stringify([kr.sel, kr.selK]));
       ok(kr.back[0] === 0 && kr.back[2] === 400, 'every filter taken off: nothing hidden, the links shared among all again', JSON.stringify(kr.back));
+      ok(kr.cache.every(Boolean), 'each kind\'s shown links kept between switches: the same links drawn after the kinds, the hidden nodes or the count changed and came back', JSON.stringify(kr.cache));
       ok(JSON.stringify(kr.ax) === '[3,1,3,0]' && !kr.over.length, 'a caller\'s labels: on their own layout once it stands (one that takes any layout everywhere), none when switched off', JSON.stringify([kr.ax, kr.over]));
       if (process.env.NETS_PICS) await Kd.page.screenshot({ path: path.join(process.env.NETS_PICS, 'view-kinds.png') });
       await Kd.page.close();
@@ -688,6 +698,11 @@ if (!A.includes('--no-browser')) {
         const get = i => { asked.push(i); if (once.size < 2 && !once.has(i)) { once.add(i); return Promise.reject(new Error('once')); } const c = new OffscreenCanvas(96, 64), g = c.getContext('2d'); g.fillStyle = '#' + (i * 2654435761 >>> 8).toString(16).padStart(6, '0').slice(0, 6); g.fillRect(0, 0, 96, 64); g.fillStyle = '#fff'; g.fillText(String(i), 40, 36); return c.convertToBlob({ type: 'image/png' }); };
         const net = V.NETD.make(P, { renderer: V.renderer, pages: i => '/set/pages/page-' + String(i).padStart(2, '0') + '.bin', basis: '../../basis/', look: 'pictures', sharp: { get, n: 8, px: 64, min: 6, retry: 400 }, names: i => 'node ' + i });
         V.net.dispose(); V.net = net; V.scene.add(net.group);
+        // (made ready ahead, a piece a call (step 17's follow-up): every layout's pick grid, the sharp pictures' atlas, the
+        // shaders of what is drawn later; the atlas there before any picture came)
+        const pr = { atlas0: net.stats().sharp.atlas, progs0: V.renderer.info.programs.length, calls: 0 };
+        while (net.prep() && pr.calls < 64) pr.calls++;
+        pr.atlas = net.stats().sharp.atlas; pr.progs = V.renderer.info.programs.length; pr.again = net.prep(); pr.uploads = net.stats().sharp.uploads;
         await net.ready;
         const t0 = performance.now();
         const again = () => [...once].every(i => asked.filter(x => x === i).length >= 2);
@@ -706,11 +721,12 @@ if (!A.includes('--no-browser')) {
         while (performance.now() - t1 < 6000) { n2.update(performance.now() / 1000, V.camera); const z = n2.stats(); if (z.axes.drawn === 3 && z.names.named > 0 && z.names.drawn === z.names.named) break; await new Promise(r => setTimeout(r, 50)); }
         const z2 = n2.stats(), order = [z2.axes.shown, z2.axes.drawn, z2.names.named, z2.names.drawn, z2.labels.shown];
         V.scene.remove(n2.group); n2.dispose();
-        return { a: a.sharp, near: a.near, nearPx: a.nearPx, p11: a.p11, draws: [a.draws, b.draws], offShown: b.sharp.on, asked: asked.length, again: again(), over: net.over(), names, namesOff, order };
+        return { a: a.sharp, near: a.near, nearPx: a.nearPx, p11: a.p11, draws: [a.draws, b.draws], offShown: b.sharp.on, asked: asked.length, again: again(), over: net.over(), names, namesOff, order, pr, layouts: P.layouts.length };
       });
       const glW = Sh.warns.filter(w => /WebGL|GL_INVALID|INVALID_/.test(w));
       ok(!Sh.errs.length && !glW.length && sr.a.shown === 8 && sr.a.resident <= 8 && sr.a.uploads >= 8 && sr.a.bytes === sr.a.uploads * 4 * (64 * 64 + 32 * 32 + 16 * 16 + 8 * 8) && sr.a.atlas > 0 && sr.draws[0] === sr.draws[1] + 1 && !sr.offShown && sr.nearPx >= 6 && sr.p11 > 0,
         'sharp pictures near the eye: asked, cut to their middle square, sent one a frame with their own levels (no WebGL warning), shown in one draw, at most n on the chip, gone when switched off', JSON.stringify([Sh.errs.slice(0, 2), glW.slice(0, 2), sr]));
+      ok(!sr.pr.atlas0 && sr.pr.atlas > 0 && !sr.pr.uploads && !sr.pr.again && sr.pr.calls >= sr.layouts && sr.pr.progs > sr.pr.progs0, 'made ready ahead, a piece a call: the pick grids, the sharp pictures\' atlas before any picture came, the later shaders compiled; then nothing left', JSON.stringify(sr.pr));
       ok(sr.a.failed === 2 && sr.again, 'a sharp picture that could not be read: its place given to the next, asked again after the retry and shown', JSON.stringify([sr.a.failed, sr.again, sr.a.shown]));
       ok(sr.names[0] && sr.names[1] > 0 && sr.names[1] <= 24 && sr.names[2] === sr.names[1] && sr.names[3] >= 1 && sr.namesOff === 0, 'the names near the eye: a LABELD batch, at most DRAW.names, gone when switched off', JSON.stringify([sr.names, sr.namesOff]));
       ok(sr.order[0] === 3 && sr.order[1] === 3 && sr.order[2] > 0 && sr.order[3] === sr.order[2] && sr.order[4] === 3 + sr.order[2], 'a caller\'s labels wanted before the names: both drawn, each in its own label', JSON.stringify(sr.order));

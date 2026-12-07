@@ -4891,7 +4891,7 @@ void main() {
       let P = pages[cur];
       if (P && P.x + w > PW) { P.x = 0; P.y += ROW; }
       if (!P || P.y + ROW > PH) { if (P) cur++; P = pages[cur] || page(); }
-      const at = { P, x: P.x, y: P.y, w, hh: 0 };
+      const at = { P, x: P.x, y: P.y, w, hh: 0, cw: 0 };
       P.x += (w + GAP + 15) & ~15;
       return at;
     }
@@ -4947,9 +4947,9 @@ void main() {
         l.ok = false;
         if (!l.f) { l.f = true; fresh.push(i); }
       }
-      const hh = Math.max(h, at.hh);
-      if (sc < 1 || at.w > w || hh > h) { scratch(); cv2.width = at.w; cv2.height = hh; cv2.getContext('2d').drawImage(pic, 0, 0, w, h); pic = cv2; }
-      at.hh = hh; l.at = at; l.w = w;
+      const hh = Math.max(h, at.hh), cw = Math.min(at.w, Math.max(w, at.cw || 0));
+      if (sc < 1 || cw > w || hh > h) { scratch(); cv2.width = cw; cv2.height = hh; cv2.getContext('2d').drawImage(pic, 0, 0, w, h); pic = cv2; }
+      at.hh = hh; at.cw = w; l.at = at; l.w = w;
       const asp = w / h, u0 = at.x / PW, u1 = (at.x + w) / PW, v0 = at.y / PH, v1 = (at.y + h) / PH;
       const C = [[0, 0], [1, 0], [1, 1], [0, 1]];
       for (let c = 0; c < 4; c++) { cor[8 * i + 2 * c] = 0.35 + C[c][0] * asp; cor[8 * i + 2 * c + 1] = C[c][1] - 0.5; uv[8 * i + 2 * c] = C[c][0] ? u1 : u0; uv[8 * i + 2 * c + 1] = C[c][1] ? v0 : v1; }
@@ -5227,15 +5227,24 @@ void main() {
     let drawn = 0, want = 0;
     const linkAt = (q, x) => (byK ? byK[kAt[q] + x] : x);
     const shown = e => !hid[P.e[2 * e]] && !hid[P.e[2 * e + 1]];
+    const kList = [], kLen = new Uint32Array(K), kVer = new Float64Array(K).fill(-1);
+    let hidVer = 0;
+    function kindLinks(q) {
+      const ver = hidVer * (LM + 1) + want;
+      if (kVer[q] === ver) return kLen[q];
+      const need = Math.max(1, Math.min(want, kAt[q + 1] - kAt[q])), L = kList[q] && kList[q].length >= need ? kList[q] : (kList[q] = new Uint32Array(need));
+      let c = 0;
+      for (let x = 0, len = kAt[q + 1] - kAt[q]; x < len && c < want; x++) { const e = linkAt(q, x); if (!hidAny || shown(e)) L[c++] = e; }
+      kLen[q] = c; kVer[q] = ver;
+      return c;
+    }
     function relink() {
       let on = 0;
       for (let q = 0; q < K; q++) {
         kHas[q] = 0; kGive[q] = 0;
         if (!kOn[q]) continue;
         on++;
-        let c = 0;
-        for (let x = 0, len = kAt[q + 1] - kAt[q]; x < len && c < want; x++) if (!hidAny || shown(linkAt(q, x))) c++;
-        kHas[q] = c;
+        kHas[q] = kindLinks(q);
       }
       let left = Math.min(want, LM), rest = on;
       const done = new Uint8Array(K);
@@ -5248,12 +5257,8 @@ void main() {
       }
       let t = 0;
       for (let q = 0; q < K; q++) {
-        if (!kGive[q]) continue;
-        for (let x = 0, c = 0, len = kAt[q + 1] - kAt[q]; x < len && c < kGive[q]; x++) {
-          const e = linkAt(q, x);
-          if (hidAny && !shown(e)) continue;
-          li[2 * t] = at[P.e[2 * e]]; li[2 * t + 1] = at[P.e[2 * e + 1]]; t++; c++;
-        }
+        const L = kList[q];
+        for (let c = 0; c < kGive[q]; c++) { const e = L[c]; li[2 * t] = at[P.e[2 * e]]; li[2 * t + 1] = at[P.e[2 * e + 1]]; t++; }
       }
       drawn = t;
       const u = linkG.index.updateRange; u.offset = 0; u.count = Math.max(1, 2 * t); linkG.index.needsUpdate = true;
@@ -5329,7 +5334,7 @@ void main() {
       let cnt = 0, ch = false;
       for (let i = 0; i < n; i++) { const v = h && h[i] ? 1 : 0; if (v !== hid[i]) { hid[i] = v; ch = true; } cnt += v; }
       hidAny = cnt > 0; hidN = cnt;
-      if (ch) { for (let j = 0; j < n; j++) sizeA[j] = hid[ord[j]] ? -1 : size0[j]; aSize.needsUpdate = true; if (hov >= 0 && hid[hov]) { hov = -1; } nearT = -1; }
+      if (ch) { hidVer++; for (let j = 0; j < n; j++) sizeA[j] = hid[ord[j]] ? -1 : size0[j]; aSize.needsUpdate = true; if (hov >= 0 && hid[hov]) { hov = -1; } nearT = -1; }
       relink();
       select(sel);
       return drawn;
@@ -5430,21 +5435,23 @@ void main() {
       }).then(bm => { shAsk--; if (dead || shSt.get(i) !== x) { shClose(bm); return; } x.bmp = bm; x.st = 'got'; }, () => { shAsk--; shClose(lv); if (shSt.get(i) === x) { x.st = 'none'; x.at = performance.now(); shFail++; } });
     }
     const SRC1 = { image: null }, V2c = new T.Vector2();
+    function shMake(R) {
+      if (shMade || !SN || !R) return false;
+      shTex = new T.DataTexture(null, SC * SPX, SR * SPX, T.RGBAFormat);
+      shTex.flipY = false; shTex.generateMipmaps = true; shTex.minFilter = T.LinearMipmapLinearFilter; shTex.magFilter = T.LinearFilter; shTex.needsUpdate = true;
+      shM.uniforms.uMap.value = shTex; R.initTexture(shTex); shMade = true;
+      shTex.generateMipmaps = false;
+      const gl = R.getContext(), tt = R.properties.get(shTex).__webglTexture;
+      if (tt && R.capabilities.isWebGL2) { R.state.bindTexture(gl.TEXTURE_2D, tt); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, SLV); R.state.unbindTexture(); }
+      return true;
+    }
     function sharpStep(R) {
       shTick++;
       for (let q = 0; q < shW && shAsk < 3; q++) if (!shSt.has(shWant[q])) shGet(shWant[q]);
       for (let q = 0; q < shW; q++) { const x = shSt.get(shWant[q]); if (x) x.t = shTick; }
       let got = -1;
       for (let q = 0; q < shW && got < 0; q++) { const x = shSt.get(shWant[q]); if (x && x.st === 'got') got = shWant[q]; }
-      if (got >= 0 && !shMade) {
-        shTex = new T.DataTexture(null, SC * SPX, SR * SPX, T.RGBAFormat);
-        shTex.flipY = false; shTex.generateMipmaps = true; shTex.minFilter = T.LinearMipmapLinearFilter; shTex.magFilter = T.LinearFilter; shTex.needsUpdate = true;
-        shM.uniforms.uMap.value = shTex; R.initTexture(shTex); shMade = true;
-        shTex.generateMipmaps = false;
-        const gl = R.getContext(), tt = R.properties.get(shTex).__webglTexture;
-        if (tt && R.capabilities.isWebGL2) { R.state.bindTexture(gl.TEXTURE_2D, tt); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, SLV); R.state.unbindTexture(); }
-        return;
-      }
+      if (got >= 0 && !shMade) { shMake(R); return; }
       if (got >= 0 && R) {
         const x = shSt.get(got);
         let c = -1;
@@ -5469,7 +5476,7 @@ void main() {
     }
     const LO = o.labels || {};
     let LH = LO.h || 0.012, LNEAR = LO.near || 0.35;
-    const AX = 128, LB = (NN || o.axes !== false) && typeof LABELD === 'object' ? LABELD.make({ n: NN + AX, h: LH, near: LNEAR, page: [2048, 1024], order: base + pages.length + 8, renderer: r, name: group.name + ' labels', budget: o.budget }) : null;
+    const AX = 128, NMW = 1008, LB = (NN || o.axes !== false) && typeof LABELD === 'object' ? LABELD.make({ n: NN + AX, h: LH, near: LNEAR, page: [2048, 1024], order: base + pages.length + 8, renderer: r, name: group.name + ' labels', budget: o.budget }) : null;
     if (LB) inner.add(LB.group);
     const nmOf = new Int32Array(Math.max(1, NN)).fill(-1), nmK = new Int32Array(Math.max(1, NN)).fill(-1), nmAt = new Map(), axK = [];
     let nmUsed = 0, axList = [], axUsed = 0, axesAt = -2, axesOn = true;
@@ -5487,7 +5494,7 @@ void main() {
         if (nmAt.has(i)) continue;
         let k = -1;
         for (let x = 0; x < nmUsed && k < 0; x++) if (nmOf[x] < 0) k = x;
-        if (k < 0) { if (nmUsed >= NN) continue; const id = LB.add('', 0, 0, 0, 0); if (id < 0) continue; nmK[nmUsed] = id; k = nmUsed++; }
+        if (k < 0) { if (nmUsed >= NN) continue; const id = LB.add('', 0, 0, 0, 0, NMW); if (id < 0) continue; nmK[nmUsed] = id; k = nmUsed++; }
         let t = '';
         try { t = String(o.names(i) || ''); } catch (e) { t = ''; }
         nmOf[k] = i; nmAt.set(i, k);
@@ -5592,6 +5599,26 @@ void main() {
     function namesOnOff(on) { namesOn = !!on && NN > 0; if (!namesOn && LB) { for (let k = 0; k < nmUsed; k++) { nmOf[k] = -1; LB.alpha(nmK[k], 0); } nmAt.clear(); } nearT = -1; return namesOn; }
     function axesOnOff(on) { axesOn = !!on; axesAt = -2; return axesOn; }
     function labelSize(h, nr) { if (h > 0) LH = h; if (nr > 0) LNEAR = nr; }
+    let prepQ = null;
+    const compileOne = (x, warm) => {
+      if (warm) { warm(x); return true; }
+      if (!r) return false;
+      const sc = new T.Scene(), G = typeof GL !== 'undefined' ? GL : null;
+      try { sc.children = (G && G.scene ? G.scene.children.filter(c => c.isLight) : []).concat(x); r.compile(sc, G && G.camera ? G.camera : new T.PerspectiveCamera()); } catch (e) {   }
+      sc.children = [];
+      return true;
+    };
+    function prep(warm) {
+      if (dead) return false;
+      if (!prepQ) {
+        prepQ = [];
+        for (let l = 0; l < P.layouts.length; l++) prepQ.push(() => (grids[l] ? false : !!gridOf(l)));
+        prepQ.push(() => (nearOn && mode() === 'pictures' ? shMake(r) : false));
+        for (const x of [selO, nbO, mkO, shO].concat(LB ? LB.objects() : [])) if (x) prepQ.push(() => compileOne(x, warm));
+      }
+      while (prepQ.length && !prepQ.shift()()) {   }
+      return prepQ.length > 0;
+    }
     const draws = () => pages.length + (restObj ? 1 : 0) + (linkO.visible ? 1 : 0) + (selO.visible ? 1 : 0) + (nbO.visible ? 1 : 0) + (mkO.visible ? 1 : 0) + (shO && shO.visible ? 1 : 0) + (LB ? LB.stats().draws : 0);
     const mode = () => (tgt && !(pages.length && failed === pages.length) ? 'pictures' : glowAll ? 'glow' : 'discs');
     const stats = () => {
@@ -5624,7 +5651,7 @@ void main() {
       queue = [];
       if (group.parent) group.parent.remove(group);
     }
-    return { group, inner, P, update, layout, links, filter, select, pick, hover, hoverAt, stats, brief, over, ready, dispose, mode, at: i => at[i], layoutNow: () => cur, gliding: () => !!glide,
+    return { group, inner, P, update, layout, links, filter, select, pick, hover, hoverAt, stats, brief, over, ready, prep, dispose, mode, at: i => at[i], layoutNow: () => cur, gliding: () => !!glide,
       sharp: sharpOn, names: namesOnOff, axes, axesOn: axesOnOff, labelSize, hidden: i => !!hid[i], kinds: () => (P.kinds ? P.kinds.slice() : null) };
   }
   return { make, caps, target, NONE };
@@ -21303,8 +21330,8 @@ const DN_LOOKS = ['pictures', 'discs', 'glow'], DN_LINKS = [0, 2000, 5000, 10000
 const DN_PAL = ['#46d9ff', '#ff6b8b', '#ffd166', '#7ae582', '#b388ff', '#ff9f43', '#4dd0e1', '#f78fb3', '#c5e1a5', '#90caf9', '#ffab91', '#e6ee9c'];
 const DN_ADD = 'A network from a folder of the scene\'s files: a pack made on a laptop (net.bin, its picture pages and pictures), or wwiznet\'s tables (nodes.tsv, edges.tsv) for up to 20,000 nodes with coordinates. Pointing at a node shows its name; a press shows its card, for everyone here.';
 const DN_PW = 512, DN_TW = 512, DN_TH = 256;
-const DN_XR_P11 = 0.9;
-const DN = { list: [], rev: -1, page: null, pageCam: new THREE.Matrix4(), shift: false, armed: new Map(), said: new Map(), own: new Map(), log: [], folders: null, fRev: -1, cam: { matrixWorld: new THREE.Matrix4(), projectionMatrix: new THREE.Matrix4() }, bad: 0,
+const DN_XR_P11 = 0.835;
+const DN = { list: [], rev: -1, page: null, pageCam: new THREE.Matrix4(), eye: null, shift: false, armed: new Map(), said: new Map(), own: new Map(), log: [], folders: null, fRev: -1, cam: { matrixWorld: new THREE.Matrix4(), projectionMatrix: new THREE.Matrix4() }, bad: 0,
   lookO: { a: 0, hid: false, editing: false, hot: false, selected: false },
   dev: { pics: store.get('studioDnetPics') !== '0', names: store.get('studioDnetNames') !== '0' } };
 Object.assign(STU, { wr: new Map() });
@@ -21493,9 +21520,18 @@ function dnLoad(it) {
     const t0 = performance.now();
     if (!D.mkY) D.mkY = dnYears(D);
     else if (!D.mkL) D.mkL = dnLanes(D);
-    else { D.marksN = D.net.axes(D.mkY.concat(D.mkL, dnLegend(it))); D.state = 'ready'; dirty(); }
+    else if (D.mkG === undefined) D.mkG = dnLegendOf(it);
+    else { D.marksN = D.net.axes(D.mkY.concat(D.mkL, dnLegend(it, D.mkG))); D.mkG = undefined; D.state = 'prep'; dirty(); }
     const t = performance.now() - t0, M = D.ms;
     M.marks = Math.round(((M.marks || 0) + t) * 10) / 10; M.marksMost = Math.max(M.marksMost || 0, Math.round(t * 10) / 10);
+    return;
+  }
+  if (D.state === 'prep') {
+    const t0 = performance.now();
+    if (!D.pw) { let more = false; try { more = D.net.prep(warmModel); } catch (e) { more = false; } if (!more) D.pw = 1; }
+    else { dnCardWarm(it); D.pw = 0; D.state = 'ready'; dirty(); }
+    const t = performance.now() - t0, M = D.ms;
+    M.prep = Math.round(((M.prep || 0) + t) * 10) / 10; M.prepMost = Math.max(M.prepMost || 0, Math.round(t * 10) / 10);
     return;
   }
   if (D.state === 'ready') {
@@ -21618,12 +21654,12 @@ function dnLanes(D) {
   }
   return out;
 }
-function dnLegend(it) {
-  const D = it.dn, P = D.P, n = P.n, lg = D.H.legend, rc = it.rec.color, out = [];
-  if (!lg || (rc && rc !== lg)) return out;
+function dnLegendOf(it) {
+  const D = it.dn, P = D.P, n = P.n, lg = D.H.legend, rc = it.rec.color;
+  if (!lg || (rc && rc !== lg)) return null;
   const v = dnNumCol(P, lg), col = D.Q.col;
   let f = 0; for (let i = 0; i < n; i++) if (Number.isFinite(v[i])) f++;
-  if (!f) return out;
+  if (!f) return null;
   const fin = new Float32Array(f); f = 0;
   for (let i = 0; i < n; i++) if (Number.isFinite(v[i])) fin[f++] = v[i];
   fin.sort();
@@ -21631,7 +21667,12 @@ function dnLegend(it) {
   const st = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000].find(x => span / x <= 8) || Math.pow(10, Math.ceil(Math.log10(span / 8)));
   const k0 = Math.floor(lo / st), k1 = Math.floor(hi / st), m = Math.min(8, k1 - k0 + 1), sum = new Float64Array(4 * m);
   for (let i = 0; i < n; i++) { const x = v[i]; if (!Number.isFinite(x)) continue; const k = Math.max(0, Math.min(m - 1, Math.floor(x / st) - k0)); for (let a = 0; a < 3; a++) sum[4 * k + a] += col[4 * i + a]; sum[4 * k + 3]++; }
-  const W = 76, cv = dnCanvas(100 + m * W, 64), g = cv.getContext('2d');
+  return { lg, m, k0, st, sum };
+}
+function dnLegend(it, G) {
+  const out = [];
+  if (!G) return out;
+  const { lg, m, k0, st, sum } = G, W = 76, cv = dnCanvas(100 + m * W, 64), g = cv.getContext('2d');
   g.fillStyle = 'rgba(3,8,16,0.82)'; g.fillRect(0, 0, cv.width, 64);
   g.font = `700 22px B612, ${CVS_FONT}`; g.fillStyle = '#c9d6e8'; g.textBaseline = 'middle'; g.fillText(words(lg.replace(/_[nca]$|_norm$/, ''), 8), 10, 32);
   g.font = `400 20px B612, ${CVS_FONT}`;
@@ -21655,7 +21696,7 @@ function dnMake(it) {
       sharp: P.big && !D.big ? { get: i => dnBigBlob(it, i) } : null, names: i => dnName(it, i), labels: { h: DN_LABEL_H / r.w, near: DN_LABEL_NEAR / r.w } });
   } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); return; }
   D.mk = dnMk(r); D.lay = D.net.layoutNow(); D.links = r.links === undefined ? DRAW.links : r.links; D.selW = undefined; D.hov = -1; D.tipI = -1; D.rec = r; D.cardK = '';
-  D.fk = ''; D.marksOn = true; D.lw = r.w; D.marksN = 0; D.ar = null; D.ms.marks = 0; D.ms.marksMost = 0;
+  D.fk = ''; D.marksOn = true; D.lw = r.w; D.marksN = 0; D.ar = null; D.mkG = undefined; D.pw = 0; D.ms.marks = 0; D.ms.marksMost = 0; D.ms.prep = 0; D.ms.prepMost = 0;
   dnApply(it, false);
   D.net.sharp(DN.dev.pics); D.net.names(DN.dev.names);
   it.look.mid.add(D.net.group);
@@ -21723,7 +21764,8 @@ function dnPicFor(it, i) {
   if (it.dnPic && it.dnPic.url) URL.revokeObjectURL(it.dnPic.url);
   const e = it.dnPic = { key, i, state: 'loading', img: null, url: '' };
   const still = () => it.dnPic === e && STU.items.get(it.id) === it;
-  const done = s => { if (still()) { e.state = s; it.dn && (it.dn.cardK = ''); dirty(); } };
+  const done = s => { if (still()) { e.state = s; if (it.dn && it.dn.cardK === 'drawn') it.dn.cardK = 'pic'; dirty(); } };
+  const decoded = im => { const fin = () => { if (still()) { e.img = im; done('ready'); } }; if (im.decode) im.decode().then(fin, fin); else fin(); };
   if (!B) {
     const im = String(P.image ? P.image(i) : '').trim(), f = im && okFile(im) && kindOf(im) === 'image' ? STU.fileMap.get(it.rec.src + '/' + im) : null;
     if (!f || f.bytes > DN_BIG_MB * 1048576) { e.state = 'none'; return e; }
@@ -21731,7 +21773,7 @@ function dnPicFor(it, i) {
       if (!still()) return;
       e.url = URL.createObjectURL(b);
       const g = new Image();
-      g.onload = () => { if (still()) { e.img = g; done('ready'); } };
+      g.onload = () => { if (still()) decoded(g); };
       g.onerror = () => done('failed');
       g.src = e.url;
     }).catch(() => done('failed'));
@@ -21743,7 +21785,7 @@ function dnPicFor(it, i) {
     if (!b) throw new Error('none');
     e.url = URL.createObjectURL(b);
     const im = new Image();
-    im.onload = () => { if (still()) { e.img = im; done('ready'); } };
+    im.onload = () => { if (still()) decoded(im); };
     im.onerror = () => done('failed');
     im.src = e.url;
   }).catch(() => done('failed'));
@@ -21773,7 +21815,7 @@ function dnBigBlob(it, i) {
     return new Blob([b], { type: B.type });
   });
 }
-function dnCardDraw(it, i, now, changed) {
+function dnCardDraw(it, i, now, changed, picOnly) {
   const L = it.look, D = it.dn, P = D.P, x = L.pcv.getContext('2d'), t = L.tcv.getContext('2d');
   const e = i >= 0 ? dnPicFor(it, i) : null;
   x.fillStyle = '#0b1322'; x.fillRect(0, 0, DN_PW, DN_PW);
@@ -21784,6 +21826,9 @@ function dnCardDraw(it, i, now, changed) {
     x.textAlign = 'center'; x.textBaseline = 'middle';
     cvsFit(x, changed ? 'The network changed' : !e || e.state === 'none' ? 'No picture' : e.state === 'loading' ? 'Loading its picture...' : 'Its picture could not be read', 34, 600, '#8ea3bf', DN_PW / 2, DN_PW / 2, DN_PW - 40, 20);
   }
+  L.ptex.needsUpdate = true;
+  D.draws = (D.draws || 0) + 1;
+  if (picOnly) return;
   t.fillStyle = '#0a121e'; t.fillRect(0, 0, DN_TW, DN_TH);
   t.fillStyle = L.col; t.fillRect(0, 0, DN_TW, 6);
   t.textAlign = 'left'; t.textBaseline = 'alphabetic';
@@ -21802,8 +21847,16 @@ function dnCardDraw(it, i, now, changed) {
     const foot = sd && now < sd.until ? sd.text : armed ? 'This leaves the headset view: press again' : ok ? '↗ ' + dnSite(to) : to ? 'Its address is not one a card opens' : 'No address';
     cvsFit(t, foot, 26, 700, ok ? '#46d9ff' : '#8ea3bf', 20, DN_TH - 19, DN_TW - 40, 16);
   }
-  L.ptex.needsUpdate = true; L.ttex.needsUpdate = true;
-  D.draws = (D.draws || 0) + 1;
+  L.ttex.needsUpdate = true;
+}
+function dnCardWarm(it) {
+  const L = it.look;
+  try {
+    const t = L.tcv.getContext('2d'), x = L.pcv.getContext('2d');
+    for (const f of ['700 36px', '400 24px', '700 26px', '700 34px', '600 34px']) { t.font = x.font = `${f} B612, ${CVS_FONT}`; t.measureText('Warm 0123456789 · links ↗ ✕'); x.measureText('Loading its picture...'); }
+    GL.renderer.initTexture(L.ptex); GL.renderer.initTexture(L.ttex);
+    warmModel(L.card);
+  } catch (e) {   }
 }
 function dnCardPlace(it) {
   const L = it.look, s = it.holder.scale.x, cw = clamp(0.3 * s, 0.35, 0.7);
@@ -21818,7 +21871,7 @@ function dnetsStep(editing, now) {
   if (!DN.list.length) return;
   if (DN.armed.size) for (const [id, t] of DN.armed) if (now > t) { DN.armed.delete(id); const it = dnRec(id); if (it && it.dn) it.dn.cardK = ''; }
   if (DN.said.size) for (const [id, s] of DN.said) if (now > s.until) { DN.said.delete(id); const it = dnRec(id); if (it && it.dn) it.dn.cardK = ''; }
-  if (XR.on && GL.renderer.xr.isPresenting) { DN.cam.matrixWorld.makeTranslation(XR.head.x, XR.head.y, XR.head.z); DN.cam.projectionMatrix.elements[5] = DN_XR_P11; }
+  if (XR.on && GL.renderer.xr.isPresenting) { DN.cam.matrixWorld.makeTranslation(XR.head.x, XR.head.y, XR.head.z); DN.cam.projectionMatrix.elements[5] = dnEyeP11(); }
   else { GL.camera.updateMatrixWorld(); DN.cam.matrixWorld.copy(GL.camera.matrixWorld); DN.cam.projectionMatrix.copy(GL.camera.projectionMatrix); }
   if (DN.page && (editing || dnMoved(DN.cam.matrixWorld, DN.pageCam))) DN.page = null;
   const O = DN.lookO;
@@ -21832,7 +21885,7 @@ function dnetsStep(editing, now) {
     L.look(O);
     L.deco.visible = editing && it.holder.visible;
     if (L.deco.visible) { L.deco.position.copy(it.holder.position); L.deco.quaternion.copy(it.holder.quaternion); L.name.position.set(0, it.holder.scale.x * L.box[1] / 2 + 0.06, 0); decoChk(L); }
-    if (!did || (it.dn && it.dn.state === 'ready')) { const st = it.dn && it.dn.state; dnLoad(it); if (!it.dn || it.dn.state !== st || st === 'verify' || st === 'hints' || st === 'marks') did = true; }
+    if (!did || (it.dn && it.dn.state === 'ready')) { const st = it.dn && it.dn.state; dnLoad(it); if (!it.dn || it.dn.state !== st || st === 'verify' || st === 'hints' || st === 'marks' || st === 'prep') did = true; }
     const D = it.dn, net = D && D.net;
     if (net) {
       if (it.holder.visible && L.mid.visible) net.update(secs, DN.cam);
@@ -21849,7 +21902,7 @@ function dnetsStep(editing, now) {
     if (showCard) {
       if (!L.card.parent) GL.items.add(L.card);
       dnCardPlace(it);
-      if (!D.cardK) { D.cardK = 'drawn'; dnCardDraw(it, same ? sel[sel.length - 1] : -1, now, !same); }
+      if (D.cardK !== 'drawn') { const k = D.cardK; D.cardK = 'drawn'; dnCardDraw(it, same ? sel[sel.length - 1] : -1, now, !same, k === 'pic'); }
     }
     let hv = -1;
     if (net && !editing && it.shown && !it.notHere && !net.gliding()) {
@@ -21865,6 +21918,12 @@ function dnetsStep(editing, now) {
     } else if (D) D.tipI = -1;
     if (tipOn !== L.tip.visible) { L.tip.visible = tipOn; wkTouch(L.tip); }
   }
+}
+function dnEyeP11() {
+  let c = DN.eye;
+  if (!c) { const E = HOST.xrEyes; if (E && E.size) for (const x of E) if (x && !x.isArrayCamera && x.projectionMatrix) { c = DN.eye = x; break; } }
+  const v = c ? Math.abs(c.projectionMatrix.elements[5]) : 0;
+  return v > 0.2 && v < 20 ? v : DN_XR_P11;
 }
 function dnNodeAt(it, i, out) {
   const D = it.dn, k = 3 * (D.net.layoutNow() * D.P.n + i), pos = D.P.pos;
@@ -22011,7 +22070,7 @@ Object.assign(ITEM_ACT, {
 });
 MOVE_ACTS.push('dnWidth', 'dnWidthD');
 const dnKindName = k => (k === '-' ? 'no kind' : k);
-const DN_STATE = { wait: 'waiting for the scene\'s files', fetch: 'reading its files', tables: 'reading its tables', verify: 'checking its pack', read: 'reading its pack', hints: 'reading its pack', make: 'drawing it', marks: 'labelling its map', ready: 'shown', none: 'no network in its folder', convert: 'to convert on a laptop', failed: 'could not be read' };
+const DN_STATE = { wait: 'waiting for the scene\'s files', fetch: 'reading its files', tables: 'reading its tables', verify: 'checking its pack', read: 'reading its pack', hints: 'reading its pack', make: 'drawing it', marks: 'labelling its map', prep: 'getting it ready', ready: 'shown', none: 'no network in its folder', convert: 'to convert on a laptop', failed: 'could not be read' };
 function dnetBlocks(it, B, dis, mv) {
   const r = it.rec, D = it.dn, P = D && D.P, net = D && D.net, st = net ? net.stats() : null;
   B.push({ h: r.name, sub: 'Data network' + hiddenSub(it, it.shown) },
@@ -29264,7 +29323,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '9973bbec3b30dadf';
+const STUDIO_BUILD = 'edb583af72b53807';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

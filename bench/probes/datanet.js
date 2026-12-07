@@ -20,14 +20,16 @@
 // - 'near' (step 17): waits (args.wait s, default 20) until the sharp pictures near the eye stop changing (none asked
 //   for or under way, the same shown for 1 s), and says them (wanted, on the chip, shown, sent, failed, the atlas's
 //   bytes), the names near the eye and the labels, the draws and the budgets it is over, and the eye's projection: the
-//   vertical scale the near query used (p11.used: in a headset the studio's guess DN_XR_P11, p11.guess) beside the eye's
+//   vertical scale the near query used (p11.used: in a headset the eye's own since step 17's follow-up, DN_XR_P11 (p11.guess,
+//   0.835) only until an eye is known) beside the eye's
 //   own (p11.eye, read from the shell's eye camera's projection matrix: a read of a matrix, no pose asked), and the
 //   largest near node's drawn pixels (nearPx);
 // - 'flip' (the review of step 17): one switch flipped every args.every s (2) while args.sec s (8) are measured, so each
 //   switch's frame lies inside the stretch and its longest frame (seg.max) shows the switch's hitch (NETD's filter walks
 //   every node, the links are chosen again, the selection lit again; hubs in the net layout also glide): args.set 'hubs'
 //   (every hub kind hidden, then shown), 'layers' (every layer on, then as the data says), 'kinds' (every kind, then as
-//   the data says), 'marks', 'pics' or 'names' (off, then on); left as it was;
+//   the data says), 'marks', 'pics' or 'names' (off, then on), 'lays' (layout 3, then layout 1: each a 1.5 s glide; the
+//   meme set's tags and net); left as it was;
 // - 'walk' (the review of step 17): the head moved through the network while args.sec s (10) are measured: from where
 //   the job's view put it, args.m metres (1.5) straight ahead and back again, args.per s (3) each way, a step every
 //   args.step s (0.1), through the shell's own bench offset (HOST.xr.benchShift: the story sees a head that moves; the
@@ -102,7 +104,7 @@ HOST.bench.probe('datanet', async (api, args) => {
     return Object.assign({ story: api.story(), item: s.id, ms: Math.round(performance.now() - t0), late }, nearOut(api.peek(DRAWN)));
   }
   if (what === 'flip') {
-    const FLIPS = { hubs: ['hubs0', 'hubs1'], layers: ['layers1', 'layers0'], kinds: ['kinds', 'kind-1'], marks: ['marks0', 'marks1'], pics: ['pics0', 'pics1'], names: ['names0', 'names1'] };
+    const FLIPS = { hubs: ['hubs0', 'hubs1'], layers: ['layers1', 'layers0'], kinds: ['kinds', 'kind-1'], marks: ['marks0', 'marks1'], pics: ['pics0', 'pics1'], names: ['names0', 'names1'], lays: ['lay3', 'lay1'] };
     const key = Object.prototype.hasOwnProperty.call(FLIPS, A.set) ? A.set : 'hubs', pair = FLIPS[key];
     const sec = Math.min(60, Math.max(2, +A.sec || 8)), every = Math.min(10, Math.max(0.5, +A.every || 2));
     if (!api.peek(SETS[pair[1]])) throw new Error('the network is not ready (state ' + s.state + ')');   // (from where it is put back)

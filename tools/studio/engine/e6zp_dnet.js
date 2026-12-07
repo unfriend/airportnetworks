@@ -26,13 +26,14 @@ const DN_LOOKS = ['pictures', 'discs', 'glow'], DN_LINKS = [0, 2000, 5000, 10000
 const DN_PAL = ['#46d9ff', '#ff6b8b', '#ffd166', '#7ae582', '#b388ff', '#ff9f43', '#4dd0e1', '#f78fb3', '#c5e1a5', '#90caf9', '#ffab91', '#e6ee9c'];
 const DN_ADD = 'A network from a folder of the scene\'s files: a pack made on a laptop (net.bin, its picture pages and pictures), or wwiznet\'s tables (nodes.tsv, edges.tsv) for up to 20,000 nodes with coordinates. Pointing at a node shows its name; a press shows its card, for everyone here.';
 const DN_PW = 512, DN_TW = 512, DN_TH = 256;   // (the card's two canvases: its picture, its words)
-const DN_XR_P11 = 0.9;   // (a headset eye's projection, its vertical scale: 1 / tan(48 degrees), a guess for a Quest 3)
+const DN_XR_P11 = 0.835;   // (a headset eye's projection, its vertical scale, where no eye is known yet: a Quest 3's, read from its eye on the bench, 7 December 2026; the eye's own is read once known, dnEyeP11)
 // page: what the page's pointer points at ({ id, i, part }); armed: card id -> until when its link's second press opens it
 // (a headset); said: id -> { text, until } (on the card); own: id -> selection (sync 'own': this device's alone); log: the
 // last presses (tests: the item, the node, what came of it; never an address); cam: where the eye is, for NETD's pages;
-// pageCam: the page's camera at its pick (the view moved since: what it pointed at is let go); lookO: the options a look
+// pageCam: the page's camera at its pick (the view moved since: what it pointed at is let go); eye: the headset's eye camera
+// whose projection is read (dnEyeP11); lookO: the options a look
 // is given each frame (one object, no garbage)
-const DN = { list: [], rev: -1, page: null, pageCam: new THREE.Matrix4(), shift: false, armed: new Map(), said: new Map(), own: new Map(), log: [], folders: null, fRev: -1, cam: { matrixWorld: new THREE.Matrix4(), projectionMatrix: new THREE.Matrix4() }, bad: 0,
+const DN = { list: [], rev: -1, page: null, pageCam: new THREE.Matrix4(), eye: null, shift: false, armed: new Map(), said: new Map(), own: new Map(), log: [], folders: null, fRev: -1, cam: { matrixWorld: new THREE.Matrix4(), projectionMatrix: new THREE.Matrix4() }, bad: 0,
   lookO: { a: 0, hid: false, editing: false, hot: false, selected: false },
   // (per device, step 17: the sharp pictures near the eye and the names near it, each on unless switched off here)
   dev: { pics: store.get('studioDnetPics') !== '0', names: store.get('studioDnetNames') !== '0' } };
@@ -198,7 +199,7 @@ const dnGet = (p, o) => call(fileUrl(p), Object.assign({ cache: 'no-cache' }, o 
 // long stages' times, for the bench (tables, read and make each one frame's work: up to 20,000 nodes' tables; a pack's
 // arrays; NETD made for 100,000 nodes; verify the hashing's sum and most, its frames; hints and marks their sums,
 // marksMost the longest part): unmeasured on a Quest; one past a frame is to be split into parts or put in a worker
-// States: 'wait' (the listing), 'fetch', 'tables', 'verify', 'read', 'hints', 'make', 'marks', 'ready', 'none' (no data
+// States: 'wait' (the listing), 'fetch', 'tables', 'verify', 'read', 'hints', 'make', 'marks', 'prep', 'ready', 'none' (no data
 // there), 'convert' (too large or no coordinates to pack here), 'failed'
 function dnLoad(it) {
   const r = it.rec;
@@ -270,15 +271,28 @@ function dnLoad(it) {
   }
   if (D.state === 'make') { const t0 = performance.now(); dnMake(it); D.ms.make = Math.round(performance.now() - t0); dirty(); return; }
   // (the map's own labels, from the pack's columns, one part a frame: a time layout's years, then its lanes (each once a
-  // pack), then the colours' legend (once a make: it follows the colours drawn), given to NETD with it; ms.marks their
-  // sum, marksMost the longest frame)
+  // pack), then the colours' legend's stretches and then its picture (once a make: it follows the colours drawn), given to
+  // NETD with it; ms.marks their sum, marksMost the longest frame)
   if (D.state === 'marks') {
     const t0 = performance.now();
     if (!D.mkY) D.mkY = dnYears(D);
     else if (!D.mkL) D.mkL = dnLanes(D);
-    else { D.marksN = D.net.axes(D.mkY.concat(D.mkL, dnLegend(it))); D.state = 'ready'; dirty(); }
+    else if (D.mkG === undefined) D.mkG = dnLegendOf(it);
+    else { D.marksN = D.net.axes(D.mkY.concat(D.mkL, dnLegend(it, D.mkG))); D.mkG = undefined; D.state = 'prep'; dirty(); }
     const t = performance.now() - t0, M = D.ms;
     M.marks = Math.round(((M.marks || 0) + t) * 10) / 10; M.marksMost = Math.max(M.marksMost || 0, Math.round(t * 10) / 10);
+    return;
+  }
+  // (made ready ahead, a piece a frame (NETD's prep): the other layouts' pick grids, the sharp pictures' atlas, the shaders
+  // of what is drawn only later, each compiled with the scene's lights (warmModel); then the card (dnCardWarm), so no
+  // switch, first selection or first walk near does that work in its own frame on the headset; ms.prep their sum, prepMost
+  // the longest frame)
+  if (D.state === 'prep') {
+    const t0 = performance.now();
+    if (!D.pw) { let more = false; try { more = D.net.prep(warmModel); } catch (e) { more = false; } if (!more) D.pw = 1; }
+    else { dnCardWarm(it); D.pw = 0; D.state = 'ready'; dirty(); }
+    const t = performance.now() - t0, M = D.ms;
+    M.prep = Math.round(((M.prep || 0) + t) * 10) / 10; M.prepMost = Math.max(M.prepMost || 0, Math.round(t * 10) / 10);
     return;
   }
   if (D.state === 'ready') {
@@ -370,16 +384,17 @@ function dnApply(it, glide) {
   const mk = r.marks !== false;
   if (mk !== D.marksOn) { D.marksOn = mk; net.axesOn(mk); }
 }
-// The map's own labels (from the pack's own columns), in three parts, one a frame (the stage 'marks'): the time layout's
+// The map's own labels (from the pack's own columns), in four parts, one a frame (the stage 'marks'): the time layout's
 // years under its front edge (dnYears: each year's median place along x, the first, the last and every fifth, none within
 // a tenth of the box of the one before: a label grows with distance past DN_LABEL_NEAR, so from a step back a year is
 // about that wide; the last kept in place of the one before it), its lanes beyond its left edge (dnLanes: each value of
 // the lane column among its 24 commonest: the median place across z of its nodes, labelled where they are at least 40 in
 // 100 of the nodes within a 60th of the box, none within a twelfth of the box of another), both once a pack; and the
-// colours' legend over the box (dnLegend: the colours as drawn, in up to 8 stretches of the legend's column; only while
-// they follow it), once a make. Each part a pass or two over the nodes into typed arrays sorted without a comparator
-// (35,000 nodes: about 1 to 3 ms a part here, where the first version, with a walk of every node for each lane, took
-// about 25 ms in one frame). -> NETD.axes' list, the three together
+// colours' legend over the box (dnLegendOf, then dnLegend: the colours as drawn, in up to 8 stretches of the legend's
+// column; only while they follow it), once a make. Each part a pass or two over the nodes into typed arrays sorted without
+// a comparator (35,000 nodes: about 1 to 3 ms a part here, where the first version, with a walk of every node for each
+// lane, took about 25 ms in one frame; the legend in one part was the longest, 9 ms here and, as marksMost, 17.1 ms on a
+// Quest 3, so its picture is a part of its own). -> NETD.axes' list, the three together
 const dnBox = b => Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) || 1;
 const dnNumCol = (P, c) => P[P.head.cols.find(y => y.name === c).a];
 const dnYear = y => Number.isFinite(y) && Math.abs(y) < 1e6;
@@ -436,12 +451,14 @@ function dnLanes(D) {
   }
   return out;
 }
-function dnLegend(it) {
-  const D = it.dn, P = D.P, n = P.n, lg = D.H.legend, rc = it.rec.color, out = [];
-  if (!lg || (rc && rc !== lg)) return out;
+// (in two parts, a frame each: the stretches and their colours, dnLegendOf -> { lg, m, k0, st, sum } or null; then its
+// picture, dnLegend)
+function dnLegendOf(it) {
+  const D = it.dn, P = D.P, n = P.n, lg = D.H.legend, rc = it.rec.color;
+  if (!lg || (rc && rc !== lg)) return null;
   const v = dnNumCol(P, lg), col = D.Q.col;
   let f = 0; for (let i = 0; i < n; i++) if (Number.isFinite(v[i])) f++;
-  if (!f) return out;
+  if (!f) return null;
   const fin = new Float32Array(f); f = 0;
   for (let i = 0; i < n; i++) if (Number.isFinite(v[i])) fin[f++] = v[i];
   fin.sort();
@@ -449,7 +466,12 @@ function dnLegend(it) {
   const st = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000].find(x => span / x <= 8) || Math.pow(10, Math.ceil(Math.log10(span / 8)));
   const k0 = Math.floor(lo / st), k1 = Math.floor(hi / st), m = Math.min(8, k1 - k0 + 1), sum = new Float64Array(4 * m);
   for (let i = 0; i < n; i++) { const x = v[i]; if (!Number.isFinite(x)) continue; const k = Math.max(0, Math.min(m - 1, Math.floor(x / st) - k0)); for (let a = 0; a < 3; a++) sum[4 * k + a] += col[4 * i + a]; sum[4 * k + 3]++; }
-  const W = 76, cv = dnCanvas(100 + m * W, 64), g = cv.getContext('2d');
+  return { lg, m, k0, st, sum };
+}
+function dnLegend(it, G) {
+  const out = [];
+  if (!G) return out;
+  const { lg, m, k0, st, sum } = G, W = 76, cv = dnCanvas(100 + m * W, 64), g = cv.getContext('2d');
   g.fillStyle = 'rgba(3,8,16,0.82)'; g.fillRect(0, 0, cv.width, 64);
   g.font = `700 22px B612, ${CVS_FONT}`; g.fillStyle = '#c9d6e8'; g.textBaseline = 'middle'; g.fillText(words(lg.replace(/_[nca]$|_norm$/, ''), 8), 10, 32);
   g.font = `400 20px B612, ${CVS_FONT}`;
@@ -476,7 +498,7 @@ function dnMake(it) {
       sharp: P.big && !D.big ? { get: i => dnBigBlob(it, i) } : null, names: i => dnName(it, i), labels: { h: DN_LABEL_H / r.w, near: DN_LABEL_NEAR / r.w } });
   } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); return; }
   D.mk = dnMk(r); D.lay = D.net.layoutNow(); D.links = r.links === undefined ? DRAW.links : r.links; D.selW = undefined; D.hov = -1; D.tipI = -1; D.rec = r; D.cardK = '';
-  D.fk = ''; D.marksOn = true; D.lw = r.w; D.marksN = 0; D.ar = null; D.ms.marks = 0; D.ms.marksMost = 0;
+  D.fk = ''; D.marksOn = true; D.lw = r.w; D.marksN = 0; D.ar = null; D.mkG = undefined; D.pw = 0; D.ms.marks = 0; D.ms.marksMost = 0; D.ms.prep = 0; D.ms.prepMost = 0;
   dnApply(it, false);
   D.net.sharp(DN.dev.pics); D.net.names(DN.dev.names);
   it.look.mid.add(D.net.group);
@@ -555,7 +577,10 @@ function dnPicFor(it, i) {
   if (it.dnPic && it.dnPic.url) URL.revokeObjectURL(it.dnPic.url);
   const e = it.dnPic = { key, i, state: 'loading', img: null, url: '' };
   const still = () => it.dnPic === e && STU.items.get(it.id) === it;
-  const done = s => { if (still()) { e.state = s; it.dn && (it.dn.cardK = ''); dirty(); } };
+  // (its picture's state changed: only the card's picture face drawn again and sent, cardK 'pic', unless the whole card
+  // waits already; an image decoded off the page's thread first (decode), so the frame that draws it does not)
+  const done = s => { if (still()) { e.state = s; if (it.dn && it.dn.cardK === 'drawn') it.dn.cardK = 'pic'; dirty(); } };
+  const decoded = im => { const fin = () => { if (still()) { e.img = im; done('ready'); } }; if (im.decode) im.decode().then(fin, fin); else fin(); };
   if (!B) {
     // (no bundle, as in tables packed here: the image column's own file in the folder, if it is there and not too big)
     const im = String(P.image ? P.image(i) : '').trim(), f = im && okFile(im) && kindOf(im) === 'image' ? STU.fileMap.get(it.rec.src + '/' + im) : null;
@@ -564,7 +589,7 @@ function dnPicFor(it, i) {
       if (!still()) return;
       e.url = URL.createObjectURL(b);
       const g = new Image();
-      g.onload = () => { if (still()) { e.img = g; done('ready'); } };
+      g.onload = () => { if (still()) decoded(g); };
       g.onerror = () => done('failed');
       g.src = e.url;
     }).catch(() => done('failed'));
@@ -576,7 +601,7 @@ function dnPicFor(it, i) {
     if (!b) throw new Error('none');
     e.url = URL.createObjectURL(b);
     const im = new Image();
-    im.onload = () => { if (still()) { e.img = im; done('ready'); } };
+    im.onload = () => { if (still()) decoded(im); };
     im.onerror = () => done('failed');
     im.src = e.url;
   }).catch(() => done('failed'));
@@ -613,7 +638,7 @@ function dnBigBlob(it, i) {
 
 // ------------------------------------------------------------------ the card --
 // its two faces drawn again only when what they show changes (the selection, its picture's state, the link's asking)
-function dnCardDraw(it, i, now, changed) {
+function dnCardDraw(it, i, now, changed, picOnly) {
   const L = it.look, D = it.dn, P = D.P, x = L.pcv.getContext('2d'), t = L.tcv.getContext('2d');
   const e = i >= 0 ? dnPicFor(it, i) : null;
   // the picture (or what stands for it)
@@ -625,6 +650,9 @@ function dnCardDraw(it, i, now, changed) {
     x.textAlign = 'center'; x.textBaseline = 'middle';
     cvsFit(x, changed ? 'The network changed' : !e || e.state === 'none' ? 'No picture' : e.state === 'loading' ? 'Loading its picture...' : 'Its picture could not be read', 34, 600, '#8ea3bf', DN_PW / 2, DN_PW / 2, DN_PW - 40, 20);
   }
+  L.ptex.needsUpdate = true;
+  D.draws = (D.draws || 0) + 1;
+  if (picOnly) return;
   // the words: its name, its id and links, three values, its address (the link) at the bottom, a cross to close
   t.fillStyle = '#0a121e'; t.fillRect(0, 0, DN_TW, DN_TH);
   t.fillStyle = L.col; t.fillRect(0, 0, DN_TW, 6);
@@ -644,8 +672,19 @@ function dnCardDraw(it, i, now, changed) {
     const foot = sd && now < sd.until ? sd.text : armed ? 'This leaves the headset view: press again' : ok ? '↗ ' + dnSite(to) : to ? 'Its address is not one a card opens' : 'No address';
     cvsFit(t, foot, 26, 700, ok ? '#46d9ff' : '#8ea3bf', 20, DN_TH - 19, DN_TW - 40, 16);
   }
-  L.ptex.needsUpdate = true; L.ttex.needsUpdate = true;
-  D.draws = (D.draws || 0) + 1;
+  L.ttex.needsUpdate = true;
+}
+// the card made ready at load, nothing shown (step 17's follow-up): its two canvases' contexts made and the card's fonts
+// measured once (the first card drawn took about 18 ms of script here, later ones under 2), its textures sent as they are
+// (empty) and its material compiled with the scene's lights (warmModel), so the first selection's frame does none of it
+function dnCardWarm(it) {
+  const L = it.look;
+  try {
+    const t = L.tcv.getContext('2d'), x = L.pcv.getContext('2d');
+    for (const f of ['700 36px', '400 24px', '700 26px', '700 34px', '600 34px']) { t.font = x.font = `${f} B612, ${CVS_FONT}`; t.measureText('Warm 0123456789 · links ↗ ✕'); x.measureText('Loading its picture...'); }
+    GL.renderer.initTexture(L.ptex); GL.renderer.initTexture(L.ttex);
+    warmModel(L.card);
+  } catch (e) { /* made at the first card instead */ }
 }
 // where the card stands: beside the network's box, on its right, upright as the item is turned, its width a third of the
 // network's (0.35 to 0.7 m)
@@ -667,10 +706,9 @@ function dnetsStep(editing, now) {
   if (DN.armed.size) for (const [id, t] of DN.armed) if (now > t) { DN.armed.delete(id); const it = dnRec(id); if (it && it.dn) it.dn.cardK = ''; }
   if (DN.said.size) for (const [id, s] of DN.said) if (now > s.until) { DN.said.delete(id); const it = dnRec(id); if (it && it.dn) it.dn.cardK = ''; }
   // (the eye: the headset's or the page's camera, for NETD's nearest pages first)
-  // (and its projection's vertical scale, for how large the nodes near it are drawn: the page's camera's; in a headset a
-  // Quest 3's eye, about 96 degrees high (DN_XR_P11, not read from three.js's eye cameras, whose pose only the shell
-  // touches)
-  if (XR.on && GL.renderer.xr.isPresenting) { DN.cam.matrixWorld.makeTranslation(XR.head.x, XR.head.y, XR.head.z); DN.cam.projectionMatrix.elements[5] = DN_XR_P11; }
+  // (and its projection's vertical scale, for how large the nodes near it are drawn: the page's camera's; in a headset the
+  // eye's own, dnEyeP11)
+  if (XR.on && GL.renderer.xr.isPresenting) { DN.cam.matrixWorld.makeTranslation(XR.head.x, XR.head.y, XR.head.z); DN.cam.projectionMatrix.elements[5] = dnEyeP11(); }
   else { GL.camera.updateMatrixWorld(); DN.cam.matrixWorld.copy(GL.camera.matrixWorld); DN.cam.projectionMatrix.copy(GL.camera.projectionMatrix); }
   // (the page's pointed-at node let go while editing, and once the view moved under a still mouse: a walk, an orbit's ease,
   // a zoom; the mouse's next move picks again. Its leaving the canvas and a touch let it go too: e7_explore.js)
@@ -686,7 +724,7 @@ function dnetsStep(editing, now) {
     L.look(O);
     L.deco.visible = editing && it.holder.visible;
     if (L.deco.visible) { L.deco.position.copy(it.holder.position); L.deco.quaternion.copy(it.holder.quaternion); L.name.position.set(0, it.holder.scale.x * L.box[1] / 2 + 0.06, 0); decoChk(L); }
-    if (!did || (it.dn && it.dn.state === 'ready')) { const st = it.dn && it.dn.state; dnLoad(it); if (!it.dn || it.dn.state !== st || st === 'verify' || st === 'hints' || st === 'marks') did = true; }   // (a frame's share of hashing, a column of the hints or a part of the map's labels is its stage too)
+    if (!did || (it.dn && it.dn.state === 'ready')) { const st = it.dn && it.dn.state; dnLoad(it); if (!it.dn || it.dn.state !== st || st === 'verify' || st === 'hints' || st === 'marks' || st === 'prep') did = true; }   // (a frame's share of hashing, a column of the hints or a part of the map's labels is its stage too)
     const D = it.dn, net = D && D.net;
     if (net) {
       if (it.holder.visible && L.mid.visible) net.update(secs, DN.cam);
@@ -708,9 +746,10 @@ function dnetsStep(editing, now) {
     if (showCard) {
       if (!L.card.parent) GL.items.add(L.card);
       dnCardPlace(it);
-      // (its faces drawn again only when cardK was let go: a new selection, its picture's state, the link's asking, a word
-      // said, each of their ends)
-      if (!D.cardK) { D.cardK = 'drawn'; dnCardDraw(it, same ? sel[sel.length - 1] : -1, now, !same); }
+      // (its faces drawn again only when cardK was let go: a new selection, the link's asking, a word said, each of their
+      // ends; its picture's state alone ('pic'): only the picture's face, the words' unchanged (measured and sent again,
+      // the whole card was about 16 ms of script here in the frame a picture came))
+      if (D.cardK !== 'drawn') { const k = D.cardK; D.cardK = 'drawn'; dnCardDraw(it, same ? sel[sel.length - 1] : -1, now, !same, k === 'pic'); }
     }
     // the pointed-at node's name, over it (the page's pointer or a hand's ray: dnetRay, dnetPagePoint)
     let hv = -1;
@@ -727,6 +766,15 @@ function dnetsStep(editing, now) {
     } else if (D) D.tipI = -1;
     if (tipOn !== L.tip.visible) { L.tip.visible = tipOn; wkTouch(L.tip); }
   }
+}
+// a headset eye's projection, its vertical scale (elements[5]): the first eye camera the shell has locked (HOST.xrEyes,
+// three.js's camera of each view, whose projection it writes from the headset's view each frame), kept once found; only its
+// matrix read, never a pose asked of it (getWorld* on an eye camera is the repository's rule). DN_XR_P11 until one is known
+function dnEyeP11() {
+  let c = DN.eye;
+  if (!c) { const E = HOST.xrEyes; if (E && E.size) for (const x of E) if (x && !x.isArrayCamera && x.projectionMatrix) { c = DN.eye = x; break; } }
+  const v = c ? Math.abs(c.projectionMatrix.elements[5]) : 0;
+  return v > 0.2 && v < 20 ? v : DN_XR_P11;
 }
 // node i where it is drawn now, in the world (its layout's place through NETD's fit)
 function dnNodeAt(it, i, out) {
@@ -902,7 +950,7 @@ Object.assign(ITEM_ACT, {
 MOVE_ACTS.push('dnWidth', 'dnWidthD');   // (locked in place: it is not sized)
 // (a link kind's name on its switch: an empty cell's kind, '-', said in words)
 const dnKindName = k => (k === '-' ? 'no kind' : k);
-const DN_STATE = { wait: 'waiting for the scene\'s files', fetch: 'reading its files', tables: 'reading its tables', verify: 'checking its pack', read: 'reading its pack', hints: 'reading its pack', make: 'drawing it', marks: 'labelling its map', ready: 'shown', none: 'no network in its folder', convert: 'to convert on a laptop', failed: 'could not be read' };
+const DN_STATE = { wait: 'waiting for the scene\'s files', fetch: 'reading its files', tables: 'reading its tables', verify: 'checking its pack', read: 'reading its pack', hints: 'reading its pack', make: 'drawing it', marks: 'labelling its map', prep: 'getting it ready', ready: 'shown', none: 'no network in its folder', convert: 'to convert on a laptop', failed: 'could not be read' };
 // the card (page and headset), in the editing's order; the generic rows (shows in, group, hold, duplicate, delete) follow
 function dnetBlocks(it, B, dis, mv) {
   const r = it.rec, D = it.dn, P = D && D.P, net = D && D.net, st = net ? net.stats() : null;
