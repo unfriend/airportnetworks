@@ -2,7 +2,7 @@
 
 What the Quest 3 on the bench measured on 7 December 2026, after the pages `docs/headset-runs-2026-12-06.md` and
 `docs/headset-runs-2026-12-03.md`: the first run of the draw lab (`drawlab`, step 4 of `docs/plan-2026-12-06.md`) on
-networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) and `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
+networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8), and the stories moved onto the shared search, played whole (part 9). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`: the `## Measured`
 table and the VrApi table of each); none is estimated.
 
@@ -651,4 +651,20 @@ Its longest frame repeats: both runs hold the same burst of long frames at the s
 
 Elsewhere no frame passes 57 ms in either run. A burst that repeats to the millisecond at a story time is the story's own
 work at that moment, not the headset's noise; what it is, is being looked for.
+
+## 9. The stories moved onto the shared search, played whole (networks-v311)
+
+Step 15 (v311) moved endo, lbi and nmd onto the shared search parts (`searchBox`, `attachSuggest`, `drawKeyboard`,
+`xrPickSuggestion`); headless their panels are the same pixel for pixel with the keyboard open or shut (`panelsame` 0)
+and their page search the same at every step (`pagesearch`). `node tools/bench/bench.mjs whole endo nmd lbi`, jobs
+`20261207-095000-z8ir`, `20261207-095001-vr59`, `20261207-095002-a4bw` (AR, 120 Hz), against part 7's runs on v308:
+
+| story | played s | mean ms (v308) | missed/s (v308) | longest ms | GPU % | weakest chapter |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| endo | 461 | 8.42 (8.41) | 1.10 (1.02) | 59 | 72 | 3: 8.59 ms, 2.68 missed/s, GPU 92 % |
+| nmd | 534 | 8.38 (8.37) | 0.66 (0.57) | 52 | 79 | 6: 8.40 ms, 0.89 missed/s |
+| lbi | 646 | 8.39 (8.39) | 0.84 (0.75) | 64 | 62 | 2: 8.42 ms, 1.17 missed/s |
+
+The same as before the move, within 0.01 ms. A whole run never opens the headset's keyboard, so the keyboard itself was
+not measured on the Quest (untested there; headless the same pixels).
 
