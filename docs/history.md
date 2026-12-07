@@ -12,7 +12,8 @@ file, the detail file says what is current.
 - Testing (`docs/agents/testing.md`).
 
 The longer retellings that were moved out of the detail files, word for word, are in `docs/history/<file>.md` (`testing.md`, `shell.md`,
-`shared-rooms.md`, `studio-spec.md`, `specs/cdk5-superseded.md`); `docs/agents/layout.md` lists them.
+`shared-rooms.md`, `studio-spec.md`, `specs/cdk5-superseded.md`); finished plans, session records and reviews are in
+`docs/history/plans/`, `sessions/`, `audit-2026-11/`, `dive-look/` and `stories-screen/`; `docs/agents/layout.md` lists them.
 
 ## The shell (moved out of AGENTS.md, now docs/agents/shell.md)
 

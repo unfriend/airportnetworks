@@ -1,6 +1,6 @@
 # The bench scripts and plans of the session of 2 and 3 December 2026
 
-A record: the small scripts and plans sent to the Quest 3 through `node tools/bench/bench.mjs` in that session (`docs/session-2026-12-02.md`, `docs/headset-runs-2026-12-03.md`), kept so that a check can be run again. A script is the body of an async function `(api, args)`: save it as a file and send it with `bench.mjs script <file> --args '<json>' --need xr --hs <id>`. A plan is sent with `bench.mjs run <file.json>`; its label is at most 80 characters.
+A record: the small scripts and plans sent to the Quest 3 through `node tools/bench/bench.mjs` in that session (`docs/history/sessions/session-2026-12-02.md`, `docs/headset-runs-2026-12-03.md`), kept so that a check can be run again. A script is the body of an async function `(api, args)`: save it as a file and send it with `bench.mjs script <file> --args '<json>' --need xr --hs <id>`. A plan is sent with `bench.mjs run <file.json>`; its label is at most 80 characters.
 
 ## The headset menu's Take all stories button
 

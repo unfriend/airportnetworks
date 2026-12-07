@@ -1,5 +1,7 @@
 # Audit digest (main conversation's condensed copy of each reader's findings)
 
+The full files named below (`findings-NN.md`) are in `docs/history/audit-2026-11/findings/` since 7 December 2026.
+
 ## 03 docs plans, .claude, narration.md
 - [md, medium] docs/sfx-phase2-lines.md says "copy character for character" but its block differs from the real one (tools/engine/e7_app.js:145,176; `SFXQ quiet: 0`), paths/commands in it do not exist. Cut sections 1-5 and 9 to a pointer; move cue rules (6-7) to shell.md; retire.
 - [md/repo-cost, medium] ~105 KB finished plans beside living refs: sfx-phase2-plan.md 61 KB (sections 3, 5 = 40 KB cue tables/builder splits, drifted), sfx-phase2-lines.md 16.5 KB, shared-space-plan.md 27 KB. Code headers still point at them: shared.js:3, relay/server.mjs:1, tools/collab.mjs:1, relay/README.md:4, docs/agents/shared-rooms.md:40, HANDOVER.md:1969. Move to docs/history/plans/, re-point headers.

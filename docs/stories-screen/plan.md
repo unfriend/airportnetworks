@@ -1,6 +1,6 @@
 # The headset's Stories screen with no story: the judged plan
 
-A record of 2 December 2026 (`docs/session-2026-12-02.md`, part 2; `docs/packages-migration.md`, "(c)"). An Opus judge checked two independent designs against the code and wrote this plan; release networks-v267 was built from it (design A, a hidden package of the shell's own, `packages/landing/`). Its section 2 holds the file-and-line facts it rests on. Line numbers are those of release networks-v266.
+A record of 2 December 2026 (`docs/history/sessions/session-2026-12-02.md`, part 2; `docs/packages-migration.md`, "(c)"). An Opus judge checked two independent designs against the code and wrote this plan; release networks-v267 was built from it (design A, a hidden package of the shell's own, `packages/landing/`). Its section 2 holds the file-and-line facts it rests on. Line numbers are those of release networks-v266.
 
 JUDGEMENT: the headset Stories screen with no story loaded (networks-v267)
 

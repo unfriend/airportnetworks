@@ -13,8 +13,8 @@ done asap", so everything below was judged on a page and in the harness. What th
 ## How it went
 
 1. A headless sweep of the whole story and of the synapse of "Disease endotypes" (the standard).
-2. Three Fable reviewers, each with one lens: art direction band by band (`review-art.md`), the unbroken zoom and its
-   hand-overs (`review-zoom.md`), and the craft in the code against `packages/endo/src/sets/syn.js` (`review-craft.md`).
+2. Three Fable reviewers, each with one lens: art direction band by band (`docs/history/dive-look/review-art.md`), the unbroken zoom and its
+   hand-overs (`review-zoom.md` there), and the craft in the code against `packages/endo/src/sets/syn.js` (`review-craft.md` there).
 3. Six Opus builders at once, each on its own sets in its own branch: H the shared look and the scale, A the Earth to
    the park, B the skin and body wall, C the liver, lobules and cells, D the cell and nucleus, E chromatin and the
    helix (`builders.md`, with the integrator's report).
@@ -358,7 +358,7 @@ the headset (the harness is software graphics; the headset took no pictures this
 
 | File | What |
 | --- | --- |
-| `review-art.md`, `review-zoom.md`, `review-craft.md` | the three reviews in full: every band's verdict and every proposal with its how, gain, cost and evidence |
+| `docs/history/dive-look/review-art.md`, `review-zoom.md`, `review-craft.md` (moved to the history on 7 December 2026) | the three reviews in full: every band's verdict and every proposal with its how, gain, cost and evidence |
 | `builders.md` | what each builder did, its switches, seam values and tests; the integrator's report with its tables |
 | `look-judge.md` | before against after, band by band: better, worse, still short; the six regressions; the next list |
 | `rules-review.md` | the rules review, each finding with the second reader's verdict and fix |

@@ -1,6 +1,6 @@
 # The headset's Stories screen with no story: design A, the smallest step
 
-A record of 2 December 2026 (`docs/session-2026-12-02.md`, part 2; `docs/packages-migration.md`, "(c)"). The design that was built: the Stories screen as a hidden package made from the engine's template. Line numbers are those of release networks-v266.
+A record of 2 December 2026 (`docs/history/sessions/session-2026-12-02.md`, part 2; `docs/packages-migration.md`, "(c)"). The design that was built: the Stories screen as a hidden package made from the engine's template. Line numbers are those of release networks-v266.
 
 DESIGN: the headset's Stories screen as a hidden package of the shell's own (`packages/landing/`), taking the smallest step
 

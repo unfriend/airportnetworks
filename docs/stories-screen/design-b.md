@@ -1,6 +1,6 @@
 # The headset's Stories screen with no story: design B, the code moves into the shell
 
-A record of 2 December 2026 (`docs/session-2026-12-02.md`, part 2; `docs/packages-migration.md`, "(c)"). NOT built. This is the design for the part that is left for later: the shell owning the headset layer (a shell module drawing the Stories screen, its own XR loop, `HOST.stage()` for the menu, the ships and occlusion, the stories' own copies removed). Start here when that work is taken up. Line numbers are those of release networks-v266.
+A record of 2 December 2026 (`docs/history/sessions/session-2026-12-02.md`, part 2; `docs/packages-migration.md`, "(c)"). NOT built. This is the design for the part that is left for later: the shell owning the headset layer (a shell module drawing the Stories screen, its own XR loop, `HOST.stage()` for the menu, the ships and occlusion, the stories' own copies removed). Start here when that work is taken up. Line numbers are those of release networks-v266.
 
 SUMMARY (five lines)
 1. Add a new shell file, home.js, that draws the headset's Stories screen. It is built from tools/home/ and pastes the panel kit and the card drawing from tools/engine/e6_panels.js at build time, so the code has one source and no hand copy. index.html loads it every time, like shared.js. It is not a HOST.mods module that loads on demand.

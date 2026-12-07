@@ -1,6 +1,6 @@
 # The headset runs of 3 December 2026
 
-What the Quest 3 measured after the session of 2 and 3 December (`docs/session-2026-12-02.md`): the new Stories page
+What the Quest 3 measured after the session of 2 and 3 December (`docs/history/sessions/session-2026-12-02.md`): the new Stories page
 of release networks-v267, and the dive's new look (`docs/dive-look/README.md`) against the dive as it was. The owner,
 3 December: "for now just run the things on the headset and note down ... the findings". So nothing here was acted
 on: the last part lists what the numbers point to.
@@ -1234,7 +1234,7 @@ average over 22 is what shows the pattern. No frame time or GPU column moved wit
 
 ## Earlier in the same session
 
-On v264 and v265 (in `docs/session-2026-12-02.md`): the three rebuilt stories hold the same frame time as before
+On v264 and v265 (in `docs/history/sessions/session-2026-12-02.md`): the three rebuilt stories hold the same frame time as before
 (airports 8.39 ms, proteins 8.37 ms, spatial 8.40 ms over the whole story); Explore pressed in a tilted chapter of
 airports turned the globe by 26.8 and 16.6 degrees on v264 and by 0 on v265; a pick flies to 2.6 above the surface;
 *Take all stories* reads *All stories here*.

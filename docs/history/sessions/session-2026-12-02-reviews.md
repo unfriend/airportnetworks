@@ -1,6 +1,6 @@
 # The reviews of the session of 2 and 3 December 2026
 
-A record. Every piece of work in that session (`docs/session-2026-12-02.md`) had one review round: a first reader an area, then a second reader who tried to refute each finding. This file keeps every finding with its verdict, the confirmed ones and the rejected ones, so that a later reader can see what was looked at. The confirmed ones were fixed in the release that followed, unless the session file says otherwise. File paths that begin with a scratch folder were clean copies made for the review and are gone. The dive's look round has its own records in `docs/dive-look/`.
+A record. Every piece of work in that session (`docs/history/sessions/session-2026-12-02.md`) had one review round: a first reader an area, then a second reader who tried to refute each finding. This file keeps every finding with its verdict, the confirmed ones and the rejected ones, so that a later reader can see what was looked at. The confirmed ones were fixed in the release that followed, unless the session file says otherwise. File paths that begin with a scratch folder were clean copies made for the review and are gone. The dive's look round has its own records in `docs/dive-look/`.
 
 ## The clean-up release networks-v263 (the Take all stories button in the headset menu, all.mjs, old paths, docs)
 

@@ -248,8 +248,12 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `docs/history/` - the longer retellings moved out of the detail files, word for word, and the old plans (Grep, never read
   whole): `testing.md` (a heading per smoke block and collab round, the old checks in full, the full URL hashes), `shell.md`,
   `shared-rooms.md` (pieces that only tell history), `studio-spec.md` (the studio's 361 KB contract to v165, by its old
-  headings), `specs/cdk5-superseded.md` (the CDK5 story's v189 brief), `plans/` (the finished plans, stubs left in `docs/`),
-  `releases.md`, `decided.md`, `shared-spaces-test-log.md`, `setup-and-release-old.md`, `readme-files-table.md`. `docs/history.md`
+  headings), `specs/cdk5-superseded.md` (the CDK5 story's v189 brief), `plans/` (the finished plans, stubs left in `docs/`; the independence
+  plan's review and code maps since 7 December 2026), `sessions/` (the session of 2 and 3 December 2026, its scripts and
+  every review finding), `audit-2026-11/` (the November audit's `findings/` and its two software measurements; its
+  README, digest, proposal and run plan stay in `docs/audit-2026-11/`), `dive-look/` (the dive's three look reviews; the
+  rest stays in `docs/dive-look/`), `stories-screen/` (design A, the landing package's design; the other plans stay in
+  `docs/stories-screen/`), `releases.md`, `decided.md`, `shared-spaces-test-log.md`, `setup-and-release-old.md`, `readme-files-table.md`. `docs/history.md`
   is the index of the owner's words behind the rules.
 - `relay/README.md` (running a relay) and `relay/docs/` - `operations.md` (hosting, R2, Coolify, the logs), `protocol.md` (the
   wire protocol) and `testing.md` (what `relay/test.mjs` checks); the README's "Where the rest is" table says which.

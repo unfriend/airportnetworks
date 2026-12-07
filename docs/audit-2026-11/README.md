@@ -11,10 +11,12 @@ the background, just have the cards there". The work stopped part-way when the s
 - `RUN.md` - the run plan: one row per piece of work with its state, the owner's decisions since, the
   re-measurement, and the fix round owed on v219 (nine findings with line numbers; done as v220).
 - `DIGEST.md` - a short index of every reader's findings.
-- `findings/findings-NN.md` - each reader's findings with file and line (line numbers are from v216 and have
-  moved a little). Some files hold working notes first and the findings under `# FINAL`.
-- `measured-first-run.md`, `measured-after-finish.md` - `tools/perf.mjs` over every story, before and after the
-  tool was made to finish background builds first. Software drawing: only relative numbers mean anything.
+- `docs/history/audit-2026-11/findings/findings-NN.md` (moved to the history on 7 December 2026) - each reader's
+  findings with file and line (line numbers are from v216 and have moved a little). Some files hold working notes
+  first and the findings under `# FINAL`.
+- `docs/history/audit-2026-11/measured-first-run.md`, `measured-after-finish.md` (moved there the same day) -
+  `tools/perf.mjs` over every story, before and after the tool was made to finish background builds first. Software
+  drawing: only relative numbers mean anything.
 
 ## Where things stand (branch `dev`)
 

@@ -6,7 +6,7 @@ in git but everyone hosting their own relay could just have their own stories an
 it there is code since everyone hosts their own and has to trust their own, and adding a new story in git should also
 basically just be adding one folder so there are never conflicts". The first plan (old builds kept alive: a museum,
 generations, shims) is set aside; it is in git at 5ab8b0c6. This one was corrected after two critiques
-(`docs/independence-plan-review.md`); the maps of the code it stands on are `docs/independence-plan-maps.md`.
+(`docs/history/plans/independence-plan-review.md`); the maps of the code it stands on are `docs/history/plans/independence-plan-maps.md`.
 **Decided so far:** the direction (the owner's words above), and the owner's answers to section 7 the same day:
 1, "can we not make this list dynamic, since we need that anyway if files on the relay change?" (the relay makes the
 list itself, at start and when a folder changes; open: the main site, since GitHub Pages cannot look into a folder: it
