@@ -343,9 +343,12 @@ initKeys initPlay`), pinned in `test-groups.mjs`.
   template, pass and lbi, and the smoke blocks `engine` (every story put together by the page's `engine.js` is its build's
   whole program, hello and the template among them), `micro`, `pass` and `robots`.
 - The helpers were moved and taken back: hoisting `smin` and `smax` out of the sets makes progdiff 2 to 10 lines a story
-  (the same function, declared once at the top), and each of those stories' own `harness.html` (deleted since, 7 December
-  2026) loaded its set files with the kit alone, where a part is not, so a set that read the shared `smin` would stop there. `perp`'s copies use the
-  set's own `v3`; the part reads `K.v3`.
+  (the same function, declared once at the top; run again on 7 December 2026 after the harnesses went, each set's own
+  lines dropped and `//#use smin smax` in each story's `e1_head.js`: dive 5, endo 4, lbi 2, micro 5, nmd 4, ovary 5,
+  pet 10, topo 5, zoom 5), and a page that loads set files with the kit alone, where a part is not, stops on a set that
+  reads the shared `smin`: the own `harness.html` of lbi, micro, nmd, the ovary, pet, endo and topo did (deleted on 7
+  December 2026); dive's and zoom's still do (their `build.mjs --harness` bundle, which dive's `test-dive.mjs` runs too:
+  *smin is not defined*). `perp`'s copies use the set's own `v3`; the part reads `K.v3`.
 
 ### Found repeated, not moved
 

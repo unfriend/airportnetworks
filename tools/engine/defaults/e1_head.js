@@ -1,5 +1,5 @@
-// A story package (tools/packages/SPEC.md): what it shows, who made it and where its numbers come from are in its
-// README.md.
+// A story package (tools/packages/SPEC.md): what it shows, who made it and where its numbers come from are in the
+// README.md beside this file.
 // Runs inside index.html, which owns the page, the renderer and the headset session.
 // Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/), the default
 // engine files (tools/engine/defaults/) and the sets and engine files in src/: edit those, not this file.
