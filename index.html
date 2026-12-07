@@ -1029,6 +1029,9 @@ HOST.audio = (function () {
   // the Narration switch (HOST.xr.voice(): in a shared room the room's, else this device's narrationOn) turned off: the
   // narration is silent on both engines and the story runs on its own clock, as when muted; the effects and subtitles go on
   const voiceOff = () => !!(HOST.xr && HOST.xr.voice && !HOST.xr.voice());
+  // (v303) a take recorded with the narration off quiets the narration while it plays (takes.js, HOST.takes.hush: worked
+  // out ten times a second there, read here each frame); the Narration switch and the story's button stay as they are
+  const takeHush = () => !!(HOST.takes && HOST.takes.hush && HOST.takes.hush());
   // the headset's view when a session is on, else the page's
   const away = () => (A.session ? A.session.visibilityState === 'hidden' : document.hidden);
   const activated = () => A.tapped || !!(navigator.userActivation && navigator.userActivation.hasBeenActive);
@@ -1422,7 +1425,7 @@ HOST.audio = (function () {
       check();
       if (N.state !== 'ok') return;
       if (N.decode === 'idle' && !muted() && !voiceOff() && !away()) startDecode(N);   // (the first time it could be heard: now it is decoded, paused or playing)
-      want = want && !muted() && !voiceOff() && !away() && (!N.duration || t < N.duration - 0.05);
+      want = want && !muted() && !voiceOff() && !takeHush() && !away() && (!N.duration || t < N.duration - 0.05);
       const e = engine(N);
       if (!want || e !== 'webaudio' || !running()) stopSource(N);
       if (!want || e !== 'media') { if (A.mediaOn) mediaStop(); }
@@ -2494,6 +2497,8 @@ Object.assign(HOST.xr, (function () {
     if (HOST.ships && HOST.ships.frame) HOST.ships.frame(s, t, f);
     // the VR goggles' game (flight.js, loaded on demand), likewise
     if (HOST.flight && HOST.flight.frame) HOST.flight.frame(s, t, f);
+    // the takes (takes.js, v303: a take recorded, the takes played as figures), likewise
+    if (HOST.takes && HOST.takes.frame) try { HOST.takes.frame(s, t, f); } catch (e) { console.warn('takes:', e); }
   }
   // the session's frames, seen first (its requestAnimationFrame on the session itself: three.js's loop and the shell's
   // own callbacks go through it), and its grips
@@ -3333,13 +3338,14 @@ HOST.flightLoad = function () {
 // room's presences do not fetch it at every message)
 HOST.quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
 HOST.mods = (function () {
-  const FILES = { occlusion: 'occlusion.js', ships: 'ships.js', notes: 'notes.js', perfRun: 'perfrun.js', bench: 'bench.js', engine: 'engine.js' }, M = {}, AGAIN = 30000;   // (perfRun: the performance run, v228, from developer mode or #perfrun; bench: the headset bench, v232, developer mode's #bench=on; engine: the engine in the shell, v276: HOST.load puts a story whose index entry says engine together with it)
+  const FILES = { occlusion: 'occlusion.js', ships: 'ships.js', notes: 'notes.js', perfRun: 'perfrun.js', bench: 'bench.js', engine: 'engine.js', takes: 'takes.js' }, M = {}, AGAIN = 30000;   // (perfRun: the performance run, v228, from developer mode or #perfrun; bench: the headset bench, v232, developer mode's #bench=on; engine: the engine in the shell, v276: HOST.load puts a story whose index entry says engine together with it)
   const MODS_FP = {"occlusion":"8a10c3111d464f7f","ships":"19f2415c1d21bb67","notes":"62443c3782897a54","perfRun":"e618e84b1db225cc","bench":"83380f43cdc4b6fd","engine":"4641078f494f0239"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   function linked(name) {
     const m = HOST[name];
     try {
       if (name === 'ships' && m && m.link && HOST.shellLink) m.link(HOST.shellLink);
       if (name === 'notes' && m && m.link && HOST.notesLink) m.link(HOST.notesLink);
+      if (name === 'takes' && m && m.link && HOST.shellLink) m.link(HOST.shellLink);
     } catch (e) { console.warn(FILES[name] + ' was not linked in:', e); }
     return m || null;
   }
@@ -3866,6 +3872,7 @@ HOST.teardown = function () {
     if (this.collab) this.collab.detach(); // the shared room's overlay leaves the old scene before it is disposed
     if (this.occlusion && this.occlusion.detach) this.occlusion.detach();   // (so does real-world occlusion's, and the story's own choice of it goes)
     if (this.ships) this.ships.detach();   // (and the spaceships': hung in the next story's scene, flying on)
+    if (this.takes && this.takes.detach) this.takes.detach();   // (and the takes' figures: hung in the next story's scene, v303)
     if (this.flight) this.flight.detach();   // (and the VR goggles': taken off, their view out of the scene before it is disposed; flight.js)
     // (v270: and the shell's own Stories screen hosted in its frame, HOST.home: the cards off its rig, kept for the next story)
     if (this.home && this.home.api >= 2 && typeof this.home.detach === 'function') try { this.home.detach(); } catch (e) { console.warn(e); }
@@ -5635,14 +5642,17 @@ HOST.arrange = (function () {
     if (by) L.by = String(by).slice(0, 40);
     await call('/api/scenes/' + enc(name) + '/layout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(L) });
     S.layouts.set(name, L);
-    // (at a station running it: its key written again, so every device there reads it again)
+    touch(name);
+    return true;
+  }
+  // (at a station running it: its key written again, so every device there reads it again: a save, a take kept or deleted)
+  function touch(name) {
     const st = station(), a = st && HOST.collab.arrOf ? HOST.collab.arrOf(st.id) : null;
-    if (a && a.v === name) {
-      HOST.collab.setArr(st.id, name);
-      // (our own save: not read back as one made elsewhere)
-      const a2 = HOST.collab.arrOf(st.id), c = S.cache.get(name);
-      if (a2 && c && !c.busy) c.at = Math.max(c.at, a2.at);
-    }
+    if (!(a && a.v === name)) return false;
+    HOST.collab.setArr(st.id, name);
+    // (our own save: not read back as one made elsewhere)
+    const a2 = HOST.collab.arrOf(st.id), c = S.cache.get(name);
+    if (a2 && c && !c.busy) c.at = Math.max(c.at, a2.at);
     return true;
   }
   async function copy(key) {
@@ -5689,12 +5699,43 @@ HOST.arrange = (function () {
     const mp3 = /\.mp3$/i.test(file.name || '') || file.type === 'audio/mpeg';
     if (!mp3 && !S.relay.ffmpeg) throw err('this relay has no ffmpeg: upload an MP3', 400);
     const stem = String(file.name || 'recording').replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'recording';
-    const p = 'sounds/' + stem + '.mp3';
-    await call(`/api/scenes/${enc(name)}/${mp3 ? 'file' : 'sound'}?path=${enc(p)}&replace=1`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
-    const k = name + '/' + p;
+    const p0 = 'sounds/' + stem + '.mp3';
+    const r = await call(`/api/scenes/${enc(name)}/${mp3 ? 'file' : 'sound'}?path=${enc(p0)}&replace=1`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+    // (v303: the path as the relay stored it, read back from its answer: the relay's rules may write another name)
+    const p = await stored(r, p0), k = name + '/' + p;
     if (S.blobs.has(k)) { URL.revokeObjectURL(S.blobs.get(k)); S.blobs.delete(k); }
     return p;
   }
+  const stored = async (r, p0) => { let j = null; try { j = await r.json(); } catch (e) { /* an answer without JSON */ } return j && typeof j.path === 'string' && j.path ? j.path : p0; };
+  // (v303, takes.js) a JSON file of the copy under recordings/ (a take's poses, the list of its takes), written whole through
+  // the relay's /file, replacing what was there; gives the path the relay stored. Never the layout: the copy's editor keeps it
+  async function put(name, p, obj) {
+    if (!OK(name) || typeof p !== 'string' || !/^recordings\/[A-Za-z0-9_-]{1,60}\.json$/.test(p)) throw err('not a file of a copy', 400);
+    await need();
+    const r = await call(`/api/scenes/${enc(name)}/file?path=${enc(p)}&replace=1`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) });
+    const got = await stored(r, p), k = name + '/' + got;
+    if (S.blobs.has(k)) { URL.revokeObjectURL(S.blobs.get(k)); S.blobs.delete(k); }
+    return got;
+  }
+  // (v303) a file of the copy as it is now, fetched afresh (no blob: address kept): its Response, or null when the copy's
+  // listing has no such file. On R2 from the signed link the listing gives, on a folder's relay from /scenes/... as url() does
+  async function fileOf(name, p) {
+    if (!OK(name) || typeof p !== 'string' || !p || /(^|\/)\.\.(\/|$)/.test(p) || /^\//.test(p)) throw err('not a file of a copy', 400);
+    await need();
+    const j = await (await call('/api/scenes/' + enc(name))).json();
+    const f = (j && Array.isArray(j.files) ? j.files : []).find(x => x && x.path === p), link = f && typeof f.url === 'string' && /^https?:\/\//.test(f.url) ? f.url : '';
+    if (!f) return null;
+    if (!link) return call('/scenes/' + enc(name) + '/' + encPath(p));
+    let r = null;
+    try { r = await fetch(link, { credentials: 'omit', cache: 'no-store' }); } catch (e) { throw err('the file could not be fetched from the relay\'s store'); }
+    if (!r.ok) throw err('the relay\'s store answered HTTP ' + r.status, r.status);
+    return r;
+  }
+  // its JSON (null: no such file), and its bytes as a Blob (null likewise): takes.js reads a copy's takes and their voices so
+  const get = async (name, p) => { const r = await fileOf(name, p); return r ? r.json() : null; };
+  const blob = async (name, p) => { const r = await fileOf(name, p); return r ? r.blob() : null; };
+  // (v303) the relay as this page knows it, asked again when again (or 30 s on): { ok, save, ffmpeg, why } for takes.js's rows
+  const relayState = again => relay(again).then(() => ({ ok: S.relay.ok, save: S.relay.save, ffmpeg: S.relay.ffmpeg, why: S.relay.why }), () => ({ ok: false, save: false, ffmpeg: false, why: 'away' }));
   // a file of the copy (its recording) as a blob: address; the last four kept. A relay on R2 lists each file with its
   // signed link, fetched as it is (no header: /scenes/... would answer with a redirect to the bucket, which drops the
   // header and sends Origin: null); a folder's file comes from /scenes/... with the password as a header
@@ -5735,7 +5776,7 @@ HOST.arrange = (function () {
     const w = want(key || HOST.curKey);
     if (!w) return null;
     const c = S.cache.get(w.name);
-    return { name: w.name, A: c && c.A ? clone(c.A) : null };
+    return { name: w.name, A: c && c.A ? clone(c.A) : null, at: w.at || 0 };   // (at, v303: the station's time of it, which takes.js follows)
   }
   // (the copy open in the editor read again, a save made elsewhere: a clean editor follows it, a dirty one keeps its edits,
   // laid over the story as they are, and says so)
@@ -5789,6 +5830,8 @@ HOST.arrange = (function () {
     }
     // the relay looked for when Copy to relay could show (developer mode, or &edit) or a copy is wanted
     if (cur && !HOST.session && (w || (ar && (S.edit || (HOST.dev && HOST.dev.on()))))) relay();
+    // (v303: takes.js, loaded on demand, where a copy plays (its takes play with it) or a headset in developer mode may record one)
+    if (!HOST.takes && HOST.mods && ar && (w || (HOST.session && HOST.dev && HOST.dev.on()))) HOST.mods.load('takes');
     // (the story swapped in place, a hot reload: the editor opens again on the same copy, its unsaved changes kept)
     if (ED.on && (ED.cur !== cur || !w || ED.name !== w.name)) { const again = !!(w && ED.name === w.name && cur); edClose(true); if (again) S.wantEd = true; }
     if (S.visit) S.wantEd = false;   // (never the editor for a visitor, &visit)
@@ -6340,6 +6383,7 @@ HOST.arrange = (function () {
 
   return {
     read, save, copy, list, upload, url, current, open, own, boot, started, tail, tick,
+    put, get, blob, touch, relayState,   // (v303: takes.js's)
     // (a copy is a scene whose layout holds a story, as list() read it: never decided by the name alone, so a scene
     // named like one, atelier-copy, stays a scene)
     isCopy: n => !!(S.copies.list && S.copies.list.some(c => c.name === n)),
