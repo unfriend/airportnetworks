@@ -1333,7 +1333,7 @@ const MOLC = (() => {
 // labels: { group (add it), add(pic, x, y, z, a, w) -> i (pic: [bold, rest, style] as labelWords gives, a string (bold),
 //   or a canvas of one's own: one higher than 64 px or wider than the page is scaled down to fit; a its alpha, 1; w the
 //   least width of its place in pixels, 0), text(i, pic) (painted again: in its own place when it fits, else another),
-//   move(i, x, y, z), alpha(i, a) (0 hides), height(h), sort(camera, step) (true if it sorted), prep(ms) (paint and send
+//   move(i, x, y, z), alpha(i, a) (0 hides), height(h), near(d) (o.near anew; 0 off), sort(camera, step) (true if it sorted), prep(ms) (paint and send
 //   for ms; true once none waits), idle(dt, ms), show(dt), finish() (as SLICE's job: a set may hand them to buildTurn),
 //   pending(), count(), stats() { labels, painted, waiting, pages, draws, bytes, sent, free, mips }, over(), objects(),
 //   dispose() (its pages freed: a set's own dispose calls it) }
@@ -1639,7 +1639,7 @@ void main() {
       for (const P of pages) { P.g.dispose(); P.mat.dispose(); P.tex.dispose(); }
       if (group.parent) group.parent.remove(group);
     }
-    return { group, budget: B, add, text, move, alpha, height: h => { U.uH.value = h; }, prep, idle, show, finish: () => prep(Infinity), sort,
+    return { group, budget: B, add, text, move, alpha, height: h => { U.uH.value = h; }, near: v => { U.uNear.value = v > 0 ? v : 0; }, prep, idle, show, finish: () => prep(Infinity), sort,
       pending: () => wait.length, count: () => cnt, stats, over, dispose, objects: () => pages.map(P => P.mesh) };
   }
   return { make, DEF, paint };
@@ -1651,31 +1651,41 @@ void main() {
 // reads it (a call overrides any field: NETD.make(P, { budget: { links: 30000 } })), and its over() names what is past
 // it; bench.mjs budget --against shows the same on the headset. Links: the owner's starting limits of 6 December 2026
 // (20,000 drawn by default, 60,000 at most); the rest the plan's (docs/details-to-agree-2026-12-06.md, 2 to 4): guesses
-// until the bench measures them, and a story that uses the parts may set its own. Draws: 20, a draw a picture page (15 for
-// 30,000 nodes at 64 px, NETK.pageFor), the nodes without a picture, the links, a selection's links, its lit neighbours
-// and the hover mark (drawlab on a Quest 3 held 100 meshes of a draw each, 108 draws an eye; about 50 us of script a draw,
-// both eyes: tools/packages/DRAWING.md).
-const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 20 };
+// until the bench measures them, and a story that uses the parts may set its own. Draws: 23, a draw a picture page (15 for
+// 30,000 nodes at 64 px, NETK.pageFor), the nodes without a picture, the links, a selection's ribbons, its lit neighbours,
+// the hover mark, the sharp pictures near the eye and two pages of labels (drawlab on a Quest 3 held 100 meshes of a draw
+// each, 108 draws an eye; about 50 us of script a draw, both eyes: tools/packages/DRAWING.md). Step 17 (guesses until the
+// bench measures them, DRAWING.md): sharp, the sharp pictures kept on the chip near the eye at once (sharpPx a side, their
+// atlas 2,048 x 2,048 for 64 of 256 px, about 22 MB with its levels); names, the nodes near the eye named at once.
+const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 23, sharp: 64, sharpPx: 256, names: 24 };
 //#part NETD
 // ========================================================= NETWORK LOOK ==
 // A network pack (NETK.load) drawn (tools/nets/SPEC.md, "NETD"): its nodes as pictures (opaque squares written to depth,
 // no discard, as large as the chip's points go, their thumbnails on KTX2 picture pages transcoded in a worker of its own
 // for the chip: ETC2, else ASTC, else BC1 on a laptop; a chip with none of them draws discs), as discs or as glow; its links
-// additive, strongest first, in one draw range kept within DRAW; a selection lit (the nodes, their neighbours and at most
-// DRAW.sel of their links in a second draw); a hover mark. In all at most 18 draws an eye for 100,000 nodes on 13 pages, 20
-// for 30,000 on 15.
+// additive, the strongest of each kind switched on sharing one draw range kept within DRAW; a selection lit (the nodes,
+// their neighbours, and at most DRAW.sel of their links as ribbons, flat bands facing the eye in each link kind's colour);
+// a hover mark; the nodes near the eye sharper (their 512-pixel pictures, fetched by the caller, cut to the thumbnail's
+// middle square and kept at DRAW.sharpPx on an atlas of their own, at most DRAW.sharp at once) and named (LABELD, at most
+// DRAW.names); labels of the caller's own on a layout (a time layout's years and lanes, a legend). In all at most 18 draws
+// an eye for 100,000 nodes on 13 pages, 23 for 30,000 on 15 with the near pictures and two label pages.
 // Nothing is thinned out, faded or hidden as a head comes near (the owner: "i want to see the networks up close"): only
 // texture detail drops, apart from what points cannot do: a node stops growing at the chip's largest point (so very close
-// it draws smaller than its size), and one whose middle leaves the view goes at once. Reads story globals only with typeof
-// (GL, DRAW), so the studio can take it too; needs NETK and DRAW.
+// it draws smaller than its size), and one whose middle leaves the view goes at once. Nodes are hidden only when the
+// caller hides them (filter: a hub's kind, a layer switched off). Reads story globals only with typeof (GL, DRAW, LABELD),
+// so the studio can take it too; needs NETK and DRAW (LABELD for names and labels).
 // NETD.make(P, o) -> net; o: { renderer (GL.renderer), size (the layout's longest side, 1), node ([least, most] diameter
 //   after the fit, [0.006, 0.02]), color (for nodes without one), look ('pictures' | 'discs' | 'glow'), pages (each page's address,
 //   ArrayBuffer or a function i -> either), basis (the transcoder's folder, 'basis/'), layout (0), linkA (0.08), links
-//   (DRAW.links), budget (fields over DRAW), order (renderOrder of the first page) }
+//   (DRAW.links), budget (fields over DRAW), order (renderOrder of the first page), kindColors (a '#rrggbb' a link kind, for
+//   the ribbons), ribbon ([width, least pixels]: [0.004, 1.5], the width in the world's units, so metres in a headset),
+//   sharp ({ get: i -> a Promise of node i's picture (a Blob) or null, n (DRAW.sharp), px (DRAW.sharpPx), min (48: drawn
+//   pixels from which a near node asks for it) }), names (i -> node i's name: the near names), labels ({ h, near } in the
+//   group's units: a label's height and the distance past which it grows, [0.012, 0.35]) }
 // net: { group (add it to the scene; NETD fits the layout inside it), update(now, camera) each frame, layout(l, now, secs),
-//   links(k), select(nodes), pick(origin, dir, r), hover(origin, dir, now, r), hoverAt(i), stats(), over(), mode(), ready (the pages
-//   read, from the first update on), dispose() }. P comes from NETK.load; a pack fetched from elsewhere is loaded with
-//   { verify: true }.
+//   links(k), filter({ on, sel, hide }), select(nodes), pick(origin, dir, r), hover(origin, dir, now, r), hoverAt(i),
+//   sharp(on), names(on), axes(list), labelSize(h, near), near(), stats(), over(), mode(), ready (the pages read, from the
+//   first update on), dispose() }. P comes from NETK.load; a pack fetched from elsewhere is loaded with { verify: true }.
 const NETD = (() => {
   const NONE = 0xffffffff;
   // the chip's picture formats and its largest point, once a renderer
@@ -1732,7 +1742,9 @@ onmessage = async e => {
     };
   }
   // ---- the shaders: positions glide from position to aTo (uMix); a node's diameter is uNode's (after the fit) by its size,
-  // in pixels through the model-view's own scale, so a scaled scene or world draws it right; at least 1 px, at most the chip's
+  // in pixels through the model-view's own scale, so a scaled scene or world draws it right; at least 1 px, at most the chip's.
+  // A hidden node (filter: its size below 0) is put outside the view (OFF), so no point of it is drawn
+  const OFF = 'if (aSize < 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }';
   const HEAD = `
 attribute vec3 aTo; attribute vec4 aCol; attribute float aSize, aPic;
 uniform float uMix, uHalfH, uFit, uMaxPt, uK; uniform vec2 uNode; uniform vec3 uCol;
@@ -1747,6 +1759,7 @@ vec4 netMv() { vC = aCol.a > 0.5 ? aCol.rgb : uCol; return modelViewMatrix * vec
 uniform float uLodMax, uCellPx; uniform vec2 uGrid;
 varying vec2 vCell; varying float vBias, vIn;
 void main() {
+  ${OFF}
   vec4 mv = netMv(); gl_Position = projectionMatrix * mv;
   float px = netPx(mv); gl_PointSize = px;
   vCell = vec2(mod(aPic, uGrid.x), floor(aPic / uGrid.x));
@@ -1756,7 +1769,43 @@ void main() {
 }`;
   const PIC_F = `uniform sampler2D uMap; uniform vec2 uGrid; varying vec2 vCell; varying float vBias, vIn;
 void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_FragColor = vec4(texture2D(uMap, (vCell + pc) / uGrid, vBias).rgb, 1.0); }`;
-  const DOT_V = HEAD + `void main() { vec4 mv = netMv(); gl_Position = projectionMatrix * mv; gl_PointSize = netPx(mv); }`;
+  const DOT_V = HEAD + `void main() { ${OFF} vec4 mv = netMv(); gl_Position = projectionMatrix * mv; gl_PointSize = netPx(mv); }`;
+  // the sharp pictures near the eye (step 17): drawn over their nodes' thumbnails at the very same place and size (the
+  // depth test lets an equal depth through), each from its cell on the atlas (aSh; -1 none), only once a node is drawn at
+  // least uMinPx (smaller, the thumbnail is as sharp); the levels past a cell of 8 texels never read and the lookup kept
+  // half a texel inside its cell, as the pages' (Bleeding)
+  const SH_V = HEAD + `
+attribute float aSh; uniform float uMinPx, uCellPx, uLodMax; uniform vec2 uGrid;
+varying vec2 vCell; varying float vBias, vIn;
+void main() {
+  ${OFF}
+  vec4 mv = netMv(); float px = netPx(mv);
+  if (aSh < 0.0 || px < uMinPx) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
+  gl_Position = projectionMatrix * mv; gl_PointSize = px;
+  vCell = vec2(mod(aSh, uGrid.x), floor(aSh / uGrid.x));
+  float lod = log2(uCellPx / px);
+  vBias = min(0.0, uLodMax - lod);
+  vIn = 0.5 * exp2(clamp(ceil(lod), 0.0, uLodMax)) / uCellPx;
+}`;
+  // the selection's links as ribbons (step 17: a line is one pixel wide in a headset): a band from one end to the other,
+  // turned about its own line to face the eye (across both the line and the eye's ray to it), uW wide in the world's units
+  // and at least uPx pixels, in its link kind's colour; its ends glide with the nodes (aA to aAt, aB to aBt by uMix).
+  // position: x 0 or 1 (which end), y -1 or 1 (which side); one instance a link
+  const RIB_V = `
+attribute vec3 aA, aAt, aB, aBt, aKc;
+uniform float uMix, uHalfH, uW, uPx; varying vec3 vC;
+void main() {
+  vec4 a = modelViewMatrix * vec4(mix(aA, aAt, uMix), 1.0), b = modelViewMatrix * vec4(mix(aB, aBt, uMix), 1.0);
+  vec4 p = position.x < 0.5 ? a : b;
+  vec3 s = cross(b.xyz - a.xyz, p.xyz); float l = length(s);
+  s = l > 1e-12 ? s / l : vec3(0.0, 1.0, 0.0);
+  float w = max(uW, uPx * max(-p.z, 1e-4) / (uHalfH * projectionMatrix[1][1]));
+  p.xyz += s * (position.y * 0.5 * w);
+  vC = aKc; gl_Position = projectionMatrix * p;
+}`;
+  const RIB_F = `uniform float uA; varying vec3 vC; void main() { gl_FragColor = vec4(vC, uA); }`;
+  // the link kinds' colours where the caller gives none (a kind its own, in the kinds' order)
+  const KIND_COLS = ['#46d9ff', '#ffd166', '#ff6b8b', '#7ae582', '#b388ff', '#ff9f43', '#4dd0e1', '#f78fb3', '#c5e1a5', '#90caf9', '#ffab91', '#e6ee9c'];
   const DISC_F = `varying vec3 vC; void main() { vec2 c = gl_PointCoord - 0.5; float d = dot(c, c); if (d > 0.25) discard; gl_FragColor = vec4(vC * (1.0 - 0.9 * d), 1.0); }`;
   const GLOW_F = `uniform float uA; varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(mix(vC, vec3(1.0), 0.45), pow(max(0.0, 1.0 - d), 1.5) * uA); }`;
   const LINE_V = HEAD + `void main() { gl_Position = projectionMatrix * netMv(); }`;
@@ -1791,6 +1840,10 @@ void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_Fra
     let cur = Math.max(0, Math.min(P.layouts.length - 1, o.layout | 0));
     put(posA, cur); toA.set(posA);
     for (let j = 0; j < n; j++) { const i = ord[j]; colA.set(P.col.subarray(4 * i, 4 * i + 4), 4 * j); sizeA[j] = P.size[i]; picA[j] = pics && P.pic[i] !== NONE ? P.pic[i] % pics.per : -1; }
+    // (each node's own size kept: a hidden node's is -1 while hidden, filter; hid a byte a node, in the pack's order, which
+    // the pick grid leaves out)
+    const size0 = sizeA.slice(), hid = new Uint8Array(n);
+    let hidAny = false;
     const aPos = new T.BufferAttribute(posA, 3), aTo = new T.BufferAttribute(toA, 3), aCol = new T.BufferAttribute(colA, 4, true), aSize = new T.BufferAttribute(sizeA, 1), aPic = new T.BufferAttribute(picA, 1);
     const geo = (start, count, index) => {
       const g = new T.BufferGeometry();
@@ -1806,7 +1859,7 @@ void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_Fra
     const add = { transparent: true, depthWrite: false, blending: T.AdditiveBlending };
     const disc = mat(DOT_V, DISC_F, { uK: { value: 1 } });
     const lineA = { value: o.linkA === undefined ? 0.08 : o.linkA };
-    const lineM = mat(LINE_V, LINE_F, { uK: { value: 1 }, uA: lineA }, add), selM = mat(LINE_V, LINE_F, { uK: { value: 1 }, uA: { value: 0.6 } }, add);
+    const lineM = mat(LINE_V, LINE_F, { uK: { value: 1 }, uA: lineA }, add);
     const glowM = mat(DOT_V, GLOW_F, { uK: { value: 2.4 }, uA: { value: 0.75 } }, add), markM = mat(DOT_V, GLOW_F, { uK: { value: 3.6 }, uA: { value: 1 } }, add);
     const group = new T.Group(), inner = new T.Group();
     group.name = o.name || 'net'; group.add(inner);
@@ -1815,18 +1868,88 @@ void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_Fra
     for (const pg of pages) { pg.obj = obj(geo(pg.start, pg.count), disc, base + pg.p); pg.mat = null; }
     const glowAll = o.look === 'glow' ? mat(DOT_V, GLOW_F, { uK: { value: 1.6 }, uA: { value: o.glowA === undefined ? 0.8 : o.glowA } }, add) : null;
     const restObj = rest.count ? obj(geo(rest.start, rest.count), glowAll || disc, base + pages.length) : null;
-    // the links, strongest first: the first linksMax of the pack's (already strongest first), drawn in one range
-    const LM = Math.min(P.m, B.linksMax), li = new Uint32Array(2 * LM);
-    for (let e = 0; e < LM; e++) { li[2 * e] = at[P.e[2 * e]]; li[2 * e + 1] = at[P.e[2 * e + 1]]; }
+    // the links' kinds (step 17: the pack's k and kinds; a pack without them, one kind): each kind's links strongest first
+    // (the pack's order kept: a counting sort), so the drawn ones are shared among the kinds switched on, the strongest of
+    // each, and one kind's weights never crowd out another's
+    const K = P.k && P.kinds ? P.kinds.length : 1, kOf = K > 1 || P.k ? P.k : null;
+    const kAt = new Uint32Array(K + 1), byK = kOf ? new Uint32Array(P.m) : null;
+    if (kOf) {
+      for (let e = 0; e < P.m; e++) kAt[kOf[e] + 1]++;
+      for (let q = 0; q < K; q++) kAt[q + 1] += kAt[q];
+      const fill = kAt.slice(0, K);
+      for (let e = 0; e < P.m; e++) byK[fill[kOf[e]]++] = e;
+    } else kAt[1] = P.m;
+    const kOn = new Uint8Array(K).fill(1), selOn = new Uint8Array(K).fill(1), kGive = new Uint32Array(K), kHas = new Uint32Array(K);
+    const kCol = new Uint8Array(3 * K);
+    for (let q = 0; q < K; q++) { const c = new T.Color((o.kindColors && o.kindColors[q]) || KIND_COLS[q % KIND_COLS.length]); kCol[3 * q] = Math.round(c.r * 255); kCol[3 * q + 1] = Math.round(c.g * 255); kCol[3 * q + 2] = Math.round(c.b * 255); }
+    // the links drawn, in one range: at most linksMax, shared among the kinds on (each kind its even share of the count
+    // asked, what a kind lacks given to the others), within a kind the strongest first, none with a hidden end
+    const LM = Math.min(P.m, B.linksMax), li = new Uint32Array(2 * Math.max(1, LM));
     const linkG = geo(0, 0, li), linkO = new T.LineSegments(linkG, lineM);
+    linkG.index.setUsage(T.DynamicDrawUsage); linkG.index.onUpload(() => { linkG.index.updateRange.count = -1; });
     linkO.frustumCulled = false; inner.add(linkO);
-    let drawn = 0;
-    const links = kk => { drawn = Math.max(0, Math.min(LM, kk === undefined ? B.links : kk | 0)); linkG.setDrawRange(0, 2 * drawn); linkO.visible = drawn > 0; return drawn; };
+    let drawn = 0, want = 0;
+    const linkAt = (q, x) => (byK ? byK[kAt[q] + x] : x);
+    const shown = e => !hid[P.e[2 * e]] && !hid[P.e[2 * e + 1]];
+    function relink() {
+      let on = 0;
+      for (let q = 0; q < K; q++) {
+        kHas[q] = 0; kGive[q] = 0;
+        if (!kOn[q]) continue;
+        on++;
+        let c = 0;
+        for (let x = 0, len = kAt[q + 1] - kAt[q]; x < len && c < want; x++) if (!hidAny || shown(linkAt(q, x))) c++;
+        kHas[q] = c;
+      }
+      // (the shares: the kinds that have fewest first, each the rest's even part, so what one lacks goes to the others)
+      let left = Math.min(want, LM), rest = on;
+      const done = new Uint8Array(K);
+      for (let t = 0; t < on; t++) {
+        let b = -1;
+        for (let q = 0; q < K; q++) if (kOn[q] && !done[q] && (b < 0 || kHas[q] < kHas[b])) b = q;
+        done[b] = 1;
+        const g = Math.min(kHas[b], Math.ceil(left / rest));
+        kGive[b] = g; left -= g; rest--;
+      }
+      let t = 0;
+      for (let q = 0; q < K; q++) {
+        if (!kGive[q]) continue;
+        for (let x = 0, c = 0, len = kAt[q + 1] - kAt[q]; x < len && c < kGive[q]; x++) {
+          const e = linkAt(q, x);
+          if (hidAny && !shown(e)) continue;
+          li[2 * t] = at[P.e[2 * e]]; li[2 * t + 1] = at[P.e[2 * e + 1]]; t++; c++;
+        }
+      }
+      drawn = t;
+      const u = linkG.index.updateRange; u.offset = 0; u.count = Math.max(1, 2 * t); linkG.index.needsUpdate = true;
+      linkG.setDrawRange(0, 2 * drawn); linkO.visible = drawn > 0;
+      return drawn;
+    }
+    const links = kk => { want = Math.max(0, Math.min(LM, kk === undefined ? B.links : kk | 0)); return relink(); };
     links(o.links);
-    // the selection: its links (at most B.sel) in a second draw, its nodes' neighbours glowing (one draw), the selected
-    // nodes and the hover mark glowing brighter (a few points of their own, placed each frame)
-    const SL = Math.max(0, B.sel | 0), si = new Uint32Array(2 * SL), ni = new Uint32Array(Math.max(1, SL));
-    const selG = geo(0, 0, si), selO = new T.LineSegments(selG, selM); selO.frustumCulled = false; selO.visible = false; inner.add(selO);
+    // the selection: its links (at most B.sel, of the kinds its own switches keep) as ribbons in a draw of their own, its
+    // nodes' neighbours glowing (one draw), the selected nodes and the hover mark glowing brighter (a few points of their
+    // own, placed each frame)
+    const SL = Math.max(0, B.sel | 0), ni = new Uint32Array(Math.max(1, SL)), selE = new Uint32Array(Math.max(1, SL));
+    const ribG = new T.InstancedBufferGeometry(), RW = o.ribbon || [0.004, 1.5];
+    ribG.setAttribute('position', new T.BufferAttribute(new Float32Array([0, -1, 0, 0, 1, 0, 1, -1, 0, 1, 1, 0]), 3));
+    ribG.setIndex([0, 2, 1, 1, 2, 3]);
+    const rib = {};
+    for (const [k, a] of [['aA', 3], ['aAt', 3], ['aB', 3], ['aBt', 3]]) ribG.setAttribute(k, rib[k] = new T.InstancedBufferAttribute(new Float32Array(a * Math.max(1, SL)), a));
+    ribG.setAttribute('aKc', rib.aKc = new T.InstancedBufferAttribute(new Uint8Array(3 * Math.max(1, SL)), 3, true));
+    ribG.instanceCount = 0;
+    const ribM = new T.ShaderMaterial({ uniforms: { uMix: U.uMix, uHalfH: U.uHalfH, uW: { value: RW[0] }, uPx: { value: RW[1] }, uA: { value: 0.9 } }, vertexShader: RIB_V, fragmentShader: RIB_F, transparent: true, depthWrite: false });
+    const selO = new T.Mesh(ribG, ribM); selO.frustumCulled = false; selO.visible = false; selO.renderOrder = base + pages.length + 2; inner.add(selO);
+    let selN = 0;
+    // (the ribbons' ends where their nodes are now and where they glide to: at a selection, a new layout and a glide's end)
+    const ribFill = () => {
+      for (let q = 0; q < selN; q++) {
+        const e = selE[q], a = at[P.e[2 * e]], b = at[P.e[2 * e + 1]], kq = kOf ? kOf[e] : 0;
+        for (let c = 0; c < 3; c++) { rib.aA.array[3 * q + c] = posA[3 * a + c]; rib.aAt.array[3 * q + c] = toA[3 * a + c]; rib.aB.array[3 * q + c] = posA[3 * b + c]; rib.aBt.array[3 * q + c] = toA[3 * b + c]; rib.aKc.array[3 * q + c] = kCol[3 * kq + c]; }
+      }
+      for (const k in rib) rib[k].needsUpdate = true;
+      ribG.instanceCount = selN; selO.visible = selN > 0;
+    };
     const nbG = new T.BufferGeometry(); nbG.setAttribute('position', aPos); nbG.setAttribute('aTo', aTo); nbG.setAttribute('aCol', aCol); nbG.setAttribute('aSize', aSize); nbG.setIndex(new T.BufferAttribute(ni, 1)); nbG.setDrawRange(0, 0);
     const nbO = obj(nbG, glowM, 0); nbO.visible = false;
     const MK = 16, mp = new Float32Array(3 * MK), mc = new Uint8Array(4 * MK), ms = new Float32Array(MK), mk = new T.BufferGeometry();
@@ -1846,7 +1969,7 @@ void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_Fra
     place(F, F, 0);
     // (the marks placed where their nodes are now: the selected ones, at most MK - 1, then the hovered one; nothing made, as
     // it runs each frame of a glide)
-    const mark1 = (i, j, x) => { const s = at[i]; for (let a = 0; a < 3; a++) mp[3 * j + a] = posA[3 * s + a] + (toA[3 * s + a] - posA[3 * s + a]) * x; for (let a = 0; a < 4; a++) mc[4 * j + a] = colA[4 * s + a]; ms[j] = sizeA[s]; };
+    const mark1 = (i, j, x) => { const s = at[i]; for (let a = 0; a < 3; a++) mp[3 * j + a] = posA[3 * s + a] + (toA[3 * s + a] - posA[3 * s + a]) * x; for (let a = 0; a < 4; a++) mc[4 * j + a] = colA[4 * s + a]; ms[j] = size0[s]; };   // (its own size: a selected node hidden since is still marked)
     const marks = () => {
       const x = U.uMix.value;
       let j = 0;
@@ -1855,19 +1978,40 @@ void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_Fra
       mk.attributes.position.needsUpdate = true; mk.attributes.aCol.needsUpdate = true; mk.attributes.aSize.needsUpdate = true;
       mk.setDrawRange(0, j); mkO.visible = j > 0;
     };
+    // (the selection's links: of the kinds its switches keep (filter's sel), each other end shown; a selected node hidden
+    // since keeps its own)
+    let mine = new Set();
+    const selOk = e => { const a = P.e[2 * e], b = P.e[2 * e + 1]; return !!selOn[kOf ? kOf[e] : 0] && (!hid[a] || mine.has(a)) && (!hid[b] || mine.has(b)); };
     function select(list) {
       sel = Array.from(list || []).filter(i => i >= 0 && i < n);
-      const E = sel.length ? NETK.selLinks(P, sel, SL) : new Uint32Array(0), lit = new Set(), mine = new Set(sel);
+      mine = new Set(sel);
+      const E = sel.length ? NETK.selLinks(P, sel, SL, null, selOk) : new Uint32Array(0), lit = new Set();
       for (let e = 0; e < E.length; e++) {
         const a = P.e[2 * E[e]], b = P.e[2 * E[e] + 1];
-        si[2 * e] = at[a]; si[2 * e + 1] = at[b];
+        selE[e] = E[e];
         if (!mine.has(a)) lit.add(a); if (!mine.has(b)) lit.add(b);
       }
+      selN = E.length; ribFill();
       let j = 0; for (const i of lit) { if (j >= ni.length) break; ni[j++] = at[i]; }
-      selG.index.needsUpdate = true; selG.setDrawRange(0, 2 * E.length); selO.visible = E.length > 0;
       nbG.index.needsUpdate = true; nbG.setDrawRange(0, j); nbO.visible = j > 0;
       marks();
       return { nodes: sel.length + j, links: E.length };
+    }
+    // what is drawn of the network (step 17): f.on, the link kinds drawn (a flag a kind, in P.kinds' order; null: all);
+    // f.sel, the kinds a selection's ribbons show (null: as on); f.hide, a byte a node (the pack's order) whose nodes are
+    // hidden, their links with them (null: none). The links drawn are chosen again, the selection lit again, the sizes sent
+    // to the chip once (a few hundred KB for 100,000 nodes). -> the links drawn
+    function filter(f) {
+      f = f || {};
+      for (let q = 0; q < K; q++) { kOn[q] = !f.on || f.on[q] ? 1 : 0; selOn[q] = f.sel ? (f.sel[q] ? 1 : 0) : kOn[q]; }
+      const h = f.hide && f.hide.length === n ? f.hide : null;
+      let any = false, ch = false;
+      for (let i = 0; i < n; i++) { const v = h && h[i] ? 1 : 0; if (v !== hid[i]) { hid[i] = v; ch = true; } if (v) any = true; }
+      hidAny = any;
+      if (ch) { for (let j = 0; j < n; j++) sizeA[j] = hid[ord[j]] ? -1 : size0[j]; aSize.needsUpdate = true; if (hov >= 0 && hid[hov]) { hov = -1; } nearT = -1; }
+      relink();
+      select(sel);
+      return drawn;
     }
     // the pick: a ray in world space -> the node whose ball it meets first, or -1; never while positions glide. r in world
     // units; by default three quarters of the largest node's diameter (o.node, in the group's own units): a ball in the
@@ -1879,7 +2023,7 @@ void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_Fra
       M4.copy(inner.matrixWorld).invert();
       V1.copy(origin).applyMatrix4(M4); V2.copy(origin).add(dir).applyMatrix4(M4).sub(V1);
       const k2 = V2.length() / (dir.length() || 1); V2.normalize();
-      return gridOf(cur).ray(V1.x, V1.y, V1.z, V2.x, V2.y, V2.z, rr === undefined ? nodeD[1] * 0.75 / U.uFit.value : rr * k2).i;
+      return gridOf(cur).ray(V1.x, V1.y, V1.z, V2.x, V2.y, V2.z, rr === undefined ? nodeD[1] * 0.75 / U.uFit.value : rr * k2, hidAny ? hid : null).i;   // (a hidden node is never picked)
     }
     function hover(origin, dir, now, rr) {
       if (glide) { if (hov >= 0) { hov = -1; marks(); } return -1; }
@@ -1891,7 +2035,7 @@ void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_Fra
     }
     // (the hover mark on node i, or none (-1), from the caller's own pick: the studio's page pointer and two hands, each
     // picked at its own pace, mark one node; none while positions glide)
-    function hoverAt(i) { const h = !glide && !dead && Number.isInteger(i) && i >= 0 && i < n ? i : -1; if (h !== hov) { hov = h; marks(); } return hov; }
+    function hoverAt(i) { const h = !glide && !dead && Number.isInteger(i) && i >= 0 && i < n && !hid[i] ? i : -1; if (h !== hov) { hov = h; marks(); } return hov; }
     // another layout: glide to it over secs (on the graphics chip: position to aTo by uMix), then the new positions kept.
     // Chosen while gliding: it glides on from where the nodes are. Its pick grid is built now (once a layout)
     function layout(l, now, secs) {
@@ -1909,13 +2053,168 @@ void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_Fra
       glide = { from, to: G, l, t0: now || 0, secs: secs === undefined ? 1.5 : secs };
       F = G; cur = l; hov = -1;
       marks();   // (the hover mark gone at once: nothing hovers while it glides)
+      if (selN) ribFill();   // (the ribbons glide with their ends)
+      labelsOff();   // (no name or label while it glides: placed again at its end)
       if (!(glide.secs > 0)) step(glide.t0 + 1);
     }
     function step(now) {
       const g = glide, x = Math.min(1, Math.max(0, (now - g.t0) / g.secs)), e = x * x * (3 - 2 * x);
       U.uMix.value = e; place(g.from, g.to, e);
-      if (x >= 1) { posA.set(toA); aPos.needsUpdate = true; U.uMix.value = 0; glide = null; place(g.to, g.to, 0); }
+      if (x >= 1) { posA.set(toA); aPos.needsUpdate = true; U.uMix.value = 0; glide = null; place(g.to, g.to, 0); if (selN) ribFill(); nearT = -1; axesAt = -2; }
       if (sel.length || hov >= 0 || mkO.visible) marks();
+    }
+    // ---- near the eye (step 17): every NEAR_S s (and at once after a glide or a filter) the nodes nearest the eye from the
+    // pick grid (NETK's nearest: no walk of every node), the shown ones, each one's size drawn in pixels worked out as the
+    // shaders do; the largest drawn ask for their sharp pictures (at least SH.min px, at most SH.n) and the largest get
+    // their names (at most NN). Per device: nothing here is in a room
+    const NEAR_S = 0.2, SH = o.sharp && typeof o.sharp.get === 'function' && (o.look || 'pictures') === 'pictures' ? o.sharp : null;
+    const NN = o.names && typeof LABELD === 'object' ? Math.max(0, (B.names === undefined ? 24 : B.names) | 0) : 0;
+    const SN = SH ? Math.max(1, (SH.n || B.sharp || 64) | 0) : 0, SPX = SH ? Math.max(32, 1 << Math.round(Math.log2(SH.px || B.sharpPx || 256))) : 0, SMIN = SH ? (SH.min || 48) : 0;
+    const CK = Math.max(SN, NN) * 2, cand = new Uint32Array(Math.max(1, CK)), cd2 = new Float64Array(Math.max(1, CK)), cpx = new Float32Array(Math.max(1, CK)), crank = new Uint32Array(Math.max(1, CK));
+    let nearT = -1, nearOn = !!SH, namesOn = NN > 0, nearCount = 0;
+    const camE = new T.Vector3();
+    // the candidates: the nearest shown nodes to the eye (cam, in the layout's units) within the distance where the largest
+    // node is still minPx drawn; each one's pixels; ranked largest first -> how many (crank holds their places)
+    function nearQuery(cam, p11, minPx) {
+      const k = CK, D1 = nodeD[1] / U.uFit.value, K1 = U.uHalfH.value * p11, R = D1 * K1 / Math.max(1, minPx);
+      const got = gridOf(cur).nearest(cam.x, cam.y, cam.z, k, R, cand, cd2, hidAny ? hid : null);
+      let m = 0;
+      for (let q = 0; q < got; q++) {
+        const i = cand[q], d = Math.sqrt(cd2[q]), D = (nodeD[0] + (nodeD[1] - nodeD[0]) * size0[at[i]]) / U.uFit.value, px = Math.min(cap.maxPt, D * K1 / Math.max(d, 1e-6));
+        if (px < minPx) continue;
+        cpx[q] = px;
+        let j = m++;
+        while (j > 0 && cpx[crank[j - 1]] < px) { crank[j] = crank[j - 1]; j--; }
+        crank[j] = q;
+      }
+      return m;
+    }
+    // -- the sharp pictures: an atlas of SN cells of SPX (2,048 x 2,048 for 64 of 256 px), made empty on the chip in a frame
+    // of its own once one is wanted; a picture asked of the caller (at most 3 at once), decoded and cut to its middle
+    // square at SPX off the page's thread (createImageBitmap), sent to its cell alone (texSubImage2D: 256 KB) at most one a
+    // frame, the atlas's smaller levels made again at most every other frame, and a cell shown only once they hold it. A
+    // cell goes to the one wanted now, taken from the one least lately wanted. aSh: each node's cell (-1 none)
+    const SC = SN ? 1 << Math.ceil(Math.log2(Math.ceil(Math.sqrt(SN)))) : 1, SR = SN ? 1 << Math.ceil(Math.log2(Math.ceil(SN / SC))) : 1;
+    const shA = new Float32Array(SN ? n : 1).fill(-1), aSh = new T.BufferAttribute(shA, 1);
+    aSh.setUsage(T.DynamicDrawUsage); aSh.onUpload(() => { aSh.updateRange.count = -1; });
+    const shIdx = new Uint32Array(Math.max(1, SN)), shCell = new Int32Array(Math.max(1, SN)).fill(-1), shSt = new Map(), shWant = new Int32Array(Math.max(1, SN));
+    let shTex = null, shM = null, shO = null, shW = 0, shAsk = 0, shMips = false, shFrames = 0, shUp = 0, shBytes = 0, shFail = 0, shMade = false, shTick = 0;
+    if (SN) {
+      const g = geo(0, 0, shIdx); g.setAttribute('aSh', aSh);
+      shM = mat(SH_V, PIC_F, { uK: { value: 1 }, uMap: { value: null }, uMinPx: { value: SMIN }, uCellPx: { value: SPX }, uLodMax: { value: Math.max(0, Math.log2(SPX / 8)) }, uGrid: { value: new T.Vector2(SC, SR) } });
+      shO = obj(g, shM, base + pages.length + 1); shO.visible = false;
+    }
+    const shSend = (i, c) => { const s = at[i]; shA[s] = c; const u = aSh.updateRange; if (u.count < 0) { u.offset = s; u.count = 1; } else { const e = Math.max(u.offset + u.count, s + 1); u.offset = Math.min(u.offset, s); u.count = e - u.offset; } aSh.needsUpdate = true; };
+    const shList = () => { let k = 0; for (let c = 0; c < SN; c++) { const i = shCell[c]; if (i >= 0 && (shSt.get(i) || {}).st === 'on') shIdx[k++] = at[i]; } shO.geometry.index.needsUpdate = true; shO.geometry.setDrawRange(0, k); shO.visible = k > 0 && nearOn; return k; };
+    function shGet(i) {
+      const x = { st: 'ask', cell: -1, bmp: null, t: shTick };
+      shSt.set(i, x); shAsk++;
+      let p = null;
+      try { p = SH.get(i); } catch (e) { p = null; }
+      Promise.resolve(p).then(async b => {
+        if (!b) throw new Error('none');
+        const full = await createImageBitmap(b), w = full.width, h = full.height, s = Math.min(w, h);
+        // (its middle square, as the thumbnail is, at SPX: so the sharp picture lies exactly over the thumbnail)
+        const cut = await createImageBitmap(full, Math.floor((w - s) / 2), Math.floor((h - s) / 2), s, s, { resizeWidth: SPX, resizeHeight: SPX, resizeQuality: 'medium' });
+        if (full.close) full.close();
+        return cut;
+      }).then(bm => { shAsk--; if (dead || shSt.get(i) !== x) { if (bm.close) bm.close(); return; } x.bmp = bm; x.st = 'got'; }, () => { shAsk--; if (shSt.get(i) === x) { x.st = 'none'; shFail++; } });
+    }
+    const SRC1 = { image: null }, V2c = new T.Vector2();
+    function sharpStep(R) {
+      shTick++;
+      // (asked: the wanted ones not yet asked, the largest first, at most 3 under way)
+      for (let q = 0; q < shW && shAsk < 3; q++) { const i = shWant[q]; if (!shSt.has(i)) shGet(i); else shSt.get(i).t = shTick; }
+      for (let q = 0; q < shW; q++) { const x = shSt.get(shWant[q]); if (x) x.t = shTick; }
+      // (the atlas made empty on the chip in a frame of its own, with its levels, once a picture waits for it)
+      let got = -1;
+      for (let q = 0; q < shW && got < 0; q++) { const x = shSt.get(shWant[q]); if (x && x.st === 'got') got = shWant[q]; }
+      if (got >= 0 && !shMade) {
+        shTex = new T.DataTexture(null, SC * SPX, SR * SPX, T.RGBAFormat);
+        shTex.flipY = false; shTex.generateMipmaps = true; shTex.minFilter = T.LinearMipmapLinearFilter; shTex.magFilter = T.LinearFilter; shTex.needsUpdate = true;
+        shM.uniforms.uMap.value = shTex; R.initTexture(shTex); shMade = true;
+        return;
+      }
+      // (one picture a frame to its cell: a free one, else the one least lately wanted that is not wanted now)
+      if (got >= 0 && R) {
+        const x = shSt.get(got);
+        let c = -1;
+        for (let k = 0; k < SN && c < 0; k++) if (shCell[k] < 0) c = k;
+        if (c < 0) { let old = Infinity; for (let k = 0; k < SN; k++) { const y = shSt.get(shCell[k]); if (y && y.t < shTick && y.t < old) { old = y.t; c = k; } } }
+        if (c >= 0) {
+          const was = shCell[c];
+          if (was >= 0) { shSt.delete(was); shSend(was, -1); }
+          shTex.generateMipmaps = false;   // (copyTextureToTexture would make the atlas's levels again for every picture)
+          SRC1.image = x.bmp;
+          R.copyTextureToTexture(V2c.set((c % SC) * SPX, Math.floor(c / SC) * SPX), SRC1, shTex);
+          SRC1.image = null; shTex.generateMipmaps = true;
+          if (x.bmp.close) x.bmp.close();
+          x.bmp = null; x.st = 'up'; x.cell = c; shCell[c] = got; shMips = true; shUp++; shBytes += SPX * SPX * 4;
+          if (was >= 0) shList();
+        }
+      }
+      // (the atlas's smaller levels, at most every other frame; the cells sent since then shown)
+      if (shMips && ++shFrames >= 2) {
+        shFrames = 0; shMips = false;
+        const gl = R.getContext(), tt = R.properties.get(shTex).__webglTexture;
+        if (tt) { R.state.bindTexture(gl.TEXTURE_2D, tt); gl.generateMipmap(gl.TEXTURE_2D); R.state.unbindTexture(); }
+        for (let k = 0; k < SN; k++) { const i = shCell[k], y = i >= 0 ? shSt.get(i) : null; if (y && y.st === 'up') { y.st = 'on'; shSend(i, k); } }
+        shList();
+      }
+      // (pictures that came for a node no longer wanted: let go)
+      for (const [i, y] of shSt) if (y.st === 'got' && y.t < shTick - 30) { if (y.bmp && y.bmp.close) y.bmp.close(); shSt.delete(i); }
+    }
+    // -- labels (LABELD, one batch): the near names (NN places, each given to a near node and painted again for another),
+    // then the caller's own (axes: a layout's years and lanes, a legend), shown on their layout once it stands
+    const LO = o.labels || {};
+    let LH = LO.h || 0.012, LNEAR = LO.near || 0.35;
+    const AX = 128, LB = (NN || o.axes !== false) && typeof LABELD === 'object' ? LABELD.make({ n: NN + AX, h: LH, near: LNEAR, page: [2048, 1024], order: base + pages.length + 8, renderer: r, name: group.name + ' labels', budget: o.budget }) : null;
+    if (LB) inner.add(LB.group);
+    const nmOf = new Int32Array(Math.max(1, NN)).fill(-1), nmAt = new Map();   // (each name place's node; each named node's place)
+    let nmUsed = 0, axList = [], axUsed = 0, axesAt = -2, axesOn = true;
+    const lpos = (i, out) => { const s = at[i], D = (nodeD[0] + (nodeD[1] - nodeD[0]) * size0[s]) / U.uFit.value; out[0] = posA[3 * s]; out[1] = posA[3 * s + 1] + D * 0.6; out[2] = posA[3 * s + 2]; return out; };
+    const LP = [0, 0, 0];
+    function labelsOff() { if (!LB) return; for (let q = 0; q < nmUsed; q++) LB.alpha(q, 0); for (let q = 0; q < axUsed; q++) LB.alpha(NN + q, 0); nmAt.clear(); nmOf.fill(-1); axesAt = -2; }
+    // (the names: the m largest drawn; a place keeps its node while it stays among them, a new one takes a free place)
+    function namesTo(m) {
+      if (!LB) return;
+      const keep = new Set();
+      for (let q = 0; q < m; q++) keep.add(cand[crank[q]]);
+      for (let k = 0; k < nmUsed; k++) { const i = nmOf[k]; if (i >= 0 && !keep.has(i)) { nmAt.delete(i); nmOf[k] = -1; LB.alpha(k, 0); } }
+      for (let q = 0; q < m; q++) {
+        const i = cand[crank[q]];
+        if (nmAt.has(i)) continue;
+        let k = -1;
+        for (let x = 0; x < nmUsed && k < 0; x++) if (nmOf[x] < 0) k = x;
+        if (k < 0) { if (nmUsed >= NN) continue; k = LB.add('', 0, 0, 0, 0); if (k < 0) continue; nmUsed++; }
+        let t = '';
+        try { t = String(o.names(i) || ''); } catch (e) { t = ''; }
+        nmOf[k] = i; nmAt.set(i, k);
+        LB.text(k, [t.length > 48 ? t.slice(0, 47) + '…' : t, '', 'tip']); lpos(i, LP); LB.move(k, LP[0], LP[1], LP[2]); LB.alpha(k, 1);
+      }
+    }
+    // the caller's own labels (step 17: a time layout's years and lanes, a legend): [{ pic (words, or [bold, rest, style],
+    // or a canvas of its own), l (the layout it stands on; -1 any), p ([x, y, z] in that layout's units, or null: under
+    // the layout's box, at its front left) }], at most 128; shown on their layout once it stands (none while it glides)
+    function axes(list) {
+      if (!LB) return 0;
+      axList = (Array.isArray(list) ? list : []).slice(0, AX);
+      for (let q = 0; q < axList.length; q++) {
+        if (q >= axUsed) { if (LB.add('', 0, 0, 0, 0) < 0) break; axUsed++; }
+        LB.text(NN + q, axList[q].pic);
+      }
+      for (let q = axList.length; q < axUsed; q++) LB.alpha(NN + q, 0);
+      axesAt = -2;
+      return axList.length;
+    }
+    function axesShow() {
+      axesAt = cur;
+      const b = P.head.layouts[cur], e = Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) || 1;
+      for (let q = 0; q < axList.length && q < axUsed; q++) {
+        const a = axList[q], on = axesOn && (a.l === cur || a.l < 0);
+        if (on) { const p = a.p || [b.lo[0], b.lo[1] - 0.06 * e, b.hi[2]]; LB.move(NN + q, p[0], p[1], p[2]); }
+        LB.alpha(NN + q, on ? 1 : 0);
+      }
     }
     // the pages: fetched one at a time, nearest first, transcoded in the worker, each handed to the chip in its own frame
     const rd = tgt && typeof Worker === 'function' && typeof WebAssembly === 'object' ? reader(o.basis || 'basis/') : null;
@@ -1965,21 +2264,57 @@ void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_Fra
         pg.mat = mat(PIC_V, PIC_F, { uK: { value: 1 }, uMap: { value: tex }, uLodMax: { value: lodMax }, uCellPx: { value: pics.px }, uGrid: { value: new T.Vector2(pics.w / pics.px, pics.h / pics.px) } });
         pg.obj.material = pg.mat;
       }
-      if (camera && pages.length) {
+      if (camera) {
         inner.updateWorldMatrix(true, false);
         const e = camera.matrixWorld.elements;
         camL = (camL || new T.Vector3()).set(e[12], e[13], e[14]).applyMatrix4(M4.copy(inner.matrixWorld).invert());
-        for (let p = 0; p < pages.length; p++) { const c = pages[p].c; dist[p] = (c[0] - camL.x) ** 2 + (c[1] - camL.y) ** 2 + (c[2] - camL.z) ** 2; rank[p] = p; }
-        for (let a = 1; a < pages.length; a++) { const v = rank[a]; let b = a - 1; while (b >= 0 && dist[rank[b]] > dist[v]) { rank[b + 1] = rank[b]; b--; } rank[b + 1] = v; }
-        for (let p = 0; p < pages.length; p++) pages[rank[p]].obj.renderOrder = base + p;
+        if (pages.length) {
+          for (let p = 0; p < pages.length; p++) { const c = pages[p].c; dist[p] = (c[0] - camL.x) ** 2 + (c[1] - camL.y) ** 2 + (c[2] - camL.z) ** 2; rank[p] = p; }
+          for (let a = 1; a < pages.length; a++) { const v = rank[a]; let b = a - 1; while (b >= 0 && dist[rank[b]] > dist[v]) { rank[b + 1] = rank[b]; b--; } rank[b + 1] = v; }
+          for (let p = 0; p < pages.length; p++) pages[rank[p]].obj.renderOrder = base + p;
+        }
+        // (near the eye: the sharp pictures and the names, from a query every NEAR_S s; none while it glides)
+        if ((nearOn && SN && mode() === 'pictures') || (namesOn && NN)) {
+          if (!glide && (nearT < 0 || now - nearT >= NEAR_S)) {
+            nearT = now;
+            const p11 = camera.projectionMatrix ? Math.abs(camera.projectionMatrix.elements[5]) || 1 : 1;
+            const m = nearQuery(camL, p11, Math.min(nearOn && SN ? SMIN : Infinity, namesOn && NN ? 16 : Infinity));
+            nearCount = m;
+            shW = 0;
+            if (nearOn && SN) for (let q = 0; q < m && shW < SN; q++) if (cpx[crank[q]] >= SMIN) shWant[shW++] = cand[crank[q]];
+            if (namesOn && NN) namesTo(Math.min(m, NN));
+          }
+        }
+        if (SN && nearOn && r && (shW || shMips)) sharpStep(r);
+        if (LB) {
+          if (!glide && axesAt !== cur && axList.length) axesShow();
+          const s = U.uFit.value;
+          LB.height(LH / s); if (LB.near) LB.near(LNEAR / s);
+          if (LB.pending()) LB.prep(1.2);
+          LB.sort(camera, LH / s);
+        }
       }
       if (kick) { const k = kick; kick = null; k(); }
     }
-    const draws = () => pages.length + (restObj ? 1 : 0) + (linkO.visible ? 1 : 0) + (selO.visible ? 1 : 0) + (nbO.visible ? 1 : 0) + (mkO.visible ? 1 : 0);
+    // (per device: the sharp pictures near the eye, the names near it; a caller's own labels on or off; their sizes)
+    function sharpOn(on) { nearOn = !!on && !!SN; if (shO) shO.visible = nearOn && shO.geometry.drawRange.count > 0; if (!nearOn) shW = 0; nearT = -1; return nearOn; }
+    function namesOnOff(on) { namesOn = !!on && NN > 0; if (!namesOn && LB) { for (let k = 0; k < nmUsed; k++) { nmOf[k] = -1; LB.alpha(k, 0); } nmAt.clear(); } nearT = -1; return namesOn; }
+    function axesOnOff(on) { axesOn = !!on; axesAt = -2; return axesOn; }
+    function labelSize(h, nr) { if (h > 0) LH = h; if (nr > 0) LNEAR = nr; }
+    const draws = () => pages.length + (restObj ? 1 : 0) + (linkO.visible ? 1 : 0) + (selO.visible ? 1 : 0) + (nbO.visible ? 1 : 0) + (mkO.visible ? 1 : 0) + (shO && shO.visible ? 1 : 0) + (LB ? LB.stats().draws : 0);
     // (pictures unless the chip takes no picture format or every page failed: then every node is a disc)
     const mode = () => (tgt && !(pages.length && failed === pages.length) ? 'pictures' : glowAll ? 'glow' : 'discs');
-    const stats = () => ({ nodes: n, pictures: mode() === 'pictures' ? n - rest.count : 0, pages: pages.length, loaded, failed, why, held, links: drawn, sel: selG.drawRange.count / 2, lit: nbG.drawRange.count, draws: draws(), mode: mode(), maxPt: cap.maxPt });
-    const over = () => { const s = stats(), out = []; if (s.nodes > B.points) out.push(`points ${s.nodes} > ${B.points}`); if (s.pictures > B.pictures) out.push(`pictures ${s.pictures} > ${B.pictures}`); if (s.links > B.links) out.push(`links ${s.links} > ${B.links}`); if (s.draws > B.draws) out.push(`draws ${s.draws} > ${B.draws}`); return out; };
+    const stats = () => {
+      let hidden = 0; if (hidAny) for (let i = 0; i < n; i++) hidden += hid[i];
+      let resident = 0, shown = 0; for (let k = 0; k < SN; k++) { const y = shCell[k] >= 0 ? shSt.get(shCell[k]) : null; if (y) { resident++; if (y.st === 'on') shown++; } }
+      let named = 0; for (let k = 0; k < nmUsed; k++) if (nmOf[k] >= 0) named++;
+      let axOn = 0; if (axesAt === cur && axesOn) for (const a of axList) if (a.l === cur || a.l < 0) axOn++;
+      const kinds = []; for (let q = 0; q < K; q++) kinds.push({ on: kOn[q], sel: selOn[q], drawn: kGive[q] });
+      return { nodes: n, pictures: mode() === 'pictures' ? n - rest.count : 0, pages: pages.length, loaded, failed, why, held, links: drawn, sel: selN, lit: nbG.drawRange.count, draws: draws(), mode: mode(), maxPt: cap.maxPt,
+        hidden, kinds, near: nearCount, sharp: { on: nearOn, n: SN, px: SPX, want: shW, resident, shown, asking: shAsk, uploads: shUp, bytes: shBytes, failed: shFail, atlas: shMade ? SC * SPX * SR * SPX * 4 * 4 / 3 : 0 },
+        names: { on: namesOn, n: NN, named }, axes: { n: axList.length, shown: axOn }, labels: LB ? LB.stats() : null };
+    };
+    const over = () => { const s = stats(), out = []; if (s.nodes > B.points) out.push(`points ${s.nodes} > ${B.points}`); if (s.pictures > B.pictures) out.push(`pictures ${s.pictures} > ${B.pictures}`); if (s.links > B.links) out.push(`links ${s.links} > ${B.links}`); if (s.draws > B.draws) out.push(`draws ${s.draws} > ${B.draws}`); if (LB) out.push(...LB.over()); return out; };
     function dispose() {
       dead = true;
       if (ctl) ctl.abort();
@@ -1987,12 +2322,17 @@ void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_Fra
       if (kick) { const k = kick; kick = null; k(); }   // (a reading never started ends at once)
       held = 0;
       inner.traverse(x => { if (x.geometry) x.geometry.dispose(); });
-      for (const m of [disc, lineM, selM, glowM, markM, glowAll]) if (m) m.dispose();
+      for (const m of [disc, lineM, ribM, glowM, markM, glowAll, shM]) if (m) m.dispose();
+      if (shTex) shTex.dispose();
+      for (const [, x] of shSt) if (x.bmp && x.bmp.close) x.bmp.close();
+      shSt.clear();
+      if (LB) LB.dispose();
       for (const pg of pages) { if (pg.tex) pg.tex.dispose(); if (pg.mat) pg.mat.dispose(); }
       queue = [];
       if (group.parent) group.parent.remove(group);
     }
-    return { group, inner, P, update, layout, links, select, pick, hover, hoverAt, stats, over, ready, dispose, mode, at: i => at[i], layoutNow: () => cur, gliding: () => !!glide };
+    return { group, inner, P, update, layout, links, filter, select, pick, hover, hoverAt, stats, over, ready, dispose, mode, at: i => at[i], layoutNow: () => cur, gliding: () => !!glide,
+      sharp: sharpOn, names: namesOnOff, axes, axesOn: axesOnOff, labelSize, hidden: i => !!hid[i], kinds: () => (P.kinds ? P.kinds.slice() : null) };
   }
   return { make, caps, target, NONE };
 })();

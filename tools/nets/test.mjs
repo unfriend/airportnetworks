@@ -9,7 +9,10 @@
 // with its transcoder (levels, sizes in ETC1, ASTC and BC1, each node's thumbnail on its slot, how far each level is
 // from its own box-filtered mip); the pages NETK.pageFor gives, a full one at 30,000 and at 100,000 nodes encoded whole;
 // and in headless Chromium, tools/nets/view.html with engine.js's parts: the pack loads
-// the same as in Node, NETD reads every page and draws within DRAW, its pick is the grid's. --set <dir>: a set gen.mjs
+// the same as in Node, NETD reads every page and draws within DRAW, its pick is the grid's. Step 17: links with kinds
+// (version 2: codes, names, hints, the limit, damage refused), a text field's codes, the k nearest; in Chromium the links
+// shared among the kinds on, hidden nodes, a selection's ribbons, the names near the eye, a caller's labels and the sharp
+// pictures near the eye. --set <dir>: a set gen.mjs
 // wrote (net.bin, pages/) is checked too, its page 0 read back and drawn. Needs playwright for the last part.
 import fs from 'node:fs';
 import http from 'node:http';
@@ -165,7 +168,7 @@ const differs = (G, pos, n, o, d, r) => { const h = G.ray(o[0], o[1], o[2], d[0]
 }
 
 // ---- the pack
-let big = null;
+let big = null, kindPack = null;
 {
   const G = genTables({ n: 2000, seed: 11 }), T = NETK.tables(G), b1 = NETK.pack(T), b2 = NETK.pack(NETK.tables(G));
   ok(Buffer.compare(Buffer.from(b1), Buffer.from(b2)) === 0, 'the same tables: the same pack, byte for byte');
@@ -195,7 +198,7 @@ let big = null;
   const odd = new Uint8Array(b1.length + 3); odd.set(b1, 3);
   const Q = NETK.load(odd.subarray(3));
   ok(Q.fp === P.fp && Q.name(7) === P.name(7) && Q.layout(1)[5] === P.layout(1)[5], 'bytes that sit unaligned: copied and read the same');
-  const newer = b1.slice(); new DataView(newer.buffer).setUint32(4, 2, true);
+  const newer = b1.slice(); new DataView(newer.buffer).setUint32(4, 3, true);
   const tries = [[new Uint8Array(64), /not a network pack/], [newer, /newer/], [b1.slice(0, 200), /cut short/]].map(([b, re]) => { try { NETK.load(b); return false; } catch (e) { return re.test(e.message); } });
   ok(tries.every(Boolean), 'not a pack, a newer one, one cut short: each refused in words', JSON.stringify(tries));
   // the fingerprint covers every byte after it: one bit changed in the header's length, the header, the first and the
@@ -216,6 +219,60 @@ let big = null;
   const cuts = [D0, D0 + 8, (D0 + end) >> 1, end - 8, end - 1].map(len => refused(b1.slice(0, len), /cut short/));
   ok(cuts.every(f => f === 'ok') && end > b1.length - 8, 'cut short inside its arrays, its header whole: refused in words', JSON.stringify(cuts));
   say(`a 2,000-node pack: ${(b1.length / 1e6).toFixed(2)} MB, fingerprint ${P.fp}`);
+}
+{
+  // the links' kinds (step 17, version 2): a kind column named by config.json's preset (edgeKindAttribute), each link's
+  // code in e's order, the names in the header in the order the table first gives them, an empty cell '-'; the hints
+  // (the preset's SHOW keys) copied as they are; a pack without a kind column stays version 1, byte for byte
+  const KF = ['mention', 'series', '', 'looks'], kindOf = (a, b) => KF[(a + b) % 4] || '-';
+  const kindSet = (cfg, kinds) => {
+    const G = genTables({ n: 400, seed: 21 }), ix = s => +s.slice(1), rows = G.edges.trim().split('\n');
+    const kf = kinds || ((a, b) => KF[(a + b) % 4]);
+    G.edges = [rows[0] + '\tkind', ...rows.slice(1).map(r => { const c = r.split('\t'); return r + '\t' + kf(ix(c[0]), ix(c[1])); })].join('\n') + '\n';
+    const C = JSON.parse(G.config); Object.assign(C.presets.studio, cfg || {}); G.config = JSON.stringify(C);
+    return G;
+  };
+  const hints = { edgeKindAttribute: 'kind', edgeKindsOff: ['looks'], layoutEdgeKinds: { default: ['series'] }, nodeKindAttribute: 'group_c', hubKinds: ['cluster 0'],
+    layoutWithoutHubs: { ring: { layout: 'flat', without: ['cluster 0'] } }, nodeLayerAttribute: 'group_c', layersOff: ['cluster 1'], layoutLabels: { default: 'looks alike' },
+    timeAxes: { layout: 'flat', x: 'score_n', z: 'group_c' }, colorLegend: 'score_n', notAHint: 5 };
+  const Gk = kindSet(hints), Tk = NETK.tables(Gk), bk = NETK.pack(Tk), Pk = NETK.load(bk, { verify: true });
+  let badK = 0;
+  for (let e = 0; e < Pk.m; e++) if (Pk.kinds[Pk.k[e]] !== kindOf(Pk.e[2 * e], Pk.e[2 * e + 1])) badK++;
+  const first = []; for (let s = 0; s < Tk.m; s++) { const v = kindOf(Tk.ea[s], Tk.eb[s]); if (!first.includes(v)) first.push(v); }
+  ok(new DataView(bk.buffer, bk.byteOffset).getUint32(4, true) === 2 && Pk.head.v === 2 && Pk.head.kind === 'kind' && same(Pk.kinds, first) && Pk.k.length === Pk.m && !badK,
+    'links with kinds: version 2, the names as the table first gives them (an empty cell -), each link\'s kind in e\'s order', JSON.stringify([Pk.head.v, Pk.kinds, first, badK]));
+  const want = Object.fromEntries(Object.entries(hints).filter(([k]) => !['edgeKindAttribute', 'notAHint'].includes(k)));
+  ok(JSON.stringify(Pk.head.show) === JSON.stringify(want), 'the studio\'s hints copied from the preset as they are, nothing else', JSON.stringify(Pk.head.show));
+  const Pkn = NETK.load(NETK.pack(Tk, { kind: 'nope' }));
+  ok(Pkn.head.v === 1 && Pkn.kinds === null && !Pkn.k && Pkn.head.warn.some(w => /no links' kind column nope/.test(w)), 'a kind column that is not there: version 1, one kind, said', JSON.stringify(Pkn.head.warn));
+  const G1 = genTables({ n: 400, seed: 21 }), b1v = NETK.pack(NETK.tables(G1)), P1v = NETK.load(b1v);
+  ok(new DataView(b1v.buffer, b1v.byteOffset).getUint32(4, true) === 1 && P1v.kinds === null && !P1v.k && !P1v.head.show, 'no kind column, no hints: version 1, no k, no kinds (an older reader takes it)');
+  // (past limits.kinds: the commonest keep their names, the rest one kind, other)
+  const many = kindSet({ edgeKindAttribute: 'kind' }, (a, b) => 'k' + ((a * 7 + b) % 6)), Pm = NETK.load(NETK.pack(NETK.tables(many), { limits: { kinds: 4 } }));
+  const cnt = {}; for (let e = 0; e < Pm.m; e++) cnt[Pm.kinds[Pm.k[e]]] = (cnt[Pm.kinds[Pm.k[e]]] || 0) + 1;
+  ok(Pm.kinds.length === 4 && Pm.kinds[3] === 'other' && Pm.head.warn.some(w => /6 kinds of link: over the limit of 4, the 3 least common one kind, other/.test(w)) && cnt.other > 0,
+    'six kinds past a limit of 4: three keep their names, the rest one kind, other, and said', JSON.stringify([Pm.kinds, cnt, Pm.head.warn]));
+  // (the codes of a text field: as the strings, read once and kept)
+  const cg = Pk.codes('group_c');
+  let badC = 0; for (let i = 0; i < Pk.n; i++) if (cg.names[cg.of[i]] !== Pk.str('group_c', i)) badC++;
+  ok(!badC && Pk.codes('group_c') === cg && Pk.codes('nope') === null && cg.names.length === new Set(cg.names).size, 'a text field as codes: each node\'s the same as its string, kept, none twice', badC);
+  // (damaged: a kind past the names, kinds without k, k without kinds, names twice: refused in words)
+  const pk2 = (f) => {
+    const dv = new DataView(bk.buffer, bk.byteOffset), J = dv.getUint32(16, true), head = JSON.parse(new TextDecoder().decode(bk.subarray(20, 20 + J)));
+    f(head);
+    const js = new TextEncoder().encode(JSON.stringify(head)), J2 = (js.length + 4 + 7) & ~7, pad = new Uint8Array(J2 - 4).fill(32);
+    pad.set(js);
+    const out = new Uint8Array(20 + pad.length + bk.length - 20 - J);
+    out.set(bk.subarray(0, 16)); new DataView(out.buffer).setUint32(16, pad.length, true); out.set(pad, 20); out.set(bk.subarray(20 + J), 20 + pad.length);
+    return out;
+  };
+  const kx = bk.slice(); NETK.load(kx).k[5] = Pk.kinds.length;
+  const kc = [['a kind past its names', kx, /damaged arrays/], ['kinds without k', pk2(h => { delete h.a.k; }), /damaged header/], ['k without kinds', pk2(h => { delete h.kinds; }), /damaged header/],
+    ['a kind named twice', pk2(h => { h.kinds[1] = h.kinds[0]; }), /damaged header/], ['kinds not a list', pk2(h => { h.kinds = 'a'; }), /damaged header/], ['hints not an object', pk2(h => { h.show = [1]; }), /damaged header/]]
+    .map(([w, b, re]) => [w, refused(b, re)]).filter(([, r]) => r !== 'ok');
+  ok(!kc.length, 'a damaged pack with kinds: each refused in words', JSON.stringify(kc));
+  kindPack = { bin: NETK.pack(Tk, { pics: false }), P: null };
+  kindPack.P = NETK.load(kindPack.bin);
 }
 {
   // a damaged or lying pack (its fingerprint not checked): refused in words, at once, and never a long loop. The header
@@ -290,6 +347,22 @@ let big = null;
     if (i !== bruteNear(pos, n, p, rr)) badN++;
   }
   ok(!badN, 'the nearest node to a point within r: as brute force, 2,000 points', badN);
+  // the k nearest within r (step 17: the nodes near the eye), nearest first, ties to the lower index; half with a skip mask
+  const kOut = new Uint32Array(64), kD = new Float64Array(64), skipM = new Uint8Array(n);
+  for (let i = 0; i < n; i += 7) skipM[i] = 1;
+  let badKn = 0, sumK = 0;
+  for (let q = 0; q < 200; q++) {
+    const p = [0, 1, 2].map(a => lo[a] + R() * (hi[a] - lo[a])), rr = 0.1 + R() * 0.8, k = 1 + Math.floor(R() * 64), sk = q % 2 ? skipM : null;
+    const t0 = performance.now(), c = Gd.nearest(p[0], p[1], p[2], k, rr, kOut, kD, sk);
+    sumK += performance.now() - t0;
+    const all = [];
+    for (let j = 0; j < n; j++) { if (sk && sk[j]) continue; const a = pos[3 * j] - p[0], b = pos[3 * j + 1] - p[1], d = pos[3 * j + 2] - p[2], dd = a * a + b * b + d * d; if (dd <= rr * rr) all.push([dd, j]); }
+    all.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const w = all.slice(0, k);
+    if (c !== w.length || w.some(([dd, j], x) => kOut[x] !== j || kD[x] !== dd)) badKn++;
+  }
+  ok(!badKn, 'the k nearest nodes within r (k 1 to 64, half with nodes skipped): as brute force, nearest first, 200 points', badKn);
+  say(`the k nearest: ${(sumK / 200 * 1000).toFixed(0)} us a query on average (k up to 64)`);
   say(`pick grid: built in ${tgd} ms (${Gd.boxes.toLocaleString('en-GB')} boxes of at most ${Gd.leaf} nodes, ${Gd.depth} deep, ${(Gd.bytes / 1e6).toFixed(1)} MB); a ray ${(sum / 2000 * 1000).toFixed(0)} us on average, ${(worst * 1000).toFixed(0)} us at most; a point ${(sumN / 2000 * 1000).toFixed(0)} us; ${hits} of 2,000 rays met a node`);
   // a flat layout (z all 0)
   const pf = P.layout(2), Gf = NETK.grid(pf, n);
@@ -437,7 +510,7 @@ if (!A.includes('--no-browser')) {
   else {
     const engine = fs.readFileSync(path.join(ROOT, 'engine.js'), 'utf8');
     ok(['NETK', 'DRAW', 'NETD'].every(k => engine.includes(JSON.stringify(k) + ':')), 'engine.js carries NETK, DRAW and NETD (else: node tools/engine/pack.mjs)');
-    const mem = new Map([['/set/net.bin', small.bin], ...small.pages.map((b, i) => [`/set/pages/page-${String(i).padStart(2, '0')}.bin`, b])]);
+    const mem = new Map([['/set/net.bin', small.bin], ['/kset/net.bin', kindPack.bin], ...small.pages.map((b, i) => [`/set/pages/page-${String(i).padStart(2, '0')}.bin`, b])]);
     const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm' };
     const asked = [];   // (the pages asked for, in order)
     const srv = http.createServer((req, res) => {
@@ -539,6 +612,85 @@ if (!A.includes('--no-browser')) {
       const Ne = await open('&cam=' + eye.map(v => v.toFixed(4)).join(','));
       ok(want !== 0 && Ne.asked.length === 3 && Ne.asked[0].endsWith(`page-${String(want).padStart(2, '0')}.bin`), 'the first page read: the nearest to the eye (not page 0)', JSON.stringify([want, Ne.asked]));
       await Ne.page.close();
+      // step 17: a pack with kinds (no pictures: discs): the links drawn shared among the kinds on, the strongest of each;
+      // hidden nodes (their links gone, never picked); a selection's ribbons of the kinds its switches keep; the names near
+      // the eye (LABELD); a caller's own labels on their layout
+      const Kd = await open('&look=discs&names=1&cam=0,0.02,0.12', '/kset/');
+      const kr = await Kd.page.evaluate(async () => {
+        const V = window.__view, net = V.net, P = V.P, out = {}, K = P.kinds.length;
+        const drawnK = () => net.stats().kinds.map(k => k.drawn), sum = a => a.reduce((s, x) => s + x, 0);
+        const cntK = new Array(K).fill(0); for (let e = 0; e < P.m; e++) cntK[P.k[e]]++;
+        out.cntK = cntK;
+        out.k400 = [net.links(400), drawnK()];
+        out.kAll = [net.links(P.m), drawnK()];
+        net.links(400);
+        out.two = [net.filter({ on: [1, 1, 0, 0] }), drawnK()];
+        // (the drawn links of kind 0: its first ones in the pack's order, strongest first: the index holds their ends)
+        const li = net.inner.children.find(x => x.isLineSegments).geometry.index.array, first = [];
+        for (let e = 0; e < P.m && first.length < 3; e++) if (P.k[e] === 0) first.push([net.at(P.e[2 * e]), net.at(P.e[2 * e + 1])]);
+        out.firstOk = first.every((f, x) => li[2 * x] === f[0] && li[2 * x + 1] === f[1]);
+        const hide = new Uint8Array(P.n); for (let i = 0; i < P.n; i += 3) hide[i] = 1;
+        let elig = 0; for (let e = 0; e < P.m; e++) if (!hide[P.e[2 * e]] && !hide[P.e[2 * e + 1]]) elig++;
+        out.hid = [net.filter({ hide }), elig, net.stats().hidden, net.links(P.m), net.hidden(3), net.hidden(4)];
+        // (a ray at every node: one at a shown node meets a node, none meets a hidden one)
+        net.inner.updateWorldMatrix(true, false);
+        const T = THREE, s = P.layout(0), o = new T.Vector3(0, 0, 3);
+        let picks = 0, hitHidden = 0;
+        for (let i = 0; i < P.n; i++) { const p = new T.Vector3(s[3 * i], s[3 * i + 1], s[3 * i + 2]).applyMatrix4(net.inner.matrixWorld), k = net.pick(o, p.clone().sub(o).normalize(), 0.002); if (!hide[i] && k >= 0) picks++; if (k >= 0 && hide[k]) hitHidden++; }
+        out.pickHid = [picks, hitHidden];
+        // (a selection of a shown node: its links of the kinds kept, the other end shown; ribbons one draw)
+        const i = 4, mineLinks = sk => { let c = 0; const seen = new Set(); for (let x = P.ro[i]; x < P.ro[i + 1]; x++) { const e = P.re[x]; if (seen.has(e)) continue; seen.add(e); const a = P.e[2 * e], b = P.e[2 * e + 1], j = a === i ? b : a; if (sk[P.k[e]] && (!hide[j] || j === i)) c++; } return c; };
+        const d0 = net.stats().draws, sl = net.select([i]), rib = net.inner.children.find(x => x.isMesh && x.geometry.isInstancedBufferGeometry);
+        out.sel = [sl.links, mineLinks([1, 1, 1, 1]), rib.visible, rib.geometry.instanceCount, net.stats().draws - d0];
+        net.filter({ hide, sel: [0, 1, 0, 0] });
+        out.selK = [net.stats().sel, mineLinks([0, 1, 0, 0]), rib.geometry.instanceCount];
+        net.filter({});
+        out.back = [net.stats().hidden, net.links(400), sum(drawnK())];
+        net.select([]);
+        // (the names: some frames with the eye inside the network)
+        await new Promise(r => setTimeout(r, 1500));
+        const st = net.stats();
+        out.names = [st.names.on, st.names.named, st.labels && st.labels.draws, st.labels && st.labels.painted];
+        net.names(false); out.namesOff = net.stats().names.named;
+        // (a caller's labels on layout 1 only: shown there once it stands, none on layout 0)
+        out.ax = [net.axes([{ pic: '2010', l: 1, p: [0, 0, 0] }, { pic: ['Lane', 'one', 'tip'], l: 1, p: null }, { pic: 'any', l: -1, p: [1, 1, 1] }])];
+        await new Promise(r => setTimeout(r, 300));
+        out.ax.push(net.stats().axes.shown);
+        net.layout(1, performance.now() / 1000, 0);
+        await new Promise(r => setTimeout(r, 300));
+        out.ax.push(net.stats().axes.shown);
+        net.axesOn(false); await new Promise(r => setTimeout(r, 200)); out.ax.push(net.stats().axes.shown);
+        out.over = net.over();
+        return out;
+      });
+      const cK = kr.cntK, share = (want, on) => { const has = cK.map((c, q) => (on[q] ? Math.min(c, want) : 0)); let left = want, rest = on.filter(Boolean).length; const give = has.map(() => 0); [...has.keys()].filter(q => on[q]).sort((a, b) => has[a] - has[b]).forEach(q => { give[q] = Math.min(has[q], Math.ceil(left / rest)); left -= give[q]; rest--; }); return give; };
+      ok(!Kd.errs.length && kr.k400[0] === 400 && same(kr.k400[1], share(400, [1, 1, 1, 1])) && same(kr.kAll[1], cK), 'links of four kinds: the drawn shared evenly among them, every link when all are asked', JSON.stringify([Kd.errs.slice(0, 2), kr.cntK, kr.k400, kr.kAll]));
+      ok(kr.two[0] === 400 && same(kr.two[1], share(400, [1, 1, 0, 0])) && kr.firstOk, 'two kinds switched off: the others share the links drawn, each kind\'s strongest first', JSON.stringify([kr.two, kr.firstOk]));
+      ok(kr.hid[1] === kr.hid[3] && kr.hid[2] === Math.ceil(kindPack.P.n / 3) && kr.hid[4] && !kr.hid[5] && kr.pickHid[0] > kindPack.P.n / 2 && !kr.pickHid[1], 'every third node hidden: none of their links drawn, none of them picked', JSON.stringify([kr.hid, kr.pickHid]));
+      ok(kr.sel[0] === kr.sel[1] && kr.sel[2] && kr.sel[3] === kr.sel[0] && kr.sel[4] >= 1 && kr.selK[0] === kr.selK[1] && kr.selK[2] === kr.selK[0] && kr.selK[0] < kr.sel[0], 'a selection\'s ribbons: one instanced draw, its links to shown nodes, only the kinds its own switches keep', JSON.stringify([kr.sel, kr.selK]));
+      ok(kr.back[0] === 0 && kr.back[2] === 400, 'every filter taken off: nothing hidden, the links shared among all again', JSON.stringify(kr.back));
+      ok(kr.names[0] && kr.names[1] > 0 && kr.names[1] <= 24 && kr.names[2] >= 1 && kr.namesOff === 0, 'the names near the eye: a LABELD batch, at most DRAW.names, gone when switched off', JSON.stringify([kr.names, kr.namesOff]));
+      ok(JSON.stringify(kr.ax) === '[3,1,3,0]' && !kr.over.length, 'a caller\'s labels: on their own layout once it stands (one that takes any layout everywhere), none when switched off', JSON.stringify([kr.ax, kr.over]));
+      if (process.env.NETS_PICS) await Kd.page.screenshot({ path: path.join(process.env.NETS_PICS, 'view-kinds.png') });
+      await Kd.page.close();
+      // the sharp pictures near the eye: a NETD of the test pack with sharp.get (a picture drawn in the page), the eye close;
+      // asked, cut, sent one a frame, shown; never more than n on the chip; gone when switched off
+      const Sh = await open('&cam=0,0.02,0.15');
+      const sr = await Sh.page.evaluate(async () => {
+        const V = window.__view, P = V.P, asked = [];
+        const get = i => { asked.push(i); const c = new OffscreenCanvas(96, 64), g = c.getContext('2d'); g.fillStyle = '#' + (i * 2654435761 >>> 8).toString(16).padStart(6, '0').slice(0, 6); g.fillRect(0, 0, 96, 64); g.fillStyle = '#fff'; g.fillText(String(i), 40, 36); return c.convertToBlob({ type: 'image/png' }); };
+        const net = V.NETD.make(P, { renderer: V.renderer, pages: i => '/set/pages/page-' + String(i).padStart(2, '0') + '.bin', basis: '../../basis/', look: 'pictures', sharp: { get, n: 8, px: 64, min: 6 } });
+        V.net.dispose(); V.net = net; V.scene.add(net.group);
+        await net.ready;
+        const t0 = performance.now();
+        while (performance.now() - t0 < 15000 && net.stats().sharp.shown < 8) await new Promise(r => setTimeout(r, 100));
+        const a = net.stats();
+        net.sharp(false); const b = net.stats();
+        return { a: a.sharp, near: a.near, draws: [a.draws, b.draws], offShown: b.sharp.on, asked: asked.length, over: net.over() };
+      });
+      ok(!Sh.errs.length && sr.a.shown === 8 && sr.a.resident <= 8 && sr.a.uploads >= 8 && sr.a.atlas > 0 && !sr.a.failed && sr.draws[0] === sr.draws[1] + 1 && !sr.offShown, 'sharp pictures near the eye: asked, cut to their middle square, sent one a frame, shown in one draw, at most n on the chip, gone when switched off', JSON.stringify([Sh.errs.slice(0, 2), sr]));
+      if (process.env.NETS_PICS) await Sh.page.screenshot({ path: path.join(process.env.NETS_PICS, 'view-sharp.png') });
+      await Sh.page.close();
       const Gw = await open('&look=glow');
       const sg = await Gw.page.evaluate(() => window.__view.net.stats());
       ok(sg.mode === 'glow' && sg.draws === 2 && !Gw.errs.length, 'look=glow: every node in one additive draw', JSON.stringify(sg));

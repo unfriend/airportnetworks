@@ -177,8 +177,9 @@ const SLICE = (() => {
 const NETK = (() => {
   // what may be stored, the owner's starting limits (6 December 2026; guesses until the bench measures them): a scene's data
   // networks, nodes and links each, and wwiznet's named layouts. Advice only: no call refuses a count; tables() and pack()
-  // take o.limits to override any of them and say in their warn list what is over. (Links drawn are DRAW's.)
-  const LIMITS = { nets: 4, nodes: 100000, links: 1000000, layouts: 8 };
+  // take o.limits to override any of them and say in their warn list what is over. (Links drawn are DRAW's.) kinds: the
+  // links' kinds a pack names (step 17: a switch each in the studio; past it the commonest keep their names, the rest one)
+  const LIMITS = { nets: 4, nodes: 100000, links: 1000000, layouts: 8, kinds: 32 };
   const NONE = 0xffffffff;
   const lim = o => Object.assign({}, LIMITS, (o && o.limits) || {});
 
@@ -377,10 +378,11 @@ const NETK = (() => {
   }
   // the k strongest links of the whole graph (in a pack: the first k)
   const top = (G, k, w) => (G.sorted ? Uint32Array.from({ length: Math.min(k, G.m) }, (_, i) => i) : keep(w, k, null, G.m));
-  // the selection's links: every link of the nodes listed, each once, the strongest k (of a pack: first k by index)
-  function selLinks(G, nodes, k, w) {
+  // the selection's links: every link of the nodes listed, each once, the strongest k (of a pack: first k by index); ok(e),
+  // when given, keeps only the links it says yes to (step 17: the kinds switched on, the other end not hidden)
+  function selLinks(G, nodes, k, w, ok) {
     const seen = new Set();
-    for (const i of nodes) for (let x = G.ro[i], e = G.ro[i + 1]; x < e; x++) seen.add(G.re[x]);
+    for (const i of nodes) for (let x = G.ro[i], e = G.ro[i + 1]; x < e; x++) if (!ok || ok(G.re[x])) seen.add(G.re[x]);
     const list = Uint32Array.from(seen);
     return G.sorted ? list.sort().slice(0, k) : keep(w, k, list);
   }
@@ -414,7 +416,8 @@ const NETK = (() => {
   // ---- the pack (tools/nets/SPEC.md, "The pack, byte by byte"): 'NETP', its format's version, a 64-bit fingerprint of all
   // that follows it, the header's length, the header (JSON: counts, layouts and their boxes, fields and columns, each
   // array's place), then the arrays, each 8-byte aligned. Every index is 32-bit, so past 100,000 nodes needs no new format.
-  const MAGIC = 0x5054454e, VERSION = 1;
+  const MAGIC = 0x5054454e, VERSION = 2;   // (the newest this reads: 2, links with kinds, step 17; 1 without)
+  const SHOW = ['edgeKindsOff', 'layoutEdgeKinds', 'edgeKindColors', 'nodeKindAttribute', 'hubKinds', 'layoutWithoutHubs', 'nodeLayerAttribute', 'layersOff', 'layerLabels', 'layoutLabels', 'timeAxes', 'colorLegend'];
   const TYPES = { f32: Float32Array, u32: Uint32Array, u8: Uint8Array };
   const hex = x => (x >>> 0).toString(16).padStart(8, '0');
   // the fingerprint: two 32-bit hashes of the bytes taken four at a time (a pack's are a multiple of 8; any 1 to 3 left
@@ -460,6 +463,7 @@ const NETK = (() => {
   function pack(T, o) {
     o = o || {};
     const L = lim(o), n = T.n, warn = T.warn.slice(), nb = T.nodes;
+    const pre = T.config && T.config.presets && T.config.lastUsedPreset && T.config.presets[T.config.lastUsedPreset];
     const ly = layouts(T, o);
     if (ly.left) warn.push(`${ly.left} named layouts past the limit of ${L.layouts}: left out`);
     const A = {};
@@ -491,10 +495,32 @@ const NETK = (() => {
     const e = A.e = new Uint32Array(2 * m), w = A.w = new Float32Array(m);
     let wlo = Infinity, whi = -Infinity;
     for (let k = 0; k < m; k++) { const s = ord[k]; e[2 * k] = T.ea[s]; e[2 * k + 1] = T.eb[s]; const v = wk ? wk[s] : 1; w[k] = v; if (Number.isFinite(v)) { if (v < wlo) wlo = v; if (v > whi) whi = v; } }
+    // the links' kinds (step 17): a text column of the edges that config.json's preset names (edgeKindAttribute, or
+    // o.kind), each link's kind a code (the array k, u8, in e's order: so a kind's links stay strongest first), their names
+    // in the header (kinds), in the order the table first gives them; an empty cell the kind '-'. Past limits.kinds the
+    // commonest keep their names and the rest are one kind, 'other' (said). Without one: no k and no kinds (one kind)
+    const kn = o.kind || (pre && typeof pre.edgeKindAttribute === 'string' ? pre.edgeKindAttribute : ''), kc = kn ? col(T.edges, kn) : null;
+    let kinds = null, kcode = null;
+    if (kn && !kc) warn.push(`no links' kind column ${kn}: every link one kind`);
+    else if (kc) {
+      const cell = s => (kc.k === 'f' ? f32(kc.v[s]) : String(kc.v[s]).trim()) || '-', cnt = new Map();
+      for (let s = 0; s < m; s++) { const v = cell(s); cnt.set(v, (cnt.get(v) || 0) + 1); }
+      let names = [...cnt.keys()];
+      const most = Math.max(2, Math.min(255, L.kinds | 0));
+      if (names.length > most) {
+        const keep = new Set(names.slice().sort((a, b) => cnt.get(b) - cnt.get(a) || names.indexOf(a) - names.indexOf(b)).slice(0, most - 1));
+        warn.push(`${names.length} kinds of link: over the limit of ${most}, the ${names.length - most + 1} least common one kind, other`);
+        names = names.filter(x => keep.has(x));
+        names.push(names.includes('other') ? 'other kinds' : 'other');
+      }
+      const code = new Map(names.map((x, i) => [x, i])), rest = names.length - 1;
+      kcode = new Uint8Array(m);
+      for (let k = 0; k < m; k++) { const c = code.get(cell(ord[k])); kcode[k] = c === undefined ? rest : c; }
+      kinds = names;
+    }
     const G = csr(n, e, m);
     A.ro = G.ro; A.rn = G.rn; A.re = G.re;
     // sizes 0..1: a number column, linear from its least to its most, or the degree on a log scale
-    const pre = T.config && T.config.presets && T.config.lastUsedPreset && T.config.presets[T.config.lastUsedPreset];
     const want = o.size || (pre && pre.nodeSizeAttribute), sz = want && col(nb, want), sc = sz && sz.k === 'f' ? sz : null;
     if (want && !sz) warn.push(`no size column ${want}: sizes from the degree`);
     else if (sz && !sc) warn.push(`the size column ${want} is not all numbers: sizes from the degree`);
@@ -533,18 +559,30 @@ const NETK = (() => {
     // the 512-pixel pictures' index, when bundles were made (bundles(): tools/nets/SPEC.md, "The bundles"; load checks it)
     let big = null;
     if (o.big) { A.big = Uint32Array.from(o.big.at); big = { px: o.big.px | 0, type: String(o.big.type), files: Array.from(o.big.files, Number) }; }
+    if (kcode) A.k = kcode;   // (last, so every other array lies where a pack without kinds has it)
+    // the studio's hints (step 17), as config.json's preset gives them: copied as they are (JSON), each checked where it
+    // is used (e6zp_dnet.js, dnHints): which link kinds start off (edgeKindsOff) and which a layout draws by itself
+    // (layoutEdgeKinds), their colours, the node column whose values are hubs (nodeKindAttribute, hubKinds) and the layout
+    // made without them (layoutWithoutHubs), the layer column and the layers that start off (nodeLayerAttribute,
+    // layersOff, layerLabels), the layouts' names shown (layoutLabels), the time layout's axes (timeAxes) and the column the
+    // colours follow (colorLegend)
+    let show = null;
+    if (pre && typeof pre === 'object') for (const key of SHOW) if (pre[key] !== undefined && pre[key] !== null) { try { const v = JSON.parse(JSON.stringify(pre[key])); if (v !== undefined) (show = show || {})[key] = v; } catch (er) { /* not JSON: left out */ } }
     // the header and the bytes
     const kind = a => (a instanceof Float32Array ? 'f32' : a instanceof Uint32Array ? 'u32' : 'u8');
     const at = {}; let off = 0;
     for (const [k, a] of Object.entries(A)) { at[k] = [off, a.length, kind(a)]; off = (off + a.byteLength + 7) & ~7; }
-    const head = { v: VERSION, n, m, layouts: boxes, fields, cols: cols2, weight: wk ? wc.name : null, w: wlo <= whi ? [wlo, whi] : null,
+    const ver = kinds ? 2 : 1;   // (version 2: the links carry kinds; a pack without them stays version 1, byte for byte)
+    const head = { v: ver, n, m, layouts: boxes, fields, cols: cols2, weight: wk ? wc.name : null, w: wlo <= whi ? [wlo, whi] : null,
       size: sc ? sc.name : 'degree', pics, skipped: T.skipped, dup: T.dup, warn, a: at };
     if (big) head.big = big;
+    if (kinds) { head.kinds = kinds; head.kind = kc.name; }
+    if (show) head.show = show;
     let js = enc.encode(JSON.stringify(head));
     const J = (js.length + 4 + 7) & ~7;   // (the header padded with spaces so the arrays start 8-byte aligned)
     const pad = new Uint8Array(J - 4).fill(32); pad.set(js); js = pad;
     const out = new Uint8Array(20 + js.length + off), dv = new DataView(out.buffer);
-    dv.setUint32(0, MAGIC, true); dv.setUint32(4, VERSION, true); dv.setUint32(16, js.length, true);
+    dv.setUint32(0, MAGIC, true); dv.setUint32(4, ver, true); dv.setUint32(16, js.length, true);
     out.set(js, 20);
     const D = 20 + js.length;
     for (const [k, a] of Object.entries(A)) out.set(new Uint8Array(a.buffer, a.byteOffset, a.byteLength), D + at[k][0]);
@@ -560,8 +598,8 @@ const NETK = (() => {
   // header's counts, layouts, fields and pictures; every array's type, place and length as the counts say (and no name a
   // member of the network takes); and, reading each once (a few ms for 100,000 nodes), that every link and neighbour names
   // a node, the adjacency's rows and the strings' starts only rise, and every slot lies on a page.
-  const ARRAYS = { pos: 'f32', col: 'u8', e: 'u32', w: 'f32', ro: 'u32', rn: 'u32', re: 'u32', size: 'f32', pic: 'u32', so: 'u32', txt: 'u8', big: 'u32' };
-  const TAKEN = new Set(['head', 'fp', 'n', 'm', 'bytes', 'sorted', 'layouts', 'layout', 'str', 'id', 'name', 'image', 'url', 'num', 'find', 'bigOf']);
+  const ARRAYS = { pos: 'f32', col: 'u8', e: 'u32', w: 'f32', ro: 'u32', rn: 'u32', re: 'u32', size: 'f32', pic: 'u32', so: 'u32', txt: 'u8', big: 'u32', k: 'u8' };
+  const TAKEN = new Set(['head', 'fp', 'n', 'm', 'bytes', 'sorted', 'layouts', 'layout', 'str', 'id', 'name', 'image', 'url', 'num', 'find', 'bigOf', 'kinds', 'codes']);
   // (the bundles' pictures: their types, the most a bundle holds, the most one picture may take)
   const BIG_TYPES = ['image/jpeg', 'image/webp', 'image/png'], BIG_FILE = 256 * 1048576, BIG_ONE = 16 * 1048576;
   function load(buf, o) {
@@ -587,7 +625,10 @@ const NETK = (() => {
     if (!head.a || typeof head.a !== 'object' || Array.isArray(head.a)) throw bad('its arrays');
     const BG = head.big;
     if (BG != null && !(BG && int(BG.px, 1 << 16) && BG.px > 0 && BIG_TYPES.includes(BG.type) && Array.isArray(BG.files) && BG.files.length <= 1024 && BG.files.every(x => int(x, BIG_FILE)))) throw bad('its bundles');
-    const want = { pos: L.length * n * 3, col: 4 * n, e: 2 * m, w: m, ro: n + 1, size: n, pic: n, so: F.length * n + 1, big: 3 * n };
+    const KN = head.kinds;   // (the links' kinds, version 2: their names, at most 255, each a string, none twice)
+    if (KN != null && !(Array.isArray(KN) && KN.length >= 1 && KN.length <= 255 && KN.every(x => typeof x === 'string' && x.length <= 200) && new Set(KN).size === KN.length)) throw bad('its kinds');
+    if (head.show != null && (typeof head.show !== 'object' || Array.isArray(head.show))) throw bad('its hints');
+    const want = { pos: L.length * n * 3, col: 4 * n, e: 2 * m, w: m, ro: n + 1, size: n, pic: n, so: F.length * n + 1, big: 3 * n, k: m };
     const P = { head, fp, n, m, bytes: u.length, sorted: true, layouts: L.map(l => l.name) };
     for (const [k, v] of Object.entries(head.a)) {
       const [off, len, t] = Array.isArray(v) ? v : [], T = Object.prototype.hasOwnProperty.call(TYPES, t) ? TYPES[t] : null;
@@ -596,7 +637,7 @@ const NETK = (() => {
       if (D + off + len * T.BYTES_PER_ELEMENT > u.length) throw new Error('a network pack cut short');
       P[k] = new T(u.buffer, u.byteOffset + D + off, len);
     }
-    for (const k of Object.keys(ARRAYS)) if (!!P[k] !== (k === 'pic' ? !!pics : k === 'big' ? !!BG : true)) throw bad(k === 'pic' ? 'its slots and pictures' : k === 'big' ? 'its bundles\' index' : `no array ${k}`);   // (pic only with pictures, big only with bundles)
+    for (const k of Object.keys(ARRAYS)) if (!!P[k] !== (k === 'pic' ? !!pics : k === 'big' ? !!BG : k === 'k' ? !!KN : true)) throw bad(k === 'pic' ? 'its slots and pictures' : k === 'big' ? 'its bundles\' index' : k === 'k' ? 'its links\' kinds' : `no array ${k}`);   // (pic only with pictures, big only with bundles, k only with kinds)
     if (!Array.isArray(C) || !C.every(c => c && typeof c.name === 'string' && (c.a !== undefined ? /^c\d+$/.test(c.a) && P[c.a] : int(c.f, F.length - 1) && c.f >= 4))) throw bad('its columns');
     // (the arrays read once: every index in range, rows and starts rising; each loop only gathers, the verdict after it)
     const { ro, rn, re, e, so, pic } = P, top = a => { let x = 0; for (let k = 0; k < a.length; k++) if (a[k] > x) x = a[k]; return x; };
@@ -608,6 +649,9 @@ const NETK = (() => {
     if (pic) { const most = pics.pages * pics.per; let bad = 0; for (let i = 0; i < n; i++) bad |= pic[i] !== NONE && pic[i] >= most ? 1 : 0; if (bad) throw worn('pic'); }
     // (each node's picture in a bundle: none (NONE, 0, 0), or a bundle the header names, within it, at most BIG_ONE)
     if (P.big) { const g = P.big, fl = BG.files; let bad = 0; for (let i = 0; i < 3 * n; i += 3) { const b = g[i]; bad |= b === NONE ? (g[i + 1] | g[i + 2] ? 1 : 0) : b >= fl.length || !g[i + 2] || g[i + 2] > BIG_ONE || g[i + 1] + g[i + 2] > fl[b] ? 1 : 0; } if (bad) throw worn('big'); }
+    if (P.k && m && top(P.k) >= KN.length) throw worn('k');
+    // (the links' kinds: their names, one kind where the pack has none (version 1); kindOf(e) a link's)
+    P.kinds = KN ? KN.slice() : null;
     const dec = new TextDecoder();
     P.layout = l => P.pos.subarray(l * n * 3, (l + 1) * n * 3);
     P.str = (f, i) => { const k = typeof f === 'number' ? f : F.indexOf(f); return k < 0 ? '' : dec.decode(P.txt.subarray(P.so[k * n + i], P.so[k * n + i + 1])); };
@@ -617,6 +661,26 @@ const NETK = (() => {
     P.find = id => { if (!ids) { ids = new Map(); for (let i = 0; i < n; i++) ids.set(P.id(i), i); } const i = ids.get(String(id)); return i === undefined ? -1 : i; };
     // node i's 512-pixel picture: { b (its bundle), off, len (its bytes there), type }, or null (none, or no bundles)
     P.bigOf = i => (P.big && i >= 0 && i < n && P.big[3 * i] !== NONE ? { b: P.big[3 * i], off: P.big[3 * i + 1], len: P.big[3 * i + 2], type: BG.type } : null);
+    // a text field's values as codes (step 17: the hubs' and the layers' columns, read once and kept): { names (each value,
+    // in the order the nodes first give it), of (Uint32Array: each node's) }. The field's block is decoded at once (an
+    // ASCII block cut by its byte starts, else node by node), so 100,000 nodes take a few ms, not one decode each
+    const CODES = new Map();
+    P.codes = f => {
+      const k = typeof f === 'number' ? f : F.indexOf(f);
+      if (k < 0 || k >= F.length) return null;
+      if (CODES.has(k)) return CODES.get(k);
+      const a = P.so[k * n], b = P.so[k * n + n], blk = P.txt.subarray(a, b), s = dec.decode(blk), ascii = s.length === blk.length;
+      const names = [], at = new Map(), of = new Uint32Array(n);
+      for (let i = 0; i < n; i++) {
+        const v = ascii ? s.slice(P.so[k * n + i] - a, P.so[k * n + i + 1] - a) : P.str(k, i);
+        let c = at.get(v);
+        if (c === undefined) { c = names.length; names.push(v); at.set(v, c); }
+        of[i] = c;
+      }
+      const out = { names, of };
+      CODES.set(k, out);
+      return out;
+    };
     return P;
   }
 
@@ -658,7 +722,9 @@ const NETK = (() => {
   // nearest node within r of a point, ray(ox, oy, oz, dx, dy, dz, r) the node whose ball of radius r the ray meets first
   // (d of length 1, t >= 0), each walking the boxes nearest first and leaving any that cannot hold a nearer one. Each ->
   // { i (-1: none), d (distance) or t (where the ray meets its ball) }; ties to the lower index. A query reads nothing
-  // new: no garbage.
+  // new: no garbage. skip (a byte a node, optional: step 17's hidden nodes) leaves out every node whose byte is not 0.
+  // nearest(x, y, z, k, r, out, d2, skip): the k nearest nodes within r, nearest first (ties to the lower index), into out
+  // (and their squared distances into d2, when given) -> how many (step 17: the nodes near the eye, without a walk of all)
   function grid(pos, n, o) {
     const leaf = Math.max(1, (o && o.leaf) | 0 || 16), most = 2 * Math.ceil(n / Math.max(1, (leaf + 1) >> 1)) + 1;
     const items = new Uint32Array(n), B = new Float32Array(6 * most), kid = new Uint32Array(most), ia = new Uint32Array(most), ib = new Uint32Array(most);
@@ -705,7 +771,7 @@ const NETK = (() => {
     // (a point's squared distance from box k: 0 inside it)
     const gap = (v, l, h) => (v < l ? l - v : v > h ? v - h : 0);
     const away = (k, x, y, z) => { const b = 6 * k, gx = gap(x, B[b], B[b + 3]), gy = gap(y, B[b + 1], B[b + 4]), gz = gap(z, B[b + 2], B[b + 5]); return gx * gx + gy * gy + gz * gz; };
-    function near(x, y, z, r) {
+    function near(x, y, z, r, skip) {
       res.i = -1; res.d = Infinity;
       const r2 = r * r;
       let sp = 0;
@@ -718,7 +784,7 @@ const NETK = (() => {
           if (!c) {
             for (let q = ia[k], e = ib[k]; q < e; q++) {
               const p = items[q], ddx = pos[3 * p] - x, ddy = pos[3 * p + 1] - y, ddz = pos[3 * p + 2] - z, d2 = ddx * ddx + ddy * ddy + ddz * ddz;
-              if (d2 <= r2 && (d2 < res.d || (d2 === res.d && p < res.i))) { res.d = d2; res.i = p; }
+              if (d2 <= r2 && (d2 < res.d || (d2 === res.d && p < res.i)) && !(skip && skip[p])) { res.d = d2; res.i = p; }
             }
             break;
           }
@@ -731,7 +797,7 @@ const NETK = (() => {
       res.d = res.i < 0 ? Infinity : Math.sqrt(res.d);
       return res;
     }
-    function ray(ox, oy, oz, dx, dy, dz, r) {
+    function ray(ox, oy, oz, dx, dy, dz, r, skip) {
       res.i = -1; res.t = Infinity;
       if (!n) return res;
       // (the boxes grown a hair past r, so rounding never leaves out a ball the ray meets on a box's face)
@@ -748,7 +814,7 @@ const NETK = (() => {
             for (let q = ia[k], e = ib[k]; q < e; q++) {
               const p = items[q], px = pos[3 * p] - ox, py = pos[3 * p + 1] - oy, pz = pos[3 * p + 2] - oz;
               const tp = px * dx + py * dy + pz * dz, d2 = px * px + py * py + pz * pz - tp * tp;
-              if (d2 > r2) continue;
+              if (d2 > r2 || (skip && skip[p])) continue;
               const h = Math.sqrt(r2 - d2);
               if (tp + h < 0) continue;   // (its ball wholly behind the ray's start)
               const tt = Math.max(0, tp - h);
@@ -765,7 +831,71 @@ const NETK = (() => {
       }
       return res;
     }
-    return { n, lo, hi, leaf, boxes: count, depth, near, ray, bytes: items.byteLength + B.byteLength + kid.byteLength + ia.byteLength + ib.byteLength };
+    // (a max-heap of the k best so far: HD their squared distances, HI the nodes; the root the worst kept. Made once, grown
+    // when a larger k is asked)
+    let HD = new Float64Array(0), HI = new Int32Array(0), hc = 0;
+    const worse = (da, ia2, db, ib2) => da > db || (da === db && ia2 > ib2);
+    const hpush = (d, p, k) => {
+      if (hc < k) { let c = hc++; while (c > 0) { const q = (c - 1) >> 1; if (!worse(d, p, HD[q], HI[q])) break; HD[c] = HD[q]; HI[c] = HI[q]; c = q; } HD[c] = d; HI[c] = p; return; }
+      if (!worse(HD[0], HI[0], d, p)) return;
+      let c = 0;
+      for (;;) {
+        const l = 2 * c + 1, rr = l + 1;
+        let b = c, bd = d, bi = p;
+        if (l < hc && worse(HD[l], HI[l], bd, bi)) { b = l; bd = HD[l]; bi = HI[l]; }
+        if (rr < hc && worse(HD[rr], HI[rr], bd, bi)) b = rr;
+        if (b === c) break;
+        HD[c] = HD[b]; HI[c] = HI[b]; c = b;
+      }
+      HD[c] = d; HI[c] = p;
+    };
+    function nearest(x, y, z, k, r, out, d2, skip) {
+      k = Math.max(0, k | 0); hc = 0;
+      if (!n || !k) return 0;
+      if (HD.length < k) { HD = new Float64Array(k); HI = new Int32Array(k); }
+      const r2 = r === undefined || r === Infinity ? Infinity : r * r;
+      let sp = 0;
+      if (away(0, x, y, z) <= r2) { stack[0] = 0; stT[0] = away(0, x, y, z); sp = 1; }
+      while (sp) {
+        let kk = stack[--sp];
+        if (stT[sp] > (hc < k ? r2 : HD[0])) continue;
+        for (;;) {
+          const lim = hc < k ? r2 : HD[0], c = kid[kk];
+          if (!c) {
+            for (let q = ia[kk], e = ib[kk]; q < e; q++) {
+              const p = items[q];
+              if (skip && skip[p]) continue;
+              const ddx = pos[3 * p] - x, ddy = pos[3 * p + 1] - y, ddz = pos[3 * p + 2] - z, dd = ddx * ddx + ddy * ddy + ddz * ddz;
+              if (dd <= r2) hpush(dd, p, k);
+            }
+            break;
+          }
+          const da = away(kk + 1, x, y, z), db = away(c, x, y, z), nk = da <= db ? kk + 1 : c, fk = da <= db ? c : kk + 1, nd = Math.min(da, db), fd = Math.max(da, db);
+          if (fd <= lim) { stack[sp] = fk; stT[sp++] = fd; }
+          if (nd > lim) break;
+          kk = nk;
+        }
+      }
+      // (the heap taken out worst first, so out is nearest first)
+      const got = hc;
+      for (let j = got - 1; j >= 0; j--) {
+        out[j] = HI[0]; if (d2) d2[j] = HD[0];
+        const ld = HD[--hc], li = HI[hc];
+        if (!hc) break;
+        let c = 0;
+        for (;;) {
+          const l = 2 * c + 1, rr = l + 1;
+          let b = c, bd = ld, bi = li;
+          if (l < hc && worse(HD[l], HI[l], bd, bi)) { b = l; bd = HD[l]; bi = HI[l]; }
+          if (rr < hc && worse(HD[rr], HI[rr], bd, bi)) b = rr;
+          if (b === c) break;
+          HD[c] = HD[b]; HI[c] = HI[b]; c = b;
+        }
+        HD[c] = ld; HI[c] = li;
+      }
+      return got;
+    }
+    return { n, lo, hi, leaf, boxes: count, depth, near, ray, nearest, bytes: items.byteLength + B.byteLength + kid.byteLength + ia.byteLength + ib.byteLength };
   }
 
   return { LIMITS, NONE, f32, tsv, tables, write, layouts, csr, degree, bfs, path, components, order, keep, strongest, top,
