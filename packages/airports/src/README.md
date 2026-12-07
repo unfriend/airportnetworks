@@ -30,9 +30,9 @@ build used to write (`build.mjs --full <file>` writes that program, `--full -` t
   list is in its header) in `update(S)`. An airport on top of its pillar (`top`: labels, the headset's pointer), how far a
   point shows before it slips behind the globe (`shows`), the headset's pick (`pick`), and the routes sent to the
   graphics card in the load (`prime`, the old `primeRoutes`).
-- `engine/e1_head.js`: the head, since step 18 byte for byte the default (`tools/engine/defaults/e1_head.js`): the
-  build's `--check` says it *may go*; once deleted, the build takes the default and writes the same `main.js`. The
-  story's description, which its first comment held, is in `packages/airports/README.md`.
+- No `engine/e1_head.js`: the story takes the default head (`tools/engine/defaults/e1_head.js`); its own, byte for byte
+  the default since step 18, was deleted on 7 December 2026 (the same `main.js`). The story's description, which its
+  first comment held, is in `packages/airports/README.md`.
 - `engine/e2_scene.js`: the globe made once (`AM`), the names the story uses taken from it, the shared scene parts, and
   the hand-written story's camera (`cameraPose`, kept: [lat, lon, distance above the surface, tilt, heading]) behind the
   engine's views (its own `applyCamera`: the tilt and heading in `v[12]`, `v[13]`, or `orbit.cur[6]`, `[7]` in explore
@@ -77,7 +77,7 @@ airports moved onto the parts and the guide (`tools/packages/AUTHORING.md`) as t
 person sees or a room sends changed (the proof: `tools/engine/SPEC.md`, "Search" and "The timeline as data"; `needs`
 312; the room's state and `FORMAT` unchanged). What it takes, by file:
 
-- `e1_head.js`: the default's text (the file may go).
+- `e1_head.js`: the default (`tools/engine/defaults/e1_head.js`; airports has no file of its own).
 - `e3_story.js`: `@chapters`; the timeline parts (`TL_KINDS tlNorm tlChapters TLX`, `tlLines tlCheck tlBuild tlRun tlAt
   tlApply`) with `timeline.json`.
 - `e4_explore.js`: `searchBox attachSuggest`.

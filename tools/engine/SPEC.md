@@ -257,11 +257,11 @@ and every older shell that opens the stories never see a group, and `node tools/
     takes `buildDefaults` or `keepCamera` and declares no `SET_ORDER` (`NEEDS_DECL` in `story.mjs`). The template built
     as a package gives the same program but for that one line's place (`progdiff`'s normalising: 2 lines, the line
     moved; the sorted lines the same) and passes `check.mjs --load --phone`.
-  - No real story takes these four yet: every story's own head differs (cellstress, crowds, dive, exposome, hello,
-    ppicell, proteins, spatial and zoom only in comment and blank lines, their own description at the top), and its
-    scene, panel and app differ in code (`SET_ORDER`, panes, loads). airports' own `e1_head.js` reads as the default
-    since step 18 (its description moved to `packages/airports/README.md`; its build's `--check` says *may go*, and
-    `test-groups.mjs` names it): once that file is deleted airports takes `defaults/e1_head.js`, the same program. `node
+  - Of these four only `e1_head.js` is taken, by airports alone (since 7 December 2026); every other story's own head
+    differs (cellstress, crowds, dive, exposome, hello, ppicell, proteins, spatial and zoom only in comment and blank
+    lines, their own description at the top), and its scene, panel and app differ in code (`SET_ORDER`, panes, loads). airports' own `e1_head.js` read as the default
+    since step 18 (its description moved to `packages/airports/README.md`) and was deleted on 7 December 2026: airports
+    takes `defaults/e1_head.js`, the same program. `node
     tools/engine/groups.mjs` lists, for each default, the stories that take it, those whose own file reads as it does
     (they may go) and those whose own file differs from it only in comment and blank lines (their `main.js` would lose
     those lines).

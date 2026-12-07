@@ -2,7 +2,7 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (14.4 KB)
-- 170: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (25.5 KB)
+- 170: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (25.6 KB)
 - 397: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
 - 437: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
 - 509: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
@@ -101,8 +101,8 @@ facing the surface point instead cost the Degree chapter 0.4 ms a frame on the Q
 slip behind the globe, on a page (its own `placeLabels`, the engine's plus that) and in a headset (its own
 `placeLabelXR`). Violet (the shortest paths: `VC.violet`, `LBL_STYLE.vio`, the label class `vio`, the 'big violet' flights
 counter) is in the shared colour lists since v264, and the title arc is magenta in a headset as before (`XR_ARC_COL = 'magenta'`).
-Since step 18 (7 December 2026, `needs` 312) it is on the framework, as its test: the default head (its own `e1_head.js`
-reads as the default and may go; the description is in `packages/airports/README.md`), `@xr-on`, `@panel`, `@audio
+Since step 18 (7 December 2026, `needs` 312) it is on the framework, as its test: the default head (its own `e1_head.js`,
+which read as the default, deleted on 7 December 2026; the description is in `packages/airports/README.md`), `@xr-on`, `@panel`, `@audio
 -sfxPos`, `@init -initKeys`, `initGo`, `storyReturn`, `@chapters` (its `data-grow` bars on a line after it), the search
 parts (`searchBox attachSuggest`, `KROWS drawKeyboard` with its `KBD`; its own `xrPickSuggestion`) and its timeline as
 data (`src/timeline.json`: 97 placed events; the labels, the path, the closures' steps and the camera's waypoints stay code
@@ -199,9 +199,9 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   mutation, ovary, qubits, soil and topo take: their own copies were deleted on 7 December 2026, the owner's word;
   cellstress, crowds and hello hold the same line, which may go) and, since 7 December 2026, the template's former
   `e1_head.js`, `e2_scene.js`, `e6_panels.js` and `e7_app.js` (the template keeps only `e3_story.js` and
-  `e4_explore.js`, `SET_ORDER` moved into its `e3_story.js`; no real story takes these four yet: every head differs at
-  least in its own top comment, except airports', which has read as the default since step 18 and may go: deleted, it
-  takes the default and its `main.js` stays the same). Every build refuses a name declared at top level twice (a part
+  `e4_explore.js`, `SET_ORDER` moved into its `e3_story.js`; of the four only `e1_head.js` is taken by a real story: every
+  other head differs at least in its own top comment, but airports', which read as the default since step 18 and was deleted on 7 December
+  2026, the owner's word: airports takes the default, its `main.js` the same). Every build refuses a name declared at top level twice (a part
   taken and the story's own, a part taken twice, a variant beside a group's part, or twice by the story's own text),
   naming each place and the way out (`-name` on the group's line): the studio's guard, counting the depth of braces.
   Test: `node tools/engine/test-groups.mjs`.
