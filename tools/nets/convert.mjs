@@ -1,5 +1,5 @@
 // node tools/nets/convert.mjs <wwiznet folder | ZIP of one> --out <dir> [--seed 1] [--webp] [--quality 0.85] [--workers N]
-//                             [--plan]
+//                             [--plan] [--cache <dir> [--seconds N]]
 // A dataset made a Data network's set on a laptop with Node (tools/nets/SPEC.md, "The conversion (slice N3)"): the same
 // conversion as the studio's Upload pane, through the same module (tools/studio/engine/netconv.js, netc.mjs): the tables
 // as given (nodes.tsv with a seeded layout's x, y, z added where the set has none, up to 50,000 nodes), the thumbnails on
@@ -10,10 +10,14 @@
 // encoded here in worker threads (--workers, the cores less one) with the encoder the app ships; the layout runs here.
 // --plan only says what it would make. Prints the plan, progress, what it skipped (links naming unknown ids, pictures
 // missing or unreadable, rows past the limits) and the times. Files already in --out are replaced, and none removed.
+// --cache keeps each picture read and each page encoded in a folder of its own (outside --out), so a run stopped by
+// --seconds (exit 3, said) or cut short goes on where it stopped when run again with the same --cache: a large set made in
+// steps (the meme set: 29,609 pictures, tools/nets/memes/README.md). The set made so is the same as one made in one run.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
+import crypto from 'node:crypto';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { NETC, NETC_TEXT } from './netc.mjs';
@@ -109,8 +113,42 @@ export function pageEngine(n) {
   };
 }
 
+// the engines kept in a cache folder: each picture's answer by its path, size and options, each page's KTX2 by a hash of
+// its pixels (a picture's thumbnail and the encoder are the same every time, so a page made again hashes the same).
+// -> { picture, encode, hits: { pictures, pages } }
+export function cached(dir, src, picture, encode) {
+  const hits = { pictures: 0, pages: 0 }, h = x => crypto.createHash('sha1').update(x).digest('hex');
+  const file = (kind, k) => path.join(dir, kind, k.slice(0, 2), k + '.bin');
+  const keep = (f, parts) => { fs.mkdirSync(path.dirname(f), { recursive: true }); const t = f + '.part'; fs.writeFileSync(t, Buffer.concat(parts)); fs.renameSync(t, f); };
+  return {
+    hits,
+    picture: picture && (async (p, po) => {
+      let size = '';
+      try { size = src.size ? src.size(p) : ''; } catch (e) { /* (no such file: the engine says why) */ }
+      const f = file('pic', h(JSON.stringify([p, size, po])));
+      if (fs.existsSync(f)) {
+        const b = fs.readFileSync(f), tl = b.readUInt32LE(0), u = new Uint8Array(b.buffer, b.byteOffset, b.length);
+        hits.pictures++;
+        return { thumb: u.slice(12, 12 + tl), big: u.slice(12 + tl), w: b.readUInt32LE(4), h: b.readUInt32LE(8) };
+      }
+      const r = await picture(p, po), head = Buffer.alloc(12);
+      head.writeUInt32LE(r.thumb.length, 0); head.writeUInt32LE(r.w >>> 0, 4); head.writeUInt32LE(r.h >>> 0, 8);
+      keep(f, [head, Buffer.from(r.thumb.buffer, r.thumb.byteOffset, r.thumb.length), Buffer.from(r.big.buffer, r.big.byteOffset, r.big.length)]);
+      return r;
+    }),
+    encode: encode && (async (rgba, w, ht, q) => {
+      const f = file('page', h(Buffer.concat([Buffer.from(JSON.stringify([w, ht, q])), Buffer.from(rgba.buffer, rgba.byteOffset, rgba.length)])));
+      if (fs.existsSync(f)) { hits.pages++; return new Uint8Array(fs.readFileSync(f)); }
+      const bytes = await encode(rgba, w, ht, q);
+      if (bytes && bytes.length) keep(f, [Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length)]);
+      return bytes;
+    }),
+  };
+}
+
 // the whole conversion: a dataset's path -> its set written to out. o: { seed, type, q, workers, quiet, plan (only the
-// plan) } -> convert's answer (and the plan)
+// plan), cache (a folder: pictures and pages kept, cached()), seconds (stop after so many: 'cancelled', the cache kept) }
+// -> convert's answer (and the plan)
 export async function convertPath(input, out, o = {}) {
   const say = o.quiet ? () => {} : s => console.log(s);
   const src = await sourceFrom(input), plan = await NETC.inspect(src, o);
@@ -120,12 +158,15 @@ export async function convertPath(input, out, o = {}) {
   const pics = plan.pictures ? await pictureEngine(src, { workers: cores }) : null;
   const pages = plan.pictures ? pageEngine(Math.max(1, Math.min(cores, plan.pages))) : null;
   let last = '', lastT = 0;
+  const C = o.cache ? cached(o.cache, src, pics ? (p, po) => pics.picture(p, po) : null, pages ? (rgba, w, h, q) => pages.encode(rgba, w, h, q) : null) : null;
+  const t0 = Date.now(), stop = o.seconds ? () => Date.now() - t0 > o.seconds * 1000 : null;
   try {
     const r = await NETC.convert(src, Object.assign({}, o, { plan }), {
       conc: (pics ? pics.n : 1) * 2, encoders: pages ? pages.n : 1,
       layout: async (n, ea, eb, lo) => NETC.layout(n, ea, eb, lo),
-      picture: pics ? (p, po) => pics.picture(p, po) : null,
-      encode: pages ? (rgba, w, h, q) => pages.encode(rgba, w, h, q) : null,
+      picture: C ? C.picture : pics ? (p, po) => pics.picture(p, po) : null,
+      encode: C ? C.encode : pages ? (rgba, w, h, q) => pages.encode(rgba, w, h, q) : null,
+      stop,
       put: async (p, data) => {
         const f = path.join(out, ...p.split('/'));
         fs.mkdirSync(path.dirname(f), { recursive: true });
@@ -145,7 +186,11 @@ export async function convertPath(input, out, o = {}) {
     say(`made ${out}: ${(r.made.bytes / 1e6).toFixed(1)} MB, ${r.made.pages} pages, ${r.made.bundles} bundles, fingerprint ${r.fp}, ${s(r.ms)}` +
       ` (${Object.entries(r.times).map(([k, v]) => `${k} ${s(v)}`).join(', ')})`);
     if (r.failed.length) say(`  ${r.failed.length} pictures could not be read: ${r.failed.slice(0, 10).map(f => `${f.key} (${f.why})`).join('; ')}${r.failed.length > 10 ? ' ...' : ''}`);
+    if (C) say(`  from the cache: ${C.hits.pictures} pictures, ${C.hits.pages} pages`);
     return r;
+  } catch (e) {
+    if (stop && stop() && /cancelled/.test(String(e && e.message))) { say(`stopped after ${o.seconds} s${C ? `: run it again with --cache ${o.cache} to go on (${C.hits.pictures} pictures and ${C.hits.pages} pages came from it this time)` : ''}`); return { stopped: true, plan }; }
+    throw e;
   } finally {
     if (pics) await pics.close();
     if (pages) await pages.close();
@@ -169,9 +214,11 @@ export function describe(p) {
 
 if (isMainThread && process.argv[1] && path.resolve(process.argv[1]) === SELF) {
   const A = process.argv.slice(2), arg = (k, d) => { const i = A.indexOf(k); return i >= 0 ? A[i + 1] : d; };
-  const input = A.find((a, i) => !a.startsWith('--') && !['--out', '--seed', '--quality', '--workers'].includes(A[i - 1])), out = arg('--out');
-  if (!input || (!out && !A.includes('--plan'))) { console.log('usage: node tools/nets/convert.mjs <wwiznet folder | ZIP> --out <dir> [--seed 1] [--webp] [--quality 0.85] [--workers N] [--plan]'); process.exit(2); }
-  const r = await convertPath(input, out, { seed: +arg('--seed', 1), type: A.includes('--webp') ? 'image/webp' : 'image/jpeg', q: +arg('--quality', 0.85), workers: +arg('--workers', 0) || undefined, plan: A.includes('--plan') })
+  const input = A.find((a, i) => !a.startsWith('--') && !['--out', '--seed', '--quality', '--workers', '--cache', '--seconds'].includes(A[i - 1])), out = arg('--out');
+  if (!input || (!out && !A.includes('--plan'))) { console.log('usage: node tools/nets/convert.mjs <wwiznet folder | ZIP> --out <dir> [--seed 1] [--webp] [--quality 0.85] [--workers N] [--plan] [--cache <dir> [--seconds N]]'); process.exit(2); }
+  if (arg('--seconds') && !arg('--cache')) console.log('--seconds without --cache: a run stopped starts again from nothing');
+  const r = await convertPath(input, out, { seed: +arg('--seed', 1), type: A.includes('--webp') ? 'image/webp' : 'image/jpeg', q: +arg('--quality', 0.85), workers: +arg('--workers', 0) || undefined, plan: A.includes('--plan'),
+    cache: arg('--cache'), seconds: +arg('--seconds', 0) || undefined })
     .catch(e => { console.log(String(e && e.message || e)); process.exit(1); });
-  process.exit(r.plan && !r.plan.ok ? 1 : 0);
+  process.exit(r.stopped ? 3 : r.plan && !r.plan.ok ? 1 : 0);
 }
