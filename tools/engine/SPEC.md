@@ -1,4 +1,4 @@
-# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, panes and state described once, uses, and search
+# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, panes and state described once, uses, search, and the timeline as data
 
 Six specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
 plan; from here to "The shell's side"), the story build's part groups (`//#use @xr`, `-name`), default engine files and
@@ -8,7 +8,8 @@ itself (slice P1-4; "The set harness"), the drawing parts (slice P1-6, step 10; 
 the shared state a story describes once, `PANES` and `XDEF`, with the build's check of the state's `v` (slice P1-7, step
 13; "Panes and state described once"), the one way a build takes another story's sets, `uses` (slice P1-8, step 15;
 "Taking another story's sets: uses"), and the search box with its suggestions and the headset's keyboard (slice P1-8,
-step 15; "Search").
+step 15; "Search"), and a story's chapters and timed changes as data, retimed in the studio's lane view on a copy and baked
+back by `tools/engine/bake.mjs` (slice P1-9, step 16; "The timeline as data").
 
 The owner, 18 and 19 November 2026: the stories stay as they are in git; "a copy button to copy them to the relay and
 then edit in case this is wanted"; what is edited is "rearranging and timing etc, no logic"; captions may be edited, the
@@ -85,8 +86,10 @@ All times are the story's own seconds (story time, `CH` a/b), before any arrange
   labels:   { '<id>': { text, was } },
   sync:     [ [rec, story], ... ] | absent,        // the narration's timing replaced (story time, before chapter lengths)
   narration: 'sounds/<file>.mp3' | absent,         // a recording in the copy's folder
-  place:    { '<set key>': [dx, dy, dz, turn, scale] } }   // a set moved (story units), turned (degrees about up),
+  place:    { '<set key>': [dx, dy, dz, turn, scale] },   // a set moved (story units), turned (degrees about up),
                                                            // scaled (1 = as is), on top of where the story puts it
+  timeline: { v: 1, from: '<TIMELINE.fp>', ev: [...] } }   // a story whose timeline is data: its events retimed in the
+                                                           // studio's lane view ("The timeline as data", step 16)
 ```
 
 Every edit names what it changed from (`was`): an edit whose `was` no longer matches the story's own (the story changed
@@ -95,7 +98,8 @@ ignored; a bad value is dropped.
 
 ### How it is applied, in order
 
-1. The story's own timeline (as `model()` gives it).
+1. The story's own timeline (as `model()` gives it); for a story whose timeline is data, the copy's `timeline` built in
+   its place first and taken as the story's own from here on (`tlApply`; "The timeline as data").
 2. Moved keyframes, waypoints, cues, captions' times and labels (story time); a track's keyframes stay in time order
    (a key moved past its neighbour is clamped to it).
 3. Chapter lengths: each chapter's span is stretched or squeezed to its new length and every time inside it (keyframes,
@@ -119,7 +123,8 @@ Without an arrangement nothing changes: `tools/engine/same.mjs`, `xrsame.mjs` an
   `model()` is null until then. `get()` is the object last given to `apply`; `dropped()` the `dropped` of the last
   apply, whoever asked for it (the load's, the pass story's change of language: the shell's editor shows it).
 - `dropped` lists `'<field>:<id>'` (`'keys:p:atlas_a#3'`, `'camera:4'`, `'cues:2'`, `'captions:atlas:2'`, `'labels:l0'`,
-  `'chapters:slide'`, `'place:hier'`), `'sync'`, `'narration'`, or `'key'` (an arrangement of another story: nothing is
+  `'chapters:slide'`, `'place:hier'`, `'timeline:3'`), `'sync'`, `'narration'`, `'timeline'` (made on another timeline of
+  the story), or `'key'` (an arrangement of another story: nothing is
   applied). A caption's or label's `was` is compared with its numbers left out (they come from the data). A `was` of a
   time matches within 1 ms.
 - The model's labels are `l0`, `l1` ... (the story's labels in order); a waypoint's `label` is the set it shows (and
@@ -915,3 +920,128 @@ routing, `noun` named protein, its tip, its row, no digits, a Space key, `pair` 
   open list written again on a redraw, the keyboard with no `KBD`, a tab whose search row the headset does not draw, a
   pick on each side, `sigMainX`, `needDecl` with a search row, `paneSearch`, `proof`'s `SEARCH_ROW_FLOOR`).
 - Smoke blocks `endo`, `nmd`, `lbi` and `soil` in the copy: ok.
+
+## The timeline as data (slice P1-9, step 16, 7 December 2026)
+
+The owner (6 December 2026, `docs/plan-2026-12-06.md` row 16): the framework "all the way", and for the timeline "might be
+good if its a studio sequence if possible". A story's chapters and timed changes can be data, in a studio sequence's form,
+retimed in the studio's lane view on a copy of the story on the relay, and baked back into the story by
+`tools/engine/bake.mjs`. A story opts in; a story whose timeline is code keeps working (every story but hello today).
+
+### The data: `src/timeline.json`
+
+```
+{ "v": 1, "about": "<words>",
+  "chapters": [ { "key": "ring", "name": "Ring", "a": 0, "b": 24 }, ... ],   // CH as it was: key, name, start, end
+  "start": { "<param>": <number or "$name">, ... },                          // keyed at 0 (a set's resting value never leaks)
+  "ev": [ { "t": <story s>, "on": <lane>, "what": <kind>, ...its fields, "note": <words> }, ... ] }
+```
+
+Events are a studio sequence's (`{ t, on, what, ... }`, `tools/studio/engine/e6s_seq.js`), in story seconds, `t` from 0 to
+36000. The kinds (`TL_KINDS`, `tools/engine/e3_story.js`) and what each makes in the story:
+
+| `what` | `on` | fields | made as |
+| --- | --- | --- | --- |
+| `show`, `hide` | a set | `dur` (1 when unsaid) | `ramp(set_a, t, t + dur, 0, 1)` (or 1, 0): the studio's own kinds |
+| `ramp` | a param | `dur`, `from`, `to` | `ramp(on, t, t + dur, from, to)` |
+| `key` | a param | `v` | `key(on, t, v)` |
+| `jump` | a param | `from`, `to` | `key(on, t - 0.01, from); key(on, t, to)` (a step param's change) |
+| `cam` | `camera` | `set`, `view`, `spin`, `ease`, `nudge` | `cam(t, set, view, spin, ease, nudge)`: a waypoint (`ease: 'spin'`: a turn) |
+| `label` | `labels` | `set`, `at`, `html`, `dur`, `cls` | `label(set, at, html, t, t + dur, cls)` |
+| `line` | `panel` | `line`, `dur` | the panel's element `data-line="<line>"` comes in at `t` (out at `t + dur`, else its chapter's end) |
+| `cue` | `sound` | `name`, `set`, `at`, `opt` | `sfxCue(t, name, set, at, opt)` |
+
+`show` and `hide` are the studio's kinds (a sequence shows and hides items). The rest are the story's own, because the
+studio has none of them: no step param (the studio's items have no params), no story camera with waypoints and turns, no
+story label anchored to a set's point, no panel line, no shell sound effect (the studio's sounds are items). A value field
+(`from`, `to`, `v`, `spin`) is a number or `"$name"`: a value the story's code works out from its data at load
+(`tlRun(..., vals)`; hello's `$L1`, `$A0`, `$B0`: the first shortcuts' level, the people at A and B), so the file never
+holds a number the data computes. `note` (words, at most 200) says why. Unknown fields, a missing field, a kind not in the
+table and a `$name` the story does not give are faults (`tlNorm`, in the story and in Node alike).
+
+Where it lives: `packages/<key>/src/timeline.json`, which the build reads (`tools/engine/timeline.mjs` `read`: a fault
+fails the build, each named with its place) and pastes after the sets as one line, `const TIMELINE = { v, chapters, start,
+ev, fp };` (the events as `tlNorm` puts them; `fp` the FNV-1a fingerprint of that canonical form: the order of events at
+one time kept, about and spacing left out). So no device fetches anything new (the data is in `main.js`, which every device
+already has and the index fingerprints), a story's events are checked before a device sees them, and the studio reads the
+same line out of `main.js` (`extract`). The file has one form (`format`: a chapter and an event a line, fields in their
+kind's order), which `bake.mjs` writes.
+
+### The parts, and how code and data mix
+
+`//#use TL_KINDS tlNorm tlChapters TLX` before `CH`, then `const CH = tlChapters();`; after the story's `const wp = []`,
+`cam` and the chapters' panel, `tlRun(wp, cam, vals, code)`; `//#use tlLines tlCheck tlBuild tlRun tlAt tlApply` beside
+`buildCamera` (hello: `packages/hello/src/engine/e3_story.js`). Each part's floor is 312 (`PART_FLOOR`); `tlChapters`,
+`tlBuild`, `tlRun` and `tlApply` need `TIMELINE` (`NEEDS_DECL`: a story without `src/timeline.json` that takes one is
+refused with *write src/timeline.json*).
+
+- `tlRun` puts the panel's `[data-line]` elements into the chapters' items (`tlLines`, in the page's order, their times
+  `Infinity` until an event gives one), checks the events against the story (`tlCheck`: a set, param or panel line the
+  story lacks leaves its event out, said with `console.error`, which a test sees) and builds them (`tlBuild`).
+- `tlBuild(ev)` makes everything timed afresh: every key of `TR`, the camera's waypoints, the sound cues and spans, the
+  story labels, the panel lines' times; then the start values at 0, each event's call, then the story's own code (`code`),
+  then sorts the tracks and builds the camera. Anything timed made before `tlRun` would be lost when a copy builds its own,
+  so `tlRun` says so with `console.error`.
+- Code beside data: `code` runs after the events, each time a timeline is built, and makes what is worked out rather than
+  placed (hello's chain of pulses along the path, the shortcuts' snaps as the rewiring ramp passes each link's level). It
+  follows the data through `tlAt(on, i)` (the i-th event on a lane as built now), so a retimed ramp carries the code's
+  changes with it. A story keeps any timed code it wants there; one that keeps all of it as code takes none of these parts.
+
+### A copy plays its timeline (the arrangement's `timeline`)
+
+The copy's arrangement (above, "The arrangement") gets one field: `timeline: { v: 1, from: <TIMELINE.fp>, ev: [...] }`,
+written by the studio (below). `arrApply` (`tools/engine/e7_app.js`) calls `tlApply(A.timeline, drop)` first, on every
+device that plays the copy: the copy's events are checked as the story's are and built in place of the story's own by the
+same `tlBuild`, then taken as the story's own for the rest of the arrangement (`arrTimed`: its keys, waypoints, cues and
+labels taken afresh, so a chapter length or a moved key still applies on top). A timeline whose `from` is not the story's
+`TIMELINE.fp` now (the story's data changed since) is dropped as `'timeline'`; an event it cannot build as
+`'timeline:<i>'`. No timeline, or the story's own events: the story's own (built again only if a copy's was built). Nothing
+new goes into the room: the copy's name is the station's `st.<id>.arr` as before, and each device reads the copy itself,
+so `FORMAT` is unchanged. A copy is a separate place for edits (`<key>-copy` on the relay), so the story's own file stays
+as it is in git until the bake.
+
+### The studio's side, and why the copy itself
+
+The studio still refuses to open a story's copy as a scene (`tools/studio/engine/e4_files.js`: two editors writing one
+layout). It does not need to: *Timing* on a copy's row (the Scene tab, Copies of stories; a page whose relay it may write
+to; never with `&visit`; a headset shows it greyed, *Timing (on a page)*) reads the story's `TIMELINE` from its `main.js`
+and the copy's arrangement (`HOST.arrange.read`), and opens the events in the lane view as a sequence of its own
+(`TLS.q`, never an item of the scene); *Save* reads the arrangement afresh and writes it back through the shell
+(`HOST.arrange.save`) with only its `timeline` changed, as the story's own editor writes it, so the copy's other edits and
+whoever made them are kept. No `<key>-timeline` scene: it would be a second place for one story's edits, which the copy
+already is. A timing equal to the story's own takes the field out. Only the kinds above come in: the studio's items,
+behaviours, trigger cubes and sound items never (they cannot go back into a story). `docs/agents/studio.md`, "A story's
+timing in the lane view".
+
+### The bake: `node tools/engine/bake.mjs <key>`
+
+Reads the copy's timing (`<key>-copy` on the relay, or `--copy <name>`; the relay `NOTES_RELAY` or `--relay`, its
+password `BAKE_TOKEN` or `NOTES_TOKEN`, sent as a header and never printed; or `--file` with a copy's `layout.json`, its
+arrangement or its timeline) and writes its events into `src/timeline.json`, keeping the file's chapters, start and about,
+in the one form. It prints the differences (each event *moved* with its old and new time and the amount, a length changed,
+*added*, *removed*; events paired by everything but their time and length) and names the copy's other edits, which stay the
+copy's. `--dry` writes nothing; `--check` exits 1 while the file does not hold the copy's timing; `--build` runs the
+story's build and the scan after writing; `--root` bakes into another checkout. Refused, with the reason and nothing
+written: a copy made on another timeline of the story (its `from` is not the fingerprint of `src/timeline.json` now: open
+its Timing again, which starts from the story's own, and save), an event that is not one (`tlNorm`'s reason), an event
+naming a set, param, panel line or `$value` the story's own timeline never names (it could be the copy's mistake, and the
+story would leave it out), a panel line shown twice, a copy of another story, a copy with no timing. The relay is only read:
+once the story is built with the timing, the copy's `from` is the old fingerprint, so the copy drops its timing and plays
+the story's own, which is now the same.
+
+### The proof (7 December 2026)
+
+Against `dev` at bcaff26, in a scratch copy with VERSION 312 stamped by `release.mjs`:
+
+- hello on the data: `TR`, the waypoints and turns, the sound cues (as a set: the data's come first now, then the code's),
+  the story labels, the panel lines' times, `CH`, `T_END`, `storyState` and `storyCam` at six times: the same as before;
+  `same --keys hello`: 0.00% at every paused moment on desk and phone (explore mode differs by itself, base against base
+  1.91% and 0.33%); `panelsame --keys hello`: 0 differ (43 moments, 39 clicks).
+- `node tools/engine/test-timeline.mjs` (46 checks): reading and writing the data, the fingerprint, the build's line, and
+  the bake's differences, `--dry`, `--check`, its three file forms, the relay (an in-process one) and its refusals.
+- `node tools/engine/test-bake.mjs --app <a copy with release 312>` (33 checks, Playwright, a relay of its own): a hello copy
+  retimed through the lane view's own paths (drags, an Alt copy, the arrow keys, the length field, Delete) by known
+  amounts, saved, played (`#hello&arr=hello-copy`, nothing dropped, its timed parts differ from the story's own), baked
+  from the relay into a made-up app and built there; the baked story plays exactly as the copy did (every key, waypoint,
+  turn, cue, span, label, panel line, chapter, the end, state and camera at seven times), and the copy on the baked story
+  drops its timing and plays the same.

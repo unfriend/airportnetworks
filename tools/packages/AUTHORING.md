@@ -313,7 +313,9 @@ it changes (`all.mjs --check` says when your `main.js` is out of date, naming wh
 
 ## 4. Chapters: the story part
 
-`engine/e3_story.js` holds the story part. hello's chapters:
+`engine/e3_story.js` holds the story part. A story's chapters and timed changes are written one of two ways: as code
+(below, the way every story but hello still does), or as data, `src/timeline.json`, which you can then retime in the
+studio and bake back (hello since step 16; "The timeline as data", at the end of this section). As code, the chapters:
 
 ```js
 const CH = [
@@ -384,6 +386,48 @@ How the voice's script is written (`tools/voice/README.md`, "The script"): one s
 one's question. The panel keeps the key points and the exact numbers. `packages/ppicell` is the example to read.
 
 Set `len` in `story.json` (`"Story 1:34"`) to the story's length once it is paced.
+
+**The timeline as data** (step 16, 7 December 2026; needs 312; `tools/engine/SPEC.md`, "The timeline as data"). hello's
+chapters, start values and every placed change are `src/timeline.json`, which the build checks and pastes into `main.js`
+(so nothing new is fetched):
+
+```json
+{ "v": 1, "about": "...",
+  "chapters": [ { "key": "ring", "name": "Ring", "a": 0, "b": 24 }, ... ],
+  "start": { "ring_people": 0, "path_from": "$A0" },
+  "ev": [
+    { "t": 0.6, "on": "panel", "what": "line", "line": "ring.title" },
+    { "t": 2.5, "on": "ring_people", "what": "ramp", "dur": 4, "from": 0, "to": 1 },
+    { "t": 9, "on": "camera", "what": "cam", "set": "ring", "view": "default", "spin": -12 },
+    { "t": 2.5, "on": "sound", "what": "cue", "name": "patter", "set": "ring", "at": "front", "opt": { "dur": 4, "gain": 0.3 }, "note": "the people appear" },
+    ... ] }
+```
+
+- The kinds: `show` and `hide` a set (`dur`, 1 when unsaid), `ramp` (`dur`, `from`, `to`), `key` (`v`) and `jump`
+  (`from`, `to`: a step param's change) a param, `cam` (the camera, as `cam(...)`), `label` (as `label(...)`), `line` (a
+  panel line comes in), `cue` (a sound effect, as `sfxCue(...)`). Times are story seconds from the story's start, not
+  from the chapter's. A value the data computes is `"$name"`, given by your code (`$A0`: the person at A); `note` says why.
+- The panel's lines carry a name, `data-line="ring.lede"`, instead of `data-at`; the `line` event gives its time (out at
+  `t + dur`, else at its chapter's end).
+- In `e3_story.js`: `//#use TL_KINDS tlNorm tlChapters TLX` and `const CH = tlChapters();` where `CH` was; after `const
+  wp = []`, `cam` and the panel, `tlRun(wp, cam, { A0, B0, L1 }, () => { ...your timed code... })`; and `//#use tlLines
+  tlCheck tlBuild tlRun tlAt tlApply` beside `buildCamera`. `"needs": 312` in `story.json`.
+- Code beside data: what is worked out rather than placed (hello's pulses along the path, the shortcuts' snaps as the
+  rewiring passes each link's level) stays code, in `tlRun`'s last argument. It reads the data's times with `tlAt(lane,
+  i)` (the i-th event on a lane as built now), so it follows when the data is retimed. Make nothing timed before `tlRun`
+  (it would be lost when a copy builds its own timeline: the console says so).
+- A fault in the file (a kind it does not know, a missing or unknown field, a `$name` your code does not give) fails the
+  build with its place; an event naming a set, param or line the story lacks is left out and said in the console.
+
+Retiming it: copy the story to the relay (developer mode's *Copy to relay*, `<key>-copy`), open the studio on a page,
+and press *Timing* on the copy's row (Scene tab, Copies of stories). The lane view shows the story's events, a lane each
+set, param, the camera, the labels, the panel lines and the sound, with the chapters on the ruler: drag them (Shift: free,
+Alt: a copy), nudge with the arrows, Delete, or type an event's time and length; Undo and Redo; *Save* writes the timing
+into the copy, which every device that plays it plays (`#<key>&arr=<key>-copy`; *Play the copy*). When it is right,
+`node tools/engine/bake.mjs <key>` (the relay's password as `BAKE_TOKEN`) prints what moved and writes `src/timeline.json`
+(`--dry` only prints; `--check` says whether the file holds it; `--build` builds after), then commit the file, `main.js`
+and `packages/index.json`. A copy made before the story's file changed is refused (open its Timing again and save); the
+copy's other edits (places, captions) stay the copy's.
 
 **What the parts write for you** (step 11, 7 December 2026). Some lines every story wrote alike are now parts, each
 taken in place by a `//#use` line at column 0, inside a function where the block stood (`tools/engine/SPEC.md`, "Blocks
@@ -893,6 +937,6 @@ From `docs/plan-2026-12-06.md`. Until a step is done, use the way this guide des
 | 12 | done: one set harness for every story (`node tools/engine/shot.mjs <key> <set>`, section 10) |
 | 13 | done (v309; hello and soil so far): panes and state described once (`PANES`, `XDEF`), the build's check of `v` (sections 5 and 6) |
 | 15 | done (needs 311; endo, lbi and nmd so far): search with suggestions and the keyboard as parts, a `search` row in `PANES` (section 5); one way to take another story's sets, `'<key>/<set>'` in the build's list (section 3) |
-| 16 | the timeline as data, edited as a studio sequence |
+| 16 | done (needs 312; hello so far): the timeline as data, `src/timeline.json`, retimed as a studio sequence on a copy and baked back with `tools/engine/bake.mjs` (section 4) |
 | 18 | airports moved onto the framework, as its test |
 | 19 | the budgets and `DRAWING.md`'s numbers measured again |

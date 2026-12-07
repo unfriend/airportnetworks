@@ -21,7 +21,11 @@ Strogatz:
 
 `src/` is a copy of `tools/packages/template` with its own sets (`net.js`, the network and its numbers; `ring.js`, the
 people, the links and the counter; `path.js`, the chain from A to B) and story (`src/engine/e3_story.js`) and explore
-pane (`e4_explore.js`, its twin for the headset in `e6_panels.js`).
+pane (`e4_explore.js`, its twin for the headset in `e6_panels.js`). Its chapters, start values and placed changes are
+data, `src/timeline.json` (step 16; `tools/engine/SPEC.md`, "The timeline as data"), which the build pastes into
+`main.js`; what is worked out (the pulses along the path, the shortcuts' snaps) stays code in `tlRun`'s last argument.
+Retime it on a copy in the studio's lane view (Copies of stories, *Timing*) and bake it back with
+`node tools/engine/bake.mjs hello`.
 
 ```
 node packages/hello/src/build.mjs            # writes packages/hello/main.js
