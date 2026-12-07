@@ -352,3 +352,146 @@ What these numbers do not show:
   a measure of anything.
 - No scene was measured with another running: a real story draws several of these at once; the sums are not these
   tables'.
+
+## 2. The studio's Data network (networks-v302 and v303)
+
+What the Quest 3 measured of the studio's Data network (step 7 of `docs/plan-2026-12-06.md`: `tools/studio/engine/e6zp_dnet.js`,
+`tools/nets/SPEC.md`). Numbers are from the three job reports (`node tools/bench/bench.mjs show <id>`: the step table,
+`## Measured`, `## Budgets` and the VrApi table) and from `show <id> --json` (the probes' `out`); none is estimated. The rule
+for "held 120 Hz" is part 1's: mean at most 8.4 ms and missed under 1 % of the frames.
+
+**How it ran.** `bench/plans/datanet.json` (`tools/bench/SPEC.md`; the probe `bench/probes/datanet.js`), 25 steps, one job
+a set, on the one headset `qt3r5nuh` (Quest 3, AR at 120 Hz, eye 1,680 x 1,760, nobody wearing it, lying still: pitch -17.9
+degrees; settings as part 1). The sets were made by `node tools/nets/gen.mjs --n <n> --busy` (the pictures drawn as photographs
+would be: busy) and pushed to the test relay. Each job: open the scene, editing off, a probe that waits for the pack and its
+picture pages while it measures 20 s, then fixed view (measure, pointing rays swept over the set, a pick of a node in the
+middle and its selection, measure), the head moved 1.98 m toward the scene (near: 0.99 m from the scene's ball centre; the same
+four steps), the budget step, a last probe. Every measure is about 10 s (1,198 to 1,203 frames).
+
+| Job | Id | Set | Thumbnails | Pages | Release | Ran |
+|---|---|---|---|---|---|---:|
+| 1 of 3 | `20261207-013928-1g2k` (`1g2k`) | `datanet`, 2,000 nodes | 64 px on 2,048 x 2,048 | 2 | networks-v302 | 175.5 s |
+| 2 of 3 | `20261207-014736-ruwv` (`ruwv`) | `dnet100k`, 100,000 nodes | 32 px on 4,096 x 2,048 | 13 | networks-v302 | 174.8 s |
+| 3 of 3 | `20261207-022004-l87j` (`l87j`) | `dnet30k`, 30,000 nodes | 64 px on 4,096 x 2,048 | 15 | networks-v303 | 168.4 s |
+
+v303 moved the 64 px pages from 4,096 x 4,096, which the encoder refuses, to 4,096 x 2,048 (`DRAW.draws` 18 to 20). Every step
+of `1g2k` and `ruwv` was `ok`; in `l87j` one step failed (step 18, the near pick, below), every other was `ok`. No measure
+carried an error (`errs` 0).
+
+### 2.1 The measured stretches
+
+*missed*: missed over frames; *draws*: the report's `calls` column; *points*: its `pts` column; *GPU %*: the VrApi `gpu %` of
+the same step; *held*: by the rule above.
+
+**`datanet`, 2,000 nodes (`1g2k`)**
+
+| view | what was going on | mean | p95 | missed | draws | points | GPU % | held | step |
+|---|---|---:|---:|---:|---:|---:|---:|---|---:|
+| FIXED | still | 8.33 | 9.18 | 0/1202 | 10 | 2000 | 51 | yes | 6 |
+| FIXED | the ray swept across it | 8.33 | 9.16 | 0/1200 | 10.5 | 2000 | 51 | yes | 9 |
+| FIXED | node 1642 selected | 8.33 | 9.27 | 0/1203 | 17 | 2009 | 52 | yes | 11 |
+| NEAR | still | 8.33 | 9.17 | 0/1202 | 8 | 2000 | 56 | yes | 15 |
+| NEAR | the ray swept across it | 8.33 | 9.03 | 0/1200 | 10.9 | 2001 | 57 | yes | 17 |
+| NEAR | node 620 selected | 8.33 | 9.05 | 0/1202 | 15 | 2007 | 57 | yes | 19 |
+
+**`dnet100k`, 100,000 nodes (`ruwv`)**
+
+| view | what was going on | mean | p95 | missed | draws | points | GPU % | held | step |
+|---|---|---:|---:|---:|---:|---:|---:|---|---:|
+| FIXED | still | 8.33 | 9.18 | 0/1202 | 21 | 100000 | 80 | yes | 6 |
+| FIXED | the ray swept across it | 8.33 | 9.20 | 0/1201 | 21.5 | 100000 | 81 | yes | 9 |
+| FIXED | node 55375 selected | 8.33 | 9.31 | 0/1203 | 28 | 100006 | 81 | yes | 11 |
+| NEAR | still | 8.38 | 9.38 | 5/1198 | 20 | 100001 | 90 | yes | 15 |
+| NEAR | the ray swept across it | 8.33 | 9.28 | 0/1200 | 21 | 100001 | 91 | yes | 17 |
+| NEAR | node 40375 selected | 8.37 | 9.32 | 4/1199 | 26 | 100006 | 92 | yes | 19 |
+
+**`dnet30k`, 30,000 nodes (`l87j`)**
+
+| view | what was going on | mean | p95 | missed | draws | points | GPU % | held | step |
+|---|---|---:|---:|---:|---:|---:|---:|---|---:|
+| FIXED | still | 8.33 | 9.06 | 0/1202 | 23 | 30000 | 70 | yes | 6 |
+| FIXED | the ray swept across it | 8.33 | 9.08 | 0/1200 | 23.5 | 30000 | 70 | yes | 9 |
+| FIXED | node 17871 selected | 8.37 | 9.32 | 6/1198 | 30 | 30011 | 71 | yes | 11 |
+| NEAR | still | 8.33 | 9.36 | 0/1203 | 21 | 30000 | 84 | yes | 15 |
+| NEAR | the ray swept across it | 8.34 | 9.43 | 1/1200 | 24 | 30001 | 84 | yes | 17 |
+| NEAR | no selection (the near pick found no node) | 8.35 | 9.38 | 3/1201 | 21 | 30000 | 84 | yes | 19 |
+
+Where it held: all 18 stretches of all three sets held 120 Hz by the rule. The nearest to the limit were `dnet100k` near
+(means 8.37 and 8.38 ms, 4 and 5 missed in about 1,200 frames, 0.3 to 0.4 %; the worst frames 16.53 and 18.48 ms, the
+report's `stall` 30 and 36.8) and `dnet30k` fixed with a node selected (6 missed in 1,198, 0.5 %, worst frame 19.62 ms, `stall`
+62). Where it did not hold: nowhere in these stretches. The GPU % grew with the set and the view: 51 to 57 % at 2,000, 70 to 84
+% at 30,000 (the near view 14 points above the fixed one), 80 to 92 % at 100,000, so the 100,000 set near is the least
+headroom measured here (92 %, with part 1's rungs failing from GPU 83 to 99 %, 1.12). The 20 s the probe measured while it
+waited for the pages (step 4, `out.seg`): `1g2k` mean 8.33 p95 9.3, 0 missed of 2,405 (GPU 51 %); `ruwv` mean 8.36 p95 9.56
+worst 20.34 ms, 11 missed of 2,402 (GPU 79 %); `l87j` mean 8.36 p95 9.46 worst 20.76 ms, 13 missed of 2,403 (GPU 69 %): also
+held (0.5 % at most).
+
+Pointing: the ray swept across the set, a pick every 100 ms: hovering in 650 of 1,201 frames fixed and 1,163 of 1,201 near
+(2,000; script 1.35 and 1.38 ms a frame), 651 of 1,202 and 1,194 of 1,201 (100,000; 1.75 and 1.89 ms), 650 of 1,201 and
+1,193 of 1,201 (30,000; 1.76 and 1.76 ms); 0 presses in every sweep.
+
+### 2.2 The loading
+
+| | `datanet` 2,000 (`1g2k`) | `dnet100k` (`ruwv`) | `dnet30k` (`l87j`) |
+|---|---:|---:|---:|
+| open step, load (step 2) | 1004 ms | 429 ms | 1116 ms |
+| the pack's `ms` (the probe, step 4) | 0 | 5569 | 4541 |
+| pages loaded / failed (of) | 2 / 0 (2) | 13 / 0 (13) | 15 / 0 (15) |
+| `stats.draws` (the set's own draws) | 3 | 14 | 16 |
+| the stages' ms: verify (most one, frames) | 2.9 (2.9, 1) | 16.9 (3.2, 6) | 6.6 (3, 3) |
+| read / make | 4 / 12 | 16 / 116 | 12 / 50 |
+| MB of pages (`pagesMB`) | 5.3 | 69.3 | 80 |
+| the run's uploads (budget step 23, `run.upKB`) | 23,424 KB | 22,016 KB | 22,016 KB |
+| textures / geometries alive (budget `run`) | 30 / 38 | 43 / 50 | 43 / 52 |
+| shader programs (budget `run`) | 0 | 0 | 0 |
+| draws an eye, chapter / explore (budget) | 10 / 10 | 20 / 21 | 23 / 23 |
+
+All pages of all three loaded, none failed, and the state read `ready` at the probe and again at the end of every job. A
+`ms` of 0 in the 2,000 set's probe means the report did not carry a load time at that step: the pages were in before the probe
+looked (its open step took 1,004 ms). The 100,000 set's 13 pages took 5.6 s and the 30,000 set's 15 pages 4.5 s from the probe's
+view; the longest single stretch of the stages was `make`, 116 ms (100,000) and 50 ms (30,000), the longest verify frames
+3.2 and 3 ms. The `maxPt` of the probe's `stats` was 1023 in all three jobs (see `tools/packages/DRAWING.md`, "What drawlab
+measured").
+
+### 2.3 The picks
+
+| set | view | node | dist | `cos` | tried | selected | lit | card | its picture | set's draws |
+|---|---|---:|---:|---:|---:|---|---:|---|---|---:|
+| 2,000 | fixed | 1642 | 3.06 | 0.894 | 16 | 1642 | 8 | yes | ready | 6 |
+| 2,000 | near | 620 | 1.37 | 0.905 | 207 | 620 | 6 | yes | ready | 6 |
+| 100,000 | fixed | 55375 | 2.99 | 0.864 | 176 | 55375 | 5 | yes | ready | 17 |
+| 100,000 | near | 40375 | 0.53 | 0.756 | 558 | 40375 | 4 | yes | ready | 17 |
+| 30,000 | fixed | 17871 | 2.92 | 0.882 | 93 | 17871 | 10 | yes | ready | 19 |
+| 30,000 | near | none | - | - | 803 | - | - | - | - | - |
+
+`dist`, `cos`, `tried`, `lit` and `draws` are the probe's own fields. Each pick pressed the trigger once and was let go by a
+second press ("pressed again"). At 100,000 near the pick's node (40375) was not the node named in the hover's `tip` (the tip
+read "Node 76274"; `hovered` false). The near pick of the 30,000 set found no node: the probe threw "no node a ray from the hand
+finds first (803 tried)" (step 18, a soft step: the plan went on); step 21 then read "nothing selected" and step 19's measure was
+of the set without a selection. The same step found nodes 207 and 558 tries deep at 2,000 and 100,000. The reports do not say
+why 803 tries found nothing at 30,000; it was one run and the view and the hand were the same as in the other jobs (the head
+0.99 m from the ball's centre), so it is not told whether the set (v303's page change) or the probe's search is at fault.
+
+### 2.4 The pictures
+
+Each job took four pictures (the left eye, 640 x 670: fixed, fixed with a node selected, near, near with a node selected),
+contact sheets in the session's scratchpad (`pics/sheet.jpg`, `pics100k/`, `pics30k/`; `node tools/bench/bench.mjs pic <id>`).
+At the fixed view each set is a cloud of coloured points with the thumbnails tiny; the selected node shows its card (the
+512-pixel picture ready) beside the set (2,000: node 1642 red; 100,000: 55375 green; 30,000: 17871 blue); near, the
+thumbnails read as numbered tiles ("607" at 2,000; "5274", "15251", "20374" at 30,000 and 100,000), sharp enough to read
+the generator's numbers at 0.99 m. The links drew as lines (6,002 at 2,000; 20,002 at the others, the budget's 6 and 20 k). The
+pale blue disc of part 1 sits in the middle of every one of these too.
+
+### 2.5 What these do not show
+
+- One headset, lying still, nobody wearing it: no head movement, no hands (the pointing is the bench's pretend ray), no comfort,
+  no heat (38 C at the end of the 30,000 job), no real passthrough.
+- One run each: no repeats; the near runs of the 100,000 and the fixed selected stretch of the 30,000 set (4 to 6 missed
+  frames, worst frames 16.5 to 19.6 ms) cannot be told from noise at this count. The sets differ in more than their size
+  (thumbnail size, page size, release: v302 against v303), so the three rows are not a ladder of one thing.
+- The left eye only in the pictures, looking where the headset lay; no look up, sideways or behind.
+- Test sets drawn by a generator (`tools/nets/gen.mjs --busy`), not real photographs: a photograph's colours and detail would
+  change what the pages compress to (`pagesMB`) and may change the fill; the numbers are for pages of this size, not for
+  real images.
+- No other scene running beside the set; a story with a Data network in it would add its own draws.
+- The near pick of the 30,000 set found no node (above): nothing was measured of a selection there.
