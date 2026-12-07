@@ -1,16 +1,16 @@
 {
-  "version": "networks-v315",
+  "version": "networks-v316",
   "date": "2026-12-07",
   "new": [
-    "When the studio cannot read an item in a scene's layout.json, it now says which one and why (for example an id that is not six lowercase letters or digits), on the page, in the headset and in Upload's note.",
-    "The headset bench's meme plan now fits the bench's rules, so it can run."
+    "The headset bench's budget count now lists what is sent to the graphics card, by kind, size and how often, and how much each chapter sends.",
+    "On request it also names where the largest sends came from."
   ],
   "test": [
-    "Headless: a layout with a bad id, a bad field, too many bad items, a group left with one item, or markup in an id is named correctly, and the markup shows as plain text."
+    "Headless: the example count lists one panel picture sent again for every chapter as nearly all of its sends, and the list adds up to the total.",
+    "The test relay accepts the new option and refuses a wrong value."
   ],
   "untested": [
-    "How the longer warning line reads on a headset panel.",
-    "The meme plan's 90 steps on the Quest (queued after this release).",
-    "Nothing heard changed."
+    "The list on the Quest, where the sends are 40 to 60 MB a story larger than they were (queued after this release).",
+    "Nothing a person sees or hears changed."
   ]
 }
