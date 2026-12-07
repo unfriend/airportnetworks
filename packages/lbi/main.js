@@ -9231,33 +9231,11 @@ function matches(q, limit) {
 const findProtein = s => { const m = matches(s, 1); return m.length ? m[0] : -1; };
 const modName = i => { const m = INT().modules[INT().core[i].module]; return m ? m.name : ''; };
 const modCss = i => { const m = INT().modules[INT().core[i].module]; return m ? (m.css || '#95a6bd') : '#95a6bd'; };
-function attachSuggest(input, list, onPick) {
-  let items = [], hi = -1;
-  const close = () => { list.classList.remove('on'); input.setAttribute('aria-expanded', 'false'); hi = -1; };
-  const render = () => {
-    const q = input.value, C0 = INT().core;
-    items = /\s(to|-|–|>)\s/i.test(q) ? [] : matches(q, 8);
-    if (!items.length) { close(); return; }
-    list.innerHTML = items.map((i, k) => `<li role="option" data-i="${i}" aria-selected="${k === hi}"><b>${esc(C0[i].sym)}</b><span>${esc(C0[i].name)}</span><em>${esc(modName(i))}</em></li>`).join('');
-    list.classList.add('on'); input.setAttribute('aria-expanded', 'true');
-  };
-  input.addEventListener('input', () => { hi = -1; render(); });
-  input.addEventListener('focus', render);
-  input.addEventListener('blur', () => setTimeout(close, 150));
-  input.addEventListener('keydown', ev => {
-    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
-      if (!items.length) return;
-      hi = (hi + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; render(); ev.preventDefault();
-    } else if (ev.key === 'Enter') {
-      const pick = hi >= 0 ? items[hi] : null;
-      close(); onPick(pick, input.value); ev.preventDefault();
-    } else if (ev.key === 'Escape') close();
-  });
-  list.addEventListener('mousedown', ev => {
-    const li = ev.target.closest('li');
-    if (li) { ev.preventDefault(); close(); onPick(+li.dataset.i, input.value); }
-  });
-}
+// a protein as the search shows it (attachSuggest, drawKeyboard): its symbol, its name, its module; a route typed ("TP53 to
+// BRCA1") shows no suggestions on the page
+const searchItem = (i, side) => { const p = INT().core[i]; return [p.sym, p.name, modName(i)]; };
+const searchSkip = /\s(to|-|–|>)\s/i;
+//#use searchBox attachSuggest
 function runQuery(q) {
   const parts = q.split(/\s+(?:to|->|-|–|—|>)\s+/i);
   showTab('protein');
@@ -9347,7 +9325,7 @@ function buildExplore() {
     <div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${k === X.tab}">${n}</button>`).join('')}</div>
     <div class="pane on" id="pane-scenes" role="tabpanel"></div>
     <div class="pane" id="pane-protein" role="tabpanel">
-      <div class="search"><input id="q" type="search" placeholder="Search a protein, or type TP53 to BRCA1" autocomplete="off" spellcheck="false" aria-label="Search proteins or a route" role="combobox" aria-expanded="false" aria-controls="qs"><ul class="sugg" id="qs" role="listbox"></ul></div>
+      ${searchBox('Search a protein, or type TP53 to BRCA1', 'Search proteins or a route')}
       <div id="pinfo"></div>
       <h3>Routes</h3><p class="sub">The fewest steps between two proteins, through the whole network.</p>
       <div class="row"><div class="field"><label for="pf">From</label><input id="pf" autocomplete="off" spellcheck="false"><ul class="sugg" id="pfs"></ul></div>
@@ -9691,48 +9669,16 @@ function drawProteinPane(ctx, P, x, y, W, bottom) {
   y += 80;
   chipFlow(ctx, P, part, x, y, W, bottom, j => C0[j].sym, j => selectProtein(j), 'nb:');
 }
-// on-panel keyboard (here for searching proteins)
-//#use KROWS
-function drawKeyboard(ctx, P, x, y, W) {
-  const kb = XR.kbd, forPath = !!XR.routing, C0 = INT().core;
-  ctx.font = vfont(22); ctx.fillStyle = VC.muted;
-  ctx.fillText(forPath ? `Search the ${XR.pick === 'from' ? 'From' : 'To'} protein` : 'Search a named protein by gene symbol or name', x, y);
-  y += 36;
-  rr(ctx, x, y, W, 70, 10); ctx.fillStyle = 'rgba(149,166,189,0.10)'; ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = VC.cyan; ctx.stroke();
-  ctx.font = vfont(32); ctx.fillStyle = kb.q ? VC.ink : VC.faint;
-  const shown = kb.q || 'Type with the keys below';
-  ctx.fillText(shown, x + 20, y + 18);
-  if (kb.q) { const w = textW(ctx, kb.q); ctx.fillStyle = VC.cyan; ctx.fillRect(x + 24 + w, y + 16, 3, 38); }
-  y += 88;
-  const route = /\s(to|-|>)\s/i.test(kb.q.trim()), sug = route ? [] : matches(kb.q, 5);
-  if (route) textBlock(ctx, 'Press Find route for the fewest steps between these two proteins.', x, y, W, 25, 36, VC.muted);
-  else if (kb.q && !sug.length) textBlock(ctx, `No named protein matches “${kb.q}”.`, x, y, W, 25, 36, VC.muted);
-  else if (!kb.q) textBlock(ctx, 'Tip: type two symbols with TO between them, like TP53 TO BRCA1, to find a route.', x, y, W, 24, 34, VC.faint);
-  sug.forEach((i, k) => {
-    const id = 'sug:' + i, yy = y + k * 60;
-    vButton(ctx, P, id, x, yy, W, 54, '', () => xrPickSuggestion(i), { r: 8 });
-    ctx.font = vfont(25, 700); ctx.fillStyle = VC.ink; ctx.fillText(C0[i].sym, x + 16, yy + 14);
-    ctx.font = vfont(23); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, C0[i].name, W - 400), x + 156, yy + 15);
-    ctx.fillStyle = VC.faint; ctx.textAlign = 'right'; ctx.fillText(fitText(ctx, modName(i), 220), x + W - 16, yy + 15); ctx.textAlign = 'left';
-  });
-  const kw = 84, kh = 70, g = 9, ky0 = P.h - 34 - 4 * kh - 3 * g;
-  KROWS.forEach((row, r) => {
-    const rw = row.length * kw + (row.length - 1) * g, rx = x + (W - rw) / 2 - (r === 2 ? 50 : 0);
-    [...row].forEach((ch, k) => vButton(ctx, P, 'key:' + ch, rx + k * (kw + g), ky0 + r * (kh + g), kw, kh, ch,
-      () => { kb.q = (kb.q + ch).slice(0, 24); }, { px: 28 }));
-    if (r === 2) vButton(ctx, P, 'key:back', rx + rw + g, ky0 + r * (kh + g), 2 * kw, kh, '⌫ Delete', () => { kb.q = kb.q.slice(0, -1); }, { px: 24 });
-  });
-  const by = ky0 + 3 * (kh + g);
-  vButton(ctx, P, 'key:space', x + 40, by, 380, kh, 'Space', () => { if (kb.q && !kb.q.endsWith(' ')) kb.q += ' '; }, { px: 24 });
-  vButton(ctx, P, 'key:clear', x + 432, by, 170, kh, 'Clear', () => { kb.q = ''; }, { px: 24 });
-  vButton(ctx, P, 'key:done', x + 614, by, 290, kh, route ? 'Find route' : sug.length ? 'Choose ' + C0[sug[0]].sym : 'Close', () => {
-    if (route) {
-      kb.open = false; runQuery(kb.q.trim()); kb.q = '';
-      if (X.pathEnds) { XR.pf = X.pathEnds[0]; XR.pt = X.pathEnds[1]; XR.pick = 'to'; XR.routing = true; }
-    } else if (sug.length) xrPickSuggestion(sug[0]); else kb.open = false;
-  }, { px: 24, primary: route || !!sug.length });
-}
+// the headset's keyboard (drawKeyboard), for searching proteins: its hint (the From or To end while routing), a tip, its
+// own row, no digits, a Space key, and a route typed ("TP53 TO BRCA1") found with Find route
+const KBD = {
+  hint: () => (XR.routing ? `Search the ${XR.pick === 'from' ? 'From' : 'To'} protein` : 'Search a named protein by gene symbol or name'),
+  noun: 'named protein', tip: 'Tip: type two symbols with TO between them, like TP53 TO BRCA1, to find a route.',
+  row: { x: 156, px: 23, cut: 400 }, digits: false, space: true,
+  pair: { test: /\s(to|-|>)\s/i, say: 'Press Find route for the fewest steps between these two proteins.', label: 'Find route',
+    go: q => { XR.kbd.open = false; runQuery(q); XR.kbd.q = ''; if (X.pathEnds) { XR.pf = X.pathEnds[0]; XR.pt = X.pathEnds[1]; XR.pick = 'to'; XR.routing = true; } } },
+};
+//#use KROWS drawKeyboard
 
 //#use sigFoot
 //#use drawFoot

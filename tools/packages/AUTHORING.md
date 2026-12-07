@@ -78,7 +78,8 @@ your `main.js` names one of step 11's parts (`PART_FLOOR`: `@chapters`, `cam`, `
 below 309 if it names one of step 13's (the panes and the state described once: `XKEYS`, `xFirst`, `xOk`, `xApply`,
 `collabState`, `collabApply`, `PANE_ACT`, `paneWords`, `paneRows`, `paneItems`, `paneCtl`, `paneKey`, `renderPane`,
 `renderPanes`, `paneClick`, `paneInput`, `sigMainX`, `drawPane`, `drawTabPane`; the template takes both kinds, so a story
-made from it needs 309). Other parts are not checked: a story that takes a
+made from it needs 309), and below 311 if it names one of step 15's (search: `searchBox`, `attachSuggest`,
+`drawKeyboard`, `xrPickSuggestion`). Other parts are not checked: a story that takes a
 part newer than its `needs` would break on an older app. A set of yours that takes `smin`, `smax` or `perp` (a `//#use`
 line in your own `engine/e1_head.js`, a copy of the default, before `//@@SETS@@`) is drawn by `tools/engine/shot.mjs`,
 not by a `harness.html` of your own that loads set files with the kit alone.
@@ -140,7 +141,7 @@ You now have the template's set (points in a ball) in a two-chapter story. Make 
 
 | File | What you write there |
 | --- | --- |
-| `sets/<name>.js` | one file per set (section 3); list them in `build.mjs`'s `SET_FILES`, helpers first (hello: `['net', 'ring', 'path']`) |
+| `sets/<name>.js` | one file per set (section 3); list them in `build.mjs`'s `SETS`, helpers first (hello: `['net', 'ring', 'path']`); another story's set as `'<key>/<set>'` (section 3, "Another story's set") |
 | `engine/e3_story.js` | `SET_ORDER` (the sets in the order the story shows them), the chapters (`CH`), the numbers they quote (`FACTS`), each chapter's text and `buildStory` (section 4) |
 | `engine/e4_explore.js` | explore mode: scenes, tabs, panes, picking, the shared state (sections 5 and 6) |
 
@@ -295,6 +296,20 @@ in some cases the story model moved away when ones head got close").
 in metres (one unit is one metre, eyes 1.6 m above the floor), places itself with the hook `xrPlaceLife(v)` (section 7)
 and never moves `GL.rig`; the grip moves only its panel. The pass story mixes the two: its school of fish is life size
 inside a story that is not (`"life": false`, its own holder `XR.lifeOff`).
+
+**Another story's set: `uses`** (step 15, 7 December 2026). Your build's list of sets may name another story's set
+as `'<key>/<set>'`: `const SETS = ['data', 'lbi/body', 'organ']` pastes `packages/lbi/src/sets/body.js` between your own
+`data.js` and `organ.js`, as it is (its Node export line dropped, as your own sets'). `{ use: 'micro/organs', upTo:
+'<a line in it>' }` takes it only up to that line (pet leaves out micro's harness gallery so). That list is the one way
+to take another story's set: never write a path into another package. The build reads the file, records it, and fails
+with the other story's sets named if it has no such set. What you take is in the who-takes-what table (`node
+tools/engine/uses.mjs`; `node packages/<key>/src/build.mjs --uses` prints yours), from which `node tools/engine/all.mjs
+packages/lbi/src/sets/body.js` rebuilds every story that takes it, the relay's `--build` rebuilds yours when the other
+changes, and `publish.mjs` names your story among its readers. A build that has to wrap or cut a file its own way
+(zoom's `REUSE`, the pass story's originals, the exposome's `c-cut.mjs`) reads it with `use('<key>/<set>', { upTo })`
+from `tools/engine/story.mjs`, so it is in the table too (`tools/engine/SPEC.md`, "Taking another story's sets: uses").
+A set you take is the other story's: a change it makes reaches your story at your next build, so build and look after
+it changes (`all.mjs --check` says when your `main.js` is out of date, naming what you take).
 
 ## 4. Chapters: the story part
 
@@ -550,6 +565,29 @@ Something else your panes show (a count of your own, soil's `XR.on`) goes into `
 its terms added at the end. A value that changes often (a live count) is better after `'\u0001'` in a signature of your
 own (`sigMainX` written by hand), so it patches its own band instead of the whole card. Why: sending a whole card to the
 graphics chip cost about 0.75 missed frames each time on the Quest (`DRAWING.md`, "Panels").
+
+**Search** (step 15, 7 December 2026). A search box with suggestions on the page and a keyboard in the headset is one
+row in a tab's `PANES` and three things you write:
+
+```js
+{ search: { page: 'Search a gene, or a process', xr: 'Search a gene' }, label: 'Search genes' },
+```
+
+```js
+function matches(q, limit) { /* your items' indices that q finds, best first, at most limit */ }
+const searchItem = (i, side) => [ITEMS[i].sym, ITEMS[i].name, ITEMS[i].group];   // its name, a line, a note (side: 'page' or 'xr')
+function searchPick(i, text) { /* i picked (null: the query as typed, Enter with nothing marked) */ }
+```
+
+and the parts on `//#use` lines: `searchBox attachSuggest` in `e4_explore.js`, `searchField KROWS drawKeyboard` in your
+own `e6_panels.js`, `xrPickSuggestion` in `e5_xr.js` (`needs` 311). The build refuses a search row while one of these is
+missing, naming it, and a `needs` below 311. On the page the box is written once and kept, so a
+redraw never loses what is typed; in the headset the row is a search button that opens the keyboard, which takes the
+pane while open (close it in your `pickTab`: `XR.kbd.open = false`). A fourth item from `searchItem(i, 'xr')` colours its
+note in the headset. `const KBD = { hint, noun, tip, row, digits, space, pair }` changes the keyboard (its hint line, *No
+<noun> matches*, a tip, the suggestion row's layout, no digits row, a Space key, a query of two such as lbi's routes);
+`const searchSkip = /.../` shows no suggestions for a query it matches. endo, lbi and nmd use these parts in panes of
+their own (`tools/engine/SPEC.md`, "Search").
 
 **Picking.** `pickWith(rc)` says what a ray (a `THREE.Raycaster`) points at (hello: `{ person: i }`); `pickPos(p)` where
 it is in its set's frame; `pickText(p)` the tip's two lines; `choosePick(p)` what a click does. Never test every object
@@ -854,7 +892,7 @@ From `docs/plan-2026-12-06.md`. Until a step is done, use the way this guide des
 | 11 | done (v308): shared code as parts: the chapter list, `cam`, the start and end of `initEnd`, the returned object, `smin`, `smax`, `perp` (section 4) |
 | 12 | done: one set harness for every story (`node tools/engine/shot.mjs <key> <set>`, section 10) |
 | 13 | done (v309; hello and soil so far): panes and state described once (`PANES`, `XDEF`), the build's check of `v` (sections 5 and 6) |
-| 15 | search parts, and one way to take other stories' sets (`uses`) |
+| 15 | done (needs 311; endo, lbi and nmd so far): search with suggestions and the keyboard as parts, a `search` row in `PANES` (section 5); one way to take another story's sets, `'<key>/<set>'` in the build's list (section 3) |
 | 16 | the timeline as data, edited as a studio sequence |
 | 18 | airports moved onto the framework, as its test |
 | 19 | the budgets and `DRAWING.md`'s numbers measured again |

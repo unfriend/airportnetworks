@@ -204,32 +204,10 @@ function matches(q, limit) {
 const findGene = s => { const i = geneIdx(s); return i < 0 ? (matches(s, 1)[0] ?? -1) : i; };
 const endoName = id => `${id} · ${ED.endo[id].name}`;
 const geneNote = i => { const g = ED.genes[i]; return `${g.seed >= 0 ? 'seed' : 'found'} · ${endoName(g.endo)}`; };
-function attachSuggest(input, list, onPick) {
-  let items = [], hi = -1;
-  const close = () => { list.classList.remove('on'); input.setAttribute('aria-expanded', 'false'); hi = -1; };
-  const render = () => {
-    items = matches(input.value, 8);
-    if (!items.length) { close(); return; }
-    list.innerHTML = items.map((i, k) => `<li role="option" data-i="${i}" aria-selected="${k === hi}"><b>${esc(ED.genes[i].sym)}</b><span>${esc(ED.genes[i].seed >= 0 ? ED.seeds[ED.genes[i].seed][1] : 'found by the walk')}</span><em>${esc(endoName(ED.genes[i].endo))}</em></li>`).join('');
-    list.classList.add('on'); input.setAttribute('aria-expanded', 'true');
-  };
-  input.addEventListener('input', () => { hi = -1; render(); });
-  input.addEventListener('focus', render);
-  input.addEventListener('blur', () => setTimeout(close, 150));
-  input.addEventListener('keydown', ev => {
-    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
-      if (!items.length) return;
-      hi = (hi + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; render(); ev.preventDefault();
-    } else if (ev.key === 'Enter') {
-      const pick = hi >= 0 ? items[hi] : null;
-      close(); onPick(pick, input.value); ev.preventDefault();
-    } else if (ev.key === 'Escape') close();
-  });
-  list.addEventListener('mousedown', ev => {
-    const li = ev.target.closest('li');
-    if (li) { ev.preventDefault(); close(); onPick(+li.dataset.i, input.value); }
-  });
-}
+// a gene as the search shows it (attachSuggest, drawKeyboard): its symbol, its seed's protein name, its endotype (in the
+// headset in the endotype's colour)
+const searchItem = (i, side) => { const g = ED.genes[i]; return [g.sym, g.seed >= 0 ? ED.seeds[g.seed][1] : 'found by the walk', endoName(g.endo), side === 'xr' ? endoCol(g.endo) : undefined]; };
+//#use searchBox attachSuggest
 function runQuery(q) {
   showTab('genes');
   const i = findGene(q);
@@ -250,7 +228,7 @@ function buildExplore() {
     <div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${k === X.tab}">${n}</button>`).join('')}</div>
     <div class="pane" id="pane-endo" role="tabpanel"></div>
     <div class="pane" id="pane-genes" role="tabpanel">
-      <div class="search"><input id="q" type="search" placeholder="Search a gene of the module, or a cell part" autocomplete="off" spellcheck="false" aria-label="Search genes" role="combobox" aria-expanded="false" aria-controls="qs"><ul class="sugg" id="qs" role="listbox"></ul></div>
+      ${searchBox('Search a gene of the module, or a cell part', 'Search genes')}
       <div id="ginfo"></div>
     </div>
     <div class="pane" id="pane-method" role="tabpanel"></div>

@@ -17,8 +17,10 @@ import { fileURLToPath, pathToFileURL } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2), ri = args.indexOf('--root');
 const fail = m => { console.log(m); process.exit(1); };
-// the sets, in the order the story uses them (sets/<name>.js; a file of helpers the sets share goes first)
-const SET_FILES = ['orb'];
+// the sets, in the order the story uses them: 'name' is this story's sets/<name>.js (a file of helpers the sets share goes
+// first; its Node export line goes, in the story it is a plain constant inside the closure), '<key>/<set>' another story's
+// set taken as it is, 'lbi/body' for lbi's src/sets/body.js (uses: tools/packages/AUTHORING.md; tools/engine/SPEC.md)
+const SETS = ['orb'];
 // the app's folder: --root, or the first folder up from here that holds tools/engine/story.mjs
 let root = ri >= 0 ? path.resolve(args[ri + 1] || '.') : here;
 while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {
@@ -27,7 +29,4 @@ while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {
   root = up;
 }
 const { build } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);
-const read = f => fs.readFileSync(path.join(here, f), 'utf8');
-// (a helper's Node export, for testing it with node, goes: in the story it is a plain constant inside the closure)
-const sets = SET_FILES.map(f => read(`sets/${f}.js`).replace(/^if \(typeof module !== 'undefined'\) module\.exports = .*\n/m, '').trimEnd() + '\n\n').join('');
-build({ src: here, sets, args });
+build({ src: here, sets: SETS, args });

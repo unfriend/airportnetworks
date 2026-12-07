@@ -12,16 +12,7 @@
 // build. Writing it, --check (which also proves the program put together is the whole program) and --full are
 // tools/engine/story.mjs's, the end every story's build shares.
 // Check the data and its decoders first with node packages/cdk5/src/test-data.mjs.
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import { build } from '../../../tools/engine/story.mjs';
-const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '../../..');
-// (a shared source, '/<path from the repository root>'; this story's own from here)
-const src = f => (f.startsWith('/') ? path.join(root, f) : path.join(here, f));
-const read = f => fs.readFileSync(src(f), 'utf8');
-// the data, its decoders and the looks first, then the sets in the order the story uses them
-const SET_FILES = ['sets/data', 'sets/cdata', 'sets/look', '/packages/topo/src/sets/look', 'sets/balls', '/packages/ppicell/src/sets/balls', 'sets/pballs', 'sets/net', 'sets/core'];
-// (the decoders' Node export goes: in the story they are a plain constant inside the closure)
-const sets = SET_FILES.map(f => read(`${f}.js`).replace(/^if \(typeof module !== 'undefined'\) module\.exports = \w+;\n/m, '').trimEnd() + '\n\n').join('');
-build({ src: here, sets });
+// the data, its decoders and the looks first ('topo/look'), then the sets in the order the story uses them ('ppicell/balls':
+// uses, tools/engine/story.mjs; the decoders' Node export goes: in the story they are a plain constant inside the closure)
+build({ src: import.meta.url, sets: ['data', 'cdata', 'look', 'topo/look', 'balls', 'ppicell/balls', 'pballs', 'net', 'core'] });

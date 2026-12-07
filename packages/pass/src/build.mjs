@@ -12,12 +12,8 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { build } from '../../../tools/engine/story.mjs';
-const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '../../..');
-// (a path starting '../' is read from tools/: '../engine/kit.js' the shared kit, '../../packages/<key>/src/...' another
-// story's shared set; this story's own from here)
-const src = f => (f.startsWith('../') ? path.join(root, 'tools', f.slice(3)) : path.join(here, f));
-const read = f => fs.readFileSync(src(f), 'utf8');
+import { build, use, useFile } from '../../../tools/engine/story.mjs';
+const here = path.dirname(fileURLToPath(import.meta.url));
 const SET_FILES = ['fish', 'globe', 'cell'];
 const ENGINE = ['e2_scene', 'e2_text', 'e3_story', 'e4_explore', 'e5_xr', 'e6_panels', 'e7_app'];
 
@@ -29,14 +25,15 @@ const ENGINE = ['e2_scene', 'e2_text', 'e3_story', 'e4_explore', 'e5_xr', 'e6_pa
 // the cut-out code still needs from the parts left out, and `out` what the function returns. The airports story's globe and
 // the cell map's cell are source files of those stories' own (since their rewrites on the shared engine, December 2026):
 // `rest` takes each whole, from the line that starts with it to the end (its own header above that line left out), as
-// those stories' builds do.
+// those stories' builds do. Each is taken by use('<key>/<set>') (tools/engine/story.mjs's uses: recorded for the
+// who-takes-what table, a missing one refused); the wrap is this build's own (the escape: tools/engine/SPEC.md, "uses").
 const ORIGINALS = [
-  { name: 'PASS_AIRPORTS', file: 'packages/airports/src/sets/model.js', what: "the airports story's globe: its data, airports, pillars, routes, shaders and scene",
+  { name: 'PASS_AIRPORTS', use: 'airports/model', what: "the airports story's globe: its data, airports, pillars, routes, shaders and scene",
     // the routes, the land and the lakes; D2R, LIFT; network, maths, geometry, shaders, scene; matches, findAirport
     rest: 'const NET_B64=', sections: [], names: [],
     glue: '',
     out: 'NET, A, GL, buildScene, matches, findAirport, setHighlight, setPathAttribute, arcPoints, tubeGeometry, mulberry, bfs, bestPath, connectivity, km, LIFT, D2R, STATS, HOP_DIST, COMM_NAMES, COMM_COLORS, INTER_COLOR, PATH_COL, PATH_A' },
-  { name: 'PASS_SPATIAL', file: 'packages/spatial/src/sets/model.js', what: "the cell map story's cell: its places, proteins, links, moves, layout, shaders and scene",
+  { name: 'PASS_SPATIAL', use: 'spatial/model', what: "the cell map story's cell: its places, proteins, links, moves, layout, shaders and scene",
     // data, network, cell, layout, curves, shaders, scene; present, proteinReach, placeStats, TRV, travelPoint, _tp, setActors, bestPath,
     // reachInfo, partnersByPlace, placeName, placeShort, matches, findProtein, wherePlaces
     rest: '// Spatial interactome data', sections: [], names: [],
@@ -83,7 +80,8 @@ const lineStart = (src, s, file) => {
   return at[0];
 };
 function original(o) {
-  const src = fs.readFileSync(path.join(root, o.file), 'utf8');
+  o.file = useFile(o.use).rel;
+  const src = use(o.use);
   const parts = o.rest ? [src.slice(lineStart(src, o.rest, o.file)).trimEnd() + '\n'] : [];
   parts.push(...o.sections.map(([a, b]) => {
     const i = lineStart(src, a, o.file), j = lineStart(src, b, o.file);
@@ -107,9 +105,9 @@ ${o.glue}return { ${o.out} };
 const gen = ORIGINALS.map(original);
 
 // ---------------------------------------------------------------- the story
-const sets = gen.join('\n') + '\n' + SET_FILES.map(f => read(`sets/${f}.js`).trimEnd() + '\n\n').join('');
+const sets = [{ text: gen.join('\n') + '\n' }, ...SET_FILES];
 // (the harness loads the cut-out originals from gen/, which is not committed: a plain build writes them, for the harness)
-if (!process.argv.includes('--check') && !process.argv.includes('--full')) {
+if (!['--check', '--full', '--uses'].some(a => process.argv.includes(a))) {
   fs.mkdirSync(path.join(here, 'gen'), { recursive: true });
   ORIGINALS.forEach((o, k) => fs.writeFileSync(path.join(here, `gen/${o.name.toLowerCase().replace('pass_', '')}.js`), gen[k]));
   console.log('wrote packages/pass/src/gen/');

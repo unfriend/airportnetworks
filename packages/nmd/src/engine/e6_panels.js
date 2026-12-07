@@ -143,43 +143,8 @@ function drawScenesPane(ctx, P, x, y, W, bottom) {
   }
   if (X.scene === 'tower' && y + 70 < bottom) vButton(ctx, P, 'room', x, y, 360, 60, 'Stand inside the tower', () => setRoom(!X.room), { on: X.room, px: 24 });
 }
-//#use KROWS
-function drawKeyboard(ctx, P, x, y, W) {
-  const kb = XR.kbd;
-  ctx.font = vfont(22); ctx.fillStyle = VC.muted;
-  ctx.fillText('Search a gene by its symbol, or a process like SARCOMERE', x, y);
-  y += 36;
-  rr(ctx, x, y, W, 70, 10); ctx.fillStyle = 'rgba(149,166,189,0.10)'; ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = VC.cyan; ctx.stroke();
-  ctx.font = vfont(32); ctx.fillStyle = kb.q ? VC.ink : VC.faint;
-  ctx.fillText(kb.q || 'Type with the keys below', x + 20, y + 18);
-  if (kb.q) { const w = textW(ctx, kb.q); ctx.fillStyle = VC.cyan; ctx.fillRect(x + 24 + w, y + 16, 3, 38); }
-  y += 88;
-  const sug = matches(kb.q, 5);
-  if (kb.q && !sug.length) textBlock(ctx, `No gene matches “${kb.q}”.`, x, y, W, 25, 36, VC.muted);
-  sug.forEach((i, k) => {
-    const yy = y + k * 60;
-    vButton(ctx, P, 'sug:' + i, x, yy, W, 54, '', () => xrPickSuggestion(i), { r: 8 });
-    ctx.font = vfont(25, 700); ctx.fillStyle = VC.ink; ctx.fillText(ND.genes[i].sym, x + 16, yy + 14);
-    ctx.font = vfont(22); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, ND.genes[i].go[0] || '', W - 420), x + 170, yy + 15);
-    ctx.fillStyle = VC.faint; ctx.textAlign = 'right'; ctx.fillText(fitText(ctx, groupsOf(i).map(g => ND.groups[g].short).slice(0, 1).join(''), 220), x + W - 16, yy + 15); ctx.textAlign = 'left';
-  });
-  const kw = 84, kh = 70, g = 9, ky0 = P.h - 34 - 4 * kh - 3 * g;
-  KROWS.forEach((row, r) => {
-    const rw = row.length * kw + (row.length - 1) * g, rx = x + (W - rw) / 2 - (r === 2 ? 50 : 0);
-    [...row].forEach((ch, k) => vButton(ctx, P, 'key:' + ch, rx + k * (kw + g), ky0 + r * (kh + g), kw, kh, ch,
-      () => { kb.q = (kb.q + ch).slice(0, 24); }, { px: 28 }));
-    if (r === 2) vButton(ctx, P, 'key:back', rx + rw + g, ky0 + r * (kh + g), 2 * kw, kh, '⌫ Delete', () => { kb.q = kb.q.slice(0, -1); }, { px: 24 });
-  });
-  // gene symbols have digits (MYH7, TNNT2): a row of them above the letters
-  const rw0 = 10 * kw + 9 * g, rx0 = x + (W - rw0) / 2;
-  [...'1234567890'].forEach((ch, k) => vButton(ctx, P, 'key:' + ch, rx0 + k * (kw + g), ky0 - kh - g, kw, kh, ch, () => { kb.q = (kb.q + ch).slice(0, 24); }, { px: 28 }));
-  const by = ky0 + 3 * (kh + g);
-  vButton(ctx, P, 'key:dash', x + 40, by, 380, kh, '- (dash)', () => { kb.q = (kb.q + '-').slice(0, 24); }, { px: 24 });
-  vButton(ctx, P, 'key:clear', x + 432, by, 170, kh, 'Clear', () => { kb.q = ''; }, { px: 24 });
-  vButton(ctx, P, 'key:done', x + 614, by, 290, kh, sug.length ? 'Choose ' + ND.genes[sug[0]].sym : 'Close', () => {
-    if (sug.length) xrPickSuggestion(sug[0]); else kb.open = false;
-  }, { px: 24, primary: !!sug.length });
-}
+// the headset's keyboard (drawKeyboard): its hint
+const KBD = { hint: 'Search a gene by its symbol, or a process like SARCOMERE', noun: 'gene' };
+//#use KROWS drawKeyboard
 
 //#use sigFoot drawFoot drawFootX

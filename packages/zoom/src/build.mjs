@@ -22,15 +22,14 @@ const args = process.argv.slice(2), harness = args.includes('--harness'), ri = a
 const fail = m => { console.log(m); process.exit(1); };
 // the sets, in the order the story uses them: the numbers and the zoom's helpers first (sets/<name>.js)
 const SET_FILES = ['facts', 'zoom', 'thread', 'earth', 'city', 'person', 'liver', 'tissue', 'cell', 'mito', 'atp', 'nucleus', 'chromatin', 'gene', 'trip'];
-// other stories' files, pasted unchanged (src/SPEC.md, "Reuse"): name, the files (from the app's folder), what the
-// function gives back
-const PP = f => `packages/ppicell/src/sets/${f}.js`;
+// other stories' files, pasted unchanged (src/SPEC.md, "Reuse"): name, the files (other stories' sets, '<key>/<set>', each
+// taken by use(): tools/engine/story.mjs's uses, which records it and refuses one missing), what the function gives back
 const REUSE = [
-  { name: 'LBI_WEB', files: ['packages/lbi/src/sets/web.js'], give: 'SETS' },
-  { name: 'LBI_BODY', files: ['packages/lbi/src/sets/body.js'], give: 'SETS' },
-  { name: 'LBI_ATP', files: ['packages/lbi/src/sets/atp.js'], give: 'SETS' },
-  { name: 'MICRO_ORGANS', files: ['packages/micro/src/sets/organs.js'], give: 'ORGAN3D', cut: "\n// the harness's gallery of the models" },
-  { name: 'PPICELL', files: ['data', 'pdata', 'sides', 'psides', 'pnet', 'pathways', 'cell'].map(PP), give: '{ SETS, PPI_DATA, PDATA, PSIDES, PNET, PATHWAYS, PATHWAY_MIN }' },
+  { name: 'LBI_WEB', files: ['lbi/web'], give: 'SETS' },
+  { name: 'LBI_BODY', files: ['lbi/body'], give: 'SETS' },
+  { name: 'LBI_ATP', files: ['lbi/atp'], give: 'SETS' },
+  { name: 'MICRO_ORGANS', files: ['micro/organs'], give: 'ORGAN3D', cut: "\n// the harness's gallery of the models" },
+  { name: 'PPICELL', files: ['data', 'pdata', 'sides', 'psides', 'pnet', 'pathways', 'cell'].map(f => 'ppicell/' + f), give: '{ SETS, PPI_DATA, PDATA, PSIDES, PNET, PATHWAYS, PATHWAY_MIN }' },
 ];
 // the app's folder: --root, or the first folder up from here that holds tools/engine/story.mjs
 let root = ri >= 0 ? path.resolve(args[ri + 1] || '.') : here;
@@ -39,7 +38,7 @@ while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {
   if (ri >= 0 || up === root) fail('No tools/engine/story.mjs found: build inside the app\'s folder (or give it with --root <dir>).');
   root = up;
 }
-const { build } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);
+const { build, use, useFile } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);
 const read = f => fs.readFileSync(path.join(here, f), 'utf8');
 const noExport = t => t.replace(/^if \(typeof module !== 'undefined'\) module\.exports = .*\n/m, '');
 // the kit, for the harness's bundle alone (main.js's is story.mjs's; the same replaces as late.mjs's kitText)
@@ -50,12 +49,8 @@ const reuse = '// ==============================================================
   '// Other stories\' files, each pasted unchanged by src/build.mjs inside a function of its own, run once when first asked\n' +
   '// for (src/SPEC.md, "Reuse"): never edit them here.\nconst zOnce = f => { let v; return () => v || (v = f()); };\n' +
   REUSE.map(r => {
-    const body = r.files.map(f => {
-      let t = fs.readFileSync(path.join(root, f), 'utf8');
-      if (r.cut) { const i = t.indexOf(r.cut); if (i < 0) fail(`${f}: the cut's marker moved: update REUSE in packages/zoom/src/build.mjs`); t = t.slice(0, i + 1); }
-      return `// ---- ${f}\n${noExport(t).trimEnd()}\n`;
-    }).join('');
-    return `// Generated at build time from ${r.files.join(', ')}, unchanged: never edit it here.\nconst ZUSE_${r.name} = zOnce(function () {\nconst SETS = {};\n${body}return ${r.give};\n});\n`;
+    const body = r.files.map(f => `// ---- ${useFile(f).rel}\n${noExport(use(f, r.cut ? { upTo: r.cut } : {})).trimEnd()}\n`).join('');
+    return `// Generated at build time from ${r.files.map(f => useFile(f).rel).join(', ')}, unchanged: never edit it here.\nconst ZUSE_${r.name} = zOnce(function () {\nconst SETS = {};\n${body}return ${r.give};\n});\n`;
   }).join('') + '\n';
 const sets = reuse + SET_FILES.map(f => noExport(read(`sets/${f}.js`)).trimEnd() + '\n\n').join('');
 if (harness) {
