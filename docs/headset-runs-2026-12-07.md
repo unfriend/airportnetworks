@@ -2,7 +2,7 @@
 
 What the Quest 3 on the bench measured on 7 December 2026, after the pages `docs/headset-runs-2026-12-06.md` and
 `docs/headset-runs-2026-12-03.md`: the first run of the draw lab (`drawlab`, step 4 of `docs/plan-2026-12-06.md`) on
-networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8), the stories moved onto the shared search, played whole (part 9), and ppicell played whole after its fix (part 10). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
+networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8), the stories moved onto the shared search, played whole (part 9), ppicell played whole after its fix (part 10), and hello on the timeline as data (part 11). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`: the `## Measured`
 table and the VrApi table of each); none is estimated.
 
@@ -688,4 +688,12 @@ Chapter 7 (532 to 722 s) now peaks at 27.3 ms (at 618 s). Left: single long fram
 none over 57 ms outside chapter 7. Single frames a few ms longer, at times that do not repeat the build's jumps, fit a
 garbage collection over a larger heap (six drawings kept); a trace over one of them would say. Not chased (one frame in
 a slice, the mean unchanged).
+
+## 11. hello on the timeline as data (networks-v312)
+
+Step 16 (v312) moved hello's timing into `src/timeline.json` (headless: every timed part the same as before, its panels
+the same pixel for pixel). `node tools/bench/bench.mjs whole hello`, job `20261207-105746-8ppd` (AR, 120 Hz, hello
+`713ab34d`): 92 s played, 8.38 ms mean, 0.75 missed a second, longest frame 25 ms, GPU 45 %; weakest chapter 4 (77 s on):
+8.39 ms, 0.93 missed a second. No earlier whole run of hello stands beside it; the numbers are those of a story inside the
+budget. A copy with a saved timing was not played on the headset (untested there).
 
