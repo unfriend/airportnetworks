@@ -40,10 +40,10 @@ The owner asked for it on 7 December 2026:
   of glowing keys, each day a workspace (`WORKSPACE 09 // 2026-12-07 // MON`), each post a window on a message board: a
   title bar with an id from a hash of the post's id (`MSG://6CA0`) and its kind as a class (`DECISION.EXE`,
   `RELEASE.PKG`, `FINDING.LOG`, `MEASURE.DAT`, `FIX.PATCH`, `PLAN.TXT`; hazard stripes for findings and fixes), window
-  controls (a working collapse button: keyboard reachable, `aria-expanded`, not kept, so every load shows the windows
+  controls (a working collapse button: keyboard reachable, one label `Window: <title>` and `aria-expanded`, not kept, so every load shows the windows
   open; a double click on the bar does the same; the other two decorative), a sender line (`FROM @session > #<topic>`),
-  the owner's words as a pinned reply window, a status line (time, release, where, size, a made-up checksum, signal
-  bars), a data strip down the side, corners cut differently for each kind, neon brackets and a hard shadow. Each window
+  the owner's words as a pinned reply window, a status line (time, release, where, size, `HASH` a hash of the text,
+  no integrity check, made-up signal bars), a data strip down the side, corners cut differently for each kind, neon brackets and a hard shadow. Each window
   stands off sideways and overlaps the one before by a few pixels, by its id's hash (CSS custom properties set from
   `logbook.js` with `style.setProperty`, which the policy allows), less on phones and not at all below 420 px. Pictures
   are small viewer windows, the large picture a big one whose title-bar Close is the overlay's own. Windows boot (a

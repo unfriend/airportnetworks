@@ -363,7 +363,7 @@ footer.end { padding: 0 0 40px; color: var(--faint); font-size: 13px; }
 [data-look="cyber"] article.post h3 a:hover { text-decoration: none; color: var(--k, var(--cyan)); }
 [data-look="cyber"] .meta { margin-top: 6px; font-family: var(--mono); font-size: 12.5px; letter-spacing: 0.04em; }
 [data-look="cyber"] .meta .from { color: var(--cyan); }
-[data-look="cyber"] .meta .kind { letter-spacing: 0.12em; text-shadow: 0 0 6px var(--k, var(--muted)); text-shadow: 0 0 8px color-mix(in srgb, var(--k, var(--muted)) 75%, transparent); }
+[data-look="cyber"] .meta .kind { letter-spacing: 0.12em; }
 [data-look="cyber"] .meta .kind::before { content: '['; } [data-look="cyber"] .meta .kind::after { content: ']'; }
 [data-look="cyber"] .meta span + span::before { content: '// '; color: var(--faint); }
 [data-look="cyber"] .post p.text { color: var(--ink); max-width: 72ch; }
@@ -431,6 +431,7 @@ footer.end { padding: 0 0 40px; color: var(--faint); font-size: 13px; }
 
 /* ---- booting: a window not yet seen waits dark (logbook.js adds .cold only where it can boot it), then flickers up */
 [data-look="cyber"] article.post.cold { opacity: 0; }
+@media print { [data-look="cyber"] article.post.cold { opacity: 1; } [data-look="cyber"] article.post.boot { animation: none; } }
 [data-look="cyber"] article.post.boot { animation: lbBoot 0.26s ease-out var(--boot-delay, 0ms) 1 backwards; }
 @keyframes lbBoot {
   0% { opacity: 0; transform: scale(0.96, 0.05); }
@@ -488,12 +489,16 @@ footer.end { padding: 0 0 40px; color: var(--faint); font-size: 13px; }
 }
 @media (max-width: 700px) {
   [data-look="cyber"] article.post { --span: 18px; --pl: 18px; --pr: 22px; }
+  /* phones: the heading's colour fringe off (it blurs small text); a picked window gets no second, blurred filter and
+     does not move (fewer filtered layers to redraw while scrolling; untested on a phone) */
+  [data-look="cyber"] section.day > h2 { text-shadow: none; }
+  [data-look="cyber"] article.post:hover, [data-look="cyber"] article.post:focus-within { transform: none; filter: drop-shadow(9px 9px 0 rgba(0, 0, 0, 0.88)); }
 }
 @media (max-width: 420px) {
   [data-look="cyber"] h1 { font-size: 22px; letter-spacing: 0.1em; margin-top: 16px; }
   [data-look="cyber"] article.post { --span: 0px; --in: 4px; --pl: 14px; --pr: 18px; --bk: 14px; filter: drop-shadow(5px 5px 0 rgba(0, 0, 0, 0.88)); }
   [data-look="cyber"] article.post + article.post { margin-top: -4px; }
-  [data-look="cyber"] article.post:hover, [data-look="cyber"] article.post:focus-within { transform: none; filter: drop-shadow(5px 5px 0 rgba(0, 0, 0, 0.88)) drop-shadow(0 0 10px var(--k)); }
+  [data-look="cyber"] article.post:hover, [data-look="cyber"] article.post:focus-within { filter: drop-shadow(5px 5px 0 rgba(0, 0, 0, 0.88)); }
   [data-look="cyber"] section.day > h2 { font-size: 13px; letter-spacing: 0.06em; }
   [data-look="cyber"] .wbar { gap: 6px; letter-spacing: 0.06em; font-size: 11px; }
   [data-look="cyber"] .sysbar .read span { padding: 3px 7px; }

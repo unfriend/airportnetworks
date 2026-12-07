@@ -28,6 +28,7 @@
   const hex = (n, k) => n.toString(16).padStart(8, '0').slice(0, k).toUpperCase();
   const CLASS = { decision: 'DECISION.EXE', release: 'RELEASE.PKG', finding: 'FINDING.LOG', measurement: 'MEASURE.DAT', fix: 'FIX.PATCH', plan: 'PLAN.TXT' };
   const relNo = r => { const m = /v(\d+)$/.exec(str(r)); return m ? +m[1] : 0; };
+  const relTag = r => relNo(r) ? 'v' + relNo(r) : str(r);   // a tag that ends in no v<number> shown as it is
   // windows boot as they come into view (not with prefers-reduced-motion, nor without IntersectionObserver)
   const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   const boots = 'IntersectionObserver' in window && !still() ? new IntersectionObserver(list => {
@@ -224,7 +225,7 @@
     filters(posts);
     const rel = posts.map(p => str(p.tags && p.tags.release)).sort((x, y) => relNo(y) - relNo(x))[0];
     sysRead.textContent = '';
-    for (const [k, v] of [['MSG', posts.length], ['DAYS', days.length], ['IMG', pics], ['REL', rel ? 'v' + relNo(rel) : ''], ['UPD', str(d.updated)]]) if (v !== '') sysRead.append(el('span', '', k + ' ' + v));
+    for (const [k, v] of [['MSG', posts.length], ['DAYS', days.length], ['IMG', pics], ['REL', rel ? relTag(rel) : ''], ['UPD', str(d.updated)]]) if (v !== '') sysRead.append(el('span', '', k + ' ' + v));
     $('end').textContent = `${posts.length} posts and ${pics} pictures over ${days.length} days` + (str(d.updated) ? `, last added ${d.updated}` : '') +
       (left ? `; ${left} left out (not readable, or an id used twice)` : '') + '. Read from ' + hostOf(R.base) + '.';
     apply();
@@ -260,8 +261,8 @@
     const bar = el('div', 'cy wbar'), shade = el('button', 'wshade');
     shade.type = 'button';
     shade.setAttribute('aria-expanded', 'true'); shade.setAttribute('aria-controls', body.id);
-    shade.setAttribute('aria-label', 'Collapse: ' + p.title);
-    const shut = v => { art.classList.toggle('shut', v); shade.setAttribute('aria-expanded', String(!v)); shade.setAttribute('aria-label', (v ? 'Expand: ' : 'Collapse: ') + p.title); };
+    shade.setAttribute('aria-label', 'Window: ' + p.title);   // one label; aria-expanded says open or collapsed
+    const shut = v => { art.classList.toggle('shut', v); shade.setAttribute('aria-expanded', String(!v)); };
     shade.addEventListener('click', () => shut(!art.classList.contains('shut')));
     bar.addEventListener('dblclick', e => { if (e.target !== shade) shut(!art.classList.contains('shut')); });
     const ctl = el('span', 'wctl');
@@ -306,8 +307,8 @@
     if (refs.length) body.append(el('p', 'refs', 'Refs: ' + refs.join('; ')));
     const st = cy('div', 'wstat'), sig = el('span', 'sig');
     for (let i = 0; i < 5; i++) sig.append(el('i', i < 1 + Math.min(4, Math.floor(str(p.text).length / 260) + list.length) ? 'on' : ''));
-    for (const v of [p.date + ' ' + (str(p.time) || '--:--'), str(tags.release) ? 'REL v' + relNo(tags.release) : 'REL ---', 'NODE ' + (whereOf(p) || 'desk').toUpperCase(),
-      'LEN ' + (str(p.text).length / 1000).toFixed(1) + 'K', 'CRC ' + hex(sum, 8)]) st.append(el('span', '', v));
+    for (const v of [p.date + ' ' + (str(p.time) || '--:--'), str(tags.release) ? 'REL ' + relTag(tags.release) : 'REL ---', 'NODE ' + (whereOf(p) || 'desk').toUpperCase(),
+      'LEN ' + (str(p.text).length / 1000).toFixed(1) + 'K', 'HASH ' + hex(sum, 8)]) st.append(el('span', '', v));
     st.append(sig);
     art.append(st);
     return art;
