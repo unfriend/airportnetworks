@@ -1272,7 +1272,7 @@ not told apart from the old (`label` and `sfxPos` given a set's point, the timel
 
 ### The proof (7 December 2026)
 
-Against `dev` at 79aa4eac, in scratch copies stamped release 318 by `release.mjs`:
+Against `dev` at 79aa4eac, in scratch copies stamped release 318 by `release.mjs` (before the floors moved to 320):
 
 - pass and the exposome: pictures at their globe chapters (pass 150, 175, 200 s of story time; the exposome 410, 435,
   470 s) at 960 x 600 and 640 x 400: 0 pixels differ; `same --keys pass,exposome` within what base against base gives;
@@ -1289,8 +1289,8 @@ Against `dev` at 79aa4eac, in scratch copies stamped release 318 by `release.mjs
 - A scratch globe story made from the template as `AUTHORING.md` says (the generic camera, `globeSet`, a place label, a
   legend, explore mode): built, opened, its labels placed and faded, no page errors (not committed). The review found the
   guide's steps short of a working story (the template's `orb` left in `buildStory` and `SCENES`); the fix round shipped
-  the globe template instead, and `test-globe.mjs` (76 checks since) also runs `globeSet` with the whole look (the land's
+  the globe template instead, and `test-globe.mjs` (77 checks since) also runs `globeSet` with the whole look (the land's
   mask handed in), `label` and `labelFade` through the engine's own `anchorOf`, a story with no waypoint, explore's
   options, the timeline check's legend lines, and builds the globe template as a made-up package (the whole program
-  compiles, `--check`, `needs` 317 refused).
+  compiles, `--check`, `needs` 319 refused and 320 taken).
 

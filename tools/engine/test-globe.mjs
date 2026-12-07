@@ -264,6 +264,9 @@ ok(J(path_([W(0, 0), W(5, 720)])) === J([0, 0]), 'buildCamera~4: a whole turn mo
   fs.writeFileSync(sj, JSON.stringify(Object.assign(j, { needs: 319, engine: 1 })) + '\n');
   run(); r = run('--check');
   ok(r.code === 1 && /needs is 319/.test(r.out), 'the globe template put together when it opens with needs 319: refused (the globe parts are 320\'s)', r.out.slice(0, 300));
+  fs.writeFileSync(sj, JSON.stringify(Object.assign(j, { needs: 320, engine: 1 })) + '\n');
+  run(); r = run('--check');
+  ok(r.code === 0, 'the globe template put together when it opens with needs 320: taken (the floor itself)', r.out.slice(0, 300));
   if (!process.argv.includes('--keep')) fs.rmSync(TMP, { recursive: true, force: true }); else console.log('kept ' + TMP);
 }
 

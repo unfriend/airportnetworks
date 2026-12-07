@@ -124,7 +124,8 @@ The globe, its camera, its labels and its legend moved into the shared parts (`t
 - `e7_app.js`: `enterExplore` opens where the story's camera is (`globeOrbitFrom`).
 - `sets/globe.js`: lit by `globeLight`, `shows` by `globeShows`, `at(i, onTop)` and `point('LHR')` for the shared labels.
 
-Proof (against `dev` at 79aa4eac, in scratch copies stamped release 318): 16 moments of the story and explore mode at
+Proof (against `dev` at 79aa4eac, in scratch copies stamped release 318, before the floors moved to 320): 16 moments
+of the story and explore mode at
 960 x 600 and 5 at 640 x 400, 0 pixels differ; the story labels on show (words, place, times) the same at five moments;
 `panelsame` 0 differ; `xrsame` 14,135 values, 2 differ: the globe shader's program key (its GLSL text writes `0.02` where
 the old wrote `0.020`, the same numbers); the smoke block `airports` ok; `test-globe.mjs` all passed.
