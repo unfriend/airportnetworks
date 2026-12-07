@@ -1,6 +1,6 @@
 // node tools/nets/memes/build.mjs --list <nodesALL.json> --pages <folder | ZIP> [--pages ...] [--later <folder | ZIP> ...]
 //                                 [--images <folder | ZIP> ...] --out <dir> [--copy-images] [--looks <embeddings file>]
-//                                 [--drop-tags shape|users|lonely] [--not-types <id,id>] [--quiet]
+//                                 [--drop-tags shape|users|lonely] [--not-types <id,id> | none] [--quiet]
 // The meme set, part 1 (tools/nets/SPEC.md, "The meme set"): a scrape of Know Your Meme (the scraper's list, nodesALL.json,
 // and its raw pages, <KYM id>.html, in a folder or in ZIPs read without unpacking) made wwiznet's two tables: nodes.tsv,
 // every entry of the list and of the pages (no content left out) and every hub a link names, with kind_c to filter hubs;
@@ -13,7 +13,12 @@
 // A link to an older address of an entry (a hub's old folder, /memes/twitter for /memes/sites/twitter; a slug spelt with or
 // without an apostrophe's s; a --N twin) is read as the entry it names; a meme no list entry or page holds, named only by a
 // link, is kept as a node of its own (the report counts both). An origin that names the entry itself makes no link.
-// --not-types keeps entries the type rule names as memes (the owner's call; the report gives each type's evidence).
+// --not-types keeps entries the type rule names as memes (the report gives each type's evidence); by default the five
+// topics the owner named (NOT_TYPES; --not-types none keeps every type the rule finds). Two types whose names are one
+// word's singular and plural (Image Macro, Image Macros) are one node (the owner, 7 December 2026: "Merge, and topics are
+// not types"): the entry kept (its page read, else in the list, else the one with more links in), the other's links moved
+// onto it (made one where they meet as step 5 makes them: a page that names both, one mention), its name in the kept row's
+// aka column, the merge in the report.
 // --later names pages fetched after the scrape (part 2: the 7 most viewed entries, whose pages the scrape lacks, fetched
 // on 7 December 2026 in today's markup): an entry's later page is read and its scrape's page left out, which the report
 // says. set_c marks the set: main (an entry whose page was read, and every hub, type, origin or entry not in the list that
@@ -84,13 +89,92 @@ export function typeForms(vocab) {
   return F;
 }
 const typeKey = name => String(name || '').trim().toLowerCase().replace(/\s+/g, '-');
+// the topics the owner keeps as memes though KYM lists them as types (7 December 2026: "topics are not types"): the
+// default of --not-types
+export const NOT_TYPES = ['anime', 'music', 'parody', 'sports', 'photoshops'];
+// the singular a name's plural may stand for (image-macros -> image-macro, hashtags -> hashtag, ...es, ...ies -> ...y)
+const singulars = k => [k.replace(/s$/, ''), k.replace(/es$/, ''), k.replace(/ies$/, 'y')].filter(s => s && s !== k);
+// the types that are one word in its singular and plural, by their names (lower case, dashes for spaces): nodes
+// ({ id, name }) -> groups of two or more, in the nodes' order (a name that is no other's singular or plural stays alone)
+export function pluralGroups(nodes) {
+  const byKey = new Map(), up = new Map(), top = x => { while (up.get(x) !== x) x = up.get(x); return x; };
+  for (const nd of nodes) { up.set(nd, nd); const k = typeKey(nd.name), a = byKey.get(k); if (a) a.push(nd); else byKey.set(k, [nd]); }
+  for (const nd of nodes) for (const s of singulars(typeKey(nd.name))) for (const o of byKey.get(s) || []) { const a = top(nd), b = top(o); if (a !== b) up.set(b, a); }
+  const G = new Map();
+  for (const nd of nodes) { const t = top(nd), g = G.get(t); if (g) g.push(nd); else G.set(t, [nd]); }
+  return [...G.values()].filter(g => g.length > 1);
+}
+// the links when nodes are merged into others (via: id -> the id kept): each end renamed, a link that then joins a node to
+// itself left out, and links of one kind between the same two nodes, one of them renamed, made one by the rule that made
+// them (step 5), so a weight means what it meant before the merge: a mention, one a pair, weight 1 a way (a page that names
+// the kept node and the other: one mention, as for one entry's two addresses; one way each way: both, 2), each way's
+// headings once (heads: a mention row -> [its headings a to b, b to a]; else read from the note); a series or origin link,
+// one a way (weight 1, each note once; one each way stays two links); a family link, one a pair (a sub-entry before a
+// sibling); a tag or looks link (two entries' measures, no way), one a pair, the weights added, each note once (a tag
+// link's tags split and joined again). Rows no end of which was renamed are left as they are. -> { rows, moved (rows
+// renamed), self (left out), combined (rows folded into another), at (the rows renamed or made) }
+export function mergeRows(rows, via, heads) {
+  const out = [], at = new Set(), H = new Map(), st = { moved: 0, self: 0, combined: 0 };
+  // (a mention's headings each way: given, else from its note, the two ways of a both split at the first ' / ')
+  const hOf = r => H.get(r) || (heads && heads.get(r)) || (r[4] === 'both' && String(r[5]).includes(' / ')
+    ? [String(r[5]).slice(0, String(r[5]).indexOf(' / ')).split('; '), String(r[5]).slice(String(r[5]).indexOf(' / ') + 3).split('; ')]
+    : [String(r[5] || '').split('; '), []]);
+  for (const r of rows) {
+    const a = via.get(r[0]) || r[0], b = via.get(r[1]) || r[1];
+    if (a === r[0] && b === r[1]) { out.push(r); continue; }
+    st.moved++;
+    if (a === b) { st.self++; continue; }
+    const n = [a, b, r[2], r[3], r[4], r[5]]; at.add(n); out.push(n);
+    if (r[3] === 'mention') H.set(n, hOf(r));
+  }
+  const kept = new Set(via.values()), G = new Map(), WAY = new Set(['series', 'origin']);
+  out.forEach((r, i) => { if (!kept.has(r[0]) && !kept.has(r[1])) return; const k = r[3] + '\u0000' + (WAY.has(r[3]) || r[0] < r[1] ? r[0] + '\u0000' + r[1] : r[1] + '\u0000' + r[0]), g = G.get(k); if (g) g.push(i); else G.set(k, [i]); });
+  const gone = new Set(), once = (L, xs) => { for (const x of xs) if (x && !L.includes(x)) L.push(x); };
+  for (const g of G.values()) {
+    if (g.length < 2 || !g.some(i => at.has(out[i]))) continue;
+    const f = out[g[0]], kind = f[3];
+    let m;
+    if (kind === 'mention') {
+      const ab = [], ba = [];
+      let fwd = false, back = false;
+      for (const i of g) {
+        const r = out[i], [x, y] = hOf(r), same = r[0] === f[0];
+        if (r[4] === 'both') { fwd = back = true; once(same ? ab : ba, x); once(same ? ba : ab, y); }
+        else if (same) { fwd = true; once(ab, x); } else { back = true; once(ba, x); }
+      }
+      m = fwd && back ? [f[0], f[1], 2, kind, 'both', ab.join('; ') + ' / ' + ba.join('; ')] : fwd ? [f[0], f[1], 1, kind, 'one', ab.join('; ')] : [f[1], f[0], 1, kind, 'one', ba.join('; ')];
+      H.set(m, fwd && back ? [ab, ba] : [fwd ? ab : ba, []]);
+    } else if (WAY.has(kind)) {
+      const notes = [];
+      for (const i of g) once(notes, [String(out[i][5] || '')]);
+      m = [f[0], f[1], 1, kind, f[4], notes.join('; ')];
+    } else if (kind === 'family') {
+      const s = g.map(i => out[i]).find(r => r[5] === 'sub-entry') || f;
+      m = [s[0], s[1], 1, kind, s[4], s[5]];
+    } else {
+      const notes = [];
+      let w = 0, fwd = false, back = false;
+      for (const i of g) {
+        const r = out[i]; w += +r[2] || 0;
+        if (r[4] === 'both') fwd = back = true; else if (r[4] === 'one') { if (r[0] === f[0]) fwd = true; else back = true; }
+        once(notes, kind === 'tags' ? String(r[5] || '').split(TAG_SEP) : [String(r[5] || '')]);
+      }
+      const turn = back && !fwd;
+      m = [turn ? f[1] : f[0], turn ? f[0] : f[1], NETK.f32(Math.round(w * 1e4) / 1e4), kind, fwd && back ? 'both' : fwd || back ? 'one' : 'none', notes.join(kind === 'tags' ? TAG_SEP : '; ')];
+    }
+    for (const i of g) if (i !== g[0]) gone.add(i);
+    at.add(m); out[g[0]] = m; st.combined += g.length - 1;
+  }
+  return Object.assign({ rows: gone.size ? out.filter((r, i) => !gone.has(i)) : out, at }, st);
+}
 
 // a dataset path (folder or ZIP) or a source object ({ name, list, bytes(path) }) -> a source
 export const openSource = async p => (p && typeof p === 'object' && p.list ? p : sourceFrom(p));
 
 // o: { list (the scraper's list, an array), pages ([path | source]), later ([path | source]: pages fetched after the
 //      scrape; an entry's later page is read, its scrape's page left out), images ([path | source]), looks (embeddings file),
-//      dropTags ('shape' | 'users' | 'lonely'), notTypes ([ids] kept as memes though the type rule names them), tagK 5,
+//      dropTags ('shape' | 'users' | 'lonely'), notTypes ([ids] kept as memes though the type rule names them; NOT_TYPES
+//      when not given, [] for none), tagK 5,
 //      threads (the looks' nearest search: 2 worker threads),
 //      tagMin 0.15, log (s -> void: progress) }
 export async function build(o = {}) {
@@ -267,16 +351,18 @@ export async function build(o = {}) {
     for (const [id, kind] of P.related.concat(P.sub)) stub(res(id), kind, 'link');
     if (P.origin) for (const x of P.origin.links) stub(res(x.id), x.kind, 'link');
   }
-  // ---- 4. KYM's own kinds of meme (kind type), but those the owner keeps as memes (--not-types)
-  const forms = typeForms(vocab), types = [], notTypes = new Set((o.notTypes || []).map(x => String(x).trim().toLowerCase()).filter(Boolean)), keptMemes = [];
+  // ---- 4. KYM's own kinds of meme (kind type), but those the owner keeps as memes (--not-types; NOT_TYPES by default);
+  // a type's singular and plural are one node, merged once the links are made (5b)
+  const forms = typeForms(vocab), types = [], notTypes = new Set((o.notTypes == null ? NOT_TYPES : o.notTypes).map(x => String(x).trim().toLowerCase()).filter(Boolean)), keptMemes = [];
   for (const nd of N.values()) if (nd.kind === 'meme' && forms.has(typeKey(nd.name))) { if (notTypes.has(nd.id)) keptMemes.push(nd.id); else { nd.kind = 'type'; types.push(nd); } }
-  say(`the nodes: ${N.size} (${types.length} types)`);
+  const groups = pluralGroups(types);
+  say(`the nodes: ${N.size} (${types.length} types, ${groups.length} of them pairs of a singular and its plural)`);
   // ---- 5. the links
-  const rows = [];   // [source, target, weight, kind, dir, note]
+  let rows = [];   // [source, target, weight, kind, dir, note]
   const count = {};
-  const add = (a, b, w, kind, dir, note) => { rows.push([a, b, w, kind, dir, note || '']); count[kind] = (count[kind] || 0) + 1; };
+  const add = (a, b, w, kind, dir, note) => { const r = [a, b, w, kind, dir, note || '']; rows.push(r); count[kind] = (count[kind] || 0) + 1; return r; };
   // mention: source the page, weight 1; a pair that names each other is one link of weight 2 (dir both)
-  const M = new Map();
+  const M = new Map(), HD = new Map();   // (HD: a mention row -> its headings each way, for the merge in 5b)
   let selfVia = 0;
   // (a page that names one entry by two addresses: one mention, the headings of both)
   for (const e of pageEntries) for (const [id, , heads] of e.page.mentions) { const b = res(id); if (b === e.id) { selfVia++; continue; } const k = e.id + '\u0000' + b, was = M.get(k); M.set(k, was ? [...new Set(was.concat(heads))] : heads); }
@@ -284,8 +370,8 @@ export async function build(o = {}) {
   let both = 0;
   for (const [k, heads] of M) {
     const [a, b] = k.split('\u0000'), back = M.get(b + '\u0000' + a);
-    if (back) { const pk = a < b ? a + '\u0000' + b : b + '\u0000' + a; if (done.has(pk)) continue; done.add(pk); both++; add(a, b, 2, 'mention', 'both', heads.join('; ') + ' / ' + back.join('; ')); }
-    else add(a, b, 1, 'mention', 'one', heads.join('; '));
+    if (back) { const pk = a < b ? a + '\u0000' + b : b + '\u0000' + a; if (done.has(pk)) continue; done.add(pk); both++; HD.set(add(a, b, 2, 'mention', 'both', heads.join('; ') + ' / ' + back.join('; ')), [heads, back]); }
+    else HD.set(add(a, b, 1, 'mention', 'one', heads.join('; ')), [heads, []]);
   }
   // series: child to parent
   const parentOf = new Map();
@@ -360,6 +446,35 @@ export async function build(o = {}) {
     for (const [k, s] of NB.links) { const [i, j] = k.split(' ').map(Number); if (idx[i] && idx[j] && idx[i] !== idx[j]) add(idx[i].id, idx[j].id, NETK.f32(Math.round(s * 1e4) / 1e4), 'looks', 'none', ''); }
     looks = { pictures: EM.keys.length, dim: EM.dim, unknown, unknownEx, bad: EM.bad.slice(0, 10), ms: Date.now() - t, threads: o.threads || 2 };
   }
+  // ---- 5b. a type's singular and plural, one node (the owner, 7 December 2026: "Merge"): the one kept is the entry (its
+  // page read, else in the list: KYM's own address for it, where the other is an address no entry has), else the one with
+  // more links in (mention + series + origin), else the first id; the other's links moved onto it (mergeRows), its name
+  // kept in the row's aka column. A family link the merge puts beside a series link that says it is left out, as in 5
+  const merged = [], via = new Map(), mergedLinks = { moved: 0, self: 0, combined: 0, familySaid: 0, entries: 0 };
+  if (groups.length) {
+    const inOf = new Map(), inG = new Set(groups.flat().map(nd => nd.id));
+    // (a link both ways, two pages that name each other, is a link in at both ends)
+    for (const r of rows) if (r[3] === 'mention' || r[3] === 'series' || r[3] === 'origin') for (const x of r[4] === 'both' ? [r[0], r[1]] : [r[1]]) if (inG.has(x)) inOf.set(x, (inOf.get(x) || 0) + 1);
+    const ent = nd => (nd.from === 'page' ? 2 : nd.from === 'list' ? 1 : 0), cmp = (a, b) => ent(b) - ent(a) || (inOf.get(b.id) || 0) - (inOf.get(a.id) || 0) || (a.id < b.id ? -1 : 1);
+    for (const g of groups) {
+      const s = g.slice().sort(cmp), k = s[0], d = s.slice(1);
+      const why = ent(k) > ent(d[0]) ? (k.from === 'page' ? 'the entry: its page read' : 'the entry: in the list') : (inOf.get(k.id) || 0) > (inOf.get(d[0].id) || 0) ? 'more links in' : 'the first id';
+      for (const x of d) { via.set(x.id, k.id); N.delete(x.id); types.splice(types.indexOf(x), 1); (k.aka || (k.aka = [])).push(x.name); }
+      merged.push({ keep: k.id, name: k.name, from: k.from, in: inOf.get(k.id) || 0, why, drop: d.map(x => ({ id: x.id, name: x.name, from: x.from, in: inOf.get(x.id) || 0, kym: x.kym == null ? null : x.kym })) });
+    }
+    // (an older address that named a node now merged: the kept one)
+    for (const [a, b] of alias) if (via.has(b)) alias.set(a, via.get(b));
+    const MR = mergeRows(rows, via, HD);
+    Object.assign(mergedLinks, { moved: MR.moved, self: MR.self, combined: MR.combined });
+    const par = new Map();
+    for (const r of MR.rows) if (r[3] === 'series') { const s = par.get(r[0]); if (s) s.add(r[1]); else par.set(r[0], new Set([r[1]])); }
+    const said = r => { const pa = par.get(r[0]), pb = par.get(r[1]); return (pb && pb.has(r[0])) || (pa && pa.has(r[1])) || (r[5] === 'sibling' && pa && pb && [...pa].some(p => pb.has(p))); };
+    rows = MR.rows.filter(r => { if (r[3] !== 'family' || !MR.at.has(r) || !said(r)) return true; mergedLinks.familySaid++; return false; });
+    for (const k of Object.keys(count)) delete count[k];
+    for (const r of rows) count[r[3]] = (count[r[3]] || 0) + 1;
+    both = rows.filter(r => r[3] === 'mention' && r[4] === 'both').length;
+    say(`merged: ${merged.map(m => `${m.drop.map(x => x.id).join(', ')} -> ${m.keep}`).join('; ')} (${MR.moved} links moved, ${MR.combined} folded into another, ${MR.self} to itself left out)`);
+  }
   // ---- 6. pictures: each entry's key, by its KYM id (checked against the picture sources when given)
   const pics = new Map();   // kym -> { large: { S, p, ext }, small }
   for (const p of o.images || []) {
@@ -373,8 +488,10 @@ export async function build(o = {}) {
     }
   }
   R.pictures.checked = R.pictures.sources > 0;
-  const noPic = [];
-  for (const e of ents) {
+  // (an entry merged into another keeps no row: its KYM id, picture, views and year are not in the tables; the report names it)
+  for (const m of merged) for (const x of m.drop) if (x.kym != null) { mergedLinks.entries++; x.picture = R.pictures.checked ? !!pics.get(x.kym) : null; }
+  const noPic = [], entsKept = via.size ? ents.filter(e => N.get(e.id) === e) : ents;   // (an entry merged into another: no row, no picture)
+  for (const e of entsKept) {
     if (e.kym == null) { e.image = ''; continue; }
     if (!R.pictures.checked) { e.image = `img/${e.kym}.jpg`; continue; }
     const x = pics.get(e.kym);
@@ -390,14 +507,14 @@ export async function build(o = {}) {
   for (const r of rows) if (NET_KINDS.has(r[3])) { const a = N.get(r[0]), b = N.get(r[1]); if (a && a.from === 'page') fromMain.add(r[1]); if (b && b.from === 'page') fromMain.add(r[0]); }
   const setOf = nd => (nd.from === 'page' || (fromMain.has(nd.id) && !(nd.kind === 'meme' && nd.from === 'list')) ? 'main' : 'extra');
   // ---- 8. the tables
-  const nodeRows = [['id', 'name', 'kind_c', 'page_c', 'set_c', 'url', 'image', 'kym', 'year_n', 'views_n', 'status_c', 'origin', 'type', 'tags', 'color'].join('\t')];
+  const nodeRows = [['id', 'name', 'kind_c', 'page_c', 'set_c', 'url', 'image', 'kym', 'year_n', 'views_n', 'status_c', 'origin', 'type', 'tags', 'aka', 'color'].join('\t')];
   const pageC = nd => (nd.from === 'page' ? 'page' : nd.from === 'list' ? 'list' : nd.from === 'text' ? 'text' : 'link');
   const url = nd => (nd.kind === 'origin' ? '' : KYM + nd.id.split('/').map(encodeURIComponent).join('/'));
   const kindOrder = ['meme', 'type', ...HUBS, 'origin'];
   const all = [...N.values()];
   const listed = all.filter(nd => E.has(nd.id)), rest = all.filter(nd => !E.has(nd.id)).sort((a, b) => kindOrder.indexOf(a.kind) - kindOrder.indexOf(b.kind) || (a.id < b.id ? -1 : 1));
   for (const nd of listed.concat(rest)) nodeRows.push([nd.id, nd.name, nd.kind, pageC(nd), setOf(nd), url(nd), nd.image || '', nd.kym == null ? '' : nd.kym, nd.year || '', nd.views == null ? '' : nd.views,
-    nd.status ? nd.status.toLowerCase() : '', nd.origin, nd.type.join(', '), nd.tags.join(TAG_SEP), KINDS[nd.kind]].map(cell).join('\t'));
+    nd.status ? nd.status.toLowerCase() : '', nd.origin, nd.type.join(', '), nd.tags.join(TAG_SEP), (nd.aka || []).join(TAG_SEP), KINDS[nd.kind]].map(cell).join('\t'));
   const sepTags = new Set();
   for (const e of ents) for (const tg of e.tags) if (tg.includes(TAG_SEP)) sepTags.add(tg);
   say('the tables written in memory');
@@ -432,8 +549,8 @@ export async function build(o = {}) {
   // the pages read, the sub-entries its own page counts
   const typed = new Map(), kids = new Map();
   for (const e of ents) for (const ty of new Set(e.type)) typed.set(ty, (typed.get(ty) || 0) + 1);
-  for (const p of parentOf.values()) kids.set(p, (kids.get(p) || 0) + 1);
-  const typeRows = types.map(nd => { let on = 0; for (const ty of forms.get(typeKey(nd.name)) || []) on += typed.get(ty) || 0; return { id: nd.id, name: nd.name, typedOn: nd.id === 'memes' ? null : on, children: kids.get(nd.id) || 0, sub: nd.page ? nd.page.subN || 0 : null }; })
+  for (const r of rows) if (r[3] === 'series') kids.set(r[1], (kids.get(r[1]) || 0) + 1);
+  const typeRows = types.map(nd => { let on = 0; for (const ty of forms.get(typeKey(nd.name)) || []) on += typed.get(ty) || 0; return { id: nd.id, name: nd.name, typedOn: nd.id === 'memes' ? null : on, children: kids.get(nd.id) || 0, sub: nd.page ? nd.page.subN || 0 : null, aka: nd.aka || [] }; })
     .sort((a, b) => (a.name < b.name ? -1 : 1));
   const ms = Date.now() - T0;
   const report = {
@@ -443,24 +560,25 @@ export async function build(o = {}) {
     links: { total: rows.length, byKind: count, self: selfLinks,
       mention: { rows: count.mention || 0, both, perPageMedian: perPage.length ? perPage[perPage.length >> 1] : 0, perPageMost: perPage.length ? perPage[perPage.length - 1] : 0, toKind: mentionKinds, selfViaAlias: selfVia,
         skippedBoxes: pageEntries.reduce((a, e) => a + e.page.skipped.box, 0), skippedLists: pageEntries.reduce((a, e) => a + e.page.skipped.list, 0) },
-      series: { rows: count.series || 0, parents: parentOf.size ? new Set(parentOf.values()).size : 0 },
+      series: { rows: count.series || 0, parents: kids.size },
       family: { pairs: famPairs, saidBySeries: famSaid, new: count.family || 0, shown: pageEntries.reduce((a, e) => a + e.page.related.length + e.page.sub.length, 0), given: pageEntries.reduce((a, e) => a + (e.page.relatedN || 0) + (e.page.subN || 0), 0) },
       origin: og,
       tags: { items: TL.n, links: TL.links.size, linked: TL.linked, median: TL.median, most: TL.most, none: TL.none, dropped: o.dropTags || null, rules: tagMeasure, users: users.size,
         sep: TAG_SEP, holdingSep: [...sepTags].slice(0, 10), repeatedInList: R.list.tagsRepeated },
       looks },
     types: { rule: 'an entry (no hub) whose name, lower case with dashes, is a KYM type (list cat, page Type:) singular or plural, internet-<type>, <stem>-images|-videos|-sites, or memes', vocabulary: vocab.size,
-      list: types.map(nd => `${nd.name} (${nd.id})`).sort(), evidence: typeRows, keptAsMemes: keptMemes },
+      list: types.map(nd => `${nd.name} (${nd.id})`).sort(), evidence: typeRows, keptAsMemes: keptMemes,
+      notTypes: { ids: [...notTypes], byDefault: o.notTypes == null, unused: [...notTypes].filter(id => !keptMemes.includes(id)) }, merged, mergedLinks },
     hubs, parents,
-    pictures: Object.assign({}, R.pictures, { without: noPic.length, withoutList: noPic.slice(0, 20).map(e => `${e.kym} ${e.name}`), noKymId: ents.filter(e => e.kym == null).length }),
+    pictures: Object.assign({}, R.pictures, { without: noPic.length, withoutList: noPic.slice(0, 20).map(e => `${e.kym} ${e.name}`), noKymId: entsKept.filter(e => e.kym == null).length }),
     diff: R.diff,
     netk: { n: back.n, m: back.m, skipped: back.skipped, dup: back.dup, warn: back.warn, layout: 'none (NETK.tables needs none; NETK.pack seeds a stand-in scatter, tools/nets/convert.mjs a layout up to 50,000 nodes)' },
     times: R.times,
   };
   const desc = `Know Your Meme, as scraped (${R.list.entries.toLocaleString('en-GB')} entries in the scraper's list, ${R.pages.read.toLocaleString('en-GB')} pages read): ` +
     `every entry and every hub a link names (kind_c: meme, type, site, culture, subculture, event, person, origin), ` +
-    `with every link kind in one table (kind: ${LINK_KINDS.filter(k => count[k]).join(', ')}). Made by tools/nets/memes/build.mjs; no layout yet.\n`;
-  return { nodes: nodesText, edges: edgesText, description: desc, rows, report, text: reportText(report), entries: ents };
+    `with every link kind in one table (kind: ${LINK_KINDS.filter(k => count[k]).join(', ')})${merged.length ? `; a type's singular and plural are one node, the other's name in aka` : ''}. Made by tools/nets/memes/build.mjs; no layout yet.\n`;
+  return { nodes: nodesText, edges: edgesText, description: desc, rows, report, text: reportText(report), entries: entsKept };
 }
 
 // the report in words
@@ -505,9 +623,16 @@ export function reportText(r) {
   if (r.links.looks) L.push(`  looks: ${n(r.links.looks.pictures)} pictures of ${r.links.looks.dim} numbers, ${n(r.links.looks.unknown)} not matched to an entry${r.links.looks.unknown ? ' (' + r.links.looks.unknownEx.join(', ') + ')' : ''}, ${r.links.looks.ms} ms`);
   else L.push('  looks: none (no embeddings file given)');
   L.push(`Types (kind type): ${r.types.list.length}: ${r.types.list.join(', ')}`);
-  L.push(`  the rule: ${r.types.rule} (${r.types.vocabulary} types known)${r.types.keptAsMemes.length ? `; kept as memes (--not-types): ${r.types.keptAsMemes.join(', ')}` : ''}`);
+  L.push(`  the rule: ${r.types.rule} (${r.types.vocabulary} types known)`);
+  const nt = r.types.notTypes;
+  if (nt) L.push(`  kept as memes (--not-types${nt.byDefault ? ', by default: the owner\'s "topics are not types"' : ''}): ${r.types.keptAsMemes.length ? r.types.keptAsMemes.join(', ') : 'none'}${nt.unused.length ? `; named but no type by the rule: ${nt.unused.join(', ')}` : ''}`);
+  const mg = r.types.merged || [], ml = r.types.mergedLinks;
+  L.push(`  one node for a type's singular and plural (the owner's "Merge"): ${mg.length ? mg.map(m => `${m.name} (${m.keep}, ${m.from}, links in ${n(m.in)}) took ${m.drop.map(x => `${x.name} (${x.id}, ${x.from}${x.kym != null ? `, KYM ${x.kym}` : ''}, links in ${n(x.in)})`).join(', ')}: ${m.why}`).join('; ') : 'none'}`);
+  if (mg.length) L.push(`    their links: ${n(ml.moved)} moved, ${n(ml.combined)} folded into a link of the same kind between the same two nodes (as step 5 makes one: a mention one a way, a page's two names for one node one mention; tag and looks weights added), ${n(ml.self)} to itself left out, ${n(ml.familySaid)} family links series then says left out`);
+  const dropEnt = mg.flatMap(m => m.drop.filter(x => x.kym != null).map(x => `${x.name} (${x.id}, KYM ${x.kym}${x.picture ? ', a picture' : x.picture === false ? ', no picture' : ''}) into ${m.keep}`));
+  if (mg.length) L.push(`    entries merged into another (their row, KYM id, picture, views and year not in the tables; their links moved, their name in aka): ${dropEnt.length ? dropEnt.join('; ') : 'none (each one merged an address only)'}`);
   L.push('  the evidence, for the owner to confirm (entries KYM types with it; series children on the pages read; sub-entries its page counts, - where its page was not read):');
-  for (const x of r.types.evidence) L.push(`    ${x.name} (${x.id}): typed on ${x.typedOn == null ? '- (the entry Memes itself)' : n(x.typedOn)}, ${n(x.children)} series children, ${x.sub == null ? '-' : n(x.sub)} sub-entries`);
+  for (const x of r.types.evidence) L.push(`    ${x.name} (${x.id}): typed on ${x.typedOn == null ? '- (the entry Memes itself)' : n(x.typedOn)}, ${n(x.children)} series children, ${x.sub == null ? '-' : n(x.sub)} sub-entries${x.aka && x.aka.length ? `; also ${x.aka.join(', ')}` : ''}`);
   L.push('Top hubs (links in: mention + series + origin):');
   for (const h of r.hubs) L.push(`  ${h.name} (${h.id}, ${h.kind}): ${h.links} (${h.mention} + ${h.series} + ${h.origin})`);
   L.push(`Series parents: ${r.parents.map(p => `${p.id} (${p.kind}) ${p.children}`).join(', ')}`);
@@ -549,6 +674,10 @@ export function jpegTrouble(b) {
   return 'cut short';
 }
 
+// --not-types' values -> the ids kept as memes: undefined where none is given (build() then takes NOT_TYPES, the owner's),
+// [] for "none" (every type the rule finds kept a type), else the ids given (in place of the default, not beside it)
+export const notTypesOf = vals => (vals && vals.length ? vals.flatMap(x => String(x).split(',')).map(x => x.trim()).filter(x => x && x.toLowerCase() !== 'none') : undefined);
+
 // the folder written: the tables, the description, the report (and with copy, each entry's picture as img/<id>.<ext>: the
 // large one, or the small one where the large one is a JPEG no browser draws whole, jpegTrouble, which the report says)
 export async function writeOut(out, B, o = {}) {
@@ -583,7 +712,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === SELF) {
   const A = process.argv.slice(2), many = k => A.flatMap((a, i) => (a === k && A[i + 1] ? [A[i + 1]] : [])), arg = k => many(k)[0];
   const listFile = arg('--list'), out = arg('--out');
   if (!out || (!listFile && !many('--pages').length && !many('--later').length)) {
-    console.log('usage: node tools/nets/memes/build.mjs --list <nodesALL.json> --pages <folder | ZIP> [--pages ...] [--later <folder | ZIP> ...] [--images <folder | ZIP> ...] --out <dir> [--copy-images] [--looks <file>] [--drop-tags shape|users|lonely] [--not-types <id,id>] [--quiet]');
+    console.log('usage: node tools/nets/memes/build.mjs --list <nodesALL.json> --pages <folder | ZIP> [--pages ...] [--later <folder | ZIP> ...] [--images <folder | ZIP> ...] --out <dir> [--copy-images] [--looks <file>] [--drop-tags shape|users|lonely] [--not-types <id,id> | none] [--quiet]');
     process.exit(2);
   }
   // (refused before any page is read: the whole dump takes minutes)
@@ -592,7 +721,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === SELF) {
   const quiet = A.includes('--quiet');
   try {
     const B = await build({ list: listFile ? JSON.parse(fs.readFileSync(listFile, 'utf8')) : [], pages: many('--pages'), later: many('--later'), images: many('--images'), looks: arg('--looks'),
-      dropTags: arg('--drop-tags'), notTypes: many('--not-types').flatMap(x => x.split(',')), log: quiet ? null : s => console.log(s) });
+      dropTags: arg('--drop-tags'), notTypes: notTypesOf(many('--not-types')), log: quiet ? null : s => console.log(s) });
     const W = await writeOut(out, B, { copy: A.includes('--copy-images') });
     if (!quiet) process.stdout.write(B.text);
     console.log(`written: ${W.out} (nodes.tsv, edges.tsv, data_description.txt, report.txt, report.json${W.copied ? `, ${W.copied} pictures in img/` : ''}${W.instead && W.instead.length ? `; the small picture for ${W.instead.length} whose large one no browser draws whole` : ''})`);
