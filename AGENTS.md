@@ -303,15 +303,10 @@ of step).
   `tools/engine/*.js` and `kit.js` also go into `engine.js`, a shell file (v276: what the stories are put together with
   when they open): pack it (`node tools/engine/pack.mjs`) and bump `VERSION`;
   `tools/engine/*.js` and `kit.js` (every built story; `kit.js` and the parts in `tools/studio/taken.txt` also the studio:
-  `docs/agents/studio.md`, "Shared engine parts"), `packages/lbi/src/sets/body.js`
-  (pet, micro, ovary, topo), `tissue.js` (micro), `web.js` (soil), `packages/micro/src/sets/organs.js` (pet,
-  micro, topo), `packages/nmd/src/sets/motor.js` and `data.js` (endo), `packages/topo/src/sets/look.js` (soil,
-  cdk5), `packages/airports/src/sets/model.js` and `packages/spatial/src/sets/model.js` (pass; each also its own story), airports' model.js and
-  `packages/ppicell/src/sets/cell.js` (exposome), its `structs.js`, `balls.js` and `crowd.js` (crowds and drawlab; `balls.js` also cdk5;
-  after a change to drawlab's ladders or ways in `sets/lab.js`, `node packages/drawlab/src/plan.mjs`);
-  zoom pastes lbi's `web.js`, `body.js`, `atp.js`, micro's `organs.js` and ppicell's `data.js`, `pdata.js`, `sides.js`, `psides.js`,
-  `pnet.js`, `pathways.js`, `cell.js`; dive pastes lbi's `web.js`, micro's `organs.js` and zoom's `nucleus.js`. `all.mjs`
-  builds every package with a `src/build.mjs` (those with an `order` first, then the rest: crowds, cellstress, hello,
+  `docs/agents/studio.md`, "Shared engine parts"); a story's set that other stories take (step 15, `uses`): `node
+  tools/engine/uses.mjs` prints who takes what, from the builds themselves, and `node tools/engine/all.mjs <file>`
+  rebuilds just the builds a change to that file reaches (after a change to drawlab's ladders or ways in `sets/lab.js`,
+  `node packages/drawlab/src/plan.mjs`). `all.mjs` builds every package with a `src/build.mjs` (those with an `order` first, then the rest: crowds, cellstress, hello,
   zoom, dive), then home.js, the studio, the miniatures and, last, the scan.
 - A story's data first where it has a generator (`src/data/gen_data.*`, only from the authors' files), and its
   own test after its maths, data or sets (`packages/<key>/src/test-*.mjs`).

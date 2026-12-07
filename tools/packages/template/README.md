@@ -45,8 +45,9 @@ says how much a story can draw in a headset.
 ## Making it yours
 
 - `sets/`: one file per set (`SETS.<name> = function (K) { ... }`, the contract in `packages/lbi/src/SPEC.md`, "What a set
-  exports"), listed in `build.mjs`'s `SET_FILES`; a file of helpers the sets share (the example's `net.js`) goes first.
-  Replace `orb.js` with your own.
+  exports"), listed in `build.mjs`'s `SETS`; a file of helpers the sets share (the example's `net.js`) goes first.
+  Another story's set is `'<key>/<set>'` in the same list (`'lbi/body'`: `tools/packages/AUTHORING.md`, section 3,
+  "Another story's set"). Replace `orb.js` with your own.
 - `engine/e3_story.js`: `SET_ORDER`, the sets in the order the story shows them (first, before the chapters); the
   chapters (`CH`), each chapter's text, and `buildStory`: when sets fade in and out (`show`), their params keyed on the
   timeline (`ramp`, `key`), the camera's waypoints (`cam`, a part), sound effects (`sfxCue`) and labels; the panel's

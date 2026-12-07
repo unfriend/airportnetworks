@@ -11,12 +11,12 @@
 - 231: The rules a package keeps (0.4 KB)
 - 238: The app's own stories as packages (v185) (3.9 KB)
 - 276: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.2 KB)
-- 355: Writing one (14.3 KB)
-  - 366: The template (`tools/packages/template/`) (4.5 KB)
-  - 413: The example (`packages/hello/`) (3.1 KB)
-  - 446: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 469: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 498: Checking one (`tools/packages/check.mjs`) (0.5 KB)
+- 355: Writing one (14.5 KB)
+  - 366: The template (`tools/packages/template/`) (4.6 KB)
+  - 414: The example (`packages/hello/`) (3.1 KB)
+  - 447: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 470: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 499: Checking one (`tools/packages/check.mjs`) (0.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -371,8 +371,9 @@ packages/<key>/src/build.mjs` (its `README.md` says each step). It holds:
 - `build.mjs`: finds the app's folder by walking up from its own (`fileURLToPath`, to the first folder holding
   `tools/engine/parts.mjs`; `--root <dir>` for a copy outside it), takes the key from `../story.json` (it must be the
   folder's name; the template itself, without one, says to copy it first), reads the kit (`tools/engine/kit.js`, its Node
-  export cut as `packages/flock/src/build.mjs` does), pastes the sets (`SET_FILES`, each one's Node export line `if (typeof
-  module !== 'undefined') module.exports = ...` cut, so a helper can be tested with `node`), expands the engine files'
+  export cut as `packages/flock/src/build.mjs` does), pastes the sets (its list `SETS`: `'name'` its own, `'<key>/<set>'`
+  another story's, step 15's `uses`, `tools/engine/SPEC.md`, "Taking another story's sets: uses"; each one's Node export
+  line `if (typeof module !== 'undefined') module.exports = ...` cut, so a helper can be tested with `node`), expands the engine files'
   `//#use` lines with `tools/engine/parts.mjs`'s `expand`, puts the key where `e1_head.js` says `@@KEY@@`, and writes
   `../main.js`; `--check` exits 1 when `main.js` is not what it makes. It is not a `tools/<dir>/build.mjs`, so the relay's `--build`
   does not run it; `tools/engine/all.mjs` runs every `packages/<key>/src/build.mjs` in this repository (since v263), so a
