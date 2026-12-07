@@ -535,7 +535,7 @@ const PANES = { find: [
   const HELLO = path.join(ROOT, 'packages', 'hello');
   const pkg = path.join(TMP, 'packages', 'vtest'), src = path.join(pkg, 'src'), e4f = path.join(src, 'engine', 'e4_explore.js'), rec = path.join(src, 'shape.json');
   fs.mkdirSync(pkg, { recursive: true });
-  fs.cpSync(path.join(HELLO, 'src'), src, { recursive: true, filter: f => !/[\\/](shape\.json|shots)$/.test(f) });
+  fs.cpSync(path.join(HELLO, 'src'), src, { recursive: true, filter: f => !/[\\/](shape\.json|program\.json|shots)$/.test(f) });
   const sj = JSON.parse(fs.readFileSync(path.join(HELLO, 'story.json'), 'utf8'));
   sj.key = 'vtest'; delete sj.engine;   // (the whole program: the proof against engine.js is the real stories' --check)
   fs.writeFileSync(path.join(pkg, 'story.json'), JSON.stringify(sj, null, 2) + '\n');

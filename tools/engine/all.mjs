@@ -27,6 +27,10 @@
 // --check also runs tools/engine/hooks.mjs --check (what a story fills, states and hears: TODO, OWN, the typeof rule) and
 // (slice P1-8, step 15) tools/engine/uses.mjs --check (every build's --uses runs; no build names another story's file by
 // hand, only by '<key>/<set>' or use(): tools/engine/story.mjs's uses), and prints the table's size.
+// 7 December 2026, the part-reach record: each story's build records its program's fingerprint and the parts it takes in
+// src/program.json (tools/engine/story.mjs); after the builds (or --check's) this names the stories whose program changed
+// and the proofs to run: progdiff (what changed), same, panelsame and xrsame against a copy from before, and the whole
+// story on the headset (bench.mjs whole).
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
@@ -36,6 +40,7 @@ import { assemble } from './late.mjs';
 import { packed } from './pack.mjs';
 import { engineFile, hasEngine } from './groups.mjs';
 import { usesTable, reaches } from './uses.mjs';
+import { PROGRAM_MOVED } from './story.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), tools = path.join(here, '..'), root = path.join(tools, '..');
 const check = process.argv.includes('--check');
 // (files given: only the builds a change to them reaches, from the who-takes-what table; a file outside packages/ means all)
@@ -67,10 +72,31 @@ if (!only) {
   builds.push(path.join(tools, 'lowpoly', 'build.mjs'));
 }
 builds.push(path.join(tools, 'packages', 'scan.mjs'));
+// (the part-reach record, 7 December 2026: each story's src/program.json, tools/engine/story.mjs. A write reads the
+// records before and after the builds; --check reads the builds' lines that say a record's program changed. Either way
+// the stories whose program changed are named, with the proofs to run: the record holds a fingerprint of the program
+// without comments and spaces, so a changed one is a changed program, which only the proofs can call the same)
+const recOf = k => { try { return JSON.parse(fs.readFileSync(path.join(root, 'packages', k, 'src', 'program.json'), 'utf8')).program || null; } catch (e) { return null; } };
+const before = new Map(named.map(k => [k, recOf(k)])), moved = new Set(), first = new Set();
 let bad = 0;
 for (const f of builds) {
-  try { execFileSync(process.execPath, [f, ...(check ? ['--check'] : [])], { cwd: root, stdio: 'inherit' }); }
-  catch (e) { bad++; }
+  let out = '';
+  try { out = String(execFileSync(process.execPath, [f, ...(check ? ['--check'] : [])], { cwd: root, stdio: check ? ['ignore', 'pipe', 'inherit'] : 'inherit' }) || ''); }
+  catch (e) { bad++; out = String(e.stdout || ''); }
+  if (!check) continue;
+  process.stdout.write(out);
+  for (const m of out.matchAll(PROGRAM_MOVED)) (m[2] ? first : moved).add(m[1]);
+}
+if (!check) for (const k of named) { const a = before.get(k), b = recOf(k); if (b && a && a !== b) moved.add(k); else if (b && !a) first.add(k); }
+if (first.size) console.log(`first part-reach records (src/program.json${check ? ', not written yet' : ''}): ${[...first].join(' ')}`);
+if (moved.size) {
+  const K = [...moved], ks = K.join(','), B = '<before dir>';
+  console.log(`programs changed (src/program.json${check ? ': rebuild them with node tools/engine/all.mjs' : ''}): ${K.join(' ')}\n`
+    + `  against a copy from before the change (git worktree add ${B} <commit>), what changed: node tools/engine/progdiff.mjs ${B} ${K.join(' ')}\n`
+    + `  then prove each the same: node tools/engine/same.mjs ${B} . --keys ${ks}\n`
+    + `                            node tools/engine/panelsame.mjs ${B} . --keys ${ks}\n`
+    + `                            node tools/engine/xrsame.mjs ${B} . --keys ${ks}\n`
+    + `  and on the headset, each story whole: node tools/bench/bench.mjs whole ${K.join(' ')}`);
 }
 // the identity of the parts the studio shares with the stories (--check only): a part's code lines, its comments taken
 // out as the studio's build takes them (a line of only a comment goes; a block comment in a line is a space; a comment
