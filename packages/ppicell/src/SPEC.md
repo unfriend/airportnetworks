@@ -342,8 +342,11 @@ from them, in gene number order). `src/sets/psides.js` (`PSIDES`) decodes it ove
   until the network goes or `forget`; its jump makes it at once. A seek or jump to a moment whose drawing is not made yet
   makes it at once there, as before (a drawing under way is taken over where it is). In the story the cell comes in at
   61 s of the recording (story 49 s), so the drawings are made there, in the first chapter, long before the jumps. On
-  the Quest the four the story adds to its first took about 125 frames (1.2 s) at about 2.2 ms each (2 ms slices, the
-  judgements kept already). `NET.ms` is a drawing's making (at once; explore's slices from start to end; ahead: its
+  the Quest (bench job 20261207-102711-lc1u, a page just opened, 1 ms slices) the four the story adds to its first took
+  341 frames (61.0 to 63.9 s), the cell's update a median 1.2 ms and at most 2.4; what follows them is two pauses outside
+  the story's code, 26.5 ms as they end and 65.5 ms about 8 s later, as the page's JavaScript heap falls (by 64 and 8
+  MB): most likely garbage collections of the making's garbage, not traced (the whole-story run 2o86 had the same frame,
+  74 ms in its slice at 71 s). Chapter 7 then: no frame gap over 25 ms, a jump's update 5 to 6 ms. `NET.ms` is a drawing's making (at once; explore's slices from start to end; ahead: its
   slices' own), never the putting up. A kept drawing costs about 2.1 MB of JavaScript heap and 1.2 MB of buffers (the
   same again on the GPU once shown); 2.3 MB and 2.2 MB at 8,000 links. The test: `node src/data/test-cache.mjs` (kept
   and made-ahead drawings equal ones made at once, with picks; what is drawn and what a pick reads unchanged through
