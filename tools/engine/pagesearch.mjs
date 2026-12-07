@@ -3,22 +3,26 @@
 // copies of the app, each story opens in explore mode on its search tab (a headless Chromium, the page only, no service
 // worker), and the same steps are taken in both: the box focused, a query typed, the arrows, Enter on a marked suggestion
 // and with none marked, a suggestion clicked (mousedown), cleared, Escape, a query with no match and Enter, a blur; lbi
-// also a route typed and entered, its From and To fields picked by Enter and by a click, Find route. After each step the
+// and airports also a route typed and entered, its From and To fields picked by Enter and by a click, Find route. After each step the
 // box's HTML (its list emptied), #q's value, aria-expanded, whether the list is open and its HTML, the story's info pane,
 // the address, the focus and lbi's route fields are recorded; every step's record must be the same in both copies, and
 // the page errors too. Like panelsame, it compares two copies: the state before (a worktree of the commit before) and
 // after (this checkout, or a copy with the release stamped where the stories' needs is newer than the shell's VERSION).
-// usage: node tools/engine/pagesearch.mjs <before dir> <after dir> [--keys endo,nmd,lbi]
+// usage: node tools/engine/pagesearch.mjs <before dir> <after dir> [--keys endo,nmd,lbi,airports]
 // (Playwright with Chromium, as the smoke test; PLAYWRIGHT_MODULE names another copy of it.) Exits 1 when a step differs.
 import { serve } from '../lib/serve.mjs';
 const ARGS = process.argv.slice(2), opt = n => { const i = ARGS.indexOf(n); return i >= 0 ? ARGS[i + 1] : undefined; };
 const [A, B] = ARGS.filter((a, i) => !a.startsWith('--') && ARGS[i - 1] !== '--keys');
-if (!A || !B) { console.log('usage: node tools/engine/pagesearch.mjs <before dir> <after dir> [--keys endo,nmd,lbi]'); process.exit(2); }
+if (!A || !B) { console.log('usage: node tools/engine/pagesearch.mjs <before dir> <after dir> [--keys endo,nmd,lbi,airports]'); process.exit(2); }
 // each story's search tab, its info pane, and its queries: a prefix, a name, a word of a group, a whole name, none, a prefix
-const TAB = { endo: 'genes', nmd: 'genes', lbi: 'protein' };
-const INFO = { endo: '#ginfo', nmd: '#ginfo', lbi: '#pinfo' };
-const Q = { endo: ['sn', 'snap2', 'synaps', 'COLQ', 'zzqx', 'ag'], nmd: ['my', 'myh7', 'sarcomere', 'TTN', 'zzqx', 'de'], lbi: ['tp', 'brc', 'kinase', 'EGFR', 'zzqx', 'ps'] };
-const KEYS = (opt('--keys') || 'endo,nmd,lbi').split(',').filter(Boolean);
+const TAB = { endo: 'genes', nmd: 'genes', lbi: 'protein', airports: 'airport' };
+const INFO = { endo: '#ginfo', nmd: '#ginfo', lbi: '#pinfo', airports: '#pane-airport' };
+const Q = { endo: ['sn', 'snap2', 'synaps', 'COLQ', 'zzqx', 'ag'], nmd: ['my', 'myh7', 'sarcomere', 'TTN', 'zzqx', 'de'], lbi: ['tp', 'brc', 'kinase', 'EGFR', 'zzqx', 'ps'],
+  airports: ['am', 'lon', 'tokyo', 'SYD', 'zzqx', 'ne'] };
+// (the stories with routes: a route typed in the box and entered, its From and To fields picked by Enter and by a click,
+// Find route; step 18 added airports, whose box is above its tabs and whose route opens the Paths tab)
+const ROUTE = { lbi: ['TP53 to BRCA1', 'egf', 'cas'], airports: ['AMS to SYD', 'ush', 'tik'] };
+const KEYS = (opt('--keys') || 'endo,nmd,lbi,airports').split(',').filter(Boolean);
 for (const k of KEYS) if (!TAB[k]) { console.log(`pagesearch: no steps for ${k} (it knows ${Object.keys(TAB).join(' ')})`); process.exit(2); }
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -62,12 +66,13 @@ async function run(dir, key) {
   await fresh(qz); await snap('typed none');
   await p.keyboard.press('Enter'); await p.waitForTimeout(300); await snap('enter none');
   await fresh(q5); await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(400); await snap('blur');
-  if (key === 'lbi') {
-    await fresh('TP53 to BRCA1'); await snap('route typed');
+  if (ROUTE[key]) {
+    const [rq, rf, rt] = ROUTE[key];
+    await fresh(rq); await snap('route typed');
     await p.keyboard.press('Enter'); await p.waitForTimeout(500); await snap('route enter');
-    await p.click('#pf'); await p.fill('#pf', ''); await p.keyboard.type('egf', { delay: 20 }); await snap('pf typed');
+    await p.click('#pf'); await p.fill('#pf', ''); await p.keyboard.type(rf, { delay: 20 }); await snap('pf typed');
     await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await snap('pf picked');
-    await p.click('#pt'); await p.fill('#pt', ''); await p.keyboard.type('cas', { delay: 20 });
+    await p.click('#pt'); await p.fill('#pt', ''); await p.keyboard.type(rt, { delay: 20 });
     const l2 = await p.$$('#pts li');
     if (l2.length) await l2[0].dispatchEvent('mousedown');
     await snap('pt picked');

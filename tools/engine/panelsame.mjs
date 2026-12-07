@@ -144,6 +144,11 @@ const EXTRA = {
   // (step 15) endo's and nmd's keyboards: nothing typed, a name with digits (its suggestions, Choose pressed), one with none
   endo: KQ('genes', [['empty', '', 'all'], ['snap', 'SNAP2', 'all'], ['none', 'ZZQX', null], ['part', 'SYNAPS', null]]),
   nmd: KQ('genes', [['empty', '', 'all'], ['myh', 'MYH', 'all'], ['none', 'ZZQX', null], ['proc', 'SARCOMERE', null]]),
+  // (step 18: airports on the shared keyboard) on the Airport tab nothing typed (the tip), a code with suggestions (Choose
+  // pressed: the airport picked), none, a route (Find route pressed: the Paths tab and its route); on the Paths tab the From
+  // and the To end's hint, each pick filling its end
+  airports: [...KQ('airport', [['empty', '', 'all'], ['am', 'AM', 'all'], ['none', 'ZZQX', null], ['route', 'AMS TO SYD', 'all']], 'xrClearPath(); selectAirport(-1, false);'),
+    ...KQ('path', [['from', 'US', 'all', 'XR.pick = "from";'], ['to', 'TIK', 'all', 'XR.pf = A("USH"); XR.pick = "to";']], 'xrClearPath(); XR.pf = XR.pt = -1; XR.pick = "from";')],
 };
 const STORY_CLICKS = ['t3', 't18'];
 // buttons drawn and compared but not pressed, by id: [a pattern, the reason] (printed)
