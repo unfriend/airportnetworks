@@ -301,7 +301,9 @@ up, so near lines opaque was not measured and the two are not compared like for 
 At 100k the discs with size *same* ran at GPU 79 % against the glow's 92 % (8.33 against 8.97 ms). With size *big* the
 glow's GPU at 30k went from 73 to 83 %; the discs' from 48 to 57 % (disc 30k, network's size, against disc 30k, *big*).
 The reports give only the control values (*net*, *same*, *big*), not the pixel sizes, and do not isolate what blending
-or the discard cost.
+or the discard cost. What the values mean is the lab's own controls (`packages/drawlab/src/sets/lab.js:33` to `35`): *net*
+the network's own size, *same* discs as large as the glow, *big* three times the size, and for pictures *exact* one
+picture level a point against *net*, the level from its pixels (the network parts').
 
 **Picture points from KTX2 pages against uncompressed, near and inside** (pics, up to 30k, 12 draws at
 30k). Every rung held but one: the highest tested, 30k, held in every way and view, so no count was found where it
