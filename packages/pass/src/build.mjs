@@ -31,6 +31,8 @@ const ORIGINALS = [
   { name: 'PASS_AIRPORTS', use: 'airports/model', what: "the airports story's globe: its data, airports, pillars, routes, shaders and scene",
     // the routes, the land and the lakes; D2R, LIFT; network, maths, geometry, shaders, scene; matches, findAirport
     rest: 'const NET_B64=', sections: [], names: [],
+    // (its graph maths: the airports story's sets/graph.js, in place of model.js's line //@@GRAPH@@, as its own build does)
+    fill: { '//@@GRAPH@@': 'airports/graph' },
     glue: '',
     out: 'NET, A, GL, buildScene, matches, findAirport, setHighlight, setPathAttribute, arcPoints, tubeGeometry, mulberry, bfs, bestPath, connectivity, km, LIFT, D2R, STATS, HOP_DIST, COMM_NAMES, COMM_COLORS, INTER_COLOR, PATH_COL, PATH_A' },
   { name: 'PASS_SPATIAL', use: 'spatial/model', what: "the cell map story's cell: its places, proteins, links, moves, layout, shaders and scene",
@@ -81,7 +83,12 @@ const lineStart = (src, s, file) => {
 };
 function original(o) {
   o.file = useFile(o.use).rel;
-  const src = use(o.use);
+  let src = use(o.use);
+  // (fill: a line of the original that its own build replaces by another file of that story, the same here)
+  for (const [line, u] of Object.entries(o.fill || {})) {
+    if (src.split(line + '\n').length !== 2) throw new Error(`${o.file}: no line ${line}, or more than one: update ORIGINALS in packages/pass/src/build.mjs`);
+    src = src.replace(line + '\n', () => use(u));
+  }
   const parts = o.rest ? [src.slice(lineStart(src, o.rest, o.file)).trimEnd() + '\n'] : [];
   parts.push(...o.sections.map(([a, b]) => {
     const i = lineStart(src, a, o.file), j = lineStart(src, b, o.file);

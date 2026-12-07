@@ -1,10 +1,12 @@
 // The protein story's model: its curated network (PPI: 254 proteins, where each sits in the cell, their 375 interactions,
 // the breast cancer genes; HOP_DIST and STATS worked out beforehand with NetworkX), the network made of it (NET), the
-// graph maths (bfs, bestPath, connectivity), the curves and tubes, the shaders and the cell's scene (buildScene: the
-// membrane, the nucleus, the proteins as dots and pillars, the interactions as lines), the highlights (setHighlight) and
-// what the story and explore mode mark on the proteins (setClosedAttributes, setPathAttribute, setFocusSet).
-// It is not a set by itself: src/build.mjs pastes it, unchanged, from the line '// Curated, illustrative' to the end,
-// inside a function of its own (PROTEINS_CELL, so its names, GL and buildScene among them, never meet the engine's);
+// graph maths (bfs, bestPath, connectivity, mulberry: the airports story's packages/airports/src/sets/graph.js, pasted at
+// the line //@@GRAPH@@), the curves and tubes, the shaders and the cell's scene (buildScene: the membrane, the nucleus,
+// the proteins as dots and pillars, the interactions as lines), the highlights (setHighlight) and what the story and
+// explore mode mark on the proteins (setClosedAttributes, setPathAttribute, setFocusSet).
+// It is not a set by itself: src/build.mjs pastes it, unchanged but for that line, from the line '// Curated,
+// illustrative' to the end, inside a function of its own (PROTEINS_CELL, so its names, GL and buildScene among them,
+// never meet the engine's);
 // sets/cell.js turns it into the story's one set (SETS.cell). Until the story was rebuilt on the shared engine (December
 // 2026) this was the top of the hand-written main.js; it is kept byte for byte as it was, but for the narration's timing
 // and the chapters (now in engine/e3_story.js) and the camera and resize (engine/e3_story.js, e2_scene.js).
@@ -96,75 +98,9 @@ function decodeRings(b64) {
 }
 
 // ----------------------------------------------------------- graph maths --
-function bfs(s, removed) {
-  const { N, adjS, adj } = NET;
-  const dist = new Int16Array(N).fill(-1), order = new Int32Array(N);
-  let h = 0, t = 0;
-  if (removed && removed[s]) return { dist, order, n: 0 };
-  dist[s] = 0; order[t++] = s;
-  while (h < t) {
-    const u = order[h++];
-    for (let k = adjS[u]; k < adjS[u + 1]; k++) {
-      const v = adj[k];
-      if (dist[v] < 0 && !(removed && removed[v])) { dist[v] = dist[u] + 1; order[t++] = v; }
-    }
-  }
-  return { dist, order, n: t };
-}
-// Shortest path; among equally short ones prefer bigger (more recognisable) hubs.
-function bestPath(s, t, removed) {
-  const { adjS, adj, deg } = NET;
-  const { dist, order, n } = bfs(s, removed);
-  if (dist[t] < 0) return null;
-  const score = new Float64Array(NET.N).fill(-Infinity), prev = new Int32Array(NET.N).fill(-1);
-  const sigma = new Float64Array(NET.N);
-  score[s] = 0; sigma[s] = 1;
-  for (let q = 1; q < n; q++) {
-    const v = order[q], d = dist[v];
-    if (d > dist[t]) break;
-    let best = -Infinity, bp = -1;
-    for (let k = adjS[v]; k < adjS[v + 1]; k++) {
-      const u = adj[k];
-      if (dist[u] === d - 1 && (!removed || !removed[u])) {
-        sigma[v] += sigma[u];
-        const sc = score[u] + (u === s ? 0 : Math.log(deg[u]));
-        if (sc > best) { best = sc; bp = u; }
-      }
-    }
-    score[v] = best; prev[v] = bp;
-  }
-  const path = [t];
-  while (path[path.length - 1] !== s) path.push(prev[path[path.length - 1]]);
-  return { path: path.reverse(), count: sigma[t] };
-}
-function connectivity(removed) {
-  const { N, E, eu, ev } = NET;
-  const parent = new Int32Array(N), size = new Int32Array(N).fill(1);
-  for (let i = 0; i < N; i++) parent[i] = i;
-  const find = x => { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
-  let lost = 0;
-  for (let e = 0; e < E; e++) {
-    const u = eu[e], v = ev[e];
-    if (removed[u] || removed[v]) { lost++; continue; }
-    let a = find(u), b = find(v);
-    if (a === b) continue;
-    if (size[a] < size[b]) [a, b] = [b, a];
-    parent[b] = a; size[a] += size[b];
-  }
-  let pairs = 0, big = 0;
-  for (let i = 0; i < N; i++) {
-    if (!removed[i] && parent[i] === i) { pairs += size[i] * (size[i] - 1); if (size[i] > big) big = size[i]; }
-  }
-  return { pairs: pairs / (N * (N - 1)), lcc: big / N, lost };
-}
-function mulberry(seed) {
-  return () => {
-    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+// bfs, bestPath, connectivity and mulberry: the airports story's packages/airports/src/sets/graph.js (the same text
+// both models held until 7 December 2026), pasted in place of the next line by src/build.mjs and src/test-proteins.mjs
+//@@GRAPH@@
 function permutation(seed, n) {
   const r = mulberry(seed), p = Array.from({ length: n || (typeof NET !== 'undefined' ? NET.N : PPI.nodes.length) }, (_, i) => i);
   for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
