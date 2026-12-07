@@ -3,8 +3,9 @@
 // after each open, so that tools/bench/bench.mjs run cuts it into jobs the relay takes (at most 200 steps a job, cut only
 // before an open: tools/bench/SPEC.md 8), each of which stands by itself. And (step 10) bench/plans/drawlab-ab.json: the
 // shared drawing parts against the lab's own drawing, one ab step on the switch drawlab.parts at each rung that decided the
-// parts' defaults (below).
-// usage: node packages/drawlab/src/plan.mjs           -> writes bench/plans/drawlab.json and drawlab-ab.json
+// parts' defaults (below); and bench/plans/molc-ab.json: MOLC's middle level again after its fix (7 December 2026), with
+// controls (below).
+// usage: node packages/drawlab/src/plan.mjs           -> writes bench/plans/drawlab.json, drawlab-ab.json and molc-ab.json
 //        node packages/drawlab/src/plan.mjs --check   -> exits 1 if a plan is not what this writes, or if run would cut
 //                                                        it into a job the relay refuses (its own parseJob)
 import fs from 'fs';
@@ -215,13 +216,37 @@ view('fixed'); ways('molfar', { lod: 'far' }); ctl('n', 0);
 const planAB = { v: 1, label: 'drawlab A/B: the shared drawing parts against the lab\'s own, by hand only',
   need: 'xr', limit: 1200, ttl: 3600, adb: true, with: { occl: 'off', auto: false, hz: 120, fps: false, fov: 'story' }, steps: S };
 
+// ---- the MOLC plan, bench/plans/molc-ab.json (7 December 2026): drawlab-ab's job 20261207-053757-7fas found MOLC's middle
+// level slower than the lab's own at 3,000 molecules (B 11.03 ms, 7 missed a second; A 8.35 ms, the same draws and
+// triangles: tools/packages/DRAWING.md, "MOLC's middle level and the discard"). Its fix draws molecules shown whole
+// without the dither's discard; this judges it: the same A/B at molmid 3k (expected now: no difference), and as controls
+// molmid 1k, molfar 20k and molnear 100 (no difference before, none expected), each as drawlab-ab's steps (ready, ab on
+// drawlab.parts, ABBA, 6 s a stretch, 2 s to settle, one round); then the far scene's mixed crowd (the parts alone, where
+// molecules fade all the time: the dithered copies in use) measured at the fixed view and near, against 7fas's 14.78 and
+// 11.15 ms (steps 101 and 105). One job, about 5 minutes
+S = [];
+for (const k of Object.keys(was)) delete was[k];
+for (const k of Object.keys(L)) want[k] = Object.assign({ n: String(L[k][0]) }, ...WAYS[k].map(([key, , o]) => ({ [key]: o[0][0] })));
+S.push({ cmd: 'report' });
+part();
+scene('molmid'); ctl('n', 3000); ab('molmid 3k'); pic();
+ctl('n', 1000); ab('molmid 1k');
+scene('molfar'); ctl('n', 20000); ab('molfar 20k');
+scene('molnear'); ctl('n', 100); ab('molnear 100');
+scene('molfar'); ways('molfar', { lod: 'mixed' }, 3); ctl('n', 20000);
+ready(); measure('molfar mixed 20k');
+view('near', 4); ready(); measure('molfar mixed 20k near'); pic();
+view('fixed'); ways('molfar', { lod: 'far' }); ctl('n', 0);
+const planMOLC = { v: 1, label: 'MOLC A/B: the middle level after its fix, with controls, by hand only',
+  need: 'xr', limit: 900, ttl: 3600, adb: true, with: { occl: 'off', auto: false, hz: 120, fps: false, fov: 'story' }, steps: S };
+
 const js = v => JSON.stringify(v).replace(/,"/g, ', "').replace(/":/g, '": ');
 const text = P => '{ "v": 1,\n' + Object.entries(P).filter(([k]) => k !== 'v' && k !== 'steps').map(([k, v]) => ` ${JSON.stringify(k)}: ${js(v)}`).join(',\n')
   + ',\n "steps": [\n' + P.steps.map(s => '  ' + js(s)).join(',\n') + '\n ]\n}\n';
 // each plan: its text, its sum, its checks (no two measures named alike, its jobs as bench.mjs run would cut them, each as
 // the relay checks it: its own parseJob, the body's size), then written or compared
 let bad = false;
-for (const [name, P] of [['drawlab.json', plan], ['drawlab-ab.json', planAB]]) {
+for (const [name, P] of [['drawlab.json', plan], ['drawlab-ab.json', planAB], ['molc-ab.json', planMOLC]]) {
   const St = P.steps, out = text(P);
   JSON.parse(out);
   const file = path.join(root, 'bench', 'plans', name), c = t => St.filter(s => s.cmd === t).length;
