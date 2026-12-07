@@ -2,7 +2,7 @@
 
 What the Quest 3 on the bench measured on 7 December 2026, after the pages `docs/headset-runs-2026-12-06.md` and
 `docs/headset-runs-2026-12-03.md`: the first run of the draw lab (`drawlab`, step 4 of `docs/plan-2026-12-06.md`) on
-networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8), the stories moved onto the shared search, played whole (part 9), ppicell played whole after its fix (part 10), and hello on the timeline as data (part 11). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
+networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8), the stories moved onto the shared search, played whole (part 9), ppicell played whole after its fix (part 10), hello on the timeline as data (part 11), and airports on the framework (part 12). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`: the `## Measured`
 table and the VrApi table of each); none is estimated.
 
@@ -696,4 +696,14 @@ the same pixel for pixel). `node tools/bench/bench.mjs whole hello`, job `202612
 `713ab34d`): 92 s played, 8.38 ms mean, 0.75 missed a second, longest frame 25 ms, GPU 45 %; weakest chapter 4 (77 s on):
 8.39 ms, 0.93 missed a second. No earlier whole run of hello stands beside it; the numbers are those of a story inside the
 budget. A copy with a saved timing was not played on the headset (untested there).
+
+## 12. airports on the framework (step 18, a package change on networks-v312)
+
+Step 18 moved airports onto the shared parts (the default head, `@xr-on`, `@panel`, the search parts, `@init`,
+`storyReturn`, `@chapters`, `src/timeline.json`; headless the same pictures, panels, headset panels and search as before).
+`node tools/bench/bench.mjs whole airports`, job `20261207-121250-0lfg` (AR, 120 Hz, airports `0fc1fc9a`): 233 s played,
+8.40 ms mean, 0.86 missed a second, longest frame 56 ms, GPU 77 %; weakest chapter 6 (108 s on): 8.44 ms, 1.32 missed a
+second, GPU 88 %. No whole run of airports before the move stands beside it (part 7 measured the 13 main-card stories,
+airports not among them); the numbers sit in the 8.37 to 8.41 ms every other story held there. The keyboard, a session
+entered and left, and explore from a tilted moment were not tried on the headset (untested there).
 
