@@ -1,10 +1,9 @@
 //#from e1_head
-// Back into the cell, a story package (tools/packages/SPEC.md): the interactome of Menche et al. (2015) put back into the
-// cell map's model cell with the Human Protein Atlas's locations, each link judged by whether its two proteins can meet
-// there. Every number shown is computed from the data (src/sets/data.js, decoded by src/sets/pdata.js) as the page runs.
+// A story package (tools/packages/SPEC.md): what it shows, who made it and where its numbers come from are in the
+// README.md beside this file.
 // Runs inside index.html, which owns the page, the renderer and the headset session.
-// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/) and the sets and
-// engine files in src/: edit those, not this file.
+// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/), the default
+// engine files (tools/engine/defaults/) and the sets and engine files in src/: edit those, not this file.
 HOST.register('ppicell', function (HOST) {
 'use strict';
 //#use D2R $ fmt esc css K d_smooth_clamp

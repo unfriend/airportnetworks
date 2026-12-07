@@ -1,12 +1,9 @@
 //#from e1_head
-// Network medicine, told with the proteins in a cell: the protein story, a story package (tools/packages/SPEC.md). A
-// curated, illustrative subnetwork of 254 well-documented human proteins and their 375 interactions, each protein placed
-// where it mainly works in the cell (sets/model.js); every number shown is computed from them as the page runs, but for
-// the few worked out beforehand with NetworkX (STATS). Made by the app's authors; narrated by a synthetic voice (Kokoro,
-// audio/narration.mp3).
+// A story package (tools/packages/SPEC.md): what it shows, who made it and where its numbers come from are in the
+// README.md beside this file.
 // Runs inside index.html, which owns the page, the renderer and the headset session.
-// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/) and the sets and
-// engine files in src/: edit those, not this file.
+// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/), the default
+// engine files (tools/engine/defaults/) and the sets and engine files in src/: edit those, not this file.
 HOST.register('proteins', function (HOST) {
 'use strict';
 //#use D2R $ fmt esc css K d_smooth_clamp

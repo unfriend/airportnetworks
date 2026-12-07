@@ -1,10 +1,9 @@
 //#from e1_head
-// Cell stress test, a story package (tools/packages/SPEC.md): the cell map story's model cell, drawn with its own shaders,
-// filled with as many made-up proteins and links as explore mode asks (250 to 20,000 proteins, 375 to 80,000 links), to
-// read a headset's frame rate at each size. Nothing is data: the network is a seeded random draw (src/sets/cell.js).
+// A story package (tools/packages/SPEC.md): what it shows, who made it and where its numbers come from are in the
+// README.md beside this file.
 // Runs inside index.html, which owns the page, the renderer and the headset session.
-// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/) and the sets and
-// engine files in src/: edit those, not this file.
+// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/), the default
+// engine files (tools/engine/defaults/) and the sets and engine files in src/: edit those, not this file.
 HOST.register('cellstress', function (HOST) {
 'use strict';
 //#use D2R $ fmt esc css K d_smooth_clamp

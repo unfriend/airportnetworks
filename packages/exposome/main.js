@@ -1,12 +1,9 @@
 //#from e1_head
-// Invisible threads: the chemical exposome (a story package). About ten thousand substances, the genes they disturb, the
-// network that ties substances sharing genes (Louvain communities, the authors' own 3D layout), the interactome they hit,
-// the diseases close by and Europe's releases. Science and data: Lombardo, Hütter, Unterlass and Menche, Nature
-// Communications 2026 (their deposit, Zenodo, CC BY 4.0: derived numbers only, src/data/gen_data.py); the model cell from
-// Back into the cell; made by the app's authors. Runs inside index.html, which owns the page, the renderer and the
-// headset session.
-// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/) and the sets and
-// engine files in src/: edit those, not this file.
+// A story package (tools/packages/SPEC.md): what it shows, who made it and where its numbers come from are in the
+// README.md beside this file.
+// Runs inside index.html, which owns the page, the renderer and the headset session.
+// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/), the default
+// engine files (tools/engine/defaults/) and the sets and engine files in src/: edit those, not this file.
 HOST.register('exposome', function (HOST) {
 'use strict';
 //#use D2R $ fmt esc css K d_smooth_clamp

@@ -1,11 +1,9 @@
 //#from e1_head
-// Protein crowds, a story package (tools/packages/SPEC.md): a cube of up to a million balls standing for proteins' parts,
-// a made-up cloud or the crowd of Back into the cell (packages/ppicell's PPI_STRUCTS and CROWD, read at build time),
-// drawn as sphere impostors or instanced meshes and culled four ways, with a read-out of what each frame costs
-// (src/sets/crowds.js, src/sets/cull.js; src/README.md says what the sweep measured).
+// A story package (tools/packages/SPEC.md): what it shows, who made it and where its numbers come from are in the
+// README.md beside this file.
 // Runs inside index.html, which owns the page, the renderer and the headset session.
-// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/) and the sets and
-// engine files in src/: edit those, not this file.
+// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/), the default
+// engine files (tools/engine/defaults/) and the sets and engine files in src/: edit those, not this file.
 HOST.register('crowds', function (HOST) {
 'use strict';
 //#use D2R $ fmt esc css K d_smooth_clamp

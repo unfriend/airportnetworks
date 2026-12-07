@@ -1,11 +1,9 @@
 //#from e1_head
-// Spatial interactome, where proteins meet in a cell: the cell map story, a story package (tools/packages/SPEC.md). A
-// curated, illustrative set of well-studied human proteins in the compartments of a model cell, where Human Protein Atlas
-// and UniProt place them, and their documented interactions (sets/model.js); every number shown is computed from them as
-// the page runs. Made by the app's authors; narrated by a synthetic voice (Kokoro, audio/narration.mp3).
+// A story package (tools/packages/SPEC.md): what it shows, who made it and where its numbers come from are in the
+// README.md beside this file.
 // Runs inside index.html, which owns the page, the renderer and the headset session.
-// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/) and the sets and
-// engine files in src/: edit those, not this file.
+// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/), the default
+// engine files (tools/engine/defaults/) and the sets and engine files in src/: edit those, not this file.
 HOST.register('spatial', function (HOST) {
 'use strict';
 //#use D2R $ fmt esc css K d_smooth_clamp
