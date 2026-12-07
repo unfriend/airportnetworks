@@ -300,11 +300,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   Upload pane; `--cache` keeps pictures and pages, keyed by their content, so a long run can stop and go on; an `--out` or
   `--cache` inside the repository refused for a dataset outside it), `test-convert.mjs` (the conversion in Node and headless Chromium, byte for byte), `gen.mjs --dataset`
   (a dataset with picture files, `makeDataset`).
-  `tools/nets/memes/` (step 17, parts 1 and 2; `SPEC.md`, "The meme set"): a scrape of Know Your Meme (the scraper's list
+  `tools/nets/memes/` (step 17, parts 1 to 3; `SPEC.md`, "The meme set"): a scrape of Know Your Meme (the scraper's list
   and its raw pages, from folders or ZIPs read without unpacking, and pages fetched later) made wwiznet's tables with every
   link kind, five layouts and a set for `convert.mjs`, written outside the repository, never committed: `README.md` (the
   setup once, the whole run's commands, the way to the relay), `build.mjs` (the tables and the report; `--later`, the
-  column `set_c`), `page.mjs` (one page read as text, the scrape's markup and today's), `tags.mjs` (the tag links and the
+  column `set_c`; the owner's type decision by default: a type's singular and plural one node, five topics memes), `page.mjs` (one page read as text, the scrape's markup and today's), `tags.mjs` (the tag links and the
   username-tag rules measured), `looks.mjs` (an embeddings file's nearest five, the `looks` links; two worker threads),
   `embed.py` (Python in a virtual environment outside the repository: the pictures' CLIP fingerprints, UMAP in 3D, the
   nearest of another set), `requirements.txt` (the Python packages' versions tried), `layouts.mjs` (the five layouts, `looks`, `net`, `net_memes`, `tags`, `time`, and the set's

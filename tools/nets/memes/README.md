@@ -45,7 +45,10 @@ machine (4 cloud cores shared with other work, at most 2 kept busy):
 ~/memes/venv/bin/python -I -B tools/nets/memes/embed.py embed --images <zips>/imagesSmall.zip --out <work>/fp/clip --seconds 540
 
 # 2. the tables, with the looks links from the fingerprints and every picture copied (about 4 minutes; the small
-#    picture where the large one is cut short or over 50 megapixels, which the report names)
+#    picture where the large one is cut short or over 50 megapixels, which the report names). The owner's type decision
+#    (7 December 2026: "Merge, and topics are not types") is the build's default, no flag: a type's singular and plural
+#    one node, and the topics anime, music, parody, sports and photoshops memes (--not-types names others in their place,
+#    --not-types none keeps every type the rule finds)
 node tools/nets/memes/build.mjs --list <dl>/nodesALL.json --pages <zips>/rawHtml.zip --later <later> \
   --images <later>/images --images <zips>/images.zip --images <zips>/imagesSmall.zip \
   --looks <work>/fp/clip.f32 --drop-tags lonely --copy-images --out <work>/tables
@@ -72,7 +75,7 @@ picture's middle, which is what CLIP looks at anyway (its input is the middle sq
 The set goes into a scene on the relay as the studio's Upload pane would put it (`docs/agents/studio.md`, "Data
 network"): `data/memes/` (`net.bin`, `pages/page-NN.bin`, `big/big-NN.bin`) and its tables under
 `originals/data/memes/` (`nodes.tsv`, `edges.tsv`, `config.json`, `data_description.txt`: the relay takes `.tsv`, `.json`
-and `.txt` only there). Each bundle is under 256 MiB (268,435,456 bytes; this run's are 255.98, 255.99 and 72.78 MiB),
+and `.txt` only there). Each bundle is under 256 MiB (268,435,456 bytes; part 3's run's are 255.996, 255.994 and 72.777 MiB),
 below the relay's `--max-upload` (512 MB unless set lower). Two ways:
 
 - **From a laptop**, the studio's Upload pane: drop `<work>/set` (the tables with the layouts and `img/`) and *Convert and
@@ -92,7 +95,8 @@ below the relay's `--max-upload` (512 MB unless set lower). Two ways:
 ## The tools
 
 - `page.mjs` - one page read (the scrape's markup and today's).
-- `build.mjs` - the tables (`nodes.tsv`, `edges.tsv`), the report, the pictures copied.
+- `build.mjs` - the tables (`nodes.tsv`, `edges.tsv`), the report, the pictures copied; the owner's type decision by
+  default (a type's singular and plural one node, the other's name in `aka`; five topics memes).
 - `tags.mjs` - the tag links and the rules against tags that are usernames.
 - `looks.mjs` - the fingerprints read and each picture's 5 nearest (two worker threads).
 - `embed.py` - the fingerprints (`embed`), UMAP in 3D (`umap`), the nearest of another set (`near`).
