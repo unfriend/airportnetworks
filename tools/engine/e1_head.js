@@ -417,7 +417,7 @@ const NETK = (() => {
   // that follows it, the header's length, the header (JSON: counts, layouts and their boxes, fields and columns, each
   // array's place), then the arrays, each 8-byte aligned. Every index is 32-bit, so past 100,000 nodes needs no new format.
   const MAGIC = 0x5054454e, VERSION = 2;   // (the newest this reads: 2, links with kinds, step 17; 1 without)
-  const SHOW = ['edgeKindsOff', 'layoutEdgeKinds', 'edgeKindColors', 'nodeKindAttribute', 'hubKinds', 'layoutWithoutHubs', 'nodeLayerAttribute', 'layersOff', 'layerLabels', 'layoutLabels', 'timeAxes', 'colorLegend'];
+  const SHOW_MAX = 65536, SHOW = ['edgeKindsOff', 'layoutEdgeKinds', 'edgeKindColors', 'nodeKindAttribute', 'hubKinds', 'layoutWithoutHubs', 'nodeLayerAttribute', 'layersOff', 'layerLabels', 'layoutLabels', 'timeAxes', 'colorLegend'];
   const TYPES = { f32: Float32Array, u32: Uint32Array, u8: Uint8Array };
   const hex = x => (x >>> 0).toString(16).padStart(8, '0');
   // the fingerprint: two 32-bit hashes of the bytes taken four at a time (a pack's are a multiple of 8; any 1 to 3 left
@@ -568,6 +568,7 @@ const NETK = (() => {
     // colours follow (colorLegend)
     let show = null;
     if (pre && typeof pre === 'object') for (const key of SHOW) if (pre[key] !== undefined && pre[key] !== null) { try { const v = JSON.parse(JSON.stringify(pre[key])); if (v !== undefined) (show = show || {})[key] = v; } catch (er) { /* not JSON: left out */ } }
+    if (show && JSON.stringify(show).length > SHOW_MAX) { warn.push(`the studio's hints are over ${SHOW_MAX} characters: left out`); show = null; }
     // the header and the bytes
     const kind = a => (a instanceof Float32Array ? 'f32' : a instanceof Uint32Array ? 'u32' : 'u8');
     const at = {}; let off = 0;
@@ -627,7 +628,10 @@ const NETK = (() => {
     if (BG != null && !(BG && int(BG.px, 1 << 16) && BG.px > 0 && BIG_TYPES.includes(BG.type) && Array.isArray(BG.files) && BG.files.length <= 1024 && BG.files.every(x => int(x, BIG_FILE)))) throw bad('its bundles');
     const KN = head.kinds;   // (the links' kinds, version 2: their names, at most 255, each a string, none twice)
     if (KN != null && !(Array.isArray(KN) && KN.length >= 1 && KN.length <= 255 && KN.every(x => typeof x === 'string' && x.length <= 200) && new Set(KN).size === KN.length)) throw bad('its kinds');
-    if (head.show != null && (typeof head.show !== 'object' || Array.isArray(head.show))) throw bad('its hints');
+    if (KN != null && !(typeof head.kind === 'string' && head.kind.length <= 200)) throw bad('its kinds\' column');
+    // (the hints: an object of at most SHOW_MAX characters as JSON, as pack() writes them; each hint is checked where it is
+    // used, the studio's dnHints, which trusts none of them further)
+    if (head.show != null && (typeof head.show !== 'object' || Array.isArray(head.show) || JSON.stringify(head.show).length > SHOW_MAX)) throw bad('its hints');
     const want = { pos: L.length * n * 3, col: 4 * n, e: 2 * m, w: m, ro: n + 1, size: n, pic: n, so: F.length * n + 1, big: 3 * n, k: m };
     const P = { head, fp, n, m, bytes: u.length, sorted: true, layouts: L.map(l => l.name) };
     for (const [k, v] of Object.entries(head.a)) {

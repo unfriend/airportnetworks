@@ -224,7 +224,7 @@ console.log('the conversion in Node');
 
 // ---- a dataset with picture files, converted in Node from its folder and from a ZIP
 const DS = path.join(DIR, 'ds'), ZIP = path.join(DIR, 'ds.zip'), OUT = path.join(DIR, 'node'), OUTZ = path.join(DIR, 'node-zip');
-const D = makeDataset(DS, { n: 600, layout: false, missing: 3, broken: 2, badLinks: 4, seed: 3 });
+const D = makeDataset(DS, { n: 600, layout: false, missing: 3, broken: 2, badLinks: 4, seed: 3, kinds: true });   // (step 17: its links in three kinds, with hints)
 fs.writeFileSync(ZIP, zipOf(folderFiles(DS).map(p => ({ path: 'memes/' + p, data: fs.readFileSync(path.join(DS, p)), deflate: !p.endsWith('.png') || p.endsWith('5.png') }))));
 let havePw = true;
 const nodeRun = async (inp, out) => { try { return await convertPath(inp, out, { quiet: true }); } catch (e) { if (/playwright is needed/.test(e.message)) { havePw = false; return null; } throw e; } };
@@ -238,6 +238,12 @@ else {
   ok(R1.failed.length === 2 && R1.failed.every(f => D.broken.includes(f.i) && /not a picture/.test(f.why) && f.key === `img/${D.ids[f.i]}.png`), 'the files that are no picture counted, each named with why, not fatal', JSON.stringify(R1.failed));
   const P = NETK.load(fs.readFileSync(path.join(OUT, 'net.bin')), { verify: true });
   ok(P.n === 600 && P.m === 1800 && P.layouts.join() === 'default' && P.head.pics && P.head.pics.px === 64 && P.head.pics.pages === 1 && P.head.big && P.head.big.type === 'image/jpeg' && P.head.big.px === 512, 'the pack: its nodes and links, the seeded layout, 64 px thumbnails on one page, JPEG bundles', JSON.stringify(P.head.pics));
+  // (step 17: the links' kinds and the studio's hints carried into the pack: version 2, each link's kind as its row said)
+  const Tk = NETK.tables({ nodes: fs.readFileSync(path.join(DS, 'nodes.tsv'), 'utf8'), edges: fs.readFileSync(path.join(DS, 'edges.tsv'), 'utf8') }), kc = Tk.edges.cols.find(c => c.name === 'kind').v, want = new Map();
+  for (let s = 0; s < Tk.m; s++) want.set(Tk.ea[s] + ',' + Tk.eb[s] + ',' + kc[s], 1);
+  let badK = 0; for (let e = 0; e < P.m; e++) { const a = P.e[2 * e], b = P.e[2 * e + 1], ia = Tk.nodes.cols[0].v.indexOf(P.id(a)), ib = Tk.nodes.cols[0].v.indexOf(P.id(b)); if (!want.has(ia + ',' + ib + ',' + P.kinds[P.k[e]])) badK++; }
+  ok(P.head.v === 2 && JSON.stringify(P.kinds) === '["mention","series","looks"]' && P.head.kind === 'kind' && P.k && P.k.length === P.m && !badK && P.head.show && JSON.stringify(P.head.show.edgeKindsOff) === '["looks"]' && P.head.show.layoutLabels.default === 'clusters',
+    'the links\' kinds and the hints converted: version 2, each link\'s kind as its row says, the hints in the header', JSON.stringify([P.head.v, P.kinds, P.head.kind, badK, P.head.show]));
   let none = 0; for (let i = 0; i < 600; i++) none += P.pic[i] === NETK.NONE ? 1 : 0;
   ok(none === 5 && [...D.missing, ...D.broken].every(i => P.pic[i] === NETK.NONE && !P.bigOf(i)), 'the 5 nodes without a picture: no slot, no bundle entry (drawn as discs)', none);
   const nodes = fs.readFileSync(path.join(OUT, 'nodes.tsv'), 'utf8');

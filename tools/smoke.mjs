@@ -14415,9 +14415,14 @@ if (runs('studio datanet')) {
     bad(out);
   });
 
-  await step('studio datanet: step 17, tables with link kinds and hints (packed in the page as version 2): the kinds as the hints start them (looks off), a layout\'s own kinds (ring: series alone, a selection the rest too), a kind switched on (the record names the kinds on; one Undo step), the hubs hidden one kind and all (their nodes and links gone; the default layout glides to flat, the one made without them), the extra layer off at first and on (nothing moves), the map\'s labels (a time layout\'s years and lanes, the legend) and off; locked, a kind still switches; editing off refuses; the pane\'s rows (layouts by their names); this device\'s names and sharp pictures in its storage, never the record; the record and layout.json read back the same', async () => {
+  await step('studio datanet: step 17, the scene\'s own record without the step\'s fields on a version 1 pack (one kind, no hints, no step-17 rows); tables with link kinds and hints (packed in the page as version 2): the kinds as the hints start them (looks off), a layout\'s own kinds (ring: series alone, a selection the rest too), a kind switched on (the record names the kinds on; one Undo step), the hubs hidden one kind and all (their nodes and links gone; the default layout glides to flat, the one made without them), the extra layer off at first and on (nothing moves), the map\'s labels (a time layout\'s years and lanes, the legend) and off; locked, a kind still switches; editing off refuses; the pane\'s rows (layouts by their names); this device\'s names and sharp pictures in its storage, never the record; the record and layout.json read back the same', async () => {
     const out = [], W2 = 'dnet02';
     if (!await open(dp, '&edit')) { bad(['the datanet scene did not load']); return; }
+    // (the scene's own network: a record without step 17's fields on a pack without kinds (version 1, made before it): one
+    // kind, every link of it drawn as before, no hints, the pane without the step's rows)
+    const o1 = await S(dp, ID), r1 = await P(dp, `(() => { const it = STU.items.get(${J(ID)}), B = []; dnetBlocks(it, B, false, false); return { v: it.dn.P.head.v, show: !!it.dn.P.head.show, rows: B.filter(b => b.label).map(b => b.label.replace(/:.*/, '')) }; })()`);
+    if (o1.state !== 'ready' || o1.kinds !== null || !o1.stats || o1.stats.kinds.length !== 1 || !o1.stats.kinds[0].drawn || r1.v !== 1 || r1.show || ['kinds', 'hide', 'layers', 'marks'].some(k => k in o1.rec) || o1.marks || r1.rows.some(l => /^(Links of each kind|Hubs|Layers|Labels on the map)$/.test(l)))
+      out.push('an old record on a version 1 pack: ' + J({ state: o1.state, kinds: o1.kinds, sk: o1.stats && o1.stats.kinds, rec: o1.rec, marks: o1.marks, r1 }));
     await P(dp, `(change(() => putItem('${W2}', 'w', norm('w', { name: 'Small', p: [2.2, 1.4, -2.2], q: [0, 0, 0, 1], w: 1.2, src: 'originals/small' }))), 0)`);
     await dp.waitForFunction(() => HOST.cur.peek('(() => { const s = STUDIO.dnet("dnet02"); return s && ["ready", "failed", "convert"].includes(s.state); })()'), null, { timeout: 30000 }).catch(() => 0);
     const s0 = await S(dp, W2);
@@ -14535,7 +14540,7 @@ if (runs('studio datanet')) {
     bad(out);
   });
 
-  await step('studio datanet: a visitor (&visit) points at a node and selects it (its card shows), is offered no editing (no Add; the card\'s acts refused), and may clear the selection', async () => {
+  await step('studio datanet: a visitor (&visit) points at a node and selects it (its card shows), is offered no editing (no Add; the card\'s acts refused, step 17\'s kinds, hubs, layers, labels and layouts too), and may clear the selection', async () => {
     const out = [];
     if (!await open(dp, '&visit')) { bad(['the datanet scene did not load with &visit']); return; }
     await facing(dp);
@@ -14563,6 +14568,15 @@ if (runs('studio datanet')) {
     await P(dp, `(act('dnClear', ${J(ID)}), 0)`);
     const c = await S(dp);
     if (c.sel.n.length || c.card) out.push('a visitor\'s Clear: ' + J(c.sel));
+    // (step 17's switches refused too: a network with kinds, hubs and layers placed here as the room would place it, then
+    // a kind, the hubs, a layer, the map's labels and a layout pressed; the record and what is drawn unchanged)
+    await P(dp, `(change(() => putItem('dnet03', 'w', norm('w', { name: 'Small', p: [2.2, 1.4, -2.2], q: [0, 0, 0, 1], w: 1.2, src: 'originals/small' }))), 0)`);
+    await dp.waitForFunction(() => HOST.cur.peek('(() => { const s = STUDIO.dnet("dnet03"); return s && ["ready", "failed", "convert"].includes(s.state); })()'), null, { timeout: 30000 }).catch(() => 0);
+    const v0 = await S(dp, 'dnet03');
+    await P(dp, `(itemAct('dnKind', 'looks', 'dnet03'), itemAct('dnHubs', 'off', 'dnet03'), itemAct('dnLayer', 'extra', 'dnet03'), itemAct('dnMarks', 'off', 'dnet03'), itemAct('dnLay', 'ring', 'dnet03'), itemAct('dnKinds', '', 'dnet03'), 0)`);
+    const v1 = await S(dp, 'dnet03');
+    if (v0.state !== 'ready' || !v0.kinds || J(v1.rec) !== J(v0.rec) || J(v1.show) !== J(v0.show) || v1.layout !== v0.layout) out.push('a visitor switched a kind, the hubs, a layer, the labels or the layout: ' + J([v0.state, v0.rec, v1.rec, v0.show, v1.show]));
+    await P(dp, `(change(() => removeItem('dnet03')), 0)`);
     bad(out);
   });
   bad(derr, 'page');

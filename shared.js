@@ -30,6 +30,7 @@
   const FORMAT = 'networks-67';   // the shared state's format (keys, the stories' state()): bump when it changes shape
   // networks-67 (step 17): a data network's record (w.<id>) gains kinds, hide, layers and marks (the link kinds drawn, the
   // hub kinds hidden, the layers on, the map's labels off); an older device would drop them and write the record back without
+  // them, losing the circle's kinds, hubs and layers
   // networks-66 (slice N2): the studio's state() gains w.<id> (a data network's record) and wr.<id> (its selection at the
   // circle: the pack's fingerprint, at most 12 nodes, the moment); an older device would drop both and show no network
   // networks-64 (v259): the studio's state() gains n.<id> (a network's record) and nr.<id> (its room outcome: the game, the

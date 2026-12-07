@@ -51,11 +51,12 @@ export const NOW_YEAR = 2026, FROM_YEAR = 1990, LANES = 12;
 // and family, tags and looks off (family, our choice: the site's own Related Entries and Sub-entries boxes, never a link a
 // page's writer made, the pairs series says already left out by build.mjs; 9,532 of its 11,659 links pair a parent's
 // other children with each other, so a large family draws a clique that says only "the same parent"), the looks
-// map (default) drawing only its looks links by itself, the hubs of kind_c (on, each kind a switch), net glides to
+// map (default) drawing only its looks links by itself and the tag map (tags) only its tag links (tags and looks are
+// layers, each its own map's links: the review of step 17), the hubs of kind_c (on, each kind a switch), net glides to
 // net_memes once its hubs are hidden (types stay: net_memes has them), the extra layer (set_c) off, the layouts' names
 // shown, the time layout's years (year_n along x) and lanes (origin across z), the legend of the colours (by year_n)
 export const CONFIG = { version: 1, lastUsedPreset: 'memes', presets: { memes: {
-  nodeSizeAttribute: 'views_log_n', edgeKindAttribute: 'kind', edgeKindsOff: ['family', 'tags', 'looks'], layoutEdgeKinds: { default: ['looks'] },
+  nodeSizeAttribute: 'views_log_n', edgeKindAttribute: 'kind', edgeKindsOff: ['family', 'tags', 'looks'], layoutEdgeKinds: { default: ['looks'], tags: ['tags'] },
   nodeKindAttribute: 'kind_c', hubKinds: ['site', 'culture', 'subculture', 'event', 'person', 'origin', 'type'],
   layoutWithoutHubs: { net: { layout: 'net_memes', without: [...HUBS] } }, nodeLayerAttribute: 'set_c', layersOff: ['extra'],
   layerLabels: { main: 'main (pages read)', extra: 'extra (list only)' }, layoutLabels: { default: 'looks alike' },

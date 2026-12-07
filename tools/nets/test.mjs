@@ -247,6 +247,14 @@ let big = null, kindPack = null;
   ok(Pkn.head.v === 1 && Pkn.kinds === null && !Pkn.k && Pkn.head.warn.some(w => /no links' kind column nope/.test(w)), 'a kind column that is not there: version 1, one kind, said', JSON.stringify(Pkn.head.warn));
   const G1 = genTables({ n: 400, seed: 21 }), b1v = NETK.pack(NETK.tables(G1)), P1v = NETK.load(b1v);
   ok(new DataView(b1v.buffer, b1v.byteOffset).getUint32(4, true) === 1 && P1v.kinds === null && !P1v.k && !P1v.head.show, 'no kind column, no hints: version 1, no k, no kinds (an older reader takes it)');
+  // (hints without a kind column: still version 1, every array where it was, only the header's hints added; hints past
+  // 64 KB left out and said, so the reader never refuses what pack() wrote)
+  const Gh = genTables({ n: 400, seed: 21 }), Ch = JSON.parse(Gh.config); Object.assign(Ch.presets.studio, { layoutLabels: { default: 'looks alike' } }); Gh.config = JSON.stringify(Ch);
+  const bh = NETK.pack(NETK.tables(Gh)), Ph = NETK.load(bh), sameA = Object.keys(P1v.head.a).every(k => JSON.stringify(P1v.head.a[k]) === JSON.stringify(Ph.head.a[k]));
+  Object.assign(Ch.presets.studio, { layoutLabels: { default: 'y'.repeat(70000) } }); Gh.config = JSON.stringify(Ch);
+  const Pbig = NETK.load(NETK.pack(NETK.tables(Gh)));
+  ok(Ph.head.v === 1 && sameA && Ph.head.show && Ph.head.show.layoutLabels.default === 'looks alike' && !Pbig.head.show && Pbig.head.warn.some(w => /hints are over 65536 characters/.test(w)),
+    'hints and no kind column: version 1, every array where it was, the hints in the header; hints past 64 KB left out, said', JSON.stringify([Ph.head.v, sameA, Pbig.head.warn]));
   // (past limits.kinds: the commonest keep their names, the rest one kind, other)
   const many = kindSet({ edgeKindAttribute: 'kind' }, (a, b) => 'k' + ((a * 7 + b) % 6)), Pm = NETK.load(NETK.pack(NETK.tables(many), { limits: { kinds: 4 } }));
   const cnt = {}; for (let e = 0; e < Pm.m; e++) cnt[Pm.kinds[Pm.k[e]]] = (cnt[Pm.kinds[Pm.k[e]]] || 0) + 1;
@@ -268,7 +276,8 @@ let big = null, kindPack = null;
   };
   const kx = bk.slice(); NETK.load(kx).k[5] = Pk.kinds.length;
   const kc = [['a kind past its names', kx, /damaged arrays/], ['kinds without k', pk2(h => { delete h.a.k; }), /damaged header/], ['k without kinds', pk2(h => { delete h.kinds; }), /damaged header/],
-    ['a kind named twice', pk2(h => { h.kinds[1] = h.kinds[0]; }), /damaged header/], ['kinds not a list', pk2(h => { h.kinds = 'a'; }), /damaged header/], ['hints not an object', pk2(h => { h.show = [1]; }), /damaged header/]]
+    ['a kind named twice', pk2(h => { h.kinds[1] = h.kinds[0]; }), /damaged header/], ['kinds not a list', pk2(h => { h.kinds = 'a'; }), /damaged header/], ['hints not an object', pk2(h => { h.show = [1]; }), /damaged header/],
+    ['no kinds\' column', pk2(h => { delete h.kind; }), /damaged header/], ['a kinds\' column not words', pk2(h => { h.kind = 5; }), /damaged header/], ['hints over 64 KB', pk2(h => { h.show = { layoutLabels: { x: 'y'.repeat(70000) } }; }), /damaged header/]]
     .map(([w, b, re]) => [w, refused(b, re)]).filter(([, r]) => r !== 'ok');
   ok(!kc.length, 'a damaged pack with kinds: each refused in words', JSON.stringify(kc));
   kindPack = { bin: NETK.pack(Tk, { pics: false }), P: null };
@@ -670,16 +679,19 @@ if (!A.includes('--no-browser')) {
       // the sharp pictures and the names near the eye: a NETD of the test pack (2,000 nodes) with sharp.get (a picture drawn
       // in the page) and names, the eye at the network's edge looking at its middle (both go only to nodes within the cone
       // the eye looks along: from inside a small network few big ones lie there); the sharp ones asked, cut, sent one a
-      // frame, shown, never more than n on the chip, gone when switched off; the names a LABELD batch
+      // frame with their own levels (bytes: 64, 32, 16 and 8 px a picture), shown, never more than n on the chip, gone when
+      // switched off; the first two asked refused once each: their places given to the next, asked again after retry (400
+      // ms) and shown; the names a LABELD batch
       const Sh = await open('&cam=0,0.02,0.4');
       const sr = await Sh.page.evaluate(async () => {
-        const V = window.__view, P = V.P, asked = [];
-        const get = i => { asked.push(i); const c = new OffscreenCanvas(96, 64), g = c.getContext('2d'); g.fillStyle = '#' + (i * 2654435761 >>> 8).toString(16).padStart(6, '0').slice(0, 6); g.fillRect(0, 0, 96, 64); g.fillStyle = '#fff'; g.fillText(String(i), 40, 36); return c.convertToBlob({ type: 'image/png' }); };
-        const net = V.NETD.make(P, { renderer: V.renderer, pages: i => '/set/pages/page-' + String(i).padStart(2, '0') + '.bin', basis: '../../basis/', look: 'pictures', sharp: { get, n: 8, px: 64, min: 6 }, names: i => 'node ' + i });
+        const V = window.__view, P = V.P, asked = [], once = new Set();
+        const get = i => { asked.push(i); if (once.size < 2 && !once.has(i)) { once.add(i); return Promise.reject(new Error('once')); } const c = new OffscreenCanvas(96, 64), g = c.getContext('2d'); g.fillStyle = '#' + (i * 2654435761 >>> 8).toString(16).padStart(6, '0').slice(0, 6); g.fillRect(0, 0, 96, 64); g.fillStyle = '#fff'; g.fillText(String(i), 40, 36); return c.convertToBlob({ type: 'image/png' }); };
+        const net = V.NETD.make(P, { renderer: V.renderer, pages: i => '/set/pages/page-' + String(i).padStart(2, '0') + '.bin', basis: '../../basis/', look: 'pictures', sharp: { get, n: 8, px: 64, min: 6, retry: 400 }, names: i => 'node ' + i });
         V.net.dispose(); V.net = net; V.scene.add(net.group);
         await net.ready;
         const t0 = performance.now();
-        while (performance.now() - t0 < 15000 && net.stats().sharp.shown < 8) await new Promise(r => setTimeout(r, 100));
+        const again = () => [...once].every(i => asked.filter(x => x === i).length >= 2);
+        while (performance.now() - t0 < 15000 && !(net.stats().sharp.shown >= 8 && again() && net.stats().sharp.asking === 0)) await new Promise(r => setTimeout(r, 100));
         while (performance.now() - t0 < 15000 && !(net.stats().names.named > 0 && net.stats().names.drawn === net.stats().names.named)) await new Promise(r => setTimeout(r, 100));
         const a = net.stats();
         net.sharp(false); const b = net.stats();
@@ -694,9 +706,12 @@ if (!A.includes('--no-browser')) {
         while (performance.now() - t1 < 6000) { n2.update(performance.now() / 1000, V.camera); const z = n2.stats(); if (z.axes.drawn === 3 && z.names.named > 0 && z.names.drawn === z.names.named) break; await new Promise(r => setTimeout(r, 50)); }
         const z2 = n2.stats(), order = [z2.axes.shown, z2.axes.drawn, z2.names.named, z2.names.drawn, z2.labels.shown];
         V.scene.remove(n2.group); n2.dispose();
-        return { a: a.sharp, near: a.near, draws: [a.draws, b.draws], offShown: b.sharp.on, asked: asked.length, over: net.over(), names, namesOff, order };
+        return { a: a.sharp, near: a.near, nearPx: a.nearPx, p11: a.p11, draws: [a.draws, b.draws], offShown: b.sharp.on, asked: asked.length, again: again(), over: net.over(), names, namesOff, order };
       });
-      ok(!Sh.errs.length && sr.a.shown === 8 && sr.a.resident <= 8 && sr.a.uploads >= 8 && sr.a.atlas > 0 && !sr.a.failed && sr.draws[0] === sr.draws[1] + 1 && !sr.offShown, 'sharp pictures near the eye: asked, cut to their middle square, sent one a frame, shown in one draw, at most n on the chip, gone when switched off', JSON.stringify([Sh.errs.slice(0, 2), sr]));
+      const glW = Sh.warns.filter(w => /WebGL|GL_INVALID|INVALID_/.test(w));
+      ok(!Sh.errs.length && !glW.length && sr.a.shown === 8 && sr.a.resident <= 8 && sr.a.uploads >= 8 && sr.a.bytes === sr.a.uploads * 4 * (64 * 64 + 32 * 32 + 16 * 16 + 8 * 8) && sr.a.atlas > 0 && sr.draws[0] === sr.draws[1] + 1 && !sr.offShown && sr.nearPx >= 6 && sr.p11 > 0,
+        'sharp pictures near the eye: asked, cut to their middle square, sent one a frame with their own levels (no WebGL warning), shown in one draw, at most n on the chip, gone when switched off', JSON.stringify([Sh.errs.slice(0, 2), glW.slice(0, 2), sr]));
+      ok(sr.a.failed === 2 && sr.again, 'a sharp picture that could not be read: its place given to the next, asked again after the retry and shown', JSON.stringify([sr.a.failed, sr.again, sr.a.shown]));
       ok(sr.names[0] && sr.names[1] > 0 && sr.names[1] <= 24 && sr.names[2] === sr.names[1] && sr.names[3] >= 1 && sr.namesOff === 0, 'the names near the eye: a LABELD batch, at most DRAW.names, gone when switched off', JSON.stringify([sr.names, sr.namesOff]));
       ok(sr.order[0] === 3 && sr.order[1] === 3 && sr.order[2] > 0 && sr.order[3] === sr.order[2] && sr.order[4] === 3 + sr.order[2], 'a caller\'s labels wanted before the names: both drawn, each in its own label', JSON.stringify(sr.order));
       if (process.env.NETS_PICS) await Sh.page.screenshot({ path: path.join(process.env.NETS_PICS, 'view-sharp.png') });
