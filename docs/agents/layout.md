@@ -366,7 +366,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `pagesearch.mjs` (step 15's fix round: the page's search box of endo, nmd and lbi typed, picked and cleared in two
   copies of the app, compared step by step; Playwright; `docs/agents/testing.md`),
   `takenby.mjs` (7 December 2026: the who-takes-what tables of `SPEC.md` written between their markers from the builds'
-  own sources; `--check`, run by `all.mjs --check`; `SPEC.md`, "Who takes what, written from the builds"),
+  own sources; `--check`, run by `all.mjs --check`, and written by a plain `all.mjs`; `SPEC.md`, "Who takes what, written
+  from the builds"),
   `defaults/` (the default
   engine files, `e1_head.js`, `e2_scene.js`, `e5_xr.js`, `e6_panels.js` and `e7_app.js`, the four other than `e5_xr.js` the
   template's until 7 December 2026, and a `README.md`), `progdiff.mjs` (slice S1: two checkouts' whole programs

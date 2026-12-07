@@ -349,8 +349,9 @@ parts through `tools/studio/taken.txt` (`docs/agents/studio.md`, "Shared engine 
 - `node tools/engine/takenby.mjs [--check] [file.md ...]` (`tools/engine/SPEC.md` when no file is named): `--check` writes
   nothing and exits 1 when a region is out of date, or a marker is no marker or a kind's arguments name a part or group
   that is not there, naming the line; `node tools/engine/all.mjs --check` runs it (about two seconds, after `uses.mjs
-  --check`). After a change to who takes what (a group, a default, a story's `//#use` lines, a build's `use()`), run it and
-  commit `SPEC.md` with the change.
+  --check`), and a plain `node tools/engine/all.mjs` (with or without files) runs it without `--check` last, so the builds
+  and the tables come up to date in one command. After a change to who takes what (a group, a default, a story's `//#use`
+  lines, a build's `use()`), run either and commit `SPEC.md` with the change.
 
 ## Blocks and helpers as parts (slice P1-5, 7 December 2026)
 

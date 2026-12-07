@@ -3,19 +3,19 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 26: When the suites run (1.7 KB)
 - 43: Which suite after which change (8.1 KB)
-- 83: Listing the tests and the docs' tools (3.8 KB)
-- 127: Every own test in one run (`tools/test-own.mjs`) (3.1 KB)
-- 160: The smoke test (`tools/smoke.mjs`) (55.0 KB)
-  - 207: Smoke blocks (33.2 KB)
-  - 288: `--only <words>` and `--block <id>` (1.7 KB)
-  - 307: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 317: The headset bench: testing on the real Quest from the cloud (v232) (14.6 KB)
-- 460: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (11.4 KB)
-- 537: Other tools (34.6 KB)
-- 595: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 604: Known red results on this machine (9.6 KB)
-- 642: Traps for a test writer (7.4 KB)
-- 717: Useful URL hashes and the console (4.8 KB)
+- 83: Listing the tests and the docs' tools (3.9 KB)
+- 128: Every own test in one run (`tools/test-own.mjs`) (4.2 KB)
+- 171: The smoke test (`tools/smoke.mjs`) (55.0 KB)
+  - 218: Smoke blocks (33.2 KB)
+  - 299: `--only <words>` and `--block <id>` (1.7 KB)
+  - 318: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 328: The headset bench: testing on the real Quest from the cloud (v232) (14.6 KB)
+- 471: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (11.4 KB)
+- 548: Other tools (34.6 KB)
+- 606: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 615: Known red results on this machine (9.6 KB)
+- 653: Traps for a test writer (7.4 KB)
+- 728: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -121,7 +121,8 @@ The docs' tools (`tools/docs/`, Node, no packages):
   template's engine files as its build reads them, every build's `--uses`); `--check` exits 1 when one is out of date
   or a marker is wrong, naming the line. `node tools/engine/all.mjs --check` runs it (about two seconds), so a change to
   who takes what (a group, a default, a story's `//#use` lines, a build's `use()`) fails the cheap checks until it is run
-  and `SPEC.md` committed with the change. The kinds and the words: `tools/engine/SPEC.md`, "Who takes what, written
+  and `SPEC.md` committed with the change; a plain `node tools/engine/all.mjs` (with or without files) writes the tables
+  after the builds. The kinds and the words: `tools/engine/SPEC.md`, "Who takes what, written
   from the builds".
 
 ## Every own test in one run (`tools/test-own.mjs`)
@@ -142,8 +143,16 @@ this checkout by default; hello needs release 312), `--list` (what runs and what
   passes as *skipped* without its sample folder) and `node packages/spatial/src/layout.mjs --check`. Known by name
   (`KNOWN` in the file): test-bake given `--app` (a relay of its own for its minute, on a free port), the browser parts,
   the longer timeouts, and pass's `test-sets.mjs`, which reads the cut-out originals a plain build of pass writes into
-  `packages/pass/src/gen/` (not committed): when they are missing the runner builds pass first, only after the build's
-  `--check` passes, so no committed file changes.
+  `packages/pass/src/gen/` (git-ignored): when they are missing the runner builds pass first, only after the build's
+  `--check` passes, so no committed file changes, and says so in a line; a run may leave that folder behind.
+- Temporary files and processes: not every test removes its own temporary files (`tools/nets/test-convert.mjs` keeps
+  its dataset and sets; a test cut off leaves its folder), so each test runs with a folder of its own as `TMPDIR`, `TMP`
+  and `TEMP`: with `--logs` under `<logs>/tmp/<test>`, all kept; else in one folder of the system's for the run, where a
+  passed test's folder is removed and a failed one's kept and named in its line. Each test runs in a process group of
+  its own (not on Windows): a timeout, or Ctrl-C of the run, stops the test and what it started (test-bake's relay)
+  together, and a process a test leaves running after it ends is named and stopped (*it left a process of its own
+  running*). A process that puts itself in a group of its own is out of reach (Playwright's browser does, and Playwright
+  closes it when its test is stopped).
 - Left out, and why (`--list` prints it): `relay/test.mjs`, `tools/collab.mjs`, `tools/smoke.mjs` and `smoke-all.mjs`,
   `tools/audio.mjs`, `live.mjs`, `update.mjs`, `tools/room-test.mjs`, `tools/output/test-page.mjs`, `tools/notes/test.mjs`
   and the bench's tests (relays or pages of their own, minutes to hours: the table above says when each runs);
@@ -153,9 +162,11 @@ this checkout by default; hello needs release 312), `--list` (what runs and what
 - Its first run (7 December 2026, `dev` at networks-v320, `-j 2`): 35 tests, about 230 s of test time (two and a half
   minutes with `-j 2`; the nets' browser tests 61 and 84 s, everything else under 15 s); 33 passed. pass's `test-sets.mjs`
   failed for want of `src/gen/` (*ENOENT ... gen/airports.js*), which the runner now builds first (it then passes; the
-  second run: 34 passed, 210 s); spatial's `test-cell.mjs` fails one check, *e7_app.js defines its own sfxPos (not the shared one by //#use)*: its pattern
-  takes `//#use @audio -sfxPos`, the drop, for taking the part (the story does define its own; the test's fault, not
-  fixed here).
+  second run: 34 passed, 210 s); spatial's `test-cell.mjs` failed one check, *e7_app.js defines its own sfxPos (not the
+  shared one by //#use)*: its pattern took `//#use @audio -sfxPos`, the drop, for taking the part. The story does define
+  its own; the test now reads a `//#use` line word by word (a `-name` is a drop) and checks that `main.js` holds the
+  story's `sfxPos` as its only one (the fix round, the same day; its run with `-j 2`: 35 of 35 passed, 211 s of test
+  time, no temporary file left).
 
 ## The smoke test (`tools/smoke.mjs`)
 

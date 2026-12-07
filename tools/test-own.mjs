@@ -12,9 +12,17 @@
 // checkout, or --app <dir>: hello needs release 312) and a relay of its own for a minute or two; test-draw, nets' test and
 // test-convert have a browser part (Playwright, headless Chromium in software), which --no-browser skips with their own
 // switch; test-bake and spatial's layout.mjs --check are browser runs only, so --no-browser leaves them out (said in the
-// table); pass's test-sets.mjs reads the cut-out originals a plain build of pass writes into its src/gen/ (not committed):
-// built first when they are missing, only when the build's --check passes. The tests' own temporary folders go into the
-// system's (TMPDIR), and each removes its own.
+// table); pass's test-sets.mjs reads the cut-out originals a plain build of pass writes into its src/gen/ (git-ignored):
+// built first when they are missing, only when the build's --check passes (main.js then comes out byte for byte the
+// same), and said in a line; so a run may leave packages/pass/src/gen/ behind, and nothing else in the checkout.
+// Temporary files: not every test removes its own (tools/nets/test-convert.mjs keeps its dataset and sets; a test cut off
+// leaves its folder), so each test runs with a temporary folder of its own (TMPDIR, TMP and TEMP set to it): under
+// <logs>/tmp/<test> with --logs, all kept; else in one folder the system's (os.tmpdir()) gets for the run, where a passed
+// test's folder is removed and a failed one's kept and named in its line (the run's folder goes when nothing is left).
+// Processes: each test runs in a process group of its own (not on Windows), so a timeout stops the test and whatever it
+// started (test-bake's relay) together, as does Ctrl-C of the run; one a test leaves running after it ends is stopped and
+// named in its line. A process that puts itself in a group of its own (a detached spawn) is out of reach: Playwright's
+// browser is one, and Playwright closes it when its test is stopped.
 // Left out, and why (--list prints them): the suites that start relays or pages of their own and run for many minutes
 // (relay/test.mjs, tools/collab.mjs, tools/smoke.mjs and smoke-all.mjs, tools/audio.mjs, tools/live.mjs, tools/update.mjs,
 // tools/room-test.mjs, tools/output/test-page.mjs, tools/notes/test.mjs and the bench's tests: docs/agents/testing.md,
@@ -26,6 +34,7 @@
 // (300 by default, more for a few: KNOWN). --logs: each test's whole output written there (default: none; a failed test's
 // first error lines are printed). --list: what would run and what is left out, nothing run. --help: this.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -42,6 +51,7 @@ const NOBROWSER = A.includes('--no-browser'), J = Math.max(1, +val('-j', 1) || 1
 const ONLY = val('--only', '') ? val('--only', '').split(',').map(s => s.trim()).filter(Boolean) : null;
 const LOGS = val('--logs', '') ? path.resolve(val('--logs', '')) : null;
 const APP = path.resolve(val('--app', ROOT));
+const GROUP = process.platform !== 'win32';   // (a process group a test: not on Windows, where p.kill stops the test alone)
 
 // the release of the app test-bake serves (sw.js VERSION): hello's timeline needs 312
 const releaseOf = dir => { try { const m = /const VERSION = '[a-z-]*v(\d+)'/.exec(fs.readFileSync(path.join(dir, 'sw.js'), 'utf8')); return m ? +m[1] : 0; } catch (e) { return 0; } };
@@ -116,24 +126,59 @@ function prepare(b) {
   const go = a => spawnSync(process.execPath, [path.join(ROOT, b.build), ...a], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 });
   if (go(['--check']).status !== 0) return `${b.missing} is missing and node ${b.build} --check fails: build it first`;
   const r = go([]);
-  return r.status === 0 && fs.existsSync(path.join(ROOT, b.missing)) ? null : `node ${b.build} did not write ${b.missing}`;
+  if (r.status === 0 && fs.existsSync(path.join(ROOT, b.missing))) { console.log(`        (built ${path.dirname(b.missing)}/, git-ignored, with node ${b.build}: its --check passed, so no committed file changed)`); return null; }
+  return `node ${b.build} did not write ${b.missing}`;
 }
+// ---- each test's own temporary folder, and the process groups running
+const TMPBASE = LOGS ? path.join(LOGS, 'tmp') : null;
+let runTmp = null;
+const tmpFor = t => {
+  if (!TMPBASE && !runTmp) runTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'test-own-'));
+  const d = path.join(TMPBASE || runTmp, t.file.replace(/[\\/]/g, '_').replace(/\.mjs$/, ''));
+  fs.mkdirSync(d, { recursive: true });
+  return d;
+};
+// (after a test: an empty folder goes; without --logs a passed test's leftovers go too; else kept and named)
+const tidy = (d, passed) => {
+  let left = [];
+  try { left = fs.readdirSync(d); } catch (e) { return ''; }
+  if (!left.length) { try { fs.rmdirSync(d); } catch (e) { /* kept */ } return ''; }
+  if (!TMPBASE && passed) { try { fs.rmSync(d, { recursive: true, force: true }); return ''; } catch (e) { /* kept */ } }
+  return `left ${left.length} temporary file${left.length > 1 ? 's' : ''} in ${d}`;
+};
+const running = new Set();
+const stop = (p, sig) => { try { if (GROUP) process.kill(-p.pid, sig); else p.kill(sig); } catch (e) { /* gone already */ } };
+const alive = p => { if (!GROUP) return false; try { process.kill(-p.pid, 0); return true; } catch (e) { return false; } };
+// (what is left in a test's group, named where /proc says: its first two words, e.g. "node relay/server.mjs")
+const leftIn = p => { const names = []; try { for (const d of fs.readdirSync('/proc')) { if (!/^\d+$/.test(d)) continue; try { const st = fs.readFileSync(`/proc/${d}/stat`, 'utf8'), f = st.slice(st.lastIndexOf(')') + 2).split(' '); if (+f[2] === p.pid) names.push(fs.readFileSync(`/proc/${d}/cmdline`, 'utf8').split('\0').slice(0, 2).map(w => path.basename(w)).join(' ')); } catch (e) { /* gone */ } } } catch (e) { /* no /proc */ } return names; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { for (const p of running) stop(p, 'SIGTERM'); console.log(`\n(${sig}: ${running.size} running test${running.size === 1 ? '' : 's'} stopped)`); process.exit(130); });
 function run(t) {
   if (t.skip) return Promise.resolve({ file: t.file, status: 'skip', s: 0, last: t.skip, first: [] });
   const no = prepare(t.before);
   if (no) return Promise.resolve({ file: t.file, status: 'FAIL', s: 0, last: no, first: [no] });
   return new Promise(res => {
-    const t0 = Date.now();
-    let out = '', timedOut = false;
-    const p = spawn(process.execPath, [path.join(ROOT, t.file), ...t.args], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], env: process.env });
+    const t0 = Date.now(), tmp = tmpFor(t);
+    let out = '', timedOut = false, outlived = false, done = false;
+    const p = spawn(process.execPath, [path.join(ROOT, t.file), ...t.args], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], detached: GROUP, env: { ...process.env, TMPDIR: tmp, TMP: tmp, TEMP: tmp } });
+    running.add(p);
     p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; });
-    const timer = setTimeout(() => { timedOut = true; p.kill('SIGTERM'); setTimeout(() => p.kill('SIGKILL'), 5000).unref(); }, t.timeout * 1000);
-    p.on('close', code => {
-      clearTimeout(timer);
+    const end = sig => { stop(p, sig); setTimeout(() => stop(p, 'SIGKILL'), 5000).unref(); };
+    const timer = setTimeout(() => { timedOut = true; end('SIGTERM'); }, t.timeout * 1000);
+    // (the test itself ended but a process it started still holds its output open: give it 10 s, then stop the group)
+    p.on('exit', () => { setTimeout(() => { if (!done) { outlived = leftIn(p).join(', ') || true; end('SIGTERM'); } }, 10000).unref(); });
+    p.on('close', async code => {
+      done = true; clearTimeout(timer);
+      // (a process it started and left running without its output, 3 s on (a relay told to stop as the test exits takes a
+      // moment): named and stopped)
+      for (let i = 0; i < 30 && alive(p); i++) await wait(100);
+      if (alive(p)) { const who = leftIn(p); outlived = who.length ? who.join(', ') : true; end('SIGTERM'); }
+      running.delete(p);
       const s = (Date.now() - t0) / 1000, L = out.split('\n').map(l => l.trim()).filter(Boolean);
-      if (LOGS) fs.writeFileSync(path.join(LOGS, t.file.replace(/[\\/]/g, '_') + '.txt'), `$ node ${t.file} ${t.args.join(' ')}\n${out}\n(exit ${code}${timedOut ? ', timed out' : ''}, ${s.toFixed(1)} s)\n`);
       const status = timedOut ? 'TIME' : code === 0 ? 'ok' : 'FAIL';
-      res({ file: t.file, status, s, last: timedOut ? `over ${t.timeout} s` : (L[L.length - 1] || `(no output, exit ${code})`).slice(0, 110), first: status === 'ok' ? [] : firstErrors(out) });
+      const notes = [outlived ? `it left a process of its own running${typeof outlived === 'string' ? ` (${outlived})` : ''}: stopped` : '', tidy(tmp, status === 'ok')].filter(Boolean);
+      if (LOGS) fs.writeFileSync(path.join(LOGS, t.file.replace(/[\\/]/g, '_') + '.txt'), `$ node ${t.file} ${t.args.join(' ')}\n${out}\n(exit ${code}${timedOut ? ', timed out' : ''}, ${s.toFixed(1)} s${notes.length ? '; ' + notes.join('; ') : ''})\n`);
+      res({ file: t.file, status, s, last: timedOut ? `over ${t.timeout} s` : (L[L.length - 1] || `(no output, exit ${code})`).slice(0, 110), first: status === 'ok' ? [] : firstErrors(out), notes });
     });
   });
 }
@@ -148,13 +193,14 @@ await Promise.all(Array.from({ length: Math.min(J, tests.length) }, async () => 
     const i = next++, r = await run(tests[i]);
     results[i] = r;
     console.log(line(r));
-    for (const l of r.first) console.log(`        ${l}`);
+    for (const l of [...r.first, ...(r.notes || [])]) console.log(`        ${l}`);
   }
 }));
 const bad = results.filter(r => r.status === 'FAIL' || r.status === 'TIME');
 const n = st => results.filter(r => r.status === st).length;
 console.log(`\n| Test | Result | Seconds | Last line |\n| --- | --- | --- | --- |`);
 for (const r of results) console.log(`| ${r.file} | ${r.status} | ${r.s.toFixed(1)} | ${r.last.replace(/\|/g, '/')} |`);
+if (runTmp) { try { fs.rmdirSync(runTmp); } catch (e) { console.log(`\n(temporary files kept in ${runTmp})`); } }
 console.log(`\n${n('ok')} passed, ${bad.length} failed or timed out${n('skip') ? `, ${n('skip')} left out` : ''}, ${results.reduce((a, r) => a + r.s, 0).toFixed(0)} s in all`);
 if (bad.length) { console.log('failed:'); for (const r of bad) { console.log(`  ${r.file} (${r.status})`); for (const l of r.first) console.log(`    ${l}`); } }
 process.exit(bad.length ? 1 : 0);
