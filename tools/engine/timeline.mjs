@@ -2,7 +2,12 @@
 // src/timeline.json read and checked, its fingerprint, the line the build pastes into the program (const TIMELINE = ...),
 // that line found again in a main.js, and the file written in its one form (tools/engine/bake.mjs writes it so). The events
 // are checked by the very code the story runs, tools/engine/e3_story.js's parts TL_KINDS and tlNorm, run here in a vm.
-// exports: FILE, KINDS, norm, bare, check, storyFaults, canon, fp, read, pasteText, extract, format, chaptersOf
+// The narration's timing may be data beside the events (the airports pilot, 7 December 2026): the file's narration, the
+// recording's time against story time (sync) and where each chapter's words end in it (ends), which the build pastes into
+// TIMELINE and the shared part tlNarration makes the story's NARRATION_SYNC and NARRATION_ENDS; tools/voice/narrate.mjs
+// writes it there (narrationWrite) for a story whose file holds it, as code for the others.
+// exports: FILE, KINDS, norm, bare, check, checkNarration, storyFaults, canon, fp, read, pasteText, extract, format,
+// narrationWrite, chaptersOf
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
@@ -18,7 +23,7 @@ export const KINDS = box.KINDS;
 export const norm = (list, names, trust) => { const r = box.norm(list, names, trust); return { ev: JSON.parse(JSON.stringify(r.ev)), bad: JSON.parse(JSON.stringify(r.bad)) }; };
 // events without their notes (a note is words for the people who read the file: never part of the timing)
 export const bare = ev => ev.map(e => { const r = Object.assign({}, e); delete r.note; return r; });
-const TOP = ['v', 'about', 'chapters', 'start', 'ev'];
+const TOP = ['v', 'about', 'chapters', 'start', 'narration', 'ev'];
 const num = x => typeof x === 'number' && Number.isFinite(x);
 const isVal = x => num(x) || (typeof x === 'string' && /^\$[A-Za-z_]\w{0,39}$/.test(x));
 // what is wrong with a timeline's data: [] or one message a fault (an event's: its place in ev, what it is and why)
@@ -35,10 +40,35 @@ export function check(d) {
     else if (i && c.a < d.chapters[i - 1].b - 1e-9) out.push(`chapters[${i}] (${c.key}) starts before ${d.chapters[i - 1].key} ends`);
   });
   if (d.start !== undefined && (!d.start || typeof d.start !== 'object' || Array.isArray(d.start) || !Object.entries(d.start).every(([k, v]) => /^[A-Za-z_]\w{0,59}$/.test(k) && isVal(v)))) out.push('start: { <param>: a number or a $name }');
+  if (d.narration !== undefined) out.push(...checkNarration(d.narration, Array.isArray(d.chapters) ? d.chapters.map(c => c && c.key) : null));
   if (!Array.isArray(d.ev)) out.push('ev: [events]');
   else for (const b of norm(d.ev).bad) {
     const e = d.ev[b.i], what = e && typeof e === 'object' ? [e.what, e.on, num(e.t) ? e.t + ' s' : ''].filter(Boolean).join(' ') : '';
     out.push(`ev[${b.i}]${what ? ` (${what})` : ''}: ${b.why}`);
+  }
+  return out;
+}
+// what is wrong with a timeline's narration (the file's narration: { about, sync, ends }): [] or one message a fault. sync:
+// [recording s, story s] pairs, at least two, each time rising in both (storyT and narrT map between them piecewise: an
+// equal time divides by nothing); ends: { <chapter key>: recording s }, the chapters' keys (keys: the file's, when known)
+const NARR = ['about', 'sync', 'ends'];
+export function checkNarration(n, keys) {
+  const out = [];
+  if (!n || typeof n !== 'object' || Array.isArray(n)) return ['narration: { sync: [[recording s, story s], ...], ends: { <chapter>: recording s } }'];
+  for (const k of Object.keys(n)) if (!NARR.includes(k)) out.push(`narration.${k}: no field of a narration (${NARR.join(', ')})`);
+  if (n.about !== undefined && typeof n.about !== 'string') out.push('narration.about: words');
+  const S = n.sync;
+  if (!Array.isArray(S) || S.length < 2) out.push('narration.sync: [[recording s, story s], ...], at least two pairs');
+  else S.forEach((p, i) => {
+    if (!Array.isArray(p) || p.length !== 2 || !p.every(x => num(x) && x >= 0)) out.push(`narration.sync[${i}]: [recording s, story s], two times of 0 or more`);
+    else if (i && Array.isArray(S[i - 1]) && S[i - 1].length === 2 && !(p[0] > S[i - 1][0] && p[1] > S[i - 1][1])) out.push(`narration.sync[${i}] (${p[0]}, ${p[1]}): both times after the pair before's (${S[i - 1][0]}, ${S[i - 1][1]})`);
+  });
+  if (n.ends !== undefined) {
+    if (!n.ends || typeof n.ends !== 'object' || Array.isArray(n.ends)) out.push('narration.ends: { <chapter key>: recording s }');
+    else for (const [k, v] of Object.entries(n.ends)) {
+      if (!num(v) || v < 0) out.push(`narration.ends.${k}: a time of 0 or more`);
+      if (keys && !keys.includes(k)) out.push(`narration.ends.${k}: no chapter ${k}`);
+    }
   }
   return out;
 }
@@ -103,6 +133,9 @@ export function read(src) {
 // line that extract() finds again (the studio reads it from main.js the same way)
 export function pasteText(d) {
   const c = canon(d), o = { v: c.v, chapters: c.chapters, start: c.start, ev: norm(d.ev).ev, fp: fp(d) };
+  // (the narration's timing after the print, without its about, so a story without one pastes the line as before; never in
+  // the print: a new recording leaves every copy's saved timing standing, its events being on story time)
+  if (d.narration) o.narration = { sync: d.narration.sync.map(p => p.slice()), ends: Object.assign({}, d.narration.ends) };
   return '// ============================================================= TIMELINE ==\n' +
     `// the timeline as data: src/${FILE}, pasted by the build with its fingerprint (tools/engine/SPEC.md, "The timeline as data")\n` +
     `const TIMELINE = ${JSON.stringify(o)};\n\n`;
@@ -116,14 +149,48 @@ export function extract(text) {
 // a value in the file's form: an object on one line, { "k": v, ... }; arrays [a, b]
 const one = v => (Array.isArray(v) ? '[' + v.map(one).join(', ') + ']' : v && typeof v === 'object' ? '{ ' + Object.entries(v).map(([k, x]) => JSON.stringify(k) + ': ' + one(x)).join(', ') + ' }' : JSON.stringify(v));
 // the file in its one form: the fields in TOP's order, a chapter and an event a line, the events as tlNorm puts them (their
-// notes kept)
+// notes kept); the narration's pairs a chapter a line (those whose story time falls in it, the last chapter's end its own;
+// split past 100 characters, as narrate.mjs wrote its table), its ends on one line
 export function format(d) {
   const c = Object.assign(canon(d), { ev: norm(d.ev).ev }), L = ['{', '  "v": 1,'];
   if (typeof d.about === 'string') L.push(`  "about": ${JSON.stringify(d.about)},`);
   L.push('  "chapters": [', c.chapters.map(x => '    ' + one(x)).join(',\n'), '  ],');
   L.push(`  "start": ${one(c.start)},`);
+  if (d.narration) {
+    const n = d.narration, rows = [], last = c.chapters.length - 1;
+    // (each pair in the file's order, a new line where its chapter changes: the last chapter that starts at or before its
+    // story time, a pair at a chapter's end its own chapter's, as narrate.mjs grouped them)
+    const chOf = x => { let k = 0; c.chapters.forEach((ch, j) => { if (x >= ch.a && (x < ch.b || j === last || x > ch.b)) k = j; }); return k; };
+    let line = '', at = -1;
+    for (const p of n.sync) {
+      const k = chOf(p[1]), s = one(p);
+      if (line && (k !== at || line.length + s.length + 2 > 96)) { rows.push(line); line = ''; }
+      at = k; line += (line ? ', ' : '') + s;
+    }
+    if (line) rows.push(line);
+    L.push('  "narration": {');
+    if (typeof n.about === 'string') L.push(`    "about": ${JSON.stringify(n.about)},`);
+    L.push('    "sync": [', rows.map(r => '      ' + r).join(',\n'), `    ]${n.ends !== undefined ? ',' : ''}`);
+    if (n.ends !== undefined) L.push(`    "ends": ${one(n.ends)}`);
+    L.push('  },');
+  }
   L.push('  "ev": [', c.ev.map(x => '    ' + one(x)).join(',\n'), '  ]', '}');
   return L.filter(l => l !== '').join('\n') + '\n';
+}
+// a story's narration written into its src/timeline.json (tools/voice/narrate.mjs, tools/pace.mjs): the file read, its
+// narration's sync and ends replaced (ends left as they were when not given; its about kept), checked and written in the
+// one form; the text written. Only for a file that holds a narration already: a story whose timing is code keeps its tables
+export function narrationWrite(src, sync, ends) {
+  const r = read(src);
+  if (!r || !r.data.narration) throw new Error(`${path.join(src, FILE)}: no narration in it (the story's NARRATION_SYNC is code: write it there)`);
+  const d = JSON.parse(JSON.stringify(r.data));
+  d.narration.sync = sync.map(p => [p[0], p[1]]);
+  if (ends) d.narration.ends = Object.assign({}, ends);
+  const bad = check(d);
+  if (bad.length) throw new Error(`src/${FILE}, the narration not written:\n${bad.map(b => '  ' + b).join('\n')}`);
+  const text = format(d);
+  fs.writeFileSync(r.file, text);
+  return text;
 }
 // the chapter an event's time falls in (its key), for messages
 export const chaptersOf = (d, t) => { const c = (d.chapters || []).find(x => t >= x.a && t < x.b) || (d.chapters || [])[d.chapters.length - 1]; return c ? c.key : ''; };

@@ -12,7 +12,9 @@
 // A story's timing (step 16, e7i_timing.js) takes the view while it is open: a copy's timeline as data, its lanes the
 // story's sets, params, camera, labels, panel lines and sound effects, its chapters on the ruler; the same drags, marquee,
 // Alt copies, Delete and nudges edit it (its own Undo: the view's buttons, Ctrl+Z), a row of fields sets one event's time
-// and length, and Save writes it into the copy (no preview: Play the copy plays the story with it).
+// and length, and Save writes it into the copy (no preview: Play the copy plays the story with it). A timeline that holds
+// the narration's timing (the airports pilot) shows the spoken lines above its lanes, read-only: where the voice speaks,
+// which a retime never moves (TLS.own.voice, e7i_timing.js's tlVoice).
 const SV = { el: null, cv: null, open: false, id: '', zoom: 60, t0: 0, h: 260, sel: new Set(), drag: null, sig: '', last: 0, hits: [], lanes: [], w: 0, scroll: 0, fit: '', evRef: null };
 const SV_G = 150, SV_R = 24, SV_LANE = 30;   // (the labels' gutter, the ruler's height, a lane's: px)
 const SV_COL = { show: '#3ee08f', hide: '#ff5a4b', tex: '#ffb43b', seq: '#4f9dff' };
@@ -311,9 +313,15 @@ function svDraw(q, u, U, cw, ch, D, B) {
     if (x >= SV_G) { c.fillStyle = 'rgba(255,180,59,0.9)'; c.fillRect(x - 1, 0, 2, SV_R); c.fillStyle = 'rgba(255,180,59,0.3)'; c.fillRect(x, SV_R, 1, ch - SV_R); }
     c.fillStyle = '#ffb43b'; c.textAlign = 'left'; c.fillText(cp.name, Math.max(SV_G, x) + 4, SV_R - 6);
   }
+  // (a story's timing whose timeline holds the narration's timing: the spoken lines, a lane above the others, read-only)
+  const VO = q.tl && TLS.own && TLS.own.voice && TLS.own.voice.length ? TLS.own.voice : null, off = VO ? 1 : 0;
+  if (VO) {
+    c.fillStyle = 'rgba(169,184,204,0.08)'; c.fillRect(0, SV_R, cw, SV_LANE);
+    c.fillStyle = '#a9b8cc'; c.textAlign = 'left'; c.fillText('Voice (read only)', 8, SV_R + SV_LANE / 2);
+  }
   // lanes: a label each (its kind's letter, its name), the blocks
   L.lanes.forEach((id, k) => {
-    const y = SV_R + k * SV_LANE, t = STU.items.get(id);
+    const y = SV_R + (k + off) * SV_LANE, t = STU.items.get(id);
     if (y > ch) return;
     c.fillStyle = k % 2 ? 'rgba(255,255,255,0.025)' : 'rgba(255,255,255,0.05)'; c.fillRect(0, y, cw, SV_LANE);
     c.fillStyle = t || q.tl ? '#e7eef8' : '#ff7a6e'; c.textAlign = 'left';
@@ -321,8 +329,16 @@ function svDraw(q, u, U, cw, ch, D, B) {
     c.fillText(fit(nm.length > 20 ? nm.slice(0, 19) + '…' : nm), 8, y + SV_LANE / 2);
   });
   c.save(); c.beginPath(); c.rect(SV_G, SV_R, cw - SV_G, ch - SV_R); c.clip();
+  // (the spoken lines: a block each, its words; never a hit, so never selected, dragged or deleted)
+  if (VO) for (const v of VO) {
+    const x0 = svX(v.t), x1 = svX(v.t1), w = Math.max(4, x1 - x0 - 2);
+    if (x0 > cw || x0 + w < SV_G) continue;
+    c.fillStyle = 'rgba(169,184,204,0.3)'; c.fillRect(x0, SV_R + 6, w, SV_LANE - 12);
+    c.fillStyle = '#dfe8f5'; c.textAlign = 'left';
+    if (w > 30) c.fillText(v.words.slice(0, Math.max(1, Math.floor((w - 6) / 7))), x0 + 4, SV_R + SV_LANE / 2);
+  }
   for (const it of L.items) {
-    const moved = D && D.ids.includes(it.i), off = moved ? D.dt : 0, copyGhost = moved && D.alt, y = SV_R + it.lane * SV_LANE, e = it.e, col = svColOf(q, e), sel = SV.sel.has(it.i) || STU.qsel === it.i;
+    const moved = D && D.ids.includes(it.i), off2 = moved ? D.dt : 0, copyGhost = moved && D.alt, y = SV_R + (it.lane + off) * SV_LANE, e = it.e, col = svColOf(q, e), sel = SV.sel.has(it.i) || STU.qsel === it.i;
     const draw = (dt, ghost) => {
       const x0 = svX(it.t + dt), x1 = svX(it.t1 + dt), past = it.t + dt > len;
       c.globalAlpha = (past ? 0.4 : 1) * (ghost ? 0.5 : 1);
@@ -343,8 +359,8 @@ function svDraw(q, u, U, cw, ch, D, B) {
       c.globalAlpha = 1;
     };
     if (copyGhost) draw(0, true);
-    draw(off, false);
-    const x0 = svX(it.t + off), x1 = it.kind === 'dia' || it.kind === 'stop' ? x0 + 9 : Math.max(x0 + 10, svX(it.t1 + off));
+    draw(off2, false);
+    const x0 = svX(it.t + off2), x1 = it.kind === 'dia' || it.kind === 'stop' ? x0 + 9 : Math.max(x0 + 10, svX(it.t1 + off2));
     SV.hits.push({ i: it.i, x0: it.kind === 'dia' || it.kind === 'stop' ? x0 - 9 : x0, x1, y0: y + 2, y1: y + SV_LANE - 2 });
   }
   if (B) { c.strokeStyle = '#46d9ff'; c.lineWidth = 1; c.setLineDash([4, 3]); c.strokeRect(Math.min(B.x, B.x1) + 0.5, Math.min(B.y, B.y1) + 0.5, Math.abs(B.x1 - B.x), Math.abs(B.y1 - B.y)); c.setLineDash([]); }
@@ -384,4 +400,5 @@ function svField(ev) {
   SV.el.querySelector('.sv-ev').dataset.k = '';
   SV.sig = '';
 }
-const seqViewState = () => ({ open: SV.open, id: SV.id, zoom: SV.zoom, t0: SV.t0, sel: [...SV.sel], h: SV.h, hits: SV.hits.map(h => Object.assign({}, h)), lanes: SV.lanes.slice(), rect: SV.cv ? [SV.cv.clientWidth, SV.cv.clientHeight] : null, g: SV_G, dom: !!SV.el });
+const seqViewState = () => ({ open: SV.open, id: SV.id, zoom: SV.zoom, t0: SV.t0, sel: [...SV.sel], h: SV.h, hits: SV.hits.map(h => Object.assign({}, h)), lanes: SV.lanes.slice(), rect: SV.cv ? [SV.cv.clientWidth, SV.cv.clientHeight] : null, g: SV_G, dom: !!SV.el,
+  voice: TLS.open && TLS.own && TLS.own.voice ? TLS.own.voice.length : 0 });

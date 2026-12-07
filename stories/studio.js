@@ -26766,8 +26766,13 @@ function svDraw(q, u, U, cw, ch, D, B) {
     if (x >= SV_G) { c.fillStyle = 'rgba(255,180,59,0.9)'; c.fillRect(x - 1, 0, 2, SV_R); c.fillStyle = 'rgba(255,180,59,0.3)'; c.fillRect(x, SV_R, 1, ch - SV_R); }
     c.fillStyle = '#ffb43b'; c.textAlign = 'left'; c.fillText(cp.name, Math.max(SV_G, x) + 4, SV_R - 6);
   }
+  const VO = q.tl && TLS.own && TLS.own.voice && TLS.own.voice.length ? TLS.own.voice : null, off = VO ? 1 : 0;
+  if (VO) {
+    c.fillStyle = 'rgba(169,184,204,0.08)'; c.fillRect(0, SV_R, cw, SV_LANE);
+    c.fillStyle = '#a9b8cc'; c.textAlign = 'left'; c.fillText('Voice (read only)', 8, SV_R + SV_LANE / 2);
+  }
   L.lanes.forEach((id, k) => {
-    const y = SV_R + k * SV_LANE, t = STU.items.get(id);
+    const y = SV_R + (k + off) * SV_LANE, t = STU.items.get(id);
     if (y > ch) return;
     c.fillStyle = k % 2 ? 'rgba(255,255,255,0.025)' : 'rgba(255,255,255,0.05)'; c.fillRect(0, y, cw, SV_LANE);
     c.fillStyle = t || q.tl ? '#e7eef8' : '#ff7a6e'; c.textAlign = 'left';
@@ -26775,8 +26780,15 @@ function svDraw(q, u, U, cw, ch, D, B) {
     c.fillText(fit(nm.length > 20 ? nm.slice(0, 19) + '…' : nm), 8, y + SV_LANE / 2);
   });
   c.save(); c.beginPath(); c.rect(SV_G, SV_R, cw - SV_G, ch - SV_R); c.clip();
+  if (VO) for (const v of VO) {
+    const x0 = svX(v.t), x1 = svX(v.t1), w = Math.max(4, x1 - x0 - 2);
+    if (x0 > cw || x0 + w < SV_G) continue;
+    c.fillStyle = 'rgba(169,184,204,0.3)'; c.fillRect(x0, SV_R + 6, w, SV_LANE - 12);
+    c.fillStyle = '#dfe8f5'; c.textAlign = 'left';
+    if (w > 30) c.fillText(v.words.slice(0, Math.max(1, Math.floor((w - 6) / 7))), x0 + 4, SV_R + SV_LANE / 2);
+  }
   for (const it of L.items) {
-    const moved = D && D.ids.includes(it.i), off = moved ? D.dt : 0, copyGhost = moved && D.alt, y = SV_R + it.lane * SV_LANE, e = it.e, col = svColOf(q, e), sel = SV.sel.has(it.i) || STU.qsel === it.i;
+    const moved = D && D.ids.includes(it.i), off2 = moved ? D.dt : 0, copyGhost = moved && D.alt, y = SV_R + (it.lane + off) * SV_LANE, e = it.e, col = svColOf(q, e), sel = SV.sel.has(it.i) || STU.qsel === it.i;
     const draw = (dt, ghost) => {
       const x0 = svX(it.t + dt), x1 = svX(it.t1 + dt), past = it.t + dt > len;
       c.globalAlpha = (past ? 0.4 : 1) * (ghost ? 0.5 : 1);
@@ -26797,8 +26809,8 @@ function svDraw(q, u, U, cw, ch, D, B) {
       c.globalAlpha = 1;
     };
     if (copyGhost) draw(0, true);
-    draw(off, false);
-    const x0 = svX(it.t + off), x1 = it.kind === 'dia' || it.kind === 'stop' ? x0 + 9 : Math.max(x0 + 10, svX(it.t1 + off));
+    draw(off2, false);
+    const x0 = svX(it.t + off2), x1 = it.kind === 'dia' || it.kind === 'stop' ? x0 + 9 : Math.max(x0 + 10, svX(it.t1 + off2));
     SV.hits.push({ i: it.i, x0: it.kind === 'dia' || it.kind === 'stop' ? x0 - 9 : x0, x1, y0: y + 2, y1: y + SV_LANE - 2 });
   }
   if (B) { c.strokeStyle = '#46d9ff'; c.lineWidth = 1; c.setLineDash([4, 3]); c.strokeRect(Math.min(B.x, B.x1) + 0.5, Math.min(B.y, B.y1) + 0.5, Math.abs(B.x1 - B.x), Math.abs(B.y1 - B.y)); c.setLineDash([]); }
@@ -26835,7 +26847,8 @@ function svField(ev) {
   SV.el.querySelector('.sv-ev').dataset.k = '';
   SV.sig = '';
 }
-const seqViewState = () => ({ open: SV.open, id: SV.id, zoom: SV.zoom, t0: SV.t0, sel: [...SV.sel], h: SV.h, hits: SV.hits.map(h => Object.assign({}, h)), lanes: SV.lanes.slice(), rect: SV.cv ? [SV.cv.clientWidth, SV.cv.clientHeight] : null, g: SV_G, dom: !!SV.el });
+const seqViewState = () => ({ open: SV.open, id: SV.id, zoom: SV.zoom, t0: SV.t0, sel: [...SV.sel], h: SV.h, hits: SV.hits.map(h => Object.assign({}, h)), lanes: SV.lanes.slice(), rect: SV.cv ? [SV.cv.clientWidth, SV.cv.clientHeight] : null, g: SV_G, dom: !!SV.el,
+  voice: TLS.open && TLS.own && TLS.own.voice ? TLS.own.voice.length : 0 });
 const TL_KINDS = {
   show: { f: ['dur'] },
   hide: { f: ['dur'] },
@@ -26893,10 +26906,44 @@ const TL_HIST = 200;
 async function tlOwn(key) {
   const r = await fetch('packages/' + encodeURIComponent(key) + '/main.js?fresh=' + Date.now(), { cache: 'no-store' });
   if (!r.ok) throw new Error('the story\'s main.js could not be read (HTTP ' + r.status + ')');
-  const m = /^const TIMELINE = (\{.*\});$/m.exec(await r.text());
+  const text = await r.text(), m = /^const TIMELINE = (\{.*\});$/m.exec(text);
   if (!m) return null;
   const T = JSON.parse(m[1]);
-  return T && Array.isArray(T.ev) && Array.isArray(T.chapters) && typeof T.fp === 'string' ? T : null;
+  if (!(T && Array.isArray(T.ev) && Array.isArray(T.chapters) && typeof T.fp === 'string')) return null;
+  T.voice = tlVoice(T, text);
+  return T;
+}
+const tlPlain = s => {
+  let o = '';
+  for (let i = 0; i < s.length;) {
+    if (s[i] === '$' && s[i + 1] === '{') { let d = 0, j = i + 1; for (; j < s.length; j++) { if (s[j] === '{') d++; else if (s[j] === '}' && !--d) break; } o += '…'; i = j + 1; } else o += s[i++];
+  }
+  return o.replace(/<[^>]*>/g, ' ').replace(/\\(['"`])/g, '$1').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, '\'')
+    .replace(/&amp;/g, '&').replace(/\s+/g, ' ').replace(/ ([,.;:!?%])/g, '$1').trim();
+};
+function tlSay(text) {
+  const out = new Map(), T = String(text);
+  for (const m of T.matchAll(/<([a-zA-Z][\w-]*)\b([^<>]*?)\sdata-line="([\w.-]+)"([^<>]*)>/g)) {
+    const name = m[3], attrs = m[2] + ' ' + m[4], say = /\sdata-say="([^"]*)"/.exec(' ' + attrs);
+    if (out.has(name) || /\bclass="[^"]*\bcredits\b/.test(attrs)) continue;
+    let w = say ? say[1] : '';
+    if (!say) { const from = m.index + m[0].length, end = T.indexOf('</' + m[1] + '>', from); w = end < 0 ? '' : T.slice(from, end).replace(/<(button|svg|script|style)\b[\s\S]*?<\/\1>/gi, ' '); }
+    w = tlPlain(w);
+    if (/[\p{L}]/u.test(w)) out.set(name, w);
+  }
+  return out;
+}
+function tlVoice(T, text) {
+  const N = T.narration;
+  if (!N || !Array.isArray(N.sync) || N.sync.length < 2) return [];
+  const W = N.sync, E = N.ends || {}, C = T.chapters, say = tlSay(text);
+  const st = r => { for (let i = 1; i < W.length; i++) if (r <= W[i][0]) { const [n0, o0] = W[i - 1], [n1, o1] = W[i]; return o0 + (o1 - o0) * (r - n0) / (n1 - n0); } return W[W.length - 1][1] + (r - W[W.length - 1][0]); };
+  const chOf = t => C.find((c, i) => t >= c.a && (t < c.b || i === C.length - 1)) || C[0];
+  const L = tlNorm(T.ev).ev.filter(e => e.what === 'line' && say.has(e.line)).map(e => ({ t: e.t, line: e.line, words: say.get(e.line), ch: chOf(e.t) }));
+  return L.map((v, i) => {
+    const n = L[i + 1], end = typeof E[v.ch.key] === 'number' ? st(Math.max(0, E[v.ch.key])) : v.ch.b;
+    return { t: v.t, t1: n && n.ch === v.ch ? Math.max(v.t, n.t) : Math.max(v.t + 0.5, end), line: v.line, words: v.words };
+  });
 }
 const tlSig = ev => JSON.stringify(ev);
 const tlDirty = () => TLS.open && TLS.hist[TLS.pos] !== TLS.saved;
@@ -26993,7 +27040,8 @@ const tlLane = on => TL_LANE[on] || (TLS.own && TLS.own.ev.some(e => e.on === on
 const tlWords = e => (e.what === 'cue' ? e.name : e.what === 'line' ? e.line : e.what === 'cam' ? (e.view || 'default') + (e.ease === 'spin' ? ' ↻' : '') : e.what === 'label' ? String(e.html).replace(/<[^>]*>/g, '') : e.what === 'ramp' ? 'ramp ' + e.from + ' → ' + e.to : e.what === 'globe' ? (e.view !== undefined ? e.view : e.ll.slice(0, 3).map(x => Math.round(x * 10) / 10).join(', ')) + (e.way === 'east' ? ' →' : '') : e.what);
 const TL_COL = { show: '#3ee08f', hide: '#ff5a4b', ramp: '#46d9ff', key: '#46d9ff', jump: '#46d9ff', cam: '#4f9dff', globe: '#4f9dff', label: '#ff5ad9', line: '#c9d6e8', cue: '#ffb43b' };
 const tlWant = () => TLS.open && !XR.on && !(GL.renderer && GL.renderer.xr.isPresenting) && !HOST.picking && !VW.open && !GL.gone && !OPT.visit;
-const tlState = () => ({ open: TLS.open, name: TLS.name, key: TLS.key, busy: TLS.busy, note: TLS.note, ev: JSON.parse(JSON.stringify(TLS.ev)), dirty: tlDirty(), pos: TLS.pos, hist: TLS.hist.length, fp: TLS.own ? TLS.own.fp : '', u: TLS.u });
+const tlState = () => ({ open: TLS.open, name: TLS.name, key: TLS.key, busy: TLS.busy, note: TLS.note, ev: JSON.parse(JSON.stringify(TLS.ev)), dirty: tlDirty(), pos: TLS.pos, hist: TLS.hist.length, fp: TLS.own ? TLS.own.fp : '', u: TLS.u,
+  voice: TLS.own && TLS.own.voice ? JSON.parse(JSON.stringify(TLS.own.voice)) : [] });
 const XR = {
   on: false, mode: null, session: null, needRecenter: false, fov: false, fontOK: 0, clear: true,
   head: new THREE.Vector3(), headQ: new THREE.Quaternion(), globeOff: new THREE.Vector3(), size: 1, globeBase: new THREE.Vector3(), camLocal: new THREE.Vector3(0, 0, 5),
@@ -29352,7 +29400,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '0d6bd74689b269c1';
+const STUDIO_BUILD = 'c67b34e32ce3e886';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

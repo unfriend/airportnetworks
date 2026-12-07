@@ -1,4 +1,4 @@
-// The story's one set: the airports story's globe (sets/model.js, made once as the story starts: AM in e2_scene.js),
+// The story's one set: the airports story's globe (sets/model.js, made once as the story starts: AM, below),
 // built by its own buildScene as the hand-written story built it (its globe the shared globe parts', @globe-look, with the
 // story's options, GLOBE), behind the set contract (packages/lbi/src/SPEC.md, "What
 // a set exports"). What that story's frame did to the globe (applyUniforms, updateLight) is done here from this set's
@@ -12,6 +12,18 @@
 //   closures shown); and explore mode's own (never keyed in the story): globe_x (1 in explore mode), globe_iso (the
 //   community shown alone), globe_sel (the airport picked), globe_selp (its routes' glow).
 // Radius 1, centred on the origin, y up, lon 0 towards +x, lon 90 E towards -z (as in the hand-written story).
+
+// the globe's options (the shared globe parts, tools/engine/SPEC.md, "The globe parts"): the defaults are this story's look;
+// its explore mode opens on [lat 26, lon -55, 3.5 above the surface] (where the hand-written story opened it). Here among
+// the sets, not in engine/e2_scene.js, so the set harness draws the set by itself (tools/engine/shot.mjs airports globe);
+// globeOptions is a function, there before its part's line in the program
+const GLOBE = globeOptions({ explore: [26, -55, 3.5, 0, 0] });
+// the airports story's globe, made once as the story starts (sets/model.js, wrapped by build.mjs as AIRPORTS_GLOBE): its
+// network and maths now, its scene when the set is built (below). Its own renderer is never made: the engine's is the one
+// (buildScene), and the globe's scene goes into the set's group. (Its renderer stands in for the engine's, which owns the
+// canvas: the globe asks it only how big a land texture the graphics card takes, when the set is built)
+const AM = AIRPORTS_GLOBE({ makeRenderer: () => ({ xr: {}, setPixelRatio() {}, capabilities: GL.renderer.capabilities }), globe: GLOBE });
+
 SETS.globe = function (K) {
   const { THREE, clamp } = K;
   const set = K.newSet('globe');

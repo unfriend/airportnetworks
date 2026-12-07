@@ -14,6 +14,22 @@
     { "key": "outro", "name": "Recap", "a": 202, "b": 216 }
   ],
   "start": { "globe_a": 1 },
+  "narration": {
+    "about": "Network theory's narration, its human recording (packages/airports/audio/narration.mp3): sync, [time in the recording, story time] pairs, by which the story's animation is stretched or squeezed between them so each cue lands on the matching sentence (London Heathrow to New York JFK at 0:46, Amsterdam at 1:06, Ushuaia to Tiksi from 1:51, Anchorage at 2:38); ends, where each chapter's voice ends in the recording (seconds; measured with ffmpeg's silencedetect at -38 dB, plus 0.1 s: the end of the words, not of the chapter, which can come earlier), so a slideshow stop lets the voice finish before the story waits (slideVoice): betweenness's words end before its stop and the recap has none. Never written by tools/voice/narrate.mjs (the recording is a person's): measure again and edit here if you re-record. The shared part tlNarration makes them the story's NARRATION_SYNC and NARRATION_ENDS (tools/engine/SPEC.md, \"The narration as data\").",
+    "sync": [
+      [0, 0], [4, 3.6],
+      [16.8, 11], [18, 12.2], [30, 18.5],
+      [38.8, 26], [40, 27.2], [46, 29.6], [50, 36], [56, 41],
+      [61.8, 48], [63, 49.2], [66, 51], [74, 57.2],
+      [77.8, 68], [79, 69.2], [95, 74.4],
+      [104.8, 86], [106, 87.2], [111, 90], [121, 107.6], [122, 109.4],
+      [137.8, 116], [139, 117.2], [145, 122], [150, 128.6], [158, 134.8],
+      [166.8, 142], [168, 143.2],
+      [179.8, 166], [181, 167.2], [189, 172], [197, 176], [203, 184], [210, 196], [213, 197.2],
+      [220, 204.6], [231.4, 216]
+    ],
+    "ends": { "title": 17.15, "nodes": 39.3, "edges": 62.25, "degree": 77.7, "hubs": 105.6, "paths": 137.4, "communities": 180.55, "robustness": 219.3 }
+  },
   "ev": [
     { "t": 0, "on": "camera", "what": "globe", "ll": [20, -48, 3.6], "note": "the globe, the Atlantic" },
     { "t": 0.2, "on": "sound", "what": "cue", "name": "rise", "opt": { "dur": 2.5, "gain": 0.5 }, "note": "the globe appears" },

@@ -10,13 +10,15 @@
 // does) is read in each, and every stretch takes the reading time of its longer text.
 // Usage: serve the folder, then node tools/pace.mjs http://127.0.0.1:8123/ [--write] [story keys]
 //   prints the tables; --write puts them into the sources (packages/<story>/src/engine/e3_story.js: every story since
-//   December 2026, airports, proteins and spatial among them; never a built main.js) and rebuilds the stories. Run it again after a story's text
+//   December 2026, airports, proteins and spatial among them; never a built main.js; a story whose src/timeline.json holds
+//   its narration, as data there: tools/engine/SPEC.md, "The narration as data") and rebuilds the stories. Run it again after a story's text
 //   changes, then update the lengths (len in stories/list.js, the chapter times in
 //   docs/narration-timings.txt), bump VERSION in sw.js and regenerate docs/narration.md (tools/narration.mjs).
 // PLAYWRIGHT_MODULE and CHROMIUM_PATH as in smoke.mjs.
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { stories } from './stories.mjs';
+import { read as readTimeline, narrationWrite } from './engine/timeline.mjs';
 const args = process.argv.slice(2), write = args.includes('--write');
 const base = args.find(a => /^https?:/.test(a)) || 'http://127.0.0.1:8123/';
 const only = args.filter(a => !a.startsWith('-') && !/^https?:/.test(a));
@@ -35,6 +37,9 @@ const list = (await page.evaluate(() => HOST.stories().map(s => s.key)))   // bo
 const STORIES = stories(), storyAt = k => STORIES.get(k) || { narration: () => `packages/${k}/audio/narration.mp3`, src: null, file: `packages/${k}/main.js` };
 const fileOf = k => storyAt(k).narration();
 const srcOf = k => storyAt(k).src && fs.existsSync(`${storyAt(k).src}/engine/e3_story.js`) ? `${storyAt(k).src}/engine/e3_story.js` : storyAt(k).file;
+// (a story whose src/timeline.json holds its narration: its table goes there as data, the narration's sync; tools/engine/SPEC.md,
+// "The narration as data")
+const dataOf = k => { const d = storyAt(k).src, r = d && readTimeline(d); return r && r.data.narration ? d : null; };
 const r1 = x => Math.round(x * 10) / 10, r2 = x => Math.round(x * 100) / 100;
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; // as the timeline shows it
 const out = [];
@@ -143,7 +148,12 @@ for (const key of list) {
   const fades = [...words].filter(([, w]) => w).map(([s]) => [nT(s + 0.6 * FADE) - nT(s), s]).sort((a, b) => a[0] - b[0]);
   const fm = fades[fades.length >> 1][0], fw = fades.slice(-3).reverse().map(([f, s]) => `${f.toFixed(1)} s at ${mmss(nT(s))}`).join(', ');
   console.log(`\n// ${key}: ${total} words, ${mmss(oldEnd)} -> ${mmss(newEnd)} (${info.oldRate.toFixed(2)} -> ${info.newRate.toFixed(2)} words a second; stretches read at ${rate.toFixed(2)})\n// lines readable after ${fm.toFixed(1)} s (median); slowest ${fw}\n${table}`);
-  if (write) {
+  if (write && dataOf(key)) {
+    narrationWrite(dataOf(key), knots);
+    if (storyAt(key).build) execFileSync(process.execPath, [storyAt(key).build], { stdio: 'inherit' });
+    if (storyAt(key).pkg) execFileSync(process.execPath, ['tools/packages/scan.mjs'], { stdio: 'inherit' });
+    console.log('wrote', `${dataOf(key)}/timeline.json (its narration's sync)`);
+  } else if (write) {
     const f = srcOf(key), src = fs.readFileSync(f, 'utf8'), re = /const NARRATION_SYNC = \[\n[\s\S]*?\n\];/;
     if (!re.test(src)) throw new Error(`${f}: no NARRATION_SYNC table found`);
     fs.writeFileSync(f, src.replace(re, table));

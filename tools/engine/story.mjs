@@ -56,7 +56,7 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   buildDefaults: 'SET_ORDER', keepCamera: 'SET_ORDER',
   attachSuggest: ['matches', 'searchItem'], drawKeyboard: ['matches', 'searchItem', 'KROWS', 'xrPickSuggestion'], xrPickSuggestion: ['searchItem', 'searchPick'],
   // (slice P1-9, step 16: the timeline as data)
-  tlChapters: 'TIMELINE', tlBuild: 'TIMELINE', tlRun: 'TIMELINE', tlApply: 'TIMELINE',
+  tlChapters: 'TIMELINE', tlBuild: 'TIMELINE', tlRun: 'TIMELINE', tlApply: 'TIMELINE', tlNarration: 'TIMELINE',
   // (step 19: the globe parts read the story's options, const GLOBE = globeOptions({ ... }))
   ...Object.fromEntries(['globePose', 'applyCamera~2', 'globeToView', 'globeFromView', 'globeSetCam', 'orbit~2', 'orbitStep~2', 'orbitZoom', 'orbitDrag',
     'collabSetView~3', 'flyTo~2', 'globeXR'].map(n => [n, 'GLOBE'])) };
@@ -141,6 +141,9 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // (airports on the template, 7 December 2026: the row kinds' parts, the footer described once; 320 with the globe parts)
   Object.fromEntries(ROW_PARTS.map(n => [n, 320])));
 const fail = m => { console.log(m); process.exit(1); };
+// (the airports pilot, 7 December 2026: the narration's timing as data, the part tlNarration, which reads the timeline file's
+// narration; 321 if its release is 321)
+PART_FLOOR.tlNarration = 321;
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
   const pkg = path.join(src, '..');
@@ -671,6 +674,11 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
     if (sf.out.length) fail(`packages/${key}: src/timeline.json:\n${sf.out.map(m => '  ' + m).join('\n')}`);
     for (const w of sf.warn) console.log(`warning: packages/${key}: src/timeline.json: ${w}`);
   }
+  // (the narration as data: a file that holds the narration's timing is read by the part tlNarration, which needs it; the
+  // one without the other is a story that plays the wrong timing, or none)
+  const takesNarr = /^\/\/#use .*\btlNarration\b/m.test(own), hasNarr = !!(tl && tl.data.narration);
+  if (hasNarr && !takesNarr) fail(`packages/${key}: src/timeline.json holds the narration's timing, but the story does not take it: write //#use tlNarration in engine/e3_story.js in place of its NARRATION_SYNC and NARRATION_ENDS (tools/engine/SPEC.md, "The narration as data")`);
+  if (takesNarr && !hasNarr) fail(`packages/${key}: main.js names tlNarration, which reads the timeline file's narration, but src/timeline.json holds none: write its "narration": { "sync": [...], "ends": { ... } } (tools/engine/SPEC.md, "The narration as data")`);
   const dup = dupes(src, sets, files, kit);
   if (dup.length) fail(`packages/${key}: a name is declared at top level more than once in the program (the later one would win, or lose, silently):\n${dup.map(d => '  ' + d).join('\n')}`);
   const nc = compiles(full);
