@@ -356,6 +356,9 @@ initKeys initPlay`), pinned in `test-groups.mjs`.
   reads the shared `smin`: the own `harness.html` of lbi, micro, nmd, the ovary, pet, endo and topo did (deleted on 7
   December 2026); dive's and zoom's still do (their `build.mjs --harness` bundle, which dive's `test-dive.mjs` runs too:
   *smin is not defined*). `perp`'s copies use the set's own `v3`; the part reads `K.v3`.
+  The copies stay; new ones are refused (the owner, 7 December 2026: "ok for the smin smax etc things as long as we use
+  them from now on"): the build fails on a story's own `smin`, `smax` or `perp` beyond the count each story held that day
+  (`HELPER_COPIES` and `helperCopies` in `story.mjs`).
 
 ### Found repeated, not moved
 

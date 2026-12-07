@@ -448,6 +448,9 @@ dispose writes the whole returned object itself (the flock, the robots, crowds).
 in the default `e7_app.js`: to change one, take your own copy (section 2, "Your own engine file"). A set's small helpers
 `smin`, `smax` and `perp` are parts of `e1_head` too: add them to its `//#use` line in your own copy (`...
 d_smooth_clamp smin smax`); the shared set harness (section 10) has them, a story's own old `harness.html` does not.
+Never write your own copy: since 7 December 2026 the build fails on a `smin`, `smax` or `perp` a story declares itself
+beyond the copies the older stories already held (`HELPER_COPIES` in `tools/engine/story.mjs`); a different function
+that happens to be called `perp` takes another name.
 
 ## 5. Explore mode
 
