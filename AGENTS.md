@@ -17,7 +17,7 @@ and its authors: `docs/agents/stories.md` and `docs/data-and-permissions.md`.
 
 | Key | Title | `main.js` | Notes |
 | --- | --- | --- | --- |
-| `airports` | Network theory | built | its globe (`src/sets/model.js`) is pasted by pass and the exposome at build time; on the framework since step 18 (its timeline `src/timeline.json`, the shared search and keyboard; its own camera, panes and state) |
+| `airports` | Network theory | built | on the template since v320: the shared globe parts (its look, camera, labels and legend; pass and the exposome take the same globe), `PANES`, `XDEF` and the shared keys; its timeline `src/timeline.json`; its routes and maths stay `src/sets/model.js` |
 | `lbi` | LBI Network Medicine tour | built | its `sets/body.js`, `tissue.js`, `web.js` are read by other stories |
 | `nmd` | Rare muscle diseases | built | the authors' data stays out of the repository; endo reads `motor.js`, `data.js` |
 | `endo` | Disease endotypes | built | reads nmd |
@@ -166,6 +166,10 @@ file gets at most a line per feature, and only when an agent needs it before it 
   build records the state's shape in `src/shape.json` and refuses a change without a new `COLLAB_V`; hello, soil and the
   template use them (`tools/engine/SPEC.md`, "Panes and state described once"; `tools/packages/AUTHORING.md` 5 and 6).
 - The timeline as data (v312, step 16): a story's chapters and timed changes in `src/timeline.json` (pasted as `TIMELINE`, the parts `TL_KINDS` ... `tlApply` in `tools/engine/e3_story.js`), a copy's Timing edited in the studio's lane view on a page, and `node tools/engine/bake.mjs <key>` writing a copy's timing back; only hello yet (`tools/engine/SPEC.md`; `tools/packages/AUTHORING.md` 4).
+- Globe stories (v320): the shared globe parts in `tools/engine` (`globeOptions`, `globeSet`, the groups `@globe-look`, `@globe`,
+  `@globecam`, `@globe-orbit`; a globe camera whose views are timeline `globe` events; labels on a set's point; `legendHTML`),
+  new shared pane rows (`list`, `seg`, `big`, `plot`, `ends`), all from shell 320 (`tools/engine/SPEC.md`, "The globe parts";
+  `tools/packages/AUTHORING.md` 13; the starter `tools/packages/template-globe/`; the test `tools/engine/test-globe.mjs`).
 - Takes (`takes.js`, `HOST.takes`, v304): developer mode records your head, hands and voice in a headset into a story's copy on
   the relay, with a live mirror while recording; every device playing the copy plays them as the room's mannequin
   (`shell.md`, "Takes: record and play"; smoke block `takes`, which needs ffmpeg and ffprobe).
