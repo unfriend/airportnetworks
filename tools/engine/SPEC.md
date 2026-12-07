@@ -208,7 +208,7 @@ and every older shell that opens the stories never see a group, and `node tools/
 | --- | --- | --- | --- | --- |
 | `@xr-core` | `e5_xr` | 93 | the headset: the session, placing, labels, pointing, the grip, the sticks, the panels' frame | cellstress, crowds, hello; ppicell `-xrSceneHit`, zoom `-xrCap` (their own) |
 | `@xr-home` | `e5_xr` | 20 | the shell's Stories screen and the sticks on a carried scene or panel (v270) | the 19 stories not on `@xr` (one line each, in place of the 20 names) |
-| `@xr` | `e5_xr` | 113 | `@xr-core`, the comment line `// the shell's Stories screen ... (v270)`, `@xr-home`: the nine stories' list | micro, mutation, ovary, qubits, soil, topo; `defaults/e5_xr.js` |
+| `@xr` | `e5_xr` | 113 | `@xr-core`, the comment line `// the shell's Stories screen ... (v270)`, `@xr-home`: the nine stories' list | `defaults/e5_xr.js`, which micro, mutation, ovary, qubits, soil and topo take (their own copies deleted 7 December 2026) |
 | `@xr-on` | `e5_xr` | 114 | `@xr` with `xrOn` straight after `xrZoom` (what a story hears of the headset) | none: airports, proteins and spatial hold this list, but with their own code between its lines and wrapped otherwise |
 | `@panel` | `e6_panels` | 21 | a panel's drawing, painting and fades, the main panel's signature (`sigMain`) | every story; airports, proteins and spatial `-sigMain` |
 | `@audio` | `e7_app` | 26 | the narration's sync, the slideshow, the sound effects | every story but dive (its own lines between them); airports, proteins and spatial `-sfxPos`, zoom `-slideDOM` (their own) |

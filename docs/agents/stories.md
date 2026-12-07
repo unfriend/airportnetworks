@@ -187,7 +187,7 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   stands between its lines), `@panel` (`e6_panels`, 21) and `@audio` (`e7_app`, 26); `node tools/engine/groups.mjs`
   lists who names each. A story with no `e1_head.js`, `e2_scene.js`, `e5_xr.js`, `e6_panels.js` or `e7_app.js` takes the
   file of that name in `tools/engine/defaults/` (today only `e5_xr.js`: `//#use @xr`, which micro, mutation, ovary,
-  qubits, soil and topo hold byte for byte; their files may go). Every build refuses a name declared at top level twice
+  qubits, soil and topo take: their own copies were deleted on 7 December 2026, the owner's word). Every build refuses a name declared at top level twice
   (a part taken and the story's own, a part taken twice, a variant beside a group's part, or twice by the story's own
   text), naming each place and the way out (`-name` on the group's line): the studio's guard, counting the depth of
   braces. Test: `node tools/engine/test-groups.mjs`.
