@@ -384,13 +384,27 @@ const NETK = (() => {
   // what stays joined once the nodes skip names are taken out (skip[i] truthy; none: skip null), all n nodes still counted:
   // { pairs (the share of the n (n - 1) ordered pairs of nodes some path still joins), lcc (the largest part's share of the
   // n nodes), lost (the links with an end taken out, each once: a graph csr() made, which holds a link in both its ends'
-  // rows and a loop once), parts (how many parts are left) }. (The airports story's robustness: its connectivity)
+  // rows and a loop once), parts (how many parts are left) }. (The airports story's robustness: its connectivity, asked 186
+  // times when its Closures tab first shows and once a step of its slider: so a union of parts over each link once, from
+  // its lower end's row, which reads half the entries components() would)
   function joined(G, skip) {
-    const n = G.n, c = components(G, { skip });
-    let pairs = 0, big = 0, lost = 0;
-    for (const s of c.sizes) { pairs += s * (s - 1); if (s > big) big = s; }
-    if (skip) for (let u = 0; u < n; u++) if (skip[u]) for (let k = G.ro[u], e = G.ro[u + 1]; k < e; k++) { const v = G.rn[k]; if (!skip[v] || v >= u) lost++; }
-    return { pairs: pairs / (n * (n - 1)), lcc: big / n, lost, parts: c.count };
+    const n = G.n, up = new Int32Array(n), size = new Int32Array(n).fill(1);
+    for (let i = 0; i < n; i++) up[i] = i;
+    let lost = 0;
+    for (let u = 0; u < n; u++) for (let k = G.ro[u], e = G.ro[u + 1]; k < e; k++) {
+      const v = G.rn[k];
+      if (v < u) continue;
+      if (skip && (skip[u] || skip[v])) { lost++; continue; }
+      let a = u, b = v;
+      while (up[a] !== a) { up[a] = up[up[a]]; a = up[a]; }
+      while (up[b] !== b) { up[b] = up[up[b]]; b = up[b]; }
+      if (a === b) continue;
+      if (size[a] < size[b]) { const t = a; a = b; b = t; }
+      up[b] = a; size[a] += size[b];
+    }
+    let pairs = 0, big = 0, parts = 0;
+    for (let i = 0; i < n; i++) if (up[i] === i && !(skip && skip[i])) { parts++; pairs += size[i] * (size[i] - 1); if (size[i] > big) big = size[i]; }
+    return { pairs: pairs / (n * (n - 1)), lcc: big / n, lost, parts };
   }
   // the links strongest first (weights w, higher stronger; NaN last; ties by index): all of them, a permutation
   function order(w, m) {
