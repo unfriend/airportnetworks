@@ -11,7 +11,9 @@
 // for another, linked nodes nearer than others, no layout refused above 50,000 nodes in words), the rows past the limits
 // cut and counted; then a small dataset with real picture files (gen.mjs, makeDataset: 600 nodes, no layout, 3 pictures
 // missing, 2 files that are no picture, 4 links naming unknown ids) converted by tools/nets/convert.mjs from its folder and
-// from a ZIP of it (the same files, byte for byte), and in headless Chromium by the studio's own code (makeNETC with NETK
+// from a ZIP of it (the same files, byte for byte), with --cache (a run stopped by --seconds said; from nothing, half the
+// cache and all of it the same files; a picture changed under its own name read again; --cache inside the repository
+// refused for a dataset outside it), and in headless Chromium by the studio's own code (makeNETC with NETK
 // and fflate, convertDataset) from the folder's files and from the ZIP: every file the same as Node's (the pack byte for
 // byte, so the layout too), the missing, unreadable and unknown counted and named, not fatal; the page read back with the
 // shipped transcoder, each thumbnail within a stated tolerance of its picture's middle square; every bundle's picture read
@@ -245,6 +247,26 @@ else {
   // from the ZIP: the same files, byte for byte
   const R2 = await nodeRun(ZIP, OUTZ), fa = folderFiles(OUT), fb = folderFiles(OUTZ);
   ok(R2 && fa.join() === fb.join() && fa.every(f => fs.readFileSync(path.join(OUT, f)).equals(fs.readFileSync(path.join(OUTZ, f)))), 'from a ZIP of the folder (inside a folder of its own, tables deflated, pictures stored and deflated): the same files, byte for byte', fb.join());
+  // --cache and --seconds (the meme set made in steps): a run stopped at once, said; then with the cache from nothing, with
+  // half of it (the pictures' answers copied into another cache folder) and with all of it: each the same files as the
+  // plain run, byte for byte, the cache's answers counted; a picture changed under its own name is read again
+  const CA = path.join(DIR, 'cache-a'), CB = path.join(DIR, 'cache-b'), same = d => { const f = folderFiles(d); return f.join() === fa.join() && f.every(x => fs.readFileSync(path.join(OUT, x)).equals(fs.readFileSync(path.join(d, x)))); };
+  const S0 = await convertPath(DS, path.join(DIR, 'node-stop'), { quiet: true, cache: CA, seconds: 0.001 });
+  const C1 = await convertPath(DS, path.join(DIR, 'node-c1'), { quiet: true, cache: CA });
+  const picsA = folderFiles(path.join(CA, 'pic'));
+  picsA.forEach((f, k) => { if (k % 2 === 0) { fs.mkdirSync(path.dirname(path.join(CB, 'pic', f)), { recursive: true }); fs.copyFileSync(path.join(CA, 'pic', f), path.join(CB, 'pic', f)); } });
+  const C2 = await convertPath(DS, path.join(DIR, 'node-c2'), { quiet: true, cache: CB }), C3 = await convertPath(DS, path.join(DIR, 'node-c3'), { quiet: true, cache: CA });
+  ok(S0 && S0.stopped && C1.cached.pictures === 0 && picsA.length === 595 && C2.cached.pictures === 298 && C3.cached.pictures === 595 && C3.cached.pages === 1 && ['node-c1', 'node-c2', 'node-c3'].every(d => same(path.join(DIR, d))),
+    '--cache: a run stopped by --seconds says so; from nothing, from half the cache and from all of it the same files as one plain run, byte for byte', JSON.stringify([S0 && S0.stopped, C1.cached, picsA.length, C2.cached, C3.cached]));
+  const DS2 = path.join(DIR, 'ds-changed'), pics2 = folderFiles(DS).filter(f => f.endsWith('.png'));
+  for (const f of folderFiles(DS)) { fs.mkdirSync(path.dirname(path.join(DS2, f)), { recursive: true }); fs.copyFileSync(path.join(DS, f), path.join(DS2, f)); }
+  const pa = pics2.find(f => D.ids.some((id, i) => f === `img/${id}.png` && !D.broken.includes(i) && !D.missing.includes(i)));
+  fs.appendFileSync(path.join(DS2, pa), Buffer.from('more'));   // (new bytes under its name: still the same picture, as bytes after a PNG's end are)
+  const C4 = await convertPath(DS2, path.join(DIR, 'node-c4'), { quiet: true, cache: CA });
+  ok(C4.cached.pictures === 594, 'the cache keyed by a picture\'s bytes: one changed under its own name is read again, the rest come from the cache', JSON.stringify(C4.cached));
+  // (a dataset from outside the repository: --cache or --out inside it refused, nothing made there)
+  const g = spawnSync(process.execPath, [path.join(HERE, 'convert.mjs'), DS, '--out', path.join(DIR, 'node-g'), '--cache', path.join(ROOT, 'zz-netconv-cache')], { encoding: 'utf8' });
+  ok(g.status === 2 && /--cache .* lies inside the repository/.test(g.stdout) && !fs.existsSync(path.join(ROOT, 'zz-netconv-cache')), '--cache inside the repository refused for a dataset outside it, nothing made', JSON.stringify([g.status, g.stdout.slice(0, 200)]));
   // each thumbnail within the tolerance of its picture's middle square (box-averaged here), read back with the transcoder
   const T = await transcode(fs.readFileSync(path.join(OUT, 'pages', 'page-00.bin')), FORMAT.RGBA, 1), L0 = T.levels[0], px = 64, cols = 4096 / px;
   const errs = [], means = [];

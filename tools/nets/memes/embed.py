@@ -3,13 +3,16 @@
 # untrusted files: nothing is imported from the folder they are in):
 #
 #   ~/memes/venv/bin/python -I tools/nets/memes/embed.py embed --images <imagesSmall.zip | folder> [--images ...]
-#       --out <base> [--model openai/clip-vit-base-patch32] [--batch 32] [--threads 2] [--seconds 540]
+#       --out <base> [--model openai/clip-vit-base-patch32] [--revision <commit>] [--batch 32] [--threads 2] [--seconds 540]
 #     Each picture's fingerprint: CLIP ViT-B/32's image embedding (512 numbers, open weights from Hugging Face), run on
-#     the CPU. Writes <base>.f32 (raw little-endian float32, one row a picture, each of length 1) and <base>.ids.txt
-#     (the picture's KYM id, one a line): the form tools/nets/memes/looks.mjs reads. Resumable: a run adds the pictures
-#     not yet in the file and stops cleanly after --seconds (so a long run is several short ones); the pictures in the
-#     order of their ids (one that could not be read is tried again by the next run, and then comes last). A picture cut
-#     short (a truncated JPEG) is read as far as it goes, as a browser shows it.
+#     the CPU. Writes <base>.f32 (raw little-endian float32, one row a picture, each of length 1), <base>.ids.txt (the
+#     picture's KYM id, one a line): the form tools/nets/memes/looks.mjs reads; and <base>.model.txt (the model, its
+#     revision and its width). The model is taken at a fixed revision (REVISION, the one of 7 December 2026), so a later
+#     change on Hugging Face never changes the numbers; its width is the model's own (projection_dim). Resumable: a run adds
+#     the pictures not yet in the file and stops cleanly after --seconds (so a long run is several short ones), and refuses
+#     to go on a file made with another model or revision; the pictures in the order of their ids (one that could not be
+#     read is tried again by the next run, and then comes last). A picture cut short (a truncated JPEG) is read as far as it
+#     goes, as a browser shows it.
 #
 #   ~/memes/venv/bin/python -I tools/nets/memes/embed.py umap --in <base.f32 | rows.txt> --out <base>
 #       [--metric cosine] [--neighbors 15] [--min-dist 0.1] [--seed 1] [--threads 2]
@@ -17,9 +20,10 @@
 #     rows, one a line: its key, then col:weight pairs split by spaces (the tag vectors). Writes <base>.f32 (3 numbers a
 #     row) and <base>.ids.txt, in the input's order. The seed makes it repeatable (and single-threaded, as UMAP is then).
 #
-#   ~/memes/venv/bin/python -I tools/nets/memes/embed.py near --main <base> --extra <base> --out <file.txt> [--k 5]
-#     Each extra row's k nearest main rows by cosine (fingerprints, both .f32 with .ids.txt): one line a row, its key,
-#     then key:score pairs, nearest first.
+#   ~/memes/venv/bin/python -I tools/nets/memes/embed.py near --main <main.f32> --extra <extra.f32> --out <file.txt> [--k 5]
+#     Each extra row's k nearest main rows by cosine (fingerprints, both .f32 with their .ids.txt beside them; a name given
+#     without .f32 is read as <name>.f32): one line a row, its key, then key:score pairs, nearest first. No extra or no
+#     main row: an empty file.
 #
 # Which picture: the small one (imagesSmall, 200 x 200), for every entry: it exists for all 29,612 (the full one for only
 # 15,578), so the main and the extra sets are measured alike; it is KYM's square crop of the picture's middle, which is
@@ -28,6 +32,8 @@
 import argparse, io, os, sys, time, zipfile, re
 
 PIC_RE = re.compile(r'(?:^|/)(\d+)\.(?:jpe?g|png|gif|webp)$', re.I)
+MODEL = 'openai/clip-vit-base-patch32'
+REVISION = '3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268'   # (the model's main on Hugging Face, 7 December 2026)
 MEAN = (0.48145466, 0.4578275, 0.40821073)   # CLIP's own normalisation (its image processor's numbers)
 STD = (0.26862954, 0.26130258, 0.27577711)
 
@@ -79,16 +85,32 @@ def cmd_embed(o):
     import numpy as np
     import torch
     from PIL import Image, ImageFile
-    from transformers import CLIPModel
+    from transformers import CLIPModel, AutoConfig
     ImageFile.LOAD_TRUNCATED_IMAGES = True   # (a picture cut short read as far as it goes, the rest grey)
     torch.set_num_threads(o.threads)
     t0 = time.time()
     base = o.out
-    f32, ids_f = base + '.f32', base + '.ids.txt'
+    o.revision = o.revision or (REVISION if o.model == MODEL else 'main')
+    if o.revision == 'main':
+        say(f'{o.model} at main: no fixed revision (--revision <commit> fixes it), so a later change there changes the numbers')
+    f32, ids_f, model_f = base + '.f32', base + '.ids.txt', base + '.model.txt'
+    os.makedirs(os.path.dirname(os.path.abspath(base)), exist_ok=True)
+    # (the model's width from its own configuration, without its weights)
+    dim = getattr(AutoConfig.from_pretrained(o.model, revision=o.revision), 'projection_dim', None)
+    if not dim:
+        sys.exit(f'{o.model}: no projection_dim in its configuration (not a CLIP model?)')
+    made = f'{o.model} {o.revision} {dim}'
     done = []
     if os.path.exists(ids_f):
         done = [int(x) for x in open(ids_f).read().split()]
-    dim = 512
+    # (a file made with another model, revision or width is never added to: its rows would not be alike)
+    if os.path.exists(model_f):
+        was = open(model_f).read().strip()
+        if was != made:
+            sys.exit(f'{f32} was made with {was}, not {made}: give another --out, or the same --model and --revision')
+    elif done:
+        say(f'{model_f}: none (a file of an earlier run): its {len(done)} rows taken as made with {made}')
+    open(model_f, 'w').write(made + '\n')
     # (a run cut between writing a batch's numbers and its ids: the numbers past the ids cut back)
     if os.path.exists(f32) and os.path.getsize(f32) != len(done) * dim * 4:
         say(f'{f32}: {os.path.getsize(f32) // (dim * 4)} rows but {len(done)} ids: cut back to the ids')
@@ -99,8 +121,8 @@ def cmd_embed(o):
     say(f'{len(have)} pictures done, {len(todo)} to do')
     if not todo:
         return
-    model = CLIPModel.from_pretrained(o.model).eval()
-    say(f'the model {o.model} loaded in {time.time() - t0:.1f} s ({o.threads} threads)')
+    model = CLIPModel.from_pretrained(o.model, revision=o.revision).eval()
+    say(f'the model {o.model} at {o.revision[:12]} loaded in {time.time() - t0:.1f} s ({o.threads} threads)')
     fv, fi = open(f32, 'ab'), open(ids_f, 'a')
     n, bad, t1 = 0, [], time.time()
     try:
@@ -135,9 +157,13 @@ def cmd_embed(o):
 
 
 def read_rows(p, np):
+    if not p.endswith('.f32') and os.path.exists(p + '.f32'):
+        p += '.f32'   # (a base given: its .f32)
     if p.endswith('.f32'):
         keys = open(p[:-4] + '.ids.txt').read().split()
         v = np.fromfile(p, dtype='<f4')
+        if not keys:
+            return keys, v.reshape(0, max(1, v.size))
         return keys, v.reshape(len(keys), -1)
     import scipy.sparse as sp
     keys, rows, cols, vals = [], [], [], []
@@ -173,6 +199,10 @@ def cmd_near(o):
     t0 = time.time()
     km, M = read_rows(o.main, np)
     ke, X = read_rows(o.extra, np)
+    if not km or not ke:
+        open(o.out, 'w').close()
+        say(f'{len(ke)} extra rows, {len(km)} main rows: nothing to be near; {o.out} empty')
+        return
     M = M / np.maximum(1e-9, np.linalg.norm(M, axis=1, keepdims=True)); X = X / np.maximum(1e-9, np.linalg.norm(X, axis=1, keepdims=True))
     with open(o.out, 'w') as f:
         for a in range(0, len(ke), 1024):
@@ -187,11 +217,11 @@ if __name__ == '__main__':
     A = argparse.ArgumentParser(description='the meme set\'s picture fingerprints and maps (tools/nets/SPEC.md, "The meme set")')
     S = A.add_subparsers(dest='cmd', required=True)
     e = S.add_parser('embed'); e.add_argument('--images', action='append', required=True); e.add_argument('--out', required=True)
-    e.add_argument('--model', default='openai/clip-vit-base-patch32'); e.add_argument('--batch', type=int, default=32)
+    e.add_argument('--model', default=MODEL); e.add_argument('--revision', default=None); e.add_argument('--batch', type=int, default=32)
     e.add_argument('--threads', type=int, default=2); e.add_argument('--seconds', type=float, default=540)
     u = S.add_parser('umap'); u.add_argument('--in', dest='inp', required=True); u.add_argument('--out', required=True)
     u.add_argument('--metric', default='cosine'); u.add_argument('--neighbors', type=int, default=15); u.add_argument('--min-dist', dest='min_dist', type=float, default=0.1)
     u.add_argument('--seed', type=int, default=1); u.add_argument('--threads', type=int, default=2)
-    nr = S.add_parser('near'); nr.add_argument('--main', required=True); nr.add_argument('--extra', required=True); nr.add_argument('--out', required=True); nr.add_argument('--k', type=int, default=5)
+    nr = S.add_parser('near'); nr.add_argument('--main', required=True, help='<main.f32>'); nr.add_argument('--extra', required=True, help='<extra.f32>'); nr.add_argument('--out', required=True); nr.add_argument('--k', type=int, default=5)
     o = A.parse_args()
     {'embed': cmd_embed, 'umap': cmd_umap, 'near': cmd_near}[o.cmd](o)

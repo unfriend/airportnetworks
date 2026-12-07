@@ -10,6 +10,9 @@
 // never goes into it, nor into the main checkout when this one is a git worktree); --copy-images also writes each entry's
 // picture as img/<id>.<ext> (the large one where both are given, but the small one where the large one is a JPEG no browser
 // draws whole: cut short, or over the converter's 50 megapixels), so the folder is a dataset tools/nets/convert.mjs takes.
+// A link to an older address of an entry (a hub's old folder, /memes/twitter for /memes/sites/twitter; a slug spelt with or
+// without an apostrophe's s; a --N twin) is read as the entry it names; a meme no list entry or page holds, named only by a
+// link, is kept as a node of its own (the report counts both). An origin that names the entry itself makes no link.
 // --not-types keeps entries the type rule names as memes (the owner's call; the report gives each type's evidence).
 // --later names pages fetched after the scrape (part 2: the 7 most viewed entries, whose pages the scrape lacks, fetched
 // on 7 December 2026 in today's markup): an entry's later page is read and its scrape's page left out, which the report
@@ -20,12 +23,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sourceFrom } from '../convert.mjs';
+import { sourceFrom, insideRepo } from '../convert.mjs';
 import { NETK } from '../netk.mjs';
 import { parsePage, normLink } from './page.mjs';
 import { tagLinks, shared, userTagRules, compareLinks } from './tags.mjs';
 import { readEmbeddings, nearestThreads, keyId } from './looks.mjs';
-const SELF = fileURLToPath(import.meta.url), REPO = path.resolve(path.dirname(SELF), '..', '..', '..');
+const SELF = fileURLToPath(import.meta.url);
 
 export const KYM = 'https://knowyourmeme.com/memes/';
 // the nodes' kinds (kind_c) and their colours (a node without a picture is drawn in its colour)
@@ -207,12 +210,56 @@ export async function build(o = {}) {
   say(`the pages: ${R.pages.read} read, ${R.pages.failed.length} failed`);
   const res = id => alias.get(id) || id;
   mem();
+  const pageEntries = [...E.values()].filter(e => e.page);
+  const voted = id => { const v = said.get(id); if (!v) return ''; let best = '', bn = 0; for (const [t, c] of v) if (c > bn || (c === bn && t < best)) { best = t; bn = c; } return best; };
+  const linkName = id => names.get(id) || voted(id) || slugName(id);
+  // ---- 2b. a link to an address that is no entry of the list (KYM's older addresses, which its site still answers):
+  // the entry it names, where exactly one fits, so one thing is one node. In order: a list entry whose address has the
+  // same letters and digits and the same --N ending (KYM once wrote an apostrophe as a dash: arthur-s-fist for
+  // arthurs-fist); a hub whose address after its kind is the same so (KYM's addresses before the hubs had folders:
+  // /memes/twitter for sites/twitter, /memes/2014-ferguson-riots for events/2014-ferguson-riots); a list entry of the same
+  // name whose address differs only by its --N ending (KYM numbers a second entry of a title already taken, and the list
+  // holds one of the two: abridged-series--2 for abridged-series). A hub's address no entry has is read as the one hub entry
+  // of the same letters and digits under any hub kind (KYM moved hubs between kinds: sites/barack-obama for
+  // people/barack-obama, sites/boingboing for sites/boing-boing), and a meme's address that fits several hubs as the one of
+  // them that is an entry. The rest stay nodes of their own (page_c link: KYM's entries the list lacks), counted apart in
+  // the report
+  const linkKind = new Map();   // (every link's target, its address as the pages write it after the renames -> its kind)
+  const target = (id, kind) => { const r = res(id); if (!E.has(r) && !linkKind.has(r)) linkKind.set(r, kind); };
+  for (const e of pageEntries) {
+    const P = e.page;
+    for (const [id, kind] of P.mentions) target(id, kind);
+    if (P.series) target(P.series, normLink(KYM + P.series).kind);
+    for (const [id, kind] of P.related.concat(P.sub)) target(id, kind);
+    if (P.origin) for (const x of P.origin.links) target(x.id, x.kind);
+  }
+  const slugKey = id => { const b = id.split('/').pop(), m = /--(\d+)$/.exec(b); return key(m ? b.slice(0, m.index) : b) + (m ? '--' + m[1] : ''); };
+  const index = (ids, f) => { const m = new Map(); for (const id of ids) { const k = f(id); if (!k) continue; const a = m.get(k); if (a) { if (!a.includes(id)) a.push(id); } else m.set(k, [id]); } return m; };
+  const memeIds = [...E.values()].filter(e => e.kind === 'meme' && !e.id.startsWith('kym/')).map(e => e.id);
+  const hubIds = [...E.values()].filter(e => HUBS.includes(e.kind)).map(e => e.id).concat([...linkKind].filter(([, k]) => HUBS.includes(k)).map(([id]) => id));
+  const bySlug = index(memeIds, slugKey), byHub = index(hubIds, slugKey), byBase = index(memeIds, id => key(slugBase(id)));
+  const moved = { address: [], hub: [], twin: [], kind: [] };
+  // (a hub's address first, so a meme's address finds the hub entry among the hubs of its letters)
+  for (const [id, kind] of [...linkKind]) {
+    if (!HUBS.includes(kind)) continue;
+    const h = (byHub.get(slugKey(id)) || []).filter(x => x !== id && E.has(x));
+    if (h.length !== 1) continue;
+    alias.set(id, h[0]); linkKind.delete(id); moved.kind.push(`${id} -> ${h[0]}`);
+  }
+  for (const [id, kind] of [...linkKind]) {
+    if (kind !== 'meme') continue;
+    const a = bySlug.get(slugKey(id)), h = byHub.get(slugKey(id)), nm = key(linkName(id));
+    const he = h && h.filter(x => E.has(x)), t = a ? null : (byBase.get(key(slugBase(id))) || []).filter(x => key(E.get(x).name) === nm);
+    const [to, how] = a && a.length === 1 ? [a[0], 'address'] : !a && h && (h.length === 1 || he.length === 1) ? [res(he.length === 1 ? he[0] : h[0]), 'hub'] : !a && !h && t.length === 1 ? [t[0], 'twin'] : [null, null];
+    if (!to) continue;
+    alias.set(id, to); linkKind.delete(id); moved[how].push(`${id} -> ${to}`);
+  }
+  R.moved = { address: moved.address.length, hub: moved.hub.length, twin: moved.twin.length, kind: moved.kind.length, ex: Object.fromEntries(Object.entries(moved).map(([k, v]) => [k, v.slice(0, 8)])) };
+  say(`older addresses: ${moved.address.length} to a list entry, ${moved.hub.length} to a hub, ${moved.twin.length} to a list entry of the same name, ${moved.kind.length} hubs' to a hub entry of another kind or spelling`);
   // ---- 3. every node a link names that is no entry: a hub (or an entry not in the dump), its name from the pages' links
   // (series, family, origin links' texts; else a mention's text that spells its address; else the address in words)
   const N = new Map(E);   // id -> node (the entries, then the rest)
-  const voted = id => { const v = said.get(id); if (!v) return ''; let best = '', bn = 0; for (const [t, c] of v) if (c > bn || (c === bn && t < best)) { best = t; bn = c; } return best; };
-  const stub = (id, kind, from) => { if (!N.has(id)) N.set(id, { id, kind, kym: null, name: names.get(id) || voted(id) || slugName(id), views: null, year: null, tags: [], type: [], status: '', origin: '', page: null, from }); return N.get(id); };
-  const pageEntries = [...E.values()].filter(e => e.page);
+  const stub = (id, kind, from) => { if (!N.has(id)) N.set(id, { id, kind: linkKind.get(id) || kind, kym: null, name: linkName(id), views: null, year: null, tags: [], type: [], status: '', origin: '', page: null, from }); return N.get(id); };
   for (const e of pageEntries) {
     const P = e.page;
     for (const [id, kind] of P.mentions) stub(res(id), kind, 'link');
@@ -231,7 +278,8 @@ export async function build(o = {}) {
   // mention: source the page, weight 1; a pair that names each other is one link of weight 2 (dir both)
   const M = new Map();
   let selfVia = 0;
-  for (const e of pageEntries) for (const [id, , heads] of e.page.mentions) { const b = res(id); if (b === e.id) { selfVia++; continue; } M.set(e.id + '\u0000' + b, heads); }
+  // (a page that names one entry by two addresses: one mention, the headings of both)
+  for (const e of pageEntries) for (const [id, , heads] of e.page.mentions) { const b = res(id); if (b === e.id) { selfVia++; continue; } const k = e.id + '\u0000' + b, was = M.get(k); M.set(k, was ? [...new Set(was.concat(heads))] : heads); }
   const done = new Set();
   let both = 0;
   for (const [k, heads] of M) {
@@ -262,15 +310,18 @@ export async function build(o = {}) {
   const hubIdx = new Map(), ogText = new Map();
   const rank = nd => HUBS.indexOf(nd.kind) * 1e12 - (nd.views || 0);
   for (const nd of N.values()) if (HUBS.includes(nd.kind)) for (const k of new Set([key(nd.name), key(slugBase(nd.id))])) { if (!k) continue; const o2 = hubIdx.get(k); if (!o2 || rank(nd) < rank(o2)) hubIdx.set(k, nd); }
-  const og = { link: 0, name: 0, own: 0, none: 0, empty: 0, ownHubs: 0, slugShared: 0, noneTexts: {}, ownEx: [], nameEx: [] };
+  const og = { link: 0, name: 0, own: 0, none: 0, empty: 0, self: 0, ownHubs: 0, slugShared: 0, noneTexts: {}, ownEx: [], nameEx: [], selfEx: [] };
   for (const e of pageEntries) {
     const o2 = e.page.origin;
     if (!o2 || !o2.text && !o2.links.length) { og.empty++; continue; }
-    if (o2.links.length) { for (const x of o2.links) { const b = res(x.id); if (b !== e.id) { add(e.id, b, 1, 'origin', 'one', 'link'); } } og.link++; continue; }
+    if (o2.links.length) { const to = new Set(o2.links.map(x => res(x.id))); to.delete(e.id); for (const b of to) add(e.id, b, 1, 'origin', 'one', 'link'); if (to.size) og.link++; else og.self++; continue; }
     const txt = o2.text.trim();
     if (NO_ORIGIN.test(txt)) { og.none++; og.noneTexts[txt] = (og.noneTexts[txt] || 0) + 1; continue; }
     const hit = hubIdx.get(key(txt)) || hubIdx.get(key(txt.replace(/\s*\([^)]*\)\s*/g, ' ')));
+    // (a hub whose origin text is its own name, Omegle's "Omegle": no link to itself)
+    if (hit && hit.id === e.id) { og.self++; if (og.selfEx.length < 12) og.selfEx.push(e.id); continue; }
     if (hit) { add(e.id, hit.id, 1, 'origin', 'one', 'name'); og.name++; if (og.nameEx.length < 12) og.nameEx.push(`${txt} -> ${hit.id}`); continue; }
+    // (an origin of its own: its id under origin/, which no entry's address can be, so never the entry itself)
     const ok = originKey(txt);
     let id = 'origin/' + slugify(txt);
     if (ogText.has(id) && ogText.get(id) !== ok) { id += '-' + hash6(ok); og.slugShared++; }
@@ -359,12 +410,14 @@ export async function build(o = {}) {
   R.times.check = Date.now() - t;
   mem();
   // ---- 9. the report
-  const byKind = {}, byPage = {}, bySet = {}, kindSet = {}, mainListMemes = { linked: 0 };
+  const byKind = {}, byPage = {}, bySet = {}, kindSet = {}, mainListMemes = { linked: 0 }, linkMemes = { main: 0, extra: 0, ex: [] };
   for (const nd of all) {
     byKind[nd.kind] = (byKind[nd.kind] || 0) + 1; const pc = pageC(nd); byPage[pc] = (byPage[pc] || 0) + 1;
     const st = setOf(nd), ks = kindSet[nd.kind] || (kindSet[nd.kind] = { main: 0, extra: 0 }); ks[st]++; bySet[st] = (bySet[st] || 0) + 1;
     if (st === 'extra' && fromMain.has(nd.id)) mainListMemes.linked++;
+    if (nd.kind === 'meme' && pc === 'link') { linkMemes[st]++; if (linkMemes.ex.length < 12) linkMemes.ex.push(nd.id); }
   }
+  const selfLinks = rows.filter(r => r[0] === r[1]).length;
   const inL = new Map();
   for (const r of rows) if (r[3] === 'mention' || r[3] === 'series' || r[3] === 'origin') { const x = inL.get(r[1]) || { mention: 0, series: 0, origin: 0 }; x[r[3]]++; inL.set(r[1], x); }
   const tot = x => x.mention + x.series + x.origin;
@@ -386,8 +439,8 @@ export async function build(o = {}) {
   const report = {
     made: new Date().toISOString(), ms, peakMB: Math.round(peak / 1e6),
     list: R.list, pages: Object.assign({}, R.pages, { msRead: tRead, msParse: tParse, msPerPage: R.pages.read ? +((tRead + tParse) / R.pages.read).toFixed(2) : null }),
-    nodes: { total: all.length, byKind, byPage, bySet, kindSet, extraNamedByMain: mainListMemes.linked },
-    links: { total: rows.length, byKind: count,
+    nodes: { total: all.length, byKind, byPage, bySet, kindSet, extraNamedByMain: mainListMemes.linked, linkMemes, olderAddresses: R.moved },
+    links: { total: rows.length, byKind: count, self: selfLinks,
       mention: { rows: count.mention || 0, both, perPageMedian: perPage.length ? perPage[perPage.length >> 1] : 0, perPageMost: perPage.length ? perPage[perPage.length - 1] : 0, toKind: mentionKinds, selfViaAlias: selfVia,
         skippedBoxes: pageEntries.reduce((a, e) => a + e.page.skipped.box, 0), skippedLists: pageEntries.reduce((a, e) => a + e.page.skipped.list, 0) },
       series: { rows: count.series || 0, parents: parentOf.size ? new Set(parentOf.values()).size : 0 },
@@ -431,14 +484,17 @@ export function reportText(r) {
     L.push(`  by set (set_c): ${kinds(r.nodes.bySet)} (extra: the list's entries without a page; ${n(r.nodes.extraNamedByMain)} of them named by a main page's link)`);
     L.push(`    kind: main / extra: ${Object.entries(r.nodes.kindSet).sort((a, b) => b[1].main + b[1].extra - a[1].main - a[1].extra).map(([k, v]) => `${k} ${n(v.main)} / ${n(v.extra)}`).join(', ')}`);
   }
-  L.push(`Links by kind: ${kinds(r.links.byKind)}`);
+  const lm = r.nodes.linkMemes, mv = r.nodes.olderAddresses;
+  if (lm) L.push(`  memes named only by a link (page_c link: no page, not in the list; KYM's entries the list lacks): ${n(lm.main + lm.extra)}, ${n(lm.main)} of them main${lm.ex.length ? ': ' + lm.ex.slice(0, 8).join(', ') : ''}`);
+  if (mv) L.push(`  older addresses read as the entry they name: ${n(mv.address)} a list entry's (the same letters and digits), ${n(mv.hub)} a hub's (before the hubs had folders), ${n(mv.twin)} a list entry of the same name (another --N ending), ${n(mv.kind || 0)} a hub's to the one hub entry of its letters (another hub kind or spelling)${['address', 'hub', 'twin', 'kind'].map(k => mv.ex[k].length ? `; ${mv.ex[k].slice(0, 4).join(', ')}` : '').join('')}`);
+  L.push(`Links by kind: ${kinds(r.links.byKind)}${r.links.self ? `; ${n(r.links.self)} from a node to itself` : '; none from a node to itself'}`);
   const m = r.links.mention;
   L.push(`  mention: ${n(m.rows)} (${n(m.both)} pairs that name each other, weight 2); ${m.perPageMedian} a page (median, most ${m.perPageMost}); to ${kinds(m.toKind)}; links left out: ${n(m.skippedBoxes)} in the site's boxes and the parts it adds (references, search charts, video strips), ${n(m.skippedLists)} to list pages`);
   L.push(`  series: ${n(r.links.series.rows)} children to ${n(r.links.series.parents)} parents`);
   const f = r.links.family;
   L.push(`  family: ${n(f.pairs)} pairs from Related Entries and Sub-entries (${n(f.shown)} shown on the pages, of the ${n(f.given)} the pages count), ${n(f.saidBySeries)} already said by series, ${n(f.new)} new`);
   const o = r.links.origin;
-  L.push(`  origin: ${n(o.link)} by the page's link, ${n(o.name)} by name, ${n(o.own)} to a hub of their own (${n(o.ownHubs)} hubs, kind origin), ${n(o.none)} unknown or none (${Object.entries(o.noneTexts).map(([k, v]) => `${k} ${v}`).join(', ')}), ${n(o.empty)} without an origin`);
+  L.push(`  origin: ${n(o.link)} by the page's link, ${n(o.name)} by name, ${n(o.own)} to a hub of their own (${n(o.ownHubs)} hubs, kind origin), ${n(o.none)} unknown or none (${Object.entries(o.noneTexts).map(([k, v]) => `${k} ${v}`).join(', ')}), ${n(o.empty)} without an origin, ${n(o.self || 0)} naming the entry itself (no link${o.selfEx && o.selfEx.length ? ': ' + o.selfEx.slice(0, 6).join(', ') : ''})`);
   if (o.nameEx.length) L.push(`    by name: ${o.nameEx.join('; ')}`);
   if (o.ownEx.length) L.push(`    own: ${o.ownEx.join('; ')}${o.slugShared ? ` (${o.slugShared} texts shared a slug with another and took a hash after it)` : ''}`);
   const t = r.links.tags;
@@ -465,52 +521,31 @@ export function reportText(r) {
   return L.join('\n') + '\n';
 }
 
-// the checkouts the data must stay out of: this one and, when it is a git worktree (its .git a file naming
-// <main>/.git/worktrees/<name>), the main checkout that holds it; each by its real path
-function guarded() {
-  const real = p => { try { return fs.realpathSync(p); } catch (e) { return path.resolve(p); } }, out = [real(REPO)];
-  try {
-    const g = path.join(REPO, '.git');
-    if (fs.statSync(g).isFile()) {
-      const m = /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(g, 'utf8')), gd = m ? path.resolve(REPO, m[1].trim()).split(path.sep) : [], i = gd.lastIndexOf('.git');
-      if (i > 0) out.push(real(gd.slice(0, i).join(path.sep) || path.sep));
-    }
-  } catch (e) { /* no .git: a copy of the tools; only it is guarded */ }
-  return out;
-}
-// a path's real form (its nearest folder that exists, by its real path, then the rest as written); compared without case
-// where the file system usually ignores it (Windows, macOS)
-function realOf(p) {
-  let a = path.resolve(p);
-  const rest = [];
-  while (!fs.existsSync(a)) { const d = path.dirname(a); if (d === a) break; rest.unshift(path.basename(a)); a = d; }
-  try { a = fs.realpathSync(a); } catch (e) { /* as written */ }
-  return path.join(a, ...rest);
-}
-const caseless = process.platform === 'win32' || process.platform === 'darwin' ? x => x.toLowerCase() : x => x;
-export function insideRepo(p) {
-  const x = caseless(realOf(p));
-  return guarded().some(r => { r = caseless(r); return x === r || x.startsWith(r.endsWith(path.sep) ? r : r + path.sep); });
-}
+// (insideRepo: the checkouts the data must stay out of, this one and the main checkout that holds a worktree;
+// tools/nets/convert.mjs's, which guards its --out and --cache the same way)
+export { insideRepo };
 
-// a JPEG no browser draws whole -> why, or null: cut short (no end marker in its last 4 KB: Chromium refuses a progressive
-// one so cut), or over PIC_PX pixels (the converter's limit, netconv.js: refused unread); any other kind of file -> null
+// a JPEG no browser draws whole -> why, or null: cut short (no end marker after its first scan begins: Chromium's
+// createImageBitmap refuses such a JPEG, baseline or progressive, as the converter's picture worker found; a thumbnail in
+// its EXIF ends with a marker of its own, before the scan, and bytes after the end are no trouble), or over PIC_PX pixels
+// (the converter's limit, netconv.js: refused unread); any other kind of file -> null
 export const PIC_PX = 50e6;
 export function jpegTrouble(b) {
   if (!(b && b.length > 4 && b[0] === 0xff && b[1] === 0xd8)) return null;
-  for (let i = 2; i + 8 < b.length && i < 4194304;) {
+  let i = 2, sos = -1;
+  while (i + 8 < b.length && i < 4194304) {
     if (b[i] !== 0xff) { i++; continue; }
     const m = b[i + 1];
     if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7) || m === 0xff) { i++; continue; }
+    if (m === 0xda) { sos = i; break; }
     if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
       const h = b[i + 5] * 256 + b[i + 6], w = b[i + 7] * 256 + b[i + 8];
       if (w * h > PIC_PX) return `${w} x ${h} pixels: over ${PIC_PX / 1e6} megapixels`;
-      break;
     }
-    if (m === 0xda) break;
     i += 2 + b[i + 2] * 256 + b[i + 3];
   }
-  for (let i = b.length - 2; i >= Math.max(0, b.length - 4096); i--) if (b[i] === 0xff && b[i + 1] === 0xd9) return null;
+  if (sos < 0 && i + 8 >= b.length) return 'cut short';   // (it ends before its first scan)
+  for (let k = b.length - 2, lo = sos >= 0 ? sos : i; k > lo; k--) if (b[k] === 0xff && b[k + 1] === 0xd9) return null;
   return 'cut short';
 }
 
