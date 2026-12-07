@@ -3369,6 +3369,8 @@ function binBody(req, res, max, error) {
     req.on('close', () => { if (!req.complete) done(null); });
   });
 }
+let BENCH_Q = Promise.resolve();
+const benchOne = f => { const p = BENCH_Q.then(f); BENCH_Q = p.catch(() => {}); return p; };
 async function benchDrop(ids) {
   for (const id of ids) { await BENCH.del(id); log(`bench job ${id} deleted (old)`); }
 }
@@ -3538,24 +3540,28 @@ async function benchApi(req, res, url) {
       if (!BENCH_SCRIPTS && b && Array.isArray(b.steps) && b.steps.some(s => s && s.cmd === 'script')) return json(res, 403, { error: 'this relay runs no scripts: a script step needs a relay started with --bench-scripts' });
       const r = parseJob(b);
       if (r.error) return json(res, 400, { error: r.error });
-      // (room made by deleting the oldest ended jobs; 507 only when every kept job is still queued or running)
-      const pr = benchPrune(await BENCH.list(), now, 1);
-      await benchDrop(pr.ids);
-      const all = await BENCH.list();
-      if (all.length >= MAX_JOBS) return json(res, 507, { error: `at most ${MAX_JOBS} jobs are kept, and none has ended: cancel some (tools/bench/bench.mjs cancel)` });
-      if (all.filter(x => x.state === 'queued').length >= MAX_QUEUED) return json(res, 429, { error: `at most ${MAX_QUEUED} jobs wait at once` });
-      let nid = newId(now);
-      for (let i = 0; i < 5 && await BENCH.get(nid); i++) nid = newId(now);
-      // (adb: the job's true or false, whether the helper should attach its lines, until they come and take its place)
-      // (at: the ms it was asked, one later than the last when two come in the same ms: the queue's order, v240)
-      const at = BH.lastAt = Math.max(now, (BH.lastAt || 0) + 1), asked = r.job.why;
-      const rec = Object.assign(r.job, { id: nid, state: 'queued', why: '', at, taken: 0, ended: 0, progress: null, result: null, pics: [], devshots: [] });
-      rec.asked = asked; rec.why = '';   // (the job's own why, an automatic plan's reason, kept apart from the state's; v240: read before the
-      // record took the state's empty why, which until then left asked empty)
-      await BENCH.add(rec);
-      log(`bench job ${nid} queued ${rec.steps.length} steps`);
-      benchWake();
-      return json(res, 201, { id: nid }, noStore);
+      // (room made by deleting the oldest ended jobs; 507 only when every kept job is still queued or running. One post at a
+      // time from the prune to the add: two at once freed the same one place, and the second found the store full, 7 December 2026)
+      const out = await benchOne(async () => {
+        const pr = benchPrune(await BENCH.list(), now, 1);
+        await benchDrop(pr.ids);
+        const all = await BENCH.list();
+        if (all.length >= MAX_JOBS) return [507, { error: `at most ${MAX_JOBS} jobs are kept, and none has ended: cancel some (tools/bench/bench.mjs cancel)` }];
+        if (all.filter(x => x.state === 'queued').length >= MAX_QUEUED) return [429, { error: `at most ${MAX_QUEUED} jobs wait at once` }];
+        let nid = newId(now);
+        for (let i = 0; i < 5 && await BENCH.get(nid); i++) nid = newId(now);
+        // (adb: the job's true or false, whether the helper should attach its lines, until they come and take its place)
+        // (at: the ms it was asked, one later than the last when two come in the same ms: the queue's order, v240)
+        const at = BH.lastAt = Math.max(now, (BH.lastAt || 0) + 1), asked = r.job.why;
+        const rec = Object.assign(r.job, { id: nid, state: 'queued', why: '', at, taken: 0, ended: 0, progress: null, result: null, pics: [], devshots: [] });
+        rec.asked = asked; rec.why = '';   // (the job's own why, an automatic plan's reason, kept apart from the state's; v240: read before the
+        // record took the state's empty why, which until then left asked empty)
+        await BENCH.add(rec);
+        log(`bench job ${nid} queued ${rec.steps.length} steps`);
+        return [201, { id: nid }];
+      });
+      if (out[0] === 201) benchWake();
+      return json(res, out[0], out[1], out[0] === 201 ? noStore : undefined);
     }
     if (!NOTE_ID.test(id)) return no(404, 'no such job');
     const rec = await BENCH.get(id);
