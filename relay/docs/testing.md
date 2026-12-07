@@ -95,6 +95,7 @@ node relay/test.mjs
 - and the studio's scenes (`--scenes`, in a folder of its own under the OS's temporary folder, removed afterwards): `/api/ping` saying so (and nothing on a relay without it),
 - the list and a scene by the listing rules (names left out and said once, the files a listing leaves out, 4 folders deep, links in and out, kinds, sorting, sizes and times),
 - `tools/studio/scan.mjs` writing what the API answers and nothing when run again (`--check`),
+- `?sums=1` adding each file's `sha256` (as its ETag has it), and nothing without it,
 - the files (types in any case, ETag and 304, no-cache, ranges, HEAD, CORS and its preflight; `..` as sent and escaped, backslashes, NUL, links out, dot files, `.history/`, too deep: 404, said in the log without the query),
 - saving (the first save, `.history/` from the second, the newest 20 kept over 24 saves, five at once, no temporary file left, bad, too big and unknown refused and changing nothing, `--scenes-readonly` 403),
 - the watch (`hello`, a file added, changed and removed told once settled, a save's `layout`, a scene coming and going, a file written in parts told once after its last part, nothing for `.history/` or temporary files, `layout.json` removed, a second page),
@@ -115,6 +116,7 @@ node relay/test.mjs
   - none on the `PATH` and `--no-ffmpeg` 501 while files are still taken;
   - `--scenes-readonly` 403;
   - a named `ffmpeg` that does not run, `--ffmpeg` without `--scenes` or with `--no-ffmpeg`, `--max-upload 0`, `--ffmpeg-limit 0` and an `--app` that is not http(s) refused at the start);
+- `tools/studio/push.mjs` against the uploads' relay (a new scene; a file of the same size and other bytes different there and kept, `--dry --replace` saying it, `--replace` sending it, the same file skipped),
 - a real `ffmpeg`,
 - when the machine has one,
 - making a generated stereo 48 kHz WAV a mono MP3 (its frames read by hand: MPEG-1 layer III, 96 kbit/s, 44.1 kHz, mono);
@@ -140,7 +142,8 @@ node relay/test.mjs
 - the start refusing missing settings (named, no value shown),
 - a wrong key or bucket and no answer,
 - `--r2-check`,
-- and `tools/studio/r2sync.mjs` (list, pull, push, `--dry`, `--delete`, `--history`);
+- `tools/studio/r2sync.mjs` (list, pull, push, `--dry`, `--delete`, `--history`),
+- and `?sums=1`'s `md5` (none for an ETag of parts) with `tools/studio/push.mjs` by it (different, maybe different, both sent with `--replace`, the same skipped);
 - and the PC's Vive trackers (`--trackers`, v126, with the fake bridge `tools/trackers/fake.mjs`, its SteamVR space turned 37 degrees and moved against the room; `node relay/test.mjs --trackers` runs only these, in seconds): nothing of it without `--trackers` (no field in `/api/ping`, 404s, no `@trk` for a room that asks);
 - the start line's UDP port,
 - `/api/ping`'s `trackers` and `trackersSeen`,

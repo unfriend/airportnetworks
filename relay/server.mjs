@@ -2192,10 +2192,12 @@ function scenesApi(req, res, url) {
   if (m[2] === 'copy') return req.method === 'POST' ? copyFile(req, res, name).catch(failed) : no();
   if (m[2]) return req.method === 'POST' ? upload(req, res, url, name, m[2] === 'sound').catch(failed) : no();
   if (req.method !== 'GET') return no();
-  sceneOne(res, name).catch(failed);
+  sceneOne(res, name, url.searchParams.get('sums') === '1').catch(failed);
 }
-async function sceneOne(res, name) {
-  const s = await KEPT.one(name);
+// (sums=1: each file also with what says its content exactly, where the store can say it: KEPT.one; tools/studio/push.mjs
+// asks so for its files of the same size as the relay's)
+async function sceneOne(res, name, sums) {
+  const s = await KEPT.one(name, sums);
   if (!s) return json(res, 404, { error: 'no such scene' });
   json(res, 200, { name, files: s.files, layout: s.layout, layoutAt: s.layoutAt, save: SAVE, ...KEPT.says(true) });
 }
@@ -2960,17 +2962,22 @@ async function sceneLook() {
 
 // ---- where the scenes are kept (KEPT): a folder (--scenes <dir>) or a Cloudflare R2 bucket (--scenes r2). Every scene
 // endpoint above goes through it, so both keep the same rules (relay/scenes.mjs) and give the same answers: all(fresh) the
-// scenes, [{ name, files, layout }]; one(name) a scene's answer ({ files, layout parsed, layoutAt }) or null; where(name)
+// scenes, [{ name, files, layout }]; one(name, sums) a scene's answer ({ files, layout parsed, layoutAt }) or null (sums:
+// each file also with its content's sum where that is exact: a folder's sha256, the first 16 hex digits of its SHA-256 as
+// its ETag has them (contentTag, kept with its stat, so only a file new or changed since is read), absent when the file
+// changed while read; R2's md5, the object's ETag where that is an MD5 (an object put whole, as the relay, its upload links
+// and r2sync put them), absent for one another tool uploaded in parts (its ETag is not its content's MD5)); where(name)
 // what writeLayout and the uploads take (a folder's path, R2's scene name), '' for no such scene; send(req, res, segs, raw)
 // one of its files; writeLayout(where, text) { at, bytes, sig }; make(name) 'made', 'exists' or 'full'; says(one) what
 // the answers add (R2: store, direct, linkTtl)
 const folderStore = {
   all: () => allScenes(SCENES, sayBad),
-  async one(name) {
+  async one(name, sums) {
     const dir = await sceneDir(SCENES, name);
     if (!dir) return null;
-    const s = await sceneFiles(dir);
-    return { files: s.files.map(fileOut), layout: s.layout ? await readLayout(dir) : null, layoutAt: layoutAt(s.layout) };
+    const s = await sceneFiles(dir), files = s.files.map(fileOut);
+    if (sums) await Promise.all(files.map(async f => { const t = await folderSum(dir, f.path); if (t) f.sha256 = t; }));
+    return { files, layout: s.layout ? await readLayout(dir) : null, layoutAt: layoutAt(s.layout) };
   },
   where: name => sceneDir(SCENES, name),
   send: folderSend, writeLayout, make: folderMake,
@@ -3015,7 +3022,7 @@ async function r2Scene(name, fresh) {
 }
 const r2Store = {
   all: fresh => r2All(fresh),
-  async one(name) {
+  async one(name, sums) {
     const s = await r2Scene(name);
     if (!s) return null;
     let layout = null;
@@ -3023,7 +3030,7 @@ const r2Store = {
       try { const v = JSON.parse(String(await RX.get(okey(name, LAYOUT)))); layout = v && typeof v === 'object' && !Array.isArray(v) ? v : null; } catch (err) { if (err instanceof R2Error) throw err; }
     }
     const now = Date.now();
-    return { files: s.files.map(f => ({ ...fileOut(f), url: RX.getLink(okey(name, f.path), { at: f.at, now }) })), layout, layoutAt: layoutAt(s.layout) };
+    return { files: s.files.map(f => ({ ...fileOut(f), ...(sums && MD5_ETAG.test(f.etag) ? { md5: f.etag } : {}), url: RX.getLink(okey(name, f.path), { at: f.at, now }) })), layout, layoutAt: layoutAt(s.layout) };
   },
   // (a scene is there while any object is under its name: in the listing, or looked for now)
   async where(name) {
@@ -3035,6 +3042,14 @@ const r2Store = {
   says: one => (one ? { linkTtl: R2C.ttl } : { store: 'r2', direct: SAVE && DIRECT.sign !== 'off', linkTtl: R2C.ttl }),
 };
 const KEPT = R2C ? r2Store : folderStore;
+// a folder's file's content tag (sums=1), by its real path as folderSend reads it (the same kept tag), '' when it cannot say
+async function folderSum(dir, rel) {
+  try {
+    const real = await fs.promises.realpath(path.join(dir, ...rel.split('/'))), st = await fs.promises.stat(real);
+    return inside(dir, real) && st.isFile() ? await contentTag(real, st) : '';
+  } catch { return ''; }
+}
+const MD5_ETAG = /^[0-9a-f]{32}$/;
 
 // ---- the developer notebook (tools/notes/SPEC.md, "The relay"; relay/notes.mjs): POST /api/notes keeps a note, GET lists
 // them (newest first) or reads one, its audio and its pictures (with byte ranges), POST /api/notes/<id> sets its status and
