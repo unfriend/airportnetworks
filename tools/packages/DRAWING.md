@@ -379,9 +379,11 @@ sides, one program each and no program switch between draws. One difference: the
 `molMaterial`'s; `MOLC` with its fade's (`fadeMat`: `molMaterial` plus a fade byte a copy, `aV`, its varying, and the
 dither's `if (balHide(vV)) discard;`), for every molecule, though at rest the byte is 255 and nothing is discarded.
 
-**Why it costs** (derived; the Quest has no GPU timer). A program with a `discard` that writes depth gets its depth test
-after it shades (the chip cannot know before), and on the Adreno 740 such a draw does not write the low-resolution depth
-the chip otherwise builds to throw whole blocks of hidden pixels away before shading. At the bench's view the crowd's
+**Why it likely costs** (derived, not measured apart; the Quest has no GPU timer). The rule this rests on is the chip
+makers' general advice, not a measurement of ours: a program with a `discard` that writes depth is depth tested only after
+it shades (the chip cannot know before whether the pixel stays), and on Adreno chips such a draw does not write the
+low-resolution depth the chip otherwise builds to throw whole blocks of hidden pixels away before shading. Our evidence is
+the 7fas pair above (one difference, the program) and the counts that follow. At the bench's view the crowd's
 pixels are about 2.8 deep: 895,483 rasterized in an eye, 534,043 passing the depth test in draw order, 321,789 seen.
 With the discard all of them are shaded; without it, between the seen and the in-order count. And the triangles are
 smaller than a pixel (1,016,968 over 895,483 pixels), so the chip shades them in 2 x 2 quads: the work saved is several

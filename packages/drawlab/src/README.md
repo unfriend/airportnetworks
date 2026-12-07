@@ -155,8 +155,8 @@ level work; the first frame of a way never shown (its compile and upload) falls 
 **What it found, and the MOLC plan** (7 December 2026). Its first run on a Quest 3 (job `20261207-053757-7fas`, v308)
 showed no difference in eleven of twelve pairs; at the middle 3k the parts cost 11.03 ms a frame (7 missed a second, p95
 12.72 ms) against the lab's own 8.35 ms, with the same 8 calls an eye, 1,004,518 triangles and script time: `MOLC` drew
-every middle molecule with its fade's dithered program (a `discard`, never taken at rest), which keeps the chip from
-testing depth before it shades. `MOLC` now draws molecules shown whole with `molMaterial`'s own program, the very one the
+every middle molecule with its fade's dithered program (a `discard`, never taken at rest), which most likely keeps the
+chip from testing depth before it shades (the program is the one difference; which part of it costs is not measured apart). `MOLC` now draws molecules shown whole with `molMaterial`'s own program, the very one the
 lab's `molInstanced` copies use, and only fading surfaces through the dither (`tools/packages/DRAWING.md`, "MOLC's middle
 level and the discard"). `bench/plans/molc-ab.json` (written by `plan.mjs`; one job of 47 steps, 4 A/B steps, 2 measures,
 2 pictures; about 5 minutes estimated, not yet run) judges it: the middle 3k A/B again, the middle 1k, far 20k and near

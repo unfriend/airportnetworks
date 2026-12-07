@@ -864,10 +864,10 @@ void main() {
 // dither, the new one on the pixels the old one leaves, so nothing is see-through or sorted and the depth is written;
 // and the coarse balls are fitted to the residues, so the far look is about the surface's size: no pop. Only a fading
 // surface draws through the dither (its kind's dithered copy, after the whole ones): a molecule shown whole is drawn by
-// molMaterial's own program, which has no discard, so the chip tests depth before it shades (with one dithered copy for
-// all, drawlab's 3,000 middle cost 11.03 against 8.35 ms a frame on a Quest 3: tools/packages/DRAWING.md). A molecule
-// that turns back during its fade turns the fade round from where it stands, each look keeping the pixels it had (no
-// jump, no flicker); one sent to a level with no slot free keeps the fade under way.
+// molMaterial's own program, which has no discard, so the chip can test depth before it shades (likely the cause, not
+// measured apart: with one dithered copy for all, drawlab's 3,000 middle cost 11.03 against 8.35 ms a frame on a Quest 3;
+// tools/packages/DRAWING.md). A molecule that turns back during its fade turns the fade round from where it stands, each
+// look keeping the pixels it had (no jump, no flicker); one sent to a level with no slot free keeps the fade under way.
 // Needs BALLD, MOLS and molParse (molGeo), molMaterial, molCoarse; DRAW where the story has it. Reads story globals
 // only with typeof (GL, XR, DRAW, MOLS).
 // Levels depend on what came before (the margins, the thresholds that rise and fall a sweep at a time, the fades), so a
@@ -961,14 +961,14 @@ const MOLC = (() => {
     const alpha = (i, a) => { for (let b = first[i]; b < first[i + 1]; b++) balls.show(b, a); };
     // ---- middle and near: per kind two instanced copies of its level 2 and level 0 surface, each as many slots as the
     // level's budget (or the kind's count, if fewer): the whole copy, for molecules shown whole, drawn with molMaterial
-    // itself (the program molInstanced draws with: no discard, so the chip tests depth before it shades and keeps its own
-    // coarse depth; one dithered copy for all cost 11.03 against 8.35 ms a frame at drawlab's middle 3,000 on a Quest 3,
-    // job 20261207-053757-7fas, tools/packages/DRAWING.md), and the dithered copy (fadeMat: a fade byte a slot, a
-    // discard) for those fading, drawn after the whole ones (renderOrder 1). A molecule shown at a level holds one slot in
-    // one of the two (moved across, its matrix copied, when its fade starts or ends); a slot let go takes the copy's last
-    // slot's molecule (so the slots in use are always the first ones: the mesh's count). A copy with no slot in use is not
-    // drawn, once it has drawn (count 0) on the first frame its crowd is on show: its program compiled then, not at the
-    // first fade
+    // itself (the program molInstanced draws with: no discard, so the chip can test depth before it shades and keep its
+    // own coarse depth, the likely cause though not measured apart; one dithered copy for all cost 11.03 against
+    // 8.35 ms a frame at drawlab's middle 3,000 on a Quest 3, job 20261207-053757-7fas, tools/packages/DRAWING.md), and
+    // the dithered copy (fadeMat: a fade byte a slot, a discard) for those fading, drawn after the whole ones
+    // (renderOrder 1). A molecule shown at a level holds one slot in one of the two (moved across, its matrix copied,
+    // when its fade starts or ends); a slot let go takes the copy's last slot's molecule (so the slots in use are
+    // always the first ones: the mesh's count). A copy with no slot in use is not drawn, once it has drawn (count 0) on
+    // the first frame its crowd is on show: its program compiled then, not at the first fade
     // (used: a level's slots taken, fading too; tris: the triangles of every slot taken, both levels)
     const LOD = [null, 2, 0], CAP = [0, B.molMid, B.molNear], used = [0, 0, 0];
     let tris = 0;
