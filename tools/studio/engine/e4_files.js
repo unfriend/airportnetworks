@@ -69,7 +69,8 @@ async function call(url, o = {}) {
   const signed = !relay && SRC.linkTtl > 0 && (STU.files.some(f => f.url === url) || [...PV.files.values()].some(f => f.url === url));
   if (signed && !o.again && linksOld()) { const nu = await linksAgain(url); if (nu) return call(nu, Object.assign({}, o, { again: true })); }
   let r;
-  try { r = await fetch(url, { method: o.method || 'GET', headers, body: o.body, cache: o.cache || 'no-store' }); } catch (e) {
+  try { r = await fetch(url, { method: o.method || 'GET', headers, body: o.body, cache: o.cache || 'no-store', signal: o.signal }); } catch (e) {
+    if (o.signal && o.signal.aborted) throw Object.assign(new Error('cancelled'), { status: 0, aborted: true });   // (o.signal: an upload's Cancel)
     if (signed && !o.again) { const nu = await linksAgain(url); if (nu) return call(nu, Object.assign({}, o, { again: true })); }
     throw Object.assign(new Error(signed ? 'the scenes\' storage could not be reached (if it goes on: is the bucket\'s CORS rule in place? The relay\'s start log says)' : 'could not be reached'), { status: 0 });
   }

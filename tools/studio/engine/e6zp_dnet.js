@@ -707,6 +707,7 @@ function dnPaneSig() {
 }
 function dnetsDispose() {
   if (DN_CONV) DN_CONV.stop();   // (a conversion under way fails: its workers stopped)
+  for (const r of UP.rows) if (r.abort) r.abort();   // (and its upload under way, or its wait to try again, ends: e7b_upload.js)
   for (const it of DN.list) dnetDrop(it);
   DN.list = []; DN.rev = -1; DN.page = null; DN.armed.clear(); DN.said.clear(); DN.own.clear(); DN.folders = null; DN.fRev = null;
 }

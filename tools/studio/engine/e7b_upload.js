@@ -350,6 +350,16 @@ function upSend(url, body, onP, sig) {
   return upPost(url, body, onP, sig);
 }
 const UP_ABORT = () => Object.assign(new Error('cancelled'), { status: 0, aborted: true });
+// a wait before an upload is tried again (the relay busy, a connection lost) that sig ends at once, rejected as UP_ABORT:
+// a cancel is seen at once, never after a back-off of 16 s or a relay's Retry-After (the studio's dispose aborts sig too)
+function upWait(ms, sig) {
+  return new Promise((res, rej) => {
+    if (sig && sig.aborted) { rej(UP_ABORT()); return; }
+    const go = () => { unlater(t); rej(UP_ABORT()); };
+    const t = later(() => { if (sig) sig.removeEventListener('abort', go); res(); }, ms);
+    if (sig) sig.addEventListener('abort', go, { once: true });
+  });
+}
 // (an XMLHttpRequest ended by sig, if given: -> a function that lets sig go once the request is over)
 function upAbortOn(x, sig, rej) {
   if (!sig) return () => {};
@@ -459,7 +469,7 @@ function probeFile(file) {
 // ----------------------------------------------------------- the Upload pane --
 // UP.entries: what was dropped ({ path in the dropped folders, file, ext, name }); UP.rows: the plan, one row per thing it
 // will make ({ kind: 'model' | 'sound' | 'keep', main, src: entries, out: paths, notes, state, p, msg, dl })
-const UP = { convert: store.get('studioUpConvert') === 'on', vid: null, vidFor: '', keepAll: null, scene: '', newOpen: false, newName: '', making: false, newNote: '', entries: [], rows: [], left: [], quest: true, replace: false, busy: false, ran: false, note: '', gen: 0, have: null, haveFor: '', planning: false, rev: 0, blobs: [], sent: new Set(), given: new Map(), sets: [] };
+const UP = { convert: store.get('studioUpConvert') === 'on', vid: null, vidFor: '', keepAll: null, scene: '', newOpen: false, newName: '', making: false, newNote: '', entries: [], rows: [], left: [], quest: true, replace: false, busy: false, ran: false, note: '', gen: 0, have: null, haveFor: '', planning: false, rev: 0, blobs: [], sent: new Set(), given: new Map(), sets: [], cut: 0 };
 const SOUND_EXT = ['mp3', 'ogg', 'oga', 'wav', 'm4a', 'aac', 'flac', 'opus', 'webm', 'aif', 'aiff', 'aifc'];
 const VIDEO_EXT = ['mp4', 'm4v', 'mov', 'mkv'];
 const KEEP_AS_IS = ['mp3', 'm4a', 'aac', 'ogg', 'oga'];
@@ -493,6 +503,7 @@ const upKeep = () => (UP.keepAll === null ? FT_DEFAULT : UP.keepAll);
 // files dropped or chosen: [{ path, file }] (a dropped folder's structure kept in path)
 function upTake(list) {
   if (UP.busy) return;
+  let cut = 0;
   const out = [], left = [], norm = x => String(x.path || x.file.name).replace(/\\/g, '/').replace(/^\/+/, '');
   // (a dataset's folder, each nodes.tsv's, the outermost of several: its files a Data network row's, past the 2,000 of
   // the rest: dnSets)
@@ -501,10 +512,10 @@ function upTake(list) {
     const path = norm(x), name = baseName(path);
     if (sets.some(S => S.has(path))) continue;
     if (!name || path.split('/').some(s => JUNK.test(s))) { left.push(name || path); continue; }
-    if (out.length >= 2000) break;
+    if (out.length >= 2000) { cut++; continue; }   // (past the 2,000 a drop is planned to: counted, said in the pane)
     out.push({ path, file: x.file, ext: extOf(name), name, buf: null });
   }
-  UP.entries = out; UP.left = left; UP.ran = false; UP.note = ''; UP.sent = new Set(); UP.sets = sets; UP.over = list.over || 0;
+  UP.entries = out; UP.left = left; UP.ran = false; UP.note = ''; UP.sent = new Set(); UP.sets = sets; UP.over = list.over || 0; UP.cut = cut;
   for (const u of UP.blobs) URL.revokeObjectURL(u);
   UP.blobs = [];
   if (!UP.scene) UP.scene = STU.scene || (SRC.scenes.length === 1 ? SRC.scenes[0].name : '');
@@ -533,7 +544,7 @@ async function upPlan() {
     for (const x of S.files) {
       if (need.has(x.path) || inE.has(x.path)) continue;
       const name = baseName(x.path);
-      if (!name || JUNK.test(name)) UP.left.push(name || x.path); else if (E.length < 2000) E.push({ path: x.path, file: x.file, ext: extOf(name), name, buf: null });
+      if (!name || JUNK.test(name)) UP.left.push(name || x.path); else if (E.length < 2000) E.push({ path: x.path, file: x.file, ext: extOf(name), name, buf: null }); else UP.cut++;
     }
     S.files = S.files.filter(x => need.has(x.path)); S.has = p => need.has(p);
   }
@@ -1001,25 +1012,34 @@ function dnRowPlan(r) {
     (upRelay() ? '.' : ': with no relay that takes uploads, a ZIP to download.') +
     (can ? ' ' + can : ' It runs in this tab: keep it open and in front until it ends (tested in Chrome and Edge on a laptop).');
 }
-// one file of a set to the scene, replacing one of that name: 429, the relay busy, again as a sound's; a connection lost
-// or a gateway's 502, 503 or 504 again after 2, 4, 8 and 16 s (the Blob is still in hand, and one lost bundle would
-// otherwise throw away minutes of converting); a cancel (sig) never again
-async function upPut(scene, p, blob, onP, sig) {
+// one file of a set to the scene, replacing one of that name: 429, the relay busy, again as a sound's; a gateway's 502,
+// 503 or 504, and a connection lost once a file of this run has gone (o.lost: before that, status 0 is more likely a
+// relay that cannot be reached at all, said at once), again after 2, 4, 8 and 16 s (the Blob is still in hand, and one
+// lost bundle would otherwise throw away minutes of converting), o.again(why, s) told first; a cancel (sig) never again,
+// and it ends a wait at once
+async function upPut(scene, p, blob, onP, sig, o) {
+  o = o || {};
   for (let k = 0, net = 0; ; k++) {
     try { return await upSend(fileApi(scene, p, true), blob, onP, sig); }
     catch (err) {
       if (err.aborted || (sig && sig.aborted)) throw UP_ABORT();
-      if (err.status === 429 && k <= 8) { await new Promise(res => later(res, 1000 * Math.max(2, err.retry || 3))); continue; }
-      if ([0, 502, 503, 504].includes(err.status) && !err.dry && net < 4) { await new Promise(res => later(res, 2000 << net++)); if (sig && sig.aborted) throw UP_ABORT(); continue; }
+      if (err.status === 429 && k <= 8) { await upWait(1000 * Math.max(2, err.retry || 3), sig); continue; }
+      if ((err.status ? [502, 503, 504].includes(err.status) : o.lost) && !err.dry && net < 4) {
+        const s = 2 << net++;
+        if (o.again) o.again(err.message, s);
+        await upWait(1000 * s, sig);
+        continue;
+      }
       throw err;
     }
   }
 }
 const DN_STAGE = { layout: 'Laying it out (seeded)', pictures: 'Reading its pictures', pages: 'Encoding its pages', pack: 'Making its pack', done: 'Made' };
 // a dataset's row run: converted, each file uploaded as it is made (or kept for the ZIP), the pack last. A set of that name
-// in the scene already (converted again) gets its pack without pictures first (packFirst), so a cancel, a fault or a
-// headset reading it meanwhile never pairs the old pack with new pages or bundles: it reads the new tables with discs
-// until the new pack is up. Cancel aborts the upload under way too, and the row ends only once nothing more is sent
+// in the scene already (converted again) gets its pack without pictures, after its tables, just before its first new page
+// or bundle (packFirst), so a cancel, a fault or a headset reading it meanwhile never pairs the old pack with new pages or
+// bundles: it reads the new tables with discs until the new pack is up, and the set is as it was until then. Cancel, and
+// any fault of the conversion, abort the upload under way too, and the row ends only once nothing more is sent
 async function upDnet(r, relay, scene) {
   const P = r.plan, C = dnConv(), dir = r.out[0], t0 = performance.now();
   r.stop = false; r.failed = []; r.notes = dnNotes(r); r.folder = ''; r.scene = '';
@@ -1042,10 +1062,10 @@ async function upDnet(r, relay, scene) {
   const where = p => (C.TABLES.includes(p) ? `originals/${dir}/` : `${dir}/`) + p;
   const ac = new AbortController();
   r.abort = () => ac.abort();
-  let sent = 0, last = 0, at = { stage: 'layout', done: 0, total: 0 }, pages = 0, packs = 0, inData = 0;
+  let sent = 0, last = 0, at = { stage: 'layout', done: 0, total: 0 }, pages = 0, packs = 0, inData = 0, trying = '';
   const say = () => {
     const s = at.stage === 'pictures' ? `${DN_STAGE.pictures}: ${gbN(at.done)} of ${gbN(at.total)}` + (pages ? `, ${pages} of ${P.pages} pages encoded` : '') : at.stage === 'layout' ? `${DN_STAGE.layout}: ${Math.round(at.done * 100)} %` : at.stage === 'pages' ? `${DN_STAGE.pages}: ${at.done} of ${at.total}` : DN_STAGE[at.stage] || at.stage;
-    r.msg = s + (relay ? `; ${mb(sent)} uploaded` : '') + (r.stop ? ' (cancelling...)' : '') + '...';
+    r.msg = s + (relay ? `; ${mb(sent)} uploaded` : '') + (trying && !r.stop ? `; ${trying}` : '') + (r.stop ? ' (cancelling...)' : '') + '...';
   };
   const prog = x => {
     if (x.stage === 'pages') pages = x.done; else at = x;
@@ -1053,11 +1073,12 @@ async function upDnet(r, relay, scene) {
     const now = performance.now();
     if (now - last > 250) { last = now; say(); dirty(); }   // (once a picture: the pane only four times a second)
   };
-  const opts = { stop: () => !!r.stop || GL.gone, signal: ac.signal, packFirst: again, bundleMax: relay && SRC.maxUpload ? Math.min(256 * 1048576, SRC.maxUpload) : undefined };
+  const opts = { stop: () => !!r.stop || GL.gone, signal: ac.signal, abort: () => ac.abort(), packFirst: again, bundleMax: relay && SRC.maxUpload ? Math.min(256 * 1048576, SRC.maxUpload) : undefined };
   if (relay) opts.put = async (p, blob) => {
     const q = where(p);
-    try { await upPut(scene, q, blob, null, ac.signal); } catch (err) { throw err.aborted ? Object.assign(new Error('cancelled'), { aborted: true }) : Object.assign(new Error(err.status === 401 ? AUTH_NOTE : `uploading ${q} (${mb(blob.size)}) failed: ${err.message}`), { status: err.status }); }
-    sent += blob.size; if (p === 'net.bin') packs++; else if (!C.TABLES.includes(p)) inData++;
+    const o = { lost: sent > 0, again: (why, s) => { trying = `${baseName(q)} again in ${s} s (${why})`; say(); dirty(); } };
+    try { await upPut(scene, q, blob, null, ac.signal, o); } catch (err) { throw err.aborted ? Object.assign(new Error('cancelled'), { aborted: true }) : Object.assign(new Error(err.status === 401 ? AUTH_NOTE : `uploading ${q} (${mb(blob.size)}) failed: ${err.message}`), { status: err.status }); }
+    sent += blob.size; trying = ''; if (p === 'net.bin') packs++; else if (!C.TABLES.includes(p)) inData++;
     say();
   };
   r.msg = 'Starting...'; upChanged();
@@ -1068,7 +1089,7 @@ async function upDnet(r, relay, scene) {
     r.state = 'failed'; r.p = 0;
     // (what the scene holds now, in words: a new set's files are read by nothing until its pack; a set converted again
     // holds its new tables and a pack without pictures once that went, else it is as it was)
-    const left = !relay || !sent ? '' : !again ? ` ${mb(sent)} of its files are in ${dir}/ already, but not its pack, so nothing reads them: converting it again replaces them.`
+    const left = !relay ? '' : !sent ? (again ? ` The set in ${dir}/ is as it was.` : '') : !again ? ` ${mb(sent)} of its files are in ${dir}/ already, but not its pack, so nothing reads them: converting it again replaces them.`
       : packs ? ` ${dir}/ now holds its new tables and a pack without pictures (its nodes drawn as discs)${inData ? ', beside some of its new pages or bundles' : ''}: converting it again makes it whole.`
       : ` The set in ${dir}/ is as it was; only its tables in originals/${dir}/ are new.`;
     r.msg = m === 'cancelled' ? 'Cancelled.' + left : err.status === 401 ? AUTH_NOTE : `Not made: ${m}.` + left;
@@ -1124,7 +1145,7 @@ function upDrop(ri) {
   if (!UP.rows.length) UP.entries = [];
   upChanged();
 }
-function upClear() { if (UP.busy) return; UP.gen++; UP.entries = []; UP.sets = []; UP.over = 0; UP.rows = []; UP.left = []; UP.ran = false; UP.note = ''; UP.planning = false; UP.sent = new Set(); for (const u of UP.blobs) URL.revokeObjectURL(u); UP.blobs = []; dirty(true); }
+function upClear() { if (UP.busy) return; UP.gen++; UP.entries = []; UP.sets = []; UP.over = 0; UP.cut = 0; UP.rows = []; UP.left = []; UP.ran = false; UP.note = ''; UP.planning = false; UP.sent = new Set(); for (const u of UP.blobs) URL.revokeObjectURL(u); UP.blobs = []; dirty(true); }
 function upOpen() {
   const name = UP.scene;
   if (!name) return;
@@ -1191,6 +1212,7 @@ function uploadBlocks(B) {
     }
     B.push({ label: `The plan: ${n('dnet') ? `${n('dnet')} data network${n('dnet') === 1 ? '' : 's'}, ` : ''}${n('model')} model${n('model') === 1 ? '' : 's'}, ${n('sound')} sound${n('sound') === 1 ? '' : 's'}, ${n('video')} video${n('video') === 1 ? '' : 's'}, ${n('keep')} kept as ${n('keep') === 1 ? 'it is' : 'they are'}`, plan: UP.rows });
     if (UP.over) B.push({ p: `Not read: ${gbN(UP.over)} file${UP.over === 1 ? '' : 's'} past the ${gbN(UP_WALK)} a dropped folder is read to (a picture among them reads as not in the folder).`, c: 'amber' });
+    if (UP.cut) B.push({ p: `Not planned: ${gbN(UP.cut)} file${UP.cut === 1 ? '' : 's'} past the ${gbN(2000)} one drop is planned to: drop ${UP.cut === 1 ? 'it' : 'them'} again on ${UP.cut === 1 ? 'its' : 'their'} own.`, c: 'amber' });
     if (UP.left.length) B.push({ p: `Left out: ${UP.left.length} hidden or system file${UP.left.length === 1 ? '' : 's'} (${UP.left.slice(0, 4).join(', ')}${UP.left.length > 4 ? '...' : ''}).`, c: 'faint' });
     const todo = UP.rows.some(r => r.state !== 'done');
     B.push({ row: [

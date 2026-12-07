@@ -452,18 +452,21 @@ pictures).
   A layout given whose x, y, z are all blank or all one value counts as none (`drop`: its columns, left out of
   `nodes.tsv` when the seeded x, y, z are added); a warning says so.
 - **The flow** (`convert`): the layout where needed, written into `nodes.tsv` (each value the shortest decimal that reads
-  back as its 32-bit float) and the tables read again from it; the tables handed on; then page by page each node's picture
+  back as its 32-bit float) and the tables read again from it; then page by page each node's picture
   read once (at most `conc` under way, their answers taken in order so the bundles are laid alike every time), its
   thumbnail on the page, its big picture into the open bundle; a page encoded while the next one's pictures are read
   (`encoders` at once); a picture that cannot be read is counted with why (`failed`), its node drawn as a disc, never
-  fatal, unless from 20 failed on more than a fifth of those read have failed (a locked ZIP, a folder of a kind the
-  browser cannot read): then it stops, naming the first; the pack last. Files are handed on one at a time in order
-  (`put`); while more than 300 MB waits to be handed on, the pictures wait too. With `packFirst` (a set converted again
-  under its name) the pack without pictures goes right after the tables, so a set read meanwhile, or one left by a cancel
-  or a fault, is the new tables with discs, never new pages or bundles read through the old pack. Cancel (`stop`, or
-  `signal`) fails it with `cancelled` within 200 ms, also while it waits for an encoder, a picture or an upload; on a
-  cancel or a fault nothing more is handed on, and it returns only once the file being handed on has gone or failed
-  (the page's upload is aborted by the same signal).
+  fatal, unless 20 or more have failed, on more than a fifth of those read, once 200 are read (or all of a smaller set:
+  unreadable files often sit together on the pages) (a locked ZIP, a folder of a kind the browser cannot read): then it
+  stops, naming the first; the pack last. Files are handed on one at a time in order (`put`); while more than 300 MB waits
+  to be handed on, the pictures wait too. The tables are handed on just before the first page or bundle (or with the pack
+  where there is none), so a cancel or a fault while the first page's pictures are read leaves a set converted again as it
+  was. With `packFirst` (a set converted again under its name) the pack without pictures goes after the tables, also just
+  before the first page or bundle, so a set read meanwhile, or one left by a cancel or a fault, is the new tables with
+  discs, never new pages or bundles read through the old pack (the same pack lays the pages out: built twice in all).
+  Cancel (`stop`, or `signal`) fails it with `cancelled` within 200 ms, also while it waits for an encoder, a picture or an
+  upload; on a cancel or a fault nothing more is handed on, `abort()` is called (the page's upload under way, or its wait
+  to try again, aborted), and it returns only once the file being handed on has gone or failed.
 - **The seeded layout** (the owner, 6 December 2026: up to 50,000 nodes; made on the laptop, stored, never computed on a
   device that only shows it): multilevel and force-directed in 3D: the graph coarsened by matching each node with a
   neighbour (heaviest link first), down to a few hundred, laid out from a seeded scatter, then each level placed at its
@@ -474,15 +477,20 @@ pictures).
 - **In the page** (the studio's Upload pane, `e7b_upload.js`; `docs/agents/studio.md`, "The upload page"): pictures read by
   `min(8, cores - 1)` workers (twice that under way), pages by `min(2, cores - 1, deviceMemory / 1.5 GB)` encoders, at
   least one (each holds about 690 MB of WebAssembly memory for a 4,096 x 2,048 page; `ENC_MOST`: the pictures take most of
-  the run, so more encoders only risk the tab's memory). A picture over 64 MB, over 100 megapixels by its header (PNG,
-  GIF, BMP, JPEG, WebP: refused before it is decoded) or not read in 120 s is counted as failed; a worker that stops fails
-  only its own job and is started again (three times a pool, then the pool fails). WebP asked of a browser that cannot
+  the run, so more encoders only risk the tab's memory). A picture over 64 MB, over 50 megapixels by its header (PNG,
+  GIF, BMP, JPEG, WebP, AVIF, HEIF: refused before it is decoded; 200 MB decoded, so eight workers at once stay near 1.6 GB
+  even then; the header looked for in the first 256 KB, then in the first 4 MB) or not read in 120 s is counted as failed;
+  a worker that stops fails only its own job and is started again (three times in a row with no job answered between,
+  then the pool fails); a page whose encoder stopped is sent once more to the one started in its place, and an encoder
+  pool still starting when a conversion ends is never started. WebP asked of a browser that cannot
   write it (Safari's canvas) gives JPEG for every picture. The set goes into the scene's
   `data/<name>/` (`net.bin`, `pages/page-NN.bin`, `big/big-NN.bin`) and its tables into `originals/data/<name>/` (the relay
   takes `.tsv`, `.json` and `.txt` only under `originals/`; the studio reads the description from there and never offers
   `originals/data/` as a network of its own), each file replacing one of that name, the pack last (and, converted again,
-  first without pictures: `packFirst`). An upload that fails for a lost connection or a gateway's 502, 503 or 504 is sent
-  again after 2, 4, 8 and 16 s; a 429 waits as a sound's. Before converting, the scene's file count (2,000 at most,
+  first without pictures: `packFirst`). An upload that fails for a gateway's 502, 503 or 504, or for a lost connection
+  once a file of the run has gone (before that a relay that cannot be reached is said at once), is sent again after 2, 4,
+  8 and 16 s, the row saying so; a 429 waits as a sound's; a cancel ends any of those waits at once (as does the studio's
+  dispose). Before converting, the scene's file count (2,000 at most,
   counting what a set there already leaves: pages or bundles past the new counts stay) and the largest table or pack
   against `--max-upload`. Without a relay that takes uploads: one ZIP of the same files at the same paths (`zipParts` over
   the kept Blobs, nothing copied, each file's CRC-32 taken as it is made; a ZIP over 2 GB is said to be one some browsers

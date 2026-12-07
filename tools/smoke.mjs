@@ -33,7 +33,7 @@
 // --only 'studio screens': video and audio players with a playlist (WebM clips made with ffmpeg), v143;
 // --only 'studio links': link cards and the shell's link gate (HOST.link): the address rule, a page's click, a pretend headset's two presses, the kept place, v297;
 // --only 'studio datanet': data networks (kind w, slice N2): the test scene's pack and tables, pointing, selecting, the card, its picture and link, the room's wr.<id>, a pretend headset's hands)
-// --only 'studio dnetconv': a dataset converted in the Upload pane (slice N3): its row, Cancel, uploaded into data/<name>/ with a relay of its own, placed and picked, again replaced; a ZIP download without a relay
+// --only 'studio dnetconv': a dataset converted in the Upload pane (slice N3): its row, Cancel, uploaded into data/<name>/ with a relay of its own, placed and picked, again replaced; a ZIP download without a relay; an upload answered 503 once sent again, Cancel during a wait to try again
 // A step that throws fails with its message and the run goes on (v218); --only that matches no block or step fails.
 // --skip-missing: what this machine lacks (ffmpeg for the studio's screens, a shell without HOST.collab.trkIn) is skipped
 // and stays green; without it, a missing one fails (v218).
@@ -14719,6 +14719,33 @@ if (runs('studio dnetconv')) {
         for (const p of S.list) if (relay.includes(p) && !Buffer.from(await S.bytes(p)).equals(fs.readFileSync(onDisk(p)))) out.push('other bytes in the ZIP: ' + p);
       }
       await zp.close();
+      bad(out);
+    });
+    await step('studio dnetconv: an upload the relay answers 503 once is sent again and the set made (no worker left open); one it keeps refusing waits to try again, said on the row, and Cancel ends that wait at once: the row cancelled, saying the set holds its new tables and a pack without pictures', async () => {
+      const out = [], tries = {};
+      const hit = (u, f) => /\/api\/scenes\/dn\/file\?/.test(u) && decodeURIComponent(u).includes(f), onBig = u => hit(String(u), 'big/big-00.bin'), onPage = u => hit(String(u), 'pages/page-00.bin');
+      await up.route(onBig, async rt => { tries.big = (tries.big || 0) + 1; if (tries.big === 1) await rt.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"busy"}' }); else await rt.continue(); });
+      await ss(`(UP.replace = false, upClear(), 0)`);
+      if (!await give('#stuFolder', DS)) { bad(['no row the third time']); return; }
+      sends.length = 0;
+      await press('up:run');
+      if (!await until(`!UP.busy && (r => r && r.state !== 'work')(${ROW})`, 180000)) { bad(['the third conversion never ended: ' + J(await row())]); return; }
+      const r3 = await row(), bigs = sends.filter(s => s.path === 'data/memes/big/big-00.bin').length;
+      if (r3.state !== 'done' || tries.big !== 2 || bigs !== 2 || sends[sends.length - 1].path !== 'data/memes/net.bin') out.push('a 503 once: ' + J({ state: r3.state, msg: r3.msg, tries, bigs }));
+      if (await ss('dnConv().open()') !== 0) out.push('worker pools left open after it: ' + await ss('dnConv().open()'));
+      await up.unroute(onBig);
+      await up.route(onPage, rt => rt.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"busy"}' }));
+      await ss(`(UP.replace = false, upClear(), 0)`);
+      if (!await give('#stuFolder', DS)) { bad(out.concat('no row the fourth time')); return; }
+      await press('up:run');
+      if (!await until(`(r => r && r.state === 'work' && /page-00\\.bin again in \\d+ s/.test(r.msg))(${ROW})`, 120000)) out.push('no wait to try again said: ' + J(await row()));
+      const t0 = Date.now();
+      if (!await press('up:dnstop')) out.push('no Cancel button while it waits');
+      const ended = await until(`!UP.busy`, 10000), ms = Date.now() - t0, c = await row();
+      if (!ended || ms > 3000) out.push(`Cancel during a wait to try again took ${ms} ms`);
+      if (c.state !== 'failed' || !/^Cancelled\. data\/memes\/ now holds its new tables and a pack without pictures/.test(c.msg)) out.push('cancelled while waiting: ' + J(c));
+      if (await ss('dnConv().open()') !== 0) out.push('worker pools left open after Cancel: ' + await ss('dnConv().open()'));
+      await up.unroute(onPage);
       bad(out);
     });
   } finally {

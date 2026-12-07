@@ -3,7 +3,11 @@
 // in Node, the bundles laid as NETK.bundles lays them, the ZIP reader (stored, deflated, a folder inside, ZIP64's fields) and
 // writer (read back, its CRC, ZIP64's end records past 65,535 entries),
 // nodes.tsv given a layout reading back as the same floats (blank x, y, z taken as none and replaced), a ZIP entry locked
-// with a password refused, a picture's size read from its header (PNG, GIF, BMP, JPEG, WebP), the seeded layout (the same bytes for the same seed, another
+// with a password refused, a picture's size read from its header (PNG, GIF, BMP, JPEG with EXIF first, WebP VP8X, VP8 and
+// VP8L, AVIF; a cut-off one none), one node with blank x, y, z laid out, a row with more cells than its header cut; convert's
+// order with pages made here (the tables and a set converted again's pack without pictures only just before its first
+// page, the pack last), unreadable pictures stopping a run only once 200 are read, a fault calling abort() while an upload
+// hangs; the seeded layout (the same bytes for the same seed, another
 // for another, linked nodes nearer than others, no layout refused above 50,000 nodes in words), the rows past the limits
 // cut and counted; then a small dataset with real picture files (gen.mjs, makeDataset: 600 nodes, no layout, 3 pictures
 // missing, 2 files that are no picture, 4 links naming unknown ids) converted by tools/nets/convert.mjs from its folder and
@@ -167,6 +171,53 @@ console.log('the conversion in Node');
   const wx = Buffer.alloc(30); wx.write('RIFF'); wx.write('WEBPVP8X', 8); wx.writeUIntLE(4095, 24, 3); wx.writeUIntLE(2047, 27, 3);
   const got = [png, gif, bmp, jpg, wx].map(b => JSON.stringify(dims(u(b))));
   ok(got.join() === '[20000,15000],[640,480],[300,200],[15000,12000],[4096,2048]', 'a picture\'s size from its header: PNG, GIF, BMP, JPEG (after its APP0), WebP', got.join(' '));
+  // (a JPEG whose EXIF comes before its frame, WebP's VP8 and VP8L, AVIF's ispe (the largest of several), a cut-off JPEG)
+  const seg = (m, body) => [0xff, m, (body.length + 2) >> 8, (body.length + 2) & 255, ...body];
+  const exif = u([0xff, 0xd8, ...seg(0xe1, [...Buffer.from('Exif\0\0'), ...new Array(3000).fill(7)]), ...seg(0xdb, new Array(65).fill(1)), ...seg(0xc0, [8, 0x0b, 0xb8, 0x0f, 0xa0, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1]), 0xff, 0xd9]);
+  const vp8 = Buffer.alloc(30); vp8.write('RIFF'); vp8.write('WEBPVP8 ', 8); vp8.set([0x9d, 0x01, 0x2a], 23); vp8.writeUInt16LE(1920 | 0x4000, 26); vp8.writeUInt16LE(1080, 28);
+  const vl = Buffer.alloc(30); vl.write('RIFF'); vl.write('WEBPVP8L', 8); vl[20] = 0x2f; vl.writeUInt32LE((5000 - 1) | ((7000 - 1) << 14), 21);
+  const box = (t, body) => { const b = Buffer.alloc(8 + body.length); b.writeUInt32BE(b.length, 0); b.write(t, 4); body.copy(b, 8); return b; };
+  const ispe = (w, h) => { const b = Buffer.alloc(12); b.writeUInt32BE(w, 4); b.writeUInt32BE(h, 8); return box('ispe', b); };
+  const avif = Buffer.concat([box('ftyp', Buffer.from('avif\0\0\0\0avifmif1')), box('meta', Buffer.concat([Buffer.alloc(4), ispe(256, 256), ispe(9000, 6000)]))]);
+  const cut = u([0xff, 0xd8, ...seg(0xe1, new Array(100).fill(7))].slice(0, 60));
+  const got2 = [exif, vp8, vl, avif, cut].map(b => JSON.stringify(dims(u(b))));
+  ok(got2.join() === '[4000,3000],[1920,1080],[5000,7000],[9000,6000],null', 'and from a JPEG with EXIF before its frame, WebP VP8 and VP8L, AVIF (its largest ispe); a cut-off one gives none', got2.join(' '));
+  // (one node, its x, y, z blank: no layout, laid out here, not packed at nowhere; a row with more cells than its header cut
+  // to it, so x, y, z land in their columns)
+  const O = await NETC.inspect(src('id\tx\ty\tz\na\t\t\t\n', 'source\ttarget\n'));
+  ok(O.ok && O.layout === 'seeded', 'one node with blank x, y, z: laid out here, not taken as given', JSON.stringify([O.layout, O.why]));
+  const lt = NETC.addLayout('id\tname\nA\tOne\textra\tmore\nB\tTwo\n', Float32Array.from([1, 2, 3, 4, 5, 6])), LT = NETK.tables({ nodes: lt, edges: 'source\ttarget\n' }), LL = NETK.layouts(LT).list[0];
+  ok(LL && LL.c[0].v[0] === 1 && LL.c[2].v[0] === 3 && LT.nodes.cols.find(c => c.name === 'name').v.join() === 'One,Two', 'a row with more cells than its header cut to it before x, y, z', JSON.stringify(lt));
+}
+{
+  // convert's order and its ends, pictures and pages made here (no browser): the tables, and for a set converted again its
+  // pack without pictures, handed on only just before the first page or bundle; unreadable pictures stop a run only once
+  // 200 are read (and only when over a fifth); a fault calls abort() and returns once the upload under way has ended
+  const n = 300, nodes = ['id\tx\ty\tz\timage'].concat(Array.from({ length: n }, (_, i) => `n${i}\t${i % 20}\t${Math.floor(i / 20)}\t0\tp/${i}.png`)).join('\n') + '\n';
+  const src = { name: 't', list: ['nodes.tsv', 'edges.tsv', ...Array.from({ length: n }, (_, i) => `p/${i}.png`)], bytes: async p => new TextEncoder().encode(p === 'nodes.tsv' ? nodes : p === 'edges.tsv' ? 'source\ttarget\nn0\tn1\n' : 'x') };
+  const fake = (o = {}) => {
+    const I = { sent: [], read: 0, conc: 4, encoders: 1, abort: o.abort,
+      picture: async (key, d) => { I.read++; if (o.bad && o.bad(+key.match(/\d+/)[0])) throw new Error('not a picture'); return { thumb: new Uint8Array(d.px * d.px * 4), big: new Uint8Array(100) }; },
+      encode: async () => { if (o.encFail) throw new Error('the encoder stopped'); return new Uint8Array([1, 2, 3]); },
+      put: async p => { I.sent.push([p, I.read]); if (o.put) await o.put(p); } };
+    return I;
+  };
+  const plan = await NETC.inspect(src);
+  const A1 = fake(), R1 = await NETC.convert(src, { plan, packFirst: true }, A1), A2 = fake();
+  await NETC.convert(src, { plan }, A2);
+  const names = A1.sent.map(x => x[0]);
+  ok(plan.pictures === n && names.join() === 'nodes.tsv,edges.tsv,net.bin,pages/page-00.bin,big/big-00.bin,net.bin' && A1.sent[0][1] === n && R1.made.bytes > 0, 'converted again: the tables and the pack without pictures handed on only after the first page\'s pictures are read, just before its page, the pack last', JSON.stringify(A1.sent));
+  ok(A2.sent.map(x => x[0]).join() === 'nodes.tsv,edges.tsv,pages/page-00.bin,big/big-00.bin,net.bin', 'a new set: one pack, the last', JSON.stringify(A2.sent));
+  let why = '';
+  try { await NETC.convert(src, { plan }, fake({ bad: i => i % 4 === 0 })); } catch (e) { why = e.message; }
+  ok(/^75 of the first 200 pictures|^\d+ of the first 200 pictures/.test(why), 'a quarter unreadable: stopped once 200 are read, saying so', why);
+  const A3 = fake({ bad: i => i < 25 }), R3 = await NETC.convert(src, { plan }, A3);
+  ok(R3.failed.length === 25, 'unreadable pictures that sit together (25 of 300, read first): counted, not fatal', R3.failed.length);
+  let rel = null, aborted = 0;
+  const hang = new Promise(r => { rel = r; });
+  const A4 = fake({ encFail: true, put: p => (p === 'nodes.tsv' ? hang : null), abort: () => { aborted++; rel(); } });
+  const r4 = await Promise.race([NETC.convert(src, { plan, bundleMax: 1000 }, A4).then(() => 'finished', e => e.message), new Promise(r => setTimeout(() => r('hung'), 10000))]);
+  ok(/could not be made: the encoder stopped/.test(r4) && aborted === 1 && A4.sent.length === 1, 'a fault (an encoder that stopped) while an upload hangs: abort() called, the run ends saying why, nothing more handed on', JSON.stringify([r4, aborted, A4.sent.map(x => x[0])]));
 }
 
 // ---- a dataset with picture files, converted in Node from its folder and from a ZIP

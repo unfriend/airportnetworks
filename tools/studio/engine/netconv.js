@@ -32,7 +32,7 @@ function makeNETC(NETK, hooks) {
   // pictures' size in the bundles, their JPEG or WebP quality and kind; the empty cells' and see-through parts' grey (the
   // pages' own, pages.mjs); a picture file read at most, its pixels at most, the longest one picture takes (a larger or
   // slower one is counted as failed)
-  const LAYOUT_MAX = 50000, BIG_PX = 512, BIG_Q = 0.85, BIG_TYPE = 'image/jpeg', BG = 24, PIC_MAX = 64 * 1048576, PIC_PX = 100e6, PIC_WAIT = 120000;
+  const LAYOUT_MAX = 50000, BIG_PX = 512, BIG_Q = 0.85, BIG_TYPE = 'image/jpeg', BG = 24, PIC_MAX = 64 * 1048576, PIC_PX = 50e6, PIC_WAIT = 120000, FAIL_SEEN = 200;
   // the encoder's settings for a page (tools/nets/SPEC.md, "Picture pages"): ETC1S, quality 128 of 255, effort 1, sRGB,
   // mips made by the encoder with a box filter (setMipFilter(0)), clamped at the page's edges, no alpha; and the most texels
   // it takes in one page (4,096 x 3,072: pages.mjs, ENC_MAX)
@@ -339,9 +339,10 @@ function makeNETC(NETK, hooks) {
         head = hh.length;
         out.push(hh.join('\t') + '\tx\ty\tz');
       } else {
-        // (a row short of cells is filled to the header first, so x, y, z land in their columns)
+        // (a row short of cells is filled to the header first, and one with more cut to it, so x, y, z land in their columns)
         let cells = line, have;
-        if (keep) { const c = line.split('\t'); cells = keep.map(k => (c[k] === undefined ? '' : c[k])).join('\t'); have = head; } else have = line.split('\t').length;
+        if (keep) { const c = line.split('\t'); cells = keep.map(k => (c[k] === undefined ? '' : c[k])).join('\t'); have = head; }
+        else { const c = line.split('\t'); have = c.length; if (have > head) { cells = c.slice(0, head).join('\t'); have = head; } }
         out.push(cells + '\t'.repeat(Math.max(0, head - have)) + '\t' + f32(pos[3 * row]) + '\t' + f32(pos[3 * row + 1]) + '\t' + f32(pos[3 * row + 2]));
       }
       row++;
@@ -521,7 +522,8 @@ function makeNETC(NETK, hooks) {
     const ly = NETK.layouts(T);
     // (a layout given with no positions in it, its x, y, z blank or all one value: when every layout given is such, the set
     // has none, its columns are dropped and it is laid out here)
-    const flat = l => { if (T.n < 2) return false; let lo = Infinity, hi = -Infinity; for (const c of l.c) if (c) for (let i = 0; i < T.n; i++) { const v = c.v[i]; if (v === v) { if (v < lo) lo = v; if (v > hi) hi = v; } } return !(hi > lo); };
+    // (blank throughout: none, whatever the count; all one value: none only where there are two nodes or more)
+    const flat = l => { let lo = Infinity, hi = -Infinity; for (const c of l.c) if (c) for (let i = 0; i < T.n; i++) { const v = c.v[i]; if (v === v) { if (v < lo) lo = v; if (v > hi) hi = v; } } return hi === -Infinity || (T.n >= 2 && !(hi > lo)); };
     const flats = ly.list.filter(flat), said = l => (l.name === 'default' ? 'x, y, z' : `layout ${l.name}`);
     if (flats.length && flats.length === ly.list.length) {
       plan.drop = flats.flatMap(l => l.c.filter(Boolean).map(c => c.name));
@@ -564,9 +566,10 @@ function makeNETC(NETK, hooks) {
   // picture(path, { px, big, type, q, bg }) -> Promise of { thumb (px x px RGBA), big (the picture's file at big px at most),
   // w, h } (throws why it cannot), encode(rgba, w, h, q) -> Promise of a page's KTX2, put(path, bytes or [bytes]) -> Promise
   // (the set's files, one at a time, in order: the tables, the pages and bundles as they are made, net.bin last), progress({
-  // stage, done, total, share }), stop() (true: cancel), conc (pictures under way, 8), encoders (pages encoded at once, 1) }.
-  // o: { plan (inspect's), seed (1), type ('image/jpeg' or 'image/webp'), q (0.85), bundleMax, packFirst (the pack without
-  // pictures right after the tables: a set converted again) }. -> { plan, files (only
+  // stage, done, total, share }), stop() (true: cancel), abort() (a fault or a cancel: what put has under way ends at once),
+  // conc (pictures under way, 8), encoders (pages encoded at once, 1) }.
+  // o: { plan (inspect's), seed (1), type ('image/jpeg' or 'image/webp'), q (0.85), bundleMax, packFirst (a set converted
+  // again: its pack without pictures, after the tables, just before its first page or bundle) }. -> { plan, files (only
   // without io.put: [{ path, data }]), failed ([{ i, id, key, why }]: pictures that could not be read, counted, not fatal),
   // fp, made: { pages, bundles, bytes }, ms, times }
   async function convert(src, o, io) {
@@ -601,8 +604,12 @@ function makeNETC(NETK, hooks) {
         .catch(e => { perr = perr || e; }).then(() => { queued -= len; });
       return chain;
     };
-    // (a fault or a cancel: what is being handed on ends first (an upload a cancel aborts), so nothing the conversion made
-    // arrives after it has said it ended)
+    // (a fault or a cancel: what is being handed on ends first (io.abort: an upload under way aborted), so nothing the
+    // conversion made arrives after it has said it ended)
+    // (early: the tables, and for a set converted again its pack without pictures, handed on only just before the first page
+    // or bundle, or with the pack where there is none, so a cancel or a fault while the first page's pictures are read leaves
+    // the set as it was, and a set that had pictures shows discs only once new pages or bundles go up)
+    const early = [], lead = last => { for (const a of early.splice(0)) if (!(last && a[2])) put(a[0], a[1], a[2]); };
     try {
       const enc = new TextEncoder();
       // the layout, where the set has none: seeded, then written into nodes.tsv and the tables read again from it
@@ -618,12 +625,9 @@ function makeNETC(NETK, hooks) {
         times.layout = now() - t;
       }
       // the tables as given (nodes.tsv with the layout added; a table cut to the limits as cut)
-      put('nodes.tsv', plan.layout === 'seeded' || !X.raw['nodes.tsv'] ? enc.encode(nodesText) : X.raw['nodes.tsv']);
-      put('edges.tsv', X.raw['edges.tsv'] || enc.encode(X.text['edges.tsv']));
-      for (const f of ['config.json', 'data_description.txt']) if (X.raw[f]) put(f, X.raw[f]);
-      // (o.packFirst, a set converted again under its name: its pack without pictures first, so a set read meanwhile, or one
-      // left by a cancel or a fault, is the new tables with discs, never new pages or bundles read through the old pack)
-      if (o.packFirst && plan.pictures) put('net.bin', NETK.pack(T, { pics: false }), true);
+      early.push(['nodes.tsv', plan.layout === 'seeded' || !X.raw['nodes.tsv'] ? enc.encode(nodesText) : X.raw['nodes.tsv']]);
+      early.push(['edges.tsv', X.raw['edges.tsv'] || enc.encode(X.text['edges.tsv'])]);
+      for (const f of ['config.json', 'data_description.txt']) if (X.raw[f]) early.push([f, X.raw[f]]);
       // the pictures, page by page: each node's picture read once, its thumbnail put on the page, its 512-pixel picture into
       // the current bundle; a page encoded while the next one's pictures are read
       let pics = false, big = null, page = null, nPages = 0;
@@ -631,7 +635,11 @@ function makeNETC(NETK, hooks) {
       if (plan.pictures) {
         const t = now();
         page = plan.page;
-        const P0 = NETK.load(NETK.pack(T, { pics: false })), cols = page.w / page.px, rows = page.h / page.px;
+        // (o.packFirst, a set converted again under its name: its pack without pictures before its first new page or bundle,
+        // so a set read meanwhile, or one left by a cancel or a fault, is the new tables with discs, never new pages or
+        // bundles read through the old pack; the same pack lays the pages out)
+        const bin0 = NETK.pack(T, { pics: false }), P0 = NETK.load(bin0), cols = page.w / page.px, rows = page.h / page.px;
+        if (o.packFirst) early.push(['net.bin', bin0, true]);
         const slots = NETK.slots(P0.layout(0), n, i => !!X.keys[i], { cols, rows }), lists = pageLists(slots, page.per);
         const B = bundler(n, { max: o.bundleMax }), conc = Math.max(1, io.conc || 8), encN = Math.max(1, io.encoders || 1), busy = [];
         let done = 0, pdone = 0, bad = null, te = 0;
@@ -654,11 +662,12 @@ function makeNETC(NETK, hooks) {
             else {
               place(rgba, page.w, page.px, L.cells[k], r.thumb);
               const closed = B.add(i, r.big);
-              if (closed) { put(`big/big-${pad(closed.b)}.bin`, closed.parts); if (queued > QMAX) await wait(chain); }
+              if (closed) { lead(); put(`big/big-${pad(closed.b)}.bin`, closed.parts); if (queued > QMAX) await wait(chain); }
             }
             say('pictures', ++done, plan.pictures);
-            // (most pictures unreadable, a ZIP locked or a folder of a kind this browser cannot read: stopped, not a set of discs)
-            if (failed.length >= 20 && failed.length > 0.2 * done) throw new Error(`${gb(failed.length)} of the first ${gb(done)} pictures could not be read (the first, ${failed[0].key}: ${failed[0].why}): stopped rather than make a set of discs`);
+            // (most pictures unreadable, a ZIP locked or a folder of a kind this browser cannot read: stopped, not a set of discs;
+            // judged once 200 are read, or all of a smaller set, as unreadable files often sit together on the pages)
+            if (failed.length >= 20 && done >= Math.min(FAIL_SEEN, plan.pictures) && failed.length > 0.2 * done) throw new Error(`${gb(failed.length)} of the first ${gb(done)} pictures could not be read (the first, ${failed[0].key}: ${failed[0].why}): stopped rather than make a set of discs`);
           }
           // (the page to an encoder; at most encN at once)
           while (busy.length >= encN) await wait(busy.shift());
@@ -667,14 +676,14 @@ function makeNETC(NETK, hooks) {
           busy.push(Promise.resolve().then(() => io.encode(rgba, page.w, page.h, ENC)).then(bytes => {
             if (!bytes || !bytes.length) throw new Error('the encoder refused it');
             te += now() - te0; nPages++;
-            put(`pages/page-${pad(k)}.bin`, bytes);
+            lead(); put(`pages/page-${pad(k)}.bin`, bytes);
             say('pages', ++pdone, lists.length);
           }).catch(e => { bad = bad || new Error(`page ${k + 1} of ${lists.length} (${gb(page.w)} x ${gb(page.h)}, ${gb(L.nodes.length)} thumbnails of ${page.px} px) could not be made: ${String(e && e.message || e)}`); }));
         }
         await wait(Promise.all(busy));
         if (bad) throw bad;
         const last = B.end();
-        if (last) put(`big/big-${pad(last.b)}.bin`, last.parts);
+        if (last) { lead(); put(`big/big-${pad(last.b)}.bin`, last.parts); }
         times.pictures = now() - t; times.pages = te;
         if (B.count) { pics = slots; big = { px: BIG_PX, type, files: B.files.slice(), at: B.at }; }
         else pics = false;
@@ -684,13 +693,14 @@ function makeNETC(NETK, hooks) {
       say('pack', 0, 1);
       const t = now(), bin = NETK.pack(T, pics ? { page: { w: page.w, h: page.h, px: page.px }, pics, big } : { pics: false });
       times.pack = now() - t;
+      lead(true);
       put('net.bin', bin);
       await chain;
       if (perr) throw perr;
       say('done', 1, 1);
       const P = NETK.load(bin);
       return { plan, files: io.put ? null : files, failed, fp: P.fp, made: { pages: nPages, bundles: big ? big.files.length : 0, bytes: made }, ms: now() - t0, times };
-    } catch (e) { quit = true; await chain; throw e; }
+    } catch (e) { quit = true; if (io.abort) io.abort(e); await chain; throw e; }
   }
 
   // ======== in the page: workers for the pictures, the pages and the layout ========
@@ -698,8 +708,10 @@ function makeNETC(NETK, hooks) {
   // its thumbnail the middle square drawn at px x px, its large picture the whole drawn at d.big px at most on its longer
   // side (never larger than it was), both over the pages' grey (a see-through part), the large one made a JPEG or WebP. A
   // job: { id, blob or url, px, big, type, q, bg } -> { thumb (RGBA), big (the file's bytes), w, h } or { err }
-  // (its size read from its header first, PNG, GIF, JPEG, WebP or BMP: a small file of a huge picture refused before it is
-  // decoded, d.px2 pixels at most, since a 20,000 x 20,000 one would take 1.6 GB in each worker at once)
+  // (its size read from its header first, PNG, GIF, JPEG, WebP, BMP, AVIF or HEIF: a small file of a huge picture refused
+  // before it is decoded, d.px2 pixels at most (PIC_PX, 50 megapixels: 200 MB decoded, so up to eight workers at once stay
+  // near a GB and a half even then), since a 20,000 x 20,000 one would take 1.6 GB in each worker at once; a header not
+  // found in the first 256 KB, as a JPEG's long EXIF, ICC or XMP may push it, looked for again in the first 4 MB)
   const PIC_SRC = `
 const dims = b => {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength), n = b.length, at = (i, s) => s.split('').every((c, k) => b[i + k] === c.charCodeAt(0));
@@ -710,6 +722,11 @@ const dims = b => {
     if (at(12, 'VP8X')) return [1 + (b[24] | b[25] << 8 | b[26] << 16), 1 + (b[27] | b[28] << 8 | b[29] << 16)];
     if (at(12, 'VP8L')) { const x = v.getUint32(21, true); return [1 + (x & 0x3fff), 1 + ((x >>> 14) & 0x3fff)]; }
     if (at(12, 'VP8 ')) return [v.getUint16(26, true) & 0x3fff, v.getUint16(28, true) & 0x3fff];
+  }
+  if (n >= 12 && at(4, 'ftyp')) {
+    let best = null;
+    for (let i = 8; i + 16 <= n; i++) if (b[i] === 0x69 && at(i, 'ispe')) { const w = v.getUint32(i + 8), h = v.getUint32(i + 12); if (!best || w * h > best[0] * best[1]) best = [w, h]; }
+    return best;
   }
   if (n >= 4 && b[0] === 0xff && b[1] === 0xd8) {
     for (let i = 2; i + 9 < n;) {
@@ -729,7 +746,8 @@ onmessage = async e => {
     let blob = d.blob;
     if (!blob) { const r = await fetch(d.url); if (!r.ok) throw new Error('could not be read (HTTP ' + r.status + ')'); blob = await r.blob(); }
     if (blob.size > d.most) throw new Error('over ' + Math.round(d.most / 1048576) + ' MB');
-    const wh = dims(new Uint8Array(await blob.slice(0, 262144).arrayBuffer()));
+    let wh = dims(new Uint8Array(await blob.slice(0, 262144).arrayBuffer()));
+    if (!wh && blob.size > 262144) wh = dims(new Uint8Array(await blob.slice(0, 4194304).arrayBuffer()));
     if (wh && wh[0] * wh[1] > d.px2) throw new Error(wh[0] + ' x ' + wh[1] + ' pixels: over ' + Math.round(d.px2 / 1e6) + ' megapixels');
     try { bm = await createImageBitmap(blob); } catch (err) { throw new Error('not a picture this browser reads'); }
     const w = bm.width, h = bm.height;
@@ -785,8 +803,9 @@ onmessage = e => {
   const ALL = new Set();   // (every worker pool of this module's that is open, for stop())
   // n workers of one source: run(msg, transfer) -> the answer, queued while all are busy; close(why) stops them, and what
   // waits fails with why. init: a message each worker gets first. A worker that stops (its memory, a fault in it) fails only
-  // the job it had and is started again, up to RESPAWN times a pool; after that the pool fails as a whole
-  const RESPAWN = 3;
+  // the job it had (its error says 'a worker stopped', LOST) and is started again, up to RESPAWN times in a row with no job
+  // answered between (a long run's few lost workers never add up); after that the pool fails as a whole
+  const RESPAWN = 3, LOST = 'a worker stopped';
   function wpool(src, n, init) {
     const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
     const P = { n, q: [], idle: [], all: [], wait: new Map(), id: 0, dead: '', again: 0 };
@@ -799,14 +818,14 @@ onmessage = e => {
         if (d.fatal) { fail(d.fatal); return; }
         const j = P.wait.get(d.id);
         P.wait.delete(d.id); Wk.job = null;
-        if (j) { if (d.ok) j.res(d); else j.rej(new Error(d.err || 'failed')); }
+        if (j) { P.again = 0; if (d.ok) j.res(d); else j.rej(new Error(d.err || 'failed')); }
         if (P.dead) return;
         const nx = P.q.shift();
         if (nx) send(Wk, nx); else P.idle.push(Wk);
       };
       Wk.w.onerror = e => {
         if (e && e.preventDefault) e.preventDefault();
-        const why = 'a worker stopped: ' + ((e && e.message) || 'an error in it');
+        const why = LOST + ': ' + ((e && e.message) || 'an error in it');
         if (P.dead) return;
         if (P.again >= RESPAWN) { fail(why); return; }
         P.again++;
@@ -869,7 +888,7 @@ onmessage = e => {
   }
   // the page's conversion. input: what inspectDataset took, or its plan (plan.src). opts: { put(path, blob) -> Promise (each
   // file as it is made, nothing kept: the upload; without it every file is kept and returned, for the ZIP download), stop()
-  // or signal (AbortSignal: cancel), seed, type ('image/jpeg', or 'image/webp'), q }. onProgress({ stage ('layout',
+  // or signal (AbortSignal: cancel), abort() (called on any fault or cancel: ends what put has under way), seed, type ('image/jpeg', or 'image/webp'), q }. onProgress({ stage ('layout',
   // 'pictures', 'pages', 'pack', 'done'), done, total, share (0 to 1 of the whole) }). -> convert's answer, its files (without
   // put) as [{ path, data: Blob }]
   async function convertDataset(input, opts, onProgress) {
@@ -879,7 +898,7 @@ onmessage = e => {
     if (!plan.ok) throw new Error(plan.why);
     const src = plan.src, stop = () => !!((opts.stop && opts.stop()) || (opts.signal && opts.signal.aborted));
     const pools = [], kept = [];
-    let lw = null, type = opts.type || BIG_TYPE;
+    let lw = null, type = opts.type || BIG_TYPE, closed = false;
     // (a browser that cannot write WebP, Safari's canvas: JPEG instead, for every picture, so one set holds one kind)
     if (type !== 'image/jpeg') { try { const b = await new OffscreenCanvas(1, 1).convertToBlob({ type }); if (b.type !== type) type = 'image/jpeg'; } catch (e) { type = 'image/jpeg'; } }
     try {
@@ -891,16 +910,22 @@ onmessage = e => {
         if (!encP) encP = (async () => {
           if (!base()) throw new Error('no basis/ folder (the encoder) known');
           if (!encMod) encMod = await fetch(base() + 'basis_encoder.wasm').then(r => { if (!r.ok) throw new Error('basis_encoder.wasm could not be fetched (HTTP ' + r.status + ')'); return r.arrayBuffer(); }).then(b => WebAssembly.compile(b));
+          if (closed) throw new Error('stopped');   // (the conversion ended meanwhile: no pool started that nothing would close)
           const P = wpool(ENC_SRC(), encN, { init: true, js: base() + 'basis_encoder.js', mod: encMod });
           pools.push(P);
           return P;
         })();
-        const enc = await encP, b = rgba.buffer.byteLength === rgba.length ? rgba.buffer : rgba.slice().buffer;
-        const r = await enc.run({ rgba: b, w, h, q }, [b]);
+        // (a copy goes to the worker, so a page whose worker stopped is sent once more, to the one started in its place)
+        const enc = await encP, b = rgba.buffer.byteLength === rgba.length ? rgba.buffer : rgba.slice().buffer, c = b.slice(0);
+        let r;
+        try { r = await enc.run({ rgba: c, w, h, q }, [c]); } catch (e) {
+          if (closed || enc.dead || !String(e && e.message).startsWith(LOST)) throw e;
+          r = await enc.run({ rgba: b, w, h, q }, [b]);
+        }
         return new Uint8Array(r.bytes);
       };
       const io = {
-        conc: pickers() * 2, encoders: encN, stop, progress: onProgress,
+        conc: pickers() * 2, encoders: encN, stop, progress: onProgress, abort: opts.abort,
         layout: (n, ea, eb, o) => new Promise((res, rej) => {
           const url = URL.createObjectURL(new Blob([LAY_SRC()], { type: 'text/javascript' }));
           lw = new Worker(url);
@@ -936,13 +961,16 @@ onmessage = e => {
       r.files = opts.put ? null : kept;
       return r;
     } finally {
+      closed = true;
       for (const P of pools) P.close('stopped');
       if (lw) lw.terminate();
     }
   }
   // every worker stopped (the studio's dispose: a conversion under way then fails)
   function stop() { for (const P of [...ALL]) P.close('stopped'); }
+  // (how many worker pools are open: none once a conversion has ended, its tests' check)
+  const open = () => ALL.size;
 
   return { LAYOUT_MAX, BIG_PX, BIG_Q, BIG_TYPE, BG, ENC, ENC_MAX, ENC_MOST, PIC_MAX, PIC_PX, NONE, TABLES, etc1s, blank, place, pageLists, bundler, layout, layoutKit, addLayout, firstRows,
-    zipIndex, zipSource, crc32, zipParts, rootOf, clean, picKey, inspect, convert, can, wpool, sourceOf, inspectDataset, convertDataset, stop, encoders, pickers, SRC: { pic: PIC_SRC, enc: ENC_SRC, lay: LAY_SRC } };
+    zipIndex, zipSource, crc32, zipParts, rootOf, clean, picKey, inspect, convert, can, wpool, sourceOf, inspectDataset, convertDataset, stop, open, encoders, pickers, SRC: { pic: PIC_SRC, enc: ENC_SRC, lay: LAY_SRC } };
 }

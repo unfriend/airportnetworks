@@ -48,7 +48,7 @@ async function upDirect(url, body, onP, sig) {
   const q = new URLSearchParams(u.search), size = body ? (body.size !== undefined ? body.size : body.byteLength || 0) : 0;
   const api = what => `${SRC.base}/api/scenes/${m[1]}/${what}?path=${encodeURIComponent(q.get('path') || '')}${q.get('replace') === '1' ? '&replace=1' : ''}&size=${size}`;
   let link;
-  try { link = await getJSON(api('put'), { method: 'POST' }); } catch (e) {
+  try { link = await getJSON(api('put'), { method: 'POST', signal: sig }); } catch (e) {
     if (e.status !== 501) throw e;
     return through(url, body, onP, 'the relay gives no upload links now', sig);
   }
@@ -84,7 +84,7 @@ async function upVia(url, body, onP, sig) {
   for (let k = 0; ; k++) {
     try { return await upPost(url, body, onP, sig); } catch (e) {
       if (e.status !== 429 || k > 8) throw e;
-      await new Promise(res => later(res, 1000 * Math.max(2, e.retry || 3)));
+      await upWait(1000 * Math.max(2, e.retry || 3), sig);
     }
   }
 }
