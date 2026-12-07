@@ -242,6 +242,9 @@ and every older shell that opens the stories never see a group, and `node tools/
   variant beside the group's part, the story's own engine files, its sets or the kit), or twice by the story's own text.
   Without it a replaced part the story forgot to drop wins, or loses, silently by its place. No built story declares a
   name twice (6 December 2026).
+- Then every build compiles the whole program (`compiles()` in `story.mjs`, `vm.Script`, never run) and refuses one that
+  does not, naming the line (slice P1-5): a block part declares names inside a function (`cam`, `chapterSections`' `story`,
+  `initPlay`'s `hp`), where the top-level check cannot see a second declaration, and the page would refuse the program.
 - Copied from the studio's guard (`tools/studio/build.mjs`, "the guard"): the names each part taken declares at top
   level (column 0), then the story's own; with one difference, the depth of braces: a declaration at column 0 inside a
   function is not top level (airports', proteins' and spatial's `sets/model.js` declare `GL`, `$`, `buildScene` ... inside
@@ -254,7 +257,8 @@ and every older shell that opens the stories never see a group, and `node tools/
 - `node tools/engine/test-groups.mjs` (`--keep` leaves its made-up stories in the system's temporary folder; otherwise
   it removes them when it ends): the groups well formed and in order, each group's lines pinned (`PINNED`), `-name`,
   every refusal, a line ending in `\r`, a default taken, a story's own file kept, each file that may go, the check on
-  each kind of duplicate, and every real story's build clean with its real sets and the kit (`--full -`, which writes no
+  each kind of duplicate, a block part's name declared again beside it (the compile; `-initKeys` and `-chapterItems`
+  keeping the story's own), and every real story's build clean with its real sets and the kit (`--full -`, which writes no
   file). Run it after changing `groups.mjs`, a group or `tools/engine/defaults/`, then `node tools/engine/all.mjs --check`.
 
 ## Blocks and helpers as parts (slice P1-5, 7 December 2026)
@@ -272,15 +276,19 @@ from the stories into one version") and made each a part.
   `expand()` and `assemble()` replace any `//#use` line at column 0 wherever it stands, so the program the shell puts
   together is the story's own, comments aside (progdiff 0), and `main.js` keeps the plain line.
 - A block opens and closes its own braces (the duplicate-name check counts depth through the story's text without it). A
-  name a block declares (`story`, `hp`, `cam`) counts as declared by the part: the duplicate-name check refuses a story
-  that declares it again at top level, and the set program would take the part for a set that named it (none does: every
-  moved story's `--sets` program is unchanged).
+  name a block declares (`story`, `hp`, `cam`) is declared inside the story's function, not at top level: the
+  duplicate-name check cannot see a story's own copy beside the part, but the build's compile of the whole program
+  refuses it (`'cam' has already been declared`, with the line; `test-groups.mjs` tries `cam` and `hp`). The set program
+  would take the part for a set that named one (none does: every moved story's `--sets` program is unchanged).
 - The way out, as for every part: a story whose lines differ writes its own in place of the `//#use` line; in a group,
   `-name` drops one block (`//#use @init -initKeys`, then the story's own keydown; `//#use @chapters -chapterItems`).
 - `needs`: `PART_FLOOR` in `tools/engine/story.mjs` names each new part with the release whose `engine.js` first has it
   (308: step 10's release takes 307; the main conversation changes the one number if the release differs). A story whose
   `main.js` names one and whose `needs` is lower fails its build's `--check`: an older shell's `assemble()` finds no such
-  part and the story does not open.
+  part and the story does not open. The check reads `main.js`, where a group is already its plain `//#use` lines, so a part
+  a group brings is checked as one named alone. If the release is not 308: change the number in `PART_FLOOR`, then
+  `node tools/engine/all.mjs --check` names every story below it (the 22 `story.json` files); the docs' 308 (this section,
+  `AUTHORING.md`, the template's `README.md`, `docs/agents/stories.md`) by a search for 308 in those files.
 
 ### The parts
 
@@ -294,7 +302,7 @@ from the stories into one version") and made each a part.
 | `e7_app` | `initPlay` | playing or paused, the start screen, `storypause`, `storyrestart`, `hp` and `&t` | `@init`, endo, lbi, nmd, pass | none |
 | `e7_app` | `initGo` | the end of `initEnd`: the frame loop, a session taken over, the loading card gone | all 22 | none |
 | `e7_app` | `storyReturn` | the object the story returns (at the end, after `//#use ARR`) | cdk5, cellstress, endo, hello, lbi, micro, mutation, nmd, ovary, pet, qubits, soil, topo | crowds (its page handles), dive and zoom (the read-out on the shell's panel), exposome (`XB.blurT`), ppicell (`netStop()`), flock, robots, tutorial (an `effect` in the room; the tutorial's recenter and guide), pass (an effect, the panel's language) |
-| `e1_head` | `smin`, `smax`, `perp` | a set's helpers, before `//@@SETS@@` (`//#use smin smax`) | no story yet: for new sets | the copies stay: lbi's body, micro's organs, nmd's motor, the ovary's organ, pet's liver, organs and scan (smin; smax in five of them), cellstress, the exposome (two) and ppicell's cell (perp) |
+| `e1_head` | `smin`, `smax`, `perp` | a set's helpers: a `//#use smin smax` line in the story's own `engine/e1_head.js`, before `//@@SETS@@`; such a set is drawn by `tools/engine/shot.mjs` (the set program brings the head's parts), never by a story's own `harness.html` that loads set files with the kit alone; `perp` reads `K.v3`, no drop-in for the copies' own `v3` | no story yet: for new sets | the copies stay: lbi's body, micro's organs, nmd's motor, the ovary's organ, pet's liver, organs and scan (smin; smax in five of them), cellstress, the exposome (two) and ppicell's cell (perp) |
 
 Not taken by any: airports, proteins and spatial (their own engine, `AM` and `CM`: step 18 moves airports; their chapter
 items differ too, no `Infinity` for the last chapter and a `data-grow` list) and drawlab (step 10's branch; its copies are

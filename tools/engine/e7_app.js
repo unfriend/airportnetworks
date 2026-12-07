@@ -837,7 +837,9 @@ function arrLoad() {
 const ARR_API = { model: arrModel, apply: arrApply, get: () => ARR.A, dropped: () => ARR.dropped.slice() };
 //#part initStart
   // (slice P1-5, a block taken at the start of initEnd, the load's last step: the labels' lists, the theme and its
-  // listeners, the mode button and the story's own Explore button; its line at column 0, or the group @init)
+  // listeners, the mode button and the story's own Explore button; its line at column 0, or the group @init. These blocks
+  // read the engine's names as every built story has them (LBL.extra, frame, xrAdopt ...), with no typeof: a story without
+  // one writes its own block)
   LBL.storyAll = ST.labels.concat(LBL.sets);
   LBL.exploreAll = () => LBL.sets.concat(LBL.extra);
   applyTheme();
@@ -869,7 +871,8 @@ const ARR_API = { model: arrModel, apply: arrApply, get: () => ARR.A, dropped: (
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);   // (dispose clears it: a story picked meanwhile keeps its loading screen)
 //#part storyReturn
 // (slice P1-5: the object the story returns to the shell, whole, where the story has nothing of its own in it: no
-// effects, no other peek, nothing more to dispose; a story that has keeps its own copy. Its line at column 0 after ARR)
+// effects, no other peek, nothing more to dispose; a story that has keeps its own copy. Its line at column 0 after ARR.
+// It reads xrMsg, xrVisibility, ARR_API, SFXQ and the collab functions as every built story has them, with no typeof)
 // what the app shell needs to change story (the same contract as stories/<key>.js)
 return {
   inputs: () => XR.ctrls.map(c => c.src),
@@ -888,7 +891,7 @@ return {
   },
   // arrangements (tools/engine/SPEC.md): the story's own timeline as data, an arrangement laid over it, the one laid
   arrange: ARR_API,
-  // for tests and the browser console: HOST.cur.peek('APP.t')
+  // for tests and the browser console: HOST.cur.peek('APP.t') (or 'NET.N' in a story with a network)
   peek: src => eval(src),
   dispose() {
     // timers left running must not write into the next story's panes (they share ids) or build this one after all

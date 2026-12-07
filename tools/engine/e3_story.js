@@ -571,7 +571,9 @@ function updateStoryDOM(t) {
 //#part cam
   // (slice P1-5, a block taken inside buildStory after the story's const wp = []: cam(t, set, view, spin, ease, nudge)
   // puts a camera waypoint on wp for buildCamera, a set's named view turned by spin degrees and nudged, with the set's
-  // frame, its narrow factor and its fit; a story with more in each waypoint (lowOf, a time scale) writes its own)
+  // frame, its narrow factor and its fit; a story with more in each waypoint (lowOf, a time scale) writes its own. It
+  // reads view, frameOf, narrowOf and fitShift as every built story has them, with no typeof: a story without one writes
+  // its own)
   // a camera waypoint at time t: a set's named view, turned by spin degrees, optionally nudged
   const cam = (t, k, name, spin, ease, nudge) => {
     const v = view(k, name);

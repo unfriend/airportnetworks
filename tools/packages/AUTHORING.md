@@ -74,8 +74,11 @@ Every built story is in this form. Use it.
 release in `sw.js`'s `VERSION` when you build (`networks-v299`: `"needs": 299`). The build refuses anything below 276
 (`FIRST_SHELL` in `tools/engine/story.mjs`), below 289 if your code calls `textW(` (`NEEDS_FLOOR`), and below 308 if
 your `main.js` names one of step 11's parts (`PART_FLOOR`: `@chapters`, `cam`, `@init`, `initGo`, `storyReturn`,
-`smin`, `smax`, `perp`; the template takes them, so a story made from it needs 308). Other parts are not checked: a
-story that takes a part newer than its `needs` would break on an older app.
+`smin`, `smax`, `perp`; the check reads `main.js`, where a group is already the plain `//#use` lines of its parts; the
+template takes the block parts, so a story made from it needs 308). Other parts are not checked: a story that takes a
+part newer than its `needs` would break on an older app. A set of yours that takes `smin`, `smax` or `perp` (a `//#use`
+line in your `engine/e1_head.js`, before `//@@SETS@@`) is drawn by `tools/engine/shot.mjs`, not by a `harness.html` of
+your own that loads set files with the kit alone.
 
 A first `story.json`:
 
