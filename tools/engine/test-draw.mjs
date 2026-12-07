@@ -1,9 +1,13 @@
-// The shared drawing parts' test (tools/engine/e2_scene.js: molCoarse, BALLD, MOLC, MATHS; step 10 of
-// docs/plan-2026-12-06.md, tools/packages/DRAWING.md). The parts' text as the builds and engine.js paste it (parts.mjs).
+// The shared drawing parts' test (tools/engine/e2_scene.js: molCoarse, BALLD, MOLC, LABELD; tools/engine/e1_head.js: MATHS,
+// SLICE; step 10 of docs/plan-2026-12-06.md, tools/packages/DRAWING.md). The parts' text as the builds and engine.js paste
+// it (parts.mjs).
 // In Node:
 // - MATHS against known values and against the copies the sets keep (each copy's own line read from its file and run):
 //   the kit's rng and crowd.js's, the pet story's hash, the exposome's and soil's sine hashes, the lbi tour's golden
-//   spiral, soil's colour mix and rampAt, drawlab's shuffle and Shoemake turn, three.js's setHSL, the kit's ramp;
+//   spiral, soil's colour mix and rampAt, the mutation story's shuffle (drawlab's own was the same), drawlab's Shoemake
+//   turn as it wrote it, three.js's setHSL, the kit's ramp;
+// - SLICE: items, a generator and a function done a slice at a time give the same result as all at once (finish), in more
+//   than one slice; idle with no time does nothing; done told once; progress; hook;
 // - the .mol coarse ball list: molParse reads a file whose header has a key it does not know (and the coarse list) the
 //   same as the shipped one; molCoarse takes the file's list where there is one, and fits one where there is none, the
 //   same balls as tools/mol/build.py wrote for ubiquitin and calmodulin on 7 December 2026 (its numbers kept here).
@@ -12,6 +16,10 @@
 // - BALLD: each way's draws, points and triangles as the renderer counts them, its budget filled into DRAW and over();
 //   a move that hands the chip a range of the same buffer (no buffer made, bufferSubData of that range); a pick against
 //   a walk of every ball for 300 rays; the dithered fade's halves cover the ball once between them;
+// - LABELD: 300 labels painted and sent a slice at a time (no slice past its time by much), each label's rectangle sent
+//   alone (no page's pixels sent whole: the page made empty), its draws and triangles as the renderer counts them, a page
+//   with no label on show not drawn, a label painted again wider moved out of its page's draw, DRAW's numbers and over();
+//   its pixels against the engine's way, a sprite each (labelSprite) of the same pictures;
 // - MOLC: a crowd at drawlab's middle rungs, its levels, draws and triangles as the renderer counts them, within its
 //   budget, the nearest kept where a level is full; the level switch at a boundary (the margin each way, no flip under a
 //   jitter, the cross-fade drawing both looks for its time, then one); a seek (settle) giving the same buffers as a crowd
@@ -32,11 +40,13 @@ const K = makeKit(THREE);
 let bad = 0, checks = 0;
 const ok = (c, m, more) => { checks++; if (!c) { bad++; console.log('FAIL ' + m + (more ? ': ' + more : '')); } };
 const say = m => console.log('  ' + m);
-const P2 = parts('e2_scene'), USE = ['MOLS', 'molLoad', 'molParse', 'molMaterial', 'molInstanced', 'molCoarse', 'BALLD', 'MOLC', 'MATHS', 'DRAW'];
+const P1 = parts('e1_head'), USE1 = ['MATHS', 'SLICE'], P2 = parts('e2_scene'), USE = ['MOLS', 'molLoad', 'molParse', 'molMaterial', 'molInstanced', 'molCoarse', 'BALLD', 'MOLC', 'LABELD', 'DRAW'];
+for (const k of USE1) ok(P1.has(k), `e1_head.js has the part ${k}`);
 for (const k of USE) ok(P2.has(k), `e2_scene.js has the part ${k}`);
-const text = USE.map(k => P2.get(k)).join('\n');
-const node = new Function('THREE', 'K', text + '\nreturn { MOLS, molParse, molCoarse, molFit, BALLD, MOLC, MATHS, DRAW };')(THREE, K);
-const { MATHS: M } = node;
+// (in the builds' order: e1_head's parts, where the sets are pasted, then e2_scene's)
+const text = USE1.map(k => P1.get(k)).concat(USE.map(k => P2.get(k))).join('\n');
+const node = new Function('THREE', 'K', text + '\nreturn { MOLS, molParse, molCoarse, molFit, BALLD, MOLC, LABELD, MATHS, SLICE, DRAW };')(THREE, K);
+const { MATHS: M, SLICE } = node;
 // a line of a set's own file, run (its first line starting with `head`, trimmed): the copy as it stands
 const grab = (file, head, names, extra) => {
   const t = fs.readFileSync(path.join(ROOT, file), 'utf8').split('\n').find(l => l.trim().startsWith(head));
@@ -81,10 +91,11 @@ ok(close(M.GA, 2.399963229728653, 1e-15), 'the golden angle');
   const b = M.ball(0, 8); ok(close(Math.hypot(b[0], b[1], b[2]), Math.cbrt(0.5 / 8)), 'ball: the sphere\'s direction at r = cbrt((i + 0.5) / n)');
 }
 {
-  const LABshuffle = grab('packages/drawlab/src/sets/lab.js', 'const shuffle = (a, r) =>', 'shuffle');
+  // (drawlab's own copy, the same loop, took MATHS.shuffle in step 10: the mutation story's is checked instead)
+  const MUshuffle = grab('packages/mutation/src/sets/mmath.js', 'const shuffle = (a, r) =>', 'shuffle');
   const a = Array.from({ length: 50 }, (_, i) => i), b = a.slice();
-  LABshuffle(a, K.rng(9)); M.shuffle(b, M.rng(9));
-  ok(JSON.stringify(a) === JSON.stringify(b) && a.slice().sort((x, y) => x - y).every((v, i) => v === i), 'shuffle: drawlab\'s, the same order from the same seed, every item once');
+  MUshuffle(a, K.rng(9)); M.shuffle(b, M.rng(9));
+  ok(JSON.stringify(a) === JSON.stringify(b) && a.slice().sort((x, y) => x - y).every((v, i) => v === i), 'shuffle: the mutation story\'s (and drawlab\'s before step 10), the same order from the same seed, every item once');
   // drawlab's Shoemake turn (mols.js), as it writes it
   const r1 = M.rng(5), r2 = M.rng(5), q = [0, 0, 0, 0];
   let same = true, unit = true;
@@ -112,6 +123,32 @@ ok(close(M.GA, 2.399963229728653, 1e-15), 'the golden angle');
   const C = new THREE.Color(), rh = M.rng(3);
   let hs = true; for (let i = 0; i < 300; i++) { const h = rh() * 3 - 1, sa = rh() * 1.2 - 0.1, l = rh() * 1.2 - 0.1, x = M.hsl(h, sa, l); C.setHSL(h, sa, l); if (!close(C.r, x[0], 1e-12) || !close(C.g, x[1], 1e-12) || !close(C.b, x[2], 1e-12)) hs = false; }
   ok(hs, 'hsl: three.js\'s Color.setHSL for 300 values (hue wrapped, the rest clamped)');
+}
+
+// ---- SLICE
+{
+  // a job of three pieces: items (a table filled), a generator (a sum handed on), a function (its own counter); the clock
+  // made to run fast (each item costs a little), so a slice of 1 ms ends long before the work
+  const mk = () => {
+    const T = new Float64Array(20000), out = { T, sum: 0, f: 0, told: 0 };
+    const spin = () => { let x = 0; for (let k = 0; k < 40; k++) x += Math.sqrt(k); return x; };
+    function* gen() { let s = 0; for (let i = 0; i < 3000; i++) { s += i * spin() % 7; yield; } return s; }
+    const job = SLICE.job([{ n: T.length, each: i => { T[i] = Math.sin(i) * spin(); } }, { gen: gen(), done: v => { out.sum = v; } }, ms => { const t0 = performance.now(); while (out.f < 5000) { out.f++; spin(); if (performance.now() - t0 > ms) return false; } return true; }], { done: () => { out.told++; } });
+    return { job, out };
+  };
+  const A1 = mk(), A2 = mk();
+  ok(A1.job.idle(0.016, 0) === true && A1.job.progress() === 0 && !A1.job.done(), 'SLICE: idle with no time does no work and says there is more');
+  let slices = 0, prog = [];
+  while (!A1.job.step(1)) { slices++; prog.push(A1.job.progress()); if (slices > 1e5) break; }
+  A2.job.finish();
+  ok(slices > 3 && A1.job.done() && A2.job.done(), `SLICE: done in ${slices + 1} slices of 1 ms, or at once`);
+  ok(Buffer.compare(Buffer.from(A1.out.T.buffer), Buffer.from(A2.out.T.buffer)) === 0 && A1.out.sum === A2.out.sum && A1.out.f === A2.out.f, 'SLICE: the same table, generator value and count in slices as at once (a seek finds what a built set holds)');
+  ok(A1.out.told === 1 && A2.out.told === 1 && A1.job.step(1) === true && A1.out.told === 1, 'SLICE: done told once, however often asked');
+  ok(prog.every((v, i) => v >= 0 && v <= 1 && (i === 0 || v >= prog[i - 1])) && A1.job.progress() === 1, 'SLICE: progress rises from 0 to 1');
+  const s = SLICE.job([]), set = {};
+  const J = SLICE.job({ n: 10, each: () => {} }); J.hook(set);
+  ok(s.done() && s.step(0) && set.idle(0.016, 5) === false && J.done() && typeof set.finish === 'function', 'SLICE: no pieces is done; hook gives a set the job\'s idle and finish');
+  let threw = false; try { SLICE.job([42]); } catch (e) { threw = true; } ok(threw, 'SLICE: a piece it does not know is refused');
 }
 
 // ---- the .mol coarse ball list
@@ -176,7 +213,7 @@ async function browser(chromium) {
 const K = makeKit(THREE), GL = { renderer: new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false }) };
 GL.renderer.setPixelRatio(1); GL.renderer.setSize(640, 400, false);
 ${text}
-window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, BALLD, MOLC, MATHS, DRAW };
+window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, BALLD, MOLC, LABELD, MATHS, SLICE, DRAW };
 </script></body></html>`;
   const srv = http.createServer((req, res) => {
     const u = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -436,6 +473,85 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
     for (const x of mc.like) say(`MOLC ${x.L === 1 ? 'middle' : 'near'} level against molInstanced's level ${x.L === 1 ? 2 : 0}: ${x.lit} pixels drawn, ${x.any} differ at all, by at most ${x.most} of 255`);
     for (const x of mc.like) ok(x.lv === x.L && x.lit > 2000 && x.diff === 0, `MOLC ${x.L === 1 ? 'middle' : 'near'} level against molInstanced's level ${x.L === 1 ? 2 : 0} copy: ${x.lit} pixels drawn, ${x.diff} differ by more than 2 of 255 (${x.any} at all, by at most ${x.most})`, JSON.stringify(x));
     ok(mc.seek.ab && mc.seek.ac, 'MOLC seek: settled at a view again, the same buffers as before and as a crowd made there', JSON.stringify(mc.seek));
+    // ---- LABELD: 300 labels sent a slice at a time, its draws, a page with none on show, a label painted again wider; its
+    // pixels against a sprite each (the engine's labelSprite) of the same pictures
+    const lb = await page.evaluate(wantPics => {
+      const { THREE: T, GL, LABELD, DRAW, MATHS } = window.__T, r = GL.renderer, gl = r.getContext(), out = {};
+      const up = { full: 0, empty: 0, sub: [] }, ti = gl.texImage2D.bind(gl), ts = gl.texSubImage2D.bind(gl);
+      gl.texImage2D = (...a) => { if (a.length >= 9) { if (a[8] == null) up.empty++; else up.full++; } else up.full++; return ti(...a); };
+      gl.texSubImage2D = (...a) => { const s = a.length === 7 ? a[6] : null; up.sub.push(s ? s.width * s.height : a[4] * a[5]); return ts(...a); };
+      const scene = new T.Scene(), cam = new T.PerspectiveCamera(50, 640 / 400, 0.05, 50);
+      cam.position.set(0, 0, 3); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
+      const N = 300, rn = MATHS.rng(17), lab = LABELD.make({ n: N, h: 0.06, renderer: r });
+      scene.add(lab.group);
+      for (let i = 0; i < N; i++) lab.add(i % 3 ? ['Node ' + (i + 1), i % 2 ? 'a hub' : '', ['', 'cyn', 'amb', 'mag'][i % 4]] : 'Label ' + i, rn() * 3 - 1.5, rn() * 2 - 1, rn() * 0.5);
+      out.drawsBefore = (r.render(scene, cam), r.info.render.calls);
+      let slices = 0, worst = 0;
+      while (lab.pending()) { const t0 = performance.now(); lab.prep(2); worst = Math.max(worst, performance.now() - t0); r.render(scene, cam); if (++slices > 2000) break; }
+      out.slices = slices; out.worst = worst; out.up = { full: up.full, empty: up.empty, n: up.sub.length, most: Math.max(...up.sub) };
+      r.render(scene, cam); out.all = { calls: r.info.render.calls, tris: r.info.render.triangles, s: lab.stats() };
+      // every label of the first page hidden: that page not drawn
+      const p0 = lab.objects()[0], idx = p0.geometry.index.array, on0 = new Set();
+      for (let k = 0; k < p0.geometry.drawRange.count; k += 6) on0.add(idx[k] / 4);
+      for (const i of on0) lab.alpha(i, 0);
+      r.render(scene, cam); out.hid = { calls: r.info.render.calls, s: lab.stats(), page0: p0.visible, n0: on0.size };
+      for (const i of on0) lab.alpha(i, 1);
+      // a label painted again, much wider: out of its page's draw, once in another place
+      const j = [...on0][3];
+      lab.text(j, ['A label painted again with many more words than before', 'and a second part', 'grn']); lab.finish();
+      let seen = 0; for (const P of lab.objects()) { const a = P.geometry.index.array; for (let k = 0; k < P.geometry.drawRange.count; k += 6) if (a[k] / 4 === j) seen++; }
+      r.render(scene, cam); out.again = { seen, calls: r.info.render.calls, s: lab.stats() };
+      out.DRAW = { labelSprites: DRAW.labelSprites, labelsBatch: DRAW.labelsBatch };
+      out.over = [lab.over(), (() => { const x = LABELD.make({ n: 5, budget: { labelsBatch: 3 } }); for (let i = 0; i < 5; i++) x.add('x', 0, 0, 0); x.finish(); return x.over(); })()];
+      lab.dispose();
+      // like with like: 24 labels apart from each other, as LABELD draws them and as a sprite each from the same pictures
+      const pics = [], pts = [];
+      for (let i = 0; i < 24; i++) { const cv = document.createElement('canvas'); LABELD.paint(cv, ['Node ' + (i * 7 + 3), i % 2 ? 'small' : '', ['', 'cyn', 'amb', 'grn'][i % 4]]); pics.push(cv); pts.push([-1.55 + (i % 4) * 0.8, 0.9 - Math.floor(i / 4) * 0.36, 0]); }
+      const H = 0.12, px = sc => { r.setClearColor(0x000000, 1); r.render(sc, cam); const a = new Uint8Array(640 * 400 * 4); gl.readPixels(0, 0, 640, 400, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
+      const s1 = new T.Scene(), s2 = new T.Scene(), b = LABELD.make({ n: 24, h: H, renderer: r });
+      pics.forEach((cv, i) => {
+        const tex = new T.CanvasTexture(cv); tex.anisotropy = 4;
+        const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false })), a = cv.width / cv.height;
+        sp.renderOrder = 10; sp.center.set(-0.35 / a, 0.5); sp.scale.set(a * H, H, 1); sp.position.set(...pts[i]); s1.add(sp);
+        b.add(cv, ...pts[i]);
+      });
+      b.finish(); s2.add(b.group);
+      const cmp = (A, B) => {
+        let lit = 0, any = 0, big = 0, most = 0;
+        for (let i = 0; i < A.length; i += 4) {
+          const d = Math.max(Math.abs(A[i] - B[i]), Math.abs(A[i + 1] - B[i + 1]), Math.abs(A[i + 2] - B[i + 2]));
+          if (A[i] + A[i + 1] + A[i + 2] > 0 || B[i] + B[i + 1] + B[i + 2] > 0) lit++;
+          if (d) any++; if (d > 16) big++; if (d > most) most = d;
+        }
+        return { lit, any, big, most };
+      };
+      // (at 3 units the labels are about 20 px high: the pictures' smaller levels; close, a picture's own pixels or more)
+      const A = px(s1), B = px(s2);
+      out.like = Object.assign(cmp(A, B), { calls: (r.render(s2, cam), r.info.render.calls) });
+      const cam0 = cam.clone(); cam.position.set(-1.25, 0.9, 0.55); cam.lookAt(-1.25, 0.9, 0); cam.updateMatrixWorld();
+      out.near = cmp(px(s1), px(s2));
+      cam.copy(cam0); cam.updateMatrixWorld();
+      // (with --pics: both pictures, upright)
+      if (wantPics) out.imgs = [A, B].map(a => { const c = document.createElement('canvas'); c.width = 640; c.height = 400; const x = c.getContext('2d'), d = x.createImageData(640, 400); for (let y = 0; y < 400; y++) d.data.set(a.subarray((399 - y) * 2560, (400 - y) * 2560), y * 2560); x.putImageData(d, 0, 0); return c.toDataURL('image/png'); });
+      b.dispose();
+      gl.texImage2D = ti; gl.texSubImage2D = ts;
+      return out;
+    }, !!PICS);
+    if (PICS && lb.imgs) { fs.mkdirSync(PICS, { recursive: true }); lb.imgs.forEach((u, i) => fs.writeFileSync(path.join(PICS, ['labels-sprites.png', 'labels-labeld.png'][i]), Buffer.from(u.split(',')[1], 'base64'))); }
+    say(`LABELD: 300 labels sent in ${lb.slices} slices of 2 ms (the longest ${lb.worst.toFixed(1)} ms, headless), ${lb.up.n} rectangles sent (the largest ${lb.up.most} pixels), ${lb.up.empty} pages made empty; ${lb.all.calls} draws, ${lb.all.tris} triangles; ${lb.all.s.pages} pages`);
+    ok(lb.drawsBefore === 0 && lb.slices > 1 && lb.worst < 40 && lb.all.s.painted === 300 && lb.all.s.waiting === 0, 'LABELD: nothing drawn before a label is painted; 300 painted in slices of 2 ms, none of them long', JSON.stringify([lb.drawsBefore, lb.slices, lb.worst]));
+    ok(lb.up.full === 0 && lb.up.empty === lb.all.s.pages && lb.up.n === 300 && lb.up.most <= 2048 * 64, 'LABELD: each label\'s rectangle sent alone (no page\'s pixels sent whole: each page made empty)', JSON.stringify(lb.up));
+    ok(lb.all.calls === lb.all.s.draws && lb.all.s.draws === lb.all.s.pages && lb.all.tris === 600, 'LABELD: a draw a page, two triangles a label, as the renderer counts them', JSON.stringify(lb.all));
+    ok(!lb.hid.page0 && lb.hid.calls === lb.all.calls - 1 && lb.hid.s.draws === lb.all.s.draws - 1, `LABELD: a page whose ${lb.hid.n0} labels are all hidden is not drawn`, JSON.stringify(lb.hid));
+    ok(lb.again.seen === 1 && lb.again.s.labels === 300 && lb.again.s.painted === 300, 'LABELD: a label painted again wider leaves its old place\'s draw and is drawn once, in a new place', JSON.stringify(lb.again));
+    ok(lb.DRAW.labelSprites === 20 && lb.DRAW.labelsBatch === 200 && lb.over[0].length === 1 && lb.over[1].length === 1, 'LABELD: its numbers in DRAW (sprites past 20, the batch 200), over() names a batch past them', JSON.stringify([lb.DRAW, lb.over]));
+    say(`LABELD against a sprite each (labelSprite's way) of the same 24 pictures: ${lb.like.lit} pixels drawn, ${lb.like.any} differ at all, ${lb.like.big} by more than 16, by at most ${lb.like.most} of 255; ${lb.like.calls} draw`);
+    say(`LABELD against the sprites close up (a label larger than its picture): ${lb.near.lit} pixels drawn, ${lb.near.any} differ at all, ${lb.near.big} by more than 16, by at most ${lb.near.most} of 255`);
+    // (far, each sprite's own smaller levels (its picture's size halved, rounded down) and the page's (a 2,048 square's,
+    // the picture at a multiple of 16 px) average their pixels a little differently: the glyphs' edges differ, as drawlab's
+    // own batch did against the sprites (src/README.md); close, the same pixels)
+    ok(lb.like.lit > 15000 && lb.like.big < 0.1 * lb.like.lit && lb.like.calls === 1, 'LABELD: the sprites\' look far off (pixels apart by more than 16 of 255 under 10 % of those drawn), in one draw', JSON.stringify(lb.like));
+    ok(lb.near.lit > 20000 && lb.near.big < 0.01 * lb.near.lit, 'LABELD: the sprites\' look close up (pixels apart by more than 16 of 255 under 1 % of those drawn)', JSON.stringify(lb.near));
     if (PICS) {
       fs.mkdirSync(PICS, { recursive: true });
       await page.evaluate(() => {

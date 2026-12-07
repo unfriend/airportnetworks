@@ -5,6 +5,11 @@
 // molecule the low-detail surface of its model (ppicell's models/*.mol, level 2), copied by the graphics card, one draw a
 // kind. Near: the same with the full surfaces (level 0). The models are fetched from ppicell's package as it loads them
 // (read only); one that cannot be had leaves its kind out, and the panel says so.
+// Since step 10 each scene also holds the same molecules as a crowd of the shared part MOLC (the same places, turns,
+// kinds, colours and coarse balls), held at the scene's one level (far: thresholds out of reach; middle and near: every
+// molecule wants that level, its budget raised to the top rung), drawn instead of the lab's own objects unless the bench's
+// switch drawlab.parts is 0 (LAB.parts). The crowd's balls are placed a slice at a time (SLICE) while the scene is hidden
+// (its idle) or on show (its update), and the scene's ready check waits for them.
 // MOL_INFO: each kind's title, credit and radius in angstroms, pasted from packages/ppicell/models/index.json by build.mjs
 const MOL_INFO = /*@@MOL_INFO@@*/{};
 const MOL_LAB = (() => {
@@ -13,6 +18,7 @@ const MOL_LAB = (() => {
   const REACH = Math.max(...KINDS.map(k => k.reach)), cum = []; let t = 0;
   for (const k of KINDS) cum.push(t += k.share);
   const urlOf = f => (HOST.pkgUrl ? HOST.pkgUrl('ppicell', 'models/' + f) : 'packages/ppicell/models/' + f);
+  const QT = [0, 0, 0, 1];
   // one scene's molecules: N (its top rung) places through the ball, a kind each by the shares, a turn each; per: scene
   // units an angstrom, so the largest molecule reaches 0.42 of a cell's side from its middle (a cell each: none overlaps at
   // its own cell's middle; jittered places may touch); first[rung][k]: how many of kind k a rung shows
@@ -30,9 +36,9 @@ const MOL_LAB = (() => {
       while (M.i < N) {
         const i = M.i++, u = r() * t; let k = 0; while (cum[k] < u) k++;
         M.kind[i] = k;
-        // a turn at random, every one alike likely (Shoemake's)
-        const a = r(), b = r() * 2 * Math.PI, c = r() * 2 * Math.PI, s1 = Math.sqrt(1 - a), s2 = Math.sqrt(a);
-        M.q[4 * i] = s1 * Math.sin(b); M.q[4 * i + 1] = s1 * Math.cos(b); M.q[4 * i + 2] = s2 * Math.sin(c); M.q[4 * i + 3] = s2 * Math.cos(c);
+        // a turn at random, every one alike likely (Shoemake's, MATHS.quat)
+        MATHS.quat(r, QT);
+        M.q[4 * i] = QT[0]; M.q[4 * i + 1] = QT[1]; M.q[4 * i + 2] = QT[2]; M.q[4 * i + 3] = QT[3];
         if ((M.i & 1023) === 0 && performance.now() - t0 > ms) return false;
       }
       // each rung's count of every kind (a rung shows molecules 0 to n - 1)
@@ -70,7 +76,30 @@ const MOL_LAB = (() => {
   // a kind's name for the panes ('ubiquitin'), and the models' credits
   const name = k => ((MOL_INFO[k] || [])[0] || k).replace(/ \(.*\)$/, '');
   const credits = () => 'From the Protein Data Bank: ' + KINDS.map(k => `${name(k.key)} ${(MOL_INFO[k.key] || [])[1] || ''}`).join(', ') + '.';
-  return { KINDS, FAR, MID, NEAR, urlOf, name, credits };
+  // one scene's molecules as a crowd of the shared part (MOLC), held at one level: lv 0 far, 1 middle, 2 near; the far
+  // balls tinted each as the lab's own (B: its colours, molecule by molecule in the same order) once placed. -> { crowd,
+  // job (SLICE: the balls placed, then tinted), cnt }
+  function crowd(set, M, lv, B) {
+    const big = 1e9, px = [[Infinity, Infinity], [Infinity, 0], [0, 0]][lv];
+    const c = MOLC.make(set, { kinds: KINDS.map(k => ({ name: k.key, c: k.c, balls: k.coarse })), n: M.N, kind: M.kind, pos: M.p, quat: M.q,
+      scale: M.per, px, fade: 0, name: M.key + ':part', budget: { molFar: big, molMid: lv === 1 ? big : 0, molNear: lv === 2 ? big : 0, molTris: big } });
+    const tint = () => { if (B) { for (let j = 0; j < B.n; j++) c.balls.color(j, B.col[3 * j], B.col[3 * j + 1], B.col[3 * j + 2]); c.balls.tinted(); } return true; };
+    const C = { crowd: c, job: SLICE.job([ms => c.prep(ms), tint]), cnt: -1 };
+    c.group.visible = false;
+    return C;
+  }
+  // the crowd on show (p: the switch) at count n: counted again when n changes (MOLC settles at its next update), updated
+  // once built
+  function crowdStep(C, p, n, dt) {
+    const c = C.crowd;
+    if (!p) { c.group.visible = false; return; }
+    if (!C.job.done()) C.job.show(dt);
+    c.group.visible = C.job.done();
+    if (!C.job.done()) return;
+    if (n !== C.cnt) { c.count(n); C.cnt = n; }
+    c.update(performance.now() / 1000, GL.camera);
+  }
+  return { KINDS, FAR, MID, NEAR, urlOf, name, credits, crowd, crowdStep };
 })();
 
 SETS.molfar = function (K) {
@@ -83,14 +112,20 @@ SETS.molfar = function (K) {
   const o = new THREE.Points(g, BALLS.mat(set, U));
   o.frustumCulled = false; o.name = 'molfar:balls';
   set.group.add(o);
+  const C = MOL_LAB.crowd(set, M, 0, B);
+  set.group.add(C.crowd.group);
   LAB.finish(set);
+  C.job.hook(set);
   const st = { n: 0 };
   return Object.assign(set, {
     params: LAB.params('molfar'),
-    update(S) {
-      const n = Math.min(M.N, Math.round(S.molfar_n));
-      st.n = n; g.setDrawRange(0, B.at[n]); U.uHalf.value = BALLS.half();
+    update(S, t, dt) {
+      const n = Math.min(M.N, Math.round(S.molfar_n)), p = LAB.parts();
+      st.n = n; o.visible = !p; g.setDrawRange(0, p ? 0 : B.at[n]); if (!p) U.uHalf.value = BALLS.half();
+      MOL_LAB.crowdStep(C, p, n, dt);
     },
+    // (for the bench's ready check: the crowd's balls placed)
+    ready: () => C.job.done(),
     cam: { default: [24, 14, LAB.D0, 0, 0, 0] },
     controls: LAB.ctls('molfar'),
     explore: c => LAB.explore('molfar', c),
@@ -98,7 +133,7 @@ SETS.molfar = function (K) {
       say(S) {
         const n = Math.min(M.N, Math.round(S.molfar_n)), b = B.at[n];
         if (!n) return `No molecules: nothing drawn but the lab's own frame.`;
-        return `${fmt(n)} molecules of ${(b / Math.max(1, n)).toFixed(1)} balls on average, each ball one point shaded as a sphere: 1 draw an eye, ${LAB.big(b)} points; ${LAB.MB(b * 36)} of points.`;
+        return `${fmt(n)} molecules of ${(b / Math.max(1, n)).toFixed(1)} balls on average, each ball one point shaded as a sphere: 1 draw an eye, ${LAB.big(b)} points; ${LAB.MB(b * 36)} of points.` + (LAB.parts() ? ' Drawn by the shared part (MOLC, far).' : ' Drawn by the lab\'s own code.');
       },
       note: () => MOL_LAB.credits(),
     }),
@@ -125,19 +160,24 @@ function molLabSet(K, key, M, lod) {
     set.group.add(inst.mesh);
     return { ki, mesh: inst.mesh, t: L ? L.t : 0, v: L ? L.v : 0 };
   });
+  const CR = MOL_LAB.crowd(set, M, lod ? 1 : 2, null);
+  set.group.add(CR.crowd.group);
   LAB.finish(set);
+  CR.job.hook(set);
   const st = { n: 0, r: 0 }, none = kinds.map(() => 0);
   // each kind's count at a count of the ladder (none: none)
   const counts = n => { const r = LAB.rung(key, n); return r < 0 ? none : M.first[r]; };
   return Object.assign(set, {
     params: LAB.params(key),
-    update(S) {
-      const n = Math.round(S[key + '_n']), f = counts(n);
+    update(S, t, dt) {
+      const n = Math.round(S[key + '_n']), f = counts(n), on = LAB.parts();
       st.n = n; st.r = LAB.rung(key, n);
-      for (const p of parts) if (p.mesh) p.mesh.count = f[p.ki];
+      for (const p of parts) if (p.mesh) { p.mesh.count = on ? 0 : f[p.ki]; p.mesh.visible = !on; }
+      // (the crowd shows the same molecules: the first n, as the ladder's counts are)
+      MOL_LAB.crowdStep(CR, on, LAB.rung(key, n) < 0 ? 0 : n, dt);
     },
-    // (for the bench's ready check: every kind's model in)
-    ready: () => parts.every(p => p.mesh),
+    // (for the bench's ready check: every kind's model in, the crowd's balls placed)
+    ready: () => parts.every(p => p.mesh) && CR.job.done(),
     cam: { default: [24, 14, LAB.D0, 0, 0, 0] },
     controls: LAB.ctls(key),
     explore: c => LAB.explore(key, c),
@@ -147,7 +187,7 @@ function molLabSet(K, key, M, lod) {
         if (!on.length) return `No molecules: nothing drawn but the lab's own frame.`;
         const tris = on.reduce((s, p) => s + f[p.ki] * p.t, 0), verts = on.reduce((s, p) => s + f[p.ki] * p.v, 0);
         const each = on.map(p => `${fmt(f[p.ki])} ${MOL_LAB.name(kinds[p.ki].key)} of ${fmt(p.t)}`).join(', ');
-        return `${fmt(n)} molecules, ${lod ? 'low-detail' : 'full'} surfaces (${each} triangles), copied by the graphics card: ${on.length} draw${on.length === 1 ? '' : 's'} an eye, ${LAB.big(tris)} triangles, ${LAB.big(verts)} vertices.`;
+        return `${fmt(n)} molecules, ${lod ? 'low-detail' : 'full'} surfaces (${each} triangles), copied by the graphics card: ${on.length} draw${on.length === 1 ? '' : 's'} an eye, ${LAB.big(tris)} triangles, ${LAB.big(verts)} vertices.` + (LAB.parts() ? ` Drawn by the shared part (MOLC, ${lod ? 'middle' : 'near'}).` : ' Drawn by the lab\'s own code.');
       },
       note() {
         const miss = parts.filter(p => !p.mesh);

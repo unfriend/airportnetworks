@@ -3,6 +3,9 @@
 // each copy's middle, radius and colour per instance: one draw), or one point a ball shaded as a sphere with its true
 // depth (ppicell's impostor, BALLS.mat, as Back into the cell and Protein crowds draw their crowds: one draw). A rung is
 // how many of the same balls are drawn (the instances' count, the points' draw range): nothing is built or sent anew.
+// Since step 10 the same balls, from the same two arrays (D.ball, D.col: BALLD's layout), are drawn by the shared part
+// BALLD (its three ways: ico20, ico80, imp), unless the bench's switch drawlab.parts is 0 (LAB.parts): then the lab's own
+// objects, as measured on 7 December 2026.
 const BALLS_LAB = (() => {
   const N = LAB.top('balls'), R0 = 0.0075, r = LAB.rng(411);
   // per ball: its middle and radius (x, y, z, r), its colour (bytes, for the instances; floats, for the impostors)
@@ -43,16 +46,24 @@ SETS.balls = function (K) {
   const imp = new THREE.Points(g, BALLS.mat(set, U));
   imp.frustumCulled = false; imp.visible = false; imp.name = 'balls:imp';
   set.group.add(imp);
+  // the shared part: the same arrays, its three ways built now (so a flip of the switch sends nothing but what it first
+  // draws), hidden until the switch says parts
+  const WAYN = ['ico20', 'ico80', 'imp'], part = BALLD.make({ n: D.N, count: 0, ball: D.ball, col: D.col, set, name: 'balls:part' });
+  for (const w of WAYN) part.way(w);
+  part.group.visible = false;
+  set.group.add(part.group);
   LAB.finish(set);
-  const st = { n: 0, way: 0 };
+  const st = { n: 0, way: 0, p: -1 };
   return Object.assign(set, {
     params: LAB.params('balls'),
     update(S) {
-      const n = Math.round(S.balls_n), w = Math.round(S.balls_way);
-      st.n = n; st.way = w;
-      for (let i = 0; i < 2; i++) { icos[i].visible = w === i; icos[i].geometry.instanceCount = w === i ? n : 0; }
-      imp.visible = w === 2; g.setDrawRange(0, w === 2 ? n : 0);
-      if (w === 2) U.uHalf.value = BALLS.half();
+      const n = Math.round(S.balls_n), w = Math.round(S.balls_way), p = LAB.parts();
+      if (p && (w !== st.way || p !== st.p)) part.way(WAYN[w] || 'imp');
+      st.n = n; st.way = w; st.p = p;
+      part.group.visible = !!p; part.count(p ? n : 0);
+      for (let i = 0; i < 2; i++) { icos[i].visible = !p && w === i; icos[i].geometry.instanceCount = !p && w === i ? n : 0; }
+      imp.visible = !p && w === 2; g.setDrawRange(0, !p && w === 2 ? n : 0);
+      if (!p && w === 2) U.uHalf.value = BALLS.half();
     },
     cam: { default: [24, 14, LAB.D0, 0, 0, 0] },
     controls: LAB.ctls('balls'),
@@ -60,10 +71,10 @@ SETS.balls = function (K) {
     api: () => ({
       // what a rung draws, computed from the geometry: draws an eye, triangles and vertices, or points
       say(S) {
-        const n = Math.round(S.balls_n), w = Math.round(S.balls_way);
-        if (w === 2) return `${fmt(n)} balls, one point each shaded as a sphere with its true depth: 1 draw an eye, ${LAB.big(n)} points; ${LAB.MB(n * 36)} of points.`;
+        const n = Math.round(S.balls_n), w = Math.round(S.balls_way), p = LAB.parts(), by = p ? ' Drawn by the shared part (BALLD).' : ' Drawn by the lab\'s own code.';
+        if (w === 2) return `${fmt(n)} balls, one point each shaded as a sphere with its true depth: 1 draw an eye, ${LAB.big(n)} points; ${LAB.MB(n * (p ? 20 : 36))} of points.` + by;
         const o = icos[w];
-        return `${fmt(n)} balls of ${o.userData.tris} triangles, copied by the graphics card: 1 draw an eye, ${LAB.big(n * o.userData.tris)} triangles, ${LAB.big(n * o.userData.verts)} vertices; ${LAB.MB(n * 20)} of instances.`;
+        return `${fmt(n)} balls of ${o.userData.tris} triangles, copied by the graphics card: 1 draw an eye, ${LAB.big(n * o.userData.tris)} triangles, ${LAB.big(n * o.userData.verts)} vertices; ${LAB.MB(n * 20)} of instances.` + by;
       },
       note: () => '',
     }),

@@ -1027,6 +1027,7 @@ const MOLC = (() => {
         if (i < cnt && lv > 0 && !put(lv, i, 255)) { lvl[i] = 0; prev[i] = 0; inLvl[lv]--; inLvl[0]++; alpha(i, 255); }
       }
       balls.tinted(); balls.count(first[cnt]);
+      balls.group.visible = inLvl[0] > 0;   // (no molecule far: no draw of balls all hidden by their alpha)
       cursor = 0; swept = 0;
     }
     // (every molecule's balls placed: a slice of ms milliseconds a call (a set's prep, or its build budget), or all at
@@ -1071,13 +1072,14 @@ const MOLC = (() => {
         const fullM = used[1] >= CAP[1] || tris >= 0.98 * B.molTris;
         if (fullM) kM *= 1.15; else if (used[1] < 0.8 * CAP[1] && tris < 0.8 * B.molTris && kM > 1) kM = Math.max(1, kM / 1.1);
       }
+      balls.group.visible = inLvl[0] > 0 || nf > 0;
       flush();
     }
     function count(k) { cnt = Math.max(0, Math.min(n, k | 0)); need = true; balls.count(first[cnt]); return cnt; }
     function moved() { placed = false; pi = 0; need = true; }
     const level = i => lvl[i];
     function stats() {
-      let draws = balls.stats().draws, tris = 0, mid = 0, near = 0;
+      let draws = balls.group.visible ? balls.stats().draws : 0, tris = 0, mid = 0, near = 0;
       for (const L of [1, 2]) for (const S of meshes[L]) if (S && S.mesh.count) { draws++; tris += S.mesh.count * S.tris; if (L === 1) mid += S.mesh.count; else near += S.mesh.count; }
       return { molecules: cnt, far: inLvl[0], mid: inLvl[1], near: inLvl[2], fading: nf, balls: first[cnt], draws, tris, kN, kM, slotsMid: mid, slotsNear: near };
     }
@@ -1100,78 +1102,241 @@ const MOLC = (() => {
   }
   return { make, DEF };
 })();
-//#part MATHS
-// ============================================================ KIT MATHS ==
-// The small maths the sets kept copying into themselves (counted 7 December 2026 over packages/*/src and the studio's
-// engine: the kit's seeded random numbers written out again in 16 files, the golden-angle sphere and disc in 18 places
-// of 16 files, a sine hash in 5, a colour mix in 7 looks, rampAt in 6 stories' e3_story.js (5 the same line), a seeded
-// shuffle in 4), here once, opt-in (//#use MATHS), outside kit.js, which every built story pastes whole. Plain
-// JavaScript: no three.js, no page; every function gives the numbers the copies give (tools/engine/test-draw.mjs checks
-// them against them), and takes an out array where it makes one, so nothing new is made in a frame. No story moves onto
-// it in this step: a story takes it when it is next rebuilt for its own reasons.
-// MATHS: { GA (the golden angle), rng(seed) (the kit's K.rng, mulberry32), hash(a, b, c) (whole numbers -> [0, 1), no
-//   state; of one number the pet story's own), hashSin(a, b, kx, ky) (the sets' fract(sin(a kx + b ky) 43758.5453), kx
-//   12.9898 and ky 78.233 by default), shuffle(a, r), sphere(i, n, out) (point i of n evenly over the unit sphere, y
-//   from 1 to -1, the golden spiral), spherePts(n, rad, out) (all of them, Float32Array(3n)), disc(i, n, out) (point i
-//   of n over the unit disc, the sunflower: r = sqrt((i + 0.5) / n)), ball(i, n, out) (through the unit ball: the
-//   sphere's direction at r = cbrt((i + 0.5) / n)), quat(r, out) (a turn at random, every one alike likely: Shoemake's
-//   [x, y, z, w]), smooth, smoother (5th order), ease.in, ease.out, ease.inOut (cubic), rampAt(t0, t1, f) (when a
-//   smoothed ramp from t0 to t1 reaches f), mix3(a, b, t, out), ramp(stops, t, out) (K.ramp without a new array),
-//   hsl(h, s, l, out) (three.js's setHSL without three.js) }
-const MATHS = (() => {
-  const GA = Math.PI * (3 - Math.sqrt(5));
-  const rng = seed => () => {
-    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+//#part LABELD
+// ======================================================== LABELS DRAWN ==
+// Many labels in one draw a page (docs/details-to-agree-2026-12-06.md, 1, "To agree" 3; drawlab on a Quest 3: 200
+// sprites took 209 draws and 9.81 ms a frame, one batch of the same 200 held 120 Hz in 10 draws, near too; sprites held
+// 20, so past about 20 labels on show a story batches them). The look of the engine's label sprites (labelSprite): each
+// label's picture painted as labelPaint paints it (the story's own labelPaint where it has one, else the same plate,
+// 34 px B612, 56 px high), a quad turned to the eye in its vertex shader as a sprite turns (anchored at its point, 0.35
+// of its height to the right, centred on it in height), see-through and drawn on top (no depth test, renderOrder 10),
+// sprite's tone mapping and output encoding. The pictures live on atlas pages (2,048 x 2,048 by default: rows of 64 px,
+// each label as wide as its words), one draw a page; a page is made empty on the graphics card (no pixels sent) when the
+// first label needs it, and each label's picture is sent alone, its own rectangle (texSubImage2D: about 60 KB for a label of a few words, at most
+// 2,048 x 64), as it is painted: a slice at a time within the build budget (prep, idle, show), never a whole page in a
+// frame; the page's smaller levels are made on the card once a slice. A label waits hidden until it is painted. Reads story
+// globals only with typeof (GL, DRAW, labelPaint, LBL_STYLE, vfont, rr, K), so the studio can take it too.
+// LABELD.make(o) -> labels; o: { n (the most labels), h (a label's height in the group's units, 0.05), near (0: off; else
+//   the height grows past this distance from the eye, in the group's units, as a life-size story's xrLabelH~2: h times
+//   max(1, distance / near)), page ([2,048, 2,048] pixels: about 350 labels of a word or two), order (10), depthTest (false:
+//   on top), renderer (GL.renderer),
+//   set (its fade uA), budget (fields over DRAW's), name, showMs (a slice on show: 4) }
+// labels: { group (add it), add(pic, x, y, z, a) -> i (pic: [bold, rest, style] as labelWords gives, a string (bold), or a
+//   canvas of one's own of at most 64 px high, sent as it is; a its alpha, 1), text(i, pic) (painted again: in its own
+//   place when it fits, else a new one), move(i, x, y, z), alpha(i, a) (0 hides), height(h), prep(ms) (paint and send
+//   for ms; true once none waits), idle(dt, ms), show(dt), finish() (as SLICE's job: a set may hand them to buildTurn),
+//   pending(), count(), stats() { labels, painted, waiting, pages, draws, bytes, sent }, over(), objects(), dispose() }
+// DRAW's numbers (filled in as BALLD's are): labelSprites 20 (sprites on show past which a batch pays), labelsBatch 200
+// (the most labels drawlab's batch was measured at: it held there).
+const LABELD = (() => {
+  const DEF = { labelSprites: 20, labelsBatch: 200 };
+  const budget = o => {
+    const D = typeof DRAW === 'object' && DRAW ? DRAW : null;
+    if (D) for (const k in DEF) if (D[k] === undefined) D[k] = DEF[k];
+    return Object.assign({}, DEF, D || {}, (o && o.budget) || {});
   };
-  const hash = (a, b = 0, c = 0) => {
-    let h = Math.imul((a | 0) ^ 0x2c1b3c6d, 0x297a2d39);
-    if (b || c) h ^= Math.imul((b | 0) + 0x632be5ab, 0x85ebca77) ^ Math.imul((c | 0) + 0x165667b1, 0xc2b2ae35);
-    h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
-    return (h >>> 0) / 4294967296;
+  const PX = 34, HP = 56, PAD = 16, ROW = 64, GAP = 8;
+  // (labelPaint's styles, where the story has no LBL_STYLE)
+  const STYLE = { '': ['#f2f6fc', null], mag: ['#ffd2f4', '#ff5ad9'], vio: ['#e6e1ff', '#b3a4ff'], amb: ['#ffe2b0', '#ffb43b'],
+    grn: ['#c9ffe3', '#3ee08f'], cyn: ['#d2f6ff', '#46d9ff'], tl: ['#cbfff3', '#38e6c7'], tip: ['#e7eef8', '#46d9ff'] };
+  const font = w => (typeof vfont === 'function' ? vfont(PX, w) : `${w} ${PX}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`);
+  const round = (ctx, w, h, r) => {
+    if (typeof rr === 'function') { rr(ctx, 0, 0, w, h, r); return; }
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath(); ctx.moveTo(r, 0); ctx.arcTo(w, 0, w, h, r); ctx.arcTo(w, h, 0, h, r); ctx.arcTo(0, h, 0, 0, r); ctx.arcTo(0, 0, w, 0, r); ctx.closePath();
   };
-  const hashSin = (a, b = 0, kx = 12.9898, ky = 78.233) => { const x = Math.sin(a * kx + b * ky) * 43758.5453; return x - Math.floor(x); };
-  const shuffle = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
-  const sphere = (i, n, out) => {
-    const y = 1 - 2 * (i + 0.5) / n, s = Math.sqrt(Math.max(0, 1 - y * y)), a = i * GA;
-    out = out || [0, 0, 0]; out[0] = s * Math.cos(a); out[1] = y; out[2] = s * Math.sin(a);
-    return out;
-  };
-  const spherePts = (n, rad = 1, out) => { out = out || new Float32Array(3 * n); const v = [0, 0, 0]; for (let i = 0; i < n; i++) { sphere(i, n, v); out[3 * i] = v[0] * rad; out[3 * i + 1] = v[1] * rad; out[3 * i + 2] = v[2] * rad; } return out; };
-  const disc = (i, n, out) => { const rr = Math.sqrt((i + 0.5) / n), a = i * GA; out = out || [0, 0]; out[0] = rr * Math.cos(a); out[1] = rr * Math.sin(a); return out; };
-  const ball = (i, n, out) => { out = sphere(i, n, out); const rr = Math.cbrt((i + 0.5) / n); out[0] *= rr; out[1] *= rr; out[2] *= rr; return out; };
-  const quat = (r, out) => {
-    const a = r(), b = r() * 2 * Math.PI, c = r() * 2 * Math.PI, s1 = Math.sqrt(1 - a), s2 = Math.sqrt(a);
-    out = out || [0, 0, 0, 1]; out[0] = s1 * Math.sin(b); out[1] = s1 * Math.cos(b); out[2] = s2 * Math.sin(c); out[3] = s2 * Math.cos(c);
-    return out;
-  };
-  const smooth = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
-  const smoother = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (6 * x - 15) + 10));
-  const ease = {
-    in: x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x),
-    out: x => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - (1 - x) * (1 - x) * (1 - x)),
-    inOut: x => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2),
-  };
-  const rampAt = (t0, t1, f) => { let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (smooth(m) < f) lo = m; else hi = m; } return t0 + (t1 - t0) * lo; };
-  const mix3 = (a, b, t, out) => { const o = out || [0, 0, 0]; o[0] = a[0] + (b[0] - a[0]) * t; o[1] = a[1] + (b[1] - a[1]) * t; o[2] = a[2] + (b[2] - a[2]) * t; return o; };
-  const ramp = (stops, t, out) => {
-    if (t <= stops[0][0]) return mix3(stops[0][1], stops[0][1], 0, out);
-    for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) return mix3(stops[i - 1][1], stops[i][1], (t - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0]), out);
-    const l = stops[stops.length - 1][1];
-    return mix3(l, l, 0, out);
-  };
-  // (three.js r128's Color.setHSL: hue wrapped, saturation and lightness clamped to 0..1)
-  const hsl = (h, s, l, out) => {
-    const o = out || [0, 0, 0], H = ((h % 1) + 1) % 1, S = Math.min(1, Math.max(0, s)), Lc = Math.min(1, Math.max(0, l));
-    if (S === 0) { o[0] = o[1] = o[2] = Lc; return o; }
-    const hue = (p, q, t) => { if (t < 0) t += 1; if (t > 1) t -= 1; if (t < 1 / 6) return p + (q - p) * 6 * t; if (t < 1 / 2) return q; if (t < 2 / 3) return p + (q - p) * 6 * (2 / 3 - t); return p; };
-    const p = Lc <= 0.5 ? Lc * (1 + S) : Lc + S - Lc * S, q = 2 * Lc - p;
-    o[0] = hue(q, p, H + 1 / 3); o[1] = hue(q, p, H); o[2] = hue(q, p, H - 1 / 3);
-    return o;
-  };
-  return { GA, rng, hash, hashSin, shuffle, sphere, spherePts, disc, ball, quat, smooth, smoother, ease, rampAt, mix3, ramp, hsl };
+  // a label's words on cv, its plate as wide as they are (labelPaint's own drawing where the story has it)
+  function paint(cv, words) {
+    if (typeof labelPaint === 'function') { labelPaint({ txt: words }, cv, true); return; }
+    const [bold, rest, cls] = words, ctx = cv.getContext('2d'), gap = bold && rest ? 10 : 0;
+    ctx.font = font(700); const wb = bold ? ctx.measureText(bold).width : 0;
+    ctx.font = font(400); const wr = rest ? ctx.measureText(rest).width : 0;
+    const w = Math.ceil(PAD * 2 + wb + gap + wr);
+    cv.width = w; cv.height = HP;
+    const S = typeof LBL_STYLE !== 'undefined' ? LBL_STYLE : STYLE, [col, acc] = S[cls] || S[''];
+    ctx.save(); round(ctx, w, HP, 8); ctx.clip();
+    ctx.fillStyle = cls === 'tip' ? 'rgba(10,19,34,0.97)' : 'rgba(3,8,16,0.82)'; ctx.fillRect(0, 0, w, HP);
+    if (acc) { ctx.fillStyle = acc; ctx.fillRect(0, 0, 5, HP); }
+    ctx.restore();
+    ctx.textBaseline = 'middle'; ctx.fillStyle = col;
+    ctx.font = font(700); ctx.fillText(bold, PAD, HP / 2 + 1);
+    ctx.font = font(400); ctx.fillText(rest, PAD + wb + gap, HP / 2 + 1);
+  }
+  const VS = `
+attribute vec2 aCorner; attribute float aA;
+uniform float uH, uNear;
+varying vec2 vUv; varying float vA;
+void main() {
+  vA = aA;
+  if (aA < 0.002) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  float s = length(modelViewMatrix[0].xyz), h = uH * s;
+  if (uNear > 0.0) h *= max(1.0, length(mv.xyz) / (uNear * s));
+  mv.xy += aCorner * h;
+  vUv = uv; gl_Position = projectionMatrix * mv;
+}`;
+  const FS = `
+uniform sampler2D uMap; uniform float uA;
+varying vec2 vUv; varying float vA;
+void main() {
+  vec4 c = texture2D(uMap, vUv);
+  gl_FragColor = vec4(c.rgb, c.a * vA * uA);
+  #include <tonemapping_fragment>
+  #include <encodings_fragment>
+}`;
+  function make(o) {
+    o = o || {};
+    const n = Math.max(1, o.n | 0), B = budget(o), PW = (o.page && o.page[0]) || 2048, PH = (o.page && o.page[1]) || 2048, set = o.set;
+    const group = new THREE.Group();
+    group.name = o.name || 'labels';
+    // per label four corners: its point, the corner (in heights), its place on its page, its alpha
+    const pos = new Float32Array(12 * n), cor = new Float32Array(8 * n), uv = new Float32Array(8 * n), aA = new Float32Array(4 * n);
+    const A = { position: new THREE.BufferAttribute(pos, 3), aCorner: new THREE.BufferAttribute(cor, 2), uv: new THREE.BufferAttribute(uv, 2), aA: new THREE.BufferAttribute(aA, 1) };
+    for (const k in A) { const a = A[k]; a.setUsage(THREE.DynamicDrawUsage); a.onUpload(() => { a.updateRange.count = -1; }); }
+    const mark = (a, w, i0, i1) => {
+      const u = a.updateRange;
+      if (u.count < 0) { u.offset = w * i0; u.count = w * (i1 - i0); }
+      else { const e = Math.max(u.offset + u.count, w * i1); u.offset = Math.min(u.offset, w * i0); u.count = e - u.offset; }
+      a.needsUpdate = true;
+    };
+    const U = { uH: { value: o.h || 0.05 }, uNear: { value: o.near || 0 }, uA: set && set.uA ? set.uA : { value: 1 } };
+    // (the label's own state: words, alpha asked, its page and place there, painted or waiting)
+    const L = [], wait = [], pages = [];
+    let cnt = 0, sent = 0, dead = false;
+    const r = () => o.renderer || (typeof GL !== 'undefined' && GL && GL.renderer) || null;
+    function page() {
+      const tex = new THREE.DataTexture(null, PW, PH, THREE.RGBAFormat);
+      tex.flipY = false; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
+      tex.anisotropy = 4; tex.needsUpdate = true;
+      const g = new THREE.BufferGeometry();
+      for (const k in A) g.setAttribute(k, A[k]);
+      const idx = new THREE.BufferAttribute(4 * n > 65535 ? new Uint32Array(6 * n) : new Uint16Array(6 * n), 1);
+      idx.setUsage(THREE.DynamicDrawUsage); idx.onUpload(() => { idx.updateRange.count = -1; });
+      g.setIndex(idx); g.setDrawRange(0, 0);
+      const mat = new THREE.ShaderMaterial({ uniforms: Object.assign({ uMap: { value: tex } }, U), vertexShader: VS, fragmentShader: FS,
+        transparent: true, depthTest: !!o.depthTest, depthWrite: false });
+      const mesh = new THREE.Mesh(g, mat);
+      mesh.frustumCulled = false; mesh.renderOrder = o.order === undefined ? 10 : o.order; mesh.name = group.name + ':page' + pages.length; mesh.visible = false;
+      group.add(mesh);
+      const P = { tex, g, idx, mat, mesh, own: new Int32Array(n), x: 0, y: 0, k: 0, on: 0, dirty: false };
+      pages.push(P);
+      return P;
+    }
+    // a place for a picture w x h on the pages: the last page's row, its next row, or a new page
+    function place(w) {
+      w = Math.min(PW, w);
+      let P = pages[pages.length - 1];
+      if (P && P.x + w > PW) { P.x = 0; P.y += ROW; }
+      if (!P || P.y + ROW > PH) P = page();
+      const at = { P, x: P.x, y: P.y, w };
+      P.x += (w + GAP + 15) & ~15;   // (each picture at a multiple of 16 px, as the rows are of 64: the page's smaller levels
+      // average the same pixels together as a picture of its own would, down to its fourth level)
+      return at;
+    }
+    // (its alpha written, and its page told whether it shows: a page with no label on show is not drawn)
+    const seen = l => { const v = !!(l.at && l.a > 0.002); if (v !== l.on) { l.on = v; l.at.P.on += v ? 1 : -1; l.at.P.mesh.visible = l.at.P.on > 0; } };
+    const writeA = i => { const l = L[i], v = l.at ? l.a : 0; for (let c = 0; c < 4; c++) aA[4 * i + c] = v; mark(A.aA, 1, 4 * i, 4 * i + 4); if (l.at) seen(l); };
+    function add(pic, x, y, z, a) {
+      if (cnt >= n) return -1;
+      const i = cnt++;
+      L[i] = { pic, a: a === undefined ? 1 : a, at: null, w: 0, k: -1, on: false };
+      for (let c = 0; c < 4; c++) { pos[12 * i + 3 * c] = x; pos[12 * i + 3 * c + 1] = y; pos[12 * i + 3 * c + 2] = z; }
+      mark(A.position, 3, 4 * i, 4 * i + 4);
+      writeA(i); wait.push(i);
+      return i;
+    }
+    function move(i, x, y, z) { for (let c = 0; c < 4; c++) { pos[12 * i + 3 * c] = x; pos[12 * i + 3 * c + 1] = y; pos[12 * i + 3 * c + 2] = z; } mark(A.position, 3, 4 * i, 4 * i + 4); }
+    function alpha(i, a) { const l = L[i]; if (!l || l.a === a) return; l.a = a; writeA(i); }
+    function text(i, pic) { const l = L[i]; if (!l) return; l.pic = pic; if (wait.indexOf(i) < 0) wait.push(i); }
+    // ---- painting and sending: a scratch canvas (on the CPU, as labelTex's: its upload a plain copy) and, for a picture
+    // narrower than the place it is painted into again, a second one as wide as the place
+    let cv = null, cv2 = null;
+    const scratch = () => { if (!cv) { cv = document.createElement('canvas'); cv.getContext('2d', { willReadFrequently: true }); cv2 = document.createElement('canvas'); cv2.getContext('2d', { willReadFrequently: true }); } };
+    const V2 = new THREE.Vector2(), SRC = { image: null }, QUAD = [0, 1, 2, 0, 2, 3];
+    // (a label out of its page's draw: the page's last label moves into its six indices; its old place stays unused)
+    function leave(i) {
+      const l = L[i], P = l.at.P, k = l.k, last = --P.k;
+      if (l.on) { l.on = false; P.on--; }
+      if (k !== last) { const w = P.own[last]; P.own[k] = w; L[w].k = k; P.idx.array.copyWithin(6 * k, 6 * last, 6 * last + 6); mark(P.idx, 1, 6 * k, 6 * k + 6); }
+      P.g.setDrawRange(0, 6 * P.k); P.mesh.visible = P.on > 0;
+    }
+    function one(i, R) {
+      const l = L[i];
+      let pic = l.pic;
+      if (!(pic && pic.getContext)) { scratch(); paint(cv, typeof pic === 'string' ? [pic, '', ''] : [pic[0] || '', pic[1] || '', pic[2] || '']); pic = cv; }
+      const w = Math.min(PW, pic.width), h = Math.min(ROW, pic.height);
+      let at = l.at;
+      if (!at || w > at.w) {
+        if (at) leave(i);   // (too wide for its place now: out of its page's draw, into a new place)
+        at = place(w);
+        const P = at.P, k = P.k++;
+        P.own[k] = i; l.k = k;
+        for (let c = 0; c < 6; c++) P.idx.array[6 * k + c] = 4 * i + QUAD[c];
+        mark(P.idx, 1, 6 * k, 6 * k + 6); P.g.setDrawRange(0, 6 * P.k);
+      } else if (w < at.w) {   // (painted again into a wider place: the rest of the place cleared)
+        cv2.width = at.w; cv2.height = h; cv2.getContext('2d').drawImage(pic, 0, 0); pic = cv2;
+      }
+      l.at = at; l.w = w;
+      // the corners: the picture's aspect, 0.35 of the height to the right of its point, as labelSprite's centre
+      const asp = w / h, u0 = at.x / PW, u1 = (at.x + w) / PW, v0 = at.y / PH, v1 = (at.y + h) / PH;
+      const C = [[0, 0], [1, 0], [1, 1], [0, 1]];
+      for (let c = 0; c < 4; c++) { cor[8 * i + 2 * c] = 0.35 + C[c][0] * asp; cor[8 * i + 2 * c + 1] = C[c][1] - 0.5; uv[8 * i + 2 * c] = C[c][0] ? u1 : u0; uv[8 * i + 2 * c + 1] = C[c][1] ? v0 : v1; }
+      mark(A.aCorner, 2, 4 * i, 4 * i + 4); mark(A.uv, 2, 4 * i, 4 * i + 4); writeA(i);
+      // its rectangle sent alone; the page's smaller levels made once, with the slice's last picture on it
+      at.P.dirty = true;
+      const tex = at.P.tex;
+      tex.generateMipmaps = false;   // (copyTextureToTexture would make the page's levels again for every picture)
+      SRC.image = pic;
+      R.copyTextureToTexture(V2.set(at.x, at.y), SRC, tex);
+      tex.generateMipmaps = true;
+      SRC.image = null;
+      sent += pic.width * pic.height * 4;
+    }
+    function prep(ms) {
+      if (dead) return true;
+      if (!wait.length) return true;
+      const R = r();
+      if (!R) return false;
+      const until = ms === Infinity ? Infinity : performance.now() + ms;
+      while (wait.length) {
+        const i = wait.shift();
+        one(i, R);
+        if (performance.now() > until) break;
+      }
+      // (the levels of each page drawn on in this slice, once: an empty copy of nothing, mipmaps only)
+      for (const P of pages) if (P.dirty) { P.dirty = false; mips(R, P.tex); }
+      return !wait.length;
+    }
+    function mips(R, tex) {
+      const gl = R.getContext();
+      R.initTexture(tex);
+      const t = R.properties.get(tex).__webglTexture;
+      if (!t) return;
+      R.state.bindTexture(gl.TEXTURE_2D, t);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      R.state.unbindTexture();
+    }
+    const showMs = o.showMs === undefined ? 4 : o.showMs;
+    const idle = (dt, ms) => { if (ms === undefined) ms = 3; if (ms > 0) prep(ms); return wait.length > 0; };
+    const show = dt => (wait.length ? prep(typeof K !== 'undefined' && K && K.showMs ? K.showMs(dt, showMs) : showMs) : true);
+    const stats = () => {
+      let painted = 0; for (let i = 0; i < cnt; i++) if (L[i].at) painted++;
+      const used = pages.filter(P => P.k > 0 && P.on > 0);
+      return { labels: cnt, painted, waiting: wait.length, pages: pages.length, draws: used.length, bytes: pages.length * PW * PH * 4 * 4 / 3, sent };
+    };
+    function over() {
+      let on = 0; for (let i = 0; i < cnt; i++) if (L[i].at && L[i].a > 0.002) on++;
+      return on > B.labelsBatch ? [`labelsBatch ${on} > ${B.labelsBatch}`] : [];
+    }
+    function dispose() {
+      dead = true;
+      for (const P of pages) { P.g.dispose(); P.mat.dispose(); P.tex.dispose(); }
+      if (group.parent) group.parent.remove(group);
+    }
+    return { group, budget: B, add, text, move, alpha, height: h => { U.uH.value = h; }, prep, idle, show, finish: () => prep(Infinity),
+      pending: () => wait.length, count: () => cnt, stats, over, dispose, objects: () => pages.map(P => P.mesh) };
+  }
+  return { make, DEF, paint };
 })();
 //#part DRAW
 // ================================================================ BUDGET ==

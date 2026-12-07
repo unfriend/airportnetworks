@@ -5,4 +5,4 @@ const SET_ORDER = ['balls', 'molfar', 'molmid', 'molnear', 'labels', 'meshes', '
 const STRIP_FIT = 0.9;
 //#use FRAME frameOf buildScene buildSet sceneJoin BUILD buildMs buildTurn PRIME primeCheck primeStep updateSets~3 _vd viewDir
 //#use narrowK lowK applyCamera _yA keepCamera resize LV updateLight
-//#use MOLS molLoad molParse molMaterial molInstanced
+//#use MOLS molLoad molParse molMaterial molInstanced molCoarse BALLD MOLC LABELD

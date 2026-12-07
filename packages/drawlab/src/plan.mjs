@@ -1,9 +1,11 @@
 // The draw lab's bench plan, bench/plans/drawlab.json, written from the ladders and ways in sets/lab.js (src/README.md,
 // "What the bench can show"): the bench's own steps only (open, explore, view, ctl, wait, measure, pic), a scene group
 // after each open, so that tools/bench/bench.mjs run cuts it into jobs the relay takes (at most 200 steps a job, cut only
-// before an open: tools/bench/SPEC.md 8), each of which stands by itself.
-// usage: node packages/drawlab/src/plan.mjs           -> writes bench/plans/drawlab.json
-//        node packages/drawlab/src/plan.mjs --check   -> exits 1 if the plan is not what this writes, or if run would cut
+// before an open: tools/bench/SPEC.md 8), each of which stands by itself. And (step 10) bench/plans/drawlab-ab.json: the
+// shared drawing parts against the lab's own drawing, one ab step on the switch drawlab.parts at each rung that decided the
+// parts' defaults (below).
+// usage: node packages/drawlab/src/plan.mjs           -> writes bench/plans/drawlab.json and drawlab-ab.json
+//        node packages/drawlab/src/plan.mjs --check   -> exits 1 if a plan is not what this writes, or if run would cut
 //                                                        it into a job the relay refuses (its own parseJob)
 import fs from 'fs';
 import path from 'path';
@@ -11,15 +13,17 @@ import vm from 'vm';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { planJobs, refusal } from '../../../tools/bench/cmd/lib.mjs';
+import { parts as engineParts } from '../../../tools/engine/parts.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..', '..');
 const require = createRequire(import.meta.url);
 const THREE = require(path.join(root, 'three.min.js'));
 const { makeKit } = require(path.join(root, 'tools', 'engine', 'kit.js'));
 const K = makeKit(THREE);
-const LAB = vm.runInNewContext(fs.readFileSync(path.join(here, 'sets', 'lab.js'), 'utf8') + '\n;LAB', { THREE, K, performance, Math, Float32Array, Uint8Array, Uint16Array, Uint32Array, Map, Array, Object, String, Number });
+const LAB = vm.runInNewContext(['MATHS', 'SLICE'].map(n => engineParts('e1_head').get(n)).join('\n') + '\n' + fs.readFileSync(path.join(here, 'sets', 'lab.js'), 'utf8') + '\n;LAB', { THREE, K, performance, Math, Float32Array, Uint8Array, Uint16Array, Uint32Array, Map, Array, Object, String, Number, Error });
 const L = LAB.LADDER, MID = LAB.MID, sh = LAB.short, WAYS = LAB.WAYS;
 
-const S = [], soft = o => S.push(Object.assign(o, { soft: true }));
+let S = [];
+const soft = o => S.push(Object.assign(o, { soft: true }));
 // a control set (one the scene on show is known to have at that value in this part is left out: setting it again would
 // change nothing). was: what this part of the plan has set, per scene; want: what the plan wants each control at (a scene's
 // defaults until the plan sets one: its first rung, each way's first option), which a scene entered in a new part gets again
@@ -163,25 +167,62 @@ ctl('n', 0);
 
 const plan = { v: 1, label: 'drawlab: every kind of drawing at rising counts, by hand only',  // the relay takes at most 80 characters
   need: 'xr', limit: 1800, ttl: 3600, adb: true, with: { occl: 'off', auto: false, hz: 120, fps: false, fov: 'story' }, steps: S };
+
+// ---- the A/B plan, bench/plans/drawlab-ab.json (step 10, src/README.md, "Switches for the bench"): each shared part
+// (BALLD, MOLC, LABELD) against the lab's own drawing of the same things, at the rungs that decided the parts' defaults
+// (tools/packages/DRAWING.md, "What drawlab measured"), one ab step each on the switch drawlab.parts (a 0: the lab's own,
+// b 1: the parts; ABBA, 6 s a stretch, 2 s to settle: two stretches an arm, the fewest the tool's verdict takes), the
+// scene's ready check before each (the parts' balls placed and pictures sent, the models in); a picture of the parts' look
+// after each scene's first (the switch is back at its default, the parts, once its step ends). One job, about 10 minutes
+S = [];
+for (const k of Object.keys(was)) delete was[k];
+for (const k of Object.keys(L)) want[k] = Object.assign({ n: String(L[k][0]) }, ...WAYS[k].map(([key, , o]) => ({ [key]: o[0][0] })));
+const ab = label => { ready(); soft({ cmd: 'ab', name: 'drawlab.parts', a: 0, b: 1, sec: 6, rounds: 1, order: 'abba', settle: 2, label }); };
+S.push({ cmd: 'report' });
+part();
+scene('balls');
+ways('balls', { way: 'imp' }); ctl('n', 200000); ab('balls impostors 200k'); pic();
+ways('balls', { way: 'ico20' }); ctl('n', 30000); ab('balls ico20 30k');
+ways('balls', { way: 'ico80' }); ctl('n', 10000); ab('balls ico80 10k');
+ways('balls', { way: 'imp' }); ctl('n', 100000);
+view('near'); ab('balls impostors 100k near');
+view('inside'); ab('balls impostors 100k inside');
+view('fixed');
+scene('molfar'); ctl('n', 20000); ab('molfar 20k'); pic();
+scene('molmid'); ctl('n', 3000); ab('molmid 3k'); pic();
+scene('molnear'); ctl('n', 100); ab('molnear 100');
+view('near'); ab('molnear 100 near'); view('fixed');
+scene('labels'); ways('labels', { way: 'batch' }); ctl('n', 200); ab('labels batch 200'); pic();
+view('near'); ab('labels batch 200 near'); view('fixed');
+ctl('n', 0);
+const planAB = { v: 1, label: 'drawlab A/B: the shared drawing parts against the lab\'s own, by hand only',
+  need: 'xr', limit: 1200, ttl: 3600, adb: true, with: { occl: 'off', auto: false, hz: 120, fps: false, fov: 'story' }, steps: S };
+
 const js = v => JSON.stringify(v).replace(/,"/g, ', "').replace(/":/g, '": ');
-const out = '{ "v": 1,\n' + Object.entries(plan).filter(([k]) => k !== 'v' && k !== 'steps').map(([k, v]) => ` ${JSON.stringify(k)}: ${js(v)}`).join(',\n')
-  + ',\n "steps": [\n' + S.map(s => '  ' + js(s)).join(',\n') + '\n ]\n}\n';
-JSON.parse(out);
-const file = path.join(root, 'bench', 'plans', 'drawlab.json'), c = t => S.filter(s => s.cmd === t).length;
-const sum = `${S.length} steps: ${c('measure')} measures, ${c('ctl')} ctl, ${c('pic')} pictures, ${c('wait')} waits (${S.filter(s => s.cmd === 'wait').reduce((a, s) => a + s.sec, 0)} s), ${c('view')} views, ${c('open')} opens`;
-// the measures' names are the rows of every comparison: never two alike
-const names = S.filter(s => s.cmd === 'measure').map(s => s.name), twice = names.filter((n, i) => names.indexOf(n) !== i);
-if (twice.length) { console.log('two measures named alike: ' + twice.join(', ')); process.exit(1); }
-// the jobs bench.mjs run would post, each checked as the relay checks it (its own parseJob, the body's size)
-const pj = planJobs(JSON.parse(out));
-if (pj.error) { console.log('bench.mjs run would refuse the plan: ' + pj.error); process.exit(1); }
-const parts = pj.jobs.map(j => { const t = x => j.body.steps.filter(s => s.cmd === x).length; return `${j.name}: ${j.body.steps.length} steps, ${t('measure')} measures, ${t('pic')} pictures`; });
-for (const j of pj.jobs) { const e = refusal(j.body); if (e) { console.log(`the relay would refuse ${j.name}: ${e}`); process.exit(1); } }
-if (process.argv.includes('--check')) {
-  const now = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
-  if (now !== out) { console.log('bench/plans/drawlab.json is not current: run node packages/drawlab/src/plan.mjs'); process.exit(1); }
-  console.log('bench/plans/drawlab.json is current (' + sum + '); the relay takes its jobs: ' + parts.join('; '));
-} else {
-  fs.writeFileSync(file, out);
-  console.log('wrote bench/plans/drawlab.json: ' + sum + '; its jobs: ' + parts.join('; '));
+const text = P => '{ "v": 1,\n' + Object.entries(P).filter(([k]) => k !== 'v' && k !== 'steps').map(([k, v]) => ` ${JSON.stringify(k)}: ${js(v)}`).join(',\n')
+  + ',\n "steps": [\n' + P.steps.map(s => '  ' + js(s)).join(',\n') + '\n ]\n}\n';
+// each plan: its text, its sum, its checks (no two measures named alike, its jobs as bench.mjs run would cut them, each as
+// the relay checks it: its own parseJob, the body's size), then written or compared
+let bad = false;
+for (const [name, P] of [['drawlab.json', plan], ['drawlab-ab.json', planAB]]) {
+  const St = P.steps, out = text(P);
+  JSON.parse(out);
+  const file = path.join(root, 'bench', 'plans', name), c = t => St.filter(s => s.cmd === t).length;
+  const sum = `${St.length} steps: ${c('measure')} measures, ${c('ab')} A/B, ${c('ctl')} ctl, ${c('pic')} pictures, ${c('wait')} waits (${St.filter(s => s.cmd === 'wait').reduce((a, s) => a + s.sec, 0)} s), ${c('view')} views, ${c('open')} opens`;
+  // the measures' names are the rows of every comparison: never two alike (and the A/B steps' labels)
+  const names = St.filter(s => s.cmd === 'measure').map(s => s.name).concat(St.filter(s => s.cmd === 'ab').map(s => s.label)), twice = names.filter((n, i) => names.indexOf(n) !== i);
+  if (twice.length) { console.log(`${name}: two measures named alike: ` + twice.join(', ')); process.exit(1); }
+  const pj = planJobs(JSON.parse(out));
+  if (pj.error) { console.log(`bench.mjs run would refuse ${name}: ` + pj.error); process.exit(1); }
+  const jobs = pj.jobs.map(j => { const t = x => j.body.steps.filter(s => s.cmd === x).length; return `${j.name}: ${j.body.steps.length} steps, ${t('measure')} measures, ${t('ab')} A/B, ${t('pic')} pictures`; });
+  for (const j of pj.jobs) { const e = refusal(j.body); if (e) { console.log(`the relay would refuse ${name}'s ${j.name}: ${e}`); process.exit(1); } }
+  if (process.argv.includes('--check')) {
+    const now = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+    if (now !== out) { console.log(`bench/plans/${name} is not current: run node packages/drawlab/src/plan.mjs`); bad = true; continue; }
+    console.log(`bench/plans/${name} is current (${sum}); the relay takes its jobs: ${jobs.join('; ')}`);
+  } else {
+    fs.writeFileSync(file, out);
+    console.log(`wrote bench/plans/${name}: ${sum}; its jobs: ${jobs.join('; ')}`);
+  }
 }
+if (bad) process.exit(1);

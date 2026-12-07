@@ -19,6 +19,7 @@ import path from 'path';
 import vm from 'vm';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
+import { parts } from '../../../tools/engine/parts.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..', '..');
 const require = createRequire(import.meta.url);
 const THREE = require(path.join(root, 'three.min.js'));
@@ -29,7 +30,9 @@ const crowd = pp('crowd');
 const info = {};
 for (const m of JSON.parse(fs.readFileSync(path.join(root, 'packages', 'ppicell', 'models', 'index.json'), 'utf8')).models) info[m.name] = [m.title, m.credit, m.radius];
 const SET_FILES = ['lab', 'balls', 'mols', 'labels', 'meshes', 'lines', 'points', 'pics'];
-const src = [pp('structs'), pp('balls'), crowd.slice(0, crowd.indexOf('\nSETS.crowd = function')),
+// (the head's shared parts the sets call as they load: MATHS, SLICE, as the build pastes them before the sets)
+const HEAD = ['MATHS', 'SLICE'].map(n => parts('e1_head').get(n));
+const src = [...HEAD, pp('structs'), pp('balls'), crowd.slice(0, crowd.indexOf('\nSETS.crowd = function')),
   ...SET_FILES.map(f => strip(fs.readFileSync(path.join(here, 'sets', f + '.js'), 'utf8')).replace('/*@@MOL_INFO@@*/{}', () => JSON.stringify(info))),
   ';({ LAB, BALLS_LAB, MOL_LAB, LBL_LAB, MESH_LAB, LINK_LAB, PIC_LAB, SETS })'].join('\n');
 const K = makeKit(THREE);

@@ -4,6 +4,9 @@
 // of them as quads of one mesh reading one shared picture, an atlas of 2,048 x 2,048 (one draw). Both the same size in the
 // scene (LBL_LAB.H), turned to the eye. The engine's per-label work in a frame (placeLabelXR: placing and sizing each
 // label in script) is not done here: these labels stand still, so the numbers are the drawing's alone.
+// Since step 10 the one draw is the shared part LABELD (the same pictures, sent a label at a time onto its atlas pages of
+// 2,048 x 1,024 within the build budget), unless the bench's switch drawlab.parts is 0 (LAB.parts): then the lab's own
+// batch (one atlas of 2,048 x 2,048 sent whole), as measured on 7 December 2026. The sprites are the engine's way either way.
 const LBL_LAB = (() => {
   const N = LAB.top('labels'), H = 0.05, CW = 256, CH = 64, COLS = 2048 / CW, PX = 34, HP = 56, PAD = 16;
   const P = LAB.spread(N, 5101, 0.85, 0.3).p, D = { N, H, P, cv: [], w: [], i: 0, atlas: null };
@@ -79,26 +82,44 @@ void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); mv.xy += aCorner 
   const dots = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0x9fd8ff, size: 0.012 }));
   dots.frustumCulled = false; dots.name = 'labels:dots';
   set.group.add(dots);
+  // the shared part: the same pictures at the same points, hidden (alpha 0) until shown; sent while the scene is hidden (its
+  // idle: the build budget) or on show (update)
+  const part = LABELD.make({ n: N, h: H, set, name: 'labels:part' });
+  for (let i = 0; i < N; i++) part.add(D.cv[i], D.P[3 * i], D.P[3 * i + 1], D.P[3 * i + 2], 0);
+  part.group.visible = false;
+  set.group.add(part.group);
   LAB.finish(set);
-  const st = { n: 0, way: 0 };
+  set.idle = (dt, ms) => part.idle(dt, ms); set.finish = () => { part.finish(); };
+  const st = { n: 0, way: 0, p: -1, pn: -1 };
   return Object.assign(set, {
     params: LAB.params('labels'),
-    update(S) {
-      const n = Math.round(S.labels_n), w = Math.round(S.labels_way);
-      if (n === st.n && w === st.way && st.set) return;
-      st.n = n; st.way = w; st.set = true;
+    update(S, t, dt) {
+      const n = Math.round(S.labels_n), w = Math.round(S.labels_way), p = LAB.parts();
+      if (part.pending()) part.show(dt);
+      if (n === st.n && w === st.way && p === st.p && st.set) return;
+      st.n = n; st.way = w; st.p = p; st.set = true;
       sprites.forEach((sp, i) => { sp.visible = w === 0 && i < n; });
-      batch.visible = w === 1; g.setDrawRange(0, w === 1 ? 6 * n : 0);
+      const own = w === 1 && !p, shared = w === 1 && !!p;
+      batch.visible = own; g.setDrawRange(0, own ? 6 * n : 0);
+      part.group.visible = shared;
+      const pn = shared ? n : 0;
+      const lo = st.pn < 0 ? 0 : Math.min(pn, st.pn), hi = st.pn < 0 ? N : Math.max(pn, st.pn);   // (only the labels whose alpha changes)
+      for (let i = lo; i < hi; i++) part.alpha(i, i < pn ? 1 : 0);
+      st.pn = pn;
       dg.setDrawRange(0, n);
     },
+    // (for the bench's ready check: the shared part's pictures all sent)
+    ready: () => !part.pending(),
     cam: { default: [24, 14, LAB.D0, 0, 0, 0] },
     controls: LAB.ctls('labels'),
     explore: c => LAB.explore('labels', c),
     api: () => ({
       say(S) {
         const n = Math.round(S.labels_n), way = Math.round(S.labels_way), px = D.w.slice(0, n).reduce((s, w) => s + w * D.HP, 0);
-        return way === 0 ? `${fmt(n)} labels, each a sprite with its own picture: ${fmt(n)} draws an eye (and the dots' 1), ${fmt(n)} textures, ${fmt(2 * n)} triangles; ${LAB.MB(px * 4 * 4 / 3)} of pictures.`
-          : `${fmt(n)} labels as quads of one mesh from one shared picture: 1 draw an eye (and the dots' 1), 1 texture of 2,048 x 2,048, ${fmt(2 * n)} triangles; ${LAB.MB(2048 * 2048 * 4 * 4 / 3)} of picture.`;
+        if (way === 0) return `${fmt(n)} labels, each a sprite with its own picture: ${fmt(n)} draws an eye (and the dots' 1), ${fmt(n)} textures, ${fmt(2 * n)} triangles; ${LAB.MB(px * 4 * 4 / 3)} of pictures.`;
+        if (!LAB.parts()) return `${fmt(n)} labels as quads of one mesh from one shared picture: 1 draw an eye (and the dots' 1), 1 texture of 2,048 x 2,048, ${fmt(2 * n)} triangles; ${LAB.MB(2048 * 2048 * 4 * 4 / 3)} of picture. Drawn by the lab's own code.`;
+        const s = part.stats();
+        return `${fmt(n)} labels as quads from atlas pages of 2,048 x 1,024: ${n ? s.draws : 0} draw${n && s.draws === 1 ? '' : 's'} an eye (and the dots' 1), ${fmt(s.pages)} page${s.pages === 1 ? '' : 's'}, ${fmt(2 * n)} triangles; ${LAB.MB(s.bytes)} of pages. Drawn by the shared part (LABELD).`;
       },
       note: () => '',
     }),
