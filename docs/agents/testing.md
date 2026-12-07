@@ -2,19 +2,19 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 25: When the suites run (1.7 KB)
-- 42: Which suite after which change (7.9 KB)
-- 82: Listing the tests and the docs' tools (3.0 KB)
-- 118: The smoke test (`tools/smoke.mjs`) (55.0 KB)
-  - 165: Smoke blocks (33.2 KB)
-  - 246: `--only <words>` and `--block <id>` (1.7 KB)
-  - 265: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 275: The headset bench: testing on the real Quest from the cloud (v232) (14.6 KB)
-- 418: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (11.4 KB)
-- 495: Other tools (34.6 KB)
-- 553: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 562: Known red results on this machine (9.6 KB)
-- 600: Traps for a test writer (7.4 KB)
-- 675: Useful URL hashes and the console (4.8 KB)
+- 42: Which suite after which change (8.3 KB)
+- 83: Listing the tests and the docs' tools (3.0 KB)
+- 119: The smoke test (`tools/smoke.mjs`) (55.0 KB)
+  - 166: Smoke blocks (33.2 KB)
+  - 247: `--only <words>` and `--block <id>` (1.7 KB)
+  - 266: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 276: The headset bench: testing on the real Quest from the cloud (v232) (14.6 KB)
+- 419: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (11.4 KB)
+- 496: Other tools (35.5 KB)
+- 555: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 564: Known red results on this machine (9.6 KB)
+- 602: Traps for a test writer (7.4 KB)
+- 677: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -65,6 +65,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | `output.js` | `node tools/output/test-page.mjs` |
 | a story's maths, data or sets | its `packages/<key>/src/test-*.mjs`; a changed set: `node tools/engine/shot.mjs <key> <set>` (or the story's own `src/shot.mjs`: dive, flock, pass, tutorial and zoom keep one), then `sweep.mjs` |
 | a package or the template | `node tools/packages/check.mjs packages/<key> --load` |
+| `tools/packages/check.mjs` or `lint.mjs` (the story rules' warnings) | `node tools/packages/test-check.mjs` (under a second, a case that warns and one that does not for each kind), then `check.mjs` over every package (`for d in packages/*/; do node tools/packages/check.mjs $d; done`, about 30 s): each still `ok`, and a new or vanished `warn` line explained |
 | `ik.js`, `bodies.js`'s mannequin | `node tools/studio/test-ik.mjs` |
 | the studio's images or converter | `node tools/studio/test-images.mjs`, `tools/studio/convert.mjs <model>` |
 | an example's generator | that folder's `make.mjs --check` |
@@ -548,7 +549,8 @@ logs `showTab`. `xrsame` (S6) also runs the placing block `place`: the story's o
 | `node tools/engine/test-panes.mjs [--keep]` | the panes and state described once (step 13, slice P1-7): `PANES`, `XDEF`, their parts and the `v` rule; the search parts (step 15) | no browser, a few seconds, 126 checks at step 13, 155 since step 15, 166 since its fix round (a `PANES` search row in a fake pane: its head and box escaped, suggestions typed, marked, picked by Enter and by a click, none, Enter with none marked, the box kept across a redraw with the rows round it written again, an open list written again from the matches and a shut one left; in the headset `searchField`, the keyboard while open with no `KBD` (the default hint, a note's own colour, Choose, Close, the keys), a suggestion pressed, a tab whose search row the headset does not draw keeping its pane; `sigMainX` with the keyboard; `needDecl`'s search names, a search row's (`SEARCH_ROW_DECL`), `paneSearch`, `proof`'s `SEARCH_ROW_FLOOR`): each row kind's page HTML written out by hand, every button clicked (its act, a chip's id as `data-act` and `data-v`, a custom row's `acts`, the ctl and scene fallbacks, a click not taken) and `paneInput`; a `head` above a stats row, a sub and a custom row on both sides; ids and values with `&`, `<`, `>` and `"` escaped on the page and their acts found from the decoded `dataset`; `drawPane` against a twin drawn by hand with the same drawing parts (the same calls in the same state and the same regions, at three heights of the panel) and each region pressed; `XDEF`'s `xFirst`, `collabState`'s keys in order, `apply(state())` calling no setter, a full state through the setters in order, every kind, `in`, `ok`, an entry of two taken only whole, unknown, missing and bad fields never read, another `v` ignored, `sigMainX`; the `v` rule on made-up packages built by hello's `build.mjs` (`--root`) in the system's temporary folder (removed at the end; `--keep` leaves them): the first record, a field added under the same `COLLAB_V` refused by the write and `--check`, a raised `COLLAB_V` recorded, a story without one told to add one, a missing record, a kind that is none, an empty `XDEF` accepted, a spread refused, `HIDE_CTL` and `OWN_CTL` in the record, a part that needs `XDEF` or `PANES` in a story without. What it cannot see: a real story's panes (`panelsame` and the builder's state runs) |
 | `node tools/engine/pagesearch.mjs <before dir> <after dir> [--keys endo,nmd,lbi]` | the page's search box of endo, nmd and lbi (step 15: `searchBox`, `attachSuggest`, a story's `matches`, `searchItem`, `searchSkip`) between two copies | Playwright, a few minutes (each story opened twice): in each copy the story in explore mode on its search tab, the same steps (focus, a query typed, the arrows, Enter on a marked suggestion and with none, a suggestion clicked, cleared, Escape, no match, a blur; lbi's route typed and entered, its From and To fields picked, Find route), and after each the box's HTML, `#q`'s value, `aria-expanded`, the list, the info pane, the address, the focus and lbi's route fields compared, and the page errors; exits 1 when a step differs. A scratch test of step 15's builder, kept since its fix round. What it cannot see: the headset's keyboard (`panelsame`'s `KQ` moments), a `PANES` search row (`test-panes.mjs`, no real story has one yet) |
 | `node tools/packages/scan.mjs --check` | every push to `dev` | `packages/index.json` is current and no folder in `packages/` is left out |
-| `node tools/packages/check.mjs packages/<key> [--build] [--load] [--phone]` | a package or the template | the package rules of `tools/packages/SPEC.md`, one line a finding (`FAIL` or `warn`); `--load` runs the package's code in a page (read it first), `--build` its build script. The example `packages/hello` passes with `--load --phone`; a hidden package the shell refuses to start (landing, v270) is a note under `--load`, not a failure (v283); every hidden package failed `--load` until v301 (the check's page then had no card, and `HOST.openPicker`'s focus in `index.html` threw *Cannot read properties of null (reading 'focus')*; v301 skips the focus when there is no card) |
+| `node tools/packages/check.mjs packages/<key> [--build] [--load] [--phone]` | a package or the template | the package rules of `tools/packages/SPEC.md`, one line a finding (`FAIL` or `warn`); since 7 December 2026 also the story rules' warnings read off the story's own code (`random`, `alloc`, `traverse`, `timer`, `sig`: `tools/packages/lint.mjs`, `AUTHORING.md` section 8, `docs/agents/packages.md` "Checking one"; never a failure; `// check: allow <kind>` keeps a meant case; tested by `node tools/packages/test-check.mjs`); `--load` runs the package's code in a page (read it first), `--build` its build script. The example `packages/hello` passes with `--load --phone`; a hidden package the shell refuses to start (landing, v270) is a note under `--load`, not a failure (v283); every hidden package failed `--load` until v301 (the check's page then had no card, and `HOST.openPicker`'s focus in `index.html` threw *Cannot read properties of null (reading 'focus')*; v301 skips the focus when there is no card) |
+| `node tools/packages/test-check.mjs` | `tools/packages/check.mjs`, `tools/packages/lint.mjs` | no browser, under a second, 53 checks (7 December 2026): for each warning kind a made-up story that warns and one that does not (a guard, a branch, a function only defined, a timer that stops on `LOAD.gone`, `// check: allow`, a live simulation's key), several on one line said once, and one run of `check.mjs` on a made-up package in the system's temporary folder (exit 0, the `warn` lines with their line numbers, `ok, 3 warnings`; a `main.js` built whole gets a note) |
 
 ## `tools/sfx-cues.mjs` and `tools/sfx-render.mjs`
 
