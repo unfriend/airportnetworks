@@ -27,7 +27,7 @@ What the brief asked for, and where it is:
      committed, under 2.5 MB, made by a seeded generator in `src/` (`page.mjs`, byte for byte with `--check`); the further
      pages are more GPU textures made from the same bytes. No transcoder, or no ETC, ASTC or BC1 on the chip: the scene
      says so and draws discs.
-3. **The bench's plan**, `bench/plans/drawlab.json`: one job of 15 to 20 minutes, only the bench's existing steps
+3. **The bench's plan**, `bench/plans/drawlab.json`: 15 to 20 minutes, three jobs since 7 December 2026 (a scene group after each `open`, at most 200 steps a job: src/README.md), only the bench's existing steps
    (`bench.js` untouched), each rung set (`ctl`), settled and measured for a few seconds, at most 20 pictures (one a scene
    at its middle rung), the near view for lines and picture points. `bench.mjs run bench/plans/drawlab.json --dry` takes it.
 4. **Rules**: a package only (this folder, `packages/index.json` by the scan, the plan, the named docs); no shell file, no

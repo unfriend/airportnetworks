@@ -392,6 +392,20 @@ Node 22, no packages; `NOTES_RELAY` (default the test place) and `NOTES_TOKEN` a
   middle cuts a plan too, and the job after it is held until the one before is done and its headset, reloaded, asks
   again (`--hold <s>`, 300 by default; no `--no-wait`); a plan with `room` or `peer` steps is cut only there, and is
   refused through a main-site address.
+  (7 December 2026) A job holds at most 200 steps too (the relay's `MAX_STEPS`, 5.1): `cutPlan` and `splitPics`
+  (`tools/bench/cmd/lib.mjs`, the number imported from `relay/bench.mjs`) start a new job before an `open` when the
+  next stretch would pass 20 pictures or 200 steps; a stretch between two opens of more than 200 steps cannot be cut and
+  is an error naming it (*steps 2 to 420 of the plan (from its open of drawlab, no open between) are 419 steps: a job
+  takes at most 200 ...*: put an open in, as `bench/plans/drawlab.json` now does), as is a part of a room plan of more
+  than 200 steps. **Checked before sending**: `planJobs` makes the exact bodies `run` posts (the page part, each part
+  with its *(k of n)* label, a label over 80 characters cut), and `refusal` runs the relay's own `parseJob` on the JSON
+  `call()` sends and checks its size (64 KB); one refused ends the command, in `--dry` too and before the first post:
+  *The relay would refuse job 2 of 3: steps[5].sec: 1 to 600. Nothing was posted.* (exit 1). `postJob` checks every
+  job the same way before it asks the relay anything (`send`, `script`, `whole`, `ab`, `budget`, `replay`, the trace
+  job of `--trace`), and `whole`, `ab` and `budget` check all their jobs in `--dry` and before the first post. Not
+  checked: what depends on the relay (a script step without `--bench-scripts`, a full queue). Importing
+  `relay/bench.mjs` makes no folder and starts no timer. Before this, `--dry` never ran the relay's check, and the
+  drawlab plan was refused twice after it had waited for the headset (its label, then its 420 steps).
 - `--view fixed|asis` on `send`, `script` and `run`: the job's `view` (section 15); `show` prints the view in one line
   (*View: fixed (the headset lay at 0.45 m, pitch -70, roll 35 degrees; the scene 1.35 m away, bearing 13, elevation
   -8.5 degrees, scale 0.5; its frame 0 m away ...)*) and marks every segment measured without the fixed view *AS IS*,
@@ -978,7 +992,8 @@ runs, what is wanted is kept in `benchWant` (`{ shell, all, keys }`, so a reload
   whole (`HOST.packages.ok()`), and `benchSig`'s `fps` are merged per story, so a failed read never passes for every
   story changed.
 - Automatic plans are cut at every `open` boundary into jobs of at most 20 pictures and at most **four stories**
-  (`AUTO_OPENS`), labelled *(k of n)*. `bench.mjs run` still cuts only at 20 pictures.
+  (`AUTO_OPENS`), labelled *(k of n)*. `bench.mjs run` still cuts only at 20 pictures (and, since 7 December 2026, at 200
+  steps: section 8; the page's own cut has no step cap, as four stories of the shipped automatic plans stay far below it).
 
 **The cloud first.** The relay's queue (`relay/bench.mjs` `order`): a job `from: 'cloud'` is handed out before any
 queued job `from: 'auto'`, whatever was asked first; otherwise first in, first out by the millisecond it was asked
@@ -2499,7 +2514,8 @@ each through the `token=` redactor.
 **32.5 The cut and the hold** (`tools/bench/cmd/lib.mjs` `cutPlan`, `tools/bench/bench.mjs` `run`, `heldBack`). A reload
 ends a page job (5.2; the relay now refuses a `reload` anywhere but last, 400), so `run` cuts a plan after each `reload`
 that is not its last step. A plan holding `room` or `peer` steps is cut nowhere else (a bench room lives through its job;
-a part of more than 20 pictures is an error); any other part is then cut by its pictures as before (section 8). The part
+a part of more than 20 pictures or 200 steps is an error); any other part is then cut by its pictures and steps as before
+(section 8). The part
 after a reload is **held**: never queued behind the job before it (it could be handed to the page that is about to
 reload and die with it, and its `ttl` would run meanwhile), but posted only when (a) the job before it is `done` (its
 result in; any other end and the rest of the plan is not sent: *Job 2 of 2 was not sent: the job before it (<id>) ended

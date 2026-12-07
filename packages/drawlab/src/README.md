@@ -139,11 +139,22 @@ upload; the plan's ready check (below) waits for every page.
 
 ## What the bench can show and what it cannot
 
-The plan (`bench/plans/drawlab.json`, written by `src/plan.mjs` from the ladders: 420 steps, one job) opens the lab, enters
+The plan (`bench/plans/drawlab.json`, written by `src/plan.mjs` from the ladders: 449 steps) opens the lab, enters
 explore mode at the fixed view, and for each scene, way and rung sets the rung (`ctl n`), lets the placement settle (each
 measure waits for the headset to lie still at least 1 s) and measures 4 s; after each scene or way it waits 1 to 3 s
 (while the old scene fades out; the pictures of a way are read and sent to the card when first picked). A control the
-scene already has at that value is not sent again. 125 measures:
+scene already has at that value in the same part is not sent again. 125 measures, 17 pictures.
+
+**Three jobs** (7 December 2026: the relay takes at most 200 steps a job, and the plan as one job was refused). Each scene
+group (balls; the three molecule scenes; labels; meshes; lines; points; picture points; the end) begins with its own
+`open drawlab`, `explore` and `view fixed`, so `bench.mjs run` cuts the plan there (only before an open, at most 200 steps
+and 20 pictures a job): today job 1 of 190 steps (60 measures, 9 pictures: balls, molecules, labels), job 2 of 138 (43, 4:
+meshes, lines, points), job 3 of 121 (22, 4: picture points, the end). An `open` of the lab already on show keeps it as
+it is (`was`: `bench.js` `openStory`, tools/bench/SPEC.md 18), controls and all, and another job may have run in between, so after each
+open nothing is taken as known: a scene entered then gets its count and every one of its ways set again, to what the plan
+last wanted (the scene's defaults until it set one). Every job begins with the page's own report (`runJob`), so only the
+first carries the plan's `report` step. `plan.mjs --check` also cuts the written plan as `run` does and checks each job
+with the relay's own `parseJob`.
 
 - **the lab's own frame**, nothing drawn (`empty start`, and `empty end` before the last two rungs: the same row twice,
   about a quarter of an hour apart, so any drift of the headset shows), and the lines' *None* (its nodes alone);

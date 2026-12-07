@@ -547,7 +547,8 @@ const USAGE = `Usage: node tools/bench/bench.mjs <command>
                                             --open opens a story first; --limit: the script's own seconds
   run <plan name|file.json> [--view fixed|near|inside|asis] [--hs id] [--wait s] [--no-wait] [--md out.md] [--dry] [--trace] [--hold s]   a plan (bench/plans/<name>.json; a script
                                             step may name a "file" beside the plan instead of its code; more than 20 pictures
-                                            go as several jobs, cut before an open step; a reload in the middle cuts it too, and
+                                            or 200 steps go as several jobs, cut before an open step, each checked as the relay
+                                            checks it before any is posted (--dry too); a reload in the middle cuts it too, and
                                             the job after it is sent only once the one before is done and its headset, reloaded,
                                             asks again (--hold: how long to wait for that, 300 s; no --no-wait); a plan with
                                             room or peer steps (rooms: a bench room, SPEC 32) is cut only there; --dry: say so,

@@ -264,8 +264,8 @@ The bench (`tools/bench/SPEC.md`) measures a story on the Quest. Its warnings ar
 ## Waiting for drawlab
 
 `drawlab` (step 4 of `docs/plan-2026-12-06.md`, being built) is a hidden test story with one scene for each kind of
-drawing and a ladder of counts in each; its plan `bench/plans/drawlab.json` measures them all in one headset job of 15
-to 20 minutes. Its job fills in the last column; step 19 refreshes this page.
+drawing and a ladder of counts in each; its plan `bench/plans/drawlab.json` measures them all in three headset jobs of
+15 to 20 minutes together (the relay takes at most 200 steps a job; `bench.mjs run` cuts the plan before an open). Its job fills in the last column; step 19 refreshes this page.
 
 | Kind | Ladder | Today's number (tag) | drawlab |
 | --- | --- | --- | --- |
