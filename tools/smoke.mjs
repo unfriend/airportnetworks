@@ -5115,6 +5115,18 @@ if (runs('studio cuts')) {
       if (old.bad || old.items.length !== 6 || old.items.some(x => x.kind === 'x')) out.push('a layout without cuts: ' + J([old.bad, old.items.length]));
       const odd = readLayout({ studio: 1, objects: [], cuts: [{ id: 'aaaaaa', on: 'nobody', p: [0, 1, 0] }, { id: 'bbbbbb', on: 'Wall!', p: [0, 1, 0] }, { id: 'cccccc', on: 'wal001', p: [0, 1, 0], size: 'big' }] });
       if (odd.items.length !== 1 || odd.bad !== 2 || odd.items[0].rec.on !== 'nobody') out.push('readLayout: ' + J(odd));
+      // what was dropped is named, with why (7 December 2026: a data network with the id 'memes01' vanished, only counted):
+      // its list, index, id and reason in readLayout's why, the studio's state (badWhy) and the Scene pane's amber line
+      if (J(odd.why) !== J([{ list: 'cuts', i: 1, id: 'bbbbbb', why: 'a field it could not read' }, { list: 'cuts', i: 2, id: 'cccccc', why: "its field 'size' could not be read" }])) out.push('readLayout, why: ' + J(odd.why));
+      const seven = readLayout({ studio: 1, cuts: [{ id: 'aaaaaa', on: 'nobody', p: [0, 1, 0] }, { id: 'memes01', on: 'nobody', p: [0, 1, 0] }] });
+      const w0 = seven.why[0] || {};
+      if (seven.bad !== 1 || seven.why.length !== 1 || w0.list !== 'cuts' || w0.i !== 1 || w0.id !== 'memes01' || w0.why !== 'its id is not 6 lowercase letters or digits') out.push('a 7-character id: ' + J([seven.bad, seven.why]));
+      const kb = [STU.bad, STU.badWhy];
+      STU.bad = seven.bad; STU.badWhy = seven.why; X.tab = 'scene'; renderPanes();
+      const sw = STUDIO.state().badWhy, line = document.querySelector('#pane-scene').textContent;
+      if (STUDIO.state().bad !== 1 || J(sw) !== J(seven.why)) out.push('the state, badWhy: ' + J(sw));
+      if (!line.includes("1 item in layout.json could not be read: cuts 1, id 'memes01': its id is not 6 lowercase letters or digits.")) out.push('the Scene pane does not name the dropped item: ' + J(line.slice(0, 300)));
+      STU.bad = kb[0]; STU.badWhy = kb[1]; renderPanes();
       return out;
     })()`);
     if (!await until(`!!STU.items.get('wal001').model && STUDIO.cut('dor001').on === 'wal001'`, 20000)) out.push('the wall did not come back from the room\'s state');

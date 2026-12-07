@@ -6067,7 +6067,7 @@ function openScene(name, how, again) {
   if (typeof trailClear === 'function') trailClear();
   STU.stId = stationId();
   Object.assign(STU, { scene: name, listing: name ? 'loading' : 'none', files: [], fileMap: new Map(), saved: '', savedAt: 0, savedBy: '', layoutAt: 0,
-    bad: 0, badTex: 0, badPlay: 0, badSeq: 0, badSend: 0, badStream: 0, sxp: null, stp: null, qprev: null, qsel: -1, note: '', saveNote: '', saving: false, draft: null, sel: '', hover: '', pick: null, txp: null, plp: null, write: how !== 'room', fresh: how === 'fresh', t0: performance.now(), loadAsk: 0, upNote: '',
+    bad: 0, badWhy: [], badTex: 0, badPlay: 0, badSeq: 0, badSend: 0, badStream: 0, sxp: null, stp: null, qprev: null, qsel: -1, note: '', saveNote: '', saving: false, draft: null, sel: '', hover: '', pick: null, txp: null, plp: null, write: how !== 'room', fresh: how === 'fresh', t0: performance.now(), loadAsk: 0, upNote: '',
     settings: normSettings(), lockSaid: null, story: null });
   STU.seen.clear(); UNDO.length = 0; STU.qr.clear(); STU.qOwn.clear(); STU.pr.clear(); STU.prOwn.clear(); STU.sw.clear(); STU.nr.clear(); STU.wr.clear(); DN.own.clear(); SENDS.hov.clear(); STU.prp = null; PRESS.try.clear(); PRESS.hv.clear(); PRESS.last.clear(); PRESS.mine.clear(); SEQ.opened = -1; SEQ.t0 = 0;
   FROM.gen++; Object.assign(FROM, { open: false, scene: '', files: null, pv: null, loading: false, busy: '', note: '', orig: false });
@@ -6093,7 +6093,7 @@ async function loadScene() {
     STU.listing = 'ok';
     const L = readLayout(layout);
     STU.story = keepStory(layout);
-    STU.saved = keyOf(L.items, L.settings); STU.savedAt = L.at || STU.layoutAt; STU.savedBy = L.by; STU.bad = L.bad; STU.badTex = L.texBad; STU.badPlay = L.playBad; STU.badSeq = L.seqBad; STU.badSend = L.sendBad; STU.badStream = L.streamBad;
+    STU.saved = keyOf(L.items, L.settings); STU.savedAt = L.at || STU.layoutAt; STU.savedBy = L.by; STU.bad = L.bad; STU.badWhy = L.why; STU.badTex = L.texBad; STU.badPlay = L.playBad; STU.badSeq = L.seqBad; STU.badSend = L.sendBad; STU.badStream = L.streamBad;
     if (STU.write) { STU.write = false; for (const x of L.items) putItem(x.id, x.kind, x.rec); putSettings(L.settings); }
     if (!atStation()) offerDraft();
     for (const it of STU.items.values()) itemFile(it);
@@ -6139,26 +6139,30 @@ async function refreshFiles(changed) {
 }
 const LIMITS = { o: 300, c: 100, s: 60, x: 100, g: 50, p: 200, e: 100, v: 20, d: 50, q: 50, n: 2, k: 20, w: NETK.LIMITS.nets };
 function readLayout(j) {
-  const out = { items: [], bad: 0, texBad: 0, playBad: 0, seqBad: 0, sendBad: 0, streamBad: 0, at: 0, by: '', settings: normSettings() };
+  const out = { items: [], bad: 0, why: [], texBad: 0, playBad: 0, seqBad: 0, sendBad: 0, streamBad: 0, at: 0, by: '', settings: normSettings() };
+  const drop = (list, i, x, why) => { out.bad++; if (out.why.length < 5) out.why.push(Object.assign({ list }, i >= 0 ? { i } : {}, x && typeof x.id === 'string' ? { id: x.id.slice(0, 20) } : {}, { why })); };
   if (!j || typeof j !== 'object') return out;
-  if (j.studio !== 1) { out.bad = 1; return out; }
+  if (j.studio !== 1) { drop('', -1, null, 'it is not a studio layout ("studio": 1)'); return out; }
   out.at = Date.parse(j.saved) || 0;
   out.by = typeof j.by === 'string' ? j.by.slice(0, 40) : '';
   const S = normSettings(j.settings);
-  if (S) out.settings = S; else out.bad++;
-  const ids = new Set();
+  if (S) out.settings = S; else drop('settings', -1, null, 'they could not be read');
+  const ids = new Set(), gAt = new Map();
   let keys = 0, ppts = 0, evs = 0, streams = 0;
-  for (const [kind, list] of [['o', j.objects], ['c', j.cubes], ['s', j.sounds], ['x', j.cuts], ['g', j.groups], ['p', j.shapes], ['e', j.empties], ['v', j.screens], ['d', j.paintings], ['q', j.sequences], ['n', j.networks], ['k', j.links], ['w', j.datanets]]) {
+  for (const [kind, list] of LAYOUT_LISTS.map(([k, ln]) => [k, j[ln]])) {
+    const ln = LAYOUT_NAME[kind];
     if (list === undefined) continue;
-    if (!Array.isArray(list)) { out.bad++; continue; }
+    if (!Array.isArray(list)) { drop(ln, -1, null, 'it is not a list'); continue; }
     let n = 0;
-    for (const x of list) {
+    for (const [i, x] of list.entries()) {
       const id = x && okId(x.id) && !ids.has(x.id) ? x.id : '', rec = id && n < LIMITS[kind] ? norm(kind, x, id) : null;
-      if (rec && kind === 'q' && evs + rec.ev.length > SEQ_EV_SCENE) { out.bad++; continue; }
-      if (!rec || (rec.path && keys + pathN(rec.path) > PATH_MAX.scene)) { out.bad++; continue; }
+      if (rec && kind === 'q' && evs + rec.ev.length > SEQ_EV_SCENE) { drop(ln, i, x, `it is past the scene's ${SEQ_EV_SCENE} sequence events`); continue; }
+      if (rec && rec.path && keys + pathN(rec.path) > PATH_MAX.scene) { drop(ln, i, x, `it is past the scene's ${PATH_MAX.scene} path keys`); continue; }
+      if (!rec) { drop(ln, i, x, out.why.length >= 5 ? '' : !x || typeof x !== 'object' || Array.isArray(x) ? 'it is not a record' : x.id === undefined ? 'it has no id' : !okId(x.id) ? 'its id is not 6 lowercase letters or digits'
+        : ids.has(x.id) ? 'its id is used twice' : n >= LIMITS[kind] ? `it is past the ${LIMITS[kind]} a scene keeps` : badField(kind, x, id)); continue; }
       if (kind === 'v') delete rec.play;
       if (kind === 'q') { evs += rec.ev.length; if (Array.isArray(x.ev)) out.seqBad += x.ev.length - rec.ev.length; }
-      ids.add(id); n++; if (rec.path) keys += pathN(rec.path); if (rec.strokes) ppts += ptsOf(rec.strokes);
+      ids.add(id); n++; if (kind === 'g') gAt.set(id, i); if (rec.path) keys += pathN(rec.path); if (rec.strokes) ppts += ptsOf(rec.strokes);
       if (kind === 'c' && Array.isArray(x.tex)) out.texBad += x.tex.length - (rec.tex ? rec.tex.length : 0);
       if (kind === 'c' && Array.isArray(x.plays)) out.playBad += x.plays.length - (rec.plays ? rec.plays.length : 0);
       const sl = kind === 'c' || kind === 'q' ? [x.send, rec.send] : PRESS_KINDS.includes(kind) && x.press && typeof x.press === 'object' ? [x.press.send, rec.press && rec.press.send] : [];
@@ -6185,11 +6189,18 @@ function readLayout(j) {
     if (x.kind !== 'g') return true;
     x.rec.items = x.rec.items.filter(i => GROUP_KINDS.includes(kinds.get(i)));
     if (x.rec.items.length >= 2) return true;
-    out.bad++;
+    drop('groups', gAt.get(x.id), { id: x.id }, 'fewer than 2 of its items are left');
     return false;
   });
   return out;
 }
+function badField(kind, x, id) {
+  for (const k of Object.keys(x)) if (k !== 'id') { const y = Object.assign({}, x); delete y[k]; if (norm(kind, y, id)) return `its field '${k.slice(0, 20)}' could not be read`; }
+  return 'a field it could not read';
+}
+const LAYOUT_LISTS = [['o', 'objects'], ['c', 'cubes'], ['s', 'sounds'], ['x', 'cuts'], ['g', 'groups'], ['p', 'shapes'], ['e', 'empties'], ['v', 'screens'], ['d', 'paintings'], ['q', 'sequences'], ['n', 'networks'], ['k', 'links'], ['w', 'datanets']];
+const LAYOUT_NAME = Object.fromEntries(LAYOUT_LISTS);
+const badSay = (L, n) => (Array.isArray(L) ? L.slice(0, n || 2).map(e => (e.list || 'the layout') + (e.i >= 0 ? ' ' + e.i : '') + (e.id !== undefined ? `, id '${e.id}'` : '') + ': ' + e.why).join('; ') : '');
 function placedItems() {
   const all = [...STU.items.values()], kinds = new Map(all.map(it => [it.id, it.kind]));
   return all.filter(it => it.kind !== 'g' || it.rec.items.filter(i => GROUP_KINDS.includes(kinds.get(i))).length >= 2);
@@ -6252,7 +6263,7 @@ async function loadSaved() {
     if (gen !== STU.gen) return;
     const L = readLayout(layout);
     putLayout(L.items, L.settings);
-    STU.saved = keyOf(L.items, L.settings); STU.savedAt = L.at || STU.savedAt; STU.savedBy = L.by; STU.bad = L.bad; STU.badTex = L.texBad; STU.badPlay = L.playBad; STU.badSeq = L.seqBad; STU.badSend = L.sendBad; STU.badStream = L.streamBad;
+    STU.saved = keyOf(L.items, L.settings); STU.savedAt = L.at || STU.savedAt; STU.savedBy = L.by; STU.bad = L.bad; STU.badWhy = L.why; STU.badTex = L.texBad; STU.badPlay = L.playBad; STU.badSeq = L.seqBad; STU.badSend = L.sendBad; STU.badStream = L.streamBad;
   } catch (e) { STU.saveNote = e.status === 404 ? 'This scene has no saved layout yet.' : 'The saved layout could not be read: ' + e.message; }
   dirty(true);
 }
@@ -6270,7 +6281,7 @@ function uploadLayout(text) {
   if (!j || j.studio !== 1) { STU.upNote = 'That file is not a studio layout (layout.json with "studio": 1).'; dirty(true); return; }
   const L = readLayout(j);
   putLayout(L.items, L.settings);
-  STU.upNote = `Read ${L.items.length} item${L.items.length === 1 ? '' : 's'}` + (L.bad ? `; ${L.bad} could not be read.` : '.') + (L.texBad ? ` ${L.texBad} of the cubes' texture changes could not be read.` : '') + (L.playBad ? ` ${L.playBad} of the cubes' starts could not be read.` : '') + (j.scene && j.scene !== STU.scene ? ` (It was saved for the scene ${String(j.scene).slice(0, 64)}.)` : '');
+  STU.upNote = `Read ${L.items.length} item${L.items.length === 1 ? '' : 's'}` + (L.bad ? `; ${L.bad} could not be read (${badSay(L.why, 1)}${L.bad > 1 ? '; ...' : ''}).` : '.') + (L.texBad ? ` ${L.texBad} of the cubes' texture changes could not be read.` : '') + (L.playBad ? ` ${L.playBad} of the cubes' starts could not be read.` : '') + (j.scene && j.scene !== STU.scene ? ` (It was saved for the scene ${String(j.scene).slice(0, 64)}.)` : '');
   dirty(true);
 }
 const canWrite = () => SRC.kind === 'relay' && SRC.state === 'ok' && SRC.upload && SRC.save && !SRC.held && !OPT.visit;
@@ -10242,7 +10253,7 @@ function emitChanged(p) {
 function sndClear() { SND.clear(); sndTotal = 0; }
 const STU = {
   scene: '', listing: 'none', files: [], fileMap: new Map(), items: new Map(),
-  saved: '', savedAt: 0, savedBy: '', layoutAt: 0, bad: 0, badTex: 0, note: '', saveNote: '', upNote: '', saving: false, loadAsk: 0, draft: null, mine: 0,
+  saved: '', savedAt: 0, savedBy: '', layoutAt: 0, bad: 0, badWhy: [], badTex: 0, note: '', saveNote: '', upNote: '', saving: false, loadAsk: 0, draft: null, mine: 0,
   sel: '', hover: '', pick: null, edit: false, gen: 0, write: false, t0: performance.now(), seen: new Set(), act: 0, libRev: 0, rev: 0, head: null,
   follow: '', bones: '', bonePage: 0,
   cutTo: '', whole: new Set(), cutF: new Set(), ray: null,
@@ -22226,7 +22237,7 @@ function paneBlocks(tab) {
     if (['none', 'error', 'auth'].includes(SRC.state)) B.push({ row: [{ id: 'again', label: 'Look again', act: 'again' }] });
     if (STU.listing === 'loading' || STU.listing === 'waiting') B.push({ p: 'Reading the scene...', c: 'faint' });
     if (STU.note) B.push({ p: STU.note, c: 'amber' });
-    if (STU.bad) B.push({ p: `${STU.bad} item${STU.bad === 1 ? '' : 's'} in layout.json could not be read.`, c: 'amber' });
+    if (STU.bad) B.push({ p: `${STU.bad} item${STU.bad === 1 ? '' : 's'} in layout.json could not be read` + (STU.badWhy && STU.badWhy.length ? ': ' + badSay(STU.badWhy, 2) + (STU.bad > 2 ? '; ...' : '') : '') + '.', c: 'amber' });
     if (STU.badTex) B.push({ p: `${STU.badTex} of the trigger cubes' texture changes in layout.json could not be read.`, c: 'amber' });
     if (STU.badPlay) B.push({ p: `${STU.badPlay} of the trigger cubes' starts in layout.json could not be read.`, c: 'amber' });
     if (STU.badSeq) B.push({ p: `${STU.badSeq} of the sequences' events in layout.json could not be read.`, c: 'amber' });
@@ -29253,7 +29264,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'b6e9936c2b5aa295';
+const STUDIO_BUILD = '69e0fcf29fb34177';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
@@ -29311,7 +29322,7 @@ const STUDIO = {
   scan: () => ({ ar: SCAN.ar, seen: SCAN.seen, src: SCAN.src, keep: SCAN.keep, busy: SCAN.busy, note: SCAN.note, noteC: SCAN.noteC, last: SCAN.last, bake: SCAN.bake || null, words: scanWords() }),
   state: () => ({
     src: SRC.kind, srcState: SRC.state, base: SRC.base, folder: SRC.folder, save: SRC.save, scenes: SRC.scenes.map(s => s.name), scene: STU.scene, listing: STU.listing,
-    files: STU.files.length, items: STU.items.size, edit: editOn(), sel: STU.sel, pick: STU.pick, unsaved: unsaved(), savedAt: STU.savedAt, savedBy: STU.savedBy, bad: STU.bad, note: STU.note, saveNote: STU.saveNote, undo: UNDO.length,
+    files: STU.files.length, items: STU.items.size, edit: editOn(), sel: STU.sel, pick: STU.pick, unsaved: unsaved(), savedAt: STU.savedAt, savedBy: STU.savedBy, bad: STU.bad, badWhy: (STU.badWhy || []).map(e => Object.assign({}, e)), note: STU.note, saveNote: STU.saveNote, undo: UNDO.length,
     models: Object.fromEntries([...LIB.values()].map(E => [E.path, { state: E.state, err: E.err, ms: E.ms, info: E.info, guess: E.guess, missing: [...E.missing], users: E.users.size, record: E.record || null, found: Object.fromEntries(E.found || []), why: E.why || {}, decoded: E.decoded || [], mats: E.mats || [] }])),
     sounds: Object.fromEntries([...SND.values()].map(F => [F.path, { state: F.state, err: F.err, size: F.size, dur: F.dur, stream: !!F.stream, buf: !!F.buf, bytes: F.bytes ? F.bytes.byteLength : 0 }])),
     upload: { tab: X.tab, scene: UP.scene, rows: UP.rows.map(r => ({ kind: r.kind, title: r.title, src: r.src.map(e => e.path), out: r.out.slice(), notes: r.notes.slice(), state: r.state, msg: r.msg, dl: r.dl.map(d => d.name), pic: !!r.pic, tex: (r.names || []).map(x => [x.name, x.entry ? x.entry.path : '', x.how]), adds: (r.adds || []).map(x => [x.entry.path, x.slot]), keep: r.keep, tris: r.tris, pv: r.pv ? { keep: r.pv.keep, busy: !!r.pv.busy, img: !!r.pv.img, words: r.pv.words || '', note: r.pv.note || '' } : null })), busy: UP.busy, note: UP.note, left: UP.left.slice() },

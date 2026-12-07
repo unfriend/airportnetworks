@@ -12,7 +12,7 @@
 // each change is a new record (the shared room keeps the old one to compare with).
 const STU = {
   scene: '', listing: 'none', files: [], fileMap: new Map(), items: new Map(),
-  saved: '', savedAt: 0, savedBy: '', layoutAt: 0, bad: 0, badTex: 0, note: '', saveNote: '', upNote: '', saving: false, loadAsk: 0, draft: null, mine: 0,
+  saved: '', savedAt: 0, savedBy: '', layoutAt: 0, bad: 0, badWhy: [], badTex: 0, note: '', saveNote: '', upNote: '', saving: false, loadAsk: 0, draft: null, mine: 0,
   sel: '', hover: '', pick: null, edit: false, gen: 0, write: false, t0: performance.now(), seen: new Set(), act: 0, libRev: 0, rev: 0, head: null,
   follow: '', bones: '', bonePage: 0,   // (a sound picking an object to follow; its card's list of bones open, and its page)
   cutTo: '', whole: new Set(), cutF: new Set(), ray: null,   // (a cut-out picking the object it cuts; the cut-outs previewed whole here, and cut; the click that selected an object)
