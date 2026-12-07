@@ -17,6 +17,9 @@
 // the timeline up to the last year a main entry has, hubs without a year kept out of the unknown block, the extra set placed
 // without moving the main set), the five layouts written for a set of a few nodes and again over themselves; with a
 // folder of today's pages (the second argument) each read and checked against the list, its sidebar never counted.
+// Part 3 (the owner's type decision): pluralGroups and mergeRows on made-up names and links, and on made-up pages a type's
+// singular and plural made one node (the entry kept, else the one with more links in; links moved, weights added, none
+// to itself, the other's name in aka, the merge in the report), the topics memes by default and types with notTypes [].
 // Nothing is written into the repository: a small embeddings file, a link and a folder of four made-up pictures go into a
 // folder of the system's temporary folder, and they are taken away again at the end.
 import fs from 'node:fs';
@@ -26,7 +29,7 @@ import { NETC } from '../netc.mjs';
 import { NETK } from '../netk.mjs';
 import { parsePage, normLink } from './page.mjs';
 import { scaled, separate, yearColour, timeline, lastYearOf, fillBoth, layouts, writeSet, SIZE, SEP } from './layouts.mjs';
-import { build, openSource, typeForms, picOf, insideRepo, writeOut, jpegTrouble, slugify, TAG_SEP } from './build.mjs';
+import { build, openSource, typeForms, picOf, insideRepo, writeOut, jpegTrouble, slugify, TAG_SEP, pluralGroups, mergeRows, notTypesOf, NOT_TYPES } from './build.mjs';
 import { nearest, keyId, readEmbeddings } from './looks.mjs';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -147,6 +150,20 @@ if (THE50) {
 }
 
 // ---- every page with the list
+// ---- part 3: a type's singular and plural (made-up names and links)
+console.log('types: singular and plural one node');
+{
+  const nd = names => names.map((name, i) => ({ id: 't' + i, name }));
+  const G = pluralGroups(nd(['Image Macro', 'Memes', 'Image Macros', 'Hashtags', 'Hashtag', 'Story', 'Stories', 'Box', 'Boxes', 'Dance', 'Reaction Images', 'Shock Sites', 'Viral  video', 'Viral Videos']));
+  ok(G.map(g => g.map(x => x.name).join('+')).join(', ') === 'Image Macro+Image Macros, Hashtags+Hashtag, Story+Stories, Box+Boxes, Viral  video+Viral Videos',
+    'pluralGroups: names that are one word\'s singular and plural (-s, -es, -ies; case and spaces aside), the rest alone', JSON.stringify(G.map(g => g.map(x => x.name))));
+  const rows = [['a', 'd', 1, 'mention', 'one', 'About'], ['k', 'a', 1, 'mention', 'one', 'Spread'], ['b', 'd', 1, 'mention', 'one', 'About'], ['b', 'k', 1, 'mention', 'one', 'Origin'],
+    ['k', 'd', 1, 'mention', 'one', 'See'], ['a', 'd', 0.5, 'tags', 'none', 'x | y'], ['a', 'k', 0.25, 'tags', 'none', 'y | z'], ['c', 'd', 1, 'family', 'none', 'sibling'], ['d', 'c', 1, 'family', 'one', 'sub-entry'], ['a', 'b', 1, 'mention', 'one', '']];
+  const M = mergeRows(rows, new Map([['d', 'k']])), S = M.rows.map(r => r.join('/')).join(' ; ');
+  ok(S === 'a/k/2/mention/both/About; Spread ; b/k/2/mention/one/About; Origin ; a/k/0.75/tags/none/x | y | z ; k/c/2/family/one/sibling; sub-entry ; a/b/1/mention/one/' && M.moved === 6 && M.self === 1 && M.combined === 4 && M.rows[M.rows.length - 1] === rows[rows.length - 1],
+    'mergeRows: ends renamed, one to itself left out, one kind between two nodes once (weights added; one way each: both; none with one way: that way; notes once, tags split and joined), other rows untouched', S);
+}
+
 console.log('every page, with the list');
 const B = await build({ list, pages: [htmlDir], images: fs.existsSync(path.join(dir, 'img')) ? [path.join(dir, 'img')] : [] });
 const R = B.report;
@@ -321,6 +338,38 @@ console.log('today\'s markup, later pages, the sets');
     && fromSome === 'abridged-series,arthurs-fist,people/barack-obama,sites/twitter,subcultures/cats' && mv.address === 1 && mv.hub === 2 && mv.twin === 1 && mv.kind === 2,
     'older addresses: the entry each names (a list entry\'s other spelling, a hub before its folder, a second entry of the same title, a hub under another kind, a meme\'s address that fits two hubs the one that is an entry), one mention for the addresses of one entry', JSON.stringify([fromSome, mv]));
   ok(BM.report.links.self === 0 && !er.some(c => c[0] === c[1]) && BM.report.links.origin.self === 1 && !er.some(c => c[0] === 'sites/omegle' && c[3] === 'origin'), 'no link from a node to itself: a hub whose origin names itself has no origin link, and the report says so', JSON.stringify([BM.report.links.self, BM.report.links.origin.self]));
+  // part 3, the owner's type decision (7 December 2026: "Merge, and topics are not types"): a type's singular and plural one
+  // node (the entry kept, else the one with more links in; the other's links moved, weights added, none to itself, its name
+  // in aka); the five topics memes by default (made-up pages: Image Macros read, Image Macro an address only; Snowclone and
+  // Snowclones both addresses only, Snowclones named by two pages)
+  const mp3 = { '900101.html': made({ kym: 900101, name: 'Image Macros', self: 'image-macros', about: `See <a href="/memes/image-macro">Image Macro</a> and <a href="/memes/meme-a">Meme A</a>.` }),
+    '900102.html': made({ kym: 900102, name: 'Meme A', self: 'meme-a', about: `An <a href="/memes/image-macro">Image Macro</a>, <a href="/memes/image-macros">Image Macros</a>, <a href="/memes/snowclone">Snowclone</a>, <a href="/memes/snowclones">Snowclones</a>, <a href="/memes/music">Music</a>, <a href="/memes/parody">Parody</a>.` }),
+    '900103.html': made({ kym: 900103, name: 'Meme B', self: 'meme-b', about: `An <a href="/memes/image-macro">Image Macro</a> and <a href="/memes/snowclones">Snowclones</a>.` }) };
+  const ml3 = [[900101, 'image-macros', 'Image Macros', ['image-macro']], [900102, 'meme-a', 'Meme A', ['snowclone', 'parody']], [900103, 'meme-b', 'Meme B', ['slang']], [900104, 'music', 'Music', ['music']]]
+    .map(([id, l, name, cat]) => ({ id, link: '/memes/' + l, name, views: 1, year: 2011, tags: [], cat }));
+  const src3 = { name: 'made3', list: Object.keys(mp3), bytes: async p => new TextEncoder().encode(mp3[p]) };
+  const B3 = await build({ list: ml3, pages: [src3] }), R3 = B3.report;
+  const n3 = new Map(B3.nodes.split('\n').slice(1).filter(Boolean).map(l => l.split('\t')).map(c => [c[0], c])), e3 = B3.edges.split('\n').slice(1).filter(Boolean).map(l => l.split('\t'));
+  const kc = colIx(B3.nodes, 'kind_c'), ac = colIx(B3.nodes, 'aka'), mOf = (a, b) => e3.filter(c => c[3] === 'mention' && [c[0], c[1]].sort().join() === [a, b].sort().join());
+  ok(!n3.has('image-macro') && !n3.has('snowclone') && n3.get('image-macros')[kc] === 'type' && n3.get('snowclones')[kc] === 'type' && n3.get('image-macros')[ac] === 'Image Macro' && n3.get('snowclones')[ac] === 'Snowclone',
+    'a type\'s singular and plural, one node: the entry kept (Image Macros), else the one with more links in (Snowclones); the other\'s name in aka', JSON.stringify([[...n3.keys()], ac, n3.get('image-macros') && n3.get('image-macros')[ac]]));
+  const ma = mOf('meme-a', 'image-macros'), ms = mOf('meme-a', 'snowclones'), mb = mOf('meme-b', 'image-macros');
+  ok(ma.length === 1 && ma[0][2] === '3' && ma[0][4] === 'both' && ms.length === 1 && ms[0][2] === '2' && ms[0][4] === 'one' && ms[0][0] === 'meme-a' && mb.length === 1 && mb[0][2] === '1' && mb[0][0] === 'meme-b',
+    'the merged node\'s links: moved onto the kept one, weights added where they meet the same node (2 + 1 both ways: 3, both), no link twice', JSON.stringify([ma, ms, mb]));
+  const pk = new Set(e3.map(c => c[3] + ' ' + [c[0], c[1]].sort().join(' ')));
+  ok(pk.size === e3.length && !e3.some(c => c[0] === c[1]) && R3.links.self === 0 && R3.types.mergedLinks.self === 1 && R3.types.mergedLinks.moved === 4 && R3.types.mergedLinks.combined === 2,
+    'no link of one kind twice between two nodes, none to itself (Image Macros\' mention of Image Macro left out, said)', JSON.stringify(R3.types.mergedLinks));
+  const mg = R3.types.merged.map(m => `${m.drop.map(x => x.id).join()}>${m.keep}:${m.why}`).join(' ');
+  ok(mg === 'image-macro>image-macros:the entry: its page read snowclone>snowclones:more links in' && /one node for a type's singular and plural .*Image Macros \(image-macros, page, links in 1\) took Image Macro \(image-macro, link, links in 3\): the entry: its page read; Snowclones \(snowclones, link, links in 2\) took Snowclone \(snowclone, link, links in 1\): more links in/.test(B3.text) && R3.types.list.length === 3,
+    'the report lists each merge, which id is kept and why', mg + ' ' + JSON.stringify(R3.types.list));
+  ok(n3.get('music')[kc] === 'meme' && n3.get('parody')[kc] === 'meme' && R3.types.keptAsMemes.sort().join() === 'music,parody' && R3.types.notTypes.byDefault && R3.types.notTypes.unused.sort().join() === 'anime,photoshops,sports' && /kept as memes \(--not-types, by default/.test(B3.text),
+    'topics are not types by default (NOT_TYPES: Music and Parody memes), the ids named but no type said', JSON.stringify([R3.types.keptAsMemes, R3.types.notTypes]));
+  const B3t = await build({ list: ml3, pages: [src3], notTypes: [] }), n3t = new Map(B3t.nodes.split('\n').slice(1).filter(Boolean).map(l => l.split('\t')).map(c => [c[0], c]));
+  ok(n3t.get('music')[kc] === 'type' && n3t.get('parody')[kc] === 'type' && !B3t.report.types.keptAsMemes.length && B3t.report.types.list.length === 5, 'notTypes [] (--not-types none): every type the rule finds kept a type', JSON.stringify(B3t.report.types.list));
+  ok(notTypesOf([]) === undefined && notTypesOf(['none']).length === 0 && notTypesOf(['anime, music', 'sports']).join() === 'anime,music,sports' && NOT_TYPES.join() === 'anime,music,parody,sports,photoshops',
+    'the --not-types values: none given the default, none for none, the ids given in place of it');
+  const T3 = NETK.tables({ nodes: B3.nodes, edges: B3.edges });
+  ok(T3.n === R3.nodes.total && T3.m === R3.links.total && !T3.skipped && !T3.dup && T3.nodes.cols.some(c => c.name === 'aka'), 'the merged tables read back by NETK, with the aka column', JSON.stringify([T3.n, T3.m, T3.skipped, T3.dup]));
   const err = parsePage('<html><head><title>404 | Know Your Meme</title></head><body>' + 'x'.repeat(400) + '</body></html>');
   ok(!err.ok && /error page/.test(err.why), 'a page titled 404 without an entry is still an error page', JSON.stringify(err));
   if (has7) {
@@ -446,8 +495,8 @@ say(`mentions a page: median ${R.links.mention.perPageMedian}, most ${R.links.me
 if (THE50) {
   ok(R.links.mention.perPageMedian === 10 && R.links.mention.rows === 587, 'mentions: 587, median 10 a page (590 before the older addresses were read as their entries: three pages name one entry by two addresses)', JSON.stringify(R.links.mention));
   ok(L.series === 35 && R.links.family.pairs === 448 && R.links.family.new === 428 && L.origin === 43, 'series 35, family 448 pairs of which 428 new, origin 43', JSON.stringify([L.series, R.links.family, L.origin]));
-  ok(K.type === 19 && K.origin === 12 && K.site === 640 && K.meme === 22112 && K.culture === 230 && K.subculture === 2237 && R.nodes.total === 29631 && R.nodes.olderAddresses.hub === 46 && R.nodes.olderAddresses.twin === 1 && R.nodes.olderAddresses.kind === 6 && R.links.self === 0,
-    'nodes: 29,631: 19 types, 12 origin hubs, 640 sites, 230 cultures, 2,237 subcultures, 22,112 memes (53 older addresses read as their entries: 46 memes\' to hubs, Catchphrases the culture among them, one of the same name, 6 hubs\' under another kind)', JSON.stringify([K, R.nodes.olderAddresses]));
+  ok(K.type === 17 && K.origin === 12 && K.site === 640 && K.meme === 22114 && K.culture === 230 && K.subculture === 2237 && R.nodes.total === 29631 && R.nodes.olderAddresses.hub === 46 && R.nodes.olderAddresses.twin === 1 && R.nodes.olderAddresses.kind === 6 && R.links.self === 0,
+    'nodes: 29,631: 17 types (Music and Sports memes by default: topics are not types), 12 origin hubs, 640 sites, 230 cultures, 2,237 subcultures, 22,114 memes (53 older addresses read as their entries: 46 memes\' to hubs, Catchphrases the culture among them, one of the same name, 6 hubs\' under another kind)', JSON.stringify([K, R.nodes.olderAddresses]));
 }
 // (the two temporary files taken away: the link itself, never what it points to, then the empty folder)
 for (const f of [ef, fsLink]) { try { fs.unlinkSync(f); } catch (e) { /* not made */ } }
