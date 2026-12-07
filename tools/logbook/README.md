@@ -32,16 +32,29 @@ The owner asked for it on 7 December 2026:
   pictures. The password goes only into the Authorization header. On a host with no relay, with no password or a wrong
   one, or on a relay without the folder, it says so. It never writes anything.
 - **Two looks** (the owner, 7 December 2026: "i like the logbook but i wonder if we can have a more cyberpunk like style
-  for the logbook with a switch for this one"): the plain one (light or dark, as the system says) and a cyber one, a
-  night city terminal (near-black blue-violet ground with a still grid and scanlines, neon magenta, cyan and acid yellow,
-  posts as panels with cut corners, each day as a line `> 2026-12-07 // MONDAY`, the owner's words as a transmission).
-  The button beside the title (*Cyber look: on/off*, `aria-pressed`) switches them; the choice is kept on the device
+  for the logbook with a switch for this one", and then "i like the cyberpunk look but it is not wild enough yet, make the
+  posts look like some futuristic windowing system X cyberpunk messageboard and offset each a bit and things like that,
+  go wild with the corners etc"): the plain one (light or dark, as the system says) and a cyber one, the desktop of a
+  night-city windowing system. A system bar on top (the logbook's title as the OS's name, a readout from the data: posts,
+  days, pictures, the newest release, the `updated` date; the switch as its tray toggle), the days and filters as a dock
+  of glowing keys, each day a workspace (`WORKSPACE 09 // 2026-12-07 // MON`), each post a window on a message board: a
+  title bar with an id from a hash of the post's id (`MSG://6CA0`) and its kind as a class (`DECISION.EXE`,
+  `RELEASE.PKG`, `FINDING.LOG`, `MEASURE.DAT`, `FIX.PATCH`, `PLAN.TXT`; hazard stripes for findings and fixes), window
+  controls (a working collapse button: keyboard reachable, `aria-expanded`, not kept, so every load shows the windows
+  open; a double click on the bar does the same; the other two decorative), a sender line (`FROM @session > #<topic>`),
+  the owner's words as a pinned reply window, a status line (time, release, where, size, a made-up checksum, signal
+  bars), a data strip down the side, corners cut differently for each kind, neon brackets and a hard shadow. Each window
+  stands off sideways and overlaps the one before by a few pixels, by its id's hash (CSS custom properties set from
+  `logbook.js` with `style.setProperty`, which the policy allows), less on phones and not at all below 420 px. Pictures
+  are small viewer windows, the large picture a big one whose title-bar Close is the overlay's own. Windows boot (a
+  flicker under 300 ms) as they come into view; with `prefers-reduced-motion` nothing moves and none waits to boot.
+  The button (*Cyber look: on/off*, `aria-pressed`) switches the looks; the choice is kept on the device
   (`localStorage` `logbookLook`, `plain` or `cyber`; the plain one by default) and set as `data-look` on `<html>` by the
   first lines of `logbook.js`, which the page loads in its head without `defer` so the look is there before the first
-  paint (the policy allows no inline script). The cyber look is only `logbook.css`'s `[data-look="cyber"]` rules: the
-  system's monospace for the terminal parts, B612 for reading, body text far above WCAG AA (about 16 to 1 on its panel),
-  and nothing animated but the title's short glitch (on load and on hover) and the hover effects, none of them with
-  `prefers-reduced-motion`.
+  paint (the policy allows no inline script). The cyber look is `logbook.css`'s `[data-look="cyber"]` rules and the
+  `.cy` parts `logbook.js` adds (hidden in the plain look, every one but the collapse button `aria-hidden`); the plain
+  look's rules are untouched by it. The system's monospace for the terminal parts, B612 for reading, body text without
+  glow or shadow at 9 to 17 to 1 on its panel, every other text at 5.4 to 1 or more.
 - The studio leaves the name `logbook` out of every list of scenes (`listedScene` in `tools/studio/engine/e4_files.js`:
   the scene picker, Upload's and From another scene's lists, Add here) and refuses it as a new scene's name.
 

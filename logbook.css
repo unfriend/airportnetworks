@@ -102,16 +102,24 @@ footer.end { padding: 0 0 40px; color: var(--faint); font-size: 13px; }
   figure.pic img { height: auto; aspect-ratio: 16 / 10; }
 }
 
-/* ---- the cyber look (the header's switch, logbook.js: <html data-look="cyber">, kept per device as logbookLook): a night
-   city terminal. Only colours, lines and type change; the page's parts and order stay. Body text has no glow and stays
-   well above WCAG AA against its panel; nothing moves but the title's glitch (once on load, again on hover) and the hover
-   effects, and with prefers-reduced-motion not those either. Fonts: B612 for reading, the system's monospace for the
-   terminal parts (the policy allows no other host) */
+
+/* ---- the cyber look (the header's switch, logbook.js: <html data-look="cyber">, kept per device as logbookLook): the
+   desktop of a night-city windowing system. A system bar (the logbook's name as the OS's, a readout from the data, the
+   switch as its tray toggle), the days and filters as a dock of glowing keys, each day a workspace, each post a window on
+   a message board: a title bar with its id and class, a collapse button (the look's only working control), a sender
+   line, the owner's words as a pinned reply window, a status line, a data strip, corners cut differently for each kind,
+   neon brackets, a hard shadow, each window standing off sideways by its id's hash and overlapping the one before by a
+   few pixels. The window parts are logbook.js's .cy elements, hidden in the plain look. Body text: B612, no glow or
+   shadow, far above WCAG AA on its panel; the terminal parts in the system's monospace (the policy allows no other host).
+   Motion: windows boot as they come into view (under 300 ms), the title's glitch (once on load, again on hover), hover
+   glows; none with prefers-reduced-motion, and nothing moves by itself once settled */
+:root:not([data-look="cyber"]) .cy { display: none; }
 :root[data-look="cyber"] {
   --mono: ui-monospace, "Cascadia Mono", "Consolas", "SFMono-Regular", "Menlo", "Liberation Mono", monospace;
   --bg: #07061a; --panel: #110d2b; --ink: #ecedff; --muted: #b3b7dd; --faint: #9196c4;
   --line: rgba(0, 229, 255, 0.28); --chip: rgba(0, 229, 255, 0.07);
   --cyan: #00e5ff; --magenta: #ff3ad6; --yellow: #e6ff2e; --violet: #b18cff; --teal: #ff9a3c; --amber: #e6ff2e; --red: #ff4d6a; --green: #5cff8f; --focus: #e6ff2e;
+  --night: #07061a;
   color-scheme: dark;
 }
 [data-look="cyber"] body {
@@ -133,11 +141,40 @@ footer.end { padding: 0 0 40px; color: var(--faint); font-size: 13px; }
   -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
   mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
 }
-[data-look="cyber"] ::selection { background: var(--magenta); color: #07061a; }
+[data-look="cyber"] ::selection { background: var(--magenta); color: var(--night); }
 [data-look="cyber"] :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 4px rgba(230, 255, 46, 0.18); }
-/* headings: capitals, wide spacing, a cyan and magenta split (still); the title glitches once on load and on hover */
+[data-look="cyber"] .wrap { max-width: 1040px; }
+
+/* ---- the system bar: the header as a grid, the bar and the switch (its tray toggle) on its first row */
+[data-look="cyber"] header.top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; padding-top: 12px; }
+[data-look="cyber"] header.top > *, [data-look="cyber"] h1 { grid-column: 1 / -1; }
+[data-look="cyber"] .titlerow { display: contents; }
+[data-look="cyber"] header.top > .sysbar {
+  display: flex; flex-wrap: wrap; align-items: center; grid-column: 1; grid-row: 1; min-width: 0; min-height: 34px; padding: 0 8px 0 0;
+  font-family: var(--mono); font-size: 12px; line-height: 1.4; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+  background: linear-gradient(90deg, rgba(255, 58, 214, 0.20), rgba(0, 229, 255, 0.10) 70%, rgba(0, 229, 255, 0.16));
+  border-bottom: 1px solid rgba(255, 58, 214, 0.7); border-top: 1px solid rgba(0, 229, 255, 0.35);
+}
+[data-look="cyber"] .sysbar .os {
+  align-self: stretch; display: flex; align-items: center; padding: 4px 22px 4px 10px; margin-right: 6px; background: var(--magenta); color: var(--night);
+  font-weight: 700; letter-spacing: 0.12em; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); overflow-wrap: anywhere;
+}
+[data-look="cyber"] .sysbar .os::before { content: '\25E2\00a0'; }
+[data-look="cyber"] .sysbar .read { display: flex; flex-wrap: wrap; align-items: center; }
+[data-look="cyber"] .sysbar .read span { padding: 3px 10px; white-space: nowrap; border-left: 1px solid rgba(0, 229, 255, 0.35); }
+[data-look="cyber"] .sysbar .read span:first-child { border-left: 0; }
+[data-look="cyber"] .look {
+  grid-column: 2; grid-row: 1; align-self: stretch; display: flex; align-items: center; padding: 0 12px; font-size: 12px; white-space: nowrap;
+  font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em; border-radius: 0; border: 0;
+  border-top: 1px solid rgba(0, 229, 255, 0.35); border-bottom: 1px solid rgba(255, 58, 214, 0.7); border-left: 1px solid rgba(255, 58, 214, 0.55);
+  background: rgba(0, 229, 255, 0.16); color: #e6fbff; box-shadow: none;
+}
+[data-look="cyber"] .look::before { content: ''; width: 8px; height: 8px; flex: none; margin-right: 8px; background: var(--green); box-shadow: 0 0 6px var(--green), 0 0 2px var(--green); }
+[data-look="cyber"] .look:hover { background: rgba(0, 229, 255, 0.28); color: #fff; }
+[data-look="cyber"] .look:focus-visible { outline-offset: -3px; }
+/* the title: capitals, wide spacing, a cyan and magenta split (still); it glitches once on load and on hover */
 [data-look="cyber"] h1 {
-  font-family: var(--mono); font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; font-size: 30px; color: #fff;
+  margin-top: 22px; font-family: var(--mono); font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; font-size: 30px; color: #fff;
   text-shadow: -2px 0 rgba(255, 58, 214, 0.85), 2px 0 rgba(0, 229, 255, 0.85), 0 0 18px rgba(0, 229, 255, 0.35);
   animation: lbGlitch 0.75s steps(1, end) 0.15s 1;
   overflow-wrap: anywhere;
@@ -162,115 +199,314 @@ footer.end { padding: 0 0 40px; color: var(--faint); font-size: 13px; }
 }
 [data-look="cyber"] .about { font-family: var(--mono); font-size: 14px; color: var(--muted); }
 [data-look="cyber"] .about::before { content: '// '; color: var(--magenta); }
-/* the switch: its state as text only where the text can be kept from screen readers (aria-pressed says it); elsewhere
-   the page's look itself shows the state */
-[data-look="cyber"] .look, [data-look="cyber"] .btn, [data-look="cyber"] .chip, [data-look="cyber"] .ovbar button {
+/* the switch's state as text only where the text can be kept from screen readers (aria-pressed says it) */
+[data-look="cyber"] .btn, [data-look="cyber"] .chip, [data-look="cyber"] .ovbar button {
   font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em; border-radius: 0;
 }
 @supports (content: 'x' / '') { .look::after { content: ': off' / ''; } .look[aria-pressed="true"]::after { content: ': on' / ''; } }
-[data-look="cyber"] .look { background: rgba(255, 58, 214, 0.12); border-color: var(--magenta); color: #ffd6f6; box-shadow: 0 0 10px rgba(255, 58, 214, 0.35); }
-[data-look="cyber"] .look:hover { background: rgba(255, 58, 214, 0.24); color: #fff; }
 [data-look="cyber"] #state { border-radius: 0; font-family: var(--mono); font-size: 14px; border-left: 3px solid var(--cyan); }
 [data-look="cyber"] #state.bad { border-left-color: var(--red); }
 [data-look="cyber"] #pw label { font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--cyan); }
 [data-look="cyber"] #pw input { border-radius: 0; border-color: var(--cyan); background: #0a0820; font-family: var(--mono); }
-[data-look="cyber"] .btn.main { background: var(--cyan); color: #07061a; box-shadow: 0 0 12px rgba(0, 229, 255, 0.45); }
-/* the days and the filters as bracketed tags */
-[data-look="cyber"] nav#days a { border-radius: 0; background: transparent; padding: 3px 4px; font-family: var(--mono); font-size: 13px; color: var(--cyan); text-transform: uppercase; letter-spacing: 0.04em; }
-[data-look="cyber"] nav#days a::before { content: '['; color: var(--muted); }
-[data-look="cyber"] nav#days a::after { content: ']'; color: var(--muted); }
-[data-look="cyber"] nav#days a:hover { background: rgba(0, 229, 255, 0.12); text-shadow: 0 0 8px rgba(0, 229, 255, 0.7); }
-[data-look="cyber"] .group .lab { font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.1em; font-size: 12px; color: var(--magenta); }
-[data-look="cyber"] .group .lab::after { content: ':'; }
-[data-look="cyber"] .chip { border-color: transparent; padding: 2px 6px; font-size: 13px; color: var(--muted); }
-[data-look="cyber"] .chip::before { content: '['; } [data-look="cyber"] .chip::after { content: ']'; }
-[data-look="cyber"] .chip:hover { color: var(--ink); border-color: var(--line); }
-[data-look="cyber"] .chip[aria-pressed="true"] { background: var(--cyan); border-color: var(--cyan); color: #07061a; box-shadow: 0 0 10px rgba(0, 229, 255, 0.5); }
-[data-look="cyber"] #shown, [data-look="cyber"] footer.end { font-family: var(--mono); }
-/* a day: a terminal line, > 2026-12-07 // MONDAY (logbook.js builds it from the date) */
-[data-look="cyber"] section.day > h2 { font-family: var(--mono); font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: var(--cyan); border-bottom-color: rgba(255, 58, 214, 0.45); text-shadow: -1px 0 rgba(255, 58, 214, 0.7), 1px 0 rgba(0, 229, 255, 0.5); }
-[data-look="cyber"] section.day > h2 { background: rgba(7, 6, 26, 0.9); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-[data-look="cyber"] section.day > h2 .dn { display: none; }
-[data-look="cyber"] section.day > h2 .dt { display: inline; }
-[data-look="cyber"] section.day > h2 .dt::before { content: '> '; color: var(--yellow); }
-[data-look="cyber"] section.day > h2 .dt::after { content: '_'; color: var(--yellow); }
-/* a post: a panel with two cut corners and a thin neon edge in its kind's colour, the kind's bar glowing on the left */
-[data-look="cyber"] article.post {
-  --cut: 16px; position: relative; isolation: isolate; border: 0; border-radius: 0; padding: 16px 20px 16px 22px;
-  background: var(--k, var(--faint));   /* (a browser without color-mix keeps this full-strength edge) */
-  background: color-mix(in srgb, var(--k, var(--faint)) 55%, transparent);
-  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+[data-look="cyber"] .btn.main { background: var(--cyan); color: var(--night); box-shadow: 0 0 12px rgba(0, 229, 255, 0.45); }
+
+/* ---- the dock: the days as glowing keys (WS and the workspace's number over the day), the filters as key rows */
+[data-look="cyber"] nav#days, [data-look="cyber"] .filters {
+  position: relative; padding: 8px 10px 10px 12px; background: rgba(12, 9, 36, 0.88); border: 1px solid rgba(0, 229, 255, 0.32);
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
 }
+[data-look="cyber"] nav#days { gap: 8px; margin-top: 18px; align-items: stretch; }
+[data-look="cyber"] nav#days::before {
+  content: 'DOCK'; align-self: center; padding: 2px 6px; font: 700 11px/1.4 var(--mono); letter-spacing: 0.16em; color: var(--night); background: var(--magenta);
+}
+[data-look="cyber"] nav#days a {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 4px; min-width: 66px; padding: 3px 8px 6px;
+  border: 1px solid rgba(0, 229, 255, 0.6); border-radius: 0; background: linear-gradient(#16113f, #0b0924);
+  box-shadow: inset 0 -3px 0 rgba(0, 229, 255, 0.4), 0 0 9px rgba(0, 229, 255, 0.22);
+  font-family: var(--mono); font-size: 13px; line-height: 1.3; color: var(--cyan); text-transform: uppercase; letter-spacing: 0.04em; text-decoration: none;
+}
+[data-look="cyber"] nav#days a[hidden] { display: none; }
+[data-look="cyber"] nav#days a::before, [data-look="cyber"] nav#days a::after { content: none; }
+[data-look="cyber"] nav#days a .ws { flex-basis: 100%; text-align: center; font-size: 10px; font-weight: 700; letter-spacing: 0.16em; color: var(--magenta); }
+[data-look="cyber"] nav#days a .n { color: var(--muted); font-size: 12px; }
+[data-look="cyber"] nav#days a:hover, [data-look="cyber"] nav#days a:focus-visible {
+  background: linear-gradient(#21195a, #120e36); color: #fff; box-shadow: inset 0 -3px 0 var(--cyan), 0 0 16px rgba(0, 229, 255, 0.6);
+}
+[data-look="cyber"] .filters { margin-top: 10px; gap: 8px 22px; }
+[data-look="cyber"] .group .lab { font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.12em; font-size: 11px; font-weight: 700; color: var(--night); background: var(--cyan); padding: 2px 6px; margin-right: 4px; }
+[data-look="cyber"] .chip {
+  padding: 3px 9px; font-size: 12.5px; color: var(--ink); border: 1px solid rgba(179, 183, 221, 0.4); background: #0e0b2a;
+  box-shadow: inset 0 -2px 0 rgba(179, 183, 221, 0.25);
+}
+[data-look="cyber"] .chip:hover { border-color: var(--cyan); box-shadow: inset 0 -2px 0 var(--cyan), 0 0 10px rgba(0, 229, 255, 0.4); }
+[data-look="cyber"] .chip[aria-pressed="true"] { background: var(--cyan); border-color: var(--cyan); color: var(--night); box-shadow: inset 0 -2px 0 rgba(7, 6, 26, 0.35), 0 0 12px rgba(0, 229, 255, 0.6); }
+[data-look="cyber"] #shown, [data-look="cyber"] footer.end { font-family: var(--mono); }
+[data-look="cyber"] #shown::before { content: '> '; color: var(--yellow); }
+
+/* ---- a day: a workspace divider, WORKSPACE 09 // 2026-12-07 // MON and a striped rule to the right (logbook.js) */
+[data-look="cyber"] section.day { margin-top: 34px; }
+[data-look="cyber"] section.day > h2 {
+  display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 9px 0 8px; border-bottom: 0;
+  font-family: var(--mono); font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: var(--cyan);
+  background: rgba(7, 6, 26, 0.9); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  text-shadow: -1px 0 rgba(255, 58, 214, 0.7), 1px 0 rgba(0, 229, 255, 0.5);
+}
+[data-look="cyber"] section.day > h2::after {
+  content: ''; flex: 1 1 auto; min-width: 16px; height: 10px;
+  background: linear-gradient(var(--magenta), var(--magenta)) left center / 100% 1px no-repeat, repeating-linear-gradient(90deg, rgba(0, 229, 255, 0.55) 0 2px, transparent 2px 7px);
+}
+[data-look="cyber"] section.day > h2 .dn { display: none; }
+[data-look="cyber"] section.day > h2 .dt { display: inline; min-width: 0; overflow-wrap: anywhere; }
+[data-look="cyber"] section.day > h2 .dt .ws { color: var(--magenta); }
+[data-look="cyber"] section.day > h2 .dt::before { content: '\25E2\00a0'; color: var(--yellow); }
+
+/* ---- a post: a window. The article carries the neon brackets at its corners and the hard shadow; its ::before is the
+   window's edge and ::after its panel, both cut by the kind's corners (--shape); --ox and --lift come from logbook.js */
+[data-look="cyber"] article.post {
+  --in: 6px; --pl: 22px; --pr: 26px; --span: 64px; --bk: 18px;
+  --shape: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+  --tshape: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+  position: relative; isolation: isolate; border: 0; border-radius: 0; clip-path: none;
+  margin: 0 calc((1 - var(--ox, 0.5)) * var(--span)) 0 calc(var(--ox, 0.5) * var(--span));
+  padding: calc(var(--in) + 1.5px) calc(var(--in) + 1.5px + var(--pr)) calc(var(--in) + 12px) calc(var(--in) + 1.5px + var(--pl));
+  background:
+    linear-gradient(var(--k), var(--k)) left top / var(--bk) 2px, linear-gradient(var(--k), var(--k)) left top / 2px var(--bk),
+    linear-gradient(var(--k), var(--k)) right top / var(--bk) 2px, linear-gradient(var(--k), var(--k)) right top / 2px var(--bk),
+    linear-gradient(var(--k), var(--k)) right bottom / var(--bk) 2px, linear-gradient(var(--k), var(--k)) right bottom / 2px var(--bk),
+    linear-gradient(var(--k), var(--k)) left bottom / var(--bk) 2px, linear-gradient(var(--k), var(--k)) left bottom / 2px var(--bk),
+    linear-gradient(var(--k), var(--k)) left 0 top 46% / 3px 8px, linear-gradient(var(--k), var(--k)) left 0 top calc(46% + 12px) / 3px 4px,
+    linear-gradient(var(--k), var(--k)) right 0 top 30% / 3px 14px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(9px 9px 0 rgba(0, 0, 0, 0.88));
+  transition: transform 0.12s, filter 0.12s;
+}
+/* each window a little over the one before it (the later one on top) */
+[data-look="cyber"] article.post + article.post { margin-top: calc(-1 * var(--lift, 6px)); }
+[data-look="cyber"] article.post:last-child { margin-bottom: 18px; }
 [data-look="cyber"] article.post::before {
-  content: ''; position: absolute; inset: 1px; z-index: -1; background: linear-gradient(160deg, #150f33 0%, var(--panel) 45%);
-  clip-path: polygon(0 0, calc(100% - var(--cut) + 0.6px) 0, 100% calc(var(--cut) - 0.6px), 100% 100%, calc(var(--cut) - 0.6px) 100%, 0 calc(100% - var(--cut) + 0.6px));
+  content: ''; position: absolute; inset: var(--in); z-index: -2; clip-path: var(--shape);
+  background: var(--k, var(--faint)); background: color-mix(in srgb, var(--k, var(--faint)) 75%, transparent);
 }
 [data-look="cyber"] article.post::after {
-  content: ''; position: absolute; left: 1px; top: 1px; bottom: var(--cut); width: 3px; background: var(--k, var(--faint));
-  /* the glow thrown to the right only, inside the panel: the post's clip-path would cut off a glow to the left */
-  box-shadow: 4px 0 10px -1px var(--k, var(--faint));
-  box-shadow: 4px 0 10px -1px var(--k, var(--faint)), 10px 0 22px -4px color-mix(in srgb, var(--k, var(--faint)) 50%, transparent);
+  content: ''; position: absolute; inset: calc(var(--in) + 1.5px); z-index: -1; clip-path: var(--shape);
+  background:
+    var(--code, none) right 8px top 46px / 6px var(--code-h, 0) no-repeat,
+    linear-gradient(90deg, var(--k) 0 3px, transparent 3px) left top / 100% 100% no-repeat,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.07), transparent 28px),
+    linear-gradient(transparent, rgba(0, 229, 255, 0.07) 45%, rgba(255, 255, 255, 0.05) 50%, rgba(0, 229, 255, 0.07) 55%, transparent) left 0 top var(--scan, 60%) / 100% 46px no-repeat,
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 3px),
+    linear-gradient(165deg, #171140 0%, #110d2b 45%, #0c0a22 100%);
 }
-[data-look="cyber"] article.post h3 { font-family: var(--mono); font-size: 17px; text-transform: uppercase; letter-spacing: 0.06em; line-height: 1.4; color: #fff; }
-[data-look="cyber"] article.post h3 a:hover { text-decoration: none; color: var(--k, var(--cyan)); text-shadow: 0 0 10px var(--k, var(--cyan)); text-shadow: 0 0 10px color-mix(in srgb, var(--k, var(--cyan)) 60%, transparent); }
-[data-look="cyber"] .meta { font-family: var(--mono); font-size: 12.5px; letter-spacing: 0.04em; }
+/* the corners of each kind */
+[data-look="cyber"] article.post[data-kind="decision"] {
+  --shape: polygon(18px 0, 100% 0, 100% 40px, calc(100% - 5px) 46px, calc(100% - 5px) 74px, 100% 80px, 100% calc(100% - 30px), calc(100% - 8px) calc(100% - 22px), calc(100% - 8px) calc(100% - 14px), calc(100% - 22px) 100%, 0 100%, 0 18px);
+  --tshape: polygon(18px 0, 100% 0, 100% 100%, 0 100%, 0 18px);
+}
+[data-look="cyber"] article.post[data-kind="release"] {
+  --shape: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, calc(50% + 46px) 100%, calc(50% + 40px) calc(100% - 6px), calc(50% - 40px) calc(100% - 6px), calc(50% - 46px) 100%, 26px 100%, 16px calc(100% - 10px), 8px calc(100% - 10px), 0 calc(100% - 18px));
+  --tshape: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+[data-look="cyber"] article.post[data-kind="finding"] {
+  --shape: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 60%, 5px calc(60% - 5px), 5px calc(40% + 5px), 0 40%, 0 10px);
+  --tshape: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%, 0 10px);
+}
+[data-look="cyber"] article.post[data-kind="measurement"] {
+  --shape: polygon(0 0, 100% 0, 100% calc(100% - 28px), calc(100% - 28px) 100%, 20px 100%, 14px calc(100% - 6px), 6px calc(100% - 6px), 0 calc(100% - 12px));
+  --tshape: none;
+}
+[data-look="cyber"] article.post[data-kind="fix"] {
+  --shape: polygon(0 22px, 12px 10px, 18px 10px, 28px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+  --tshape: polygon(0 22px, 12px 10px, 18px 10px, 28px 0, 100% 0, 100% 100%, 0 100%);
+}
+[data-look="cyber"] article.post[data-kind="plan"] {
+  --shape: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 14px);
+  --tshape: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%, 0 14px);
+}
+/* picked up under the pointer or the keyboard: a glow in the kind's colour, the window over its neighbours */
+[data-look="cyber"] article.post:hover, [data-look="cyber"] article.post:focus-within {
+  z-index: 1; transform: translate(-2px, -2px);
+  filter: drop-shadow(11px 11px 0 rgba(0, 0, 0, 0.88)) drop-shadow(0 0 10px var(--k));
+  filter: drop-shadow(11px 11px 0 rgba(0, 0, 0, 0.88)) drop-shadow(0 0 12px color-mix(in srgb, var(--k) 60%, transparent));
+}
+/* the title bar: MSG://<id> CLASS.EXT, a stripe (hazard stripes for findings and fixes), the controls */
+[data-look="cyber"] .wbar {
+  display: flex; align-items: center; gap: 10px; min-height: 30px; margin: 0 calc(-1 * var(--pr)) 0 calc(-1 * var(--pl)); padding: 3px 14px 3px var(--pl);
+  background: linear-gradient(rgba(255, 255, 255, 0.22), transparent 55%), var(--k, var(--faint)); color: var(--night); clip-path: var(--tshape);
+  font-family: var(--mono); font-size: 12px; font-weight: 700; line-height: 1.3; letter-spacing: 0.1em; text-transform: uppercase; user-select: none;
+}
+[data-look="cyber"] .wbar .wid { white-space: nowrap; }
+[data-look="cyber"] .wbar .wid::before { content: '\25E2\00a0'; }
+[data-look="cyber"] .wbar .wcls { padding: 1px 6px; background: var(--night); color: var(--k, var(--faint)); white-space: nowrap; }
+[data-look="cyber"] .wbar .wfill { flex: 1 1 auto; min-width: 10px; height: 10px; background: repeating-linear-gradient(90deg, rgba(7, 6, 26, 0.6) 0 2px, transparent 2px 5px); }
+[data-look="cyber"] article.post[data-kind="finding"] .wfill, [data-look="cyber"] article.post[data-kind="fix"] .wfill {
+  height: 16px; background: repeating-linear-gradient(-45deg, var(--night) 0 6px, transparent 6px 12px);
+}
+[data-look="cyber"] .wctl { display: flex; align-items: center; gap: 5px; flex: none; }
+[data-look="cyber"] .wshade {
+  display: grid; place-items: center; width: 26px; height: 22px; padding: 0; border: 0; border-radius: 0; background: var(--night); color: var(--k, var(--faint));
+  font: 700 13px/1 var(--mono);
+}
+[data-look="cyber"] .wshade::before { content: '\25BE'; }
+[data-look="cyber"] article.post.shut .wshade::before { content: '\25B8'; }
+@supports (content: 'x' / '') {
+  [data-look="cyber"] .wshade::before { content: '\25BE' / ''; }
+  [data-look="cyber"] article.post.shut .wshade::before { content: '\25B8' / ''; }
+}
+[data-look="cyber"] .wshade:hover { background: transparent; color: var(--night); box-shadow: inset 0 0 0 2px var(--night); }
+[data-look="cyber"] .wshade:focus-visible { outline: 2px solid var(--night); outline-offset: 1px; box-shadow: inset 0 0 0 2px #fff; }
+[data-look="cyber"] .wdec { width: 18px; height: 18px; flex: none; border: 2px solid var(--night); opacity: 0.6; }
+[data-look="cyber"] .wdec.max { box-shadow: inset 0 3px 0 var(--night); }
+[data-look="cyber"] .wdec.x { background: linear-gradient(45deg, transparent 42%, var(--night) 42% 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, var(--night) 42% 58%, transparent 58%); }
+[data-look="cyber"] article.post.shut .wbody { display: none; }
+/* the subject, the sender line, the text */
+[data-look="cyber"] article.post h3 { margin-top: 12px; font-family: var(--mono); font-size: 17px; text-transform: uppercase; letter-spacing: 0.06em; line-height: 1.4; color: #fff; }
+[data-look="cyber"] article.post h3 a:hover { text-decoration: none; color: var(--k, var(--cyan)); }
+[data-look="cyber"] .meta { margin-top: 6px; font-family: var(--mono); font-size: 12.5px; letter-spacing: 0.04em; }
+[data-look="cyber"] .meta .from { color: var(--cyan); }
 [data-look="cyber"] .meta .kind { letter-spacing: 0.12em; text-shadow: 0 0 6px var(--k, var(--muted)); text-shadow: 0 0 8px color-mix(in srgb, var(--k, var(--muted)) 75%, transparent); }
 [data-look="cyber"] .meta .kind::before { content: '['; } [data-look="cyber"] .meta .kind::after { content: ']'; }
 [data-look="cyber"] .meta span + span::before { content: '// '; color: var(--faint); }
-[data-look="cyber"] .post p.text { color: var(--ink); }
-/* the owner's words: an incoming transmission */
+[data-look="cyber"] .post p.text { color: var(--ink); max-width: 72ch; }
+/* the owner's words: a reply window pinned inside the post, with its own small title bar */
 [data-look="cyber"] blockquote.quote {
-  position: relative; border-radius: 0; border-left: 3px solid var(--yellow); padding: 26px 14px 10px 16px; font-style: normal;
-  background: linear-gradient(90deg, rgba(230, 255, 46, 0.11), rgba(230, 255, 46, 0.035) 60%, transparent), repeating-linear-gradient(0deg, rgba(230, 255, 46, 0.035) 0 1px, transparent 1px 3px);
-  box-shadow: -6px 0 14px -6px rgba(230, 255, 46, 0.55);
+  position: relative; margin: 16px 0 0 16px; padding: 0 16px 10px 16px; border: 1px solid rgba(230, 255, 46, 0.5); border-left: 3px solid var(--yellow); border-radius: 0;
+  font-style: normal; box-shadow: none;
+  background: linear-gradient(90deg, rgba(230, 255, 46, 0.10), rgba(230, 255, 46, 0.04) 60%, rgba(230, 255, 46, 0.02)), repeating-linear-gradient(0deg, rgba(230, 255, 46, 0.03) 0 1px, transparent 1px 3px), #14112a;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
 }
-[data-look="cyber"] blockquote.quote::before {
-  content: '>> incoming transmission'; position: absolute; left: 16px; top: 6px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em;
-  text-transform: uppercase; color: var(--yellow); text-shadow: 0 0 6px rgba(230, 255, 46, 0.6);
+[data-look="cyber"] blockquote.quote .qbar {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 0 -16px 8px -16px; padding: 3px 18px 3px 14px;
+  background: var(--yellow); color: var(--night); font: 700 11px/1.4 var(--mono); letter-spacing: 0.12em; text-transform: uppercase;
 }
-@supports (content: 'x' / '') { [data-look="cyber"] blockquote.quote::before { content: '>> incoming transmission' / ''; } }
+[data-look="cyber"] blockquote.quote .qbar span:last-child::before { content: '\25C6\00a0'; }
 [data-look="cyber"] blockquote.quote p { color: #f6f9d8; }
+[data-look="cyber"] blockquote.quote p::before, [data-look="cyber"] blockquote.quote p::after { color: var(--yellow); }
 [data-look="cyber"] blockquote.quote footer { font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.12em; font-size: 12px; color: var(--yellow); }
 [data-look="cyber"] blockquote.quote footer::before { content: '- '; }
-/* the terminal marks above ('// ', '[ ]', '> ', '_', ':', '- ') are decoration: kept from screen readers where the
+/* the status line: when, which release, where, the size, a checksum, signal bars (logbook.js, from the post) */
+[data-look="cyber"] .wstat {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; margin: 14px calc(-1 * var(--pr)) -10px calc(-1 * var(--pl)); padding: 5px var(--pr) 10px var(--pl);
+  border-top: 1px dashed var(--k, var(--faint)); background: #0b0920;
+  font-family: var(--mono); font-size: 11px; line-height: 1.6; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+}
+[data-look="cyber"] .wstat .sig { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; margin-left: auto; }
+[data-look="cyber"] .wstat .sig i { width: 4px; background: rgba(179, 183, 221, 0.28); }
+[data-look="cyber"] .wstat .sig i.on { background: var(--k, var(--muted)); }
+[data-look="cyber"] .wstat .sig i:nth-child(1) { height: 4px; } [data-look="cyber"] .wstat .sig i:nth-child(2) { height: 6px; }
+[data-look="cyber"] .wstat .sig i:nth-child(3) { height: 8px; } [data-look="cyber"] .wstat .sig i:nth-child(4) { height: 10px; }
+[data-look="cyber"] .wstat .sig i:nth-child(5) { height: 12px; }
+/* the terminal marks above ('// ', '[ ]', '> ', '- ' and the glyphs) are decoration: kept from screen readers where the
    browser can */
 @supports (content: 'x' / '') {
   [data-look="cyber"] .about::before, [data-look="cyber"] .meta span + span::before { content: '// ' / ''; }
-  [data-look="cyber"] nav#days a::before, [data-look="cyber"] .chip::before, [data-look="cyber"] .meta .kind::before { content: '[' / ''; }
-  [data-look="cyber"] nav#days a::after, [data-look="cyber"] .chip::after, [data-look="cyber"] .meta .kind::after { content: ']' / ''; }
-  [data-look="cyber"] .group .lab::after { content: ':' / ''; }
-  [data-look="cyber"] section.day > h2 .dt::before { content: '> ' / ''; }
-  [data-look="cyber"] section.day > h2 .dt::after { content: '_' / ''; }
+  [data-look="cyber"] .meta .kind::before { content: '[' / ''; }
+  [data-look="cyber"] .meta .kind::after { content: ']' / ''; }
+  [data-look="cyber"] #shown::before { content: '> ' / ''; }
+  [data-look="cyber"] nav#days::before { content: 'DOCK' / ''; }
+  [data-look="cyber"] section.day > h2 .dt::before { content: '\25E2\00a0' / ''; }
   [data-look="cyber"] blockquote.quote footer::before { content: '- ' / ''; }
 }
-/* pictures: a thin neon frame, scanlines over it on hover */
-[data-look="cyber"] figure.pic button { position: relative; border-radius: 0; border-color: rgba(0, 229, 255, 0.55); background: #05041a; box-shadow: 0 0 10px rgba(0, 229, 255, 0.18); transition: box-shadow 0.15s, border-color 0.15s; }
+/* pictures: small viewer windows, their file name in a title bar (data-win; the button's name is its aria-label) */
+[data-look="cyber"] figure.pic button {
+  position: relative; border-radius: 0; border: 1px solid rgba(0, 229, 255, 0.6); background: #05041a; box-shadow: none; transition: border-color 0.15s;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+}
+[data-look="cyber"] figure.pic button::before {
+  content: attr(data-win); display: block; padding: 2px 44px 2px 8px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font: 700 10.5px/1.5 var(--mono); letter-spacing: 0.06em; color: var(--night);
+  background: linear-gradient(var(--night), var(--night)) right 12px center / 7px 7px no-repeat, linear-gradient(var(--night), var(--night)) right 23px center / 7px 7px no-repeat, var(--cyan);
+}
 [data-look="cyber"] figure.pic button::after {
   content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.15s;
   background: repeating-linear-gradient(0deg, rgba(0, 229, 255, 0.16) 0 1px, transparent 1px 3px), linear-gradient(90deg, rgba(255, 58, 214, 0.10), transparent 40%, transparent 60%, rgba(0, 229, 255, 0.10));
 }
-[data-look="cyber"] figure.pic button:hover, [data-look="cyber"] figure.pic button:focus-visible { border-color: var(--magenta); box-shadow: 0 0 14px rgba(255, 58, 214, 0.45); }
+[data-look="cyber"] figure.pic button:hover, [data-look="cyber"] figure.pic button:focus-visible { border-color: var(--magenta); }
+[data-look="cyber"] figure.pic button:hover::before, [data-look="cyber"] figure.pic button:focus-visible::before { background-color: var(--magenta); }
 [data-look="cyber"] figure.pic button:hover::after, [data-look="cyber"] figure.pic button:focus-visible::after { opacity: 1; }
+[data-look="cyber"] figure.pic button:focus-visible { outline-offset: -3px; }
 [data-look="cyber"] figure.pic figcaption { color: var(--muted); }
-[data-look="cyber"] .refs { font-family: var(--mono); font-size: 12px; }
-/* the picture large */
+[data-look="cyber"] .refs { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+[data-look="cyber"] figure.pic .where { color: var(--muted); }
+[data-look="cyber"] .refs::before { content: '\25B8\00a0'; color: var(--k, var(--faint)); }
+
+/* ---- booting: a window not yet seen waits dark (logbook.js adds .cold only where it can boot it), then flickers up */
+[data-look="cyber"] article.post.cold { opacity: 0; }
+[data-look="cyber"] article.post.boot { animation: lbBoot 0.26s ease-out var(--boot-delay, 0ms) 1 backwards; }
+@keyframes lbBoot {
+  0% { opacity: 0; transform: scale(0.96, 0.05); }
+  40% { opacity: 1; transform: scale(1.01, 1.03); }
+  55% { opacity: 0.35; transform: none; }
+  70% { opacity: 1; }
+  82% { opacity: 0.7; }
+  100% { opacity: 1; transform: none; }
+}
+
+/* ---- the picture large: a big viewer window, its own title bar; its close button the overlay's only one */
 [data-look="cyber"] .ov {
-  background-color: #04030f; color: var(--ink);
+  padding: 14px; background-color: #04030f; color: var(--ink);
   background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 3px), linear-gradient(rgba(0, 229, 255, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 58, 214, 0.04) 1px, transparent 1px);
   background-size: auto, 44px 44px, 44px 44px;
 }
+[data-look="cyber"] .ov::before {
+  content: ''; position: absolute; inset: 14px; z-index: -1; pointer-events: none; background: #0a0822;
+  box-shadow: inset 0 0 0 1px rgba(0, 229, 255, 0.6);
+  clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 26px 100%, 0 calc(100% - 26px));
+}
+[data-look="cyber"] .ov::after {
+  content: ''; position: absolute; left: 14px; bottom: 14px; width: 26px; height: 26px; pointer-events: none;
+  background: linear-gradient(45deg, transparent calc(50% - 1px), rgba(0, 229, 255, 0.6) calc(50% - 1px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+}
+[data-look="cyber"] .ovtitle {
+  display: flex; align-items: center; gap: 12px; flex: none; min-height: 40px; padding: 0 150px 0 12px; background: var(--cyan); color: var(--night);
+  font: 700 13px/1.3 var(--mono); letter-spacing: 0.1em; text-transform: uppercase;
+  clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 0 100%);
+}
+[data-look="cyber"] .ovtitle .app { flex: none; padding: 2px 8px; background: var(--night); color: var(--cyan); }
+[data-look="cyber"] .ovtitle .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-look="cyber"] .ovtitle .no { flex: none; }
+[data-look="cyber"] .ov figure { padding: 14px 18px 0; }
 [data-look="cyber"] .ov img { border-radius: 0; outline: 1px solid rgba(0, 229, 255, 0.6); box-shadow: 0 0 24px rgba(0, 229, 255, 0.25); }
 [data-look="cyber"] .ov figcaption { color: var(--muted); }
+[data-look="cyber"] .ovbar { padding: 10px 18px 24px; }
 [data-look="cyber"] .ovbar button { border-color: rgba(0, 229, 255, 0.55); background: rgba(0, 229, 255, 0.08); color: var(--cyan); }
 [data-look="cyber"] .ovbar button:hover:not(:disabled) { background: rgba(0, 229, 255, 0.2); color: #fff; }
 [data-look="cyber"] .ovbar button:disabled { opacity: 0.4; cursor: default; }
 [data-look="cyber"] .ovbar #ovN { font-family: var(--mono); color: var(--magenta); }
+[data-look="cyber"] .ovbar #ovClose {
+  position: absolute; top: 20px; right: 44px; height: 28px; padding: 0 12px; border: 0; background: var(--night); color: var(--cyan); font-weight: 700;
+}
+[data-look="cyber"] .ovbar #ovClose::before { content: '\2715\00a0\00a0'; }
+@supports (content: 'x' / '') { [data-look="cyber"] .ovbar #ovClose::before { content: '\2715\00a0\00a0' / ''; } }
+[data-look="cyber"] .ovbar #ovClose:hover { background: var(--magenta); color: var(--night); }
+[data-look="cyber"] .ovbar #ovClose:focus-visible { outline: 2px solid var(--night); outline-offset: 2px; box-shadow: inset 0 0 0 2px var(--yellow); }
+
+/* ---- smaller screens: the windows stand off less, and not at all below 420 px (where they would scroll sideways) */
+@media (max-width: 520px) {
+  [data-look="cyber"] header.top > .sysbar { grid-column: 1 / -1; }
+  [data-look="cyber"] .look { grid-row: 2; grid-column: 1 / -1; justify-self: end; min-height: 30px; border-top: 0; }
+  [data-look="cyber"] h1 { margin-top: 10px; }
+}
+@media (max-width: 700px) {
+  [data-look="cyber"] article.post { --span: 18px; --pl: 18px; --pr: 22px; }
+}
 @media (max-width: 420px) {
-  [data-look="cyber"] h1 { font-size: 22px; letter-spacing: 0.1em; }
-  [data-look="cyber"] article.post { padding: 12px 12px 12px 15px; --cut: 12px; }
-  [data-look="cyber"] section.day > h2 { font-size: 14px; letter-spacing: 0.08em; }
+  [data-look="cyber"] h1 { font-size: 22px; letter-spacing: 0.1em; margin-top: 16px; }
+  [data-look="cyber"] article.post { --span: 0px; --in: 4px; --pl: 14px; --pr: 18px; --bk: 14px; filter: drop-shadow(5px 5px 0 rgba(0, 0, 0, 0.88)); }
+  [data-look="cyber"] article.post + article.post { margin-top: -4px; }
+  [data-look="cyber"] article.post:hover, [data-look="cyber"] article.post:focus-within { transform: none; filter: drop-shadow(5px 5px 0 rgba(0, 0, 0, 0.88)) drop-shadow(0 0 10px var(--k)); }
+  [data-look="cyber"] section.day > h2 { font-size: 13px; letter-spacing: 0.06em; }
+  [data-look="cyber"] .wbar { gap: 6px; letter-spacing: 0.06em; font-size: 11px; }
+  [data-look="cyber"] .sysbar .read span { padding: 3px 7px; }
+  [data-look="cyber"] nav#days, [data-look="cyber"] .filters { padding: 7px 8px 9px; }
+  [data-look="cyber"] nav#days { gap: 6px; }
+  [data-look="cyber"] nav#days a { min-width: 0; padding: 2px 6px 5px; font-size: 12px; }
+  [data-look="cyber"] .look { padding: 0 9px; font-size: 11px; }
+  [data-look="cyber"] .ovtitle { padding-right: 130px; font-size: 12px; }
+  [data-look="cyber"] .ovtitle .no { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-look="cyber"] h1, [data-look="cyber"] h1:hover { animation: none; }
+  [data-look="cyber"] h1, [data-look="cyber"] h1:hover, [data-look="cyber"] article.post.boot { animation: none; }
+  [data-look="cyber"] article.post.cold { opacity: 1; }
+  [data-look="cyber"] article.post:hover, [data-look="cyber"] article.post:focus-within { transform: none; }
   [data-look="cyber"] *, [data-look="cyber"] *::before, [data-look="cyber"] *::after { transition: none !important; }
 }

@@ -20,6 +20,32 @@
   const $ = id => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = String(text); return e; };
   const str = v => (typeof v === 'string' ? v : '');
+  // ---- the cyber look's own parts (logbook.css hides every .cy in the plain look): window bars, status lines, the system
+  // bar. Made up from the data (hashes of a post's id and text), decoration only: kept from screen readers, all but the
+  // windows' collapse buttons
+  const cy = (tag, cls, text) => { const e = el(tag, 'cy ' + cls, text); e.setAttribute('aria-hidden', 'true'); return e; };
+  const hash = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; };   // (FNV-1a)
+  const hex = (n, k) => n.toString(16).padStart(8, '0').slice(0, k).toUpperCase();
+  const CLASS = { decision: 'DECISION.EXE', release: 'RELEASE.PKG', finding: 'FINDING.LOG', measurement: 'MEASURE.DAT', fix: 'FIX.PATCH', plan: 'PLAN.TXT' };
+  const relNo = r => { const m = /v(\d+)$/.exec(str(r)); return m ? +m[1] : 0; };
+  // windows boot as they come into view (not with prefers-reduced-motion, nor without IntersectionObserver)
+  const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  const boots = 'IntersectionObserver' in window && !still() ? new IntersectionObserver(list => {
+    let n = 0;
+    for (const e of list) {
+      if (!e.isIntersecting) continue;
+      boots.unobserve(e.target);
+      e.target.style.setProperty('--boot-delay', Math.min(n++, 6) * 55 + 'ms');
+      e.target.classList.replace('cold', 'boot');
+    }
+  }) : null;
+  // the system bar (the logbook's name as the OS's, a readout filled by show()) and the large picture's title bar
+  const sys = cy('div', 'sysbar'), sysName = el('span', 'os', 'LOGBOOK.OS'), sysRead = el('span', 'read');
+  sys.append(sysName, sysRead);
+  document.querySelector('header.top').prepend(sys);
+  const ovTitle = cy('div', 'ovtitle'), ovName = el('span', 'nm'), ovNo = el('span', 'no');
+  ovTitle.append(el('span', 'app', 'VIEWER.EXE'), ovName, ovNo);
+  document.getElementById('ov').prepend(ovTitle);
 
   // ---- the relay's password, as the app keeps it (shared.js: relayTokens = { origin: password })
   const originOf = u => { try { return new URL(u).origin; } catch (e) { return ''; } };
@@ -172,7 +198,7 @@
   const PIC = /^img\/[A-Za-z0-9][A-Za-z0-9._-]{0,150}\.(jpe?g|png)$/i;
   let io = null;
   function show(d) {
-    if (str(d.title)) { $('title').textContent = d.title; document.title = d.title; }
+    if (str(d.title)) { $('title').textContent = d.title; document.title = d.title; sysName.textContent = d.title.trim().toUpperCase().replace(/\s+/g, '_') + '.OS'; }
     if (str(d.about)) $('about').textContent = d.about;
     const ids = new Set(), posts = d.posts.filter(p => okPost(p) && !ids.has(p.id) && !!ids.add(p.id)), left = d.posts.length - posts.length;   // (an id used twice: its first post only, one element an id)
     const days = [...new Set(posts.map(p => p.date))].sort().reverse();
@@ -180,19 +206,25 @@
     main.textContent = ''; nav.textContent = '';
     io = 'IntersectionObserver' in window ? new IntersectionObserver(seen, { rootMargin: '600px 0px' }) : null;
     let pics = 0;
-    for (const day of days) {
-      const mine = posts.filter(p => p.date === day);
+    for (const [i, day] of days.entries()) {
+      const mine = posts.filter(p => p.date === day), ws = String(days.length - i).padStart(2, '0');
       const a = el('a', '', dayShort(day) + ' '); a.href = '#d-' + day; a.dataset.day = day;
+      a.prepend(cy('span', 'ws', 'WS' + ws));
       a.append(el('span', 'n', '(' + mine.length + ')'));
       nav.append(a);
       const sec = el('section', 'day'); sec.id = 'd-' + day; sec.dataset.day = day;
       const h2 = el('h2');   // (the day in words for the plain look, as a terminal line for the cyber one: logbook.css shows one)
-      h2.append(el('span', 'dn', dayName(day)), el('span', 'dt', day + ' // ' + weekday(day)));
+      const dt = el('span', 'dt', day + ' // ' + weekday(day).slice(0, 3));
+      dt.prepend(cy('span', 'ws', 'WORKSPACE ' + ws + ' // '));
+      h2.append(el('span', 'dn', dayName(day)), dt);
       sec.append(h2);
       for (const p of mine) { const art = post(p); pics += art.querySelectorAll('figure.pic').length; sec.append(art); }
       main.append(sec);
     }
     filters(posts);
+    const rel = posts.map(p => str(p.tags && p.tags.release)).sort((x, y) => relNo(y) - relNo(x))[0];
+    sysRead.textContent = '';
+    for (const [k, v] of [['MSG', posts.length], ['DAYS', days.length], ['IMG', pics], ['REL', rel ? 'v' + relNo(rel) : ''], ['UPD', str(d.updated)]]) if (v !== '') sysRead.append(el('span', '', k + ' ' + v));
     $('end').textContent = `${posts.length} posts and ${pics} pictures over ${days.length} days` + (str(d.updated) ? `, last added ${d.updated}` : '') +
       (left ? `; ${left} left out (not readable, or an id used twice)` : '') + '. Read from ' + hostOf(R.base) + '.';
     apply();
@@ -213,16 +245,41 @@
     const tags = p.tags && typeof p.tags === 'object' ? p.tags : {};
     const kind = str(p.kind), art = el('article', 'post');
     art.id = 'p-' + p.id; art.dataset.kind = kind; art.dataset.where = whereOf(p);
-    const h = el('h3'), a = el('a', '', p.title); a.href = '#p-' + p.id; h.append(a); art.append(h);
+    // the cyber look: a window standing off sideways and a little up by its id's hash, a bar with its id and class, a
+    // working collapse button (the look's only; the state is not kept), a status line, a data strip down its side
+    const hx = hash(p.id), sum = hash(str(p.text) + str(p.quote)), body = el('div', 'wbody');
+    body.id = 'b-' + p.id;
+    art.style.setProperty('--ox', ((hx & 255) / 255).toFixed(3));
+    art.style.setProperty('--lift', 4 + ((hx >>> 8) & 7) + 'px');
+    art.style.setProperty('--scan', 12 + ((hx >>> 12) % 70) + '%');
+    let code = [], y = 0;
+    for (let i = 0; i < 16; i++) { const b = (sum >>> (i * 2)) & 3, g = 2 + ((hx >>> (i + 11)) & 1) * 2; code.push(`var(--k) ${y}px ${y + 1 + b}px, transparent ${y + 1 + b}px ${y + 1 + b + g}px`); y += 1 + b + g; }
+    art.style.setProperty('--code', `linear-gradient(${code.join(', ')})`);
+    art.style.setProperty('--code-h', y + 'px');
+    if (boots) { art.classList.add('cold'); boots.observe(art); }
+    const bar = el('div', 'cy wbar'), shade = el('button', 'wshade');
+    shade.type = 'button';
+    shade.setAttribute('aria-expanded', 'true'); shade.setAttribute('aria-controls', body.id);
+    shade.setAttribute('aria-label', 'Collapse: ' + p.title);
+    const shut = v => { art.classList.toggle('shut', v); shade.setAttribute('aria-expanded', String(!v)); shade.setAttribute('aria-label', (v ? 'Expand: ' : 'Collapse: ') + p.title); };
+    shade.addEventListener('click', () => shut(!art.classList.contains('shut')));
+    bar.addEventListener('dblclick', e => { if (e.target !== shade) shut(!art.classList.contains('shut')); });
+    const ctl = el('span', 'wctl');
+    ctl.append(shade, cy('span', 'wdec max', ''), cy('span', 'wdec x', ''));
+    bar.append(cy('span', 'wid', 'MSG://' + hex(hx, 4)), cy('span', 'wcls', CLASS[kind] || (kind || 'note').toUpperCase() + '.DAT'), cy('span', 'wfill', ''), ctl);
+    art.append(bar);
+    const h = el('h3'), a = el('a', '', p.title); a.href = '#p-' + p.id; h.append(a); art.append(h, body);
     const meta = el('p', 'meta');
+    meta.append(cy('span', 'from', 'FROM @session > #' + (str(tags.topic) || 'logbook')));
     meta.append(el('span', 'kind', ONE[kind] || kind || 'Note'));
     for (const v of [str(p.time), str(tags.release), str(tags.story), WHERE[whereOf(p)] || (whereOf(p) === 'both' ? 'Headset and headless' : '')]) if (v) meta.append(el('span', '', v));
-    art.append(meta);
-    for (const para of str(p.text).split(/\n\s*\n/)) if (para.trim()) art.append(el('p', 'text', para.trim()));
+    body.append(meta);
+    for (const para of str(p.text).split(/\n\s*\n/)) if (para.trim()) body.append(el('p', 'text', para.trim()));
     if (str(p.quote)) {
-      const q = el('blockquote', 'quote');
-      q.append(el('p', '', p.quote), el('footer', '', 'The owner'));
-      art.append(q);
+      const q = el('blockquote', 'quote'), qb = cy('div', 'qbar');
+      qb.append(el('span', '', 'RE: MSG://' + hex(hx, 4)), el('span', '', 'PINNED // OWNER.MSG'));
+      q.append(qb, el('p', '', p.quote), el('footer', '', 'The owner'));
+      body.append(q);
     }
     const list = Array.isArray(p.pics) ? p.pics.filter(x => x && PIC.test(str(x.file))) : [];
     if (list.length) {
@@ -234,6 +291,7 @@
         img.decoding = 'async';
         img.dataset.file = x.file;
         b.setAttribute('aria-label', 'Open the picture large');
+        b.dataset.win = 'VIEW://' + x.file.slice(4);
         b.append(img);
         b.addEventListener('click', () => open(img));
         const cap = el('figcaption', '', str(x.caption));
@@ -242,10 +300,16 @@
         row.append(fig);
         if (io) io.observe(img); else load(img);
       }
-      art.append(row);
+      body.append(row);
     }
     const refs = Array.isArray(p.refs) ? p.refs.map(str).filter(Boolean) : [];
-    if (refs.length) art.append(el('p', 'refs', 'Refs: ' + refs.join('; ')));
+    if (refs.length) body.append(el('p', 'refs', 'Refs: ' + refs.join('; ')));
+    const st = cy('div', 'wstat'), sig = el('span', 'sig');
+    for (let i = 0; i < 5; i++) sig.append(el('i', i < 1 + Math.min(4, Math.floor(str(p.text).length / 260) + list.length) ? 'on' : ''));
+    for (const v of [p.date + ' ' + (str(p.time) || '--:--'), str(tags.release) ? 'REL v' + relNo(tags.release) : 'REL ---', 'NODE ' + (whereOf(p) || 'desk').toUpperCase(),
+      'LEN ' + (str(p.text).length / 1000).toFixed(1) + 'K', 'CRC ' + hex(sum, 8)]) st.append(el('span', '', v));
+    st.append(sig);
+    art.append(st);
     return art;
   }
   function load(img) {
@@ -309,6 +373,7 @@
     blobOf(file).then(u => { if (OV.list[OV.i] === img) big.src = u; }).catch(() => { if (OV.list[OV.i] === img) big.alt = 'This picture could not be read.'; });
     $('ovCap').textContent = (art ? art.querySelector('h3').textContent + ': ' : '') + (cap ? cap.textContent : '');
     $('ovN').textContent = `${OV.i + 1} of ${OV.list.length}`;
+    ovName.textContent = file.slice(4); ovNo.textContent = `${OV.i + 1}/${OV.list.length}`;
     $('ovPrev').disabled = OV.i === 0;
     $('ovNext').disabled = OV.i >= OV.list.length - 1;
   }
