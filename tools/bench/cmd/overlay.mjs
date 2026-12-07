@@ -13,7 +13,7 @@ const NOOV = 'This relay has no overlay: start it with --bench-overlay (the test
 // the app's files outside packages/ (relay/server.mjs's APP_FILES and APP_DIRS, less what no story's page loads: the
 // licences, README.txt and the p2p and room-test pages, whose change need not refuse an overlay): a change there is the
 // shell's, never overlaid
-const APP_TOP = new Set(['index.html', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'shared.js', 'home.js', 'engine.js', 'ik.js', 'bodies.js', 'flight.js', 'sw.js', 'manifest.webmanifest', 'three.min.js',
+const APP_TOP = new Set(['index.html', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'shared.js', 'home.js', 'engine.js', 'globe-land.js', 'ik.js', 'bodies.js', 'flight.js', 'sw.js', 'manifest.webmanifest', 'three.min.js',
   'peerjs.min.js', 'proteins.html', 'spatial.html', 'version.json', 'whatsnew.json', 'lowpoly.js', 'output.js']);
 const APP_DIRS = new Set(['stories', 'icons', 'notes', 'whatsnew', 'basis', 'fonts', 'bench', 'examples']);
 const ttlOf = v => {

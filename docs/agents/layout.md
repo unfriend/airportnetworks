@@ -49,7 +49,13 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `assemble()`, with which `HOST.load` puts a story whose `story.json` says `engine` together when it opens (airports,
   hello, cellstress, crowds, proteins, spatial); packed by `node tools/engine/pack.mjs` (never edit it by hand), loaded
   on demand by `HOST.mods` (`engine`), in `sw.js` `SHELL`, the relay's `APP_FILES` and `SHELL_FILES` and the shell's id. `docs/agents/shell.md`,
-  "Stories put together when they open".
+  "Stories put together when they open". Since 7 December 2026 without the globe's land (below).
+- `globe-land.js` - the globe's land (7 December 2026, `HOST.globeLand`): the part `GLOBE_LAND` of
+  `tools/engine/e2_scene.js` (Natural Earth's land and lakes, 134 KB of base64), which `engine.js` keeps apart
+  (`tools/engine/pack.mjs`'s `AWAY`); packed with `engine.js` by `node tools/engine/pack.mjs` (never edit it by hand),
+  fetched by `HOST.mods` (`globeLand`) beside `engine.js` only for a story whose `//#use` lines name it (airports, pass,
+  the exposome), its parts then joined to `HOST.engine.parts`; in `sw.js` `SHELL`, the relay's `APP_FILES` and
+  `SHELL_FILES` and the shell's id. `tools/engine/SPEC.md`, "The land, a file of its own".
 - `tools/home/` - `home.js`'s sources (v268): `home.src.js` (the home's own code), `e5.js` and `e6.js` (the `//#use` lines of
   `tools/engine/e5_xr.js` and `e6_panels.js`), `build.mjs` (the stand-ins for `XR`, `GL` and `XR_HERE`, then the parts, in
   one function; `--check`; `tools/engine/all.mjs` and `release.mjs --check` run it), `README.md`.
@@ -280,7 +286,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `tools/sfx-cues.mjs` - the stories' sound cues checked without listening (see "Sound effects");
   `tools/update.mjs` - update test for the service worker; `tools/live.mjs` -
   hot reload and live updates test; `tools/release.mjs` - writes `version.json`
-  (a release step), stamps `index.html`'s `MODS_FP` (the fingerprints of `occlusion.js`, `ships.js`, `notes.js`, `perfrun.js`, `bench.js`, `engine.js` and `takes.js`; it refuses to run without the stamp, `--check` fails while it is stale; "The shell's modules on demand" in shell.md), and `sw.js`'s story files (`SHELL`: the studio, from `stories/list.js`; the design room's until v217) and narrations (`AUDIO`:
+  (a release step), stamps `index.html`'s `MODS_FP` (the fingerprints of `occlusion.js`, `ships.js`, `notes.js`, `perfrun.js`, `bench.js`, `engine.js`, `globe-land.js` and `takes.js`; it refuses to run without the stamp, `--check` fails while it is stale; "The shell's modules on demand" in shell.md), and `sw.js`'s story files (`SHELL`: the studio, from `stories/list.js`; the design room's until v217) and narrations (`AUDIO`:
   empty since v187, there is no `audio/` folder; each story's narration is in its package); `tools/collab.mjs` -
   shared rooms test (see Testing); `tools/narration.mjs` - writes
   `docs/narration.md` from the running stories; `tools/pace.mjs` - writes the
@@ -334,7 +340,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   lists who uses what), `all.mjs` (rebuilds, or `--check`s, every story that uses them; step 15: `all.mjs <file>` only the
   builds a change to that file reaches), `late.mjs` (v276: `assemble()`,
   which puts a story with `engine` together, the same text in `engine.js`; `kitText()`, `partsOf()`), `pack.mjs` (v276:
-  writes `engine.js`, `--check`; `packed()` gives the parts and the kit to Node tools), `story.mjs` (the first batch:
+  writes `engine.js`, `--check`; `packed()` gives the parts and the kit to Node tools; 7 December 2026: `AWAY`, the parts
+  kept out of `engine.js`, written into `globe-land.js`, `awayFor()`), `story.mjs` (the first batch:
   the end every story's build shares, `build({ src, sets })`: writes `main.js` in the form `story.json`'s `engine` asks,
   `--check` with the proof, `--full`; step 15: `sets` a list, another story's set as `'<key>/<set>'`, `use()` and
   `useFile()` for a build that wraps or cuts one, `--uses` prints what it takes; slice P1-4: `--sets`, the set program `setProgram()` for the set harness, with

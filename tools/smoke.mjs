@@ -17156,7 +17156,10 @@ function FPS_FAKE() {
 // said as a failed load and asked for again at once. (The first batch, after the pilot; all of them since the second) every
 // other story in the form (the index's engine entries) put together by the page's engine.js is its build's whole
 // program, by fingerprint. With no story left without engine, the page opens on the start page instead and step 1 is
-// said as not run
+// said as not run. (7 December 2026) The globe's land is a file of its own, globe-land.js (tools/engine/pack.mjs's AWAY):
+// the start page fetches it not, airports fetches it once beside engine.js, the page finds the same stories needing it as
+// Node does (pack.mjs's awayFor, every story), an engine story without the globe (the tutorial) never fetches it, and one
+// that did not come is said as a failed load of the globe story and asked for again at once
 if (runs('engine')) {
   await step('engine: airports put together by the shell when it opens, the same program as its build writes, every other story in the form put together as its build, no engine.js for a story without engine, an engine too old refused', async () => {
     const { execFileSync } = await import('node:child_process'), path = await import('node:path'), fs = await import('node:fs');
@@ -17166,6 +17169,7 @@ if (runs('engine')) {
       a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
       return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0'); };
     const want = fpOf(whole);
+    const { awayFor } = await import(path.join(ROOT, 'tools', 'engine', 'pack.mjs'));
     const IDX = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'index.json'), 'utf8'));
     // (a story without engine to open first: the first listed one the index has, '' when every story is in the form)
     const PLAIN = ((IDX.packages || IDX).find(o => o && !o.engine && o.list !== 'hidden') || {}).key || '';
@@ -17177,10 +17181,12 @@ if (runs('engine')) {
       const built = k => ep.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), k, { timeout: 180000 });
       if (PLAIN) await built(PLAIN); else await ep.waitForFunction(() => typeof HOST !== 'undefined' && !!(HOST.packages && HOST.packages.get('airports')), null, { timeout: 60000 });   // (HOST is the page's const, never self.HOST)
       const asked = () => ep.evaluate(() => performance.getEntriesByType('resource').filter(e => /\/engine\.js(\?|$)/.test(e.name)).length);
+      const askedLand = pg => (pg || ep).evaluate(() => performance.getEntriesByType('resource').filter(e => /\/globe-land\.js(\?|$)/.test(e.name)).length);
       // 1. a story without engine: engine.js neither loaded nor fetched
       const one = await ep.evaluate(k => ({ engine: !!HOST.engine, loaded: HOST.mods.loaded(), plain: (HOST.packages.get(k) || {}).engine, air: (HOST.packages.get('airports') || {}).engine }), PLAIN);
       if (one.engine || one.loaded.includes('engine') || (await asked())) out.push(`1. ${PLAIN || 'the start page'} (no engine) loaded engine.js: ${JSON.stringify(one)}, fetched ${await asked()} times`);
       if (one.plain !== undefined || one.air !== 1) out.push(`1. the index entries' engine: ${PLAIN || '(none)'} ${one.plain}, airports ${one.air} (want none and 1)`);
+      if (one.loaded.includes('globeLand') || (await askedLand())) out.push(`1. ${PLAIN || 'the start page'} fetched globe-land.js ${await askedLand()} times`);
       console.log(`  engine: step 1 opened ${PLAIN ? PLAIN + ', a story without engine' : 'the start page: no story is left without engine'}`);
       // 2. airports: engine.js loaded, the Blob the loader ran is the whole program
       await ep.evaluate(() => {
@@ -17199,7 +17205,8 @@ if (runs('engine')) {
         const prog = cut >= 0 ? ran.slice(0, cut) : ran;
         return { n: B.length, ranFp: HOST.fingerprint(prog), tail: ran.slice(cut + 1, cut + 200), assembledFp: HOST.fingerprint(HOST.engine.assemble(own, HOST.engine.parts, HOST.engine.kit)),
           ownFp: HOST.fingerprint(own), indexFp: pk.files['main.js'], hostFp: HOST.fp.airports, api: HOST.engine.api, loaded: HOST.mods.loaded(),
-          from: /^\/\/#from /m.test(own), key: HOST.cur.peek('KEY'), revoked: await fetch(B.length ? B[B.length - 1].u : 'blob:none').then(() => false, () => true) };
+          from: /^\/\/#from /m.test(own), key: HOST.cur.peek('KEY'), revoked: await fetch(B.length ? B[B.length - 1].u : 'blob:none').then(() => false, () => true),
+          away: HOST.mods.away(own), land: !!(HOST.globeLand && HOST.engine.parts.e2_scene && HOST.engine.parts.e2_scene.GLOBE_LAND === HOST.globeLand.parts.e2_scene.GLOBE_LAND) };
       });
       if (two.n !== 1) out.push(`2. airports' loader made ${two.n} script Blobs, want 1`);
       if (two.ranFp !== want) out.push(`2. the program the page ran has fingerprint ${two.ranFp}, the build's whole program ${want}`);
@@ -17208,11 +17215,15 @@ if (runs('engine')) {
       if (two.ownFp !== two.indexFp || two.hostFp !== two.ownFp) out.push(`2. fingerprints: own text ${two.ownFp}, index ${two.indexFp}, HOST.fp ${two.hostFp} (want all the same)`);
       if (two.api !== 1 || !two.loaded.includes('engine') || !two.from || two.key !== 'airports') out.push(`2. ${JSON.stringify({ api: two.api, loaded: two.loaded, from: two.from, key: two.key })}`);
       if (!two.revoked) out.push('2. the program\'s Blob URL was not revoked after the load');
+      const landN = await askedLand();
+      if (JSON.stringify(two.away) !== '["globeLand"]' || !two.land || !two.loaded.includes('globeLand') || landN !== 1) out.push(`2. the globe's land: airports names ${JSON.stringify(two.away)}, its parts joined ${two.land}, loaded ${JSON.stringify(two.loaded)}, globe-land.js fetched ${landN} times (want ["globeLand"], true, loaded, once)`);
       console.log(`  engine: whole program ${whole.length} characters, fingerprint ${want}; the page ran ${two.ranFp}; own text ${two.ownFp}`);
       // 2b. every other story in the form (the index's engine entries): its main.js, as the page fetches it, put together
       // by this page's engine.js is the whole program its build writes in Node (opening each is check.mjs --load's)
       const late = (IDX.packages || IDX).filter(o => o && o.engine && o.key !== 'airports').map(o => o.key), wants = {};
       for (const k of late) wants[k] = fpOf(execFileSync(process.execPath, [path.join(ROOT, 'packages', k, 'src', 'build.mjs'), '--full', '-'], { encoding: 'utf8', maxBuffer: 64 << 20 }));
+      const awayWant = {}, globes = [];
+      for (const k of late) { awayWant[k] = awayFor(fs.readFileSync(path.join(ROOT, 'packages', k, 'main.js'), 'utf8')); if (awayWant[k].length) globes.push(k); }
       const twoB = await ep.evaluate(async keys => {
         const r = {};
         for (const k of keys) {
@@ -17221,7 +17232,7 @@ if (runs('engine')) {
           const own = await (await fetch(pk.base + 'main.js?v=' + pk.fp)).text();
           let fp = null;
           try { fp = HOST.fingerprint(HOST.engine.assemble(own, HOST.engine.parts, HOST.engine.kit)); } catch (e) { fp = 'threw: ' + e.message; }
-          r[k] = { fp, own: HOST.fingerprint(own), index: pk.files['main.js'], engine: pk.engine, from: /^\/\/#from /m.test(own) };
+          r[k] = { fp, own: HOST.fingerprint(own), index: pk.files['main.js'], engine: pk.engine, from: /^\/\/#from /m.test(own), away: HOST.mods.away(own) };
         }
         return r;
       }, late);
@@ -17230,7 +17241,9 @@ if (runs('engine')) {
         if (g.missing) { out.push(`2b. ${k} is not in the page's index`); continue; }
         if (g.fp !== wants[k]) out.push(`2b. ${k}: HOST.engine.assemble(its main.js) gives ${g.fp}, its build's whole program ${wants[k]}`);
         if (g.own !== g.index || g.engine !== 1 || !g.from) out.push(`2b. ${k}: ${JSON.stringify(g)}`);
+        if (JSON.stringify(g.away) !== JSON.stringify(awayWant[k])) out.push(`2b. ${k}: the page's HOST.mods.away names ${JSON.stringify(g.away)}, Node's awayFor ${JSON.stringify(awayWant[k])}`);
       }
+      if (!globes.includes('pass') || !globes.includes('exposome')) out.push(`2b. the stories that take the globe's land: ${globes.join(', ')} (want pass and the exposome among them)`);
       console.log(`  engine: ${late.length} more stories put together as their builds' whole programs: ${late.join(', ') || 'none'}`);
       // 3. an engine whose api is below the story's: refused with the sentence, the page usable, airports again once it fits
       const three = await ep.evaluate(async () => {
@@ -17274,6 +17287,26 @@ if (runs('engine')) {
       await p5.evaluate(() => HOST.start('airports'));
       await p5.waitForFunction(() => HOST.curKey === 'airports' && HOST.cur && HOST.cur.peek('LOAD.done'), null, { timeout: 180000 }).catch(() => out.push('5. airports did not open at once once engine.js came back'));
       console.log(`  engine: shell behind: the same text ${JSON.stringify(four.same)}, another ${JSON.stringify(four.other)}; engine.js a 404: ${JSON.stringify(five.line)}`);
+      // 6. (7 December 2026) the globe's land: an engine story without the globe (the tutorial) never fetches globe-land.js;
+      // one that did not come (a 404 here, offline alike) is said as a failed load of airports, not as an app too old, and
+      // asked for again at once at the next opening
+      const p6 = await ctx.newPage();
+      p6.on('pageerror', e => out.push('6. page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
+      await p6.route(/\/globe-land\.js(\?|$)/, r => r.fulfill({ status: 404, body: 'gone' }));
+      await p6.goto(base + 'index.html?nosw' + (PLAIN ? '#' + PLAIN + '&t=0' : ''));
+      if (PLAIN) await p6.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), PLAIN, { timeout: 180000 });
+      else await p6.waitForFunction(() => typeof HOST !== 'undefined' && !!(HOST.packages && HOST.packages.get('airports')), null, { timeout: 60000 });
+      await p6.evaluate(() => HOST.start('tutorial'));
+      await p6.waitForFunction(() => HOST.curKey === 'tutorial' && HOST.cur && HOST.cur.peek('LOAD.done'), null, { timeout: 180000 });
+      const six = await p6.evaluate(() => ({ loaded: HOST.mods.loaded(), engine: !!HOST.engine, land: !!(HOST.engine && HOST.engine.parts.e2_scene && HOST.engine.parts.e2_scene.GLOBE_LAND) }));
+      const sixN = await askedLand(p6);
+      if (!six.engine || six.land || six.loaded.includes('globeLand') || sixN) out.push(`6. the tutorial: ${JSON.stringify(six)}, globe-land.js fetched ${sixN} times (want engine.js only, no land)`);
+      const sixB = await p6.evaluate(async () => { await HOST.start('airports'); return { line: (document.getElementById('ldLine') || {}).textContent || '', busy: !!HOST.busy, failed: HOST.mods.failed('globeLand'), cur: HOST.curKey }; });
+      if (!/Could not load the airports story/.test(sixB.line) || sixB.busy || !sixB.failed) out.push(`6. globe-land.js a 404: ${JSON.stringify(sixB)}`);
+      await p6.unroute(/\/globe-land\.js(\?|$)/);
+      await p6.evaluate(() => HOST.start('airports'));
+      await p6.waitForFunction(() => HOST.curKey === 'airports' && HOST.cur && HOST.cur.peek('LOAD.done'), null, { timeout: 180000 }).catch(() => out.push('6. airports did not open at once once globe-land.js came back'));
+      console.log(`  engine: the tutorial fetched globe-land.js ${sixN} times; globe-land.js a 404: ${JSON.stringify(sixB.line)}; the stories that take the land: ${globes.concat('airports').join(', ')}`);
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'engine: ' + o));
   });
@@ -19926,7 +19959,7 @@ if (runs('stick moving')) {
   // the same lines in every story and every page in STORY_EXTRA: the helper beside xrSig, the explore stick waiting on it,
   // and no story playing or pausing on A or X (button 4). Read in the program the shell runs: since v282 a story whose
   // index entry says engine is its own text with //#use lines, put together by engine.js when it opens (HOST.loadLate), so
-  // its main.js is put together here the same way (HOST.engine.assemble) before it is read. A made-up story whose program
+  // its main.js is put together here the same way (HOST.engine.assemble, with the globe's land where it names it) before it is read. A made-up story whose program
   // lacks the line proves the step can fail (its key, __nowalk, is the one name expected in the list)
   await step('stick moving: every story keeps the xrWalking line; none plays or pauses on A or X', async () => {
     const miss = await wp.evaluate(async keys => {
@@ -19937,6 +19970,9 @@ if (runs('stick moving')) {
         const pk = m && m.pkg && HOST.packages.get(k);
         if (!(pk && pk.engine)) return t;
         if (!E || typeof E.assemble !== 'function') throw new Error('no engine.js to put ' + k + ' together');
+        // (the parts engine.js keeps apart that the text names, the globe's land, as HOST.loadLate takes them)
+        await Promise.all(HOST.mods.away(t).map(m => HOST.mods.load(m, true)));
+        HOST.mods.join();
         return E.assemble(t, E.parts, E.kit);
       };
       return (await Promise.all(keys.map(async k => {
@@ -23034,7 +23070,7 @@ if (runs('developer mode')) {
     const fs = await import('node:fs'), path = await import('node:path'), os = await import('node:os');
     const here = path.dirname(path.dirname((await import('node:url')).fileURLToPath(import.meta.url))), T = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-rel-'));
     try {
-      for (const f of ['index.html', 'shared.js', 'home.js', 'three.min.js', 'peerjs.min.js', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js', 'engine.js', 'sw.js', 'version.json', 'whatsnew.json']) fs.copyFileSync(path.join(here, f), path.join(T, f));
+      for (const f of ['index.html', 'shared.js', 'home.js', 'three.min.js', 'peerjs.min.js', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js', 'engine.js', 'globe-land.js', 'takes.js', 'sw.js', 'version.json', 'whatsnew.json']) fs.copyFileSync(path.join(here, f), path.join(T, f));
       fs.cpSync(path.join(here, 'stories'), path.join(T, 'stories'), { recursive: true });
       // (the story packages: their index and each story.json, not their files; release.mjs reads none of them since 4
       // December 2026, when version.json lost its packages block)
