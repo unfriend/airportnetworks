@@ -1702,13 +1702,24 @@ source width x height x 4) and deletes them after. `out`:
   "view": "fixed", "sec": 3, "settle": 2,
   "chapters": [ { "ch": 0, "n": 216, "calls": 61, "callsMax": 64, "tri": 412.3, "triMax": 415.0, "pts": 0, "lines": 51.5 } ],
   "explore": { "ch": null, "n": 216, "calls": 54, "...": "the same fields" },
-  "run": { "upKB": 20480, "progs": 14, "tex": 31, "geo": 120 } }
+  "run": { "upKB": 20480, "progs": 14, "tex": 31, "geo": 120, "warm": { "held": true, "done": 3, "of": 17 } } }
 ```
 
 `calls`, `tri` (thousands), `pts`, `lines` (thousands) are an eye's, means over the segment, `callsMax`, `triMax` the
 largest frame's; `run` (only when `chapters` is `'all'`): `upKB` from the step's start to its end, `progs` programs
 compiled meanwhile, `tex` and `geo` held at the end; `device` the report's model, lower case, non-letters as `-`. On a
 page `views` is 1.
+
+**The Stories cards' warming is held while a run counts (v313).** Since v271 the shell warms the closed Stories cards in
+the background (`warmTick`, `tools/home/home.src.js`: each of about 17 cards drawn and uploaded, about 1.2 MP each on a
+Quest, one step every few frames from 1.5 s after a story's first frame), and every run counted it: on the Quest 3, 20
+of 25 stories' uploads grew by 44 to 66 MB against v250, noise that hid a story's own growth under the 25 % threshold
+(found 7 December 2026 by a headless A/B by release, docs/headset-runs-2026-12-07.md part 13). So when `chapters` is
+`'all'` the step sets `HOST.home.warm` false where it was on, for the step only, and puts it back in its `finally` (never
+on where it was off). `run.warm` says so: `held` (true: this step held it; false: no `HOST.home` or the warming already
+off), `done` and `of` (cards warm and cards in all, from `HOST.home.state().warm` when the step began; null where
+unknown). `warm` is the record's only: `--write` copies `upKB` and `progs` alone. A baseline written before v313
+(`budgets/quest-3.json`, on v312) still holds the warming in its uploads: write the next `budget all` as the new baseline.
 
 **25.3 The baseline and the tool** (R). `tools/bench/budgets/<device>.json` (not served):
 

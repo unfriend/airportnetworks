@@ -572,6 +572,8 @@ async function abRound() {
 // run's row with uploads; a chapter list gives no run row; a page's views 1
 async function budgetRound() {
   const P = await sessionPage(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, 'budget');
+  // (v313) the Stories cards' warming held while the run counts: a watcher on the page sees HOST.home.warm false meanwhile
+  await P.p.evaluate(() => { window.__wOff = 0; window.__wT = setInterval(() => { if (HOST.home && HOST.home.warm === false) window.__wOff++; }, 100); });
   let r = bench(['budget', 'airports', '--sec', '1', '--settle', '0', '--hs', P.hs], { timeout: 900 });
   const rec = recOf(jobId(r)), o = stepOf(rec, 'budget') && stepOf(rec, 'budget').out;
   const nch = await P.p.evaluate(() => (HOST.curKey === 'airports' ? HOST.cur.peek('CH.length') : -1));
@@ -580,6 +582,10 @@ async function budgetRound() {
   ok(o && o.explore && o.explore.ch === null && o.explore.n > 0 && o.explore.calls > 0, 'the budget: explore\'s row (' + JSON.stringify(o && o.explore) + ')');
   ok(o && o.run && o.run.upKB > 0 && o.run.progs >= 0 && o.run.tex > 0 && o.run.geo > 0, 'the budget: the run\'s row, uploads above 0 (' + JSON.stringify(o && o.run) + ')');
   ok(/airports/.test(r.out) && /run/.test(r.out), 'the tool prints the table');
+  const hw = await P.p.evaluate(() => { clearInterval(window.__wT); return { home: !!HOST.home, warm: HOST.home ? HOST.home.warm : null, off: window.__wOff }; });
+  const W = o && o.run && o.run.warm;
+  ok(hw.home && W && W.held === true && hw.off > 0 && (W.of === null || W.of >= 0), 'the budget: the Stories cards\' warming held while the run counted (' + JSON.stringify({ page: hw, run: W }) + ')');
+  ok(hw.home && hw.warm === true, 'the budget: HOST.home.warm back on after the job (' + JSON.stringify(hw) + ')');
   const gl = await P.p.evaluate(() => { const g = HOST.renderer.getContext(); return ['texImage2D', 'bufferData', 'linkProgram'].filter(n => Object.prototype.hasOwnProperty.call(g, n)); });
   ok(gl.length === 0, 'the upload counter is gone from the context after the step (' + gl.join(', ') + ')');
   r = bench(['send', 'measure', 'sec=1', '--hs', P.hs, '--json']);

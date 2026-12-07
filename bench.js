@@ -1164,6 +1164,10 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const row = (ch, g, bw) => ({ ch, n: g ? g.n : 0, calls: g ? g.calls : null, callsMax: g ? g.callsMax : null, tri: g ? kOf(g.tri) : null, triMax: g ? kOf(g.triMax) : null, pts: g ? g.pts : null, lines: g ? kOf(g.lines) : null, settled: bw.settled });
     let views = null;
     const U = all ? upOn() : null;
+    // (v313) the shell's warming of the closed Stories cards (home.js, v271: about 1.2 MP a card on a Quest) was counted in
+    // every row: held while a run counts, put back after (only where this step held it), and said in run.warm
+    const hw = U ? G(() => HOST.home.state().warm, null) : null, held = !!(U && G(() => HOST.home.warm === true, false));
+    if (held) G(() => { HOST.home.warm = false; });
     // (a page at rest draws nothing, a built story's pageIdle: woken twice a second while the step runs, a fixed expression)
     const woke = HOST.session ? null : setInterval(() => G(() => HOST.cur.peek('typeof pageWake === "function" && pageWake()')), 500);
     try {
@@ -1188,8 +1192,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         if (g && g.views) views = g.views;
         out.explore = row(null, g, bw);
       }
-      if (U) { const M = G(() => HOST.renderer.info.memory, null) || {}; out.run = { upKB: Math.round(U.bytes / 1024), progs: U.links, tex: M.textures === undefined ? null : M.textures, geo: M.geometries === undefined ? null : M.geometries }; }
-    } finally { upOff(U); if (woke) clearInterval(woke); }
+      if (U) { const M = G(() => HOST.renderer.info.memory, null) || {}; out.run = { upKB: Math.round(U.bytes / 1024), progs: U.links, tex: M.textures === undefined ? null : M.textures, geo: M.geometries === undefined ? null : M.geometries,
+        warm: { held, done: hw && hw.done >= 0 ? hw.done : null, of: hw && hw.of >= 0 ? hw.of : null } }; }
+    } finally { upOff(U); if (woke) clearInterval(woke); if (held) G(() => { HOST.home.warm = true; }); }
     out.views = views || viewsNow();
     return out;
   }

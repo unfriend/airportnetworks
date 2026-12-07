@@ -18,3 +18,6 @@ the fair settings and the fixed view: a run on another device, eye size, scale, 
 
 The baseline is now `quest-3.json` on networks-v312 (7 December 2026, step 19: all 25 stories, the owner's Quest 3, fair settings, fixed view);
 the first was networks-v250 (30 November 2026; SPEC 30.2, step 3), which git history holds.
+The v312 baseline's uploads include the shell's warming of the Stories cards (v271, about 44 to 66 MB a story on the
+Quest 3); rows from v313 on do not (a budget run holds the warming, `run.warm`, SPEC 25.2): write the next full run as
+the baseline.
