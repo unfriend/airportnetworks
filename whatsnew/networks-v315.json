@@ -1,0 +1,16 @@
+{
+  "version": "networks-v315",
+  "date": "2026-12-07",
+  "new": [
+    "When the studio cannot read an item in a scene's layout.json, it now says which one and why (for example an id that is not six lowercase letters or digits), on the page, in the headset and in Upload's note.",
+    "The headset bench's meme plan now fits the bench's rules, so it can run."
+  ],
+  "test": [
+    "Headless: a layout with a bad id, a bad field, too many bad items, a group left with one item, or markup in an id is named correctly, and the markup shows as plain text."
+  ],
+  "untested": [
+    "How the longer warning line reads on a headset panel.",
+    "The meme plan's 90 steps on the Quest (queued after this release).",
+    "Nothing heard changed."
+  ]
+}
