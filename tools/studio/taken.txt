@@ -12,6 +12,7 @@ e2_scene _vd
 e2_scene resize
 e2_scene LV
 e2_scene DRAW
+e2_scene LABELD
 e2_scene NETD
 e3_story storyT
 e3_story narrT

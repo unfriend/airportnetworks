@@ -46,6 +46,21 @@ export const SIZE = 40;   // every layout's box, its longest side
 const NET_KINDS = new Set(['mention', 'series', 'origin']);
 const HUBS = new Set(['site', 'culture', 'subculture', 'event', 'person', 'origin']);
 export const NOW_YEAR = 2026, FROM_YEAR = 1990, LANES = 12;
+// config.json: wwiznet's preset (the size column) and the studio's hints (step 17; tools/nets/SPEC.md, "The studio's
+// hints"; the owner's decisions of 7 December 2026): the links' kind column, the main links mention, series and origin on
+// and family, tags and looks off (family, our choice: the site's own Related Entries and Sub-entries boxes, never a link a
+// page's writer made, the pairs series says already left out by build.mjs; 9,532 of its 11,659 links pair a parent's
+// other children with each other, so a large family draws a clique that says only "the same parent"), the looks
+// map (default) drawing only its looks links by itself and the tag map (tags) only its tag links (tags and looks are
+// layers, each its own map's links: the review of step 17), the hubs of kind_c (on, each kind a switch), net glides to
+// net_memes once its hubs are hidden (types stay: net_memes has them), the extra layer (set_c) off, the layouts' names
+// shown, the time layout's years (year_n along x) and lanes (origin across z), the legend of the colours (by year_n)
+export const CONFIG = { version: 1, lastUsedPreset: 'memes', presets: { memes: {
+  nodeSizeAttribute: 'views_log_n', edgeKindAttribute: 'kind', edgeKindsOff: ['family', 'tags', 'looks'], layoutEdgeKinds: { default: ['looks'], tags: ['tags'] },
+  nodeKindAttribute: 'kind_c', hubKinds: ['site', 'culture', 'subculture', 'event', 'person', 'origin', 'type'],
+  layoutWithoutHubs: { net: { layout: 'net_memes', without: [...HUBS] } }, nodeLayerAttribute: 'set_c', layersOff: ['extra'],
+  layerLabels: { main: 'main (pages read)', extra: 'extra (list only)' }, layoutLabels: { default: 'looks alike' },
+  timeAxes: { layout: 'time', x: 'year_n', z: 'origin' }, colorLegend: 'year_n' } } };
 export const MIN_UMAP = 20;   // (UMAP needs more rows than its 15 neighbours)
 
 // a seeded xorshift for each node and layout: the same spread every run
@@ -505,7 +520,7 @@ export function writeSet(out, tablesDir, R) {
     if (sb) st.replaced++; else st.linked++;
   };
   link(path.join(tablesDir, 'edges.tsv'), path.join(out, 'edges.tsv'));
-  fs.writeFileSync(path.join(out, 'config.json'), JSON.stringify({ version: 1, lastUsedPreset: 'memes', presets: { memes: { nodeSizeAttribute: 'views_log_n' } } }, null, 2) + '\n');
+  fs.writeFileSync(path.join(out, 'config.json'), JSON.stringify(CONFIG, null, 2) + '\n');
   // (build.mjs's "; no layout yet." no longer true: its sentence ended there)
   const desc = fs.readFileSync(path.join(tablesDir, 'data_description.txt'), 'utf8').trim().replace(/[;.]? no layout yet\.$/i, '.') +
     ` Layouts (tools/nets/memes/layouts.mjs): x y z, the pictures alike (looks, CLIP fingerprints by UMAP); net, the network of mentions, series and origins with its hubs; net_memes, the same without the hubs; tags, the tag map; time, the years across, the views up, the origins in lanes. Colour: the year; size: the views (log). set_c: main (pages read and the hubs they name), extra (the list's entries without a page).\n`;

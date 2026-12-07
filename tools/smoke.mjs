@@ -14415,6 +14415,94 @@ if (runs('studio datanet')) {
     bad(out);
   });
 
+  await step('studio datanet: step 17, the scene\'s own record without the step\'s fields on a version 1 pack (one kind, no hints, no step-17 rows); tables with link kinds and hints (packed in the page as version 2): the kinds as the hints start them (looks off), a layout\'s own kinds (ring: series alone, a selection the rest too), a kind switched on (the record names the kinds on; one Undo step), the hubs hidden one kind and all (their nodes and links gone; the default layout glides to flat, the one made without them), the extra layer off at first and on (nothing moves), the map\'s labels (a time layout\'s years and lanes, the legend) and off; locked, a kind still switches; editing off refuses; the pane\'s rows (layouts by their names); this device\'s names and sharp pictures in its storage, never the record; the record and layout.json read back the same', async () => {
+    const out = [], W2 = 'dnet02';
+    if (!await open(dp, '&edit')) { bad(['the datanet scene did not load']); return; }
+    // (the scene's own network: a record without step 17's fields on a pack without kinds (version 1, made before it): one
+    // kind, every link of it drawn as before, no hints, the pane without the step's rows)
+    const o1 = await S(dp, ID), r1 = await P(dp, `(() => { const it = STU.items.get(${J(ID)}), B = []; dnetBlocks(it, B, false, false); return { v: it.dn.P.head.v, show: !!it.dn.P.head.show, rows: B.filter(b => b.label).map(b => b.label.replace(/:.*/, '')) }; })()`);
+    if (o1.state !== 'ready' || o1.kinds !== null || !o1.stats || o1.stats.kinds.length !== 1 || !o1.stats.kinds[0].drawn || r1.v !== 1 || r1.show || ['kinds', 'hide', 'layers', 'marks'].some(k => k in o1.rec) || o1.marks || r1.rows.some(l => /^(Links of each kind|Hubs|Layers|Labels on the map)$/.test(l)))
+      out.push('an old record on a version 1 pack: ' + J({ state: o1.state, kinds: o1.kinds, sk: o1.stats && o1.stats.kinds, rec: o1.rec, marks: o1.marks, r1 }));
+    await P(dp, `(change(() => putItem('${W2}', 'w', norm('w', { name: 'Small', p: [2.2, 1.4, -2.2], q: [0, 0, 0, 1], w: 1.2, src: 'originals/small' }))), 0)`);
+    await dp.waitForFunction(() => HOST.cur.peek('(() => { const s = STUDIO.dnet("dnet02"); return s && ["ready", "failed", "convert"].includes(s.state); })()'), null, { timeout: 30000 }).catch(() => 0);
+    const s0 = await S(dp, W2);
+    const hints = s0.hints || {};
+    if (s0.state !== 'ready' || J(s0.kinds) !== J(['mention', 'series', 'looks']) || J(hints.kindsOff) !== J(['looks']) || J(hints.hubs) !== J(['cluster 0', 'cluster 1']) || J(hints.layers) !== J(['main', 'extra']) || J(hints.layersOff) !== J(['extra']) || !hints.time || hints.time.l !== 2 || hints.legend !== 'score_n')
+      out.push('packed with kinds and hints: ' + J({ state: s0.state, why: s0.why, kinds: s0.kinds, hints }));
+    // (what the page knows of the small tables: the clusters' and the layers' nodes, the links of each kind)
+    const T = await P(dp, `(() => { const P = STU.items.get('${W2}').dn.P, g = P.codes('group_c'), l = P.codes('set_c'), n = P.n; let c0 = 0, c01 = 0, ex = 0, ex01 = 0;
+      for (let i = 0; i < n; i++) { const c = g.names[g.of[i]], x = l.names[l.of[i]] === 'extra'; if (c === 'cluster 0') c0++; if (c === 'cluster 0' || c === 'cluster 1') { c01++; if (x) ex01++; } if (x) ex++; }
+      const k = [0, 0, 0]; for (let e = 0; e < P.m; e++) k[P.k[e]]++; return { n, c0, c01, ex, ex01, k, v: P.head.v }; })()`);
+    if (T.v !== 2 || !T.c0 || !T.ex) out.push('the small tables: ' + J(T));
+    const sh = s => s && s.show ? J([s.show.lay, s.show.on, s.show.sel, s.show.hiddenNodes]) : 'none';
+    if (sh(s0) !== J([0, [1, 1, 0], [1, 1, 0], T.ex]) || s0.stats.kinds[2].drawn !== 0 || !s0.stats.kinds[0].drawn) out.push('as the hints start it (looks off, the extra layer hidden): ' + sh(s0) + ' ' + J(s0.stats.kinds));
+    if (!(s0.marks > 0) || s0.stats.axes.n !== s0.marks) out.push('the map\'s labels: ' + J([s0.marks, s0.stats.axes]));
+    await P(dp, `(select('${W2}'), act('i:dnLay', 'ring'), 0)`);
+    await dp.waitForTimeout(1900);
+    const s1 = await S(dp, W2);
+    if (s1.rec.lay !== 'ring' || sh(s1) !== J([1, [0, 1, 0], [1, 1, 0], T.ex]) || s1.layout !== 1) out.push('ring draws series alone, a selection the others on too: ' + sh(s1) + ' ' + J(s1.rec));
+    await P(dp, '(undo(), 0)'); await dp.waitForTimeout(1900);
+    const s2 = await S(dp, W2);
+    if ('lay' in s2.rec || s2.layout !== 0) out.push('Undo of the layout: ' + J(s2.rec));
+    await P(dp, `(act('i:dnKind', 'looks'), 0)`);
+    const s3 = await S(dp, W2);
+    if (J(s3.rec.kinds) !== J(['mention', 'series', 'looks']) || sh(s3) !== J([0, [1, 1, 1], [1, 1, 1], T.ex]) || !s3.stats.kinds[2].drawn) out.push('looks switched on: ' + J(s3.rec) + ' ' + sh(s3));
+    await P(dp, '(undo(), 0)');
+    const s4 = await S(dp, W2);
+    if ('kinds' in s4.rec || sh(s4) !== sh(s0)) out.push('Undo of a kind: ' + J(s4.rec) + ' ' + sh(s4));
+    await P(dp, `(act('i:dnHub', 'cluster 0'), 0)`);
+    const s5 = await S(dp, W2);
+    if (J(s5.rec.hide) !== J(['cluster 0']) || s5.show.hiddenNodes !== T.c0 + T.ex - (await P(dp, `(() => { const P = STU.items.get('${W2}').dn.P, g = P.codes('group_c'), l = P.codes('set_c'); let b = 0; for (let i = 0; i < P.n; i++) if (g.names[g.of[i]] === 'cluster 0' && l.names[l.of[i]] === 'extra') b++; return b; })()`)) || s5.show.lay !== 0)
+      out.push('a hub kind hidden: ' + J(s5.rec) + ' ' + sh(s5));
+    await P(dp, `(act('i:dnHubs', 'off'), 0)`);
+    await dp.waitForTimeout(1900);
+    const s6 = await S(dp, W2);
+    if (J(s6.rec.hide) !== J(['cluster 0', 'cluster 1']) || s6.show.lay !== 2 || s6.show.base !== 0 || s6.layout !== 2 || s6.show.hiddenNodes !== T.c01 + T.ex - T.ex01) out.push('every hub kind hidden: the default glides to flat: ' + J(s6.rec) + ' ' + J(s6.show) + ' ' + s6.layout);
+    const pick = await P(dp, `(() => { const it = STU.items.get('${W2}'), P = it.dn.P, g = P.codes('group_c'); let bad = 0; for (let i = 0; i < P.n; i++) if ((g.names[g.of[i]] === 'cluster 0') !== it.dn.net.hidden(i) && g.names[g.of[i]] === 'cluster 0') bad++; return bad; })()`);
+    if (pick) out.push('cluster 0\'s nodes not hidden in NETD: ' + pick);
+    await P(dp, `(act('i:dnHubs', 'on'), 0)`); await dp.waitForTimeout(1900);
+    const s7 = await S(dp, W2);
+    if ('hide' in s7.rec || s7.layout !== 0) out.push('the hubs shown again: ' + J(s7.rec) + ' ' + s7.layout);
+    const at0 = await P(dp, `STUDIO.dnetNode('${W2}', 3).world`);
+    await P(dp, `(act('i:dnLayer', 'extra'), 0)`);
+    const s8 = await S(dp, W2), at1 = await P(dp, `STUDIO.dnetNode('${W2}', 3).world`);
+    if (J(s8.rec.layers) !== J(['main', 'extra']) || s8.show.hiddenNodes !== 0 || s8.stats.hidden !== 0 || J(at0) !== J(at1) || s8.stats.mode !== s7.stats.mode) out.push('the extra layer on, nothing moved: ' + J([s8.rec.layers, s8.show.hiddenNodes, at0, at1]));
+    await P(dp, `(act('i:dnLayer', 'extra'), 0)`);
+    const s9 = await S(dp, W2);
+    if ('layers' in s9.rec || s9.show.hiddenNodes !== T.ex) out.push('the extra layer off again (as the hints say: the field goes): ' + J(s9.rec));
+    await P(dp, `(act('i:dnLay', 'flat'), 0)`); await dp.waitForTimeout(1900);
+    const sa = await S(dp, W2);
+    await P(dp, `(act('i:dnMarks', 'off'), 0)`); await dp.waitForTimeout(100);
+    const sb = await S(dp, W2);
+    if (!(sa.stats.axes.shown > 1) || sb.rec.marks !== false || sb.stats.axes.shown !== 0) out.push('the time layout\'s labels, then off: ' + J([sa.stats.axes, sb.rec.marks, sb.stats.axes]));
+    await P(dp, `(act('i:dnMarks', 'on'), act('i:dnLay', 'default'), 0)`);
+    // (locked: a kind still switches; editing off: refused)
+    await P(dp, `(change(() => setRec('${W2}', { locked: true })), act('i:dnKind', 'mention'), 0)`);
+    const sc = await S(dp, W2);
+    if (J(sc.rec.kinds) !== J(['series'])) out.push('locked, a kind switched: ' + J(sc.rec));
+    await P(dp, `(setEdit(false), act('i:dnKind', 'looks'), act('i:dnHubs', 'off'), 0)`);
+    const sd = await S(dp, W2);
+    if (J(sd.rec.kinds) !== J(['series']) || 'hide' in sd.rec) out.push('editing off, an item\'s switch refused: ' + J(sd.rec));
+    // (the pane: editing off, only this device's row; editing on, every row, the layouts by their names)
+    const rows = await P(dp, `(() => { const it = STU.items.get('${W2}'), lab = dis => { const B = []; dnetBlocks(it, B, dis, dis); return B.filter(b => b.label).map(b => b.label.replace(/:.*/, '') + (b.row ? '=' + b.row.map(x => x.label).join('/') : '')); }; return { off: lab(true), on: lab(false) }; })()`);
+    const has = (l, re) => l.some(x => re.test(x));
+    if (!has(rows.off, /^Near you, on this device=Names$/) || has(rows.off, /^Links of each kind|^Hubs|^Layers/) || !has(rows.on, /^Layout=default\/round\/flat$/) || !has(rows.on, /^Links of each kind=mention\/series\/looks\/As the data says$/) || !has(rows.on, /^Hubs=cluster 0\/cluster 1\/All on\/All off$/) || !has(rows.on, /^Layers=main\/extra$/) || !has(rows.on, /^Labels on the map=/))
+      out.push('the pane\'s rows: ' + J(rows));
+    // (this device's: the names near the eye off and on again, kept in its storage; the record the same object)
+    const dv = await P(dp, `(() => { const it = STU.items.get('${W2}'), r0 = it.rec, k0 = JSON.stringify(HOST.cur.collab.state()['w.${W2}']); act('dnNearNames'); const a = [DN.dev.names, localStorage.getItem('studioDnetNames'), it.dn.net.stats().names.on, it.rec === r0, JSON.stringify(HOST.cur.collab.state()['w.${W2}']) === k0];
+      act('dnNearNames'); return a.concat([DN.dev.names, localStorage.getItem('studioDnetNames'), it.dn.net.stats().names.on]); })()`);
+    if (J(dv) !== J([false, '0', false, true, true, true, null, true])) out.push('this device\'s names switch: ' + J(dv));
+    // (the record with its step-17 fields: read again the same, in layout.json and the room)
+    const rr = await P(dp, `(() => { const C = v => Array.isArray(v) ? '[' + v.map(C) + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => k + ':' + C(v[k])) + '}' : JSON.stringify(v);
+      setEdit(true); change(() => setRec('${W2}', { locked: undefined, hide: ['cluster 1', 'nope'], layers: ['main', 'extra'], marks: false })); const r = STU.items.get('${W2}').rec;
+      const L = layoutOut(), back = readLayout(JSON.parse(JSON.stringify(L))).items.find(x => x.id === '${W2}');
+      const odd = norm('w', { p: [0, 1, 0], src: 'net', kinds: [5, '', 'a', 'a', 'x'.repeat(65)], hide: [], layers: 'main', marks: 0 });
+      return { r, again: C(norm('w', JSON.parse(JSON.stringify(r)))) === C(r), file: back && C(back.rec) === C(r), room: C(HOST.cur.collab.state()['w.${W2}']) === C(r), odd }; })()`);
+    if (!rr.again || !rr.file || !rr.room || J(rr.r.hide) !== J(['cluster 1', 'nope']) || rr.r.marks !== false || J(rr.odd.kinds) !== J(['a']) || 'hide' in rr.odd || 'layers' in rr.odd || 'marks' in rr.odd) out.push('the record: ' + J(rr));
+    await P(dp, `(change(() => removeItem('${W2}')), setEdit(false), 0)`);
+    bad(out);
+  });
+
   await step('studio datanet: editing: added from the Add pane (named after its folder, 1.4 m up, 2 m across, one Undo step, selected; its folder listed as a pack or tables), moved, sized, turned; locked it refuses moving, sizing, turning and deleting, its look still changes; Duplicate beside it (its width and 0.3 m), not locked; in a group turned about the group\'s pivot and duplicated with it, a fifth refused; Undo takes it all back', async () => {
     const out = [];
     if (!await open(dp, '&edit')) { bad(['the datanet scene did not load with &edit']); return; }
@@ -14452,7 +14540,7 @@ if (runs('studio datanet')) {
     bad(out);
   });
 
-  await step('studio datanet: a visitor (&visit) points at a node and selects it (its card shows), is offered no editing (no Add; the card\'s acts refused), and may clear the selection', async () => {
+  await step('studio datanet: a visitor (&visit) points at a node and selects it (its card shows), is offered no editing (no Add; the card\'s acts refused, step 17\'s kinds, hubs, layers, labels and layouts too), and may clear the selection', async () => {
     const out = [];
     if (!await open(dp, '&visit')) { bad(['the datanet scene did not load with &visit']); return; }
     await facing(dp);
@@ -14480,6 +14568,15 @@ if (runs('studio datanet')) {
     await P(dp, `(act('dnClear', ${J(ID)}), 0)`);
     const c = await S(dp);
     if (c.sel.n.length || c.card) out.push('a visitor\'s Clear: ' + J(c.sel));
+    // (step 17's switches refused too: a network with kinds, hubs and layers placed here as the room would place it, then
+    // a kind, the hubs, a layer, the map's labels and a layout pressed; the record and what is drawn unchanged)
+    await P(dp, `(change(() => putItem('dnet03', 'w', norm('w', { name: 'Small', p: [2.2, 1.4, -2.2], q: [0, 0, 0, 1], w: 1.2, src: 'originals/small' }))), 0)`);
+    await dp.waitForFunction(() => HOST.cur.peek('(() => { const s = STUDIO.dnet("dnet03"); return s && ["ready", "failed", "convert"].includes(s.state); })()'), null, { timeout: 30000 }).catch(() => 0);
+    const v0 = await S(dp, 'dnet03');
+    await P(dp, `(itemAct('dnKind', 'looks', 'dnet03'), itemAct('dnHubs', 'off', 'dnet03'), itemAct('dnLayer', 'extra', 'dnet03'), itemAct('dnMarks', 'off', 'dnet03'), itemAct('dnLay', 'ring', 'dnet03'), itemAct('dnKinds', '', 'dnet03'), 0)`);
+    const v1 = await S(dp, 'dnet03');
+    if (v0.state !== 'ready' || !v0.kinds || J(v1.rec) !== J(v0.rec) || J(v1.show) !== J(v0.show) || v1.layout !== v0.layout) out.push('a visitor switched a kind, the hubs, a layer, the labels or the layout: ' + J([v0.state, v0.rec, v1.rec, v0.show, v1.show]));
+    await P(dp, `(change(() => removeItem('dnet03')), 0)`);
     bad(out);
   });
   bad(derr, 'page');

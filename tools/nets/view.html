@@ -28,16 +28,16 @@
   const Q = new URLSearchParams(location.search), info = document.getElementById('info');
   const say = s => { info.textContent = s; };
   const V = window.__view = { frames: 0 };
-  const E = HOST.engine && HOST.engine.parts, need = [['e1_head', 'NETK'], ['e2_scene', 'DRAW'], ['e2_scene', 'NETD']];
-  if (!E || need.some(([a, n]) => !E[a] || !E[a][n])) { say('engine.js has no NETK, DRAW or NETD: run node tools/engine/pack.mjs'); V.ready = Promise.reject(new Error('no parts')); return; }
-  const { NETK, DRAW, NETD } = new Function('THREE', need.map(([a, n]) => E[a][n]).join('\n') + '\nreturn { NETK, DRAW, NETD };')(THREE);
-  V.NETK = NETK; V.DRAW = DRAW; V.NETD = NETD;
+  const E = HOST.engine && HOST.engine.parts, need = [['e1_head', 'NETK'], ['e2_scene', 'DRAW'], ['e2_scene', 'LABELD'], ['e2_scene', 'NETD']];
+  if (!E || need.some(([a, n]) => !E[a] || !E[a][n])) { say('engine.js has no NETK, DRAW, LABELD or NETD: run node tools/engine/pack.mjs'); V.ready = Promise.reject(new Error('no parts')); return; }
+  const { NETK, DRAW, LABELD, NETD } = new Function('THREE', need.map(([a, n]) => E[a][n]).join('\n') + '\nreturn { NETK, DRAW, LABELD, NETD };')(THREE);
+  V.NETK = NETK; V.DRAW = DRAW; V.NETD = NETD; V.LABELD = LABELD;
   const set = (Q.get('set') || '').replace(/\/?$/, '/'), canvas = document.getElementById('c');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.01, 100);
   scene.background = new THREE.Color(0x05070c);
-  V.renderer = renderer; V.camera = camera;
+  V.renderer = renderer; V.camera = camera; V.scene = scene;
   const resize = () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / Math.max(1, innerHeight); camera.updateProjectionMatrix(); };
   addEventListener('resize', resize); resize();
   const cam = (Q.get('cam') || '0,0.35,1.6').split(',').map(Number), spin = Q.get('spin') !== '0';
@@ -49,7 +49,8 @@
     V.P = P; V.loadMs = t2 - t1; V.fetchMs = t1 - t0;
     const pics = P.head.pics, pages = pics ? i => set + 'pages/page-' + String(i).padStart(2, '0') + '.bin' : null, t3 = performance.now();
     const net = V.net = NETD.make(P, { renderer, pages, basis: Q.get('basis') || '../../basis/', look: Q.get('look') || 'pictures',
-      layout: +(Q.get('layout') || 0), size: +(Q.get('size') || 1), links: Q.get('links') ? +Q.get('links') : undefined });
+      layout: +(Q.get('layout') || 0), size: +(Q.get('size') || 1), links: Q.get('links') ? +Q.get('links') : undefined,
+      names: Q.get('names') === '1' ? i => P.name(i) : null });
     V.makeMs = performance.now() - t3;
     scene.add(net.group);
     if (Q.get('sel')) V.sel = net.select(Q.get('sel').split(',').map(Number));

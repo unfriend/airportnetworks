@@ -1,8 +1,8 @@
 {
   "name": "puppet",
   "files": [
-    {"path":"rig.glb","bytes":60232,"at":1796603265225,"kind":"model"}
+    {"path":"rig.glb","bytes":60232,"at":1796650198314,"kind":"model"}
   ],
-  "layoutAt": 1796603265225,
+  "layoutAt": 1796650198314,
   "save": false
 }

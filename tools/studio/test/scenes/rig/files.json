@@ -1,12 +1,12 @@
 {
   "name": "rig",
   "files": [
-    {"path":"box.glb","bytes":3208,"at":1796603265213,"kind":"model"},
-    {"path":"dancer.glb","bytes":15120,"at":1796603265213,"kind":"model"},
-    {"path":"figure.fbx","bytes":4108,"at":1796603265213,"kind":"model"},
-    {"path":"figure.png","bytes":6272,"at":1796603265213,"kind":"image"},
-    {"path":"voice.wav","bytes":6444,"at":1796603265213,"kind":"audio"}
+    {"path":"box.glb","bytes":3208,"at":1796650198306,"kind":"model"},
+    {"path":"dancer.glb","bytes":15120,"at":1796650198306,"kind":"model"},
+    {"path":"figure.fbx","bytes":4108,"at":1796650198306,"kind":"model"},
+    {"path":"figure.png","bytes":6272,"at":1796650198306,"kind":"image"},
+    {"path":"voice.wav","bytes":6444,"at":1796650198306,"kind":"audio"}
   ],
-  "layoutAt": 1796603265213,
+  "layoutAt": 1796650198306,
   "save": false
 }

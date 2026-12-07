@@ -106,6 +106,19 @@ async function makeDatanet(dout) {
   fs.rmSync(dout, { recursive: true, force: true });
   const dset = await makeSet(path.join(dout, 'net'), { n: 2000, deg: 5, seed: 7, page: { w: 2048, h: 2048, px: 64 }, workers: 2, quiet: true });
   const small = genTables({ n: 300, deg: 4, seed: 8 });
+  // (step 17: the small tables' links in three kinds, a layer column and the studio's hints, so the smoke test switches the
+  // kinds, the hubs (two clusters), the layers (every fourth node extra, off at first) and reads the map's labels: packed
+  // in the page as version 2, the way the studio packs tables)
+  {
+    const er = small.edges.trim().split('\n'), nr = small.nodes.trim().split('\n'), K3 = ['mention', 'series', 'looks'];
+    small.edges = [er[0] + '\tkind', ...er.slice(1).map((r, k) => r + '\t' + K3[k % 3])].join('\n') + '\n';
+    small.nodes = [nr[0] + '\tset_c', ...nr.slice(1).map((r, k) => r + '\t' + (k % 4 === 3 ? 'extra' : 'main'))].join('\n') + '\n';
+    const C = JSON.parse(small.config);
+    Object.assign(C.presets[C.lastUsedPreset], { edgeKindAttribute: 'kind', edgeKindsOff: ['looks'], layoutEdgeKinds: { ring: ['series'] }, nodeKindAttribute: 'group_c', hubKinds: ['cluster 0', 'cluster 1'],
+      layoutWithoutHubs: { default: { layout: 'flat', without: ['cluster 0', 'cluster 1'] } }, nodeLayerAttribute: 'set_c', layersOff: ['extra'], layoutLabels: { ring: 'round' },
+      timeAxes: { layout: 'flat', x: 'score_n', z: 'group_c' }, colorLegend: 'score_n' });
+    small.config = JSON.stringify(C, null, 2) + '\n';
+  }
   fs.mkdirSync(path.join(dout, 'originals/small'), { recursive: true });
   for (const [f, k] of [['nodes.tsv', 'nodes'], ['edges.tsv', 'edges'], ['config.json', 'config']]) fs.writeFileSync(path.join(dout, 'originals/small', f), small[k]);
   fs.mkdirSync(path.join(dout, 'originals/small/img'), { recursive: true });

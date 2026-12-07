@@ -28,21 +28,30 @@ A story that takes `NETD` takes `NETK` (e1_head) and `DRAW` (e2_scene) with it. 
 
 ### NETK
 
-`NETK.LIMITS` `{ nets: 4, nodes: 100000, links: 1000000, layouts: 8 }` (below, "The limits"); `NETK.NONE` (0xffffffff: no
+`NETK.LIMITS` `{ nets: 4, nodes: 100000, links: 1000000, layouts: 8, kinds: 32 }` (below, "The limits"; `kinds`, step 17); `NETK.NONE` (0xffffffff: no
 picture). Tables: `tsv(text, edges)`, `tables(files, o)`, `write(T)`, `layouts(T, o)`, `f32(v)`. The graph (any `{ n, ro, rn,
 re }`, a loaded pack among them): `csr(n, e, m)`, `degree(G, i)`, `bfs(G, s, { max, par })`, `path(G, a, b)`,
 `components(G)`, `order(w, m)`, `keep(w, k, idx, m)` (links kept within a budget, for any story: the k strongest without
-sorting them all), `strongest(G, i, k, w)` (a node's), `top(G, k, w)` (the graph's), `selLinks(G, nodes, k, w)` (a
-selection's). Pictures: `slots(pos, n, has, { cols, rows })`. The pack: `pack(T, o)`, `load(bytes, { verify })`,
+sorting them all), `strongest(G, i, k, w)` (a node's), `top(G, k, w)` (the graph's), `selLinks(G, nodes, k, w, ok)` (a
+selection's; `ok(e)`, step 17, keeps only the links it says yes to). Pictures: `slots(pos, n, has, { cols, rows })`. The pack: `pack(T, o)`, `load(bytes, { verify })`,
 `hash(u8)`, `hashing(u8)` (the same hash a part at a time: `.step(words)` -> `''` while it goes on, then the hash),
 `verifier(bytes)` (a pack's fingerprint checked a part at a time: `.step(words)` -> `undefined`, then `true` or `false`;
-what is no pack at all `true` at once, left to `load`). Picking: `grid(pos, n, { leaf })` -> `{ near(x, y, z, r), ray(ox, oy, oz, dx, dy, dz, r), lo, hi, leaf, boxes,
-depth, bytes }` (a tree of boxes; below, "The pick grid").
+what is no pack at all `true` at once, left to `load`). Picking: `grid(pos, n, { leaf })` -> `{ near(x, y, z, r, skip), ray(ox, oy, oz, dx, dy, dz, r, skip), nearest(x, y, z, k, r, out, d2, skip), lo, hi, leaf, boxes,
+depth, bytes }` (a tree of boxes; below, "The pick grid"; step 17: `skip`, a byte a node, leaves out the nodes whose byte is
+set, and `nearest` puts the k nearest within r into `out`, nearest first, ties to the lower index, their squared distances
+into `d2`, and says how many: 11 us a query for k up to 64 on 100,000 nodes here).
 A loaded pack is a graph whose links and rows come strongest first (`sorted: true`): its `strongest` and `top` are slices.
+Step 17: a loaded pack's `kinds` (the links' kind names, or null: one kind) and `codes(field)` (a text field as codes:
+`{ names, of }`, each value once in the order the nodes first give it and each node's, read once and kept; null for no
+such field).
 
 ### DRAW
 
-`{ points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 20 }` (draws 18 until 7 December 2026: "The bundles"). Advice only: nothing
+`{ points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 23, sharp: 32, sharpPx: 256, names: 24 }`
+(draws 18 until 7 December 2026: "The bundles"; 20 until step 17, which adds the sharp pictures near the eye and two pages
+of labels; `sharp`, the sharp pictures kept on the chip at once, `sharpPx` their side, `names` the nodes near the eye named
+at once: guesses until the bench measures them, `tools/packages/DRAWING.md`; `sharp` 32, not 64, because they draw over
+their thumbnails and the meme set's near view already kept the Quest 3's GPU 96 to 97 % busy without them, bench job 20261207-125528-muzo). Advice only: nothing
 refuses a count. `NETD.make(P, { budget: { ... } })` overrides any field for that call; `net.over()` names what is past it
 (points, pictures, links drawn, draws). A story may set its own.
 
@@ -52,7 +61,13 @@ refuses a count. `NETD.make(P, { budget: { ... } })` overrides any field for tha
 1), `node` (`[least, most]` diameter in the group's units, `[0.006, 0.02]`; a node's `size` 0..1 between), `color` (nodes
 without one), `look` (`'pictures'`, `'discs'` or `'glow'`), `pages` (an array or a function `i ->` the page's address, an
 `ArrayBuffer` or a `Uint8Array`), `basis` (the transcoder's folder, `'basis/'`), `layout`, `links` (drawn, `DRAW.links`),
-`linkA` (0.08), `budget`, `order` (the first page's `renderOrder`), `name`.
+`linkA` (0.08), `budget`, `order` (the first page's `renderOrder`), `name`; step 17: `kindColors` (a `'#rrggbb'` a link
+kind, for the ribbons; else a palette of its own), `ribbon` (`[width, least pixels]`, `[0.004, 1.5]`: the width in the
+world's units, so metres in a headset), `sharp` (`{ get: i -> a Promise of node i's picture as a Blob, or null; n
+(DRAW.sharp), px (DRAW.sharpPx), min (48: the drawn pixels from which a near node asks for it), retry (10,000: ms after
+which one that could not be read is asked again) }`: only with the look
+`'pictures'`), `names` (`i ->` node i's name: the names near the eye, with `LABELD`), `labels` (`{ h, near }` in the group's
+units: a label's height, 0.012, and the distance past which it grows, 0.35).
 
 `net`: `group` (add it to a scene; `net.inner` inside it is the layout fitted, centred and scaled), `update(now, camera)`
 (each frame: the glide, the page order, at most one page handed to the chip, the hover mark), `layout(l, now, secs)`
@@ -63,7 +78,52 @@ every 100 ms), `hoverAt(i)` (the hover mark on node i, -1 none, from the caller'
 hands, N2), `stats()` (counts, draws, `held`: bytes of page levels not yet on the chip), `over()`, `mode()`
 (`'pictures'`, or `'discs'` where the chip takes no picture format or every page failed), `ready` (a promise: every page
 read or failed; the reading starts at the first `update`), `dispose()`, `layoutNow()`, `gliding()`, `at(i)` (a node's
-place in the draw order).
+place in the draw order). Step 17: `filter({ on, sel, hide })` (what is drawn: `on` a flag a link kind in `P.kinds`' order,
+null all; `sel` the kinds a selection's ribbons show, null as `on`; `hide` a byte a node whose nodes are hidden with their
+links, null none; the links drawn chosen again, the selection lit again, the sizes sent once -> the links drawn),
+`sharp(on)` and `names(on)` (per device), `axes(list)` (the caller's own labels: `[{ pic (words, `[bold, rest, style]` or a
+canvas), l (its layout, -1 any), p (`[x, y, z]` in that layout's units, or null: over its box at its front left) }]`, at most
+128, shown on their layout once it stands), `axesOn(on)`, `labelSize(h, near)`, `hidden(i)`, `kinds()`, `brief()` (for a
+signature read each frame: `{ loaded, failed, pages, mode, hidden, links, sharpFailed }`, one object kept and filled from
+fields, nothing walked or made; `stats()` walks and makes, for tests, the bench and `over()`); `stats()` adds
+`hidden` (counted once a `filter`), `kinds` (`[{ on, sel, drawn }]`), `near` (the nodes near the eye counted), `nearPx`
+(the largest of them drawn, in pixels) and `p11` (the projection's vertical scale the last query used: in the studio's
+headset `DN_XR_P11`, a guess the bench's `near` step compares with the eye's own), `sharp` (`{ on, n, px, want,
+resident, shown, asking, uploads, bytes, failed, atlas }`), `names` (`{ on, n, named, drawn }`), `axes` (`{ n, shown, drawn
+}`: `shown` those asked for on this layout, `drawn` those LABELD draws now) and `labels` (LABELD's).
+
+What step 17 draws (NETD, `tools/engine/e2_scene.js`):
+
+- **The links' kinds.** A pack with kinds (`P.k`) has each kind's links in its own list, strongest first (a counting
+  sort of the pack's order, made once). The links drawn (`links(k)`, `DRAW.links` by default) are shared among the kinds
+  switched on: each its even part, the kinds with fewest first, so what one kind lacks goes to the others; within a kind
+  the strongest; never a link with a hidden end. One draw, as before (its index buffer sent again only where it changed).
+- **Hidden nodes.** A hidden node's size is sent as -1, so its point is put out of the view in the vertex shader (no
+  discard); its links are not drawn, it is never picked or hovered (the grid's `skip`), and no selection's ribbon reaches
+  it (a selected node hidden since keeps its own).
+- **Ribbons.** A selection's links (at most `DRAW.sel`, of the kinds `sel` keeps) are flat bands facing the eye, one
+  instanced draw (a quad an instance: each end where it is and where it glides to, the kind's colour), at least
+  `ribbon[1]` pixels wide; they glide with their ends.
+- **Sharp pictures near the eye.** Every 0.2 s (and at once after a glide or a filter; never while gliding) the nodes
+  nearest the eye come from the pick grid (`nearest`: no walk of every node), 16 times as many as are named or sharp (512 nearest: about 0.1 ms here), those
+  within a cone the eye looks along kept (tan 1.3 / p11 of the projection: about 55 degrees in a headset, 31 on a page; the
+  nearest are often beside or behind the eye, and would take a name or a sharp picture nobody sees), each one's drawn pixels worked out as the
+  shaders do; the largest drawn (at least `sharp.min` px, at most `sharp.n`) ask the caller for their picture (at most 3
+  under way), which is cut to its middle square at `sharpPx` off the page's thread (`createImageBitmap`), its own smaller
+  levels made there too (each half the one before, down to 8 texels), and sent to its cell of an atlas of their own, each
+  level to the cell's place in that level (`copyTextureToTexture` at levels 0 to 5: about 350 KB; at most one picture a
+  frame; shown at once; the atlas made empty with its levels on the chip in a frame of its own, never made again: a whole
+  2,048 x 1,024 chain each time a picture came, up to 60 times a second while walking, was the review's finding; in
+  WebGL 2 `TEXTURE_MAX_LEVEL` 5, so the levels below 8 texels, never written, are never read). A browser that ignores the
+  resize gives a picture of another size: refused, as one that could not be read. A cell goes to the one wanted now from
+  the one least lately wanted; one drawn under `sharp.min` px shows the thumbnail (the shader hides it). One that could
+  not be read gives its place among the wanted to the next and is asked again after `sharp.retry` ms. One draw over the thumbnails, the same points (so their pixels are drawn twice). 32 of 256 px: an atlas of
+  2,048 x 1,024, about 11 MB with its levels (64: 2,048 x 2,048, 22 MB).
+- **Names and labels.** One LABELD batch (`page` 2,048 x 1,024): the names of the largest drawn nodes near the eye (at
+  most `DRAW.names`, from at least 16 px; a name keeps its place while its node stays among them) a little over each node,
+  and the caller's own labels (`axes`). None while gliding; placed again at its end. Each name place and each of the
+  caller's labels keeps the label number LABELD's `add` gave it, whichever was wanted first (the studio asks for its map's
+  labels before any name; `test.mjs` checks both orders).
 
 `P` is a loaded pack (`NETK.load`); NETD never fetches one. A pack fetched from elsewhere is loaded with `{ verify: true }`
 (`view.html` does; N2's item will). The pick's default ball is in the world, not in pixels: a far node drawn at 1 px is
@@ -76,11 +136,13 @@ How it draws (one eye; 100,000 nodes on 13 pages):
 | 13 | the picture pages, nearest first (each page's `renderOrder` from its nodes' middle, each frame) | `THREE.Points`, opaque, depth written, no `discard`; a page not yet read draws its nodes as discs |
 | 0 or 1 | the nodes without a picture | discs (or, with `look: 'discs'` or `'glow'`, every node in this one draw) |
 | 1 | the links, strongest first: the first `links` of the pack's | `LineSegments` indexed into the nodes' own positions (so they follow a glide), additive, no depth written |
-| 1 | the selection's links, at most `DRAW.sel` | the same, brighter |
+| 1 | the selection's links, at most `DRAW.sel` | ribbons (step 17): flat bands facing the eye in their kind's colour, one instanced draw |
 | 1 | the selection's neighbours | glow points indexed into the nodes' positions |
 | 1 | the selected nodes and the hover mark (16 at most) | glow points of their own |
+| 0 or 1 | the sharp pictures near the eye (step 17) | points over the thumbnails, from an atlas of their own |
+| 0 to 2 | the names near the eye and the caller's labels (step 17) | one LABELD batch, a draw a page |
 
-That is 18 with a selection and a hover, 15 without. Every node shares one set of attributes in draw order (`position`,
+That is 18 with a selection and a hover, 15 without; 21 with the sharp pictures and a page of labels (23 with two). Every node shares one set of attributes in draw order (`position`,
 `aTo`, `aCol`, `aSize`, `aPic`; 3.6 MB for 100,000), each draw a range or an index of them.
 
 Sizes: a node's diameter in pixels is its diameter (`o.node`, after the fit) through the model-view's own scale, the eye's
@@ -135,18 +197,22 @@ the bytes sit unaligned. The same tables give the same bytes.
 | Bytes | What |
 | --- | --- |
 | 0 to 3 | `NETP` (0x5054454e as a uint32) |
-| 4 to 7 | the format's version, uint32: 1 (`load` refuses a newer one in words) |
+| 4 to 7 | the format's version, uint32: 2 for a pack whose links carry kinds (step 17), else 1 (`load` reads both and refuses a newer one in words) |
 | 8 to 15 | the fingerprint, two uint32 (16 hex digits): `NETK.hash` of bytes 16 to the end |
 | 16 to 19 | J, the header's length in bytes, uint32 |
 | 20 to 20 + J | the header, JSON in UTF-8, padded with spaces so the arrays start 8-byte aligned (20 + J a multiple of 8) |
 | 20 + J on | the arrays, each where the header's `a` says (its offset from 20 + J, its length in items, its type), each 8-byte aligned |
 
-The header: `v` (1), `n` nodes, `m` links, `layouts` (`[{ name, lo, hi }]`: each layout's box, as stored), `fields` (the
+The header: `v` (1, or 2 with kinds), `n` nodes, `m` links, `layouts` (`[{ name, lo, hi }]`: each layout's box, as stored), `fields` (the
 text fields in the strings block: `id`, `name`, `image`, `url`, then every other text column), `cols` (every other node
 column: `{ name, a }` a number array, `{ name, f }` a text field), `weight` (the strength column, or null), `w` (its least
 and most finite strength, or null when there is none), `size` (the size column, or `degree`), `pics` (`{ w, h, px, per,
 pages }`, or null), `big` (`{ px, type, files }`, only where bundles were made: "The bundles" below), `skipped`, `dup`, `warn`
-(what reading and packing left out or read as empty), `a` (`{ <array>: [offset, length, 'f32' | 'u32' | 'u8'] }`).
+(what reading and packing left out or read as empty), `a` (`{ <array>: [offset, length, 'f32' | 'u32' | 'u8'] }`). Step 17,
+only where there are any: `kinds` (the links' kind names, 1 to 255, none twice, in the order the edges table first gives
+them; an empty cell the kind `-`; past `LIMITS.kinds` the commonest keep their names and the rest are one kind, `other`,
+said in `warn`) with `kind` (the edges' column they came from: config.json's preset's `edgeKindAttribute`, or `o.kind`),
+and `show` (the studio's hints, copied from the preset as they are: "The studio's hints" below).
 
 | Array | Type | Length | What |
 | --- | --- | --- | --- |
@@ -159,6 +225,7 @@ pages }`, or null), `big` (`{ px, type, files }`, only where bundles were made: 
 | `size` | f32 | n | each node's size, 0 to 1: the size column (config.json's preset's `nodeSizeAttribute`, or `o.size`) from its least to its most, else log(1 + degree) so |
 | `pic` | u32 | n | each node's thumbnail slot (`page * per + row * cols + col`), `NONE` for none; only with pictures |
 | `big` | u32 | n x 3 | each node's 512-pixel picture: its bundle, offset and length in bytes (`NONE`, 0, 0 for none); only with `big` (slice N2) |
+| `k` | u8 | m | each link's kind, an index into `kinds`, in `e`'s order (so each kind's links stay strongest first); only with `kinds` (step 17, version 2), written last so every other array lies where a pack without kinds has it |
 | `c0`, `c1` ... | f32 | n | the other number columns, as `cols` names them |
 | `so` | u32 | fields x n + 1 | where each string starts in `txt`: field f of node i is `txt[so[f n + i]]` to `txt[so[f n + i + 1]]` |
 | `txt` | u8 | | the strings, UTF-8, one block |
@@ -169,7 +236,11 @@ as one more word), each finished with murmur3's mix: a content check (a relay's 
 in, N2), not a defence. `load(.., { verify: true })` checks it first (11 to 35 ms for 24 MB here); a pack fetched from
 elsewhere is loaded with it, or checked first a part at a time (`verifier`, as the studio does: about 3 ms a frame) and
 then loaded without it. A change to the layout of the bytes raises the version; a new array or header field read
-only where present does not.
+only where present does not. Version 2 (step 17) is such a raise all the same, and only for a pack with kinds: a reader
+of version 1 would load one and draw every link as one kind, so it refuses it in words instead (*a newer network pack*);
+a pack without kinds stays version 1 with every array where it was, and one with neither kinds nor hints byte for byte as
+before (the test scene's, every pack made before; hints alone add the header's `show`), and every reader since step 17
+reads both (version 1: `kinds` null, one kind).
 
 `load` always checks what it reads, so a damaged or lying pack is refused in words (`a network pack with a damaged
 header (...)`, `... with damaged arrays (...)`, `... cut short`) and never sends the graph maths or NETD into a long loop:
@@ -177,8 +248,11 @@ the header is JSON with whole counts `n` and `m`, at least one layout with finit
 `pics` whose cells fill the page and no more pages than its nodes fill (`pages` at most `ceil(n / per)`: NETD keeps a
 count and an object a page); every array has a known type, a whole offset on its type's bytes and lies within the
 file, a name no member of the loaded network takes, and the length the counts say (`pos` layouts x n x 3, `col` 4 n,
-`e` 2 m, `w` m, `ro` n + 1, `size` and `pic` n, `so` fields x n + 1, `rn` and `re` `ro[n]`, each `c<k>` n); `pic` is there
-exactly when `pics` is; each column names its array or field. Then each array once (3 ms for 100,000 nodes and 300,000
+`e` 2 m, `w` m, `ro` n + 1, `size` and `pic` n, `so` fields x n + 1, `rn` and `re` `ro[n]`, each `c<k>` n, `k` m); `pic` is there
+exactly when `pics` is, `k` exactly when `kinds` is (1 to 255 strings of at most 200 characters, none twice) and every
+`k` names one of them, with `kind` (the column's name, at most 200 characters); `show`, when there, is an object of at most
+65,536 characters as JSON (`pack` leaves out larger hints and says so in `warn`), trusted no further: each hint is checked
+where it is used (the studio's `dnHints`); each column names its array or field. Then each array once (3 ms for 100,000 nodes and 300,000
 links here, 8 ms the first time): `ro` starts at 0 and only rises, every neighbour and link end names a node, every entry
 a link, `so` starts at 0, only rises and ends within `txt`, every slot lies on a page. An array the format does not know
 (a later writer's) is loaded as it is.
@@ -285,13 +359,16 @@ It is built in about three times the grid's time (9 ms), once a layout.
 | 8 named layouts | `NETK.LIMITS.layouts` | wwiznet's guide ("up to 8 named layouts") |
 | 20,000 links drawn by default, 60,000 at most | `DRAW.links`, `DRAW.linksMax` | the owner's starting limits; the cost is in pixels of blended lines, not in the count (seven questions, 2) |
 | 4,000 links of a selection | `DRAW.sel` | the plan (details doc, "Drawing") |
-| 20 draws an eye | `DRAW.draws` | the plan's 18 (13 pages, the nodes without a picture, the links, the selection's links, its glow, the mark), 20 since 7 December 2026: 15 pages for 30,000 nodes at 64 px |
+| 23 draws an eye | `DRAW.draws` | the plan's 18 (13 pages, the nodes without a picture, the links, the selection's links, its glow, the mark), 20 since 7 December 2026: 15 pages for 30,000 nodes at 64 px; 23 since step 17: the sharp pictures and two pages of labels (a guess) |
+| 32 sharp pictures at 256 px, 24 names | `DRAW.sharp`, `DRAW.sharpPx`, `DRAW.names` | step 17's guesses; 32 rather than 64 from bench job 20261207-125528-muzo (the meme set before step 17: the near view at GPU 96 to 97 %, the sharp pictures drawn over their thumbnails; `tools/packages/DRAWING.md`) |
 | 32 px thumbnails, 4,096 x 2,048 pages, 8,192 a page | the pack's `pics`, `NETK.slots` | the plan ("To agree" 4 and 5: 26 MB to download, 73 MB of headset memory for 100,000) |
 | 64 px thumbnails on 4,096 x 2,048 pages up to 30,000 nodes (2,048 a page), 32 px above | `NETK.pageFor`, `NETK.SHARP` | N2's brief (the owner's "up close"); the page's size the encoder's limit ("The bundles" above) |
 | 12,582,912 texels a page at most | `pages.mjs`, `ENC_MAX` | the shipped encoder's own limit ("The bundles" above) |
 | 256 MiB (268,435,456 bytes) a bundle, 16 MiB a picture | `NETK.bundles` | N2's brief |
 | level 3 the smallest drawn | NETD's `uLodMax` | the bleeding check above |
 | a hover pick every 100 ms at most | `net.hover` | the plan ("Picking"), as the screens do |
+| 32 link kinds kept by name (the rest one kind, `other`); 255 in the format | `NETK.LIMITS.kinds`; the `k` array's byte | step 17's brief: the meme set has 6, a format byte holds 255; 32 so a switch row stays readable (a guess) |
+| 16 layers at most for a layer switch; 32 values a list in a record | the studio's hints (`dnHints`), `DN_LIST` | step 17 (guesses: rows a card can hold) |
 
 The numbers the links drawn are kept in `DRAW` alone (what is drawn), the stored ones in `NETK.LIMITS` (what is kept), so
 none is written twice. Nothing refuses a count: `NETK.tables` and `NETK.pack` say what is over in their `warn` list (also
@@ -313,10 +390,11 @@ in the pack's header), `net.over()` what is past `DRAW`.
   repository: 50 MB and more.
 - `pages.mjs` - pages in Node: `encode`, `transcode` (to ETC1, BC1, ASTC or RGBA), `drawPage`, `tile`, `bleed`, `ENC`,
   `ENC_MAX`.
-- `gen.mjs --dataset <dir> [--n 600] [--deg 6] [--seed 1] [--no-layout] [--missing k] [--broken k] [--bad-links k]` - a
-  dataset as a person brings one to the converter (`makeDataset`): the wwiznet folder with each node's picture as a file
-  (`img/<id>.png`, four shapes, `photoPixels` gives each one's pixels), optionally without `x y z`, with pictures missing,
-  files that are no picture and links naming unknown ids.
+- `gen.mjs --dataset <dir> [--n 600] [--deg 6] [--seed 1] [--no-layout] [--missing k] [--broken k] [--bad-links k]
+  [--kinds]` - a dataset as a person brings one to the converter (`makeDataset`): the wwiznet folder with each node's
+  picture as a file (`img/<id>.png`, four shapes, `photoPixels` gives each one's pixels), optionally without `x y z`, with
+  pictures missing, files that are no picture and links naming unknown ids; `--kinds` gives the edges a `kind` column
+  (mention, series, looks in turn) and the preset hints (`edgeKindAttribute`, `edgeKindsOff`, `layoutLabels`).
 - `convert.mjs <wwiznet folder | ZIP> --out <dir> [--seed 1] [--webp] [--quality 0.85] [--workers N] [--plan] [--cache <dir>
   [--seconds N]]` - a dataset made a set in Node (below, N3; `convertPath`, `sourceFrom`, `describe`, `cached` for other
   tools); `--plan` only says what it would make. Files already in `--out` are replaced, none removed. `--cache` keeps each
@@ -380,7 +458,17 @@ holding no page's levels once they are on the chip, its pick through the fitted 
 within the budget, a layout at once and a glide (nothing picked or hovered while it glides; a hover mark gone with the
 new layout), a budget of the call's own, no transcoder (every page failed at once, one warning, discs), the first page
 read the nearest to the eye, the discs and glow looks in one draw. `--set <dir>` also checks a set `gen.mjs` wrote (its 4,096 x 2,048
-page 0, and all of it drawn in Chromium). Also `node tools/engine/pack.mjs --check` and `node tools/engine/all.mjs --check`
+page 0, and all of it drawn in Chromium). Step 17 adds: a pack with kinds (version 2, the kinds in the edges' order, `k` in
+`e`'s order, the hints copied, past `LIMITS.kinds` the rest one kind `other`, a damaged `k` or `kinds` refused, a pack
+without kinds byte for byte as before), `P.codes`, the grid's k nearest against brute force with and without a skip mask;
+in Chromium the links' shares among the kinds on (each kind's strongest first, two kinds off, the budget kept), hidden nodes
+neither drawn nor picked and their links gone, the selection's ribbons in the selection's kinds, the names near the eye
+(`DRAW.names` at most, one batch), the map's labels, and the sharp pictures (a NETD given a `sharp.get` from a canvas'
+pictures: asked, cut to their middle square, sent one a frame with their levels, the bytes those levels' exactly, no
+WebGL warning, shown in one draw, at most `n` on the chip, two that failed their first read asked again after `retry`,
+gone when switched off; dropping them as the eye moves away is not tested). The review's fix round adds: a pack whose
+kinds' column is missing or not words, and hints over 64 KB, refused; hints without kinds a version-1 pack with every
+array in place, and hints over 64 KB left out by `pack` with a warning. Also `node tools/engine/pack.mjs --check` and `node tools/engine/all.mjs --check`
 (every `main.js`, `home.js` and the studio unchanged).
 
 `node tools/nets/test-convert.mjs` (about a minute; `--time` about two more): the bundles laid as `NETK.bundles` lays
@@ -390,7 +478,9 @@ another seed another, linked nodes nearer), refusals, the rows past the limits; 
 files (no layout, 3 missing, 2 files that are no picture, 4 unknown links) converted by `convert.mjs` from its folder and
 a ZIP and in headless Chromium by the studio's module from the folder's files and the ZIP: every file the same byte for
 byte, the counts named, each thumbnail within RMS 14 (18 for the worst) of its picture's middle square, every bundle's
-picture read back at 512 px at most, Cancel. `tools/studio/test-ktx2.mjs` checks ETC1S from the page's worker against
+picture read back at 512 px at most, Cancel; since the review of step 17 the dataset has an edges' `kind` column and
+hints (`gen.mjs --kinds`): its pack is version 2 with its three kinds, each link's kind its row's, and the hints in
+the header. `tools/studio/test-ktx2.mjs` checks ETC1S from the page's worker against
 Node's, read back by the shipped transcoder. The smoke block `studio dnetconv` drives the Upload pane (below, and
 `docs/agents/testing.md`).
 
@@ -425,6 +515,80 @@ is the parts' first user. What it does with each:
   another range, or of another length, is refused. Without bundles (tables packed in the
   page) the image column's own file in the folder, when it is there and at most 32 MB.
 - **What it never does.** No layout is computed and no picture page is encoded in the studio (both on a laptop: N3).
+
+### Step 17: kinds, hubs, layers, layouts by name, sharp pictures, names, the map's labels
+
+The owner's decisions (7 December 2026, the meme set): the main links are *mention*, *series* and *origin*; tags and looks
+are layers; the looks map is the first view; hubs are on but can be filtered; the `set_c` extra layer is off by default;
+the time layout is in 3D. What the item does with a pack's kinds and hints (`e6zp_dnet.js`, `dnHints`, `dnShow`, `dnApply`):
+
+- **Its record** (`w.<id>` and `layout.json`'s `datanets`; every field optional, a field the hints already say left out):
+  `kinds` (the link kinds drawn, by name; an empty list: none), `hide` (the hub kinds hidden, by name), `layers` (the
+  layers on, by name; an empty list: none), `marks: false` (the map's labels hidden). Each is a list of at most 32 short
+  names (`DN_LIST`), names the pack lacks ignored when drawn. Each change is one Undo step, refused for a locked item's
+  move only as before (a locked item still switches a kind, as it still changes its look), and with editing off or with
+  `&visit` never offered and refused. These change the room's record shape, so `FORMAT` is `networks-67`.
+- **Per device, never in a record or the room:** *Sharp pictures* (NETD's `sharp`) and *Names* (NETD's `names`), each on
+  unless switched off on this device (`localStorage` `studioDnetPics`, `studioDnetNames` = `'0'`), on the card's row
+  *Near you, on this device*, shown with editing off too (a visitor's own choice). A headset's sharp pictures follow its
+  head; a page's its camera.
+- **The kinds drawn.** With the record naming none: the chosen layout's own kinds where the hints give them
+  (`layoutEdgeKinds`: the looks map shows only the looks links, the tag map only the tag links), with a selection's ribbons in the kinds that start on as
+  well, so a selected node's own links show; else every kind but those the hints start off (`edgeKindsOff`). With the
+  record naming them: those alone, drawn and in a selection alike. The `DRAW.links` drawn are shared among the kinds on,
+  each kind's strongest first (`NETD`'s `filter`), so switching a kind off gives its share to the rest.
+- **Hubs.** A switch a hub kind (`hubKinds` of `nodeKindAttribute`) and *All on*, *All off*. A hidden node is not drawn,
+  not picked and its links go too. When every kind a layout's `layoutWithoutHubs` names is hidden, the layout drawn is the
+  one made without them (the meme set: `net` glides to `net_memes` once the six hub kinds but `type` are hidden; the types stay in it), and back when one is shown again; the card says so.
+- **Layers.** A switch a layer (the values of `nodeLayerAttribute`, up to 16), those in `layersOff` off until switched on.
+  Switching one moves nothing: the layouts already place every layer.
+- **Layouts by name.** The layout row names each layout by `layoutLabels` (the meme set's default reads *looks alike*);
+  each change glides 1.5 s (`layout(l, now, 1.5)`), nothing picked meanwhile.
+- **The map's labels** (`marks`, a stage of its own, *labelling its map*, after the network is made): for the time layout
+  (`timeAxes`), a year tick at the median `x` of the nodes of each year (the first, the last and every fifth, none within
+  a tenth of the box of the one before, the last kept in place of the one before it), a lane's name beyond the box's left
+  edge at the median `z` of its nodes (the 24 commonest values with 5 nodes or more, a lane only where 40% of its nodes
+  lie within a 60th of the box of it, none within a twelfth of the box of another), and a colour legend over the box while the colours
+  follow `colorLegend` (up to 8 stretches of its column, in the colours as drawn). One `LABELD` batch with the names;
+  *Labels on the map: Shown / Hidden* on the card (the record's `marks`).
+- **Sharp pictures near the eye** (NETD's `sharp`): the item hands NETD `get(i)`, one byte-range request into the
+  node's bundle (`dnBigBlob`, the card's own path); NETD takes the nearest nodes from its pick grid, decodes them with
+  `createImageBitmap` at `DRAW.sharpPx` with its smaller levels, copies one into its atlas a frame (`copyTextureToTexture`,
+  each level to its place; the atlas's levels never made again), at most `DRAW.sharp` resident, dropped as you move away,
+  one that could not be read asked again after 10 s. The eye's projection on a page is the camera's; in a
+  headset `DN_XR_P11` (0.9, a guess for a Quest 3's eye; three.js r128's eye cameras are not read in a frame hook).
+- **Names near the eye** (NETD's `names`): up to `DRAW.names` of the nearest nodes' names, `DN_LABEL_H` (1.2 cm) high up to
+  `DN_LABEL_NEAR` (0.35 m), growing past it so they stay about 2 degrees high (NETD's own defaults).
+- **Ribbons.** The selected node's links as flat ribbons facing the eye, in their kind's colour (`edgeKindColors`, else the
+  card's palette), one instanced draw.
+- **The bench.** `STUDIO.dnetBench(op, k, id)` (ops `kind`, `kinds`, `hubs`, `layers`, `lay`, `marks`, `pics`, `names`,
+  `reset`) for `bench/probes/datanet.js`'s `set` (a fixed list of steps, no text a job sends is run) and `near` (the sharp
+  pictures settled, the names, labels and draws); `bench/plans/memes.json` runs each kind alone, the layouts' glides, the
+  hubs off and on, the extra layer, the time layout's labels, and the near steps (sharp pictures and names off and on).
+
+## The studio's hints
+
+The studio reads these from config.json's `preset` (copied into the pack's header `show` as they are; a table packed in
+the page reads them the same way). Each is optional; a hint that names a kind, a column, a layout or a value the pack lacks
+is ignored. Not wwiznet's: wwiznet ignores keys it does not know.
+
+| Key | What |
+| --- | --- |
+| `edgeKindsOff` | link kinds that start off (the meme set: `family`, `tags`, `looks`) |
+| `layoutEdgeKinds` | `{ <layout>: [kinds] }`: a layout's own kinds, drawn while it is chosen and the record names none (the meme set: `default` shows `looks`, `tags` shows `tags`) |
+| `edgeKindColors` | `{ <kind>: '#rrggbb' }`; else the card's palette in kind order |
+| `nodeKindAttribute` | the text column whose values are hub kinds (the meme set: `kind_c`) |
+| `hubKinds` | the values of that column that get a switch each (the meme set: site, culture, subculture, event, person, origin, type) |
+| `layoutWithoutHubs` | `{ <layout>: { layout, without: [hub kinds] } }`: once every kind in `without` is hidden, `layout` is drawn instead |
+| `nodeLayerAttribute` | the text column whose values are layers (up to 16; the meme set: `set_c`) |
+| `layersOff` | layers that start off (the meme set: `extra`) |
+| `layerLabels` | `{ <value>: 'words' }` for the layer switches |
+| `layoutLabels` | `{ <layout>: 'words' }` for the layout row (the meme set: `default` is *looks alike*) |
+| `timeAxes` | `{ layout, x, z }`: the layout whose years (`x`, a number column) and lanes (`z`, a text column) get labels |
+| `colorLegend` | the number column a legend is drawn for while the colours follow it |
+
+The meme set's are written by `tools/nets/memes/layouts.mjs` (`CONFIG`); the test scene's small tables have their own
+(`tools/studio/test/make.mjs`).
 
 ## The conversion (slice N3)
 
@@ -1123,3 +1287,10 @@ the session's proxy with the password as its network secret, `NODE_USE_ENV_PROXY
 the proxy may meet a size or time limit, so `push.mjs --dry` first), the studio's Upload pane converting this set on a
 laptop (the same conversion, run here in Node only), the time and memory on a laptop, and how the five maps read in 3D
 (seen here only in seven pictures). The dropped tags wait for the owner (the type list is decided: part 3).
+
+Step 17, only a headset shows: the frame time with the sharp pictures (32 resident at 256 px, one upload a frame), the
+names and the ribbons on top of 34,967 picture points (the budget's 23 draws an eye, a guess); whether 32 sharp pictures
+are enough near you and 256 px sharp enough; the eye's projection guess (`DN_XR_P11`, 0.9) choosing the right nodes at the
+view's edge; the 1.5 s glides between the five layouts and to `net_memes` with the hubs off; how the names (1.2 cm up to 0.35 m)
+and the time layout's years, lanes and legend read in 3D; the selected node's ribbons in a headset's eyes. Every one of
+these is in `bench/plans/memes.json` (not run from here: no bench command in this step).

@@ -3,31 +3,31 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (14.4 KB)
 - 170: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (25.6 KB)
-- 397: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 437: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
-- 509: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 531: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 579: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 602: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 649: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 679: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 727: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 791: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
-- 870: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
-- 974: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 1060: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1143: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1212: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1262: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1316: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
-- 1390: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1444: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1471: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1544: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
-- 1584: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1637: A free head (v280 to v282) (3.8 KB)
-- 1674: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.7 KB)
-- 1915: From CLAUDE.md (6.4 KB)
+- 398: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 438: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
+- 510: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 532: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 580: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 603: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 650: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 680: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 728: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 792: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
+- 871: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
+- 975: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 1061: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1144: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1213: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1263: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1317: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
+- 1391: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1445: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1472: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1545: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
+- 1585: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1638: A free head (v280 to v282) (3.8 KB)
+- 1675: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.7 KB)
+- 1916: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -277,7 +277,8 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   within a budget for any story), the storage limits (`NETK.LIMITS`: 4 networks a scene, 100,000 nodes, 1,000,000
   links) and the pick grid (a tree of boxes: a ray or a point to the nearest node in about 10 us on 100,000, a crowded
   core too). `DRAW` (`e2_scene.js`) is the drawing budget any story reads and any call overrides (100,000 points
-  and pictures, 20,000 links drawn, 60,000 at most, 4,000 of a selection, 20 draws an eye): advice, nothing refuses.
+  and pictures, 20,000 links drawn, 60,000 at most, 4,000 of a selection, 23 draws an eye, 32 sharp pictures of 256 px and
+  24 names near the eye since step 17): advice, nothing refuses.
   `NETD` (`e2_scene.js`) draws a pack: thumbnails on 4,096 x 2,048 KTX2 ETC1S pages (`NETK.pageFor`: 2,048 of 64 px up to
   30,000 nodes, else 8,192 of 32 px; opaque points, nearest page
   first; discs on a chip without ETC, ASTC or BC1), discs or glow, the links additive in one draw, a selection's in a

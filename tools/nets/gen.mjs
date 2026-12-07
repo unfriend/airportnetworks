@@ -1,7 +1,9 @@
 // node tools/nets/gen.mjs --out <dir> [--n 100000] [--deg 6] [--seed 1] [--no-pages] [--no-big] [--px 64|32] [--page 4096x2048]
 //                         [--workers 3] [--quality 128] [--busy] [--bleed]
 // node tools/nets/gen.mjs --dataset <dir> [--n 600] [--deg 6] [--seed 1] [--no-layout] [--missing k] [--broken k] [--bad-links k]
-//   (a dataset for the converter: the wwiznet folder and each node's picture as a file, img/<id>.png; makeDataset below)
+//                         [--kinds]
+//   (a dataset for the converter: the wwiznet folder and each node's picture as a file, img/<id>.png; makeDataset below;
+//   --kinds: its links in three kinds with the studio's hints, step 17)
 // A seeded test network (tools/nets/SPEC.md, "The test set"): a wwiznet folder of n nodes in clusters, three layouts
 // (default, ring, flat), links mostly within a cluster with skewed weights, config.json (version 1) and
 // data_description.txt; each node's 512-pixel picture (its tile drawn large, a PNG) in bundles (big/big-00.bin ..., at most
@@ -95,9 +97,17 @@ export function makeDataset(dir, o = {}) {
   fs.mkdirSync(path.join(dir, 'img'), { recursive: true });
   let nodes = G.nodes;
   if (o.layout === false) nodes = nodes.split('\n').map(l => (l ? l.split('\t').filter((_, c) => c < 3 || c > 11).join('\t') : l)).join('\n');
-  let edges = G.edges;
-  for (let k = 0; k < (o.badLinks || 0); k++) edges += `n${String(k).padStart(6, '0')}\tnobody-${k}\t0.5\n`;
-  for (const [f, t] of [['nodes.tsv', nodes], ['edges.tsv', edges], ['config.json', G.config], ['data_description.txt', G.description]]) fs.writeFileSync(path.join(dir, f), t);
+  let edges = G.edges, config = G.config;
+  // (o.kinds, step 17: a kind column on the links, mention, series and looks in turn, named by the preset with a hint, so
+  // a conversion carries the kinds and the hints into a version 2 pack)
+  const K3 = ['mention', 'series', 'looks'];
+  if (o.kinds) {
+    const er = edges.trim().split('\n');
+    edges = [er[0] + '\tkind', ...er.slice(1).map((r, k) => r + '\t' + K3[k % 3])].join('\n') + '\n';
+    const C = JSON.parse(config); Object.assign(C.presets[C.lastUsedPreset], { edgeKindAttribute: 'kind', edgeKindsOff: ['looks'], layoutLabels: { default: 'clusters' } }); config = JSON.stringify(C, null, 2) + '\n';
+  }
+  for (let k = 0; k < (o.badLinks || 0); k++) edges += `n${String(k).padStart(6, '0')}\tnobody-${k}\t0.5${o.kinds ? '\tmention' : ''}\n`;
+  for (const [f, t] of [['nodes.tsv', nodes], ['edges.tsv', edges], ['config.json', config], ['data_description.txt', G.description]]) fs.writeFileSync(path.join(dir, f), t);
   const pick = k => { const s = new Set(); while (s.size < Math.min(k, n)) s.add(Math.floor(R() * n)); return [...s].sort((a, b) => a - b); };
   const missing = pick(o.missing || 0), broken = pick((o.missing || 0) + (o.broken || 0)).filter(i => !missing.includes(i)).slice(0, o.broken || 0);
   const ids = Array.from({ length: n }, (_, i) => 'n' + String(i).padStart(6, '0')), shapes = [];
@@ -180,7 +190,7 @@ if (isMainThread && process.argv[1] && path.resolve(process.argv[1]) === SELF) {
   const A = process.argv.slice(2), arg = (k, d) => { const i = A.indexOf(k); return i >= 0 ? A[i + 1] : d; };
   if (arg('--dataset')) {
     // (a dataset with picture files, for the converter: makeDataset)
-    const r = makeDataset(arg('--dataset'), { n: +arg('--n', 600), deg: +arg('--deg', 6), seed: +arg('--seed', 1), layout: !A.includes('--no-layout'), missing: +arg('--missing', 0), broken: +arg('--broken', 0), badLinks: +arg('--bad-links', 0) });
+    const r = makeDataset(arg('--dataset'), { n: +arg('--n', 600), deg: +arg('--deg', 6), seed: +arg('--seed', 1), layout: !A.includes('--no-layout'), missing: +arg('--missing', 0), broken: +arg('--broken', 0), badLinks: +arg('--bad-links', 0), kinds: A.includes('--kinds') });
     console.log(`a dataset of ${r.n} nodes with picture files in ${r.dir}${r.missing.length ? `, ${r.missing.length} missing` : ''}${r.broken.length ? `, ${r.broken.length} no picture` : ''}`);
     process.exit(0);
   }

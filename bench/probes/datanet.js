@@ -9,10 +9,34 @@
 //   view whose own ray finds it first, held there (the hand's pick, every 100 ms), its name read over it, then the
 //   trigger: the node selected (the room's wr on a page in no room: this device's), its links lit and its card;
 // - 'clear': the selection let go as a person does it (the same node alone pressed again), else through Clear the
-//   selection (DN_ACT, the pane's own act), so nothing of the job stays.
-// Read-only otherwise: every expression is fixed here (no job text is evaluated); the card's link is never pressed.
+//   selection (DN_ACT, the pane's own act), so nothing of the job stays;
+// - 'set' (step 17): one of the network's switches as a press makes it (STUDIO.dnetBench: an edit an Undo step, nothing
+//   saved on the bench), args.set and args.k: 'kind' (only the pack's kind k on; -1: as the data says), 'kinds' (every
+//   kind on), 'hubs' (k 0 every hub kind hidden, 1 shown), 'layers' (k 1 every layer on, 0 as the data says), 'lay'
+//   (layout k: it glides 1.5 s, so a measure step right after it measures the glide), 'marks' (the map's labels, k 0 or
+//   1), 'pics' and 'names' (this device's sharp pictures and names near the eye, k 0 or 1), 'reset' (as the data says,
+//   the first layout, this device's switches on); says what is drawn after three frames (the kinds on and their links,
+//   the hidden nodes, the layout, gliding or not, the draws);
+// - 'near' (step 17): waits (args.wait s, default 20) until the sharp pictures near the eye stop changing (none asked
+//   for or under way, the same shown for 1 s), and says them (wanted, on the chip, shown, sent, failed, the atlas's
+//   bytes), the names near the eye and the labels, the draws and the budgets it is over, and the eye's projection: the
+//   vertical scale the near query used (p11.used: in a headset the studio's guess DN_XR_P11, p11.guess) beside the eye's
+//   own (p11.eye, read from the shell's eye camera's projection matrix: a read of a matrix, no pose asked), and the
+//   largest near node's drawn pixels (nearPx);
+// - 'flip' (the review of step 17): one switch flipped every args.every s (2) while args.sec s (8) are measured, so each
+//   switch's frame lies inside the stretch and its longest frame (seg.max) shows the switch's hitch (NETD's filter walks
+//   every node, the links are chosen again, the selection lit again; hubs in the net layout also glide): args.set 'hubs'
+//   (every hub kind hidden, then shown), 'layers' (every layer on, then as the data says), 'kinds' (every kind, then as
+//   the data says), 'marks', 'pics' or 'names' (off, then on); left as it was;
+// - 'walk' (the review of step 17): the head moved through the network while args.sec s (10) are measured: from where
+//   the job's view put it, args.m metres (1.5) straight ahead and back again, args.per s (3) each way, a step every
+//   args.step s (0.1), through the shell's own bench offset (HOST.xr.benchShift: the story sees a head that moves; the
+//   segment's view.moved says how far), so the sharp pictures and the names near the eye change all the time (fetches,
+//   decodes, uploads, names painted); then the head back where it was, and what is near said as 'near' says it.
+// Read-only otherwise: every expression is fixed here (no job text is evaluated: 'set' picks one of a list made here);
+// the card's link is never pressed.
 HOST.bench.probe('datanet', async (api, args) => {
-  const A = args && typeof args === 'object' ? args : {}, what = ['load', 'select', 'clear'].includes(A.do) ? A.do : 'load';
+  const A = args && typeof args === 'object' ? args : {}, what = ['load', 'select', 'clear', 'set', 'near', 'flip', 'walk'].includes(A.do) ? A.do : 'load';
   const STATE = "(() => { const it = DN.list[0]; if (!it) return null; const s = STUDIO.dnet(it.id); return { id: it.id, name: String(it.rec.name || ''), src: String(it.rec.src || ''), look: it.rec.look || 'pictures', state: s.state, why: s.why, n: s.n, m: s.m, layouts: s.layouts, stats: s.stats, over: s.over, usable: s.usable, sel: s.sel ? s.sel.n : [], card: s.card, picture: s.picture, hov: s.hov, tip: s.tip, stages: s.stages, pagesMB: s.pagesMB }; })()";
   // (the node to aim at: the selected one for a clear, else the one nearest the view's middle; its ray from where the
   // pretend hand stands (0.25 m right, 0.3 m down, 0.2 m ahead of the head, as the bench's presets) must find it first)
@@ -27,6 +51,16 @@ HOST.bench.probe('datanet', async (api, args) => {
     + " return best ? Object.assign(best, { tried }) : { none: true, tried }; })()";
   const S = () => api.peek(STATE);
   const r2 = v => Math.round(v * 100) / 100;
+  // (step 17: the fixed steps 'set' may take, each a fixed expression; and what is drawn after one)
+  const SETS = { kinds: "STUDIO.dnetBench('kinds', 0)", reset: "STUDIO.dnetBench('reset', 0)" };
+  for (let k = -1; k < 32; k++) SETS['kind' + k] = "STUDIO.dnetBench('kind', " + k + ')';
+  for (let k = 0; k < 8; k++) SETS['lay' + k] = "STUDIO.dnetBench('lay', " + k + ')';
+  for (const op of ['hubs', 'layers', 'marks', 'pics', 'names']) for (const k of [0, 1]) SETS[op + k] = "STUDIO.dnetBench('" + op + "', " + k + ')';
+  const DRAWN = "(() => { const it = DN.list[0], net = it && it.dn && it.dn.net; if (!net) return null; const s = net.stats(); return { gliding: net.gliding(), layout: net.layoutNow(), links: s.links, kinds: s.kinds, hidden: s.hidden, draws: s.draws, sel: s.sel, lit: s.lit, near: s.near, nearPx: s.nearPx, p11: s.p11, guess: DN_XR_P11, sharp: s.sharp, names: s.names, axes: s.axes, labels: s.labels, over: net.over() }; })()";
+  // (the eye's own projection, its vertical scale: the first eye camera the shell locked (HOST.xrEyes, the ArrayCamera
+  // left out), its matrix read and nothing asked of it; null on a page)
+  const eyeP11 = () => { try { const E = HOST.xrEyes ? [...HOST.xrEyes].filter(c => c && !c.isArrayCamera && c.projectionMatrix) : []; return E.length ? Math.round(E[0].projectionMatrix.elements[5] * 1000) / 1000 : null; } catch (e) { return null; } };
+  const nearOut = d => d && { near: d.near, nearPx: d.nearPx, p11: { used: d.p11, guess: d.guess, eye: eyeP11() }, sharp: d.sharp, names: d.names, axes: d.axes, labels: d.labels, draws: d.draws, over: d.over };
   let s = S();
   if (!s) return { story: api.story(), why: 'no data network in this scene' };
   if (what === 'load') {
@@ -42,6 +76,62 @@ HOST.bench.probe('datanet', async (api, args) => {
     const R = api.renderer();
     if (R) out.renderer = R.info;
     return out;
+  }
+  if (what === 'set') {
+    const key = String(A.set || '') + (A.set === 'kinds' || A.set === 'reset' ? '' : String(Number.isInteger(+A.k) ? +A.k : 0));
+    if (!Object.prototype.hasOwnProperty.call(SETS, key)) throw new Error('no such step: ' + key.slice(0, 40));
+    const r = api.peek(SETS[key]);
+    if (!r) throw new Error('the network is not ready (state ' + s.state + ')');
+    await api.frames(3);
+    const d = api.peek(DRAWN);
+    return { story: api.story(), item: s.id, set: key, kinds: r.kinds, show: r.show, rec: { lay: r.rec.lay || null, kinds: r.rec.kinds || null, hide: r.rec.hide || null, layers: r.rec.layers || null, marks: r.rec.marks !== false }, dev: r.dev, marks: r.marks,
+      drawn: d && { gliding: d.gliding, layout: s.layouts[d.layout], links: d.links, kinds: d.kinds.map((x, q) => (r.kinds ? r.kinds[q] : 'all') + ' ' + (x.on ? x.drawn : 'off')), hidden: d.hidden, draws: d.draws, axes: d.axes, over: d.over } };
+  }
+  if (what === 'near') {
+    const sec = Math.min(120, Math.max(2, +A.wait || 20)), t0 = performance.now();
+    let last = '', since = performance.now(), late = '';
+    try {
+      await api.until(() => {
+        const d = api.peek(DRAWN);
+        if (!d) return false;
+        const k = [d.sharp.want, d.sharp.asking, d.sharp.shown, d.sharp.resident].join();
+        if (k !== last) { last = k; since = performance.now(); }
+        return !d.sharp.on || (d.sharp.asking === 0 && performance.now() - since >= 1000);
+      }, sec * 1000);
+    } catch (e) { late = 'still changing after ' + sec + ' s'; }
+    return Object.assign({ story: api.story(), item: s.id, ms: Math.round(performance.now() - t0), late }, nearOut(api.peek(DRAWN)));
+  }
+  if (what === 'flip') {
+    const FLIPS = { hubs: ['hubs0', 'hubs1'], layers: ['layers1', 'layers0'], kinds: ['kinds', 'kind-1'], marks: ['marks0', 'marks1'], pics: ['pics0', 'pics1'], names: ['names0', 'names1'] };
+    const key = Object.prototype.hasOwnProperty.call(FLIPS, A.set) ? A.set : 'hubs', pair = FLIPS[key];
+    const sec = Math.min(60, Math.max(2, +A.sec || 8)), every = Math.min(10, Math.max(0.5, +A.every || 2));
+    if (!api.peek(SETS[pair[1]])) throw new Error('the network is not ready (state ' + s.state + ')');   // (from where it is put back)
+    await api.frames(3);
+    const seg = api.measure(sec), t0 = performance.now();
+    let n = 0;
+    try {
+      while (performance.now() - t0 < (sec - every / 2) * 1000) { api.peek(SETS[pair[n % 2]]); n++; await api.wait(every * 1000); }
+    } finally { if (n % 2) api.peek(SETS[pair[1]]); }
+    const g = await seg;
+    return { story: api.story(), item: s.id, set: key, flips: n, every, seg: g };
+  }
+  if (what === 'walk') {
+    const X = typeof HOST !== 'undefined' && HOST.xr;
+    if (!X || !X.benchShift || !X.benchShiftOf || !api.session()) throw new Error('the head can be moved only in a headset session with the bench\'s fixed view');
+    const was = X.benchShiftOf(), v0 = was || { x: 0, y: 0, z: 0 };
+    const sec = Math.min(60, Math.max(2, +A.sec || 10)), m = Math.min(4, Math.max(0.2, +A.m || 1.5)), per = Math.min(20, Math.max(0.5, +A.per || 3)), dt = Math.min(1, Math.max(0.05, +A.step || 0.1));
+    const q = v0.q || [0, 0, 0, 1], fw = [-2 * (q[0] * q[2] + q[3] * q[1]), -2 * (q[1] * q[2] - q[3] * q[0]), -(1 - 2 * (q[0] * q[0] + q[1] * q[1]))];   // (the shift's own -z: where its head looks)
+    let done = false, k = 0;
+    const seg = api.measure(sec).finally(() => { done = true; }), t0 = performance.now();
+    try {
+      while (!done && performance.now() - t0 < (sec + 60) * 1000) {
+        const t = ((performance.now() - t0) / 1000) % (2 * per), u = t < per ? t / per : 2 - t / per;   // (there and back)
+        X.benchShift(Object.assign({}, v0, { x: v0.x + fw[0] * u * m, y: v0.y + fw[1] * u * m, z: v0.z + fw[2] * u * m })); k++;
+        await api.wait(dt * 1000);
+      }
+    } finally { X.benchShift(was); }
+    const g = await seg;
+    return Object.assign({ story: api.story(), item: s.id, m, per, moves: k, seg: g }, nearOut(api.peek(DRAWN)));
   }
   if (!s.usable) throw new Error('the network is not one a hand may point at now (state ' + s.state + (s.why ? ': ' + s.why : '') + ')');
   const pressAt = (a, sec, n) => api.rays({ hand: 1, world: true, sec, path: [{ at: 0, p: a.o, look: a.p }, { at: sec, p: a.o, look: a.p }], press: n ? [{ at: 1, down: true }, { at: 1.2, down: false }] : [] });

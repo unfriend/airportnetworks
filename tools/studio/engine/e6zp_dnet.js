@@ -13,19 +13,29 @@
 // it as the trigger comes up). The selection is the circle's (wr.<id>: the pack's fingerprint, at most 12 nodes, the
 // moment), or this device's alone with sync 'own'; a device whose pack is another ignores it and says the network changed.
 // Never in layout.json, Undo, the draft or a log line. With editing on a press selects the item.
+// Step 17 (docs/plan-2026-12-06.md, row 17): what is drawn follows the record and the pack's hints (head.show, config.json's
+// preset: tools/nets/SPEC.md, "The studio's hints"): the links' kinds each on or off (kinds), the hubs of each kind shown or
+// hidden (hide; a hidden node's links go too, and a layout made with the hubs glides to the one the hints make without
+// them once they are all hidden), the layers on (layers: a layer the hints start off moves nothing when switched on), the
+// layouts by the names the hints give them, the map's own labels (marks: a time layout's years and lanes, the colours'
+// legend). Those are the item's (its record: layout.json and the room, Undo, editing on only). Per device, never in a
+// record or the room: the sharp pictures near the eye (from the 512-pixel bundles) and the names near it (NETD).
 
 const DN_WMAX = 20, DN_TAB = 20000, DN_TAB_MB = 32, DN_SEL = 12, DN_BIG_MB = 32, DN_ARM = 8000, DN_SAY = 5000, DN_HOV = 100, DN_SLICE = 3;
 const DN_LOOKS = ['pictures', 'discs', 'glow'], DN_LINKS = [0, 2000, 5000, 10000, 20000, 40000, 60000];
 const DN_PAL = ['#46d9ff', '#ff6b8b', '#ffd166', '#7ae582', '#b388ff', '#ff9f43', '#4dd0e1', '#f78fb3', '#c5e1a5', '#90caf9', '#ffab91', '#e6ee9c'];
 const DN_ADD = 'A network from a folder of the scene\'s files: a pack made on a laptop (net.bin, its picture pages and pictures), or wwiznet\'s tables (nodes.tsv, edges.tsv) for up to 20,000 nodes with coordinates. Pointing at a node shows its name; a press shows its card, for everyone here.';
 const DN_PW = 512, DN_TW = 512, DN_TH = 256;   // (the card's two canvases: its picture, its words)
+const DN_XR_P11 = 0.9;   // (a headset eye's projection, its vertical scale: 1 / tan(48 degrees), a guess for a Quest 3)
 // page: what the page's pointer points at ({ id, i, part }); armed: card id -> until when its link's second press opens it
 // (a headset); said: id -> { text, until } (on the card); own: id -> selection (sync 'own': this device's alone); log: the
 // last presses (tests: the item, the node, what came of it; never an address); cam: where the eye is, for NETD's pages;
 // pageCam: the page's camera at its pick (the view moved since: what it pointed at is let go); lookO: the options a look
 // is given each frame (one object, no garbage)
-const DN = { list: [], rev: -1, page: null, pageCam: new THREE.Matrix4(), shift: false, armed: new Map(), said: new Map(), own: new Map(), log: [], folders: null, fRev: -1, cam: { matrixWorld: new THREE.Matrix4() }, bad: 0,
-  lookO: { a: 0, hid: false, editing: false, hot: false, selected: false } };
+const DN = { list: [], rev: -1, page: null, pageCam: new THREE.Matrix4(), shift: false, armed: new Map(), said: new Map(), own: new Map(), log: [], folders: null, fRev: -1, cam: { matrixWorld: new THREE.Matrix4(), projectionMatrix: new THREE.Matrix4() }, bad: 0,
+  lookO: { a: 0, hid: false, editing: false, hot: false, selected: false },
+  // (per device, step 17: the sharp pictures near the eye and the names near it, each on unless switched off here)
+  dev: { pics: store.get('studioDnetPics') !== '0', names: store.get('studioDnetNames') !== '0' } };
 Object.assign(STU, { wr: new Map() });
 const dnRec = id => { const it = STU.items.get(id); return it && it.kind === 'w' ? it : null; };
 // the laptop's conversion (engine/netconv.js, slice N3): a dataset (a wwiznet folder or a ZIP) made a set of the scene's
@@ -39,11 +49,16 @@ const _dnv = new THREE.Vector3(), _dnv2 = new THREE.Vector3(), _dnm = new THREE.
 const _dnRay = new THREE.Raycaster();
 
 // ---------------------------------------------------------------- the record --
-// { name, p, q, w, src, look, links, size, color, label, lay, sync, locked, shows }: w 0.2 to 20 m (the layout's longest
-// side); src the data folder in the scene (required); look pictures, discs or glow; links drawn (kept only when set; else
-// DRAW.links), at most DRAW.linksMax; size, color, label a column of the nodes (kept only when set: else the pack's own
-// sizes, colours, and names), lay a layout's name (kept only when set: else the first); sync 'own' (kept only when set)
+// { name, p, q, w, src, look, links, size, color, label, lay, sync, kinds, hide, layers, marks, locked, shows }: w 0.2 to
+// 20 m (the layout's longest side); src the data folder in the scene (required); look pictures, discs or glow; links drawn
+// (kept only when set; else DRAW.links), at most DRAW.linksMax; size, color, label a column of the nodes (kept only when
+// set: else the pack's own sizes, colours, and names), lay a layout's name (kept only when set: else the first); sync
+// 'own' (kept only when set). Step 17, each kept only when set: kinds, the link kinds drawn (their names; else as the
+// pack's hints say, by layout), hide, the hub kinds hidden (values of the hints' node column), layers, the layers on
+// (else all but those the hints start off), marks false (the map's own labels off); at most DN_LIST names each
 const dnCol = v => (typeof v === 'string' && v.trim() && v.length <= 64 && !/[\u0000-\u001f\u007f]/.test(v) ? v : null);
+const DN_LIST = 32;
+const dnList = v => (Array.isArray(v) ? [...new Set(v.filter(s => dnCol(s)))].slice(0, DN_LIST) : null);
 function normDnet(x, P, has, name, one) {
   const q = has('q') ? quatOf(x.q) : [0, 0, 0, 1], src = typeof x.src === 'string' ? x.src.replace(/\/+$/, '') : '';
   if (!q || (has('w') && !fin(x.w)) || !okFile(src) || src.length > 160) return null;
@@ -52,6 +67,10 @@ function normDnet(x, P, has, name, one) {
   if (Number.isInteger(x.links) && x.links >= 0) r.links = Math.min(x.links, DRAW.linksMax);
   for (const k of ['size', 'color', 'label', 'lay']) if (dnCol(x[k])) r[k] = x[k];
   if (x.sync === 'own') r.sync = 'own';
+  for (const k of ['kinds', 'layers']) { const l = dnList(x[k]); if (l) r[k] = l; }   // (an empty list kept: none on)
+  const h = dnList(x.hide);
+  if (h && h.length) r.hide = h;
+  if (x.marks === false) r.marks = false;
   return lockOf(x, showsOf(x, r));
 }
 const dnOwn = it => it.rec.sync === 'own';
@@ -106,7 +125,7 @@ function dnetLook(id) {
 // (dnetsStep); another column for its names: its card drawn again (a look, size or colour remakes it anyway)
 function dnetRec(it, was, room) {
   it.look.name.userData.set(tagName(it.rec) + ' · data network', it.look.col, 0.075);
-  if (was && was.label !== it.rec.label && it.dn) it.dn.cardK = '';
+  if (was && was.label !== it.rec.label && it.dn) { it.dn.cardK = ''; if (it.dn.net) { it.dn.net.names(false); it.dn.net.names(DN.dev.names); } }   // (the names near the eye painted again)
   if (!was || was.sync === it.rec.sync) return;
   // (Selection for changed: shown afresh. Changed here, by its act or by Undo: what this device shows stays what
   // it shows. To each person's own: the room's selection becomes this device's (the room's key goes: roomState); to
@@ -174,12 +193,13 @@ function dnFolders() {
 const dnGet = (p, o) => call(fileUrl(p), Object.assign({ cache: 'no-cache' }, o || {}));
 // One stage a frame, so no frame does two long things: the folder's files fetched; the tables read and packed; the pack's
 // fingerprint checked, about 3 ms of it a frame (NETK.verifier: a pack of 100,000 nodes is about 25 MB, 15 to 35 ms to hash
-// on the cloud machine); the pack read (its arrays checked); NETD made. D: { key, gen, state, why, buf, vf, files, P, net,
-// mk, lay, links, desc, ms }. ms: the long stages' times, for the bench (tables, read and make each one frame's work: up to
-// 20,000 nodes' tables; a pack's arrays; NETD made for 100,000 nodes; verify the hashing's sum and most, its frames):
-// unmeasured on a Quest; one past a frame is to be split into parts or put in a worker
-// States: 'wait' (the listing), 'fetch', 'tables', 'verify', 'read', 'make', 'ready', 'none' (no data there), 'convert'
-// (too large or no coordinates to pack here), 'failed'
+// on the cloud machine); the pack read (its arrays checked); its hints (a column a frame, then the hints); NETD made; the
+// map's labels (a part a frame). D: { key, gen, state, why, buf, vf, files, P, H, net, mk, lay, links, desc, ms }. ms: the
+// long stages' times, for the bench (tables, read and make each one frame's work: up to 20,000 nodes' tables; a pack's
+// arrays; NETD made for 100,000 nodes; verify the hashing's sum and most, its frames; hints and marks their sums,
+// marksMost the longest part): unmeasured on a Quest; one past a frame is to be split into parts or put in a worker
+// States: 'wait' (the listing), 'fetch', 'tables', 'verify', 'read', 'hints', 'make', 'marks', 'ready', 'none' (no data
+// there), 'convert' (too large or no coordinates to pack here), 'failed'
 function dnLoad(it) {
   const r = it.rec;
   if (STU.listing !== 'ok') { if (!it.dn) it.dn = { key: '', gen: 0, state: 'wait', why: '' }; return; }
@@ -232,13 +252,35 @@ function dnLoad(it) {
   }
   if (D.state === 'read') {
     const t0 = performance.now();
-    try { D.P = NETK.load(D.buf); D.state = 'make'; } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); }   // (its fingerprint checked: verify)
+    try { D.P = NETK.load(D.buf); D.state = 'hints'; } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); }   // (its fingerprint checked: verify)
     D.ms.read = Math.round(performance.now() - t0);
     D.buf = null;
     dirty();
     return;
   }
+  // (its hints read: first each text column they name decoded, one a frame (P.codes keeps it: the hubs', the layers', the
+  // time layout's lanes; the meme set's lanes, 5,297 values, about 8 ms here the first time), then the hints in a frame of
+  // their own; ms.hints their sum)
+  if (D.state === 'hints') {
+    const t0 = performance.now(), S = D.P.head.show || {}, F = D.P.head.fields;
+    if (!D.cq) D.cq = [S.nodeKindAttribute, S.nodeLayerAttribute, S.timeAxes && S.timeAxes.z].filter((c, k, a) => typeof c === 'string' && F.includes(c) && a.indexOf(c) === k);
+    try { if (D.cq.length) D.P.codes(D.cq.shift()); else { D.H = dnHints(D.P); D.state = 'make'; dirty(); } } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); dirty(); }
+    D.ms.hints = Math.round(((D.ms.hints || 0) + performance.now() - t0) * 10) / 10;
+    return;
+  }
   if (D.state === 'make') { const t0 = performance.now(); dnMake(it); D.ms.make = Math.round(performance.now() - t0); dirty(); return; }
+  // (the map's own labels, from the pack's columns, one part a frame: a time layout's years, then its lanes (each once a
+  // pack), then the colours' legend (once a make: it follows the colours drawn), given to NETD with it; ms.marks their
+  // sum, marksMost the longest frame)
+  if (D.state === 'marks') {
+    const t0 = performance.now();
+    if (!D.mkY) D.mkY = dnYears(D);
+    else if (!D.mkL) D.mkL = dnLanes(D);
+    else { D.marksN = D.net.axes(D.mkY.concat(D.mkL, dnLegend(it))); D.state = 'ready'; dirty(); }
+    const t = performance.now() - t0, M = D.ms;
+    M.marks = Math.round(((M.marks || 0) + t) * 10) / 10; M.marksMost = Math.max(M.marksMost || 0, Math.round(t * 10) / 10);
+    return;
+  }
   if (D.state === 'ready') {
     // (looked at again only when the record is another, a new one each change: no work and no garbage in a frame that
     // changes nothing; its look, size or colour column changed: made again from the same pack; its layout glides; its
@@ -246,8 +288,7 @@ function dnLoad(it) {
     if (D.rec === r) return;
     D.rec = r;
     if (dnMkNot(r, D.mk)) { dnUnmake(it); D.state = 'make'; D.rec = null; return; }
-    const l = dnLay(D.P, r);
-    if (l !== D.lay) { D.lay = l; D.net.layout(l, performance.now() / 1000, 1.5); dnFit(it); }
+    dnApply(it, true);   // (its layout glides; its kinds, hubs and layers drawn anew; its labels: only when one of them changed)
     const k = r.links === undefined ? DRAW.links : r.links;
     if (k !== D.links) { D.links = k; D.net.links(k); }
   }
@@ -257,19 +298,189 @@ function dnLoad(it) {
 const dnMk = r => ({ look: r.look, size: r.size || '', color: r.color || '' });
 const dnMkNot = (r, m) => !m || r.look !== m.look || (r.size || '') !== m.size || (r.color || '') !== m.color;
 const dnLay = (P, r) => Math.max(0, r.lay ? P.layouts.indexOf(r.lay) : 0);
+// the labels' height and the distance past which they grow, in metres (the names near the eye, the map's own labels):
+// divided by the width, as NETD takes them in the layout's fitted units (its longest side 1). 1.2 cm up to 0.35 m, NETD's
+// own: about 2 degrees from there on (2 cm up to 0.6 m covered the near pictures in step 17's headless pictures)
+const DN_LABEL_H = 0.012, DN_LABEL_NEAR = 0.35;
+// The pack's hints (step 17: head.show, as tools/nets/ copied them from config.json's preset; tools/nets/SPEC.md, "The
+// studio's hints"), each checked against the pack and left out when it is not as expected: { kindsOff (link kinds that
+// start off), layKinds (layout name -> the kinds it draws by itself), kindCols, hubCol (a text column) and hubs (its values
+// that are hubs, a switch each), without (layout name -> { layout (the one made without them), without (hub kinds) }),
+// layerCol and layers (its values, at most 16), layersOff, layerLabels, layLabels (layout name -> its name shown), time
+// ({ l, x (a number column: the years), z (a text column: the lanes) }), legend (the number column the colours follow) }
+function dnHints(P) {
+  const S = P.head.show && typeof P.head.show === 'object' && !Array.isArray(P.head.show) ? P.head.show : {}, K = P.kinds || [], L = P.layouts;
+  const obj = v => !!v && typeof v === 'object' && !Array.isArray(v), of = (v, among) => (dnList(v) || []).filter(x => among.includes(x));
+  const text = c => (dnCol(c) && P.head.fields.includes(c) ? c : null), num = c => (dnCol(c) && P.head.cols.some(y => y.name === c && y.a) ? c : null);
+  const H = { kindsOff: of(S.edgeKindsOff, K), layKinds: {}, kindCols: K.map(() => null), hubCol: text(S.nodeKindAttribute), hubs: [], without: {}, layerCol: null, layers: [], layersOff: [], layerLabels: {}, layLabels: {}, time: null, legend: num(S.colorLegend) };
+  if (obj(S.layoutEdgeKinds)) for (const l of L) if (S.layoutEdgeKinds[l] !== undefined) H.layKinds[l] = of(S.layoutEdgeKinds[l], K);
+  if (obj(S.edgeKindColors)) K.forEach((k, q) => { const c = S.edgeKindColors[k]; if (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)) H.kindCols[q] = c; });
+  if (H.hubCol) H.hubs = of(S.hubKinds, P.codes(H.hubCol).names);
+  if (obj(S.layoutWithoutHubs)) for (const l of L) { const w = S.layoutWithoutHubs[l]; if (obj(w) && L.includes(w.layout) && w.layout !== l) { const wo = of(w.without, H.hubs); if (wo.length) H.without[l] = { layout: w.layout, without: wo }; } }
+  const lc = text(S.nodeLayerAttribute), ln = lc ? P.codes(lc).names : [];
+  if (lc && ln.length <= 16 && ln.every(x => dnCol(x))) {
+    H.layerCol = lc; H.layers = ln.slice(); H.layersOff = of(S.layersOff, ln);
+    if (obj(S.layerLabels)) for (const x of ln) if (dnCol(S.layerLabels[x])) H.layerLabels[x] = S.layerLabels[x];
+  }
+  if (obj(S.layoutLabels)) for (const l of L) if (dnCol(S.layoutLabels[l])) H.layLabels[l] = S.layoutLabels[l];
+  const T = S.timeAxes;
+  if (obj(T) && L.includes(T.layout)) { const x = num(T.x), z = text(T.z); if (x || z) H.time = { l: L.indexOf(T.layout), x, z }; }
+  return H;
+}
+// what the record and the hints make of it: { lay (the layout drawn: one made with the hubs, once every hub kind its hint
+// names is hidden, the one made without them), on and sel (a flag a link kind: drawn; kept in a selection's ribbons), lon
+// (the layers on), hide (a byte a node, or null), hk (what hides them: the mask made again only when it changes) }. The
+// kinds: the record's when it names them (on and in a selection alike); else the chosen layout's own (in a selection with
+// those that start on), else all but those that start off
+function dnShow(D, r) {
+  const P = D.P, H = D.H, K = P.kinds || [], base = dnLay(P, r), ln = P.layouts[base];
+  const hidden = new Set((r.hide || []).filter(x => H.hubs.includes(x))), lon = new Set(r.layers ? r.layers.filter(x => H.layers.includes(x)) : H.layers.filter(x => !H.layersOff.includes(x)));
+  const wo = H.without[ln], lay = wo && wo.without.every(x => hidden.has(x)) ? P.layouts.indexOf(wo.layout) : base;
+  const dflt = K.map(k => !H.kindsOff.includes(k)), lk = H.layKinds[ln];
+  const on = r.kinds ? K.map(k => r.kinds.includes(k)) : lk ? K.map(k => lk.includes(k)) : dflt;
+  const sel = r.kinds ? on : lk ? K.map((k, q) => dflt[q] || on[q]) : dflt;
+  const layHid = H.layers.some(x => !lon.has(x)), hk = [...hidden].sort().join('|') + '/' + (layHid ? H.layers.filter(x => lon.has(x)).join('|') : '*');
+  let hide = null;
+  if (hidden.size || layHid) {
+    if (D.hideK === hk && D.hide) hide = D.hide;
+    else {
+      hide = new Uint8Array(P.n);
+      if (hidden.size) { const C = P.codes(H.hubCol), off = C.names.map(x => hidden.has(x)); for (let i = 0; i < P.n; i++) if (off[C.of[i]]) hide[i] = 1; }
+      if (layHid) { const C = P.codes(H.layerCol), off = C.names.map(x => !lon.has(x)); for (let i = 0; i < P.n; i++) if (off[C.of[i]]) hide[i] = 1; }
+      D.hide = hide; D.hideK = hk;
+    }
+  }
+  return { lay, base, on, sel, lon, hidden, hide, hk };
+}
+// the record shown: its layout (gliding when glide), the kinds, hubs and layers (NETD's filter, only when they change), the
+// labels' size at its width, the map's labels on or off. Worked out again only when a field dnShow reads changed (compared
+// with the record shown last, item by item: each change makes a new record and new lists, and a move or a size makes one
+// each frame of the gesture, which none of this need follow)
+const dnSameL = (a, b) => { if (a === b) return true; if (!a || !b || a.length !== b.length) return false; for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return false; return true; };
+const dnSameShow = (a, b) => !!a && a.lay === b.lay && a.marks === b.marks && dnSameL(a.kinds, b.kinds) && dnSameL(a.hide, b.hide) && dnSameL(a.layers, b.layers);
+function dnApply(it, glide) {
+  const D = it.dn, r = it.rec, net = D.net;
+  if (r.w !== D.lw) { D.lw = r.w; net.labelSize(DN_LABEL_H / r.w, DN_LABEL_NEAR / r.w); }
+  if (dnSameShow(D.ar, r)) return;
+  D.ar = r;
+  const S = D.show = dnShow(D, r);
+  const fk = S.on.map(Number).join('') + '/' + S.sel.map(Number).join('') + '/' + S.hk;
+  if (fk !== D.fk) { D.fk = fk; net.filter({ on: S.on.length ? S.on : null, sel: S.sel.length ? S.sel : null, hide: S.hide }); }
+  if (S.lay !== D.lay) { D.lay = S.lay; net.layout(S.lay, performance.now() / 1000, glide ? 1.5 : 0); dnFit(it); }
+  const mk = r.marks !== false;
+  if (mk !== D.marksOn) { D.marksOn = mk; net.axesOn(mk); }
+}
+// The map's own labels (from the pack's own columns), in three parts, one a frame (the stage 'marks'): the time layout's
+// years under its front edge (dnYears: each year's median place along x, the first, the last and every fifth, none within
+// a tenth of the box of the one before: a label grows with distance past DN_LABEL_NEAR, so from a step back a year is
+// about that wide; the last kept in place of the one before it), its lanes beyond its left edge (dnLanes: each value of
+// the lane column among its 24 commonest: the median place across z of its nodes, labelled where they are at least 40 in
+// 100 of the nodes within a 60th of the box, none within a twelfth of the box of another), both once a pack; and the
+// colours' legend over the box (dnLegend: the colours as drawn, in up to 8 stretches of the legend's column; only while
+// they follow it), once a make. Each part a pass or two over the nodes into typed arrays sorted without a comparator
+// (35,000 nodes: about 1 to 3 ms a part here, where the first version, with a walk of every node for each lane, took
+// about 25 ms in one frame). -> NETD.axes' list, the three together
+const dnBox = b => Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) || 1;
+const dnNumCol = (P, c) => P[P.head.cols.find(y => y.name === c).a];
+const dnYear = y => Number.isFinite(y) && Math.abs(y) < 1e6;
+function dnYears(D) {
+  const P = D.P, T = D.H.time, out = [];
+  if (!T || !T.x) return out;
+  const n = P.n, l = T.l, pos = P.layout(l), b = P.head.layouts[l], ext = dnBox(b), y0 = b.lo[1] - 0.04 * ext, v = dnNumCol(P, T.x);
+  // (the years as whole numbers, counted, then each year's places along x together: a counting sort, no list a year)
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < n; i++) if (dnYear(v[i])) { const k = Math.round(v[i]); if (k < lo) lo = k; if (k > hi) hi = k; }
+  if (!(hi >= lo) || hi - lo > 65535) return out;   // (no years, or whole values spanning more than any calendar: no ticks)
+  const W = hi - lo + 1, st = new Uint32Array(W + 1);
+  for (let i = 0; i < n; i++) if (dnYear(v[i])) st[Math.round(v[i]) - lo + 1]++;
+  for (let k = 0; k < W; k++) st[k + 1] += st[k];
+  const xs = new Float32Array(st[W]), fill = st.slice(0, W);
+  for (let i = 0; i < n; i++) if (dnYear(v[i])) xs[fill[Math.round(v[i]) - lo]++] = pos[3 * i];
+  const ys = []; for (let k = 0; k < W; k++) if (st[k + 1] - st[k] >= 3) ys.push(k + lo);
+  const gap = ext / 10, med = y => { const a = xs.subarray(st[y - lo], st[y - lo + 1]).sort(); return a[a.length >> 1]; };
+  let last = -Infinity, lastI = -1;
+  for (const y of ys) {
+    if (!(y % 5 === 0 || y === ys[0] || y === ys[ys.length - 1])) continue;
+    const x = med(y);
+    if (x - last < gap) { if (y === ys[ys.length - 1] && lastI >= 0) { out[lastI] = { pic: [String(y), '', ''], l, p: [x, y0, b.hi[2]] }; last = x; } continue; }
+    last = x; lastI = out.length; out.push({ pic: [String(y), '', ''], l, p: [x, y0, b.hi[2]] });
+  }
+  return out;
+}
+function dnLanes(D) {
+  const P = D.P, T = D.H.time, out = [];
+  if (!T || !T.z) return out;
+  const n = P.n, l = T.l, pos = P.layout(l), b = P.head.layouts[l], ext = dnBox(b), y0 = b.lo[1] - 0.04 * ext;
+  const C = P.codes(T.z), NC = C.names.length, cnt = new Uint32Array(NC), band = ext / 60, taken = [];
+  for (let i = 0; i < n; i++) cnt[C.of[i]]++;
+  const top = [];
+  for (let c = 0; c < NC; c++) if (cnt[c] >= 5 && C.names[c].trim()) top.push(c);
+  top.sort((a, c) => cnt[c] - cnt[a]); top.length = Math.min(top.length, 24);
+  // (each lane's places across z together, and every node's sorted: a lane's share of a band is two binary searches)
+  const slot = new Int32Array(NC).fill(-1), ls = new Uint32Array(top.length + 1);
+  top.forEach((c, j) => { slot[c] = j; ls[j + 1] = ls[j] + cnt[c]; });
+  const lz = new Float32Array(ls[top.length]), lf = ls.slice(0, top.length), zs = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const z = pos[3 * i + 2], j = slot[C.of[i]]; zs[i] = z; if (j >= 0) lz[lf[j]++] = z; }
+  zs.sort();
+  const within = (a, zm) => {   // (how many of a sorted list lie within band of zm: |z - zm| <= band)
+    let lo = 0, hi = a.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (zm - a[m] > band) lo = m + 1; else hi = m; }
+    const s0 = lo; hi = a.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] - zm <= band) lo = m + 1; else hi = m; }
+    return lo - s0;
+  };
+  for (let j = 0; j < top.length; j++) {
+    const a = lz.subarray(ls[j], ls[j + 1]).sort(), zm = a[a.length >> 1];
+    if (within(a, zm) < within(zs, zm) * 0.4 || taken.some(z => Math.abs(z - zm) < ext / 12)) continue;
+    taken.push(zm); out.push({ pic: [words(C.names[top[j]], 30), '', ''], l, p: [b.lo[0] - 0.1 * ext, y0, zm] });
+  }
+  return out;
+}
+function dnLegend(it) {
+  const D = it.dn, P = D.P, n = P.n, lg = D.H.legend, rc = it.rec.color, out = [];
+  if (!lg || (rc && rc !== lg)) return out;
+  const v = dnNumCol(P, lg), col = D.Q.col;
+  let f = 0; for (let i = 0; i < n; i++) if (Number.isFinite(v[i])) f++;
+  if (!f) return out;
+  const fin = new Float32Array(f); f = 0;
+  for (let i = 0; i < n; i++) if (Number.isFinite(v[i])) fin[f++] = v[i];
+  fin.sort();
+  const lo = fin[Math.floor(fin.length * 0.01)], hi = fin[Math.floor(fin.length * 0.99)], span = hi - lo || 1;
+  const st = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000].find(x => span / x <= 8) || Math.pow(10, Math.ceil(Math.log10(span / 8)));
+  const k0 = Math.floor(lo / st), k1 = Math.floor(hi / st), m = Math.min(8, k1 - k0 + 1), sum = new Float64Array(4 * m);
+  for (let i = 0; i < n; i++) { const x = v[i]; if (!Number.isFinite(x)) continue; const k = Math.max(0, Math.min(m - 1, Math.floor(x / st) - k0)); for (let a = 0; a < 3; a++) sum[4 * k + a] += col[4 * i + a]; sum[4 * k + 3]++; }
+  const W = 76, cv = dnCanvas(100 + m * W, 64), g = cv.getContext('2d');
+  g.fillStyle = 'rgba(3,8,16,0.82)'; g.fillRect(0, 0, cv.width, 64);
+  g.font = `700 22px B612, ${CVS_FONT}`; g.fillStyle = '#c9d6e8'; g.textBaseline = 'middle'; g.fillText(words(lg.replace(/_[nca]$|_norm$/, ''), 8), 10, 32);
+  g.font = `400 20px B612, ${CVS_FONT}`;
+  for (let k = 0; k < m; k++) {
+    const c = sum[4 * k + 3] ? [0, 1, 2].map(a => Math.round(sum[4 * k + a] / sum[4 * k + 3])) : [40, 48, 60];
+    g.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; g.fillRect(100 + k * W, 36, W - 4, 22);
+    g.fillStyle = '#c9d6e8'; g.fillText(dnNum((k0 + k) * st), 100 + k * W, 18);
+  }
+  out.push({ pic: cv, l: -1, p: null });
+  return out;
+}
 // NETD made for the record: its pages fetched as the scene's files; pictures only where the chip takes a page that size
 function dnMake(it) {
   const D = it.dn, r = it.rec, P = D.P, F = r.src, pics = P.head.pics;
   const maxT = GL.renderer && GL.renderer.capabilities ? GL.renderer.capabilities.maxTextureSize : 4096;
   D.big = !!(pics && Math.max(pics.w, pics.h) > maxT);
-  const Q = dnView(P, r);
+  const Q = D.Q = dnView(P, r), H = D.H || (D.H = dnHints(P)), S = dnShow(D, r);
+  // (each link kind's colour: the hints', else the palette's; the ribbons and the pane's switches the same)
+  D.kc = (P.kinds || []).map((k, q) => H.kindCols[q] || DN_PAL[q % DN_PAL.length]);
   try {
-    D.net = NETD.make(Q, { renderer: GL.renderer, look: r.look, size: 1, layout: dnLay(P, r), links: r.links === undefined ? DRAW.links : r.links, name: 'dnet ' + it.id, basis: 'basis/',
-      pages: pics && !D.big ? i => dnGet(F + '/pages/page-' + dnPad(i) + '.bin').then(x => x.arrayBuffer()) : null });
+    D.net = NETD.make(Q, { renderer: GL.renderer, look: r.look, size: 1, layout: S.lay, links: r.links === undefined ? DRAW.links : r.links, name: 'dnet ' + it.id, basis: 'basis/',
+      pages: pics && !D.big ? i => dnGet(F + '/pages/page-' + dnPad(i) + '.bin').then(x => x.arrayBuffer()) : null, kindColors: D.kc,
+      // (near the eye, per device: the 512-pixel pictures from the bundles, and the names as the card has them)
+      sharp: P.big && !D.big ? { get: i => dnBigBlob(it, i) } : null, names: i => dnName(it, i), labels: { h: DN_LABEL_H / r.w, near: DN_LABEL_NEAR / r.w } });
   } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); return; }
   D.mk = dnMk(r); D.lay = D.net.layoutNow(); D.links = r.links === undefined ? DRAW.links : r.links; D.selW = undefined; D.hov = -1; D.tipI = -1; D.rec = r; D.cardK = '';
+  D.fk = ''; D.marksOn = true; D.lw = r.w; D.marksN = 0; D.ar = null; D.ms.marks = 0; D.ms.marksMost = 0;
+  dnApply(it, false);
+  D.net.sharp(DN.dev.pics); D.net.names(DN.dev.names);
   it.look.mid.add(D.net.group);
-  D.state = 'ready';
+  D.state = 'marks';
   dnFit(it);
   wkTouch(it.holder);
 }
@@ -359,9 +570,26 @@ function dnPicFor(it, i) {
     }).catch(() => done('failed'));
     return e;
   }
-  const path = it.rec.src + '/big/big-' + dnPad(B.b) + '.bin';
-  if (!STU.fileMap.has(path)) { e.state = 'none'; return e; }
-  dnGet(path, { headers: { Range: `bytes=${B.off}-${B.off + B.len - 1}` } }).then(async x => {
+  if (!STU.fileMap.has(dnBigPath(it, B))) { e.state = 'none'; return e; }
+  dnBigBlob(it, i).then(b => {
+    if (!still()) return;
+    if (!b) throw new Error('none');
+    e.url = URL.createObjectURL(b);
+    const im = new Image();
+    im.onload = () => { if (still()) { e.img = im; done('ready'); } };
+    im.onerror = () => done('failed');
+    im.src = e.url;
+  }).catch(() => done('failed'));
+  return e;
+}
+const dnBigPath = (it, B) => it.rec.src + '/big/big-' + dnPad(B.b) + '.bin';
+// node i's 512-pixel picture from its bundle, as a Blob of its type (one byte-range request: dnPicFor's rules), or null
+// when it has none or its bundle is not in the folder; refused (rejected) when what came is not its picture. The card's
+// picture and the sharp pictures near the eye (NETD's sharp.get, step 17: at most three under way)
+function dnBigBlob(it, i) {
+  const D = it.dn, P = D && D.P, B = P && P.bigOf ? P.bigOf(i) : null, path = B ? dnBigPath(it, B) : '';
+  if (!B || !STU.fileMap.has(path)) return Promise.resolve(null);
+  return dnGet(path, { headers: { Range: `bytes=${B.off}-${B.off + B.len - 1}` } }).then(async x => {
     if (!x.ok) throw new Error('HTTP ' + x.status);
     if (x.status === 206) {
       const cr = /^bytes (\d+)-(\d+)\//.exec(x.headers.get('Content-Range') || '');   // (absent where a server keeps it unseen: the length still checked)
@@ -378,15 +606,9 @@ function dnPicFor(it, i) {
     if (got < B.off + B.len) throw new Error('cut short');
     return new Blob([all.subarray(B.off, B.off + B.len)]);
   }).then(b => {
-    if (!still()) return;
     if (b.size !== B.len) throw new Error('not its picture');
-    e.url = URL.createObjectURL(new Blob([b], { type: B.type }));
-    const im = new Image();
-    im.onload = () => { if (still()) { e.img = im; done('ready'); } };
-    im.onerror = () => done('failed');
-    im.src = e.url;
-  }).catch(() => done('failed'));
-  return e;
+    return new Blob([b], { type: B.type });
+  });
 }
 
 // ------------------------------------------------------------------ the card --
@@ -445,8 +667,11 @@ function dnetsStep(editing, now) {
   if (DN.armed.size) for (const [id, t] of DN.armed) if (now > t) { DN.armed.delete(id); const it = dnRec(id); if (it && it.dn) it.dn.cardK = ''; }
   if (DN.said.size) for (const [id, s] of DN.said) if (now > s.until) { DN.said.delete(id); const it = dnRec(id); if (it && it.dn) it.dn.cardK = ''; }
   // (the eye: the headset's or the page's camera, for NETD's nearest pages first)
-  if (XR.on && GL.renderer.xr.isPresenting) DN.cam.matrixWorld.makeTranslation(XR.head.x, XR.head.y, XR.head.z);
-  else { GL.camera.updateMatrixWorld(); DN.cam.matrixWorld.copy(GL.camera.matrixWorld); }
+  // (and its projection's vertical scale, for how large the nodes near it are drawn: the page's camera's; in a headset a
+  // Quest 3's eye, about 96 degrees high (DN_XR_P11, not read from three.js's eye cameras, whose pose only the shell
+  // touches)
+  if (XR.on && GL.renderer.xr.isPresenting) { DN.cam.matrixWorld.makeTranslation(XR.head.x, XR.head.y, XR.head.z); DN.cam.projectionMatrix.elements[5] = DN_XR_P11; }
+  else { GL.camera.updateMatrixWorld(); DN.cam.matrixWorld.copy(GL.camera.matrixWorld); DN.cam.projectionMatrix.copy(GL.camera.projectionMatrix); }
   // (the page's pointed-at node let go while editing, and once the view moved under a still mouse: a walk, an orbit's ease,
   // a zoom; the mouse's next move picks again. Its leaving the canvas and a touch let it go too: e7_explore.js)
   if (DN.page && (editing || dnMoved(DN.cam.matrixWorld, DN.pageCam))) DN.page = null;
@@ -461,7 +686,7 @@ function dnetsStep(editing, now) {
     L.look(O);
     L.deco.visible = editing && it.holder.visible;
     if (L.deco.visible) { L.deco.position.copy(it.holder.position); L.deco.quaternion.copy(it.holder.quaternion); L.name.position.set(0, it.holder.scale.x * L.box[1] / 2 + 0.06, 0); decoChk(L); }
-    if (!did || (it.dn && it.dn.state === 'ready')) { const st = it.dn && it.dn.state; dnLoad(it); if (!it.dn || it.dn.state !== st || st === 'verify') did = true; }   // (a frame's share of hashing is its stage too)
+    if (!did || (it.dn && it.dn.state === 'ready')) { const st = it.dn && it.dn.state; dnLoad(it); if (!it.dn || it.dn.state !== st || st === 'verify' || st === 'hints' || st === 'marks') did = true; }   // (a frame's share of hashing, a column of the hints or a part of the map's labels is its stage too)
     const D = it.dn, net = D && D.net;
     if (net) {
       if (it.holder.visible && L.mid.visible) net.update(secs, DN.cam);
@@ -613,8 +838,15 @@ function dnOpen(it, i) {
 }
 function dnSay(it, text, now) { DN.said.set(it.id, { text, until: now + DN_SAY }); if (it.dn) it.dn.cardK = ''; }
 function dnNote(it, i, what) { DN.log.push({ id: it.id, i, what, at: Math.round(performance.now()) }); if (DN.log.length > 20) DN.log.shift(); }
-// (anyone, editing or not: the item's card's Clear the selection)
-const DN_ACT = { dnClear: id => { const it = dnRec(id || STU.sel); if (it && it.dn && it.dn.P) wrSet(it, []); } };
+// (anyone, editing or not: the item's card's Clear the selection; and this device's own switches, step 17: the sharp
+// pictures near the eye and the names near it, for every data network here, kept in this device's storage)
+const DN_ACT = { dnClear: id => { const it = dnRec(id || STU.sel); if (it && it.dn && it.dn.P) wrSet(it, []); },
+  dnNearPics: () => dnDev('pics', !DN.dev.pics), dnNearNames: () => dnDev('names', !DN.dev.names) };
+function dnDev(k, on) {
+  DN.dev[k] = !!on;
+  store.set(k === 'pics' ? 'studioDnetPics' : 'studioDnetNames', on ? null : '0');
+  for (const it of DN.list) { const net = it.dn && it.dn.net; if (net) { if (k === 'pics') net.sharp(on); else net.names(on); } }
+}
 
 // -------------------------------------------------------------------- adding --
 // a network 1.5 m in front of you, its middle 1.4 m up, facing you, 2 m across, from the folder given, selected
@@ -639,7 +871,7 @@ function dnAddBlocks(B, full) {
 // ------------------------------------------------------------------ edits (the card) --
 const dnSet = (it, patch) => { if (it.kind === 'w') setRec(it.id, patch); };
 Object.assign(ITEM_ACT, {
-  dnSrc: (it, v) => { if (dnFolders().some(f => f.path === v)) dnSet(it, { src: v, size: undefined, color: undefined, label: undefined, lay: undefined }); },
+  dnSrc: (it, v) => { if (dnFolders().some(f => f.path === v)) dnSet(it, { src: v, size: undefined, color: undefined, label: undefined, lay: undefined, kinds: undefined, hide: undefined, layers: undefined, marks: undefined }); },
   dnLook: (it, v) => { if (DN_LOOKS.includes(v)) dnSet(it, { look: v }); },
   dnLay: (it, v) => { const P = it.dn && it.dn.P; if (P && P.layouts.includes(v)) dnSet(it, { lay: P.layouts.indexOf(v) ? v : undefined }); },
   dnLinks: (it, d) => { const k = it.rec.links === undefined ? DRAW.links : it.rec.links, j = DN_LINKS.findIndex(x => x >= k), n = DN_LINKS[clamp((j < 0 ? DN_LINKS.length - 1 : j) + (+d || 0), 0, DN_LINKS.length - 1)]; dnSet(it, { links: n === DRAW.links ? undefined : n }); },
@@ -651,15 +883,33 @@ Object.assign(ITEM_ACT, {
   dnSync: (it, v) => { const own = v === 'own'; if (own !== dnOwn(it)) dnSet(it, { sync: own ? 'own' : undefined }); },
   dnWidth: (it, v) => { if ([0.5, 2].includes(+v)) dnSet(it, { w: r2(clamp(it.rec.w * +v, 0.2, DN_WMAX)) }); },
   dnWidthD: (it, d) => dnSet(it, { w: r2(clamp(it.rec.w + (+d || 0), 0.2, DN_WMAX)) }),
+  // (step 17: a link kind switched on or off, from what is drawn now: the record then names the kinds on, in every
+  // layout; As the data says: back to the hints')
+  dnKind: (it, v) => { const D = it.dn, K = D && D.P && D.P.kinds, S = D && D.show; if (K && S && K.includes(v)) dnSet(it, { kinds: K.filter((k, q) => (k === v ? !S.on[q] : S.on[q])) }); },
+  dnKinds: it => dnSet(it, { kinds: undefined }),
+  // (a hub kind shown or hidden; every hub kind at once)
+  dnHub: (it, v) => { const H = it.dn && it.dn.H; if (!H || !H.hubs.includes(v)) return; const h = new Set((it.rec.hide || []).filter(x => H.hubs.includes(x))); if (h.has(v)) h.delete(v); else h.add(v); dnSet(it, { hide: h.size ? H.hubs.filter(x => h.has(x)) : undefined }); },
+  dnHubs: (it, v) => { const H = it.dn && it.dn.H; if (H && H.hubs.length) dnSet(it, { hide: v === 'off' ? H.hubs.slice() : undefined }); },
+  // (a layer on or off; as the hints start them: the field goes)
+  dnLayer: (it, v) => {
+    const D = it.dn, H = D && D.H, S = D && D.show;
+    if (!H || !S || !H.layers.includes(v)) return;
+    const on = H.layers.filter(x => (x === v ? !S.lon.has(x) : S.lon.has(x))), dflt = H.layers.filter(x => !H.layersOff.includes(x));
+    dnSet(it, { layers: on.join('\n') === dflt.join('\n') ? undefined : on });
+  },
+  dnMarks: (it, v) => dnSet(it, { marks: v === 'off' ? false : undefined }),
 });
 MOVE_ACTS.push('dnWidth', 'dnWidthD');   // (locked in place: it is not sized)
-const DN_STATE = { wait: 'waiting for the scene\'s files', fetch: 'reading its files', tables: 'reading its tables', verify: 'checking its pack', read: 'reading its pack', make: 'drawing it', ready: 'shown', none: 'no network in its folder', convert: 'to convert on a laptop', failed: 'could not be read' };
+// (a link kind's name on its switch: an empty cell's kind, '-', said in words)
+const dnKindName = k => (k === '-' ? 'no kind' : k);
+const DN_STATE = { wait: 'waiting for the scene\'s files', fetch: 'reading its files', tables: 'reading its tables', verify: 'checking its pack', read: 'reading its pack', hints: 'reading its pack', make: 'drawing it', marks: 'labelling its map', ready: 'shown', none: 'no network in its folder', convert: 'to convert on a laptop', failed: 'could not be read' };
 // the card (page and headset), in the editing's order; the generic rows (shows in, group, hold, duplicate, delete) follow
 function dnetBlocks(it, B, dis, mv) {
   const r = it.rec, D = it.dn, P = D && D.P, net = D && D.net, st = net ? net.stats() : null;
   B.push({ h: r.name, sub: 'Data network' + hiddenSub(it, it.shown) },
     { kv: [['Data', r.src], ['State', D ? DN_STATE[D.state] || D.state : 'waiting'], ['Nodes', P ? P.n.toLocaleString('en-GB') : '-'], ['Links', P ? P.m.toLocaleString('en-GB') + (st ? ` (${st.links.toLocaleString('en-GB')} drawn)` : '') : '-'],
-      ['Look', st ? (st.mode === 'pictures' ? `pictures, ${st.loaded} of ${st.pages} pages` : st.mode) : r.look], ['Selection', dnOwn(it) ? 'each person their own' : 'everyone here, the same']] });
+      ['Look', st ? (st.mode === 'pictures' ? `pictures, ${st.loaded} of ${st.pages} pages` : st.mode) : r.look], ['Selection', dnOwn(it) ? 'each person their own' : 'everyone here, the same']]
+      .concat(st && st.hidden ? [['Shown', `${(P.n - st.hidden).toLocaleString('en-GB')} of the nodes (hubs or layers hidden)`]] : []) });
   if (D && D.why && D.state !== 'ready') B.push({ p: D.why, c: 'amber' });
   if (D && D.big) B.push({ p: 'Its picture pages are larger than this device\'s graphics take: drawn as discs.', c: 'amber' });
   if (st && st.why) B.push({ p: `Some picture pages were not read (${st.failed} of ${st.pages}): ${st.why}`, c: 'amber' });
@@ -672,11 +922,34 @@ function dnetBlocks(it, B, dis, mv) {
   if (W && W.fp !== P.fp) B.push({ p: 'Its selection was made in another version of its data: the network changed.', c: 'amber' });
   else if (W && W.n.length) B.push({ p: 'Selected: ' + W.n.filter(i => i < P.n).map(i => dnName(it, i)).join(', '), c: 'muted' }, { row: [{ id: 'dn:clear', label: 'Clear the selection', act: 'dnClear', v: it.id }] });
   B.push({ p: 'With editing off, anyone pointing at a node sees its name; a press shows its card (its picture, its values, its link), for everyone here or each person on their own. Shift-click adds nodes (12 at most).', c: 'faint' });
+  // (this device's own, anyone may switch them: the sharp pictures near you, the names near you)
+  if (net) {
+    const pics = !!(P.big && !D.big && r.look === 'pictures');
+    B.push({ label: 'Near you, on this device', row: (pics ? [{ id: 'dn:near:pics', label: 'Sharp pictures', act: 'dnNearPics', on: DN.dev.pics }] : []).concat([{ id: 'dn:near:names', label: 'Names', act: 'dnNearNames', on: DN.dev.names }]) });
+    // (no live count here: a picture coming would redraw the pane, in a headset the whole card; the bench reads the counts)
+    if (st.sharp.on && st.sharp.n) B.push({ p: `Sharp pictures: at most ${st.sharp.n} near you at once` + (st.sharp.failed ? '; some could not be read, asked again later' : '') + '.', c: 'faint' });
+  }
   if (dis) return;
   const fs = dnFolders();
   if (fs.length > 1) B.push({ label: 'Data folder', list: fs.map(f => ({ id: 'dn:src:' + f.path, label: f.path, sub: (f.pack ? 'a pack' : 'tables') + ' · ' + mb(f.bytes), act: 'i:dnSrc', v: f.path, on: f.path === r.src, dis })) });
   B.push({ label: 'Look', row: [['pictures', 'Pictures'], ['discs', 'Discs'], ['glow', 'Glow']].map(([k, n]) => ({ id: 'dn:look:' + k, label: n, act: 'i:dnLook', v: k, on: r.look === k, dis })) });
-  if (P && P.layouts.length > 1) B.push({ label: 'Layout', row: P.layouts.map((n, k) => ({ id: 'dn:lay:' + k, label: n, act: 'i:dnLay', v: n, on: dnLay(P, r) === k, dis })) });
+  const H = D && D.H, S = D && D.show;
+  if (P && P.layouts.length > 1) {
+    B.push({ label: 'Layout', row: P.layouts.map((n, k) => ({ id: 'dn:lay:' + k, label: (H && H.layLabels[n]) || n, act: 'i:dnLay', v: n, on: dnLay(P, r) === k, dis })) });
+    if (S && S.lay !== S.base) B.push({ p: `Its hubs hidden: drawn as ${(H.layLabels[P.layouts[S.lay]]) || P.layouts[S.lay]}, the layout made without them.`, c: 'faint' });
+  }
+  // (step 17: the links' kinds, each in its colour; the hubs of each kind; the layers; the map's own labels)
+  if (P && P.kinds && S) {
+    const lk = H.layKinds[P.layouts[S.base]];
+    B.push({ label: 'Links of each kind', row: P.kinds.map((k, q) => ({ id: 'dn:k:' + q, label: dnKindName(k), act: 'i:dnKind', v: k, on: !!S.on[q], sw: D.kc[q], dis })).concat([{ id: 'dn:k:reset', label: 'As the data says', act: 'i:dnKinds', on: !r.kinds, dis }]) });
+    if (!r.kinds && lk) B.push({ p: `This layout draws ${lk.length ? lk.map(dnKindName).join(', ') : 'no'} links by itself; a selection shows its node's other links too.`, c: 'faint' });
+  }
+  if (H && H.hubs.length) {
+    const hid = S ? S.hidden : new Set();
+    B.push({ label: 'Hubs', row: H.hubs.map(h => ({ id: 'dn:h:' + h, label: h, act: 'i:dnHub', v: h, on: !hid.has(h), dis })).concat([{ id: 'dn:h:all', label: 'All on', act: 'i:dnHubs', v: 'on', on: !hid.size, dis }, { id: 'dn:h:none', label: 'All off', act: 'i:dnHubs', v: 'off', on: hid.size === H.hubs.length, dis }]) });
+  }
+  if (H && H.layers.length > 1 && S) B.push({ label: 'Layers', row: H.layers.map(x => ({ id: 'dn:ly:' + x, label: H.layerLabels[x] || x, act: 'i:dnLayer', v: x, on: S.lon.has(x), dis })) });
+  if (D && D.marksN) B.push({ label: 'Labels on the map', row: [{ id: 'dn:mk:on', label: 'Shown', act: 'i:dnMarks', v: 'on', on: r.marks !== false, dis }, { id: 'dn:mk:off', label: 'Hidden', act: 'i:dnMarks', v: 'off', on: r.marks === false, dis }] });
   const k = r.links === undefined ? DRAW.links : r.links;
   B.push({ label: `Links drawn: at most ${k.toLocaleString('en-GB')}, the strongest`, row: [{ id: 'dn:lk:-', label: 'Fewer', act: 'i:dnLinks', v: -1, dis: dis || k <= 0 }, { id: 'dn:lk:+', label: 'More', act: 'i:dnLinks', v: 1, dis: dis || k >= DRAW.linksMax }] });
   if (P) {
@@ -695,15 +968,18 @@ function dnetBlocks(it, B, dis, mv) {
 const DN_PAGES_MB = 200;
 function dnPagesMB() {
   let b = 0;
-  for (const it of DN.list) { const D = it.dn, pics = D && D.P && D.P.head.pics, st = D && D.net ? D.net.stats() : null; if (pics && st && st.mode === 'pictures') b += st.loaded * pics.w * pics.h / 2 * 4 / 3; }
+  for (const it of DN.list) { const D = it.dn, pics = D && D.P && D.P.head.pics, st = D && D.net ? D.net.brief() : null; if (pics && st && st.mode === 'pictures') b += st.loaded * pics.w * pics.h / 2 * 4 / 3; }
   return b / 1048576;
 }
-// what the panes' signature needs of the selected network (its loading, its pages, its selection change no record)
+// what the panes' signature needs of the selected network (its loading, its pages, its selection change no record): read
+// each frame, so only NETD's brief() (fields, no walk, nothing made) and nothing that changes while pictures stream in
+// near the eye (a sharp picture's coming would redraw the pane: in a headset, the whole card)
 function dnPaneSig() {
   const it = STU.items.get(STU.sel);
   if (!it || it.kind !== 'w') return DN.folders ? DN.folders.length : '';
-  const D = it.dn, st = D && D.net ? D.net.stats() : null, W = wrOf(it);
-  return [D ? D.state : '', D ? D.why : '', D ? !!D.desc : '', st ? st.loaded + '/' + st.failed : '', W ? W.fp + W.n.join(',') : '', dnFolders().length, Math.round(dnPagesMB())].join();
+  const D = it.dn, st = D && D.net ? D.net.brief() : null, W = wrOf(it);
+  return [D ? D.state : '', D ? D.why : '', D ? !!D.desc : '', st ? st.loaded + '/' + st.failed : '', W ? W.fp + W.n.join(',') : '', dnFolders().length, Math.round(dnPagesMB()),
+    DN.dev.pics, DN.dev.names, st ? st.sharpFailed > 0 : '', D ? D.fk + '|' + (D.marksN || 0) : ''].join();
 }
 function dnetsDispose() {
   if (DN_CONV) DN_CONV.stop();   // (a conversion under way fails: its workers stopped)
@@ -719,7 +995,33 @@ function dnetState(id) {
   return { rec: it.rec, state: D.state || '', why: D.why || '', fp: D.P ? D.P.fp : '', n: D.P ? D.P.n : 0, m: D.P ? D.P.m : 0, layouts: D.P ? D.P.layouts : [], layout: net ? net.layoutNow() : -1,
     stats: net ? net.stats() : null, over: net ? net.over() : [], sel: W ? { fp: W.fp, n: W.n.slice(), at: W.at } : null, room: STU.wr.has(id), own: DN.own.has(id), hov: D.hov === undefined ? -1 : D.hov,
     card: L.card.visible, cardDraws: D.draws || 0, picture: it.dnPic ? it.dnPic.state : '', tip: L.tip.visible ? L.tip.userData.text : '', box: L.box.slice(), visible: it.holder.visible, usable: dnUsable(it),
-    desc: D.desc || '', log: DN.log.slice(), armed: (DN.armed.get(id) || 0) > performance.now(), stages: Object.assign({}, D.ms || {}), pagesMB: Math.round(dnPagesMB() * 10) / 10, page: DN.page && DN.page.id === id ? DN.page.i : -1 };
+    desc: D.desc || '', log: DN.log.slice(), armed: (DN.armed.get(id) || 0) > performance.now(), stages: Object.assign({}, D.ms || {}), pagesMB: Math.round(dnPagesMB() * 10) / 10, page: DN.page && DN.page.id === id ? DN.page.i : -1,
+    // (step 17: the kinds, hubs and layers as the hints and record make them, the map's labels, this device's switches)
+    kinds: D.P && D.P.kinds ? D.P.kinds.slice() : null, show: D.show ? { lay: D.show.lay, base: D.show.base, on: D.show.on.map(Number), sel: D.show.sel.map(Number), hidden: [...D.show.hidden], layers: [...D.show.lon], hiddenNodes: net ? net.stats().hidden : 0 } : null,
+    hints: D.H ? { kindsOff: D.H.kindsOff, layKinds: D.H.layKinds, hubs: D.H.hubs, without: D.H.without, layers: D.H.layers, layersOff: D.H.layersOff, layLabels: D.H.layLabels, time: D.H.time, legend: D.H.legend } : null,
+    marks: D.marksN || 0, dev: Object.assign({}, DN.dev) };
+}
+// (the bench's and the tests' fixed steps, step 17: bench/probes/datanet.js 'set'; each as a person's press would make it,
+// an edit an Undo step, editing on or off: the bench measures with it off) op: 'kind' (only kind k on; -1 as the data
+// says), 'kinds' (every kind on), 'hubs' (k 0: every hub kind off, 1: on), 'layers' (k 1: every layer on, 0: as the data
+// says), 'lay' (layout k), 'marks' (k 0 off, 1 on), 'pics' and 'names' (this device's: k 0 off, 1 on), 'reset' (the
+// item's step-17 fields as the data says, its first layout, this device's switches on). -> dnetState's, or null
+function dnBench(op, k, id) {
+  const it = id ? dnRec(id) : DN.list[0], D = it && it.dn;
+  if (!it || !D || !D.P || !D.H) return null;
+  const P = D.P, K = P.kinds || [], H = D.H, set = patch => change(() => dnSet(it, patch));
+  k = k | 0;
+  if (op === 'kind') set({ kinds: k < 0 || k >= K.length ? undefined : [K[k]] });
+  else if (op === 'kinds') set({ kinds: K.slice() });
+  else if (op === 'hubs') set({ hide: k ? undefined : H.hubs.length ? H.hubs.slice() : undefined });
+  else if (op === 'layers') set({ layers: k ? H.layers.slice() : undefined });
+  else if (op === 'lay') set({ lay: k > 0 && k < P.layouts.length ? P.layouts[k] : undefined });
+  else if (op === 'marks') set({ marks: k ? undefined : false });
+  else if (op === 'pics') dnDev('pics', !!k);
+  else if (op === 'names') dnDev('names', !!k);
+  else if (op === 'reset') { set({ kinds: undefined, hide: undefined, layers: undefined, marks: undefined, lay: undefined }); dnDev('pics', true); dnDev('names', true); }
+  else return null;
+  return dnetState(it.id);
 }
 // (for tests) where a node is drawn now, in the page's pixels (x, y) and the world: a test points there
 function dnetNodeOnPage(id, i) {
