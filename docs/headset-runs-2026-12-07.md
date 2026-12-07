@@ -3,7 +3,7 @@
 What the Quest 3 on the bench measured on 7 December 2026, after the pages `docs/headset-runs-2026-12-06.md` and
 `docs/headset-runs-2026-12-03.md`: the first run of the draw lab (`drawlab`, step 4 of `docs/plan-2026-12-06.md`) on
 networks-v301 (part 1), the studio's Data network (part 2) and takes (part 3). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
-Every number below is copied from the three job reports (`node tools/bench/bench.mjs show <id>`: the `## Measured`
+Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`: the `## Measured`
 table and the VrApi table of each); none is estimated.
 
 ## 1. drawlab, the first run (networks-v301)
