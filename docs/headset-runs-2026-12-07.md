@@ -2,7 +2,7 @@
 
 What the Quest 3 on the bench measured on 7 December 2026, after the pages `docs/headset-runs-2026-12-06.md` and
 `docs/headset-runs-2026-12-03.md`: the first run of the draw lab (`drawlab`, step 4 of `docs/plan-2026-12-06.md`) on
-networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8), the stories moved onto the shared search, played whole (part 9), ppicell played whole after its fix (part 10), hello on the timeline as data (part 11), airports on the framework (part 12), the budgets measured again on networks-v312 (part 13), the meme set in the studio before step 17 (part 14), and the budgets with the Stories cards' warming held (part 15). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
+networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8), the stories moved onto the shared search, played whole (part 9), ppicell played whole after its fix (part 10), hello on the timeline as data (part 11), airports on the framework (part 12), the budgets measured again on networks-v312 (part 13), the meme set in the studio before step 17 (part 14), the budgets with the Stories cards' warming held (part 15), and the meme set with step 17 (part 16). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`: the `## Measured`
 table and the VrApi table of each); none is estimated.
 
@@ -797,3 +797,36 @@ that the baseline counted the warming):
   34 MB from cold (which is why cdk5, spatial and tutorial grew more than the others). The rest, 40 to 60 MB a story on the
   Quest and 5.5 MB headless (v250 to v270), is not found yet. Since the warming had finished in most stories and still
   sent about 4 MB during the count, some cards are drawn and sent again while a story plays (a card's texture changed).
+
+## 16. The meme set with step 17 (networks-v314)
+
+`node tools/bench/bench.mjs run memes` (the plan of 90 steps, `bench/plans/memes.json`), job `20261207-150612-oqpk` (the
+Quest 3, AR, 120 Hz, the studio `b6e9936c`; the scene `memes` with the step 17 pack, version 2, fingerprint
+`947be902ee223402`), all 90 steps done in 531 s. Loaded in 4,033 ms (5,668 in part 14); the load's longest frame 17.1 ms,
+in the stage that works out the map's labels.
+
+| what | view | mean ms | p99 | worst | missed | GPU % |
+|---|---|---:|---:|---:|---:|---:|
+| the set as the data says (mention, series, origin) | fixed | 8.33 | 9.15 | 9.36 | 0 | 63 |
+| a node selected | fixed | 8.33 | 9.25 | 9.94 | 0 | - |
+| each kind alone, every kind, the looks map, each glide | fixed | 8.33 | 9.2 to 10.4 | 9.4 to 11.0 | 0 | - |
+| the network layout | fixed | 8.39 | 10.86 | 16.0 | 2 | 65 |
+| hubs off (glide to `net_memes`), extra layer on | fixed | 8.33 | 9.0 to 10.2 | 9.8 to 10.9 | 0 | - |
+| the tags layout, after its glide | fixed | 8.53 | 13.68 | 62.1 | 12 | 72 |
+| the time layout with its labels | fixed | 8.33 | 9.44 | 9.81 | 0 | - |
+| the time layout, labels hidden | fixed | 8.44 | 9.86 | 45.6 | 6 | 80 |
+| near, sharp pictures and names | near | 8.33 | 9.36 to 9.63 | 9.9 to 10.4 | 0 | 66 |
+| near, the ray swept | near | 8.35 | 9.68 | 16.2 | 2 | 67 |
+| near, a node selected with its ribbons | near | 8.37 | 10.15 | 22.2 | 6 | 67 |
+
+Flips inside a measure (8 s, a switch every 2 s): hubs 8.37 ms, worst 16.4; layers 8.36, worst 17.2; kinds 8.38, worst 20.1.
+The walk (1.5 m into the cloud and back, 3 s each way, 10 s): with sharp pictures 8.57 ms, p99 14.1, one frame of 117 ms
+(23 pictures uploaded); its twin with sharp pictures off 8.37, worst 16.4; with names off (sharp on, the atlas already
+made) 8.40, worst 16.7 (56 uploaded). The eye's projection `p11` on the Quest 3 is 0.835 (the studio's guess
+`DN_XR_P11` 0.9).
+
+Read: at 3.4 m and close up the set now holds 8.33 ms with the GPU at 55 to 80 % (84 to 97 % in part 14, before step 17's
+defaults: fewer kinds of link drawn at first). Left: single long frames at a few switches (the tags layout's first frames
+62 ms, hiding the time layout's labels 46 ms, a selection's ribbons 22 ms) and the first walk with sharp pictures (one
+117 ms frame, likely the atlas made on first use; not traced). The nine pictures were shown to the owner and are not kept
+here (the set's pictures are the owner's data).
