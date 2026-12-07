@@ -4991,7 +4991,8 @@
     PNL.self = on && /^(question|empty|guide|news)$/.test(why || '');   // (opened by itself, for the room: on Circles, and kept open until used; what is new on Debug)
     if (PNL.self) PNL.tab = why === 'news' ? 'debug' : 'circles';
     // (v303, takes.js: an open menu stops a take being recorded; one waiting for Keep or Drop is shown on the Story tab)
-    if (HOST.takes && HOST.takes.menu) try { if (HOST.takes.menu(on) && on) PNL.tab = 'story'; } catch (e) { /* never in the way */ }
+    // (only where the menu did not open for the room's own reasons above: a question, a guide, the news keep their tab)
+    if (HOST.takes && HOST.takes.menu) try { if (HOST.takes.menu(on) && on && !PNL.self) PNL.tab = 'story'; } catch (e) { /* never in the way */ }
     if (on && !C.code) { listRooms(); nearFind('menu'); }
   }
   const toggleMenu = why => menuOpen(!PNL.open, why);
@@ -5097,8 +5098,12 @@
   // Each row: { text } a line, or { b: [{ id, label, fn, on }], note } buttons side by side (half the width with a note
   // beside them, as the other tabs' rows). Nothing when takes.js has not come or has nothing to show here
   const takesSig = () => (HOST.takes && HOST.takes.sig ? nz(HOST.takes.sig, '') : '');
+  // (the menu's height is fixed, S.h: where the story's panels leave less room, fewer takes a page, so that the last rows,
+  // Older and a warning among them, are never cut off; a text row is counted at its three lines at most)
   function takeRows(S, x, y, w, bw) {
-    const T = HOST.takes, rows = T && T.rows ? nz(() => T.rows(devOn()), null) : null, ctx = S.ctx;
+    const T = HOST.takes, ctx = S.ctx, hOf = rs => 42 + rs.reduce((a, r) => a + (r.text ? 98 : 66), 0) + 6;
+    let rows = null;
+    for (let per = 4; per >= 1; per--) { rows = T && T.rows ? nz(() => T.rows(devOn(), per), null) : null; if (!rows || y + hOf(rows) <= S.h - 24) break; }
     if (!rows || !rows.length) return y;
     ctx.font = FONT(22, 700); ctx.fillStyle = MUTED; ctx.fillText('TAKES', x, y); y += 36;
     for (const r of rows) {

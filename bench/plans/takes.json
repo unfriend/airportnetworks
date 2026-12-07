@@ -9,7 +9,7 @@
   { "cmd": "open", "story": "hello", "soft": true }, { "cmd": "seek", "t": 5, "play": true, "soft": true }, { "cmd": "wait", "sec": 2, "soft": true },
   { "cmd": "probe", "name": "takes", "args": { "sec": 5 }, "soft": true },
   { "cmd": "open", "story": "lbi", "soft": true }, { "cmd": "seek", "chapter": 1, "play": true, "soft": true }, { "cmd": "wait", "sec": 2, "soft": true },
-  { "cmd": "probe", "name": "takes", "args": { "sec": 5 }, "soft": true },
+  { "cmd": "probe", "name": "takes", "args": { "sec": 5, "takes": 4 }, "soft": true },
   { "cmd": "report" }
  ]
 }

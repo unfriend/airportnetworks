@@ -21535,8 +21535,10 @@ if (runs('bench')) {
 // makes an MP3), the live mirror drawn while recording (1.5 m ahead, its left hand your right one reflected) and gone after,
 // a pause written as a second pair, kept into a copy (made for it) with its list; played back from 1.5 m away: the figure
 // within 2 cm of the recorded head, the voice within 0.15 s of the take's clock, paused with the story, planted again at a
-// seek, nothing drawn or heard in explore mode; then tools/takes/make.mjs's copy (a poses-only take and one with a tone)
-// read and drawn where its poses say
+// seek, nothing drawn or heard in explore mode, the drawn visor near the take's head, the listener at the viewer's head; then
+// tools/takes/make.mjs's copy (a poses-only take and one with a tone, recorded with the narration on: it stays) read and drawn
+// where its poses say, a take switched off and on, Delete at its second press; then recordings stopped by a seek, explore
+// mode and a moved frame, and five takes given at once (inject) of which four play
 if (runs('takes')) {
   const { spawn, spawnSync } = await import('node:child_process');
   const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
@@ -21617,7 +21619,8 @@ if (runs('takes')) {
       await run(600);
       const st = await S();
       const R = st.rec;
-      if (!R || R.phase !== 'ask' || R.why !== 'menu' || R.samples < 100 || R.pairs.length !== 2 || !(R.t1 > R.t0 + 4)) out.push('stopped: ' + JSON.stringify(R));
+      // (two pairs at least: its start and the resume; more only where this page's clocks parted by over 0.15 s meanwhile)
+      if (!R || R.phase !== 'ask' || R.why !== 'menu' || R.samples < 100 || R.pairs.length < 2 || !(R.pairs[1][1] > 0) || !(R.t1 > R.t0 + 4)) out.push('stopped: ' + JSON.stringify(R));
       else if (R.samples / (R.t1 - R.t0) > 30.5 || R.samples / (R.t1 - R.t0) < 10) out.push(`${R.samples} samples over ${(R.t1 - R.t0).toFixed(2)} s: not at most 30 a second (and 10 at least, as this page's frames come)`);
       if (st.mirror.on || st.mirror.shown || (st.set && st.set.n) || (st.set && st.set.visible)) out.push('the mirror left after the take stopped: ' + JSON.stringify({ mirror: st.mirror, set: st.set }));
       await tp.evaluate(() => HOST.takes.menu(false));
@@ -21628,12 +21631,13 @@ if (runs('takes')) {
       await run(10000, 'HOST.takes.state().list.takes.length > 0');
       const L = (await S()).list, dirs = fs.readdirSync(SC), copy = L.name, at = path.join(SC, copy || '-');
       T = L.takes[0];
-      if (!copy || !dirs.includes(copy) || !T || T.n !== 1 || !/^sounds\/.+\.mp3$/.test(T.voice)) out.push('the list: ' + JSON.stringify(L) + ' folders ' + JSON.stringify(dirs));
+      const list = JSON.parse(fs.readFileSync(path.join(at, 'recordings', 'takes.json'), 'utf8')), lf = list.takes[0] && list.takes[0].file;
+      if (!copy || !dirs.includes(copy) || !T || T.n !== 1 || !/^sounds\/take-1-[a-z0-9]+\.mp3$/.test(T.voice) || !/^recordings\/take-1-[a-z0-9]+\.json$/.test(lf || '')) out.push('the list: ' + JSON.stringify(L) + ' folders ' + JSON.stringify(dirs) + ' file ' + lf);
       else {
-        const doc = JSON.parse(fs.readFileSync(path.join(at, 'recordings', 'take-1.json'), 'utf8')), list = JSON.parse(fs.readFileSync(path.join(at, 'recordings', 'takes.json'), 'utf8'));
+        const doc = JSON.parse(fs.readFileSync(path.join(at, lf), 'utf8'));
         const mp3 = fs.readFileSync(path.join(at, T.voice));
-        if (doc.kind !== 'take' || doc.key !== 'hello' || doc.pairs.length !== 2 || doc.s.length !== R.samples || doc.s[0].length !== 4 || doc.s[0][1].length !== 7 || !Array.isArray(doc.s[0][3])) out.push('the take file: ' + JSON.stringify(Object.assign({}, doc, { s: doc.s.length })));
-        if (list.takes.length !== 1 || list.next !== 2 || list.takes[0].file !== 'recordings/take-1.json') out.push('takes.json: ' + JSON.stringify(list));
+        if (doc.kind !== 'take' || doc.key !== 'hello' || doc.pairs.length !== R.pairs.length || doc.s.length !== R.samples || doc.s[0].length !== 4 || doc.s[0][1].length !== 7 || !Array.isArray(doc.s[0][3])) out.push('the take file: ' + JSON.stringify(Object.assign({}, doc, { s: doc.s.length })));
+        if (list.takes.length !== 1 || list.next !== 2) out.push('takes.json: ' + JSON.stringify(list));
         if (mp3.length < 2000 || !(mp3.slice(0, 3).toString() === 'ID3' || (mp3[0] === 0xff && (mp3[1] & 0xe0) === 0xe0))) out.push(`the voice is no MP3 (${mp3.length} bytes)`);
         const pr = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(at, T.voice)], { encoding: 'utf8' });
         const dur = +pr.stdout;
@@ -21660,7 +21664,14 @@ if (runs('takes')) {
       const F = p.s.figs.find(f => f.n === T.n), w = want(p.P, p.s.frame);
       if (!F || !F.shown || !near(F.head, w, 0.02)) out.push(`the figure ${JSON.stringify(F)} not within 2 cm of the take's head ${JSON.stringify(w)}`);
       if (F && !near(F.head, seat, 0.02)) out.push(`the figure's head ${JSON.stringify(F.head)} is not where the recorder's was ${JSON.stringify(seat)}`);
-      if (F && (F.hidden || F.power !== 1 || Math.abs(F.d - 1.5) > 0.05)) out.push(`seen from 1.5 m it is ${JSON.stringify(F)}`);
+      // (d: the nearest of its head and hands, so up to 1.5 m)
+      if (F && (F.hidden || F.power !== 1 || F.d > 1.55 || F.d < 1.0 || Math.abs(Math.hypot(F.head[0] - seat[0] + 1.2, F.head[2] - seat[2] - 0.9) - 1.5) > 0.05)) out.push(`seen from 1.5 m it is ${JSON.stringify(F)}`);
+      // (as drawn: the figure's visor from its solved bones, near the take's head; and the listener kept at the viewer's head)
+      const vz = await tp.evaluate(n => HOST.takes.visor(n), T.n), vd = vz && w ? Math.hypot(vz[0] - w[0], vz[1] - w[1], vz[2] - w[2]) : 9;
+      if (!(vd <= 0.12)) out.push(`the drawn figure's visor ${JSON.stringify(vz)} is ${vd.toFixed(3)} m from the take's head ${JSON.stringify(w)}`);
+      if (!p.s.listener) out.push('the listener not kept at the viewer\'s head while the voice plays');
+      if (!p.s.pose.worker) out.push('the poses were not parsed by the worker: ' + JSON.stringify(p.s.pose));
+      said.push(`the drawn visor ${vd.toFixed(3)} m from the take's head`);
       const worst = Math.max(...dr.map(d => (d == null ? 9 : Math.abs(d))));
       if (worst > 0.15) out.push(`the voice off the take's clock by up to ${worst} s: ${JSON.stringify(dr)}`);
       if (!p.s.hush) out.push('the narration not quieted by a take recorded with it off: ' + JSON.stringify({ hush: p.s.hush, narr: p.s.list.takes[0].narr }));
@@ -21698,6 +21709,52 @@ if (runs('takes')) {
         const F = s.figs.find(f => f.n === n), P = await tp.evaluate(([n, t]) => HOST.takes.poseAt(n, t), [n, t]), wh = want(P, s.frame);
         if (!F || !F.shown || !near(F.head, wh, 0.03)) out.push(`take ${n}: the figure ${JSON.stringify(F)} not at ${JSON.stringify(wh)} (mode ${s.show})`);
       }
+      // (take 2 was recorded with the narration on: its voice plays and the narration stays)
+      await run(6000, 'HOST.takes.state().vox.some(v => v.n === 2 && v.want && !v.paused)');
+      const h = await S(), v2 = h.vox.find(v => v.n === 2);
+      if (!v2 || !v2.want || v2.paused || h.hush) out.push('a take recorded with the narration on: ' + JSON.stringify({ vox: h.vox, hush: h.hush }));
+      // (the menu's rows: take 2 switched off on this device leaves play and comes back; take 1 deleted at the second press)
+      const press = id => tp.evaluate(id => { const c = HOST.takes.rows(true).flatMap(r => r.b || []).find(c => c.id === id); if (!c || !c.fn) return false; c.fn(); return true; }, id);
+      if (!await press('on2')) out.push('no on/off row for take 2');
+      await run(600);
+      const off = await S();
+      if (off.act.includes(2) || !off.list.takes.some(x => x.n === 2 && !x.on)) out.push('take 2 switched off still plays: ' + JSON.stringify({ act: off.act, list: off.list.takes }));
+      await press('on2'); await run(600);
+      if (!(await S()).act.includes(2)) out.push('take 2 switched on again does not play');
+      await press('del1'); await run(200);
+      if ((await S()).list.takes.length !== 2) out.push('Delete at its first press deleted');
+      await press('del1');
+      await run(10000, 'HOST.takes.state().list.takes.length === 1');
+      const dl = (await S()).list, lj = JSON.parse(fs.readFileSync(path.join(SC, 'hello-takes', 'recordings', 'takes.json'), 'utf8'));
+      if (dl.takes.length !== 1 || dl.takes[0].n !== 2 || lj.takes.length !== 1 || lj.next !== 3) out.push('Delete: ' + JSON.stringify({ list: dl, file: lj }));
+      bad(out);
+    });
+    await step('takes: a recording stops at a seek, in explore mode and when the story\'s frame moves (the rig moved); five takes given at once play four, each drawn', async () => {
+      const out = [];
+      if (!ready) { bad(['nothing kept (the first step failed)']); return; }
+      const closed = () => tp.evaluate(async () => { for (let i = 0; i < 10; i++) { if (HOST.collab.panelOpen) HOST.collab.panelOpen(false); HOST.takes.menu(false); await window.__rt(null, 40); } });
+      for (const [why, act, back] of [['seek', 'APP.seek(APP.t + 2)', ''], ['explore', 'APP.enterExplore()', ''], ['moved', '(GL.rig.position.x += 0.3, GL.rig.updateMatrixWorld(), 0)', '(GL.rig.position.x -= 0.3, GL.rig.updateMatrixWorld(), 0)']]) {
+        await tp.evaluate(() => { HOST.cur.peek('APP.enterStory(3)'); HOST.cur.peek('(APP.playing = true, 0)'); });
+        await closed(); await run(400);
+        if (!await tp.evaluate(() => HOST.takes.record({ voice: false }))) { out.push(why + ': Record a take refused: ' + JSON.stringify((await S()).rec)); continue; }
+        await run(8000, "HOST.takes.state().rec && HOST.takes.state().rec.phase === 'rec'");
+        await run(8000, 'HOST.takes.state().rec && HOST.takes.state().rec.samples >= 60');   // (enough kept after the last 0.5 s is cut)
+        await tp.evaluate(e => HOST.cur.peek(e), act);
+        await run(1500, "!HOST.takes.state().rec || HOST.takes.state().rec.phase !== 'rec'");
+        const R = (await S()).rec;
+        if (!R || R.phase !== 'ask' || R.why !== why) out.push(`${why}: the recording ${JSON.stringify(R)}`);
+        await tp.evaluate(() => HOST.takes.drop());
+        if (back) await tp.evaluate(e => HOST.cur.peek(e), back);
+      }
+      await tp.evaluate(() => { HOST.cur.peek('APP.enterStory(5)'); HOST.cur.peek('(APP.playing = true, 0)'); });
+      await closed();
+      const mk = await import('./takes/make.mjs'), doc = mk.takeDoc({ key: 'hello', t0: 0, len: 20 });
+      const g = await tp.evaluate(d => HOST.takes.inject(d, HOST.cur.peek('APP.t'), { count: 5 }), doc);
+      await run(8000, 'HOST.takes.state().figs.filter(f => f.shown).length >= 4');
+      const s = await S();
+      if (!g || g.ns.length !== 5 || s.act.length !== 4 || s.figs.filter(f => f.shown).length !== 4 || !s.set || s.set.n !== 4) out.push('five at once: ' + JSON.stringify({ g, act: s.act, figs: s.figs, set: s.set }));
+      await tp.evaluate(() => HOST.takes.inject(null));
+      said.push(`five given, ${s.act.length} played (${JSON.stringify(s.act)}), the set drew ${s.set && s.set.n}`);
       bad(out);
     });
   } finally {

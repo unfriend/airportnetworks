@@ -5704,6 +5704,7 @@ HOST.arrange = (function () {
     // (v303: the path as the relay stored it, read back from its answer: the relay's rules may write another name)
     const p = await stored(r, p0), k = name + '/' + p;
     if (S.blobs.has(k)) { URL.revokeObjectURL(S.blobs.get(k)); S.blobs.delete(k); }
+    LST.delete(name);
     return p;
   }
   const stored = async (r, p0) => { let j = null; try { j = await r.json(); } catch (e) { /* an answer without JSON */ } return j && typeof j.path === 'string' && j.path ? j.path : p0; };
@@ -5715,15 +5716,29 @@ HOST.arrange = (function () {
     const r = await call(`/api/scenes/${enc(name)}/file?path=${enc(p)}&replace=1`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) });
     const got = await stored(r, p), k = name + '/' + got;
     if (S.blobs.has(k)) { URL.revokeObjectURL(S.blobs.get(k)); S.blobs.delete(k); }
+    LST.delete(name);
     return got;
   }
   // (v303) a file of the copy as it is now, fetched afresh (no blob: address kept): its Response, or null when the copy's
-  // listing has no such file. On R2 from the signed link the listing gives, on a folder's relay from /scenes/... as url() does
-  async function fileOf(name, p) {
+  // listing has no such file. On R2 from the signed link the listing gives, on a folder's relay from /scenes/... as url() does.
+  // The copy's listing is kept 5 s (LST: takes.js reads a take's poses and its voice, two files, as it comes near), asked
+  // again when fresh (a take kept or deleted reads the list so) and after a write from this page
+  const LST = new Map();
+  async function listing(name, fresh) {
+    const c = LST.get(name), now = performance.now();
+    if (!fresh && c && now - c.at < 5000) return c.j;
+    const j = await (await call('/api/scenes/' + enc(name))).json();
+    LST.set(name, { j, at: performance.now() });
+    while (LST.size > 4) LST.delete(LST.keys().next().value);
+    return j;
+  }
+  async function fileOf(name, p, fresh) {
     if (!OK(name) || typeof p !== 'string' || !p || /(^|\/)\.\.(\/|$)/.test(p) || /^\//.test(p)) throw err('not a file of a copy', 400);
     await need();
-    const j = await (await call('/api/scenes/' + enc(name))).json();
-    const f = (j && Array.isArray(j.files) ? j.files : []).find(x => x && x.path === p), link = f && typeof f.url === 'string' && /^https?:\/\//.test(f.url) ? f.url : '';
+    const find = j => (j && Array.isArray(j.files) ? j.files : []).find(x => x && x.path === p);
+    let f = find(await listing(name, fresh));
+    if (!f && !fresh) f = find(await listing(name, true));   // (a file newer than the listing kept)
+    const link = f && typeof f.url === 'string' && /^https?:\/\//.test(f.url) ? f.url : '';
     if (!f) return null;
     if (!link) return call('/scenes/' + enc(name) + '/' + encPath(p));
     let r = null;
@@ -5732,8 +5747,8 @@ HOST.arrange = (function () {
     return r;
   }
   // its JSON (null: no such file), and its bytes as a Blob (null likewise): takes.js reads a copy's takes and their voices so
-  const get = async (name, p) => { const r = await fileOf(name, p); return r ? r.json() : null; };
-  const blob = async (name, p) => { const r = await fileOf(name, p); return r ? r.blob() : null; };
+  const get = async (name, p, fresh) => { const r = await fileOf(name, p, fresh); return r ? r.json() : null; };
+  const blob = async (name, p, fresh) => { const r = await fileOf(name, p, fresh); return r ? r.blob() : null; };
   // (v303) the relay as this page knows it, asked again when again (or 30 s on): { ok, save, ffmpeg, why } for takes.js's rows
   const relayState = again => relay(again).then(() => ({ ok: S.relay.ok, save: S.relay.save, ffmpeg: S.relay.ffmpeg, why: S.relay.why }), () => ({ ok: false, save: false, ffmpeg: false, why: 'away' }));
   // a file of the copy (its recording) as a blob: address; the last four kept. A relay on R2 lists each file with its
