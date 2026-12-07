@@ -141,6 +141,9 @@ file gets at most a line per feature, and only when an agent needs it before it 
   The shorter loop (v250, SPEC 21 to 31): an overlay of a package's uncommitted files (`--bench-overlay`), A/B, budgets,
   replay of a note's snapshot, a phone and traces on the adb helper, the test list (`HOST.notes.checks`), screen recording.
 - Links out of the app (v297): only `HOST.link(address)`, never `window.open` (`shell.md`, "Links out of the app").
+- Networks of up to 100,000 nodes (v300 to v302): the shared parts `NETK` and `NETD` and the `DRAW` budget (`tools/engine/e1_head.js`,
+  `e2_scene.js`; `tools/nets/` makes packs and picture pages, `tools/nets/SPEC.md`), first used by the studio's Data network
+  (kind `w`, `tools/studio/engine/e6zp_dnet.js`; `studio.md`; its test scene `datanet`, its bench plan `datanet`).
 - Releases: bump `VERSION` in `sw.js`, run `node tools/release.mjs`, rewrite `whatsnew.json`. The main site is
   GitHub Pages from `main` (`https://stories.lbi-netmed.com/`); `dev` is the test place on the owner's Coolify
   (`https://stories.lab.lbi-netmed.com/`), and `main` also runs there as the main site's relay. Work goes to

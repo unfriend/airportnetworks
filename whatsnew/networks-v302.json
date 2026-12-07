@@ -1,0 +1,19 @@
+{
+  "version": "networks-v302",
+  "date": "2026-12-07",
+  "new": [
+    "The studio has a new item, the Data network: a network of up to 100,000 nodes from a folder in the scene, its pictures packed into a few compressed pages (up to 30,000 nodes with pictures).",
+    "Point at a node to see its name; press to select it and see its card with a larger picture and its link; Shift or a second press adds more.",
+    "A selection is shared with everyone at the circle, or kept to yourself with Selection for: Each person.",
+    "The network can be shown as pictures, discs or glow, coloured and sized by a column of its data.",
+    "Shared rooms use a new format (networks-66): devices on an older release cannot join a room with this one."
+  ],
+  "test": [
+    "Add the Data network from the studio's Add pane in the test scene datanet, point at nodes, select a few and open a card's link.",
+    "At a circle with two people: a selection made by one shows for the other, and clearing it clears it for both."
+  ],
+  "untested": [
+    "How the network, its pictures and the pointing feel in a headset, and its frame time there.",
+    "No sounds changed."
+  ]
+}
