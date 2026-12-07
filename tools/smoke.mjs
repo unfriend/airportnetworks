@@ -434,7 +434,7 @@ for (const key of STORY_KEYS.filter(k => runs(k) || runs('load ' + k))) {
       let n = 0;
       try {
         for (let t = 1; t < T_END - 1; t += 3) {
-          const c = camAt(storyT(t));
+          const c = (typeof globeCamAt === "function" ? globeCamAt : camAt)(storyT(t));   // (airports: the shared globeCamAt since 7 December 2026)
           if (!c[3] && !c[4]) continue;
           n++;
           APP.enterStory(t); APP.playing = false;
