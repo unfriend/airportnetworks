@@ -131,8 +131,9 @@ the chip pays for, more when nearer or brighter. A set writes no depth while it 
 transparent layer, give it a budget and say it. Measure at the worst view: the exposome's cell cost 8.33 ms in most
 poses and 9 ms in one (`docs/agents/stories.md:1589`). Read GPU busy before blaming script
 (`docs/agents/stories.md:1642`). Opaque things written to depth, with no `discard`, let the chip skip what lies behind
-them. A `discard` costs where it never runs: its being in the program is enough. Keep it out of the program that draws
-the many, and give the few that need it a draw of their own ("MOLC's middle level and the discard" below).
+them. A `discard` in the program most likely loses that even where it never runs (measured once with a fade byte
+beside it, the row below): keep it out of the program that draws the many, and give the few that need it a draw of their
+own ("MOLC's middle level and the discard" below).
 
 | Number | What | Tag | Source |
 | --- | --- | --- | --- |
