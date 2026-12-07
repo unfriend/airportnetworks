@@ -21528,6 +21528,185 @@ if (runs('bench')) {
     if (bad.length) errors.push(...bad.map(b => 'bench: ' + b));
   });
 }
+// takes (takes.js, HOST.takes, v303; docs/agents/shell.md, "Takes"): in a browser of its own with Chromium's fake
+// microphone, a relay of its own (--static . --scenes <a temporary folder>, its ffmpeg) and a pretend headset off the
+// origin (FPS_FAKE, XR_SEATS[0]) whose frames follow the page's clock (so the story's clock keeps to real time and the
+// voice's sync is measured fairly): a take recorded in hello with the voice (a real MediaRecorder file the relay's ffmpeg
+// makes an MP3), the live mirror drawn while recording (1.5 m ahead, its left hand your right one reflected) and gone after,
+// a pause written as a second pair, kept into a copy (made for it) with its list; played back from 1.5 m away: the figure
+// within 2 cm of the recorded head, the voice within 0.15 s of the take's clock, paused with the story, planted again at a
+// seek, nothing drawn or heard in explore mode; then tools/takes/make.mjs's copy (a poses-only take and one with a tone)
+// read and drawn where its poses say
+if (runs('takes')) {
+  const { spawn, spawnSync } = await import('node:child_process');
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
+  const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(import.meta.url)), '..');
+  const { freePort } = await import('./lib/serve.mjs');
+  const SC = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-takes-'));
+  const ff = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' }).status === 0;
+  let RL = null;
+  for (let i = 0; i < 3 && !RL; i++) {
+    const R = { proc: null, port: await freePort(), out: '' };
+    const ok = await new Promise(res => {
+      R.proc = spawn(process.execPath, ['relay/server.mjs', '--port', String(R.port), '--host', '127.0.0.1', '--static', '.', '--scenes', SC, '--quiet'], { cwd: ROOT, env: { ...process.env, RELAY_ARGS: '', COLLAB_TOKEN: '', COLLAB_SCENES: '' } });
+      const t = setTimeout(() => res(false), 15000);
+      R.proc.stdout.on('data', d => { R.out += d; if (/listening on http:\/\/[^:]+:\d+/.test(R.out)) { clearTimeout(t); res(true); } });
+      R.proc.stderr.on('data', d => { R.out += d; });
+      R.proc.on('exit', () => { clearTimeout(t); res(false); });
+    });
+    if (ok) RL = R; else if (R.proc.exitCode === null) R.proc.kill();
+  }
+  const tb = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
+  const ctx = await tb.newContext({ viewport: { width: 640, height: 400 } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); } catch (e) { /* storage blocked */ } });
+  await ctx.addInitScript(XR_SEAT, XR_SEATS[0]);
+  await ctx.addInitScript(FPS_FAKE);
+  const tp = await ctx.newPage(), said = [];
+  tp.on('pageerror', e => errors.push('takes: ' + (e.stack || e.message)));
+  tp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('takes: ' + m.text()); });
+  const bad = a => { if (a.length) errors.push(...a.map(b => 'takes: ' + b)); };
+  const S = () => tp.evaluate(() => HOST.takes.state());
+  // (the page's frames on its own clock: F.time follows performance.now(), as the bench's test does)
+  const run = (ms, fn) => tp.evaluate(([ms, fn]) => window.__rt(fn ? new Function('return ' + fn) : null, ms), [ms, fn || '']);
+  const near = (a, b, d) => a && b && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) <= d;
+  // the take's head at story time t carried into the world by the story's frame (as the figure should stand)
+  const want = (P, fr) => { if (!P || !fr) return null; const c = Math.cos(fr.yaw), s = Math.sin(fr.yaw), h = P.h, o = fr.o; return [o[0] + c * h[0] + s * h[2], o[1] + h[1], o[2] - s * h[0] + c * h[2]]; };
+  let T = null, ready = false;
+  try {
+    await step('takes: recorded in a pretend headset with the voice (the fake microphone): the mirror 1.5 m ahead while recording (mirrored, out of the scene and its panel) and gone after, a pause a second pair, kept into a new copy (the poses, an MP3 by ffmpeg, the list)', async () => {
+      const out = [];
+      if (!RL) { bad(['no relay of its own started']); return; }
+      if (!ff) { bad(['no ffmpeg on the PATH: the voice cannot be made an MP3']); return; }
+      await tp.goto(`http://127.0.0.1:${RL.port}/index.html#hello&dev=on`);
+      await tp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'hello' && HOST.cur && HOST.loading.built(), null, { timeout: 90000 });
+      await tp.evaluate(() => {
+        try { if (HOST.dev.close) HOST.dev.close(); HOST.dev.seen = () => true; } catch (e) { /* none */ }   // (What is new would open the menu, which stops a take)
+        window.__rt = async (fn, ms) => { const F = window.__fp, t0 = performance.now(); do { F.time = performance.now() - 1000 / 72; F.step(1); await new Promise(r => setTimeout(r, 8)); } while (!(fn && fn()) && performance.now() - t0 < ms); };
+        HOST.cur.peek('xrStart("immersive-vr")');
+      });
+      await tp.waitForFunction(() => window.__fp.session && window.__fp.session.cbs.size && HOST.session === window.__fp.session, null, { timeout: 20000 });
+      await run(10000, '!!HOST.takes && HOST.takes.state().relay.known');
+      const s0 = await tp.evaluate(() => HOST.takes ? HOST.takes.state() : null);
+      if (!s0 || !s0.relay.ok || !s0.relay.ffmpeg) { bad(['takes.js or the relay not ready: ' + JSON.stringify(s0 && s0.relay)]); return; }
+      const rows = await tp.evaluate(() => HOST.takes.rows(true).map(r => r.text || r.b.map(c => c.label + (c.fn ? '' : ' (grey)')).join(' | ')));
+      if (!rows.some(r => /^Record a take \| With my voice: on$/.test(r))) out.push('the rows before: ' + JSON.stringify(rows));
+      await tp.evaluate(async () => { for (let i = 0; i < 10; i++) { if (HOST.collab.panelOpen) HOST.collab.panelOpen(false); await window.__rt(null, 40); } HOST.cur.peek('APP.seek(3)'); HOST.cur.peek('(APP.playing = true, 0)'); });
+      if (!await tp.evaluate(() => HOST.takes.record({ voice: true }))) { bad(['Record a take refused: ' + JSON.stringify((await S()).rec)]); return; }
+      // (the hands in slow circles while it records)
+      await tp.evaluate(() => { const F = window.__fp, t0 = performance.now(); F.onFrame = () => { const a = (performance.now() - t0) / 1000; for (const s of F.session.inputSources) { const m = s.gripSpace.matrix; m[12] = (s.handedness === 'right' ? 0.25 : -0.25) + 0.1 * Math.cos(a * 3); m[13] = -0.3 + 0.1 * Math.sin(a * 3); } }; });
+      await run(15000, "HOST.takes.state().rec && HOST.takes.state().rec.phase === 'rec' && HOST.takes.state().mirror.shown");
+      await run(2500);
+      const m = await tp.evaluate(() => { const s = HOST.takes.state(), L = HOST.takes.live(); return { rec: s.rec, mirror: s.mirror, set: s.set, live: JSON.parse(JSON.stringify(L)), signs: HOST.takes.signs().map(x => x.visible) }; });
+      if (!m.rec || m.rec.phase !== 'rec' || !m.rec.voice) out.push('not recording with the voice: ' + JSON.stringify(m.rec));
+      const M = m.mirror, hd = m.live.head;
+      if (!M.shown || !m.set || m.set.n < 1 || !m.signs[4]) out.push('the mirror not drawn while recording: ' + JSON.stringify({ mirror: M, set: m.set, signs: m.signs }));
+      else {
+        const dh = Math.hypot(M.head[0] - hd[0], M.head[2] - hd[2]);
+        if (Math.abs(dh - 1.5) > 0.03 || Math.abs(M.head[1] - hd[1]) > 0.01) out.push(`the mirror's head ${dh.toFixed(3)} m from yours (1.5 wanted), at ${M.head[1]} m (yours ${hd[1]})`);
+        // (its left hand is your right one reflected in the plane through c, normal n)
+        const g = m.live.g[1], n = M.n, k = 2 * ((g[0] - M.c[0]) * n[0] + (g[2] - M.c[2]) * n[2]), rg = [g[0] - k * n[0], g[1], g[2] - k * n[2]];
+        if (!m.live.gOK[1] || !near(M.g[0], rg, 0.002)) out.push(`the mirror's left hand ${JSON.stringify(M.g[0])} is not your right one reflected ${JSON.stringify(rg.map(v => +v.toFixed(3)))}`);
+        if (M.scene && M.clear < 0) out.push(`the mirror stands in the story's scene (clear ${M.clear}, turned ${M.turn}): ${JSON.stringify(M.scene)}`);
+        said.push(`mirror ${dh.toFixed(3)} m ahead, turned ${(M.turn * 180 / Math.PI).toFixed(0)} degrees to stay ${M.clear} m clear of hello's scene and panel`);
+      }
+      // (a pause of a second, then on: its pairs)
+      await tp.evaluate(() => HOST.cur.peek('(APP.playing = false, 0)')); await run(1000);
+      await tp.evaluate(() => HOST.cur.peek('(APP.playing = true, 0)')); await run(2000);
+      await tp.evaluate(() => { HOST.takes.menu(true); window.__fp.onFrame = null; });
+      await run(600);
+      const st = await S();
+      const R = st.rec;
+      if (!R || R.phase !== 'ask' || R.why !== 'menu' || R.samples < 100 || R.pairs.length !== 2 || !(R.t1 > R.t0 + 4)) out.push('stopped: ' + JSON.stringify(R));
+      else if (R.samples / (R.t1 - R.t0) > 30.5 || R.samples / (R.t1 - R.t0) < 10) out.push(`${R.samples} samples over ${(R.t1 - R.t0).toFixed(2)} s: not at most 30 a second (and 10 at least, as this page's frames come)`);
+      if (st.mirror.on || st.mirror.shown || (st.set && st.set.n) || (st.set && st.set.visible)) out.push('the mirror left after the take stopped: ' + JSON.stringify({ mirror: st.mirror, set: st.set }));
+      await tp.evaluate(() => HOST.takes.menu(false));
+      await tp.evaluate(() => { HOST.takes.keep(); });
+      await run(40000, '!HOST.takes.state().rec || !!HOST.takes.state().rec.err');
+      const k = await S();
+      if (k.rec) { out.push('not kept: ' + JSON.stringify(k.rec)); bad(out); return; }
+      await run(10000, 'HOST.takes.state().list.takes.length > 0');
+      const L = (await S()).list, dirs = fs.readdirSync(SC), copy = L.name, at = path.join(SC, copy || '-');
+      T = L.takes[0];
+      if (!copy || !dirs.includes(copy) || !T || T.n !== 1 || !/^sounds\/.+\.mp3$/.test(T.voice)) out.push('the list: ' + JSON.stringify(L) + ' folders ' + JSON.stringify(dirs));
+      else {
+        const doc = JSON.parse(fs.readFileSync(path.join(at, 'recordings', 'take-1.json'), 'utf8')), list = JSON.parse(fs.readFileSync(path.join(at, 'recordings', 'takes.json'), 'utf8'));
+        const mp3 = fs.readFileSync(path.join(at, T.voice));
+        if (doc.kind !== 'take' || doc.key !== 'hello' || doc.pairs.length !== 2 || doc.s.length !== R.samples || doc.s[0].length !== 4 || doc.s[0][1].length !== 7 || !Array.isArray(doc.s[0][3])) out.push('the take file: ' + JSON.stringify(Object.assign({}, doc, { s: doc.s.length })));
+        if (list.takes.length !== 1 || list.next !== 2 || list.takes[0].file !== 'recordings/take-1.json') out.push('takes.json: ' + JSON.stringify(list));
+        if (mp3.length < 2000 || !(mp3.slice(0, 3).toString() === 'ID3' || (mp3[0] === 0xff && (mp3[1] & 0xe0) === 0xe0))) out.push(`the voice is no MP3 (${mp3.length} bytes)`);
+        const pr = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(at, T.voice)], { encoding: 'utf8' });
+        const dur = +pr.stdout;
+        if (pr.status === 0 && !(dur > (R.t1 - R.t0) - 1.5)) out.push(`the voice lasts ${dur} s, the take ${(R.t1 - R.t0).toFixed(2)} s`);
+        said.push(`kept ${copy}: ${doc.s.length} samples over ${(R.t1 - R.t0).toFixed(2)} s, pairs ${JSON.stringify(doc.pairs)}, voice ${mp3.length} bytes${pr.status === 0 ? ', ' + dur.toFixed(2) + ' s' : ''}`);
+        ready = !out.length;
+      }
+      bad(out);
+    });
+    await step('takes: played from 1.5 m away: the figure within 2 cm of the recorded head, the voice within 0.15 s of the take\'s clock (the narration quiet: recorded off), paused with the story, planted again at a seek; nothing drawn or heard in explore mode', async () => {
+      const out = [];
+      if (!ready) { bad(['nothing kept to play (the step before failed)']); return; }
+      const seat = await tp.evaluate(() => [window.__xrSeat.x, 1.6, window.__xrSeat.z]);
+      // (the viewer steps 1.5 m off; Narration on, sound unlocked)
+      await tp.evaluate(src => { const S0 = window.__xrSeat; (new Function('return ' + src)())([S0.x - 1.2, S0.z + 0.9, S0.deg]); }, XR_SEAT.toString());
+      await tp.mouse.click(5, 5);
+      await tp.evaluate(() => { if (HOST.audio.unlock) HOST.audio.unlock(); HOST.xr.setVoice(true); });
+      await tp.evaluate(t => { HOST.cur.peek('APP.seek(' + t + ')'); HOST.cur.peek('(APP.playing = true, 0)'); }, T.t0 + 0.5);
+      await run(15000, 'HOST.takes.state().figs.some(f => f.shown) && HOST.takes.state().vox.some(v => v.want && v.el > 0)');
+      // (the voice against the take's clock, read ten times over 2.5 s)
+      const dr = [];
+      for (let i = 0; i < 10; i++) { await run(250); const v = (await S()).vox[0]; dr.push(v && v.off != null ? v.off : null); }
+      const p = await tp.evaluate(() => { const s = HOST.takes.state(), t = HOST.cur.peek('APP.t'); return { s, P: HOST.takes.poseAt(s.act[0], t) }; });
+      const F = p.s.figs.find(f => f.n === T.n), w = want(p.P, p.s.frame);
+      if (!F || !F.shown || !near(F.head, w, 0.02)) out.push(`the figure ${JSON.stringify(F)} not within 2 cm of the take's head ${JSON.stringify(w)}`);
+      if (F && !near(F.head, seat, 0.02)) out.push(`the figure's head ${JSON.stringify(F.head)} is not where the recorder's was ${JSON.stringify(seat)}`);
+      if (F && (F.hidden || F.power !== 1 || Math.abs(F.d - 1.5) > 0.05)) out.push(`seen from 1.5 m it is ${JSON.stringify(F)}`);
+      const worst = Math.max(...dr.map(d => (d == null ? 9 : Math.abs(d))));
+      if (worst > 0.15) out.push(`the voice off the take's clock by up to ${worst} s: ${JSON.stringify(dr)}`);
+      if (!p.s.hush) out.push('the narration not quieted by a take recorded with it off: ' + JSON.stringify({ hush: p.s.hush, narr: p.s.list.takes[0].narr }));
+      said.push(`played: head ${JSON.stringify(F && F.head)} (the seat ${JSON.stringify(seat)}), the voice off its clock by ${JSON.stringify(dr)} s`);
+      // (paused with the story: the figure still, the voice paused)
+      await tp.evaluate(() => HOST.cur.peek('(APP.playing = false, 0)')); await run(400);
+      const a = await S(); await run(700); const b = await S();
+      const fa = a.figs.find(f => f.n === T.n), fb = b.figs.find(f => f.n === T.n);
+      if (!fb || !fb.shown || !near(fa && fa.head, fb.head, 0.001)) out.push('paused, the figure moved or went: ' + JSON.stringify([fa, fb]));
+      if (!b.vox[0] || !b.vox[0].paused) out.push('paused, the voice plays on: ' + JSON.stringify(b.vox));
+      // (a seek: planted again at the new moment, the voice there too)
+      await tp.evaluate(t => { HOST.cur.peek('APP.seek(' + t + ')'); HOST.cur.peek('(APP.playing = true, 0)'); }, T.t0 + 2);
+      await run(900);
+      const q = await tp.evaluate(() => { const s = HOST.takes.state(), t = HOST.cur.peek('APP.t'); return { s, P: HOST.takes.poseAt(s.act[0], t), t }; });
+      const G = q.s.figs.find(f => f.n === T.n), w2 = want(q.P, q.s.frame), v2 = q.s.vox[0];
+      if (!G || !G.shown || !near(G.head, w2, 0.02)) out.push(`after a seek the figure ${JSON.stringify(G)} is not at the take's head ${JSON.stringify(w2)}`);
+      if (!v2 || v2.paused || !(Math.abs(v2.off) <= 0.15)) out.push('after a seek the voice: ' + JSON.stringify(v2));
+      // (explore mode: nothing drawn, nothing heard)
+      await tp.evaluate(() => HOST.cur.peek('APP.enterExplore()')); await run(800);
+      const e = await S();
+      if (e.act.length || e.show || e.hear || e.figs.some(f => f.shown) || (e.set && (e.set.n || e.set.visible)) || e.vox.some(v => !v.paused)) out.push('explore mode: ' + JSON.stringify({ act: e.act, show: e.show, hear: e.hear, figs: e.figs, set: e.set, vox: e.vox }));
+      bad(out);
+    });
+    await step('takes: tools/takes/make.mjs\'s copy (a poses-only take, one with a tone) read from the relay and drawn where its poses say', async () => {
+      const out = [];
+      if (!RL || !ff) { bad(['no relay or no ffmpeg']); return; }
+      const mk = await import('./takes/make.mjs'), w = mk.writeCopy(SC, { key: 'hello', name: 'hello-takes', voice: true });
+      await tp.evaluate(() => { HOST.arrange.open('hello', 'hello-takes', false); });
+      await run(20000, "HOST.takes.state().list.name === 'hello-takes' && HOST.takes.state().list.takes.length === 2");
+      await tp.evaluate(() => { HOST.cur.peek('APP.enterStory(5)'); HOST.cur.peek('(APP.playing = true, 0)'); });
+      await run(15000, 'HOST.takes.state().figs.filter(f => f.shown).length >= 2');
+      const s = await S(), t = await tp.evaluate(() => HOST.cur.peek('APP.t'));
+      if (s.list.takes.length !== 2 || s.list.takes[0].n !== 2 || !s.list.takes[0].voice) out.push('the list: ' + JSON.stringify(s.list) + ' wrote ' + JSON.stringify(w));
+      for (const n of [1, 2]) {
+        const F = s.figs.find(f => f.n === n), P = await tp.evaluate(([n, t]) => HOST.takes.poseAt(n, t), [n, t]), wh = want(P, s.frame);
+        if (!F || !F.shown || !near(F.head, wh, 0.03)) out.push(`take ${n}: the figure ${JSON.stringify(F)} not at ${JSON.stringify(wh)} (mode ${s.show})`);
+      }
+      bad(out);
+    });
+  } finally {
+    for (const s of said) console.log('  takes: ' + s);
+    await tb.close();
+    if (RL && RL.proc.exitCode === null) RL.proc.kill();
+    try { fs.rmSync(SC, { recursive: true, force: true }); } catch (e) { /* left in the temporary folder */ }
+  }
+}
 if (runs('developer mode')) {
   const step = (name, fn) => smokeStep(name, async () => { try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 760 } });

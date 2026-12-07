@@ -1,57 +1,58 @@
 # The shell
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 61: The font, the story list and the cards (7.7 KB)
-- 131: Starting a story: listeners and the renderer (5.9 KB)
-  - 151: The headset's eyes are the shell's (v228) (4.7 KB)
-- 197: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
-- 248: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 263: Stories put together when they open (the engine in the shell, v276) (33.8 KB)
-  - 389: What a story states and what it hears (v277) (20.5 KB)
-- 592: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 637: Loading, and taking over a headset session (3.1 KB)
-- 669: The start screen and the address (25.8 KB)
-- 899: Repeat and the slideshow (3.6 KB)
-- 937: Placement in the headset (4.4 KB)
-- 980: Labels, cards, free moving and subtitles (3.9 KB)
-- 1017: The frame rate and the refresh rate (4.6 KB)
-- 1059: Automatic quality (4.0 KB)
-- 1097: Sharp text: the modes (4.0 KB)
-- 1137: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 1191: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1217: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1272: Moving with the sticks (5.3 KB)
-- 1322: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1369: The sticks while carrying (v270) (6.2 KB)
-- 1427: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1514: Focus mode (3.4 KB)
-- 1546: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1605: Panels per story (1.4 KB)
-- 1626: Developer mode (`HOST.dev`) (4.5 KB)
-- 1669: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
-- 1781: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1826: The two sound switches and the narration switch (4.4 KB)
-- 1879: What plays when, and the background (2.3 KB)
-- 1912: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1945: Sounds inside the stories (phase 2) (4.5 KB)
-- 1987: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 2038: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2101: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 2132: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
-  - 2164: Run logs (*Record a run*) (7.0 KB)
-  - 2229: Reading notes in a headset (v148) (2.4 KB)
-- 2255: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2385: The headset bench (`HOST.bench`, `bench.js`, v232) (32.2 KB)
-  - 2645: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
-- 2684: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2728: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2793: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2837: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2924: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2990: Links out of the app (`HOST.link`, v297) (3.9 KB)
-- 3029: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3137: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3228: From CLAUDE.md (6.1 KB)
+- 62: The font, the story list and the cards (7.7 KB)
+- 132: Starting a story: listeners and the renderer (5.9 KB)
+  - 152: The headset's eyes are the shell's (v228) (4.7 KB)
+- 198: The shell's modules on demand (`HOST.mods`, v226) (5.4 KB)
+- 251: The layer (tried and superseded, v275 to v277) (1.4 KB)
+- 266: Stories put together when they open (the engine in the shell, v276) (33.8 KB)
+  - 392: What a story states and what it hears (v277) (20.5 KB)
+- 595: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 640: Loading, and taking over a headset session (3.1 KB)
+- 672: The start screen and the address (25.8 KB)
+- 902: Repeat and the slideshow (3.6 KB)
+- 940: Placement in the headset (4.4 KB)
+- 983: Labels, cards, free moving and subtitles (3.9 KB)
+- 1020: The frame rate and the refresh rate (4.6 KB)
+- 1062: Automatic quality (4.0 KB)
+- 1100: Sharp text: the modes (4.0 KB)
+- 1140: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 1194: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1220: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1275: Moving with the sticks (5.3 KB)
+- 1325: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1372: The sticks while carrying (v270) (6.2 KB)
+- 1430: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1517: Focus mode (3.4 KB)
+- 1549: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1608: Panels per story (1.4 KB)
+- 1629: Developer mode (`HOST.dev`) (4.5 KB)
+- 1672: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
+- 1784: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1829: The two sound switches and the narration switch (4.4 KB)
+- 1882: What plays when, and the background (2.3 KB)
+- 1915: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1948: Sounds inside the stories (phase 2) (4.5 KB)
+- 1990: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 2041: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2104: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 2135: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
+  - 2167: Run logs (*Record a run*) (7.0 KB)
+  - 2232: Reading notes in a headset (v148) (2.4 KB)
+- 2258: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2388: The headset bench (`HOST.bench`, `bench.js`, v232) (32.2 KB)
+  - 2648: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
+- 2687: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2731: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2796: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2840: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2927: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2993: Takes: record and play (`HOST.takes`, `takes.js`, v303) (8.1 KB)
+- 3070: Links out of the app (`HOST.link`, v297) (3.9 KB)
+- 3109: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3217: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3308: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -221,6 +222,8 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
     signature holds `!!HOST.ships` and `!!HOST.notes`, so an open menu redraws as either comes.
   - the notebook when developer mode is on: at the boot (stored or `#dev=on`) and in `HOST.dev.set(true)`. A note left in
     the outbox while developer mode is off waits until it is on again.
+  - the takes (`takes.js`, v303): from `HOST.arrange`'s tick where a copy plays, or in a headset session in developer mode
+    on a story with `arrange`; linked with `HOST.shellLink`; the bench's probe loads it itself ("Takes: record and play").
 - Until a module has come `HOST.occlusion`, `HOST.ships` or `HOST.notes` is unset: every call site asks for it first
   (`HOST.ships && ...`), as before. Three things are bound late so a module that comes after the story's frame loop is
   given still works: the loading wrap (`HOST.loading.wrap`) asks for `HOST.occlusion.wrap` each frame and wraps the story's
@@ -2986,6 +2989,83 @@ engine's. The shell's side is `HOST.arrange` in `index.html` (before the boot):
 - Tests: `node tools/collab.mjs --arr` (not in the main run). Untested: everything in a headset (a copy played at a
   station there, its narration from the copy), and the story's side until its engine has `arrange` (the round then uses
   it instead of its stand-in).
+
+## Takes: record and play (`HOST.takes`, `takes.js`, v303)
+
+Slice T1 of `docs/details-to-agree-2026-12-06.md` (section 5, where every decision is). The owner, 6 December 2026: a take
+is "record your head, hands and voice in the headset while a story plays; plays back in step as a mannequin standing where
+you stood, its body following your head and hands (the room's people's bodies)", and, while recording, "a mirror figure in
+front of you" shows it live.
+
+- **The module**: `takes.js`, a shell module on demand (`HOST.mods` `takes`, stamped in `MODS_FP` by `tools/release.mjs`;
+  `sw.js` `SHELL`, the relay's `APP_FILES`), loaded by `HOST.arrange`'s tick where a copy plays or, in a headset session in
+  developer mode, on a story with `arrange`; linked to `shared.js` through `HOST.shellLink` (colour, name, the room's floor,
+  notices, the log, the menu). Called from the session's frame hook after the spaceships and the goggles (`frame(s, t, f)`,
+  inside a try), detached in `HOST.teardown` before a story is disposed, its own tick ten times a second. Every story
+  with `arrange` gets takes; no story file and no `engine.js` change; nothing of a take is in a room's keys, `state()` or
+  `collab.state()` (no `FORMAT` change): a station already names its copy, and a kept or deleted take writes that key
+  again (`HOST.arrange.touch`), so every device there reads the list again.
+- **Files** (in the copy's folder on the relay; a story without a copy is given one as the take is kept, as *Copy to
+  relay* does): `recordings/takes.json` (the list `{ v: 1, key, next, takes: [{ n, file, t0, t1, len, made, by, rgb, eye,
+  from, narr, voice, hz }] }`: a file of its own, so the copy's editor never drops a take), `recordings/take-<n>.json` (the
+  same fields plus `v: 1, kind: 'take', key, pairs: [[take time, voice time]...], s: [[t, head 7, left 7 or 0, right 7 or
+  0]...]`, at most 4 MB), `sounds/take-<n>.mp3` (the voice through the relay's sound route and its ffmpeg; the stored path
+  read back from the upload's answer). At most 30 takes a copy and 10 minutes a take. Delete takes a take out of the list
+  only: its files stay (the relay deletes no file of a scene). `HOST.arrange` gained `put(name, path, obj)` (JSON under
+  `recordings/` through `/file?replace=1`, giving the stored path), `get(name, path)` (its JSON, null when the listing
+  has no such file), `blob(name, path)`, `touch(name)`, `relayState(again)` (`{ ok, save, ffmpeg, why }`) and
+  `current().at`; `upload()` reads the stored path back.
+- **Recording** (developer mode, a headset in VR or AR, story mode, at the story; the menu's Story tab: *Record a take*,
+  *With my voice*, greyed with the reason where the relay has no ffmpeg or there is no microphone): it starts once the menu
+  is closed (and the microphone answered). The head and both grips (a tracked hand without a controller: its wrist made
+  the grip, as `shared.js`'s own body does) 30 times a second on the story's clock (`APP.t`), in the frame of the floor
+  under the story's frame (`xrPose()`'s rig plus the scene's grip offset, turned as the rig is about the vertical; the
+  floor the room's when lined up, else the reference space's y = 0; never the scene's size, zoom or turn), rounded to mm
+  and 4 decimals a turn. The voice by `MediaRecorder` at 48 kbit/s (as `notes.js`), paused with the story; pairs of take
+  time and voice time as the recorder starts and at every resume. It stops at the menu, the story's end (`T_END`), a seek,
+  explore mode, a change of story, the session's end or 10 minutes; the last 0.5 s is cut, a take under 30 samples is
+  dropped, then *Keep* or *Drop* on the menu (opened on the Story tab when anything but the menu stopped it). The
+  figure's colour and eye height come from the recorder's settings and their head (kept in the take); `narr` says
+  whether the narration was heard as it was recorded.
+- **The live mirror** (only on the recording headset; others in a room see your body live as always): while recording,
+  the room's mannequin in your colour stands about 1.5 m in front of you, facing you, driven by this frame's head and grips
+  reflected in an upright mirror 0.75 m ahead (your right hand is its left), with a small red *Recording* sign; drawn
+  through the takes' draw set (its fifth row), gone as the recording stops. The mirror is placed as the recording starts and
+  again once you have walked more than 1 m: along your head's level heading, turned 45, 70, 95 or 120 degrees (away from
+  the scene first) where the figure would stand in or behind the story's scene (its centre and size from `XR.globeBase`,
+  `XR.globeOff` and `XR.R`, read once a placing with `peek`) or its panel (`XR.panelGroup`); it never moves the rig or the
+  scene, and nothing in it allocates a frame. Dimmed within 0.6 m of your head and hidden within 0.35 m, as the figures.
+- **Playing**: every kept take of the copy plays (on for this device unless switched off, `localStorage` `takesOff`; at
+  most 4 at once, the newest first; its poses read up to 10 s before its start, at most 8 kept) as the room's mannequin
+  (`bodies.js`, a draw set of its own of 5 rows hung in `HOST.stage()`) in the recorder's colour, at their eye height, on
+  the floor under the story's frame (read from `xrPose()` at most every 100 ms: it allocates), with a small amber
+  *Recorded* sign; dimmed within 0.6 m of the viewer's head and hidden within 0.35 m; paused with the story; planted
+  again with a second's warm-up after a seek or a gap, as the tutorial's guide; hidden and silent in explore mode, behind
+  the Stories cards (`peek('XR.stories')`), away from a station, and on phones and in camera mode, which hear the voice
+  only. At a circle everyone sees it at the circle's spot (the story's frame is the circle's).
+- **The voice**: an `<audio>` element per take (the MP3 fetched whole as a blob) through `HOST.audio.fx()`'s context
+  (element, gain, an HRTF panner at the figure's head, or 1 m ahead on a page; no audio context of its own), kept within
+  80 ms of the take's clock as the studio keeps a voice on its path (checked every 500 ms once it has played 150 ms; set
+  again ahead by how late its last setting came), following Sound (`HOST.audio.muted`) and Narration (`HOST.xr.voice()`).
+  A take recorded with the narration off quiets the narration while its voice plays (`HOST.takes.hush()`, read by the
+  narration's sync in `HOST.audio`). Narration is off by default in a headset, so takes recorded there mostly have
+  `narr: false`.
+- **The menu's list** (`shared.js` `takeRows` on the Story tab, under the mirrored panels; `takesSig` in its signature):
+  the copy's takes four a page (*Newer*, *Older*), each *Take n: on/off* for this device with its length, *voice*, who
+  recorded it and *An older version of the story* when its `from` is not `HOST.fp[key]`; *Delete* in developer mode (a
+  second press within 4 s confirms). `menuOpen` tells `takes.js` (`menu(on)`), which stops a recording and, while a take
+  waits for *Keep* or *Drop*, turns the menu to the Story tab.
+- **For tests and the bench**: `state()` (`rec`, `list`, `act`, `show`, `hear`, `hush`, `frame`, `figs`, `vox` with
+  `off`, the take's clock less the element's time read together, `set`, `relay`, `menu`, `mirror`, `inj`), `record({
+  voice })`, `stop(why)`, `keep()`, `drop()`, `del(n)`, `menu(on)`, `rows(dev)`, `reload()`, `poseAt(n, t)`, `live()`,
+  `signs()`, and `inject(doc, at)`: a take given whole (`tools/takes/make.mjs`'s shapes) played as a copy's take on this
+  device only from story time `at`, never written anywhere (`inject(null)` takes it away). `tools/takes/make.mjs` writes
+  `bench/takes/walk.json` (`--check`), the take the bench's probe plays (`bench/probes/takes.js`, `tools/bench/SPEC.md`
+  10), and with `--copy <scenes folder> [--key] [--name] [--voice]` a copy with a poses-only take and one with a beep
+  each second as its voice. The smoke block `takes` (`docs/agents/testing.md`).
+- Untested on a real headset: all of it (the microphone's permission inside a session, the voice's sync and where it
+  sounds from, the figure's and the mirror's look and placement, circles, stopping at the story's end or the session's
+  end, the menu's rows). The voice is unheard.
 
 ## Links out of the app (`HOST.link`, v297)
 

@@ -27,9 +27,10 @@
 // Loaded on demand (HOST.mods, index.html) where a copy plays or a headset in developer mode may record; run with
 // HOST.quiet set (its listeners are the shell's), linked to shared.js through HOST.shellLink; called from the session's
 // frame hook beside the spaceships (frame) and detached before a story is disposed (detach).
-// For the live mirror (builder 2 of step 8): mirrorStep() below is called each session frame between the takes' figures
-// and the draw set's end, with LIVE (this frame's head and grips in the world, while recording) and figAdd(slot, B, I)
-// (slot MIRROR_SLOT is kept for it).
+// - While recording, a mirror figure about 1.5 m in front of the recorder shows the take live, only on the recording headset
+//   (mirrorStep: the draw set's last row), put to the side where the story's scene stands in front; gone as it stops.
+// - inject(doc, at): a take given whole (the bench's probe bench/probes/takes.js, tests; tools/takes/make.mjs writes such
+//   takes), played as a copy's take on this device only. state() is for tests (tools/smoke.mjs, block takes).
 HOST.takes = (HOST.quietly || (fn => fn()))(function () {
   'use strict';
   const V3 = THREE.Vector3, Q4 = THREE.Quaternion, M4 = THREE.Matrix4;
@@ -39,7 +40,7 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
   const TK = { hz: 30, most: 600, perCopy: 30, play: 4, trim: 0.5, dim: 0.6, hide: 0.35, sync: 0.08, chk: 500, frameMs: 100, bits: 48000,
     // the sign over the head (m), the voice's panner (its reference distance, m), a take of fewer samples than this is dropped
     sign: 0.24, ref: 1.2, least: 30, page: 4, list: 60000, ahead: 10 };
-  const MIRROR_SLOT = TK.play;   // (the draw set's fifth row: the live mirror's, builder 2)
+  const MIRROR_SLOT = TK.play;   // (the draw set's fifth row: the live mirror's)
   const LISTF = 'recordings/takes.json';
   let L = null;   // (shared.js's link: colour, name, the room's frame, notices, the log, the menu)
   const log = (e, o) => { try { if (L && L.log) L.log('takes ' + e, o || {}); } catch (err) { /* no log */ } };
@@ -398,6 +399,7 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
   // TK.ahead s of playing (at most 8 kept, the least used go)
   const POSE = new Map();
   function poseLoad(T) {
+    if (T.P) return T.P;   // (a take given whole: inject)
     let P = POSE.get(T.n);
     if (P && P.err && !P.busy && performance.now() - P.errAt > 30000) { POSE.delete(T.n); P = null; }   // (again 30 s after a failure)
     if (P) { P.used = performance.now(); return P.s ? P : null; }
@@ -412,6 +414,22 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
     }).catch(e => { P.err = (e && e.message) || 'not read'; P.errAt = performance.now(); log('poses', { n: T.n, err: P.err }); }).finally(() => { P.busy = false; });
     if (POSE.size > 8) { const old = [...POSE.entries()].filter(([, v]) => !v.busy).sort((a, b) => a[1].used - b[1].used)[0]; if (old) POSE.delete(old[0]); }
     return null;
+  }
+  const poseOf = T => T.P || POSE.get(T.n);
+  // INJ: a take given whole (inject: the bench's probe, tests), played as the copy's are, on this device only, at the story
+  // it was given at; never written anywhere
+  let INJ = null;
+  function inject(doc, at) {
+    INJ = null; changed();
+    if (!doc || typeof doc !== 'object') return null;
+    const sh = Number.isFinite(+at) && Number.isFinite(+doc.t0) ? +at - +doc.t0 : 0;
+    const e = entry(Object.assign({}, doc, { n: 9999, t0: +doc.t0 + sh, t1: +doc.t1 + sh, voice: '' }));
+    const s = e && Array.isArray(doc.s) ? doc.s.filter(x => Array.isArray(x) && Number.isFinite(x[0]) && Array.isArray(x[1]) && x[1].length === 7).map(x => [x[0] + sh, x[1], x[2], x[3]]) : [];
+    if (!e || s.length < 2) return null;
+    INJ = Object.assign(e, { key: HOST.curKey, P: { s, pairs: [], err: '', busy: false, used: 0 } });
+    for (const F of FIG.values()) F.lt = -1;
+    log('injected', { key: INJ.key, t0: r3(INJ.t0), t1: r3(INJ.t1), samples: s.length });
+    return { n: INJ.n, t0: INJ.t0, t1: INJ.t1, key: INJ.key };
   }
   // the take's pose at t (between the two samples round it: places along, turns the shorter way, normalised) into out
   // ({ h, l, r: 7 numbers each, lOK, rOK }); nothing is made
@@ -465,6 +483,7 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
         if (_act.length < TK.play && t >= T.t0 - 0.05 && t <= T.t1 && POSE.has(T.n) && POSE.get(T.n).s) _act.push(T);
       }
     }
+    if (A && INJ && INJ.key === HOST.curKey && _act.length < TK.play && t >= INJ.t0 - 0.05 && t <= INJ.t1) _act.push(INJ);
     const was = ACT.map(T => T.n).join();
     ACT = _act.slice();
     if (ACT.map(T => T.n).join() !== was) {
@@ -479,7 +498,7 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
   // world) }; the signs: a small "recorded" plate over each head, one texture
   let SET = null, SETP = null, SETWHY = '';
   const FIG = new Map();
-  const SIGNS = { g: null, m: [], tex: null };
+  const SIGNS = { g: null, m: [], tex: null, texM: null };
   function setNeed() {
     if (SET || SETP || !HOST.needBodies) return;
     SETP = HOST.needBodies().then(ok => {
@@ -488,20 +507,25 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
       if (!SET) SETWHY = 'no draw set';
     }, () => { SETWHY = 'bodies did not load'; }).finally(() => { SETP = null; });
   }
-  function signsMake() {
-    if (SIGNS.g) return;
+  // a sign's plate: a dot and a word on a dark rounded plate (the takes' "Recorded", the mirror's "Recording")
+  function plate(word, dot) {
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
     const c = cv.getContext('2d');
     c.fillStyle = 'rgba(8,15,28,0.85)'; c.beginPath();
     if (c.roundRect) c.roundRect(2, 2, 252, 60, 18); else c.rect(2, 2, 252, 60);
-    c.fill(); c.strokeStyle = 'rgba(255,90,90,0.9)'; c.lineWidth = 3; c.stroke();
-    c.fillStyle = '#ff5a5a'; c.beginPath(); c.arc(36, 32, 10, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#eef3fa'; c.font = '700 30px B612, sans-serif'; c.textBaseline = 'middle'; c.fillText('Recorded', 58, 33);
-    SIGNS.tex = new THREE.CanvasTexture(cv);
+    c.fill(); c.strokeStyle = dot; c.lineWidth = 3; c.stroke();
+    c.fillStyle = dot; c.beginPath(); c.arc(36, 32, 10, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#eef3fa'; c.font = '700 30px B612, sans-serif'; c.textBaseline = 'middle'; c.fillText(word, 58, 33);
+    return new THREE.CanvasTexture(cv);
+  }
+  function signsMake() {
+    if (SIGNS.g) return;
+    SIGNS.tex = plate('Recorded', 'rgba(255,190,90,0.95)');
+    SIGNS.texM = plate('Recording', '#ff4d4d');
     SIGNS.g = new THREE.Group(); SIGNS.g.name = 'takes-signs';
     const geo = new THREE.PlaneGeometry(0.16, 0.04);
     for (let i = 0; i < TK.play + 1; i++) {
-      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: SIGNS.tex, transparent: true, depthWrite: false }));
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: i === MIRROR_SLOT ? SIGNS.texM : SIGNS.tex, transparent: true, depthWrite: false }));
       m.visible = false; m.renderOrder = 57; m.frustumCulled = false;
       SIGNS.g.add(m); SIGNS.m.push(m);
     }
@@ -532,7 +556,7 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
     FIG.set(T.n, F);
     return F;
   }
-  // the draw set's next row for a figure (the takes', and the mirror's: builder 2), its pose in I
+  // the draw set's next row for a figure (the takes', and the mirror's), its pose in I
   const figAdd = (B, I) => !!SET && SET.add(B, I);
   const _hw = new V3();
   function drawTake(T, P, t, slot) {
@@ -574,9 +598,110 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
     }
     return ok;
   }
-  // the live mirror (builder 2 of step 8, item 3): drawn while recording, only here, from LIVE (this frame's head and grips in
-  // the world), through figAdd into row MIRROR_SLOT, its sign SIGNS.m[MIRROR_SLOT]. Nothing yet
-  function mirrorStep() { /* builder 2 */ }
+  // ------------------------------------------------------------------------------------------ the live mirror
+  // While recording, only on the recording headset: the room's mannequin in the recorder's colour, driven by this frame's
+  // head and grips (LIVE) reflected in an upright mirror 0.75 m ahead (so the figure stands about 1.5 m away, facing you,
+  // left and right swapped as a mirror swaps them), with a small "Recording" sign; through figAdd into the draw set's row
+  // MIRROR_SLOT; gone when the recording stops. The mirror is placed as the recording starts and again once the recorder has
+  // walked more than MR.walk from where it was placed: ahead along the head's level heading, turned to the side (the side
+  // away from the scene first) where the figure would stand in or behind the story's scene or its panel (their places and
+  // the scene's size read once a placing from the story's XR.globeBase, XR.globeOff, XR.R and XR.panelGroup, else a scene
+  // 1.2 m ahead of the story's frame). It never moves the rig or the scene. Nothing here allocates per frame
+  const MR = { on: false, B: null, at: new V3(), c: new V3(), n: new V3(), rgb: [0.27, 0.85, 1], lt: 0, first: true, shown: false, hidden: false, d: 9, power: 1,
+    head: new V3(), turn: 0, clear: 0, scene: null, walk: 1.0, dist: 1.5,
+    I: { head: [0, 0, 0, 0, 0, 0, 1], g: [null, null], floor: 0, toWorld: null, rgb: null, dt: 0, jump: true, hide: 0, dark: 0, power: 1, ease: 0.1 },
+    gl: [0, 0, 0, 0, 0, 0, 1], gr: [0, 0, 0, 0, 0, 0, 1] };
+  const _mR = new M4(), _mS = new M4().makeScale(-1, 1, 1), _mm = new M4(), _mp = new V3(), _mq = new Q4(), _mf = new V3(), _ms = new V3(), _md = new V3();
+  // what the mirror must not stand in or behind, read once a placing (peek allocates): [x, z, radius] in the world, the
+  // story's scene (its centre and size, with room round it) and its panel; else a scene 1.2 m ahead of the story's frame
+  function obstacles() {
+    let a = null;
+    try { a = HOST.cur.peek("(typeof XR === 'object' && XR && XR.globeBase && XR.globeOff && typeof GL === 'object' && GL && GL.rig) ? [GL.rig.localToWorld(XR.globeBase.clone().add(XR.globeOff)).toArray().concat([+XR.R || 0]), XR.panelGroup && XR.panelGroup.visible !== false ? XR.panelGroup.getWorldPosition(new THREE.Vector3()).toArray() : null] : null"); } catch (e) { a = null; }
+    const out = [];
+    if (Array.isArray(a) && Array.isArray(a[0]) && a[0].every(Number.isFinite)) out.push([a[0][0], a[0][2], clamp(a[0][3] * 1.1, 0.25, 1.6) + 0.3]);
+    else if (FR.ok) { const c = Math.cos(FR.yaw), sn = Math.sin(FR.yaw); out.push([FR.o.x + 0.3 * c - 1.2 * sn, FR.o.z - 0.3 * sn - 1.2 * c, 0.7]); }   // (where xrPlace puts a scene)
+    if (Array.isArray(a) && Array.isArray(a[1]) && a[1].every(Number.isFinite)) out.push([a[1][0], a[1][2], 0.45]);
+    return out;
+  }
+  // how far the nearest obstacle keeps from the way from your head to the figure (less its radius; below 0: in the way)
+  function clearOf(O, x0, z0, x1, z1) {
+    let m = 9;
+    const dx = x1 - x0, dz = z1 - z0, l2 = dx * dx + dz * dz || 1;
+    for (const o of O) {
+      const f = clamp(((o[0] - x0) * dx + (o[1] - z0) * dz) / l2, 0, 1);
+      m = Math.min(m, Math.hypot(x0 + f * dx - o[0], z0 + f * dz - o[1]) - o[2]);
+    }
+    return m;
+  }
+  function mirrorPlace() {
+    _mf.set(0, 0, -1).applyQuaternion(VW.q); _mf.y = 0;
+    if (_mf.lengthSq() < 1e-6) _mf.set(-Math.sin(FR.yaw), 0, -Math.cos(FR.yaw));
+    _mf.normalize();
+    MR.at.copy(VW.p);
+    const O = MR.scene = obstacles(), S = O[0];
+    // (the side the scene is on: positive to the left of the heading; the other side is tried first)
+    const left = S ? (_mf.z * (S[0] - VW.p.x) - _mf.x * (S[1] - VW.p.z)) : 0, sg = left > 0 ? -1 : 1;
+    let best = 0, bestC = -1e9;
+    for (const a of [0, 45, -45, 70, -70, 95, -95, 120, -120]) {
+      const th = sg * a * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th);
+      const dx = _mf.x * c + _mf.z * sn, dz = -_mf.x * sn + _mf.z * c;   // (turned by th about +y)
+      const cl = clearOf(O, VW.p.x + 0.3 * dx, VW.p.z + 0.3 * dz, VW.p.x + MR.dist * dx, VW.p.z + MR.dist * dz);
+      if (cl > bestC + 1e-6) { bestC = cl; best = th; }
+      if (cl >= 0.05) { best = th; bestC = cl; break; }
+    }
+    const c = Math.cos(best), sn = Math.sin(best);
+    MR.n.set(_mf.x * c + _mf.z * sn, 0, -_mf.x * sn + _mf.z * c).normalize();
+    MR.turn = best; MR.clear = bestC;
+    MR.c.set(VW.p.x, 0, VW.p.z).addScaledVector(MR.n, MR.dist / 2);
+    // (the reflection in the vertical plane through c with normal n: p - 2 ((p - c) . n) n)
+    const nx = MR.n.x, nz = MR.n.z, k = 2 * (MR.c.x * nx + MR.c.z * nz);
+    _mR.set(1 - 2 * nx * nx, 0, -2 * nx * nz, k * nx, 0, 1, 0, 0, -2 * nx * nz, 0, 1 - 2 * nz * nz, k * nz, 0, 0, 0, 1);
+    MR.first = true;
+    log('mirror', { turn: Math.round(best * 180 / Math.PI), clear: r3(bestC) });
+  }
+  // a pose of the world (7 numbers) reflected into out: its place through the mirror, its turn reflected and its own x
+  // flipped back (a proper turn again: the figure faces you, its left where your right is)
+  function reflect(a, out) {
+    _mp.set(a[0], a[1], a[2]).applyMatrix4(_mR);
+    _mm.makeRotationFromQuaternion(_mq.set(a[3], a[4], a[5], a[6])).premultiply(_mR).multiply(_mS);
+    _mq.setFromRotationMatrix(_mm).normalize();
+    out[0] = _mp.x; out[1] = _mp.y; out[2] = _mp.z; out[3] = _mq.x; out[4] = _mq.y; out[5] = _mq.z; out[6] = _mq.w;
+    return out;
+  }
+  function mirrorOff() {
+    MR.on = false; MR.shown = false; MR.first = true;
+    const sg = SIGNS.m[MIRROR_SLOT];
+    if (sg) sg.visible = false;
+  }
+  function mirrorStep() {
+    if (!(mirrorWants() && LIVE.ok && VW.ok && SET && immersive() && !pageOnly())) { if (MR.on) mirrorOff(); return; }
+    if (!HOST.bodies || !HOST.bodies.person) return;
+    if (!MR.B) { MR.B = HOST.bodies.person('take:mirror'); if (!MR.B) return; }
+    if (!MR.on) { MR.on = true; MR.rgb = look().rgb; MR.first = true; mirrorPlace(); }
+    else if (Math.hypot(VW.p.x - MR.at.x, VW.p.z - MR.at.z) > MR.walk) mirrorPlace();
+    const now = performance.now(), I = MR.I;
+    reflect(LIVE.head, I.head);
+    I.g[0] = LIVE.gOK[1] ? reflect(LIVE.g[1], MR.gl) : null;   // (your right hand is the mirror figure's left)
+    I.g[1] = LIVE.gOK[0] ? reflect(LIVE.g[0], MR.gr) : null;
+    I.floor = floorY(); I.rgb = MR.rgb;
+    I.dt = MR.first ? 0 : clamp((now - MR.lt) / 1000, 0, 0.25); I.jump = MR.first;
+    MR.lt = now; MR.first = false;
+    MR.head.set(I.head[0], I.head[1], I.head[2]);
+    const d = MR.d = MR.head.distanceTo(VW.p);
+    MR.hidden = d < TK.hide; MR.power = d < TK.dim ? 0.3 : 1;
+    I.hide = MR.hidden ? 511 : 0; I.power = MR.power;
+    const ok = figAdd(MR.B, I);
+    MR.shown = ok && !MR.hidden;
+    const sg = SIGNS.m[MIRROR_SLOT];
+    if (sg) {
+      sg.visible = MR.shown;
+      if (MR.shown) {
+        sg.position.set(MR.head.x, MR.head.y + TK.sign, MR.head.z);
+        sg.rotation.set(0, Math.atan2(VW.p.x - MR.head.x, VW.p.z - MR.head.z), 0);
+        sg.material.opacity = MR.power < 1 ? 0.4 : 1;
+      }
+    }
+  }
   const mirrorWants = () => !!(REC && REC.phase === 'rec');
   let DRAWN = false;   // (the set or a sign may show: hidden once nothing is to be drawn, without asking the set each frame)
   function drawFrame(A) {
@@ -588,13 +713,14 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
     for (let i = 0; i < SIGNS.m.length; i++) SIGNS.m[i].visible = false;
     if (SHOW && A && FR.ok) {
       const t = A.t;
-      for (let i = 0; i < ACT.length; i++) { const T = ACT[i], P = POSE.get(T.n); if (P && P.s) drawTake(T, P, t, i); }
+      for (let i = 0; i < ACT.length; i++) { const T = ACT[i], P = poseOf(T); if (P && P.s) drawTake(T, P, t, i); }
     }
     mirrorStep();
     SET.end();
   }
   function hideAll() {
     DRAWN = false;
+    if (MR.on) mirrorOff();
     if (SET) { SET.begin(0); SET.end(); }
     for (let i = 0; i < SIGNS.m.length; i++) SIGNS.m[i].visible = false;
     for (const F of FIG.values()) { F.lt = -1; F.shown = false; }
@@ -658,7 +784,7 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
     for (const [n, V] of VOX) if (!ACT.some(T => T.n === n) || (ctx && V.ctx !== ctx)) voxDrop(n);   // (out of play, or the shell's sound made anew)
     for (const T of ACT) {
       if (!T.voice) continue;
-      const P = POSE.get(T.n), at = P && A ? voiceAt(P, A.t) : -1;
+      const P = poseOf(T), at = P && A ? voiceAt(P, A.t) : -1;
       let V = VOX.get(T.n);
       const want = loud && at >= 0 && A.t <= T.t1 && !(V && V.el && V.el.duration > 0 && at >= V.el.duration - 0.05);   // (past its file's end: quiet)
       if (!V) { if (!ctx) continue; V = voxMake(T, ctx); }
@@ -786,19 +912,24 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
       act: ACT.map(T => T.n), show: SHOW, hear: HEAR, hush: HUSH, cards: CARDS,
       frame: FR.ok ? { o: FR.o.toArray().map(r3), yaw: r4(FR.yaw) } : null,
       figs: [...FIG.entries()].map(([n, F]) => ({ n, shown: F.shown, hidden: F.hidden, power: F.power, d: r3(F.d), head: F.head.toArray().map(r3) })),
-      vox: [...VOX.entries()].map(([n, V]) => ({ n, want: V.want, at: V.at, el: V.el ? r3(V.el.currentTime) : -1, paused: V.el ? V.el.paused : true, drift: r3(V.drift), fixes: V.fixes, lag: r3(V.lag), err: V.err })),
+      // (off: the take's clock now less the element's time now, read together; at and drift are the last tick's)
+      vox: [...VOX.entries()].map(([n, V]) => { const T = ACT.find(x => x.n === n), P = T && poseOf(T), A = app(), at = P && A ? voiceAt(P, A.t) : -1;
+        return { n, want: V.want, at: V.at, el: V.el ? r3(V.el.currentTime) : -1, off: V.el && at >= 0 ? r3(at - V.el.currentTime) : null, paused: V.el ? V.el.paused : true, drift: r3(V.drift), fixes: V.fixes, lag: r3(V.lag), err: V.err }; }),
       set: SET ? SET.stats() : null, setWhy: SETWHY, relay: Object.assign({}, RS), menu: MENU.open,
+      mirror: { on: MR.on, shown: MR.shown, hidden: MR.hidden, d: r3(MR.d), head: MR.head.toArray().map(r3), at: MR.at.toArray().map(r3), c: MR.c.toArray().map(r3), n: MR.n.toArray().map(r4),
+        turn: r3(MR.turn), clear: r3(MR.clear), scene: MR.scene ? MR.scene.map(o => o.map(r3)) : null, g: MR.I.g.map(a => (a ? a.slice(0, 3).map(r3) : null)) },
+      inj: INJ ? { n: INJ.n, t0: INJ.t0, t1: INJ.t1, key: INJ.key } : null,
     };
   }
 
   return {
     link(o) { L = o || null; },
-    frame, detach, tick, record, stop, keep, drop, del, menu, rows, sig, state,
+    frame, detach, tick, record, stop, keep, drop, del, menu, rows, sig, state, inject,
     hush: () => HUSH,
     // (tests and the bench: the list read again at once; a take's pose at a time, in its own frame)
     reload: () => { LIST.at = -1; LIST.readAt = -1e9; tick(); },
-    poseAt: (n, t) => { const P = POSE.get(n); return P && P.s ? JSON.parse(JSON.stringify(sampleAt(P.s, t, { h: [], l: [], r: [], lOK: false, rOK: false }))) : null; },
-    // (for the live mirror, builder 2: this frame's head and grips in the world, the draw set's row and its sign)
+    poseAt: (n, t) => { const P = INJ && INJ.n === n ? INJ.P : POSE.get(n); return P && P.s ? JSON.parse(JSON.stringify(sampleAt(P.s, t, { h: [], l: [], r: [], lOK: false, rOK: false }))) : null; },
+    // (tests: this frame's head and grips in the world, the draw set's add, the mirror's row and the signs)
     live: () => LIVE, figAdd, MIRROR_SLOT, signs: () => SIGNS.m,
   };
 });

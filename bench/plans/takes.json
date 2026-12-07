@@ -1,0 +1,15 @@
+{ "v": 1,
+ "label": "takes: a synthetic take played in two stories, its cost and where it stands (by hand only)",
+ "need": "xr",
+ "limit": 600,
+ "ttl": 1800,
+ "with": { "occl": "off", "auto": false, "hz": 120, "fps": false, "fov": "story" },
+ "steps": [
+  { "cmd": "report" },
+  { "cmd": "open", "story": "hello", "soft": true }, { "cmd": "seek", "t": 5, "play": true, "soft": true }, { "cmd": "wait", "sec": 2, "soft": true },
+  { "cmd": "probe", "name": "takes", "args": { "sec": 5 }, "soft": true },
+  { "cmd": "open", "story": "lbi", "soft": true }, { "cmd": "seek", "chapter": 1, "play": true, "soft": true }, { "cmd": "wait", "sec": 2, "soft": true },
+  { "cmd": "probe", "name": "takes", "args": { "sec": 5 }, "soft": true },
+  { "cmd": "report" }
+ ]
+}
