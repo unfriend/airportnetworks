@@ -97,6 +97,9 @@ const HINT = [   // (every story: the hint line's states; HOST.anchor.on is a ge
 // (robots' room, round the paint: XRR's kind, t0, walls and blocks set, and put back by RBACK)
 const RROOM = (kind, t0, w, b) => `window.__xr = [XRR.kind, XRR.t0, XRR.walls, XRR.blocks]; XRR.kind = '${kind}'; XRR.t0 = ${t0}; XRR.walls = ${w}; XRR.blocks = ${b};`;
 const RBACK = '[XRR.kind, XRR.t0, XRR.walls, XRR.blocks] = window.__xr;';
+// (step 15) the keyboard open on a tab with q typed, [name, q, clicks, more set up first], each put back after (post)
+const KQ = (tab, list, post = '') => list.map(([n, q, clicks, more]) => ['kq:' + n, EXPL + `X.tab = "${tab}"; (typeof pickTab === 'function' ? pickTab : showTab)("${tab}"); ${more || ''}XR.kbd.open = true; XR.kbd.q = ${JSON.stringify(q)}; 0`,
+  { clicks, post: 'XR.kbd.open = false; XR.kbd.q = ""; ' + post }]);
 const EXTRA = {
   cdk5: [
     ['inside', EXPL + 'openScene("bioproc"); setInside(true); 0', { clicks: 'hdr' }],
@@ -133,7 +136,14 @@ const EXTRA = {
   // proteins that lose or gain partners: the story's own measures there, drawCellPane; both put back after)
   pass: [...Array.from({ length: 8 }, (_, i) => [`cell:prot:${i}`, EXPL + `X.tab = "cell"; pickTab("cell"); setMove("none"); selectProtein(QUICK_PROT[${i}]); 0`, { post: 'selectProtein(-1); setMove("none");' }]),
     ...Array.from({ length: 7 }, (_, i) => [`cell:move:${i}`, EXPL + `X.tab = "cell"; pickTab("cell"); selectProtein(-1); setMove(MOVE_KEYS()[${i}] || "none"); 0`, { post: 'selectProtein(-1); setMove("none");' }])],
-  lbi: [['side:x', EXPL + 'openScene("sankey"); 0', { clicks: 'hdr' }], ['kbdopen:scenes', EXPL + 'X.tab = "scenes"; showTab("scenes"); XR.kbd.open = true; XR.kbd.q = "ab"; 0', { clicks: 'tf', post: 'XR.kbd.open = false; XR.kbd.q = "";' }]],
+  lbi: [['side:x', EXPL + 'openScene("sankey"); 0', { clicks: 'hdr' }], ['kbdopen:scenes', EXPL + 'X.tab = "scenes"; showTab("scenes"); XR.kbd.open = true; XR.kbd.q = "ab"; 0', { clicks: 'tf', post: 'XR.kbd.open = false; XR.kbd.q = "";' }],
+    // (step 15: the search parts) its keyboard with nothing typed (the tip), a route typed (Find route pressed: the route
+    // found), a name with suggestions, one with none, and while routing (the From and the To end's hint)
+    ...KQ('protein', [['empty', '', 'all'], ['route', 'TP53 TO BRCA1', 'all'], ['tp', 'TP5', 'all'], ['none', 'ZZQX', null],
+      ['from', 'EG', null, 'XR.routing = true; XR.pick = "from";'], ['to', 'CAS', 'all', 'XR.routing = true; XR.pick = "to";']], 'xrClearPath(); XR.routing = false;')],
+  // (step 15) endo's and nmd's keyboards: nothing typed, a name with digits (its suggestions, Choose pressed), one with none
+  endo: KQ('genes', [['empty', '', 'all'], ['snap', 'SNAP2', 'all'], ['none', 'ZZQX', null], ['part', 'SYNAPS', null]]),
+  nmd: KQ('genes', [['empty', '', 'all'], ['myh', 'MYH', 'all'], ['none', 'ZZQX', null], ['proc', 'SARCOMERE', null]]),
 };
 const STORY_CLICKS = ['t3', 't18'];
 // buttons drawn and compared but not pressed, by id: [a pattern, the reason] (printed)

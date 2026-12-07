@@ -29,12 +29,13 @@ const outArg = oi >= 0 ? path.resolve(args[oi + 1]) : null;
 // the sets, in this order in main.js: the numbers and the dive's helpers first, then the scale, the map data and the
 // levels from the Earth down (src/SPEC.md, section 12)
 const SET_FILES = ['facts', 'dive', 'scale', 'geodata', 'globe', 'region', 'city', 'park', 'picnic', 'body', 'liver', 'lobule', 'cell', 'nucleus', 'chromatin', 'helix'];
-// other stories' files, pasted unchanged (src/SPEC.md, section 5): name, the files (from the app's folder), what the
-// function gives back (lbi's body.js is not among them: the person is body.js's own, from its proportions only, WP5)
+// other stories' files, pasted unchanged (src/SPEC.md, section 5): name, the files (other stories' sets, '<key>/<set>', each
+// taken by use(): tools/engine/story.mjs's uses, which records it and refuses one missing), what the function gives back
+// (lbi's body.js is not among them: the person is body.js's own, from its proportions only, WP5)
 const REUSE = [
-  { name: 'LBI_WEB', files: ['packages/lbi/src/sets/web.js'], give: 'SETS' },
-  { name: 'MICRO_ORGANS', files: ['packages/micro/src/sets/organs.js'], give: 'ORGAN3D', cut: "\n// the harness's gallery of the models" },
-  { name: 'ZOOM_NUCLEUS', files: ['packages/zoom/src/sets/nucleus.js'], give: '{ ZN_MB, ZN_RADIAL, ZN_NOR, ZN_DIM, ZN_NAME }' },
+  { name: 'LBI_WEB', files: ['lbi/web'], give: 'SETS' },
+  { name: 'MICRO_ORGANS', files: ['micro/organs'], give: 'ORGAN3D', cut: "\n// the harness's gallery of the models" },
+  { name: 'ZOOM_NUCLEUS', files: ['zoom/nucleus'], give: '{ ZN_MB, ZN_RADIAL, ZN_NOR, ZN_DIM, ZN_NAME }' },
 ];
 // the app's folder: --root, or the first folder up from here that holds tools/engine/story.mjs
 let root = ri >= 0 ? path.resolve(args[ri + 1] || '.') : here;
@@ -43,7 +44,7 @@ while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {
   if (ri >= 0 || up === root) fail('No tools/engine/story.mjs found: build inside the app\'s folder (or give it with --root <dir>).');
   root = up;
 }
-const { build } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);
+const { build, use, useFile } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);
 const read = f => fs.readFileSync(path.join(here, f), 'utf8');
 const noExport = t => t.replace(/^if \(typeof module !== 'undefined'\) module\.exports = .*\n/m, '');
 // the kit, for the harness's bundle alone (main.js's is story.mjs's; the same replaces as late.mjs's kitText)
@@ -54,12 +55,8 @@ const reuse = '// ==============================================================
   '// Other stories\' files, each pasted unchanged by src/build.mjs inside a function of its own, run once when first asked\n' +
   '// for (src/SPEC.md, section 5): never edit them here.\nconst dOnce = f => { let v; return () => v || (v = f()); };\n' +
   REUSE.map(r => {
-    const body = r.files.map(f => {
-      let t = fs.readFileSync(path.join(root, f), 'utf8');
-      if (r.cut) { const i = t.indexOf(r.cut); if (i < 0) fail(`${f}: the cut's marker moved: update REUSE in packages/dive/src/build.mjs`); t = t.slice(0, i + 1); }
-      return `// ---- ${f}\n${noExport(t).trimEnd()}\n`;
-    }).join('');
-    return `// Generated at build time from ${r.files.join(', ')}, unchanged: never edit it here.\nconst DUSE_${r.name} = dOnce(function () {\nconst SETS = {};\n${body}return ${r.give};\n});\n`;
+    const body = r.files.map(f => `// ---- ${useFile(f).rel}\n${noExport(use(f, r.cut ? { upTo: r.cut } : {})).trimEnd()}\n`).join('');
+    return `// Generated at build time from ${r.files.map(f => useFile(f).rel).join(', ')}, unchanged: never edit it here.\nconst DUSE_${r.name} = dOnce(function () {\nconst SETS = {};\n${body}return ${r.give};\n});\n`;
   }).join('') + '\n';
 const sets = reuse + SET_FILES.map(f => noExport(read(`sets/${f}.js`)).trimEnd() + '\n\n').join('');
 if (harness) {

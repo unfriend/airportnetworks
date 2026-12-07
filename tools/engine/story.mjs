@@ -20,13 +20,15 @@
 // record changes no device); the write refreshes the record, but a changed shape under the recorded COLLAB_V fails every
 // build until COLLAB_V is raised (or added), and --check fails on a missing or stale record. A part that needs XDEF,
 // PANES or SET_ORDER (NEEDS_DECL) fails the build when the story does not declare it.
-// usage, from a build:  build({ src: here, sets });   (src: the build's own folder, packages/<key>/src/; engine: the
-//                       engine files after the head, the six of every story unless given; args: the build's arguments)
+// usage, from a build:  build({ src: here, sets });   (src: the build's own folder, packages/<key>/src/, or its
+//                       import.meta.url; sets: the list of its set files, 'name' its own and '<key>/<set>' another story's
+//                       (uses, below), or their text as the build made it; engine: the engine files after the head, the
+//                       six of every story unless given; args: the build's arguments)
 // The build's arguments: none -> writes packages/<key>/main.js; --check -> exits 1 if it is out of date (or the proof
 // fails); --full <file> -> writes the whole program to <file> (- : the standard output), in either form; --sets [file] ->
 // writes the set program (setProgram below) for the set harness, tools/engine/harness.html, to <file> or
 // packages/<key>/src/shots/set-program.js (git-ignored), and not main.js; --sets --list -> prints the story's sets and
-// writes nothing.
+// writes nothing; --uses -> prints what the build takes from other stories (JSON, one line) and writes nothing.
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
@@ -46,9 +48,32 @@ export const NEEDS_FLOOR = { textW: 289 };
 // the parts of the state and the panes described once (slice P1-7): the name a story must declare for each (XDEF, PANES),
 // which the build checks (needDecl), and each needs step 13's release (PART_FLOOR); and the set order, SET_ORDER, which
 // the default engine/e2_scene.js leaves to the story's own text (7 December 2026: buildDefaults and keepCamera read it)
+// (slice P1-8, step 15) and the search parts: what each reads of the story (matches, searchItem, searchPick: a function
+// or a const; KROWS and xrPickSuggestion: a part on a //#use line or the story's own), a name or a list of them
 export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', collabState: 'XDEF', collabApply: 'XDEF', sigMainX: 'XDEF',
   paneRows: 'PANES', renderPane: 'PANES', renderPanes: 'PANES', drawPane: 'PANES', drawTabPane: 'PANES',
-  buildDefaults: 'SET_ORDER', keepCamera: 'SET_ORDER' };
+  buildDefaults: 'SET_ORDER', keepCamera: 'SET_ORDER',
+  attachSuggest: ['matches', 'searchItem'], drawKeyboard: ['matches', 'searchItem', 'KROWS', 'xrPickSuggestion'], xrPickSuggestion: ['searchItem', 'searchPick'] };
+// (the fix round of step 15) what a PANES search row reads besides, by the part that draws it: renderPane the page's box,
+// its suggestions and the story's pick; drawPane the headset's field and keyboard (drawKeyboard then reads what NEEDS_DECL
+// says). Asked only of a story whose PANES holds a search row (paneSearch), which also needs SEARCH_ROW_FLOOR: an older
+// shell's renderPane and drawPane do not know the row
+export const SEARCH_ROW_DECL = { renderPane: ['searchBox', 'attachSuggest', 'searchItem', 'searchPick'], drawPane: ['searchField', 'drawKeyboard'] };
+export const SEARCH_ROW_FLOOR = 311;
+// how a story declares each (needDecl's message)
+const DECL_HOW = {
+  XDEF: 'const XDEF = { <field>: { first, kind, ... } } in engine/e4_explore.js; tools/engine/SPEC.md, "Panes and state described once"',
+  PANES: 'const PANES = { <tab>: [rows] } in engine/e4_explore.js; tools/engine/SPEC.md, "Panes and state described once"',
+  matches: 'function matches(q, limit), the indices of the items q finds, best first, in engine/e4_explore.js; tools/engine/SPEC.md, "Search"',
+  searchItem: 'const searchItem = (i, side) => [its name, a line, a note, the note\'s colour in the headset], in engine/e4_explore.js; tools/engine/SPEC.md, "Search"',
+  searchPick: 'function searchPick(i, text), what a pick does (i null: the query as typed), in engine/e4_explore.js; tools/engine/SPEC.md, "Search"',
+  searchBox: 'take the part: //#use searchBox in engine/e4_explore.js; tools/engine/SPEC.md, "Search"',
+  attachSuggest: 'take the part: //#use attachSuggest in engine/e4_explore.js; tools/engine/SPEC.md, "Search"',
+  searchField: 'take the part: //#use searchField in engine/e6_panels.js; tools/engine/SPEC.md, "Search"',
+  KROWS: 'take the part: //#use KROWS in engine/e6_panels.js; tools/engine/SPEC.md, "Search"',
+  drawKeyboard: 'take the part: //#use drawKeyboard in engine/e6_panels.js; tools/engine/SPEC.md, "Search"',
+  xrPickSuggestion: 'take the part: //#use xrPickSuggestion in engine/e5_xr.js, or write a function xrPickSuggestion(i) of the story\'s own; tools/engine/SPEC.md, "Search"',
+};
 const PANE_PARTS = ['XKEYS', 'xFirst', 'xOk', 'xApply', 'collabState', 'collabApply', 'PANE_ACT', 'paneWords', 'paneRows', 'paneItems', 'paneCtl',
   'paneKey', 'renderPane', 'renderPanes', 'paneClick', 'paneInput', 'sigMainX', 'drawPane', 'drawTabPane'];
 // a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
@@ -59,7 +84,11 @@ const PANE_PARTS = ['XKEYS', 'xFirst', 'xOk', 'xApply', 'collabState', 'collabAp
 export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', 'chapterItems', 'initStart', 'initKeys', 'initPlay', 'initGo',
   'storyReturn', 'cam', 'smin', 'smax', 'perp'].map(n => [n, 308])),
   // (slice P1-7, step 13: the state and the panes described once, XDEF and PANES; 309 if step 13's release is 309)
-  Object.fromEntries(PANE_PARTS.map(n => [n, 309])));
+  Object.fromEntries(PANE_PARTS.map(n => [n, 309])),
+  // (slice P1-8, step 15: the search parts; 311 if step 15's release is 311. renderPane, drawPane and sigMainX stay 309: a
+  // story without a search row draws with them as before; one whose PANES holds a search row needs SEARCH_ROW_FLOOR, above,
+  // whose renderPane and drawPane know the row, and proof() says so)
+  Object.fromEntries(['searchBox', 'attachSuggest', 'drawKeyboard', 'xrPickSuggestion'].map(n => [n, 311])));
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
@@ -71,6 +100,66 @@ export function storyOf(src) {
   if (!/^[a-z][a-z0-9-]{1,30}$/.test(key || '')) fail('story.json\'s key is not a key: a lower-case letter, then 1 to 30 lower-case letters, digits or -.');
   if (path.basename(pkg) !== key) fail(`story.json's key is ${key}, but its folder is ${path.basename(pkg)}.`);
   return { pkg, key, sj, late: Number.isInteger(sj.engine) && sj.engine >= 1 };
+}
+// ---- uses (slice P1-8, step 15): another story's sets, taken one way
+// A build names its program's set files in order, build({ src, sets: [...] }): 'net' is this story's src/sets/net.js;
+// 'lbi/body' is another story's, packages/lbi/src/sets/body.js (a use); { use: 'micro/organs', upTo: '<marker>' } the
+// same, cut just before the marker's first place (micro's harness gallery); { text } text the build made itself, pasted as
+// it is (endo's shim of the muscle story's groups, zoom's and dive's REUSE, the pass story's originals, the exposome's
+// cut). Each file's Node export line goes (if (typeof module ...) module.exports = ...), then its trailing space, and two
+// newlines follow it, as every build pasted them by hand. A build that takes another story's file its own way (wrapped in
+// a function, a section cut out, a value read) gets the text from use('<key>/<set>', { upTo }) (or '<key>/<path>' with
+// an extension: a file of the package, 'ppicell/models/index.json'), which reads it the same way and records it. The
+// record is the who-takes-what table: node <build> --uses prints it (JSON) and stops; tools/engine/uses.mjs reads every
+// build's, and tools/engine/all.mjs, the relay's --build and tools/packages/publish.mjs find the builds a change reaches
+// from it. A use that names no story, no set or a marker that moved fails the build, saying which files there are
+const USED = [];
+// the file a use names: { key, set, rel } (rel: from the repository's root); null when the spec is no use
+export function useFile(spec) {
+  const m = /^([a-z][a-z0-9-]{1,30})\/([\w./-]+)$/.exec(String(spec));
+  if (!m || m[2].split('/').some(s => !s || s === '.' || s === '..')) return null;
+  const file = /\.[a-z0-9]+$/i.test(m[2]) ? m[2] : `src/sets/${m[2]}.js`;
+  return { key: m[1], set: m[2], rel: `packages/${m[1]}/${file}` };
+}
+// another story's file, read (and cut where upTo says), recorded for the table; a use that does not resolve fails the build
+export function use(spec, opt = {}) {
+  const u = useFile(spec);
+  if (!u) fail(`use '${spec}': not <key>/<set> (another story's set, packages/<key>/src/sets/<set>.js) nor <key>/<file with its extension> (a file of packages/<key>/)`);
+  const pk = path.join(root, 'packages', u.key), f = path.join(root, u.rel);
+  if (!fs.existsSync(path.join(pk, 'story.json'))) fail(`use '${spec}': there is no story ${u.key} (packages/${u.key}/story.json)`);
+  if (!fs.existsSync(f)) {
+    const d = path.join(pk, 'src', 'sets'), have = fs.existsSync(d) ? fs.readdirSync(d).filter(x => x.endsWith('.js')).map(x => x.slice(0, -3)).sort() : [];
+    fail(`use '${spec}': ${u.rel} is missing${have.length ? ` (${u.key}'s sets: ${have.join(' ')})` : ''}`);
+  }
+  let t = fs.readFileSync(f, 'utf8');
+  if (opt.upTo !== undefined) {
+    const i = t.indexOf(opt.upTo);
+    if (i < 0) fail(`use '${spec}': ${u.rel} has no ${JSON.stringify(opt.upTo.trim())} to cut it at (upTo): the marker moved; update the build that takes it`);
+    t = t.slice(0, i);
+  }
+  // (one record a file and form: a file taken both cut and whole is recorded twice, once each way, so the table's * is right)
+  const cut = opt.upTo !== undefined;
+  if (!USED.some(x => x.rel === u.rel && !!x.upTo === cut)) USED.push({ key: u.key, set: u.set, rel: u.rel, ...(cut ? { upTo: true } : {}) });
+  return t;
+}
+// what this build has taken so far (use() and the sets list): [{ key, set, rel, upTo }]
+export const used = () => USED.slice();
+const noExport = t => t.replace(/^if \(typeof module !== 'undefined'\) module\.exports = .*\n/m, '');
+// the sets' text from a build's list (above): each entry's text, its export line gone, trimmed, two newlines after it
+export function setsText(src, list) {
+  return list.map(e => {
+    if (e && typeof e === 'object' && typeof e.text === 'string') return e.text;
+    const spec = e && typeof e === 'object' ? e.use : e;
+    if (typeof spec !== 'string') fail(`a set in the build's list is neither a name, '<key>/<set>', { use, upTo } nor { text }: ${JSON.stringify(e)}`);
+    let t;
+    if (spec.includes('/')) t = use(spec, e && typeof e === 'object' ? e : {});
+    else {
+      const f = path.join(src, 'sets', spec + '.js');
+      if (!fs.existsSync(f)) fail(`the build names the set ${spec}, but ${path.relative(root, f).split(path.sep).join('/')} is missing`);
+      t = fs.readFileSync(f, 'utf8');
+    }
+    return noExport(t).trimEnd() + '\n\n';
+  }).join('');
 }
 // the whole program's head: e1_head with its parts, the key, the kit and the sets pasted (texts() and setProgram())
 const headText = (head, key, kit, sets) => expand(head, 'e1_head').split('@@KEY@@').join(key).replace('//@@KIT@@\n', () => kit).replace('//@@SETS@@\n', () => sets);
@@ -111,6 +200,7 @@ export function proof(name, sj, own, full, open = []) {
   const late = new Map();
   for (const m of own.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) if (PART_FLOOR[n] && !(sj.needs >= PART_FLOOR[n])) late.set(n, PART_FLOOR[n]);
   if (late.size) bad.push(`story.json's needs is ${sj.needs}, but main.js names ${[...late.keys()].join(' ')}, parts a shell's engine.js has from release ${Math.max(...late.values())} (PART_FLOOR): raise needs to ${Math.max(...late.values())} or later`);
+  if (!(sj.needs >= SEARCH_ROW_FLOOR) && paneSearch(own.replace(/^\/\/#use .*$/gm, ''))) bad.push(`story.json's needs is ${sj.needs}, but its PANES holds a search row, which a shell's renderPane and drawPane draw from release ${SEARCH_ROW_FLOOR} (SEARCH_ROW_FLOOR): raise needs to ${SEARCH_ROW_FLOOR} or later`);
   let a1 = null, a2 = null;
   try { a1 = assemble(own, P.parts, P.kit); } catch (e) { bad.push(`assemble failed on ${name}: ${e.message}`); }
   if (a1 !== null && a1 !== full) bad.push(`assemble(${name}) differs from the program the build pastes (${a1.length} against ${full.length} characters)`);
@@ -465,18 +555,45 @@ export function shapeCheck(src, files, sets) {
     : `the shared state's shape changed (${shapeDiff(rec, sh)}) but COLLAB_V is still ${sh.v}: raise COLLAB_V (engine/e4_explore.js), then build again, so an older copy on another device ignores the new state; src/${SHAPE_FILE} records the shape with its v (the v rule: tools/engine/SPEC.md, "Panes and state described once")`);
   return { shape: sh, rec, bad, stale: !rec || changed || rec.v !== sh.v, file };
 }
-// the names a part the story takes needs it to declare (NEEDS_DECL): [] or one message a name
+// whether a story's PANES holds a search row (a row { search: ... }; step 15's fix round): read in the text of its
+// declaration, strings, comments and template text skipped (tokens); the text without its //#use lines
+export function paneSearch(text) {
+  const m = /^(?:const|let|var) PANES\b/m.exec(text);
+  if (!m) return false;
+  const T = tokens(text.slice(m.index)), isP = (k, v) => !!T[k] && T[k].t === 'p' && (v === undefined || T[k].v === v);
+  for (let k = 0, d = 0, on = false; k < T.length; k++) {
+    const t = T[k];
+    if (t.t === 'p' && '([{'.includes(t.v)) { d++; on = true; } else if (t.t === 'p' && ')]}'.includes(t.v)) { if (--d <= 0 && on) return false; } else if (!on && isP(k, ';')) return false;
+    else if (on && ((t.t === 'id' && t.v === 'search') || (t.t === 'v' && t.s === 'search')) && isP(k + 1, ':') && (isP(k - 1, '{') || isP(k - 1, ','))) return true;
+  }
+  return false;
+}
+// the names a part the story takes needs it to declare (NEEDS_DECL; with a PANES search row also SEARCH_ROW_DECL): [] or
+// one message a name. A name is there when the story's text declares it at column 0 or a //#use line takes it (a part)
 export function needDecl(own) {
-  const want = new Map();
-  for (const m of own.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) if (NEEDS_DECL[n] && !want.has(NEEDS_DECL[n])) want.set(NEEDS_DECL[n], n);
-  return [...want].filter(([d]) => !new RegExp(`^(?:const|let|var) ${d}\\b`, 'm').test(own.replace(/^\/\/#use .*$/gm, '')))
-    .map(([d, n]) => d === 'SET_ORDER'
+  const want = new Map(), take = [];
+  for (const m of own.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) take.push(n);
+  const text = own.replace(/^\/\/#use .*$/gm, ''), row = paneSearch(text);
+  const ask = (n, ds, r) => { for (const d of [].concat(ds || [])) if (!want.has(d)) want.set(d, [n, r]); };
+  for (const n of take) { ask(n, NEEDS_DECL[n], false); if (row) ask(n, SEARCH_ROW_DECL[n], true); }
+  return [...want].filter(([d]) => !take.includes(d) && !new RegExp(`^(?:const|let|var|function) ${d}\\b`, 'm').test(text))
+    .map(([d, [n, r]]) => d === 'SET_ORDER'
       ? `main.js names ${n}, which reads SET_ORDER, but the story declares no SET_ORDER (const SET_ORDER = ['<set>', ...], the sets in the order the story shows them, in engine/e3_story.js: the default engine/e2_scene.js leaves it to the story; tools/engine/SPEC.md, "Defaults")`
-      : `main.js names ${n}, which reads ${d}, but the story declares no ${d} (${d === 'XDEF' ? 'const XDEF = { <field>: { first, kind, ... } }' : 'const PANES = { <tab>: [rows] }'} in engine/e4_explore.js; tools/engine/SPEC.md, "Panes and state described once")`);
+      : `main.js names ${n}${r ? ' and its PANES holds a search row' : ''}, which reads ${d}, but the story ${/^take the part/.test(DECL_HOW[d]) ? `neither takes nor declares ${d}` : `declares no ${d}`} (${DECL_HOW[d]})`);
 }
 // a build's end: write, --check or --full, as the usage above says
 export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2) }) {
+  if (String(src).startsWith('file:')) src = path.dirname(fileURLToPath(src));   // (src: the build's folder, or its import.meta.url)
   const { pkg, key, sj, late } = storyOf(src);
+  if (Array.isArray(sets)) sets = setsText(src, sets);
+  // (--uses: what this build takes from other stories, as JSON on one line, and nothing written: tools/engine/uses.mjs)
+  if (args.includes('--uses')) {
+    const own = USED.filter(u => u.key === key);
+    if (own.length) fail(`packages/${key}: the build takes its own ${own.map(u => u.set).join(' ')} as a use: name a set of its own without the key`);
+    fs.writeSync(1, JSON.stringify({ key, uses: USED }) + '\n');
+    process.exit(0);
+  }
+  if (USED.some(u => u.key === key)) fail(`packages/${key}: the build takes its own ${USED.filter(u => u.key === key).map(u => u.set).join(' ')} as a use: name a set of its own without the key`);
   let T;
   try { T = texts(src, key, sets, engine); } catch (e) { fail(`packages/${key}: ${e.message}`); }
   const { full, own, open, files, kit } = T;
@@ -516,7 +633,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   }
   if (args.includes('--check')) {
     const same = fs.existsSync(target) && fs.readFileSync(target, 'utf8') === out;
-    console.log(same ? `${name} is up to date` : `${name} is out of date: run node packages/${key}/src/build.mjs`);
+    console.log(same ? `${name} is up to date` : `${name} is out of date: run node packages/${key}/src/build.mjs${USED.length ? ` (it takes ${[...new Set(USED.map(u => u.key + '/' + u.set))].join(' ')}: a change there needs this build too)` : ''}`);
     const bad = late ? proof(name, sj, own, full, open) : [];
     for (const b of bad) console.log(b);
     if (late && !bad.length) console.log(`${name} put together (late.mjs and engine.js) is the whole program byte for byte (${full.length} characters)`);

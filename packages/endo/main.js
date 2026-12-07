@@ -4264,32 +4264,10 @@ function matches(q, limit) {
 const findGene = s => { const i = geneIdx(s); return i < 0 ? (matches(s, 1)[0] ?? -1) : i; };
 const endoName = id => `${id} · ${ED.endo[id].name}`;
 const geneNote = i => { const g = ED.genes[i]; return `${g.seed >= 0 ? 'seed' : 'found'} · ${endoName(g.endo)}`; };
-function attachSuggest(input, list, onPick) {
-  let items = [], hi = -1;
-  const close = () => { list.classList.remove('on'); input.setAttribute('aria-expanded', 'false'); hi = -1; };
-  const render = () => {
-    items = matches(input.value, 8);
-    if (!items.length) { close(); return; }
-    list.innerHTML = items.map((i, k) => `<li role="option" data-i="${i}" aria-selected="${k === hi}"><b>${esc(ED.genes[i].sym)}</b><span>${esc(ED.genes[i].seed >= 0 ? ED.seeds[ED.genes[i].seed][1] : 'found by the walk')}</span><em>${esc(endoName(ED.genes[i].endo))}</em></li>`).join('');
-    list.classList.add('on'); input.setAttribute('aria-expanded', 'true');
-  };
-  input.addEventListener('input', () => { hi = -1; render(); });
-  input.addEventListener('focus', render);
-  input.addEventListener('blur', () => setTimeout(close, 150));
-  input.addEventListener('keydown', ev => {
-    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
-      if (!items.length) return;
-      hi = (hi + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; render(); ev.preventDefault();
-    } else if (ev.key === 'Enter') {
-      const pick = hi >= 0 ? items[hi] : null;
-      close(); onPick(pick, input.value); ev.preventDefault();
-    } else if (ev.key === 'Escape') close();
-  });
-  list.addEventListener('mousedown', ev => {
-    const li = ev.target.closest('li');
-    if (li) { ev.preventDefault(); close(); onPick(+li.dataset.i, input.value); }
-  });
-}
+// a gene as the search shows it (attachSuggest, drawKeyboard): its symbol, its seed's protein name, its endotype (in the
+// headset in the endotype's colour)
+const searchItem = (i, side) => { const g = ED.genes[i]; return [g.sym, g.seed >= 0 ? ED.seeds[g.seed][1] : 'found by the walk', endoName(g.endo), side === 'xr' ? endoCol(g.endo) : undefined]; };
+//#use searchBox attachSuggest
 function runQuery(q) {
   showTab('genes');
   const i = findGene(q);
@@ -4310,7 +4288,7 @@ function buildExplore() {
     <div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${k === X.tab}">${n}</button>`).join('')}</div>
     <div class="pane" id="pane-endo" role="tabpanel"></div>
     <div class="pane" id="pane-genes" role="tabpanel">
-      <div class="search"><input id="q" type="search" placeholder="Search a gene of the module, or a cell part" autocomplete="off" spellcheck="false" aria-label="Search genes" role="combobox" aria-expanded="false" aria-controls="qs"><ul class="sugg" id="qs" role="listbox"></ul></div>
+      ${searchBox('Search a gene of the module, or a cell part', 'Search genes')}
       <div id="ginfo"></div>
     </div>
     <div class="pane" id="pane-method" role="tabpanel"></div>
@@ -4644,45 +4622,9 @@ function drawScenesPane(ctx, P, x, y, W, bottom) {
   }
   if (X.scene === 'syn' && y + 70 < bottom) vButton(ctx, P, 'gap', x, y, 360, 60, 'Stand in the gap', () => setGap(!X.gap), { on: X.gap, px: 24 });
 }
-//#use KROWS
-function drawKeyboard(ctx, P, x, y, W) {
-  const kb = XR.kbd;
-  ctx.font = vfont(22); ctx.fillStyle = VC.muted;
-  ctx.fillText('Search a gene of the module by its symbol, or a cell part like SYNAPSE', x, y);
-  y += 36;
-  rr(ctx, x, y, W, 70, 10); ctx.fillStyle = 'rgba(149,166,189,0.10)'; ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = VC.cyan; ctx.stroke();
-  ctx.font = vfont(32); ctx.fillStyle = kb.q ? VC.ink : VC.faint;
-  ctx.fillText(kb.q || 'Type with the keys below', x + 20, y + 18);
-  if (kb.q) { const w = textW(ctx, kb.q); ctx.fillStyle = VC.cyan; ctx.fillRect(x + 24 + w, y + 16, 3, 38); }
-  y += 88;
-  const sug = matches(kb.q, 5);
-  if (kb.q && !sug.length) textBlock(ctx, `No gene matches “${kb.q}”.`, x, y, W, 25, 36, VC.muted);
-  sug.forEach((i, k) => {
-    const yy = y + k * 60;
-    vButton(ctx, P, 'sug:' + i, x, yy, W, 54, '', () => xrPickSuggestion(i), { r: 8 });
-    const g = ED.genes[i];
-    ctx.font = vfont(25, 700); ctx.fillStyle = VC.ink; ctx.fillText(g.sym, x + 16, yy + 14);
-    ctx.font = vfont(22); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, g.seed >= 0 ? ED.seeds[g.seed][1] : 'found by the walk', W - 470), x + 170, yy + 15);
-    ctx.fillStyle = endoCol(g.endo); ctx.textAlign = 'right'; ctx.fillText(fitText(ctx, endoName(g.endo), 270), x + W - 16, yy + 15); ctx.textAlign = 'left';
-  });
-  const kw = 84, kh = 70, g = 9, ky0 = P.h - 34 - 4 * kh - 3 * g;
-  KROWS.forEach((row, r) => {
-    const rw = row.length * kw + (row.length - 1) * g, rx = x + (W - rw) / 2 - (r === 2 ? 50 : 0);
-    [...row].forEach((ch, k) => vButton(ctx, P, 'key:' + ch, rx + k * (kw + g), ky0 + r * (kh + g), kw, kh, ch,
-      () => { kb.q = (kb.q + ch).slice(0, 24); }, { px: 28 }));
-    if (r === 2) vButton(ctx, P, 'key:back', rx + rw + g, ky0 + r * (kh + g), 2 * kw, kh, '⌫ Delete', () => { kb.q = kb.q.slice(0, -1); }, { px: 24 });
-  });
-  // gene symbols have digits (SNAP25, LAMA5): a row of them above the letters
-  const rw0 = 10 * kw + 9 * g, rx0 = x + (W - rw0) / 2;
-  [...'1234567890'].forEach((ch, k) => vButton(ctx, P, 'key:' + ch, rx0 + k * (kw + g), ky0 - kh - g, kw, kh, ch, () => { kb.q = (kb.q + ch).slice(0, 24); }, { px: 28 }));
-  const by = ky0 + 3 * (kh + g);
-  vButton(ctx, P, 'key:dash', x + 40, by, 380, kh, '- (dash)', () => { kb.q = (kb.q + '-').slice(0, 24); }, { px: 24 });
-  vButton(ctx, P, 'key:clear', x + 432, by, 170, kh, 'Clear', () => { kb.q = ''; }, { px: 24 });
-  vButton(ctx, P, 'key:done', x + 614, by, 290, kh, sug.length ? 'Choose ' + ED.genes[sug[0]].sym : 'Close', () => {
-    if (sug.length) xrPickSuggestion(sug[0]); else kb.open = false;
-  }, { px: 24, primary: !!sug.length });
-}
+// the headset's keyboard (drawKeyboard): its hint, the suggestions' endotypes wider than the shared row's
+const KBD = { hint: 'Search a gene of the module by its symbol, or a cell part like SYNAPSE', noun: 'gene', row: { cut: 470, note: 270 } };
+//#use KROWS drawKeyboard
 
 //#use sigFoot drawFoot drawFootX
 //#from e7_app

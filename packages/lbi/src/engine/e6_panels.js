@@ -125,48 +125,16 @@ function drawProteinPane(ctx, P, x, y, W, bottom) {
   y += 80;
   chipFlow(ctx, P, part, x, y, W, bottom, j => C0[j].sym, j => selectProtein(j), 'nb:');
 }
-// on-panel keyboard (here for searching proteins)
-//#use KROWS
-function drawKeyboard(ctx, P, x, y, W) {
-  const kb = XR.kbd, forPath = !!XR.routing, C0 = INT().core;
-  ctx.font = vfont(22); ctx.fillStyle = VC.muted;
-  ctx.fillText(forPath ? `Search the ${XR.pick === 'from' ? 'From' : 'To'} protein` : 'Search a named protein by gene symbol or name', x, y);
-  y += 36;
-  rr(ctx, x, y, W, 70, 10); ctx.fillStyle = 'rgba(149,166,189,0.10)'; ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = VC.cyan; ctx.stroke();
-  ctx.font = vfont(32); ctx.fillStyle = kb.q ? VC.ink : VC.faint;
-  const shown = kb.q || 'Type with the keys below';
-  ctx.fillText(shown, x + 20, y + 18);
-  if (kb.q) { const w = textW(ctx, kb.q); ctx.fillStyle = VC.cyan; ctx.fillRect(x + 24 + w, y + 16, 3, 38); }
-  y += 88;
-  const route = /\s(to|-|>)\s/i.test(kb.q.trim()), sug = route ? [] : matches(kb.q, 5);
-  if (route) textBlock(ctx, 'Press Find route for the fewest steps between these two proteins.', x, y, W, 25, 36, VC.muted);
-  else if (kb.q && !sug.length) textBlock(ctx, `No named protein matches “${kb.q}”.`, x, y, W, 25, 36, VC.muted);
-  else if (!kb.q) textBlock(ctx, 'Tip: type two symbols with TO between them, like TP53 TO BRCA1, to find a route.', x, y, W, 24, 34, VC.faint);
-  sug.forEach((i, k) => {
-    const id = 'sug:' + i, yy = y + k * 60;
-    vButton(ctx, P, id, x, yy, W, 54, '', () => xrPickSuggestion(i), { r: 8 });
-    ctx.font = vfont(25, 700); ctx.fillStyle = VC.ink; ctx.fillText(C0[i].sym, x + 16, yy + 14);
-    ctx.font = vfont(23); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, C0[i].name, W - 400), x + 156, yy + 15);
-    ctx.fillStyle = VC.faint; ctx.textAlign = 'right'; ctx.fillText(fitText(ctx, modName(i), 220), x + W - 16, yy + 15); ctx.textAlign = 'left';
-  });
-  const kw = 84, kh = 70, g = 9, ky0 = P.h - 34 - 4 * kh - 3 * g;
-  KROWS.forEach((row, r) => {
-    const rw = row.length * kw + (row.length - 1) * g, rx = x + (W - rw) / 2 - (r === 2 ? 50 : 0);
-    [...row].forEach((ch, k) => vButton(ctx, P, 'key:' + ch, rx + k * (kw + g), ky0 + r * (kh + g), kw, kh, ch,
-      () => { kb.q = (kb.q + ch).slice(0, 24); }, { px: 28 }));
-    if (r === 2) vButton(ctx, P, 'key:back', rx + rw + g, ky0 + r * (kh + g), 2 * kw, kh, '⌫ Delete', () => { kb.q = kb.q.slice(0, -1); }, { px: 24 });
-  });
-  const by = ky0 + 3 * (kh + g);
-  vButton(ctx, P, 'key:space', x + 40, by, 380, kh, 'Space', () => { if (kb.q && !kb.q.endsWith(' ')) kb.q += ' '; }, { px: 24 });
-  vButton(ctx, P, 'key:clear', x + 432, by, 170, kh, 'Clear', () => { kb.q = ''; }, { px: 24 });
-  vButton(ctx, P, 'key:done', x + 614, by, 290, kh, route ? 'Find route' : sug.length ? 'Choose ' + C0[sug[0]].sym : 'Close', () => {
-    if (route) {
-      kb.open = false; runQuery(kb.q.trim()); kb.q = '';
-      if (X.pathEnds) { XR.pf = X.pathEnds[0]; XR.pt = X.pathEnds[1]; XR.pick = 'to'; XR.routing = true; }
-    } else if (sug.length) xrPickSuggestion(sug[0]); else kb.open = false;
-  }, { px: 24, primary: route || !!sug.length });
-}
+// the headset's keyboard (drawKeyboard), for searching proteins: its hint (the From or To end while routing), a tip, its
+// own row, no digits, a Space key, and a route typed ("TP53 TO BRCA1") found with Find route
+const KBD = {
+  hint: () => (XR.routing ? `Search the ${XR.pick === 'from' ? 'From' : 'To'} protein` : 'Search a named protein by gene symbol or name'),
+  noun: 'named protein', tip: 'Tip: type two symbols with TO between them, like TP53 TO BRCA1, to find a route.',
+  row: { x: 156, px: 23, cut: 400 }, digits: false, space: true,
+  pair: { test: /\s(to|-|>)\s/i, say: 'Press Find route for the fewest steps between these two proteins.', label: 'Find route',
+    go: q => { XR.kbd.open = false; runQuery(q); XR.kbd.q = ''; if (X.pathEnds) { XR.pf = X.pathEnds[0]; XR.pt = X.pathEnds[1]; XR.pick = 'to'; XR.routing = true; } } },
+};
+//#use KROWS drawKeyboard
 
 //#use sigFoot
 //#use drawFoot

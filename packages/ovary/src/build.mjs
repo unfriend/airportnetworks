@@ -9,16 +9,7 @@
 // check and the proof are tools/engine/story.mjs's, the end every story's build shares.
 // After changing the figures' readings or the generator, first run node packages/ovary/src/data/gen_data.mjs (it writes
 // sets/data.js).
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import { build } from '../../../tools/engine/story.mjs';
-const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '../../..');
-// (a path starting '../' is read from tools/: '../../packages/<key>/src/...' another story's shared set; this story's own
-// from here)
-const src = f => (f.startsWith('../') ? path.join(root, 'tools', f.slice(3)) : path.join(here, f));
-const read = f => fs.readFileSync(src(f), 'utf8');
-// the data and the shared look (OVARY_TREND, OVARY_LOOK) first, then the sets in the order the story uses them
-const SET_FILES = ['sets/data', 'sets/look', '../../packages/lbi/src/sets/body', 'sets/organ', 'sets/section', 'sets/charts'];
-const sets = SET_FILES.map(f => read(`${f}.js`).trimEnd() + '\n\n').join('');
-build({ src: here, sets });
+// the data and the shared look (OVARY_TREND, OVARY_LOOK) first, then the sets in the order the story uses them ('lbi/body':
+// the tour's, uses: tools/engine/story.mjs)
+build({ src: import.meta.url, sets: ['data', 'look', 'lbi/body', 'organ', 'section', 'charts'] });

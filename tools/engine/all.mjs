@@ -1,6 +1,11 @@
 // Rebuilds every built story whose build uses the shared engine parts (tools/engine/parts.mjs), after a part changed.
 // usage (from the repository root): node tools/engine/all.mjs          -> runs each package's src/build.mjs, then the miniatures
 //                                   node tools/engine/all.mjs --check  -> exits 1 if any build is out of date
+//                                   node tools/engine/all.mjs [--check] <file> ...  -> only the builds a change to those files
+//                                     reaches, then the index: a file of packages/<key>/ reaches its own story's build and
+//                                     each story that takes it (the who-takes-what table, tools/engine/uses.mjs, read from
+//                                     the builds' own uses: no hand list); any other file (tools/engine/, the kit, a shared
+//                                     tool) every build, as without files; a file that is not there: refused, exit 1
 // (Not named build.mjs: the relay's --build takes every tools/<dir>/build.mjs for a story's.)
 // v270: the studio's build too (tools/studio/build.mjs), and --check also proves that each part the studio pastes is the
 // same text, comments aside, in stories/studio.js and in every built main.js whose engine file of that area names it (the
@@ -19,7 +24,9 @@
 // A build that reads another package's BUILT file (its main.js) must come after that package's build here; today none
 // does: pass pastes airports' and spatial's src/sets/model.js, the exposome airports' src/sets/model.js (cut by c-cut.mjs)
 // and ppicell's src/sets/cell.js: all sources, not built files.
-// --check also runs tools/engine/hooks.mjs --check (what a story fills, states and hears: TODO, OWN, the typeof rule).
+// --check also runs tools/engine/hooks.mjs --check (what a story fills, states and hears: TODO, OWN, the typeof rule) and
+// (slice P1-8, step 15) tools/engine/uses.mjs --check (every build's --uses runs; no build names another story's file by
+// hand, only by '<key>/<set>' or use(): tools/engine/story.mjs's uses), and prints the table's size.
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
@@ -28,20 +35,37 @@ import { parts } from './parts.mjs';
 import { assemble } from './late.mjs';
 import { packed } from './pack.mjs';
 import { engineFile, hasEngine } from './groups.mjs';
+import { usesTable, reaches } from './uses.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), tools = path.join(here, '..'), root = path.join(tools, '..');
 const check = process.argv.includes('--check');
+// (files given: only the builds a change to them reaches, from the who-takes-what table; a file outside packages/ means all)
+const changed = process.argv.slice(2).filter(a => !a.startsWith('--')).map(f => path.relative(root, path.resolve(f)).split(path.sep).join('/'));
+// (a file that is not there is refused before anything runs: a misspelt path or package key would otherwise reach no build
+// and pass for done; for a file you deleted, run all.mjs without files)
+const gone = changed.filter(f => !fs.existsSync(path.join(root, f)));
+if (gone.length) { for (const f of gone) console.log(`${f}: no such file (a misspelt path or package key? for a file deleted, run node tools/engine/all.mjs without files)`); process.exit(1); }
+let only = null;
+if (changed.length && changed.every(f => f.startsWith('packages/'))) {
+  const { table, errors } = await usesTable(root);
+  for (const e of errors) console.log(`packages/${e.key}/src/build.mjs --uses failed: ${e.error}`);
+  if (errors.length) process.exit(1);
+  only = new Set();
+  for (const f of changed) { const r = reaches(table, f); r.forEach(k => only.add(k)); console.log(`${f}: ${r.length ? r.join(' ') : 'no story\'s build reads it'}`); }
+}
 // (a build that ends with tools/engine/story.mjs's build() uses the parts through it)
 const uses = f => { const t = fs.readFileSync(f, 'utf8'); return ['parts.mjs', 'story.mjs'].some(m => t.includes(`'../engine/${m}'`) || t.includes(`/tools/engine/${m}'`) || t.includes(`'tools', 'engine', '${m}'`)); };
 const named = fs.readdirSync(path.join(root, 'packages')).sort();
 const place = k => { try { const o = JSON.parse(fs.readFileSync(path.join(root, 'packages', k, 'story.json'), 'utf8')).order; return Number.isInteger(o) ? o : Infinity; } catch (e) { return Infinity; } };
-const builds = named.map(k => [k, place(k)]).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).map(([k]) => path.join(root, 'packages', k, 'src', 'build.mjs'))
+const builds = named.map(k => [k, place(k)]).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).filter(([k]) => !only || only.has(k)).map(([k]) => path.join(root, 'packages', k, 'src', 'build.mjs'))
   .filter(f => fs.existsSync(f) && uses(f));
 // (then home.js, the shell's headset Stories screen, tools/home/build.mjs; and the miniatures: lowpoly.js and every
-// package's minis.js, tools/lowpoly/build.mjs)
-if (fs.existsSync(path.join(tools, 'home', 'build.mjs'))) builds.push(path.join(tools, 'home', 'build.mjs'));
-builds.push(path.join(here, 'pack.mjs'));   // (v276: engine.js, the engine in the shell: every part and the kit, for the stories put together when they open)
-if (fs.existsSync(path.join(tools, 'studio', 'build.mjs'))) builds.push(path.join(tools, 'studio', 'build.mjs'));
-builds.push(path.join(tools, 'lowpoly', 'build.mjs'));
+// package's minis.js, tools/lowpoly/build.mjs; with files of packages/ given, only the index after the stories)
+if (!only) {
+  if (fs.existsSync(path.join(tools, 'home', 'build.mjs'))) builds.push(path.join(tools, 'home', 'build.mjs'));
+  builds.push(path.join(here, 'pack.mjs'));   // (v276: engine.js, the engine in the shell: every part and the kit, for the stories put together when they open)
+  if (fs.existsSync(path.join(tools, 'studio', 'build.mjs'))) builds.push(path.join(tools, 'studio', 'build.mjs'));
+  builds.push(path.join(tools, 'lowpoly', 'build.mjs'));
+}
 builds.push(path.join(tools, 'packages', 'scan.mjs'));
 let bad = 0;
 for (const f of builds) {
@@ -53,7 +77,7 @@ for (const f of builds) {
 // after code goes), each line's spaces folded, must appear as one run of lines in each built file that pastes it. (5
 // December 2026: the line comments go first, so a '/*' inside one, zoom's "sets/*.md", no longer opens a block comment
 // that swallows the parts after it; no '/*' stands in a string or a regular expression of any part or built story)
-if (check) {
+if (check && !only) {
   const code = t => t.split('\n').map(l => l.replace(/(^|\s+)\/\/.*$/, '')).join('\n').replace(/\/\*[\s\S]*?\*\//g, ' ').split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
   const useOf = f => { const u = new Set(); if (fs.existsSync(f)) for (const m of fs.readFileSync(f, 'utf8').matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) u.add(n); return u; };
   // (a story's engine file as its build reads it, P1-3: its own or the default, its groups resolved, tools/engine/groups.mjs)
@@ -83,9 +107,15 @@ if (check) {
 }
 // the replacements of shared parts and the stated names (--check only; tools/engine/hooks.mjs: a TODO or OWN pair no longer
 // replaced, or a part that reads a stated name without typeof on its line, fails; a NEW replacement only warns)
-if (check) {
+if (check && !only) {
   try { execFileSync(process.execPath, [path.join(here, 'hooks.mjs'), '--check'], { cwd: root, stdio: 'pipe' }); console.log('hooks.mjs --check: the TODO and OWN lists are current, every stated name read with typeof'); }
   catch (e) { bad++; console.log(String(e.stdout || e.message).trim().split('\n').filter(l => /no longer replaced|without typeof|NEW/.test(l)).join('\n') || 'hooks.mjs --check failed'); }
+}
+// the who-takes-what table (--check only; tools/engine/uses.mjs --check: every build's --uses runs, no build names another
+// story's file by hand), its size printed
+if (check && !only) {
+  try { const out = execFileSync(process.execPath, [path.join(here, 'uses.mjs'), '--check'], { cwd: root, stdio: 'pipe' }).toString().trim().split('\n'); console.log(`uses.mjs --check: ${out[out.length - 2]}; no build names another story's file by hand`); }
+  catch (e) { bad++; console.log(String(e.stdout || e.message).trim().split('\n').filter(l => /by hand|failed|uses --check/.test(l)).join('\n') || 'uses.mjs --check failed'); }
 }
 console.log(`${builds.length} builds ${check ? 'checked' : 'run'}${bad ? `, ${bad} ${check ? 'out of date' : 'failed'}` : ''}`);
 process.exit(bad ? 1 : 0);

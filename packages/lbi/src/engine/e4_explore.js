@@ -88,33 +88,11 @@ function matches(q, limit) {
 const findProtein = s => { const m = matches(s, 1); return m.length ? m[0] : -1; };
 const modName = i => { const m = INT().modules[INT().core[i].module]; return m ? m.name : ''; };
 const modCss = i => { const m = INT().modules[INT().core[i].module]; return m ? (m.css || '#95a6bd') : '#95a6bd'; };
-function attachSuggest(input, list, onPick) {
-  let items = [], hi = -1;
-  const close = () => { list.classList.remove('on'); input.setAttribute('aria-expanded', 'false'); hi = -1; };
-  const render = () => {
-    const q = input.value, C0 = INT().core;
-    items = /\s(to|-|–|>)\s/i.test(q) ? [] : matches(q, 8);
-    if (!items.length) { close(); return; }
-    list.innerHTML = items.map((i, k) => `<li role="option" data-i="${i}" aria-selected="${k === hi}"><b>${esc(C0[i].sym)}</b><span>${esc(C0[i].name)}</span><em>${esc(modName(i))}</em></li>`).join('');
-    list.classList.add('on'); input.setAttribute('aria-expanded', 'true');
-  };
-  input.addEventListener('input', () => { hi = -1; render(); });
-  input.addEventListener('focus', render);
-  input.addEventListener('blur', () => setTimeout(close, 150));
-  input.addEventListener('keydown', ev => {
-    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
-      if (!items.length) return;
-      hi = (hi + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; render(); ev.preventDefault();
-    } else if (ev.key === 'Enter') {
-      const pick = hi >= 0 ? items[hi] : null;
-      close(); onPick(pick, input.value); ev.preventDefault();
-    } else if (ev.key === 'Escape') close();
-  });
-  list.addEventListener('mousedown', ev => {
-    const li = ev.target.closest('li');
-    if (li) { ev.preventDefault(); close(); onPick(+li.dataset.i, input.value); }
-  });
-}
+// a protein as the search shows it (attachSuggest, drawKeyboard): its symbol, its name, its module; a route typed ("TP53 to
+// BRCA1") shows no suggestions on the page
+const searchItem = (i, side) => { const p = INT().core[i]; return [p.sym, p.name, modName(i)]; };
+const searchSkip = /\s(to|-|–|>)\s/i;
+//#use searchBox attachSuggest
 function runQuery(q) {
   const parts = q.split(/\s+(?:to|->|-|–|—|>)\s+/i);
   showTab('protein');
@@ -204,7 +182,7 @@ function buildExplore() {
     <div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${k === X.tab}">${n}</button>`).join('')}</div>
     <div class="pane on" id="pane-scenes" role="tabpanel"></div>
     <div class="pane" id="pane-protein" role="tabpanel">
-      <div class="search"><input id="q" type="search" placeholder="Search a protein, or type TP53 to BRCA1" autocomplete="off" spellcheck="false" aria-label="Search proteins or a route" role="combobox" aria-expanded="false" aria-controls="qs"><ul class="sugg" id="qs" role="listbox"></ul></div>
+      ${searchBox('Search a protein, or type TP53 to BRCA1', 'Search proteins or a route')}
       <div id="pinfo"></div>
       <h3>Routes</h3><p class="sub">The fewest steps between two proteins, through the whole network.</p>
       <div class="row"><div class="field"><label for="pf">From</label><input id="pf" autocomplete="off" spellcheck="false"><ul class="sugg" id="pfs"></ul></div>

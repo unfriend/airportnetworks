@@ -990,6 +990,59 @@ function searchField(ctx, P, x, y, W, text) {
 //#part KROWS
 // on-panel keyboard for searching genes
 const KROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+//#part drawKeyboard
+// (slice P1-8, step 15) the headset's keyboard for a search (XR.kbd: open, q, the text typed; the search row's button,
+// searchField, opens it), in place of the pane while open, as endo, lbi and nmd drew it: a hint, the field, up to five of
+// the story's matches(q, 5) each as searchItem(i, 'xr') gives it ([its name, a line, a note, the note's colour], a press
+// picks it: the story's xrPickSuggestion(i)), the keys (KROWS, a row of digits, a dash, Clear, Delete) and Choose (the
+// first) or Close. A story may state KBD, an object of optional fields: hint, the line above the field (words or a
+// function; unstated 'Search with the keys below'); noun, in "No <noun> matches" (unstated "Nothing matches"); tip, a line
+// while nothing is typed; row, the suggestion's line and note ({ x: 170, px: 22, cut: 420, note: 220 }: the line at x, its
+// font, cut at W - cut, the note cut at note); digits: false (no row of digits); space: true (a Space key in place of the
+// dash); pair, a query of two ({ test, say, label, go(q) }: when test matches the trimmed text, no suggestions, say in
+// their place and the last key label, pressing go: lbi's routes). Drawn on a redraw (the story's sigMainX holds XR.kbd)
+function drawKeyboard(ctx, P, x, y, W) {
+  const kb = XR.kbd, KB = typeof KBD === 'object' && KBD ? KBD : {}, R = KB.row || {}, pr = KB.pair;
+  ctx.font = vfont(22); ctx.fillStyle = VC.muted;
+  ctx.fillText(typeof KB.hint === 'function' ? KB.hint() : KB.hint || 'Search with the keys below', x, y);
+  y += 36;
+  rr(ctx, x, y, W, 70, 10); ctx.fillStyle = 'rgba(149,166,189,0.10)'; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = VC.cyan; ctx.stroke();
+  ctx.font = vfont(32); ctx.fillStyle = kb.q ? VC.ink : VC.faint;
+  ctx.fillText(kb.q || 'Type with the keys below', x + 20, y + 18);
+  if (kb.q) { const w = textW(ctx, kb.q); ctx.fillStyle = VC.cyan; ctx.fillRect(x + 24 + w, y + 16, 3, 38); }
+  y += 88;
+  const route = !!pr && pr.test.test(kb.q.trim()), sug = route ? [] : matches(kb.q, 5);
+  if (route) textBlock(ctx, pr.say, x, y, W, 25, 36, VC.muted);
+  else if (kb.q && !sug.length) textBlock(ctx, KB.noun ? `No ${KB.noun} matches “${kb.q}”.` : `Nothing matches “${kb.q}”.`, x, y, W, 25, 36, VC.muted);
+  else if (!kb.q && KB.tip) textBlock(ctx, KB.tip, x, y, W, 24, 34, VC.faint);
+  sug.forEach((i, k) => {
+    const yy = y + k * 60, it = searchItem(i, 'xr');
+    vButton(ctx, P, 'sug:' + i, x, yy, W, 54, '', () => xrPickSuggestion(i), { r: 8 });
+    ctx.font = vfont(25, 700); ctx.fillStyle = VC.ink; ctx.fillText(it[0], x + 16, yy + 14);
+    ctx.font = vfont(R.px || 22); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, it[1], W - (R.cut || 420)), x + (R.x || 170), yy + 15);
+    ctx.fillStyle = it[3] || VC.faint; ctx.textAlign = 'right'; ctx.fillText(fitText(ctx, it[2], R.note || 220), x + W - 16, yy + 15); ctx.textAlign = 'left';
+  });
+  const kw = 84, kh = 70, g = 9, ky0 = P.h - 34 - 4 * kh - 3 * g;
+  KROWS.forEach((row, r) => {
+    const rw = row.length * kw + (row.length - 1) * g, rx = x + (W - rw) / 2 - (r === 2 ? 50 : 0);
+    [...row].forEach((ch, k) => vButton(ctx, P, 'key:' + ch, rx + k * (kw + g), ky0 + r * (kh + g), kw, kh, ch,
+      () => { kb.q = (kb.q + ch).slice(0, 24); }, { px: 28 }));
+    if (r === 2) vButton(ctx, P, 'key:back', rx + rw + g, ky0 + r * (kh + g), 2 * kw, kh, '⌫ Delete', () => { kb.q = kb.q.slice(0, -1); }, { px: 24 });
+  });
+  // (names with digits, SNAP25 or MYH7: a row of them above the letters)
+  if (KB.digits !== false) {
+    const rw0 = 10 * kw + 9 * g, rx0 = x + (W - rw0) / 2;
+    [...'1234567890'].forEach((ch, k) => vButton(ctx, P, 'key:' + ch, rx0 + k * (kw + g), ky0 - kh - g, kw, kh, ch, () => { kb.q = (kb.q + ch).slice(0, 24); }, { px: 28 }));
+  }
+  const by = ky0 + 3 * (kh + g);
+  if (KB.space) vButton(ctx, P, 'key:space', x + 40, by, 380, kh, 'Space', () => { if (kb.q && !kb.q.endsWith(' ')) kb.q += ' '; }, { px: 24 });
+  else vButton(ctx, P, 'key:dash', x + 40, by, 380, kh, '- (dash)', () => { kb.q = (kb.q + '-').slice(0, 24); }, { px: 24 });
+  vButton(ctx, P, 'key:clear', x + 432, by, 170, kh, 'Clear', () => { kb.q = ''; }, { px: 24 });
+  vButton(ctx, P, 'key:done', x + 614, by, 290, kh, route ? pr.label : sug.length ? 'Choose ' + searchItem(sug[0], 'xr')[0] : 'Close', () => {
+    if (route) pr.go(kb.q.trim()); else if (sug.length) xrPickSuggestion(sug[0]); else kb.open = false;
+  }, { px: 24, primary: route || !!sug.length });
+}
 //#part sigMainX
 // ------------------------------------------- the state and the panes described once --
 // (slice P1-7, step 13) explore mode in the main panel's signature (sigMain), from the state described once: the tab, the
@@ -1000,6 +1053,7 @@ function sigMainX() {
   const a = ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl)];
   for (const k of XKEYS) a.push(X[k]);
   if (typeof sigMainXS === 'function') for (const t of sigMainXS()) a.push(t);
+  if (XR.kbd.open || XR.kbd.q) a.push(XR.kbd.open, XR.kbd.q);   // (step 15: a search row's keyboard, open or typed in)
   return a.join('|');
 }
 //#part drawPane
@@ -1012,13 +1066,18 @@ function sigMainX() {
 // textBlock(21, 29, faint, 400, as many lines as fit, at most 4) where room (60) is left under it; a custom row's draw(ctx,
 // P, x, y, W, bottom), its height. A row hidden by when(), or only: 'page', is not drawn. A colour (col) is a CSS colour or
 // a key of VC. live and acts are the page's (a custom row's draw puts its own regions; a chip's act is its flow item's fn).
-// Drawn on a redraw
+// (Step 15) A search row: searchField with its words (a press opens the keyboard) and 90 under it; while the keyboard is
+// open (XR.kbd.open) a tab with a search row drawn here (not only: 'page', not hidden by when()) is the keyboard alone
+// (drawKeyboard). Drawn on a redraw
 function drawPane(tab, ctx, P, x, y, W, bottom) {
-  for (const r of paneRows(tab)) {
+  const rows = paneRows(tab);
+  if (XR.kbd.open && rows.some(r => r.search !== undefined && r.only !== 'page' && !(r.when && !r.when()))) return drawKeyboard(ctx, P, x, y, W);
+  for (const r of rows) {
     if (r.only === 'page' || (r.when && !r.when())) continue;
     const w = v => paneWords(v, 'xr'), g = d => (r.gap !== undefined ? r.gap : d), col = d => { const c = typeof r.col === 'function' ? r.col() : r.col; return c ? VC[c] || c : d; };
     if (r.head !== undefined) y += head(ctx, x, y, w(r.head));
-    if (r.ctl || r.chips) {
+    if (r.search !== undefined) { searchField(ctx, P, x, y, W, w(r.search)); y += 90 + g(0); }
+    else if (r.ctl || r.chips) {
       const items = [];
       for (const line of paneItems(r)) for (const it of line) items.push({ id: it.id, label: paneWords(it.label, 'xr'), on: it.on, col: it.col, ink: it.ink, icon: it.icon, fn: it.act });
       y += flow(ctx, P, items, x, y, W, bottom, { px: r.px || 22, h: r.h || 50 }) + g(14);

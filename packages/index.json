@@ -74,15 +74,15 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "lbi.int",
-      "needs": 308,
+      "needs": 311,
       "engine": 1,
-      "fp": "16607923c8304c25",
-      "bytes": 5844721,
+      "fp": "a8dbe82b20f05113",
+      "bytes": 5841277,
       "files": {
         "audio/narration.mp3": "3845dddd3829424b",
-        "main.js": "4597902dca171a95",
+        "main.js": "3847eb81b6d2c257",
         "minis.js": "593bce51628275ea",
-        "story.json": "823c6fee2950ba3c"
+        "story.json": "e34bdfdbf9f011f9"
       }
     },
     {
@@ -105,15 +105,15 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "nmd.tower",
-      "needs": 308,
+      "needs": 311,
       "engine": 1,
-      "fp": "7bc418a68c0efdbd",
-      "bytes": 5052651,
+      "fp": "c298fc4edfb201a9",
+      "bytes": 5048914,
       "files": {
         "audio/narration.mp3": "2f06d429ae2161eb",
-        "main.js": "35e9679d581b2a70",
+        "main.js": "75edcde0dddcc06d",
         "minis.js": "44077e1338c5ef11",
-        "story.json": "7ef0951597720c59"
+        "story.json": "b34a4e4e52fa9fc5"
       }
     },
     {
@@ -136,15 +136,15 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "endo.syn",
-      "needs": 308,
+      "needs": 311,
       "engine": 1,
-      "fp": "c1a7ae5f1820e306",
-      "bytes": 4575552,
+      "fp": "881ff73e0253548a",
+      "bytes": 4571882,
       "files": {
         "audio/narration.mp3": "fb647e0514771dfa",
-        "main.js": "c055ca45ea6d8297",
+        "main.js": "15d1f6865cf19d8e",
         "minis.js": "397308048376b101",
-        "story.json": "53069ef29908f888"
+        "story.json": "e835fe6621fd8a45"
       }
     },
     {

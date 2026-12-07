@@ -50,6 +50,8 @@ export const HOOKS = {
     xrPointed: 'after the ray has found what it points at each frame',
     xrMinD: 'how close the headset may zoom (else XR_NEAREST, else the scene\'s closest view, at most 0.9)',
     xrStars: 'the stars in the headset and back on the page (xrStars~2: none, a sky or room of the story\'s own; ~3: only in VR, hidden on the page, the tutorial; ~4: no stars at all, robots)',
+    // (slice P1-8, step 15: the search parts)
+    xrPickSuggestion: 'a suggestion pressed on the headset\'s keyboard (the part: the keyboard closes, #q shows its name, the story\'s searchPick(i, text); endo, lbi and nmd select their gene or protein, lbi fills a route\'s end while routing)',
   },
   e6_panels: {
     drawScenesPane: 'the panel\'s Scenes tab (the story\'s scene cards)',
@@ -123,6 +125,9 @@ export const STATED = {
   // sigMainXS each time panelTick looks)
   COLLAB_V: 'a whole number, the shape of the story\'s shared state: collabState sends it as v and collabApply ignores a state of another v (the parts; unstated: no v, as soil and qubits)',
   sigMainXS: 'a function: an array of terms the explore panes show beyond the tab, the scene, the controls and XDEF\'s fields, after them in the signature (sigMainX; unstated: none; soil gives [XR.on])',
+  // (slice P1-8, step 15: the search parts; read on a redraw (KBD) or as a query is typed (searchSkip))
+  KBD: 'an object of optional fields for the headset\'s keyboard: hint, noun, tip, row { x, px, cut, note }, digits, space, pair { test, say, label, go } (drawKeyboard; unstated: the defaults there; endo, lbi and nmd state theirs)',
+  searchSkip: 'a pattern: a query it matches shows no suggestions on the page (attachSuggest; unstated: none; lbi\'s routes, "TP53 to BRCA1")',
 };
 // the replacements still to share: the baseline after slice S1 (tools/engine/hooks.mjs --check fails on a pair no longer
 // replaced: take it out, the list only shrinks). Corrected against the tree after S0 and v282 (lbi in the form): the
@@ -139,7 +144,9 @@ export const STATED = {
 // and XR_IN): the list is empty, every story's headset and panel code is the shared parts and the hooks it fills
 export const TODO = {
   e5_xr: [],
-  e6_panels: [],
+  // (slice P1-8, step 15: the search parts; airports, proteins and spatial draw their keyboards from their own engines, AM
+  // and CM: step 18 moves airports)
+  e6_panels: ['airports:drawKeyboard', 'proteins:drawKeyboard', 'spatial:drawKeyboard'],
 };
 // the replacements that stay a story's own: { area: { 'story:name': 'reason' } } (later slices add them)
 export const OWN = { e5_xr: {}, e6_panels: {} };

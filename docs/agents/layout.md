@@ -299,6 +299,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `convert.mjs` (a dataset, a wwiznet folder or a ZIP of one, made a set in Node: the same conversion as the studio's
   Upload pane), `test-convert.mjs` (the conversion in Node and headless Chromium, byte for byte), `gen.mjs --dataset`
   (a dataset with picture files, `makeDataset`).
+  `tools/nets/memes/` (step 17, part 1; `SPEC.md`, "The meme set"): a scrape of Know Your Meme (the scraper's list and its
+  raw pages, from folders or ZIPs read without unpacking) made wwiznet's tables with every link kind, written with `--out`
+  outside the repository, never committed: `build.mjs` (the tables and the report), `page.mjs` (one page read as text),
+  `tags.mjs` (the tag links and the username-tag rules measured), `looks.mjs` (an embeddings file's nearest five, for the
+  `looks` links later), `test.mjs <sample folder>`.
 - `tools/voice/` - a synthetic narration (Kokoro-82M through kokoro-onnx, `kokoro.py`; German with Piper, `piper.py`;
   the models, their Python and the spoken lines stay outside the repository, see its `README.md`):
   `node tools/voice/narrate.mjs <key>` speaks a story's lines (how each word is said: `say.json`, its German rules in
@@ -312,11 +317,13 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `packages/pass/audio/narration-de.mp3`.
 - `tools/engine/` - the engine parts every built story shares (`e1_head.js` ... `e7_app.js`: each part a
   declaration, named in a story's engine file by a `//#use` line), `parts.mjs` (the builds' `expand`; run alone it
-  lists who uses what), `all.mjs` (rebuilds, or `--check`s, every story that uses them), `late.mjs` (v276: `assemble()`,
+  lists who uses what), `all.mjs` (rebuilds, or `--check`s, every story that uses them; step 15: `all.mjs <file>` only the
+  builds a change to that file reaches), `late.mjs` (v276: `assemble()`,
   which puts a story with `engine` together, the same text in `engine.js`; `kitText()`, `partsOf()`), `pack.mjs` (v276:
   writes `engine.js`, `--check`; `packed()` gives the parts and the kit to Node tools), `story.mjs` (the first batch:
   the end every story's build shares, `build({ src, sets })`: writes `main.js` in the form `story.json`'s `engine` asks,
-  `--check` with the proof, `--full`; slice P1-4: `--sets`, the set program `setProgram()` for the set harness, with
+  `--check` with the proof, `--full`; step 15: `sets` a list, another story's set as `'<key>/<set>'`, `use()` and
+  `useFile()` for a build that wraps or cuts one, `--uses` prints what it takes; slice P1-4: `--sets`, the set program `setProgram()` for the set harness, with
   `setParts()`, `setList()`, `refs()`; `--sets --list` lists the sets), `harness.html` and `shot.mjs` (slice P1-4: the
   set harness, one set of any built story drawn by itself from its set program, `packages/<key>/src/shots/set-program.js`;
   `shot.mjs` takes the pictures headless; `SPEC.md`, "The set harness"), `hooks.mjs` (slice S1: what each story fills,
@@ -327,7 +334,13 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   slice P1-6: the shared drawing parts' test, `MATHS` and `SLICE` in `e1_head.js`, `molCoarse`, `BALLD`, `MOLC` and
   `LABELD` in `e2_scene.js`, in Node and a headless page; `SPEC.md`, "The drawing parts"), `test-panes.mjs` (step 13,
   slice P1-7: the panes and state described once, `PANES` and `XDEF`'s parts and the build's `v` rule, in Node; `SPEC.md`,
-  "Panes and state described once"), `defaults/` (the default
+  "Panes and state described once"; step 15 adds the search parts' checks), `uses.mjs` (step 15, slice P1-8: who takes
+  what, the table from every build's `--uses`; `--json`, `--of <file>`, `--check`, run by `all.mjs --check`; read by
+  `all.mjs <file>`, the relay's `--build` and `tools/packages/publish.mjs`; `SPEC.md`, "Taking another story's sets:
+  uses"), `test-uses.mjs` (its test, on a made-up app in the system's temporary folder and on the real builds),
+  `pagesearch.mjs` (step 15's fix round: the page's search box of endo, nmd and lbi typed, picked and cleared in two
+  copies of the app, compared step by step; Playwright; `docs/agents/testing.md`),
+  `defaults/` (the default
   engine files, `e1_head.js`, `e2_scene.js`, `e5_xr.js`, `e6_panels.js` and `e7_app.js`, the four other than `e5_xr.js` the
   template's until 7 December 2026, and a `README.md`), `progdiff.mjs` (slice S1: two checkouts' whole programs
   of a story, comments and spacing aside, a line diff) and three before/after
