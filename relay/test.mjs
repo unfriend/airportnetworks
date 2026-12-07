@@ -5523,7 +5523,7 @@ if (me === 'hang') setInterval(() => {}, 1000);
     for (const k of S3.keys()) if (k.startsWith(PFX + 'new one/paintings/')) S3.del(k);
   });
 
-  await step('R2: prefabs/ by the same rule: a prefab through the relay, stored as application/json, listed as kind prefab; GET /api/prefabs with signed links; remove copies it into .trash/ and deletes it from its place, told gone', async () => {
+  await step('R2: prefabs/ by the same rule: a prefab through the relay, stored as application/json, listed as kind prefab; GET /api/prefabs with signed links; remove copies it (and its picture) into .trash/ and deletes it from its place, told gone', async () => {
     const J = Buffer.from(JSON.stringify({ studio: 1, prefab: 1, name: 'Door' }));
     const upr = (p, body) => send(RR.port, `/api/scenes/new%20one/file?path=${encodeURIComponent(p)}`, body, {});
     const w = sse(RR.port, '/api/scenes/watch');
@@ -5539,8 +5539,15 @@ if (me === 'hang') setInterval(() => {}, 1000);
     ok(!!(await w.next(ev('scene', x => x.path === 'prefabs/Door.json' && x.gone === true), 3000)), 'the watch tells it gone');
     const L = (await rget('/api/scenes/new%20one')).json();
     ok(!L.files.some(x => x.path.startsWith('prefabs/') || x.path.startsWith('.trash')), 'gone from the listing; .trash/ never listed');
+    // (its picture, previews/prefabs/<name>.json.jpg: taken and removed likewise, though no studio makes one yet, P3)
+    const JPG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), bytes(900)]);
+    ok((await upr('previews/prefabs/Door.json.jpg', JPG)).status === 200 && !!obj('new one/previews/prefabs/Door.json.jpg'), 'its picture: previews/prefabs/Door.json.jpg, into the bucket');
+    const dp = await send(RR.port, '/api/scenes/new%20one/remove', Buffer.from(JSON.stringify({ path: 'previews/prefabs/Door.json.jpg' })), { headers: { 'Content-Type': 'application/json' } }), dpa = dp.json();
+    const tp = S3.keys().find(k => k.startsWith(PFX + 'new one/.trash/') && k.endsWith('/previews/prefabs/Door.json.jpg'));
+    ok(dp.status === 200 && !obj('new one/previews/prefabs/Door.json.jpg') && !!tp && S3.objects.get(tp).body.equals(JPG) && dpa.trash === tp.slice((PFX + 'new one/').length), 'its picture: copied into .trash/, then deleted from its place (' + dp.status + ' ' + dpa.trash + ')');
+    ok(!!(await w.next(ev('scene', x => x.path === 'previews/prefabs/Door.json.jpg' && x.gone === true), 3000)), 'the watch tells the picture gone');
     w.close();
-    for (const k of S3.keys()) if (k.startsWith(PFX + 'new one/.trash/') || k.startsWith(PFX + 'new one/prefabs/')) S3.del(k);
+    for (const k of S3.keys()) if (k.startsWith(PFX + 'new one/.trash/') || k.startsWith(PFX + 'new one/prefabs/') || k.startsWith(PFX + 'new one/previews/prefabs/')) S3.del(k);
   });
 
   await step('R2: previews/ by the same rule: a model\'s picture through the relay and straight into the bucket (.../put signs its size; at most 200 KB), listed and told as kind preview; other kinds refused; done and copies by it', async () => {

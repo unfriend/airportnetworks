@@ -11183,7 +11183,7 @@ function itemsStep(dt, now) {
     if (it.snap) { it.snap = false; if (it.kind !== 'x' && it.kind !== 'c' && it.kind !== 'e') it.a = it.shown ? 1 : 0; it.sa = it.shown ? 1 : 0; }
     if (it.kind === 'o') {
       const E = it.E;
-      if (E && E.state === 'ready' && it.built !== E.gen && pfTurn(it, now)) buildModel(it);
+      if (E && E.state === 'ready' && it.built !== E.gen && pfTurn(it)) buildModel(it);
       if (it.model) {
         setObjAlpha(it, editing ? 1 : it.a);
         it.model.o.visible = !it.hid; it.hidBox.visible = it.hid;
@@ -22347,9 +22347,10 @@ function dnetNodeOnPage(id, i) {
   const p = dnNodeAt(it, i, new THREE.Vector3()), s = p.clone().project(GL.camera);
   return { x: (s.x + 1) / 2 * innerWidth, y: (1 - s.y) / 2 * innerHeight, world: p.toArray() };
 }
-const PFB = { cache: new Map(), rev: 0, others: null, othersAt: 0, othersBusy: false, othersGen: 0, open: false, ask: '', askAt: 0,
-  busy: '', note: '', noteC: 'muted', save: null, say: null, keyAsk: false, turnAt: -1, turnN: 0 };
+const PFB = { cache: new Map(), rev: 0, others: null, othersAt: 0, othersBusy: false, othersGen: 0, othersP: null, open: false, ask: '', askAt: 0,
+  busy: '', note: '', noteC: 'muted', save: null, say: null, keyAsk: false, turnAt: -1, turnN: 0, q: [], reading: 0, revT: 0 };
 const PF_TURN = 2;
+const PF_READS = 3;
 const PF_MAX = 1 << 20;
 const pfKey = (scene, path) => scene + '\0' + path;
 const pfName = s => words(String(s || ''), 60).replace(/^[. ]+|[. ]+$/g, '');
@@ -22488,18 +22489,36 @@ function pfCardBlocks(it, B) {
   if (PFB.say && PFB.say.id === it.id) { if (PFB.say.text) B.push({ p: PFB.say.text, c: PFB.say.c }); if (PFB.say.left) B.push({ p: PFB.say.left, c: 'amber' }); }
   else B.push({ p: (it.kind === 'g' ? 'Its members' : 'It') + ' kept as a prefab of this scene: placed again from Add, here or in another scene, each copy on its own.', c: 'faint' });
 }
-function pfRead(scene, f) {
-  const k = pfKey(scene, f.path), c = PFB.cache.get(k);
-  if (c && c.at === f.at && (c.state !== 'bad' || performance.now() - c.failAt < 10000)) return c;
-  if (c && c.state === 'loading') return c;
-  const e = { state: 'loading', at: f.at, j: null, err: '', failAt: 0, p: null };
+function pfRead(scene, f, first, force) {
+  const k = pfKey(scene, f.path), c = PFB.cache.get(k), here = scene === STU.scene;
+  if (c && c.state === 'loading') { if (first && c.go) { const i = PFB.q.indexOf(c); if (i > 0) { PFB.q.splice(i, 1); PFB.q.unshift(c); } } return c; }
+  if (!force && c && c.at === f.at && c.state !== 'bad') return c;
+  const url = here ? fileUrl(f.path) : fromUrl(scene, f);
+  if (!force && c && c.at === f.at && c.url === url && performance.now() - c.failAt < 10000) return c;
+  const e = { state: 'loading', at: f.at, url, j: null, err: '', failAt: 0, p: null, go: null };
   PFB.cache.set(k, e);
-  const url = scene === STU.scene ? fileUrl(f.path) : fromUrl(scene, f);
-  e.p = getJSON(url, { cache: 'no-cache' }).then(j => {
-    if (!j || j.studio !== 1 || j.prefab !== 1) throw new Error('it is not a prefab (a layout with "prefab": 1)');
-    Object.assign(e, { state: 'ok', j });
-  }).catch(err => Object.assign(e, { state: 'bad', err: err.message, failAt: performance.now() })).then(() => { PFB.rev++; dirty(); return e; });
+  e.p = new Promise(res => {
+    e.go = () => {
+      e.go = null; PFB.reading++;
+      const ac = new AbortController(), t = later(() => ac.abort(), 30000);
+      getJSON(url, { cache: 'no-cache', signal: ac.signal }).then(j => {
+        if (!j || j.studio !== 1 || j.prefab !== 1) throw new Error('it is not a prefab (a layout with "prefab": 1)');
+        Object.assign(e, { state: 'ok', j });
+      }).catch(err => {
+        Object.assign(e, { state: 'bad', err: err.message, status: err.status || 0, failAt: performance.now() });
+        if (!here && Date.now() - PFB.othersAt > 60000) pfOthersStale();
+      }).then(() => { unlater(t); PFB.reading--; pfPump(); pfRev(); res(e); });
+    };
+  });
+  if (first) PFB.q.unshift(e); else PFB.q.push(e);
+  pfPump();
   return e;
+}
+function pfPump() { while (PFB.reading < PF_READS && PFB.q.length) PFB.q.shift().go(); }
+function pfRev() {
+  const now = () => { PFB.revT = 0; PFB.rev++; dirty(); };
+  if (!PFB.q.length && !PFB.reading) { unlater(PFB.revT); now(); }
+  else if (!PFB.revT) PFB.revT = later(now, 300);
 }
 function pfInfo(scene, f) {
   const c = pfRead(scene, f), j = c.j, nm = j && typeof j.name === 'string' && pfName(j.name) ? pfName(j.name) : stem(f.path);
@@ -22517,17 +22536,20 @@ function pfRoomWhy(I) {
   return k ? `No room for ${I.name}: a scene holds ${LIMITS[k]} ${KIND_PLURAL[k]} at most.` : '';
 }
 const pfSize = b => (b && b.some(v => v > 0) ? `${metres(b[0]).replace(/ m$/, '')} × ${metres(b[1]).replace(/ m$/, '')} × ${metres(b[2])}` : '');
-function pfOthers() {
-  if (SRC.kind !== 'relay' || !SRC.prefabs || PFB.othersBusy || (PFB.others && PFB.othersAt)) return PFB.others || [];
+function pfOthers(force) {
+  if (SRC.kind !== 'relay' || !SRC.prefabs || PFB.othersBusy) return PFB.others || [];
+  const old = PFB.others && SRC.linkTtl > 0 && PFB.others.some(x => x.url) && Date.now() - PFB.othersAt > SRC.linkTtl * 500;
+  if (PFB.others && PFB.othersAt && !old && !force) return PFB.others;
   const gen = ++PFB.othersGen;
   PFB.othersBusy = true;
-  getJSON(`${SRC.base}/api/prefabs`).then(j => {
+  PFB.othersP = getJSON(`${SRC.base}/api/prefabs`).then(j => {
     if (gen !== PFB.othersGen) return;
     PFB.others = (j && Array.isArray(j.prefabs) ? j.prefabs : []).filter(x => x && okScene(x.scene) && listedScene({ name: x.scene }) && isPfPath(x.path))
       .map(x => ({ scene: x.scene, path: x.path, bytes: +x.bytes || 0, at: +x.at || 0, ...(typeof x.url === 'string' && /^https?:\/\//.test(x.url) ? { url: x.url } : {}) }));
   }).catch(() => { if (gen === PFB.othersGen) PFB.others = []; }).then(() => { if (gen === PFB.othersGen) { PFB.othersBusy = false; PFB.othersAt = Date.now(); PFB.rev++; dirty(true); } });
   return PFB.others || [];
 }
+async function pfOthersFresh() { pfOthers(true); if (PFB.othersP) await PFB.othersP; }
 function pfOthersStale() { PFB.othersAt = 0; if (PFB.others) PFB.others = PFB.others.slice(); PFB.rev++; }
 function pfAddBlocks(B) {
   const mine = STU.files.filter(f => f.kind === 'prefab'), full = [];
@@ -22559,30 +22581,43 @@ function pfAddBlocks(B) {
     }
   }
 }
+const pfOther = (scene, path) => (PFB.others || []).find(x => x.scene === scene && x.path === path);
 async function pfPlace(scene, path) {
   if (!editOn() || STU.listing !== 'ok' || PFB.busy) return '';
-  const here = scene === STU.scene, f = here ? STU.fileMap.get(path) : (PFB.others || []).find(x => x.scene === scene && x.path === path);
+  const here = scene === STU.scene;
+  let f = here ? STU.fileMap.get(path) : pfOther(scene, path);
   if (!f || (!here && (SRC.kind !== 'relay' || !canCopy()))) return '';
   const gen = STU.gen, tag = scene + '/' + path;
   PFB.busy = tag; PFB.note = `Reading ${stem(path)}...`; PFB.noteC = 'muted'; dirty(true);
   try {
-    const c = pfRead(scene, f);
+    let c = pfRead(scene, f, true);
     if (c.state === 'loading') await c.p;
     if (gen !== STU.gen) return '';
+    if (c.state !== 'ok' && !here) {
+      await pfOthersFresh();
+      if (gen !== STU.gen) return '';
+      f = pfOther(scene, path);
+      if (!f) throw new Error(`${stem(path)} is no longer in ${scene}`);
+      c = pfRead(scene, f, true, true);
+      if (c.state === 'loading') await c.p;
+      if (gen !== STU.gen) return '';
+    }
     if (c.state !== 'ok') throw new Error(`${stem(path)} could not be read (${c.err})`);
     const j = c.j, name = pfName(j.name) || stem(path), L = readLayout(j);
     let recs = L.items.filter(x => x.kind !== 'n'), extra = [];
     if (L.bad) extra.push(`${L.bad} of its items could not be read (${badSay(L.why, 1)})`);
     if (L.items.length !== recs.length) extra.push('its networks are left out (a network is a game of its scene)');
     if (!recs.some(x => GROUP_KINDS.includes(x.kind))) throw new Error(`${name} holds nothing to place`);
+    const why = pfFitWhy(recs, name);
+    if (why) throw Object.assign(new Error(why), { full: true });
     if (!here) {
       const R = await pfBring(scene, recs, gen);
       if (!R || gen !== STU.gen) return '';
       recs = PREF.refile(recs, R.map);
       extra = extra.concat(R.words);
+      const why2 = R.map.size ? pfFitWhy(recs, name) : '';
+      if (why2) throw Object.assign(new Error(why2 + (R.copied ? ` The ${R.copied === 1 ? 'file' : R.copied + ' files'} copied from ${scene} stay in this scene.` : '')), { full: true });
     }
-    const why = pfFitWhy(recs, name);
-    if (why) throw Object.assign(new Error(why), { full: true });
     const front = [0, 1, 2, 3].includes(j.front) ? j.front : 0, box = Array.isArray(j.box) ? j.box : [0, 0, 0];
     const deep = (front % 2 ? +box[0] : +box[2]) || 0, at = frontAt(1.5 + Math.min(5, deep / 2)), eye = pfEye(new THREE.Vector3());
     const k = PREF.turnFor(front, eye.x - at[0], eye.z - at[1]);
@@ -22640,9 +22675,9 @@ function pfPut(recs, name, at, k) {
   if (sel) { select(sel); sfxAct('place', 'world', null); }
   return sel;
 }
-function pfTurn(it, now) {
+function pfTurn(it, f = ROOT.f) {
   if (!it.pfSlow) return true;
-  if (PFB.turnAt !== now) { PFB.turnAt = now; PFB.turnN = 0; }
+  if (PFB.turnAt !== f) { PFB.turnAt = f; PFB.turnN = 0; }
   if (PFB.turnN >= PF_TURN) return false;
   PFB.turnN++; it.pfSlow = false;
   return true;
@@ -22708,7 +22743,7 @@ async function pfBring(from, recs, gen) {
   if (moved) words.push(`${moved === 1 ? 'one' : moved} under from-${from}/, this scene having others by ${moved === 1 ? 'its name' : 'their names'}`);
   if (lost.length) words.push(`${from} lacks ${lost.slice(0, 3).join(', ')}${lost.length > 3 ? '...' : ''}`);
   STUDIO.prefabBrought = { map: Object.fromEntries(map), copied: copy.map(c => c.to), lost };
-  return { map, words };
+  return { map, words, copied: copy.length };
 }
 async function pfRemove(path) {
   if (!canWrite() || !SRC.prefabs || !isPfPath(path) || !STU.fileMap.has(path) || PFB.busy) return false;
@@ -29897,7 +29932,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '9ed3c7a4a561a048';
+const STUDIO_BUILD = '0401a32321a5a797';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

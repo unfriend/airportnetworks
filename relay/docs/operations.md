@@ -489,7 +489,11 @@ or an item the studio saved to be placed again (`docs/agents/studio.md`, "Prefab
 (stored in R2 and signed as such), and takes uploads and copies of at most 1 MB (and `--max-upload`: 413 *a prefab in
 prefabs/ is at most 1 MB*). `GET /api/scenes` says `prefabs: true` (a relay without it offers no *Save as prefab*).
 `POST /api/scenes/<name>/remove` takes one out, into the scene's hidden `.trash/` (below); `GET /api/prefabs` lists every
-scene's, for the studio's shelf across scenes.
+scene's, for the studio's shelf across scenes. A known follow-up: `.trash/` is never emptied and has no cap (decided on 7
+December 2026, so that a removed prefab can always be brought back by hand), so a scene whose prefabs are saved and
+removed again and again grows by up to 1 MB each time; empty it by hand when it matters (a folder: `<scene>/.trash/`; R2:
+the keys under `<prefix><scene>/.trash/`). The picture a prefab may have, `previews/prefabs/<name>.json.jpg`, is taken
+and removed already, though no studio makes one yet (pictures of prefabs, slice P3, are not built).
 
 **The password.** With `COLLAB_TOKEN` every scene request and file needs it, exactly as the API does
 (`Authorization: Bearer <word>` or `?token=<word>`: the studio adds `?token=` to every file its loaders fetch, and

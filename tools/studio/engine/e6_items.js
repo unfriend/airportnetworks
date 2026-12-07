@@ -1126,7 +1126,7 @@ function itemsStep(dt, now) {
     if (it.snap) { it.snap = false; if (it.kind !== 'x' && it.kind !== 'c' && it.kind !== 'e') it.a = it.shown ? 1 : 0; it.sa = it.shown ? 1 : 0; }   // (an instant show or hide: e6s_seq.js)
     if (it.kind === 'o') {
       const E = it.E;
-      if (E && E.state === 'ready' && it.built !== E.gen && pfTurn(it, now)) buildModel(it);   // (a placed prefab's models: a few a frame, e6zq_prefab.js)
+      if (E && E.state === 'ready' && it.built !== E.gen && pfTurn(it)) buildModel(it);   // (a placed prefab's models: a few a frame, e6zq_prefab.js)
       if (it.model) {
         setObjAlpha(it, editing ? 1 : it.a);
         it.model.o.visible = !it.hid; it.hidBox.visible = it.hid;

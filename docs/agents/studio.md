@@ -33,63 +33,63 @@
 - 977: Sounds (6.5 KB)
   - 979: Sounds (1.8 KB)
   - 998: Sounds that follow a model (4.7 KB)
-- 1033: Cut-outs, groups, faces, tint and the colour picker (32.1 KB)
+- 1033: Cut-outs, groups, faces, tint and the colour picker (33.8 KB)
   - 1035: Cut-outs (7.8 KB)
   - 1091: Groups (4.9 KB)
-  - 1130: Prefabs (15.5 KB)
-  - 1272: Faces (0.9 KB)
-  - 1282: Tint and brightness (1.4 KB)
-  - 1297: The colour picker (1.6 KB)
-- 1304: Sequences, pressing, sends to the output page, streams (16.0 KB)
-  - 1306: Sequences (3.7 KB)
-  - 1321: A story's timing in the lane view (3.9 KB)
-  - 1329: Press and hover (2.2 KB)
-  - 1338: Sends to the output page (MIDI and OSC) (2.5 KB)
-  - 1345: The dub techno demo (0.9 KB)
-  - 1356: Streams, trails and loops on the beat (2.7 KB)
-- 1380: Networks (17.1 KB)
-  - 1382: Networks (Small World): the contract (17.1 KB)
-- 1539: Data networks (17.3 KB)
-  - 1541: Data networks (slice N2): the item (12.7 KB)
-  - 1657: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.6 KB)
-- 1703: Shapes, locks, goggles and behaviours (17.4 KB)
-  - 1705: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
-  - 1763: VR goggles (2.3 KB)
-  - 1784: Behaviours (5.0 KB)
-  - 1827: Things on walls (3.7 KB)
-- 1860: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 1862: Motions (3.7 KB)
-  - 1897: Recorded paths (13.7 KB)
-  - 2015: The ghost, Pause and placing what moves (5.4 KB)
-  - 2064: A model's timeline (4.0 KB)
-  - 2102: As it moves: clip by distance (3.8 KB)
-- 2134: Editing, performance and saving (76.8 KB)
-  - 2136: Nothing see-through while editing (3.1 KB)
-  - 2166: Performance (4.6 KB)
-  - 2208: Editing without the cost (2.7 KB)
-  - 2234: Frame time while editing (v242) (48.8 KB)
-  - 2694: Editing (11.2 KB)
-  - 2794: The panes (5.3 KB)
-  - 2843: Saving (1.1 KB)
-- 2856: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2858: Example scenes (4.2 KB)
-  - 2896: Placement in a headset (3.0 KB)
-  - 2925: Shared rooms (0.7 KB)
-  - 2935: Trackers (0.5 KB)
-  - 2943: The Bliss XP room (example scene) (3.8 KB)
-  - 2976: The studio tour (example scene) (2.2 KB)
-  - 2999: Game screens (0.9 KB)
-  - 3010: The tracker guide (example scene) (2.9 KB)
-  - 3037: Untested on a headset (2.2 KB)
-- 3059: Live sound (v162) (0.9 KB)
-- 3070: Props on trackers and a character worn with them (6.5 KB)
-  - 3072: The trackers here (0.5 KB)
-  - 3079: Props (0.9 KB)
-  - 3090: A character worn with trackers (3.0 KB)
-  - 3119: Takes (0.6 KB)
-  - 3128: Mirror the visitor (1.5 KB)
-- 3145: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 3201: From CLAUDE.md (1.9 KB)
+  - 1130: Prefabs (17.2 KB)
+  - 1287: Faces (0.9 KB)
+  - 1297: Tint and brightness (1.4 KB)
+  - 1312: The colour picker (1.6 KB)
+- 1319: Sequences, pressing, sends to the output page, streams (16.0 KB)
+  - 1321: Sequences (3.7 KB)
+  - 1336: A story's timing in the lane view (3.9 KB)
+  - 1344: Press and hover (2.2 KB)
+  - 1353: Sends to the output page (MIDI and OSC) (2.5 KB)
+  - 1360: The dub techno demo (0.9 KB)
+  - 1371: Streams, trails and loops on the beat (2.7 KB)
+- 1395: Networks (17.1 KB)
+  - 1397: Networks (Small World): the contract (17.1 KB)
+- 1554: Data networks (17.3 KB)
+  - 1556: Data networks (slice N2): the item (12.7 KB)
+  - 1672: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.6 KB)
+- 1718: Shapes, locks, goggles and behaviours (17.4 KB)
+  - 1720: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
+  - 1778: VR goggles (2.3 KB)
+  - 1799: Behaviours (5.0 KB)
+  - 1842: Things on walls (3.7 KB)
+- 1875: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 1877: Motions (3.7 KB)
+  - 1912: Recorded paths (13.7 KB)
+  - 2030: The ghost, Pause and placing what moves (5.4 KB)
+  - 2079: A model's timeline (4.0 KB)
+  - 2117: As it moves: clip by distance (3.8 KB)
+- 2149: Editing, performance and saving (76.8 KB)
+  - 2151: Nothing see-through while editing (3.1 KB)
+  - 2181: Performance (4.6 KB)
+  - 2223: Editing without the cost (2.7 KB)
+  - 2249: Frame time while editing (v242) (48.8 KB)
+  - 2709: Editing (11.2 KB)
+  - 2809: The panes (5.3 KB)
+  - 2858: Saving (1.1 KB)
+- 2871: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2873: Example scenes (4.2 KB)
+  - 2911: Placement in a headset (3.0 KB)
+  - 2940: Shared rooms (0.7 KB)
+  - 2950: Trackers (0.5 KB)
+  - 2958: The Bliss XP room (example scene) (3.8 KB)
+  - 2991: The studio tour (example scene) (2.2 KB)
+  - 3014: Game screens (0.9 KB)
+  - 3025: The tracker guide (example scene) (2.9 KB)
+  - 3052: Untested on a headset (2.2 KB)
+- 3074: Live sound (v162) (0.9 KB)
+- 3085: Props on trackers and a character worn with them (6.5 KB)
+  - 3087: The trackers here (0.5 KB)
+  - 3094: Props (0.9 KB)
+  - 3105: A character worn with trackers (3.0 KB)
+  - 3134: Takes (0.6 KB)
+  - 3143: Mirror the visitor (1.5 KB)
+- 3160: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 3216: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1163,16 +1163,23 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   - The shelf (the Add pane, after Models; page and headset from the same blocks, `pfAddBlocks`): *Prefabs (n)*, this
     scene's, a card each (the picture of its largest object's model, by its file's size, when this scene has that
     picture, else a tile *PREFAB*; its name; *7 items · 1.2 × 2 × 1.6 m*), each file read once and again when its time
-    changes (`pfRead`); then, on a relay that knows prefabs, every other scene's under *Prefabs in atelier (n)* (GET
-    `/api/prefabs`, read again when the watch tells another scene's prefab changed or went), each card with *from atelier
-    · brings about 12 MB* (its files this scene lacks by path). A card is greyed, with the reason on the pane, when the
+    changes (`pfRead`: a queue, three files read at once, `PF_READS`, each given up after 30 s; a placing's read goes to
+    the queue's front; the shelf drawn again when the last read is in, else at most every 300 ms, so many scenes' prefabs
+    are not a burst of requests and panel redraws in a headset); then, on a relay that knows prefabs, every other scene's
+    under *Prefabs in atelier (n)* (GET `/api/prefabs`, read again when the watch tells another scene's prefab changed or
+    went, and on R2 when its signed links are half their life old, as this scene's files are), each card with *from
+    atelier · brings about 12 MB* (its files this scene lacks by path). Another scene's read that fails (a lapsed signed
+    link, say) sends for the list again, at most once a minute, and a card then reads again at once with its new link
+    (else 10 s on); a press on another scene's prefab whose read failed reads the list again first and tries once more. A card is greyed, with the reason on the pane, when the
     scene has no room for it (*No room for Door: a scene holds 50 sequences at most.*). A read-only source (a folder, an
     example) lists and places its prefabs (records only) without *Save* or *Manage*. Visitors see none of it (the Add pane
     says *Nothing to add here.*).
   - Placing (a press on a card, `pfPlace`): the file read back with `readLayout` (every record checked as a layout's; one
     that could not be read is said; a network in a hand-made file left out), then checked against the scene's limits (per
     kind, the sequences' 2,000 events, the paintings' points and the recorded paths' keys, `paintCopyWhy`, `pathCopyWhy`:
-    refused in amber words, nothing placed), fresh ids (`newId`) for every record with every reference taken through
+    refused in amber words, nothing placed), before another scene's files are brought in, so that a placing refused
+    copies nothing (the card's greying counts only the kinds; once its records' paths are rewritten they are checked again,
+    since a longer path weighs on the room's size, and a refusal then says the files copied stay), fresh ids (`newId`) for every record with every reference taken through
     `PREF.remap` (a cube's `key` too: each copy's lock opens with its own key's copy), turned by quarter turns about its
     pivot so that the side that faced the one saving it faces you (`PREF.turnFor(front, ...)`, `PREF.fromFrame`: places,
     turns, a cube's yaw, a sound's own path keys, every motion's axis) and moved to stand 1.5 m plus half its depth in front
@@ -1182,8 +1189,11 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
     the room's records for everyone at the circle), with its group (the prefab's own, named after the prefab, *Door 2*;
     a prefab of one item places it alone), selected (in a headset *Hold it* on the group's card carries it at once).
     Nothing joins the lists of items outside (unlike *Duplicate*): a placed prefab is on its own. Its models are cloned at
-    most two a frame (`pfTurn`, in `itemsStep`), so a large placement builds across frames; until then each shows as its
-    grey box. *Placed Door (7 items) in front of you, selected.*
+    most two a frame (`pfTurn`, in `itemsStep`, counted by the frame's number, `ROOT.f`), so a large placement builds
+    across frames; until then each shows as its grey box, and the group's box (its frame when selected, *Hold it*) counts
+    such a model as its place and 0.4 m above it (`groupBox`) for those few frames: *Hold it* pressed at once on a large
+    placement may take its middle from them.
+    *Placed Door (7 items) in front of you, selected.*
   - Another scene's prefab (slice P2, `pfBring`): its files are brought in first, with progress on the pane (*Copying 1
     of 3 files from atelier (box.glb)...*) and through the relay's `POST .../copy`: each file its records name with what
     it brings (`copySet`: a glTF's `.bin`, an FBX's or an OBJ's MTL and pictures), a data network's folder with every file
@@ -1204,14 +1214,17 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
     was placed from it stays.
   - Decided by the builder, 7 December 2026 (the owner's to change): a file path of a prefab taken in this scene by other
     content keeps both (the prefab's under `from-<scene>/`); a sequence also acting on items outside stays behind, said;
-    a prefab is placed facing you by quarter turns; anyone who may edit may remove one (into `.trash/`, no cap); data
+    a prefab is placed facing you by quarter turns; anyone who may edit may remove one (into `.trash/`, no cap: a scene's
+    `.trash/` grows by up to 1 MB a removal until emptied by hand, a known follow-up in `relay/docs/operations.md`); data
     networks and screens come along with the size line on the card; a headset without a keypad saves under the item's
     own name, numbered when taken; a studio against an older relay hides *Save as prefab...*; under the bench's dry run
     a placement writes only records and saving is not offered. Kept as it was: a group's *Turn 90°* (`groupMove`) turns
     neither motions nor a sound's own path keys, while placing a prefab turned does, so the same group turned in place
     and placed turned may move differently (a note for later).
   - Untested on a Quest: placing in front facing you, the keypad's naming, the shelf's grid at arm's length, *Hold it*
-    on a fresh placement, the frame time of a large placement (the clones two a frame).
+    on a fresh placement (before its models are built), the frame time of a large placement (the clones two a frame).
+    Untested anywhere: another scene's prefab read through a signed link that really lapsed on R2 (the smoke block stands
+    a failing address in for it).
 - **The reference table, slice P0** (`engine/prefab.js`, `PREF = makePREF()`, built into `stories/studio.js` only, after
   the groups; placing and saving use it). A module as `images.js` is: plain records `[{ id, kind, rec }]` in, plain
   records out, no three.js, so `tools/studio/test-prefab.mjs` runs it in Node.
@@ -1263,9 +1276,11 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   turns against three.js, `pathTurned` and `motionDelta`, and back; `files` and `refile`. The smoke block `studio
   prefabs` (its own relay over a temporary copy of the test scene and a second scene, `atelier`): saving a locked group
   (the file read back, the left-out words, replacing), one item, placing twice (fresh ids, references inside each copy,
-  one Undo step each, numbered names, the room's state), the clones' turns, a full scene, Remove, another scene's prefab
-  (its files brought in, one under `from-atelier/`), `&visit`, a read-only source, a pretend headset off the origin
-  (in front, facing it). `relay/test.mjs`: the kind, its limits, remove (folder and R2), `GET /api/prefabs`. The test
+  one Undo step each, numbered names, the room's state), the clones' turns, the shelf's reads three at a time, a full
+  scene, Remove, another scene's prefab (refused in a full scene before a file is copied; its files brought in, one under
+  `from-atelier/`; a lapsed link read again), `&visit`, a read-only source, a pretend headset off the origin (in front,
+  facing it). `relay/test.mjs`: the kind, its limits, remove of a prefab and its picture (folder and R2), `GET
+  /api/prefabs`. The test
   scene's `prefabs/door.json` (`tools/studio/test/make.mjs`: *Door*, the box *Panel*, a cube *Doorstep* showing it,
   *Chime* following it).
 

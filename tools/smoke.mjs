@@ -15005,7 +15005,7 @@ if (runs('studio prefabs')) {
       bad(out);
     });
 
-    await step('studio prefabs: the Add pane\'s shelf (Prefabs (n), a card each with its items and size); a press places it twice: fresh ids, every reference inside its own copy (cut-out, key, shows and hides, the following sound, the sequence, the press), cut-outs still locked, nothing locked in place, one Undo step each, numbered names, the new group selected; Undo takes each away; the room\'s state carries it (apply(state()) gives state()); a model\'s clone waits its turn (two a frame)', async () => {
+    await step('studio prefabs: the Add pane\'s shelf (Prefabs (n), a card each with its items and size); a press places it twice: fresh ids, every reference inside its own copy (cut-out, key, shows and hides, the following sound, the sequence, the press), cut-outs still locked, nothing locked in place, one Undo step each, numbered names, the new group selected; Undo takes each away; the room\'s state carries it (apply(state()) gives state()); a model\'s clone waits its turn (two a frame); the shelf reads three files at a time', async () => {
       const out = [];
       await ss(`(select(''), X.tab = 'add', renderPanes(), 0)`);
       if (!await until(`(renderPanes(), !!document.querySelector('#explore [data-id="pfadd:test/prefabs/Door.json"]:not([disabled])'))`, 20000)) { bad(['no Door card on the shelf: ' + J(await ss(`paneBlocks('add').filter(b => b.grid && /Prefab/.test(b.label || '')).map(b => [b.label, b.grid.map(c => [c.id, c.sub, c.dis])])`))]); return; }
@@ -15033,6 +15033,13 @@ if (runs('studio prefabs')) {
       // (a placed prefab's models cloned two a frame)
       const turns = await ss(`(() => { const its = [1, 2, 3, 4, 5].map(() => ({ pfSlow: true })), a = its.map(it => pfTurn(it, 101)), b = its.map(it => pfTurn(it, 102)); return [a, b]; })()`);
       if (J(turns) !== J([[true, true, false, false, false], [true, true, true, true, false]])) out.push('the clones\' turns: ' + J(turns));
+      // (the shelf's reads: three at a time, the rest queued; a placing's read goes to the queue's front; all said done)
+      await until(`!PFB.reading && !PFB.q.length`, 20000);
+      const reads = await ss(`(async () => { const F = [1, 2, 3, 4, 5, 6].map(i => ({ path: 'prefabs/Q' + i + '.json', at: 1 })), es = F.map(f => pfRead(STU.scene, f)), a = [PFB.reading, PFB.q.length];
+        const e6 = pfRead(STU.scene, F[5], true), front = e6 === es[5] && PFB.q[0] === es[5];
+        await Promise.all(es.map(e => e.p)); const b = [PFB.reading, PFB.q.length, es.every(e => e.state === 'bad')];
+        for (const f of F) PFB.cache.delete(pfKey(STU.scene, f.path)); return [a, front, b]; })()`);
+      if (J(reads) !== J([[3, 3], true, [0, 0, true]])) out.push('the shelf\'s reads (three at a time): ' + J(reads));
       bad(out);
     });
 
@@ -15058,14 +15065,17 @@ if (runs('studio prefabs')) {
       bad(out);
     });
 
-    await step('studio prefabs: another scene\'s prefab (P2): listed under its scene with the size it brings; a press copies its files first (progress words; the same tone.wav and figure used as they are, its box.glb, another than this scene\'s, under from-atelier/), its records rewritten, then placed', async () => {
+    await step('studio prefabs: another scene\'s prefab (P2): listed under its scene with the size it brings; no room for it: refused before a file is copied; a press copies its files first (progress words; the same tone.wav and figure used as they are, its box.glb, another than this scene\'s, under from-atelier/), its records rewritten, then placed; a lapsed link read again', async () => {
       const out = [];
       await ss(`(PFB.othersAt = 0, X.tab = 'add', renderPanes(), 0)`);
       if (!await until(`(renderPanes(), !!document.querySelector('#explore [data-id="pfadd:atelier/prefabs/Crate.json"]:not([disabled])'))`, 20000)) { bad(['no Crate card from atelier: ' + J(await ss(`[PFB.others, paneBlocks('add').filter(b => b.grid && /Prefab/.test(b.label || '')).map(b => [b.label, b.grid.map(c => [c.id, c.sub, c.sub2, c.dis])])]`))]); return; }
       const card = await ss(`paneBlocks('add').filter(b => b.label === 'Prefabs in atelier (1)').map(b => b.grid.map(c => [c.label, c.sub, c.sub2]))`);
       if (J(card) === '[]' || !/^from atelier/.test(card[0][0][2])) out.push('its card: ' + J(card));
+      // (no room for it: refused before a file is copied)
+      const fullP = await ss(`(async () => { const was = LIMITS.s; LIMITS.s = countOf('s'); STUDIO.prefabBrought = null; let id; try { id = await pfPlace('atelier', 'prefabs/Crate.json'); } finally { LIMITS.s = was; } return [id, PFB.note, PFB.noteC, STUDIO.prefabBrought || null]; })()`);
+      if (fullP[0] !== '' || !/^No room for Crate: a scene holds \d+ sounds at most\.$/.test(fullP[1]) || fullP[2] !== 'amber' || fullP[3] || fs.existsSync(onDisk('from-atelier'))) out.push('refused in a full scene, nothing copied: ' + J(fullP) + ' ' + fs.existsSync(onDisk('from-atelier')));
       const before = await ss(`[...STU.items.keys()]`);
-      await ss(`(window.__pfNotes = [], window.__pfT = setInterval(() => { const n = HOST.cur.peek('PFB.note'); if (n && window.__pfNotes[window.__pfNotes.length - 1] !== n) window.__pfNotes.push(n); }, 5), STUDIO.prefabPlaced = null, 0)`);
+      await ss(`(PFB.note = '', window.__pfNotes = [], window.__pfT = setInterval(() => { const n = HOST.cur.peek('PFB.note'); if (n && window.__pfNotes[window.__pfNotes.length - 1] !== n) window.__pfNotes.push(n); }, 5), STUDIO.prefabPlaced = null, 0)`);
       await click('#explore [data-id="pfadd:atelier/prefabs/Crate.json"]');
       const done = await until(`!PFB.busy && !!STUDIO.prefabPlaced`, 30000);
       const notes = await up.evaluate(() => { clearInterval(window.__pfT); return window.__pfNotes; });
@@ -15077,6 +15087,13 @@ if (runs('studio prefabs')) {
       if (!fs.existsSync(onDisk('from-atelier/box.glb')) || !fs.readFileSync(onDisk('from-atelier/box.glb')).equals(fs.readFileSync(path.join(AT, 'box.glb'))) || !fs.readFileSync(onDisk('box.glb')).equals(fs.readFileSync(path.join(TS, 'test', 'box.glb')))) out.push('on disk: its box.glb not under from-atelier/, or this scene\'s changed');
       if (!/^Placed Crate \(3 items\) in front of you, selected\. 1 file copied from atelier; one under from-atelier\/, this scene having others by its name\.$/.test(r.note)) out.push('its words: ' + r.note);
       if (!notes.some(n => /^Copying 1 of 1 files from atelier \(box\.glb\)\.\.\.$/.test(n))) out.push('no progress words: ' + J(notes));
+      // (a lapsed link, as R2's after its time: the read fails, the list is read again and the read tried once more; the
+      // files already here are used as they are, nothing copied; then Undo)
+      const lapsed = await ss(`(async () => { const f = pfOther('atelier', 'prefabs/Crate.json'), c = PFB.cache.get(pfKey('atelier', f.path)), bad = SRC.base + '/scenes/atelier/prefabs/Gone.json';
+        f.url = bad; Object.assign(c, { state: 'bad', url: bad, failAt: performance.now(), err: 'HTTP 403' }); STUDIO.prefabBrought = null;
+        const n = STU.items.size, id = await pfPlace('atelier', 'prefabs/Crate.json'), g = pfOther('atelier', 'prefabs/Crate.json'), r = [!!id, STU.items.size - n, !!g && !g.url, PFB.note, STUDIO.prefabBrought && STUDIO.prefabBrought.copied];
+        if (id) undo(); return r; })()`);
+      if (!lapsed[0] || lapsed[1] !== 4 || !lapsed[2] || !/^Placed Crate \(3 items\) in front of you, selected\./.test(lapsed[3]) || J(lapsed[4]) !== '[]') out.push('a lapsed link: ' + J(lapsed));
       bad(out);
     });
 

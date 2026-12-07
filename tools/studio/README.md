@@ -277,7 +277,8 @@ pane, as often as you like, here or in any other scene of the relay. With **Edit
    sequences and following sounds act on that copy only. A model's cut-outs stay locked if they were; nothing is locked
    in place.
 3. A prefab of another scene brings the files it needs first (the same file here is used as it is; a different file by
-   the same name stays, and the prefab's goes under `from-<scene>/`), with its progress on the pane.
+   the same name stays, and the prefab's goes under `from-<scene>/`), with its progress on the pane; a scene with no room
+   for it says so before anything is copied.
 4. **Manage prefabs...** under the shelf: **Remove** (press twice). The relay keeps the file in the scene's hidden
    `.trash/` folder; what was placed from it stays.
 
