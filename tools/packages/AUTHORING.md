@@ -385,7 +385,10 @@ it labels: a set's anchor by name, else a place the set's `point(at)` gives (air
 `//#use @audio -sfxPos`, and declares its own `sfxPos(set, at, out)` there.
 
 **Narration.** None by default: the story then runs at the pace its text can be read. `NARRATION_SYNC` maps the
-recording's clock (or, with no recording, the reading pace) to story time.
+recording's clock (or, with no recording, the reading pace) to story time, and `NARRATION_ENDS` says where each
+chapter's words end in the recording (a slideshow stop waits for them). Both are tables in `engine/e3_story.js`, or, in a
+story on the timeline as data, its `src/timeline.json`'s `narration` (below; airports since 7 December 2026). The tools
+below write them wherever the story keeps them.
 
 - No recording: `node tools/pace.mjs <url> --write <key>` writes the pace from the words on the panel.
 - A synthetic voice: `node tools/voice/narrate.mjs <key>` renders `audio/narration.mp3` and the table, then
@@ -467,6 +470,27 @@ into the copy, which every device that plays it plays (`#<key>&arr=<key>-copy`; 
 builds after; a bake again writes nothing), then commit the file, `main.js` and `packages/index.json`. A copy made before
 the story's file changed is refused unless the file holds its timing already (open its Timing again, which offers *Save*
 at once, and save); the copy's other edits (places, captions) stay the copy's, and your file's notes stay yours.
+
+**The narration beside the timeline** (the airports pilot, 7 December 2026; needs 321; `tools/engine/SPEC.md`, "The
+narration as data"). A story on the timeline as data may keep its narration's timing in `src/timeline.json` too, between
+`start` and `ev`:
+
+```json
+"narration": { "about": "where the times come from",
+  "sync": [ [0, 0], [4, 3.6], [16.8, 11], [18, 12.2], ... ],
+  "ends": { "title": 17.15, "nodes": 39.3, ... } },
+```
+
+- `sync` is the old `NARRATION_SYNC` (`[recording s, story s]` pairs, each after the one before in both), `ends` the old
+  `NARRATION_ENDS` (recording seconds by chapter key); the build checks them and fails a fault with its place.
+- In `e3_story.js` the two tables go, and `//#use tlNarration` stands where they stood (before `//#use storyT narrT
+  T_END`); `"needs": 321` in `story.json`. The build refuses the data without the part and the part without the data.
+- `node tools/voice/narrate.mjs <key>` and `node tools/pace.mjs <url> --write <key>` write the file's `narration` then
+  (narrate the pairs and the ends, pace the pairs), keeping its `about` and the rest of the file, and build.
+- The narration is not part of a copy's timing (a retime moves the events, never the recording). In the lane view a copy
+  of such a story shows *Voice (read only)* above the lanes: each spoken line (its `data-say`, else its words) from its
+  panel line's own time to where the next one starts or the chapter's words end. Drag a panel line and see where it now
+  falls against the voice; the voice lane itself never moves.
 
 **What the parts write for you** (step 11, 7 December 2026). Some lines every story wrote alike are now parts, each
 taken in place by a `//#use` line at column 0, inside a function where the block stood (`tools/engine/SPEC.md`, "Blocks
@@ -1029,8 +1053,9 @@ app's folder and open `tools/engine/harness.html?key=<key>&set=<set>&t=3&cam=def
 every word of the address). Your set sees what it sees in the story: its own names, `HOST` (a stand-in with
 `needBodies`), `GL.renderer`, `GL.camera`, `GL.scene`, `GL.sets` and `XR.on` false. A set that reads another set is
 drawn after it (ppicell's walls read the cell: `cell,walls --p cell_a:0`). What the harness cannot draw: a set that
-reads a name your engine files declare themselves rather than take as a part (airports' globe reads `AM`, proteins' and
-spatial's cells `CM`, made in their own `e2_scene.js`), and the dive's sets, which only its chain (`diveApply`) places
+reads a name your engine files declare themselves rather than take as a part (proteins' and spatial's cells `CM`, made in
+their own `e2_scene.js`; airports moved its `GLOBE` and `AM` into `sets/globe.js` on 7 December 2026, and its globe is
+drawn since), and the dive's sets, which only its chain (`diveApply`) places
 and shows: keep such a name in a set file or use the story's own harness. Only dive, flock, pass, tutorial and zoom keep
 one of their own (`packages/<key>/src/harness.html`); the other stories' were deleted on 7 December 2026, and a new
 story needs none.

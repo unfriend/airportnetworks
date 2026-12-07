@@ -60,8 +60,8 @@ const SLOW = 1.1, FADE = 0.6, LEAD = 0.3, PAUSE = 0.5, TITLE_PAUSE = 1.0, STOP_G
 // own stories as tools/stories.mjs finds them, moved or not)
 const S = k => storiesOf(ROOT).get(k);
 const PKG = k => !!(S(k) && S(k).pkg);
-// (a built story's table is in its sources' e3_story.js, airports', proteins' and spatial's too since December 2026; the
-// file itself only for a story without sources)
+// (a built story's table is in its sources' e3_story.js, proteins' and spatial's too since December 2026, airports' until
+// 7 December 2026 (its narration is data since: dataOf, below); the file itself only for a story without sources)
 const srcOf = k => { const s = S(k); return s && s.src && fs.existsSync(path.join(ROOT, s.src, 'engine/e3_story.js')) ? `${s.src}/engine/e3_story.js` : s ? s.file : `stories/${k}.js`; };
 // (a story whose timeline is data and holds its narration, src/timeline.json's narration: the tables go there as data, its
 // sync and ends, read by the shared part tlNarration; null for a story whose tables are code)

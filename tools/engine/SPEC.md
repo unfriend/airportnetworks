@@ -1,4 +1,4 @@
-# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, panes and state described once, uses, search, and the timeline as data, and the globe parts
+# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, panes and state described once, uses, search, the timeline as data, the narration as data, and the globe parts
 
 Six specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
 plan; from here to "The shell's side"), the story build's part groups (`//#use @xr`, `-name`), default engine files and
@@ -9,9 +9,9 @@ the shared state a story describes once, `PANES` and `XDEF`, with the build's ch
 13; "Panes and state described once"), the one way a build takes another story's sets, `uses` (slice P1-8, step 15;
 "Taking another story's sets: uses"), and the search box with its suggestions and the headset's keyboard (slice P1-8,
 step 15; "Search"), and a story's chapters and timed changes as data, retimed in the studio's lane view on a copy and baked
-back by `tools/engine/bake.mjs` (slice P1-9, step 16; "The timeline as data"), and the globe parts: a globe, its camera,
-labels pinned to a set's point and a legend, which airports, pass and the exposome take (7 December 2026; "The globe
-parts").
+back by `tools/engine/bake.mjs` (slice P1-9, step 16; "The timeline as data"), the narration's timing beside it, airports
+only (7 December 2026; "The narration as data"), and the globe parts: a globe, its camera, labels pinned to a set's point
+and a legend, which airports, pass and the exposome take (7 December 2026; "The globe parts").
 
 The owner, 18 and 19 November 2026: the stories stay as they are in git; "a copy button to copy them to the relay and
 then edit in case this is wanted"; what is edited is "rearranging and timing etc, no logic"; captions may be edited, the
@@ -421,11 +421,13 @@ tutorial's and zoom's stay (their builds or tests use them, or the shared one di
   `Object.keys(SETS)` for 13 stories tried (hello, zoom, ppicell, dive, pass, exposome, pet, crowds, lbi, micro, qubits,
   soil, tutorial).
 - Nothing else of the story's own engine text goes in. A set that reads a name the story's engine files declare
-  themselves is not drawn (airports' globe reads `AM`, proteins' and spatial's cells `CM`, made in their own
-  `e2_scene.js` from `GL.renderer` as the program loads): such a name belongs in a set file, or the story keeps its harness.
+  themselves is not drawn (proteins' and spatial's cells `CM`, made in their own `e2_scene.js` from `GL.renderer` as the
+  program loads): such a name belongs in a set file, or the story keeps its harness. airports did so on 7 December 2026:
+  its `GLOBE` and `AM` moved from `e2_scene.js` into `sets/globe.js`, above `SETS.globe` (the story is the same: below).
   The build says so: `setProgram` returns `missing` (the names the sets, or the parts they take, read that the story's own
   engine files after the head declare at top level, `GL`, `XR`, `HOST` and `THREE` left out, which the page stands in for)
-  and the build prints a `warning:` line naming each and its file (airports `AM`; proteins and spatial `CM`; exposome six
+  and the build prints a `warning:` line naming each and its file (proteins and spatial `CM`; airports `AM` until 7
+  December 2026; exposome six
   names of its explore mode, `APP`, `XB`, `XC` ..., which the sets read only there, so its sets draw). It returns `lazy` too:
   the sets call `buildMs` themselves (crowds), so a set builds in its `update` a slice a frame, and the build prints a
   `note:` line (give it time: `--sim`, `--anim`).
@@ -534,7 +536,15 @@ Software graphics draw the same pixels for the same program, scene and size, so 
 
 Stories without a harness, drawn without an error: hello, cellstress (cell), exposome (cloud, ppi: its `prep` reads the
 data files), ppicell (cell; walls and lens after the cell), crowds (its crowd builds in `update` over many frames: 3
-frames show its frame only; `--sim 5` shows it, 99,836 points). Not drawn: airports, proteins, spatial (`AM`, `CM`, above).
+frames show its frame only; `--sim 5` shows it, 99,836 points). Not drawn: proteins, spatial (`CM`, above).
+
+airports (7 December 2026, the pilot): its globe set's `GLOBE` and `AM` moved from `engine/e2_scene.js` into
+`sets/globe.js`, so the set program has them, and `node tools/engine/shot.mjs airports globe` draws it with no error and
+no `warning:` from the build: at its defaults (4 draws, 44,033 triangles, 3,214 points), with the routes
+(`--p globe_nodes:1,globe_routes:1`: 98,157 lines), coloured by community (`globe_wcomm:1`), the pillars by routes
+(`globe_degh:1,globe_wdeg:1`: 82,601 triangles) and the central airports closed (`globe_tgt:4,globe_wbtw:1`). What the
+story draws is unchanged (the same declarations, moved; "The narration as data", "The proof": the page at ten moments 0
+pixels, `same --keys airports` 0.00%); `packages/airports/src/test-globe.mjs` passes.
 
 ## The drawing parts (slice P1-6, step 10, 7 December 2026)
 
@@ -1138,6 +1148,85 @@ smoke block `airports` in a copy at release 313. The code ends by sorting the so
 story's list in its order (compared in order, not only as a set), so an airports copy's cue edits, kept by their place
 in that list, keep their cue.
 
+## The narration as data (the airports pilot, 7 December 2026)
+
+The owner (7 December 2026): "do as much of it now but only change it for the airports story for now". A story on the
+timeline as data can keep its narration's timing beside its chapters and events, in `src/timeline.json`, instead of the
+two tables `NARRATION_SYNC` and `NARRATION_ENDS` in its `engine/e3_story.js`. airports is the only story that does; every
+other story keeps its tables in code, and its build is the same as before (`all.mjs --check`).
+
+### The data: `narration` in `src/timeline.json`
+
+```
+"narration": { "about": "<words>",
+  "sync": [ [<recording s>, <story s>], ... ],     // NARRATION_SYNC as it was: the recording's clock against story time
+  "ends": { "<chapter key>": <recording s>, ... } } // NARRATION_ENDS as it was: where each chapter's words end (slideVoice)
+```
+
+- Between `start` and `ev`, in the file's one form (`format`): the pairs a chapter a line, a new line past 96 characters,
+  `ends` on one line. `about` says where the times come from (airports': a person's recording, measured with ffmpeg's
+  silencedetect; never written by `narrate.mjs`).
+- Checked (`checkNarration`, in `check`, so a fault fails the build with its place): only the fields `about`, `sync` and
+  `ends`; `sync` at least two pairs of two times of 0 or more, each pair after the one before in both times; `ends`
+  numbers of 0 or more, each named by a chapter of the file.
+- Pasted (`pasteText`): `narration: { sync, ends }` after `fp` in the `const TIMELINE = {...}` line (the about left out).
+  The narration is not in the canonical form, so the fingerprint is the one it was: an airports copy's saved timing stands.
+  A copy's timing never holds the narration (the recording does not move when its events do), and `bake.mjs` keeps the
+  file's narration as it keeps its chapters and about.
+
+### The part and the build's checks
+
+- `tlNarration` (`tools/engine/e3_story.js`): `const NARRATION_SYNC = TIMELINE.narration.sync.map(p => p.slice());` and
+  `const NARRATION_ENDS = Object.assign({}, TIMELINE.narration.ends);`, copies of their own, since a copy's arrangement
+  changes the two in place (`arrApply`), as before. The story writes `//#use tlNarration` where its tables stood (before
+  `//#use storyT narrT T_END`). `NEEDS_DECL` `TIMELINE`; `PART_FLOOR` 321 (shell 320 went out without it): `"needs": 321`
+  or later in `story.json`.
+- The build (`tools/engine/story.mjs`) fails a story whose `src/timeline.json` holds a narration while its engine files
+  do not take `tlNarration` (*write //#use tlNarration where NARRATION_SYNC and NARRATION_ENDS stood*), and one that takes
+  `tlNarration` while its file holds none.
+
+### The tools that write it
+
+- `node tools/voice/narrate.mjs <key>`: for a story whose `src/timeline.json` holds a narration, the new pairs and ends go
+  there (`narrationWrite`: the sync and ends replaced, the about and the rest of the file kept, the file checked before it
+  is written, a bad table refused with the file left as it was), then the build and the scan as before; for every other
+  story the tables in code, as before.
+- `node tools/pace.mjs <url> --write <key>`: the same for the pace's pairs (`sync` only; `ends` stay as they are).
+- airports' own times are a person's recording: neither tool is run on it (no Kokoro, no new render for the pilot).
+
+### The studio's lane: the spoken lines (read only)
+
+A copy's *Timing* (`tools/studio/engine/e7i_timing.js`, `e7h_seqview.js`) shows, for a story whose timeline holds the
+narration, a lane *Voice (read only)* above the event lanes: a block a spoken line, from its panel line's time in the
+story's own events to the next spoken line of its chapter, the chapter's last to where its words end (`ends`, taken to
+story time through `sync` as `storyT` takes it, at least 0.5 s; a chapter with no end: its end). Its words are the line's
+`data-say`, else the line's own text (markup, buttons and `${...}` left out; `data-say=""` and a line with no letter are
+silent; `.credits` left out). It is the story's own voice, so a drag of a panel line in the copy moves the event and leaves
+the voice where the recording has it: the lane shows where a retimed line now falls against the words. No hit, no drag, no
+Undo; *Save* never writes it. `seqViewState().voice` and `STUDIO.timing().voice` say what it holds (the bake test).
+
+### The proof (7 December 2026)
+
+Against `dev` at ecd9497 (release 320), in scratch copies stamped release 321 by `release.mjs` (the base too, so the
+stamp does not differ):
+
+- The runtime tables: `NARRATION_SYNC` (38 pairs), `NARRATION_ENDS` (8 chapters, their key order too) from the new
+  `main.js` through `tlNarration` in a vm, against the old `e3_story.js`'s tables: the same entry for entry (`===`);
+  `TIMELINE`'s print unchanged (`d4bb6396`) and the rest of `TIMELINE` as before. In the page: `NARRATION_SYNC`,
+  `NARRATION_ENDS`, `T_END`, `CH` with each chapter's recording times, `storyT` and `narrT` at several times,
+  `slideVoice` of every chapter, the keys of `TR` and the camera's legs: the same.
+- Pictures: `same --keys airports` 0.00% at every moment on desk and phone; the page at `APP.t` 5, 30, 60, 100, 140, 175,
+  200, 225 and opened at `#airports&t=60` and `&t=150`: 0 pixels differ but in the shell's *Shared* button's box, where
+  the new page against itself differs as much (the shell's own text, not the story).
+- `node tools/voice/check.mjs airports`: the same verdicts and words before and after (26 lines it calls cut short, on
+  both: the check expects a synthetic voice; airports' slideshow stops before a chapter's words end, as it did).
+- `node tools/engine/test-timeline.mjs` (82 checks: the narration's faults, its form byte for byte, the paste, the
+  fingerprint, `narrationWrite`, a bake keeping the narration); `node tools/engine/test-bake.mjs --app <a copy at 321>`
+  (52 checks: an airports copy's Timing with the voice lane, its lines and times, no hits, a drag leaving it);
+  `packages/airports/src/test-globe.mjs` (its pins read the file's narration; `main.js` names `tlNarration` and holds no
+  table).
+- The build's refusals tried in scratch copies (the part missing, the part without the data, `needs` 320).
+
 ## The globe parts (7 December 2026)
 
 The owner (7 December 2026): "globe cam is also a good idea since there will be more globe stories, labels and legends
@@ -1151,7 +1240,9 @@ The airports story's globe, camera, labels and legend became shared parts; airpo
 
 ### The options: `GLOBE = globeOptions({ ... })`
 
-A globe story states `const GLOBE = globeOptions({ ... })` in its `engine/e2_scene.js` (before the parts that read it).
+A globe story states `const GLOBE = globeOptions({ ... })` in its `engine/e2_scene.js` (before the parts that read it), or
+in the set file that draws the globe, which the set harness then draws too (airports' `sets/globe.js`, since 7 December
+2026: a set file comes before the engine files in `main.js`, and `globeOptions`, a function declaration, is there already).
 Unsaid, each is the airports story's look (`tools/engine/e2_scene.js:2385`):
 
 | Option | Unsaid | What it is |
@@ -1248,7 +1339,7 @@ stated names the headset's parts read; `hooks.mjs` does not count a part's state
 
 ### Who takes what
 
-- airports: `GLOBE`, `@globe -globeSet -globePrep`, `@globecam`, `legendHTML`, the shared `label`, `@globe-orbit`,
+- airports: `GLOBE` (in `sets/globe.js` since 7 December 2026, with `AM`), `@globe -globeSet -globePrep`, `@globecam`, `legendHTML`, the shared `label`, `@globe-orbit`,
   `globeXR`; 22 `globe` and 2 `label` events in its `timeline.json` (`packages/airports/src/README.md`, "The globe parts").
 - pass: `@globe-look` (its pasted `buildScene`, the airports story's, builds the globe with it), `globeLight`.
 - the exposome: `@globe-look` (`sets/globe.js`: `globeMask` in the load's steps, `globeTexture` at anisotropy 4, the

@@ -30,21 +30,26 @@ build used to write (`build.mjs --full <file>` writes that program, `--full -` t
   hand-written frame did to the globe (its `applyUniforms`) done from the set's params (`globe_nodes` ... `globe_selp`; the
   list is in its header) in `update(S)`. An airport on top of its pillar (`top`: labels, the headset's pointer), how far a
   point shows before it slips behind the globe (`shows`), the headset's pick (`pick`), and the routes sent to the
-  graphics card in the load (`prime`, the old `primeRoutes`).
+  graphics card in the load (`prime`, the old `primeRoutes`). Above `SETS.globe` it states the globe's options (`GLOBE =
+  globeOptions({ explore: [26, -55, 3.5, 0, 0] })`: the airports story's look is the parts' default) and makes the globe
+  once (`AM`), moved here from `engine/e2_scene.js` on 7 December 2026 so the shared set harness draws the set
+  (`node tools/engine/shot.mjs airports globe`; the same declarations, so the same story).
 - No `engine/e1_head.js`: the story takes the default head (`tools/engine/defaults/e1_head.js`); its own, byte for byte
   the default since step 18, was deleted on 7 December 2026 (the same `main.js`). The story's description, which its
   first comment held, is in `packages/airports/README.md`.
-- `engine/e2_scene.js`: the story's globe options (`GLOBE = globeOptions({ explore: [26, -55, 3.5, 0, 0] })`: the
-  airports story's look is the parts' default), the globe made once (`AM`), the names the story uses taken from it, the
+- `engine/e2_scene.js`: the names the story uses taken from the globe (`AM`, made in `sets/globe.js` with `GLOBE`), the
   shared scene parts, and the globe's look and camera (`@globe` without `globeSet` and `globePrep`: `globePose`, the
   hand-written story's `cameraPose`, and `applyCamera~2`, its `applyCamera`: [lat, lon, height above the surface, tilt,
   heading]), and the shared `resize` with no strip fit (`STRIP_FIT = 0`).
 - `timeline.json` (step 18): the chapters (`CH = tlChapters()`), the start value and every placed change: the panel's
   lines (`data-line="<chapter>.<name>"`), the globe's ramps and keys, the placed sound cues (tools/engine/SPEC.md, "The
-  timeline as data"; retimed on a copy in the studio and baked back with `node tools/engine/bake.mjs airports`).
-- `engine/e3_story.js`: the narration's timing (`NARRATION_SYNC`: the recording's time to story time, 38 pairs, as in
-  the hand-written story; `NARRATION_ENDS`: the human recording's, measured; never written by `tools/voice/narrate.mjs`;
-  the test pins both), `buildStory` (the panel's words, `@chapters` and its growing bars, the highlights, then `tlRun`:
+  timeline as data"; retimed on a copy in the studio and baked back with `node tools/engine/bake.mjs airports`), and,
+  since 7 December 2026, the narration's timing (`narration`: `sync`, the recording's time to story time, 38 pairs, as in
+  the hand-written story; `ends`, where each chapter's words end in the human recording, measured; its `about` says how;
+  never written by `tools/voice/narrate.mjs`; the test pins both; `tools/engine/SPEC.md`, "The narration as data"). A
+  copy's Timing in the studio shows the spoken lines as a lane of their own, read only, against the events.
+- `engine/e3_story.js`: the narration's timing taken from `timeline.json` (`//#use tlNarration`: `NARRATION_SYNC` and
+  `NARRATION_ENDS`, copies of the file's; `needs` 321), `buildStory` (the panel's words, `@chapters` and its growing bars, the highlights, then `tlRun`:
   the data's events, and the code for what is worked out: the airports' labels, the path's keys, labels, legs and cues,
   the betweenness labels, the closures' steps, the camera's waypoints; then every sound cue sorted by time, the
   hand-written story's order, so a copy's cue edits, kept by their place in the list, still find their cue), the globe's
@@ -71,9 +76,9 @@ build used to write (`build.mjs --full <file>` writes that program, `--full -` t
   airport by index or by code through the set's `point`), `APP` (entering explore mode and the story), the start (`@init`
   whole: the shared `initKeys` with `SEARCH_KEY`, `initGo`, `storyReturn`) and a link's
   `#airports&explore&tab=...&color=...&pillars=...&k=...&iso=...&q=...&nofly`.
-- `test-globe.mjs`: the globe's counts, London to New York, Ushuaia to Tiksi, the chapters (from `timeline.json`) and
-  the narration's timing against the hand-written story's table to the millisecond, and the globe pasted unchanged into
-  `main.js` (`node packages/airports/src/test-globe.mjs`, no browser).
+- `test-globe.mjs`: the globe's counts, London to New York, Ushuaia to Tiksi, the chapters and the narration's timing
+  (both from `timeline.json`) against the hand-written story's to the millisecond, `main.js`'s `TIMELINE.narration` the
+  file's (through `tlNarration`, no table of its own), and the globe pasted unchanged into `main.js` (`node packages/airports/src/test-globe.mjs`, no browser).
 - `minis.js`, `props.json`: the miniature (`airports.globe`, kit b; `node tools/lowpoly/build.mjs`).
 - `SPEC.md`: the brief of the rewrite.
 
@@ -111,8 +116,8 @@ The globe, its camera, its labels and its legend moved into the shared parts (`t
 `needs` 320), so that a new globe story takes them with a few `//#use` lines and options (`tools/packages/AUTHORING.md`,
 "A globe story"). What airports takes now, beside the list above:
 
-- `e2_scene.js`: `GLOBE = globeOptions(...)`; `@globe -globeSet -globePrep` (the look, `globePose`, `applyCamera~2`); the
-  shared `resize`. Its own `cameraPose`, `applyCamera`, `resize` and, in `sets/model.js`, the land, the lakes, their
+- `e2_scene.js`: `@globe -globeSet -globePrep` (the look, `globePose`, `applyCamera~2`; `GLOBE = globeOptions(...)` is in
+  `sets/globe.js` since 7 December 2026); the shared `resize`. Its own `cameraPose`, `applyCamera`, `resize` and, in `sets/model.js`, the land, the lakes, their
   decoders and the two globe shaders are gone.
 - `e3_story.js`: `@globecam` (its own `buildCamera`, `camAt`, `camPut`, `toView`, `fromView`, `storyCam`, `setYaw`, `label`
   and `labelFade` are gone), `legendHTML`, the shared `label`. The camera's fixed waypoints and the London and New York

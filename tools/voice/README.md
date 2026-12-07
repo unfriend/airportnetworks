@@ -98,6 +98,14 @@ package and runs `node tools/packages/scan.mjs` afterwards, so the index lists t
 then). Its own pronunciations go in `say.json`'s `stories.<key>` as a story's. No `len` in `stories/list.js`: the
 package's `story.json` has its own; no `VERSION` bump (a package changes without a release).
 
+A story whose `src/timeline.json` holds a `narration` (the narration as data, the airports pilot of 7 December 2026;
+`tools/engine/SPEC.md`, "The narration as data") keeps its two tables there, not in `e3_story.js`: the script then writes
+the new pairs and ends into that file's `narration` (`narrationWrite` in `tools/engine/timeline.mjs`: its `about` and the
+rest of the file kept, the table checked first and a bad one refused with the file left as it was), then builds and
+scans as for any package. `tools/pace.mjs --write` does the same with its pairs. Only airports holds one so far, and its
+recording is a person's, which the script refuses to replace, so neither writes it today; the path is tested by
+`node tools/engine/test-timeline.mjs` on a copy of airports' file.
+
 ## A story in two languages
 
 A story that lists its languages (`LANGS`) and switches with `setLang(l, false)` (the pass story) is read in each, as
