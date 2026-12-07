@@ -349,13 +349,8 @@ function buildStory() {
 
   // ------------------------------------------------------------ timeline keys
   const wp = [];
-  // a camera waypoint at time t: a set's named view, turned by spin degrees, optionally nudged
-  const cam = (t, k, name, spin, ease, nudge) => {
-    const v = view(k, name);
-    v[0] += spin || 0;
-    if (nudge) for (let i = 0; i < nudge.length; i++) v[i] += nudge[i] || 0;
-    wp.push([t, ...v, ease, frameOf(k), narrowOf(k, name), fitShift(k, name)]);
-  };
+  // cam(t, set, view, spin, ease, nudge): a waypoint at time t, a set's named view turned by spin degrees (the part cam)
+//#use cam
   // (the shortcuts' level: every link with a smaller draw has moved)
   const L1 = H.levelOf(P1);
   start({ ring_people: 0, ring_links: 0, ring_rw: 0, ring_count: 0, path_from: A0, path_to: B0, path_show: 0 });

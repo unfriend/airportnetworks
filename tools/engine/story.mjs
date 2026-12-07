@@ -43,7 +43,7 @@ export const NEEDS_FLOOR = { textW: 289 };
 // object); a story that names one needs at least that release, or an older shell's assemble throws (no part) and the story
 // does not open
 export const PART_FLOOR = Object.fromEntries(['chapterSections', 'chapterItems', 'initStart', 'initKeys', 'initPlay', 'initGo',
-  'storyReturn', 'smin', 'smax', 'perp'].map(n => [n, 308]));
+  'storyReturn', 'cam', 'smin', 'smax', 'perp'].map(n => [n, 308]));
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {

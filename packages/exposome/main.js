@@ -2667,13 +2667,7 @@ function buildStory() {
 
   // ------------------------------------------------------------ timeline keys: each builder's chapters (SPEC.md)
   const wp = [];
-  // a camera waypoint at time t: a set's named view, turned by spin degrees, optionally nudged
-  const cam = (t, k, name, spin, ease, nudge) => {
-    const v = view(k, name);
-    v[0] += spin || 0;
-    if (nudge) for (let i = 0; i < nudge.length; i++) v[i] += nudge[i] || 0;
-    wp.push([t, ...v, ease, frameOf(k), narrowOf(k, name), fitShift(k, name)]);
-  };
+//#use cam
   const T = { C, F, show, start, jump, key, ramp, cam, label, sfxCue };
   trackSubstances(T);   // chapters cloud, threads, sort, end (engine/e3b_substances.js: builder B)
   trackWorld(T);        // chapters reach, centre, disease, europe and the start of end (engine/e3c_world.js: builder C)

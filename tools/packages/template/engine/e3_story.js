@@ -56,13 +56,8 @@ function buildStory() {
 
   // ------------------------------------------------------------ timeline keys
   const wp = [];
-  // a camera waypoint at time t: a set's named view, turned by spin degrees, optionally nudged
-  const cam = (t, k, name, spin, ease, nudge) => {
-    const v = view(k, name);
-    v[0] += spin || 0;
-    if (nudge) for (let i = 0; i < nudge.length; i++) v[i] += nudge[i] || 0;
-    wp.push([t, ...v, ease, frameOf(k), narrowOf(k, name), fitShift(k, name)]);
-  };
+  // cam(t, set, view, spin, ease, nudge): a waypoint at time t, a set's named view turned by spin degrees (the part cam)
+//#use cam
   start({ orb_grow: 0, orb_spread: 0 });
   let a, b;
   a = C.title.a; b = C.title.b;

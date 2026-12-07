@@ -4898,13 +4898,7 @@ function buildStory() {
 
   // ------------------------------------------------------------ timeline keys
   const wp = [];
-  // a camera waypoint at time t: a set's named view, turned by spin degrees, optionally nudged
-  const cam = (t, k, name, spin, ease, nudge) => {
-    const v = view(k, name);
-    v[0] += spin || 0;
-    if (nudge) for (let i = 0; i < nudge.length; i++) v[i] += nudge[i] || 0;
-    wp.push([t, ...v, ease, frameOf(k), narrowOf(k, name), fitShift(k, name)]);
-  };
+//#use cam
   start({ fish_n: 300, fish_k: 7, fish_links: 0, fish_water: 1, fish_shark: 0, fish_hunt: 0, fish_scale: 1,
     globe_reveal: 0, globe_routes: 1, globe_hubs: 0, globe_pillars: 0, globe_dim: 0, globe_out: 0, globe_day: 0,
     cell_org: 0, cell_shell: 1, cell_names: 0, cell_reveal: 1, cell_links: 1, cell_ids: 1, cell_multi: 0, cell_focus: 0, cell_ex: 0,

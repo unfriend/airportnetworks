@@ -568,3 +568,14 @@ function updateStoryDOM(t) {
       el, at: c.a + parseFloat(el.dataset.at), out: el.dataset.out ? c.a + parseFloat(el.dataset.out) : c === CH[CH.length - 1] ? Infinity : c.b - 0.05, o: -1 })),
       grow: [] });
   });
+//#part cam
+  // (slice P1-5, a block taken inside buildStory after the story's const wp = []: cam(t, set, view, spin, ease, nudge)
+  // puts a camera waypoint on wp for buildCamera, a set's named view turned by spin degrees and nudged, with the set's
+  // frame, its narrow factor and its fit; a story with more in each waypoint (lowOf, a time scale) writes its own)
+  // a camera waypoint at time t: a set's named view, turned by spin degrees, optionally nudged
+  const cam = (t, k, name, spin, ease, nudge) => {
+    const v = view(k, name);
+    v[0] += spin || 0;
+    if (nudge) for (let i = 0; i < nudge.length; i++) v[i] += nudge[i] || 0;
+    wp.push([t, ...v, ease, frameOf(k), narrowOf(k, name), fitShift(k, name)]);
+  };
