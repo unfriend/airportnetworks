@@ -1,9 +1,7 @@
 //#use AUD
 // ------------------------------------------------------------- narration --
 // Captions only: no recording (no file, no request for one; a recording would be audio/narration.mp3 in the package)
-const narrationFile = () => pkgUrl('audio/narration.mp3');
-const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
-//#use audioInit~2
+//#use narrationFile hasNarration audioInit~2
 //#use @audio
 // ================================================================== APP ==
 const APP = {

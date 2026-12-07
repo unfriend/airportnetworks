@@ -1400,7 +1400,7 @@ const NARRATION_SYNC = [[0, 0], [CH[CH.length - 1].b, CH[CH.length - 1].b]];
 CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); }); // chapter times on the recording's clock
 //#use DEF_MORE C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
 // each set's views nudged so they fit beside the side panel on a wide screen (none here)
-const FIT = {};
+//#use FIT
 // how much further back a view stands on a phone held upright: { set: { view: factor } }
 const NARROW = Object.fromEntries(SET_ORDER.map(k => [k, { default: 1.15 }]));
 //#use narrowOf anchorOf
@@ -1470,7 +1470,7 @@ const SCENES = [
   ['points', 'Points', 'A made-up network\'s nodes, one point each: a soft glow added up, or opaque discs written to depth.'],
   ['pics', 'Picture points', 'Each node a small picture from a page of thumbnails: opaque squares written to depth, the page in the chip\'s own compressed format or uncompressed.'],
 ];
-const SCENE_SHORT = {};
+//#use SCENE_SHORT
 const TABS = [['scenes', 'Scenes']];
 // the scene picked as a control of every scene: its value is the scene on show
 const SCENE_CTL = { key: 'scene', label: 'Scene', options: SCENES.map(([k, n]) => [k, n]) };
@@ -1494,9 +1494,7 @@ const STEP = { has: n => !n.endsWith('_a') };
 // none, its default the ladder's first rung)
 const ctlValue = (k, c) => (c.key === 'scene' ? X.scene : X.ctl[k] && X.ctl[k][c.key] !== undefined ? X.ctl[k][c.key] : c.def !== undefined ? c.def : c.options[0][0]);
 //#use ctlOf
-// a view option's camera: the cam view of the same name, or the one it stands for ({ set: { option: view } })
-const CAM_ALIAS = {};
-//#use camFor viewCam viewIs~2
+//#use CAM_ALIAS camFor viewCam viewIs~2
 // what the sets know (their api())
 const API = {};
 //#use api NEXT
@@ -1659,9 +1657,7 @@ function drawScenesPane(ctx, P, x, y, W, bottom) {
 //#use AUD
 // ------------------------------------------------------------- narration --
 // Captions only: no recording (no file, no request for one; a recording would be audio/narration.mp3 in the package)
-const narrationFile = () => pkgUrl('audio/narration.mp3');
-const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
-//#use audioInit~2
+//#use narrationFile hasNarration audioInit~2
 //#use audioSync audioFollow audioLabel audioToggle SLIDE slidesOn slideStop slideVoice slideStep slideTail slideSound
 //#use slideNext slideToggle slideSig slideDOM SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
 //#use sfxPos

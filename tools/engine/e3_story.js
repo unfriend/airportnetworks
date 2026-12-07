@@ -64,6 +64,10 @@ const fadeVal = (t, a, b, d) => (t <= a || t >= b ? 0 : Math.min(smooth((t - a) 
 
 //#part ST
 const ST = { labels: [], items: [], stand: [] };   // (stand: the headset's stand views, see standView)
+//#part FIT
+// each set's views nudged so they fit beside the side panel on a wide screen: { set: { view: [daz, del, ddist, dtx,
+// dty, dtz] } } (added to the set's own view, in story and explore mode alike); none here
+const FIT = {};
 //#part view
 // a set's camera view by name (falls back to its default view)
 // (with the story's own framing on top: FIT)

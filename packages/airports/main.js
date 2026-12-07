@@ -1661,9 +1661,7 @@ const KBD = {
 // ------------------------------------------------------------- narration --
 // The story's recording, audio/narration.mp3 (a human voice, recorded for this story: the clock runs on the recording's
 // time, and NARRATION_SYNC in e3_story.js maps it to story time, piecewise, 38 pairs, as in the hand-written story), played as soon as the index lists it (node tools/packages/scan.mjs).
-const narrationFile = () => pkgUrl('audio/narration.mp3');
-const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
-//#use audioInit~2
+//#use narrationFile hasNarration audioInit~2
 // the sound effects' places: an airport by its code on the globe set ('LHR': the set's point), none the globe's middle
 // (the shared sfxPos)
 //#use audioSync audioFollow audioLabel audioToggle SLIDE slidesOn slideStop slideVoice slideStep slideTail slideSound

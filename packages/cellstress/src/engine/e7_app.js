@@ -2,9 +2,7 @@
 // ------------------------------------------------------------- narration --
 // Captions only by default. A recording, audio/narration.mp3 in the package (and NARRATION_SYNC in e3_story.js to
 // match it), is played as soon as the index lists it (node tools/packages/scan.mjs): no file, no request for one.
-const narrationFile = () => pkgUrl('audio/narration.mp3');
-const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
-//#use audioInit~2
+//#use narrationFile hasNarration audioInit~2
 //#use @audio
 // ================================================================== APP ==
 const APP = {

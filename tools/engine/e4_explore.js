@@ -199,6 +199,9 @@ function setCtl(k, key, v) {
 function showView(k, v) { if (X.scene !== k) openScene(k); if (!viewIs(k, v)) setCtl(k, 'view', v); }
 //#part cap
 const cap = s => (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : '');
+//#part CAM_ALIAS
+// a view option's camera: the cam view of the same name, or the one it stands for ({ set: { option: view } })
+const CAM_ALIAS = {};
 //#part camFor
 function camFor(k, v) {
   const c = GL.sets[k].cam || {}, al = CAM_ALIAS[k] || {};

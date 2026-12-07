@@ -8297,9 +8297,7 @@ const X = { tab: 'zoom', scene: 'scale', ctl: {}, t0: 0, turn: 'off', z: Z_BOT, 
 // params that pick something by number jump to their new value instead of easing through the ones in between
 const STEP = new Set();
 //#use orbit ctlValue ctlOf
-// a view option's camera: the cam view of the same name, or the one it stands for ({ set: { option: view } })
-const CAM_ALIAS = {};
-//#use camFor viewCam viewIs~2
+//#use CAM_ALIAS camFor viewCam viewIs~2
 //#use api NEXT
 
 // the walk: one step of dt seconds towards X.ze; true when there
@@ -8633,8 +8631,7 @@ function drawScenesPane(ctx, P, x, y, W, bottom) {
 // ------------------------------------------------------------- narration --
 // Captions only by default. A recording, audio/narration.mp3 in the package (and NARRATION_SYNC in e3_story.js to
 // match it), is played as soon as the index lists it (node tools/packages/scan.mjs): no file, no request for one.
-const narrationFile = () => pkgUrl('audio/narration.mp3');
-const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
+//#use narrationFile hasNarration
 // (audioInit, only when there is a recording: AUD stays null without one, and the lines that would play it do nothing)
 function audioInit() {
   if (!hasNarration() && !ARR.url) return;

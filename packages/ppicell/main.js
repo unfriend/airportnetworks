@@ -3741,9 +3741,7 @@ CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); }); // chapter times on 
 // the engine's own params beside the sets' (DEF): none here; GRB2's turns at its domains run at an even pace (evalTrack)
 const DEF_MORE = {}, LIN = new Set(['sites_cyc']), LOG = new Set();
 //#use C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
-// each set's views nudged so they fit beside the side panel on a wide screen: { set: { view: [daz, del, ddist, dtx,
-// dty, dtz] } } (added to the set's own view, in story and explore mode alike); none here
-const FIT = {};
+//#use FIT
 // how much further back a view stands on a phone held upright: { set: { view: factor } }
 const NARROW = { cell: { default: 1.15 }, ball: { default: 1.5, ball: 1.15, cell: 1.15 }, walls: { default: 1.15 }, lens: { default: 1.45 }, next: { default: 1.15, high: 1.15 },
   sites: { default: 1.2, shuttle: 1.3 } };
@@ -4262,7 +4260,7 @@ const CELL_NUC = () => GL.sets.cell.api().CELL.nuc.c, CELL_MITO = () => GL.sets.
 const SCENES = [
   ['cell', 'Cell', 'The interactome of Menche and colleagues (2015) in the cell map\'s model cell, each protein where the Human Protein Atlas finds it. A link can happen only where its two proteins share a space.'],
 ];
-const SCENE_SHORT = {};
+//#use SCENE_SHORT
 const TABS = [['scenes', 'Cell'], ['pick', 'Pick'], ['net', 'Network']];
 //#use ctlsOf ctlShown~2
 // pp: the protein picked (PDATA's number; -1 none), pc: the place picked (0 to 12; -1 none): one at a time
@@ -4282,9 +4280,7 @@ const X = { tab: 'scenes', scene: SET_ORDER[0], ctl: { cell: Object.assign({}, E
 const STEP = new Set(['cell_show', 'cell_faces', 'cell_sides', 'cell_kind', 'cell_pp', 'cell_pc', 'cell_ties', 'cell_cxs', 'cell_cxp', 'cell_cxon', 'cell_top', 'cell_sup', 'cell_rel', 'cell_pls',
   'cell_grp', 'cell_own', 'cell_live', 'cell_pw']);
 //#use orbit ctlValue ctlOf
-// a view option's camera: the cam view of the same name, or the one it stands for ({ set: { option: view } })
-const CAM_ALIAS = {};
-//#use camFor viewCam viewIs~2
+//#use CAM_ALIAS camFor viewCam viewIs~2
 // what the sets know (their api())
 const API = {};
 //#use api NEXT
@@ -5333,9 +5329,7 @@ function keyRects(x, y, W) {
 // ------------------------------------------------------------- narration --
 // Captions only by default. A recording, audio/narration.mp3 in the package (and NARRATION_SYNC in e3_story.js to
 // match it), is played as soon as the index lists it (node tools/packages/scan.mjs): no file, no request for one.
-const narrationFile = () => pkgUrl('audio/narration.mp3');
-const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
-//#use audioInit~2
+//#use narrationFile hasNarration audioInit~2
 //#use audioSync audioFollow audioLabel audioToggle SLIDE slidesOn slideStop slideVoice slideStep slideTail slideSound
 //#use slideNext slideToggle slideSig slideDOM SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
 //#use sfxPos

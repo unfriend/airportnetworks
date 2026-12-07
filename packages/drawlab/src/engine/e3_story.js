@@ -12,7 +12,7 @@ const NARRATION_SYNC = [[0, 0], [CH[CH.length - 1].b, CH[CH.length - 1].b]];
 CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); }); // chapter times on the recording's clock
 //#use DEF_MORE C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
 // each set's views nudged so they fit beside the side panel on a wide screen (none here)
-const FIT = {};
+//#use FIT
 // how much further back a view stands on a phone held upright: { set: { view: factor } }
 const NARROW = Object.fromEntries(SET_ORDER.map(k => [k, { default: 1.15 }]));
 //#use narrowOf anchorOf

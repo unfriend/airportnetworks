@@ -22,6 +22,12 @@ const AUD_HOOKS = {
   },
   error() { xrMsg('The narration file could not be played. Export it as a standard MP3 and upload it again.'); },
 };
+//#part narrationFile
+// the story's recording: its package's audio/narration.mp3 (pkgUrl), played only when the index lists it (hasNarration)
+const narrationFile = () => pkgUrl('audio/narration.mp3');
+//#part hasNarration
+// whether the package has its recording (story.json's files, through the index: pkgMeta), which audioInit~2 reads
+const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
 //#part audioInit
 function audioInit() {
   AUD = HOST.audio.narration(arrVoice(), AUD_HOOKS);   // (an arrangement's recording, or the story's own)

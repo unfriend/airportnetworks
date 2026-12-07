@@ -38,9 +38,7 @@ CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); }); // chapter times on 
 // the engine's own params beside the sets' (DEF): none here; GRB2's turns at its domains run at an even pace (evalTrack)
 const DEF_MORE = {}, LIN = new Set(['sites_cyc']), LOG = new Set();
 //#use C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
-// each set's views nudged so they fit beside the side panel on a wide screen: { set: { view: [daz, del, ddist, dtx,
-// dty, dtz] } } (added to the set's own view, in story and explore mode alike); none here
-const FIT = {};
+//#use FIT
 // how much further back a view stands on a phone held upright: { set: { view: factor } }
 const NARROW = { cell: { default: 1.15 }, ball: { default: 1.5, ball: 1.15, cell: 1.15 }, walls: { default: 1.15 }, lens: { default: 1.45 }, next: { default: 1.15, high: 1.15 },
   sites: { default: 1.2, shuttle: 1.3 } };

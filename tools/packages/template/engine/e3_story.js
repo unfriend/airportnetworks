@@ -19,9 +19,10 @@ CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); }); // chapter times on 
 // a story with its own writes const DEF_MORE = { ... }, LIN = new Set([...]), LOG = new Set([...]); here and takes
 // DEF_MORE off this line
 //#use DEF_MORE C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
-// each set's views nudged so they fit beside the side panel on a wide screen: { set: { view: [daz, del, ddist, dtx,
-// dty, dtz] } } (added to the set's own view, in story and explore mode alike); none here
-const FIT = {};
+// FIT (the part): no set's views nudged to fit beside the side panel on a wide screen; a story with its own
+// writes const FIT = { <set>: { <view>: [daz, del, ddist, dtx, dty, dtz] } }; here (added to the set's own view,
+// in story and explore mode alike) in place of this line
+//#use FIT
 // how much further back a view stands on a phone held upright: { set: { view: factor } }
 const NARROW = { orb: { default: 1.15 } };
 //#use narrowOf anchorOf

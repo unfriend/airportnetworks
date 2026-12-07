@@ -289,7 +289,7 @@ const NARRATION_SYNC = [[0, 0], [CH[CH.length - 1].b, CH[CH.length - 1].b]];
 CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); }); // chapter times on the recording's clock
 //#use DEF_MORE C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
 // each set's views nudged so they fit beside the side panel on a wide screen: none here
-const FIT = {};
+//#use FIT
 // how much further back a view stands on a phone held upright: the ring is wide
 const NARROW = { ring: { default: 1.25, top: 1.25, low: 1.2 } };
 //#use narrowOf anchorOf
@@ -372,7 +372,7 @@ function buildStory() {
 const SCENES = [
   ['ring', 'Ring', 'Sixty people, each knowing their four nearest; rewire some of the friendships at random.'],
 ];
-const SCENE_SHORT = {};
+//#use SCENE_SHORT
 const TABS = [['network', 'Network']];
 //#use ctlsOf ctlShown~2
 const isPerson = i => Number.isInteger(i) && i >= 0 && i < HELLO.N;
@@ -389,8 +389,7 @@ const X = { tab: 'network', scene: 'ring', ctl: { ring: { rw: '0.05' } }, t0: 0,
 const STEP = new Set(['path_from', 'path_to']);
 //#use orbit ctlValue ctlOf
 // a view option's camera: the cam view of the same name
-const CAM_ALIAS = {};
-//#use camFor viewCam viewIs~2
+//#use CAM_ALIAS camFor viewCam viewIs~2
 // what the sets know (their api()): the ring's picking
 const API = {};
 //#use api NEXT
@@ -543,9 +542,7 @@ function choosePick(p) { if (p) pickPerson(p.person); }
 // ------------------------------------------------------------- narration --
 // Captions only by default. A recording, audio/narration.mp3 in the package (and NARRATION_SYNC in e3_story.js to
 // match it), is played as soon as the index lists it (node tools/packages/scan.mjs): no file, no request for one.
-const narrationFile = () => pkgUrl('audio/narration.mp3');
-const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
-//#use audioInit~2
+//#use narrationFile hasNarration audioInit~2
 //#use audioSync audioFollow audioLabel audioToggle SLIDE slidesOn slideStop slideVoice slideStep slideTail slideSound
 //#use slideNext slideToggle slideSig slideDOM SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
 //#use sfxPos

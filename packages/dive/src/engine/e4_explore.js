@@ -19,9 +19,7 @@ const X = { tab: 'zoom', scene: 'scale', ctl: {}, t0: 0, turn: 'off', z: Z_BOT, 
 // params that pick something by number jump to their new value instead of easing through the ones in between
 const STEP = new Set();
 //#use orbit ctlValue ctlOf
-// a view option's camera: the cam view of the same name, or the one it stands for ({ set: { option: view } })
-const CAM_ALIAS = {};
-//#use camFor viewCam viewIs~2
+//#use CAM_ALIAS camFor viewCam viewIs~2
 //#use api NEXT
 
 // the walk: one step of dt seconds towards X.ze; true when there

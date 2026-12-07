@@ -108,7 +108,7 @@ const DECL_HOW = {
   drawKeyboard: 'take the part: //#use drawKeyboard in engine/e6_panels.js; tools/engine/SPEC.md, "Search"',
   xrPickSuggestion: 'take the part: //#use xrPickSuggestion in engine/e5_xr.js, or write a function xrPickSuggestion(i) of the story\'s own; tools/engine/SPEC.md, "Search"',
   TIMELINE: 'write src/timeline.json, which the build pastes as const TIMELINE; tools/engine/SPEC.md, "The timeline as data"',
-  hasNarration: 'const hasNarration = () => ..., whether the package has its recording (pkgMeta().files[\'audio/narration.mp3\']), in engine/e7_app.js before //#use audioInit~2, as tools/engine/defaults/e7_app.js has it',
+  hasNarration: 'take the part: //#use hasNarration audioInit~2 in engine/e7_app.js, as tools/engine/defaults/e7_app.js has it, or write a const hasNarration = () => ... of the story\'s own (whether the package has its recording)',
   GLOBE: 'const GLOBE = globeOptions({ ... }) in engine/e2_scene.js before //#use @globe; tools/engine/SPEC.md, "The globe parts"',
 };
 // (slice P1-9, step 16) the timeline as data's parts: each but the first two reads TIMELINE, the data the build pastes from
@@ -133,7 +133,8 @@ const PANE_PARTS = ['XKEYS', 'xFirst', 'xOk', 'xApply', 'collabState', 'collabAp
 // (7 December 2026, the provable clean-ups: tools/engine/SPEC.md, "Blocks and helpers as parts") the parts made from copies
 // many stories held the same: audioInit with the recording's guard (audioInit~2) and the one-line settings with their
 // common value; 321 if their release is 321
-export const CLEAN_PARTS = ['audioInit~2', 'STRIP_FIT', 'DEF_MORE', 'MORPH', 'sigMainS', 'XR_HERE', 'XR_TITLE', 'XR_STEP_LINES', 'FLOW_BOLD'];
+export const CLEAN_PARTS = ['audioInit~2', 'STRIP_FIT', 'DEF_MORE', 'MORPH', 'sigMainS', 'XR_HERE', 'XR_TITLE', 'XR_STEP_LINES', 'FLOW_BOLD',
+  'FIT', 'CAM_ALIAS', 'narrationFile', 'hasNarration'];
 // a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
 // the release whose engine.js first had it (slice P1-5: the chapter list, the start and end of initEnd, the returned
 // object); a story that names one needs at least that release, or an older shell's assemble throws (no part) and the story

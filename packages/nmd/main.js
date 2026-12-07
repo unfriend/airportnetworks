@@ -2935,8 +2935,7 @@ const CH = [
 CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); }); // chapter times on the recording's clock
 //#use DEF_MORE
 // no view moved or set back for the side panel (view, FIT)
-const FIT = {};
-//#use C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view anchorOf
+//#use FIT C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view anchorOf
 // ------------------------------------------------------------------ facts --
 // Numbers the story quotes, counted from the analysis data (NMD_DATA) when the story loads
 const FACTS = (() => {

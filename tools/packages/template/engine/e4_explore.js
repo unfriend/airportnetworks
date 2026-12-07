@@ -7,7 +7,9 @@
 const SCENES = [
   ['orb', 'Orb', 'The template\'s set: points in a ball. Grow and spread them.'],
 ];
-const SCENE_SHORT = {};
+// SCENE_SHORT (the part): each scene's button on the headset's panel shows its name; a story with a shorter one
+// writes const SCENE_SHORT = { <scene>: '<short name>' }; here in place of this line
+//#use SCENE_SHORT
 const TABS = [['scenes', 'Scene']];
 //#use ctlsOf ctlShown~2
 // the shared state beyond the tab, the scene and the sets' controls, each field once: { <name>: { first, kind, in, ok, set } }
@@ -21,9 +23,9 @@ const X = { tab: 'scenes', scene: SET_ORDER[0], ctl: {}, t0: 0, turn: 'on', ...x
 // params that pick something by number jump to their new value instead of easing through the ones in between
 const STEP = new Set();
 //#use orbit ctlValue ctlOf
-// a view option's camera: the cam view of the same name, or the one it stands for ({ set: { option: view } })
-const CAM_ALIAS = {};
-//#use camFor viewCam viewIs~2
+// CAM_ALIAS (the part): a view option's camera is the cam view of the same name; a story whose option stands for
+// another view writes const CAM_ALIAS = { <set>: { <option>: '<view>' } }; here and takes CAM_ALIAS off this line
+//#use CAM_ALIAS camFor viewCam viewIs~2
 // what the sets know (their api())
 const API = {};
 //#use api NEXT
