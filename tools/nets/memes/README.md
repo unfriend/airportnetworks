@@ -16,16 +16,19 @@ tool refuses an output folder inside the repository. Keep everything below in on
 
    ```sh
    python3 -m venv ~/memes/venv
-   ~/memes/venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
-   ~/memes/venv/bin/pip install transformers pillow numpy umap-learn safetensors
+   ~/memes/venv/bin/pip install torch==2.15.0+cpu --index-url https://download.pytorch.org/whl/cpu
+   ~/memes/venv/bin/pip install -r tools/nets/memes/requirements.txt
    ```
 
    PyTorch's own CPU index gives the 200 MB CPU build; the default one from PyPI brings several GB of CUDA libraries a
-   machine without a graphics card never uses. Tried with torch 2.15.0+cpu, transformers 5.26.0, umap-learn 0.6.0,
-   Pillow 13.0.0, numpy 2.5.5 on Python 3.13 (7 December 2026).
+   machine without a graphics card never uses. `requirements.txt` holds every other package at the version the full run
+   of 7 December 2026 was made with (transformers 5.26.0, umap-learn 0.6.0, Pillow 13.0.0, numpy 2.5.5, on Python 3.13):
+   other versions may give other fingerprints and layouts, so the "same bytes" of a run again hold only with these.
 
 3. The model, CLIP ViT-B/32 (`openai/clip-vit-base-patch32`, open weights, about 600 MB), comes from Hugging Face by
-   itself at the first `embed` into `~/memes/hf` (the variable `HF_HOME` names another folder).
+   itself at the first `embed` into `~/memes/hf` (the variable `HF_HOME` names another folder), at the revision the run
+   used (`REVISION` in `embed.py`; `--revision` names another, `--model` another model). `embed` writes the model, its
+   revision and its width beside the fingerprints (`<base>.model.txt`) and refuses to go on with another.
 
 Run the Python script with `-I -B` (isolated: nothing is imported from the folder of the untrusted pictures; no
 `__pycache__` written).
@@ -41,16 +44,18 @@ machine (4 cloud cores shared with other work, at most 2 kept busy):
 #    29,612; resumable: run it again until it says all are done)
 ~/memes/venv/bin/python -I -B tools/nets/memes/embed.py embed --images <zips>/imagesSmall.zip --out <work>/fp/clip --seconds 540
 
-# 2. the tables, with the looks links from the fingerprints and every picture copied (about 4.5 minutes; the small
+# 2. the tables, with the looks links from the fingerprints and every picture copied (about 4 minutes; the small
 #    picture where the large one is cut short or over 50 megapixels, which the report names)
 node tools/nets/memes/build.mjs --list <dl>/nodesALL.json --pages <zips>/rawHtml.zip --later <later> \
   --images <later>/images --images <zips>/images.zip --images <zips>/imagesSmall.zip \
   --looks <work>/fp/clip.f32 --drop-tags lonely --copy-images --out <work>/tables
 
-# 3. the five layouts and the set's folder (about 1.5 minutes; resumable, --redo <step> makes one again)
+# 3. the five layouts and the set's folder (about 1.2 minutes; resumable, --redo <step> makes one again; after new
+#    tables give a new --work folder or --redo all)
 node tools/nets/memes/layouts.mjs --tables <work>/tables --fp <work>/fp/clip.f32 --work <work>/work --out <work>/set
 
-# 4. the pack, its picture pages and bundles (about 6 minutes; resumable with --cache: run it again until it says made)
+# 4. the pack, its picture pages and bundles (about 5 minutes; resumable with --cache: run it again until it says made;
+#    --out and --cache outside the repository, which convert.mjs refuses for a dataset from outside it)
 node tools/nets/convert.mjs <work>/set --out <work>/pack --workers 2 --cache <work>/conv-cache --seconds 540
 
 # 5. a look: serve the repository's folder with the pack reachable, then open tools/nets/view.html?set=<pack's address>/
@@ -67,7 +72,8 @@ picture's middle, which is what CLIP looks at anyway (its input is the middle sq
 The set goes into a scene on the relay as the studio's Upload pane would put it (`docs/agents/studio.md`, "Data
 network"): `data/memes/` (`net.bin`, `pages/page-NN.bin`, `big/big-NN.bin`) and its tables under
 `originals/data/memes/` (`nodes.tsv`, `edges.tsv`, `config.json`, `data_description.txt`: the relay takes `.tsv`, `.json`
-and `.txt` only there). Each bundle is under 256 MB, below the relay's `--max-upload` (512 MB unless set lower). Two ways:
+and `.txt` only there). Each bundle is under 256 MiB (268,435,456 bytes; this run's are 255.98, 255.99 and 72.78 MiB),
+below the relay's `--max-upload` (512 MB unless set lower). Two ways:
 
 - **From a laptop**, the studio's Upload pane: drop `<work>/set` (the tables with the layouts and `img/`) and *Convert and
   upload*; it converts again in the page (the same conversion, about the same time) and places the network.
@@ -79,7 +85,9 @@ and `.txt` only there). Each bundle is under 256 MB, below the relay's `--max-up
   saved as the session's network secret for the relay's host (the session's credential form; its proxy adds the
   Authorization header to every request to that host, so the relay never answers 401 and push.mjs never asks), and
   push.mjs run with `NODE_USE_ENV_PROXY=1` (Node's own fetch reads the proxy only so). The owner's call, never a password
-  on a command line.
+  on a command line. Untested: no relay was reached through the proxy, and a 268 MB upload through it may meet a size or
+  time limit; run push.mjs with `--dry` first (it asks the relay for the scene's listing and sends nothing, so the way
+  there is tried), then the set.
 
 ## The tools
 
