@@ -197,8 +197,8 @@ pictures as small indexed PNGs (`pages.mjs`, `bigPicture`: Node has no JPEG or W
 added): 3,000 of them make 1.2 MB. The laptop's converter (N3) writes JPEG or WebP.
 
 Which picture page (`NETK.pageFor(n)`, the brief of N2, changed on 7 December 2026): up to 30,000 nodes (`NETK.SHARP`) 64 px
-thumbnails on 4,096 x 2,048 pages (2,048 a page in a 64 x 32 grid: 15 pages for 30,000, 15 draws and 5 more within
-`DRAW.draws`, about 84 MB with mips in ETC2), above that 32 px on 4,096 x 2,048 (8,192 a page: 13 pages for 100,000, about
+thumbnails on 4,096 x 2,048 pages (2,048 a page in a 64 x 32 grid: 15 pages for 30,000, a draw each, and at most 5 other draws, 20 in all, within
+`DRAW.draws`; about 84 MB with mips in ETC2), above that 32 px on 4,096 x 2,048 (8,192 a page: 13 pages for 100,000, about
 73 MB). Every page is 4,096 x 2,048, so a page's upload in its frame is the same (5.59 MB with mips) whatever the count.
 `pack()`'s own default stays 4,096 x 2,048 at 32 px; `gen.mjs` takes `--px 64|32` and `--page WxH`.
 No 4,096 x 4,096 page: the encoder the app ships refuses more than 12,582,912 texels (4,096 x 3,072) in one encode
@@ -207,7 +207,7 @@ built into `basis_encoder.wasm`, not a setting; it answers 0 bytes at once and p
 not count (a 4,096 x 3,072 page with them is taken), mips handed to it as levels would, and ETC1S cannot be cut into strips
 as the studio's UASTC is (one codebook a page), so no setting of the shipped build takes 4,096 x 4,096 (16,777,216 texels;
 a probe of 7 December 2026: refused flat or busy, with or without mips). Until then `pageFor` gave 4,096 x 4,096 pages to
-30,000 nodes (8 pages, 4,096 a page), which no test encoded. 4,096 x 3,072 (10 pages for 30,000, 15 draws) was weighed
+30,000 nodes (8 pages, 4,096 a page), which no test encoded. 4,096 x 3,072 (10 pages for 30,000, so 15 draws at most in all) was weighed
 and left: it sits on the encoder's limit (938 MB of WebAssembly heap and 32 s for a page, against 21 s for 4,096 x
 2,048), its side is no power of two (mip levels 3 texels high, which BC1 on a laptop's WebGL may refuse), and a page
 uploads half as much again in its frame; the 5 draws it saves are about 0.25 ms of script (about 50 us a draw, both
@@ -354,7 +354,8 @@ passing a node at r less or more 2 parts in 100,000, and on a crowded layout wit
 made with the app's encoder and read back with its transcoder (the whole chain, ETC1, BC1 and ASTC sizes, each node's
 thumbnail on its slot, the bleeding table), the test set made again from its seed byte for byte; `NETK.pageFor`'s pages
 within `ENC_MAX`, a power of two each side, within `DRAW.draws` at 30,000 and 100,000, a 4,096 x 4,096 page refused at once
-in words, and a full busy page of the size `pageFor` gives at 30,000 and at 100,000 encoded whole (about 30 s each); and in headless
+in words, the shipped encoder itself refusing a 4,096 x 3,073 page (one row over `ENC_MAX`, `encode`'s `raw`, with mips
+or without: if it ever takes it, a later encoder takes more and `ENC_MAX` may rise), and a full busy page of the size `pageFor` gives at 30,000 and at 100,000 encoded whole (about 30 s each); and in headless
 Chromium (`view.html` with `engine.js`'s parts) the pack the same as in Node (every array summed, strings, BFS,
 components, a pick), NETD reading every page in its worker, drawing within `DRAW` (the renderer's own draw count) and
 holding no page's levels once they are on the chip, its pick through the fitted group the grid's, a selection, links

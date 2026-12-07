@@ -65,6 +65,7 @@ has measured it: a page has other pixels and another field of view, and once dre
 | 729 ranges an eye: GPU 97 %; 216 ranges: 78 %; the same points in four times the ranges: 98 % | a multi-draw's ranges cost the chip whatever they hold (40,000 points drawn) | measured | `docs/agents/stories.md:1624` to `:1625` |
 | about 3 µs a range, each eye | the chip's cost of one range | derived (a bet from those runs) | `packages/crowds/src/README.md:256` |
 | about 40 draw calls | a set, fully shown (the tour's brief) | guess | `packages/lbi/src/SPEC.md:48` |
+| 20 draws an eye at most | NETD's budget (`DRAW.draws`, 18 until 7 December 2026): a draw a picture page (15 for 30,000 nodes at 64 px on 4,096 x 2,048, 13 for 100,000 at 32 px) and at most 5 more (nodes without a picture, links, a selection's links, its neighbours, the hover mark); 16 with nothing selected or hovered. The 2 above 18 are about 0.1 ms of script at about 50 µs a draw; drawlab's separate meshes held 100 (108 draws an eye) | derived; not yet measured with 15 pages | `tools/engine/e2_scene.js` (`DRAW`), `tools/nets/SPEC.md` ("Which picture page") |
 
 No story so far was slow for its object count; the slow chapters found were fill (`docs/agents/stories.md:1723`).
 

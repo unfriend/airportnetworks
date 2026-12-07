@@ -143,7 +143,7 @@ if (isMainThread && process.argv[1] && path.resolve(process.argv[1]) === SELF) {
   let page = NETK.pageFor(n);
   if (arg('--px')) page = { w: 4096, h: 2048, px: +arg('--px') };
   if (arg('--page')) { const [w, h] = arg('--page').split('x').map(Number); page = { w, h, px: page.px }; }
-  if (!(page.w > 0 && page.h > 0 && page.px > 0 && page.w % page.px === 0 && page.h % page.px === 0 && Number.isInteger(Math.log2(page.w / page.px)) && Number.isInteger(Math.log2(page.h / page.px)))) { console.log('the page must hold a whole power-of-two grid of thumbnails'); process.exit(2); }
+  if (!(page.w > 0 && page.h > 0 && page.px > 0 && page.w % page.px === 0 && page.h % page.px === 0 && Number.isInteger(Math.log2(page.w / page.px)) && Number.isInteger(Math.log2(page.h / page.px)))) { console.log(`a ${page.w} x ${page.h} page of ${page.px} px thumbnails: the page must hold a whole power-of-two grid of them (each side a power of two times --px, as 4,096 / 64 = 64; so no 48 px), or its mip levels mix thumbnails`); process.exit(2); }
   if (!A.includes('--no-pages') && page.w * page.h > ENC_MAX) { console.log(`a ${page.w} x ${page.h} page is ${(page.w * page.h).toLocaleString('en-GB')} texels: the encoder takes at most ${ENC_MAX.toLocaleString('en-GB')} (4,096 x 3,072) in one page`); process.exit(2); }
   const r = await makeSet(out, { n, deg, seed, page, pages: !A.includes('--no-pages'), big: !A.includes('--no-big'), workers: +arg('--workers', Math.max(1, os.cpus().length - 1)), quality: q, busy })
     .catch(e => { console.log(String(e && e.message || e)); process.exit(1); });

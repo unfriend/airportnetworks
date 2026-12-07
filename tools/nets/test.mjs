@@ -391,6 +391,13 @@ let small = null;
   const t0 = performance.now();
   try { await encode(new Uint8Array(4096 * 4096 * 4), 4096, 4096); } catch (e) { threw = e.message; }
   ok(/4,096 x 4,096 is 16,777,216 texels/.test(threw) && performance.now() - t0 < 2000, 'a 4,096 x 4,096 page: refused at once, in words that say its size', threw);
+  // the encoder itself, our check passed by: one row over ENC_MAX refused at once (0 bytes), with its own mips or without. If
+  // this fails, a later encoder takes more texels and ENC_MAX (and NETK.pageFor) may be raised; that it takes the pages
+  // pageFor gives is shown by the full pages below
+  const over = [true, false].map(mips => ({ mips })), rgbaOver = new Uint8Array(4096 * 3073 * 4);
+  for (const o of over) { const t1 = performance.now(); try { await encode(rgbaOver, 4096, 3073, { raw: true, mips: o.mips }); o.r = 'taken'; } catch (e) { o.r = e.message; } o.ms = Math.round(performance.now() - t1); }
+  ok(4096 * 3073 > ENC_MAX && 4096 * 3072 === ENC_MAX && over.every(o => /^the encoder refused the page \(4,096 x 3,073/.test(o.r) && o.ms < 5000),
+    'the shipped encoder itself: a 4,096 x 3,073 page (one row over ENC_MAX) refused at once, with mips or without', JSON.stringify(over));
   for (const n of [NETK.SHARP, 100000]) {
     const pg = NETK.pageFor(n), per = (pg.w / pg.px) * (pg.h / pg.px), G = genTables({ n: per, seed: 5 }), t = performance.now();
     const rgba = drawPage(pg.w, pg.h, pg.px, Uint32Array.from({ length: per }, (_, k) => k), k => [G.rgb[3 * k], G.rgb[3 * k + 1], G.rgb[3 * k + 2]], k => n - per + k, true);

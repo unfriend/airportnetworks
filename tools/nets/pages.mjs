@@ -35,16 +35,18 @@ export async function transcoder() {
   return D;
 }
 // one page's RGBA (w x h) -> its KTX2 bytes and the ms it took; a page the encoder refuses throws, saying its size
+// (o.raw: hand the encoder a page over ENC_MAX all the same, so test.mjs can see that the encoder itself still refuses it;
+// o.mips false: no mip chain)
 const big = (w, h) => `${w.toLocaleString('en-GB')} x ${h.toLocaleString('en-GB')}`;
 export async function encode(rgba, w, h, o = {}) {
-  if (w * h > ENC_MAX) throw new Error(`the encoder refused the page: ${big(w, h)} is ${(w * h).toLocaleString('en-GB')} texels, more than the ${ENC_MAX.toLocaleString('en-GB')} (4,096 x 3,072) it takes in one encode`);
+  if (w * h > ENC_MAX && !o.raw) throw new Error(`the encoder refused the page: ${big(w, h)} is ${(w * h).toLocaleString('en-GB')} texels, more than the ${ENC_MAX.toLocaleString('en-GB')} (4,096 x 3,072) it takes in one encode`);
   const M = await encoder(), q = Object.assign({}, ENC, o), enc = new M.BasisEncoder(), t0 = performance.now();
   try {
     if (enc.setStatusOutput) enc.setStatusOutput(false);
     enc.setCreateKTX2File(true);
     enc.setFormatModeAndQualityEffort(M.basis_tex_format.cETC1S.value, q.quality, q.effort, true);
     enc.setPerceptual(true); enc.setMipSRGB(true); enc.setKTX2AndBasisSRGBTransferFunc(true);
-    enc.setMipGen(true); enc.setMipFilter(q.filter); enc.setMipWrapping(false);
+    enc.setMipGen(q.mips !== false); enc.setMipFilter(q.filter); enc.setMipWrapping(false);
     enc.setCheckForAlpha(false); enc.setForceAlpha(false);
     enc.setSliceSourceImage(0, rgba, w, h, M.ldr_image_type.cRGBA32.value);
     const out = new Uint8Array(w * h + 1048576), n = enc.encode(out);
