@@ -771,11 +771,11 @@
       "list": "hidden",
       "needs": 305,
       "engine": 1,
-      "fp": "afead97368ad925a",
+      "fp": "7541649bb95d5e15",
       "bytes": 2159368,
       "files": {
         "data/page.ktx2": "d4d39cd7b1b76871",
-        "main.js": "6bb80854908ed5cb",
+        "main.js": "c22e493402d2f215",
         "story.json": "426c9996ea0d82bb"
       }
     },

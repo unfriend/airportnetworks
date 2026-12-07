@@ -23,11 +23,11 @@
 - 1312: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
 - 1366: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
 - 1393: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1466: Draw lab (`packages/drawlab/`, a hidden test bench) (3.5 KB)
-- 1501: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1552: A free head (v280 to v282) (3.8 KB)
-- 1589: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.1 KB)
-- 1825: From CLAUDE.md (6.4 KB)
+- 1466: Draw lab (`packages/drawlab/`, a hidden test bench) (4.1 KB)
+- 1506: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1557: A free head (v280 to v282) (3.8 KB)
+- 1594: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.1 KB)
+- 1830: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1466,7 +1466,7 @@ builds and the tests are its `README.md`.
 ## Draw lab (`packages/drawlab/`, a hidden test bench)
 
 *Draw lab* (kick *Measuring*, `list: "hidden"`: opened by `#drawlab`, `HOST.go('drawlab')`, the Stories screen in
-developer mode or the bench; `needs` 299, no `order`; step 4 of `docs/plan-2026-12-06.md`, slice P1-2, 6 December 2026):
+developer mode or the bench; `needs` 305 since step 10, no `order`; step 4 of `docs/plan-2026-12-06.md`, slice P1-2, 6 December 2026):
 one scene for each kind of drawing, each with a ladder of counts, measured on the headset by the plan
 `bench/plans/drawlab.json` (about 17 minutes, one job, by hand only: `node tools/bench/bench.mjs run
 bench/plans/drawlab.json`; written from the ladders by `src/plan.mjs`, `--check`). Its numbers are meant for the shared drawing parts' defaults (step 10) and the drawing rules
@@ -1492,6 +1492,11 @@ bench/plans/drawlab.json`; written from the ladders by `src/plan.mjs`, `--check`
   control `ready` (never on a pane or in the shared state) has its one option `yes` only while the scene draws what is
   asked (pictures all on the card, models in): the plan sets it before each picture-point measure, so a measure of
   stand-in discs shows as a failed step. Hidden objects skip three.js's matrix walk (`LAB.lean`).
+- Step 10 (slice P1-6, 7 December 2026): the balls, the three molecule scenes and the labels' one draw draw through the
+  engine's shared drawing parts (`BALLD`, `MOLC`, `LABELD`; the seeded maths and load slices through `MATHS` and
+  `SLICE`: `tools/engine/SPEC.md`, "The drawing parts"), the lab's own drawing kept beside them behind the bench switch
+  `drawlab.parts` (1, the parts, by default) and measured against them by `bench/plans/drawlab-ab.json` (one job, about
+  10 minutes, by hand only; `src/README.md`, "Drawn through the shared parts (step 10)"). No other story takes the parts yet.
 - `node tools/packages/check.mjs packages/drawlab --load` fails at the shell's `HOST.openPicker` (`focus` of null): the
   check's index holds only the hidden package, so its Stories screen has no card; a hidden copy of hello fails the same
   way and a copy of drawlab on the Experiments set passes (6 December 2026). A copy of `check.mjs` whose hidden branch

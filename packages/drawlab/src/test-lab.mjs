@@ -11,7 +11,8 @@
 // - the plan, bench/plans/drawlab.json (src/plan.mjs writes it; its --check says whether it is current): every ctl step a
 //   scene's own key and value as the scene on show at that step has them (the scene control's and the ready check's too),
 //   every rung of every ladder measured at least once from the fixed view, a ready check before every picture-point
-//   measure, the empty lab first, the heaviest balls last, at most 20 pictures, one open, its measures named once each,
+//   measure, the empty lab first, the heaviest balls last, cut before its opens into jobs of at most 200 steps and 20
+//   pictures, its measures named once each,
 //   nothing but the bench's own steps.
 // usage: node packages/drawlab/src/test-lab.mjs   (exits 1 on a failure; a few seconds)
 import fs from 'fs';
@@ -122,7 +123,10 @@ PIC_LAB.rungs.forEach((pages, r) => {
   const CMDS = new Set(['report', 'open', 'explore', 'view', 'ctl', 'measure', 'pic', 'wait']);
   ok(plan.v === 1 && plan.need === 'xr' && plan.limit <= 1800, 'the plan: v 1, a headset session, its limit 30 minutes at most');
   ok(S.every(s => CMDS.has(s.cmd)), 'the plan: only the bench\'s own steps it needs');
-  ok(S.filter(s => s.cmd === 'open').length === 1 && S.filter(s => s.cmd === 'pic').length <= 20, `the plan: one open, ${S.filter(s => s.cmd === 'pic').length} pictures (20 at most)`);
+  // (three jobs since 7 December 2026: the relay takes at most 200 steps a job, and bench.mjs run cuts a plan only before an
+  // open, so each part begins with its own open and holds at most 200 steps and 20 pictures: src/README.md)
+  const parts = [[]]; for (const s of S) { const P = parts[parts.length - 1]; if (s.cmd === 'open' && P.some(x => x.cmd === 'open')) parts.push([]); parts[parts.length - 1].push(s); }
+  ok(S.findIndex(s => s.cmd === 'open') <= 1 && parts.every(P => P.length <= 200 && P.filter(s => s.cmd === 'pic').length <= 20), `the plan: ${parts.length} parts each from an open, ${parts.map(P => P.length).join(', ')} steps (200 at most a job), ${S.filter(s => s.cmd === 'pic').length} pictures (20 at most a job)`);
   const names = S.filter(s => s.cmd === 'measure').map(s => s.name);
   ok(new Set(names).size === names.length, `the plan: its ${names.length} measures each named once`);
   let scene = 'balls', view = 'fixed', explored = false;

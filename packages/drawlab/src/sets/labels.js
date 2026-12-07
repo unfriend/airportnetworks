@@ -5,7 +5,7 @@
 // scene (LBL_LAB.H), turned to the eye. The engine's per-label work in a frame (placeLabelXR: placing and sizing each
 // label in script) is not done here: these labels stand still, so the numbers are the drawing's alone.
 // Since step 10 the one draw is the shared part LABELD (the same pictures, sent a label at a time onto its atlas pages of
-// 2,048 x 1,024 within the build budget), unless the bench's switch drawlab.parts is 0 (LAB.parts): then the lab's own
+// 2,048 x 2,048 within the build budget), unless the bench's switch drawlab.parts is 0 (LAB.parts): then the lab's own
 // batch (one atlas of 2,048 x 2,048 sent whole), as measured on 7 December 2026. The sprites are the engine's way either way.
 const LBL_LAB = (() => {
   const N = LAB.top('labels'), H = 0.05, CW = 256, CH = 64, COLS = 2048 / CW, PX = 34, HP = 56, PAD = 16;
@@ -119,7 +119,7 @@ void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); mv.xy += aCorner 
         if (way === 0) return `${fmt(n)} labels, each a sprite with its own picture: ${fmt(n)} draws an eye (and the dots' 1), ${fmt(n)} textures, ${fmt(2 * n)} triangles; ${LAB.MB(px * 4 * 4 / 3)} of pictures.`;
         if (!LAB.parts()) return `${fmt(n)} labels as quads of one mesh from one shared picture: 1 draw an eye (and the dots' 1), 1 texture of 2,048 x 2,048, ${fmt(2 * n)} triangles; ${LAB.MB(2048 * 2048 * 4 * 4 / 3)} of picture. Drawn by the lab's own code.`;
         const s = part.stats();
-        return `${fmt(n)} labels as quads from atlas pages of 2,048 x 1,024: ${n ? s.draws : 0} draw${n && s.draws === 1 ? '' : 's'} an eye (and the dots' 1), ${fmt(s.pages)} page${s.pages === 1 ? '' : 's'}, ${fmt(2 * n)} triangles; ${LAB.MB(s.bytes)} of pages. Drawn by the shared part (LABELD).`;
+        return `${fmt(n)} labels as quads from atlas pages of 2,048 x 2,048: ${n ? s.draws : 0} draw${n && s.draws === 1 ? '' : 's'} an eye (and the dots' 1), ${fmt(s.pages)} page${s.pages === 1 ? '' : 's'}, ${fmt(2 * n)} triangles; ${LAB.MB(s.bytes)} of pages. Drawn by the shared part (LABELD).`;
       },
       note: () => '',
     }),

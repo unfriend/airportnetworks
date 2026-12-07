@@ -127,7 +127,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `bench.js` - the headset bench (`HOST.bench`, v232): bench mode (developer mode, `#dev=on&bench=on`) takes jobs from the
   relay's `--bench` and runs them (open, seek, explore, measure with perfrun's recorder, pretend rays, the eye's picture,
   borrowed settings, probes); loaded on demand (`HOST.mods`). Its line in a headset is drawn by `shared.js`
-  (`drawBench`). `bench/probes/<name>.js` (picks, scene, loads; datanet, slice N2: the studio's data network loaded, a node picked and selected by the pretend hand; takes, v304: a synthetic take's cost and place, `bench/takes/walk.json`) and `bench/plans/<name>.json` (quick, dev, picking, near, after: the short run a new shell posts, step 1c; by hand only: rooms, v293, crowd, v296, drawlab, the draw lab's ladders, datanet, slice N2: the studio's test scene `datanet` from the relay at the fixed and near views, and takes, v304, the takes probe in hello and lbi) are
+  (`drawBench`). `bench/probes/<name>.js` (picks, scene, loads; datanet, slice N2: the studio's data network loaded, a node picked and selected by the pretend hand; takes, v304: a synthetic take's cost and place, `bench/takes/walk.json`) and `bench/plans/<name>.json` (quick, dev, picking, near, after: the short run a new shell posts, step 1c; by hand only: rooms, v293, crowd, v296, drawlab, the draw lab's ladders, datanet, slice N2: the studio's test scene `datanet` from the relay at the fixed and near views, and takes, v304, the takes probe in hello and lbi; drawlab-ab, step 10: the draw lab's A/B of the shared drawing parts) are
   served by the site, never cached (`sw.js`), the relay's `APP_DIRS`/`APP_DEEP`. `relay/bench.mjs` - its jobs' store and
   checks (beside the notes, `.notes/.bench/`). `tools/bench/` - `SPEC.md` (the design), `bench.mjs` (the cloud's tool:
   status, send, run, whole, jobs, show, pic, devshot, cancel), `whole-step.js` (the whole-story run's script step,
@@ -283,7 +283,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   and fast-simplification in a venv outside the repository; mmCIF files cached in `~/molcache`) reads a story's
   `models.json` and writes `<name>.mol` (a Gaussian surface with baked ambient occlusion, a cartoon, the balls' residue
   table; three levels of detail each) and `index.json`; `--check` says whether they are current. The engine's parts
-  in `tools/engine/e2_scene.js` (`MOLS molLoad molParse molMaterial molMesh molInstanced`) load and draw them;
+  in `tools/engine/e2_scene.js` (`MOLS molLoad molParse molMaterial molMesh molInstanced`) load and draw them, and
+  `molCoarse` and `MOLC` (step 10) draw a crowd of them at three distances from the files' `coarse` lists;
   `view.html` (not part of the app) shows a model's looks and levels; `test/models.json` four test entries.
 - `tools/nets/` - networks as data (`SPEC.md`; the engine's parts `NETK` in `tools/engine/e1_head.js`, `DRAW` and
   `NETD` in `e2_scene.js`): `netk.mjs` (NETK for Node, the part's own text), `pack.mjs` (a wwiznet folder to a `.bin`
@@ -315,7 +316,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   states and hears; the lists `HOOKS`, `STATED`, `TODO`, `OWN`; `--check`, run by `all.mjs --check`), `groups.mjs` (slice P1-3: the part groups a story's
   engine file names as `//#use @xr`, `-name` dropping one, resolved by the story build into plain `//#use` lines; the
   default engine files of `defaults/`, today `e5_xr.js`, for a story without its own; the duplicate-name check; run alone
-  it lists the groups and who names each, `@xr` a group's lines), `test-groups.mjs` (its test), `defaults/` (the default
+  it lists the groups and who names each, `@xr` a group's lines), `test-groups.mjs` (its test), `test-draw.mjs` (step 10,
+  slice P1-6: the shared drawing parts' test, `MATHS` and `SLICE` in `e1_head.js`, `molCoarse`, `BALLD`, `MOLC` and
+  `LABELD` in `e2_scene.js`, in Node and a headless page; `SPEC.md`, "The drawing parts"), `defaults/` (the default
   engine files and a `README.md`), `progdiff.mjs` (slice S1: two checkouts' whole programs
   of a story, comments and spacing aside, a line diff) and three before/after
   comparisons for refactors, `same.mjs`, `xrsame.mjs`, `panelsame.mjs` (`docs/agents/testing.md`); see
@@ -372,9 +375,10 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `docs/plan-2026-12-06.md`): `story.json`, `main.js` (built), `README.md`, `data/page.ktx2` (the picture page, generated),
   `src/` (`build.mjs`, which reads ppicell's `structs.js`, `balls.js`, `crowd.js` and `models/index.json`; `engine/`;
   `sets/` (`lab.js`, the shared tables and shaders, and a file a kind: `balls`, `mols`, `labels`, `meshes`, `lines`,
-  `points`, `pics`); `page.mjs`, the page's seeded generator (`--check`); `plan.mjs`, the plan's generator (`--check`);
-  `test-lab.mjs`; `README.md`, `SPEC.md`); its plan `bench/plans/drawlab.json` (by hand only); `docs/agents/stories.md`,
-  "Draw lab".
+  `points`, `pics`); `page.mjs`, the page's seeded generator (`--check`); `plan.mjs`, the plans' generator (`--check`);
+  `test-lab.mjs`; `README.md`, `SPEC.md`); its plans `bench/plans/drawlab.json` and, since step 10, `drawlab-ab.json`
+  (the shared drawing parts against its own drawing on the switch `drawlab.parts`; both by hand only);
+  `docs/agents/stories.md`, "Draw lab".
 - `packages/exposome/` - *Invisible threads*, the chemical exposome (v212, on the Experiments set): `story.json`, `main.js`
   (built), `minis.js`, `icon.png`, `audio/`, `data/` (derived numbers, `targets.bin`, `ppi.bin`, `diseases.bin`,
   `names.json`), `README.md`, and `src/` its sources (`build.mjs`, `c-cut.mjs`, `engine/`, `sets/`, the data generator

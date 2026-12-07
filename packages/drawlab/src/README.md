@@ -10,8 +10,10 @@ node packages/drawlab/src/build.mjs          # writes packages/drawlab/main.js (
 node tools/packages/scan.mjs                 # then the index
 node packages/drawlab/src/test-lab.mjs       # the ladders, the layouts and the bench's plan checked (node only, a few seconds)
 node packages/drawlab/src/page.mjs --check   # the picture page is what its generator makes (about 35 s)
-node packages/drawlab/src/plan.mjs           # writes the bench's plan from the ladders (--check: is it current?)
-node tools/bench/bench.mjs run bench/plans/drawlab.json   # the plan on the headset (three jobs, about 19 minutes; by hand only)
+node packages/drawlab/src/plan.mjs           # writes the bench's two plans from the ladders (--check: are they current?)
+node tools/bench/bench.mjs run bench/plans/drawlab.json      # the plan on the headset (three jobs, about 19 minutes; by hand only)
+node tools/bench/bench.mjs run bench/plans/drawlab-ab.json   # the shared parts against the lab's own (one job, about 10 minutes; by hand only)
+node tools/engine/test-draw.mjs              # the shared drawing parts drawlab takes (node and a page, about a minute)
 ```
 
 ## The files
@@ -21,20 +23,23 @@ node tools/bench/bench.mjs run bench/plans/drawlab.json   # the plan on the head
   the impostor material, the points' scale) and `crowd.js` up to its set (`CROWD`: the five kinds, their shares and
   colours); and the five crowd models' titles, credits and radii from `packages/ppicell/models/index.json` (`MOL_INFO`).
 - `page.mjs`: the picture page's generator (below); `data/page.ktx2` is its output, committed.
-- `plan.mjs`: the bench's plan's generator (below); `bench/plans/drawlab.json` is its output, committed (`--check`).
+- `plan.mjs`: the bench's plans' generator (below); `bench/plans/drawlab.json` and `bench/plans/drawlab-ab.json` are its
+  output, committed (`--check`). It runs `lab.js` in node after the engine's `MATHS` and `SLICE` (read from
+  `tools/engine/e1_head.js` with `parts.mjs`), as the build pastes them.
 - `sets/lab.js`: `LAB`, what the sets share: the ladders (`LADDER`, `MID`: the middle rung), each scene's controls
   (`WAYS`, `ctls`, `params`, `explore`), the seeded layouts (`spread`: a jittered grid in a seeded order, any prefix spread
   over the ball; `net`: a made-up network's layout; `NET`: its 100,000 nodes), an indexed icosphere, the chip's limits
   and formats (`caps`), the KTX2 reader in a worker (`reader`), the shaders the network parts draw with (as `NETD` on the
   nets branch draws them: `DOT_V`, `DISC_F`, `GLOW_F`, `PIC_V`, `PIC_F`, `LINE_V`, `LINE_F`, `RIB_V`, `RIB_F`), a lit
-  material for solids, the bench's ball (`extent`, below) and `lean` (below). Step 10 of `docs/plan-2026-12-06.md` moves
-  what the numbers keep into `tools/engine/`.
+  material for solids, the bench's ball (`extent`, below), `lean` (below) and `parts()` (the switch, "Switches for the
+  bench"). Its seeded random numbers, shuffle, colours and slices are the engine's `MATHS` and `SLICE` since step 10.
 - `sets/balls.js`, `mols.js` (three sets: `molfar`, `molmid`, `molnear`), `labels.js`, `meshes.js`, `lines.js`,
   `points.js`, `pics.js`: the nine scenes. Each builds its data in its `prep`, a slice a load step (25 ms, one budget
   for all a step does: about 26 ms at most headless, the engine's shader slices aside), so no step runs long; a rung
   only changes what is drawn of buffers built once at the top rung (an instance count, a draw range, which objects are
   visible), so climbing a ladder sends nothing to the graphics card but what a rung first shows.
-- `engine/`: the template's, with one tab (`e4_explore.js`, `e6_panels.js`: HTML and headset twins), an 8-second story
+- `engine/`: the template's, its `//#use` lines taking the shared drawing parts (`e1_head.js`: `MATHS SLICE`;
+  `e2_scene.js`: `molCoarse BALLD MOLC LABELD` after the molecule parts), with one tab (`e4_explore.js`, `e6_panels.js`: HTML and headset twins), an 8-second story
   (`e3_story.js`) and the scene's size in a headset (`e5_xr.js`, `xrSize`).
 - `test-lab.mjs`: the tables, layouts and plan, built by the story's own code in node (its header says what it checks).
 
@@ -111,6 +116,42 @@ lab's own frame, so a ladder's slope and its baseline come apart.
   taken from are all held to the cell's edge, have no steps, and read level 0 of the 4,096 x 2,048 page (one pixel a
   corner). *One level a point* (`LAB_EXACT`) names the level in the shader instead, from the point's size, so the cost of
   that comes apart (`textureLod`; a chip without it draws the network parts' way, and the bench's ready check fails).
+
+## Drawn through the shared parts (step 10)
+
+Since step 10 of `docs/plan-2026-12-06.md` (7 December 2026, `story.json` `needs` 305: the shell whose `engine.js` has
+the parts) three scenes draw through the engine's shared drawing parts (`tools/engine/SPEC.md`, "The drawing parts";
+`tools/packages/DRAWING.md`, "Shared drawing parts"), and keep their own drawing beside it for the A/B:
+
+| Scene | Through the parts | The lab's own (the switch at 0) |
+| --- | --- | --- |
+| Balls | one `BALLD` over the same arrays (`D.ball`, `D.col`), all three ways built at the load; the way and count set on a change | `BALLS.mat` impostors, the lab's instanced icospheres |
+| Molecules far, middle, near | one `MOLC` a scene (`MOL_LAB.crowd`), its levels forced (far: every molecule far; middle; near), its budgets wide open so a rung draws all it asks; its coarse balls ppicell's (`PPI_STRUCTS`), tinted as the lab's; built in slices (`SLICE`, the set's `idle` and `finish`) | the lab's impostors and `molInstanced` meshes |
+| Labels, one draw | one `LABELD` of the 200 labels' own canvases, painted and sent a slice at a time; `ready()` once all are on the card | the lab's 2,048 x 2,048 atlas and its quads |
+
+The sprites, meshes, lines, points and picture points draw as before. The panel's line ends with which draws (*Drawn by
+the shared part (BALLD).*, *(MOLC, far)*, *(LABELD)*, or *Drawn by the lab's own code.*). Not moved, because the parts draw them differently by design:
+the near molecules' fade (MOLC's 0.3 s dither cross-fade is off here, `fade: 0`: every rung is one level) and the
+spheres' light (BALLD shades its icospheres as impostors are shaded; the lab's are lit by its own `LIT` material).
+
+**Switches for the bench.** `drawlab.parts` (`LAB.parts()`, read every frame through `HOST.bench.ab('drawlab.parts', 1)`):
+1, the default, draws through the parts; 0 through the lab's own code. Off the bench (no `HOST.bench.ab`) it is 1. The
+`ab` step (`tools/bench/SPEC.md`) flips it between stretches; both ways' objects are built at the load and stay on the
+card, so a flip only shows one and hides the other (and the step's settle waits past the first frame).
+
+**The A/B plan**, `bench/plans/drawlab-ab.json` (written by `plan.mjs`; one job of 82 steps, 11 A/B steps, 4 pictures;
+about 10 minutes estimated, untested on the Quest): one `ab` step (a 0, b 1, ABBA, 6 s a stretch, 2 s to settle) at
+each rung that set a part's default: balls impostors 200k, 20-triangle spheres 30k, 80-triangle 10k, impostors 100k near
+and inside; far molecules 20k, middle 3k, near 100 and near 100 near; labels in one draw 200 and 200 near, each after the
+ready check. By hand only: `node tools/bench/bench.mjs run bench/plans/drawlab-ab.json`.
+
+**Like with like** (headless, `node tools/engine/shot.mjs drawlab <set> --no-info`, the parts against the lab's own
+before the move, 7 December 2026): sprites, meshes, lines, points, picture points and the middle and near molecules 0
+pixels apart; impostors (30k) 27,687 pixels and far molecules 8,976, at most 1 of 255 apart (the colour bytes); labels in
+one draw 7.45 % of pixels at 200 (the page's mip levels at the letters' edges; the lab's own atlas differs from the
+sprites as much); the spheres of 20 and 80 triangles 28 and 19 % (the light, above). In a page the parts draw what the
+lab drew: balls 200k impostors 2 calls and 201,800 points, molecules far 20k 2 calls and 237,610 points, middle 3k 6
+calls and 1,004,512 triangles, near 100 6 calls and 193,964 triangles, labels 200 3 calls.
 
 ## The picture page
 

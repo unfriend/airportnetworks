@@ -291,10 +291,26 @@ step 10; `hj4g`, step 114). The comparisons the ladders were made for, and what 
 Also only the headset can show: whether WebGL 2 paths run, whether molecule crowds change level without popping, and
 whether batched labels stay legible and do not stall on their first draw (`docs/details-to-agree-2026-12-06.md:445`).
 
-## Coming: shared drawing parts
+## Shared drawing parts
 
-- **Step 3** (the network parts, on the branch `nets`, out with step 7's release): a budget object `DRAW` that a
-  story may change (points, pictures, links drawn, draws an eye), links kept within a budget, and a pick grid for
-  100,000 points.
-- **Step 10**: balls in one draw, molecule crowds at three distances, label batches, build slices, the kit's maths and
-  a coarse ball list in `.mol` files, with drawlab's numbers as their defaults.
+The numbers above are the defaults of the engine's shared parts (`tools/engine/`, step 10 of
+`docs/plan-2026-12-06.md`, 7 December 2026). A story takes a part with a `//#use` line in its `src/engine/` file
+(`tools/packages/AUTHORING.md`, "Drawing many things"); each part's API is in the comment above it, and in
+`tools/engine/SPEC.md`, "The drawing parts". A part fills its numbers into `DRAW` where `DRAW` has none, so a story may
+set its own first, and each part's `over()` names what is past them. Nothing refuses a count: the numbers are advice.
+
+| Part (file) | What it draws | Its numbers in `DRAW` (default) | Source of the default |
+| --- | --- | --- | --- |
+| `DRAW` (`e2_scene.js`) | the budget object | `points` 100,000, `pictures` 100,000, `links` 20,000, `linksMax` 60,000, `sel` 4,000, `draws` 20 | step 3's (the owner's links, 6 December 2026; the rest guesses; draws: drawlab's 100 meshes, 108 draws an eye) |
+| `BALLD` (`e2_scene.js`) | many balls in one draw: impostors (a point shaded as a lit sphere with true depth) or indexed icospheres of 20 or 80 triangles; a dither fade, a pick through a grid built only after a move | `balls` 200,000, `ballsNear` 100,000, `spheres20` 30,000, `spheres80` 10,000 | drawlab's top rungs held 120 Hz (`8lol`, steps 15 to 52; `hj4g`, 118 and 120) |
+| `MOLC` (`e2_scene.js`) | molecule crowds at three distances: far as coarse balls through `BALLD`, middle as level-2 surfaces copied by the card, near as full surfaces; a level by size on screen with a margin, budgets that raise the thresholds, a 0.3 s dither cross-fade | `molFar` 20,000, `molMid` 3,000, `molNear` 100 (molecules), `molTris` 1,000,000 (middle and near together) | drawlab's far, middle and near top rungs (`8lol`, steps 72, 86, 98) |
+| `molCoarse` (`e2_scene.js`) | a model's coarse balls (6 to 25 a molecule), the file's own list (`tools/mol/build.py` writes `coarse`) or fitted once at load | none | the fit of ppicell's `gen_structs.py` |
+| `LABELD` (`e2_scene.js`) | labels in one draw a page: the engine's label sprite's look, each label's picture sent alone into a 2,048 x 2,048 page (rows of 64 px), a slice at a time, the page's mip levels made on the card | `labelSprites` 20 (past this many on show, batch), `labelsBatch` 200 | sprites held 20 and missed 50; one batch held 200, near too (`8lol`, steps 119 to 145) |
+| `SLICE` (`e1_head.js`) | not a drawing: a large set built across frames within the build budget (`step`, `idle`, `show`, `finish`) | none (`idleMs` 3, `showMs` 4) | the sets' own hand-written slices (ovary, pet, micro, nmd) |
+| `MATHS` (`e1_head.js`) | not a drawing: the kit's seeded random numbers, golden-angle sphere, disc and ball, Shoemake's turn, eases, colour mixes and ramps without a new array | none | the copies in 16 files (`tools/engine/test-draw.mjs` checks the same numbers) |
+
+drawlab draws its balls, molecule and labels scenes through these parts or through its own code behind the bench switch
+`drawlab.parts` (1, the default: the parts), and `bench/plans/drawlab-ab.json` measures the two against each other
+(`packages/drawlab/src/SPEC.md`). Not yet measured on a headset: the parts' own frame times, `LABELD`'s mip levels made
+on the card, `MOLC`'s cross-fade (whether a level change pops), and whether batched labels stay legible. No other story
+draws through them yet: a story takes them when it is next rebuilt for its own reasons.

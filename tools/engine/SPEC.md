@@ -1,9 +1,10 @@
-# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, and the set harness
+# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, the set harness and the drawing parts
 
 Three specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
 plan; from here to "The shell's side"), the story build's part groups (`//#use @xr`, `-name`), default engine files and
-duplicate-name check (slice P1-3; "Groups, defaults and the duplicate-name check"), and the set harness that draws one
-set of any built story by itself (slice P1-4; the last section, "The set harness").
+duplicate-name check (slice P1-3; "Groups, defaults and the duplicate-name check"), the set harness that draws one
+set of any built story by itself (slice P1-4; "The set harness"), and the drawing parts (slice P1-6, step 10; the last
+section, "The drawing parts").
 
 The owner, 18 and 19 November 2026: the stories stay as they are in git; "a copy button to copy them to the relay and
 then edit in case this is wanted"; what is edited is "rearranging and timing etc, no logic"; captions may be edited, the
@@ -407,3 +408,44 @@ Software graphics draw the same pixels for the same program, scene and size, so 
 Stories without a harness, drawn without an error: hello, cellstress (cell), exposome (cloud, ppi: its `prep` reads the
 data files), ppicell (cell; walls and lens after the cell), crowds (its crowd builds in `update` over many frames: 3
 frames show its frame only; `--sim 5` shows it, 99,836 points). Not drawn: airports, proteins, spatial (`AM`, `CM`, above).
+
+## The drawing parts (slice P1-6, step 10, 7 December 2026)
+
+Engine parts a story takes with `//#use` (opt-in: no story but drawlab takes them yet; `tools/packages/DRAWING.md`,
+"Shared drawing parts", has what each draws and where its numbers come from; `tools/packages/AUTHORING.md`, section 3,
+how an author uses them). The full argument lists are in the comment above each part; this is the shape. Every part
+reads story globals only with `typeof` (`GL`, `XR`, `DRAW`, `K`, `labelPaint` ...), so the studio could take it too,
+makes nothing new in a frame, and never calls `getWorld*` on a camera (it reads `camera.matrixWorld`).
+
+**Where.** `MATHS` and `SLICE` are in `e1_head.js`, after `d_smooth_clamp`: the sets are pasted inside e1_head
+(`//@@SETS@@`), before e2_scene's parts are declared, and a set file that makes its tables as it loads calls them there
+(a `const` of e2_scene would not exist yet). `molCoarse`, `BALLD`, `MOLC` and `LABELD` are in `e2_scene.js` (after the
+molecule parts; `LABELD` before `DRAW`). `MOLC` needs `BALLD`, `MOLS`, `molParse`, `molMaterial` and `molCoarse`.
+
+**Budgets.** `BALLD`, `MOLC` and `LABELD` each keep a `DEF` of their numbers and fill them into `DRAW` where `DRAW` has
+none (so a story sets its own first); `make(..., { budget })` overrides any field for one object; `over()` returns what
+is past the budget as text (empty when nothing is). Nothing refuses a count, except `MOLC`'s levels, which take no more
+molecules (and no more triangles past `molTris`) than their numbers and raise their thresholds instead.
+
+| Part | Call | Returns |
+| --- | --- | --- |
+| `MATHS` | an object of functions | `GA`, `rng(seed)` (the kit's mulberry32), `hash(a, b, c)`, `hashSin(a, b, kx, ky)`, `shuffle(a, r)`, `sphere(i, n, out)`, `spherePts(n, rad, out)`, `disc(i, n, out)`, `ball(i, n, out)`, `quat(r, out)` (Shoemake), `smooth`, `smoother`, `ease.{in,out,inOut}`, `rampAt(t0, t1, f)`, `mix3(a, b, t, out)`, `ramp(stops, t, out)`, `hsl(h, s, l, out)`: each the same numbers as the copies it replaces |
+| `SLICE` | `SLICE.job(pieces, { idleMs 3, showMs 4, done })`; a piece is `f(ms) -> true when done`, a generator (or `{ gen, done(v) }`), or `{ n, each(i), every 256 }` | `{ step(ms), idle(dt, ms), show(dt), finish(), early(ms), done(), progress(), hook(set) }`; `finish()` gives the same result as any number of slices |
+| `molCoarse` | `molCoarse(m, k)` (a loaded MOLS model) | `[[x, y, z, r], ...]` in angstroms about the model's middle: the file's `coarse` list, else fitted once (k-means, 6 to 25 balls) and kept on the model |
+| `BALLD` | `BALLD.make({ n, count, way: 'imp' \| 'ico20' \| 'ico80', ball, col, color, set, renderer, budget, name, order })` | `{ group, ball, col, set(i, x, y, z, r), color(i, r, g, b), show(i, a), moved(first, count), tinted(first, count), count(k), way(w), pick(origin, dir) -> { i, t }, stats(), over(near), objects(), dispose() }`; the colour's alpha byte shows (255), hides (0) or dithers a fade |
+| `MOLC` | `MOLC.make(set, { kinds: [{ name, c, balls }], n, kind, pos, quat, scale, px [110, 14], fade 0.3, slice 2048, budget, renderer })` | `{ group, prep(ms), update(now, camera), settle(camera), count(k), moved(), level(i), stats(), over(), balls, meshes(), dispose() }`; far through one `BALLD`, middle and near one instanced draw a kind |
+| `LABELD` | `LABELD.make({ n, h 0.05, near 0, page [2048, 2048], order 10, depthTest false, renderer, set, budget, name, showMs 4 })` | `{ group, add(pic, x, y, z, a) -> i, text(i, pic), move(i, x, y, z), alpha(i, a), height(h), prep(ms), idle(dt, ms), show(dt), finish(), pending(), count(), stats(), over(), objects(), dispose() }`; also `LABELD.paint(cv, words)`, `LABELD.DEF` |
+| `DRAW` | the budget object (step 3) | the fields above plus `points`, `pictures`, `links`, `linksMax`, `sel`, `draws` |
+
+**LABELD's pages.** A page is a `DataTexture` made empty on the card (no pixels sent) when its first label needs it;
+each label is painted on its own canvas and sent alone (`copyTextureToTexture`, its own rectangle, about 60 KB for a few
+words, x a multiple of 16), a slice at a time within the build budget; the page's mip levels are made on the card once a
+slice per changed page. One draw a page with a label on show (a page with none on show is hidden). A label waits hidden
+until painted; `text(i, pic)` paints it again in its own place when it fits, else in a new one.
+
+**Tests.** `node tools/engine/test-draw.mjs` (`--no-browser`; `--pics <dir>` saves its pictures): MATHS against the copies
+it replaces, SLICE's slices against `finish()`, molCoarse against the `.mol` lists `tools/mol/build.py` wrote, then in a
+page BALLD, MOLC and LABELD (draws, budgets, levels and the cross-fade, a seek, a pick, uploads in slices, no whole page
+sent, LABELD's pixels against the sprites it replaces: under 10 % of pixels differ by more than 16 far off, where the
+page's mip levels average differently from a sprite's own, under 1 % close). drawlab's own
+`src/test-lab.mjs` runs its sets through the parts.
