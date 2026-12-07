@@ -56,13 +56,14 @@ export function reaches(table, file) {
   for (const [k, U] of Object.entries(table)) if (U.some(u => u.rel === f)) out.add(k);
   return [...out].sort();
 }
-// the places a build (or a module of its own it imports, './<name>.mjs') names another story's file by hand: a path
-// packages/<key>/ or path.join's 'packages', '<key>' outside comments, the key not its own: [{ key, file, line, text }]
+// the places a build (or a module of its own it names, './<name>.mjs' or '<name>.mjs' beside it) names another story's file
+// by hand: a path packages/<key>/ or path.join's 'packages', '<key>' outside comments, the key not its own:
+// [{ key, file, line, text }]
 export function handReads(root = ROOT) {
   const bad = [];
   for (const b of storyBuilds(root)) {
     const src = path.dirname(b.build), files = [b.build];
-    for (const m of fs.readFileSync(b.build, 'utf8').matchAll(/['"]\.\/([\w.-]+\.mjs)['"]/g)) if (fs.existsSync(path.join(src, m[1]))) files.push(path.join(src, m[1]));
+    for (const m of fs.readFileSync(b.build, 'utf8').matchAll(/['"](?:\.\/)?([\w.-]+\.mjs)['"]/g)) { const f = path.join(src, m[1]); if (f !== b.build && fs.existsSync(f) && !files.includes(f)) files.push(f); }
     for (const f of files) {
       fs.readFileSync(f, 'utf8').split('\n').forEach((raw, i) => {
         const line = norm(raw);

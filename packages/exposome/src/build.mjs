@@ -33,8 +33,8 @@ while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {
   if (ri >= 0 || up === root) fail('No tools/engine/story.mjs found: build inside the app\'s folder (or give it with --root <dir>).');
   root = up;
 }
-const { build, use } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);
+const { build, use, useFile } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);
 // (the cut first, as text of the build's own; then the sets, each helper's Node export gone: in the story it is a plain
 // constant inside the closure)
-const cut = (await import(pathToFileURL(path.join(here, 'c-cut.mjs')).href)).cuts(use);
+const cut = (await import(pathToFileURL(path.join(here, 'c-cut.mjs')).href)).cuts(use, useFile);
 build({ src: here, sets: [{ text: cut }, ...SET_FILES], engine: ENGINE, args });
