@@ -141,6 +141,7 @@ own ("MOLC's middle level and the discard" below).
 | 5.2 layers, mostly skins: 8.33 ms | the exposome's inside view: skins cost far less a pixel than lines | derived (counted headless), measured | `docs/agents/stories.md:1595` |
 | 2 | crowds counts a pixel that writes its own depth (`gl_FragDepth`) as two flat ones (no early depth test) | guess | `packages/crowds/src/README.md:227` |
 | 2.7 ms a frame: 8.35 against 11.03 ms, 0.25 against 7 missed a second | 3,000 molecules at the middle level (1,005 k triangles, the same 8 calls an eye and script time), drawn by `molMaterial`'s program, against the same with a `discard` never taken (and a fade byte a copy) | measured | `20261207-053757-7fas`, step 53 |
+| none shown: 8.33 against 8.35 ms, 0 against 0.25 missed a second | the same 3,000 after the fix (`MOLC` drawing them with `molMaterial`'s program, v310) | measured | `20261207-081758-2n27`, step 11 |
 
 ## Labels
 
@@ -409,10 +410,11 @@ at rest every draw is the very WebGL program of `molInstanced`'s copies with the
 empty and hidden; while hundreds fade, the dithered copies hold exactly the surfaces whose byte is under 255 and draw after
 every whole copy; once nothing fades, no dithered draw is left.
 
-**To judge it on the headset**: `node tools/bench/bench.mjs run bench/plans/molc-ab.json` (by hand only; one job of 47
-steps, about 5 minutes, not yet run): the middle 3k A/B again (expected: no difference), the middle 1k, far 20k and near
-100 as controls, and the mixed crowd of 20,000 measured at the fixed view and near against 7fas's 14.78 and 11.15 ms
-(steps 101 and 105; there the dithered program drew every middle and near molecule). The fix is in `engine.js`: it reaches
+**Judged on the headset** (`bench/plans/molc-ab.json`, job `20261207-081758-2n27`, v310, 47 steps, about 4 minutes, by
+hand only): the middle 3k pair shows no difference (the lab's own 8.33 ms, 0 missed a second; `MOLC` 8.35 ms, 0.25; GPU
+busy 84.2 against 84.3 %), nor do the controls (middle 1k, far 20k, near 100). The mixed crowd of 20,000 drew 12.03 ms at
+the fixed view and 10.59 ms near, against 7fas's 14.78 and 11.15 ms (`docs/headset-runs-2026-12-07.md`, part 8). Whether
+the discard alone or the extra attribute and varying cost the most stays unmeasured apart: the fix removes all three. The fix is in `engine.js`: it reaches
 the headset with the release that carries it, not with an overlay of drawlab. Not changed and not measured: the far balls
 (`BALLD`'s impostors write their own depth, so they shade before their depth test on every side) draw in the order
 three.js gives them among the surfaces; whether drawing them last helps on the Quest is open.

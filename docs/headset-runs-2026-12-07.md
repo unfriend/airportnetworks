@@ -2,7 +2,7 @@
 
 What the Quest 3 on the bench measured on 7 December 2026, after the pages `docs/headset-runs-2026-12-06.md` and
 `docs/headset-runs-2026-12-03.md`: the first run of the draw lab (`drawlab`, step 4 of `docs/plan-2026-12-06.md`) on
-networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6) and the stories moved onto shared blocks (part 7). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
+networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) and `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`: the `## Measured`
 table and the VrApi table of each); none is estimated.
 
@@ -586,7 +586,7 @@ parts `BALLD`, `MOLC`, `LABELD`), job `20261207-053757-7fas` on networks-v308 (A
 
 Eleven pairs show no difference. `MOLC`'s middle level does: at 3,000 molecules, with the same 8 calls an eye, the same
 1,004,518 triangles and the same 1.1 ms of script on both sides, the shared part costs about 2.7 ms more a frame, so the
-cost is the GPU's. A fix is being built (v310, `bench/plans/molc-ab.json` to judge it); only drawlab uses `MOLC`.
+cost is the GPU's. v310 fixed it (part 8); only drawlab uses `MOLC`.
 
 ## 7. The stories moved onto shared blocks, played whole (networks-v308)
 
@@ -613,3 +613,42 @@ to `20261207-053808-nsn2` (AR, 120 Hz):
 Every story ran to explore mode and held 8.37 to 8.41 ms over the whole story, the range the every-story runs of 3
 December gave the same stories (`docs/headset-runs-2026-12-03.md`, 8.33 to 8.43 ms an opening): the move cost nothing the
 Quest shows. ppicell's one 142 ms frame is a single frame in 910 s (chapter 7's worst 5 s: 8.72 ms, 27 missed).
+
+## 8. `MOLC`'s middle level after its fix, and ppicell's repeating long frames (networks-v309 and v310)
+
+**`MOLC` after the fix** (v310: molecules shown whole drawn with `molMaterial`'s own program, only fading ones with the
+dithered copy; `tools/packages/DRAWING.md`, "MOLC's middle level and the discard"). `bench/plans/molc-ab.json`, job
+`20261207-081758-2n27` on networks-v310 (AR, 120 Hz, the fixed view unless named), 47 steps, 239 s, every step ok. Each
+pair is ABBA on the switch `drawlab.parts` (A 0 the lab's own, B 1 the shared parts):
+
+| pair | A (lab's own) | B (shared part) | on v308 (part 6), B |
+| --- | --- | --- | --- |
+| **molmid 3k** | 0 missed/s, 8.33 ms | **0.25, 8.35 ms** | 7, 11.03 ms |
+| molmid 1k | 0, 8.33 ms | 0.25, 8.35 ms | - |
+| molfar 20k | 0.25, 8.35 ms | 0.08, 8.34 ms | 0.25, 8.35 ms |
+| molnear 100 | 0.74, 8.38 ms | 0, 8.33 ms | 0, 8.33 ms |
+
+The 3k pair in full: GPU busy 84.2 against 84.3 %, script 1.11 against 1.14 ms, p95 9.25 against 9.34 ms, 8 calls an eye
+and 1,004.5 k triangles on both sides; the bench's verdict on every row is *no difference shown* (one B stretch held a
+single 17.4 ms frame). The mixed crowd of 20,000 (the shared parts only, a load past the budget on purpose): 12.03 ms
+(p95 15.04, 133 missed in 4 s) at the fixed view and 10.59 ms (p95 12.33, 14 missed) near, against 14.78 and 11.15 ms on
+v308, where the dithered program drew every middle and near molecule. Pictures 1 (the middle 3k) and 2 (the mixed 20k
+near) show the molecules shaded whole, as before.
+
+**ppicell played whole again** (job `20261207-074447-of9e`, networks-v309, ppicell's package unchanged since v308): 908 s
+played, 8.40 ms mean, 1.04 missed a second, GPU 71 %, the same as part 7's run (`20261207-053807-f1o6`: 8.40 ms, 1.01).
+Its longest frame repeats: both runs hold the same burst of long frames at the same story times, all in chapter 7 (532 to
+717 s) and at its end:
+
+| story time (5 s slice from) | v308 `f1o6` longest | v309 `of9e` longest |
+| --- | ---: | ---: |
+| 655 s | 141.6 ms | 141.9 ms |
+| 661 s | 125.3 ms | 124.7 ms |
+| 667 s | 83.2 ms | 82.7 ms |
+| 680 s | 99.7 ms | 92.3 ms |
+| 686 s | 75.3 ms | 77.4 ms |
+| 717 s (chapter 8 begins) | 84.3 ms | 83.9 ms |
+
+Elsewhere no frame passes 57 ms in either run. A burst that repeats to the millisecond at a story time is the story's own
+work at that moment, not the headset's noise; what it is, is being looked for.
+
