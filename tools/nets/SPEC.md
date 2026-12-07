@@ -4,15 +4,16 @@ The shared network parts and their tools (the owner, 6 December 2026: "for the r
 now, but can be more points in some cases up to 100k"; "3 in and out is perfectly fine / we only need this in specific
 places and i will let you know where and when"). The plan and its decisions: `docs/details-to-agree-2026-12-06.md`, "2,
 3 and 4. Networks in the studio, wwiznet in and out, 100,000 pictures" and "DRAW"; `docs/seven-questions-2026-12-06.md`,
-points 2 and 3. Slice N1 builds the parts and the tools only: no story and not the studio uses them yet (the studio's
-*Data network* item, its card and its room state are N2; the laptop's converter and upload row N3; wwiznet out where the
-owner names it N4).
+points 2 and 3. Slice N1 built the parts and the tools; slice N2 (December 2026) gave the studio its *Data network* item,
+its card and its room state (below, "In the studio"; `docs/agents/studio.md`, "Data networks"); the laptop's converter and
+upload row are N3; wwiznet out where the owner names it N4. No story takes the parts yet.
 
 ## The parts
 
 All three are parts of `tools/engine/` (`//#part`), so `engine.js` carries them (`node tools/engine/pack.mjs`) and a story
-or the studio takes them with a `//#use` line; none is named on any `//#use` line yet, and `tools/studio/taken.txt` does
-not list them (N2 adds them there). They go into existing parts files, so the engine's `API` does not change.
+or the studio takes them with a `//#use` line; the studio takes them through `tools/studio/taken.txt` (`e1_head NETK`,
+`e2_scene DRAW`, `e2_scene NETD`, slice N2), no story yet. They go into existing parts files, so the engine's `API` does
+not change.
 
 | Part | File | Holds | Why there |
 | --- | --- | --- | --- |
@@ -31,7 +32,9 @@ re }`, a loaded pack among them): `csr(n, e, m)`, `degree(G, i)`, `bfs(G, s, { m
 `components(G)`, `order(w, m)`, `keep(w, k, idx, m)` (links kept within a budget, for any story: the k strongest without
 sorting them all), `strongest(G, i, k, w)` (a node's), `top(G, k, w)` (the graph's), `selLinks(G, nodes, k, w)` (a
 selection's). Pictures: `slots(pos, n, has, { cols, rows })`. The pack: `pack(T, o)`, `load(bytes, { verify })`,
-`hash(u8)`. Picking: `grid(pos, n, { leaf })` -> `{ near(x, y, z, r), ray(ox, oy, oz, dx, dy, dz, r), lo, hi, leaf, boxes,
+`hash(u8)`, `hashing(u8)` (the same hash a part at a time: `.step(words)` -> `''` while it goes on, then the hash),
+`verifier(bytes)` (a pack's fingerprint checked a part at a time: `.step(words)` -> `undefined`, then `true` or `false`;
+what is no pack at all `true` at once, left to `load`). Picking: `grid(pos, n, { leaf })` -> `{ near(x, y, z, r), ray(ox, oy, oz, dx, dy, dz, r), lo, hi, leaf, boxes,
 depth, bytes }` (a tree of boxes; below, "The pick grid").
 A loaded pack is a graph whose links and rows come strongest first (`sorted: true`): its `strongest` and `top` are slices.
 
@@ -54,7 +57,8 @@ without one), `look` (`'pictures'`, `'discs'` or `'glow'`), `pages` (an array or
 (glide to another layout, on the chip: `position` to `aTo` by `uMix`; its pick grid built then), `links(k)` (drawn, at most
 `DRAW.linksMax`), `select(nodes)` (`[]` clears; -> `{ nodes lit, links }`), `pick(origin, dir, r)` (a world ray -> a node
 or -1; `r` in world units, three quarters of the largest node by default), `hover(origin, dir, now, r)` (a pick at most
-every 100 ms), `stats()` (counts, draws, `held`: bytes of page levels not yet on the chip), `over()`, `mode()`
+every 100 ms), `hoverAt(i)` (the hover mark on node i, -1 none, from the caller's own pick: the studio's pointer and two
+hands, N2), `stats()` (counts, draws, `held`: bytes of page levels not yet on the chip), `over()`, `mode()`
 (`'pictures'`, or `'discs'` where the chip takes no picture format or every page failed), `ready` (a promise: every page
 read or failed; the reading starts at the first `update`), `dispose()`, `layoutNow()`, `gliding()`, `at(i)` (a node's
 place in the draw order).
@@ -139,7 +143,7 @@ The header: `v` (1), `n` nodes, `m` links, `layouts` (`[{ name, lo, hi }]`: each
 text fields in the strings block: `id`, `name`, `image`, `url`, then every other text column), `cols` (every other node
 column: `{ name, a }` a number array, `{ name, f }` a text field), `weight` (the strength column, or null), `w` (its least
 and most finite strength, or null when there is none), `size` (the size column, or `degree`), `pics` (`{ w, h, px, per,
-pages }`, or null), `skipped`, `dup`, `warn`
+pages }`, or null), `big` (`{ px, type, files }`, only where bundles were made: "The bundles" below), `skipped`, `dup`, `warn`
 (what reading and packing left out or read as empty), `a` (`{ <array>: [offset, length, 'f32' | 'u32' | 'u8'] }`).
 
 | Array | Type | Length | What |
@@ -152,6 +156,7 @@ pages }`, or null), `skipped`, `dup`, `warn`
 | `rn`, `re` | u32 | 2 m less the links to themselves | each entry's neighbour and link; each row in link order, so strongest first |
 | `size` | f32 | n | each node's size, 0 to 1: the size column (config.json's preset's `nodeSizeAttribute`, or `o.size`) from its least to its most, else log(1 + degree) so |
 | `pic` | u32 | n | each node's thumbnail slot (`page * per + row * cols + col`), `NONE` for none; only with pictures |
+| `big` | u32 | n x 3 | each node's 512-pixel picture: its bundle, offset and length in bytes (`NONE`, 0, 0 for none); only with `big` (slice N2) |
 | `c0`, `c1` ... | f32 | n | the other number columns, as `cols` names them |
 | `so` | u32 | fields x n + 1 | where each string starts in `txt`: field f of node i is `txt[so[f n + i]]` to `txt[so[f n + i + 1]]` |
 | `txt` | u8 | | the strings, UTF-8, one block |
@@ -159,14 +164,16 @@ pages }`, or null), `skipped`, `dup`, `warn`
 Every index is 32-bit, so a network past 100,000 nodes or 65,535 needs no new format. The fingerprint is two 32-bit
 multiply-xor hashes over the bytes taken four at a time (a pack's are a multiple of 8; any 1 to 3 bytes left over count
 as one more word), each finished with murmur3's mix: a content check (a relay's copy, a room naming the pack it selected
-in, N2), not a defence. `load(.., { verify: true })` checks it first (11 to 17 ms for 24 MB here); a pack fetched from
-elsewhere is loaded with it. A change to the layout of the bytes raises the version; a new array or header field read
+in, N2), not a defence. `load(.., { verify: true })` checks it first (11 to 35 ms for 24 MB here); a pack fetched from
+elsewhere is loaded with it, or checked first a part at a time (`verifier`, as the studio does: about 3 ms a frame) and
+then loaded without it. A change to the layout of the bytes raises the version; a new array or header field read
 only where present does not.
 
 `load` always checks what it reads, so a damaged or lying pack is refused in words (`a network pack with a damaged
 header (...)`, `... with damaged arrays (...)`, `... cut short`) and never sends the graph maths or NETD into a long loop:
 the header is JSON with whole counts `n` and `m`, at least one layout with finite boxes, at least the four text fields,
-`pics` whose cells fill the page; every array has a known type, a whole offset on its type's bytes and lies within the
+`pics` whose cells fill the page and no more pages than its nodes fill (`pages` at most `ceil(n / per)`: NETD keeps a
+count and an object a page); every array has a known type, a whole offset on its type's bytes and lies within the
 file, a name no member of the loaded network takes, and the length the counts say (`pos` layouts x n x 3, `col` 4 n,
 `e` 2 m, `w` m, `ro` n + 1, `size` and `pic` n, `so` fields x n + 1, `rn` and `re` `ro[n]`, each `c<k>` n); `pic` is there
 exactly when `pics` is; each column names its array or field. Then each array once (3 ms for 100,000 nodes and 300,000
@@ -176,6 +183,26 @@ a link, `so` starts at 0, only rises and ends within `txt`, every slot lies on a
 
 The pack keeps no `data_description.txt`: it stays in the tables (`NETK.tables(...).description`) and in the wwiznet
 folder beside the pack (the plan shows it on the card: N2).
+
+## The bundles
+
+(Slice N2.) A selected node's picture at 512 px comes from a bundle by one byte-range request: `big/big-00.bin`,
+`big-01.bin` ... beside the pack, each the pictures' own files (JPEG, WebP or PNG, one type a pack) one after another
+in node order, under 256 MB a bundle (`NETK.bundles(n, get, { max })`), at most 16 MB a picture and 1,024 bundles. The
+pack holds the index: the header's `big` (`px`, the pictures' size; `type`, their MIME type; `files`, each bundle's length
+in bytes) and the array `big` (bundle, offset, length a node). `load` checks that every entry lies inside its bundle and
+`P.bigOf(i)` gives `{ b, off, len, type }` or null. A bundle is named `.bin` so the relay takes it as data on upload, and
+the relay answers one byte range for scene files (`relay/server.mjs`, `sendFile`). `gen.mjs` draws its 512-pixel
+pictures as small indexed PNGs (`pages.mjs`, `bigPicture`: Node has no JPEG or WebP encoder and no package may be
+added): 3,000 of them make 1.2 MB. The laptop's converter (N3) writes JPEG or WebP.
+
+Which picture page (`NETK.pageFor(n)`, the brief of N2): up to 30,000 nodes (`NETK.SHARP`) 64 px thumbnails on 4,096 x
+4,096 pages (4,096 a page: 8 pages for 30,000, 8 draws and 5 more within `DRAW.draws`, about 89 MB with mips in ETC2), above
+that 32 px on 4,096 x 2,048 (8,192 a page: 13 pages for 100,000). `pack()`'s own default stays 4,096 x 2,048 at 32 px;
+`gen.mjs` takes `--px 64|32` and `--page WxH`. A 4,096 x 4,096 page is twice the upload of a 4,096 x 2,048 one in its
+frame (11.2 MB with mips): the bench measures it.
+`pack(T, { pics: false })` gives no slots and no `pics` at all (the image column kept): the studio packs a small tables
+folder itself so, since nobody makes its pages there; its nodes are discs, a card's picture the image column's own file.
 
 ## Picture pages
 
@@ -246,6 +273,8 @@ It is built in about three times the grid's time (9 ms), once a layout.
 | 4,000 links of a selection | `DRAW.sel` | the plan (details doc, "Drawing") |
 | 18 draws an eye | `DRAW.draws` | the plan: 13 pages, the links, the selection's links, its glow, the marks |
 | 32 px thumbnails, 4,096 x 2,048 pages, 8,192 a page | the pack's `pics`, `NETK.slots` | the plan ("To agree" 4 and 5: 26 MB to download, 73 MB of headset memory for 100,000) |
+| 64 px thumbnails on 4,096 x 4,096 pages up to 30,000 nodes, 32 px above | `NETK.pageFor`, `NETK.SHARP` | N2's brief (the owner's "up close"); "The bundles" above |
+| 256 MB a bundle, 16 MB a picture | `NETK.bundles` | N2's brief |
 | level 3 the smallest drawn | NETD's `uLodMax` | the bleeding check above |
 | a hover pick every 100 ms at most | `net.hover` | the plan ("Picking"), as the screens do |
 
@@ -258,9 +287,12 @@ in the pack's header), `net.over()` what is past `DRAW`.
 - `netk.mjs` - NETK for Node: the part's text from `tools/engine/e1_head.js` (through `tools/engine/parts.mjs`) run as a
   function.
 - `pack.mjs <wwiznet folder> [--out <file.bin>] [--size <column>] [--weight <column>] [--check]` - a folder packed
-  (`packFolder` for other tools); `--check` says whether the file is what the folder makes now.
-- `gen.mjs --out <dir> [--n 100000] [--deg 6] [--seed 1] [--no-pages] [--workers 3] [--quality 128] [--busy] [--bleed]` -
-  the seeded test set (below), its pack and its picture pages (worker threads, one encoder each); `--busy` draws the
+  (`packFolder` for other tools); `--check` says whether the file is what the folder makes now. An existing pack's page
+  size and bundle index are kept when packed again.
+- `gen.mjs --out <dir> [--n 100000] [--deg 6] [--seed 1] [--no-pages] [--no-big] [--px 64|32] [--page 4096x4096]
+  [--workers 3] [--quality 128] [--busy] [--bleed]` - the seeded test set (below), its pack, its bundles (`big/`) and its
+  picture pages (worker threads, one encoder each; the page by `NETK.pageFor` unless `--px` or `--page`; `makeSet(out, o)`
+  for other tools, the studio's test scene among them); `--busy` draws the
   thumbnails as photographs would be, `--bleed` reads page 0 back level by level (the table above). Write it outside the
   repository: 50 MB and more.
 - `pages.mjs` - pages in Node: `encode`, `transcode` (to ETC1, BC1, ASTC or RGBA), `drawPage`, `tile`, `bleed`, `ENC`.
@@ -314,6 +346,38 @@ new layout), a budget of the call's own, no transcoder (every page failed at onc
 read the nearest to the eye, the discs and glow looks in one draw. `--set <dir>` also checks a set `gen.mjs` wrote (its 4,096 x 2,048
 page 0, and all of it drawn in Chromium). Also `node tools/engine/pack.mjs --check` and `node tools/engine/all.mjs --check`
 (every `main.js`, `home.js` and the studio unchanged).
+
+## In the studio (slice N2)
+
+The studio's *Data network* item (kind `w`, `tools/studio/engine/e6zp_dnet.js`; `docs/agents/studio.md`, "Data networks")
+is the parts' first user. What it does with each:
+
+- **The folder.** A data folder of the scene's own files (`src`), found in the scene's listing: `net.bin` (a pack made on a
+  laptop by `pack.mjs` or `gen.mjs`) with `pages/page-NN.bin` and `big/big-NN.bin` beside it, or wwiznet's `nodes.tsv` and
+  `edges.tsv` (with `config.json` when there). Every file is fetched with `cache: 'no-cache'` through the studio's own
+  `call` (the relay's password in a header, never in an address).
+- **NETK.** A pack's fingerprint is checked about 3 ms a frame (`NETK.verifier`), then it is read with `NETK.load(bytes)`
+  in a frame of its own. Tables are packed in the
+  page with `NETK.tables` and `NETK.pack(T, { pics: false })` only up to 20,000 nodes (`DN_TAB`) with x, y, z columns and
+  32 MB (`DN_TAB_MB`); more nodes, no coordinates or larger tables say *Convert on a laptop* (`pack.mjs`). One stage a
+  frame across every network (fetch, tables, verify, read, make), so no frame does two long things; the long stages'
+  times are kept for the bench (`STUDIO.dnet(id).stages`). `NETK.LIMITS.nets` (4) data networks a scene. The
+  pack's fingerprint (`P.fp`) is what the room's selection carries (`wr.<id>`), so a device with another pack ignores it.
+- **NETD.** `NETD.make(P, { renderer: GL.renderer, look, size: 1, layout, links, basis: 'basis/', pages })`, its pages
+  fetched as the scene's files (pictures only where the chip takes a texture of the page's size, else discs). Its `group`
+  hangs in the item's holder, fitted so the layout's longest side is the item's width `w`. Every frame `update(now, eye)`
+  with the head (a headset) or the page's camera, so the nearest pages load first. The look, size or colour column
+  changed: made again from the same pack; another layout: `layout(l, now, 1.5)` (a glide; nothing picked meanwhile);
+  links: `links(k)` (the record's `links`, else `DRAW.links`).
+- **Picking.** The page's pointer (its own 100 ms pick) and each hand's ray (every 100 ms at most a hand, its last pick
+  kept between) call `net.pick(origin, dir)` through `dnetHit`, nearest of every network and the cards; the hit node's
+  mark through `hoverAt(i)` and its name in the tip over it. `select(nodes)` lights the selection's neighbours and links.
+- **The card's picture.** `P.bigOf(i)` gives the bundle, offset and length of node i's 512-pixel picture: one byte-range
+  request (`Range: bytes=a-b`); a server that sends the whole file (200) is read as a stream only up to the picture's end
+  and only within the first 32 MB (`DN_BIG_MB`), else the card shows no picture; a part (206) whose `Content-Range` names
+  another range, or of another length, is refused. Without bundles (tables packed in the
+  page) the image column's own file in the folder, when it is there and at most 32 MB.
+- **What it never does.** No layout is computed and no picture page is encoded in the studio (both on a laptop: N3).
 
 ## Untested
 

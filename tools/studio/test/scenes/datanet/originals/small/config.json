@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "exportType": "asdf10k-local-storage",
+  "dataset": "nets-test",
+  "nodeLayout": "default",
+  "lastUsedPreset": "studio",
+  "presets": {
+    "studio": {
+      "nodeColorAttribute": "original",
+      "nodeSizeAttribute": "score_n",
+      "edgeOpacity": 0.06,
+      "edgeBlending": "additive"
+    }
+  }
+}

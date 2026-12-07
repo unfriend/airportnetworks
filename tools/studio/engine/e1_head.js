@@ -12,6 +12,8 @@ HOST.register('studio', function (HOST) {
 //#use D2R $ fmt esc css
 
 //#use K d_smooth_clamp
+// (slice N2: networks as data, NETK; drawn by NETD, e2_scene.js; the studio's Data network, e6zp_dnet.js)
+//#use NETK
 
 // ================================================================ VENDOR ==
 //@@VENDOR@@

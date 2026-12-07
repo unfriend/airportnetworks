@@ -1,0 +1,21 @@
+{
+  "name": "datanet",
+  "files": [
+    {"path":"net/big/big-00.bin","bytes":815081,"at":1796603268725,"kind":"data"},
+    {"path":"net/config.json","bytes":323,"at":1796603265277,"kind":"other"},
+    {"path":"net/data_description.txt","bytes":343,"at":1796603265277,"kind":"other"},
+    {"path":"net/edges.tsv","bytes":129569,"at":1796603265277,"kind":"other"},
+    {"path":"net/net.bin","bytes":502120,"at":1796603268753,"kind":"data"},
+    {"path":"net/nodes.tsv","bytes":363564,"at":1796603265277,"kind":"other"},
+    {"path":"net/pages/page-00.bin","bytes":150440,"at":1796603273961,"kind":"data"},
+    {"path":"net/pages/page-01.bin","bytes":142288,"at":1796603273349,"kind":"data"},
+    {"path":"originals/small/config.json","bytes":323,"at":1796603273969,"kind":"other"},
+    {"path":"originals/small/edges.tsv","bytes":12897,"at":1796603273969,"kind":"other"},
+    {"path":"originals/small/img/n000000.png","bytes":181,"at":1796603273969,"kind":"image"},
+    {"path":"originals/small/img/n000001.png","bytes":185,"at":1796603273969,"kind":"image"},
+    {"path":"originals/small/img/n000002.png","bytes":189,"at":1796603273969,"kind":"image"},
+    {"path":"originals/small/nodes.tsv","bytes":54636,"at":1796603273969,"kind":"other"}
+  ],
+  "layoutAt": 1796603273969,
+  "save": false
+}

@@ -269,24 +269,44 @@ const NETK = (() => {
   const hex = x => (x >>> 0).toString(16).padStart(8, '0');
   // the fingerprint: two 32-bit hashes of the bytes taken four at a time (a pack's are a multiple of 8; any 1 to 3 left
   // over are taken as one more word), as 16 hex digits
-  function hash(u) {
+  // (worked out a part at a time: hashing(u).step(words) takes at most that many 4-byte words, '' while it goes on, then the
+  // hash; hash(u) all at once, the same)
+  function hashing(u) {
     if (u.byteOffset & 3) u = u.slice();
     const w = new Uint32Array(u.buffer, u.byteOffset, u.length >> 2), tail = u.length & 3;
-    let a = 0x811c9dc5 ^ u.length, b = 0x9e3779b9;
-    for (let i = 0; i <= w.length; i++) {
-      let x = 0;
-      if (i < w.length) x = w[i]; else if (tail) for (let j = 0; j < tail; j++) x |= u[u.length - tail + j] << (8 * j); else break;
-      a = Math.imul(a ^ x, 0x01000193); b = Math.imul(b ^ x ^ (b >>> 15), 0x5bd1e995);
-    }
-    a = Math.imul(a ^ (a >>> 16), 0x85ebca6b); a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35); a ^= a >>> 16;
-    b = Math.imul(b ^ (b >>> 16), 0x85ebca6b); b = Math.imul(b ^ (b >>> 13), 0xc2b2ae35); b ^= b >>> 16;
-    return hex(a) + hex(b);
+    let a = 0x811c9dc5 ^ u.length, b = 0x9e3779b9, i = 0, out = '';
+    const step = most => {
+      if (out) return out;
+      let A = a, B = b, k = i;   // (locals in the loop: a closure's own are slower there)
+      const end = Math.min(w.length, k + most);
+      for (; k < end; k++) { const x = w[k]; A = Math.imul(A ^ x, 0x01000193); B = Math.imul(B ^ x ^ (B >>> 15), 0x5bd1e995); }
+      a = A; b = B; i = k;
+      if (i < w.length) return '';
+      if (tail) { let x = 0; for (let j = 0; j < tail; j++) x |= u[u.length - tail + j] << (8 * j); a = Math.imul(a ^ x, 0x01000193); b = Math.imul(b ^ x ^ (b >>> 15), 0x5bd1e995); }
+      a = Math.imul(a ^ (a >>> 16), 0x85ebca6b); a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35); a ^= a >>> 16;
+      b = Math.imul(b ^ (b >>> 16), 0x85ebca6b); b = Math.imul(b ^ (b >>> 13), 0xc2b2ae35); b ^= b >>> 16;
+      return (out = hex(a) + hex(b));
+    };
+    return { step };
+  }
+  function hash(u) { return hashing(u).step(Infinity); }
+  // a pack's fingerprint checked a part at a time (the studio's load: a share a frame, so no frame hashes a whole pack of
+  // 100,000 nodes, about 25 MB): v = verifier(buf); v.step(words) -> undefined while it goes on, then true (its bytes are
+  // its fingerprint's) or false. What is no pack at all is left to load (true at once), which refuses it in words
+  function verifier(buf) {
+    let u = buf instanceof Uint8Array ? buf : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) : new Uint8Array(buf);
+    if (u.byteOffset % 8) u = u.slice();
+    if (u.length < 24) return { step: () => true };
+    const dv = new DataView(u.buffer, u.byteOffset, u.byteLength), fp = hex(dv.getUint32(8, true)) + hex(dv.getUint32(12, true)), h = hashing(u.subarray(16));
+    return { step: most => { const got = h.step(most); return got ? got === fp : undefined; } };
   }
   const rgb = s => { const m = /^#?([0-9a-f]{6})$/i.exec(String(s).trim()); return m ? parseInt(m[1], 16) : -1; };
   // tables -> the pack's bytes (Uint8Array; the same tables give the same bytes). o: { weight (the links' strength column:
   // 'weight' by default, ones where it is missing), size (the node column for sizes: config's nodeSizeAttribute where it
   // names a number column, else the degree), pics (each node's slot, as slots() gives; by default slots() over the first
-  // layout for the nodes with an image), page ({ w, h, px }: 4,096 x 2,048, 32 px cells), seed, limits }
+  // layout for the nodes with an image; false: none, for a pack whose pages nobody makes, the studio's own), page ({ w, h, px }: 4,096 x 2,048, 32 px cells), seed, limits, big (the 512-pixel
+  // pictures' bundles, as bundles() gives them: { px, type, files (each bundle's bytes), at (3 a node: bundle, offset,
+  // length; NONE none) }: the index kept in the pack, the bundles beside it, big/big-00.bin ...) }
   function pack(T, o) {
     o = o || {};
     const L = lim(o), n = T.n, warn = T.warn.slice(), nb = T.nodes;
@@ -336,7 +356,7 @@ const NETK = (() => {
     const page = Object.assign({ w: 4096, h: 2048, px: 32 }, o.page || {}), cols = page.w / page.px, rows = page.h / page.px;
     const ic = col(nb, 'image');
     let pics = null;
-    if (o.pics || (ic && ic.v.some(s => String(s).trim()))) {
+    if (o.pics !== false && (o.pics || (ic && ic.v.some(s => String(s).trim())))) {
       A.pic = o.pics ? Uint32Array.from(o.pics) : slots(pos, n, i => !!String(ic.v[i]).trim(), { cols, rows });
       let most = -1; for (let i = 0; i < n; i++) if (A.pic[i] !== NONE && A.pic[i] > most) most = A.pic[i];
       pics = { w: page.w, h: page.h, px: page.px, per: cols * rows, pages: most < 0 ? 0 : Math.floor(most / (cols * rows)) + 1 };
@@ -360,12 +380,16 @@ const NETK = (() => {
       }
     });
     A.txt = txt.slice(0, tl);
+    // the 512-pixel pictures' index, when bundles were made (bundles(): tools/nets/SPEC.md, "The bundles"; load checks it)
+    let big = null;
+    if (o.big) { A.big = Uint32Array.from(o.big.at); big = { px: o.big.px | 0, type: String(o.big.type), files: Array.from(o.big.files, Number) }; }
     // the header and the bytes
     const kind = a => (a instanceof Float32Array ? 'f32' : a instanceof Uint32Array ? 'u32' : 'u8');
     const at = {}; let off = 0;
     for (const [k, a] of Object.entries(A)) { at[k] = [off, a.length, kind(a)]; off = (off + a.byteLength + 7) & ~7; }
     const head = { v: VERSION, n, m, layouts: boxes, fields, cols: cols2, weight: wk ? wc.name : null, w: wlo <= whi ? [wlo, whi] : null,
       size: sc ? sc.name : 'degree', pics, skipped: T.skipped, dup: T.dup, warn, a: at };
+    if (big) head.big = big;
     let js = enc.encode(JSON.stringify(head));
     const J = (js.length + 4 + 7) & ~7;   // (the header padded with spaces so the arrays start 8-byte aligned)
     const pad = new Uint8Array(J - 4).fill(32); pad.set(js); js = pad;
@@ -386,8 +410,10 @@ const NETK = (() => {
   // header's counts, layouts, fields and pictures; every array's type, place and length as the counts say (and no name a
   // member of the network takes); and, reading each once (a few ms for 100,000 nodes), that every link and neighbour names
   // a node, the adjacency's rows and the strings' starts only rise, and every slot lies on a page.
-  const ARRAYS = { pos: 'f32', col: 'u8', e: 'u32', w: 'f32', ro: 'u32', rn: 'u32', re: 'u32', size: 'f32', pic: 'u32', so: 'u32', txt: 'u8' };
-  const TAKEN = new Set(['head', 'fp', 'n', 'm', 'bytes', 'sorted', 'layouts', 'layout', 'str', 'id', 'name', 'image', 'url', 'num', 'find']);
+  const ARRAYS = { pos: 'f32', col: 'u8', e: 'u32', w: 'f32', ro: 'u32', rn: 'u32', re: 'u32', size: 'f32', pic: 'u32', so: 'u32', txt: 'u8', big: 'u32' };
+  const TAKEN = new Set(['head', 'fp', 'n', 'm', 'bytes', 'sorted', 'layouts', 'layout', 'str', 'id', 'name', 'image', 'url', 'num', 'find', 'bigOf']);
+  // (the bundles' pictures: their types, the most a bundle holds, the most one picture may take)
+  const BIG_TYPES = ['image/jpeg', 'image/webp', 'image/png'], BIG_FILE = 256 * 1048576, BIG_ONE = 16 * 1048576;
   function load(buf, o) {
     let u = buf instanceof Uint8Array ? buf : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) : new Uint8Array(buf);
     if (u.byteOffset % 8) u = u.slice();
@@ -407,9 +433,11 @@ const NETK = (() => {
     const n = head.n, m = head.m, F = head.fields, L = head.layouts, pics = head.pics, C = head.cols;
     if (!Array.isArray(L) || !L.length || !L.every(l => l && typeof l.name === 'string' && box(l.lo) && box(l.hi))) throw bad('its layouts');
     if (!Array.isArray(F) || F.length < 4 || !F.every(f => typeof f === 'string')) throw bad('its fields');
-    if (pics != null && !(pics && [pics.w, pics.h, pics.px, pics.per, pics.pages].every(x => int(x, 1 << 30)) && pics.px > 0 && pics.w % pics.px === 0 && pics.h % pics.px === 0 && pics.per === (pics.w / pics.px) * (pics.h / pics.px))) throw bad('its pictures');
+    if (pics != null && !(pics && [pics.w, pics.h, pics.px, pics.per, pics.pages].every(x => int(x, 1 << 30)) && pics.px > 0 && pics.w % pics.px === 0 && pics.h % pics.px === 0 && pics.per === (pics.w / pics.px) * (pics.h / pics.px) && pics.pages <= Math.ceil(n / pics.per))) throw bad('its pictures');   // (no more pages than its nodes fill: NETD keeps a count and an object a page)
     if (!head.a || typeof head.a !== 'object' || Array.isArray(head.a)) throw bad('its arrays');
-    const want = { pos: L.length * n * 3, col: 4 * n, e: 2 * m, w: m, ro: n + 1, size: n, pic: n, so: F.length * n + 1 };
+    const BG = head.big;
+    if (BG != null && !(BG && int(BG.px, 1 << 16) && BG.px > 0 && BIG_TYPES.includes(BG.type) && Array.isArray(BG.files) && BG.files.length <= 1024 && BG.files.every(x => int(x, BIG_FILE)))) throw bad('its bundles');
+    const want = { pos: L.length * n * 3, col: 4 * n, e: 2 * m, w: m, ro: n + 1, size: n, pic: n, so: F.length * n + 1, big: 3 * n };
     const P = { head, fp, n, m, bytes: u.length, sorted: true, layouts: L.map(l => l.name) };
     for (const [k, v] of Object.entries(head.a)) {
       const [off, len, t] = Array.isArray(v) ? v : [], T = Object.prototype.hasOwnProperty.call(TYPES, t) ? TYPES[t] : null;
@@ -418,7 +446,7 @@ const NETK = (() => {
       if (D + off + len * T.BYTES_PER_ELEMENT > u.length) throw new Error('a network pack cut short');
       P[k] = new T(u.buffer, u.byteOffset + D + off, len);
     }
-    for (const k of Object.keys(ARRAYS)) if (!!P[k] !== (k !== 'pic' || !!pics)) throw bad(k === 'pic' ? 'its slots and pictures' : `no array ${k}`);   // (pic only with pictures)
+    for (const k of Object.keys(ARRAYS)) if (!!P[k] !== (k === 'pic' ? !!pics : k === 'big' ? !!BG : true)) throw bad(k === 'pic' ? 'its slots and pictures' : k === 'big' ? 'its bundles\' index' : `no array ${k}`);   // (pic only with pictures, big only with bundles)
     if (!Array.isArray(C) || !C.every(c => c && typeof c.name === 'string' && (c.a !== undefined ? /^c\d+$/.test(c.a) && P[c.a] : int(c.f, F.length - 1) && c.f >= 4))) throw bad('its columns');
     // (the arrays read once: every index in range, rows and starts rising; each loop only gathers, the verdict after it)
     const { ro, rn, re, e, so, pic } = P, top = a => { let x = 0; for (let k = 0; k < a.length; k++) if (a[k] > x) x = a[k]; return x; };
@@ -428,6 +456,8 @@ const NETK = (() => {
     if (m && top(e) >= n) throw worn('e');
     if (so[0] !== 0 || so[so.length - 1] > P.txt.length || !rising(so)) throw worn('so');
     if (pic) { const most = pics.pages * pics.per; let bad = 0; for (let i = 0; i < n; i++) bad |= pic[i] !== NONE && pic[i] >= most ? 1 : 0; if (bad) throw worn('pic'); }
+    // (each node's picture in a bundle: none (NONE, 0, 0), or a bundle the header names, within it, at most BIG_ONE)
+    if (P.big) { const g = P.big, fl = BG.files; let bad = 0; for (let i = 0; i < 3 * n; i += 3) { const b = g[i]; bad |= b === NONE ? (g[i + 1] | g[i + 2] ? 1 : 0) : b >= fl.length || !g[i + 2] || g[i + 2] > BIG_ONE || g[i + 1] + g[i + 2] > fl[b] ? 1 : 0; } if (bad) throw worn('big'); }
     const dec = new TextDecoder();
     P.layout = l => P.pos.subarray(l * n * 3, (l + 1) * n * 3);
     P.str = (f, i) => { const k = typeof f === 'number' ? f : F.indexOf(f); return k < 0 ? '' : dec.decode(P.txt.subarray(P.so[k * n + i], P.so[k * n + i + 1])); };
@@ -435,7 +465,38 @@ const NETK = (() => {
     P.num = (c, i) => { const d = C.find(x => x.name === c); return d && d.a ? P[d.a][i] : NaN; };
     let ids = null;
     P.find = id => { if (!ids) { ids = new Map(); for (let i = 0; i < n; i++) ids.set(P.id(i), i); } const i = ids.get(String(id)); return i === undefined ? -1 : i; };
+    // node i's 512-pixel picture: { b (its bundle), off, len (its bytes there), type }, or null (none, or no bundles)
+    P.bigOf = i => (P.big && i >= 0 && i < n && P.big[3 * i] !== NONE ? { b: P.big[3 * i], off: P.big[3 * i + 1], len: P.big[3 * i + 2], type: BG.type } : null);
     return P;
+  }
+
+  // ---- the picture pages' size by how many nodes have a picture (the owner, 6 December 2026: "30k images enough for now,
+  // but can be more points in some cases up to 100k"; docs/plan-2026-12-06.md, row 7): up to 30,000 thumbnails of 64 px,
+  // 4,096 on a 4,096 x 4,096 page (8 pages for 30,000: 8 + 5 draws an eye, within DRAW.draws, about 89 MB on the chip with
+  // their mips in ETC2), more of 32 px, 8,192 on a 4,096 x 2,048 page (13 for 100,000, 73 MB). pack()'s own default stays
+  // 4,096 x 2,048 at 32 px; the tools pass pageFor(count) as its page
+  const SHARP = 30000;
+  const pageFor = count => (count <= SHARP ? { w: 4096, h: 4096, px: 64 } : { w: 4096, h: 2048, px: 32 });
+
+  // ---- the bundles (tools/nets/SPEC.md, "The bundles"): the 512-pixel pictures, each one picture file's bytes (JPEG, WebP
+  // or PNG, all of one type), laid one after another into files of at most o.max bytes (256 MB), in node order. A node's
+  // picture is fetched by one byte-range request (its bundle, offset and length: the pack's big array, pack(.., { big })).
+  // get(i) -> Uint8Array or null (no picture). Nothing is copied: -> { px, type, files: [{ parts: [Uint8Array], bytes }],
+  // at (Uint32Array, 3 a node: bundle, offset, length; NONE, 0, 0 for none), count, bytes }
+  function bundles(n, get, o) {
+    o = o || {};
+    const max = Math.min(BIG_FILE, o.max || BIG_FILE), files = [], at = new Uint32Array(3 * n);
+    let cur = null, count = 0, all = 0;
+    for (let i = 0; i < n; i++) {
+      const u = get(i);
+      at[3 * i] = NONE;
+      if (!u || !u.length) continue;
+      if (u.length > BIG_ONE) throw new Error(`node ${i}'s picture is over ${BIG_ONE >> 20} MB`);
+      if (!cur || cur.bytes + u.length > max) files.push(cur = { parts: [], bytes: 0 });
+      at[3 * i] = files.length - 1; at[3 * i + 1] = cur.bytes; at[3 * i + 2] = u.length;
+      cur.parts.push(u); cur.bytes += u.length; count++; all += u.length;
+    }
+    return { px: o.px || 512, type: o.type || 'image/jpeg', files, at, count, bytes: all };
   }
 
   // ---- the pick grid: built once for a layout (at load, and again only when another layout is chosen: never each frame,
@@ -556,5 +617,5 @@ const NETK = (() => {
   }
 
   return { LIMITS, NONE, f32, tsv, tables, write, layouts, csr, degree, bfs, path, components, order, keep, strongest, top,
-    selLinks, slots, pack, load, hash, grid };
+    selLinks, slots, pack, load, hash, hashing, verifier, grid, bundles, pageFor, SHARP };
 })();

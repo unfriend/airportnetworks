@@ -185,6 +185,7 @@ function norm(kind, x, id) {
   if (kind === 'v') return normScreen(x, P, has, name, one);   // (a screen: e6q_screens.js)
   if (kind === 'd') return normPainting(x, P, has, name, one);   // (a painting: strokes drawn in the air, e6r_paint.js)
   if (kind === 'k') return normLink(x, P, has, name, one);   // (a link card, v297: e6zp_link.js)
+  if (kind === 'w') return normDnet(x, P, has, name, one);   // (a data network, slice N2: e6zp_dnet.js)
   return null;
 }
 // in which sessions it shows (v137), kept only when set: 'ar' (only in AR) or 'vr' (only in VR, and on a page); absent or
@@ -218,14 +219,14 @@ function quatOf(a) {
   if (!v || n < 1e-6) return null;
   return (Math.abs(n - 1) > 2e-3 ? v.map(c => c / n) : v).map(c => nz(r4(c)));
 }
-const KIND_NAME = { o: 'object', c: 'trigger cube', s: 'sound', x: 'cut-out', g: 'group', p: 'shape', e: 'empty', v: 'screen', d: 'painting', q: 'sequence', n: 'network', k: 'link card' };
-const KIND_PLURAL = { o: 'objects', c: 'trigger cubes', s: 'sounds', x: 'cut-outs', g: 'groups', p: 'shapes', e: 'empties', v: 'screens', d: 'paintings', q: 'sequences', n: 'networks', k: 'link cards' };
+const KIND_NAME = { o: 'object', c: 'trigger cube', s: 'sound', x: 'cut-out', g: 'group', p: 'shape', e: 'empty', v: 'screen', d: 'painting', q: 'sequence', n: 'network', k: 'link card', w: 'data network' };
+const KIND_PLURAL = { o: 'objects', c: 'trigger cubes', s: 'sounds', x: 'cut-outs', g: 'groups', p: 'shapes', e: 'empties', v: 'screens', d: 'paintings', q: 'sequences', n: 'networks', k: 'link cards', w: 'data networks' };
 // what a group may hold (a cut-out belongs to its object and moves with it), and at most how many ids its record keeps
-const GROUP_KINDS = ['o', 's', 'c', 'p', 'e', 'v', 'd', 'k'], GROUP_ITEMS = 760;
+const GROUP_KINDS = ['o', 's', 'c', 'p', 'e', 'v', 'd', 'k', 'w'], GROUP_ITEMS = 760;
 // what a sound may follow: an object (its whole model or a bone), a shape or an empty (where it is)
 const FOLLOW_KINDS = ['o', 'p', 'e'];
 // (what may show only in AR or only in VR, v137: objects, sounds, shapes and empties)
-const SHOWS_KINDS = ['o', 's', 'p', 'e', 'v', 'd', 'k'];
+const SHOWS_KINDS = ['o', 's', 'p', 'e', 'v', 'd', 'k', 'w'];
 // shapes: the kinds, each's size when placed (a cube 50 cm, a ball 50 cm across, a cylinder 50 cm across and 1 m tall, a
 // plane 1 m square, upright), and the colour one starts in
 // (v197: and the VR goggles, 18 by 9 by 10 cm, worn in a headset: e6z_goggles.js; the four primitives are SHAPE_PRIMS, what
@@ -306,6 +307,13 @@ function makeItem(id, kind) {
     it.holder = it.look.body;
     it.look.hit.userData.id = id;
     GL.edit.add(it.look.deco);
+  } else if (kind === 'w') {
+    // a data network: its body is its holder (scaled to its width), NETD's drawing inside it; its tag apart, its card and
+    // the pointed-at node's name roots of their own in the items' frame (e6zp_dnet.js)
+    it.look = dnetLook(id);
+    it.holder = it.look.body;
+    it.look.hit.userData.id = id;
+    GL.edit.add(it.look.deco);
   } else if (kind === 'd') {
     // a painting: its strokes' meshes in its holder (scaled to its size), its box unseen (e6r_paint.js)
     it.look = paintLook(id);
@@ -332,7 +340,7 @@ function removeItem(id) {
   if (!it) return;
   STU.items.delete(id); STU.rev++;
   if (it.kind === 'o') { mirDrop(it); dropModel(it); libRelease(it.E, id); it.grey.group.parent && it.grey.group.parent.remove(it.grey.group); it.grey.drop(); }
-  else { if (it.kind === 'v') screenDrop(it); if (it.kind === 'd') paintDrop(it); if (it.kind === 'k') linkDrop(it); it.look.drop(); for (const k of ['deco', 'ring', 'link']) if (it.look[k]) GL.edit.remove(it.look[k]); }
+  else { if (it.kind === 'v') screenDrop(it); if (it.kind === 'd') paintDrop(it); if (it.kind === 'k') linkDrop(it); if (it.kind === 'w') dnetDrop(it); it.look.drop(); for (const k of ['deco', 'ring', 'link']) if (it.look[k]) GL.edit.remove(it.look[k]); }
   if (it.kind === 's') emitStop(it, true);
   if (it.kind === 'n') netDrop(it);   // (its outcome here: e6zn_net.js)
   if (it.tick) { GL.edit.remove(it.tick); it.tick.userData.drop(); }
@@ -367,7 +375,7 @@ function poseOf(it) {
   else if (it.kind === 'c') { _pq.setFromAxisAngle(_yUp, r.yaw); _ps.fromArray(r.size); }
   else if (it.kind === 'x') cutPose(it, _pp, _pq, _ps);   // (in the frame of the object it cuts: e6b_cuts.js)
   else if (it.kind === 'p') { _pq.fromArray(r.q); _ps.fromArray(r.size); }
-  else if (it.kind === 'v' || it.kind === 'k') { _pq.fromArray(r.q); _ps.setScalar(r.w); }   // (a link card too: its width, e6zp_link.js)
+  else if (it.kind === 'v' || it.kind === 'k' || it.kind === 'w') { _pq.fromArray(r.q); _ps.setScalar(r.w); }   // (a link card too: its width, e6zp_link.js; a data network, e6zp_dnet.js)
   else if (it.kind === 'd') { _pq.fromArray(r.q); _ps.setScalar(r.s); }
   else if (it.kind === 'e') { _pq.fromArray(r.q); _ps.set(1, 1, 1); }
   else { _pq.identity(); _ps.set(1, 1, 1); }
@@ -390,6 +398,7 @@ function applyRec(it, was, glide) {
   else if (it.kind === 'p') it.look.set(r);   // (its tag, with its triangles: shapeStep)
   else if (it.kind === 'v') screenRec(it, was);   // (its playlist, look and width: e6q_screens.js)
   else if (it.kind === 'k') linkRec(it, was);   // (its words, address, picture and colour: e6zp_link.js)
+  else if (it.kind === 'w') dnetRec(it, was, glide);   // (its tag; its data and look in its step; glide: from the room, its selection with it: e6zp_dnet.js)
   else if (it.kind === 'd') paintRec(it, was);   // (its strokes and words: e6r_paint.js)
   else if (it.kind === 'e') it.look.name.userData.set(tagName(r), it.look.col, 0.07);
   else {
@@ -1107,7 +1116,7 @@ function itemsStep(dt, now) {
     const p0 = pT();
     if (L0.poses) poseStep(it, now, clockS);   // (its placed pose this frame's: drawn as its motion says, or at rest; e6e_motion.js)
     if (PRF.on) pp += performance.now() - p0;
-    if (it.kind === 'd') { const vis = it.shown || (editing && heldHere(it)); it.hid = editing && !vis; it.a = vis ? 1 : 0; }   // (a painting snaps, as a hidden model does: e6r_paint.js)
+    if (it.kind === 'd' || it.kind === 'w') { const vis = it.shown || (editing && heldHere(it)); it.hid = editing && !vis; it.a = vis ? 1 : 0; }   // (a painting snaps, as a hidden model does: e6r_paint.js; a data network too, its drawing has no fade: e6zp_dnet.js)
     else if (editing && (it.kind === 'o' || it.kind === 'p' || it.kind === 'v' || it.kind === 'k')) { it.hid = !it.shown && !heldHere(it); it.a = it.hid ? 0 : 1; }
     else {
       const tgt = it.kind === 'x' ? (editing && !cutsHid(it) ? 1 : 0) : it.kind === 'c' || it.kind === 'e' ? (editing ? 1 : 0) : it.shown ? 1 : 0;
@@ -1182,6 +1191,7 @@ function itemsStep(dt, now) {
   q = pA('items: groups', q);
   if (L0.screens) screensStep(editing, now, dt);   // (the screens' pictures, sounds and bars, once every item has its place: e6q_screens.js)
   if (L0.screens) linksStep(editing, now);   // (the link cards' looks and pictures, drawn again only when they change: e6zp_link.js)
+  if (L0.screens) dnetsStep(editing, now);   // (the data networks: their data, NETD's frame, their selection, card and pointed-at name: e6zp_dnet.js)
   q = pA('items: screens', q);
   if (L0.edit) editStep(editing);
   q = pA('items: edit looks (outlines, links, ticks)', q);
@@ -1413,7 +1423,7 @@ function itemTopInto(it, out, mid) {
     out.set((_sb.min.x + _sb.max.x) / 2, mid ? (_sb.min.y + _sb.max.y) / 2 : Math.max(_sb.min.y, _sb.max.y), (_sb.min.z + _sb.max.z) / 2);
   } else if (it.kind === 'c') out.set(it.holder.position.x, it.holder.position.y + (mid ? 0 : it.holder.scale.y / 2), it.holder.position.z);
   else if (it.kind === 'p') { const b = shapeBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
-  else if (it.kind === 'v' || it.kind === 'k') { const b = it.kind === 'k' ? linkBox(it, _sb) : screenBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
+  else if (it.kind === 'v' || it.kind === 'k' || it.kind === 'w') { const b = it.kind === 'k' ? linkBox(it, _sb) : it.kind === 'w' ? dnetBox(it, _sb) : screenBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
   else if (it.kind === 'd') { const b = paintBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
   else if (it.kind === 'e') { if (it.holder.matrixAutoUpdate) out.copy(it.holder.position); else out.setFromMatrixPosition(it.holder.matrix); out.y += mid ? 0 : 0.2; }   // (where it is drawn: a motion)
   else if (it.kind === 'x') { out.copy(it.holder.position); if (!mid) out.y += cutHalfHeight(it); }
@@ -1991,7 +2001,7 @@ function duplicateItem(id) {
   change(() => {
     // (a copy is never locked, follows no tracker and is worn by nobody: it is new, to be put where it goes)
     STREAMCUT = 0;
-    putItem(nid, it.kind, streamFit(norm(it.kind, Object.assign({}, it.rec, { name: nameFor(it.rec.name.replace(/ \d+$/, '')), p: [it.rec.p[0] + 0.5, it.rec.p[1], it.rec.p[2]], locked: undefined, cutsLocked: undefined, trk: undefined, puppet: undefined },
+    putItem(nid, it.kind, streamFit(norm(it.kind, Object.assign({}, it.rec, { name: nameFor(it.rec.name.replace(/ \d+$/, '')), p: [it.rec.p[0] + (it.kind === 'w' ? r2(it.rec.w + 0.3) : 0.5), it.rec.p[1], it.rec.p[2]], locked: undefined, cutsLocked: undefined, trk: undefined, puppet: undefined },
       it.kind === 's' && it.rec.on ? { o: [o[0] + 0.5, o[1], o[2]] } : {}))));   // (its streams only as far as the scene's 64 go: e6v_stream.js)
     // (each cut-out's copy in the cube lists its original is in: a door a cube opens opens in the copy too, cubeCopy)
     if (it.kind === 'o') for (const x of cutsOn(id)) { const xid = newId(); if (countOf('x') < LIMITS.x && putItem(xid, 'x', norm('x', Object.assign({}, x.rec, { on: nid, name: nameFor(x.rec.name.replace(/ \d+$/, '')), locked: undefined })))) cubeCopy(x.id, xid); }
@@ -2116,7 +2126,7 @@ function itemAct(act, v, id) {
 function turnAbout(it, q) {
   if (it.kind === 'x') { cutTurn(it); return; }   // (a quarter turn about its own upright: e6b_cuts.js)
   if (it.kind === 'g') { groupMove(groupBase(it), new THREE.Vector3(), Math.PI / 2, 1, true); return; }   // (about its pivot: e6c_groups.js)
-  if (it.kind === 'p' || it.kind === 'e' || it.kind === 'v' || it.kind === 'd' || it.kind === 'k') { setRec(it.id, { q: _tq2.copy(q).multiply(_pq.fromArray(it.rec.q)).normalize().toArray() }); return; }   // (about its own middle: its place)
+  if (it.kind === 'p' || it.kind === 'e' || it.kind === 'v' || it.kind === 'd' || it.kind === 'k' || it.kind === 'w') { setRec(it.id, { q: _tq2.copy(q).multiply(_pq.fromArray(it.rec.q)).normalize().toArray() }); return; }   // (about its own middle: its place)
   if (it.kind !== 'o') { if (it.kind === 'c') setRec(it.id, { yaw: it.rec.yaw + Math.PI / 2 }); return; }
   const b = objBox(it), mid = b ? b.getCenter(new THREE.Vector3()) : new THREE.Vector3().fromArray(it.rec.p);
   const nq = _tq2.copy(q).multiply(_pq.fromArray(it.rec.q)).normalize(), p = new THREE.Vector3().fromArray(it.rec.p).sub(mid).applyQuaternion(q).add(mid);
@@ -2187,6 +2197,7 @@ function roomState() {
   for (const [id, v] of STU.pr) if (STU.items.has(id)) { ref(id); ref(v); }
   for (const [id, v] of STU.sw) { const it = STU.items.get(id); if (it && SW_KINDS.includes(it.kind)) { ref(id); ref(v); } }
   for (const [id, v] of STU.nr) if (netRec(id)) { ref(id); ref(v); }
+  for (const [id, v] of STU.wr) { const w = dnRec(id); if (w && !dnOwn(w)) { ref(id); ref(v); } }
   ref(STU.bt || null);
   if (same && n === RSM.n) return RSM.s;
   R.length = RSM.n = n;
@@ -2196,6 +2207,7 @@ function roomState() {
   for (const [id, v] of STU.pr) if (STU.items.has(id)) s['pr.' + id] = v;   // (an item's press stamp: e6t_press.js)
   for (const [id, v] of STU.sw) { const it = STU.items.get(id); if (it && SW_KINDS.includes(it.kind)) s['sw.' + id] = v; }   // (an outside switch: e6u_send.js)
   for (const [id, v] of STU.nr) if (netRec(id)) s['nr.' + id] = v;   // (a network's outcome: its game, nodes and threads, e6zn_net.js)
+  for (const [id, v] of STU.wr) { const w = dnRec(id); if (w && !dnOwn(w)) s['wr.' + id] = v; }   // (a data network's selection, unless each person's own: e6zp_dnet.js)
   if (STU.bt) s.bt = STU.bt;   // (the room's beat)
   return (RSM.s = s);
 }
@@ -2204,7 +2216,7 @@ function roomState() {
 // (the same records, so nothing doubles), as the one-scene rule does (chooseScene), also one that had that scene open
 // already at another station or outside the room; items from the room before that layout is read here are the room's
 // (STU.fresh: no layout written over them)
-const ITEM_KEY = /^[ocsxgpevdqnk]\.[a-z0-9]{6}$/;
+const ITEM_KEY = /^[ocsxgpevdqnkw]\.[a-z0-9]{6}$/;
 const stationId = () => { try { const st = HOST.collab && HOST.collab.live && HOST.collab.live(); return st && st.story === XR_HERE ? String(st.id || '') : ''; } catch (e) { return ''; } };
 function collabApply(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return;
@@ -2217,12 +2229,12 @@ function collabApply(v) {
   // the scene's settings: as the room has them (absent, as in a circle the shell made for a scene: as a new scene's,
   // until the saved layout is read; a bad value: ignored, kept as they are)
   if (!fresh || items || v.settings !== undefined) { const S = normSettings(v.settings); if (S) putSettings(S); }
-  const keep = new Set(), n = { o: 0, c: 0, s: 0, x: 0, g: 0, p: 0, e: 0, v: 0, d: 0, q: 0, n: 0, k: 0 };
+  const keep = new Set(), n = { o: 0, c: 0, s: 0, x: 0, g: 0, p: 0, e: 0, v: 0, d: 0, q: 0, n: 0, k: 0, w: 0 };
   let evs = 0;   // (the sequences' events: 2,000 a scene)
   let sts = 0;   // (the streams: 64 a scene, v158)
   let keys = 0, ppts = 0;   // (the recorded paths' keys: 6,000 a scene, in the state's order; a record past them is a bad one; paintings: only new ones are held to 4,000 points in records, readers keep what they are given)
   for (const k of Object.keys(v)) {
-    const m = /^([ocsxgpevdqnk])\.([a-z0-9]{6})$/.exec(k);
+    const m = /^([ocsxgpevdqnkw])\.([a-z0-9]{6})$/.exec(k);
     if (!m || keep.has(m[2])) continue;
     const it = STU.items.get(m[2]);
     let rec = n[m[1]] < LIMITS[m[1]] ? norm(m[1], v[k], m[2]) : null;
@@ -2267,6 +2279,19 @@ function collabApply(v) {
     if (val && netRec(m[1])) { const o = STU.nr.get(m[1]); if (!o || JSON.stringify(o) !== JSON.stringify(val)) STU.nr.set(m[1], val); }
   }
   for (const id of [...STU.nr.keys()]) if (!nk.has(id)) STU.nr.delete(id);
+  // (the data networks' selections: as the room has them; one it has not is gone here; a bad one ignored, as is one for a
+  // network whose selection is each person's own (a late echo: never the room's, roomState never sends it): e6zp_dnet.js.
+  // As with the networks' outcomes above, an apply that comes between a press here and its publishing may take that
+  // selection back: it is pressed again)
+  const wk = new Set();
+  for (const k of Object.keys(v)) {
+    const m = /^wr\.([a-z0-9]{6})$/.exec(k);
+    if (!m) continue;
+    wk.add(m[1]);
+    const val = normWr(v[k]), w = dnRec(m[1]);
+    if (val && w && !dnOwn(w)) { const o = STU.wr.get(m[1]); if (!o || JSON.stringify(o) !== JSON.stringify(val)) STU.wr.set(m[1], val); }
+  }
+  for (const id of [...STU.wr.keys()]) if (!wk.has(id)) STU.wr.delete(id);
   // (the outside switches and the beat, v157: as the room has them; an id not in the scene, or a bad one, ignored: e6u_send.js)
   const swk = new Set();
   for (const k of Object.keys(v)) {

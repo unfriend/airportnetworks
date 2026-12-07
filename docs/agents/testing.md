@@ -4,17 +4,17 @@
 - 25: When the suites run (1.7 KB)
 - 42: Which suite after which change (3.9 KB)
 - 75: Listing the tests and the docs' tools (3.0 KB)
-- 111: The smoke test (`tools/smoke.mjs`) (46.9 KB)
-  - 158: Smoke blocks (26.5 KB)
-  - 236: `--only <words>` and `--block <id>` (1.7 KB)
-  - 255: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 265: The headset bench: testing on the real Quest from the cloud (v232) (13.4 KB)
-- 396: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (10.6 KB)
-- 472: Other tools (23.0 KB)
-- 521: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 530: Known red results on this machine (9.1 KB)
-- 567: Traps for a test writer (7.0 KB)
-- 637: Useful URL hashes and the console (4.8 KB)
+- 111: The smoke test (`tools/smoke.mjs`) (49.6 KB)
+  - 158: Smoke blocks (28.3 KB)
+  - 237: `--only <words>` and `--block <id>` (1.7 KB)
+  - 256: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 266: The headset bench: testing on the real Quest from the cloud (v232) (14.2 KB)
+- 405: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (11.4 KB)
+- 482: Other tools (23.0 KB)
+- 531: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 540: Known red results on this machine (9.1 KB)
+- 577: Traps for a test writer (7.0 KB)
+- 647: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -225,6 +225,7 @@ tablets, iPhone) and `old links`.
 | `studio screens` | a few minutes; needs `ffmpeg` | screens and audio players from WebM clips (Chromium has no H.264 or AAC); skipped with `--skip-missing` |
 | `studio paint` | a few minutes | the four brushes, a real pointer drag, Eraser, the 4,000-point limit |
 | `studio links` | about 40 s | link cards and `HOST.link` (v297): the address rule's two copies alike and one list's verdicts, refusals (an address, the bench, the performance run), a page's click opening the stories' site (answered by the test), a visitor pressing it with no editing offered, a card added, moved, sized, turned, saved and read back, locked, duplicated; both faces read the right way round, the limit of 20, a typed draft let go by Undo; a pretend headset off the origin pressing twice (the asking waited for its 8 s, a trigger held past its end opening nothing), the session ended with no step-down (also one younger than 1.5 s), the place kept (also across a reload) and Enter AR to continue, another story letting the keep go, the hello story paused by a link and playing on after Enter AR to continue, `linkend=keep` (the story plays on) |
+| `studio datanet` | about 55 s; the test scene `datanet` | data networks (kind `w`, slice N2; `studio.md`, "Data networks"): the record, `layout.json`'s `datanets`, the limit of 4; the pack loaded with its pages (its stages' times kept), the page's pointer naming a node (tip, cursor) and letting it go (the mouse leaving, editing on and off, the view moved), a click selecting it (the room's `wr.`, the card, its picture by one 206 byte range), nothing in Undo, `layout.json` or the draft; the card's link through `HOST.link` (a popup with no opener, an address refused, the bench refused, the log holding ids only), the cross; Shift up to 12, a repeat clearing, another fingerprint ignored (*the network changed*), a bad `wr` filtered (14 nodes, two past the pack); another names column drawing the card again; Each person (`sync: 'own'`) out of the room, Undo of Selection for each way keeping what the device shows, a late `wr` while each person's own neither taken nor sent; a bundle answered 200 read up to the picture's end, a 500 failing, a 206 cut short or naming another range failing, a failed picture read again at the next selection, no bundle file none; `net.bin` refused (500) or cut short: failed; a layout's glide (no pick meanwhile), the looks and columns; tables packed in the page (300 nodes, discs, pictures from their own files) and Convert for no coordinates, 20,001 nodes and over 32 MB (never fetched); the Add pane, move, size, turn, locked, Duplicate, a group, Undo; a visitor pointing, selecting and opening the card's link; a pretend headset off the origin: each hand's ray naming a node (the pick held 100 ms), the trigger just after the ray moved on pressing the node it is on now, the trigger selecting, the link's first press asking and the second opening as the trigger comes up, the session ended |
 | `studio examples` | about 4 min | the test example opens read only; the headset's Scene pane |
 | `studio trackers` | about 1 min | a pretend station's trackers (`HOST.collab.trackers` stubbed) |
 | `studio puppet` | two pages, under 2 min | trackers on a rig's bones through `ik.js`, seeded offsets |
@@ -379,6 +380,14 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   (the performance run) restarts the quiet; a cancelled part ends the long run; a 503, a post with no answer and a reload
   never post a part twice; a changed plan ends the long run; `benchplan` none and after. After touching `bench.js`'s
   `autoPlan`, `longRun` or loop, or the relay's `next`.
+- `node tools/bench/test.mjs --only datanet` (slice N2, about 75 s, a relay of its own with `--bench` and `--scenes`
+  holding a copy of the studio's test scene `datanet`, read only; the whole test runs it too): `bench/plans/datanet.json`,
+  its stretches cut to 2 s and one picture, on a pretend Quest: every step runs; the `datanet` probe (`bench/probes/`)
+  says the network drawn with every picture page and its loading measured (its stages' times and the pages' memory said),
+  a node the pretend hand points at named over
+  it and selected by its trigger (its links lit, its card), the selection let go by pressing the node again, the same
+  from the near view, nothing selected at the end; each measured stretch has an eye's draws; the budget step runs (the
+  studio's one chapter, its intro, then the scene). After touching `e6zp_dnet.js`'s pointing or the probe.
 - `node tools/bench/test.mjs --only auto` (about a minute, the main test's relay): the whole test's automatic-plan
   sections alone, v238's cut (tried on `after.json`) and v240's packages-only plans; two of its checks are the known red
   of `tools/bench/SPEC.md` 31.2 (a need-xr job on a page without a session, the deadbeef message).
@@ -458,6 +467,7 @@ browser is launched again and a dead main relay restarted on its port; the run e
 | `--studio-scenes` | `scenesRound` (main) | the relay's scenes as circles (`--scenes-readonly`) |
 | `--behave` | `behaveRound` (main) | the studio's behaviours shared: follow, look, keep away |
 | `--smallworld` | `smallWorldRound` (main), under 1 min | the studio's networks (Small World, v259): two pretend headsets and a page at a studio circle name the same referee (the lower member id of the headsets; a page never) and nodes; a thread only the referee writes; the page's stone press gives game 1 everywhere, the same phase and board words at the same room moments, the thread again exactly a hold after the weave began; the referee leaves the room and the other headset takes over and writes; a late page sees the same outcome and words; Forget from the page clears the threads everywhere; the outcome only in the station's state (`nr.<id>`) |
+| `--datanet` | `dnetRound` (main), under 1 min, a relay of its own with `--scenes` (the test scene `datanet`, read only) | the studio's data networks shared (slice N2): three pages at a studio circle, two with the same pack and the third with another (its `net.bin` routed to the small tables packed); A's selection reaches B (its lit nodes and card), C keeps it unselected and says *the network changed*; the room holds `wr.<id>` with `fp`, `n` and `at` only; B's Clear reaches A and takes C's card away; a fourth page joining after a selection sees it at once; Each person: B sees nothing of A's, A's own selection never in the room, B's own press stays on B, a selection A holds for the room meanwhile never in its state or the room; back to everyone, what A shows becomes the circle's |
 | `--trackers` | `trackersRound` (main), 3-5 min | the PC's Vive trackers: bridge, shell and studio through a relay; relays on free ports |
 | `--output` | `outputRound` (main), 4-5 min | the output page, MIDI and OSC, to a UDP listener |
 | `--home` | `homeRound` (main), under 1 min | the relay the main site offers (the site's names resolved to this machine) |

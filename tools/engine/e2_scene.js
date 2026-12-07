@@ -478,7 +478,7 @@ const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, 
 //   ArrayBuffer or a function i -> either), basis (the transcoder's folder, 'basis/'), layout (0), linkA (0.08), links
 //   (DRAW.links), budget (fields over DRAW), order (renderOrder of the first page) }
 // net: { group (add it to the scene; NETD fits the layout inside it), update(now, camera) each frame, layout(l, now, secs),
-//   links(k), select(nodes), pick(origin, dir, r), hover(origin, dir, now, r), stats(), over(), mode(), ready (the pages
+//   links(k), select(nodes), pick(origin, dir, r), hover(origin, dir, now, r), hoverAt(i), stats(), over(), mode(), ready (the pages
 //   read, from the first update on), dispose() }. P comes from NETK.load; a pack fetched from elsewhere is loaded with
 //   { verify: true }.
 const NETD = (() => {
@@ -694,6 +694,9 @@ void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_Fra
       if (h !== hov) { hov = h; marks(); }
       return hov;
     }
+    // (the hover mark on node i, or none (-1), from the caller's own pick: the studio's page pointer and two hands, each
+    // picked at its own pace, mark one node; none while positions glide)
+    function hoverAt(i) { const h = !glide && !dead && Number.isInteger(i) && i >= 0 && i < n ? i : -1; if (h !== hov) { hov = h; marks(); } return hov; }
     // another layout: glide to it over secs (on the graphics chip: position to aTo by uMix), then the new positions kept.
     // Chosen while gliding: it glides on from where the nodes are. Its pick grid is built now (once a layout)
     function layout(l, now, secs) {
@@ -794,7 +797,7 @@ void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_Fra
       queue = [];
       if (group.parent) group.parent.remove(group);
     }
-    return { group, inner, P, update, layout, links, select, pick, hover, stats, over, ready, dispose, mode, at: i => at[i], layoutNow: () => cur, gliding: () => !!glide };
+    return { group, inner, P, update, layout, links, select, pick, hover, hoverAt, stats, over, ready, dispose, mode, at: i => at[i], layoutNow: () => cur, gliding: () => !!glide };
   }
   return { make, caps, target, NONE };
 })();

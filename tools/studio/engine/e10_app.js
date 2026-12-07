@@ -435,6 +435,9 @@ const STUDIO = {
   // whether the picture is drawn, its bar; and the clock of its play state (the tests replace it, as trgClock)
   screen: id => screenState(id),
   link: id => linkState(id),   // (a link card's record, look and asking: e6zp_link.js)
+  dnet: id => dnetState(id),   // (a data network's record, data, drawing, selection and card: e6zp_dnet.js)
+  dnetNode: (id, i) => dnetNodeOnPage(id, i),   // (where a node is drawn on the page: a test points there)
+  dnetRoom: () => Object.fromEntries([...STU.wr].map(([k, v]) => ['wr.' + k, v])),   // (the selections this device holds for the room)
   colour: () => ({ open: CPK.open, hsv: [CPK.h, CPK.s, CPK.v], hex: cpkNow(), from: CPK.from, drag: CPK.drag, pend: CPK.pend, live: CPK.live, previews: CPK.previews, commits: CPK.commits, patches: CPK.patches, recents: cpkRecents() }),   // (the shared colour picker: e7h_colour.js)
   colourTest: { hex2hsv, hsv2hex, xrPoint: cpkTestPoint },
   paint: () => paintState(),   // (paint mode: its brush, colour, width, target, stroke being drawn and last result: e6r_paint.js)
@@ -513,6 +516,7 @@ return {
     try { paintDispose(); } catch (e) { /* none */ }   // (paint mode ended, its preview and tip let go: e6r_paint.js)
     try { screensDispose(); } catch (e) { /* none */ }   // (the screens' elements let go: e6q_screens.js)
     try { linksDispose(); } catch (e) { /* none */ }   // (the link cards' pictures let go: e6zp_link.js)
+    try { dnetsDispose(); } catch (e) { /* none */ }   // (the data networks' drawings, pages and pictures let go: e6zp_dnet.js)
     try { netDispose(); } catch (e) { /* none */ }   // (the networks' meshes: e6zn_net.js)
     try { netbDispose(); } catch (e) { /* none */ }   // (their boards' pictures: e6zo_board.js)
     try { emitAll(true); if (EM.ctx && EM.lis) listen(EM.ctx, new THREE.Vector3(), new THREE.Quaternion()); } catch (e) { /* closed */ }

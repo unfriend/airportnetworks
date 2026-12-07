@@ -266,7 +266,7 @@ function xrController(i) {
   g.addEventListener('selectstart', () => { c.wantPress = !trigOnly(c); });   // (pressed while it carries: nothing waits to fire, even if the grip is let go first)
   // (v297: a link card's second press opens its page here, as the trigger comes up: inside the press, the browser's select
   // already given, linkRelease; e6zp_link.js)
-  g.addEventListener('selectend', () => { if (c.wantPress) { c.wantPress = false; if (!trigOnly(c)) xrPress(c); } linkRelease(c); xrRelease(c); });   // (the carrying hand's trigger presses nothing: trigOnly)
+  g.addEventListener('selectend', () => { if (c.wantPress) { c.wantPress = false; if (!trigOnly(c)) xrPress(c); } linkRelease(c); dnetRelease(c); xrRelease(c); });   // (the carrying hand's trigger presses nothing: trigOnly; dnetRelease: a data network's card's link, e6zp_dnet.js)
   g.addEventListener('squeezestart', () => xrGrab(c, true));
   g.addEventListener('squeezeend', () => xrGrab(c, false));
   GL.scene.add(g);
@@ -287,6 +287,9 @@ function xrPress(c) {
   } else if (h.kind === 'bar' && !XR.stories) {   // a screen's bar: its transport (no selection, no Undo step; e6q_screens.js)
     c.press = { kind: 'bar', id: h.id, seek: h.key === 'seek', frac: h.frac };
     if (screenBarPress(h.id, h.key, h.frac)) buzz(c, 0.3, 25);
+  } else if (h.kind === 'dnet' && !XR.stories) {   // a data network's node or card, editing off (anyone: e6zp_dnet.js)
+    c.press = { kind: 'dnet' };
+    dnetPressHand(c);   // (picked again along the ray as it is now: the tip's pick is kept up to 100 ms)
   } else if (h.kind === 'item' && !XR.stories) {   // the trigger (or a pinch) on an item selects it (or, picking for a cube, puts it on the cube's list)
     c.press = { kind: 'item' };
     // (without editing: the trigger on an item that can be pressed presses it, a visitor too: e6t_press.js)
@@ -470,6 +473,7 @@ function carryWrite(it, now) {
   else if (it.kind === 'p') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), size: h.scale.toArray().map(v => clamp(v, 0.01, 100)) });
   else if (it.kind === 'v') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), w: clamp(h.scale.x, 0.2, 20) });   // (a screen: its width)
   else if (it.kind === 'k') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), w: clamp(h.scale.x, 0.2, LK_WMAX) });   // (a link card: its width, e6zp_link.js)
+  else if (it.kind === 'w') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), w: clamp(h.scale.x, 0.2, DN_WMAX) });   // (a data network: its width, e6zp_dnet.js)
   else if (it.kind === 'd') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), s: +clamp(h.scale.x, 0.05, 20).toPrecision(4) });   // (a painting: its size)
   else if (it.kind === 'e') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray() });
   else setRec(it.id, Object.assign(soundAt(it, h.position), it.carryR ? { r: it.carryR } : {}));   // (a sound that follows a model: its offset from where the hand puts it; its reach as the left stick sizes it)
@@ -609,8 +613,8 @@ function holdSticks(c, G, dt, lo, hi) {
 // limits (an empty has no size)
 function holdRange(it, G) {
   const s = G.s0, mn = Math.min(s.x, s.y, s.z), mx = Math.max(s.x, s.y, s.z);
-  const a = it.kind === 'o' ? 1e-4 / mx : it.kind === 'c' ? 0.05 / mn : it.kind === 'p' ? 0.01 / mn : it.kind === 'v' || it.kind === 'k' ? 0.2 / mn : it.kind === 'd' ? 0.05 / mn : it.kind === 'x' ? 0.01 / mn : it.kind === 's' ? 0.1 / G.rr : 1;
-  const b = it.kind === 'o' ? 1e4 / mx : it.kind === 'c' ? 100 / mx : it.kind === 'p' ? 100 / mx : it.kind === 'v' ? 20 / mx : it.kind === 'k' ? LK_WMAX / mx : it.kind === 'd' ? 20 / mx : it.kind === 'x' ? 50 / mx : it.kind === 's' ? 20 / G.rr : 1;
+  const a = it.kind === 'o' ? 1e-4 / mx : it.kind === 'c' ? 0.05 / mn : it.kind === 'p' ? 0.01 / mn : it.kind === 'v' || it.kind === 'k' || it.kind === 'w' ? 0.2 / mn : it.kind === 'd' ? 0.05 / mn : it.kind === 'x' ? 0.01 / mn : it.kind === 's' ? 0.1 / G.rr : 1;
+  const b = it.kind === 'o' ? 1e4 / mx : it.kind === 'c' ? 100 / mx : it.kind === 'p' ? 100 / mx : it.kind === 'v' ? 20 / mx : it.kind === 'k' ? LK_WMAX / mx : it.kind === 'w' ? DN_WMAX / mx : it.kind === 'd' ? 20 / mx : it.kind === 'x' ? 50 / mx : it.kind === 's' ? 20 / G.rr : 1;
   HR.lo = Math.max(1 / 20, a); HR.hi = Math.min(20, b);
   return HR;
 }
@@ -664,9 +668,9 @@ function carryItem(c, dt) {
   const o = carryOther(c, 'item', G.id);
   GL.world.updateWorldMatrix(true, false);   // (only the scene's own frame, v242: a forced walk of the whole scene every frame of a carry was 0.7 ms; what reads an item's place makes its own current)
   _mi.copy(GL.world.getWorldQuaternion(_mq)).invert();
-  if (o && !G.vis && (it.kind === 'o' || it.kind === 'x' || it.kind === 'p' || it.kind === 'v' || it.kind === 'd' || it.kind === 'k')) {
+  if (o && !G.vis && (it.kind === 'o' || it.kind === 'x' || it.kind === 'p' || it.kind === 'v' || it.kind === 'd' || it.kind === 'k' || it.kind === 'w')) {
     if (c.i < o.i) return;   // (once a frame, by the second hand)
-    const d = c.o.distanceTo(o.o), vec = it.kind === 'x' || it.kind === 'p' || it.kind === 'v' || it.kind === 'd' || it.kind === 'k';
+    const d = c.o.distanceTo(o.o), vec = it.kind === 'x' || it.kind === 'p' || it.kind === 'v' || it.kind === 'd' || it.kind === 'k' || it.kind === 'w';
     _mv.copy(c.o).add(o.o).multiplyScalar(0.5);
     const W = G.two || (G.two = o.grab.two = { d0: Math.max(0.05, d), s0: vec ? it.holder.scale.clone() : it.holder.scale.x, m0: _mv.clone(), p0: it.holder.getWorldPosition(new THREE.Vector3()) });   // (as shown: the sticks may have sized it since its record was last written)
     it.holder.position.copy(GL.world.worldToLocal(W.p0.clone().add(_mv).sub(W.m0)));
@@ -905,7 +909,10 @@ function xrPoint(c, dt) {
     const ih = !DEV.pick ? null : editOn() ? rayPick(XR.raycaster, { inside: true }) : visitPick(XR.raycaster);   // (without editing: only what anyone may move, v140; the switch pick: false, none)
     // a screen's bar (e6q_screens.js): pressed, never selected; a ray on a screen or its bar lights the bar for 3 s
     const bh = DEV.pick ? screenRay(XR.raycaster, performance.now()) : null;
-    if (bh && (!ih || bh.dist <= ih.dist + 0.02)) { hit = { kind: 'bar', id: bh.id, key: bh.key, frac: bh.frac, point: bh.point }; dist = bh.dist; }
+    // a data network's node or card (editing off: its pick every 100 ms a hand, e6zp_dnet.js), when nearer than the rest
+    const dh = DEV.pick ? dnetRay(XR.raycaster, c) : null;
+    if (dh && (!ih || dh.dist < ih.dist) && (!bh || dh.dist < bh.dist)) { hit = { kind: 'dnet', id: dh.id, i: dh.i, part: dh.part, point: dh.point }; dist = dh.dist; }
+    else if (bh && (!ih || bh.dist <= ih.dist + 0.02)) { hit = { kind: 'bar', id: bh.id, key: bh.key, frac: bh.frac, point: bh.point }; dist = bh.dist; }
     else if (ih) { hit = { kind: 'item', id: ih.id, corner: ih.corner, point: ih.point, ray: ih.ray, inside: !!ih.inside }; dist = ih.dist; }
     else {
       const ts = XR.raycaster.intersectObjects(XR.solid, false);

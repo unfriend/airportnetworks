@@ -27,7 +27,9 @@
 // (or #debug in a link) prints them as well.
 (function () {
   const PROTO = 1;
-  const FORMAT = 'networks-65';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  const FORMAT = 'networks-66';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  // networks-66 (slice N2): the studio's state() gains w.<id> (a data network's record) and wr.<id> (its selection at the
+  // circle: the pack's fingerprint, at most 12 nodes, the moment); an older device would drop both and show no network
   // networks-64 (v259): the studio's state() gains n.<id> (a network's record) and nr.<id> (its room outcome: the game, the
   // nodes as member or item ids, the threads, the room's best; Small World); an older device would drop both and play no game
   // networks-63 (v238): the Back into the cell story's state() has pw, the example pathway picked (its COLLAB_V 6); an
