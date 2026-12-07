@@ -730,13 +730,16 @@ lines, kept in the session's scratchpad, not in the repository). It exits 1 on i
   62,916 to 119,492; spatial 63,058 to 157,481; flock 47,439 to 113,906; tutorial 81,788 to 165,239; robots 157,722 to
   204,573; cellstress 7,024 to 51,819; crowds 12,282 to 26,870; airports 60,733 to 123,151; lbi 129,641 to 192,109; hello
   106,539 to 138,173. (The measuring agent said 21; the table has 20 rows, the 21st match was its legend line.)
-- **Cause: found (later the same day).** Most stories gained an even 44 to 66 MB, which pointed at the shell rather than one
+- **Cause: probable, confirmed headless only (later the same day).** Most stories gained an even 44 to 66 MB, which pointed at the shell rather than one
   story: since networks-v271 the shell warms the closed Stories cards in the background (`warmTick`,
   `tools/home/home.src.js`), each of about 17 cards drawn and uploaded from 1.5 s after a story's first frame, and every
-  budget row counted it. Found by a headless A/B by release, airports' run uploads: 55,454 KB at v250, 60,958 at v270,
-  64,298 at v271 and the same at v274, v280, v298 and v312. Headless cards are small; the Quest's are about 1.2 MP each, about
-  80 MB for 17 with mipmaps. From v313 a budget run holds the warming while it counts (`run.warm`, `tools/bench/SPEC.md`
-  25.2), so the v312 baseline's uploads still hold it and the next full run is the baseline to write. Still unexplained:
+  budget row counted it. Seen in a headless A/B by release, airports' run uploads: 55,454 KB at v250, 60,958 at v270,
+  64,298 at v271 and the same at v274, v280, v298 and v312, so v271's step is 3.3 MB headless (where cards are small); the
+  v250 to v270 step of 5.5 MB is another change, not found. The Quest's cards are about 1.2 MP each, an estimate of about
+  80 MB for 17 with mipmaps, which does not match the 44 to 66 MB seen there either: how much of the Quest's growth is the
+  warming is untested until a `budget all` with the hold runs on the headset and is compared. From v313 every budget step
+  holds the warming while it counts (`out.warm`, `tools/bench/SPEC.md` 25.2), so the v312 baseline still counts it and
+  the next full run is the baseline to write. Still unexplained:
   cdk5 (+99 MB), spatial (+94 MB) and tutorial (+83 MB) grew more than the warming, crowds least (+15 MB), and pass fell
   233,746 to 181,449 KB. Not OVER: ovary (+3 MB) and topo (+55 MB, 310,753 to 365,962, under the threshold of 25 %).
 - **Shrinking rows.** Calls an eye are 2 to 3 lower in every chapter and explore of every story (110 rows -2, 77 rows -3, 9

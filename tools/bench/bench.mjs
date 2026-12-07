@@ -111,7 +111,7 @@ function figures(s) {
     case 'probe': case 'script': return clean(JSON.stringify(o).slice(0, 160));
     case 'wait': return `${o.waited} s`;
     case 'ab': return o.arms ? `A ${cell(o.a)}: ${cell(o.arms.a && o.arms.a.missPerSec)} missed/s, ${cell(o.arms.a && o.arms.a.mean)} ms; B ${cell(o.b)}: ${cell(o.arms.b && o.arms.b.missPerSec)} missed/s, ${cell(o.arms.b && o.arms.b.mean)} ms (${cell(o.order)})` : '';
-    case 'budget': return o.chapters ? `${o.story}: ${o.chapters.length} chapters${o.explore ? ' and explore' : ''}, ${cell(o.views)} views, eye ${cell(o.eyeW)} x ${cell(o.eyeH)}${o.run ? `; run: up ${cell(o.run.upKB)} KB, ${cell(o.run.progs)} programs${o.run.warm && o.run.warm.held ? ', the cards\' warming held' : ''}` : ''}` : '';
+    case 'budget': return o.chapters ? `${o.story}: ${o.chapters.length} chapters${o.explore ? ' and explore' : ''}, ${cell(o.views)} views, eye ${cell(o.eyeW)} x ${cell(o.eyeH)}${o.run ? `; run: up ${cell(o.run.upKB)} KB, ${cell(o.run.progs)} programs` : ''}${o.warm ? (o.warm.held ? '; the cards\' warming held' : o.warm.was === 'off' ? '; the cards\' warming already off' : '') : ''}` : '';
     case 'replay': return o.story ? `${o.story} ${o.fpSame === false ? '(fingerprint NOT as recorded)' : '(as recorded)'}; ${o.same ? 'same state' : 'state DIFFERS'}${o.err ? `; ${cell(o.err.mm)} mm, ${cell(o.err.deg)} degrees` : ''}` : '';
     case 'trace': return traceLine(o);
     case 'record': return recordLine(o);

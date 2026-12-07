@@ -582,9 +582,9 @@ async function budgetRound() {
   ok(o && o.explore && o.explore.ch === null && o.explore.n > 0 && o.explore.calls > 0, 'the budget: explore\'s row (' + JSON.stringify(o && o.explore) + ')');
   ok(o && o.run && o.run.upKB > 0 && o.run.progs >= 0 && o.run.tex > 0 && o.run.geo > 0, 'the budget: the run\'s row, uploads above 0 (' + JSON.stringify(o && o.run) + ')');
   ok(/airports/.test(r.out) && /run/.test(r.out), 'the tool prints the table');
-  const hw = await P.p.evaluate(() => { clearInterval(window.__wT); return { home: !!HOST.home, warm: HOST.home ? HOST.home.warm : null, off: window.__wOff }; });
-  const W = o && o.run && o.run.warm;
-  ok(hw.home && W && W.held === true && hw.off > 0 && (W.of === null || W.of >= 0), 'the budget: the Stories cards\' warming held while the run counted (' + JSON.stringify({ page: hw, run: W }) + ')');
+  const hw = await P.p.evaluate(() => { clearInterval(window.__wT); return { home: !!HOST.home, warm: HOST.home ? HOST.home.warm : null, off: window.__wOff, of: HOST.home ? HOST.home.state().warm.of : null }; });
+  const W = o && o.warm;
+  ok(hw.home && W && W.held === true && W.was === 'on' && hw.off > 0 && typeof W.of === 'number' && W.of === hw.of && W.done >= 0 && W.done <= W.of, 'the budget: the Stories cards\' warming held while the run counted, of the page\'s cards (' + JSON.stringify({ page: hw, warm: W }) + ')');
   ok(hw.home && hw.warm === true, 'the budget: HOST.home.warm back on after the job (' + JSON.stringify(hw) + ')');
   const gl = await P.p.evaluate(() => { const g = HOST.renderer.getContext(); return ['texImage2D', 'bufferData', 'linkProgram'].filter(n => Object.prototype.hasOwnProperty.call(g, n)); });
   ok(gl.length === 0, 'the upload counter is gone from the context after the step (' + gl.join(', ') + ')');
@@ -592,10 +592,23 @@ async function budgetRound() {
   let j = r.code === 0 ? jobOf(r) : {};
   const m = j.result && j.result.steps[0].out;
   ok(m && m.views === 2 && m.calls > 0 && Math.abs(m.calls * 2 - m.callsFrame) <= 1 && m.tri > 0 && Math.abs(m.tri * 2 - m.triFrame) <= 2, 'measure\'s out: views 2, calls and triangles an eye half the frame\'s (' + JSON.stringify(m && { views: m.views, calls: m.calls, callsFrame: m.callsFrame, tri: m.tri, triFrame: m.triFrame }) + ')');
+  // (v313) the warming already off: a chapter list's step leaves it off and says was 'off', held false
+  await P.p.evaluate(() => { HOST.home.warm = false; });
   r = bench(['send', 'budget', 'chapters=[0,1]', 'explore=false', 'sec=1', 'settle=0', '--hs', P.hs, '--json']);
   j = r.code === 0 ? jobOf(r) : {};
   const o2 = j.result && j.result.steps[0].out;
   ok(o2 && o2.chapters.length === 2 && !o2.run && !o2.explore, 'a chapter list: those rows, no run row, no explore (' + JSON.stringify(o2 ? { n: o2.chapters.length, run: o2.run, explore: !!o2.explore } : r.err.trim().slice(-200)) + ')');
+  const off2 = await P.p.evaluate(() => HOST.home.warm);
+  ok(o2 && o2.warm && o2.warm.held === false && o2.warm.was === 'off' && off2 === false, 'the warming already off: not held, left off after the job (' + JSON.stringify({ warm: o2 && o2.warm, page: off2 }) + ')');
+  // a cancel while the step counts (a chapter list held too): the finally puts the warming back on
+  await P.p.evaluate(() => { HOST.home.warm = true; });
+  r = bench(['send', 'budget', 'chapters=[0]', 'explore=false', 'sec=10', 'settle=0', '--hs', P.hs, '--no-wait']);
+  const bid = r.out.trim();
+  const wOff = await untilOk(() => P.p.evaluate(() => HOST.bench.state().job && HOST.home.warm === false), 60000);
+  bench(['cancel', bid]);
+  const wBack = await untilOk(() => P.p.evaluate(() => !HOST.bench.state().job && HOST.home.warm === true), 60000);
+  const br = recOf(bid);
+  ok(!!wOff && !!wBack && br && /^(cancelled|failed)$/.test(br.state), 'a cancel while a chapter list counts: held meanwhile, the warming back on after (' + JSON.stringify({ off: !!wOff, back: !!wBack, state: br && br.state }) + ')');
   await P.ctx.close();
   await budgetPage();
 }

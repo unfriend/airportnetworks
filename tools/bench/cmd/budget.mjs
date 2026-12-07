@@ -31,6 +31,9 @@ const sign = v => (v === null || v === undefined ? null : (v > 0 ? '+' : '') + v
 const fin = v => typeof v === 'number' && isFinite(v);
 const chg = (n, b) => (fin(n) && fin(b) ? n - b : null);
 const unmeasured = (n, b, ks) => ks.some(k => !fin(n[k]) && fin(b[k]));
+// (v313, SPEC 25.2) whether the Stories cards' warming was counted: an out's warm (held, or already off, or no Stories
+// screen: not counted; an out before v313 has none: counted), a baseline story's warm (false: not counted; none: counted)
+const warmCounted = o => !(o && o.warm && (o.warm.held || o.warm.was === 'off' || o.warm.was === 'none'));
 // a row's flags against its baseline row: OVER when calls an eye grew more than 5 % and 4 draws, or triangles more than 10 %
 function overRow(n, b) {
   const f = [];
@@ -58,6 +61,7 @@ export function budgetMd(recs, base) {
     const nc = dif.length ? 'NOT COMPARABLE' : '';
     if (dif.length) notes.push(`- ${o.story} (job ${r.id || '-'}): NOT COMPARABLE: ${dif.join(', ')}.`);
     if (base && !B) notes.push(`- ${o.story}: not in the baseline.`);
+    if (B && warmCounted(o) !== (B.warm !== false)) notes.push(`- ${o.story}: the Stories cards' warming (v271) counted ${warmCounted(o) ? 'here, not in the baseline' : 'in the baseline (written before v313), not here'}: its draws and uploads make the rows differ by that much (write a new baseline from a run of the same kind).`);
     if (B && B.fp && o.fp && !String(B.fp).startsWith(o.fp) && !String(o.fp).startsWith(B.fp)) notes.push(`- ${o.story}: its fingerprint ${String(o.fp).slice(0, 8)} differs from the baseline's ${String(B.fp).slice(0, 8)} (changed since then).`);
     const line = (what, n, b) => {
       const f = b && !nc ? overRow(n, b) : [];
@@ -93,7 +97,7 @@ export function budgetWrite(recs, file) {
   const pick = c => ({ ch: c.ch, calls: c.calls, callsMax: c.callsMax, tri: c.tri, triMax: c.triMax, pts: c.pts, lines: c.lines });
   const b = { v: 1, device: f.device, release: R0.release || '', at: new Date().toISOString().slice(0, 10), jobs: outs.map(x => x.r.id).filter(Boolean), view: f.view || 'fixed', with: outs[0].r.with || {},
     eyeW: f.eyeW, eyeH: f.eyeH, scale: f.scale, views: f.views, stories: {} };
-  for (const { r, o } of outs) b.stories[o.story] = { fp: o.fp, release: ((r.result && r.result.report) || {}).release || b.release, at: b.at, chapters: o.chapters.map(pick), explore: o.explore ? pick(o.explore) : {}, ...(o.run ? { run: { upKB: o.run.upKB, progs: o.run.progs } } : {}) };
+  for (const { r, o } of outs) b.stories[o.story] = { fp: o.fp, release: ((r.result && r.result.report) || {}).release || b.release, at: b.at, chapters: o.chapters.map(pick), explore: o.explore ? pick(o.explore) : {}, ...(warmCounted(o) ? {} : { warm: false }), ...(o.run ? { run: { upKB: o.run.upKB, progs: o.run.progs } } : {}) };
   const old = readBase(file);
   if (old && old.stories && Object.keys(old.stories).length) {
     const dif = differ(f, old);

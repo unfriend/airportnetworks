@@ -1702,7 +1702,8 @@ source width x height x 4) and deletes them after. `out`:
   "view": "fixed", "sec": 3, "settle": 2,
   "chapters": [ { "ch": 0, "n": 216, "calls": 61, "callsMax": 64, "tri": 412.3, "triMax": 415.0, "pts": 0, "lines": 51.5 } ],
   "explore": { "ch": null, "n": 216, "calls": 54, "...": "the same fields" },
-  "run": { "upKB": 20480, "progs": 14, "tex": 31, "geo": 120, "warm": { "held": true, "done": 3, "of": 17 } } }
+  "run": { "upKB": 20480, "progs": 14, "tex": 31, "geo": 120 },
+  "warm": { "held": true, "was": "on", "done": 3, "of": 17 } }
 ```
 
 `calls`, `tri` (thousands), `pts`, `lines` (thousands) are an eye's, means over the segment, `callsMax`, `triMax` the
@@ -1714,12 +1715,17 @@ page `views` is 1.
 the background (`warmTick`, `tools/home/home.src.js`: each of about 17 cards drawn and uploaded, about 1.2 MP each on a
 Quest, one step every few frames from 1.5 s after a story's first frame), and every run counted it: on the Quest 3, 20
 of 25 stories' uploads grew by 44 to 66 MB against v250, noise that hid a story's own growth under the 25 % threshold
-(found 7 December 2026 by a headless A/B by release, docs/headset-runs-2026-12-07.md part 13). So when `chapters` is
-`'all'` the step sets `HOST.home.warm` false where it was on, for the step only, and puts it back in its `finally` (never
-on where it was off). `run.warm` says so: `held` (true: this step held it; false: no `HOST.home` or the warming already
-off), `done` and `of` (cards warm and cards in all, from `HOST.home.state().warm` when the step began; null where
-unknown). `warm` is the record's only: `--write` copies `upKB` and `progs` alone. A baseline written before v313
-(`budgets/quest-3.json`, on v312) still holds the warming in its uploads: write the next `budget all` as the new baseline.
+(the probable cause, confirmed headless only, 7 December 2026: docs/headset-runs-2026-12-07.md part 13). So every budget
+step, a chapter list too, sets `HOST.home.warm` false where it was on, for the step only, and puts it back in its
+`finally` (never on where it was off, and only while still off: a switch set by something else meanwhile is kept).
+`out.warm` says so: `held` (true: this step held it), `was` (`'on'`, `'off'`: already off, `'none'`: no `HOST.home`),
+`done` and `of` (cards warm and cards in all, from `HOST.home.state().warm` when the step began; null where unknown).
+The hold changes more than the run's uploads: the warming's own draws (its unseen primes and card draws) leave the
+chapter and explore rows too, so their calls and triangles can read a little lower than in a baseline that counted it.
+`--write` marks a story measured without the warming `"warm": false` (held, already off or no Stories screen); a
+baseline story without it counted the warming, and `--against` adds a note where the run and the baseline differ in
+this. A baseline written before v313 (`budgets/quest-3.json`, on v312) counted it: write the next `budget all` as the
+new baseline. How much of the Quest's growth the warming was is untested until such a run is compared there.
 
 **25.3 The baseline and the tool** (R). `tools/bench/budgets/<device>.json` (not served):
 

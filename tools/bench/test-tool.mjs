@@ -238,7 +238,15 @@ try {
     const B = JSON.parse(fs.readFileSync(base, 'utf8'));
     ok(w.code === 0 && B.v === 1 && B.device === 'quest-3' && B.release === 'networks-v250' && B.jobs[0] === full.id && B.eyeW === 2064 && B.views === 2 && B.with.hz === 120 && B.stories.hello.chapters.length === 2 && B.stories.hello.run.upKB === 20480 && !('tex' in B.stories.hello.run), '--write: the baseline as SPEC 25.3 shows it');
     const same = tool(['budget', '--read', write('b2.json', full), '--against', base]);
-    ok(same.code === 0 && !/OVER \(/.test(same.out) && /\| hello \| chapter 1 \| 61 \| 61 \| 0 \|/.test(same.out), 'the same counts: nothing OVER, exit 0');
+    ok(same.code === 0 && !/OVER \(/.test(same.out) && /\| hello \| chapter 1 \| 61 \| 61 \| 0 \|/.test(same.out) && !/warming/.test(same.out), 'the same counts: nothing OVER, exit 0');
+    // (v313) the Stories cards' warming held: a note against a baseline that counted it, warm false in a baseline written from it
+    const held = rec('20261201-111500-ab3w', Object.assign({}, full.result.steps[0].out, { warm: { held: true, was: 'on', done: 3, of: 17 } }));
+    const hn = tool(['budget', '--read', write('b2w.json', held), '--against', base]);
+    ok(hn.code === 0 && /- hello: the Stories cards' warming \(v271\) counted in the baseline \(written before v313\), not here/.test(hn.out), 'a run with the warming held against a baseline that counted it: said (' + hn.out.slice(-500) + ')');
+    const hb = path.join(T, 'budgets', 'held.json');
+    const hw = tool(['budget', '--read', write('b2x.json', held), '--write', hb]), HB = JSON.parse(fs.readFileSync(hb, 'utf8'));
+    const hs = tool(['budget', '--read', write('b2y.json', held), '--against', hb]), hf = tool(['budget', '--read', write('b2z.json', full), '--against', hb]);
+    ok(hw.code === 0 && HB.stories.hello.warm === false && !('warm' in B.stories.hello) && !/warming/.test(hs.out) && /- hello: the Stories cards' warming \(v271\) counted here, not in the baseline/.test(hf.out), '--write of a held run: warm false in the baseline; held against it says nothing, a run that counted the warming is said');
     const more = rec('20261202-101500-ab3y', { story: 'hello', fp: deployed.fp, ...dev, chapters: [ch(0, 70, 412.3), ch(1, 72, 600)], explore: ch(null, 54, 300), run: { upKB: 30000, progs: 17, tex: 31, geo: 120 } });
     const o = tool(['budget', '--read', write('b3.json', more), '--against', base]);
     ok(o.code === 1 && /\| hello \| chapter 1 \|[^\n]*OVER \(calls\)/.test(o.out) && /\| hello \| chapter 2 \|[^\n]*OVER \(triangles\)/.test(o.out) && /\| hello \| run \|[^\n]*OVER \(uploads, programs\)/.test(o.out), 'calls +9 (15 %), triangles +20 %, uploads and programs up: OVER, exit 1 (' + o.out.slice(0, 900) + ')');
