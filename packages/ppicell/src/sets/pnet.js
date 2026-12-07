@@ -161,7 +161,10 @@ const PNET = (() => {
   // spaces. The same as PSIDES.judge (and PDATA.judge without sides) on the proteins' whole lists.
   function* judge(P, S, LC, g, sd) {
     const E = P.E, a = new Int32Array(E), b = new Int32Array(E), cls = new Uint8Array(E), why = new Uint8Array(E), lSp = new Uint16Array(LC.NALL);
-    for (let l = 0; l < LC.NALL; l++) lSp[l] = LC.lPlace[l] >= 13 ? 0 : sd ? S.locMask(l, g === 1, sd === 2) : P.spaces(1 << LC.lPlace[l], g);
+    for (let l = 0; l < LC.NALL; l++) {
+      if ((l & 4095) === 4095 && late()) yield 0;
+      lSp[l] = LC.lPlace[l] >= 13 ? 0 : sd ? S.locMask(l, g === 1, sd === 2) : P.spaces(1 << LC.lPlace[l], g);
+    }
     for (let i = 0; i < E; i++) {
       if ((i & 4095) === 0 && late()) yield i / E;
       const u = P.la[i], v = P.lb[i];
@@ -218,23 +221,28 @@ const PNET = (() => {
   // what is drawn: the counts of the kind on show (kind -1: every kind) and the most important links of the verdicts
   // on show (show 0 possible ... 3 grey too), n at most, shared between the verdicts (shareKinds) and the possible ones
   // between the places (by the square root of theirs): list the pale draw (possible and grey), flagged the amber and red
-  function select(P, J, ORDER, lPlace, show, kind, n) {
+  // (a generator: it yields once its slice is spent, so a drawing built ahead in slices holds up no frame; select() runs
+  // it at once)
+  function* selectGen(P, J, ORDER, lPlace, show, kind, n) {
     const tally = [0, 0, 0], groups = [[], [], [], []];
     let notC = 0, unpl = 0;
     for (let o = 0; o < P.E; o++) {
+      if ((o & 4095) === 4095 && late()) yield o / P.E;
       const i = ORDER[o];
       if (kind >= 0 && !(P.kind[i] >> kind & 1)) continue;
       if (J.why[i] === 1) notC++; else if (J.why[i] === 2) unpl++; else tally[J.cls[i]]++;
       if (J.cls[i] <= show) groups[J.cls[i]].push(i);
     }
+    if (late()) yield 1;
     const tk = shareKinds(groups.map(x => x.length), n), byPl = Array.from({ length: 14 }, () => []);
-    for (const i of groups[0]) byPl[lPlace[J.a[i]]].push(i);
+    for (let j = 0; j < groups[0].length; j++) { if ((j & 4095) === 4095 && late()) yield 1; const i = groups[0][j]; byPl[lPlace[J.a[i]]].push(i); }
     const tp = share(byPl.map(x => x.length), tk[0]), list = [];
     byPl.forEach((x, k) => list.push(...x.slice(0, tp[k])));
     list.push(...groups[3].slice(0, tk[3]));   // (the grey ones in the same pale draw)
     const flagged = [...groups[1].slice(0, tk[1]), ...groups[2].slice(0, tk[2])];
     return { list, flagged, tally, notC, unpl, drawnBy: [tp.reduce((s, x) => s + x, 0), tk[1], tk[2], tk[3]] };
   }
+  const select = (...a) => run(selectGen(...a));
 
   // ---------------------------------------------------------------- a network chosen on the page
   // The format (the Network tab says it in a few lines): one pair a line, two identifiers (HGNC symbols, any case;
@@ -590,7 +598,7 @@ const PNET = (() => {
     LK.xOf = of;
     return LK;
   }
-  return { T, late, run, REL, LIM0, isDefault, steps, limit, limitGen, communities, locs, pairJ, judge, order, share, shareKinds, KIND_MIN, select,
+  return { T, late, run, REL, LIM0, isDefault, steps, limit, limitGen, communities, locs, pairJ, judge, order, share, shareKinds, KIND_MIN, select, selectGen,
     MAX_LINES, MAX_BYTES, MAX_LINE, MAX_ID, MAX_NODE_BYTES, ID_NAME, idKind, parse, wizKind, wizRead, tables, find, decodeLookup: J => lookupIndex(decodeLookup(J)), fromRows, build, toDoc, docError, fromDoc, docNeedsLookup };
 })();
 if (typeof module !== 'undefined') module.exports = PNET;

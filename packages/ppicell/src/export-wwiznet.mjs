@@ -38,7 +38,7 @@ export function loadCell() {
   for (const f of ['data', 'pdata', 'sides', 'psides', 'pnet', 'pwiz', 'cell']) run(path.join(here, 'sets', f + '.js'), f + '.js');
   const set = vm.runInContext('SETS.cell(makeKit(THREE))', ctx);
   const g = n => vm.runInContext(n, ctx);
-  return { api: set.api(), params: set.params, PNET: g('PNET'), PWIZ: g('PWIZ'), PDATA: g('PDATA') };
+  return { api: set.api(), params: set.params, PNET: g('PNET'), PWIZ: g('PWIZ'), PDATA: g('PDATA'), set, run: g };
 }
 
 const ARGS = { nodes: 1, 'name-col': 1, 'score-col': 1, 'kind-col': 1, links: 1, support: 1, rel: 1, places: 1, group: 1, sides: 1, faces: 1, show: 1, edges: 1, copies: 1, net: 1, key: 1, label: 1 };
