@@ -1111,5 +1111,7 @@ is all a `cam` event names; its own `cam` maps a copy's `cam` events to that for
 scratch comparison of `TR`, the waypoints, `CH`, `T_END`, the cues, the labels, the panel items, `ST.hopEnds`,
 `ST.robSteps`, the path, `storyState`, `storyCam` and `camAt` at 584 times, and the room's state: the same as the base;
 `same --keys airports` 0.00% at every moment on desk and phone; `panelsame` 0 differ; `xrsame` 0 of 14135 values; the
-smoke block `airports` in a copy at release 313. The sound cues' order changed as hello's did (the data's first): an
-airports copy on the relay with cue edits would lose them (none is known).
+smoke block `airports` in a copy at release 313. The code ends by sorting the sound cues by time
+(`SFXQ.cues.sort((x, y) => x.t - y.t)`; `tlBuild` puts the data's first, as in hello), which gives back the hand-written
+story's list in its order (compared in order, not only as a set), so an airports copy's cue edits, kept by their place
+in that list, keep their cue.

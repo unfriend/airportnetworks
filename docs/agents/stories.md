@@ -189,22 +189,22 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
 - Groups, defaults and the duplicate-name check (slice P1-3, 6 December 2026; `tools/engine/SPEC.md`, "Groups, defaults
   and the duplicate-name check"; `tools/engine/groups.mjs`), all resolved by the story build: `main.js` keeps plain
   `//#use` lines, so `engine.js` and older shells are unchanged. An engine file may write `//#use @xr` (a group: the
-  group's own `//#use` lines, order and wrapping, put in its place) and drop a part of it on the same line, `-name`, where
-  the story declares its own (`//#use @xr-core -xrCap`, zoom) or takes it on a line of its own. The groups: `@xr` (the
-  nine stories' 113-part `e5_xr` list: `@xr-core`, 93, then the comment line and `@xr-home`, 20), `@xr-on` (`@xr` with
-  `xrOn` after `xrZoom`: airports takes it since step 18; proteins and spatial hold the list but cannot take it as one
-  line: their own code stands between its lines), `@panel` (`e6_panels`, 21) and `@audio` (`e7_app`, 26); `node tools/engine/groups.mjs`
-  lists who names each. A story with no `e1_head.js`, `e2_scene.js`, `e5_xr.js`, `e6_panels.js` or `e7_app.js` takes the
-  file of that name in `tools/engine/defaults/`: `e5_xr.js` (`//#use @xr`, which micro, mutation, ovary, qubits, soil and
-  topo take: their own copies were deleted on 7 December 2026, the owner's word; cellstress, crowds and hello hold the
-  same line, which may go) and, since 7 December 2026, the template's former `e1_head.js`, `e2_scene.js`, `e6_panels.js`
-  and `e7_app.js` (the template keeps only `e3_story.js` and `e4_explore.js`, `SET_ORDER` moved into its `e3_story.js`;
-  no real story takes these four yet: every head differs at least in its own top comment, but airports' since step 18,
-  which reads as the default and may go). Every build refuses a name
-  declared at top level twice
-  (a part taken and the story's own, a part taken twice, a variant beside a group's part, or twice by the story's own
-  text), naming each place and the way out (`-name` on the group's line): the studio's guard, counting the depth of
-  braces. Test: `node tools/engine/test-groups.mjs`.
+  group's own `//#use` lines, order and wrapping, put in its place) and drop a part of it on the same line, `-name`,
+  where the story declares its own (`//#use @xr-core -xrCap`, zoom) or takes it on a line of its own. The groups: `@xr`
+  (the nine stories' 113-part `e5_xr` list: `@xr-core`, 93, then the comment line and `@xr-home`, 20), `@xr-on` (`@xr`
+  with `xrOn` after `xrZoom`: airports takes it since step 18; proteins and spatial hold the list but cannot take it as
+  one line: their own code stands between its lines), `@panel` (`e6_panels`, 21) and `@audio` (`e7_app`, 26); `node
+  tools/engine/groups.mjs` lists who names each. A story with no `e1_head.js`, `e2_scene.js`, `e5_xr.js`, `e6_panels.js`
+  or `e7_app.js` takes the file of that name in `tools/engine/defaults/`: `e5_xr.js` (`//#use @xr`, which micro,
+  mutation, ovary, qubits, soil and topo take: their own copies were deleted on 7 December 2026, the owner's word;
+  cellstress, crowds and hello hold the same line, which may go) and, since 7 December 2026, the template's former
+  `e1_head.js`, `e2_scene.js`, `e6_panels.js` and `e7_app.js` (the template keeps only `e3_story.js` and
+  `e4_explore.js`, `SET_ORDER` moved into its `e3_story.js`; no real story takes these four yet: every head differs at
+  least in its own top comment, except airports', which has read as the default since step 18 and may go: deleted, it
+  takes the default and its `main.js` stays the same). Every build refuses a name declared at top level twice (a part
+  taken and the story's own, a part taken twice, a variant beside a group's part, or twice by the story's own text),
+  naming each place and the way out (`-name` on the group's line): the studio's guard, counting the depth of braces.
+  Test: `node tools/engine/test-groups.mjs`.
 - Blocks as parts (slice P1-5, 7 December 2026; `tools/engine/SPEC.md`, "Blocks and helpers as parts"): a part may also be
   a block of statements taken in place inside a function, its `//#use` line at column 0 there: `chapterSections`,
   `chapterItems` (group `@chapters`) and `cam` in `buildStory` (`e3_story`); `initStart`, `initKeys`, `initPlay` (group

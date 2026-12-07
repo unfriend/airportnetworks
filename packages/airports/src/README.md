@@ -44,9 +44,11 @@ build used to write (`build.mjs --full <file>` writes that program, `--full -` t
   the hand-written story; `NARRATION_ENDS`: the human recording's, measured; never written by `tools/voice/narrate.mjs`;
   the test pins both), `buildStory` (the panel's words, `@chapters` and its growing bars, the highlights, then `tlRun`:
   the data's events, and the code for what is worked out: the airports' labels, the path's keys, labels, legs and cues,
-  the betweenness labels, the closures' steps, the camera's waypoints), its own `buildCamera`, `camAt` (the old
-  `storyCam`) and the engine's `storyCam`/`toView`, the labels (on top of their pillars, faded as they slip behind the
-  globe: `labelFade`, which the engine's `placeLabels` and `placeLabelXR` ask), `updateStoryDOM`.
+  the betweenness labels, the closures' steps, the camera's waypoints; then every sound cue sorted by time, the
+  hand-written story's order, so a copy's cue edits, kept by their place in the list, still find their cue), its own
+  `buildCamera`, `camAt` (the old `storyCam`) and the engine's `storyCam`/`toView`, the labels (on top of their pillars,
+  faded as they slip behind the globe: `labelFade`, which the engine's `placeLabels` and `placeLabelXR` ask),
+  `updateStoryDOM`.
 - `engine/e4_explore.js`: explore mode: the five tabs (Airport, Paths, Hubs, Communities, Closures), the search (the
   shared `searchBox` and `attachSuggest`, with its `searchItem` and `searchSkip`), the bar's
   Color, Pillars and Route lines, the shared state (`collabState`, `collabApply`, `collabView`: the shapes the
@@ -100,11 +102,11 @@ What stays its own, and why:
 - `PANES`: not taken. The page's panes and the headset's differ by design (the hand-written story's, kept: the bar's
   Color, Pillars and Route lines, the chips), the search box sits above the tabs and serves all of them, and `PANES`'
   rows draw at fixed sizes in the headset that its panes do not use. A `PANES` search row likewise.
-- `XDEF`, `collabState`, `collabApply`: not taken. The parts' state always adds `v`, `scene` and `ctl`, and sends each
-  field as `X` holds it; airports' state is the hand-written story's (`{ tab, color, pillars, routes, hubsBy, iso,
-  closeMode, closeK, closed, sel, path }`, no `v`), its airports sent as codes while `X` holds indices and a `Set`.
-  Taking `XDEF` would change the room's shape, which for a story with no `v` is a `FORMAT` change (`AUTHORING.md`,
-  section 6).
+- `XDEF`, `collabState`, `collabApply`: not taken. The parts' state always adds `scene` and `ctl` (and `v` with a
+  `COLLAB_V`), and sends each field as `X` holds it; airports' state is the hand-written story's (`{ tab, color,
+  pillars, routes, hubsBy, iso, closeMode, closeK, closed, sel, path }`, no `v`), its airports sent as codes while `X`
+  holds indices and a `Set`. Taking `XDEF` would change the room's shape, which for a story with no `v` is a `FORMAT`
+  change (`AUTHORING.md`, section 6).
 - `xrPickSuggestion`: a suggestion pressed fills the Paths tab's From or To end (so no `searchPick`).
 - `sfxPos`: a cue's place is an airport, by index or code.
 - `initKeys`: its `/` key focuses the search.

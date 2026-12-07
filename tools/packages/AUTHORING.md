@@ -445,7 +445,9 @@ chapters, start values and every placed change are `src/timeline.json`, which th
   its start, or a copy's build would add to the story's.
 - The data's sound cues come before the code's in the list. A copy on the relay keeps its cue edits by their place in
   that list, so a story that moves its cues into the data leaves an older copy's cue edits on other cues (they are
-  dropped by their `was`); say so when you move one (no copy of hello or airports with cue edits was known).
+  dropped by their `was`). Where the story made its cues in time order, end the code by sorting them by time, as
+  airports does (`SFXQ.cues.sort((x, y) => x.t - y.t);`: the list is the old one again, and an older copy's cue edits
+  keep their cue); else say so when you move them (hello does not sort; no copy of hello with cue edits was known).
 - A fault in the file (a kind it does not know, a missing or unknown field, a `$name` your code does not give, a panel line
   your text has no `data-line` for, a line timed twice, a set the story does not have) fails the build with its place; a
   `data-line` no event times is a warning of the build (it never shows). An event naming a param or a point (`at`) the
@@ -649,7 +651,8 @@ own (`sigMainX` written by hand), so it patches its own band instead of the whol
 graphics chip cost about 0.75 missed frames each time on the Quest (`DRAWING.md`, "Panels").
 
 **Search** (step 15, 7 December 2026). A search box with suggestions on the page and a keyboard in the headset is one
-row in a tab's `PANES` and three things you write:
+row in a tab's `PANES` and three things you write (a search row needs all three: the row's box calls `searchPick` on the
+page; a story with no search row and its own `xrPickSuggestion` needs no `searchPick`, below):
 
 ```js
 { search: { page: 'Search a gene, or a process', xr: 'Search a gene' }, label: 'Search genes' },
@@ -676,12 +679,15 @@ and airports' routes, `AMS TO SYD`: no suggestions, `say` in their place, the la
 lbi, nmd and airports use these parts in panes of their own (`tools/engine/SPEC.md`, "Search").
 
 Without a search row: a story whose one search box serves every tab and sits above them (airports) writes it itself,
-with the part: `${searchBox('Search an airport, or type AMS to SYD', 'Search airports or a route')}` in
-`buildExplore`'s HTML (the placeholder, then the `aria-label`), then `attachSuggest($('#q'), $('#qs'), onPick)` once a
-box (airports also on its Paths tab's own From and To fields); its own `drawTabPane` opens the keyboard from a button of
-its own (`XR.kbd.open = true`) and draws `drawKeyboard(ctx, P, x, y, W)` while it is open. A story that writes its own
-`xrPickSuggestion(i)` (endo, lbi, nmd and airports; lbi's and airports' fill a route's end) need not declare
-`searchPick`: only the shared `xrPickSuggestion` and a `PANES` search row call it.
+with the part: `${searchBox('Search an airport, or type AMS to SYD', 'Search airports or a route')}` in `buildExplore`'s
+HTML (the placeholder, then the `aria-label`), then calls `attachSuggest($('#q'), $('#qs'), onPick)` once. `onPick(i,
+text)` is called as `searchPick` is: `i` the item picked (a click, or Enter on a marked suggestion) or `null` (Enter
+with nothing marked: run `text`, the query as typed); it sets the box's text itself if it should change (a search row's
+box does that for you). airports also attaches it to its Paths tab's own From and To fields, each with its own `onPick`.
+Its own `drawTabPane` opens the keyboard from a button of its own (`XR.kbd.open = true`) and draws `drawKeyboard(ctx, P,
+x, y, W)` while it is open. A story that writes its own `xrPickSuggestion(i)` (endo, lbi, nmd and airports; lbi's and
+airports' fill a route's end) need not declare `searchPick`: only the shared `xrPickSuggestion` and a `PANES` search row
+call it.
 
 **Picking.** `pickWith(rc)` says what a ray (a `THREE.Raycaster`) points at (hello: `{ person: i }`); `pickPos(p)` where
 it is in its set's frame; `pickText(p)` the tip's two lines; `choosePick(p)` what a click does. Never test every object
@@ -716,11 +722,11 @@ array) stays in the story's own two functions.
 
 A story older than `COLLAB_V` whose state has no `v` (airports: `{ tab, color, pillars, routes, hubsBy, iso, closeMode,
 closeK, closed, sel, path }`, as the hand-written story shared it) cannot take XDEF without changing that shape: the
-parts' state always adds `v`, `scene` and `ctl`, so a device on the old copy and one on the new would no longer
-understand each other. Keep the two functions and no `COLLAB_V`. Then nothing checks its shape, and an older copy has no
-`v` to tell it by: a change to that shape is the app's `FORMAT` change in `shared.js` (`AGENTS.md`, "Shared rooms"), a
-whole release, not the package's. Add `COLLAB_V` (and, if it fits, XDEF) the day the shape must change anyway, with that
-one `FORMAT` change.
+parts' state always adds `scene` and `ctl` (and `v` with a `COLLAB_V`), so a device on the old copy and one on the new
+would no longer understand each other. Keep the two functions and no `COLLAB_V`. Then nothing checks its shape, and an
+older copy has no `v` to tell it by: a change to that shape is the app's `FORMAT` change in `shared.js` (`AGENTS.md`,
+"Shared rooms"), a whole release, not the package's. Add `COLLAB_V` (and, if it fits, XDEF) the day the shape must
+change anyway, with that one `FORMAT` change.
 
 **How a change reaches the room.** You never send the state yourself. The shell reads `collabState()` five times a
 second and sends it when its value changed (`docs/agents/shared-rooms.md`, "How a story hooks into the room"). So a
@@ -738,15 +744,18 @@ The rules:
   own setters so both panels follow. `apply(state())` gives the same `state()` back. (The returned object runs it with
   sound effects quiet.)
 - `v`: your state's shape. Change the shape only together with `COLLAB_V`; an older copy on another device then ignores
-  it. `FORMAT` in `shared.js` is the app's and never changes for a package. The build holds you to it: it reads the
-  shape (XDEF's fields and kinds, each scene's control keys) and keeps it in `src/shape.json` (commit it; it is not part
-  of the package's fingerprint, so it reaches no device). A build or `--check` whose shape differs from the record while
-  `COLLAB_V` is the same fails and says *raise COLLAB_V*; with `COLLAB_V` raised, the build records the new shape. A story
-  with no `COLLAB_V` (soil) is told to add one. A story without `XDEF` is not checked. What the check cannot see is yours
-  to judge: a set's controls not written as a literal list (`controls: [ { key: '...' } ]`; one built by a function or a
-  spread is not read), and values (a control's options, XDEF's `in` and `ok`: an option added, dropped or renamed changes
-  which states `apply()` takes, and an older copy ignores that value). Raise `COLLAB_V` by hand there when an older copy
-  should ignore the whole state (`tools/engine/SPEC.md`, "The v rule").
+  it. For a story with `COLLAB_V`, `FORMAT` in `shared.js` is the app's and never changes for its package. A story whose
+  state has no `v` (airports, soil) cannot tell its shapes apart: a change to its shape is the app's `FORMAT` change, a
+  whole release, with `COLLAB_V` added then (the paragraph before "How a change reaches the room"). The build holds a
+  story with `XDEF` to it: it reads the shape (XDEF's fields and kinds, each scene's control keys) and keeps it in
+  `src/shape.json` (commit it; it is not part of the package's fingerprint, so it reaches no device). A build or
+  `--check` whose shape differs from the record while `COLLAB_V` is the same fails and says *raise COLLAB_V*; with
+  `COLLAB_V` raised, the build records the new shape. A story with `XDEF` and no `COLLAB_V` (soil) is told to add one
+  once its shape changes. A story without `XDEF` (airports) is not checked: its shape is yours to keep. What the check
+  cannot see is yours to judge: a set's controls not written as a literal list (`controls: [ { key: '...' } ]`; one
+  built by a function or a spread is not read), and values (a control's options, XDEF's `in` and `ok`: an option added,
+  dropped or renamed changes which states `apply()` takes, and an older copy ignores that value). Raise `COLLAB_V` by
+  hand there when an older copy should ignore the whole state (`tools/engine/SPEC.md`, "The v rule").
 - Effects: a moment others should see happen (a ball thrown) is an effect, not state. Send it with
   `HOST.collab.effect(type, data)`; hear it in the returned object's `collab.effect(type, data, by)` (`by`: who sent
   it; `packages/robots/` does both). Effects pass and are gone; their data means the same on every device.
@@ -865,9 +874,23 @@ change. The order airports took:
    `panelsame.mjs <base> . --keys <key>` (the headset's panels, every button pressed), `xrsame.mjs <base> . --keys
    <key>` (the headset code's state, value by value), and for a search `pagesearch.mjs <base> . --keys <key>` and
    keyboard moments in `panelsame.mjs`'s `EXTRA` (both list each story's own queries: add yours). Then section 10's
-   checks; where `needs` is above the tree's release, the smoke block and `check.mjs --load` run in a scratch copy with
-   a release stamped by `tools/release.mjs` (never in the tree). A test of the story's own that read its old code by
-   pattern (airports' `test-globe.mjs` read `const CH = [...]`) reads the new place.
+   checks. The smoke block and `check.mjs --load` need a shell at least as new as `needs`: where the tree's release
+   (`VERSION` in `sw.js`) is older, or the change ships in a release of its own (airports, needs 312, ran at 313), run
+   them in a scratch copy at that release (the tree's `VERSION` is changed only by the release itself). From the
+   repository's root (`<scratch>` outside it, N the release):
+
+   ```
+   mkdir -p <scratch>/app && git ls-files -z | tar --null -T - -cf - | tar -xf - -C <scratch>/app   # the tracked files
+   ln -s "$(pwd)/node_modules" <scratch>/app/node_modules          # only where the checkout finds Playwright so
+   # in <scratch>/app: sw.js's VERSION to 'networks-vN' and whatsnew.json's "version" to the same (both, or a room's
+   # round fails: docs/agents/testing.md, "Traps for a test writer"), then:
+   cd <scratch>/app && node tools/release.mjs
+   node tools/smoke-all.mjs --blocks <key> -j 1 --logs <scratch>/logs
+   node tools/packages/check.mjs packages/<key> --load
+   ```
+
+   A test of the story's own that read its old code by pattern (airports' `test-globe.mjs` read `const CH = [...]`)
+   reads the new place.
 
 ## 10. Testing
 

@@ -1166,6 +1166,9 @@ function buildStory() {
       sfxCue(C.paths.a + 3.2, 'pick', null, code[path[0]]);                                    // the path's first airport
       ST.hopEnds.forEach((t, k) => sfxCue(t, 'step', null, code[path[k + 1]], { pitch: Math.pow(2, 2 * k / 12), gain: 0.5, seq: true }));   // each flight lands, a tone higher
     }
+    // all of them in time order, as the hand-written story made them (tlBuild puts the data's before the code's): a
+    // copy's cue edits, kept by their place in this list, still find their cue
+    SFXQ.cues.sort((x, y) => x.t - y.t);
 
     // ---------------------------------------------------------- camera
     wp.push([0, 20, -48, 3.6, 0, 0], [11, 24, -28, 3.1, 0, 0], [25, 28, 2, 3.0, 0, 0],
