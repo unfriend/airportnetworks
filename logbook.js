@@ -343,6 +343,12 @@
     lookShow();
   });
   lookShow();
+  // another open logbook tab switched: follow it (the storage event fires only in the other tabs)
+  window.addEventListener('storage', e => {
+    if (e.key !== LOOK && e.key !== null) return;
+    document.documentElement.dataset.look = lookKept();
+    lookShow();
+  });
 
   start();
   };

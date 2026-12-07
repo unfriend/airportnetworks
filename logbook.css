@@ -142,31 +142,31 @@ footer.end { padding: 0 0 40px; color: var(--faint); font-size: 13px; }
   animation: lbGlitch 0.75s steps(1, end) 0.15s 1;
   overflow-wrap: anywhere;
 }
-[data-look="cyber"] h1:hover { animation: lbGlitchAgain 0.75s steps(1, end) 1; }
+/* (hover only where a pointer hovers: a tap on a phone leaves a sticky hover that would glitch the title again) */
+@media (hover: hover) { [data-look="cyber"] h1:hover { animation: lbGlitchAgain 0.75s steps(1, end) 1; } }
 @keyframes lbGlitch {
   0% { transform: translateX(3px) skewX(-10deg); clip-path: inset(12% 0 52% 0); text-shadow: -6px 0 #ff3ad6, 5px 0 #00e5ff; }
   12% { transform: translateX(-4px); clip-path: inset(58% 0 6% 0); text-shadow: 5px 0 #ff3ad6, -5px 0 #00e5ff; }
-  24% { transform: none; clip-path: none; opacity: 0.7; }
-  36% { transform: translateX(2px) skewX(6deg); clip-path: inset(34% 0 28% 0); text-shadow: -4px 0 #e6ff2e, 4px 0 #00e5ff; opacity: 1; }
+  24% { transform: none; clip-path: none; }
+  36% { transform: translateX(2px) skewX(6deg); clip-path: inset(34% 0 28% 0); text-shadow: -4px 0 #e6ff2e, 4px 0 #00e5ff; }
   48% { transform: translateX(-1px); clip-path: inset(0 0 70% 0); }
-  60%, 100% { transform: none; clip-path: none; opacity: 1; }
+  60%, 100% { transform: none; clip-path: none; }
 }
 @keyframes lbGlitchAgain {
   0% { transform: translateX(3px) skewX(-10deg); clip-path: inset(12% 0 52% 0); text-shadow: -6px 0 #ff3ad6, 5px 0 #00e5ff; }
   12% { transform: translateX(-4px); clip-path: inset(58% 0 6% 0); text-shadow: 5px 0 #ff3ad6, -5px 0 #00e5ff; }
-  24% { transform: none; clip-path: none; opacity: 0.7; }
-  36% { transform: translateX(2px) skewX(6deg); clip-path: inset(34% 0 28% 0); text-shadow: -4px 0 #e6ff2e, 4px 0 #00e5ff; opacity: 1; }
+  24% { transform: none; clip-path: none; }
+  36% { transform: translateX(2px) skewX(6deg); clip-path: inset(34% 0 28% 0); text-shadow: -4px 0 #e6ff2e, 4px 0 #00e5ff; }
   48% { transform: translateX(-1px); clip-path: inset(0 0 70% 0); }
-  60%, 100% { transform: none; clip-path: none; opacity: 1; }
+  60%, 100% { transform: none; clip-path: none; }
 }
 [data-look="cyber"] .about { font-family: var(--mono); font-size: 14px; color: var(--muted); }
 [data-look="cyber"] .about::before { content: '// '; color: var(--magenta); }
-/* the switch */
+/* the switch: its state as text only where the text can be kept from screen readers (aria-pressed says it); elsewhere
+   the page's look itself shows the state */
 [data-look="cyber"] .look, [data-look="cyber"] .btn, [data-look="cyber"] .chip, [data-look="cyber"] .ovbar button {
   font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em; border-radius: 0;
 }
-.look::after { content: ': off'; }
-.look[aria-pressed="true"]::after { content: ': on'; }
 @supports (content: 'x' / '') { .look::after { content: ': off' / ''; } .look[aria-pressed="true"]::after { content: ': on' / ''; } }
 [data-look="cyber"] .look { background: rgba(255, 58, 214, 0.12); border-color: var(--magenta); color: #ffd6f6; box-shadow: 0 0 10px rgba(255, 58, 214, 0.35); }
 [data-look="cyber"] .look:hover { background: rgba(255, 58, 214, 0.24); color: #fff; }
@@ -189,6 +189,7 @@ footer.end { padding: 0 0 40px; color: var(--faint); font-size: 13px; }
 [data-look="cyber"] #shown, [data-look="cyber"] footer.end { font-family: var(--mono); }
 /* a day: a terminal line, > 2026-12-07 // MONDAY (logbook.js builds it from the date) */
 [data-look="cyber"] section.day > h2 { font-family: var(--mono); font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: var(--cyan); border-bottom-color: rgba(255, 58, 214, 0.45); text-shadow: -1px 0 rgba(255, 58, 214, 0.7), 1px 0 rgba(0, 229, 255, 0.5); }
+[data-look="cyber"] section.day > h2 { background: rgba(7, 6, 26, 0.9); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 [data-look="cyber"] section.day > h2 .dn { display: none; }
 [data-look="cyber"] section.day > h2 .dt { display: inline; }
 [data-look="cyber"] section.day > h2 .dt::before { content: '> '; color: var(--yellow); }
@@ -196,6 +197,7 @@ footer.end { padding: 0 0 40px; color: var(--faint); font-size: 13px; }
 /* a post: a panel with two cut corners and a thin neon edge in its kind's colour, the kind's bar glowing on the left */
 [data-look="cyber"] article.post {
   --cut: 16px; position: relative; isolation: isolate; border: 0; border-radius: 0; padding: 16px 20px 16px 22px;
+  background: var(--k, var(--faint));   /* (a browser without color-mix keeps this full-strength edge) */
   background: color-mix(in srgb, var(--k, var(--faint)) 55%, transparent);
   clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
 }
@@ -205,12 +207,14 @@ footer.end { padding: 0 0 40px; color: var(--faint); font-size: 13px; }
 }
 [data-look="cyber"] article.post::after {
   content: ''; position: absolute; left: 1px; top: 1px; bottom: var(--cut); width: 3px; background: var(--k, var(--faint));
-  box-shadow: 0 0 10px 1px var(--k, var(--faint)), 0 0 22px color-mix(in srgb, var(--k, var(--faint)) 50%, transparent);
+  /* the glow thrown to the right only, inside the panel: the post's clip-path would cut off a glow to the left */
+  box-shadow: 4px 0 10px -1px var(--k, var(--faint));
+  box-shadow: 4px 0 10px -1px var(--k, var(--faint)), 10px 0 22px -4px color-mix(in srgb, var(--k, var(--faint)) 50%, transparent);
 }
 [data-look="cyber"] article.post h3 { font-family: var(--mono); font-size: 17px; text-transform: uppercase; letter-spacing: 0.06em; line-height: 1.4; color: #fff; }
-[data-look="cyber"] article.post h3 a:hover { text-decoration: none; color: var(--k, var(--cyan)); text-shadow: 0 0 10px color-mix(in srgb, var(--k, var(--cyan)) 60%, transparent); }
+[data-look="cyber"] article.post h3 a:hover { text-decoration: none; color: var(--k, var(--cyan)); text-shadow: 0 0 10px var(--k, var(--cyan)); text-shadow: 0 0 10px color-mix(in srgb, var(--k, var(--cyan)) 60%, transparent); }
 [data-look="cyber"] .meta { font-family: var(--mono); font-size: 12.5px; letter-spacing: 0.04em; }
-[data-look="cyber"] .meta .kind { letter-spacing: 0.12em; text-shadow: 0 0 8px color-mix(in srgb, var(--k, var(--muted)) 75%, transparent); }
+[data-look="cyber"] .meta .kind { letter-spacing: 0.12em; text-shadow: 0 0 6px var(--k, var(--muted)); text-shadow: 0 0 8px color-mix(in srgb, var(--k, var(--muted)) 75%, transparent); }
 [data-look="cyber"] .meta .kind::before { content: '['; } [data-look="cyber"] .meta .kind::after { content: ']'; }
 [data-look="cyber"] .meta span + span::before { content: '// '; color: var(--faint); }
 [data-look="cyber"] .post p.text { color: var(--ink); }
@@ -228,6 +232,17 @@ footer.end { padding: 0 0 40px; color: var(--faint); font-size: 13px; }
 [data-look="cyber"] blockquote.quote p { color: #f6f9d8; }
 [data-look="cyber"] blockquote.quote footer { font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.12em; font-size: 12px; color: var(--yellow); }
 [data-look="cyber"] blockquote.quote footer::before { content: '- '; }
+/* the terminal marks above ('// ', '[ ]', '> ', '_', ':', '- ') are decoration: kept from screen readers where the
+   browser can */
+@supports (content: 'x' / '') {
+  [data-look="cyber"] .about::before, [data-look="cyber"] .meta span + span::before { content: '// ' / ''; }
+  [data-look="cyber"] nav#days a::before, [data-look="cyber"] .chip::before, [data-look="cyber"] .meta .kind::before { content: '[' / ''; }
+  [data-look="cyber"] nav#days a::after, [data-look="cyber"] .chip::after, [data-look="cyber"] .meta .kind::after { content: ']' / ''; }
+  [data-look="cyber"] .group .lab::after { content: ':' / ''; }
+  [data-look="cyber"] section.day > h2 .dt::before { content: '> ' / ''; }
+  [data-look="cyber"] section.day > h2 .dt::after { content: '_' / ''; }
+  [data-look="cyber"] blockquote.quote footer::before { content: '- ' / ''; }
+}
 /* pictures: a thin neon frame, scanlines over it on hover */
 [data-look="cyber"] figure.pic button { position: relative; border-radius: 0; border-color: rgba(0, 229, 255, 0.55); background: #05041a; box-shadow: 0 0 10px rgba(0, 229, 255, 0.18); transition: box-shadow 0.15s, border-color 0.15s; }
 [data-look="cyber"] figure.pic button::after {
