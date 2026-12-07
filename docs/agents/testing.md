@@ -2,19 +2,19 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 25: When the suites run (1.7 KB)
-- 42: Which suite after which change (7.9 KB)
-- 82: Listing the tests and the docs' tools (3.0 KB)
-- 118: The smoke test (`tools/smoke.mjs`) (55.0 KB)
-  - 165: Smoke blocks (33.2 KB)
-  - 246: `--only <words>` and `--block <id>` (1.7 KB)
-  - 265: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 275: The headset bench: testing on the real Quest from the cloud (v232) (14.6 KB)
-- 418: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (11.4 KB)
-- 495: Other tools (34.6 KB)
-- 553: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 562: Known red results on this machine (9.6 KB)
-- 600: Traps for a test writer (7.4 KB)
-- 675: Useful URL hashes and the console (4.8 KB)
+- 42: Which suite after which change (8.1 KB)
+- 83: Listing the tests and the docs' tools (3.0 KB)
+- 119: The smoke test (`tools/smoke.mjs`) (55.0 KB)
+  - 166: Smoke blocks (33.2 KB)
+  - 247: `--only <words>` and `--block <id>` (1.7 KB)
+  - 266: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 276: The headset bench: testing on the real Quest from the cloud (v232) (14.6 KB)
+- 419: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (11.4 KB)
+- 496: Other tools (35.3 KB)
+- 555: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 564: Known red results on this machine (9.6 KB)
+- 602: Traps for a test writer (7.4 KB)
+- 677: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -67,6 +67,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | a package or the template | `node tools/packages/check.mjs packages/<key> --load` |
 | `ik.js`, `bodies.js`'s mannequin | `node tools/studio/test-ik.mjs` |
 | the studio's images or converter | `node tools/studio/test-images.mjs`, `tools/studio/convert.mjs <model>` |
+| a studio record's fields (`norm` and the files it calls: a field that names an item or a file), `tools/studio/engine/prefab.js` | `node tools/studio/test-prefab.mjs` (after `node tools/studio/build.mjs`) |
 | an example's generator | that folder's `make.mjs --check` |
 | the room and depth test page (`room-test/`) | `node tools/room-test.mjs` |
 | `packages/spatial/src/sets/model.js`'s lists, cell or `solveLayout()` | `node packages/spatial/src/layout.mjs --check` (headless Chromium; no other check runs it, and `layoutSig()` does not see `solveLayout()`'s own code or constants), then spatial's build and the pass build; `node packages/spatial/src/test-cell.mjs` |
@@ -515,6 +516,7 @@ One row a tool; each is a Node script run from the repository's root.
 | `node tools/studio/scan.mjs <folder> [--check]` | the test scene | writes `index.json` and `files.json` as the relay's API answers them |
 | `node tools/studio/convert.mjs <model>` | the converter | converts with the studio's own converter in a headless page, checks the GLB against the original, writes nothing on a mismatch (exit 1); `--ktx2`, `--textures`, `--texture`, `--shots` |
 | `node tools/studio/test-images.mjs` | `engine/images.js`, `test/pictures.mjs` | no browser, seconds: picture kinds read back, refusals, gap fill (then `tools/studio/test/make.mjs`) |
+| `node tools/studio/test-prefab.mjs` | `engine/prefab.js`; the studio's `norm` (`e6_items.js` and the files it calls) | no browser, about a second, 680 checks at slice P0 (7 December 2026): refuses a `stories/studio.js` its sources would not build (`build.mjs --check` first), then takes `norm`, `pathTurned` and `motionDelta` out of it and runs them with three.js r128; the prefab tables against norm (every field norm reads given an id-shaped word and file-shaped paths; one it keeps must be in `REFS`, `FILES`, `FOLDERS` or the test's `NOT_IDS`, so a new id or file field fails it even when the fixture lacks it), remap, refsOut, the frame's quarter turns, files and refile (`docs/agents/studio.md`, "Prefabs") |
 | `node tools/studio/test-ktx2.mjs` | `engine/ktx2.js`, `basis/`, `engine/netconv.js`'s page encoder | no browser, seconds: the KTX2 container, strips, mip chain; ETC1S from netconv's page worker (run in a vm) the same bytes as Node's, read back by the shipped transcoder, a page over `ENC_MAX` refused in words |
 | `node tools/nets/test.mjs [--set <dir>] [--no-browser]`, `node tools/nets/test-convert.mjs [--keep <dir>] [--time] [--no-browser]` | `tools/nets/`, NETK, DRAW, NETD; `tools/studio/engine/netconv.js` | about two minutes, and about one (`--time` two more): the parts (`tools/nets/SPEC.md`, "Tests"); the conversion: the bundles, the ZIP reader and writer, the seeded layout, a 600-node dataset converted in Node and in headless Chromium by the studio's module from its folder and a ZIP, every file the same byte for byte, the thumbnails within a stated tolerance, Cancel; blank x, y, z taken as no layout (its columns replaced), a ZIP entry locked with a password refused, a picture's size read from its header (PNG, GIF, BMP, JPEG, WebP) |
 | `node tools/studio/test-ik.mjs` | `ik.js`, `bodies.js`'s grips, the puppet scene | about a second, 79 checks at v299: the tracker solver against a rig's truth, and a headset alone; (v299) the bodies' bound: every vertex, glow and pool of light of a posed body inside `shared.js`'s capsule (`EYEC`) with 5 cm to spare over 200 random poses (heads 0.3 to 2.1 m over the floor), a glow's spread within the margin |

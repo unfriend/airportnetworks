@@ -466,7 +466,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   engine parts adapted from the design room's (`engine/e*.js`; `engine/convert.js`, the converter, and
   `engine/images.js`, the picture reader (TIFF, PSD, DDS) and the texture names' ladder, and `engine/ktx2.js` (v151), the
   compressed textures (KTX2 written in the page's workers in strips and read back; "Compressed textures (KTX2)" in
-  `docs/agents/studio.md`), modules shared with `convert.mjs`; `engine/netconv.js` (slice N3), a dataset made a data
+  `docs/agents/studio.md`), modules shared with `convert.mjs`; `engine/prefab.js` (slice P0, in `stories/studio.js` only), the prefabs' tables: every field that names an item or a file, remap and the frame's quarter turns; `engine/netconv.js` (slice N3), a dataset made a data
   network's set (the seeded layout, picture pages, bundles, the ZIP reader and writer, the page's workers), one module
   pasted into the studio and run by `tools/nets/netc.mjs` and `pages.mjs`; `engine/e7b_upload.js`, GLB records, Convert to GLB, textures baked in and the Upload pane; `engine/e7d_lite.js`,
   Fewer triangles and Change texture on a card and the Upload pane's share; `engine/e7e_pics.js`, the Add
@@ -504,7 +504,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `originals/small/` (300 nodes, three pictures), for data networks; `test/scenes/walks/`, about 110 KB: `walker.glb`, that humanoid in a dark suit
   with neon bands and Walk, Idle and Walk forward, one walking a recorded path and one following it, for As it moves;
   `test/local/` is git-ignored, for your own scenes; and `test/examples/tiny/`, about 30 KB, an example scene as the app ships
-  them in `examples/`, for the Scene pane's Examples), `test-images.mjs` (the picture reader checked in Node), `test-ktx2.mjs`
+  them in `examples/`, for the Scene pane's Examples), `test-images.mjs` (the picture reader checked in Node), `test-prefab.mjs` (`engine/prefab.js`, the prefabs' tables, held against `norm` taken from `stories/studio.js` as built), `test-ktx2.mjs`
   (v151: the KTX2 container, the GLB, the mips and the strips in Node, with `basis/`'s own encoder and transcoder); see its `README.md` and `SPEC.md`.
   The trackers' solver for phase 3 of `tools/trackers/SPEC.md` (a Mixamo character worn with trackers, a headset and
   controllers: "The solver (ik.js)" there) is `ik.js` at the repository's root since v164 (people's bodies pose by it

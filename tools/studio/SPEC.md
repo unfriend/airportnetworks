@@ -64,6 +64,7 @@ Code comments and other docs still say `tools/studio/SPEC.md, "<section>"`; this
 | New scene and From another scene | Editing... › The panes (the Scene pane); Scenes, models and converting › Scenes |
 | Cut-outs | Cut-outs, groups, faces, tint... › Cut-outs |
 | Groups | Cut-outs, groups, faces, tint... › Groups |
+| Prefabs (slice P0: the reference table, `engine/prefab.js`) | Cut-outs, groups, faces, tint... › Prefabs |
 | Faces; Tint and brightness | Cut-outs, groups, faces, tint... › Faces; Tint and brightness |
 | The colour picker | Cut-outs, groups, faces, tint... › The colour picker |
 | Shapes and empties; Locked in place; The scene's settings; The lobby | Shapes, locks, goggles and behaviours › Shapes, empties, locks, the scene's settings and the lobby |
