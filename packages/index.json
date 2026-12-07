@@ -795,15 +795,15 @@
       "list": "experiments",
       "minis": "minis.js",
       "icon": "hello.ring",
-      "needs": 308,
+      "needs": 309,
       "engine": 1,
-      "fp": "3d149b0031c018e2",
-      "bytes": 104031,
+      "fp": "174ff828b0a826f5",
+      "bytes": 101927,
       "files": {
         "icon.png": "fb2e43f5422b9ad0",
-        "main.js": "ca7198ee226f0e89",
+        "main.js": "c1068a7a9501a7da",
         "minis.js": "8198272cfabeca6a",
-        "story.json": "0bf45b8868cd6e68"
+        "story.json": "3947b58ae06ee83d"
       }
     },
     {

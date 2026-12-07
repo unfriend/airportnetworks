@@ -8,9 +8,15 @@ const SCENES = [
 const SCENE_SHORT = {};
 const TABS = [['network', 'Network']];
 //#use ctlsOf ctlShown~2
-// a, b: the two people picked (by number, 0 to 59; null none); pickT: when the last was picked (the chain is drawn
-// from then)
-const X = { tab: 'network', scene: 'ring', ctl: { ring: { rw: '0.05' } }, t0: 0, turn: 'on', a: A0, b: B0, pickT: 0 };
+const isPerson = i => Number.isInteger(i) && i >= 0 && i < HELLO.N;
+// the shared state beyond the tab, the scene and the ring's controls, described once (XDEF: its first value, its kind and
+// check, its setter): a and b, the two people picked (by number, 0 to 59; null none), set together
+const XDEF = {
+  'a b': { first: [A0, B0], kind: 'int|null', ok: isPerson, set: (a, b) => setPair(a, b, false) },
+};
+//#use XKEYS xFirst
+// pickT: when the last was picked (the chain is drawn from then)
+const X = { tab: 'network', scene: 'ring', ctl: { ring: { rw: '0.05' } }, t0: 0, turn: 'on', ...xFirst(), pickT: 0 };
 //#use XS
 // params that pick something by number jump to their new value instead of easing through the ones in between
 const STEP = new Set(['path_from', 'path_to']);
@@ -21,7 +27,6 @@ const CAM_ALIAS = {};
 // what the sets know (their api()): the ring's picking
 const API = {};
 //#use api NEXT
-const isPerson = i => Number.isInteger(i) && i >= 0 && i < HELLO.N;
 // the network the chips ask for: its probability and numbers, and the chain from A to B
 const rwP = () => Math.max(0, Math.min(1, +ctlValue('ring', ctlOf('ring', 'rw')) || 0));
 const netNow = () => { const p = rwP(), s = HELLO.stats(p), path = isPerson(X.a) && isPerson(X.b) && X.a !== X.b ? HELLO.path(p, X.a, X.b) : null; return { p, s, path }; };
@@ -67,31 +72,13 @@ function pickPerson(i) {
 
 // ------------------------------------------------------- shared rooms --
 // What everyone at a station sees alike in explore mode: the tab, the scene, the ring's controls (its rewiring and
-// view) and the two people. The camera is each person's own. v: the shape of this state (a package changes it only
-// together with v, which apply checks).
+// view) and the two people (XDEF), sent and taken by collabState and collabApply. The camera is each person's own. v: the
+// shape of this state (a package changes it only together with v, which apply checks; the build refuses a changed shape
+// with the same v).
 const COLLAB_V = 1;
-//#use collabView collabSetView
-function collabState() {
-  const ctl = {};
-  for (const [k] of SCENES) ctl[k] = Object.fromEntries(ctlsOf(k).map(c => [c.key, ctlValue(k, c)]));
-  return { v: COLLAB_V, tab: X.tab, scene: X.scene, ctl, a: X.a, b: X.b };
-}
-// show another person's state with the story's own setters (so both panels follow); every field is checked, and the
-// camera stays where this person has it
-function collabApply(v) {
-  if (!v || typeof v !== 'object' || v.v !== COLLAB_V) return;
-  if (TABS.some(t => t[0] === v.tab) && v.tab !== X.tab) showTab(v.tab);
-  if (SCENES.some(s => s[0] === v.scene) && v.scene !== X.scene) openScene(v.scene);
-  for (const [k] of SCENES) for (const c of ctlsOf(k)) {
-    const x = v.ctl && v.ctl[k] && v.ctl[k][c.key];
-    if (!c.options.some(o => o[0] === x) || ctlValue(k, c) === x) continue;
-    if (k === X.scene) setCtl(k, c.key, x); else (X.ctl[k] = X.ctl[k] || {})[c.key] = x;
-  }
-  if ((v.a === null || isPerson(v.a)) && (v.b === null || isPerson(v.b))) setPair(v.a, v.b, false);
-  renderAll();
-}
+//#use collabView collabSetView xOk xApply collabState collabApply
 
-//#use chip cap
+//#use chip cap statsHtml
 const who = i => (isPerson(i) ? `person ${i + 1}` : 'none');
 // the network's numbers, as rows [name, value, more] for both panes
 function statRows() {
@@ -102,22 +89,29 @@ function statRows() {
     .concat(s.apart ? [['Apart', String(s.apart), 'pairs no chain links']] : []);
 }
 const NOTE = 'An example network of 60 people, made and measured here. After Watts and Strogatz (Nature, 1998).';
+// the Network tab described once (PANES): the page's pane and the headset's both come from it, each row with its words
+// for each side where they differ and the headset's sizes where they are not the defaults
+const PANES = {
+  network: [
+    { sub: { page: 'Rewire some of the friendships at random, and pick two people on the ring to see the shortest chain of handshakes between them. Every number is computed as you choose.',
+      xr: 'Rewire some of the friendships at random, and point at two people on the ring to see the shortest chain of handshakes between them.' } },
+    { head: 'Rewired links', ctl: ['ring', 'rw'], px: 24, h: 56 },
+    { head: { page: 'Two people (click them on the ring)', xr: 'Two people (press on them)' } },
+    { chips: () => [[{ id: 'who:a', label: 'A: ' + who(X.a), col: CYAN }, { id: 'who:b', label: 'B: ' + who(X.b), col: AMBER }],
+      [{ id: 'across', label: 'Across the ring', on: X.a === A0 && X.b === B0, act: () => setPair(A0, B0) }, { id: 'clear', label: 'Clear', act: () => setPair(null, null) }]], gap: 16 },
+    { stats: statRows },
+    { head: 'View', ctl: ['ring', 'view'] },
+    { note: NOTE, room: 40, lines: 2 },
+  ],
+};
+//#use PANE_ACT paneWords paneRows paneItems paneCtl paneKey renderPane renderPanes paneClick
 function buildExplore() {
   $('#explore').innerHTML = `
     <div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${k === X.tab}">${n}</button>`).join('')}</div>
     ${TABS.map(([k]) => `<div class="pane" id="pane-${k}" role="tabpanel"></div>`).join('')}`;
   document.querySelectorAll('#explore .tabs button').forEach(b => b.addEventListener('click', () => pickTab(b.dataset.tab)));
-  // one click handler for the panes: buttons carry what they do in data attributes
-  $('#explore').addEventListener('click', ev => {
-    const b = ev.target.closest('[data-act]');
-    if (!b) return;
-    const v = b.dataset.v;
-    ({
-      scene: () => openScene(v),
-      ctl: () => sceneCtl(b.dataset.scene || X.scene, b.dataset.ctl, v),
-      across: () => setPair(A0, B0), clear: () => setPair(null, null),
-    }[b.dataset.act] || (() => {}))();
-  });
+  // one click handler for the panes: each button a pane wrote does what its row says (paneClick)
+  $('#explore').addEventListener('click', paneClick);
   renderAll();
   $('#viewctl').innerHTML = `<div class="grp"><span>Turn</span><div class="seg" data-ctl="turn" role="group" aria-label="Turn">${[['on', 'On'], ['off', 'Off']].map(([v, n]) => `<button type="button" data-v="${v}" aria-pressed="${X.turn === v}">${n}</button>`).join('')}</div></div>`;
   $('#viewctl').addEventListener('click', ev => {
@@ -129,20 +123,7 @@ function buildExplore() {
 //#use setTurn showTab
 // a tab picked by hand
 function pickTab(k) { showTab(k); }
-function renderAll() { renderNetwork(); updateExtraLabels(); }
-function renderNetwork() {
-  const pane = $('#pane-network');
-  if (!pane) return;
-  const ch = c => c.options.map(([v, n]) => chip(`data-act="ctl" data-scene="ring" data-ctl="${c.key}" data-v="${v}"`, esc(n), ctlValue('ring', c) === v)).join('');
-  pane.innerHTML = `<p class="sub">Rewire some of the friendships at random, and pick two people on the ring to see the shortest chain of handshakes between them. Every number is computed as you choose.</p>
-    <p class="grp-h">Rewired links</p><div class="chips">${ch(ctlOf('ring', 'rw'))}</div>
-    <p class="grp-h">Two people (click them on the ring)</p>
-    <div class="chips">${chip('disabled', 'A: ' + who(X.a), false, CYAN)}${chip('disabled', 'B: ' + who(X.b), false, AMBER)}</div>
-    <div class="chips">${chip('data-act="across"', 'Across the ring', X.a === A0 && X.b === B0)}${chip('data-act="clear"', 'Clear', false)}</div>
-    <dl class="stats">${statRows().map(([k, v, more]) => `<dt>${esc(k)}</dt><dd>${esc(v)}<small>${esc(more)}</small></dd>`).join('')}</dl>
-    <p class="grp-h">View</p><div class="chips">${ch(ctlOf('ring', 'view'))}</div>
-    <p class="note">${esc(NOTE)}</p>`;
-}
+function renderAll() { renderPanes(); updateExtraLabels(); }
 //#use updateExtraLabels
 
 //#use _rc

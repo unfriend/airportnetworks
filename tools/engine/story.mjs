@@ -15,6 +15,11 @@
 // story wrote them. Every build (write, --check, --full) first refuses a name the program declares at top level more
 // than once (a part it takes and again, or twice in its own text: groups.mjs twice(), the studio's guard), naming each
 // place; --check also notes an engine file of the story's own that reads as the default does (it may go).
+// A story that describes its state once (XDEF, step 13) gets its shape checked: the fields and kinds XDEF names, the
+// controls of SCENES' sets and COLLAB_V, recorded in src/shape.json (src/ is out of the package's fingerprint, so a
+// record changes no device); the write refreshes the record, but a changed shape under the recorded COLLAB_V fails every
+// build until COLLAB_V is raised (or added), and --check fails on a missing or stale record. A part that needs XDEF or
+// PANES (NEEDS_DECL) fails the build when the story declares neither.
 // usage, from a build:  build({ src: here, sets });   (src: the build's own folder, packages/<key>/src/; engine: the
 //                       engine files after the head, the six of every story unless given; args: the build's arguments)
 // The build's arguments: none -> writes packages/<key>/main.js; --check -> exits 1 if it is out of date (or the proof
@@ -38,13 +43,21 @@ export const FIRST_SHELL = 276;
 // had it (textW, the text memo: v289); a story whose own text calls one needs at least that release, or an older shell
 // opens it and its first paint throws (the T2 review, 6 December 2026)
 export const NEEDS_FLOOR = { textW: 289 };
+// the parts of the state and the panes described once (slice P1-7): the name a story must declare for each (XDEF, PANES),
+// which the build checks (needDecl), and each needs step 13's release (PART_FLOOR)
+export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', collabState: 'XDEF', collabApply: 'XDEF', sigMainX: 'XDEF',
+  paneRows: 'PANES', renderPane: 'PANES', renderPanes: 'PANES', drawPane: 'PANES', drawTabPane: 'PANES' };
+const PANE_PARTS = ['XKEYS', 'xFirst', 'xOk', 'xApply', 'collabState', 'collabApply', 'PANE_ACT', 'paneWords', 'paneRows', 'paneItems', 'paneCtl',
+  'paneKey', 'renderPane', 'renderPanes', 'paneClick', 'paneInput', 'sigMainX', 'drawPane', 'drawTabPane'];
 // a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
 // the release whose engine.js first had it (slice P1-5: the chapter list, the start and end of initEnd, the returned
 // object); a story that names one needs at least that release, or an older shell's assemble throws (no part) and the story
 // does not open. 308 assumes step 10's release is 307: for another, change it here, then node tools/engine/all.mjs --check
 // names each story.json below it (the 22 that take the parts); the docs' 308: tools/engine/SPEC.md, "Blocks and helpers as parts"
-export const PART_FLOOR = Object.fromEntries(['chapterSections', 'chapterItems', 'initStart', 'initKeys', 'initPlay', 'initGo',
-  'storyReturn', 'cam', 'smin', 'smax', 'perp'].map(n => [n, 308]));
+export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', 'chapterItems', 'initStart', 'initKeys', 'initPlay', 'initGo',
+  'storyReturn', 'cam', 'smin', 'smax', 'perp'].map(n => [n, 308])),
+  // (slice P1-7, step 13: the state and the panes described once, XDEF and PANES; 309 if step 13's release is 309)
+  Object.fromEntries(PANE_PARTS.map(n => [n, 309])));
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
@@ -127,7 +140,8 @@ const WORDS = new Set([...KW, 'const', 'let', 'var', 'function', 'class', 'if', 
   'catch', 'finally', 'this', 'null', 'true', 'false', 'async', 'static', 'get', 'set', 'extends', 'super', 'import', 'export',
   'default', 'debugger', 'with', 'arguments']);
 const METHODS = new Set(['get', 'set', 'static', 'async']);   // (words a method may be named)
-function tokens(text) {   // [{ t: 'id' | 'p' | 'v', v }]: names, punctuators, values (strings, numbers, regular expressions)
+function tokens(text) {   // [{ t: 'id' | 'p' | 'v', v }]: names, punctuators, values (strings, numbers, regular expressions; a
+  // quoted string's text, as written, in s: the state's shape reads XDEF's kinds and the controls' keys so)
   const T = [], n = text.length, tpl = [];
   let i = 0;
   const kind = () => { const l = T[T.length - 1]; return !l ? '' : l.t === 'id' ? (KW.has(l.v) ? 'kw' : 'id') : l.t === 'v' ? 'v' : l.v; };
@@ -145,7 +159,7 @@ function tokens(text) {   // [{ t: 'id' | 'p' | 'v', v }]: names, punctuators, v
     if (c === ' ' || c === '\t' || c === '\r' || c === '\n') { i++; continue; }
     if (c === '/' && d === '/') { const e = text.indexOf('\n', i); i = e < 0 ? n : e; continue; }
     if (c === '/' && d === '*') { const e = text.indexOf('*/', i + 2); i = e < 0 ? n : e + 2; continue; }
-    if (c === '\'' || c === '"') { let j = i + 1; while (j < n && text[j] !== c && text[j] !== '\n') { if (text[j] === '\\') j++; j++; } i = j + 1; T.push({ t: 'v', v: c }); continue; }
+    if (c === '\'' || c === '"') { let j = i + 1; while (j < n && text[j] !== c && text[j] !== '\n') { if (text[j] === '\\') j++; j++; } T.push({ t: 'v', v: c, s: text.slice(i + 1, j) }); i = j + 1; continue; }
     if (c === '`') { i++; template(); continue; }
     if (c === '{' && tpl.length) { tpl[tpl.length - 1]++; T.push({ t: 'p', v: c }); i++; continue; }
     if (c === '}' && tpl.length) { if (tpl[tpl.length - 1] === 0) { tpl.pop(); i++; T.push({ t: 'p', v: ')' }); template(); continue; } tpl[tpl.length - 1]--; T.push({ t: 'p', v: c }); i++; continue; }
@@ -325,6 +339,127 @@ export function compiles(full) {
     return `the whole program does not compile: ${e.message}${at ? ` (its line ${at}: ${ln})` : ''}. If a part named on a //#use line declares that name too: drop the story's own copy, or the part (-name on a group's line)`;
   }
 }
+// ---- the state described once (slice P1-7, step 13): its shape and the v rule
+// A story that describes its shared state once (XDEF: tools/engine/SPEC.md, "Panes and state described once") changes the
+// state's shape only together with its own COLLAB_V (an older copy on another device then ignores the new state:
+// docs/agents/shared-rooms.md). The shape, read from the text as the build reads it (nothing is run): XDEF's fields with
+// their kinds, in its order, and each scene's controls' keys (the scenes SCENES writes out as strings; where it does not,
+// every set that has controls): { v, fields: [[name, kind]], ctl: { <scene>: [key ...] } }, v the story's COLLAB_V (null
+// where it states none). The build records it in src/shape.json: beside the sources, out of what the package serves and
+// of story.json (whose fingerprint and index entry the record would change; the scan leaves src/ out). A build (write or
+// --check) refuses a shape that differs from the record while v is the recorded one, so neither passes until COLLAB_V is
+// raised; the build then writes the new record, which --check wants current. A story with no XDEF is not checked.
+export const KINDS = /^(int|num|str|bool)(\|null)?$/;
+export const SHAPE_FILE = 'shape.json';
+const isP = (x, v) => !!x && x.t === 'p' && x.v === v;
+// the tokens of `const <name> = <[ or {>` at column 0 of a text, from that bracket to its partner; null where there is none
+function declTokens(text, name) {
+  const m = new RegExp(`^const ${name} = ([\\[{])`, 'm').exec(text);
+  if (!m) return null;
+  const T = tokens(text.slice(m.index + m[0].length - 1));
+  for (let k = 0, d = 0; k < T.length; k++) if (T[k].t === 'p') { if ('([{'.includes(T[k].v)) d++; else if (')]}'.includes(T[k].v) && --d === 0) return T.slice(0, k + 1); }
+  return T;
+}
+// each key of an object or array literal's tokens at a depth (1: the literal's own), with the token after its colon:
+// [{ key, at, i }] (a key: a name or a quoted string, after { or , and before :; i its token, at the one after its colon)
+function keysAt(T, depth) {
+  const out = [];
+  for (let k = 0, d = 0; k < T.length; k++) {
+    const x = T[k];
+    if (x.t === 'p') { if ('([{'.includes(x.v)) d++; else if (')]}'.includes(x.v)) d--; continue; }
+    const key = x.t === 'id' ? x.v : x.s !== undefined ? x.s : null;
+    if (d === depth && key !== null && isP(T[k + 1], ':') && (isP(T[k - 1], '{') || isP(T[k - 1], ','))) out.push({ key, at: k + 2, i: k });
+  }
+  return out;
+}
+// each set's controls' keys in the sets' text: { <set>: [key ...] } (a set's controls: a list written [ { key: '...' } ],
+// named controls: or controls =)
+export function setControls(sets) {
+  const out = {};
+  for (const chunk of sets.split(/^(?=SETS\.[\w$]+ = )/m)) {
+    const m = /^SETS\.([\w$]+) = /.exec(chunk);
+    if (!m) continue;
+    const T = tokens(chunk), keys = [];
+    for (let k = 0; k < T.length; k++) {
+      if (!(T[k].t === 'id' && T[k].v === 'controls' && (isP(T[k + 1], ':') || isP(T[k + 1], '=')) && isP(T[k + 2], '['))) continue;
+      let e = k + 2;
+      for (let d = 0; e < T.length; e++) if (T[e].t === 'p') { if ('([{'.includes(T[e].v)) d++; else if (')]}'.includes(T[e].v) && --d === 0) break; }
+      for (const { key, at } of keysAt(T.slice(k + 2, e + 1), 2)) if (key === 'key' && T[k + 2 + at] && T[k + 2 + at].s !== undefined) keys.push(T[k + 2 + at].s);
+    }
+    if (keys.length) out[m[1]] = keys;
+  }
+  return out;
+}
+// the state's shape of a story (its engine files as groups.mjs gives them, and the sets' text): null with no XDEF, else
+// { shape, bad } (bad: what XDEF says that the check cannot read, a message each)
+export function stateShape(files, sets) {
+  const text = files.map(f => f.text).join('\n'), T = declTokens(text, 'XDEF');
+  if (!T) return null;
+  const bad = [], fields = [];
+  const entries = keysAt(T, 1), inner = keysAt(T, 2);
+  entries.forEach((e, j) => {
+    const names = e.key.trim().split(/\s+/), end = j + 1 < entries.length ? entries[j + 1].i : T.length;
+    const kd = inner.find(x => x.key === 'kind' && x.i > e.i && x.i < end);
+    let kinds = null;
+    if (kd && T[kd.at] && T[kd.at].s !== undefined) kinds = names.map(() => T[kd.at].s);
+    else if (kd && isP(T[kd.at], '[')) { kinds = []; for (let k = kd.at + 1; k < T.length && !isP(T[k], ']'); k++) if (T[k].s !== undefined) kinds.push(T[k].s); }
+    if (!kinds) bad.push(`XDEF's ${e.key}: no kind written out ('int', 'num', 'str' or 'bool', with '|null' where null is allowed; an entry of several fields may give a list, one a field)`);
+    else if (kinds.length !== names.length) bad.push(`XDEF's ${e.key}: ${kinds.length} kinds for ${names.length} fields`);
+    else kinds.forEach((k, i) => { if (!KINDS.test(k)) bad.push(`XDEF's ${names[i]}: the kind '${k}' is none of 'int', 'num', 'str', 'bool' (each with '|null' where null is allowed)`); });
+    names.forEach((n, i) => fields.push([n, kinds && kinds[i] !== undefined ? kinds[i] : null]));
+  });
+  if (!entries.length) bad.push('XDEF names no field: describe each shared field of X there, or take its parts out');
+  const vm = /^const COLLAB_V = (\d+)\s*;/m.exec(text), S = declTokens(text, 'SCENES'), C = setControls(sets);
+  let scenes = null;
+  if (S) {
+    scenes = [];
+    for (let k = 1, d = 1; k < S.length; k++) {
+      const x = S[k];
+      if (x.t !== 'p') continue;
+      if ('([{'.includes(x.v)) { d++; if (d === 2 && x.v === '[') { const y = S[k + 1]; if (y && y.s !== undefined) scenes.push(y.s); else { scenes = null; break; } } }
+      else if (')]}'.includes(x.v)) d--;
+    }
+  }
+  const ctl = {};
+  for (const s of scenes || Object.keys(C)) ctl[s] = C[s] || [];
+  return { shape: { v: vm ? +vm[1] : null, fields, ctl }, bad };
+}
+// what changed between two shapes, in words
+function shapeDiff(a, b) {
+  const out = [], fa = new Map(a.fields), fb = new Map(b.fields);
+  for (const [n, k] of a.fields) if (!fb.has(n)) out.push(`field ${n} gone`); else if (fb.get(n) !== k) out.push(`field ${n} ${k} -> ${fb.get(n)}`);
+  for (const [n, k] of b.fields) if (!fa.has(n)) out.push(`field ${n} (${k}) new`);
+  if (!out.length && a.fields.map(f => f[0]).join() !== b.fields.map(f => f[0]).join()) out.push(`fields in another order: ${b.fields.map(f => f[0]).join(' ')}`);
+  for (const s of new Set([...Object.keys(a.ctl), ...Object.keys(b.ctl)])) {
+    const x = (a.ctl[s] || []).join(' '), y = (b.ctl[s] || []).join(' ');
+    if (x !== y) out.push(`${s}'s controls ${x || '(none)'} -> ${y || '(none)'}`);
+  }
+  return out.join(', ') || 'v only';
+}
+// the record's text (src/shape.json)
+export const shapeText = sh => `{\n  "about": "The shape of this story's shared state (collab.state()), recorded by its build (tools/engine/story.mjs, the v rule): change it only together with COLLAB_V.",\n  "v": ${JSON.stringify(sh.v)},\n  "fields": [${sh.fields.map(f => JSON.stringify(f)).join(', ')}],\n  "ctl": ${JSON.stringify(sh.ctl)}\n}\n`;
+// the v rule for a story's build: null with no XDEF, else { shape, rec, bad, stale, file }: bad, the messages that fail the
+// build (XDEF unreadable; the shape changed while v is the recorded one); stale, the record to be written (none yet, or the
+// shape or v changed)
+export function shapeCheck(src, files, sets) {
+  const S = stateShape(files, sets);
+  if (!S) return null;
+  const file = path.join(src, SHAPE_FILE), bad = S.bad.slice(), sh = S.shape;
+  let rec = null;
+  try { rec = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { rec = null; }
+  const body = s => JSON.stringify([s.fields, s.ctl]), changed = !!rec && body(rec) !== body(sh);
+  if (!bad.length && changed && rec.v === sh.v) bad.push(sh.v === null
+    ? `the shared state's shape changed (${shapeDiff(rec, sh)}) and the story states no COLLAB_V: add one (const COLLAB_V = 1; in engine/e4_explore.js, which collabState then sends as v), then build again; src/${SHAPE_FILE} records the shape (the v rule: tools/engine/SPEC.md, "Panes and state described once")`
+    : `the shared state's shape changed (${shapeDiff(rec, sh)}) but COLLAB_V is still ${sh.v}: raise COLLAB_V (engine/e4_explore.js), then build again, so an older copy on another device ignores the new state; src/${SHAPE_FILE} records the shape with its v (the v rule: tools/engine/SPEC.md, "Panes and state described once")`);
+  return { shape: sh, rec, bad, stale: !rec || changed || rec.v !== sh.v, file };
+}
+// the names a part the story takes needs it to declare (NEEDS_DECL): [] or one message a name
+export function needDecl(own) {
+  const want = new Map();
+  for (const m of own.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) if (NEEDS_DECL[n] && !want.has(NEEDS_DECL[n])) want.set(NEEDS_DECL[n], n);
+  return [...want].filter(([d]) => !new RegExp(`^(?:const|let|var) ${d}\\b`, 'm').test(own.replace(/^\/\/#use .*$/gm, '')))
+    .map(([d, n]) => `main.js names ${n}, which reads ${d}, but the story declares no ${d} (${d === 'XDEF' ? 'const XDEF = { <field>: { first, kind, ... } }' : 'const PANES = { <tab>: [rows] }'} in engine/e4_explore.js; tools/engine/SPEC.md, "Panes and state described once")`);
+}
 // a build's end: write, --check or --full, as the usage above says
 export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2) }) {
   const { pkg, key, sj, late } = storyOf(src);
@@ -335,6 +470,11 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   if (dup.length) fail(`packages/${key}: a name is declared at top level more than once in the program (the later one would win, or lose, silently):\n${dup.map(d => '  ' + d).join('\n')}`);
   const nc = compiles(full);
   if (nc) fail(`packages/${key}: ${nc}`);
+  const nd = needDecl(own);
+  if (nd.length) fail(`packages/${key}: ${nd.join('\n')}`);
+  // (the v rule, slice P1-7: on a write and on --check, not for --full or --sets, which write no record)
+  const sc = args.includes('--full') || args.includes('--sets') ? null : shapeCheck(src, files, sets);
+  if (sc && sc.bad.length) fail(`packages/${key}: ${sc.bad.join('\n')}`);
   const out = late ? own : full, target = path.join(pkg, 'main.js'), name = `packages/${key}/main.js`, fi = args.indexOf('--full');
   // (--sets [file]: the set program, for the set harness; to packages/<key>/src/shots/set-program.js, which git ignores.
   // --sets --list: the story's sets only, one a line ("(prep)": a load step first), and nothing written)
@@ -369,8 +509,11 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
     // (a file of the story's own that reads as the default does: it may go, the build then takes the default)
     for (const e of files) if (!e.isDefault && DEFAULTABLE.includes(e.area) && fs.existsSync(path.join(DEFAULTS, e.area + '.js'))
       && resolve(fs.readFileSync(path.join(DEFAULTS, e.area + '.js'), 'utf8'), e.area).text === e.text) console.log(`note: ${e.file} reads as tools/engine/defaults/${e.area}.js does: it may go (a story with no ${e.area}.js takes the default)`);
-    process.exit(same && !bad.length ? 0 : 1);
+    if (sc && sc.stale) console.log(`packages/${key}/src/${SHAPE_FILE} is ${sc.rec ? 'out of date' : 'missing'}: run node packages/${key}/src/build.mjs (it records the shared state's shape with v ${sc.shape.v})`);
+    else if (sc) console.log(`packages/${key}: the shared state's shape is the one src/${SHAPE_FILE} records with v ${sc.shape.v} (${sc.shape.fields.map(f => f[0]).join(' ')}; ${Object.entries(sc.shape.ctl).map(([k, c]) => `${k} ${c.join(' ') || '-'}`).join(', ')})`);
+    process.exit(same && !bad.length && !(sc && sc.stale) ? 0 : 1);
   }
+  if (sc && sc.stale) { fs.writeFileSync(sc.file, shapeText(sc.shape)); console.log(`wrote packages/${key}/src/${SHAPE_FILE} (the shared state's shape, v ${sc.shape.v})`); }
   fs.writeFileSync(target, out);
   console.log(`wrote ${name} (${(out.length / 1024).toFixed(0)} KB${late ? `, ${(full.length / 1024).toFixed(0)} KB put together` : ''}); then node tools/packages/scan.mjs`);
 }

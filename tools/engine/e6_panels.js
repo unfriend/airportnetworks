@@ -990,3 +990,45 @@ function searchField(ctx, P, x, y, W, text) {
 //#part KROWS
 // on-panel keyboard for searching genes
 const KROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+//#part sigMainX
+// ------------------------------------------- the state and the panes described once --
+// (slice P1-7, step 13) explore mode in the main panel's signature (sigMain), from the state described once: the tab, the
+// scene, the controls and each field of XDEF (XKEYS, in its order), then what the story states in sigMainXS() (an array of
+// terms its panes show beyond those: soil's XR.on; unstated: none), joined as the stories' own lines joined theirs; so a
+// field added to XDEF reaches it by itself. Built each time panelTick looks (every 60 ms at most), one array as before
+function sigMainX() {
+  const a = ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl)];
+  for (const k of XKEYS) a.push(X[k]);
+  if (typeof sigMainXS === 'function') for (const t of sigMainXS()) a.push(t);
+  return a.join('|');
+}
+//#part drawPane
+// a tab's pane described once (PANES), on the headset's panel: each row the twin of what renderPane writes on the page, with
+// the headset's words where a row has two, and its numbers, each kind's defaults as most stories draw them (a row gives
+// its own where it differs): sub textBlock(px 23, lh 32, muted, 400, lines 3) + gap 12; head head() (34); title
+// textBlock(26, 34, ink or col, 700, 1) + 4; chips and ctl (a head first where the row has one) flow({ px 22, h 50 }) + 14,
+// lines flowed on as one; stats stats(rows, kw) + 10; num numRow() (88); note, last: textBlock(21, 29, faint, 400, as many
+// lines as fit, at most 4) where room (60) is left under it; a custom row's draw(ctx, P, x, y, W, bottom), its height. A
+// row hidden by when(), or only: 'page', is not drawn. A colour (col) is a CSS colour or a key of VC. Drawn on a redraw
+function drawPane(tab, ctx, P, x, y, W, bottom) {
+  for (const r of paneRows(tab)) {
+    if (r.only === 'page' || (r.when && !r.when())) continue;
+    const w = v => paneWords(v, 'xr'), g = d => (r.gap !== undefined ? r.gap : d), col = d => { const c = typeof r.col === 'function' ? r.col() : r.col; return c ? VC[c] || c : d; };
+    if (r.ctl || r.chips) {
+      if (r.head !== undefined) y += head(ctx, x, y, w(r.head));
+      const items = [];
+      for (const line of paneItems(r)) for (const it of line) items.push({ id: it.id, label: it.label, on: it.on, col: it.col, ink: it.ink, icon: it.icon, fn: it.act });
+      y += flow(ctx, P, items, x, y, W, bottom, { px: r.px || 22, h: r.h || 50 }) + g(14);
+    } else if (r.stats) y += stats(ctx, x, y, W, typeof r.stats === 'function' ? r.stats() : r.stats, r.kw) + g(10);
+    else if (r.num) y += numRow(ctx, P, r.num, x, y, W) + g(0);
+    else if (r.sub !== undefined) y += textBlock(ctx, w(r.sub), x, y, W, r.px || 23, r.lh || 32, col(VC.muted), r.weight || 400, r.lines || 3) + g(12);
+    else if (r.title !== undefined) y += textBlock(ctx, w(r.title), x, y, W, r.px || 26, r.lh || 34, col(VC.ink), r.weight || 700, r.lines || 1) + g(4);
+    else if (r.note !== undefined) { const lh = r.lh || 29; if (y + (r.room || 60) < bottom) y += textBlock(ctx, w(r.note), x, y, W, r.px || 21, lh, col(VC.faint), r.weight || 400, Math.max(1, Math.min(r.lines || 4, Math.floor((bottom - y) / lh)))) + g(0); }
+    else if (r.head !== undefined) y += head(ctx, x, y, w(r.head)) + g(0);
+    else if (r.draw) y += r.draw(ctx, P, x, y, W, bottom) + g(0);
+  }
+}
+//#part drawTabPane
+// explore mode's pane for each tab (drawExplorePane): the tab's rows in PANES (drawPane); a story with panes of its own
+// too writes its own drawTabPane, calling drawPane(X.tab, ...) for the tabs it describes
+function drawTabPane(ctx, P, x, y, W, bottom) { drawPane(X.tab, ctx, P, x, y, W, bottom); }
