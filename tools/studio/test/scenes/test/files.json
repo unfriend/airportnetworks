@@ -1,15 +1,16 @@
 {
   "name": "test",
   "files": [
-    {"path":"box.glb","bytes":3208,"at":1796650198286,"kind":"model"},
-    {"path":"figure.fbx","bytes":4108,"at":1796650198286,"kind":"model"},
-    {"path":"figure.png","bytes":6272,"at":1796650198286,"kind":"image"},
-    {"path":"originals/crate.mtl","bytes":76,"at":1796650198286,"kind":"other"},
-    {"path":"originals/crate.obj","bytes":465,"at":1796650198286,"kind":"other"},
-    {"path":"originals/crate.png","bytes":90,"at":1796650198286,"kind":"image"},
-    {"path":"sounds/long.wav","bytes":200044,"at":1796650198286,"kind":"audio"},
-    {"path":"tone.wav","bytes":26504,"at":1796650198286,"kind":"audio"}
+    {"path":"box.glb","bytes":3208,"at":1796685061105,"kind":"model"},
+    {"path":"figure.fbx","bytes":4108,"at":1796685061105,"kind":"model"},
+    {"path":"figure.png","bytes":6272,"at":1796685061105,"kind":"image"},
+    {"path":"originals/crate.mtl","bytes":76,"at":1796685061105,"kind":"other"},
+    {"path":"originals/crate.obj","bytes":465,"at":1796685061105,"kind":"other"},
+    {"path":"originals/crate.png","bytes":90,"at":1796685061105,"kind":"image"},
+    {"path":"prefabs/door.json","bytes":799,"at":1796685061105,"kind":"prefab"},
+    {"path":"sounds/long.wav","bytes":200044,"at":1796685061105,"kind":"audio"},
+    {"path":"tone.wav","bytes":26504,"at":1796685061105,"kind":"audio"}
   ],
-  "layoutAt": 1796650198286,
+  "layoutAt": 1796685061105,
   "save": false
 }

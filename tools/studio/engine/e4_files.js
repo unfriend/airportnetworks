@@ -23,6 +23,8 @@ const okFile = s => typeof s === 'string' && s.length > 0 && s.length <= 200 && 
 const extOf = p => (/\.([^./\\]+)$/.exec(String(p)) || ['', ''])[1].toLowerCase();
 const baseName = p => String(p).split(/[\\/]/).pop();
 const stem = p => baseName(p).replace(/\.[^.]*$/, '');
+// a prefab of the scene (prefabs/<name>.json: e6zq_prefab.js; the relay's rule, relay/scenes.mjs isPrefab)
+const isPfPath = p => typeof p === 'string' && /^prefabs\/[^/]+\.json$/.test(p) && p.length > 13 && !/^prefabs\/\./.test(p);
 const KINDS_EXT = { model: ['glb', 'gltf', 'fbx', 'obj', 'ply', 'stl'], audio: ['mp3', 'ogg', 'oga', 'wav', 'm4a', 'aac', 'flac', 'opus', 'webm'], image: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'tga', 'bmp', 'tif', 'tiff', 'psd', 'psb', 'dds', 'avif'], data: ['bin'], video: ['mp4', 'm4v', 'mov', 'mkv'] };
 const kindOf = p => { const e = extOf(p); for (const k in KINDS_EXT) if (KINDS_EXT[k].includes(e)) return k; return 'other'; };
 // timers that die with the studio (dispose clears them: a late one must not write into the next story's panes)
@@ -173,6 +175,8 @@ async function listScenes(gen) {
     SRC.upload = SRC.kind === 'relay' && !!(j && j.upload); SRC.ffmpeg = SRC.upload && !!(j && j.ffmpeg); SRC.maxUpload = +(j && j.maxUpload) || 0;
     // (R2: uploads straight into the bucket, and how long a file's link lives, s: e7c_direct.js)
     SRC.direct = SRC.upload && !!(j && j.direct); SRC.linkTtl = SRC.kind === 'relay' ? +(j && j.linkTtl) || 0 : 0;
+    // (a relay that knows prefabs: prefabs/ uploads, remove, GET /api/prefabs; an older one: Save as prefab... not offered)
+    SRC.prefabs = SRC.kind === 'relay' && !!(j && j.prefabs);
     SRC.state = 'ok'; SRC.note = '';
     if (SRC.kind === 'relay') { watchStart(); copiesRead(); }
   } catch (e) {
@@ -319,7 +323,7 @@ function filesOf(list) {
   for (const f of Array.isArray(list) ? list : []) {
     if (!f || !okFile(f.path) || out.length >= 2000) continue;
     // (an OBJ, PLY or STL is a model here, though the relay lists only GLB, glTF and FBX as models)
-    const kind = f.path.startsWith(PV_DIR) ? (isPv(f.path) ? 'preview' : 'other') : okRecFile(f.path) ? 'recording' : okPaintFile(f.path) ? 'painting' : kindOf(f.path) === 'model' ? 'model' : ['model', 'audio', 'video', 'image', 'data', 'other'].includes(f.kind) ? f.kind : kindOf(f.path);   // (a recording kept as a file: e6j_voice.js)
+    const kind = f.path.startsWith(PV_DIR) ? (isPv(f.path) ? 'preview' : 'other') : okRecFile(f.path) ? 'recording' : okPaintFile(f.path) ? 'painting' : isPfPath(f.path) ? 'prefab' : kindOf(f.path) === 'model' ? 'model' : ['model', 'audio', 'video', 'image', 'data', 'other'].includes(f.kind) ? f.kind : kindOf(f.path);   // (a recording kept as a file: e6j_voice.js)
     out.push({ path: f.path, bytes: +f.bytes || 0, at: +f.at || 0, kind,
       ...(SRC.kind === 'relay' && typeof f.url === 'string' && /^https?:\/\//.test(f.url) ? { url: f.url } : {}) });   // (R2: its signed link)
   }
@@ -726,7 +730,7 @@ function onFileEvent(d) {
   if (!d || !okScene(d.name)) return;
   // the list of scenes (a new scene, a count) a moment later
   if (!scenesT) scenesT = later(() => { scenesT = 0; listScenes(SRC.gen); }, 600);
-  if (d.name !== STU.scene) return;
+  if (d.name !== STU.scene) { if (isPfPath(d.path)) pfOthersStale(); return; }   // (another scene's prefab: the shelf reads them again, e6zq_prefab.js)
   if (okFile(d.path)) fileQ.add(d.path);
   if (!fileT) fileT = later(() => { fileT = 0; const s = new Set(fileQ); fileQ.clear(); refreshFiles(s); }, 300);
 }

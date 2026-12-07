@@ -16,8 +16,8 @@
 //   each(rec, path, fn)        fn(value, set) for every value at a path of REFS, FILES or FOLDERS (set(v) writes v there)
 //   remap(records, map, opts)  the records with every id, their own and every REFS field's, taken through map (a Map, an
 //                              object or a function; an id it gives nothing for is kept); opts.key false keeps a cube's
-//                              key as it is (Duplicate's way today: the owner has not decided whether a copied lock reacts
-//                              to the copy of its key or to the original)
+//                              key as it is (nothing asks for that now: a copied lock reacts to its own key's copy, as
+//                              Duplicate of a group does, the owner, 7 December 2026)
 //   refsOut(records, ids, opts) the references from the records whose ids are in ids to items outside them, each once:
 //                              [{ id, kind, name, field, to, toName, left, drop, say }] (OUT's rule and its words; names
 //                              from opts.names, a Map, an object or a function, else the records'; opts.where: 'the group')
@@ -203,5 +203,5 @@ function makePREF() {
 
   return { KINDS, PLACED, TURNED, REFS, FILES, FOLDERS, OUT, each, remap, refsOut, files, refile, quarterOf, turnFor, pivotOf, turnP, turnQ, turnYaw, turnKeys, turnMotion, toFrame, fromFrame };
 }
-// the studio's own (slice P1's placing and saving will use it; nothing does yet)
+// the studio's own (placing and saving prefabs: e6zq_prefab.js)
 const PREF = makePREF();

@@ -1126,7 +1126,7 @@ function itemsStep(dt, now) {
     if (it.snap) { it.snap = false; if (it.kind !== 'x' && it.kind !== 'c' && it.kind !== 'e') it.a = it.shown ? 1 : 0; it.sa = it.shown ? 1 : 0; }   // (an instant show or hide: e6s_seq.js)
     if (it.kind === 'o') {
       const E = it.E;
-      if (E && E.state === 'ready' && it.built !== E.gen) buildModel(it);
+      if (E && E.state === 'ready' && it.built !== E.gen && pfTurn(it, now)) buildModel(it);   // (a placed prefab's models: a few a frame, e6zq_prefab.js)
       if (it.model) {
         setObjAlpha(it, editing ? 1 : it.a);
         it.model.o.visible = !it.hid; it.hidBox.visible = it.hid;
@@ -1999,9 +1999,11 @@ function duplicateItem(id) {
   // (a sound that follows something: its copy follows it too, nudged as the copy is, in its offset; an object's copy
   // takes none of its sounds, but its cut-outs, each onto the copy where it is on the object)
   change(() => {
-    // (a copy is never locked, follows no tracker and is worn by nobody: it is new, to be put where it goes)
+    // (a copy is never locked in place, follows no tracker and is worn by nobody: it is new, to be put where it goes; an
+    // object's cut-outs stay locked on its copy as on it, as a group's Duplicate and a placed prefab keep them: the owner,
+    // 7 December 2026, "it is what a duplicate should do")
     STREAMCUT = 0;
-    putItem(nid, it.kind, streamFit(norm(it.kind, Object.assign({}, it.rec, { name: nameFor(it.rec.name.replace(/ \d+$/, '')), p: [it.rec.p[0] + (it.kind === 'w' ? r2(it.rec.w + 0.3) : 0.5), it.rec.p[1], it.rec.p[2]], locked: undefined, cutsLocked: undefined, trk: undefined, puppet: undefined },
+    putItem(nid, it.kind, streamFit(norm(it.kind, Object.assign({}, it.rec, { name: nameFor(it.rec.name.replace(/ \d+$/, '')), p: [it.rec.p[0] + (it.kind === 'w' ? r2(it.rec.w + 0.3) : 0.5), it.rec.p[1], it.rec.p[2]], locked: undefined, trk: undefined, puppet: undefined },
       it.kind === 's' && it.rec.on ? { o: [o[0] + 0.5, o[1], o[2]] } : {}))));   // (its streams only as far as the scene's 64 go: e6v_stream.js)
     // (each cut-out's copy in the cube lists its original is in: a door a cube opens opens in the copy too, cubeCopy)
     if (it.kind === 'o') for (const x of cutsOn(id)) { const xid = newId(); if (countOf('x') < LIMITS.x && putItem(xid, 'x', norm('x', Object.assign({}, x.rec, { on: nid, name: nameFor(x.rec.name.replace(/ \d+$/, '')), locked: undefined })))) cubeCopy(x.id, xid); }

@@ -2,19 +2,19 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 25: When the suites run (1.7 KB)
-- 42: Which suite after which change (8.1 KB)
-- 83: Listing the tests and the docs' tools (3.0 KB)
-- 119: The smoke test (`tools/smoke.mjs`) (55.0 KB)
-  - 166: Smoke blocks (33.2 KB)
-  - 247: `--only <words>` and `--block <id>` (1.7 KB)
-  - 266: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 276: The headset bench: testing on the real Quest from the cloud (v232) (14.6 KB)
-- 419: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (11.4 KB)
-- 496: Other tools (35.3 KB)
-- 555: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 564: Known red results on this machine (9.6 KB)
-- 602: Traps for a test writer (7.4 KB)
-- 677: Useful URL hashes and the console (4.8 KB)
+- 42: Which suite after which change (8.3 KB)
+- 84: Listing the tests and the docs' tools (3.0 KB)
+- 120: The smoke test (`tools/smoke.mjs`) (56.2 KB)
+  - 167: Smoke blocks (34.4 KB)
+  - 249: `--only <words>` and `--block <id>` (1.7 KB)
+  - 268: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 278: The headset bench: testing on the real Quest from the cloud (v232) (14.6 KB)
+- 421: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (11.4 KB)
+- 498: Other tools (35.3 KB)
+- 557: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 566: Known red results on this machine (9.6 KB)
+- 604: Traps for a test writer (7.4 KB)
+- 679: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -68,6 +68,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | `ik.js`, `bodies.js`'s mannequin | `node tools/studio/test-ik.mjs` |
 | the studio's images or converter | `node tools/studio/test-images.mjs`, `tools/studio/convert.mjs <model>` |
 | a studio record's fields (`norm` and the files it calls: a field that names an item or a file), `tools/studio/engine/prefab.js` | `node tools/studio/test-prefab.mjs` (after `node tools/studio/build.mjs`) |
+| the studio's prefabs (`engine/e6zq_prefab.js`), *Duplicate* | `node tools/smoke-all.mjs --blocks "studio prefabs"`, and the blocks `studio`, `studio groups` and `studio cuts` |
 | an example's generator | that folder's `make.mjs --check` |
 | the room and depth test page (`room-test/`) | `node tools/room-test.mjs` |
 | `packages/spatial/src/sets/model.js`'s lists, cell or `solveLayout()` | `node packages/spatial/src/layout.mjs --check` (headless Chromium; no other check runs it, and `layoutSig()` does not see `solveLayout()`'s own code or constants), then spatial's build and the pass build; `node packages/spatial/src/test-cell.mjs` |
@@ -236,6 +237,7 @@ tablets, iPhone) and `old links`.
 | `studio links` | about 40 s | link cards and `HOST.link` (v297): the address rule's two copies alike and one list's verdicts, refusals (an address, the bench, the performance run), a page's click opening the stories' site (answered by the test), a visitor pressing it with no editing offered, a card added, moved, sized, turned, saved and read back, locked, duplicated; both faces read the right way round, the limit of 20, a typed draft let go by Undo; a pretend headset off the origin pressing twice (the asking waited for its 8 s, a trigger held past its end opening nothing), the session ended with no step-down (also one younger than 1.5 s), the place kept (also across a reload) and Enter AR to continue, another story letting the keep go, the hello story paused by a link and playing on after Enter AR to continue, `linkend=keep` (the story plays on) |
 | `studio datanet` | about 55 s; the test scene `datanet` | data networks (kind `w`, slice N2; `studio.md`, "Data networks"): the record, `layout.json`'s `datanets`, the limit of 4; the pack loaded with its pages (its stages' times kept), the page's pointer naming a node (tip, cursor) and letting it go (the mouse leaving, editing on and off, the view moved), a click selecting it (the room's `wr.`, the card, its picture by one 206 byte range), nothing in Undo, `layout.json` or the draft; the card's link through `HOST.link` (a popup with no opener, an address refused, the bench refused, the log holding ids only), the cross; Shift up to 12, a repeat clearing, another fingerprint ignored (*the network changed*), a bad `wr` filtered (14 nodes, two past the pack); another names column drawing the card again; Each person (`sync: 'own'`) out of the room, Undo of Selection for each way keeping what the device shows, a late `wr` while each person's own neither taken nor sent; a bundle answered 200 read up to the picture's end, a 500 failing, a 206 cut short or naming another range failing, a failed picture read again at the next selection, no bundle file none; `net.bin` refused (500) or cut short: failed; a layout's glide (no pick meanwhile), the looks and columns; tables packed in the page (300 nodes, discs, pictures from their own files) and Convert for no coordinates, 20,001 nodes and over 32 MB (never fetched); step 17 on the small tables with kinds and hints (version 2): the kinds as the hints start them, a layout's own kinds (and the selection's), a kind switched and Undo, a hub kind hidden and all of them (the glide to the layout made without them) and back, the extra layer moving nothing, the time layout's labels and Hidden, a locked item still switching, editing off refusing, the pane's rows on and off, this device's Names (no record, no room key), the record's round trip and odd values; the old record on a version-1 pack (`dnet01`) drawn as before (one kind, no hints, none of step 17's rows, no labels on the map); the Add pane, move, size, turn, locked, Duplicate, a group, Undo; a visitor pointing, selecting and opening the card's link, and every step-17 switch (a kind, the hubs, a layer, the labels, a layout, all kinds) pressed on a step-17 item placed for it refused (the record, what is shown and the layout unchanged); a pretend headset off the origin: each hand's ray naming a node (the pick held 100 ms), the trigger just after the ray moved on pressing the node it is on now, the trigger selecting, the link's first press asking and the second opening as the trigger comes up, the session ended |
 | `studio dnetconv` | about 100 s; a relay of its own with `--scenes` (an empty scene in a temporary folder) and a generated dataset (`tools/nets/gen.mjs`, `makeDataset`: 300 nodes, no layout, 2 pictures missing, 1 file that is no picture, 3 links naming unknown ids) | a dataset in the Upload pane (slice N3; `studio.md`, "The upload page", *A dataset*): the folder chooser gives one Data network row, its counts and skips in words; Cancel stops it with its pack never sent; Convert and upload puts the tables into `originals/data/memes/` and the set into `data/memes/`, each replacing, the pack last; the pack and `nodes.tsv`'s seeded layout read back in Node; the unreadable picture counted and named; the Add list offers only `data/memes`; Place it places the network and a click on a node selects it; converted again it goes to the same folder, nothing numbered, its pack without pictures sent before any new page or bundle and the whole pack last; then a page without a relay that takes uploads given first a loose `nodes.tsv` beside another file (the other file a row of its own, not swallowed), then a ZIP of the dataset (written by `zipParts`): the same row, and `memes.zip` holds the same files at the same paths as the relay got, byte for byte; last, on the relay's page, a bundle's upload answered 503 once is sent again and the set made, no worker pool left open (`dnConv().open()`), and a page's upload answered 503 every time shows *page-00.bin again in N s* on the row and Cancel ends that wait within 3 s, the row saying the set holds its new tables and a pack without pictures |
+| `studio prefabs` | about 35 s; a relay of its own over a temporary copy of the test scene and a second scene, `atelier` (the rig's dancer as its `box.glb`, the same `tone.wav` and figure, a prefab *Crate*); a pretend headset off the origin (`FPS_FAKE`) | prefabs (slices P1 and P2; `studio.md`, "Prefabs"): *Save as prefab...* on a locked group's card (the page's field, *Save it*), the file read back (`readLayout` drops nothing, nothing outside named, cut-outs still locked, nothing locked in place, its files, its frame), the left-out words, a taken name asked then replaced, one item's card; the shelf's cards; placed twice (fresh ids, every reference inside its own copy, one Undo step each, numbered names, selected), Undo, the room's state (`apply(state())`), the clones two a frame; a scene full of sequences (the card greyed and words, a press refused); *Manage prefabs...* Remove in two presses (into `.trash/`); another scene's prefab (its files brought in: the same used, its `box.glb` under `from-atelier/`, the progress words); `&visit` and a read-only source (the committed test scene's `prefabs/door.json` placed); the headset: placed 1.5 m and half its depth in front of the head, facing it by quarter turns |
 | `studio examples` | about 4 min | the test example opens read only; the headset's Scene pane |
 | `studio trackers` | about 1 min | a pretend station's trackers (`HOST.collab.trackers` stubbed) |
 | `studio puppet` | two pages, under 2 min | trackers on a rig's bones through `ik.js`, seeded offsets |

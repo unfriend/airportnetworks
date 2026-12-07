@@ -33,63 +33,63 @@
 - 977: Sounds (6.5 KB)
   - 979: Sounds (1.8 KB)
   - 998: Sounds that follow a model (4.7 KB)
-- 1033: Cut-outs, groups, faces, tint and the colour picker (21.4 KB)
-  - 1035: Cut-outs (7.7 KB)
-  - 1091: Groups (4.7 KB)
-  - 1129: Prefabs (5.1 KB)
-  - 1178: Faces (0.9 KB)
-  - 1188: Tint and brightness (1.4 KB)
-  - 1203: The colour picker (1.6 KB)
-- 1210: Sequences, pressing, sends to the output page, streams (16.0 KB)
-  - 1212: Sequences (3.7 KB)
-  - 1227: A story's timing in the lane view (3.9 KB)
-  - 1235: Press and hover (2.2 KB)
-  - 1244: Sends to the output page (MIDI and OSC) (2.5 KB)
-  - 1251: The dub techno demo (0.9 KB)
-  - 1262: Streams, trails and loops on the beat (2.7 KB)
-- 1286: Networks (17.1 KB)
-  - 1288: Networks (Small World): the contract (17.1 KB)
-- 1445: Data networks (17.3 KB)
-  - 1447: Data networks (slice N2): the item (12.7 KB)
-  - 1563: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.6 KB)
-- 1609: Shapes, locks, goggles and behaviours (17.3 KB)
-  - 1611: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
-  - 1668: VR goggles (2.3 KB)
-  - 1689: Behaviours (5.0 KB)
-  - 1732: Things on walls (3.7 KB)
-- 1765: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 1767: Motions (3.7 KB)
-  - 1802: Recorded paths (13.7 KB)
-  - 1920: The ghost, Pause and placing what moves (5.4 KB)
-  - 1969: A model's timeline (4.0 KB)
-  - 2007: As it moves: clip by distance (3.8 KB)
-- 2039: Editing, performance and saving (76.8 KB)
-  - 2041: Nothing see-through while editing (3.1 KB)
-  - 2071: Performance (4.6 KB)
-  - 2113: Editing without the cost (2.7 KB)
-  - 2139: Frame time while editing (v242) (48.8 KB)
-  - 2599: Editing (11.2 KB)
-  - 2699: The panes (5.3 KB)
-  - 2748: Saving (1.1 KB)
-- 2761: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2763: Example scenes (4.2 KB)
-  - 2801: Placement in a headset (3.0 KB)
-  - 2830: Shared rooms (0.7 KB)
-  - 2840: Trackers (0.5 KB)
-  - 2848: The Bliss XP room (example scene) (3.8 KB)
-  - 2881: The studio tour (example scene) (2.2 KB)
-  - 2904: Game screens (0.9 KB)
-  - 2915: The tracker guide (example scene) (2.9 KB)
-  - 2942: Untested on a headset (2.2 KB)
-- 2964: Live sound (v162) (0.9 KB)
-- 2975: Props on trackers and a character worn with them (6.5 KB)
-  - 2977: The trackers here (0.5 KB)
-  - 2984: Props (0.9 KB)
-  - 2995: A character worn with trackers (3.0 KB)
-  - 3024: Takes (0.6 KB)
-  - 3033: Mirror the visitor (1.5 KB)
-- 3050: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 3106: From CLAUDE.md (1.9 KB)
+- 1033: Cut-outs, groups, faces, tint and the colour picker (31.7 KB)
+  - 1035: Cut-outs (7.8 KB)
+  - 1091: Groups (4.9 KB)
+  - 1130: Prefabs (15.0 KB)
+  - 1268: Faces (0.9 KB)
+  - 1278: Tint and brightness (1.4 KB)
+  - 1293: The colour picker (1.6 KB)
+- 1300: Sequences, pressing, sends to the output page, streams (16.0 KB)
+  - 1302: Sequences (3.7 KB)
+  - 1317: A story's timing in the lane view (3.9 KB)
+  - 1325: Press and hover (2.2 KB)
+  - 1334: Sends to the output page (MIDI and OSC) (2.5 KB)
+  - 1341: The dub techno demo (0.9 KB)
+  - 1352: Streams, trails and loops on the beat (2.7 KB)
+- 1376: Networks (17.1 KB)
+  - 1378: Networks (Small World): the contract (17.1 KB)
+- 1535: Data networks (17.3 KB)
+  - 1537: Data networks (slice N2): the item (12.7 KB)
+  - 1653: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.6 KB)
+- 1699: Shapes, locks, goggles and behaviours (17.4 KB)
+  - 1701: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
+  - 1759: VR goggles (2.3 KB)
+  - 1780: Behaviours (5.0 KB)
+  - 1823: Things on walls (3.7 KB)
+- 1856: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 1858: Motions (3.7 KB)
+  - 1893: Recorded paths (13.7 KB)
+  - 2011: The ghost, Pause and placing what moves (5.4 KB)
+  - 2060: A model's timeline (4.0 KB)
+  - 2098: As it moves: clip by distance (3.8 KB)
+- 2130: Editing, performance and saving (76.8 KB)
+  - 2132: Nothing see-through while editing (3.1 KB)
+  - 2162: Performance (4.6 KB)
+  - 2204: Editing without the cost (2.7 KB)
+  - 2230: Frame time while editing (v242) (48.8 KB)
+  - 2690: Editing (11.2 KB)
+  - 2790: The panes (5.3 KB)
+  - 2839: Saving (1.1 KB)
+- 2852: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2854: Example scenes (4.2 KB)
+  - 2892: Placement in a headset (3.0 KB)
+  - 2921: Shared rooms (0.7 KB)
+  - 2931: Trackers (0.5 KB)
+  - 2939: The Bliss XP room (example scene) (3.8 KB)
+  - 2972: The studio tour (example scene) (2.2 KB)
+  - 2995: Game screens (0.9 KB)
+  - 3006: The tracker guide (example scene) (2.9 KB)
+  - 3033: Untested on a headset (2.2 KB)
+- 3055: Live sound (v162) (0.9 KB)
+- 3066: Props on trackers and a character worn with them (6.5 KB)
+  - 3068: The trackers here (0.5 KB)
+  - 3075: Props (0.9 KB)
+  - 3086: A character worn with trackers (3.0 KB)
+  - 3115: Takes (0.6 KB)
+  - 3124: Mirror the visitor (1.5 KB)
+- 3141: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 3197: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1072,7 +1072,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   own cut-outs (and over cut-outs while picking an object for a sound or a cut-out); the page's arrows move,
   turn and size it per side; in a headset the grip carries it (turning with the hand while free moving is on), both grips
   size it, a corner stretches it. Not editing, only the hole. The Items pane shows each object's cut-outs as tags on its card. *Lock cut-outs* on the object's card: the object's record gains `cutsLocked: true` (kept only when set; anything but
-  a boolean makes it bad; a copy's are not locked; shared and saved, `FORMAT` networks-36); its cut-outs cut as before, but their boxes
+  a boolean makes it bad; a copy keeps them locked, *Duplicate* of the object or of its group and a placed prefab alike: the owner, 7 December 2026, "it is what a duplicate should do"; shared and saved, `FORMAT` networks-36); its cut-outs cut as before, but their boxes
   are never drawn or pointed at (`cutsHid`), they do not move, size, turn or go (`lockNames`), no cut-out is added to it
   or moved onto it (`canCut`, `cutOnto`), the object is not deleted until they are unlocked, its card says so in place of
   their list and the Items pane shows one tag (*🔒 ✂ 2 cut-outs locked*, a press selecting the object); *🔒 Cut-outs
@@ -1111,8 +1111,9 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   carries that one alone. An item removed while a hand holds it (a group gone from the room too) ends that hand's change
   in the next frame (`XR.lost`, `xrLost`). Every move one change (one Undo step, every member written in one state). *Duplicate*
   (every member copied as a new group beside it: a following sound's copy follows its object's copy, a cube of the group
-  lists the copies, each copy joins the lists of the cubes outside the group its original is in, cut-outs with their
-  objects), *Ungroup*, *Delete* (every member). A group left with fewer than 2 members goes in the same change (not one
+  lists the copies, its `key`, when that is in the group, is the key's copy (a copied lock opens with its own copied key;
+  a key outside the group stays its key: the owner, 7 December 2026), each copy joins the lists of the cubes outside the
+  group its original is in, cut-outs with their objects, still locked when they were), *Ungroup*, *Delete* (every member). A group left with fewer than 2 members goes in the same change (not one
   picking now); one made and left with its one item when picking ends is taken back as never made. Undo while picking
   picks on; an Undo that leaves a group with one member leaves it picking again (as before that step), any other group
   it touched and leaves with fewer than 2 goes (`groupUndone`). A group with fewer than 2 of the items placed is never written to `layout.json`,
@@ -1128,10 +1129,92 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
 
 ### Prefabs
 
-- **Prefabs, slice P0: the reference table** (7 December 2026; `engine/prefab.js`, `PREF = makePREF()`, built into
-  `stories/studio.js` only, after the groups; nothing in the studio calls it yet: slice P1's placing and saving will). A
-  module as `images.js` is: plain records `[{ id, kind, rec }]` in, plain records out, no three.js, so
-  `tools/studio/test-prefab.mjs` runs it in Node.
+- **Prefabs** (7 December 2026; the owner: a group, or one item, saved and placed again, here or in another scene; slices
+  P1 and P2 in `engine/e6zq_prefab.js`, on the reference table of slice P0 in `engine/prefab.js`). A prefab is a file of
+  the scene where it was saved, `prefabs/<name>.json` (on the relay: a folder's or R2's; the relay's kind `prefab`, at most
+  1 MB, `relay/docs/operations.md`, "Prefabs kept as files"): a small `layout.json` (`studio: 1`, the same lists and records) with `prefab: 1`, `name`,
+  `saved`, `by` (in a room), `from` (the scene), `front` (the quarter turn, 0 to 3, that faced the one saving it: +z, +x,
+  -z, -x), `box` (its size, `[w, h, d]` in the scene's axes) and `files` (`[{ path, bytes, folder? }]`: what its records
+  name), written one item a line as the relay writes a layout (`pfFile`). Its records keep their ids (unique in the
+  file); their places are in the prefab's frame: its pivot (the mean of its members' middles as `groupPivot` takes
+  them, measured where they are placed, not where their motions draw them) on the floor at the origin, the scene's
+  axes, heights kept. Never in the room: the shelf, saving, removing, a prefab's name or file; placing writes the placed
+  items' ordinary records, as *Duplicate* does, so `FORMAT` is unchanged. A placed prefab is a plain group: nothing
+  records where it came from (linked copies, P5, and pictures of prefabs, P3, are not built).
+  - *Save as prefab...* (a group's card, and the card of any item a group may hold: an object, a sound, a cube, a shape,
+    an empty, a screen, a painting, a link card, a data network), offered only while editing on a relay that takes
+    uploads and answers `prefabs: true` on `/api/scenes` (an older relay: not offered), never with `&visit`, on a
+    read-only source or under the bench's dry run (`pfCanSave`). On a page a field opens with the group's (or item's)
+    name and *Save it*; a name taken asks first (*A prefab named Door is there: press Save it again to replace it.*, the
+    button red *Save it again: replace*), the second press replaces it. In a headset the shell's keypad asks for the name
+    (*Save as prefab*); without a keypad it is saved under its own name; a name taken there is numbered (*Door 2*),
+    nothing replaced unasked. Not an edit of the scene: no Undo step (as *Save* and *Make pictures*). A locked group
+    saves; its copies are never locked in place.
+  - What it holds (`pfCapture`): the group's members here (or the one item), each object's cut-outs, and every sequence
+    whose events all act on these (or on another sequence so taken); networks never (each is a game of its scene). Each a
+    clean copy: no `locked`, `trk`, `puppet`, or a screen's `play`; an object's `cutsLocked` kept (its cut-outs stay
+    locked on every copy). Then each reference to an item outside, by the table's rule (`PREF.refsOut`): a list's entry
+    left out, a field dropped (a cube's `key`; a sound's `on`, `bone` and `o`, its `p` where it sounds now; a sound's `sync`
+    with `skip` and `len`; a `behaviour`), a record left out (a sequence that also acts on an item outside); each said
+    in amber under the card's *Saved as the prefab Door (7 items)* line, for example *Left out: the sequence Flip, which
+    also acts on Figure outside the group; Gate no longer shows Figure, outside the group; Echo no longer follows Wall and
+    sounds where it is now* (for one item: *outside the prefab*). Every record then goes through `norm`; one it no longer
+    takes is left out and said. A prefab over 1 MB is refused in words before it is sent.
+  - The shelf (the Add pane, after Models; page and headset from the same blocks, `pfAddBlocks`): *Prefabs (n)*, this
+    scene's, a card each (the picture of its largest object's model, by its file's size, when this scene has that
+    picture, else a tile *PREFAB*; its name; *7 items · 1.2 × 2 × 1.6 m*), each file read once and again when its time
+    changes (`pfRead`); then, on a relay that knows prefabs, every other scene's under *Prefabs in atelier (n)* (GET
+    `/api/prefabs`, read again when the watch tells another scene's prefab changed or went), each card with *from atelier
+    · brings about 12 MB* (its files this scene lacks by path). A card is greyed, with the reason on the pane, when the
+    scene has no room for it (*No room for Door: a scene holds 50 sequences at most.*). A read-only source (a folder, an
+    example) lists and places its prefabs (records only) without *Save* or *Manage*. Visitors see none of it (the Add pane
+    says *Nothing to add here.*).
+  - Placing (a press on a card, `pfPlace`): the file read back with `readLayout` (every record checked as a layout's; one
+    that could not be read is said; a network in a hand-made file left out), then checked against the scene's limits (per
+    kind, the sequences' 2,000 events, the paintings' points and the recorded paths' keys, `paintCopyWhy`, `pathCopyWhy`:
+    refused in amber words, nothing placed), fresh ids (`newId`) for every record with every reference taken through
+    `PREF.remap` (a cube's `key` too: each copy's lock opens with its own key's copy), turned by quarter turns about its
+    pivot so that the side that faced the one saving it faces you (`PREF.turnFor(front, ...)`, `PREF.fromFrame`: places,
+    turns, a cube's yaw, a sound's own path keys, every motion's axis) and moved to stand 1.5 m plus half its depth in front
+    of you on the floor (`frontAt`: your head in a headset, the camera in Walk view; the view's middle in Orbit view). A
+    sound's own recorded path kept as a file is turned into a new file first (`pathFileTurned`, a relay that takes uploads;
+    without one, refused in words). Every item named as new ones are (*Box 2*), written in one `change()` (one Undo step,
+    the room's records for everyone at the circle), with its group (the prefab's own, named after the prefab, *Door 2*;
+    a prefab of one item places it alone), selected (in a headset *Hold it* on the group's card carries it at once).
+    Nothing joins the lists of items outside (unlike *Duplicate*): a placed prefab is on its own. Its models are cloned at
+    most two a frame (`pfTurn`, in `itemsStep`), so a large placement builds across frames; until then each shows as its
+    grey box. *Placed Door (7 items) in front of you, selected.*
+  - Another scene's prefab (slice P2, `pfBring`): its files are brought in first, with progress on the pane (*Copying 1
+    of 3 files from atelier (box.glb)...*) and through the relay's `POST .../copy`: each file its records name with what
+    it brings (`copySet`: a glTF's `.bin`, an FBX's or an OBJ's MTL and pictures), a data network's folder with every file
+    under it. Each such set is compared with this scene by content (`GET /api/scenes/<name>?sums=1&path=...`: a folder's
+    SHA-256, R2's single-part MD5): this scene lacks a file or has the same one: copied to the same path, or used as it
+    is; this scene has another file by one of its names: the whole set goes under `from-<scene>/` (an original under
+    `originals/from-<scene>/`; `from-<scene> 2/` when that is taken too, up to 5) and the records' file fields are rewritten
+    (`PREF.refile`), so a model still finds what it names beside it and this scene's own file is never swapped. A
+    recording or a painting, which keep to their folders, and a set too deep for a folder of its own are numbered in their
+    folders (`freeName`); a data network's folder that cannot go under `from-<scene>/` is refused. A model's picture for
+    the Add pane comes with it when the other scene has one. A copy that fails says so in red; the files that came stay
+    (as *From another scene* does). The words after: *1 file copied from atelier; one under from-atelier/, this scene
+    having others by its name*.
+  - *Manage prefabs...* (under the shelf, who may write to the scene): *Remove Door* per prefab with the day it was saved;
+    the first press asks (*Press again to remove Door*, 4 s), the second sends `POST /api/scenes/<name>/remove { path }`:
+    the relay moves the file into the scene's hidden `.trash/<time>/prefabs/<name>.json` (never deleted, never listed or
+    served; R2: copied there, then deleted from its place; only prefabs and their pictures, never through a link). What
+    was placed from it stays.
+  - Decided by the builder, 7 December 2026 (the owner's to change): a file path of a prefab taken in this scene by other
+    content keeps both (the prefab's under `from-<scene>/`); a sequence also acting on items outside stays behind, said;
+    a prefab is placed facing you by quarter turns; anyone who may edit may remove one (into `.trash/`, no cap); data
+    networks and screens come along with the size line on the card; a headset without a keypad saves under the item's
+    own name, numbered when taken; a studio against an older relay hides *Save as prefab...*; under the bench's dry run
+    a placement writes only records and saving is not offered. Kept as it was: a group's *Turn 90°* (`groupMove`) turns
+    neither motions nor a sound's own path keys, while placing a prefab turned does, so the same group turned in place
+    and placed turned may move differently (a note for later).
+  - Untested on a Quest: placing in front facing you, the keypad's naming, the shelf's grid at arm's length, *Hold it*
+    on a fresh placement, the frame time of a large placement (the clones two a frame).
+- **The reference table, slice P0** (`engine/prefab.js`, `PREF = makePREF()`, built into `stories/studio.js` only, after
+  the groups; placing and saving use it). A module as `images.js` is: plain records `[{ id, kind, rec }]` in, plain
+  records out, no three.js, so `tools/studio/test-prefab.mjs` runs it in Node.
   - `REFS`, every field that holds an item's id, by kind (each one found where `norm` checks it with `okId`): a group
     `items[]`; a cube `show[]`, `hide[]`, `key`, `tex[].on`, `plays[].on`; a cut-out `on`; a sound `on`, `sync`; an object
     and a shape `behaviour.target`, `press.do[].on`, `press.hover[].on`; an empty `behaviour.target` (an empty has no press:
@@ -1147,10 +1230,10 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
     `refile(records, map)` renames them. A recording's or a painting's new name stays in `recordings/` or `paintings/`:
     `norm` refuses one anywhere else.
   - `remap(records, idMap, opts)` gives every record and every reference its new id (a `Map`, an object or a function;
-    an id the map lacks is kept), on a copy. `opts.key === false` keeps a cube's `key` as it was (what *Duplicate* does
-    today); by default it is remapped with the rest: which one a placed prefab does is the owner's to decide.
+    an id the map lacks is kept), on a copy; a cube's `key` with the rest (a placed prefab's and a group's *Duplicate*:
+    the owner, 7 December 2026). `opts.key === false` keeps a cube's `key` as it was (nothing asks for that now).
   - `refsOut(records, ids, opts)` lists every reference from the records to an item outside them, once each: `{ id, kind,
-    name, field, to, toName, left, drop, say }`. `left` says what P1 leaves out for it: `entry` (that list entry: a
+    name, field, to, toName, left, drop, say }`. `left` says what saving leaves out for it: `entry` (that list entry: a
     group's member, a cube's show or hide, a picture change or a start, a press), `field` (the field with what goes with it,
     `drop`: a cube's `key`; a sound's `on` with `bone` and `o`, so it sounds where it is now; a sound's `sync` with `skip`
     and `len`; a `behaviour`) or `record` (a cut-out on an object outside, a sequence or a network that names one). `say` is
@@ -1164,16 +1247,23 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
     does); every motion's axis (in the scene's axes: x and z trade places, a speed's sign keeps its direction, a pulse
     untouched). Not turned: an object's, shape's or empty's own path, a cut-out's box and a sound's offset `o` (in their
     own frame). A wobble or an orbit keeps no phase (a record holds none), so a turned one starts its swing elsewhere.
-    A group's *Turn 90°* (`groupMove`) turns neither motions nor sound paths: the same group placed as a prefab and turned
-    there will move differently from one turned in place, until P1 settles it.
-  - *Duplicate* (`duplicateGroup`, `duplicateItem`) is unchanged: a copied object keeps its cut-outs locked as they were,
-    which is what a duplicate should do (the owner, 7 December 2026: "not a bug, i like it that way").
-  - `node tools/studio/test-prefab.mjs` (no browser, about a second): refuses a `stories/studio.js` its sources would not
-    build, takes `norm`, `pathTurned`, `motionDelta` and `LAYOUT_LISTS` out of it and runs them with three.js r128; a
-    fixture with every id slot filled (after `remap` no old id is left and each reference names the same item's new id);
-    every field `norm` reads given an id-shaped word and file-shaped paths, so a field `norm` keeps that is in neither
-    `REFS`, `FILES`, `FOLDERS` nor `NOT_IDS` fails it, even one the fixture lacks; `refsOut`; the quarter turns against
-    three.js, `pathTurned` and `motionDelta`, and back; `files` and `refile`.
+- **Duplicate** (7 December 2026, with the prefabs): a copied object keeps its cut-outs locked as they were
+  (`duplicateItem` no longer drops `cutsLocked`; a group's `duplicateGroup` already kept it), which is what a duplicate
+  should do (the owner: "not a bug, i like it that way"); a group's copy remaps a member cube's `key` that is in the
+  group to the key's copy (a key outside stays). The copies themselves are never locked in place.
+- **Tests**: `node tools/studio/test-prefab.mjs` (no browser, about a second): refuses a `stories/studio.js` its sources
+  would not build, takes `norm`, `pathTurned`, `motionDelta` and `LAYOUT_LISTS` out of it and runs them with three.js
+  r128; a fixture with every id slot filled (after `remap` no old id is left and each reference names the same item's new
+  id, a cube's key too); every field `norm` reads given an id-shaped word and file-shaped paths, so a field `norm` keeps
+  that is in neither `REFS`, `FILES`, `FOLDERS` nor `NOT_IDS` fails it, even one the fixture lacks; `refsOut`; the quarter
+  turns against three.js, `pathTurned` and `motionDelta`, and back; `files` and `refile`. The smoke block `studio
+  prefabs` (its own relay over a temporary copy of the test scene and a second scene, `atelier`): saving a locked group
+  (the file read back, the left-out words, replacing), one item, placing twice (fresh ids, references inside each copy,
+  one Undo step each, numbered names, the room's state), the clones' turns, a full scene, Remove, another scene's prefab
+  (its files brought in, one under `from-atelier/`), `&visit`, a read-only source, a pretend headset off the origin
+  (in front, facing it). `relay/test.mjs`: the kind, its limits, remove (folder and R2), `GET /api/prefabs`. The test
+  scene's `prefabs/door.json` (`tools/studio/test/make.mjs`: *Door*, the box *Panel*, a cube *Doorstep* showing it,
+  *Chime* following it).
 
 ### Faces
 
@@ -1638,7 +1728,8 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
     lock holds its members (selected alone too), and a group with a locked member does not move or go and says which; an
     object with a locked cut-out is not deleted (the cut-out moves with it as ever); *Ungroup* is refused only by the
     group's own lock. The card's top says what holds it (*Refused:* in red for 4 s after a try); labels and the Items pane's
-    cards mark it 🔒. A copy (Duplicate, a group's) is never locked. The room's records and Undo are never refused. Editing a
+    cards mark it 🔒. A copy (Duplicate, a group's, a placed prefab) is never locked in place (an object's cut-outs stay
+    locked on its copy as they were, `cutsLocked`: the owner, 7 December 2026). The room's records and Undo are never refused. Editing a
     locked item's other fields (light, colour, look, clip, its cube lists) is allowed.
   - The scene's settings (`settings`, in `layout.json` and in `state()`, so for everyone at that studio's circle; rows on
     the Scene pane while editing, page and headset, one Undo step each, counted by *Unsaved changes*; a new scene's:

@@ -254,10 +254,40 @@ the sounds that follow it, come with it anyway). With **Edit** on:
    lowest point on the floor (its cubes and sounds do not count). Every move is one Undo step.
 
 **Duplicate** copies every member as a new group beside it (a copied sound follows the copy of its model; a copied cube
-shows and hides the copies of what it showed and hid in the group). **Ungroup** keeps the members and drops the group;
+shows and hides the copies of what it showed and hid in the group, and opens with the copy of its key when its key is in
+the group; a model's cut-outs stay locked on its copy when they were). **Ungroup** keeps the members and drops the group;
 **Delete** deletes every member. A group left with fewer than two members goes by itself (Undo back to one member leaves
 it picking its members again, as it was then; a group still picking is not saved until it has two). A trigger cube's
 **Pick what it shows** (or hides) takes a whole group when you point at one of its members.
+
+## Prefabs: a group kept, placed again here or in another scene
+
+A prefab is a group (or one item) kept as a file of the scene, `prefabs/<name>.json`, and placed again from the Add
+pane, as often as you like, here or in any other scene of the relay. With **Edit** on, on a relay that takes uploads:
+
+1. Select the group (or the item) and press **Save as prefab...** on its card. On a page type its name (the group's is
+   filled in) and press **Save it**; a name already taken asks first (**Save it again: replace**). In a headset the keypad
+   asks for the name (a name taken is numbered: *Door 2*). A line in amber says what stayed behind because it is outside
+   the group, for example *Gate no longer shows Figure, outside the group* or *the sequence Flip, which also acts on
+   Figure outside the group*: a prefab never reaches outside itself.
+2. Under **Add**, **Prefabs** shows this scene's prefabs as cards (the picture of the largest model, the number of items
+   and the size), then every other scene's under its name (*from atelier · brings about 12 MB*). A press places it 1.5 m
+   (and half its depth) in front of you, turned by quarter turns so that the side you saw when you saved it faces you,
+   as a new group named after it, selected, in one Undo step. Each copy is on its own: its cubes, keys, presses,
+   sequences and following sounds act on that copy only. A model's cut-outs stay locked if they were; nothing is locked
+   in place.
+3. A prefab of another scene brings the files it needs first (the same file here is used as it is; a different file by
+   the same name stays, and the prefab's goes under `from-<scene>/`), with its progress on the pane.
+4. **Manage prefabs...** under the shelf: **Remove** (press twice). The relay keeps the file in the scene's hidden
+   `.trash/` folder; what was placed from it stays.
+
+The file is a small `layout.json`: `{ "studio": 1, "prefab": 1, "name", "saved", "by"?, "from" (the scene), "front" (0 to
+3: the quarter turn, +z, +x, -z, -x, that faced the one saving it), "box": [w, h, d], "objects", "cubes", "sounds", "cuts",
+"groups", "shapes", "empties", "screens", "paintings", "sequences", "links", "datanets" (those it has), "files": [{ "path",
+"bytes", "folder"? }] }`, one item a line, its places measured from the middle of its members on the floor (the scene's
+axes, heights kept), at most 1 MB. Never shared in a room: placing writes ordinary items, as Duplicate does. A visitor
+(`&visit`) sees none of it; a read-only source (a folder, an example) lists and places prefabs but cannot save or remove
+them. Untested on a Quest: placing in front, the keypad, the shelf at arm's length, Hold it on a fresh placement.
 
 ## Faces: both sides, or inside out
 
@@ -599,7 +629,7 @@ was found as and keeps it in the GLB's record.
 
 ## Files
 
-- `engine/` the studio's engine (`e*.js`; `e6b_cuts.js` the cut-outs and their shader, `e6c_groups.js` the groups, `prefab.js` the prefabs' tables (slice P0: every field that names an item or a file, remap, what is left outside and the frame's quarter turns, a module as `images.js` is), `e6d_shapes.js` the shapes, empties, locks, the scene's settings and the lobby, `e6e_motion.js` the motions and how an item's pose is drawn, `e6f_path.js` the recorded paths and the recorder), `engine/convert.js` the converter and `engine/images.js` the picture reader
+- `engine/` the studio's engine (`e*.js`; `e6b_cuts.js` the cut-outs and their shader, `e6c_groups.js` the groups, `prefab.js` the prefabs' tables (slice P0: every field that names an item or a file, remap, what is left outside and the frame's quarter turns, a module as `images.js` is), `e6zq_prefab.js` the prefabs (Save as prefab..., the Add pane's shelf, placing, another scene's files brought in, Remove), `e6d_shapes.js` the shapes, empties, locks, the scene's settings and the lobby, `e6e_motion.js` the motions and how an item's pose is drawn, `e6f_path.js` the recorded paths and the recorder), `engine/convert.js` the converter and `engine/images.js` the picture reader
   and texture names (both shared with `convert.mjs`), `engine/e7b_upload.js` GLB records, Convert to GLB, textures baked
   in and the Upload pane, `engine/e7c_direct.js` a relay's scenes in R2 (signed links read again before they lapse,
   uploads straight into the bucket), `engine/e7d_lite.js` Fewer triangles and Change texture on a card and the Upload
@@ -610,7 +640,7 @@ was found as and keeps it in the GLB's record.
 - `sets/` the stage and the items' looks; `vendor/` three.js r128's own add-ons and meshoptimizer's simplifier (see its
   README).
 - `test/make.mjs` makes the test scene `test/scenes/test/` (models, a texture, a short and a 25 s sound, and an OBJ with
-  its MTL under `originals/`, under 250 KB), the textures scene `test/scenes/textures/` (about 20 KB: pictures from
+  its MTL under `originals/`, and the prefab `prefabs/door.json`, under 250 KB), the textures scene `test/scenes/textures/` (about 20 KB: pictures from
   `test/pictures.mjs` in every kind the studio reads, and models that name them by each rung), the rig scene
   `test/scenes/rig/` (about 35 KB: a small skinned dancer whose bones are named in mixed conventions, with a voice that
   follows her head), the cuts scene `test/scenes/cuts/` (about 30 KB: a wall with a door a cube opens, two boxes of one
