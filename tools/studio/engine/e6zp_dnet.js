@@ -28,6 +28,11 @@ const DN = { list: [], rev: -1, page: null, pageCam: new THREE.Matrix4(), shift:
   lookO: { a: 0, hid: false, editing: false, hot: false, selected: false } };
 Object.assign(STU, { wr: new Map() });
 const dnRec = id => { const it = STU.items.get(id); return it && it.kind === 'w' ? it : null; };
+// the laptop's conversion (engine/netconv.js, slice N3): a dataset (a wwiznet folder or a ZIP) made a set of the scene's
+// files, made once when first asked: dnConv().inspectDataset(input) -> the plan (the Upload pane's row), dnConv().
+// convertDataset(plan, { put(path, blob), stop }, onProgress) -> the files, put one at a time under the set's folder
+let DN_CONV = null;
+const dnConv = () => DN_CONV || (DN_CONV = makeNETC(NETK, { inflate: (b, n) => fflate.inflateSync(b, new Uint8Array(n)), basis: basisUrl }));
 const dnPad = i => String(i).padStart(2, '0');
 const dnSite = to => { try { return new URL(to).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
 const _dnv = new THREE.Vector3(), _dnv2 = new THREE.Vector3(), _dnm = new THREE.Matrix4(), _dno = new THREE.Vector3(1, 1, 1), _dnq = new THREE.Quaternion(), _dnWhite = new THREE.Color(1, 1, 1);
@@ -697,6 +702,7 @@ function dnPaneSig() {
   return [D ? D.state : '', D ? D.why : '', D ? !!D.desc : '', st ? st.loaded + '/' + st.failed : '', W ? W.fp + W.n.join(',') : '', dnFolders().length, Math.round(dnPagesMB())].join();
 }
 function dnetsDispose() {
+  if (DN_CONV) DN_CONV.stop();   // (a conversion under way fails: its workers stopped)
   for (const it of DN.list) dnetDrop(it);
   DN.list = []; DN.rev = -1; DN.page = null; DN.armed.clear(); DN.said.clear(); DN.own.clear(); DN.folders = null; DN.fRev = null;
 }

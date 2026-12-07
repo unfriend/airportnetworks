@@ -7,7 +7,8 @@
 // (both run in Node through require), the module's own worker code run in a vm as a worker would run it: a level encoded
 // whole and in strips gives the same blocks byte for byte (no zstd), the strips joined with zstd read back by the transcoder
 // to the same pixels as the whole, and encode() (a pool that runs that worker code) making a whole chain in strips that the
-// transcoder reads back level by level, alpha forced on every strip of a picture with alpha in one strip only.
+// transcoder reads back level by level, alpha forced on every strip of a picture with alpha in one strip only. And the
+// laptop's picture pages (engine/netconv.js): ETC1S made by that module's page worker read back by the shipped transcoder.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -167,6 +168,25 @@ const read = (bytes, max) => dec.ask({ id: Math.random(), bytes: bytes.slice().b
     const one = await job(chain[L].data, chain[L].w, chain[L].h, { alpha: true, zstd: true }), a = await read(new Uint8Array(one.bytes)), b = await read(r.bytes, Math.max(chain[L].w, chain[L].h));
     ok(a.ok && b.ok && b.level === L && same([...new Uint8Array(a.data)], [...new Uint8Array(b.data)]), `level ${L} of the chain read back as that level encoded on its own`, JSON.stringify([a.err, b.err, b.level]));
   }
+}
+{
+  // the laptop's picture pages (engine/netconv.js, slice N3): ETC1S made by the module's own page worker, run as a worker
+  // runs it, the same bytes as Node's (tools/nets/pages.mjs: the same call, NETC.etc1s), read back by the shipped transcoder
+  const { NETC } = await import('../nets/netc.mjs'), { encode: nodeEncode, drawPage } = await import('../nets/pages.mjs');
+  const e1 = worker(NETC.SRC.enc(), ENC);
+  e1.init({ init: true, js: ENC, mod: await WebAssembly.compile(fs.readFileSync(path.join(BASIS_DIR, 'basis_encoder.wasm'))) });
+  const W = 512, H = 256, page = drawPage(W, H, 64, Uint32Array.from({ length: 30 }, (_, i) => i), k => [(k * 53) & 255, (k * 97) & 255, 200 - k * 3], k => k, true);
+  const r = await e1.ask({ id: 1, rgba: page.slice().buffer, w: W, h: H, q: NETC.ENC }), n = await nodeEncode(page, W, H);
+  ok(r.ok && same([...new Uint8Array(r.bytes)], [...n.bytes]), 'ETC1S in the page\'s worker (netconv.js): the same KTX2 as Node\'s pages.mjs', r.err);
+  const I = K.info(new Uint8Array(r.bytes)), back = await read(new Uint8Array(r.bytes));
+  ok(I.levels === 10 && I.srgb && !I.uastc, 'its KTX2: ETC1S, sRGB, the whole mip chain (10 levels to 1 x 1)', JSON.stringify(I));
+  let se = 0; const B = new Uint8Array(back.data || 0);
+  for (let i = 0; i < B.length; i += 4) for (let k = 0; k < 3; k++) se += (B[i + k] - page[i + k]) ** 2;
+  const psnr = 10 * Math.log10(255 * 255 / (se / (W * H * 3)));
+  ok(back.ok && back.w === W && back.h === H && psnr > 25, 'read back by the shipped transcoder, close to the page (PSNR over 25 dB: ETC1S at quality 128 on grainy tiles)', JSON.stringify([back.err, back.w, back.h, psnr.toFixed(1)]));
+  const big = await e1.ask({ id: 2, rgba: new Uint8Array(4096 * 3073 * 4).buffer, w: 4096, h: 3073, q: NETC.ENC });
+  ok(!big.ok && /refused/.test(big.err), 'a page over the encoder\'s limit (4,096 x 3,073) refused in words', big.err);
+  console.log(`  a ${W} x ${H} picture page in ETC1S: ${r.bytes.byteLength} bytes, read back ${psnr.toFixed(1)} dB`);
 }
 console.log(`${checks - fails} of ${checks} checks ${fails ? 'passed, ' + fails + ' FAILED' : 'passed'}`);
 process.exit(fails ? 1 : 0);

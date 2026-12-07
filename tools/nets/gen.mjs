@@ -1,5 +1,7 @@
 // node tools/nets/gen.mjs --out <dir> [--n 100000] [--deg 6] [--seed 1] [--no-pages] [--no-big] [--px 64|32] [--page 4096x2048]
 //                         [--workers 3] [--quality 128] [--busy] [--bleed]
+// node tools/nets/gen.mjs --dataset <dir> [--n 600] [--deg 6] [--seed 1] [--no-layout] [--missing k] [--broken k] [--bad-links k]
+//   (a dataset for the converter: the wwiznet folder and each node's picture as a file, img/<id>.png; makeDataset below)
 // A seeded test network (tools/nets/SPEC.md, "The test set"): a wwiznet folder of n nodes in clusters, three layouts
 // (default, ring, flat), links mostly within a cluster with skewed weights, config.json (version 1) and
 // data_description.txt; each node's 512-pixel picture (its tile drawn large, a PNG) in bundles (big/big-00.bin ..., at most
@@ -18,7 +20,8 @@ import path from 'node:path';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { NETK } from './netk.mjs';
-import { encode, drawPage, transcode, bleed, bigPicture, FORMAT, ENC, ENC_MAX } from './pages.mjs';
+import { NETC } from './netc.mjs';
+import { encode, drawPage, transcode, bleed, bigPicture, pngIndexed, FORMAT, ENC, ENC_MAX } from './pages.mjs';
 const SELF = fileURLToPath(import.meta.url);
 
 // a seeded xorshift: () -> [0, 1)
@@ -56,11 +59,7 @@ export function genTables(o = {}) {
   return { nodes: rows.join('\n') + '\n', edges: edges.join('\n') + '\n', config: JSON.stringify(config, null, 2) + '\n', description, rgb, n };
 }
 // the pages: for each page, its cells and the nodes on them. pic: each node's slot (NETK.slots / the pack's pic)
-export function pageLists(pic, per) {
-  const by = new Map();
-  for (let i = 0; i < pic.length; i++) { if (pic[i] === NETK.NONE) continue; const p = Math.floor(pic[i] / per); if (!by.has(p)) by.set(p, []); by.get(p).push(i); }
-  return [...by.keys()].sort((a, b) => a - b).map(p => ({ page: p, nodes: Uint32Array.from(by.get(p)), cells: Uint32Array.from(by.get(p), i => pic[i] % per) }));
-}
+export const pageLists = NETC.pageLists;   // (the conversion module's own: tools/studio/engine/netconv.js)
 // a page's colours: its k-th thumbnail's at 3 k (from each node's, rgb)
 export const pageRGB = (L, rgb) => { const c = new Uint8Array(3 * L.nodes.length); L.nodes.forEach((i, k) => c.set(rgb.subarray(3 * i, 3 * i + 3), 3 * k)); return c; };
 // one page drawn and encoded (in a worker thread, or here): L { nodes, cells }, c its colours (pageRGB) -> { bytes, ms,
@@ -69,6 +68,48 @@ export async function makePage(L, c, head, o = {}) {
   const rgba = drawPage(head.w, head.h, head.px, L.cells, k => [c[3 * k], c[3 * k + 1], c[3 * k + 2]], k => L.nodes[k], o.busy);
   const r = await encode(rgba, head.w, head.h, o);
   return o.keep ? Object.assign(r, { rgba }) : r;
+}
+
+// ---- a dataset as a person would bring one to the converter (tools/nets/convert.mjs, the studio's Upload pane): the
+// wwiznet folder with each node's picture as a file of its own (img/<id>.png, named by the image column). Its pictures come
+// in four shapes (640 x 480, 360 x 640, 300 x 300, 900 x 220), each its node's colour with a darker band at its bottom, a
+// frame and the node's number in its middle (photo's pixels: the tests compute what each thumbnail should be from them).
+// o: { n (600), deg, seed, layout (false: no x, y, z columns, so the converter lays it out), missing (that many nodes'
+// files not written), broken (that many written as bytes that are no picture), badLinks (that many links naming an id
+// the nodes lack) } -> { n, dir, ids, rgb, shapes, missing: [node], broken: [node] }
+export const SHAPES = [[640, 480], [360, 640], [300, 300], [900, 220]];
+export function photoPixels(rgb, num, w, h) {
+  const [r, g, b] = rgb, dark = 0.299 * r + 0.587 * g + 0.114 * b < 140, z = Math.max(2, Math.round(Math.min(w, h) / 40)), band = Math.round(h / 8), s = String(num);
+  const tw = (s.length * 4 - 1) * z, tx = (w - tw) >> 1, ty = (h - band - 5 * z) >> 1;
+  const DIG = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001010010', '111101111101111', '111101111001111'];
+  const pal = [[r, g, b], [Math.round(r * 0.55), Math.round(g * 0.55), Math.round(b * 0.55)], dark ? [255, 255, 255] : [0, 0, 0]];
+  return { pal, px: (x, y) => {
+    if (y >= h - band || x < z || y < z || x >= w - z) return 1;
+    const dx = x - tx, dy = y - ty, d = Math.floor(dx / (4 * z));
+    if (dx < 0 || dy < 0 || dy >= 5 * z || d >= s.length || dx % (4 * z) >= 3 * z) return 0;
+    return DIG[s.charCodeAt(d) - 48][Math.floor(dy / z) * 3 + Math.floor((dx % (4 * z)) / z)] === '1' ? 2 : 0;
+  } };
+}
+export function makeDataset(dir, o = {}) {
+  const n = o.n || 600, G = genTables({ n, deg: o.deg || 6, seed: o.seed || 1 }), R = rng((o.seed || 1) + 7);
+  fs.mkdirSync(path.join(dir, 'img'), { recursive: true });
+  let nodes = G.nodes;
+  if (o.layout === false) nodes = nodes.split('\n').map(l => (l ? l.split('\t').filter((_, c) => c < 3 || c > 11).join('\t') : l)).join('\n');
+  let edges = G.edges;
+  for (let k = 0; k < (o.badLinks || 0); k++) edges += `n${String(k).padStart(6, '0')}\tnobody-${k}\t0.5\n`;
+  for (const [f, t] of [['nodes.tsv', nodes], ['edges.tsv', edges], ['config.json', G.config], ['data_description.txt', G.description]]) fs.writeFileSync(path.join(dir, f), t);
+  const pick = k => { const s = new Set(); while (s.size < Math.min(k, n)) s.add(Math.floor(R() * n)); return [...s].sort((a, b) => a - b); };
+  const missing = pick(o.missing || 0), broken = pick((o.missing || 0) + (o.broken || 0)).filter(i => !missing.includes(i)).slice(0, o.broken || 0);
+  const ids = Array.from({ length: n }, (_, i) => 'n' + String(i).padStart(6, '0')), shapes = [];
+  for (let i = 0; i < n; i++) {
+    const [w, h] = SHAPES[i % SHAPES.length], f = path.join(dir, 'img', ids[i] + '.png');
+    shapes.push([w, h]);
+    if (missing.includes(i)) continue;
+    if (broken.includes(i)) { fs.writeFileSync(f, Buffer.from('this is no picture ' + i)); continue; }
+    const P = photoPixels([G.rgb[3 * i], G.rgb[3 * i + 1], G.rgb[3 * i + 2]], i, w, h);
+    fs.writeFileSync(f, pngIndexed(w, h, 2, P.pal, P.px));
+  }
+  return { n, dir, ids, rgb: G.rgb, shapes, missing, broken };
 }
 
 if (!isMainThread) {
@@ -137,6 +178,12 @@ export async function makeSet(out, o = {}) {
 }
 if (isMainThread && process.argv[1] && path.resolve(process.argv[1]) === SELF) {
   const A = process.argv.slice(2), arg = (k, d) => { const i = A.indexOf(k); return i >= 0 ? A[i + 1] : d; };
+  if (arg('--dataset')) {
+    // (a dataset with picture files, for the converter: makeDataset)
+    const r = makeDataset(arg('--dataset'), { n: +arg('--n', 600), deg: +arg('--deg', 6), seed: +arg('--seed', 1), layout: !A.includes('--no-layout'), missing: +arg('--missing', 0), broken: +arg('--broken', 0), badLinks: +arg('--bad-links', 0) });
+    console.log(`a dataset of ${r.n} nodes with picture files in ${r.dir}${r.missing.length ? `, ${r.missing.length} missing` : ''}${r.broken.length ? `, ${r.broken.length} no picture` : ''}`);
+    process.exit(0);
+  }
   const out = arg('--out'), n = +arg('--n', 100000), seed = +arg('--seed', 1), deg = +arg('--deg', 6), q = +arg('--quality', ENC.quality), busy = A.includes('--busy');
   if (!out) { console.log('usage: node tools/nets/gen.mjs --out <dir> [--n 100000] [--deg 6] [--seed 1] [--no-pages] [--no-big] [--px 64|32] [--page 4096x2048] [--workers 3] [--quality 128] [--busy] [--bleed]'); process.exit(2); }
   // (the pages' size: NETK.pageFor the count, unless --px or --page say: --px alone keeps the rule's 4,096 x 2,048 page)
