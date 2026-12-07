@@ -362,8 +362,9 @@ for "held 120 Hz" is part 1's: mean at most 8.4 ms and missed under 1 % of the f
 
 **How it ran.** `bench/plans/datanet.json` (`tools/bench/SPEC.md`; the probe `bench/probes/datanet.js`), 25 steps, one job
 a set, on the one headset `qt3r5nuh` (Quest 3, AR at 120 Hz, eye 1,680 x 1,760, nobody wearing it, lying still: pitch -17.9
-degrees; settings as part 1). The sets were made by `node tools/nets/gen.mjs --n <n> --busy` (the pictures drawn as photographs
-would be: busy) and pushed to the test relay. Each job: open the scene, editing off, a probe that waits for the pack and its
+degrees; settings as part 1). The 30,000 and 100,000 sets were made by `node tools/nets/gen.mjs --n <n> --busy --workers 2` (the pictures drawn as photographs
+would be: busy) and pushed to the test relay; the 2,000 job used the committed test scene `datanet` (`tools/studio/test/make.mjs`, `makeSet`
+n 2000, degree 5, seed 7, 64 px pages on 2,048 x 2,048, no busy flag) with its own layout, not a pushed set. Each job: open the scene, editing off, a probe that waits for the pack and its
 picture pages while it measures 20 s, then fixed view (measure, pointing rays swept over the set, a pick of a node in the
 middle and its selection, measure), the head moved 1.98 m toward the scene (near: 0.99 m from the scene's ball centre; the same
 four steps), the budget step, a last probe. Every measure is about 10 s (1,198 to 1,203 frames).
@@ -424,7 +425,7 @@ report's `stall` 30 and 36.8) and `dnet30k` fixed with a node selected (6 missed
 headroom measured here (92 %, with part 1's rungs failing from GPU 83 to 99 %, 1.12). The 20 s the probe measured while it
 waited for the pages (step 4, `out.seg`): `1g2k` mean 8.33 p95 9.3, 0 missed of 2,405 (GPU 51 %); `ruwv` mean 8.36 p95 9.56
 worst 20.34 ms, 11 missed of 2,402 (GPU 79 %); `l87j` mean 8.36 p95 9.46 worst 20.76 ms, 13 missed of 2,403 (GPU 69 %): also
-held (0.5 % at most).
+held (0.54 % at most: 13 of 2,403).
 
 Pointing: the ray swept across the set, a pick every 100 ms: hovering in 650 of 1,201 frames fixed and 1,163 of 1,201 near
 (2,000; script 1.35 and 1.38 ms a frame), 651 of 1,202 and 1,194 of 1,201 (100,000; 1.75 and 1.89 ms), 650 of 1,201 and
@@ -449,8 +450,8 @@ Pointing: the ray swept across the set, a pick every 100 ms: hovering in 650 of 
 All pages of all three loaded, none failed, and the state read `ready` at the probe and again at the end of every job. A
 `ms` of 0 in the 2,000 set's probe means the report did not carry a load time at that step: the pages were in before the probe
 looked (its open step took 1,004 ms). The 100,000 set's 13 pages took 5.6 s and the 30,000 set's 15 pages 4.5 s from the probe's
-view; the longest single stretch of the stages was `make`, 116 ms (100,000) and 50 ms (30,000), the longest verify frames
-3.2 and 3 ms. The `maxPt` of the probe's `stats` was 1023 in all three jobs (see `tools/packages/DRAWING.md`, "What drawlab
+view; the report gives `stages.make` only as a stage total, 116 ms (100,000) and 50 ms (30,000) (not a longest single stretch; only
+verify has a per-frame figure: its longest frames were 3.2 and 3 ms). The `maxPt` of the probe's `stats` was 1023 in all three jobs (see `tools/packages/DRAWING.md`, "What drawlab
 measured").
 
 ### 2.3 The picks
@@ -474,7 +475,9 @@ why 803 tries found nothing at 30,000; it was one run and the view and the hand 
 
 ### 2.4 The pictures
 
-Each job took four pictures (the left eye, 640 x 670: fixed, fixed with a node selected, near, near with a node selected),
+Each job took four pictures (the left eye, 640 x 670: fixed, fixed with a node selected, near, near after the pick attempt). In the
+30,000 job the near pick threw and nothing was selected, so its fourth picture is the near view without a selection; in the near
+pictures of the 2,000 and 100,000 jobs the selected node's card is not visible either, so the near pair does not show a selection.
 contact sheets in the session's scratchpad (`pics/sheet.jpg`, `pics100k/`, `pics30k/`; `node tools/bench/bench.mjs pic <id>`).
 At the fixed view each set is a cloud of coloured points with the thumbnails tiny; the selected node shows its card (the
 512-pixel picture ready) beside the set (2,000: node 1642 red; 100,000: 55375 green; 30,000: 17871 blue); near, the
