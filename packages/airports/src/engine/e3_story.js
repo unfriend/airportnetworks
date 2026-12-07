@@ -34,6 +34,8 @@ Object.assign(ST, { hopEnds: [], cam: [] });
 // no view is nudged clear of the side panel (FIT), none stands further back on a phone held upright (NARROW)
 const FIT = {}, NARROW = {};
 //#use narrowOf anchorOf
+// the community legend's lines (legendHTML: a swatch and words a line, each at its time)
+//#use legendHTML
 
 function buildStory() {
   const { deg, code, city } = NET;

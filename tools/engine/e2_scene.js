@@ -2622,16 +2622,18 @@ function globeKm(la1, lo1, la2, lo2) {
 }
 //#part globeSet
 // a globe as a set, for a story whose globe is just the Earth (the airports story makes its own, with its airports and
-// routes on it, from the same parts): SETS.globe = K => globeSet(K, GLOBE), and SETS.globe.prep = globePrep(GLOBE) to draw
-// its land in the load's steps. The sphere with its land, lakes and grid, its glow, lit from over your shoulder, every
-// shader faded with the set; its radius o.r; anchors centre and each of o.places ({ name: [lat, lon, height] }); shows (its
-// labels fade as their point slips behind it: labelFade); point(at): a place [lat, lon] written 'lat_lon' (48.2_16.4), for
-// a label or a sound; cam.default: explore's first view (o.explore). Its group's children: o.order sets the sphere's and
-// the glow's draw order (0 and 5 unsaid)
-function globeSet(K, o) {
+// routes on it, from the same parts): SETS.earth = K => globeSet(K, GLOBE, 'earth'), and SETS.earth.prep = () =>
+// globePrep(GLOBE) to draw its land in the load's steps (name: the set's key, 'globe' unsaid; both as functions: a set's file
+// is pasted before engine/e2_scene.js states GLOBE). The sphere with its land, lakes and grid, its
+// glow, lit from over your shoulder, every shader faded with the set; its radius o.r; anchors centre and each of o.places
+// ({ name: [lat, lon, height] }); shows (its labels fade as their point slips behind it: labelFade); point(at): a place
+// [lat, lon] written 'lat_lon' (48.2_16.4), for a label or a sound; its views (the engine's, for cam and explore mode's
+// scenes): default, explore's first view (o.explore), and each of o.views ({ name: [lat, lon, height] }). Its group's
+// children: o.order sets the sphere's and the glow's draw order (0 and 5 unsaid)
+function globeSet(K, o, name) {
   const { THREE } = K;
   o = o || globeOptions();
-  const set = K.newSet('globe'), G = new THREE.Group(), r = o.r || 1;
+  const set = K.newSet(name || 'globe'), G = new THREE.Group(), r = o.r || 1;
   G.scale.setScalar(r);
   set.group.add(G);
   const M = o.mask && o.mask.stage === 'done' ? o.mask : globeMask(globeW(GL.renderer && GL.renderer.capabilities), o, true).all();
@@ -2659,16 +2661,16 @@ function globeSet(K, o) {
   return Object.assign(set, {
     params: {}, update() {}, anchors, labels: [],
     keepClear: true,   // the globe is drawn where its geometry is: a headset keeps it clear of your head
-    cam: { default: globeToView(o.explore) },
+    cam: Object.assign({ default: globeToView(o.explore) }, ...Object.entries(o.views || {}).map(([n, c]) => ({ [n]: globeToView(c) }))),
     shows: (p, c) => globeShows(p, c, r),
     point: at => { const m = ll.exec(at); return m ? globeXYZ(+m[1], +m[2], 0.004, r) : null; },
     globe: { group: G, sphere, globeMat: gm, atmMat: am },
   });
 }
 //#part globePrep
-// a globe set's land drawn in the load's steps (SETS.globe.prep = globePrep(GLOBE)): true once done; the mask kept on the
-// options (o.mask), which globeSet takes
-const globePrep = o => () => { try { if (!o.mask) o.mask = globeMask(globeW(GL.renderer && GL.renderer.capabilities), o, true); return o.mask.step(); } catch (e) { console.warn('globe: no land', e); return true; } };
+// a step of a globe set's land, drawn in the load's steps (SETS.earth.prep = () => globePrep(GLOBE)): true once done; the
+// mask kept on the options (o.mask), which globeSet takes
+const globePrep = o => { try { if (!o.mask) o.mask = globeMask(globeW(GL.renderer && GL.renderer.capabilities), o, true); return o.mask.step(); } catch (e) { console.warn('globe: no land', e); return true; } };
 //#part globePose
 // ---------------------------------------------------------- the globe's camera --
 // A globe view is [lat, lon, height, tilt, heading]: the camera looks at the point of the surface at [lat, lon] from height
