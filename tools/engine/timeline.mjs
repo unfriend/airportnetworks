@@ -40,7 +40,7 @@ export function check(d) {
   return out;
 }
 // what the fingerprint is taken of: the form, the chapters, the start values and the events as tlNorm puts them (about,
-// key order, spacing and event order left out)
+// key order, spacing and the order of events at different times left out: events at one time keep theirs, the order they are made in)
 export const canon = d => ({ v: d.v, chapters: d.chapters.map(c => ({ key: c.key, name: c.name, a: c.a, b: c.b })), start: d.start || {}, ev: norm(d.ev).ev });
 // FNV-1a, 32 bits, of the canon as JSON: 8 hex digits
 export function fp(d) {
