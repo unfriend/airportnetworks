@@ -787,11 +787,11 @@
       "icon": "hello.ring",
       "needs": 312,
       "engine": 1,
-      "fp": "39af17faa96fd129",
-      "bytes": 104194,
+      "fp": "713ab34d2d73132d",
+      "bytes": 104351,
       "files": {
         "icon.png": "fb2e43f5422b9ad0",
-        "main.js": "27a54832b6ed20aa",
+        "main.js": "92c3d62276137fad",
         "minis.js": "e193a572c5bb216d",
         "story.json": "44d855239a8658c0"
       }

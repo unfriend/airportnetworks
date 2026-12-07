@@ -75,10 +75,11 @@ function buildStory() {
   // each shortcut's snap where the ring_rw ramp crosses its link's own level (the ramp eased as evalTrack eases it)
   const rampAt = (t0, t1, v0, v1, v) => { let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (v0 + (v1 - v0) * smooth(m) < v) lo = m; else hi = m; } return t0 + (t1 - t0) * lo; };
   // the data's events (src/timeline.json: '$L1' and the two people, '$A0' and '$B0', are these values), then the sound
-  // effects the story times in code: they follow the data's ramps (tlAt), so a retimed copy moves them with its ramps
+  // effects the story times in code: they follow the data's ramps (tlAt, each ramp found by its values, which a retime
+  // keeps: the chain's from 0 to 1, the shortcuts' from 0 to $L1), so a retimed copy moves them with its ramps
   tlRun(wp, cam, { L1, A0, B0 }, () => {
     // ---- sound effects (sfxCue: story time, a sound, where it comes from (set, anchor), its options)
-    const ps = tlAt('path_show'), rw = tlAt('ring_rw');
+    const ps = tlAt('path_show', { from: 0, to: 1 }), rw = tlAt('ring_rw', { from: 0, to: '$L1' });
     if (ps) for (let h = 0; h < Z.hops; h += 3) sfxCue(ps.t + ps.dur * h / Z.hops, 'pulse', 'path', 'a', { pitch: Math.pow(2, h / 24), gain: 0.4, seq: true });   // the chain, hop by hop
     if (rw) H.links.filter(l => l.lv < L1).forEach((l, i) => sfxCue(rampAt(rw.t, rw.t + rw.dur, 0, L1, l.lv), 'snap', 'ring', 'centre', { pitch: Math.pow(2, i / 12), gain: 0.45 }));   // each shortcut as it moves
   });

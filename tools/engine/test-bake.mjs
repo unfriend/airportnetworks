@@ -11,10 +11,15 @@
 // - the copy played (#hello&arr=<copy>) builds that timeline: nothing dropped, the story's timed parts differ from its own;
 // - tools/engine/bake.mjs reads the copy from the relay, prints the moves (--dry), writes src/timeline.json in a made-up app
 //   (tools/engine and hello copied into a temporary folder: the app given is never written), and the story built there;
+//   --check then says the file holds the copy's timing (exit 0: the copy's from is the story's old print, its events the
+//   file's), and a bake again writes nothing;
 // - the baked story (its built main.js served in place of the app's) plays exactly as the copy did: every key of TR, the
 //   camera's waypoints and turns, the sound cues, the story labels, the panel lines' times, the chapters, the end, the
 //   story's state and camera at seven times; and the copy on the baked story plays the story's own (its timing dropped as
-//   made on another timeline: the same timing).
+//   made on another timeline: the same timing);
+// - a copy whose timing was made on an older timeline opens in the lane view from the story's own events, its Save offered
+//   at once; a copy's label with an <img onerror> plays as text (no image, no script), and with the shortcuts' ramp moved
+//   past the lane's two others the snaps the story's code times follow that ramp (tlAt by its values).
 // --app: the app to serve (default this checkout); hello needs release 312, so before that release a scratch copy whose
 // sw.js VERSION says networks-v312 (node tools/release.mjs run there). Playwright with Chromium (PLAYWRIGHT_MODULE names it).
 import fs from 'fs';
@@ -155,6 +160,18 @@ try {
   const lay = JSON.parse(fs.readFileSync(path.join(SC, name, 'layout.json'), 'utf8')), TL = lay.story && lay.story.timeline;
   ok(TL && TL.v === 1 && TL.from === OWN_FP && J(TL.ev) === J(T1.ev), 'layout.json: story.timeline { v: 1, from: the story\'s fingerprint, ev: the studio\'s events }', J(TL && { v: TL.v, from: TL.from, n: TL.ev.length }));
   ok(lay.studio === 1 && lay.story.key === 'hello' && J(lay.story.labels) === J({ 'kept:0': { dx: 0.01 } }), 'layout.json: what the copy held besides its timing kept');
+  // (a timing made on an older timeline: opened from the story's own, Save offered at once; the saved layout put back after)
+  {
+    const stale = JSON.parse(J(lay)); stale.story.timeline.from = 'deadbeef';
+    fs.writeFileSync(path.join(SC, name, 'layout.json'), J(stale));
+    await ss('(tlClose(true), tlOpen("hello-copy"), 0)');
+    ok(await until(S, () => { const t = HOST.cur.peek('STUDIO.timing()'); return t.open && !t.busy; }, null, 20000), 'a copy with a timing on an older timeline opened');
+    const T2 = await ss('STUDIO.timing()');
+    ok(T2.dirty && /older timeline/.test(T2.note) && J(T2.ev) === J(start), 'it opens from the story\'s own events, Save offered (dirty) and the reason said', J({ dirty: T2.dirty, note: T2.note, same: J(T2.ev) === J(start) }));
+    ok(await until(S, () => { const b = document.querySelector('#stuSeq [data-a="tlsave"]'); return !!b && !b.disabled; }, null, 10000), 'its Save button enabled without an edit');
+    await ss('(tlClose(true), 0)');
+    fs.writeFileSync(path.join(SC, name, 'layout.json'), J(lay));
+  }
   await S.context().close();
 
   // ---- the copy played: its timeline built
@@ -178,8 +195,10 @@ try {
   ok(w.status === 0 && /wrote packages\/hello\/src\/timeline\.json/.test(w.stdout), 'bake: src/timeline.json written', w.stdout + w.stderr);
   const b = spawnSync(process.execPath, [path.join(MADE, 'packages', 'hello', 'src', 'build.mjs')], { cwd: MADE, encoding: 'utf8' });
   ok(b.status === 0, 'the baked story built', (b.stdout + b.stderr).slice(-600));
-  const chk = bk(['--check']);
-  ok(chk.status === 1 && /made on another timeline/.test(chk.stderr), 'bake --check afterwards: the copy\'s timing was made on the story\'s old timeline (the story now holds it)', chk.stdout + chk.stderr);
+  const chk = bk(['--check']), baked0 = fs.readFileSync(path.join(MADE, 'packages', 'hello', 'src', 'timeline.json'), 'utf8');
+  ok(chk.status === 0 && /made on an earlier timeline/.test(chk.stdout) && /holds this timing/.test(chk.stdout), 'bake --check afterwards: the file holds the copy\'s timing (made on the story\'s old timeline, exit 0)', chk.stdout + chk.stderr);
+  const rebake = bk([]);
+  ok(rebake.status === 0 && /already holds it: nothing written/.test(rebake.stdout) && fs.readFileSync(path.join(MADE, 'packages', 'hello', 'src', 'timeline.json'), 'utf8') === baked0, 'bake again afterwards: nothing written', rebake.stdout + rebake.stderr);
   const main = path.join(MADE, 'packages', 'hello', 'main.js');
 
   // ---- the baked story plays as the copy did
@@ -196,6 +215,23 @@ try {
   const eDrop = await E.evaluate(() => HOST.arrange.state().dropped), again = await sample(E);
   ok(eDrop.includes('timeline') && J(again) === J(baked), 'the copy on the baked story: its timing dropped as made on another timeline, and it plays the same', J({ eDrop, same: J(again) === J(baked) }));
   await E.context().close();
+
+  // ---- a copy's words and a moved ramp (the app's own hello): an <img onerror> label plays as text; the shortcuts' ramp
+  // (ring_rw from 0 to $L1, first of the lane's three) moved past the two others, and the snaps follow it, not the first
+  {
+    const lay2 = JSON.parse(J(lay)), ev2 = norm(OWN.ev).ev.map(e => (e.on === 'ring_rw' && e.from === 0 ? Object.assign({}, e, { t: 88 }) : e));
+    ev2.push({ t: 10, on: 'labels', what: 'label', set: 'ring', at: 'side', html: '<img src=x onerror="window.__pwned=1">Hi', dur: 5 });
+    lay2.story.timeline = { v: 1, from: OWN_FP, ev: ev2 };
+    fs.writeFileSync(path.join(SC, name, 'layout.json'), J(lay2));
+    const G = await open('#hello&arr=hello-copy', { tag: 'copy with words' });
+    ok(await built(G) && await until(G, () => HOST.arrange.state().applied === 'hello-copy', null, 30000), 'a copy with a label of its own and a moved ramp played');
+    await G.evaluate(() => new Promise(r => setTimeout(r, 500)));
+    const g = JSON.parse(await G.evaluate(() => HOST.cur.peek(`JSON.stringify({ drop: HOST.arrange.state().dropped, img: !!document.querySelector('#labels img'), html: ST.labels.map(L => L.el.innerHTML), snaps: SFXQ.cues.filter(c => c.name === 'snap').map(c => c.t) })`)));
+    const pw = await G.evaluate(() => window.__pwned);
+    ok(!g.drop.some(d => /^timeline/.test(d)) && !g.img && pw === undefined && g.html.includes('&lt;img src=x onerror="window.__pwned=1"&gt;Hi'), 'the copy\'s <img onerror> label: in as text, no image, no script', J({ drop: g.drop, img: g.img, pw, html: g.html }));
+    ok(g.snaps.length > 0 && g.snaps.every(t => t >= 88 && t <= 97), 'the snaps follow the moved ramp (88 to 97 s), found by its values', J(g.snaps));
+    await G.context().close();
+  }
 } catch (e) {
   fails++; console.log('FAIL the test threw: ' + (e.stack || e.message));
 } finally {

@@ -37,7 +37,7 @@ import { expand, parts } from './parts.mjs';
 import { assemble, kitText } from './late.mjs';
 import { packed } from './pack.mjs';
 import { engineFile, twice, resolve, topLevel, DEFAULTABLE, DEFAULTS } from './groups.mjs';
-import { read as readTimeline, pasteText } from './timeline.mjs';
+import { read as readTimeline, pasteText, storyFaults } from './timeline.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..');
 export const ENGINE = ['e2_scene', 'e3_story', 'e4_explore', 'e5_xr', 'e6_panels', 'e7_app'];
 // the oldest shell that can put a story together (v276: engine.js, HOST.loadLate); a story's needs must be at least this
@@ -611,6 +611,13 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   let T;
   try { T = texts(src, key, sets, engine); } catch (e) { fail(`packages/${key}: ${e.message}`); }
   const { full, own, open, files, kit } = T;
+  // (the timeline's panel lines and sets against the story's own text and sets: a typo fails the build here, not first on a
+  // device; a line no event times is said, as it never shows)
+  if (tl) {
+    const sf = storyFaults(tl.data, own, setNames(sets));
+    if (sf.out.length) fail(`packages/${key}: src/timeline.json:\n${sf.out.map(m => '  ' + m).join('\n')}`);
+    for (const w of sf.warn) console.log(`warning: packages/${key}: src/timeline.json: ${w}`);
+  }
   const dup = dupes(src, sets, files, kit);
   if (dup.length) fail(`packages/${key}: a name is declared at top level more than once in the program (the later one would win, or lose, silently):\n${dup.map(d => '  ' + d).join('\n')}`);
   const nc = compiles(full);

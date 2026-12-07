@@ -604,10 +604,15 @@ const TL_KINDS = {
 //#part tlNorm
 // an event list checked and put in its one form, the story's, the studio's and bake's alike (tools/engine/timeline.mjs runs
 // this part in Node): { ev, bad }: ev the good events in time order (ties as given), each a new object with its fields in
-// TL_KINDS' order, t and dur to the millisecond; bad [{ i, why }] each event left out (i: its place in the list). names: a
-// Set of the value names the story gives (absent: any name)
-function tlNorm(list, names) {
-  const ev = [], bad = [], num = x => typeof x === 'number' && isFinite(x), r3 = x => Math.round(x * 1000) / 1000;
+// TL_KINDS' order, t and dur to the millisecond; bad [{ i, why }] each event left out (i: its place in the list; past
+// 5000 events each further one). names: a Set of the value names the story gives (absent: any name). trust: absent for
+// the story's own data; for a copy's events (tlApply, bake), a Set of the label words the story's own events hold, and any
+// other label's words are cut down to text with <b>, <i> and <br> (a copy is anyone's who may write to the relay: its
+// words never bring markup or script into the page that plays it)
+function tlNorm(list, names, trust) {
+  const ev = [], bad = [], num = x => typeof x === 'number' && isFinite(x), r3 = x => Math.round(x * 1000) / 1000, MAX = 5000;
+  const plain = h => h.split(/(<\/?[bi]>|<br\s*\/?>)/i).map((p, k) => (k % 2 ? (/^<br/i.test(p) ? '<br>' : p.toLowerCase())
+    : p.replace(/&(?!(?:#\d{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'))).join('');
   const val = x => num(x) || (typeof x === 'string' && /^\$[A-Za-z_]\w{0,39}$/.test(x) && (!names || names.has(x.slice(1))));
   const word = (x, re) => typeof x === 'string' && x.length > 0 && x.length <= 60 && re.test(x);
   const ok = (K, f, x) => (f === 'dur' ? num(x) && x >= 0 && x <= 36000 : (K.val || []).includes(f) ? val(x)
@@ -619,6 +624,7 @@ function tlNorm(list, names) {
     : false);
   (Array.isArray(list) ? list : []).forEach((e, i) => {
     const no = why => { bad.push({ i, why }); };
+    if (i >= MAX) return no(`more than ${MAX} events`);
     if (!e || typeof e !== 'object' || Array.isArray(e)) return no('not an event');
     if (!Object.prototype.hasOwnProperty.call(TL_KINDS, e.what)) return no(`what: ${JSON.stringify(e.what)} is none of ${Object.keys(TL_KINDS).join(', ')}`);
     const K = TL_KINDS[e.what], on = e.on === undefined && K.lane ? K.lane : e.on;
@@ -636,6 +642,7 @@ function tlNorm(list, names) {
       r[f] = f === 'dur' ? r3(x) : Array.isArray(x) ? x.slice() : f === 'opt' ? Object.assign({}, x) : x;
     }
     if (e.note !== undefined) { if (typeof e.note !== 'string' || e.note.length > 200) return no('note: words, at most 200'); r.note = e.note; }
+    if (trust && r.what === 'label' && !trust.has(r.html)) r.html = plain(r.html);
     ev.push([r, i]);
   });
   return { ev: ev.sort((a, b) => a[0].t - b[0].t || a[1] - b[1]).map(x => x[0]), bad };
@@ -666,12 +673,14 @@ function tlLines() {
   }
 }
 //#part tlCheck
-// the events whose set, param or line the story has (no(i, why) told of each other one)
+// the events whose set, param, point or line the story has (no(i, why) told of each other one; a point named by its word,
+// at, is one of its set's anchors or a point the set labels itself)
 function tlCheck(ev, no) {
-  const set = k => !!GL.sets[k];
+  const set = k => Object.prototype.hasOwnProperty.call(GL.sets, k) && !!GL.sets[k], own = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
+  const pt = e => (typeof e.at !== 'string' || e.set === undefined || own(GL.sets[e.set].anchors, e.at) || (GL.sets[e.set].labels || []).some(L => L.at === e.at) ? '' : `no point ${e.at} of set ${e.set}`);
   return ev.filter((e, i) => {
-    const w = e.what, why = w === 'show' || w === 'hide' ? (set(e.on) ? '' : `no set ${e.on}`) : w === 'ramp' || w === 'key' || w === 'jump' ? (e.on in DEF ? '' : `no param ${e.on}`)
-      : w === 'cam' || w === 'label' ? (set(e.set) ? '' : `no set ${e.set}`) : w === 'cue' ? (e.set === undefined || set(e.set) ? '' : `no set ${e.set}`)
+    const w = e.what, why = w === 'show' || w === 'hide' ? (set(e.on) ? '' : `no set ${e.on}`) : w === 'ramp' || w === 'key' || w === 'jump' ? (Object.prototype.hasOwnProperty.call(DEF, e.on) ? '' : `no param ${e.on}`)
+      : w === 'cam' ? (set(e.set) ? '' : `no set ${e.set}`) : w === 'label' ? (set(e.set) ? pt(e) : `no set ${e.set}`) : w === 'cue' ? (e.set === undefined ? '' : set(e.set) ? pt(e) : `no set ${e.set}`)
       : w === 'line' ? (TLX.lines.has(e.line) ? '' : `no panel line data-line="${e.line}"`) : '';
     if (why) no(i, why);
     return !why;
@@ -690,7 +699,7 @@ function tlBuild(ev) {
   for (const L of TLX.lines.values()) { L.e.at = Infinity; L.e.out = Infinity; }
   TLX.cur = ev;
   const st = TIMELINE.start || {};
-  for (const n in st) if (n in DEF) key(n, 0, v(st[n]));
+  for (const n in st) { const x = v(st[n]); if (Object.prototype.hasOwnProperty.call(DEF, n) && typeof x === 'number' && isFinite(x)) key(n, 0, x); }
   for (const e of ev) {
     const w = e.what;
     if (w === 'show' || w === 'hide') ramp(e.on + '_a', e.t, e.t + e.dur, w === 'show' ? 0 : 1, w === 'show' ? 1 : 0);
@@ -722,25 +731,37 @@ function tlRun(wp, cam, vals, code) {
   const n = tlNorm(TIMELINE.ev, new Set(Object.keys(TLX.vals)));
   for (const b of n.bad) console.error(`src/timeline.json: event ${b.i} left out: ${b.why}`);
   TLX.own = tlCheck(n.ev, (i, why) => console.error(`src/timeline.json: the ${n.ev[i].what} at ${n.ev[i].t} s left out: ${why}`));
+  const st = TIMELINE.start || {};
+  for (const p in st) {
+    const x = typeof st[p] === 'string' ? TLX.vals[st[p].slice(1)] : st[p];
+    if (!Object.prototype.hasOwnProperty.call(DEF, p)) console.error(`src/timeline.json: start ${p} left out: no param ${p}`);
+    else if (typeof x !== 'number' || !isFinite(x)) console.error(`src/timeline.json: start ${p} left out: ${JSON.stringify(st[p])} is no number the story gives (tlRun's vals)`);
+  }
+  const timed = new Set(TLX.own.filter(e => e.what === 'line').map(e => e.line));
+  for (const L of TLX.lines.keys()) if (!timed.has(L)) console.warn(`src/timeline.json: no event times the panel line data-line="${L}": it never shows`);
   TLX.sig = JSON.stringify(TLX.own);
   tlBuild(TLX.own);
 }
 //#part tlAt
-// the i-th event on lane on as the timeline is built now (the story's own or a copy's), null when it has none: the story's
-// code reads the times it follows from it (hello's shortcuts snap as the ring_rw ramp passes each link's level)
-const tlAt = (on, i) => (TLX.cur || []).filter(e => e.on === on)[i || 0] || null;
+// an event on lane on as the timeline is built now (the story's own or a copy's), null when it has none: the story's code
+// reads the times it follows from it (hello's shortcuts snap as the ring_rw ramp from 0 to $L1 passes each link's level).
+// m: an object of fields the event has (tlAt('ring_rw', { from: 0, to: '$L1' }): the first such in time order), which a
+// retime cannot change (the studio's Timing moves an event and sets its length only); or a number, the m-th event on the
+// lane in time order (0 when absent), which follows a retime only while the lane's events keep their order
+const tlAt = (on, m) => (TLX.cur || []).filter(e => e.on === on && (!m || typeof m !== 'object' || Object.keys(m).every(k => e[k] === m[k])))[typeof m === 'number' ? m : 0] || null;
 //#part tlApply
 // a copy's timeline (its arrangement's timeline: { v, from, ev }, written by the studio's lane view) built in place of the
 // story's own, or the story's own back (T absent): true when it built one (arrApply then takes the story's own afresh). One
 // whose from is not this story's TIMELINE.fp (the story's data changed since) is dropped ('timeline'), as is each of its
-// events the story cannot build ('timeline:<i>'); the same events as built now build nothing
+// events the story cannot build ('timeline:<i>'); the same events as built now build nothing. A label's words that are not
+// one of the story's own labels' are cut down to text with <b>, <i> and <br> (tlNorm's trust)
 function tlApply(T, drop) {
   if (!TLX.own) return false;
   let ev = TLX.own;
   if (T !== undefined && T !== null) {
     if (typeof T !== 'object' || Array.isArray(T) || T.from !== TIMELINE.fp || !Array.isArray(T.ev)) drop.push('timeline');
     else {
-      const n = tlNorm(T.ev, new Set(Object.keys(TLX.vals)));
+      const n = tlNorm(T.ev, new Set(Object.keys(TLX.vals)), new Set(TLX.own.filter(e => e.what === 'label').map(e => e.html)));
       for (const b of n.bad) drop.push('timeline:' + b.i);
       ev = tlCheck(n.ev, i => drop.push('timeline:' + i));
     }

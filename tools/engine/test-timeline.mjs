@@ -5,24 +5,30 @@
 // holding hello's src/timeline.json), which it removes when it ends (--keep leaves it; the last line names it):
 // - norm: events sorted by time (ties in their order), fields in their kind's order, times and lengths to the millisecond,
 //   a show's or hide's length 1 when unsaid, a lane kind's on filled in; refused, each with its reason: no such kind, a
-//   missing or unknown field, a time out of range, a $value the story does not give, a bad lane;
+//   missing or unknown field, a time out of range, a $value the story does not give, a bad lane, an event past the 5000th;
+//   a copy's label words (trust) kept when they are the story's own, else cut down to text with <b>, <i> and <br> (an
+//   <img onerror> comes in as text);
 // - check: hello's file has no fault; a file's faults named (its form, an unknown field, chapters that overlap, start, an
-//   event by its place);
-// - the fingerprint: the same for the same timeline in another key order, spacing, event order or about; another for an
-//   event moved by a millisecond; format writes hello's file byte for byte, and its output reads back to the same print;
-//   the build's line (pasteText) found again (extract) with that print, and hello's main.js holds its file's;
-// - bake: the differences printed (moved, added, removed) and nothing written by --dry; --check says not yet, then holds;
-//   the file written in its one form with the copy's events; a copy's layout.json, its arrangement or its timeline read;
-//   from the relay (an in-process one: the password sent as a header, never printed; 401 and 404 said); refused with
-//   nothing written: a copy made on another timeline, an event that is not one, a set, param, panel line or $value the
-//   story's own timeline does not name, a panel line twice, a copy of another story, a copy with no timing.
+//   event by its place); storyFaults: hello's file against its text and sets has none; a panel line the text lacks, a line
+//   timed twice and a set the story lacks are faults, a data-line no event times a warning;
+// - the fingerprint: the same for the same timeline in another key order, spacing, event order, about or notes; another
+//   for an event moved by a millisecond; format writes hello's file byte for byte (its notes kept), and its output reads
+//   back to the same print; the build's line (pasteText) found again (extract) with that print and the notes, and hello's
+//   main.js holds its file's;
+// - bake: the differences printed (moved, added, removed) and nothing written by --dry; --check says not yet, then, once
+//   baked (the copy's from now the story's old print), holds, and a bake again writes nothing; the file written in its one
+//   form with the copy's events and the file's own notes; a copy's layout.json, its arrangement or its timeline read; from
+//   the relay (an in-process one: the password sent as a header, never printed; 401 and 404 said; an address with a user
+//   or password in it refused, unprinted); refused with nothing written: a copy made on another timeline, an event that is
+//   not one, a set, param, panel line or $value the story's own timeline does not name, a label with markup the story's own
+//   labels lack, a panel line twice, a copy of another story, a copy with no timing.
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import http from 'http';
 import { spawn, spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
-import { FILE, KINDS, norm, check, fp, read, pasteText, extract, format } from './timeline.mjs';
+import { FILE, KINDS, norm, check, storyFaults, fp, read, pasteText, extract, format } from './timeline.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 const KEEP = process.argv.includes('--keep');
 let fails = 0, checks = 0;
@@ -54,6 +60,17 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'timeline-'));
   ok(/is none of show, hide/.test(why[0]) && /dur, to: missing/.test(why[1]) && /colour: no field of a show/.test(why[2]) && /^t: /.test(why[3]) && /^t: /.test(why[4])
     && /^v: "\$NOPE" is not one/.test(why[5]) && /on: camera for a cam/.test(why[6]) && /on: a set/.test(why[7]) && why[8] === 'not an event' && /^line: /.test(why[9]), 'norm: each fault\'s reason', J(why));
   ok(J(Object.keys(KINDS)) === J(['show', 'hide', 'ramp', 'key', 'jump', 'cam', 'label', 'line', 'cue']), 'the kinds a timeline holds', J(Object.keys(KINDS)));
+  const many = norm(Array.from({ length: 5002 }, (x, i) => ({ t: i / 100, on: 'a', what: 'show' })));
+  ok(many.ev.length === 5000 && J(many.bad.map(b => b.i)) === J([5000, 5001]) && /more than 5000 events/.test(many.bad[0].why), 'norm: at most 5000 events, each further one refused', J(many.bad));
+  // a copy's label words (trust: the story's own labels' words)
+  const L = (html, t) => ({ t: t || 1, what: 'label', set: 's', at: 'p', html, dur: 2 });
+  const own = '<span class="x">mine</span>', bad2 = '<img src=x onerror="alert(1)">', tr = new Set([own]);
+  const lab = norm([L(own), L(bad2, 2), L('<b>Bold</b> &amp; <i>it</i><br/>&middot; <B onclick=x>no</B>', 3), L('<script>alert(1)</script>', 4)], undefined, tr).ev.map(e => e.html);
+  ok(lab[0] === own, 'norm trust: the story\'s own label words kept, markup and all', lab[0]);
+  ok(lab[1] === '&lt;img src=x onerror="alert(1)"&gt;' && !/<img/i.test(lab[1]), 'norm trust: an <img onerror> from a copy comes in as text', lab[1]);
+  ok(lab[2] === '<b>Bold</b> &amp; <i>it</i><br>&middot; &lt;B onclick=x&gt;no</b>', 'norm trust: <b>, <i>, <br> and entities kept, a tag with attributes as text', lab[2]);
+  ok(lab[3] === '&lt;script&gt;alert(1)&lt;/script&gt;', 'norm trust: a script from a copy as text', lab[3]);
+  ok(norm([L(bad2)]).ev[0].html === bad2, 'norm without trust (the story\'s own data): the words as written');
 }
 
 // ---- check, the fingerprint, format, the build's line
@@ -68,13 +85,17 @@ const HSRC = path.join(ROOT, 'packages', 'hello', 'src'), H = read(HSRC), HD = H
   shuffled.ev = groups.reverse().flat().map(e => Object.fromEntries(Object.entries(e).reverse()));
   shuffled.about = 'another about';
   ok(fp(shuffled) === fp(HD), 'fp: the same in another key order, event order (ties in theirs) and about');
+  const noted = JSON.parse(J(HD)), ni = noted.ev.findIndex(e => e.note);
+  noted.ev[ni].note = 'another note'; noted.ev[0].note = 'a new note';
+  ok(ni >= 0 && fp(noted) === fp(HD), 'fp: the same with a note changed or added (a note is never timing: copies keep their timing)');
+  ok(format(noted).includes('"note": "another note"') && format(noted).includes('"note": "a new note"'), 'format: the notes kept');
   const moved = JSON.parse(J(HD)); moved.ev[5].t += 0.001;
   ok(fp(moved) !== fp(HD), 'fp: another for an event moved by a millisecond');
   ok(/^[0-9a-f]{8}$/.test(fp(HD)), 'fp: eight hex digits', fp(HD));
   ok(format(HD) === H.text, 'format: writes hello\'s file byte for byte (the file is in its one form)');
   ok(fp(JSON.parse(format(shuffled))) === fp(HD) && format(shuffled) === format(HD).replace(J(HD.about), J('another about')), 'format: another order written in the one form, read back to the same print');
   const x = extract('// x\n' + pasteText(HD) + 'more();\n');
-  ok(x && x.fp === fp(HD) && J(x.ev) === J(norm(HD.ev).ev) && J(x.chapters) === J(HD.chapters) && J(x.start) === J(HD.start), 'pasteText and extract: the line found again, with its print', J(x && x.fp));
+  ok(x && x.fp === fp(HD) && J(x.ev) === J(norm(HD.ev).ev) && J(x.chapters) === J(HD.chapters) && J(x.start) === J(HD.start) && x.ev.some(e => e.note), 'pasteText and extract: the line found again, with its print and the notes', J(x && x.fp));
   const main = extract(fs.readFileSync(path.join(ROOT, 'packages', 'hello', 'main.js'), 'utf8'));
   ok(main && main.fp === fp(HD), 'hello\'s main.js holds its src/timeline.json (its print)', main && main.fp);
   ok(extract('const TIMELINE = {not json};') === null && extract('nothing') === null, 'extract: null where there is none');
@@ -83,6 +104,16 @@ const HSRC = path.join(ROOT, 'packages', 'hello', 'src'), H = read(HSRC), HD = H
   let msg = ''; try { read(bd); } catch (e) { msg = e.message; }
   ok(new RegExp(`^src/${FILE}:\\n  ev\\[${HD.ev.length}\\] \\(ramp p 3 s\\): dur, from, to: missing`).test(msg), 'read: a file with a fault throws with it (the build fails so)', msg);
   ok(read(path.join(TMP, 'none')) === null, 'read: null for a story with no file');
+  // storyFaults: the data against the story's own text and sets (what the build knows before a device does)
+  const text = fs.readFileSync(path.join(HSRC, 'engine', 'e3_story.js'), 'utf8'), sets = ['ring', 'path'];
+  const hf = storyFaults(HD, text, sets);
+  ok(!hf.out.length && !hf.warn.length, 'storyFaults: hello\'s file against its text and sets has none', J(hf));
+  const typo = JSON.parse(J(HD)), li = typo.ev.findIndex(e => e.what === 'line'), was = typo.ev[li].line;
+  typo.ev[li].line = was + 'x'; typo.ev.push({ t: 50, what: 'line', line: 'small.go' }, { t: 3, on: 'nosuch', what: 'show' }, { t: 4, what: 'label', set: 'noset', at: 'side', html: 'x', dur: 1 });
+  const tf = storyFaults(typo, text, sets), tj = tf.out.join('\n');
+  ok(tf.out.length === 4 && new RegExp(`no panel line data-line="${was.replace('.', '\\.')}x"`).test(tj) && /small\.go is timed twice/.test(tj) && /no set nosuch/.test(tj) && /no set noset/.test(tj), 'storyFaults: a panel line the text lacks, a line timed twice, a set the story lacks (shown, labelled): faults', tj);
+  ok(tf.warn.length === 1 && tf.warn[0].includes(`data-line="${was}"`) && /never shows/.test(tf.warn[0]), 'storyFaults: a data-line no event times is a warning', J(tf.warn));
+  ok(!storyFaults(Object.assign({}, typo, { ev: typo.ev.filter(e => e.what !== 'line' || e.line !== was + 'x') }), text, []).out.some(m => /data-line|no set/.test(m)), 'storyFaults: a line made by ${...} from a quoted word (hello\'s step(\'short.links\', ...)) is the text\'s; no set list asks nothing of sets');
 }
 
 // ---- bake (into a made-up app: hello's src/timeline.json)
@@ -114,7 +145,18 @@ const before = fs.readFileSync(AF, 'utf8');
   ok(b.status === 0 && /wrote .*timeline\.json \(fingerprint [0-9a-f]{8}\)/.test(b.stdout), 'bake: written', b.stdout + b.stderr);
   ok(J(nd.ev) === J(want) && J(nd.chapters) === J(HD.chapters) && J(nd.start) === J(HD.start) && nd.about === HD.about && after === format(nd), 'bake: the copy\'s events, the story\'s chapters, start and about, in the one form');
   const c2 = bake(['--file', arr, '--check']);
-  ok(c2.status === 1 && /made on another timeline/.test(c2.stderr), 'bake --check after: the copy\'s from is no longer the story\'s (the story now holds its timing)', c2.stdout + c2.stderr);
+  ok(c2.status === 0 && /made on an earlier timeline/.test(c2.stdout) && /holds this timing/.test(c2.stdout), 'bake --check after the bake: the copy\'s from is the story\'s old print, and the file holds its timing (exit 0)', c2.stdout + c2.stderr);
+  const b2 = bake(['--file', arr]);
+  ok(b2.status === 0 && /already holds it: nothing written/.test(b2.stdout) && fs.readFileSync(AF, 'utf8') === after, 'bake again after the bake: nothing written (exit 0)', b2.stdout + b2.stderr);
+  const b3 = bake(['--file', w('old2.json', { v: 1, key: 'hello', timeline: { v: 1, from: F, ev: own } })]);
+  ok(b3.status === 1 && /made on another timeline/.test(b3.stderr) && fs.readFileSync(AF, 'utf8') === after, 'bake after the bake: a copy on the old timeline whose events the file does not hold is refused', b3.stdout + b3.stderr);
+  fs.writeFileSync(AF, before);
+  // notes: the file's own kept over a copy's stale one; an Alt copy keeps the copy's
+  const nev = JSON.parse(J(ev)), nk = nev.findIndex(e => e.note);
+  nev[nk].note = 'a stale note from the copy';
+  const nb = bake(['--file', w('notes.json', { v: 1, key: 'hello', timeline: { v: 1, from: F, ev: nev } })]);
+  const nd2 = JSON.parse(fs.readFileSync(AF, 'utf8'));
+  ok(nb.status === 0 && !fs.readFileSync(AF, 'utf8').includes('a stale note') && J(nd2.ev.map(e => e.note || '')) === J(want.map(e => e.note || '')), 'bake: the file\'s own notes kept over a copy\'s stale one', nb.stdout + nb.stderr);
   fs.writeFileSync(AF, before);
   // the three forms of a file, and --check holding once written
   for (const [n, o] of [['layout', { studio: 1, scene: 'hello-copy', story: { v: 1, key: 'hello', timeline: { v: 1, from: F, ev } } }], ['timeline', { v: 1, from: F, ev }]]) {
@@ -128,9 +170,11 @@ const before = fs.readFileSync(AF, 'utf8');
 {
   const refuse = (n, o, re, what) => { const r = bake(['--file', w(n + '.json', o)]); ok(r.status === 1 && re.test(r.stderr) && fs.readFileSync(AF, 'utf8') === before, 'bake refuses ' + what, r.stdout + r.stderr); };
   refuse('old', { v: 1, key: 'hello', timeline: { v: 1, from: 'deadbeef', ev } }, /made on another timeline of hello \(fingerprint deadbeef; the story's src\/timeline\.json is now [0-9a-f]{8}\): nothing baked/, 'a copy made on another timeline');
-  refuse('fly', { v: 1, key: 'hello', timeline: { v: 1, from: F, ev: ev.concat([{ t: 2, on: 'x', what: 'fly' }]) } }, /1 event cannot be written back into hello; nothing baked:\n {2}ev\[\d+\] \(fly x 2 s\): what: "fly" is none of/, 'an event that is not one');
+  refuse('fly', { v: 1, key: 'hello', timeline: { v: 1, from: F, ev: ev.concat([{ t: 2, on: 'x', what: 'fly' }]) } }, /1 fault: the copy's timing cannot be written back into hello; nothing baked:\n {2}ev\[\d+\] \(fly x 2 s\): what: "fly" is none of/, 'an event that is not one');
   refuse('set', { v: 1, key: 'hello', timeline: { v: 1, from: F, ev: ev.concat([{ t: 2, on: 'nosuch', what: 'show' }, { t: 3, on: 'noparam', what: 'key', v: 1 }, { t: 4, what: 'line', line: 'no.line' }, { t: 5, what: 'cam', set: 'noset' }, { t: 6, on: Object.keys(HD.start)[0], what: 'key', v: '$NOVAL' }]) } },
-    /5 events cannot.*set nosuch: not in the story's own timeline.*param noparam.*panel line no\.line.*set noset.*value \$NOVAL/s, 'a set, param, panel line, set and $value the story\'s own timeline does not name');
+    /5 faults: .*set nosuch shown or hidden: not in the story's own timeline.*param noparam.*panel line no\.line.*set noset.*value \$NOVAL/s, 'a set, param, panel line, set and $value the story\'s own timeline does not name');
+  const lb = ev.find(e => e.what === 'label');
+  refuse('markup', { v: 1, key: 'hello', timeline: { v: 1, from: F, ev: ev.concat([Object.assign({}, lb, { t: 40, html: '<img src=x onerror="alert(1)">' })]) } }, /1 fault: .*\(label labels 40 s\): its words bring markup the story's own labels do not have/s, 'a label with markup the story\'s own labels do not have');
   refuse('twice', { v: 1, key: 'hello', timeline: { v: 1, from: F, ev: ev.concat([Object.assign({}, own[iLine], { t: 30 })]) } }, /panel line [\w.]+: shown twice/, 'a panel line twice');
   refuse('other', { v: 1, key: 'soil', timeline: { v: 1, from: F, ev } }, /a copy of soil, not of hello/, 'a copy of another story');
   refuse('none', { v: 1, key: 'hello', labels: {} }, /no timing/, 'a copy with no timing');
@@ -158,6 +202,8 @@ const before = fs.readFileSync(AF, 'utf8');
   ok(a.status === 2 && /wants its password: set BAKE_TOKEN/.test(a.stderr), 'bake: a 401 said', a.stderr);
   const m = await run(['--dry', '--copy', 'hello-copy-2'], { BAKE_TOKEN: SECRET });
   ok(m.status === 2 && /hello-copy-2: no such copy/.test(m.stderr), 'bake --copy: a copy not there said', m.stderr);
+  const ui = spawnSync(process.execPath, [path.join(HERE, 'bake.mjs'), 'hello', '--root', APP, '--relay', url.replace('//', '//me:' + SECRET + '@'), '--dry'], { encoding: 'utf8', env: Object.assign({}, process.env, { NOTES_TOKEN: '', BAKE_TOKEN: '' }) });
+  ok(ui.status === 2 && /has a user or password in it: refused/.test(ui.stderr) && !(ui.stdout + ui.stderr).includes(SECRET), 'bake --relay: an address with a user or password in it refused, never printed', ui.stdout + ui.stderr);
   const wr = await run([], { BAKE_TOKEN: SECRET });
   ok(wr.status === 0 && J(JSON.parse(fs.readFileSync(AF, 'utf8')).ev) === J(want) && seen.every(([u]) => !/layout|POST/.test(u)), 'bake: written from the relay, the relay only read', wr.stdout + wr.stderr);
   fs.writeFileSync(AF, before);

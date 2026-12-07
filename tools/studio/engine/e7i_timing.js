@@ -14,9 +14,11 @@
 //#use TL_KINDS tlNorm
 const TLS = { open: false, name: '', key: '', title: '', own: null, ev: [], hist: [], pos: 0, saved: '', busy: '', note: '', u: 0, q: null, gen: 0 };
 const TL_HIST = 200;
-// the story's TIMELINE as its main.js holds it (the build's line: tools/engine/timeline.mjs pasteText), or null
+// the story's TIMELINE as its main.js holds it (the build's line: tools/engine/timeline.mjs pasteText), or null: the file
+// the site serves now, past every cache (as HOST.load's fresh fetch; sw.js asks the network for a fresh=), so the copy's
+// from is the fingerprint every device that opens the story next takes, never an older main.js a cache still held
 async function tlOwn(key) {
-  const r = await fetch('packages/' + encodeURIComponent(key) + '/main.js');
+  const r = await fetch('packages/' + encodeURIComponent(key) + '/main.js?fresh=' + Date.now(), { cache: 'no-store' });
   if (!r.ok) throw new Error('the story\'s main.js could not be read (HTTP ' + r.status + ')');
   const m = /^const TIMELINE = (\{.*\});$/m.exec(await r.text());
   if (!m) return null;
@@ -25,10 +27,13 @@ async function tlOwn(key) {
 }
 const tlSig = ev => JSON.stringify(ev);
 const tlDirty = () => TLS.open && TLS.hist[TLS.pos] !== TLS.saved;
-// a copy's timing opened in the lane view (a page, a relay this page may write to: never with &visit)
+// a copy's timing opened in the lane view (a page, a relay this page may write to: never with &visit); refused with its
+// reason in the view's note where the Timing button could be pressed
 async function tlOpen(name) {
   const c = COPIES.list.find(x => x.name === name), gen = ++TLS.gen;
-  if (!c || XR.on || !canWrite() || camShows()) return false;
+  const no = !c ? 'no copy ' + name + ' on the relay' : XR.on ? 'a story\'s timing is edited on a page, not in a headset' : !canWrite() ? 'this page may not write to the relay'
+    : camShows() ? 'not while the camera mode shows the view: leave camera mode first' : '';
+  if (no) { if (!TLS.open && !TLS.busy) { TLS.note = 'Timing not opened: ' + no + '.'; dirty(true); } return false; }
   if (tlDirty() && TLS.name !== name && !confirm('Close the timing of ' + TLS.name + '? Its unsaved changes go.')) return false;
   Object.assign(TLS, { open: false, name, key: c.key, title: c.title, own: null, ev: [], hist: [], pos: 0, saved: '', busy: 'open', note: 'Reading the story\'s timeline...', u: 0, q: null });
   dirty(true);
@@ -38,7 +43,9 @@ async function tlOpen(name) {
     if (!own) { Object.assign(TLS, { busy: '', note: c.title + '\'s timeline is code, not data: only a story with src/timeline.json is retimed here (Open plays the copy, whose page edits its timing)' }); dirty(true); return false; }
     const T = A && A.timeline, mine = T && typeof T === 'object' && T.from === own.fp && Array.isArray(T.ev);
     const ev = tlNorm(mine ? T.ev : own.ev).ev, len = own.chapters[own.chapters.length - 1].b;
-    Object.assign(TLS, { open: true, own, ev, hist: [tlSig(ev)], pos: 0, saved: tlSig(ev), busy: '', u: 0,
+    // (a timing made on an older timeline: the view starts from the story's own, and Save is offered at once, '' never being
+    // a state of the events, so the old timing can be taken out of the copy without an edit first)
+    Object.assign(TLS, { open: true, own, ev, hist: [tlSig(ev)], pos: 0, saved: T && !mine ? '' : tlSig(ev), busy: '', u: 0,
       note: T && !mine ? 'This copy\'s timing was made on an older timeline of the story: it starts again from the story\'s own (Save replaces it).' : '',
       q: { id: '@tl', kind: 'q', tl: true, rec: { name: 'Timing of ' + c.title + ' (' + name + ')', len, ev, col: SEQ_COL, locked: false } } });
     if (typeof SV !== 'undefined') Object.assign(SV, { id: '', fit: '' });
@@ -85,8 +92,11 @@ function tlEdit(i, t, dur) {
   if (dur !== null && Number.isFinite(dur) && TL_KINDS[e.what].f.includes('dur')) r.dur = Math.max(0, Math.min(36000, dur));
   const ev = TLS.ev.slice();
   ev[i] = r;
+  // (where the edited event stands once tlNorm has sorted them: by time to the millisecond, ties in their order, as tlNorm
+  // sorts; so the one edited stays selected, never an equal one beside it)
+  const r3 = x => Math.round(x * 1000) / 1000, j = ev.map((e, k) => [r3(e.t), k]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).findIndex(x => x[1] === i);
   const ok = tlSet(ev);
-  if (ok && typeof SV !== 'undefined') { const nr = tlSig(tlNorm([r]).ev[0]), j = TLS.ev.findIndex(x => tlSig(x) === nr); SV.sel = new Set(j >= 0 ? [j] : []); SV.evRef = TLS.ev; }
+  if (ok && typeof SV !== 'undefined') { SV.sel = new Set(j >= 0 ? [j] : []); SV.evRef = TLS.ev; }
   return ok;
 }
 // Save: the copy's arrangement read afresh (another editor's changes kept), its timeline written, the rest as it was;

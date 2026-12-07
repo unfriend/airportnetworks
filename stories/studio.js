@@ -25846,8 +25846,10 @@ const TL_KINDS = {
   line: { lane: 'panel', f: ['line', 'dur'], need: ['line'] },
   cue: { lane: 'sound', f: ['name', 'set', 'at', 'opt'], need: ['name'] },
 };
-function tlNorm(list, names) {
-  const ev = [], bad = [], num = x => typeof x === 'number' && isFinite(x), r3 = x => Math.round(x * 1000) / 1000;
+function tlNorm(list, names, trust) {
+  const ev = [], bad = [], num = x => typeof x === 'number' && isFinite(x), r3 = x => Math.round(x * 1000) / 1000, MAX = 5000;
+  const plain = h => h.split(/(<\/?[bi]>|<br\s*\/?>)/i).map((p, k) => (k % 2 ? (/^<br/i.test(p) ? '<br>' : p.toLowerCase())
+    : p.replace(/&(?!(?:#\d{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'))).join('');
   const val = x => num(x) || (typeof x === 'string' && /^\$[A-Za-z_]\w{0,39}$/.test(x) && (!names || names.has(x.slice(1))));
   const word = (x, re) => typeof x === 'string' && x.length > 0 && x.length <= 60 && re.test(x);
   const ok = (K, f, x) => (f === 'dur' ? num(x) && x >= 0 && x <= 36000 : (K.val || []).includes(f) ? val(x)
@@ -25859,6 +25861,7 @@ function tlNorm(list, names) {
     : false);
   (Array.isArray(list) ? list : []).forEach((e, i) => {
     const no = why => { bad.push({ i, why }); };
+    if (i >= MAX) return no(`more than ${MAX} events`);
     if (!e || typeof e !== 'object' || Array.isArray(e)) return no('not an event');
     if (!Object.prototype.hasOwnProperty.call(TL_KINDS, e.what)) return no(`what: ${JSON.stringify(e.what)} is none of ${Object.keys(TL_KINDS).join(', ')}`);
     const K = TL_KINDS[e.what], on = e.on === undefined && K.lane ? K.lane : e.on;
@@ -25876,6 +25879,7 @@ function tlNorm(list, names) {
       r[f] = f === 'dur' ? r3(x) : Array.isArray(x) ? x.slice() : f === 'opt' ? Object.assign({}, x) : x;
     }
     if (e.note !== undefined) { if (typeof e.note !== 'string' || e.note.length > 200) return no('note: words, at most 200'); r.note = e.note; }
+    if (trust && r.what === 'label' && !trust.has(r.html)) r.html = plain(r.html);
     ev.push([r, i]);
   });
   return { ev: ev.sort((a, b) => a[0].t - b[0].t || a[1] - b[1]).map(x => x[0]), bad };
@@ -25883,7 +25887,7 @@ function tlNorm(list, names) {
 const TLS = { open: false, name: '', key: '', title: '', own: null, ev: [], hist: [], pos: 0, saved: '', busy: '', note: '', u: 0, q: null, gen: 0 };
 const TL_HIST = 200;
 async function tlOwn(key) {
-  const r = await fetch('packages/' + encodeURIComponent(key) + '/main.js');
+  const r = await fetch('packages/' + encodeURIComponent(key) + '/main.js?fresh=' + Date.now(), { cache: 'no-store' });
   if (!r.ok) throw new Error('the story\'s main.js could not be read (HTTP ' + r.status + ')');
   const m = /^const TIMELINE = (\{.*\});$/m.exec(await r.text());
   if (!m) return null;
@@ -25894,7 +25898,9 @@ const tlSig = ev => JSON.stringify(ev);
 const tlDirty = () => TLS.open && TLS.hist[TLS.pos] !== TLS.saved;
 async function tlOpen(name) {
   const c = COPIES.list.find(x => x.name === name), gen = ++TLS.gen;
-  if (!c || XR.on || !canWrite() || camShows()) return false;
+  const no = !c ? 'no copy ' + name + ' on the relay' : XR.on ? 'a story\'s timing is edited on a page, not in a headset' : !canWrite() ? 'this page may not write to the relay'
+    : camShows() ? 'not while the camera mode shows the view: leave camera mode first' : '';
+  if (no) { if (!TLS.open && !TLS.busy) { TLS.note = 'Timing not opened: ' + no + '.'; dirty(true); } return false; }
   if (tlDirty() && TLS.name !== name && !confirm('Close the timing of ' + TLS.name + '? Its unsaved changes go.')) return false;
   Object.assign(TLS, { open: false, name, key: c.key, title: c.title, own: null, ev: [], hist: [], pos: 0, saved: '', busy: 'open', note: 'Reading the story\'s timeline...', u: 0, q: null });
   dirty(true);
@@ -25904,7 +25910,7 @@ async function tlOpen(name) {
     if (!own) { Object.assign(TLS, { busy: '', note: c.title + '\'s timeline is code, not data: only a story with src/timeline.json is retimed here (Open plays the copy, whose page edits its timing)' }); dirty(true); return false; }
     const T = A && A.timeline, mine = T && typeof T === 'object' && T.from === own.fp && Array.isArray(T.ev);
     const ev = tlNorm(mine ? T.ev : own.ev).ev, len = own.chapters[own.chapters.length - 1].b;
-    Object.assign(TLS, { open: true, own, ev, hist: [tlSig(ev)], pos: 0, saved: tlSig(ev), busy: '', u: 0,
+    Object.assign(TLS, { open: true, own, ev, hist: [tlSig(ev)], pos: 0, saved: T && !mine ? '' : tlSig(ev), busy: '', u: 0,
       note: T && !mine ? 'This copy\'s timing was made on an older timeline of the story: it starts again from the story\'s own (Save replaces it).' : '',
       q: { id: '@tl', kind: 'q', tl: true, rec: { name: 'Timing of ' + c.title + ' (' + name + ')', len, ev, col: SEQ_COL, locked: false } } });
     if (typeof SV !== 'undefined') Object.assign(SV, { id: '', fit: '' });
@@ -25949,8 +25955,9 @@ function tlEdit(i, t, dur) {
   if (dur !== null && Number.isFinite(dur) && TL_KINDS[e.what].f.includes('dur')) r.dur = Math.max(0, Math.min(36000, dur));
   const ev = TLS.ev.slice();
   ev[i] = r;
+  const r3 = x => Math.round(x * 1000) / 1000, j = ev.map((e, k) => [r3(e.t), k]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).findIndex(x => x[1] === i);
   const ok = tlSet(ev);
-  if (ok && typeof SV !== 'undefined') { const nr = tlSig(tlNorm([r]).ev[0]), j = TLS.ev.findIndex(x => tlSig(x) === nr); SV.sel = new Set(j >= 0 ? [j] : []); SV.evRef = TLS.ev; }
+  if (ok && typeof SV !== 'undefined') { SV.sel = new Set(j >= 0 ? [j] : []); SV.evRef = TLS.ev; }
   return ok;
 }
 async function tlSave() {
@@ -28341,7 +28348,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '836bbab0ebec2263';
+const STUDIO_BUILD = '5ff02ac0451b2e4f';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
