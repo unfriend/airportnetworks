@@ -7,7 +7,8 @@ places and i will let you know where and when"). The plan and its decisions: `do
 points 2 and 3. Slice N1 built the parts and the tools; slice N2 (December 2026) gave the studio its *Data network* item,
 its card and its room state (below, "In the studio"; `docs/agents/studio.md`, "Data networks"); slice N3 (December 2026)
 the laptop's converter and the Upload pane's row (below, "The conversion (slice N3)"); wwiznet out where the owner names it
-N4. No story takes the parts yet.
+N4. The meme set's tables from a scrape of Know Your Meme (step 17, part 1, `tools/nets/memes/`): below, "The meme set". No
+story takes the parts yet.
 
 ## The parts
 
@@ -323,6 +324,8 @@ in the pack's header), `net.over()` what is past `DRAW`.
   and `zlib` (`NETC`).
 - `test.mjs [--set <dir>] [--no-browser]` - the tests (below); `test-convert.mjs [--keep <dir>] [--time] [--no-browser]`,
   the conversion's.
+- `memes/` - the meme set's tables from a scrape of Know Your Meme (`build.mjs`, `page.mjs`, `tags.mjs`, `looks.mjs`,
+  `test.mjs`; below, "The meme set").
 - `view.html` - not part of the app: a pack drawn through NETD as `engine.js` carries it (serve the repository's folder,
   open `tools/nets/view.html?set=<folder>/`; options `look`, `layout`, `sel`, `links`, `size`, `spin=0`, `cam=x,y,z`,
   `basis`). Point to see a node's name, click to select, keys 1 to 9 a layout.
@@ -520,6 +523,189 @@ converted.
 `bench/plans/memes.json` (written, not run) measures the set on the headset once the owner has converted it into the
 relay's scene `memes`.
 
+## The meme set (tools/nets/memes/, step 17, part 1)
+
+The owner gave the data for the Data network's 30,000-picture set on 7 December 2026 (`docs/plan-2026-12-06.md`, steps 9
+and 17): a scrape of Know Your Meme (KYM). Their words: "forget about the work that was already done in there, just use the
+raw data and the images to create a new network"; hubs "yes but filterable"; filtering of content "no filtering at all"; how
+many "all"; the main link kind: "explain in detail" (still open with the owner, so every kind is built and marked). Part 1
+makes the two tables with every link kind; no layout and no pictures converted yet (part 2: a layout, then
+`tools/nets/convert.mjs`).
+
+**No data in the repository.** Not the list, a page, a picture nor a table made from them: `build.mjs` refuses an `--out`
+inside the repository, the test reads a sample folder named on its command line and writes nothing (its broken pages and
+its ZIP are made in memory), and no committed file holds more than counts and a few entries' public names.
+
+**The dump.** The scraper's list `nodesALL.json`: 29,610 entries, each `id` (KYM's number), `link` (`/memes/<slug>`, or
+`/memes/<kind>/<slug>` for the 7,485 hub entries: 639 sites, 229 cultures, 2,236 subcultures, 2,454 events, 1,927 people),
+`name`, `views`, `year` (0: none), `tags`, `cat` (KYM's types, 112 in all) and `links` (always empty). Its raw pages,
+`<id>.html` (BeautifulSoup's `str(soup)`, UTF-8, about 150 KB each; about 4.4 GB for all, about 1 GB deflated), and two
+sizes of picture, `images/<id>.jpg` (800 to 1,440 px, about 70 KB) and `imagesSmall/<id>.jpg` (200 x 200, about 8 KB),
+come as ZIPs (`rawHtml.zip`, `images.zip`, `imagesSmall.zip`) from the owner's Drive folder; some ids may lack a picture.
+Every page is untrusted text: it is searched with string scans and simple patterns, never parsed by a browser or run.
+
+### The tools
+
+Node, no packages; each finds its folder with `fileURLToPath(import.meta.url)`.
+
+- `page.mjs` - one page: `parsePage(html)` -> the entry (below) or `{ ok: false, why }`; `normLink(href)` -> the entry an
+  address names; `HUB_KINDS`, `LIST_PAGES`, `SKIP`, `FAMILY`.
+- `build.mjs --list <nodesALL.json> --pages <folder | ZIP> [--pages ...] [--images <folder | ZIP> ...] --out <dir>
+  [--copy-images] [--looks <embeddings file>] [--drop-tags shape|users|lonely] [--quiet]` - the tables. Pages are any
+  `<id>.html` at any depth of each source (Drive's split ZIPs: give each with its own `--pages`), read one at a time and
+  sorted by id, so the output does not depend on the ZIPs' order; folders and ZIPs through `convert.mjs`'s `sourceFrom`
+  (`netconv.js`'s ZIP reader: the central directory first, ZIP64, each entry inflated when read, nothing unpacked).
+  Pictures are listed, not read (`<id>.jpg`, `images-<id>.jpg`; a path holding "small" is the small size), unless
+  `--copy-images` writes each entry's picture (the large one where both are given) as `img/<id>.<ext>`, which makes the
+  folder a dataset `convert.mjs` takes. Writes `nodes.tsv`, `edges.tsv`, `data_description.txt`, `report.txt`,
+  `report.json`. `build(o)` returns the same without writing.
+- `tags.mjs` - `tagLinks(T, o)`, `shared`, `userTagRules`, `compareLinks` (below).
+- `looks.mjs` - the place for the `looks` links: `readEmbeddings(file)` (text, one picture a line: its key, the KYM id or a
+  picture's name such as `img/7.jpg`, then its numbers split by tabs, commas or spaces, a header line skipped; or raw
+  little-endian float32 in `.f32` or `.bin` with the keys in `<name>.ids.txt`), `nearest(E, 5)` (cosine, brute force: about
+  4.6e11 multiply-adds for 30,000 pictures of 512 numbers, minutes in Node), `keyId`. No model is installed or run here.
+- `test.mjs <sample folder>` - below.
+
+### Reading a page
+
+What a page holds and where (the 50 sample pages of 7 December 2026 all have this form):
+
+| Part | Where | What is taken |
+| --- | --- | --- |
+| the entry's own header | `<section class="info wide">` in `<article class="entry" id="entry_<id>">` | the name (its `<h1>`), the category (`<a class="category" href="/categories/meme">`), *Part of a series on <a>* (the parent), the details (`<div class="detail"><span>Status:</span>...`: Status, Origin as text, Year, Type as `/types/<slug>` links), the views (`<div class="views" title="1,586,792 Views">`; else the page's `UserPageVisits`, a slightly different count) |
+| the floating bar | `<section class="info wide floafbar">` | a `<dl>` of Status, Year and Origin (`<dt>`/`<dd>`), where the origin is a link when KYM has an entry for it (`/memes/sites/4chan`): the origin's link comes from here |
+| the article | `<section class="bodycopy">`, to its own closing tag | first the boxes the site inserts cut out whole (`<div class="entry-insert ...">`: *Top entries this week*, the site's trending list, and *Latest Editorial And News*; the `aside` adverts), then the rest cut at its headings: the parts under *External References*, *Search Interest*, *Search Trends*, *Various Examples*, *Notable Examples*, *Recent Videos*, *Recent Images* left out (`SKIP`); every other link to an entry (*About*, *Origin*, *Spread* and an entry's own headings such as *Usage on 4chan*) is a mention, with the headings it stands under |
+| the family | `<details class="related_memes">` below the article (and any *Related Entries* or *Sub-entries* heading in it) | *Related Entries (N)*: the parent's children, the entry's siblings; *Sub-entries (N)*: its own children. Only a link to an entry itself counts (not *View All Related Entries*, `/memes/<parent>/children`, the parent); a page shows at most 16 of N |
+| the tags | `<div class="tags">` | each link's text |
+| the users | every `/users/<slug>` link (author, editors, commenters) | for the username measurement only |
+
+Scripts, styles and comments are taken out before anything is searched. Addresses (`normLink`): `https://`, `//` and
+`:443` forms of knowyourmeme.com read as the path; `?` and `#` parts dropped; percent escapes decoded and ASCII letters in
+lower case (the list's links and the pages' meet); `/memes/<kind>/<slug>` for the five hub kinds, `/memes/<slug>` for an
+entry; a longer path is that entry's own page (`/photos`, `/videos`, `/children`, `/editorships` ...) and read as the entry
+(dropped where it is the page itself); `/memes/sites` and the other kinds' lists and KYM's list pages (`/memes/all`,
+`/popular`, `/page/2` ...) are no entry. A page fails (reported with why, never fatal; the entry keeps the list's values)
+when it is empty, too short, not text, not HTML, an error page by its title (*Page Not Found* ...) or has neither header
+nor article; a page without its article (cut short) is read with a warning.
+
+The main conversation's first count (`parse2.py`, 7 December) read the article from `bodycopy` to the page's last
+`</section>`, so it counted the editors' list, *The latest from KYM* and the comments' links as mentions; this reader stops
+at the article's own end.
+
+### The nodes (`nodes.tsv`)
+
+One row a node; the id is the address after `/memes/` (`rickroll`, `sites/4chan`), or `origin/<text as a slug>` for an
+origin of its own. Every entry of the list and of the pages is a node (no content left out), then every hub, type and
+entry a link names that is no entry of the dump.
+
+| Column | What |
+| --- | --- |
+| `id`, `name` | the address after `/memes/`; the page's name (its header's `<h1>`), else the list's, else a family link's text, else the slug in words |
+| `kind_c` | `meme`; `type` (KYM's own kinds of meme, below); the hubs `site`, `culture`, `subculture`, `event`, `person` (by the address); `origin` (an origin text that names no entry). The studio filters hubs by it (the owner: "yes but filterable") |
+| `page_c` | `page` (its page read), `list` (in the list only: no page in the dump, or its page failed), `link` (named by a link only), `text` (an origin of its own) |
+| `url` | `https://knowyourmeme.com/memes/<id>` (none for an origin of its own) |
+| `image` | `img/<KYM id>.<ext>`: with `--images`, only for an entry whose picture is there; without, `img/<id>.jpg` for every entry with a KYM id, unchecked |
+| `kym` | KYM's number (text) |
+| `year_n`, `views_n` | the page's, else the list's (a year 0 is none) |
+| `status_c`, `origin`, `type` | the page's details: status (`confirmed` ...), the origin as the page writes it, the types' slugs (comma and space between; the list's `cat` where no page was read) |
+| `tags` | the tags as text, comma and space between (the page's, else the list's; one tag in the list holds a comma) |
+| `color` | one colour a kind, so a node without a picture is told apart |
+
+On the list and the 50 pages: 29,682 nodes (meme 22,156, event 2,454, subculture 2,240, person 1,927, site 640, culture
+233, type 20, origin 12; `page_c`: list 29,560, page 50, link 60, text 12); the 3 sample pictures found.
+
+**The type rule.** An entry that is no hub is a `type` when its name, in lower case with dashes for spaces, is one of KYM's
+types (the list's `cat` values and the pages' `Type:` links) in its singular or plural (`image-macro` -> *Image Macros*),
+with *internet* before it (*Internet Slang*), or *images*, *videos* or *sites* after its stem (*Reaction Images*, *Shock
+Sites* for `shock-media`), or the entry *Memes* itself. By name, not by slug: *D.A.N.C.E.* (`/memes/dance`, a song) and
+*character:* stay memes. On the list and the 50 pages it gives 20: Catchphrases, Copypasta, Creepypasta, Emoticons,
+Exploitables, Flash Mob, Hashtag, Image Macros, Internet Food, Internet Slang, Lip Dub, Memes, Music, Promotions, Reaction
+Images, Reaction Videos, Shock Sites, Snowclone, Sports, Viral Videos (Music and Sports are KYM's topic pages, tagged
+`kymirl`). The parents of many series children were the other way to decide: on the 50 pages the two largest, Viral Videos
+(7 children) and Internet Slang (4), are types by the rule; the others there (Advice Animals, Bait-and-switch Media,
+LOLcats, LOLspeak, One Take, Combo, Engrish, LOL ASCII) are families of memes, and a count alone would also take a meme
+with many sub-entries (Pepe the Frog), so the report lists the largest parents for a look on the whole dump instead.
+
+### The links (`edges.tsv`)
+
+`source`, `target`, `weight`, `kind`, `dir` (`one`: source to target; `both`; `none`: no direction), `note`. Every kind in
+one table, marked; the main kind is still being agreed with the owner, so nothing is left out or merged across kinds (a
+pair can have a link of several kinds). The rows come kind by kind in the order below. Counts on the list and the 50 pages:
+
+| Kind | What it says | Direction, weight | Note | On the 50 |
+| --- | --- | --- | --- | --- |
+| `mention` | the source's article names the target: a link in its text (*About*, *Origin*, *Spread*, its own headings), the site's boxes, galleries, references and the family lists never counted | source the page; weight 1, or one row of weight 2 and `dir` `both` where each page names the other | the headings it stands under (`About; Spread`; both sides for `both`) | 578 (median 10 a page, 1 to 56; to sites 206, memes 102, cultures 86, types 61, subcultures 59, events 34, people 30); 224 links in the boxes and galleries left out |
+| `series` | *Part of a series on X*: the source is one of X's children (X a meme, a type or a hub: Viral Videos, Pokemon, YTMND, George W. Bush) | child to parent; 1 | | 35 children to 26 parents |
+| `family` | the page's *Related Entries* (siblings: the parent's other children) and *Sub-entries* (its own children), each pair once, only where series does not already say it (a child's own page names this parent; two siblings' pages name the same parent) | siblings `none`, a sub-entry parent to child; 1 | `sibling` or `sub-entry` | 448 pairs (454 shown of the 2,622 the pages count: the lists are cut at 16), 20 already said by series, 428 new |
+| `origin` | where the entry began: the floating bar's link; else the origin text matched by name to a hub (letters and digits compared, a part in brackets left out at the second try; sites first, then subcultures, cultures, people, events, the most viewed); else a hub of its own (kind `origin`); none for *Unknown*, *N/A*, *Various*, a year and the like | entry to origin; 1 | `link`, `name` or `own` | 43: 29 by link, 2 by name (*300 (film)* -> `subcultures/300`, *Slashdot* -> `sites/slashdot`), 12 of their own (*Star Fox 64*, *Gawker*, *Dragon Ball Z* ...), 7 none (*Unknown* 6, *2006* 1) |
+| `tags` | the two entries' tags alike: each tag weighed by its rarity (idf, ln(entries / entries carrying it)), the cosine of the two weighted sets (every tag in the length, only tags on 2 or more entries in the overlap), each entry's 5 strongest at 0.15 or more, a pair kept from either side once at the higher score; over every entry (hub entries too) | `none`; the cosine (4 decimals) | the three rarest tags shared | 97,810 links over 26,104 of 29,610 entries (median 5, most 194; 3,506 share no tag): the main conversation's run exactly |
+| `looks` | the pictures look alike: each picture's 5 nearest in an embeddings file (cosine), a pair once | `none`; the cosine | | none yet (no embeddings) |
+
+The tag links are computed on the list's tags where no page was read; the pages' tags are the list's on all 50 pages.
+
+**Tags that are usernames.** Some tags are the names of the people who tagged (`cotter548`, `j0aco777`, `mijuzz7`,
+`humanity.gone24`). A tag on one entry makes no link (cotter548 and j0aco777 are on one entry each); it only lengthens that
+entry's tag set a little. Three rules, measured by every run and applied only with `--drop-tags` (none by default):
+
+| Rule | Leaves out | On the list | Tag links without them |
+| --- | --- | --- | --- |
+| `shape` | one word with a letter and a digit that is no node's name | 3,268 tags (213 on 2 or more entries): covid-19, e3, tf2, 80s, 90s, 2chan, 8chan, 3d, ps4 ... | 99,009 (2,879 lost, 4,078 new, 5,162 entries' five changed): removes real topics |
+| `users` | a user's address on the pages (`/users/<slug>`, or its dashes as spaces; KYM's `--N` endings kept) that is no node's name | 4 tags from the 72 users of 50 pages: dreamworks, gi97ol, talo, yatta | 97,816 (19 lost, 25 new): too few users yet, and real words among them |
+| `lonely` | a `shape` tag (no decade) on 2 or more entries of which 80 % of the pairs share no other tag: a name put on unrelated entries | 104 tags: humanity.gone24, mijuzz7, penguinz0, hishon01, dopl3r, rdcworld1, labrynth.mp4, but also 3d, mst3k, 2pac, blink-182, dota2 | 97,885 (213 lost, 288 new, 435 entries' five changed) |
+
+Recommended: `lonely`, once the owner agrees (it removes the names that tie unrelated entries together, at a cost of 0.2 %
+of the tag links and a few real names that tie unrelated entries as loosely); `users` measured again on the whole dump,
+where every page's editors and commenters give the accounts; never `shape`.
+
+### The pages against the list
+
+On the 50 pages the pages and the list agree on every field compared (name, year, views, tags, types, address): the list
+was made from these very pages by the same scraper (`kym_entries.py`: views from the header's view count, year from the
+Year link, types from the `/types/` links, tags from the tags box). The pages are the source all the same: where they
+differ the page's value is written and the report counts each field with examples; an entry whose address the list has
+differently keeps the page's, and the list's is read as the same node. Two things only the pages have: the origin and the
+status (the list has neither), and the series, family and mentions (its `links` are empty). `UserPageVisits` in the page's
+data differs a little from the view count (1,587,325 against 1,586,792 for Rickroll): the view count is taken.
+
+### The report
+
+`report.txt` (and `report.json`): the pages found, read and failed (each with why) and the time a page; nodes by kind and
+by source; links by kind, with each kind's numbers as in the tables above; the origins matched by name and of their own;
+the three tag rules measured; the type rule and its list; the top 20 hubs by links in (mention + series + origin: on the
+50 pages YouTube 40, The Internet 31, 4chan 28, Urban Dictionary 18, YTMND 16, Catchphrases 15, Viral Videos 15, Image
+Macros 14); the largest series parents; the entries without a picture (count, the first 20); the pages against the list;
+the tables read back as `NETK.tables` reads them (every link's ends found, no id twice). No layout: `NETK.tables` needs
+none, `NETK.pack` seeds a stand-in scatter (and says so), `convert.mjs` makes a layout up to 50,000 nodes (the tables
+of the list and the 50 pages are 29,682 nodes, and `convert.mjs --plan` takes them).
+
+### The whole dump: what it will need
+
+Measured on a stand-in on this machine (4 cloud cores, Node 22): the 50 pages copied to 29,610, each with an id, address
+and the list's tags of its own, in memory. Pages parsed in 1.1 ms each (32 s), the tag links with the three rules measured
+16 s, 78 to 81 s in all; at most 0.95 to 1.1 GB of memory (mostly V8's uncollected garbage of 150 KB page texts: 325 MB
+kept after a collection, the tables' 739,000 links among it). Reading the real ZIP adds the inflate: 0.39 ms a page
+(about 12 s). So about 1.5 to 2 minutes and about 1 GB on a laptop. Every kept text is copied once into a string of its own
+(`own`): a piece cut from a page's text keeps the whole page alive in V8, which held 1.6 GB before the copy. The stand-in
+gave about 344,000 mentions, 21,000 series and 25,000 origin links; the real counts will differ. With `--copy-images`,
+about 2 GB of pictures written.
+
+### Tests
+
+`node tools/nets/memes/test.mjs <sample folder>` (about 20 s; the folder holds `nodesALL.json`, `html/` and optionally
+`img/`; without it the test says so and passes): addresses (absolute, `:443`, percent escapes, an entry's own pages, lists,
+no entry); Rickroll's page (id, address, name, series `bait-and-switch-media`, origin 4chan linked to `sites/4chan`,
+status, year, views, types, 16 tags, the family kept apart with 16 of 23 related and its sub-entry, no family link counted
+as a mention, the mentions under *Usage on 4chan*, 37 in all); the trending box (none of its entries a mention; a link put
+into it left out while the same link in *About* is counted; the same for the news box and a gallery); four broken pages
+beside six good ones (not text, an error page, empty: failed and named in the report; one cut short before its article:
+read with a warning); a list whose entries differ from their pages (each field counted, the page's value written, an
+address the list has differently read as one node); every page with the list (NETK reads the tables with every link's ends
+found and no id twice, the columns' kinds, the tables pack, every node kind and link kind present, Rickroll's series and
+origin links, no link to itself or a list page, no family link series already says, the type rule, origins); six pages
+from a ZIP of deflated entries made in memory give the same tables as from the folder; the tag links (97,810 over 26,104,
+median 5) and the three rules measured, none applied; the looks reader. On the 50 pages of 7 December 2026 it also checks
+their counts (mentions 578, series 35, family 448 and 428, origin 43, the node kinds).
+
 ## Untested
 
 Everything only a headset shows: frame time with 100,000 picture points and 20,000 additive links (the bench's job, N2's
@@ -539,3 +725,8 @@ set converted again while a headset shows it (a headset that read the old pack b
 still fetch a new page against it), two people converting the same name at once, the retry after a lost connection
 (only the code path; no test drops one), a worker stopped mid-picture, and the meme set on the headset
 (`bench/plans/memes.json`).
+
+The meme set (part 1), tested only on the 50 sample pages and a stand-in of 29,610 copies of them: the whole dump (its
+ZIPs' folders and split parts, pages saved in another template, pages that are not entries, ids lacking a picture), the
+type list and the largest series parents on every page, the `users` rule with every page's accounts, the `looks` links
+(no embeddings yet), the time and memory on a real laptop, and the layout and conversion (part 2).
