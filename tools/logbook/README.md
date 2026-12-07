@@ -72,9 +72,14 @@ key, or an email address (`check.mjs` looks for them, and warns at every https a
 
 ## Adding a day
 
-1. Start from the folder last sent, kept outside the repository (`logbook/originals/data.json` and `logbook/img/`).
-   If it is not at hand, `node tools/studio/r2sync.mjs pull logbook <folder>` brings it down from R2 (the bucket's
-   keys from the environment, as for the relay).
+1. Start from the logbook as the relay has it, in a folder outside the repository (`<folder>/originals/data.json` and
+   `<folder>/img/`). In a cloud session (the relay's password in the environment as `NOTES_TOKEN`, no bucket keys):
+   `COLLAB_TOKEN="$NOTES_TOKEN" NODE_USE_ENV_PROXY=1 node tools/logbook/pull.mjs https://stories.lab.lbi-netmed.com <folder>`
+   (`--dry` says what it would fetch). It lists the relay's `logbook` folder and fetches only the files a logbook holds
+   (`originals/data.json`, `img/<picture>`), each by its signed link where the listing gives one, else through the
+   relay; a file already there with the same bytes is kept, and it refuses a folder inside the repository. The password
+   goes only into the Authorization header (asked for, hidden, when `COLLAB_TOKEN` is not set). On a laptop with the
+   bucket's keys in the environment, `node tools/studio/r2sync.mjs pull logbook <folder>` does the same straight from R2.
 2. Put the day's pictures into `img/` (JPEG or PNG, under 2 MB; a contact sheet of several shots is one picture; about
    1,200 px wide is plenty) and add its posts at the top of `posts` (newest first), with `updated` set to the day.
 3. Check it: `node tools/logbook/check.mjs <folder>` (the fields, the pictures there and used, the relay's path rules,
@@ -84,3 +89,11 @@ key, or an email address (`check.mjs` looks for them, and warns at every https a
    stays on the relay unused until it is removed there (`push.mjs` only sends, with `--replace` over a changed file; it
    never deletes).
 5. Open `https://<the relay>/logbook.html`.
+
+## After each release
+
+Every session adds to the logbook as it goes (the owner, 7 December 2026: "yes keep adding to the logbook after each
+release"): a day's posts for each release (kind `release`, the release's number in `tags.release`) and for each headset
+run written up (`measurement`, `finding`, `fix`, with the release it ran on), the owner's decisions in their own words
+(`decision`, `quote`). Pictures come from the bench (`node tools/bench/bench.mjs pic`) or headless screenshots, several
+made into one sheet about 1,200 px wide. Then: pull (step 1), add, `check.mjs`, `push.mjs ... --as logbook --replace`.

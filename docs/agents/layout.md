@@ -75,7 +75,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `logbook` (`originals/data.json` and `img/`; on the test relay in R2) behind the relay's password, which it takes from
   `relayTokens` or asks once and keeps there. Served by the relay (`APP_FILES`), not in `sw.js` (not part of the app, no
   offline copy); writes nothing. Its content stays out of the repository. `tools/logbook/` - its `README.md` (the
-  folder's shape, how to add a day) and `check.mjs` (checks a logbook folder before `tools/studio/push.mjs` sends it).
+  folder's shape, how to add a day), `pull.mjs` (brings the folder down through the relay with its password,
+  for a session without the bucket's keys) and `check.mjs` (checks a logbook folder before `tools/studio/push.mjs` sends it).
   The studio leaves the name `logbook` out of its scene lists and refuses it as a new scene's name (`listedScene`,
   `tools/studio/engine/e4_files.js`). The relay sends the page with a narrower policy of its own (`LOGBOOK_HEAD`).
 - `sw.js` - service worker. Pages and shell files (outside `packages/`) come from the network first,
