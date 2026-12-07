@@ -2,7 +2,7 @@
 
 What the Quest 3 on the bench measured on 7 December 2026, after the pages `docs/headset-runs-2026-12-06.md` and
 `docs/headset-runs-2026-12-03.md`: the first run of the draw lab (`drawlab`, step 4 of `docs/plan-2026-12-06.md`) on
-networks-v301 (part 1), the studio's Data network (part 2) and takes (part 3). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
+networks-v301 (part 1), the studio's Data network (part 2), takes (part 3) and the ghost hands (part 5). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`: the `## Measured`
 table and the VrApi table of each); none is estimated.
 
@@ -545,3 +545,20 @@ After `tools/studio/push.mjs` learned to compare files of the same size by their
 `net.bin` is the same size as the relay's (7,576,624 bytes) but other bytes, now reads *different there*, where the size-only
 rule had called it the same and skipped it (the fault behind part 2's hand-replaced `net.bin`); the copy the relay holds reads
 *17 the same there, 0 different*.
+
+## 5. The pale blue disc: the Quest's ghost hands (networks-v304 to v306)
+
+The owner, seeing part 2's pictures: "i think that pale blue disc is a "hand" maybe the quest sees a ghost hand again?".
+The probe `bench/probes/inputs.js` (plan `bench/plans/ghost.json`, hello and the studio's bliss-xp) on networks-v304, job
+`20261207-031428-d73s`: the session reported two input sources, both tracked hands (`oculus-hand`, 25 joints, a gamepad of
+10 buttons, nothing pressed), every pose emulated (the head's too), all 25 joints of each hand and both grips on one point
+(0.43, 1.82, -0.43 m) with radius 0. The left hand's target ray started 0.05 m before the head, so the stories' ray tip
+(`tools/engine/e5_xr.js` `xrController`: a 6 mm sphere and a line in `0x9fe8ff`) looked 13.5 degrees wide in the left eye:
+the disc and its line in every bench picture. The right hand's ray hovered hello's globe (its dot shown). So every bench
+picture and measure before v305 had a ghost ray drawn, sometimes with a hover.
+
+v305 (`tools/bench/SPEC.md` 35) hides both controller groups while a job runs (a hand a pretend rays step drives excepted),
+counts real presses and names the inputs. The same plan on networks-v306, job `20261207-045536-57v9`: *Inputs: 2 hands
+(emulated), 0 controllers; real presses 0*; both groups hidden at each probe (`controllers shown no/no`), nothing pale blue
+in hello, and in the studio only bliss-xp's own glass (the hourglass and the screen); the pictures show no disc and no ray.
+Not shown: whether a worn headset ever reports such a ghost (outside bench mode nothing changed).
