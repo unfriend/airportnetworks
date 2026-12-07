@@ -362,35 +362,41 @@ const paneItems = r => { if (r.ctl) return [paneCtl(r)]; const it = typeof r.chi
 // a ctl row's chips: the set's control r.ctl = [scene, key], an item an option (or each of the row's own opts, [[value,
 // label]], where it offers some of them or in another order: soil's colours); the row may give, as functions of the
 // option's value, id (unstated 'ctl:<key>:<value>'), on (the value on show), sw (a swatch's colour), act (sceneCtl) and
-// attrs (the page's data-act="ctl" data-scene data-ctl data-v)
+// attrs (the page's data-act="ctl" data-scene data-ctl data-v, each value escaped: paneKey reads them back decoded)
 const paneCtl = r => {
   const [k, key] = r.ctl, c = ctlOf(k, key);
   return !c ? [] : (r.opts || c.options).map(([v, n]) => ({ id: r.id ? r.id(v) : 'ctl:' + key + ':' + v, label: n, on: r.on ? r.on(v) : ctlValue(k, c) === v, col: r.sw ? r.sw(v) : undefined,
-    act: () => (r.act ? r.act(v) : sceneCtl(k, key, v)), attrs: r.attrs ? r.attrs(v) : `data-act="ctl" data-scene="${k}" data-ctl="${key}" data-v="${v}"` }));
+    act: () => (r.act ? r.act(v) : sceneCtl(k, key, v)), attrs: r.attrs ? r.attrs(v) : `data-act="ctl" data-scene="${esc(k)}" data-ctl="${esc(key)}" data-v="${esc(v)}"` }));
 };
 //#part paneKey
-// a button's key in PANE_ACT: its data-act, data-v, data-scene and data-ctl, from its attributes as written (a) or from
-// the element clicked (its dataset, d)
-const paneKey = (a, d) => { if (!d) { d = {}; String(a).replace(/data-(act|v|scene|ctl)="([^"]*)"/g, (_, k, v) => { d[k] = v; }); } return [d.act, d.v, d.scene, d.ctl].join('|'); };
+// a button's key in PANE_ACT: its data-act, data-v, data-scene and data-ctl, from its attributes as written (a: each
+// value in double quotes, escaped as esc writes it, and read back decoded, as the page's dataset gives it) or from the
+// element clicked (its dataset, d), so an id or a value with & < > " in it finds its act too
+const paneKey = (a, d) => {
+  if (!d) { d = {}; String(a).replace(/data-(act|v|scene|ctl)="([^"]*)"/g, (_, k, v) => { d[k] = v.replace(/&(amp|lt|gt|quot|#39);/g, (m, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[e]); }); }
+  return [d.act, d.v, d.scene, d.ctl].join('|');
+};
 //#part renderPane
 // a tab's pane described once, on the page: #pane-<tab> written from its rows (a row hidden by when(), or only: 'xr', left
-// out), one after another as the stories' own templates wrote them. Each kind's HTML: sub (p.sub), head (p.grp-h; with a
-// chips or ctl row, straight before its chips), title (h3; col: its colour through inkCol), chips and ctl (div.chips of
-// chip()s: an item's attrs, else with an act data-act and data-v from its id, 'mod:3' data-act="mod" data-v="3" and 'clear'
-// data-act="clear", else disabled; its html, else its label escaped), stats (statsHtml), num (a NUM slider: its heading
-// with the value, then the range; paneInput), note (p.note), and a custom row's html() (its buttons' acts in acts:
-// { '<their attributes>': act }). Any row with live: its HTML inside <div data-live="<live>">, for the story's syncNums to
-// write again in place. What each button does goes into PANE_ACT[tab] (paneClick)
+// out), one after another as the stories' own templates wrote them. A row's kind is the first it gives of chips or ctl,
+// stats, num, sub, title, note and a custom row (html); its head, where it gives one, comes straight before whatever the
+// row is (p.grp-h; a head alone is a heading). Each kind's HTML: sub (p.sub), title (h3; col: its colour through inkCol),
+// chips and ctl (div.chips of chip()s: an item's attrs, else with an act data-act and data-v from its id, escaped, 'mod:3'
+// data-act="mod" data-v="3" and 'clear' data-act="clear", else disabled; its html, else its label escaped), stats
+// (statsHtml), num (a NUM slider: its heading with the value, then the range; paneInput), note (p.note), and a custom
+// row's html() (its buttons' acts in acts: { '<their attributes>': act }). Any row with live: its HTML inside
+// <div data-live="<live>">, for the story's syncNums to write again in place. What each button does goes into
+// PANE_ACT[tab] (paneClick)
 function renderPane(tab) {
   const pane = $('#pane-' + tab), acts = PANE_ACT[tab] = new Map(), out = [];
   if (!pane) return;
   for (const r of paneRows(tab)) {
     if (r.only === 'xr' || (r.when && !r.when())) continue;
-    const w = v => esc(paneWords(v, 'page')), hd = r.head !== undefined ? `<p class="grp-h">${w(r.head)}</p>` : '';
+    const w = v => esc(paneWords(v, 'page'));
     let h = '';
     if (r.ctl || r.chips) {
-      h = hd + paneItems(r).map(line => `<div class="chips">${line.map(it => {
-        const i = String(it.id).indexOf(':'), at = it.attrs || (!it.act ? 'disabled' : i < 0 ? `data-act="${it.id}"` : `data-act="${it.id.slice(0, i)}" data-v="${it.id.slice(i + 1)}"`);
+      h = paneItems(r).map(line => `<div class="chips">${line.map(it => {
+        const i = String(it.id).indexOf(':'), at = it.attrs || (!it.act ? 'disabled' : i < 0 ? `data-act="${esc(it.id)}"` : `data-act="${esc(it.id.slice(0, i))}" data-v="${esc(it.id.slice(i + 1))}"`);
         if (it.act) acts.set(paneKey(at), it.act);
         return chip(at, it.html !== undefined ? it.html : esc(paneWords(it.label, 'page')), it.on, it.col);
       }).join('')}</div>`).join('\n    ');
@@ -402,8 +408,8 @@ function renderPane(tab) {
     } else if (r.sub !== undefined) h = `<p class="sub">${w(r.sub)}</p>`;
     else if (r.title !== undefined) h = `<h3${r.col ? ` style="color:${inkCol(typeof r.col === 'function' ? r.col() : r.col)}"` : ''}>${w(r.title)}</h3>`;
     else if (r.note !== undefined) h = `<p class="note">${w(r.note)}</p>`;
-    else if (r.head !== undefined) h = hd;
     else if (r.html) { h = r.html(); if (r.acts) for (const a in r.acts) acts.set(paneKey(a), r.acts[a]); }
+    if (r.head !== undefined) h = `<p class="grp-h">${w(r.head)}</p>` + h;
     if (h) out.push(r.live ? `<div data-live="${r.live}">${h}</div>` : h);
   }
   pane.innerHTML = out.join('\n    ');

@@ -406,15 +406,17 @@ const PANES = {
 //#use PANE_ACT paneWords paneRows paneItems paneCtl paneKey renderPane renderPanes paneClick
 ```
 
-A tab's rows are a list, or a function giving one (soil's: its words computed once a pane). The kinds, each drawn on
-both sides:
+A tab's rows are a list, or a function giving one (soil's: its words computed once a pane). A row is of one kind: the
+first it gives of `chips` or `ctl`, `stats`, `num`, `sub`, `title`, `note` and a custom row (`html`, `draw`); a `head`
+on it comes first, whatever the kind. The kinds, each drawn on both sides:
 
-- `sub`: a sentence under the tab (`p.sub`); `head`: a small grey heading (`p.grp-h`), on its own or above a `chips` or
-  `ctl` row; `title`: a heading in a colour (`h3`, `col`); `note`: the small print at the end, in the headset only where
-  there is room (`room`, `lines`).
+- `sub`: a sentence under the tab (`p.sub`); `head`: a small grey heading (`p.grp-h`), on its own or above any other row
+  (a `chips` or `ctl` row most often); `title`: a heading in a colour (`h3`, `col`); `note`: the small print at the end,
+  in the headset only where there is room (`room`, `lines`).
 - `chips`: buttons, `{ id, label, on, col, act }` (or lines of them, `[[...], [...]]`); without an `act` a chip is a
-  label. On the page an `id` `'mod:3'` becomes `data-act="mod" data-v="3"`, an `id` without a colon `data-act="<id>"`;
-  an item's `attrs` writes its own. `ctl: [scene, key]`: a set's control as chips, wired to `sceneCtl` (a row may give
+  label. On the page an `id` `'mod:3'` becomes `data-act="mod" data-v="3"`, an `id` without a colon `data-act="<id>"`
+  (escaped, so an id made from data may hold `&`, `<` or quotes); an item's `attrs` writes its own (escape its values
+  with `esc`). `ctl: [scene, key]`: a set's control as chips, wired to `sceneCtl` (a row may give
   its own `opts`, `id`, `on`, `sw` for a swatch, `act` and `attrs`, each a function of the option's value).
 - `stats`: rows of `[name, value, more]` (a list or a function), `dl.stats` on the page; `num: key`: a slider (below).
 - A custom row, your escape for anything the kinds do not draw: `{ html: () => '...', draw: (ctx, P, x, y, W, bottom) =>
@@ -442,10 +444,21 @@ pane or a custom row's `draw`:
 - `vSlider(ctx, P, id, x, y, w, value, lo, hi, colour, set)`: a slider 48 px high; dragging it calls `set(v)` with
   `v` not rounded.
 
-The parts a row kind needs are `//#use` lines of yours, and the build does not check them (a missing one throws when the
-row is first drawn): every kind `esc`, `chip`, `head~2`, `flow`, `textBlock`; `stats` rows `statsHtml`, `stats`
-(`stats~2` with `kw`); a coloured `title` `inkCol`; `num` rows `numOf`, `numRow` and your `NUM`, `sOf`, `vOf`,
-`setNum`; `ctl` rows `ctlOf`, `ctlValue`, `sceneCtl`. The template takes those its rows use.
+The parts a row kind needs are `//#use` lines of yours, and the build does not check them: a missing one throws when the
+row is first drawn (on the page when its tab is first written, in the headset when it is first shown), so open each tab
+on both sides once (section 10). By kind, in `e4_explore.js` and in `e6_panels.js`:
+
+| Rows | `e4_explore.js` | `e6_panels.js` |
+| --- | --- | --- |
+| every pane | `PANE_ACT paneWords paneRows paneItems paneCtl paneKey renderPane renderPanes paneClick` (and `esc`, in `e1_head.js`) | `drawTabPane drawPane` (and `VC textBlock` from the file's first line) |
+| `head` | | `head~2` |
+| `chips`, `ctl` | `chip`; a `ctl` row also `ctlsOf ctlOf ctlValue sceneCtl` | `flow` |
+| `stats` | `statsHtml` | `stats` (`stats~2` with `kw`) |
+| `title` with `col` | `inkCol` (in `e3_story.js`) | |
+| `num` | `numOf paneInput`, and your `NUM`, `sOf`, `vOf`, `setNum` | `numRow vSlider` |
+| custom | what its `html()` calls | what its `draw()` calls |
+
+The template takes those its rows use.
 
 **Your own fields in `X`.** A set's `controls` come with everything wired: both panes, the room, the address and
 entering explore mode. A field of your own (hello's `a` and `b`; a count, an age) is described once and then goes
@@ -453,9 +466,10 @@ through a few places of yours:
 
 1. `XDEF` (`e4_explore.js`, before `//#use XKEYS xFirst` and `X`): `name: { first, kind, in, ok, set }`. `first` is its
    value at the start (`X` takes it through `...xFirst()`); `kind` `'int'`, `'num'`, `'str'` or `'bool'`, with
-   `'|null'` where null is allowed; `in` the values allowed or `ok(x)` a test; `set` the setter a room's value goes
-   through (unstated: the value is put into `X`). An entry `'a b'` names fields set together (`first` an array,
-   `set(a, b)`). From it come the room's state (`collabState`, `collabApply`, section 6) and the headset panel's
+   `'|null'` where null is allowed (a null passes then without `in` or `ok`); `in` the values allowed or `ok(x)` a test;
+   `set` the setter a room's value goes through (unstated: the value is put into `X`). An entry `'a b'` names fields set
+   together (`first` an array, `set(a, b)`; `kind` may be a list, one a field); its `in` and `ok` apply to each field
+   alike (`in` one list for all, `ok(x, name)` told which field by its name). From it come the room's state (`collabState`, `collabApply`, section 6) and the headset panel's
    signature (`sigMainX`, below): nothing to write there.
 2. `exploreTargets()`: the params it asks for, after the set's `explore(c)` (`tg.ring_n = X.n`).
 3. A setter that checks the value, changes `X` and redraws the panes (`renderAll()`; a slider's readout changes in
@@ -560,7 +574,11 @@ The rules:
   shape (XDEF's fields and kinds, each scene's control keys) and keeps it in `src/shape.json` (commit it; it is not part
   of the package's fingerprint, so it reaches no device). A build or `--check` whose shape differs from the record while
   `COLLAB_V` is the same fails and says *raise COLLAB_V*; with `COLLAB_V` raised, the build records the new shape. A story
-  with no `COLLAB_V` (soil) is told to add one. A story without `XDEF` is not checked.
+  with no `COLLAB_V` (soil) is told to add one. A story without `XDEF` is not checked. What the check cannot see is yours
+  to judge: a set's controls not written as a literal list (`controls: [ { key: '...' } ]`; one built by a function or a
+  spread is not read), and values (a control's options, XDEF's `in` and `ok`: an option added, dropped or renamed changes
+  which states `apply()` takes, and an older copy ignores that value). Raise `COLLAB_V` by hand there when an older copy
+  should ignore the whole state (`tools/engine/SPEC.md`, "The v rule").
 - Effects: a moment others should see happen (a ball thrown) is an effect, not state. Send it with
   `HOST.collab.effect(type, data)`; hear it in the returned object's `collab.effect(type, data, by)` (`by`: who sent
   it; `packages/robots/` does both). Effects pass and are gone; their data means the same on every device.

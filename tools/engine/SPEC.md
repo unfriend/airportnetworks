@@ -554,7 +554,7 @@ escape; every part is opt-in by `//#use` and replaced by declaring the same name
 state keeps the package rule: a story changes its state's shape only together with its own `v`*, and the build fails
 otherwise. Before it, each story wrote every pane twice by hand (98 `render*` panes and 97 `draw*Pane` twins), listed what
 they show in `sigMainX` by hand, and wrote `collabState` and `collabApply` itself (`docs/seven-questions-2026-12-06.md`,
-section 1). Moved: hello and soil (soil over qubits: its panes needed four custom rows, qubits' seven, a table, a gate
+section 1). Moved: hello and soil (soil over qubits: its panes needed three custom rows, qubits' seven, a table, a gate
 grid, two side-by-side flows and its own slider among them), and the template. No other story changed; `FORMAT` and
 `shared.js` are untouched, and each moved story's `collab.state()` JSON is the same, byte for byte.
 
@@ -565,13 +565,16 @@ follow the state: soil computes `fieldInfo()` once a pane). From it `renderPane(
 `drawPane(tab, ctx, P, x, y, W, bottom)` draws the headset's twin; `renderPanes()` does every tab PANES names, and the
 part `drawTabPane` draws `X.tab`'s. A row is drawn on both sides unless it says `only: 'page'` or `only: 'xr'`, and only
 while its `when()` (if any) is true. Its words (`sub`, `head`, `title`, `note`, a chip's `label`) are a string, a function
-giving one, or `{ page, xr }` of those.
+giving one, or `{ page, xr }` of those. A row's kind is the first it gives, in this order: `chips` or `ctl`, `stats`,
+`num`, `sub`, `title`, `note`, a custom row (`html`, `draw`); the rest of those keys are not read. Its `head`, where it
+gives one, comes first whatever the kind (the page writes it straight before the row, the headset draws it above), and
+a row of a `head` alone is a heading.
 
 | Row | Page | Headset (each number a row may give: `px`, `h`, `lh`, `lines`, `weight`, `gap`) |
 | --- | --- | --- |
 | `sub` | `<p class="sub">` | `textBlock` 23 px, line 32, muted, 400, 3 lines; gap 12 |
 | `head` alone | `<p class="grp-h">` | `head()` (22 px, muted, 34 high); gap 0 |
-| `head` with `chips` or `ctl` | `p.grp-h` straight before the chips | `head()` above the flow |
+| `head` on any other row | `p.grp-h` straight before the row's own HTML | `head()` above it, the row's own gap after |
 | `title` (`col`) | `<h3>` (its colour through `inkCol`) | `textBlock` 26 px, line 34, ink or `col`, 700, 1 line; gap 4 |
 | `chips` | one `div.chips` a line | one `flow` (px 22, h 50), the lines flowed on; gap 14 |
 | `ctl: [scene, key]` | as chips | as chips |
@@ -582,9 +585,12 @@ giving one, or `{ page, xr }` of those.
 
 - A chip item: `{ id, label, on, col, ink, icon, act, attrs, html }`. On the page its attributes are `attrs`, else, with an
   `act`, `data-act` and `data-v` from its `id` (`'mod:3'`: `data-act="mod" data-v="3"`; `'clear'`: `data-act="clear"`),
-  else `disabled`; its text is `html`, else its label escaped. In the headset it is a `flow` item (`act` its `fn`). A list
-  of lists gives lines: each its own `div.chips` on the page, one flow in the headset (hello's two people and its two
-  buttons; soil's wheat and regime).
+  else `disabled`; its text is `html`, else its label escaped. The parts escape what they write into an attribute (the
+  `id`'s parts, a `ctl` row's scene, key and value: `esc`), and `paneKey` reads attributes back decoded, as the clicked
+  button's `dataset` gives them, so an id or a value built from data (with `&`, `<`, `>` or `"` in it) finds its act; an
+  `attrs` a story writes itself is the story's to escape, each value in double quotes. In the headset it is a `flow` item
+  (`act` its `fn`; its `id` as given, nothing escaped). A list of lists gives lines: each its own `div.chips` on the page,
+  one flow in the headset (hello's two people and its two buttons; soil's wheat and regime).
 - A `ctl` row's chips are the set's control's options (or the row's own `opts: [[value, label]]`, some of them or in
   another order); the row may give, each a function of the option's value, `id` (unstated `ctl:<key>:<value>`), `on` (the
   value on show), `sw` (a swatch's colour), `act` (unstated `sceneCtl(scene, key, value)`) and `attrs` (unstated
@@ -600,9 +606,18 @@ giving one, or `{ page, xr }` of those.
   gives back true when it took the click: a story with buttons of its own writes `if (!paneClick(ev)) ...`.
   `paneInput(ev)` (the `input` listener) sets a `NUM` slider's value in place (`setNum(key, vOf(NUM[key], value), true)`).
 - The parts a row kind reads are not checked by the build (its compile is syntax only): a story takes those its rows use,
-  or the row throws when first drawn. Every kind: `esc`, `chip`, `head~2` (or `head`), `flow`, `textBlock`, `VC`; `stats`
-  rows `statsHtml` and `stats` (`stats~2` for `kw`); a `title`'s `col` `inkCol`; `num` rows `NUM`, `numOf`, `sOf`, `vOf`,
-  `setNum`, `numRow`; `ctl` rows `ctlOf`, `ctlValue`, `sceneCtl`; `paneClick`'s scene fallback `openScene`.
+  or the row throws when first drawn (on the page when its tab is first written, in the headset when it is first shown).
+  The `//#use` lines, by kind (`e1_head.js`, `e3_story.js`, `e4_explore.js`; `e6_panels.js`):
+
+  | Rows | Page | Headset |
+  | --- | --- | --- |
+  | every pane | `esc` (e1); `PANE_ACT paneWords paneRows paneItems paneCtl paneKey renderPane renderPanes paneClick` | `drawTabPane drawPane VC textBlock` |
+  | `head` | | `head~2` |
+  | `chips`, `ctl` | `chip`; a `ctl` row also `ctlsOf ctlOf ctlValue sceneCtl` (and `openScene` `setCtl`) | `flow` (which draws with `vButton`, `swatch`, `fitText` and reads the story's `FLOW_BOLD`) |
+  | `stats` | `statsHtml` | `stats` (`stats~2` where a row gives `kw`) |
+  | `title` with `col` | `inkCol` (e3) | |
+  | `num` | `numOf paneInput`, and the story's `NUM`, `sOf`, `vOf`, `setNum` | `numRow vSlider` |
+  | custom | what its `html()` calls | what its `draw()` calls |
 
 ### XDEF
 
@@ -610,9 +625,10 @@ giving one, or `{ page, xr }` of those.
 shared field of `X` beyond the tab, the scene and the sets' controls (those come as before), once. An entry `'a b'`
 names fields set together (hello's two people: `first` an array, `set(a, b)`). `kind`: `'int'`, `'num'` (finite),
 `'str'` or `'bool'`, with `'|null'` where null is allowed (null then needs neither `in` nor `ok`); an entry of several
-fields may give a list, one a field. `in`: the values allowed; `ok(x, name)`: a test; `set(...values)`: the setter that
-applies a room's value (with `ui` false: it changes its field and redraws, nothing more), unstated: each value put into
-`X`. Per-device fields (`t0`, `turn`, `pickT`, the camera) are never in it. `const XDEF = {}` is a state of the tab,
+fields may give a list, one a field. `in`: the values allowed; `ok(x, name)`: a test; in an entry of several fields both
+apply to each field alike (`in` is one list for all of them, never a list a field as `kind` may be; `ok` gets the field's
+name as its second argument to tell them apart). `set(...values)`: the setter that applies a room's value (with `ui`
+false: it changes its field and redraws, nothing more), unstated: each value put into `X`. Per-device fields (`t0`, `turn`, `pickT`, the camera) are never in it. `const XDEF = {}` is a state of the tab,
 the scene and the controls alone (the template's).
 
 - `X = { tab: ..., scene: ..., ctl: ..., ...xFirst(), ... }`: `xFirst()` gives the first values in XDEF's order, so `X`'s
@@ -626,7 +642,9 @@ the scene and the controls alone (the template's).
   `in`, then `ok`) and one differs from `X`, through its setter, in XDEF's order; a field missing, bad or unknown is never
   read; then `renderAll()`. It never publishes. soil's own applied the threshold before the picks; the parts take XDEF's
   (the state's) order. Each setter changes its own field only, so the state after is the same; only sound effects asked in
-  one apply start in another order, at the same moment.
+  one apply start in another order, at the same moment. soil's own also compared the threshold as its slider rounds it
+  (`Math.round(rho * 100) / 100`); `xApply` compares the value as it arrives, so an unrounded `0.655` against `0.66` calls
+  `setRho`, which rounds it and returns at once: the same outcome (and soil sends only rounded values).
 - `sigMainX()` (`e6_panels.js`): `'x'`, `audioLabel()`, `xrSig()`, the tab, the scene, `JSON.stringify(X.ctl)`, each XDEF
   field, then the terms of the story's `sigMainXS()` (a function declaration giving an array: soil's `[XR.on]`), joined by
   `|`: the same string as hello's and soil's own, so a field added to XDEF reaches the signature by itself and the
@@ -648,6 +666,16 @@ skip the check. `NEEDS_DECL`: a story whose `main.js` names `XKEYS`, `xFirst`, `
 `sigMainX` must declare `XDEF`, and one that names `paneRows`, `renderPane`, `renderPanes`, `drawPane` or `drawTabPane`
 must declare `PANES`, or its build fails saying so. A new story's first build writes its record; from then on a change
 of shape needs a new `COLLAB_V`, also while it is hidden.
+
+What the check cannot see, so the author raises `COLLAB_V` by hand where it matters:
+
+- A set's controls it cannot read. It reads a literal list only, `controls: [ { key: '...' }, ... ]` or `const controls =
+  [ ... ]` in the set's `SETS.<name> = ` text; a list built by a function, a spread or a variable from elsewhere gives a
+  short or empty record, so a control added there changes the state's `ctl` without failing the build.
+- Values. Only the fields' names and kinds and the controls' keys are recorded, not a control's option values nor XDEF's
+  `in` lists and `ok` tests: an option added, dropped or renamed changes which states `apply()` takes without failing the
+  build (an older copy then ignores that one value, not the whole state, as it would with another `v`).
+- What a story's own code puts into the state (its own `collabState`, where it keeps one beside XDEF).
 
 ### The parts
 

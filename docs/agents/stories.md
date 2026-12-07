@@ -12,22 +12,22 @@
 - 601: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
 - 631: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
 - 679: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 743: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.8 KB)
-- 820: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
-- 923: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 1009: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1092: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1160: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1210: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1264: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
-- 1338: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1392: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1419: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1492: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
-- 1532: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1583: A free head (v280 to v282) (3.8 KB)
-- 1620: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.1 KB)
-- 1856: From CLAUDE.md (6.4 KB)
+- 743: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
+- 822: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
+- 925: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 1011: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1094: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1162: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1212: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1266: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
+- 1340: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1394: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1421: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1494: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
+- 1534: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1585: A free head (v280 to v282) (3.8 KB)
+- 1622: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.1 KB)
+- 1858: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -807,7 +807,9 @@ engine parts adapted from the tissue topology story's (with the hop from Vienna 
   Scenes (Soil, Globe, Field, Microbes). Since step 13 (v309) the four tabs are described once (`PANES` in
   `engine/e4_explore.js`; three custom rows: the group picked and the kind picked, each with its None button, and the
   guilds' shares) and the state too (`XDEF`: `mod`, `rho`, `shuf`, `kind`, `plot`; no `COLLAB_V`, so no `v` in the state,
-  as before; `src/shape.json`); its Scenes tab stays the shared `renderScenes`/`drawScenesPane` (its own `drawTabPane`
+  as before; `src/shape.json`; a room's state is now applied in that order, where soil's own took the threshold first,
+  and its threshold compared as it arrives, not rounded first: each setter changes only its own field and `setRho`
+  rounds, so the state after is the same and only the order of sound effects within one apply differs); its Scenes tab stays the shared `renderScenes`/`drawScenesPane` (its own `drawTabPane`
   picks), the network's numbers follow the threshold slider in place (`live: 'network'`, `syncNums`), and `sigMainXS()`
   adds `XR.on`.
 - To rebuild the data (only with the authors' files, which are not in the repository):

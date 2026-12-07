@@ -11,12 +11,12 @@
 - 231: The rules a package keeps (0.4 KB)
 - 238: The app's own stories as packages (v185) (3.8 KB)
 - 275: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.2 KB)
-- 354: Writing one (12.8 KB)
-  - 365: The template (`tools/packages/template/`) (3.6 KB)
-  - 403: The example (`packages/hello/`) (2.5 KB)
-  - 432: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 455: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 484: Checking one (`tools/packages/check.mjs`) (0.5 KB)
+- 354: Writing one (13.6 KB)
+  - 365: The template (`tools/packages/template/`) (3.9 KB)
+  - 407: The example (`packages/hello/`) (2.9 KB)
+  - 439: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 462: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 491: Checking one (`tools/packages/check.mjs`) (0.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -382,10 +382,14 @@ packages/<key>/src/build.mjs` (its `README.md` says each step). It holds:
   template's own files (`docs/agents/stories.md`, "Shared engine parts"): `KEY`, `pkgUrl(file)` (`HOST.pkgUrl(KEY,
   file)`) and `pkgMeta()` (the index's entry) in `e1_head.js`; `SET_ORDER`, `STRIP_FIT` and the shared `FRAME` in
   `e2_scene.js`; `CH`, `NARRATION_SYNC` (no recording: the story's own clock, `[[0, 0], [end, end]]`), `FIT` (none),
-  `NARROW`, `MORPH` and `buildStory` in `e3_story.js`; one tab (`scenes`: each set's controls as chips), `X`, `STEP`,
-  `CAM_ALIAS`, `exploreTargets`, `ctlSound`, the shared state `{ v: 1, tab, scene, ctl }` (`COLLAB_V`, which `collabApply`
-  checks), `buildExplore`, `renderScenes` and the picking hooks (nothing to pick) in `e4_explore.js`; `XR_HERE = KEY`,
-  `XR_TITLE` (story.json's title), `sigMainS`, `sigMainX`, `drawTabPane` and `drawScenesPane` in `e6_panels.js`; `APP`
+  `NARROW`, `MORPH` and `buildStory` in `e3_story.js`; one tab (`scenes`: the scenes when there are several, the scene's
+  words and each of its controls as chips), described once in `PANES` (since step 13: the parts `renderPane` and
+  `renderPanes` write the page's pane, `paneClick` wires its buttons), `XDEF = {}` (no shared field of its own yet;
+  `X` takes `...xFirst()`), `X`, `STEP`, `CAM_ALIAS`, `exploreTargets`, `ctlSound`, `COLLAB_V` 1 with the parts
+  `collabState` and `collabApply` (the shared state `{ v: 1, tab, scene, ctl }`, made from `XDEF`; `collabApply` checks
+  `v`), `buildExplore` and the picking hooks (nothing to pick) in `e4_explore.js`; `XR_HERE = KEY`, `XR_TITLE`
+  (story.json's title), `sigMainS` and the parts `sigMainX`, `drawTabPane` and `drawPane` (the headset's pane from the
+  same `PANES`) in `e6_panels.js`; `APP`
   (entering explore mode from the story's moment, as qubits does), `frameLife` and the others off, `initEnd` (a link's
   `&explore&scene=&<control>=&tab=&now`) and the returned contract in `e7_app.js`. `e5_xr.js` is all shared parts.
   Since slice P1-3 (6 December 2026) the build reads each engine file through `tools/engine/groups.mjs`: a `//#use @xr`
@@ -403,7 +407,7 @@ Built as it is (`story.json` with the key `tmpl`), the template loads, plays and
 ### The example (`packages/hello/`)
 
 *Six handshakes* (kick *Small worlds*, `list: "experiments"` since v188 (was `"hidden"`), `needs` the shell release in `index.html`'s `HOST.shell.n`
-when it was made, 166): 60 people on a ring, each knowing their four nearest; a few links rewired at random (seeded)
+whose `engine.js` has every part it takes, 309 since step 13; 166 when it was made): 60 people on a ring, each knowing their four nearest; a few links rewired at random (seeded)
 make everyone close while the ring still looks local (Watts and Strogatz, Nature 1998). About a minute and a half in
 four chapters (*Ring*, *Far*, *Shortcuts*, *Small world*), captions only, then explore mode with one tab (*Network*).
 `src/` is the template with:
@@ -424,7 +428,10 @@ four chapters (*Ring*, *Far*, *Shortcuts*, *Small world*), captions only, then e
 - The story's numbers (`FACTS`: none, a few shortcuts at `p = 0.05`, all) and explore mode's are computed from `HELLO`
   as the page runs ("in this example"). Explore mode: the rewiring chips, two people picked on the ring (click, or point
   and press in a headset: the first is A, the next B, a third starts again; *Across the ring*, *Clear*), the numbers,
-  the view; its headset twin is `drawNetworkPane`. Shared state `{ v: 1, tab, scene, ctl, a, b }`. Its address:
+  the view. Since step 13 the tab is described once, `PANES.network` (seven rows; the page's and the headset's words
+  differ in two), from which the parts `renderPane` and `drawPane` draw both twins (its own `renderNetwork` and
+  `drawNetworkPane` are gone), and its state once, `XDEF` (`'a b'`, set through `setPair`): `{ v: 1, tab, scene, ctl, a,
+  b }` from the parts `collabState` and `collabApply`, its shape recorded in `src/shape.json`. Its address:
   `#hello&explore&rw=0.1&a=1&b=31&view=top`.
 - `icon.png`: the ring from above with two shortcuts and the chain, rendered headless (the page's canvas only, 256 px,
   about 40 KB).

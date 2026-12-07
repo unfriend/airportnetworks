@@ -349,6 +349,8 @@ export function compiles(full) {
 // of story.json (whose fingerprint and index entry the record would change; the scan leaves src/ out). A build (write or
 // --check) refuses a shape that differs from the record while v is the recorded one, so neither passes until COLLAB_V is
 // raised; the build then writes the new record, which --check wants current. A story with no XDEF is not checked.
+// What it cannot see (the SPEC's list; the author raises COLLAB_V by hand there): controls not written as a literal list
+// in a set's text (setControls), a control's option values and XDEF's in and ok (keys and kinds only are recorded)
 export const KINDS = /^(int|num|str|bool)(\|null)?$/;
 export const SHAPE_FILE = 'shape.json';
 const isP = (x, v) => !!x && x.t === 'p' && x.v === v;
@@ -373,7 +375,7 @@ function keysAt(T, depth) {
   return out;
 }
 // each set's controls' keys in the sets' text: { <set>: [key ...] } (a set's controls: a list written [ { key: '...' } ],
-// named controls: or controls =)
+// named controls: or controls =; one built by a function, a spread or a name from elsewhere is not read: a short record)
 export function setControls(sets) {
   const out = {};
   for (const chunk of sets.split(/^(?=SETS\.[\w$]+ = )/m)) {

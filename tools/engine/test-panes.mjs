@@ -8,7 +8,8 @@
 //   notes only on one side, a row hidden by when(), a custom row, a head alone, words given by a function, a tab whose rows
 //   are a function); paneClick on each button written (its act, the ctl and scene fallbacks, a click it does not take);
 //   paneInput; a chip's id as its data-act and data-v, a chip's words for each side and its own html, a ctl row's own
-//   opts, live, a custom row's acts;
+//   opts, live, a custom row's acts; a head above any row kind (stats, sub, a custom row) on both sides; ids and values
+//   with & < > " escaped on the page and their acts found from the decoded dataset;
 // - PANES in the headset: drawPane's calls and clickable regions the same as a twin written by hand with the same drawing
 //   parts (as hello's drawNetworkPane was), at two heights of the panel (the note's room and the flow's bottom); each
 //   region pressed does its act; drawTabPane draws X.tab's pane;
@@ -222,6 +223,58 @@ const PANES = { x: [
   S.CALLS.length = 0;
   for (const r of PA.regions) r.fn();
   eq(S.CALLS.join('; '), 'mod 3; mod prev; z; setCtl ring view low', 'each region pressed: the same act as its button on the page');
+}
+
+// ---- a head on any row kind (above a stats row, a sub, a custom row, a page-only custom row: on both sides alike), and
+// ids and values with & < > " in them (written escaped on the page, each found again from the clicked button's dataset,
+// which the page gives decoded)
+{
+  const REST4 = `const X = { tab: 'h', scene: 'odd', ctl: {}, ...xFirst() };
+const NUM = {}, sOf = (o, v) => v, vOf = (o, s) => s;
+function setNum() {}
+GL.sets.odd = { controls: [{ key: 'k&"', options: [['a<b', 'Less'], ['x"y', 'Quoted']] }] };
+const PANES = { h: [
+  { head: 'Numbers', stats: [['Links', '7']], gap: 3 },
+  { head: 'Said', sub: 'A sentence.' },
+  { head: 'Own', html: () => '<p class="own">own</p>', draw: (ctx, P, x, y) => { ctx.fillText('own', x, y); return 20; } },
+  { head: 'Own on the page', html: () => '<p class="own">page</p>' },
+  { chips: [{ id: 'p&q:<1>', label: 'Odd', act: () => CALLS.push('odd') }] },
+  { ctl: ['odd', 'k&"'], act: v => CALLS.push('own ' + v) },
+] };`;
+  const TWIN4 = `function twin(ctx, P, x, y, W, bottom) {
+  y += head(ctx, x, y, 'Numbers'); y += stats(ctx, x, y, W, [['Links', '7']]) + 3;
+  y += head(ctx, x, y, 'Said'); y += textBlock(ctx, 'A sentence.', x, y, W, 23, 32, VC.muted, 400, 3) + 12;
+  y += head(ctx, x, y, 'Own'); ctx.fillText('own', x, y); y += 20;
+  y += head(ctx, x, y, 'Own on the page');
+  y += flow(ctx, P, [{ id: 'p&q:<1>', label: 'Odd', fn: () => CALLS.push('odd') }], x, y, W, bottom, { px: 22, h: 50 }) + 14;
+  y += flow(ctx, P, [['a<b', 'Less'], ['x"y', 'Quoted']].map(([v, n]) => ({ id: 'ctl:k&":' + v, label: n, on: v === 'a<b', fn: () => CALLS.push('own ' + v) })), x, y, W, bottom, { px: 22, h: 50 }) + 14;
+}`;
+  const S = story(XDEF, REST4, TWIN4), on = ' aria-pressed="true" style="background:var(--cyan);color:var(--panel-solid)"', off = ' aria-pressed="false"';
+  S.PAGE['#pane-h'] = { innerHTML: '' };
+  S.renderPanes();
+  eq(S.PAGE['#pane-h'].innerHTML, [
+    '<p class="grp-h">Numbers</p><dl class="stats"><dt>Links</dt><dd>7</dd></dl>',
+    '<p class="grp-h">Said</p><p class="sub">A sentence.</p>',
+    '<p class="grp-h">Own</p><p class="own">own</p>',
+    '<p class="grp-h">Own on the page</p><p class="own">page</p>',
+    `<div class="chips"><button type="button" data-act="p&amp;q" data-v="&lt;1&gt;"${off}>Odd</button></div>`,
+    `<div class="chips"><button type="button" data-act="ctl" data-scene="odd" data-ctl="k&amp;&quot;" data-v="a&lt;b"${on}>Less</button><button type="button" data-act="ctl" data-scene="odd" data-ctl="k&amp;&quot;" data-v="x&quot;y"${off}>Quoted</button></div>`,
+  ].join('\n    '), 'a head on a stats row, a sub and a custom row written straight before it (the row itself still written); ids and values escaped in their attributes');
+  const press = d => {
+    const pane = { id: 'pane-h' }, b = { dataset: d, closest: q => (q === '[data-act]' ? b : q === '.pane' ? pane : null) };
+    S.CALLS.length = 0;
+    return (S.paneClick({ target: b }) ? '+' : '-') + S.CALLS.join('; ');
+  };
+  eq([{ act: 'p&q', v: '<1>' }, { act: 'ctl', scene: 'odd', ctl: 'k&"', v: 'a<b' }, { act: 'ctl', scene: 'odd', ctl: 'k&"', v: 'x"y' }].map(press).join(' | '),
+    '+odd | +own a<b | +own x"y', 'each clicked (its dataset decoded, as the page gives it): its own act found by the decoded id and values');
+  const a = recCtx(), b = recCtx(), PA = { regions: [] }, PB = { regions: [] };
+  S.drawPane('h', a, PA, 40, 100, 600, 1400);
+  S.twin(b, PB, 40, 100, 600, 1400);
+  eq(a.log.join('\n'), b.log.join('\n'), `in the headset a head drawn above a stats row, a sub and a custom row (and above a custom row with no draw), as a twin by hand (${a.log.length} calls)`);
+  eq(regs(PA), regs(PB), 'the same regions, ids as given (no escaping in the headset)');
+  S.CALLS.length = 0;
+  for (const r of PA.regions) r.fn();
+  eq(S.CALLS.join('; '), 'odd; own a<b; own x"y', 'each region pressed: the same act as its button on the page');
 }
 
 // ---- PANES in the headset: drawPane against the twin by hand
