@@ -2,91 +2,91 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 94: The studio is built the same way (9.6 KB)
-- 146: Scenes, models and converting (43.3 KB)
+- 146: Scenes, models and converting (44.4 KB)
   - 148: What it is (1.0 KB)
   - 159: Scenes (1.8 KB)
   - 178: Models (3.3 KB)
   - 204: GLB first (2.1 KB)
   - 225: Textures: found, added, converted (7.2 KB)
-  - 267: The upload page (5.1 KB)
-  - 315: Compressed textures (KTX2) (10.6 KB)
-  - 412: Pushing a folder (0.8 KB)
-  - 422: Fewer triangles and Change texture (6.7 KB)
-  - 472: The viewer (1.8 KB)
-  - 490: Pictures in the Add pane (3.0 KB)
-- 519: The layout and trigger cubes (15.2 KB)
-  - 521: `layout.json` (4.7 KB)
-  - 569: Trigger cubes (1.7 KB)
-  - 585: Cubes for everyone (2.1 KB)
-  - 606: Moved by anyone (1.1 KB)
-  - 618: Cubes with a key (0.9 KB)
-  - 629: Cubes that switch cubes (4.7 KB)
-- 672: Screens, paintings and the room scan (17.0 KB)
-  - 674: Screens: video and audio players (6.3 KB)
-  - 720: Link cards (4.2 KB)
-  - 760: Paintings: drawing in the air (4.3 KB)
-  - 794: The room scan (2.2 KB)
-- 821: Showing by kind of session, and cubes that change and start things (13.3 KB)
-  - 823: AR or VR only (1.2 KB)
-  - 837: Trigger cubes that change textures (4.0 KB)
-  - 874: Trigger cubes that start things (8.0 KB)
-- 946: Sounds (6.5 KB)
-  - 948: Sounds (1.8 KB)
-  - 967: Sounds that follow a model (4.7 KB)
-- 1002: Cut-outs, groups, faces, tint and the colour picker (16.3 KB)
-  - 1004: Cut-outs (7.7 KB)
-  - 1060: Groups (4.7 KB)
-  - 1098: Faces (0.9 KB)
-  - 1108: Tint and brightness (1.4 KB)
-  - 1123: The colour picker (1.6 KB)
-- 1130: Sequences, pressing, sends to the output page, streams (12.1 KB)
-  - 1132: Sequences (3.7 KB)
-  - 1147: Press and hover (2.2 KB)
-  - 1156: Sends to the output page (MIDI and OSC) (2.5 KB)
-  - 1163: The dub techno demo (0.9 KB)
-  - 1174: Streams, trails and loops on the beat (2.7 KB)
-- 1198: Networks (17.1 KB)
-  - 1200: Networks (Small World): the contract (17.1 KB)
-- 1357: Data networks (12.3 KB)
-  - 1359: Data networks (slice N2): the item (12.3 KB)
-- 1474: Shapes, locks, goggles and behaviours (17.3 KB)
-  - 1476: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
-  - 1533: VR goggles (2.3 KB)
-  - 1554: Behaviours (5.0 KB)
-  - 1597: Things on walls (3.7 KB)
-- 1630: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 1632: Motions (3.7 KB)
-  - 1667: Recorded paths (13.7 KB)
-  - 1785: The ghost, Pause and placing what moves (5.4 KB)
-  - 1834: A model's timeline (4.0 KB)
-  - 1872: As it moves: clip by distance (3.8 KB)
-- 1904: Editing, performance and saving (76.8 KB)
-  - 1906: Nothing see-through while editing (3.1 KB)
-  - 1936: Performance (4.6 KB)
-  - 1978: Editing without the cost (2.7 KB)
-  - 2004: Frame time while editing (v242) (48.8 KB)
-  - 2464: Editing (11.2 KB)
-  - 2564: The panes (5.3 KB)
-  - 2613: Saving (1.1 KB)
-- 2626: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2628: Example scenes (4.2 KB)
-  - 2666: Placement in a headset (3.0 KB)
-  - 2695: Shared rooms (0.7 KB)
-  - 2705: Trackers (0.5 KB)
-  - 2713: The Bliss XP room (example scene) (3.8 KB)
-  - 2746: The studio tour (example scene) (2.2 KB)
-  - 2769: Game screens (0.9 KB)
-  - 2780: The tracker guide (example scene) (2.9 KB)
-  - 2807: Untested on a headset (2.2 KB)
-- 2829: Live sound (v162) (0.9 KB)
-- 2840: Props on trackers and a character worn with them (6.5 KB)
-  - 2842: The trackers here (0.5 KB)
-  - 2849: Props (0.9 KB)
-  - 2860: A character worn with trackers (3.0 KB)
-  - 2889: Takes (0.6 KB)
-  - 2898: Mirror the visitor (1.5 KB)
-- 2915: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2971: From CLAUDE.md (1.9 KB)
+  - 267: The upload page (6.1 KB)
+  - 325: Compressed textures (KTX2) (10.6 KB)
+  - 422: Pushing a folder (0.8 KB)
+  - 432: Fewer triangles and Change texture (6.7 KB)
+  - 482: The viewer (1.8 KB)
+  - 500: Pictures in the Add pane (3.0 KB)
+- 529: The layout and trigger cubes (15.2 KB)
+  - 531: `layout.json` (4.7 KB)
+  - 579: Trigger cubes (1.7 KB)
+  - 595: Cubes for everyone (2.1 KB)
+  - 616: Moved by anyone (1.1 KB)
+  - 628: Cubes with a key (0.9 KB)
+  - 639: Cubes that switch cubes (4.7 KB)
+- 682: Screens, paintings and the room scan (17.0 KB)
+  - 684: Screens: video and audio players (6.3 KB)
+  - 730: Link cards (4.2 KB)
+  - 770: Paintings: drawing in the air (4.3 KB)
+  - 804: The room scan (2.2 KB)
+- 831: Showing by kind of session, and cubes that change and start things (13.3 KB)
+  - 833: AR or VR only (1.2 KB)
+  - 847: Trigger cubes that change textures (4.0 KB)
+  - 884: Trigger cubes that start things (8.0 KB)
+- 956: Sounds (6.5 KB)
+  - 958: Sounds (1.8 KB)
+  - 977: Sounds that follow a model (4.7 KB)
+- 1012: Cut-outs, groups, faces, tint and the colour picker (16.3 KB)
+  - 1014: Cut-outs (7.7 KB)
+  - 1070: Groups (4.7 KB)
+  - 1108: Faces (0.9 KB)
+  - 1118: Tint and brightness (1.4 KB)
+  - 1133: The colour picker (1.6 KB)
+- 1140: Sequences, pressing, sends to the output page, streams (12.1 KB)
+  - 1142: Sequences (3.7 KB)
+  - 1157: Press and hover (2.2 KB)
+  - 1166: Sends to the output page (MIDI and OSC) (2.5 KB)
+  - 1173: The dub techno demo (0.9 KB)
+  - 1184: Streams, trails and loops on the beat (2.7 KB)
+- 1208: Networks (17.1 KB)
+  - 1210: Networks (Small World): the contract (17.1 KB)
+- 1367: Data networks (12.3 KB)
+  - 1369: Data networks (slice N2): the item (12.3 KB)
+- 1484: Shapes, locks, goggles and behaviours (17.3 KB)
+  - 1486: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
+  - 1543: VR goggles (2.3 KB)
+  - 1564: Behaviours (5.0 KB)
+  - 1607: Things on walls (3.7 KB)
+- 1640: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 1642: Motions (3.7 KB)
+  - 1677: Recorded paths (13.7 KB)
+  - 1795: The ghost, Pause and placing what moves (5.4 KB)
+  - 1844: A model's timeline (4.0 KB)
+  - 1882: As it moves: clip by distance (3.8 KB)
+- 1914: Editing, performance and saving (76.8 KB)
+  - 1916: Nothing see-through while editing (3.1 KB)
+  - 1946: Performance (4.6 KB)
+  - 1988: Editing without the cost (2.7 KB)
+  - 2014: Frame time while editing (v242) (48.8 KB)
+  - 2474: Editing (11.2 KB)
+  - 2574: The panes (5.3 KB)
+  - 2623: Saving (1.1 KB)
+- 2636: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2638: Example scenes (4.2 KB)
+  - 2676: Placement in a headset (3.0 KB)
+  - 2705: Shared rooms (0.7 KB)
+  - 2715: Trackers (0.5 KB)
+  - 2723: The Bliss XP room (example scene) (3.8 KB)
+  - 2756: The studio tour (example scene) (2.2 KB)
+  - 2779: Game screens (0.9 KB)
+  - 2790: The tracker guide (example scene) (2.9 KB)
+  - 2817: Untested on a headset (2.2 KB)
+- 2839: Live sound (v162) (0.9 KB)
+- 2850: Props on trackers and a character worn with them (6.5 KB)
+  - 2852: The trackers here (0.5 KB)
+  - 2859: Props (0.9 KB)
+  - 2870: A character worn with trackers (3.0 KB)
+  - 2899: Takes (0.6 KB)
+  - 2908: Mirror the visitor (1.5 KB)
+- 2925: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2981: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -292,24 +292,34 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
     - A kind an upload may put only under `originals/` (an OBJ, an MTL) goes there with what it brings (`originals/crates/crate.obj`, `originals/crates/crate.mtl`): the paths stay relative to each other.
 - **A dataset** (slice N3, December 2026; `tools/nets/SPEC.md`, "The conversion (slice N3)"). A dropped folder holding
   `nodes.tsv` (each `nodes.tsv`'s folder, the outermost of several; every file under it, past the 2,000 the rest of a drop
-  keeps: a folder walk reads up to 120,000 files, `UP_WALK`) or a dropped ZIP that holds one is one row of kind `dnet`,
+  keeps: a folder walk reads up to 120,000 files, `UP_WALK`, and says how many it did not read; a `nodes.tsv` loose at a
+  drop's top takes only its tables and the pictures it names, the other files planned as ever) or a dropped ZIP that holds
+  one is one row of kind `dnet` (a ZIP that holds a `nodes.tsv` but no set this can convert is kept as it is, its row saying
+  why; other `nodes.tsv` beside the one converted are said on the row),
   *Data network*: *Data network <name>: N nodes, M links, P pictures*, what it makes (the pack, laid out here when it has no
   `x y z`; K picture pages and their thumbnails' size; about B bundles; about X MB; into `data/<name>/`) and what it
   skips in words (links naming an unknown id, node rows repeating an id, rows past the limits, pictures not found, the
   first four named with why; after converting, pictures that could not be read, likewise), the plan from
   `dnConv().inspectDataset` (`engine/netconv.js`). *Convert and upload* converts it in the page's workers (the layout, the
-  pictures, the pages) with progress on the row (four times a second at most) and a *Cancel* (the conversion stops at its
-  next picture; what went up is said, and nothing reads it since the pack never went) and puts each file into the
+  pictures, the pages) with progress on the row (four times a second at most) and a *Cancel* (the conversion stops within
+  200 ms and the upload under way is aborted; the row says what the scene holds now: a new set's files read by nothing,
+  since its pack never went, or a set converted again as it was, or its new tables with a pack without pictures) and puts
+  each file into the
   scene as it is made: the set into `data/<name>/` (`net.bin`, `pages/page-NN.bin`, `big/big-NN.bin`), its tables into
   `originals/data/<name>/` (the relay takes tables only there), each replacing a file of that name whatever *Replace*
   says (converting the same name again replaces its set; pages or bundles past the new counts stay, unread), the pack
-  last, so no data network reads the set before its files are up. A file that fails says which and why, and stops it.
+  last, so no data network reads the set before its files are up; converted again, the pack without pictures goes first
+  too (right after the tables), so the old pack is never read with new pages or bundles. An upload lost to the connection
+  or a gateway (502, 503, 504) is sent again up to four times; a file that still fails says which and why, and stops it.
   Then the Add list's *Data networks* offers `data/<name>` and the row's *Place it* opens the scene if needed, turns
   editing on and puts the network 1.5 m in front (`addDnet`; one already reading that folder is selected instead, and
-  reads the new files by itself). Checked before anything is made: the scene's files (2,000 a relay keeps) and the
-  relay's `--max-upload` (bundles are kept under it). Without a relay that takes uploads, *Convert* offers `<name>.zip`
-  holding the same files at the same paths (`data/`, `originals/data/`), to unpack into a scene's folder. A headset, or a
-  browser without workers, `OffscreenCanvas` and WebAssembly, says *Convert on a laptop* on the row. Two datasets of one
+  reads the new files by itself). Checked before anything is made: the scene's files (2,000 a relay keeps, counting the
+  pages or bundles a set there already would leave) and the relay's `--max-upload` (bundles are kept under it; the tables
+  and the pack, about, said before converting). Without a relay that takes uploads, *Convert* offers `<name>.zip`
+  holding the same files at the same paths (`data/`, `originals/data/`), to unpack into a scene's folder (over 2 GB, the row
+  says some browsers will not download it). A headset (which never reads the tables), a phone or tablet, or a browser
+  without workers, `OffscreenCanvas` and WebAssembly, says *Convert on a laptop* on the row; elsewhere the row says to keep
+  the tab open and in front, and that Chrome and Edge on a laptop are what it is tested in. Two datasets of one
   name in one drop: the second goes to `data/<name> 2/`.
 
 ### Compressed textures (KTX2)

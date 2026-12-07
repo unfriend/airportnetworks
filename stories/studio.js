@@ -6816,12 +6816,13 @@ function makeNETC(NETK, hooks) {
   const base = () => { const b = typeof H.basis === 'function' ? H.basis() : H.basis || ''; return b && !b.endsWith('/') ? b + '/' : b; };
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const NONE = 0xffffffff;
-  const LAYOUT_MAX = 50000, BIG_PX = 512, BIG_Q = 0.85, BIG_TYPE = 'image/jpeg', BG = 24, PIC_MAX = 64 * 1048576;
+  const LAYOUT_MAX = 50000, BIG_PX = 512, BIG_Q = 0.85, BIG_TYPE = 'image/jpeg', BG = 24, PIC_MAX = 64 * 1048576, PIC_PX = 100e6, PIC_WAIT = 120000;
   const ENC = { quality: 128, effort: 1, filter: 0 }, ENC_MAX = 12582912;
   const TABLES = ['nodes.tsv', 'edges.tsv', 'config.json', 'data_description.txt'];
   const pad = i => String(i).padStart(2, '0');
   const u8 = b => (b instanceof Uint8Array ? b : ArrayBuffer.isView(b) ? new Uint8Array(b.buffer, b.byteOffset, b.byteLength) : new Uint8Array(b));
   const gb = v => Number(v).toLocaleString('en-GB');
+  const tick = () => new Promise(r => setTimeout(r, 0));
   function etc1s(M, rgba, w, h, q) {
     const enc = new M.BasisEncoder();
     try {
@@ -7058,18 +7059,24 @@ function makeNETC(NETK, hooks) {
   }
   const layout = layoutKit();
   const f32 = v => { const f = Math.fround(v); if (f === 0) return Object.is(f, -0) ? '-0' : '0'; for (let p = 1; p < 10; p++) { const s = +f.toPrecision(p); if (Math.fround(s) === f) return String(s); } return String(f); };
-  function addLayout(text, pos) {
+  function addLayout(text, pos, drop) {
     const t = String(text), out = [];
-    let i = 0, row = -1;
+    let i = 0, row = -1, keep = null, head = 0;
     while (i < t.length) {
       let j = t.indexOf('\n', i); if (j < 0) j = t.length;
       const cr = t.charCodeAt(j - 1) === 13, line = cr ? t.slice(i, j - 1) : t.slice(i, j);
       i = j + 1;
       if (!line.trim()) continue;
-      if (row < 0) out.push(line.replace(/^﻿/, '') + '\tx\ty\tz');
-      else {
-        const head = out[0].split('\t').length - 3, have = line.split('\t').length;
-        out.push(line + '\t'.repeat(Math.max(0, head - have)) + '\t' + f32(pos[3 * row]) + '\t' + f32(pos[3 * row + 1]) + '\t' + f32(pos[3 * row + 2]));
+      if (row < 0) {
+        const hd = line.replace(/^\uFEFF/, '').split('\t');
+        if (drop && drop.length) keep = hd.map((h, k) => (drop.includes(h.trim()) ? -1 : k)).filter(k => k >= 0);
+        const hh = keep ? keep.map(k => hd[k]) : hd;
+        head = hh.length;
+        out.push(hh.join('\t') + '\tx\ty\tz');
+      } else {
+        let cells = line, have;
+        if (keep) { const c = line.split('\t'); cells = keep.map(k => (c[k] === undefined ? '' : c[k])).join('\t'); have = head; } else have = line.split('\t').length;
+        out.push(cells + '\t'.repeat(Math.max(0, head - have)) + '\t' + f32(pos[3 * row]) + '\t' + f32(pos[3 * row + 1]) + '\t' + f32(pos[3 * row + 2]));
       }
       row++;
     }
@@ -7101,7 +7108,7 @@ function makeNETC(NETK, hooks) {
     let p = 0;
     for (let k = 0; k < count; k++) {
       if (p + 46 > C.length || cv.getUint32(p, true) !== 0x02014b50) throw new Error('a ZIP whose directory is damaged');
-      const method = cv.getUint16(p + 10, true), nl = cv.getUint16(p + 28, true), xl = cv.getUint16(p + 30, true), cl = cv.getUint16(p + 32, true);
+      const flags = cv.getUint16(p + 8, true), method = cv.getUint16(p + 10, true), nl = cv.getUint16(p + 28, true), xl = cv.getUint16(p + 30, true), cl = cv.getUint16(p + 32, true);
       let csize = cv.getUint32(p + 20, true), usize = cv.getUint32(p + 24, true), at = cv.getUint32(p + 42, true);
       const name = dec.decode(C.subarray(p + 46, p + 46 + nl));
       for (let x = p + 46 + nl, xe = x + xl; x + 4 <= xe;) {
@@ -7111,7 +7118,7 @@ function makeNETC(NETK, hooks) {
       }
       p += 46 + nl + xl + cl;
       if (name.endsWith('/')) continue;
-      out.push({ path: name, size: usize, csize, method, at });
+      out.push({ path: name, size: usize, csize, method, at, enc: !!(flags & 1) });
     }
     return out;
   }
@@ -7119,7 +7126,7 @@ function makeNETC(NETK, hooks) {
     o = o || {};
     let idx = null;
     const S = { name, zip: true };
-    const entry = p => { const e = idx.get(p); if (!e) throw new Error(`${p}: not in the ZIP`); return e; };
+    const entry = p => { const e = idx.get(p); if (!e) throw new Error(`${p}: not in the ZIP`); if (e.enc) throw new Error(`${p}: locked with a password in the ZIP (unpack it, or ZIP it again without one)`); return e; };
     const start = async e => { const L = u8(await read(e.at, 30)), lv = new DataView(L.buffer, L.byteOffset, L.byteLength); if (lv.getUint32(0, true) !== 0x04034b50) throw new Error(`${e.path}: damaged in the ZIP`); return e.at + 30 + lv.getUint16(26, true) + lv.getUint16(28, true); };
     S.open = async () => { const list = await zipIndex(read, size); idx = new Map(list.map(e => [e.path, e])); S.list = list.map(e => e.path); return S; };
     S.size = p => entry(p).size;
@@ -7202,6 +7209,7 @@ function makeNETC(NETK, hooks) {
     if (!rel.has('edges.tsv')) { plan.why = `no edges.tsv beside ${root}nodes.tsv`; return plan; }
     plan.root = root;
     if (o.name) plan.name = o.name; else if (root) plan.name = root.replace(/\/$/, '').split('/').pop();
+    plan.more = src.list.filter(p => { const c = clean(p); return !hidden(c) && /(^|\/)nodes\.tsv$/.test(c); }).length - 1;
     const raw = {}, text = {};
     for (const f of TABLES) if (rel.has(f)) { raw[f] = u8(await src.bytes(rel.get(f))); text[f] = new TextDecoder().decode(raw[f]); }
     const L = NETK.LIMITS;
@@ -7209,13 +7217,22 @@ function makeNETC(NETK, hooks) {
     plan.over = { nodes: cn.cut, links: ce.cut };
     if (cn.cut) { text['nodes.tsv'] = cn.text; raw['nodes.tsv'] = null; }
     if (ce.cut) { text['edges.tsv'] = ce.text; raw['edges.tsv'] = null; }
+    await tick();
     let T;
     try { T = NETK.tables({ nodes: text['nodes.tsv'], edges: text['edges.tsv'], config: text['config.json'] == null ? null : text['config.json'], description: text['data_description.txt'] == null ? null : text['data_description.txt'] }); }
     catch (e) { plan.why = String(e.message || e); return plan; }
     Object.assign(plan, { n: T.n, m: T.m, skipped: T.skipped, dup: T.dup });
     plan.warn = T.warn.filter(w => !/over the limit/.test(w));
     if (!T.n) { plan.why = 'nodes.tsv has no nodes'; return plan; }
+    await tick();
     const ly = NETK.layouts(T);
+    const flat = l => { if (T.n < 2) return false; let lo = Infinity, hi = -Infinity; for (const c of l.c) if (c) for (let i = 0; i < T.n; i++) { const v = c.v[i]; if (v === v) { if (v < lo) lo = v; if (v > hi) hi = v; } } return !(hi > lo); };
+    const flats = ly.list.filter(flat), said = l => (l.name === 'default' ? 'x, y, z' : `layout ${l.name}`);
+    if (flats.length && flats.length === ly.list.length) {
+      plan.drop = flats.flatMap(l => l.c.filter(Boolean).map(c => c.name));
+      plan.warn.push(`its ${flats.map(said).join(', ')} hold no positions (blank, or all one value): laid out here instead`);
+      ly.list = [];
+    } else if (flats.length) plan.warn.push(`its ${flats.map(said).join(', ')} hold no positions (blank, or all one value): those nodes all sit at one point there`);
     plan.layouts = ly.list.map(l => l.name);
     plan.layout = ly.list.length ? 'given' : T.n > LAYOUT_MAX ? 'refused' : 'seeded';
     if (plan.layout === 'refused') { plan.why = `${gb(T.n)} nodes and no layout (x, y, z): a layout is needed above ${gb(LAYOUT_MAX)} nodes (wwiznet or another tool makes one)`; return plan; }
@@ -7231,11 +7248,12 @@ function makeNETC(NETK, hooks) {
     const page = plan.pictures ? NETK.pageFor(plan.pictures) : null;
     if (page) { page.per = (page.w / page.px) * (page.h / page.px); plan.page = page; plan.pages = Math.ceil(plan.pictures / page.per); }
     let pb = 0;
-    for (const k of keys) if (k) pb += 60000;
+    for (const k of keys) if (k) { let sz = 60000; try { if (typeof src.size === 'function') sz = Math.min(sz, Math.max(2000, +src.size(k) || sz)); } catch (e) {   } pb += sz; }
     plan.bundles = pb ? Math.ceil(pb / (256 * 1048576)) : 0;
     const tb = TABLES.reduce((s, f) => s + (text[f] ? text[f].length : 0), 0) + (plan.layout === 'seeded' ? T.n * 30 : 0);
     plan.est = { tables: tb / 1e6, pack: (T.n * (3 * 12 * Math.max(1, ly.list.length) / 3 + 40) + T.m * 24 + tb * 0.45) / 1e6, pages: plan.pages * 1.8, bundles: pb / 1e6 };
     plan.mb = Math.round((plan.est.tables + plan.est.pack + plan.est.pages + plan.est.bundles) * 10) / 10;
+    plan.est.most = Math.max(plan.est.pack, ...TABLES.map(f => ((raw[f] ? raw[f].length : text[f] ? text[f].length : 0) + (f === 'nodes.tsv' && plan.layout === 'seeded' ? T.n * 30 : 0)) / 1e6));
     plan.files = TABLES.filter(f => text[f] != null).length + plan.pages + plan.bundles + 1;
     plan.ok = true;
     Object.defineProperty(plan, '_', { value: { src, rel, raw, text, T, keys }, enumerable: false });
@@ -7245,6 +7263,7 @@ function makeNETC(NETK, hooks) {
     o = o || {}; io = io || {};
     const t0 = now(), times = {}, files = [], failed = [];
     const halt = () => { if (perr) throw perr; if (io.stop && io.stop()) throw new Error('cancelled'); };
+    const wait = p => { let tk = null; const end = new Promise((res, rej) => { tk = setInterval(() => { try { halt(); } catch (e) { rej(e); } }, 200); }); return Promise.race([p, end]).finally(() => clearInterval(tk)); };
     const W = { layout: 0, pictures: 0, pages: 0 };
     const say = (stage, done, total) => {
       if (!io.progress) return;
@@ -7257,100 +7276,127 @@ function makeNETC(NETK, hooks) {
     let T = X.T, made = 0;
     W.layout = plan.layout === 'seeded' ? 0.2 : 0; W.pictures = plan.pictures ? 0.55 : 0; W.pages = plan.pictures ? 0.25 : 0;
     const tot = W.layout + W.pictures + W.pages || 1; W.layout /= tot; W.pictures /= tot; W.pages /= tot;
-    let chain = Promise.resolve(), perr = null, queued = 0;
+    let chain = Promise.resolve(), perr = null, queued = 0, quit = false;
     const QMAX = 300 * 1048576;
-    const put = (p, data) => {
+    const put = (p, data, aside) => {
       const len = Array.isArray(data) ? data.reduce((s, d) => s + d.length, 0) : data.length;
       queued += len;
-      chain = chain.then(async () => { if (perr) return; if (io.stop && io.stop()) throw new Error('cancelled'); made += len; if (io.put) await io.put(p, data); else files.push({ path: p, data }); })
+      chain = chain.then(async () => { if (perr || quit) return; if (io.stop && io.stop()) throw new Error('cancelled'); if (!aside) made += len; if (io.put) await io.put(p, data); else if (!aside) files.push({ path: p, data }); })
         .catch(e => { perr = perr || e; }).then(() => { queued -= len; });
       return chain;
     };
-    const enc = new TextEncoder();
-    let nodesText = X.text['nodes.tsv'];
-    if (plan.layout === 'seeded') {
-      const t = now();
-      say('layout', 0, 1);
-      const pos = await io.layout(T.n, T.ea, T.eb, { seed: o.seed || 1, progress: s => say('layout', s, 1) });
-      halt();
-      if (!pos || pos.length !== 3 * T.n) throw new Error('the layout could not be made');
-      nodesText = addLayout(nodesText, pos);
-      T = NETK.tables({ nodes: nodesText, edges: X.text['edges.tsv'], config: X.text['config.json'] == null ? null : X.text['config.json'], description: X.text['data_description.txt'] == null ? null : X.text['data_description.txt'] });
-      times.layout = now() - t;
-    }
-    put('nodes.tsv', plan.layout === 'seeded' || !X.raw['nodes.tsv'] ? enc.encode(nodesText) : X.raw['nodes.tsv']);
-    put('edges.tsv', X.raw['edges.tsv'] || enc.encode(X.text['edges.tsv']));
-    for (const f of ['config.json', 'data_description.txt']) if (X.raw[f]) put(f, X.raw[f]);
-    let pics = false, big = null, page = null, nPages = 0;
-    const n = T.n;
-    if (plan.pictures) {
-      const t = now();
-      page = plan.page;
-      const P0 = NETK.load(NETK.pack(T, { pics: false })), cols = page.w / page.px, rows = page.h / page.px;
-      const slots = NETK.slots(P0.layout(0), n, i => !!X.keys[i], { cols, rows }), lists = pageLists(slots, page.per);
-      const B = bundler(n, { max: o.bundleMax }), conc = Math.max(1, io.conc || 8), encN = Math.max(1, io.encoders || 1), busy = [];
-      let done = 0, pdone = 0, bad = null, te = 0;
-      const job = i => Promise.resolve().then(() => io.picture(X.keys[i], { px: page.px, big: BIG_PX, type, q, bg: `rgb(${BG},${BG},${BG})` })).then(r => ({ r }), err => ({ err }));
-      for (const L of lists) {
+    try {
+      const enc = new TextEncoder();
+      let nodesText = X.text['nodes.tsv'];
+      if (plan.layout === 'seeded') {
+        const t = now();
+        say('layout', 0, 1);
+        const pos = await io.layout(T.n, T.ea, T.eb, { seed: o.seed || 1, progress: s => say('layout', s, 1) });
         halt();
-        if (bad) throw bad;
-        const rgba = blank(page.w, page.h), N = L.nodes.length, run = new Array(N);
-        for (let k = 0; k < Math.min(conc, N); k++) run[k] = job(L.nodes[k]);
-        for (let k = 0; k < N; k++) {
-          if (k + conc < N) run[k + conc] = job(L.nodes[k + conc]);
-          let { r, err } = await run[k];
-          run[k] = null;
-          halt();
-          const i = L.nodes[k];
-          if (!err && !(r && r.thumb && r.thumb.length === page.px * page.px * 4 && r.big && r.big.length)) err = new Error('the picture came back empty');
-          if (err) { failed.push({ i, id: T.nodes.cols[0].v[i], key: X.keys[i], why: String(err.message || err) }); slots[i] = NONE; }
-          else {
-            place(rgba, page.w, page.px, L.cells[k], r.thumb);
-            const closed = B.add(i, r.big);
-            if (closed) { put(`big/big-${pad(closed.b)}.bin`, closed.parts); if (queued > QMAX) await chain; }
-          }
-          say('pictures', ++done, plan.pictures);
-        }
-        while (busy.length >= encN) await busy.shift();
-        if (bad) throw bad;
-        const k = L.page, te0 = now();
-        busy.push(Promise.resolve().then(() => io.encode(rgba, page.w, page.h, ENC)).then(bytes => {
-          if (!bytes || !bytes.length) throw new Error('the encoder refused it');
-          te += now() - te0; nPages++;
-          put(`pages/page-${pad(k)}.bin`, bytes);
-          say('pages', ++pdone, lists.length);
-        }).catch(e => { bad = bad || new Error(`page ${k + 1} of ${lists.length} (${gb(page.w)} x ${gb(page.h)}, ${gb(L.nodes.length)} thumbnails of ${page.px} px) could not be made: ${String(e && e.message || e)}`); }));
+        if (!pos || pos.length !== 3 * T.n) throw new Error('the layout could not be made');
+        nodesText = addLayout(nodesText, pos, plan.drop);
+        T = NETK.tables({ nodes: nodesText, edges: X.text['edges.tsv'], config: X.text['config.json'] == null ? null : X.text['config.json'], description: X.text['data_description.txt'] == null ? null : X.text['data_description.txt'] });
+        times.layout = now() - t;
       }
-      await Promise.all(busy);
-      if (bad) throw bad;
-      const last = B.end();
-      if (last) put(`big/big-${pad(last.b)}.bin`, last.parts);
-      times.pictures = now() - t; times.pages = te;
-      if (B.count) { pics = slots; big = { px: BIG_PX, type, files: B.files.slice(), at: B.at }; }
-      else pics = false;
-      if (pics) { let any = false; for (let i = 0; i < n && !any; i++) any = slots[i] !== NONE; if (!any) pics = false; }
-    }
-    say('pack', 0, 1);
-    const t = now(), bin = NETK.pack(T, pics ? { page: { w: page.w, h: page.h, px: page.px }, pics, big } : { pics: false });
-    times.pack = now() - t;
-    put('net.bin', bin);
-    await chain;
-    if (perr) throw perr;
-    say('done', 1, 1);
-    const P = NETK.load(bin);
-    return { plan, files: io.put ? null : files, failed, fp: P.fp, made: { pages: nPages, bundles: big ? big.files.length : 0, bytes: made }, ms: now() - t0, times };
+      put('nodes.tsv', plan.layout === 'seeded' || !X.raw['nodes.tsv'] ? enc.encode(nodesText) : X.raw['nodes.tsv']);
+      put('edges.tsv', X.raw['edges.tsv'] || enc.encode(X.text['edges.tsv']));
+      for (const f of ['config.json', 'data_description.txt']) if (X.raw[f]) put(f, X.raw[f]);
+      if (o.packFirst && plan.pictures) put('net.bin', NETK.pack(T, { pics: false }), true);
+      let pics = false, big = null, page = null, nPages = 0;
+      const n = T.n;
+      if (plan.pictures) {
+        const t = now();
+        page = plan.page;
+        const P0 = NETK.load(NETK.pack(T, { pics: false })), cols = page.w / page.px, rows = page.h / page.px;
+        const slots = NETK.slots(P0.layout(0), n, i => !!X.keys[i], { cols, rows }), lists = pageLists(slots, page.per);
+        const B = bundler(n, { max: o.bundleMax }), conc = Math.max(1, io.conc || 8), encN = Math.max(1, io.encoders || 1), busy = [];
+        let done = 0, pdone = 0, bad = null, te = 0;
+        const job = i => Promise.resolve().then(() => io.picture(X.keys[i], { px: page.px, big: BIG_PX, type, q, bg: `rgb(${BG},${BG},${BG})` })).then(r => ({ r }), err => ({ err }));
+        for (const L of lists) {
+          halt();
+          if (bad) throw bad;
+          const rgba = blank(page.w, page.h), N = L.nodes.length, run = new Array(N);
+          for (let k = 0; k < Math.min(conc, N); k++) run[k] = job(L.nodes[k]);
+          for (let k = 0; k < N; k++) {
+            if (k + conc < N) run[k + conc] = job(L.nodes[k + conc]);
+            let { r, err } = await wait(run[k]);
+            run[k] = null;
+            halt();
+            const i = L.nodes[k];
+            if (!err && !(r && r.thumb && r.thumb.length === page.px * page.px * 4 && r.big && r.big.length)) err = new Error('the picture came back empty');
+            if (err) { failed.push({ i, id: T.nodes.cols[0].v[i], key: X.keys[i], why: String(err.message || err) }); slots[i] = NONE; }
+            else {
+              place(rgba, page.w, page.px, L.cells[k], r.thumb);
+              const closed = B.add(i, r.big);
+              if (closed) { put(`big/big-${pad(closed.b)}.bin`, closed.parts); if (queued > QMAX) await wait(chain); }
+            }
+            say('pictures', ++done, plan.pictures);
+            if (failed.length >= 20 && failed.length > 0.2 * done) throw new Error(`${gb(failed.length)} of the first ${gb(done)} pictures could not be read (the first, ${failed[0].key}: ${failed[0].why}): stopped rather than make a set of discs`);
+          }
+          while (busy.length >= encN) await wait(busy.shift());
+          if (bad) throw bad;
+          const k = L.page, te0 = now();
+          busy.push(Promise.resolve().then(() => io.encode(rgba, page.w, page.h, ENC)).then(bytes => {
+            if (!bytes || !bytes.length) throw new Error('the encoder refused it');
+            te += now() - te0; nPages++;
+            put(`pages/page-${pad(k)}.bin`, bytes);
+            say('pages', ++pdone, lists.length);
+          }).catch(e => { bad = bad || new Error(`page ${k + 1} of ${lists.length} (${gb(page.w)} x ${gb(page.h)}, ${gb(L.nodes.length)} thumbnails of ${page.px} px) could not be made: ${String(e && e.message || e)}`); }));
+        }
+        await wait(Promise.all(busy));
+        if (bad) throw bad;
+        const last = B.end();
+        if (last) put(`big/big-${pad(last.b)}.bin`, last.parts);
+        times.pictures = now() - t; times.pages = te;
+        if (B.count) { pics = slots; big = { px: BIG_PX, type, files: B.files.slice(), at: B.at }; }
+        else pics = false;
+        if (pics) { let any = false; for (let i = 0; i < n && !any; i++) any = slots[i] !== NONE; if (!any) pics = false; }
+      }
+      say('pack', 0, 1);
+      const t = now(), bin = NETK.pack(T, pics ? { page: { w: page.w, h: page.h, px: page.px }, pics, big } : { pics: false });
+      times.pack = now() - t;
+      put('net.bin', bin);
+      await chain;
+      if (perr) throw perr;
+      say('done', 1, 1);
+      const P = NETK.load(bin);
+      return { plan, files: io.put ? null : files, failed, fp: P.fp, made: { pages: nPages, bundles: big ? big.files.length : 0, bytes: made }, ms: now() - t0, times };
+    } catch (e) { quit = true; await chain; throw e; }
   }
   const PIC_SRC = `
+const dims = b => {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength), n = b.length, at = (i, s) => s.split('').every((c, k) => b[i + k] === c.charCodeAt(0));
+  if (n >= 24 && b[0] === 0x89 && at(1, 'PNG')) return [v.getUint32(16), v.getUint32(20)];
+  if (n >= 10 && at(0, 'GIF')) return [v.getUint16(6, true), v.getUint16(8, true)];
+  if (n >= 26 && at(0, 'BM')) return [Math.abs(v.getInt32(18, true)), Math.abs(v.getInt32(22, true))];
+  if (n >= 30 && at(0, 'RIFF') && at(8, 'WEBP')) {
+    if (at(12, 'VP8X')) return [1 + (b[24] | b[25] << 8 | b[26] << 16), 1 + (b[27] | b[28] << 8 | b[29] << 16)];
+    if (at(12, 'VP8L')) { const x = v.getUint32(21, true); return [1 + (x & 0x3fff), 1 + ((x >>> 14) & 0x3fff)]; }
+    if (at(12, 'VP8 ')) return [v.getUint16(26, true) & 0x3fff, v.getUint16(28, true) & 0x3fff];
+  }
+  if (n >= 4 && b[0] === 0xff && b[1] === 0xd8) {
+    for (let i = 2; i + 9 < n;) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const m = b[i + 1];
+      if (m === 0xff || m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { i += m === 0xff ? 1 : 2; continue; }
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return [v.getUint16(i + 7), v.getUint16(i + 5)];
+      i += 2 + v.getUint16(i + 2);
+    }
+  }
+  return null;
+};
 onmessage = async e => {
   const d = e.data;
+  let bm = null;
   try {
     let blob = d.blob;
     if (!blob) { const r = await fetch(d.url); if (!r.ok) throw new Error('could not be read (HTTP ' + r.status + ')'); blob = await r.blob(); }
     if (blob.size > d.most) throw new Error('over ' + Math.round(d.most / 1048576) + ' MB');
-    let bm = null;
+    const wh = dims(new Uint8Array(await blob.slice(0, 262144).arrayBuffer()));
+    if (wh && wh[0] * wh[1] > d.px2) throw new Error(wh[0] + ' x ' + wh[1] + ' pixels: over ' + Math.round(d.px2 / 1e6) + ' megapixels');
     try { bm = await createImageBitmap(blob); } catch (err) { throw new Error('not a picture this browser reads'); }
     const w = bm.width, h = bm.height;
-    if (!w || !h) { bm.close(); throw new Error('a picture of no size'); }
+    if (!w || !h) throw new Error('a picture of no size');
     const s = Math.min(w, h), tc = new OffscreenCanvas(d.px, d.px), t = tc.getContext('2d');
     t.fillStyle = d.bg; t.fillRect(0, 0, d.px, d.px); t.imageSmoothingEnabled = true; t.imageSmoothingQuality = 'high';
     t.drawImage(bm, (w - s) / 2, (h - s) / 2, s, s, 0, 0, d.px, d.px);
@@ -7359,12 +7405,13 @@ onmessage = async e => {
     const bc = new OffscreenCanvas(bw, bh), b = bc.getContext('2d');
     b.fillStyle = d.bg; b.fillRect(0, 0, bw, bh); b.imageSmoothingEnabled = true; b.imageSmoothingQuality = 'high';
     b.drawImage(bm, 0, 0, w, h, 0, 0, bw, bh);
-    bm.close();
+    bm.close(); bm = null;
     const out = await bc.convertToBlob({ type: d.type, quality: d.q });
     if (out.type !== d.type) throw new Error('this browser cannot write ' + d.type);
     const big = await out.arrayBuffer();
     postMessage({ id: d.id, ok: true, thumb, big, w, h }, [thumb, big]);
   } catch (err) { postMessage({ id: d.id, ok: false, err: String((err && err.message) || err) }); }
+  finally { if (bm) bm.close(); }
 };`;
   const ENC_SRC = () => `
 const etc1s = ${etc1s.toString()};
@@ -7395,27 +7442,42 @@ onmessage = e => {
 };`;
   const can = () => typeof Worker === 'function' && typeof WebAssembly === 'object' && typeof OffscreenCanvas === 'function' && typeof createImageBitmap === 'function' && typeof Blob === 'function' && typeof URL !== 'undefined';
   const ALL = new Set();
+  const RESPAWN = 3;
   function wpool(src, n, init) {
     const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
-    const P = { n, q: [], idle: [], all: [], wait: new Map(), id: 0, dead: '' };
+    const P = { n, q: [], idle: [], all: [], wait: new Map(), id: 0, dead: '', again: 0 };
     const fail = why => { P.dead = P.dead || why; for (const [, w] of P.wait) w.rej(new Error(why)); P.wait.clear(); for (const j of P.q) j.rej(new Error(why)); P.q.length = 0; };
-    const send = (Wk, j) => { P.wait.set(j.msg.id, j); Wk.w.postMessage(j.msg, j.tr || []); };
-    for (let i = 0; i < n; i++) {
-      const Wk = { w: new Worker(url) };
+    const send = (Wk, j) => { Wk.job = j; P.wait.set(j.msg.id, j); Wk.w.postMessage(j.msg, j.tr || []); };
+    const spawn = () => {
+      const Wk = { w: new Worker(url), job: null };
       Wk.w.onmessage = e => {
         const d = e.data;
         if (d.fatal) { fail(d.fatal); return; }
         const j = P.wait.get(d.id);
-        P.wait.delete(d.id);
+        P.wait.delete(d.id); Wk.job = null;
         if (j) { if (d.ok) j.res(d); else j.rej(new Error(d.err || 'failed')); }
         if (P.dead) return;
         const nx = P.q.shift();
         if (nx) send(Wk, nx); else P.idle.push(Wk);
       };
-      Wk.w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); fail('a worker stopped: ' + ((e && e.message) || 'an error in it')); };
+      Wk.w.onerror = e => {
+        if (e && e.preventDefault) e.preventDefault();
+        const why = 'a worker stopped: ' + ((e && e.message) || 'an error in it');
+        if (P.dead) return;
+        if (P.again >= RESPAWN) { fail(why); return; }
+        P.again++;
+        Wk.w.terminate();
+        const j = Wk.job;
+        if (j) { P.wait.delete(j.msg.id); j.rej(new Error(why)); }
+        P.all = P.all.filter(x => x !== Wk); P.idle = P.idle.filter(x => x !== Wk);
+        const nw = spawn(), nx = P.q.shift();
+        if (nx) send(nw, nx); else P.idle.push(nw);
+      };
       if (init) Wk.w.postMessage(init);
-      P.all.push(Wk); P.idle.push(Wk);
-    }
+      P.all.push(Wk);
+      return Wk;
+    };
+    for (let i = 0; i < n; i++) P.idle.push(spawn());
     P.run = (msg, tr) => new Promise((res, rej) => {
       if (P.dead) { rej(new Error(P.dead)); return; }
       const j = { msg: Object.assign({}, msg, { id: ++P.id }), tr, res, rej }, Wk = P.idle.shift();
@@ -7426,9 +7488,10 @@ onmessage = e => {
     return P;
   }
   let encMod = null;
+  const ENC_MOST = 2;
   const encoders = () => {
     const nav = typeof navigator !== 'undefined' ? navigator : {}, c = nav.hardwareConcurrency || 2, mem = nav.deviceMemory || 4;
-    return Math.max(1, Math.min(c - 1, Math.floor(mem / 1.5)));
+    return Math.max(1, Math.min(ENC_MOST, c - 1, Math.floor(mem / 1.5)));
   };
   const pickers = () => { const c = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2; return Math.max(1, Math.min(8, c - 1)); };
   async function sourceOf(input) {
@@ -7460,7 +7523,8 @@ onmessage = e => {
     if (!plan.ok) throw new Error(plan.why);
     const src = plan.src, stop = () => !!((opts.stop && opts.stop()) || (opts.signal && opts.signal.aborted));
     const pools = [], kept = [];
-    let lw = null;
+    let lw = null, type = opts.type || BIG_TYPE;
+    if (type !== 'image/jpeg') { try { const b = await new OffscreenCanvas(1, 1).convertToBlob({ type }); if (b.type !== type) type = 'image/jpeg'; } catch (e) { type = 'image/jpeg'; } }
     try {
       const pic = plan.pictures ? wpool(PIC_SRC, pickers()) : null;
       if (pic) pools.push(pic);
@@ -7491,13 +7555,24 @@ onmessage = e => {
           lw.postMessage({ n, ea: a.buffer, eb: b.buffer, seed: o.seed }, [a.buffer, b.buffer]);
         }),
         picture: async (key, o) => {
-          const r = await pic.run(Object.assign({ blob: await src.blob(key), most: PIC_MAX }, o));
-          return { thumb: new Uint8Array(r.thumb), big: new Uint8Array(r.big), w: r.w, h: r.h };
+          let tk = null;
+          const late = new Promise((res, rej) => { tk = setTimeout(() => rej(new Error(`not read in ${PIC_WAIT / 1000} s`)), PIC_WAIT); });
+          try {
+            const r = await Promise.race([pic.run(Object.assign({ blob: await src.blob(key), most: PIC_MAX, px2: PIC_PX }, o)), late]);
+            return { thumb: new Uint8Array(r.thumb), big: new Uint8Array(r.big), w: r.w, h: r.h };
+          } finally { clearTimeout(tk); }
         },
         encode: encodeOne,
-        put: (p, d) => { const b = new Blob(Array.isArray(d) ? d : [d]); if (opts.put) return opts.put(p, b); kept.push({ path: p, data: b }); return null; },
+        put: (p, d) => {
+          const parts = Array.isArray(d) ? d : [d], b = new Blob(parts);
+          if (opts.put) return opts.put(p, b);
+          let crc = 0;
+          for (const x of parts) crc = crc32(x, crc);
+          kept.push({ path: p, data: b, crc });
+          return null;
+        },
       };
-      const r = await convert(src, Object.assign({}, opts, { plan }), io);
+      const r = await convert(src, Object.assign({}, opts, { plan, type }), io);
       r.files = opts.put ? null : kept;
       return r;
     } finally {
@@ -7506,7 +7581,7 @@ onmessage = e => {
     }
   }
   function stop() { for (const P of [...ALL]) P.close('stopped'); }
-  return { LAYOUT_MAX, BIG_PX, BIG_Q, BIG_TYPE, BG, ENC, ENC_MAX, PIC_MAX, NONE, TABLES, etc1s, blank, place, pageLists, bundler, layout, layoutKit, addLayout, firstRows,
+  return { LAYOUT_MAX, BIG_PX, BIG_Q, BIG_TYPE, BG, ENC, ENC_MAX, ENC_MOST, PIC_MAX, PIC_PX, NONE, TABLES, etc1s, blank, place, pageLists, bundler, layout, layoutKit, addLayout, firstRows,
     zipIndex, zipSource, crc32, zipParts, rootOf, clean, picKey, inspect, convert, can, wpool, sourceOf, inspectDataset, convertDataset, stop, encoders, pickers, SRC: { pic: PIC_SRC, enc: ENC_SRC, lay: LAY_SRC } };
 }
 function makeConverter(THREE, hooks) {
@@ -22791,15 +22866,25 @@ function saveFile(data, name, type) {
 }
 const fileApi = (scene, p, replace) => `${SRC.base}/api/scenes/${encodeURIComponent(scene)}/file?path=${encodeURIComponent(p)}${replace ? '&replace=1' : ''}`;
 const soundApi = (scene, p, replace) => `${SRC.base}/api/scenes/${encodeURIComponent(scene)}/sound?path=${encodeURIComponent(p)}${replace ? '&replace=1' : ''}`;
-function upSend(url, body, onP) {
-  if (SRC.linkTtl > 0 && /\/file\?path=/.test(url)) return upDirect(url, body, onP);
-  return upPost(url, body, onP);
+function upSend(url, body, onP, sig) {
+  if (SRC.linkTtl > 0 && /\/file\?path=/.test(url)) return upDirect(url, body, onP, sig);
+  return upPost(url, body, onP, sig);
 }
-function upPost(url, body, onP) {
+const UP_ABORT = () => Object.assign(new Error('cancelled'), { status: 0, aborted: true });
+function upAbortOn(x, sig, rej) {
+  if (!sig) return () => {};
+  const go = () => x.abort();
+  x.onabort = () => rej(UP_ABORT());
+  sig.addEventListener('abort', go);
+  return () => sig.removeEventListener('abort', go);
+}
+function upPost(url, body, onP, sig) {
   return new Promise((res, rej) => {
     if (benchDry()) { dryNote('POST ' + String(url).replace(/\?.*$/, '').slice(-80)); rej(DRY_ERR()); return; }
     if (SRC.held) { rej(AUTH_ERR()); return; }
-    const x = new XMLHttpRequest();
+    if (sig && sig.aborted) { rej(UP_ABORT()); return; }
+    const x = new XMLHttpRequest(), off = upAbortOn(x, sig, rej);
+    x.onloadend = off;
     x.open('POST', url);
     x.setRequestHeader('Content-Type', 'application/octet-stream');
     if (SRC.token) x.setRequestHeader('Authorization', 'Bearer ' + SRC.token);
@@ -22918,7 +23003,7 @@ function upTake(list) {
     if (out.length >= 2000) break;
     out.push({ path, file: x.file, ext: extOf(name), name, buf: null });
   }
-  UP.entries = out; UP.left = left; UP.ran = false; UP.note = ''; UP.sent = new Set(); UP.sets = sets;
+  UP.entries = out; UP.left = left; UP.ran = false; UP.note = ''; UP.sent = new Set(); UP.sets = sets; UP.over = list.over || 0;
   for (const u of UP.blobs) URL.revokeObjectURL(u);
   UP.blobs = [];
   if (!UP.scene) UP.scene = STU.scene || (SRC.scenes.length === 1 ? SRC.scenes[0].name : '');
@@ -22926,11 +23011,26 @@ function upTake(list) {
   upPlan();
 }
 async function upPlan() {
-  const gen = ++UP.gen, E = UP.entries, byName = new Map(), byPath = new Map(E.map(e => [e.path, e])), pics = E.filter(e => CONV.IM.isPicture(e.path)).map(e => e.path);
+  const gen = ++UP.gen, E = UP.entries, byName = new Map();
   UP.planning = true; upChanged();
   upCaps();
   if (UP.haveFor !== UP.scene || !UP.have) await upHave();
   if (gen !== UP.gen) return;
+  const dsRows = [];
+  for (const S of UP.sets) {
+    const r = await dnRow(S.files, S, null);
+    if (gen !== UP.gen) return;
+    dsRows.push(r);
+    if (S.root) continue;
+    const X = r.plan && r.plan._, T = dnConv().TABLES, need = new Set(X ? [...T.filter(f => X.rel.has(f)).map(f => X.rel.get(f)), ...X.keys.filter(Boolean)] : T), inE = new Set(E.map(e => e.path));
+    for (const x of S.files) {
+      if (need.has(x.path) || inE.has(x.path)) continue;
+      const name = baseName(x.path);
+      if (!name || JUNK.test(name)) UP.left.push(name || x.path); else if (E.length < 2000) E.push({ path: x.path, file: x.file, ext: extOf(name), name, buf: null });
+    }
+    S.files = S.files.filter(x => need.has(x.path)); S.has = p => need.has(p);
+  }
+  const byPath = new Map(E.map(e => [e.path, e])), pics = E.filter(e => CONV.IM.isPicture(e.path)).map(e => e.path);
   for (const e of E) { const k = e.name.toLowerCase(); if (!byName.has(k)) byName.set(k, []); byName.get(k).push(e); }
   const find = (n, near) => { const L = byName.get(baseName(n).toLowerCase()); if (!L) return null; const dir = near.path.slice(0, near.path.lastIndexOf('/') + 1); return L.find(e => e.path.startsWith(dir) && e.path.slice(dir.length) === baseName(n)) || L.find(e => e.path.startsWith(dir)) || L[0]; };
   const rows = [];
@@ -22960,7 +23060,7 @@ async function upPlan() {
     rows.push(r);
   }
   const taken = new Set(rows.flatMap(r => [r.main, ...r.deps, ...r.names.map(x => x.entry).filter(Boolean)]));
-  for (const S of UP.sets) { const r = await dnRow(S.files, S, null); if (gen !== UP.gen) return; rows.push(r); }
+  rows.push(...dsRows);
   for (const e of E.filter(x => x.ext === 'zip')) { const r = await dnRow(e.file, null, e); if (gen !== UP.gen) return; if (r) { taken.add(e); rows.push(r); } }
   for (const e of E.filter(x => VIDEO_EXT.includes(x.ext) && !taken.has(x))) { taken.add(e); rows.push({ kind: 'video', main: e, src: [e], out: [], notes: [], state: 'plan', p: 0, msg: '', dl: [], title: e.path }); }
   for (const e of E.filter(x => SOUND_EXT.includes(x.ext) && !taken.has(x))) { taken.add(e); rows.push({ kind: 'sound', main: e, src: [e], out: [], notes: [], state: 'plan', p: 0, msg: 'Measuring...', dl: [], title: e.path, dur: undefined, rate: 0 }); }
@@ -22993,7 +23093,7 @@ function upRebuild() {
     for (const e of r.src) used.add(e);
   }
   const keepOf = new Map(UP.rows.filter(r => r.kind === 'keep').map(r => [r.main, r]));
-  const keeps = UP.entries.filter(e => !used.has(e)).map(e => keepOf.get(e) || { kind: 'keep', main: e, src: [e], out: [], notes: [], state: 'plan', p: 0, msg: '', dl: [], title: e.path });
+  const keeps = UP.entries.filter(e => !used.has(e)).map(e => keepOf.get(e) || { kind: 'keep', main: e, src: [e], out: [], notes: e.dnWhy ? [`It holds a nodes.tsv, but not a data network this can convert (${e.dnWhy}): kept as it is.`] : [], state: 'plan', p: 0, msg: '', dl: [], title: e.path });
   UP.rows = UP.rows.filter(r => r.kind !== 'keep' || (r.state !== 'plan' && !keeps.includes(r))).concat(keeps);
   upNames();
 }
@@ -23284,14 +23384,28 @@ function dnSets(list) {
   for (const r of roots) if (!top.some(t => r.startsWith(t))) top.push(r);
   return top.map(root => {
     const files = list.filter(x => x.path.startsWith(root) && !hid(x.path.slice(root.length))), paths = new Set(files.map(x => x.path));
-    return { root, files, has: p => paths.has(p) || p.startsWith(root) };
+    return { root, files, has: p => paths.has(p) || (!!root && p.startsWith(root)) };
   });
 }
 async function dnRow(input, S, e) {
   let plan;
-  try { plan = await dnConv().inspectDataset(input); }
-  catch (err) { if (e) return null; plan = { ok: false, why: String((err && err.message) || err), name: 'network' }; }
-  if (e && plan.src && dnConv().rootOf(plan.src.list) === null) return null;
+  const C = dnConv(), nameOf = root => (root ? root.replace(/\/$/, '').split('/').pop() : e ? e.name.replace(/\.zip$/i, '') : 'network');
+  if (onHeadset()) {
+    let src = null;
+    try { src = await C.sourceOf(input); } catch (err) { if (e) return null; }
+    const root = src ? C.rootOf(src.list) : null;
+    if (e && root === null) return null;
+    plan = { ok: false, headset: true, why: 'a headset does not convert data networks', name: nameOf(root) };
+  } else {
+    try { plan = await C.inspectDataset(input); }
+    catch (err) {
+      const why = String((err && err.message) || err);
+      if (e) { if (!/not a ZIP|a ZIP (whose|cut short)/.test(why)) e.dnWhy = why; return null; }
+      plan = { ok: false, why, name: 'network' };
+    }
+    if (e && plan.src && C.rootOf(plan.src.list) === null) return null;
+    if (e && !plan.ok) { e.dnWhy = plan.why; return null; }
+  }
   const label = S ? (S.root.replace(/\/$/, '') || 'the dropped files') : e.path;
   const main = e || { path: label, name: baseName(label), file: null, ext: '' };
   const r = { kind: 'dnet', main, src: [], out: [], notes: [], state: 'plan', p: 0, msg: '', dl: [], title: label, plan, set: S, name: safeSeg(plan.name || 'network'), failed: [] };
@@ -23306,32 +23420,36 @@ function dnNotes(r) {
   if (P.over && P.over.links) out.push(`${sN(P.over.links, 'link')} past the limit of ${gbN(NETK.LIMITS.links)}: left out.`);
   if (P.skipped) out.push(`${sN(P.skipped, 'link')} naming an id the nodes lack: left out.`);
   if (P.dup) out.push(`${sN(P.dup, 'node row')} repeating an id: the first kept.`);
+  if (P.more > 0) out.push(`${sN(P.more, 'more nodes.tsv', 'more nodes.tsv')} in what was given: only ${P.root ? P.root + 'nodes.tsv' : 'the nodes.tsv at its top'} is converted (give each dataset on its own).`);
   if (P.missing) out.push(`${sN(P.missing, 'picture')} not found, ${P.missing === 1 ? 'its node' : 'their nodes'} drawn as discs: ` + P.missingList.slice(0, 4).map(m => `${m.id} (${m.key}: ${m.why})`).join(', ') + (P.missing > 4 ? ', ...' : '') + '.');
   for (const w of (P.warn || []).filter(w => !/repeat an id|name an id the nodes lack/.test(w)).slice(0, 3)) out.push('From its tables: ' + w + '.');
   if (r.failed.length) out.push(`${sN(r.failed.length, 'picture')} could not be read, ${r.failed.length === 1 ? 'its node' : 'their nodes'} drawn as discs: ` + r.failed.slice(0, 4).map(f => `${f.id} (${P.root && String(f.key).startsWith(P.root) ? String(f.key).slice(P.root.length) : f.key}: ${f.why})`).join(', ') + (r.failed.length > 4 ? ', ...' : '') + '.');
   return out;
 }
-const dnCannot = () => (onHeadset() ? 'Convert on a laptop: a headset does not convert data networks.' : !dnConv().can() ? 'Convert on a laptop, in Chrome or Edge: this browser cannot (it needs workers, OffscreenCanvas and WebAssembly).' : '');
+const PHONE_UA = typeof navigator !== 'undefined' && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)));
+const dnCannot = () => (onHeadset() ? 'Convert on a laptop: a headset does not convert data networks.' : PHONE_UA ? 'Convert on a laptop: a phone or tablet does not convert data networks.' : !dnConv().can() ? 'Convert on a laptop, in Chrome or Edge: this browser cannot (it needs workers, OffscreenCanvas and WebAssembly).' : '');
 function dnRowPlan(r) {
   const P = r.plan, dir = r.out[0] || `${DN_DIR}/${r.name}`;
+  if (P.headset) return `Data network ${r.name}: convert it on a laptop (${P.why}).`;
   if (!P.ok) return `Not a data network this can convert: ${P.why}.`;
   const make = [`the pack (net.bin${P.layout === 'seeded' ? ', laid out here: it has no x, y, z, so a seeded layout is added to nodes.tsv' : P.layouts && P.layouts.length > 1 ? `, ${P.layouts.length} layouts` : ''})`];
   if (P.pages) make.push(`${sN(P.pages, 'picture page')} (${P.page.px}-pixel thumbnails)`);
   if (P.bundles) make.push(`about ${sN(P.bundles, 'bundle')} of ${dnConv().BIG_PX}-pixel pictures`);
   const can = dnCannot();
   return `Data network ${r.name}: ${sN(P.n, 'node')}, ${sN(P.m, 'link')}, ${sN(P.pictures, 'picture')}. Makes ${make.join(', ')}, about ${P.mb} MB, into ${dir}/ (its tables into originals/${dir}/; a set of that name there is replaced, its pack last)` +
-    (upRelay() ? '.' : ': with no relay that takes uploads, a ZIP to download.') + (can ? ' ' + can : '');
+    (upRelay() ? '.' : ': with no relay that takes uploads, a ZIP to download.') +
+    (can ? ' ' + can : ' It runs in this tab: keep it open and in front until it ends (tested in Chrome and Edge on a laptop).');
 }
-async function upPut(scene, p, blob, onP) {
-  for (let k = 0; ; k++) {
-    try { return await upSend(fileApi(scene, p, true), blob, onP); }
-    catch (err) { if (err.status !== 429 || k > 8) throw err; await new Promise(res => later(res, 1000 * Math.max(2, err.retry || 3))); }
+async function upPut(scene, p, blob, onP, sig) {
+  for (let k = 0, net = 0; ; k++) {
+    try { return await upSend(fileApi(scene, p, true), blob, onP, sig); }
+    catch (err) {
+      if (err.aborted || (sig && sig.aborted)) throw UP_ABORT();
+      if (err.status === 429 && k <= 8) { await new Promise(res => later(res, 1000 * Math.max(2, err.retry || 3))); continue; }
+      if ([0, 502, 503, 504].includes(err.status) && !err.dry && net < 4) { await new Promise(res => later(res, 2000 << net++)); if (sig && sig.aborted) throw UP_ABORT(); continue; }
+      throw err;
+    }
   }
-}
-async function blobCrc(b) {
-  const C = dnConv(), rd = b.stream().getReader();
-  let c = 0;
-  for (;;) { const { done, value } = await rd.read(); if (done) return c; c = C.crc32(value, c); }
 }
 const DN_STAGE = { layout: 'Laying it out (seeded)', pictures: 'Reading its pictures', pages: 'Encoding its pages', pack: 'Making its pack', done: 'Made' };
 async function upDnet(r, relay, scene) {
@@ -23340,12 +23458,21 @@ async function upDnet(r, relay, scene) {
   if (!P.ok) { r.state = 'failed'; r.msg = `Not converted: ${P.why}.`; return; }
   const can = dnCannot();
   if (can) { r.state = 'failed'; r.msg = can; return; }
+  if (!P._ || !P._.T) { r.state = 'failed'; r.msg = 'Made already: give its folder again to convert it again.'; return; }
+  const have = relay ? UP.have || [] : [], mine = p => p.startsWith(dir + '/') || p.startsWith('originals/' + dir + '/');
+  const again = have.includes(dir + '/net.bin');
   if (relay) {
-    const have = (UP.have || []).filter(p => !p.startsWith(dir + '/') && !p.startsWith('originals/' + dir + '/')).length;
-    if (have + P.files > SCENE_FILES) { r.state = 'failed'; r.msg = `Not converted: the scene would hold about ${gbN(have + P.files)} files, and a relay keeps ${gbN(SCENE_FILES)} a scene.`; return; }
+    const pd = k => String(k).padStart(2, '0'), made = new Set([...C.TABLES.map(f => `originals/${dir}/${f}`), `${dir}/net.bin`]);
+    for (let k = 0; k < P.pages; k++) made.add(`${dir}/pages/page-${pd(k)}.bin`);
+    for (let k = 0; k < P.bundles; k++) made.add(`${dir}/big/big-${pd(k)}.bin`);
+    const total = have.filter(p => !mine(p)).length + P.files + have.filter(p => mine(p) && !made.has(p)).length;
+    if (total > SCENE_FILES) { r.state = 'failed'; r.msg = `Not converted: the scene would hold about ${gbN(total)} files, and a relay keeps ${gbN(SCENE_FILES)} a scene.`; return; }
+    if (SRC.maxUpload && P.est && P.est.most * 1e6 > SRC.maxUpload) { r.state = 'failed'; r.msg = `Not converted: its largest file, its tables or its pack, is about ${mb(P.est.most * 1e6)}: more than this relay takes (${mb(SRC.maxUpload)}; --max-upload).`; return; }
   }
   const where = p => (C.TABLES.includes(p) ? `originals/${dir}/` : `${dir}/`) + p;
-  let sent = 0, last = 0, at = { stage: 'layout', done: 0, total: 0 }, pages = 0;
+  const ac = new AbortController();
+  r.abort = () => ac.abort();
+  let sent = 0, last = 0, at = { stage: 'layout', done: 0, total: 0 }, pages = 0, packs = 0, inData = 0;
   const say = () => {
     const s = at.stage === 'pictures' ? `${DN_STAGE.pictures}: ${gbN(at.done)} of ${gbN(at.total)}` + (pages ? `, ${pages} of ${P.pages} pages encoded` : '') : at.stage === 'layout' ? `${DN_STAGE.layout}: ${Math.round(at.done * 100)} %` : at.stage === 'pages' ? `${DN_STAGE.pages}: ${at.done} of ${at.total}` : DN_STAGE[at.stage] || at.stage;
     r.msg = s + (relay ? `; ${mb(sent)} uploaded` : '') + (r.stop ? ' (cancelling...)' : '') + '...';
@@ -23356,11 +23483,12 @@ async function upDnet(r, relay, scene) {
     const now = performance.now();
     if (now - last > 250) { last = now; say(); dirty(); }
   };
-  const opts = { stop: () => !!r.stop || GL.gone, bundleMax: relay && SRC.maxUpload ? Math.min(256 * 1048576, SRC.maxUpload) : undefined };
+  const opts = { stop: () => !!r.stop || GL.gone, signal: ac.signal, packFirst: again, bundleMax: relay && SRC.maxUpload ? Math.min(256 * 1048576, SRC.maxUpload) : undefined };
   if (relay) opts.put = async (p, blob) => {
     const q = where(p);
-    try { await upPut(scene, q, blob); } catch (err) { throw Object.assign(new Error(err.status === 401 ? AUTH_NOTE : `uploading ${q} (${mb(blob.size)}) failed: ${err.message}`), { status: err.status }); }
-    sent += blob.size; say();
+    try { await upPut(scene, q, blob, null, ac.signal); } catch (err) { throw err.aborted ? Object.assign(new Error('cancelled'), { aborted: true }) : Object.assign(new Error(err.status === 401 ? AUTH_NOTE : `uploading ${q} (${mb(blob.size)}) failed: ${err.message}`), { status: err.status }); }
+    sent += blob.size; if (p === 'net.bin') packs++; else if (!C.TABLES.includes(p)) inData++;
+    say();
   };
   r.msg = 'Starting...'; upChanged();
   let res;
@@ -23368,22 +23496,24 @@ async function upDnet(r, relay, scene) {
   catch (err) {
     const m = String((err && err.message) || err);
     r.state = 'failed'; r.p = 0;
-    r.msg = m === 'cancelled' ? 'Cancelled' + (relay && sent ? `: ${mb(sent)} of its files are in ${dir}/ already, but not its pack, so nothing reads them (converting it again replaces them).` : '.')
-      : err.status === 401 ? AUTH_NOTE : `Not made: ${m}` + (relay && sent ? ` (its pack was not sent: nothing reads what went up).` : '.');
+    const left = !relay || !sent ? '' : !again ? ` ${mb(sent)} of its files are in ${dir}/ already, but not its pack, so nothing reads them: converting it again replaces them.`
+      : packs ? ` ${dir}/ now holds its new tables and a pack without pictures (its nodes drawn as discs)${inData ? ', beside some of its new pages or bundles' : ''}: converting it again makes it whole.`
+      : ` The set in ${dir}/ is as it was; only its tables in originals/${dir}/ are new.`;
+    r.msg = m === 'cancelled' ? 'Cancelled.' + left : err.status === 401 ? AUTH_NOTE : `Not made: ${m}.` + left;
     if (err.status === 401) throw err;
     return;
-  }
+  } finally { r.abort = null; }
   r.failed = res.failed; r.notes = dnNotes(r);
+  Object.assign(P._, { raw: null, text: null, T: null, keys: null });
   const secs = ((performance.now() - t0) / 1000).toFixed(0), made = `${res.made.pages} page${res.made.pages === 1 ? '' : 's'}, ${res.made.bundles} bundle${res.made.bundles === 1 ? '' : 's'}, ${mb(res.made.bytes)}, in ${secs} s`;
   if (relay) { r.folder = dir; r.scene = scene; r.state = 'done'; r.p = 1; r.msg = `Made ${dir}/ (${made}): Place it, or Add's Data networks.`; return; }
-  r.msg = 'Making its ZIP...'; upChanged();
-  const list = [];
-  for (const f of res.files) list.push({ path: where(f.path), size: f.data.size, crc: await blobCrc(f.data), data: f.data });
+  const list = res.files.map(f => ({ path: where(f.path), size: f.data.size, crc: f.crc, data: f.data }));
   const zip = new Blob(C.zipParts(list).map(x => (typeof x === 'number' ? list[x].data : x)), { type: 'application/zip' }), u = URL.createObjectURL(zip);
   UP.blobs.push(u);
   r.dl.push({ name: `${r.name}.zip`, url: u });
   r.zip = zip.size; r.state = 'done'; r.p = 1;
-  r.msg = `Converted (${made}); the ZIP ${mb(zip.size)}: unpack it into a scene's folder (data/ and originals/ as a relay would hold them).`;
+  r.msg = `Converted (${made}); the ZIP ${mb(zip.size)}: unpack it into a scene's folder (data/ and originals/ as a relay would hold them).` +
+    (zip.size > 2 * 1073741824 ? ' It is over 2 GB: some browsers do not download a file that large (if it does not come, convert it with a relay that takes uploads).' : '');
 }
 async function upDnPlace(ri) {
   const r = UP.rows[ri];
@@ -23413,7 +23543,7 @@ function upDrop(ri) {
   if (!UP.rows.length) UP.entries = [];
   upChanged();
 }
-function upClear() { if (UP.busy) return; UP.gen++; UP.entries = []; UP.sets = []; UP.rows = []; UP.left = []; UP.ran = false; UP.note = ''; UP.planning = false; UP.sent = new Set(); for (const u of UP.blobs) URL.revokeObjectURL(u); UP.blobs = []; dirty(true); }
+function upClear() { if (UP.busy) return; UP.gen++; UP.entries = []; UP.sets = []; UP.over = 0; UP.rows = []; UP.left = []; UP.ran = false; UP.note = ''; UP.planning = false; UP.sent = new Set(); for (const u of UP.blobs) URL.revokeObjectURL(u); UP.blobs = []; dirty(true); }
 function upOpen() {
   const name = UP.scene;
   if (!name) return;
@@ -23423,15 +23553,16 @@ function upOpen() {
 }
 const UP_WALK = 120000;
 async function readDropped(dt) {
+  let over = 0;
   const out = [], walk = async (en, pre) => {
-    if (out.length >= UP_WALK) return;
+    if (en.isFile && out.length >= UP_WALK) { over++; return; }
     if (en.isFile) { try { out.push({ path: pre + en.name, file: await new Promise((res, rej) => en.file(res, rej)) }); } catch (e) {   } return; }
     if (!en.isDirectory) return;
     const rd = en.createReader();
     for (;;) { const batch = await new Promise(res => rd.readEntries(res, () => res([]))); if (!batch.length) break; for (const c of batch) await walk(c, pre + en.name + '/'); }
   };
   const ents = [...(dt.items || [])].map(i => (i.kind === 'file' && i.webkitGetAsEntry ? i.webkitGetAsEntry() : null));
-  if (ents.length && ents.every(Boolean)) { for (const en of ents) await walk(en, ''); return out; }
+  if (ents.length && ents.every(Boolean)) { for (const en of ents) await walk(en, ''); out.over = over; return out; }
   return [...(dt.files || [])].map(f => ({ path: f.webkitRelativePath || f.name, file: f }));
 }
 function uploadBlocks(B) {
@@ -23471,6 +23602,7 @@ function uploadBlocks(B) {
       if (differ) B.push({ p: 'Some models below have a share of their own: moving this sets them all.', c: 'faint' });
     }
     B.push({ label: `The plan: ${n('dnet') ? `${n('dnet')} data network${n('dnet') === 1 ? '' : 's'}, ` : ''}${n('model')} model${n('model') === 1 ? '' : 's'}, ${n('sound')} sound${n('sound') === 1 ? '' : 's'}, ${n('video')} video${n('video') === 1 ? '' : 's'}, ${n('keep')} kept as ${n('keep') === 1 ? 'it is' : 'they are'}`, plan: UP.rows });
+    if (UP.over) B.push({ p: `Not read: ${gbN(UP.over)} file${UP.over === 1 ? '' : 's'} past the ${gbN(UP_WALK)} a dropped folder is read to (a picture among them reads as not in the folder).`, c: 'amber' });
     if (UP.left.length) B.push({ p: `Left out: ${UP.left.length} hidden or system file${UP.left.length === 1 ? '' : 's'} (${UP.left.slice(0, 4).join(', ')}${UP.left.length > 4 ? '...' : ''}).`, c: 'faint' });
     const todo = UP.rows.some(r => r.state !== 'done');
     B.push({ row: [
@@ -23560,7 +23692,7 @@ const UP_ACT = {
   'up:run': () => upRun(),
   'up:pv': v => { const r = UP.rows[+v]; if (r && r.kind === 'model' && r.state === 'plan' && !UP.busy) vwOpen({ kind: 'up', ri: +v }); },
   'up:clear': () => upClear(),
-  'up:dnstop': v => { const r = UP.rows[+v]; if (r && r.kind === 'dnet' && r.state === 'work') { r.stop = true; upChanged(); } },
+  'up:dnstop': v => { const r = UP.rows[+v]; if (r && r.kind === 'dnet' && r.state === 'work') { r.stop = true; if (r.abort) r.abort(); upChanged(); } },
   'up:dnplace': v => upDnPlace(+v),
   'up:drop': v => upDrop(+v),
   'up:open': () => upOpen(),
@@ -23593,8 +23725,8 @@ async function linksAgain(url) {
   return g && g.url && g.url !== url ? g.url : null;
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && linksOld()) linksFresh(); });
-async function upDirect(url, body, onP) {
-  if (!SRC.direct || directOff) return upVia(url, body, onP);
+async function upDirect(url, body, onP, sig) {
+  if (!SRC.direct || directOff) return upVia(url, body, onP, sig);
   const u = new URL(url, location.href), m = /\/api\/scenes\/([^/]+)\/file$/.exec(u.pathname);
   if (!m || SRC.held) throw SRC.held ? AUTH_ERR() : new Error('not an upload');
   const q = new URLSearchParams(u.search), size = body ? (body.size !== undefined ? body.size : body.byteLength || 0) : 0;
@@ -23602,10 +23734,12 @@ async function upDirect(url, body, onP) {
   let link;
   try { link = await getJSON(api('put'), { method: 'POST' }); } catch (e) {
     if (e.status !== 501) throw e;
-    return through(url, body, onP, 'the relay gives no upload links now');
+    return through(url, body, onP, 'the relay gives no upload links now', sig);
   }
+  if (sig && sig.aborted) throw UP_ABORT();
   const st = await new Promise(res => {
-    const x = new XMLHttpRequest();
+    const x = new XMLHttpRequest(), off = upAbortOn(x, sig, () => res(-1));
+    x.onloadend = off;
     x.open('PUT', link.url);
     for (const [k, v] of Object.entries((link && link.headers) || {})) x.setRequestHeader(k, v);
     if (onP) x.upload.onprogress = e => { if (e.lengthComputable) onP(e.loaded / Math.max(1, e.total)); };
@@ -23613,21 +23747,22 @@ async function upDirect(url, body, onP) {
     x.onerror = () => res(0);
     x.send(body || null);
   });
+  if (st === -1) throw UP_ABORT();
   if (st === 412 || st === 409) throw Object.assign(new Error('there is a file by that name'), { status: 409 });
   if (st < 200 || st >= 300) {
-    if (st === 0 || st === 400 || st === 403 || st === 501) return through(url, body, onP, st ? `the bucket refused it (HTTP ${st})` : 'the bucket could not be reached (is its CORS rule in place? the relay\'s start log says)');
+    if (st === 0 || st === 400 || st === 403 || st === 501) return through(url, body, onP, st ? `the bucket refused it (HTTP ${st})` : 'the bucket could not be reached (is its CORS rule in place? the relay\'s start log says)', sig);
     throw Object.assign(new Error('the scenes\' storage refused it (HTTP ' + st + ')'), { status: st });
   }
   return getJSON(api('done'), { method: 'POST' });
 }
-function through(url, body, onP, why) {
+function through(url, body, onP, why, sig) {
   directOff = true;
   console.warn(`The studio sends its uploads through the relay from now on: ${why}.`);
-  return upVia(url, body, onP);
+  return upVia(url, body, onP, sig);
 }
-async function upVia(url, body, onP) {
+async function upVia(url, body, onP, sig) {
   for (let k = 0; ; k++) {
-    try { return await upPost(url, body, onP); } catch (e) {
+    try { return await upPost(url, body, onP, sig); } catch (e) {
       if (e.status !== 429 || k > 8) throw e;
       await new Promise(res => later(res, 1000 * Math.max(2, e.retry || 3)));
     }
@@ -27965,7 +28100,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '1db65e0a2f394b2f';
+const STUDIO_BUILD = '627bc03409d2254f';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

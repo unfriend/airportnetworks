@@ -69,7 +69,7 @@ export async function pictureEngine(src, o = {}) {
   await page.evaluate(([text, n]) => {
     const C = new Function(text + '\nreturn makeNETC;')()(null, {}), P = C.wpool(C.SRC.pic, n);
     window.__pic = async (id, p, o) => {
-      const r = await P.run(Object.assign({ url: location.origin + '/f?p=' + encodeURIComponent(p), most: C.PIC_MAX }, o));
+      const r = await P.run(Object.assign({ url: location.origin + '/f?p=' + encodeURIComponent(p), most: C.PIC_MAX, px2: C.PIC_PX }, o));
       const res = await fetch('/r?id=' + id, { method: 'POST', body: new Blob([new Uint32Array([r.thumb.byteLength]), r.thumb, r.big]) });
       if (!res.ok) throw new Error('could not be handed back');
       return { w: r.w, h: r.h };
@@ -130,7 +130,7 @@ export async function convertPath(input, out, o = {}) {
         const f = path.join(out, ...p.split('/'));
         fs.mkdirSync(path.dirname(f), { recursive: true });
         const fd = fs.openSync(f, 'w');
-        try { for (const d of Array.isArray(data) ? data : [data]) fs.writeSync(fd, d); } finally { fs.closeSync(fd); }
+        try { for (const d of Array.isArray(data) ? data : [data]) for (let o = 0; o < d.length;) o += fs.writeSync(fd, d, o, d.length - o); } finally { fs.closeSync(fd); }   // (a short write written on)
       },
       progress: e => {
         const t = Date.now();

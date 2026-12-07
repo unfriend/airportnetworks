@@ -14640,7 +14640,7 @@ if (runs('studio dnetconv')) {
       if (r.state !== 'done' || r.folder !== 'data/memes' || !/^Made data\/memes\/ \(\d+ pages?, 1 bundle, /.test(r.msg)) out.push('made: ' + J(r));
       if (r.failed !== 1 || !r.notes.some(n => /^1 picture could not be read, its node drawn as discs: n\d{6} \(img\/n\d{6}\.png: /.test(n))) out.push('the unreadable picture: ' + J({ failed: r.failed, notes: r.notes }));
       const paths = sends.map(s => s.path), want = ['originals/data/memes/nodes.tsv', 'originals/data/memes/edges.tsv', 'originals/data/memes/config.json', 'originals/data/memes/data_description.txt'];
-      if (J(paths.slice(0, 4)) !== J(want) || paths[paths.length - 1] !== 'data/memes/net.bin' || !paths.includes('data/memes/pages/page-00.bin') || !paths.includes('data/memes/big/big-00.bin') || sends.some(s => !s.replace)) out.push('what was sent, in order: ' + J(sends));
+      if (J(paths.slice(0, 4)) !== J(want) || paths[paths.length - 1] !== 'data/memes/net.bin' || paths.filter(p => /net\.bin$/.test(p)).length !== 1 || !paths.includes('data/memes/pages/page-00.bin') || !paths.includes('data/memes/big/big-00.bin') || sends.some(s => !s.replace)) out.push('what was sent, in order: ' + J(sends));
       for (const p of paths) if (!fs.existsSync(onDisk(p))) out.push('not on the relay: ' + p);
       if (fs.existsSync(onDisk('data/memes/net.bin'))) {
         const P = NETK.load(fs.readFileSync(onDisk('data/memes/net.bin'))), head = fs.readFileSync(onDisk('originals/data/memes/nodes.tsv'), 'utf8').split('\n')[0].split('\t');
@@ -14676,6 +14676,9 @@ if (runs('studio dnetconv')) {
         await press('up:run');
         if (!await until(`!UP.busy && (r => r && r.state !== 'work')(${ROW})`, 180000) || (await row()).state !== 'done') out.push('the second conversion: ' + J(await row()));
         if (sends.some(s => !s.replace || / 2(\.|\/)/.test(s.path)) || sends[sends.length - 1]?.path !== 'data/memes/net.bin') out.push('the second time sent: ' + J(sends.slice(-6)));
+        // (a set there already: its pack without pictures goes before any new page or bundle, the whole pack last)
+        const pk = sends.map((s, k) => (/net\.bin$/.test(s.path) ? k : -1)).filter(k => k >= 0), pg = sends.findIndex(s => /\/(pages|big)\//.test(s.path));
+        if (pk.length !== 2 || !(pg > pk[0])) out.push('the second time, the pack without pictures first: ' + J(sends.map(s => s.path)));
         const files = walk(path.join(SC, 'dn')).filter(p => /^(data|originals)\//.test(p));
         if (files.some(p => / 2[./]/.test(p))) out.push('numbered copies: ' + J(files));
       }
@@ -14691,6 +14694,14 @@ if (runs('studio dnetconv')) {
       await zp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'studio' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 60000 });
       await zuntil('STUDIO.ready()', 120000);
       await zs(`(APP.mode !== 'explore' && APP.enterExplore(), X.tab = 'upload', renderPanes(), 0)`);
+      // (a nodes.tsv loose among other files: the dataset takes its tables and the pictures it names, nothing else)
+      fs.writeFileSync(path.join(TMP, 'notes.txt'), 'not a table\n');
+      await zp.setInputFiles('#stuFiles', ['nodes.tsv', 'edges.tsv', 'config.json'].map(f => path.join(DS, f)).concat(path.join(TMP, 'notes.txt')));
+      if (!await zuntil(`!UP.planning && !!${ROW}`, 60000)) out.push('no row for a loose nodes.tsv: ' + J(await zs('UP.rows.map(r => r.kind + " " + r.title)')));
+      else {
+        const lo = await zs(`UP.rows.map(r => r.kind + ' ' + r.title)`);
+        if (J(lo) !== J(['dnet the dropped files', 'keep notes.txt'])) out.push('a loose nodes.tsv beside another file: ' + J(lo));
+      }
       await zp.setInputFiles('#stuFiles', ZIP);
       if (!await zuntil(`!UP.planning && !!${ROW}`, 60000)) { bad(['no Data network row from the ZIP: ' + J(await zs('UP.rows.map(r => r.kind + " " + r.title)'))]); await zp.close(); return; }
       const r0 = await zs(`(r => ({ ok: r.plan.ok, n: r.plan.n, pics: r.plan.pictures, out: r.out, kinds: UP.rows.map(x => x.kind), relay: upRelay() }))(${ROW})`);

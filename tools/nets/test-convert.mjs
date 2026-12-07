@@ -2,7 +2,8 @@
 // The laptop's conversion (tools/studio/engine/netconv.js; tools/nets/SPEC.md, "The conversion (slice N3)"), about a minute:
 // in Node, the bundles laid as NETK.bundles lays them, the ZIP reader (stored, deflated, a folder inside, ZIP64's fields) and
 // writer (read back, its CRC, ZIP64's end records past 65,535 entries),
-// nodes.tsv given a layout reading back as the same floats, the seeded layout (the same bytes for the same seed, another
+// nodes.tsv given a layout reading back as the same floats (blank x, y, z taken as none and replaced), a ZIP entry locked
+// with a password refused, a picture's size read from its header (PNG, GIF, BMP, JPEG, WebP), the seeded layout (the same bytes for the same seed, another
 // for another, linked nodes nearer than others, no layout refused above 50,000 nodes in words), the rows past the limits
 // cut and counted; then a small dataset with real picture files (gen.mjs, makeDataset: 600 nodes, no layout, 3 pictures
 // missing, 2 files that are no picture, 4 links naming unknown ids) converted by tools/nets/convert.mjs from its folder and
@@ -142,6 +143,30 @@ console.log('the conversion in Node');
   const big = ['id\tx\ty'].concat(Array.from({ length: 100003 }, (_, i) => `n${i}\t${i % 100}\t${Math.floor(i / 100)}`)).join('\n') + '\n';
   const Z = await NETC.inspect(src(big, 'source\ttarget\nn0\tn100002\nn0\tn1\n'));
   ok(Z.ok && Z.n === 100000 && Z.over.nodes === 3 && Z.skipped === 1 && Z.layout === 'given', 'rows past 100,000 nodes left out and counted (a link to one counted as unknown)', JSON.stringify([Z.n, Z.over, Z.skipped, Z.why]));
+}
+
+{
+  // a layout given with no positions (blank x, y, z): none, laid out here and said, its blank columns giving way to the new
+  // x, y, z; a ZIP entry locked with a password refused in words; a picture's size read from its header (PNG, GIF, BMP,
+  // JPEG, WebP), so a small file of a huge picture is refused before it is decoded
+  const src = (nodes, edges) => ({ name: 't', list: ['nodes.tsv', 'edges.tsv'], bytes: async p => new TextEncoder().encode(p === 'nodes.tsv' ? nodes : edges) });
+  const B = await NETC.inspect(src('id\tx\ty\tz\tname\na\t\t\t\tA\nb\t\t\t\tB\nc\t\t\t\tC\n', 'source\ttarget\na\tb\nb\tc\n'));
+  ok(B.ok && B.layout === 'seeded' && JSON.stringify(B.drop) === '["x","y","z"]' && B.warn.some(w => /hold no positions/.test(w)), 'blank x, y, z: no layout, laid out here, said', JSON.stringify([B.layout, B.drop, B.warn, B.why]));
+  const t = NETC.addLayout('id\tx\ty\tz\tname\na\t\t\t\tA\nb\t\t\t\tB\n', Float32Array.from([1, 2, 3, 4, 5, 6]), B.drop), T = NETK.tables({ nodes: t, edges: 'source\ttarget\n' });
+  ok(t.split('\n')[0] === 'id\tname\tx\ty\tz' && T.nodes.cols.find(c => c.name === 'name').v.join() === 'A,B' && NETK.layouts(T).list.length === 1 && NETK.layouts(T).list[0].c[2].v[1] === 6, 'its blank columns dropped, the new x, y, z in their place', JSON.stringify(t));
+  const z = zipOf([{ path: 'a.txt', data: 'hello', deflate: false }]), at = z.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+  z.writeUInt16LE(0x801, at + 8);
+  let why = '';
+  try { await (await memSource('l', z)).bytes('a.txt'); } catch (e) { why = e.message; }
+  ok(/locked with a password/.test(why), 'a ZIP entry locked with a password refused in words', why);
+  const dims = new Function(NETC.SRC.pic.split('onmessage')[0] + 'return dims;')(), u = a => Uint8Array.from(a);
+  const png = Buffer.alloc(24); png.set([0x89, 0x50, 0x4e, 0x47], 0); png.writeUInt32BE(20000, 16); png.writeUInt32BE(15000, 20);
+  const gif = Buffer.alloc(10); gif.write('GIF89a'); gif.writeUInt16LE(640, 6); gif.writeUInt16LE(480, 8);
+  const bmp = Buffer.alloc(26); bmp.write('BM'); bmp.writeInt32LE(300, 18); bmp.writeInt32LE(-200, 22);
+  const jpg = u([0xff, 0xd8, 0xff, 0xe0, 0, 16, ...Buffer.from('JFIF\0'), 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xc2, 0, 17, 8, 0x2e, 0xe0, 0x3a, 0x98, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  const wx = Buffer.alloc(30); wx.write('RIFF'); wx.write('WEBPVP8X', 8); wx.writeUIntLE(4095, 24, 3); wx.writeUIntLE(2047, 27, 3);
+  const got = [png, gif, bmp, jpg, wx].map(b => JSON.stringify(dims(u(b))));
+  ok(got.join() === '[20000,15000],[640,480],[300,200],[15000,12000],[4096,2048]', 'a picture\'s size from its header: PNG, GIF, BMP, JPEG (after its APP0), WebP', got.join(' '));
 }
 
 // ---- a dataset with picture files, converted in Node from its folder and from a ZIP

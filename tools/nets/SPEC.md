@@ -445,16 +445,25 @@ pictures).
 - **The plan** (`inspect`): the shallowest `nodes.tsv` is the set's folder; rows past `NETK.LIMITS` cut and counted;
   `n`, `m`, `skipped` (links naming an unknown id), `dup`, `over`, `layout` (`given`, `seeded`, or `refused` above 50,000
   nodes without one: then `ok` is false and `why` says a layout is needed), the pictures found, `missing` and the first 20
-  named with why (not in the folder, a web address, outside the folder), the page, pages, bundles and MB about (60 KB a
-  picture assumed: flat test pictures come out at 4 to 5 KB, so a plan of them is about ten times high), the files it
-  writes.
+  named with why (not in the folder, a web address, outside the folder), the page, pages, bundles and MB about (a picture
+  at 512 px taken as 60 KB, or as its own file's size where that is less, 2 KB at least: a flat 4 KB tile comes out at 4
+  to 5 KB), `est.most` (the largest table or the pack, about: checked against a relay's `--max-upload` before converting),
+  the files it writes, and `more` (other `nodes.tsv` given beside it: only the shallowest is converted, the row says so).
+  A layout given whose x, y, z are all blank or all one value counts as none (`drop`: its columns, left out of
+  `nodes.tsv` when the seeded x, y, z are added); a warning says so.
 - **The flow** (`convert`): the layout where needed, written into `nodes.tsv` (each value the shortest decimal that reads
   back as its 32-bit float) and the tables read again from it; the tables handed on; then page by page each node's picture
   read once (at most `conc` under way, their answers taken in order so the bundles are laid alike every time), its
   thumbnail on the page, its big picture into the open bundle; a page encoded while the next one's pictures are read
   (`encoders` at once); a picture that cannot be read is counted with why (`failed`), its node drawn as a disc, never
-  fatal; the pack last. Files are handed on one at a time in order (`put`); while more than 300 MB waits to be handed on,
-  the pictures wait too. Cancel (`stop`) fails it with `cancelled`.
+  fatal, unless from 20 failed on more than a fifth of those read have failed (a locked ZIP, a folder of a kind the
+  browser cannot read): then it stops, naming the first; the pack last. Files are handed on one at a time in order
+  (`put`); while more than 300 MB waits to be handed on, the pictures wait too. With `packFirst` (a set converted again
+  under its name) the pack without pictures goes right after the tables, so a set read meanwhile, or one left by a cancel
+  or a fault, is the new tables with discs, never new pages or bundles read through the old pack. Cancel (`stop`, or
+  `signal`) fails it with `cancelled` within 200 ms, also while it waits for an encoder, a picture or an upload; on a
+  cancel or a fault nothing more is handed on, and it returns only once the file being handed on has gone or failed
+  (the page's upload is aborted by the same signal).
 - **The seeded layout** (the owner, 6 December 2026: up to 50,000 nodes; made on the laptop, stored, never computed on a
   device that only shows it): multilevel and force-directed in 3D: the graph coarsened by matching each node with a
   neighbour (heaviest link first), down to a few hundred, laid out from a seeded scatter, then each level placed at its
@@ -463,15 +472,26 @@ pictures).
   same positions in Node and in the page's worker (the tests compare the packs byte for byte). A link's length comes out
   at about 0.31 of the distance between two random nodes.
 - **In the page** (the studio's Upload pane, `e7b_upload.js`; `docs/agents/studio.md`, "The upload page"): pictures read by
-  `min(8, cores - 1)` workers (twice that under way), pages by `min(cores - 1, deviceMemory / 1.5 GB)` encoders, at least
-  one (each holds about 690 MB of WebAssembly memory for a 4,096 x 2,048 page). The set goes into the scene's
+  `min(8, cores - 1)` workers (twice that under way), pages by `min(2, cores - 1, deviceMemory / 1.5 GB)` encoders, at
+  least one (each holds about 690 MB of WebAssembly memory for a 4,096 x 2,048 page; `ENC_MOST`: the pictures take most of
+  the run, so more encoders only risk the tab's memory). A picture over 64 MB, over 100 megapixels by its header (PNG,
+  GIF, BMP, JPEG, WebP: refused before it is decoded) or not read in 120 s is counted as failed; a worker that stops fails
+  only its own job and is started again (three times a pool, then the pool fails). WebP asked of a browser that cannot
+  write it (Safari's canvas) gives JPEG for every picture. The set goes into the scene's
   `data/<name>/` (`net.bin`, `pages/page-NN.bin`, `big/big-NN.bin`) and its tables into `originals/data/<name>/` (the relay
   takes `.tsv`, `.json` and `.txt` only under `originals/`; the studio reads the description from there and never offers
-  `originals/data/` as a network of its own), each file replacing one of that name, the pack last. Without a relay that
-  takes uploads: one ZIP of the same files at the same paths (`zipParts` over the kept Blobs, nothing copied). A headset,
-  or a browser without workers, `OffscreenCanvas` and WebAssembly: *Convert on a laptop*.
+  `originals/data/` as a network of its own), each file replacing one of that name, the pack last (and, converted again,
+  first without pictures: `packFirst`). An upload that fails for a lost connection or a gateway's 502, 503 or 504 is sent
+  again after 2, 4, 8 and 16 s; a 429 waits as a sound's. Before converting, the scene's file count (2,000 at most,
+  counting what a set there already leaves: pages or bundles past the new counts stay) and the largest table or pack
+  against `--max-upload`. Without a relay that takes uploads: one ZIP of the same files at the same paths (`zipParts` over
+  the kept Blobs, nothing copied, each file's CRC-32 taken as it is made; a ZIP over 2 GB is said to be one some browsers
+  will not download). A headset (its tables never read), a phone or tablet, or a browser without workers,
+  `OffscreenCanvas` and WebAssembly: *Convert on a laptop*. A ZIP entry locked with a password is refused in words.
 - **In Node** (`convert.mjs`): pictures read in headless Chromium by the module's own picture worker (the same pictures as
-  the page's), pages encoded in worker threads, the layout in Node; a folder `--out` with the tables beside the pack, as
+  the page's; so the tests' "the same bytes in Node and in the page" proves the shared module, the pages and the pack,
+  not two independent picture decoders: a change in Chromium's decoding or scaling would change both alike, and the
+  thumbnails' tolerance against each picture's middle square, computed in Node, is the independent check), pages encoded in worker threads, the layout in Node; a folder `--out` with the tables beside the pack, as
   `pack.mjs` reads it. `node tools/studio/push.mjs` sends a scene folder holding it (for instance as `data/<name>/`); the
   relay refuses the tables outside `originals/` (push says so and sends the rest: the network still loads, without its
   description), so move them to `originals/data/<name>/` first to keep them.
@@ -487,7 +507,8 @@ Measured (this machine: 4 cloud cores, Node 22, headless Chromium with software 
 
 A 25,000-picture set end to end, estimated from these: the pictures about 2.5 minutes for small PNG tiles and perhaps 4 to
 6 minutes for real JPEG memes, 13 pages of about 30 s each encoded alongside them, so about 5 to 8 minutes in all on a
-4-core laptop, plus the upload (about 1.5 GB of bundles at 60 KB a picture). No real meme set has been converted.
+4-core laptop with two encoders, plus the upload (about 1.5 GB of bundles at 60 KB a picture). No real meme set has been
+converted.
 `bench/plans/memes.json` (written, not run) measures the set on the headset once the owner has converted it into the
 relay's scene `memes`.
 
@@ -501,10 +522,12 @@ it is chosen (24 to 36 ms here). A lost graphics context (the pictures then draw
 BC1 (the transcoding to both is tested, the drawing only on ETC2). Safari and Firefox.
 
 The conversion (N3), tested only on this machine in headless Chromium and Node: a real laptop's Chrome or Edge (the
-memory of several encoders at about 690 MB each, how many `deviceMemory` allows, a tab kept in the background), a real
+memory of two encoders at about 690 MB each beside the picture workers, a tab kept in the background), a real
 25,000-picture folder end to end (its time, its uploads, a dropped folder of 25,000 files read through the browser's
 entries), real JPEG, WebP and HEIC pictures (HEIC is counted as unreadable where the browser cannot decode it), large
 EXIF-turned photographs, a ZIP over 4 GB (only ZIP64's fields and the count past 65,535 are tested), the ZIP download of a
 large set (every file a Blob the browser keeps), an upload to R2 (the test relay's store is never touched by tests), a
-set converted again while a headset shows it (its pages are replaced before its pack, so it may read a new page against
-the old pack until the pack comes), and the meme set on the headset (`bench/plans/memes.json`).
+set converted again while a headset shows it (a headset that read the old pack before the pack without pictures came may
+still fetch a new page against it), two people converting the same name at once, the retry after a lost connection
+(only the code path; no test drops one), a worker stopped mid-picture, and the meme set on the headset
+(`bench/plans/memes.json`).
