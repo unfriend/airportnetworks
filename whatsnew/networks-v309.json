@@ -1,0 +1,17 @@
+{
+  "version": "networks-v309",
+  "date": "2026-12-07",
+  "new": [
+    "A story can now describe each explore panel once: the page and the headset panel are both drawn from that one description, with their own words where they differ.",
+    "What a shared room keeps of a story's explore mode can be described once too, and the build stops a change to it that forgets to raise the story's state version.",
+    "hello and soil use both; nothing in them looks or behaves differently."
+  ],
+  "test": [
+    "Headless: hello's and soil's headset panels are the same pixel for pixel, with the same buttons and the same presses, and their shared-room state is the same byte for byte at 22 and 40 states.",
+    "Soil's explore state reached a second person and came back in a shared-room test."
+  ],
+  "untested": [
+    "hello and soil played whole on the Quest (queued after this release).",
+    "No sounds changed."
+  ]
+}
