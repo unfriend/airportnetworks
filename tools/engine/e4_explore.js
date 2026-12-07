@@ -378,22 +378,31 @@ const paneKey = (a, d) => {
 };
 //#part renderPane
 // a tab's pane described once, on the page: #pane-<tab> written from its rows (a row hidden by when(), or only: 'xr', left
-// out), one after another as the stories' own templates wrote them. A row's kind is the first it gives of chips or ctl,
-// stats, num, sub, title, note and a custom row (html); its head, where it gives one, comes straight before whatever the
-// row is (p.grp-h; a head alone is a heading). Each kind's HTML: sub (p.sub), title (h3; col: its colour through inkCol),
+// out), one after another as the stories' own templates wrote them. A row's kind is the first it gives of search, chips
+// or ctl, stats, num, sub, title, note and a custom row (html); its head, where it gives one, comes straight before
+// whatever the row is (p.grp-h; a head alone is a heading). Each kind's HTML: sub (p.sub), title (h3; col: its colour through inkCol),
 // chips and ctl (div.chips of chip()s: an item's attrs, else with an act data-act and data-v from its id, escaped, 'mod:3'
 // data-act="mod" data-v="3" and 'clear' data-act="clear", else disabled; its html, else its label escaped), stats
 // (statsHtml), num (a NUM slider: its heading with the value, then the range; paneInput), note (p.note), and a custom
 // row's html() (its buttons' acts in acts: { '<their attributes>': act }). Any row with live: its HTML inside
 // <div data-live="<live>">, for the story's syncNums to write again in place. What each button does goes into
-// PANE_ACT[tab] (paneClick)
+// PANE_ACT[tab] (paneClick). (Step 15) A search row (search: its words, the box's placeholder; label: its aria-label, else
+// the same; its head before it): the search box (searchBox, #q and #qs, one a story) written the first time with its
+// suggestions (attachSuggest; a pick sets #q to the item's name and calls the story's searchPick(i, text), i null for a
+// query as typed), then kept: the rows before and after it are written again round it, so a redraw never cuts typing short
 function renderPane(tab) {
   const pane = $('#pane-' + tab), acts = PANE_ACT[tab] = new Map(), out = [];
   if (!pane) return;
+  let at = -1;
   for (const r of paneRows(tab)) {
     if (r.only === 'xr' || (r.when && !r.when())) continue;
     const w = v => esc(paneWords(v, 'page'));
     let h = '';
+    if (r.search !== undefined) {
+      if (r.head !== undefined) out.push(`<p class="grp-h">${w(r.head)}</p>`);
+      at = out.length; out.push(searchBox(paneWords(r.search, 'page'), paneWords(r.label !== undefined ? r.label : r.search, 'page')));
+      continue;
+    }
     if (r.ctl || r.chips) {
       h = paneItems(r).map(line => `<div class="chips">${line.map(it => {
         const i = String(it.id).indexOf(':'), at = it.attrs || (!it.act ? 'disabled' : i < 0 ? `data-act="${esc(it.id)}"` : `data-act="${esc(it.id.slice(0, i))}" data-v="${esc(it.id.slice(i + 1))}"`);
@@ -412,7 +421,15 @@ function renderPane(tab) {
     if (r.head !== undefined) h = `<p class="grp-h">${w(r.head)}</p>` + h;
     if (h) out.push(r.live ? `<div data-live="${r.live}">${h}</div>` : h);
   }
-  pane.innerHTML = out.join('\n    ');
+  const box = at >= 0 && pane.querySelector(':scope > .search');
+  if (!box) {
+    pane.innerHTML = out.join('\n    ');
+    if (at >= 0) { const q = pane.querySelector('#q'); attachSuggest(q, pane.querySelector('#qs'), (i, text) => { if (i !== null && i !== undefined) q.value = searchItem(i, 'page')[0]; searchPick(i, text); }); }
+    return;
+  }
+  for (const n of [...pane.childNodes]) if (n !== box) pane.removeChild(n);
+  box.insertAdjacentHTML('beforebegin', out.slice(0, at).join('\n    '));
+  box.insertAdjacentHTML('afterend', out.slice(at + 1).join('\n    '));
 }
 //#part renderPanes
 // every tab PANES describes, on the page
@@ -435,3 +452,44 @@ function paneClick(ev) {
 // a NUM slider of the page's panes moved (buildExplore: $('#explore').addEventListener('input', paneInput)): its value set
 // in place (setNum), so a drag is not cut short by a redraw
 function paneInput(ev) { const k = ev.target.dataset.num; if (k && NUM[k]) setNum(k, vOf(NUM[k], +ev.target.value), true); }
+//#part searchBox
+// ------------------------------------------------------------------ search --
+// (slice P1-8, step 15: search with suggestions and the keyboard, as endo, lbi and nmd wrote it; airports, proteins and
+// spatial keep their own) the page's search box: the input #q and its list of suggestions #qs (attachSuggest), its
+// placeholder ph and its aria-label label (both escaped). One a story: buildExplore writes it, or a PANES search row
+function searchBox(ph, label) {
+  return `<div class="search"><input id="q" type="search" placeholder="${esc(ph)}" autocomplete="off" spellcheck="false" aria-label="${esc(label)}" role="combobox" aria-expanded="false" aria-controls="qs"><ul class="sugg" id="qs" role="listbox"></ul></div>`;
+}
+//#part attachSuggest
+// a search box's suggestions on the page (an input and its ul): the story's matches(q, limit) (its items' indices, best
+// first; eight shown) each written as searchItem(i, 'page') gives it, [its name, a line, a note] (li: b, span, em, escaped);
+// the arrows move through them, Enter picks the one marked (or none: onPick(null, text), the story runs the query as
+// typed), a click picks one, Escape and a blur close them. A story may state searchSkip, a pattern: a query it matches
+// shows no suggestions (lbi's routes, "TP53 to BRCA1"). Its listeners are on the input and the list, made once
+function attachSuggest(input, list, onPick) {
+  let items = [], hi = -1;
+  const close = () => { list.classList.remove('on'); input.setAttribute('aria-expanded', 'false'); hi = -1; };
+  const render = () => {
+    const q = input.value;
+    items = typeof searchSkip === 'object' && searchSkip && searchSkip.test(q) ? [] : matches(q, 8);
+    if (!items.length) { close(); return; }
+    list.innerHTML = items.map((i, k) => { const [b, s, e] = searchItem(i, 'page'); return `<li role="option" data-i="${i}" aria-selected="${k === hi}"><b>${esc(b)}</b><span>${esc(s)}</span><em>${esc(e)}</em></li>`; }).join('');
+    list.classList.add('on'); input.setAttribute('aria-expanded', 'true');
+  };
+  input.addEventListener('input', () => { hi = -1; render(); });
+  input.addEventListener('focus', render);
+  input.addEventListener('blur', () => setTimeout(close, 150));
+  input.addEventListener('keydown', ev => {
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      if (!items.length) return;
+      hi = (hi + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; render(); ev.preventDefault();
+    } else if (ev.key === 'Enter') {
+      const pick = hi >= 0 ? items[hi] : null;
+      close(); onPick(pick, input.value); ev.preventDefault();
+    } else if (ev.key === 'Escape') close();
+  });
+  list.addEventListener('mousedown', ev => {
+    const li = ev.target.closest('li');
+    if (li) { ev.preventDefault(); close(); onPick(+li.dataset.i, input.value); }
+  });
+}

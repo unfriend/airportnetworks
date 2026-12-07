@@ -250,32 +250,10 @@ function matches(q, limit) {
 }
 const findGene = s => { const i = ND.bySym.get(String(s || '').trim().toUpperCase()); return i === undefined ? (matches(s, 1)[0] ?? -1) : i; };
 const groupsOf = i => ND.groups.map((G, g) => g).filter(g => inGroup(i, g));
-function attachSuggest(input, list, onPick) {
-  let items = [], hi = -1;
-  const close = () => { list.classList.remove('on'); input.setAttribute('aria-expanded', 'false'); hi = -1; };
-  const render = () => {
-    items = matches(input.value, 8);
-    if (!items.length) { close(); return; }
-    list.innerHTML = items.map((i, k) => `<li role="option" data-i="${i}" aria-selected="${k === hi}"><b>${esc(ND.genes[i].sym)}</b><span>${esc(ND.genes[i].go[0] || '')}</span><em>${esc(groupsOf(i).map(g => ND.groups[g].short).join(', '))}</em></li>`).join('');
-    list.classList.add('on'); input.setAttribute('aria-expanded', 'true');
-  };
-  input.addEventListener('input', () => { hi = -1; render(); });
-  input.addEventListener('focus', render);
-  input.addEventListener('blur', () => setTimeout(close, 150));
-  input.addEventListener('keydown', ev => {
-    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
-      if (!items.length) return;
-      hi = (hi + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; render(); ev.preventDefault();
-    } else if (ev.key === 'Enter') {
-      const pick = hi >= 0 ? items[hi] : null;
-      close(); onPick(pick, input.value); ev.preventDefault();
-    } else if (ev.key === 'Escape') close();
-  });
-  list.addEventListener('mousedown', ev => {
-    const li = ev.target.closest('li');
-    if (li) { ev.preventDefault(); close(); onPick(+li.dataset.i, input.value); }
-  });
-}
+// a gene as the search shows it (attachSuggest, drawKeyboard): its symbol, its first GO process, its groups (in the headset
+// the first)
+const searchItem = (i, side) => { const g = ND.genes[i], gs = groupsOf(i).map(k => ND.groups[k].short); return [g.sym, g.go[0] || '', side === 'xr' ? gs.slice(0, 1).join('') : gs.join(', ')]; };
+//#use searchBox attachSuggest
 function runQuery(q) {
   showTab('genes');
   const i = findGene(q);
@@ -291,7 +269,7 @@ function buildExplore() {
     <div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${k === X.tab}">${n}</button>`).join('')}</div>
     <div class="pane" id="pane-groups" role="tabpanel"></div>
     <div class="pane" id="pane-genes" role="tabpanel">
-      <div class="search"><input id="q" type="search" placeholder="Search a gene, or a process like sarcomere" autocomplete="off" spellcheck="false" aria-label="Search genes" role="combobox" aria-expanded="false" aria-controls="qs"><ul class="sugg" id="qs" role="listbox"></ul></div>
+      ${searchBox('Search a gene, or a process like sarcomere', 'Search genes')}
       <div id="ginfo"></div>
     </div>
     <div class="pane" id="pane-walk" role="tabpanel"></div>

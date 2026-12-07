@@ -48,9 +48,20 @@ export const NEEDS_FLOOR = { textW: 289 };
 // the parts of the state and the panes described once (slice P1-7): the name a story must declare for each (XDEF, PANES),
 // which the build checks (needDecl), and each needs step 13's release (PART_FLOOR); and the set order, SET_ORDER, which
 // the default engine/e2_scene.js leaves to the story's own text (7 December 2026: buildDefaults and keepCamera read it)
+// (slice P1-8, step 15) and the search parts: what each reads of the story (matches, searchItem, searchPick: a function
+// or a const), a name or a list of them
 export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', collabState: 'XDEF', collabApply: 'XDEF', sigMainX: 'XDEF',
   paneRows: 'PANES', renderPane: 'PANES', renderPanes: 'PANES', drawPane: 'PANES', drawTabPane: 'PANES',
-  buildDefaults: 'SET_ORDER', keepCamera: 'SET_ORDER' };
+  buildDefaults: 'SET_ORDER', keepCamera: 'SET_ORDER',
+  attachSuggest: ['matches', 'searchItem'], drawKeyboard: ['matches', 'searchItem'], xrPickSuggestion: ['searchItem', 'searchPick'] };
+// how a story declares each (needDecl's message)
+const DECL_HOW = {
+  XDEF: 'const XDEF = { <field>: { first, kind, ... } } in engine/e4_explore.js; tools/engine/SPEC.md, "Panes and state described once"',
+  PANES: 'const PANES = { <tab>: [rows] } in engine/e4_explore.js; tools/engine/SPEC.md, "Panes and state described once"',
+  matches: 'function matches(q, limit), the indices of the items q finds, best first, in engine/e4_explore.js; tools/engine/SPEC.md, "Search"',
+  searchItem: 'const searchItem = (i, side) => [its name, a line, a note, the note\'s colour in the headset], in engine/e4_explore.js; tools/engine/SPEC.md, "Search"',
+  searchPick: 'function searchPick(i, text), what a pick does (i null: the query as typed), in engine/e4_explore.js; tools/engine/SPEC.md, "Search"',
+};
 const PANE_PARTS = ['XKEYS', 'xFirst', 'xOk', 'xApply', 'collabState', 'collabApply', 'PANE_ACT', 'paneWords', 'paneRows', 'paneItems', 'paneCtl',
   'paneKey', 'renderPane', 'renderPanes', 'paneClick', 'paneInput', 'sigMainX', 'drawPane', 'drawTabPane'];
 // a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
@@ -61,7 +72,10 @@ const PANE_PARTS = ['XKEYS', 'xFirst', 'xOk', 'xApply', 'collabState', 'collabAp
 export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', 'chapterItems', 'initStart', 'initKeys', 'initPlay', 'initGo',
   'storyReturn', 'cam', 'smin', 'smax', 'perp'].map(n => [n, 308])),
   // (slice P1-7, step 13: the state and the panes described once, XDEF and PANES; 309 if step 13's release is 309)
-  Object.fromEntries(PANE_PARTS.map(n => [n, 309])));
+  Object.fromEntries(PANE_PARTS.map(n => [n, 309])),
+  // (slice P1-8, step 15: the search parts; 311 if step 15's release is 311. A PANES search row takes them, so the renderPane,
+  // drawPane and sigMainX that know the row come with them)
+  Object.fromEntries(['searchBox', 'attachSuggest', 'drawKeyboard', 'xrPickSuggestion'].map(n => [n, 311])));
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
@@ -528,11 +542,12 @@ export function shapeCheck(src, files, sets) {
 // the names a part the story takes needs it to declare (NEEDS_DECL): [] or one message a name
 export function needDecl(own) {
   const want = new Map();
-  for (const m of own.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) if (NEEDS_DECL[n] && !want.has(NEEDS_DECL[n])) want.set(NEEDS_DECL[n], n);
-  return [...want].filter(([d]) => !new RegExp(`^(?:const|let|var) ${d}\\b`, 'm').test(own.replace(/^\/\/#use .*$/gm, '')))
+  for (const m of own.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) for (const d of [].concat(NEEDS_DECL[n] || [])) if (!want.has(d)) want.set(d, n);
+  const text = own.replace(/^\/\/#use .*$/gm, '');
+  return [...want].filter(([d]) => !new RegExp(`^(?:const|let|var|function) ${d}\\b`, 'm').test(text))
     .map(([d, n]) => d === 'SET_ORDER'
       ? `main.js names ${n}, which reads SET_ORDER, but the story declares no SET_ORDER (const SET_ORDER = ['<set>', ...], the sets in the order the story shows them, in engine/e3_story.js: the default engine/e2_scene.js leaves it to the story; tools/engine/SPEC.md, "Defaults")`
-      : `main.js names ${n}, which reads ${d}, but the story declares no ${d} (${d === 'XDEF' ? 'const XDEF = { <field>: { first, kind, ... } }' : 'const PANES = { <tab>: [rows] }'} in engine/e4_explore.js; tools/engine/SPEC.md, "Panes and state described once")`);
+      : `main.js names ${n}, which reads ${d}, but the story declares no ${d} (${DECL_HOW[d]})`);
 }
 // a build's end: write, --check or --full, as the usage above says
 export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2) }) {

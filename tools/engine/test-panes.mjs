@@ -22,6 +22,10 @@
 //   under the same COLLAB_V fails the write and --check (raise COLLAB_V), a raised COLLAB_V passes once the write records it
 //   (--check wants the record current), a kind changed fails, a story with no COLLAB_V is told to add one, a record
 //   missing fails --check, a kind that is no kind fails, a part that needs XDEF in a story with none fails.
+// - (step 15) the search parts: a PANES search row on the page in a fake pane (its head, the box escaped, its suggestions
+//   typed, marked, picked by Enter and by a click, none, Enter with none marked; a redraw keeps the box, the rows round it
+//   written again) and in the headset (searchField, the keyboard while open with no KBD: the default hint, a note's own
+//   colour, Choose, Close, the keys; a suggestion pressed: xrPickSuggestion), sigMainX with the keyboard, needDecl's names.
 // The real stories' proofs (panelsame, the panes' HTML and the state's JSON at many states against the release before)
 // are the builders' runs, not this test (tools/engine/SPEC.md, "Panes and state described once").
 // usage: node tools/engine/test-panes.mjs [--keep]   (exits 1 on a failure; --keep keeps the made-up packages)
@@ -49,6 +53,7 @@ for (const n of ['sigMainX', 'drawPane', 'drawTabPane']) ok(P6.has(n), `e6_panel
 const STUB = `
 const CALLS = [], PAGE = {};
 const $ = s => PAGE[s] || null;
+const XR = { kbd: { open: false, q: '' } };
 const GL = { sets: { ring: { controls: [{ key: 'rw', options: [['0', 'None'], ['0.1', 'Some']] }, { key: 'view', options: [['top', 'From above'], ['low', 'Low']] }] },
   blob: { controls: [{ key: 'c', options: [['x', 'Ex'], ['y', 'Why']] }] }, bare: {} } };
 const SCENES = [['ring', 'Ring'], ['blob', 'Blob'], ['bare', 'Bare']];
@@ -364,6 +369,103 @@ for (const bottom of [1400, 760, 560]) {
   S.collabApply(Object.assign(JSON.parse(s0), { p: null, q: 'y' }));
   ok(S.X.p === 2 && S.X.q === null, 'its first field null where its kind has no |null: the entry left whole');
   eq(S.sigMainX(), 'x|snd|xr|net|bare|{}|2||0|more|7', 'sigMainX with the story\'s sigMainXS after XDEF\'s fields');
+}
+
+// ---- (step 15) the search parts: a PANES search row on the page (the box written once with its suggestions, then kept, the
+// rows round it written again) and in the headset (searchField; the keyboard in place of the pane while open, drawKeyboard
+// with no KBD: its defaults), a pick on each side (searchPick), sigMainX with the keyboard, needDecl for the search names
+{
+  const P5 = parts('e5_xr');
+  for (const n of ['searchBox', 'attachSuggest']) ok(P4.has(n), `e4_explore.js has the part ${n}`);
+  ok(P6.has('drawKeyboard') && P5.has('xrPickSuggestion'), 'e6_panels.js has drawKeyboard, e5_xr.js xrPickSuggestion');
+  const SRC = `const X = { tab: 'find', scene: 'ring', ctl: {}, ...xFirst(), on: false };
+const NUM = {}, sOf = (o, v) => v, vOf = (o, s) => s;
+function setNum() {}
+const ITEMS = [['ALPHA', 'first <one>', 'grp a'], ['BETA', 'second', 'grp b'], ['ALBA', 'third', 'grp a', '#ff0000']];
+function matches(q, limit) { q = String(q || '').trim().toUpperCase(); return q ? ITEMS.map((it, i) => [it, i]).filter(([it]) => it[0].includes(q)).slice(0, limit).map(([, i]) => i) : []; }
+const searchItem = (i, side) => (side === 'xr' ? ITEMS[i] : ITEMS[i].slice(0, 3));
+function searchPick(i, text) { CALLS.push('pick ' + i + ' ' + text); X.on = i === 1; }
+const PANES = { find: [
+  { sub: () => 'Before ' + (X.on ? 'on' : 'off') },
+  { head: 'Find', search: { page: 'Find a thing & more', xr: 'Search a thing' }, label: 'Search things' },
+  { note: () => 'After ' + (X.on ? 'on' : 'off') },
+] };`;
+  const TXT = STUB + LIB + '\n' + take(P6, ['KROWS', 'searchField', 'drawKeyboard']) + '\n' + take(P5, ['xrPickSuggestion']) + '\n' + take(P4, ['searchBox', 'attachSuggest']) + '\n'
+    + 'const XDEF = {};\n' + take(P4, NEW4) + '\n' + take(P6, ['sigMainX', 'drawPane', 'drawTabPane']) + '\n' + SRC + '\nreturn { X, XR, PAGE, CALLS, renderPane, drawPane, sigMainX, xrPickSuggestion };';
+  const S = new Function(TXT)();
+  // a fake pane: innerHTML split round the search box (an element of its own, kept by identity), its input and list
+  const el = () => ({ L: {}, value: '', innerHTML: '', attrs: {}, cls: new Set(), addEventListener(t, f) { (this.L[t] = this.L[t] || []).push(f); }, setAttribute(k, v) { this.attrs[k] = v; },
+    get classList() { const c = this.cls; return { add: x => c.add(x), remove: x => c.delete(x), contains: x => c.has(x) }; } });
+  const pane = { kids: [], writes: 0 };
+  Object.defineProperty(pane, 'innerHTML', { get: () => pane.kids.map(k => k.html).join(''), set: v => {
+    pane.writes++;
+    const i = v.indexOf('<div class="search">'), j = i < 0 ? -1 : v.indexOf('</ul></div>', i) + 11;
+    if (i < 0) { pane.kids = v ? [{ html: v }] : []; return; }
+    const box = { html: v.slice(i, j), search: true, input: el(), list: el(), insertAdjacentHTML(w, h) { const at = pane.kids.indexOf(box); pane.kids.splice(w === 'beforebegin' ? at : at + 1, 0, { html: h }); } };
+    pane.kids = [{ html: v.slice(0, i) }, box, { html: v.slice(j) }];
+  } });
+  Object.defineProperty(pane, 'childNodes', { get: () => pane.kids.slice() });
+  const boxOf = () => pane.kids.find(k => k.search) || null;
+  pane.querySelector = s => (s === ':scope > .search' ? boxOf() : s === '#q' ? (boxOf() || {}).input : s === '#qs' ? (boxOf() || {}).list : null);
+  pane.removeChild = n => { pane.kids.splice(pane.kids.indexOf(n), 1); };
+  S.PAGE['#pane-find'] = pane; S.PAGE['#q'] = null;
+  S.renderPane('find');
+  const BOX = '<div class="search"><input id="q" type="search" placeholder="Find a thing &amp; more" autocomplete="off" spellcheck="false" aria-label="Search things" role="combobox" aria-expanded="false" aria-controls="qs"><ul class="sugg" id="qs" role="listbox"></ul></div>';
+  eq(pane.innerHTML, '<p class="sub">Before off</p>\n    <p class="grp-h">Find</p>\n    ' + BOX + '\n    <p class="note">After off</p>', 'a search row on the page: its head, then the box (searchBox, its words escaped), between the rows round it');
+  const b0 = boxOf(), inp = b0.input, list = b0.list, fire = (o, t, ev) => (o.L[t] || []).forEach(f => f(ev || {}));
+  ok(['input', 'focus', 'blur', 'keydown'].every(t => (inp.L[t] || []).length === 1) && (list.L.mousedown || []).length === 1, 'its suggestions attached once (attachSuggest: the input\'s four listeners and the list\'s mousedown)');
+  inp.value = 'al'; fire(inp, 'input');
+  eq(list.innerHTML, '<li role="option" data-i="0" aria-selected="false"><b>ALPHA</b><span>first &lt;one&gt;</span><em>grp a</em></li><li role="option" data-i="2" aria-selected="false"><b>ALBA</b><span>third</span><em>grp a</em></li>', 'typed: the matches written as searchItem(i, \'page\') gives them, escaped');
+  ok(list.cls.has('on') && inp.attrs['aria-expanded'] === 'true', 'the list shown, aria-expanded true');
+  let pd = 0;
+  fire(inp, 'keydown', { key: 'ArrowDown', preventDefault: () => pd++ }); fire(inp, 'keydown', { key: 'ArrowDown', preventDefault: () => pd++ });
+  ok(/data-i="2" aria-selected="true"/.test(list.innerHTML) && pd === 2, 'the arrows mark the second suggestion');
+  S.CALLS.length = 0; fire(inp, 'keydown', { key: 'Enter', preventDefault: () => pd++ });
+  eq(S.CALLS.join('; ') + ' / ' + inp.value + ' / ' + list.cls.has('on'), 'pick 2 al / ALBA / false', 'Enter picks the one marked: #q shows its name, searchPick(i, text), the list closed');
+  inp.value = 'zz'; fire(inp, 'input');
+  ok(!list.cls.has('on') && inp.attrs['aria-expanded'] === 'false', 'a query with no match: the list closed');
+  S.CALLS.length = 0; fire(inp, 'keydown', { key: 'Enter', preventDefault: () => {} });
+  eq(S.CALLS.join('; '), 'pick null zz', 'Enter with none marked: searchPick(null, the text typed)');
+  inp.value = 'b'; fire(inp, 'input'); S.CALLS.length = 0;
+  fire(list, 'mousedown', { target: { closest: () => ({ dataset: { i: '1' } }) }, preventDefault: () => {} });
+  eq(S.CALLS.join('; ') + ' / ' + inp.value, 'pick 1 b / BETA', 'a suggestion clicked: picked (searchPick), #q shows its name');
+  const w0 = pane.writes;
+  S.renderPane('find');
+  ok(pane.writes === w0 && boxOf() === b0 && b0.input === inp, 'a redraw keeps the box (the same element, its input and listeners): innerHTML not written again');
+  eq(pane.innerHTML, '<p class="sub">Before on</p>\n    <p class="grp-h">Find</p>' + BOX + '<p class="note">After on</p>', 'the rows round the kept box written again from the state');
+  // the headset: searchField, then the keyboard while open (no KBD: the defaults)
+  const P = { regions: [], hover: null, h: 1536, w: 1024 }, c1 = recCtx();
+  S.drawPane('find', c1, P, 40, 200, 944, 1400);
+  ok(P.regions.some(r => r.id === 'search') && c1.log.some(l => /^fillText\(Search a thing,/.test(l)), 'in the headset a search row is searchField with its headset words');
+  ok(c1.log.some(l => /^fillText\(After on,/.test(l)) && c1.log.some(l => /^fillText\(Before on,/.test(l)), 'the rows round it drawn too');
+  P.regions.find(r => r.id === 'search').fn();
+  eq(JSON.stringify(S.XR.kbd), '{"open":true,"q":""}', 'searchField pressed: the keyboard opens, empty');
+  const sig0 = (S.XR.kbd.open = false, S.sigMainX()); S.XR.kbd.open = true; S.XR.kbd.q = 'al';
+  eq(S.sigMainX(), sig0 + '|true|al', 'sigMainX: the keyboard\'s state added while it is open or typed in (nothing added otherwise: hello\'s and soil\'s signatures as before)');
+  P.regions.length = 0; const c2 = recCtx();
+  S.drawPane('find', c2, P, 40, 200, 944, 1400);
+  const ids = P.regions.map(r => r.id);
+  ok(ids.includes('sug:0') && ids.includes('sug:2') && ids.includes('key:Q') && ids.includes('key:1') && ids.includes('key:dash') && ids.includes('key:done') && !ids.includes('search'), 'open: the keyboard in place of the pane (its suggestions, letters, the digits, the dash, Choose)', ids.join(' '));
+  ok(c2.log.some(l => /^fillText\(Search with the keys below,/.test(l)) && c2.log.some(l => /^fillText\(ALBA,/.test(l)) && c2.log.some(l => /^fillText\(third,.*#ff0000;/.test(l)) === false && c2.log.some(l => /^fillText\(grp a,.*;#ff0000;/.test(l)),
+    'with no KBD: the default hint, each suggestion\'s name and line, a note in its own colour where searchItem gives one');
+  eq(c2.log.find(l => /^fillText\(Choose /.test(l)).split(',')[0], 'fillText(Choose ALPHA', 'the last key chooses the first suggestion');
+  S.CALLS.length = 0; P.regions.find(r => r.id === 'sug:2').fn();
+  eq(S.CALLS.join('; ') + ' / ' + JSON.stringify(S.XR.kbd), 'pick 2 al / {"open":false,"q":""}', 'a suggestion pressed (xrPickSuggestion): the keyboard closes and empties, searchPick(i, the text typed)');
+  S.XR.kbd.open = true; S.XR.kbd.q = 'zz'; P.regions.length = 0; const c3 = recCtx();
+  S.drawPane('find', c3, P, 40, 200, 944, 1400);
+  ok(c3.log.some(l => /^fillText\(Nothing matches “zz”\.,/.test(l)) && c3.log.some(l => /^fillText\(Close,/.test(l)), 'no match: "Nothing matches" (no noun stated), the last key Close');
+  P.regions.find(r => r.id === 'key:done').fn();
+  ok(!S.XR.kbd.open, 'Close pressed: the keyboard shut');
+  S.XR.kbd.open = true; S.XR.kbd.q = ''; P.regions.length = 0;
+  S.drawPane('find', recCtx(), P, 40, 200, 944, 1400);
+  P.regions.find(r => r.id === 'key:B').fn(); P.regions.find(r => r.id === 'key:7').fn(); P.regions.find(r => r.id === 'key:dash').fn(); P.regions.find(r => r.id === 'key:back').fn();
+  eq(S.XR.kbd.q, 'B7', 'the keys type (a letter, a digit, the dash, Delete)');
+  S.XR.kbd.open = false; S.XR.kbd.q = '';
+  // needDecl: what the search parts read
+  eq(needDecl('//#use searchBox attachSuggest drawKeyboard\n').length, 2, 'needDecl: attachSuggest and drawKeyboard without matches and searchItem: each named once');
+  ok(/declares no searchItem \(const searchItem = \(i, side\)/.test(needDecl('function matches(q, limit) {}\n//#use attachSuggest\n')[0] || ''), 'needDecl: a missing searchItem told how to declare it', needDecl('function matches(q, limit) {}\n//#use attachSuggest\n').join(' / '));
+  eq(needDecl('function matches(q, limit) {}\nconst searchItem = (i, side) => [];\n//#use attachSuggest drawKeyboard\n').length, 0, 'needDecl: matches a function and searchItem a const, nothing refused');
+  ok(/declares no searchPick/.test(needDecl('const searchItem = () => [];\n//#use xrPickSuggestion\n')[0] || ''), 'needDecl: xrPickSuggestion without searchPick refused');
 }
 
 // ---- the v rule: the shape read from the text
