@@ -1025,7 +1025,11 @@ await b.close(); await srv.close();
 
 A 404 for a narration your story does not have is expected. Keep pictures small (640 x 400) and few.
 
-**Your own tests.** Put plain Node tests of your maths and data in `src/test-*.mjs`; `publish.mjs` runs them.
+**Your own tests.** Put plain Node tests of your maths and data in `src/test-*.mjs` (or `src/data/test-*.mjs`): each exits
+1 on a failure and ends with a line that sums it up (*12 of 12 checks passed*). `publish.mjs` runs those in `src/`, and
+`node tools/test-own.mjs --only packages/<key>/` runs them as the whole run does: each under its own timeout, a line each,
+a table at the end. `node tools/test-own.mjs` alone runs every story's, the engine's and the studio's own tests
+(`docs/agents/testing.md`, "Every own test in one run"): a new `test-*.mjs` in those folders is in it without a word.
 
 **A set on its own.** One harness draws any set of any built story by itself (step 12, 6 December 2026), put together
 from your sources the way your build puts them: the kit, the head's parts, every set and its data as `build.mjs` gives
