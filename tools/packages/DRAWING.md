@@ -59,7 +59,7 @@ has measured it: a page has other pixels and another field of view, and once dre
 | about 52 µs a call an eye | script against calls an eye across 41 stretches (r 0.81, 7 to 33 calls); stories with more objects also do more other work | measured (a fit) | `docs/agents/stories.md:1721` |
 | +3.85 ms script, +1.39 ms mean, GPU 41 to 61 % | 200 more cubes, one draw each (hello's switch `hello.many`, 16 to 216 calls an eye, v250): about 19 µs an object, the lower bound | measured; 19 µs derived | `tools/bench/SPEC.md:2242` |
 | 0.87 to 3.65 ms | r128's script for a test scene of 17 objects, then 200 more: about 14 µs for each one more | measured; 14 µs derived | `docs/history.md:871` |
-| 34 calls an eye | the most any shipped chapter draws (the tour, `lbi`, the baseline's chapter index 8) | measured | `docs/agents/stories.md:1719`, `tools/bench/budgets/quest-3.json` |
+| 32 calls an eye | the most any shipped chapter draws (the tour, `lbi`, the baseline's chapter index 8; 34 on v250; probably the ghost hands hidden during a job, not measured apart), then `endo` chapter index 3 with 25 | measured (v312, job `20261207-125225-0sfi`) | `docs/agents/stories.md:1719`, `tools/bench/budgets/quest-3.json` |
 | 0.25 to 0.9 ms | what halving the draws of the five heaviest chapters would save | derived | `docs/agents/stories.md:1722` |
 | 736 to 88 draws an eye on a page; on the Quest 1,472 calls a frame, 11 ms of script, 50 frames a second | crowds' join of v237: a page's saving that did nothing on the Quest | measured | `docs/agents/stories.md:1573` to `:1574` |
 | 729 ranges an eye: GPU 97 %; 216 ranges: 78 %; the same points in four times the ranges: 98 % | a multi-draw's ranges cost the chip whatever they hold (40,000 points drawn) | measured | `docs/agents/stories.md:1624` to `:1625` |
@@ -184,7 +184,7 @@ once, unseen, ahead of time.
 | 4 bytes a pixel, plus a third for mipmaps | an uncompressed texture's memory: 8,192 px square is about 341 MB | derived | `docs/history.md:855` |
 | about 85 MB | the same 8,192 px texture as ASTC | derived | `docs/history.md:856` |
 | 25 and 27 ms, against 9 ms | the frame after seventeen new card textures were first drawn, and with them drawn unseen beforehand | measured | `docs/agents/stories.md:1547` |
-| 7,024 to 310,753 KB | what a whole run of every chapter sends to the chip (the cell stress test to the tissue topology, v250) | measured | `tools/bench/budgets/quest-3.json` (`run.upKB`) |
+| 26,870 to 365,962 KB | what a whole run of every chapter sends to the chip (the protein crowds, job `20261207-121919-8yx6`, to the tissue topology, `20261207-121911-y444`; v312; on v250 it was 7,024, the cell stress test, to 310,753, the topology: 20 of the 23 old stories sent 14 to 99 MB more, cause not found, `pass` fell by 52 MB) | measured | `tools/bench/budgets/quest-3.json` (`run.upKB`), `docs/headset-runs-2026-12-07.md` part 13 |
 | 16 MB a file, 64 MB a package | what `check.mjs` allows (a `main.js` over 4 MB is warned: it loads slowly in a headset) | a rule | `tools/packages/check.mjs:124`, `:126`, `:269` |
 
 ## Picture points (coming: steps 3, 4 and 7)

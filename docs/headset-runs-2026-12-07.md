@@ -2,7 +2,7 @@
 
 What the Quest 3 on the bench measured on 7 December 2026, after the pages `docs/headset-runs-2026-12-06.md` and
 `docs/headset-runs-2026-12-03.md`: the first run of the draw lab (`drawlab`, step 4 of `docs/plan-2026-12-06.md`) on
-networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8), the stories moved onto the shared search, played whole (part 9), ppicell played whole after its fix (part 10), hello on the timeline as data (part 11), and airports on the framework (part 12). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
+networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8), the stories moved onto the shared search, played whole (part 9), ppicell played whole after its fix (part 10), hello on the timeline as data (part 11), airports on the framework (part 12), and the budgets measured again on networks-v312 (part 13). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`: the `## Measured`
 table and the VrApi table of each); none is estimated.
 
@@ -707,3 +707,41 @@ second, GPU 88 %. No whole run of airports before the move stands beside it (par
 airports not among them); the numbers sit in the 8.37 to 8.41 ms every other story held there. The keyboard, a session
 entered and left, and explore from a tilted moment were not tried on the headset (untested there).
 
+## 13. The budgets measured again (step 19, networks-v312)
+
+`node tools/bench/bench.mjs budget <key>` for all 25 stories on the Quest 3 (`qt3r5nuh`, networks-v312, idle, bench mode
+on; eye 1,680 x 1,760, scale 1, fixed view, 120 Hz, occlusion off); the new baseline is `tools/bench/budgets/quest-3.json`
+(commit `ddc3a5c`, release networks-v312, 7 December 2026), the one before it was networks-v250 (30 November, 23 stories).
+Jobs, round one (20 done): nmd `20261207-121906-c4dx`, endo `-121907-suni`, pet `-121907-wua8`, ovary `-121908-5yy1`, micro
+`-121908-hke3`, qubits `-121909-gp3k`, mutation `-121910-w5ly`, topo `-121911-y444`, pass `-121911-ypka`, soil
+`-121912-kmjz`, cdk5 `-121913-wdji`, exposome `-121913-roy1`, proteins `-121914-209n`, spatial `-121915-xkr7`, ppicell
+`-121915-w2id`, flock `-121916-mzy3`, robots `-121917-7m6m`, tutorial `-121917-4iz4`, cellstress `-121918-loa9`, crowds
+`-121919-8yx6` (all `20261207-12...`). Five were lost (airports `-121904-7ont`, lbi `-121905-cyzw`, dive `-121919-bds1`,
+hello `-121920-knqj`, zoom `-121921-dxgi`: the headset dropped them, a push to `dev` at about 12:44 restarted the relay; no
+step failed) and sent again once, all done: airports `20261207-125224-h0jz`, lbi `-125225-0sfi`, dive `-125226-9b9l`,
+hello `-125227-v0nn`, zoom `-125227-nc0s`. None failed, none left out of the baseline.
+
+**The against table** (`budget --read <25 ids> --against` the old v250 baseline, run before the new file was written; 304
+lines, kept in the session's scratchpad, not in the repository). It exits 1 on its *OVER* rows:
+
+- **20 OVER rows, all on the run's uploads** (none on calls, triangles or programs). Old to new, KB: nmd 85,130 to 139,405;
+  endo 106,913 to 160,955; pet 39,927 to 82,547; micro 63,973 to 117,747; qubits 85,925 to 138,362; mutation 95,871 to
+  148,439; soil 59,314 to 105,480; exposome 62,321 to 106,663; cdk5 86,339 to 185,511; proteins 60,704 to 125,210; ppicell
+  62,916 to 119,492; spatial 63,058 to 157,481; flock 47,439 to 113,906; tutorial 81,788 to 165,239; robots 157,722 to
+  204,573; cellstress 7,024 to 51,819; crowds 12,282 to 26,870; airports 60,733 to 123,151; lbi 129,641 to 192,109; hello
+  106,539 to 138,173. (The measuring agent said 21; the table has 20 rows, the 21st match was its legend line.)
+- **Cause: not found.** Most stories gained an even 44 to 66 MB, which points at the shell or the shared engine rather than
+  one story; cdk5 (+99 MB), spatial (+94 MB) and tutorial (+83 MB) gained more, crowds least (+15 MB). The v250 commit is not
+  in this clone's history (it starts on 5 December, `49d6721`), so no commit could be named. Not OVER: ovary (+3 MB), topo
+  (+55 MB, 310,753 to 365,962, under the threshold of 25 %) and pass, which fell 233,746 to 181,449 KB (cause not found).
+- **Shrinking rows.** Calls an eye are 2 to 3 lower in every chapter and explore of every story (110 rows -2, 77 rows -3, 9
+  rows -1; airports 1 to 2). Likely cause: commit `00563ea` ("the ghost hands hidden during a job", `bench.js`), which hides
+  the two emulated hands' ray groups; not measured apart. Triangles are 0.2k lower in the pass story's chapters and 0.1k in
+  topo's explore (the ghost hands' disc); every other row is the same to 0.1k.
+- **New stories, no comparison:** dive 11 to 21 calls an eye in its chapters, run uploads 173,491 KB, 1 program; zoom 11 to
+  22 calls, 175,731 KB, 2 programs.
+
+**What the maxima are now.** Most calls an eye: 32, the tour's chapter index 8 (34 on v250), then endo 25, micro 23, pass 23,
+nmd 22. Most triangles: 344.4k, endo chapter index 3 (the same). Most points: 99,836, crowds' explore (the same). Most
+lines: 115.5k, the pass story's chapter index 4 (the same). A whole run's uploads: 26,870 KB (crowds) to 365,962 KB (topo).
+`tools/packages/DRAWING.md` and `docs/agents/stories.md` carry these. `budget --stale` says every story is as measured.

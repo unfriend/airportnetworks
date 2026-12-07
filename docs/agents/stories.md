@@ -1880,9 +1880,9 @@ over about 1,000 frames):
   (`tools/bench/SPEC.md` 31.4). It uses about 3.4 ms of CPU a frame and is done after about 5 ms of the 8.33.
 - A newer three.js does not change this at a story's size: `docs/history/multiview-2026-12.md` has the Quest's table (r128,
   r187, r187 with multiview) and `docs/history.md` ("Texture size, compressed textures and three.js r128") the decision.
-- No story is bound by its object count (the same day, from the Quest's budget baseline of v250 and the automatic plan's
-  41 measured stretches on v253): the most any chapter draws is 34 calls an eye (the tour's chapter 8; 173 chapters and
-  23 explore modes), script is 0.85 to 2.51 ms a frame (`js`, the tour's chapter 1 the highest) and every stretch holds
+- No story is bound by its object count (the same day, from the Quest's budget baseline of v250, measured again on v312 on
+  7 December, and the automatic plan's 41 stretches on v253): the most any chapter draws is 32 calls an eye (the tour's
+  chapter 8, 34 on v250; 198 chapters and 25 explore modes), script is 0.85 to 2.51 ms a frame (`js`, the tour's chapter 1 the highest) and every stretch holds
   120 Hz. Across the stretches script goes with calls an eye at about 52 microseconds a call (r 0.81, between 7 and 33
   calls; stories with more objects also do more set work, so the A/B's 19 microseconds is the lower bound). Halving the
   draws of the five heaviest chapters would save 0.25 to 0.9 ms each. The slow chapters found so far were fill, not
