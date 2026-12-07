@@ -546,13 +546,13 @@
       "icon": "spatial.cell",
       "needs": 308,
       "engine": 1,
-      "fp": "be3551497388f6ae",
-      "bytes": 16704342,
+      "fp": "59186b100550461d",
+      "bytes": 16714958,
       "files": {
         "audio/narration.mp3": "e81b0d96f86c37bd",
         "data/example.txt": "b2dfaa92699cd80d",
         "data/lookup.json": "785c12fae4328469",
-        "main.js": "f14e71945d9199bd",
+        "main.js": "a9b867d037cc1c86",
         "models/actin.mol": "0480e2bdb7510b92",
         "models/b2ar.mol": "797dba67cff0e8c5",
         "models/b2lig.mol": "7a30550ecf5cecd8",
@@ -813,11 +813,11 @@
       "list": "experiments",
       "needs": 308,
       "engine": 1,
-      "fp": "d616b61e52db98fc",
-      "bytes": 5902926,
+      "fp": "8b81be25f370bdc5",
+      "bytes": 5912755,
       "files": {
         "audio/narration.mp3": "8bec7509ad52bd09",
-        "main.js": "2a7001517de7c9c5",
+        "main.js": "03a61c2c501c1a2b",
         "story.json": "6fae97d47a385764"
       }
     }

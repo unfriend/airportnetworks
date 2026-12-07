@@ -148,6 +148,8 @@ node packages/ppicell/src/data/test-pnet.mjs                                    
                                                                                  # counts, v205's drawing, the communities,
                                                                                  # the limits, reading and mapping a network
 node packages/ppicell/src/data/test-wiz.mjs                                      # the export for wwiznet
+node packages/ppicell/src/data/test-cache.mjs                                    # drawings kept and made ahead equal ones
+                                                                                 # made at once; six kept; no churn; explore's jobs
 node packages/ppicell/src/build.mjs                                              # writes main.js
 node tools/packages/scan.mjs
 node tools/packages/check.mjs packages/ppicell --load

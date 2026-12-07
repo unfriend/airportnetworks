@@ -530,6 +530,12 @@ function buildStory() {
   sfxCue(a + 37, 'grow', 'next', 'vol', { dur: 3, gain: 0.3 });
   sfxCue(a + 52, 'rise', 'cell', 'centre', { dur: 2.5, gain: 0.4 });
   for (const n in TR) TR[n].sort((x, y) => x[0] - y[0]);
+  // the cell's drawings the story asks for, read from its own keys (the times its network's params change, and the
+  // start): each made ahead in slices before it is wanted and kept, so a jump only puts up a drawing made already
+  // (sets/cell.js, keep). A jump to a moment before its drawing is made makes it at once there, as before.
+  const at = new Set([0]);
+  for (const n of ['cell_show', 'cell_faces', 'cell_sides', 'cell_kind', 'cell_top', 'cell_sup', 'cell_rel', 'cell_pls', 'cell_grp', 'cell_own']) (TR[n] || []).forEach(k => at.add(k[0]));
+  cell.keep([...at].sort((x, y) => x - y).map(t => [t, storyState(t + 0.001)]));
   buildCamera(wp);
 
   // --------------------------------------------------------- story labels

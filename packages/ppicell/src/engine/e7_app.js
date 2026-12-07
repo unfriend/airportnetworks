@@ -140,6 +140,8 @@ return {
     LOAD.gone = true; clearTimeout(LOAD.t); clearTimeout(xrMsg.t); netStop();
     if (GL.mo) GL.mo.disconnect();
     if (XR.session) XR.session.removeEventListener('visibilitychange', xrVisibility);
+    // (the cell's drawings kept but not shown are in no scene: their buffers freed here)
+    if (GL.sets && GL.sets.cell) GL.sets.cell.api().forget();
     if (GL.scene) GL.scene.traverse(o => {
       if (o.geometry) o.geometry.dispose();
       if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture) u.value.dispose(); m.dispose(); });
