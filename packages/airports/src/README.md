@@ -206,7 +206,7 @@ scratch):
   as the shared `seg` row measures them.
 - In the headset the Airport tab's two buttons (*Find a path from here*, *Close this airport*) are the shared chips'
   size, each as wide as its words and closer together (they were 330 px each), and the direct flights' chips are 44 px
-  high with 52 px a row (42 and 50 before), so a big hub shows a few fewer before *and N more*.
+  high with 52 px a row (42 and 50 before); the pane fills as before (London Heathrow: 72 chips, then *and 99 more*).
 - `timeline.json` gained the globe's 22 camera events, 2 labels and four cues on the `globe` set, so its fingerprint
   changed: a copy of airports whose saved timing was made against the old one plays the story's own timing (its retimed
   events dropped, `tlApply`'s *timeline*); bake such a copy first (`node tools/engine/bake.mjs airports`) if it matters.
