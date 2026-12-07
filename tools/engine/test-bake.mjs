@@ -23,7 +23,9 @@
 // - the narration as data (the airports pilot): an airports copy's Timing shows the spoken lines above the lanes, read-only
 //   (TLS.own.voice: the panel's words, a computed number shown as …, no bar chart, button or small print; each at the story's
 //   own line time, the intro's last to where its words end, 11.35 s; no hit in its lane, a press there changes nothing), and
-//   a panel line moved leaves them where they are (the recording is fixed).
+//   a panel line moved leaves them where they are (the recording is fixed); the view one lane taller for it, airports' lanes
+//   past its height scrolled by Shift and the wheel (or the wheel over their names), the voice lane pinned; the words read
+//   past a brace in a string, a nested template and a tag of the line's own name (airports' paths.def among them).
 // --app: the app to serve (default this checkout); hello needs release 312 and airports 321, so before that release a
 // scratch copy whose sw.js VERSION says networks-v321 (node tools/release.mjs run there). Playwright with Chromium
 // (PLAYWRIGHT_MODULE names it).
@@ -206,6 +208,22 @@ try {
     ok(await ss(`seqViewDrag(${li}, 2)`) === true, 'a panel line dragged 2 s later');
     const A2 = await ss('STUDIO.timing()');
     ok(A2.dirty && J(A2.voice) === J(V), 'the spoken lines stay where the voice speaks (the recording does not move)');
+    // (the view one lane taller for the voice lane; airports' lanes, more than it shows, scroll beneath it)
+    const pane = await S.evaluate(() => Math.round(document.getElementById('stuSeq').getBoundingClientRect().height));
+    ok(pane === AV.h + 30 && AV.lane0 === 24 + 30, 'the view one lane taller for the voice lane, the event lanes below it', J({ pane, h: AV.h, lane0: AV.lane0 }));
+    const B0 = await ss('seqViewState()');
+    ok(B0.scrollMax > 0 && B0.scroll === 0 && B0.lanes.length * 30 > B0.rect[1] - B0.lane0, 'more lanes than the view shows: they scroll', J({ max: B0.scrollMax, lanes: B0.lanes.length, rect: B0.rect }));
+    await S.mouse.move(box[0] + 400, box[1] + 100); await S.keyboard.down('Shift'); await S.mouse.wheel(0, 100); await S.keyboard.up('Shift'); await step();
+    const B1 = await ss('seqViewState()'), moved = B0.hits.filter(h => h.y0 >= B0.lane0 + 32 && h.y1 <= B0.rect[1] - 2).map(h => [h, B1.hits.find(g => g.i === h.i)]);
+    ok(B1.scroll === 30 && B1.zoom === B0.zoom && B1.t0 === B0.t0 && moved.length > 0 && moved.every(([h, g]) => g && g.y0 === h.y0 - 30) && B1.hits.every(h => h.y0 >= B1.lane0) && J((await ss('STUDIO.timing()')).voice) === J(V),
+      'Shift and the wheel: the lanes a lane up, the zoom and time kept, no hit over the voice lane, which stays', J({ scroll: B1.scroll, zoom: [B0.zoom, B1.zoom], n: moved.length }));
+    await S.mouse.move(box[0] + 40, box[1] + 100); await S.mouse.wheel(0, -100); await step();
+    const B2 = await ss('seqViewState()');
+    ok(B2.scroll === 0 && B2.zoom === B0.zoom, 'the wheel over the lanes\' names scrolls them back, the zoom kept', J({ scroll: B2.scroll, zoom: B2.zoom }));
+    // (the words: past a brace in a string or a nested template in ${...}, and an element of the line's own name in it)
+    const made = "x = `<p data-line=\"a.b\">Before ${x ? `${f('}')} and {` : '}'} after</p>` + `<p data-line=\"c.d\">One ${k.map(v => `<b>${v}</b></p>`).join('')} two</p>` + `<span data-line=\"e.f\">Outer <span>inner</span> tail</span>`";
+    ok(await ss(`JSON.stringify([...tlSay(${J(made)})])`) === J([['a.b', 'Before … after'], ['c.d', 'One … two'], ['e.f', 'Outer inner tail']]), 'the words read past braces in strings, nested templates and a tag of the same name', await ss(`JSON.stringify([...tlSay(${J(made)})])`));
+    ok(by('paths.def') && by('paths.def').words === 'A shortest path uses the fewest edges between two nodes. …', 'airports\' paths.def, a nested template in ${...}: its words, the template one …', J(by('paths.def')));
     await ss('(tlClose(true), 0)');
   }
   await S.context().close();

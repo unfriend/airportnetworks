@@ -26489,7 +26489,7 @@ function cpkTestPoint(part, u, v) {
   if (part === 'ring') { const a = u * 2 * Math.PI; return [p.cx + 170 * Math.cos(a), p.cy + 170 * Math.sin(a)]; }
   return [p.cx - 100 + u * 200, p.cy - 100 + (1 - v) * 200];
 }
-const SV = { el: null, cv: null, open: false, id: '', zoom: 60, t0: 0, h: 260, sel: new Set(), drag: null, sig: '', last: 0, hits: [], lanes: [], w: 0, scroll: 0, fit: '', evRef: null };
+const SV = { el: null, cv: null, open: false, id: '', zoom: 60, t0: 0, h: 260, sel: new Set(), drag: null, sig: '', last: 0, hits: [], lanes: [], w: 0, scroll: 0, scrollMax: 0, fit: '', evRef: null };
 const SV_G = 150, SV_R = 24, SV_LANE = 30;
 const SV_COL = { show: '#3ee08f', hide: '#ff5a4b', tex: '#ffb43b', seq: '#4f9dff' };
 CPK_T.seq = { act: 'i:sqCol', get: it => (it && it.rec.col) || SEQ_COL, ok: it => !!it && it.kind === 'q', preview() {   }, clear() {   } };
@@ -26499,6 +26499,14 @@ const svWant = () => (TLS.open ? tlWant() : !!svQ() && editOn() && !XR.on && !(G
 const svScrub = (q, t) => { if (q.tl) TLS.u = t; else seqPreview(q, t, false); };
 const svTop2 = q => (q.tl ? 36000 : 600);
 const svX = t => SV_G + (t - SV.t0) * SV.zoom, svT = x => SV.t0 + (x - SV_G) / SV.zoom;
+const svVoice = q => (q && q.tl && TLS.own && Array.isArray(TLS.own.voice) && TLS.own.voice.length ? TLS.own.voice : null);
+const svLane0 = q => SV_R + (svVoice(q) ? SV_LANE : 0);
+const svFitText = (c, s, w) => {
+  if (c.measureText(s).width <= w) return s;
+  let lo = 0, hi = s.length;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (c.measureText(s.slice(0, m) + '…').width <= w) lo = m; else hi = m - 1; }
+  return lo ? s.slice(0, lo).trimEnd() + '…' : '';
+};
 function svDur(e) {
   if (TLS.open && TL_KINDS[e.what]) return e.dur || 0;
   const t = STU.items.get(e.on);
@@ -26562,7 +26570,7 @@ function svBuild() {
 function svClose() {
   if (SV.el && SV.el.parentNode) SV.el.parentNode.removeChild(SV.el);
   window.removeEventListener('pointermove', svMove); window.removeEventListener('pointerup', svUp); window.removeEventListener('pointercancel', svUp);
-  Object.assign(SV, { el: null, cv: null, open: false, id: '', drag: null, sig: '', hits: [], sel: new Set() });
+  Object.assign(SV, { el: null, cv: null, open: false, id: '', drag: null, sig: '', hits: [], sel: new Set(), scroll: 0 });
 }
 function svAct(a) {
   const q = svQ();
@@ -26663,7 +26671,7 @@ function svDbl(ev) {
   const [x, y] = svPos(ev), h = svHit(x, y);
   if (q.tl) { if (h) { SV.sel = new Set([h.i]); SV.sig = ''; } return; }
   if (h) { STU.qsel = h.i; SV.sel = new Set([h.i]); X.tab = 'item'; dirty(true); const b = document.getElementById('sqe:' + h.i) || document.querySelector(`[data-id="sqe:${h.i}"]`); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'center' }); return; }
-  const lane = Math.floor((y - SV_R) / SV_LANE), item = SV.lanes[lane], t = svSnap(Math.max(0, Math.min(q.rec.len, svT(x))), ev.shiftKey);
+  const y0 = svLane0(q), lane = Math.floor((y - y0 + SV.scroll) / SV_LANE), item = y >= y0 ? SV.lanes[lane] : null, t = svSnap(Math.max(0, Math.min(q.rec.len, svT(x))), ev.shiftKey);
   if (!item || x < SV_G) return;
   STU.plp = null;
   itemAct('sqPick', null, q.id);
@@ -26675,7 +26683,9 @@ function svWheel(ev) {
   if (!q || ev.target !== SV.cv) return;
   ev.preventDefault();
   if (ev.ctrlKey) { SV.t0 = Math.max(-1, SV.t0 + ev.deltaY / SV.zoom); SV.sig = ''; return; }
-  const [x] = svPos(ev), tc = svT(x), z = Math.max(q.tl ? 0.5 : 4, Math.min(600, SV.zoom * Math.exp(-ev.deltaY * 0.0015)));
+  const [x] = svPos(ev);
+  if (ev.shiftKey || x < SV_G) { const d = ev.deltaY || ev.deltaX; SV.scroll = Math.max(0, Math.min(SV.scrollMax || 0, SV.scroll + Math.sign(d) * SV_LANE)); SV.sig = ''; return; }
+  const tc = svT(x), z = Math.max(q.tl ? 0.5 : 4, Math.min(600, SV.zoom * Math.exp(-ev.deltaY * 0.0015)));
   SV.zoom = z; SV.t0 = tc - (x - SV_G) / z; SV.sig = '';
 }
 function svKey(ev) {
@@ -26707,7 +26717,7 @@ function svStep(now) {
   if (!want) { if (SV.open) svClose(); return; }
   const q = svQ();
   if (!SV.open) { svBuild(); SV.open = true; SV.id = ''; }
-  if (SV.id !== q.id) { SV.id = q.id; SV.sel = new Set(); SV.t0 = 0; SV.fit = ''; SV.evRef = q.rec.ev; }
+  if (SV.id !== q.id) { SV.id = q.id; SV.sel = new Set(); SV.t0 = 0; SV.fit = ''; SV.evRef = q.rec.ev; SV.scroll = 0; }
   if (SV.evRef !== q.rec.ev) { SV.evRef = q.rec.ev; if (SV.sel.size) { SV.sel = new Set(); SV.drag = null; } }
   const ex = document.getElementById('explore'), pr = ex && ex.parentElement && window.innerWidth > 900 ? ex.parentElement.getBoundingClientRect() : null;
   let left = 0, right = 0;
@@ -26715,13 +26725,14 @@ function svStep(now) {
   const w = Math.max(200, window.innerWidth - left - right), st = SV.el.style;
   if (st.left !== left + 'px') st.left = left + 'px';
   if (st.width !== w + 'px') st.width = w + 'px';
-  if (st.height !== SV.h + 'px') st.height = SV.h + 'px';
+  const vh = SV.h + svLane0(q) - SV_R;
+  if (st.height !== vh + 'px') st.height = vh + 'px';
   const cw = SV.cv.clientWidth, ch = SV.cv.clientHeight;
   if (cw < 10 || ch < 10) return;
   if (SV.fit !== q.id) { SV.fit = q.id; SV.zoom = Math.max(q.tl ? 0.5 : 4, (cw - SV_G - 24) / Math.max(0.5, q.rec.len)); SV.t0 = 0; }
   const P = q.tl ? null : seqEff(q), U = q.tl ? null : seqU(q, P, behNow()), u = q.tl ? TLS.u : U ? U.u : 0, pv = !q.tl && !!STU.qprev && STU.qprev.id === q.id;
   const D = SV.drag && SV.drag.k === 'ev' && SV.drag.moved ? SV.drag : null, B = SV.drag && SV.drag.k === 'box' ? SV.drag : null;
-  const sig = [q.tl ? 'tl' + TLS.pos + TLS.busy : STU.rev, SV.zoom, SV.t0, SV.h, cw, ch, [...SV.sel].join(), D ? D.dt : '', B ? B.x1 + ',' + B.y1 : '', U && U.playing ? Math.round(u * 30) : u.toFixed(2), pv, U && U.playing, STU.qsel, q.rec.locked].join('|');
+  const sig = [q.tl ? 'tl' + TLS.pos + TLS.busy : STU.rev, SV.zoom, SV.t0, SV.h, SV.scroll, cw, ch, [...SV.sel].join(), D ? D.dt : '', B ? B.x1 + ',' + B.y1 : '', U && U.playing ? Math.round(u * 30) : u.toFixed(2), pv, U && U.playing, STU.qsel, q.rec.locked].join('|');
   if (sig === SV.sig || (U && U.playing && now - SV.last < 33)) { svTop(q, u, U, pv); return; }
   SV.sig = sig; SV.last = now;
   svTop(q, u, U, pv);
@@ -26766,29 +26777,44 @@ function svDraw(q, u, U, cw, ch, D, B) {
     if (x >= SV_G) { c.fillStyle = 'rgba(255,180,59,0.9)'; c.fillRect(x - 1, 0, 2, SV_R); c.fillStyle = 'rgba(255,180,59,0.3)'; c.fillRect(x, SV_R, 1, ch - SV_R); }
     c.fillStyle = '#ffb43b'; c.textAlign = 'left'; c.fillText(cp.name, Math.max(SV_G, x) + 4, SV_R - 6);
   }
-  const VO = q.tl && TLS.own && TLS.own.voice && TLS.own.voice.length ? TLS.own.voice : null, off = VO ? 1 : 0;
+  const VO = svVoice(q), top = svLane0(q);
   if (VO) {
     c.fillStyle = 'rgba(169,184,204,0.08)'; c.fillRect(0, SV_R, cw, SV_LANE);
-    c.fillStyle = '#a9b8cc'; c.textAlign = 'left'; c.fillText('Voice (read only)', 8, SV_R + SV_LANE / 2);
+    c.fillStyle = '#a9b8cc'; c.textAlign = 'left'; c.fillText('Voice (read only)', 8, SV_R + SV_LANE / 2 - 6);
+    c.font = '10px B612, "Segoe UI", Arial, sans-serif'; c.fillText(svFitText(c, 'the panel\'s words', SV_G - 14), 8, SV_R + SV_LANE / 2 + 7);
+    c.font = '12px B612, "Segoe UI", Arial, sans-serif';
+    c.fillStyle = 'rgba(169,184,204,0.35)'; c.fillRect(0, top - 1, cw, 1);
   }
+  SV.scrollMax = Math.max(0, L.lanes.length * SV_LANE - (ch - top));
+  if (SV.scroll > SV.scrollMax) SV.scroll = SV.scrollMax;
+  const laneY = k => top + k * SV_LANE - SV.scroll, seen = y => y + SV_LANE > top && y < ch;
+  c.save(); c.beginPath(); c.rect(0, top, cw, ch - top); c.clip();
   L.lanes.forEach((id, k) => {
-    const y = SV_R + (k + off) * SV_LANE, t = STU.items.get(id);
-    if (y > ch) return;
+    const y = laneY(k), t = STU.items.get(id);
+    if (!seen(y)) return;
     c.fillStyle = k % 2 ? 'rgba(255,255,255,0.025)' : 'rgba(255,255,255,0.05)'; c.fillRect(0, y, cw, SV_LANE);
     c.fillStyle = t || q.tl ? '#e7eef8' : '#ff7a6e'; c.textAlign = 'left';
     const nm = q.tl ? tlLane(id) : (t ? '▪ ' + t.rec.name : 'not in the scene'), fit = s => { while (s.length > 3 && c.measureText(s).width > SV_G - 14) s = s.slice(0, -2); return s; };
     c.fillText(fit(nm.length > 20 ? nm.slice(0, 19) + '…' : nm), 8, y + SV_LANE / 2);
   });
+  c.restore();
+  if (SV.scrollMax > 0) {
+    const all = L.lanes.length * SV_LANE, room = ch - top;
+    c.fillStyle = 'rgba(149,166,189,0.25)'; c.fillRect(SV_G - 5, top, 3, room);
+    c.fillStyle = 'rgba(231,238,248,0.7)'; c.fillRect(SV_G - 5, top + room * SV.scroll / all, 3, Math.max(8, room * room / all));
+  }
   c.save(); c.beginPath(); c.rect(SV_G, SV_R, cw - SV_G, ch - SV_R); c.clip();
   if (VO) for (const v of VO) {
     const x0 = svX(v.t), x1 = svX(v.t1), w = Math.max(4, x1 - x0 - 2);
     if (x0 > cw || x0 + w < SV_G) continue;
     c.fillStyle = 'rgba(169,184,204,0.3)'; c.fillRect(x0, SV_R + 6, w, SV_LANE - 12);
     c.fillStyle = '#dfe8f5'; c.textAlign = 'left';
-    if (w > 30) c.fillText(v.words.slice(0, Math.max(1, Math.floor((w - 6) / 7))), x0 + 4, SV_R + SV_LANE / 2);
+    if (w > 30) c.fillText(svFitText(c, v.words, w - 8), x0 + 4, SV_R + SV_LANE / 2);
   }
+  c.save(); c.beginPath(); c.rect(SV_G, top, cw - SV_G, ch - top); c.clip();
   for (const it of L.items) {
-    const moved = D && D.ids.includes(it.i), off2 = moved ? D.dt : 0, copyGhost = moved && D.alt, y = SV_R + (it.lane + off) * SV_LANE, e = it.e, col = svColOf(q, e), sel = SV.sel.has(it.i) || STU.qsel === it.i;
+    const moved = D && D.ids.includes(it.i), off2 = moved ? D.dt : 0, copyGhost = moved && D.alt, y = laneY(it.lane), e = it.e, col = svColOf(q, e), sel = SV.sel.has(it.i) || STU.qsel === it.i;
+    if (!seen(y)) continue;
     const draw = (dt, ghost) => {
       const x0 = svX(it.t + dt), x1 = svX(it.t1 + dt), past = it.t + dt > len;
       c.globalAlpha = (past ? 0.4 : 1) * (ghost ? 0.5 : 1);
@@ -26811,8 +26837,9 @@ function svDraw(q, u, U, cw, ch, D, B) {
     if (copyGhost) draw(0, true);
     draw(off2, false);
     const x0 = svX(it.t + off2), x1 = it.kind === 'dia' || it.kind === 'stop' ? x0 + 9 : Math.max(x0 + 10, svX(it.t1 + off2));
-    SV.hits.push({ i: it.i, x0: it.kind === 'dia' || it.kind === 'stop' ? x0 - 9 : x0, x1, y0: y + 2, y1: y + SV_LANE - 2 });
+    SV.hits.push({ i: it.i, x0: it.kind === 'dia' || it.kind === 'stop' ? x0 - 9 : x0, x1, y0: Math.max(top, y + 2), y1: Math.min(ch, y + SV_LANE - 2) });
   }
+  c.restore();
   if (B) { c.strokeStyle = '#46d9ff'; c.lineWidth = 1; c.setLineDash([4, 3]); c.strokeRect(Math.min(B.x, B.x1) + 0.5, Math.min(B.y, B.y1) + 0.5, Math.abs(B.x1 - B.x), Math.abs(B.y1 - B.y)); c.setLineDash([]); }
   c.restore();
   const px = svX(u);
@@ -26848,7 +26875,7 @@ function svField(ev) {
   SV.sig = '';
 }
 const seqViewState = () => ({ open: SV.open, id: SV.id, zoom: SV.zoom, t0: SV.t0, sel: [...SV.sel], h: SV.h, hits: SV.hits.map(h => Object.assign({}, h)), lanes: SV.lanes.slice(), rect: SV.cv ? [SV.cv.clientWidth, SV.cv.clientHeight] : null, g: SV_G, dom: !!SV.el,
-  voice: TLS.open && TLS.own && TLS.own.voice ? TLS.own.voice.length : 0 });
+  voice: TLS.open && TLS.own && TLS.own.voice ? TLS.own.voice.length : 0, scroll: SV.scroll, scrollMax: SV.scrollMax || 0, lane0: SV.open && svQ() ? svLane0(svQ()) : SV_R });
 const TL_KINDS = {
   show: { f: ['dur'] },
   hide: { f: ['dur'] },
@@ -26913,10 +26940,31 @@ async function tlOwn(key) {
   T.voice = tlVoice(T, text);
   return T;
 }
+function tlSkip(s, i) {
+  let d = 0;
+  for (let j = i + 1; j < s.length; j++) {
+    const ch = s[j];
+    if (ch === '\'' || ch === '"') { for (j++; j < s.length && s[j] !== ch; j++) if (s[j] === '\\') j++; }
+    else if (ch === '`') { for (j++; j < s.length && s[j] !== '`'; j++) { if (s[j] === '\\') j++; else if (s[j] === '$' && s[j + 1] === '{') j = tlSkip(s, j); } }
+    else if (ch === '{') d++;
+    else if (ch === '}' && !--d) return j;
+  }
+  return s.length;
+}
+function tlEnd(T, from, tag) {
+  const close = '</' + tag + '>', open = new RegExp('^<' + tag + '[\\s>/]');
+  for (let j = from, d = 0; j < T.length; j++) {
+    if (T[j] === '$' && T[j + 1] === '{') { j = tlSkip(T, j); continue; }
+    if (T[j] !== '<') continue;
+    if (T.startsWith(close, j)) { if (!d--) return j; }
+    else if (open.test(T.slice(j, j + tag.length + 2))) d++;
+  }
+  return -1;
+}
 const tlPlain = s => {
   let o = '';
   for (let i = 0; i < s.length;) {
-    if (s[i] === '$' && s[i + 1] === '{') { let d = 0, j = i + 1; for (; j < s.length; j++) { if (s[j] === '{') d++; else if (s[j] === '}' && !--d) break; } o += '…'; i = j + 1; } else o += s[i++];
+    if (s[i] === '$' && s[i + 1] === '{') { o += '…'; i = tlSkip(s, i) + 1; } else o += s[i++];
   }
   return o.replace(/<[^>]*>/g, ' ').replace(/\\(['"`])/g, '$1').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, '\'')
     .replace(/&amp;/g, '&').replace(/\s+/g, ' ').replace(/ ([,.;:!?%])/g, '$1').trim();
@@ -26927,7 +26975,7 @@ function tlSay(text) {
     const name = m[3], attrs = m[2] + ' ' + m[4], say = /\sdata-say="([^"]*)"/.exec(' ' + attrs);
     if (out.has(name) || /\bclass="[^"]*\bcredits\b/.test(attrs)) continue;
     let w = say ? say[1] : '';
-    if (!say) { const from = m.index + m[0].length, end = T.indexOf('</' + m[1] + '>', from); w = end < 0 ? '' : T.slice(from, end).replace(/<(button|svg|script|style)\b[\s\S]*?<\/\1>/gi, ' '); }
+    if (!say) { const from = m.index + m[0].length, end = tlEnd(T, from, m[1]); w = end < 0 ? '' : T.slice(from, end).replace(/<(button|svg|script|style)\b[\s\S]*?<\/\1>/gi, ' '); }
     w = tlPlain(w);
     if (/[\p{L}]/u.test(w)) out.set(name, w);
   }
@@ -29401,7 +29449,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'f91512a2d2582231';
+const STUDIO_BUILD = 'ebd9a8b35336b764';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

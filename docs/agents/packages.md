@@ -10,13 +10,13 @@
 - 217: Miniatures (v190) (1.3 KB)
 - 231: The rules a package keeps (0.4 KB)
 - 238: The app's own stories as packages (v185) (3.9 KB)
-- 276: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.2 KB)
-- 355: Writing one (14.7 KB)
-  - 366: The template (`tools/packages/template/`) (4.8 KB)
-  - 416: The example (`packages/hello/`) (3.1 KB)
-  - 449: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 472: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 501: Checking one (`tools/packages/check.mjs`) (0.5 KB)
+- 276: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
+- 358: Writing one (14.7 KB)
+  - 369: The template (`tools/packages/template/`) (4.8 KB)
+  - 419: The example (`packages/hello/`) (3.1 KB)
+  - 452: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 475: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 504: Checking one (`tools/packages/check.mjs`) (0.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -294,7 +294,10 @@ package, so `tools/release.mjs` is not run for it).
   `packages.<key>.fp`). So `whatsnew.json` and `whatsnew/` do not move; the change is described in its commit, and the
   next app release's box can mention it.
 - A package whose change needs a newer shell (its `story.json` `needs` raised, or code calling something the shell
-  lacks) is not a package-only change: that is a release, the maintainer's.
+  lacks) is not a package-only change: that is a release, the maintainer's. Since 7 December 2026 (the airports pilot's
+  review) `node tools/release.mjs --check`, which `publish.mjs` and the checks before a push to `dev` run, fails while a
+  package in `packages/index.json` needs a newer shell than the release it stamps (`HOST.shell.n`): such a package would
+  be refused by every page, so it cannot go out ahead of its shell. A normal run of `release.mjs` only warns.
 - Checked by a headless test (a copy served like GitHub Pages, a page under the service worker; `packages/flock/main.js`
   changed and only the scan run): the page read the new fingerprint, ran the new file at its next start with no new
   worker, and (after the v193 fix) opened it offline after a reload; `release.mjs` with the same `VERSION` then made

@@ -19,7 +19,8 @@
 //   its narration's pairs a chapter a line); its narration in the build's line (after the print, without its about) and
 //   never in the print (a file without it the same print, hello's line as before); a narration's faults named (a field,
 //   a pair, times that do not rise, an end of a chapter the file lacks); narrationWrite replaces the sync and ends of a
-//   copy of airports' file (its about and the rest kept), refuses a bad table and a file with no narration; and the
+//   copy of airports' file (its about and the rest kept), writes a two-language ends whole (the later of each chapter's, a
+//   silent chapter left out), refuses a bad table and a file with no narration; and the
 //   build's line read back is what the part tlNarration makes NARRATION_SYNC and NARRATION_ENDS of;
 // - bake: the differences printed (moved, added, removed) and nothing written by --dry; --check says not yet, then, once
 //   baked (the copy's from now the story's old print), holds, and a bake again writes nothing; the file written in its one
@@ -158,6 +159,16 @@ const HSRC = path.join(ROOT, 'packages', 'hello', 'src'), H = read(HSRC), HD = H
     && J(back.ev) === J(AD.ev) && J(back.chapters) === J(AD.chapters) && back.about === AD.about && fp(back) === fp(AD), 'narrationWrite: the sync and ends replaced, the about and the rest of the file kept (the same print)');
   narrationWrite(wd, N.sync);
   ok(J(read(wd).data.narration.ends) === J({ title: 18 }), 'narrationWrite: ends left as they were when not given');
+  // (ends as narrate.mjs hands them over for a story in two languages: each chapter's the later of its languages, in the
+  // chapters' order, a chapter where neither speaks left out; the whole object replaces the old, as NARRATION_ENDS's line)
+  const byLang = { en: {}, de: {} }, two = {};
+  keys.forEach((k, i) => { if (i === 2) return; byLang.en[k] = 20 + i; if (i % 2) byLang.de[k] = 20.5 + i; });
+  for (const k of keys) { const e = ['en', 'de'].map(l => byLang[l][k]).filter(x => x !== undefined); if (e.length) two[k] = Math.max(...e); }   // (narrate.mjs's own rule)
+  narrationWrite(wd, N.sync, two);
+  const tw = read(wd);
+  ok(J(tw.data.narration.ends) === J(two) && J(Object.keys(tw.data.narration.ends)) === J(keys.filter((k, i) => i !== 2)) && tw.data.narration.ends[keys[1]] === 21.5 && tw.data.narration.ends[keys[0]] === 20
+    && !check(tw.data).length && tw.text === format(tw.data),
+    'narrationWrite: a two-language ends (the later of each chapter\'s, one chapter silent) written whole, in its order, in the one form', J(tw.data.narration.ends));
   let m1 = ''; try { narrationWrite(wd, [[0, 0], [5, 5], [4, 6]]); } catch (e) { m1 = e.message; }
   ok(/the narration not written:\n {2}narration\.sync\[2\]/.test(m1) && J(read(wd).data.narration.sync) === J(N.sync), 'narrationWrite: a bad table refused, the file left as it was', m1);
   const hd = path.join(TMP, 'hellonarr'); fs.mkdirSync(hd); fs.copyFileSync(path.join(HSRC, FILE), path.join(hd, FILE));

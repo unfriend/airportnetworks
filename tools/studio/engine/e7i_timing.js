@@ -28,14 +28,40 @@ async function tlOwn(key) {
   T.voice = tlVoice(T, text);
   return T;
 }
+// the end of a ${...} that opens at i (s[i] '$', s[i + 1] '{'): its closing brace, past the quoted strings and template
+// literals inside it (a nested `...${...}...` too, whose braces and tags are its own); s.length when it never closes
+function tlSkip(s, i) {
+  let d = 0;
+  for (let j = i + 1; j < s.length; j++) {
+    const ch = s[j];
+    if (ch === '\'' || ch === '"') { for (j++; j < s.length && s[j] !== ch; j++) if (s[j] === '\\') j++; }
+    else if (ch === '`') { for (j++; j < s.length && s[j] !== '`'; j++) { if (s[j] === '\\') j++; else if (s[j] === '$' && s[j + 1] === '{') j = tlSkip(s, j); } }
+    else if (ch === '{') d++;
+    else if (ch === '}' && !--d) return j;
+  }
+  return s.length;
+}
+// where the element whose opening tag ends at from closes (the index of its </tag>), past each ${...} (tlSkip: a template in
+// it may hold that tag) and each element of the same name inside it; -1 when it never does
+function tlEnd(T, from, tag) {
+  const close = '</' + tag + '>', open = new RegExp('^<' + tag + '[\\s>/]');
+  for (let j = from, d = 0; j < T.length; j++) {
+    if (T[j] === '$' && T[j + 1] === '{') { j = tlSkip(T, j); continue; }
+    if (T[j] !== '<') continue;
+    if (T.startsWith(close, j)) { if (!d--) return j; }
+    else if (open.test(T.slice(j, j + tag.length + 2))) d++;
+  }
+  return -1;
+}
 // (the airports pilot, 7 December 2026; tools/engine/SPEC.md, "The narration as data") a story's spoken lines in its main.js:
 // each panel line (data-line="<name>") with the voice's words, its data-say where it has one (an empty one: not read), else
 // its own text, without its tags, buttons and small print (.credits, which narrate.mjs never reads); what the story works out
-// as it loads (${...}) shown as …, and a line with no word left (a bar chart, a number) left out. name -> words
+// as it loads (${...}) shown as …, and a line with no word left (a bar chart, a number) left out. name -> words. These are
+// the words narrate.mjs would read, not a transcript: a human recording (airports') says them in its own way
 const tlPlain = s => {
   let o = '';
   for (let i = 0; i < s.length;) {
-    if (s[i] === '$' && s[i + 1] === '{') { let d = 0, j = i + 1; for (; j < s.length; j++) { if (s[j] === '{') d++; else if (s[j] === '}' && !--d) break; } o += '…'; i = j + 1; } else o += s[i++];
+    if (s[i] === '$' && s[i + 1] === '{') { o += '…'; i = tlSkip(s, i) + 1; } else o += s[i++];
   }
   return o.replace(/<[^>]*>/g, ' ').replace(/\\(['"`])/g, '$1').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, '\'')
     .replace(/&amp;/g, '&').replace(/\s+/g, ' ').replace(/ ([,.;:!?%])/g, '$1').trim();
@@ -46,7 +72,7 @@ function tlSay(text) {
     const name = m[3], attrs = m[2] + ' ' + m[4], say = /\sdata-say="([^"]*)"/.exec(' ' + attrs);
     if (out.has(name) || /\bclass="[^"]*\bcredits\b/.test(attrs)) continue;
     let w = say ? say[1] : '';
-    if (!say) { const from = m.index + m[0].length, end = T.indexOf('</' + m[1] + '>', from); w = end < 0 ? '' : T.slice(from, end).replace(/<(button|svg|script|style)\b[\s\S]*?<\/\1>/gi, ' '); }
+    if (!say) { const from = m.index + m[0].length, end = tlEnd(T, from, m[1]); w = end < 0 ? '' : T.slice(from, end).replace(/<(button|svg|script|style)\b[\s\S]*?<\/\1>/gi, ' '); }
     w = tlPlain(w);
     if (/[\p{L}]/u.test(w)) out.set(name, w);
   }

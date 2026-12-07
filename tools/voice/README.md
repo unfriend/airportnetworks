@@ -103,8 +103,11 @@ A story whose `src/timeline.json` holds a `narration` (the narration as data, th
 the new pairs and ends into that file's `narration` (`narrationWrite` in `tools/engine/timeline.mjs`: its `about` and the
 rest of the file kept, the table checked first and a bad one refused with the file left as it was), then builds and
 scans as for any package. `tools/pace.mjs --write` does the same with its pairs. Only airports holds one so far, and its
-recording is a person's, which the script refuses to replace, so neither writes it today; the path is tested by
-`node tools/engine/test-timeline.mjs` on a copy of airports' file.
+recording is a person's, which the script refuses to replace, so neither writes it today; the path is tested only by
+`node tools/engine/test-timeline.mjs` on a copy of airports' file (`narrationWrite`, also with a two-language `ends`, the
+later of each chapter's as the script works it out), never end to end. The first story with a synthetic voice whose
+narration moves into the data (hello or the template, when the pilot goes on): run the script in a scratch copy of the
+app first (`--dry` stops before anything is written) and read the diff of its `src/timeline.json` before the real run.
 
 ## A story in two languages
 

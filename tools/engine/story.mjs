@@ -139,11 +139,12 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // (step 19, the globe parts; 320: shells 318 and 319 went out without them, so their release is 320: GLOBE_PARTS, below)
   Object.fromEntries(GLOBE_PARTS.map(n => [n, 320])),
   // (airports on the template, 7 December 2026: the row kinds' parts, the footer described once; 320 with the globe parts)
-  Object.fromEntries(ROW_PARTS.map(n => [n, 320])));
+  Object.fromEntries(ROW_PARTS.map(n => [n, 320])),
+  // (the airports pilot, 7 December 2026: the narration's timing as data, the part tlNarration, which reads the timeline
+  // file's narration; 321 if its release is 321: for another, change it here, then airports' story.json needs, which the
+  // build refuses below it; tools/release.mjs --check refuses a package that needs a newer shell than the release stamps)
+  { tlNarration: 321 });
 const fail = m => { console.log(m); process.exit(1); };
-// (the airports pilot, 7 December 2026: the narration's timing as data, the part tlNarration, which reads the timeline file's
-// narration; 321 if its release is 321)
-PART_FLOOR.tlNarration = 321;
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
   const pkg = path.join(src, '..');

@@ -1179,8 +1179,13 @@ other story keeps its tables in code, and its build is the same as before (`all.
 - `tlNarration` (`tools/engine/e3_story.js`): `const NARRATION_SYNC = TIMELINE.narration.sync.map(p => p.slice());` and
   `const NARRATION_ENDS = Object.assign({}, TIMELINE.narration.ends);`, copies of their own, since a copy's arrangement
   changes the two in place (`arrApply`), as before. The story writes `//#use tlNarration` where its tables stood (before
-  `//#use storyT narrT T_END`). `NEEDS_DECL` `TIMELINE`; `PART_FLOOR` 321 (shell 320 went out without it): `"needs": 321`
-  or later in `story.json`.
+  `//#use storyT narrT T_END`). `NEEDS_DECL` `TIMELINE`; `PART_FLOOR` 321 (shell 320 went out without it), in the floors'
+  literal with the others: `"needs": 321` or later in `story.json`. 321 is the release expected to carry it: if the shell
+  that first carries `tlNarration` goes out under another number, raise its floor in `PART_FLOOR` (the build then refuses
+  airports' `needs` below it) and airports' `needs` with it, rebuild and scan. The shell and the package go out in one
+  push: `node tools/release.mjs --check` fails while any package in `packages/index.json` needs a newer shell than the
+  release stamps (a page refuses such a package, the first story too), so a push of airports ahead of its shell is
+  caught by the cheap checks; a normal run of `release.mjs` only warns (`tools/live.mjs` makes such a package on purpose).
 - The build (`tools/engine/story.mjs`) fails a story whose `src/timeline.json` holds a narration while its engine files
   do not take `tlNarration` (*write //#use tlNarration where NARRATION_SYNC and NARRATION_ENDS stood*), and one that takes
   `tlNarration` while its file holds none.
@@ -1192,18 +1197,27 @@ other story keeps its tables in code, and its build is the same as before (`all.
   is written, a bad table refused with the file left as it was), then the build and the scan as before; for every other
   story the tables in code, as before.
 - `node tools/pace.mjs <url> --write <key>`: the same for the pace's pairs (`sync` only; `ends` stay as they are).
-- airports' own times are a person's recording: neither tool is run on it (no Kokoro, no new render for the pilot).
+- airports' own times are a person's recording: neither tool is run on it (no Kokoro, no new render for the pilot). So
+  the data path is tested only on a copy of airports' file (`test-timeline.mjs`: `narrationWrite`, a two-language `ends`
+  as `narrate.mjs` hands it over); neither tool has written a story's file this way end to end. The first story with a
+  synthetic voice that moves its narration into the data (hello or the template, when the pilot goes on) runs
+  `narrate.mjs` in a scratch copy of the app first (`--dry` stops before the writing) and reads the diff of its
+  `src/timeline.json` before the real run; a story in two languages likewise (its `ends` the later of the two).
 
 ### The studio's lane: the spoken lines (read only)
 
 A copy's *Timing* (`tools/studio/engine/e7i_timing.js`, `e7h_seqview.js`) shows, for a story whose timeline holds the
-narration, a lane *Voice (read only)* above the event lanes: a block a spoken line, from its panel line's time in the
-story's own events to the next spoken line of its chapter, the chapter's last to where its words end (`ends`, taken to
-story time through `sync` as `storyT` takes it, at least 0.5 s; a chapter with no end: its end). Its words are the line's
-`data-say`, else the line's own text (markup, buttons and `${...}` left out; `data-say=""` and a line with no letter are
-silent; `.credits` left out). It is the story's own voice, so a drag of a panel line in the copy moves the event and leaves
-the voice where the recording has it: the lane shows where a retimed line now falls against the words. No hit, no drag, no
-Undo; *Save* never writes it. `seqViewState().voice` and `STUDIO.timing().voice` say what it holds (the bake test).
+narration, a lane *Voice (read only)* pinned above the event lanes (the view one lane taller for it; the event lanes past
+its height scroll beneath it: Shift and the wheel, or the wheel over their names): a block a spoken line, from its panel
+line's time in the story's own events to the next spoken line of its chapter, the chapter's last to where its words end
+(`ends`, taken to story time through `sync` as `storyT` takes it, at least 0.5 s; a chapter with no end: its end). Its
+words are the line's `data-say`, else the line's own text (markup, buttons and `${...}` left out, read past braces in its
+strings and templates nested in it; `data-say=""` and a line with no letter are silent; `.credits` left out), cut to the
+block's width as measured. They are the words `narrate.mjs` would read, not a transcript: a human recording such as
+airports' says them its own way, and the lane's name says *the panel's words*. It is the story's own voice, so a drag of
+a panel line in the copy moves the event and leaves the voice where the recording has it: the lane shows where a retimed
+line now falls against the words. No hit, no drag, no Undo; *Save* never writes it. `seqViewState().voice` and
+`STUDIO.timing().voice` say what it holds (the bake test).
 
 ### The proof (7 December 2026)
 
@@ -1218,11 +1232,13 @@ stamp does not differ):
 - Pictures: `same --keys airports` 0.00% at every moment on desk and phone; the page at `APP.t` 5, 30, 60, 100, 140, 175,
   200, 225 and opened at `#airports&t=60` and `&t=150`: 0 pixels differ but in the shell's *Shared* button's box, where
   the new page against itself differs as much (the shell's own text, not the story).
-- `node tools/voice/check.mjs airports`: the same verdicts and words before and after (26 lines it calls cut short, on
-  both: the check expects a synthetic voice; airports' slideshow stops before a chapter's words end, as it did).
-- `node tools/engine/test-timeline.mjs` (82 checks: the narration's faults, its form byte for byte, the paste, the
-  fingerprint, `narrationWrite`, a bake keeping the narration); `node tools/engine/test-bake.mjs --app <a copy at 321>`
-  (52 checks: an airports copy's Timing with the voice lane, its lines and times, no hits, a drag leaving it);
+- `node tools/voice/check.mjs airports`: the same verdicts and words before and after (26 FAIL lines on both: a known red
+  result, `docs/agents/testing.md`; the check expects a synthetic voice, and airports' slideshow stops before a chapter's
+  words end, as it did). It proves the change moved nothing, not that the check suits a human recording.
+- `node tools/engine/test-timeline.mjs` (83 checks: the narration's faults, its form byte for byte, the paste, the
+  fingerprint, `narrationWrite` with a two-language `ends`, a bake keeping the narration); `node tools/engine/test-bake.mjs
+  --app <a copy at 321>` (an airports copy's Timing with the voice lane, its lines and times, no hits, a drag leaving it,
+  the view one lane taller and its lanes scrolled, the words read past nested templates);
   `packages/airports/src/test-globe.mjs` (its pins read the file's narration; `main.js` names `tlNarration` and holds no
   table).
 - The build's refusals tried in scratch copies (the part missing, the part without the data, `needs` 320).

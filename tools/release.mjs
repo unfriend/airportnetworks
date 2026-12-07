@@ -3,8 +3,9 @@
 // a release, after bumping VERSION in sw.js (docs/setup-and-release.md), and commit both files.
 // usage (from the repository root): node tools/release.mjs          -> writes version.json (and index.html's stamp, and
 //                                                                      sw.js's SHELL story files)
-//                                   node tools/release.mjs --check  -> exits 1 if either is not current, or if
-//                                                                      whatsnew.json does not name this release
+//                                   node tools/release.mjs --check  -> exits 1 if either is not current, if
+//                                                                      whatsnew.json does not name this release, or if a
+//                                                                      story package needs a newer shell than it stamps
 //                                   --root <dir>: another copy of the app (the live test's)
 // version.json: { app, version (sw.js VERSION), format (shared.js FORMAT), shell: { n, id }, list, stories: { <key>:
 // { fp, needs[, build] } } }. The shell is index.html, shared.js, three.min.js, peerjs.min.js, output.js, sfx.js, occlusion.js, ships.js, notes.js, perfrun.js, bench.js, takes.js (v303), ik.js,
@@ -103,6 +104,17 @@ for (const m of list.concat(extra)) {
   if (b) stories[m.key].build = b[1];
 }
 const out = JSON.stringify({ app: 'networks', version, format, shell: { n, id }, list: fingerprint(JSON.stringify(list)), stories }, null, 2) + '\n';
+// (the airports pilot's review, 7 December 2026) a story package that needs a newer shell than the one this release stamps
+// (its needs in packages/index.json above n) is refused by every page (index.html: needs above HOST.shell.n), the first
+// story too: --check fails on one, so a push of packages cannot go out ahead of the shell they need (a shared part's floor,
+// tools/engine/story.mjs PART_FLOOR, holds a story's needs at the release that first carries the part). A normal run only
+// says so: tools/live.mjs makes such a package on purpose
+const ahead = (() => {
+  let I = null;
+  try { I = JSON.parse(read('packages/index.json')); } catch (e) { return []; }   // (a copy without the packages' index)
+  return (Array.isArray(I && I.packages) ? I.packages : []).filter(p => p && Number.isInteger(p.needs) && p.needs > n).map(p => `${p.key} (needs ${p.needs})`);
+})();
+const aheadLine = `packages that need a newer shell than this release's (${n}): ${ahead.join(', ')}. Every page would refuse them: bump VERSION in sw.js to the release that carries the shell they need (then run node tools/release.mjs), or lower their needs`;
 
 // sw.js's SHELL story files, written from stories/list.js (v171): its STORY_LIST's files (empty since v187: every story is a
 // package, whose files are its own) and STORY_EXTRA's (the studio), in that order. So adding or removing a page is its
@@ -171,8 +183,9 @@ if (check) {
   console.log(swOk ? "sw.js's story files are current" : "sw.js's SHELL story files are out of date (stories/list.js): run node tools/release.mjs");
   console.log(stateStale.length ? `the state lines are out of date (${stateStale.join(', ')}): run node tools/release.mjs` : `the state lines are current (${stateFiles.map(s => s.f).join(', ') || 'none here'})`);
   console.log(ws.length ? `whatsnew/ is out of date (${ws.join(', ')}): run node tools/release.mjs` : `whatsnew/ is current (${wlist.length} releases)`);
+  console.log(ahead.length ? aheadLine : `no package needs a newer shell than ${n}`);
   warn();
-  process.exit(ok && swOk && !news && !ws.length ? 0 : 1);
+  process.exit(ok && swOk && !news && !ws.length && !ahead.length ? 0 : 1);
 }
 if (swOut !== swText) { fs.writeFileSync(path.join(root, 'sw.js'), swOut); console.log("wrote sw.js's story files (from stories/list.js)"); }
 if (stamped !== index) fs.writeFileSync(path.join(root, 'index.html'), stamped);
@@ -188,4 +201,5 @@ if (wstale().length) {
   console.log(`wrote whatsnew/ (${wlist.length} releases, newest ${wlist.length ? wlist[0].replace(/\.json$/, '') : 'none'})`);
 }
 console.log(`wrote version.json (${version}, format ${format}, shell ${n} ${id}, ${list.length} stories)` + (stamped !== index ? " and index.html's stamp" : ''));
+if (ahead.length) console.log('Warning: ' + aheadLine);
 warn();
