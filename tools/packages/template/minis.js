@@ -1,9 +1,8 @@
 // The package's miniatures (tools/packages/SPEC.md, "Miniatures"): its sets in small, at most 1,200 triangles each, for
-// its stations' icon in a shared room and the design room's table. Rename yourkey to the package's key (each is
-// '<key>.<set>'), name the file and the icon in story.json ("minis": "minis.js", "icon": "<key>.orb"), then
-// node tools/lowpoly/build.mjs (it writes packages/<key>/minis.js and counts each one's triangles: the fourth argument of
-// def must match) and node tools/packages/scan.mjs. Optional: without it the stations show a plain glowing shape in the
-// story's colour. A card for the design room: src/props.json (packages/hello/src/props.json is an example).
+// its stations' icon in a shared room. Rename yourkey to the package's key (each is '<key>.<set>'), name the file and the
+// icon in story.json ("minis": "minis.js", "icon": "<key>.orb"), then node tools/lowpoly/build.mjs (it writes
+// packages/<key>/minis.js and counts each one's triangles: the fourth argument of def must match) and node
+// tools/packages/scan.mjs. Optional: without it the stations show a plain glowing shape in the story's colour.
 // The line below names the kit pasted before this (tools/lowpoly/kit-b.js: def, M.add, the shapes in M.g, plinth ...).
 // kit: b
   // the template's set: points in a ball round a lit core, on a dark stand

@@ -1,11 +1,10 @@
 //#use AUD
 // ------------------------------------------------------------- narration --
-// Captions only by default. A recording, audio/narration.mp3 in the package (and NARRATION_SYNC in e3_story.js to
-// match it), is played as soon as the index lists it (node tools/packages/scan.mjs): no file, no request for one.
+// Captions only, unless the package has a recording, audio/narration.mp3 (NARRATION_SYNC in e3_story.js matches the
+// story to it): it plays once the index lists it, and without one no request for it is made.
 const narrationFile = () => pkgUrl('audio/narration.mp3');
 const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
-// (the shared audioInit, only when there is a recording: AUD stays null without one, and the lines that would play it
-// do nothing, as in the design room)
+// (audioInit, only when there is a recording: AUD stays null without one, and the lines that would play it do nothing)
 function audioInit() {
   if (!hasNarration() && !ARR.url) return;
   AUD = HOST.audio.narration(arrVoice(), AUD_HOOKS);   // (an arrangement's recording, or the story's own)
@@ -75,7 +74,7 @@ const frameLife = () => false, frameLow = () => {}, frameFloor = () => {};   // 
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
   // the shared start (initStart, initKeys, initPlay): the theme, the buttons, the space bar, playing or paused, and hp, the
-  // address's fields (&t read); a key of your own beside the space bar: //#use @init -initKeys, then your own keydown
+  // address's fields (&t read)
 //#use @init
   if (hp.has('explore')) {
     APP.enterExplore();
@@ -99,6 +98,6 @@ LOAD.t = setTimeout(init, 40);
 //#use ARR
 
 // what the app shell needs to change story (storyReturn: the inputs, the caption, the shared room's hooks, arrangements,
-// peek and dispose); a story with effects in a room, or more to dispose, writes the whole object itself in its place
+// peek and dispose)
 //#use storyReturn
 });

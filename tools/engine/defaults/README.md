@@ -2,11 +2,27 @@
 
 A story whose `src/engine/` has no `e1_head.js`, `e2_scene.js`, `e5_xr.js`, `e6_panels.js` or `e7_app.js` takes the file
 of that name here (`tools/engine/groups.mjs`, `engineFile()`; `tools/engine/SPEC.md`, "Groups, defaults and the
-duplicate-name check"). Its text goes into the story's `main.js` as if the story held it, so a default carries no comment
-of its own, and a change to one changes the `main.js` of every story that takes it: run `node tools/engine/all.mjs`.
+duplicate-name check"). Its text goes into the story's `main.js` as if the story held it, and a change to one changes the
+`main.js` of every story that takes it: run `node tools/engine/all.mjs`. So a default keeps only short comments that help
+the reader of a `main.js` (why a line is there, where the story's own part is); how an author uses or replaces it belongs
+in `tools/packages/AUTHORING.md` and the template's `README.md`. `e3_story.js` and `e4_explore.js` are always the story's
+own.
 
-- `e5_xr.js`: `//#use @xr`, the headset's 113 parts (micro, mutation, ovary, qubits, soil and topo take it: their own byte-for-byte copies were deleted on 7 December
-  2026, the owner's word).
+- `e1_head.js`: the head: `HOST.register` with the story's key (`@@KEY@@`, put in by the build), `KEY`, `pkgUrl`,
+  `pkgMeta`, `SETS` and the sets (`//@@SETS@@`).
+- `e2_scene.js`: the scene's parts and `STRIP_FIT`; no `SET_ORDER`: the story declares its sets' order in its own
+  `e3_story.js` (the build refuses a story that does not: `NEEDS_DECL` in `tools/engine/story.mjs`).
+- `e5_xr.js`: `//#use @xr`, the headset's 113 parts (micro, mutation, ovary, qubits, soil and topo take it: their own
+  byte-for-byte copies were deleted on 7 December 2026, the owner's word).
+- `e6_panels.js`: the headset's panel: `@panel`, the story's points, the panes `PANES` describes (`drawTabPane`,
+  `drawPane`), `sigMainX`.
+- `e7_app.js`: narration (only when the package has `audio/narration.mp3`), `@audio`, `APP` (entering explore mode
+  carries the story's look over), `initEnd` (`@init`, a link's `#<key>&explore&...`, `initGo`), `ARR` and `storyReturn`.
 
-A default is made only from a file several stories hold the same. `node tools/engine/groups.mjs` lists the stories that
-take each default and those whose own file equals it.
+A default is made from a file several stories hold the same, or (the owner's decision of 6 December 2026,
+`docs/details-to-agree-2026-12-06.md`, "To agree" 6) from the template's own engine files: `e1_head.js`, `e2_scene.js`,
+`e6_panels.js` and `e7_app.js` were `tools/packages/template/engine/`'s until 7 December 2026 (`SET_ORDER` moved into the
+template's `e3_story.js`), so a story made from the template takes them and later improvements to them reach it. A story
+that needs its own copies the default into its `src/engine/` and owns it from then on. `node tools/engine/groups.mjs`
+lists the stories that take each default, those whose own file equals it (it may go) and those whose own file differs
+from it only in comment and blank lines.

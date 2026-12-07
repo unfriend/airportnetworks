@@ -602,7 +602,7 @@
     sea: { desc: 'Pass it on (the fish): a deep sea hush that swells slowly, and a bubble now and then.', level: 0.172 },
   };
   // only the flock and the pass story have one (the owner: "flock and pass it on can keep their sounds as is, all other
-  // background noise can go"); every other story, and the design room, none ('')
+  // background noise can go"); every other story and the studio, none ('')
   const bedOf = key => ({ flock: 'dusk', pass: 'sea' }[key] || '');
   function loop(b, kind, pan) {
     const c = b.c, s = c.createBufferSource();

@@ -14,9 +14,12 @@
 //   lacks, a -name with no group, a line mixing a group and parts, drops that leave no part, groups on a line that name
 //   a part twice (a group twice, a group beside one that holds it), an indented group line;
 // - defaults: a story with no e5_xr.js takes tools/engine/defaults/e5_xr.js (its main.js text as if it held the file), a
-//   story with its own keeps it, a missing file with no default (e2_scene.js today, e3_story.js always) is refused; each
-//   real story whose own e5_xr.js reads as the default builds the same text without it (the files the main conversation
-//   may delete);
+//   story with its own keeps it, a missing file with no default (a defaults folder without it; e3_story.js always) is
+//   refused; the template (tools/packages/template/engine: e3_story.js and e4_explore.js only, since 7 December 2026)
+//   takes all five defaults and builds clean (no name twice, the whole program compiles, SET_ORDER declared), and a story
+//   that takes the default e2_scene.js without a SET_ORDER of its own is refused; each real story whose own e1_head.js,
+//   e2_scene.js, e5_xr.js, e6_panels.js or e7_app.js reads as the default builds the same text without it (the files the
+//   main conversation may delete);
 // - the duplicate-name check: a part a group brings and the story's own declaration, the same part taken twice (a group
 //   and its own //#use line), a variant beside the group's part, a default's part and the story's own, and two of the
 //   story's own, each refused with every place named; -name on the group line clears it; and every real story's build
@@ -31,7 +34,7 @@ import crypto from 'crypto';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { GROUPS, groupNames, checkGroups, resolve, engineFile, topLevel, DEFAULTS } from './groups.mjs';
-import { texts, dupes, compiles, ENGINE } from './story.mjs';
+import { texts, dupes, compiles, needDecl, ENGINE } from './story.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 let fails = 0, checks = 0;
 const ok = (c, what, more) => { checks++; if (!c) { fails++; console.log('FAIL ' + what + (more !== undefined ? ': ' + more : '')); } };
@@ -101,7 +104,11 @@ const HELLO = path.join(ROOT, 'packages', 'hello', 'src');
 const story = (name, files) => {
   const src = path.join(TMP, name, 'src'), e = path.join(src, 'engine');
   fs.mkdirSync(e, { recursive: true });
-  for (const f of ['e1_head', ...ENGINE]) if (files[f] !== null) fs.writeFileSync(path.join(e, f + '.js'), files[f] !== undefined ? files[f] : fs.readFileSync(path.join(HELLO, 'engine', f + '.js'), 'utf8'));
+  // (a file hello does not hold, its e5_xr.js since 7 December 2026, is left out: the made-up story takes the default)
+  for (const f of ['e1_head', ...ENGINE]) {
+    const own = path.join(HELLO, 'engine', f + '.js');
+    if (files[f] !== null && (files[f] !== undefined || fs.existsSync(own))) fs.writeFileSync(path.join(e, f + '.js'), files[f] !== undefined ? files[f] : fs.readFileSync(own, 'utf8'));
+  }
   return src;
 };
 const SETS = 'SETS.demo = function (K) { return {}; };\n';
@@ -112,18 +119,36 @@ ok(T1.own.includes('//#from e5_xr\n' + X) && T1.full.includes('function xrSetup(
 ok(!/@xr/.test(T1.own), 'no group name reaches main.js');
 const ownSrc = story('keeps', { e5_xr: '//#use @xr-core\n// its own\n//#use @xr-home\n' }), O5 = engineFile(ownSrc, 'e5_xr');
 ok(!O5.isDefault && /keeps\/src\/engine\/e5_xr\.js$/.test(O5.file) && /\/\/ its own/.test(O5.text) && texts(ownSrc, 'keeps', SETS).own.includes('// its own\n//#use XR_HOME'), 'a story with its own e5_xr.js keeps it');
-throws(() => engineFile(story('noscene', { e2_scene: null }), 'e2_scene'), /e2_scene\.js is missing and tools\/engine\/defaults\/ has no e2_scene\.js/, 'a missing file with no default refused');
+const NODEF = path.join(TMP, 'no-defaults');
+fs.mkdirSync(NODEF, { recursive: true });
+throws(() => engineFile(story('noscene', { e2_scene: null }), 'e2_scene', NODEF), /e2_scene\.js is missing and tools\/engine\/defaults\/ has no e2_scene\.js/, 'a missing file with no default refused');
 throws(() => engineFile(story('nostory', { e3_story: null }), 'e3_story'), /e3_story\.js is always the story's own/, 'a missing e3_story.js refused');
-// (the real stories whose own e5_xr.js reads as the default: without it, the same main.js text)
-const may = [];
-for (const k of fs.readdirSync(path.join(ROOT, 'packages')).sort()) {
-  const src = path.join(ROOT, 'packages', k, 'src'), f = path.join(src, 'engine', 'e5_xr.js');
-  if (!fs.existsSync(f) || engineFile(src, 'e5_xr').text !== D5.text) continue;
-  const copy = story('copy-' + k, Object.fromEntries(['e1_head', ...ENGINE].map(e => [e, e === 'e5_xr' ? null : fs.readFileSync(path.join(src, 'engine', e + '.js'), 'utf8')])));
-  ok(texts(copy, k, SETS).own === texts(src, k, SETS).own, `${k}: the same main.js text without its e5_xr.js`);
-  may.push(k);
+// (the template: its e3_story.js and e4_explore.js, the rest the defaults: e1_head, e2_scene, e6_panels and e7_app were its
+// own until 7 December 2026, and its e5_xr.js the default's list)
+const TPL = path.join(ROOT, 'tools', 'packages', 'template', 'engine'), tplFile = f => fs.readFileSync(path.join(TPL, f + '.js'), 'utf8');
+const tplFiles = Object.fromEntries(['e1_head', ...ENGINE].map(f => [f, f === 'e3_story' || f === 'e4_explore' ? tplFile(f) : null]));
+const tpl = story('tpl', tplFiles), TF = ['e1_head', ...ENGINE].map(f => engineFile(tpl, f));
+ok(TF.filter(e => e.isDefault).map(e => e.area).join(' ') === 'e1_head e2_scene e5_xr e6_panels e7_app' && TF.every(e => e.isDefault || /tpl\/src\/engine\//.test(e.file)), 'the template takes the five defaults, its chapters and explore its own', TF.map(e => e.file).join(' '));
+const TT = texts(tpl, 'tpl', 'SETS.orb = function (K) { return {}; };\n');
+ok(dupes(tpl, 'SETS.orb = function (K) { return {}; };\n', TT.files, 'function makeKit(THREE) { return {}; }\n').length === 0 && compiles(TT.full) === null && needDecl(TT.own).length === 0, 'the template with the defaults: nothing declared twice, the whole program compiles, nothing undeclared that a part needs');
+ok(/^HOST\.register\('tpl', function \(HOST\) \{$/m.test(TT.own) && /^const KEY = 'tpl';$/m.test(TT.own), 'the default head takes the story\'s key (@@KEY@@)');
+const noOrder = story('noorder', { ...tplFiles, e3_story: tplFile('e3_story').replace(/^const SET_ORDER = .*\n/m, '') });
+const NO = needDecl(texts(noOrder, 'noorder', SETS).own);
+ok(NO.length === 1 && /reads SET_ORDER, but the story declares no SET_ORDER/.test(NO[0]), 'the default e2_scene.js and no SET_ORDER of the story\'s own: refused', NO.join(' | '));
+// (the real stories whose own engine file reads as a default: without it, the same main.js text)
+for (const f of ['e1_head', 'e2_scene', 'e5_xr', 'e6_panels', 'e7_app']) {
+  const def = path.join(DEFAULTS, f + '.js');
+  if (!fs.existsSync(def)) continue;
+  const want = resolve(fs.readFileSync(def, 'utf8'), f).text, may = [];
+  for (const k of fs.readdirSync(path.join(ROOT, 'packages')).sort()) {
+    const src = path.join(ROOT, 'packages', k, 'src');
+    if (!fs.existsSync(path.join(src, 'engine', f + '.js')) || engineFile(src, f).text !== want) continue;
+    const copy = story(`copy-${f}-${k}`, Object.fromEntries(['e1_head', ...ENGINE].map(e => [e, e === f || !fs.existsSync(path.join(src, 'engine', e + '.js')) ? null : fs.readFileSync(path.join(src, 'engine', e + '.js'), 'utf8')])));
+    ok(texts(copy, k, SETS).own === texts(src, k, SETS).own, `${k}: the same main.js text without its ${f}.js`);
+    may.push(k);
+  }
+  if (may.length) console.log(`  ${f}.js equal to the default (may go): ${may.join(', ')}`);
 }
-if (may.length) console.log(`  e5_xr.js equal to the default (may go): ${may.join(', ')}`);
 // (the real stories that take the default: micro, mutation, ovary, qubits, soil and topo, whose own copies were deleted on
 // 7 December 2026, the owner's word)
 const takes = fs.readdirSync(path.join(ROOT, 'packages')).sort().filter(k => fs.existsSync(path.join(ROOT, 'packages', k, 'src', 'engine', 'e3_story.js')) && engineFile(path.join(ROOT, 'packages', k, 'src'), 'e5_xr').isDefault);

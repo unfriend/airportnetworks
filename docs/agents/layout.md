@@ -322,13 +322,14 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `shot.mjs` takes the pictures headless; `SPEC.md`, "The set harness"), `hooks.mjs` (slice S1: what each story fills,
   states and hears; the lists `HOOKS`, `STATED`, `TODO`, `OWN`; `--check`, run by `all.mjs --check`), `groups.mjs` (slice P1-3: the part groups a story's
   engine file names as `//#use @xr`, `-name` dropping one, resolved by the story build into plain `//#use` lines; the
-  default engine files of `defaults/`, today `e5_xr.js`, for a story without its own; the duplicate-name check; run alone
+  default engine files of `defaults/`, all five a story may leave out, for a story without its own; the duplicate-name check; run alone
   it lists the groups and who names each, `@xr` a group's lines), `test-groups.mjs` (its test), `test-draw.mjs` (step 10,
   slice P1-6: the shared drawing parts' test, `MATHS` and `SLICE` in `e1_head.js`, `molCoarse`, `BALLD`, `MOLC` and
   `LABELD` in `e2_scene.js`, in Node and a headless page; `SPEC.md`, "The drawing parts"), `test-panes.mjs` (step 13,
   slice P1-7: the panes and state described once, `PANES` and `XDEF`'s parts and the build's `v` rule, in Node; `SPEC.md`,
   "Panes and state described once"), `defaults/` (the default
-  engine files and a `README.md`), `progdiff.mjs` (slice S1: two checkouts' whole programs
+  engine files, `e1_head.js`, `e2_scene.js`, `e5_xr.js`, `e6_panels.js` and `e7_app.js`, the four other than `e5_xr.js` the
+  template's until 7 December 2026, and a `README.md`), `progdiff.mjs` (slice S1: two checkouts' whole programs
   of a story, comments and spacing aside, a line diff) and three before/after
   comparisons for refactors, `same.mjs`, `xrsame.mjs`, `panelsame.mjs` (`docs/agents/testing.md`); see
   `docs/agents/stories.md`, "Shared engine parts".
@@ -497,8 +498,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `docs/agents/packages.md`, "Publishing"), `AUTHORING.md` (the author's guide, from nothing to a published story, with
   hello's examples; what is planned marked with its step of `docs/plan-2026-12-06.md`), `DRAWING.md` (the drawing rules:
   how much a story can draw on a Quest 3 at 120 Hz, every number with its source and a tag, measured, derived or guess;
-  advice, nothing refuses a count) and `template/` (a package's `src/`: `build.mjs`, `engine/e1_head.js` ... `e7_app.js` on the shared engine parts,
-  `sets/orb.js`, `README.md`). `packages/hello/` is the example built from it (*Six handshakes*, on the Experiments cards and `#hello`; its
+  advice, nothing refuses a count) and `template/` (a package's `src/`: `build.mjs`, `engine/e3_story.js` and
+  `e4_explore.js` on the shared engine parts, the other five engine files the defaults of `tools/engine/defaults/` since 7
+  December 2026, `sets/orb.js`, `README.md`, `minis.js`). `packages/hello/` is the example built from it (*Six handshakes*, on the Experiments cards and `#hello`; its
   `src/`, `story.json`, `main.js`, `icon.png`, `README.md`). A package whose `e4_explore.js` declares `XDEF` (step 13:
   hello, soil, one made from the template) has `src/shape.json` too: the shape of its shared state, written by its build
   and checked by `--check` (`tools/engine/SPEC.md`, "Panes and state described once"); commit it. (`packages/landing/`, the shell's own hidden package of v267 to v269, was removed in v292.)

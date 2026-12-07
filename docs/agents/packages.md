@@ -11,12 +11,12 @@
 - 231: The rules a package keeps (0.4 KB)
 - 238: The app's own stories as packages (v185) (3.9 KB)
 - 276: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.2 KB)
-- 355: Writing one (13.6 KB)
-  - 366: The template (`tools/packages/template/`) (3.9 KB)
-  - 408: The example (`packages/hello/`) (2.9 KB)
-  - 440: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 463: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 492: Checking one (`tools/packages/check.mjs`) (0.5 KB)
+- 355: Writing one (14.3 KB)
+  - 366: The template (`tools/packages/template/`) (4.5 KB)
+  - 413: The example (`packages/hello/`) (3.1 KB)
+  - 446: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 469: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 498: Checking one (`tools/packages/check.mjs`) (0.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -378,32 +378,37 @@ packages/<key>/src/build.mjs` (its `README.md` says each step). It holds:
   does not run it; `tools/engine/all.mjs` runs every `packages/<key>/src/build.mjs` in this repository (since v263), so a
   package copied in here takes the app's engine changes with the others; one kept elsewhere only when its author builds
   it again.
-- `engine/e1_head.js` ... `e7_app.js`: the engine of the newest built stories (copied from the qubits story's choices:
-  not life size, the shared `frame`, the shared headset code whole) with a small story's own constants and hooks in the
-  template's own files (`docs/agents/stories.md`, "Shared engine parts"): `KEY`, `pkgUrl(file)` (`HOST.pkgUrl(KEY,
-  file)`) and `pkgMeta()` (the index's entry) in `e1_head.js`; `SET_ORDER`, `STRIP_FIT` and the shared `FRAME` in
-  `e2_scene.js`; `CH`, `NARRATION_SYNC` (no recording: the story's own clock, `[[0, 0], [end, end]]`), `FIT` (none),
+- `engine/e3_story.js` and `engine/e4_explore.js`, the template's only engine files since 7 December 2026 (the owner's
+  decision of 6 December 2026, `docs/details-to-agree-2026-12-06.md`, "To agree" 6): `SET_ORDER` (first; it was
+  `e2_scene.js`'s), `CH`, `NARRATION_SYNC` (no recording: the story's own clock, `[[0, 0], [end, end]]`), `FIT` (none),
   `NARROW`, `MORPH` and `buildStory` in `e3_story.js`; one tab (`scenes`: the scenes when there are several, the scene's
   words and each of its controls as chips), described once in `PANES` (since step 13: the parts `renderPane` and
   `renderPanes` write the page's pane, `paneClick` wires its buttons), `XDEF = {}` (no shared field of its own yet;
   `X` takes `...xFirst()`), `X`, `STEP`, `CAM_ALIAS`, `exploreTargets`, `ctlSound`, `COLLAB_V` 1 with the parts
   `collabState` and `collabApply` (the shared state `{ v: 1, tab, scene, ctl }`, made from `XDEF`; `collabApply` checks
-  `v`), `buildExplore` and the picking hooks (nothing to pick) in `e4_explore.js`; `XR_HERE = KEY`, `XR_TITLE`
-  (story.json's title), `sigMainS` and the parts `sigMainX`, `drawTabPane` and `drawPane` (the headset's pane from the
-  same `PANES`) in `e6_panels.js`; `APP`
-  (entering explore mode from the story's moment, as qubits does), `frameLife` and the others off, `initEnd` (a link's
-  `&explore&scene=&<control>=&tab=&now`) and the returned contract in `e7_app.js`. `e5_xr.js` is all shared parts.
-  Since slice P1-3 (6 December 2026) the build reads each engine file through `tools/engine/groups.mjs`: a `//#use @xr`
-  line (a group of parts, `-name` dropping one) is written out as the plain `//#use` lines it stands for, a missing
-  `e5_xr.js` is `tools/engine/defaults/e5_xr.js` (`//#use @xr`), and a name declared twice at top level fails the build
-  (`tools/engine/SPEC.md`, "Groups, defaults and the duplicate-name check"). The template keeps its five copies for now.
-- Narration: none by default (`AUD` stays null, as in the design room). `narrationFile()` is
+  `v`), `buildExplore` and the picking hooks (nothing to pick) in `e4_explore.js`.
+- The other five are the defaults, `tools/engine/defaults/` (`tools/engine/SPEC.md`, "Groups, defaults and the
+  duplicate-name check"): the build reads each engine file through `tools/engine/groups.mjs`, so a missing `e1_head.js`,
+  `e2_scene.js`, `e5_xr.js`, `e6_panels.js` or `e7_app.js` is the default of that name, a `//#use @xr` line (a group of
+  parts, `-name` dropping one) is written out as the plain `//#use` lines it stands for, and a name declared twice at top
+  level fails the build. `e1_head.js`, `e2_scene.js`, `e6_panels.js` and `e7_app.js` were the template's own until 7
+  December 2026 (the engine of the newest built stories, copied from the qubits story's choices: not life size, the
+  shared `frame`, the shared headset code whole; `docs/agents/stories.md`, "Shared engine parts"): `KEY`, `pkgUrl(file)`
+  (`HOST.pkgUrl(KEY, file)`) and `pkgMeta()` (the index's entry) in `e1_head.js`; `STRIP_FIT` and the shared `FRAME` in
+  `e2_scene.js` (no `SET_ORDER`: the build refuses a story that takes the default and declares none, `NEEDS_DECL`);
+  `XR_HERE = KEY`, `XR_TITLE` (story.json's title), `sigMainS` and the parts `sigMainX`, `drawTabPane` and `drawPane`
+  (the headset's pane from the same `PANES`) in `e6_panels.js`; `APP` (entering explore mode from the story's moment, as
+  qubits does), `frameLife` and the others off, `initEnd` (a link's `&explore&scene=&<control>=&tab=&now`) and the
+  returned contract in `e7_app.js`; `e5_xr.js` is `//#use @xr`, all shared parts. A story that needs its own copies the
+  default into `engine/` and owns it (`tools/packages/AUTHORING.md`, section 2, "Your own engine file").
+- Narration: none by default (`AUD` stays null). `narrationFile()` is
   `pkgUrl('audio/narration.mp3')`, and `audioInit` starts it only when the index lists that file for the package
   (`pkgMeta().files`), so a package without one never asks for it (no 404).
 - `sets/orb.js`: a small set to replace (points that gather into a ball, a lit core, two controls).
 
 Built as it is (`story.json` with the key `tmpl`), the template loads, plays and explores without errors (checked with
-`check.mjs --load --phone` on a copy outside the tree).
+`check.mjs --load --phone` on a copy outside the tree; again on 7 December 2026 with the defaults, its program the same
+but for `SET_ORDER`'s place).
 
 ### The example (`packages/hello/`)
 
@@ -411,7 +416,8 @@ Built as it is (`story.json` with the key `tmpl`), the template loads, plays and
 whose `engine.js` has every part it takes, 309 since step 13; 166 when it was made): 60 people on a ring, each knowing their four nearest; a few links rewired at random (seeded)
 make everyone close while the ring still looks local (Watts and Strogatz, Nature 1998). About a minute and a half in
 four chapters (*Ring*, *Far*, *Shortcuts*, *Small world*), captions only, then explore mode with one tab (*Network*).
-`src/` is the template with:
+`src/` is the template with (made when the template held all seven engine files, it keeps its own `e1_head.js`,
+`e2_scene.js`, `e6_panels.js` and `e7_app.js`; its `e5_xr.js` reads as the default and may go):
 
 - `sets/net.js`: `HELLO`, the network and its numbers: the links in Watts and Strogatz's order, each with its own seeded
   draw `u` and new far end `t`, rewired when `u < p`, so raising `p` only adds shortcuts; the rewiring level (0 to 1,

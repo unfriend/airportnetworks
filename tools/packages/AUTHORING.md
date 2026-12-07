@@ -52,8 +52,8 @@ How it runs. The shell (`index.html`) owns the page, the one WebGL renderer, sou
 `main.js`, which calls `HOST.register('<key>', function (HOST) { ... })`. The function builds the story in short steps
 (`LOAD`: the scene, each set, the story, explore mode, the headset panels), then plays the story part, then opens
 explore mode. It returns an object the shell talks to: `{ inputs, caption, recenter, panels, xrPose, collab, arrange,
-peek, dispose }`. You do not write that object: the template's `engine/e7_app.js` takes it whole, the part `storyReturn`
-(section 4, "What the parts write for you").
+peek, dispose }`. You do not write that object: the default `engine/e7_app.js` (`tools/engine/defaults/`, section 2)
+takes it whole, the part `storyReturn` (section 4, "What the parts write for you").
 
 Parts. Most of a story is shared code: the engine's 401 parts in `tools/engine/e1_head.js` to `e7_app.js`, and the kit
 `tools/engine/kit.js` (maths and three.js helpers, the `K` your sets get). A line such as
@@ -80,8 +80,8 @@ below 309 if it names one of step 13's (the panes and the state described once: 
 `renderPanes`, `paneClick`, `paneInput`, `sigMainX`, `drawPane`, `drawTabPane`; the template takes both kinds, so a story
 made from it needs 309). Other parts are not checked: a story that takes a
 part newer than its `needs` would break on an older app. A set of yours that takes `smin`, `smax` or `perp` (a `//#use`
-line in your `engine/e1_head.js`, before `//@@SETS@@`) is drawn by `tools/engine/shot.mjs`, not by a `harness.html` of
-your own that loads set files with the kit alone.
+line in your own `engine/e1_head.js`, a copy of the default, before `//@@SETS@@`) is drawn by `tools/engine/shot.mjs`,
+not by a `harness.html` of your own that loads set files with the kit alone.
 
 A first `story.json`:
 
@@ -112,7 +112,10 @@ A first `story.json`:
    cp -r tools/packages/template/build.mjs tools/packages/template/engine tools/packages/template/sets tools/packages/template/README.md packages/<key>/src/
    ```
 
-   The template's `README.md` is now your `src/README.md`: rewrite it to say what your story is, its sets and its data.
+   That gives `build.mjs`, `README.md`, `sets/` (the template's set, `orb.js`) and `engine/` with two files of your own,
+   `e3_story.js` (the chapters) and `e4_explore.js` (explore mode); the rest of the engine files are the shared defaults
+   (below). The template's `README.md` is now your `src/README.md`: rewrite it to say what your story is, its sets and
+   its data.
 3. The template's `minis.js` (left out above) is an example miniature named `yourkey`. Take it only when you make your
    own: rename it and name it in `story.json` (`"minis": "minis.js"`, `"icon": "<key>.<set>"`). A `src/minis.js` that
    `story.json` does not name fails the check.
@@ -138,12 +141,29 @@ You now have the template's set (points in a ball) in a two-chapter story. Make 
 | File | What you write there |
 | --- | --- |
 | `sets/<name>.js` | one file per set (section 3); list them in `build.mjs`'s `SET_FILES`, helpers first (hello: `['net', 'ring', 'path']`) |
-| `engine/e2_scene.js` | `SET_ORDER` (the sets in the order the story shows them) and `FRAME` (a set drawn in another's frame: hello's path lies on the ring) |
-| `engine/e3_story.js` | the chapters (`CH`), the numbers they quote (`FACTS`), each chapter's text and `buildStory` (section 4) |
+| `engine/e3_story.js` | `SET_ORDER` (the sets in the order the story shows them), the chapters (`CH`), the numbers they quote (`FACTS`), each chapter's text and `buildStory` (section 4) |
 | `engine/e4_explore.js` | explore mode: scenes, tabs, panes, picking, the shared state (sections 5 and 6) |
-| `engine/e6_panels.js` | the headset's panel: each tab's pane drawn on a canvas, the twin of its HTML pane |
-| `engine/e7_app.js` | entering explore mode, the address (`#<key>&explore&...`), narration, the returned object |
-| `engine/e1_head.js`, `e5_xr.js` | the head and the headset: shared parts only. Leave them, unless section 3 or 9 says otherwise |
+
+The other five engine files are the defaults in `tools/engine/defaults/`, which the build takes as if your `engine/`
+held them: `e1_head.js` (the head), `e2_scene.js` (the scene's parts), `e5_xr.js` (the headset), `e6_panels.js` (the
+headset's panel: each tab's pane drawn from `PANES`, the twin of its HTML pane) and `e7_app.js` (narration, entering
+explore mode, the address `#<key>&explore&...`, the returned object). Later improvements to them reach your story with
+no work of yours.
+
+**Your own engine file.** Where your story needs one of the five to say something else (a part added to or taken off a
+`//#use` line, `FRAME` for a set drawn in another's frame as hello's path lies on its ring, a pane drawn by hand, a
+field carried into explore mode, a place read from the address), copy the default into your `engine/` and change the
+copy:
+
+```
+cp tools/engine/defaults/e2_scene.js packages/<key>/src/engine/
+```
+
+From then on that file is yours: the build takes it instead of the default, and improvements to the default no longer
+reach it (`node tools/engine/groups.mjs` lists, for each default, the stories that take it). So copy only the file you
+must change, and change as little as you can. Where this guide says to add a part to `engine/e1_head.js`,
+`e2_scene.js`, `e5_xr.js`, `e6_panels.js` or `e7_app.js`, it means your own copy. A story that has its own file that
+reads exactly as the default does is told so by its build's `--check` (*it may go*).
 
 End every engine file with a newline: a file that ends in a `//#use` line without one cannot be put together byte for
 byte, and the build says so.
@@ -153,9 +173,11 @@ once: `//#use @xr` in `engine/e5_xr.js` is the whole headset (113 parts), `//#us
 `engine/e6_panels.js` and `//#use @audio` in `engine/e7_app.js` the panel's and the sound's shared parts, `//#use @init`
 there and `//#use @chapters` in `engine/e3_story.js` the blocks of section 4 ("What the parts write for you"); `node
 tools/engine/groups.mjs @xr` prints a group's names (`tools/engine/SPEC.md`, "Groups, defaults and the duplicate-name
-check"). The build writes the group out as plain `//#use` lines, so `main.js` is the same as if you had listed them. If
-you leave out `engine/e5_xr.js`, the build takes `tools/engine/defaults/e5_xr.js` (`//#use @xr`); `e1_head.js`,
-`e2_scene.js`, `e6_panels.js` and `e7_app.js` have no default yet, so keep the template's.
+check"). The build writes the group out as plain `//#use` lines, so `main.js` is the same as if you had listed them. A
+missing `e1_head.js`, `e2_scene.js`, `e5_xr.js`, `e6_panels.js` or `e7_app.js` is the default of that name (`e5_xr.js`'s
+is the line `//#use @xr`); the template held its own `e1_head.js`, `e2_scene.js`, `e6_panels.js` and `e7_app.js` until 7
+December 2026, when they became the defaults. A story that takes the default `e2_scene.js` declares `SET_ORDER` itself
+(in `e3_story.js`): the build refuses it otherwise.
 
 ## 3. Sets: what the story draws
 
@@ -224,10 +246,11 @@ layers, no whole panel uploads, and measure on the headset.
 
 **Drawing many things: the shared parts.** Thousands of balls, a crowd of molecules or more than about 20 labels go
 through the engine's drawing parts rather than code of your own (`DRAWING.md`, "Shared drawing parts", has what each
-draws and its numbers; `tools/engine/SPEC.md`, "The drawing parts", its calls). Add their names to a `//#use` line:
-`MATHS` and `SLICE` to `engine/e1_head.js`'s (a set file may call them as it loads), `BALLD`, `molCoarse`, `MOLC` and
-`LABELD` to `engine/e2_scene.js`'s (`MOLC` needs `BALLD`, `molCoarse` and the molecule parts `MOLS molLoad molParse
-molMaterial` before it; `packages/drawlab/src/engine/` has both lines). Then, in a set:
+draws and its numbers; `tools/engine/SPEC.md`, "The drawing parts", its calls). Add their names to a `//#use` line of
+your own copies (section 2, "Your own engine file"): `MATHS` and `SLICE` to `engine/e1_head.js`'s (a set file may call
+them as it loads), `BALLD`, `molCoarse`, `MOLC` and `LABELD` to `engine/e2_scene.js`'s (`MOLC` needs `BALLD`,
+`molCoarse` and the molecule parts `MOLS molLoad molParse molMaterial` before it; `packages/drawlab/src/engine/` has
+both lines). Then, in a set:
 
 - `BALLD.make({ n, way: 'imp' })`: one draw for up to 200,000 balls; write `ball` (x, y, z, r) and `col` (RGBA bytes)
   and call `moved()` or `tinted()` with the range that changed. Pick only a set that stands still (the pick's grid is
@@ -253,7 +276,7 @@ only between steps. A set whose build takes more than a few milliseconds builds 
 frame that every such set shares (about 1 ms in a headset, 2 to 8 ms on a page): it returns `idle(dt, ms)` (build at
 most `ms` now; say `true` while work is left), `finish()` (build the rest at once: tests call it) and, for a set shown
 from the first second, `early(ms)` (build behind the loading card). To take the budget, replace `updateSets~2` in
-`engine/e2_scene.js`'s `//#use` line with `BUILD buildMs buildTurn PRIME primeCheck primeStep updateSets~3` (as
+your own `engine/e2_scene.js`'s `//#use` line with `BUILD buildMs buildTurn PRIME primeCheck primeStep updateSets~3` (as
 `packages/endo/` does). `docs/agents/stories.md`, "The muscle story ... is built the same way", has the details. `SLICE.job(pieces)` (`//#use SLICE` in
 `engine/e1_head.js`) writes `idle`, `finish`, `early` and the slice on show for you: give it the build as functions
 `f(ms)` that say `true` when done, generators, or `{ n, each(i) }`, and call `job.hook(set)`. A function piece must keep
@@ -263,10 +286,10 @@ did not (`SLICE.warn = true` logs the first).
 **A set the head must not come too near: `keepClear`.** In a headset a close view is fitted to where your head was when
 the scene was placed (the rig's origin), never to the live head. A set that exports `keepClear: true` (or a function
 that gives, per object, where it is never drawn) is never brought nearer than 0.35 m to that point. To use it, replace
-`xrCap` in `engine/e5_xr.js`'s `//#use` lines with `xrCap~2 XR_NEAR _xsm xrKey xrDrawn xrSampler _xjob xrPrep xrClear`
-(as `packages/endo/` and `packages/exposome/` do). Nothing moves away because a head comes close: that was the owner's
-word (4 December 2026, "i do not want visual changes, just in some cases the story model moved away when ones head got
-close").
+`xrCap` in your own `engine/e5_xr.js`'s `//#use` lines (`//#use @xr -xrCap`, then a line of its own) with `xrCap~2
+XR_NEAR _xsm xrKey xrDrawn xrSampler _xjob xrPrep xrClear` (as `packages/endo/` and `packages/exposome/` do). Nothing
+moves away because a head comes close: that was the owner's word (4 December 2026, "i do not want visual changes, just
+in some cases the story model moved away when ones head got close").
 
 **Life size.** A story whose scene stands round you (the flock, the robots) sets `"life": true` in `story.json`, works
 in metres (one unit is one metre, eyes 1.6 m above the floor), places itself with the hook `xrPlaceLife(v)` (section 7)
@@ -349,14 +372,15 @@ Set `len` in `story.json` (`"Story 1:34"`) to the story's length once it is pace
 
 **What the parts write for you** (step 11, 7 December 2026). Some lines every story wrote alike are now parts, each
 taken in place by a `//#use` line at column 0, inside a function where the block stood (`tools/engine/SPEC.md`, "Blocks
-and helpers as parts"). You no longer write: the panel's sections and their timing (`//#use @chapters` in
-`buildStory`, after `html`), `cam` (`//#use cam`, after `const wp = []`), the start of `initEnd` (`//#use @init`) and its
-end (`//#use initGo`), and the object the story returns (`//#use storyReturn`, last). Where your story needs its own,
-write your lines in place of the `//#use` line, or drop one block of a group: `//#use @init -initKeys` and then your own
-`keydown` listener (lbi's '/' key to the search), `//#use @chapters -chapterItems`. A story with effects in a room or
-more to dispose writes the whole returned object itself (the flock, the robots, crowds). A set's small helpers `smin`,
-`smax` and `perp` are parts of `e1_head` too: add them to its `//#use` line (`... d_smooth_clamp smin smax`); the shared
-set harness (section 10) has them, a story's own old `harness.html` does not.
+and helpers as parts"). You no longer write: the panel's sections and their timing (`//#use @chapters` in `buildStory`,
+after `html`), `cam` (`//#use cam`, after `const wp = []`), the start of `initEnd` (`//#use @init`) and its end (`//#use
+initGo`), and the object the story returns (`//#use storyReturn`, last). Where your story needs its own, write your
+lines in place of the `//#use` line, or drop one block of a group: `//#use @init -initKeys` and then your own `keydown`
+listener (lbi's '/' key to the search), `//#use @chapters -chapterItems`. A story with effects in a room or more to
+dispose writes the whole returned object itself (the flock, the robots, crowds). `@init`, `initGo` and `storyReturn` are
+in the default `e7_app.js`: to change one, take your own copy (section 2, "Your own engine file"). A set's small helpers
+`smin`, `smax` and `perp` are parts of `e1_head` too: add them to its `//#use` line in your own copy (`...
+d_smooth_clamp smin smax`); the shared set harness (section 10) has them, a story's own old `harness.html` does not.
 
 ## 5. Explore mode
 
@@ -385,9 +409,9 @@ const STEP = new Set(['path_from', 'path_to']);
 
 **Each pane described once.** Each tab is drawn as HTML on the page (`#pane-<tab>`) and on a canvas for the headset's
 panel. You describe it once, in `PANES` (`engine/e4_explore.js`), and the parts draw both: `renderPanes()` (in your
-`renderAll()`) writes the page's, `drawTabPane` (`//#use drawTabPane drawPane` in `engine/e6_panels.js`) the headset's,
-and `paneClick` (`$('#explore').addEventListener('click', paneClick)` in `buildExplore()`) makes the page's buttons do
-what the rows say; the headset's do the same. hello's:
+`renderAll()`) writes the page's, `drawTabPane` (`//#use drawTabPane drawPane` in the default `engine/e6_panels.js`) the
+headset's, and `paneClick` (`$('#explore').addEventListener('click', paneClick)` in `buildExplore()`) makes the page's
+buttons do what the rows say; the headset's do the same. hello's:
 
 ```js
 const PANES = {
@@ -429,11 +453,11 @@ wraps a row's HTML in `<div data-live="<name>">` for your own code to write agai
 slider moves). Every kind, its HTML and its headset numbers: `tools/engine/SPEC.md`, "Panes and state described once".
 Section 10 shows how to look at both panes without a headset.
 
-A pane you would rather draw by hand stays possible: write your own `render<Tab>()` and, in `engine/e6_panels.js`, your
-own `drawTabPane(ctx, P, x, y, W, bottom)` that calls `drawPane(X.tab, ...)` for the tabs `PANES` describes and your
-`draw<Tab>Pane` for the others (soil's Scenes tab is the shared `drawScenesPane`). Then keep the two in step. The
-canvas's helpers (all in `tools/engine/e6_panels.js`; each `id` names one thing on the panel, for pointing), for such a
-pane or a custom row's `draw`:
+A pane you would rather draw by hand stays possible: write your own `render<Tab>()` and, in your own
+`engine/e6_panels.js` (a copy of the default), your own `drawTabPane(ctx, P, x, y, W, bottom)` that calls
+`drawPane(X.tab, ...)` for the tabs `PANES` describes and your `draw<Tab>Pane` for the others (soil's Scenes tab is the
+shared `drawScenesPane`). Then keep the two in step. The canvas's helpers (all in `tools/engine/e6_panels.js`; each `id`
+names one thing on the panel, for pointing), for such a pane or a custom row's `draw`:
 
 - `textBlock(ctx, text, x, y, W, px, lineHeight, colour, weight, maxLines)`: wrapped text; gives back its height.
 - `head(ctx, x, y, text)`: a small grey heading; gives back 34.
@@ -446,7 +470,8 @@ pane or a custom row's `draw`:
 
 The parts a row kind needs are `//#use` lines of yours, and the build does not check them: a missing one throws when the
 row is first drawn (on the page when its tab is first written, in the headset when it is first shown), so open each tab
-on both sides once (section 10). By kind, in `e4_explore.js` and in `e6_panels.js`:
+on both sides once (section 10). By kind, in `e4_explore.js` and in `e6_panels.js` (the default `e6_panels.js` takes
+`drawTabPane drawPane flow head~2 vSlider stats`; a row that needs more, `numRow` or `stats~2`, needs your own copy):
 
 | Rows | `e4_explore.js` | `e6_panels.js` |
 | --- | --- | --- |
@@ -458,7 +483,7 @@ on both sides once (section 10). By kind, in `e4_explore.js` and in `e6_panels.j
 | `num` | `numOf paneInput`, and your `NUM`, `sOf`, `vOf`, `setNum` | `numRow vSlider` |
 | custom | what its `html()` calls | what its `draw()` calls |
 
-The template takes those its rows use.
+The template's `e4_explore.js` and the default `e6_panels.js` take those the template's rows use.
 
 **Your own fields in `X`.** A set's `controls` come with everything wired: both panes, the room, the address and
 entering explore mode. A field of your own (hello's `a` and `b`; a count, an age) is described once and then goes
@@ -475,9 +500,10 @@ through a few places of yours:
 3. A setter that checks the value, changes `X` and redraws the panes (`renderAll()`; a slider's readout changes in
    place instead, below). Nothing else: section 6 says why it need not send anything.
 4. A row in `PANES` that shows it (both panes).
-5. `APP.enterExplore()` (`e7_app.js`): the value nearest to what the story showed. `S` there holds the story's params
-   at that moment (`X.n = Math.round(clamp(S.ring_n, N0, N1))`).
-6. If a link or a picture should open there: `initEnd()` reads it from the address (micro: `&age=70`). Its start is
+5. `APP.enterExplore()` (`e7_app.js`, your own copy): the value nearest to what the story showed. `S` there holds the
+   story's params at that moment (`X.n = Math.round(clamp(S.ring_n, N0, N1))`).
+6. If a link or a picture should open there: `initEnd()` (`e7_app.js`, your own copy) reads it from the address (micro:
+   `&age=70`). Its start is
    shared (`//#use @init`: the theme, the buttons, the space bar, playing or paused, and `hp`, the address, with `&t`
    read) and so is its end (`//#use initGo`: the frame loop); you write only the lines between, from
    `if (hp.has('explore'))`.
@@ -513,7 +539,7 @@ function syncNums() {
 }
 // in the tab's rows in PANES:   { num: 'n' }
 // in buildExplore(), once:      $('#explore').addEventListener('input', paneInput);
-// e6_panels.js:                 //#use numRow vSlider (drawPane draws the row: its name, its value, the slider)
+// e6_panels.js (your own copy): //#use numRow vSlider (drawPane draws the row: its name, its value, the slider)
 ```
 
 A room's value comes back through the same setter (XDEF's `set`), once it passed `ok`.
@@ -529,9 +555,9 @@ graphics chip cost about 0.75 missed frames each time on the Quest (`DRAWING.md`
 it is in its set's frame; `pickText(p)` the tip's two lines; `choosePick(p)` what a click does. Never test every object
 every frame: sample where things are at load, or give a pick a time budget a frame.
 
-**Entering explore mode.** `APP.enterExplore()` in `engine/e7_app.js` carries the story's look over: the scene on show,
-its view and the control values nearest to what the story showed. Your own fields it carries only where you add them
-(step 5 above).
+**Entering explore mode.** `APP.enterExplore()` in the default `engine/e7_app.js` carries the story's look over: the
+scene on show, its view and the control values nearest to what the story showed. Your own fields it carries only where
+you add them in your own copy (step 5 above).
 
 **The address.** `initEnd()` reads it: `#hello&explore&scene=ring&rw=0.1&view=top&tab=network&now` opens explore mode
 there (`&now`: no easing), and `#hello&t=60` opens the story at 60 s, paused. A set's controls go by their `key`; your
@@ -652,7 +678,8 @@ changes. Its timers it does not: that is `dispose()`.
 When no hook does what you need, replace the part:
 
 1. Find the part: `tools/engine/<file>.js`, its `//#part <name>` line and the comment above it.
-2. In your engine file of the same name, take the name out of its `//#use` line.
+2. In your engine file of the same name (for `e1_head`, `e2_scene`, `e5_xr`, `e6_panels` or `e7_app`, first a copy of
+   the default: section 2, "Your own engine file"), take the name out of its `//#use` line.
 3. Write your own declaration with the same name, in the same file, where the part stood.
 4. Build, and read the whole program if in doubt: `node packages/<key>/src/build.mjs --full -`.
 
@@ -822,7 +849,7 @@ From `docs/plan-2026-12-06.md`. Until a step is done, use the way this guide des
 | --- | --- |
 | 3 | done (v300): network parts (`NETK`, `NETD`), the drawing budget `DRAW`, links kept within a budget, a pick tree; `tools/nets/SPEC.md` |
 | 4 | `drawlab`, a hidden test story: what each kind of drawing costs on the Quest; its numbers fill `DRAWING.md` |
-| 6 | done: groups at build time (`//#use @xr`, `-name`), a shared default for `e5_xr.js`, the duplicate-name check (sections 2 and 9) |
+| 6 | done: groups at build time (`//#use @xr`, `-name`), a shared default for `e5_xr.js`, the duplicate-name check (sections 2 and 9); since 7 December 2026 the template holds only `e3_story.js` and `e4_explore.js`, the rest defaults (section 2) |
 | 10 | done (drawlab only so far): drawing parts `BALLD`, `MOLC`, `molCoarse`, `LABELD`, build slices `SLICE`, the kit's maths `MATHS` (section 3) |
 | 11 | done (v308): shared code as parts: the chapter list, `cam`, the start and end of `initEnd`, the returned object, `smin`, `smax`, `perp` (section 4) |
 | 12 | done: one set harness for every story (`node tools/engine/shot.mjs <key> <set>`, section 10) |

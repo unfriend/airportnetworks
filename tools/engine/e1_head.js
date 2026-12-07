@@ -774,10 +774,12 @@ const NETK = (() => {
 //#part smin
 // (slice P1-5) a smooth minimum of a and b over a width k: the soft union of two distances, which the sets' bodies and
 // organs are shaped with (seven copies, the same code: lbi's body, micro's organs, nmd's muscle, the ovary, pet's liver,
-// organs and scan; dive's body writes it with kk). Those copies stay: each of those stories' own harness.html loads a set
-// file with the kit alone, where a part is not. A new set takes this one: //#use smin (and smax) in the story's own
-// engine/e1_head.js, before //@@SETS@@; such a set is drawn by tools/engine/shot.mjs (the set program brings the head's
-// parts), never by a story's own harness.html that loads set files with the kit alone (it stops: smin is not defined)
+// organs and scan; dive's body writes it with kk). Those copies stay: taking the part changes each of those programs
+// by 2 to 10 lines (tools/engine/SPEC.md, "Blocks and helpers as parts"), and dive's and zoom's harness bundle (their
+// build.mjs --harness, which dive's test-dive.mjs runs too) holds the kit and the sets alone, where a part is not. A
+// new set takes this one: //#use smin (and smax) in the story's own engine/e1_head.js, before //@@SETS@@; such a set
+// is drawn by tools/engine/shot.mjs (the set program brings the head's parts), never by a page that loads set files
+// with the kit alone (it stops: smin is not defined)
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 //#part smax
 // (slice P1-5) its smooth maximum, for a soft cut (five copies stay: micro's organs, nmd's muscle, the ovary, pet's liver and

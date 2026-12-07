@@ -3592,8 +3592,8 @@ const CH = [
 // each cue lands on its sentence. Without a recording (the default: captions only) the story keeps its own clock.
 // With one (audio/narration.mp3 in the package: e7_app.js, narrationFile) put the pairs here, and where each chapter's
 // words end in it as NARRATION_ENDS = { title: 19.5, ... } (the slideshow lets the voice finish there).
-// v210: both written by node tools/voice/narrate.mjs ppicell from the synthetic recording it makes (the v204 one is kept
-// as src/narration-v204-old.mp3, not served); run it again after the words change.
+// v210: both written by node tools/voice/narrate.mjs ppicell from the synthetic recording it makes (it replaced the v204
+// recording, deleted on 7 December 2026); run it again after the words change.
 const NARRATION_SYNC = [
   [0, 0], [3.3, 3], [17.69, 10],                      // No place
   [72.69, 60], [82.59, 69], [98.22, 81], [112.52, 94], [120.76, 101],  // Crowds
@@ -5211,8 +5211,7 @@ function keyRects(x, y, W) {
 // match it), is played as soon as the index lists it (node tools/packages/scan.mjs): no file, no request for one.
 const narrationFile = () => pkgUrl('audio/narration.mp3');
 const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
-// (the shared audioInit, only when there is a recording: AUD stays null without one, and the lines that would play it
-// do nothing, as in the design room)
+// (audioInit, only when there is a recording: AUD stays null without one, and the lines that would play it do nothing)
 function audioInit() {
   if (!hasNarration() && !ARR.url) return;
   AUD = HOST.audio.narration(arrVoice(), AUD_HOOKS);   // (an arrangement's recording, or the story's own)

@@ -18,8 +18,8 @@
 // A story that describes its state once (XDEF, step 13) gets its shape checked: the fields and kinds XDEF names, the
 // controls of SCENES' sets and COLLAB_V, recorded in src/shape.json (src/ is out of the package's fingerprint, so a
 // record changes no device); the write refreshes the record, but a changed shape under the recorded COLLAB_V fails every
-// build until COLLAB_V is raised (or added), and --check fails on a missing or stale record. A part that needs XDEF or
-// PANES (NEEDS_DECL) fails the build when the story declares neither.
+// build until COLLAB_V is raised (or added), and --check fails on a missing or stale record. A part that needs XDEF,
+// PANES or SET_ORDER (NEEDS_DECL) fails the build when the story does not declare it.
 // usage, from a build:  build({ src: here, sets });   (src: the build's own folder, packages/<key>/src/; engine: the
 //                       engine files after the head, the six of every story unless given; args: the build's arguments)
 // The build's arguments: none -> writes packages/<key>/main.js; --check -> exits 1 if it is out of date (or the proof
@@ -44,9 +44,11 @@ export const FIRST_SHELL = 276;
 // opens it and its first paint throws (the T2 review, 6 December 2026)
 export const NEEDS_FLOOR = { textW: 289 };
 // the parts of the state and the panes described once (slice P1-7): the name a story must declare for each (XDEF, PANES),
-// which the build checks (needDecl), and each needs step 13's release (PART_FLOOR)
+// which the build checks (needDecl), and each needs step 13's release (PART_FLOOR); and the set order, SET_ORDER, which
+// the default engine/e2_scene.js leaves to the story's own text (7 December 2026: buildDefaults and keepCamera read it)
 export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', collabState: 'XDEF', collabApply: 'XDEF', sigMainX: 'XDEF',
-  paneRows: 'PANES', renderPane: 'PANES', renderPanes: 'PANES', drawPane: 'PANES', drawTabPane: 'PANES' };
+  paneRows: 'PANES', renderPane: 'PANES', renderPanes: 'PANES', drawPane: 'PANES', drawTabPane: 'PANES',
+  buildDefaults: 'SET_ORDER', keepCamera: 'SET_ORDER' };
 const PANE_PARTS = ['XKEYS', 'xFirst', 'xOk', 'xApply', 'collabState', 'collabApply', 'PANE_ACT', 'paneWords', 'paneRows', 'paneItems', 'paneCtl',
   'paneKey', 'renderPane', 'renderPanes', 'paneClick', 'paneInput', 'sigMainX', 'drawPane', 'drawTabPane'];
 // a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
@@ -468,7 +470,9 @@ export function needDecl(own) {
   const want = new Map();
   for (const m of own.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) if (NEEDS_DECL[n] && !want.has(NEEDS_DECL[n])) want.set(NEEDS_DECL[n], n);
   return [...want].filter(([d]) => !new RegExp(`^(?:const|let|var) ${d}\\b`, 'm').test(own.replace(/^\/\/#use .*$/gm, '')))
-    .map(([d, n]) => `main.js names ${n}, which reads ${d}, but the story declares no ${d} (${d === 'XDEF' ? 'const XDEF = { <field>: { first, kind, ... } }' : 'const PANES = { <tab>: [rows] }'} in engine/e4_explore.js; tools/engine/SPEC.md, "Panes and state described once")`);
+    .map(([d, n]) => d === 'SET_ORDER'
+      ? `main.js names ${n}, which reads SET_ORDER, but the story declares no SET_ORDER (const SET_ORDER = ['<set>', ...], the sets in the order the story shows them, in engine/e3_story.js: the default engine/e2_scene.js leaves it to the story; tools/engine/SPEC.md, "Defaults")`
+      : `main.js names ${n}, which reads ${d}, but the story declares no ${d} (${d === 'XDEF' ? 'const XDEF = { <field>: { first, kind, ... } }' : 'const PANES = { <tab>: [rows] }'} in engine/e4_explore.js; tools/engine/SPEC.md, "Panes and state described once")`);
 }
 // a build's end: write, --check or --full, as the usage above says
 export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2) }) {

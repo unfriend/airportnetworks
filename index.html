@@ -6692,7 +6692,7 @@ HOST.bare = (function () {
     let back = HOST.live.restoring();
     const land = back && back.home ? back : null;
     if (land) back = null;
-    const keys = HOST.list.concat(self.STORY_EXTRA || [], HOST.packages.experiments(), HOST.packages.hidden()).map(s => s.key);   // (#studio opens the studio; #design, the design room parked since v217, is a key like any unknown one)
+    const keys = HOST.list.concat(self.STORY_EXTRA || [], HOST.packages.experiments(), HOST.packages.hidden()).map(s => s.key);   // (#studio opens the studio; #design, the design room's until v217 (deleted on 7 December 2026), is a key like any unknown one)
     const first = HOST.list.find(s => !s.intro) || HOST.list[0];   // (not an introduction: the tutorial is built only when asked for)
     // (v219, the owner, 26 November 2026: "the start page should load nothing in the background, just have the cards
     // there": with no story named, no place kept and no shared room, the Stories screen shows over the page's plain

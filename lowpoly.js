@@ -236,7 +236,7 @@ var LOWPOLY_MODELS = LOWPOLY_MODELS || {};
 
   // ================================================================== the shell's own circles (their station icons, not props)
   // shared.js's two kinds of circle that are not stories (KINDS: their entries name these as their icons); story 'all'
-  // is no story, so the design room's table (parked since v217) leaves them out (tools/design/build.mjs)
+  // is no story, so the design room's table left them out (it was deleted on 7 December 2026)
   def('all.stories', 'All stories', 'The All stories circle: the Stories screen in miniature, sixteen cards in two rows on an arc, one in each story\'s colour, under its header, on a small stand.', 620, (M, g) => {
     // the stories' colours (stories/list.js) round the colour wheel, so the cards read as every story
     const COLS = ['#ff5c5c', '#ff7a59', '#ffb43b', '#ffe066', '#b0a83c', '#c3e85a', '#3ee08f', '#5fe0c8', '#46d9ff', '#4d8dff', '#9db4ff', '#7d74ff', '#c08cff', '#ff5fd2', '#ff9ec4', '#ff6f91'];

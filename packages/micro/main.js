@@ -546,7 +546,7 @@ void main() {
     driven: false, names: BYNAME };
 })();
 
-// the harness's gallery of the models (harness.html?set=organs): not part of the story
+// the harness's gallery of the models (the set harness: node tools/engine/shot.mjs micro organs): not part of the story
 SETS.organs = function (K) {
   const { THREE } = K;
   const set = K.newSet('organs');
