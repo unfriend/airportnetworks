@@ -390,7 +390,8 @@ parts", "Who takes what", has the proof). What it draws fits none of the drawing
 
 The cost to watch on a headset: `NETK` is a large part (about 57 KB of program with its comments; tables, packs and the
 pick grid besides the graph maths), so airports' whole program grew from 915,518 to 978,272 characters, parsed when the
-story opens.
+story opens; and the explore Closures tab's curve, worked out the first time the tab shows (186 calls of `NETK.joined`),
+took 15 to 18 ms in headless Chromium with the story's own copies and 28 ms with `NETK` (Node: 19.5 against 23 ms).
 
 ## MOLC's middle level and the discard (7 December 2026)
 

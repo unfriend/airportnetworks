@@ -711,7 +711,18 @@ of the three closures, the story's pairs): every path and count the same, 6,884 
 77 of those with a step chosen between neighbours as heavy (the row order decides). `tools/nets/test.mjs` tests the new
 functions against brute force. `progdiff`: pass, the exposome and proteins 0 lines; airports `MATHS` and `NETK` in,
 `graph.js` out. The globe set drawn by `shot.mjs` with five sets of params, before and after: the same PNG bytes and the
-same draws, triangles, points and lines; `same.mjs --keys airports` and the smoke block `airports` (the pilot's report).
+same draws, triangles, points and lines. The whole story in headless Chromium, before and after in scratch copies stamped
+release 321 (airports needs it): at 22 story times every picture the same (but 3 pixels of one, by a shade) and the
+renderer's draws, triangles, points and lines and the panel's text the same; in 11 explore states (an airport, two paths,
+three closures, a path with closures, a closed airport, the hubs, a community alone) the same draws, triangles, points,
+lines, pane text and camera, and the canvas the same pixel for pixel once explore's eases are run to their end; the page's
+labels may settle a pixel or two apart, as they do between two pages of the same copy (their places are worked out frame
+by frame from where they were). `same.mjs` on airports, pass, the exposome and proteins differs no more than the before
+copy against itself; the smoke block `airports` and `check.mjs packages/airports --load` pass there. The cost: the same
+calls timed in Node, `connectivity` under the Closures curve's 186 closure sets 19.5 ms with the copies and 23 ms with
+`NETK.joined` (a search over the parts reads each link from both ends; a union-find over the rows came out slower, 31
+ms), `bfs` from 500 airports 37 against 44 ms, `bestPath` for 500 pairs 357 against 309 ms (headless Chromium: the curve
+15 to 18 against 28 ms): the curve is worked out once, the first time the Closures tab shows.
 
 ## Panes and state described once (slice P1-7, step 13, 7 December 2026)
 
