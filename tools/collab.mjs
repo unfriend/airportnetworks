@@ -3564,8 +3564,10 @@ async function dnetRound() {
     const loaded = [];
     for (const p of [A, B, C]) loaded.push(await sUntil(p, `STU.scene === 'datanet' && STUDIO.ready() && atStation() && STUDIO.dnet('${ID}') && STUDIO.dnet('${ID}').state === 'ready'`, 90000));
     const [a0, b0, c0] = await Promise.all([A, B, C].map(S));
-    check('datanet: three pages follow a studio circle with the datanet scene (FORMAT networks-68); A and B read the same pack, C another (its fingerprint another)',
-      fmt === 'networks-68' && loaded.every(Boolean) && a0 && b0 && c0 && a0.fp === b0.fp && /^[0-9a-f]{16}$/.test(a0.fp) && c0.fp !== a0.fp && a0.n === 2000 && c0.n === 300, JSON.stringify({ fmt, loaded, a0, b0, c0 }));
+    // (the pages' FORMAT: shared.js's own, networks-67 or later, the data network's record with its kinds and layers; not a
+    // number written here, which went red at every later bump)
+    check(`datanet: three pages follow a studio circle with the datanet scene (FORMAT ${FORMAT}, networks-67 or later); A and B read the same pack, C another (its fingerprint another)`,
+      fmt === FORMAT && +FORMAT.split('-')[1] >= 67 && loaded.every(Boolean) && a0 && b0 && c0 && a0.fp === b0.fp && /^[0-9a-f]{16}$/.test(a0.fp) && c0.fp !== a0.fp && a0.n === 2000 && c0.n === 300, JSON.stringify({ fmt, loaded, a0, b0, c0 }));
     const FP = a0 && a0.fp;
     // ---- A selects: B the same, drawn, its card; C keeps it, draws none, its card says the network changed
     const pa = await press(A, 5);
@@ -5179,14 +5181,17 @@ async function sameRound(dir) {
   const where = H => H.evaluate(() => ({ mine: HOST.collab.mine(), key: HOST.curKey, away: HOST.room.away(), same: HOST.collab.same() }));
   const w0 = await where(H2);
   check('one story: both headsets line up; the first walks into the story\'s circle, the second stands in none', al.every(Boolean) && in1 && !w0.mine && w0.away, JSON.stringify({ al, in1, w0 }));
-  // on, from the dialog's row: the room's All stories circle (none: one made at the room's origin, a circle beside the others)
-  // on that story from its start, playing, and the room's key
+  // on, from the dialog's row, with the circles locked (the room's switch: neither the key nor the circle it makes is refused
+  // by it; unlocked again once everyone is in): the room's All stories circle (none: one made at the room's origin, a
+  // circle beside the others) on that story from its start, playing, and the room's key
+  await A.evaluate(() => HOST.collab.lock(true));
+  const lk0 = await until(A, () => HOST.collab.locked && !HOST.collab.internals().pending.size, null, 3000) && await until(H1, () => HOST.collab.locked, null, 3000);
   const on = await A.evaluate(k => { HOST.collab.dialog(true); const sp = document.querySelector('#shSame'); sp.value = k; document.querySelector('[data-sh="same"]').click(); const v = HOST.collab.same(); HOST.collab.dialog(false); return v; }, KS);
   const made = await until(A, ([id, k]) => { const s = HOST.collab.station(id); return !!s && s.kind === 'all' && s.story === k && !HOST.collab.internals().pending.size; }, [AID, KS], 5000);
   const a0 = await A.evaluate(id => { const s = HOST.collab.station(id); return { s: s && { x: s.x, z: s.z, yaw: s.yaw, arc: s.arc, sync: s.sync }, play: HOST.collab.val('st.' + id + '.play'), same: HOST.collab.val('same') }; }, AID);
-  check('one story: Everyone into this story (the dialog) makes the room\'s All stories circle where a page makes the arc (the room had none: a circle beside the others) on that story, from its start, playing; the room\'s key names it',
-    !!on && on.on === true && on.st === AID && on.story === KS && made && !!a0.s && a0.s.x === 0 && a0.s.z === 0 && a0.s.arc === false && a0.s.sync === false &&
-    !!a0.play && a0.play.mode === 'story' && a0.play.t === 0 && a0.play.playing === true && !!a0.same && a0.same.by === aId && a0.same.on === true, JSON.stringify({ on, made, a0 }));
+  check('one story: Everyone into this story (the dialog, the circles locked) makes the room\'s All stories circle where a page makes the arc (the room had none: a circle beside the others) on that story, from its start, playing; the room\'s key names it',
+    lk0 && !!on && on.on === true && on.st === AID && on.story === KS && made && !!a0.s && a0.s.x === 0 && a0.s.z === 0 && a0.s.arc === false && a0.s.sync === false &&
+    !!a0.play && a0.play.mode === 'story' && a0.play.t === 0 && a0.play.playing === true && !!a0.same && a0.same.by === aId && a0.same.on === true, JSON.stringify({ lk0, on, made, a0 }));
   // every headset at that circle at once, wherever it was, with the story; the page follows it
   const pulled = async H => {
     let ok = false;
@@ -5201,8 +5206,11 @@ async function sameRound(dir) {
   const since = a0.play ? (await A.evaluate(() => HOST.collab.now()) - a0.play.at) / 1000 : 0;
   const c1 = await clockOf(H1), c2 = await clockOf(H2), ca = await clockOf(A), w1 = await where(H1), w2 = await where(H2);
   const playing = c => c[0] === 'story' && c[1] && c[2] < since + 2;
-  check('one story: both headsets (one in another story\'s circle, one in none) are live at that circle at once, the story from its start, playing; the page follows it',
-    pp.every(Boolean) && okA && w1.mine === AID && w2.mine === AID && !w1.away && !w2.away && playing(c1) && playing(c2) && ca[0] === 'story' && ca[1], JSON.stringify({ pp, okA, w1, w2, c1, c2, ca, since }));
+  const lkP = await A.evaluate(() => HOST.collab.locked);
+  await A.evaluate(() => HOST.collab.lock(false));
+  const lk1 = await until(H1, () => !HOST.collab.locked, null, 3000) && await until(H2, () => !HOST.collab.locked, null, 3000);
+  check('one story: both headsets (one in another story\'s circle, one in none) are live at that circle at once, the story from its start, playing (the circles locked meanwhile); the page follows it',
+    lkP && lk1 && pp.every(Boolean) && okA && w1.mine === AID && w2.mine === AID && !w1.away && !w2.away && playing(c1) && playing(c2) && ca[0] === 'story' && ca[1], JSON.stringify({ lkP, lk1, pp, okA, w1, w2, c1, c2, ca, since }));
   // nothing of the other circles drawn or pointable in either headset (their rings, cards and icons; the lobby's too)
   const others = H => H.evaluate(id => { const X = window.__xr; for (let k = 0; k < 3; k++) X.step(); const O = HOST.collab.overlay();
     return [...O.rings.entries()].filter(([i]) => i !== id).map(([i, o]) => ({ id: i, ring: o.ring.visible, hit: O.hit.includes(o.ring) || O.hit.includes(o.ball), icon: o.icon.g.visible,
@@ -5255,6 +5263,33 @@ async function sameRound(dir) {
   const bAl = (await alignedAll([B]))[0], bIn = bAl && await pulled(B), wb = await where(B);
   check('one story: a late joiner is pulled in at once: a page follows that circle, in step, and as it starts its headset session that headset is live there',
     bOk && bc[0] === 'story' && bc[1] && bAl && bIn && wb.mine === AID && wb.key === KS && !wb.away, JSON.stringify({ bOk, bc, bAl, bIn, wb }));
+  // a relay restart (as at every push to dev): the room comes back from its pages (refilled), the key with it, and every
+  // headset is still held at that circle with the story, the other circles still hidden
+  await until(A, () => !HOST.collab.internals().pending.size, null, 3000);
+  const keep = port;
+  await stopRelay();
+  await sleep(400);
+  await startRelay(keep);
+  const reopen = p => until(p, ([n, id]) => HOST.collab.status === 'open' && HOST.collab.stations().length === n && !!HOST.collab.same() && HOST.collab.same().st === id, [3, AID], 40000);
+  const rs = await Promise.all([A, H1, H2, B].map(reopen));
+  let rk = {};
+  for (let k = 0; k < 30 && !(rk.same && rk.same.v && rk.same.v.on === true); k++) { rk = (await roomInfo(rc).catch(() => ({}))).keys || {}; if (!(rk.same && rk.same.v && rk.same.v.on === true)) await sleep(200); }
+  await Promise.all([H1, H2, B].map(H => frames(H, 1500)));
+  const q1 = await where(H1), q2 = await where(H2), qb = await where(B), qo = await Promise.all([H1, H2].map(H => othersWhen(H, r => r.length === 2 && !r.some(seen))));
+  check('one story: a relay restart (as at a push) keeps it: the room comes back with its key, every headset still at that circle with the story, the other circles still hidden',
+    rs.every(Boolean) && !!rk.same && rk.same.v.on === true && rk.same.v.st === AID && rk.same.v.story === KS && [q1, q2, qb].every(w => w.mine === AID && w.key === KS && !w.away) &&
+      qo.every(r => r.length === 2 && !r.some(seen)), JSON.stringify({ rs, same: rk.same && rk.same.v, q1, q2, qb, qo }));
+  // the circle's story changed by another way than a pick (its record written from another device; a pick, allPickAt, is
+  // refused): the device that set it (the page) puts it back from its start, and the headsets stay in (or come back to) it
+  const KX = await H2.evaluate(k => (HOST.stories().find(m => m.key === 'hello') || HOST.stories().find(m => m.key !== k) || {}).key, KS);
+  const pb0 = await A.evaluate(() => HOST.collab.now());
+  await H2.evaluate(([id, k]) => { const v = Object.assign({}, HOST.collab.val('st.' + id), { story: k }); delete v.ts; delete v.h; HOST.collab.publish([['st.' + id, v]]); }, [AID, KX]);
+  const put = await until(A, ([id, k, t0]) => { const s = HOST.collab.station(id), p = HOST.collab.val('st.' + id + '.play'); return !!s && s.story === k && !!p && p.t === 0 && p.at >= t0 && !HOST.collab.internals().pending.size; }, [AID, KS, pb0], 8000);
+  await Promise.all([H1, H2, B].map(H => frames(H, 3500)));   // (a story started meanwhile is put right by the pump within 3 s)
+  const stays = async H => { let ok = false; for (let i = 0; i < 80 && !ok; i++) { ok = await H.evaluate(([id, k]) => HOST.collab.mine() === id && HOST.curKey === k && (HOST.collab.station(id) || {}).story === k, [AID, KS]); if (!ok) await frames(H, 300); } return ok && await ready(H, KS, 150000); };
+  const pbH = await Promise.all([H1, H2, B].map(stays)), rkP = ((await roomInfo(rc)).keys || {})['st.' + AID];
+  check('one story: its circle\'s story changed by another way (the record written from another device, not a pick) is put back, from its start, by the device that set it; every headset is in that story again',
+    !!KX && KX !== KS && put && pbH.every(Boolean) && !!rkP && rkP.v.story === KS, JSON.stringify({ KX, put, pbH, rk: rkP && rkP.v }));
   // Release, from the headset's page: everything as before; everyone stays in that story at that circle (the first still
   // standing in the story's circle, the second in the lobby's: they wait until they step out), the other circles drawn again
   const rel = await H1.evaluate(() => { const X = window.__xr; HOST.collab.panelOpen(true); X.step(); X.step(); const pg = HOST.collab.menuFind('same'); if (pg && pg.fn) pg.fn(); X.step(); X.step();
@@ -5517,8 +5552,8 @@ async function smoothRound() {
     put([Math.sin(0.15), 0, 0, Math.cos(0.15)]);
     const tiltOut = await until(H, () => { window.__xr.step(); const r = HOST.cur.peek('XR.rot'); return Math.abs(r.w) > 0.99999 && Math.abs(r.x) < 1e-9; }, null, 8000);
     const rTilt = await rotNow(), fmtNow = await H.evaluate(() => HOST.collab.format);
-    check('smooth: Free moving off, another device\'s pure yaw in a station\'s place arrives here, a tilted turn does not; the rooms\' format unchanged (networks-68)',
-      yawIn && tiltOut && fmtNow === 'networks-68', JSON.stringify({ yawIn, rYaw, tiltOut, rTilt, fmtNow }));
+    check(`smooth: Free moving off, another device's pure yaw in a station's place arrives here, a tilted turn does not; the rooms' format unchanged (shared.js's own, ${FORMAT})`,
+      yawIn && tiltOut && fmtNow === FORMAT, JSON.stringify({ yawIn, rYaw, tiltOut, rTilt, fmtNow }));
     await H.evaluate(f => HOST.xr.setFree(f), free0);
   } finally {
     W.close();

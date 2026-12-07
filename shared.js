@@ -2762,9 +2762,10 @@
   // HOST.start asks first: a person's story at an All stories circle (a card, the page's Stories screen) is its pick; a
   // story the room asked for (goTo), the one it runs already, or no such circle here: false, and HOST.start goes on
   function allPick(key) {
-    // (Everyone into one story: a headset starts no story of its own, nor a page at its circle; the room's own switches pass)
+    // (Everyone into one story: a headset starts no story of its own, nor a page at its circle, but the one its circle runs;
+    // a request of the room's that the circle no longer runs, C.going, is dropped quietly: it put its story back meanwhile)
     const N = sameNow();
-    if (N && key !== N.v.story && !C.going.has(key) && ((HOST.session && !CAM.on) || C.follow === N.s.id)) { sameSay('own story'); return true; }
+    if (N && key !== N.s.story && ((HOST.session && !CAM.on) || C.follow === N.s.id)) { if (C.going.has(key)) C.going.delete(key); else sameSay('own story'); return true; }
     const L = liveSt();
     // (the room only ever asks for the circle's own story, so L.story === key covers its switches: an older request that
     // never ran, C.going, must not turn a person's pick into this device's alone)
@@ -2808,7 +2809,7 @@
   // circle, another story picked at that circle (allPickAt), a story started by hand in a headset (allPick) and removing the
   // circle are refused with a notice; nothing of the other circles is drawn in a headset (hidingOthers). The story's own
   // play, pause and explore are as ever. Release writes on: false: everything as before, people staying at that circle
-  const HERD = { took: '', pick: '' }, HERD_T = 'Everyone is in one story', HERD_X = 'Everyone is in this story until the host releases it.';
+  const HERD = { took: '', pick: '', fix: '' }, HERD_T = 'Everyone is in one story', HERD_X = 'Everyone is in this story until the host releases it.';
   function sameKey() { const v = val('same'); return v && typeof v === 'object' && v.on === true && typeof v.st === 'string' && typeof v.story === 'string' ? v : null; }
   // on, and its circle in the room ({ v: the key, s: the circle }), or null
   function sameNow() { const v = C.code ? sameKey() : null, s = v && C.stById.get(v.st); return s && s.kind === ALL ? { v, s } : null; }
@@ -2843,6 +2844,9 @@
     const N = sameNow();
     if (!N) return;
     const s = N.s;
+    // (its circle's story changed by another way meanwhile, not allPickAt, which refuses it: the device that set it puts it
+    // back, from its start, once for each change; while that device is away the circle's story is followed as it is)
+    if (s.story === N.v.story) HERD.fix = ''; else if (N.v.by === C.id) sameFix(N);
     if (ASK.id && ASK.id !== s.id) askClose('one story');
     if (HOST.session && !CAM.on) {
       if (R.session && C.live !== s.id) { log('one story: here', { st: s.id, was: C.live }); C.zone = s.id; C.cand = ''; choose(s.id, 'same'); }
@@ -2850,6 +2854,16 @@
     }
     const sig = C.code + '|' + s.id + '|' + N.v.at;
     if (HERD.took !== sig) { HERD.took = sig; if (C.follow !== s.id) choose(s.id, 'same'); }
+  }
+  function sameFix(N) {
+    const id = N.s.id, cur = val('st.' + id), sig = C.code + '|' + id + '|' + N.s.story + '|' + N.v.at;
+    if (HERD.fix === sig || C.pending.has('st.' + id) || !cur || typeof cur !== 'object' || !HOST.stories().some(m => m.key === N.v.story)) return;
+    HERD.fix = sig;
+    const v = Object.assign({}, bare(cur), { story: N.v.story, kind: ALL, sync: false });
+    delete v.ts; delete v.h;
+    log('one story: put back', { st: id, was: N.s.story, story: N.v.story });
+    publish([['st.' + id, v], [kPlay(id), { mode: 'story', t: 0, playing: true, at: Math.round(now()) }]], true);
+    changed();
   }
   // refused while it is on: a notice in a headset, the toast on a page
   function sameSay(what) {
