@@ -306,8 +306,9 @@ of step).
   `docs/agents/studio.md`, "Shared engine parts"); a story's set that other stories take (step 15, `uses`): `node
   tools/engine/uses.mjs` prints who takes what, from the builds themselves, and `node tools/engine/all.mjs <file>`
   rebuilds just the builds a change to that file reaches (after a change to drawlab's ladders or ways in `sets/lab.js`,
-  `node packages/drawlab/src/plan.mjs`). `all.mjs` builds every package with a `src/build.mjs` (those with an `order` first, then the rest: crowds, cellstress, hello,
-  zoom, dive), then home.js, the studio, the miniatures and, last, the scan.
+  `node packages/drawlab/src/plan.mjs`). `all.mjs` builds every package with a `src/build.mjs` (those with an `order`
+  first, then the rest: crowds, cellstress, hello, zoom, dive), then home.js, the studio, the miniatures and, last, the
+  scan.
 - A story's data first where it has a generator (`src/data/gen_data.*`, only from the authors' files), and its
   own test after its maths, data or sets (`packages/<key>/src/test-*.mjs`).
 - Never edit `tools/studio/vendor/`. Generated data files (`packages/*/src/sets/data.js`) are never edited by
@@ -420,6 +421,8 @@ once (`--only`).
 | spatial's lists, cell or `solveLayout()` | `node packages/spatial/src/layout.mjs --check` |
 | a package or the template | `node tools/packages/check.mjs packages/<key> --load` |
 | `tools/engine/groups.mjs`, a group, `tools/engine/defaults/` | `node tools/engine/test-groups.mjs`, then `node tools/engine/all.mjs --check` |
+| a build's list of sets or `use()`, `tools/engine/uses.mjs` | `node tools/engine/test-uses.mjs`, then `node tools/engine/all.mjs --check` |
+| the panes, state or search parts (`PANES`, `XDEF`, `searchBox` ... `drawKeyboard`) | `node tools/engine/test-panes.mjs`, then `node tools/engine/all.mjs --check` and `node tools/engine/pack.mjs` |
 | `ik.js`, `bodies.js`'s mannequin | `node tools/studio/test-ik.mjs` |
 | the studio's images or converter | `node tools/studio/test-images.mjs`, `tools/studio/convert.mjs <model>` |
 | an example's generator | that folder's `make.mjs --check` |

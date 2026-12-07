@@ -779,8 +779,9 @@ A build that takes another story's file its own way (wrapped in a function, a se
 text from `use('<key>/<set>', { upTo })`, and its path from `useFile('<key>/<set>').rel`; `use` reads it the same way
 and records it. A use that names no story, no set (the message lists the story's sets), or a marker that moved fails the
 build; a build that names its own key as a use is refused (`'net'`, not `'<own key>/net'`). `node <build> --uses` prints
-the record (`{ key, uses: [{ key, set, rel, upTo }] }`, one line of JSON) and stops, writing nothing. `--check`, when a
-`main.js` is out of date, names the files it takes (a change there needs this build too).
+the record (`{ key, uses: [{ key, set, rel, upTo }] }`, one line of JSON; a file once a form: one taken both whole and
+cut is recorded twice, so the table's `*` is right for each) and stops, writing nothing. `--check`, when a `main.js` is
+out of date, names the files it takes (a change there needs this build too).
 
 ### The four ways, and what each became
 
@@ -802,24 +803,33 @@ each would be one option a story. What they share is that the file is read throu
   and prints the table: each story and what it takes, then each file taken and the builds a change to it reaches
   besides its own (13 of 26 built stories take 22 files of 8 others, 7 December 2026). `--json`: the table as JSON;
   `--of <file> ...`: the stories whose build a change to each file reaches (its own package's, for a file of
-  `packages/<key>/src/` outside `shots/` and `gen/`, and each that takes it); `--check`: fails when a build's `--uses`
+  `packages/<key>/src/` outside `shots/` and `gen/`, and each that takes it; a file that is not there, a misspelt
+  package key among them, is refused with exit 1 before the table is read); `--check`: fails when a build's `--uses`
   fails or a build, or a module beside it that it names (`'<name>.mjs'`), names another story's file by hand
   (`packages/<key>/` or `'packages', '<key>'` outside comments) instead of by `use()`.
 - `node tools/engine/all.mjs <file> ...` rebuilds only the builds a change to those files reaches (printed, a line a
-  file), then the index; a file outside `packages/` rebuilds everything, as without files. `all.mjs --check` runs
+  file), then the index; a file outside `packages/` rebuilds everything, as without files; a file that is not there is
+  refused (exit 1) before anything runs (for a file deleted, run it without files). `all.mjs --check` runs
   `uses.mjs --check` after `hooks.mjs --check`.
-- The relay's `--build` (`relay/server.mjs`, `buildMap`) adds each story's uses to the packages its build reads, from
-  `uses.mjs --json`, so a change to `packages/lbi/src/sets/body.js` on the relay rebuilds pet, micro, ovary, topo and zoom.
+- The relay's `--build` (`relay/server.mjs`, `buildMap`) reads `uses.mjs --json` in the background after each map and
+  keeps each build's taken files, the exact ones (`applyUses`, `takersOf`): a change to `packages/lbi/src/sets/body.js`
+  on the relay rebuilds lbi, pet, micro, ovary, topo and zoom, not the stories that take another lbi file (dive, soil);
+  a taken file outside `src/` (ppicell's `models/index.json`, which drawlab takes) is watched too. The last table goes on
+  a new map at once (a changed build script keeps its readers); a change seen while a table is being read (at the
+  relay's start, or after a build script changed: it runs every build's `--uses`, seconds) is kept and done again for
+  the takers the new table adds (`W.usesLate`). `node relay/test.mjs`'s step *--build: the files another story's build
+  takes* proves both with a stand-in table that takes 3 s.
 - `tools/packages/publish.mjs` names a package's readers from the table too (besides its text match).
 
 ### The proof (7 December 2026)
 
 - `node tools/engine/all.mjs --check`: every build current (each paster's `main.js` byte for byte as on `dev` at 6b381b3).
-- `node tools/engine/test-uses.mjs` (no browser, about two seconds, 25 checks): a made-up app in the system's temporary
+- `node tools/engine/test-uses.mjs` (no browser, about ten seconds, 28 checks): a made-up app in the system's temporary
   folder (a copy of `tools/engine`, a giving package, a taking package from hello): the list builds the same text as
-  pasting by hand; `upTo`; `--uses`; a missing story, set or marker refused with its message; the build's own key
-  refused; `usesTable`, `reaches` and `handReads`; and on the real app: `lbi/body` reaches lbi, micro, ovary, pet, topo
-  and zoom, airports' model reaches airports, the exposome and pass, and no build reads another story's file by hand.
+  pasting by hand; `upTo`; `--uses`; a file taken whole and cut recorded once each way; a missing story, set or marker
+  refused with its message; the build's own key refused; `usesTable`, `reaches` and `handReads`; and on the real app:
+  `lbi/body` reaches lbi, micro, ovary, pet, topo and zoom, airports' model reaches airports, the exposome and pass, no
+  build reads another story's file by hand, and `all.mjs` and `uses.mjs --of` refuse a file that is not there.
 - Against `dev`, `handReads` finds 32 hand reads in 13 files (the four ways and crowds' and drawlab's paths); here none.
 
 ## Search (slice P1-8, step 15, 7 December 2026)
@@ -853,7 +863,9 @@ their own engines (`AM`, `CM`) and keep their own (step 18 moves airports): thei
 
 What a story gives: `function matches(q, limit)` (its items' indices, best first) and `searchItem(i, side)` (`'page'` or
 `'xr'`), which `needDecl` checks for `attachSuggest` and `drawKeyboard` (`NEEDS_DECL` now takes a list of names and a
-`function` declaration); `searchPick(i, text)` for the part `xrPickSuggestion`; `KBD` and `searchSkip` where it states
+`function` declaration; since the fix round a name a `//#use` line takes counts as there too, and `drawKeyboard` also
+asks for `KROWS` and `xrPickSuggestion`, a part or the story's own); `searchPick(i, text)` for the part
+`xrPickSuggestion`; `KBD` and `searchSkip` where it states
 them (`hooks.mjs`, `STATED`: read with `typeof`). A story's `sigMainX` must hold `XR.kbd.open` and `XR.kbd.q` (the shared
 `sigMainX` adds them while the keyboard is open or typed in, so a story with no keyboard signs as before). `PART_FLOOR`
 gives the four parts 311 (the release this step is meant for: for another, change it there, then `all.mjs --check` names
@@ -865,12 +877,20 @@ each `story.json` below it).
 `renderPane` writes `searchBox` (its words the placeholder, `label` the `aria-label`, else the same) with its head before
 it, the first time with `attachSuggest` (a pick sets `#q` to the item's name and calls the story's `searchPick(i, text)`,
 `i` null for the query as typed); after that the box is kept, the same element with its listeners, and only the rows
-before and after it are written again round it, so a redraw never cuts typing short or loses the text. In the headset
-`drawPane` draws `searchField` with the headset's words and 90 under it, and while the keyboard is open a tab with a
-search row is the keyboard alone (`drawKeyboard`). A story with a search row takes `searchBox attachSuggest` (e4),
+before and after it are written again round it, so a redraw never cuts typing short or loses the text; a list of
+suggestions open then is written again from `matches` as they are now (an `input` event on `#q`: the mark goes), so a
+redraw that changed what matches shows no stale list. In the headset `drawPane` draws `searchField` with the headset's
+words and 90 under it, and while the keyboard is open a tab whose search row it draws (not `only: 'page'`, not hidden by
+`when()`) is the keyboard alone (`drawKeyboard`). A story with a search row takes `searchBox attachSuggest` (e4),
 `searchField KROWS drawKeyboard` (e6) and `xrPickSuggestion` (e5), gives `matches`, `searchItem` and `searchPick`, and
-closes the keyboard in its `pickTab` (`XR.kbd.open = false`). A story without one draws and signs as before (hello's and
-soil's panels: `panelsame` 0). One search row a story (`#q`, `#qs`).
+closes the keyboard in its `pickTab` (`XR.kbd.open = false`). The build checks it (the fix round): `paneSearch` finds a
+search row in the text of the story's `PANES` (strings and comments skipped), and then `needDecl` also asks, for
+`renderPane`, `searchBox`, `attachSuggest`, `searchItem` and `searchPick`, and for `drawPane`, `searchField` and
+`drawKeyboard` (`SEARCH_ROW_DECL`), each taken or declared, or the build fails naming it; and a story put together when it
+opens needs `SEARCH_ROW_FLOOR` (311: the release whose `renderPane` and `drawPane` know the row), which `proof()` asks of
+its `story.json`'s `needs`. `renderPane`, `drawPane` and `sigMainX` keep `PART_FLOOR` 309, since a story without a search
+row draws with them as before. A story without one draws and signs as before (hello's and soil's panels: `panelsame` 0).
+One search row a story (`#q`, `#qs`).
 
 ### Moved, and the proof (7 December 2026)
 
@@ -886,10 +906,12 @@ routing, `noun` named protein, its tip, its row, no digits, a Space key, `pair` 
   their own (`KQ`: nothing typed, a name with suggestions, one with none, endo's and nmd's digits and parts, lbi's route
   with Find route pressed and both ends while routing), at which every key and suggestion is pressed and the state after
   compared. `--keys hello,soil`: 0 differ.
-- The page's search (a scratch Playwright test, both copies): typing, the arrows, Enter on a marked suggestion and with
+- The page's search (`node tools/engine/pagesearch.mjs <before dir> <after dir> [--keys endo,nmd,lbi]`, a scratch test
+  until the fix round, kept since; Playwright, both copies): typing, the arrows, Enter on a marked suggestion and with
   none, a suggestion clicked, cleared, Escape, a query with no match, a blur; lbi's route typed and entered, its From and
   To fields picked by Enter and by a click, Find route: the box's HTML, the list, `aria-expanded`, `#q`'s value, the
   focus, the gene or protein pane, the address and the route: the same at every step (endo 16 steps, nmd 16, lbi 22).
-- `node tools/engine/test-panes.mjs`: 155 checks (the search row on both sides in a fake pane, the keyboard with no
-  `KBD`, a pick on each side, `sigMainX`, `needDecl`).
+- `node tools/engine/test-panes.mjs`: 166 checks since the fix round (the search row on both sides in a fake pane, an
+  open list written again on a redraw, the keyboard with no `KBD`, a tab whose search row the headset does not draw, a
+  pick on each side, `sigMainX`, `needDecl` with a search row, `paneSearch`, `proof`'s `SEARCH_ROW_FLOOR`).
 - Smoke blocks `endo`, `nmd`, `lbi` and `soil` in the copy: ok.

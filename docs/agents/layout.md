@@ -333,6 +333,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   what, the table from every build's `--uses`; `--json`, `--of <file>`, `--check`, run by `all.mjs --check`; read by
   `all.mjs <file>`, the relay's `--build` and `tools/packages/publish.mjs`; `SPEC.md`, "Taking another story's sets:
   uses"), `test-uses.mjs` (its test, on a made-up app in the system's temporary folder and on the real builds),
+  `pagesearch.mjs` (step 15's fix round: the page's search box of endo, nmd and lbi typed, picked and cleared in two
+  copies of the app, compared step by step; Playwright; `docs/agents/testing.md`),
   `defaults/` (the default
   engine files, `e1_head.js`, `e2_scene.js`, `e5_xr.js`, `e6_panels.js` and `e7_app.js`, the four other than `e5_xr.js` the
   template's until 7 December 2026, and a `README.md`), `progdiff.mjs` (slice S1: two checkouts' whole programs

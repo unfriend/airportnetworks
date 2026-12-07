@@ -580,7 +580,8 @@ function searchPick(i, text) { /* i picked (null: the query as typed, Enter with
 ```
 
 and the parts on `//#use` lines: `searchBox attachSuggest` in `e4_explore.js`, `searchField KROWS drawKeyboard` in your
-own `e6_panels.js`, `xrPickSuggestion` in `e5_xr.js` (`needs` 311). On the page the box is written once and kept, so a
+own `e6_panels.js`, `xrPickSuggestion` in `e5_xr.js` (`needs` 311). The build refuses a search row while one of these is
+missing, naming it, and a `needs` below 311. On the page the box is written once and kept, so a
 redraw never loses what is typed; in the headset the row is a search button that opens the keyboard, which takes the
 pane while open (close it in your `pickTab`: `XR.kbd.open = false`). A fourth item from `searchItem(i, 'xr')` colours its
 note in the headset. `const KBD = { hint, noun, tip, row, digits, space, pair }` changes the keyboard (its hint line, *No
