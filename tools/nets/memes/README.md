@@ -48,7 +48,9 @@ machine (4 cloud cores shared with other work, at most 2 kept busy):
 #    picture where the large one is cut short or over 50 megapixels, which the report names). The owner's type decision
 #    (7 December 2026: "Merge, and topics are not types") is the build's default, no flag: a type's singular and plural
 #    one node, and the topics anime, music, parody, sports and photoshops memes (--not-types names others in their place,
-#    --not-types none keeps every type the rule finds)
+#    --not-types none keeps every type the rule finds). Music and Sports, list entries without a page, are then memes of
+#    the extra set (the sets' rule: a list meme without a page is extra), the studio's layer that is off by default;
+#    Anime, Parody and Photoshops, addresses only, stay in the main set
 node tools/nets/memes/build.mjs --list <dl>/nodesALL.json --pages <zips>/rawHtml.zip --later <later> \
   --images <later>/images --images <zips>/images.zip --images <zips>/imagesSmall.zip \
   --looks <work>/fp/clip.f32 --drop-tags lonely --copy-images --out <work>/tables

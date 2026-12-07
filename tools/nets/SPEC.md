@@ -662,19 +662,21 @@ entry a link names that is no entry of the dump.
 | `aka` | the names of the nodes merged into this one: a type's singular or plural (part 3: *Image Macro* in *Image Macros*' row; ` \| ` between); empty for every other node |
 | `color` | one colour a kind, so a node without a picture is told apart |
 
-On the list and the 50 pages: 29,631 nodes (meme 22,112, event 2,454, subculture 2,237, person 1,927, site 640, culture
-230, type 19, origin 12; `page_c`: list 29,560, page 50, link 9, text 12; 62 named by a link only before the older
-addresses were read as their entries); the 3 sample pictures found, each in both sizes.
+On the list and the 50 pages: 29,631 nodes (meme 22,114, event 2,454, subculture 2,237, person 1,927, site 640, culture
+230, type 17, origin 12; `page_c`: list 29,560, page 50, link 9, text 12; 62 named by a link only before the older
+addresses were read as their entries; since part 3 Music and Sports are memes by default, the type rule alone gives 19
+types and 22,112 memes); the 3 sample pictures found, each in both sizes.
 
-**The type rule.** An entry that is no hub is a `type` when its name, in lower case with dashes for spaces, is one of KYM's
-types (the list's `cat` values and the pages' `Type:` links) in its singular or plural (`image-macro` -> *Image Macros*),
-with *internet* before it (*Internet Slang*), or *images*, *videos* or *sites* after its stem (*Reaction Images*, *Shock
-Sites* for `shock-media`), or the entry *Memes* itself. By name, not by slug: *D.A.N.C.E.* (`/memes/dance`, a song) and
-*character:* stay memes. On the list and the 50 pages it gives 19 (20 before the older addresses: *Catchphrases*,
-`/memes/catchphrases`, is the culture `cultures/catchphrases`'s older address, so a culture): Copypasta, Creepypasta, Emoticons,
-Exploitables, Flash Mob, Hashtag, Image Macros, Internet Food, Internet Slang, Lip Dub, Memes, Music, Promotions, Reaction
-Images, Reaction Videos, Shock Sites, Snowclone, Sports, Viral Videos (Music and Sports are KYM's topic pages, tagged
-`kymirl`). The parents of many series children were the other way to decide: on the 50 pages the two largest, Viral Videos
+**The type rule.** An entry that is no hub is a `type` when its name, in lower case with dashes for spaces, is one of
+KYM's types (the list's `cat` values and the pages' `Type:` links) in its singular or plural (`image-macro` -> *Image
+Macros*), with *internet* before it (*Internet Slang*), or *images*, *videos* or *sites* after its stem (*Reaction
+Images*, *Shock Sites* for `shock-media`), or the entry *Memes* itself. By name, not by slug: *D.A.N.C.E.*
+(`/memes/dance`, a song) and *character:* stay memes. On the list and the 50 pages it gives 19 (17 with part 3's default,
+below; 20 before the older addresses: *Catchphrases*, `/memes/catchphrases`, is the culture `cultures/catchphrases`'s
+older address, so a culture): Copypasta, Creepypasta, Emoticons, Exploitables, Flash Mob, Hashtag, Image Macros, Internet
+Food, Internet Slang, Lip Dub, Memes, Music, Promotions, Reaction Images, Reaction Videos, Shock Sites, Snowclone,
+Sports, Viral Videos (Music and Sports are KYM's topic pages, tagged `kymirl`). The parents of many series children were
+the other way to decide: on the 50 pages the two largest, Viral Videos
 (7 children) and Internet Slang (4), are types by the rule; the others there (Advice Animals, Bait-and-switch Media,
 LOLcats, LOLspeak, One Take, Combo, Engrish, LOL ASCII) are families of memes, and a count alone would also take a meme
 with many sub-entries (Pepe the Frog), so the report lists the largest parents for a look on the whole dump instead.
@@ -858,14 +860,15 @@ match by name alone, and no hub read as a meme).
 Photoshop (the site) 1,509; Gaming 1,338; Anime / Manga 1,267; Urban Dictionary 1,237; BuzzFeed 1,198; Hashtag 1,187;
 Catchphrases (a culture) 1,082; DeviantArt 1,080; Reaction Images 1,075; GIF 1,014.
 
-**The types**, 30 by the rule, for the owner to confirm (each one's evidence is in the report): the rule takes a type's
-singular and plural, and for six types the list holds both as entries (Emoticon, Exploitable, Hashtag, Image Macro,
-Snowclone, Viral Video): two nodes of one type, of which mostly only one has series children; Catchphrase and Photoshops
-are types beside the culture *Catchphrases* and the site *Photoshop*, and some are KYM's types that are also topics
-(Anime, Parody, Music, Sports). Five of the 35 before the older addresses were hubs' older addresses (Catchphrases,
-Conspiracy Theories, Fan Art, Photoshop, Webcomics) and are now those hubs. The ones with many children: Internet Slang
-216, Viral Videos 88, Reaction Images 73, Exploitables 55, Copypasta 54, Snowclone 50, Creepypasta 46. `--not-types` keeps
-any of them a meme. The owner's answer: part 3, below.
+**The types** (part 2's), 30 by the rule, for the owner to confirm (each one's evidence is in the report): the rule takes
+a type's singular and plural, and for six types both spellings are nodes (Emoticon, Exploitable, Hashtag, Image Macro,
+Snowclone, Viral Video): the list holds one of each pair as an entry, the other is an address no entry has that pages
+still link to (`page_c` link), two nodes of one type, of which mostly only one has series children; Catchphrase and
+Photoshops are types beside the culture *Catchphrases* and the site *Photoshop*, and some are KYM's types that are also
+topics (Anime, Parody, Music, Sports). Five of the 35 before the older addresses were hubs' older addresses
+(Catchphrases, Conspiracy Theories, Fan Art, Photoshop, Webcomics) and are now those hubs. The ones with many children:
+Internet Slang 216, Viral Videos 88, Reaction Images 73, Exploitables 55, Copypasta 54, Snowclone 50, Creepypasta 46.
+`--not-types` keeps any of them a meme. The owner's answer: part 3, below.
 
 **Tags that are usernames**, on the whole dump: the `users` rule (4,418 accounts seen on the pages) would take 159 tags,
 mostly real words (*hat*, *milk*, *retro*, *tesla*): never to be applied; `lonely` takes 100 (accounts' names and a few
@@ -1021,10 +1024,16 @@ list: two type nodes whose names, in lower case with dashes for spaces, are one 
 *es*, or *y* to *ies* at the end) are one group. In each group one id is kept: the entry (its page read, else in the
 list), else the one with more links in (mention + series + origin; a link both ways counts at both ends), else the first
 id. Every link of the others is moved onto it: each end renamed; a link that then joins the node to itself left out;
-links of one kind between the same two nodes, one of them moved, made one, their weights added, their directions joined
-(one way each way: `both`; no direction with one way: that way), each note kept once (a tag link's tags split and joined
-again); a family link the merge puts beside a series link that says it is left out, as before. The other's name goes into
-the kept row's `aka` column, and the report lists each merge with its links in and why. On the whole dump all six pairs
+links of one kind between the same two nodes, one of them moved, made one as step 5 makes them, so a weight means what it
+did before the merge: a mention one a pair, weight 1 a way (a page that names both spellings gives one mention of weight
+1, its headings once, as one entry's two addresses do; a mention each way gives `both`, weight 2, so weight 2 still means
+two pages that name each other), a series or origin link one a way (weight 1), a family link one a pair (a sub-entry before
+a sibling), a tag or looks link one a pair with the weights added (two entries' measures), each note kept once (a tag
+link's tags split and joined again); a family link the merge puts beside a series link that says it is left out, as
+before. The other's name goes into the kept row's `aka` column, and the report lists each merge with its links in and why.
+An entry merged into another keeps no row: its KYM id, picture, views and year are not in the tables (its links are
+moved, its name is in `aka`); the report names each such entry with its KYM id (on the whole dump none: each of the six
+merged is an address only). On the whole dump all six pairs
 are an entry whose page was read beside an address no entry has (an older or other spelling that the pages still link
 to and KYM still answers): the entry is KYM's own address for the type and has the more links in, so both ways of
 choosing agree.
@@ -1038,8 +1047,8 @@ choosing agree.
 | Snowclone (`snowclone`) | Snowclones (`snowclones`) | 526 / 34 |
 | Emoticons (`emoticons`) | Emoticon (`emoticon`) | 97 / 1 |
 
-155 links moved (all mentions), 22 of them folded into a page's mention of the kept node (one link of weight 2 where a page
-named both spellings), none to itself, no family link left out.
+155 links moved (all mentions), 22 of them folded into a page's mention of the kept node (one mention of weight 1, one way,
+where a page named both spellings: no one-way mention has weight 2), none to itself, no family link left out.
 
 **Topics are not types.** Anime, Music, Parody, Sports and Photoshops (ids `anime`, `music`, `parody`, `sports`,
 `photoshops`, as part 2's report gave them) are ordinary entries (`kind_c` meme): `NOT_TYPES` is `--not-types`' default,
@@ -1054,7 +1063,9 @@ Image Macros, Internet Food, Internet Slang, Lip Dub, Memes, Promotions, Reactio
 Snowclone, Viral Videos (18 main; Internet Food, a list entry no main page names, extra).
 
 **The run** (the README's steps 2 to 4 again; the fingerprints unchanged): the tables 219 s (at most 823 MB), the layouts
-70 s, the pack 230 s (every picture from part 2's cache, the 15 pages encoded again: the nodes' order changed).
+70 s, the pack 230 s (every picture from part 2's cache, the 15 pages encoded again: the nodes' order changed). Run again
+after the review's fix (22 mentions' weights 2 to 1): the tables 224 s (at most 838 MB), the layouts 75 s (each layout the
+same bytes), the pack 7 s (every picture and page from the cache; only `net.bin` and `edges.tsv` changed).
 
 | Kind | main | extra | all |
 | --- | --- | --- | --- |
@@ -1077,11 +1088,12 @@ fingerprints; `net` 21,675 of 22,434 nodes and 155,337 links; `net_memes` 10,232
 with its fingerprint checked: 34,967 nodes, 397,360 links, five layouts, 29,609 pictures in the bundles, no warning; its
 seven pictures through `view.html` in headless Chromium as part 2's (every page read, no error).
 
-Tests: `test.mjs` 129 checks (part 2's, the 50 pages' counts now with 17 types and 22,114 memes, as Music and Sports are
-memes by default; and part 3's: `pluralGroups` on made-up names, `mergeRows` on made-up links, and made-up pages where a
-type's entry and an address of its singular are merged, two addresses only merged by their links in, weights added, no
-link twice, none to itself, `aka`, the report's lines, the topics memes by default and types with `notTypes: []`, the
-`--not-types` values); `test-convert.mjs --no-browser` 48.
+Tests: `test.mjs` 131 checks (part 2's, the 50 pages' counts now with 17 types and 22,114 memes, as Music and Sports are
+memes by default; and part 3's: `pluralGroups` on made-up names, `mergeRows` on made-up links of every kind, and made-up
+pages where a type's entry and an address of its singular are merged, two addresses only merged by their links in, a page
+naming both spellings one mention of weight 1, two pages naming each other one of weight 2, no link twice, none to itself,
+`aka`, the report's lines, a list entry merged into another named with its KYM id, the topics memes by default and types
+with `notTypes: []`, the `--not-types` values); `test-convert.mjs --no-browser` 48.
 
 ## Untested
 

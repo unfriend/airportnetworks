@@ -17,7 +17,8 @@
 // topics the owner named (NOT_TYPES; --not-types none keeps every type the rule finds). Two types whose names are one
 // word's singular and plural (Image Macro, Image Macros) are one node (the owner, 7 December 2026: "Merge, and topics are
 // not types"): the entry kept (its page read, else in the list, else the one with more links in), the other's links moved
-// onto it, its name in the kept row's aka column, the merge in the report.
+// onto it (made one where they meet as step 5 makes them: a page that names both, one mention), its name in the kept row's
+// aka column, the merge in the report.
 // --later names pages fetched after the scrape (part 2: the 7 most viewed entries, whose pages the scrape lacks, fetched
 // on 7 December 2026 in today's markup): an entry's later page is read and its scrape's page left out, which the report
 // says. set_c marks the set: main (an entry whose page was read, and every hub, type, origin or entry not in the list that
@@ -104,33 +105,64 @@ export function pluralGroups(nodes) {
   return [...G.values()].filter(g => g.length > 1);
 }
 // the links when nodes are merged into others (via: id -> the id kept): each end renamed, a link that then joins a node to
-// itself left out, and links of one kind between the same two nodes, one of them renamed, made one: weights added, the
-// directions joined (one way each: both; none with one way: that way), each note kept once (a tag link's tags split and
-// joined again). Rows no end of which was renamed are left as they are. -> { rows, moved (rows renamed), self (left out),
-// combined (rows folded into another), at (the rows renamed or made) }
-export function mergeRows(rows, via) {
-  const out = [], at = new Set(), st = { moved: 0, self: 0, combined: 0 };
+// itself left out, and links of one kind between the same two nodes, one of them renamed, made one by the rule that made
+// them (step 5), so a weight means what it meant before the merge: a mention, one a pair, weight 1 a way (a page that names
+// the kept node and the other: one mention, as for one entry's two addresses; one way each way: both, 2), each way's
+// headings once (heads: a mention row -> [its headings a to b, b to a]; else read from the note); a series or origin link,
+// one a way (weight 1, each note once; one each way stays two links); a family link, one a pair (a sub-entry before a
+// sibling); a tag or looks link (two entries' measures, no way), one a pair, the weights added, each note once (a tag
+// link's tags split and joined again). Rows no end of which was renamed are left as they are. -> { rows, moved (rows
+// renamed), self (left out), combined (rows folded into another), at (the rows renamed or made) }
+export function mergeRows(rows, via, heads) {
+  const out = [], at = new Set(), H = new Map(), st = { moved: 0, self: 0, combined: 0 };
+  // (a mention's headings each way: given, else from its note, the two ways of a both split at the first ' / ')
+  const hOf = r => H.get(r) || (heads && heads.get(r)) || (r[4] === 'both' && String(r[5]).includes(' / ')
+    ? [String(r[5]).slice(0, String(r[5]).indexOf(' / ')).split('; '), String(r[5]).slice(String(r[5]).indexOf(' / ') + 3).split('; ')]
+    : [String(r[5] || '').split('; '), []]);
   for (const r of rows) {
     const a = via.get(r[0]) || r[0], b = via.get(r[1]) || r[1];
     if (a === r[0] && b === r[1]) { out.push(r); continue; }
     st.moved++;
     if (a === b) { st.self++; continue; }
     const n = [a, b, r[2], r[3], r[4], r[5]]; at.add(n); out.push(n);
+    if (r[3] === 'mention') H.set(n, hOf(r));
   }
-  const kept = new Set(via.values()), G = new Map();
-  out.forEach((r, i) => { if (!kept.has(r[0]) && !kept.has(r[1])) return; const k = r[3] + '\u0000' + (r[0] < r[1] ? r[0] + '\u0000' + r[1] : r[1] + '\u0000' + r[0]), g = G.get(k); if (g) g.push(i); else G.set(k, [i]); });
-  const gone = new Set();
+  const kept = new Set(via.values()), G = new Map(), WAY = new Set(['series', 'origin']);
+  out.forEach((r, i) => { if (!kept.has(r[0]) && !kept.has(r[1])) return; const k = r[3] + '\u0000' + (WAY.has(r[3]) || r[0] < r[1] ? r[0] + '\u0000' + r[1] : r[1] + '\u0000' + r[0]), g = G.get(k); if (g) g.push(i); else G.set(k, [i]); });
+  const gone = new Set(), once = (L, xs) => { for (const x of xs) if (x && !L.includes(x)) L.push(x); };
   for (const g of G.values()) {
     if (g.length < 2 || !g.some(i => at.has(out[i]))) continue;
-    const f = out[g[0]], notes = [];
-    let w = 0, fwd = false, back = false;
-    for (const i of g) {
-      const r = out[i]; w += +r[2] || 0;
-      if (r[4] === 'both') fwd = back = true; else if (r[4] === 'one') { if (r[0] === f[0]) fwd = true; else back = true; }
-      for (const x of r[3] === 'tags' ? String(r[5] || '').split(TAG_SEP) : [String(r[5] || '')]) if (x && !notes.includes(x)) notes.push(x);
-      if (i !== g[0]) gone.add(i);
+    const f = out[g[0]], kind = f[3];
+    let m;
+    if (kind === 'mention') {
+      const ab = [], ba = [];
+      let fwd = false, back = false;
+      for (const i of g) {
+        const r = out[i], [x, y] = hOf(r), same = r[0] === f[0];
+        if (r[4] === 'both') { fwd = back = true; once(same ? ab : ba, x); once(same ? ba : ab, y); }
+        else if (same) { fwd = true; once(ab, x); } else { back = true; once(ba, x); }
+      }
+      m = fwd && back ? [f[0], f[1], 2, kind, 'both', ab.join('; ') + ' / ' + ba.join('; ')] : fwd ? [f[0], f[1], 1, kind, 'one', ab.join('; ')] : [f[1], f[0], 1, kind, 'one', ba.join('; ')];
+      H.set(m, fwd && back ? [ab, ba] : [fwd ? ab : ba, []]);
+    } else if (WAY.has(kind)) {
+      const notes = [];
+      for (const i of g) once(notes, [String(out[i][5] || '')]);
+      m = [f[0], f[1], 1, kind, f[4], notes.join('; ')];
+    } else if (kind === 'family') {
+      const s = g.map(i => out[i]).find(r => r[5] === 'sub-entry') || f;
+      m = [s[0], s[1], 1, kind, s[4], s[5]];
+    } else {
+      const notes = [];
+      let w = 0, fwd = false, back = false;
+      for (const i of g) {
+        const r = out[i]; w += +r[2] || 0;
+        if (r[4] === 'both') fwd = back = true; else if (r[4] === 'one') { if (r[0] === f[0]) fwd = true; else back = true; }
+        once(notes, kind === 'tags' ? String(r[5] || '').split(TAG_SEP) : [String(r[5] || '')]);
+      }
+      const turn = back && !fwd;
+      m = [turn ? f[1] : f[0], turn ? f[0] : f[1], NETK.f32(Math.round(w * 1e4) / 1e4), kind, fwd && back ? 'both' : fwd || back ? 'one' : 'none', notes.join(kind === 'tags' ? TAG_SEP : '; ')];
     }
-    const turn = back && !fwd, m = [turn ? f[1] : f[0], turn ? f[0] : f[1], NETK.f32(Math.round(w * 1e4) / 1e4), f[3], fwd && back ? 'both' : fwd || back ? 'one' : 'none', notes.join(f[3] === 'tags' ? TAG_SEP : '; ')];
+    for (const i of g) if (i !== g[0]) gone.add(i);
     at.add(m); out[g[0]] = m; st.combined += g.length - 1;
   }
   return Object.assign({ rows: gone.size ? out.filter((r, i) => !gone.has(i)) : out, at }, st);
@@ -328,9 +360,9 @@ export async function build(o = {}) {
   // ---- 5. the links
   let rows = [];   // [source, target, weight, kind, dir, note]
   const count = {};
-  const add = (a, b, w, kind, dir, note) => { rows.push([a, b, w, kind, dir, note || '']); count[kind] = (count[kind] || 0) + 1; };
+  const add = (a, b, w, kind, dir, note) => { const r = [a, b, w, kind, dir, note || '']; rows.push(r); count[kind] = (count[kind] || 0) + 1; return r; };
   // mention: source the page, weight 1; a pair that names each other is one link of weight 2 (dir both)
-  const M = new Map();
+  const M = new Map(), HD = new Map();   // (HD: a mention row -> its headings each way, for the merge in 5b)
   let selfVia = 0;
   // (a page that names one entry by two addresses: one mention, the headings of both)
   for (const e of pageEntries) for (const [id, , heads] of e.page.mentions) { const b = res(id); if (b === e.id) { selfVia++; continue; } const k = e.id + '\u0000' + b, was = M.get(k); M.set(k, was ? [...new Set(was.concat(heads))] : heads); }
@@ -338,8 +370,8 @@ export async function build(o = {}) {
   let both = 0;
   for (const [k, heads] of M) {
     const [a, b] = k.split('\u0000'), back = M.get(b + '\u0000' + a);
-    if (back) { const pk = a < b ? a + '\u0000' + b : b + '\u0000' + a; if (done.has(pk)) continue; done.add(pk); both++; add(a, b, 2, 'mention', 'both', heads.join('; ') + ' / ' + back.join('; ')); }
-    else add(a, b, 1, 'mention', 'one', heads.join('; '));
+    if (back) { const pk = a < b ? a + '\u0000' + b : b + '\u0000' + a; if (done.has(pk)) continue; done.add(pk); both++; HD.set(add(a, b, 2, 'mention', 'both', heads.join('; ') + ' / ' + back.join('; ')), [heads, back]); }
+    else HD.set(add(a, b, 1, 'mention', 'one', heads.join('; ')), [heads, []]);
   }
   // series: child to parent
   const parentOf = new Map();
@@ -418,7 +450,7 @@ export async function build(o = {}) {
   // page read, else in the list: KYM's own address for it, where the other is an address no entry has), else the one with
   // more links in (mention + series + origin), else the first id; the other's links moved onto it (mergeRows), its name
   // kept in the row's aka column. A family link the merge puts beside a series link that says it is left out, as in 5
-  const merged = [], via = new Map(), mergedLinks = { moved: 0, self: 0, combined: 0, familySaid: 0 };
+  const merged = [], via = new Map(), mergedLinks = { moved: 0, self: 0, combined: 0, familySaid: 0, entries: 0 };
   if (groups.length) {
     const inOf = new Map(), inG = new Set(groups.flat().map(nd => nd.id));
     // (a link both ways, two pages that name each other, is a link in at both ends)
@@ -428,11 +460,11 @@ export async function build(o = {}) {
       const s = g.slice().sort(cmp), k = s[0], d = s.slice(1);
       const why = ent(k) > ent(d[0]) ? (k.from === 'page' ? 'the entry: its page read' : 'the entry: in the list') : (inOf.get(k.id) || 0) > (inOf.get(d[0].id) || 0) ? 'more links in' : 'the first id';
       for (const x of d) { via.set(x.id, k.id); N.delete(x.id); types.splice(types.indexOf(x), 1); (k.aka || (k.aka = [])).push(x.name); }
-      merged.push({ keep: k.id, name: k.name, from: k.from, in: inOf.get(k.id) || 0, why, drop: d.map(x => ({ id: x.id, name: x.name, from: x.from, in: inOf.get(x.id) || 0 })) });
+      merged.push({ keep: k.id, name: k.name, from: k.from, in: inOf.get(k.id) || 0, why, drop: d.map(x => ({ id: x.id, name: x.name, from: x.from, in: inOf.get(x.id) || 0, kym: x.kym == null ? null : x.kym })) });
     }
     // (an older address that named a node now merged: the kept one)
     for (const [a, b] of alias) if (via.has(b)) alias.set(a, via.get(b));
-    const MR = mergeRows(rows, via);
+    const MR = mergeRows(rows, via, HD);
     Object.assign(mergedLinks, { moved: MR.moved, self: MR.self, combined: MR.combined });
     const par = new Map();
     for (const r of MR.rows) if (r[3] === 'series') { const s = par.get(r[0]); if (s) s.add(r[1]); else par.set(r[0], new Set([r[1]])); }
@@ -456,6 +488,8 @@ export async function build(o = {}) {
     }
   }
   R.pictures.checked = R.pictures.sources > 0;
+  // (an entry merged into another keeps no row: its KYM id, picture, views and year are not in the tables; the report names it)
+  for (const m of merged) for (const x of m.drop) if (x.kym != null) { mergedLinks.entries++; x.picture = R.pictures.checked ? !!pics.get(x.kym) : null; }
   const noPic = [], entsKept = via.size ? ents.filter(e => N.get(e.id) === e) : ents;   // (an entry merged into another: no row, no picture)
   for (const e of entsKept) {
     if (e.kym == null) { e.image = ''; continue; }
@@ -593,8 +627,10 @@ export function reportText(r) {
   const nt = r.types.notTypes;
   if (nt) L.push(`  kept as memes (--not-types${nt.byDefault ? ', by default: the owner\'s "topics are not types"' : ''}): ${r.types.keptAsMemes.length ? r.types.keptAsMemes.join(', ') : 'none'}${nt.unused.length ? `; named but no type by the rule: ${nt.unused.join(', ')}` : ''}`);
   const mg = r.types.merged || [], ml = r.types.mergedLinks;
-  L.push(`  one node for a type's singular and plural (the owner's "Merge"): ${mg.length ? mg.map(m => `${m.name} (${m.keep}, ${m.from}, links in ${n(m.in)}) took ${m.drop.map(x => `${x.name} (${x.id}, ${x.from}, links in ${n(x.in)})`).join(', ')}: ${m.why}`).join('; ') : 'none'}`);
-  if (mg.length) L.push(`    their links: ${n(ml.moved)} moved, ${n(ml.combined)} folded into a link of the same kind between the same two nodes (weights added), ${n(ml.self)} to itself left out, ${n(ml.familySaid)} family links series then says left out`);
+  L.push(`  one node for a type's singular and plural (the owner's "Merge"): ${mg.length ? mg.map(m => `${m.name} (${m.keep}, ${m.from}, links in ${n(m.in)}) took ${m.drop.map(x => `${x.name} (${x.id}, ${x.from}${x.kym != null ? `, KYM ${x.kym}` : ''}, links in ${n(x.in)})`).join(', ')}: ${m.why}`).join('; ') : 'none'}`);
+  if (mg.length) L.push(`    their links: ${n(ml.moved)} moved, ${n(ml.combined)} folded into a link of the same kind between the same two nodes (as step 5 makes one: a mention one a way, a page's two names for one node one mention; tag and looks weights added), ${n(ml.self)} to itself left out, ${n(ml.familySaid)} family links series then says left out`);
+  const dropEnt = mg.flatMap(m => m.drop.filter(x => x.kym != null).map(x => `${x.name} (${x.id}, KYM ${x.kym}${x.picture ? ', a picture' : x.picture === false ? ', no picture' : ''}) into ${m.keep}`));
+  if (mg.length) L.push(`    entries merged into another (their row, KYM id, picture, views and year not in the tables; their links moved, their name in aka): ${dropEnt.length ? dropEnt.join('; ') : 'none (each one merged an address only)'}`);
   L.push('  the evidence, for the owner to confirm (entries KYM types with it; series children on the pages read; sub-entries its page counts, - where its page was not read):');
   for (const x of r.types.evidence) L.push(`    ${x.name} (${x.id}): typed on ${x.typedOn == null ? '- (the entry Memes itself)' : n(x.typedOn)}, ${n(x.children)} series children, ${x.sub == null ? '-' : n(x.sub)} sub-entries${x.aka && x.aka.length ? `; also ${x.aka.join(', ')}` : ''}`);
   L.push('Top hubs (links in: mention + series + origin):');
