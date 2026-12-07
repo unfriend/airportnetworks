@@ -1330,9 +1330,10 @@ const MOLC = (() => {
 //   max(1, distance / near)), page ([2,048, 2,048] pixels: about 350 labels of a word or two), order (10), depthTest (false:
 //   on top), renderer (GL.renderer), set (its fade uA), budget (fields over DRAW's), name, showMs (a slice on show: 4),
 //   mipEvery (8) }
-// labels: { group (add it), add(pic, x, y, z, a, w) -> i (pic: [bold, rest, style] as labelWords gives, a string (bold),
-//   or a canvas of one's own: one higher than 64 px or wider than the page is scaled down to fit; a its alpha, 1; w the
-//   least width of its place in pixels, 0), text(i, pic) (painted again: in its own place when it fits, else another),
+// labels: { group (add it), add(pic, x, y, z, a, w, mx) -> i (pic: [bold, rest, style] as labelWords gives, a string
+//   (bold), or a canvas of one's own: one higher than 64 px or wider than the page is scaled down to fit; a its alpha, 1; w
+//   the least width of its place in pixels, 0; mx its most, the page's width: a wider picture scaled down to it, its aspect
+//   kept, so it is drawn as large, a little less sharp, and its place is never outgrown), text(i, pic) (painted again: in its own place when it fits, else another),
 //   move(i, x, y, z), alpha(i, a) (0 hides), height(h), near(d) (o.near anew; 0 off), sort(camera, step) (true if it sorted), prep(ms) (paint and send
 //   for ms; true once none waits), idle(dt, ms), show(dt), finish() (as SLICE's job: a set may hand them to buildTurn),
 //   pending(), count(), on(i) (label i drawn now: painted, sent and not hidden), stats() { labels, painted, shown, waiting,
@@ -1470,10 +1471,10 @@ void main() {
     const writeA = i => { const l = L[i], v = l.at && l.ok ? l.a : 0; for (let c = 0; c < 4; c++) aA[4 * i + c] = v; mark(A.aA, 1, 4 * i, 4 * i + 4); if (l.at) seen(l); };
     const queue = i => { const l = L[i]; if (!l.q) { l.q = true; wait.push(i); } };
     let order = true;   // (a label placed, moved or out of its page since the last sort: sort again, still eye or not)
-    function add(pic, x, y, z, a, w) {
+    function add(pic, x, y, z, a, w, mx) {
       if (cnt >= n) return -1;
       const i = cnt++;
-      L[i] = { pic, a: a === undefined ? 1 : a, at: null, w: 0, min: Math.min(PW, w | 0), k: -1, on: false, ok: false, q: false, f: false };
+      L[i] = { pic, a: a === undefined ? 1 : a, at: null, w: 0, min: Math.min(PW, w | 0), mx: mx > 0 ? Math.min(PW, mx | 0) : PW, k: -1, on: false, ok: false, q: false, f: false };
       for (let c = 0; c < 4; c++) { pos[12 * i + 3 * c] = x; pos[12 * i + 3 * c + 1] = y; pos[12 * i + 3 * c + 2] = z; }
       mark(A.position, 3, 4 * i, 4 * i + 4);
       writeA(i); queue(i);
@@ -1503,7 +1504,7 @@ void main() {
       let pic = L[i].pic;
       if (!(pic && pic.getContext)) { scratch(); paint(cv, typeof pic === 'string' ? [pic, '', ''] : [pic[0] || '', pic[1] || '', pic[2] || '']); pic = cv; }
       let w = Math.max(1, pic.width), h = Math.max(1, pic.height);
-      const sc = Math.min(1, ROW / h, PW / w);
+      const sc = Math.min(1, ROW / h, L[i].mx / w);
       if (sc < 1) { w = Math.max(1, Math.floor(w * sc)); h = Math.max(1, Math.floor(h * sc)); }
       PIC.pic = pic; PIC.w = w; PIC.h = h; PIC.sc = sc;
       return PIC;
@@ -1974,7 +1975,8 @@ void main() {
     const mkO = obj(mk, markM, 0); mkO.visible = false;
     let sel = [], hov = -1, hovT = -1, glide = null, dead = false;
     // the pick grid of each layout: built here and when a layout is chosen, never in a frame of pointing
-    const grids = [], gridOf = l => grids[l] || (grids[l] = NETK.grid(P.layout(l), n));
+    // (a layout's pick grid: built whole when first asked, or finished whole if prep had begun it a slice a call)
+    const grids = [], gridB = [], gridOf = l => grids[l] || (grids[l] = gridB[l] ? gridB[l].step(Infinity) : NETK.grid(P.layout(l), n));
     gridOf(cur);
     // the fit: layout l's box centred, its longest side o.size
     const fit = l => { const b = P.head.layouts[l], e = Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) || 1, s = (o.size || 1) / e; return { s, c: [0, 1, 2].map(a => (b.lo[a] + b.hi[a]) / 2) }; };
@@ -2209,8 +2211,10 @@ void main() {
     // (NMW: a name's place on the labels' page 1,008 px wide, two a row, so a name painted again for another node fits the
     // place it has (the meme set's names painted: half under 338 px, 99 in 100 under 871, the longest 1,027): places only
     // as wide as each name were let go and new ones taken as names changed, and the meme set's first walk near made a
-    // second page (a 2,048 x 1,024 texture and its levels in a frame of its own, and a draw more from then on). Each paint
-    // still sends only its own width, or the last one's there where that was wider: LABELD)
+    // second page (a 2,048 x 1,024 texture and its levels in a frame of its own, and a draw more from then on). A name painted
+    // wider than NMW (the meme set's longest few) is scaled down to it (LABELD's mx), so no name outgrows its place: the 24
+    // places take 12 of the page's 16 rows, the rest the caller's labels'. Each paint still sends only its own width, or the
+    // last one's there where that was wider: LABELD)
     const AX = 128, NMW = 1008, LB = (NN || o.axes !== false) && typeof LABELD === 'object' ? LABELD.make({ n: NN + AX, h: LH, near: LNEAR, page: [2048, 1024], order: base + pages.length + 8, renderer: r, name: group.name + ' labels', budget: o.budget }) : null;
     if (LB) inner.add(LB.group);
     // (each name place's node and its label in LB; each named node's place; each of the caller's labels' label in LB: a
@@ -2232,7 +2236,7 @@ void main() {
         if (nmAt.has(i)) continue;
         let k = -1;
         for (let x = 0; x < nmUsed && k < 0; x++) if (nmOf[x] < 0) k = x;
-        if (k < 0) { if (nmUsed >= NN) continue; const id = LB.add('', 0, 0, 0, 0, NMW); if (id < 0) continue; nmK[nmUsed] = id; k = nmUsed++; }
+        if (k < 0) { if (nmUsed >= NN) continue; const id = LB.add('', 0, 0, 0, 0, NMW, NMW); if (id < 0) continue; nmK[nmUsed] = id; k = nmUsed++; }
         let t = '';
         try { t = String(o.names(i) || ''); } catch (e) { t = ''; }
         nmOf[k] = i; nmAt.set(i, k);
@@ -2349,18 +2353,25 @@ void main() {
       if (kick) { const k = kick; kick = null; k(); }
     }
     // (per device: the sharp pictures near the eye, the names near it; a caller's own labels on or off; their sizes)
-    function sharpOn(on) { nearOn = !!on && !!SN; if (shO) shO.visible = nearOn && shO.geometry.drawRange.count > 0; if (!nearOn) shW = 0; nearT = -1; return nearOn; }
+    // (switched on once prep is done (a device's setting changed after load): the atlas made in the switch's frame, not in
+    // the first frame a picture waits for it in a walk near; its program was compiled by prep whether on or off)
+    function sharpOn(on) { nearOn = !!on && !!SN; if (shO) shO.visible = nearOn && shO.geometry.drawRange.count > 0; if (!nearOn) shW = 0; if (nearOn && prepQ && !prepQ.length && mode() === 'pictures') shMake(r); nearT = -1; return nearOn; }
     function namesOnOff(on) { namesOn = !!on && NN > 0; if (!namesOn && LB) { for (let k = 0; k < nmUsed; k++) { nmOf[k] = -1; LB.alpha(nmK[k], 0); } nmAt.clear(); } nearT = -1; return namesOn; }
     function axesOnOff(on) { axesOn = !!on; axesAt = -2; return axesOn; }
     function labelSize(h, nr) { if (h > 0) LH = h; if (nr > 0) LNEAR = nr; }
     // ---- made ready ahead (step 17's follow-up): what a first use would otherwise do in its own frame on the headset, one
-    // piece a call, so the caller's load gives each a frame of its own: every other layout's pick grid (else built in the
-    // frame that switches to it: 11 to 23 ms here for 35,000 nodes), the sharp pictures' atlas (else made in the first frame
-    // a picture waits for it), and the shaders of what is drawn only later (a selection's ribbons, its lit neighbours and
+    // piece a call, so the caller's load gives each a frame of its own: every other layout's pick grid, built PREP_MS a call
+    // (else built in the frame that switches to it: 8 to 16 ms headless for 35,000 nodes, 48 ms for 100,000; one slice is a
+    // box at least: the arrays and bounds a call, then the first box, a quickselect of every node, 7 ms in Node for 100,000), the sharp pictures' atlas (else
+    // made in the first frame a picture waits for it; when sharp pictures are off at load, made when switched on), and the
+    // shaders of what is drawn only later (a selection's ribbons, its lit neighbours and
     // marks, the sharp pictures, the labels' pages: else compiled in the frame they first show; the meme set's first walk
     // near on a Quest 3 had a frame of 117 ms, the one program made in it the sharp pictures'). warm(obj): the caller's
     // compile of one object with its scene's lights (the studio's warmModel); else a stand-in scene with GL.scene's lights.
-    // Nothing drawn changes. -> true while pieces are left
+    // A compile is one piece and cannot be cut: on a headset each may be long (the frame that made the sharp pictures'
+    // program in the Quest's first walk was 117 ms; 105 ms headless), on the loading card now instead of in a walk. Nothing drawn changes. -> true while pieces are left
+    // (a piece -> 0: nothing to do, the next taken in the same call; 1: done; 2: worked, more of it left for the next call)
+    const PREP_MS = 4;
     let prepQ = null;
     const compileOne = (x, warm) => {
       if (warm) { warm(x); return true; }
@@ -2374,11 +2385,16 @@ void main() {
       if (dead) return false;
       if (!prepQ) {
         prepQ = [];
-        for (let l = 0; l < P.layouts.length; l++) prepQ.push(() => (grids[l] ? false : !!gridOf(l)));
-        prepQ.push(() => (nearOn && mode() === 'pictures' ? shMake(r) : false));
-        for (const x of [selO, nbO, mkO, shO].concat(LB ? LB.objects() : [])) if (x) prepQ.push(() => compileOne(x, warm));
+        for (let l = 0; l < P.layouts.length; l++) prepQ.push(() => {
+          if (grids[l]) return 0;
+          const g = (gridB[l] || (gridB[l] = NETK.gridSteps(P.layout(l), n))).step(PREP_MS);
+          if (!g) return 2;
+          grids[l] = g; gridB[l] = null; return 1;
+        });
+        prepQ.push(() => (nearOn && mode() === 'pictures' && shMake(r) ? 1 : 0));
+        for (const x of [selO, nbO, mkO, shO].concat(LB ? LB.objects() : [])) if (x) prepQ.push(() => (compileOne(x, warm) ? 1 : 0));
       }
-      while (prepQ.length && !prepQ.shift()()) { /* (a piece with nothing to do takes no call of its own) */ }
+      while (prepQ.length) { const k = prepQ[0](); if (k !== 2) prepQ.shift(); if (k) break; }
       return prepQ.length > 0;
     }
     const draws = () => pages.length + (restObj ? 1 : 0) + (linkO.visible ? 1 : 0) + (selO.visible ? 1 : 0) + (nbO.visible ? 1 : 0) + (mkO.visible ? 1 : 0) + (shO && shO.visible ? 1 : 0) + (LB ? LB.stats().draws : 0);

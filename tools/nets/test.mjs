@@ -372,6 +372,18 @@ let big = null, kindPack = null;
   }
   ok(!badKn, 'the k nearest nodes within r (k 1 to 64, half with nodes skipped): as brute force, nearest first, 200 points', badKn);
   say(`the k nearest: ${(sumK / 200 * 1000).toFixed(0)} us a query on average (k up to 64)`);
+  // the same grid built a slice a call (gridSteps, a load's prep): the same boxes, the same rays, each slice short
+  {
+    const st = NETK.gridSteps(pos, n);
+    let Gs = null, calls = 0, most = 0;
+    const each = [];
+    while (!Gs && calls < 10000) { const t1 = performance.now(); Gs = st.step(4); const dt = performance.now() - t1; each.push(dt.toFixed(1)); most = Math.max(most, dt); calls++; }
+    const R2 = rng(11);
+    let badS = 0;
+    for (let q = 0; q < 300; q++) { const tgt = Math.floor(R2() * n), o = [0, 1, 2].map(a => hi[a] + 5 + R2() * 3), d = unit([0, 1, 2].map(a => pos[3 * tgt + a] + (R2() - 0.5) * 0.3 - o[a])); const x = Gd.ray(o[0], o[1], o[2], d[0], d[1], d[2], r), y = Gs.ray(o[0], o[1], o[2], d[0], d[1], d[2], r); if (x.i !== y.i || x.t !== y.t) badS++; }
+    ok(Gs && Gs.boxes === Gd.boxes && Gs.depth === Gd.depth && Gs.bytes === Gd.bytes && !badS && calls > 1 && st.step(4) === Gs, 'the pick grid built a slice a call (gridSteps): the same boxes and 300 rays as built whole, in several calls', JSON.stringify([calls, badS, Gs && Gs.boxes, Gd.boxes]));
+    say(`the pick grid a slice a call (4 ms asked): ${calls} calls, the longest ${most.toFixed(1)} ms (each: ${each.join(', ')}; a call past the time asked is a box or a collection of this test's large arrays)`);
+  }
   say(`pick grid: built in ${tgd} ms (${Gd.boxes.toLocaleString('en-GB')} boxes of at most ${Gd.leaf} nodes, ${Gd.depth} deep, ${(Gd.bytes / 1e6).toFixed(1)} MB); a ray ${(sum / 2000 * 1000).toFixed(0)} us on average, ${(worst * 1000).toFixed(0)} us at most; a point ${(sumN / 2000 * 1000).toFixed(0)} us; ${hits} of 2,000 rays met a node`);
   // a flat layout (z all 0)
   const pf = P.layout(2), Gf = NETK.grid(pf, n);
@@ -701,7 +713,7 @@ if (!A.includes('--no-browser')) {
         // (made ready ahead, a piece a call (step 17's follow-up): every layout's pick grid, the sharp pictures' atlas, the
         // shaders of what is drawn later; the atlas there before any picture came)
         const pr = { atlas0: net.stats().sharp.atlas, progs0: V.renderer.info.programs.length, calls: 0 };
-        while (net.prep() && pr.calls < 64) pr.calls++;
+        while (net.prep() && pr.calls < 1024) pr.calls++;
         pr.atlas = net.stats().sharp.atlas; pr.progs = V.renderer.info.programs.length; pr.again = net.prep(); pr.uploads = net.stats().sharp.uploads;
         await net.ready;
         const t0 = performance.now();

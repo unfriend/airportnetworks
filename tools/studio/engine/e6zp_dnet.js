@@ -578,9 +578,10 @@ function dnPicFor(it, i) {
   const e = it.dnPic = { key, i, state: 'loading', img: null, url: '' };
   const still = () => it.dnPic === e && STU.items.get(it.id) === it;
   // (its picture's state changed: only the card's picture face drawn again and sent, cardK 'pic', unless the whole card
-  // waits already; an image decoded off the page's thread first (decode), so the frame that draws it does not)
+  // waits already; an image decoded off the page's thread first (decode), so the frame that draws it does not. A decode
+  // refused leaves it to the draw only for an image that has its size (it loaded); one without is 'failed', never drawn)
   const done = s => { if (still()) { e.state = s; if (it.dn && it.dn.cardK === 'drawn') it.dn.cardK = 'pic'; dirty(); } };
-  const decoded = im => { const fin = () => { if (still()) { e.img = im; done('ready'); } }; if (im.decode) im.decode().then(fin, fin); else fin(); };
+  const decoded = im => { const fin = () => { if (!still()) return; if (im.naturalWidth > 0 && im.naturalHeight > 0) { e.img = im; done('ready'); } else done('failed'); }; if (im.decode) im.decode().then(fin, fin); else fin(); };
   if (!B) {
     // (no bundle, as in tables packed here: the image column's own file in the folder, if it is there and not too big)
     const im = String(P.image ? P.image(i) : '').trim(), f = im && okFile(im) && kindOf(im) === 'image' ? STU.fileMap.get(it.rec.src + '/' + im) : null;
@@ -768,10 +769,12 @@ function dnetsStep(editing, now) {
   }
 }
 // a headset eye's projection, its vertical scale (elements[5]): the first eye camera the shell has locked (HOST.xrEyes,
-// three.js's camera of each view, whose projection it writes from the headset's view each frame), kept once found; only its
-// matrix read, never a pose asked of it (getWorld* on an eye camera is the repository's rule). DN_XR_P11 until one is known
+// three.js's camera of each view, whose projection it writes from the headset's view each frame), kept while the shell's set
+// still holds it (a renderer made again makes a new set: then found again); only its matrix read, never a pose asked of it
+// (getWorld* on an eye camera is the repository's rule). DN_XR_P11 until one is known
 function dnEyeP11() {
   let c = DN.eye;
+  if (c && !(HOST.xrEyes && HOST.xrEyes.has(c))) c = DN.eye = null;
   if (!c) { const E = HOST.xrEyes; if (E && E.size) for (const x of E) if (x && !x.isArrayCamera && x.projectionMatrix) { c = DN.eye = x; break; } }
   const v = c ? Math.abs(c.projectionMatrix.elements[5]) : 0;
   return v > 0.2 && v < 20 ? v : DN_XR_P11;

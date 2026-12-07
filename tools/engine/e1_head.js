@@ -728,44 +728,67 @@ const NETK = (() => {
   // { i (-1: none), d (distance) or t (where the ray meets its ball) }; ties to the lower index. A query reads nothing
   // new: no garbage. skip (a byte a node, optional: step 17's hidden nodes) leaves out every node whose byte is not 0.
   // nearest(x, y, z, k, r, out, d2, skip): the k nearest nodes within r, nearest first (ties to the lower index), into out
-  // (and their squared distances into d2, when given) -> how many (step 17: the nodes near the eye, without a walk of all)
-  function grid(pos, n, o) {
+  // (and their squared distances into d2, when given) -> how many (step 17: the nodes near the eye, without a walk of all).
+  // gridSteps(pos, n, o) the same grid built a slice a call: step(ms) works about ms milliseconds (a box at least) and gives
+  // the grid once it is built, else null (step 17's follow-up: a load's prep builds a large layout's grid over several
+  // frames, 48 ms headless for 100,000 nodes in one); grid(pos, n, o) is step(Infinity), the same boxes in the same order
+  function grid(pos, n, o) { return gridSteps(pos, n, o).step(Infinity); }
+  function gridSteps(pos, n, o) {
     const leaf = Math.max(1, (o && o.leaf) | 0 || 16), most = 2 * Math.ceil(n / Math.max(1, (leaf + 1) >> 1)) + 1;
-    const items = new Uint32Array(n), B = new Float32Array(6 * most), kid = new Uint32Array(most), ia = new Uint32Array(most), ib = new Uint32Array(most);
-    for (let i = 0; i < n; i++) items[i] = i;
-    const kv = new Float32Array(n), key = (q, ax) => pos[3 * items[q] + ax];   // (kv: each item's key on the axis split)
+    let items = null, B = null, kid = null, ia = null, ib = null, kv = null, done = null;
     let count = 0, depth = 0;
-    // (a box of items[a..b) under a loose box lb (the parent's, cut at the split): split at the median along lb's longest
-    // side (a quickselect), its two halves built, then its tight bounds from theirs; a leaf's from its nodes)
-    const build = (a, b, lb, dep) => {
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], todo = [];
+    // (a box of items[a..b) under a loose box lb (the parent's, cut at the split), taken from todo depth first, the lower
+    // half first, so the boxes are numbered as a recursion would (its lower half k + 1, its upper half kid[k]): split at the
+    // median along lb's longest side (a quickselect), its halves put back on todo; a leaf's tight bounds from its nodes, a
+    // split box's from its halves' once all are built, the last numbered first)
+    const box = (a, b, lb, dep, up) => {
       const k = count++, o6 = 6 * k;
+      if (up >= 0) kid[up] = k;
       if (dep > depth) depth = dep;
       ia[k] = a; ib[k] = b;
       if (b - a <= leaf) {
         for (let c = 0; c < 3; c++) { B[o6 + c] = Infinity; B[o6 + 3 + c] = -Infinity; }
-        for (let q = a; q < b; q++) for (let c = 0; c < 3; c++) { const v = key(q, c); if (v < B[o6 + c]) B[o6 + c] = v; if (v > B[o6 + 3 + c]) B[o6 + 3 + c] = v; }
-        return k;
+        for (let q = a; q < b; q++) for (let c = 0; c < 3; c++) { const v = pos[3 * items[q] + c]; if (v < B[o6 + c]) B[o6 + c] = v; if (v > B[o6 + 3 + c]) B[o6 + 3 + c] = v; }
+        return;
       }
       const ax = lb[3] - lb[0] >= lb[4] - lb[1] ? (lb[3] - lb[0] >= lb[5] - lb[2] ? 0 : 2) : (lb[4] - lb[1] >= lb[5] - lb[2] ? 1 : 2), mid = (a + b) >> 1;
       for (let q = a; q < b; q++) kv[q] = pos[3 * items[q] + ax];   // (the keys beside the items, moved with them)
-      let lo = a, hi = b - 1;
-      while (lo < hi) {
-        const p = kv[(lo + hi) >> 1];
-        let i = lo, j = hi;
+      let l0 = a, h0 = b - 1;
+      while (l0 < h0) {
+        const p = kv[(l0 + h0) >> 1];
+        let i = l0, j = h0;
         while (i <= j) { while (kv[i] < p) i++; while (kv[j] > p) j--; if (i <= j) { const t = items[i], v = kv[i]; items[i] = items[j]; kv[i++] = kv[j]; items[j] = t; kv[j--] = v; } }
-        if (mid <= j) hi = j; else if (mid >= i) lo = i; else break;
+        if (mid <= j) h0 = j; else if (mid >= i) l0 = i; else break;
       }
       const cut = kv[mid], l1 = lb.slice(), l2 = lb.slice();
       l1[3 + ax] = cut; l2[ax] = cut;
-      build(a, mid, l1, dep + 1);
-      const r = kid[k] = build(mid, b, l2, dep + 1);
-      for (let c = 0; c < 3; c++) { B[o6 + c] = Math.min(B[6 * (k + 1) + c], B[6 * r + c]); B[o6 + 3 + c] = Math.max(B[6 * (k + 1) + 3 + c], B[6 * r + 3 + c]); }
-      return k;
+      todo.push([mid, b, l2, dep + 1, k], [a, mid, l1, dep + 1, -1]);
     };
-    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-    for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { const v = pos[3 * i + c]; if (v < lo[c]) lo[c] = v; if (v > hi[c]) hi[c] = v; }
-    if (!n) for (let c = 0; c < 3; c++) { lo[c] = 0; hi[c] = 0; }
-    if (n) build(0, n, lo.concat(hi), 0);
+    function step(ms) {
+      if (done) return done;
+      const t0 = ms === Infinity ? 0 : performance.now();
+      let did = false;   // (this call has built a box: the time asked is looked at before each box from then on)
+      if (!items) {
+        items = new Uint32Array(n); B = new Float32Array(6 * most); kid = new Uint32Array(most); ia = new Uint32Array(most); ib = new Uint32Array(most); kv = new Float32Array(n);
+        for (let i = 0; i < n; i++) items[i] = i;
+        for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { const v = pos[3 * i + c]; if (v < lo[c]) lo[c] = v; if (v > hi[c]) hi[c] = v; }
+        if (!n) for (let c = 0; c < 3; c++) { lo[c] = 0; hi[c] = 0; }
+        if (n) todo.push([0, n, lo.concat(hi), 0, -1]);
+        if (ms !== Infinity && n) return null;   // (the arrays and the bounds a call of their own: the first box, a quickselect of every node, the next)
+      }
+      while (todo.length) {
+        if (did && ms !== Infinity && performance.now() - t0 >= ms) return null;
+        const t = todo.pop(); box(t[0], t[1], t[2], t[3], t[4]); did = true;
+      }
+      for (let k = count - 1; k >= 0; k--) { const r = kid[k], o6 = 6 * k; if (r) for (let c = 0; c < 3; c++) { B[o6 + c] = Math.min(B[6 * (k + 1) + c], B[6 * r + c]); B[o6 + 3 + c] = Math.max(B[6 * (k + 1) + 3 + c], B[6 * r + 3 + c]); } }
+      kv = null;
+      return (done = queries(pos, n, leaf, items, B, kid, ia, ib, count, depth, lo, hi));
+    }
+    return { step };
+  }
+  // (a built grid's queries)
+  function queries(pos, n, leaf, items, B, kid, ia, ib, count, depth, lo, hi) {
     const big = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) || 1;
     const stack = new Uint32Array(2 * depth + 8), stT = new Float64Array(2 * depth + 8), res = { i: -1, d: 0, t: 0 };
     // (where a ray enters box k grown by R, from t = 0; Infinity where it misses it)
@@ -903,7 +926,7 @@ const NETK = (() => {
   }
 
   return { LIMITS, NONE, f32, tsv, tables, write, layouts, csr, degree, bfs, path, components, order, keep, strongest, top,
-    selLinks, slots, pack, load, hash, hashing, verifier, grid, bundles, pageFor, SHARP };
+    selLinks, slots, pack, load, hash, hashing, verifier, grid, gridSteps, bundles, pageFor, SHARP };
 })();
 //#part smin
 // (slice P1-5) a smooth minimum of a and b over a width k: the soft union of two distances, which the sets' bodies and

@@ -644,41 +644,58 @@ const NETK = (() => {
     }
     return { px: o.px || 512, type: o.type || 'image/jpeg', files, at, count, bytes: all };
   }
-  function grid(pos, n, o) {
+  function grid(pos, n, o) { return gridSteps(pos, n, o).step(Infinity); }
+  function gridSteps(pos, n, o) {
     const leaf = Math.max(1, (o && o.leaf) | 0 || 16), most = 2 * Math.ceil(n / Math.max(1, (leaf + 1) >> 1)) + 1;
-    const items = new Uint32Array(n), B = new Float32Array(6 * most), kid = new Uint32Array(most), ia = new Uint32Array(most), ib = new Uint32Array(most);
-    for (let i = 0; i < n; i++) items[i] = i;
-    const kv = new Float32Array(n), key = (q, ax) => pos[3 * items[q] + ax];
+    let items = null, B = null, kid = null, ia = null, ib = null, kv = null, done = null;
     let count = 0, depth = 0;
-    const build = (a, b, lb, dep) => {
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], todo = [];
+    const box = (a, b, lb, dep, up) => {
       const k = count++, o6 = 6 * k;
+      if (up >= 0) kid[up] = k;
       if (dep > depth) depth = dep;
       ia[k] = a; ib[k] = b;
       if (b - a <= leaf) {
         for (let c = 0; c < 3; c++) { B[o6 + c] = Infinity; B[o6 + 3 + c] = -Infinity; }
-        for (let q = a; q < b; q++) for (let c = 0; c < 3; c++) { const v = key(q, c); if (v < B[o6 + c]) B[o6 + c] = v; if (v > B[o6 + 3 + c]) B[o6 + 3 + c] = v; }
-        return k;
+        for (let q = a; q < b; q++) for (let c = 0; c < 3; c++) { const v = pos[3 * items[q] + c]; if (v < B[o6 + c]) B[o6 + c] = v; if (v > B[o6 + 3 + c]) B[o6 + 3 + c] = v; }
+        return;
       }
       const ax = lb[3] - lb[0] >= lb[4] - lb[1] ? (lb[3] - lb[0] >= lb[5] - lb[2] ? 0 : 2) : (lb[4] - lb[1] >= lb[5] - lb[2] ? 1 : 2), mid = (a + b) >> 1;
       for (let q = a; q < b; q++) kv[q] = pos[3 * items[q] + ax];
-      let lo = a, hi = b - 1;
-      while (lo < hi) {
-        const p = kv[(lo + hi) >> 1];
-        let i = lo, j = hi;
+      let l0 = a, h0 = b - 1;
+      while (l0 < h0) {
+        const p = kv[(l0 + h0) >> 1];
+        let i = l0, j = h0;
         while (i <= j) { while (kv[i] < p) i++; while (kv[j] > p) j--; if (i <= j) { const t = items[i], v = kv[i]; items[i] = items[j]; kv[i++] = kv[j]; items[j] = t; kv[j--] = v; } }
-        if (mid <= j) hi = j; else if (mid >= i) lo = i; else break;
+        if (mid <= j) h0 = j; else if (mid >= i) l0 = i; else break;
       }
       const cut = kv[mid], l1 = lb.slice(), l2 = lb.slice();
       l1[3 + ax] = cut; l2[ax] = cut;
-      build(a, mid, l1, dep + 1);
-      const r = kid[k] = build(mid, b, l2, dep + 1);
-      for (let c = 0; c < 3; c++) { B[o6 + c] = Math.min(B[6 * (k + 1) + c], B[6 * r + c]); B[o6 + 3 + c] = Math.max(B[6 * (k + 1) + 3 + c], B[6 * r + 3 + c]); }
-      return k;
+      todo.push([mid, b, l2, dep + 1, k], [a, mid, l1, dep + 1, -1]);
     };
-    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-    for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { const v = pos[3 * i + c]; if (v < lo[c]) lo[c] = v; if (v > hi[c]) hi[c] = v; }
-    if (!n) for (let c = 0; c < 3; c++) { lo[c] = 0; hi[c] = 0; }
-    if (n) build(0, n, lo.concat(hi), 0);
+    function step(ms) {
+      if (done) return done;
+      const t0 = ms === Infinity ? 0 : performance.now();
+      let did = false;
+      if (!items) {
+        items = new Uint32Array(n); B = new Float32Array(6 * most); kid = new Uint32Array(most); ia = new Uint32Array(most); ib = new Uint32Array(most); kv = new Float32Array(n);
+        for (let i = 0; i < n; i++) items[i] = i;
+        for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { const v = pos[3 * i + c]; if (v < lo[c]) lo[c] = v; if (v > hi[c]) hi[c] = v; }
+        if (!n) for (let c = 0; c < 3; c++) { lo[c] = 0; hi[c] = 0; }
+        if (n) todo.push([0, n, lo.concat(hi), 0, -1]);
+        if (ms !== Infinity && n) return null;
+      }
+      while (todo.length) {
+        if (did && ms !== Infinity && performance.now() - t0 >= ms) return null;
+        const t = todo.pop(); box(t[0], t[1], t[2], t[3], t[4]); did = true;
+      }
+      for (let k = count - 1; k >= 0; k--) { const r = kid[k], o6 = 6 * k; if (r) for (let c = 0; c < 3; c++) { B[o6 + c] = Math.min(B[6 * (k + 1) + c], B[6 * r + c]); B[o6 + 3 + c] = Math.max(B[6 * (k + 1) + 3 + c], B[6 * r + 3 + c]); } }
+      kv = null;
+      return (done = queries(pos, n, leaf, items, B, kid, ia, ib, count, depth, lo, hi));
+    }
+    return { step };
+  }
+  function queries(pos, n, leaf, items, B, kid, ia, ib, count, depth, lo, hi) {
     const big = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) || 1;
     const stack = new Uint32Array(2 * depth + 8), stT = new Float64Array(2 * depth + 8), res = { i: -1, d: 0, t: 0 };
     let T0 = 0, T1 = 0;
@@ -809,7 +826,7 @@ const NETK = (() => {
     return { n, lo, hi, leaf, boxes: count, depth, near, ray, nearest, bytes: items.byteLength + B.byteLength + kid.byteLength + ia.byteLength + ib.byteLength };
   }
   return { LIMITS, NONE, f32, tsv, tables, write, layouts, csr, degree, bfs, path, components, order, keep, strongest, top,
-    selLinks, slots, pack, load, hash, hashing, verifier, grid, bundles, pageFor, SHARP };
+    selLinks, slots, pack, load, hash, hashing, verifier, grid, gridSteps, bundles, pageFor, SHARP };
 })();
 // three.js r128's own add-ons (three@0.128.0, examples/js; MIT, as three.min.js: three.LICENSE.txt), and r133's
 // KTX2Loader and WorkerPool (three@0.133.0, examples/js: the KTX2 textures; MIT likewise), unchanged, and
@@ -4899,10 +4916,10 @@ void main() {
     const writeA = i => { const l = L[i], v = l.at && l.ok ? l.a : 0; for (let c = 0; c < 4; c++) aA[4 * i + c] = v; mark(A.aA, 1, 4 * i, 4 * i + 4); if (l.at) seen(l); };
     const queue = i => { const l = L[i]; if (!l.q) { l.q = true; wait.push(i); } };
     let order = true;
-    function add(pic, x, y, z, a, w) {
+    function add(pic, x, y, z, a, w, mx) {
       if (cnt >= n) return -1;
       const i = cnt++;
-      L[i] = { pic, a: a === undefined ? 1 : a, at: null, w: 0, min: Math.min(PW, w | 0), k: -1, on: false, ok: false, q: false, f: false };
+      L[i] = { pic, a: a === undefined ? 1 : a, at: null, w: 0, min: Math.min(PW, w | 0), mx: mx > 0 ? Math.min(PW, mx | 0) : PW, k: -1, on: false, ok: false, q: false, f: false };
       for (let c = 0; c < 4; c++) { pos[12 * i + 3 * c] = x; pos[12 * i + 3 * c + 1] = y; pos[12 * i + 3 * c + 2] = z; }
       mark(A.position, 3, 4 * i, 4 * i + 4);
       writeA(i); queue(i);
@@ -4926,7 +4943,7 @@ void main() {
       let pic = L[i].pic;
       if (!(pic && pic.getContext)) { scratch(); paint(cv, typeof pic === 'string' ? [pic, '', ''] : [pic[0] || '', pic[1] || '', pic[2] || '']); pic = cv; }
       let w = Math.max(1, pic.width), h = Math.max(1, pic.height);
-      const sc = Math.min(1, ROW / h, PW / w);
+      const sc = Math.min(1, ROW / h, L[i].mx / w);
       if (sc < 1) { w = Math.max(1, Math.floor(w * sc)); h = Math.max(1, Math.floor(h * sc)); }
       PIC.pic = pic; PIC.w = w; PIC.h = h; PIC.sc = sc;
       return PIC;
@@ -5292,7 +5309,7 @@ void main() {
     mk.setAttribute('position', new T.BufferAttribute(mp, 3)); mk.setAttribute('aTo', mk.attributes.position); mk.setAttribute('aCol', new T.BufferAttribute(mc, 4, true)); mk.setAttribute('aSize', new T.BufferAttribute(ms, 1));
     const mkO = obj(mk, markM, 0); mkO.visible = false;
     let sel = [], hov = -1, hovT = -1, glide = null, dead = false;
-    const grids = [], gridOf = l => grids[l] || (grids[l] = NETK.grid(P.layout(l), n));
+    const grids = [], gridB = [], gridOf = l => grids[l] || (grids[l] = gridB[l] ? gridB[l].step(Infinity) : NETK.grid(P.layout(l), n));
     gridOf(cur);
     const fit = l => { const b = P.head.layouts[l], e = Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) || 1, s = (o.size || 1) / e; return { s, c: [0, 1, 2].map(a => (b.lo[a] + b.hi[a]) / 2) }; };
     const place = (f, g, x) => {
@@ -5494,7 +5511,7 @@ void main() {
         if (nmAt.has(i)) continue;
         let k = -1;
         for (let x = 0; x < nmUsed && k < 0; x++) if (nmOf[x] < 0) k = x;
-        if (k < 0) { if (nmUsed >= NN) continue; const id = LB.add('', 0, 0, 0, 0, NMW); if (id < 0) continue; nmK[nmUsed] = id; k = nmUsed++; }
+        if (k < 0) { if (nmUsed >= NN) continue; const id = LB.add('', 0, 0, 0, 0, NMW, NMW); if (id < 0) continue; nmK[nmUsed] = id; k = nmUsed++; }
         let t = '';
         try { t = String(o.names(i) || ''); } catch (e) { t = ''; }
         nmOf[k] = i; nmAt.set(i, k);
@@ -5595,10 +5612,11 @@ void main() {
       }
       if (kick) { const k = kick; kick = null; k(); }
     }
-    function sharpOn(on) { nearOn = !!on && !!SN; if (shO) shO.visible = nearOn && shO.geometry.drawRange.count > 0; if (!nearOn) shW = 0; nearT = -1; return nearOn; }
+    function sharpOn(on) { nearOn = !!on && !!SN; if (shO) shO.visible = nearOn && shO.geometry.drawRange.count > 0; if (!nearOn) shW = 0; if (nearOn && prepQ && !prepQ.length && mode() === 'pictures') shMake(r); nearT = -1; return nearOn; }
     function namesOnOff(on) { namesOn = !!on && NN > 0; if (!namesOn && LB) { for (let k = 0; k < nmUsed; k++) { nmOf[k] = -1; LB.alpha(nmK[k], 0); } nmAt.clear(); } nearT = -1; return namesOn; }
     function axesOnOff(on) { axesOn = !!on; axesAt = -2; return axesOn; }
     function labelSize(h, nr) { if (h > 0) LH = h; if (nr > 0) LNEAR = nr; }
+    const PREP_MS = 4;
     let prepQ = null;
     const compileOne = (x, warm) => {
       if (warm) { warm(x); return true; }
@@ -5612,11 +5630,16 @@ void main() {
       if (dead) return false;
       if (!prepQ) {
         prepQ = [];
-        for (let l = 0; l < P.layouts.length; l++) prepQ.push(() => (grids[l] ? false : !!gridOf(l)));
-        prepQ.push(() => (nearOn && mode() === 'pictures' ? shMake(r) : false));
-        for (const x of [selO, nbO, mkO, shO].concat(LB ? LB.objects() : [])) if (x) prepQ.push(() => compileOne(x, warm));
+        for (let l = 0; l < P.layouts.length; l++) prepQ.push(() => {
+          if (grids[l]) return 0;
+          const g = (gridB[l] || (gridB[l] = NETK.gridSteps(P.layout(l), n))).step(PREP_MS);
+          if (!g) return 2;
+          grids[l] = g; gridB[l] = null; return 1;
+        });
+        prepQ.push(() => (nearOn && mode() === 'pictures' && shMake(r) ? 1 : 0));
+        for (const x of [selO, nbO, mkO, shO].concat(LB ? LB.objects() : [])) if (x) prepQ.push(() => (compileOne(x, warm) ? 1 : 0));
       }
-      while (prepQ.length && !prepQ.shift()()) {   }
+      while (prepQ.length) { const k = prepQ[0](); if (k !== 2) prepQ.shift(); if (k) break; }
       return prepQ.length > 0;
     }
     const draws = () => pages.length + (restObj ? 1 : 0) + (linkO.visible ? 1 : 0) + (selO.visible ? 1 : 0) + (nbO.visible ? 1 : 0) + (mkO.visible ? 1 : 0) + (shO && shO.visible ? 1 : 0) + (LB ? LB.stats().draws : 0);
@@ -21765,7 +21788,7 @@ function dnPicFor(it, i) {
   const e = it.dnPic = { key, i, state: 'loading', img: null, url: '' };
   const still = () => it.dnPic === e && STU.items.get(it.id) === it;
   const done = s => { if (still()) { e.state = s; if (it.dn && it.dn.cardK === 'drawn') it.dn.cardK = 'pic'; dirty(); } };
-  const decoded = im => { const fin = () => { if (still()) { e.img = im; done('ready'); } }; if (im.decode) im.decode().then(fin, fin); else fin(); };
+  const decoded = im => { const fin = () => { if (!still()) return; if (im.naturalWidth > 0 && im.naturalHeight > 0) { e.img = im; done('ready'); } else done('failed'); }; if (im.decode) im.decode().then(fin, fin); else fin(); };
   if (!B) {
     const im = String(P.image ? P.image(i) : '').trim(), f = im && okFile(im) && kindOf(im) === 'image' ? STU.fileMap.get(it.rec.src + '/' + im) : null;
     if (!f || f.bytes > DN_BIG_MB * 1048576) { e.state = 'none'; return e; }
@@ -21921,6 +21944,7 @@ function dnetsStep(editing, now) {
 }
 function dnEyeP11() {
   let c = DN.eye;
+  if (c && !(HOST.xrEyes && HOST.xrEyes.has(c))) c = DN.eye = null;
   if (!c) { const E = HOST.xrEyes; if (E && E.size) for (const x of E) if (x && !x.isArrayCamera && x.projectionMatrix) { c = DN.eye = x; break; } }
   const v = c ? Math.abs(c.projectionMatrix.elements[5]) : 0;
   return v > 0.2 && v < 20 ? v : DN_XR_P11;
@@ -29323,7 +29347,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'edb583af72b53807';
+const STUDIO_BUILD = '0b76d6901facf975';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
