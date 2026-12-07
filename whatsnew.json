@@ -1,5 +1,5 @@
 {
-  "version": "networks-v316",
+  "version": "networks-v317",
   "date": "2026-12-07",
   "new": [
     "The headset bench's budget count now lists what is sent to the graphics card, by kind, size and how often, and how much each chapter sends.",

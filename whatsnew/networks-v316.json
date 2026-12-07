@@ -2,15 +2,10 @@
   "version": "networks-v316",
   "date": "2026-12-07",
   "new": [
-    "The headset bench's budget count now lists what is sent to the graphics card, by kind, size and how often, and how much each chapter sends.",
-    "On request it also names where the largest sends came from."
+    "A version number only: the bench change meant for it was left out by mistake and came in networks-v317."
   ],
-  "test": [
-    "Headless: the example count lists one panel picture sent again for every chapter as nearly all of its sends, and the list adds up to the total.",
-    "The test relay accepts the new option and refuses a wrong value."
-  ],
+  "test": [],
   "untested": [
-    "The list on the Quest, where the sends are 40 to 60 MB a story larger than they were (queued after this release).",
-    "Nothing a person sees or hears changed."
+    "Nothing changed."
   ]
 }
