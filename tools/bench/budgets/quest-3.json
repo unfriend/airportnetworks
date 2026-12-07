@@ -1,7 +1,7 @@
 {
   "v": 1,
   "device": "quest-3",
-  "release": "networks-v312",
+  "release": "networks-v313",
   "at": "2026-12-07",
   "jobs": [
     "20261130-213100-zsrb",
@@ -51,7 +51,32 @@
     "20261207-125225-0sfi",
     "20261207-125226-9b9l",
     "20261207-125227-nc0s",
-    "20261207-125227-v0nn"
+    "20261207-125227-v0nn",
+    "20261207-141043-rn4w",
+    "20261207-141043-se10",
+    "20261207-141044-82g8",
+    "20261207-141045-outr",
+    "20261207-141045-m73m",
+    "20261207-141046-x44e",
+    "20261207-141047-fzja",
+    "20261207-141048-slh8",
+    "20261207-141048-nkxu",
+    "20261207-141049-e0ay",
+    "20261207-141050-8fpo",
+    "20261207-141050-x75j",
+    "20261207-141051-ynag",
+    "20261207-141052-n54l",
+    "20261207-141053-3888",
+    "20261207-141053-17p7",
+    "20261207-141054-1p2o",
+    "20261207-141055-v6ov",
+    "20261207-141055-kuqs",
+    "20261207-141056-995o",
+    "20261207-141057-jgbu",
+    "20261207-141057-mael",
+    "20261207-141058-91n2",
+    "20261207-141059-n869",
+    "20261207-141100-kny2"
   ],
   "view": "fixed",
   "with": {
@@ -66,1720 +91,15 @@
   "scale": 1,
   "views": 2,
   "stories": {
-    "nmd": {
-      "fp": "c298fc4e",
-      "release": "networks-v312",
-      "at": "2026-12-07",
-      "chapters": [
-        {
-          "ch": 0,
-          "calls": 3,
-          "callsMax": 4,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 1,
-          "calls": 18,
-          "callsMax": 18,
-          "tri": 130.9,
-          "triMax": 130.9,
-          "pts": 25022,
-          "lines": 21
-        },
-        {
-          "ch": 2,
-          "calls": 22,
-          "callsMax": 22,
-          "tri": 326.8,
-          "triMax": 326.8,
-          "pts": 25022,
-          "lines": 21
-        },
-        {
-          "ch": 3,
-          "calls": 8,
-          "callsMax": 8,
-          "tri": 42.1,
-          "triMax": 42.1,
-          "pts": 23768,
-          "lines": 21
-        },
-        {
-          "ch": 4,
-          "calls": 9,
-          "callsMax": 9,
-          "tri": 84.6,
-          "triMax": 84.6,
-          "pts": 23768,
-          "lines": 21
-        },
-        {
-          "ch": 5,
-          "calls": 9,
-          "callsMax": 9,
-          "tri": 84.6,
-          "triMax": 84.6,
-          "pts": 23768,
-          "lines": 21
-        },
-        {
-          "ch": 6,
-          "calls": 9,
-          "callsMax": 9,
-          "tri": 84.6,
-          "triMax": 84.6,
-          "pts": 23768,
-          "lines": 21
-        },
-        {
-          "ch": 7,
-          "calls": 15,
-          "callsMax": 15,
-          "tri": 84.6,
-          "triMax": 84.6,
-          "pts": 23768,
-          "lines": 21
-        },
-        {
-          "ch": 8,
-          "calls": 9,
-          "callsMax": 9,
-          "tri": 84.6,
-          "triMax": 84.6,
-          "pts": 23768,
-          "lines": 21
-        },
-        {
-          "ch": 9,
-          "calls": 19,
-          "callsMax": 19,
-          "tri": 218,
-          "triMax": 218,
-          "pts": 48963,
-          "lines": 25.2
-        }
-      ],
-      "explore": {
-        "ch": null,
-        "calls": 14,
-        "callsMax": 14,
-        "tri": 42.1,
-        "triMax": 42.1,
-        "pts": 23768,
-        "lines": 21
-      },
-      "run": {
-        "upKB": 139405,
-        "progs": 2
-      }
-    },
-    "endo": {
-      "fp": "881ff73e",
-      "release": "networks-v312",
-      "at": "2026-12-07",
-      "chapters": [
-        {
-          "ch": 0,
-          "calls": 3,
-          "callsMax": 4,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 1,
-          "calls": 18,
-          "callsMax": 18,
-          "tri": 88.9,
-          "triMax": 88.9,
-          "pts": 1254,
-          "lines": 0
-        },
-        {
-          "ch": 2,
-          "calls": 23,
-          "callsMax": 23,
-          "tri": 340.8,
-          "triMax": 340.8,
-          "pts": 3408,
-          "lines": 6.8
-        },
-        {
-          "ch": 3,
-          "calls": 25,
-          "callsMax": 25,
-          "tri": 344.4,
-          "triMax": 344.4,
-          "pts": 22084,
-          "lines": 21.8
-        },
-        {
-          "ch": 4,
-          "calls": 12,
-          "callsMax": 12,
-          "tri": 24.3,
-          "triMax": 24.3,
-          "pts": 18606,
-          "lines": 15
-        },
-        {
-          "ch": 5,
-          "calls": 10,
-          "callsMax": 10,
-          "tri": 3.7,
-          "triMax": 3.7,
-          "pts": 18606,
-          "lines": 15
-        },
-        {
-          "ch": 6,
-          "calls": 13,
-          "callsMax": 13,
-          "tri": 32.7,
-          "triMax": 32.7,
-          "pts": 6053,
-          "lines": 6.6
-        },
-        {
-          "ch": 7,
-          "calls": 13,
-          "callsMax": 13,
-          "tri": 32.7,
-          "triMax": 32.7,
-          "pts": 6053,
-          "lines": 6.6
-        },
-        {
-          "ch": 8,
-          "calls": 18,
-          "callsMax": 18,
-          "tri": 340.8,
-          "triMax": 340.8,
-          "pts": 3703,
-          "lines": 6.8
-        }
-      ],
-      "explore": {
-        "ch": null,
-        "calls": 18,
-        "callsMax": 18,
-        "tri": 340.8,
-        "triMax": 340.8,
-        "pts": 3703,
-        "lines": 6.8
-      },
-      "run": {
-        "upKB": 160955,
-        "progs": 0
-      }
-    },
-    "pet": {
-      "fp": "a11601bd",
-      "release": "networks-v312",
-      "at": "2026-12-07",
-      "chapters": [
-        {
-          "ch": 0,
-          "calls": 3,
-          "callsMax": 4,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 1,
-          "calls": 8,
-          "callsMax": 8,
-          "tri": 83.2,
-          "triMax": 83.2,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 2,
-          "calls": 12,
-          "callsMax": 12,
-          "tri": 168.2,
-          "triMax": 168.2,
-          "pts": 56750,
-          "lines": 0
-        },
-        {
-          "ch": 3,
-          "calls": 7,
-          "callsMax": 7,
-          "tri": 58.7,
-          "triMax": 58.7,
-          "pts": 52394,
-          "lines": 0.1
-        },
-        {
-          "ch": 4,
-          "calls": 17,
-          "callsMax": 17,
-          "tri": 70.1,
-          "triMax": 70.1,
-          "pts": 52394,
-          "lines": 0.1
-        },
-        {
-          "ch": 5,
-          "calls": 17,
-          "callsMax": 17,
-          "tri": 104.2,
-          "triMax": 104.2,
-          "pts": 52394,
-          "lines": 0.1
-        }
-      ],
-      "explore": {
-        "ch": null,
-        "calls": 7,
-        "callsMax": 7,
-        "tri": 58.7,
-        "triMax": 58.7,
-        "pts": 52394,
-        "lines": 0.1
-      },
-      "run": {
-        "upKB": 82547,
-        "progs": 0
-      }
-    },
-    "ovary": {
-      "fp": "a7d13e20",
-      "release": "networks-v312",
-      "at": "2026-12-07",
-      "chapters": [
-        {
-          "ch": 0,
-          "calls": 3,
-          "callsMax": 3,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 1,
-          "calls": 18,
-          "callsMax": 18,
-          "tri": 77.6,
-          "triMax": 77.6,
-          "pts": 557,
-          "lines": 0
-        },
-        {
-          "ch": 2,
-          "calls": 20,
-          "callsMax": 20,
-          "tri": 11.5,
-          "triMax": 11.5,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 3,
-          "calls": 22,
-          "callsMax": 22,
-          "tri": 179.4,
-          "triMax": 179.4,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 4,
-          "calls": 10,
-          "callsMax": 10,
-          "tri": 114.4,
-          "triMax": 114.4,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 5,
-          "calls": 13,
-          "callsMax": 13,
-          "tri": 66.3,
-          "triMax": 66.3,
-          "pts": 557,
-          "lines": 0
-        }
-      ],
-      "explore": {
-        "ch": null,
-        "calls": 10,
-        "callsMax": 10,
-        "tri": 114.4,
-        "triMax": 114.4,
-        "pts": 0,
-        "lines": 0
-      },
-      "run": {
-        "upKB": 87860,
-        "progs": 2
-      }
-    },
-    "micro": {
-      "fp": "e2d3cafe",
-      "release": "networks-v312",
-      "at": "2026-12-07",
-      "chapters": [
-        {
-          "ch": 0,
-          "calls": 3,
-          "callsMax": 3,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 1,
-          "calls": 7,
-          "callsMax": 7,
-          "tri": 1.9,
-          "triMax": 1.9,
-          "pts": 52423,
-          "lines": 0
-        },
-        {
-          "ch": 2,
-          "calls": 12,
-          "callsMax": 12,
-          "tri": 58.6,
-          "triMax": 58.6,
-          "pts": 20042,
-          "lines": 0
-        },
-        {
-          "ch": 3,
-          "calls": 12,
-          "callsMax": 12,
-          "tri": 198.2,
-          "triMax": 198.2,
-          "pts": 20042,
-          "lines": 0
-        },
-        {
-          "ch": 4,
-          "calls": 5,
-          "callsMax": 5,
-          "tri": 148.6,
-          "triMax": 148.6,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 5,
-          "calls": 15,
-          "callsMax": 15,
-          "tri": 109.9,
-          "triMax": 109.9,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 6,
-          "calls": 12,
-          "callsMax": 12,
-          "tri": 169.3,
-          "triMax": 169.3,
-          "pts": 1,
-          "lines": 0
-        },
-        {
-          "ch": 7,
-          "calls": 13,
-          "callsMax": 13,
-          "tri": 10.9,
-          "triMax": 10.9,
-          "pts": 5,
-          "lines": 0.1
-        },
-        {
-          "ch": 8,
-          "calls": 23,
-          "callsMax": 23,
-          "tri": 109.9,
-          "triMax": 109.9,
-          "pts": 0,
-          "lines": 0
-        }
-      ],
-      "explore": {
-        "ch": null,
-        "calls": 7,
-        "callsMax": 7,
-        "tri": 165.5,
-        "triMax": 165.5,
-        "pts": 0,
-        "lines": 0
-      },
-      "run": {
-        "upKB": 117747,
-        "progs": 4
-      }
-    },
-    "qubits": {
-      "fp": "87158c5d",
-      "release": "networks-v312",
-      "at": "2026-12-07",
-      "chapters": [
-        {
-          "ch": 0,
-          "calls": 3,
-          "callsMax": 4,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 1,
-          "calls": 7,
-          "callsMax": 7,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 28920,
-          "lines": 0
-        },
-        {
-          "ch": 2,
-          "calls": 10,
-          "callsMax": 10,
-          "tri": 19.5,
-          "triMax": 19.5,
-          "pts": 343,
-          "lines": 5.6
-        },
-        {
-          "ch": 3,
-          "calls": 22,
-          "callsMax": 22,
-          "tri": 25,
-          "triMax": 25,
-          "pts": 323,
-          "lines": 5.6
-        },
-        {
-          "ch": 4,
-          "calls": 13,
-          "callsMax": 13,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 320,
-          "lines": 5.6
-        },
-        {
-          "ch": 5,
-          "calls": 15,
-          "callsMax": 15,
-          "tri": 8.8,
-          "triMax": 8.8,
-          "pts": 8,
-          "lines": 0
-        },
-        {
-          "ch": 6,
-          "calls": 18,
-          "callsMax": 18,
-          "tri": 71,
-          "triMax": 71,
-          "pts": 10,
-          "lines": 0
-        },
-        {
-          "ch": 7,
-          "calls": 21,
-          "callsMax": 21,
-          "tri": 9.1,
-          "triMax": 9.1,
-          "pts": 19,
-          "lines": 0
-        }
-      ],
-      "explore": {
-        "ch": null,
-        "calls": 15,
-        "callsMax": 15,
-        "tri": 8.8,
-        "triMax": 8.8,
-        "pts": 8,
-        "lines": 0
-      },
-      "run": {
-        "upKB": 138362,
-        "progs": 0
-      }
-    },
-    "mutation": {
-      "fp": "30cf1511",
-      "release": "networks-v312",
-      "at": "2026-12-07",
-      "chapters": [
-        {
-          "ch": 0,
-          "calls": 3,
-          "callsMax": 4,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 1,
-          "calls": 5,
-          "callsMax": 5,
-          "tri": 5.5,
-          "triMax": 5.5,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 2,
-          "calls": 3,
-          "callsMax": 3,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 3,
-          "calls": 10,
-          "callsMax": 10,
-          "tri": 14,
-          "triMax": 14,
-          "pts": 2,
-          "lines": 0
-        },
-        {
-          "ch": 4,
-          "calls": 14,
-          "callsMax": 14,
-          "tri": 8.1,
-          "triMax": 8.1,
-          "pts": 9,
-          "lines": 0
-        },
-        {
-          "ch": 5,
-          "calls": 3,
-          "callsMax": 3,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 6,
-          "calls": 3,
-          "callsMax": 3,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 7,
-          "calls": 17,
-          "callsMax": 17,
-          "tri": 46.1,
-          "triMax": 46.1,
-          "pts": 6,
-          "lines": 0
-        }
-      ],
-      "explore": {
-        "ch": null,
-        "calls": 18,
-        "callsMax": 18,
-        "tri": 23.2,
-        "triMax": 23.2,
-        "pts": 10,
-        "lines": 0
-      },
-      "run": {
-        "upKB": 148439,
-        "progs": 0
-      }
-    },
-    "topo": {
-      "fp": "4907bcf4",
-      "release": "networks-v312",
-      "at": "2026-12-07",
-      "chapters": [
-        {
-          "ch": 0,
-          "calls": 3,
-          "callsMax": 4,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 1,
-          "calls": 7,
-          "callsMax": 7,
-          "tri": 2.1,
-          "triMax": 2.1,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 2,
-          "calls": 6,
-          "callsMax": 6,
-          "tri": 0.5,
-          "triMax": 0.5,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 3,
-          "calls": 9,
-          "callsMax": 9,
-          "tri": 7.2,
-          "triMax": 7.2,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 4,
-          "calls": 10,
-          "callsMax": 10,
-          "tri": 35.6,
-          "triMax": 35.6,
-          "pts": 67,
-          "lines": 0
-        },
-        {
-          "ch": 5,
-          "calls": 13,
-          "callsMax": 13,
-          "tri": 36.1,
-          "triMax": 36.1,
-          "pts": 123,
-          "lines": 0
-        },
-        {
-          "ch": 6,
-          "calls": 5,
-          "callsMax": 5,
-          "tri": 27.6,
-          "triMax": 27.6,
-          "pts": 24,
-          "lines": 0
-        },
-        {
-          "ch": 7,
-          "calls": 10,
-          "callsMax": 10,
-          "tri": 40.2,
-          "triMax": 40.2,
-          "pts": 0,
-          "lines": 0
-        }
-      ],
-      "explore": {
-        "ch": null,
-        "calls": 18,
-        "callsMax": 18,
-        "tri": 29.6,
-        "triMax": 29.6,
-        "pts": 76,
-        "lines": 0
-      },
-      "run": {
-        "upKB": 365962,
-        "progs": 0
-      }
-    },
-    "pass": {
-      "fp": "9e1986c7",
-      "release": "networks-v312",
-      "at": "2026-12-07",
-      "chapters": [
-        {
-          "ch": 0,
-          "calls": 4,
-          "callsMax": 5,
-          "tri": 43.2,
-          "triMax": 43.2,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 1,
-          "calls": 4,
-          "callsMax": 4,
-          "tri": 43.2,
-          "triMax": 43.2,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 2,
-          "calls": 5,
-          "callsMax": 5,
-          "tri": 43.2,
-          "triMax": 43.2,
-          "pts": 0,
-          "lines": 2.1
-        },
-        {
-          "ch": 3,
-          "calls": 5,
-          "callsMax": 5,
-          "tri": 43.2,
-          "triMax": 43.2,
-          "pts": 0,
-          "lines": 2.1
-        },
-        {
-          "ch": 4,
-          "calls": 11,
-          "callsMax": 11,
-          "tri": 44,
-          "triMax": 44,
-          "pts": 6428,
-          "lines": 115.5
-        },
-        {
-          "ch": 5,
-          "calls": 23,
-          "callsMax": 23,
-          "tri": 107.3,
-          "triMax": 107.3,
-          "pts": 290,
-          "lines": 5.6
-        }
-      ],
-      "explore": {
-        "ch": null,
-        "calls": 25,
-        "callsMax": 25,
-        "tri": 109,
-        "triMax": 109,
-        "pts": 290,
-        "lines": 5.6
-      },
-      "run": {
-        "upKB": 181449,
-        "progs": 2
-      }
-    },
-    "soil": {
-      "fp": "9fa0dfa6",
-      "release": "networks-v312",
-      "at": "2026-12-07",
-      "chapters": [
-        {
-          "ch": 0,
-          "calls": 3,
-          "callsMax": 4,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 1,
-          "calls": 14,
-          "callsMax": 14,
-          "tri": 81.1,
-          "triMax": 81.1,
-          "pts": 1067,
-          "lines": 2.3
-        },
-        {
-          "ch": 2,
-          "calls": 14,
-          "callsMax": 14,
-          "tri": 81.1,
-          "triMax": 81.1,
-          "pts": 1069,
-          "lines": 2.3
-        },
-        {
-          "ch": 3,
-          "calls": 14,
-          "callsMax": 14,
-          "tri": 81.1,
-          "triMax": 81.1,
-          "pts": 1398,
-          "lines": 2.3
-        },
-        {
-          "ch": 4,
-          "calls": 14,
-          "callsMax": 14,
-          "tri": 58.1,
-          "triMax": 58.1,
-          "pts": 0,
-          "lines": 2.1
-        },
-        {
-          "ch": 5,
-          "calls": 19,
-          "callsMax": 19,
-          "tri": 49.8,
-          "triMax": 49.8,
-          "pts": 62,
-          "lines": 2.1
-        },
-        {
-          "ch": 6,
-          "calls": 18,
-          "callsMax": 18,
-          "tri": 48.6,
-          "triMax": 48.6,
-          "pts": 20260,
-          "lines": 24.4
-        },
-        {
-          "ch": 7,
-          "calls": 21,
-          "callsMax": 21,
-          "tri": 48.6,
-          "triMax": 48.6,
-          "pts": 21824,
-          "lines": 46.8
-        }
-      ],
-      "explore": {
-        "ch": null,
-        "calls": 10,
-        "callsMax": 10,
-        "tri": 46.7,
-        "triMax": 46.7,
-        "pts": 0,
-        "lines": 2.1
-      },
-      "run": {
-        "upKB": 105480,
-        "progs": 0
-      }
-    },
-    "exposome": {
-      "fp": "cf24ee2b",
-      "release": "networks-v312",
-      "at": "2026-12-07",
-      "chapters": [
-        {
-          "ch": 0,
-          "calls": 3,
-          "callsMax": 4,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 1,
-          "calls": 10,
-          "callsMax": 10,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 9767,
-          "lines": 0
-        },
-        {
-          "ch": 2,
-          "calls": 3,
-          "callsMax": 3,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 3,
-          "calls": 6,
-          "callsMax": 6,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 9767,
-          "lines": 22.5
-        },
-        {
-          "ch": 4,
-          "calls": 19,
-          "callsMax": 19,
-          "tri": 26.5,
-          "triMax": 26.5,
-          "pts": 9802,
-          "lines": 23.3
-        },
-        {
-          "ch": 5,
-          "calls": 6,
-          "callsMax": 6,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 28702,
-          "lines": 30
-        },
-        {
-          "ch": 6,
-          "calls": 9,
-          "callsMax": 9,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 34879,
-          "lines": 35.2
-        },
-        {
-          "ch": 7,
-          "calls": 11,
-          "callsMax": 11,
-          "tri": 45.6,
-          "triMax": 45.6,
-          "pts": 32,
-          "lines": 0
-        }
-      ],
-      "explore": {
-        "ch": null,
-        "calls": 11,
-        "callsMax": 11,
-        "tri": 45.6,
-        "triMax": 45.6,
-        "pts": 32,
-        "lines": 0
-      },
-      "run": {
-        "upKB": 106663,
-        "progs": 2
-      }
-    },
-    "cdk5": {
-      "fp": "00cf9c98",
-      "release": "networks-v312",
-      "at": "2026-12-07",
-      "chapters": [
-        {
-          "ch": 0,
-          "calls": 3,
-          "callsMax": 4,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 1,
-          "calls": 8,
-          "callsMax": 8,
-          "tri": 0.6,
-          "triMax": 0.6,
-          "pts": 16377,
-          "lines": 4
-        },
-        {
-          "ch": 2,
-          "calls": 13,
-          "callsMax": 13,
-          "tri": 0.7,
-          "triMax": 0.7,
-          "pts": 43203,
-          "lines": 4.2
-        },
-        {
-          "ch": 3,
-          "calls": 11,
-          "callsMax": 11,
-          "tri": 4.7,
-          "triMax": 4.7,
-          "pts": 43203,
-          "lines": 0.3
-        },
-        {
-          "ch": 4,
-          "calls": 14,
-          "callsMax": 14,
-          "tri": 2.3,
-          "triMax": 2.3,
-          "pts": 43203,
-          "lines": 0.2
-        },
-        {
-          "ch": 5,
-          "calls": 13,
-          "callsMax": 13,
-          "tri": 3.2,
-          "triMax": 3.2,
-          "pts": 43203,
-          "lines": 0.2
-        },
-        {
-          "ch": 6,
-          "calls": 12,
-          "callsMax": 12,
-          "tri": 1.5,
-          "triMax": 1.5,
-          "pts": 43203,
-          "lines": 4
-        },
-        {
-          "ch": 7,
-          "calls": 13,
-          "callsMax": 13,
-          "tri": 0.7,
-          "triMax": 0.7,
-          "pts": 43203,
-          "lines": 4
-        },
-        {
-          "ch": 8,
-          "calls": 10,
-          "callsMax": 10,
-          "tri": 0.7,
-          "triMax": 0.7,
-          "pts": 16377,
-          "lines": 4.2
-        },
-        {
-          "ch": 9,
-          "calls": 13,
-          "callsMax": 13,
-          "tri": 1.5,
-          "triMax": 1.5,
-          "pts": 43254,
-          "lines": 1.3
-        },
-        {
-          "ch": 10,
-          "calls": 10,
-          "callsMax": 10,
-          "tri": 0.7,
-          "triMax": 0.7,
-          "pts": 16377,
-          "lines": 1.5
-        }
-      ],
-      "explore": {
-        "ch": null,
-        "calls": 10,
-        "callsMax": 10,
-        "tri": 0.7,
-        "triMax": 0.7,
-        "pts": 16377,
-        "lines": 1.3
-      },
-      "run": {
-        "upKB": 185511,
-        "progs": 0
-      }
-    },
-    "proteins": {
-      "fp": "113ad608",
-      "release": "networks-v312",
-      "at": "2026-12-07",
-      "chapters": [
-        {
-          "ch": 0,
-          "calls": 7,
-          "callsMax": 8,
-          "tri": 32.3,
-          "triMax": 32.3,
-          "pts": 254,
-          "lines": 0
-        },
-        {
-          "ch": 1,
-          "calls": 7,
-          "callsMax": 7,
-          "tri": 32.3,
-          "triMax": 32.3,
-          "pts": 254,
-          "lines": 0
-        },
-        {
-          "ch": 2,
-          "calls": 7,
-          "callsMax": 7,
-          "tri": 32.3,
-          "triMax": 32.3,
-          "pts": 254,
-          "lines": 0
-        },
-        {
-          "ch": 3,
-          "calls": 8,
-          "callsMax": 8,
-          "tri": 32.3,
-          "triMax": 32.3,
-          "pts": 254,
-          "lines": 2.6
-        },
-        {
-          "ch": 4,
-          "calls": 9,
-          "callsMax": 9,
-          "tri": 35.4,
-          "triMax": 35.4,
-          "pts": 254,
-          "lines": 2.6
-        },
-        {
-          "ch": 5,
-          "calls": 8,
-          "callsMax": 8,
-          "tri": 32.3,
-          "triMax": 32.3,
-          "pts": 254,
-          "lines": 2.6
-        },
-        {
-          "ch": 6,
-          "calls": 8,
-          "callsMax": 8,
-          "tri": 32.3,
-          "triMax": 32.3,
-          "pts": 254,
-          "lines": 2.6
-        },
-        {
-          "ch": 7,
-          "calls": 8,
-          "callsMax": 8,
-          "tri": 32.3,
-          "triMax": 32.3,
-          "pts": 254,
-          "lines": 2.6
-        },
-        {
-          "ch": 8,
-          "calls": 8,
-          "callsMax": 8,
-          "tri": 32.3,
-          "triMax": 32.3,
-          "pts": 254,
-          "lines": 2.6
-        },
-        {
-          "ch": 9,
-          "calls": 8,
-          "callsMax": 8,
-          "tri": 32.3,
-          "triMax": 32.3,
-          "pts": 254,
-          "lines": 2.6
-        }
-      ],
-      "explore": {
-        "ch": null,
-        "calls": 8,
-        "callsMax": 8,
-        "tri": 32.3,
-        "triMax": 32.3,
-        "pts": 254,
-        "lines": 2.6
-      },
-      "run": {
-        "upKB": 125210,
-        "progs": 0
-      }
-    },
-    "ppicell": {
-      "fp": "59186b10",
-      "release": "networks-v312",
-      "at": "2026-12-07",
-      "chapters": [
-        {
-          "ch": 0,
-          "calls": 3,
-          "callsMax": 4,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 1,
-          "calls": 15,
-          "callsMax": 15,
-          "tri": 108.1,
-          "triMax": 108.1,
-          "pts": 23022,
-          "lines": 2.7
-        },
-        {
-          "ch": 2,
-          "calls": 13,
-          "callsMax": 13,
-          "tri": 108.1,
-          "triMax": 108.1,
-          "pts": 0,
-          "lines": 0.8
-        },
-        {
-          "ch": 3,
-          "calls": 13,
-          "callsMax": 13,
-          "tri": 108.1,
-          "triMax": 108.1,
-          "pts": 0,
-          "lines": 0.8
-        },
-        {
-          "ch": 4,
-          "calls": 20,
-          "callsMax": 20,
-          "tri": 108.1,
-          "triMax": 108.1,
-          "pts": 61956,
-          "lines": 5.1
-        },
-        {
-          "ch": 5,
-          "calls": 18,
-          "callsMax": 18,
-          "tri": 108.1,
-          "triMax": 108.1,
-          "pts": 38934,
-          "lines": 3.1
-        },
-        {
-          "ch": 6,
-          "calls": 18,
-          "callsMax": 18,
-          "tri": 108.1,
-          "triMax": 108.1,
-          "pts": 38934,
-          "lines": 3.1
-        },
-        {
-          "ch": 7,
-          "calls": 18,
-          "callsMax": 18,
-          "tri": 108.1,
-          "triMax": 108.1,
-          "pts": 45084,
-          "lines": 3
-        },
-        {
-          "ch": 8,
-          "calls": 3,
-          "callsMax": 3,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 0,
-          "lines": 0
-        }
-      ],
-      "explore": {
-        "ch": null,
-        "calls": 18,
-        "callsMax": 18,
-        "tri": 108.1,
-        "triMax": 108.1,
-        "pts": 39076,
-        "lines": 3
-      },
-      "run": {
-        "upKB": 119492,
-        "progs": 0
-      }
-    },
-    "spatial": {
-      "fp": "e69b67d7",
-      "release": "networks-v312",
-      "at": "2026-12-07",
-      "chapters": [
-        {
-          "ch": 0,
-          "calls": 19,
-          "callsMax": 20,
-          "tri": 107.3,
-          "triMax": 107.3,
-          "pts": 290,
-          "lines": 1.3
-        },
-        {
-          "ch": 1,
-          "calls": 20,
-          "callsMax": 20,
-          "tri": 107.3,
-          "triMax": 107.3,
-          "pts": 290,
-          "lines": 2.1
-        },
-        {
-          "ch": 2,
-          "calls": 20,
-          "callsMax": 20,
-          "tri": 107.3,
-          "triMax": 107.3,
-          "pts": 290,
-          "lines": 2.1
-        },
-        {
-          "ch": 3,
-          "calls": 20,
-          "callsMax": 20,
-          "tri": 107.3,
-          "triMax": 107.3,
-          "pts": 290,
-          "lines": 2.1
-        },
-        {
-          "ch": 4,
-          "calls": 21,
-          "callsMax": 21,
-          "tri": 107.3,
-          "triMax": 107.3,
-          "pts": 290,
-          "lines": 5.6
-        },
-        {
-          "ch": 5,
-          "calls": 21,
-          "callsMax": 21,
-          "tri": 107.3,
-          "triMax": 107.3,
-          "pts": 290,
-          "lines": 5.6
-        },
-        {
-          "ch": 6,
-          "calls": 21,
-          "callsMax": 21,
-          "tri": 107.3,
-          "triMax": 107.3,
-          "pts": 290,
-          "lines": 5.6
-        },
-        {
-          "ch": 7,
-          "calls": 21,
-          "callsMax": 21,
-          "tri": 107.3,
-          "triMax": 107.3,
-          "pts": 290,
-          "lines": 5.6
-        },
-        {
-          "ch": 8,
-          "calls": 21,
-          "callsMax": 21,
-          "tri": 107.3,
-          "triMax": 107.3,
-          "pts": 290,
-          "lines": 5.6
-        },
-        {
-          "ch": 9,
-          "calls": 21,
-          "callsMax": 21,
-          "tri": 107.3,
-          "triMax": 107.3,
-          "pts": 290,
-          "lines": 5.6
-        }
-      ],
-      "explore": {
-        "ch": null,
-        "calls": 21,
-        "callsMax": 21,
-        "tri": 107.3,
-        "triMax": 107.3,
-        "pts": 290,
-        "lines": 5.6
-      },
-      "run": {
-        "upKB": 157481,
-        "progs": 0
-      }
-    },
-    "flock": {
-      "fp": "58041d96",
-      "release": "networks-v312",
-      "at": "2026-12-07",
-      "chapters": [
-        {
-          "ch": 0,
-          "calls": 3,
-          "callsMax": 4,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 1,
-          "calls": 4,
-          "callsMax": 4,
-          "tri": 2.6,
-          "triMax": 2.6,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 2,
-          "calls": 4,
-          "callsMax": 4,
-          "tri": 2.6,
-          "triMax": 2.6,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 3,
-          "calls": 5.5,
-          "callsMax": 6,
-          "tri": 2.6,
-          "triMax": 2.6,
-          "pts": 0,
-          "lines": 0
-        }
-      ],
-      "explore": {
-        "ch": null,
-        "calls": 4,
-        "callsMax": 4,
-        "tri": 2.6,
-        "triMax": 2.6,
-        "pts": 0,
-        "lines": 0
-      },
-      "run": {
-        "upKB": 113906,
-        "progs": 0
-      }
-    },
-    "tutorial": {
-      "fp": "9f242693",
-      "release": "networks-v312",
-      "at": "2026-12-07",
-      "chapters": [
-        {
-          "ch": 0,
-          "calls": 6,
-          "callsMax": 7,
-          "tri": 3.3,
-          "triMax": 3.3,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 1,
-          "calls": 6,
-          "callsMax": 6,
-          "tri": 3.3,
-          "triMax": 3.3,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 2,
-          "calls": 9,
-          "callsMax": 9,
-          "tri": 4,
-          "triMax": 4,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 3,
-          "calls": 15,
-          "callsMax": 15,
-          "tri": 3.5,
-          "triMax": 3.5,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 4,
-          "calls": 18,
-          "callsMax": 18,
-          "tri": 4.6,
-          "triMax": 4.6,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 5,
-          "calls": 18,
-          "callsMax": 18,
-          "tri": 4.6,
-          "triMax": 4.6,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 6,
-          "calls": 18,
-          "callsMax": 18,
-          "tri": 4.6,
-          "triMax": 4.6,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 7,
-          "calls": 18,
-          "callsMax": 18,
-          "tri": 4.6,
-          "triMax": 4.6,
-          "pts": 0,
-          "lines": 0
-        }
-      ],
-      "explore": {
-        "ch": null,
-        "calls": 17,
-        "callsMax": 17,
-        "tri": 4.6,
-        "triMax": 4.6,
-        "pts": 0,
-        "lines": 0
-      },
-      "run": {
-        "upKB": 165239,
-        "progs": 0
-      }
-    },
-    "robots": {
-      "fp": "ad2b7f6f",
-      "release": "networks-v312",
-      "at": "2026-12-07",
-      "chapters": [
-        {
-          "ch": 0,
-          "calls": 10,
-          "callsMax": 11,
-          "tri": 17.5,
-          "triMax": 17.5,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 1,
-          "calls": 10,
-          "callsMax": 10,
-          "tri": 17.5,
-          "triMax": 17.5,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 2,
-          "calls": 10,
-          "callsMax": 10,
-          "tri": 17.5,
-          "triMax": 17.5,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 3,
-          "calls": 12,
-          "callsMax": 12,
-          "tri": 17.5,
-          "triMax": 17.5,
-          "pts": 984,
-          "lines": 0.1
-        },
-        {
-          "ch": 4,
-          "calls": 12,
-          "callsMax": 12,
-          "tri": 17.5,
-          "triMax": 17.5,
-          "pts": 984,
-          "lines": 0.1
-        }
-      ],
-      "explore": {
-        "ch": null,
-        "calls": 10,
-        "callsMax": 10,
-        "tri": 17.5,
-        "triMax": 17.5,
-        "pts": 0,
-        "lines": 0
-      },
-      "run": {
-        "upKB": 204573,
-        "progs": 0
-      }
-    },
-    "cellstress": {
-      "fp": "182ef8a0",
-      "release": "networks-v312",
-      "at": "2026-12-07",
-      "chapters": [
-        {
-          "ch": 0,
-          "calls": 3,
-          "callsMax": 4,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 0,
-          "lines": 0
-        }
-      ],
-      "explore": {
-        "ch": null,
-        "calls": 15,
-        "callsMax": 15,
-        "tri": 97.5,
-        "triMax": 97.5,
-        "pts": 14399,
-        "lines": 2.7
-      },
-      "run": {
-        "upKB": 51819,
-        "progs": 0
-      }
-    },
-    "crowds": {
-      "fp": "9501e80c",
-      "release": "networks-v312",
-      "at": "2026-12-07",
-      "chapters": [
-        {
-          "ch": 0,
-          "calls": 3,
-          "callsMax": 4,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 0,
-          "lines": 0
-        }
-      ],
-      "explore": {
-        "ch": null,
-        "calls": 5,
-        "callsMax": 5,
-        "tri": 0,
-        "triMax": 0,
-        "pts": 99836,
-        "lines": 0
-      },
-      "run": {
-        "upKB": 26870,
-        "progs": 0
-      }
-    },
     "airports": {
       "fp": "0fc1fc9a",
-      "release": "networks-v312",
+      "release": "networks-v313",
       "at": "2026-12-07",
       "chapters": [
         {
           "ch": 0,
           "calls": 7,
-          "callsMax": 8,
+          "callsMax": 7,
           "tri": 44,
           "triMax": 44,
           "pts": 3214,
@@ -1876,20 +196,21 @@
         "pts": 3214,
         "lines": 98.2
       },
+      "warm": false,
       "run": {
-        "upKB": 123151,
+        "upKB": 121101,
         "progs": 0
       }
     },
     "lbi": {
       "fp": "a8dbe82b",
-      "release": "networks-v312",
+      "release": "networks-v313",
       "at": "2026-12-07",
       "chapters": [
         {
           "ch": 0,
           "calls": 3,
-          "callsMax": 4,
+          "callsMax": 3,
           "tri": 0,
           "triMax": 0,
           "pts": 0,
@@ -2022,20 +343,1746 @@
         "pts": 2171,
         "lines": 0
       },
+      "warm": false,
       "run": {
-        "upKB": 192109,
+        "upKB": 183226,
+        "progs": 0
+      }
+    },
+    "nmd": {
+      "fp": "c298fc4e",
+      "release": "networks-v313",
+      "at": "2026-12-07",
+      "chapters": [
+        {
+          "ch": 0,
+          "calls": 3,
+          "callsMax": 3,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 1,
+          "calls": 18,
+          "callsMax": 18,
+          "tri": 130.9,
+          "triMax": 130.9,
+          "pts": 25022,
+          "lines": 21
+        },
+        {
+          "ch": 2,
+          "calls": 22,
+          "callsMax": 22,
+          "tri": 326.8,
+          "triMax": 326.8,
+          "pts": 25022,
+          "lines": 21
+        },
+        {
+          "ch": 3,
+          "calls": 8,
+          "callsMax": 8,
+          "tri": 42.1,
+          "triMax": 42.1,
+          "pts": 23768,
+          "lines": 21
+        },
+        {
+          "ch": 4,
+          "calls": 9,
+          "callsMax": 9,
+          "tri": 84.6,
+          "triMax": 84.6,
+          "pts": 23768,
+          "lines": 21
+        },
+        {
+          "ch": 5,
+          "calls": 9,
+          "callsMax": 9,
+          "tri": 84.6,
+          "triMax": 84.6,
+          "pts": 23768,
+          "lines": 21
+        },
+        {
+          "ch": 6,
+          "calls": 9,
+          "callsMax": 9,
+          "tri": 84.6,
+          "triMax": 84.6,
+          "pts": 23768,
+          "lines": 21
+        },
+        {
+          "ch": 7,
+          "calls": 15,
+          "callsMax": 15,
+          "tri": 84.6,
+          "triMax": 84.6,
+          "pts": 23768,
+          "lines": 21
+        },
+        {
+          "ch": 8,
+          "calls": 9,
+          "callsMax": 9,
+          "tri": 84.6,
+          "triMax": 84.6,
+          "pts": 23768,
+          "lines": 21
+        },
+        {
+          "ch": 9,
+          "calls": 19,
+          "callsMax": 19,
+          "tri": 218,
+          "triMax": 218,
+          "pts": 48963,
+          "lines": 25.2
+        }
+      ],
+      "explore": {
+        "ch": null,
+        "calls": 14,
+        "callsMax": 14,
+        "tri": 42.1,
+        "triMax": 42.1,
+        "pts": 23768,
+        "lines": 21
+      },
+      "warm": false,
+      "run": {
+        "upKB": 130500,
+        "progs": 2
+      }
+    },
+    "endo": {
+      "fp": "881ff73e",
+      "release": "networks-v313",
+      "at": "2026-12-07",
+      "chapters": [
+        {
+          "ch": 0,
+          "calls": 3,
+          "callsMax": 3,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 1,
+          "calls": 18,
+          "callsMax": 18,
+          "tri": 88.9,
+          "triMax": 88.9,
+          "pts": 1254,
+          "lines": 0
+        },
+        {
+          "ch": 2,
+          "calls": 23,
+          "callsMax": 23,
+          "tri": 340.8,
+          "triMax": 340.8,
+          "pts": 3408,
+          "lines": 6.8
+        },
+        {
+          "ch": 3,
+          "calls": 25,
+          "callsMax": 25,
+          "tri": 344.4,
+          "triMax": 344.4,
+          "pts": 22084,
+          "lines": 21.8
+        },
+        {
+          "ch": 4,
+          "calls": 12,
+          "callsMax": 12,
+          "tri": 24.3,
+          "triMax": 24.3,
+          "pts": 18606,
+          "lines": 15
+        },
+        {
+          "ch": 5,
+          "calls": 10,
+          "callsMax": 10,
+          "tri": 3.7,
+          "triMax": 3.7,
+          "pts": 18606,
+          "lines": 15
+        },
+        {
+          "ch": 6,
+          "calls": 13,
+          "callsMax": 13,
+          "tri": 32.7,
+          "triMax": 32.7,
+          "pts": 6053,
+          "lines": 6.6
+        },
+        {
+          "ch": 7,
+          "calls": 13,
+          "callsMax": 13,
+          "tri": 32.7,
+          "triMax": 32.7,
+          "pts": 6053,
+          "lines": 6.6
+        },
+        {
+          "ch": 8,
+          "calls": 18,
+          "callsMax": 18,
+          "tri": 340.8,
+          "triMax": 340.8,
+          "pts": 3703,
+          "lines": 6.8
+        }
+      ],
+      "explore": {
+        "ch": null,
+        "calls": 18,
+        "callsMax": 18,
+        "tri": 340.8,
+        "triMax": 340.8,
+        "pts": 3703,
+        "lines": 6.8
+      },
+      "warm": false,
+      "run": {
+        "upKB": 156834,
+        "progs": 0
+      }
+    },
+    "pet": {
+      "fp": "a11601bd",
+      "release": "networks-v313",
+      "at": "2026-12-07",
+      "chapters": [
+        {
+          "ch": 0,
+          "calls": 3,
+          "callsMax": 3,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 1,
+          "calls": 8,
+          "callsMax": 8,
+          "tri": 83.2,
+          "triMax": 83.2,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 2,
+          "calls": 12,
+          "callsMax": 12,
+          "tri": 168.2,
+          "triMax": 168.2,
+          "pts": 56750,
+          "lines": 0
+        },
+        {
+          "ch": 3,
+          "calls": 7,
+          "callsMax": 7,
+          "tri": 58.7,
+          "triMax": 58.7,
+          "pts": 52394,
+          "lines": 0.1
+        },
+        {
+          "ch": 4,
+          "calls": 17,
+          "callsMax": 17,
+          "tri": 70.1,
+          "triMax": 70.1,
+          "pts": 52394,
+          "lines": 0.1
+        },
+        {
+          "ch": 5,
+          "calls": 17,
+          "callsMax": 17,
+          "tri": 104.2,
+          "triMax": 104.2,
+          "pts": 52394,
+          "lines": 0.1
+        }
+      ],
+      "explore": {
+        "ch": null,
+        "calls": 7,
+        "callsMax": 7,
+        "tri": 58.7,
+        "triMax": 58.7,
+        "pts": 52394,
+        "lines": 0.1
+      },
+      "warm": false,
+      "run": {
+        "upKB": 83243,
+        "progs": 0
+      }
+    },
+    "micro": {
+      "fp": "e2d3cafe",
+      "release": "networks-v313",
+      "at": "2026-12-07",
+      "chapters": [
+        {
+          "ch": 0,
+          "calls": 3,
+          "callsMax": 3,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 1,
+          "calls": 7,
+          "callsMax": 7,
+          "tri": 1.9,
+          "triMax": 1.9,
+          "pts": 52423,
+          "lines": 0
+        },
+        {
+          "ch": 2,
+          "calls": 12,
+          "callsMax": 12,
+          "tri": 58.6,
+          "triMax": 58.6,
+          "pts": 20042,
+          "lines": 0
+        },
+        {
+          "ch": 3,
+          "calls": 12,
+          "callsMax": 12,
+          "tri": 198.2,
+          "triMax": 198.2,
+          "pts": 20042,
+          "lines": 0
+        },
+        {
+          "ch": 4,
+          "calls": 5,
+          "callsMax": 5,
+          "tri": 148.6,
+          "triMax": 148.6,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 5,
+          "calls": 15,
+          "callsMax": 15,
+          "tri": 109.9,
+          "triMax": 109.9,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 6,
+          "calls": 12,
+          "callsMax": 12,
+          "tri": 169.3,
+          "triMax": 169.3,
+          "pts": 1,
+          "lines": 0
+        },
+        {
+          "ch": 7,
+          "calls": 13,
+          "callsMax": 13,
+          "tri": 10.9,
+          "triMax": 10.9,
+          "pts": 5,
+          "lines": 0.1
+        },
+        {
+          "ch": 8,
+          "calls": 23,
+          "callsMax": 23,
+          "tri": 109.9,
+          "triMax": 109.9,
+          "pts": 0,
+          "lines": 0
+        }
+      ],
+      "explore": {
+        "ch": null,
+        "calls": 7,
+        "callsMax": 7,
+        "tri": 165.5,
+        "triMax": 165.5,
+        "pts": 0,
+        "lines": 0
+      },
+      "warm": false,
+      "run": {
+        "upKB": 113645,
+        "progs": 4
+      }
+    },
+    "ovary": {
+      "fp": "a7d13e20",
+      "release": "networks-v313",
+      "at": "2026-12-07",
+      "chapters": [
+        {
+          "ch": 0,
+          "calls": 3,
+          "callsMax": 3,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 1,
+          "calls": 18,
+          "callsMax": 18,
+          "tri": 77.6,
+          "triMax": 77.6,
+          "pts": 557,
+          "lines": 0
+        },
+        {
+          "ch": 2,
+          "calls": 20,
+          "callsMax": 20,
+          "tri": 11.5,
+          "triMax": 11.5,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 3,
+          "calls": 22,
+          "callsMax": 22,
+          "tri": 179.4,
+          "triMax": 179.4,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 4,
+          "calls": 10,
+          "callsMax": 10,
+          "tri": 114.4,
+          "triMax": 114.4,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 5,
+          "calls": 13,
+          "callsMax": 13,
+          "tri": 66.3,
+          "triMax": 66.3,
+          "pts": 557,
+          "lines": 0
+        }
+      ],
+      "explore": {
+        "ch": null,
+        "calls": 10,
+        "callsMax": 10,
+        "tri": 114.4,
+        "triMax": 114.4,
+        "pts": 0,
+        "lines": 0
+      },
+      "warm": false,
+      "run": {
+        "upKB": 83760,
+        "progs": 2
+      }
+    },
+    "qubits": {
+      "fp": "87158c5d",
+      "release": "networks-v313",
+      "at": "2026-12-07",
+      "chapters": [
+        {
+          "ch": 0,
+          "calls": 3,
+          "callsMax": 3,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 1,
+          "calls": 7,
+          "callsMax": 7,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 28920,
+          "lines": 0
+        },
+        {
+          "ch": 2,
+          "calls": 10,
+          "callsMax": 10,
+          "tri": 19.5,
+          "triMax": 19.5,
+          "pts": 343,
+          "lines": 5.6
+        },
+        {
+          "ch": 3,
+          "calls": 22,
+          "callsMax": 22,
+          "tri": 25,
+          "triMax": 25,
+          "pts": 323,
+          "lines": 5.6
+        },
+        {
+          "ch": 4,
+          "calls": 13,
+          "callsMax": 13,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 320,
+          "lines": 5.6
+        },
+        {
+          "ch": 5,
+          "calls": 15,
+          "callsMax": 15,
+          "tri": 8.8,
+          "triMax": 8.8,
+          "pts": 8,
+          "lines": 0
+        },
+        {
+          "ch": 6,
+          "calls": 18,
+          "callsMax": 18,
+          "tri": 71,
+          "triMax": 71,
+          "pts": 10,
+          "lines": 0
+        },
+        {
+          "ch": 7,
+          "calls": 21,
+          "callsMax": 21,
+          "tri": 9.1,
+          "triMax": 9.1,
+          "pts": 19,
+          "lines": 0
+        }
+      ],
+      "explore": {
+        "ch": null,
+        "calls": 15,
+        "callsMax": 15,
+        "tri": 8.8,
+        "triMax": 8.8,
+        "pts": 8,
+        "lines": 0
+      },
+      "warm": false,
+      "run": {
+        "upKB": 134008,
+        "progs": 0
+      }
+    },
+    "mutation": {
+      "fp": "30cf1511",
+      "release": "networks-v313",
+      "at": "2026-12-07",
+      "chapters": [
+        {
+          "ch": 0,
+          "calls": 3,
+          "callsMax": 3,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 1,
+          "calls": 5,
+          "callsMax": 5,
+          "tri": 5.5,
+          "triMax": 5.5,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 2,
+          "calls": 3,
+          "callsMax": 3,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 3,
+          "calls": 10,
+          "callsMax": 10,
+          "tri": 14,
+          "triMax": 14,
+          "pts": 2,
+          "lines": 0
+        },
+        {
+          "ch": 4,
+          "calls": 14,
+          "callsMax": 14,
+          "tri": 8.1,
+          "triMax": 8.1,
+          "pts": 9,
+          "lines": 0
+        },
+        {
+          "ch": 5,
+          "calls": 3,
+          "callsMax": 3,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 6,
+          "calls": 3,
+          "callsMax": 3,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 7,
+          "calls": 17,
+          "callsMax": 17,
+          "tri": 46.1,
+          "triMax": 46.1,
+          "pts": 6,
+          "lines": 0
+        }
+      ],
+      "explore": {
+        "ch": null,
+        "calls": 18,
+        "callsMax": 18,
+        "tri": 23.2,
+        "triMax": 23.2,
+        "pts": 10,
+        "lines": 0
+      },
+      "warm": false,
+      "run": {
+        "upKB": 144330,
+        "progs": 0
+      }
+    },
+    "topo": {
+      "fp": "4907bcf4",
+      "release": "networks-v313",
+      "at": "2026-12-07",
+      "chapters": [
+        {
+          "ch": 0,
+          "calls": 3,
+          "callsMax": 3,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 1,
+          "calls": 7,
+          "callsMax": 7,
+          "tri": 2.1,
+          "triMax": 2.1,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 2,
+          "calls": 6,
+          "callsMax": 6,
+          "tri": 0.5,
+          "triMax": 0.5,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 3,
+          "calls": 9,
+          "callsMax": 9,
+          "tri": 7.2,
+          "triMax": 7.2,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 4,
+          "calls": 10,
+          "callsMax": 10,
+          "tri": 35.6,
+          "triMax": 35.6,
+          "pts": 67,
+          "lines": 0
+        },
+        {
+          "ch": 5,
+          "calls": 13,
+          "callsMax": 13,
+          "tri": 36.1,
+          "triMax": 36.1,
+          "pts": 123,
+          "lines": 0
+        },
+        {
+          "ch": 6,
+          "calls": 5,
+          "callsMax": 5,
+          "tri": 27.6,
+          "triMax": 27.6,
+          "pts": 24,
+          "lines": 0
+        },
+        {
+          "ch": 7,
+          "calls": 10,
+          "callsMax": 10,
+          "tri": 40.2,
+          "triMax": 40.2,
+          "pts": 0,
+          "lines": 0
+        }
+      ],
+      "explore": {
+        "ch": null,
+        "calls": 18,
+        "callsMax": 18,
+        "tri": 29.6,
+        "triMax": 29.6,
+        "pts": 76,
+        "lines": 0
+      },
+      "warm": false,
+      "run": {
+        "upKB": 360774,
+        "progs": 0
+      }
+    },
+    "pass": {
+      "fp": "9e1986c7",
+      "release": "networks-v313",
+      "at": "2026-12-07",
+      "chapters": [
+        {
+          "ch": 0,
+          "calls": 4,
+          "callsMax": 4,
+          "tri": 43.2,
+          "triMax": 43.2,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 1,
+          "calls": 4,
+          "callsMax": 4,
+          "tri": 43.2,
+          "triMax": 43.2,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 2,
+          "calls": 5,
+          "callsMax": 5,
+          "tri": 43.2,
+          "triMax": 43.2,
+          "pts": 0,
+          "lines": 2.1
+        },
+        {
+          "ch": 3,
+          "calls": 5,
+          "callsMax": 5,
+          "tri": 43.2,
+          "triMax": 43.2,
+          "pts": 0,
+          "lines": 2.1
+        },
+        {
+          "ch": 4,
+          "calls": 11,
+          "callsMax": 11,
+          "tri": 44,
+          "triMax": 44,
+          "pts": 6428,
+          "lines": 115.5
+        },
+        {
+          "ch": 5,
+          "calls": 23,
+          "callsMax": 23,
+          "tri": 107.3,
+          "triMax": 107.3,
+          "pts": 290,
+          "lines": 5.6
+        }
+      ],
+      "explore": {
+        "ch": null,
+        "calls": 25,
+        "callsMax": 25,
+        "tri": 109,
+        "triMax": 109,
+        "pts": 290,
+        "lines": 5.6
+      },
+      "warm": false,
+      "run": {
+        "upKB": 176972,
+        "progs": 2
+      }
+    },
+    "soil": {
+      "fp": "9fa0dfa6",
+      "release": "networks-v313",
+      "at": "2026-12-07",
+      "chapters": [
+        {
+          "ch": 0,
+          "calls": 3,
+          "callsMax": 3,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 1,
+          "calls": 14,
+          "callsMax": 14,
+          "tri": 81.1,
+          "triMax": 81.1,
+          "pts": 1067,
+          "lines": 2.3
+        },
+        {
+          "ch": 2,
+          "calls": 14,
+          "callsMax": 14,
+          "tri": 81.1,
+          "triMax": 81.1,
+          "pts": 1069,
+          "lines": 2.3
+        },
+        {
+          "ch": 3,
+          "calls": 14,
+          "callsMax": 14,
+          "tri": 81.1,
+          "triMax": 81.1,
+          "pts": 1398,
+          "lines": 2.3
+        },
+        {
+          "ch": 4,
+          "calls": 14,
+          "callsMax": 14,
+          "tri": 58.1,
+          "triMax": 58.1,
+          "pts": 0,
+          "lines": 2.1
+        },
+        {
+          "ch": 5,
+          "calls": 19,
+          "callsMax": 19,
+          "tri": 49.8,
+          "triMax": 49.8,
+          "pts": 62,
+          "lines": 2.1
+        },
+        {
+          "ch": 6,
+          "calls": 18,
+          "callsMax": 18,
+          "tri": 48.6,
+          "triMax": 48.6,
+          "pts": 20260,
+          "lines": 24.4
+        },
+        {
+          "ch": 7,
+          "calls": 21,
+          "callsMax": 21,
+          "tri": 48.6,
+          "triMax": 48.6,
+          "pts": 21824,
+          "lines": 46.8
+        }
+      ],
+      "explore": {
+        "ch": null,
+        "calls": 10,
+        "callsMax": 10,
+        "tri": 46.7,
+        "triMax": 46.7,
+        "pts": 0,
+        "lines": 2.1
+      },
+      "warm": false,
+      "run": {
+        "upKB": 101380,
+        "progs": 0
+      }
+    },
+    "cdk5": {
+      "fp": "00cf9c98",
+      "release": "networks-v313",
+      "at": "2026-12-07",
+      "chapters": [
+        {
+          "ch": 0,
+          "calls": 3,
+          "callsMax": 3,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 1,
+          "calls": 8,
+          "callsMax": 8,
+          "tri": 0.6,
+          "triMax": 0.6,
+          "pts": 16377,
+          "lines": 4
+        },
+        {
+          "ch": 2,
+          "calls": 13,
+          "callsMax": 13,
+          "tri": 0.7,
+          "triMax": 0.7,
+          "pts": 43203,
+          "lines": 4.2
+        },
+        {
+          "ch": 3,
+          "calls": 11,
+          "callsMax": 11,
+          "tri": 4.7,
+          "triMax": 4.7,
+          "pts": 43203,
+          "lines": 0.3
+        },
+        {
+          "ch": 4,
+          "calls": 14,
+          "callsMax": 14,
+          "tri": 2.3,
+          "triMax": 2.3,
+          "pts": 43203,
+          "lines": 0.2
+        },
+        {
+          "ch": 5,
+          "calls": 13,
+          "callsMax": 13,
+          "tri": 3.2,
+          "triMax": 3.2,
+          "pts": 43203,
+          "lines": 0.2
+        },
+        {
+          "ch": 6,
+          "calls": 12,
+          "callsMax": 12,
+          "tri": 1.5,
+          "triMax": 1.5,
+          "pts": 43203,
+          "lines": 4
+        },
+        {
+          "ch": 7,
+          "calls": 13,
+          "callsMax": 13,
+          "tri": 0.7,
+          "triMax": 0.7,
+          "pts": 43203,
+          "lines": 4
+        },
+        {
+          "ch": 8,
+          "calls": 10,
+          "callsMax": 10,
+          "tri": 0.7,
+          "triMax": 0.7,
+          "pts": 16377,
+          "lines": 4.2
+        },
+        {
+          "ch": 9,
+          "calls": 13,
+          "callsMax": 13,
+          "tri": 1.5,
+          "triMax": 1.5,
+          "pts": 43254,
+          "lines": 1.3
+        },
+        {
+          "ch": 10,
+          "calls": 10,
+          "callsMax": 10,
+          "tri": 0.7,
+          "triMax": 0.7,
+          "pts": 16377,
+          "lines": 1.5
+        }
+      ],
+      "explore": {
+        "ch": null,
+        "calls": 10,
+        "callsMax": 10,
+        "tri": 0.7,
+        "triMax": 0.7,
+        "pts": 16377,
+        "lines": 1.3
+      },
+      "warm": false,
+      "run": {
+        "upKB": 151430,
+        "progs": 0
+      }
+    },
+    "exposome": {
+      "fp": "cf24ee2b",
+      "release": "networks-v313",
+      "at": "2026-12-07",
+      "chapters": [
+        {
+          "ch": 0,
+          "calls": 3,
+          "callsMax": 3,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 1,
+          "calls": 10,
+          "callsMax": 10,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 9767,
+          "lines": 0
+        },
+        {
+          "ch": 2,
+          "calls": 3,
+          "callsMax": 3,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 3,
+          "calls": 6,
+          "callsMax": 6,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 9767,
+          "lines": 22.5
+        },
+        {
+          "ch": 4,
+          "calls": 19,
+          "callsMax": 19,
+          "tri": 26.5,
+          "triMax": 26.5,
+          "pts": 9802,
+          "lines": 23.3
+        },
+        {
+          "ch": 5,
+          "calls": 6,
+          "callsMax": 6,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 28702,
+          "lines": 30
+        },
+        {
+          "ch": 6,
+          "calls": 9,
+          "callsMax": 9,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 34879,
+          "lines": 35.2
+        },
+        {
+          "ch": 7,
+          "calls": 11,
+          "callsMax": 11,
+          "tri": 45.6,
+          "triMax": 45.6,
+          "pts": 32,
+          "lines": 0
+        }
+      ],
+      "explore": {
+        "ch": null,
+        "calls": 11,
+        "callsMax": 11,
+        "tri": 45.6,
+        "triMax": 45.6,
+        "pts": 32,
+        "lines": 0
+      },
+      "warm": false,
+      "run": {
+        "upKB": 102559,
+        "progs": 2
+      }
+    },
+    "proteins": {
+      "fp": "113ad608",
+      "release": "networks-v313",
+      "at": "2026-12-07",
+      "chapters": [
+        {
+          "ch": 0,
+          "calls": 7,
+          "callsMax": 7,
+          "tri": 32.3,
+          "triMax": 32.3,
+          "pts": 254,
+          "lines": 0
+        },
+        {
+          "ch": 1,
+          "calls": 7,
+          "callsMax": 7,
+          "tri": 32.3,
+          "triMax": 32.3,
+          "pts": 254,
+          "lines": 0
+        },
+        {
+          "ch": 2,
+          "calls": 7,
+          "callsMax": 7,
+          "tri": 32.3,
+          "triMax": 32.3,
+          "pts": 254,
+          "lines": 0
+        },
+        {
+          "ch": 3,
+          "calls": 8,
+          "callsMax": 8,
+          "tri": 32.3,
+          "triMax": 32.3,
+          "pts": 254,
+          "lines": 2.6
+        },
+        {
+          "ch": 4,
+          "calls": 9,
+          "callsMax": 9,
+          "tri": 35.4,
+          "triMax": 35.4,
+          "pts": 254,
+          "lines": 2.6
+        },
+        {
+          "ch": 5,
+          "calls": 8,
+          "callsMax": 8,
+          "tri": 32.3,
+          "triMax": 32.3,
+          "pts": 254,
+          "lines": 2.6
+        },
+        {
+          "ch": 6,
+          "calls": 8,
+          "callsMax": 8,
+          "tri": 32.3,
+          "triMax": 32.3,
+          "pts": 254,
+          "lines": 2.6
+        },
+        {
+          "ch": 7,
+          "calls": 8,
+          "callsMax": 8,
+          "tri": 32.3,
+          "triMax": 32.3,
+          "pts": 254,
+          "lines": 2.6
+        },
+        {
+          "ch": 8,
+          "calls": 8,
+          "callsMax": 8,
+          "tri": 32.3,
+          "triMax": 32.3,
+          "pts": 254,
+          "lines": 2.6
+        },
+        {
+          "ch": 9,
+          "calls": 8,
+          "callsMax": 8,
+          "tri": 32.3,
+          "triMax": 32.3,
+          "pts": 254,
+          "lines": 2.6
+        }
+      ],
+      "explore": {
+        "ch": null,
+        "calls": 8,
+        "callsMax": 8,
+        "tri": 32.3,
+        "triMax": 32.3,
+        "pts": 254,
+        "lines": 2.6
+      },
+      "warm": false,
+      "run": {
+        "upKB": 121110,
+        "progs": 0
+      }
+    },
+    "spatial": {
+      "fp": "e69b67d7",
+      "release": "networks-v313",
+      "at": "2026-12-07",
+      "chapters": [
+        {
+          "ch": 0,
+          "calls": 19,
+          "callsMax": 19,
+          "tri": 107.3,
+          "triMax": 107.3,
+          "pts": 290,
+          "lines": 1.3
+        },
+        {
+          "ch": 1,
+          "calls": 20,
+          "callsMax": 20,
+          "tri": 107.3,
+          "triMax": 107.3,
+          "pts": 290,
+          "lines": 2.1
+        },
+        {
+          "ch": 2,
+          "calls": 20,
+          "callsMax": 20,
+          "tri": 107.3,
+          "triMax": 107.3,
+          "pts": 290,
+          "lines": 2.1
+        },
+        {
+          "ch": 3,
+          "calls": 20,
+          "callsMax": 20,
+          "tri": 107.3,
+          "triMax": 107.3,
+          "pts": 290,
+          "lines": 2.1
+        },
+        {
+          "ch": 4,
+          "calls": 21,
+          "callsMax": 21,
+          "tri": 107.3,
+          "triMax": 107.3,
+          "pts": 290,
+          "lines": 5.6
+        },
+        {
+          "ch": 5,
+          "calls": 21,
+          "callsMax": 21,
+          "tri": 107.3,
+          "triMax": 107.3,
+          "pts": 290,
+          "lines": 5.6
+        },
+        {
+          "ch": 6,
+          "calls": 21,
+          "callsMax": 21,
+          "tri": 107.3,
+          "triMax": 107.3,
+          "pts": 290,
+          "lines": 5.6
+        },
+        {
+          "ch": 7,
+          "calls": 21,
+          "callsMax": 21,
+          "tri": 107.3,
+          "triMax": 107.3,
+          "pts": 290,
+          "lines": 5.6
+        },
+        {
+          "ch": 8,
+          "calls": 21,
+          "callsMax": 21,
+          "tri": 107.3,
+          "triMax": 107.3,
+          "pts": 290,
+          "lines": 5.6
+        },
+        {
+          "ch": 9,
+          "calls": 21,
+          "callsMax": 21,
+          "tri": 107.3,
+          "triMax": 107.3,
+          "pts": 290,
+          "lines": 5.6
+        }
+      ],
+      "explore": {
+        "ch": null,
+        "calls": 21,
+        "callsMax": 21,
+        "tri": 107.3,
+        "triMax": 107.3,
+        "pts": 290,
+        "lines": 5.6
+      },
+      "warm": false,
+      "run": {
+        "upKB": 123398,
+        "progs": 0
+      }
+    },
+    "ppicell": {
+      "fp": "59186b10",
+      "release": "networks-v313",
+      "at": "2026-12-07",
+      "chapters": [
+        {
+          "ch": 0,
+          "calls": 3,
+          "callsMax": 3,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 1,
+          "calls": 15,
+          "callsMax": 15,
+          "tri": 108.1,
+          "triMax": 108.1,
+          "pts": 23022,
+          "lines": 2.7
+        },
+        {
+          "ch": 2,
+          "calls": 13,
+          "callsMax": 13,
+          "tri": 108.1,
+          "triMax": 108.1,
+          "pts": 0,
+          "lines": 0.8
+        },
+        {
+          "ch": 3,
+          "calls": 13,
+          "callsMax": 13,
+          "tri": 108.1,
+          "triMax": 108.1,
+          "pts": 0,
+          "lines": 0.8
+        },
+        {
+          "ch": 4,
+          "calls": 20,
+          "callsMax": 20,
+          "tri": 108.1,
+          "triMax": 108.1,
+          "pts": 61956,
+          "lines": 5.1
+        },
+        {
+          "ch": 5,
+          "calls": 18,
+          "callsMax": 18,
+          "tri": 108.1,
+          "triMax": 108.1,
+          "pts": 38934,
+          "lines": 3.1
+        },
+        {
+          "ch": 6,
+          "calls": 18,
+          "callsMax": 18,
+          "tri": 108.1,
+          "triMax": 108.1,
+          "pts": 38934,
+          "lines": 3.1
+        },
+        {
+          "ch": 7,
+          "calls": 18,
+          "callsMax": 18,
+          "tri": 108.1,
+          "triMax": 108.1,
+          "pts": 45084,
+          "lines": 3
+        },
+        {
+          "ch": 8,
+          "calls": 3,
+          "callsMax": 3,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 0,
+          "lines": 0
+        }
+      ],
+      "explore": {
+        "ch": null,
+        "calls": 18,
+        "callsMax": 18,
+        "tri": 108.1,
+        "triMax": 108.1,
+        "pts": 39076,
+        "lines": 3
+      },
+      "warm": false,
+      "run": {
+        "upKB": 115392,
+        "progs": 0
+      }
+    },
+    "flock": {
+      "fp": "58041d96",
+      "release": "networks-v313",
+      "at": "2026-12-07",
+      "chapters": [
+        {
+          "ch": 0,
+          "calls": 3,
+          "callsMax": 3,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 1,
+          "calls": 4,
+          "callsMax": 4,
+          "tri": 2.6,
+          "triMax": 2.6,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 2,
+          "calls": 4,
+          "callsMax": 4,
+          "tri": 2.6,
+          "triMax": 2.6,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 3,
+          "calls": 5.5,
+          "callsMax": 6,
+          "tri": 2.6,
+          "triMax": 2.6,
+          "pts": 0,
+          "lines": 0
+        }
+      ],
+      "explore": {
+        "ch": null,
+        "calls": 4,
+        "callsMax": 4,
+        "tri": 2.6,
+        "triMax": 2.6,
+        "pts": 0,
+        "lines": 0
+      },
+      "warm": false,
+      "run": {
+        "upKB": 84573,
+        "progs": 0
+      }
+    },
+    "robots": {
+      "fp": "ad2b7f6f",
+      "release": "networks-v313",
+      "at": "2026-12-07",
+      "chapters": [
+        {
+          "ch": 0,
+          "calls": 10,
+          "callsMax": 10,
+          "tri": 17.5,
+          "triMax": 17.5,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 1,
+          "calls": 10,
+          "callsMax": 10,
+          "tri": 17.5,
+          "triMax": 17.5,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 2,
+          "calls": 10,
+          "callsMax": 10,
+          "tri": 17.5,
+          "triMax": 17.5,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 3,
+          "calls": 12,
+          "callsMax": 12,
+          "tri": 17.5,
+          "triMax": 17.5,
+          "pts": 984,
+          "lines": 0.1
+        },
+        {
+          "ch": 4,
+          "calls": 12,
+          "callsMax": 12,
+          "tri": 17.5,
+          "triMax": 17.5,
+          "pts": 984,
+          "lines": 0.1
+        }
+      ],
+      "explore": {
+        "ch": null,
+        "calls": 10,
+        "callsMax": 10,
+        "tri": 17.5,
+        "triMax": 17.5,
+        "pts": 0,
+        "lines": 0
+      },
+      "warm": false,
+      "run": {
+        "upKB": 200703,
+        "progs": 0
+      }
+    },
+    "tutorial": {
+      "fp": "9f242693",
+      "release": "networks-v313",
+      "at": "2026-12-07",
+      "chapters": [
+        {
+          "ch": 0,
+          "calls": 6,
+          "callsMax": 6,
+          "tri": 3.3,
+          "triMax": 3.3,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 1,
+          "calls": 6,
+          "callsMax": 6,
+          "tri": 3.3,
+          "triMax": 3.3,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 2,
+          "calls": 9,
+          "callsMax": 9,
+          "tri": 4,
+          "triMax": 4,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 3,
+          "calls": 15,
+          "callsMax": 15,
+          "tri": 3.5,
+          "triMax": 3.5,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 4,
+          "calls": 18,
+          "callsMax": 18,
+          "tri": 4.6,
+          "triMax": 4.6,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 5,
+          "calls": 18,
+          "callsMax": 18,
+          "tri": 4.6,
+          "triMax": 4.6,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 6,
+          "calls": 18,
+          "callsMax": 18,
+          "tri": 4.6,
+          "triMax": 4.6,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 7,
+          "calls": 18,
+          "callsMax": 18,
+          "tri": 4.6,
+          "triMax": 4.6,
+          "pts": 0,
+          "lines": 0
+        }
+      ],
+      "explore": {
+        "ch": null,
+        "calls": 17,
+        "callsMax": 17,
+        "tri": 4.6,
+        "triMax": 4.6,
+        "pts": 0,
+        "lines": 0
+      },
+      "warm": false,
+      "run": {
+        "upKB": 125776,
+        "progs": 0
+      }
+    },
+    "cellstress": {
+      "fp": "182ef8a0",
+      "release": "networks-v313",
+      "at": "2026-12-07",
+      "chapters": [
+        {
+          "ch": 0,
+          "calls": 3,
+          "callsMax": 3,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 0,
+          "lines": 0
+        }
+      ],
+      "explore": {
+        "ch": null,
+        "calls": 15,
+        "callsMax": 15,
+        "tri": 97.5,
+        "triMax": 97.5,
+        "pts": 14399,
+        "lines": 2.7
+      },
+      "warm": false,
+      "run": {
+        "upKB": 17728,
+        "progs": 0
+      }
+    },
+    "crowds": {
+      "fp": "9501e80c",
+      "release": "networks-v313",
+      "at": "2026-12-07",
+      "chapters": [
+        {
+          "ch": 0,
+          "calls": 3,
+          "callsMax": 3,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 0,
+          "lines": 0
+        }
+      ],
+      "explore": {
+        "ch": null,
+        "calls": 5,
+        "callsMax": 5,
+        "tri": 0,
+        "triMax": 0,
+        "pts": 99836,
+        "lines": 0
+      },
+      "warm": false,
+      "run": {
+        "upKB": 22786,
         "progs": 0
       }
     },
     "dive": {
       "fp": "2db9d662",
-      "release": "networks-v312",
+      "release": "networks-v313",
       "at": "2026-12-07",
       "chapters": [
         {
           "ch": 0,
           "calls": 12,
-          "callsMax": 13,
+          "callsMax": 12,
           "tri": 23.5,
           "triMax": 23.5,
           "pts": 1819,
@@ -2150,20 +2197,78 @@
         "pts": 12198,
         "lines": 5.6
       },
+      "warm": false,
       "run": {
-        "upKB": 173491,
+        "upKB": 139400,
         "progs": 1
+      }
+    },
+    "hello": {
+      "fp": "713ab34d",
+      "release": "networks-v313",
+      "at": "2026-12-07",
+      "chapters": [
+        {
+          "ch": 0,
+          "calls": 3,
+          "callsMax": 3,
+          "tri": 0,
+          "triMax": 0,
+          "pts": 0,
+          "lines": 0
+        },
+        {
+          "ch": 1,
+          "calls": 8,
+          "callsMax": 8,
+          "tri": 23.2,
+          "triMax": 23.2,
+          "pts": 60,
+          "lines": 2
+        },
+        {
+          "ch": 2,
+          "calls": 14,
+          "callsMax": 14,
+          "tri": 29.1,
+          "triMax": 29.1,
+          "pts": 85,
+          "lines": 2
+        },
+        {
+          "ch": 3,
+          "calls": 14,
+          "callsMax": 14,
+          "tri": 29.1,
+          "triMax": 29.1,
+          "pts": 85,
+          "lines": 2
+        }
+      ],
+      "explore": {
+        "ch": null,
+        "calls": 14,
+        "callsMax": 14,
+        "tri": 29.1,
+        "triMax": 29.1,
+        "pts": 85,
+        "lines": 2
+      },
+      "warm": false,
+      "run": {
+        "upKB": 134336,
+        "progs": 0
       }
     },
     "zoom": {
       "fp": "8b81be25",
-      "release": "networks-v312",
+      "release": "networks-v313",
       "at": "2026-12-07",
       "chapters": [
         {
           "ch": 0,
           "calls": 14,
-          "callsMax": 15,
+          "callsMax": 14,
           "tri": 13.7,
           "triMax": 13.7,
           "pts": 25214,
@@ -2287,65 +2392,10 @@
         "pts": 7621,
         "lines": 0
       },
+      "warm": false,
       "run": {
-        "upKB": 175731,
+        "upKB": 171583,
         "progs": 2
-      }
-    },
-    "hello": {
-      "fp": "713ab34d",
-      "release": "networks-v312",
-      "at": "2026-12-07",
-      "chapters": [
-        {
-          "ch": 0,
-          "calls": 3,
-          "callsMax": 4,
-          "tri": 0,
-          "triMax": 0,
-          "pts": 0,
-          "lines": 0
-        },
-        {
-          "ch": 1,
-          "calls": 8,
-          "callsMax": 8,
-          "tri": 23.2,
-          "triMax": 23.2,
-          "pts": 60,
-          "lines": 2
-        },
-        {
-          "ch": 2,
-          "calls": 14,
-          "callsMax": 14,
-          "tri": 29.1,
-          "triMax": 29.1,
-          "pts": 85,
-          "lines": 2
-        },
-        {
-          "ch": 3,
-          "calls": 14,
-          "callsMax": 14,
-          "tri": 29.1,
-          "triMax": 29.1,
-          "pts": 85,
-          "lines": 2
-        }
-      ],
-      "explore": {
-        "ch": null,
-        "calls": 14,
-        "callsMax": 14,
-        "tri": 29.1,
-        "triMax": 29.1,
-        "pts": 85,
-        "lines": 2
-      },
-      "run": {
-        "upKB": 138173,
-        "progs": 0
       }
     }
   }

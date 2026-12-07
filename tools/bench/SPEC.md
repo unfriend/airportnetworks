@@ -1714,8 +1714,9 @@ page `views` is 1.
 **The Stories cards' warming is held while a run counts (v313).** Since v271 the shell warms the closed Stories cards in
 the background (`warmTick`, `tools/home/home.src.js`: each of about 17 cards drawn and uploaded, about 1.2 MP each on a
 Quest, one step every few frames from 1.5 s after a story's first frame), and every run counted it: on the Quest 3, 20
-of 25 stories' uploads grew by 44 to 66 MB against v250, noise that hid a story's own growth under the 25 % threshold
-(the probable cause, confirmed headless only, 7 December 2026: docs/headset-runs-2026-12-07.md part 13). So every budget
+of 25 stories' uploads grew by 44 to 66 MB against v250, of which the warming was about 4 MB a story, about 34 MB where it
+began from 1 of 17 cards (the Quest 3 with the hold, 7 December 2026: docs/headset-runs-2026-12-07.md parts 13 and 15; the
+rest not found). So every budget
 step, a chapter list too, sets `HOST.home.warm` false where it was on, for the step only, and puts it back in its
 `finally` (never on where it was off, and only while still off: a switch set by something else meanwhile is kept).
 `out.warm` says so: `held` (true: this step held it), `was` (`'on'`, `'off'`: already off, `'none'`: no `HOST.home`),
@@ -1724,8 +1725,8 @@ The hold changes more than the run's uploads: the warming's own draws (its unsee
 chapter and explore rows too, so their calls and triangles can read a little lower than in a baseline that counted it.
 `--write` marks a story measured without the warming `"warm": false` (held, already off or no Stories screen); a
 baseline story without it counted the warming, and `--against` adds a note where the run and the baseline differ in
-this. A baseline written before v313 (`budgets/quest-3.json`, on v312) counted it: write the next `budget all` as the
-new baseline. How much of the Quest's growth the warming was is untested until such a run is compared there.
+this. A baseline written before v313 counted it; `budgets/quest-3.json` is on v313 since 7 December 2026 (every story
+`"warm": false`). On the Quest the hold left calls and triangles the same in every row.
 
 **25.3 The baseline and the tool** (R). `tools/bench/budgets/<device>.json` (not served):
 

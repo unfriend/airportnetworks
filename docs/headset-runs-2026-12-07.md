@@ -2,7 +2,7 @@
 
 What the Quest 3 on the bench measured on 7 December 2026, after the pages `docs/headset-runs-2026-12-06.md` and
 `docs/headset-runs-2026-12-03.md`: the first run of the draw lab (`drawlab`, step 4 of `docs/plan-2026-12-06.md`) on
-networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8), the stories moved onto the shared search, played whole (part 9), ppicell played whole after its fix (part 10), hello on the timeline as data (part 11), airports on the framework (part 12), the budgets measured again on networks-v312 (part 13), and the meme set in the studio before step 17 (part 14). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
+networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8), the stories moved onto the shared search, played whole (part 9), ppicell played whole after its fix (part 10), hello on the timeline as data (part 11), airports on the framework (part 12), the budgets measured again on networks-v312 (part 13), the meme set in the studio before step 17 (part 14), and the budgets with the Stories cards' warming held (part 15). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`: the `## Measured`
 table and the VrApi table of each); none is estimated.
 
@@ -730,18 +730,16 @@ lines, kept in the session's scratchpad, not in the repository). It exits 1 on i
   62,916 to 119,492; spatial 63,058 to 157,481; flock 47,439 to 113,906; tutorial 81,788 to 165,239; robots 157,722 to
   204,573; cellstress 7,024 to 51,819; crowds 12,282 to 26,870; airports 60,733 to 123,151; lbi 129,641 to 192,109; hello
   106,539 to 138,173. (The measuring agent said 21; the table has 20 rows, the 21st match was its legend line.)
-- **Cause: probable, confirmed headless only (later the same day).** Most stories gained an even 44 to 66 MB, which pointed at the shell rather than one
-  story: since networks-v271 the shell warms the closed Stories cards in the background (`warmTick`,
-  `tools/home/home.src.js`), each of about 17 cards drawn and uploaded from 1.5 s after a story's first frame, and every
-  budget row counted it. Seen in a headless A/B by release, airports' run uploads: 55,454 KB at v250, 60,958 at v270,
-  64,298 at v271 and the same at v274, v280, v298 and v312, so v271's step is 3.3 MB headless (where cards are small); the
-  v250 to v270 step of 5.5 MB is another change, not found. The Quest's cards are about 1.2 MP each, an estimate of about
-  80 MB for 17 with mipmaps, which does not match the 44 to 66 MB seen there either: how much of the Quest's growth is the
-  warming is untested until a `budget all` with the hold runs on the headset and is compared. From v313 every budget step
-  holds the warming while it counts (`out.warm`, `tools/bench/SPEC.md` 25.2), so the v312 baseline still counts it and
-  the next full run is the baseline to write. Still unexplained:
-  cdk5 (+99 MB), spatial (+94 MB) and tutorial (+83 MB) grew more than the warming, crowds least (+15 MB), and pass fell
-  233,746 to 181,449 KB. Not OVER: ovary (+3 MB) and topo (+55 MB, 310,753 to 365,962, under the threshold of 25 %).
+- **Cause: mostly not found.** Most stories gained an even 44 to 66 MB, which points at the shell rather than one story.
+  One part is the shell's warming of the closed Stories cards since networks-v271 (`warmTick`,
+  `tools/home/home.src.js`: each of about 17 cards drawn and uploaded from 1.5 s after a story's first frame), which every
+  budget row counted: a headless A/B by release gave airports' run uploads 55,454 KB at v250, 60,958 at v270, 64,298 at
+  v271 and the same at v274, v280, v298 and v312. From v313 every budget step holds the warming while it counts
+  (`out.warm`, `tools/bench/SPEC.md` 25.2), and the Quest's run with the hold (part 15) shows its share: about 4 MB a
+  story where every card was already warm when the count began, about 34 MB where only 1 of 17 was (cdk5, spatial,
+  tutorial, the cell stress test, the flock; cdk5's, spatial's and tutorial's larger growth here is that). The other 40
+  to 60 MB a story grew since v250 on the Quest (5.5 MB headless, v250 to v270) is not found. Pass fell 233,746 to
+  181,449 KB (not found). Not OVER: ovary (+3 MB) and topo (+55 MB, 310,753 to 365,962, under the threshold of 25 %).
 - **Shrinking rows.** Calls an eye are 2 to 3 lower in every chapter and explore of every story (110 rows -2, 77 rows -3, 9
   rows -1; airports 1 to 2). Likely cause: commit `00563ea` ("the ghost hands hidden during a job", `bench.js`), which hides
   the two emulated hands' ray groups; not measured apart. Triangles are 0.2k lower in the pass story's chapters and 0.1k in
@@ -777,3 +775,25 @@ across). An eye drew 34,967 points and 20,000 line segments in every step; the r
 runs at 96 to 97 % and frames are missed (14 to 29 in 10 s), with single long frames of 53 and 66 ms. Those are likely
 pages of pictures arriving (not traced). The four pictures (the left eye) were shown to the owner. They are not kept here,
 because the set's pictures are the owner's data.
+
+## 15. The budgets with the Stories cards' warming held (networks-v313)
+
+v313 makes every budget step hold the shell's warming of the closed Stories cards while it counts (`out.warm`,
+`tools/bench/SPEC.md` 25.2; part 13 for why). `node tools/bench/bench.mjs budget all` on the Quest 3 (`qt3r5nuh`,
+networks-v313, the same settings as part 13), 25 jobs, all done: airports `20261207-141043-rn4w`, cdk5 `20261207-141051-ynag`, cellstress `20261207-141057-jgbu`, crowds `20261207-141057-mael`, dive `20261207-141058-91n2`, endo `20261207-141045-outr`, exposome `20261207-141052-n54l`, flock `20261207-141055-v6ov`, hello `20261207-141059-n869`, lbi `20261207-141043-se10`, micro `20261207-141046-x44e`, mutation `20261207-141048-nkxu`, nmd `20261207-141044-82g8`, ovary `20261207-141047-fzja`, pass `20261207-141050-8fpo`, pet `20261207-141045-m73m`, ppicell `20261207-141054-1p2o`, proteins `20261207-141053-3888`, qubits `20261207-141048-slh8`, robots `20261207-141055-kuqs`, soil `20261207-141050-x75j`, spatial `20261207-141053-17p7`, topo `20261207-141049-e0ay`, tutorial `20261207-141056-995o`, zoom `20261207-141100-kny2`. Written as the new baseline,
+`tools/bench/budgets/quest-3.json` (networks-v313, every story `"warm": false`); `budget --stale`: every story as measured.
+
+**Against the v312 baseline** (`--against`, before the new file was written; every row *ok*, each story with the note
+that the baseline counted the warming):
+
+- **Calls and triangles: the same in all 223 chapter and explore rows.** The warming's own draws did not show in an eye's
+  counts.
+- **Run uploads:** about 4 MB less where every card was warm when the count began (`out.warm.done` 17 of 17): 3.8 to 5.2
+  MB in 11 of those 15 stories (airports 2.1 less, pet 0.7 more, lbi and nmd 8.9 less). About 34 MB less where the count began with 1 of
+  17 cards warm: cdk5 185,511 to 151,430 KB, spatial 157,481 to 123,398, the cell stress test 51,819 to 17,728, the flock
+  113,906 to 84,573 (29 MB), tutorial 165,239 to 125,776 (39 MB); and dive 173,491 to 139,400 (34 MB, 17 of 17 warm this
+  time; its v312 job likely began cold). Partly warm at the start: the exposome 11, crowds 15, ppicell and robots 16.
+- **What it says.** The warming was a small part of the 44 to 66 MB a story grew from v250 to v312: about 4 MB, or about
+  34 MB from cold (which is why cdk5, spatial and tutorial grew more than the others). The rest, 40 to 60 MB a story on the
+  Quest and 5.5 MB headless (v250 to v270), is not found yet. Since the warming had finished in most stories and still
+  sent about 4 MB during the count, some cards are drawn and sent again while a story plays (a card's texture changed).

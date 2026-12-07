@@ -16,10 +16,10 @@ the fair settings and the fixed view: a run on another device, eye size, scale, 
 - `budget --stale`: the stories whose checkout fingerprint differs from the baseline's, or that it lacks (no relay, no
   headset): the list to measure next. The cheap check on `dev` (SPEC 25.4).
 
-The baseline is now `quest-3.json` on networks-v312 (7 December 2026, step 19: all 25 stories, the owner's Quest 3, fair settings, fixed view);
+The baseline was `quest-3.json` on networks-v312 (7 December 2026, step 19: all 25 stories, the owner's Quest 3, fair settings, fixed view);
 the first was networks-v250 (30 November 2026; SPEC 30.2, step 3), which git history holds.
-The v312 baseline counted the shell's warming of the Stories cards (v271): in its uploads (the probable cause of most of
-the 44 to 66 MB a story grew from v250 on the Quest 3, confirmed headless only) and, a little, in its calls and
-triangles. Every budget step from v313 on holds the warming, a chapter list too (`out.warm`, SPEC 25.2); `--write` marks
-such a story `"warm": false`, and `--against` notes a run and a baseline that differ in it. Write the next full run as
-the baseline.
+The v312 baseline counted the shell's warming of the Stories cards (v271) in its uploads: about 4 MB a story, about 34 MB
+where the warming began from 1 of 17 cards (the Quest 3 on v313, `docs/headset-runs-2026-12-07.md` part 15; calls and
+triangles the same in every row). Every budget step from v313 on holds the warming, a chapter list too (`out.warm`, SPEC 25.2); `--write` marks
+such a story `"warm": false`, and `--against` notes a run and a baseline that differ in it. The baseline is now
+`quest-3.json` on networks-v313 (7 December 2026, the warming held in all 25 stories).
