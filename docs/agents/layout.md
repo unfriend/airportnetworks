@@ -127,7 +127,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `bench.js` - the headset bench (`HOST.bench`, v232): bench mode (developer mode, `#dev=on&bench=on`) takes jobs from the
   relay's `--bench` and runs them (open, seek, explore, measure with perfrun's recorder, pretend rays, the eye's picture,
   borrowed settings, probes); loaded on demand (`HOST.mods`). Its line in a headset is drawn by `shared.js`
-  (`drawBench`). `bench/probes/<name>.js` (picks, scene, loads; datanet, slice N2: the studio's data network loaded, a node picked and selected by the pretend hand; takes, v304: a synthetic take's cost and place, `bench/takes/walk.json`) and `bench/plans/<name>.json` (quick, dev, picking, near, after: the short run a new shell posts, step 1c; by hand only: rooms, v293, crowd, v296, drawlab, the draw lab's ladders, datanet, slice N2: the studio's test scene `datanet` from the relay at the fixed and near views, and takes, v304, the takes probe in hello and lbi) are
+  (`drawBench`). `bench/probes/<name>.js` (picks, scene, loads; datanet, slice N2: the studio's data network loaded, a node picked and selected by the pretend hand; takes, v304: a synthetic take's cost and place, `bench/takes/walk.json`) and `bench/plans/<name>.json` (quick, dev, picking, near, after: the short run a new shell posts, step 1c; by hand only: rooms, v293, crowd, v296, drawlab, the draw lab's ladders, datanet, slice N2: the studio's test scene `datanet` from the relay at the fixed and near views, memes, slice N3: the same for the owner's meme set converted into the relay's scene `memes`, written, not run, and takes, v304, the takes probe in hello and lbi) are
   served by the site, never cached (`sw.js`), the relay's `APP_DIRS`/`APP_DEEP`. `relay/bench.mjs` - its jobs' store and
   checks (beside the notes, `.notes/.bench/`). `tools/bench/` - `SPEC.md` (the design), `bench.mjs` (the cloud's tool:
   status, send, run, whole, jobs, show, pic, devshot, cancel), `whole-step.js` (the whole-story run's script step,
@@ -290,7 +290,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   pack; `--check`), `gen.mjs` (a seeded test set of up to 100,000 nodes with its picture pages, written with `--out`
   outside the repository, never committed; its `makeSet` also makes the studio's small test scene, slice N2), `pages.mjs` (KTX2 ETC1S picture pages made and read back with the app's
   `basis/` encoder and transcoder; the bleeding check), `test.mjs` (the tables, the maths, the pack, the pick grid, the
-  pages and NETD in headless Chromium; `--set <dir>`), `view.html` (not part of the app: a pack drawn through NETD).
+  pages and NETD in headless Chromium; `--set <dir>`), `view.html` (not part of the app: a pack drawn through NETD); slice
+  N3: `netc.mjs` (the conversion's module for Node: the text of `tools/studio/engine/netconv.js` run with NETK and zlib),
+  `convert.mjs` (a dataset, a wwiznet folder or a ZIP of one, made a set in Node: the same conversion as the studio's
+  Upload pane), `test-convert.mjs` (the conversion in Node and headless Chromium, byte for byte), `gen.mjs --dataset`
+  (a dataset with picture files, `makeDataset`).
 - `tools/voice/` - a synthetic narration (Kokoro-82M through kokoro-onnx, `kokoro.py`; German with Piper, `piper.py`;
   the models, their Python and the spoken lines stay outside the repository, see its `README.md`):
   `node tools/voice/narrate.mjs <key>` speaks a story's lines (how each word is said: `say.json`, its German rules in
@@ -416,7 +420,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   engine parts adapted from the design room's (`engine/e*.js`; `engine/convert.js`, the converter, and
   `engine/images.js`, the picture reader (TIFF, PSD, DDS) and the texture names' ladder, and `engine/ktx2.js` (v151), the
   compressed textures (KTX2 written in the page's workers in strips and read back; "Compressed textures (KTX2)" in
-  `docs/agents/studio.md`), modules shared with `convert.mjs`; `engine/e7b_upload.js`, GLB records, Convert to GLB, textures baked in and the Upload pane; `engine/e7d_lite.js`,
+  `docs/agents/studio.md`), modules shared with `convert.mjs`; `engine/netconv.js` (slice N3), a dataset made a data
+  network's set (the seeded layout, picture pages, bundles, the ZIP reader and writer, the page's workers), one module
+  pasted into the studio and run by `tools/nets/netc.mjs` and `pages.mjs`; `engine/e7b_upload.js`, GLB records, Convert to GLB, textures baked in and the Upload pane; `engine/e7d_lite.js`,
   Fewer triangles and Change texture on a card and the Upload pane's share; `engine/e7e_pics.js`, the Add
   pane's pictures of the models (v120: made with every GLB and by Make pictures, kept in `previews/`); `engine/e7f_viewer.js`,
   the viewer (v125: a model over the whole window, from Preview, Look closer and Look); `engine/e6b_cuts.js` the

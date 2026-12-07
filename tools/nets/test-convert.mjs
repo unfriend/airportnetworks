@@ -1,6 +1,7 @@
 // node tools/nets/test-convert.mjs [--keep <dir>] [--time] [--no-browser]
 // The laptop's conversion (tools/studio/engine/netconv.js; tools/nets/SPEC.md, "The conversion (slice N3)"), about a minute:
-// in Node, the bundles laid as NETK.bundles lays them, the ZIP reader (stored, deflated, a folder inside, ZIP64's fields),
+// in Node, the bundles laid as NETK.bundles lays them, the ZIP reader (stored, deflated, a folder inside, ZIP64's fields) and
+// writer (read back, its CRC, ZIP64's end records past 65,535 entries),
 // nodes.tsv given a layout reading back as the same floats, the seeded layout (the same bytes for the same seed, another
 // for another, linked nodes nearer than others, no layout refused above 50,000 nodes in words), the rows past the limits
 // cut and counted; then a small dataset with real picture files (gen.mjs, makeDataset: 600 nodes, no layout, 3 pictures
@@ -18,6 +19,7 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import zlib from 'node:zlib';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { NETK } from './netk.mjs';
 import { NETC, NETC_TEXT } from './netc.mjs';
@@ -79,6 +81,24 @@ console.log('the conversion in Node');
     const got = await Promise.all(files.map(f => S.bytes(f.path)));
     ok(files.every((f, k) => eq(got[k], typeof f.data === 'string' ? new TextEncoder().encode(f.data) : f.data)), `each entry read back, deflated or stored${z64 ? ' (ZIP64)' : ''}`);
     ok(NETC.rootOf(S.list) === 'set/', 'the dataset\'s folder found inside it (__MACOSX left out)', NETC.rootOf(S.list));
+  }
+  // the ZIP writer (the Upload pane's download without a relay): read back by the reader, the CRC zlib's, ZIP64's end
+  // records past 65,535 entries; unzip -t where the machine has it
+  {
+    const W = files.map(f => { const data = typeof f.data === 'string' ? new TextEncoder().encode(f.data) : f.data; return { path: 'data/x/' + f.path, data, size: data.length, crc: NETC.crc32(data.subarray(7), NETC.crc32(data.subarray(0, 7), 0)) }; });
+    const zbuf = Buffer.concat(NETC.zipParts(W).map(x => (typeof x === 'number' ? Buffer.from(W[x].data) : Buffer.from(x)))), S = await memSource('w', zbuf);
+    const back = await Promise.all(W.map(f => S.bytes(f.path)));
+    ok(S.list.join() === W.map(f => f.path).join() && W.every((f, k) => eq(back[k], f.data)), 'a ZIP written (stored entries) read back the same');
+    ok(!zlib.crc32 || W.every(f => f.crc === zlib.crc32(f.data)), 'its CRC-32 zlib\'s, fed in parts');
+    const many = Array.from({ length: 66000 }, (_, i) => { const data = new TextEncoder().encode(String(i)); return { path: `f/${i}`, data, size: data.length, crc: NETC.crc32(data, 0) }; });
+    const mbuf = Buffer.concat(NETC.zipParts(many).map(x => (typeof x === 'number' ? Buffer.from(many[x].data) : Buffer.from(x)))), M = await memSource('m', mbuf);
+    ok(M.list.length === 66000 && new TextDecoder().decode(await M.bytes('f/65999')) === '65999', 'past 65,535 entries: ZIP64\'s end records, read back', M.list.length);
+    const zf = path.join(DIR, 'written.zip');
+    fs.mkdirSync(DIR, { recursive: true });
+    fs.writeFileSync(zf, mbuf);
+    const t = spawnSync('unzip', ['-tq', zf], { encoding: 'utf8' });
+    if (t.error) say('unzip -t: no unzip here, not checked');
+    else ok(t.status === 0, 'unzip -t finds no fault in it', (t.stdout + t.stderr).slice(0, 200));
   }
   let why = '';
   try { await memSource('x', Buffer.from('not a zip at all, nothing like one')); } catch (e) { why = e.message; }

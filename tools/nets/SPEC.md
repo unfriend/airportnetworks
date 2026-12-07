@@ -5,8 +5,9 @@ now, but can be more points in some cases up to 100k"; "3 in and out is perfectl
 places and i will let you know where and when"). The plan and its decisions: `docs/details-to-agree-2026-12-06.md`, "2,
 3 and 4. Networks in the studio, wwiznet in and out, 100,000 pictures" and "DRAW"; `docs/seven-questions-2026-12-06.md`,
 points 2 and 3. Slice N1 built the parts and the tools; slice N2 (December 2026) gave the studio its *Data network* item,
-its card and its room state (below, "In the studio"; `docs/agents/studio.md`, "Data networks"); the laptop's converter and
-upload row are N3; wwiznet out where the owner names it N4. No story takes the parts yet.
+its card and its room state (below, "In the studio"; `docs/agents/studio.md`, "Data networks"); slice N3 (December 2026)
+the laptop's converter and the Upload pane's row (below, "The conversion (slice N3)"); wwiznet out where the owner names it
+N4. No story takes the parts yet.
 
 ## The parts
 
@@ -311,7 +312,17 @@ in the pack's header), `net.over()` what is past `DRAW`.
   repository: 50 MB and more.
 - `pages.mjs` - pages in Node: `encode`, `transcode` (to ETC1, BC1, ASTC or RGBA), `drawPage`, `tile`, `bleed`, `ENC`,
   `ENC_MAX`.
-- `test.mjs [--set <dir>] [--no-browser]` - the tests (below).
+- `gen.mjs --dataset <dir> [--n 600] [--deg 6] [--seed 1] [--no-layout] [--missing k] [--broken k] [--bad-links k]` - a
+  dataset as a person brings one to the converter (`makeDataset`): the wwiznet folder with each node's picture as a file
+  (`img/<id>.png`, four shapes, `photoPixels` gives each one's pixels), optionally without `x y z`, with pictures missing,
+  files that are no picture and links naming unknown ids.
+- `convert.mjs <wwiznet folder | ZIP> --out <dir> [--seed 1] [--webp] [--quality 0.85] [--workers N] [--plan]` - a dataset
+  made a set in Node (below, N3; `convertPath`, `sourceFrom`, `describe` for other tools); `--plan` only says what it
+  would make. Files already in `--out` are replaced, none removed.
+- `netc.mjs` - the conversion's module for Node: the text of `tools/studio/engine/netconv.js` run as a function with NETK
+  and `zlib` (`NETC`).
+- `test.mjs [--set <dir>] [--no-browser]` - the tests (below); `test-convert.mjs [--keep <dir>] [--time] [--no-browser]`,
+  the conversion's.
 - `view.html` - not part of the app: a pack drawn through NETD as `engine.js` carries it (serve the repository's folder,
   open `tools/nets/view.html?set=<folder>/`; options `look`, `layout`, `sel`, `links`, `size`, `spin=0`, `cam=x,y,z`,
   `basis`). Point to see a node's name, click to select, keys 1 to 9 a layout.
@@ -365,6 +376,17 @@ read the nearest to the eye, the discs and glow looks in one draw. `--set <dir>`
 page 0, and all of it drawn in Chromium). Also `node tools/engine/pack.mjs --check` and `node tools/engine/all.mjs --check`
 (every `main.js`, `home.js` and the studio unchanged).
 
+`node tools/nets/test-convert.mjs` (about a minute; `--time` about two more): the bundles laid as `NETK.bundles` lays
+them, the ZIP reader (stored, deflated, a folder inside, ZIP64's fields) and writer (read back, its CRC, ZIP64's end
+records past 65,535 entries, `unzip -t` where there is one), `nodes.tsv` given a layout, the seeded layout (repeatable,
+another seed another, linked nodes nearer), refusals, the rows past the limits; then a 600-node dataset with real picture
+files (no layout, 3 missing, 2 files that are no picture, 4 unknown links) converted by `convert.mjs` from its folder and
+a ZIP and in headless Chromium by the studio's module from the folder's files and the ZIP: every file the same byte for
+byte, the counts named, each thumbnail within RMS 14 (18 for the worst) of its picture's middle square, every bundle's
+picture read back at 512 px at most, Cancel. `tools/studio/test-ktx2.mjs` checks ETC1S from the page's worker against
+Node's, read back by the shipped transcoder. The smoke block `studio dnetconv` drives the Upload pane (below, and
+`docs/agents/testing.md`).
+
 ## In the studio (slice N2)
 
 The studio's *Data network* item (kind `w`, `tools/studio/engine/e6zp_dnet.js`; `docs/agents/studio.md`, "Data networks")
@@ -397,6 +419,78 @@ is the parts' first user. What it does with each:
   page) the image column's own file in the folder, when it is there and at most 32 MB.
 - **What it never does.** No layout is computed and no picture page is encoded in the studio (both on a laptop: N3).
 
+## The conversion (slice N3)
+
+The owner's words (6 December 2026): "for the 30k pictures something like a picture atlas might also be good but whatever
+works best, for the rest i say just go"; the meme set is "about 25000 for now". A dataset (a wwiznet folder or a ZIP of
+one: `nodes.tsv`, `edges.tsv`, `config.json` at version 1, `data_description.txt`, our columns `image`, a picture's path in
+the folder, and `url`) becomes exactly what a headset loads: the tables and config as given (`nodes.tsv` with `x y z`
+added where it had no layout), the thumbnails on KTX2 ETC1S picture pages (`NETK.pageFor`, `NETK.slots`, `pageLists`: pages
+nearest first, the settings and box-filtered mips of "Picture pages"), the pictures at 512 px in bundles of at most 256 MB
+(JPEG at 0.85, or WebP), and the pack (`net.bin`) last. The originals are not copied (no `originals/` copy of the
+pictures).
+
+- **One module, three places.** `tools/studio/engine/netconv.js` (`makeNETC(NETK, hooks)`), as `ktx2.js` is: the studio
+  pastes it (`tools/studio/build.mjs`, `ENGINE`; `dnConv()` in `e6zp_dnet.js`), `netc.mjs` runs its text in Node, and
+  `pages.mjs`'s `encode` calls its `etc1s` (the encoder's one call: the same bytes as before). It holds the layout, the
+  page drawing (`blank`, `place`, `pageLists`, moved from `gen.mjs`, which re-exports it), `bundler` (bundles laid as the
+  pictures come, by `NETK.bundles`'s rule), a ZIP read a part at a time (`zipIndex`, `zipSource`: the central directory
+  first, ZIP64's fields; a stored entry handed over as the File's own slice in the page) and written (`crc32`,
+  `zipParts`: stored entries, ZIP64 where a size, offset or the count needs it), `inspect` (the plan) and `convert` (the
+  flow, given its engines), and in the page `inspectDataset`, `convertDataset`, `can`, `stop` with three workers made from
+  the module's own text: pictures (`createImageBitmap` and `OffscreenCanvas`: the thumbnail the middle square at the
+  page's px, the big picture the whole at 512 px at most on its longer side, never larger, both over the pages' grey),
+  pages (the shipped `basis/basis_encoder.js`, its WebAssembly compiled once in the page and given to each worker) and the
+  layout.
+- **The plan** (`inspect`): the shallowest `nodes.tsv` is the set's folder; rows past `NETK.LIMITS` cut and counted;
+  `n`, `m`, `skipped` (links naming an unknown id), `dup`, `over`, `layout` (`given`, `seeded`, or `refused` above 50,000
+  nodes without one: then `ok` is false and `why` says a layout is needed), the pictures found, `missing` and the first 20
+  named with why (not in the folder, a web address, outside the folder), the page, pages, bundles and MB about (60 KB a
+  picture assumed: flat test pictures come out at 4 to 5 KB, so a plan of them is about ten times high), the files it
+  writes.
+- **The flow** (`convert`): the layout where needed, written into `nodes.tsv` (each value the shortest decimal that reads
+  back as its 32-bit float) and the tables read again from it; the tables handed on; then page by page each node's picture
+  read once (at most `conc` under way, their answers taken in order so the bundles are laid alike every time), its
+  thumbnail on the page, its big picture into the open bundle; a page encoded while the next one's pictures are read
+  (`encoders` at once); a picture that cannot be read is counted with why (`failed`), its node drawn as a disc, never
+  fatal; the pack last. Files are handed on one at a time in order (`put`); while more than 300 MB waits to be handed on,
+  the pictures wait too. Cancel (`stop`) fails it with `cancelled`.
+- **The seeded layout** (the owner, 6 December 2026: up to 50,000 nodes; made on the laptop, stored, never computed on a
+  device that only shows it): multilevel and force-directed in 3D: the graph coarsened by matching each node with a
+  neighbour (heaviest link first), down to a few hundred, laid out from a seeded scatter, then each level placed at its
+  coarse node and moved again; each step Barnes-Hut repulsion over an octree (theta 0.8), each link's pull, a weak pull
+  to the middle, a falling temperature. Only `+ - * /`, `sqrt` and a seeded xorshift, so the same input and seed give the
+  same positions in Node and in the page's worker (the tests compare the packs byte for byte). A link's length comes out
+  at about 0.31 of the distance between two random nodes.
+- **In the page** (the studio's Upload pane, `e7b_upload.js`; `docs/agents/studio.md`, "The upload page"): pictures read by
+  `min(8, cores - 1)` workers (twice that under way), pages by `min(cores - 1, deviceMemory / 1.5 GB)` encoders, at least
+  one (each holds about 690 MB of WebAssembly memory for a 4,096 x 2,048 page). The set goes into the scene's
+  `data/<name>/` (`net.bin`, `pages/page-NN.bin`, `big/big-NN.bin`) and its tables into `originals/data/<name>/` (the relay
+  takes `.tsv`, `.json` and `.txt` only under `originals/`; the studio reads the description from there and never offers
+  `originals/data/` as a network of its own), each file replacing one of that name, the pack last. Without a relay that
+  takes uploads: one ZIP of the same files at the same paths (`zipParts` over the kept Blobs, nothing copied). A headset,
+  or a browser without workers, `OffscreenCanvas` and WebAssembly: *Convert on a laptop*.
+- **In Node** (`convert.mjs`): pictures read in headless Chromium by the module's own picture worker (the same pictures as
+  the page's), pages encoded in worker threads, the layout in Node; a folder `--out` with the tables beside the pack, as
+  `pack.mjs` reads it. `node tools/studio/push.mjs` sends a scene folder holding it (for instance as `data/<name>/`); the
+  relay refuses the tables outside `originals/` (push says so and sends the rest: the network still loads, without its
+  description), so move them to `originals/data/<name>/` first to keep them.
+
+Measured (this machine: 4 cloud cores, Node 22, headless Chromium with software graphics; builder 1 of step 9):
+
+| What | Node | The page |
+| --- | --- | --- |
+| the layout, 50,000 nodes and 150,000 links | 28.0 s | 25.3 s (its worker), the same positions |
+| a 4,096 x 2,048 page of 2,048 photo-like 64-pixel thumbnails | 31.6 s, 1.66 MB | 27.8 s (its worker), the same bytes |
+| a 600-node dataset end to end (layout, pictures, a page, a bundle, the pack) | 7.2 to 7.3 s | 5.6 to 6.0 s |
+| 5,000 pictures (small PNG tiles) | 28.7 s, about 5.7 ms a picture with 3 pages encoded alongside | - |
+
+A 25,000-picture set end to end, estimated from these: the pictures about 2.5 minutes for small PNG tiles and perhaps 4 to
+6 minutes for real JPEG memes, 13 pages of about 30 s each encoded alongside them, so about 5 to 8 minutes in all on a
+4-core laptop, plus the upload (about 1.5 GB of bundles at 60 KB a picture). No real meme set has been converted.
+`bench/plans/memes.json` (written, not run) measures the set on the headset once the owner has converted it into the
+relay's scene `memes`.
+
 ## Untested
 
 Everything only a headset shows: frame time with 100,000 picture points and 20,000 additive links (the bench's job, N2's
@@ -404,5 +498,13 @@ plan), the Quest's largest point and its formats (ETC2 expected), 73 MB of pages
 frame, 5.6 MB each), how 32 px thumbnails look from 2 m and nearer, the shimmer of nodes under 8 px, points vanishing at the
 view's edge close up, the hover and the selection in a headset's hands, the hitch of building a layout's pick grid when
 it is chosen (24 to 36 ms here). A lost graphics context (the pictures then draw black). Chips with only ASTC or only
-BC1 (the transcoding to both is tested, the drawing only on ETC2). The encoder in a laptop's browser (N3). Safari and
-Firefox.
+BC1 (the transcoding to both is tested, the drawing only on ETC2). Safari and Firefox.
+
+The conversion (N3), tested only on this machine in headless Chromium and Node: a real laptop's Chrome or Edge (the
+memory of several encoders at about 690 MB each, how many `deviceMemory` allows, a tab kept in the background), a real
+25,000-picture folder end to end (its time, its uploads, a dropped folder of 25,000 files read through the browser's
+entries), real JPEG, WebP and HEIC pictures (HEIC is counted as unreadable where the browser cannot decode it), large
+EXIF-turned photographs, a ZIP over 4 GB (only ZIP64's fields and the count past 65,535 are tested), the ZIP download of a
+large set (every file a Blob the browser keeps), an upload to R2 (the test relay's store is never touched by tests), a
+set converted again while a headset shows it (its pages are replaced before its pack, so it may read a new page against
+the old pack until the pack comes), and the meme set on the headset (`bench/plans/memes.json`).

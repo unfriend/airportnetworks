@@ -33,6 +33,7 @@
 // --only 'studio screens': video and audio players with a playlist (WebM clips made with ffmpeg), v143;
 // --only 'studio links': link cards and the shell's link gate (HOST.link): the address rule, a page's click, a pretend headset's two presses, the kept place, v297;
 // --only 'studio datanet': data networks (kind w, slice N2): the test scene's pack and tables, pointing, selecting, the card, its picture and link, the room's wr.<id>, a pretend headset's hands)
+// --only 'studio dnetconv': a dataset converted in the Upload pane (slice N3): its row, Cancel, uploaded into data/<name>/ with a relay of its own, placed and picked, again replaced; a ZIP download without a relay
 // A step that throws fails with its message and the run goes on (v218); --only that matches no block or step fails.
 // --skip-missing: what this machine lacks (ffmpeg for the studio's screens, a shell without HOST.collab.trkIn) is skipped
 // and stays green; without it, a missing one fails (v218).
@@ -14556,6 +14557,164 @@ if (runs('studio datanet')) {
   });
   bad(herr, 'headset page');
   await hctx.close();
+}
+// The laptop's conversion in the studio's Upload pane (slice N3, e7b_upload.js's Data network rows, engine/netconv.js;
+// docs/agents/studio.md "The upload page", tools/nets/SPEC.md "The conversion (slice N3)"): a small generated dataset
+// (gen.mjs makeDataset: 300 nodes, no layout, 2 pictures missing, 1 file that is no picture, 3 links naming unknown ids)
+// given to the pane's folder chooser with a relay of the block's own (--scenes, a temporary folder; no R2): one row, Data
+// network memes, its counts and skips in words; Cancel stops it with nothing read; Convert and upload puts the set into
+// data/memes/ and its tables into originals/data/memes/ (replacing), the pack last; Place it puts the network in front and
+// a click on a node selects it; converting the same name again replaces its files under the same folder. Then a page
+// without a relay that takes uploads given a ZIP of the dataset: the same row from the ZIP, Convert offers a ZIP to
+// download holding the same files at the same paths, byte for byte
+if (runs('studio dnetconv')) {
+  const { spawn } = await import('node:child_process');
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
+  const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(import.meta.url)), '..');
+  const { makeDataset } = await import('./nets/gen.mjs'), { NETC } = await import('./nets/netc.mjs'), { NETK } = await import('./nets/netk.mjs');
+  const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-dnconv-')), DS = path.join(TMP, 'memes'), SC = path.join(TMP, 'scenes');
+  const DSET = makeDataset(DS, { n: 300, deg: 5, seed: 3, layout: false, missing: 2, broken: 1, badLinks: 3 });
+  fs.mkdirSync(path.join(SC, 'dn'), { recursive: true });
+  const bad = (list, who) => { if (list.length) errors.push(...list.map(b => 'studio dnetconv: ' + (who ? who + ': ' : '') + b)); };
+  const J = JSON.stringify;
+  // (the dataset's folder as a ZIP, written by the converter's own ZIP writer: stored entries)
+  const walk = (d, r = '') => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(path.join(d, e.name), r + e.name + '/') : [r + e.name])).sort();
+  const zipList = walk(DS).map(p => { const data = fs.readFileSync(path.join(DS, p)); return { path: 'memes/' + p, size: data.length, crc: NETC.crc32(data, 0), data }; });
+  const ZIP = path.join(TMP, 'memes.zip');
+  fs.writeFileSync(ZIP, Buffer.concat(NETC.zipParts(zipList).map(x => (typeof x === 'number' ? zipList[x].data : Buffer.from(x)))));
+  let RL = null;
+  for (let p = 8960; p < 8990 && !RL; p++) {
+    const R = { proc: null, port: 0, out: '' };
+    const ok = await new Promise(res => {
+      R.proc = spawn(process.execPath, ['relay/server.mjs', '--port', String(p), '--host', '127.0.0.1', '--static', '.', '--scenes', SC, '--quiet'],
+        { cwd: ROOT, env: { ...process.env, RELAY_ARGS: '', COLLAB_TOKEN: '', COLLAB_SCENES: '' } });
+      const t = setTimeout(() => res(false), 15000);
+      R.proc.stdout.on('data', d => { R.out += d; if (!R.port && /listening on http:\/\/[^:]+:\d+/.test(R.out)) { R.port = p; clearTimeout(t); res(true); } });
+      R.proc.stderr.on('data', d => { R.out += d; });
+      R.proc.on('exit', () => { clearTimeout(t); res(false); });
+    });
+    if (ok) RL = R; else if (R.proc.exitCode === null) R.proc.kill();
+  }
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); } catch (e) { /* storage blocked */ } });
+  const up = await ctx.newPage(), perr = [], sends = [];
+  up.on('pageerror', e => perr.push(e.stack || e.message));
+  up.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) perr.push(m.text()); });
+  up.on('request', r => { const m = /\/api\/scenes\/dn\/file\?path=([^&]+)(&replace=1)?/.exec(r.url()); if (m && r.method() === 'POST') sends.push({ path: decodeURIComponent(m[1]), replace: !!m[2] }); });
+  const ss = s => up.evaluate(s => HOST.cur.peek(s), s), until = (src, ms) => up.waitForFunction(src => HOST.cur.peek(src), src, { timeout: ms || 20000 }).then(() => true, () => false);
+  const onDisk = rel => path.join(SC, 'dn', ...rel.split('/'));
+  const ROW = `UP.rows.find(r => r.kind === 'dnet')`;
+  const row = () => ss(`(() => { const r = ${ROW}; return r ? { state: r.state, msg: r.msg, title: r.title, words: dnRowPlan(r), notes: r.notes.slice(), out: r.out.slice(), folder: r.folder || '', placed: r.placed || '', dl: r.dl.map(d => d.name), ok: r.plan.ok, n: r.plan.n, m: r.plan.m, pics: r.plan.pictures, layout: r.plan.layout, failed: r.failed.length } : null; })()`);
+  const give = async (sel, files) => { await ss(`(APP.mode !== 'explore' && APP.enterExplore(), X.tab = 'upload', renderPanes(), 0)`); await up.setInputFiles(sel, files); return until(`!UP.planning && !!${ROW}`, 60000); };
+  const press = act => ss(`(renderPanes(), (b => b ? (b.click(), true) : false)(document.querySelector('#explore [data-act="${act}"]:not([disabled])')))`);
+  try {
+    await step('studio dnetconv: a dataset folder given to the Upload pane is one row (Data network memes: 300 nodes, its links and pictures; the pack laid out here, pages, a bundle, about so many MB, into data/memes/); its skips in words (3 links naming an unknown id, 2 pictures not found); Cancel stops it with nothing read', async () => {
+      const out = [];
+      if (!RL) { bad(['no relay of its own started']); return; }
+      await up.goto(`http://127.0.0.1:${RL.port}/index.html#studio&scene=dn&edit`);
+      await up.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'studio' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 60000 });
+      if (!await until(`STUDIO.ready() && STU.listing === 'ok' && upRelay() && canUpload()`, 120000)) { bad(['the scene did not load from the relay: ' + J(await ss('[SRC.kind, SRC.upload, SRC.state, STU.listing]').catch(e => e.message))]); return; }
+      if (!await give('#stuFolder', DS)) { bad(['no Data network row: ' + J(await ss('UP.rows.map(r => r.kind + " " + r.title)'))]); return; }
+      const r = await row(), kinds = await ss('UP.rows.map(r => r.kind)');
+      if (J(kinds) !== J(['dnet'])) out.push('the plan\'s rows: ' + J(kinds));
+      if (!r.ok || r.n !== 300 || r.pics !== 298 || r.layout !== 'seeded' || J(r.out) !== J(['data/memes'])) out.push('its plan: ' + J(r));
+      if (!/^Data network memes: 300 nodes, [\d,]+ links, 298 pictures\. Makes the pack \(net\.bin, laid out here.*\d+ picture pages? \(64-pixel thumbnails\), about 1 bundle of 512-pixel pictures, about [\d.]+ MB, into data\/memes\//.test(r.words)) out.push('its words: ' + r.words);
+      if (!r.notes.some(n => /^3 links naming an id the nodes lack: left out\./.test(n)) || !r.notes.some(n => /^2 pictures not found, their nodes drawn as discs: n\d{6} \(img\/n\d{6}\.png: not in the folder\)/.test(n))) out.push('its notes: ' + J(r.notes));
+      // (Cancel at its first pictures: nothing in data/memes/ read, since its pack never went)
+      sends.length = 0;
+      await press('up:run');
+      if (!await until(`(r => r && r.state === 'work' && /Reading its pictures/.test(r.msg))(${ROW})`, 60000)) out.push('it never read its pictures: ' + J(await row()));
+      if (!await press('up:dnstop')) out.push('no Cancel button while it converts');
+      if (!await until(`!UP.busy`, 60000)) out.push('Cancel did not end it');
+      const c = await row();
+      if (c.state !== 'failed' || !/^Cancelled/.test(c.msg)) out.push('cancelled: ' + J(c));
+      if (fs.existsSync(onDisk('data/memes/net.bin')) || sends.some(s => /net\.bin$/.test(s.path))) out.push('its pack was sent though cancelled');
+      bad(out);
+    });
+    await step('studio dnetconv: Convert and upload: every file into the scene (the pack, pages and bundle in data/memes/, the tables in originals/data/memes/, each replacing, the pack last); nodes.tsv given its seeded x, y, z; the pack reads back with 300 nodes; the 3 missing or unreadable pictures counted, named, not fatal; Place it puts the network 1.5 m in front and a click on a node selects it; again: the same folder, its files replaced', async () => {
+      const out = [];
+      sends.length = 0;
+      await press('up:run');
+      if (!await until(`!UP.busy && (r => r && r.state !== 'work')(${ROW})`, 180000)) { bad(['it never ended: ' + J(await row())]); return; }
+      const r = await row();
+      if (r.state !== 'done' || r.folder !== 'data/memes' || !/^Made data\/memes\/ \(\d+ pages?, 1 bundle, /.test(r.msg)) out.push('made: ' + J(r));
+      if (r.failed !== 1 || !r.notes.some(n => /^1 picture could not be read, its node drawn as discs: n\d{6} \(img\/n\d{6}\.png: /.test(n))) out.push('the unreadable picture: ' + J({ failed: r.failed, notes: r.notes }));
+      const paths = sends.map(s => s.path), want = ['originals/data/memes/nodes.tsv', 'originals/data/memes/edges.tsv', 'originals/data/memes/config.json', 'originals/data/memes/data_description.txt'];
+      if (J(paths.slice(0, 4)) !== J(want) || paths[paths.length - 1] !== 'data/memes/net.bin' || !paths.includes('data/memes/pages/page-00.bin') || !paths.includes('data/memes/big/big-00.bin') || sends.some(s => !s.replace)) out.push('what was sent, in order: ' + J(sends));
+      for (const p of paths) if (!fs.existsSync(onDisk(p))) out.push('not on the relay: ' + p);
+      if (fs.existsSync(onDisk('data/memes/net.bin'))) {
+        const P = NETK.load(fs.readFileSync(onDisk('data/memes/net.bin'))), head = fs.readFileSync(onDisk('originals/data/memes/nodes.tsv'), 'utf8').split('\n')[0].split('\t');
+        if (P.n !== 300 || !(P.m > 300) || !P.head.pics || !head.includes('x') || !head.includes('z')) out.push('the pack or nodes.tsv: ' + J({ n: P.n, m: P.m, pics: !!P.head.pics, head }));
+      }
+      // (placed: the Add list offers it, Place it puts it in front; editing off, a click on a node selects it)
+      await until(`dnFolders().some(f => f.path === 'data/memes')`, 20000);
+      const offered = await ss(`dnFolders().map(f => f.path)`);
+      if (J(offered) !== J(['data/memes'])) out.push('the Add list\'s data folders: ' + J(offered));
+      await press('up:dnplace');
+      if (!await until(`(r => r && !!r.placed)(${ROW}) && (s => s && s.state === 'ready')(STUDIO.dnet(${ROW}.placed))`, 60000)) { bad(out.concat('not placed and read: ' + J(await row()))); return; }
+      const id = (await row()).placed, s0 = await ss(`STUDIO.dnet(${J(id)})`);
+      if (s0.rec.src !== 'data/memes' || s0.n !== 300 || !s0.desc) out.push('placed: ' + J({ rec: s0.rec, n: s0.n, desc: s0.desc }));
+      // (the view kept where it was when it was placed: the network 1.5 m in front, facing it)
+      await ss(`(setEdit(false), 0)`);
+      await up.waitForTimeout(400);
+      const F = await ss(`(() => { GL.world.updateMatrixWorld(true); const it = STU.items.get(${J(id)}); for (let i = 0; i < it.dn.P.n; i += 3) { const a = dnetNodeOnPage(it.id, i); if (!a || a.x < 60 || a.y < 60 || a.x > innerWidth - 60 || a.y > innerHeight - 60) continue; const h = dnetHit(pointerRay(a.x, a.y)); if (h && h.part === 'node' && h.i === i) return { i, x: a.x, y: a.y }; } return null; })()`);
+      if (!F) out.push('no node to click on the page: ' + J(await ss(`STUDIO.dnet(${J(id)}).rec`)));
+      else {
+        await up.mouse.click(F.x, F.y);
+        await until(`(s => s && s.sel && s.sel.n.length === 1)(STUDIO.dnet(${J(id)}))`, 10000);
+        const s1 = await ss(`STUDIO.dnet(${J(id)})`);
+        if (!s1.sel || J(s1.sel.n) !== J([F.i]) || !s1.card) out.push('a click on a node: ' + J({ sel: s1.sel, card: s1.card, i: F.i }));
+      }
+      // (converted again, Replace off: the same folder, its files replaced, never numbered)
+      await ss(`(setEdit(true), 0)`);
+      sends.length = 0;
+      await ss(`(UP.replace = false, upClear(), 0)`);
+      if (!await give('#stuFolder', DS)) out.push('no row the second time');
+      else {
+        const r2 = await row();
+        if (J(r2.out) !== J(['data/memes'])) out.push('the second time it goes to ' + J(r2.out));
+        await press('up:run');
+        if (!await until(`!UP.busy && (r => r && r.state !== 'work')(${ROW})`, 180000) || (await row()).state !== 'done') out.push('the second conversion: ' + J(await row()));
+        if (sends.some(s => !s.replace || / 2(\.|\/)/.test(s.path)) || sends[sends.length - 1]?.path !== 'data/memes/net.bin') out.push('the second time sent: ' + J(sends.slice(-6)));
+        const files = walk(path.join(SC, 'dn')).filter(p => /^(data|originals)\//.test(p));
+        if (files.some(p => / 2[./]/.test(p))) out.push('numbered copies: ' + J(files));
+      }
+      bad(out);
+    });
+    await step('studio dnetconv: a page without a relay that takes uploads given a ZIP of the dataset: the same row from the ZIP; Convert offers memes.zip, holding the same files at the same paths as the relay got, byte for byte', async () => {
+      const out = [];
+      const zp = await ctx.newPage();
+      zp.on('pageerror', e => perr.push(e.stack || e.message));
+      zp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) perr.push(m.text()); });
+      const zs = s => zp.evaluate(s => HOST.cur.peek(s), s), zuntil = (src, ms) => zp.waitForFunction(src => HOST.cur.peek(src), src, { timeout: ms || 20000 }).then(() => true, () => false);
+      await zp.goto(base + 'index.html#studio&scenes=tools/studio/test/scenes&scene=test');
+      await zp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'studio' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 60000 });
+      await zuntil('STUDIO.ready()', 120000);
+      await zs(`(APP.mode !== 'explore' && APP.enterExplore(), X.tab = 'upload', renderPanes(), 0)`);
+      await zp.setInputFiles('#stuFiles', ZIP);
+      if (!await zuntil(`!UP.planning && !!${ROW}`, 60000)) { bad(['no Data network row from the ZIP: ' + J(await zs('UP.rows.map(r => r.kind + " " + r.title)'))]); await zp.close(); return; }
+      const r0 = await zs(`(r => ({ ok: r.plan.ok, n: r.plan.n, pics: r.plan.pictures, out: r.out, kinds: UP.rows.map(x => x.kind), relay: upRelay() }))(${ROW})`);
+      if (!r0.ok || r0.n !== 300 || r0.pics !== 298 || J(r0.kinds) !== J(['dnet']) || r0.relay) out.push('from the ZIP: ' + J(r0));
+      await zs(`(renderPanes(), document.querySelector('#explore [data-act="up:run"]').click(), 0)`);
+      if (!await zuntil(`!UP.busy && (r => r && r.state !== 'work')(${ROW})`, 180000)) { bad(out.concat('it never ended')); await zp.close(); return; }
+      const z = await zs(`(r => ({ state: r.state, msg: r.msg, dl: r.dl.slice() }))(${ROW})`);
+      if (z.state !== 'done' || J(z.dl.map(d => d.name)) !== J(['memes.zip'])) out.push('converted: ' + J(z));
+      else {
+        const b64 = await zp.evaluate(async u => { const b = new Uint8Array(await (await fetch(u)).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(s); }, z.dl[0].url);
+        const buf = Buffer.from(b64, 'base64'), S = await NETC.zipSource('z', async (o, l) => new Uint8Array(buf.buffer, buf.byteOffset + o, Math.min(l, buf.length - o)), buf.length).open();
+        const relay = walk(path.join(SC, 'dn')).filter(p => /^(data|originals)\//.test(p));
+        // (the relay keeps pages past a second set's counts; this set made the same counts, so the lists are the same)
+        if (J([...S.list].sort()) !== J(relay)) out.push('the ZIP holds ' + J(S.list) + ', the relay ' + J(relay));
+        for (const p of S.list) if (relay.includes(p) && !Buffer.from(await S.bytes(p)).equals(fs.readFileSync(onDisk(p)))) out.push('other bytes in the ZIP: ' + p);
+      }
+      await zp.close();
+      bad(out);
+    });
+  } finally {
+    bad(perr, 'the page');
+    await ctx.close();
+    if (RL && RL.proc.exitCode === null) RL.proc.kill();
+  }
 }
 // The example scenes that ship with the app (v137, e7g_examples.js; tools/studio/SPEC.md, "Example scenes"): the test
 // example (tools/studio/test/examples/tiny, &examples= pointing there) listed on the Scene pane, opened read only and back;

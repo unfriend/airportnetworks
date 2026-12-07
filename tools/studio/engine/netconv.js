@@ -15,6 +15,7 @@
 //                            cell, the nodes and cells of each page
 //   bundler(n, o)            the 512-pixel pictures laid into bundles as they come (NETK.bundles's rule, any order)
 //   zipIndex(read, size), zipSource(name, read, size, o)   a ZIP read a part at a time (its central directory, then an entry)
+//   crc32(bytes, c), zipParts(list)   a ZIP written (stored entries, ZIP64 where needed): the Upload pane's download
 //   sourceOf(list) / src     a dataset's files: { name, list, size(p), bytes(p), text(p), blob(p) }; rootOf(paths)
 //   inspect(src, o)          the plan: counts, what it makes, what it skips, whether it can (the Upload pane's row)
 //   convert(src, o, io)      the conversion, given its engines (io: layout, picture, encode, put, progress, stop)
@@ -403,6 +404,57 @@ function makeNETC(NETK, hooks) {
     S.text = async p => new TextDecoder().decode(await S.bytes(p));
     return S;
   }
+  // ---- a ZIP written (the Upload pane's download when no relay takes uploads: the set's files as the scene would hold
+  // them). Stored entries only (the pages and bundles are compressed already), ZIP64 where a size, an offset or the count
+  // passes what 32 (16) bits hold. crc32(bytes, c) -> the running CRC (start with 0, feed the parts in turn); zipParts(
+  // [{ path, size, crc }]) -> the ZIP's parts in order: Uint8Arrays (headers, the directory) and, for each entry, its index
+  // in the list (where its bytes go: the page makes a Blob of them, so nothing is copied)
+  let CRC_T = null;
+  function crc32(b, c) {
+    if (!CRC_T) { CRC_T = new Uint32Array(256); for (let n = 0; n < 256; n++) { let x = n; for (let k = 0; k < 8; k++) x = x & 1 ? 0xedb88320 ^ (x >>> 1) : x >>> 1; CRC_T[n] = x >>> 0; } }
+    b = u8(b);
+    let x = (c ^ 0xffffffff) >>> 0;
+    for (let i = 0; i < b.length; i++) x = CRC_T[(x ^ b[i]) & 255] ^ (x >>> 8);
+    return (x ^ 0xffffffff) >>> 0;
+  }
+  function zipParts(list) {
+    const enc = new TextEncoder(), out = [], cd = [], BIG = 0xffffffff, B64 = v => BigInt(Math.round(v));
+    let off = 0;
+    list.forEach((e, k) => {
+      const name = enc.encode(e.path), size = e.size, big = size >= BIG, far = off >= BIG;
+      // (the local header: ZIP64's extra field with both sizes where the file passes 4 GB)
+      const L = new Uint8Array(30 + name.length + (big ? 20 : 0)), lv = new DataView(L.buffer);
+      lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, big ? 45 : 20, true); lv.setUint16(6, 0x800, true); lv.setUint16(8, 0, true);
+      lv.setUint16(10, 0, true); lv.setUint16(12, 0x21, true);   // (no time: 1980-01-01, the same ZIP every time)
+      lv.setUint32(14, e.crc >>> 0, true); lv.setUint32(18, big ? BIG : size, true); lv.setUint32(22, big ? BIG : size, true);
+      lv.setUint16(26, name.length, true); lv.setUint16(28, big ? 20 : 0, true); L.set(name, 30);
+      if (big) { lv.setUint16(30 + name.length, 1, true); lv.setUint16(32 + name.length, 16, true); lv.setBigUint64(34 + name.length, B64(size), true); lv.setBigUint64(42 + name.length, B64(size), true); }
+      out.push(L, k);
+      // (its directory entry: ZIP64's field holds, in order, the sizes and the offset that do not fit)
+      const xl = (big ? 16 : 0) + (far ? 8 : 0), C = new Uint8Array(46 + name.length + (xl ? 4 + xl : 0)), cv = new DataView(C.buffer);
+      cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 45, true); cv.setUint16(6, big || far ? 45 : 20, true); cv.setUint16(8, 0x800, true); cv.setUint16(10, 0, true);
+      cv.setUint16(12, 0, true); cv.setUint16(14, 0x21, true); cv.setUint32(16, e.crc >>> 0, true); cv.setUint32(20, big ? BIG : size, true); cv.setUint32(24, big ? BIG : size, true);
+      cv.setUint16(28, name.length, true); cv.setUint16(30, xl ? 4 + xl : 0, true); cv.setUint32(42, far ? BIG : off, true); C.set(name, 46);
+      if (xl) { let q = 46 + name.length; cv.setUint16(q, 1, true); cv.setUint16(q + 2, xl, true); q += 4; if (big) { cv.setBigUint64(q, B64(size), true); cv.setBigUint64(q + 8, B64(size), true); q += 16; } if (far) cv.setBigUint64(q, B64(off), true); }
+      cd.push(C);
+      off += L.length + size;
+    });
+    const cdo = off, cdl = cd.reduce((s, c) => s + c.length, 0), n = list.length, z64 = n >= 0xffff || cdo >= BIG || cdl >= BIG;
+    out.push(...cd);
+    if (z64) {
+      // (ZIP64's end of the directory and its locator)
+      const Z = new Uint8Array(76), zv = new DataView(Z.buffer);
+      zv.setUint32(0, 0x06064b50, true); zv.setBigUint64(4, 44n, true); zv.setUint16(12, 45, true); zv.setUint16(14, 45, true);
+      zv.setBigUint64(24, B64(n), true); zv.setBigUint64(32, B64(n), true); zv.setBigUint64(40, B64(cdl), true); zv.setBigUint64(48, B64(cdo), true);
+      zv.setUint32(56, 0x07064b50, true); zv.setBigUint64(64, B64(cdo + cdl), true); zv.setUint32(72, 1, true);
+      out.push(Z);
+    }
+    const E = new Uint8Array(22), ev = new DataView(E.buffer);
+    ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, z64 ? 0xffff : n, true); ev.setUint16(10, z64 ? 0xffff : n, true);
+    ev.setUint32(12, z64 ? BIG : cdl, true); ev.setUint32(16, z64 ? BIG : cdo, true);
+    out.push(E);
+    return out;
+  }
   // a dataset's folder in a list of paths: the shallowest nodes.tsv's (no __MACOSX/, no dot files) -> its folder ('' or
   // 'dir/'), or null
   const hidden = p => /(^|\/)(__MACOSX|\.)/.test(p);
@@ -790,5 +842,5 @@ onmessage = e => {
   function stop() { for (const P of [...ALL]) P.close('stopped'); }
 
   return { LAYOUT_MAX, BIG_PX, BIG_Q, BIG_TYPE, BG, ENC, ENC_MAX, PIC_MAX, NONE, TABLES, etc1s, blank, place, pageLists, bundler, layout, layoutKit, addLayout, firstRows,
-    zipIndex, zipSource, rootOf, clean, picKey, inspect, convert, can, wpool, sourceOf, inspectDataset, convertDataset, stop, encoders, pickers, SRC: { pic: PIC_SRC, enc: ENC_SRC, lay: LAY_SRC } };
+    zipIndex, zipSource, crc32, zipParts, rootOf, clean, picKey, inspect, convert, can, wpool, sourceOf, inspectDataset, convertDataset, stop, encoders, pickers, SRC: { pic: PIC_SRC, enc: ENC_SRC, lay: LAY_SRC } };
 }

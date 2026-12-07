@@ -162,7 +162,9 @@ function dnFolders() {
     if (m[2] === 'net.bin') e.pack = true; else if (m[2] === 'nodes.tsv') e.nodes = true; else e.edges = true;
     seen.set(m[1], e);
   }
-  DN.folders = [...seen.values()].filter(e => e.pack || (e.nodes && e.edges)).sort((a, b) => (a.path < b.path ? -1 : 1));
+  // (a converted set's tables, kept under originals/ as the relay takes them: originals/data/<name>/ for data/<name>/,
+  // slice N3, e7b_upload.js; its pack's own, never a network of their own, also while its pack is not up yet)
+  DN.folders = [...seen.values()].filter(e => (e.pack || (e.nodes && e.edges)) && !/^originals\/data\//.test(e.path)).sort((a, b) => (a.path < b.path ? -1 : 1));
   // (its size: everything in the folder, its pictures' pages and bundles too)
   for (const e of DN.folders) for (const f of STU.files) if (f.path.startsWith(e.path + '/')) e.bytes += +f.bytes || 0;
   DN.fRev = STU.files;
@@ -190,7 +192,9 @@ function dnLoad(it) {
     const g = D.gen, still = () => it.dn === D && D.gen === g && STU.items.get(it.id) === it;
     const fail = e => { if (still()) { D.state = 'failed'; D.why = String((e && e.message) || e); dirty(); } };
     const F = r.src;
-    if (STU.fileMap.has(F + '/data_description.txt')) dnGet(F + '/data_description.txt').then(x => x.text()).then(t => { if (still()) { D.desc = words(t, 600); dirty(); } }, () => {});
+    // (its description beside it, else beside its tables under originals/: a set converted in the Upload pane)
+    const dd = [F + '/data_description.txt', 'originals/' + F + '/data_description.txt'].find(p => STU.fileMap.has(p));
+    if (dd) dnGet(dd).then(x => x.text()).then(t => { if (still()) { D.desc = words(t, 600); dirty(); } }, () => {});
     if (S.kind === 'none') { D.state = 'none'; D.why = `No network in ${F}: it needs net.bin, or nodes.tsv and edges.tsv.`; return; }
     if (S.kind === 'pack') { dnGet(F + '/net.bin').then(x => x.arrayBuffer()).then(b => { if (still()) { D.buf = b; D.state = 'verify'; } }, fail); return; }
     // (the tables: at most 32 MB, packed here for at most 20,000 nodes with coordinates; else Convert on a laptop)
@@ -629,7 +633,7 @@ function addDnet(src) {
 function dnAddBlocks(B, full) {
   const fs = dnFolders();
   B.push({ label: `Data networks (${fs.length})`, list: fs.map(f => ({ id: 'dnadd:' + f.path, label: f.path, sub: (f.pack ? 'a pack' : 'tables') + ' · ' + mb(f.bytes), act: 'dnetAdd', v: f.path, dis: full('w') })) }, { p: DN_ADD, c: 'faint' });
-  if (!fs.length) B.push({ p: 'No data folder in the scene: a folder holding net.bin (tools/nets/pack.mjs on a laptop), or nodes.tsv and edges.tsv (as uploaded: under originals/).', c: 'faint' });
+  if (!fs.length) B.push({ p: 'No data folder in the scene: drop a dataset (a wwiznet folder or a ZIP of one) on the Upload pane of a laptop\'s page to convert it into data/<its name>/; or a folder holding net.bin (tools/nets/convert.mjs or pack.mjs), or nodes.tsv and edges.tsv (as uploaded: under originals/).', c: 'faint' });
 }
 
 // ------------------------------------------------------------------ edits (the card) --

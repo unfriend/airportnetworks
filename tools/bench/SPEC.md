@@ -606,7 +606,9 @@ trigger at 1 s; the selection, its lit links and card checked), measured and pic
 one chapter is its intro, then the scene; soft) and the probe again. The probe evaluates only its own fixed expressions
 (the first data network of the scene, `DN.list[0]`) and never presses the card's link. The 30,000- and 100,000-node sets
 (`tools/nets/gen.mjs`, outside the repository) go to the relay the same way as scenes of their own, and the plan is run
-with its scene's name changed (`docs/agents/studio.md`, "Data networks", "On the headset").
+with its scene's name changed (`docs/agents/studio.md`, "Data networks", "On the headset"). `bench/plans/memes.json` (slice N3, written, not
+run) is the same plan for the owner's meme set (about 25,000 nodes with pictures), converted on a laptop in the studio's
+Upload pane into the relay's scene `memes` and placed and saved there; its loading may wait up to 300 s.
 
 ## 11. Tests (builder ONE)
 
