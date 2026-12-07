@@ -51,7 +51,8 @@ export const GROUPS = {
   // @xr-home: cellstress, crowds, hello), 113 parts; tools/engine/defaults/e5_xr.js
   xr: { area: 'e5_xr', text: ['//#use @xr-core', XR_HOME_COMMENT, '//#use @xr-home'].join('\n') },
   // e5_xr: @xr with xrOn after xrZoom (what a story hears of the headset: xrOn('enter' | 'end' | 'reset', fn)), 114 parts:
-  // the list airports, proteins and spatial share, wrapped otherwise there and with their own code between its lines
+  // airports takes it (step 18, its own lines after it); proteins and spatial hold the same list, wrapped otherwise there
+  // and with their own code between its lines
   'xr-on': { area: 'e5_xr', text: [XR_CORE.replace(' xrZoom ', ' xrZoom xrOn '), XR_HOME_COMMENT, '//#use @xr-home'].join('\n') },
   // e6_panels: a headset panel's drawing, painting and fades, and the main panel's signature, 21 parts
   panel: { area: 'e6_panels', text: [
