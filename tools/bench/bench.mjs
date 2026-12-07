@@ -657,6 +657,8 @@ if (cmd === 'status') {
   try { plan = JSON.parse(readFileSync(f, 'utf8')); } catch (e) { die(f + ' is not JSON: ' + e.message); }
   const page = plan.page;
   delete plan.page;
+  // (the relay takes a label of at most 80 characters: a longer one of a plan sent as one job was refused, drawlab 7 December 2026)
+  if (typeof plan.label === 'string' && plan.label.length > 80) plan.label = plan.label.slice(0, 79) + '\u2026';
   scriptSteps(plan.steps, dirname(resolve(f)));
   scriptSteps(page, dirname(resolve(f)));
   if (O.hs) plan.hs = O.hs;

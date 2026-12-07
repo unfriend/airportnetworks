@@ -139,7 +139,7 @@ ctl('way', 'ico80'); wait(1);
 ladder('balls', 'ico80', { rungs: L.balls.filter(n => n * 80 > 8e6) });
 ctl('n', 0);
 
-const plan = { v: 1, label: 'drawlab: each kind of drawing at rising counts (balls, molecules, labels, meshes, lines, points, picture points), by hand only',
+const plan = { v: 1, label: 'drawlab: every kind of drawing at rising counts, by hand only',  // the relay takes at most 80 characters
   need: 'xr', limit: 1800, ttl: 3600, adb: true, with: { occl: 'off', auto: false, hz: 120, fps: false, fov: 'story' }, steps: S };
 const js = v => JSON.stringify(v).replace(/,"/g, ', "').replace(/":/g, '": ');
 const out = '{ "v": 1,\n' + Object.entries(plan).filter(([k]) => k !== 'v' && k !== 'steps').map(([k, v]) => ` ${JSON.stringify(k)}: ${js(v)}`).join(',\n')

@@ -1,5 +1,5 @@
 { "v": 1,
- "label": "drawlab: each kind of drawing at rising counts (balls, molecules, labels, meshes, lines, points, picture points), by hand only",
+ "label": "drawlab: every kind of drawing at rising counts, by hand only",
  "need": "xr",
  "limit": 1800,
  "ttl": 3600,
