@@ -1,8 +1,9 @@
 // What tools/bench/bench.mjs and its commands in this folder share (tools/bench/SPEC.md 8, 21): the relay's address and
 // password, a call to it, small formatting. Node 22, no packages. NOTES_TOKEN is never printed, written or put in an address.
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MAIN_HOSTS } from '../../../relay/bench.mjs';
+import { MAIN_HOSTS, MAX_STEPS, MAX_PICS, MAX_JOB, parseJob } from '../../../relay/bench.mjs';
 
 export const RELAY = (process.env.NOTES_RELAY || 'https://stories.lab.lbi-netmed.com').replace(/\/+$/, '');
 export const TOKEN = process.env.NOTES_TOKEN || '';
@@ -32,30 +33,82 @@ export async function call(path, body, o = {}) {
 }
 
 // ---- a plan cut into jobs (SPEC 8, 32.5)
-// a plan's steps cut into jobs of at most PICS pictures each, only before an open step (a story's steps stay together)
-export const PICS = 20;
-export function splitPics(steps) {
+// The relay's own limits and check (relay/bench.mjs: no folders, no timers on import): a job holds at most STEPS steps (the
+// relay refuses more) and PICS pictures (the page fails the next), and its body is at most MAX_JOB bytes
+export const PICS = MAX_PICS, STEPS = MAX_STEPS;
+const isPic = s => s && s.cmd === 'pic';
+// a plan's steps cut into jobs of at most PICS pictures and STEPS steps each, only before an open step (a story's steps stay
+// together, and each part starts where it can stand by itself); at: the first step's place in the whole plan (for the words).
+// A stretch between two opens of more than STEPS steps: { error } naming it (one of more than PICS pictures still goes as a
+// part of its own, as before: the page fails its 21st picture). [steps, ...] or { error }
+export function splitPics(steps, at = 0) {
   const groups = [];
-  for (const s of steps) { if (!groups.length || (s && s.cmd === 'open')) groups.push([]); groups[groups.length - 1].push(s); }
-  const pics = g => g.filter(s => s && s.cmd === 'pic').length, parts = [];
-  for (const g of groups) { const last = parts[parts.length - 1]; if (last && pics(last) + pics(g) <= PICS) last.push(...g); else parts.push(g.slice()); }
+  steps.forEach((s, i) => { if (!groups.length || (s && s.cmd === 'open')) groups.push({ i: at + i, steps: [] }); groups[groups.length - 1].steps.push(s); });
+  const pics = g => g.filter(isPic).length, parts = [];
+  for (const { i, steps: g } of groups) {
+    const what = `steps ${i + 1} to ${i + g.length} of the plan (${g[0] && g[0].cmd === 'open' ? 'from its open of ' + (g[0].story || g[0].scene) : 'from its start'}, no open between)`;
+    if (g.length > STEPS) return { error: `${what} are ${g.length} steps: a job takes at most ${STEPS}, and a plan is cut only before an open step (put one in)` };
+    const last = parts[parts.length - 1];
+    if (last && pics(last) + pics(g) <= PICS && last.length + g.length <= STEPS) last.push(...g); else parts.push(g.slice());
+  }
   return parts.length ? parts : [steps];
 }
 // (SPEC 32.5) a reload ends a page job, so a plan is cut after each reload that is not its last step; the part after one is
 // held (after: true): sent only once the job before it is done and its headset, reloaded, asks again (bench.mjs run). A plan
-// with room or peer steps is cut nowhere else (a bench room lives through its job: more than PICS pictures in one part is an
-// error); any other part is then cut by its pictures as before. [{ steps, after }], or { error }
+// with room or peer steps is cut nowhere else (a bench room lives through its job: more than PICS pictures or STEPS steps in
+// one part is an error); any other part is then cut by its pictures and steps as before. [{ steps, after }], or { error }
 export function cutPlan(steps) {
-  const segs = [[]];
-  steps.forEach((s, i) => { segs[segs.length - 1].push(s); if (s && s.cmd === 'reload' && i < steps.length - 1) segs.push([]); });
+  const segs = [[]], at = [0];
+  steps.forEach((s, i) => { segs[segs.length - 1].push(s); if (s && s.cmd === 'reload' && i < steps.length - 1) { segs.push([]); at.push(i + 1); } });
   const rooms = steps.some(s => s && (s.cmd === 'room' || s.cmd === 'peer'));
-  const pics = g => g.filter(s => s && s.cmd === 'pic').length;
+  const pics = g => g.filter(isPic).length;
   if (rooms) {
-    const big = segs.findIndex(g => pics(g) > PICS);
+    const big = segs.findIndex(g => pics(g) > PICS), long = segs.findIndex(g => g.length > STEPS);
     if (big >= 0) return { error: `part ${big + 1} of the plan holds ${pics(segs[big])} pictures: a plan with room or peer steps is cut only after a reload, at most ${PICS} pictures a part` };
+    if (long >= 0) return { error: `part ${long + 1} of the plan (steps ${at[long] + 1} to ${at[long] + segs[long].length}) holds ${segs[long].length} steps: a plan with room or peer steps is cut only after a reload, at most ${STEPS} steps a part` };
     return segs.map((g, k) => ({ steps: g, after: k > 0 }));
   }
-  return segs.flatMap((g, k) => splitPics(g).map((p, j) => ({ steps: p, after: k > 0 && j === 0 })));
+  const out = [];
+  for (const [k, g] of segs.entries()) {
+    const ps = splitPics(g, at[k]);
+    if (ps.error) return ps;
+    ps.forEach((p, j) => out.push({ steps: p, after: k > 0 && j === 0 }));
+  }
+  return out;
+}
+// a plan's script steps that name a file beside it (or absolute) given its code instead (SPEC 8)
+export function scriptSteps(steps, dir) {
+  for (const st of steps || []) {
+    if (!st || st.cmd !== 'script' || st.file === undefined) continue;
+    const f = resolve(dir, String(st.file));
+    if (!existsSync(f)) die('No such script file: ' + f);
+    if (st.code !== undefined) die('A script step has a file or code, not both: ' + st.file);
+    st.code = readFileSync(f, 'utf8');
+    delete st.file;
+  }
+}
+// the job bodies bench.mjs run posts for a plan, in order: its page part first (page: true), then each part of its cut
+// (labelled "(k of n)" when there are several; after: held, SPEC 32.5). The plan as run has made it (its label at most 80
+// characters, its script files read in, hs, view, expect); page: its page steps, never a field of a job. { jobs } or { error }
+export function planJobs(plan, page = plan.page) {
+  const p = Object.assign({}, plan);
+  delete p.page;
+  // (the relay takes a label of at most 80 characters: a longer one of a plan sent as one job was refused, drawlab 7 December 2026)
+  if (typeof p.label === 'string' && p.label.length > 80) p.label = p.label.slice(0, 79) + '…';
+  const cut = cutPlan(p.steps || []);
+  if (cut.error) return { error: cut.error };
+  const jobs = [];
+  if (Array.isArray(page) && page.length) jobs.push({ body: Object.assign({}, p, { label: (p.label || 'plan').slice(0, 68) + ' (page part)', need: 'page', steps: page }), after: false, page: true, name: 'the page part' });
+  cut.forEach((c, k) => jobs.push({ body: Object.assign({}, p, cut.length > 1 ? { label: (p.label || 'plan').slice(0, 64) + ` (${k + 1} of ${cut.length})` } : {}, { steps: c.steps }), after: c.after, page: false, name: cut.length > 1 ? `job ${k + 1} of ${cut.length}` : 'the job' }));
+  return { jobs };
+}
+// what the relay would answer a job's body: '' (taken) or its own words, from relay/bench.mjs's parseJob on the very JSON
+// call() sends, and the body's size (MAX_JOB). The relay's other refusals (a script step without --bench-scripts, a full
+// queue) depend on the relay and are not checked here
+export function refusal(job) {
+  const text = JSON.stringify(job), n = Buffer.byteLength(text);
+  if (n > MAX_JOB) return `a job is at most ${MAX_JOB >> 10} KB (this one is ${Math.ceil(n / 1024)} KB)`;
+  return parseJob(JSON.parse(text)).error || '';
 }
 
 // ---- small formatting

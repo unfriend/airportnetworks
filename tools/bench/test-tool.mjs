@@ -5,7 +5,8 @@
 // through a main-site address and when the copy's shell differs, --dry; a job without --hs refused while two bench pages
 // are listed (and an adb job while two helpers listen); send --trace (the trace job for the page job's measure step); ab --read (the verdict's order), budget --read --against --write
 // (a chapter list NOT COMPARABLE for the run's row), budget --stale, replay --read, checks (control characters stripped)
-// and show of a trace, a phone's rows and a recording, on records this test writes. Exits 1 on a failure.
+// and show of a trace, a phone's rows and a recording, on records this test writes; every shipped plan cut into jobs the
+// relay's parseJob takes, and a plan it would refuse stopped by run (--dry too) and send before anything is posted. Exits 1 on a failure.
 // The scratch folder is made under the system's temporary folder (TMPDIR) and removed at the end.
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -13,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { fingerprint, sleep, gpuOf, cutPlan } from './cmd/lib.mjs';
+import { fingerprint, sleep, gpuOf, cutPlan, planJobs, refusal, scriptSteps, STEPS } from './cmd/lib.mjs';
 import { lineId } from './cmd/checks.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.resolve(HERE, '..', '..'), TOOL = path.join(HERE, 'bench.mjs');
@@ -416,6 +417,45 @@ try {
     const F = await runOnce(false);
     const fc = await Promise.race([F.done, sleep(60000).then(() => 'timeout')]);
     ok(fc === 1 && /Job 2 of 2 was not sent: the job before it \(\S+\) ended failed/.test(F.err()) && (await queued()).length === 0, 'job 1 failed: job 2 not sent, said, exit 1 (' + fc + ' ' + F.err().slice(-200) + ')');
+  });
+  // ---- SPEC 8: a job holds at most 200 steps, cut only before an open; every job checked as the relay checks it (7 December 2026)
+  await step('plans the relay takes: every shipped plan cut into jobs its parseJob takes, a stretch over 200 steps refused, run --dry says the relay\'s words', async () => {
+    const dir = path.join(REPO, 'bench', 'plans');
+    for (const f of fs.readdirSync(dir).filter(n => n.endsWith('.json')).sort()) {
+      const plan = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+      scriptSteps(plan.steps, dir); scriptSteps(plan.page, dir);   // (as run reads a script step's file in)
+      const pj = planJobs(plan);
+      const no = pj.error ? [pj.error] : pj.jobs.map(j => refusal(j.body) && j.name + ': ' + refusal(j.body)).filter(Boolean);
+      ok(!no.length && pj.jobs.every(j => j.body.steps.length <= STEPS && j.body.steps.filter(x => x.cmd === 'pic').length <= 20), `bench/plans/${f}: every job taken (${no.join('; ').slice(0, 300)})`);
+    }
+    const M = n => Array.from({ length: n }, () => ({ cmd: 'measure', sec: 1 }));
+    const big = cutPlan([{ cmd: 'report' }, { cmd: 'open', story: 'hello' }, ...M(5), { cmd: 'open', story: 'flock' }, ...M(STEPS)]);
+    ok(big.error && /steps 8 to 208 of the plan \(from its open of flock/.test(big.error) && /at most 200/.test(big.error), 'a stretch between two opens over 200 steps: an error naming it (' + (big.error || JSON.stringify(big)).slice(0, 200) + ')');
+    const many = [{ cmd: 'report' }];
+    for (let g = 0; g < 60; g++) many.push({ cmd: 'open', story: 'hello' }, ...M(8), ...(g % 7 === 0 ? [{ cmd: 'pic' }] : []));
+    const cm = cutPlan(many);
+    ok(Array.isArray(cm) && cm.length >= 3 && cm.every(c => c.steps.length <= STEPS && !c.after) && cm.slice(1).every(c => c.steps[0].cmd === 'open') && cm.flatMap(c => c.steps).length === many.length, 'many small open-groups: every part at most 200 steps, each after the first begins with its open, none lost (' + JSON.stringify(Array.isArray(cm) ? cm.map(c => c.steps.length) : cm) + ')');
+    const rb = cutPlan([{ cmd: 'room', do: 'state' }, ...M(STEPS)]);
+    ok(rb.error && /at most 200 steps a part/.test(rb.error), 'a room plan with a part over 200 steps: an error, never cut elsewhere');
+    // (the drawlab plan: cut into jobs of at most 200 steps, each opening the lab, the measures and pictures as written)
+    const DL = JSON.parse(fs.readFileSync(path.join(dir, 'drawlab.json'), 'utf8')), dj = planJobs(DL).jobs || [];
+    ok(dj.length > 1 && dj.every(j => j.body.steps.some(x => x.cmd === 'open' && x.story === 'drawlab') && j.body.label.length <= 80) && dj.flatMap(j => j.body.steps).filter(x => x.cmd === 'measure').length === DL.steps.filter(x => x.cmd === 'measure').length, 'drawlab: ' + dj.length + ' jobs, each opens the lab, every measure kept');
+    // (run --dry of plans the relay would refuse: its own words, exit 1, nothing posted, not even without --dry)
+    const before = (await api('/api/bench/jobs?limit=1000')).j.jobs.length;
+    const bad = write('bad-plan.json', { v: 1, label: 'a plan the relay refuses', need: 'xr', steps: [{ cmd: 'open', story: 'hello' }, { cmd: 'measure', sec: 0 }] });
+    for (const args of [['run', bad, '--dry'], ['run', bad, '--no-wait']]) {
+      const r = tool(args);
+      ok(r.code === 1 && /The relay would refuse the job \(the plan as one job\): steps\[1\]\.sec: 1 to 600\. Nothing was posted\./.test(r.err), args.join(' ') + ': the relay\'s words (' + r.err.trim().slice(0, 200) + ')');
+    }
+    const long = write('long-plan.json', { v: 1, label: 'a plan with too long a stretch', need: 'xr', steps: [{ cmd: 'open', story: 'hello' }, ...M(STEPS + 1)] });
+    const lr = tool(['run', long, '--dry']);
+    ok(lr.code === 1 && /steps 1 to 202 of the plan \(from its open of hello, no open between\) are 202 steps: a job takes at most 200/.test(lr.err), 'run --dry: a stretch over 200 steps named (' + lr.err.trim().slice(0, 200) + ')');
+    const pg = write('page-plan.json', { v: 1, label: 'a page part the relay refuses', need: 'xr', page: [{ cmd: 'wait', sec: 999 }], steps: [{ cmd: 'open', story: 'hello' }, { cmd: 'measure', sec: 1 }] });
+    const pr = tool(['run', pg, '--dry']);
+    ok(pr.code === 1 && /The relay would refuse the page part: steps\[0\]\.sec: 0 to 600/.test(pr.err), 'run --dry: the page part checked too (' + pr.err.trim().slice(0, 200) + ')');
+    const sr = tool(['send', 'measure', 'sec=0', '--no-wait']);
+    ok(sr.code === 1 && /The relay would refuse the job: steps\[0\]\.sec: 1 to 600/.test(sr.err), 'send: refused before anything is asked (' + sr.err.trim().slice(0, 200) + ')');
+    ok((await api('/api/bench/jobs?limit=1000')).j.jobs.length === before, 'nothing was posted');
   });
   await step('the log never says the password or the overlay\'s token', async () => {
     ok(!relay.out.includes(PASS) && /overlay hello on [0-9a-f]{8} \(1 files/.test(relay.out) && /overlay hello cleared/.test(relay.out), 'the relay\'s log: the overlay\'s lines, no password');

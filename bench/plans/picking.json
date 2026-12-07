@@ -1,6 +1,6 @@
 {
  "v": 1,
- "label": "picking: cdk5 and the exposome, rays swept in explore mode (its first 10 s, then 20 s after 8 s more)",
+ "label": "picking: cdk5 and the exposome, rays swept in explore (10 s; 20 s, 8 s later)",
  "need": "xr",
  "limit": 900,
  "ttl": 1800,

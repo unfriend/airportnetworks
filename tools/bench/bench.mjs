@@ -12,7 +12,7 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync } from 'no
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
-import { RELAY, HERE, ROOT, die, sleep, call, cell, table, parseVal, clean, cutPlan, onMain } from './cmd/lib.mjs';
+import { RELAY, HERE, ROOT, die, sleep, call, cell, table, parseVal, clean, planJobs, refusal, scriptSteps, onMain } from './cmd/lib.mjs';
 import { abJob, abMd, recordOf } from './cmd/ab.mjs';
 import { budgetJob, budgetMd, budgetWrite, budgetStale, readBase, BASE } from './cmd/budget.mjs';
 import { replayJob, replayMd, noteOk } from './cmd/replay.mjs';
@@ -85,7 +85,7 @@ function withOf(need, steps) {
   const w = Object.assign({}, !asis && /^(xr|ar|vr)$/.test(n) ? FAIR : {}, given);
   return Object.keys(w).length ? w : undefined;
 }
-// (a plan's steps cut into jobs: cmd/lib.mjs's cutPlan and splitPics, SPEC 8 and 32.5)
+// (a plan's steps cut into jobs: cmd/lib.mjs's planJobs, cutPlan and splitPics, SPEC 8 and 32.5; each job checked by refusal)
 
 // ---- a job's record as Markdown
 const SEGCOLS = ['step', 'view', 'story', 's', 'frames', 'mean', 'p50', 'p95', 'p99', 'worst', 'missed', 'stall', 'calls', 'tris k', 'js', 'lines', 'pts', 'tex', 'geo', 'prog', 'heap', 'q', 'errs'];
@@ -262,6 +262,9 @@ function ambiguous(s, job) {
   return '';
 }
 async function postJob(job, o) {
+  // (the relay's own check, on the very body call() sends, before anything is asked or posted: cmd/lib.mjs refusal)
+  const no = refusal(job);
+  if (no) die('The relay would refuse the job: ' + no + '. Nothing was posted.');
   if ((job.steps || []).some(ROOMY) && onMain(RELAY)) die(NOMAIN);
   const s = await heads();
   if (job.to === 'adb') { if (!helping(s, '', job.kind === 'phone' ? 'phone' : '').length) die(NOHELPER + (job.kind === 'phone' ? ' (a phone\'s: adb.mjs --watch --phone)' : ''), 3); }
@@ -274,6 +277,8 @@ async function postJob(job, o) {
   if (a.status !== 201) die('The job was refused: ' + ((a.j && a.j.error) || a.status));
   return a.j.id;
 }
+// (every job of a command checked as the relay checks it, in --dry and before the first is posted: one refused posts none)
+function checkAll(jobs) { for (const [k, j] of jobs.entries()) { const e = refusal(j); if (e) die(`The relay would refuse ${jobs.length > 1 ? `job ${k + 1} of ${jobs.length} (${clean(j.label || '')})` : 'the job'}: ${e}. Nothing was posted.`); } }
 const hasScript = job => (job.steps || []).some(x => x && x.cmd === 'script');
 // (SPEC 32: room and peer steps, never through the main site or its relay, whatever the relay says)
 const ROOMY = x => x && (x.cmd === 'room' || x.cmd === 'peer');
@@ -301,16 +306,6 @@ async function heldBack(prevId, need, sec) {
   return { why: `${hs} had not reloaded and asked again, idle in ${need}, ${sec} s after the job before it (${prevId}) ended (last: ${last || 'nothing heard'})` };
 }
 // a plan's script step may name a file ("file": beside the plan, or absolute): read into its code here
-function scriptSteps(steps, dir) {
-  for (const st of steps || []) {
-    if (!st || st.cmd !== 'script' || st.file === undefined) continue;
-    const f = resolve(dir, String(st.file));
-    if (!existsSync(f)) die('No such script file: ' + f);
-    if (st.code !== undefined) die('A script step has a file or code, not both: ' + st.file);
-    st.code = readFileSync(f, 'utf8');
-    delete st.file;
-  }
-}
 // (v240) the package fingerprints a job expects the site to serve for the stories it opens: the local packages/index.json's
 // (this checkout's), so a job sent right after a push waits on the page for the deploy and never measures the old files;
 // --fp key=prefix[,key=prefix] adds or overrides; --any-fp sends none
@@ -436,6 +431,7 @@ async function wholeCmd() {
   const cap = O.cap !== undefined ? +O.cap : 1500;
   if (!(cap >= 10 && cap <= 2600)) die('Usage: --cap 10 to 2600 seconds');
   const jobs = wholeKeys(pos).map(k => wholeJob(k, cap));
+  checkAll(jobs);
   if (O.dry) { console.log(jobs.map(j => `${j.label}: ${j.steps.map(s => s.cmd).join(', ')}; cap ${cap} s, limit ${j.limit} s, need ${j.need}, borrows ${j.with ? Object.entries(j.with).map(([k, v]) => k + '=' + v).join(',') : 'nothing'}${j.expect ? ', expects ' + Object.entries(j.expect).map(([k, v]) => k + ' ' + String(v).slice(0, 8)).join(', ') : ''}`).join('\n')); return 0; }
   await sayOverlay();
   const ids = [];
@@ -657,8 +653,7 @@ if (cmd === 'status') {
   try { plan = JSON.parse(readFileSync(f, 'utf8')); } catch (e) { die(f + ' is not JSON: ' + e.message); }
   const page = plan.page;
   delete plan.page;
-  // (the relay takes a label of at most 80 characters: a longer one of a plan sent as one job was refused, drawlab 7 December 2026)
-  if (typeof plan.label === 'string' && plan.label.length > 80) plan.label = plan.label.slice(0, 79) + '\u2026';
+  // (a label over 80 characters, which the relay refuses, is cut by planJobs below: drawlab 7 December 2026)
   scriptSteps(plan.steps, dirname(resolve(f)));
   scriptSteps(page, dirname(resolve(f)));
   if (O.hs) plan.hs = O.hs;
@@ -668,29 +663,34 @@ if (cmd === 'status') {
   // (a job holds at most 20 pictures: a plan asking for more goes as several jobs, cut before an open step, in order)
   // (--trace: the wait put before the traced step, in the first job of the plan that has one: its page part first)
   if (O.trace) { if (Array.isArray(page) && page.some(TRACED)) page.splice(0, page.length, ...traceGate(page)); else if ((plan.steps || []).some(TRACED)) plan.steps = traceGate(plan.steps); }
-  // (SPEC 32.5: cut after a reload in the middle too, the part after it held; a plan with room steps only there)
-  const cut = cutPlan(plan.steps || []);
-  if (cut.error) die(cut.error);
-  const parts = cut.map(c => c.steps), held = cut.some(c => c.after);
+  // (SPEC 32.5: cut after a reload in the middle too, the part after it held; a plan with room steps only there; SPEC 8:
+  // at most 200 steps a job too, 7 December 2026)
+  const pj = planJobs(plan, page);
+  if (pj.error) die(pj.error);
+  const parts = pj.jobs.filter(j => !j.page), held = parts.some(j => j.after);
   if ((plan.steps || []).some(ROOMY) && onMain(RELAY)) die(NOMAIN);
+  // (every job checked as the relay checks it, on the very body postJob sends, before anything is posted and in --dry: the
+  // drawlab plan was refused twice after it had waited for the headset, 7 December 2026)
+  for (const j of pj.jobs) { const e = refusal(j.body); if (e) die(`The relay would refuse ${j.name}${pj.jobs.length > 1 ? '' : ' (the plan as one job)'}: ${e}. Nothing was posted.`); }
   // (every job of the plan, its page part too, carries the plan's "with")
   const wl = () => (plan.with && Object.keys(plan.with).length ? Object.entries(plan.with).map(([k, v]) => k + '=' + v).join(',') : 'nothing');
-  if (O.dry) { console.log((Array.isArray(page) && page.length ? `page part: ${page.length} steps, borrows ${wl()}\n` : '') + parts.map((p, k) => `job ${k + 1} of ${parts.length}: ${p.length} steps, ${p.filter(s => s && s.cmd === 'pic').length} pictures, view ${plan.view || 'fixed'}, borrows ${wl()}` + (held ? `\n  steps: ${p.map(s => s.cmd + (s.do ? ' ' + s.do : '')).join(', ')}` : '') + (cut[k].after ? `\n  held: sent once job ${k} is done and its headset, reloaded, asks again (its ttl from then)` : '')).join('\n')); process.exit(0); }
+  if (O.dry) { console.log((Array.isArray(page) && page.length ? `page part: ${page.length} steps, borrows ${wl()}\n` : '') + parts.map(({ body: { steps: p }, after }, k) => `job ${k + 1} of ${parts.length}: ${p.length} steps, ${p.filter(s => s && s.cmd === 'pic').length} pictures, view ${plan.view || 'fixed'}, borrows ${wl()}` + (held ? `\n  steps: ${p.map(s => s.cmd + (s.do ? ' ' + s.do : '')).join(', ')}` : '') + (after ? `\n  held: sent once job ${k} is done and its headset, reloaded, asks again (its ttl from then)` : '')).join('\n')); console.error('Every job passes the relay\'s own check (relay/bench.mjs parseJob).'); process.exit(0); }
   if (O.trace && O['no-wait']) die('Usage: --trace waits for the jobs (no --no-wait)');
   if (held && O['no-wait']) die('Usage: this plan is cut at a reload and waits for each job before it sends the next (no --no-wait)');
   await sayOverlay();
   const ids = [], stepsOf = {};
   let unsent = '';
-  if (Array.isArray(page) && page.length) { const id = await postJob(Object.assign({}, plan, { label: (plan.label || 'plan').slice(0, 68) + ' (page part)', need: 'page', steps: page }), O); ids.push(id); stepsOf[id] = page; }
+  const pg = pj.jobs.find(j => j.page);
+  if (pg) { const id = await postJob(pg.body, O); ids.push(id); stepsOf[id] = pg.body.steps; }
   for (let k = 0; k < parts.length; k++) {
-    const job = parts.length > 1 ? Object.assign({}, plan, { label: (plan.label || 'plan').slice(0, 64) + ` (${k + 1} of ${parts.length})`, steps: parts[k] }) : plan;
-    if (cut[k].after) {
+    const job = parts[k].body;
+    if (parts[k].after) {
       const back = await heldBack(ids[ids.length - 1], plan.need || 'xr', O.hold ? +O.hold : 300);
       if (!back.hs) { unsent = `Job ${k + 1} of ${parts.length} was not sent: ${back.why}.`; console.error(unsent); break; }
       job.hs = back.hs;   // (the same headset: the room it kept is on that one)
     }
     const id = await postJob(job, Object.assign({}, O, job.hs ? { hs: job.hs } : {}));
-    ids.push(id); stepsOf[id] = parts[k];
+    ids.push(id); stepsOf[id] = job.steps;
     if (held) console.error(`Job ${k + 1} of ${parts.length} queued: ${id}`);
   }
   console.error('Queued: ' + ids.join(', '));
@@ -719,6 +719,7 @@ if (cmd === 'status') {
   }
   const job = abJob(pos, O), steps = job.steps;
   pageJob(job, steps);
+  checkAll([job]);
   if (O.dry) { console.log(`${job.label}: ${steps.map(s => s.cmd).join(', ')}; limit ${job.limit} s, need ${job.need || 'xr'}, borrows ${job.with ? Object.entries(job.with).map(([k, v]) => k + '=' + v).join(',') : 'nothing'}${job.expect ? ', expects ' + Object.entries(job.expect).map(([k, v]) => k + ' ' + String(v).slice(0, 8)).join(', ') : ''}\n${JSON.stringify(steps[steps.length - 1])}`); process.exit(0); }
   await sayOverlay();
   const id = await postJob(job, O);
@@ -743,6 +744,7 @@ if (cmd === 'status') {
   }
   if (!pos.length) die(USAGE);
   const keys = wholeKeys(pos), jobs = keys.map(k => { const j = budgetJob(k, O); pageJob(j, j.steps); if (!j.view) j.view = 'fixed'; return j; });
+  checkAll(jobs);
   if (O.dry) { console.log(jobs.map(j => `${j.label}: ${j.steps.map(s => s.cmd).join(', ')}; limit ${j.limit} s, borrows ${j.with ? Object.entries(j.with).map(([k, v]) => k + '=' + v).join(',') : 'nothing'}${j.expect ? ', expects ' + Object.entries(j.expect).map(([k, v]) => k + ' ' + String(v).slice(0, 8)).join(', ') : ''}`).join('\n')); process.exit(0); }
   await sayOverlay();
   const ids = [];
