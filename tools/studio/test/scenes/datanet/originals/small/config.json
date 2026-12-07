@@ -9,7 +9,43 @@
       "nodeColorAttribute": "original",
       "nodeSizeAttribute": "score_n",
       "edgeOpacity": 0.06,
-      "edgeBlending": "additive"
+      "edgeBlending": "additive",
+      "edgeKindAttribute": "kind",
+      "edgeKindsOff": [
+        "looks"
+      ],
+      "layoutEdgeKinds": {
+        "ring": [
+          "series"
+        ]
+      },
+      "nodeKindAttribute": "group_c",
+      "hubKinds": [
+        "cluster 0",
+        "cluster 1"
+      ],
+      "layoutWithoutHubs": {
+        "default": {
+          "layout": "flat",
+          "without": [
+            "cluster 0",
+            "cluster 1"
+          ]
+        }
+      },
+      "nodeLayerAttribute": "set_c",
+      "layersOff": [
+        "extra"
+      ],
+      "layoutLabels": {
+        "ring": "round"
+      },
+      "timeAxes": {
+        "layout": "flat",
+        "x": "score_n",
+        "z": "group_c"
+      },
+      "colorLegend": "score_n"
     }
   }
 }
