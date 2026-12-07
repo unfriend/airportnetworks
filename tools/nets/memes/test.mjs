@@ -10,17 +10,19 @@
 // Part 2: today's markup (a page of December 2026 made here: single quotes, the details in the article's aside, the tags'
 // list with its references, the family's "N total", the trending box in a sidebar outside the article, /sensitive/memes/,
 // a title that starts with a number), Rickroll's page with single quotes read the same, a later page of an entry read in
-// place of the scrape's, the sets (set_c); with a folder of today's pages (the second argument) each read and checked against
-// the list, its sidebar never counted.
-// Nothing is written into the repository: a small embeddings file and a link go into a folder of the system's temporary
-// folder, and those two are taken away again at the end.
+// place of the scrape's, the sets (set_c), a picture no browser draws whole copied as its small one; the layouts' parts on
+// made-up nodes (the box scaled, the year's colour, the timeline, the extra set placed without moving the main set); with a
+// folder of today's pages (the second argument) each read and checked against the list, its sidebar never counted.
+// Nothing is written into the repository: a small embeddings file, a link and a folder of four made-up pictures go into a
+// folder of the system's temporary folder, and they are taken away again at the end.
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { NETC } from '../netc.mjs';
 import { NETK } from '../netk.mjs';
 import { parsePage, normLink } from './page.mjs';
-import { build, openSource, typeForms, picOf, insideRepo, writeOut, slugify, TAG_SEP } from './build.mjs';
+import { scaled, yearColour, timeline, fillBoth, SIZE } from './layouts.mjs';
+import { build, openSource, typeForms, picOf, insideRepo, writeOut, jpegTrouble, slugify, TAG_SEP } from './build.mjs';
 import { nearest, keyId, readEmbeddings } from './looks.mjs';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -229,6 +231,24 @@ if (linked) ok(insideRepo(path.join(fsLink, 'zz-out')), 'the --out guard: a fold
 let refused = '';
 try { await writeOut(path.join(REPO, 'zz-memes-out'), { nodes: '', edges: '', description: '', text: '', report: {}, entries: [] }); } catch (e) { refused = String(e.message); }
 ok(/lies inside the repository/.test(refused) && !fs.existsSync(path.join(REPO, 'zz-memes-out')), 'writeOut refuses a folder inside the repository and writes nothing', refused);
+// a JPEG no browser draws whole (part 2: two of the scrape's large pictures cut short, one of 11,123 x 6,257): the small
+// picture copied in its place, and said
+const jpg = (w, h, end) => Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc2, 0, 11, 8, h >> 8, h & 255, w >> 8, w & 255, 1, 1, 0x11, 0,
+  0xff, 0xda, 0, 8, 1, 1, 0, 0, 63, 0, 1, 2, 0xff, 0, 3, ...(end ? [0xff, 0xd9] : [])]);
+ok(jpegTrouble(jpg(600, 403, true)) === null && jpegTrouble(jpg(600, 403, false)) === 'cut short' && /11123 x 6257 pixels: over 50 megapixels/.test(jpegTrouble(jpg(11123, 6257, true)) || '') &&
+  jpegTrouble(Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0, 0])) === null && jpegTrouble(Uint8Array.from([...jpg(9, 9, true), 0, 0, 0])) === null,
+  'jpegTrouble: a whole JPEG none, one cut short, one over 50 megapixels, a PNG none, bytes after the end marker none');
+const outPics = path.join(scratch, 'out-pics'), src = b => ({ S: { bytes: async () => b }, p: 'x' });
+const small = Uint8Array.from([0xff, 0xd8, 7, 7, 0xff, 0xd9]), good = jpg(600, 403, true), cut = jpg(600, 403, false);
+const WP = await writeOut(outPics, { nodes: '', edges: '', description: '', text: 'the report\n', report: { pictures: {} }, entries: [
+  { kym: 1, name: 'Cut', image: 'img/1.jpg', pic: src(cut), picSmall: src(small) }, { kym: 2, name: 'Good', image: 'img/2.jpg', pic: src(good), picSmall: src(small) },
+  { kym: 3, name: 'Only', image: 'img/3.jpg', pic: src(cut), picSmall: null }, { kym: 4, name: 'Huge', image: 'img/4.jpg', pic: src(jpg(11123, 6257, true)), picSmall: src(small) }] }, { copy: true });
+const rd = f => [...fs.readFileSync(path.join(outPics, 'img', f))].join();
+ok(WP.copied === 4 && rd('1.jpg') === [...small].join() && rd('2.jpg') === [...good].join() && rd('3.jpg') === [...cut].join() && rd('4.jpg') === [...small].join() &&
+  WP.instead.map(x => x.kym + ':' + x.why).join() === '1:cut short,4:11123 x 6257 pixels: over 50 megapixels' &&
+  /the small one in place of the large for 2: 1 Cut \(cut short\); 4 Huge/.test(fs.readFileSync(path.join(outPics, 'report.txt'), 'utf8')) &&
+  JSON.parse(fs.readFileSync(path.join(outPics, 'report.json'), 'utf8')).pictures.smallInstead.length === 2,
+  'copying the pictures: the small one where the large one is cut short or too large (and only where there is a small one), said in the report', JSON.stringify(WP.instead));
 let readOne = 0, dropErr = '';
 try { await build({ dropTags: 'toString', pages: [{ name: 'p', list: ['1.html'], bytes: async () => { readOne++; return new Uint8Array(0); } }] }); } catch (e) { dropErr = String(e.message); }
 ok(/no rule toString/.test(dropErr) && readOne === 0, 'a wrong --drop-tags refused before any page is read', dropErr);
@@ -323,6 +343,31 @@ fs.writeFileSync(ef, 'key\ta\tb\n7\t1\t0\r\n8.jpg\t0.9\t0.1\nimg/13.jpg\t0\t1\ns
 const ER = readEmbeddings(ef);
 ok(ER.keys.join() === '7,8.jpg,img/13.jpg' && ER.dim === 2 && ER.bad.length === 1 && Math.abs(ER.v[2] - 0.9939) < 1e-3, 'the embeddings text read a line at a time: header skipped, CR LF read, a short row left out', JSON.stringify([ER.keys, ER.dim, ER.bad]));
 
+// ---- the layouts' parts (layouts.mjs) on made-up nodes
+console.log('the layouts');
+{
+  const P0 = Float64Array.from([0, 0, 0, 2, 1, 0.5, 1, 0.5, 0.25]), L0 = scaled(P0, 3), xs = [L0[0], L0[3]], ys = [L0[1], L0[4]];
+  ok(Math.abs(xs[0] + SIZE / 2) < 1e-4 && Math.abs(xs[1] - SIZE / 2) < 1e-4 && Math.abs(ys[0] + SIZE / 4) < 1e-4 && Math.abs(L0[6]) < 1e-4, 'scaled: centred, the box\'s longest side 40', JSON.stringify([...L0]));
+  ok(yearColour(1990) === '#313695' && yearColour(1503) === '#313695' && yearColour(2026) === '#a50026' && yearColour(0) === '#8c8c8c' && yearColour(2343) === '#8c8c8c' && yearColour(NaN) === '#8c8c8c',
+    'the year\'s colour: deep blue up to 1990, dark red now, grey for none or an impossible year');
+  // (nodes: 0 to 2 main entries of 2000 with KYM ids 5, 3, 9; 3 one of 1503; 4 one of year 0; 5 an extra entry of 2000 with id 4; 6 a
+  // hub without an id; 7 a main entry of 2010 whose origin is node 6)
+  const T = { n: 8, year: [2000, 2000, 2000, 1503, 0, 2000, NaN, 2010], views: [10, 1e6, 0, 5, 5, 100, NaN, 1000], kym: ['5', '3', '9', '1', '2', '4', '', '8'],
+    id: ['a', 'b', 'c', 'd', 'e', 'f', 'sites/x', 'g'], originOf: Int32Array.from([-1, -1, -1, -1, -1, -1, -1, 6]) };
+  const main = [1, 1, 1, 1, 1, 0, 1, 1].map(Boolean), TL = timeline(T, main), X = i => TL.P[3 * i], Y = i => TL.P[3 * i + 1];
+  ok(X(1) < X(5) && X(5) < X(0) && X(0) < X(2) && X(1) >= 10 && X(2) < 11 && X(3) < 0 && X(3) >= -3 && X(4) < -4.5 && TL.have[6] === 0 && TL.have[5] === 1 && TL.old === 1 && TL.unknown === 1,
+    'the timeline: a year\'s entries by KYM id within its unit (the extra one at its id\'s place), the old before 1990, the unknown before them, a hub without an id left to place', JSON.stringify([X(1), X(5), X(0), X(2), X(3), X(4)]));
+  ok(Y(1) > Y(0) && Y(0) > Y(2) && TL.lanes[0].id === 'sites/x' && Math.abs(TL.P[3 * 7 + 2]) < 1 && TL.P[3 * 0 + 2] > 1, 'the timeline: the views up, an origin\'s lane, the rest behind', JSON.stringify(TL.lanes));
+  // (fill: 0 and 1 placed; 2, a main node linked to both; 3, an extra one whose nearest is 1; 4, an extra one with nothing)
+  const csr = (n, pairs) => { const ro = new Uint32Array(n + 1), nb = []; const by = Array.from({ length: n }, () => []); for (const [a, b] of pairs) { by[a].push(b); by[b].push(a); } by.forEach((l, i) => { ro[i + 1] = ro[i] + l.length; nb.push(...l); }); return { ro, nb: Uint32Array.from(nb) }; };
+  const F = { n: 5, net: csr(5, [[0, 2], [1, 2]]), any: csr(5, [[0, 2], [1, 2], [3, 0]]) };
+  const PF = new Float64Array(15); PF[3] = 10;
+  const isM = [1, 1, 1, 0, 0].map(Boolean), cnt = fillBoth(F, PF, Uint8Array.from([1, 1, 0, 0, 0]), isM, i => (i === 3 ? [[1, 1]] : []), 1);
+  const at = i => [PF[3 * i], PF[3 * i + 1], PF[3 * i + 2]], d = (i, p) => Math.hypot(...at(i).map((v, a) => v - p[a]));
+  ok(at(0).join() === '0,0,0' && at(1).join() === '10,0,0' && d(2, [5, 0, 0]) < 1.5 && d(3, [10, 0, 0]) < 0.1 && at(4)[0] > 10 && cnt.main.net === 1 && cnt.extra.first === 1 && cnt.extra.aside === 1,
+    'fill: the main set unmoved, a main node at its links\' middle, an extra one by its nearest (not by its link to the main set first), one with nothing beside the box', JSON.stringify([at(2), at(3), at(4), cnt]));
+}
+
 // ---- the counts on the 50 pages
 const K = R.nodes.byKind, L = R.links.byKind;
 say(`nodes ${R.nodes.total}: ${JSON.stringify(K)}; links ${R.links.total}: ${JSON.stringify(L)}`);
@@ -334,6 +379,7 @@ if (THE50) {
 }
 // (the two temporary files taken away: the link itself, never what it points to, then the empty folder)
 for (const f of [ef, fsLink]) { try { fs.unlinkSync(f); } catch (e) { /* not made */ } }
+try { fs.rmSync(outPics, { recursive: true }); } catch (e) { /* not made */ }
 try { fs.rmdirSync(scratch); } catch (e) { say(`(${scratch} left: ${e.code})`); }
 console.log(`${checks - fails} of ${checks} checks ${fails ? 'passed, ' + fails + ' FAILED' : 'passed'}`);
 process.exit(fails ? 1 : 0);

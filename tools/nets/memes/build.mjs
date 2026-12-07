@@ -8,12 +8,14 @@
 // embeddings file is given). No layout yet. The pages are read one at a time, so memory stays small. Writes nodes.tsv,
 // edges.tsv, data_description.txt, report.txt and report.json into --out, which must lie outside the repository (the data
 // never goes into it, nor into the main checkout when this one is a git worktree); --copy-images also writes each entry's
-// picture as img/<id>.<ext> (the large one where both are given), so the folder is a dataset tools/nets/convert.mjs takes.
+// picture as img/<id>.<ext> (the large one where both are given, but the small one where the large one is a JPEG no browser
+// draws whole: cut short, or over the converter's 50 megapixels), so the folder is a dataset tools/nets/convert.mjs takes.
 // --not-types keeps entries the type rule names as memes (the owner's call; the report gives each type's evidence).
-// --later names pages fetched after the scrape (part 2: the 7 most viewed entries, fetched again on 7 December 2026, in
-// today's markup): an entry's later page is read and its scrape's page left out, which the report says. set_c marks the
-// set: main (an entry whose page was read, and every hub, type, origin or entry not in the list that a main page links to),
-// extra (the list's entries without a page: the scraper never fetched one; a layer the studio shows only when asked).
+// --later names pages fetched after the scrape (part 2: the 7 most viewed entries, whose pages the scrape lacks, fetched
+// on 7 December 2026 in today's markup): an entry's later page is read and its scrape's page left out, which the report
+// says. set_c marks the set: main (an entry whose page was read, and every hub, type, origin or entry not in the list that
+// a main page links to), extra (the list's entries without a page: the scraper never fetched one; a layer the studio shows
+// only when asked).
 //   import { build } from './build.mjs';   build(o) -> { nodes, edges, rows, report, text } (nothing written)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,7 +24,7 @@ import { sourceFrom } from '../convert.mjs';
 import { NETK } from '../netk.mjs';
 import { parsePage, normLink } from './page.mjs';
 import { tagLinks, shared, userTagRules, compareLinks } from './tags.mjs';
-import { readEmbeddings, nearest, keyId } from './looks.mjs';
+import { readEmbeddings, nearestThreads, keyId } from './looks.mjs';
 const SELF = fileURLToPath(import.meta.url), REPO = path.resolve(path.dirname(SELF), '..', '..', '..');
 
 export const KYM = 'https://knowyourmeme.com/memes/';
@@ -86,6 +88,7 @@ export const openSource = async p => (p && typeof p === 'object' && p.list ? p :
 // o: { list (the scraper's list, an array), pages ([path | source]), later ([path | source]: pages fetched after the
 //      scrape; an entry's later page is read, its scrape's page left out), images ([path | source]), looks (embeddings file),
 //      dropTags ('shape' | 'users' | 'lonely'), notTypes ([ids] kept as memes though the type rule names them), tagK 5,
+//      threads (the looks' nearest search: 2 worker threads),
 //      tagMin 0.15, log (s -> void: progress) }
 export async function build(o = {}) {
   if (o.dropTags != null && !TAG_RULES.includes(o.dropTags)) throw new Error(`--drop-tags: no rule ${o.dropTags} (${TAG_RULES.join(', ')})`);
@@ -299,11 +302,12 @@ export async function build(o = {}) {
     t = Date.now();
     const EM = readEmbeddings(o.looks), idx = EM.keys.map(k => { const id = keyId(k); return id != null && byKym.has(id) ? byKym.get(id) : null; });
     say(`the looks: ${EM.keys.length} pictures of ${EM.dim} numbers`);
-    const NB = nearest(EM, 5, -1, (i, n) => { if (i % 2000 === 0 && i) say(`looks: picture ${i} of ${n}`); });
+    let lastSaid = 0;
+    const NB = await nearestThreads(EM, 5, -1, o.threads || 2, (i, n) => { if (i - lastSaid >= 2000) { lastSaid = i; say(`looks: picture ${i} of ${n}`); } });
     const unknownEx = EM.keys.filter((k, i) => !idx[i]).slice(0, 10);
     let unknown = idx.filter(x => !x).length;
     for (const [k, s] of NB.links) { const [i, j] = k.split(' ').map(Number); if (idx[i] && idx[j] && idx[i] !== idx[j]) add(idx[i].id, idx[j].id, NETK.f32(Math.round(s * 1e4) / 1e4), 'looks', 'none', ''); }
-    looks = { pictures: EM.keys.length, dim: EM.dim, unknown, unknownEx, bad: EM.bad.slice(0, 10), ms: Date.now() - t };
+    looks = { pictures: EM.keys.length, dim: EM.dim, unknown, unknownEx, bad: EM.bad.slice(0, 10), ms: Date.now() - t, threads: o.threads || 2 };
   }
   // ---- 6. pictures: each entry's key, by its KYM id (checked against the picture sources when given)
   const pics = new Map();   // kym -> { large: { S, p, ext }, small }
@@ -325,7 +329,7 @@ export async function build(o = {}) {
     const x = pics.get(e.kym);
     if (x && x.large) R.pictures.large++;
     if (x && x.small) R.pictures.small++;
-    if (x && (x.large || x.small)) { R.pictures.either++; e.image = `img/${e.kym}.${(x.large || x.small).ext}`; e.pic = x.large || x.small; }
+    if (x && (x.large || x.small)) { R.pictures.either++; e.image = `img/${e.kym}.${(x.large || x.small).ext}`; e.pic = x.large || x.small; e.picSmall = x.large && x.small ? x.small : null; }
     else { e.image = ''; noPic.push(e); }
   }
   // ---- 7. the sets: main, an entry whose page was read and every node a main page links to (mention, series, origin,
@@ -489,22 +493,55 @@ export function insideRepo(p) {
   return guarded().some(r => { r = caseless(r); return x === r || x.startsWith(r.endsWith(path.sep) ? r : r + path.sep); });
 }
 
-// the folder written: the tables, the description, the report (and with copy, each entry's picture as img/<id>.<ext>)
+// a JPEG no browser draws whole -> why, or null: cut short (no end marker in its last 4 KB: Chromium refuses a progressive
+// one so cut), or over PIC_PX pixels (the converter's limit, netconv.js: refused unread); any other kind of file -> null
+export const PIC_PX = 50e6;
+export function jpegTrouble(b) {
+  if (!(b && b.length > 4 && b[0] === 0xff && b[1] === 0xd8)) return null;
+  for (let i = 2; i + 8 < b.length && i < 4194304;) {
+    if (b[i] !== 0xff) { i++; continue; }
+    const m = b[i + 1];
+    if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7) || m === 0xff) { i++; continue; }
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+      const h = b[i + 5] * 256 + b[i + 6], w = b[i + 7] * 256 + b[i + 8];
+      if (w * h > PIC_PX) return `${w} x ${h} pixels: over ${PIC_PX / 1e6} megapixels`;
+      break;
+    }
+    if (m === 0xda) break;
+    i += 2 + b[i + 2] * 256 + b[i + 3];
+  }
+  for (let i = b.length - 2; i >= Math.max(0, b.length - 4096); i--) if (b[i] === 0xff && b[i + 1] === 0xd9) return null;
+  return 'cut short';
+}
+
+// the folder written: the tables, the description, the report (and with copy, each entry's picture as img/<id>.<ext>: the
+// large one, or the small one where the large one is a JPEG no browser draws whole, jpegTrouble, which the report says)
 export async function writeOut(out, B, o = {}) {
   const abs = path.resolve(out);
   if (insideRepo(abs)) throw new Error(`--out ${out} lies inside the repository (or the checkout that holds this worktree): the meme data never goes into it`);
   fs.mkdirSync(abs, { recursive: true });
+  let copied = 0, text = B.text;
+  const instead = [];
+  if (o.copy) {
+    fs.mkdirSync(path.join(abs, 'img'), { recursive: true });
+    for (const e of B.entries) {
+      if (!e.pic) continue;
+      let b = await e.pic.S.bytes(e.pic.p);
+      const why = e.picSmall ? jpegTrouble(b) : null;
+      if (why) { b = await e.picSmall.S.bytes(e.picSmall.p); instead.push({ kym: e.kym, name: e.name, why }); }
+      fs.writeFileSync(path.join(abs, ...e.image.split('/')), b);
+      copied++;
+    }
+    if (B.report.pictures) B.report.pictures.smallInstead = instead;
+    text = text.replace(/\n?$/, '\n') + `Pictures copied: ${copied}; the small one in place of the large for ${instead.length}` +
+      (instead.length ? ': ' + instead.slice(0, 20).map(x => `${x.kym} ${x.name} (${x.why})`).join('; ') + (instead.length > 20 ? ' ...' : '') : '') + '\n';
+  }
   fs.writeFileSync(path.join(abs, 'nodes.tsv'), B.nodes);
   fs.writeFileSync(path.join(abs, 'edges.tsv'), B.edges);
   fs.writeFileSync(path.join(abs, 'data_description.txt'), B.description);
-  fs.writeFileSync(path.join(abs, 'report.txt'), B.text);
+  fs.writeFileSync(path.join(abs, 'report.txt'), text);
   fs.writeFileSync(path.join(abs, 'report.json'), JSON.stringify(B.report, null, 1) + '\n');
-  let copied = 0;
-  if (o.copy) {
-    fs.mkdirSync(path.join(abs, 'img'), { recursive: true });
-    for (const e of B.entries) if (e.pic) { fs.writeFileSync(path.join(abs, ...e.image.split('/')), await e.pic.S.bytes(e.pic.p)); copied++; }
-  }
-  return { out: abs, copied };
+  return { out: abs, copied, instead };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === SELF) {
@@ -523,6 +560,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === SELF) {
       dropTags: arg('--drop-tags'), notTypes: many('--not-types').flatMap(x => x.split(',')), log: quiet ? null : s => console.log(s) });
     const W = await writeOut(out, B, { copy: A.includes('--copy-images') });
     if (!quiet) process.stdout.write(B.text);
-    console.log(`written: ${W.out} (nodes.tsv, edges.tsv, data_description.txt, report.txt, report.json${W.copied ? `, ${W.copied} pictures in img/` : ''})`);
+    console.log(`written: ${W.out} (nodes.tsv, edges.tsv, data_description.txt, report.txt, report.json${W.copied ? `, ${W.copied} pictures in img/` : ''}${W.instead && W.instead.length ? `; the small picture for ${W.instead.length} whose large one no browser draws whole` : ''})`);
   } catch (e) { console.log(String(e && e.message || e)); process.exit(1); }
 }
