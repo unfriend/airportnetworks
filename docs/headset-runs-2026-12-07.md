@@ -2,7 +2,7 @@
 
 What the Quest 3 on the bench measured on 7 December 2026, after the pages `docs/headset-runs-2026-12-06.md` and
 `docs/headset-runs-2026-12-03.md`: the first run of the draw lab (`drawlab`, step 4 of `docs/plan-2026-12-06.md`) on
-networks-v301. `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
+networks-v301 (part 1), the studio's Data network (part 2) and takes (part 3). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
 Every number below is copied from the three job reports (`node tools/bench/bench.mjs show <id>`: the `## Measured`
 table and the VrApi table of each); none is estimated.
 
@@ -498,3 +498,50 @@ pale blue disc of part 1 sits in the middle of every one of these too.
   real images.
 - No other scene running beside the set; a story with a Data network in it would add its own draws.
 - The near pick of the 30,000 set found no node (above): nothing was measured of a selection there.
+
+## 3. Takes (networks-v304)
+
+What the Quest 3 measured of takes (step 8 of `docs/plan-2026-12-06.md`: `takes.js`, `docs/agents/shell.md`, "Takes: record
+and play"). Numbers are from the job report (`node tools/bench/bench.mjs show 20261207-024414-yu2x`: the step table and
+the VrApi table) and from `show <id> --json` (the probes' `out`); none is estimated. The rule for "held 120 Hz" is part 1's.
+
+**How it ran.** `bench/plans/takes.json` (the probe `bench/probes/takes.js`; `tools/bench/SPEC.md`, "The takes probe"), 10
+steps, one job (`20261207-024414-yu2x`, 76.8 s, every step `ok`), on `qt3r5nuh` (Quest 3, AR at 120 Hz, eye 1,680 x 1,760,
+nobody wearing it, lying still, occlusion off, automatic quality off). The take is synthetic (`bench/takes/walk.json`, made by
+`node tools/takes/make.mjs`: a person walking and turning, no voice), put into the story on this device only
+(`HOST.takes.inject`, nothing written to the relay). Each probe measures 5 s a segment: *before* (no take), *during* (the
+takes shown), *seek* (the 2 s after a jump 2 s back while they play), *after* (no take again) and *rec* (a take recorded
+without a voice, the live mirror drawn, then dropped). Its differences are *during* and *rec* less the mean of *before* and
+*after*, so the story's own change over the probe is not counted as the takes'.
+
+| Story | Takes | Before | During | After | Rec | Seek (2 s) | During less baseline | Rec less baseline |
+|---|---:|---|---|---|---|---|---|---|
+| hello, chapter 0, t 23.7 | 1 | 8.39 ms, p95 9.11, 4 missed of 597 | 8.35 ms, p95 9.06, 1 of 601 | 8.36 ms, p95 9.11, 2 of 600 | 8.36 ms, p95 9.09, 2 of 599 | max 17.96 ms, 4 of 248 | mean -0.03 ms, p95 -0.05, js +0.02 ms | mean -0.02 ms, p95 -0.02, js +0.28 ms |
+| lbi, chapter 1, t 63.8 | 4 | 8.47 ms, p95 9.43, 11 of 593 | 8.71 ms, p95 10.63, 19 of 576 | 8.43 ms, p95 9.49, 7 of 595 | 8.54 ms, p95 10.41, 15 of 592 | max 38.58 ms, 15 of 230 | mean +0.26 ms, p95 +1.17, js +0.54 ms | mean +0.09 ms, p95 +0.95, js +0.28 ms |
+
+- **One take costs nothing measurable** in hello: every segment held 120 Hz, recording with the live mirror too.
+- **Four takes in lbi cost about 0.26 ms a frame on average and 1.2 ms at the 95th percentile**, about half a millisecond of
+  it script (`js` 2.68 to 3.31 ms). lbi at that moment was already over the rule without any take (before: 11 missed of
+  593, 1.9 %); with four figures 19 of 576 (3.3 %). The GPU was busier too (VrApi: 55 % in the probe's step against 50 % at
+  the step before it; CPU 43 % against 42 %).
+- **A seek with four takes playing gave one frame of 38.6 ms** and 15 missed frames in the 2 s after it (hello with one: 18.0
+  ms, 4 missed). No seek without takes was measured, so how much of that is the story's own jump is not known; the fix round
+  already warms one figure a frame and plants the others at once (`docs/agents/shell.md`, "Takes: record and play").
+- **The figure stands where the take says**: its head 0 m (hello) and 0.001 m (lbi) from the take's head carried into the
+  world by the story's frame (the check asks for 2 cm).
+- The draws and triangles moved with the stories' own scenes over the probe (hello's draw calls 10.5 before, 15.6 after), so
+  the probe's call and triangle differences (hello +1 call, lbi +10) are not the figures' alone. The figures are drawn as one
+  instanced set (2,470 triangles a body, 840 a halo; at most 5 a set).
+
+**What this does not show.** A real take (the probe's is made by maths and has no voice: no voice file fetched, parsed or
+played, no panner, no microphone); a person wearing the headset (the live mirror seen, comfort, recording by hand, Keep and
+Drop on the menu); one run only, at one moment of two stories; a second device playing the copy; a room. The owner's
+recording is the next step (developer mode, *Record a take*).
+
+## 4. The scene push compares content (not on the headset)
+
+After `tools/studio/push.mjs` learned to compare files of the same size by their content (`GET /api/scenes/<name>?sums=1`,
+`relay/docs/operations.md`), a dry push to the test relay (R2 store) of the 30,000-node set: the old local copy, whose
+`net.bin` is the same size as the relay's (7,576,624 bytes) but other bytes, now reads *different there*, where the size-only
+rule had called it the same and skipped it (the fault behind part 2's hand-replaced `net.bin`); the copy the relay holds reads
+*17 the same there, 0 different*.
