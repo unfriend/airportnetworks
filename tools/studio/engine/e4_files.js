@@ -195,7 +195,7 @@ async function listScenes(gen) {
 const COPIES = { list: [], names: new Set(), plain: new Set(), read: false, busy: false, again: false, sig: '', at: 0, src: '' };
 const copyLike = n => /^[a-z][a-z0-9-]{1,30}-copy(-\d+)?$/.test(n);
 const isCopy = n => COPIES.names.has(n) || (copyLike(n) && !COPIES.plain.has(n));
-const plainScenes = () => SRC.scenes.filter(s => !isCopy(s.name));
+const plainScenes = () => SRC.scenes.filter(s => !isCopy(s.name) && s.name !== 'logbook');   // (logbook: the developer logbook's folder, logbook.html, no scene to open)
 const copiesSig = () => SRC.scenes.filter(s => copyLike(s.name)).map(s => s.name + ':' + s.at + ':' + +s.layout).join('/');
 async function copiesRead() {
   const A = HOST.arrange, src = srcKey();

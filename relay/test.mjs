@@ -3374,7 +3374,7 @@ try {
     ok(r3.status === 304 && r3.headers.etag === rb.headers.etag, 'another kind\'s ETag of the same file: 304 (the same content)');
     const types = { '/shared.js': 'text/javascript', '/sw.js': 'text/javascript', '/manifest.webmanifest': 'application/manifest+json', '/icons/icon-192.png': 'image/png', '/three.min.js': 'text/javascript',
       '/three.LICENSE.txt': 'text/plain', '/README.txt': 'text/plain', '/proteins.html': 'text/html', '/peerjs.min.js': 'text/javascript',
-      '/PEERJS-LICENSE.txt': 'text/plain', '/p2p/': 'text/html', '/p2p/index.html': 'text/html',
+      '/PEERJS-LICENSE.txt': 'text/plain', '/logbook.html': 'text/html', '/logbook.js': 'text/javascript', '/p2p/': 'text/html', '/p2p/index.html': 'text/html',
       '/room-test/': 'text/html', '/room-test/index.html': 'text/html' };
     for (const [p, t] of Object.entries(types)) { r = await req('HEAD', p); ok(r.status === 200 && r.headers['content-type'].startsWith(t), `${p} is ${t}`); }
     ok((await req('GET', '/sw.js')).headers['cache-control'] === 'no-cache', 'files are revalidated (no-cache)');

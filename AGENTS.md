@@ -141,6 +141,9 @@ file gets at most a line per feature, and only when an agent needs it before it 
   The shorter loop (v250, SPEC 21 to 31): an overlay of a package's uncommitted files (`--bench-overlay`), A/B, budgets,
   replay of a note's snapshot, a phone and traces on the adb helper, the test list (`HOST.notes.checks`), screen recording.
 - Links out of the app (v297): only `HOST.link(address)`, never `window.open` (`shell.md`, "Links out of the app").
+- The developer logbook (7 December 2026): `logbook.html` and `logbook.js`, a page the relay serves that reads the relay's
+  folder `logbook` (R2 on the test relay; its content never in the repository) behind the password; how to add a day and
+  check the folder: `tools/logbook/README.md`, `tools/logbook/check.mjs`.
 - Networks of up to 100,000 nodes (v300 to v302): the shared parts `NETK` and `NETD` and the `DRAW` budget (`tools/engine/e1_head.js`,
   `e2_scene.js`; `tools/nets/` makes packs and picture pages, `tools/nets/SPEC.md`), first used by the studio's Data network
   (kind `w`, `tools/studio/engine/e6zp_dnet.js`; `studio.md`; its test scene `datanet`, its bench plan `datanet`). A dataset (a
