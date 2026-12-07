@@ -112,16 +112,28 @@ const maxUpload = list.json.maxUpload || Infinity;
 const there = (list.json.scenes || []).find(s => s.name === NAME);
 
 let remote = new Map(), remoteLayout = false;
-const listing = async sums => {
-  const r = await call('GET', `/api/scenes/${enc(NAME)}${sums ? '?sums=1' : ''}`);
+const listing = async (q = '') => {
+  const r = await call('GET', `/api/scenes/${enc(NAME)}${q}`);
   if (r.status !== 200) die(`could not list ${NAME} there: ${why(r)}`);
-  remote = new Map((r.json.files || []).map(f => [f.path, f]));
-  remoteLayout = r.json.layoutAt != null;
+  return r.json;
 };
 if (there) {
-  await listing(false);
-  // (the sums only when a file of the same size is there: a folder of scenes reads each file it has not read since)
-  if (files.some(f => remote.get(f.path)?.bytes === f.bytes)) await listing(true);
+  const l = await listing();
+  remote = new Map((l.files || []).map(f => [f.path, f]));
+  remoteLayout = l.layoutAt != null;
+  // the sums only for the files of the same size, asked for by path a few at a time (a folder of scenes reads each file it
+  // has not read since: at most about 3,000 characters of paths and 1 GB of files an answer, so none waits long); a sum
+  // the answer gives is taken, its sizes too (a file replaced since the first listing is then compared as it is now)
+  const ask = files.filter(f => remote.get(f.path)?.bytes === f.bytes);
+  for (let i = 0; i < ask.length;) {
+    let q = '?sums=1', n = 0, k = 0;
+    for (; i < ask.length; i++, k++) {
+      const add = '&path=' + enc(ask[i].path);
+      if (k && (q.length + add.length > 3000 || n + ask[i].bytes > 1e9)) break;
+      q += add; n += ask[i].bytes;
+    }
+    for (const f of (await listing(q)).files || []) if (f.md5 || f.sha256) remote.set(f.path, f);
+  }
 }
 // a local file's sum as the relay gives it (algo: 'sha256', its first 16 hex digits, or 'md5'), read as it streams
 async function sumOf(f, algo) {

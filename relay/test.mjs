@@ -4419,6 +4419,9 @@ try {
     const e = (await sget('/scenes/alpha/model.glb')).headers.etag, m = one.files.find(f => f.path === 'model.glb');
     ok(e === `"${m.bytes.toString(36)}-${m.sha256}"`, 'the same tag as the file\'s ETag (' + e + ')');
     ok(plainL.files.every(f => !('sha256' in f)) && JSON.stringify((await sget('/api/scenes/alpha?sums=0')).json().files) === JSON.stringify(plainL.files), 'without sums=1 (or sums=0): no sums');
+    const some = (await sget('/api/scenes/alpha?sums=1&path=model.glb&path=nope.bin')).json().files;
+    ok(some.length === plainL.files.length && some.filter(f => 'sha256' in f).map(f => f.path).join() === 'model.glb' && some.find(f => f.path === 'model.glb').sha256 === sha('model.glb'),
+      'with path=<path>: only those files\' sums (a path not there: nothing), every file still listed');
   });
 
   await step('scenes: tools/studio/scan.mjs writes index.json and files.json as the API answers them, and nothing when run again', async () => {
@@ -5090,6 +5093,23 @@ if (me === 'hang') setInterval(() => {}, 1000);
       ok(p4.code === 0 && /1\/1 net\/net\.bin .* sent in [\d.]+ s, replacing$/m.test(p4.out) && there('net/net.bin').equals(A2) && there('b.bin').equals(B), '--replace: net.bin sent over the relay\'s, b.bin skipped');
       const p5 = await pushTool([D, to]);
       ok(p5.code === 0 && /0 to send .*, 2 the same there, 0 different there/.test(p5.out), 'again: both the same there');
+      // (an older relay, which knows no sums: a stand-in passing every request on to this one without its query)
+      fs.writeFileSync(path.join(D, 'net', 'net.bin'), A);
+      const old = http.createServer((q, r) => {
+        const u = new URL(q.url, 'http://x'), on = http.request({ host: '127.0.0.1', port: UP.port, method: q.method, path: /^\/api\/scenes\/[^/]+$/.test(u.pathname) ? u.pathname : q.url, headers: q.headers },
+          a => { r.writeHead(a.statusCode, a.headers); a.pipe(r); });
+        on.on('error', () => { r.writeHead(502); r.end(); });
+        q.pipe(on);
+      });
+      await new Promise(res => old.listen(0, '127.0.0.1', res));
+      try {
+        const o1 = await pushTool([D, 'http://127.0.0.1:' + old.address().port]);
+        ok(o1.code === 0 && /0 to send .*, 0 the same there, 0 different there \(kept\), 2 maybe different there \(the same size, the relay cannot say: kept; --replace sends them\)/.test(o1.out) &&
+          /maybe different there \(the same size, the relay cannot say\), kept: net\/net\.bin/.test(o1.out) && there('net/net.bin').equals(A2), 'a relay without sums: both maybe different, kept: ' + o1.out.split('\n')[1]);
+        const o2 = await pushTool([D, 'http://127.0.0.1:' + old.address().port, '--replace']);
+        ok(o2.code === 0 && /net\/net\.bin .* sent in [\d.]+ s, replacing \(maybe different\)$/m.test(o2.out) && /b\.bin .* sent in [\d.]+ s, replacing \(maybe different\)$/m.test(o2.out) && there('net/net.bin').equals(A) && there('b.bin').equals(B),
+          'and with --replace: both sent, replacing (maybe different)');
+      } finally { old.close(); }
     } finally { fs.rmSync(L, { recursive: true, force: true }); }
   });
 
@@ -5630,11 +5650,13 @@ if (me === 'hang') setInterval(() => {}, 1000);
       const p1 = await pushTool([D, to]);
       ok(p1.code === 0 && /2 to send/.test(p1.out) && obj('pushr2/a.bin')?.body.equals(A) && obj('pushr2/b.bin')?.body.equals(B), 'a new scene in the bucket: both sent: ' + p1.out);
       if (!obj('pushr2/b.bin')) return;
+      ok((await rget('/api/scenes/pushr2')).status === 200, 'listed (and kept by the relay 2 s)');
       obj('pushr2/b.bin').etag = md5(B).slice(0, 31) + '0-2';   // (as an object another tool uploaded in two parts: its ETag no MD5 of it)
       fs.writeFileSync(path.join(D, 'a.bin'), A2);
-      await sleep(2100);   // (the relay keeps its listing 2 s)
-      const l = (await rget('/api/scenes/pushr2?sums=1')).json();
-      ok(l.files.find(f => f.path === 'b.bin') && !('md5' in l.files.find(f => f.path === 'b.bin')) && l.files.find(f => f.path === 'a.bin').md5 === md5(A), 'an ETag of parts: no md5');
+      const l = (await rget('/api/scenes/pushr2?sums=1')).json();   // (at once: sums=1 lists the bucket afresh, never the kept listing)
+      ok(l.files.find(f => f.path === 'b.bin') && !('md5' in l.files.find(f => f.path === 'b.bin')) && l.files.find(f => f.path === 'a.bin').md5 === md5(A), 'an ETag of parts: no md5 (the bucket\'s change seen at once)');
+      const lp = (await rget('/api/scenes/pushr2?sums=1&path=b.bin')).json().files;
+      ok(lp.length === 2 && !lp.some(f => 'md5' in f), 'with path=b.bin: a.bin listed without its md5');
       const p2 = await pushTool([D, to]);
       ok(p2.code === 0 && /0 to send .*, 0 the same there, 1 different there \(kept; --replace sends them\), 1 maybe different there \(the same size, the relay cannot say: kept; --replace sends them\)/.test(p2.out) &&
         /different there, kept: a\.bin/.test(p2.out) && /maybe different there \(the same size, the relay cannot say\), kept: b\.bin/.test(p2.out), 'a.bin different (its MD5), b.bin maybe different (no MD5): both kept: ' + p2.out.split('\n')[1]);
