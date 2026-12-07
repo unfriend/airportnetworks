@@ -31,6 +31,18 @@ function audioInit() {
     APP[name] = function (...args) { const r = f.apply(APP, args); AUD.seeked(); audioSync(); return r; };
   }
 }
+//#part audioInit~2
+// (audioInit, only when there is a recording: AUD stays null without one, and the lines that would play it do nothing;
+// the story declares hasNarration, as tools/engine/defaults/e7_app.js does: needs 321, PART_FLOOR)
+function audioInit() {
+  if (!hasNarration() && !ARR.url) return;
+  AUD = HOST.audio.narration(arrVoice(), AUD_HOOKS);   // (an arrangement's recording, or the story's own)
+  // react at once to play/pause, seeks, chapter jumps and mode changes
+  for (const name of ['seek', 'togglePlay', 'enterExplore', 'enterStory']) {
+    const f = APP[name];
+    APP[name] = function (...args) { const r = f.apply(APP, args); if (AUD) { AUD.seeked(); audioSync(); } return r; };   // (AUD: a copy's recording may come and go)
+  }
+}
 //#part audioSync
 // the narration plays while the story plays (at a slideshow stop, a voice may finish its chapter: slideSound)
 // (an arrangement whose chapters are longer or shorter plays each line from its cue: arrSync)

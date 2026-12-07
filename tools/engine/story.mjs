@@ -59,7 +59,9 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   tlChapters: 'TIMELINE', tlBuild: 'TIMELINE', tlRun: 'TIMELINE', tlApply: 'TIMELINE',
   // (step 19: the globe parts read the story's options, const GLOBE = globeOptions({ ... }))
   ...Object.fromEntries(['globePose', 'applyCamera~2', 'globeToView', 'globeFromView', 'globeSetCam', 'orbit~2', 'orbitStep~2', 'orbitZoom', 'orbitDrag',
-    'collabSetView~3', 'flyTo~2', 'globeXR'].map(n => [n, 'GLOBE'])) };
+    'collabSetView~3', 'flyTo~2', 'globeXR'].map(n => [n, 'GLOBE'])),
+  // (7 December 2026: audioInit with the recording's guard reads the story's hasNarration)
+  'audioInit~2': 'hasNarration' };
 // (the fix round of step 15) what a PANES search row reads besides, by the part that draws it: renderPane the page's box,
 // its suggestions and the story's pick; drawPane the headset's field and keyboard (drawKeyboard then reads what NEEDS_DECL
 // says). Asked only of a story whose PANES holds a search row (paneSearch), which also needs SEARCH_ROW_FLOOR: an older
@@ -100,6 +102,7 @@ const DECL_HOW = {
   drawKeyboard: 'take the part: //#use drawKeyboard in engine/e6_panels.js; tools/engine/SPEC.md, "Search"',
   xrPickSuggestion: 'take the part: //#use xrPickSuggestion in engine/e5_xr.js, or write a function xrPickSuggestion(i) of the story\'s own; tools/engine/SPEC.md, "Search"',
   TIMELINE: 'write src/timeline.json, which the build pastes as const TIMELINE; tools/engine/SPEC.md, "The timeline as data"',
+  hasNarration: 'const hasNarration = () => ..., whether the package has its recording (pkgMeta().files[\'audio/narration.mp3\']), in engine/e7_app.js before //#use audioInit~2, as tools/engine/defaults/e7_app.js has it',
   GLOBE: 'const GLOBE = globeOptions({ ... }) in engine/e2_scene.js before //#use @globe; tools/engine/SPEC.md, "The globe parts"',
 };
 // (slice P1-9, step 16) the timeline as data's parts: each but the first two reads TIMELINE, the data the build pastes from
@@ -121,6 +124,10 @@ const ROW_PARTS = ['paneEnter', 'statsHtml~2', 'itemAttrs', 'listHtml', 'segHtml
   'drawFootX~2', 'sigFootX'];
 const PANE_PARTS = ['XKEYS', 'xFirst', 'xOk', 'xApply', 'collabState', 'collabApply', 'PANE_ACT', 'paneWords', 'paneRows', 'paneItems', 'paneCtl',
   'paneKey', 'renderPane', 'renderPanes', 'paneClick', 'paneInput', 'sigMainX', 'drawPane', 'drawTabPane'];
+// (7 December 2026, the provable clean-ups: tools/engine/SPEC.md, "Blocks and helpers as parts") the parts made from copies
+// many stories held the same: audioInit with the recording's guard (audioInit~2) and the one-line settings with their
+// common value; 321 if their release is 321
+export const CLEAN_PARTS = ['audioInit~2'];
 // a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
 // the release whose engine.js first had it (slice P1-5: the chapter list, the start and end of initEnd, the returned
 // object); a story that names one needs at least that release, or an older shell's assemble throws (no part) and the story
@@ -139,7 +146,9 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // (step 19, the globe parts; 320: shells 318 and 319 went out without them, so their release is 320: GLOBE_PARTS, below)
   Object.fromEntries(GLOBE_PARTS.map(n => [n, 320])),
   // (airports on the template, 7 December 2026: the row kinds' parts, the footer described once; 320 with the globe parts)
-  Object.fromEntries(ROW_PARTS.map(n => [n, 320])));
+  Object.fromEntries(ROW_PARTS.map(n => [n, 320])),
+  // (the provable clean-ups, 7 December 2026: CLEAN_PARTS, above)
+  Object.fromEntries(CLEAN_PARTS.map(n => [n, 321])));
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {

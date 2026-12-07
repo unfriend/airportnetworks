@@ -3,18 +3,8 @@
 // Captions only: no recording (no file, no request for one; a recording would be audio/narration.mp3 in the package)
 const narrationFile = () => pkgUrl('audio/narration.mp3');
 const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
-// (the shared audioInit, only when there is a recording: AUD stays null without one)
-function audioInit() {
-  if (!hasNarration() && !ARR.url) return;
-  AUD = HOST.audio.narration(arrVoice(), AUD_HOOKS);   // (an arrangement's recording, or the story's own)
-  for (const name of ['seek', 'togglePlay', 'enterExplore', 'enterStory']) {
-    const f = APP[name];
-    APP[name] = function (...args) { const r = f.apply(APP, args); if (AUD) { AUD.seeked(); audioSync(); } return r; };
-  }
-}
-//#use audioSync audioFollow audioLabel audioToggle SLIDE slidesOn slideStop slideVoice slideStep slideTail slideSound
-//#use slideNext slideToggle slideSig slideDOM SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
-//#use sfxPos
+//#use audioInit~2
+//#use @audio
 // ================================================================== APP ==
 const APP = {
   mode: 'story', t: 0, playing: true,

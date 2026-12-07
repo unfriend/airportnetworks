@@ -4,16 +4,7 @@
 // match it), is played as soon as the index lists it (node tools/packages/scan.mjs): no file, no request for one.
 const narrationFile = () => pkgUrl('audio/narration.mp3');
 const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
-// (audioInit, only when there is a recording: AUD stays null without one, and the lines that would play it do nothing)
-function audioInit() {
-  if (!hasNarration() && !ARR.url) return;
-  AUD = HOST.audio.narration(arrVoice(), AUD_HOOKS);   // (an arrangement's recording, or the story's own)
-  // react at once to play/pause, seeks, chapter jumps and mode changes
-  for (const name of ['seek', 'togglePlay', 'enterExplore', 'enterStory']) {
-    const f = APP[name];
-    APP[name] = function (...args) { const r = f.apply(APP, args); if (AUD) { AUD.seeked(); audioSync(); } return r; };   // (AUD: a copy's recording may come and go)
-  }
-}
+//#use audioInit~2
 //#use @audio -slideDOM
 // the engine's slideDOM, with the chapter's top kept below the read-out held at the panel's top (zoomClearTop), not
 // under it: Next while the story waits (index.html's row at the foot of the panel, brought into sight as far as the
