@@ -42,5 +42,6 @@ Step 10 (slice P1-6, 7 December 2026: `docs/plan-2026-12-06.md`, step 10; the pa
    the three molecule scenes through `MOLC` (its coarse balls ppicell's own, `PPI_STRUCTS`), the labels' one
    draw through `LABELD`; the seeded numbers, shuffle and colours through `MATHS`, the load slices through `SLICE`. Its
    own drawing kept beside them behind the bench switch `drawlab.parts` (`HOST.bench.ab`, 1 the parts by default), and
-   an A/B plan of about 10 minutes, `bench/plans/drawlab-ab.json` (written by `src/plan.mjs`, run by hand only). No
-   other story moves onto the parts in this step. `story.json` `needs` 305: the shell whose `engine.js` holds the parts.
+   an A/B plan of about 12 minutes, `bench/plans/drawlab-ab.json` (written by `src/plan.mjs`, run by hand only), which
+   also measures the far scene's mixed crowd (`MOLC`'s own levels, budgets and fade, the parts alone) and the labels on
+   small pages. No other story moves onto the parts in this step. `story.json` `needs` 305: the shell whose `engine.js` holds the parts.

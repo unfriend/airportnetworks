@@ -23,7 +23,12 @@
 // - MOLC: a crowd at drawlab's middle rungs, its levels, draws and triangles as the renderer counts them, within its
 //   budget, the nearest kept where a level is full; the level switch at a boundary (the margin each way, no flip under a
 //   jitter, the cross-fade drawing both looks for its time, then one); a seek (settle) giving the same buffers as a crowd
-//   made there; the headless times of a settle and of a frame's slice.
+//   made there; the headless times of a settle and of a frame's slice;
+// - the fix round of step 10: MOLC with a forced level (no sweep, the thresholds untouched), with a kind that has no surface
+//   and with a px of 0 (no 0 / 0), a fade turned round from where it stands, moved() a slice a frame (the same balls and
+//   copies as a crowd made there); BALLD's colour spans sent a window a frame; LABELD's page made in a slice of its own,
+//   labels hidden until the page's smaller levels hold them, a place let go and taken again, a width kept, a large canvas
+//   scaled down with no GL error, sort() farthest first (and not again for a still eye); SLICE counting a late step.
 // usage: node tools/engine/test-draw.mjs [--no-browser] [--pics <dir>]   (exits 1 on a failure)
 import fs from 'fs';
 import http from 'http';
@@ -149,6 +154,10 @@ ok(close(M.GA, 2.399963229728653, 1e-15), 'the golden angle');
   const J = SLICE.job({ n: 10, each: () => {} }); J.hook(set);
   ok(s.done() && s.step(0) && set.idle(0.016, 5) === false && J.done() && typeof set.finish === 'function', 'SLICE: no pieces is done; hook gives a set the job\'s idle and finish');
   let threw = false; try { SLICE.job([42]); } catch (e) { threw = true; } ok(threw, 'SLICE: a piece it does not know is refused');
+  // a piece that does not keep to its time: counted (late), the pieces that do are not
+  const L = SLICE.job([() => { const t0 = performance.now(); while (performance.now() - t0 < 6); return true; }, { n: 1e6, each: () => {}, every: 64 }]);
+  L.step(1); const l1 = L.late(); L.finish();
+  ok(l1.n === 1 && l1.worst >= 5 && L.late().n === 1, 'SLICE: a step that ran past its time by half again is counted (late), finish is not', JSON.stringify(l1));
 }
 
 // ---- the .mol coarse ball list
@@ -487,8 +496,13 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
       for (let i = 0; i < N; i++) lab.add(i % 3 ? ['Node ' + (i + 1), i % 2 ? 'a hub' : '', ['', 'cyn', 'amb', 'mag'][i % 4]] : 'Label ' + i, rn() * 3 - 1.5, rn() * 2 - 1, rn() * 0.5);
       out.drawsBefore = (r.render(scene, cam), r.info.render.calls);
       let slices = 0, worst = 0;
-      while (lab.pending()) { const t0 = performance.now(); lab.prep(2); worst = Math.max(worst, performance.now() - t0); r.render(scene, cam); if (++slices > 2000) break; }
-      out.slices = slices; out.worst = worst; out.up = { full: up.full, empty: up.empty, n: up.sub.length, most: Math.max(...up.sub) };
+      const kinds = [];   // (each slice's time and what it did: a page made, labels painted, the smaller levels made)
+      while (lab.pending()) {
+        const s0 = lab.stats(), t0 = performance.now(); lab.prep(2); const dt = performance.now() - t0, s1 = lab.stats();
+        worst = Math.max(worst, dt); kinds.push([dt, s1.pages - s0.pages, s1.painted - s0.painted, s1.mips - s0.mips]);
+        r.render(scene, cam); if (++slices > 2000) break;
+      }
+      out.slices = slices; out.worst = worst; out.long = kinds.sort((a, b) => b[0] - a[0]).slice(0, 3); out.up = { full: up.full, empty: up.empty, n: up.sub.length, most: Math.max(...up.sub) };
       r.render(scene, cam); out.all = { calls: r.info.render.calls, tris: r.info.render.triangles, s: lab.stats() };
       // every label of the first page hidden: that page not drawn
       const p0 = lab.objects()[0], idx = p0.geometry.index.array, on0 = new Set();
@@ -539,6 +553,7 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
     }, !!PICS);
     if (PICS && lb.imgs) { fs.mkdirSync(PICS, { recursive: true }); lb.imgs.forEach((u, i) => fs.writeFileSync(path.join(PICS, ['labels-sprites.png', 'labels-labeld.png'][i]), Buffer.from(u.split(',')[1], 'base64'))); }
     say(`LABELD: 300 labels sent in ${lb.slices} slices of 2 ms (the longest ${lb.worst.toFixed(1)} ms, headless), ${lb.up.n} rectangles sent (the largest ${lb.up.most} pixels), ${lb.up.empty} pages made empty; ${lb.all.calls} draws, ${lb.all.tris} triangles; ${lb.all.s.pages} pages`);
+    say(`LABELD: the three longest slices (ms, pages made, labels painted, pages' levels made): ${lb.long.map(k => `${k[0].toFixed(1)} ${k[1]} ${k[2]} ${k[3]}`).join('; ')}`);
     ok(lb.drawsBefore === 0 && lb.slices > 1 && lb.worst < 40 && lb.all.s.painted === 300 && lb.all.s.waiting === 0, 'LABELD: nothing drawn before a label is painted; 300 painted in slices of 2 ms, none of them long', JSON.stringify([lb.drawsBefore, lb.slices, lb.worst]));
     ok(lb.up.full === 0 && lb.up.empty === lb.all.s.pages && lb.up.n === 300 && lb.up.most <= 2048 * 64, 'LABELD: each label\'s rectangle sent alone (no page\'s pixels sent whole: each page made empty)', JSON.stringify(lb.up));
     ok(lb.all.calls === lb.all.s.draws && lb.all.s.draws === lb.all.s.pages && lb.all.tris === 600, 'LABELD: a draw a page, two triangles a label, as the renderer counts them', JSON.stringify(lb.all));
@@ -552,6 +567,110 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
     // own batch did against the sprites (src/README.md); close, the same pixels)
     ok(lb.like.lit > 15000 && lb.like.big < 0.1 * lb.like.lit && lb.like.calls === 1, 'LABELD: the sprites\' look far off (pixels apart by more than 16 of 255 under 10 % of those drawn), in one draw', JSON.stringify(lb.like));
     ok(lb.near.lit > 20000 && lb.near.big < 0.01 * lb.near.lit, 'LABELD: the sprites\' look close up (pixels apart by more than 16 of 255 under 1 % of those drawn)', JSON.stringify(lb.near));
+    // ---- the fix round of step 10: MOLC's forced level, a kind with no surface, a threshold of 0, a fade turned round,
+    // moved() a slice a frame; BALLD's colour spans sent a window at a time; LABELD's page made ahead in a slice of its
+    // own, labels hidden until the smaller levels hold them, places let go and taken again, a width kept, a large canvas
+    // scaled down, the order farthest first
+    const fx = await page.evaluate(KINDS => {
+      const { THREE: T, GL, MOLC, BALLD, LABELD, MOLS, MATHS } = window.__T, r = GL.renderer, gl = r.getContext(), out = {};
+      const kinds = KINDS.map(k => ({ name: k[0], c: k[1] }));
+      const cam = new T.PerspectiveCamera(50, 640 / 400, 0.01, 50), look = (x, y, z) => { cam.position.set(x, y, z); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); };
+      const crowd = (n, seed, nk) => {
+        const rn = MATHS.rng(seed), kind = new Uint8Array(n), pos = new Float32Array(3 * n), quat = new Float32Array(4 * n), q = [0, 0, 0, 1];
+        for (let i = 0; i < n; i++) { let x, y, z; do { x = rn() * 2 - 1; y = rn() * 2 - 1; z = rn() * 2 - 1; } while (x * x + y * y + z * z > 0.81); pos.set([x, y, z], 3 * i); kind[i] = Math.floor(rn() * nk); MATHS.quat(rn, q); quat.set(q, 4 * i); }
+        return { n, kind, pos, quat, scale: 0.0011 };
+      };
+      // a kind whose model is not loaded ('nope'), its own balls given: forced middle, and px [0, 0] as drawlab's near was
+      const kinds6 = kinds.concat([{ name: 'nope', c: [0.9, 0.2, 0.2], balls: [[0, 0, 0, 5], [5, 0, 0, 4]] }]);
+      const C = crowd(300, 91, 6), nope = Array.from(C.kind).filter(k => k === 5).length;
+      look(0.3, 0.2, 2);
+      const f1 = MOLC.make(null, Object.assign({ kinds: kinds6, level: 1, fade: 0, budget: { molMid: 1e9, molTris: 1e9 }, renderer: r }, C));
+      f1.update(0, cam); const s1 = f1.stats();
+      for (let f = 1; f <= 30; f++) { look(0.3 - f * 0.01, 0.2, 2 - f * 0.06); f1.update(f / 60, cam); }
+      out.forced = { s1, s2: f1.stats(), nope };
+      f1.dispose();
+      const z0 = MOLC.make(null, Object.assign({ kinds: kinds6, px: [0, 0], fade: 0, budget: { molNear: 1e9, molTris: 1e9 }, renderer: r }, C));
+      look(0.3, 0.2, 2); z0.update(0, cam); for (let f = 1; f <= 30; f++) z0.update(f / 60, cam);
+      out.zero = { s: z0.stats(), nope };
+      z0.dispose();
+      // a fade turned round: one ubiquitin made middle (a fade starts), then back under the margin two frames later
+      {
+        const m = MOLC.make(null, { kinds: [{ name: 'ubq', c: [0.66, 0.7, 0.76] }], n: 1, scale: 0.01, renderer: r });
+        const R = Math.max(MOLS.m.ubq.head.radius, ...window.__T.molCoarse(MOLS.m.ubq).map(b => Math.hypot(b[0], b[1], b[2]) + b[3])) * 0.01;
+        const pk = r.getDrawingBufferSize(new T.Vector2()).y / 2 * cam.projectionMatrix.elements[5], at = p => R * pk / p + R * 0.5;
+        let t = 0; const step = (p, k) => { for (let j = 0; j < k; j++) { t += 1 / 60; look(0, 0, at(p)); m.update(t, cam); } };
+        m.settle((look(0, 0, at(10)), cam));
+        step(14 * 1.12, 1); step(14 * 1.12, 6);
+        const mid = () => { const x = m.meshes().find(q => /:mid$/.test(q.name)); return x.count ? x.geometry.attributes.aV.array[0] : -1; };
+        const b0 = m.balls.col[3], v0 = mid();
+        step(14 * 0.85, 1); const back = { lv: m.level(0), fading: m.stats().fading };
+        step(14 * 0.85, 1); const b1 = m.balls.col[3], v1 = mid();
+        step(14 * 0.85, 40);
+        out.turn = { b0, v0, back, b1, v1, end: { lv: m.level(0), fading: m.stats().fading, ball: m.balls.col[3], copies: mid() } };
+        m.dispose();
+      }
+      // moved(): 20,000 molecules shifted, placed again a slice a frame (moveMs 0.2); then the same balls, and the same
+      // middle copies' matrices (forced middle: no sweep), as a crowd made where they now are
+      {
+        const C2 = crowd(20000, 92, 5), o = { kinds, level: 1, fade: 0, moveMs: 0.2, budget: { molMid: 1e9, molTris: 1e9 }, renderer: r };
+        const m1 = MOLC.make(null, Object.assign({}, o, C2)); look(0.3, 0.2, 2); m1.update(0, cam);
+        for (let i = 0; i < C2.pos.length; i += 3) C2.pos[i] += 0.01;
+        m1.moved(); const before = m1.stats().moving;
+        m1.update(1 / 60, cam); const one = m1.stats().moving;
+        let frames = 1; while (m1.stats().moving && frames < 5000) { m1.update(++frames / 60, cam); }
+        const m2 = MOLC.make(null, Object.assign({}, o, C2)); m2.update(0, cam);
+        const mats = m => m.meshes().map(x => Array.from(x.instanceMatrix.array.slice(0, 16 * x.count)).map(v => Math.round(v * 1e5)).join()).join('|');
+        const balls = m => Array.from(m.balls.ball).map(v => Math.round(v * 1e6)).join();
+        out.moved = { before, one, frames, ballsSame: balls(m1) === balls(m2), matsSame: mats(m1) === mats(m2), mid: m1.stats().mid };
+        m1.dispose(); m2.dispose();
+      }
+      // BALLD: two colour spans far apart, kept (later) and sent a window at a time
+      {
+        const b = BALLD.make({ n: 100000, renderer: r }), ca = b.objects()[0].geometry.attributes.aCol;
+        const sc = new T.Scene(); sc.add(b.group); look(0, 0, 3); r.render(sc, cam);
+        b.tinted(10, 2, true); b.tinted(90000, 3, true);
+        const w0 = b.waiting(); b.send(16384); const r1 = { offset: ca.updateRange.offset, count: ca.updateRange.count, waiting: b.waiting() };
+        r.render(sc, cam); b.send(16384); const r2 = { offset: ca.updateRange.offset, count: ca.updateRange.count, waiting: b.waiting() };
+        r.render(sc, cam);
+        out.spans = { w0, r1, r2 };
+        b.dispose();
+      }
+      // LABELD: its first slice makes the page and paints nothing; painted labels hidden until the smaller levels are made
+      {
+        const sc = new T.Scene(), lab = LABELD.make({ n: 40, renderer: r, mipEvery: 100 }); sc.add(lab.group); look(0, 0, 3);
+        for (let i = 0; i < 30; i++) lab.add('Label ' + i, (i % 6) * 0.4 - 1, Math.floor(i / 6) * 0.3 - 0.6, -i * 0.05);
+        lab.prep(5); const a = lab.stats();
+        lab.prep(0.001); const b = lab.stats();
+        r.render(sc, cam); const hidden = { calls: r.info.render.calls };
+        lab.finish(); r.render(sc, cam); const shown = { calls: r.info.render.calls, s: lab.stats() };
+        // a place let go, and taken again; a width kept; a canvas higher than a row scaled down
+        lab.text(0, 'Label 0 with many more words than it had'); lab.finish(); const free1 = lab.stats().free;
+        const k = lab.add('ab', 0, 0, 0); lab.finish(); const free2 = lab.stats().free;
+        const w = lab.add('n = 1', 0, 0.1, 0, 1, 600); lab.finish(); lab.text(w, 'n = 123,456'); lab.finish(); const free3 = lab.stats().free;
+        const big = document.createElement('canvas'); big.width = 900; big.height = 300; big.getContext('2d').fillRect(0, 0, 900, 300);
+        while (gl.getError()) {}
+        lab.add(big, 0, -0.1, 0); lab.finish(); const err = gl.getError();
+        r.render(sc, cam);
+        // the order: farthest first on each page, once the eye has moved; not sorted again for a still eye
+        const s1 = lab.sort(cam), s2 = lab.sort(cam), P = lab.objects()[0], idx = P.geometry.index.array;
+        const d = []; for (let q = 0; q < P.geometry.drawRange.count; q += 6) { const i = idx[q] / 4, x = P.geometry.attributes.position.array; d.push(Math.hypot(x[12 * i] - 0, x[12 * i + 1] - 0, x[12 * i + 2] - 3)); }
+        out.lab = { a, b, hidden, shown, free1, free2, free3, k, err, s1, s2, sorted: d.every((v, q) => q === 0 || v <= d[q - 1] + 1e-6), n: d.length };
+        lab.dispose();
+      }
+      return out;
+    }, KINDS);
+    {
+      const F = fx.forced, Z = fx.zero, U = fx.turn, M = fx.moved, S = fx.spans, Lb = fx.lab;
+      ok(F.s1.mid === 300 - F.nope && F.s1.far === F.nope && F.s1.balls > 0 && F.s1.kN === 1 && F.s1.kM === 1 && JSON.stringify(F.s2) === JSON.stringify(F.s1), `MOLC forced middle: every molecule of a loaded kind middle, the ${F.nope} of a kind with no surface far, the thresholds untouched, nothing changed by 30 frames of a moving eye`, JSON.stringify(F));
+      ok(Z.s.near === 300 - Z.nope && Number.isFinite(Z.s.kN) && Number.isFinite(Z.s.kM), 'MOLC px [0, 0] with a kind with no surface: every loaded one near after 30 frames, the thresholds finite (no 0 / 0)', JSON.stringify(Z));
+      ok(U.back.lv === 0 && U.back.fading === 1 && U.b0 >= 1 && U.b0 <= 127 && U.v1 >= 1 && U.v1 <= 127 && Math.abs(U.v1 - (128 - U.b0)) <= 12 && U.end.lv === 0 && U.end.fading === 0 && U.end.ball === 255 && U.end.copies === -1, 'MOLC: a molecule that turns back during its fade turns the fade round from where it stands (no jump), then ends far', JSON.stringify(U));
+      ok(M.before === 20000 && M.one > 0 && M.one < 20000 && M.frames > 2 && M.ballsSame && M.matsSame && M.mid > 0, `MOLC moved(): 20,000 placed again a slice a frame (${M.frames} frames of 0.2 ms), then the same balls and middle copies as a crowd made there`, JSON.stringify(M));
+      ok(S.w0 === 2 && S.r1.waiting === 1 && S.r1.offset === 40 && S.r1.count === 8 && S.r2.waiting === 0 && S.r2.offset === 360000 && S.r2.count === 12, 'BALLD tinted(..., true) and send(): two spans far apart sent one a frame, never the whole array between them', JSON.stringify(S));
+      ok(Lb.a.painted === 0 && Lb.a.pages === 1 && Lb.b.painted > 0 && Lb.hidden.calls === 0 && Lb.shown.calls === 1 && Lb.shown.s.mips >= 1, 'LABELD: the first slice makes the page and paints nothing; labels painted stay hidden until the page\'s smaller levels are made', JSON.stringify([Lb.a, Lb.b, Lb.hidden, Lb.shown]));
+      ok(Lb.free1 === 1 && Lb.free2 === 0 && Lb.free3 === 0, 'LABELD: a place let go by a label painted wider is taken by the next that fits; a label given a width keeps its place as its words grow', JSON.stringify([Lb.free1, Lb.free2, Lb.free3]));
+      ok(Lb.err === 0, 'LABELD: a canvas of 900 x 300 scaled down into a row, no GL error', Lb.err);
+      ok(Lb.s1 === true && Lb.s2 === false && Lb.sorted && Lb.n > 30, 'LABELD sort(): a page\'s labels farthest first, not sorted again for a still eye', JSON.stringify([Lb.s1, Lb.s2, Lb.sorted, Lb.n]));
+    }
     if (PICS) {
       fs.mkdirSync(PICS, { recursive: true });
       await page.evaluate(() => {

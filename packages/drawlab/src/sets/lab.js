@@ -27,8 +27,8 @@ const LAB = (() => {
   // option's place in its list); ctls, params and explore are the sets' own (the bench's plan names these values)
   const WAYS = {
     balls: [['way', 'Drawn as', [['ico20', 'Spheres, 20 triangles'], ['ico80', 'Spheres, 80 triangles'], ['imp', 'Impostors']]]],
-    molfar: [], molmid: [], molnear: [],
-    labels: [['way', 'Drawn as', [['sprite', 'A sprite each'], ['batch', 'One draw']]]],
+    molfar: [['lod', 'Levels', [['far', 'Far only'], ['mixed', 'All three by distance, turning (the shared part alone)']]]], molmid: [], molnear: [],
+    labels: [['way', 'Drawn as', [['sprite', 'A sprite each'], ['batch', 'One draw']]], ['page', 'Atlas pages (the shared part)', [['big', '2,048 x 2,048'], ['small', '1,024 x 1,024, several']]]],
     meshes: [['way', 'Drawn as', [['own', 'Each its own'], ['merged', 'Merged into one'], ['inst', 'Instanced']]]],
     lines: [['way', 'Drawn as', [['line', 'Lines, 1 pixel'], ['ribbon', 'Ribbons']]], ['blend', 'Blend', [['add', 'Added up'], ['opaque', 'Opaque']]]],
     points: [['way', 'Drawn as', [['glow', 'Glow, added up'], ['disc', 'Discs, opaque']]], ['size', 'Size', [['net', 'The network\'s'], ['same', 'Discs as large as the glow'], ['big', 'Three times']]]],

@@ -12,7 +12,7 @@ node packages/drawlab/src/test-lab.mjs       # the ladders, the layouts and the 
 node packages/drawlab/src/page.mjs --check   # the picture page is what its generator makes (about 35 s)
 node packages/drawlab/src/plan.mjs           # writes the bench's two plans from the ladders (--check: are they current?)
 node tools/bench/bench.mjs run bench/plans/drawlab.json      # the plan on the headset (three jobs, about 19 minutes; by hand only)
-node tools/bench/bench.mjs run bench/plans/drawlab-ab.json   # the shared parts against the lab's own (one job, about 10 minutes; by hand only)
+node tools/bench/bench.mjs run bench/plans/drawlab-ab.json   # the shared parts against the lab's own (one job, about 12 minutes; by hand only)
 node tools/engine/test-draw.mjs              # the shared drawing parts drawlab takes (node and a page, about a minute)
 ```
 
@@ -125,9 +125,10 @@ the parts) three scenes draw through the engine's shared drawing parts (`tools/e
 
 | Scene | Through the parts | The lab's own (the switch at 0) |
 | --- | --- | --- |
-| Balls | one `BALLD` over the same arrays (`D.ball`, `D.col`), all three ways built at the load; the way and count set on a change | `BALLS.mat` impostors, the lab's instanced icospheres |
-| Molecules far, middle, near | one `MOLC` a scene (`MOL_LAB.crowd`), its levels forced (far: every molecule far; middle; near), its budgets wide open so a rung draws all it asks; its coarse balls ppicell's (`PPI_STRUCTS`), tinted as the lab's; built in slices (`SLICE`, the set's `idle` and `finish`) | the lab's impostors and `molInstanced` meshes |
-| Labels, one draw | one `LABELD` of the 200 labels' own canvases, painted and sent a slice at a time; `ready()` once all are on the card | the lab's 2,048 x 2,048 atlas and its quads |
+| Balls | one `BALLD` over the same arrays (`D.ball`, `D.col`), all three ways' objects made at the load (each compiled and sent when it first draws); the way and count set on a change | `BALLS.mat` impostors, the lab's instanced icospheres |
+| Molecules far, middle, near | one `MOLC` a scene (`MOL_LAB.crowd`), its level forced (`level`: far, middle or near; no sweep), its budgets wide open so a rung draws all it asks; its coarse balls ppicell's (`PPI_STRUCTS`), tinted as the lab's; a kind whose model could not be had left out of the middle and near crowds, as out of the lab's own; placed and tinted in slices (`SLICE`, the set's `idle` and `finish`) | the lab's impostors and `molInstanced` meshes |
+| Molecules mixed (the far scene's control *Levels*: *All three by distance, turning*) | a second `MOLC` of the far scene's 20,000 molecules at its own levels by distance, its default budgets (`DRAW`) and 0.3 s fade, the crowd turning slowly (0.12 radians a second of story time) so molecules cross the boundaries and fade | none: the lab's own draws its far balls (the plan measures this by itself) |
+| Labels, one draw | one `LABELD` of the 200 labels' own canvases on 2,048 x 2,048 pages, and a second on 1,024 x 1,024 pages (the control *Atlas pages*: the 200 over three pages, a draw each), painted and sent a slice at a time, each page's labels sorted farthest first; `ready()` once all are on the card | the lab's 2,048 x 2,048 atlas and its quads |
 
 The sprites, meshes, lines, points and picture points draw as before. The panel's line ends with which draws (*Drawn by
 the shared part (BALLD).*, *(MOLC, far)*, *(LABELD)*, or *Drawn by the lab's own code.*). Not moved, because the parts draw them differently by design:
@@ -139,11 +140,16 @@ spheres' light (BALLD shades its icospheres as impostors are shaded; the lab's a
 `ab` step (`tools/bench/SPEC.md`) flips it between stretches; both ways' objects are built at the load and stay on the
 card, so a flip only shows one and hides the other (and the step's settle waits past the first frame).
 
-**The A/B plan**, `bench/plans/drawlab-ab.json` (written by `plan.mjs`; one job of 82 steps, 11 A/B steps, 4 pictures;
-about 10 minutes estimated, untested on the Quest): one `ab` step (a 0, b 1, ABBA, 6 s a stretch, 2 s to settle) at
-each rung that set a part's default: balls impostors 200k, 20-triangle spheres 30k, 80-triangle 10k, impostors 100k near
-and inside; far molecules 20k, middle 3k, near 100 and near 100 near; labels in one draw 200 and 200 near, each after the
-ready check. By hand only: `node tools/bench/bench.mjs run bench/plans/drawlab-ab.json`.
+**The A/B plan**, `bench/plans/drawlab-ab.json` (written by `plan.mjs`; one job of 116 steps, 12 A/B steps, 3
+measures, 5 pictures; about 12 minutes estimated, untested on the Quest): one `ab` step (a 0, b 1, ABBA, 6 s a stretch,
+2 s to settle) at each rung that set a part's default: balls impostors 200k, 20-triangle spheres 30k, 80-triangle 10k,
+impostors 100k near and inside; far molecules 20k, middle 3k, near 100 and near 100 near; labels in one draw 200 and 200
+near, and 200 on small pages, each after the ready check; then the mixed crowd of 20,000 measured by itself at the fixed
+view, near and inside (a picture inside). One round each (the owner's rule: one A/B round where an effect over 1 ms is
+expected; a step whose verdict stays open is run again with `--rounds 2`). What the plan does not show: the forced
+scenes charge the parts' side no level work (a forced level runs no sweep), but the mixed crowd's numbers mix drawing and
+level work; the first frame of a way never shown (its compile and upload) falls in the settle; the pick is not measured
+(it is for sets that stand still). By hand only: `node tools/bench/bench.mjs run bench/plans/drawlab-ab.json`.
 
 **Like with like** (headless, `node tools/engine/shot.mjs drawlab <set> --no-info`, the parts against the lab's own
 before the move, 7 December 2026): sprites, meshes, lines, points, picture points and the middle and near molecules 0
@@ -151,7 +157,11 @@ pixels apart; impostors (30k) 27,687 pixels and far molecules 8,976, at most 1 o
 one draw 7.45 % of pixels at 200 (the page's mip levels at the letters' edges; the lab's own atlas differs from the
 sprites as much); the spheres of 20 and 80 triangles 28 and 19 % (the light, above). In a page the parts draw what the
 lab drew: balls 200k impostors 2 calls and 201,800 points, molecules far 20k 2 calls and 237,610 points, middle 3k 6
-calls and 1,004,512 triangles, near 100 6 calls and 193,964 triangles, labels 200 3 calls.
+calls and 1,004,512 triangles, near 100 6 calls and 193,964 triangles, labels 200 3 calls. After the review's fix round
+(the same day), against the parts' pictures before it: balls, far, middle and near molecules 0 pixels apart; the labels
+in one draw 6,344 pixels at 200 (519 at 50), only where plates overlap (each page now sorted farthest first, as the
+sprites are: a near label's plate on top). The mixed crowd (20,000, from inside) drew 11 calls and 959,816 triangles
+headless; the labels on 1,024 pages 4 calls (three pages and the dots).
 
 ## The picture page
 

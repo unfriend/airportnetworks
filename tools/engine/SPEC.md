@@ -430,22 +430,30 @@ molecules (and no more triangles past `molTris`) than their numbers and raise th
 | Part | Call | Returns |
 | --- | --- | --- |
 | `MATHS` | an object of functions | `GA`, `rng(seed)` (the kit's mulberry32), `hash(a, b, c)`, `hashSin(a, b, kx, ky)`, `shuffle(a, r)`, `sphere(i, n, out)`, `spherePts(n, rad, out)`, `disc(i, n, out)`, `ball(i, n, out)`, `quat(r, out)` (Shoemake), `smooth`, `smoother`, `ease.{in,out,inOut}`, `rampAt(t0, t1, f)`, `mix3(a, b, t, out)`, `ramp(stops, t, out)`, `hsl(h, s, l, out)`: each the same numbers as the copies it replaces |
-| `SLICE` | `SLICE.job(pieces, { idleMs 3, showMs 4, done })`; a piece is `f(ms) -> true when done`, a generator (or `{ gen, done(v) }`), or `{ n, each(i), every 256 }` | `{ step(ms), idle(dt, ms), show(dt), finish(), early(ms), done(), progress(), hook(set) }`; `finish()` gives the same result as any number of slices |
+| `SLICE` | `SLICE.job(pieces, { idleMs 3, showMs 4, done })`; a piece is `f(ms) -> true when done`, a generator (or `{ gen, done(v) }`), or `{ n, each(i), every 256 }` | `{ step(ms), idle(dt, ms), show(dt), finish(), early(ms), done(), progress(), late(), hook(set) }`; `finish()` gives the same result as any number of slices; `late()` counts steps that ran past their time by half again (`SLICE.warn` logs the first) |
 | `molCoarse` | `molCoarse(m, k)` (a loaded MOLS model) | `[[x, y, z, r], ...]` in angstroms about the model's middle: the file's `coarse` list, else fitted once (k-means, 6 to 25 balls) and kept on the model |
-| `BALLD` | `BALLD.make({ n, count, way: 'imp' \| 'ico20' \| 'ico80', ball, col, color, set, renderer, budget, name, order })` | `{ group, ball, col, set(i, x, y, z, r), color(i, r, g, b), show(i, a), moved(first, count), tinted(first, count), count(k), way(w), pick(origin, dir) -> { i, t }, stats(), over(near), objects(), dispose() }`; the colour's alpha byte shows (255), hides (0) or dithers a fade |
-| `MOLC` | `MOLC.make(set, { kinds: [{ name, c, balls }], n, kind, pos, quat, scale, px [110, 14], fade 0.3, slice 2048, budget, renderer })` | `{ group, prep(ms), update(now, camera), settle(camera), count(k), moved(), level(i), stats(), over(), balls, meshes(), dispose() }`; far through one `BALLD`, middle and near one instanced draw a kind |
-| `LABELD` | `LABELD.make({ n, h 0.05, near 0, page [2048, 2048], order 10, depthTest false, renderer, set, budget, name, showMs 4 })` | `{ group, add(pic, x, y, z, a) -> i, text(i, pic), move(i, x, y, z), alpha(i, a), height(h), prep(ms), idle(dt, ms), show(dt), finish(), pending(), count(), stats(), over(), objects(), dispose() }`; also `LABELD.paint(cv, words)`, `LABELD.DEF` |
+| `BALLD` | `BALLD.make({ n, count, way: 'imp' \| 'ico20' \| 'ico80', ball, col, color, set, renderer, budget, name, order })` | `{ group, ball, col, set(i, x, y, z, r), color(i, r, g, b), show(i, a), moved(first, count), tinted(first, count, later), send(win), waiting(), count(k), way(w), pick(origin, dir) -> { i, t }, stats(), over(near), objects(), dispose() }`; the colour's alpha byte shows (255), hides (0) or dithers a fade; `later` spans go to the card a window a frame through `send` |
+| `MOLC` | `MOLC.make(set, { kinds: [{ name, c, balls }], n, kind, pos, quat, scale, px [110, 14], level, fade 0.3, slice 2048, moveMs 2, send 16384, budget, renderer })` | `{ group, prep(ms), update(now, camera), settle(camera), count(k), moved(first, count), level(i), stats(), over(), balls, meshes(), dispose() }`; far through one `BALLD`, middle and near one instanced draw a kind; `settle` at every jump or seek (the levels otherwise depend on what was played) |
+| `LABELD` | `LABELD.make({ n, h 0.05, near 0, page [2048, 2048], order 10, depthTest false, renderer, set, budget, name, showMs 4, mipEvery 8 })` | `{ group, add(pic, x, y, z, a, w) -> i, text(i, pic), move(i, x, y, z), alpha(i, a), height(h), sort(camera, step), prep(ms), idle(dt, ms), show(dt), finish(), pending(), count(), stats(), over(), objects(), dispose() }`; also `LABELD.paint(cv, words)`, `LABELD.DEF` |
 | `DRAW` | the budget object (step 3) | the fields above plus `points`, `pictures`, `links`, `linksMax`, `sel`, `draws` |
 
-**LABELD's pages.** A page is a `DataTexture` made empty on the card (no pixels sent) when its first label needs it;
+**LABELD's pages.** A page is a `DataTexture` made empty on the card (no pixels sent), with its mip levels, in a slice
+of its own before a label needs it (the first in the first slice; the next while the one before fills its last row);
 each label is painted on its own canvas and sent alone (`copyTextureToTexture`, its own rectangle, about 60 KB for a few
-words, x a multiple of 16), a slice at a time within the build budget; the page's mip levels are made on the card once a
-slice per changed page. One draw a page with a label on show (a page with none on show is hidden). A label waits hidden
-until painted; `text(i, pic)` paints it again in its own place when it fits, else in a new one.
+words, x a multiple of 16), a slice at a time within the build budget; the pages' mip levels are made on the card once
+every `mipEvery` (8) slices and when nothing waits, and a label painted into a new place stays hidden until then. One
+draw a page with a label on show (a page with none on show is hidden). `text(i, pic)` paints a label again in its own
+place when it fits, else in another: the place it leaves is let go and taken by the next picture it fits (`add`'s `w`
+keeps a place wide enough for words that change). A canvas higher than 64 px or wider than the page is scaled down. A
+lost context: every label painted and sent again. `sort(camera)` orders each page's labels farthest first (when the eye
+has moved more than a label's height).
 
 **Tests.** `node tools/engine/test-draw.mjs` (`--no-browser`; `--pics <dir>` saves its pictures): MATHS against the copies
 it replaces, SLICE's slices against `finish()`, molCoarse against the `.mol` lists `tools/mol/build.py` wrote, then in a
 page BALLD, MOLC and LABELD (draws, budgets, levels and the cross-fade, a seek, a pick, uploads in slices, no whole page
 sent, LABELD's pixels against the sprites it replaces: under 10 % of pixels differ by more than 16 far off, where the
-page's mip levels average differently from a sprite's own, under 1 % close). drawlab's own
+page's mip levels average differently from a sprite's own, under 1 % close: a smoke guard set from the first measurement,
+not a proof of the look, which a picture by eye checks), and the fix round's checks (a forced level, a kind with no
+surface, a threshold of 0, a fade turned round, moved() in slices, colour spans a window a frame, LABELD's page slice,
+hidden until its levels, places let go and taken again, a large canvas, sort, SLICE's late count). drawlab's own
 `src/test-lab.mjs` runs its sets through the parts.

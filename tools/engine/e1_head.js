@@ -111,7 +111,11 @@ const MATHS = (() => {
 // job: { step(ms) (work until ms have passed; true once all is done), idle(dt, ms) (buildTurn's: ms this frame, 0 only
 //   the answer; true while there is more), show(dt) (a set's update while it is on show and not built: a slice of
 //   K.showMs(dt, showMs)), finish() (all now), early(ms) (a load step's: as step), done(), progress() (0..1: pieces done,
-//   and the items of the one under way), hook(set) (the set's idle and finish are the job's; returns the set) }
+//   and the items of the one under way), late() { n, worst } (calls that overran their milliseconds by half again: a piece
+//   that does not slice itself, worst in ms; SLICE.warn = true logs the first of a job), hook(set) (the set's idle and
+//   finish are the job's; returns the set) }. o.name names the job in that line. A function piece is given the time left
+//   and must keep to it itself; a generator piece runs one next() at least; an items piece reads the clock every `every`
+//   items: what one call of a piece does is what a slice can overrun by.
 const SLICE = (() => {
   const now = () => performance.now();
   function piece(p) {
@@ -133,10 +137,21 @@ const SLICE = (() => {
     const P = [].concat(pieces).map(piece);
     let k = 0, fin = !P.length, told = false;
     const tell = () => { if (fin && !told) { told = true; if (o.done) o.done(); } return fin; };
+    // (a call that ran past its milliseconds by half again, and a millisecond, is counted: a piece that does not slice
+    // itself shows there; SLICE.warn true says so on the console, once a job)
+    const late = { n: 0, worst: 0, told: false };
+    const over = (t1, ms) => {
+      const d = now() - t1;
+      if (ms === Infinity || d <= 1.5 * ms + 1) return;
+      late.n++; if (d > late.worst) late.worst = d;
+      if (SLICE.warn && !late.told) { late.told = true; console.warn(`SLICE: a step of ${ms.toFixed(1)} ms took ${d.toFixed(1)} ms (piece ${k + 1} of ${P.length}${o.name ? ', ' + o.name : ''})`); }
+    };
     function step(ms) {
       if (fin) return tell();
-      const until = ms === Infinity ? Infinity : now() + Math.max(0, ms || 0);
-      while (k < P.length) { if (!P[k].run(until)) return false; k++; if (k < P.length && now() > until) return false; }
+      ms = ms === Infinity ? Infinity : Math.max(0, ms || 0);
+      const t1 = now(), until = ms === Infinity ? Infinity : t1 + ms;
+      while (k < P.length) { if (!P[k].run(until)) { over(t1, ms); return false; } k++; if (k < P.length && now() > until) { over(t1, ms); return false; } }
+      over(t1, ms);
       fin = true;
       return tell();
     }
@@ -145,11 +160,13 @@ const SLICE = (() => {
       idle(dt, ms) { if (ms === undefined) ms = o.idleMs === undefined ? 3 : o.idleMs; if (ms > 0) step(ms); return !fin; },
       show(dt) { if (fin) return true; const ms = o.showMs === undefined ? 4 : o.showMs; return step(typeof K !== 'undefined' && K && K.showMs ? K.showMs(dt, ms) : ms); },
       progress: () => (P.length ? Math.min(1, (k + (k < P.length ? P[k].part() : 0)) / P.length) : 1),
+      late: () => ({ n: late.n, worst: late.worst }),
       hook(set) { set.idle = (dt, ms) => J.idle(dt, ms); set.finish = () => { J.finish(); }; return set; },
     };
     return J;
   }
-  return { job };
+  const SLICE = { job, warn: false };
+  return SLICE;
 })();
 //#part NETK
 // ============================================================== NETWORKS ==

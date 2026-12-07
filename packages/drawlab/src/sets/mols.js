@@ -8,7 +8,10 @@
 // Since step 10 each scene also holds the same molecules as a crowd of the shared part MOLC (the same places, turns,
 // kinds, colours and coarse balls), held at the scene's one level (far: thresholds out of reach; middle and near: every
 // molecule wants that level, its budget raised to the top rung), drawn instead of the lab's own objects unless the bench's
-// switch drawlab.parts is 0 (LAB.parts). The crowd's balls are placed a slice at a time (SLICE) while the scene is hidden
+// switch drawlab.parts is 0 (LAB.parts); a kind whose model could not be had is left out of the middle and near crowds as
+// out of the lab's own. The far scene holds a second crowd, mixed (its control 'lod'): MOLC's own levels by distance, its
+// default budgets and fade, turning slowly so molecules cross the boundaries; the shared part's alone (the lab's own has no
+// levels), measured by itself. The crowds' balls are placed and tinted a slice at a time (SLICE) while the scene is hidden
 // (its idle) or on show (its update), and the scene's ready check waits for them.
 // MOL_INFO: each kind's title, credit and radius in angstroms, pasted from packages/ppicell/models/index.json by build.mjs
 const MOL_INFO = /*@@MOL_INFO@@*/{};
@@ -76,17 +79,19 @@ const MOL_LAB = (() => {
   // a kind's name for the panes ('ubiquitin'), and the models' credits
   const name = k => ((MOL_INFO[k] || [])[0] || k).replace(/ \(.*\)$/, '');
   const credits = () => 'From the Protein Data Bank: ' + KINDS.map(k => `${name(k.key)} ${(MOL_INFO[k.key] || [])[1] || ''}`).join(', ') + '.';
-  // one scene's molecules as a crowd of the shared part (MOLC), held at one level: lv 0 far, 1 middle, 2 near; the far
-  // balls tinted each as the lab's own (B: its colours, molecule by molecule in the same order) once placed. -> { crowd,
-  // job (SLICE: the balls placed, then tinted), cnt }
-  function crowd(set, M, lv, B) {
-    const big = 1e9, px = [[Infinity, Infinity], [Infinity, 0], [0, 0]][lv];
-    const c = MOLC.make(set, { kinds: KINDS.map(k => ({ name: k.key, c: k.c, balls: k.coarse })), n: M.N, kind: M.kind, pos: M.p, quat: M.q,
-      scale: M.per, px, fade: 0, name: M.key + ':part', budget: { molFar: big, molMid: lv === 1 ? big : 0, molNear: lv === 2 ? big : 0, molTris: big } });
-    const tint = () => { if (B) { for (let j = 0; j < B.n; j++) c.balls.color(j, B.col[3 * j], B.col[3 * j + 1], B.col[3 * j + 2]); c.balls.tinted(); } return true; };
-    const C = { crowd: c, job: SLICE.job([ms => c.prep(ms), tint]), cnt: -1 };
+  // one scene's molecules as a crowd of the shared part (MOLC): held at one level (lv 0 far, 1 middle, 2 near: o.level, a
+  // kind whose model could not be had drawn by neither side), or mixed (lv -1: MOLC's own levels by distance, its budgets
+  // and fade the defaults); the far balls tinted each as the lab's own (B: its colours, molecule by molecule in the same
+  // order) once placed. -> { crowd, pieces (SLICE's: the balls placed, then tinted a slice at a time), cnt }
+  function crowd(set, M, lv, B, tag) {
+    const big = 1e9, has = k => { const m = MOLS.m[k.key]; return !!(m && m.head && m.head.looks && m.head.looks.surface && !m.err); };
+    const o = { kinds: KINDS.map(k => ({ name: k.key, c: k.c, balls: lv > 0 && !has(k) ? [] : k.coarse })), n: M.N, kind: M.kind, pos: M.p, quat: M.q,
+      scale: M.per, name: M.key + ':' + (tag || 'part') };
+    if (lv >= 0) Object.assign(o, { level: lv, fade: 0, budget: { molFar: big, molMid: lv === 1 ? big : 0, molNear: lv === 2 ? big : 0, molTris: big } });
+    const c = MOLC.make(set, o);
+    const tint = B ? [{ n: B.n, each: j => c.balls.color(j, B.col[3 * j], B.col[3 * j + 1], B.col[3 * j + 2]), every: 4096 }, () => { c.balls.tinted(); return true; }] : [];
     c.group.visible = false;
-    return C;
+    return { crowd: c, pieces: [ms => c.prep(ms)].concat(tint), cnt: -1, job: null };
   }
   // the crowd on show (p: the switch) at count n: counted again when n changes (MOLC settles at its next update), updated
   // once built
@@ -112,17 +117,25 @@ SETS.molfar = function (K) {
   const o = new THREE.Points(g, BALLS.mat(set, U));
   o.frustumCulled = false; o.name = 'molfar:balls';
   set.group.add(o);
-  const C = MOL_LAB.crowd(set, M, 0, B);
-  set.group.add(C.crowd.group);
+  // (the same molecules twice through the shared part: held far, the lab's own measure; and mixed, MOLC's own levels by
+  // distance with its default budgets and fade, the crowd turning slowly about the scene's middle so molecules cross the
+  // levels' boundaries and fade: what a story's crowd does, which the lab's own code has no way of; one job builds both)
+  const C = MOL_LAB.crowd(set, M, 0, B), X = MOL_LAB.crowd(set, M, -1, B, 'mixed');
+  C.job = X.job = SLICE.job(C.pieces.concat(X.pieces), { name: 'molfar crowds' });
+  set.group.add(C.crowd.group); set.group.add(X.crowd.group);
   LAB.finish(set);
   C.job.hook(set);
-  const st = { n: 0 };
+  const st = { n: 0, lod: 0 };
   return Object.assign(set, {
     params: LAB.params('molfar'),
     update(S, t, dt) {
-      const n = Math.min(M.N, Math.round(S.molfar_n)), p = LAB.parts();
-      st.n = n; o.visible = !p; g.setDrawRange(0, p ? 0 : B.at[n]); if (!p) U.uHalf.value = BALLS.half();
-      MOL_LAB.crowdStep(C, p, n, dt);
+      const n = Math.min(M.N, Math.round(S.molfar_n)), lod = Math.round(S.molfar_lod) || 0, p = LAB.parts(), mix = lod === 1;
+      st.n = n; st.lod = lod;
+      // (mixed is the shared part's alone: the lab's own draws its far balls either way)
+      o.visible = !p; g.setDrawRange(0, p ? 0 : B.at[n]); if (!p) U.uHalf.value = BALLS.half();
+      X.crowd.group.rotation.y = mix ? t * 0.12 : 0;
+      MOL_LAB.crowdStep(C, p && !mix, n, dt);
+      MOL_LAB.crowdStep(X, p && mix, n, dt);
     },
     // (for the bench's ready check: the crowd's balls placed)
     ready: () => C.job.done(),
@@ -133,13 +146,18 @@ SETS.molfar = function (K) {
       say(S) {
         const n = Math.min(M.N, Math.round(S.molfar_n)), b = B.at[n];
         if (!n) return `No molecules: nothing drawn but the lab's own frame.`;
+        if (LAB.parts() && Math.round(S.molfar_lod) === 1) {
+          const x = X.crowd.stats();
+          return `${fmt(n)} molecules at three distances, turning: ${fmt(x.far)} far, ${fmt(x.mid)} middle, ${fmt(x.near)} near, ${fmt(x.fading)} fading; ${x.draws} draws an eye, ${LAB.big(x.tris)} triangles. Drawn by the shared part (MOLC, mixed: its own levels, budgets and fade).`;
+        }
         return `${fmt(n)} molecules of ${(b / Math.max(1, n)).toFixed(1)} balls on average, each ball one point shaded as a sphere: 1 draw an eye, ${LAB.big(b)} points; ${LAB.MB(b * 36)} of points.` + (LAB.parts() ? ' Drawn by the shared part (MOLC, far).' : ' Drawn by the lab\'s own code.');
       },
       note: () => MOL_LAB.credits(),
     }),
   });
 };
-SETS.molfar.prep = ms => (MOL_LAB.FAR.ready ? MOL_LAB.FAR.balls(ms) : (MOL_LAB.FAR.step(ms), false));   // (the balls from the next step on: a budget each)
+// (the balls from the next step on: a budget each; then the models, for the mixed crowd's middle and near)
+SETS.molfar.prep = ms => (MOL_LAB.FAR.ready ? MOL_LAB.FAR.balls(ms) && molReady(MOL_LAB.urlOf, MOL_LAB.KINDS.map(k => k.key)) : (MOL_LAB.FAR.step(ms), false));
 
 // the middle and near scenes: one copied model a kind (molInstanced), lod its level of detail
 function molLabSet(K, key, M, lod) {
@@ -161,6 +179,7 @@ function molLabSet(K, key, M, lod) {
     return { ki, mesh: inst.mesh, t: L ? L.t : 0, v: L ? L.v : 0 };
   });
   const CR = MOL_LAB.crowd(set, M, lod ? 1 : 2, null);
+  CR.job = SLICE.job(CR.pieces, { name: key + ' crowd' });
   set.group.add(CR.crowd.group);
   LAB.finish(set);
   CR.job.hook(set);

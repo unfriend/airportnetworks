@@ -173,7 +173,10 @@ const plan = { v: 1, label: 'drawlab: every kind of drawing at rising counts, by
 // (tools/packages/DRAWING.md, "What drawlab measured"), one ab step each on the switch drawlab.parts (a 0: the lab's own,
 // b 1: the parts; ABBA, 6 s a stretch, 2 s to settle: two stretches an arm, the fewest the tool's verdict takes), the
 // scene's ready check before each (the parts' balls placed and pictures sent, the models in); a picture of the parts' look
-// after each scene's first (the switch is back at its default, the parts, once its step ends). One job, about 10 minutes
+// after each scene's first (the switch is back at its default, the parts, once its step ends); then the labels on small
+// pages, and the far scene's mixed crowd measured by itself (three measures). One round each (the owner, 3 December 2026:
+// one A/B round where an effect over 1 ms is expected, more only where one leaves the verdict open: then run that step
+// again with --rounds 2). One job, about 12 minutes
 S = [];
 for (const k of Object.keys(was)) delete was[k];
 for (const k of Object.keys(L)) want[k] = Object.assign({ n: String(L[k][0]) }, ...WAYS[k].map(([key, , o]) => ({ [key]: o[0][0] })));
@@ -194,7 +197,18 @@ scene('molnear'); ctl('n', 100); ab('molnear 100');
 view('near'); ab('molnear 100 near'); view('fixed');
 scene('labels'); ways('labels', { way: 'batch' }); ctl('n', 200); ab('labels batch 200'); pic();
 view('near'); ab('labels batch 200 near'); view('fixed');
+// the labels on pages of 1,024 x 1,024 (the same 200 over several pages, a draw each) against the lab's own one atlas
+ways('labels', { page: 'small' }); ctl('n', 200); ab('labels batch 200 small pages'); ways('labels', { page: 'big' });
 ctl('n', 0);
+// the mixed crowd (step 10's fix round): the far scene's 20,000 molecules at MOLC's own levels by distance with its default
+// budgets (DRAW's molMid 3,000, molNear 100, molTris 1,000 k) and fade, turning so molecules cross the boundaries and fade,
+// all three levels drawn at once: the parts' side alone (the lab's own has no levels), measured as it is at the fixed view,
+// near and inside (the crowd around the eye), each after its ready check, with a picture inside
+scene('molfar'); ways('molfar', { lod: 'mixed' }, 3); ctl('n', 20000);
+ready(); measure('molfar mixed 20k');
+view('near', 4); ready(); measure('molfar mixed 20k near');
+view('inside', 4); ready(); measure('molfar mixed 20k inside'); pic();
+view('fixed'); ways('molfar', { lod: 'far' }); ctl('n', 0);
 const planAB = { v: 1, label: 'drawlab A/B: the shared drawing parts against the lab\'s own, by hand only',
   need: 'xr', limit: 1200, ttl: 3600, adb: true, with: { occl: 'off', auto: false, hz: 120, fps: false, fov: 'story' }, steps: S };
 

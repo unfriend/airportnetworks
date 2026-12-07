@@ -46,8 +46,9 @@ SETS.balls = function (K) {
   const imp = new THREE.Points(g, BALLS.mat(set, U));
   imp.frustumCulled = false; imp.visible = false; imp.name = 'balls:imp';
   set.group.add(imp);
-  // the shared part: the same arrays, its three ways built now (so a flip of the switch sends nothing but what it first
-  // draws), hidden until the switch says parts
+  // the shared part: the same arrays, its three ways' objects made now, hidden until the switch says parts (each way's
+  // program is compiled and its buffers sent only when it first draws: the first frame a way shows has that hitch, which
+  // an ab step's settle leaves out of its numbers)
   const WAYN = ['ico20', 'ico80', 'imp'], part = BALLD.make({ n: D.N, count: 0, ball: D.ball, col: D.col, set, name: 'balls:part' });
   for (const w of WAYN) part.way(w);
   part.group.visible = false;

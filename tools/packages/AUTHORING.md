@@ -221,17 +221,21 @@ draws and its numbers; `tools/engine/SPEC.md`, "The drawing parts", its calls). 
 molMaterial` before it; `packages/drawlab/src/engine/` has both lines). Then, in a set:
 
 - `BALLD.make({ n, way: 'imp' })`: one draw for up to 200,000 balls; write `ball` (x, y, z, r) and `col` (RGBA bytes)
-  and call `moved()` or `tinted()`.
+  and call `moved()` or `tinted()` with the range that changed. Pick only a set that stands still (the pick's grid is
+  built again after every move); draw balls seen from very close or from inside the `ico` way.
 - `MOLC.make(set, { kinds, n, kind, pos, quat, scale })`: a crowd far, middle and near; call `prep(ms)` while it builds
-  and `update(now, camera)` each frame.
-- `LABELD.make({ n, h })`: `add(pic, x, y, z)` for each label, `alpha(i, a)` to show or hide one; its painting is
-  sliced (`idle`, `finish`, `show`).
+  and `update(now, GL.camera)` each frame, and `settle(GL.camera)` at every jump or seek (its levels otherwise depend on
+  what was played before); `moved(first, count)` when molecules move (placed again 2 ms a frame).
+- `LABELD.make({ n, h })`: `add(pic, x, y, z)` for each label (`add(pic, x, y, z, a, w)` keeps a place `w` px wide for
+  one whose words change), `alpha(i, a)` to show or hide one, `sort(GL.camera)` each frame in `update` (it sorts only
+  when the eye has moved); its painting is sliced (`idle`, `finish`, `show`).
 
 Each part reads its numbers from the story's `DRAW` (balls 200,000, ballsNear 100,000, spheres20 30,000, spheres80
 10,000, molFar 20,000, molMid 3,000, molNear 100, molTris 1,000,000, labelSprites 20, labelsBatch 200: the top counts
-drawlab held 120 Hz on a Quest 3) and fills in those it lacks. To use other numbers, set them in `DRAW` before the part
-is made, or give `budget: { ... }` to `make`; each part's `over()` names what is past them. The parts warn, they never
-refuse a count.
+drawlab held 120 Hz on a Quest 3) and fills in those it lacks (so they are in `DRAW` only once a part is made). To use
+other numbers, set them in `DRAW` before the part is made, or give `budget: { ... }` to `make`; each part's `over()`
+names what is past them. The parts warn, they never refuse a count; `labelSprites` is advice for you alone (batch past
+about 20 labels on show).
 
 **A set that takes long to build.** Each set is built as one step of the load, and a headset draws its loading scene
 only between steps. A set whose build takes more than a few milliseconds builds in slices instead, within one budget a
@@ -241,7 +245,9 @@ from the first second, `early(ms)` (build behind the loading card). To take the 
 `engine/e2_scene.js`'s `//#use` line with `BUILD buildMs buildTurn PRIME primeCheck primeStep updateSets~3` (as
 `packages/endo/` does). `docs/agents/stories.md`, "The muscle story ... is built the same way", has the details. `SLICE.job(pieces)` (`//#use SLICE` in
 `engine/e1_head.js`) writes `idle`, `finish`, `early` and the slice on show for you: give it the build as functions
-`f(ms)` that say `true` when done, generators, or `{ n, each(i) }`, and call `job.hook(set)`.
+`f(ms)` that say `true` when done, generators, or `{ n, each(i) }`, and call `job.hook(set)`. A function piece must keep
+to the `ms` it is given (a long loop over every item belongs in `{ n, each(i) }`); `job.late()` counts the steps that
+did not (`SLICE.warn = true` logs the first).
 
 **A set the head must not come too near: `keepClear`.** In a headset a close view is fitted to where your head was when
 the scene was placed (the rig's origin), never to the live head. A set that exports `keepClear: true` (or a function
