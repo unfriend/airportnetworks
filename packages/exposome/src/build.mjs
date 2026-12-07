@@ -5,8 +5,8 @@
 // (docs/agents/stories.md). This folder is the package's src/: packages/<key>/src/build.mjs writes packages/<key>/main.js,
 // with the key of packages/<key>/story.json.
 // It also reads packages/ppicell/src/sets/cell.js (the model cell's skins) and packages/airports/src/sets/model.js (the
-// globe) at build time, cut by src/c-cut.mjs: rebuild after a change to either (the relay's --build finds both by this
-// line).
+// globe) at build time, by use() (tools/engine/story.mjs's uses), cut by src/c-cut.mjs: rebuild after a change to either
+// (tools/engine/all.mjs and the relay's --build find both in the who-takes-what table, tools/engine/uses.mjs).
 // usage: node packages/<key>/src/build.mjs          -> writes packages/<key>/main.js
 //        node packages/<key>/src/build.mjs --check  -> exits 1 if main.js is out of date (with story.json's engine: or if the
 //                                                      program the shell puts together from it is not the whole program)
@@ -33,8 +33,8 @@ while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {
   if (ri >= 0 || up === root) fail('No tools/engine/story.mjs found: build inside the app\'s folder (or give it with --root <dir>).');
   root = up;
 }
-const { build } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);
-const read = f => fs.readFileSync(path.join(here, f), 'utf8');
-// (a helper's Node export, for testing it with node, goes: in the story it is a plain constant inside the closure)
-const sets = (await import(pathToFileURL(path.join(here, 'c-cut.mjs')).href)).cuts(root) + SET_FILES.map(f => read(`sets/${f}.js`).replace(/^if \(typeof module !== 'undefined'\) module\.exports = .*\n/m, '').trimEnd() + '\n\n').join('');
-build({ src: here, sets, engine: ENGINE, args });
+const { build, use } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);
+// (the cut first, as text of the build's own; then the sets, each helper's Node export gone: in the story it is a plain
+// constant inside the closure)
+const cut = (await import(pathToFileURL(path.join(here, 'c-cut.mjs')).href)).cuts(use);
+build({ src: here, sets: [{ text: cut }, ...SET_FILES], engine: ENGINE, args });

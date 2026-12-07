@@ -2035,7 +2035,9 @@ function changedFile(f, kind) {
 // takes the airports story's globe from packages/airports/src/ and the cell map's model cell from packages/spatial/src/). Folders whose files a build or a tool writes
 // (shots, gen) and the data generators' folders are not sources.
 // (the moved stories whose sources a build reads: '../../packages/<key>/src/...' or packages/<key>/src/ named in it, as
-// the one-off move of v185 to v187 rewrote a reader's paths when a story whose sources others read moved)
+// the one-off move of v185 to v187 rewrote a reader's paths when a story whose sources others read moved; and, since
+// slice P1-8, the other stories each build takes as '<key>/<set>' or by use(): the who-takes-what table that
+// tools/engine/uses.mjs --json reads from the builds themselves, asked in the background after each map, below)
 const pkgsOf = src => new Set([...src.matchAll(/packages\/([\w-]+)\/src\//g)].map(m => m[1]));
 function buildMap() {
   const dir = path.join(WATCH, 'tools');
@@ -2064,6 +2066,15 @@ function buildMap() {
     for (const m of src.matchAll(/['"`]stories\/([\w-]+\.js)['"`]/g)) files.add('stories/' + m[1]);
     W.builds.set('pkg:' + k, { dirs, files, pkgs: pkgsOf(src), script: f, pkg: k });
   }
+  // (the uses: each story another's build takes, added to that build's pkgs when the table comes; a checkout without the
+  // tool, or a table that fails, keeps the paths named in the build scripts alone)
+  const ut = path.join(WATCH, 'tools', 'engine', 'uses.mjs');
+  if (fs.existsSync(ut)) execFile(process.execPath, [ut, '--json'], { cwd: WATCH, timeout: 120000, maxBuffer: 4 << 20 }, (err, out) => {
+    let T = null;
+    try { T = JSON.parse(String(out || '').trim().split('\n').pop()); } catch { /* none */ }
+    if (!T || typeof T !== 'object') return;
+    for (const [k, U] of Object.entries(T)) { const b = W.builds.get('pkg:' + k); if (b && Array.isArray(U)) for (const u of U) if (u && typeof u.key === 'string') b.pkgs.add(u.key); }
+  });
 }
 const SKIP = /(^|[\\/])(shots|gen|data|node_modules)([\\/]|$)/;
 function sourceChanged(rel) {

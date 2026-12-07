@@ -30,18 +30,13 @@ while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {
   if (ri >= 0 || up === root) fail('No tools/engine/story.mjs found: build inside the app\'s folder (or give it with --root <dir>).');
   root = up;
 }
-const { build } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);
+const { build, use, useFile } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);
 const read = f => fs.readFileSync(path.join(here, f), 'utf8');
-const pp = PPICELL.map(([f, cut]) => {
-  const p = path.join(root, 'packages', 'ppicell', 'src', 'sets', f + '.js');
-  if (!fs.existsSync(p)) fail(`No ${p}: this package reads ppicell's ${f}.js at build time.`);
-  let t = fs.readFileSync(p, 'utf8');
-  if (cut) { const i = t.indexOf(cut); if (i < 0) fail(`ppicell's ${f}.js has no line ${JSON.stringify(cut.trim())} to cut it at.`); t = t.slice(0, i); }
-  return `// ---- packages/ppicell/src/sets/${f}.js${cut ? ' (up to its set)' : ''}, read at build time\n` + t.replace(/^if \(typeof module !== 'undefined'\) module\.exports = .*\n/m, '').trimEnd() + '\n\n';
-}).join('');
-const ix = path.join(root, 'packages', 'ppicell', 'models', 'index.json');
-if (!fs.existsSync(ix)) fail(`No ${ix}: this package reads the crowd's models' credits from it at build time.`);
-const models = JSON.parse(fs.readFileSync(ix, 'utf8')).models, info = {};
+// (each taken by use(), tools/engine/story.mjs's uses, which refuses a missing file or a cut whose marker moved; pasted with
+// a line naming it, as text of the build's own)
+const pp = PPICELL.map(([f, cut]) => `// ---- ${useFile('ppicell/' + f).rel}${cut ? ' (up to its set)' : ''}, read at build time\n` +
+  use('ppicell/' + f, cut ? { upTo: cut } : {}).replace(/^if \(typeof module !== 'undefined'\) module\.exports = .*\n/m, '').trimEnd() + '\n\n').join('');
+const models = JSON.parse(use('ppicell/models/index.json')).models, info = {};
 for (const k of KINDS) {
   const m = models.find(x => x.name === k);
   if (!m) fail(`ppicell's models/index.json has no ${k}.`);

@@ -6,8 +6,8 @@
 //  - EXPO_GLOBE: the airports story's globe (packages/airports/src/sets/model.js): the land and lakes (LAND_B64, LAKES_B64), their
 //    decoders (bytes, decodeRings) and the globe's two shaders (globeMaterial, atmosphereMaterial); not its routes.
 // A marker that is missing or no longer unique fails the build loudly. Rebuild this story after either source changes.
-import fs from 'fs';
-import path from 'path';
+// Both files are read by use() (tools/engine/story.mjs's uses: the who-takes-what table, tools/engine/uses.mjs), which the
+// build hands in; the cut is this story's own (the escape: tools/engine/SPEC.md, "uses").
 
 // the end of a top-level declaration that starts at i: its closing ';' (const) or the brace that closes its body
 // (function), skipping strings, template literals (with ${} inside), comments and regular expressions (packages/pass's)
@@ -51,11 +51,11 @@ const CELL_FROM = "  // --------------------------------------------------------
 const CELL_TO = '  // ------------------------------------------------------------ places, spaces and faces';
 const GLOBE_NAMES = ['const LAND_B64=', 'const LAKES_B64=', 'function bytes(', 'function decodeRings(', 'function globeMaterial(', 'function atmosphereMaterial('];
 
-export function cuts(root) {
-  const cf = 'packages/ppicell/src/sets/cell.js', cs = fs.readFileSync(path.join(root, cf), 'utf8');
+export function cuts(use) {
+  const cf = 'packages/ppicell/src/sets/cell.js', cs = use('ppicell/cell');
   const i = lineStart(cs, CELL_FROM, cf), j = lineStart(cs, CELL_TO, cf);
   if (j <= i) throw new Error(`${cf}: the cell's section ends before it starts`);
-  const gf = 'packages/airports/src/sets/model.js', gs = fs.readFileSync(path.join(root, gf), 'utf8');
+  const gf = 'packages/airports/src/sets/model.js', gs = use('airports/model');
   const parts = GLOBE_NAMES.map(n => { const k = lineStart(gs, n, gf); return gs.slice(k, declEnd(gs, k)) + '\n'; });
   return `// Generated at build time by src/c-cut.mjs from ${cf} (the model cell's skins), unchanged: never edit it here.
 const EXPO_CELL = function (K, THREE, clamp, v3, set, mul, perp) {

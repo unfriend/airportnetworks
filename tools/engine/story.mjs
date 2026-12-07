@@ -20,13 +20,15 @@
 // record changes no device); the write refreshes the record, but a changed shape under the recorded COLLAB_V fails every
 // build until COLLAB_V is raised (or added), and --check fails on a missing or stale record. A part that needs XDEF,
 // PANES or SET_ORDER (NEEDS_DECL) fails the build when the story does not declare it.
-// usage, from a build:  build({ src: here, sets });   (src: the build's own folder, packages/<key>/src/; engine: the
-//                       engine files after the head, the six of every story unless given; args: the build's arguments)
+// usage, from a build:  build({ src: here, sets });   (src: the build's own folder, packages/<key>/src/, or its
+//                       import.meta.url; sets: the list of its set files, 'name' its own and '<key>/<set>' another story's
+//                       (uses, below), or their text as the build made it; engine: the engine files after the head, the
+//                       six of every story unless given; args: the build's arguments)
 // The build's arguments: none -> writes packages/<key>/main.js; --check -> exits 1 if it is out of date (or the proof
 // fails); --full <file> -> writes the whole program to <file> (- : the standard output), in either form; --sets [file] ->
 // writes the set program (setProgram below) for the set harness, tools/engine/harness.html, to <file> or
 // packages/<key>/src/shots/set-program.js (git-ignored), and not main.js; --sets --list -> prints the story's sets and
-// writes nothing.
+// writes nothing; --uses -> prints what the build takes from other stories (JSON, one line) and writes nothing.
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
@@ -71,6 +73,64 @@ export function storyOf(src) {
   if (!/^[a-z][a-z0-9-]{1,30}$/.test(key || '')) fail('story.json\'s key is not a key: a lower-case letter, then 1 to 30 lower-case letters, digits or -.');
   if (path.basename(pkg) !== key) fail(`story.json's key is ${key}, but its folder is ${path.basename(pkg)}.`);
   return { pkg, key, sj, late: Number.isInteger(sj.engine) && sj.engine >= 1 };
+}
+// ---- uses (slice P1-8, step 15): another story's sets, taken one way
+// A build names its program's set files in order, build({ src, sets: [...] }): 'net' is this story's src/sets/net.js;
+// 'lbi/body' is another story's, packages/lbi/src/sets/body.js (a use); { use: 'micro/organs', upTo: '<marker>' } the
+// same, cut just before the marker's first place (micro's harness gallery); { text } text the build made itself, pasted as
+// it is (endo's shim of the muscle story's groups, zoom's and dive's REUSE, the pass story's originals, the exposome's
+// cut). Each file's Node export line goes (if (typeof module ...) module.exports = ...), then its trailing space, and two
+// newlines follow it, as every build pasted them by hand. A build that takes another story's file its own way (wrapped in
+// a function, a section cut out, a value read) gets the text from use('<key>/<set>', { upTo }) (or '<key>/<path>' with
+// an extension: a file of the package, 'ppicell/models/index.json'), which reads it the same way and records it. The
+// record is the who-takes-what table: node <build> --uses prints it (JSON) and stops; tools/engine/uses.mjs reads every
+// build's, and tools/engine/all.mjs, the relay's --build and tools/packages/publish.mjs find the builds a change reaches
+// from it. A use that names no story, no set or a marker that moved fails the build, saying which files there are
+const USED = [];
+// the file a use names: { key, set, rel } (rel: from the repository's root); null when the spec is no use
+export function useFile(spec) {
+  const m = /^([a-z][a-z0-9-]{1,30})\/([\w./-]+)$/.exec(String(spec));
+  if (!m || m[2].split('/').some(s => !s || s === '.' || s === '..')) return null;
+  const file = /\.[a-z0-9]+$/i.test(m[2]) ? m[2] : `src/sets/${m[2]}.js`;
+  return { key: m[1], set: m[2], rel: `packages/${m[1]}/${file}` };
+}
+// another story's file, read (and cut where upTo says), recorded for the table; a use that does not resolve fails the build
+export function use(spec, opt = {}) {
+  const u = useFile(spec);
+  if (!u) fail(`use '${spec}': not <key>/<set> (another story's set, packages/<key>/src/sets/<set>.js) nor <key>/<file with its extension> (a file of packages/<key>/)`);
+  const pk = path.join(root, 'packages', u.key), f = path.join(root, u.rel);
+  if (!fs.existsSync(path.join(pk, 'story.json'))) fail(`use '${spec}': there is no story ${u.key} (packages/${u.key}/story.json)`);
+  if (!fs.existsSync(f)) {
+    const d = path.join(pk, 'src', 'sets'), have = fs.existsSync(d) ? fs.readdirSync(d).filter(x => x.endsWith('.js')).map(x => x.slice(0, -3)).sort() : [];
+    fail(`use '${spec}': ${u.rel} is missing${have.length ? ` (${u.key}'s sets: ${have.join(' ')})` : ''}`);
+  }
+  let t = fs.readFileSync(f, 'utf8');
+  if (opt.upTo !== undefined) {
+    const i = t.indexOf(opt.upTo);
+    if (i < 0) fail(`use '${spec}': ${u.rel} has no ${JSON.stringify(opt.upTo.trim())} to cut it at (upTo): the marker moved; update the build that takes it`);
+    t = t.slice(0, i);
+  }
+  if (!USED.some(x => x.rel === u.rel)) USED.push({ key: u.key, set: u.set, rel: u.rel, ...(opt.upTo !== undefined ? { upTo: true } : {}) });
+  return t;
+}
+// what this build has taken so far (use() and the sets list): [{ key, set, rel, upTo }]
+export const used = () => USED.slice();
+const noExport = t => t.replace(/^if \(typeof module !== 'undefined'\) module\.exports = .*\n/m, '');
+// the sets' text from a build's list (above): each entry's text, its export line gone, trimmed, two newlines after it
+export function setsText(src, list) {
+  return list.map(e => {
+    if (e && typeof e === 'object' && typeof e.text === 'string') return e.text;
+    const spec = e && typeof e === 'object' ? e.use : e;
+    if (typeof spec !== 'string') fail(`a set in the build's list is neither a name, '<key>/<set>', { use, upTo } nor { text }: ${JSON.stringify(e)}`);
+    let t;
+    if (spec.includes('/')) t = use(spec, e && typeof e === 'object' ? e : {});
+    else {
+      const f = path.join(src, 'sets', spec + '.js');
+      if (!fs.existsSync(f)) fail(`the build names the set ${spec}, but ${path.relative(root, f).split(path.sep).join('/')} is missing`);
+      t = fs.readFileSync(f, 'utf8');
+    }
+    return noExport(t).trimEnd() + '\n\n';
+  }).join('');
 }
 // the whole program's head: e1_head with its parts, the key, the kit and the sets pasted (texts() and setProgram())
 const headText = (head, key, kit, sets) => expand(head, 'e1_head').split('@@KEY@@').join(key).replace('//@@KIT@@\n', () => kit).replace('//@@SETS@@\n', () => sets);
@@ -476,7 +536,17 @@ export function needDecl(own) {
 }
 // a build's end: write, --check or --full, as the usage above says
 export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2) }) {
+  if (String(src).startsWith('file:')) src = path.dirname(fileURLToPath(src));   // (src: the build's folder, or its import.meta.url)
   const { pkg, key, sj, late } = storyOf(src);
+  if (Array.isArray(sets)) sets = setsText(src, sets);
+  // (--uses: what this build takes from other stories, as JSON on one line, and nothing written: tools/engine/uses.mjs)
+  if (args.includes('--uses')) {
+    const own = USED.filter(u => u.key === key);
+    if (own.length) fail(`packages/${key}: the build takes its own ${own.map(u => u.set).join(' ')} as a use: name a set of its own without the key`);
+    fs.writeSync(1, JSON.stringify({ key, uses: USED }) + '\n');
+    process.exit(0);
+  }
+  if (USED.some(u => u.key === key)) fail(`packages/${key}: the build takes its own ${USED.filter(u => u.key === key).map(u => u.set).join(' ')} as a use: name a set of its own without the key`);
   let T;
   try { T = texts(src, key, sets, engine); } catch (e) { fail(`packages/${key}: ${e.message}`); }
   const { full, own, open, files, kit } = T;
@@ -516,7 +586,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   }
   if (args.includes('--check')) {
     const same = fs.existsSync(target) && fs.readFileSync(target, 'utf8') === out;
-    console.log(same ? `${name} is up to date` : `${name} is out of date: run node packages/${key}/src/build.mjs`);
+    console.log(same ? `${name} is up to date` : `${name} is out of date: run node packages/${key}/src/build.mjs${USED.length ? ` (it takes ${USED.map(u => u.key + '/' + u.set).join(' ')}: a change there needs this build too)` : ''}`);
     const bad = late ? proof(name, sj, own, full, open) : [];
     for (const b of bad) console.log(b);
     if (late && !bad.length) console.log(`${name} put together (late.mjs and engine.js) is the whole program byte for byte (${full.length} characters)`);

@@ -8,20 +8,11 @@
 // build. Writing it, --check (which also proves the program put together is the whole program) and --full are
 // tools/engine/story.mjs's, the end every story's build shares.
 // After a new run of the analysis, first run packages/endo/src/data/gen_data.py (it writes sets/data.js).
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import { build } from '../../../tools/engine/story.mjs';
-const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '../../..');
-// (a path starting '../' is read from tools/: '../engine/kit.js' the shared kit, '../../packages/<key>/src/...' another
-// story's shared set; this story's own from here)
-const src = f => (f.startsWith('../') ? path.join(root, 'tools', f.slice(3)) : path.join(here, f));
-const read = f => fs.readFileSync(src(f), 'utf8');
-// the data first, then the sets in the order the story uses them (motor: the muscle story's, for the dive in)
-const SET_FILES = ['sets/data', '../../packages/nmd/src/sets/motor', 'sets/syn', 'sets/net', 'sets/tree'];
+import { build, use } from '../../../tools/engine/story.mjs';
 // the motor set reads only the muscle story's disease groups (name, short name, colour, site): pass those, not its data
-const nmd = new Function(read('../../packages/nmd/src/sets/data.js') + '\nreturn NMD_DATA;')();
+// (a value read from nmd/data by use(), and pasted as text of the build's own: the escape, tools/engine/SPEC.md, "uses")
+const nmd = new Function(use('nmd/data') + '\nreturn NMD_DATA;')();
 const shim = '// the muscle story\'s disease groups, for its motor set\nconst NMD_DATA = ' +
   JSON.stringify({ groups: nmd.groups.map(g => ({ name: g.name, short: g.short, col: g.col, site: g.site })) }) + ';\n\n';
-const sets = shim + SET_FILES.map(f => read(`${f}.js`).trimEnd() + '\n\n').join('');
-build({ src: here, sets });
+// the data first, then the sets in the order the story uses them ('nmd/motor': the muscle story's, for the dive in)
+build({ src: import.meta.url, sets: [{ text: shim }, 'data', 'nmd/motor', 'syn', 'net', 'tree'] });

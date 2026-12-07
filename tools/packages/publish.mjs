@@ -8,7 +8,7 @@
 //  2. fetches dev from GitHub (git fetch origin dev);
 //  3. builds the package (src/build.mjs), its miniatures if src/minis.js or src/props.json changed (tools/lowpoly/build.mjs
 //     --only <key>), the builds that read its sources (as the relay's --build finds them: packages/<key>/src/ named in
-//     another build.mjs), runs its own tests (src/test-*.mjs), node --check on the built files and the scan (packages/
+//     another build.mjs, or the package taken as '<key>/<set>' or by use(): the who-takes-what table, tools/engine/uses.mjs), runs its own tests (src/test-*.mjs), node --check on the built files and the scan (packages/
 //     index.json; a change to a package's files needs no new VERSION and, since 4 December 2026, no run of
 //     tools/release.mjs: version.json holds no package; docs/agents/packages.md), then the checks (the build's, the
 //     scan's and the release's --check) and tools/packages/check.mjs (with --load when Playwright is installed);
@@ -75,7 +75,11 @@ if (merging()) stop('a merge is not finished. Ask the maintainer, or finish it (
 const readers = [];
 for (const k of fs.readdirSync(abs('tools'))) if (exists(`tools/${k}/build.mjs`)) readers.push({ build: `tools/${k}/build.mjs`, out: `stories/${k}.js` });
 for (const k of keys) if (k !== key && exists(`packages/${k}/src/build.mjs`)) readers.push({ build: `packages/${k}/src/build.mjs`, out: `packages/${k}/main.js`, pkg: k });
-const readerList = readers.filter(r => fs.readFileSync(abs(r.build), 'utf8').includes(`packages/${key}/src/`));
+// (and the stories that take one of its files, '<key>/<set>' in a build's list or by use(): tools/engine/uses.mjs's table)
+let takers = new Set();
+try { const { usesTable } = await import(pathToFileURL(abs('tools/engine/uses.mjs')).href); const T = (await usesTable(root)).table; takers = new Set(Object.keys(T).filter(k => T[k].some(u => u.key === key))); }
+catch (e) { say(`(the who-takes-what table could not be read: ${String(e.message).split('\n')[0]}; the builds that name packages/${key}/src/ are built)`); }
+const readerList = readers.filter(r => fs.readFileSync(abs(r.build), 'utf8').includes(`packages/${key}/src/`) || (r.pkg && takers.has(r.pkg)));
 // files this command writes besides the package's own (allowed to be changed already: a dry run's, say)
 const GEN = new Set(['packages/index.json', ...readerList.map(r => r.out)]);
 const mine = f => f.startsWith(P) || GEN.has(f);
