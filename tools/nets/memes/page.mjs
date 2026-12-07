@@ -64,7 +64,7 @@ function byClass(s, t, cls) {
 const firstByClass = (s, t, cls) => byClass(s, t, cls)[0] || null;
 // a fragment's links: [{ href, text }]
 function anchors(h) {
-  const re = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi, out = [];
+  const re = /<a\b([^>]*)>([\s\S]{0,20000}?)<\/a>/gi, out = [];   // (bounded: an anchor never closed costs 20,000 characters, not the page)
   let m;
   while ((m = re.exec(h))) {
     const a = /\bhref=(?:"([^"]*)"|'([^']*)')/i.exec(m[1]);
@@ -74,7 +74,7 @@ function anchors(h) {
 }
 // a fragment cut at its headings: [{ head, html }] (the part before the first heading under `first`)
 function byHeading(h, first) {
-  const re = /<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi, out = [];
+  const re = /<h([1-6])\b[^>]*>([\s\S]{0,4000}?)<\/h\1>/gi, out = [];
   let m, last = 0, head = first;
   while ((m = re.exec(h))) { out.push({ head, html: h.slice(last, m.index) }); head = strip(m[2]); last = m.index + m[0].length; }
   out.push({ head, html: h.slice(last) });
