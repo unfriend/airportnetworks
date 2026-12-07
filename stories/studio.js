@@ -578,7 +578,7 @@ const NETK = (() => {
     return P;
   }
   const SHARP = 30000;
-  const pageFor = count => (count <= SHARP ? { w: 4096, h: 4096, px: 64 } : { w: 4096, h: 2048, px: 32 });
+  const pageFor = count => (count <= SHARP ? { w: 4096, h: 2048, px: 64 } : { w: 4096, h: 2048, px: 32 });
   function bundles(n, get, o) {
     o = o || {};
     const max = Math.min(BIG_FILE, o.max || BIG_FILE), files = [], at = new Uint32Array(3 * n);
@@ -4670,7 +4670,7 @@ function updateLight(xr) {
   if (xr) K.U.uPx.value = XR.viewH * 0.5 * XR.R;
   else K.U.uPx.value = GL.renderer.getDrawingBufferSize(_v2).y * 0.5;
 }
-const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 18 };
+const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 20 };
 const NETD = (() => {
   const NONE = 0xffffffff;
   const CAPS = new WeakMap();
@@ -27122,7 +27122,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '2a21d02645eaa671';
+const STUDIO_BUILD = '2ec7f22ae9be7b4b';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

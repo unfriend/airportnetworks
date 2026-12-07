@@ -17,6 +17,11 @@ export const FORMAT = { ETC1: 0, BC1: 2, ASTC: 10, RGBA: 13 };
 // the encoder's settings for a page: ETC1S, quality 128 of 255, effort 1 of 6 (tools/nets/SPEC.md has the measured
 // sizes and times), sRGB, mips by a box filter, clamped at the page's edges, no alpha
 export const ENC = { quality: 128, effort: 1, filter: 0 };
+// the most texels the shipped encoder takes in one page (4,096 x 3,072): its WebAssembly wrapper refuses more source texels
+// in one encode (BASISU_ENCODER_MAX_SOURCE_IMAGE_PIXELS in basis_wrappers.cpp, a number built into basis_encoder.wasm, no
+// setting; the mips it makes itself are not counted, mips handed to it would be), at once and without a word. So no
+// 4,096 x 4,096 page (16,777,216 texels): NETK.pageFor keeps every page 4,096 x 2,048 (tools/nets/SPEC.md, "Picture pages")
+export const ENC_MAX = 12582912;
 let E = null, D = null;
 export async function encoder() {
   if (!E) { E = await require(path.join(BASIS, 'basis_encoder.js'))({ wasmBinary: fs.readFileSync(path.join(BASIS, 'basis_encoder.wasm')) }); E.initializeBasis(); }
@@ -29,8 +34,10 @@ export async function transcoder() {
   }
   return D;
 }
-// one page's RGBA (w x h) -> its KTX2 bytes and the ms it took
+// one page's RGBA (w x h) -> its KTX2 bytes and the ms it took; a page the encoder refuses throws, saying its size
+const big = (w, h) => `${w.toLocaleString('en-GB')} x ${h.toLocaleString('en-GB')}`;
 export async function encode(rgba, w, h, o = {}) {
+  if (w * h > ENC_MAX) throw new Error(`the encoder refused the page: ${big(w, h)} is ${(w * h).toLocaleString('en-GB')} texels, more than the ${ENC_MAX.toLocaleString('en-GB')} (4,096 x 3,072) it takes in one encode`);
   const M = await encoder(), q = Object.assign({}, ENC, o), enc = new M.BasisEncoder(), t0 = performance.now();
   try {
     if (enc.setStatusOutput) enc.setStatusOutput(false);
@@ -41,7 +48,7 @@ export async function encode(rgba, w, h, o = {}) {
     enc.setCheckForAlpha(false); enc.setForceAlpha(false);
     enc.setSliceSourceImage(0, rgba, w, h, M.ldr_image_type.cRGBA32.value);
     const out = new Uint8Array(w * h + 1048576), n = enc.encode(out);
-    if (!n) throw new Error('the encoder refused the page');
+    if (!n) throw new Error(`the encoder refused the page (${big(w, h)}, quality ${q.quality}, effort ${q.effort})`);
     return { bytes: out.slice(0, n), ms: performance.now() - t0 };
   } finally { enc.delete(); }
 }

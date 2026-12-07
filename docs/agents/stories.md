@@ -2,32 +2,32 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (13.3 KB)
-- 161: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (18.6 KB)
-- 327: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 367: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
-- 439: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 461: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 509: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 532: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 579: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 609: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 657: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 721: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
-- 793: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
-- 896: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 982: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1065: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1133: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1183: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1237: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
-- 1311: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1365: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1392: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1465: Draw lab (`packages/drawlab/`, a hidden test bench) (3.5 KB)
-- 1500: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1551: A free head (v280 to v282) (3.8 KB)
-- 1588: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.1 KB)
-- 1824: From CLAUDE.md (6.4 KB)
+- 161: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (18.7 KB)
+- 328: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 368: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
+- 440: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 462: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 510: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 533: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 580: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 610: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 658: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 722: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
+- 794: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
+- 897: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 983: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1066: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1134: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1184: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1238: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
+- 1312: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1366: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1393: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1466: Draw lab (`packages/drawlab/`, a hidden test bench) (3.5 KB)
+- 1501: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1552: A free head (v280 to v282) (3.8 KB)
+- 1589: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.1 KB)
+- 1825: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -209,8 +209,9 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   within a budget for any story), the storage limits (`NETK.LIMITS`: 4 networks a scene, 100,000 nodes, 1,000,000
   links) and the pick grid (a tree of boxes: a ray or a point to the nearest node in about 10 us on 100,000, a crowded
   core too). `DRAW` (`e2_scene.js`) is the drawing budget any story reads and any call overrides (100,000 points
-  and pictures, 20,000 links drawn, 60,000 at most, 4,000 of a selection, 18 draws an eye): advice, nothing refuses.
-  `NETD` (`e2_scene.js`) draws a pack: 32-pixel thumbnails on KTX2 ETC1S pages of 8,192 (opaque points, nearest page
+  and pictures, 20,000 links drawn, 60,000 at most, 4,000 of a selection, 20 draws an eye): advice, nothing refuses.
+  `NETD` (`e2_scene.js`) draws a pack: thumbnails on 4,096 x 2,048 KTX2 ETC1S pages (`NETK.pageFor`: 2,048 of 64 px up to
+  30,000 nodes, else 8,192 of 32 px; opaque points, nearest page
   first; discs on a chip without ETC, ASTC or BC1), discs or glow, the links additive in one draw, a selection's in a
   second, hover every 100 ms, layouts gliding on the chip; nothing thinned out or faded up close (only the chip's
   largest point caps a node, and a point whose middle leaves the view goes). No story or studio item uses

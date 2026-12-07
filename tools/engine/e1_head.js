@@ -472,11 +472,13 @@ const NETK = (() => {
 
   // ---- the picture pages' size by how many nodes have a picture (the owner, 6 December 2026: "30k images enough for now,
   // but can be more points in some cases up to 100k"; docs/plan-2026-12-06.md, row 7): up to 30,000 thumbnails of 64 px,
-  // 4,096 on a 4,096 x 4,096 page (8 pages for 30,000: 8 + 5 draws an eye, within DRAW.draws, about 89 MB on the chip with
-  // their mips in ETC2), more of 32 px, 8,192 on a 4,096 x 2,048 page (13 for 100,000, 73 MB). pack()'s own default stays
-  // 4,096 x 2,048 at 32 px; the tools pass pageFor(count) as its page
+  // 2,048 on a 4,096 x 2,048 page (15 pages for 30,000: 15 + 5 draws an eye, within DRAW.draws, about 84 MB on the chip
+  // with their mips in ETC2), more of 32 px, 8,192 on a 4,096 x 2,048 page (13 for 100,000, 73 MB). Never 4,096 x 4,096:
+  // the encoder the app ships (basis/) refuses a page of more than 12,582,912 texels (4,096 x 3,072), and a page that is
+  // not a power of two on each side is left out (its mips' odd sizes). pack()'s own default stays 4,096 x 2,048 at 32 px;
+  // the tools pass pageFor(count) as its page
   const SHARP = 30000;
-  const pageFor = count => (count <= SHARP ? { w: 4096, h: 4096, px: 64 } : { w: 4096, h: 2048, px: 32 });
+  const pageFor = count => (count <= SHARP ? { w: 4096, h: 2048, px: 64 } : { w: 4096, h: 2048, px: 32 });
 
   // ---- the bundles (tools/nets/SPEC.md, "The bundles"): the 512-pixel pictures, each one picture file's bytes (JPEG, WebP
   // or PNG, all of one type), laid one after another into files of at most o.max bytes (256 MB), in node order. A node's

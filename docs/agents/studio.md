@@ -47,46 +47,46 @@
   - 1153: Streams, trails and loops on the beat (2.7 KB)
 - 1177: Networks (17.1 KB)
   - 1179: Networks (Small World): the contract (17.1 KB)
-- 1336: Data networks (11.5 KB)
-  - 1338: Data networks (slice N2): the item (11.5 KB)
-- 1445: Shapes, locks, goggles and behaviours (17.3 KB)
-  - 1447: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
-  - 1504: VR goggles (2.3 KB)
-  - 1525: Behaviours (5.0 KB)
-  - 1568: Things on walls (3.7 KB)
-- 1601: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 1603: Motions (3.7 KB)
-  - 1638: Recorded paths (13.7 KB)
-  - 1756: The ghost, Pause and placing what moves (5.4 KB)
-  - 1805: A model's timeline (4.0 KB)
-  - 1843: As it moves: clip by distance (3.8 KB)
-- 1875: Editing, performance and saving (76.8 KB)
-  - 1877: Nothing see-through while editing (3.1 KB)
-  - 1907: Performance (4.6 KB)
-  - 1949: Editing without the cost (2.7 KB)
-  - 1975: Frame time while editing (v242) (48.8 KB)
-  - 2435: Editing (11.2 KB)
-  - 2535: The panes (5.3 KB)
-  - 2584: Saving (1.1 KB)
-- 2597: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2599: Example scenes (4.2 KB)
-  - 2637: Placement in a headset (3.0 KB)
-  - 2666: Shared rooms (0.7 KB)
-  - 2676: Trackers (0.5 KB)
-  - 2684: The Bliss XP room (example scene) (3.8 KB)
-  - 2717: The studio tour (example scene) (2.2 KB)
-  - 2740: Game screens (0.9 KB)
-  - 2751: The tracker guide (example scene) (2.9 KB)
-  - 2778: Untested on a headset (2.2 KB)
-- 2800: Live sound (v162) (0.9 KB)
-- 2811: Props on trackers and a character worn with them (6.5 KB)
-  - 2813: The trackers here (0.5 KB)
-  - 2820: Props (0.9 KB)
-  - 2831: A character worn with trackers (3.0 KB)
-  - 2860: Takes (0.6 KB)
-  - 2869: Mirror the visitor (1.5 KB)
-- 2886: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2942: From CLAUDE.md (1.9 KB)
+- 1336: Data networks (11.6 KB)
+  - 1338: Data networks (slice N2): the item (11.6 KB)
+- 1446: Shapes, locks, goggles and behaviours (17.3 KB)
+  - 1448: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
+  - 1505: VR goggles (2.3 KB)
+  - 1526: Behaviours (5.0 KB)
+  - 1569: Things on walls (3.7 KB)
+- 1602: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 1604: Motions (3.7 KB)
+  - 1639: Recorded paths (13.7 KB)
+  - 1757: The ghost, Pause and placing what moves (5.4 KB)
+  - 1806: A model's timeline (4.0 KB)
+  - 1844: As it moves: clip by distance (3.8 KB)
+- 1876: Editing, performance and saving (76.8 KB)
+  - 1878: Nothing see-through while editing (3.1 KB)
+  - 1908: Performance (4.6 KB)
+  - 1950: Editing without the cost (2.7 KB)
+  - 1976: Frame time while editing (v242) (48.8 KB)
+  - 2436: Editing (11.2 KB)
+  - 2536: The panes (5.3 KB)
+  - 2585: Saving (1.1 KB)
+- 2598: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2600: Example scenes (4.2 KB)
+  - 2638: Placement in a headset (3.0 KB)
+  - 2667: Shared rooms (0.7 KB)
+  - 2677: Trackers (0.5 KB)
+  - 2685: The Bliss XP room (example scene) (3.8 KB)
+  - 2718: The studio tour (example scene) (2.2 KB)
+  - 2741: Game screens (0.9 KB)
+  - 2752: The tracker guide (example scene) (2.9 KB)
+  - 2779: Untested on a headset (2.2 KB)
+- 2801: Live sound (v162) (0.9 KB)
+- 2812: Props on trackers and a character worn with them (6.5 KB)
+  - 2814: The trackers here (0.5 KB)
+  - 2821: Props (0.9 KB)
+  - 2832: A character worn with trackers (3.0 KB)
+  - 2861: Takes (0.6 KB)
+  - 2870: Mirror the visitor (1.5 KB)
+- 2887: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2943: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1370,7 +1370,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
 - **Memory.** Each data network has its own `NETD`, so two of one pack hold its pages twice. The item's pane adds up the
   picture pages every data network of the scene holds on the chip (as a Quest holds them: ETC2, 4 bits a texel, a third
   more for the mipmaps; `STUDIO.dnet(id).pagesMB`) and warns past about 200 MB (`DN_PAGES_MB`, a figure not measured on a
-  Quest): eight 4,096 x 4,096 pages of 30,000 thumbnails are about 89 MB, thirteen 4,096 x 2,048 pages of 100,000 about
+  Quest): fifteen 4,096 x 2,048 pages of 30,000 thumbnails at 64 px are about 84 MB, thirteen of 100,000 at 32 px about
   73 MB.
 - **Using it** (editing off, by anyone, a visitor too, while it shows): pointing at a node shows its name over it (the
   page's pointer and each hand's ray pick every 100 ms at most, a hand's last pick kept between; none while the nodes
@@ -1429,7 +1429,8 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   `node tools/studio/push.mjs tools/studio/test/scenes/datanet <the test place's address>` (the password asked for in the
   terminal or taken from `COLLAB_TOKEN`, never in a file or an address; the tables beside the pack stay behind, the
   relay's rules). The 30,000- and 100,000-node sets the same way: `node tools/nets/gen.mjs --out <scratch>/dnet30k/net
-  --n 30000` (64-pixel thumbnails on 4,096 x 4,096 pages) or `--n 100000` (32 pixels on 4,096 x 2,048), outside the
+  --n 30000` (64-pixel thumbnails on 4,096 x 2,048 pages, 15 of them: the encoder takes no 4,096 x 4,096 page,
+  `tools/nets/SPEC.md`, "The bundles") or `--n 100000` (32 pixels on 4,096 x 2,048, 13 pages), outside the
   repository, beside `net/` a copy of the test scene's `layout.json` (its one `datanets` entry's `src` is `net`, its
   `scene` the new name), pushed with `--as dnet30k`; then the plan run with its scene's name
   changed (`sed 's/"scene": "datanet"/"scene": "dnet30k"/' bench/plans/datanet.json > <scratch>/dnet30k.json`, `bench.mjs

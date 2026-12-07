@@ -7,7 +7,8 @@
 // selection); the pack (the same bytes twice, every array as the tables say, the fingerprint, refusals); the pick grid
 // against brute force on 100,000 nodes, with its times; picture pages made with the encoder the app ships and read back
 // with its transcoder (levels, sizes in ETC1, ASTC and BC1, each node's thumbnail on its slot, how far each level is
-// from its own box-filtered mip); and in headless Chromium, tools/nets/view.html with engine.js's parts: the pack loads
+// from its own box-filtered mip); the pages NETK.pageFor gives, a full one at 30,000 and at 100,000 nodes encoded whole;
+// and in headless Chromium, tools/nets/view.html with engine.js's parts: the pack loads
 // the same as in Node, NETD reads every page and draws within DRAW, its pick is the grid's. --set <dir>: a set gen.mjs
 // wrote (net.bin, pages/) is checked too, its page 0 read back and drawn. Needs playwright for the last part.
 import fs from 'node:fs';
@@ -16,7 +17,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NETK } from './netk.mjs';
 import { genTables, pageLists, pageRGB, makePage, rng } from './gen.mjs';
-import { transcode, bleed, FORMAT } from './pages.mjs';
+import { transcode, bleed, encode, drawPage, FORMAT, ENC_MAX } from './pages.mjs';
+import { parts } from '../engine/parts.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 const A = process.argv.slice(2), SET = A.includes('--set') ? A[A.indexOf('--set') + 1] : null;
 let fails = 0, checks = 0;
@@ -374,6 +376,32 @@ let small = null;
   for (const b of B) say(`  level ${b.level} (a thumbnail ${b.cell} texels): off by ${b.rms.toFixed(1)} RMS from its box-filtered mip, ${b.edge.toFixed(1)} on the cells' edges; a cell's mean colour, 99%: ${b.cell99.toFixed(1)}`);
   small = { bin, pages, P };
 }
+// the pages NETK.pageFor gives, each encoded whole with real thumbnails (every cell drawn, busy as photographs are): the
+// encoder the app ships refuses a page of more than ENC_MAX texels, and it refused the 4,096 x 4,096 pages pageFor gave up
+// to 30,000 nodes until 7 December 2026, which no test saw (slow: about 20 s a page)
+{
+  const DRAW = new Function(parts('e2_scene').get('DRAW') + '\nreturn DRAW;')();
+  const rule = [1, 2000, NETK.SHARP, NETK.SHARP + 1, 100000].map(n => NETK.pageFor(n));
+  ok(rule.every(p => p.w * p.h <= ENC_MAX && Number.isInteger(Math.log2(p.w)) && Number.isInteger(Math.log2(p.h)) && Number.isInteger(Math.log2(p.w / p.px)) && Number.isInteger(Math.log2(p.h / p.px))),
+    `NETK.pageFor: every page within the encoder's ${ENC_MAX.toLocaleString('en-GB')} texels, a power of two on each side, a power-of-two grid`, JSON.stringify(rule));
+  const pagesAt = n => { const p = NETK.pageFor(n); return Math.ceil(n / ((p.w / p.px) * (p.h / p.px))); };
+  ok(NETK.pageFor(NETK.SHARP).px === 64 && NETK.pageFor(NETK.SHARP + 1).px === 32 && pagesAt(NETK.SHARP) + 5 <= DRAW.draws && pagesAt(100000) + 5 <= DRAW.draws,
+    `64 px up to NETK.SHARP, 32 px above; the pages and five more draws within DRAW.draws (${DRAW.draws}): ${pagesAt(NETK.SHARP)} pages for ${NETK.SHARP.toLocaleString('en-GB')}, ${pagesAt(100000)} for 100,000`, JSON.stringify([pagesAt(NETK.SHARP), pagesAt(100000), DRAW.draws]));
+  let threw = '';
+  const t0 = performance.now();
+  try { await encode(new Uint8Array(4096 * 4096 * 4), 4096, 4096); } catch (e) { threw = e.message; }
+  ok(/4,096 x 4,096 is 16,777,216 texels/.test(threw) && performance.now() - t0 < 2000, 'a 4,096 x 4,096 page: refused at once, in words that say its size', threw);
+  for (const n of [NETK.SHARP, 100000]) {
+    const pg = NETK.pageFor(n), per = (pg.w / pg.px) * (pg.h / pg.px), G = genTables({ n: per, seed: 5 }), t = performance.now();
+    const rgba = drawPage(pg.w, pg.h, pg.px, Uint32Array.from({ length: per }, (_, k) => k), k => [G.rgb[3 * k], G.rgb[3 * k + 1], G.rgb[3 * k + 2]], k => n - per + k, true);
+    let r = null, why = '';
+    try { r = await encode(rgba, pg.w, pg.h); } catch (e) { why = e.message; }
+    const E = r ? await transcode(r.bytes, FORMAT.ETC1, 1) : null;
+    ok(r && E && E.w === pg.w && E.h === pg.h && E.count === Math.log2(Math.max(pg.w, pg.h)) + 1,
+      `the page NETK.pageFor gives for ${n.toLocaleString('en-GB')} nodes (${pg.w} x ${pg.h}, ${per} thumbnails of ${pg.px} px), full and busy: encoded whole, its chain read back`, why || JSON.stringify(E && [E.w, E.h, E.count]));
+    if (r) say(`${n.toLocaleString('en-GB')} nodes: a full ${pg.w} x ${pg.h} page of ${pg.px} px thumbnails, ${(r.bytes.length / 1e6).toFixed(2)} MB, encoded in ${(r.ms / 1000).toFixed(1)} s (${ms(t)} ms with drawing)`);
+  }
+}
 if (SET) {
   // the set gen.mjs wrote: its pack loads, its page 0 is a 4,096 x 2,048 chain the transcoder reads
   const bin = fs.readFileSync(path.join(SET, 'net.bin')), P = NETK.load(bin, { verify: true }), head = P.head.pics;
@@ -511,7 +539,7 @@ if (!A.includes('--no-browser')) {
       if (SET) {
         const Bg = await open('', '/big/');
         const sb = await Bg.page.evaluate(() => Object.assign(window.__view.net.stats(), { calls: window.__view.renderer.info.render.calls, pagesMs: window.__view.pagesMs, loadMs: window.__view.loadMs, fetchMs: window.__view.fetchMs, makeMs: window.__view.makeMs }));
-        ok(!Bg.r.err && !Bg.errs.length && sb.loaded === sb.pages && sb.draws <= 18, `--set in Chromium: ${sb.pages} pages read and drawn, ${sb.draws} draws`, JSON.stringify([Bg.r.err, Bg.errs.slice(0, 2), sb]));
+        ok(!Bg.r.err && !Bg.errs.length && sb.loaded === sb.pages && sb.draws <= st.DRAW.draws, `--set in Chromium: ${sb.pages} pages read and drawn, ${sb.draws} draws`, JSON.stringify([Bg.r.err, Bg.errs.slice(0, 2), sb]));
         say(`--set in Chromium: the pack fetched in ${sb.fetchMs.toFixed(0)} ms, loaded in ${sb.loadMs.toFixed(1)} ms, NETD.make ${sb.makeMs.toFixed(0)} ms (its arrays and the pick grid); ${sb.pages} pages fetched and transcoded in ${(sb.pagesMs / 1000).toFixed(1)} s (one worker)`);
         if (process.env.NETS_PICS) await Bg.page.screenshot({ path: path.join(process.env.NETS_PICS, 'view-big.png') });
         await Bg.page.close();

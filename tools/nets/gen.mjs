@@ -1,4 +1,4 @@
-// node tools/nets/gen.mjs --out <dir> [--n 100000] [--deg 6] [--seed 1] [--no-pages] [--no-big] [--px 64|32] [--page 4096x4096]
+// node tools/nets/gen.mjs --out <dir> [--n 100000] [--deg 6] [--seed 1] [--no-pages] [--no-big] [--px 64|32] [--page 4096x2048]
 //                         [--workers 3] [--quality 128] [--busy] [--bleed]
 // A seeded test network (tools/nets/SPEC.md, "The test set"): a wwiznet folder of n nodes in clusters, three layouts
 // (default, ring, flat), links mostly within a cluster with skewed weights, config.json (version 1) and
@@ -6,8 +6,9 @@
 // 256 MB each, their index in the pack: tools/nets/SPEC.md, "The bundles"); the pack (net.bin, through pack.mjs's
 // packFolder: NETK run in Node); and its thumbnails, each a tile of the node's colour with its number, on KTX2 picture
 // pages (pages/page-00.bin ...: ETC1S, grouped by where their nodes sit, encoded by the encoder the app ships in worker
-// threads). The pages' size by NETK.pageFor: up to 30,000 nodes with pictures 64 px thumbnails on 4,096 x 4,096 pages
-// (4,096 a page), more 32 px on 4,096 x 2,048 (8,192 a page); --px and --page choose others.
+// threads). The pages' size by NETK.pageFor: up to 30,000 nodes with pictures 64 px thumbnails on 4,096 x 2,048 pages
+// (2,048 a page), more 32 px on 4,096 x 2,048 (8,192 a page); --px and --page choose others, a page of at most 12,582,912
+// texels (pages.mjs, ENC_MAX: the encoder refuses more). A page the encoder refuses stops the set, saying which and its size.
 // --busy draws each thumbnail as a photograph would be (shading and grain: the encoder's size and time on real pictures);
 // --bleed also reads page 0 back level by level and prints how far each level is from its own box-filtered mip.
 // The same seed gives the same bytes. The set is 50 MB and more for 100,000 nodes: write it outside the repository.
@@ -17,7 +18,7 @@ import path from 'node:path';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { NETK } from './netk.mjs';
-import { encode, drawPage, transcode, bleed, bigPicture, FORMAT, ENC } from './pages.mjs';
+import { encode, drawPage, transcode, bleed, bigPicture, FORMAT, ENC, ENC_MAX } from './pages.mjs';
 const SELF = fileURLToPath(import.meta.url);
 
 // a seeded xorshift: () -> [0, 1)
@@ -110,19 +111,20 @@ export async function makeSet(out, o = {}) {
   say(`pages: ${lists.length} of ${head.w} x ${head.h}, ${head.per} thumbnails of ${head.px} px each, ${nw ? nw + ' worker threads' : 'here'}`);
   t = performance.now();
   const sizes = [], times = [], q = { quality: o.quality || ENC.quality, busy: !!o.busy };
+  const gb = v => v.toLocaleString('en-GB'), why = (L, e) => new Error(`page ${L.page} of ${lists.length} (${gb(head.w)} x ${gb(head.h)}, ${gb(L.nodes.length)} thumbnails of ${head.px} px) not made: ${String(e && e.message || e).split('\n')[0].replace(/^Error: /, '')}`);
   const done = (L, bytes, ms) => {
     fs.writeFileSync(path.join(out, 'pages', `page-${String(L.page).padStart(2, '0')}.bin`), bytes);
     sizes.push(bytes.length); times.push(ms); res.pages[L.page] = bytes.length;
     say(`  page ${L.page}: ${L.nodes.length} thumbnails, ${(bytes.length / 1e6).toFixed(2)} MB, ${(ms / 1000).toFixed(1)} s`);
   };
-  if (!nw) for (const L of lists) { const m = await makePage(L, pageRGB(L, G.rgb), head, q); done(L, m.bytes, m.ms); }
+  if (!nw) for (const L of lists) { let m; try { m = await makePage(L, pageRGB(L, G.rgb), head, q); } catch (e) { throw why(L, e); } done(L, m.bytes, m.ms); }
   else {
     const W = Array.from({ length: nw }, () => new Worker(SELF)), todo = lists.slice();
     await Promise.all(W.map(w => new Promise((ok, no) => {
       const go = () => {
         const L = todo.shift();
         if (!L) { w.terminate(); ok(); return; }
-        w.once('message', m => { if (!m.ok) { no(new Error(m.err)); return; } done(L, m.bytes, m.ms); go(); });
+        w.once('message', m => { if (!m.ok) { for (const x of W) x.terminate(); no(why(L, m.err)); return; } done(L, m.bytes, m.ms); go(); });
         w.postMessage({ id: L.page, L: { nodes: L.nodes, cells: L.cells }, rgb: pageRGB(L, G.rgb), head, o: q });
       };
       go();
@@ -136,13 +138,15 @@ export async function makeSet(out, o = {}) {
 if (isMainThread && process.argv[1] && path.resolve(process.argv[1]) === SELF) {
   const A = process.argv.slice(2), arg = (k, d) => { const i = A.indexOf(k); return i >= 0 ? A[i + 1] : d; };
   const out = arg('--out'), n = +arg('--n', 100000), seed = +arg('--seed', 1), deg = +arg('--deg', 6), q = +arg('--quality', ENC.quality), busy = A.includes('--busy');
-  if (!out) { console.log('usage: node tools/nets/gen.mjs --out <dir> [--n 100000] [--deg 6] [--seed 1] [--no-pages] [--no-big] [--px 64|32] [--page 4096x4096] [--workers 3] [--quality 128] [--busy] [--bleed]'); process.exit(2); }
-  // (the pages' size: NETK.pageFor the count, unless --px or --page say: --px alone keeps the rule's page for that size)
+  if (!out) { console.log('usage: node tools/nets/gen.mjs --out <dir> [--n 100000] [--deg 6] [--seed 1] [--no-pages] [--no-big] [--px 64|32] [--page 4096x2048] [--workers 3] [--quality 128] [--busy] [--bleed]'); process.exit(2); }
+  // (the pages' size: NETK.pageFor the count, unless --px or --page say: --px alone keeps the rule's 4,096 x 2,048 page)
   let page = NETK.pageFor(n);
-  if (arg('--px')) page = +arg('--px') >= 64 ? { w: 4096, h: 4096, px: +arg('--px') } : { w: 4096, h: 2048, px: +arg('--px') };
+  if (arg('--px')) page = { w: 4096, h: 2048, px: +arg('--px') };
   if (arg('--page')) { const [w, h] = arg('--page').split('x').map(Number); page = { w, h, px: page.px }; }
   if (!(page.w > 0 && page.h > 0 && page.px > 0 && page.w % page.px === 0 && page.h % page.px === 0 && Number.isInteger(Math.log2(page.w / page.px)) && Number.isInteger(Math.log2(page.h / page.px)))) { console.log('the page must hold a whole power-of-two grid of thumbnails'); process.exit(2); }
-  const r = await makeSet(out, { n, deg, seed, page, pages: !A.includes('--no-pages'), big: !A.includes('--no-big'), workers: +arg('--workers', Math.max(1, os.cpus().length - 1)), quality: q, busy });
+  if (!A.includes('--no-pages') && page.w * page.h > ENC_MAX) { console.log(`a ${page.w} x ${page.h} page is ${(page.w * page.h).toLocaleString('en-GB')} texels: the encoder takes at most ${ENC_MAX.toLocaleString('en-GB')} (4,096 x 3,072) in one page`); process.exit(2); }
+  const r = await makeSet(out, { n, deg, seed, page, pages: !A.includes('--no-pages'), big: !A.includes('--no-big'), workers: +arg('--workers', Math.max(1, os.cpus().length - 1)), quality: q, busy })
+    .catch(e => { console.log(String(e && e.message || e)); process.exit(1); });
   if (A.includes('--bleed') && r.lists) {
     const { G, P, lists } = r, head = P.head.pics, L = lists[0], src = await makePage(L, pageRGB(L, G.rgb), head, { quality: q, keep: true, busy });
     const used = new Set(L.cells), T0 = performance.now(), E = await transcode(fs.readFileSync(path.join(out, 'pages', 'page-00.bin')), FORMAT.ETC1), etc = performance.now() - T0;

@@ -40,7 +40,7 @@ A loaded pack is a graph whose links and rows come strongest first (`sorted: tru
 
 ### DRAW
 
-`{ points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 18 }`. Advice only: nothing
+`{ points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 20 }` (draws 18 until 7 December 2026: "The bundles"). Advice only: nothing
 refuses a count. `NETD.make(P, { budget: { ... } })` overrides any field for that call; `net.over()` names what is past it
 (points, pictures, links drawn, draws). A story may set its own.
 
@@ -196,11 +196,23 @@ the relay answers one byte range for scene files (`relay/server.mjs`, `sendFile`
 pictures as small indexed PNGs (`pages.mjs`, `bigPicture`: Node has no JPEG or WebP encoder and no package may be
 added): 3,000 of them make 1.2 MB. The laptop's converter (N3) writes JPEG or WebP.
 
-Which picture page (`NETK.pageFor(n)`, the brief of N2): up to 30,000 nodes (`NETK.SHARP`) 64 px thumbnails on 4,096 x
-4,096 pages (4,096 a page: 8 pages for 30,000, 8 draws and 5 more within `DRAW.draws`, about 89 MB with mips in ETC2), above
-that 32 px on 4,096 x 2,048 (8,192 a page: 13 pages for 100,000). `pack()`'s own default stays 4,096 x 2,048 at 32 px;
-`gen.mjs` takes `--px 64|32` and `--page WxH`. A 4,096 x 4,096 page is twice the upload of a 4,096 x 2,048 one in its
-frame (11.2 MB with mips): the bench measures it.
+Which picture page (`NETK.pageFor(n)`, the brief of N2, changed on 7 December 2026): up to 30,000 nodes (`NETK.SHARP`) 64 px
+thumbnails on 4,096 x 2,048 pages (2,048 a page in a 64 x 32 grid: 15 pages for 30,000, 15 draws and 5 more within
+`DRAW.draws`, about 84 MB with mips in ETC2), above that 32 px on 4,096 x 2,048 (8,192 a page: 13 pages for 100,000, about
+73 MB). Every page is 4,096 x 2,048, so a page's upload in its frame is the same (5.59 MB with mips) whatever the count.
+`pack()`'s own default stays 4,096 x 2,048 at 32 px; `gen.mjs` takes `--px 64|32` and `--page WxH`.
+No 4,096 x 4,096 page: the encoder the app ships refuses more than 12,582,912 texels (4,096 x 3,072) in one encode
+(`pages.mjs`, `ENC_MAX`: `BASISU_ENCODER_MAX_SOURCE_IMAGE_PIXELS` in Basis Universal's `basis_wrappers.cpp`, a number
+built into `basis_encoder.wasm`, not a setting; it answers 0 bytes at once and prints nothing). The mips it makes itself do
+not count (a 4,096 x 3,072 page with them is taken), mips handed to it as levels would, and ETC1S cannot be cut into strips
+as the studio's UASTC is (one codebook a page), so no setting of the shipped build takes 4,096 x 4,096 (16,777,216 texels;
+a probe of 7 December 2026: refused flat or busy, with or without mips). Until then `pageFor` gave 4,096 x 4,096 pages to
+30,000 nodes (8 pages, 4,096 a page), which no test encoded. 4,096 x 3,072 (10 pages for 30,000, 15 draws) was weighed
+and left: it sits on the encoder's limit (938 MB of WebAssembly heap and 32 s for a page, against 21 s for 4,096 x
+2,048), its side is no power of two (mip levels 3 texels high, which BC1 on a laptop's WebGL may refuse), and a page
+uploads half as much again in its frame; the 5 draws it saves are about 0.25 ms of script (about 50 us a draw, both
+eyes: `tools/packages/DRAWING.md`), so `DRAW.draws` went from 18 to 20 instead. `test.mjs` encodes a full page of the
+size `pageFor` gives at 30,000 and at 100,000 nodes, so this cannot come back.
 `pack(T, { pics: false })` gives no slots and no `pics` at all (the image column kept): the studio packs a small tables
 folder itself so, since nobody makes its pages there; its nodes are discs, a card's picture the image column's own file.
 
@@ -271,9 +283,10 @@ It is built in about three times the grid's time (9 ms), once a layout.
 | 8 named layouts | `NETK.LIMITS.layouts` | wwiznet's guide ("up to 8 named layouts") |
 | 20,000 links drawn by default, 60,000 at most | `DRAW.links`, `DRAW.linksMax` | the owner's starting limits; the cost is in pixels of blended lines, not in the count (seven questions, 2) |
 | 4,000 links of a selection | `DRAW.sel` | the plan (details doc, "Drawing") |
-| 18 draws an eye | `DRAW.draws` | the plan: 13 pages, the links, the selection's links, its glow, the marks |
+| 20 draws an eye | `DRAW.draws` | the plan's 18 (13 pages, the nodes without a picture, the links, the selection's links, its glow, the mark), 20 since 7 December 2026: 15 pages for 30,000 nodes at 64 px |
 | 32 px thumbnails, 4,096 x 2,048 pages, 8,192 a page | the pack's `pics`, `NETK.slots` | the plan ("To agree" 4 and 5: 26 MB to download, 73 MB of headset memory for 100,000) |
-| 64 px thumbnails on 4,096 x 4,096 pages up to 30,000 nodes, 32 px above | `NETK.pageFor`, `NETK.SHARP` | N2's brief (the owner's "up close"); "The bundles" above |
+| 64 px thumbnails on 4,096 x 2,048 pages up to 30,000 nodes (2,048 a page), 32 px above | `NETK.pageFor`, `NETK.SHARP` | N2's brief (the owner's "up close"); the page's size the encoder's limit ("The bundles" above) |
+| 12,582,912 texels a page at most | `pages.mjs`, `ENC_MAX` | the shipped encoder's own limit ("The bundles" above) |
 | 256 MB a bundle, 16 MB a picture | `NETK.bundles` | N2's brief |
 | level 3 the smallest drawn | NETD's `uLodMax` | the bleeding check above |
 | a hover pick every 100 ms at most | `net.hover` | the plan ("Picking"), as the screens do |
@@ -289,13 +302,15 @@ in the pack's header), `net.over()` what is past `DRAW`.
 - `pack.mjs <wwiznet folder> [--out <file.bin>] [--size <column>] [--weight <column>] [--check]` - a folder packed
   (`packFolder` for other tools); `--check` says whether the file is what the folder makes now. An existing pack's page
   size and bundle index are kept when packed again.
-- `gen.mjs --out <dir> [--n 100000] [--deg 6] [--seed 1] [--no-pages] [--no-big] [--px 64|32] [--page 4096x4096]
+- `gen.mjs --out <dir> [--n 100000] [--deg 6] [--seed 1] [--no-pages] [--no-big] [--px 64|32] [--page 4096x2048]
   [--workers 3] [--quality 128] [--busy] [--bleed]` - the seeded test set (below), its pack, its bundles (`big/`) and its
-  picture pages (worker threads, one encoder each; the page by `NETK.pageFor` unless `--px` or `--page`; `makeSet(out, o)`
+  picture pages (worker threads, one encoder each; the page by `NETK.pageFor` unless `--px` or `--page`, a page over
+  `ENC_MAX` refused before anything is made, a page the encoder refuses named with its size; `makeSet(out, o)`
   for other tools, the studio's test scene among them); `--busy` draws the
   thumbnails as photographs would be, `--bleed` reads page 0 back level by level (the table above). Write it outside the
   repository: 50 MB and more.
-- `pages.mjs` - pages in Node: `encode`, `transcode` (to ETC1, BC1, ASTC or RGBA), `drawPage`, `tile`, `bleed`, `ENC`.
+- `pages.mjs` - pages in Node: `encode`, `transcode` (to ETC1, BC1, ASTC or RGBA), `drawPage`, `tile`, `bleed`, `ENC`,
+  `ENC_MAX`.
 - `test.mjs [--set <dir>] [--no-browser]` - the tests (below).
 - `view.html` - not part of the app: a pack drawn through NETD as `engine.js` carries it (serve the repository's folder,
   open `tools/nets/view.html?set=<folder>/`; options `look`, `layout`, `sel`, `links`, `size`, `spin=0`, `cam=x,y,z`,
@@ -327,7 +342,7 @@ The plan's figures (1.99 MB a page, 31.6 s, 35 ms to unpack) were on made-up til
 
 ## Tests
 
-`node tools/nets/test.mjs` (about a minute; nothing written): the tables (a generated set and the awkward cases, missing
+`node tools/nets/test.mjs` (about two minutes; nothing written): the tables (a generated set and the awkward cases, missing
 values such as `NA` and `-inf`, numbers past a 32-bit float, a strength or size column that is text or missing, `-0`)
 round trip to the same bytes; 100,000 floats read back as the same 32-bit floats in at most 9 digits; the graph maths
 against brute force on 40 random graphs (self-links, repeats, ties, links without weight) and as the pack has them; the
@@ -337,7 +352,9 @@ inside its arrays, refusals in words, 26 damaged or lying packs refused at once,
 against brute force on 100,000 nodes with its times, on a flat layout, with r from 0.05 to 6, for rays and points
 passing a node at r less or more 2 parts in 100,000, and on a crowded layout with a time bound; three 1,024 x 512 pages
 made with the app's encoder and read back with its transcoder (the whole chain, ETC1, BC1 and ASTC sizes, each node's
-thumbnail on its slot, the bleeding table), the test set made again from its seed byte for byte; and in headless
+thumbnail on its slot, the bleeding table), the test set made again from its seed byte for byte; `NETK.pageFor`'s pages
+within `ENC_MAX`, a power of two each side, within `DRAW.draws` at 30,000 and 100,000, a 4,096 x 4,096 page refused at once
+in words, and a full busy page of the size `pageFor` gives at 30,000 and at 100,000 encoded whole (about 30 s each); and in headless
 Chromium (`view.html` with `engine.js`'s parts) the pack the same as in Node (every array summed, strings, BFS,
 components, a pick), NETD reading every page in its worker, drawing within `DRAW` (the renderer's own draw count) and
 holding no page's levels once they are on the chip, its pick through the fitted group the grid's, a selection, links

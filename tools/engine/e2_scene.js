@@ -460,15 +460,19 @@ function molInstanced(set, name, opts = {}) {
 // reads it (a call overrides any field: NETD.make(P, { budget: { links: 30000 } })), and its over() names what is past
 // it; bench.mjs budget --against shows the same on the headset. Links: the owner's starting limits of 6 December 2026
 // (20,000 drawn by default, 60,000 at most); the rest the plan's (docs/details-to-agree-2026-12-06.md, 2 to 4): guesses
-// until the bench measures them, and a story that uses the parts may set its own.
-const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 18 };
+// until the bench measures them, and a story that uses the parts may set its own. Draws: 20, a draw a picture page (15 for
+// 30,000 nodes at 64 px, NETK.pageFor), the nodes without a picture, the links, a selection's links, its lit neighbours
+// and the hover mark (drawlab on a Quest 3 held 100 meshes of a draw each, 108 draws an eye; about 50 us of script a draw,
+// both eyes: tools/packages/DRAWING.md).
+const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 20 };
 //#part NETD
 // ========================================================= NETWORK LOOK ==
 // A network pack (NETK.load) drawn (tools/nets/SPEC.md, "NETD"): its nodes as pictures (opaque squares written to depth,
 // no discard, as large as the chip's points go, their thumbnails on KTX2 picture pages transcoded in a worker of its own
 // for the chip: ETC2, else ASTC, else BC1 on a laptop; a chip with none of them draws discs), as discs or as glow; its links
 // additive, strongest first, in one draw range kept within DRAW; a selection lit (the nodes, their neighbours and at most
-// DRAW.sel of their links in a second draw); a hover mark. In all about 18 draws an eye for 100,000 nodes on 13 pages.
+// DRAW.sel of their links in a second draw); a hover mark. In all at most 18 draws an eye for 100,000 nodes on 13 pages, 20
+// for 30,000 on 15.
 // Nothing is thinned out, faded or hidden as a head comes near (the owner: "i want to see the networks up close"): only
 // texture detail drops, apart from what points cannot do: a node stops growing at the chip's largest point (so very close
 // it draws smaller than its size), and one whose middle leaves the view goes at once. Reads story globals only with typeof
