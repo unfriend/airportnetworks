@@ -5139,8 +5139,9 @@ async function allRound() {
 // them all in the same story as if they clicked the card and entered it", locked "until i release", the other circles not
 // shown meanwhile): a page in developer mode (the operator) and two pretend headsets standing at their seats, one in a story's
 // circle and one in none; then a late page that becomes a headset. A room of its own with a story's circle and the lobby
-// and no All stories circle, so the room's key same makes one where a page makes the room's arc
-async function sameRound() {
+// and no All stories circle, so the room's key same makes one where a page makes the room's arc. dir (--shots): the headset's
+// Debug tab with its row, its page while it holds, and the page's dialog row
+async function sameRound(dir) {
   const K1 = HEADSET_STORY, KS = 'qubits', AID = 'all01', T = 'Everyone is in one story';
   const A = await open('#stories');
   await A.evaluate(() => HOST.dev.set(true));
@@ -5232,6 +5233,19 @@ async function sameRound() {
   const mp = await H1.evaluate(k => { const X = window.__xr; HOST.collab.panelOpen(true); X.step(); X.step(); const r = HOST.collab.menuFind('same'), ok = !!(r && r.fn), label = r && r.label; if (ok) r.fn();
     X.step(); X.step(); const ids = HOST.collab.menuIds(); return { ok, label, pick: ids.includes('same:pick:' + k), go: ids.includes('same:go'), rel: ids.includes('same:release'), back: ids.includes('same:back') }; }, KS);
   const nd = await H2.evaluate(() => { const X = window.__xr; HOST.collab.panelOpen(true); X.step(); const r = HOST.collab.menuFind('same'); HOST.collab.panelOpen(false); X.step(); return !!r; });
+  if (dir) {
+    fs.mkdirSync(dir, { recursive: true });
+    const pic = async (p, f, fn, a) => { const u = await p.evaluate(fn, a); if (u) fs.writeFileSync(path.join(dir, f), Buffer.from(u.split(',')[1], 'base64')); };
+    // (the menu's canvas as drawn: the page, then the Debug tab with its row; the menu as tall as what it shows)
+    const menuPic = pg => { const X = window.__xr; HOST.collab.panelOpen(true); HOST.collab.menuTab('debug'); X.step(); if (pg) { const r = HOST.collab.menuFind('same'); if (r && r.fn) r.fn(); } X.step(); X.step();
+      const P = HOST.collab.overlay().panel, h = P.vis || P.h, c = document.createElement('canvas'); c.width = P.w; c.height = Math.min(P.h, h); c.getContext('2d').drawImage(P.ctx.canvas, 0, 0); return c.toDataURL('image/png'); };
+    await pic(H1, 'same-1-page.png', menuPic, true);
+    await pic(H1, 'same-2-debug.png', menuPic, false);
+    await A.evaluate(() => { HOST.collab.dialog(true); document.querySelector('#shared .sh-same').scrollIntoView({ block: 'center' }); });
+    await sleep(400);
+    await A.screenshot({ path: path.join(dir, 'same-3-dialog.png') });
+    await A.evaluate(() => HOST.collab.dialog(false));
+  }
   check('one story: a headset in developer mode has One story: on on its Debug tab, opening its page (the stories, Everyone into this story, Release, Back); one without developer mode has no such row',
     dv && mp.ok && mp.label === 'One story: on' && mp.pick && mp.go && mp.rel && mp.back && !nd, JSON.stringify({ dv, mp, nd }));
   // a page joining while it holds follows that circle at once; it then starts a headset session and is pulled in there too
@@ -9633,7 +9647,7 @@ try {
   if (SMOOTH_ONLY) { await round('smoothRound', () => smoothRound()); break main; }
   if (CODE_ONLY) { await round('codeRound', () => codeRound()); break main; }
   if (ALL_ONLY) { await round('allRound', () => allRound()); break main; }
-  if (SAME_ONLY) { await round('sameRound', () => sameRound()); break main; }
+  if (SAME_ONLY) { await round('sameRound', () => sameRound(shots)); break main; }
   if (GUIDE_ONLY) { await round('guideRound', () => guideRound()); break main; }
   if (TOKEN_ONLY) { await round('tokenRound', () => tokenRound()); break main; }
   if (STUDIO_ONLY) { await round('studioRound', () => studioRound(shots)); break main; }
@@ -12120,7 +12134,7 @@ try {
   // ------------------------- the All stories and Back to the lobby circles (a room of its own) --
   await round('allRound', () => allRound());
   // ------------------------------------------------ Everyone into one story (a room of its own) --
-  await round('sameRound', () => sameRound());
+  await round('sameRound', () => sameRound(shots));
   // ------------------------------------------ the room setup guide and Touch the spot (a room of its own) --
   await round('guideRound', () => guideRound());
   // ------------------------------------------ places: a calibration kept per room (rooms of their own) --

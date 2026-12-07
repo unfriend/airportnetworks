@@ -27,32 +27,32 @@
 - 1518: Focus mode (3.4 KB)
 - 1550: Phones and tablets (`HOST.handheld`) (6.1 KB)
 - 1609: Panels per story (1.4 KB)
-- 1630: Developer mode (`HOST.dev`) (4.5 KB)
-- 1673: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
-- 1785: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1830: The two sound switches and the narration switch (4.4 KB)
-- 1883: What plays when, and the background (2.3 KB)
-- 1916: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1949: Sounds inside the stories (phase 2) (4.5 KB)
-- 1991: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 2042: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2105: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 2136: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
-  - 2168: Run logs (*Record a run*) (7.0 KB)
-  - 2233: Reading notes in a headset (v148) (2.4 KB)
-- 2259: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2389: The headset bench (`HOST.bench`, `bench.js`, v232) (32.9 KB)
-  - 2655: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
-- 2694: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2738: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2803: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2847: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2934: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3000: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3115: Links out of the app (`HOST.link`, v297) (3.9 KB)
-- 3154: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3262: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3353: From CLAUDE.md (6.1 KB)
+- 1630: Developer mode (`HOST.dev`) (5.3 KB)
+- 1680: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
+- 1792: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1837: The two sound switches and the narration switch (4.4 KB)
+- 1890: What plays when, and the background (2.3 KB)
+- 1923: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1956: Sounds inside the stories (phase 2) (4.5 KB)
+- 1998: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 2049: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2112: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 2143: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
+  - 2175: Run logs (*Record a run*) (7.0 KB)
+  - 2240: Reading notes in a headset (v148) (2.4 KB)
+- 2266: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2396: The headset bench (`HOST.bench`, `bench.js`, v232) (32.9 KB)
+  - 2662: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
+- 2701: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2745: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2810: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2854: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2941: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3007: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3122: Links out of the app (`HOST.link`, v297) (3.9 KB)
+- 3161: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3269: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3360: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1669,6 +1669,13 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
     change). `HOST.dev.on()`, `set(on)`, `load(again)`, `data()`, `seen()`, `card(open)`, `state()`;
     `HOST.collab.whatsNew()` (`{ shown, fl, menu }`), `devOpen()` and `welcomeMs(ms)` are for tests. How the page reads
     in a headset (about 1 m tall with v124's lists) is untested.
+  - Everyone into one story (7 December 2026; the owner: "put in developer menu so not everyone can access it easily"):
+    only with developer mode on, in a shared room, the full headset menu's Debug tab has *Everyone into one story* beside
+    *Bench mode* (a page in place of the tab: the stories to pick, *Everyone into this story*, *Release*) and the page's
+    Shared dialog a row of its own (a story picker, *Everyone into this story*, *Release*): every headset in the room into
+    that story at the room's All stories circle, locked there until released, the other circles hidden in the headsets
+    meanwhile. The room's key `same` (FORMAT networks-69); a device without developer mode has neither control and its
+    `HOST.collab.sameSet` is refused (`docs/agents/shared-rooms.md`, "Everyone into one story (developer mode)").
 
 ## Sound belongs to the shell (`HOST.audio`)
 

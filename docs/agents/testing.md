@@ -9,12 +9,12 @@
   - 246: `--only <words>` and `--block <id>` (1.7 KB)
   - 265: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 275: The headset bench: testing on the real Quest from the cloud (v232) (14.6 KB)
-- 418: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (11.4 KB)
-- 495: Other tools (34.6 KB)
-- 553: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 562: Known red results on this machine (9.6 KB)
-- 600: Traps for a test writer (7.4 KB)
-- 675: Useful URL hashes and the console (4.8 KB)
+- 418: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (12.0 KB)
+- 496: Other tools (34.6 KB)
+- 554: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 563: Known red results on this machine (9.6 KB)
+- 601: Traps for a test writer (7.4 KB)
+- 676: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -459,6 +459,7 @@ browser is launched again and a dead main relay restarted on its port; the run e
 | `--names` | `namesRound` (main) | a room's name cleaned, kept and shown elsewhere |
 | `--code` | `codeRound` (main) | Join with a code from a headset's menu: keypad, Join greyed until three letters |
 | `--all` | `allRound` (main) | the All stories and Back to the lobby circles; a landing card starts a story for everyone |
+| `--same` | `sameRound` (main), about a minute | Everyone into one story (developer mode, the room's key `same`): a page in developer mode and two pretend headsets (one in a story's circle, one in none) pulled into the All stories circle made at the room's origin, the story from its start; the other circles not drawn; walking in, the Stories button, the lobby and another pick refused; a late page and its headset session pulled in; Release from the headset's Debug page; no control without developer mode; with `--shots <dir>` the Debug page, the Debug tab and the dialog's row as pictures |
 | `--guide` | `guideRound` (main) | the room setup guide and Touch the spot |
 | `--calib` | `calibRound` (not in the main run) | the owner's calibration alone in a fresh room in AR (limited menu, a new XRFrame each frame, the shell's frame before or after the story's): lined up, the crosses and their line on the spots |
 | `--places` | `placesRound` (main) | a calibration kept per room. Known red once: budget and one-anchor, see below |

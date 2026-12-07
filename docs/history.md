@@ -169,7 +169,9 @@ numbers in `multiview-2026-12.md`; `docs/agents/layout.md` lists them.
 
 Moved out of AGENTS.md (docs/agents/shared-rooms.md); the facts and the owner's words that explain why rules exist.
 
-### FORMAT bumps (networks-10 to networks-68)
+### FORMAT bumps (networks-10 to networks-69)
+
+networks-69 (7 December 2026, Everyone into one story): the room's key `same` (`{ on, st, story, by, at }`), written from a device in developer mode: every headset in the room at the room's All stories circle with that story, locked there until released, the other circles hidden in the headsets meanwhile. An older device would ignore it: its headset would walk out of the story and show every circle while it holds. Only a key was added; nothing changed meaning. The owner, 7 December 2026: "i have for example 20 headsets in one physical room and i want to put them all in the same story as if they clicked the card and entered it, should be not a lot of effort", "put in developer menu so not everyone can access it easily", and, asked how: one shared scene at the room's All stories circle, "locked until i release and the other rooms cards are not even visible during that".
 
 networks-68 (7 December 2026, airports on the template): airports' `state()` became the shared `XDEF` form, `{ v: 1, tab, scene, ctl, closeMode, closeK, closed, sel, pathEnds, hubsBy, color, pillars, routes, iso }`, every airport by its index (`closed` a list, `pathEnds` two ends or null), where it had sent `{ tab, color, pillars, routes, hubsBy, iso, closeMode, closeK, closed, sel, path }` with airports by code and no `v`; an older device would have misread it.
 
