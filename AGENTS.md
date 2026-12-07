@@ -159,6 +159,7 @@ file gets at most a line per feature, and only when an agent needs it before it 
   headset by `drawPane`) and `XDEF` (the shared fields, from which `collabState`, `collabApply` and `sigMainX` come); the
   build records the state's shape in `src/shape.json` and refuses a change without a new `COLLAB_V`; hello, soil and the
   template use them (`tools/engine/SPEC.md`, "Panes and state described once"; `tools/packages/AUTHORING.md` 5 and 6).
+- The timeline as data (v312, step 16): a story's chapters and timed changes in `src/timeline.json` (pasted as `TIMELINE`, the parts `TL_KINDS` ... `tlApply` in `tools/engine/e3_story.js`), a copy's Timing edited in the studio's lane view on a page, and `node tools/engine/bake.mjs <key>` writing a copy's timing back; only hello yet (`tools/engine/SPEC.md`; `tools/packages/AUTHORING.md` 4).
 - Takes (`takes.js`, `HOST.takes`, v304): developer mode records your head, hands and voice in a headset into a story's copy on
   the relay, with a live mirror while recording; every device playing the copy plays them as the room's mannequin
   (`shell.md`, "Takes: record and play"; smoke block `takes`, which needs ffmpeg and ffprobe).

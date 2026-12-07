@@ -1,0 +1,19 @@
+{
+  "version": "networks-v312",
+  "date": "2026-12-07",
+  "new": [
+    "A story's timing can now be data instead of code: its chapters and timed changes are a list of events, like a studio sequence; the example story uses it first.",
+    "In the studio, a story's copy has a Timing button: the copy's events open in the lane view, where you drag, copy and nudge them, and Save keeps them with the copy (on a page only).",
+    "A new tool writes a copy's timing back into the story's own files, so a retimed copy becomes the story.",
+    "The test relay no longer refuses a headset job when two are sent at the same moment."
+  ],
+  "test": [
+    "Headless: the example story plays exactly as before on every timed part, and its panels match pixel for pixel.",
+    "A copy retimed in the lane view, saved, played and written back into the story plays the same as the copy did; a copy's label cannot carry markup beyond bold and italic."
+  ],
+  "untested": [
+    "The example story played whole on the Quest, and a retimed copy played there (queued after this release).",
+    "The studio's Timing in a headset shows only a greyed button, by design.",
+    "No sounds changed; the example story's sound cues are listed in a different order, which changes nothing heard."
+  ]
+}
