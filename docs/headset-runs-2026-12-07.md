@@ -1,0 +1,351 @@
+# The headset runs of 7 December 2026
+
+What the Quest 3 on the bench measured on 7 December 2026, after the pages `docs/headset-runs-2026-12-06.md` and
+`docs/headset-runs-2026-12-03.md`: the first run of the draw lab (`drawlab`, step 4 of `docs/plan-2026-12-06.md`) on
+networks-v301. `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
+Every number below is copied from the three job reports (`node tools/bench/bench.mjs show <id>`: the `## Measured`
+table and the VrApi table of each); none is estimated.
+
+## 1. drawlab, the first run (networks-v301)
+
+**How it ran.** `bench/plans/drawlab.json` (written by `packages/drawlab/src/plan.mjs` from the ladders and ways in
+`packages/drawlab/src/sets/lab.js`, `LADDER`, `MID`), cut by the relay into three jobs of the one headset (`qt3r5nuh`,
+Quest 3, AR at 120 Hz, eye 1,680 x 1,760, drawlab package `b1d3c19e`, nobody wearing it, lying still: pitch about -18
+degrees). Settings as the other runs: fps on, 120 Hz, automatic quality off, labels face, cards fixed, occlusion depth,
+the bodies on. The jobs ran one after the other:
+
+| Job | Id | Steps | Ran | Scenes |
+|---|---|---:|---:|---|
+| 1 of 3 | `20261207-003555-8lol` (`8lol` below) | 190 | 514.7 s | balls, molecules, labels, meshes |
+| 2 of 3 | `20261207-003556-bdht` (`bdht`) | 138 | 342.5 s | lines, points |
+| 3 of 3 | `20261207-003556-hj4g` (`hj4g`) | 121 | 244.7 s | picture points, the empty lab again, two spheres of 80 triangles at 200k and 400k |
+
+Every step of every job was `ok`; no measure carried an error. Each measure is about 4 s (the frames column of the
+tables: the mean of about 480 frames at 120 Hz, fewer where the headset dropped frames). Views: *FIXED* is the bench's
+fixed view (the scene 1.25 m away, scale 0.6, so its ball 1.2 m across); *NEAR* moves the head about 0.84 m toward the
+scene, to 0.42 m from its centre; *INSIDE* puts the head at its centre (0 m). The first measure of job 1 and the last
+of job 3 are the empty lab.
+
+**The rule used for "held 120 Hz".** A rung held when its mean frame was at most 8.4 ms (8.33 ms is 120 Hz) **and**
+its missed frames were under 1 % of its frames (the `missed` column over the `frames` column; *missed* counts
+refreshes with no new frame, so it can pass the frame count when frames take longer than a refresh: 373 missed in 133
+frames). A rung that misses by 0.01 to 0.14 ms or by a few frames is marked *NO* as the rule says and called marginal
+in the text; with one run each these cannot be told from noise (see the end).
+
+**The tables.** One row a rung. *count*: the ladder's count; *way*: how it is drawn; *missed*: missed over frames;
+*draws*: the report's `calls` column (the story's draws a frame); *tris k / points*: the report's `tris k` or `pts`
+column; *GPU %*: the VrApi `gpu %` of that measure's step (the headset's own figure; `-` where the row is empty: none
+was); *job*: the short job id and the step number of the measure in its report.
+
+
+### 1.1 Balls (job 1)
+
+| count | way | view | mean | p95 | missed | draws | tris k / points | GPU % | held | job |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 10k | ico20 | FIXED | 8.33 | 8.95 | 0/492 | 9 | 200 k tris | 62 | yes | 8lol (step 13) |
+| 30k | ico20 | FIXED | 8.33 | 9.26 | 0/492 | 9 | 600 k tris | 79 | yes | 8lol (step 15) |
+| 100k | ico20 | FIXED | 16.54 | 18.55 | 242/242 | 9 | 2000 k tris | 94 | NO | 8lol (step 17) |
+| 200k | ico20 | FIXED | 30.57 | 33.08 | 373/133 | 9 | 4000 k tris | 99 | NO | 8lol (step 20) |
+| 400k | ico20 | FIXED | 93.11 | 100.01 | 437/43 | 9 | 8000 k tris | 99 | NO | 8lol (step 22) |
+| 10k | impostors | FIXED | 8.33 | 9.09 | 0/480 | 9 | 10000 pts | 45 | yes | 8lol (step 26) |
+| 30k | impostors | FIXED | 8.33 | 9.1 | 0/492 | 9 | 30000 pts | 49 | yes | 8lol (step 28) |
+| 100k | impostors | FIXED | 8.33 | 9.07 | 0/492 | 9 | 100000 pts | 67 | yes | 8lol (step 30) |
+| 200k | impostors | FIXED | 8.33 | 9.14 | 0/480 | 9 | 200000 pts | 77 | yes | 8lol (step 32) |
+| 400k | impostors | FIXED | 10.49 | 12.36 | 17/384 | 9 | 400000 pts | 92 | NO | 8lol (step 34) |
+| 10k | ico80 | FIXED | 8.33 | 9.11 | 0/492 | 9 | 800 k tris | 83 | yes | 8lol (step 38) |
+| 30k | ico80 | FIXED | 13.94 | 15.68 | 270/287 | 9 | 2400 k tris | 94 | NO | 8lol (step 40) |
+| 100k | ico80 | FIXED | 39.55 | 41.88 | 410/103 | 9 | 8000 k tris | 99 | NO | 8lol (step 42) |
+| 100k | impostors | NEAR | 8.33 | 9.04 | 0/480 | 6 | 100000 pts | 83 | yes | 8lol (step 46) |
+| 100k | ico20 | NEAR | 23.24 | 25.46 | 345/175 | 6 | 2000 k tris | 93 | NO | 8lol (step 48) |
+| 100k | impostors | INSIDE | 8.33 | 8.93 | 0/480 | 5 | 100000 pts | 74 | yes | 8lol (step 52) |
+| 200k | ico80 | FIXED | 100.46 | 100.7 | 440/40 | 8.7 | 16000 k tris | 90 | NO | hj4g (step 118) |
+| 400k | ico80 | FIXED | 100.45 | 100.86 | 440/40 | 9 | 32000 k tris | 100 | NO | hj4g (step 120) |
+
+### 1.2 Molecules, far (job 1)
+
+| count | way | view | mean | p95 | missed | draws | tris k / points | GPU % | held | job |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 300 | - | FIXED | 8.33 | 8.92 | 0/480 | 9 | 3498 pts | 42 | yes | 8lol (step 63) |
+| 1k | - | FIXED | 8.33 | 8.9 | 0/480 | 9 | 11882 pts | 42 | yes | 8lol (step 65) |
+| 3k | - | FIXED | 8.33 | 8.82 | 0/492 | 9 | 35728 pts | 47 | yes | 8lol (step 67) |
+| 10k | - | FIXED | 8.33 | 8.77 | 0/480 | 9 | 117664 pts | 62 | yes | 8lol (step 70) |
+| 20k | - | FIXED | 8.33 | 9.03 | 0/492 | 9 | 235810 pts | 80 | yes | 8lol (step 72) |
+
+### 1.3 Molecules, middle (job 1)
+
+| count | way | view | mean | p95 | missed | draws | tris k / points | GPU % | held | job |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 30 | - | FIXED | 8.33 | 8.93 | 0/492 | 13 | 10 k tris | 43 | yes | 8lol (step 77) |
+| 100 | - | FIXED | 8.33 | 8.88 | 0/480 | 13 | 33 k tris | 44 | yes | 8lol (step 79) |
+| 300 | - | FIXED | 8.33 | 9.3 | 0/480 | 13 | 100 k tris | 50 | yes | 8lol (step 81) |
+| 1k | - | FIXED | 8.34 | 9.17 | 0/480 | 13 | 338 k tris | 67 | yes | 8lol (step 84) |
+| 3k | - | FIXED | 8.33 | 9.24 | 0/480 | 13 | 1005 k tris | 81 | yes | 8lol (step 86) |
+
+### 1.4 Molecules, near (job 1)
+
+| count | way | view | mean | p95 | missed | draws | tris k / points | GPU % | held | job |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 3 | - | FIXED | 8.33 | 9.01 | 0/492 | 10 | 7 k tris | 42 | yes | 8lol (step 91) |
+| 10 | - | FIXED | 8.33 | 8.95 | 0/492 | 12 | 20 k tris | 43 | yes | 8lol (step 93) |
+| 30 | - | FIXED | 8.33 | 8.86 | 0/492 | 13 | 55 k tris | 45 | yes | 8lol (step 95) |
+| 100 | - | FIXED | 8.33 | 9.08 | 0/480 | 13 | 194 k tris | 57 | yes | 8lol (step 98) |
+| 300 | - | FIXED | 8.42 | 9.42 | 4/476 | 13 | 598 k tris | 75 | NO | 8lol (step 100) |
+| 100 | - | NEAR | 8.33 | 9.08 | 0/480 | 10 | 194 k tris | 56 | yes | 8lol (step 104) |
+
+### 1.5 Labels (job 1)
+
+| count | way | view | mean | p95 | missed | draws | tris k / points | GPU % | held | job |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 10 | sprite | FIXED | 8.33 | 8.98 | 0/492 | 19 | 10 pts | 42 | yes | 8lol (step 117) |
+| 20 | sprite | FIXED | 8.33 | 9.04 | 0/480 | 29 | 20 pts | 43 | yes | 8lol (step 119) |
+| 50 | sprite | FIXED | 8.47 | 9.49 | 5/474 | 59 | 50 pts | 46 | NO | 8lol (step 121) |
+| 100 | sprite | FIXED | 8.55 | 10.26 | 12/475 | 109 | 100 pts | 51 | NO | 8lol (step 124) |
+| 200 | sprite | FIXED | 9.81 | 11.08 | 0/411 | 209 | 1 k tris | 59 | NO | 8lol (step 126) |
+| 10 | batch | FIXED | 8.33 | 8.95 | 0/491 | 10 | 10 pts | 42 | yes | 8lol (step 130) |
+| 20 | batch | FIXED | 8.33 | 9.04 | 0/480 | 10 | 20 pts | 41 | yes | 8lol (step 132) |
+| 50 | batch | FIXED | 8.33 | 9.03 | 0/492 | 10 | 50 pts | 41 | yes | 8lol (step 134) |
+| 100 | batch | FIXED | 8.33 | 9.01 | 0/492 | 10 | 100 pts | 42 | yes | 8lol (step 136) |
+| 200 | batch | FIXED | 8.33 | 9.02 | 0/480 | 10 | 1 k tris | 42 | yes | 8lol (step 138) |
+| 200 | sprite | NEAR | 9.79 | 11.12 | 2/411 | 206 | 1 k tris | 62 | NO | 8lol (step 142) |
+| 200 | batch | NEAR | 8.33 | 9.26 | 0/491 | 7 | 1 k tris | 47 | yes | 8lol (step 145) |
+
+### 1.6 Meshes (job 1)
+
+| count | way | view | mean | p95 | missed | draws | tris k / points | GPU % | held | job |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 10 | own | FIXED | 8.34 | 9.13 | 0/480 | 18 | 10 k tris | 42 | yes | 8lol (step 157) |
+| 25 | own | FIXED | 8.33 | 9.23 | 0/492 | 33 | 26 k tris | 44 | yes | 8lol (step 159) |
+| 50 | own | FIXED | 8.33 | 9.2 | 0/492 | 58 | 51 k tris | 48 | yes | 8lol (step 161) |
+| 100 | own | FIXED | 8.37 | 9.32 | 2/480 | 108 | 103 k tris | 56 | yes | 8lol (step 164) |
+| 200 | own | FIXED | 8.73 | 10.18 | 6/461 | 208 | 205 k tris | 70 | NO | 8lol (step 166) |
+| 10 | merged | FIXED | 8.33 | 9.12 | 0/491 | 9 | 10 k tris | 43 | yes | 8lol (step 170) |
+| 25 | merged | FIXED | 8.33 | 8.97 | 0/480 | 9 | 26 k tris | 43 | yes | 8lol (step 172) |
+| 50 | merged | FIXED | 8.33 | 8.84 | 0/492 | 9 | 51 k tris | 46 | yes | 8lol (step 174) |
+| 100 | merged | FIXED | 8.33 | 8.97 | 0/492 | 9 | 103 k tris | 51 | yes | 8lol (step 176) |
+| 200 | merged | FIXED | 8.41 | 9.44 | 4/476 | 9 | 205 k tris | 62 | NO | 8lol (step 178) |
+| 10 | inst | FIXED | 8.33 | 9.14 | 0/480 | 9 | 10 k tris | 43 | yes | 8lol (step 182) |
+| 25 | inst | FIXED | 8.33 | 9.29 | 0/480 | 9 | 26 k tris | 43 | yes | 8lol (step 184) |
+| 50 | inst | FIXED | 8.33 | 9.13 | 0/480 | 9 | 51 k tris | 45 | yes | 8lol (step 186) |
+| 100 | inst | FIXED | 8.33 | 9.02 | 0/480 | 9 | 103 k tris | 49 | yes | 8lol (step 188) |
+| 200 | inst | FIXED | 8.33 | 8.93 | 0/492 | 9 | 205 k tris | 58 | yes | 8lol (step 190) |
+
+### 1.7 Lines (job 2)
+
+| count | way | view | mean | p95 | missed | draws | tris k / points | GPU % | held | job |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | - | FIXED | 8.33 | 9.04 | 0/480 | 9 | 30000 pts | 48 | yes | bdht (step 10) |
+| 1k | line add | FIXED | 8.33 | 9.07 | 0/480 | 10 | 30000 pts | 52 | yes | bdht (step 13) |
+| 3k | line add | FIXED | 8.33 | 8.95 | 0/492 | 10 | 30000 pts | 59 | yes | bdht (step 15) |
+| 10k | line add | FIXED | 8.33 | 9.21 | 0/491 | 10 | 30000 pts | 81 | yes | bdht (step 17) |
+| 30k | line add | FIXED | 10.15 | 11.98 | 7/396 | 10 | 30000 pts | 96 | NO | bdht (step 20) |
+| 60k | line add | FIXED | 17.75 | 20.33 | 237/231 | 10 | 30000 pts | 98 | NO | bdht (step 22) |
+| 1k | line opaque | FIXED | 8.33 | 9.31 | 0/492 | 10 | 30000 pts | 54 | yes | bdht (step 26) |
+| 3k | line opaque | FIXED | 8.37 | 9.09 | 2/490 | 10 | 30000 pts | 59 | yes | bdht (step 28) |
+| 10k | line opaque | FIXED | 8.33 | 9.41 | 0/492 | 10 | 30000 pts | 77 | yes | bdht (step 30) |
+| 30k | line opaque | FIXED | 9.59 | 11.49 | 1/419 | 10 | 30000 pts | 94 | NO | bdht (step 32) |
+| 60k | line opaque | FIXED | 17.64 | 19.73 | 233/232 | 10 | 30000 pts | 99 | NO | bdht (step 34) |
+| 1k | ribbon add | FIXED | 8.33 | 9.05 | 0/491 | 10 | 2 k tris | 53 | yes | bdht (step 39) |
+| 3k | ribbon add | FIXED | 8.33 | 8.88 | 0/480 | 10 | 6 k tris | 60 | yes | bdht (step 41) |
+| 10k | ribbon add | FIXED | 8.33 | 9.17 | 0/492 | 10 | 20 k tris | 81 | yes | bdht (step 43) |
+| 30k | ribbon add | FIXED | 12.06 | 14.14 | 108/333 | 10 | 60 k tris | 95 | NO | bdht (step 45) |
+| 60k | ribbon add | FIXED | 20.12 | 22.28 | 258/203 | 10 | 120 k tris | 98 | NO | bdht (step 47) |
+| 1k | ribbon opaque | FIXED | 8.33 | 9.19 | 0/480 | 10 | 2 k tris | 54 | yes | bdht (step 51) |
+| 3k | ribbon opaque | FIXED | 8.33 | 8.93 | 0/491 | 10 | 6 k tris | 60 | yes | bdht (step 53) |
+| 10k | ribbon opaque | FIXED | 8.33 | 9.39 | 0/480 | 10 | 20 k tris | 80 | yes | bdht (step 55) |
+| 30k | ribbon opaque | FIXED | 9.94 | 11.66 | 2/403 | 10 | 60 k tris | 94 | NO | bdht (step 57) |
+| 60k | ribbon opaque | FIXED | 18.38 | 20.33 | 222/218 | 10 | 120 k tris | 99 | NO | bdht (step 59) |
+| 10k | ribbon opaque | NEAR | 16.14 | 18.25 | 248/248 | 7 | 20 k tris | 96 | NO | bdht (step 63) |
+| 60k | ribbon opaque | NEAR | 64.55 | 66.77 | 447/64 | 7 | 120 k tris | 99 | NO | bdht (step 65) |
+| 10k | ribbon add | NEAR | 10.7 | 12.74 | 22/374 | 7 | 20 k tris | 97 | NO | bdht (step 68) |
+| 60k | ribbon add | NEAR | 45.78 | 48.47 | 390/88 | 7 | 120 k tris | 98 | NO | bdht (step 70) |
+| 10k | line add | NEAR | 8.42 | 9.64 | 5/475 | 7 | 30000 pts | 87 | NO | bdht (step 74) |
+| 60k | line add | NEAR | 34.26 | 37.13 | 360/119 | 7 | 30000 pts | 96 | NO | bdht (step 76) |
+
+### 1.8 Points (job 2)
+
+| count | way | view | mean | p95 | missed | draws | tris k / points | GPU % | held | job |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1k | glow | FIXED | 8.33 | 9.17 | 0/492 | 9 | 1000 pts | 42 | yes | bdht (step 89) |
+| 10k | glow | FIXED | 8.34 | 9.29 | 0/480 | 9 | 10000 pts | 50 | yes | bdht (step 91) |
+| 30k | glow | FIXED | 8.33 | 9.06 | 0/480 | 9 | 30000 pts | 73 | yes | bdht (step 93) |
+| 100k | glow | FIXED | 8.97 | 10.34 | 15/447 | 9 | 100000 pts | 92 | NO | bdht (step 96) |
+| 1k | disc | FIXED | 8.33 | 9.13 | 0/491 | 9 | 1000 pts | 43 | yes | bdht (step 100) |
+| 10k | disc | FIXED | 8.33 | 9.09 | 0/492 | 9 | 10000 pts | 44 | yes | bdht (step 102) |
+| 30k | disc | FIXED | 8.33 | 9.03 | 0/492 | 9 | 30000 pts | 48 | yes | bdht (step 104) |
+| 100k | disc | FIXED | 8.33 | 8.89 | 0/492 | 9 | 100000 pts | 69 | yes | bdht (step 106) |
+| 30k | disc same | FIXED | 8.33 | 9.23 | 0/492 | 9 | 30000 pts | 55 | yes | bdht (step 111) |
+| 100k | disc same | FIXED | 8.33 | 9.17 | 0/480 | 9 | 100000 pts | 79 | yes | bdht (step 113) |
+| 30k | glow big | FIXED | 11.85 | 13.47 | 83/339 | 9 | 30000 pts | 83 | NO | bdht (step 119) |
+| 100k | glow big | FIXED | 34.92 | 37.84 | 359/117 | 9 | 100000 pts | 99 | NO | bdht (step 121) |
+| 30k | disc big | FIXED | 8.33 | 8.94 | 0/491 | 9 | 30000 pts | 57 | yes | bdht (step 126) |
+| 100k | disc big | FIXED | 8.33 | 9.1 | 0/492 | 9 | 100000 pts | 78 | yes | bdht (step 128) |
+| 100k | glow | NEAR | 23.69 | 24.85 | 344/172 | 6 | 100000 pts | 95 | NO | bdht (step 133) |
+| 100k | disc | NEAR | 8.33 | 8.94 | 0/480 | 6 | 100000 pts | 82 | yes | bdht (step 136) |
+
+### 1.9 Picture points (job 3)
+
+| count | way | view | mean | p95 | missed | draws | tris k / points | GPU % | held | job |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1k | ktx2 | FIXED | 8.33 | 9.11 | 0/480 | 9 | 1000 pts | 42 | yes | hj4g (step 14) |
+| 3k | ktx2 | FIXED | 8.33 | 8.95 | 0/492 | 9 | 3000 pts | 42 | yes | hj4g (step 18) |
+| 10k | ktx2 | FIXED | 8.33 | 8.97 | 0/480 | 10 | 10000 pts | 45 | yes | hj4g (step 22) |
+| 30k | ktx2 | FIXED | 8.33 | 9.01 | 0/492 | 12 | 30000 pts | 52 | yes | hj4g (step 27) |
+| 10k | ktx2 big | FIXED | 8.33 | 9.03 | 0/480 | 10 | 10000 pts | 52 | yes | hj4g (step 32) |
+| 30k | ktx2 big | FIXED | 8.33 | 8.88 | 0/492 | 12 | 30000 pts | 72 | yes | hj4g (step 36) |
+| 10k | ktx2 exact | FIXED | 8.33 | 8.96 | 0/492 | 10 | 10000 pts | 46 | yes | hj4g (step 42) |
+| 30k | ktx2 exact | FIXED | 8.33 | 8.91 | 0/492 | 12 | 30000 pts | 51 | yes | hj4g (step 46) |
+| 1k | raw | FIXED | 8.33 | 9.14 | 0/492 | 9 | 1000 pts | 42 | yes | hj4g (step 53) |
+| 3k | raw | FIXED | 8.33 | 9.15 | 0/480 | 9 | 3000 pts | 43 | yes | hj4g (step 57) |
+| 10k | raw | FIXED | 8.42 | 9.03 | 6/475 | 10 | 10000 pts | 47 | NO | hj4g (step 61) |
+| 30k | raw | FIXED | 8.33 | 9.11 | 0/492 | 12 | 30000 pts | 55 | yes | hj4g (step 65) |
+| 30k | raw big | FIXED | 8.33 | 8.92 | 0/492 | 12 | 30000 pts | 71 | yes | hj4g (step 69) |
+| 10k | raw | NEAR | 8.33 | 8.98 | 0/492 | 7 | 10000 pts | 56 | yes | hj4g (step 76) |
+| 30k | raw | NEAR | 8.33 | 8.96 | 0/480 | 9 | 30000 pts | 75 | yes | hj4g (step 80) |
+| 10k | ktx2 | NEAR | 8.33 | 9.03 | 0/493 | 7 | 10000 pts | 54 | yes | hj4g (step 87) |
+| 30k | ktx2 | NEAR | 8.33 | 8.95 | 0/492 | 9 | 30000 pts | 75 | yes | hj4g (step 91) |
+| 30k | ktx2 exact | NEAR | 8.33 | 8.91 | 0/492 | 9 | 30000 pts | 76 | yes | hj4g (step 96) |
+| 30k | ktx2 | INSIDE | 8.33 | 9.04 | 0/492 | 8 | 30000 pts | 57 | yes | hj4g (step 102) |
+
+### 1.10 Empty lab, start against end (drift)
+
+| Measure | mean | p95 | missed | draws | GPU % | textures alive | geometries alive | job |
+|---|---|---|---|---|---|---|---|---|
+| empty, start | 8.41 | 9.2 | 4/476 | 8 | 36 | 36 | 59 | 8lol (step 10) |
+| empty, end (after every scene) | 8.33 | 9.02 | 0/492 | 8 | 34 | 236 | 73 | hj4g (step 114) |
+
+No drift in frame time: the end is as good as the start (8.33 against 8.41 ms; GPU 34 against 36 %) after 18 minutes
+and every scene. The start's 8.41 ms is the empty lab's own first measure, 0.01 ms over the rule, with 4 missed
+frames; that is the noise floor of the rule, not a scene. What did grow is what stays alive: textures 36 to 236 and
+geometries 59 to 73 (the `tex` and `geo` columns), shader programs 43 at both ends. The two measures after it in job
+3 (two 80-triangle sphere rungs at 200k and 400k, 16,000 and 32,000 k triangles) ran at 100.46 and 100.45 ms over 40
+frames, GPU 90 and 100 %, the headset's own fps 41.8 and 10.2: a ceiling test, not a rung of the ladder.
+
+### 1.11 The comparisons the ladders were made for
+
+For each: the highest count that held 120 Hz by the rule above, and the first that did not (in the view named).
+
+**Impostors against spheres of 20 and 80 triangles** (balls, fixed view).
+
+| Way | Highest that held | First that did not |
+|---|---|---|
+| impostors (one point a ball) | 200k (8.33 ms, GPU 77 %) | 400k (10.49 ms, 17 missed in 384, GPU 92 %) |
+| spheres, 20 triangles | 30k (8.33 ms, GPU 79 %) | 100k (16.54 ms, 242 missed in 242, GPU 94 %) |
+| spheres, 80 triangles | 10k (8.33 ms, GPU 83 %) | 30k (13.94 ms, 270 missed in 287, GPU 94 %) |
+
+At the same 100k: impostors 8.33 ms at GPU 67 %, spheres of 20 triangles 16.54 ms, of 80 triangles 39.55 ms. Near
+(100k): impostors 8.33 ms at GPU 83 %, spheres of 20 triangles 23.24 ms; inside, impostors 8.33 ms at GPU 74 %. The
+impostors held in all three views at 100k; the spheres were measured near at 100k only (20 triangles, not held) and
+not inside.
+
+**Molecules at three distances** (fixed view).
+
+| Scene | Highest that held | First that did not |
+|---|---|---|
+| far (coarse balls, impostors) | 20k molecules (235,810 points, 8.33 ms, GPU 80 %): the top rung | none |
+| middle (low-detail surfaces) | 3k (1,005 k triangles, 8.33 ms, GPU 81 %): the top rung | none |
+| near (full surfaces) | 100 (194 k triangles, 8.33 ms, GPU 57 %) | 300 (598 k triangles, 8.42 ms, 4 missed in 476, GPU 75 %): marginal |
+
+At the same count of 300: far GPU 42 %, middle GPU 50 %, near GPU 75 %. Near 100 with the head close (NEAR): 8.33 ms,
+GPU 56 %, the same as fixed (GPU 57 %).
+
+**One sprite a label against one batch** (labels).
+
+| Way | Highest that held | First that did not |
+|---|---|---|
+| a sprite each | 20 (29 draws, 8.33 ms, GPU 43 %) | 50 (59 draws, 8.47 ms, 5 missed in 474, GPU 46 %): marginal; 100 gave 8.55 ms, 12 missed; 200 gave 9.81 ms, 209 draws |
+| one batch | 200 (10 draws, 8.33 ms, GPU 42 %): the top rung | none |
+
+Near, at 200: a sprite each 9.79 ms (206 draws, GPU 62 %), the batch 8.33 ms (7 draws, GPU 47 %).
+
+**Own meshes against merged and instanced** (meshes of 1,024 triangles).
+
+| Way | Highest that held | First that did not |
+|---|---|---|
+| each its own | 100 (108 draws, 8.37 ms, 2 missed in 480, GPU 56 %) | 200 (208 draws, 8.73 ms, 6 missed in 461, GPU 70 %) |
+| merged into one | 100 (8.33 ms, GPU 51 %) | 200 (8.41 ms, 4 missed in 476, GPU 62 %): marginal, 0.01 ms over |
+| instanced | 200 (8.33 ms, GPU 58 %): the top rung | none |
+
+At 25 objects (the number the guess named) all three held: own 8.33 ms at GPU 44 %, merged and instanced 8.33 ms at
+GPU 43 %. The own-mesh way's GPU cost over instanced: 56 against 49 % at 100, 70 against 58 % at 200.
+
+**1-pixel lines against ribbons, additive against opaque, and near the head** (lines; the nodes' 30,000 points are in
+every row, the baseline with no links, 8.33 ms at GPU 48 %).
+
+| Way and view | Highest that held | First that did not |
+|---|---|---|
+| lines, added up, fixed | 10k (8.33 ms, GPU 81 %) | 30k (10.15 ms, 7 missed in 396, GPU 96 %) |
+| lines, opaque, fixed | 10k (8.33 ms, GPU 77 %) | 30k (9.59 ms, 1 missed in 419, GPU 94 %) |
+| ribbons, added up, fixed | 10k (8.33 ms, GPU 81 %) | 30k (12.06 ms, 108 missed in 333, GPU 95 %) |
+| ribbons, opaque, fixed | 10k (8.33 ms, GPU 80 %) | 30k (9.94 ms, 2 missed in 403, GPU 94 %) |
+| lines, added up, near (10k and 60k only) | none | 10k (8.42 ms, 5 missed in 475, GPU 87 %): marginal; 60k 34.26 ms |
+| ribbons, added up, near (10k and 60k only) | none | 10k (10.7 ms, 22 missed in 374, GPU 97 %); 60k 45.78 ms |
+| ribbons, opaque, near (10k and 60k only) | none | 10k (16.14 ms, 248 missed in 248, GPU 96 %); 60k 64.55 ms |
+
+At 60k (fixed): lines added up 17.75 ms, lines opaque 17.64, ribbons added up 20.12, ribbons opaque 18.38. Added up
+against opaque in the fixed view: ribbons 12.06 against 9.94 ms at 30k, lines 10.15 against 9.59 ms. Near, at 10k,
+the ribbons cost the most opaque (16.14 ms) and the lines the least (8.42 ms): a line's pixels do not grow as the head
+comes near, a ribbon's do. Near lines opaque was not measured.
+
+**Glow points against discs** (points).
+
+| Way | Highest that held | First that did not |
+|---|---|---|
+| glow, the network's size | 30k (8.33 ms, GPU 73 %) | 100k (8.97 ms, 15 missed in 447, GPU 92 %) |
+| discs, the network's size | 100k (8.33 ms, GPU 69 %): the top rung | none |
+| discs as large as the glow | 100k (8.33 ms, GPU 79 %): the top rung | none |
+| glow three times | none | 30k (11.85 ms, 83 missed in 339, GPU 83 %); 100k 34.92 ms |
+| discs three times | 100k (8.33 ms, GPU 78 %): the top rung | none |
+| glow, near | none | 100k (23.69 ms, 344 missed in 172, GPU 95 %) |
+| discs, near | 100k (8.33 ms, GPU 82 %) | none |
+
+At 100k the discs as large as the glow drew on the same pixels: GPU 79 % against the glow's 92 % (8.33 against 8.97
+ms), so blending, depth and the discard alone cost 13 GPU points there. Three times the size the glow's GPU cost at 30k went from 73
+to 83 %; the discs' from 48 to 57 % (disc 30k, network's size, against disc 30k, three times).
+
+**Picture points from KTX2 pages against uncompressed, near and inside** (pics, up to 30k, 1 to 4 pages: 12 draws at
+30k). Every rung held but one: the highest tested, 30k, held in every way and view, so no count was found where it
+stopped.
+
+| Way and view | 30k | 10k |
+|---|---|---|
+| KTX2, fixed | 8.33 ms, GPU 52 % | 8.33 ms, GPU 45 % |
+| uncompressed, fixed | 8.33 ms, GPU 55 % | 8.42 ms, 6 missed in 475, GPU 47 %: the one that did not hold (marginal; 30k held) |
+| KTX2, three times the size | 8.33 ms, GPU 72 % | 8.33 ms, GPU 52 % |
+| uncompressed, three times | 8.33 ms, GPU 71 % | - |
+| KTX2, one level a point | 8.33 ms, GPU 51 % | 8.33 ms, GPU 46 % |
+| KTX2, near | 8.33 ms, GPU 75 % | 8.33 ms, GPU 54 % |
+| uncompressed, near | 8.33 ms, GPU 75 % | 8.33 ms, GPU 56 % |
+| KTX2, one level a point, near | 8.33 ms, GPU 76 % | - |
+| KTX2, inside | 8.33 ms, GPU 57 % | - |
+
+KTX2 against uncompressed shows no difference in frame time or, within 3 points, in GPU busy at these counts. Whether
+the KTX2 rows really read compressed pages on this headset (or fell back as the lab's panel says it would) is not in
+the three reports: the `ready` control prints `- -> -`; the rows' draws (12 at 30k) and points match the page route.
+
+**The empty lab, start against end**: above.
+
+### 1.12 What only the headset told, and what these numbers do not show
+
+Only the headset tells the GPU busy figures and where a rung's frame time breaks. Most clear failures came with the
+GPU at 83 to 99 % (spheres, lines and ribbons at 30k, glow points), but the rungs with many draws failed with it lower:
+sprites at 100 and 200 labels (GPU 51 and 59 %, 109 and 209 draws), own meshes at 200 (GPU 70 %, 208 draws). The
+reports do not say why (the CPU was not isolated); the marginal rungs, 8.41 to 8.55 ms, sat at 46 to 75 %. The gaps
+between ways are the headset's own: impostors held 200k where spheres of 20 triangles held 30k, a batch held 200
+labels where sprites held 20, discs held 100k where glow held 30k.
+
+What these numbers do not show:
+
+- One headset, lying still on the bench, nobody wearing it: no head movement, no hands, no comfort, no heat from a long
+  session (the headset read 38 to 39 C at the end of every job), no real passthrough.
+- One run each: no repeats, so a rung within about 0.15 ms of the rule or a few missed frames over the 1 % cannot be
+  told from noise (the marginal rows: labels, molecules near 300, meshes merged 200, lines near, pictures uncompressed
+  10k). The rule's two limits are mine, not a platform's.
+- A measure is about 4 s of a still scene after a 1 s wait: no seeking, no sound, no story's own script on top.
+- GPU % is the VrApi window of that measure's step; a rung that runs below 120 Hz draws fewer frames in it, so read the
+  column between held rungs with care and not as a load across rungs that failed.
+- The pictures (17: four to nine a job, the left eye looking where the headset lay) show that every scene drew; a pale
+  blue disc sits in the middle of every one, and it is unexplained: no code of drawlab's sets or engine draws a disc
+  (`CircleGeometry` and `RingGeometry` are in none of them) and the bench's `bench.js` has none by search. They are not
+  a measure of anything.
+- No scene was measured with another running: a real story draws several of these at once; the sums are not these
+  tables'.

@@ -14,7 +14,7 @@ behind the rules are `docs/agents/stories.md`, "Frame time in a headset".
   nobody wearing it, the bench's fixed view) unless the row says headless or a laptop.
 - **derived**: worked out from measured numbers, or plain arithmetic.
 - **guess**: a chosen default, a rule of thumb from a brief, or an estimate nobody has measured yet. The section
-  "Waiting for drawlab" lists those the hidden test story `drawlab` will measure.
+  "What drawlab measured" settled several of them on 7 December 2026 (bench jobs `8lol`, `bdht`, `hj4g`).
 - **Sources** are file:line at networks-v299 (`dev` at 3a9983d), or a bench job id. Lines move as files grow: if a
   line no longer says it, search the file for the quoted words.
 - **An eye, a frame.** three.js r128 draws every object once for each eye. The bench's counts (`budget`) are an eye's;
@@ -186,7 +186,7 @@ once, unseen, ahead of time.
 
 Many small pictures as points, for the studio's data networks and any story: opaque squares written to depth, no
 `discard`, as large as the chip's point limit allows, their thumbnails packed into compressed picture pages. Nothing
-here has run on a Quest yet; `drawlab` measures it first.
+here had run on a Quest before 7 December 2026; "What drawlab measured" has the first numbers.
 
 | Number | What | Tag | Source |
 | --- | --- | --- | --- |
@@ -261,23 +261,31 @@ The bench (`tools/bench/SPEC.md`) measures a story on the Quest. Its warnings ar
 - A whole story (`whole <key>`) against an earlier run: a difference over 1 ms in mean frame or script time is a
   finding (guess, chosen: `docs/agents/testing.md:302`).
 
-## Waiting for drawlab
+## What drawlab measured
 
-`drawlab` (step 4 of `docs/plan-2026-12-06.md`, being built) is a hidden test story with one scene for each kind of
-drawing and a ladder of counts in each; its plan `bench/plans/drawlab.json` measures them all in three headset jobs of
-15 to 20 minutes together (the relay takes at most 200 steps a job; `bench.mjs run` cuts the plan before an open). Its job fills in the last column; step 19 refreshes this page.
+`drawlab` (step 4 of `docs/plan-2026-12-06.md`) is a hidden test story with one scene for each kind of drawing and a
+ladder of counts in each; its plan `bench/plans/drawlab.json` measured them all in three headset jobs of 7 December 2026
+(514.7, 342.5 and 244.7 s; networks-v301, drawlab `b1d3c19e`, Quest 3, AR at 120 Hz, the bench's fixed view unless a row
+says near or inside). The jobs are `8lol`, `bdht` and `hj4g` below, for `20261207-003555-8lol`, `20261207-003556-bdht` and
+`20261207-003556-hj4g`; every rung's row is in `docs/headset-runs-2026-12-07.md`, section 1. *Held 120 Hz* means a mean
+frame of at most 8.4 ms and missed frames under 1 % of the frames: the rule used here, not the platform's. One run each,
+nobody wearing the headset: a rung within about 0.15 ms of the rule cannot be told from noise.
 
-| Kind | Ladder | Today's number (tag) | drawlab |
+| Kind | Ladder | Today's number (tag) | drawlab (measured, bench job) |
 | --- | --- | --- | --- |
-| Balls (instanced spheres) | up to 100,000 and beyond | 100,000 held 120 Hz in crowds (measured); `drawlab`'s own spheres not yet | |
-| Molecules at three distances | far as 6 to 25 balls each (thousands), middle as low-detail surfaces, near as full surfaces (tens) | surfaces at every distance would cap a crowd at about 100 molecules (guess, `docs/details-to-agree-2026-12-06.md:33`) | |
-| Labels, one sprite each against one batched draw | 10, 20, 50, 100, 200 | about 14 to 50 µs a label (derived); batch past about 20 (guess, `docs/details-to-agree-2026-12-06.md:36`) | |
-| Meshes, separate against merged or instanced | 10, 25, 50, 100, 200 | 25 objects (guess, `docs/details-to-agree-2026-12-06.md:85`, which names the number without its meaning: read here as the count past which joining pays) | |
-| Lines, 1-pixel `LineSegments` against ribbons, additive and opaque, near the head | 1,000 to 60,000 | their pixels near the head, not their count (measured above); no own number yet | |
-| Plain points, glow and discs | up to 100,000 | 200,000 points both eyes at GPU 58 to 83 % in crowds (measured) | |
-| Picture points, KTX2 pages against uncompressed | up to 30,000, up to 4 pages | none: never on a Quest | |
-| The point size limit (`ALIASED_POINT_SIZE_RANGE`) | read once | 1,023 px headless (measured); the Quest's unknown | |
-| Headroom | all scenes | 75 % GPU (guess, `docs/details-to-agree-2026-12-06.md:85`, which names the number without its meaning: read here as the GPU busy to stay under) | |
+| Balls (instanced spheres) | up to 100,000 and beyond | 100,000 held 120 Hz in crowds (measured); `drawlab`'s own spheres not yet | impostors held 200,000 (8.33 ms, GPU 77 %), not 400,000 (10.49 ms, GPU 92 %); spheres of 20 triangles held 30,000 (GPU 79 %), not 100,000 (16.54 ms); of 80 triangles held 10,000 (GPU 83 %), not 30,000 (13.94 ms); near and inside, impostors held 100,000 (GPU 83 and 74 %), spheres of 20 triangles near did not (23.24 ms) (`8lol`, steps 15 to 52; the 80-triangle ceiling: `hj4g`, steps 118 and 120). Crowds' 100,000 held |
+| Molecules at three distances | far as 6 to 25 balls each (thousands), middle as low-detail surfaces, near as full surfaces (tens) | surfaces at every distance would cap a crowd at about 100 molecules (guess, `docs/details-to-agree-2026-12-06.md:33`) | far held 20,000 molecules (235,810 points, GPU 80 %) and middle 3,000 (1,005 k triangles, GPU 81 %), both their top rung; near surfaces held 100 (194 k triangles, GPU 57 %), 300 just missed (8.42 ms, 4 missed in 476, GPU 75 %) (`8lol`, steps 72, 86, 98, 100). The guess of about 100 held for full surfaces |
+| Labels, one sprite each against one batched draw | 10, 20, 50, 100, 200 | about 14 to 50 µs a label (derived); batch past about 20 (guess, `docs/details-to-agree-2026-12-06.md:36`) | sprites held 20 (29 draws, GPU 43 %); 50 just missed (8.47 ms, 5 missed in 474), 100 gave 8.55 ms, 200 gave 9.81 ms (209 draws, GPU 59 %); one batch held 200 (10 draws, GPU 42 %), near too (`8lol`, steps 119 to 145). The batch from about 20 held |
+| Meshes, separate against merged or instanced | 10, 25, 50, 100, 200 | 25 objects (guess, `docs/details-to-agree-2026-12-06.md:85`, which names the number without its meaning: read here as the count past which joining pays) | all three held 25 (GPU 44, 43 and 43 %); each its own held 100 (108 draws, GPU 56 %), not 200 (8.73 ms, GPU 70 %); merged held 100, 200 just missed (8.41 ms, GPU 62 %); instanced held 200 (GPU 58 %) (`8lol`, steps 159 to 190). Joining did not pay at 25: it paid first past 100 |
+| Lines, 1-pixel `LineSegments` against ribbons, additive and opaque, near the head | 1,000 to 60,000 | their pixels near the head, not their count (measured above); no own number yet | all four ways held 10,000 (GPU 77 to 81 %) and none 30,000 (9.59 to 12.06 ms, GPU 94 to 96 %); near at 10,000: lines added up 8.42 ms (just missed), ribbons added up 10.7 ms, ribbons opaque 16.14 ms (GPU 87 to 97 %) (`bdht`, steps 17 to 76). The number: 10,000 links, and none near the head for ribbons |
+| Plain points, glow and discs | up to 100,000 | 200,000 points both eyes at GPU 58 to 83 % in crowds (measured) | discs held 100,000 (GPU 69 %, also as large as the glow GPU 79 %, three times GPU 78 %, near GPU 82 %); glow held 30,000 (GPU 73 %), not 100,000 (8.97 ms, GPU 92 %), and near 100,000 gave 23.69 ms (`bdht`, steps 93 to 136). Crowds' 200,000 points were not measured here: the top rung is 100,000 |
+| Picture points, KTX2 pages against uncompressed | up to 30,000, up to 4 pages | none: never on a Quest | 30,000 held in every way and view, 4 pages and 12 draws: KTX2 GPU 52 %, uncompressed 55 %, three times the size 72 and 71 %, near 75 %, inside 57 %; no count found where it stops (`hj4g`, steps 27 to 102). Uncompressed 10,000 just missed once (8.42 ms, 6 missed in 475), 30,000 held |
+| The point size limit (`ALIASED_POINT_SIZE_RANGE`) | read once | 1,023 px headless (measured); the Quest's unknown | not in any report row: the jobs' `ready` controls print `- -> -`. Still unknown on the Quest |
+| Headroom | all scenes | 75 % GPU (guess, `docs/details-to-agree-2026-12-06.md:85`, which names the number without its meaning: read here as the GPU busy to stay under) | not measured as a headroom (no rung was held at a chosen GPU). Read off the rungs: frames held at GPU 83 % (80-triangle spheres, 10,000, `8lol`, step 38) and failed at GPU 83 % (glow three times, 30,000, `bdht`, step 119), so 75 % is not a line these rungs show; many-draw rungs failed lower (sprites 100: GPU 51 %) |
+
+The empty lab at the start and the end of the three jobs measured 8.41 and 8.33 ms (GPU 36 and 34 %): no drift (`8lol`,
+step 10; `hj4g`, step 114). The comparisons the ladders were made for, and what these numbers do not show, are in
+`docs/headset-runs-2026-12-07.md`.
 
 Also only the headset can show: whether WebGL 2 paths run, whether molecule crowds change level without popping, and
 whether batched labels stay legible and do not stall on their first draw (`docs/details-to-agree-2026-12-06.md:445`).
