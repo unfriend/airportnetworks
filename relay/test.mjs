@@ -2678,6 +2678,8 @@ async function benchLoopSteps(rq, B, H, T, PASS) {
     await bad({ steps: [{ cmd: 'budget', sec: 11 }] }, /steps\[0\]\.sec: 1 to 10/, 'a budget segment of 11 s: 400');
     await bad({ steps: [{ cmd: 'budget', chapters: [] }] }, /steps\[0\]\.chapters/, 'an empty chapter list: 400');
     await bad({ steps: [{ cmd: 'budget', chapters: 'some' }] }, /steps\[0\]\.chapters/, 'chapters neither all nor a list: 400');
+    await good({ hs: HSQ, steps: [{ cmd: 'budget', why: true }] }, 'a budget step with why (a stack line for the uploads\' top kinds): 201');
+    await bad({ steps: [{ cmd: 'budget', why: 'yes' }] }, /steps\[0\]\.why: true or false/, 'a budget step\'s why not a boolean: 400');
     await good({ hs: HSQ, steps: [{ cmd: 'replay', note: '20261130-101500-ab3x', measure: false }] }, 'a replay step: 201');
     await bad({ steps: [{ cmd: 'replay', note: '../x' }] }, /steps\[0\]\.note: a note's id/, 'a replay of a path: 400');
     await bad({ steps: [{ cmd: 'replay', note: '20261130-101500-ab3x', state: {} }] }, /steps\[0\]\.state: not a field of replay/, 'a replay step carrying a state: 400');

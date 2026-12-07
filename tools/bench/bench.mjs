@@ -14,7 +14,7 @@ import { join, dirname, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { RELAY, HERE, ROOT, die, sleep, call, cell, table, parseVal, clean, planJobs, refusal, scriptSteps, onMain, QUEUED } from './cmd/lib.mjs';
 import { abJob, abMd, recordOf } from './cmd/ab.mjs';
-import { budgetJob, budgetMd, budgetWrite, budgetStale, readBase, BASE } from './cmd/budget.mjs';
+import { budgetJob, budgetMd, budgetWrite, budgetStale, readBase, BASE, sizeOf } from './cmd/budget.mjs';
 import { replayJob, replayMd, noteOk } from './cmd/replay.mjs';
 import { checksCmd } from './cmd/checks.mjs';
 import { overlayCmd, overlayLine } from './cmd/overlay.mjs';
@@ -111,7 +111,7 @@ function figures(s) {
     case 'probe': case 'script': return clean(JSON.stringify(o).slice(0, 160));
     case 'wait': return `${o.waited} s`;
     case 'ab': return o.arms ? `A ${cell(o.a)}: ${cell(o.arms.a && o.arms.a.missPerSec)} missed/s, ${cell(o.arms.a && o.arms.a.mean)} ms; B ${cell(o.b)}: ${cell(o.arms.b && o.arms.b.missPerSec)} missed/s, ${cell(o.arms.b && o.arms.b.mean)} ms (${cell(o.order)})` : '';
-    case 'budget': return o.chapters ? `${o.story}: ${o.chapters.length} chapters${o.explore ? ' and explore' : ''}, ${cell(o.views)} views, eye ${cell(o.eyeW)} x ${cell(o.eyeH)}${o.run ? `; run: up ${cell(o.run.upKB)} KB, ${cell(o.run.progs)} programs` : ''}${o.warm ? (o.warm.held ? '; the cards\' warming held' : o.warm.was === 'off' ? '; the cards\' warming already off' : '') : ''}` : '';
+    case 'budget': return o.chapters ? `${o.story}: ${o.chapters.length} chapters${o.explore ? ' and explore' : ''}, ${cell(o.views)} views, eye ${cell(o.eyeW)} x ${cell(o.eyeH)}${o.run ? `; run: up ${cell(o.run.upKB)} KB, ${cell(o.run.progs)} programs` : ''}${o.run && Array.isArray(o.run.by) && o.run.by[0] ? `; top: ${o.run.by[0].fn} ${o.run.by[0].src} ${sizeOf(o.run.by[0])} ${cell(o.run.by[0].n)} calls ${cell(o.run.by[0].KB)} KB` : ''}${o.warm ? (o.warm.held ? '; the cards\' warming held' : o.warm.was === 'off' ? '; the cards\' warming already off' : '') : ''}` : '';
     case 'replay': return o.story ? `${o.story} ${o.fpSame === false ? '(fingerprint NOT as recorded)' : '(as recorded)'}; ${o.same ? 'same state' : 'state DIFFERS'}${o.err ? `; ${cell(o.err.mm)} mm, ${cell(o.err.deg)} degrees` : ''}` : '';
     case 'trace': return traceLine(o);
     case 'record': return recordLine(o);
@@ -516,7 +516,7 @@ function pageJob(job, steps) {
 
 // ---- the command line
 const argv = process.argv.slice(2), cmd = argv[0];
-const flags = new Set(['--no-wait', '--json', '--dry', '--any-fp', '--read', '--play', '--explore', '--phone', '--trace', '--stale', '--no-measure', '--build']);
+const flags = new Set(['--no-wait', '--json', '--dry', '--any-fp', '--read', '--play', '--explore', '--phone', '--trace', '--stale', '--no-measure', '--build', '--why']);
 const withVal = new Set(['--need', '--with', '--view', '--hs', '--wait', '--md', '--out', '--state', '--label', '--limit', '--to', '--args', '--open', '--fp', '--cap', '--against',
   '--sec', '--rounds', '--order', '--settle', '--t', '--tab', '--rays', '--write', '--ttl', '--root', '--version', '--chapters', '--hold']);
 const O = {}, pos = [];
@@ -584,8 +584,9 @@ const USAGE = `Usage: node tools/bench/bench.mjs <command>
                                             the story's switch (HOST.bench.ab) at a and b in turn, ABBA ABBA, in one job, and
                                             the table: missed frames a second, GPU busy, script ms, each against the spread
   ab --read <id|file.json>                  that table again
-  budget <key ...|all> [--sec 3] [--chapters 0,1] [--no-wait] [--dry] [--hs id]
-                                            what the headset draws, a chapter at a time and in explore (one job a story)
+  budget <key ...|all> [--sec 3] [--chapters 0,1] [--why] [--no-wait] [--dry] [--hs id]
+                                            what the headset draws, a chapter at a time and in explore (one job a story);
+                                            the uploads by kind and by chapter under it (--why: a stack line for each kind)
   budget --read <id|file.json ...> [--against tools/bench/budgets/quest-3.json] [--write <file>]
                                             the counts, against a baseline: OVER (exit 1) or NOT COMPARABLE; --write: a baseline
   budget --stale [--against <file>]         the stories changed since their counts were measured (no relay)

@@ -11,6 +11,7 @@ export function budgetJob(key, O) {
   if (O.sec !== undefined) { const s = +O.sec; if (!(s >= 1 && s <= 10)) die('Usage: --sec 1 to 10'); st.sec = s; }
   if (O.settle !== undefined) { const s = +O.settle; if (!(s >= 0 && s <= 10)) die('Usage: --settle 0 to 10'); st.settle = s; }
   if (O.chapters !== undefined) { const c = String(O.chapters).split(',').map(Number); if (!c.length || !c.every(x => Number.isInteger(x) && x >= 0 && x < 200)) die('Usage: --chapters 0,1,2 (indices from 0)'); st.chapters = c; }
+  if (O.why) st.why = true;
   return { v: 1, label: ('budget: ' + key).slice(0, 80), steps: [{ cmd: 'open', story: key }, st], adb: true, limit: 1800, ttl: 6 * 3600 };
 }
 
@@ -84,7 +85,23 @@ export function budgetMd(recs, base) {
   L.push(rows.length ? table(['story', 'chapter', 'calls an eye', 'baseline', 'change', 'tris k', 'baseline', 'change', 'points', 'lines k', 'flag'], rows) : 'No budget runs.');
   if (notes.length) L.push('', ...notes);
   L.push('', '(calls an eye, tris k, points, lines k: what one eye draws, a mean over the segment; OVER: calls more than 5 % and 4 draws, triangles more than 10 %, the run\'s uploads more than 25 % and 256 KB, or its programs by more than 2; NOT COMPARABLE: another device, eye size, scale, views, view or settings (with), or for the run a chapter list; NOT MEASURED: no count now where the baseline has one.)');
+  // (7 December 2026, SPEC 25.2) what was uploaded: each run's top rows by kind and its chapters' up, never in a baseline
+  for (const r of recs) { const o = (stepOut(r, 'budget') || {}).out; if (o && Array.isArray(o.chapters)) L.push(...upMd(o)); }
   return { md: L.join('\n') + '\n', over };
+}
+// a budget out's uploads: the run's top rows by kind (out.run.by) and a line of each row's up; [] when it has neither
+const r2s = x => String(Math.round(x * 100) / 100);
+export const sizeOf = b => (b.bytes !== undefined ? (b.bytes >= 1048576 ? r2s(b.bytes / 1048576) + ' MB' : b.bytes >= 1024 ? r2s(b.bytes / 1024) + ' KB' : cell(b.bytes) + ' B') : cell(b.w) + ' x ' + cell(b.h) + (b.d ? ' x ' + b.d : ''));
+export function upMd(o) {
+  const L = [], by = o.run && Array.isArray(o.run.by) ? o.run.by : null, ups = o.chapters.filter(c => c.up != null).map(c => `${c.ch + 1}: ${c.up}`);
+  if (o.explore && o.explore.up != null) ups.push('explore: ' + o.explore.up);
+  if (by && by.length) {
+    const at = by.some(b => b.at);
+    L.push('', `Uploads of ${o.story} by kind (the top ${by.length} of ${cell(o.run.kinds)} by bytes, of ${cell(o.run.upKB)} KB; size: a texture's width x height, a buffer's bytes up to a power of two):`, '');
+    L.push(table(['call', 'source', 'size', 'calls', 'objects', 'KB'].concat(at ? ['first from'] : []), by.map(b => [b.fn, b.src, sizeOf(b), b.n, b.objs, b.KB].concat(at ? [b.at ? String(b.at).replace(/\|/g, '/') : null] : []))));
+  }
+  if (ups.length) L.push('', `Uploads of ${o.story} by chapter, KB from its seek to the end of its measure: ${ups.join(', ')}.`);
+  return L;
 }
 // a baseline written from the runs (the integrator commits it): one device, eye size, scale, views and view for all;
 // merged into the file's own when it has one of the same, so a story measured again replaces only its own entry
