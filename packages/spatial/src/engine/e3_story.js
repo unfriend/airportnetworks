@@ -40,8 +40,7 @@ const CH = [
 ];
 CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); }); // chapter times on the recording's clock
 // the engine's own params beside the set's (DEF): none; none keyed at an even pace or on a log scale (evalTrack)
-const DEF_MORE = {}, LIN = new Set(), LOG = new Set();
-//#use C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
+//#use DEF_MORE C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
 // (the story's own lists beside the engine's: the growth signal's hand-overs and the travelling proteins)
 Object.assign(ST, { hopEnds: [], travel: [] });
 // no view is nudged clear of the side panel (FIT), none stands further back on a phone held upright (NARROW)

@@ -859,8 +859,7 @@ const CH = [
 ];
 CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); }); // chapter times on the recording's clock
 // the engine's own params beside the set's (DEF): none; none keyed at an even pace or on a log scale (evalTrack)
-const DEF_MORE = {}, LIN = new Set(), LOG = new Set();
-//#use C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
+//#use DEF_MORE C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
 // (the story's own lists beside the engine's: the drug path's steps, the camera's waypoints)
 Object.assign(ST, { hopEnds: [], cam: [] });
 // no view is nudged clear of the side panel (FIT), none stands further back on a phone held upright (NARROW)
@@ -1829,12 +1828,10 @@ function sigMainX() {
     X.closeK, [...X.manual].join(','), X.hubsBy, XR.kbd.open, XR.kbd.q, XR.pf, XR.pt, XR.pick, X.curve ? 1 : 0].join('|');
 }
 // the station's story (slideshow, sound effects, shared rooms) and the panel's title (the story's name as its page shows it)
-const XR_HERE = KEY;
+//#use XR_HERE
 const XR_TITLE = (pkgMeta() || {}).brand || 'Network medicine';
 // the story's points (ul.steps) on the headset's panel (drawStoryEl): none in this story
-const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
-const FLOW_BOLD = true;
-//#use xrLandingClose drawStoriesPane
+//#use XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 // under the story: what the trigger and the grip do (the cell, in the hand-written story's words: the shared hint, S5)
 const XR_CARRY = 'the cell';
 //#use xrHint drawMain

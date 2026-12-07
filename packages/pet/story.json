@@ -19,6 +19,6 @@
   "minis": "minis.js",
   "icon": "pet.scan",
   "order": 50,
-  "needs": 308,
+  "needs": 321,
   "engine": 1
 }

@@ -26,6 +26,9 @@ let T_END = NARRATION_SYNC[NARRATION_SYNC.length - 1][0];
 //#part C
 const C = Object.fromEntries(CH.map(c => [c.key, c]));
 
+//#part DEF_MORE
+// the engine's own params beside the sets' (DEF): none here; none keyed at an even pace or on a log scale (evalTrack)
+const DEF_MORE = {}, LIN = new Set(), LOG = new Set();
 //#part DEF
 // every param of every set, at rest; the sets themselves start hidden
 const DEF = {};
@@ -330,6 +333,9 @@ function buildDefaults() {
   Object.assign(DEF, DEF_MORE);
   for (const k of SET_ORDER) for (const n of GL.sets[k].log || []) LOG.add(n);
 }
+//#part MORPH
+// no set turns into another at a hand-over (buildCamera's MORPH)
+const MORPH = {};
 //#part buildCamera
 // camera waypoints: [t, az, el, dist, tx, ty, tz, ease, set, narrow factor, FIT's target shift (, LOW's two)]; 'spin'
 // segments turn at a steady pace.

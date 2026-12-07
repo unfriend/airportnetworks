@@ -7872,9 +7872,7 @@ const SET_ORDER = ['scale'].concat(DIVE_CHAIN);
 // every set in the scale's frame: the story never turns one set to meet the camera (setYaw stays 0), the dive places
 // them all (updateSets)
 const FRAME = Object.fromEntries(SET_ORDER.map(k => [k, 'scale']));
-// on a small screen held sideways the scene stands back to fit the strip above the panel (resize)
-const STRIP_FIT = 0.9;
-//#use frameOf buildScene BUILD buildMs buildTurn PRIME primeCheck primeStep _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
+//#use STRIP_FIT frameOf buildScene BUILD buildMs buildTurn PRIME primeCheck primeStep _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
 //#use LV updateLight
 
 // ---------------------------------------------------------------------------------------------------- dive --
@@ -8232,9 +8230,7 @@ function buildStory() {
   for (const n in TR) TR[n].sort((x, y) => x[0] - y[0]);
   buildCamera(wp);
 }
-// no set turns into another at a hand-over (buildCamera's MORPH)
-const MORPH = {};
-//#use buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
+//#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
 //#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline
 // the timeline's ticks and names (the engine's trackHTML): the chapters are short (twelve in four minutes), so the track
@@ -8592,14 +8588,7 @@ const sigMainS = () => xrHint() + (DSUR.on ? '|sur' : '|ball');
 function sigMainX() {
   return ['x', audioLabel(), xrSig(), X.tab, diveBandAtZ(X.ze).key, xrHint(), DSUR.on ? 'sur' : 'ball'].join('|');
 }
-// the station's story (slideshow, sound effects, shared rooms) and the panel's title: story.json's
-const XR_HERE = KEY;
-const XR_TITLE = (pkgMeta() || {}).title || KEY;
-// the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
-// its own
-const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
-const FLOW_BOLD = true;
-//#use xrLandingClose drawStoriesPane
+//#use XR_HERE XR_TITLE XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 // under the story, the band that leads and its size (src/SPEC.md, section 6, "Canvas twin"): nothing that changes each
 // frame or second is on any card (in a shared room the room's own hint takes its place there: drawMain)
 const ZHINT = {}, xrHint = () => { const b = diveBandAtZ(DIVE.z); return ZHINT[b.key] || (ZHINT[b.key] = `${b.name}: ${diveSize(Math.pow(10, (b.z0 + b.z1) / 2))} across`); };

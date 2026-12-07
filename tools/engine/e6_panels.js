@@ -600,6 +600,9 @@ function storyOpacity(el) {
 }
 //#part FADEB
 let FADEB = null;
+//#part sigMainS
+// the story's own part of the main panel's signature (sigMain): '' (nothing beyond the chapter and its lines)
+const sigMainS = () => '';
 //#part sigMain
 // ------------------------------------------------------------ main panel --
 // what the main panel shows, so it is drawn again only when that changes: the story (and what the story's own
@@ -624,6 +627,12 @@ function sigMain() {
 // instead: drawMain); the sticks tilt only while moving freely (carry, v270). (S5) What the grip carries is the story's
 // XR_CARRY where it states one ('the globe', 'the cell'), else the scene; drawn on a redraw only (drawMain)
 const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : (typeof XR_CARRY === 'string' ? 'Trigger (or pinch): use buttons. Grip: carry ' + XR_CARRY + '. Sticks: size and ' : 'Trigger (or pinch): use buttons. Grip: carry the scene. Sticks: size and ') + (XR.free ? 'tilt' : 'spin') + ', push and spin; trigger swaps them.');
+//#part XR_HERE
+// the station's story (slideshow, sound effects, shared rooms) and the panel's title: story.json's
+const XR_HERE = KEY;
+//#part XR_TITLE
+// (the main panel's title, drawMain, where the story states no xrTitle(): story.json's title, else its key)
+const XR_TITLE = (pkgMeta() || {}).title || KEY;
 //#part drawMain
 // the main panel: the buttons and the story's name (XR_TITLE) on top; under them the Stories screen, the story (with
 // the story's xrHint() at its foot) or explore mode. (S5) A story may state xrTitle() (the name drawn, in place of
@@ -682,6 +691,10 @@ function drawStoryPane(ctx, P, x, y, W) {
   ctx.globalAlpha = 1;
   typeof drawStoryEnd === 'function' && drawStoryEnd(ctx, P, x, y, W);
 }
+//#part XR_STEP_LINES
+// the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
+// its own
+const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
 //#part drawStoryEl
 // one element of the story's HTML on the headset's panel. Each story says how its points (ul.steps) look there:
 // XR_STEP_LINES, a point's lines of text at most, and XR_STEP_COL, the colour of a point without one of its own (a CSS
@@ -878,6 +891,9 @@ function drawFootX(ctx, P) {
   vButton(ctx, P, 'z+', 466, 40, 56, 56, '+', () => xrZoom(1 / 1.3), { px: 28 });
   vButton(ctx, P, 'home', 560, 40, 230, 56, 'Whole scene', () => (typeof xrWhole === 'function' ? xrWhole() : flyTo(view(X.scene, 'default'))), { px: 22 });
 }
+//#part FLOW_BOLD
+// (flow: each chip measured in its own font, a lit one's bold; false, the muscle story's: in the font of the one before)
+const FLOW_BOLD = true;
 //#part flow
 // buttons that wrap like the HTML chips: items -> { id, label, on, col, ink, icon, fn } (no fn: a plain chip; an icon is
 // drawn by the story's flowIcon(ctx, it, x, y, h): the PET story's organs, the microanatomy story's organ models). Where

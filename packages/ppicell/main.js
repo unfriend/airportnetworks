@@ -3696,9 +3696,7 @@ SETS.next.prep = ms => SLAB.pack(ms || 25);
 const SET_ORDER = ['cell', 'ball', 'crowd', 'walls', 'lens', 'sites', 'next'];
 // sets drawn in the cell's frame (they turn with it): all but GRB2's close-up and the shuttle
 const FRAME = { ball: 'cell', crowd: 'cell', walls: 'cell', lens: 'cell', next: 'cell' };
-// on a small screen held sideways the scene stands back to fit the strip above the panel (resize)
-const STRIP_FIT = 0.9;
-//#use frameOf buildScene buildSet sceneJoin updateSets~2 _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
+//#use STRIP_FIT frameOf buildScene buildSet sceneJoin updateSets~2 _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
 //#use LV updateLight
 // the protein models (src/models.json, built by tools/mol/build.py into models/; sets/models.js)
 //#use MOLS molLoad molParse molMaterial molMesh molInstanced
@@ -4253,8 +4251,7 @@ function dotOf(net, p) { for (let i = 0; i < net.n; i++) if (net.prot[i] === p) 
 const CELL_NUC = () => GL.sets.cell.api().CELL.nuc.c, CELL_MITO = () => GL.sets.cell.api().CELL.mitos[0].c;
 // no set turns into another at a hand-over (buildCamera's MORPH): the ball, the crowd, the walls, the lenses and what
 // comes next share the cell's frame (FRAME)
-const MORPH = {};
-//#use buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
+//#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
 //#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline
 //#from e4_explore
@@ -5226,21 +5223,13 @@ function xrSceneHit(c) {
 //#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
 //#use panelPaint FADE FADECV panelFade panelSend panelPatch
 //#use sigMain
-// the story's own part of the main panel's signature (sigMain): '' (nothing beyond the chapter and its lines)
-const sigMainS = () => '';
+//#use sigMainS
 // explore mode in the main panel's signature: everything its panes show (drawn again only when this changes)
 function sigMainX() {
   return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), statsLine(), readingLine(), X.pp, X.pc, X.cx, X.pw, X.ties, pickLine(), kindsLine(), SRCH.on, SRCH.q,
     JSON.stringify(X.lim), X.own, netLine(), jobLine(), OWNN.kept, OWNN.model ? OWNN.name : '', X.net, shareLines().join(), shareButtons().map(b => b.id).join(), listButtons().map(b => b.id + b.on).join()].join('|');
 }
-// the station's story (slideshow, sound effects, shared rooms) and the panel's title: story.json's
-const XR_HERE = KEY;
-const XR_TITLE = (pkgMeta() || {}).title || KEY;
-// the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
-// its own
-const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
-const FLOW_BOLD = true;
-//#use xrLandingClose drawStoriesPane
+//#use XR_HERE XR_TITLE XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 //#use xrHint drawMain
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl

@@ -19,6 +19,6 @@
   "minis": "minis.js",
   "icon": "micro.slide",
   "order": 60,
-  "needs": 308,
+  "needs": 321,
   "engine": 1
 }

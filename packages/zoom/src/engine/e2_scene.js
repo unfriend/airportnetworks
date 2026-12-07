@@ -4,9 +4,7 @@ const SET_ORDER = ['thread', 'earth', 'city', 'person', 'liver', 'tissue', 'cell
 // every set in the thread's frame: the story never turns one set to meet the camera (setYaw stays 0), the zoom places
 // them all (updateSets)
 const FRAME = Object.fromEntries(SET_ORDER.map(k => [k, 'thread']));
-// on a small screen held sideways the scene stands back to fit the strip above the panel (resize)
-const STRIP_FIT = 0.9;
-//#use frameOf buildScene buildSet sceneJoin BUILD buildMs buildTurn PRIME primeCheck primeStep _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
+//#use STRIP_FIT frameOf buildScene buildSet sceneJoin BUILD buildMs buildTurn PRIME primeCheck primeStep _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
 //#use LV updateLight
 
 // --------------------------------------------------------------------------------------------------- zoom --

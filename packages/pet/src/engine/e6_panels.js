@@ -1,5 +1,5 @@
 //#use @panel
-const sigMainS = () => '';
+//#use sigMainS
 // explore mode in the main panel's signature (sigMain)
 function sigMainX() {
   return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), X.cmp, X.netX, X.organ, X.life].join('|');
@@ -9,8 +9,7 @@ const XR_TITLE = 'One scan, one system';
 // the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
 // its own ('': ink, as the PET story's organs had it)
 const XR_STEP_LINES = 4, XR_STEP_COL = '';
-const FLOW_BOLD = true;
-//#use xrLandingClose drawStoriesPane
+//#use FLOW_BOLD xrLandingClose drawStoriesPane
 //#use xrHint drawMain
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl

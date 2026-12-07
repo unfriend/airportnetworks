@@ -3746,8 +3746,7 @@ const CH = [
   { key: 'next', name: 'What for', a: 285, b: 310 },
 ];
 CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); }); // chapter times on the recording's clock
-// the engine's own params beside the sets' (DEF): none here; none keyed at an even pace or on a log scale (evalTrack)
-const DEF_MORE = {}, LIN = new Set(), LOG = new Set();
+//#use DEF_MORE
 // no view moved or set back for the side panel (view, FIT)
 const FIT = {};
 //#use C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view anchorOf
@@ -4515,18 +4514,14 @@ xrOn('enter', () => { XR.room = !!X.gap; });
 //#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
 //#use panelPaint FADE FADECV panelFade panelSend panelPatch
 //#use sigMain
-const sigMainS = () => '';
+//#use sigMainS
 // explore mode in the main panel's signature (sigMain)
 function sigMainX() {
   return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), X.endo, X.gene, X.k, X.step, X.gap, XR.kbd.open, XR.kbd.q].join('|');
 }
 const XR_HERE = 'endo';
 const XR_TITLE = 'Endotypes';
-// the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
-// its own
-const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
-const FLOW_BOLD = true;
-//#use xrLandingClose drawStoriesPane
+//#use XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 //#use xrHint drawMain
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl

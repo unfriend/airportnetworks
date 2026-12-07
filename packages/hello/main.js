@@ -273,9 +273,7 @@ const TIMELINE = {"v":1,"chapters":[{"key":"ring","name":"Ring","a":0,"b":24},{"
 const SET_ORDER = ['ring', 'path'];
 // sets drawn in another set's frame: the path lies on the ring, so the two always turn together
 const FRAME = { path: 'ring' };
-// on a small screen held sideways the scene stands back to fit the strip above the panel (resize)
-const STRIP_FIT = 0.9;
-//#use frameOf buildScene buildSet sceneJoin updateSets~2 _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
+//#use STRIP_FIT frameOf buildScene buildSet sceneJoin updateSets~2 _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
 //#use LV updateLight
 //#from e3_story
 //#use head
@@ -289,9 +287,7 @@ const CH = tlChapters();
 const NARRATION_SYNC = [[0, 0], [CH[CH.length - 1].b, CH[CH.length - 1].b]];
 //#use storyT narrT T_END
 CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); }); // chapter times on the recording's clock
-// the engine's own params beside the sets' (DEF): none here; none keyed at an even pace or on a log scale (evalTrack)
-const DEF_MORE = {}, LIN = new Set(), LOG = new Set();
-//#use C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
+//#use DEF_MORE C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
 // each set's views nudged so they fit beside the side panel on a wide screen: none here
 const FIT = {};
 // how much further back a view stands on a phone held upright: the ring is wide
@@ -364,9 +360,7 @@ function buildStory() {
     if (rw) H.links.filter(l => l.lv < L1).forEach((l, i) => sfxCue(rampAt(rw.t, rw.t + rw.dur, 0, L1, l.lv), 'snap', 'ring', 'centre', { pitch: Math.pow(2, i / 12), gain: 0.45 }));   // each shortcut as it moves
   });
 }
-// no set turns into another at a hand-over (buildCamera's MORPH)
-const MORPH = {};
-//#use buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
+//#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
 //#use tlLines tlCheck tlBuild tlRun tlAt tlApply
 //#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline
@@ -530,19 +524,11 @@ function choosePick(p) { if (p) pickPerson(p.person); }
 //#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
 //#use panelPaint FADE FADECV panelFade panelSend panelPatch
 //#use sigMain
-// the story's own part of the main panel's signature (sigMain): '' (nothing beyond the chapter and its lines)
-const sigMainS = () => '';
+//#use sigMainS
 // explore mode in the main panel's signature: everything its panes show (drawn again only when this changes), from the
 // state described once (XDEF)
 //#use sigMainX
-// the station's story (slideshow, sound effects, shared rooms) and the panel's title: story.json's
-const XR_HERE = KEY;
-const XR_TITLE = (pkgMeta() || {}).title || KEY;
-// the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
-// its own
-const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
-const FLOW_BOLD = true;
-//#use xrLandingClose drawStoriesPane
+//#use XR_HERE XR_TITLE XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 //#use xrHint drawMain
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl

@@ -271,9 +271,7 @@ function buildStory() {
   buildCamera(wp);
   ZOOM.check = zoomCheck();
 }
-// no set turns into another at a hand-over (buildCamera's MORPH)
-const MORPH = {};
-//#use buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
+//#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
 //#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh trackHTML buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline
 // the engine's updateStoryDOM, with the panel's top taken as the read-out's foot (zoomClearTop): the read-out is held at

@@ -63,6 +63,14 @@ export const HOOKS = {
     // writes its own, which stays its version)
     sigMainX: 'explore mode\'s part of the main panel\'s signature (the part: the tab, the scene, the controls, XDEF\'s fields and sigMainXS())',
     drawTabPane: 'explore mode\'s pane for each tab (the part: the tab\'s rows in PANES, drawPane)',
+    // (7 December 2026, the provable clean-ups: the one-line settings with the value most stories held are parts; a story
+    // with another value states its own, as before)
+    sigMainS: 'the story\'s own part of the main panel\'s signature (the part: \'\', nothing beyond the chapter and its lines)',
+    XR_HERE: 'the station\'s story for the slideshow, the sound effects and shared rooms (the part: KEY, story.json\'s; the older stories write their key)',
+    XR_TITLE: 'the main panel\'s title where the story states no xrTitle() (the part: story.json\'s title, else KEY)',
+    XR_STEP_LINES: 'a story point\'s lines at most on the headset\'s panel, with XR_STEP_COL (the part: 4)',
+    XR_STEP_COL: 'the colour of a story point without its own (the part, with XR_STEP_LINES: amber)',
+    FLOW_BOLD: 'flow\'s chips each measured in its own font (the part: true; the muscle story false)',
   },
 };
 // the names a story may state that a shared part reads (always with typeof on the same line)

@@ -5442,9 +5442,7 @@ function updateSets(S, t, dt, story) {
   if (da > 0.003) GL.dots.update(S, t);
 }
 
-// on a small screen held sideways the scene stands back to fit the strip above the panel (resize)
-const STRIP_FIT = 0.9;
-//#use _vd viewDir narrowK lowK applyCamera _yA keepCamera resize LV updateLight
+//#use STRIP_FIT _vd viewDir narrowK lowK applyCamera _yA keepCamera resize LV updateLight
 //#from e3_story
 //#use head
 // ================================================================== STORY ==
@@ -6335,18 +6333,14 @@ function choosePick(p) {
 //#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
 //#use panelPaint FADE FADECV panelFade panelSend panelPatch
 //#use sigMain
-const sigMainS = () => '';
+//#use sigMainS
 // explore mode in the main panel's signature (sigMain)
 function sigMainX() {
   return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), X.organ, X.domain, X.age, X.step, X.kind, X.tab === 'organs' ? GL.orgV || 0 : 0].join('|');
 }
 const XR_HERE = 'micro';
 const XR_TITLE = 'Tissue and time';
-// the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
-// its own
-const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
-const FLOW_BOLD = true;
-//#use xrLandingClose drawStoriesPane
+//#use XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 //#use xrHint drawMain
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl

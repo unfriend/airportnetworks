@@ -548,7 +548,6 @@ function dotOf(net, p) { for (let i = 0; i < net.n; i++) if (net.prot[i] === p) 
 const CELL_NUC = () => GL.sets.cell.api().CELL.nuc.c, CELL_MITO = () => GL.sets.cell.api().CELL.mitos[0].c;
 // no set turns into another at a hand-over (buildCamera's MORPH): the ball, the crowd, the walls, the lenses and what
 // comes next share the cell's frame (FRAME)
-const MORPH = {};
-//#use buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
+//#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
 //#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline

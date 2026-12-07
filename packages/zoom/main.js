@@ -8598,9 +8598,7 @@ const SET_ORDER = ['thread', 'earth', 'city', 'person', 'liver', 'tissue', 'cell
 // every set in the thread's frame: the story never turns one set to meet the camera (setYaw stays 0), the zoom places
 // them all (updateSets)
 const FRAME = Object.fromEntries(SET_ORDER.map(k => [k, 'thread']));
-// on a small screen held sideways the scene stands back to fit the strip above the panel (resize)
-const STRIP_FIT = 0.9;
-//#use frameOf buildScene buildSet sceneJoin BUILD buildMs buildTurn PRIME primeCheck primeStep _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
+//#use STRIP_FIT frameOf buildScene buildSet sceneJoin BUILD buildMs buildTurn PRIME primeCheck primeStep _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
 //#use LV updateLight
 
 // --------------------------------------------------------------------------------------------------- zoom --
@@ -8988,9 +8986,7 @@ function buildStory() {
   buildCamera(wp);
   ZOOM.check = zoomCheck();
 }
-// no set turns into another at a hand-over (buildCamera's MORPH)
-const MORPH = {};
-//#use buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
+//#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
 //#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh trackHTML buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline
 // the engine's updateStoryDOM, with the panel's top taken as the read-out's foot (zoomClearTop): the read-out is held at
@@ -9199,14 +9195,7 @@ const sigMainS = () => xrHint();
 function sigMainX() {
   return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), xrHint()].join('|');
 }
-// the station's story (slideshow, sound effects, shared rooms) and the panel's title: story.json's
-const XR_HERE = KEY;
-const XR_TITLE = (pkgMeta() || {}).title || KEY;
-// the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
-// its own
-const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
-const FLOW_BOLD = true;
-//#use xrLandingClose drawStoriesPane
+//#use XR_HERE XR_TITLE XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 // under the story, the scale read-out (src/SPEC.md, "The read-out"): the stop that leads, its size and its count (in a
 // shared room the room's own hint takes its place there: drawMain; the thread's label shows it in the scene as well)
 const ZHINT = {}, xrHint = () => { const k = ZOOM.now.stop; return ZHINT[k] || (ZHINT[k] = (r => `${r[0]}: ${r[1]} · ${r[2]}`)(zoomReadout(k))); };

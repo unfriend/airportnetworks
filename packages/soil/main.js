@@ -3781,9 +3781,7 @@ function updateSets(S, t, dt, story) {
   if (ha > 0.003) GL.hop.update(S, t);
 }
 
-// on a small screen held sideways the scene stands back to fit the strip above the panel (resize)
-const STRIP_FIT = 0.9;
-//#use _vd viewDir narrowK lowK applyCamera _yA keepCamera resize LV updateLight
+//#use STRIP_FIT _vd viewDir narrowK lowK applyCamera _yA keepCamera resize LV updateLight
 //#from e3_story
 //#use head
 // ================================================================== STORY ==
@@ -4224,9 +4222,7 @@ const SPIN = {
   },
 };
 SPIN.vienna = SPIN.of(HOP.from[1]) + 0.02; SPIN.japan = SPIN.of(HOP.to[1]);
-// no set turns into another at a hand-over (buildCamera's MORPH)
-const MORPH = {};
-//#use buildCamera setYaw smoothSeg spinEase
+//#use MORPH buildCamera setYaw smoothSeg spinEase
 // the story's view at time t: [az, el, dist, tx, ty, tz, narrow factor, FIT's target shift x, y, z, and LOW's two]
 // (in a headset a set's stand view may take over while it is the scene, see standView: none in this story yet)
 const storyCam = t => (XR.on ? standView(storyView(t), standW(t)) : storyView(t));
@@ -4741,18 +4737,14 @@ function choosePick(p) {
 //#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
 //#use panelPaint FADE FADECV panelFade panelSend panelPatch
 //#use sigMain
-const sigMainS = () => '';
+//#use sigMainS
 // explore mode in the main panel's signature (sigMain): the tab, the scene, the controls and XDEF's fields (the part),
 // then what the panes show beyond them: whether a headset session is on
 function sigMainXS() { return [XR.on]; }
 //#use sigMainX
 const XR_HERE = 'soil';
 const XR_TITLE = 'Holding on to nitrogen';
-// the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
-// its own
-const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
-const FLOW_BOLD = true;
-//#use xrLandingClose drawStoriesPane
+//#use XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 //#use xrHint drawMain
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl

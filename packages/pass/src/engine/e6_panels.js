@@ -5,11 +5,7 @@ function sigMainX() {
   return ['x', LANG, audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), X.n, X.shark, GL.sets.fish.sharks(), GL.sets.fish.refused(), !!GL.lifeOn, JSON.stringify(X.out), Math.floor(X.out.day), X.city, X.prot].join('|');
 }
 const XR_HERE = 'pass';
-// the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
-// its own
-const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
-const FLOW_BOLD = true;
-//#use xrLandingClose drawStoriesPane
+//#use XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 // the main panel is the engine's drawMain, with the story's name in its language (xrTitle); under the story or explore
 // mode its foot (drawMainFoot): a line, in the story the hint (the fish life size, the room, the anchor), and the
 // language switch
