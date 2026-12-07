@@ -1,16 +1,21 @@
 {
-  "version": "networks-v313",
+  "version": "networks-v314",
   "date": "2026-12-07",
   "new": [
-    "The headset bench's budget count now pauses the Stories screen's background drawing of its cards while it counts, so a story's numbers are its own.",
-    "A budget result says whether that drawing was paused, and a comparison warns when the old numbers still include it."
+    "The studio's Data network knows kinds of links: each kind has its own switch and colour, and a dataset can say which start on.",
+    "Hubs of each kind and extra layers can be switched off; switching moves nothing, and a network whose hubs are all off glides to a layout without them.",
+    "Layouts have names, and a time layout shows its years, lanes and a colour key, which can be hidden.",
+    "Close up, the pictures where you look turn sharp and the nearest nodes show their names (on this device only, each can be switched off).",
+    "A selected node's links show as flat ribbons in their kind's colour.",
+    "Shared rooms have a new format: devices on older releases cannot join a room with this one."
   ],
   "test": [
-    "Headless: a budget count pauses the cards' drawing and turns it back on after the count, also when the count is cancelled; where it was already off it stays off.",
-    "Headless: the example count's uploads fall back to what they were before the cards were drawn in the background."
+    "Headless: the test scene's kinds, hubs, layers and labels switch as they should, an old record and an old network file still load as before, and a visitor's page cannot change them.",
+    "Headless: the meme set loads with its kinds and hints, its labels are drawn, and the sharp pictures and names go only where the eye looks."
   ],
   "untested": [
-    "The budget count on the Quest with the pause, and how much smaller every story's uploads read there (queued after this release).",
-    "Nothing a person sees or hears changed."
+    "Frame time on the Quest with sharp pictures, names, labels and ribbons on the meme set, and while walking close to it (queued after this release).",
+    "Whether 32 sharp pictures are enough close up, and how the names, years and lanes read in a headset.",
+    "No sounds changed."
   ]
 }

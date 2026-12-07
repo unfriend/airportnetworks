@@ -146,6 +146,9 @@ file gets at most a line per feature, and only when an agent needs it before it 
   (kind `w`, `tools/studio/engine/e6zp_dnet.js`; `studio.md`; its test scene `datanet`, its bench plan `datanet`). A dataset (a
   wwiznet folder or ZIP with its pictures) gets in through the studio's Upload pane on a laptop or `node tools/nets/convert.mjs`
   (v306, `tools/studio/engine/netconv.js`, one conversion in both; `tools/nets/SPEC.md`, "The conversion (slice N3)").
+  v314 (step 17): links with kinds and a dataset's hints in the pack (version 2), switches for kinds, hub kinds and layers,
+  named layouts, a map's labels, sharp pictures and names where the eye looks (per device), ribbons (`tools/nets/SPEC.md`,
+  `studio.md`; the meme set's tools `tools/nets/memes/`, its plan `bench/plans/memes.json`).
 - Drawing parts (v307, step 10): `BALLD` (many balls in one draw), `MOLC` (molecule crowds at three distances), `LABELD`
   (label batches), `molCoarse` (`tools/engine/e2_scene.js`), `MATHS` and `SLICE` (build slices, `e1_head.js`), opt-in by
   `//#use`, their defaults the Quest's numbers in `DRAW` (`tools/packages/DRAWING.md`, "Shared drawing parts";
