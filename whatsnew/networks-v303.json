@@ -1,0 +1,15 @@
+{
+  "version": "networks-v303",
+  "date": "2026-12-07",
+  "new": [
+    "The studio's Data network: networks of up to 30,000 pictures can now be made at 64 pixels a thumbnail (the picture encoder took no larger page than the one it now uses).",
+    "Up to 20 draws for a data network, so 30,000 sharp pictures fit."
+  ],
+  "test": [
+    "In the studio's test scenes datanet and dnet100k, the networks open and pointing at nodes works as before."
+  ],
+  "untested": [
+    "The 30,000-picture network's frame time in a headset.",
+    "No sounds changed."
+  ]
+}
