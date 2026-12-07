@@ -581,3 +581,173 @@ function updateStoryDOM(t) {
     if (nudge) for (let i = 0; i < nudge.length; i++) v[i] += nudge[i] || 0;
     wp.push([t, ...v, ease, frameOf(k), narrowOf(k, name), fitShift(k, name)]);
   };
+//#part TL_KINDS
+// ================================================== the timeline as data ==
+// (step 16, slice P1-9; tools/engine/SPEC.md, "The timeline as data") A story's chapters and timed changes as data, in the
+// form of a studio sequence's events { t, on, what, ... } on story time (seconds): src/timeline.json, which the build
+// pastes as TIMELINE with its fingerprint (fp; tools/engine/story.mjs, tools/engine/timeline.mjs). Each kind: the fields
+// after t, on and what, in the order they are written (f), those it must have (need), the lane it names where it has one
+// (lane: on is that word), and the fields that may name a value the story's code gives (val: '$L1' is tlRun's vals.L1).
+// show and hide are the studio's own kinds (a set fades in or out, as a studio item is shown or hidden); the others are the
+// story's own, as the studio has no param, camera, story label, panel line or sound effect of the shell's to act on
+const TL_KINDS = {
+  show: { f: ['dur'] },                                                         // a set (on) fades in over dur (1 s unsaid)
+  hide: { f: ['dur'] },                                                         // and out
+  ramp: { f: ['dur', 'from', 'to'], need: ['dur', 'from', 'to'], val: ['from', 'to'] },   // a param (on) eased over dur
+  key: { f: ['v'], need: ['v'], val: ['v'] },                                   // a param's key at t
+  jump: { f: ['from', 'to'], need: ['from', 'to'], val: ['from', 'to'] },       // a step param: from until 0.01 s before t, then to
+  cam: { lane: 'camera', f: ['set', 'view', 'spin', 'ease', 'nudge'], need: ['set'], val: ['spin'] },   // a camera waypoint (cam)
+  label: { lane: 'labels', f: ['set', 'at', 'html', 'dur', 'cls'], need: ['set', 'at', 'html', 'dur'] },   // a story label
+  line: { lane: 'panel', f: ['line', 'dur'], need: ['line'] },                  // a panel line (data-line) from t, for dur or to its chapter's end
+  cue: { lane: 'sound', f: ['name', 'set', 'at', 'opt'], need: ['name'] },      // a sound effect of the shell's (sfxCue)
+};
+//#part tlNorm
+// an event list checked and put in its one form, the story's, the studio's and bake's alike (tools/engine/timeline.mjs runs
+// this part in Node): { ev, bad }: ev the good events in time order (ties as given), each a new object with its fields in
+// TL_KINDS' order, t and dur to the millisecond; bad [{ i, why }] each event left out (i: its place in the list). names: a
+// Set of the value names the story gives (absent: any name)
+function tlNorm(list, names) {
+  const ev = [], bad = [], num = x => typeof x === 'number' && isFinite(x), r3 = x => Math.round(x * 1000) / 1000;
+  const val = x => num(x) || (typeof x === 'string' && /^\$[A-Za-z_]\w{0,39}$/.test(x) && (!names || names.has(x.slice(1))));
+  const word = (x, re) => typeof x === 'string' && x.length > 0 && x.length <= 60 && re.test(x);
+  const ok = (K, f, x) => (f === 'dur' ? num(x) && x >= 0 && x <= 36000 : (K.val || []).includes(f) ? val(x)
+    : f === 'set' || f === 'view' || f === 'name' ? word(x, /^[\w-]+$/) : f === 'cls' ? word(x, /^[\w -]+$/) : f === 'line' ? word(x, /^[\w.-]+$/)
+    : f === 'ease' ? x === 'spin' : f === 'nudge' ? Array.isArray(x) && x.length <= 12 && x.every(num)
+    : f === 'at' ? word(x, /^[\w.-]+$/) || (Array.isArray(x) && x.length === 3 && x.every(num))
+    : f === 'html' ? typeof x === 'string' && x.length <= 2000
+    : f === 'opt' ? !!x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length <= 12 && Object.values(x).every(v => num(v) || typeof v === 'boolean' || (typeof v === 'string' && v.length <= 60))
+    : false);
+  (Array.isArray(list) ? list : []).forEach((e, i) => {
+    const no = why => { bad.push({ i, why }); };
+    if (!e || typeof e !== 'object' || Array.isArray(e)) return no('not an event');
+    if (!Object.prototype.hasOwnProperty.call(TL_KINDS, e.what)) return no(`what: ${JSON.stringify(e.what)} is none of ${Object.keys(TL_KINDS).join(', ')}`);
+    const K = TL_KINDS[e.what], on = e.on === undefined && K.lane ? K.lane : e.on;
+    if (!num(e.t) || e.t < 0 || e.t > 36000) return no('t: not a time of the story (0 to 36000 s)');
+    if (K.lane ? on !== K.lane : !(typeof on === 'string' && /^[A-Za-z_]\w{0,59}$/.test(on))) return no(K.lane ? `on: ${K.lane} for a ${e.what}` : `on: a ${e.what === 'show' || e.what === 'hide' ? 'set' : 'param'}`);
+    const extra = Object.keys(e).filter(k => !['t', 'on', 'what', 'note'].includes(k) && !K.f.includes(k));
+    if (extra.length) return no(`${extra.join(', ')}: no field${extra.length > 1 ? 's' : ''} of a ${e.what}`);
+    const miss = (K.need || []).filter(f => e[f] === undefined);
+    if (miss.length) return no(`${miss.join(', ')}: missing`);
+    const r = { t: r3(e.t), on, what: e.what };
+    for (const f of K.f) {
+      const x = f === 'dur' && e.dur === undefined && (e.what === 'show' || e.what === 'hide') ? 1 : e[f];
+      if (x === undefined) continue;
+      if (!ok(K, f, x)) return no(`${f}: ${String(JSON.stringify(x)).slice(0, 60)} is not one`);
+      r[f] = f === 'dur' ? r3(x) : Array.isArray(x) ? x.slice() : f === 'opt' ? Object.assign({}, x) : x;
+    }
+    if (e.note !== undefined) { if (typeof e.note !== 'string' || e.note.length > 200) return no('note: words, at most 200'); r.note = e.note; }
+    ev.push([r, i]);
+  });
+  return { ev: ev.sort((a, b) => a[0].t - b[0].t || a[1] - b[1]).map(x => x[0]), bad };
+}
+//#part tlChapters
+// the chapters from the timeline's data (const CH = tlChapters(); a copy of each, as CH writes them)
+const tlChapters = () => TIMELINE.chapters.map(c => ({ key: c.key, name: c.name, a: c.a, b: c.b }));
+//#part TLX
+// what tlRun was given and what it has built: the story's own events (own) and those built now (cur; sig: as text), the
+// values and code it was given, buildStory's wp and cam, the story panel's lines by name (lines: name -> { e, it })
+const TLX = { own: null, cur: null, sig: '', vals: {}, code: null, wp: null, cam: null, lines: new Map() };
+//#part tlLines
+// the story panel's lines the data times (data-line="<name>" on an element, in place of data-at and data-out): each put among
+// its chapter's timed elements (ST.items, after chapterItems) in the panel's order, data-at set for the shell's readers of
+// the panel (its value unread), hidden until an event times it (a line no event names never shows)
+function tlLines() {
+  TLX.lines = new Map();
+  for (const it of ST.items) {
+    const was = new Map(it.els.map(x => [x.el, x]));
+    it.els = Array.from(it.sec.querySelectorAll('[data-at], [data-line]')).map(el => {
+      let x = was.get(el);
+      if (el.dataset.line) {
+        if (!x) { x = { el, at: Infinity, out: Infinity, o: -1 }; el.setAttribute('data-at', ''); }
+        TLX.lines.set(el.dataset.line, { e: x, it });
+      }
+      return x;
+    }).filter(Boolean);
+  }
+}
+//#part tlCheck
+// the events whose set, param or line the story has (no(i, why) told of each other one)
+function tlCheck(ev, no) {
+  const set = k => !!GL.sets[k];
+  return ev.filter((e, i) => {
+    const w = e.what, why = w === 'show' || w === 'hide' ? (set(e.on) ? '' : `no set ${e.on}`) : w === 'ramp' || w === 'key' || w === 'jump' ? (e.on in DEF ? '' : `no param ${e.on}`)
+      : w === 'cam' || w === 'label' ? (set(e.set) ? '' : `no set ${e.set}`) : w === 'cue' ? (e.set === undefined || set(e.set) ? '' : `no set ${e.set}`)
+      : w === 'line' ? (TLX.lines.has(e.line) ? '' : `no panel line data-line="${e.line}"`) : '';
+    if (why) no(i, why);
+    return !why;
+  });
+}
+//#part tlBuild
+// the timeline built from events ev (tlNorm's and tlCheck's): what a build makes is made again (every key of TR, buildStory's
+// waypoints, the sound cues and spans, the story labels, the lines' times), the data's start values keyed at 0, each event as
+// the story's call for it, then the story's own code, the tracks sorted and the camera built
+function tlBuild(ev) {
+  const V = TLX.vals, v = x => (typeof x === 'string' ? V[x.slice(1)] : x);
+  for (const n in TR) delete TR[n];
+  TLX.wp.length = 0; SFXQ.cues.length = 0; SFXQ.spans.length = 0;
+  for (const L of ST.labels) { if (L.el && L.el.parentNode) L.el.parentNode.removeChild(L.el); if (typeof dropSprite === 'function') dropSprite(L); }
+  ST.labels.length = 0;
+  for (const L of TLX.lines.values()) { L.e.at = Infinity; L.e.out = Infinity; }
+  TLX.cur = ev;
+  const st = TIMELINE.start || {};
+  for (const n in st) if (n in DEF) key(n, 0, v(st[n]));
+  for (const e of ev) {
+    const w = e.what;
+    if (w === 'show' || w === 'hide') ramp(e.on + '_a', e.t, e.t + e.dur, w === 'show' ? 0 : 1, w === 'show' ? 1 : 0);
+    else if (w === 'ramp') ramp(e.on, e.t, e.t + e.dur, v(e.from), v(e.to));
+    else if (w === 'key') key(e.on, e.t, v(e.v));
+    else if (w === 'jump') { key(e.on, e.t - 0.01, v(e.from)); key(e.on, e.t, v(e.to)); }
+    else if (w === 'cam') TLX.cam(e.t, e.set, e.view || 'default', e.spin === undefined ? 0 : v(e.spin), e.ease, e.nudge);
+    else if (w === 'label') label(e.set, e.at, e.html, e.t, e.t + e.dur, e.cls);
+    else if (w === 'cue') sfxCue(e.t, e.name, e.set, e.at, e.opt ? Object.assign({}, e.opt) : undefined);
+    else if (w === 'line') {
+      const L = TLX.lines.get(e.line), c = L.it.ch;
+      L.e.at = e.t; L.e.out = e.dur !== undefined ? e.t + e.dur : c === CH[CH.length - 1] ? Infinity : c.b - 0.05;
+    }
+  }
+  if (TLX.code) TLX.code();
+  for (const n in TR) TR[n].sort((x, y) => x[0] - y[0]);
+  buildCamera(TLX.wp);
+}
+//#part tlRun
+// buildStory's timed changes from the data (TIMELINE) and the story's own timed code: tlRun(wp, cam, vals, code) after
+// const wp = [], cam and the story panel's chapters (vals: the values the data names, '$L1' is vals.L1; code: the story's
+// timed calls that work their times or values out, run after the data's events and again with a copy's, tlAt giving them
+// an event as built). Everything timed is made here: a key, waypoint, sound cue or story label made before it would be lost
+// when a copy builds a timeline of its own (tlApply), so it says so where a test sees it, as it does of an event it leaves out
+function tlRun(wp, cam, vals, code) {
+  Object.assign(TLX, { wp, cam, vals: vals || {}, code: code || null });
+  if (Object.keys(TR).length || wp.length || SFXQ.cues.length || SFXQ.spans.length || ST.labels.length) console.error('tlRun: keys, waypoints, sound cues or story labels were made before it, which a copy that builds a timeline of its own would lose: make them in its code (tools/engine/SPEC.md, "The timeline as data")');
+  tlLines();
+  const n = tlNorm(TIMELINE.ev, new Set(Object.keys(TLX.vals)));
+  for (const b of n.bad) console.error(`src/timeline.json: event ${b.i} left out: ${b.why}`);
+  TLX.own = tlCheck(n.ev, (i, why) => console.error(`src/timeline.json: the ${n.ev[i].what} at ${n.ev[i].t} s left out: ${why}`));
+  TLX.sig = JSON.stringify(TLX.own);
+  tlBuild(TLX.own);
+}
+//#part tlAt
+// the i-th event on lane on as the timeline is built now (the story's own or a copy's), null when it has none: the story's
+// code reads the times it follows from it (hello's shortcuts snap as the ring_rw ramp passes each link's level)
+const tlAt = (on, i) => (TLX.cur || []).filter(e => e.on === on)[i || 0] || null;
+//#part tlApply
+// a copy's timeline (its arrangement's timeline: { v, from, ev }, written by the studio's lane view) built in place of the
+// story's own, or the story's own back (T absent): true when it built one (arrApply then takes the story's own afresh). One
+// whose from is not this story's TIMELINE.fp (the story's data changed since) is dropped ('timeline'), as is each of its
+// events the story cannot build ('timeline:<i>'); the same events as built now build nothing
+function tlApply(T, drop) {
+  if (!TLX.own) return false;
+  let ev = TLX.own;
+  if (T !== undefined && T !== null) {
+    if (typeof T !== 'object' || Array.isArray(T) || T.from !== TIMELINE.fp || !Array.isArray(T.ev)) drop.push('timeline');
+    else {
+      const n = tlNorm(T.ev, new Set(Object.keys(TLX.vals)));
+      for (const b of n.bad) drop.push('timeline:' + b.i);
+      ev = tlCheck(n.ev, i => drop.push('timeline:' + i));
+    }
+  }
+  const sig = JSON.stringify(ev);
+  if (sig === TLX.sig) return false;
+  TLX.sig = sig;
+  tlBuild(ev);
+  return true;
+}

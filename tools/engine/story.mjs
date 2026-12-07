@@ -37,6 +37,7 @@ import { expand, parts } from './parts.mjs';
 import { assemble, kitText } from './late.mjs';
 import { packed } from './pack.mjs';
 import { engineFile, twice, resolve, topLevel, DEFAULTABLE, DEFAULTS } from './groups.mjs';
+import { read as readTimeline, pasteText } from './timeline.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..');
 export const ENGINE = ['e2_scene', 'e3_story', 'e4_explore', 'e5_xr', 'e6_panels', 'e7_app'];
 // the oldest shell that can put a story together (v276: engine.js, HOST.loadLate); a story's needs must be at least this
@@ -53,7 +54,9 @@ export const NEEDS_FLOOR = { textW: 289 };
 export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', collabState: 'XDEF', collabApply: 'XDEF', sigMainX: 'XDEF',
   paneRows: 'PANES', renderPane: 'PANES', renderPanes: 'PANES', drawPane: 'PANES', drawTabPane: 'PANES',
   buildDefaults: 'SET_ORDER', keepCamera: 'SET_ORDER',
-  attachSuggest: ['matches', 'searchItem'], drawKeyboard: ['matches', 'searchItem', 'KROWS', 'xrPickSuggestion'], xrPickSuggestion: ['searchItem', 'searchPick'] };
+  attachSuggest: ['matches', 'searchItem'], drawKeyboard: ['matches', 'searchItem', 'KROWS', 'xrPickSuggestion'], xrPickSuggestion: ['searchItem', 'searchPick'],
+  // (slice P1-9, step 16: the timeline as data)
+  tlChapters: 'TIMELINE', tlBuild: 'TIMELINE', tlRun: 'TIMELINE', tlApply: 'TIMELINE' };
 // (the fix round of step 15) what a PANES search row reads besides, by the part that draws it: renderPane the page's box,
 // its suggestions and the story's pick; drawPane the headset's field and keyboard (drawKeyboard then reads what NEEDS_DECL
 // says). Asked only of a story whose PANES holds a search row (paneSearch), which also needs SEARCH_ROW_FLOOR: an older
@@ -73,7 +76,11 @@ const DECL_HOW = {
   KROWS: 'take the part: //#use KROWS in engine/e6_panels.js; tools/engine/SPEC.md, "Search"',
   drawKeyboard: 'take the part: //#use drawKeyboard in engine/e6_panels.js; tools/engine/SPEC.md, "Search"',
   xrPickSuggestion: 'take the part: //#use xrPickSuggestion in engine/e5_xr.js, or write a function xrPickSuggestion(i) of the story\'s own; tools/engine/SPEC.md, "Search"',
+  TIMELINE: 'write src/timeline.json, which the build pastes as const TIMELINE; tools/engine/SPEC.md, "The timeline as data"',
 };
+// (slice P1-9, step 16) the timeline as data's parts: each but the first two reads TIMELINE, the data the build pastes from
+// src/timeline.json (tools/engine/timeline.mjs)
+const TL_PARTS = ['TL_KINDS', 'tlNorm', 'tlChapters', 'TLX', 'tlLines', 'tlCheck', 'tlBuild', 'tlRun', 'tlAt', 'tlApply'];
 const PANE_PARTS = ['XKEYS', 'xFirst', 'xOk', 'xApply', 'collabState', 'collabApply', 'PANE_ACT', 'paneWords', 'paneRows', 'paneItems', 'paneCtl',
   'paneKey', 'renderPane', 'renderPanes', 'paneClick', 'paneInput', 'sigMainX', 'drawPane', 'drawTabPane'];
 // a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
@@ -88,7 +95,9 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // (slice P1-8, step 15: the search parts; 311 if step 15's release is 311. renderPane, drawPane and sigMainX stay 309: a
   // story without a search row draws with them as before; one whose PANES holds a search row needs SEARCH_ROW_FLOOR, above,
   // whose renderPane and drawPane know the row, and proof() says so)
-  Object.fromEntries(['searchBox', 'attachSuggest', 'drawKeyboard', 'xrPickSuggestion'].map(n => [n, 311])));
+  Object.fromEntries(['searchBox', 'attachSuggest', 'drawKeyboard', 'xrPickSuggestion'].map(n => [n, 311])),
+  // (slice P1-9, step 16: the timeline as data; 312 if step 16's release is 312)
+  Object.fromEntries(TL_PARTS.map(n => [n, 312])));
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
@@ -586,6 +595,11 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   if (String(src).startsWith('file:')) src = path.dirname(fileURLToPath(src));   // (src: the build's folder, or its import.meta.url)
   const { pkg, key, sj, late } = storyOf(src);
   if (Array.isArray(sets)) sets = setsText(src, sets);
+  // (slice P1-9, step 16: the timeline as data, src/timeline.json, pasted after the sets as const TIMELINE with its
+  // fingerprint; a file with a fault fails every build, naming each)
+  let tl = null;
+  try { tl = readTimeline(src); } catch (e) { fail(`packages/${key}: ${e.message}`); }
+  if (tl) sets += pasteText(tl.data);
   // (--uses: what this build takes from other stories, as JSON on one line, and nothing written: tools/engine/uses.mjs)
   if (args.includes('--uses')) {
     const own = USED.filter(u => u.key === key);
