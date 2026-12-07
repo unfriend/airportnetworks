@@ -321,11 +321,25 @@ from them, in gene number order). `src/sets/psides.js` (`PSIDES`) decodes it ove
   default the cell draws the map with the generator's communities, exactly as v205 (the same dots and links, checked
   headless against v206's page by hash); the page's own communities take over as soon as a limit that changes them
   moves.
-- **Built in slices**: in explore mode (`cell_live`) every change is a job run 4 ms a frame (`PNET.T`, generators that
-  yield once their slice is spent), what was drawn staying until the new drawing is ready (`NET.busy` meanwhile: no
-  pick reads the dots being made); the story builds at once, as before. A job rebuilding the network on show finishes
-  before the next starts; one making another network is dropped when the wish changes. Up to four networks are kept
-  ready (`NETS`), the story's always.
+- **Built in slices**: in explore mode (`cell_live`) every change is a job run 4 ms a frame (2 in a headset; `PNET.T`,
+  generators that yield once their slice is spent), what was drawn staying until the new drawing is ready (`NET.busy`
+  meanwhile: no pick reads the dots being made). A job rebuilding the network on show finishes before the next starts;
+  one making another network is dropped when the wish changes. Up to four networks are kept ready (`NETS`), the
+  story's always.
+- **Drawings kept and made ahead** (7 December 2026: chapter 7's seven jumps of `cell_sides`, `cell_faces` and
+  `cell_show` each made the whole network again in one frame, 68 to 103 ms on the Quest): every drawing the network on
+  show makes is kept (`DC` in `makeNet`, by show, reading, kind, sides and top: its objects, counts, judgement and dots),
+  at most six, the least recently used let go and its buffers freed, never the one shown; a network hidden lets all of
+  its go. `build` puts a kept drawing up at once (`use`), else makes it (`make`), so explore mode's jobs come back to a
+  drawing made before in one frame. The story's drawings are read from its own keys (`buildStory`: `cell.keep`, the
+  times its network's params change) and made ahead in slices (2 ms a frame in a headset, 4 on a page) in frames where
+  the cell has nothing else to make, the next one wanted first, `NET`'s judgement and `D` put back around every slice;
+  so a jump only puts a drawing up (1 to 3 ms headless, under 5 ms on the Quest). A seek or jump to a moment whose
+  drawing is not made yet makes it at once there, as before (a drawing under way is taken over where it is). On the
+  Quest the four the story adds to its first take about 125 frames (1.2 s) at about 2.2 ms each. A kept drawing costs
+  about 2.1 MB of JavaScript heap and 1.2 MB of buffers (the same again on the GPU once shown); 2.3 MB and 2.2 MB at
+  8,000 links. The test: `node src/data/test-cache.mjs` (kept and made-ahead drawings equal ones made at once, with
+  picks; what is drawn unchanged through every slice; six kept; explore's jobs).
 - **The limits** (the *Network* tab, page and headset; the twins `renderNet` and `drawNetPane` in
   `src/engine/e4b_network.js`; `X.lim`, the cell's params `cell_top`, `cell_sup`, `cell_rel`, `cell_pls`, `cell_grp`):
   links drawn 500, 1,000, 2,000 (the default), 4,000, 8,000; the least support (the map: 1 to 4 kinds of evidence:
