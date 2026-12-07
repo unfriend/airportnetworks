@@ -13,8 +13,8 @@ self.STORY_LIST = [
 // Pages that are not stories (the same fields): started by their key (#studio, HOST.go) and swapped and titled like a
 // story, but not one of them (the Stories screens, Arrange all, the count, Repeat see only STORY_LIST; the station
 // picker lists them after the stories, and the headset's menu has a Studio button). tools/release.mjs lists them in
-// version.json too, so live updates reach them. The design room (#design, the props table) is parked since v217 (the
-// owner, 26 November 2026): its sources stay in tools/design/ (README.md says how to bring it back: its entry here).
+// version.json too, so live updates reach them. The design room (#design, the props table), parked at v217 (the owner,
+// 26 November 2026), was deleted on 7 December 2026 (the owner's word; git history keeps it).
 self.STORY_EXTRA = [
   { key: 'studio', kick: 'Studio', title: 'Your own scenes', col: '#e6d3b8', icon: 'studio.stage',
     desc: 'Your own models, textured and animated, placed life size in the room, with see-through trigger cubes that show and hide them as people walk about, and sounds placed where they belong.',
