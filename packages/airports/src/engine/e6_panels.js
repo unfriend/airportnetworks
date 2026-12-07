@@ -1,7 +1,6 @@
-//#use @panel -sigMain
+//#use @panel
 // the title arc magenta in a headset, as the hand-written story drew it (the shared VC has the shortest paths' violet)
 const XR_ARC_COL = 'magenta';
-//#use sigMain
 // the story's own part of the main panel's signature (sigMain): the path's flights as they are counted, the share of
 // pairs still connected as airports close
 const sigMainS = () => (curCh && curCh.key === 'paths' ? $('#flights').textContent : curCh && curCh.key === 'robustness' ? $('#robPct').textContent + $('#robPct').className : '');
@@ -235,48 +234,18 @@ function drawClosePane(ctx, P, x, y, W, bottom) {
   vButton(ctx, P, 'reopen', x, y, 300, 56, 'Reopen all airports', () => { X.closeK = 0; X.manual.clear(); $('#kslider').value = 0; updateClosures(); }, { px: 23 });
   if (X.manual.size) chipFlow(ctx, P, [...X.manual], x + 316, y + 6, W - 316, bottom, j => NET.code[j] + ' ✕', j => { X.manual.delete(j); updateClosures(); }, 'man:');
 }
-// on-panel keyboard for searching airports
-//#use KROWS
-function drawKeyboard(ctx, P, x, y, W) {
-  const kb = XR.kbd, forPath = X.tab === 'path';
-  ctx.font = vfont(22); ctx.fillStyle = VC.muted;
-  ctx.fillText(forPath ? `Search the ${XR.pick === 'from' ? 'From' : 'To'} airport` : 'Search an airport by code or city', x, y);
-  y += 36;
-  rr(ctx, x, y, W, 70, 10); ctx.fillStyle = 'rgba(149,166,189,0.10)'; ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = VC.cyan; ctx.stroke();
-  ctx.font = vfont(32); ctx.fillStyle = kb.q ? VC.ink : VC.faint;
-  const shown = kb.q || 'Type with the keys below';
-  ctx.fillText(shown, x + 20, y + 18);
-  if (kb.q) { const w = textW(ctx, kb.q); ctx.fillStyle = VC.cyan; ctx.fillRect(x + 24 + w, y + 16, 3, 38); }
-  y += 88;
-  const route = /\s(to|-|>)\s/i.test(kb.q.trim()), sug = route ? [] : matches(kb.q, 5);
-  if (route) textBlock(ctx, 'Press Find route for the shortest path between these two airports.', x, y, W, 25, 36, VC.muted);
-  else if (kb.q && !sug.length) textBlock(ctx, `No airport matches “${kb.q}”.`, x, y, W, 25, 36, VC.muted);
-  else if (!kb.q) textBlock(ctx, 'Tip: type two codes with TO between them, like AMS TO SYD, to find a route.', x, y, W, 24, 34, VC.faint);
-  sug.forEach((i, k) => {
-    const id = 'sug:' + i, yy = y + k * 60;
-    vButton(ctx, P, id, x, yy, W, 54, '', () => xrPickSuggestion(i), { r: 8 });
-    ctx.font = vfont(25, 700); ctx.fillStyle = VC.ink; ctx.fillText(NET.code[i], x + 16, yy + 14);
-    ctx.font = vfont(23); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, `${NET.city[i]}, ${NET.country[i]}`, W - 300), x + 106, yy + 15);
-    ctx.fillStyle = VC.faint; ctx.textAlign = 'right'; ctx.fillText(`${NET.deg[i]} routes`, x + W - 16, yy + 15); ctx.textAlign = 'left';
-  });
-  const kw = 84, kh = 70, g = 9, ky0 = P.h - 34 - 4 * kh - 3 * g;
-  KROWS.forEach((row, r) => {
-    const rw = row.length * kw + (row.length - 1) * g, rx = x + (W - rw) / 2 - (r === 2 ? 50 : 0);
-    [...row].forEach((ch, k) => vButton(ctx, P, 'key:' + ch, rx + k * (kw + g), ky0 + r * (kh + g), kw, kh, ch,
-      () => { kb.q = (kb.q + ch).slice(0, 24); }, { px: 28 }));
-    if (r === 2) vButton(ctx, P, 'key:back', rx + rw + g, ky0 + r * (kh + g), 2 * kw, kh, '⌫ Delete', () => { kb.q = kb.q.slice(0, -1); }, { px: 24 });
-  });
-  const by = ky0 + 3 * (kh + g);
-  vButton(ctx, P, 'key:space', x + 40, by, 380, kh, 'Space', () => { if (kb.q && !kb.q.endsWith(' ')) kb.q += ' '; }, { px: 24 });
-  vButton(ctx, P, 'key:clear', x + 432, by, 170, kh, 'Clear', () => { kb.q = ''; }, { px: 24 });
-  vButton(ctx, P, 'key:done', x + 614, by, 290, kh, route ? 'Find route' : sug.length ? 'Choose ' + NET.code[sug[0]] : 'Close', () => {
-    if (route) {
-      kb.open = false; runQuery(kb.q.trim()); kb.q = '';
-      if (X.pathEnds) { XR.pf = X.pathEnds[0]; XR.pt = X.pathEnds[1]; XR.pick = 'to'; }
-    } else if (sug.length) xrPickSuggestion(sug[0]); else kb.open = false;
-  }, { px: 24, primary: route || !!sug.length });
-}
+// the on-panel keyboard for searching airports (the shared drawKeyboard, in place of the Airport and Paths panes while
+// open: drawTabPane): its hint names the end the Paths tab fills; two codes with TO between them are a route (pair), found
+// with Find route; no digits, a Space key; each suggestion an airport's code, its city and country, its routes
+// (searchItem, e4_explore.js)
+const KBD = {
+  hint: () => (X.tab === 'path' ? `Search the ${XR.pick === 'from' ? 'From' : 'To'} airport` : 'Search an airport by code or city'),
+  noun: 'airport', tip: 'Tip: type two codes with TO between them, like AMS TO SYD, to find a route.',
+  row: { x: 106, px: 23, cut: 300 }, digits: false, space: true,
+  pair: { test: /\s(to|-|>)\s/i, say: 'Press Find route for the shortest path between these two airports.', label: 'Find route',
+    go(q) { XR.kbd.open = false; runQuery(q); XR.kbd.q = ''; if (X.pathEnds) { XR.pf = X.pathEnds[0]; XR.pt = X.pathEnds[1]; XR.pick = 'to'; } } },
+};
+//#use KROWS drawKeyboard
 
 // ----------------------------------------------------------- footer panel --
 // the footer's explore signature after its 'x' (the shared sigFoot, S5): colour, pillars and the routes' brightness, as drawFootX shows them

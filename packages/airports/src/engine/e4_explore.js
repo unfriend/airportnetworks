@@ -34,33 +34,13 @@ function exploreStep(dt) {
   XS.globe_a = 1; XS.globe_x = 1; XS.globe_iso = X.iso; XS.globe_sel = X.sel;
   return XS;
 }
-function attachSuggest(input, list, onPick) {
-  let items = [], hi = -1;
-  const close = () => { list.classList.remove('on'); input.setAttribute('aria-expanded', 'false'); hi = -1; };
-  const render = () => {
-    const q = input.value;
-    items = /\s(to|-|–|>)\s/i.test(q) ? [] : matches(q, 8);
-    if (!items.length) { close(); return; }
-    list.innerHTML = items.map((i, k) => `<li role="option" data-i="${i}" aria-selected="${k === hi}"><b>${esc(NET.code[i])}</b><span>${esc(NET.city[i])}, ${esc(NET.country[i])}</span><em>${NET.deg[i]} routes</em></li>`).join('');
-    list.classList.add('on'); input.setAttribute('aria-expanded', 'true');
-  };
-  input.addEventListener('input', () => { hi = -1; render(); });
-  input.addEventListener('focus', render);
-  input.addEventListener('blur', () => setTimeout(close, 150));
-  input.addEventListener('keydown', ev => {
-    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
-      if (!items.length) return;
-      hi = (hi + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; render(); ev.preventDefault();
-    } else if (ev.key === 'Enter') {
-      const pick = hi >= 0 ? items[hi] : null;
-      close(); onPick(pick, input.value); ev.preventDefault();
-    } else if (ev.key === 'Escape') close();
-  });
-  list.addEventListener('mousedown', ev => {
-    const li = ev.target.closest('li');
-    if (li) { ev.preventDefault(); close(); onPick(+li.dataset.i, input.value); }
-  });
-}
+// the search (the shared searchBox and attachSuggest, here above the tabs: one box for every tab, as the hand-written story
+// had it; the From and To fields of the Paths tab take the suggestions too): the globe's matches(q, limit) (sets/model.js),
+// each airport as its code, its city and country, its routes; two codes with TO (or a dash) between them are a route,
+// which shows no suggestions (searchSkip) and is found by runQuery
+const searchItem = i => [NET.code[i], `${NET.city[i]}, ${NET.country[i]}`, `${NET.deg[i]} routes`];
+const searchSkip = /\s(to|-|–|>)\s/i;
+//#use searchBox attachSuggest
 function runQuery(q) {
   const parts = q.split(/\s+(?:to|->|-|–|—|>)\s+/i);
   if (parts.length === 2) {
@@ -77,7 +57,7 @@ function runQuery(q) {
 function buildExplore() {
   const tabs = TABS;
   $('#explore').innerHTML = `
-    <div class="search"><input id="q" type="search" placeholder="Search an airport, or type AMS to SYD" autocomplete="off" spellcheck="false" aria-label="Search airports or a route" role="combobox" aria-expanded="false" aria-controls="qs"><ul class="sugg" id="qs" role="listbox"></ul></div>
+    ${searchBox('Search an airport, or type AMS to SYD', 'Search airports or a route')}
     <div class="tabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${k === 'airport'}">${n}</button>`).join('')}</div>
     ${tabs.map(([k]) => `<div class="pane${k === 'airport' ? ' on' : ''}" id="pane-${k}" role="tabpanel"></div>`).join('')}`;
   attachSuggest($('#q'), $('#qs'), (i, text) => {
