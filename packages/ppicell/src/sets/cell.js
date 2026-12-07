@@ -341,6 +341,8 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
   const drop = o => { if (o) { set.group.remove(o); o.geometry.dispose(); } return null; };
   // a drawing's key: the verdicts shown, the reading, the kind of evidence, the sides and the links drawn at most
   const drawKey = (show, g, kind, sd, top) => `${show}|${g}|${kind}|${sd}|${top}`;
+  // (drawings kept a network, the one shown among them: makeNet's DC; the story's made ahead, DRAWN_MAX - 1 at most)
+  const DRAWN_MAX = 6;
 
   // the kinds of evidence, as the panes name them (PDATA.kinds, in its order)
   const KIND_NAME = ['Regulatory', 'Binary', 'Literature', 'Metabolic', 'Complexes', 'Kinase', 'Signalling'];
@@ -443,7 +445,7 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
       if (JC[key]) { Object.assign(NET, JC[key], { g, sd }); return; }
       // (NET keeps the judgement it has until this one is whole: a job left half-way leaves nothing of it behind)
       const lFace = new Uint8Array(NALL);
-      for (let l = 0; l < NALL; l++) { if ((l & 4095) === 4095 && PNET.late()) yield; lFace[l] = drawCode(l, g, sd); }
+      for (let l = 0; l < NALL; l++) { if ((l & 1023) === 1023 && PNET.late()) yield; lFace[l] = drawCode(l, g, sd); }
       const J = yield* PNET.judge(P, S, LC, g, sd);
       JC[key] = { L: { a: J.a, b: J.b, cls: J.cls, why: J.why }, lFace, lSp: J.lSp };
       Object.assign(NET, JC[key], { g, sd });
@@ -452,6 +454,8 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
     const D = { pos: [], loc: [], cC: [], cR: [], keys: [], key: new Map() };   // (made afresh by make: NET.busy meanwhile)
     const dotAdd = (key, loc, p, C, R) => { const i = D.loc.length; D.pos.push(...p); D.loc.push(loc); D.cC.push(...C); D.cR.push(R); D.keys.push(key); D.key.set(key, i); return i; };
     const dotPos = i => D.pos.slice(3 * i, 3 * i + 3);
+    // (the dots after the first n go: a pick's, added after the background's)
+    const trimD = n => { for (let i = n; i < D.loc.length; i++) D.key.delete(D.keys[i]); D.keys.length = n; D.loc.length = n; D.pos.length = 3 * n; D.cC.length = 3 * n; D.cR.length = n; };
     // a location's dot in organelle inst (its own one when inst is its own)
     function dotIn(loc, inst) {
       const key = loc + '|' + inst, k = D.key.get(key);
@@ -566,7 +570,7 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
     function* linesGen(list, dashes, arc, dashed) {
       const segs = [], col = [], plA = [], plB = [], dash = [];
       for (let n = 0; n < list.length; n++) {
-        if ((n & 63) === 63 && PNET.late()) yield;
+        if ((n & 15) === 15 && PNET.late()) yield;
         const k = list[n], n0 = segs.length, c = linkCol(k);
         linkPts(k, segs, arc);
         // (aDash: the distance along the link, in dashes, so an arc's pieces carry the dashes on)
@@ -600,7 +604,7 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
       const at = { aIdx: f(), aProt: f(), aRand: f(), aPlace: f(), aDeg: f(), aMulti: f(), aScen: f(), aMode: f(), aFocus: f(), aSize: f() };
       const r = mul(i0 + 11);
       for (let k = 0; k < ND; k++) {
-        if ((k & 4095) === 4095 && PNET.late()) yield;
+        if ((k & 255) === 255 && PNET.late()) yield;
         const loc = locs[k], p = lProt[loc], dg = degP[p];
         at.aIdx[k] = i0 + k; at.aProt[k] = p; at.aRand[k] = r(); at.aPlace[k] = lPlace[loc];
         at.aDeg[k] = Math.log1p(dg) / lmax; at.aMulti[k] = l1(p) - l0(p); at.aSize[k] = 3.0 + 5.0 * Math.sqrt(dg / maxDeg);
@@ -617,14 +621,14 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
     // and its dots (D's lists, by reference: a pick adds dots after nMain while it is shown, and the next setFocus takes
     // them away again). At most DRAWN_MAX, the least recently used let go first (its buffers freed), never the one shown:
     // a jump back to a drawing made before only puts it up again. The one shown is always among them.
-    const DC = new Map(), DRAWN_MAX = 6, JF = ['g', 'sd', 'L', 'lFace', 'lSp'], DF = ['pos', 'loc', 'cC', 'cR', 'keys', 'key'];
+    const DC = new Map(), JF = ['g', 'sd', 'L', 'lFace', 'lSp'], DF = ['pos', 'loc', 'cC', 'cR', 'keys', 'key'];
     const take = (o, ks) => { const r = {}; for (const k of ks) r[k] = o[k]; return r; };
     const unmake = o => { for (const k of OBJ) if (o[k]) set.group.remove(o[k]); for (const k of ['dots', 'routes', 'flags']) if (o[k]) o[k].geometry.dispose(); };
     function keep(s) {
       const was = DC.get(s.key);
       if (was && was !== s && was.o.dots !== NET.dots) unmake(was.o);
       DC.delete(s.key); DC.set(s.key, s);
-      for (const [k, x] of DC) { if (DC.size <= DRAWN_MAX) break; if (x !== s && x.o.dots !== NET.dots) { DC.delete(k); unmake(x.o); } }
+      for (const [k, x] of DC) { if (DC.size <= DRAWN_MAX) break; if (x !== s && x.o.dots !== NET.dots) { DC.delete(k); unmake(x.o); AH.idle = false; } }
     }
     // make what is drawn for show, g, kind, sd and top links at most (a generator: run at once, or in slices, PNET.T): D
     // filled afresh and NET's judgement set (NET.busy meanwhile: no pick reads the dots being made), what is drawn left as
@@ -639,9 +643,9 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
       yield;
       // the dots: every listed location's own (and with the grey links, every protein without a place outside the
       // cell), then the ones the background's links add
-      for (let l = 0; l < NLOC; l++) { if ((l & 63) === 63 && PNET.late()) yield; dotOf(l); }
+      for (let l = 0; l < NLOC; l++) { if ((l & 15) === 15 && PNET.late()) yield; dotOf(l); }
       const nOwn = D.loc.length;
-      if (show >= 3) for (let l = NLOC; l < NALL; l++) { if ((l & 63) === 63 && PNET.late()) yield; dotOf(l); }
+      if (show >= 3) for (let l = NLOC; l < NALL; l++) { if ((l & 15) === 15 && PNET.late()) yield; dotOf(l); }
       const nOut = D.loc.length - nOwn;
       const rg = yield* linesGen(list), fg = flagged.length ? yield* linesGen(flagged) : null;   // (their dots are added here)
       const nMain = D.loc.length, dg = yield* dotsGeoGen(D.loc.slice(0, nMain), D.pos.slice(0, 3 * nMain), 0);
@@ -666,6 +670,7 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
       NET.extra = drop(NET.extra); FO.mesh = drop(FO.mesh); CXL.dots = drop(CXL.dots); CXL.lines = drop(CXL.lines);
       Object.assign(D, s.D);
       Object.assign(NET, s.J, s.f, s.o, { fk: '', busy: false });
+      trimD(NET.nMain);   // (dots a pick added while it was last shown go now, before anyone reads D)
       if (NET.shown) for (const k of OBJ) if (NET[k]) set.group.add(NET[k]);
       CXL.key = '';   // (the complexes' drawing follows the new dots)
       DC.delete(s.key); DC.set(s.key, s);   // (the most recently used last)
@@ -673,31 +678,47 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
     }
     // what is drawn for show, g, kind, sd and top links at most: a drawing kept put up at once; else made (at once in the
     // story, in slices in explore mode: PNET.T; what was drawn stays until the new one is ready), one being made ahead
-    // taken over where it is (ahead), and put up. NET.ms: the making's milliseconds (in slices: from start to end)
+    // taken over where it is (ahead), and put up. NET.ms: how long its making took, whichever way it was put up (made at
+    // once; in explore's slices from start to end; made ahead: its slices' own milliseconds), set only where it is made
     function* build(show, g, kind, sd, top) {
       const k = drawKey(show, g, kind, sd, top), t0 = performance.now();
-      let s = DC.get(k), ms0 = 0;
+      let s = DC.get(k), ms0 = 0, made = false;
       if (!s && AH.gen && AH.key === k) {
         const gen = AH.gen;
         if (AH.J) { Object.assign(NET, AH.J); Object.assign(D, AH.D); }
         ms0 = AH.ms; stopAhead(); NET.busy = true;
-        s = yield* gen;
+        s = yield* gen; made = true;
       }
-      if (!s) { stopAhead(); s = yield* make(show, g, kind, sd, top); }
-      if (!s.f.ms) s.f.ms = Math.round(ms0 + performance.now() - t0);
+      if (!s) { stopAhead(); s = yield* make(show, g, kind, sd, top); made = true; }
+      if (made) s.f.ms = Math.round(ms0 + performance.now() - t0);
       use(s);
     }
     // The drawings the story will want (list: [{ t (story time), k (drawKey), show, g, kind, sd, top }], in time order),
     // made ahead in slices of ms a frame, the next one wanted after t first, so that the jump itself only puts it up
     // (build). Outside each slice NET and D hold what is drawn (put back in finally); the one being made waits between
     // slices in AH. A jump to one not yet made makes it at once there, as before (build takes over one under way).
-    const AH = { key: '', gen: null, J: null, D: null, ms: 0, w: null, no: new Set() };
+    // Each one is made ahead at most once a list, and not at all if it was kept already when looked for (done), so a
+    // drawing let go (DC's limit, explore mode's) is never made again and again; one whose making threw is not tried again
+    // (no; both cleared when the network goes or forget). idle: nothing left to make (cleared when a list comes, a drawing
+    // is let go or the network goes), so a frame then looks at nothing. A slice only after QUIET frames in a row whose own
+    // update took under 1 ms (counted afresh after the set was away: a frame gap over 100 ms), so that no slice falls on
+    // the frames where the cell comes in, or on a jump's.
+    const AH = { key: '', gen: null, J: null, D: null, ms: 0, w: null, list: null, done: new Set(), no: new Set(), idle: false, quiet: 0, last: 0 };
+    const QUIET = 30;
     const stopAhead = () => Object.assign(AH, { key: '', gen: null, J: null, D: null, ms: 0, w: null });
-    function ahead(list, t, ms) {
-      if (!(ms > 0) || NET.busy || !NET.shown || !NET.dots) return;
+    const resetAhead = () => { stopAhead(); AH.done.clear(); AH.no.clear(); AH.idle = false; AH.quiet = 0; };
+    // (own: the milliseconds the frame's update took before this; ms: the slice)
+    function ahead(list, t, own, ms) {
+      if (list !== AH.list) { resetAhead(); AH.list = list; }
+      if (AH.idle) return;
+      const now = performance.now();
+      AH.quiet = now - AH.last > 100 || !(own < 1) ? 0 : AH.quiet + 1;
+      AH.last = now;
+      if (AH.quiet <= QUIET || !(ms > 0) || NET.busy || !NET.shown || !NET.dots) return;
       if (!AH.w) {
-        const w = list.find(x => x.t > t && !DC.has(x.k) && !AH.no.has(x.k)) || list.find(x => !DC.has(x.k) && !AH.no.has(x.k));
-        if (!w) return;
+        const free = x => { if (DC.has(x.k)) { AH.done.add(x.k); return false; } return !AH.done.has(x.k) && !AH.no.has(x.k); };
+        const w = list.find(x => x.t > t && free(x)) || list.find(free);
+        if (!w) { AH.idle = true; return; }
         stopAhead(); AH.w = w; AH.key = w.k;
       }
       const back = take(NET, JF), bD = take(D, DF), t0 = performance.now();
@@ -708,21 +729,25 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
         if (!AH.gen) AH.gen = make(AH.w.show, AH.w.g, AH.w.kind, AH.w.sd, AH.w.top);
         for (;;) { const r = AH.gen.next(); if (r.done) { s = r.value; break; } if (performance.now() > PNET.T.until) break; }
         if (!s) { AH.J = take(NET, JF); AH.D = take(D, DF); }
-      } catch (e) { AH.no.add(AH.key); stopAhead(); throw e; }
-      finally {
+      } catch (e) {
+        // (made ahead only to spare a jump: a failure here never reaches the frame; the jump makes it at once, as before)
+        const k = AH.key;
+        AH.no.add(k); stopAhead(); s = null;
+        if (typeof console !== 'undefined') console.warn(`cell: the drawing ${k} made ahead failed: ${e && e.message}`);
+      } finally {
         PNET.T.until = Infinity; AH.ms += performance.now() - t0;
         Object.assign(NET, back, { busy: false }); Object.assign(D, bD);
       }
-      if (s) { s.f.ms = Math.round(AH.ms); stopAhead(); }
+      if (s) { s.f.ms = Math.round(AH.ms); AH.done.add(s.key); stopAhead(); }
     }
     // the drawings kept let go (their buffers freed) but the one shown, and any being made ahead
-    function forget() { stopAhead(); for (const [k, x] of DC) if (x.o.dots !== NET.dots) { DC.delete(k); unmake(x.o); } }
+    function forget() { resetAhead(); for (const [k, x] of DC) if (x.o.dots !== NET.dots) { DC.delete(k); unmake(x.o); } }
     // this network shown (its drawing into the set's group) or not (every drawing of it gone: made again when it comes back)
     function showNet(on) {
       if (on === !!NET.shown) return;
       NET.shown = on;
       if (on) { for (const k of OBJ) if (NET[k]) set.group.add(NET[k]); NET.fk = ''; CXL.key = ''; return; }
-      stopAhead();
+      resetAhead();
       for (const x of DC.values()) unmake(x.o);
       DC.clear();
       for (const k of OBJ) NET[k] = null;
@@ -761,9 +786,7 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
       if (key === NET.fk) return;
       NET.fk = key;
       FO.mesh = drop(FO.mesh); NET.extra = drop(NET.extra);
-      // (dots a previous pick added go: the list keeps only the background's)
-      for (let i = NET.nMain; i < D.loc.length; i++) D.key.delete(D.keys[i]);
-      D.keys.length = NET.nMain; D.loc.length = NET.nMain; D.pos.length = 3 * NET.nMain; D.cC.length = 3 * NET.nMain; D.cR.length = NET.nMain;
+      trimD(NET.nMain);   // (dots a previous pick added go: the list keeps only the background's)
       const L = NET.L, links = [], ties = [], pwDots = [];
       FO.info = null;
       if (pp >= 0 && pp < NP) {
@@ -1056,8 +1079,9 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
     const copy = c => { if (NET.busy || !NET.dots || !(c >= 0 && c < NET.nMain)) return null; const l = D.loc[c]; return { prot: lProt[l], sym: P.sym[lProt[l]], place: lPlace[l], deg: degP[lProt[l]], face: faceText(l), pos: dotPos(c) }; };
     Object.assign(NET, { P, S, N: NP, E, opt });
     const objs = () => [[...OBJ.map(k => NET[k]), NET.extra, FO.mesh], [CXL.dots, CXL.lines]];
-    // (for tests: the drawings kept, the least recently used first, and the one being made ahead)
-    const kept = () => ({ keys: [...DC.keys()], making: AH.key });
+    // (for tests: the drawings kept, the least recently used first, the one being made ahead, those made ahead since the
+    // list came, whether nothing is left to make, and how many dots D lists now)
+    const kept = () => ({ keys: [...DC.keys()], making: AH.key, done: [...AH.done], idle: AH.idle, n: D.loc.length });
     return { P, S, NET, NP, BYSYM, degP, uLoc, CX_EX, PW, build, ahead, forget, kept, showNet, setFocus, cxDraw, cxLayout, pickCopy: rc => (NET.busy ? -1 : pickCopy(rc)), focus: () => FO.info, netData, wizData, copy, spot, objs };
   }
 
@@ -1172,9 +1196,9 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
       const xr = GL.renderer && GL.renderer.xr.isPresenting;
       NU.uPx.value = xr ? K.U.uPx.value * 0.0028 : 0;
       NU.uScale.value = xr ? 1 : GL.renderer.getPixelRatio() * clamp(3.6 / GL.camera.position.length(), 0.75, 2.4);
-      // (the story's next drawings made ahead, a slice a frame (as explore mode's jobs), in a frame where the cell had
-      // nothing else to make: a jump of the network's params then only puts up a drawing made already)
-      if (!live && AHEAD.list.length && NETS.get(AHEAD.nk) === C && performance.now() - t0 < 1) C.ahead(AHEAD.list, t, slice());
+      // (the story's next drawings made ahead, a slice a frame of half explore mode's (1 ms in a headset), once the cell
+      // has had nothing else to make for a while: a jump of the network's params then only puts up a drawing made already)
+      if (!live && AHEAD.list.length && NETS.get(AHEAD.nk) === C) C.ahead(AHEAD.list, t, performance.now() - t0, slice() / 2);
     },
     // what is drawn now, for the pane (the network shown; job: the one being made, { stage, frac, ms }, or null)
     stats: () => cc().NET,
@@ -1206,9 +1230,14 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
       net(show) { follow(want(Object.assign({}, set.params, { cell_show: show })), false); return cur.netData(show); },
       // the story's drawings, in time order ([[t, params]]: the cell's params at story time t, the network's being the
       // same throughout): each one made ahead in slices before it is wanted, and kept (update, makeNet's ahead)
+      // (only the first DRAWN_MAX - 1 drawings asked for, in time order: those and the one shown all stay kept; the
+      // later ones are made at their jump, as before)
       keep(list) {
-        const ws = list.map(([t, p]) => [t, want(Object.assign({}, set.params, p))]), nk = ws.length ? netKey(ws[0][1]) : '';
-        AHEAD = { nk, list: ws.filter(([, w]) => netKey(w) === nk).map(([t, w]) => ({ t, k: drawKey(w.show, w.g, w.kind, w.sd, w.top), show: w.show, g: w.g, kind: w.kind, sd: w.sd, top: w.top })) };
+        const ws = list.map(([t, p]) => [t, want(Object.assign({}, set.params, p))]), nk = ws.length ? netKey(ws[0][1]) : '', ks = new Set();
+        const all = ws.filter(([, w]) => netKey(w) === nk).map(([t, w]) => ({ t, k: drawKey(w.show, w.g, w.kind, w.sd, w.top), show: w.show, g: w.g, kind: w.kind, sd: w.sd, top: w.top }));
+        for (const x of all) if (ks.size < DRAWN_MAX - 1) ks.add(x.k);
+        AHEAD = { nk, list: all.filter(x => ks.has(x.k)) };
+        return { asked: new Set(all.map(x => x.k)).size, ahead: ks.size };
       },
       // every network's drawings kept let go (their buffers freed) but the one each shows (in the scene: the story's
       // dispose frees those)

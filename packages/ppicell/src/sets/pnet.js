@@ -162,11 +162,11 @@ const PNET = (() => {
   function* judge(P, S, LC, g, sd) {
     const E = P.E, a = new Int32Array(E), b = new Int32Array(E), cls = new Uint8Array(E), why = new Uint8Array(E), lSp = new Uint16Array(LC.NALL);
     for (let l = 0; l < LC.NALL; l++) {
-      if ((l & 4095) === 4095 && late()) yield 0;
+      if ((l & 255) === 255 && late()) yield 0;
       lSp[l] = LC.lPlace[l] >= 13 ? 0 : sd ? S.locMask(l, g === 1, sd === 2) : P.spaces(1 << LC.lPlace[l], g);
     }
     for (let i = 0; i < E; i++) {
-      if ((i & 4095) === 0 && late()) yield i / E;
+      if ((i & 255) === 0 && late()) yield i / E;
       const u = P.la[i], v = P.lb[i];
       why[i] = !P.contact(i) ? 1 : !P.pl[u] || !P.pl[v] ? 2 : 0;
       if (!P.pl[u] || !P.pl[v]) { a[i] = LC.l0(u); b[i] = LC.l0(v); cls[i] = 3; continue; }
@@ -227,7 +227,7 @@ const PNET = (() => {
     const tally = [0, 0, 0], groups = [[], [], [], []];
     let notC = 0, unpl = 0;
     for (let o = 0; o < P.E; o++) {
-      if ((o & 4095) === 4095 && late()) yield o / P.E;
+      if ((o & 255) === 255 && late()) yield o / P.E;
       const i = ORDER[o];
       if (kind >= 0 && !(P.kind[i] >> kind & 1)) continue;
       if (J.why[i] === 1) notC++; else if (J.why[i] === 2) unpl++; else tally[J.cls[i]]++;
@@ -235,7 +235,7 @@ const PNET = (() => {
     }
     if (late()) yield 1;
     const tk = shareKinds(groups.map(x => x.length), n), byPl = Array.from({ length: 14 }, () => []);
-    for (let j = 0; j < groups[0].length; j++) { if ((j & 4095) === 4095 && late()) yield 1; const i = groups[0][j]; byPl[lPlace[J.a[i]]].push(i); }
+    for (let j = 0; j < groups[0].length; j++) { if ((j & 255) === 255 && late()) yield 1; const i = groups[0][j]; byPl[lPlace[J.a[i]]].push(i); }
     const tp = share(byPl.map(x => x.length), tk[0]), list = [];
     byPl.forEach((x, k) => list.push(...x.slice(0, tp[k])));
     list.push(...groups[3].slice(0, tk[3]));   // (the grey ones in the same pale draw)

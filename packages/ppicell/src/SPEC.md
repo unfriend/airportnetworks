@@ -332,14 +332,23 @@ from them, in gene number order). `src/sets/psides.js` (`PSIDES`) decodes it ove
   at most six, the least recently used let go and its buffers freed, never the one shown; a network hidden lets all of
   its go. `build` puts a kept drawing up at once (`use`), else makes it (`make`), so explore mode's jobs come back to a
   drawing made before in one frame. The story's drawings are read from its own keys (`buildStory`: `cell.keep`, the
-  times its network's params change) and made ahead in slices (2 ms a frame in a headset, 4 on a page) in frames where
-  the cell has nothing else to make, the next one wanted first, `NET`'s judgement and `D` put back around every slice;
-  so a jump only puts a drawing up (1 to 3 ms headless, under 5 ms on the Quest). A seek or jump to a moment whose
-  drawing is not made yet makes it at once there, as before (a drawing under way is taken over where it is). On the
-  Quest the four the story adds to its first take about 125 frames (1.2 s) at about 2.2 ms each. A kept drawing costs
-  about 2.1 MB of JavaScript heap and 1.2 MB of buffers (the same again on the GPU once shown); 2.3 MB and 2.2 MB at
-  8,000 links. The test: `node src/data/test-cache.mjs` (kept and made-ahead drawings equal ones made at once, with
-  picks; what is drawn unchanged through every slice; six kept; explore's jobs).
+  times its network's params change; only the first five distinct ones, so that they and the one shown all stay kept)
+  and made ahead in slices (1 ms a frame in a headset, 2 on a page: half explore mode's) once the cell has had 30
+  frames in a row with under 1 ms of its own work (counted afresh after the set was away), the next one wanted first,
+  `NET`'s judgement and `D` put back around every slice; so a jump only puts a drawing up (1 to 3 ms headless, under 5
+  ms on the Quest). Each one is made ahead at most once a list, none that was kept already when looked for, and once
+  all are made a frame looks at nothing (`AH.done`, `AH.idle`): a drawing let go is made at its jump, never again and
+  again ahead. A making ahead that throws is logged (`console.warn`), never thrown out of the frame, not tried again
+  until the network goes or `forget`; its jump makes it at once. A seek or jump to a moment whose drawing is not made yet
+  makes it at once there, as before (a drawing under way is taken over where it is). In the story the cell comes in at
+  61 s of the recording (story 49 s), so the drawings are made there, in the first chapter, long before the jumps. On
+  the Quest the four the story adds to its first took about 125 frames (1.2 s) at about 2.2 ms each (2 ms slices, the
+  judgements kept already). `NET.ms` is a drawing's making (at once; explore's slices from start to end; ahead: its
+  slices' own), never the putting up. A kept drawing costs about 2.1 MB of JavaScript heap and 1.2 MB of buffers (the
+  same again on the GPU once shown); 2.3 MB and 2.2 MB at 8,000 links. The test: `node src/data/test-cache.mjs` (kept
+  and made-ahead drawings equal ones made at once, with picks; what is drawn and what a pick reads unchanged through
+  every slice; nothing ahead before the quiet frames; six kept; a list too long cut, no churn, idle once made; a making
+  that throws; explore's jobs).
 - **The limits** (the *Network* tab, page and headset; the twins `renderNet` and `drawNetPane` in
   `src/engine/e4b_network.js`; `X.lim`, the cell's params `cell_top`, `cell_sup`, `cell_rel`, `cell_pls`, `cell_grp`):
   links drawn 500, 1,000, 2,000 (the default), 4,000, 8,000; the least support (the map: 1 to 4 kinds of evidence:
