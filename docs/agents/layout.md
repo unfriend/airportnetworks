@@ -299,6 +299,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `convert.mjs` (a dataset, a wwiznet folder or a ZIP of one, made a set in Node: the same conversion as the studio's
   Upload pane), `test-convert.mjs` (the conversion in Node and headless Chromium, byte for byte), `gen.mjs --dataset`
   (a dataset with picture files, `makeDataset`).
+  `tools/nets/memes/` (step 17, part 1; `SPEC.md`, "The meme set"): a scrape of Know Your Meme (the scraper's list and its
+  raw pages, from folders or ZIPs read without unpacking) made wwiznet's tables with every link kind, written with `--out`
+  outside the repository, never committed: `build.mjs` (the tables and the report), `page.mjs` (one page read as text),
+  `tags.mjs` (the tag links and the username-tag rules measured), `looks.mjs` (an embeddings file's nearest five, for the
+  `looks` links later), `test.mjs <sample folder>`.
 - `tools/voice/` - a synthetic narration (Kokoro-82M through kokoro-onnx, `kokoro.py`; German with Piper, `piper.py`;
   the models, their Python and the spoken lines stay outside the repository, see its `README.md`):
   `node tools/voice/narrate.mjs <key>` speaks a story's lines (how each word is said: `say.json`, its German rules in
