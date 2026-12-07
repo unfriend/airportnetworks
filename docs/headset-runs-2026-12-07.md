@@ -2,7 +2,7 @@
 
 What the Quest 3 on the bench measured on 7 December 2026, after the pages `docs/headset-runs-2026-12-06.md` and
 `docs/headset-runs-2026-12-03.md`: the first run of the draw lab (`drawlab`, step 4 of `docs/plan-2026-12-06.md`) on
-networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8), the stories moved onto the shared search, played whole (part 9), ppicell played whole after its fix (part 10), hello on the timeline as data (part 11), airports on the framework (part 12), the budgets measured again on networks-v312 (part 13), the meme set in the studio before step 17 (part 14), the budgets with the Stories cards' warming held (part 15), the meme set with step 17 (part 16), and where the uploads go, with the sharp text layer on and off (part 17). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
+networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8), the stories moved onto the shared search, played whole (part 9), ppicell played whole after its fix (part 10), hello on the timeline as data (part 11), airports on the framework (part 12), the budgets measured again on networks-v312 (part 13), the meme set in the studio before step 17 (part 14), the budgets with the Stories cards' warming held (part 15), the meme set with step 17 (part 16), where the uploads go, with the sharp text layer on and off (part 17), and the meme set after the switch and walk fixes (part 18). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`: the `## Measured`
 table and the VrApi table of each); none is estimated.
 
@@ -880,3 +880,37 @@ airports and lbi, the order swapped every chapter; fair settings):
 - **Verdict: small, left as it is.** A chapter change on a Quest misses about one more frame with the sharp text layer,
   which the owner chose for its sharper text (v174 to v177). Skipping three.js's copy of the panel while the layer shows
   it (the hole needs only the card's outline) would halve the bytes; not built, noted in `docs/plan-2026-12-06.md`.
+
+## 18. The meme set after the switch and walk fixes (networks-v319)
+
+v319 makes a data network's pick grids (a slice a call), sharp-picture atlas and drawing programs while it loads (`NETD.prep`,
+`tools/nets/SPEC.md`, "What a switch costs, and what is made ahead"), keeps each link kind's list, keeps names to their
+place on the label page and reads the eye's projection from the eye. `node tools/bench/bench.mjs run memes` (92 steps: part
+16's plan and a new step, *flip lays*), job `20261207-162117-bqb4` (the Quest 3, AR, 120 Hz, the studio `b114d676`, the same
+scene), all 92 steps done in 462.5 s. Against part 16's job `20261207-150612-oqpk` (worst ms, missed frames):
+
+| what | v314 (`oqpk`) | v319 (`bqb4`) |
+|---|---:|---:|
+| the walk 1.5 m into the cloud and back, sharp pictures on | 117.36, 36 (programs 30 to 31) | 17.01, 14 (programs 27 throughout) |
+| the walk with no sharp pictures | 16.42, 6 | 16.21, 2 |
+| the walk with no names | 16.70, 9 | 20.94, 20 |
+| the tags layout after its glide | 62.10, 12 | 9.53, 0 |
+| the time layout, its labels hidden | 45.56, 6 | 9.76, 0 |
+| the net layout after its glide | 16.00, 2 | 9.48, 0 |
+| near, a selection with its ribbons | 22.18, 6 | 19.59, 4 |
+| flips: hubs / the extra layer / kinds | 16.44 / 17.15 / 20.13 | 20.51 / 17.09 / 16.64 |
+| flips: layout tags, then net (new) | - | 16.96, 6 |
+| one kind alone: origin / net with hubs off | 9.39, 0 / 10.70, 0 | 14.14, 4 / 15.90, 3 |
+| loading: the whole load, its longest frame in a stage | 4,033 ms; marks 17.1 | 1,444 ms; prep 27.4 (181 ms over its frames), marks 9.2 |
+
+- **Fixed:** the walk's 117 ms (the sharp pictures' program and atlas made during the walk) is now one missed refresh at
+  most; no program is compiled after loading (27 from the load on). The long frames after the tags layout's glide (62 ms) and
+  with the time layout's labels hidden (46 ms) are gone, though the builder found no cause for them headless: likely the
+  pick grid each layout built on first use, now made while loading.
+- **Moved to loading, as expected:** `prep` takes 181 ms over its frames, its longest 27.4 ms (a program's compile; it
+  cannot be cut), under the loading card. The whole load was quicker this time (1,444 ms against 4,033; the pack likely
+  cached).
+- **Not fixed:** the selection's ribbons near the eye (19.6 ms, 4 missed; the card's picture-only redraw did not remove
+  it). Flips still cost one or two refreshes each (16 to 21 ms). The walk with names on and no sharp pictures missed more
+  (20 against 9) and two single stretches missed 3 to 4 frames that part 16 did not (origin alone, net with hubs off): one
+  run each, not told apart from noise.
