@@ -1,0 +1,19 @@
+{
+  "version": "networks-v304",
+  "date": "2026-12-07",
+  "new": [
+    "Takes: in developer mode a headset can record your head, hands and voice while a story copy plays, and keep the take in the copy on the relay.",
+    "While you record, a mirror figure 1.5 m in front of you moves with you, so you watch the take as it happens.",
+    "Every device that plays the copy plays its takes in step with the story: a figure where you stood, your voice coming from its head.",
+    "The Story tab of the headset menu lists a copy's takes, with Keep or Drop after a recording and Delete for a kept one."
+  ],
+  "test": [
+    "In a browser with a pretend headset, a take is recorded with a fake microphone, kept on a test relay, and played back in step, its voice placed at the figure.",
+    "A recording stops by itself when the story is moved by hand, the menu opens or the headset is taken off."
+  ],
+  "untested": [
+    "Recording on a real headset: the microphone, the mirror figure and how comfortable it is.",
+    "How a played take's voice sounds (unheard).",
+    "Two headsets keeping takes in the same copy at the same moment."
+  ]
+}

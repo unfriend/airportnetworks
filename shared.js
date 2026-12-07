@@ -4992,6 +4992,9 @@
     if (!on && MG.src) menuPut();   // (closed while carried)
     PNL.self = on && /^(question|empty|guide|news)$/.test(why || '');   // (opened by itself, for the room: on Circles, and kept open until used; what is new on Debug)
     if (PNL.self) PNL.tab = why === 'news' ? 'debug' : 'circles';
+    // (v304, takes.js: an open menu stops a take being recorded; one waiting for Keep or Drop is shown on the Story tab)
+    // (only where the menu did not open for the room's own reasons above: a question, a guide, the news keep their tab)
+    if (HOST.takes && HOST.takes.menu) try { if (HOST.takes.menu(on) && on && !PNL.self) PNL.tab = 'story'; } catch (e) { /* never in the way */ }
     if (on && !C.code) { listRooms(); nearFind('menu'); }
   }
   const toggleMenu = why => menuOpen(!PNL.open, why);
@@ -5087,10 +5090,32 @@
       C.local, C.code ? 0 : localRooms().map(r => r.code + r.stations), !!R.again, HOST.slides ? HOST.slides.sig() : '', menuHint(), HOST.xr.sig(), showing(), showing() && HOST.panels.sig(showing()),
       PNL.page === 'sound' ? Math.floor(performance.now() / 500) + HOST.audio.pref : '', HOST.curKey, HOST.sfx ? HOST.sfx.sig() : '', HOST.xr.voice ? HOST.xr.voice() : '', (L => L && [L.vset, L.voice, L.vg])(look()), HOST.audio.muted, HOST.anchor && HOST.anchor.on, HOST.repeat,
       PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', !!HOST.ships, !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() + takeSig() : '', PNL.tab === 'circles' ? TH.sig : '',
+      PNL.tab === 'story' ? takesSig() : '',   // (v304: the takes' rows, takes.js)
       // (v214: the limited menu, the room's switch, and what the limited page shows that nothing above says)
       (L => [L, roomMenusFull(), subsDefault(), L ? (A => (A ? A.mode + A.playing : ''))(storyApp()) : '', L && HOST.curKey === 'pass' ? langButtons().map(o => o.l + o.on).join() : '', L ? R.state : '', L ? [guideOn(), (U => U.text + U.c)(lineUp()), !!R.calib, !!R.session, CAM.on] : ''])(menuLimited()),
       PNL.tab === 'story' || PNL.tab === 'settings' ? '' : [PNL.gs, guideOn(), (L => L.text + L.c)(lineUp()), checkState().text, CK.arm, CK.self, linedUp(), R.calib && R.calib.step,
         GD.fl, GD.red && GD.red.d, !!GD.ok, PNL.page === 'guide' ? [lineCase(), !!roomMk()] : '']]);
+  }
+  // the takes' rows on the Story tab, under the story's panels (v304; takes.js, HOST.takes.rows(dev): what they say and do).
+  // Each row: { text } a line, or { b: [{ id, label, fn, on }], note } buttons side by side (half the width with a note
+  // beside them, as the other tabs' rows). Nothing when takes.js has not come or has nothing to show here
+  const takesSig = () => (HOST.takes && HOST.takes.sig ? nz(HOST.takes.sig, '') : '');
+  // (the menu's height is fixed, S.h: where the story's panels leave less room, fewer takes a page, so that the last rows,
+  // Older and a warning among them, are never cut off; a text row is counted at its three lines at most)
+  function takeRows(S, x, y, w, bw) {
+    const T = HOST.takes, ctx = S.ctx, hOf = rs => 42 + rs.reduce((a, r) => a + (r.text ? 98 : 66), 0) + 6;
+    let rows = null;
+    for (let per = 4; per >= 1; per--) { rows = T && T.rows ? nz(() => T.rows(devOn(), per), null) : null; if (!rows || y + hOf(rows) <= S.h - 24) break; }
+    if (!rows || !rows.length) return y;
+    ctx.font = FONT(22, 700); ctx.fillStyle = MUTED; ctx.fillText('TAKES', x, y); y += 36;
+    for (const r of rows) {
+      if (r.text) { ctx.font = FONT(21); ctx.fillStyle = r.warn ? '#ffb43b' : MUTED; y += wrapText(ctx, String(r.text), x, y, w, 28, 3) + 14; continue; }
+      const b = r.b || [], ww = r.note ? bw : w, cw = b.length ? (ww - 16 * (b.length - 1)) / b.length : 0;
+      b.forEach((c, i) => button(S, 'take:' + c.id, x + i * (cw + 16), y, cw, 56, String(c.label), c.fn || null, { px: 21, on: c.on === true, tog: typeof c.on === 'boolean' ? c.on : null }));
+      if (r.note) { ctx.font = FONT(21); ctx.fillStyle = MUTED; wrapText(ctx, String(r.note), x + bw + 16, y + 2, bw, 28, 2); }
+      y += 66;
+    }
+    return y + 6;
   }
   // the menu's Recenter (the owner, 30 October 2026): as the story panel's (its recenter hook: you in front again, or
   // Place again while anchored); at a station its scene and panel back where the story puts them, for everyone at its
@@ -5642,6 +5667,7 @@
       const hm = w * sp.main.h / sp.main.w, hf = w * sp.foot.h / sp.foot.w;
       PNL.mirror = { x, w, y0: y, hm, hf, gap: 12 };
       y += hm + 12 + hf + 26;
+      y = takeRows(S, x, y, w, bw);   // (v304: the takes' rows, takes.js)
       finish(y);
       return;
     }
@@ -14956,6 +14982,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     code: () => C.code || '', room: () => !!(C.code && R.session && R.aligned), roomM: () => R.m,
     send: v => (C.code && !CAM.on ? fx(SHIP_KEY, v) : false), notice: (t, x, ms) => notice(t, x, ms), log: (e, o) => log(e, o),
     camera: () => CAM.on, phone: () => phoneDev(), changed: () => changed(),
+    menu: on => menuOpen(!!on, 'takes'),   // (v304: takes.js opens the menu at a take's Keep or Drop)
   };
   if (HOST.ships && HOST.ships.link) HOST.ships.link(LINK);
   // (the same link for the shell's modules loaded later, on demand: the VR goggles' flight.js, v197)

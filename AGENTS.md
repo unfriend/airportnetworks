@@ -66,7 +66,7 @@ The files an agent needs before it knows where to look; every file and folder is
 - `shared.js` - the shared-room client (`HOST.collab`, `HOST.room`) and the headset menu.
 - `sw.js` - the service worker (`VERSION`, `SHELL`); `version.json` and `whatsnew/` are written by
   `tools/release.mjs`, `whatsnew.json` by hand at every release.
-- `sfx.js` - the shell's sound effects; `occlusion.js`, `ships.js`, `notes.js`, `perfrun.js`, `bench.js` - the shell's modules, loaded on
+- `sfx.js` - the shell's sound effects; `occlusion.js`, `ships.js`, `notes.js`, `perfrun.js`, `bench.js`, `takes.js` - the shell's modules, loaded on
   demand by `HOST.mods` (`index.html`) and run only when they match `MODS_FP`, which `tools/release.mjs` stamps:
   after editing one, run `node tools/release.mjs`; `bodies.js`, `ik.js`, `flight.js`, `output.js` - loaded on
   demand.
@@ -144,6 +144,9 @@ file gets at most a line per feature, and only when an agent needs it before it 
 - Networks of up to 100,000 nodes (v300 to v302): the shared parts `NETK` and `NETD` and the `DRAW` budget (`tools/engine/e1_head.js`,
   `e2_scene.js`; `tools/nets/` makes packs and picture pages, `tools/nets/SPEC.md`), first used by the studio's Data network
   (kind `w`, `tools/studio/engine/e6zp_dnet.js`; `studio.md`; its test scene `datanet`, its bench plan `datanet`).
+- Takes (`takes.js`, `HOST.takes`, v304): developer mode records your head, hands and voice in a headset into a story's copy on
+  the relay, with a live mirror while recording; every device playing the copy plays them as the room's mannequin
+  (`shell.md`, "Takes: record and play"; smoke block `takes`, which needs ffmpeg and ffprobe).
 - Releases: bump `VERSION` in `sw.js`, run `node tools/release.mjs`, rewrite `whatsnew.json`. The main site is
   GitHub Pages from `main` (`https://stories.lbi-netmed.com/`); `dev` is the test place on the owner's Coolify
   (`https://stories.lab.lbi-netmed.com/`), and `main` also runs there as the main site's relay. Work goes to

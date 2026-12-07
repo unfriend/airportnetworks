@@ -549,6 +549,27 @@ returns plain JSON (at most 64 KB) within the job's limit; a throw fails the ste
 `bench/probes/picks.js` (the explore pick cache's size and refills for cdk5 and the exposome: `peek` of fixed
 expressions) and `bench/probes/scene.js` (the scene's object, mesh and material counts).
 
+**The takes probe** (v304, `bench/probes/takes.js`; takes: `docs/agents/shell.md`, "Takes: record and play"): plays a
+synthetic take, `bench/takes/walk.json` (written by `tools/takes/make.mjs`, `--check`; 20 s of a figure standing 1 m left
+of and 0.6 m ahead of where the head was as the scene was placed, swaying, looking about, its hands circling), in the story
+on show through `HOST.takes.inject` (this device only, nothing written; `takes.js` loaded by the probe if it has not come),
+from the story's moment as it starts. It needs a headset session in story mode, the story playing (a plan's `open`, then
+`seek` with `play`). `args`: `{ sec, takes, rec }` (`sec` 1 to 10, 5; `takes` 1 to 4 copies side by side, 0.8 m apart, 1;
+`rec` true). Its segments, in order: `before` (no take), `during` (once every copy's figure shows), `seek` (the first 2 s
+after a seek 2 s back while they play: every figure planted and warmed again, one a frame; read its `max` and `miss`),
+`after` (no take again: `before` and `after` together are the baseline, so the story's own drift over the probe is not
+counted as the takes'), and `rec` (a take recorded without a voice with the live mirror drawn, the recording headset's
+cost; dropped after; only in developer mode, else `recWhy`). It returns `{ story, xr, sec, count, shown, playing, t, take,
+before, during, seek, after, rec, recWhy, diff, recDiff, set, fig, frame, want, off, show, act }`: each segment's `n`,
+`mean`, `p50`, `p95`, `max`, `miss`, `calls`, `tri`, `js`, `diff` and `recDiff` against the baseline (the figures' cost a
+frame: one draw for the bodies and one for their glows, `set.calls`, and one for their signs), the draw set's stats, the
+first figure (`head` in the world, `d` from the viewer, `shown`, `hidden`, `power`), the story's frame (`o`, the floor
+under it, and `yaw`), `want` (the take's head at that moment carried by that frame) and `off`, the distance between the
+two (0.02 m at most expected). Not in it: a voice and its panner, and the parse of a real take's file (a worker's). A
+difference under about 1 ms from one probe is within the story's own variation: repeat it, or an `ab` job. Its plan, by
+hand only: `bench/plans/takes.json` (hello at 5 s with one take and lbi's chapter 2 with four, played, each probed
+5 s; `node tools/bench/bench.mjs run takes`).
+
 **The plans** (`bench/plans/`): `dev` (every story: a chapter measured, explore with rays measured, a picture; the
 studio's bliss-xp), `quick` (airports and cdk5) and `picking` (cdk5 and the exposome's rays and picks); since step 1c
 `after`, the short run a new shell posts (every story opened, explore measured 5 s, four pictures; section 34). Each borrows the

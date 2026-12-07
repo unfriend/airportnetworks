@@ -127,7 +127,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `bench.js` - the headset bench (`HOST.bench`, v232): bench mode (developer mode, `#dev=on&bench=on`) takes jobs from the
   relay's `--bench` and runs them (open, seek, explore, measure with perfrun's recorder, pretend rays, the eye's picture,
   borrowed settings, probes); loaded on demand (`HOST.mods`). Its line in a headset is drawn by `shared.js`
-  (`drawBench`). `bench/probes/<name>.js` (picks, scene, loads; datanet, slice N2: the studio's data network loaded, a node picked and selected by the pretend hand) and `bench/plans/<name>.json` (quick, dev, picking, near, after: the short run a new shell posts, step 1c; by hand only: rooms, v293, crowd, v296, drawlab, the draw lab's ladders, and datanet, slice N2: the studio's test scene `datanet` from the relay at the fixed and near views) are
+  (`drawBench`). `bench/probes/<name>.js` (picks, scene, loads; datanet, slice N2: the studio's data network loaded, a node picked and selected by the pretend hand; takes, v304: a synthetic take's cost and place, `bench/takes/walk.json`) and `bench/plans/<name>.json` (quick, dev, picking, near, after: the short run a new shell posts, step 1c; by hand only: rooms, v293, crowd, v296, drawlab, the draw lab's ladders, datanet, slice N2: the studio's test scene `datanet` from the relay at the fixed and near views, and takes, v304, the takes probe in hello and lbi) are
   served by the site, never cached (`sw.js`), the relay's `APP_DIRS`/`APP_DEEP`. `relay/bench.mjs` - its jobs' store and
   checks (beside the notes, `.notes/.bench/`). `tools/bench/` - `SPEC.md` (the design), `bench.mjs` (the cloud's tool:
   status, send, run, whole, jobs, show, pic, devshot, cancel), `whole-step.js` (the whole-story run's script step,
@@ -144,6 +144,12 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   tool for the cloud: the relay under 10 to 80 real sockets in one ordinary room), `bench/plans/crowd.json` (0, 20, 40
   and 60 people on the headset); neither relay file is an app file (not in `SHELL` or `APP_FILES`). v299 (SPEC 33.10):
   `bench/plans/drift.json` (one pretend person for 8 minutes, the tick read each minute: a room's cost over time).
+- `takes.js` - takes (`HOST.takes`, v304): your head, hands and voice recorded in a headset while a story plays, kept in
+  the story's copy on the relay (`recordings/takes.json`, `recordings/take-<n>.json`, `sounds/take-<n>.mp3`) and played
+  back as the room's mannequin, with a live mirror while recording; loaded on demand (`HOST.mods`), linked to `shared.js`
+  (`HOST.shellLink`), called from the session's frame hook ("Takes: record and play" in shell.md). `tools/takes/make.mjs` -
+  synthetic takes: `bench/takes/walk.json` (`--check`), the take `bench/probes/takes.js` plays on the headset, and with
+  `--copy <scenes folder>` a copy with two takes for a test relay.
 - `ships.js` - the spaceships (`HOST.ships`, v132), the shell's own mini-game in headsets, loaded on demand since v226
   (`HOST.mods`: with occlusion, or when someone's ship is first heard) and linked in to `shared.js` as it comes
   (`HOST.shellLink`; see "Spaceships" below).
@@ -262,7 +268,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `tools/sfx-cues.mjs` - the stories' sound cues checked without listening (see "Sound effects");
   `tools/update.mjs` - update test for the service worker; `tools/live.mjs` -
   hot reload and live updates test; `tools/release.mjs` - writes `version.json`
-  (a release step), stamps `index.html`'s `MODS_FP` (the fingerprints of `occlusion.js`, `ships.js`, `notes.js`, `perfrun.js` and `bench.js`; it refuses to run without the stamp, `--check` fails while it is stale; "The shell's modules on demand" in shell.md), and `sw.js`'s story files (`SHELL`: the studio, from `stories/list.js`; the design room's until v217) and narrations (`AUDIO`:
+  (a release step), stamps `index.html`'s `MODS_FP` (the fingerprints of `occlusion.js`, `ships.js`, `notes.js`, `perfrun.js`, `bench.js`, `engine.js` and `takes.js`; it refuses to run without the stamp, `--check` fails while it is stale; "The shell's modules on demand" in shell.md), and `sw.js`'s story files (`SHELL`: the studio, from `stories/list.js`; the design room's until v217) and narrations (`AUDIO`:
   empty since v187, there is no `audio/` folder; each story's narration is in its package); `tools/collab.mjs` -
   shared rooms test (see Testing); `tools/narration.mjs` - writes
   `docs/narration.md` from the running stories; `tools/pace.mjs` - writes the
