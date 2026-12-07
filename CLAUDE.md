@@ -94,6 +94,7 @@ session and every agent and workflow it starts avoid them, and every agent promp
   other push, on 4 December 2026: "yes push the relay-stories branch so its not lost" (`origin/relay-stories`, aaa8251a:
   a relay's own stories, parked; `docs/independence-plan.md`). Delete nothing on your own word: the one deletion the
   owner ordered was `packages/landing/` (6 December 2026: "yes delete packages/landing/").
+- Never pipe a step of an `&&` chain that must stop it (`git merge --ff-only x | tail -1 && ...`): the pipe's status is `tail`'s, so a failed merge went on to a release and a push (7 December 2026: v316 went out as a number only, the change came in v317). Run such a step bare, or with `set -o pipefail`.
 - `git rev-parse --short A B` fails here ("Needed a single revision") and breaks an `&&` chain in front of a push: one
   `rev-parse` a revision.
 - The shell's working directory drifts into a worktree (`.claude/worktrees/<name>`) after a command that ended there,
