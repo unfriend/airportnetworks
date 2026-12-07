@@ -168,6 +168,13 @@ its circle) moves every item there again, for everyone (one Undo step).
   colour opens one picker (a hue ring and square, hex, swatches, recent colours
   kept on your device); in a headset drag it with the trigger. Let go and it is
   one Undo step.
+- Link card (v297): Add > Link card (editing on) places a card that opens another page, placed and sized like a
+  story card but marked as a link. In a headset pressing it twice opens the page, which leaves the headset view; Enter AR
+  to continue brings the scene back.
+- Data network (Add > Data network, editing on): a network of up to 100,000 nodes, with pictures, from a folder of the
+  scene's own files. Point at a node to see it and select it to see its links as ribbons. Its card has switches for the
+  kinds of link, the kinds of hub and the layers, a choice of named layouts, and, on each device (editing off too),
+  Sharp pictures and Names near you. A story's copy has a Timing button (page only) that opens its events in the lane view.
 - Upload (<address>/upload, or the studio's Upload tab on a laptop or desktop):
   pick a scene or New scene, drop files or whole folders, read the plan, then
   Convert and upload. Models (FBX, OBJ with its MTL, glTF, GLB, PLY, STL) become
@@ -176,7 +183,8 @@ its circle) moves every item there again, for everyone (one Undo step).
   headset keeps compressed, made on the laptop; or JPEG/PNG up to 4,096 or
   2,048 px); sounds become mono, so
   they come from one point (sounds/); everything you gave is also kept as it was
-  in originals/. Then Open the scene.
+  in originals/. Then Open the scene. On a laptop the Upload pane also takes a dataset (a wwiznet folder or ZIP with its
+  pictures): Convert makes the network, then Place it puts it in the scene as a Data network.
 - Formats, if you prepare files by hand: GLB for models (FBX works but loads
   slower and may say the wrong size), JPEG textures (PNG only where see-through),
   about 300,000 triangles a model and 500,000 a scene on a Quest; mono sounds,
@@ -390,6 +398,9 @@ playing for an exhibition: Repeat all plays the stories one after another
 without end, Repeat one plays the story you pick again and again. Press the lit
 button to turn it off. It is remembered on the device; a link ending in
 #airports&repeat=all (or repeat=one) sets it.
+Network theory, the Airport tab (v320): on a page its search box is in the Airport tab; press /
+to find an airport. The closures' curve and the headset's closures slider are laid out a little
+differently.
 Focus view (phones and tablets): the story's 3D fills the screen, with a slim
 bar at the foot (play, the chapter arrows and its name, the timeline, sound and
 Text), the narration's words as subtitles just above it and each chapter's title

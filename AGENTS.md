@@ -163,9 +163,9 @@ file gets at most a line per feature, and only when an agent needs it before it 
   "Blocks and helpers as parts").
 - Panes and state described once (v309, step 13): `PANES` (a tab's rows, drawn on the page by `renderPane` and in the
   headset by `drawPane`) and `XDEF` (the shared fields, from which `collabState`, `collabApply` and `sigMainX` come); the
-  build records the state's shape in `src/shape.json` and refuses a change without a new `COLLAB_V`; hello, soil and the
-  template use them (`tools/engine/SPEC.md`, "Panes and state described once"; `tools/packages/AUTHORING.md` 5 and 6).
-- The timeline as data (v312, step 16): a story's chapters and timed changes in `src/timeline.json` (pasted as `TIMELINE`, the parts `TL_KINDS` ... `tlApply` in `tools/engine/e3_story.js`), a copy's Timing edited in the studio's lane view on a page, and `node tools/engine/bake.mjs <key>` writing a copy's timing back; only hello yet (`tools/engine/SPEC.md`; `tools/packages/AUTHORING.md` 4).
+  build records the state's shape in `src/shape.json` and refuses a change without a new `COLLAB_V`; hello, soil, airports (since v320, FORMAT networks-68) and
+  the template use them (`tools/engine/SPEC.md`, "Panes and state described once"; `tools/packages/AUTHORING.md` 5 and 6).
+- The timeline as data (v312, step 16): a story's chapters and timed changes in `src/timeline.json` (pasted as `TIMELINE`, the parts `TL_KINDS` ... `tlApply` in `tools/engine/e3_story.js`), a copy's Timing edited in the studio's lane view on a page, and `node tools/engine/bake.mjs <key>` writing a copy's timing back; hello and, since v320, airports (`tools/engine/SPEC.md`; `tools/packages/AUTHORING.md` 4).
 - Globe stories (v320): the shared globe parts in `tools/engine` (`globeOptions`, `globeSet`, the groups `@globe-look`, `@globe`,
   `@globecam`, `@globe-orbit`; a globe camera whose views are timeline `globe` events; labels on a set's point; `legendHTML`),
   new shared pane rows (`list`, `seg`, `big`, `plot`, `ends`), all from shell 320 (`tools/engine/SPEC.md`, "The globe parts";

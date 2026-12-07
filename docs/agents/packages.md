@@ -11,12 +11,12 @@
 - 231: The rules a package keeps (0.4 KB)
 - 238: The app's own stories as packages (v185) (3.9 KB)
 - 276: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.2 KB)
-- 355: Writing one (14.5 KB)
-  - 366: The template (`tools/packages/template/`) (4.6 KB)
-  - 414: The example (`packages/hello/`) (3.1 KB)
-  - 447: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 470: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 499: Checking one (`tools/packages/check.mjs`) (0.5 KB)
+- 355: Writing one (14.7 KB)
+  - 366: The template (`tools/packages/template/`) (4.8 KB)
+  - 416: The example (`packages/hello/`) (3.1 KB)
+  - 449: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 472: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 501: Checking one (`tools/packages/check.mjs`) (0.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -364,6 +364,8 @@ files and `index.json`, fingerprinted by the scan like any file), loaded with `m
 molInstanced` on the package's `e2_scene.js` `//#use` line). Credit each entry and its paper where it is shown.
 
 ### The template (`tools/packages/template/`)
+
+A globe story starts from `tools/packages/template-globe/` instead (its `README.md`); it uses the shared globe parts and needs shell 320 (`tools/engine/SPEC.md`, "The globe parts"; `tools/packages/AUTHORING.md` 13).
 
 Copy it to `packages/<key>/src/`, write `packages/<key>/story.json` and `README.md`, then `node
 packages/<key>/src/build.mjs` (its `README.md` says each step). It holds:

@@ -1086,9 +1086,9 @@ From `docs/plan-2026-12-06.md`. Until a step is done, use the way this guide des
 | 10 | done (drawlab only so far): drawing parts `BALLD`, `MOLC`, `molCoarse`, `LABELD`, build slices `SLICE`, the kit's maths `MATHS` (section 3) |
 | 11 | done (v308): shared code as parts: the chapter list, `cam`, the start and end of `initEnd`, the returned object, `smin`, `smax`, `perp` (section 4) |
 | 12 | done: one set harness for every story (`node tools/engine/shot.mjs <key> <set>`, section 10) |
-| 13 | done (v309; hello and soil so far): panes and state described once (`PANES`, `XDEF`), the build's check of `v` (sections 5 and 6) |
+| 13 | done (v309; hello and soil so far, airports since v320): panes and state described once (`PANES`, `XDEF`), the build's check of `v` (sections 5 and 6) |
 | 15 | done (needs 311; endo, lbi and nmd so far): search with suggestions and the keyboard as parts, a `search` row in `PANES` (section 5); one way to take another story's sets, `'<key>/<set>'` in the build's list (section 3) |
-| 16 | done (needs 312; hello so far): the timeline as data, `src/timeline.json`, retimed as a studio sequence on a copy and baked back with `tools/engine/bake.mjs` (section 4) |
+| 16 | done (needs 312; hello so far, airports since step 18): the timeline as data, `src/timeline.json`, retimed as a studio sequence on a copy and baked back with `tools/engine/bake.mjs` (section 4) |
 | 18 | done (needs 312): airports on the framework, as its test: the default head, `@xr-on`, `@panel`, the search parts and the keyboard, `@init`, `initGo`, `storyReturn`, `@chapters` and its timeline as data; its own camera, labels, panes and state stay (its `src/README.md` says why); the guide's gaps it found are fixed in sections 2, 4, 5, 6, 7 and 9 ("Moving a story of your own onto the parts") |
 | 19 | the budgets and `DRAWING.md`'s numbers measured again |
 | - | done (needs 320, 7 December 2026; airports, pass and the exposome): the globe parts, a globe, its camera, labels pinned to a set's point and a legend (section 13) |

@@ -20,6 +20,7 @@ The baseline was `quest-3.json` on networks-v312 (7 December 2026, step 19: all 
 the first was networks-v250 (30 November 2026; SPEC 30.2, step 3), which git history holds.
 The v312 baseline counted the shell's warming of the Stories cards (v271) in its uploads: about 4 MB a story, about 34 MB
 where the warming began from 1 of 17 cards (the Quest 3 on v313, `docs/headset-runs-2026-12-07.md` part 15; calls and
-triangles the same in every row). Every budget step from v313 on holds the warming, a chapter list too (`out.warm`, SPEC 25.2); `--write` marks
+triangles the same in every row). The rest of the growth since v250 is the sharp text layer's copy of each panel: on a
+Quest one whole panel (4.8 MB) and its bar (0.7 MB) are sent twice a chapter, 11,008 KB a chapter (v317, part 17). Every budget step from v313 on holds the warming, a chapter list too (`out.warm`, SPEC 25.2); `--write` marks
 such a story `"warm": false`, and `--against` notes a run and a baseline that differ in it. The baseline is now
 `quest-3.json` on networks-v313 (7 December 2026, the warming held in all 25 stories).

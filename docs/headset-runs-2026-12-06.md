@@ -2,9 +2,12 @@
 
 What the Quest 3 on the bench measured on 6 December 2026, after the pages `docs/headset-runs-2026-12-03.md` (3 and 4
 December) and the figures kept in `docs/handover-2026-12-06.md` ("The records of these days", v284 to v288): the first
-run of the rooms plan on networks-v293, and the every-story runs on v291, v292 and v293. Nothing here was acted on after
-the runs: the owner asked for a hand-over ("please note everything down for someone else to take over"). What the
-numbers point to is the last part, and `docs/handover-2026-12-06.md` says what to do next.
+run of the rooms plan on networks-v293 (part 1), the every-story runs on v291, v292 and v293 (part 2), the rooms plan on
+v294 and v295 (part 3), the crowd on the Quest and the room that slows down by the minute, v296 and v297 (part 4), and
+the same two runs on v299 (part 5). Parts 1 to 3 were not acted on after the runs: the owner asked for a hand-over
+("please note everything down for someone else to take over"). v299 acted on part 4 (step 1b of
+`docs/plan-2026-12-06.md`; part 5 is its re-run). "What the numbers point to" is the last part and stands as of the
+hand-over; `docs/handover-2026-12-06.md` says what to do next.
 
 How it was run: the Quest 3 (`qt3r5nuh`) lying still in bench mode, nobody wearing it, AR at 120 Hz (8.33 ms a frame),
 the release named from the test place, jobs sent with `node tools/bench/bench.mjs`. Pictures are the left eye looking

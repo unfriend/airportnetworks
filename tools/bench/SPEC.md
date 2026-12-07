@@ -175,7 +175,9 @@ limits there, routes in `server.mjs` as `benchApi`). `/api/ping` adds `bench: tr
 **Keeping and limits.** An ended job (`done`, `failed`, `cancelled`, `expired`) is deleted with its pictures 14 days
 after it ended (the 5 s sweep). A new job that would make 1001 deletes the oldest ended job first; a picture or device
 screenshot that would take the jobs past 1 GB (pictures, device screenshots, results' and helper lines' JSON) deletes
-the oldest ended jobs first, and is refused 507 only when the queued and running ones alone fill it. In memory: at most
+the oldest ended jobs first, and is refused 507 only when the queued and running ones alone fill it. Since v312 the relay takes
+bench job posts one at a time from the prune to the add (`BENCH_Q`, `benchOne` in `relay/server.mjs`), so two posts at the same
+moment both get a place instead of one being refused 507 on a full store. In memory: at most
 32 headsets and 32 helper ids (the one heard from longest ago makes room; any not heard from in ten minutes is dropped
 by the sweep), and at most 16 long polls held at once (another `next` is answered after one look, as `wait=0`).
 

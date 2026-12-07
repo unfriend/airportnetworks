@@ -578,7 +578,7 @@ is the parts' first user. What it does with each:
 
 The owner's decisions (7 December 2026, the meme set): the main links are *mention*, *series* and *origin*; tags and looks
 are layers; the looks map is the first view; hubs are on but can be filtered; the `set_c` extra layer is off by default;
-the time layout is in 3D. What the item does with a pack's kinds and hints (`e6zp_dnet.js`, `dnHints`, `dnShow`, `dnApply`):
+the time layout is in 3D (the owner, 7 December 2026, 08:55 UTC: "timeline i would prefer it to be 3d so maybe add another dimension if possible"; years across, lanes in depth). The seven famous entries without a scraped page (the owner, 09:03 UTC: "for the 7 famous one without a page we could quickly look at them at kym i guess?") were fetched from KYM on 7 December (the seven are named under "What came", above) and taken into the set as `--later` pages, which `build.mjs` reads in place of the scrape's ("Later pages", part 2). What the item does with a pack's kinds and hints (`e6zp_dnet.js`, `dnHints`, `dnShow`, `dnApply`):
 
 - **Its record** (`w.<id>` and `layout.json`'s `datanets`; every field optional, a field the hints already say left out):
   `kinds` (the link kinds drawn, by name; an empty list: none), `hide` (the hub kinds hidden, by name), `layers` (the

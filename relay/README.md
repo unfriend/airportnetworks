@@ -279,6 +279,15 @@ made at every commit and clear and handed only in `GET /api/bench/next`'s answer
 `expired` and `overlay dropped <n> blobs`: never a file's bytes, a path or the token. Its tests: `node relay/test.mjs
 --bench`, `node tools/bench/test-tool.mjs`.
 
+## The developer logbook
+
+The relay serves the developer logbook's page: `logbook.html`, `logbook.js` and `logbook.css`, named in `APP_FILES` in
+`server.mjs` (not in `sw.js`: they are not part of the app). The page's content is the relay's scene folder `logbook`
+(`originals/data.json` and `img/`), read behind the relay's password; it is never in the repository. The page is sent with
+a narrower content policy than the app's (`LOGBOOK_HEAD`: connections only to this relay and its R2 bucket's signed links,
+never inside another page's frame). Pictures are kept only as `img/<name>`. The studio leaves the name `logbook` out of its
+scene lists. How to add a day and check the folder: `tools/logbook/README.md`.
+
 ## Where the rest is
 
 This file is for running a relay. The rest of what used to be here, word for word, is in `relay/docs/`:
