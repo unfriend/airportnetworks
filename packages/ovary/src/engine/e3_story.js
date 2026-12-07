@@ -199,25 +199,13 @@ function buildStory() {
         <p class="credits" data-at="43">Drawn, not GTEx images: the ovary, the slides and the sections. Illustrative: the network. Approximate: the tags on the ovary (read off the poster's figures). Narration: a synthetic voice (Kokoro).</p>`)}`,
   };
 
-  const story = $('#story');
-  story.innerHTML = CH.map(c => `<section class="ch" data-ch="${c.key}">${html[c.key]}</section>`).join('');
-  CH.forEach(c => {
-    const sec = story.querySelector(`[data-ch="${c.key}"]`);
-    ST.items.push({ sec, ch: c, els: Array.from(sec.querySelectorAll('[data-at]')).map(el => ({
-      el, at: c.a + parseFloat(el.dataset.at), out: el.dataset.out ? c.a + parseFloat(el.dataset.out) : c === CH[CH.length - 1] ? Infinity : c.b - 0.05, o: -1 })),
-      grow: [] });
-  });
+//#use @chapters
 
   // ------------------------------------------------------------ timeline keys
   const wp = [];
   // a camera waypoint at time t: a set's named view, turned by spin degrees, optionally nudged
   // (the body and the ovary share one frame, so their waypoints turn them together)
-  const cam = (t, k, name, spin, ease, nudge) => {
-    const v = view(k, name);
-    v[0] += spin || 0;
-    if (nudge) for (let i = 0; i < nudge.length; i++) v[i] += nudge[i] || 0;
-    wp.push([t, ...v, ease, frameOf(k), narrowOf(k, name), fitShift(k, name)]);
-  };
+//#use cam
   start({ body_pet: 1, body_net: 0, body_state: 0, body_blank: 0,
     organ_grow: 0, organ_body: 1, organ_open: 0, organ_age: 25, organ_follicle: 0, organ_albicans: 0, organ_vessel: 0, organ_luteum: 0, organ_parts: 0, organ_agelab: 0, organ_counts: 0,
     section_age: 26, section_pair: 0, section_vessel: 0, section_macrophage: 0, section_albicans: 0, section_follicle: 0, section_cyst: 0,

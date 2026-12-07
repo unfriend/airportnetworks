@@ -193,25 +193,13 @@ function buildStory() {
         <p class="credits" data-at="51.5">Numbers and networks: the paper, Geist et al., The metabolic organ connectome, Med${F.year ? ` (${F.year})` : ''} (of all ${fmt(F.scans)} scans printed there, the others read off its figures). Poster: Shaping a New Era in Nuclear Medicine. The intro's pictures: the vision slide. Organ values: illustrative. Narration: a synthetic voice (Kokoro).</p>`)}`,
   };
 
-  const story = $('#story');
-  story.innerHTML = CH.map(c => `<section class="ch" data-ch="${c.key}">${html[c.key]}</section>`).join('');
-  CH.forEach(c => {
-    const sec = story.querySelector(`[data-ch="${c.key}"]`);
-    ST.items.push({ sec, ch: c, els: Array.from(sec.querySelectorAll('[data-at]')).map(el => ({
-      el, at: c.a + parseFloat(el.dataset.at), out: el.dataset.out ? c.a + parseFloat(el.dataset.out) : c === CH[CH.length - 1] ? Infinity : c.b - 0.05, o: -1 })),
-      grow: [] });
-  });
+//#use @chapters
 
   // ------------------------------------------------------------ timeline keys
   const wp = [];
   // a camera waypoint at time t: a set's named view, turned by spin degrees, optionally nudged
   // (body and organs share one frame, so their waypoints turn them together)
-  const cam = (t, k, name, spin, ease, nudge) => {
-    const v = view(k, name);
-    v[0] += spin || 0;
-    if (nudge) for (let i = 0; i < nudge.length; i++) v[i] += nudge[i] || 0;
-    wp.push([t, ...v, ease, frameOf(k), narrowOf(k, name), fitShift(k, name)]);
-  };
+//#use cam
   start({ scan_vision: 1, scan_bed: 0, scan_pass: 0, scan_cut: 0, scan_events: 0, scan_lines: 0, scan_image: 0, scan_rise: 0,
     body_pet: 0, body_net: 0, body_state: 0, body_blank: 0,
     organs_seg: 0, organs_suv: 0, organs_focus: 0, organs_lesion: 0, organs_rows: 0, organs_pair: 0, organs_partial: 0, organs_net: 0, organs_which: 0, organs_prev: 0, organs_mix: 1, organs_measures: 0 });

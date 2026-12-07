@@ -206,24 +206,11 @@ function buildStory() {
         <p class="credits" data-at="25">The networks shown are examples, computed here; numbers marked "real network" are from the authors' run on ${esc(F.source)}. The cuts here stand in for their beam search, and the valleys are illustrative. The circuit's angles in the real network: ${esc(gatesText(RL.gates))}; θ = −2ct, with c = tr(P A_c)/8 and R_P(θ) = exp(−iθP/2), t = 1. Narration: a synthetic voice (Kokoro).</p>`)}`,
   };
 
-  const story = $('#story');
-  story.innerHTML = CH.map(c => `<section class="ch" data-ch="${c.key}">${html[c.key]}</section>`).join('');
-  CH.forEach(c => {
-    const sec = story.querySelector(`[data-ch="${c.key}"]`);
-    ST.items.push({ sec, ch: c, els: Array.from(sec.querySelectorAll('[data-at]')).map(el => ({
-      el, at: c.a + parseFloat(el.dataset.at), out: el.dataset.out ? c.a + parseFloat(el.dataset.out) : c === CH[CH.length - 1] ? Infinity : c.b - 0.05, o: -1 })),
-      grow: [] });
-  });
+//#use @chapters
 
   // ------------------------------------------------------------ timeline keys
   const wp = [];
-  // a camera waypoint at time t: a set's named view, turned by spin degrees, optionally nudged
-  const cam = (t, k, name, spin, ease, nudge) => {
-    const v = view(k, name);
-    v[0] += spin || 0;
-    if (nudge) for (let i = 0; i < nudge.length; i++) v[i] += nudge[i] || 0;
-    wp.push([t, ...v, ease, frameOf(k), narrowOf(k, name), fitShift(k, name)]);
-  };
+//#use cam
   start({ pairs_genes: 0, pairs_grid: 0, pairs_map: 0, pairs_walk: 0, pairs_valley: 0, pairs_settle: 0, pairs_chip: 0, pairs_fold: 0, pairs_code: 0,
     cube_net: NETI, cube_cut: 0, cube_genes: 0, cube_bits: 0, cube_ac: 0, cube_bricks: 0, cube_lesson: 0, cube_build: 0, cube_sum: 0, cube_alg: 0,
     cube_keep: 0, cube_algebra: 1, cube_focus: -1,

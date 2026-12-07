@@ -77,24 +77,7 @@ function initEnd() {
   // (a network being made in slices: its progress in the panes, a few times a second)
   let progT = 0;
   GL.sets.cell.onProgress = () => { const t = performance.now(); if (t - progT > 300) { progT = t; renderAll(); } };
-  LBL.storyAll = ST.labels.concat(LBL.sets);
-  LBL.exploreAll = () => LBL.sets.concat(LBL.extra);
-  applyTheme();
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
-  (GL.mo = new MutationObserver(applyTheme)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  $('#btnMode').addEventListener('click', () => (APP.mode === 'story' ? APP.enterExplore() : APP.enterStory(0)));
-  document.addEventListener('click', ev => { if (ev.target.id === 'btnGoExplore') APP.enterExplore(); });
-  document.addEventListener('keydown', ev => {
-    if (ev.target.closest('input, textarea')) return;
-    if (ev.key === ' ' && APP.mode === 'story' && !ev.target.closest('button')) { APP.togglePlay(); ev.preventDefault(); }
-  });
-  APP.playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // the start screen pauses the story; picking this story again starts it from the top
-  if (HOST.picking) APP.playing = false;
-  window.addEventListener('storypause', () => { APP.playing = false; });
-  window.addEventListener('storyrestart', () => { APP.enterStory(0); APP.playing = true; });
-  const hp = new URLSearchParams(location.hash.slice(1));
-  if (hp.has('t')) { APP.t = clamp(parseFloat(hp.get('t')) || 0, 0, T_END - 0.01); APP.playing = false; }
+//#use @init
   if (hp.has('explore')) {
     APP.enterExplore();
     // #<key>&explore&scene=<set>&<control key>=<option> (an option by its key or its name), &tab=<tab>, &now (no easing)
@@ -128,9 +111,7 @@ function initEnd() {
     if (hp.has('now')) { Object.assign(XS, exploreTargets()); orbit.cur = orbit.to || orbit.cur; orbit.to = null; }
     renderAll();
   }
-  GL.renderer.setAnimationLoop(frame); // also drives the headset's frame loop
-  if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
-  LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);   // (dispose clears it: a story picked meanwhile keeps its loading screen)
+//#use initGo
 }
 LOAD.t = setTimeout(init, 40);
 

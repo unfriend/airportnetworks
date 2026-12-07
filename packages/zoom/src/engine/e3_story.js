@@ -171,25 +171,13 @@ function buildStory() {
         <p class="credits" data-at="35"${mute}>Simplified: the cell's proteins are placed by compartment, not at measured positions; ${FT('share_rbc')} of the ${FT('n_cells_body')} are red blood cells, with neither nucleus nor mitochondria; ${FT('atp_rate')} is a laboratory maximum; the chromatin's ladder is a textbook sketch.</p>`)}`,
   };
 
-  const story = $('#story');
-  story.innerHTML = CH.map(c => `<section class="ch" data-ch="${c.key}">${html[c.key]}</section>`).join('');
-  CH.forEach(c => {
-    const sec = story.querySelector(`[data-ch="${c.key}"]`);
-    ST.items.push({ sec, ch: c, els: Array.from(sec.querySelectorAll('[data-at]')).map(el => ({
-      el, at: c.a + parseFloat(el.dataset.at), out: el.dataset.out ? c.a + parseFloat(el.dataset.out) : c === CH[CH.length - 1] ? Infinity : c.b - 0.05, o: -1 })),
-      grow: [] });
-  });
+//#use @chapters
 
   // ------------------------------------------------------------ timeline keys
   const wp = [];
   // a camera waypoint at time t: a set's named view, turned by spin degrees, optionally nudged (a stop's own views hold
   // only at its rest: in a hand-over the thread's, about the focus)
-  const cam = (t, k, name, spin, ease, nudge) => {
-    const v = view(k, name);
-    v[0] += spin || 0;
-    if (nudge) for (let i = 0; i < nudge.length; i++) v[i] += nudge[i] || 0;
-    wp.push([t, ...v, ease, frameOf(k), narrowOf(k, name), fitShift(k, name)]);
-  };
+//#use cam
   // each set's own params as the story starts (sets/*.md: what each builder asked for)
   start({ thread_a: 1, thread_ladder: 1, earth_ties: 1, earth_thread: 0, earth_face: 32, city_home: 0, city_work: 0, city_friends: 0,
     person_show: 0, liver_lens: 1, liver_inside: 0, tissue_web: 0, cell_net: 0, cell_thread: 0, cell_web: 0, cell_shell: 1, mito_cut: 1,

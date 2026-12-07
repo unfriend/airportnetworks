@@ -38,6 +38,13 @@ export const FIRST_SHELL = 276;
 // had it (textW, the text memo: v289); a story whose own text calls one needs at least that release, or an older shell
 // opens it and its first paint throws (the T2 review, 6 December 2026)
 export const NEEDS_FLOOR = { textW: 289 };
+// a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
+// the release whose engine.js first had it (slice P1-5: the chapter list, the start and end of initEnd, the returned
+// object); a story that names one needs at least that release, or an older shell's assemble throws (no part) and the story
+// does not open. 308 assumes step 10's release is 307: for another, change it here, then node tools/engine/all.mjs --check
+// names each story.json below it (the 22 that take the parts); the docs' 308: tools/engine/SPEC.md, "Blocks and helpers as parts"
+export const PART_FLOOR = Object.fromEntries(['chapterSections', 'chapterItems', 'initStart', 'initKeys', 'initPlay', 'initGo',
+  'storyReturn', 'cam', 'smin', 'smax', 'perp'].map(n => [n, 308]));
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
@@ -86,6 +93,9 @@ export function proof(name, sj, own, full, open = []) {
   for (const f of open) bad.push(`engine/${f}.js does not end with a newline: its last line runs into the next file's in the whole program, which a //#from line cannot keep`);
   if (!(Number.isInteger(sj.needs) && sj.needs >= FIRST_SHELL)) bad.push(`story.json's needs is ${sj.needs}: a story put together when it opens needs ${FIRST_SHELL} or later (the shell release whose engine.js its text was built against)`);
   for (const [n, v] of Object.entries(NEEDS_FLOOR)) if (new RegExp(`\\b${n}\\s*\\(`).test(own) && !(sj.needs >= v)) bad.push(`story.json's needs is ${sj.needs}, but the story's own text calls ${n}, which a shell has from release ${v} (NEEDS_FLOOR): raise needs to ${v} or later`);
+  const late = new Map();
+  for (const m of own.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) if (PART_FLOOR[n] && !(sj.needs >= PART_FLOOR[n])) late.set(n, PART_FLOOR[n]);
+  if (late.size) bad.push(`story.json's needs is ${sj.needs}, but main.js names ${[...late.keys()].join(' ')}, parts a shell's engine.js has from release ${Math.max(...late.values())} (PART_FLOOR): raise needs to ${Math.max(...late.values())} or later`);
   let a1 = null, a2 = null;
   try { a1 = assemble(own, P.parts, P.kit); } catch (e) { bad.push(`assemble failed on ${name}: ${e.message}`); }
   if (a1 !== null && a1 !== full) bad.push(`assemble(${name}) differs from the program the build pastes (${a1.length} against ${full.length} characters)`);
@@ -306,6 +316,15 @@ export function setProgram(src, key, sets, engine = ENGINE) {
     'return { SETS, K, peek: src => eval(src) };\n});\n';
   return { text, parts: ps, missing, lazy: named.has('buildMs') };
 }
+// whether the whole program compiles (never run): null, or what is wrong and where. A block part declares names inside a
+// function, as cam, chapterSections' story and initPlay's hp: a story that names the part and keeps its own copy beside it
+// declares one twice in one scope, which the top-level check (dupes) cannot see and the page would refuse (slice P1-5)
+export function compiles(full) {
+  try { new vm.Script(full, { filename: 'whole' }); return null; } catch (e) {
+    const at = (/whole:(\d+)/.exec(e.stack || '') || [])[1], ln = at ? full.split('\n')[at - 1].trim().slice(0, 120) : '';
+    return `the whole program does not compile: ${e.message}${at ? ` (its line ${at}: ${ln})` : ''}. If a part named on a //#use line declares that name too: drop the story's own copy, or the part (-name on a group's line)`;
+  }
+}
 // a build's end: write, --check or --full, as the usage above says
 export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2) }) {
   const { pkg, key, sj, late } = storyOf(src);
@@ -314,6 +333,8 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   const { full, own, open, files, kit } = T;
   const dup = dupes(src, sets, files, kit);
   if (dup.length) fail(`packages/${key}: a name is declared at top level more than once in the program (the later one would win, or lose, silently):\n${dup.map(d => '  ' + d).join('\n')}`);
+  const nc = compiles(full);
+  if (nc) fail(`packages/${key}: ${nc}`);
   const out = late ? own : full, target = path.join(pkg, 'main.js'), name = `packages/${key}/main.js`, fi = args.indexOf('--full');
   // (--sets [file]: the set program, for the set harness; to packages/<key>/src/shots/set-program.js, which git ignores.
   // --sets --list: the story's sets only, one a line ("(prep)": a load step first), and nothing written)

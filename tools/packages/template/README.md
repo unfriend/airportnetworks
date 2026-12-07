@@ -17,7 +17,8 @@ says how much a story can draw in a headset.
    `"list": "hidden"` while you work on it, so it opens only by `#<key>` or from developer mode's Stories screen), and a
    `packages/<key>/README.md`: who made it, what it shows, where its data comes from and the permission to show it.
    Give it `"engine": 1` and `"needs"`: the app's release whose `engine.js` it is built against, the number in `sw.js`'s
-   `VERSION` when you build (`networks-v299`: 299; never below 276): with `engine`
+   `VERSION` when you build (`networks-v308`: 308; never below 308, the release whose `engine.js` has the parts the
+   template takes: `@chapters`, `cam`, `@init`, `initGo`, `storyReturn`; the build's `--check` says so): with `engine`
    its `main.js` is only its own code, and the app puts the shared parts in each time it opens, so later changes to
    them reach your story with no build of yours (`SPEC.md`, "Put together when it opens"); an older app must not load
    it. Without `engine` the build writes the whole program, and `needs` is the app's release at its build.
@@ -47,12 +48,15 @@ says how much a story can draw in a headset.
   Replace `orb.js` with your own.
 - `engine/e2_scene.js`: `SET_ORDER`, the sets in the order the story shows them (and `FRAME` for a set drawn on another).
 - `engine/e3_story.js`: the chapters (`CH`), each chapter's text, and `buildStory`: when sets fade in and out (`show`),
-  their params keyed on the timeline (`ramp`, `key`), the camera's waypoints (`cam`), sound effects (`sfxCue`) and labels.
+  their params keyed on the timeline (`ramp`, `key`), the camera's waypoints (`cam`, a part), sound effects (`sfxCue`) and
+  labels; the panel's sections from `html` are the parts `@chapters` (`tools/packages/AUTHORING.md`, section 4, "What the
+  parts write for you").
 - `engine/e4_explore.js`: explore mode: its scenes (`SCENES`), tabs (`TABS`), what the panes pick (`X`) and show
   (`render*`), the shared state (`collabState`, `collabApply`, with its `v`), and picking in the scene (`pickWith` ...).
 - `engine/e6_panels.js`: the headset's panel: each tab's pane drawn on a canvas (`drawTabPane`), the twin of its HTML
   pane: keep both in step.
-- `engine/e7_app.js`: what happens on entering explore mode and at start (a link's `#<key>&explore&...`).
+- `engine/e7_app.js`: what happens on entering explore mode and at start (a link's `#<key>&explore&...`, the lines
+  between `//#use @init` and `//#use initGo`); the object the story returns is the part `storyReturn`.
 - `engine/e1_head.js` and `e5_xr.js`: the head and the headset's code, all from the shared parts: leave them be.
   `e5_xr.js` may go: a story without it takes `tools/engine/defaults/e5_xr.js` (the line `//#use @xr`, the same parts).
   A story with no `e1_head.js`, `e2_scene.js`, `e6_panels.js` or `e7_app.js` takes the default of that name there, where
@@ -62,7 +66,8 @@ says how much a story can draw in a headset.
   the story opens (with `engine`; without it, pasted in by the build). Replace a name by your own code only where your
   story needs it. End every engine file with a newline.
 - A line `//#use @xr` names a group of parts (`tools/engine/groups.mjs`: `@xr`, `@xr-core`, `@xr-home`, `@xr-on` in
-  `e5_xr.js`, `@panel` in `e6_panels.js`, `@audio` in `e7_app.js`), which the build writes out as plain `//#use` lines.
+  `e5_xr.js`, `@panel` in `e6_panels.js`, `@audio` and `@init` in `e7_app.js`, `@chapters` in `e3_story.js`), which the build
+  writes out as plain `//#use` lines.
   Where your story writes a part of a group itself, drop it on the same line: `//#use @xr -xrCap`. The build refuses a
   name declared twice at top level (a part and your own, or two of your own) and says where both are.
 

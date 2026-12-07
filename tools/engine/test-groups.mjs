@@ -20,7 +20,10 @@
 // - the duplicate-name check: a part a group brings and the story's own declaration, the same part taken twice (a group
 //   and its own //#use line), a variant beside the group's part, a default's part and the story's own, and two of the
 //   story's own, each refused with every place named; -name on the group line clears it; and every real story's build
-//   passes it with its real sets and the kit (node packages/<key>/src/build.mjs --full -, which writes nothing).
+//   passes it with its real sets and the kit (node packages/<key>/src/build.mjs --full -, which writes nothing);
+// - the block parts (slice P1-5, a name declared inside a function): a story's own cam or hp beside the part is refused by
+//   the compile of the whole program (compiles(), as every build runs it), its line named; @init -initKeys with the story's
+//   own keydown and @chapters -chapterItems with its own items build and keep its own.
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -28,7 +31,7 @@ import crypto from 'crypto';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { GROUPS, groupNames, checkGroups, resolve, engineFile, topLevel, DEFAULTS } from './groups.mjs';
-import { texts, dupes, ENGINE } from './story.mjs';
+import { texts, dupes, compiles, ENGINE } from './story.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 let fails = 0, checks = 0;
 const ok = (c, what, more) => { checks++; if (!c) { fails++; console.log('FAIL ' + what + (more !== undefined ? ': ' + more : '')); } };
@@ -45,10 +48,12 @@ ok(xr.join(' ') === [...core, ...home].join(' '), '@xr is @xr-core then @xr-home
 const on = groupNames('xr-on'), zi = xr.indexOf('xrZoom');
 ok(on.join(' ') === [...xr.slice(0, zi + 1), 'xrOn', ...xr.slice(zi + 1)].join(' '), '@xr-on is @xr with xrOn straight after xrZoom');
 ok(groupNames('panel').length === 21 && groupNames('audio').length === 26, '@panel 21 parts, @audio 26');
+ok(groupNames('chapters').join(' ') === 'chapterSections chapterItems' && groupNames('init').join(' ') === 'initStart initKeys initPlay', '@chapters 2 parts (e3_story), @init 3 (e7_app), in order');
 ok(Object.values(GROUPS).every(g => fs.existsSync(path.join(HERE, g.area + '.js'))), 'each group\'s area has a parts file');
 // (each group's lines as a main.js gets them, pinned: names, order and wrapping. A change meant: every story that names
 // the group changes its main.js (node tools/engine/all.mjs, then commit them); write the new hash here)
-const PINNED = { 'xr-core': '56842d6c13b36597', 'xr-home': '39555deb43655397', xr: 'a9abf2bd1bac4932', 'xr-on': 'b64da043e415cba5', panel: '7ed81eec85d85f88', audio: '1be10b08d21d8339' };
+const PINNED = { 'xr-core': '56842d6c13b36597', 'xr-home': '39555deb43655397', xr: 'a9abf2bd1bac4932', 'xr-on': 'b64da043e415cba5', panel: '7ed81eec85d85f88', audio: '1be10b08d21d8339',
+  chapters: '241cc2a841403a1c', init: 'bd66631faa55f55b' };
 ok(Object.keys(PINNED).join(' ') === Object.keys(GROUPS).join(' '), 'every group pinned', Object.keys(GROUPS).join(' '));
 for (const g of Object.keys(GROUPS)) {
   const h = crypto.createHash('sha256').update(resolve('//#use @' + g, GROUPS[g].area).text).digest('hex').slice(0, 16);
@@ -141,6 +146,22 @@ ok(m.length === 1 && /^helper is declared at top level 2 times: \S+ownown\/src\/
 m = dupes(story('inset', {}), SETS + 'function xrCap(R0) { return R0; }\n', files(path.join(TMP, 'inset', 'src')), kit);
 ok(m.length === 1 && /the sets the build gives, line 2/.test(m[0]), 'a set declaring a part\'s name: refused, the sets named', m.join(' | '));
 ok(D(story('clean', {})).length === 0, 'hello\'s own files: nothing declared twice');
+// (the block parts, slice P1-5: they declare names inside a function, so a story's own copy beside the part is a name
+// declared twice in one scope, which the compile of the whole program finds and dupes cannot; -name keeps the story's own)
+const h3 = fs.readFileSync(path.join(HELLO, 'engine', 'e3_story.js'), 'utf8'), h7 = fs.readFileSync(path.join(HELLO, 'engine', 'e7_app.js'), 'utf8');
+const keys = t => (t.match(/addEventListener\('keydown'/g) || []).length, KEYS = keys(texts(HELLO, 'hello', SETS).full);
+ok(h3.includes('//#use cam\n') && h7.includes('//#use @init\n') && h3.includes('//#use @chapters\n'), 'hello takes cam, @init and @chapters (the cases below start from it)');
+ok(compiles(texts(story('clean2', {}), 'clean2', SETS).full) === null, 'hello\'s own files: the whole program compiles');
+const camTwo = story('camtwo', { e3_story: h3.replace('//#use cam\n', '//#use cam\n  const cam = (t, k) => wp.push([t, k]);\n') });
+m = compiles(texts(camTwo, 'camtwo', SETS).full);
+ok(D(camTwo).length === 0 && m !== null && /'cam' has already been declared/.test(m) && /its line \d+: const cam = \(t, k\)/.test(m), 'a story\'s own cam beside //#use cam: not top level, but the compile refuses it, the line named', m);
+const ownKey = "  document.addEventListener('keydown', ev => { if (ev.key === '/') ev.preventDefault(); });\n";
+const keyOwn = story('keyown', { e7_app: h7.replace('//#use @init\n', '//#use @init -initKeys\n' + ownKey) }), KO = texts(keyOwn, 'keyown', SETS);
+ok(/^\/\/#use initStart initPlay$/m.test(KO.own) && KO.own.includes(ownKey) && keys(KO.full) === KEYS && compiles(KO.full) === null && D(keyOwn).length === 0, '@init -initKeys and the story\'s own keydown: built, its own kept, the space bar\'s not pasted', keys(KO.full) + ' against ' + KEYS);
+const chOwn = story('chown', { e3_story: h3.replace('//#use @chapters\n', '//#use @chapters -chapterItems\n  CH.forEach(c => ST.items.push(c));\n') }), CO = texts(chOwn, 'chown', SETS);
+ok(/^\/\/#use chapterSections$/m.test(CO.own) && CO.own.includes('  CH.forEach(c => ST.items.push(c));') && compiles(CO.full) === null, '@chapters -chapterItems and the story\'s own items: built, its own kept');
+m = compiles(texts(story('hptwo', { e7_app: h7.replace('//#use @init\n', '//#use @init\n  const hp = new URLSearchParams();\n') }), 'hptwo', SETS).full);
+ok(m !== null && /'hp' has already been declared/.test(m), 'a story\'s own hp beside @init (initPlay declares it): the compile refuses it', m);
 // (the scanner: a declaration inside a function, a string, a template literal, a comment or a regular expression's line
 // is not top level; a const list gives each name)
 const tl = topLevel('const a = 1, b = [2, 3], { c, d: e } = o;\nfunction f() {\nconst inner = 1;\n}\nconst s = `\nconst t = 1;\n`;\n/* \nconst u = 1;\n*/\nconst r = /[\'"`]/;\nlet v;\nclass W {}\n').map(d => d.name);

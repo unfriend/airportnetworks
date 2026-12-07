@@ -771,3 +771,21 @@ const NETK = (() => {
   return { LIMITS, NONE, f32, tsv, tables, write, layouts, csr, degree, bfs, path, components, order, keep, strongest, top,
     selLinks, slots, pack, load, hash, hashing, verifier, grid, bundles, pageFor, SHARP };
 })();
+//#part smin
+// (slice P1-5) a smooth minimum of a and b over a width k: the soft union of two distances, which the sets' bodies and
+// organs are shaped with (seven copies, the same code: lbi's body, micro's organs, nmd's muscle, the ovary, pet's liver,
+// organs and scan; dive's body writes it with kk). Those copies stay: each of those stories' own harness.html loads a set
+// file with the kit alone, where a part is not. A new set takes this one: //#use smin (and smax) in the story's own
+// engine/e1_head.js, before //@@SETS@@; such a set is drawn by tools/engine/shot.mjs (the set program brings the head's
+// parts), never by a story's own harness.html that loads set files with the kit alone (it stops: smin is not defined)
+const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+//#part smax
+// (slice P1-5) its smooth maximum, for a soft cut (five copies stay: micro's organs, nmd's muscle, the ovary, pet's liver and
+// organs); takes smin
+const smax = (a, b, k) => -smin(-a, -b, k);
+//#part perp
+// (slice P1-5) a unit vector at right angles to the unit vector d. It reads K.v3, so it is no drop-in for the four copies
+// (the cell sets of cellstress, the exposome twice and ppicell write it with the set's own v3 and keep their copies; the
+// exposome hands its two to the cut of ppicell's cell). A new set takes this one as smin: //#use perp in the story's own
+// engine/e1_head.js, before //@@SETS@@ (the same harness limit)
+const perp = d => K.v3.norm(Math.abs(d[0]) < 0.9 ? K.v3.cross(d, [1, 0, 0]) : K.v3.cross(d, [0, 1, 0]));

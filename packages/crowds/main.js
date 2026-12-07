@@ -1521,24 +1521,11 @@ function buildStory() {
       <p data-at="10"><button class="btn primary" id="btnGoExplore" type="button">Explore</button></p>`,
   };
 
-  const story = $('#story');
-  story.innerHTML = CH.map(c => `<section class="ch" data-ch="${c.key}">${html[c.key]}</section>`).join('');
-  CH.forEach(c => {
-    const sec = story.querySelector(`[data-ch="${c.key}"]`);
-    ST.items.push({ sec, ch: c, els: Array.from(sec.querySelectorAll('[data-at]')).map(el => ({
-      el, at: c.a + parseFloat(el.dataset.at), out: el.dataset.out ? c.a + parseFloat(el.dataset.out) : c === CH[CH.length - 1] ? Infinity : c.b - 0.05, o: -1 })),
-      grow: [] });
-  });
+//#use chapterSections chapterItems
 
   // ------------------------------------------------------------ timeline keys
   const wp = [];
-  // a camera waypoint at time t: a set's named view, turned by spin degrees, optionally nudged
-  const cam = (t, k, name, spin, ease, nudge) => {
-    const v = view(k, name);
-    v[0] += spin || 0;
-    if (nudge) for (let i = 0; i < nudge.length; i++) v[i] += nudge[i] || 0;
-    wp.push([t, ...v, ease, frameOf(k), narrowOf(k, name), fitShift(k, name)]);
-  };
+//#use cam
   start({ crowds_n: 100000, crowds_what: 1, crowds_draw: 0, crowds_size: 1, crowds_shade: 0, crowds_ao: 1, crowds_col: 0,
     crowds_grid: 1, crowds_lod: 1, crowds_order: 1, crowds_hide: 1, crowds_fall: 0, crowds_minpx: 0, crowds_sure: 0, crowds_cap: 0 });
   const a = C.title.a, b = C.title.b;
@@ -1925,24 +1912,7 @@ const frameLife = () => false, frameLow = () => {}, frameFloor = () => {};   // 
 function initEnd() {
   GL.sets.crowds.onBuild = () => renderAll();   // (the panes' lines, once the set has built a crowd)
   GL.sets.crowds.onStats = () => { readTick(); readPatch(); };   // (the read-out, each half second; the headset's panel once a second)
-  LBL.storyAll = ST.labels.concat(LBL.sets);
-  LBL.exploreAll = () => LBL.sets.concat(LBL.extra);
-  applyTheme();
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
-  (GL.mo = new MutationObserver(applyTheme)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  $('#btnMode').addEventListener('click', () => (APP.mode === 'story' ? APP.enterExplore() : APP.enterStory(0)));
-  document.addEventListener('click', ev => { if (ev.target.id === 'btnGoExplore') APP.enterExplore(); });
-  document.addEventListener('keydown', ev => {
-    if (ev.target.closest('input, textarea')) return;
-    if (ev.key === ' ' && APP.mode === 'story' && !ev.target.closest('button')) { APP.togglePlay(); ev.preventDefault(); }
-  });
-  APP.playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // the start screen pauses the story; picking this story again starts it from the top
-  if (HOST.picking) APP.playing = false;
-  window.addEventListener('storypause', () => { APP.playing = false; });
-  window.addEventListener('storyrestart', () => { APP.enterStory(0); APP.playing = true; });
-  const hp = new URLSearchParams(location.hash.slice(1));
-  if (hp.has('t')) { APP.t = clamp(parseFloat(hp.get('t')) || 0, 0, T_END - 0.01); APP.playing = false; }
+//#use initStart initKeys initPlay
   if (hp.has('explore')) {
     APP.enterExplore();
     // #<key>&explore&scene=<set>&<control key>=<option> (an option by its key or its name), &tab=<tab>, &now (no easing)
@@ -1959,9 +1929,7 @@ function initEnd() {
     if (hp.has('now')) { Object.assign(XS, exploreTargets()); orbit.cur = orbit.to || orbit.cur; orbit.to = null; }
     renderAll();
   }
-  GL.renderer.setAnimationLoop(frame); // also drives the headset's frame loop
-  if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
-  LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);   // (dispose clears it: a story picked meanwhile keeps its loading screen)
+//#use initGo
 }
 LOAD.t = setTimeout(init, 40);
 

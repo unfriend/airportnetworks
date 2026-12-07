@@ -5109,25 +5109,13 @@ function buildStory() {
         <p class="credits" data-at="51.5">Numbers and networks: the paper, Geist et al., The metabolic organ connectome, Med${F.year ? ` (${F.year})` : ''} (of all ${fmt(F.scans)} scans printed there, the others read off its figures). Poster: Shaping a New Era in Nuclear Medicine. The intro's pictures: the vision slide. Organ values: illustrative. Narration: a synthetic voice (Kokoro).</p>`)}`,
   };
 
-  const story = $('#story');
-  story.innerHTML = CH.map(c => `<section class="ch" data-ch="${c.key}">${html[c.key]}</section>`).join('');
-  CH.forEach(c => {
-    const sec = story.querySelector(`[data-ch="${c.key}"]`);
-    ST.items.push({ sec, ch: c, els: Array.from(sec.querySelectorAll('[data-at]')).map(el => ({
-      el, at: c.a + parseFloat(el.dataset.at), out: el.dataset.out ? c.a + parseFloat(el.dataset.out) : c === CH[CH.length - 1] ? Infinity : c.b - 0.05, o: -1 })),
-      grow: [] });
-  });
+//#use chapterSections chapterItems
 
   // ------------------------------------------------------------ timeline keys
   const wp = [];
   // a camera waypoint at time t: a set's named view, turned by spin degrees, optionally nudged
   // (body and organs share one frame, so their waypoints turn them together)
-  const cam = (t, k, name, spin, ease, nudge) => {
-    const v = view(k, name);
-    v[0] += spin || 0;
-    if (nudge) for (let i = 0; i < nudge.length; i++) v[i] += nudge[i] || 0;
-    wp.push([t, ...v, ease, frameOf(k), narrowOf(k, name), fitShift(k, name)]);
-  };
+//#use cam
   start({ scan_vision: 1, scan_bed: 0, scan_pass: 0, scan_cut: 0, scan_events: 0, scan_lines: 0, scan_image: 0, scan_rise: 0,
     body_pet: 0, body_net: 0, body_state: 0, body_blank: 0,
     organs_seg: 0, organs_suv: 0, organs_focus: 0, organs_lesion: 0, organs_rows: 0, organs_pair: 0, organs_partial: 0, organs_net: 0, organs_which: 0, organs_prev: 0, organs_mix: 1, organs_measures: 0 });
@@ -5943,24 +5931,7 @@ const frameFloor = S => { if (XR.on && !XR.clear && 'scan_floor' in S) S.scan_fl
 //#use applyTheme LOAD init loadStep warm
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
-  LBL.storyAll = ST.labels.concat(LBL.sets);
-  LBL.exploreAll = () => LBL.sets.concat(LBL.extra);
-  applyTheme();
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
-  (GL.mo = new MutationObserver(applyTheme)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  $('#btnMode').addEventListener('click', () => (APP.mode === 'story' ? APP.enterExplore() : APP.enterStory(0)));
-  document.addEventListener('click', ev => { if (ev.target.id === 'btnGoExplore') APP.enterExplore(); });
-  document.addEventListener('keydown', ev => {
-    if (ev.target.closest('input, textarea')) return;
-    if (ev.key === ' ' && APP.mode === 'story' && !ev.target.closest('button')) { APP.togglePlay(); ev.preventDefault(); }
-  });
-  APP.playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // the start screen pauses the story; picking this story again starts it from the top
-  if (HOST.picking) APP.playing = false;
-  window.addEventListener('storypause', () => { APP.playing = false; });
-  window.addEventListener('storyrestart', () => { APP.enterStory(0); APP.playing = true; });
-  const hp = new URLSearchParams(location.hash.slice(1));
-  if (hp.has('t')) { APP.t = clamp(parseFloat(hp.get('t')) || 0, 0, T_END - 0.01); APP.playing = false; }
+//#use initStart initKeys initPlay
   if (hp.has('explore')) {
     APP.enterExplore();
     // #pet&explore&scene=scan&view=ring (any control of a scene by its key), &tab=networks|organs|scenes,
@@ -5978,42 +5949,11 @@ function initEnd() {
     if (hp.get('tab') && TABS.some(t => t[0] === hp.get('tab'))) showTab(hp.get('tab'));
     if (hp.has('now')) { Object.assign(XS, exploreTargets()); orbit.cur = orbit.to || orbit.cur; orbit.to = null; }
   }
-  GL.renderer.setAnimationLoop(frame); // also drives the headset's frame loop
-  if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
-  LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);   // (dispose clears it: a story picked meanwhile keeps its loading screen)
+//#use initGo
 }
 LOAD.t = setTimeout(init, 40);
 
 //#use ARR
 
-// what the app shell needs to change story
-return {
-  inputs: () => XR.ctrls.map(c => c.src),
-  caption: xrCaption,
-  recenter: xrRecenterAsk,
-  panels: () => (XR.main && XR.foot ? { main: XR.main, foot: XR.foot } : null),   // (for the shell's menu, its Story tab)
-  xrPose: () => (XR.on ? { rp: GL.rig.position.clone(), rq: GL.rig.quaternion.clone(), off: XR.globeOff.clone(), s: XR.size, held: XR.ctrls.map(c => (c.grab ? c.grab.target : '')).join(' '),
-    pp: XR.panelGroup.position.clone(), pr: yawOf(XR.panelGroup.quaternion, XR.panelGroup.rotation.y), rot: XR.rot.clone(), pq: XR.panelGroup.quaternion.clone() } : null),
-  // shared rooms (shared.js): the clock is APP's, the shared state the explore panes, and there are no effects
-  collab: {
-    APP, scene: () => (LOAD.done ? GL.scene : null), state: collabState, apply: v => { SFXQ.quiet++; try { return collabApply(v); } finally { SFXQ.quiet--; } }, view: collabView, setView: collabSetView,
-    hover: i => { const c = XR.ctrls[i]; return c && c.hover ? c.ray.scale.z : 0; },
-    panel(p, yaw, q) { xrPanelPose(p, yaw, q); },
-    place(o, s, q) { XR.globeOff.fromArray(o); XR.size = s; xrSceneRot(q); },
-  },
-  // arrangements (tools/engine/SPEC.md): the story's own timeline as data, an arrangement laid over it, the one laid
-  arrange: ARR_API,
-  // for tests and the browser console: HOST.cur.peek('NET.N')
-  peek: src => eval(src),
-  dispose() {
-    // timers left running must not write into the next story's panes (they share ids) or build this one after all
-    LOAD.gone = true; clearTimeout(LOAD.t); clearTimeout(xrMsg.t);
-    if (GL.mo) GL.mo.disconnect();
-    if (XR.session) XR.session.removeEventListener('visibilitychange', xrVisibility);
-    if (GL.scene) GL.scene.traverse(o => {
-      if (o.geometry) o.geometry.dispose();
-      if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture) u.value.dispose(); m.dispose(); });
-    });
-  },
-};
+//#use storyReturn
 });

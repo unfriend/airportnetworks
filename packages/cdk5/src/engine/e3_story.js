@@ -281,8 +281,7 @@ function buildStory() {
       <p class="credits" data-at="19">${OURS} Narration: a synthetic voice.</p>`)}`,
   };
 
-  const story = $('#story');
-  story.innerHTML = CH.map(c => `<section class="ch" data-ch="${c.key}">${html[c.key]}</section>`).join('');
+//#use chapterSections
   CH.forEach(c => {
     const sec = story.querySelector(`[data-ch="${c.key}"]`);
     ST.items.push({ sec, ch: c, els: Array.from(sec.querySelectorAll('[data-at]')).map(el => ({
