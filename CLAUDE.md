@@ -33,6 +33,9 @@ session and every agent and workflow it starts avoid them, and every agent promp
   "<id,id>" -j 1 --logs <dir>` (one block at a time, the logs outside the tree); commits go by explicit paths; and no
   builder runs a bench command while another agent is measuring (5 and 6 December 2026).
 - If a prompt still comes, find which command caused it and add a line here so the next session avoids it too.
+- `node tools/bench/bench.mjs cancel <id>` for the headset's own automatic jobs (`from auto`) was refused by Auto mode
+  (7 December 2026, a stale v305 page running an *after an update* plan for stories that needed shell 308): do not
+  cancel them; queue `send reload` and let the plan fail or run out (its stories do not start on an old shell).
 - `node tools/notes/notes.mjs done <id>` (marking a developer note done): the session marks a note done once its
   change is pushed to `dev`, and says which ones it marked (the owner, 25 November 2026). A note that is only
   discussed, or whose fix is not pushed, stays new. Sub-agents still leave notes alone: the main conversation marks
