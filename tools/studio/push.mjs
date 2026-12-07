@@ -4,10 +4,14 @@
 // already made, for instance by an importer). The scene is made on the relay when it is not there (named after the
 // folder, or --as). Exactly the files the relay would list are sent (relay/scenes.mjs's rules: no dot files, no
 // temporary files, at most 4 folders deep), each checked by the relay's own upload rules first, then layout.json last,
-// so the studio never reads a layout before its files. A file the relay has at the same size is skipped; one that
-// differs, and a layout.json the relay already has (perhaps saved in the studio since), is kept there unless
-// --replace (the relay copies a replaced layout into the scene's .history/ first). --dry says what it would do and sends
-// nothing. Node's own modules only, as the relay.
+// so the studio never reads a layout before its files. A file the relay has is skipped only when its content is the same:
+// the same size, and the same sum where the relay's listing says one (GET /api/scenes/<name>?sums=1: a folder of scenes
+// gives sha256, the first 16 hex digits of the SHA-256; R2 md5, where the object's ETag is its MD5), computed here the same
+// way (a regenerated file can keep its size and change its bytes: the 30,000-node test set's net/net.bin, 7 December
+// 2026). Where the relay cannot say (an older relay, an object put in parts), a file of the same size is "maybe
+// different". A file that differs or maybe does, and a layout.json the relay already has (perhaps saved in the studio
+// since), is kept there unless --replace (the relay copies a replaced layout into the scene's .history/ first). --dry says
+// what it would do and sends nothing. Node's own modules only, as the relay.
 //
 // The password: asked for only when the relay wants one, in this terminal, without showing what is typed (piped
 // input: its first line). It goes only into the Authorization header, never into a URL, and is never printed or kept.
@@ -15,6 +19,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
+import crypto from 'node:crypto';
 import { sceneFiles, uploadPath, newSceneName, LAYOUT } from '../../relay/scenes.mjs';
 
 const argv = process.argv.slice(2), flag = n => argv.includes('--' + n);
@@ -24,7 +29,7 @@ const DRY = flag('dry'), REPLACE = flag('replace');
 const USAGE = `usage: node tools/studio/push.mjs <scene folder> <relay> [--as <scene>] [--replace] [--dry]
   <relay>     the relay's address, e.g. https://relay.example.org (wss:// works too)
   --as        the scene's name on the relay (default: the folder's name)
-  --replace   send files that differ from the relay's, and layout.json over the relay's
+  --replace   send files that differ (or maybe differ) from the relay's, and layout.json over the relay's
   --dry       say what would be sent, send nothing
 The password, when the relay wants one, is asked for here (hidden), or taken from COLLAB_TOKEN.`;
 
@@ -107,31 +112,66 @@ const maxUpload = list.json.maxUpload || Infinity;
 const there = (list.json.scenes || []).find(s => s.name === NAME);
 
 let remote = new Map(), remoteLayout = false;
-if (there) {
-  const r = await call('GET', `/api/scenes/${enc(NAME)}`);
+const listing = async (q = '') => {
+  const r = await call('GET', `/api/scenes/${enc(NAME)}${q}`);
   if (r.status !== 200) die(`could not list ${NAME} there: ${why(r)}`);
-  for (const f of r.json.files || []) remote.set(f.path, f.bytes);
-  remoteLayout = r.json.layoutAt != null;
+  return r.json;
+};
+if (there) {
+  const l = await listing();
+  remote = new Map((l.files || []).map(f => [f.path, f]));
+  remoteLayout = l.layoutAt != null;
+  // the sums only for the files of the same size, asked for by path a few at a time (a folder of scenes reads each file it
+  // has not read since: at most about 3,000 characters of paths and 1 GB of files an answer, so none waits long); a sum
+  // the answer gives is taken, its sizes too (a file replaced since the first listing is then compared as it is now)
+  const ask = files.filter(f => remote.get(f.path)?.bytes === f.bytes);
+  for (let i = 0; i < ask.length;) {
+    let q = '?sums=1', n = 0, k = 0;
+    for (; i < ask.length; i++, k++) {
+      const add = '&path=' + enc(ask[i].path);
+      if (k && (q.length + add.length > 3000 || n + ask[i].bytes > 1e9)) break;
+      q += add; n += ask[i].bytes;
+    }
+    for (const f of (await listing(q)).files || []) if (f.md5 || f.sha256) remote.set(f.path, f);
+  }
+}
+// a local file's sum as the relay gives it (algo: 'sha256', its first 16 hex digits, or 'md5'), read as it streams
+async function sumOf(f, algo) {
+  const h = crypto.createHash(algo);
+  for await (const c of fs.createReadStream(path.join(DIR, ...f.path.split('/')))) h.update(c);
+  const d = h.digest('hex');
+  return algo === 'sha256' ? d.slice(0, 16) : d;
+}
+// the same there? true, false, or null (the relay cannot say: the same size, no sum)
+async function sameThere(f, r) {
+  if (r.bytes !== f.bytes) return false;
+  if (typeof r.md5 === 'string' && r.md5) return (await sumOf(f, 'md5')) === r.md5;
+  if (typeof r.sha256 === 'string' && r.sha256) return (await sumOf(f, 'sha256')) === r.sha256;
+  return null;
 }
 
-const send = [], same = [], differ = [], big = [];
+const send = [], same = [], differ = [], maybe = [], big = [];
 for (const f of files) {
-  if (f.bytes > maxUpload) big.push(f);
-  else if (!remote.has(f.path)) send.push(f);
-  else if (remote.get(f.path) === f.bytes) same.push(f);
-  else if (REPLACE) send.push({ ...f, replace: true });
-  else differ.push(f);
+  if (f.bytes > maxUpload) { big.push(f); continue; }
+  const r = remote.get(f.path);
+  if (!r) { send.push(f); continue; }
+  const s = await sameThere(f, r);
+  if (s) same.push(f);
+  else if (REPLACE) send.push({ ...f, replace: true, maybe: s === null });
+  else (s === null ? maybe : differ).push(f);
 }
 const layoutGo = layoutFile && (!remoteLayout || REPLACE);
 
 console.log(`${DIR} -> ${BASE}, scene "${NAME}" (${there ? 'there already' : 'new'})`);
 console.log(`  ${send.length} to send (${MB(send.reduce((n, f) => n + f.bytes, 0))}), ${same.length} the same there, ` +
   `${differ.length} different there (kept${differ.length ? '; --replace sends them' : ''})` +
+  (maybe.length ? `, ${maybe.length} maybe different there (the same size, the relay cannot say: kept; --replace sends them)` : '') +
   (layoutFile ? `, layout.json ${layoutGo ? (remoteLayout ? 'replaces the relay\'s' : 'sent last') : 'kept: the relay has one (--replace sends yours)'}` : ', no layout.json'));
 for (const f of differ) console.log(`  different there, kept: ${f.path}`);
+for (const f of maybe) console.log(`  maybe different there (the same size, the relay cannot say), kept: ${f.path}`);
 for (const f of big) console.log(`  too big for this relay (${MB(f.bytes)}, at most ${MB(maxUpload)}): ${f.path}`);
 for (const r of refused) console.log(`  not sent, the relay would refuse it: ${r}`);
-if (DRY) { for (const f of send) console.log(`  would send ${f.path} (${MB(f.bytes)})${f.replace ? ', replacing' : ''}`); process.exit(0); }
+if (DRY) { for (const f of send) console.log(`  would send ${f.path} (${MB(f.bytes)})${f.replace ? (f.maybe ? ', replacing (maybe different: the same size, the relay cannot say)' : ', replacing') : ''}`); process.exit(0); }
 
 if (!there) {
   const r = await call('POST', '/api/scenes', JSON.stringify({ name: NAME }), 'application/json');
@@ -146,7 +186,7 @@ for (const f of send) {
   const label = `  ${n}/${send.length} ${f.path} (${MB(f.bytes)})`;
   const body = fs.openAsBlob ? await fs.openAsBlob(path.join(DIR, ...f.path.split('/'))) : fs.readFileSync(path.join(DIR, ...f.path.split('/')));
   const r = await call('POST', `/api/scenes/${enc(NAME)}/file?path=${enc(f.path)}${f.replace ? '&replace=1' : ''}`, body, 'application/octet-stream');
-  if (r.status === 200) console.log(`${label} sent in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  if (r.status === 200) console.log(`${label} sent in ${((Date.now() - t0) / 1000).toFixed(1)} s${f.replace ? (f.maybe ? ', replacing (maybe different)' : ', replacing') : ''}`);
   else { failed++; console.log(`${label} FAILED: ${why(r)}`); if (r.status === 507) die('The relay is full (507); stopped.'); }
 }
 
