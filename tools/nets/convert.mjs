@@ -1,5 +1,5 @@
 // node tools/nets/convert.mjs <wwiznet folder | ZIP of one> --out <dir> [--seed 1] [--webp] [--quality 0.85] [--workers N]
-//                             [--plan]
+//                             [--plan] [--cache <dir> [--seconds N]]
 // A dataset made a Data network's set on a laptop with Node (tools/nets/SPEC.md, "The conversion (slice N3)"): the same
 // conversion as the studio's Upload pane, through the same module (tools/studio/engine/netconv.js, netc.mjs): the tables
 // as given (nodes.tsv with a seeded layout's x, y, z added where the set has none, up to 50,000 nodes), the thumbnails on
@@ -10,14 +10,20 @@
 // encoded here in worker threads (--workers, the cores less one) with the encoder the app ships; the layout runs here.
 // --plan only says what it would make. Prints the plan, progress, what it skipped (links naming unknown ids, pictures
 // missing or unreadable, rows past the limits) and the times. Files already in --out are replaced, and none removed.
+// --cache keeps each picture read and each page encoded in a folder of its own (outside --out), so a run stopped by
+// --seconds (exit 3, said) or cut short goes on where it stopped when run again with the same --cache: a large set made in
+// steps (the meme set: 29,609 pictures, tools/nets/memes/README.md). The set made so is the same as one made in one run.
+// --out and --cache are refused inside the repository (or the checkout that holds this worktree) when the dataset lies
+// outside it: a dataset's pictures never land where git would take them.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
+import crypto from 'node:crypto';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { NETC, NETC_TEXT } from './netc.mjs';
-const SELF = fileURLToPath(import.meta.url);
+const SELF = fileURLToPath(import.meta.url), REPO = path.resolve(path.dirname(SELF), '..', '..');
 
 if (!isMainThread) {
   // (a worker thread: pages encoded one at a time, with the encoder the app ships: pages.mjs, NETC.etc1s)
@@ -109,8 +115,80 @@ export function pageEngine(n) {
   };
 }
 
+// the engines kept in a cache folder: each picture's answer by a hash of its bytes, its options and the picture worker's
+// code (NETC_TEXT); each page's KTX2 by a hash of its pixels, its size and quality and the encoder's files (a picture's
+// thumbnail and the encoder are the same every time, so a page made again hashes the same). A changed picture, a new
+// picture worker or a new encoder is never answered from the cache. Each file is written under a name of its own and then
+// renamed into place, so a run cut short leaves no half file and two answers made at once never meet.
+// -> { picture, encode, hits: { pictures, pages } }
+let encoderSum = null;
+const sha1 = (...parts) => { const c = crypto.createHash('sha1'); for (const x of parts) c.update(x); return c.digest('hex'); };
+export function cached(dir, src, picture, encode) {
+  const hits = { pictures: 0, pages: 0 }, worker = sha1(NETC_TEXT);
+  if (encode && !encoderSum) { const B = path.join(path.dirname(SELF), '..', '..', 'basis'); encoderSum = sha1(...['basis_encoder.wasm', 'basis_encoder.js'].map(f => fs.readFileSync(path.join(B, f))), fs.readFileSync(path.join(path.dirname(SELF), 'pages.mjs'))); }
+  const file = (kind, k) => path.join(dir, kind, k.slice(0, 2), k + '.bin');
+  let seq = 0;
+  const keep = (f, parts) => { fs.mkdirSync(path.dirname(f), { recursive: true }); const t = `${f}.${process.pid}-${++seq}.part`; fs.writeFileSync(t, Buffer.concat(parts)); fs.renameSync(t, f); };
+  return {
+    hits,
+    picture: picture && (async (p, po) => {
+      let bytes = null;
+      try { bytes = await src.bytes(p); } catch (e) { /* (no such file: the engine says why, and nothing is kept) */ }
+      if (!bytes) return picture(p, po);
+      const f = file('pic', sha1(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length), JSON.stringify(po), worker));
+      bytes = null;
+      if (fs.existsSync(f)) {
+        const b = fs.readFileSync(f), tl = b.readUInt32LE(0), u = new Uint8Array(b.buffer, b.byteOffset, b.length);
+        hits.pictures++;
+        return { thumb: u.slice(12, 12 + tl), big: u.slice(12 + tl), w: b.readUInt32LE(4), h: b.readUInt32LE(8) };
+      }
+      const r = await picture(p, po), head = Buffer.alloc(12);
+      head.writeUInt32LE(r.thumb.length, 0); head.writeUInt32LE(r.w >>> 0, 4); head.writeUInt32LE(r.h >>> 0, 8);
+      keep(f, [head, Buffer.from(r.thumb.buffer, r.thumb.byteOffset, r.thumb.length), Buffer.from(r.big.buffer, r.big.byteOffset, r.big.length)]);
+      return r;
+    }),
+    encode: encode && (async (rgba, w, ht, q) => {
+      const f = file('page', sha1(JSON.stringify([w, ht, q]), Buffer.from(rgba.buffer, rgba.byteOffset, rgba.length), encoderSum));
+      if (fs.existsSync(f)) { hits.pages++; return new Uint8Array(fs.readFileSync(f)); }
+      const bytes = await encode(rgba, w, ht, q);
+      if (bytes && bytes.length) keep(f, [Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length)]);
+      return bytes;
+    }),
+  };
+}
+
+// the checkouts a dataset's files are kept out of: this one and, when it is a git worktree (its .git a file naming
+// <main>/.git/worktrees/<name>), the main checkout that holds it; each by its real path
+function guarded() {
+  const real = p => { try { return fs.realpathSync(p); } catch (e) { return path.resolve(p); } }, out = [real(REPO)];
+  try {
+    const g = path.join(REPO, '.git');
+    if (fs.statSync(g).isFile()) {
+      const m = /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(g, 'utf8')), gd = m ? path.resolve(REPO, m[1].trim()).split(path.sep) : [], i = gd.lastIndexOf('.git');
+      if (i > 0) out.push(real(gd.slice(0, i).join(path.sep) || path.sep));
+    }
+  } catch (e) { /* no .git: a copy of the tools; only it is guarded */ }
+  return out;
+}
+// a path's real form (its nearest folder that exists, by its real path, then the rest as written); compared without case
+// where the file system usually ignores it (Windows, macOS)
+function realOf(p) {
+  let a = path.resolve(p);
+  const rest = [];
+  while (!fs.existsSync(a)) { const d = path.dirname(a); if (d === a) break; rest.unshift(path.basename(a)); a = d; }
+  try { a = fs.realpathSync(a); } catch (e) { /* as written */ }
+  return path.join(a, ...rest);
+}
+const caseless = process.platform === 'win32' || process.platform === 'darwin' ? x => x.toLowerCase() : x => x;
+// whether a path lies inside the repository (or the checkout that holds this worktree)
+export function insideRepo(p) {
+  const x = caseless(realOf(p));
+  return guarded().some(r => { r = caseless(r); return x === r || x.startsWith(r.endsWith(path.sep) ? r : r + path.sep); });
+}
+
 // the whole conversion: a dataset's path -> its set written to out. o: { seed, type, q, workers, quiet, plan (only the
-// plan) } -> convert's answer (and the plan)
+// plan), cache (a folder: pictures and pages kept, cached()), seconds (stop after so many: 'cancelled', the cache kept) }
+// -> convert's answer (and the plan)
 export async function convertPath(input, out, o = {}) {
   const say = o.quiet ? () => {} : s => console.log(s);
   const src = await sourceFrom(input), plan = await NETC.inspect(src, o);
@@ -120,12 +198,15 @@ export async function convertPath(input, out, o = {}) {
   const pics = plan.pictures ? await pictureEngine(src, { workers: cores }) : null;
   const pages = plan.pictures ? pageEngine(Math.max(1, Math.min(cores, plan.pages))) : null;
   let last = '', lastT = 0;
+  const C = o.cache ? cached(o.cache, src, pics ? (p, po) => pics.picture(p, po) : null, pages ? (rgba, w, h, q) => pages.encode(rgba, w, h, q) : null) : null;
+  const t0 = Date.now(), stop = o.seconds ? () => Date.now() - t0 > o.seconds * 1000 : null;
   try {
     const r = await NETC.convert(src, Object.assign({}, o, { plan }), {
       conc: (pics ? pics.n : 1) * 2, encoders: pages ? pages.n : 1,
       layout: async (n, ea, eb, lo) => NETC.layout(n, ea, eb, lo),
-      picture: pics ? (p, po) => pics.picture(p, po) : null,
-      encode: pages ? (rgba, w, h, q) => pages.encode(rgba, w, h, q) : null,
+      picture: C ? C.picture : pics ? (p, po) => pics.picture(p, po) : null,
+      encode: C ? C.encode : pages ? (rgba, w, h, q) => pages.encode(rgba, w, h, q) : null,
+      stop,
       put: async (p, data) => {
         const f = path.join(out, ...p.split('/'));
         fs.mkdirSync(path.dirname(f), { recursive: true });
@@ -145,7 +226,11 @@ export async function convertPath(input, out, o = {}) {
     say(`made ${out}: ${(r.made.bytes / 1e6).toFixed(1)} MB, ${r.made.pages} pages, ${r.made.bundles} bundles, fingerprint ${r.fp}, ${s(r.ms)}` +
       ` (${Object.entries(r.times).map(([k, v]) => `${k} ${s(v)}`).join(', ')})`);
     if (r.failed.length) say(`  ${r.failed.length} pictures could not be read: ${r.failed.slice(0, 10).map(f => `${f.key} (${f.why})`).join('; ')}${r.failed.length > 10 ? ' ...' : ''}`);
+    if (C) { say(`  from the cache: ${C.hits.pictures} pictures, ${C.hits.pages} pages`); r.cached = C.hits; }
     return r;
+  } catch (e) {
+    if (stop && stop() && /cancelled/.test(String(e && e.message))) { say(`stopped after ${o.seconds} s${C ? `: run it again with --cache ${o.cache} to go on (${C.hits.pictures} pictures and ${C.hits.pages} pages came from it this time)` : ''}`); return { stopped: true, plan }; }
+    throw e;
   } finally {
     if (pics) await pics.close();
     if (pages) await pages.close();
@@ -169,9 +254,13 @@ export function describe(p) {
 
 if (isMainThread && process.argv[1] && path.resolve(process.argv[1]) === SELF) {
   const A = process.argv.slice(2), arg = (k, d) => { const i = A.indexOf(k); return i >= 0 ? A[i + 1] : d; };
-  const input = A.find((a, i) => !a.startsWith('--') && !['--out', '--seed', '--quality', '--workers'].includes(A[i - 1])), out = arg('--out');
-  if (!input || (!out && !A.includes('--plan'))) { console.log('usage: node tools/nets/convert.mjs <wwiznet folder | ZIP> --out <dir> [--seed 1] [--webp] [--quality 0.85] [--workers N] [--plan]'); process.exit(2); }
-  const r = await convertPath(input, out, { seed: +arg('--seed', 1), type: A.includes('--webp') ? 'image/webp' : 'image/jpeg', q: +arg('--quality', 0.85), workers: +arg('--workers', 0) || undefined, plan: A.includes('--plan') })
+  const input = A.find((a, i) => !a.startsWith('--') && !['--out', '--seed', '--quality', '--workers', '--cache', '--seconds'].includes(A[i - 1])), out = arg('--out');
+  if (!input || (!out && !A.includes('--plan'))) { console.log('usage: node tools/nets/convert.mjs <wwiznet folder | ZIP> --out <dir> [--seed 1] [--webp] [--quality 0.85] [--workers N] [--plan] [--cache <dir> [--seconds N]]'); process.exit(2); }
+  if (arg('--seconds') && !arg('--cache')) console.log('--seconds without --cache: a run stopped starts again from nothing');
+  // (a dataset from outside the repository is never converted or kept inside it)
+  if (!insideRepo(input)) for (const [k, d] of [['--out', out], ['--cache', arg('--cache')]]) if (d && insideRepo(d)) { console.log(`${k} ${d} lies inside the repository (or the checkout that holds this worktree), the dataset outside it: its pictures never go into it`); process.exit(2); }
+  const r = await convertPath(input, out, { seed: +arg('--seed', 1), type: A.includes('--webp') ? 'image/webp' : 'image/jpeg', q: +arg('--quality', 0.85), workers: +arg('--workers', 0) || undefined, plan: A.includes('--plan'),
+    cache: arg('--cache'), seconds: +arg('--seconds', 0) || undefined })
     .catch(e => { console.log(String(e && e.message || e)); process.exit(1); });
-  process.exit(r.plan && !r.plan.ok ? 1 : 0);
+  process.exit(r.stopped ? 3 : r.plan && !r.plan.ok ? 1 : 0);
 }

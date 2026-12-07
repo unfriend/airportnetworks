@@ -1,4 +1,4 @@
-// node tools/nets/memes/test.mjs <sample folder>
+// node tools/nets/memes/test.mjs <sample folder> [<today's pages>]
 // The meme set's tool on the sample (tools/nets/SPEC.md, "The meme set"): a folder outside the repository holding the
 // scraper's list (nodesALL.json), raw pages (html/<KYM id>.html) and optionally pictures (img/). Without the folder it says
 // so and passes (no data is in the repository). Nothing is written: the broken pages and the ZIP are made in memory.
@@ -7,15 +7,26 @@
 // said, a second page of one entry left out, a ZIP read like a folder, the tables as NETK reads them, mutual mentions,
 // origins in any script, the type rule, the tag links against the main conversation's run, picture names, the --out guard,
 // the looks reader; on the 50 pages of 7 December 2026 the counts. (No account's name is written here: the sample's own.)
-// Nothing is written into the repository: a small embeddings file and a link go into a folder of the system's temporary
-// folder, and those two are taken away again at the end.
+// Part 2: today's markup (a page of December 2026 made here: single quotes, the details in the article's aside, the tags'
+// list with its references, the family's "N total", the trending box in a sidebar outside the article, /sensitive/memes/,
+// a title that starts with a number), Rickroll's page with single quotes read the same, a later page of an entry read in
+// place of the scrape's, the sets (set_c), a picture no browser draws whole copied as its small one (a JPEG cut short,
+// baseline or progressive; one with bytes after its end marker drawn), an older address read as the entry it names (a hub's
+// old folder, an apostrophe's slug, a --N twin), an origin naming the entry itself left out; the layouts' parts on
+// made-up nodes (the box scaled and pulled in past its 95th percentile, no two nodes nearer than SEP, the year's colour,
+// the timeline up to the last year a main entry has, hubs without a year kept out of the unknown block, the extra set placed
+// without moving the main set), the five layouts written for a set of a few nodes and again over themselves; with a
+// folder of today's pages (the second argument) each read and checked against the list, its sidebar never counted.
+// Nothing is written into the repository: a small embeddings file, a link and a folder of four made-up pictures go into a
+// folder of the system's temporary folder, and they are taken away again at the end.
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { NETC } from '../netc.mjs';
 import { NETK } from '../netk.mjs';
 import { parsePage, normLink } from './page.mjs';
-import { build, openSource, typeForms, picOf, insideRepo, writeOut, slugify, TAG_SEP } from './build.mjs';
+import { scaled, separate, yearColour, timeline, lastYearOf, fillBoth, layouts, writeSet, SIZE, SEP } from './layouts.mjs';
+import { build, openSource, typeForms, picOf, insideRepo, writeOut, jpegTrouble, slugify, TAG_SEP } from './build.mjs';
 import { nearest, keyId, readEmbeddings } from './looks.mjs';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -29,6 +40,7 @@ if (!dir || !fs.existsSync(path.join(dir, 'html'))) {
 let checks = 0, fails = 0;
 const ok = (c, what, more) => { checks++; if (!c) { fails++; console.log('FAIL ' + what + (more !== undefined ? ': ' + more : '')); } };
 const say = s => console.log('  ' + s);
+const colIx = (text, name) => text.slice(0, text.indexOf('\n')).split('\t').indexOf(name);   // (a column of nodes.tsv by its name)
 const list = fs.existsSync(path.join(dir, 'nodesALL.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'nodesALL.json'), 'utf8')) : [];
 const htmlDir = path.join(dir, 'html'), pages = fs.readdirSync(htmlDir).filter(f => /^\d+\.html$/.test(f)).sort((a, b) => parseInt(a) - parseInt(b));
 const read = f => fs.readFileSync(path.join(htmlDir, f), 'utf8');
@@ -116,7 +128,8 @@ if (has7) {
   if (L7.length) {
     const BN = await build({ list: L7, pages: [{ name: 'notype', list: ['7.html'], bytes: async () => noType }] });
     const row = BN.nodes.split('\n').find(l => l.startsWith('rickroll\t')).split('\t');
-    ok(row[11] === L7[0].cat.join(', ') && L7[0].cat.length > 0 && BN.report.pages.warn["no Type: on the page (the list's types kept)"] === 1 && !BN.report.diff.type, 'a page without its Type line keeps the list\'s types, with a warning', JSON.stringify([row[11], BN.report.pages.warn]));
+    const ti = colIx(BN.nodes, 'type');
+    ok(row[ti] === L7[0].cat.join(', ') && L7[0].cat.length > 0 && BN.report.pages.warn["no Type: on the page (the list's types kept)"] === 1 && !BN.report.diff.type, 'a page without its Type line keeps the list\'s types, with a warning', JSON.stringify([row[ti], BN.report.pages.warn]));
   }
 }
 
@@ -153,7 +166,7 @@ const rows = B.rows, rowOf = (a, kind) => rows.filter(r => r[0] === a && r[3] ==
 const nodeRow = id => (B.nodes.split('\n').find(l => l.startsWith(id + '\t')) || '').split('\t');
 if (has7) {
   const rr = nodeRow('rickroll'), r7 = parsePage(read('7.html'));
-  ok(rr[12].split(TAG_SEP).join('\n') === r7.tags.join('\n'), 'the tags column splits back into the page\'s tags', JSON.stringify(rr[12]));
+  ok(rr[colIx(B.nodes, 'tags')].split(TAG_SEP).join('\n') === r7.tags.join('\n'), 'the tags column splits back into the page\'s tags', JSON.stringify(rr[colIx(B.nodes, 'tags')]));
   ok(rowOf('rickroll', 'series').join() === 'bait-and-switch-media', 'Rickroll\'s series link: bait-and-switch-media', JSON.stringify(rowOf('rickroll', 'series')));
   ok(rowOf('rickroll', 'origin').join() === 'sites/4chan', 'Rickroll\'s origin link: sites/4chan', JSON.stringify(rowOf('rickroll', 'origin')));
   ok(!rows.some(r => r[3] === 'mention' && r[0] === 'rickroll' && r[1] === 'aunt-cass-checks-your-browser-history'), 'the trending box makes no mention link');
@@ -172,7 +185,7 @@ if (THE50) {
   const m39 = rows.filter(r => r[3] === 'mention' && r[0] === 'hitlers-downfall-parodies').map(r => r[1]), m45 = rows.filter(r => r[3] === 'mention' && r[0] === 'lolwut').map(r => r[1]);
   ok(['cultures/gaming', 'people/barack-obama', 'kanye-interrupts-imma-let-you-finish'].every(id => m39.includes(id)), 'the links in Notable Examples\' text are mentions (39.html, Downfall parodies)', JSON.stringify(m39));
   ok(m45.includes('sites/yahoo') && m45.includes('sites/yahoo-answers'), 'an auto-link inside an internal link: both mentions (45.html, LOLWUT)', JSON.stringify(m45));
-  ok(nodeRow('sites/knowyourmeme')[1] === 'Know Your Meme' && nodeRow('cultures/japan--2')[1] === 'Japan' && nodeRow('subcultures/trolling')[1] === 'Trolling', 'a hub named by a link only: its name as the links write it (Know Your Meme), KYM\'s --2 dropped (Japan), the address in words where no link writes it as a name', JSON.stringify([nodeRow('sites/knowyourmeme')[1], nodeRow('cultures/japan--2')[1], nodeRow('subcultures/trolling')[1]]));
+  ok(nodeRow('sites/knowyourmeme')[1] === 'Know Your Meme' && nodeRow('cultures/japan--2')[1] === 'Japan' && nodeRow('subcultures/ascii-art')[1] === 'Ascii Art', 'a hub named by a link only: its name as the links write it (Know Your Meme), KYM\'s --2 dropped (Japan), the address in words where no link writes it as a name', JSON.stringify([nodeRow('sites/knowyourmeme')[1], nodeRow('cultures/japan--2')[1], nodeRow('subcultures/ascii-art')[1]]));
 }
 const ev = id => R.types.evidence.find(x => x.id === id) || {};
 ok(R.types.evidence.length === R.types.list.length && /the evidence, for the owner to confirm/.test(B.text) && (!THE50 || (ev('lip-dub').typedOn === 61 && ev('lip-dub').sub === 4 && ev('internet-slang').children === 4 && ev('memes').typedOn === null)), 'each type\'s evidence in the report (entries typed with it, series children, sub-entries)', JSON.stringify([ev('lip-dub'), ev('internet-slang')]));
@@ -222,6 +235,30 @@ if (linked) ok(insideRepo(path.join(fsLink, 'zz-out')), 'the --out guard: a fold
 let refused = '';
 try { await writeOut(path.join(REPO, 'zz-memes-out'), { nodes: '', edges: '', description: '', text: '', report: {}, entries: [] }); } catch (e) { refused = String(e.message); }
 ok(/lies inside the repository/.test(refused) && !fs.existsSync(path.join(REPO, 'zz-memes-out')), 'writeOut refuses a folder inside the repository and writes nothing', refused);
+// a JPEG no browser draws whole (part 2: two of the scrape's large pictures cut short, one of 11,123 x 6,257): the small
+// picture copied in its place, and said
+const jpg = (w, h, end) => Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc2, 0, 11, 8, h >> 8, h & 255, w >> 8, w & 255, 1, 1, 0x11, 0,
+  0xff, 0xda, 0, 8, 1, 1, 0, 0, 63, 0, 1, 2, 0xff, 0, 3, ...(end ? [0xff, 0xd9] : [])]);
+ok(jpegTrouble(jpg(600, 403, true)) === null && jpegTrouble(jpg(600, 403, false)) === 'cut short' && /11123 x 6257 pixels: over 50 megapixels/.test(jpegTrouble(jpg(11123, 6257, true)) || '') &&
+  jpegTrouble(Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0, 0])) === null && jpegTrouble(Uint8Array.from([...jpg(9, 9, true), 0, 0, 0])) === null,
+  'jpegTrouble: a whole JPEG none, one cut short, one over 50 megapixels, a PNG none, bytes after the end marker none');
+// (Chromium's createImageBitmap refuses a cut-short baseline JPEG as it does a progressive one, tried on 7 December 2026;
+// an EXIF thumbnail's end marker before the scan is not the picture's end; 9 KB after the end are no trouble)
+const exif = [0xff, 0xe1, 0, 8, 0xff, 0xd8, 0, 0xff, 0xd9, 0], base = b => Uint8Array.from([...b.slice(0, 2), ...exif, ...b.slice(2)].map((x, k, a) => (a[k - 1] === 0xff && x === 0xc2 ? 0xc0 : x)));
+ok(jpegTrouble(base(jpg(600, 403, false))) === 'cut short' && jpegTrouble(base(jpg(600, 403, true))) === null && jpegTrouble(Uint8Array.from([...jpg(600, 403, true), ...new Array(9000).fill(32)])) === null &&
+  jpegTrouble(Uint8Array.from([0xff, 0xd8, ...exif, 0xff, 0xe0])) === 'cut short',
+  'jpegTrouble: a baseline JPEG with an EXIF thumbnail cut short (its thumbnail\'s end marker not taken for the picture\'s), the same whole, 9 KB after the end, one that ends before its scan');
+const outPics = path.join(scratch, 'out-pics'), src = b => ({ S: { bytes: async () => b }, p: 'x' });
+const small = Uint8Array.from([0xff, 0xd8, 7, 7, 0xff, 0xd9]), good = jpg(600, 403, true), cut = jpg(600, 403, false);
+const WP = await writeOut(outPics, { nodes: '', edges: '', description: '', text: 'the report\n', report: { pictures: {} }, entries: [
+  { kym: 1, name: 'Cut', image: 'img/1.jpg', pic: src(cut), picSmall: src(small) }, { kym: 2, name: 'Good', image: 'img/2.jpg', pic: src(good), picSmall: src(small) },
+  { kym: 3, name: 'Only', image: 'img/3.jpg', pic: src(cut), picSmall: null }, { kym: 4, name: 'Huge', image: 'img/4.jpg', pic: src(jpg(11123, 6257, true)), picSmall: src(small) }] }, { copy: true });
+const rd = f => [...fs.readFileSync(path.join(outPics, 'img', f))].join();
+ok(WP.copied === 4 && rd('1.jpg') === [...small].join() && rd('2.jpg') === [...good].join() && rd('3.jpg') === [...cut].join() && rd('4.jpg') === [...small].join() &&
+  WP.instead.map(x => x.kym + ':' + x.why).join() === '1:cut short,4:11123 x 6257 pixels: over 50 megapixels' &&
+  /the small one in place of the large for 2: 1 Cut \(cut short\); 4 Huge/.test(fs.readFileSync(path.join(outPics, 'report.txt'), 'utf8')) &&
+  JSON.parse(fs.readFileSync(path.join(outPics, 'report.json'), 'utf8')).pictures.smallInstead.length === 2,
+  'copying the pictures: the small one where the large one is cut short or too large (and only where there is a small one), said in the report', JSON.stringify(WP.instead));
 let readOne = 0, dropErr = '';
 try { await build({ dropTags: 'toString', pages: [{ name: 'p', list: ['1.html'], bytes: async () => { readOne++; return new Uint8Array(0); } }] }); } catch (e) { dropErr = String(e.message); }
 ok(/no rule toString/.test(dropErr) && readOne === 0, 'a wrong --drop-tags refused before any page is read', dropErr);
@@ -244,6 +281,81 @@ const zsrc = await NETC.zipSource('rawHtml', async (o, l) => new Uint8Array(zip.
 const BZ = await build({ list: [], pages: [zsrc] }), BF = await build({ list: [], pages: [{ name: 'six', list: some, bytes: p => folder.bytes(p) }] });
 ok(BZ.report.pages.read === some.length && BZ.edges === BF.edges && BZ.nodes === BF.nodes, `${some.length} pages from a ZIP (rawHtml/<id>.html, deflated) make the same tables as from the folder`, JSON.stringify([BZ.report.pages.read, BZ.edges.length, BF.edges.length]));
 
+// ---- part 2: today's markup, later pages, the sets
+console.log('today\'s markup, later pages, the sets');
+{
+  const today = `<!DOCTYPE html><html><head><title>420 Blaze It | Know Your Meme</title><link href='https://knowyourmeme.com/sensitive/memes/420-blaze-it' rel='canonical'></head><body>
+<article class='entry' id='entry_99999970'><header><section class='info wide'><h1 class='content-title'> 420 Blaze It </h1><aside class='stats right'><dl><dd class='views' title='1,234 Views'><a href='/memes/420-blaze-it' rel='nofollow'>1,234</a></dd></dl></aside>
+<h5 class='parent'> Part of a series on <span><a href="/memes/internet-slang">Internet Slang</a>.</span> <a href="/memes/internet-slang/children">[View Related Entries]</a></h5></section></header>
+<div class='c' id='entry_body'><aside class='left desktop-only'><dl><a href="/categories/meme" class="entry-category-badge">Meme</a><dt> Status </dt><dd> Confirmed </dd><dt> Type: </dt><dd><a href="/types/slang?status=all" class="entry-type-link">Slang</a></dd>
+<dt> Year </dt><dd><a href="/search?query=year%3A2011" rel="nofollow">2011</a></dd><dt> Origin </dt><dd class='entry_origin_link'><a href="/memes/sites/4chan">4chan</a></dd></dl>
+<dl id='entry_tags'><dt> Tags </dt><dd><a href="/search?q=tags%3A%28%22weed%22%29" data-tag="weed">weed</a>, <a data-tag="420" href="/search?q=420">420</a></dd><dt> Additional References </dt><dd><a href="https://en.wikipedia.org/wiki/420">Wikipedia</a></dd></dl></aside>
+<section class='bodycopy'><h2 id='about'>About</h2><p>Said on <a href="/memes/sites/reddit">Reddit</a> and <a href='https://knowyourmeme.com/memes/snoop-dogg'>Snoop</a>.</p><h2 id='external-references'>External References</h2><p><a href="/memes/sites/wikipedia">Wikipedia</a></p></section>
+<div class='desktop-only'><div class='related_memes section_content'><h2> Related Entries <small class='nb'> 37 total </small></h2><a href="https://knowyourmeme.com/memes/dank-memes" class="photo"><img alt="x" /></a><h2><a href="https://knowyourmeme.com/memes/dank-memes">Dank Memes</a></h2><a href="/memes/internet-slang/children" class="large red button">View All Related Entries</a></div>
+<div class='related_memes section_content'><h2> Sub-entries <small class='nb'> 2 total </small></h2><h2><a href="https://knowyourmeme.com/memes/blazing-sub">Blazing Sub</a></h2></div></div></div></article>
+<div class='sidebar desktop-only'><div class='sidebar_box grey' id='top-entries-sidebar'><h3> Top Entries This Month </h3><h4><a href="/memes/zz-trending-now">Trending</a></h4></div></div>
+<p><a href="/users/someone--2">a user</a></p></body></html>`;
+  const t = parsePage(today);
+  ok(t.ok && t.kymId === 99999970 && t.self === '420-blaze-it' && t.name === '420 Blaze It' && !t.warn.length, 'today\'s page: an entry, though its title starts with a number; its address under /sensitive/memes/ read as the entry', JSON.stringify([t.ok, t.why, t.kymId, t.self, t.name, t.warn]));
+  ok(t.status === 'Confirmed' && t.year === 2011 && t.views === 1234 && t.type.join() === 'slang' && t.category === 'meme', 'today\'s details from the article\'s aside: status, year, views, type, category', JSON.stringify([t.status, t.year, t.views, t.type, t.category]));
+  ok(t.series && t.series.id === 'internet-slang' && t.origin && t.origin.text === '4chan' && t.origin.links.length === 1 && t.origin.links[0].id === 'sites/4chan', 'today\'s series and origin link', JSON.stringify([t.series, t.origin]));
+  ok(t.tags.join() === 'weed,420', 'today\'s tags: the Tags entry only, not the references after it', JSON.stringify(t.tags));
+  ok([...t.mentions.keys()].sort().join() === 'sites/reddit,snoop-dogg', 'today\'s mentions: the article\'s, not its references nor the sidebar\'s trending box', JSON.stringify([...t.mentions.keys()]));
+  ok(t.relatedN === 37 && t.related.map(x => x.id + ':' + x.name).join() === 'dank-memes:Dank Memes' && t.subN === 2 && t.sub.map(x => x.id).join() === 'blazing-sub', 'today\'s family: "N total", each entry once with its name, the parent\'s list page no member', JSON.stringify([t.relatedN, t.related, t.subN, t.sub]));
+  ok(t.users.join() === 'someone--2', 'today\'s users');
+  // older addresses (made-up pages from today's): a link to /memes/twitter is the hub sites/twitter, to arthur-s-fist the
+  // list's arthurs-fist, to abridged-series--2 the list's Abridged Series, to sites/barack-obama the list's
+  // people/barack-obama, to /memes/cats and cultures/cats the list's subcultures/cats; a page that names one entry by two
+  // addresses one mention; a hub whose origin text is its own name no link to itself
+  const made = o => today.replace(/entry_99999970/g, 'entry_' + o.kym).replace(/420 Blaze It/g, o.name).replace('https://knowyourmeme.com/sensitive/memes/420-blaze-it', 'https://knowyourmeme.com/memes/' + o.self).replace("/memes/420-blaze-it'", `/memes/${o.self}'`)
+    .replace(`<dd class='entry_origin_link'><a href="/memes/sites/4chan">4chan</a></dd>`, o.origin ? `<dd> ${o.origin} </dd>` : `<dd class='entry_origin_link'><a href="/memes/sites/4chan">4chan</a></dd>`)
+    .replace(`<p>Said on <a href="/memes/sites/reddit">Reddit</a> and <a href='https://knowyourmeme.com/memes/snoop-dogg'>Snoop</a>.</p>`, `<p>${o.about || 'Nothing.'}</p>`);
+  const mp = { '900001.html': made({ kym: 900001, name: 'Omegle', self: 'sites/omegle', origin: 'Omegle' }),
+    '900002.html': made({ kym: 900002, name: 'Some Meme', self: 'some-meme', about: `On <a href="/memes/twitter">Twitter</a>, <a href="/memes/sites/twitter">Twitter</a>, <a href="/memes/arthur-s-fist">Arthur's Fist</a>, <a href="/memes/abridged-series--2">Abridged Series</a>, <a href="/memes/sites/barack-obama">Obama</a>, <a href="/memes/cats">Cats</a> and <a href="/memes/cultures/cats">cats</a>.` }) };
+  const ml = [[900001, 'sites/omegle', 'Omegle'], [900002, 'some-meme', 'Some Meme'], [900003, 'sites/twitter', 'Twitter'], [900004, 'arthurs-fist', 'Arthur\'s Fist'], [900005, 'abridged-series', 'Abridged Series'], [900006, 'people/barack-obama', 'Barack Obama'], [900007, 'subcultures/cats', 'Cats']].map(([id, l, name]) => ({ id, link: '/memes/' + l, name, views: 1, year: 2011, tags: [], cat: ['slang'] }));
+  const BM = await build({ list: ml, pages: [{ name: 'made', list: Object.keys(mp), bytes: async p => new TextEncoder().encode(mp[p]) }] });
+  const ids = BM.nodes.split('\n').slice(1).map(l => l.split('\t')[0]), er = BM.edges.split('\n').slice(1).filter(Boolean).map(l => l.split('\t'));
+  const fromSome = er.filter(c => c[0] === 'some-meme' && c[3] === 'mention').map(c => c[1]).sort().join();
+  const mv = BM.report.nodes.olderAddresses;
+  ok(!ids.includes('twitter') && !ids.includes('arthur-s-fist') && !ids.includes('abridged-series--2') && !ids.includes('sites/barack-obama') && !ids.includes('cats') && !ids.includes('cultures/cats')
+    && fromSome === 'abridged-series,arthurs-fist,people/barack-obama,sites/twitter,subcultures/cats' && mv.address === 1 && mv.hub === 2 && mv.twin === 1 && mv.kind === 2,
+    'older addresses: the entry each names (a list entry\'s other spelling, a hub before its folder, a second entry of the same title, a hub under another kind, a meme\'s address that fits two hubs the one that is an entry), one mention for the addresses of one entry', JSON.stringify([fromSome, mv]));
+  ok(BM.report.links.self === 0 && !er.some(c => c[0] === c[1]) && BM.report.links.origin.self === 1 && !er.some(c => c[0] === 'sites/omegle' && c[3] === 'origin'), 'no link from a node to itself: a hub whose origin names itself has no origin link, and the report says so', JSON.stringify([BM.report.links.self, BM.report.links.origin.self]));
+  const err = parsePage('<html><head><title>404 | Know Your Meme</title></head><body>' + 'x'.repeat(400) + '</body></html>');
+  ok(!err.ok && /error page/.test(err.why), 'a page titled 404 without an entry is still an error page', JSON.stringify(err));
+  if (has7) {
+    const s7 = read('7.html'), q = s7.replace(/(\s[\w:-]+)="([^"']*)"/g, "$1='$2'"), a = parsePage(s7), b = parsePage(q);
+    const sum = r => JSON.stringify([r.ok, r.kymId, r.self, r.name, r.category, r.series, r.status, r.origin, r.year, r.type, r.views, r.tags, [...r.mentions.keys()], r.related, r.relatedN, r.sub, r.subN, r.users.length]);
+    ok(q !== s7 && sum(a) === sum(b), 'Rickroll\'s page with single quotes read the same', sum(b).slice(0, 300));
+    // a later page of Rickroll (its views changed) read in place of the scrape's, and said
+    const later = new TextEncoder().encode(s7.replace(/title="1,586,792 Views"/, 'title="2,000,000 Views"'));
+    const BL = await build({ list: list.filter(x => x.id === 7), pages: [{ name: 'scrape', list: ['7.html'], bytes: p => folder.bytes(p) }], later: [{ name: 'today', list: ['7.html'], bytes: async () => later }] });
+    const rr = BL.nodes.split('\n').find(l => l.startsWith('rickroll\t')).split('\t');
+    ok(rr[colIx(BL.nodes, 'views_n')] === '2000000' && BL.report.pages.read === 1 && BL.report.pages.replaced.length === 1 && BL.report.pages.later === 1 && /left out, its later page read/.test(BL.text), 'a later page of an entry is read, the scrape\'s left out and said', JSON.stringify([rr[colIx(BL.nodes, 'views_n')], BL.report.pages.replaced]));
+    const BF2 = await build({ list: list.filter(x => x.id === 7), pages: [{ name: 'scrape', list: ['7.html'], bytes: p => folder.bytes(p) }], later: [{ name: 'today', list: ['7.html'], bytes: async () => new Uint8Array(0) }] });
+    ok(BF2.report.pages.read === 1 && BF2.report.pages.failed.length === 1 && BF2.nodes.includes('\t1586792\t'), 'a later page that fails: the scrape\'s is read', JSON.stringify([BF2.report.pages.read, BF2.report.pages.failed]));
+  }
+  // the sets: main, the pages read and the hubs they name; extra, the list's entries without a page
+  const si = colIx(B.nodes, 'set_c'), ki = colIx(B.nodes, 'kind_c'), pi = colIx(B.nodes, 'page_c'), rows2 = B.nodes.split('\n').slice(1).filter(Boolean).map(l => l.split('\t'));
+  const named = new Set(); for (const l of B.edges.split('\n').slice(1)) { const c = l.split('\t'); if (['mention', 'series', 'origin', 'family'].includes(c[3])) named.add(c[1]); }
+  const wrong = rows2.filter(c => (c[pi] === 'page' ? c[si] !== 'main' : c[pi] === 'list' && c[ki] === 'meme' ? c[si] !== 'extra' : c[pi] === 'link' || c[pi] === 'text' ? c[si] !== 'main' : c[si] !== (named.has(c[0]) ? 'main' : 'extra')));
+  ok(si > 0 && !wrong.length && rows2.some(c => c[si] === 'extra') && R.nodes.bySet.main + R.nodes.bySet.extra === R.nodes.total, 'set_c: main (pages read, the hubs, types, origins and entries not in the list they name), extra (the list\'s entries without a page)', JSON.stringify([si, wrong.slice(0, 3).map(c => c.slice(0, 5)), R.nodes.bySet]));
+}
+// today's pages, when given: each read, checked against the list, its sidebar never counted
+const todayDir = process.argv[3];
+if (todayDir && fs.existsSync(todayDir)) {
+  const files = fs.readdirSync(todayDir).filter(f => /^\d+\.html$/.test(f)), byId = new Map(list.map(x => [+x.id, x]));
+  for (const f of files) {
+    const h = fs.readFileSync(path.join(todayDir, f), 'utf8'), r = parsePage(h), L = byId.get(parseInt(f));
+    const noSide = h.replace(/<div\b[^>]*\bid=['"]top-entries-sidebar['"][\s\S]*$/i, '</body></html>'), r2 = parsePage(noSide);
+    const lt = L ? new Set(L.tags) : new Set(), kept = L ? L.tags.filter(x => r.tags.includes(x)).length : 0;
+    ok(r.ok && !r.warn.length && L && r.kymId === +L.id && r.name && r.year === L.year && r.views > 0 && r.type.length && r.status && r.origin && r.series && r.mentions.size > 5 && r.related.length && kept >= 0.5 * lt.size,
+      `today's ${f} (${L ? L.name : '?'}): read, its name, year, views, types, status, origin, series, mentions, family and most of the list's tags`, JSON.stringify([r.ok, r.warn, r.kymId, r.name, r.year, L && L.year, r.views, r.type, r.status, r.origin && r.origin.text, r.series && r.series.id, r.mentions.size, r.related.length, kept, lt.size]));
+    ok([...r.mentions.keys()].join() === [...r2.mentions.keys()].join(), `today's ${f}: nothing of its trending sidebar counted`);
+  }
+  say(`today's pages: ${files.length} read`);
+}
+
 // ---- the tags, and the looks
 console.log('tags and looks');
 const tg = R.links.tags;
@@ -259,17 +371,87 @@ fs.writeFileSync(ef, 'key\ta\tb\n7\t1\t0\r\n8.jpg\t0.9\t0.1\nimg/13.jpg\t0\t1\ns
 const ER = readEmbeddings(ef);
 ok(ER.keys.join() === '7,8.jpg,img/13.jpg' && ER.dim === 2 && ER.bad.length === 1 && Math.abs(ER.v[2] - 0.9939) < 1e-3, 'the embeddings text read a line at a time: header skipped, CR LF read, a short row left out', JSON.stringify([ER.keys, ER.dim, ER.bad]));
 
+// ---- the layouts' parts (layouts.mjs) on made-up nodes
+console.log('the layouts');
+{
+  const P0 = Float64Array.from([0, 0, 0, 2, 1, 0.5, 1, 0.5, 0.25]), L0 = scaled(P0, 3), xs = [L0[0], L0[3]], ys = [L0[1], L0[4]];
+  ok(Math.abs(xs[0] + SIZE / 2) < 1e-4 && Math.abs(xs[1] - SIZE / 2) < 1e-4 && Math.abs(ys[0] + SIZE / 4) < 1e-4 && Math.abs(L0[6]) < 1e-4, 'scaled: centred, the box\'s longest side 40', JSON.stringify([...L0]));
+  // (200 main nodes in a ball of radius 1 and one far node at 100: pulled in, the body fills the box instead of a dot in it)
+  const nb = 201, PB = new Float64Array(3 * nb), r0 = (k => () => (k = (k * 16807) % 2147483647) / 2147483647)(7), mainB = new Array(nb).fill(true);
+  for (let i = 0; i < 200; i++) { let v; do { v = [r0() * 2 - 1, r0() * 2 - 1, r0() * 2 - 1]; } while (Math.hypot(...v) > 1); PB.set(v, 3 * i); }
+  PB.set([100, 0, 0], 600);
+  const med = L => { const c = [0, 1, 2].map(a => { let t = 0; for (let i = 0; i < 200; i++) t += L[3 * i + a]; return t / 200; }), d = []; for (let i = 0; i < 200; i++) d.push(Math.hypot(L[3 * i] - c[0], L[3 * i + 1] - c[1], L[3 * i + 2] - c[2])); d.sort((a, b) => a - b); return d[100]; };
+  const LP = scaled(PB, nb, { pull: true, main: mainB }), LN = scaled(PB, nb), far = L => L[600] - Math.max(...Array.from({ length: 200 }, (_, i) => L[3 * i]));
+  ok(med(LP) > 5 * med(LN) && far(LP) > 0 && Math.max(...[0, 1, 2].map(a => Math.max(...Array.from({ length: nb }, (_, i) => LP[3 * i + a])) - Math.min(...Array.from({ length: nb }, (_, i) => LP[3 * i + a])))) - SIZE < 1e-3,
+    'scaled with pull: a far node pulled in (still the farthest, its direction kept), the body\'s size set by its own 95th percentile, the box still 40', JSON.stringify([med(LP), med(LN), far(LP)]));
+  // (separate: two main nodes on one spot and an extra one beside them: all at least SEP apart, the main ones' places the
+  // same as without the extra one)
+  const LS = Float32Array.from([0, 0, 0, 0, 0, 0, 0, 0, 0.001, 5, 5, 5]), LM = Float32Array.from([0, 0, 0, 0, 0, 0]);
+  const mvS = separate(LS, 4, [true, true, false, true], 1), mvM = separate(LM, 2, [true, true], 1);
+  const dd = (L, i, j) => Math.hypot(L[3 * i] - L[3 * j], L[3 * i + 1] - L[3 * j + 1], L[3 * i + 2] - L[3 * j + 2]);
+  ok(mvS === 2 && mvM === 1 && dd(LS, 0, 1) >= SEP * 0.999 && dd(LS, 0, 2) >= SEP * 0.999 && dd(LS, 1, 2) >= SEP * 0.999 && [...LS.slice(0, 6)].join() === [...LM].join() && LS[9] === 5,
+    'separate: no two nodes nearer than SEP, the main set settled among itself first (the extra set moves only itself), a far node untouched', JSON.stringify([mvS, [...LS]]));
+  ok(yearColour(1990) === '#313695' && yearColour(1503) === '#313695' && yearColour(2026) === '#a50026' && yearColour(0) === '#8c8c8c' && yearColour(2343) === '#8c8c8c' && yearColour(NaN) === '#8c8c8c',
+    'the year\'s colour: deep blue up to 1990, dark red now, grey for none or an impossible year');
+  // (nodes: 0 to 2 main entries of 2000 with KYM ids 5, 3, 9; 3 one of 1503; 4 one of year 0; 5 an extra entry of 2000 with id 4; 6 a
+  // hub without an id; 7 a main entry of 2010 whose origin is node 6; 8 another extra entry of 2000 with id 4, in the same gap
+  // as 5; 9 a main site with an id and no year; 10 an extra entry of 2025, after the main entries end in 2010)
+  const T = { n: 11, year: [2000, 2000, 2000, 1503, 0, 2000, NaN, 2010, 2000, NaN, 2025], views: [10, 1e6, 0, 5, 5, 100, NaN, 1000, 100, 50, 7], kym: ['5', '3', '9', '1', '2', '4', '', '8', '4', '10', '11'],
+    id: ['a', 'b', 'c', 'd', 'e', 'f', 'sites/x', 'g', 'h', 'sites/y', 'k'], kind: ['meme', 'meme', 'meme', 'meme', 'meme', 'meme', 'site', 'meme', 'meme', 'site', 'meme'], originOf: Int32Array.from([-1, -1, -1, -1, -1, -1, -1, 6, -1, -1, -1]) };
+  const main = [1, 1, 1, 1, 1, 0, 1, 1, 0, 1, 0].map(Boolean), TL = timeline(T, main), X = i => TL.P[3 * i], Y = i => TL.P[3 * i + 1];
+  ok(X(1) < X(5) && X(5) < X(0) && X(0) < X(2) && X(1) >= 10 && X(2) < 11 && X(3) < 0 && X(3) >= -3 && X(4) < -4.5 && TL.have[6] === 0 && TL.have[5] === 1 && TL.old === 1 && TL.unknown === 1,
+    'the timeline: a year\'s entries by KYM id within its unit (the extra one at its id\'s place), the old before 1990, the unknown before them, a hub without an id left to place', JSON.stringify([X(1), X(5), X(0), X(2), X(3), X(4)]));
+  ok(X(1) < X(8) && X(8) < X(0) && Math.abs(X(8) - X(5)) > 0.05 && TL.have[9] === 0 && TL.last === 2010 && lastYearOf(T, main) === 2010 && X(10) < -4.5 && yearColour(2025, 2010) === '#8c8c8c',
+    'the timeline: two extra entries in one gap spread across it, a hub with an id but no year left to its links, the main entries\' last year 2010 (a lone 2025 after it an impossible year: unknown, grey)', JSON.stringify([X(5), X(8), TL.have[9], TL.last, X(10)]));
+  ok(Y(1) > Y(0) && Y(0) > Y(2) && TL.lanes[0].id === 'sites/x' && Math.abs(TL.P[3 * 7 + 2]) < 1 && TL.P[3 * 0 + 2] > 1, 'the timeline: the views up, an origin\'s lane, the rest behind', JSON.stringify(TL.lanes));
+  // (fill: 0 and 1 placed; 2, a main node linked to both; 3, an extra one whose nearest is 1; 4, an extra one with nothing)
+  const csr = (n, pairs) => { const ro = new Uint32Array(n + 1), nb = []; const by = Array.from({ length: n }, () => []); for (const [a, b] of pairs) { by[a].push(b); by[b].push(a); } by.forEach((l, i) => { ro[i + 1] = ro[i] + l.length; nb.push(...l); }); return { ro, nb: Uint32Array.from(nb) }; };
+  const F = { n: 5, net: csr(5, [[0, 2], [1, 2]]), any: csr(5, [[0, 2], [1, 2], [3, 0]]) };
+  const PF = new Float64Array(15); PF[3] = 10;
+  const isM = [1, 1, 1, 0, 0].map(Boolean), cnt = fillBoth(F, PF, Uint8Array.from([1, 1, 0, 0, 0]), isM, i => (i === 3 ? [[1, 1]] : []), 1);
+  const at = i => [PF[3 * i], PF[3 * i + 1], PF[3 * i + 2]], d = (i, p) => Math.hypot(...at(i).map((v, a) => v - p[a]));
+  ok(at(0).join() === '0,0,0' && at(1).join() === '10,0,0' && d(2, [5, 0, 0]) < 1.5 && d(3, [10, 0, 0]) < 0.1 && at(4)[0] > 10 && cnt.main.net === 1 && cnt.extra.first === 1 && cnt.extra.aside === 1,
+    'fill: the main set unmoved, a main node at its links\' middle, an extra one by its nearest (not by its link to the main set first), one with nothing beside the box', JSON.stringify([at(2), at(3), at(4), cnt]));
+  // (the whole of layouts() on a set too small for UMAP, with no extra picture: no Python asked (its path is none), every
+  // node placed in all five; then writeSet: the description's sentence, and a set written again from other tables takes
+  // their edges.tsv and pictures, never the earlier run's)
+  const LD = path.join(scratch, 'lay'), TD = path.join(LD, 'tables'), TD2 = path.join(LD, 'tables2'), OD = path.join(LD, 'set');
+  for (const d of [path.join(TD, 'img'), path.join(TD2, 'img')]) fs.mkdirSync(d, { recursive: true });
+  const nodesT = ['id\tname\tkind_c\tset_c\tkym\tyear_n\tviews_n\ttags\tcolor', 'a\tA\tmeme\tmain\t1\t2010\t100\tx | y\t#000000', 'b\tB\tmeme\tmain\t2\t2011\t200\tx | z\t#000000', 'c\tC\tmeme\tmain\t3\t2012\t300\ty | z\t#000000',
+    'sites/h\tH\tsite\tmain\t4\t\t50\t\t#000000', 'd\tD\tmeme\tmain\t\t\t\t\t#000000', 'e\tE\tmeme\textra\t6\t2011\t10\tx | y\t#000000', 'f\tF\tmeme\textra\t7\t2011\t10\t\t#000000', 'g\tG\tmeme\textra\t8\t\t\t\t#000000'].join('\n') + '\n';
+  const edgesT = ['source\ttarget\tweight\tkind', 'a\tb\t1\tmention', 'b\tc\t1\tmention', 'a\tsites/h\t1\tmention', 'c\tsites/h\t1\torigin', 'd\ta\t1\tmention', 'e\ta\t1\tmention', 'a\te\t0.5\ttags'].join('\n') + '\n';
+  for (const [d, extra, pic] of [[TD, '', 'one'], [TD2, 'b\ta\t1\tseries\n', 'two']]) {
+    fs.writeFileSync(path.join(d, 'nodes.tsv'), nodesT); fs.writeFileSync(path.join(d, 'edges.tsv'), edgesT + extra);
+    fs.writeFileSync(path.join(d, 'data_description.txt'), 'Know Your Meme, made up. Made by tools/nets/memes/build.mjs; no layout yet.\n'); fs.writeFileSync(path.join(d, 'img', '1.jpg'), pic);
+  }
+  const fpv = new Float32Array([1, 0, 0, 0, 0.9, 0.1, 0, 0, 0, 1, 0, 0]);
+  fs.writeFileSync(path.join(LD, 'fp.f32'), Buffer.from(fpv.buffer)); fs.writeFileSync(path.join(LD, 'fp.ids.txt'), '1\n2\n3\n');
+  let LR = null, lerr = '';
+  try { LR = await layouts({ tables: TD, fp: path.join(LD, 'fp.f32'), work: path.join(LD, 'work'), python: path.join(LD, 'no-python'), seed: 1, redo: new Set(), log: null }); } catch (e) { lerr = String(e.message || e); }
+  const allPlaced = LR && ['looks', 'net', 'net_memes', 'tags', 'time'].every(k => LR.lay[k] && LR.lay[k].length === 24 && LR.lay[k].every(Number.isFinite));
+  ok(allPlaced && LR.said.lastYear === 2012, 'layouts() on a set too small for UMAP and without extra pictures: no Python asked, every node placed in all five layouts', lerr || JSON.stringify(LR && LR.said));
+  if (LR) {
+    writeSet(OD, TD, LR);
+    const W2 = writeSet(OD, TD2, LR), desc = fs.readFileSync(path.join(OD, 'data_description.txt'), 'utf8'), hd = fs.readFileSync(path.join(OD, 'nodes.tsv'), 'utf8').split('\n')[0].split('\t');
+    ok(/build\.mjs\. Layouts \(/.test(desc) && !/no layout yet/i.test(desc) && ['x', 'z_time', 'views_log_n'].every(c => hd.includes(c)), 'writeSet: the layouts\' columns, and the description without the tables\' "no layout yet"', desc.slice(0, 160));
+    ok(fs.readFileSync(path.join(OD, 'edges.tsv'), 'utf8') === edgesT + 'b\ta\t1\tseries\n' && fs.readFileSync(path.join(OD, 'img', '1.jpg'), 'utf8') === 'two' && W2.files.replaced === 2,
+      'writeSet again from other tables into the same folder: their edges.tsv and picture, the earlier ones replaced', JSON.stringify(W2.files));
+  }
+}
+
 // ---- the counts on the 50 pages
 const K = R.nodes.byKind, L = R.links.byKind;
 say(`nodes ${R.nodes.total}: ${JSON.stringify(K)}; links ${R.links.total}: ${JSON.stringify(L)}`);
 say(`mentions a page: median ${R.links.mention.perPageMedian}, most ${R.links.mention.perPageMost}; family ${R.links.family.pairs} pairs, ${R.links.family.new} new; ${R.pages.msPerPage} ms a page`);
 if (THE50) {
-  ok(R.links.mention.perPageMedian === 10 && R.links.mention.rows === 590, 'mentions: 590, median 10 a page', JSON.stringify(R.links.mention));
+  ok(R.links.mention.perPageMedian === 10 && R.links.mention.rows === 587, 'mentions: 587, median 10 a page (590 before the older addresses were read as their entries: three pages name one entry by two addresses)', JSON.stringify(R.links.mention));
   ok(L.series === 35 && R.links.family.pairs === 448 && R.links.family.new === 428 && L.origin === 43, 'series 35, family 448 pairs of which 428 new, origin 43', JSON.stringify([L.series, R.links.family, L.origin]));
-  ok(K.type === 20 && K.origin === 12 && K.site === 640 && K.meme === 22158 && R.nodes.total === 29684, 'nodes: 29,684: 20 types, 12 origin hubs, 640 sites, 22,158 memes', JSON.stringify(K));
+  ok(K.type === 19 && K.origin === 12 && K.site === 640 && K.meme === 22112 && K.culture === 230 && K.subculture === 2237 && R.nodes.total === 29631 && R.nodes.olderAddresses.hub === 46 && R.nodes.olderAddresses.twin === 1 && R.nodes.olderAddresses.kind === 6 && R.links.self === 0,
+    'nodes: 29,631: 19 types, 12 origin hubs, 640 sites, 230 cultures, 2,237 subcultures, 22,112 memes (53 older addresses read as their entries: 46 memes\' to hubs, Catchphrases the culture among them, one of the same name, 6 hubs\' under another kind)', JSON.stringify([K, R.nodes.olderAddresses]));
 }
 // (the two temporary files taken away: the link itself, never what it points to, then the empty folder)
 for (const f of [ef, fsLink]) { try { fs.unlinkSync(f); } catch (e) { /* not made */ } }
+for (const d of [outPics, path.join(scratch, 'lay')]) { try { fs.rmSync(d, { recursive: true }); } catch (e) { /* not made */ } }
 try { fs.rmdirSync(scratch); } catch (e) { say(`(${scratch} left: ${e.code})`); }
 console.log(`${checks - fails} of ${checks} checks ${fails ? 'passed, ' + fails + ' FAILED' : 'passed'}`);
 process.exit(fails ? 1 : 0);
