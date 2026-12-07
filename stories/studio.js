@@ -4779,7 +4779,278 @@ function updateLight(xr) {
   if (xr) K.U.uPx.value = XR.viewH * 0.5 * XR.R;
   else K.U.uPx.value = GL.renderer.getDrawingBufferSize(_v2).y * 0.5;
 }
-const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 23, sharp: 64, sharpPx: 256, names: 24 };
+const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 23, sharp: 32, sharpPx: 256, names: 24 };
+const LABELD = (() => {
+  const DEF = { labelSprites: 20, labelsBatch: 200 };
+  const budget = o => {
+    const D = typeof DRAW === 'object' && DRAW ? DRAW : null;
+    if (D) for (const k in DEF) if (D[k] === undefined) D[k] = DEF[k];
+    return Object.assign({}, DEF, D || {}, (o && o.budget) || {});
+  };
+  const PX = 34, HP = 56, PAD = 16, ROW = 64, GAP = 8;
+  const STYLE = { '': ['#f2f6fc', null], mag: ['#ffd2f4', '#ff5ad9'], vio: ['#e6e1ff', '#b3a4ff'], amb: ['#ffe2b0', '#ffb43b'],
+    grn: ['#c9ffe3', '#3ee08f'], cyn: ['#d2f6ff', '#46d9ff'], tl: ['#cbfff3', '#38e6c7'], tip: ['#e7eef8', '#46d9ff'] };
+  const font = w => (typeof vfont === 'function' ? vfont(PX, w) : `${w} ${PX}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`);
+  const round = (ctx, w, h, r) => {
+    if (typeof rr === 'function') { rr(ctx, 0, 0, w, h, r); return; }
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath(); ctx.moveTo(r, 0); ctx.arcTo(w, 0, w, h, r); ctx.arcTo(w, h, 0, h, r); ctx.arcTo(0, h, 0, 0, r); ctx.arcTo(0, 0, w, 0, r); ctx.closePath();
+  };
+  function paint(cv, words) {
+    if (typeof labelPaint === 'function') { labelPaint({ txt: words }, cv, true); return; }
+    const [bold, rest, cls] = words, ctx = cv.getContext('2d'), gap = bold && rest ? 10 : 0;
+    ctx.font = font(700); const wb = bold ? ctx.measureText(bold).width : 0;
+    ctx.font = font(400); const wr = rest ? ctx.measureText(rest).width : 0;
+    const w = Math.ceil(PAD * 2 + wb + gap + wr);
+    cv.width = w; cv.height = HP;
+    const S = typeof LBL_STYLE !== 'undefined' ? LBL_STYLE : STYLE, [col, acc] = S[cls] || S[''];
+    ctx.save(); round(ctx, w, HP, 8); ctx.clip();
+    ctx.fillStyle = cls === 'tip' ? 'rgba(10,19,34,0.97)' : 'rgba(3,8,16,0.82)'; ctx.fillRect(0, 0, w, HP);
+    if (acc) { ctx.fillStyle = acc; ctx.fillRect(0, 0, 5, HP); }
+    ctx.restore();
+    ctx.textBaseline = 'middle'; ctx.fillStyle = col;
+    ctx.font = font(700); ctx.fillText(bold, PAD, HP / 2 + 1);
+    ctx.font = font(400); ctx.fillText(rest, PAD + wb + gap, HP / 2 + 1);
+  }
+  const VS = `
+attribute vec2 aCorner; attribute float aA;
+uniform float uH, uNear;
+varying vec2 vUv; varying float vA;
+void main() {
+  vA = aA;
+  if (aA < 0.002) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  float s = length(modelViewMatrix[0].xyz), h = uH * s;
+  if (uNear > 0.0) h *= max(1.0, length(mv.xyz) / (uNear * s));
+  mv.xy += aCorner * h;
+  vUv = uv; gl_Position = projectionMatrix * mv;
+}`;
+  const FS = `
+uniform sampler2D uMap; uniform float uA;
+varying vec2 vUv; varying float vA;
+void main() {
+  vec4 c = texture2D(uMap, vUv);
+  gl_FragColor = vec4(c.rgb, c.a * vA * uA);
+  #include <tonemapping_fragment>
+  #include <encodings_fragment>
+}`;
+  function make(o) {
+    o = o || {};
+    const n = Math.max(1, o.n | 0), B = budget(o), PW = (o.page && o.page[0]) || 2048, PH = (o.page && o.page[1]) || 2048, set = o.set;
+    const mipEvery = Math.max(1, (o.mipEvery | 0) || 8);
+    const group = new THREE.Group();
+    group.name = o.name || 'labels';
+    const pos = new Float32Array(12 * n), cor = new Float32Array(8 * n), uv = new Float32Array(8 * n), aA = new Float32Array(4 * n);
+    const A = { position: new THREE.BufferAttribute(pos, 3), aCorner: new THREE.BufferAttribute(cor, 2), uv: new THREE.BufferAttribute(uv, 2), aA: new THREE.BufferAttribute(aA, 1) };
+    for (const k in A) { const a = A[k]; a.setUsage(THREE.DynamicDrawUsage); a.onUpload(() => { a.updateRange.count = -1; }); }
+    const mark = (a, w, i0, i1) => {
+      const u = a.updateRange;
+      if (u.count < 0) { u.offset = w * i0; u.count = w * (i1 - i0); }
+      else { const e = Math.max(u.offset + u.count, w * i1); u.offset = Math.min(u.offset, w * i0); u.count = e - u.offset; }
+      a.needsUpdate = true;
+    };
+    const U = { uH: { value: o.h || 0.05 }, uNear: { value: o.near || 0 }, uA: set && set.uA ? set.uA : { value: 1 } };
+    const L = [], wait = [], pages = [], free = [], fresh = [];
+    let cnt = 0, sent = 0, dead = false, cur = 0, slices = 0, mipsMade = 0;
+    const r = () => o.renderer || (typeof GL !== 'undefined' && GL && GL.renderer) || null;
+    function page() {
+      const tex = new THREE.DataTexture(null, PW, PH, THREE.RGBAFormat);
+      tex.flipY = false; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
+      tex.anisotropy = 4; tex.needsUpdate = true;
+      const g = new THREE.BufferGeometry();
+      for (const k in A) g.setAttribute(k, A[k]);
+      const idx = new THREE.BufferAttribute(4 * n > 65535 ? new Uint32Array(6 * n) : new Uint16Array(6 * n), 1);
+      idx.setUsage(THREE.DynamicDrawUsage); idx.onUpload(() => { idx.updateRange.count = -1; });
+      g.setIndex(idx); g.setDrawRange(0, 0);
+      const mat = new THREE.ShaderMaterial({ uniforms: Object.assign({ uMap: { value: tex } }, U), vertexShader: VS, fragmentShader: FS,
+        transparent: true, depthTest: !!o.depthTest, depthWrite: false });
+      const mesh = new THREE.Mesh(g, mat);
+      mesh.frustumCulled = false; mesh.renderOrder = o.order === undefined ? 10 : o.order; mesh.name = group.name + ':page' + pages.length; mesh.visible = false;
+      mesh.onBeforeRender = rr => check(rr);
+      group.add(mesh);
+      const P = { tex, g, idx, mat, mesh, own: new Int32Array(n), x: 0, y: 0, k: 0, on: 0, dirty: false };
+      pages.push(P);
+      return P;
+    }
+    function wantsPage(i, w) {
+      const l = L[i];
+      w = Math.min(PW, Math.max(w, l.min));
+      if (l.at && w <= l.at.w) return false;
+      for (let q = 0; q < free.length; q++) if (free[q].w >= w) return false;
+      const P = pages[cur];
+      if (P && (P.x + w > PW ? P.y + ROW : P.y) + ROW <= PH) return false;
+      return pages.length <= (P ? cur + 1 : cur);
+    }
+    function place(w) {
+      w = Math.min(PW, w);
+      let b = -1;
+      for (let q = 0; q < free.length; q++) if (free[q].w >= w && (b < 0 || free[q].w < free[b].w)) b = q;
+      if (b >= 0) { const at = free[b]; free[b] = free[free.length - 1]; free.pop(); return at; }
+      let P = pages[cur];
+      if (P && P.x + w > PW) { P.x = 0; P.y += ROW; }
+      if (!P || P.y + ROW > PH) { if (P) cur++; P = pages[cur] || page(); }
+      const at = { P, x: P.x, y: P.y, w, hh: 0 };
+      P.x += (w + GAP + 15) & ~15;
+      return at;
+    }
+    const seen = l => { const v = !!(l.at && l.ok && l.a > 0.002); if (v !== l.on) { l.on = v; l.at.P.on += v ? 1 : -1; l.at.P.mesh.visible = l.at.P.on > 0; } };
+    const writeA = i => { const l = L[i], v = l.at && l.ok ? l.a : 0; for (let c = 0; c < 4; c++) aA[4 * i + c] = v; mark(A.aA, 1, 4 * i, 4 * i + 4); if (l.at) seen(l); };
+    const queue = i => { const l = L[i]; if (!l.q) { l.q = true; wait.push(i); } };
+    let order = true;
+    function add(pic, x, y, z, a, w) {
+      if (cnt >= n) return -1;
+      const i = cnt++;
+      L[i] = { pic, a: a === undefined ? 1 : a, at: null, w: 0, min: Math.min(PW, w | 0), k: -1, on: false, ok: false, q: false, f: false };
+      for (let c = 0; c < 4; c++) { pos[12 * i + 3 * c] = x; pos[12 * i + 3 * c + 1] = y; pos[12 * i + 3 * c + 2] = z; }
+      mark(A.position, 3, 4 * i, 4 * i + 4);
+      writeA(i); queue(i);
+      return i;
+    }
+    function move(i, x, y, z) { for (let c = 0; c < 4; c++) { pos[12 * i + 3 * c] = x; pos[12 * i + 3 * c + 1] = y; pos[12 * i + 3 * c + 2] = z; } mark(A.position, 3, 4 * i, 4 * i + 4); order = true; }
+    function alpha(i, a) { const l = L[i]; if (!l || l.a === a) return; l.a = a; writeA(i); }
+    function text(i, pic) { const l = L[i]; if (!l) return; l.pic = pic; queue(i); }
+    let cv = null, cv2 = null;
+    const scratch = () => { if (!cv) { cv = document.createElement('canvas'); cv.getContext('2d', { willReadFrequently: true }); cv2 = document.createElement('canvas'); cv2.getContext('2d', { willReadFrequently: true }); } };
+    const V2 = new THREE.Vector2(), SRC = { image: null }, QUAD = [0, 1, 2, 0, 2, 3];
+    function leave(i) {
+      const l = L[i], at = l.at, P = at.P, k = l.k, last = --P.k;
+      if (l.on) { l.on = false; P.on--; }
+      if (k !== last) { const w = P.own[last]; P.own[k] = w; L[w].k = k; P.idx.array.copyWithin(6 * k, 6 * last, 6 * last + 6); mark(P.idx, 1, 6 * k, 6 * k + 6); }
+      P.g.setDrawRange(0, 6 * P.k); P.mesh.visible = P.on > 0;
+      free.push(at); l.at = null; l.k = -1; order = true;
+    }
+    const PIC = { pic: null, w: 0, h: 0, sc: 1 };
+    function picOf(i) {
+      let pic = L[i].pic;
+      if (!(pic && pic.getContext)) { scratch(); paint(cv, typeof pic === 'string' ? [pic, '', ''] : [pic[0] || '', pic[1] || '', pic[2] || '']); pic = cv; }
+      let w = Math.max(1, pic.width), h = Math.max(1, pic.height);
+      const sc = Math.min(1, ROW / h, PW / w);
+      if (sc < 1) { w = Math.max(1, Math.floor(w * sc)); h = Math.max(1, Math.floor(h * sc)); }
+      PIC.pic = pic; PIC.w = w; PIC.h = h; PIC.sc = sc;
+      return PIC;
+    }
+    function one(i, R, pd) {
+      const l = L[i];
+      l.q = false;
+      let pic = pd.pic;
+      const w = pd.w, h = pd.h, sc = pd.sc;
+      let at = l.at;
+      if (!at || Math.max(w, l.min) > at.w) {
+        if (at) leave(i);
+        at = place(Math.max(w, l.min));
+        const P = at.P, k = P.k++;
+        P.own[k] = i; l.k = k;
+        for (let c = 0; c < 6; c++) P.idx.array[6 * k + c] = 4 * i + QUAD[c];
+        mark(P.idx, 1, 6 * k, 6 * k + 6); P.g.setDrawRange(0, 6 * P.k); order = true;
+        l.ok = false;
+        if (!l.f) { l.f = true; fresh.push(i); }
+      }
+      const hh = Math.max(h, at.hh);
+      if (sc < 1 || at.w > w || hh > h) { scratch(); cv2.width = at.w; cv2.height = hh; cv2.getContext('2d').drawImage(pic, 0, 0, w, h); pic = cv2; }
+      at.hh = hh; l.at = at; l.w = w;
+      const asp = w / h, u0 = at.x / PW, u1 = (at.x + w) / PW, v0 = at.y / PH, v1 = (at.y + h) / PH;
+      const C = [[0, 0], [1, 0], [1, 1], [0, 1]];
+      for (let c = 0; c < 4; c++) { cor[8 * i + 2 * c] = 0.35 + C[c][0] * asp; cor[8 * i + 2 * c + 1] = C[c][1] - 0.5; uv[8 * i + 2 * c] = C[c][0] ? u1 : u0; uv[8 * i + 2 * c + 1] = C[c][1] ? v0 : v1; }
+      mark(A.aCorner, 2, 4 * i, 4 * i + 4); mark(A.uv, 2, 4 * i, 4 * i + 4); writeA(i);
+      at.P.dirty = true;
+      const tex = at.P.tex;
+      tex.generateMipmaps = false;
+      SRC.image = pic;
+      R.copyTextureToTexture(V2.set(at.x, at.y), SRC, tex);
+      tex.generateMipmaps = true;
+      SRC.image = null;
+      sent += pic.width * pic.height * 4;
+    }
+    let props = null;
+    function check(R) {
+      if (!R || dead || R.properties === props) return;
+      const was = props;
+      props = R.properties;
+      if (!was) return;
+      for (let i = 0; i < cnt; i++) if (L[i].at) { L[i].ok = false; writeA(i); if (!L[i].f) { L[i].f = true; fresh.push(i); } queue(i); }
+      for (const P of pages) P.dirty = false;
+    }
+    function prep(ms) {
+      const R = r();
+      check(R);
+      if (dead || !wait.length) return true;
+      if (!R) return false;
+      const fin = ms === Infinity, until = fin ? Infinity : performance.now() + ms;
+      let painted = 0;
+      while (wait.length) {
+        const i = wait[0], pd = picOf(i);
+        if (!fin && wantsPage(i, pd.w)) { if (painted) break; R.initTexture(page().tex); return false; }
+        wait.shift(); one(i, R, pd); painted++;
+        if (performance.now() > until) break;
+      }
+      if (!wait.length || ++slices >= mipEvery) {
+        slices = 0;
+        for (const P of pages) if (P.dirty) { P.dirty = false; mips(R, P.tex); mipsMade++; }
+        for (const i of fresh) { const l = L[i]; l.f = false; if (l.at) { l.ok = true; writeA(i); } }
+        fresh.length = 0;
+      }
+      return !wait.length;
+    }
+    function mips(R, tex) {
+      const gl = R.getContext();
+      R.initTexture(tex);
+      const t = R.properties.get(tex).__webglTexture;
+      if (!t) return;
+      R.state.bindTexture(gl.TEXTURE_2D, t);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      R.state.unbindTexture();
+    }
+    const E = new THREE.Vector3(), Mi = new THREE.Matrix4(), last = [NaN, NaN, NaN];
+    let dist = null;
+    function sort(camera, step) {
+      if (!camera || dead) return false;
+      check(r());
+      group.updateWorldMatrix(true, false);
+      const e = camera.matrixWorld.elements;
+      E.set(e[12], e[13], e[14]).applyMatrix4(Mi.copy(group.matrixWorld).invert());
+      const s = step === undefined ? U.uH.value : step;
+      if (!order && Math.abs(E.x - last[0]) + Math.abs(E.y - last[1]) + Math.abs(E.z - last[2]) < s) return false;
+      last[0] = E.x; last[1] = E.y; last[2] = E.z; order = false;
+      if (!dist) dist = new Float32Array(n);
+      for (let p = 0; p < pages.length; p++) {
+        const P = pages[p], own = P.own, k = P.k;
+        if (k < 2) continue;
+        for (let q = 0; q < k; q++) { const i = own[q], x = pos[12 * i] - E.x, y = pos[12 * i + 1] - E.y, z = pos[12 * i + 2] - E.z; dist[i] = x * x + y * y + z * z; }
+        let lo = k, hi = -1;
+        for (let q = 1; q < k; q++) {
+          const i = own[q], d = dist[i];
+          let j = q - 1;
+          while (j >= 0 && (dist[own[j]] < d || (dist[own[j]] === d && own[j] > i))) { own[j + 1] = own[j]; j--; }
+          if (j + 1 !== q) { own[j + 1] = i; if (j + 1 < lo) lo = j + 1; hi = q; }
+        }
+        if (hi < 0) continue;
+        for (let q = lo; q <= hi; q++) { const i = own[q]; L[i].k = q; for (let c = 0; c < 6; c++) P.idx.array[6 * q + c] = 4 * i + QUAD[c]; }
+        mark(P.idx, 1, 6 * lo, 6 * hi + 6);
+      }
+      return true;
+    }
+    const showMs = o.showMs === undefined ? 4 : o.showMs;
+    const idle = (dt, ms) => { if (ms === undefined) ms = 3; if (ms > 0) prep(ms); return wait.length > 0; };
+    const show = dt => (wait.length ? prep(typeof K !== 'undefined' && K && K.showMs ? K.showMs(dt, showMs) : showMs) : true);
+    const stats = () => {
+      let painted = 0; for (let i = 0; i < cnt; i++) if (L[i].at) painted++;
+      const used = pages.filter(P => P.k > 0 && P.on > 0);
+      return { labels: cnt, painted, waiting: wait.length, pages: pages.length, draws: used.length, bytes: pages.length * PW * PH * 4 * 4 / 3, sent, free: free.length, mips: mipsMade };
+    };
+    function over() {
+      let on = 0; for (let i = 0; i < cnt; i++) if (L[i].at && L[i].a > 0.002) on++;
+      return on > B.labelsBatch ? [`labelsBatch ${on} > ${B.labelsBatch}`] : [];
+    }
+    function dispose() {
+      dead = true;
+      for (const P of pages) { P.g.dispose(); P.mat.dispose(); P.tex.dispose(); }
+      if (group.parent) group.parent.remove(group);
+    }
+    return { group, budget: B, add, text, move, alpha, height: h => { U.uH.value = h; }, near: v => { U.uNear.value = v > 0 ? v : 0; }, prep, idle, show, finish: () => prep(Infinity), sort,
+      pending: () => wait.length, count: () => cnt, stats, over, dispose, objects: () => pages.map(P => P.mesh) };
+  }
+  return { make, DEF, paint };
+})();
 const NETD = (() => {
   const NONE = 0xffffffff;
   const CAPS = new WeakMap();
@@ -5105,7 +5376,7 @@ void main() {
     }
     const NEAR_S = 0.2, SH = o.sharp && typeof o.sharp.get === 'function' && (o.look || 'pictures') === 'pictures' ? o.sharp : null;
     const NN = o.names && typeof LABELD === 'object' ? Math.max(0, (B.names === undefined ? 24 : B.names) | 0) : 0;
-    const SN = SH ? Math.max(1, (SH.n || B.sharp || 64) | 0) : 0, SPX = SH ? Math.max(32, 1 << Math.round(Math.log2(SH.px || B.sharpPx || 256))) : 0, SMIN = SH ? (SH.min || 48) : 0;
+    const SN = SH ? Math.max(1, (SH.n || B.sharp || 32) | 0) : 0, SPX = SH ? Math.max(32, 1 << Math.round(Math.log2(SH.px || B.sharpPx || 256))) : 0, SMIN = SH ? (SH.min || 48) : 0;
     const CK = Math.max(SN, NN) * 2, cand = new Uint32Array(Math.max(1, CK)), cd2 = new Float64Array(Math.max(1, CK)), cpx = new Float32Array(Math.max(1, CK)), crank = new Uint32Array(Math.max(1, CK));
     let nearT = -1, nearOn = !!SH, namesOn = NN > 0, nearCount = 0;
     const camE = new T.Vector3();
@@ -5229,7 +5500,7 @@ void main() {
       const b = P.head.layouts[cur], e = Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) || 1;
       for (let q = 0; q < axList.length && q < axUsed; q++) {
         const a = axList[q], on = axesOn && (a.l === cur || a.l < 0);
-        if (on) { const p = a.p || [b.lo[0], b.lo[1] - 0.06 * e, b.hi[2]]; LB.move(NN + q, p[0], p[1], p[2]); }
+        if (on) { const p = a.p || [b.lo[0], b.hi[1] + 0.06 * e, b.hi[2]]; LB.move(NN + q, p[0], p[1], p[2]); }
         LB.alpha(NN + q, on ? 1 : 0);
       }
     }
@@ -21005,8 +21276,10 @@ const DN_LOOKS = ['pictures', 'discs', 'glow'], DN_LINKS = [0, 2000, 5000, 10000
 const DN_PAL = ['#46d9ff', '#ff6b8b', '#ffd166', '#7ae582', '#b388ff', '#ff9f43', '#4dd0e1', '#f78fb3', '#c5e1a5', '#90caf9', '#ffab91', '#e6ee9c'];
 const DN_ADD = 'A network from a folder of the scene\'s files: a pack made on a laptop (net.bin, its picture pages and pictures), or wwiznet\'s tables (nodes.tsv, edges.tsv) for up to 20,000 nodes with coordinates. Pointing at a node shows its name; a press shows its card, for everyone here.';
 const DN_PW = 512, DN_TW = 512, DN_TH = 256;
-const DN = { list: [], rev: -1, page: null, pageCam: new THREE.Matrix4(), shift: false, armed: new Map(), said: new Map(), own: new Map(), log: [], folders: null, fRev: -1, cam: { matrixWorld: new THREE.Matrix4() }, bad: 0,
-  lookO: { a: 0, hid: false, editing: false, hot: false, selected: false } };
+const DN_XR_P11 = 0.9;
+const DN = { list: [], rev: -1, page: null, pageCam: new THREE.Matrix4(), shift: false, armed: new Map(), said: new Map(), own: new Map(), log: [], folders: null, fRev: -1, cam: { matrixWorld: new THREE.Matrix4(), projectionMatrix: new THREE.Matrix4() }, bad: 0,
+  lookO: { a: 0, hid: false, editing: false, hot: false, selected: false },
+  dev: { pics: store.get('studioDnetPics') !== '0', names: store.get('studioDnetNames') !== '0' } };
 Object.assign(STU, { wr: new Map() });
 const dnRec = id => { const it = STU.items.get(id); return it && it.kind === 'w' ? it : null; };
 let DN_CONV = null;
@@ -21016,6 +21289,8 @@ const dnSite = to => { try { return new URL(to).hostname.replace(/^www\./, ''); 
 const _dnv = new THREE.Vector3(), _dnv2 = new THREE.Vector3(), _dnm = new THREE.Matrix4(), _dno = new THREE.Vector3(1, 1, 1), _dnq = new THREE.Quaternion(), _dnWhite = new THREE.Color(1, 1, 1);
 const _dnRay = new THREE.Raycaster();
 const dnCol = v => (typeof v === 'string' && v.trim() && v.length <= 64 && !/[\u0000-\u001f\u007f]/.test(v) ? v : null);
+const DN_LIST = 32;
+const dnList = v => (Array.isArray(v) ? [...new Set(v.filter(s => dnCol(s)))].slice(0, DN_LIST) : null);
 function normDnet(x, P, has, name, one) {
   const q = has('q') ? quatOf(x.q) : [0, 0, 0, 1], src = typeof x.src === 'string' ? x.src.replace(/\/+$/, '') : '';
   if (!q || (has('w') && !fin(x.w)) || !okFile(src) || src.length > 160) return null;
@@ -21023,6 +21298,10 @@ function normDnet(x, P, has, name, one) {
   if (Number.isInteger(x.links) && x.links >= 0) r.links = Math.min(x.links, DRAW.linksMax);
   for (const k of ['size', 'color', 'label', 'lay']) if (dnCol(x[k])) r[k] = x[k];
   if (x.sync === 'own') r.sync = 'own';
+  for (const k of ['kinds', 'layers']) { const l = dnList(x[k]); if (l) r[k] = l; }
+  const h = dnList(x.hide);
+  if (h && h.length) r.hide = h;
+  if (x.marks === false) r.marks = false;
   return lockOf(x, showsOf(x, r));
 }
 const dnOwn = it => it.rec.sync === 'own';
@@ -21068,7 +21347,7 @@ function dnetLook(id) {
 }
 function dnetRec(it, was, room) {
   it.look.name.userData.set(tagName(it.rec) + ' · data network', it.look.col, 0.075);
-  if (was && was.label !== it.rec.label && it.dn) it.dn.cardK = '';
+  if (was && was.label !== it.rec.label && it.dn) { it.dn.cardK = ''; if (it.dn.net) { it.dn.net.names(false); it.dn.net.names(DN.dev.names); } }
   if (!was || was.sync === it.rec.sync) return;
   if (it.dn) it.dn.selW = undefined;
   const own = it.rec.sync === 'own';
@@ -21169,19 +21448,19 @@ function dnLoad(it) {
   }
   if (D.state === 'read') {
     const t0 = performance.now();
-    try { D.P = NETK.load(D.buf); D.state = 'make'; } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); }
+    try { D.P = NETK.load(D.buf); D.H = dnHints(D.P); D.state = 'make'; } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); }
     D.ms.read = Math.round(performance.now() - t0);
     D.buf = null;
     dirty();
     return;
   }
   if (D.state === 'make') { const t0 = performance.now(); dnMake(it); D.ms.make = Math.round(performance.now() - t0); dirty(); return; }
+  if (D.state === 'marks') { const t0 = performance.now(); D.marksN = D.net.axes(dnMarks(it)); D.ms.marks = Math.round(performance.now() - t0); D.state = 'ready'; dirty(); return; }
   if (D.state === 'ready') {
     if (D.rec === r) return;
     D.rec = r;
     if (dnMkNot(r, D.mk)) { dnUnmake(it); D.state = 'make'; D.rec = null; return; }
-    const l = dnLay(D.P, r);
-    if (l !== D.lay) { D.lay = l; D.net.layout(l, performance.now() / 1000, 1.5); dnFit(it); }
+    dnApply(it, true);
     const k = r.links === undefined ? DRAW.links : r.links;
     if (k !== D.links) { D.links = k; D.net.links(k); }
   }
@@ -21189,18 +21468,127 @@ function dnLoad(it) {
 const dnMk = r => ({ look: r.look, size: r.size || '', color: r.color || '' });
 const dnMkNot = (r, m) => !m || r.look !== m.look || (r.size || '') !== m.size || (r.color || '') !== m.color;
 const dnLay = (P, r) => Math.max(0, r.lay ? P.layouts.indexOf(r.lay) : 0);
+const DN_LABEL_H = 0.02, DN_LABEL_NEAR = 0.6;
+function dnHints(P) {
+  const S = P.head.show && typeof P.head.show === 'object' && !Array.isArray(P.head.show) ? P.head.show : {}, K = P.kinds || [], L = P.layouts;
+  const obj = v => !!v && typeof v === 'object' && !Array.isArray(v), of = (v, among) => (dnList(v) || []).filter(x => among.includes(x));
+  const text = c => (dnCol(c) && P.head.fields.includes(c) ? c : null), num = c => (dnCol(c) && P.head.cols.some(y => y.name === c && y.a) ? c : null);
+  const H = { kindsOff: of(S.edgeKindsOff, K), layKinds: {}, kindCols: K.map(() => null), hubCol: text(S.nodeKindAttribute), hubs: [], without: {}, layerCol: null, layers: [], layersOff: [], layerLabels: {}, layLabels: {}, time: null, legend: num(S.colorLegend) };
+  if (obj(S.layoutEdgeKinds)) for (const l of L) if (S.layoutEdgeKinds[l] !== undefined) H.layKinds[l] = of(S.layoutEdgeKinds[l], K);
+  if (obj(S.edgeKindColors)) K.forEach((k, q) => { const c = S.edgeKindColors[k]; if (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)) H.kindCols[q] = c; });
+  if (H.hubCol) H.hubs = of(S.hubKinds, P.codes(H.hubCol).names);
+  if (obj(S.layoutWithoutHubs)) for (const l of L) { const w = S.layoutWithoutHubs[l]; if (obj(w) && L.includes(w.layout) && w.layout !== l) { const wo = of(w.without, H.hubs); if (wo.length) H.without[l] = { layout: w.layout, without: wo }; } }
+  const lc = text(S.nodeLayerAttribute), ln = lc ? P.codes(lc).names : [];
+  if (lc && ln.length <= 16 && ln.every(x => dnCol(x))) {
+    H.layerCol = lc; H.layers = ln.slice(); H.layersOff = of(S.layersOff, ln);
+    if (obj(S.layerLabels)) for (const x of ln) if (dnCol(S.layerLabels[x])) H.layerLabels[x] = S.layerLabels[x];
+  }
+  if (obj(S.layoutLabels)) for (const l of L) if (dnCol(S.layoutLabels[l])) H.layLabels[l] = S.layoutLabels[l];
+  const T = S.timeAxes;
+  if (obj(T) && L.includes(T.layout)) { const x = num(T.x), z = text(T.z); if (x || z) H.time = { l: L.indexOf(T.layout), x, z }; }
+  return H;
+}
+function dnShow(D, r) {
+  const P = D.P, H = D.H, K = P.kinds || [], base = dnLay(P, r), ln = P.layouts[base];
+  const hidden = new Set((r.hide || []).filter(x => H.hubs.includes(x))), lon = new Set(r.layers ? r.layers.filter(x => H.layers.includes(x)) : H.layers.filter(x => !H.layersOff.includes(x)));
+  const wo = H.without[ln], lay = wo && wo.without.every(x => hidden.has(x)) ? P.layouts.indexOf(wo.layout) : base;
+  const dflt = K.map(k => !H.kindsOff.includes(k)), lk = H.layKinds[ln];
+  const on = r.kinds ? K.map(k => r.kinds.includes(k)) : lk ? K.map(k => lk.includes(k)) : dflt;
+  const sel = r.kinds ? on : lk ? K.map((k, q) => dflt[q] || on[q]) : dflt;
+  const layHid = H.layers.some(x => !lon.has(x)), hk = [...hidden].sort().join('|') + '/' + (layHid ? H.layers.filter(x => lon.has(x)).join('|') : '*');
+  let hide = null;
+  if (hidden.size || layHid) {
+    if (D.hideK === hk && D.hide) hide = D.hide;
+    else {
+      hide = new Uint8Array(P.n);
+      if (hidden.size) { const C = P.codes(H.hubCol), off = C.names.map(x => hidden.has(x)); for (let i = 0; i < P.n; i++) if (off[C.of[i]]) hide[i] = 1; }
+      if (layHid) { const C = P.codes(H.layerCol), off = C.names.map(x => !lon.has(x)); for (let i = 0; i < P.n; i++) if (off[C.of[i]]) hide[i] = 1; }
+      D.hide = hide; D.hideK = hk;
+    }
+  }
+  return { lay, base, on, sel, lon, hidden, hide, hk };
+}
+function dnApply(it, glide) {
+  const D = it.dn, r = it.rec, S = D.show = dnShow(D, r), net = D.net;
+  const fk = S.on.map(Number).join('') + '/' + S.sel.map(Number).join('') + '/' + S.hk;
+  if (fk !== D.fk) { D.fk = fk; net.filter({ on: S.on.length ? S.on : null, sel: S.sel.length ? S.sel : null, hide: S.hide }); }
+  if (S.lay !== D.lay) { D.lay = S.lay; net.layout(S.lay, performance.now() / 1000, glide ? 1.5 : 0); dnFit(it); }
+  if (r.w !== D.lw) { D.lw = r.w; net.labelSize(DN_LABEL_H / r.w, DN_LABEL_NEAR / r.w); }
+  const mk = r.marks !== false;
+  if (mk !== D.marksOn) { D.marksOn = mk; net.axesOn(mk); }
+}
+function dnMarks(it) {
+  const D = it.dn, P = D.P, H = D.H, out = [], n = P.n, med = a => { a.sort((p, q) => p - q); return a[a.length >> 1]; };
+  const numOf = c => P[P.head.cols.find(y => y.name === c).a];
+  const T = H.time;
+  if (T) {
+    const l = T.l, pos = P.layout(l), b = P.head.layouts[l], ext = Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) || 1, y0 = b.lo[1] - 0.04 * ext;
+    if (T.x) {
+      const v = numOf(T.x), by = new Map();
+      for (let i = 0; i < n; i++) { const y = v[i]; if (Number.isFinite(y) && Math.abs(y) < 1e6) { const k = Math.round(y); let a = by.get(k); if (!a) by.set(k, (a = [])); a.push(pos[3 * i]); } }
+      const ys = [...by.keys()].filter(y => by.get(y).length >= 3).sort((a, c) => a - c), gap = ext / 25;
+      let last = -Infinity;
+      for (const y of ys) {
+        if (!(y % 5 === 0 || y === ys[0] || y === ys[ys.length - 1])) continue;
+        const x = med(by.get(y));
+        if (x - last < gap) continue;
+        last = x; out.push({ pic: [String(y), '', ''], l, p: [x, y0, b.hi[2]] });
+      }
+    }
+    if (T.z) {
+      const C = P.codes(T.z), cnt = new Uint32Array(C.names.length), band = ext / 60, taken = [];
+      for (let i = 0; i < n; i++) cnt[C.of[i]]++;
+      const top = [...cnt.keys()].filter(c => C.names[c].trim() && cnt[c] >= 5).sort((a, c) => cnt[c] - cnt[a]).slice(0, 24);
+      for (const c of top) {
+        const a = []; for (let i = 0; i < n; i++) if (C.of[i] === c) a.push(pos[3 * i + 2]);
+        const zm = med(a);
+        let all = 0, mine = 0; for (let i = 0; i < n; i++) if (Math.abs(pos[3 * i + 2] - zm) <= band) { all++; if (C.of[i] === c) mine++; }
+        if (mine < all * 0.4 || taken.some(z => Math.abs(z - zm) < band * 2)) continue;
+        taken.push(zm); out.push({ pic: [words(C.names[c], 30), '', ''], l, p: [b.lo[0] - 0.03 * ext, y0, zm] });
+      }
+    }
+  }
+  const lg = H.legend, rc = it.rec.color;
+  if (lg && (!rc || rc === lg)) {
+    const v = numOf(lg), col = D.Q.col, fin = [];
+    for (let i = 0; i < n; i++) if (Number.isFinite(v[i])) fin.push(v[i]);
+    if (fin.length) {
+      fin.sort((a, c) => a - c);
+      const lo = fin[Math.floor(fin.length * 0.01)], hi = fin[Math.floor(fin.length * 0.99)], span = hi - lo || 1;
+      const st = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000].find(x => span / x <= 8) || Math.pow(10, Math.ceil(Math.log10(span / 8)));
+      const k0 = Math.floor(lo / st), k1 = Math.floor(hi / st), m = Math.min(8, k1 - k0 + 1), sum = new Float64Array(4 * m);
+      for (let i = 0; i < n; i++) { const x = v[i]; if (!Number.isFinite(x)) continue; const k = Math.max(0, Math.min(m - 1, Math.floor(x / st) - k0)); for (let a = 0; a < 3; a++) sum[4 * k + a] += col[4 * i + a]; sum[4 * k + 3]++; }
+      const W = 76, cv = dnCanvas(100 + m * W, 64), g = cv.getContext('2d');
+      g.fillStyle = 'rgba(3,8,16,0.82)'; g.fillRect(0, 0, cv.width, 64);
+      g.font = `700 22px B612, ${CVS_FONT}`; g.fillStyle = '#c9d6e8'; g.textBaseline = 'middle'; g.fillText(words(lg.replace(/_[nca]$|_norm$/, ''), 8), 10, 32);
+      g.font = `400 20px B612, ${CVS_FONT}`;
+      for (let k = 0; k < m; k++) {
+        const c = sum[4 * k + 3] ? [0, 1, 2].map(a => Math.round(sum[4 * k + a] / sum[4 * k + 3])) : [40, 48, 60];
+        g.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; g.fillRect(100 + k * W, 36, W - 4, 22);
+        g.fillStyle = '#c9d6e8'; g.fillText(dnNum((k0 + k) * st), 100 + k * W, 18);
+      }
+      out.push({ pic: cv, l: -1, p: null });
+    }
+  }
+  return out;
+}
 function dnMake(it) {
   const D = it.dn, r = it.rec, P = D.P, F = r.src, pics = P.head.pics;
   const maxT = GL.renderer && GL.renderer.capabilities ? GL.renderer.capabilities.maxTextureSize : 4096;
   D.big = !!(pics && Math.max(pics.w, pics.h) > maxT);
-  const Q = dnView(P, r);
+  const Q = D.Q = dnView(P, r), H = D.H || (D.H = dnHints(P)), S = dnShow(D, r);
+  D.kc = (P.kinds || []).map((k, q) => H.kindCols[q] || DN_PAL[q % DN_PAL.length]);
   try {
-    D.net = NETD.make(Q, { renderer: GL.renderer, look: r.look, size: 1, layout: dnLay(P, r), links: r.links === undefined ? DRAW.links : r.links, name: 'dnet ' + it.id, basis: 'basis/',
-      pages: pics && !D.big ? i => dnGet(F + '/pages/page-' + dnPad(i) + '.bin').then(x => x.arrayBuffer()) : null });
+    D.net = NETD.make(Q, { renderer: GL.renderer, look: r.look, size: 1, layout: S.lay, links: r.links === undefined ? DRAW.links : r.links, name: 'dnet ' + it.id, basis: 'basis/',
+      pages: pics && !D.big ? i => dnGet(F + '/pages/page-' + dnPad(i) + '.bin').then(x => x.arrayBuffer()) : null, kindColors: D.kc,
+      sharp: P.big && !D.big ? { get: i => dnBigBlob(it, i) } : null, names: i => dnName(it, i), labels: { h: DN_LABEL_H / r.w, near: DN_LABEL_NEAR / r.w } });
   } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); return; }
   D.mk = dnMk(r); D.lay = D.net.layoutNow(); D.links = r.links === undefined ? DRAW.links : r.links; D.selW = undefined; D.hov = -1; D.tipI = -1; D.rec = r; D.cardK = '';
+  D.fk = ''; D.marksOn = true; D.lw = r.w; D.marksN = 0;
+  dnApply(it, false);
+  D.net.sharp(DN.dev.pics); D.net.names(DN.dev.names);
   it.look.mid.add(D.net.group);
-  D.state = 'ready';
+  D.state = 'marks';
   dnFit(it);
   wkTouch(it.holder);
 }
@@ -21278,9 +21666,23 @@ function dnPicFor(it, i) {
     }).catch(() => done('failed'));
     return e;
   }
-  const path = it.rec.src + '/big/big-' + dnPad(B.b) + '.bin';
-  if (!STU.fileMap.has(path)) { e.state = 'none'; return e; }
-  dnGet(path, { headers: { Range: `bytes=${B.off}-${B.off + B.len - 1}` } }).then(async x => {
+  if (!STU.fileMap.has(dnBigPath(it, B))) { e.state = 'none'; return e; }
+  dnBigBlob(it, i).then(b => {
+    if (!still()) return;
+    if (!b) throw new Error('none');
+    e.url = URL.createObjectURL(b);
+    const im = new Image();
+    im.onload = () => { if (still()) { e.img = im; done('ready'); } };
+    im.onerror = () => done('failed');
+    im.src = e.url;
+  }).catch(() => done('failed'));
+  return e;
+}
+const dnBigPath = (it, B) => it.rec.src + '/big/big-' + dnPad(B.b) + '.bin';
+function dnBigBlob(it, i) {
+  const D = it.dn, P = D && D.P, B = P && P.bigOf ? P.bigOf(i) : null, path = B ? dnBigPath(it, B) : '';
+  if (!B || !STU.fileMap.has(path)) return Promise.resolve(null);
+  return dnGet(path, { headers: { Range: `bytes=${B.off}-${B.off + B.len - 1}` } }).then(async x => {
     if (!x.ok) throw new Error('HTTP ' + x.status);
     if (x.status === 206) {
       const cr = /^bytes (\d+)-(\d+)\//.exec(x.headers.get('Content-Range') || '');
@@ -21296,15 +21698,9 @@ function dnPicFor(it, i) {
     if (got < B.off + B.len) throw new Error('cut short');
     return new Blob([all.subarray(B.off, B.off + B.len)]);
   }).then(b => {
-    if (!still()) return;
     if (b.size !== B.len) throw new Error('not its picture');
-    e.url = URL.createObjectURL(new Blob([b], { type: B.type }));
-    const im = new Image();
-    im.onload = () => { if (still()) { e.img = im; done('ready'); } };
-    im.onerror = () => done('failed');
-    im.src = e.url;
-  }).catch(() => done('failed'));
-  return e;
+    return new Blob([b], { type: B.type });
+  });
 }
 function dnCardDraw(it, i, now, changed) {
   const L = it.look, D = it.dn, P = D.P, x = L.pcv.getContext('2d'), t = L.tcv.getContext('2d');
@@ -21351,8 +21747,8 @@ function dnetsStep(editing, now) {
   if (!DN.list.length) return;
   if (DN.armed.size) for (const [id, t] of DN.armed) if (now > t) { DN.armed.delete(id); const it = dnRec(id); if (it && it.dn) it.dn.cardK = ''; }
   if (DN.said.size) for (const [id, s] of DN.said) if (now > s.until) { DN.said.delete(id); const it = dnRec(id); if (it && it.dn) it.dn.cardK = ''; }
-  if (XR.on && GL.renderer.xr.isPresenting) DN.cam.matrixWorld.makeTranslation(XR.head.x, XR.head.y, XR.head.z);
-  else { GL.camera.updateMatrixWorld(); DN.cam.matrixWorld.copy(GL.camera.matrixWorld); }
+  if (XR.on && GL.renderer.xr.isPresenting) { DN.cam.matrixWorld.makeTranslation(XR.head.x, XR.head.y, XR.head.z); DN.cam.projectionMatrix.elements[5] = DN_XR_P11; }
+  else { GL.camera.updateMatrixWorld(); DN.cam.matrixWorld.copy(GL.camera.matrixWorld); DN.cam.projectionMatrix.copy(GL.camera.projectionMatrix); }
   if (DN.page && (editing || dnMoved(DN.cam.matrixWorld, DN.pageCam))) DN.page = null;
   const O = DN.lookO;
   const secs = now / 1000;
@@ -21494,7 +21890,13 @@ function dnOpen(it, i) {
 }
 function dnSay(it, text, now) { DN.said.set(it.id, { text, until: now + DN_SAY }); if (it.dn) it.dn.cardK = ''; }
 function dnNote(it, i, what) { DN.log.push({ id: it.id, i, what, at: Math.round(performance.now()) }); if (DN.log.length > 20) DN.log.shift(); }
-const DN_ACT = { dnClear: id => { const it = dnRec(id || STU.sel); if (it && it.dn && it.dn.P) wrSet(it, []); } };
+const DN_ACT = { dnClear: id => { const it = dnRec(id || STU.sel); if (it && it.dn && it.dn.P) wrSet(it, []); },
+  dnNearPics: () => dnDev('pics', !DN.dev.pics), dnNearNames: () => dnDev('names', !DN.dev.names) };
+function dnDev(k, on) {
+  DN.dev[k] = !!on;
+  store.set(k === 'pics' ? 'studioDnetPics' : 'studioDnetNames', on ? null : '0');
+  for (const it of DN.list) { const net = it.dn && it.dn.net; if (net) { if (k === 'pics') net.sharp(on); else net.names(on); } }
+}
 function addDnet(src) {
   if (!canAdd('w') || !dnFolders().some(f => f.path === src)) return '';
   const at = frontAt(), id = newId(), c = _dnv;
@@ -21514,7 +21916,7 @@ function dnAddBlocks(B, full) {
 }
 const dnSet = (it, patch) => { if (it.kind === 'w') setRec(it.id, patch); };
 Object.assign(ITEM_ACT, {
-  dnSrc: (it, v) => { if (dnFolders().some(f => f.path === v)) dnSet(it, { src: v, size: undefined, color: undefined, label: undefined, lay: undefined }); },
+  dnSrc: (it, v) => { if (dnFolders().some(f => f.path === v)) dnSet(it, { src: v, size: undefined, color: undefined, label: undefined, lay: undefined, kinds: undefined, hide: undefined, layers: undefined, marks: undefined }); },
   dnLook: (it, v) => { if (DN_LOOKS.includes(v)) dnSet(it, { look: v }); },
   dnLay: (it, v) => { const P = it.dn && it.dn.P; if (P && P.layouts.includes(v)) dnSet(it, { lay: P.layouts.indexOf(v) ? v : undefined }); },
   dnLinks: (it, d) => { const k = it.rec.links === undefined ? DRAW.links : it.rec.links, j = DN_LINKS.findIndex(x => x >= k), n = DN_LINKS[clamp((j < 0 ? DN_LINKS.length - 1 : j) + (+d || 0), 0, DN_LINKS.length - 1)]; dnSet(it, { links: n === DRAW.links ? undefined : n }); },
@@ -21524,14 +21926,26 @@ Object.assign(ITEM_ACT, {
   dnSync: (it, v) => { const own = v === 'own'; if (own !== dnOwn(it)) dnSet(it, { sync: own ? 'own' : undefined }); },
   dnWidth: (it, v) => { if ([0.5, 2].includes(+v)) dnSet(it, { w: r2(clamp(it.rec.w * +v, 0.2, DN_WMAX)) }); },
   dnWidthD: (it, d) => dnSet(it, { w: r2(clamp(it.rec.w + (+d || 0), 0.2, DN_WMAX)) }),
+  dnKind: (it, v) => { const D = it.dn, K = D && D.P && D.P.kinds, S = D && D.show; if (K && S && K.includes(v)) dnSet(it, { kinds: K.filter((k, q) => (k === v ? !S.on[q] : S.on[q])) }); },
+  dnKinds: it => dnSet(it, { kinds: undefined }),
+  dnHub: (it, v) => { const H = it.dn && it.dn.H; if (!H || !H.hubs.includes(v)) return; const h = new Set((it.rec.hide || []).filter(x => H.hubs.includes(x))); if (h.has(v)) h.delete(v); else h.add(v); dnSet(it, { hide: h.size ? H.hubs.filter(x => h.has(x)) : undefined }); },
+  dnHubs: (it, v) => { const H = it.dn && it.dn.H; if (H && H.hubs.length) dnSet(it, { hide: v === 'off' ? H.hubs.slice() : undefined }); },
+  dnLayer: (it, v) => {
+    const D = it.dn, H = D && D.H, S = D && D.show;
+    if (!H || !S || !H.layers.includes(v)) return;
+    const on = H.layers.filter(x => (x === v ? !S.lon.has(x) : S.lon.has(x))), dflt = H.layers.filter(x => !H.layersOff.includes(x));
+    dnSet(it, { layers: on.join('\n') === dflt.join('\n') ? undefined : on });
+  },
+  dnMarks: (it, v) => dnSet(it, { marks: v === 'off' ? false : undefined }),
 });
 MOVE_ACTS.push('dnWidth', 'dnWidthD');
-const DN_STATE = { wait: 'waiting for the scene\'s files', fetch: 'reading its files', tables: 'reading its tables', verify: 'checking its pack', read: 'reading its pack', make: 'drawing it', ready: 'shown', none: 'no network in its folder', convert: 'to convert on a laptop', failed: 'could not be read' };
+const DN_STATE = { wait: 'waiting for the scene\'s files', fetch: 'reading its files', tables: 'reading its tables', verify: 'checking its pack', read: 'reading its pack', make: 'drawing it', marks: 'labelling its map', ready: 'shown', none: 'no network in its folder', convert: 'to convert on a laptop', failed: 'could not be read' };
 function dnetBlocks(it, B, dis, mv) {
   const r = it.rec, D = it.dn, P = D && D.P, net = D && D.net, st = net ? net.stats() : null;
   B.push({ h: r.name, sub: 'Data network' + hiddenSub(it, it.shown) },
     { kv: [['Data', r.src], ['State', D ? DN_STATE[D.state] || D.state : 'waiting'], ['Nodes', P ? P.n.toLocaleString('en-GB') : '-'], ['Links', P ? P.m.toLocaleString('en-GB') + (st ? ` (${st.links.toLocaleString('en-GB')} drawn)` : '') : '-'],
-      ['Look', st ? (st.mode === 'pictures' ? `pictures, ${st.loaded} of ${st.pages} pages` : st.mode) : r.look], ['Selection', dnOwn(it) ? 'each person their own' : 'everyone here, the same']] });
+      ['Look', st ? (st.mode === 'pictures' ? `pictures, ${st.loaded} of ${st.pages} pages` : st.mode) : r.look], ['Selection', dnOwn(it) ? 'each person their own' : 'everyone here, the same']]
+      .concat(st && st.hidden ? [['Shown', `${(P.n - st.hidden).toLocaleString('en-GB')} of the nodes (hubs or layers hidden)`]] : []) });
   if (D && D.why && D.state !== 'ready') B.push({ p: D.why, c: 'amber' });
   if (D && D.big) B.push({ p: 'Its picture pages are larger than this device\'s graphics take: drawn as discs.', c: 'amber' });
   if (st && st.why) B.push({ p: `Some picture pages were not read (${st.failed} of ${st.pages}): ${st.why}`, c: 'amber' });
@@ -21544,11 +21958,31 @@ function dnetBlocks(it, B, dis, mv) {
   if (W && W.fp !== P.fp) B.push({ p: 'Its selection was made in another version of its data: the network changed.', c: 'amber' });
   else if (W && W.n.length) B.push({ p: 'Selected: ' + W.n.filter(i => i < P.n).map(i => dnName(it, i)).join(', '), c: 'muted' }, { row: [{ id: 'dn:clear', label: 'Clear the selection', act: 'dnClear', v: it.id }] });
   B.push({ p: 'With editing off, anyone pointing at a node sees its name; a press shows its card (its picture, its values, its link), for everyone here or each person on their own. Shift-click adds nodes (12 at most).', c: 'faint' });
+  if (net) {
+    const pics = !!(P.big && !D.big && r.look === 'pictures');
+    B.push({ label: 'Near you, on this device', row: (pics ? [{ id: 'dn:near:pics', label: 'Sharp pictures', act: 'dnNearPics', on: DN.dev.pics }] : []).concat([{ id: 'dn:near:names', label: 'Names', act: 'dnNearNames', on: DN.dev.names }]) });
+    if (st.sharp.on && st.sharp.n) B.push({ p: `Sharp pictures: ${st.sharp.shown} shown of at most ${st.sharp.n}` + (st.sharp.failed ? `, ${st.sharp.failed} could not be read` : '') + '.', c: 'faint' });
+  }
   if (dis) return;
   const fs = dnFolders();
   if (fs.length > 1) B.push({ label: 'Data folder', list: fs.map(f => ({ id: 'dn:src:' + f.path, label: f.path, sub: (f.pack ? 'a pack' : 'tables') + ' · ' + mb(f.bytes), act: 'i:dnSrc', v: f.path, on: f.path === r.src, dis })) });
   B.push({ label: 'Look', row: [['pictures', 'Pictures'], ['discs', 'Discs'], ['glow', 'Glow']].map(([k, n]) => ({ id: 'dn:look:' + k, label: n, act: 'i:dnLook', v: k, on: r.look === k, dis })) });
-  if (P && P.layouts.length > 1) B.push({ label: 'Layout', row: P.layouts.map((n, k) => ({ id: 'dn:lay:' + k, label: n, act: 'i:dnLay', v: n, on: dnLay(P, r) === k, dis })) });
+  const H = D && D.H, S = D && D.show;
+  if (P && P.layouts.length > 1) {
+    B.push({ label: 'Layout', row: P.layouts.map((n, k) => ({ id: 'dn:lay:' + k, label: (H && H.layLabels[n]) || n, act: 'i:dnLay', v: n, on: dnLay(P, r) === k, dis })) });
+    if (S && S.lay !== S.base) B.push({ p: `Its hubs hidden: drawn as ${(H.layLabels[P.layouts[S.lay]]) || P.layouts[S.lay]}, the layout made without them.`, c: 'faint' });
+  }
+  if (P && P.kinds && S) {
+    const lk = H.layKinds[P.layouts[S.base]];
+    B.push({ label: 'Links of each kind', row: P.kinds.map((k, q) => ({ id: 'dn:k:' + q, label: k, act: 'i:dnKind', v: k, on: !!S.on[q], sw: D.kc[q], dis })).concat([{ id: 'dn:k:reset', label: 'As the data says', act: 'i:dnKinds', on: !r.kinds, dis }]) });
+    if (!r.kinds && lk) B.push({ p: `This layout draws ${lk.length ? lk.join(', ') : 'no'} links by itself; a selection shows its node's other links too.`, c: 'faint' });
+  }
+  if (H && H.hubs.length) {
+    const hid = S ? S.hidden : new Set();
+    B.push({ label: 'Hubs', row: H.hubs.map(h => ({ id: 'dn:h:' + h, label: h, act: 'i:dnHub', v: h, on: !hid.has(h), dis })).concat([{ id: 'dn:h:all', label: 'All on', act: 'i:dnHubs', v: 'on', on: !hid.size, dis }, { id: 'dn:h:none', label: 'All off', act: 'i:dnHubs', v: 'off', on: hid.size === H.hubs.length, dis }]) });
+  }
+  if (H && H.layers.length > 1 && S) B.push({ label: 'Layers', row: H.layers.map(x => ({ id: 'dn:ly:' + x, label: H.layerLabels[x] || x, act: 'i:dnLayer', v: x, on: S.lon.has(x), dis })) });
+  if (D && D.marksN) B.push({ label: 'Labels on the map', row: [{ id: 'dn:mk:on', label: 'Shown', act: 'i:dnMarks', v: 'on', on: r.marks !== false, dis }, { id: 'dn:mk:off', label: 'Hidden', act: 'i:dnMarks', v: 'off', on: r.marks === false, dis }] });
   const k = r.links === undefined ? DRAW.links : r.links;
   B.push({ label: `Links drawn: at most ${k.toLocaleString('en-GB')}, the strongest`, row: [{ id: 'dn:lk:-', label: 'Fewer', act: 'i:dnLinks', v: -1, dis: dis || k <= 0 }, { id: 'dn:lk:+', label: 'More', act: 'i:dnLinks', v: 1, dis: dis || k >= DRAW.linksMax }] });
   if (P) {
@@ -21571,7 +22005,8 @@ function dnPaneSig() {
   const it = STU.items.get(STU.sel);
   if (!it || it.kind !== 'w') return DN.folders ? DN.folders.length : '';
   const D = it.dn, st = D && D.net ? D.net.stats() : null, W = wrOf(it);
-  return [D ? D.state : '', D ? D.why : '', D ? !!D.desc : '', st ? st.loaded + '/' + st.failed : '', W ? W.fp + W.n.join(',') : '', dnFolders().length, Math.round(dnPagesMB())].join();
+  return [D ? D.state : '', D ? D.why : '', D ? !!D.desc : '', st ? st.loaded + '/' + st.failed : '', W ? W.fp + W.n.join(',') : '', dnFolders().length, Math.round(dnPagesMB()),
+    DN.dev.pics, DN.dev.names, st ? st.sharp.shown + '/' + st.sharp.failed : '', D ? D.fk + '|' + (D.marksN || 0) : ''].join();
 }
 function dnetsDispose() {
   if (DN_CONV) DN_CONV.stop();
@@ -21586,7 +22021,27 @@ function dnetState(id) {
   return { rec: it.rec, state: D.state || '', why: D.why || '', fp: D.P ? D.P.fp : '', n: D.P ? D.P.n : 0, m: D.P ? D.P.m : 0, layouts: D.P ? D.P.layouts : [], layout: net ? net.layoutNow() : -1,
     stats: net ? net.stats() : null, over: net ? net.over() : [], sel: W ? { fp: W.fp, n: W.n.slice(), at: W.at } : null, room: STU.wr.has(id), own: DN.own.has(id), hov: D.hov === undefined ? -1 : D.hov,
     card: L.card.visible, cardDraws: D.draws || 0, picture: it.dnPic ? it.dnPic.state : '', tip: L.tip.visible ? L.tip.userData.text : '', box: L.box.slice(), visible: it.holder.visible, usable: dnUsable(it),
-    desc: D.desc || '', log: DN.log.slice(), armed: (DN.armed.get(id) || 0) > performance.now(), stages: Object.assign({}, D.ms || {}), pagesMB: Math.round(dnPagesMB() * 10) / 10, page: DN.page && DN.page.id === id ? DN.page.i : -1 };
+    desc: D.desc || '', log: DN.log.slice(), armed: (DN.armed.get(id) || 0) > performance.now(), stages: Object.assign({}, D.ms || {}), pagesMB: Math.round(dnPagesMB() * 10) / 10, page: DN.page && DN.page.id === id ? DN.page.i : -1,
+    kinds: D.P && D.P.kinds ? D.P.kinds.slice() : null, show: D.show ? { lay: D.show.lay, base: D.show.base, on: D.show.on.map(Number), sel: D.show.sel.map(Number), hidden: [...D.show.hidden], layers: [...D.show.lon], hiddenNodes: net ? net.stats().hidden : 0 } : null,
+    hints: D.H ? { kindsOff: D.H.kindsOff, layKinds: D.H.layKinds, hubs: D.H.hubs, without: D.H.without, layers: D.H.layers, layersOff: D.H.layersOff, layLabels: D.H.layLabels, time: D.H.time, legend: D.H.legend } : null,
+    marks: D.marksN || 0, dev: Object.assign({}, DN.dev) };
+}
+function dnBench(op, k, id) {
+  const it = id ? dnRec(id) : DN.list[0], D = it && it.dn;
+  if (!it || !D || !D.P || !D.H) return null;
+  const P = D.P, K = P.kinds || [], H = D.H, set = patch => change(() => dnSet(it, patch));
+  k = k | 0;
+  if (op === 'kind') set({ kinds: k < 0 || k >= K.length ? undefined : [K[k]] });
+  else if (op === 'kinds') set({ kinds: K.slice() });
+  else if (op === 'hubs') set({ hide: k ? undefined : H.hubs.length ? H.hubs.slice() : undefined });
+  else if (op === 'layers') set({ layers: k ? H.layers.slice() : undefined });
+  else if (op === 'lay') set({ lay: k > 0 && k < P.layouts.length ? P.layouts[k] : undefined });
+  else if (op === 'marks') set({ marks: k ? undefined : false });
+  else if (op === 'pics') dnDev('pics', !!k);
+  else if (op === 'names') dnDev('names', !!k);
+  else if (op === 'reset') { set({ kinds: undefined, hide: undefined, layers: undefined, marks: undefined, lay: undefined }); dnDev('pics', true); dnDev('names', true); }
+  else return null;
+  return dnetState(it.id);
 }
 function dnetNodeOnPage(id, i) {
   const it = dnRec(id);
@@ -28737,7 +29192,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'c699a64b5d9a0b8b';
+const STUDIO_BUILD = '96cd4d8576523c88';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
@@ -28875,6 +29330,7 @@ const STUDIO = {
   link: id => linkState(id),
   dnet: id => dnetState(id),
   dnetNode: (id, i) => dnetNodeOnPage(id, i),
+  dnetBench: (op, k, id) => dnBench(op, k, id),
   dnetRoom: () => Object.fromEntries([...STU.wr].map(([k, v]) => ['wr.' + k, v])),
   colour: () => ({ open: CPK.open, hsv: [CPK.h, CPK.s, CPK.v], hex: cpkNow(), from: CPK.from, drag: CPK.drag, pend: CPK.pend, live: CPK.live, previews: CPK.previews, commits: CPK.commits, patches: CPK.patches, recents: cpkRecents() }),
   colourTest: { hex2hsv, hsv2hex, xrPoint: cpkTestPoint },

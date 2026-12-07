@@ -442,6 +442,7 @@ const STUDIO = {
   link: id => linkState(id),   // (a link card's record, look and asking: e6zp_link.js)
   dnet: id => dnetState(id),   // (a data network's record, data, drawing, selection and card: e6zp_dnet.js)
   dnetNode: (id, i) => dnetNodeOnPage(id, i),   // (where a node is drawn on the page: a test points there)
+  dnetBench: (op, k, id) => dnBench(op, k, id),   // (step 17: a data network's fixed steps for the bench and the tests: e6zp_dnet.js)
   dnetRoom: () => Object.fromEntries([...STU.wr].map(([k, v]) => ['wr.' + k, v])),   // (the selections this device holds for the room)
   colour: () => ({ open: CPK.open, hsv: [CPK.h, CPK.s, CPK.v], hex: cpkNow(), from: CPK.from, drag: CPK.drag, pend: CPK.pend, live: CPK.live, previews: CPK.previews, commits: CPK.commits, patches: CPK.patches, recents: cpkRecents() }),   // (the shared colour picker: e7h_colour.js)
   colourTest: { hex2hsv, hsv2hex, xrPoint: cpkTestPoint },

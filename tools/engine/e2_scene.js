@@ -1656,8 +1656,10 @@ void main() {
 // the hover mark, the sharp pictures near the eye and two pages of labels (drawlab on a Quest 3 held 100 meshes of a draw
 // each, 108 draws an eye; about 50 us of script a draw, both eyes: tools/packages/DRAWING.md). Step 17 (guesses until the
 // bench measures them, DRAWING.md): sharp, the sharp pictures kept on the chip near the eye at once (sharpPx a side, their
-// atlas 2,048 x 2,048 for 64 of 256 px, about 22 MB with its levels); names, the nodes near the eye named at once.
-const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 23, sharp: 64, sharpPx: 256, names: 24 };
+// atlas 2,048 x 1,024 for 32 of 256 px, about 11 MB with its levels; 32, not 64: they draw over their thumbnails, and the
+// meme set's near view already kept the Quest 3's GPU 96 to 97 % busy without them, bench job 20261207-125528-muzo);
+// names, the nodes near the eye named at once.
+const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, sel: 4000, draws: 23, sharp: 32, sharpPx: 256, names: 24 };
 //#part NETD
 // ========================================================= NETWORK LOOK ==
 // A network pack (NETK.load) drawn (tools/nets/SPEC.md, "NETD"): its nodes as pictures (opaque squares written to depth,
@@ -2069,7 +2071,7 @@ void main() {
     // their names (at most NN). Per device: nothing here is in a room
     const NEAR_S = 0.2, SH = o.sharp && typeof o.sharp.get === 'function' && (o.look || 'pictures') === 'pictures' ? o.sharp : null;
     const NN = o.names && typeof LABELD === 'object' ? Math.max(0, (B.names === undefined ? 24 : B.names) | 0) : 0;
-    const SN = SH ? Math.max(1, (SH.n || B.sharp || 64) | 0) : 0, SPX = SH ? Math.max(32, 1 << Math.round(Math.log2(SH.px || B.sharpPx || 256))) : 0, SMIN = SH ? (SH.min || 48) : 0;
+    const SN = SH ? Math.max(1, (SH.n || B.sharp || 32) | 0) : 0, SPX = SH ? Math.max(32, 1 << Math.round(Math.log2(SH.px || B.sharpPx || 256))) : 0, SMIN = SH ? (SH.min || 48) : 0;
     const CK = Math.max(SN, NN) * 2, cand = new Uint32Array(Math.max(1, CK)), cd2 = new Float64Array(Math.max(1, CK)), cpx = new Float32Array(Math.max(1, CK)), crank = new Uint32Array(Math.max(1, CK));
     let nearT = -1, nearOn = !!SH, namesOn = NN > 0, nearCount = 0;
     const camE = new T.Vector3();
@@ -2089,7 +2091,7 @@ void main() {
       }
       return m;
     }
-    // -- the sharp pictures: an atlas of SN cells of SPX (2,048 x 2,048 for 64 of 256 px), made empty on the chip in a frame
+    // -- the sharp pictures: an atlas of SN cells of SPX (2,048 x 1,024 for 32 of 256 px), made empty on the chip in a frame
     // of its own once one is wanted; a picture asked of the caller (at most 3 at once), decoded and cut to its middle
     // square at SPX off the page's thread (createImageBitmap), sent to its cell alone (texSubImage2D: 256 KB) at most one a
     // frame, the atlas's smaller levels made again at most every other frame, and a cell shown only once they hold it. A
@@ -2194,8 +2196,9 @@ void main() {
       }
     }
     // the caller's own labels (step 17: a time layout's years and lanes, a legend): [{ pic (words, or [bold, rest, style],
-    // or a canvas of its own), l (the layout it stands on; -1 any), p ([x, y, z] in that layout's units, or null: under
-    // the layout's box, at its front left) }], at most 128; shown on their layout once it stands (none while it glides)
+    // or a canvas of its own), l (the layout it stands on; -1 any), p ([x, y, z] in that layout's units, or null: over
+    // the layout's box, at its front left, clear of a time layout's years under it) }], at most 128; shown on their layout
+    // once it stands (none while it glides)
     function axes(list) {
       if (!LB) return 0;
       axList = (Array.isArray(list) ? list : []).slice(0, AX);
@@ -2212,7 +2215,7 @@ void main() {
       const b = P.head.layouts[cur], e = Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) || 1;
       for (let q = 0; q < axList.length && q < axUsed; q++) {
         const a = axList[q], on = axesOn && (a.l === cur || a.l < 0);
-        if (on) { const p = a.p || [b.lo[0], b.lo[1] - 0.06 * e, b.hi[2]]; LB.move(NN + q, p[0], p[1], p[2]); }
+        if (on) { const p = a.p || [b.lo[0], b.hi[1] + 0.06 * e, b.hi[2]]; LB.move(NN + q, p[0], p[1], p[2]); }
         LB.alpha(NN + q, on ? 1 : 0);
       }
     }
