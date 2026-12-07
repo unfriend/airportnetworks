@@ -282,3 +282,156 @@ const ctlValue = (k, c) => (X.ctl[k] && X.ctl[k][c.key] !== undefined ? X.ctl[k]
 const _rc = new THREE.Raycaster(), _m2 = new THREE.Vector2(), _ro = new THREE.Vector3(), _rd = new THREE.Vector3(), _inv = new THREE.Matrix4();
 //#part chip~2
 const chip = (attrs, label, on, col) => `<button type="button" ${attrs} aria-pressed="${!!on}"${on ? ' style="background:var(--cyan);color:#04131c"' : ''}>${col ? `<span class="sw" style="background:${col}"></span>` : ''}${label}</button>`;
+
+//#part XKEYS
+// ------------------------------------------- the state and the panes described once --
+// (slice P1-7, step 13) XDEF: the story's shared fields of X, each once, as { name: { first, kind, in, ok, set } } (an
+// entry 'a b' names two fields set together, its first an array); collabState, collabApply, sigMainX and the build's state
+// check read it (tools/engine/SPEC.md, "Panes and state described once"). XKEYS: its fields, in its order
+const XKEYS = Object.keys(XDEF).flatMap(k => k.split(' '));
+//#part xFirst
+// XDEF's first values, in its order, for X's literal: const X = { tab: ..., ...xFirst(), ... }
+const xFirst = () => { const o = {}; for (const k in XDEF) { const ns = k.split(' '), f = XDEF[k].first; ns.forEach((n, i) => { o[n] = ns.length > 1 ? f[i] : f; }); } return o; };
+//#part xOk
+// a value arriving for field n of an XDEF entry e (its i-th): its kind first ('int', 'num', 'str' or 'bool', with '|null'
+// where null is allowed; an entry of several fields may give one a field), then the values allowed (in) and the test
+// (ok(x, n)) where the entry gives them; null, where the kind allows it, needs neither
+const xOk = (e, x, n, i) => {
+  const kd = String(Array.isArray(e.kind) ? e.kind[i] : e.kind || ''), base = kd.replace(/\|null$/, '');
+  if (x === null) return kd.endsWith('|null');
+  if (!(base === 'int' ? Number.isInteger(x) : base === 'num' ? Number.isFinite(x) : base === 'str' ? typeof x === 'string' : base === 'bool' ? typeof x === 'boolean' : false)) return false;
+  return (!e.in || e.in.includes(x)) && (!e.ok || !!e.ok(x, n));
+};
+//#part xApply
+// XDEF's fields of a state arriving (collabApply): an entry is taken when each of its values passes (xOk) and one differs
+// from X, through the entry's setter (set(...values), in the entry's order; unstated: each value put into X); a field
+// missing or bad leaves its entry as it is, and a field XDEF does not name is never read
+function xApply(v) {
+  for (const k in XDEF) {
+    const e = XDEF[k], ns = k.split(' '), xs = ns.map(n => v[n]);
+    if (!xs.every((x, i) => xOk(e, x, ns[i], i)) || xs.every((x, i) => x === X[ns[i]])) continue;
+    if (e.set) e.set(...xs); else ns.forEach((n, i) => { X[n] = xs[i]; });
+  }
+}
+//#part collabState
+// shared rooms: what everyone at a station sees alike in explore mode, from the state described once: v (the story's
+// COLLAB_V, where it states one: an older copy on another device ignores a state of another v), the tab, the scene, every
+// scene's controls, then each field of XDEF in its order; the camera is each person's own
+function collabState() {
+  const s = typeof COLLAB_V === 'number' ? { v: COLLAB_V } : {}, ctl = {};
+  for (const [k] of SCENES) ctl[k] = Object.fromEntries(ctlsOf(k).map(c => [c.key, ctlValue(k, c)]));
+  s.tab = X.tab; s.scene = X.scene; s.ctl = ctl;
+  for (const k of XKEYS) s[k] = X[k];
+  return s;
+}
+//#part collabApply
+// show another person's state with the story's own setters (so both panels follow): a state of another v ignored (where
+// the story states COLLAB_V); the tab, the scene and each control checked against the story's own, then XDEF's fields
+// (xApply); the camera stays where this person has it; never publishes
+function collabApply(v) {
+  if (!v || typeof v !== 'object' || (typeof COLLAB_V === 'number' && v.v !== COLLAB_V)) return;
+  if (TABS.some(t => t[0] === v.tab) && v.tab !== X.tab) showTab(v.tab);
+  if (SCENES.some(s => s[0] === v.scene) && v.scene !== X.scene) openScene(v.scene);
+  for (const [k] of SCENES) for (const c of ctlsOf(k)) {
+    const x = v.ctl && v.ctl[k] && v.ctl[k][c.key];
+    if (!c.options.some(o => o[0] === x) || ctlValue(k, c) === x) continue;
+    if (k === X.scene) setCtl(k, c.key, x); else (X.ctl[k] = X.ctl[k] || {})[c.key] = x;
+  }
+  xApply(v);
+  renderAll();
+}
+//#part PANE_ACT
+// PANES: each tab's pane as a list of rows (or a function giving one), from which the page's pane (renderPane) and the
+// headset's (drawPane) are both drawn. PANE_ACT: what each button a pane wrote on the page does, by tab and by its
+// attributes (data-act, data-v, data-scene, data-ctl), for paneClick; the headset's buttons carry theirs (drawPane)
+const PANE_ACT = {};
+//#part paneWords
+// a row's words on one side ('page' or 'xr'): a string, a function giving one, or { page, xr } of those (the page's words
+// and the headset's may differ: hello's 'click them on the ring' and 'press on them')
+const paneWords = (w, side) => { const v = w && typeof w === 'object' ? w[side] : w; return typeof v === 'function' ? v() : v; };
+//#part paneRows
+// a tab's rows now (PANES[tab], a list or a function giving one; none: [])
+const paneRows = tab => { const r = PANES[tab]; return (typeof r === 'function' ? r() : r) || []; };
+//#part paneItems
+// a chips row's items now, as lines: its chips, a list of { id, label, on, col, act } (or a function giving one), or lines
+// of them ([[...], [...]]: the page writes each line as a row of chips of its own, the headset flows them on); a ctl row's
+// are its control's options (paneCtl). An item's label may be words for each side ({ page, xr }: a scene's name and its
+// SCENE_SHORT)
+const paneItems = r => { if (r.ctl) return [paneCtl(r)]; const it = typeof r.chips === 'function' ? r.chips() : r.chips; return Array.isArray(it[0]) ? it : [it]; };
+//#part paneCtl
+// a ctl row's chips: the set's control r.ctl = [scene, key], an item an option (or each of the row's own opts, [[value,
+// label]], where it offers some of them or in another order: soil's colours); the row may give, as functions of the
+// option's value, id (unstated 'ctl:<key>:<value>'), on (the value on show), sw (a swatch's colour), act (sceneCtl) and
+// attrs (the page's data-act="ctl" data-scene data-ctl data-v, each value escaped: paneKey reads them back decoded)
+const paneCtl = r => {
+  const [k, key] = r.ctl, c = ctlOf(k, key);
+  return !c ? [] : (r.opts || c.options).map(([v, n]) => ({ id: r.id ? r.id(v) : 'ctl:' + key + ':' + v, label: n, on: r.on ? r.on(v) : ctlValue(k, c) === v, col: r.sw ? r.sw(v) : undefined,
+    act: () => (r.act ? r.act(v) : sceneCtl(k, key, v)), attrs: r.attrs ? r.attrs(v) : `data-act="ctl" data-scene="${esc(k)}" data-ctl="${esc(key)}" data-v="${esc(v)}"` }));
+};
+//#part paneKey
+// a button's key in PANE_ACT: its data-act, data-v, data-scene and data-ctl, from its attributes as written (a: each
+// value in double quotes, escaped as esc writes it, and read back decoded, as the page's dataset gives it) or from the
+// element clicked (its dataset, d), so an id or a value with & < > " in it finds its act too
+const paneKey = (a, d) => {
+  if (!d) { d = {}; String(a).replace(/data-(act|v|scene|ctl)="([^"]*)"/g, (_, k, v) => { d[k] = v.replace(/&(amp|lt|gt|quot|#39);/g, (m, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[e]); }); }
+  return [d.act, d.v, d.scene, d.ctl].join('|');
+};
+//#part renderPane
+// a tab's pane described once, on the page: #pane-<tab> written from its rows (a row hidden by when(), or only: 'xr', left
+// out), one after another as the stories' own templates wrote them. A row's kind is the first it gives of chips or ctl,
+// stats, num, sub, title, note and a custom row (html); its head, where it gives one, comes straight before whatever the
+// row is (p.grp-h; a head alone is a heading). Each kind's HTML: sub (p.sub), title (h3; col: its colour through inkCol),
+// chips and ctl (div.chips of chip()s: an item's attrs, else with an act data-act and data-v from its id, escaped, 'mod:3'
+// data-act="mod" data-v="3" and 'clear' data-act="clear", else disabled; its html, else its label escaped), stats
+// (statsHtml), num (a NUM slider: its heading with the value, then the range; paneInput), note (p.note), and a custom
+// row's html() (its buttons' acts in acts: { '<their attributes>': act }). Any row with live: its HTML inside
+// <div data-live="<live>">, for the story's syncNums to write again in place. What each button does goes into
+// PANE_ACT[tab] (paneClick)
+function renderPane(tab) {
+  const pane = $('#pane-' + tab), acts = PANE_ACT[tab] = new Map(), out = [];
+  if (!pane) return;
+  for (const r of paneRows(tab)) {
+    if (r.only === 'xr' || (r.when && !r.when())) continue;
+    const w = v => esc(paneWords(v, 'page'));
+    let h = '';
+    if (r.ctl || r.chips) {
+      h = paneItems(r).map(line => `<div class="chips">${line.map(it => {
+        const i = String(it.id).indexOf(':'), at = it.attrs || (!it.act ? 'disabled' : i < 0 ? `data-act="${esc(it.id)}"` : `data-act="${esc(it.id.slice(0, i))}" data-v="${esc(it.id.slice(i + 1))}"`);
+        if (it.act) acts.set(paneKey(at), it.act);
+        return chip(at, it.html !== undefined ? it.html : esc(paneWords(it.label, 'page')), it.on, it.col);
+      }).join('')}</div>`).join('\n    ');
+    } else if (r.stats) h = statsHtml(typeof r.stats === 'function' ? r.stats() : r.stats);
+    else if (r.num) {
+      const o = NUM[r.num], v = numOf(r.num);
+      h = `<p class="grp-h">${o.label} <b data-numv="${r.num}" style="margin-left:auto;color:var(--ink)">${esc(o.text(v))}</b></p>
+    <input type="range" data-num="${r.num}" min="${o.log ? 0 : o.min}" max="${o.log ? 1000 : o.max}" step="${o.log ? 1 : o.step}" value="${sOf(o, v)}" aria-label="${o.label}" style="accent-color:${o.col}">`;
+    } else if (r.sub !== undefined) h = `<p class="sub">${w(r.sub)}</p>`;
+    else if (r.title !== undefined) h = `<h3${r.col ? ` style="color:${inkCol(typeof r.col === 'function' ? r.col() : r.col)}"` : ''}>${w(r.title)}</h3>`;
+    else if (r.note !== undefined) h = `<p class="note">${w(r.note)}</p>`;
+    else if (r.html) { h = r.html(); if (r.acts) for (const a in r.acts) acts.set(paneKey(a), r.acts[a]); }
+    if (r.head !== undefined) h = `<p class="grp-h">${w(r.head)}</p>` + h;
+    if (h) out.push(r.live ? `<div data-live="${r.live}">${h}</div>` : h);
+  }
+  pane.innerHTML = out.join('\n    ');
+}
+//#part renderPanes
+// every tab PANES describes, on the page
+function renderPanes() { for (const k in PANES) renderPane(k); }
+//#part paneClick
+// a click in the page's panes (buildExplore: $('#explore').addEventListener('click', paneClick)): a button a pane described
+// in PANES wrote does its act; else a scene's (data-act scene) or a control's (ctl) as the shared Scenes pane writes them.
+// True when it took the click (a story with buttons of its own: if (!paneClick(ev)) ...)
+function paneClick(ev) {
+  const b = ev.target.closest('[data-act]');
+  if (!b) return false;
+  const p = b.closest('.pane'), acts = p && PANE_ACT[p.id.slice(5)], f = acts && acts.get(paneKey(null, b.dataset)), d = b.dataset;
+  if (f) f();
+  else if (d.act === 'ctl') sceneCtl(d.scene || X.scene, d.ctl, d.v);
+  else if (d.act === 'scene') openScene(d.v);
+  else return false;
+  return true;
+}
+//#part paneInput
+// a NUM slider of the page's panes moved (buildExplore: $('#explore').addEventListener('input', paneInput)): its value set
+// in place (setNum), so a drag is not cut short by a redraw
+function paneInput(ev) { const k = ev.target.dataset.num; if (k && NUM[k]) setNum(k, vOf(NUM[k], +ev.target.value), true); }

@@ -73,24 +73,24 @@
   - 2437: The relay's password (2.8 KB)
   - 2467: The studio's scenes on the relay (4.7 KB)
   - 2514: The studio's scenes in R2 (5.1 KB)
-- 2565: How a story hooks into the room (13.7 KB)
-  - 2577: The hooks every story keeps (6.3 KB)
-  - 2646: The pointer, grab, begin and update lines (2.3 KB)
-  - 2678: The lines that changed in v145, and the idle frame (4.6 KB)
-- 2727: What stories share (16.0 KB)
-  - 2732: What each story shares (11.5 KB)
-  - 2760: The cell story's shared networks (1.7 KB)
-  - 2778: Rules that matter most (1.5 KB)
-  - 2804: Testing and what is not confirmed on headsets (1.3 KB)
-- 2819: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 2856: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 2872: The wire and who hears whom (3.3 KB)
-  - 2906: Sending, hearing and voices (4.0 KB)
-  - 2947: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 3003: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 3011: The bridge and the relay (v126) (3.6 KB)
-  - 3046: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 3120: From CLAUDE.md (2.0 KB)
+- 2565: How a story hooks into the room (14.9 KB)
+  - 2587: The hooks every story keeps (6.3 KB)
+  - 2656: The pointer, grab, begin and update lines (2.3 KB)
+  - 2688: The lines that changed in v145, and the idle frame (4.6 KB)
+- 2737: What stories share (16.3 KB)
+  - 2742: What each story shares (11.8 KB)
+  - 2771: The cell story's shared networks (1.7 KB)
+  - 2789: Rules that matter most (1.5 KB)
+  - 2815: Testing and what is not confirmed on headsets (1.3 KB)
+- 2830: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 2867: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 2883: The wire and who hears whom (3.3 KB)
+  - 2917: Sending, hearing and voices (4.0 KB)
+  - 2958: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 3014: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 3022: The bridge and the relay (v126) (3.6 KB)
+  - 3057: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3131: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -2573,6 +2573,16 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
   except effects.
   A page following a station (Follow) leaves its Stories screen: while that
   shows, nothing syncs.
+- The state described once (slice P1-7, step 13, v309; `tools/engine/SPEC.md`, "Panes and state described once"): a
+  story may describe the fields of its explore state beyond the tab, the scene and the controls once, in `XDEF`
+  (`engine/e4_explore.js`: each field's first value, kind, allowed values or test, and setter), and take `collabState`
+  and `collabApply` as parts: the state is `{ v (where the story states COLLAB_V), tab, scene, ctl: every scene's
+  controls, ...XDEF's fields in order }`; `apply()` takes the tab, the scene and each control where known, then each
+  entry that passes its kind and check and differs, through its setter, ignores unknown, missing and bad fields, and never
+  publishes; `apply(state())` gives the same state. The JSON is the same, key for key, as the moved stories' own (hello,
+  soil), so no `FORMAT` change. The build keeps the shape (XDEF's fields and kinds, each scene's control keys, `v`) in
+  `packages/<key>/src/shape.json` and fails a changed shape under the same `COLLAB_V` (*raise COLLAB_V*; *add one* for a
+  story without, as soil); a story with no `XDEF` writes its own two functions and is not checked.
 
 ### The hooks every story keeps
 
@@ -2746,7 +2756,7 @@ What each story shares:
 | qubits | tab, scene, every scene's controls (pairs; cube: view, network, cut, bits, algebra; chart: view, example, angles), the brick shown (a Pauli string by name), how many strings are added up, the gallery (kinds or largest) | none |
 | mutation | tab, scene, every scene's controls (letters: view, letter or mix; rule: view, rule, start and parent letters; tree: view, tree, how fast letters change, machines; stem: view, numbers (the authors' test or this example), method), the branch length (`time`, to the hundredth), the read-outs and their seed, the branch picked, the pair favour (`w`), the rebuild's seed (never the camera or how far the read-outs have played) | none |
 | topo | tab, scene, every scene's controls (the liver: lifted out, in the body or a slice; the slide: tissue, look, one scale; the tower: view, what is lit; the cohort: view, pieces or loops; the map: show, 50 or 100 µm), the patch's radius (`r`, µm to the hundredth), a cell's network radius (`mr`), the slide picked (`slide`, -1 none), the window of radii (`from`, `to`, on the 0.5 µm grid; `to` 100.5 is "and above"), the cell picked (`cell`, -1 the poster's cell v) | none |
-| soil | tab, scene, every scene's controls (the soil block: view, fertiliser, wheat, DCD; the field: view, date, measure, wheat line, regime; the microbes: view, colour, split by), the module picked (`mod`, -1 none), the threshold (`rho`, to the hundredth), the shuffle (`shuf`, 0 or 1), the kind picked (`kind`, a cloud index, -1 none), the group of plots picked (`plot`, line * 3 + regime, -1 none) | none |
+| soil | tab, scene, every scene's controls (the soil block: view, fertiliser, wheat, DCD; the field: view, date, measure, wheat line, regime; the microbes: view, colour, split by), the module picked (`mod`, -1 none), the threshold (`rho`, to the hundredth), the shuffle (`shuf`, 0 or 1), the kind picked (`kind`, a cloud index, -1 none), the group of plots picked (`plot`, line * 3 + regime, -1 none); no `v`; since v309 from `XDEF` (the same JSON) | none |
 | pass | tab, scene, every scene's controls but the fish's view (the fish: neighbours watched, links, shark now and then; the globe: view, colour, pillars, outbreak on; the cell: view, organelles, colour, move), the school's size, the outbreak's start (an airport's code) and settings (incubation, infectious days, spread, flights cut), the city looked up, the protein picked, the school's place at a station (`sea`, moved with the grip there) (never the language, the outbreak's day, the steered shark or the sea moved outside a room) | `shark` (a passing one, as the flock's falcon, in the set's frame), `school` (quiet, twice a second, as the flock's `flock`), `fishes` (quiet, three times a second from the leader: every fish, as the flock's `birds`), `steered` (quiet, about 15 times a second while someone is the shark: their own shark, see the pass story's notes) |
 | flock | birds, links, falcon | `falcon` (where it starts, its velocity and aim, in the set's frame; up to four in the air), `flock` (quiet, twice a second: where the flock is, see the flock's notes), `birds` (quiet, three times a second from the leader while anyone else is there: every bird, about 2.4 KB for 200) |
 | robots | rule, robots, trails, links | `crumbs` (a pile: in room coordinates in a headset with an aligned frame, else in the station's frame), `dust` |
@@ -2754,6 +2764,7 @@ What each story shares:
 | exposome (Invisible threads) | tab, scene, every scene's controls (the substances: view, arrangement, colour, threads, names; the cell; the interactome; Europe), the substance picked in the Substances tab and the group in the Groups tab (`b`: `sub`, `comm`), the disease, country and substance of the Diseases and Countries tabs (`c`: `dis`, `country`, `sub`), its own `v` 1; never a search typed. Adding it needed no `FORMAT` bump (a new story's state, as the others' since the sixteenth) | none |
 | zoom (One thread) | tab, scene (the stop picked), every stop's controls, its own `v` 1 (`COLLAB_V`); never the walk between stops or the camera (each person's own). Adding it needed no `FORMAT` bump (a new story's state) | none |
 | tutorial (an introduction, v173) | practice's network (`net`: `badge` or `grown`), the marker the guide stands at (`mk`, -1 at home), practice running (`run`, 0 or 1); never the ticks (each person's own, `sessionStorage`), practice's clock, the guide's reactions and glances, the narration hold or the copy: the guide is drawn by every device from the station's clock (a step apart after a pause or a marker change in practice; it nods at each person's own ticks) | `sig` (`{ n }`: a signal from node n, the same beads on every device, a pulse) |
+| hello (the example package) | tab, scene, the ring's controls (rewired links, view), the two people picked (`a`, `b`, 0 to 59, null none, taken only together), its own `v` 1 (`COLLAB_V`); from `XDEF` since v309 (the same JSON) | none |
 | design (not a story) | the prop on the stage (`pick`), and one field per miniature moved by hand (its key: `[x, y, z, qx, qy, qz, qw, s]` in the table's frame, mm, 3 decimals, 2 decimals) | none |
 | studio (not a story) | the scene's name (`scene`, `''` none) and one field per item, `o.<id>` (an object), `c.<id>` (a trigger cube, with its texture changes `tex` when it has any, v124, what it starts, `plays`, when it has anything, v136, `all: true` when it works for everyone here, v137, and `key` when it reacts to an item, v140), `s.<id>` (a sound, with what it follows: `on`, `bone`, `o`, and, a voice recorded with a movement, `sync`, `skip`, `len`, v125) or `x.<id>` (a cut-out: the object it cuts, `on`, and its `p`, `q` and `size` in that object's frame) or `g.<id>` (a group: its `name` and `items`, its members' ids) or `p.<id>` (a shape: `shape`, `p`, `q`, `size`, `colour`, `look`) or `e.<id>` (an empty: `p`, `q`) or `d.<id>` (a painting: its strokes or the file that keeps them, v144) or `q.<id>` (a sequence: its record, v146) with `qr.<id>` (its shared play state, `{ n, on, at, t, ts, by }`) and `pr.<id>` (an item's last press, `{ n, at, by }`), `n.<id>` (a network: its record, v259) with `nr.<id>` (its room outcome, `{ g, at, pn?, nodes, links, best? }`: the game's number and start, the nodes as `'@'` and a member id or an item id, never a name, the threads `[a, b, t, s]`, the room's best; written by one referee, the lowest member id among the headsets at the station, at most 4 times a second, Forget by anyone; cleared by the next game, Forget, another scene and the room; present only in a scene that holds a network, never in `layout.json` or Undo: "Networks" in `docs/agents/studio.md`, FORMAT networks-64), `k.<id>` (a link card: its record, `name`, `p`, `q`, `w`, `title`, `text`, `to` (only an address the shell's link gate takes, else `''`), `col`, `pic` when set, v297, FORMAT networks-65; never a press, its asking or what it opened: "Link cards" in `docs/agents/studio.md`), `w.<id>` (a data network: its record, `name`, `p`, `q`, `w`, `src`, `look`, and `links`, `size`, `color`, `label`, `lay`, `sync: 'own'` when set, slice N2, FORMAT networks-66) with `wr.<id>` (its selection at the circle, `{ fp, n, at }`: the pack's fingerprint, at most 12 node indices, the room's clock, `n: []` cleared; absent while its `sync` is `'own'`, then each device's own in memory, and one the room still has then is not taken; a device whose pack has another fingerprint ignores it and says the network changed; never in `layout.json`, Undo, the draft or a log line), `sw.<id>` (an outside switch of an item or a cube, `{ on: 1 | 0, at, by }`, written only by the output page through `HOST.cur.out.act()`) and `bt` (the room's beat, `{ bpm, at, bar, by }`, likewise; `bar` beats a bar and `at` a downbeat since v158); a cube's, a press's and a sequence's record carries its `send` entries when set, and a motion its `beat` ("The output page", FORMAT networks-51); an object's, a shape's, an empty's, a sound's and a cube's record its `stream` entries, an object's, a shape's, an empty's and a sound's its `trail`, a recorded path its `sync: 'beat'` and `beats`, a sequence its `beats` (v158, FORMAT networks-52), and `settings` its `hands` (hand trails); an object's and a shape's record carries its `press` `{ do, hover, who }` when set; an object's record carries its `faces` when set, and its `tint` and `bright` (v125) when set, an object's, a shape's and an empty's its `motion` (v120) when set, an object's, a shape's, an empty's and a sound's its recorded `path` (its keys, or a recording kept as a file: `src`, `len`, `n`, v125), and an object's, a shape's and an empty's its `behaviour` (v120; a `follow` one's `side` when not in front, v127; a `follow` or `item` one's `face` when set from its card, v128; the kind `wall`, `{ at, who, range, speed, gap }`, v137) when set, an object's, a shape's and an empty's the tracker it follows, `trk` `{ id, o, q }` (v126), and an object's who wears it, `puppet` `{ on, rig, by, map, cal, s, floor }` (v126), when set, an object's, a sound's, a shape's and an empty's `shows` (`'ar'` or `'vr'`, v137) when set, and any record its `locked` when locked: its record as in `layout.json`, without `id` (an item absent from a state applied is removed there; a bad record is ignored and the item kept; changing the scene clears the items and the device that changed it writes the new scene's saved layout); and `settings` (the scene's: `others`, `real`; absent: a new scene's); never which cubes are active for whom (an everyone cube's heads are each device's from presence), what a cube has started for whom, where an item stands on a wall (each headset's own walls), editing, the selection, a group's picking, Walk, the stick walk, sound, a cut-out's *Preview*, a recording under way, Pause or *Start again*, a sequence's preview or an own-sync sequence's play state, what is pointed at (hover) or a press made with `who: 'own'`, or what the lobby made this device forget | `beh` (quiet, about ten times a second from the headset a behaviour reacts to, which drives it: `{ at, b: [[id, tx, tz, d, since], ...] }`, each item's move along the floor and turn from its placed pose in the scene's frame, a last `1` when it stops; the others draw it 120 ms behind: "Behaviours" under "The studio"), `send` (from a person's device, never a camera, the preview camera or the output page: `{ id, ev, at, t?, try? }`, a person walking into or out of their own cube opted in to send, or pointing at an item whose press sends on `hover`/`unhover`, or a card's *Try*; at most 10 a second; taken only by the output page: "The output page") |
 

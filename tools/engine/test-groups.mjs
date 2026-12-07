@@ -123,8 +123,12 @@ for (const k of fs.readdirSync(path.join(ROOT, 'packages')).sort()) {
   ok(texts(copy, k, SETS).own === texts(src, k, SETS).own, `${k}: the same main.js text without its e5_xr.js`);
   may.push(k);
 }
-ok(may.length >= 6, 'the stories whose e5_xr.js may go', may.join(' '));
-console.log(`  e5_xr.js equal to the default (may go): ${may.join(', ')}`);
+if (may.length) console.log(`  e5_xr.js equal to the default (may go): ${may.join(', ')}`);
+// (the real stories that take the default: micro, mutation, ovary, qubits, soil and topo, whose own copies were deleted on
+// 7 December 2026, the owner's word)
+const takes = fs.readdirSync(path.join(ROOT, 'packages')).sort().filter(k => fs.existsSync(path.join(ROOT, 'packages', k, 'src', 'engine', 'e3_story.js')) && engineFile(path.join(ROOT, 'packages', k, 'src'), 'e5_xr').isDefault);
+ok(takes.length >= 6 && ['micro', 'mutation', 'ovary', 'qubits', 'soil', 'topo'].every(k => takes.includes(k)), 'the stories that take the default e5_xr.js', takes.join(' '));
+console.log(`  take the default e5_xr.js: ${takes.join(', ')}`);
 
 // ---- the duplicate-name check
 const files = src => ['e1_head', ...ENGINE].map(f => engineFile(src, f));

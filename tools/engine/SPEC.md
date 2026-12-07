@@ -1,10 +1,12 @@
-# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness and the drawing parts
+# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, and panes and state described once
 
-Five specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
+Six specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
 plan; from here to "The shell's side"), the story build's part groups (`//#use @xr`, `-name`), default engine files and
 duplicate-name check (slice P1-3; "Groups, defaults and the duplicate-name check"), the blocks and helpers the stories
 shared as parts (slice P1-5; "Blocks and helpers as parts"), the set harness that draws one set of any built story by
-itself (slice P1-4; "The set harness"), and the drawing parts (slice P1-6, step 10; "The drawing parts").
+itself (slice P1-4; "The set harness"), the drawing parts (slice P1-6, step 10; "The drawing parts"), and the panes and
+the shared state a story describes once, `PANES` and `XDEF`, with the build's check of the state's `v` (slice P1-7, step
+13; "Panes and state described once").
 
 The owner, 18 and 19 November 2026: the stories stay as they are in git; "a copy button to copy them to the relay and
 then edit in case this is wanted"; what is edited is "rearranging and timing etc, no logic"; captions may be edited, the
@@ -545,3 +547,170 @@ update's range, no hole in any frame; moved() then count(); BALLD's send with sp
 longer than the window; no page made before it is needed; a still eye sorting after a move; a reused place against a
 place of its own, pixel for pixel; a context lost and restored). drawlab's own
 `src/test-lab.mjs` runs its sets through the parts.
+
+## Panes and state described once (slice P1-7, step 13, 7 December 2026)
+
+The owner's word (6 December 2026, "yes to all" on `docs/details-to-agree-2026-12-06.md`, section 1): a story's author
+writes, in `e4_explore.js`, the scenes, the controls, *the state described once (`XDEF`) and the panes described once
+(`PANES`)*; a pane described once keeps two wordings (the page's and the headset's may differ) and has a custom row as its
+escape; every part is opt-in by `//#use` and replaced by declaring the same name (`-name` on a group's line); *the shared
+state keeps the package rule: a story changes its state's shape only together with its own `v`*, and the build fails
+otherwise. Before it, each story wrote every pane twice by hand (98 `render*` panes and 97 `draw*Pane` twins), listed what
+they show in `sigMainX` by hand, and wrote `collabState` and `collabApply` itself (`docs/seven-questions-2026-12-06.md`,
+section 1). Moved: hello and soil (soil over qubits: its panes needed three custom rows, qubits' seven, a table, a gate
+grid, two side-by-side flows and its own slider among them), and the template. No other story changed; `FORMAT` and
+`shared.js` are untouched, and each moved story's `collab.state()` JSON is the same, byte for byte.
+
+### PANES
+
+`const PANES = { <tab>: [rows] }` in `e4_explore.js`, a tab's rows a list or a function giving one (so its words and rows
+follow the state: soil computes `fieldInfo()` once a pane). From it `renderPane(tab)` writes `#pane-<tab>` on the page and
+`drawPane(tab, ctx, P, x, y, W, bottom)` draws the headset's twin; `renderPanes()` does every tab PANES names, and the
+part `drawTabPane` draws `X.tab`'s. A row is drawn on both sides unless it says `only: 'page'` or `only: 'xr'`, and only
+while its `when()` (if any) is true. Its words (`sub`, `head`, `title`, `note`, a chip's `label`) are a string, a function
+giving one, or `{ page, xr }` of those. A row's kind is the first it gives, in this order: `chips` or `ctl`, `stats`,
+`num`, `sub`, `title`, `note`, a custom row (`html`, `draw`); the rest of those keys are not read. Its `head`, where it
+gives one, comes first whatever the kind (the page writes it straight before the row, the headset draws it above), and
+a row of a `head` alone is a heading.
+
+| Row | Page | Headset (each number a row may give: `px`, `h`, `lh`, `lines`, `weight`, `gap`) |
+| --- | --- | --- |
+| `sub` | `<p class="sub">` | `textBlock` 23 px, line 32, muted, 400, 3 lines; gap 12 |
+| `head` alone | `<p class="grp-h">` | `head()` (22 px, muted, 34 high); gap 0 |
+| `head` on any other row | `p.grp-h` straight before the row's own HTML | `head()` above it, the row's own gap after |
+| `title` (`col`) | `<h3>` (its colour through `inkCol`) | `textBlock` 26 px, line 34, ink or `col`, 700, 1 line; gap 4 |
+| `chips` | one `div.chips` a line | one `flow` (px 22, h 50), the lines flowed on; gap 14 |
+| `ctl: [scene, key]` | as chips | as chips |
+| `stats` (rows or a function; `kw`) | `statsHtml` | `stats(rows, kw)`; gap 10 |
+| `num: key` | a `NUM` slider: its heading with the value, then the range | `numRow` (88); gap 0 |
+| `note` (`room` 60, `lines` 4) | `<p class="note">` | `textBlock` 21 px, line 29, faint, as many lines as fit up to `lines`, only where `room` is left; gap 0 |
+| custom `{ html(), draw(ctx, P, x, y, W, bottom), acts }` | `html()` | `draw(...)`, which gives back its height; gap 0 |
+
+- A chip item: `{ id, label, on, col, ink, icon, act, attrs, html }`. On the page its attributes are `attrs`, else, with an
+  `act`, `data-act` and `data-v` from its `id` (`'mod:3'`: `data-act="mod" data-v="3"`; `'clear'`: `data-act="clear"`),
+  else `disabled`; its text is `html`, else its label escaped. The parts escape what they write into an attribute (the
+  `id`'s parts, a `ctl` row's scene, key and value: `esc`), and `paneKey` reads attributes back decoded, as the clicked
+  button's `dataset` gives them, so an id or a value built from data (with `&`, `<`, `>` or `"` in it) finds its act; an
+  `attrs` a story writes itself is the story's to escape, each value in double quotes. In the headset it is a `flow` item
+  (`act` its `fn`; its `id` as given, nothing escaped). A list of lists gives lines: each its own `div.chips` on the page,
+  one flow in the headset (hello's two people and its two buttons; soil's wheat and regime).
+- A `ctl` row's chips are the set's control's options (or the row's own `opts: [[value, label]]`, some of them or in
+  another order); the row may give, each a function of the option's value, `id` (unstated `ctl:<key>:<value>`), `on` (the
+  value on show), `sw` (a swatch's colour), `act` (unstated `sceneCtl(scene, key, value)`) and `attrs` (unstated
+  `data-act="ctl" data-scene data-ctl data-v`).
+- `col`: a CSS colour, a key of `VC` (in the headset) or a function giving one. `live: '<name>'` on any row: its page HTML
+  inside `<div data-live="<name>">`, for the story's own `syncNums` to write again in place while a slider is dragged
+  (soil's network numbers).
+- A custom row's page buttons do what its `acts` says: `{ '<their attributes>': act }`; its `draw` puts its own regions
+  (`vButton`, `flow`) on the panel.
+- The page's clicks: `$('#explore').addEventListener('click', paneClick)`. `paneClick(ev)` runs the act a pane's button
+  was written with (`PANE_ACT[tab]`, by its `data-act`, `data-v`, `data-scene`, `data-ctl`), else a control's
+  (`data-act="ctl"`: `sceneCtl`) or a scene's (`data-act="scene"`: `openScene`) as the shared Scenes pane writes them, and
+  gives back true when it took the click: a story with buttons of its own writes `if (!paneClick(ev)) ...`.
+  `paneInput(ev)` (the `input` listener) sets a `NUM` slider's value in place (`setNum(key, vOf(NUM[key], value), true)`).
+- The parts a row kind reads are not checked by the build (its compile is syntax only): a story takes those its rows use,
+  or the row throws when first drawn (on the page when its tab is first written, in the headset when it is first shown).
+  The `//#use` lines, by kind (`e1_head.js`, `e3_story.js`, `e4_explore.js`; `e6_panels.js`):
+
+  | Rows | Page | Headset |
+  | --- | --- | --- |
+  | every pane | `esc` (e1); `PANE_ACT paneWords paneRows paneItems paneCtl paneKey renderPane renderPanes paneClick` | `drawTabPane drawPane VC textBlock` |
+  | `head` | | `head~2` |
+  | `chips`, `ctl` | `chip`; a `ctl` row also `ctlsOf ctlOf ctlValue sceneCtl` (and `openScene` `setCtl`) | `flow` (which draws with `vButton`, `swatch`, `fitText` and reads the story's `FLOW_BOLD`) |
+  | `stats` | `statsHtml` | `stats` (`stats~2` where a row gives `kw`) |
+  | `title` with `col` | `inkCol` (e3) | |
+  | `num` | `numOf paneInput`, and the story's `NUM`, `sOf`, `vOf`, `setNum` | `numRow vSlider` |
+  | custom | what its `html()` calls | what its `draw()` calls |
+
+### XDEF
+
+`const XDEF = { <name>: { first, kind, in, ok, set } }` in `e4_explore.js`, before `//#use XKEYS xFirst` and `X`: each
+shared field of `X` beyond the tab, the scene and the sets' controls (those come as before), once. An entry `'a b'`
+names fields set together (hello's two people: `first` an array, `set(a, b)`). `kind`: `'int'`, `'num'` (finite),
+`'str'` or `'bool'`, with `'|null'` where null is allowed (null then needs neither `in` nor `ok`); an entry of several
+fields may give a list, one a field. `in`: the values allowed; `ok(x, name)`: a test; in an entry of several fields both
+apply to each field alike (`in` is one list for all of them, never a list a field as `kind` may be; `ok` gets the field's
+name as its second argument to tell them apart). `set(...values)`: the setter that applies a room's value (with `ui`
+false: it changes its field and redraws, nothing more), unstated: each value put into `X`. Per-device fields (`t0`, `turn`, `pickT`, the camera) are never in it. `const XDEF = {}` is a state of the tab,
+the scene and the controls alone (the template's).
+
+- `X = { tab: ..., scene: ..., ctl: ..., ...xFirst(), ... }`: `xFirst()` gives the first values in XDEF's order, so `X`'s
+  keys keep their order; `XKEYS` is XDEF's field names in order.
+- `collabState()`: `{ v, tab, scene, ctl: every scene's controls, ...each XDEF field in its order }`, `v` only where the
+  story states `COLLAB_V` (soil states none: a `v` would change its JSON). The same JSON, key for key, as the moved
+  stories' own functions, so rooms with an older copy still match.
+- `collabApply(v)`: ignores what is no object, and a state of another `v` where the story states `COLLAB_V`; then the tab
+  (if one of `TABS`), the scene (if one of `SCENES`), each control (one of its options; `setCtl` on the scene on show,
+  else written into `X.ctl`), then `xApply`: an entry is taken only whole, when each value passes `xOk` (its kind, then
+  `in`, then `ok`) and one differs from `X`, through its setter, in XDEF's order; a field missing, bad or unknown is never
+  read; then `renderAll()`. It never publishes. soil's own applied the threshold before the picks; the parts take XDEF's
+  (the state's) order. Each setter changes its own field only, so the state after is the same; only sound effects asked in
+  one apply start in another order, at the same moment. soil's own also compared the threshold as its slider rounds it
+  (`Math.round(rho * 100) / 100`); `xApply` compares the value as it arrives, so an unrounded `0.655` against `0.66` calls
+  `setRho`, which rounds it and returns at once: the same outcome (and soil sends only rounded values).
+- `sigMainX()` (`e6_panels.js`): `'x'`, `audioLabel()`, `xrSig()`, the tab, the scene, `JSON.stringify(X.ctl)`, each XDEF
+  field, then the terms of the story's `sigMainXS()` (a function declaration giving an array: soil's `[XR.on]`), joined by
+  `|`: the same string as hello's and soil's own, so a field added to XDEF reaches the signature by itself and the
+  redraws stay as they were. (A null field and an empty string give the same term, as the stories' own lines did.)
+
+### The v rule (`tools/engine/story.mjs`)
+
+The build reads the state's shape from the text (nothing runs): XDEF's fields with their kinds in its order, each scene's
+controls' keys (the scenes `SCENES` writes out as strings; where it does not, every set with controls; less `HIDE_CTL`'s
+keys, plus `OWN_CTL`'s, as `allCtl` gives them; a `NUM` control a story's `isNum` takes out stays in the record: the check
+reads no function) and `COLLAB_V` (null where there is none). It keeps the shape in `packages/<key>/src/shape.json`
+(`{ about, v, fields: [[name, kind]], ctl: { scene: [key] } }`): in `src/`, which the scan leaves out of the package's
+fingerprint, so the record changes no device and no index entry (in `story.json` it would). A write and `--check` both
+fail when the shape differs from the record while `v` is the recorded one, saying *raise COLLAB_V* (or *add one*, where
+the story has none, as soil), and what changed. With `v` raised the write records the new shape; `--check` fails on a
+missing or stale record. A kind that is none of the four, a field with no kind written out, and an XDEF with something
+the check cannot read (a spread, a computed key) fail too. A story with no XDEF is not checked; `--full` and `--sets`
+skip the check. `NEEDS_DECL`: a story whose `main.js` names `XKEYS`, `xFirst`, `xApply`, `collabState`, `collabApply` or
+`sigMainX` must declare `XDEF`, and one that names `paneRows`, `renderPane`, `renderPanes`, `drawPane` or `drawTabPane`
+must declare `PANES`, or its build fails saying so. A new story's first build writes its record; from then on a change
+of shape needs a new `COLLAB_V`, also while it is hidden.
+
+What the check cannot see, so the author raises `COLLAB_V` by hand where it matters:
+
+- A set's controls it cannot read. It reads a literal list only, `controls: [ { key: '...' }, ... ]` or `const controls =
+  [ ... ]` in the set's `SETS.<name> = ` text; a list built by a function, a spread or a variable from elsewhere gives a
+  short or empty record, so a control added there changes the state's `ctl` without failing the build.
+- Values. Only the fields' names and kinds and the controls' keys are recorded, not a control's option values nor XDEF's
+  `in` lists and `ok` tests: an option added, dropped or renamed changes which states `apply()` takes without failing the
+  build (an older copy then ignores that one value, not the whole state, as it would with another `v`).
+- What a story's own code puts into the state (its own `collabState`, where it keeps one beside XDEF).
+
+### The parts
+
+`e4_explore.js`: `XKEYS`, `xFirst`, `xOk`, `xApply`, `collabState`, `collabApply`, `PANE_ACT`, `paneWords`, `paneRows`,
+`paneItems`, `paneCtl`, `paneKey`, `renderPane`, `renderPanes`, `paneClick`, `paneInput`; `e6_panels.js`: `sigMainX`,
+`drawPane`, `drawTabPane`. `PART_FLOOR` gives all nineteen 309 (the release this step is meant for: for another, change
+the number there, then `node tools/engine/all.mjs --check` names each moved `story.json` below it). The stated names
+they read with `typeof`: `COLLAB_V` and `sigMainXS` (`tools/engine/hooks.mjs`, `STATED`); `sigMainX` and `drawTabPane` are
+hooks (a story's own is its version). A story that keeps its own `render*`, `draw*Pane`, `sigMainX`, `collabState` or
+`collabApply` simply does not take that part: every story not moved is byte for byte what it was. soil writes its own
+`drawTabPane` (its Scenes tab is the shared `drawScenesPane`, the rest `drawPane`), and its `renderAll` calls
+`renderPanes()` and the shared `renderScenes()`.
+
+What stays each story's own (no part fitted cheaply): the address (`initEnd`'s `hp` reads, `&scene=`), `APP.enterExplore()`
+(the values nearest to the story's last moment), `pickTab` (the scene a tab brings up), a slider's `syncNums`, the
+Scenes pane (the shared `renderScenes` and `drawScenesPane` where a story had them).
+
+### The proof (7 December 2026)
+
+Against `dev` at 6e17fee (v308), in a copy with VERSION 309 stamped by `release.mjs`:
+
+- `node tools/engine/panelsame.mjs <base> <copy> --keys hello,soil`: hello 43 moments and 39 clicks, soil 52 moments and
+  91 clicks, the same (signatures, regions with their ids, pixels, the click-through, the redraw counts: equal, the
+  signature strings being the same).
+- At many states set through each story's own functions (hello 22, soil 40: every tab, each control, picks, the module,
+  the threshold, the shuffle and the split, room states whole, bad, of the wrong kinds, rounded, missing and none, and
+  `apply(state())`), in both copies: `JSON.stringify(collabState())`, every pane's `innerHTML`, the main panel's
+  signature, regions and pixels, and every page button clicked and every headset region pressed from each state, with the
+  state and signature after: the same. hello's panes' HTML is the same byte for byte; soil's differs only in the
+  whitespace between tags (its templates joined some rows with a line break and some with none), and its panes' layout
+  (each element's box, every pane shown in turn) and a picture of the pane on show are the same.
+- `node tools/engine/test-panes.mjs` (no browser, a few seconds): every row kind's HTML and its headset twin by hand, the
+  clicks and presses, XDEF's round trip and every bad value, and the v rule on made-up packages built by hello's build.
+- The template built as a package (`needs` 309) in a scratch folder against the copy: its build, `--check` and
+  `node tools/packages/check.mjs <it> --load --phone` pass.

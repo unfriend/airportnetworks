@@ -325,7 +325,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   default engine files of `defaults/`, today `e5_xr.js`, for a story without its own; the duplicate-name check; run alone
   it lists the groups and who names each, `@xr` a group's lines), `test-groups.mjs` (its test), `test-draw.mjs` (step 10,
   slice P1-6: the shared drawing parts' test, `MATHS` and `SLICE` in `e1_head.js`, `molCoarse`, `BALLD`, `MOLC` and
-  `LABELD` in `e2_scene.js`, in Node and a headless page; `SPEC.md`, "The drawing parts"), `defaults/` (the default
+  `LABELD` in `e2_scene.js`, in Node and a headless page; `SPEC.md`, "The drawing parts"), `test-panes.mjs` (step 13,
+  slice P1-7: the panes and state described once, `PANES` and `XDEF`'s parts and the build's `v` rule, in Node; `SPEC.md`,
+  "Panes and state described once"), `defaults/` (the default
   engine files and a `README.md`), `progdiff.mjs` (slice S1: two checkouts' whole programs
   of a story, comments and spacing aside, a line diff) and three before/after
   comparisons for refactors, `same.mjs`, `xrsame.mjs`, `panelsame.mjs` (`docs/agents/testing.md`); see
@@ -359,7 +361,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `packages/soil/src/` - the sources of `packages/soil/main.js` (the data generator, which reads the authors' files, and the slides'
   readings reconciled, the data it writes, its decoders and their test, the story's palette, three sets, engine parts
   adapted from the tissue topology story's, build script, `sweep.mjs` (a set alone: `tools/engine/shot.mjs`); it uses `tools/engine/kit.js`, the tour's `web` set
-  and the tissue topology story's look); see its `README.md` and `SPEC.md`.
+  and the tissue topology story's look; since step 13 its panes and state described once, `PANES` and `XDEF`, with
+  `shape.json`, the state's shape the build checks); see its `README.md` and `SPEC.md`.
 - `packages/cdk5/` - the CDK5 story ("The switch that sticks"), written on a fork of the app at v135 by Christiane Hütter
   and brought in as a package in v189 (on the Experiments set): `story.json`, `main.js` (built), `audio/narration.mp3`,
   `README.md`, and `src/` its sources (the data generator, which reads a clone of the Menche lab's public CDK5_data
@@ -496,7 +499,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   how much a story can draw on a Quest 3 at 120 Hz, every number with its source and a tag, measured, derived or guess;
   advice, nothing refuses a count) and `template/` (a package's `src/`: `build.mjs`, `engine/e1_head.js` ... `e7_app.js` on the shared engine parts,
   `sets/orb.js`, `README.md`). `packages/hello/` is the example built from it (*Six handshakes*, on the Experiments cards and `#hello`; its
-  `src/`, `story.json`, `main.js`, `icon.png`, `README.md`). (`packages/landing/`, the shell's own hidden package of v267 to v269, was removed in v292.)
+  `src/`, `story.json`, `main.js`, `icon.png`, `README.md`). A package whose `e4_explore.js` declares `XDEF` (step 13:
+  hello, soil, one made from the template) has `src/shape.json` too: the shape of its shared state, written by its build
+  and checked by `--check` (`tools/engine/SPEC.md`, "Panes and state described once"); commit it. (`packages/landing/`, the shell's own hidden package of v267 to v269, was removed in v292.)
 - `examples/` - example scenes that ship with the app (v137): scene folders with their listings exactly as
   `tools/studio/scan.mjs` writes them (`examples/index.json`, `examples/<name>/files.json`), opened read only from the
   studio's Scene pane and copied to a relay from there ("The studio"). The first, `bliss-xp`, the Bliss XP room ("The Bliss

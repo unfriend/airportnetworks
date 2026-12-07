@@ -57,6 +57,10 @@ export const HOOKS = {
     drawFootX: 'the footer\'s extra buttons in explore mode',
     numRow: 'one row of numbers in a pane',
     xrHint: 'the panel\'s hint line under the controls',
+    // (slice P1-7, step 13: the parts sigMainX and drawTabPane are the defaults from XDEF and PANES; every story before it
+    // writes its own, which stays its version)
+    sigMainX: 'explore mode\'s part of the main panel\'s signature (the part: the tab, the scene, the controls, XDEF\'s fields and sigMainXS())',
+    drawTabPane: 'explore mode\'s pane for each tab (the part: the tab\'s rows in PANES, drawPane)',
   },
 };
 // the names a story may state that a shared part reads (always with typeof on the same line)
@@ -115,6 +119,10 @@ export const STATED = {
   pickersTick: 'a function (P, now): a panel\'s colour picker drawn again on its own while its look is unchanged (panelTick, where P.pickers has some; unstated: none; the studio\'s)',
   PRF: 'an object: the taker\'s profile, PRF.on (panelTick\'s paint ms; unstated: none; the studio\'s)',
   xrModeBtn: 'a function (story): the main panel\'s mode button as [its words, its width] (drawMain; unstated: Explore now or Replay story, 186; the studio Intro, 110, or To the scene, 186)',
+  // (slice P1-7, step 13: the state and the panes described once; COLLAB_V read when the room reads or applies the state,
+  // sigMainXS each time panelTick looks)
+  COLLAB_V: 'a whole number, the shape of the story\'s shared state: collabState sends it as v and collabApply ignores a state of another v (the parts; unstated: no v, as soil and qubits)',
+  sigMainXS: 'a function: an array of terms the explore panes show beyond the tab, the scene, the controls and XDEF\'s fields, after them in the signature (sigMainX; unstated: none; soil gives [XR.on])',
 };
 // the replacements still to share: the baseline after slice S1 (tools/engine/hooks.mjs --check fails on a pair no longer
 // replaced: take it out, the list only shrinks). Corrected against the tree after S0 and v282 (lbi in the form): the

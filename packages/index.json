@@ -385,15 +385,15 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "soil.soil",
-      "needs": 308,
+      "needs": 309,
       "engine": 1,
-      "fp": "b43bf295ea423e52",
-      "bytes": 6129114,
+      "fp": "2a2215de071b6037",
+      "bytes": 6125106,
       "files": {
         "audio/narration.mp3": "63ea6285de3f657a",
-        "main.js": "1d281b3451ad4710",
+        "main.js": "80c9d4001f69f881",
         "minis.js": "a50061896396d475",
-        "story.json": "da344d6a5bc346cc"
+        "story.json": "86129691e987fe12"
       }
     },
     {
@@ -785,15 +785,15 @@
       "list": "experiments",
       "minis": "minis.js",
       "icon": "hello.ring",
-      "needs": 308,
+      "needs": 309,
       "engine": 1,
-      "fp": "3d149b0031c018e2",
-      "bytes": 104031,
+      "fp": "174ff828b0a826f5",
+      "bytes": 101927,
       "files": {
         "icon.png": "fb2e43f5422b9ad0",
-        "main.js": "ca7198ee226f0e89",
+        "main.js": "c1068a7a9501a7da",
         "minis.js": "8198272cfabeca6a",
-        "story.json": "0bf45b8868cd6e68"
+        "story.json": "3947b58ae06ee83d"
       }
     },
     {

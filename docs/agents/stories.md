@@ -2,32 +2,32 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (13.4 KB)
-- 162: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (20.0 KB)
-- 339: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 379: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
-- 451: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 473: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 521: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 544: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 591: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 621: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 669: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 733: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
-- 805: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
-- 909: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 995: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1078: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1147: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1197: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1251: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
-- 1325: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1379: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1406: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1479: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
-- 1519: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1572: A free head (v280 to v282) (3.8 KB)
-- 1609: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.1 KB)
-- 1845: From CLAUDE.md (6.4 KB)
+- 162: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (21.3 KB)
+- 351: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 391: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
+- 463: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 485: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 533: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 556: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 603: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 633: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 681: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 745: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
+- 824: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
+- 928: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 1014: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1097: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1166: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1216: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1270: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
+- 1344: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1398: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1425: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1498: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
+- 1538: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1591: A free head (v280 to v282) (3.8 KB)
+- 1628: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.1 KB)
+- 1864: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -201,8 +201,20 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   308 (`PART_FLOOR` in `tools/engine/story.mjs` refuses a lower one). Who kept which copy: SPEC.md. The small helpers
   `smin`, `smax` and `perp` are `e1_head` parts for new sets; the sets' copies stay (each story's own `harness.html`
   loaded its set files with the kit alone; twelve of those harnesses were deleted on 7 December 2026).
+- Panes and state described once (slice P1-7, step 13, 7 December 2026; `tools/engine/SPEC.md`, "Panes and state
+  described once"; `tools/packages/AUTHORING.md`, sections 5 and 6): a story may describe its explore panes once, `PANES`
+  (rows of kinds `sub`, `head`, `title`, `chips`, `ctl`, `stats`, `num`, `note` and a custom row, each with page and
+  headset words where they differ), from which the parts `renderPane`/`renderPanes` write the page's and
+  `drawPane`/`drawTabPane` draw the headset's, `paneClick` and `paneInput` wiring the page's buttons and sliders; and its
+  shared state beyond the tab, scene and controls once, `XDEF` (`{ first, kind, in, ok, set }` a field), from which come
+  `X`'s first values (`xFirst`), `collabState`, `collabApply` and the panel's signature `sigMainX` (plus `sigMainXS()`).
+  The build records the state's shape in `src/shape.json` and fails a changed shape under the same `COLLAB_V`
+  (`tools/engine/story.mjs`, `stateShape`, `shapeCheck`). Moved: hello and soil (`needs` 309, `PART_FLOOR`), and the
+  template; every other story keeps its own panes and state, byte for byte. Proof: `panelsame` the same for both, their
+  `collab.state()` JSON, pane HTML, signature, regions and pixels the same at 22 (hello) and 40 (soil) states; test:
+  `node tools/engine/test-panes.mjs`.
 - Story-specific code (`CH`, `NARRATION_SYNC`, `NARRATION_ENDS`, `buildStory`, the panes, the collab state) stays in the
-  story's own files: `tools/voice/narrate.mjs` and `tools/pace.mjs` write the narration tables there as before.
+  story's own files (since step 13 the panes and the state may be described there as `PANES` and `XDEF`): `tools/voice/narrate.mjs` and `tools/pace.mjs` write the narration tables there as before.
 - The relay's `--build` sees `'../engine/` in each `build.mjs` and rebuilds every story when a part changes.
   `tools/engine/` has no `build.mjs` on purpose (the relay would take it for a story's).
 - The studio (`tools/studio/engine/`) does not use the parts yet (every story, the old hand-written ones too, uses `tools/engine/`
@@ -794,7 +806,14 @@ engine parts adapted from the tissue topology story's (with the hop from Vienna 
   three switches: fertiliser, the BNI wheat, DCD), Microbes (the cloud by phylum or the nitrifiers, their shares by
   regime and line, a kind picked by click or ray), Network (a module and the plots where it thrives, the threshold from
   0.6 to 0.8 with the counts at 0.5 and 0.55 in words, Shuffle, Split by wheat line, fertiliser or at random) and
-  Scenes (Soil, Globe, Field, Microbes).
+  Scenes (Soil, Globe, Field, Microbes). Since step 13 (v309) the four tabs are described once (`PANES` in
+  `engine/e4_explore.js`; three custom rows: the group picked and the kind picked, each with its None button, and the
+  guilds' shares) and the state too (`XDEF`: `mod`, `rho`, `shuf`, `kind`, `plot`; no `COLLAB_V`, so no `v` in the state,
+  as before; `src/shape.json`; a room's state is now applied in that order, where soil's own took the threshold first,
+  and its threshold compared as it arrives, not rounded first: each setter changes only its own field and `setRho`
+  rounds, so the state after is the same and only the order of sound effects within one apply differs); its Scenes tab stays the shared `renderScenes`/`drawScenesPane` (its own `drawTabPane`
+  picks), the network's numbers follow the threshold slider in place (`live: 'network'`, `syncNums`), and `sigMainXS()`
+  adds `XR.on`.
 - To rebuild the data (only with the authors' files, which are not in the repository):
   `python -I packages/soil/src/data/gen_data.py <folder with Soil_ASVs.csv, ASV_Identifiers.csv, Field_Metadata.csv>`, then
   `node packages/soil/src/test-data.mjs` and `node packages/soil/src/build.mjs`; the slides' readings again only through

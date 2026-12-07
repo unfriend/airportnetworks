@@ -4284,11 +4284,23 @@ const ctlShown = (k, c) => !c.when || c.when(Object.fromEntries(allCtl(k).map(x 
 // whether a scene's slider applies now (the threshold, in the network)
 const numShown = (k, key) => key === 'rho' && k === 'net' && netView() !== 'cloud';
 //#use numOf
+// the shared state beyond the tab, the scene and the controls, described once (XDEF: each field's first value, its kind and
+// check, its setter, called with ui false as a room's state arrives): the module picked (-1 none), the threshold (0.6 to
+// 0.8; setRho rounds it as the slider does, so state() reports what was applied), the shuffle (0 or 1), the kind picked
+// (-1 none) and the group of plots picked (-1 none; line * 3 + regime)
+const XDEF = {
+  mod: { first: -1, kind: 'int', ok: m => m >= -1 && m < D.net.mods.length, set: m => selectModule(m, false) },
+  rho: { first: 0.6, kind: 'num', ok: r => r >= 0.6 && r <= 0.8, set: r => setRho(r, false) },
+  shuf: { first: 0, kind: 'int', in: [0, 1], set: s => setShuffle(s === 1, false) },
+  kind: { first: -1, kind: 'int', ok: i => i >= -1 && i < (api('net').n || 1), set: i => selectKind(i, false) },
+  plot: { first: -1, kind: 'int', ok: g => g >= -1 && g <= 5, set: g => selectPlot(g, false) },
+};
+//#use XKEYS xFirst
 // (explore opens on the field at day 70, chlorophyll, both wheats; each scene starts on the story's own choices)
 const X = { tab: 'field', scene: 'field', t0: 0, turn: 'on',
   ctl: { soil: { view: 'default', fert: 'on', wheat: 'bni', dcd: 'off' }, field: { view: 'default', date: '4', show: 'chl', line: 'both', fert: 'all' },
     net: { view: 'net', colour: 'module', by: 'line' } },
-  mod: -1, rho: 0.6, shuf: 0, kind: -1, plot: -1 };
+  ...xFirst() };
 //#use XS
 // params that pick something by number jump to their new value instead of easing through the ones in between
 const STEP = new Set(['field_jday', 'field_module', 'field_pick', 'field_show', 'field_line', 'field_fert', 'net_focus', 'net_splitBy', 'net_kind', 'soil_pick']);
@@ -4445,36 +4457,12 @@ function pickShow(v) {
 //#use sceneCtl
 // ------------------------------------------------------- shared rooms --
 // What everyone at a station sees alike in explore mode: the tab, the scene and every scene's controls (the soil
-// block's switches, the field's view, date, measure, wheat and regime, the microbes' view, colour and split), the
-// module picked, the threshold, the shuffle, the kind picked and the group of plots picked. The camera is each
-// person's own.
-//#use collabView collabSetView
-function collabState() {
-  const ctl = {};
-  for (const [k] of SCENES) ctl[k] = Object.fromEntries(ctlsOf(k).map(c => [c.key, ctlValue(k, c)]));
-  return { tab: X.tab, scene: X.scene, ctl, mod: X.mod, rho: X.rho, shuf: X.shuf, kind: X.kind, plot: X.plot };
-}
-// show another person's state with the story's own setters (so both panels follow); every field is checked, and
-// the camera stays where this person has it
-function collabApply(v) {
-  if (!v || typeof v !== 'object') return;
-  if (TABS.some(t => t[0] === v.tab) && v.tab !== X.tab) showTab(v.tab);
-  // the scene and its controls; a view flies to its own camera as it does here
-  if (SCENES.some(s => s[0] === v.scene) && v.scene !== X.scene) openScene(v.scene);
-  for (const [k] of SCENES) for (const c of ctlsOf(k)) {
-    const x = v.ctl && v.ctl[k] && v.ctl[k][c.key];
-    if (!c.options.some(o => o[0] === x) || ctlValue(k, c) === x) continue;
-    if (k === X.scene) setCtl(k, c.key, x); else (X.ctl[k] = X.ctl[k] || {})[c.key] = x;
-  }
-  // then the numbers and the picks (the threshold as the slider rounds it, so state() reports what was applied)
-  const int = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi, okNum = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi;
-  if (okNum(v.rho, 0.6, 0.8) && Math.round(v.rho * 100) / 100 !== X.rho) setRho(v.rho, false);
-  if ((v.shuf === 0 || v.shuf === 1) && v.shuf !== X.shuf) setShuffle(v.shuf === 1, false);
-  if (int(v.mod, -1, D.net.mods.length - 1) && v.mod !== X.mod) selectModule(v.mod, false);
-  if (int(v.kind, -1, (api('net').n || 1) - 1) && v.kind !== X.kind) selectKind(v.kind, false);
-  if (int(v.plot, -1, 5) && v.plot !== X.plot) selectPlot(v.plot, false);
-  renderAll();
-}
+// block's switches, the field's view, date, measure, wheat and regime, the microbes' view, colour and split), then
+// XDEF's fields: the module picked, the threshold, the shuffle, the kind picked and the group of plots picked; sent and
+// taken by collabState and collabApply (a view arriving flies to its own camera as it does here). The camera is each
+// person's own. No COLLAB_V: the state has none (adding one would change its JSON); the build refuses a changed shape
+// until one is added.
+//#use collabView collabSetView xOk xApply collabState collabApply
 
 //#use chip
 // a slider the panes hold (the threshold), with its value; it changes in place, so a drag is not cut short by a redraw
@@ -4489,24 +4477,11 @@ function buildExplore() {
     <div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${k === X.tab}">${n}</button>`).join('')}</div>
     ${TABS.map(([k]) => `<div class="pane" id="pane-${k}" role="tabpanel"></div>`).join('')}`;
   document.querySelectorAll('#explore .tabs button').forEach(b => b.addEventListener('click', () => pickTab(b.dataset.tab)));
-  // one click handler per pane: buttons carry what they do in data attributes
-  $('#explore').addEventListener('click', ev => {
-    const b = ev.target.closest('[data-act]');
-    if (!b) return;
-    const v = b.dataset.v;
-    ({
-      view: () => { const [k, w] = v.split(':'); showView(k, w); }, scene: () => openScene(v),
-      ctl: () => ((b.dataset.scene || X.scene) === 'field' && b.dataset.ctl === 'show' && X.tab === 'field' ? pickShow(v) : sceneCtl(b.dataset.scene || X.scene, b.dataset.ctl, v)),
-      mod: () => (v === 'none' ? selectModule(-1) : v === 'prev' ? stepModule(-1) : v === 'next' ? stepModule(1) : selectModule(+v)),
-      shuf: () => setShuffle(!X.shuf), split: () => setSplit(v), kind: () => selectKind(v === 'none' ? -1 : +v), plot: () => selectPlot(v === 'none' ? -1 : +v),
-      replay: () => { X.t0 = performance.now(); },
-    }[b.dataset.act] || (() => {}))();
-  });
-  // the sliders change in place, so a drag is not cut short by a redraw
-  $('#explore').addEventListener('input', ev => {
-    const k = ev.target.dataset.num;
-    if (NUM[k]) setNum(k, vOf(NUM[k], +ev.target.value), true);
-  });
+  // one click handler for the panes: each button a pane wrote does what its row says, the Scenes pane's scenes and
+  // controls theirs (paneClick)
+  $('#explore').addEventListener('click', paneClick);
+  // the sliders change in place, so a drag is not cut short by a redraw (paneInput)
+  $('#explore').addEventListener('input', paneInput);
   renderAll();
   $('#viewctl').innerHTML = `<div class="grp"><span>Turn</span><div class="seg" data-ctl="turn" role="group" aria-label="Turn">${[['on', 'On'], ['off', 'Off']].map(([v, n]) => `<button type="button" data-v="${v}" aria-pressed="${X.turn === v}">${n}</button>`).join('')}</div></div>`;
   $('#viewctl').addEventListener('click', ev => {
@@ -4525,7 +4500,7 @@ function pickTab(k) {
   if (k === 'network') { if (X.scene !== 'net') openScene('net'); if (netView() === 'cloud') setCtl('net', 'view', 'net'); }
   renderAll();
 }
-function renderAll() { renderField(); renderNitrogen(); renderMicrobes(); renderNetwork(); renderScenes(); updateExtraLabels(); }
+function renderAll() { renderPanes(); renderScenes(); updateExtraLabels(); }
 // the numbers that follow a slider, redrawn in place (the sliders themselves keep still while dragged)
 function syncNums() {
   for (const k in NUM) {
@@ -4567,33 +4542,6 @@ function fieldInfo() {
   return { head: `${name} · ${dateTxt(t)}`, sub: `BNI wheat · control wheat${unit && show !== 'n2o' ? ` (${unit})` : show === 'n2o' ? ' (the data: potential, unit not given)' : ''}`, rows, jars, pick };
 }
 const DATE_OPTS = () => ctlOf('field', 'date').options;
-function renderField() {
-  const pane = $('#pane-field');
-  if (!pane || !ctlOf('field', 'date')) return;
-  const on = X.scene === 'field', I = fieldInfo(), opts = key => ctlOf('field', key).options;
-  const chips = (key, cols) => `<div class="chips">${opts(key).map(([o, n], i) => chip(`data-act="ctl" data-scene="field" data-ctl="${key}" data-v="${o}"`, esc(n), ctlv('field', key) === o, cols ? cols(o, i) : null)).join('')}</div>`;
-  pane.innerHTML = `<p class="sub">The trial's ${FACTS.plots} plots: the BNI wheat and the control wheat, each with no fertiliser, with fertiliser and with fertiliser + DCD, ${word(FACTS.reps)} plots of each. Click a plot (or point at it and pull the trigger) to pick its group.</p>
-    <p class="grp-h">Date</p>${chips('date')}
-    <p class="grp-h">Show</p>${chips('show')}
-    <p class="grp-h">Wheat</p>${chips('line', o => (o === '0' ? LINE_COL[0] : o === '1' ? LINE_COL[1] : null))}
-    <p class="grp-h">Regime</p>${chips('fert', o => (o === 'all' ? null : FERT_COL[+o]))}
-    <p class="grp-h">View</p><div class="chips">${opts('view').map(([o, n]) => chip(`data-act="view" data-v="field:${o}"`, esc(n), on && ctlv('field', 'view') === o)).join('')}</div>
-    <h3>${esc(I.head)}</h3><p class="sub">${esc(I.sub)}</p>${statsHtml(I.rows)}
-    ${I.jars ? `<p class="grp-h">The jars' peaks (read off the slides): BNI · control</p>${statsHtml(I.jars)}` : ''}
-    ${I.pick ? `<h3 style="color:${inkCol(I.pick.col)}">${esc(I.pick.head)}</h3>${statsHtml(I.pick.rows)}<div class="chips">${chip('data-act="plot" data-v="none"', 'None', false)}</div>` : ''}
-    <p class="note">${esc(NOTE.field(fieldShow()))}</p>`;
-}
-
-// -------------------------------------------------------------- nitrogen --
-function renderNitrogen() {
-  const pane = $('#pane-nitrogen');
-  if (!pane || !ctlOf('soil', 'view')) return;
-  const on = X.scene === 'soil';
-  pane.innerHTML = `<p class="sub">A sketch, not data: the soil block with fertiliser, the BNI wheat's roots and the synthetic inhibitor. Switch them, and watch where the nitrogen goes.</p>
-    ${ctlsOf('soil').map(c => `<p class="grp-h">${esc(c.label)}</p><div class="chips">${c.options.map(([o, n]) => chip(`data-act="ctl" data-scene="soil" data-ctl="${c.key}" data-v="${o}"`, esc(n), (c.key !== 'view' || on) && ctlValue('soil', c) === o)).join('')}</div>`).join('')}
-    <div class="chips">${chip('data-act="replay"', 'Replay the flows', false)}</div>
-    <p class="note">${esc(NOTE.nitrogen)}</p>`;
-}
 
 // -------------------------------------------------------------- microbes --
 // the nitrifiers' shares of reads by regime and by wheat line (both panels)
@@ -4609,16 +4557,6 @@ function kindInfo() {
   rows.push(['Differs by', I.differs ? (I.differs.length ? I.differs.join(', ') : 'none found') : 'not tested', I.differs ? 'fertiliser, date, wheat line or plot' : 'a rare kind']);
   rows.push(['Network', I.node >= 0 ? `${fmt(I.links)} links${I.module >= 0 ? `, module ${I.module + 1}` : ''}` : 'not in it']);
   return { head: `Kind ${fmt(I.rank)}${I.name ? ' · ' + I.name : ''}`, rows };
-}
-function renderMicrobes() {
-  const pane = $('#pane-microbes');
-  if (!pane || !ctlOf('net', 'colour')) return;
-  const col = ctlv('net', 'colour'), K2 = kindInfo();
-  pane.innerHTML = `<p class="sub">About ${thousands(FACTS.kinds)} kinds of microbe in this soil, as a cloud: the ${fmt(FACTS.common)} common ones (${pct(FACTS.readShare)} of the reads) in its core. Click a kind (or point at it and pull the trigger) to pick it.</p>
-    <p class="grp-h">Colour</p><div class="chips">${[['phylum', 'Phylum'], ['guild', 'Nitrifiers']].map(([o, n]) => chip(`data-act="ctl" data-scene="net" data-ctl="colour" data-v="${o}"`, n, col === o)).join('')}${chip('data-act="view" data-v="net:cloud"', 'The crowd', X.scene === 'net' && netView() === 'cloud')}</div>
-    <p class="grp-h">The nitrifiers' share of reads: not fertilised · fertilised · + DCD</p>${statsHtml(guildRows())}
-    ${K2 ? `<h3>${esc(K2.head)}</h3>${statsHtml(K2.rows)}<div class="chips">${chip('data-act="kind" data-v="none"', 'None', false)}</div>` : '<p class="sub">No kind picked.</p>'}
-    <p class="note">${esc(NOTE.microbes)}</p>`;
 }
 
 // --------------------------------------------------------------- network --
@@ -4650,21 +4588,91 @@ function netInfo() {
 }
 const SPLIT_OPTS = [['off', 'Off'], ['line', 'Wheat line'], ['fert', 'Fertiliser'], ['random', 'At random']];
 const splitNow = () => (netView() === 'split' ? ctlv('net', 'by') : 'off');
-function renderNetwork() {
-  const pane = $('#pane-network');
-  if (!pane || !ctlOf('net', 'colour')) return;
-  const col = ctlv('net', 'colour'), M = X.mod >= 0 ? moduleInfo(X.mod) : null;
-  pane.innerHTML = `<p class="sub">The ${fmt(FACTS.nodes)} kinds that rise and fall together across the ${FACTS.samples} samples. Pick a module to light the plots where it thrives; shuffle the samples; split the samples in two.</p>
-    <p class="grp-h">Colour</p><div class="chips">${[['module', 'Module'], ['phylum', 'Phylum'], ['guild', 'Nitrifiers']].map(([o, n]) => chip(`data-act="ctl" data-scene="net" data-ctl="colour" data-v="${o}"`, n, col === o)).join('')}</div>
-    <p class="grp-h">Module</p><div class="chips">${BIG.map(m => chip(`data-act="mod" data-v="${m}"`, `${m + 1}`, X.mod === m, SLOOK.module(m))).join('')}${chip('data-act="mod" data-v="prev"', '‹', false)}${chip('data-act="mod" data-v="next"', '›', false)}${chip('data-act="mod" data-v="none"', 'None', X.mod < 0)}</div>
-    ${M ? `<h3 style="color:${inkCol(M.col)}">${esc(M.head)}</h3>${statsHtml(M.rows)}` : ''}
-    ${slider('rho')}
-    <p class="sub">At 0.55, ${fmt(FACTS.thresholds.find(x => x.rho === 0.55).links)} links; at 0.5, ${fmt(FACTS.thresholds.find(x => x.rho === 0.5).links)}: too many to draw.</p>
-    <div class="chips">${chip('data-act="shuf"', X.shuf ? 'Unshuffle' : 'Shuffle the samples', !!X.shuf)}</div>
-    <p class="grp-h">Split by</p><div class="chips">${SPLIT_OPTS.map(([o, n]) => chip(`data-act="split" data-v="${o}"`, n, splitNow() === o)).join('')}</div>
-    <div data-live="network">${statsHtml(netInfo().rows)}</div>
-    <p class="note">${esc(NOTE.network)}</p>`;
-}
+
+// ------------------------------------------------------------- the panes --
+// Each tab's pane described once (PANES): the page's pane and the headset's both come from its rows, each row with its
+// words for each side where they differ and the headset's sizes where they are not the defaults (tools/engine/SPEC.md,
+// "Panes and state described once"); a tab's rows are a function, so its words follow the state. The Scenes tab is the
+// shared one (renderScenes, and drawScenesPane through drawTabPane in e6_panels.js).
+// (a control's chips in the headset are named <scene>:<key>:<value>; the field's chips and the network's are smaller)
+const cid = (k, key) => v => k + ':' + key + ':' + v;
+const FIELD_O = { px: 21, h: 44, gap: 8 }, NET_O = { px: 22, h: 48, gap: 8 };
+const WHEAT = { ctl: ['field', 'line'], id: cid('field', 'line'), sw: v => (v === '0' ? LINE_COL[0] : v === '1' ? LINE_COL[1] : null) };
+const REGIME = { ctl: ['field', 'fert'], id: cid('field', 'fert'), sw: v => (v === 'all' ? null : FERT_COL[+v]) };
+// (the colours the microbes are drawn by, offered in the pane's own order)
+const COLOUR = opts => ({ ctl: ['net', 'colour'], opts, id: v => 'col:' + v });
+const PANES = {
+  field: () => {
+    const I = fieldInfo();
+    return [
+      { sub: { page: `The trial's ${FACTS.plots} plots: the BNI wheat and the control wheat, each with no fertiliser, with fertiliser and with fertiliser + DCD, ${word(FACTS.reps)} plots of each. Click a plot (or point at it and pull the trigger) to pick its group.`,
+        xr: `The trial's ${FACTS.plots} plots: two wheats, three regimes, ${word(FACTS.reps)} plots of each. Point at a plot and pull the trigger to pick its group.` }, lines: 2, gap: 8 },
+      { head: 'Date', ctl: ['field', 'date'], id: cid('field', 'date'), ...FIELD_O },
+      { head: 'Show', ctl: ['field', 'show'], id: cid('field', 'show'), act: pickShow, ...FIELD_O },
+      // (the page asks wheat and regime one after the other, the headset in one flow)
+      { head: 'Wheat', ...WHEAT, only: 'page' },
+      { head: 'Regime', ...REGIME, only: 'page' },
+      { head: 'Wheat and regime', chips: () => [paneCtl(WHEAT), paneCtl(REGIME)], only: 'xr', ...FIELD_O },
+      { head: 'View', ctl: ['field', 'view'], id: cid('field', 'view'), on: v => X.scene === 'field' && ctlv('field', 'view') === v, act: v => showView('field', v),
+        attrs: v => `data-act="view" data-v="field:${v}"`, ...FIELD_O, gap: 12 },
+      { title: I.head, gap: 2 },
+      { sub: I.sub, px: 21, lh: 28, lines: 1, gap: 6 },
+      { stats: I.rows, gap: 6 },
+      { head: 'The jars\' peaks (read off the slides): BNI · control', when: () => !!I.jars },
+      { stats: I.jars, when: () => !!I.jars, gap: 6 },
+      // (the group picked: its name, None beside it in the headset, and its numbers; in the headset only where room is left)
+      { when: () => !!I.pick, acts: { 'data-act="plot" data-v="none"': () => selectPlot(-1) },
+        html: () => `<h3 style="color:${inkCol(I.pick.col)}">${esc(I.pick.head)}</h3>${statsHtml(I.pick.rows)}<div class="chips">${chip('data-act="plot" data-v="none"', 'None', false)}</div>`,
+        draw: (ctx, P, x, y, W, bottom) => (y + 140 < bottom ? drawPicked(ctx, P, x, y, W, I.pick.head, 25, I.pick.col, 'plot:none', () => selectPlot(-1), I.pick.rows, 6) : 0) },
+      { note: NOTE.field(fieldShow()) },
+    ];
+  },
+  nitrogen: () => [
+    { sub: 'A sketch, not data: the soil block with fertiliser, the BNI wheat\'s roots and the synthetic inhibitor. Switch them, and watch where the nitrogen goes.', px: 24, lh: 34, gap: 14 },
+    // (each of the soil block's switches; its view lit only while the block is the scene)
+    ...ctlsOf('soil').map(c => ({ head: c.label, ctl: ['soil', c.key], id: cid('soil', c.key), on: v => (c.key !== 'view' || X.scene === 'soil') && ctlValue('soil', c) === v, px: 23, h: 54 })),
+    { chips: [{ id: 'replay', label: 'Replay the flows', act: () => { X.t0 = performance.now(); } }], px: 23, h: 54, gap: 18 },
+    { note: NOTE.nitrogen },
+  ],
+  microbes: () => {
+    const K2 = kindInfo();
+    return [
+      { sub: { page: `About ${thousands(FACTS.kinds)} kinds of microbe in this soil, as a cloud: the ${fmt(FACTS.common)} common ones (${pct(FACTS.readShare)} of the reads) in its core. Click a kind (or point at it and pull the trigger) to pick it.`,
+        xr: `About ${thousands(FACTS.kinds)} kinds of microbe as a cloud: the ${fmt(FACTS.common)} common ones (${pct(FACTS.readShare)} of the reads) in its core. Point at a kind and pull the trigger to pick it.` }, gap: 10 },
+      { head: 'Colour', chips: () => paneCtl(COLOUR([['phylum', 'Phylum'], ['guild', 'Nitrifiers']]))
+        .concat([{ id: 'crowd', label: 'The crowd', on: X.scene === 'net' && netView() === 'cloud', act: () => showView('net', 'cloud'), attrs: 'data-act="view" data-v="net:cloud"' }]), gap: 12 },
+      { head: 'The nitrifiers\' share of reads: not fertilised · fertilised · + DCD' },
+      // (the nitrifiers' rows: in the headset each in two lines, drawGuilds)
+      { html: () => statsHtml(guildRows()), draw: drawGuilds },
+      // (the kind picked: its name, None beside it in the headset, and its numbers)
+      { when: () => !!K2, acts: { 'data-act="kind" data-v="none"': () => selectKind(-1) },
+        html: () => `<h3>${esc(K2.head)}</h3>${statsHtml(K2.rows)}<div class="chips">${chip('data-act="kind" data-v="none"', 'None', false)}</div>`,
+        draw: (ctx, P, x, y, W) => drawPicked(ctx, P, x, y, W, K2.head, 26, VC.cyan, 'kind:none', () => selectKind(-1), K2.rows, 8) },
+      { sub: 'No kind picked.', when: () => !K2, px: 22, lh: 30, lines: 1, gap: 8 },
+      { note: NOTE.microbes },
+    ];
+  },
+  network: () => {
+    const M = X.mod >= 0 ? moduleInfo(X.mod) : null, at = r => fmt(FACTS.thresholds.find(x => x.rho === r).links);
+    return [
+      { sub: { page: `The ${fmt(FACTS.nodes)} kinds that rise and fall together across the ${FACTS.samples} samples. Pick a module to light the plots where it thrives; shuffle the samples; split the samples in two.`,
+        xr: `The ${fmt(FACTS.nodes)} kinds that rise and fall together across the ${FACTS.samples} samples. Pick a module to light the plots where it thrives.` }, lines: 2, gap: 8 },
+      { head: 'Colour', ...COLOUR([['module', 'Module'], ['phylum', 'Phylum'], ['guild', 'Nitrifiers']]), ...NET_O },
+      { head: 'Module', chips: () => BIG.map(m => ({ id: 'mod:' + m, label: `${m + 1}`, col: SLOOK.module(m), on: X.mod === m, act: () => selectModule(m) }))
+        .concat([{ id: 'mod:prev', label: '‹', act: () => stepModule(-1) }, { id: 'mod:next', label: '›', act: () => stepModule(1) }, { id: 'mod:none', label: 'None', on: X.mod < 0, act: () => selectModule(-1) }]), ...NET_O },
+      { title: M && M.head, col: M && M.col, when: () => !!M, px: 25, lh: 33, gap: 2 },
+      { stats: M && M.rows, kw: 170, when: () => !!M, gap: 4 },
+      { num: 'rho' },
+      { sub: `At 0.55, ${at(0.55)} links; at 0.5, ${at(0.5)}: too many to draw.`, only: 'page' },
+      { chips: () => [{ id: 'shuf', label: X.shuf ? 'Unshuffle' : 'Shuffle the samples', on: !!X.shuf, act: () => setShuffle(!X.shuf) }], ...NET_O },
+      { head: 'Split by', chips: () => SPLIT_OPTS.map(([v, n]) => ({ id: 'split:' + v, label: n, on: splitNow() === v, act: () => setSplit(v) })), ...NET_O },
+      // (the network's numbers, written again in place as the threshold slides: syncNums)
+      { stats: () => netInfo().rows, kw: 200, gap: 6, live: 'network' },
+      { note: NOTE.network },
+    ];
+  },
+};
+//#use PANE_ACT paneWords paneRows paneItems paneCtl paneKey renderPane renderPanes paneClick paneInput
 //#use renderScenes updateExtraLabels
 
 //#use _rc
@@ -4734,10 +4742,10 @@ function choosePick(p) {
 //#use panelPaint FADE FADECV panelFade panelSend panelPatch
 //#use sigMain
 const sigMainS = () => '';
-// explore mode in the main panel's signature (sigMain)
-function sigMainX() {
-  return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), X.mod, X.rho, X.shuf, X.kind, X.plot, XR.on].join('|');
-}
+// explore mode in the main panel's signature (sigMain): the tab, the scene, the controls and XDEF's fields (the part),
+// then what the panes show beyond them: whether a headset session is on
+function sigMainXS() { return [XR.on]; }
+//#use sigMainX
 const XR_HERE = 'soil';
 const XR_TITLE = 'Holding on to nitrogen';
 // the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
@@ -4749,56 +4757,14 @@ const FLOW_BOLD = true;
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl
 //#use drawExplorePane
-// explore mode's pane for each tab (drawExplorePane)
-function drawTabPane(ctx, P, x, y, W, bottom) {
-  ({ field: drawFieldPane, nitrogen: drawNitrogenPane, microbes: drawMicrobesPane, network: drawNetworkPane, scenes: drawScenesPane }[X.tab] || drawScenesPane)(ctx, P, x, y, W, bottom);
-}
-//#use flow head~2 vSlider stats~2 numRow footNote
-// the explore panes' canvas twins (Field, Nitrogen, Microbes, Network, Scenes): the same choices and numbers as the HTML
-// panes (renderField and the others in e4_explore.js); keep both twins in step
-// (the chips of a control of a scene; cols(o) a swatch's colour)
-const ctlChips = (k, key, cols, onIf) => ctlOf(k, key).options.map(([o, n]) => ({ id: k + ':' + key + ':' + o, label: n, col: cols ? cols(o) : null,
-  on: (onIf ? onIf() : true) && ctlValue(k, ctlOf(k, key)) === o, fn: () => sceneCtl(k, key, o) }));
-function drawFieldPane(ctx, P, x, y, W, bottom) {
-  const on = X.scene === 'field', I = fieldInfo(), o = { px: 21, h: 44 };
-  y += textBlock(ctx, `The trial's ${FACTS.plots} plots: two wheats, three regimes, ${word(FACTS.reps)} plots of each. Point at a plot and pull the trigger to pick its group.`, x, y, W, 23, 32, VC.muted, 400, 2) + 8;
-  y += head(ctx, x, y, 'Date');
-  y += flow(ctx, P, ctlChips('field', 'date'), x, y, W, bottom, o) + 8;
-  y += head(ctx, x, y, 'Show');
-  y += flow(ctx, P, ctlChips('field', 'show').map(c => Object.assign(c, { fn: () => pickShow(c.id.split(':')[2]) })), x, y, W, bottom, o) + 8;
-  y += head(ctx, x, y, 'Wheat and regime');
-  y += flow(ctx, P, ctlChips('field', 'line', v => (v === '0' ? LINE_COL[0] : v === '1' ? LINE_COL[1] : null)).concat(
-    ctlChips('field', 'fert', v => (v === 'all' ? null : FERT_COL[+v]))), x, y, W, bottom, o) + 8;
-  y += head(ctx, x, y, 'View');
-  y += flow(ctx, P, ctlChips('field', 'view', null, () => on).map(c => Object.assign(c, { fn: () => showView('field', c.id.split(':')[2]) })), x, y, W, bottom, o) + 12;
-  y += textBlock(ctx, I.head, x, y, W, 26, 34, VC.ink, 700, 1) + 2;
-  y += textBlock(ctx, I.sub, x, y, W, 21, 28, VC.muted, 400, 1) + 6;
-  y += stats(ctx, x, y, W, I.rows) + 6;
-  if (I.jars) { y += head(ctx, x, y, 'The jars\' peaks (read off the slides): BNI · control'); y += stats(ctx, x, y, W, I.jars) + 6; }
-  if (I.pick && y + 140 < bottom) {
-    y += textBlock(ctx, I.pick.head, x, y, W - 140, 25, 34, I.pick.col, 700, 1) + 4;
-    vButton(ctx, P, 'plot:none', x + W - 120, y - 44, 120, 40, 'None', () => selectPlot(-1), { px: 20, r: 6 });
-    y += stats(ctx, x, y, W, I.pick.rows) + 6;
-  }
-  footNote(ctx, NOTE.field(fieldShow()), x, y, W, bottom);
-}
-function drawNitrogenPane(ctx, P, x, y, W, bottom) {
-  const on = X.scene === 'soil';
-  y += textBlock(ctx, 'A sketch, not data: the soil block with fertiliser, the BNI wheat\'s roots and the synthetic inhibitor. Switch them, and watch where the nitrogen goes.', x, y, W, 24, 34, VC.muted, 400, 3) + 14;
-  for (const c of ctlsOf('soil')) {
-    y += head(ctx, x, y, c.label);
-    y += flow(ctx, P, ctlChips('soil', c.key, null, () => c.key !== 'view' || on), x, y, W, bottom, { px: 23, h: 54 }) + 14;
-  }
-  y += flow(ctx, P, [{ id: 'replay', label: 'Replay the flows', fn: () => { X.t0 = performance.now(); } }], x, y, W, bottom, { px: 23, h: 54 }) + 18;
-  footNote(ctx, NOTE.nitrogen, x, y, W, bottom);
-}
-function drawMicrobesPane(ctx, P, x, y, W, bottom) {
-  const col = ctlv('net', 'colour'), K2 = kindInfo();
-  y += textBlock(ctx, `About ${thousands(FACTS.kinds)} kinds of microbe as a cloud: the ${fmt(FACTS.common)} common ones (${pct(FACTS.readShare)} of the reads) in its core. Point at a kind and pull the trigger to pick it.`, x, y, W, 23, 32, VC.muted, 400, 3) + 10;
-  y += head(ctx, x, y, 'Colour');
-  y += flow(ctx, P, [['phylum', 'Phylum'], ['guild', 'Nitrifiers']].map(([o, n]) => ({ id: 'col:' + o, label: n, on: col === o, fn: () => sceneCtl('net', 'colour', o) }))
-    .concat([{ id: 'crowd', label: 'The crowd', on: X.scene === 'net' && netView() === 'cloud', fn: () => showView('net', 'cloud') }]), x, y, W, bottom, { px: 22, h: 50 }) + 12;
-  y += head(ctx, x, y, 'The nitrifiers\' share of reads: not fertilised · fertilised · + DCD');
+// explore mode's pane for each tab (drawExplorePane): the panes described once (PANES, in e4_explore.js); the Scenes tab
+// (and a tab PANES does not describe) the shared one
+function drawTabPane(ctx, P, x, y, W, bottom) { if (PANES[X.tab]) drawPane(X.tab, ctx, P, x, y, W, bottom); else drawScenesPane(ctx, P, x, y, W, bottom); }
+//#use drawPane flow head~2 vSlider stats~2 numRow
+// the headset's half of PANES' own rows (e4_explore.js): the nitrifiers' rows, each in two lines (its name and shares, the
+// lines' shares under them), as far as room is left
+function drawGuilds(ctx, P, x, y, W, bottom) {
+  const y0 = y;
   ctx.font = vfont(21);
   for (const [n, v, more] of guildRows()) {
     if (y + 60 > bottom) break;
@@ -4807,29 +4773,14 @@ function drawMicrobesPane(ctx, P, x, y, W, bottom) {
     ctx.font = vfont(19); ctx.fillStyle = VC.muted; ctx.fillText(more, x + W * 0.5, y + 27);
     y += 58;
   }
-  y += 8;
-  if (K2) {
-    y += textBlock(ctx, K2.head, x, y, W - 140, 26, 34, VC.cyan, 700, 1) + 4;
-    vButton(ctx, P, 'kind:none', x + W - 120, y - 44, 120, 40, 'None', () => selectKind(-1), { px: 20, r: 6 });
-    y += stats(ctx, x, y, W, K2.rows) + 8;
-  } else y += textBlock(ctx, 'No kind picked.', x, y, W, 22, 30, VC.muted, 400, 1) + 8;
-  footNote(ctx, NOTE.microbes, x, y, W, bottom);
+  return y + 8 - y0;
 }
-function drawNetworkPane(ctx, P, x, y, W, bottom) {
-  const col = ctlv('net', 'colour'), M = X.mod >= 0 ? moduleInfo(X.mod) : null, o = { px: 22, h: 48 };
-  y += textBlock(ctx, `The ${fmt(FACTS.nodes)} kinds that rise and fall together across the ${FACTS.samples} samples. Pick a module to light the plots where it thrives.`, x, y, W, 23, 32, VC.muted, 400, 2) + 8;
-  y += head(ctx, x, y, 'Colour');
-  y += flow(ctx, P, [['module', 'Module'], ['phylum', 'Phylum'], ['guild', 'Nitrifiers']].map(([v, n]) => ({ id: 'col:' + v, label: n, on: col === v, fn: () => sceneCtl('net', 'colour', v) })), x, y, W, bottom, o) + 8;
-  y += head(ctx, x, y, 'Module');
-  y += flow(ctx, P, BIG.map(m => ({ id: 'mod:' + m, label: `${m + 1}`, col: SLOOK.module(m), on: X.mod === m, fn: () => selectModule(m) }))
-    .concat([{ id: 'mod:prev', label: '‹', fn: () => stepModule(-1) }, { id: 'mod:next', label: '›', fn: () => stepModule(1) }, { id: 'mod:none', label: 'None', on: X.mod < 0, fn: () => selectModule(-1) }]), x, y, W, bottom, o) + 8;
-  if (M) { y += textBlock(ctx, M.head, x, y, W, 25, 33, M.col, 700, 1) + 2; y += stats(ctx, x, y, W, M.rows, 170) + 4; }
-  y += numRow(ctx, P, 'rho', x, y, W);
-  y += flow(ctx, P, [{ id: 'shuf', label: X.shuf ? 'Unshuffle' : 'Shuffle the samples', on: !!X.shuf, fn: () => setShuffle(!X.shuf) }], x, y, W, bottom, o) + 8;
-  y += head(ctx, x, y, 'Split by');
-  y += flow(ctx, P, SPLIT_OPTS.map(([v, n]) => ({ id: 'split:' + v, label: n, on: splitNow() === v, fn: () => setSplit(v) })), x, y, W, bottom, o) + 8;
-  y += stats(ctx, x, y, W, netInfo().rows, 200) + 6;
-  footNote(ctx, NOTE.network, x, y, W, bottom);
+// a pick in words (the field's group of plots, a kind): its name in px and col with None beside it, then its numbers; its
+// height with the gap after it
+function drawPicked(ctx, P, x, y, W, name, px, col, id, fn, rows, gap) {
+  const h = textBlock(ctx, name, x, y, W - 140, px, 34, col, 700, 1) + 4;
+  vButton(ctx, P, id, x + W - 120, y + h - 44, 120, 40, 'None', fn, { px: 20, r: 6 });
+  return h + stats(ctx, x, y + h, W, rows) + gap;
 }
 //#use drawScenesPane sigFoot drawFoot drawFootX
 //#from e7_app

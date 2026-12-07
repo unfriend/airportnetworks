@@ -17,8 +17,9 @@ says how much a story can draw in a headset.
    `"list": "hidden"` while you work on it, so it opens only by `#<key>` or from developer mode's Stories screen), and a
    `packages/<key>/README.md`: who made it, what it shows, where its data comes from and the permission to show it.
    Give it `"engine": 1` and `"needs"`: the app's release whose `engine.js` it is built against, the number in `sw.js`'s
-   `VERSION` when you build (`networks-v308`: 308; never below 308, the release whose `engine.js` has the parts the
-   template takes: `@chapters`, `cam`, `@init`, `initGo`, `storyReturn`; the build's `--check` says so): with `engine`
+   `VERSION` when you build (`networks-v309`: 309; never below 309, the release whose `engine.js` has the parts the
+   template takes: `@chapters`, `cam`, `@init`, `initGo`, `storyReturn`, and the panes and the state described once,
+   `renderPanes`, `drawPane`, `collabState` and the rest; the build's `--check` says so): with `engine`
    its `main.js` is only its own code, and the app puts the shared parts in each time it opens, so later changes to
    them reach your story with no build of yours (`SPEC.md`, "Put together when it opens"); an older app must not load
    it. Without `engine` the build writes the whole program, and `needs` is the app's release at its build.
@@ -51,10 +52,14 @@ says how much a story can draw in a headset.
   their params keyed on the timeline (`ramp`, `key`), the camera's waypoints (`cam`, a part), sound effects (`sfxCue`) and
   labels; the panel's sections from `html` are the parts `@chapters` (`tools/packages/AUTHORING.md`, section 4, "What the
   parts write for you").
-- `engine/e4_explore.js`: explore mode: its scenes (`SCENES`), tabs (`TABS`), what the panes pick (`X`) and show
-  (`render*`), the shared state (`collabState`, `collabApply`, with its `v`), and picking in the scene (`pickWith` ...).
-- `engine/e6_panels.js`: the headset's panel: each tab's pane drawn on a canvas (`drawTabPane`), the twin of its HTML
-  pane: keep both in step.
+- `engine/e4_explore.js`: explore mode: its scenes (`SCENES`), tabs (`TABS`), the shared state described once (`XDEF`:
+  each field of `X` a room shares, its first value, kind and setter; the template's is empty, a state of the tab, the
+  scene and the controls), each tab's pane described once (`PANES`: rows the page and the headset both draw), its `v`
+  (`COLLAB_V`), and picking in the scene (`pickWith` ...). The build keeps the state's shape in `src/shape.json` (commit
+  it) and fails when the shape changes while `COLLAB_V` stays: raise it then (`tools/packages/AUTHORING.md`, sections 5
+  and 6; `tools/engine/SPEC.md`, "Panes and state described once").
+- `engine/e6_panels.js`: the headset's panel: the panes `PANES` describes (`drawTabPane`, `drawPane`) and what it shows
+  (`sigMainX`), all parts; a pane of your own drawn by hand goes here, as the twin of its HTML: keep both in step.
 - `engine/e7_app.js`: what happens on entering explore mode and at start (a link's `#<key>&explore&...`, the lines
   between `//#use @init` and `//#use initGo`); the object the story returns is the part `storyReturn`.
 - `engine/e1_head.js` and `e5_xr.js`: the head and the headset's code, all from the shared parts: leave them be.
