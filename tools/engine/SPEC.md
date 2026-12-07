@@ -1280,17 +1280,26 @@ only for a story whose text names it.
   what `check.mjs` and `all.mjs` put together from the sources is unchanged. `awayFor(text)`: the modules of `AWAY` whose
   parts a story's text names on a `//#use` line. The drift check (`pack.mjs`, `--check` too) refuses an `AWAY` part that is
   missing, one whose name another parts file also has (the shell finds the file by the name alone), and an `index.html`
-  whose `HOST.mods` does not list the same file (`FILES`) and the same names (its line `const AWAY = {...};`, JSON).
+  whose `HOST.mods` does not list the same file (`FILES`) and the same names (its line `const AWAY = {...};`, JSON), or
+  whose test of a `//#use` line is not `pack.mjs`'s word for word: `awayFor` and `HOST.mods.away` both test a name with
+  `named(n)` (escaped by `esc(n)`), and `drift()` finds `pack.mjs`'s two lines, `const esc = ...;` and
+  `const named = ...;` (their source, `Function.prototype.toString`), in `index.html` as they are (the review's
+  finding, 7 December 2026: two copies of one regular expression could drift, and the smoke block `engine`, which compares
+  the two choices for every story, is not among the cheap checks).
 - The shell (`index.html`, `HOST.mods`): `globeLand: 'globe-land.js'` is a module as `engine` is (its fingerprint in
   `MODS_FP`, stamped by `tools/release.mjs`; a file of another release refused; a failed fetch asked again at once by
-  `load(name, true)`). `HOST.mods.away(text)` is `awayFor`'s test (the smoke block `engine` compares the two for every
-  story); `HOST.mods.join()` adds the parts of each such module that has come to `HOST.engine.parts`, called as
+  `load(name, true)`). `HOST.mods.away(text)` is `awayFor`'s test (the same two lines, checked by `drift()`; the smoke
+  block `engine` also compares the two choices for every story); `HOST.mods.join()` adds the parts of each such module that has come to `HOST.engine.parts`, called as
   `engine.js` or the land comes and by the loader (a test's stand-in comes by no load).
 - The loader (`HOST.loadLate`): with the story's text fetched, it asks for `engine.js` and the files the text names at
   once (`Promise.all`), not one after the other, so a globe story's first opening on a page waits for no extra round
   trip; a file that did not come is *Could not load the <key> story* and asked for again at the next opening, one
   refused (another release's) is the refusal of a story too new, as for `engine.js`. Then `join()` and `assemble` as
-  before.
+  before. Untested on the Quest (the review, 7 December 2026, an accepted risk): how long a globe story's first opening
+  takes there, and a flaky network, which now has two files to fail where it had one (either failing is *Could not
+  load*, and the next opening asks again). With the service worker installed both are in its cache from the install
+  (`SHELL`), and `sw.js`'s `fresh()` answers a shell file from that copy when the network fails or has not answered in
+  4 s, so only a page without its worker yet (a first visit) meets the network alone. To measure on the next headset run.
 - In `sw.js` `SHELL` (so it is there offline: the install takes it with the shell), the relay's `APP_FILES` and
   `SHELL_FILES`, `release.mjs`'s `MODS` and the shell's id, the overlay's `APP_TOP`, `tools/live.mjs`'s and the smoke's
   release-step copies. A change to the land is a shell release, as a change to a part is.
@@ -1315,7 +1324,11 @@ only for a story whose text names it.
   pixels in airports and pass that a second run did not: the settle's timing; pass at 150 s is its live fish). The set
   harness (`shot.mjs`, `--no-info`) on pass's and the exposome's `globe` sets: 0 pixels differ (it pastes the land from
   the sources, as before; airports' globe set is not drawn alone, "The set harness"). `pack.mjs --check` with a wrong
-  `AWAY` line in `index.html` fails and names it.
+  `AWAY` line in `index.html` fails and names it, as does (the fix round) a changed or missing `const esc` or `const named`
+  line there, fed to `drift()` in memory. Smoke ran only on that stamped scratch copy, since an unreleased tree's page
+  refuses the new `engine.js` (its `MODS_FP` names the last release's): after the release (`VERSION` and
+  `release.mjs`), run the smoke blocks `engine`, `airports`, `pass` and `exposome` once on the released tree, and
+  `tools/update.mjs` from the release before.
 
 What `PART_FLOOR` checks: the new parts above (320). The parts changed in place keep their names and their new ways are
 not told apart from the old (`label` and `sfxPos` given a set's point, the timeline's `globe` kind in `TL_KINDS` ...

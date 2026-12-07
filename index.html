@@ -3347,9 +3347,12 @@ HOST.mods = (function () {
   // file beside engine.js, not after it, only for a story whose //#use lines name one of its parts; its parts then join
   // engine.js's (join), so HOST.engine.assemble puts that story together as its build's whole program
   const AWAY = {"globeLand":["GLOBE_LAND"]};
+  // (a part's name escaped, and the test of a //#use line naming it: these two lines are pack.mjs's word for word, which
+  // it checks)
   const esc = n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const named = n => new RegExp('^//#use\\b[^\\n]*[ \\t]' + esc(n) + '(?=[ \\t]|$)', 'm');
   // the modules of AWAY whose parts a story's text names on a //#use line
-  const away = txt => Object.keys(AWAY).filter(m => AWAY[m].some(n => new RegExp('^//#use\\b[^\\n]*[ \\t]' + esc(n) + '(?=[ \\t]|$)', 'm').test(txt)));
+  const away = txt => Object.keys(AWAY).filter(m => AWAY[m].some(n => named(n).test(txt)));
   // the parts of each module of AWAY that has come, added to engine.js's (HOST.engine.parts): as engine.js or such a file
   // comes, and from HOST.loadLate (a test's stand-in comes by no load)
   function join() {

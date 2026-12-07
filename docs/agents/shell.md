@@ -6,53 +6,53 @@
   - 152: The headset's eyes are the shell's (v228) (4.7 KB)
 - 198: The shell's modules on demand (`HOST.mods`, v226) (5.7 KB)
 - 254: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 269: Stories put together when they open (the engine in the shell, v276) (35.4 KB)
-  - 409: What a story states and what it hears (v277) (20.5 KB)
-- 612: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 657: Loading, and taking over a headset session (3.1 KB)
-- 689: The start screen and the address (25.8 KB)
-- 919: Repeat and the slideshow (3.6 KB)
-- 957: Placement in the headset (4.4 KB)
-- 1000: Labels, cards, free moving and subtitles (3.9 KB)
-- 1037: The frame rate and the refresh rate (4.6 KB)
-- 1079: Automatic quality (4.0 KB)
-- 1117: Sharp text: the modes (4.0 KB)
-- 1157: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 1211: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1237: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1292: Moving with the sticks (5.3 KB)
-- 1342: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1389: The sticks while carrying (v270) (6.2 KB)
-- 1447: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1534: Focus mode (3.4 KB)
-- 1566: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1625: Panels per story (1.4 KB)
-- 1646: Developer mode (`HOST.dev`) (4.5 KB)
-- 1689: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
-- 1801: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1846: The two sound switches and the narration switch (4.4 KB)
-- 1899: What plays when, and the background (2.3 KB)
-- 1932: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1965: Sounds inside the stories (phase 2) (4.5 KB)
-- 2007: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 2058: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2121: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 2152: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
-  - 2184: Run logs (*Record a run*) (7.0 KB)
-  - 2249: Reading notes in a headset (v148) (2.4 KB)
-- 2275: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2405: The headset bench (`HOST.bench`, `bench.js`, v232) (32.9 KB)
-  - 2671: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
-- 2710: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2754: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2819: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2863: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2950: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3016: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3131: Links out of the app (`HOST.link`, v297) (3.9 KB)
-- 3170: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3278: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3369: From CLAUDE.md (6.1 KB)
+- 269: Stories put together when they open (the engine in the shell, v276) (35.7 KB)
+  - 412: What a story states and what it hears (v277) (20.5 KB)
+- 615: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 660: Loading, and taking over a headset session (3.1 KB)
+- 692: The start screen and the address (25.8 KB)
+- 922: Repeat and the slideshow (3.6 KB)
+- 960: Placement in the headset (4.4 KB)
+- 1003: Labels, cards, free moving and subtitles (3.9 KB)
+- 1040: The frame rate and the refresh rate (4.6 KB)
+- 1082: Automatic quality (4.0 KB)
+- 1120: Sharp text: the modes (4.0 KB)
+- 1160: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 1214: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1240: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1295: Moving with the sticks (5.3 KB)
+- 1345: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1392: The sticks while carrying (v270) (6.2 KB)
+- 1450: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1537: Focus mode (3.4 KB)
+- 1569: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1628: Panels per story (1.4 KB)
+- 1649: Developer mode (`HOST.dev`) (4.5 KB)
+- 1692: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
+- 1804: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1849: The two sound switches and the narration switch (4.4 KB)
+- 1902: What plays when, and the background (2.3 KB)
+- 1935: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1968: Sounds inside the stories (phase 2) (4.5 KB)
+- 2010: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 2061: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2124: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 2155: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
+  - 2187: Run logs (*Record a run*) (7.0 KB)
+  - 2252: Reading notes in a headset (v148) (2.4 KB)
+- 2278: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2408: The headset bench (`HOST.bench`, `bench.js`, v232) (32.9 KB)
+  - 2674: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
+- 2713: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2757: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2822: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2866: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2953: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3019: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3134: Links out of the app (`HOST.link`, v297) (3.9 KB)
+- 3173: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3281: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3372: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -305,7 +305,8 @@ names a path ending `kit.js`, the studio's too (and the design room's, until its
   63 KB gzip, that only airports, pass and the exposome draw): `HOST.globeLand = { parts: { e2_scene: { GLOBE_LAND } } }`
   and nothing else. A module of `HOST.mods` as `engine` is (`globeLand`, its fingerprint in `MODS_FP`); `HOST.mods.away(text)`
   names the modules whose parts a story's text names on a `//#use` line (`index.html`'s `AWAY`, the same lists as
-  `pack.mjs`'s, which checks them), and `HOST.mods.join()` adds the parts of those that came to `HOST.engine.parts`. The
+  `pack.mjs`'s, and its test of a line, `esc` and `named`, the same two lines word for word: `pack.mjs` checks both),
+  and `HOST.mods.join()` adds the parts of those that came to `HOST.engine.parts`. The
   programs put together are unchanged byte for byte; `engine.js` went from 750,667 to 616,728 bytes (gzip 270 to 204 KB),
   so every story's opening loads and parses less (`tools/engine/SPEC.md`, "The land, a file of its own"). In `sw.js`
   `SHELL`, the relay's `APP_FILES` and `SHELL_FILES`, `release.mjs`'s `MODS` and the shell's id, the overlay's `APP_TOP`,
@@ -342,7 +343,9 @@ names a path ending `kit.js`, the studio's too (and the design room's, until its
   before the shell file's may still swap it in for the moment until the page reloads (development only).
 - An `engine.js` that did not come (offline, a 404) is *Could not load the <key> story* and is asked for again at once at
   the next opening (`HOST.mods.load(name, now)`, `HOST.mods.failed(name)`); only a refused file (another release's) or
-  a low `api` is the sentence above. A `globe-land.js` a globe story needs likewise (7 December 2026).
+  a low `api` is the sentence above. A `globe-land.js` a globe story needs likewise (7 December 2026); fetched beside
+  `engine.js`, it gives a flaky network a second file to fail (from the service worker's cache once it is installed),
+  and a globe story's first opening on the Quest is not measured yet (`tools/engine/SPEC.md`, "The land, a file of its own").
 - What the bench and the notebook call the program: a story's `fp` stays its package's, which `engine.js` is not in; each
   bench report and each note also carries the shell's id (`shell`), and a part changes only with a shell release, so
   both together name the program. A part change cannot be overlaid (`bench.mjs overlay` carries a package's files): it

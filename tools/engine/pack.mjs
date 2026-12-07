@@ -24,9 +24,14 @@ export const API = 1;
 // its parts by area. A part's name here is no other area's (the shell finds the file by the names on a story's //#use lines)
 export const AWAY = { globeLand: { file: 'globe-land.js', parts: { e2_scene: ['GLOBE_LAND'] } } };
 const isAway = (area, n) => Object.values(AWAY).some(m => (m.parts[area] || []).includes(n));
+// a part's name escaped, and the test of a //#use line naming it: index.html's HOST.mods has these two lines as they are
+// here (const esc = ...; const named = ...;), which drift() checks by their text (the smoke block engine also compares
+// the page's choice with awayFor's for every story)
+const esc = n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const named = n => new RegExp('^//#use\\b[^\\n]*[ \\t]' + esc(n) + '(?=[ \\t]|$)', 'm');
 // the modules of AWAY whose parts a story's text (its main.js) names on a //#use line: as index.html's HOST.mods.away finds
-// them (the same test; the smoke block engine compares the two for every story)
-export const awayFor = txt => Object.keys(AWAY).filter(m => Object.values(AWAY[m].parts).flat().some(n => new RegExp('^//#use\\b[^\\n]*[ \\t]' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=[ \\t]|$)', 'm').test(txt)));
+// them
+export const awayFor = txt => Object.keys(AWAY).filter(m => Object.values(AWAY[m].parts).flat().some(n => named(n).test(txt)));
 // the parts and the kit from the sources: { parts: { <area>: { <name>: <text> } }, kit }
 export function packed() {
   const parts = {};
@@ -87,6 +92,9 @@ export function drift() {
     if (SA && JSON.stringify((SA[name] || []).slice().sort()) !== JSON.stringify(names.slice().sort())) bad.push(`index.html's AWAY names ${JSON.stringify(SA[name] || [])} for ${name}, pack.mjs ${JSON.stringify(names)}`);
   }
   if (SA) for (const name of Object.keys(SA)) if (!AWAY[name]) bad.push(`index.html's AWAY names ${name}, which pack.mjs does not keep apart`);
+  // (and the same test of a //#use line, word for word: a regular expression changed in one copy alone would have the page
+  // fetch the land for other stories than Node's proof put together with it)
+  for (const [k, fn] of [['esc', esc], ['named', named]]) if (!index.includes(`\n  const ${k} = ${fn.toString()};\n`)) bad.push(`index.html's HOST.mods has no line const ${k} = ${fn.toString()}; (pack.mjs's, word for word)`);
   // (kitText's two replaces, as its source has them, are in every build that reads kit.js)
   const calls = kitText.toString().split('.replace(').slice(1).map(c => '.replace(' + c.split('\n')[0].replace(/[;\s]*$/, ''));
   // (every build that reads the kit, however it names the path: 'kit.js', '../engine/kit.js', path.join(..., 'kit.js');
