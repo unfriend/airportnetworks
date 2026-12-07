@@ -12635,6 +12635,144 @@ Object.assign(ITEM_ACT, {
   gpick: g => { if (g.kind !== 'g') return; if (STU.gpick && STU.gpick.id === g.id) gpickEnd(); else STU.gpick = { id: g.id, made: false, step: null }; },
   ungroup: g => { if (g.kind === 'g') removeItem(g.id); },
 });
+function makePREF() {
+  const KINDS = ['o', 'c', 's', 'x', 'g', 'p', 'e', 'v', 'd', 'q', 'n', 'k', 'w'];
+  const PLACED = ['o', 'c', 's', 'p', 'e', 'v', 'd', 'k', 'w'], TURNED = ['o', 'p', 'e', 'v', 'd', 'k', 'w'];
+  const REFS = {
+    g: ['items[]'],
+    c: ['show[]', 'hide[]', 'key', 'tex[].on', 'plays[].on'],
+    x: ['on'],
+    s: ['on', 'sync'],
+    o: ['behaviour.target', 'press.do[].on', 'press.hover[].on'],
+    p: ['behaviour.target', 'press.do[].on', 'press.hover[].on'],
+    e: ['behaviour.target'],
+    q: ['ev[].on'],
+    n: ['nodes[]', 'start', 'board', 'arch', 'bench', 'on[].on'],
+    v: [], d: [], k: [], w: [],
+  };
+  const FILES = {
+    o: ['file', 'path.src'], s: ['file', 'path.src'], p: ['path.src'], e: ['path.src'],
+    c: ['tex[].file'], q: ['ev[].file'], v: ['list[]'], d: ['src'], k: ['pic'],
+    x: [], g: [], n: [], w: [],
+  };
+  const FOLDERS = { w: ['src'] };
+  for (const k of KINDS) if (!FOLDERS[k]) FOLDERS[k] = [];
+  const NOT_FILE = v => v === '@live' || v === '';
+  const PATHS = new Map();
+  const parse = p => { if (!PATHS.has(p)) PATHS.set(p, p.split('.').map(s => (s.endsWith('[]') ? { k: s.slice(0, -2), list: true } : { k: s, list: false }))); return PATHS.get(p); };
+  function each(rec, p, fn) {
+    const P = parse(p);
+    const go = (o, i) => {
+      if (!o || typeof o !== 'object') return;
+      const { k, list } = P[i], v = o[k], last = i === P.length - 1;
+      if (v === undefined || v === null) return;
+      if (!list) { if (last) fn(v, x => { o[k] = x; }); else go(v, i + 1); return; }
+      if (!Array.isArray(v)) return;
+      v.forEach((e, j) => { if (last) fn(e, x => { v[j] = x; }); else go(e, i + 1); });
+    };
+    go(rec, 0);
+  }
+  const copy = r => JSON.parse(JSON.stringify(r));
+  const getter = m => (typeof m === 'function' ? m : m instanceof Map ? k => m.get(k) : k => (m && Object.prototype.hasOwnProperty.call(m, k) ? m[k] : undefined));
+  function remap(records, map, opts) {
+    const get = getter(map), key = !(opts && opts.key === false);
+    return records.map(x => {
+      const rec = copy(x.rec);
+      for (const p of REFS[x.kind] || []) if (key || x.kind !== 'c' || p !== 'key') each(rec, p, (v, set) => { const n = typeof v === 'string' ? get(v) : undefined; if (n) set(n); });
+      return { id: get(x.id) || x.id, kind: x.kind, rec };
+    });
+  }
+  const OUT = {
+    'g items[]': { left: 'entry', say: (a, b, w) => `the group ${a} also holds ${b}, outside ${w}` },
+    'c show[]': { left: 'entry', say: (a, b, w) => `${a} no longer shows ${b}, outside ${w}` },
+    'c hide[]': { left: 'entry', say: (a, b, w) => `${a} no longer hides ${b}, outside ${w}` },
+    'c key': { left: 'field', drop: ['key'], say: (a, b, w) => `${a}'s key (${b}) is outside ${w}` },
+    'c tex[].on': { left: 'entry', say: (a, b, w) => `${a} no longer changes a picture on ${b}, outside ${w}` },
+    'c plays[].on': { left: 'entry', say: (a, b, w) => `${a} no longer starts anything on ${b}, outside ${w}` },
+    'x on': { left: 'record', say: (a, b, w) => `the cut-out ${a}, on ${b} outside ${w}` },
+    's on': { left: 'field', drop: ['on', 'bone', 'o'], say: (a, b) => `${a} no longer follows ${b} and sounds where it is now` },
+    's sync': { left: 'field', drop: ['sync', 'skip', 'len'], say: (a, b) => `${a} no longer plays with ${b}'s recorded path` },
+    'q ev[].on': { left: 'record', say: (a, b, w) => `the sequence ${a}, which also acts on ${b} outside ${w}` },
+  };
+  for (const k of ['o', 'p', 'e']) OUT[k + ' behaviour.target'] = { left: 'field', drop: ['behaviour'], say: (a, b, w) => `${a} no longer follows ${b}, outside ${w}` };
+  for (const k of ['o', 'p']) {
+    OUT[k + ' press.do[].on'] = { left: 'entry', say: (a, b, w) => `pressing ${a} no longer acts on ${b}, outside ${w}` };
+    OUT[k + ' press.hover[].on'] = { left: 'entry', say: (a, b, w) => `pointing at ${a} no longer acts on ${b}, outside ${w}` };
+  }
+  for (const p of REFS.n) OUT['n ' + p] = { left: 'record', say: (a, b, w) => `the network ${a}, which also names ${b} outside ${w}` };
+  function refsOut(records, ids, opts) {
+    const O = opts || {}, inSet = ids instanceof Set ? ids : new Set(ids), where = O.where || 'the group';
+    const own = new Map(records.map(x => [x.id, x.rec && x.rec.name])), given = O.names ? getter(O.names) : () => undefined;
+    const nameOf = id => given(id) || own.get(id) || 'an item';
+    const out = [], seen = new Set();
+    for (const x of records) {
+      if (!inSet.has(x.id)) continue;
+      for (const p of REFS[x.kind] || []) each(x.rec, p, v => {
+        const k = x.id + ' ' + p + ' ' + v;
+        if (typeof v !== 'string' || inSet.has(v) || seen.has(k)) return;
+        seen.add(k);
+        const R = OUT[x.kind + ' ' + p], a = nameOf(x.id), b = nameOf(v);
+        out.push({ id: x.id, kind: x.kind, name: a, field: p, to: v, toName: b, left: R.left, drop: R.drop || [], say: R.say(a, b, where) });
+      });
+    }
+    return out;
+  }
+  function fileFields(kind, fn) { for (const p of FILES[kind] || []) fn(p, false); for (const p of FOLDERS[kind] || []) fn(p, true); }
+  function files(records) {
+    const m = new Map();
+    for (const x of records) fileFields(x.kind, (p, folder) => each(x.rec, p, v => { if (typeof v === 'string' && !NOT_FILE(v) && !m.has(v)) m.set(v, folder); }));
+    return [...m].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).map(([path, folder]) => ({ path, folder }));
+  }
+  function refile(records, map) {
+    const get = getter(map);
+    return records.map(x => {
+      const rec = copy(x.rec);
+      fileFields(x.kind, p => each(rec, p, (v, set) => { if (typeof v !== 'string' || NOT_FILE(v)) return; const n = get(v); if (n) set(n); }));
+      return { id: x.id, kind: x.kind, rec };
+    });
+  }
+  const r3 = v => Math.round(v * 1000) / 1000, r4 = v => Math.round(v * 1e4) / 1e4, nz = v => (v === 0 ? 0 : v);
+  const quarter = k => (((Math.round(k) || 0) % 4) + 4) % 4;
+  const quarterOf = (dx, dz) => quarter(Math.atan2(dx, dz) / (Math.PI / 2));
+  const turnFor = (front, dx, dz) => quarter(quarterOf(dx, dz) - front);
+  const pivotOf = pts => { const n = pts.length || 1, s = pts.reduce((a, p) => [a[0] + p[0], a[1] + p[2]], [0, 0]); return [nz(r3(s[0] / n)), 0, nz(r3(s[1] / n))]; };
+  const turnP = (p, k) => { const [x, y, z] = p, q = quarter(k); return (q === 1 ? [z, y, -x] : q === 2 ? [-x, y, -z] : q === 3 ? [-z, y, x] : [x, y, z]).map(nz); };
+  const S = Math.SQRT1_2, QT = [[0, 0, 0, 1], [0, S, 0, S], [0, 1, 0, 0], [0, -S, 0, S]];
+  const qmul = (a, b) => [a[0] * b[3] + a[3] * b[0] + a[1] * b[2] - a[2] * b[1], a[1] * b[3] + a[3] * b[1] + a[2] * b[0] - a[0] * b[2], a[2] * b[3] + a[3] * b[2] + a[0] * b[1] - a[1] * b[0], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+  const qkeep = q => { const n = Math.hypot(...q); return (Math.abs(n - 1) > 2e-3 && n > 1e-6 ? q.map(c => c / n) : q).map(c => nz(r4(c))); };
+  const turnQ = (q, k) => qkeep(qmul(QT[quarter(k)], q));
+  const turnYaw = (yaw, k) => { let y = yaw + quarter(k) * Math.PI / 2; if (Math.abs(y) > 3.1416) y = Math.atan2(Math.sin(y), Math.cos(y)); return nz(r4(y)); };
+  const turnKeys = (K, k) => { const r = QT[quarter(k)], ri = [-r[0], -r[1], -r[2], r[3]]; return K.map(e => [e[0]].concat(turnP(e.slice(1, 4), k).map(v => nz(r3(v))), qkeep(qmul(qmul(r, e.slice(4, 8)), ri)))); };
+  const AXES = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+  function turnMotion(m, k) {
+    const r = Object.assign({}, m);
+    if (!quarter(k) || !AXES[m.axis]) return r;
+    const v = turnP(AXES[m.axis], k), i = v.findIndex(c => c !== 0);
+    r.axis = 'xyz'[i];
+    if (v[i] < 0 && m.kind !== 'pulse') r.speed = -m.speed;
+    return r;
+  }
+  const moved = (p, d) => p.map((v, i) => nz(r3(v + d[i])));
+  const toFrame = (records, pivot) => records.map(x => {
+    const rec = copy(x.rec);
+    if (PLACED.includes(x.kind) && Array.isArray(rec.p)) rec.p = moved(rec.p, [-pivot[0], 0, -pivot[2]]);
+    return { id: x.id, kind: x.kind, rec };
+  });
+  function fromFrame(records, at, k) {
+    const d = [at[0], at[1] || 0, at[2]];
+    return records.map(x => {
+      const rec = copy(x.rec);
+      if (PLACED.includes(x.kind) && Array.isArray(rec.p)) rec.p = moved(turnP(rec.p, k), d);
+      if (TURNED.includes(x.kind) && Array.isArray(rec.q)) rec.q = turnQ(rec.q, k);
+      if (x.kind === 'c' && typeof rec.yaw === 'number') rec.yaw = turnYaw(rec.yaw, k);
+      if (x.kind === 's' && rec.path && Array.isArray(rec.path.k)) rec.path.k = turnKeys(rec.path.k, k);
+      if (TURNED.includes(x.kind) && rec.motion) rec.motion = turnMotion(rec.motion, k);
+      return { id: x.id, kind: x.kind, rec };
+    });
+  }
+  return { KINDS, PLACED, TURNED, REFS, FILES, FOLDERS, OUT, each, remap, refsOut, files, refile, quarterOf, turnFor, pivotOf, turnP, turnQ, turnYaw, turnKeys, turnMotion, toFrame, fromFrame };
+}
+const PREF = makePREF();
 const SHAPE_NAME = { cube: 'Box', sphere: 'Ball', cylinder: 'Cylinder', plane: 'Plane', goggles: 'VR goggles' };
 const SHAPE_WORD = { cube: 'Cube', sphere: 'Sphere', cylinder: 'Cylinder', plane: 'Plane', goggles: 'Goggles' };
 const SHAPE_COLS = [['#c9d1dc', 'Light grey'], ['#ffffff', 'White'], ['#5c6878', 'Dark grey'], ['#1b2230', 'Black'], ['#46d9ff', 'Cyan'], ['#3ee08f', 'Green'], ['#ffb43b', 'Amber'], ['#ff5a4b', 'Red'], ['#c08cff', 'Violet'], ['#8a5a3c', 'Brown']];
@@ -29352,7 +29490,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '0d6bd74689b269c1';
+const STUDIO_BUILD = '8402f0f856bb7d20';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

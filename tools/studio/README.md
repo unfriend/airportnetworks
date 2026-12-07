@@ -599,7 +599,7 @@ was found as and keeps it in the GLB's record.
 
 ## Files
 
-- `engine/` the studio's engine (`e*.js`; `e6b_cuts.js` the cut-outs and their shader, `e6c_groups.js` the groups, `e6d_shapes.js` the shapes, empties, locks, the scene's settings and the lobby, `e6e_motion.js` the motions and how an item's pose is drawn, `e6f_path.js` the recorded paths and the recorder), `engine/convert.js` the converter and `engine/images.js` the picture reader
+- `engine/` the studio's engine (`e*.js`; `e6b_cuts.js` the cut-outs and their shader, `e6c_groups.js` the groups, `prefab.js` the prefabs' tables (slice P0: every field that names an item or a file, remap, what is left outside and the frame's quarter turns, a module as `images.js` is), `e6d_shapes.js` the shapes, empties, locks, the scene's settings and the lobby, `e6e_motion.js` the motions and how an item's pose is drawn, `e6f_path.js` the recorded paths and the recorder), `engine/convert.js` the converter and `engine/images.js` the picture reader
   and texture names (both shared with `convert.mjs`), `engine/e7b_upload.js` GLB records, Convert to GLB, textures baked
   in and the Upload pane, `engine/e7c_direct.js` a relay's scenes in R2 (signed links read again before they lapse,
   uploads straight into the bucket), `engine/e7d_lite.js` Fewer triangles and Change texture on a card and the Upload
@@ -618,7 +618,7 @@ was found as and keeps it in the GLB's record.
   own humanoid with Mixamo's bone names in a T-pose and a walk, for the trackers' solver), the walks scene
   `test/scenes/walks/` (about 110 KB: `walker.glb`, that humanoid in a dark suit with neon bands, with Walk in place,
   Idle and Walk forward, one walking a recorded path and one following it: As it moves, v164) and their listings;
-  `node tools/studio/test-images.mjs` checks the picture reader in Node; `test/local/` is ignored by git (your own scenes for
+  `node tools/studio/test-images.mjs` checks the picture reader in Node; `node tools/studio/test-prefab.mjs` the prefabs' tables against `norm` as built (`docs/agents/studio.md`, "Prefabs"); `test/local/` is ignored by git (your own scenes for
   trying things).
 - `ik.js` (at the repository's root since v164, as people's bodies pose by it too: `bodies.js`) the trackers' solver (written in v125, in the build since v126, used by `engine/e6l_puppet.js`): a
   Mixamo character worn with trackers, a headset and controllers (`tools/trackers/SPEC.md`, "The solver (ik.js)");

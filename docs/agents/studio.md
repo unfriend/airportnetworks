@@ -1,94 +1,95 @@
 # The studio (`stories/studio.js`, `tools/studio/`)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 96: The studio is built the same way (9.6 KB)
-- 148: Scenes, models and converting (45.8 KB)
-  - 150: What it is (1.0 KB)
-  - 161: Scenes (1.8 KB)
-  - 180: Models (3.3 KB)
-  - 206: GLB first (2.1 KB)
-  - 227: Textures: found, added, converted (7.2 KB)
-  - 269: The upload page (6.5 KB)
-  - 330: Compressed textures (KTX2) (10.6 KB)
-  - 427: Pushing a folder (1.9 KB)
-  - 446: Fewer triangles and Change texture (6.7 KB)
-  - 496: The viewer (1.8 KB)
-  - 514: Pictures in the Add pane (3.0 KB)
-- 543: The layout and trigger cubes (16.0 KB)
-  - 545: `layout.json` (5.5 KB)
-  - 599: Trigger cubes (1.7 KB)
-  - 615: Cubes for everyone (2.1 KB)
-  - 636: Moved by anyone (1.1 KB)
-  - 648: Cubes with a key (0.9 KB)
-  - 659: Cubes that switch cubes (4.7 KB)
-- 702: Screens, paintings and the room scan (17.0 KB)
-  - 704: Screens: video and audio players (6.3 KB)
-  - 750: Link cards (4.2 KB)
-  - 790: Paintings: drawing in the air (4.3 KB)
-  - 824: The room scan (2.2 KB)
-- 851: Showing by kind of session, and cubes that change and start things (13.3 KB)
-  - 853: AR or VR only (1.2 KB)
-  - 867: Trigger cubes that change textures (4.0 KB)
-  - 904: Trigger cubes that start things (8.0 KB)
-- 976: Sounds (6.5 KB)
-  - 978: Sounds (1.8 KB)
-  - 997: Sounds that follow a model (4.7 KB)
-- 1032: Cut-outs, groups, faces, tint and the colour picker (16.3 KB)
-  - 1034: Cut-outs (7.7 KB)
-  - 1090: Groups (4.7 KB)
-  - 1128: Faces (0.9 KB)
-  - 1138: Tint and brightness (1.4 KB)
-  - 1153: The colour picker (1.6 KB)
-- 1160: Sequences, pressing, sends to the output page, streams (16.0 KB)
-  - 1162: Sequences (3.7 KB)
-  - 1177: A story's timing in the lane view (3.9 KB)
-  - 1185: Press and hover (2.2 KB)
-  - 1194: Sends to the output page (MIDI and OSC) (2.5 KB)
-  - 1201: The dub techno demo (0.9 KB)
-  - 1212: Streams, trails and loops on the beat (2.7 KB)
-- 1236: Networks (17.1 KB)
-  - 1238: Networks (Small World): the contract (17.1 KB)
-- 1395: Data networks (17.3 KB)
-  - 1397: Data networks (slice N2): the item (12.7 KB)
-  - 1513: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.6 KB)
-- 1559: Shapes, locks, goggles and behaviours (17.3 KB)
-  - 1561: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
-  - 1618: VR goggles (2.3 KB)
-  - 1639: Behaviours (5.0 KB)
-  - 1682: Things on walls (3.7 KB)
-- 1715: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 1717: Motions (3.7 KB)
-  - 1752: Recorded paths (13.7 KB)
-  - 1870: The ghost, Pause and placing what moves (5.4 KB)
-  - 1919: A model's timeline (4.0 KB)
-  - 1957: As it moves: clip by distance (3.8 KB)
-- 1989: Editing, performance and saving (76.8 KB)
-  - 1991: Nothing see-through while editing (3.1 KB)
-  - 2021: Performance (4.6 KB)
-  - 2063: Editing without the cost (2.7 KB)
-  - 2089: Frame time while editing (v242) (48.8 KB)
-  - 2549: Editing (11.2 KB)
-  - 2649: The panes (5.3 KB)
-  - 2698: Saving (1.1 KB)
-- 2711: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2713: Example scenes (4.2 KB)
-  - 2751: Placement in a headset (3.0 KB)
-  - 2780: Shared rooms (0.7 KB)
-  - 2790: Trackers (0.5 KB)
-  - 2798: The Bliss XP room (example scene) (3.8 KB)
-  - 2831: The studio tour (example scene) (2.2 KB)
-  - 2854: Game screens (0.9 KB)
-  - 2865: The tracker guide (example scene) (2.9 KB)
-  - 2892: Untested on a headset (2.2 KB)
-- 2914: Live sound (v162) (0.9 KB)
-- 2925: Props on trackers and a character worn with them (6.5 KB)
-  - 2927: The trackers here (0.5 KB)
-  - 2934: Props (0.9 KB)
-  - 2945: A character worn with trackers (3.0 KB)
-  - 2974: Takes (0.6 KB)
-  - 2983: Mirror the visitor (1.5 KB)
-- 3000: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 3056: From CLAUDE.md (1.9 KB)
+- 97: The studio is built the same way (9.6 KB)
+- 149: Scenes, models and converting (45.8 KB)
+  - 151: What it is (1.0 KB)
+  - 162: Scenes (1.8 KB)
+  - 181: Models (3.3 KB)
+  - 207: GLB first (2.1 KB)
+  - 228: Textures: found, added, converted (7.2 KB)
+  - 270: The upload page (6.5 KB)
+  - 331: Compressed textures (KTX2) (10.6 KB)
+  - 428: Pushing a folder (1.9 KB)
+  - 447: Fewer triangles and Change texture (6.7 KB)
+  - 497: The viewer (1.8 KB)
+  - 515: Pictures in the Add pane (3.0 KB)
+- 544: The layout and trigger cubes (16.0 KB)
+  - 546: `layout.json` (5.5 KB)
+  - 600: Trigger cubes (1.7 KB)
+  - 616: Cubes for everyone (2.1 KB)
+  - 637: Moved by anyone (1.1 KB)
+  - 649: Cubes with a key (0.9 KB)
+  - 660: Cubes that switch cubes (4.7 KB)
+- 703: Screens, paintings and the room scan (17.0 KB)
+  - 705: Screens: video and audio players (6.3 KB)
+  - 751: Link cards (4.2 KB)
+  - 791: Paintings: drawing in the air (4.3 KB)
+  - 825: The room scan (2.2 KB)
+- 852: Showing by kind of session, and cubes that change and start things (13.3 KB)
+  - 854: AR or VR only (1.2 KB)
+  - 868: Trigger cubes that change textures (4.0 KB)
+  - 905: Trigger cubes that start things (8.0 KB)
+- 977: Sounds (6.5 KB)
+  - 979: Sounds (1.8 KB)
+  - 998: Sounds that follow a model (4.7 KB)
+- 1033: Cut-outs, groups, faces, tint and the colour picker (21.9 KB)
+  - 1035: Cut-outs (7.7 KB)
+  - 1091: Groups (4.7 KB)
+  - 1129: Prefabs (5.6 KB)
+  - 1182: Faces (0.9 KB)
+  - 1192: Tint and brightness (1.4 KB)
+  - 1207: The colour picker (1.6 KB)
+- 1214: Sequences, pressing, sends to the output page, streams (16.0 KB)
+  - 1216: Sequences (3.7 KB)
+  - 1231: A story's timing in the lane view (3.9 KB)
+  - 1239: Press and hover (2.2 KB)
+  - 1248: Sends to the output page (MIDI and OSC) (2.5 KB)
+  - 1255: The dub techno demo (0.9 KB)
+  - 1266: Streams, trails and loops on the beat (2.7 KB)
+- 1290: Networks (17.1 KB)
+  - 1292: Networks (Small World): the contract (17.1 KB)
+- 1449: Data networks (17.3 KB)
+  - 1451: Data networks (slice N2): the item (12.7 KB)
+  - 1567: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.6 KB)
+- 1613: Shapes, locks, goggles and behaviours (17.3 KB)
+  - 1615: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
+  - 1672: VR goggles (2.3 KB)
+  - 1693: Behaviours (5.0 KB)
+  - 1736: Things on walls (3.7 KB)
+- 1769: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 1771: Motions (3.7 KB)
+  - 1806: Recorded paths (13.7 KB)
+  - 1924: The ghost, Pause and placing what moves (5.4 KB)
+  - 1973: A model's timeline (4.0 KB)
+  - 2011: As it moves: clip by distance (3.8 KB)
+- 2043: Editing, performance and saving (76.8 KB)
+  - 2045: Nothing see-through while editing (3.1 KB)
+  - 2075: Performance (4.6 KB)
+  - 2117: Editing without the cost (2.7 KB)
+  - 2143: Frame time while editing (v242) (48.8 KB)
+  - 2603: Editing (11.2 KB)
+  - 2703: The panes (5.3 KB)
+  - 2752: Saving (1.1 KB)
+- 2765: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2767: Example scenes (4.2 KB)
+  - 2805: Placement in a headset (3.0 KB)
+  - 2834: Shared rooms (0.7 KB)
+  - 2844: Trackers (0.5 KB)
+  - 2852: The Bliss XP room (example scene) (3.8 KB)
+  - 2885: The studio tour (example scene) (2.2 KB)
+  - 2908: Game screens (0.9 KB)
+  - 2919: The tracker guide (example scene) (2.9 KB)
+  - 2946: Untested on a headset (2.2 KB)
+- 2968: Live sound (v162) (0.9 KB)
+- 2979: Props on trackers and a character worn with them (6.5 KB)
+  - 2981: The trackers here (0.5 KB)
+  - 2988: Props (0.9 KB)
+  - 2999: A character worn with trackers (3.0 KB)
+  - 3028: Takes (0.6 KB)
+  - 3037: Mirror the visitor (1.5 KB)
+- 3054: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 3110: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1124,6 +1125,59 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
     - While a drag lasts its members are carried (the room's records wait); a group gone meanwhile (from the room) lets them go, and its change ends as the pointer comes up.
     - On a page: the arrows (`TransformControls`) on the pivot: move (any way), turn (the vertical ring only), size (the largest change of any axis taken as the size); the card's *Turn 90°*, size steps (×0.5, ×0.9, ×1.1, ×2) and *On the floor* (the lowest point of the group's objects onto the floor: a cube is a volume to walk into and a sound a point, so neither counts, unless the group has no object).
     - Two people putting one item into two groups at once leave the group with the higher id with that member passed over; if that leaves it fewer than 2, it stays (its card says so and offers *Ungroup*): applying a state never changes what it is given (`apply(state())` gives the same state back), and the result is the same on every device.
+
+### Prefabs
+
+- **Prefabs, slice P0: the reference table** (7 December 2026; `engine/prefab.js`, `PREF = makePREF()`, built into
+  `stories/studio.js` only, after the groups; nothing in the studio calls it yet: slice P1's placing and saving will). A
+  module as `images.js` is: plain records `[{ id, kind, rec }]` in, plain records out, no three.js, so
+  `tools/studio/test-prefab.mjs` runs it in Node.
+  - `REFS`, every field that holds an item's id, by kind (each one found where `norm` checks it with `okId`): a group
+    `items[]`; a cube `show[]`, `hide[]`, `key`, `tex[].on`, `plays[].on`; a cut-out `on`; a sound `on`, `sync`; an object
+    and a shape `behaviour.target`, `press.do[].on`, `press.hover[].on`; an empty `behaviour.target` (an empty has no press:
+    `PRESS_KINDS` is objects and shapes); a sequence `ev[].on`; a network `nodes[]`, `start`, `board`, `arch`, `bench`,
+    `on[].on`; screens, paintings, link cards and data networks none. Not ids, though they look like words: names, clips
+    (`clip`, `idle`, `press.*.clip`, `plays[].clip`, `ev[].clip`, `on[].clip`), a tracker's `trk.id`, a puppet's `by` and map, a
+    sound's `bone`, a link card's `title` and `text`, a data network's `size`, `color`, `label`, `lay`, `kinds[]`, `layers[]`,
+    `hide[]` (the test's `NOT_IDS`).
+  - `FILES`, every field that names a file in the scene's folder: an object's `file`, a sound's `file` (`@live` is none),
+    `path.src` (a recording, `recordings/...json`) on objects, sounds, shapes and empties, a cube's `tex[].file`, a
+    sequence's `ev[].file` (`''` is none), a screen's `list[]`, a painting's `src` (`paintings/...json`), a link card's `pic`;
+    `FOLDERS`: a data network's `src` (a folder). `files(records)` lists them once each, sorted (`{ path, folder }`);
+    `refile(records, map)` renames them. A recording's or a painting's new name stays in `recordings/` or `paintings/`:
+    `norm` refuses one anywhere else.
+  - `remap(records, idMap, opts)` gives every record and every reference its new id (a `Map`, an object or a function;
+    an id the map lacks is kept), on a copy. `opts.key === false` keeps a cube's `key` as it was (what *Duplicate* does
+    today); by default it is remapped with the rest: which one a placed prefab does is the owner's to decide.
+  - `refsOut(records, ids, opts)` lists every reference from the records to an item outside them, once each: `{ id, kind,
+    name, field, to, toName, left, drop, say }`. `left` says what P1 leaves out for it: `entry` (that list entry: a
+    group's member, a cube's show or hide, a picture change or a start, a press), `field` (the field with what goes with it,
+    `drop`: a cube's `key`; a sound's `on` with `bone` and `o`, so it sounds where it is now; a sound's `sync` with `skip`
+    and `len`; a `behaviour`) or `record` (a cut-out on an object outside, a sequence or a network that names one). `say` is
+    plain words, for example *Gate's key (Ball) is outside the group*, *Chime no longer follows Dancer and sounds where it is
+    now*, *pressing Door no longer acts on Ball, outside the group* (`opts.names` and `opts.where` name things). The list
+    is for the words: a record that names the same outside item twice in one list (two `press.do[]` entries, say) gives
+    one line, so P1 finds what to leave out by walking `REFS` with `each` and `OUT`'s rules, not from this list.
+  - The frame, on plain arrays: `pivotOf` (the mean of the placed items' places, on the floor, to the mm, as
+    `groupPivot`), `toFrame(records, pivot)` (places relative to it), `fromFrame(records, at, k)` (turned by `k` quarter
+    turns about the vertical, then moved to `at`); `quarterOf(dx, dz)` and `turnFor(front, dx, dz)` the quarter turn a
+    direction asks for; `turnP`, `turnQ`, `turnYaw`, `turnKeys`, `turnMotion` each piece. A quarter turn takes +x to -z, as
+    three.js's. Turned: places, turns (`q`), a cube's `yaw`; a sound's own path keys (in the scene's axes: as `pathTurned`
+    does); every motion's axis (in the scene's axes: x and z trade places, a speed's sign keeps its direction). A pulse's
+    speed is left as it is (a pulse has no way round); its axis, unused while it pulses, is turned like any other, since
+    the motion card keeps the axis when the kind changes (`ITEM_ACT.motion`), so a copy later made a spin spins as the
+    original would, turned. Not turned: an object's, shape's or empty's own path, a cut-out's box and a sound's offset `o` (in their
+    own frame). A wobble or an orbit keeps no phase (a record holds none), so a turned one starts its swing elsewhere.
+    A group's *Turn 90°* (`groupMove`) turns neither motions nor sound paths: the same group placed as a prefab and turned
+    there will move differently from one turned in place, until P1 settles it.
+  - *Duplicate* (`duplicateGroup`, `duplicateItem`) is unchanged: a copied object keeps its cut-outs locked as they were,
+    which is what a duplicate should do (the owner, 7 December 2026: "not a bug, i like it that way").
+  - `node tools/studio/test-prefab.mjs` (no browser, about a second): refuses a `stories/studio.js` its sources would not
+    build, takes `norm`, `pathTurned`, `motionDelta` and `LAYOUT_LISTS` out of it and runs them with three.js r128; a
+    fixture with every id slot filled (after `remap` no old id is left and each reference names the same item's new id);
+    every field `norm` reads given an id-shaped word and file-shaped paths, so a field `norm` keeps that is in neither
+    `REFS`, `FILES`, `FOLDERS` nor `NOT_IDS` fails it, even one the fixture lacks; `refsOut`; the quarter turns against
+    three.js, `pathTurned` and `motionDelta`, and back; `files` and `refile`.
 
 ### Faces
 
