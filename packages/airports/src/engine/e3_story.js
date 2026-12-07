@@ -34,8 +34,9 @@ Object.assign(ST, { hopEnds: [], cam: [] });
 // no view is nudged clear of the side panel (FIT), none stands further back on a phone held upright (NARROW)
 const FIT = {}, NARROW = {};
 //#use narrowOf anchorOf
-// the community legend's lines (legendHTML: a swatch and words a line, each at its time)
-//#use legendHTML
+// the community legend's lines (legendHTML: a swatch and words a line, each at its time); a swatch's colour as it is
+// (explore's chips and stats)
+//#use legendHTML swCol
 
 function buildStory() {
   const { deg, code, city } = NET;
@@ -176,11 +177,11 @@ function buildStory() {
       ...tg.map((p, k) => [end(tlAt('globe_tgt', { from: k, to: k + 1 })), p, k < 2 ? 'amber' : 'red'])].filter(s => s[0] !== null);
 
     // ---------------------------------------------------------- sound effects
-    // (sfxCue: story time, a sound, where it comes from: an airport by index or code, none the globe; its options; the
-    // placed ones are the data's)
+    // (sfxCue: story time, a sound, where it comes from: an airport on the globe set by its code, none the globe's middle;
+    // its options; the placed ones are the data's)
     if (path) {
-      sfxCue(C.paths.a + 3.2, 'pick', null, code[path[0]]);                                    // the path's first airport
-      ST.hopEnds.forEach((t, k) => sfxCue(t, 'step', null, code[path[k + 1]], { pitch: Math.pow(2, 2 * k / 12), gain: 0.5, seq: true }));   // each flight lands, a tone higher
+      sfxCue(C.paths.a + 3.2, 'pick', 'globe', code[path[0]]);                                    // the path's first airport
+      ST.hopEnds.forEach((t, k) => sfxCue(t, 'step', 'globe', code[path[k + 1]], { pitch: Math.pow(2, 2 * k / 12), gain: 0.5, seq: true }));   // each flight lands, a tone higher
     }
     // all of them in time order, as the hand-written story made them (tlBuild puts the data's before the code's): a
     // copy's cue edits, kept by their place in this list, still find their cue

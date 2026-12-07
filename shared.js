@@ -27,7 +27,9 @@
 // (or #debug in a link) prints them as well.
 (function () {
   const PROTO = 1;
-  const FORMAT = 'networks-67';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  const FORMAT = 'networks-68';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  // networks-68 (airports on the template): airports' state() is now the shared XDEF form (v 1): closeMode, closeK, closed
+  // (the airports closed by hand, a list of ids), sel, pathEnds ([from, to] or null), hubsBy, color, pillars, routes, iso
   // networks-67 (step 17): a data network's record (w.<id>) gains kinds, hide, layers and marks (the link kinds drawn, the
   // hub kinds hidden, the layers on, the map's labels off); an older device would drop them and write the record back without
   // them, losing the circle's kinds, hubs and layers

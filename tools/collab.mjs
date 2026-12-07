@@ -248,8 +248,9 @@ if (process.argv.includes('--list') || process.argv.includes('--help')) {
 
 const STORIES = {
   airports: {
-    change: "(showTab('closures'), xrSetK(20), setView('color', 'btw'))",
-    back: "(X.manual.add(A('LHR')), updateClosures(), showTab('communities'), X.iso = 3, renderCommunities(), X.hubsBy = 'btw', renderHubs(), X.routes = 1.1)",
+    // (on the template: one setter a field, the state the shared XDEF form)
+    change: "(showTab('closures'), setCloseK(20), setView('color', 'btw'))",
+    back: "(setClosed([A('LHR')]), showTab('communities'), X.iso = 3, X.hubsBy = 'btw', setRoutes(1.1), renderAll())",
   },
   proteins: {
     change: "(selectAirport(A('TP53')), showTab('communities'), X.iso = 3, renderCommunities(), xrSetK(20), setView('pillars', 'btw'))",
@@ -3561,8 +3562,8 @@ async function dnetRound() {
     const loaded = [];
     for (const p of [A, B, C]) loaded.push(await sUntil(p, `STU.scene === 'datanet' && STUDIO.ready() && atStation() && STUDIO.dnet('${ID}') && STUDIO.dnet('${ID}').state === 'ready'`, 90000));
     const [a0, b0, c0] = await Promise.all([A, B, C].map(S));
-    check('datanet: three pages follow a studio circle with the datanet scene (FORMAT networks-67); A and B read the same pack, C another (its fingerprint another)',
-      fmt === 'networks-67' && loaded.every(Boolean) && a0 && b0 && c0 && a0.fp === b0.fp && /^[0-9a-f]{16}$/.test(a0.fp) && c0.fp !== a0.fp && a0.n === 2000 && c0.n === 300, JSON.stringify({ fmt, loaded, a0, b0, c0 }));
+    check('datanet: three pages follow a studio circle with the datanet scene (FORMAT networks-68); A and B read the same pack, C another (its fingerprint another)',
+      fmt === 'networks-68' && loaded.every(Boolean) && a0 && b0 && c0 && a0.fp === b0.fp && /^[0-9a-f]{16}$/.test(a0.fp) && c0.fp !== a0.fp && a0.n === 2000 && c0.n === 300, JSON.stringify({ fmt, loaded, a0, b0, c0 }));
     const FP = a0 && a0.fp;
     // ---- A selects: B the same, drawn, its card; C keeps it, draws none, its card says the network changed
     const pa = await press(A, 5);
@@ -5376,8 +5377,8 @@ async function smoothRound() {
     put([Math.sin(0.15), 0, 0, Math.cos(0.15)]);
     const tiltOut = await until(H, () => { window.__xr.step(); const r = HOST.cur.peek('XR.rot'); return Math.abs(r.w) > 0.99999 && Math.abs(r.x) < 1e-9; }, null, 8000);
     const rTilt = await rotNow(), fmtNow = await H.evaluate(() => HOST.collab.format);
-    check('smooth: Free moving off, another device\'s pure yaw in a station\'s place arrives here, a tilted turn does not; the rooms\' format unchanged (networks-67)',
-      yawIn && tiltOut && fmtNow === 'networks-67', JSON.stringify({ yawIn, rYaw, tiltOut, rTilt, fmtNow }));
+    check('smooth: Free moving off, another device\'s pure yaw in a station\'s place arrives here, a tilted turn does not; the rooms\' format unchanged (networks-68)',
+      yawIn && tiltOut && fmtNow === 'networks-68', JSON.stringify({ yawIn, rYaw, tiltOut, rTilt, fmtNow }));
     await H.evaluate(f => HOST.xr.setFree(f), free0);
   } finally {
     W.close();

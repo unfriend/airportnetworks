@@ -17352,10 +17352,11 @@ if (runs('stated')) {
         } finally { xr.getReferenceSpace = getRef; }
         return JSON.stringify(D);
       })()`;
-      const STORIES = [['airports', 'globe', 'codeIndex("AMS"), codeIndex("SYD")', true], ['proteins', 'cell', 'codeIndex("TP53"), codeIndex("BRCA1")', false],
+      // the fifth: the page's own XR.pf already holds the path's start (airports on the template: one Paths pane, page and headset)
+      const STORIES = [['airports', 'globe', 'A("AMS"), A("SYD")', true, true], ['proteins', 'cell', 'codeIndex("TP53"), codeIndex("BRCA1")', false],
         ['spatial', 'cell', 'NET.sym.indexOf("EGF"), NET.sym.indexOf("SRF")', true]];
       const near = (a, b) => typeof a === 'number' && Math.abs(a - b) < 1e-6, said = [];
-      for (const [k, set, ends, paths] of STORIES) {
+      for (const [k, set, ends, paths, pageEnds] of STORIES) {
         await open(k);
         await lp.evaluate(() => HOST.cur.peek('(APP.enterStory(0), APP.playing = false, APP.t = 0, APP.enterExplore())'));
         await lp.waitForTimeout(600);
@@ -17365,7 +17366,7 @@ if (runs('stated')) {
         for (const d of R) if (/^no button/.test(d.what)) bad.push(d.what);
         if (E[0] < 0 || E[1] < 0) bad.push(`the page's path ends ${JSON.stringify(E)}`);
         if (g('page').ons !== 'enter:1 end:1') bad.push(`the listeners ${JSON.stringify(g('page').ons)}, want enter:1 end:1`);
-        if (paths && (g('page').pf !== -1 || g('enter').pf !== E[0] || g('enter').pt !== E[1])) bad.push(`the Paths ends: page ${g('page').pf}, at enter ${g('enter').pf} to ${g('enter').pt}, want ${E[0]} to ${E[1]}`);
+        if (paths && (g('page').pf !== (pageEnds ? E[0] : -1) || g('enter').pf !== E[0] || g('enter').pt !== E[1])) bad.push(`the Paths ends: page ${g('page').pf}, at enter ${g('enter').pf} to ${g('enter').pt}, want ${E[0]} to ${E[1]}`);
         if (!paths && g('enter').pf !== -1) bad.push(`the Paths ends taken at enter (${g('enter').pf}), as this story never did`);
         const hs = w => (g(w).hl || [])[0];
         if (hs('page') !== 1 || hs('enter') !== 1.4 || hs('ended') !== 1) bad.push(`the tubes' scale ${hs('page')} -> ${hs('enter')} -> ${hs('ended')}, want 1, 1.4, 1`);
