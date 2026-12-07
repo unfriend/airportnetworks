@@ -27,7 +27,9 @@
 // (or #debug in a link) prints them as well.
 (function () {
   const PROTO = 1;
-  const FORMAT = 'networks-68';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  const FORMAT = 'networks-69';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  // networks-69 (7 December 2026): the room's key same ({ on, st, story, by, at }: Everyone into one story, written from a
+  // device in developer mode); an older device would ignore it, walk out of the story and show every circle while it holds
   // networks-68 (airports on the template): airports' state() is now the shared XDEF form (v 1): closeMode, closeK, closed
   // (the airports closed by hand, a list of ids), sel, pathEnds ([from, to] or null), hubsBy, color, pillars, routes, iso
   // networks-67 (step 17): a data network's record (w.<id>) gains kinds, hide, layers and marks (the link kinds drawn, the
@@ -1967,12 +1969,12 @@
     try { o = JSON.parse(e.newValue); } catch (er) { return; }
     if (o && o.code === C.code && o.order) reloadIn(o.order, o.order.by || '');
   });
-  // the page's notice for an order (the rejoin toast's box, with only its words)
-  function toastSay(text, ms) {
+  // the page's notice for an order (the rejoin toast's box, with only its words; title: what the log says it was)
+  function toastSay(text, ms, title) {
     if (!toastEl()) return;
     TOAST.el.innerHTML = `<span style="flex:1 1 240px">${esc(text)}</span>`;
     TOAST.el.hidden = false; TOAST.el.style.display = 'flex';
-    log('notice', { title: 'Updating the room' });
+    log('notice', { title: title || 'Updating the room' });
     sfx('notice');
     clearTimeout(TOAST.timer); TOAST.timer = setTimeout(toastOff, ms || 6000);
   }
@@ -2697,6 +2699,7 @@
   // Back to the lobby circle (st: its id), or the menu's Back to the lobby (v142; the owner, 13 November 2026: "add a
   // back to the lobby button in the menu"), which needs no such circle in the room
   function toLobby(st) {
+    if (sameHolds('lobby')) return;   // (Everyone into one story: nobody leaves it by themselves)
     log('lobby', { st: st || 'menu', was: C.live });
     C.mine = ''; C.live = ''; C.picked = false; VW.id = '';
     // the story loaded hears it (the studio forgets what this headset has seen there: its cubes start afresh), and this
@@ -2710,8 +2713,9 @@
   function choose(id, how) {
     const s = C.stById.get(id);
     if (!s) return;
-    // ('arc': the room's arc, taken without walking in or following by hand: arcStep)
-    const fol = how === 'follow' || how === 'person' || (how === 'arc' && (!HOST.session || CAM.on));   // (a camera follows, as a page)
+    // ('arc': the room's arc, taken without walking in or following by hand: arcStep; 'same': Everyone into one story's
+    // circle, sameStep, likewise)
+    const fol = how === 'follow' || how === 'person' || ((how === 'arc' || how === 'same') && (!HOST.session || CAM.on));   // (a camera follows, as a page)
     // Back to the lobby: walking into it ends the headset's station (no story: away, the room as before any circle);
     // never a station of its own, so nothing follows it
     if (s.kind === LOBBY_ST) {
@@ -2721,7 +2725,7 @@
     }
     if (how !== 'person' && how !== 'arc') { C.whoLeft = ''; if (C.who) whoStop(how === 'follow' ? 'a station followed by hand' : how); }
     C.mine = id; C.live = id; C.picked = how === 'pick';
-    C.arcd = how === 'arc' ? id : '';
+    C.arcd = how === 'arc' || how === 'same' ? id : '';   // (taken without walking in: its ring shows while you stand outside it)
     if (how === 'follow') C.arcOff = '';
     VW.id = '';   // (the room's view is taken again on arriving: one turned here while away is not the room's)
     if (fol) C.follow = id;
@@ -2744,6 +2748,8 @@
   function allPickAt(id, key) {
     const s = C.stById.get(id), cur = s && val('st.' + id);
     if (!C.code || !s || s.kind !== ALL || !cur || (key !== ALL && !HOST.stories().some(m => m.key === key))) return false;
+    const N = sameNow();
+    if (N && N.s.id === id && key !== N.v.story) { sameSay('pick'); return false; }   // (Everyone into one story: its circle keeps its story)
     const v = Object.assign({}, bare(cur), { story: key, kind: ALL, sync: s.sync === true }), next = Object.assign({}, s, { story: key });
     delete v.ts; delete v.h;
     const pairs = [['st.' + id, v]];
@@ -2756,6 +2762,10 @@
   // HOST.start asks first: a person's story at an All stories circle (a card, the page's Stories screen) is its pick; a
   // story the room asked for (goTo), the one it runs already, or no such circle here: false, and HOST.start goes on
   function allPick(key) {
+    // (Everyone into one story: a headset starts no story of its own, nor a page at its circle, but the one its circle runs;
+    // a request of the room's that the circle no longer runs, C.going, is dropped quietly: it put its story back meanwhile)
+    const N = sameNow();
+    if (N && key !== N.s.story && ((HOST.session && !CAM.on) || C.follow === N.s.id)) { if (C.going.has(key)) C.going.delete(key); else sameSay('own story'); return true; }
     const L = liveSt();
     // (the room only ever asks for the circle's own story, so L.story === key covers its switches: an older request that
     // never ran, C.going, must not turn a person's pick into this device's alone)
@@ -2786,6 +2796,82 @@
     changed();
     return true;
   }
+  // Everyone into one story (the owner, 7 December 2026: "i have for example 20 headsets in one physical room and i want to
+  // put them all in the same story as if they clicked the card and entered it", "put in developer menu so not everyone can
+  // access it easily", "locked until i release and the other rooms cards are not even visible during that"). The room's key
+  // same ({ on, st, story, by, at }, FORMAT networks-69), written only by a device in developer mode (the Debug tab's page of
+  // a full menu, the Shared dialog's row) and never refused by either lock. On: the room's All stories circle (the arc, else
+  // all01, else the first; with none, one made where a page makes the arc, in the same batch) gets the story, from its start,
+  // playing, on its own keys (its switch off), as a pick there; every headset in the room takes that circle as its live
+  // station at once, wherever it is, and keeps it (sameStep, from the pump and every headset frame: late joiners, a reload
+  // and a relay restart too); a page follows it once for each write (it may follow another station by hand after). While on,
+  // walking into a circle does nothing (zoneStep), and Back to all stories, the Stories button, Go in, the lobby, Leave the
+  // circle, another story picked at that circle (allPickAt), a story started by hand in a headset (allPick) and removing the
+  // circle are refused with a notice; nothing of the other circles is drawn in a headset (hidingOthers). The story's own
+  // play, pause and explore are as ever. Release writes on: false: everything as before, people staying at that circle
+  const HERD = { took: '', pick: '', fix: '' }, HERD_T = 'Everyone is in one story', HERD_X = 'Everyone is in this story until the host releases it.';
+  function sameKey() { const v = val('same'); return v && typeof v === 'object' && v.on === true && typeof v.st === 'string' && typeof v.story === 'string' ? v : null; }
+  // on, and its circle in the room ({ v: the key, s: the circle }), or null
+  function sameNow() { const v = C.code ? sameKey() : null, s = v && C.stById.get(v.st); return s && s.kind === ALL ? { v, s } : null; }
+  const sameCircle = () => arcSt() || [C.stById.get(ARC.id)].find(s => s && s.kind === ALL) || C.st.find(s => s.kind === ALL) || null;
+  function sameSet(key) {
+    if (!C.code || !devOn() || !HOST.stories().some(m => m.key === key)) return false;
+    const s = sameCircle(), cur = s && s.kind === ALL ? val('st.' + s.id) : null, at = Math.round(now()), pairs = [];
+    let id = s && s.kind === ALL ? s.id : '';
+    if (id && cur && typeof cur === 'object') { const v = Object.assign({}, bare(cur), { story: key, kind: ALL, sync: false }); delete v.ts; delete v.h; pairs.push(['st.' + id, v]); }
+    else {   // (none in the room: one where a page makes the room's arc, the arc itself when the room has no circle)
+      id = C.stById.has(ARC.id) ? 'all' + rid(5) : ARC.id;
+      const arc = !C.st.length;
+      pairs.push(['st.' + id, { story: key, kind: ALL, sync: false, arc, x: 0, z: 0, yaw: 0 }]);
+      if (val('allp') === undefined) pairs.push(['allp', Object.assign({ by: C.id, at }, arc ? { pg: 1 } : {})]);
+    }
+    pairs.push([kPlay(id), { mode: 'story', t: 0, playing: true, at }], ['same', { on: true, st: id, story: key, by: C.id, at }]);
+    log('one story', { on: true, st: id, story: key });
+    publish(pairs, true);
+    changed();
+    return true;
+  }
+  function sameRelease() {
+    const v = sameKey();
+    if (!C.code || !devOn() || !v) return false;
+    publish([['same', Object.assign({}, v, { on: false, by: C.id, at: Math.round(now()) })]]);
+    log('one story', { on: false, st: v.st });
+    changed();
+    return true;
+  }
+  // from the pump and every headset frame: a headset at the circle whatever it did (a camera and a page: followed once a write)
+  function sameStep() {
+    const N = sameNow();
+    if (!N) return;
+    const s = N.s;
+    // (its circle's story changed by another way meanwhile, not allPickAt, which refuses it: the device that set it puts it
+    // back, from its start, once for each change; while that device is away the circle's story is followed as it is)
+    if (s.story === N.v.story) HERD.fix = ''; else if (N.v.by === C.id) sameFix(N);
+    if (ASK.id && ASK.id !== s.id) askClose('one story');
+    if (HOST.session && !CAM.on) {
+      if (R.session && C.live !== s.id) { log('one story: here', { st: s.id, was: C.live }); C.zone = s.id; C.cand = ''; choose(s.id, 'same'); }
+      return;
+    }
+    const sig = C.code + '|' + s.id + '|' + N.v.at;
+    if (HERD.took !== sig) { HERD.took = sig; if (C.follow !== s.id) choose(s.id, 'same'); }
+  }
+  function sameFix(N) {
+    const id = N.s.id, cur = val('st.' + id), sig = C.code + '|' + id + '|' + N.s.story + '|' + N.v.at;
+    if (HERD.fix === sig || C.pending.has('st.' + id) || !cur || typeof cur !== 'object' || !HOST.stories().some(m => m.key === N.v.story)) return;
+    HERD.fix = sig;
+    const v = Object.assign({}, bare(cur), { story: N.v.story, kind: ALL, sync: false });
+    delete v.ts; delete v.h;
+    log('one story: put back', { st: id, was: N.s.story, story: N.v.story });
+    publish([['st.' + id, v], [kPlay(id), { mode: 'story', t: 0, playing: true, at: Math.round(now()) }]], true);
+    changed();
+  }
+  // refused while it is on: a notice in a headset, the toast on a page
+  function sameSay(what) {
+    log('one story: refused', { what });
+    if (HOST.session && !CAM.on) notice(HERD_T, HERD_X, 3500); else toastSay(HERD_X, 4000, HERD_T);
+  }
+  // a headset leaving the story by itself (the lobby, Go in): refused while it is on
+  function sameHolds(what) { if (!HOST.session || CAM.on || !sameNow()) return false; sameSay(what); return true; }
   function unfollow() {
     log('unfollow', { st: C.follow, who: C.who });
     if ((C.stById.get(C.follow) || {}).arc) C.arcOff = C.code + '|' + C.follow;   // (the room's arc: not followed again by itself)
@@ -3277,7 +3363,11 @@
     publish([['st.' + id, stVal(s, b)]]);
     sfx('place', roomAt(b.x, 0.05, b.z));
   }
-  function remove(id) { if (C.stById.has(id) && !refused('remove')) publish([['st.' + id, null]]); }
+  function remove(id) {
+    const N = sameNow();
+    if (N && N.s.id === id) { sameSay('remove'); return; }   // (Everyone into one story's circle stays while it holds)
+    if (C.stById.has(id) && !refused('remove')) publish([['st.' + id, null]]);
+  }
   // a page that is not a story here (the menu's Studio button in a room): a station of it at your feet,
   // facing your way, or the room's one moved here when it has one (not a pile of them); refused while the
   // circles are locked. The studio (v118: a room may hold several studio circles, one for each scene, from Add): the room's
@@ -3744,6 +3834,7 @@
     }
     whoStep(t);   // (a person followed: their station first)
     arcStep(t);   // (the room's arc: everyone at it)
+    sameStep();   // (Everyone into one story: everyone at its circle)
     trkPump(t);   // (the PC's trackers: whether the relay has them, the dialog's list)
     const L = liveSt(), S = sesSt();
     if (synced(S) && !HOST.picking) { if (!C.clockT) clockApply(false); statePoll(); }   // (the view: every frame, viewSync)
@@ -4865,7 +4956,8 @@
   function hidingOthers() {
     if (HIDE.on && HIDE.sig !== hideSig()) { HIDE.on = false; HIDE.sig = ''; log('hide others', { on: false, why: 'station' }); }
     const L = HIDE.on && liveSt();
-    return !!(L && L.story === STUDIO && HOST.session);
+    // (and while Everyone into one story holds: nothing of the other circles in a headset, its own circle's aside)
+    return !!(L && L.story === STUDIO && HOST.session) || !!(HOST.session && sameNow());
   }
   const HOV = [];   // what the controllers point at, this frame
   // (drawOverlay fills it: C.hov's entries pointed within the last 250 ms, as hovOf; atMenu: one at the menu)
@@ -4893,7 +4985,7 @@
     for (const [id, o] of OV.cards) if (!ids.has(id) || yours(C.stById.get(id))) {
       o.mesh.parent.remove(o.mesh); o.mesh.geometry.dispose(); o.tex.dispose(); o.mesh.material.dispose(); o.edge.material.dispose(); OV.cards.delete(id);
     }
-    const hide = hidingOthers();
+    const hide = hidingOthers(), keep = hide && sameNow();   // (Everyone into one story: its circle is never one of the others)
     for (const s of C.st) {
       const r = ringFor(s), live = yours(s), hov = hovSt.has(s.id);
       // its ring: always before any circle, with Show all rings and while carried; in a circle another station's only
@@ -4903,7 +4995,7 @@
       // (circles asked first: none, unless Show all rings; the others hidden at a studio station: none of theirs, nor their
       // cards and icons, nothing of them to point at: r.hid, r.noRing)
       const S = shown(s), d = R.headOK ? Math.hypot(R.hr.x - S.x, R.hr.z - S.z) : 0, own = !!L && s.id === L.id, arc = s.arc && here();
-      r.hid = hide && !own; r.noRing = r.hid || (askFor(s) && !RINGS.all);
+      r.hid = hide && !own && !(keep && keep.s.id === s.id); r.noRing = r.hid || (askFor(s) && !RINGS.all);
       const nw = arc || r.noRing ? 0 : !L || RINGS.all || MV.id === s.id || (own && C.arcd === s.id && d > NEAR) || (!own && d < (r.near > 0.5 ? RING.far : RING.near)) ? 1 : 0;
       if (r.near === undefined) r.near = nw;
       r.near += (nw - r.near) * (1 - Math.exp(-dt * (nw ? RING.in : RING.out)));
@@ -5094,7 +5186,7 @@
       C.code ? roomName() : (C.rooms || []).map(r => r.code + r.members + (r.title || '')), C.code ? '' : localRooms().map(r => r.code + r.name), C.roomsErr, C.relay, reloadArmed(), RL.busy, C.code ? nearShown() : [(C.near || []).map(r => r.code + r.members + r.name + r.title), C.netState, C.nearBusy, C.nearErr, (offer() || {}).code], sharedLine(), sourceLine(), versionNote(), scanNote(), fullNote(), floorNote(), forgetArmed(), freshArmed(), canFresh(), !!(R.saved || R.frame), R.sharedAlign, circlesLocked(), stLocked(sesSt()), peopleAll(),
       C.local, C.code ? 0 : localRooms().map(r => r.code + r.stations), !!R.again, HOST.slides ? HOST.slides.sig() : '', menuHint(), HOST.xr.sig(), showing(), showing() && HOST.panels.sig(showing()),
       PNL.page === 'sound' ? Math.floor(performance.now() / 500) + HOST.audio.pref : '', HOST.curKey, HOST.sfx ? HOST.sfx.sig() : '', HOST.xr.voice ? HOST.xr.voice() : '', (L => L && [L.vset, L.voice, L.vg])(look()), HOST.audio.muted, HOST.anchor && HOST.anchor.on, HOST.repeat,
-      PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', !!HOST.ships, !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() + takeSig() : '', PNL.tab === 'circles' ? TH.sig : '',
+      PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '', PNL.tab === 'debug' ? [J(val('same')), !!sameNow(), PNL.page === 'same' ? [HERD.pick, HOST.listRev] : ''] : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', !!HOST.ships, !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() + takeSig() : '', PNL.tab === 'circles' ? TH.sig : '',
       PNL.tab === 'story' ? takesSig() : '',   // (v304: the takes' rows, takes.js)
       // (v214: the limited menu, the room's switch, and what the limited page shows that nothing above says)
       (L => [L, roomMenusFull(), subsDefault(), L ? (A => (A ? A.mode + A.playing : ''))(storyApp()) : '', L && HOST.curKey === 'pass' ? langButtons().map(o => o.l + o.on).join() : '', L ? R.state : '', L ? [guideOn(), (U => U.text + U.c)(lineUp()), !!R.calib, !!R.session, CAM.on] : ''])(menuLimited()),
@@ -5863,6 +5955,8 @@
       if (PNL.page === 'notes') { if (devOn() && HOST.notes) { finish(notesPage(S, x, y, w)); return; } notesRelease(); PNL.page = 'main'; }
       // the release's test list (developer mode, HOST.notes.checks): likewise
       if (PNL.page === 'checks') { if (devOn() && HOST.notes && HOST.notes.checks) { finish(checksPage(S, x, y, w)); return; } PNL.page = 'main'; }
+      // Everyone into one story (developer mode, in a room): likewise
+      if (PNL.page === 'same') { if (devOn() && C.code) { finish(samePage(S, x, y, w)); return; } PNL.page = 'main'; }
       // the room's alignment: calibrate, re-align, here or elsewhere, the shared space and the frame it rests on
       label('Alignment');
       const cal = R.state === 'mark-a' || R.state === 'mark-b';
@@ -6025,6 +6119,9 @@
         // the headset bench (bench.js, v232): switched on or off here; its line under the button
         const Bn = HOST.bench, bon = !!(Bn && Bn.on());
         button(S, 'bench', x, y, bw, 56, 'Bench mode: ' + (bon ? 'on' : 'off'), () => HOST.mods.load('bench').then(M => { if (M) M.set(!M.on(), 'bench mode was switched off from the menu'); }), { px: 21, on: bon });
+        // Everyone into one story (in a room): its page in place of the tab, on the same row (the tab stays as tall as it was)
+        const sk = sameKey();
+        button(S, 'same', x + bw + 16, y, bw, 56, sk ? 'One story: on' : 'Everyone into one story', C.code ? () => sameOpen() : null, { px: 21, on: !!sk, tog: null });
         y += 66;
         ctx.font = FONT(21); ctx.fillStyle = MUTED;
         y += wrapText(ctx, bon ? nz(() => Bn.line(), '') : 'Bench mode: the cloud may run tests on this headset (tools/bench). Never in a shared room.', x, y, w, 28, 2) + 16;
@@ -6809,6 +6906,42 @@
     return NB.id ? notePage(S, x, y, w) : notesListPage(S, x, y, w);
   }
 
+  // ------------------------------------------------------ everyone into one story --
+  // Everyone into one story (sameSet, above): a page of the Debug tab in place of its content, as Notes is, developer mode
+  // in a room only. What it does, who set it and Release while it holds, the stories two to a row (the one picked lit; the
+  // story here, or the one on, at first), then Everyone into this story and Back
+  function sameOpen() {
+    if (!devOn() || !C.code) return;
+    PNL.tab = 'debug'; PNL.page = 'same'; PNL.code = ''; PNL.pass = ''; PNL.home = false;
+    const v = sameKey();
+    HERD.pick = v ? v.story : HOST.stories().some(m => m.key === HOST.curKey) ? HOST.curKey : HERD.pick;
+    PNL.used = performance.now();
+    log('one story page', { open: true });
+  }
+  function samePage(S, x, y, w) {
+    const ctx = S.ctx, v = sameKey(), N = sameNow(), bw = (w - 16) / 2, list = HOST.stories();
+    if (!list.some(m => m.key === HERD.pick)) HERD.pick = '';
+    ctx.font = FONT(28, 700); ctx.fillStyle = INK; ctx.fillText('Everyone into one story', x, y); y += 48;
+    ctx.font = FONT(21); ctx.fillStyle = MUTED;
+    y += wrapText(ctx, 'Every headset in this room goes into the story picked here, at the room\'s All stories circle, from its start, and stays in it until you release it. The other circles are hidden meanwhile.', x, y, w, 28, 3) + 14;
+    if (v) {
+      const m = meta(v.story), who = v.by === C.id ? 'you' : (member(v.by) || {}).name || 'someone';
+      ctx.font = FONT(22, 700); ctx.fillStyle = CYAN;
+      y += wrapText(ctx, 'On: ' + ((m && m.title) || v.story) + ', set by ' + who + (N ? '' : ' (its circle is gone: release it)'), x, y, w, 30, 2) + 12;
+      button(S, 'same:release', x, y, w, 60, 'Release', () => sameRelease(), { px: 24, primary: true });
+      y += 76;
+    }
+    ctx.font = FONT(22, 700); ctx.fillStyle = MUTED; ctx.fillText('PICK A STORY', x, y); y += 36;
+    list.forEach((m, i) => {
+      button(S, 'same:pick:' + m.key, x + (i % 2) * (bw + 16), y, bw, 52, m.title, () => { HERD.pick = m.key; }, { px: 20, on: HERD.pick === m.key, tog: null });
+      if (i % 2 || i === list.length - 1) y += 60;
+    });
+    y += 8;
+    button(S, 'same:go', x, y, bw, 60, 'Everyone into this story', HERD.pick ? () => sameSet(HERD.pick) : null, { px: 21, primary: !!HERD.pick && !(v && v.story === HERD.pick) });
+    button(S, 'same:back', x + bw + 16, y, bw, 60, 'Back', () => { PNL.page = 'main'; }, { px: 22 });
+    return y + 76;
+  }
+
   // ------------------------------------------------------ the release's test list --
   // Test list (tools/bench/SPEC.md 28.4): a page of the Debug tab in place of its content, as Notes is, developer mode only
   // (HOST.notes.checks, notes.js: whatsnew.json's test lines and this headset's marks, devChecks). Four lines a page, each
@@ -7102,7 +7235,7 @@
   const ASK = { id: '', until: 0, ms: 10000, placed: false, poke: { armed: true, hov: null } };
   function askOpen(id) {
     const s = C.stById.get(id);
-    if (!s || !HOST.session || !OV.ask) return;
+    if (!s || !HOST.session || !OV.ask || sameHolds('ask')) return;
     if (PNL.open) menuOpen(false, 'ask');   // (never both up: the question takes the menu's place)
     ASK.id = id; ASK.until = performance.now() + ASK.ms; ASK.placed = false; OV.ask.sig = ''; ASK.poke.armed = true;
     log('ask open', { st: id });
@@ -7115,6 +7248,7 @@
     if (OV.ask) { OV.ask.regions = []; OV.ask.sig = ''; OV.ask.mesh.visible = false; }
   }
   function askGo() {
+    if (sameHolds('go in')) { askClose('one story'); return; }
     const s = C.stById.get(ASK.id);
     askClose('go');
     if (!s || !C.code) return;
@@ -8910,6 +9044,7 @@
       R.hyaw = Math.atan2(-_v.x, -_v.z); R.headOK = true;
       if (!CAM.on) { zoneStep(t); allFirst(t); }   // (a camera walks into no circle and places no arc: camera mode)
       arcStep(t);
+      sameStep();
       presenceOut(t);
     } else if (C.code && R.session) statusOut(t);   // (not lined up yet, or no head pose: the pages' list still hears how it goes)
     if (C.code && R.session && !CAM.on) { guideStep(t); eyeStep(t); }   // (never a camera's: it lines up from its overlay)
@@ -8957,6 +9092,9 @@
   // stays live here, shown, on the station's clock and in step with the room, until you walk into another circle (or
   // leave the room, or a new session starts). A headset that has walked into no circle yet is away (HOST.room.away)
   function zoneStep(t) {
+    // (Everyone into one story: no circle walked into, the lobby neither; one you stand in as it is released waits until you
+    // have stepped out of it, as after Go in: C.stood)
+    if (sameNow()) { C.zone = C.live; C.cand = ''; for (const s of C.st) if (s.id !== C.live && Math.hypot(s.x - R.hr.x, s.z - R.hr.z) < NEAR) C.stood.add(s.id); return; }
     const x = R.hr.x, z = R.hr.z, dist = s => Math.hypot(s.x - x, s.z - z), ask = askFirst();
     // (circles asked first, the room's setting: walking into a story's circle does nothing, no dwell and no swell; the
     // station you are at is the live one, so walking about with it on enters nothing, and turned off again it is where
@@ -13333,6 +13471,8 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       else if (act === 'ask') setAsk(!askFirst());
       else if (act === 'subs') setSubsDefault(!subsDefault());   // (the room's default for subtitles, v215: every headset back to it)
       else if (act === 'menus') setMenusFull(!roomMenusFull());   // (the headsets' menus, limited or full: the room's, never locked)
+      else if (act === 'same') { const k = $('#shSame') && $('#shSame').value; if (k) sameSet(k); }   // (Everyone into one story: developer mode, never locked)
+      else if (act === 'samerelease') sameRelease();
       else if (act === 'sfx') { if (HOST.sfx) HOST.sfx.set(!HOST.sfx.on()); }   // (in a room the room's; turned on, the click's own sound says so)
       else if (act === 'voice') { const L = look(); if (L) setVoiceAll(!L.voice); else HOST.xr.setVoice(!HOST.xr.voice()); }   // (in a room: for everyone, every headset's own going)
       else if (act === 'panels') { const S = sessOf(C.stById.get(arg)), v = stPanels(S); if (S) setStPanels(S.id, PANELS[(PANELS.indexOf(v) + 1) % 3]); }   // (not locked with the circles; an All stories circle's: its session's)
@@ -13556,6 +13696,22 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       // the headsets' menus (v214): limited (the default in a room) or full, the room's
       const mb = $('[data-sh="menus"]'), mf = roomMenusFull();
       if (mb) { mb.textContent = mf ? 'Menus: full' : 'Menus: limited'; mb.setAttribute('aria-pressed', String(mf)); }
+      // Everyone into one story (developer mode only): the story picked, and Release while it holds
+      const sr = $('.sh-same'), dv = devOn();
+      if (sr) {
+        sr.hidden = !dv;
+        if (dv) {
+          const sv = sameKey(), sp = $('#shSame'), ls = HOST.stories(), sk = ls.map(m => m.key).join('\n'), rb = $('[data-sh="samerelease"]'), say = $('.sh-samesay');
+          if (sp && sp.dataset.k !== sk) {
+            const was = sp.value;
+            sp.innerHTML = ls.map(m => `<option value="${esc(m.key)}">${esc(m.title)}</option>`).join(''); sp.dataset.k = sk;
+            sp.value = ls.some(m => m.key === was) ? was : sv ? sv.story : ls.some(m => m.key === HOST.curKey) ? HOST.curKey : (ls[0] || {}).key || '';
+          }
+          if (rb) rb.hidden = !sv;
+          if (say) say.textContent = sv ? `On: everyone is in ${(meta(sv.story) || {}).title || sv.story}, set by ${sv.by === C.id ? 'you' : (member(sv.by) || {}).name || 'someone'}${sameNow() ? '' : ' (its circle is gone: release it)'}. Release lets them leave again.` :
+            'Developer mode: every headset in this room goes into the story picked, at the room\'s All stories circle, from its start, and stays in it until released; the other circles are hidden meanwhile.';
+        }
+      }
       const fb = $('[data-sh="fresh"]'), fa = freshArmed();
       if (fb) { fb.hidden = !canFresh(); fb.textContent = fa ? 'Fresh space for everyone? Press again' : 'Fresh shared space'; fb.classList.toggle('armed', fa); }
       for (const q of DLG.el.querySelectorAll('[data-sh="arrange"], [data-sh="add"], #shAdd, [data-sh^="remove:"]')) q.disabled = lk;
@@ -14895,6 +15051,9 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     // any one's story picked by its id ('all': back to its cards), its switch; the shell's own kinds (their look); the
     // first headset's circle and a page's arc (tests turn both off: autoAll(false), or localStorage collabAutoAll = off)
     allPick: key => allPick(key), allPickAt, setAllSync, session: () => sesSt(), kinds: () => KINDS, autoAll: on => { if (on !== undefined) C.autoAll = !!on; return C.autoAll; },
+    // Everyone into one story (developer mode): same() the room's key while it holds (null when off), sameSet(key) and
+    // sameRelease() as the Debug tab's page and the dialog's row (false without developer mode or a room), sameOpen() that page
+    same: () => sameKey(), sameSet: key => sameSet(key), sameRelease: () => sameRelease(), sameOpen: () => sameOpen(),
     debug(on) { DEBUG = !!on; put('collabDebug', on ? '1' : null); },
     // links: #s=XYZ joins room XYZ (&relay=wss://host:port when the relay is elsewhere; &peer=host[:port][/path] another
     // introduction server for peer to peer, &peer=off none); #net=<word> pretends a network (tests, no relay); #debug logs to

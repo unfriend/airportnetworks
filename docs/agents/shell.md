@@ -1688,6 +1688,13 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
     change). `HOST.dev.on()`, `set(on)`, `load(again)`, `data()`, `seen()`, `card(open)`, `state()`;
     `HOST.collab.whatsNew()` (`{ shown, fl, menu }`), `devOpen()` and `welcomeMs(ms)` are for tests. How the page reads
     in a headset (about 1 m tall with v124's lists) is untested.
+  - Everyone into one story (7 December 2026; the owner: "put in developer menu so not everyone can access it easily"):
+    only with developer mode on, in a shared room, the full headset menu's Debug tab has *Everyone into one story* beside
+    *Bench mode* (a page in place of the tab: the stories to pick, *Everyone into this story*, *Release*) and the page's
+    Shared dialog a row of its own (a story picker, *Everyone into this story*, *Release*): every headset in the room into
+    that story at the room's All stories circle, locked there until released, the other circles hidden in the headsets
+    meanwhile. The room's key `same` (FORMAT networks-69); a device without developer mode has neither control and its
+    `HOST.collab.sameSet` is refused (`docs/agents/shared-rooms.md`, "Everyone into one story (developer mode)").
 
 ## Sound belongs to the shell (`HOST.audio`)
 
