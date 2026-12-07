@@ -176,7 +176,10 @@ const plan = { v: 1, label: 'drawlab: every kind of drawing at rising counts, by
 // after each scene's first (the switch is back at its default, the parts, once its step ends); then the labels on small
 // pages, and the far scene's mixed crowd measured by itself (three measures). One round each (the owner, 3 December 2026:
 // one A/B round where an effect over 1 ms is expected, more only where one leaves the verdict open: then run that step
-// again with --rounds 2). One job, about 12 minutes
+// again with --rounds 2). The labels' arm b (the part) sorts each page farthest first, but only when the eye or a label
+// moves: at the bench's still views once, so both arms draw the same labels and the sort is not in b's frames (its cost
+// while the eye moves is not measured here); the small pages' part is painted and sent when 'page' first says small, its
+// ready check before the step. One job, about 12 minutes
 S = [];
 for (const k of Object.keys(was)) delete was[k];
 for (const k of Object.keys(L)) want[k] = Object.assign({ n: String(L[k][0]) }, ...WAYS[k].map(([key, , o]) => ({ [key]: o[0][0] })));

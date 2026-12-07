@@ -125,6 +125,7 @@ SETS.molfar = function (K) {
   set.group.add(C.crowd.group); set.group.add(X.crowd.group);
   LAB.finish(set);
   C.job.hook(set);
+  set.dispose = () => { C.crowd.dispose(); X.crowd.dispose(); };   // (the crowds' own buffers; the shared surfaces left)
   const st = { n: 0, lod: 0 };
   return Object.assign(set, {
     params: LAB.params('molfar'),
@@ -183,6 +184,7 @@ function molLabSet(K, key, M, lod) {
   set.group.add(CR.crowd.group);
   LAB.finish(set);
   CR.job.hook(set);
+  set.dispose = () => CR.crowd.dispose();   // (the crowd's own buffers; the shared surfaces left)
   const st = { n: 0, r: 0 }, none = kinds.map(() => 0);
   // each kind's count at a count of the ladder (none: none)
   const counts = n => { const r = LAB.rung(key, n); return r < 0 ? none : M.first[r]; };

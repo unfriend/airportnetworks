@@ -225,10 +225,12 @@ molMaterial` before it; `packages/drawlab/src/engine/` has both lines). Then, in
   built again after every move); draw balls seen from very close or from inside the `ico` way.
 - `MOLC.make(set, { kinds, n, kind, pos, quat, scale })`: a crowd far, middle and near; call `prep(ms)` while it builds
   and `update(now, GL.camera)` each frame, and `settle(GL.camera)` at every jump or seek (its levels otherwise depend on
-  what was played before); `moved(first, count)` when molecules move (placed again 2 ms a frame).
+  what was played before); `moved(first, count)` when molecules move (placed again 2 ms a frame); `dispose()` in the
+  set's own `dispose`.
 - `LABELD.make({ n, h })`: `add(pic, x, y, z)` for each label (`add(pic, x, y, z, a, w)` keeps a place `w` px wide for
   one whose words change), `alpha(i, a)` to show or hide one, `sort(GL.camera)` each frame in `update` (it sorts only
-  when the eye has moved); its painting is sliced (`idle`, `finish`, `show`).
+  when the eye or a label has moved); its painting is sliced (`idle`, `finish`, `show`); `dispose()` in the set's own
+  `dispose` (its pages).
 
 Each part reads its numbers from the story's `DRAW` (balls 200,000, ballsNear 100,000, spheres20 30,000, spheres80
 10,000, molFar 20,000, molMid 3,000, molNear 100, molTris 1,000,000, labelSprites 20, labelsBatch 200: the top counts

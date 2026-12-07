@@ -575,6 +575,7 @@ SETS.balls = function (K) {
   part.group.visible = false;
   set.group.add(part.group);
   LAB.finish(set);
+  set.dispose = () => part.dispose();
   const st = { n: 0, way: 0, p: -1 };
   return Object.assign(set, {
     params: LAB.params('balls'),
@@ -731,6 +732,7 @@ SETS.molfar = function (K) {
   set.group.add(C.crowd.group); set.group.add(X.crowd.group);
   LAB.finish(set);
   C.job.hook(set);
+  set.dispose = () => { C.crowd.dispose(); X.crowd.dispose(); };   // (the crowds' own buffers; the shared surfaces left)
   const st = { n: 0, lod: 0 };
   return Object.assign(set, {
     params: LAB.params('molfar'),
@@ -789,6 +791,7 @@ function molLabSet(K, key, M, lod) {
   set.group.add(CR.crowd.group);
   LAB.finish(set);
   CR.job.hook(set);
+  set.dispose = () => CR.crowd.dispose();   // (the crowd's own buffers; the shared surfaces left)
   const st = { n: 0, r: 0 }, none = kinds.map(() => 0);
   // each kind's count at a count of the ladder (none: none)
   const counts = n => { const r = LAB.rung(key, n); return r < 0 ? none : M.first[r]; };
@@ -914,7 +917,10 @@ void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); mv.xy += aCorner 
   set.group.add(dots);
   // the shared part: the same pictures at the same points, hidden (alpha 0) until shown; sent while the scene is hidden (its
   // idle: the build budget) or on show (update). Twice: on pages of 2,048 x 2,048 (the 200 on one), and of 1,024 x 1,024
-  // (the same 200 over several pages: a draw a page), the control 'page'; each page's labels sorted farthest first
+  // (the same 200 over several pages: a draw a page), the control 'page'; the small pages' part painted and sent only once
+  // 'page' first asks for it (until then it holds no page on the card: its labels are only listed). Each page's labels
+  // sorted farthest first, again only when the eye moves (the bench's fixed and near views sort once: an A/B step's arm B
+  // then draws what arm A draws, the part's sort no longer in its frames)
   const parts = [[2048, 2048], [1024, 1024]].map((page, k) => {
     const part = LABELD.make({ n: N, h: H, set, page, name: 'labels:part' + (k ? ':small' : '') });
     for (let i = 0; i < N; i++) part.add(D.cv[i], D.P[3 * i], D.P[3 * i + 1], D.P[3 * i + 2], 0);
@@ -922,15 +928,18 @@ void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); mv.xy += aCorner 
     set.group.add(part.group);
     return part;
   });
-  const busy = () => parts.find(q => q.pending());
+  const wanted = [true, false], busy = () => parts.find((q, k) => wanted[k] && q.pending());
   LAB.finish(set);
   set.idle = (dt, ms) => { const q = busy(); return q ? q.idle(dt, ms) || !!busy() : false; };
-  set.finish = () => { for (const q of parts) q.finish(); };
+  set.finish = () => { parts.forEach((q, k) => { if (wanted[k]) q.finish(); }); };
+  // (the parts' pages freed with the story: its e7_app calls each set's dispose)
+  set.dispose = () => { for (const q of parts) q.dispose(); };
   const st = { n: 0, way: 0, p: -1, pg: -1, pn: [-1, -1] };
   return Object.assign(set, {
     params: LAB.params('labels'),
     update(S, t, dt) {
       const n = Math.round(S.labels_n), w = Math.round(S.labels_way), pg = Math.round(S.labels_page) ? 1 : 0, p = LAB.parts();
+      wanted[pg] = true;
       const q = busy(); if (q) q.show(dt);
       if (w === 1 && p) parts[pg].sort(GL.camera);
       if (n === st.n && w === st.way && p === st.p && pg === st.pg && st.set) return;

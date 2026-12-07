@@ -305,7 +305,7 @@ set its own first, and each part's `over()` names what is past them. Nothing ref
 | `BALLD` (`e2_scene.js`) | many balls in one draw: impostors (a point shaded as a lit sphere with true depth) or indexed icospheres of 20 or 80 triangles; a dither fade, a pick through a grid built only after a move | `balls` 200,000, `ballsNear` 100,000, `spheres20` 30,000, `spheres80` 10,000 | drawlab's top rungs held 120 Hz (`8lol`, steps 15 to 52; `hj4g`, 118 and 120) |
 | `MOLC` (`e2_scene.js`) | molecule crowds at three distances: far as coarse balls through `BALLD`, middle as level-2 surfaces copied by the card, near as full surfaces; a level by size on screen with a margin, budgets that raise the thresholds, a 0.3 s dither cross-fade | `molFar` 20,000, `molMid` 3,000, `molNear` 100 (molecules), `molTris` 1,000,000 (middle and near together) | drawlab's far, middle and near top rungs (`8lol`, steps 72, 86, 98) |
 | `molCoarse` (`e2_scene.js`) | a model's coarse balls (6 to 25 a molecule), the file's own list (`tools/mol/build.py` writes `coarse`) or fitted once at load | none | the fit of ppicell's `gen_structs.py` |
-| `LABELD` (`e2_scene.js`) | labels in one draw a page: the engine's label sprite's look, each label's picture sent alone into a 2,048 x 2,048 page (rows of 64 px), a slice at a time, the page made in a slice of its own and its mip levels made on the card once every 8 slices and at the end | `labelSprites` 20 (advice only: past this many on show, batch; nothing reads it), `labelsBatch` 200 | sprites held 20 and missed 50; one batch held 200, near too (`8lol`, steps 119 to 145) |
+| `LABELD` (`e2_scene.js`) | labels in one draw a page: the engine's label sprite's look, each label's picture sent alone into a 2,048 x 2,048 page (rows of 64 px), a slice at a time, a page made (once a label needs it) in a slice of its own and its mip levels made on the card once every 8 slices and at the end | `labelSprites` 20 (advice only: past this many on show, batch; nothing reads it), `labelsBatch` 200 | sprites held 20 and missed 50; one batch held 200, near too (`8lol`, steps 119 to 145) |
 | `SLICE` (`e1_head.js`) | not a drawing: a large set built across frames within the build budget (`step`, `idle`, `show`, `finish`) | none (`idleMs` 3, `showMs` 4) | the sets' own hand-written slices (ovary, pet, micro, nmd) |
 | `MATHS` (`e1_head.js`) | not a drawing: the kit's seeded random numbers, golden-angle sphere, disc and ball, Shoemake's turn, eases, colour mixes and ramps without a new array | none | the copies in 16 files (`tools/engine/test-draw.mjs` checks the same numbers) |
 
@@ -319,9 +319,19 @@ What an author must know beyond the numbers (each part's comment in `e2_scene.js
   scrub, `crowd.settle(camera)` gives the levels a crowd made there would have; then `update` depends only on its params
   and the time again. A forced level (`o.level`) has no sweep and no history.
 - **Moving molecules or balls.** `crowd.moved(first, count)` places those molecules again 2 ms a frame (`o.moveMs`);
-  `settle` places what is left at once. `BALLD.moved(first, count)` is a range of one buffer: three.js sends one range a
-  buffer a frame, so two far apart send everything between them; for a few balls scattered through a large array every
-  frame, `tinted(first, count, true)` and `send()` once a frame (as `MOLC`'s fades do).
+  `settle`, and the settle at the update after `count()`, place what is left at once. `BALLD.moved(first, count)` is a
+  range of one buffer: three.js sends one range a buffer a frame, so two far apart send everything between them; for a
+  few balls scattered through a large array every frame, `tinted(first, count, true)` and `send()` once a frame (each
+  call at least a window further on, so no span waits more than about twice the array's windows).
+- **A fade's far balls come late, never with holes.** `MOLC` sends its far balls' fade bytes a window of `o.send`
+  (16,384) balls a frame, round the array, and a surface fading against them shows the rest of what the card holds, not of
+  what is still to come: a fade with a far side runs up to about balls / `o.send` frames late (about 15 for 20,000
+  molecules, 0.12 s at 120 Hz) and keeps its surface's slot until the far balls' last byte is sent, but no molecule thins
+  out or shows a hole. A fade turned round keeps each look on its own half of the pattern (no jump, no flicker).
+- **Each part's `dispose()` is the set's to call.** A set that makes a part calls its `dispose()` in the set's own
+  `dispose` (a story's `e7_app` calls each set's): `MOLC`'s takes the shared surfaces off its copies before freeing
+  them, `LABELD`'s frees its pages. No part listens on the shared canvas, so one left undisposed holds memory until the
+  story goes, nothing more.
 - **Impostors are points.** A ball whose middle leaves the eye's view goes at once, nothing of a ball shows from inside it,
   and a ball larger than the chip's largest point (1,023 px on a Quest 3) draws at that size, its depth that of the smaller
   ball it shows. Balls seen that close, or from inside, are drawn the ico way.
@@ -330,10 +340,13 @@ What an author must know beyond the numbers (each part's comment in `e2_scene.js
 - **A way's first draw compiles it.** `BALLD.way(w)` makes the object; its program is compiled and its buffers sent when it
   first draws (tens of ms on a Quest): flip ways between scenes, not in play.
 - **Labels: order, places, a lost context.** Each page's labels are drawn in its own order: `labels.sort(camera)` puts the
-  farthest first as three.js orders sprites (only when the eye moved more than a label's height), pages one after another.
+  farthest first as three.js orders sprites (when the eye moved more than a label's height, or a label was placed, moved
+  or let go since; an insertion sort in place, nothing made), pages one after another.
   A place a label leaves when painted again wider is let go and taken by the next that fits; `add(pic, x, y, z, a, w)`
   keeps a place `w` px wide for a label whose words change. Pages are kept until `dispose`. A canvas of one's own higher
-  than 64 px or wider than the page is scaled down. After a lost graphics context every label is painted and sent again.
+  than 64 px or wider than the page is scaled down. A page is made only once a label needs it. After a lost graphics
+  context is restored every label is painted and sent again (seen at the part's next draw, prep or sort: three.js makes
+  its renderer's properties afresh; no listener).
 - **Slices are what a piece makes them.** `SLICE.job` gives a function piece the time left and runs a generator piece
   one `next()` at least; a piece that ignores its time overruns the slice. `job.late()` counts such steps
   (`SLICE.warn = true` logs the first).

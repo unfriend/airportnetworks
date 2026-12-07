@@ -663,13 +663,175 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
       const F = fx.forced, Z = fx.zero, U = fx.turn, M = fx.moved, S = fx.spans, Lb = fx.lab;
       ok(F.s1.mid === 300 - F.nope && F.s1.far === F.nope && F.s1.balls > 0 && F.s1.kN === 1 && F.s1.kM === 1 && JSON.stringify(F.s2) === JSON.stringify(F.s1), `MOLC forced middle: every molecule of a loaded kind middle, the ${F.nope} of a kind with no surface far, the thresholds untouched, nothing changed by 30 frames of a moving eye`, JSON.stringify(F));
       ok(Z.s.near === 300 - Z.nope && Number.isFinite(Z.s.kN) && Number.isFinite(Z.s.kM), 'MOLC px [0, 0] with a kind with no surface: every loaded one near after 30 frames, the thresholds finite (no 0 / 0)', JSON.stringify(Z));
-      ok(U.back.lv === 0 && U.back.fading === 1 && U.b0 >= 1 && U.b0 <= 127 && U.v1 >= 1 && U.v1 <= 127 && Math.abs(U.v1 - (128 - U.b0)) <= 12 && U.end.lv === 0 && U.end.fading === 0 && U.end.ball === 255 && U.end.copies === -1, 'MOLC: a molecule that turns back during its fade turns the fade round from where it stands (no jump), then ends far', JSON.stringify(U));
+      ok(U.back.lv === 0 && U.back.fading === 1 && U.b0 >= 1 && U.b0 <= 127 && U.v0 === 255 - U.b0 && U.b1 >= 1 && U.b1 <= 127 && Math.abs(U.b1 - U.b0) <= 12 && U.v1 === 255 - U.b1 && U.end.lv === 0 && U.end.fading === 0 && U.end.ball === 255 && U.end.copies === -1,
+        'MOLC: a molecule that turns back during its fade turns the fade round from where it stands, each look keeping its half of the pattern (the far balls\' byte under 128 before and after, no jump, no flicker), then ends far', JSON.stringify(U));
       ok(M.before === 20000 && M.one > 0 && M.one < 20000 && M.frames > 2 && M.ballsSame && M.matsSame && M.mid > 0, `MOLC moved(): 20,000 placed again a slice a frame (${M.frames} frames of 0.2 ms), then the same balls and middle copies as a crowd made there`, JSON.stringify(M));
       ok(S.w0 === 2 && S.r1.waiting === 1 && S.r1.offset === 40 && S.r1.count === 8 && S.r2.waiting === 0 && S.r2.offset === 360000 && S.r2.count === 12, 'BALLD tinted(..., true) and send(): two spans far apart sent one a frame, never the whole array between them', JSON.stringify(S));
       ok(Lb.a.painted === 0 && Lb.a.pages === 1 && Lb.b.painted > 0 && Lb.hidden.calls === 0 && Lb.shown.calls === 1 && Lb.shown.s.mips >= 1, 'LABELD: the first slice makes the page and paints nothing; labels painted stay hidden until the page\'s smaller levels are made', JSON.stringify([Lb.a, Lb.b, Lb.hidden, Lb.shown]));
       ok(Lb.free1 === 1 && Lb.free2 === 0 && Lb.free3 === 0, 'LABELD: a place let go by a label painted wider is taken by the next that fits; a label given a width keeps its place as its words grow', JSON.stringify([Lb.free1, Lb.free2, Lb.free3]));
       ok(Lb.err === 0, 'LABELD: a canvas of 900 x 300 scaled down into a row, no GL error', Lb.err);
       ok(Lb.s1 === true && Lb.s2 === false && Lb.sorted && Lb.n > 30, 'LABELD sort(): a page\'s labels farthest first, not sorted again for a still eye', JSON.stringify([Lb.s1, Lb.s2, Lb.sorted, Lb.n]));
+    }
+    // ---- the second look at step 10's fix round: MOLC's far bytes sent a window a frame while hundreds of molecules fade
+    // across the array (a copy of what the card holds kept from each update's range: no hole ever, how late a byte comes);
+    // moved() then count(): the settle places first; BALLD's send with spans coming every frame on both sides of where it
+    // stopped (none waits long), and a span longer than the window; LABELD: no page made before a label needs it, a still
+    // eye sorting again after a label moved, a label in a place let go drawn as one in a place of its own, and a lost and
+    // restored context (every label painted again, nothing left listening on the canvas)
+    const f2 = await page.evaluate(async KINDS => {
+      const { THREE: T, GL, MOLC, BALLD, LABELD, MATHS } = window.__T, r = GL.renderer, gl = r.getContext(), out = {};
+      const kinds = KINDS.map(k => ({ name: k[0], c: k[1] }));
+      const cam = new T.PerspectiveCamera(50, 640 / 400, 0.01, 50), look = (x, y, z) => { cam.position.set(x, y, z); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); };
+      const crowd = (n, seed) => {
+        const rn = MATHS.rng(seed), kind = new Uint8Array(n), pos = new Float32Array(3 * n), quat = new Float32Array(4 * n), q = [0, 0, 0, 1];
+        for (let i = 0; i < n; i++) { let x, y, z; do { x = rn() * 2 - 1; y = rn() * 2 - 1; z = rn() * 2 - 1; } while (x * x + y * y + z * z > 0.81); pos.set([x, y, z], 3 * i); kind[i] = Math.floor(rn() * 5); MATHS.quat(rn, q); quat.set(q, 4 * i); }
+        return { n, kind, pos, quat, scale: 0.0011 };
+      };
+      // (the share of the dither pattern a byte shows: the 16 thresholds of the 4 x 4 pattern, as balHide reads them)
+      const D16 = Array.from({ length: 16 }, (_, k) => k / 16 + 1 / 32);
+      const shows = (v, d) => (v < 0 || v < 0.5 ? false : v > 254.5 ? true : v < 127.5 ? d < v / 128 : d >= (255 - v) / 128);
+      {
+        const C = crowd(3000, 51), m = MOLC.make(null, Object.assign({ kinds, renderer: r, send: 4096 }, C));
+        const ca = m.balls.objects()[0].geometry.attributes.aCol, card = new Uint8Array(m.balls.col.length);
+        let ver = -1, t = 0;
+        // (what the card holds after each update: the range three.js would hand over, then the range started afresh, as its
+        // upload does)
+        const upload = () => {
+          if (ca.version !== ver) { ver = ca.version; const u = ca.updateRange; if (u.count < 0) card.set(m.balls.col); else card.set(m.balls.col.subarray(u.offset, u.offset + u.count), u.offset); }
+          ca.updateRange.count = -1;
+          for (const x of m.meshes()) { x.instanceMatrix.updateRange.count = -1; x.geometry.attributes.aV.updateRange.count = -1; }
+        };
+        const firstOf = new Int32Array(3000);   // (each molecule's first ball, from the far balls' own layout: the crowd's order)
+        { let b = 0; const nb = kinds.map(k => window.__T.molCoarse(window.__T.MOLS.m[k.name]).length); for (let i = 0; i < 3000; i++) { firstOf[i] = b; b += nb[C.kind[i]]; } }
+        let holes = 0, wrong = 0, most = 0, late = 0, lateMost = 0, frames = 0;
+        const lag = new Int32Array(3000);
+        const frame = () => {
+          t += 1 / 60; m.update(t, cam); upload(); frames++;
+          const s = m.stats(); if (s.fading > most) most = s.fading;
+          for (let i = 0; i < 3000; i++) {
+            const B = m.bytes(i), c = card[4 * firstOf[i] + 3];
+            if (B[1] !== c) wrong++;
+            if (D16.some(d => !shows(c, d) && !shows(B[2], d) && !shows(B[3], d))) holes++;
+            if (B[0] !== B[1]) { lag[i]++; if (lag[i] > lateMost) lateMost = lag[i]; late++; } else lag[i] = 0;
+          }
+        };
+        look(0.2, 0.15, 4.2); m.settle(cam); upload();
+        const s0 = m.stats();
+        look(0.05, 0.04, 0.45); for (let f = 0; f < 60; f++) frame();
+        const s1 = m.stats();
+        look(0.2, 0.15, 4.2); for (let f = 0; f < 90; f++) frame();
+        const s2 = m.stats();
+        out.fades = { s0: [s0.far, s0.mid, s0.near], s1: [s1.far, s1.mid, s1.near], s2: [s2.far, s2.mid, s2.near, s2.fading, s2.waiting], most, holes, wrong, late, lateMost, frames, balls: s0.balls };
+        m.dispose();
+      }
+      // moved(), then count(): the next update places every moved molecule before it settles, as a crowd made there
+      {
+        const C = crowd(3000, 52), o = { kinds, renderer: r, moveMs: 0.01 };
+        const m1 = MOLC.make(null, Object.assign({}, o, C)); look(0.2, 0.15, 1.2); m1.update(0, cam);
+        for (let i = 0; i < C.pos.length; i += 3) C.pos[i + 1] += 0.02;
+        m1.moved(); m1.count(3000); m1.update(1 / 60, cam);
+        const m2 = MOLC.make(null, Object.assign({}, o, C)); m2.update(0, cam);
+        const balls = m => Array.from(m.balls.ball).map(v => Math.round(v * 1e6)).join(), lv = m => Array.from({ length: 3000 }, (_, i) => m.level(i)).join('');
+        out.recount = { moving: m1.stats().moving, balls: balls(m1) === balls(m2), levels: lv(m1) === lv(m2), mid: m1.stats().mid };
+        m1.dispose(); m2.dispose();
+      }
+      // BALLD's send: five spans a frame at random places for 120 frames, then none; each span's wait counted until a range
+      // handed over covers it; then one span longer than the window
+      {
+        const N = 100000, b = BALLD.make({ n: N, renderer: r }), ca = b.objects()[0].geometry.attributes.aCol, rn = MATHS.rng(8);
+        const open = []; let worst = 0, served = 0, f = 0, behind = 0, last = 0;
+        const step = () => {
+          b.send(16384); const u = ca.updateRange, lo = u.count < 0 ? 0 : u.offset / 4, hi = u.count < 0 ? 0 : (u.offset + u.count) / 4;
+          if (u.count >= 0 && lo < last) behind++;
+          if (u.count >= 0) last = lo;
+          for (let k = open.length - 1; k >= 0; k--) { const s = open[k]; if (s[0] >= lo && s[1] <= hi) { worst = Math.max(worst, f - s[2]); served++; open.splice(k, 1); } }
+          u.count = -1; f++;
+        };
+        for (; f < 120;) { for (let k = 0; k < 5; k++) { const a = Math.floor(rn() * (N - 10)), c = 1 + Math.floor(rn() * 9); b.tinted(a, c, true); open.push([a, a + c, f]); } step(); }
+        let drain = 0; while (b.waiting() && drain < 100) { step(); drain++; }
+        b.tinted(1000, 40000, true); b.send(16384); const big = { offset: ca.updateRange.offset, count: ca.updateRange.count, waiting: b.waiting() };
+        out.send = { worst, served, open: open.length, drain, behind, big };
+        b.dispose();
+      }
+      // LABELD: 128 pictures of 500 x 56, four to a row of a 2,048 page: one page, not two, though the last row was reached
+      {
+        const lab = LABELD.make({ n: 130, renderer: r }), cvs = [];
+        for (let i = 0; i < 129; i++) { const c = document.createElement('canvas'); c.width = 500; c.height = 56; c.getContext('2d').fillRect(0, 0, 500, 56); cvs.push(c); }
+        for (let i = 0; i < 128; i++) lab.add(cvs[i], i * 0.01, 0, 0);
+        let k = 0; while (!lab.prep(1) && k < 2000) k++;
+        const one = lab.stats();
+        lab.add(cvs[128], 0, 0, 0); k = 0; while (!lab.prep(1) && k < 2000) k++;
+        out.ahead = { one: [one.pages, one.painted], two: [lab.stats().pages, lab.stats().painted] };
+        lab.dispose();
+      }
+      // LABELD sort: a still eye sorts again once a label has moved (the near one moved far: drawn first now), else not
+      {
+        const lab = LABELD.make({ n: 10, renderer: r });
+        for (let i = 0; i < 10; i++) lab.add('L' + i, 0, 0, -i * 0.1);
+        lab.finish(); look(0, 0, 3);
+        const a = lab.sort(cam), b2 = lab.sort(cam);
+        lab.move(0, 0, 0, -5); const c = lab.sort(cam), d = lab.sort(cam);
+        const P = lab.objects()[0], idx = P.geometry.index.array;
+        out.sort = { a, b: b2, c, d, first: idx[0] / 4 };
+        lab.dispose();
+      }
+      // LABELD: a label in a place let go (wider, its old picture's pixels there before) drawn as the same label alone in a
+      // part of its own: every pixel compared
+      {
+        const H = 0.3, shot = o => { const sc = new T.Scene(); sc.add(o); r.render(sc, cam); const a = new Uint8Array(640 * 400 * 4); gl.readPixels(0, 0, 640, 400, gl.RGBA, gl.UNSIGNED_BYTE, a); sc.remove(o); return a; };
+        look(0, 0, 1.5);
+        const A = LABELD.make({ n: 4, h: H, renderer: r });
+        A.add(['Label with a good many words', 'here', 'amb'], -0.3, 0, 0, 0); A.add('Other', -0.3, 0.3, 0, 0); A.finish();
+        A.text(0, ['Label with a good many more words than before', 'here', 'amb']); A.finish();
+        const freeA = A.stats().free, k = A.add('ab', -0.3, -0.05, 0, 1); A.finish();
+        const B = LABELD.make({ n: 1, h: H, renderer: r }); B.add('ab', -0.3, -0.05, 0, 1); B.finish();
+        const pa = shot(A.group), pb = shot(B.group);
+        let lit = 0, diff = 0, most = 0;
+        for (let i = 0; i < pa.length; i += 4) { const d = Math.max(Math.abs(pa[i] - pb[i]), Math.abs(pa[i + 1] - pb[i + 1]), Math.abs(pa[i + 2] - pb[i + 2])); if (d > 2) diff++; if (d > most) most = d; if (pb[i] + pb[i + 1] + pb[i + 2] > 0) lit++; }
+        out.reuse = { freeA, freeAfter: A.stats().free, k, lit, diff, most };
+        A.dispose(); B.dispose();
+      }
+      // LABELD: the context lost and restored (WEBGL_lose_context): the part finds out at its next draw, paints every label
+      // again, and draws what it drew before; the canvas holds no listener of its own
+      {
+        const added = []; const el = r.domElement, add0 = el.addEventListener;
+        el.addEventListener = function (type, fn, o) { added.push(type); return add0.call(this, type, fn, o); };
+        const sc = new T.Scene(), lab = LABELD.make({ n: 20, h: 0.12, renderer: r }); sc.add(lab.group); look(0, 0, 2);
+        for (let i = 0; i < 20; i++) lab.add('Label ' + i, (i % 4) * 0.4 - 0.7, Math.floor(i / 4) * 0.2 - 0.4, 0);
+        lab.finish();
+        const px = () => { r.render(sc, cam); const a = new Uint8Array(640 * 400 * 4); gl.readPixels(0, 0, 640, 400, gl.RGBA, gl.UNSIGNED_BYTE, a); let lit = 0; for (let i = 0; i < a.length; i += 4) if (a[i] + a[i + 1] + a[i + 2] > 30) lit++; return lit; };
+        const before = px(), own = added.length;
+        const ext = gl.getExtension('WEBGL_lose_context'), ev = type => new Promise(res => { const f = () => { el.removeEventListener(type, f); res(true); }; el.addEventListener(type, f); setTimeout(() => res(false), 5000); });
+        let after = -1, pend = -1, done = -1; const evs = [];
+        if (ext) {
+          const lost = ev('webglcontextlost'); ext.loseContext(); evs.push(await lost);
+          await new Promise(res => setTimeout(res, 200));
+          // (the restore comes with a later frame: frames asked for while it waits)
+          let back = false; ev('webglcontextrestored').then(v => { back = v; }); ext.restoreContext();
+          for (let k = 0; k < 50 && !back; k++) await new Promise(res => requestAnimationFrame(() => setTimeout(res, 100)));
+          evs.push(back);
+          r.render(sc, cam); pend = lab.pending();
+          lab.finish(); done = lab.stats().painted; after = px();
+        }
+        el.addEventListener = add0;
+        out.restore = { ext: !!ext, evs, before, after, pend, done, own };
+        lab.dispose();
+      }
+      return out;
+    }, KINDS);
+    {
+      const Fd = f2.fades, Rc = f2.recount, Sd = f2.send, Ah = f2.ahead, So = f2.sort, Ru = f2.reuse, Rs = f2.restore;
+      say(`MOLC: 3,000 molecules, far bytes sent 4,096 balls a frame (of ${Fd.balls}): ${Fd.most} fading at once at the most, a far byte at most ${Fd.lateMost} frames behind (${Fd.late} molecule-frames behind in ${Fd.frames} frames)`);
+      ok(Fd.s0[0] === 3000 && Fd.s1[1] > 500 && Fd.most >= 200 && Fd.s2[0] === 3000 && Fd.s2[3] === 0 && Fd.s2[4] === 0, 'MOLC: an eye jumped into a crowd of 3,000 and out again fades hundreds of molecules at once across the array, and every one ends far', JSON.stringify(Fd));
+      ok(Fd.wrong === 0, 'MOLC: each molecule\'s far byte on the card is what the crowd says it handed over, every frame', JSON.stringify(Fd));
+      ok(Fd.holes === 0 && Fd.lateMost > 1, `MOLC: with far bytes up to ${Fd.lateMost} frames late, no molecule ever shows a hole (its far balls on the card and its surfaces cover every pixel of the pattern, every frame)`, JSON.stringify(Fd));
+      ok(Rc.moving === 0 && Rc.balls && Rc.levels && Rc.mid > 0, 'MOLC: moved() then count(): the next update places every moved molecule before it settles: the same balls and levels as a crowd made there', JSON.stringify(Rc));
+      ok(Sd.open === 0 && Sd.served === 600 && Sd.worst <= 2 * Math.ceil(100000 / 16384) + 1 && Sd.drain <= 8, `BALLD send(): 600 spans coming five a frame on both sides of where it stopped, each sent within ${Sd.worst} frames (at most twice the array's windows), the rest drained in ${Sd.drain}`, JSON.stringify(Sd));
+      ok(Sd.big.offset === 4000 && Sd.big.count === 160000 && Sd.big.waiting === 0, 'BALLD send(): a span longer than the window sent whole in one call', JSON.stringify(Sd.big));
+      ok(Ah.one[0] === 1 && Ah.one[1] === 128 && Ah.two[0] === 2 && Ah.two[1] === 129, 'LABELD: 128 pictures that fill a page to its last row on one page (no second page made ahead); the 129th makes the second', JSON.stringify(Ah));
+      ok(So.a === true && So.b === false && So.c === true && So.d === false && So.first === 0, 'LABELD sort(): a still eye sorts again once a label has moved (the one moved far is drawn first), then not', JSON.stringify(So));
+      ok(Ru.freeA === 1 && Ru.freeAfter === 0 && Ru.lit > 1000 && Ru.diff === 0, `LABELD: a label in a place let go by a wider one draws as the same label in a place of its own (${Ru.lit} pixels, ${Ru.diff} differ by more than 2, by at most ${Ru.most}): nothing of the old picture left`, JSON.stringify(Ru));
+      ok(Rs.ext && Rs.pend === 20 && Rs.done === 20 && Math.abs(Rs.after - Rs.before) <= Rs.before * 0.01 && Rs.before > 1000 && Rs.own === 0, 'LABELD: a context lost and restored: at its next draw every label is painted again, and it draws what it drew before; no listener of its own on the canvas', JSON.stringify(Rs));
     }
     if (PICS) {
       fs.mkdirSync(PICS, { recursive: true });

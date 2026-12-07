@@ -54,6 +54,7 @@ SETS.balls = function (K) {
   part.group.visible = false;
   set.group.add(part.group);
   LAB.finish(set);
+  set.dispose = () => part.dispose();
   const st = { n: 0, way: 0, p: -1 };
   return Object.assign(set, {
     params: LAB.params('balls'),
