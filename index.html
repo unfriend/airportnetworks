@@ -5722,15 +5722,19 @@ HOST.arrange = (function () {
   // (v303) a file of the copy as it is now, fetched afresh (no blob: address kept): its Response, or null when the copy's
   // listing has no such file. On R2 from the signed link the listing gives, on a folder's relay from /scenes/... as url() does.
   // The copy's listing is kept 5 s (LST: takes.js reads a take's poses and its voice, two files, as it comes near), asked
-  // again when fresh (a take kept or deleted reads the list so) and after a write from this page
+  // again when fresh (a take kept or deleted reads the list so) and after a write from this page. A listing on its way is
+  // shared by every caller meanwhile (up to six takes' poses and voices are asked for in one tick: one request, not twelve);
+  // the last four copies used are kept (a use puts its copy last)
   const LST = new Map();
-  async function listing(name, fresh) {
+  function listing(name, fresh) {
     const c = LST.get(name), now = performance.now();
-    if (!fresh && c && now - c.at < 5000) return c.j;
-    const j = await (await call('/api/scenes/' + enc(name))).json();
-    LST.set(name, { j, at: performance.now() });
+    if (!fresh && c && (c.busy || now - c.at < 5000)) { LST.delete(name); LST.set(name, c); return c.p; }
+    const e = { p: null, at: now, busy: true };
+    e.p = call('/api/scenes/' + enc(name)).then(r => r.json()).then(j => { e.at = performance.now(); e.busy = false; return j; },
+      x => { if (LST.get(name) === e) LST.delete(name); throw x; });
+    LST.delete(name); LST.set(name, e);
     while (LST.size > 4) LST.delete(LST.keys().next().value);
-    return j;
+    return e.p;
   }
   async function fileOf(name, p, fresh) {
     if (!OK(name) || typeof p !== 'string' || !p || /(^|\/)\.\.(\/|$)/.test(p) || /^\//.test(p)) throw err('not a file of a copy', 400);

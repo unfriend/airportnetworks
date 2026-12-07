@@ -48,11 +48,11 @@
 - 2796: Spaceships: the controller, the look, sounds and tests (4.7 KB)
 - 2840: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
 - 2927: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2993: Takes: record and play (`HOST.takes`, `takes.js`, v303) (11.5 KB)
-- 3098: Links out of the app (`HOST.link`, v297) (3.9 KB)
-- 3137: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3245: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3336: From CLAUDE.md (6.1 KB)
+- 2993: Takes: record and play (`HOST.takes`, `takes.js`, v303) (12.6 KB)
+- 3108: Links out of the app (`HOST.link`, v297) (3.9 KB)
+- 3147: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3255: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3346: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -3008,17 +3008,22 @@ front of you" shows it live.
 - **Files** (in the copy's folder on the relay; a story without a copy is given one as the take is kept, as *Copy to
   relay* does): `recordings/takes.json` (the list `{ v: 1, key, next, takes: [{ n, file, t0, t1, len, made, by, rgb, eye,
   from, narr, voice, hz }] }`: a file of its own, so the copy's editor never drops a take), `recordings/take-<n>-<stamp>.json`
-  (the same fields plus `v: 1, kind: 'take', key, pairs: [[take time, voice time]...], s: [[t, head 7, left 7 or 0, right 7
+  (the same fields but `n`, which only the list settles, plus `v: 1, kind: 'take', key, pairs: [[take time, voice time]...], s: [[t, head 7, left 7 or 0, right 7
   or 0]...]`, at most 4 MB; a recording stops before its poses could pass it), `sounds/take-<n>-<stamp>.mp3` (the voice
   through the relay's sound route and its ffmpeg; the stored path read back from the upload's answer). The stamp (the
   moment, base 36) keeps two headsets that keep a take at once from writing over each other's files; `n` is settled in the
-  list, read again just before it is written (taken meanwhile: the next free one). At most 30 takes a copy and 10 minutes a
+  list, read again just before it is written (taken meanwhile: the next free one). Keep and Delete rewrite the list as the
+  relay holds it, read fresh (entries kept as they are, fields `takes.js` does not know too; one added, or taken out by its
+  `n`), and write nothing over a list the listing lacks while one is known to be there (asked once more a second later,
+  then *try again*). At most 30 takes a copy and 10 minutes a
   take. Delete takes a take out of the list only: its files stay (the relay deletes no file of a scene), as does a voice
   uploaded by a Keep that failed after it. `HOST.arrange` gained `put(name, path, obj)` (JSON under `recordings/` through
   `/file?replace=1`, giving the stored path), `get(name, path, fresh)` (its JSON, null when the listing has no such file),
   `blob(name, path, fresh)`, `touch(name)`, `relayState(again)` (`{ ok, save, ffmpeg, why }`) and `current().at`;
   `upload()` reads the stored path back. The copy's listing behind `get` and `blob` is kept 5 s (asked again when `fresh`,
-  after a write from this page, and once more when it lacks the file asked for).
+  after a write from this page, and once more when it lacks the file asked for; a listing on its way is shared by every
+  caller meanwhile, and the last four copies used are kept). Another device reads the list fresh when the station's key
+  has moved on (a kept or deleted take), else from that kept listing once a minute.
 - **Recording** (developer mode, a headset in VR or AR, story mode, at the story; the menu's Story tab: *Record a take*,
   *With my voice*, greyed with the reason where the relay has no ffmpeg or there is no microphone): the microphone is asked
   for at the press, and the take starts once the menu is closed and the microphone answered; a microphone with no answer
@@ -3029,7 +3034,10 @@ front of you" shows it live.
   floor the room's when lined up, else the reference space's y = 0; never the scene's size, zoom or turn), rounded to mm
   and 4 decimals a turn. The voice by `MediaRecorder` at 48 kbit/s (as `notes.js`), paused with the story; pairs of take
   time and voice time as the recorder starts, at every resume, and wherever the two clocks part by more than 0.15 s while
-  both run (a blurred session's frames held back). It stops at the menu, the story's end (`T_END`), a seek, explore mode, a
+  both run (a blurred session's frames held back; at most one a second of the take unless they part by more than 0.5 s,
+  always in take time's order, found by halves as it plays). It stops at the menu, the story's end (`T_END`), a seek (the
+  story's clock more than 1 s back, or ahead by more than 1 s past the time the frames took: the narration's own pull of
+  the clock, `N.follow`, stays within it), explore mode, a
   change of story, the session's end, 10 minutes, the story's frame moving more than 5 cm or 2 degrees (a Recenter, a grip
   on the scene, a place again, the room lined up: the poses are kept in the frame the take began in), leaving the circle,
   and the headset put down or the page hidden (the session's or the document's `visibilityState` hidden; a reload loses
@@ -3052,17 +3060,19 @@ front of you" shows it live.
 - **Playing**: every kept take of the copy plays (on for this device unless switched off, `localStorage` `takesOff`; at
   most 4 at once, the newest first) as the room's mannequin (`bodies.js`, a draw set of its own of 5 rows hung in
   `HOST.stage()`, its programs linked with `bodies.warm` as it is made) in the recorder's colour, at their eye height, on
-  the floor under the story's frame (read from `xrPose()` at most every 100 ms: it allocates; every frame while a
+  the floor under the story's frame (read from `xrPose()` at most every 100 ms: it allocates; every 33 ms while a
   controller's grip is held, so the figures keep with a scene being carried), with a small amber *Recorded* sign (the four
   signs one instanced mesh, one draw; the mirror's its own). Read ahead: those playing now (the newest first), then those
   beginning within 10 s, at most 6, none of them pushed out by another: the poses fetched as a Blob and parsed by a small
-  worker (`parse`; on the main thread where no worker starts) into one `Float32Array` a take, the voice's MP3 fetched with
+  worker (`parse`; on the main thread where no worker starts, or where it has not answered in 10 s: then it is ended) into one `Float32Array` a take, the voice's MP3 fetched with
   them and kept as a `blob:` address while the copy plays; each figure (`bodies.person`) made in the tick as its take is
   read, never in a session frame. Dimmed within 0.6 m and hidden within 0.35 m of the viewer's head (the nearest of the
   figure's head and hands; each edge with 5 cm of give, the dimming eased over 0.2 s); paused with the story; planted
-  again with a third of a second's warm-up (10 samples) after a seek or a gap, one figure a frame; hidden and silent in explore mode, behind
+  again with a third of a second's warm-up (10 samples) after a seek or a gap, one figure a frame (the others that frame
+  planted at their moment without it); hidden and silent in explore mode, behind
   the Stories cards (`peek('XR.stories')`), away from a station, and on phones and in camera mode, which hear the voice
-  only. At a circle everyone sees it at the circle's spot (the story's frame is the circle's).
+  only (a page reads only the takes with a voice, and only while it can hear them: the shell's sound there, Sound and
+  Narration on). At a circle everyone sees it at the circle's spot (the story's frame is the circle's).
 - **The voice**: an `<audio>` element per take (its MP3 read ahead, above) through `HOST.audio.fx()`'s context
   (element, gain, an HRTF panner at the figure's head, hidden or not once drawn, or 1 m ahead on a page; no audio context
   of its own; the gain eased over about 50 ms as it starts and pauses), kept within

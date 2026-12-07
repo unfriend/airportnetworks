@@ -11,14 +11,14 @@
 //   the rig is; never the scene's size, zoom or turn), rounded as the studio's records are (mm, 4 decimals a turn); the
 //   voice by MediaRecorder at 48 kbit/s, as the notebook records (notes.js), with pairs of take time and voice time at its
 //   start and at every resume (they take up the microphone's late start and its pauses), and again wherever the two clocks
-//   part by more than 0.15 s. It stops when the menu opens, at the story's end, at a seek, in explore mode, at a change of
+//   part by more than 0.15 s (at most once a second of the take, unless by more than 0.5 s). It stops when the menu opens, at the story's end, at a seek, in explore mode, at a change of
 //   story, at the session's end, when the story's frame moves (a Recenter, a grip on the scene), away from a circle and
 //   with the headset put down or the page hidden, the last 0.5 s trimmed; then Keep or Drop on the menu. At most 10
 //   minutes a take, 30 takes a copy. A microphone that does not answer within 5 s: the take begins without the voice. The
 //   files are named take-<n>-<stamp> (two headsets keeping at once never write over each other); n is settled in the list.
 // - Played by every device that plays the copy: in a headset as the room's mannequin (bodies.js, a draw set of its own in
 //   the story's scene) in the recorder's colour, at their eye height, on the floor under the story's frame (read from the
-//   story's xrPose() ten times a second at most: it allocates), with a small "recorded" sign; dimmed within 0.6 m of the
+//   story's xrPose() ten times a second at most, thirty while a grip is held: it allocates), with a small "recorded" sign; dimmed within 0.6 m of the
 //   viewer's head and hidden within 0.35 m (the nearest of its head and hands; 5 cm of give, the dimming eased); at most 4
 //   at once (6 read ahead, parsed by a worker into one typed array each, the voices read with them); paused with the story, planted
 //   again at a seek; hidden and silent in explore mode, behind the Stories cards and away from the story. The voice through
@@ -49,7 +49,11 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
     // (the fix round: the dim and hide edges' give (m) and the power's easing (s); the warm-up after a jump (samples, one figure
     // a frame); how long an armed take waits for the microphone (ms); a recording stopped when the story's frame moves this far
     // (m, degrees); the poses' bytes a sample at most, against the relay's 4 MB)
-    give: 0.05, ease: 0.2, warm: 10, micWait: 5000, moved: 0.05, turned: 2, perSample: 210, cap: (4 << 20) - 65536 };
+    give: 0.05, ease: 0.2, warm: 10, micWait: 5000, moved: 0.05, turned: 2, perSample: 210, cap: (4 << 20) - 65536,
+    // (the second look: the story's frame read while a grip is held at most every heldMs (xrPose() allocates); a new pair of
+    // the clocks at most every pairGap s of take time unless they part by more than half a second; a worker's answer awaited
+    // parseMs before the poses are parsed here instead)
+    heldMs: 33, pairGap: 1, parseMs: 10000 };
   const MIRROR_SLOT = TK.play;   // (the draw set's fifth row: the live mirror's)
   const LISTF = 'recordings/takes.json';
   let L = null;   // (shared.js's link: colour, name, the room's frame, notices, the log, the menu)
@@ -163,7 +167,7 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
     if (why) { notice('No take', why); return false; }
     const key = HOST.curKey, cur = HOST.arrange.current(key);
     REC = { phase: 'arm', key, cur: HOST.cur, copy: cur ? cur.name : '', voice: !!o.voice && voiceCan(), stream: null, micErr: '', mr: null, chunks: [], blob: null, type: '',
-      flat: [], eyes: [], pairs: [], t0: 0, t1: 0, lt: 0, lastS: -1e9, lastE: -1e9, pn: 0, end: 0, playing: true, narr: true, frame: null,
+      flat: [], eyes: [], pairs: [], t0: 0, t1: 0, lt: 0, hw: 0, lastS: -1e9, lastE: -1e9, pn: 0, end: 0, playing: true, narr: true, frame: null,
       v0: 0, vp: 0, vps: 0, vOn: false, done: null, why: '', err: '', made: '', armAt: performance.now(), waitSaid: false, fo: new V3(), drift: 0 };
     if (REC.voice) micAsk(REC);   // (asked at the press, while the menu is still open: its prompt, if any, comes now)
     log('armed', { key, voice: REC.voice });
@@ -186,7 +190,7 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
   const vClock = R => (R.vOn ? Math.max(0, (performance.now() - R.v0 - R.vps - (R.vp ? performance.now() - R.vp : 0)) / 1000) : 0);   // (vp: from its pause event to its resume event)
   function recStart(R, A) {
     R.phase = 'rec'; R.frame = { o: FR.o.toArray(), yaw: FR.yaw, mi: new M4().copy(FR.m).invert() }; R.fo.copy(FR.o);
-    R.t0 = R.lt = A.t; R.lastS = -1e9; R.pn = performance.now(); R.playing = !!A.playing;
+    R.t0 = R.lt = R.hw = A.t; R.lastS = -1e9; R.pn = performance.now(); R.playing = !!A.playing;
     R.narr = !(HOST.audio && HOST.audio.muted) && !(HOST.xr && HOST.xr.voice && !HOST.xr.voice());   // (what you hear now: the narration as recorded)
     let end = NaN;
     try { end = +HOST.cur.peek('T_END'); } catch (e) { /* not this story's */ }
@@ -206,7 +210,7 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
         // (the pairs: take time and voice time as the recorder starts, and as it resumes after each pause of the story)
         mr.onstart = () => { const a = app(); R.v0 = performance.now(); R.vOn = true; R.pairs.push([r3(a && REC === R ? a.t : R.lt), 0]); };
         mr.onpause = () => { R.vp = performance.now(); };
-        mr.onresume = () => { if (R.vp) R.vps += performance.now() - R.vp; R.vp = 0; const a = app(); R.pairs.push([r3(a && REC === R ? a.t : R.lt), r3(vClock(R))]); };
+        mr.onresume = () => { if (R.vp) R.vps += performance.now() - R.vp; R.vp = 0; const a = app(); pairAdd(R, r3(a && REC === R ? a.t : R.lt), r3(vClock(R))); };
         mr.start(1000);
         if (!R.playing) try { mr.pause(); } catch (e) { /* not yet */ }
       } catch (e) { R.mr = null; R.micErr = (e && e.name) || 'recorder'; micClose(R); log('recorder', { err: R.micErr }); }
@@ -214,6 +218,14 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
     log('recording', { key: R.key, t: r3(R.t0), voice: !!R.mr, end: R.end });
     notice('Recording a take', (R.mr ? 'Your head, hands and voice' : 'Your head and hands' + (R.voice ? ' (no voice: ' + (R.micErr || 'no microphone') + ')' : '')) + '. Open the menu to stop.', 3500);
     changed();
+  }
+  // a pair of take time and voice time, kept in take time's order: at the last pair's moment it takes that pair's place (the
+  // voice between them belongs to no moment of the take); before it (the story's clock pulled back while paused) none, and
+  // the clocks' check below adds one once the take is past where it had been
+  function pairAdd(R, t, v) {
+    const P = R.pairs, l = P[P.length - 1];
+    if (l && t <= l[0] + 1e-3) { if (t >= l[0] - 1e-3) l[1] = v; return; }
+    P.push([t, v]);
   }
   const _rp = new V3(), _rq = new Q4(), _rf = new Q4();
   // a pose of the world (p 7 numbers at k) into the take's frame, rounded, pushed onto out
@@ -240,7 +252,10 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
     if (!A || A.mode !== 'story') { stop('explore'); return; }
     const t = A.t, now = performance.now(), rdt = Math.max(0, (now - R.pn) / 1000);
     R.pn = now;
-    if (t < R.lt - 0.1 || t > R.lt + 0.5 + rdt * 1.5) { stop('seek'); return; }
+    // (a seek: the clock more than a second back, or ahead by more than a second past the time the frames took; the
+    // narration's own pull (HOST.audio's N.follow sets the clock on its recording where the two part by 0.6 s or more: a
+    // stall caught up, a decode come) stays within it and is no seek)
+    if (t < R.lt - 1 || t > R.lt + 1 + rdt * 1.5) { stop('seek'); return; }
     if (R.end > 0 && t >= R.end - 0.05) { stop('end'); return; }
     if (t - R.t0 > TK.most || (R.flat.length / STRIDE) * TK.perSample > TK.cap) { stop('long'); return; }
     if (away()) { stop('away'); return; }
@@ -252,12 +267,14 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
       if (R.mr) try { if (R.playing) R.mr.resume(); else R.mr.pause(); } catch (e) { /* not now */ }
     }
     // (the voice's clock against the take's: where they part by more than 0.15 s while both run (the session's frames held
-    // back while the headset was blurred, the story's clock held), a new pair from here on)
-    if (R.playing && R.vOn && !R.vp && R.mr && R.mr.state === 'recording' && R.pairs.length && t > R.lt) {
+    // back while the headset was blurred, the story's clock held), a new pair from here on: at most one every TK.pairGap s of
+    // the take unless they part by more than half a second (a story's clock that runs slow on a page adds no pair a frame),
+    // and only past the furthest moment the take had reached (a clock pulled back keeps the pairs in order))
+    if (R.playing && R.vOn && !R.vp && R.mr && R.mr.state === 'recording' && R.pairs.length && t > R.lt && t > R.hw) {
       const pp = R.pairs[R.pairs.length - 1], vc = vClock(R), d = R.drift = vc - (pp[1] + (t - pp[0]));
-      if (Math.abs(d) > 0.15) { R.pairs.push([r3(t), r3(vc)]); log('pair', { t: r3(t), v: r3(vc), d: r3(d) }); }
+      if (Math.abs(d) > 0.15 && (t - pp[0] >= TK.pairGap || Math.abs(d) > 0.5)) { pairAdd(R, r3(t), r3(vc)); log('pair', { t: r3(t), v: r3(vc), d: r3(d) }); }
     }
-    R.lt = t;
+    R.lt = t; if (t > R.hw) R.hw = t;
     if (!LIVE.ok || t - R.lastS < 1 / TK.hz - 1e-4) return;
     R.lastS = t;
     const F = R.flat, mi = R.frame.mi;
@@ -321,9 +338,8 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
       }
       R.copy = name;
       if (R.done) await R.done;
-      const list = (await readList(name, true)) || { v: 1, takes: [], next: 1 };
+      const list = await listRaw(name);
       if (list.takes.length >= TK.perCopy) throw new Error('this copy holds ' + TK.perCopy + ' takes: delete one first');
-      const nextOf = l => Math.max(+l.next || 1, ...l.takes.map(x => x.n + 1));
       let n = nextOf(list);
       // (the files' names carry this take's own stamp besides its number: two headsets keeping at once, both given the same
       // number from the list they read, never write over each other's poses or voice; the number is settled in the list)
@@ -336,16 +352,17 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
       const F = R.flat, s = [];
       for (let i = 0; i < F.length; i += STRIDE) s.push([F[i], F.slice(i + 1, i + 8), F[i + 8] ? F.slice(i + 9, i + 16) : 0, F[i + 16] ? F.slice(i + 17, i + 24) : 0]);
       const meta = { n, t0: r3(R.t0), t1: r3(R.t1), len: r3(R.t1 - R.t0), made: R.made, by: lk.by, rgb: lk.rgb, eye: R.eye, from, narr: R.narr, voice, hz: TK.hz };
+      // (the file leaves n out: only the list settles it, read again below after the poses are written)
       const doc = Object.assign({ v: 1, kind: 'take', key: R.key }, meta, { pairs: voice ? R.pairs : [], s });
+      delete doc.n;
       if (JSON.stringify(doc).length > TK.cap) throw new Error('its poses are more than the relay keeps (4 MB): a shorter take');
       const file = await A.put(name, 'recordings/' + stem + '.json', doc);
-      // (the list read again just before it is written: another headset may have kept one meanwhile, and taken this number)
-      const list2 = (await readList(name, true)) || list;
+      // (the list read again just before it is written: another headset may have kept one meanwhile, and taken this number;
+      // a list read before that is gone now is not written over with this take alone)
+      const list2 = await listRaw(name, !list.none);
       if (list2.takes.length >= TK.perCopy) throw new Error('this copy holds ' + TK.perCopy + ' takes: delete one first');
-      if (list2.takes.some(x => x.n === n)) n = meta.n = nextOf(list2);
-      list2.takes = list2.takes.concat([Object.assign({ file }, meta)]);
-      list2.next = n + 1;
-      await A.put(name, LISTF, { v: 1, key: R.key, next: list2.next, takes: list2.takes });
+      if (list2.raw.some(x => x.n === n)) n = meta.n = nextOf(list2);
+      await A.put(name, LISTF, Object.assign({}, list2.j, { v: 1, key: R.key, next: Math.max(n + 1, nextOf(list2)), takes: list2.raw.concat([Object.assign({ file }, meta)]) }));
       A.touch(name);
       REC = null;
       log('kept', { name, n, samples: s.length, voice });
@@ -384,6 +401,24 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
     return { n: x.n, file, voice, t0, t1, len: t1 - t0, made: typeof x.made === 'string' ? x.made : '', by: typeof x.by === 'string' ? x.by.slice(0, 40) : '', rgb: okRgb(x.rgb),
       eye: clamp(+x.eye || 1.6, 1.0, 2.05), from: typeof x.from === 'string' ? x.from : '', narr: x.narr !== false };
   }
+  // the list as the relay holds it now, for a rewrite (Keep, Delete): read fresh, its entries as they are (raw: fields this
+  // file does not know kept, nothing cut; an entry is only added, or taken out by its n), takes the checked ones. Where a
+  // list is known to be there (known, or this device shows takes of the copy) and the listing lacks it, it is asked for once
+  // more a second later; still none, nothing is written over it (the listing behind a write). none: no list there (a copy's
+  // first take)
+  const nextOf = l => Math.max(+l.next || 1, ...l.raw.map(x => (Number.isInteger(x.n) ? x.n + 1 : 1)));
+  async function listRaw(name, known) {
+    known = !!known || (LIST.name === name && LIST.takes.length > 0);
+    let j = await HOST.arrange.get(name, LISTF, true);
+    if (!j && known) { await new Promise(r => setTimeout(r, 1000)); j = await HOST.arrange.get(name, LISTF, true); }
+    if (!j) {
+      if (known) throw new Error('the list of takes could not be read: try again');
+      return { j: {}, raw: [], takes: [], next: 1, none: true };
+    }
+    if (typeof j !== 'object' || Array.isArray(j)) throw new Error('the list of takes is no list');
+    const raw = (Array.isArray(j.takes) ? j.takes : []).filter(x => x && typeof x === 'object');
+    return { j, raw, takes: raw.map(entry).filter(Boolean), next: Number.isInteger(j.next) ? j.next : 1, none: false };
+  }
   async function readList(name, fresh) {
     const j = await HOST.arrange.get(name, LISTF, !!fresh);
     if (!j || typeof j !== 'object') return null;
@@ -400,7 +435,9 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
     if (LIST.at === at && now - LIST.readAt < TK.list && !(LIST.err && now - LIST.readAt > 15000)) return;
     LIST.busy = true;
     const want = name;
-    readList(name).then(l => {
+    // (read fresh when the station's key moved on (a take kept or deleted somewhere): the copy's listing kept 5 s may be
+    // older than that write, and a stale list would then stand for TK.list; on the minute's timer the kept one does)
+    readList(name, LIST.at !== at).then(l => {
       if (LIST.name !== want) return;
       LIST.takes = l ? l.takes.slice().sort((a, b) => b.n - a.n) : []; LIST.err = ''; LIST.at = at;
       for (const n of [...POSE.keys()]) if (!LIST.takes.some(T => T.n === n)) POSE.delete(n);
@@ -414,10 +451,11 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
     const name = LIST.name;
     if (!name || !dev()) return false;
     try {
-      const l = (await readList(name, true)) || { takes: [], next: 1 };
-      const next = Math.max(l.next || 1, ...l.takes.map(x => x.n + 1));
-      await HOST.arrange.put(name, LISTF, { v: 1, key: LIST.key, next, takes: l.takes.filter(x => x.n !== n) });
-      HOST.arrange.touch(name);
+      const l = await listRaw(name, true);
+      if (l.raw.some(x => x.n === n)) {   // (gone already: nothing written)
+        await HOST.arrange.put(name, LISTF, Object.assign({}, l.j, { v: 1, key: l.j.key || LIST.key, next: nextOf(l), takes: l.raw.filter(x => x.n !== n) }));
+        HOST.arrange.touch(name);
+      }
       LIST.at = -1; LIST.readAt = -1e9;
       log('deleted', { name, n });
     } catch (e) { LIST.err = 'Not deleted: ' + ((e && e.message) || 'refused'); }
@@ -458,17 +496,29 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
       try {
         const src = flatOf.toString() + '\nonmessage = async e => { const { id, b } = e.data; try { const j = JSON.parse(await b.text()), r = flatOf(j && j.s, 0, 0);' +
           ' postMessage({ id, f: r.f, k: r.k, pairs: j && Array.isArray(j.pairs) ? j.pairs : [] }, [r.f.buffer]); } catch (err) { postMessage({ id, err: String((err && err.message) || err) }); } };';
-        HOST.quietly(() => { PARSE.w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); });   // (its address kept: the page's one worker)
+        const u = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+        try { HOST.quietly(() => { PARSE.w = new Worker(u); }); } finally { URL.revokeObjectURL(u); }   // (the page's one worker; its script read as it starts)
         PARSE.w.onmessage = e => { const d = e.data || {}, cb = PARSE.wait.get(d.id); if (cb) { PARSE.wait.delete(d.id); cb(d); } };
-        PARSE.w.onerror = () => { PARSE.off = true; for (const cb of PARSE.wait.values()) cb({ err: 'no worker' }); PARSE.wait.clear(); };
-      } catch (e) { PARSE.off = true; PARSE.w = null; }
+        PARSE.w.onerror = () => parseOff();
+      } catch (e) { parseOff(); }
     }
     if (!PARSE.w || PARSE.off) return parseHere(b);
     return new Promise(res => {
       const id = ++PARSE.n;
       PARSE.wait.set(id, res);
+      // (a worker that never answers: after TK.parseMs it is let go and the poses parsed here; never a take that waits for ever)
+      setTimeout(() => { if (PARSE.wait.has(id)) { log('worker', { err: 'no answer' }); parseOff(); } }, TK.parseMs);
       try { PARSE.w.postMessage({ id, b }); } catch (e) { PARSE.wait.delete(id); res({ err: 'no worker' }); }
     }).then(d => (d && d.err === 'no worker' ? parseHere(b) : d));
+  }
+  // the worker let go (an error, no answer): ended, and every take waiting for it parsed here
+  function parseOff() {
+    PARSE.off = true;
+    if (PARSE.w) try { PARSE.w.terminate(); } catch (e) { /* gone */ }
+    PARSE.w = null;
+    const w = [...PARSE.wait.values()];
+    PARSE.wait.clear();
+    for (const cb of w) cb({ err: 'no worker' });
   }
   function poseLoad(T) {
     if (T.P) return T.P;   // (a take given whole: inject)
@@ -558,13 +608,13 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
     for (let k = 0; k < 7; k++) o[k] = f[c + 1 + k];
     return true;
   }
-  // the voice's moment for take time t (its pairs: the last one at or before t), -1 before the first
+  // the voice's moment for take time t (its pairs: the last one at or before t, found by halves), -1 before the first
   function voiceAt(P, t) {
     const Pp = P.pairs;
     if (!Pp || !Pp.length || t < Pp[0][0] - 1e-6) return -1;
-    let k = 0;
-    while (k + 1 < Pp.length && Pp[k + 1][0] <= t + 1e-6) k++;
-    return Pp[k][1] + (t - Pp[k][0]);
+    let lo = 0, hi = Pp.length - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (Pp[m][0] <= t + 1e-6) lo = m; else hi = m - 1; }
+    return Pp[lo][1] + (t - Pp[lo][0]);
   }
 
   // ------------------------------------------------------------------------------------------ what plays now
@@ -573,16 +623,18 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
   // not away); HEAR: their voices heard (story mode, at the story, no take being recorded here)
   let ACT = [], SHOW = false, HEAR = false, HUSH = false, CARDS = false;
   const _act = [], _pre = [];
-  function actStep(A) {
+  // (head: figures can be drawn here; ear: a voice can be heard here now. A take neither could use is not read: a page or a
+  // phone reads only the takes with a voice, and those only while it hears them (their pairs are in the poses' file))
+  function actStep(A, head, ear) {
     _act.length = 0; _pre.length = 0; _preN.clear();
-    const t = A ? A.t : 0;
+    const t = A ? A.t : 0, use = T => isOn(T) && (head || (ear && !!T.voice));
     if (A && LIST.key === HOST.curKey && LIST.name) {
-      for (const T of LIST.takes) if (_pre.length < TK.play && isOn(T) && t >= T.t0 - 0.05 && t <= T.t1) _pre.push(T);
-      for (const T of LIST.takes) if (_pre.length < POSE_CAP && isOn(T) && t >= T.t0 - TK.ahead && t < T.t0 - 0.05) _pre.push(T);
+      for (const T of LIST.takes) if (_pre.length < TK.play && use(T) && t >= T.t0 - 0.05 && t <= T.t1) _pre.push(T);
+      for (const T of LIST.takes) if (_pre.length < POSE_CAP && use(T) && t >= T.t0 - TK.ahead && t < T.t0 - 0.05) _pre.push(T);
       for (const T of _pre) _preN.add(T.n);
       for (const T of _pre) {
         const P = poseLoad(T);
-        voiceLoad(T);
+        if (ear) voiceLoad(T);
         if (P && _act.length < TK.play && t >= T.t0 - 0.05) _act.push(T);
       }
     }
@@ -719,8 +771,9 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
     if (!F) return false;   // (made in tick: drawn from the next frame)
     const jump = F.lt < 0 || t < F.lt - 1e-6 || t - F.lt > 0.5;
     let first = true;
-    if (jump) {   // (a seek, a start, a gap: the feet planted again, the solver warmed over the third of a second before; one figure a frame)
-      if (WARMED) return false;
+    // (a seek, a start, a gap: the feet planted again, the solver warmed over the third of a second before; one figure a
+    // frame: the others planted at their moment without the warm-up, drawn rather than missing for a frame or three)
+    if (jump && !WARMED) {
       WARMED = true;
       for (let k = 0; k < TK.warm; k++) {
         const tk = t - TK.warm / 30 + k / 30;
@@ -879,8 +932,9 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
 
   // ------------------------------------------------------------------------------------------ each session frame
   const MENU = { open: false };
-  // a grip held on either controller (it may be moving the scene or the rig: the story's frame is read every frame meanwhile,
-  // so the figures keep with the scene rather than trail it in tenths of a second)
+  // a grip held on either controller (it may be moving the scene or the rig: the story's frame is read every TK.heldMs
+  // meanwhile, 30 times a second rather than 10, so the figures keep with the scene rather than trail it in tenths of a
+  // second; never every frame: xrPose() allocates)
   function gripHeld() {
     let src = null;
     try { src = HOST.session ? HOST.session.inputSources : null; } catch (e) { src = null; }
@@ -898,7 +952,7 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
     if (!ref) return;
     const A = app();
     sense(f, ref, rec || mirrorWants());
-    if (SHOW && ACT.length && gripHeld()) frameRead(true);
+    if (SHOW && ACT.length && performance.now() - FR.at >= TK.heldMs && gripHeld()) frameRead(true);
     if (rec) recFrame(A);
     drawFrame(A);
     if (VOXON) hear(VCTX);
@@ -932,9 +986,10 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
   function dropAll() { for (const n of [...VOX.keys()]) voxDrop(n); for (const n of [...VB.keys()]) vbDrop(n); POSE.clear(); FIG.clear(); ACT = []; HUSH = false; }
   function voxMake(T, ctx, B) {
     const V = { el: null, node: null, gain: null, pan: null, ctx, playAt: 0, chk: 0, lag: 0.05, fixAt: 0, drift: 0, fixes: 0, want: false, at: -1, gt: 0, offAt: 0, err: '' };
+    let el = null;
     try {
       HOST.quietly(() => {
-        const el = new Audio();
+        el = new Audio();
         el.preload = 'auto';
         el.src = B.url;
         const g = ctx.createGain(), p = ctx.createPanner();
@@ -945,7 +1000,11 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
         el.addEventListener('playing', () => { if (VOX.get(T.n) === V) V.playAt = performance.now(); });
         Object.assign(V, { el, node, gain: g, pan: p });
       });
-    } catch (e) { V.err = (e && e.message) || 'no voice'; }
+    } catch (e) {
+      V.err = (e && e.message) || 'no voice';
+      // (an element given its file but no way to sound: let go now, not left loading beside the next try's)
+      if (el && V.el !== el) try { el.pause(); el.removeAttribute('src'); el.load(); } catch (x) { /* gone */ }
+    }
     VOX.set(T.n, V);
     return V;
   }
@@ -1056,10 +1115,12 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
     CARDS = false;
     if (HOST.session && HOST.cur && built()) { try { CARDS = !!HOST.cur.peek('XR.stories'); } catch (e) { CARDS = false; } }
     const inStory = !!A && A.mode === 'story' && !away() && !CARDS, recNow = !!(REC && (REC.phase === 'rec' || REC.phase === 'arm'));
-    actStep(inStory ? A : null);
     const head = inStory && immersive() && !pageOnly();
-    SHOW = head && frameRead(false);
     HEAR = inStory && !recNow;   // (a take being recorded here hears no other take: the microphone would take their voices in)
+    // (a voice heard here now: the shell's sound there, Sound and Narration on; else no voice file is read)
+    const ear = HEAR && !!(HOST.audio && HOST.audio.fx && HOST.audio.fx()) && !(HOST.audio && HOST.audio.muted) && !(HOST.xr && HOST.xr.voice && !HOST.xr.voice());
+    actStep(inStory ? A : null, head, ear);
+    SHOW = head && frameRead(false);
     // (what the frame hook will draw made here, ahead of it: the draw set and its programs as a take comes near or one is
     // armed, each figure as its take is read, the mirror's as a take is armed)
     if ((head && _pre.length) || recNow) setNeed();
@@ -1154,5 +1215,8 @@ HOST.takes = (HOST.quietly || (fn => fn()))(function () {
     visor: n => { const F = FIG.get(n); return F && HOST.bodies && HOST.bodies.point ? HOST.bodies.point(F.B, 'visor', F.I) : null; },
     // (tests: this frame's head and grips in the world, the draw set's add, the mirror's row and the signs)
     live: () => LIVE, figAdd, MIRROR_SLOT, signs: () => SIGNS.vis.map(visible => ({ visible })),
+    // (tests: a take file's Blob parsed on the main thread (here: as where no worker starts) or as the takes are; its samples
+    // and pairs counted)
+    parseTest: (b, here) => (here ? parseHere(b) : parse(b)).then(d => ({ k: d.k, pairs: Array.isArray(d.pairs) ? d.pairs.length : -1, err: d.err || '' }), e => ({ k: 0, pairs: -1, err: String((e && e.message) || e) })),
   };
 });

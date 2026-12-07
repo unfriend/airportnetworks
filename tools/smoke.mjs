@@ -21537,8 +21537,10 @@ if (runs('bench')) {
 // within 2 cm of the recorded head, the voice within 0.15 s of the take's clock, paused with the story, planted again at a
 // seek, nothing drawn or heard in explore mode, the drawn visor near the take's head, the listener at the viewer's head; then
 // tools/takes/make.mjs's copy (a poses-only take and one with a tone, recorded with the narration on: it stays) read and drawn
-// where its poses say, a take switched off and on, Delete at its second press; then recordings stopped by a seek, explore
-// mode and a moved frame, and five takes given at once (inject) of which four play
+// where its poses say, a take switched off and on, Delete at its second press, its poses parsed on the main thread as by
+// the worker; then recordings stopped by a seek, explore mode, a moved frame and the headset put down, kept on through a
+// nudge of 2 cm and a degree, begun without the voice when the microphone never answers; five takes given at once (inject)
+// of which four play; and the listener back at the origin once the session ends
 if (runs('takes')) {
   const { spawn, spawnSync } = await import('node:child_process');
   const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
@@ -21620,7 +21622,8 @@ if (runs('takes')) {
       const st = await S();
       const R = st.rec;
       // (two pairs at least: its start and the resume; more only where this page's clocks parted by over 0.15 s meanwhile)
-      if (!R || R.phase !== 'ask' || R.why !== 'menu' || R.samples < 100 || R.pairs.length < 2 || !(R.pairs[1][1] > 0) || !(R.t1 > R.t0 + 4)) out.push('stopped: ' + JSON.stringify(R));
+      // (and a dozen at most: a pair at most every second of the take unless the clocks part by half a second)
+      if (!R || R.phase !== 'ask' || R.why !== 'menu' || R.samples < 100 || R.pairs.length < 2 || R.pairs.length > 12 || !(R.pairs[1][1] > 0) || !(R.t1 > R.t0 + 4) || R.pairs.some((x, i) => i && !(x[0] > R.pairs[i - 1][0]))) out.push('stopped: ' + JSON.stringify(R));
       else if (R.samples / (R.t1 - R.t0) > 30.5 || R.samples / (R.t1 - R.t0) < 10) out.push(`${R.samples} samples over ${(R.t1 - R.t0).toFixed(2)} s: not at most 30 a second (and 10 at least, as this page's frames come)`);
       if (st.mirror.on || st.mirror.shown || (st.set && st.set.n) || (st.set && st.set.visible)) out.push('the mirror left after the take stopped: ' + JSON.stringify({ mirror: st.mirror, set: st.set }));
       await tp.evaluate(() => HOST.takes.menu(false));
@@ -21660,7 +21663,8 @@ if (runs('takes')) {
       // (the voice against the take's clock, read ten times over 2.5 s)
       const dr = [];
       for (let i = 0; i < 10; i++) { await run(250); const v = (await S()).vox[0]; dr.push(v && v.off != null ? v.off : null); }
-      const p = await tp.evaluate(() => { const s = HOST.takes.state(), t = HOST.cur.peek('APP.t'); return { s, P: HOST.takes.poseAt(s.act[0], t) }; });
+      const p = await tp.evaluate(() => { const s = HOST.takes.state(), t = HOST.cur.peek('APP.t'), c = HOST.audio.fx(), Lr = c && c.listener, h = HOST.takes.live().head;
+        return { s, P: HOST.takes.poseAt(s.act[0], t), lsn: Lr && Lr.positionX ? [Lr.positionX.value, Lr.positionY.value, Lr.positionZ.value] : null, head: h.slice(0, 3) }; });
       const F = p.s.figs.find(f => f.n === T.n), w = want(p.P, p.s.frame);
       if (!F || !F.shown || !near(F.head, w, 0.02)) out.push(`the figure ${JSON.stringify(F)} not within 2 cm of the take's head ${JSON.stringify(w)}`);
       if (F && !near(F.head, seat, 0.02)) out.push(`the figure's head ${JSON.stringify(F.head)} is not where the recorder's was ${JSON.stringify(seat)}`);
@@ -21669,7 +21673,7 @@ if (runs('takes')) {
       // (as drawn: the figure's visor from its solved bones, near the take's head; and the listener kept at the viewer's head)
       const vz = await tp.evaluate(n => HOST.takes.visor(n), T.n), vd = vz && w ? Math.hypot(vz[0] - w[0], vz[1] - w[1], vz[2] - w[2]) : 9;
       if (!(vd <= 0.12)) out.push(`the drawn figure's visor ${JSON.stringify(vz)} is ${vd.toFixed(3)} m from the take's head ${JSON.stringify(w)}`);
-      if (!p.s.listener) out.push('the listener not kept at the viewer\'s head while the voice plays');
+      if (!p.s.listener || !near(p.lsn, p.head, 0.01)) out.push(`the listener ${JSON.stringify(p.lsn)} not kept at the viewer's head ${JSON.stringify(p.head)} while the voice plays (${p.s.listener})`);
       if (!p.s.pose.worker) out.push('the poses were not parsed by the worker: ' + JSON.stringify(p.s.pose));
       said.push(`the drawn visor ${vd.toFixed(3)} m from the take's head`);
       const worst = Math.max(...dr.map(d => (d == null ? 9 : Math.abs(d))));
@@ -21727,13 +21731,20 @@ if (runs('takes')) {
       await run(10000, 'HOST.takes.state().list.takes.length === 1');
       const dl = (await S()).list, lj = JSON.parse(fs.readFileSync(path.join(SC, 'hello-takes', 'recordings', 'takes.json'), 'utf8'));
       if (dl.takes.length !== 1 || dl.takes[0].n !== 2 || lj.takes.length !== 1 || lj.next !== 3) out.push('Delete: ' + JSON.stringify({ list: dl, file: lj }));
+      // (take 2's poses parsed on the main thread (where no worker starts) as the worker parses them)
+      const k2 = JSON.parse(fs.readFileSync(path.join(SC, 'hello-takes', 'recordings', 'take-2.json'), 'utf8')).s.length;
+      const pw = await tp.evaluate(async () => { const b = await HOST.arrange.blob('hello-takes', 'recordings/take-2.json'); return [await HOST.takes.parseTest(b, true), await HOST.takes.parseTest(b, false)]; });
+      if (pw[0].err || pw[0].k !== k2 || pw[0].pairs !== 1 || JSON.stringify(pw[0]) !== JSON.stringify(pw[1])) out.push(`the poses parsed here ${JSON.stringify(pw[0])}, by the worker ${JSON.stringify(pw[1])}, ${k2} samples in the file`);
       bad(out);
     });
-    await step('takes: a recording stops at a seek, in explore mode and when the story\'s frame moves (the rig moved); five takes given at once play four, each drawn', async () => {
+    await step('takes: a recording stops at a seek, in explore mode, when the story\'s frame moves (the rig moved) and with the headset put down, not at a nudge of 2 cm and a degree; without the voice when the microphone never answers; five takes given at once play four, each drawn; the listener at the origin after the session', async () => {
       const out = [];
       if (!ready) { bad(['nothing kept (the first step failed)']); return; }
       const closed = () => tp.evaluate(async () => { for (let i = 0; i < 10; i++) { if (HOST.collab.panelOpen) HOST.collab.panelOpen(false); HOST.takes.menu(false); await window.__rt(null, 40); } });
-      for (const [why, act, back] of [['seek', 'APP.seek(APP.t + 2)', ''], ['explore', 'APP.enterExplore()', ''], ['moved', '(GL.rig.position.x += 0.3, GL.rig.updateMatrixWorld(), 0)', '(GL.rig.position.x -= 0.3, GL.rig.updateMatrixWorld(), 0)']]) {
+      // (each act and its undoing run in the story's scope; hidden's on the pretend session, nudge's must not stop it)
+      const SV = v => `(window.__fp.session.visibilityState = '${v}', 0)`;
+      for (const [why, act, back] of [['seek', 'APP.seek(APP.t + 2)', ''], ['explore', 'APP.enterExplore()', ''], ['moved', '(GL.rig.position.x += 0.3, GL.rig.updateMatrixWorld(), 0)', '(GL.rig.position.x -= 0.3, GL.rig.updateMatrixWorld(), 0)'],
+        ['hidden', SV('hidden'), SV('visible')], ['nudge', '(GL.rig.position.x += 0.02, GL.rig.rotation.y += Math.PI / 180, GL.rig.updateMatrixWorld(), 0)', '(GL.rig.position.x -= 0.02, GL.rig.rotation.y -= Math.PI / 180, GL.rig.updateMatrixWorld(), 0)']]) {
         await tp.evaluate(() => { HOST.cur.peek('APP.enterStory(3)'); HOST.cur.peek('(APP.playing = true, 0)'); });
         await closed(); await run(400);
         if (!await tp.evaluate(() => HOST.takes.record({ voice: false }))) { out.push(why + ': Record a take refused: ' + JSON.stringify((await S()).rec)); continue; }
@@ -21742,10 +21753,25 @@ if (runs('takes')) {
         await tp.evaluate(e => HOST.cur.peek(e), act);
         await run(1500, "!HOST.takes.state().rec || HOST.takes.state().rec.phase !== 'rec'");
         const R = (await S()).rec;
-        if (!R || R.phase !== 'ask' || R.why !== why) out.push(`${why}: the recording ${JSON.stringify(R)}`);
+        if (why === 'nudge') {   // (under 5 cm and 2 degrees: recording still; then stopped by the menu)
+          if (!R || R.phase !== 'rec') out.push(`a nudge of 2 cm and a degree stopped the recording: ${JSON.stringify(R)}`);
+          await tp.evaluate(() => HOST.takes.menu(true)); await run(300); await tp.evaluate(() => HOST.takes.menu(false));
+        } else if (!R || R.phase !== 'ask' || R.why !== why) out.push(`${why}: the recording ${JSON.stringify(R)}`);
         await tp.evaluate(() => HOST.takes.drop());
         if (back) await tp.evaluate(e => HOST.cur.peek(e), back);
       }
+      // (a microphone that never answers: after 5 s the take begins without the voice)
+      await tp.evaluate(() => { HOST.cur.peek('APP.enterStory(3)'); HOST.cur.peek('(APP.playing = true, 0)'); window.__gum = navigator.mediaDevices.getUserMedia; navigator.mediaDevices.getUserMedia = () => new Promise(() => {}); });
+      await closed(); await run(400);
+      const m0 = Date.now();
+      if (!await tp.evaluate(() => HOST.takes.record({ voice: true }))) out.push('no answer: Record a take refused: ' + JSON.stringify((await S()).rec));
+      else {
+        await run(9000, "HOST.takes.state().rec && HOST.takes.state().rec.phase === 'rec'");
+        const R = (await S()).rec, waited = (Date.now() - m0) / 1000;
+        if (!R || R.phase !== 'rec' || R.voice || R.micErr !== 'the microphone did not answer' || waited < 4.5) out.push(`a microphone that never answers: after ${waited.toFixed(1)} s ${JSON.stringify(R)}`);
+        await tp.evaluate(() => HOST.takes.menu(true)); await run(300); await tp.evaluate(() => { HOST.takes.menu(false); HOST.takes.drop(); });
+      }
+      await tp.evaluate(() => { navigator.mediaDevices.getUserMedia = window.__gum; });
       await tp.evaluate(() => { HOST.cur.peek('APP.enterStory(5)'); HOST.cur.peek('(APP.playing = true, 0)'); });
       await closed();
       const mk = await import('./takes/make.mjs'), doc = mk.takeDoc({ key: 'hello', t0: 0, len: 20 });
@@ -21755,6 +21781,12 @@ if (runs('takes')) {
       if (!g || g.ns.length !== 5 || s.act.length !== 4 || s.figs.filter(f => f.shown).length !== 4 || !s.set || s.set.n !== 4) out.push('five at once: ' + JSON.stringify({ g, act: s.act, figs: s.figs, set: s.set }));
       await tp.evaluate(() => HOST.takes.inject(null));
       said.push(`five given, ${s.act.length} played (${JSON.stringify(s.act)}), the set drew ${s.set && s.set.n}`);
+      // (the session's end: the listener the voices kept at the head back at the origin)
+      const l0 = (await S()).listener;
+      await tp.evaluate(() => window.__fp.session.end());
+      await run(3000, '!HOST.session'); await run(600);
+      const e = await tp.evaluate(() => { const c = HOST.audio.fx(), Lr = c && c.listener; return { session: !!HOST.session, set: HOST.takes.state().listener, at: Lr && Lr.positionX ? [Lr.positionX.value, Lr.positionY.value, Lr.positionZ.value] : null }; });
+      if (e.session || e.set || (e.at && !near(e.at, [0, 0, 0], 0.001))) out.push(`after the session's end (the listener kept before: ${l0}): ${JSON.stringify(e)}`);
       bad(out);
     });
   } finally {
