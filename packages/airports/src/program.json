@@ -1,12 +1,12 @@
 {
   "about": "What this story's program takes, recorded by its build (tools/engine/story.mjs, the part-reach record): program and own are fingerprints of the whole program and of the story's own text, comments and spaces left out. When program changes, prove the story the same (tools/engine/all.mjs names the proofs). Not part of the package's fingerprint.",
-  "program": "47301f781be3fef2",
-  "lines": 4788,
-  "own": "29ff982fbf617ba7",
-  "defaults": ["e1_head"],
+  "program": "8538c5b65a4789b9",
+  "lines": 5432,
+  "own": "b6b1042b98bd35f5",
+  "defaults": [],
   "takes": [],
   "parts": {
-    "e1_head": ["D2R","$","fmt","esc","css","K","d_smooth_clamp"],
+    "e1_head": ["D2R","$","fmt","esc","css","K","d_smooth_clamp","MATHS","NETK"],
     "e2_scene": ["head","GL","FRAME","frameOf","buildScene","buildSet","updateSets~2","_vd","viewDir","narrowK","lowK","_yA","keepCamera","resize","GLOBE_LAND","globeOptions","globeBytes","globeRings","globeW","globeMask","globeTexture","globeGLSL","globeMaterial","atmosphereMaterial","globeSphere","globeAtmosphere","globeLight","globeShows","globeXYZ","globeLL","globeKm","globePose","applyCamera~2","LV","updateLight"],
     "e3_story": ["head","tlNarration","storyT","narrT","T_END","TL_KINDS","tlNorm","tlChapters","TLX","DEF_MORE","C","DEF","buildDefaults","TR","key","ramp","evalTrack","storyState","fadeVal","ST","view","fitShift","narrowOf","anchorOf","legendHTML","swCol","chapterSections","chapterItems","tlLines","tlCheck","tlBuild","tlRun","tlAt","tlApply","globeToView","globeFromView","globeCam","globeSetCam","buildCamera~4","globeCamAt","storyCam~3","setYaw~2","labelFade","LBL","labelEl","label","sfxSpan","buildSetLabels","setLabelAlpha~2","_v","labelPos","_placed","placeLabels","curCh","trackHTML","buildTimeline","ICON_PLAY","ICON_PAUSE","lastTick","updateTimeline"],
     "e4_explore": ["XKEYS","xFirst","XS","orbit~2","flyTo~2","orbitStep~2","orbitZoom","orbitDrag","globeOrbitFrom","collabView~3","collabSetView~3","ctlsOf","ctlValue","ctlOf","camFor","viewCam","api","NEXT","searchBox","attachSuggest","numOf","PANE_ACT","paneWords","paneRows","paneItems","paneCtl","paneKey","renderPane","renderPanes","paneClick","paneInput","paneEnter","chip","statsHtml~2","itemAttrs","listHtml","segHtml","plotHtml","endsHtml","showTab","xOk","xApply","collabState","collabApply"],

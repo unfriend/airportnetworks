@@ -1,33 +1,33 @@
 # The built stories (tour, muscle, endotype, PET, microanatomy, ovary, qubits, mutation, tissue topology, soil, CDK5, pass, flock, robots, tutorial, design room)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (16.6 KB)
-- 187: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (28.3 KB)
-- 441: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 481: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
-- 553: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 575: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 623: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 646: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 693: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 723: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 771: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 835: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
-- 914: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
-- 1018: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 1104: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1187: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1256: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1306: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1360: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
-- 1434: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1488: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1515: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1588: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
-- 1628: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1681: A free head (v280 to v282) (3.8 KB)
-- 1718: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.7 KB)
-- 1959: From CLAUDE.md (6.4 KB)
+- 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (17.6 KB)
+- 196: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (28.4 KB)
+- 450: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 490: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
+- 562: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 584: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 632: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 655: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 702: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 732: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 780: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 844: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
+- 923: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
+- 1027: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 1113: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1196: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1265: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1315: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1369: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
+- 1443: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1497: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1524: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1597: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
+- 1637: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1690: A free head (v280 to v282) (3.8 KB)
+- 1727: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.7 KB)
+- 1968: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -125,6 +125,15 @@ the `globe` set, a code through the set's `point`), `xrPickSuggestion`, `@audio`
 `src/README.md`, "The panes, the room's state and the keys".
 The pass story takes `@globe-look` (its pasted `buildScene` builds the globe with it) and the exposome too (its cut of
 `model.js`, `EXPO_GLOBE`, went): both draw as before, 0 pixels differ at their globe chapters.
+Since the framework's pilot, part 2 (7 December 2026, `needs` 321), airports is the first story on the shared maths and
+network parts: its own head again (`src/engine/e1_head.js`, the default with `//#use MATHS NETK`), and its graph maths
+(`bfs`, `bestPath`, `connectivity`, `mulberry`) `src/sets/netk.js`, a few lines over `NETK.reach`, `best`, `joined` (which
+grew for it, with `skip`: `tools/nets/SPEC.md`, "NETK") and `MATHS.rng`, pasted at `model.js`'s line `//@@GRAPH@@` by its
+build alone. `sets/graph.js` (its old copies) stays for proteins and pass, `model.js` unchanged, so their programs are
+the same (`progdiff` 0 lines, the exposome's too). `src/test-globe.mjs` runs both on the real network: every distance,
+order, path (equal-length ties and ties in weight), count, share and random number the same. It takes no drawing part:
+6 labels at most at once in the story (sprites hold 20; its labels are the shared headset label parts), no build slices,
+no balls (`tools/packages/DRAWING.md`, "Shared drawing parts"; `tools/engine/SPEC.md`, "The drawing parts").
 
 The protein story (`proteins`, Network medicine, on the Experiments set) is built since December 2026 too (R2, as the cell
 map): `packages/proteins/src/` (`README.md` says what is where, `SPEC.md` the brief), `node packages/proteins/src/build.mjs`
@@ -243,8 +252,8 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   321's (`CLEAN_PARTS` in `tools/engine/story.mjs`, floored in `PART_FLOOR`): every `story.json` but the tutorial's
   (308) says `needs` 321. airports' and proteins' graph maths (`bfs`, `bestPath`, `connectivity`, `mulberry`, the same
   69 lines in both models) are one file, `packages/airports/src/sets/graph.js`, pasted at each `model.js`'s line
-  `//@@GRAPH@@` (proteins by `use('airports/graph')`, pass by `ORIGINALS`' `fill`). Left, and why: SPEC.md, "Found
-  repeated, not moved".
+  `//@@GRAPH@@` (proteins by `use('airports/graph')`, pass by `ORIGINALS`' `fill`; airports itself pastes `sets/netk.js`
+  there since the pilot's part 2, the same maths on `NETK`). Left, and why: SPEC.md, "Found repeated, not moved".
 - The part-reach record (7 December 2026; `tools/engine/SPEC.md`, "The part-reach record"): every story's build writes
   `src/program.json` beside `src/shape.json`, outside the package's fingerprint: a fingerprint of the whole program put
   together without comments and spaces (`hooks.mjs`'s `norm`, the text `progdiff` compares), one of the story's own text,

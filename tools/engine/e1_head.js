@@ -316,18 +316,23 @@ const NETK = (() => {
     return { n, m, ro, rn, re };
   }
   const degree = (G, i) => G.ro[i + 1] - G.ro[i];
-  // hops from s to every node (-1: not reached), at most o.max hops; o.par: an Int32Array(n) filled with each node's parent
-  function bfs(G, s, o) {
-    const n = G.n, d = new Int32Array(n).fill(-1), q = new Uint32Array(n), max = o && o.max >= 0 ? o.max : Infinity, par = o && o.par;
+  // hops from s to every node (-1: not reached), at most o.max hops; o.par: an Int32Array(n) filled with each node's parent;
+  // o.skip: nodes taken out (skip[i] truthy: never entered, and an s taken out reaches nothing; the airports story's
+  // closed airports)
+  function bfs(G, s, o) { return reach(G, s, o).dist; }
+  // the same search, with the nodes in the order it reached them: { dist, order (a Uint32Array of n, its first n s and
+  // then the rest by hops, each hop's in the order met), n (how many were reached) }
+  function reach(G, s, o) {
+    const n = G.n, d = new Int32Array(n).fill(-1), q = new Uint32Array(n), max = o && o.max >= 0 ? o.max : Infinity, par = o && o.par, skip = o && o.skip;
     if (par) par.fill(-1);
     let h = 0, t = 0;
-    d[s] = 0; q[t++] = s;
+    if (!(skip && skip[s])) { d[s] = 0; q[t++] = s; }
     while (h < t) {
       const u = q[h++];
       if (d[u] >= max) continue;
-      for (let k = G.ro[u], e = G.ro[u + 1]; k < e; k++) { const v = G.rn[k]; if (d[v] < 0) { d[v] = d[u] + 1; if (par) par[v] = u; q[t++] = v; } }
+      for (let k = G.ro[u], e = G.ro[u + 1]; k < e; k++) { const v = G.rn[k]; if (d[v] < 0 && !(skip && skip[v])) { d[v] = d[u] + 1; if (par) par[v] = u; q[t++] = v; } }
     }
-    return d;
+    return { dist: d, order: q, n: t };
   }
   // a shortest path (fewest links) from a to b: its nodes, a first; [] when none
   function path(G, a, b) {
@@ -337,17 +342,55 @@ const NETK = (() => {
     for (let v = b; v !== -1; v = par[v]) out.push(v);
     return out.reverse();
   }
-  // connected components: { of (each node's component, numbered as first met), sizes, count }
-  function components(G) {
-    const n = G.n, of = new Uint32Array(n).fill(NONE), q = new Uint32Array(n), sizes = [];
+  // a shortest path from a to b that, among the equally short, goes through the heaviest nodes (o.weight(i), summed over
+  // the nodes between a and b; of two as heavy, the neighbour met first in a node's row), and how many shortest paths
+  // there are: { path (its nodes, a first), count } or null when b is not reached; o.skip as bfs's. (The airports story's
+  // bestPath, weight Math.log(degree): of the equally short, the one through the big hubs people know)
+  function best(G, a, b, o) {
+    const { dist, order, n } = reach(G, a, o), w = o && o.weight;
+    if (dist[b] < 0) return null;
+    const score = new Float64Array(G.n).fill(-Infinity), prev = new Int32Array(G.n).fill(-1), sigma = new Float64Array(G.n);
+    score[a] = 0; sigma[a] = 1;
+    for (let q = 1; q < n; q++) {
+      const v = order[q], dv = dist[v];
+      if (dv > dist[b]) break;
+      let top = -Infinity, bp = -1;
+      for (let k = G.ro[v], e = G.ro[v + 1]; k < e; k++) {
+        const u = G.rn[k];
+        if (dist[u] !== dv - 1) continue;
+        sigma[v] += sigma[u];
+        const sc = score[u] + (u === a || !w ? 0 : w(u));
+        if (sc > top) { top = sc; bp = u; }
+      }
+      score[v] = top; prev[v] = bp;
+    }
+    const path = [b];
+    while (path[path.length - 1] !== a) path.push(prev[path[path.length - 1]]);
+    return { path: path.reverse(), count: sigma[b] };
+  }
+  // connected components: { of (each node's component, numbered as first met; NONE for a node o.skip takes out), sizes,
+  // count }
+  function components(G, o) {
+    const n = G.n, of = new Uint32Array(n).fill(NONE), q = new Uint32Array(n), sizes = [], skip = o && o.skip;
     for (let s = 0; s < n; s++) {
-      if (of[s] !== NONE) continue;
+      if (of[s] !== NONE || (skip && skip[s])) continue;
       const c = sizes.length; let h = 0, t = 0;
       of[s] = c; q[t++] = s;
-      while (h < t) { const u = q[h++]; for (let k = G.ro[u], e = G.ro[u + 1]; k < e; k++) { const v = G.rn[k]; if (of[v] === NONE) { of[v] = c; q[t++] = v; } } }
+      while (h < t) { const u = q[h++]; for (let k = G.ro[u], e = G.ro[u + 1]; k < e; k++) { const v = G.rn[k]; if (of[v] === NONE && !(skip && skip[v])) { of[v] = c; q[t++] = v; } } }
       sizes.push(t);
     }
     return { of, sizes, count: sizes.length };
+  }
+  // what stays joined once the nodes skip names are taken out (skip[i] truthy; none: skip null), all n nodes still counted:
+  // { pairs (the share of the n (n - 1) ordered pairs of nodes some path still joins), lcc (the largest part's share of the
+  // n nodes), lost (the links with an end taken out, each once: a graph csr() made, which holds a link in both its ends'
+  // rows and a loop once), parts (how many parts are left) }. (The airports story's robustness: its connectivity)
+  function joined(G, skip) {
+    const n = G.n, c = components(G, { skip });
+    let pairs = 0, big = 0, lost = 0;
+    for (const s of c.sizes) { pairs += s * (s - 1); if (s > big) big = s; }
+    if (skip) for (let u = 0; u < n; u++) if (skip[u]) for (let k = G.ro[u], e = G.ro[u + 1]; k < e; k++) { const v = G.rn[k]; if (!skip[v] || v >= u) lost++; }
+    return { pairs: pairs / (n * (n - 1)), lcc: big / n, lost, parts: c.count };
   }
   // the links strongest first (weights w, higher stronger; NaN last; ties by index): all of them, a permutation
   function order(w, m) {
@@ -925,7 +968,7 @@ const NETK = (() => {
     return { n, lo, hi, leaf, boxes: count, depth, near, ray, nearest, bytes: items.byteLength + B.byteLength + kid.byteLength + ia.byteLength + ib.byteLength };
   }
 
-  return { LIMITS, NONE, f32, tsv, tables, write, layouts, csr, degree, bfs, path, components, order, keep, strongest, top,
+  return { LIMITS, NONE, f32, tsv, tables, write, layouts, csr, degree, bfs, reach, path, best, components, joined, order, keep, strongest, top,
     selLinks, slots, pack, load, hash, hashing, verifier, grid, gridSteps, bundles, pageFor, SHARP };
 })();
 //#part smin

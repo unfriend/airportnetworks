@@ -25,8 +25,9 @@ const SET_FILES = ['globe'];
 // hand-written story had them, and pasted also by the pass story's build and, in part, the exposome's): from its line
 // 'const NET_B64=' to its end, inside a function of its own, AIRPORTS_GLOBE(HOST), so its names (GL, buildScene ...) never
 // meet the engine's; then what it returns. sets/globe.js makes the set of it. Its graph maths (bfs, bestPath, connectivity,
-// mulberry), which the protein story's model held the same, are sets/graph.js (7 December 2026), pasted in place of
-// model.js's line //@@GRAPH@@ (GRAPH_LINE), as the protein story's and the pass story's builds paste it.
+// mulberry) are sets/netk.js (7 December 2026: on the shared NETK and MATHS, which engine/e1_head.js takes), pasted in
+// place of model.js's line //@@GRAPH@@ (GRAPH_LINE); the protein story's and the pass story's builds paste sets/graph.js
+// there instead (the same maths, the copy this story held until then: src/test-globe.mjs proves the two the same).
 const MODEL_FROM = /^const NET_B64=/m, GRAPH_LINE = '//@@GRAPH@@\n';
 const MODEL_OUT = 'NET, A, GL, buildScene, matches, findAirport, setHighlight, setClosedAttributes, setPathAttribute, arcPoints, tubeGeometry, ' +
   'mulberry, permutation, bfs, bestPath, connectivity, km, LIFT, D2R, STATS, HOP_DIST, COMM_NAMES, COMM_COLORS, INTER_COLOR, PATH_COL, PATH_A';
@@ -42,9 +43,9 @@ const read = f => fs.readFileSync(path.join(here, f), 'utf8');
 // (a helper's Node export, for testing it with node, goes: in the story it is a plain constant inside the closure)
 const model = read('sets/model.js'), mAt = model.search(MODEL_FROM);
 if (mAt < 0) fail('sets/model.js has no line starting "const NET_B64=".');
-if (model.split(GRAPH_LINE).length !== 2) fail('sets/model.js has no line //@@GRAPH@@, or more than one: it is where sets/graph.js goes.');
-const graph = read('sets/graph.js');
-const modelFn = `// The airports story's globe: sets/model.js from its line 'const NET_B64=' on, sets/graph.js in place of its line
+if (model.split(GRAPH_LINE).length !== 2) fail('sets/model.js has no line //@@GRAPH@@, or more than one: it is where sets/netk.js goes.');
+const graph = read('sets/netk.js');
+const modelFn = `// The airports story's globe: sets/model.js from its line 'const NET_B64=' on, sets/netk.js in place of its line
 // //@@GRAPH@@, unchanged (src/build.mjs)
 const AIRPORTS_GLOBE = function (HOST) {
 ${model.slice(mAt).replace(GRAPH_LINE, () => graph).trimEnd()}

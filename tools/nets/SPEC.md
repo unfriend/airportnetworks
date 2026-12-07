@@ -30,8 +30,14 @@ A story that takes `NETD` takes `NETK` (e1_head) and `DRAW` (e2_scene) with it. 
 
 `NETK.LIMITS` `{ nets: 4, nodes: 100000, links: 1000000, layouts: 8, kinds: 32 }` (below, "The limits"; `kinds`, step 17); `NETK.NONE` (0xffffffff: no
 picture). Tables: `tsv(text, edges)`, `tables(files, o)`, `write(T)`, `layouts(T, o)`, `f32(v)`. The graph (any `{ n, ro, rn,
-re }`, a loaded pack among them): `csr(n, e, m)`, `degree(G, i)`, `bfs(G, s, { max, par })`, `path(G, a, b)`,
-`components(G)`, `order(w, m)`, `keep(w, k, idx, m)` (links kept within a budget, for any story: the k strongest without
+re }`, a loaded pack among them): `csr(n, e, m)`, `degree(G, i)`, `bfs(G, s, { max, par, skip })`, `path(G, a, b)`,
+`components(G, { skip })`, and (7 December 2026, the airports story's graph maths, which take them: `tools/engine/SPEC.md`,
+"The drawing parts") `reach(G, s, o)` (bfs's search with its order: `{ dist, order, n }`), `best(G, a, b, { skip, weight })`
+(a shortest path that, of the equally short, goes through the heaviest nodes, `weight(i)` summed over those between, a
+tie to the neighbour met first in the row; and how many shortest paths there are: `{ path, count }` or null) and
+`joined(G, skip)` (what stays joined with those nodes out, all n counted: `{ pairs, lcc, lost, parts }`, the share of
+ordered pairs a path still joins, the largest part's share, the links with an end out, each once in a graph `csr` made);
+`skip` names nodes taken out (`skip[i]` truthy: never entered), `order(w, m)`, `keep(w, k, idx, m)` (links kept within a budget, for any story: the k strongest without
 sorting them all), `strongest(G, i, k, w)` (a node's), `top(G, k, w)` (the graph's), `selLinks(G, nodes, k, w, ok)` (a
 selection's; `ok(e)`, step 17, keeps only the links it says yes to). Pictures: `slots(pos, n, has, { cols, rows })`. The pack: `pack(T, o)`, `load(bytes, { verify })`,
 `hash(u8)`, `hashing(u8)` (the same hash a part at a time: `.step(words)` -> `''` while it goes on, then the hash),
@@ -499,7 +505,10 @@ The plan's figures (1.99 MB a page, 31.6 s, 35 ms to unpack) were on made-up til
 `node tools/nets/test.mjs` (about two minutes; nothing written): the tables (a generated set and the awkward cases, missing
 values such as `NA` and `-inf`, numbers past a 32-bit float, a strength or size column that is text or missing, `-0`)
 round trip to the same bytes; 100,000 floats read back as the same 32-bit floats in at most 9 digits; the graph maths
-against brute force on 40 random graphs (self-links, repeats, ties, links without weight) and as the pack has them; the
+against brute force on 40 random graphs (self-links, repeats, ties, links without weight) and as the pack has them, and
+(7 December 2026) with nodes taken out on 60 more (`skip` in `bfs`, `reach` and its order and `components`; `best`'s
+path, weight and count against the heaviest of the shortest paths and their number worked out by hops; `joined` against
+union-find), the airports story's `src/test-globe.mjs` the same maths against its old copies on its real network; the
 pack (the same bytes twice, every array as the tables say, colours, strings, sizes from the preset, slots grouped by
 place, the fingerprint against one bit changed from the header's length to the last byte, an unaligned copy, cut short
 inside its arrays, refusals in words, 26 damaged or lying packs refused at once, an unknown array loaded); the pick grid

@@ -419,7 +419,9 @@ bytes or 0 normalised lines, and every story's part-reach record (below) keeps i
   in both `sets/model.js` (69 lines); they are `packages/airports/src/sets/graph.js`, pasted where each `model.js` holds
   the line `//@@GRAPH@@` (airports' build and `test-globe.mjs`; proteins' build by `use('airports/graph')` and
   `test-proteins.mjs`; the pass story's build by `ORIGINALS`' `fill`): the functions stand where they stood in each
-  program ("Taking another story's sets: uses").
+  program ("Taking another story's sets: uses"). Later the same day airports' own build pasted `sets/netk.js` there
+  instead, the same maths on `NETK` and `MATHS` ("The drawing parts", "Who takes what"); `graph.js` stays proteins' and
+  pass's, and `test-globe.mjs` runs both.
 
 ### Found repeated, not moved
 
@@ -617,7 +619,7 @@ pixels, `same --keys airports` 0.00%); `packages/airports/src/test-globe.mjs` pa
 
 ## The drawing parts (slice P1-6, step 10, 7 December 2026)
 
-Engine parts a story takes with `//#use` (opt-in: no story but drawlab takes them yet; `tools/packages/DRAWING.md`,
+Engine parts a story takes with `//#use` (opt-in: drawlab, and since 7 December 2026 airports, "Who takes what" below; `tools/packages/DRAWING.md`,
 "Shared drawing parts", has what each draws and where its numbers come from; `tools/packages/AUTHORING.md`, section 3,
 how an author uses them). The full argument lists are in the comment above each part; this is the shape. Every part
 reads story globals only with `typeof` (`GL`, `XR`, `DRAW`, `K`, `labelPaint` ...), so the studio could take it too,
@@ -672,6 +674,44 @@ every draw is `molInstanced`'s very program with the same state, the dithered co
 fade the dithered copies hold exactly the surfaces under 255 and draw after the whole ones; none once nothing fades).
 drawlab's own
 `src/test-lab.mjs` runs its sets through the parts.
+
+### Who takes what
+
+- drawlab: `MATHS`, `SLICE` (its head), `molCoarse`, `BALLD`, `MOLC`, `LABELD` (its `e2_scene.js`): every part, the bench
+  that measured them.
+- airports (the framework's pilot, part 2, 7 December 2026; the owner: "do as much of it now but only change it for the
+  airports story for now", "Yes, with a headset check"): `MATHS` and `NETK` in its own `engine/e1_head.js` (the default
+  head and that line). Its graph maths, `bfs`, `bestPath`, `connectivity` and `mulberry`, are `sets/netk.js`, a few lines
+  over `NETK.reach`, `NETK.best` (weight `Math.log(degree)`), `NETK.joined` and `MATHS.rng`, on `NETK.csr` of its routes in
+  their order (each row in `NET.adj`'s order, so ties go as before); its build pastes that file in place of `sets/model.js`'s
+  line `//@@GRAPH@@`. The story's own copies, `sets/graph.js`, stay for the two that paste them with `model.js`: the
+  protein story (`use('airports/graph')`) and the pass story (`ORIGINALS`' `fill`), whose programs are the same
+  (`progdiff` 0 lines, and the exposome's); `model.js` is not changed, so what pass pastes is as it was (its own copies of
+  `smooth`, `clamp`, `$`, `fmt`, `esc`, `css`, `D2R` and its shuffle in `permutation` stay: they are that original's,
+  pasted inside a function of its own). Not taken, and why: `LABELD` (airports shows at most 6 labels at once in the
+  story, the shortest path's airports, and in explore mode the eight hubs, a path's airports and the pick, about 14 for a
+  path of five flights and past 20 only for the longest paths: within the 20 sprites `DRAWING.md` finds a Quest 3 draws
+  alike; and its labels are the shared headset label parts every story keeps the same:
+  sprites on top, signs in the scene for the Labels setting's *fixed*, the pointer's tip, which a batch on top does not
+  draw); `SLICE` (airports has no build slices: its globe is built in one load step, about 95 ms here, the routes' buffers
+  sent in the load by the set's `prime`); `BALLD` and `MOLC` (no balls or molecules: its airports are points, its pillars
+  one instanced draw, its paths' stops part of each path's tube).
+- `NETK` grew for airports (`reach`, `best`, `joined`, `skip` in `bfs` and `components`; `tools/nets/SPEC.md`, "NETK"),
+  so `PART_FLOOR` holds `NETK` at 321 (`tools/engine/story.mjs`): a story taking it needs that shell. The studio takes
+  `NETK` whole, so `stories/studio.js` holds the new functions too (the same code otherwise; `bfs` is `reach`'s distances).
+  airports' whole program grew by about 63 KB (915,518 to 978,272 characters: `NETK`, about 57 KB with its comments, and
+  `MATHS` in, `graph.js`'s 67 lines out), which a headset parses when the story opens.
+
+The proof (7 December 2026): `node packages/airports/src/test-globe.mjs` runs `model.js` twice in Node, with `netk.js`
+and with `graph.js`, on the real network: `NETK.csr`'s rows equal `NET.adj`; `mulberry` the copy's numbers (10,000 of
+each of 12 seeds) and `permutation`'s shuffles; `connectivity`'s three numbers exactly the same under 206 closures (none,
+the story's, explore's whole curve, 20 at random); `bfs` from every airport with none and three closures (12,856
+searches: distances, order, reach); `bestPath` for 9,652 pairs (from every airport to two others, every third under each
+of the three closures, the story's pairs): every path and count the same, 6,884 of them with several shortest paths and
+77 of those with a step chosen between neighbours as heavy (the row order decides). `tools/nets/test.mjs` tests the new
+functions against brute force. `progdiff`: pass, the exposome and proteins 0 lines; airports `MATHS` and `NETK` in,
+`graph.js` out. The globe set drawn by `shot.mjs` with five sets of params, before and after: the same PNG bytes and the
+same draws, triangles, points and lines; `same.mjs --keys airports` and the smoke block `airports` (the pilot's report).
 
 ## Panes and state described once (slice P1-7, step 13, 7 December 2026)
 

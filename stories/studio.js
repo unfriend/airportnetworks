@@ -327,17 +327,18 @@ const NETK = (() => {
     return { n, m, ro, rn, re };
   }
   const degree = (G, i) => G.ro[i + 1] - G.ro[i];
-  function bfs(G, s, o) {
-    const n = G.n, d = new Int32Array(n).fill(-1), q = new Uint32Array(n), max = o && o.max >= 0 ? o.max : Infinity, par = o && o.par;
+  function bfs(G, s, o) { return reach(G, s, o).dist; }
+  function reach(G, s, o) {
+    const n = G.n, d = new Int32Array(n).fill(-1), q = new Uint32Array(n), max = o && o.max >= 0 ? o.max : Infinity, par = o && o.par, skip = o && o.skip;
     if (par) par.fill(-1);
     let h = 0, t = 0;
-    d[s] = 0; q[t++] = s;
+    if (!(skip && skip[s])) { d[s] = 0; q[t++] = s; }
     while (h < t) {
       const u = q[h++];
       if (d[u] >= max) continue;
-      for (let k = G.ro[u], e = G.ro[u + 1]; k < e; k++) { const v = G.rn[k]; if (d[v] < 0) { d[v] = d[u] + 1; if (par) par[v] = u; q[t++] = v; } }
+      for (let k = G.ro[u], e = G.ro[u + 1]; k < e; k++) { const v = G.rn[k]; if (d[v] < 0 && !(skip && skip[v])) { d[v] = d[u] + 1; if (par) par[v] = u; q[t++] = v; } }
     }
-    return d;
+    return { dist: d, order: q, n: t };
   }
   function path(G, a, b) {
     const par = new Int32Array(G.n), d = bfs(G, a, { par });
@@ -346,16 +347,45 @@ const NETK = (() => {
     for (let v = b; v !== -1; v = par[v]) out.push(v);
     return out.reverse();
   }
-  function components(G) {
-    const n = G.n, of = new Uint32Array(n).fill(NONE), q = new Uint32Array(n), sizes = [];
+  function best(G, a, b, o) {
+    const { dist, order, n } = reach(G, a, o), w = o && o.weight;
+    if (dist[b] < 0) return null;
+    const score = new Float64Array(G.n).fill(-Infinity), prev = new Int32Array(G.n).fill(-1), sigma = new Float64Array(G.n);
+    score[a] = 0; sigma[a] = 1;
+    for (let q = 1; q < n; q++) {
+      const v = order[q], dv = dist[v];
+      if (dv > dist[b]) break;
+      let top = -Infinity, bp = -1;
+      for (let k = G.ro[v], e = G.ro[v + 1]; k < e; k++) {
+        const u = G.rn[k];
+        if (dist[u] !== dv - 1) continue;
+        sigma[v] += sigma[u];
+        const sc = score[u] + (u === a || !w ? 0 : w(u));
+        if (sc > top) { top = sc; bp = u; }
+      }
+      score[v] = top; prev[v] = bp;
+    }
+    const path = [b];
+    while (path[path.length - 1] !== a) path.push(prev[path[path.length - 1]]);
+    return { path: path.reverse(), count: sigma[b] };
+  }
+  function components(G, o) {
+    const n = G.n, of = new Uint32Array(n).fill(NONE), q = new Uint32Array(n), sizes = [], skip = o && o.skip;
     for (let s = 0; s < n; s++) {
-      if (of[s] !== NONE) continue;
+      if (of[s] !== NONE || (skip && skip[s])) continue;
       const c = sizes.length; let h = 0, t = 0;
       of[s] = c; q[t++] = s;
-      while (h < t) { const u = q[h++]; for (let k = G.ro[u], e = G.ro[u + 1]; k < e; k++) { const v = G.rn[k]; if (of[v] === NONE) { of[v] = c; q[t++] = v; } } }
+      while (h < t) { const u = q[h++]; for (let k = G.ro[u], e = G.ro[u + 1]; k < e; k++) { const v = G.rn[k]; if (of[v] === NONE && !(skip && skip[v])) { of[v] = c; q[t++] = v; } } }
       sizes.push(t);
     }
     return { of, sizes, count: sizes.length };
+  }
+  function joined(G, skip) {
+    const n = G.n, c = components(G, { skip });
+    let pairs = 0, big = 0, lost = 0;
+    for (const s of c.sizes) { pairs += s * (s - 1); if (s > big) big = s; }
+    if (skip) for (let u = 0; u < n; u++) if (skip[u]) for (let k = G.ro[u], e = G.ro[u + 1]; k < e; k++) { const v = G.rn[k]; if (!skip[v] || v >= u) lost++; }
+    return { pairs: pairs / (n * (n - 1)), lcc: big / n, lost, parts: c.count };
   }
   function order(w, m) {
     const key = i => (w[i] === w[i] ? w[i] : -Infinity);
@@ -825,7 +855,7 @@ const NETK = (() => {
     }
     return { n, lo, hi, leaf, boxes: count, depth, near, ray, nearest, bytes: items.byteLength + B.byteLength + kid.byteLength + ia.byteLength + ib.byteLength };
   }
-  return { LIMITS, NONE, f32, tsv, tables, write, layouts, csr, degree, bfs, path, components, order, keep, strongest, top,
+  return { LIMITS, NONE, f32, tsv, tables, write, layouts, csr, degree, bfs, reach, path, best, components, joined, order, keep, strongest, top,
     selLinks, slots, pack, load, hash, hashing, verifier, grid, gridSteps, bundles, pageFor, SHARP };
 })();
 // three.js r128's own add-ons (three@0.128.0, examples/js; MIT, as three.min.js: three.LICENSE.txt), and r133's
@@ -29449,7 +29479,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'ebd9a8b35336b764';
+const STUDIO_BUILD = '76a6af50b804b7e0';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

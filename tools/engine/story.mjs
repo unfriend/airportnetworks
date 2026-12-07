@@ -159,7 +159,10 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // (the airports pilot, 7 December 2026: the narration's timing as data, the part tlNarration, which reads the timeline
   // file's narration; 321 if its release is 321: for another, change it here, then airports' story.json needs, which the
   // build refuses below it; tools/release.mjs --check refuses a package that needs a newer shell than the release stamps)
-  { tlNarration: 321 });
+  { tlNarration: 321 },
+  // (the airports pilot, part 2, 7 December 2026: NETK's reach, best, joined and its skip, which airports' graph maths take;
+  // the part kept its name, so a story taking it needs the release that has them, 321 as above)
+  { NETK: 321 });
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {

@@ -368,6 +368,30 @@ v308) found the parts alike in eleven of twelve pairs; the twelfth is the next s
 now tinted alike), which camera `MOLC` reads in a headset (`GL.camera`, a frame behind), and whether batched labels stay
 legible. No other story draws through them yet: a story takes them when it is next rebuilt for its own reasons.
 
+**The first story to take them: airports** (the framework's pilot, part 2, 7 December 2026; the owner: "do as much of it
+now but only change it for the airports story for now", and for the shared drawing and network parts "Yes, with a headset
+check"). It takes `MATHS` (its seeded random numbers, `MATHS.rng`) and `NETK` (its shortest paths, the search from an
+airport and what stays joined as airports close: `NETK.reach`, `best`, `joined`, which grew for it), in its own
+`src/engine/e1_head.js`; its pictures, draws and triangles are the same as before (`tools/engine/SPEC.md`, "The drawing
+parts", "Who takes what", has the proof). What it draws fits none of the drawing parts, and the numbers here say why:
+
+- **Labels.** At most 6 on show at once in the story (the shortest path's airports) and, in explore mode, the eight hubs,
+  a path's airports and the pick: about 14 for a path of five flights, past 20 only for the longest. Sprites held 20 in
+  drawlab (the "Labels" row above), so `LABELD`'s one draw a page buys little; and airports' labels are the shared headset
+  label parts every story keeps the same (on top, or signs in the scene for the Labels setting's *fixed*, and the
+  pointer's tip), which a batch drawn on top does not replace. A story that shows more than about 20 labels at once is
+  the one to batch.
+- **Build.** Its globe is built in one load step (about 95 ms of build in headless Chromium for the 18,858 routes, the
+  airports and the pillars; the routes' buffers sent in the load by the set's `prime`): nothing is built across frames,
+  so there is no hand-written slice for `SLICE` to replace. If the bench finds that step long on a Quest, `SLICE` is the
+  way to cut it (the routes a share a slice), a change of its own.
+- **Balls.** None: its airports are points (one draw), its pillars one instanced draw, the path's stops part of the
+  path's tube. `BALLD` and `MOLC` have nothing to draw.
+
+The cost to watch on a headset: `NETK` is a large part (about 57 KB of program with its comments; tables, packs and the
+pick grid besides the graph maths), so airports' whole program grew from 915,518 to 978,272 characters, parsed when the
+story opens.
+
 ## MOLC's middle level and the discard (7 December 2026)
 
 **The finding.** drawlab's A/B plan (`bench/plans/drawlab-ab.json`, the switch `drawlab.parts`: 0 the lab's own, 1 the

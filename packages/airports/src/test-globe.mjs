@@ -1,6 +1,10 @@
 // The airports story's own test (no browser): its globe as this story, the pass story and the exposome paste it
 // (sets/model.js, from its line 'const NET_B64=' on), run in Node: the counts the story is about (3,214 airports, 18,858
-// routes, 25 communities in ten groups), London to New York one route, Ushuaia to Tiksi's shortest path; and the chapters
+// routes, 25 communities in ten groups), London to New York one route, Ushuaia to Tiksi's shortest path; its graph maths on
+// the shared NETK and MATHS (sets/netk.js, since 7 December 2026) against the story's own copies they replaced
+// (sets/graph.js, which the protein and pass stories still paste): every distance, search order, shortest path (the ties
+// among equally short ones too), count of shortest paths, share of pairs connected, largest part, routes lost and random
+// number the same, on the real network; and the chapters
 // and the narration's timing (both in timeline.json since 7 December 2026: its chapters and its narration, which the shared
 // part tlNarration makes NARRATION_SYNC and NARRATION_ENDS) as the human recording packages/airports/audio/narration.mp3 has them: every
 // chapter's start and end on the recording's clock as the hand-written story had them, to the millisecond (the table
@@ -10,20 +14,25 @@ import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
 import crypto from 'crypto';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const bad = [], ok = m => console.log('ok   ' + m), no = m => { bad.push(m); console.log('FAIL ' + m); };
 const check = (c, m) => (c ? ok(m) : no(m));
 
 // ---- the globe's network and maths
-// (sets/graph.js in place of the line //@@GRAPH@@, as src/build.mjs pastes it)
-const src = fs.readFileSync(path.join(here, 'sets/model.js'), 'utf8').replace('//@@GRAPH@@\n', () => fs.readFileSync(path.join(here, 'sets/graph.js'), 'utf8')), at = src.search(/^const NET_B64=/m);
+// the shared parts the story's head takes (engine/e1_head.js: MATHS, NETK), their very text (tools/engine/parts.mjs)
+const { parts } = await import(pathToFileURL(path.join(here, '../../../tools/engine/parts.mjs')).href);
+const head = parts('e1_head'), MATHS = new Function(head.get('MATHS') + '\nreturn MATHS;')(), NETK = new Function(head.get('NETK') + '\nreturn NETK;')();
+// sets/model.js with a file in place of its line //@@GRAPH@@: sets/netk.js, as src/build.mjs pastes it (the story's), or
+// sets/graph.js, as the protein and pass stories' builds paste it (the copies netk.js replaced)
+const model = fs.readFileSync(path.join(here, 'sets/model.js'), 'utf8'), at = model.search(/^const NET_B64=/m);
 check(at > 0, 'sets/model.js has its line "const NET_B64="');
 const THREE = new Proxy({}, { get: () => function () { return {}; } });   // (the scene is never built here)
-const body = src.slice(at) + '\nreturn { NET, A, STATS, HOP_DIST, COMM_NAMES, bestPath, connectivity, matches, findAirport, km };';
-const M = vm.runInNewContext(`(function (HOST) {\n${body}\n})`, { THREE, Math, console, Float32Array, Int32Array, Int16Array, Float64Array, Uint8Array,
-  Uint16Array, Uint32Array, Map, Set, Array, Object, JSON, Number, String, TextDecoder, atob: s => Buffer.from(s, 'base64').toString('binary'), document: {},
-  getComputedStyle: () => ({}) })({});
+const withGraph = f => model.replace('//@@GRAPH@@\n', () => fs.readFileSync(path.join(here, 'sets', f), 'utf8'));
+const globe = (f, more = '') => vm.runInNewContext(`(function (HOST) {\n${withGraph(f).slice(at)}\nreturn { NET, A, STATS, HOP_DIST, COMM_NAMES, bfs, bestPath, connectivity, mulberry, permutation, matches, findAirport, km${more} };\n})`,
+  { THREE, MATHS, NETK, Math, console, Float32Array, Int32Array, Int16Array, Float64Array, Uint8Array, Uint16Array, Uint32Array, Map, Set, Array, Object, JSON,
+    Number, String, TextDecoder, atob: s => Buffer.from(s, 'base64').toString('binary'), document: {}, getComputedStyle: () => ({}) })({});
+const src = withGraph('netk.js'), M = globe('netk.js', ', netGraph'), M0 = globe('graph.js');
 const { NET } = M;
 check(NET.N === 3214, `3,214 airports (${NET.N})`);
 check(NET.E === 18858, `18,858 routes (${NET.E})`);
@@ -34,6 +43,65 @@ const r = M.bestPath(M.A('USH'), M.A('IKS'));
 check(r && r.path.length > 2, `Ushuaia to Tiksi: ${r ? r.path.length - 1 : 'no'} flights (${r ? r.path.map(i => NET.code[i]).join(' ') : ''})`);
 check(M.findAirport('amsterdam') === M.A('AMS'), 'the search finds Amsterdam by its city');
 check(Math.abs(M.connectivity(new Uint8Array(NET.N)).pairs - 1) < 0.05, 'nearly every pair of airports connected with none closed');
+
+// ---- the graph maths on NETK and MATHS (M, sets/netk.js) against the story's own copies (M0, sets/graph.js)
+const N = NET.N, same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);   // (values: an Int16Array against an Int32Array ...)
+const G = M.netGraph();
+check(same(G.ro, NET.adjS) && same(G.rn, NET.adj) && same(M0.NET.adj, NET.adj), 'NETK\'s graph lists each airport\'s neighbours in NET.adj\'s order (so ties go the same way)');
+// the closures tried: none, the story's (100 at random, the 25 to 100 most central), explore's curve (every 10 up to 300
+// by betweenness, by routes and four shuffles), and 20 at random of random sizes (a seeded draw)
+const mask = list => { const m = new Uint8Array(N); for (const i of list) m[i] = 1; return m; };
+const R = MATHS.rng(2026), perms = [7, 11, 12, 13].map(k => M.permutation(k)), closures = [['none', null], ['the story\'s random 100', NET.rndFlag]];
+for (const k of [25, 50, 75, 100]) closures.push([`the ${k} most central`, mask(NET.btwOrd.slice(0, k))]);
+for (let k = 10; k <= 300; k += 10) closures.push([`${k} by betweenness`, mask(NET.btwOrd.slice(0, k))], [`${k} by routes`, mask(NET.degOrd.slice(0, k))], ...perms.map((p, j) => [`${k} shuffled (${j})`, mask(p.slice(0, k))]));
+for (let j = 0; j < 20; j++) { const k = Math.floor(R() * 1500); closures.push([`${k} at random`, mask(Array.from({ length: k }, () => Math.floor(R() * N)))]); }
+// the random numbers and the shuffles made of them
+let rOff = 0;
+for (const seed of [1, 3, 5, 6, 7, 9, 11, 12, 13, 2026, -5, 0x7fffffff]) { const a = M.mulberry(seed), b = M0.mulberry(seed); for (let i = 0; i < 10000; i++) if (a() !== b()) { rOff++; break; } }
+check(!rOff && [7, 11, 12, 13].every((k, j) => same(perms[j], M0.permutation(k))), 'mulberry (MATHS.rng) gives the copy\'s numbers, 10,000 of each of 12 seeds, and permutation(7, 11, 12, 13) the same shuffles');
+// what stays joined, under every closure
+let cOff = 0;
+for (const [name, m] of closures) {
+  const a = M.connectivity(m || new Uint8Array(N)), b = M0.connectivity(m || new Uint8Array(N));
+  if (a.pairs !== b.pairs || a.lcc !== b.lcc || a.lost !== b.lost) { cOff++; if (cOff < 4) console.log(`     ${name}: ${JSON.stringify(a)} against ${JSON.stringify(b)}`); }
+}
+check(!cOff, `connectivity: the share of pairs connected, the largest part and the routes lost the same under all ${closures.length} closures (${cOff ? cOff + ' differ' : 'exactly'})`);
+// the search from every airport, with no closures and under three (its distances, its order, how many it reaches)
+const some = [closures[0], closures[1], closures[5], closures[closures.length - 1]];
+let sOff = 0, sN = 0;
+for (const [, m] of some) for (let s = 0; s < N; s++, sN++) {
+  const a = M.bfs(s, m), b = M0.bfs(s, m);
+  if (a.n !== b.n || !same(a.dist, b.dist) || !same(a.order, b.order)) sOff++;
+}
+check(!sOff, `bfs: every airport's distances, search order and reach the same, ${sN.toLocaleString('en-GB')} searches (${sOff ? sOff + ' differ' : 'all'})`);
+// shortest paths: from every airport to two others with no closures, from every third to one other under each of the three
+// closures, and the story's own pairs. How many had several shortest paths (the hubs' weight decides) and how many of those
+// chose a step of their path between neighbours as heavy (then the one met first in NET.adj's order wins: the row order
+// matters). (tie: the copies' recurrence again, only to find such a step on the path chosen)
+const tie = (s, path, m) => {
+  const t = path[path.length - 1], { dist, order, n } = M0.bfs(s, m), sc = new Float64Array(N).fill(-Infinity), even = new Uint8Array(N);
+  sc[s] = 0;
+  for (let q = 1; q < n; q++) {
+    const v = order[q]; if (dist[v] > dist[t]) break;
+    let b = -Infinity, c = 0;
+    for (let x = NET.adjS[v]; x < NET.adjS[v + 1]; x++) { const u = NET.adj[x]; if (dist[u] !== dist[v] - 1) continue; const y = sc[u] + (u === s ? 0 : Math.log(NET.deg[u])); if (y > b) { b = y; c = 1; } else if (y === b) c++; }
+    sc[v] = b; even[v] = c > 1 ? 1 : 0;
+  }
+  return path.some(v => even[v]);
+};
+const pairs = [];
+for (let s = 0; s < N; s++) pairs.push([s, (s * 7919 + 13) % N, null], [s, (s * 104729 + 7) % N, null]);
+for (const [, m] of some.slice(1)) for (let s = 0; s < N; s += 3) pairs.push([s, (s * 15485863 + 101) % N, m]);
+for (const [a, b] of [['USH', 'IKS'], ['LHR', 'JFK'], ['AMS', 'SYD'], ['ATL', 'ANC']]) pairs.push([M.A(a), M.A(b), null], [M.A(a), M.A(b), NET.rndFlag]);
+let pOff = 0, multi = 0, tied = 0, none = 0;
+for (const [s, t, m] of pairs) {
+  const a = M.bestPath(s, t, m), b = M0.bestPath(s, t, m);
+  if (!a !== !b || (a && (a.count !== b.count || !same(a.path, b.path)))) { pOff++; if (pOff < 4) console.log(`     ${NET.code[s]} to ${NET.code[t]}: ${a && a.path.join(' ')} against ${b && b.path.join(' ')}`); continue; }
+  if (!a) { none++; continue; }
+  if (a.count > 1) { multi++; if (tie(s, a.path, m)) tied++; }
+}
+check(!pOff, `bestPath: every path and count the same, ${pairs.length.toLocaleString('en-GB')} pairs (${pOff ? pOff + ' differ' : 'all'}; ${multi.toLocaleString('en-GB')} with several shortest paths, ${tied.toLocaleString('en-GB')} of them with a step chosen between neighbours as heavy, ${none} with no path)`);
+check(multi > 1000 && tied > 20, 'the pairs tried hold many equal-length ties, and some steps chosen between neighbours as heavy');
 
 // ---- the chapters and the narration's timing: [key, story start, story end, start and end on the recording's clock]
 // (the timeline as data: CH is tlChapters(), NARRATION_SYNC and NARRATION_ENDS its narration's sync and ends, tlNarration)
@@ -60,7 +128,7 @@ check(pin(sync) === '6ac47ad89df4eaa2' && pin(ends) === 'd878674bf90c73e9' && pi
 
 // ---- the built file holds the globe as it is, and the narration's timing as the file has it
 const main = fs.readFileSync(path.join(here, '../main.js'), 'utf8');
-check(main.includes(src.slice(at).trimEnd()), 'main.js holds sets/model.js unchanged (node packages/airports/src/build.mjs if not)');
+check(main.includes(src.slice(at).trimEnd()), 'main.js holds sets/model.js unchanged, sets/netk.js in its line //@@GRAPH@@ (node packages/airports/src/build.mjs if not)');
 const pasted = JSON.parse(/^const TIMELINE = (\{.*\});$/m.exec(main)[1]);
 check(JSON.stringify(pasted.narration) === JSON.stringify({ sync, ends }) && /^\/\/#use tlNarration$/m.test(main) && !/const NARRATION_SYNC = /.test(main),
   'main.js holds the narration\'s timing in TIMELINE and takes tlNarration, no table of its own (node packages/airports/src/build.mjs if not)');

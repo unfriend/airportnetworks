@@ -9,8 +9,9 @@ in `tools/packages/AUTHORING.md` and the template's `README.md`. `e3_story.js` a
 own.
 
 - `e1_head.js`: the head: `HOST.register` with the story's key (`@@KEY@@`, put in by the build), `KEY`, `pkgUrl`,
-  `pkgMeta`, `SETS` and the sets (`//@@SETS@@`). airports, cellstress, crowds, dive, the exposome, hello, ppicell,
-  proteins, spatial and zoom take it (their own heads, the same but for comments, deleted on 7 December 2026).
+  `pkgMeta`, `SETS` and the sets (`//@@SETS@@`). cellstress, crowds, dive, the exposome, hello, ppicell,
+  proteins, spatial and zoom take it (their own heads, the same but for comments, deleted on 7 December 2026); airports
+  took it that day too, and holds its own again since the pilot's part 2 (the default and `//#use MATHS NETK`).
 - `e2_scene.js`: the scene's parts and `STRIP_FIT`; no `SET_ORDER`: the story declares its sets' order in its own
   `e3_story.js` (the build refuses a story that does not: `NEEDS_DECL` in `tools/engine/story.mjs`).
 - `e5_xr.js`: `//#use @xr`, the headset's 113 parts (micro, mutation, ovary, qubits, soil and topo take it: their own
