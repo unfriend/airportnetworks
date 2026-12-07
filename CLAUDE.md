@@ -36,6 +36,10 @@ session and every agent and workflow it starts avoid them, and every agent promp
 - `node tools/bench/bench.mjs cancel <id>` for the headset's own automatic jobs (`from auto`) was refused by Auto mode
   (7 December 2026, a stale v305 page running an *after an update* plan for stories that needed shell 308): do not
   cancel them; queue `send reload` and let the plan fail or run out (its stories do not start on an old shell).
+- `rm -rf` of the session's own scratch folders (finished builds' copies, old caches) was refused by Auto mode on 7
+  December 2026 even with the owner's "sure delete whatever is not needed anymore": leave the scratch alone (the
+  container is reclaimed with it); `git worktree remove` of a clean, merged worktree and `git branch -d` of a merged
+  branch went through, as did `git rm` of a tracked file the owner named.
 - `node tools/notes/notes.mjs done <id>` (marking a developer note done): the session marks a note done once its
   change is pushed to `dev`, and says which ones it marked (the owner, 25 November 2026). A note that is only
   discussed, or whose fix is not pushed, stays new. Sub-agents still leave notes alone: the main conversation marks
