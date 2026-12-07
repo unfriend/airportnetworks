@@ -2,32 +2,32 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (13.5 KB)
-- 163: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (24.9 KB)
-- 385: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 425: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
-- 497: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 519: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 567: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 590: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 637: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 667: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 715: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 779: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
-- 858: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
-- 962: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 1048: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1131: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1200: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1250: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1304: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
-- 1378: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1432: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1459: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1532: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
-- 1572: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1625: A free head (v280 to v282) (3.8 KB)
-- 1662: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.1 KB)
-- 1898: From CLAUDE.md (6.4 KB)
+- 163: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (25.1 KB)
+- 386: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 426: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
+- 498: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 520: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 568: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 591: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 638: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 668: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 716: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 780: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
+- 859: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
+- 963: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 1049: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1132: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1201: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1251: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1305: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
+- 1379: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1433: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1460: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1533: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
+- 1573: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1626: A free head (v280 to v282) (3.8 KB)
+- 1663: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.1 KB)
+- 1899: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -240,10 +240,11 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   `show`, `hide`, `ramp`, `key`, `jump`, `cam`, `label`, `line`, `cue`), which the build checks (`tools/engine/timeline.mjs`)
   and pastes as `const TIMELINE = {...}` with its fingerprint; the parts `TL_KINDS tlNorm tlChapters TLX` and `tlLines
   tlCheck tlBuild tlRun tlAt tlApply` (floor 312) build it, the story's own timed code running after the data each time
-  (`tlRun(wp, cam, vals, code)`, reading the data's times with `tlAt`). A copy's arrangement may carry `timeline`, written
+  (`tlRun(wp, cam, vals, code)`, reading the data's times with `tlAt`, an event found by its values). A copy's arrangement may carry `timeline`, written
   by the studio's lane view (*Timing* on a copy's row) and built in place of the story's own on every device that plays
-  the copy; `node tools/engine/bake.mjs <key>` writes it back into `src/timeline.json`. Moved: hello (`needs` 312; its
-  panel lines named, `data-line`; its pulses and snaps kept as code). Every other story keeps its timeline as code, unchanged.
+  the copy (its label words only as the story's own or as text); `node tools/engine/bake.mjs <key>` writes it back into `src/timeline.json`. Moved: hello (`needs` 312; its
+  panel lines named, `data-line`; its pulses and snaps kept as code; its sound cues now listed the data's first, then the code's,
+  so an older hello copy's `cues` edits, kept by place, are dropped by their `was`). Every other story keeps its timeline as code, unchanged.
   Proof: hello's timed parts exactly as before, `same` 0.00% at every paused moment, `panelsame` 0; tests `node
   tools/engine/test-timeline.mjs` and `test-bake.mjs`.
 - Story-specific code (`CH`, `NARRATION_SYNC`, `NARRATION_ENDS`, `buildStory`, the panes, the collab state) stays in the

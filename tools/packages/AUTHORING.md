@@ -406,7 +406,8 @@ chapters, start values and every placed change are `src/timeline.json`, which th
 - The kinds: `show` and `hide` a set (`dur`, 1 when unsaid), `ramp` (`dur`, `from`, `to`), `key` (`v`) and `jump`
   (`from`, `to`: a step param's change) a param, `cam` (the camera, as `cam(...)`), `label` (as `label(...)`), `line` (a
   panel line comes in), `cue` (a sound effect, as `sfxCue(...)`). Times are story seconds from the story's start, not
-  from the chapter's. A value the data computes is `"$name"`, given by your code (`$A0`: the person at A); `note` says why.
+  from the chapter's. A value the data computes is `"$name"`, given by your code (`$A0`: the person at A); `note` says why
+  (words for the file's readers: a note changed leaves the copies' timings standing).
 - The panel's lines carry a name, `data-line="ring.lede"`, instead of `data-at`; the `line` event gives its time (out at
   `t + dur`, else at its chapter's end).
 - In `e3_story.js`: `//#use TL_KINDS tlNorm tlChapters TLX` and `const CH = tlChapters();` where `CH` was; after `const
@@ -414,10 +415,16 @@ chapters, start values and every placed change are `src/timeline.json`, which th
   tlCheck tlBuild tlRun tlAt tlApply` beside `buildCamera`. `"needs": 312` in `story.json`.
 - Code beside data: what is worked out rather than placed (hello's pulses along the path, the shortcuts' snaps as the
   rewiring passes each link's level) stays code, in `tlRun`'s last argument. It reads the data's times with `tlAt(lane,
-  i)` (the i-th event on a lane as built now), so it follows when the data is retimed. Make nothing timed before `tlRun`
-  (it would be lost when a copy builds its own timeline: the console says so).
-- A fault in the file (a kind it does not know, a missing or unknown field, a `$name` your code does not give) fails the
-  build with its place; an event naming a set, param or line the story lacks is left out and said in the console.
+  fields)`, the event on a lane that has those fields (`tlAt('ring_rw', { from: 0, to: '$L1' })`: a retime moves an event
+  and sets its length, never its values), so it follows when the data is retimed, even when a lane's events change places
+  or one is deleted (then `null`: make nothing of it). `tlAt(lane, i)`, the i-th in time order, only for a lane of one
+  event. Make nothing timed before `tlRun` (it would be lost when a copy builds its own timeline: the console says so).
+- A fault in the file (a kind it does not know, a missing or unknown field, a `$name` your code does not give, a panel line
+  your text has no `data-line` for, a line timed twice, a set the story does not have) fails the build with its place; a
+  `data-line` no event times is a warning of the build (it never shows). An event naming a param or a point (`at`) the
+  story lacks, and a `start` value your code does not give, are left out and said in the console when the story builds.
+- A copy's label words are anyone's who may write to the relay: a copy plays its labels' words as your own labels' or cut
+  down to text with `<b>`, `<i>` and `<br>`, and the bake refuses other markup. Your own file may hold any.
 
 Retiming it: copy the story to the relay (developer mode's *Copy to relay*, `<key>-copy`), open the studio on a page,
 and press *Timing* on the copy's row (Scene tab, Copies of stories). The lane view shows the story's events, a lane each
@@ -425,9 +432,10 @@ set, param, the camera, the labels, the panel lines and the sound, with the chap
 Alt: a copy), nudge with the arrows, Delete, or type an event's time and length; Undo and Redo; *Save* writes the timing
 into the copy, which every device that plays it plays (`#<key>&arr=<key>-copy`; *Play the copy*). When it is right,
 `node tools/engine/bake.mjs <key>` (the relay's password as `BAKE_TOKEN`) prints what moved and writes `src/timeline.json`
-(`--dry` only prints; `--check` says whether the file holds it; `--build` builds after), then commit the file, `main.js`
-and `packages/index.json`. A copy made before the story's file changed is refused (open its Timing again and save); the
-copy's other edits (places, captions) stay the copy's.
+(`--dry` only prints; `--check` says whether the file holds it, exit 0, also after the bake and the build; `--build`
+builds after; a bake again writes nothing), then commit the file, `main.js` and `packages/index.json`. A copy made before
+the story's file changed is refused unless the file holds its timing already (open its Timing again, which offers *Save*
+at once, and save); the copy's other edits (places, captions) stay the copy's, and your file's notes stay yours.
 
 **What the parts write for you** (step 11, 7 December 2026). Some lines every story wrote alike are now parts, each
 taken in place by a `//#use` line at column 0, inside a function where the block stood (`tools/engine/SPEC.md`, "Blocks

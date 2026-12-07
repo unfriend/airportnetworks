@@ -956,16 +956,22 @@ studio has none of them: no step param (the studio's items have no params), no s
 story label anchored to a set's point, no panel line, no shell sound effect (the studio's sounds are items). A value field
 (`from`, `to`, `v`, `spin`) is a number or `"$name"`: a value the story's code works out from its data at load
 (`tlRun(..., vals)`; hello's `$L1`, `$A0`, `$B0`: the first shortcuts' level, the people at A and B), so the file never
-holds a number the data computes. `note` (words, at most 200) says why. Unknown fields, a missing field, a kind not in the
-table and a `$name` the story does not give are faults (`tlNorm`, in the story and in Node alike).
+holds a number the data computes. `note` (words, at most 200) says why; it is never timing (left out of the fingerprint,
+below). Unknown fields, a missing field, a kind not in the table, a `$name` the story does not give and any event past the
+5000th are faults (`tlNorm`, in the story and in Node alike).
 
 Where it lives: `packages/<key>/src/timeline.json`, which the build reads (`tools/engine/timeline.mjs` `read`: a fault
 fails the build, each named with its place) and pastes after the sets as one line, `const TIMELINE = { v, chapters, start,
-ev, fp };` (the events as `tlNorm` puts them; `fp` the FNV-1a fingerprint of that canonical form: the order of events at
-one time kept, about and spacing left out). So no device fetches anything new (the data is in `main.js`, which every device
-already has and the index fingerprints), a story's events are checked before a device sees them, and the studio reads the
-same line out of `main.js` (`extract`). The file has one form (`format`: a chapter and an event a line, fields in their
-kind's order), which `bake.mjs` writes.
+ev, fp };` (the events as `tlNorm` puts them, their notes kept; `fp` the FNV-1a fingerprint of that canonical form: the
+order of events at one time kept, about, the events' notes and spacing left out, so a note changed leaves every copy's
+saved timing standing). So no device fetches anything new (the data is in `main.js`, which every device already has and
+the index fingerprints), a story's events are checked before a device sees them, and the studio reads the same line out of
+`main.js` (`extract`). The build also checks the data against the story's own text and sets (`storyFaults`): a `line`
+event whose `data-line="<name>"` the story's text lacks (asked while every `data-line` there is a plain word), a panel line
+two events time, and a set (a show's or hide's `on`, a camera move's, label's or cue's `set`) the story has none of fail
+the build; a `data-line` no event times is said as a warning (it never shows; a copy may take a line out). A param, a
+point and a `$name` in `start` are known only on a device: `tlCheck` and `tlRun` say them there. The file has one form
+(`format`: a chapter and an event a line, fields in their kind's order), which `bake.mjs` writes.
 
 ### The parts, and how code and data mix
 
@@ -976,16 +982,24 @@ kind's order), which `bake.mjs` writes.
 refused with *write src/timeline.json*).
 
 - `tlRun` puts the panel's `[data-line]` elements into the chapters' items (`tlLines`, in the page's order, their times
-  `Infinity` until an event gives one), checks the events against the story (`tlCheck`: a set, param or panel line the
-  story lacks leaves its event out, said with `console.error`, which a test sees) and builds them (`tlBuild`).
+  `Infinity` until an event gives one), checks the events against the story (`tlCheck`: a set, param, panel line or point
+  the story lacks leaves its event out, said with `console.error`, which a test sees; a label's or cue's `at` word is one
+  of its set's `anchors` or a point the set labels itself), says a `start` entry whose param the story lacks or whose
+  `$name` gives no number (`console.error`, and that entry is left out) and a panel line no event times (`console.warn`),
+  and builds them (`tlBuild`).
 - `tlBuild(ev)` makes everything timed afresh: every key of `TR`, the camera's waypoints, the sound cues and spans, the
   story labels, the panel lines' times; then the start values at 0, each event's call, then the story's own code (`code`),
   then sorts the tracks and builds the camera. Anything timed made before `tlRun` would be lost when a copy builds its own,
   so `tlRun` says so with `console.error`.
 - Code beside data: `code` runs after the events, each time a timeline is built, and makes what is worked out rather than
   placed (hello's chain of pulses along the path, the shortcuts' snaps as the rewiring ramp passes each link's level). It
-  follows the data through `tlAt(on, i)` (the i-th event on a lane as built now), so a retimed ramp carries the code's
-  changes with it. A story keeps any timed code it wants there; one that keeps all of it as code takes none of these parts.
+  follows the data through `tlAt(on, m)`, so a retimed ramp carries the code's changes with it. `m` an object of fields
+  finds the first event on the lane, in time order, that has them (hello: `tlAt('ring_rw', { from: 0, to: '$L1' })`, the
+  shortcuts' ramp among the lane's three): a retime never changes them (the studio's Timing moves events and sets lengths
+  only), so the code follows the right event however the lane's events are reordered or one of them deleted (then `null`,
+  and the code makes nothing of it). `m` a number is the m-th event on the lane in time order, which follows a retime only
+  while the lane's events keep their order: use it only for a lane of one event. A story keeps any timed code it wants
+  there; one that keeps all of it as code takes none of these parts.
 
 ### A copy plays its timeline (the arrangement's `timeline`)
 
@@ -995,7 +1009,10 @@ device that plays the copy: the copy's events are checked as the story's are and
 same `tlBuild`, then taken as the story's own for the rest of the arrangement (`arrTimed`: its keys, waypoints, cues and
 labels taken afresh, so a chapter length or a moved key still applies on top). A timeline whose `from` is not the story's
 `TIMELINE.fp` now (the story's data changed since) is dropped as `'timeline'`; an event it cannot build as
-`'timeline:<i>'`. No timeline, or the story's own events: the story's own (built again only if a copy's was built). Nothing
+`'timeline:<i>'`. A copy is anyone's who may write to the relay, so its label words go in only as the story's own labels'
+words or cut down to text with `<b>`, `<i>` and `<br>` (`tlNorm`'s `trust`: no other markup, no script, ever comes in
+from a copy; a story's own `src/timeline.json`, reviewed in git, may hold any). No timeline, or the story's own events: the
+story's own (built again only if a copy's was built). Nothing
 new goes into the room: the copy's name is the station's `st.<id>.arr` as before, and each device reads the copy itself,
 so `FORMAT` is unchanged. A copy is a separate place for edits (`<key>-copy` on the relay), so the story's own file stays
 as it is in git until the bake.
@@ -1010,8 +1027,10 @@ and the copy's arrangement (`HOST.arrange.read`), and opens the events in the la
 (`HOST.arrange.save`) with only its `timeline` changed, as the story's own editor writes it, so the copy's other edits and
 whoever made them are kept. No `<key>-timeline` scene: it would be a second place for one story's edits, which the copy
 already is. A timing equal to the story's own takes the field out. Only the kinds above come in: the studio's items,
-behaviours, trigger cubes and sound items never (they cannot go back into a story). `docs/agents/studio.md`, "A story's
-timing in the lane view".
+behaviours, trigger cubes and sound items never (they cannot go back into a story). The story's `main.js` is read fresh,
+past every cache (`?fresh=`, `no-store`), so the copy's `from` is the fingerprint the site serves now. A copy whose timing
+was made on an older timeline opens with the story's own events and *Save* offered at once, which takes the old timing out
+(or saves the new one). `docs/agents/studio.md`, "A story's timing in the lane view".
 
 ### The bake: `node tools/engine/bake.mjs <key>`
 
@@ -1019,29 +1038,42 @@ Reads the copy's timing (`<key>-copy` on the relay, or `--copy <name>`; the rela
 password `BAKE_TOKEN` or `NOTES_TOKEN`, sent as a header and never printed; or `--file` with a copy's `layout.json`, its
 arrangement or its timeline) and writes its events into `src/timeline.json`, keeping the file's chapters, start and about,
 in the one form. It prints the differences (each event *moved* with its old and new time and the amount, a length changed,
-*added*, *removed*; events paired by everything but their time and length) and names the copy's other edits, which stay the
-copy's. `--dry` writes nothing; `--check` exits 1 while the file does not hold the copy's timing; `--build` runs the
-story's build and the scan after writing; `--root` bakes into another checkout. Refused, with the reason and nothing
-written: a copy made on another timeline of the story (its `from` is not the fingerprint of `src/timeline.json` now: open
-its Timing again, which starts from the story's own, and save), an event that is not one (`tlNorm`'s reason), an event
-naming a set, param, panel line or `$value` the story's own timeline never names (it could be the copy's mistake, and the
-story would leave it out), a panel line shown twice, a copy of another story, a copy with no timing. The relay is only read:
-once the story is built with the timing, the copy's `from` is the old fingerprint, so the copy drops its timing and plays
-the story's own, which is now the same.
+*added*, *removed*; events paired by everything but their time, length and note) and names the copy's other edits, which
+stay the copy's. An event keeps the note of the story's own event it pairs with (a copy saved before a note changed does
+not bring the old one back). `--dry` writes nothing; `--check` exits 0 when the file holds the copy's timing (its events
+are the file's, notes aside: before the bake only for a copy equal to the story's own, and after the bake and the build,
+when the copy's `from` is the story's old fingerprint, too) and 1 while it does not; a bake of a copy whose events the file
+holds already writes nothing; `--build` runs the story's build and the scan after writing; `--root` bakes into another
+checkout. Refused, with the reason and nothing written: a copy made on another timeline of the story whose events the file
+does not hold (its `from` is not the fingerprint of `src/timeline.json` now: open its Timing again, which starts from the
+story's own, and save), an event that is not one (`tlNorm`'s reason), an event naming a set, param, panel line or
+`$value` the story's own timeline never names, or showing or hiding a set the story's own never shows or hides (it could be
+the copy's mistake, and the story would leave it out), a label whose words bring markup the story's own labels do not have
+(the copy plays them cut down to text), a panel line shown twice, a copy of another story, a copy with no timing; a
+`--relay` address with a user or password in it (the password goes in `BAKE_TOKEN`; the relay is printed without one).
+Exit codes: 0 done (written, nothing to write, a dry run, `--check` held); 1 refused, `--check` not held, or the build
+after it failed; 2 a wrong call, no `src/timeline.json`, a faulty file, or the relay not reached or answering with an error.
+The relay is only read: once the story is built with the timing, the copy's `from` is the old fingerprint, so the copy
+drops its timing and plays the story's own, which is now the same.
 
 ### The proof (7 December 2026)
 
 Against `dev` at bcaff26, in a scratch copy with VERSION 312 stamped by `release.mjs`:
 
-- hello on the data: `TR`, the waypoints and turns, the sound cues (as a set: the data's come first now, then the code's),
+- hello on the data: `TR`, the waypoints and turns, the sound cues (as a set: the data's come first now, then the code's,
+  so an older hello copy's `cues` edits, kept by their place in the list, find another cue there and are dropped by their
+  `was`; no copy with cue edits is known),
   the story labels, the panel lines' times, `CH`, `T_END`, `storyState` and `storyCam` at six times: the same as before;
   `same --keys hello`: 0.00% at every paused moment on desk and phone (explore mode differs by itself, base against base
   1.91% and 0.33%); `panelsame --keys hello`: 0 differ (43 moments, 39 clicks).
-- `node tools/engine/test-timeline.mjs` (46 checks): reading and writing the data, the fingerprint, the build's line, and
-  the bake's differences, `--dry`, `--check`, its three file forms, the relay (an in-process one) and its refusals.
-- `node tools/engine/test-bake.mjs --app <a copy with release 312>` (33 checks, Playwright, a relay of its own): a hello copy
+- `node tools/engine/test-timeline.mjs` (63 checks): reading and writing the data, a copy's label words cut down, the
+  5000-event cap, the build's checks against the story's text and sets, the fingerprint (notes left out), the build's line,
+  and the bake's differences, `--dry`, `--check` before and after the bake, the notes kept, its three file forms, the relay
+  (an in-process one; an address with a user or password refused) and its refusals.
+- `node tools/engine/test-bake.mjs --app <a copy with release 312>` (40 checks, Playwright, a relay of its own): a hello copy
   retimed through the lane view's own paths (drags, an Alt copy, the arrow keys, the length field, Delete) by known
   amounts, saved, played (`#hello&arr=hello-copy`, nothing dropped, its timed parts differ from the story's own), baked
   from the relay into a made-up app and built there; the baked story plays exactly as the copy did (every key, waypoint,
-  turn, cue, span, label, panel line, chapter, the end, state and camera at seven times), and the copy on the baked story
-  drops its timing and plays the same.
+  turn, cue, span, label, panel line, chapter, the end, state and camera at seven times), `--check` then holds, and the
+  copy on the baked story drops its timing and plays the same; a copy on an older timeline opens with *Save* offered; a
+  copy's `<img onerror>` label plays as text, and the snaps follow the shortcuts' ramp moved past the lane's others.
