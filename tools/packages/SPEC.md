@@ -264,14 +264,20 @@ every story gets a better part with no change on its side):
   (after the head's pose each frame), `xrPointed(frame, ref)` (after the rays have pointed), `xrMinD()` (how close the
   headset may zoom), `xrStars(on)` (the stars in the headset; `xrStars~2`: none, a sky or room of the story's own;
   `xrStars~3`: faint in VR, none in AR or on the page, the tutorial; `xrStars~4`: no stars at all, robots). e6_panels: `drawScenesPane`,
-  `drawExplorePane`, `drawFootX` (the footer's buttons in explore mode), `numRow`, `xrHint`.
+  `drawExplorePane`, `drawFootX` (the footer's buttons in explore mode), `numRow`, `xrHint`; since step 13 (v309)
+  `sigMainX()` (explore mode's part of the main panel's signature; the part: the tab, the scene, the controls and each
+  field of `XDEF`) and `drawTabPane(ctx, P, x, y, W, bottom)` (explore mode's pane for `X.tab`; the part: `drawPane`,
+  from `PANES`; soil's own draws its Scenes tab with `drawScenesPane` and the rest with `drawPane`).
 - It states a value the parts read: `XR_NEAREST` (a number, the view's distance: `xrMinD` gives it, the sticks and Zoom
   stop there, `xrPlace` places explore mode no nearer), `XR_FARTHEST` (a number: the sticks and Zoom stop there; else
   40), `XR_DRAG_LAT` (a flag: a globe, turned east-west over max(0.3, cos(latitude))); since S2 (v283) `XR_PICK_SET` (a
   set key: where `xrTip` hangs the tip, `xrBallHit` places a pick and `xrTip~3` and `xrSceneHit~2` look one up; else
   `X.scene`), `XR_MIN_SET` (a set key: whose views `xrMinD` takes the closest of; else `X.scene`'s), `XR_MIN_SKIP` (a view
   name `xrMinD` leaves out) and the function `xrMinNear()` (the story's own nearest distance now, 0 for none: `xrMinD`
-  gives it first, then `XR_NEAREST`, then the closest view). Later slices add names.
+  gives it first, then `XR_NEAREST`, then the closest view). Since step 13 (v309) `COLLAB_V` (a number, the shared
+  state's `v`: `collabState` sends it and `collabApply` takes only a state of the same; unstated, no `v`, as soil) and the
+  function `sigMainXS()` (an array of terms `sigMainX` adds after XDEF's fields: what the panes show beyond them, soil's
+  `XR.on`). Later slices add names.
 - It takes a variant that needs names of its own (hooks.mjs `VARIANT_NEEDS`; `--check` fails a story that takes one and
   does not declare them): `xrTip~3` and `xrSceneHit~2`, for a story that picks by index (lbi, nmd), need `pickRay(o, d)`
   returning an index (-1 for none), `xrPickAt(i)` (where pick i is in its set's frame) and `xrTipText(i)` (the tip's
@@ -300,7 +306,7 @@ every story gets a better part with no change on its side):
   the Stories cards; else a line and the hint under the story); `XR_TABS` (optional `px`, `inset`, `gap`, `foot`,
   `name(n)` for the tab strip: 24, 10, 88, 34 and the name in `TABS`); `storyElDrawn(P, el, b)` after each element of
   the story pane and `drawStoryEnd(ctx, P, x, y, W)` under its last. The tab is still picked by the story's own `pickTab`
-  and its pane drawn by its own `drawTabPane`.
+  and its pane drawn by its own `drawTabPane` (since step 13 also a hook, above).
 - It states how its scene is placed (since S6, v287; read by the shared `xrPlace` every frame in a headset):
   `xrSize(d)` (the scene's scale for the view's distance, before `XR.size`; else `XR.baseR` x clamp((3.6 / d)^0.85,
   0.12, 10); cdk5 its map's law), `xrHitR(d)` (the ray's ball in scene units; else 1.15 d / 3.6; cdk5 the map's reach)

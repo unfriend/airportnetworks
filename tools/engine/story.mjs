@@ -408,8 +408,16 @@ export function stateShape(files, sets) {
     else kinds.forEach((k, i) => { if (!KINDS.test(k)) bad.push(`XDEF's ${names[i]}: the kind '${k}' is none of 'int', 'num', 'str', 'bool' (each with '|null' where null is allowed)`); });
     names.forEach((n, i) => fields.push([n, kinds && kinds[i] !== undefined ? kinds[i] : null]));
   });
-  if (!entries.length) bad.push('XDEF names no field: describe each shared field of X there, or take its parts out');
+  // (an XDEF written empty, {}, is a state of the tab, the scene and the controls alone, as the template's; one with
+  // something in it the check cannot read as fields, a spread or a computed key, is refused)
+  if (!entries.length && T.length > 2) bad.push('XDEF names no field the check can read: write each shared field of X as name: { first, kind, ... } (no spread, no computed key)');
   const vm = /^const COLLAB_V = (\d+)\s*;/m.exec(text), S = declTokens(text, 'SCENES'), C = setControls(sets);
+  // (what the story hides of a set's controls, HIDE_CTL { set: [key ...] }, and adds of its own, OWN_CTL { set: [{ key }] },
+  // as the state's ctl does (allCtl); a NUM control a story's isNum takes out stays in the record: no function is read)
+  const entriesOf = D => { const E = D ? keysAt(D, 1) : []; return E.map((e, j) => ({ key: e.key, T: D.slice(e.at, j + 1 < E.length ? E[j + 1].i : D.length) })); };
+  const hide = {}, own = {};
+  for (const e of entriesOf(declTokens(text, 'HIDE_CTL'))) hide[e.key] = e.T.filter(x => x.s !== undefined).map(x => x.s);
+  for (const e of entriesOf(declTokens(text, 'OWN_CTL'))) own[e.key] = e.T.flatMap((x, k) => (((x.t === 'id' && x.v === 'key') || x.s === 'key') && isP(e.T[k + 1], ':') && e.T[k + 2] && e.T[k + 2].s !== undefined ? [e.T[k + 2].s] : []));
   let scenes = null;
   if (S) {
     scenes = [];
@@ -421,7 +429,7 @@ export function stateShape(files, sets) {
     }
   }
   const ctl = {};
-  for (const s of scenes || Object.keys(C)) ctl[s] = C[s] || [];
+  for (const s of scenes || [...new Set([...Object.keys(C), ...Object.keys(own)])]) ctl[s] = (C[s] || []).filter(k => !(hide[s] || []).includes(k)).concat(own[s] || []);
   return { shape: { v: vm ? +vm[1] : null, fields, ctl }, bad };
 }
 // what changed between two shapes, in words
@@ -510,7 +518,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
     for (const e of files) if (!e.isDefault && DEFAULTABLE.includes(e.area) && fs.existsSync(path.join(DEFAULTS, e.area + '.js'))
       && resolve(fs.readFileSync(path.join(DEFAULTS, e.area + '.js'), 'utf8'), e.area).text === e.text) console.log(`note: ${e.file} reads as tools/engine/defaults/${e.area}.js does: it may go (a story with no ${e.area}.js takes the default)`);
     if (sc && sc.stale) console.log(`packages/${key}/src/${SHAPE_FILE} is ${sc.rec ? 'out of date' : 'missing'}: run node packages/${key}/src/build.mjs (it records the shared state's shape with v ${sc.shape.v})`);
-    else if (sc) console.log(`packages/${key}: the shared state's shape is the one src/${SHAPE_FILE} records with v ${sc.shape.v} (${sc.shape.fields.map(f => f[0]).join(' ')}; ${Object.entries(sc.shape.ctl).map(([k, c]) => `${k} ${c.join(' ') || '-'}`).join(', ')})`);
+    else if (sc) console.log(`packages/${key}: the shared state's shape is the one src/${SHAPE_FILE} records with v ${sc.shape.v} (${sc.shape.fields.map(f => f[0]).join(' ') || 'no fields'}; ${Object.entries(sc.shape.ctl).map(([k, c]) => `${k} ${c.join(' ') || '-'}`).join(', ')})`);
     process.exit(same && !bad.length && !(sc && sc.stale) ? 0 : 1);
   }
   if (sc && sc.stale) { fs.writeFileSync(sc.file, shapeText(sc.shape)); console.log(`wrote packages/${key}/src/${SHAPE_FILE} (the shared state's shape, v ${sc.shape.v})`); }

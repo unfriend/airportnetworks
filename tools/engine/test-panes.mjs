@@ -7,7 +7,8 @@
 //   row and one with its own id, on, swatch, act and attrs, chips in two lines, stats, a title in a colour, a NUM slider,
 //   notes only on one side, a row hidden by when(), a custom row, a head alone, words given by a function, a tab whose rows
 //   are a function); paneClick on each button written (its act, the ctl and scene fallbacks, a click it does not take);
-//   paneInput;
+//   paneInput; a chip's id as its data-act and data-v, a chip's words for each side and its own html, a ctl row's own
+//   opts, live, a custom row's acts;
 // - PANES in the headset: drawPane's calls and clickable regions the same as a twin written by hand with the same drawing
 //   parts (as hello's drawNetworkPane was), at two heights of the panel (the note's room and the flow's bottom); each
 //   region pressed does its act; drawTabPane draws X.tab's pane;
@@ -185,6 +186,44 @@ const regs = P => P.regions.map(r => [r.id, r.x, r.y, r.w, r.h, r.fn ? 'fn' : r.
   ok(true, 'a tab with no element on the page: left alone (no throw)');
 }
 
+// ---- a chip's id as its attributes, a chip's words for each side and its own html, a ctl row's own opts, live, a custom
+// row's acts (soil's module buttons, its colours, its network numbers and its None buttons)
+{
+  const REST3 = `const X = { tab: 'x', scene: 'ring', ctl: { ring: { rw: '0.1' } }, ...xFirst() };
+const NUM = {}, sOf = (o, v) => v, vOf = (o, s) => s;
+function setNum() {}
+const PANES = { x: [
+  { chips: [{ id: 'mod:3', label: { page: 'Module three', xr: 'M3' }, act: () => CALLS.push('mod 3') }, { id: 'mod:prev', label: 'Prev', act: () => CALLS.push('mod prev') }, { id: 'z', label: 'Z', html: '<b>Z</b>', act: () => CALLS.push('z') }] },
+  { ctl: ['ring', 'view'], opts: [['low', 'Low first']] },
+  { stats: () => [['Links', String(X.a)]], live: 'nums' },
+  { html: () => '<button type="button" data-act="none" data-v="k">None</button>', acts: { 'data-act="none" data-v="k"': () => CALLS.push('none k') }, draw: () => 0 },
+] };`;
+  const S = story(XDEF, REST3), off = ' aria-pressed="false"';
+  S.PAGE['#pane-x'] = { innerHTML: '' };
+  S.renderPanes();
+  eq(S.PAGE['#pane-x'].innerHTML, [
+    `<div class="chips"><button type="button" data-act="mod" data-v="3"${off}>Module three</button><button type="button" data-act="mod" data-v="prev"${off}>Prev</button><button type="button" data-act="z"${off}><b>Z</b></button></div>`,
+    `<div class="chips"><button type="button" data-act="ctl" data-scene="ring" data-ctl="view" data-v="low"${off}>Low first</button></div>`,
+    '<div data-live="nums"><dl class="stats"><dt>Links</dt><dd>3</dd></dl></div>',
+    '<button type="button" data-act="none" data-v="k">None</button>',
+  ].join('\n    '), 'a chip\'s id \'mod:3\' written as data-act="mod" data-v="3" (\'z\': data-act="z"), its page words, its own html; a ctl row\'s own opts; live wrapping its row');
+  const press = attrs => {
+    const d = {}; attrs.replace(/data-([a-z]+)="([^"]*)"/g, (_, k, v) => { d[k] = v; });
+    const pane = { id: 'pane-x' }, b = { dataset: d, closest: q => (q === '[data-act]' ? b : q === '.pane' ? pane : null) };
+    S.CALLS.length = 0;
+    return (S.paneClick({ target: b }) ? '+' : '-') + S.CALLS.join('; ');
+  };
+  eq(['data-act="mod" data-v="3"', 'data-act="mod" data-v="prev"', 'data-act="z"', 'data-act="ctl" data-scene="ring" data-ctl="view" data-v="low"', 'data-act="none" data-v="k"', 'data-act="mod" data-v="4"'].map(press).join(' | '),
+    '+mod 3 | +mod prev | +z | +setCtl ring view low | +none k | -', 'each clicked: its act by data-act and data-v (a custom row\'s through its acts); a module button the pane did not write, not taken');
+  const a = recCtx(), PA = { regions: [] };
+  S.drawPane('x', a, PA, 40, 100, 600, 1400);
+  eq(PA.regions.map(r => r.id).join(' '), 'mod:3 mod:prev z ctl:view:low', 'in the headset: a region a chip, by its id (a custom row\'s draw putting none here)');
+  ok(a.log.some(l => l.startsWith('fillText(M3,')) && !a.log.some(l => l.includes('Module three')) && !a.log.some(l => l.includes('data-live')), 'a chip\'s headset words drawn, not its page words; live leaves the headset alone');
+  S.CALLS.length = 0;
+  for (const r of PA.regions) r.fn();
+  eq(S.CALLS.join('; '), 'mod 3; mod prev; z; setCtl ring view low', 'each region pressed: the same act as its button on the page');
+}
+
 // ---- PANES in the headset: drawPane against the twin by hand
 for (const bottom of [1400, 760, 560]) {
   const S = story(XDEF, REST, TWIN);
@@ -284,11 +323,15 @@ for (const bottom of [1400, 760, 560]) {
   eq(JSON.stringify(S), '{"shape":{"v":3,"fields":[["a","int|null"],["b","int|null"],["mode","str"],["p","num"],["q","str|null"]],"ctl":{"ring":["rw","view"],"bare":[]}},"bad":[]}', 'stateShape: XDEF\'s fields and kinds in order (a kind a field; a kind inside a setter not read), COLLAB_V, SCENES\' scenes\' controls');
   S = stateShape(F(x + 'const SCENES = setNames(SETS).map(k => [k, k]);\n'), sets);
   eq(JSON.stringify(S.shape), '{"v":null,"fields":[["a","int|null"],["b","int|null"],["mode","str"],["p","num"],["q","str|null"]],"ctl":{"ring":["rw","view"],"blob":["c"]}}', 'no COLLAB_V: v null; SCENES not written out: every set with controls');
+  S = stateShape(F(x + 'const SCENES = [[\'ring\', \'Ring\'], [\'blob\', \'Blob\'], [\'bare\', \'Bare\']];\nconst HIDE_CTL = { ring: [\'view\'], blob: [\'c\'] };\nconst OWN_CTL = { bare: [{ key: \'liver\', label: \'Liver\', options: [[\'out\', \'Out\']] }], ring: [{ key: "extra", options: [] }] };\n'), sets);
+  eq(JSON.stringify(S.shape.ctl), '{"ring":["rw","extra"],"blob":[],"bare":["liver"]}', 'HIDE_CTL\'s keys out of a set\'s controls, OWN_CTL\'s added after them (as allCtl)');
   ok(stateShape(F('const X = {};\n'), sets) === null, 'a story with no XDEF: not checked (null)');
   S = stateShape(F(`const XDEF = { a: { first: 1 }, b: { first: 1, kind: 'integer' }, 'c d': { first: [1, 2], kind: ['int'] }, e: { first: 1, kind: K.kind } };\n`), sets);
   eq(S.bad.length, 4, 'stateShape refuses a field with no kind, a kind that is none, a list of the wrong length and a kind not written out', S.bad.join(' / '));
   ok(/'integer' is none of/.test(S.bad.join(' ')), 'its message names the kind', S.bad.join(' / '));
-  ok(stateShape(F('const XDEF = {};\n'), sets).bad.length === 1, 'an XDEF that names no field: refused');
+  S = stateShape(F('const XDEF = {};\nconst SCENES = [[\'ring\', \'Ring\']];\n'), sets);
+  eq(JSON.stringify(S), '{"shape":{"v":null,"fields":[],"ctl":{"ring":["rw","view"]}},"bad":[]}', 'an XDEF written empty (the template\'s): no fields, the controls still checked');
+  ok(stateShape(F('const XDEF = { ...MORE };\n'), sets).bad.length === 1 && stateShape(F('const XDEF = { [k]: { first: 1, kind: \'int\' } };\n'), sets).bad.length === 1, 'an XDEF with a spread or a computed key (no field the check can read): refused');
   // (needDecl: a part that reads XDEF or PANES, in a story that declares neither)
   ok(needDecl('//#use renderPane paneClick\nconst X = {};\n').length === 1 && /declares no PANES/.test(needDecl('//#use renderPane\n')[0]), 'needDecl: renderPane without PANES refused');
   ok(needDecl('//#use collabState sigMainX\n//#use drawPane\n').length === 2, 'needDecl: XDEF and PANES each named once', needDecl('//#use collabState sigMainX\n//#use drawPane\n').join(' / '));

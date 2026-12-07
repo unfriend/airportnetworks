@@ -1009,7 +1009,8 @@ function sigMainX() {
 // textBlock(26, 34, ink or col, 700, 1) + 4; chips and ctl (a head first where the row has one) flow({ px 22, h 50 }) + 14,
 // lines flowed on as one; stats stats(rows, kw) + 10; num numRow() (88); note, last: textBlock(21, 29, faint, 400, as many
 // lines as fit, at most 4) where room (60) is left under it; a custom row's draw(ctx, P, x, y, W, bottom), its height. A
-// row hidden by when(), or only: 'page', is not drawn. A colour (col) is a CSS colour or a key of VC. Drawn on a redraw
+// row hidden by when(), or only: 'page', is not drawn. A colour (col) is a CSS colour or a key of VC. live and acts are the
+// page's (a custom row's draw puts its own regions; a chip's act is its flow item's fn). Drawn on a redraw
 function drawPane(tab, ctx, P, x, y, W, bottom) {
   for (const r of paneRows(tab)) {
     if (r.only === 'page' || (r.when && !r.when())) continue;
@@ -1017,7 +1018,7 @@ function drawPane(tab, ctx, P, x, y, W, bottom) {
     if (r.ctl || r.chips) {
       if (r.head !== undefined) y += head(ctx, x, y, w(r.head));
       const items = [];
-      for (const line of paneItems(r)) for (const it of line) items.push({ id: it.id, label: it.label, on: it.on, col: it.col, ink: it.ink, icon: it.icon, fn: it.act });
+      for (const line of paneItems(r)) for (const it of line) items.push({ id: it.id, label: paneWords(it.label, 'xr'), on: it.on, col: it.col, ink: it.ink, icon: it.icon, fn: it.act });
       y += flow(ctx, P, items, x, y, W, bottom, { px: r.px || 22, h: r.h || 50 }) + g(14);
     } else if (r.stats) y += stats(ctx, x, y, W, typeof r.stats === 'function' ? r.stats() : r.stats, r.kw) + g(10);
     else if (r.num) y += numRow(ctx, P, r.num, x, y, W) + g(0);

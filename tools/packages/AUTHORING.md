@@ -74,8 +74,11 @@ Every built story is in this form. Use it.
 release in `sw.js`'s `VERSION` when you build (`networks-v299`: `"needs": 299`). The build refuses anything below 276
 (`FIRST_SHELL` in `tools/engine/story.mjs`), below 289 if your code calls `textW(` (`NEEDS_FLOOR`), and below 308 if
 your `main.js` names one of step 11's parts (`PART_FLOOR`: `@chapters`, `cam`, `@init`, `initGo`, `storyReturn`,
-`smin`, `smax`, `perp`; the check reads `main.js`, where a group is already the plain `//#use` lines of its parts; the
-template takes the block parts, so a story made from it needs 308). Other parts are not checked: a story that takes a
+`smin`, `smax`, `perp`; the check reads `main.js`, where a group is already the plain `//#use` lines of its parts), and
+below 309 if it names one of step 13's (the panes and the state described once: `XKEYS`, `xFirst`, `xOk`, `xApply`,
+`collabState`, `collabApply`, `PANE_ACT`, `paneWords`, `paneRows`, `paneItems`, `paneCtl`, `paneKey`, `renderPane`,
+`renderPanes`, `paneClick`, `paneInput`, `sigMainX`, `drawPane`, `drawTabPane`; the template takes both kinds, so a story
+made from it needs 309). Other parts are not checked: a story that takes a
 part newer than its `needs` would break on an older app. A set of yours that takes `smin`, `smax` or `perp` (a `//#use`
 line in your `engine/e1_head.js`, before `//@@SETS@@`) is drawn by `tools/engine/shot.mjs`, not by a `harness.html` of
 your own that loads set files with the kit alone.
@@ -362,24 +365,73 @@ After the story, explore mode lets people try the sets themselves. hello's `engi
 ```js
 const SCENES = [['ring', 'Ring', 'Sixty people, each knowing their four nearest; ...']];
 const TABS = [['network', 'Network']];
-const X = { tab: 'network', scene: 'ring', ctl: { ring: { rw: '0.05' } }, t0: 0, turn: 'on', a: A0, b: B0, pickT: 0 };
+const XDEF = {
+  'a b': { first: [A0, B0], kind: 'int|null', ok: isPerson, set: (a, b) => setPair(a, b, false) },
+};
+//#use XKEYS xFirst
+const X = { tab: 'network', scene: 'ring', ctl: { ring: { rw: '0.05' } }, t0: 0, turn: 'on', ...xFirst(), pickT: 0 };
 const STEP = new Set(['path_from', 'path_to']);
 ```
 
 - `SCENES`: a set people can open, with its name and one sentence.
 - `TABS`: the panel's tabs. Each tab has a pane.
-- `X`: everything explore mode shows: the tab, the scene, each scene's control values (`X.ctl`), and your own fields
-  (hello: the two people `a` and `b`).
+- `XDEF`: your own fields that a room shares (hello: the two people `a` and `b`, set together), each once: its first
+  value, its kind, its check and its setter (below, "Your own fields in `X`").
+- `X`: everything explore mode shows: the tab, the scene, each scene's control values (`X.ctl`), your own fields
+  (`...xFirst()`: XDEF's first values) and what stays on this device (`t0`, `turn`, `pickT`).
 - `exploreTargets()` turns `X` into param targets: the set's `explore(c)`, plus your own (hello draws the chain from A
   to B).
 - `CAM_ALIAS` names a control option's camera where it is not the view of the same name.
 
-**Every pane twice.** Each tab is drawn as HTML on the page (`render<Tab>()` writes `#pane-<tab>`) and on a canvas for
-the headset's panel (`drawTabPane(ctx, P, x, y, W, bottom)` in `engine/e6_panels.js`, which calls your
-`draw<Tab>Pane`). Keep the two in step: what one shows, the other shows. hello's `renderNetwork()` and
-`drawNetworkPane()` show the same chips, the same rows of numbers (`statRows()`, shared by both) and the same note.
-Section 10 shows how to look at both without a headset. The canvas's helpers (all in `tools/engine/e6_panels.js`; the
-template's `//#use` lines already take them; each `id` names one thing on the panel, for pointing):
+**Each pane described once.** Each tab is drawn as HTML on the page (`#pane-<tab>`) and on a canvas for the headset's
+panel. You describe it once, in `PANES` (`engine/e4_explore.js`), and the parts draw both: `renderPanes()` (in your
+`renderAll()`) writes the page's, `drawTabPane` (`//#use drawTabPane drawPane` in `engine/e6_panels.js`) the headset's,
+and `paneClick` (`$('#explore').addEventListener('click', paneClick)` in `buildExplore()`) makes the page's buttons do
+what the rows say; the headset's do the same. hello's:
+
+```js
+const PANES = {
+  network: [
+    { sub: { page: 'Rewire some of the friendships at random, and pick two people on the ring ...',
+      xr: 'Rewire some of the friendships at random, and point at two people on the ring ...' } },
+    { head: 'Rewired links', ctl: ['ring', 'rw'], px: 24, h: 56 },
+    { head: { page: 'Two people (click them on the ring)', xr: 'Two people (press on them)' } },
+    { chips: () => [[{ id: 'who:a', label: 'A: ' + who(X.a), col: CYAN }, { id: 'who:b', label: 'B: ' + who(X.b), col: AMBER }],
+      [{ id: 'across', label: 'Across the ring', on: X.a === A0 && X.b === B0, act: () => setPair(A0, B0) }, { id: 'clear', label: 'Clear', act: () => setPair(null, null) }]], gap: 16 },
+    { stats: statRows },
+    { head: 'View', ctl: ['ring', 'view'] },
+    { note: NOTE, room: 40, lines: 2 },
+  ],
+};
+//#use PANE_ACT paneWords paneRows paneItems paneCtl paneKey renderPane renderPanes paneClick
+```
+
+A tab's rows are a list, or a function giving one (soil's: its words computed once a pane). The kinds, each drawn on
+both sides:
+
+- `sub`: a sentence under the tab (`p.sub`); `head`: a small grey heading (`p.grp-h`), on its own or above a `chips` or
+  `ctl` row; `title`: a heading in a colour (`h3`, `col`); `note`: the small print at the end, in the headset only where
+  there is room (`room`, `lines`).
+- `chips`: buttons, `{ id, label, on, col, act }` (or lines of them, `[[...], [...]]`); without an `act` a chip is a
+  label. On the page an `id` `'mod:3'` becomes `data-act="mod" data-v="3"`, an `id` without a colon `data-act="<id>"`;
+  an item's `attrs` writes its own. `ctl: [scene, key]`: a set's control as chips, wired to `sceneCtl` (a row may give
+  its own `opts`, `id`, `on`, `sw` for a swatch, `act` and `attrs`, each a function of the option's value).
+- `stats`: rows of `[name, value, more]` (a list or a function), `dl.stats` on the page; `num: key`: a slider (below).
+- A custom row, your escape for anything the kinds do not draw: `{ html: () => '...', draw: (ctx, P, x, y, W, bottom) =>
+  height, acts: { '<the attributes of a button html writes>': act } }`.
+
+Any row may say `only: 'page'` or `only: 'xr'`, `when: () => ...` (shown only while true), and the headset's sizes where
+they are not the defaults (`px`, `h`, `lh`, `lines`, `gap`). Its words (`sub`, `head`, `title`, `note`, a chip's `label`)
+may be a string, a function giving one, or `{ page, xr }`: the page says *click*, the headset *press*. `live: '<name>'`
+wraps a row's HTML in `<div data-live="<name>">` for your own code to write again in place (soil's numbers while its
+slider moves). Every kind, its HTML and its headset numbers: `tools/engine/SPEC.md`, "Panes and state described once".
+Section 10 shows how to look at both panes without a headset.
+
+A pane you would rather draw by hand stays possible: write your own `render<Tab>()` and, in `engine/e6_panels.js`, your
+own `drawTabPane(ctx, P, x, y, W, bottom)` that calls `drawPane(X.tab, ...)` for the tabs `PANES` describes and your
+`draw<Tab>Pane` for the others (soil's Scenes tab is the shared `drawScenesPane`). Then keep the two in step. The
+canvas's helpers (all in `tools/engine/e6_panels.js`; each `id` names one thing on the panel, for pointing), for such a
+pane or a custom row's `draw`:
 
 - `textBlock(ctx, text, x, y, W, px, lineHeight, colour, weight, maxLines)`: wrapped text; gives back its height.
 - `head(ctx, x, y, text)`: a small grey heading; gives back 34.
@@ -390,64 +442,74 @@ template's `//#use` lines already take them; each `id` names one thing on the pa
 - `vSlider(ctx, P, id, x, y, w, value, lo, hi, colour, set)`: a slider 48 px high; dragging it calls `set(v)` with
   `v` not rounded.
 
-**Your own fields in `X`.** A set's `controls` come with everything wired: both panes, the room, the address and
-entering explore mode. A field of your own (hello's `a` and `b`; a count, an age) goes through each place by hand:
+The parts a row kind needs are `//#use` lines of yours, and the build does not check them (a missing one throws when the
+row is first drawn): every kind `esc`, `chip`, `head~2`, `flow`, `textBlock`; `stats` rows `statsHtml`, `stats`
+(`stats~2` with `kw`); a coloured `title` `inkCol`; `num` rows `numOf`, `numRow` and your `NUM`, `sOf`, `vOf`,
+`setNum`; `ctl` rows `ctlOf`, `ctlValue`, `sceneCtl`. The template takes those its rows use.
 
-1. `X` (`e4_explore.js`): its first value.
+**Your own fields in `X`.** A set's `controls` come with everything wired: both panes, the room, the address and
+entering explore mode. A field of your own (hello's `a` and `b`; a count, an age) is described once and then goes
+through a few places of yours:
+
+1. `XDEF` (`e4_explore.js`, before `//#use XKEYS xFirst` and `X`): `name: { first, kind, in, ok, set }`. `first` is its
+   value at the start (`X` takes it through `...xFirst()`); `kind` `'int'`, `'num'`, `'str'` or `'bool'`, with
+   `'|null'` where null is allowed; `in` the values allowed or `ok(x)` a test; `set` the setter a room's value goes
+   through (unstated: the value is put into `X`). An entry `'a b'` names fields set together (`first` an array,
+   `set(a, b)`). From it come the room's state (`collabState`, `collabApply`, section 6) and the headset panel's
+   signature (`sigMainX`, below): nothing to write there.
 2. `exploreTargets()`: the params it asks for, after the set's `explore(c)` (`tg.ring_n = X.n`).
 3. A setter that checks the value, changes `X` and redraws the panes (`renderAll()`; a slider's readout changes in
    place instead, below). Nothing else: section 6 says why it need not send anything.
-4. Both panes: the HTML in `render<Tab>()`, the canvas in `draw<Tab>Pane()`.
-5. `sigMainX()` (`e6_panels.js`): the field, so the headset's panel is drawn again when it changes.
-6. `collabState()` and `collabApply()` (section 6).
-7. `APP.enterExplore()` (`e7_app.js`): the value nearest to what the story showed. `S` there holds the story's params
+4. A row in `PANES` that shows it (both panes).
+5. `APP.enterExplore()` (`e7_app.js`): the value nearest to what the story showed. `S` there holds the story's params
    at that moment (`X.n = Math.round(clamp(S.ring_n, N0, N1))`).
-8. If a link or a picture should open there: `initEnd()` reads it from the address (micro: `&age=70`). Its start is
+6. If a link or a picture should open there: `initEnd()` reads it from the address (micro: `&age=70`). Its start is
    shared (`//#use @init`: the theme, the buttons, the space bar, playing or paused, and `hp`, the address, with `&t`
    read) and so is its end (`//#use initGo`: the frame loop); you write only the lines between, from
    `if (hp.has('explore'))`.
 
-**A number control: a slider.** micro's age slider is the one to copy (`packages/micro/src/engine/e4_explore.js`:
-`setAge`, `syncAge` and the `input` listener in `buildExplore`; its `e6_panels.js`: `drawAge`). For a count `X.n`
-from 8 to 400 that sets the param `ring_n`:
+A field that stays on this device (a timer, a hover, `pickT`) goes into `X` by hand, never into `XDEF`.
+
+**A number control: a slider.** A `num` row draws one from your `NUM` (soil's threshold is the one to copy:
+`packages/soil/src/engine/e4_explore.js`). For a count `X.n` from 8 to 400 that sets the param `ring_n`:
 
 ```js
-// e4_explore.js: the field (step 1 above: the template's X, with n) and its setter (step 3)
+// e4_explore.js: the field (step 1 above), the slider's description, and the setter (step 3)
 const N0 = 8, N1 = 400;
-const X = { tab: 'scenes', scene: SET_ORDER[0], ctl: {}, t0: 0, turn: 'on', n: 200 };
+const XDEF = { n: { first: 200, kind: 'int', ok: n => n >= N0 && n <= N1, set: n => setN(n) } };
+//#use XKEYS xFirst
+const X = { tab: 'scenes', scene: SET_ORDER[0], ctl: {}, t0: 0, turn: 'on', ...xFirst() };
+const NUM = { n: { label: 'Balls', min: N0, max: N1, step: 1, col: '#46d9ff', text: v => String(v) } };
+const sOf = (o, v) => v, vOf = (o, s) => s;   // the slider's place from the value and back (micro's age: a log ruler)
+const setNum = (key, v, ui) => setN(v, ui);
+//#use numOf
 function setN(v, ui = false) {
   const n0 = X.n;
   X.n = Math.round(clamp(+v, N0, N1));
   if (X.n === n0) return;
   if (ui && Math.floor(n0 / 50) !== Math.floor(X.n / 50)) sfxAct('step', X.scene, null);   // by hand: a tick each 50
-  syncN();
+  syncNums();
 }
 // the readout and the slider changed in place: a whole redraw would cut a drag short
-function syncN() {
-  document.querySelectorAll('[data-nv]').forEach(el => { el.textContent = X.n; });
-  document.querySelectorAll('input[data-n]').forEach(el => { if (document.activeElement !== el) el.value = X.n; });
+function syncNums() {
+  for (const k in NUM) {
+    document.querySelectorAll(`[data-numv="${k}"]`).forEach(el => { el.textContent = NUM[k].text(numOf(k)); });
+    document.querySelectorAll(`input[data-num="${k}"]`).forEach(el => { if (document.activeElement !== el) el.value = sOf(NUM[k], numOf(k)); });
+  }
 }
-// in render<Tab>(), the HTML:
-//   <p class="grp-h">Balls <b data-nv style="margin-left:auto;color:var(--ink)">${X.n}</b></p>
-//   <input type="range" data-n min="${N0}" max="${N1}" step="1" value="${X.n}" aria-label="Number of balls">
-// in buildExplore(), once:
-$('#explore').addEventListener('input', ev => { if (ev.target.dataset.n !== undefined) setN(+ev.target.value, true); });
-
-// e6_panels.js, in draw<Tab>Pane(): the twin, with its readout
-ctx.font = vfont(23); ctx.fillStyle = VC.muted; ctx.textBaseline = 'middle'; ctx.fillText('Balls', x, y + 25);
-ctx.font = vfont(26, 700); ctx.fillStyle = VC.ink; ctx.textAlign = 'right'; ctx.fillText(String(X.n), x + W, y + 25);
-ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-vSlider(ctx, P, 'n', x + 90, y, W - 180, X.n, N0, N1, VC.cyan, v => setN(v, true));
-y += 60;   // (what follows goes below it)
+// in the tab's rows in PANES:   { num: 'n' }
+// in buildExplore(), once:      $('#explore').addEventListener('input', paneInput);
+// e6_panels.js:                 //#use numRow vSlider (drawPane draws the row: its name, its value, the slider)
 ```
 
-`collabApply` takes it back with the same setter: `if (Number.isInteger(v.n) && v.n >= N0 && v.n <= N1 && v.n !== X.n)
-setN(v.n);`.
+A room's value comes back through the same setter (XDEF's `set`), once it passed `ok`.
 
-**When the headset's panel is drawn again.** The panel is repainted only when its signature changes. Your part is
-`sigMainX()`: every value the panes show, joined. A value that changes often (a live count) goes after `'\u0001'` in the
-signature, so it patches its own band instead of the whole card. Why: sending a whole card to the graphics chip cost
-about 0.75 missed frames each time on the Quest (`DRAWING.md`, "Panels").
+**When the headset's panel is drawn again.** The panel is repainted only when its signature changes. With `XDEF` it is
+the part `sigMainX` (`//#use sigMainX` in `e6_panels.js`): the tab, the scene, the controls and each of XDEF's fields.
+Something else your panes show (a count of your own, soil's `XR.on`) goes into `function sigMainXS() { return [...]; }`,
+its terms added at the end. A value that changes often (a live count) is better after `'\u0001'` in a signature of your
+own (`sigMainX` written by hand), so it patches its own band instead of the whole card. Why: sending a whole card to the
+graphics chip cost about 0.75 missed frames each time on the Quest (`DRAWING.md`, "Panels").
 
 **Picking.** `pickWith(rc)` says what a ray (a `THREE.Raycaster`) points at (hello: `{ person: i }`); `pickPos(p)` where
 it is in its set's frame; `pickText(p)` the tip's two lines; `choosePick(p)` what a click does. Never test every object
@@ -455,40 +517,34 @@ every frame: sample where things are at load, or give a pick a time budget a fra
 
 **Entering explore mode.** `APP.enterExplore()` in `engine/e7_app.js` carries the story's look over: the scene on show,
 its view and the control values nearest to what the story showed. Your own fields it carries only where you add them
-(step 7 above).
+(step 5 above).
 
 **The address.** `initEnd()` reads it: `#hello&explore&scene=ring&rw=0.1&view=top&tab=network&now` opens explore mode
 there (`&now`: no easing), and `#hello&t=60` opens the story at 60 s, paused. A set's controls go by their `key`; your
-own fields only where `initEnd()` reads them (step 8 above). Tests and pictures use both.
-
-*Coming (step 13):* panes and state described once (`PANES`, `XDEF`), so the HTML pane, the canvas pane and the shared
-state come from one description.
+own fields only where `initEnd()` reads them (step 6 above). Tests and pictures use both.
 
 ## 6. Shared rooms
 
 In a shared room people stand at stations. Everyone at a station sees the same story moment and the same explore state;
 the camera stays each person's own. The shell publishes play, pause, jumps and mode changes. Your story gives two
-functions, and the template wires them:
+functions, and with `XDEF` (section 5) they are parts:
 
 ```js
 const COLLAB_V = 1;
-function collabState() {
-  const ctl = {};
-  for (const [k] of SCENES) ctl[k] = Object.fromEntries(ctlsOf(k).map(c => [c.key, ctlValue(k, c)]));
-  return { v: COLLAB_V, tab: X.tab, scene: X.scene, ctl, a: X.a, b: X.b };
-}
-function collabApply(v) {
-  if (!v || typeof v !== 'object' || v.v !== COLLAB_V) return;
-  if (TABS.some(t => t[0] === v.tab) && v.tab !== X.tab) showTab(v.tab);
-  // ... every field checked, then set with the story's own setters
-}
+//#use collabView collabSetView xOk xApply collabState collabApply
 ```
+
+`collabState()` gives `{ v: COLLAB_V, tab, scene, ctl: every scene's controls, ...each of XDEF's fields in its order }`.
+`collabApply(v)` takes a state of the same `v`: the tab, the scene and each control where they are known, then each of
+XDEF's entries that passes its kind, `in` and `ok` and differs from `X`, through its setter, in XDEF's order; a field
+missing, bad or unknown is left alone. A story whose state has another form (computed fields, arrays) writes the two
+functions itself instead, as the template did before.
 
 **How a change reaches the room.** You never send the state yourself. The shell reads `collabState()` five times a
 second and sends it when its value changed (`docs/agents/shared-rooms.md`, "How a story hooks into the room"). So a
 setter only changes `X` and redraws. A field that `collabState()` leaves out never leaves the device, and the check
 cannot see that (`apply(state())` still gives the same state back): put every field another person should see into
-both functions. The template's `pushState()` sends nothing either: it brings the labels your panes add up to date
+`XDEF`. The template's `pushState()` sends nothing either: it brings the labels your panes add up to date
 (`updateExtraLabels()`, empty in the template). Keep each thing a person can change in a top-level field of its own:
 when two people change different fields at once, the room keeps both (it merges field by field).
 
@@ -500,7 +556,11 @@ The rules:
   own setters so both panels follow. `apply(state())` gives the same `state()` back. (The returned object runs it with
   sound effects quiet.)
 - `v`: your state's shape. Change the shape only together with `COLLAB_V`; an older copy on another device then ignores
-  it. `FORMAT` in `shared.js` is the app's and never changes for a package.
+  it. `FORMAT` in `shared.js` is the app's and never changes for a package. The build holds you to it: it reads the
+  shape (XDEF's fields and kinds, each scene's control keys) and keeps it in `src/shape.json` (commit it; it is not part
+  of the package's fingerprint, so it reaches no device). A build or `--check` whose shape differs from the record while
+  `COLLAB_V` is the same fails and says *raise COLLAB_V*; with `COLLAB_V` raised, the build records the new shape. A story
+  with no `COLLAB_V` (soil) is told to add one. A story without `XDEF` is not checked.
 - Effects: a moment others should see happen (a ball thrown) is an effect, not state. Send it with
   `HOST.collab.effect(type, data)`; hear it in the returned object's `collab.effect(type, data, by)` (`by`: who sent
   it; `packages/robots/` does both). Effects pass and are gone; their data means the same on every device.
@@ -508,8 +568,6 @@ The rules:
   in every story: keep the template's.
 
 A device without your package shows your station as *Not on this device*.
-
-*Coming (step 13):* the state described once (`XDEF`); `build --check` then fails a changed shape without a new `v`.
 
 ## 7. The headset
 
@@ -749,7 +807,7 @@ From `docs/plan-2026-12-06.md`. Until a step is done, use the way this guide des
 | 10 | done (drawlab only so far): drawing parts `BALLD`, `MOLC`, `molCoarse`, `LABELD`, build slices `SLICE`, the kit's maths `MATHS` (section 3) |
 | 11 | done (v308): shared code as parts: the chapter list, `cam`, the start and end of `initEnd`, the returned object, `smin`, `smax`, `perp` (section 4) |
 | 12 | done: one set harness for every story (`node tools/engine/shot.mjs <key> <set>`, section 10) |
-| 13 | panes and state described once (`PANES`, `XDEF`) |
+| 13 | done (v309; hello and soil so far): panes and state described once (`PANES`, `XDEF`), the build's check of `v` (sections 5 and 6) |
 | 15 | search parts, and one way to take other stories' sets (`uses`) |
 | 16 | the timeline as data, edited as a studio sequence |
 | 18 | airports moved onto the framework, as its test |

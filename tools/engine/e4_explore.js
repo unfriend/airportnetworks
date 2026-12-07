@@ -355,15 +355,17 @@ const paneRows = tab => { const r = PANES[tab]; return (typeof r === 'function' 
 //#part paneItems
 // a chips row's items now, as lines: its chips, a list of { id, label, on, col, act } (or a function giving one), or lines
 // of them ([[...], [...]]: the page writes each line as a row of chips of its own, the headset flows them on); a ctl row's
-// are its control's options (paneCtl)
+// are its control's options (paneCtl). An item's label may be words for each side ({ page, xr }: a scene's name and its
+// SCENE_SHORT)
 const paneItems = r => { if (r.ctl) return [paneCtl(r)]; const it = typeof r.chips === 'function' ? r.chips() : r.chips; return Array.isArray(it[0]) ? it : [it]; };
 //#part paneCtl
-// a ctl row's chips: the set's control r.ctl = [scene, key], an item an option; the row may give, as functions of the
+// a ctl row's chips: the set's control r.ctl = [scene, key], an item an option (or each of the row's own opts, [[value,
+// label]], where it offers some of them or in another order: soil's colours); the row may give, as functions of the
 // option's value, id (unstated 'ctl:<key>:<value>'), on (the value on show), sw (a swatch's colour), act (sceneCtl) and
 // attrs (the page's data-act="ctl" data-scene data-ctl data-v)
 const paneCtl = r => {
   const [k, key] = r.ctl, c = ctlOf(k, key);
-  return !c ? [] : c.options.map(([v, n]) => ({ id: r.id ? r.id(v) : 'ctl:' + key + ':' + v, label: n, on: r.on ? r.on(v) : ctlValue(k, c) === v, col: r.sw ? r.sw(v) : undefined,
+  return !c ? [] : (r.opts || c.options).map(([v, n]) => ({ id: r.id ? r.id(v) : 'ctl:' + key + ':' + v, label: n, on: r.on ? r.on(v) : ctlValue(k, c) === v, col: r.sw ? r.sw(v) : undefined,
     act: () => (r.act ? r.act(v) : sceneCtl(k, key, v)), attrs: r.attrs ? r.attrs(v) : `data-act="ctl" data-scene="${k}" data-ctl="${key}" data-v="${v}"` }));
 };
 //#part paneKey
@@ -374,9 +376,11 @@ const paneKey = (a, d) => { if (!d) { d = {}; String(a).replace(/data-(act|v|sce
 // a tab's pane described once, on the page: #pane-<tab> written from its rows (a row hidden by when(), or only: 'xr', left
 // out), one after another as the stories' own templates wrote them. Each kind's HTML: sub (p.sub), head (p.grp-h; with a
 // chips or ctl row, straight before its chips), title (h3; col: its colour through inkCol), chips and ctl (div.chips of
-// chip()s: an item's attrs, else data-act="<id>" with an act, else disabled; its html, else its label escaped), stats
-// (statsHtml), num (a NUM slider: its heading with the value, then the range; paneInput), note (p.note), and a custom
-// row's html(). What each button does goes into PANE_ACT[tab] (paneClick)
+// chip()s: an item's attrs, else with an act data-act and data-v from its id, 'mod:3' data-act="mod" data-v="3" and 'clear'
+// data-act="clear", else disabled; its html, else its label escaped), stats (statsHtml), num (a NUM slider: its heading
+// with the value, then the range; paneInput), note (p.note), and a custom row's html() (its buttons' acts in acts:
+// { '<their attributes>': act }). Any row with live: its HTML inside <div data-live="<live>">, for the story's syncNums to
+// write again in place. What each button does goes into PANE_ACT[tab] (paneClick)
 function renderPane(tab) {
   const pane = $('#pane-' + tab), acts = PANE_ACT[tab] = new Map(), out = [];
   if (!pane) return;
@@ -386,9 +390,9 @@ function renderPane(tab) {
     let h = '';
     if (r.ctl || r.chips) {
       h = hd + paneItems(r).map(line => `<div class="chips">${line.map(it => {
-        const at = it.attrs || (it.act ? `data-act="${it.id}"` : 'disabled');
+        const i = String(it.id).indexOf(':'), at = it.attrs || (!it.act ? 'disabled' : i < 0 ? `data-act="${it.id}"` : `data-act="${it.id.slice(0, i)}" data-v="${it.id.slice(i + 1)}"`);
         if (it.act) acts.set(paneKey(at), it.act);
-        return chip(at, it.html !== undefined ? it.html : esc(it.label), it.on, it.col);
+        return chip(at, it.html !== undefined ? it.html : esc(paneWords(it.label, 'page')), it.on, it.col);
       }).join('')}</div>`).join('\n    ');
     } else if (r.stats) h = statsHtml(typeof r.stats === 'function' ? r.stats() : r.stats);
     else if (r.num) {
@@ -399,8 +403,8 @@ function renderPane(tab) {
     else if (r.title !== undefined) h = `<h3${r.col ? ` style="color:${inkCol(typeof r.col === 'function' ? r.col() : r.col)}"` : ''}>${w(r.title)}</h3>`;
     else if (r.note !== undefined) h = `<p class="note">${w(r.note)}</p>`;
     else if (r.head !== undefined) h = hd;
-    else if (r.html) h = r.html();
-    if (h) out.push(h);
+    else if (r.html) { h = r.html(); if (r.acts) for (const a in r.acts) acts.set(paneKey(a), r.acts[a]); }
+    if (h) out.push(r.live ? `<div data-live="${r.live}">${h}</div>` : h);
   }
   pane.innerHTML = out.join('\n    ');
 }

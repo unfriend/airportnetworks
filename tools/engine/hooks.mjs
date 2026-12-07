@@ -122,7 +122,7 @@ export const STATED = {
   // (slice P1-7, step 13: the state and the panes described once; COLLAB_V read when the room reads or applies the state,
   // sigMainXS each time panelTick looks)
   COLLAB_V: 'a whole number, the shape of the story\'s shared state: collabState sends it as v and collabApply ignores a state of another v (the parts; unstated: no v, as soil and qubits)',
-  sigMainXS: 'a function: an array of terms the explore panes show beyond the tab, the scene, the controls and XDEF\'s fields, after them in the signature (sigMainX; unstated: none; soil would give [XR.on])',
+  sigMainXS: 'a function: an array of terms the explore panes show beyond the tab, the scene, the controls and XDEF\'s fields, after them in the signature (sigMainX; unstated: none; soil gives [XR.on])',
 };
 // the replacements still to share: the baseline after slice S1 (tools/engine/hooks.mjs --check fails on a pair no longer
 // replaced: take it out, the list only shrinks). Corrected against the tree after S0 and v282 (lbi in the form): the

@@ -1,0 +1,6 @@
+{
+  "about": "The shape of this story's shared state (collab.state()), recorded by its build (tools/engine/story.mjs, the v rule): change it only together with COLLAB_V.",
+  "v": null,
+  "fields": [["mod","int"], ["rho","num"], ["shuf","int"], ["kind","int"], ["plot","int"]],
+  "ctl": {"soil":["view","fert","wheat","dcd"],"web":[],"field":["view","date","show","line","fert"],"net":["view","colour","by"]}
+}

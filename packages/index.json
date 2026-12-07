@@ -385,15 +385,15 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "soil.soil",
-      "needs": 308,
+      "needs": 309,
       "engine": 1,
-      "fp": "b43bf295ea423e52",
-      "bytes": 6129114,
+      "fp": "2a2215de071b6037",
+      "bytes": 6125106,
       "files": {
         "audio/narration.mp3": "63ea6285de3f657a",
-        "main.js": "1d281b3451ad4710",
+        "main.js": "80c9d4001f69f881",
         "minis.js": "a50061896396d475",
-        "story.json": "da344d6a5bc346cc"
+        "story.json": "86129691e987fe12"
       }
     },
     {
