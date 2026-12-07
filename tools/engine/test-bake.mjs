@@ -19,9 +19,14 @@
 //   made on another timeline: the same timing);
 // - a copy whose timing was made on an older timeline opens in the lane view from the story's own events, its Save offered
 //   at once; a copy's label with an <img onerror> plays as text (no image, no script), and with the shortcuts' ramp moved
-//   past the lane's two others the snaps the story's code times follow that ramp (tlAt by its values).
-// --app: the app to serve (default this checkout); hello needs release 312, so before that release a scratch copy whose
-// sw.js VERSION says networks-v312 (node tools/release.mjs run there). Playwright with Chromium (PLAYWRIGHT_MODULE names it).
+//   past the lane's two others the snaps the story's code times follow that ramp (tlAt by its values);
+// - the narration as data (the airports pilot): an airports copy's Timing shows the spoken lines above the lanes, read-only
+//   (TLS.own.voice: the panel's words, a computed number shown as …, no bar chart, button or small print; each at the story's
+//   own line time, the intro's last to where its words end, 11.35 s; no hit in its lane, a press there changes nothing), and
+//   a panel line moved leaves them where they are (the recording is fixed).
+// --app: the app to serve (default this checkout); hello needs release 312 and airports 321, so before that release a
+// scratch copy whose sw.js VERSION says networks-v321 (node tools/release.mjs run there). Playwright with Chromium
+// (PLAYWRIGHT_MODULE names it).
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -77,6 +82,8 @@ try {
   ok(await built(H), 'hello built (the app serves release 312 or later)');
   const name = await H.evaluate(() => HOST.arrange.copy('hello').catch(e => 'ERR ' + e.message));
   ok(name === 'hello-copy', 'a copy made on the relay (HOST.arrange.copy)', name);
+  const aname = await H.evaluate(() => HOST.arrange.copy('airports').catch(e => 'ERR ' + e.message));
+  ok(aname === 'airports-copy', 'an airports copy made too (its timeline holds the narration\'s timing)', aname);
   const own = await sample(H);
   const ownFpPage = await H.evaluate(() => HOST.cur.peek('TIMELINE.fp'));
   ok(ownFpPage === OWN_FP, 'the page\'s TIMELINE.fp is the fingerprint of the app\'s src/timeline.json', ownFpPage + ' ' + OWN_FP);
@@ -171,6 +178,35 @@ try {
     ok(await until(S, () => { const b = document.querySelector('#stuSeq [data-a="tlsave"]'); return !!b && !b.disabled; }, null, 10000), 'its Save button enabled without an edit');
     await ss('(tlClose(true), 0)');
     fs.writeFileSync(path.join(SC, name, 'layout.json'), J(lay));
+  }
+  // (the narration as data: airports' spoken lines, a lane above the others, read-only; hello's timeline has no narration)
+  {
+    ok(J((await ss('STUDIO.timing()')).voice) === '[]', 'hello\'s timing: no spoken lines (its timeline holds no narration\'s timing)');
+    await ss('(tlClose(true), tlOpen("airports-copy"), 0)');
+    ok(await until(S, () => HOST.cur.peek('TLS.open && !TLS.busy && TLS.key === "airports" && seqViewState().open'), null, 30000), 'the airports copy\'s Timing opened in the lane view');
+    await step();
+    const A0 = await ss('STUDIO.timing()'), V = A0.voice, AV = await ss('seqViewState()'), by = n => V.find(v => v.line === n);
+    const AOWN = read(path.join(APP, 'packages', 'airports', 'src')).data, lines = norm(AOWN.ev).ev.filter(e => e.what === 'line');
+    ok(V.length >= 25 && AV.voice === V.length, 'airports: its spoken lines in the lane view', J({ n: V.length, view: AV.voice }));
+    ok(by('title.h') && by('title.h').words === 'Network theory' && by('nodes.node') && /^Every airport is a node: a single point in the network\. These are all … airports/.test(by('nodes.node').words),
+      'the panel\'s words, a number the story works out shown as …', J([by('title.h'), by('nodes.node')]));
+    ok(!by('hubs.bars') && !by('outro.credits') && !by('robustness.pct') && !by('outro.go'), 'no bar chart, small print, lone number or button among them');
+    ok(V.every((v, i) => { const e = lines.find(x => x.line === v.line); return e && v.t === e.t && v.t1 > v.t && (!i || v.t >= V[i - 1].t); }), 'each at the story\'s own panel line time, in time order, with a length');
+    const tl = V.filter(v => v.t < 11).pop();
+    ok(tl && tl.t1 === 11.35, 'the intro\'s last spoken line ends where its words end in the recording (17.15 s there, 11.35 s of story time)', J(tl));
+    ok(AV.hits.length > 0 && AV.hits.every(h => h.y0 >= 24 + 30) && !AV.lanes.includes('voice'), 'read-only: no hit in its lane (the lanes start below it)', J(AV.hits.slice(0, 3)));
+    const box = await S.evaluate(() => { const r = document.querySelector('#stuSeq canvas').getBoundingClientRect(); return [r.left, r.top]; });
+    const v0 = V.find(v => v.t > 1);
+    const vx = await ss(`svX(${v0.t}) + 3`);
+    await S.mouse.click(box[0] + vx, box[1] + 24 + 15);
+    await step();
+    const A1 = await ss('STUDIO.timing()');
+    ok(J(A1.ev) === J(A0.ev) && !A1.dirty && J((await ss('seqViewState()')).sel) === '[]', 'a press on a spoken line selects and changes nothing');
+    const li = A0.ev.findIndex(e => e.what === 'line' && e.line === 'nodes.node');
+    ok(await ss(`seqViewDrag(${li}, 2)`) === true, 'a panel line dragged 2 s later');
+    const A2 = await ss('STUDIO.timing()');
+    ok(A2.dirty && J(A2.voice) === J(V), 'the spoken lines stay where the voice speaks (the recording does not move)');
+    await ss('(tlClose(true), 0)');
   }
   await S.context().close();
 

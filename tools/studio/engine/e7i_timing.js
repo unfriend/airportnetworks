@@ -63,9 +63,10 @@ function tlVoice(T, text) {
   const st = r => { for (let i = 1; i < W.length; i++) if (r <= W[i][0]) { const [n0, o0] = W[i - 1], [n1, o1] = W[i]; return o0 + (o1 - o0) * (r - n0) / (n1 - n0); } return W[W.length - 1][1] + (r - W[W.length - 1][0]); };
   const chOf = t => C.find((c, i) => t >= c.a && (t < c.b || i === C.length - 1)) || C[0];
   const L = tlNorm(T.ev).ev.filter(e => e.what === 'line' && say.has(e.line)).map(e => ({ t: e.t, line: e.line, words: say.get(e.line), ch: chOf(e.t) }));
+  const r3 = x => Math.round(x * 1000) / 1000;
   return L.map((v, i) => {
     const n = L[i + 1], end = typeof E[v.ch.key] === 'number' ? st(Math.max(0, E[v.ch.key])) : v.ch.b;
-    return { t: v.t, t1: n && n.ch === v.ch ? Math.max(v.t, n.t) : Math.max(v.t + 0.5, end), line: v.line, words: v.words };
+    return { t: v.t, t1: r3(n && n.ch === v.ch ? Math.max(v.t, n.t) : Math.max(v.t + 0.5, end)), line: v.line, words: v.words };
   });
 }
 const tlSig = ev => JSON.stringify(ev);
