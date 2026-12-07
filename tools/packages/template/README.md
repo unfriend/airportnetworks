@@ -53,8 +53,9 @@ says how much a story can draw in a headset.
   timeline (`ramp`, `key`), the camera's waypoints (`cam`, a part), sound effects (`sfxCue`) and labels; the panel's
   sections from `html` are the parts `@chapters` (`tools/packages/AUTHORING.md`, section 4, "What the parts write for
   you").
-- A globe (the Earth as a set, labels pinned to places and faded behind it, a legend; or the airports story's globe
-  camera): `tools/packages/AUTHORING.md`, section 13, "A globe story", and the commented lines in `engine/e3_story.js`.
+- A globe (the Earth as a set, labels pinned to places and faded behind it, a legend): start from the globe template,
+  `tools/packages/template-globe/`, instead of this folder; the airports story's globe camera on top of it:
+  `tools/packages/AUTHORING.md`, section 13, "A globe story".
 - `engine/e4_explore.js`: explore mode: its scenes (`SCENES`), tabs (`TABS`), the shared state described once (`XDEF`:
   each field of `X` a room shares, its first value, kind and setter; the template's is empty, a state of the tab, the
   scene and the controls), each tab's pane described once (`PANES`: rows the page and the headset both draw), its `v`

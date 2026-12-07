@@ -602,31 +602,38 @@ function attachSuggest(input, list, onPick) {
 const orbit = { cur: globeToView(GLOBE.explore).concat([GLOBE.explore[3] || 0, GLOBE.explore[4] || 0]), from: null, to: null, t0: 0, dur: 1.4 };
 //#part flyTo~2
 // fly the explore camera to look at [lat, lon] from height h above the globe's surface (tilt and heading 0; the latitude a
-// little towards the equator, 0.85 of it within -70 and 75, so the place stands a little above the view's middle)
+// little towards the equator, GLOBE.flyLat: 0.85 of it within -70 and 75 unsaid, so the place stands a little above the
+// view's middle)
 function flyTo(lat, lon, h) {
-  const c = orbit.cur, to = globeToView([clamp(lat * 0.85, -70, 75), lon, h]).concat([0, 0]);
+  const fl = GLOBE.flyLat || [0.85, -70, 75];
+  const c = orbit.cur, to = globeToView([clamp(lat * fl[0], fl[1], fl[2]), lon, h]).concat([0, 0]);
   orbit.from = c.slice();
   to[0] += 360 * Math.round((c[0] - to[0]) / 360);
   orbit.to = to;
   orbit.t0 = performance.now(); orbit.fast = false;
 }
 //#part orbitStep~2
-// (the height above the surface eases on a log scale, the rest evenly)
+// (the height above the surface eases on a log scale, the rest evenly; written into orbit.cur, no new array a frame:
+// flyTo and collabSetView keep a copy of where it starts, orbit.from)
 function orbitStep(now) {
   if (!orbit.to) return;
-  const x = smooth((now - orbit.t0) / ((orbit.fast ? 0.25 : orbit.dur) * 1000)), f = orbit.from, t = orbit.to, r = GLOBE.r;   // fast: a view from the room
-  orbit.cur = f.map((v, k) => (k === 2 ? r * (1 + Math.exp(Math.log(Math.max(v / r - 1, 1e-3)) + (Math.log(Math.max(t[k] / r - 1, 1e-3)) - Math.log(Math.max(v / r - 1, 1e-3))) * x)) : v + ((t[k] || 0) - v) * x));
+  const x = smooth((now - orbit.t0) / ((orbit.fast ? 0.25 : orbit.dur) * 1000)), f = orbit.from, t = orbit.to, r = GLOBE.r, c = orbit.cur;   // fast: a view from the room
+  for (let k = 0; k < f.length; k++) {
+    const v = f[k];
+    c[k] = k === 2 ? r * (1 + Math.exp(Math.log(Math.max(v / r - 1, 1e-3)) + (Math.log(Math.max(t[k] / r - 1, 1e-3)) - Math.log(Math.max(v / r - 1, 1e-3))) * x)) : v + ((t[k] || 0) - v) * x;
+  }
   if (x >= 1) { orbit.to = null; orbit.fast = false; }
 }
 //#part orbitZoom
 // the explore camera's height above the surface times f, within GLOBE.zoom (a page's wheel and pinch)
 const orbitZoom = f => { orbit.cur[2] = GLOBE.r * (1 + clamp((orbit.cur[2] / GLOBE.r - 1) * f, GLOBE.zoom[0], GLOBE.zoom[1])); };
 //#part orbitDrag
-// a page's drag by dx, dy pixels turns the globe under the pointer, slower close to the surface
+// a page's drag by dx, dy pixels turns the globe under the pointer, slower close to the surface (GLOBE.dragSpeed, the
+// latitude within +-GLOBE.maxLat; north stays up: the view's heading is not read)
 function orbitDrag(dx, dy) {
-  const k = 0.2 * (orbit.cur[2] / GLOBE.r - 1 + 0.35) / 3.4;
+  const s = GLOBE.dragSpeed || [0.2, 0.35, 3.4], m = GLOBE.maxLat || 80, k = s[0] * (orbit.cur[2] / GLOBE.r - 1 + s[1]) / s[2];
   orbit.to = null;
-  orbit.cur[0] -= dx * k; orbit.cur[1] = clamp(orbit.cur[1] + dy * k, -80, 80);
+  orbit.cur[0] -= dx * k; orbit.cur[1] = clamp(orbit.cur[1] + dy * k, -m, m);
 }
 //#part globeOrbitFrom
 // explore mode opens where the story's camera is at story time ts (its tilt and heading too). In a headset a tilted moment's

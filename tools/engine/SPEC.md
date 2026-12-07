@@ -1166,6 +1166,9 @@ Unsaid, each is the airports story's look (`tools/engine/e2_scene.js:2385`):
 | `explore` | `[26, -55, 3.5, 0, 0]` | explore mode's first view |
 | `views` | `{}` | named views `[lat, lon, height, tilt, heading]`: a timeline `globe` event's `view`, a `globeSet`'s camera views |
 | `places` | `{}` | named points `[lat, lon, height]`, a `globeSet`'s anchors (labels, sounds) |
+| `placeH` | 0.004 | a place's or a point's height above the surface where it gives none (`globeSet`; a place's own 0 is 0) |
+| `flyLat` | `[0.85, -70, 75]` | `flyTo`'s latitude: times `[0]`, within `[1]` and `[2]` (the place a little above the view's middle) |
+| `dragSpeed`, `maxLat` | `[0.2, 0.35, 3.4]`, 80 | a page's drag (`orbitDrag`): degrees a pixel `[0] * (height + [1]) / [2]`, the latitude within +-`maxLat` (north stays up: the heading is not read; the headset's drag is the shared `dragGlobe`'s) |
 
 ### The parts
 
@@ -1202,25 +1205,32 @@ Unsaid, each is the airports story's look (`tools/engine/e2_scene.js:2385`):
   `cam` a story gives `tlRun` (a set's named view as a globe view, turned by its spin).
 - `buildCamera~4` (807): the waypoints in time order, each longitude unwrapped to the short way from the one before, or
   on eastward however far for `way: 'east'`.
-- `globeCamAt(t)` (820): the view at t, eased (`smooth`), the height on a log scale; `storyCam~3` (837): the engine's view
+- `globeCamAt(t)` (820): the view at t, eased (`smooth`), the height on a log scale (with no waypoint at all,
+  `GLOBE.explore`: a story with no `globe` event and none from its code); `storyCam~3` (837): the engine's view
   with the globe view in `v[12]`-`v[16]` (tilted: turned to the camera's own direction, for the headset's `xrPlace`);
   `setYaw~2` (852): a globe never turns to meet the camera.
 - `labelFade(L, c)` (855): a label fades as its point slips behind its set's body where the set has `shows` (the camera
-  taken into the set's frame); `placeLabels` and `placeLabelXR` ask it where it is taken.
+  taken into the set's frame, the set's matrix inverted once while it stays as it was, not once a label a frame);
+  `placeLabels` and `placeLabelXR` ask it where it is taken.
 - `label` (141): a string `at` that is no anchor of the set is looked up by the set's `point(at)` (a place `'48.2_16.4'` on
   a `globeSet`, an airport's code on airports'), so a timeline `label` event can pin a label to a set's point.
 - `legendHTML(items, out)` (867): `<ul class="legend">`, a line a `[colour, words, at]` (colour CSS or `[r, g, b]`; `at` a
-  number for `data-at`, a string for `data-line`); the page's panel and the headset's (`drawStoryEl`) draw it.
+  number for `data-at`, a string for `data-line`); the page's panel and the headset's (`drawStoryEl`) draw it. The
+  timeline's check (`tools/engine/timeline.mjs`, `storyFaults`) counts a quoted word last in an item written out in
+  `legendHTML([...])` as a panel line, so a `line` event naming a legend's line passes and a mistyped one is still
+  reported; a legend of items made elsewhere (`legendHTML(ITEMS)`) lets any quoted word of the story's text count.
 - `TL_KINDS` (588), `tlNorm` (611), `tlCheck` (684), `tlBuild` (701): the timeline's `globe` kind, `{ what: 'globe', t,
   view }` (a name of `GLOBE.views`) or `{ what: 'globe', t, ll: [lat, lon, height, tilt, heading] }` (3 to 5 numbers, a
   height over 0), and `way: 'east'`; exactly one of `view` and `ll`; built by `globeCam` into the camera lane (the studio's
   lane view shows its name or place, `tools/studio/engine/e7i_timing.js`).
 
 `tools/engine/e4_explore.js` (`@globe-orbit`): `orbit~2` (499: opens at `GLOBE.explore`), `flyTo~2(lat, lon, h)` (505:
-the latitude 0.85 of itself within -70 and 75), `orbitStep~2` (515: the height eased on a log scale), `orbitZoom(f)`
-(523: within `GLOBE.zoom`), `orbitDrag(dx, dy)` (526: slower close to the surface), `globeOrbitFrom(ts)` (533: explore
+the latitude 0.85 of itself within -70 and 75: `GLOBE.flyLat`), `orbitStep~2` (515: the height eased on a log scale,
+written into `orbit.cur`, no new array a frame), `orbitZoom(f)` (523: within `GLOBE.zoom`), `orbitDrag(dx, dy)` (526:
+slower close to the surface, `GLOBE.dragSpeed` and `GLOBE.maxLat`), `globeOrbitFrom(ts)` (533: explore
 opens where the story's camera is; a headset keeps a tilted moment's turn), `collabView~3` and `collabSetView~3` (542,
-550: the shared view as a globe view, rounded; a view from the room within `GLOBE.zoom`).
+550: the shared view as a globe view, rounded, a new array each call: the room's client keeps what it is given; a view
+from the room within `GLOBE.zoom`).
 
 `tools/engine/e5_xr.js`: `globeXR` (1536): `XR_NEAREST`, `XR_FARTHEST` and `XR_DRAG_LAT` stated from the options (the
 stated names the headset's parts read; `hooks.mjs` does not count a part's statement of them as a replacement).
@@ -1243,6 +1253,22 @@ stated names the headset's parts read; `hooks.mjs` does not count a part's state
 - pass: `@globe-look` (its pasted `buildScene`, the airports story's, builds the globe with it), `globeLight`.
 - the exposome: `@globe-look` (`sets/globe.js`: `globeMask` in the load's steps, `globeTexture` at anisotropy 4, the
   materials, meshes and light; its cut of airports' `model.js`, `EXPO_GLOBE`, went).
+- the globe template, `tools/packages/template-globe/` (7 December 2026, the review's fix round): the template with the
+  Earth as its set (`sets/earth.js`: `globeSet`, `globePrep`, a View control), `GLOBE` and `@globe-look` in its own
+  `engine/e2_scene.js`, a two-chapter story with a label on a place by name and one by number and a legend
+  (`labelFade`, `legendHTML`), explore mode on the Earth; copied and built it is a working story
+  (`tools/packages/AUTHORING.md`, section 13).
+
+The land in `engine.js`: `GLOBE_LAND` and `GLOBE_LAKES` (about 133 KB of base64) are parts, so `engine.js`, which every
+story's load fetches and the service worker caches, grew from 561,515 to 741,659 bytes (gzip 186 KB to 267 KB, about
++80 KB) for the three stories that draw a globe. Accepted on `dev` (the review, 7 December 2026); later the land could be
+a file of its own loaded only by a story that takes `@globe-look`.
+
+What `PART_FLOOR` checks: the new parts above (318). The parts changed in place keep their names and their new ways are
+not told apart from the old (`label` and `sfxPos` given a set's point, the timeline's `globe` kind in `TL_KINDS` ...
+`tlBuild`): a story leaning on them needs 318 unchecked, except where a new part comes with them (a set's point is a
+`globeSet`'s, a `globe` event needs `globeCam`). A story's `SEARCH_KEY` (`initKeys`) is checked (`SEARCH_KEY_FLOOR`
+318), as are an `XDEF` field `'int[]'` (`LIST_KIND_FLOOR`) and the new row kinds (`ROW_FLOOR`).
 
 ### The proof (7 December 2026)
 
@@ -1261,5 +1287,10 @@ Against `dev` at 79aa4eac, in scratch copies stamped release 318 by `release.mjs
   east, the easing and the log height, `globeSetCam`, `storyCam~3`, `globeShows` and `labelFade` (a turned, a scaled
   globe, a turned world), explore's zoom limits and `flyTo`'s latitude, the legend, the timeline's globe events.
 - A scratch globe story made from the template as `AUTHORING.md` says (the generic camera, `globeSet`, a place label, a
-  legend, explore mode): built, opened, its labels placed and faded, no page errors (not committed).
+  legend, explore mode): built, opened, its labels placed and faded, no page errors (not committed). The review found the
+  guide's steps short of a working story (the template's `orb` left in `buildStory` and `SCENES`); the fix round shipped
+  the globe template instead, and `test-globe.mjs` (76 checks since) also runs `globeSet` with the whole look (the land's
+  mask handed in), `label` and `labelFade` through the engine's own `anchorOf`, a story with no waypoint, explore's
+  options, the timeline check's legend lines, and builds the globe template as a made-up package (the whole program
+  compiles, `--check`, `needs` 317 refused).
 

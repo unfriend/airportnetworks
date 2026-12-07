@@ -2398,6 +2398,11 @@ function globeOptions(o) {
     explore: [26, -55, 3.5, 0, 0],             // explore mode's first view, [lat, lon, height, tilt, heading]
     views: {},                                 // named views the timeline's globe events give by name
     places: {},                                // named points [lat, lon, height] a globe set offers as anchors
+    placeH: 0.004,                             // a place's or a point's height above the surface where it gives none
+    flyLat: [0.85, -70, 75],                   // explore's flyTo: the latitude times [0], within [1] and [2] (the place a
+                                               // little above the view's middle)
+    dragSpeed: [0.2, 0.35, 3.4], maxLat: 80,   // a page's drag (orbitDrag): degrees a pixel [0] * (height + [1]) / [2], the
+                                               // latitude within +-maxLat (the headset's drag is the shared dragGlobe's)
   }, o || {});
 }
 //#part globeBytes
@@ -2656,14 +2661,15 @@ function globeSet(K, o, name) {
   probe.onBeforeRender = (renderer, scene, cam) => globeLight(renderer, cam, G.matrixWorld, set.group.parent && set.group.parent.parent, gm, am, o.sun);
   set.group.add(probe);
   const anchors = { centre: [0, 0, 0] };
-  for (const [n, p] of Object.entries(o.places || {})) anchors[n] = globeXYZ(p[0], p[1], p[2] || 0.004, r);
+  const ph = o.placeH !== undefined ? o.placeH : 0.004;
+  for (const [n, p] of Object.entries(o.places || {})) anchors[n] = globeXYZ(p[0], p[1], p.length > 2 ? p[2] : ph, r);
   const ll = /^(-?\d+(?:\.\d+)?)_(-?\d+(?:\.\d+)?)$/;
   return Object.assign(set, {
     params: {}, update() {}, anchors, labels: [],
     keepClear: true,   // the globe is drawn where its geometry is: a headset keeps it clear of your head
     cam: Object.assign({ default: globeToView(o.explore) }, ...Object.entries(o.views || {}).map(([n, c]) => ({ [n]: globeToView(c) }))),
     shows: (p, c) => globeShows(p, c, r),
-    point: at => { const m = ll.exec(at); return m ? globeXYZ(+m[1], +m[2], 0.004, r) : null; },
+    point: at => { const m = ll.exec(at); return m ? globeXYZ(+m[1], +m[2], ph, r) : null; },
     globe: { group: G, sphere, globeMat: gm, atmMat: am },
   });
 }

@@ -65,8 +65,9 @@ for (const g of Object.keys(GROUPS)) {
 }
 ok(resolve('//#use @xr', 'e5_xr').text.split('\n')[0] === '//#use WEBXR XR _xd _xq2 _xa _xX xrPlace xrPlaceLife xrCap xrRecenterAsk xrRecenter xrLifeHome xrLabelMode xrCardMode', '@xr\'s first line as the nine stories wrote it');
 for (const k of ['airports', 'proteins', 'spatial']) {
-  // (airports also takes globeXR after the group since 7 December 2026: its globe's headset zoom, tools/engine/e5_xr.js)
-  const u = engineFile(path.join(ROOT, 'packages', k, 'src'), 'e5_xr').uses.map(x => x.name).filter(n => n !== 'globeXR');
+  // (airports also takes globeXR and xrPickSuggestion after the group since 7 December 2026: its globe's headset zoom,
+  // tools/engine/e5_xr.js, and the headset's search pick that fills #q only while the search row is on show)
+  const u = engineFile(path.join(ROOT, 'packages', k, 'src'), 'e5_xr').uses.map(x => x.name).filter(n => n !== 'globeXR' && n !== 'xrPickSuggestion');
   ok(u.join(' ') === on.join(' '), `@xr-on is ${k}'s e5_xr list, in order`, u.length);
 }
 

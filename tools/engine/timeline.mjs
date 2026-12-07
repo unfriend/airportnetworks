@@ -51,7 +51,18 @@ export function check(d) {
 // warn lists those of the text's plain data-line words (not a fault: a copy may take one out)
 export function storyFaults(d, text, sets) {
   const out = [], warn = [], ev = norm(d.ev).ev, T = String(text || ''), S = new Set(sets || []);
-  const lit = new Set([...T.matchAll(/data-line="([\w.-]+)"/g)].map(m => m[1])), made = /data-line="[^"]*\$\{|legendHTML\(/.test(T);   // (a legend's line named by a string: legendHTML writes its data-line)
+  const lit = new Set([...T.matchAll(/data-line="([\w.-]+)"/g)].map(m => m[1]));
+  // (a legend's line named by a string: legendHTML writes its data-line from an item's third element, so a quoted word
+  // last in a [colour, words, at] item inside legendHTML(...) is a line as the text's own data-line is; a legend given no
+  // items written out, a list made elsewhere, counts as a line made by ${...})
+  let made = /data-line="[^"]*\$\{/.test(T);
+  for (const m of T.matchAll(/legendHTML\(/g)) {
+    let i = m.index + m[0].length, d = 1;
+    for (; i < T.length && d; i++) d += T[i] === '(' ? 1 : T[i] === ')' ? -1 : 0;
+    const arg = T.slice(m.index + m[0].length, i - 1);
+    if (!arg.includes('[')) { made = true; continue; }
+    for (const q of arg.matchAll(/,\s*(['"`])([\w.-]+)\1\s*\]/g)) lit.add(q[2]);
+  }
   const quoted = new Set([...T.matchAll(/['"`]([\w.-]+)['"`]/g)].map(m => m[1]));
   const at = e => `${e.what} at ${e.t} s`, lines = new Map();
   for (const e of ev) {

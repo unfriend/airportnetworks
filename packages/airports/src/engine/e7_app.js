@@ -65,7 +65,9 @@ function initEnd() {
     // #airports&explore&tab=<tab>&color=<plain|deg|btw|comm>&pillars=<off|deg|btw>&k=<airports closed>&iso=<community>
     // &q=<an airport, or A to B>, &nofly (no flight to a pick)
     APP.enterExplore();
-    if (hp.get('tab') && TABS.some(t => t[0] === hp.get('tab'))) pickTab(hp.get('tab'));
+    // (the tab alone, as before: pickTab's side effects, the pillars and colour a tab puts on, are for a tab picked by hand;
+    // a link says its colour and pillars itself)
+    if (hp.get('tab') && TABS.some(t => t[0] === hp.get('tab'))) { showTab(hp.get('tab')); renderAll(); updateExtraLabels(); }
     if (COLORS.some(c => c[0] === hp.get('color'))) setView('color', hp.get('color'));
     if (PILLARS.some(c => c[0] === hp.get('pillars'))) setView('pillars', hp.get('pillars'));
     if (hp.get('k')) setCloseK(+hp.get('k') || 0);

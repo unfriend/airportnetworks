@@ -131,7 +131,9 @@ function withNotes(ev) {
 // ---- the differences, event by event: an event's identity is everything but its time, length and note, paired in time order
 const ident = e => { const r = Object.assign({}, e, { t: 0, dur: 0 }); delete r.note; return JSON.stringify(r); };
 const fmtS = x => (Math.round(x * 1000) / 1000) + ' s';
-const desc = e => `${e.what} ${e.what === 'line' ? e.line : e.what === 'cue' ? e.name : e.what === 'cam' ? (e.view || 'default') : e.what === 'label' ? String(e.html).replace(/<[^>]*>/g, '').slice(0, 30) : e.on}`;
+// (a globe event: its view's name, or the first three numbers of its ll, [lat, lon, height], and 'east' where it goes so)
+const desc = e => `${e.what} ${e.what === 'line' ? e.line : e.what === 'cue' ? e.name : e.what === 'cam' ? (e.view || 'default') : e.what === 'label' ? String(e.html).replace(/<[^>]*>/g, '').slice(0, 30)
+  : e.what === 'globe' ? (e.view || (Array.isArray(e.ll) ? '[' + e.ll.slice(0, 3).join(', ') + ']' : '?')) + (e.way ? ' ' + e.way : '') : e.on}`;
 function diff(a, b) {
   const by = new Map(), out = [];
   a.forEach(e => { const k = ident(e); if (!by.has(k)) by.set(k, { a: [], b: [] }); by.get(k).a.push(e); });

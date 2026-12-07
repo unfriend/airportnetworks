@@ -9870,8 +9870,11 @@ try {
   {
     const lastKey = Object.keys(STORIES).at(-1), ctl = async p => JSON.parse(await stateOf(p));
     await until(A, k => HOST.curKey === k, lastKey, 5000);
-    const s0 = await ctl(A), f = Object.keys(s0);
-    // the first two fields of the state, each set to another of its control's options
+    // the first two fields of the state that are controls of its set (a story's state may open with its own fields, as
+    // airports' v and tab, and a set may have no controls: then the step is skipped and says so), each set to another of
+    // its control's options
+    const keys = await peek(A, `(GL.sets.${lastKey} && GL.sets.${lastKey}.controls || []).map(c => c.key)`) || [];
+    const s0 = await ctl(A), f = Object.keys(s0).filter(k => keys.includes(k));
     const other = (k, v) => `(GL.sets.${lastKey}.controls.find(c => c.key === '${k}').options.map(o => o[0]).find(o => o !== ${JSON.stringify(v)}))`;
     const twice = async (now, label) => {
       const a0 = await ctl(A), [va, vb] = [await peek(A, other(f[0], a0[f[0]])), await peek(B, other(f[1], a0[f[1]]))];
@@ -9885,8 +9888,8 @@ try {
       check(`two people change two controls at once (${label}): both changes stay, on every page`, ok,
         `want ${f[0]} ${va}, ${f[1]} ${vb}; A ${await stateOf(A)}, B ${await stateOf(B)}, C ${await stateOf(C)}`);
     };
-    await twice(false, 'each at its next poll');
-    await twice(true, 'both writes on their way');
+    if (f.length >= 2) { await twice(false, 'each at its next poll'); await twice(true, 'both writes on their way'); }
+    else console.log(`  (two people, two controls: skipped, ${lastKey}'s state has ${f.length} of its set's controls)`);
   }
 
   // ------------------------------------------- switches and own choices --

@@ -623,7 +623,9 @@ through a few places of yours:
    `'|null'` where null is allowed (a null passes then without `in` or `ok`); `in` the values allowed or `ok(x)` a test;
    `set` the setter a room's value goes through (unstated: the value is put into `X`). An entry `'a b'` names fields set
    together (`first` an array, `set(a, b)`; `kind` may be a list, one a field); its `in` and `ok` apply to each field
-   alike (`in` one list for all, `ok(x, name)` told which field by its name). From it come the room's state (`collabState`, `collabApply`, section 6) and the headset panel's
+   alike (`in` one list for all, `ok(x, name)` told which field by its name). Such an entry is taken all or nothing: one
+   field of it that fails its check (airports' `closeK` over the slider's end) leaves every field of the entry as it was,
+   so name fields together only where they mean one thing (airports' `closeMode closeK closed`, a closure). From it come the room's state (`collabState`, `collabApply`, section 6) and the headset panel's
    signature (`sigMainX`, below): nothing to write there.
 2. `exploreTargets()`: the params it asks for, after the set's `explore(c)` (`tg.ring_n = X.n`).
 3. A setter that checks the value, changes `X` and redraws the panes (`renderAll()`; a slider's readout changes in
@@ -1097,52 +1099,59 @@ From `docs/plan-2026-12-06.md`. Until a step is done, use the way this guide des
 The Earth as the scene, the airports story's look (7 December 2026; `needs` 318; every part and option in
 `tools/engine/SPEC.md`, "The globe parts"). Two ways, the second building on the first.
 
-**The globe as a set, the template's camera.** Copy the template as in section 2 and add:
+**The globe template** (`tools/packages/template-globe/`: the Earth as a set, the template's camera). Copy it instead of
+the template in section 2, step 2, and go on with steps 3 to 6 as there, with `"needs": 318` (or the release you build
+against) in `story.json`:
 
-- `engine/e2_scene.js`, your own (copy `tools/engine/defaults/e2_scene.js`), with the globe's options before the parts
-  and the globe's two lines after them:
+```
+mkdir -p packages/<key>/src
+cp -r tools/packages/template-globe/. packages/<key>/src/
+```
+
+It is the template with four files of its own; copied and built, it is a working story (built, opened, its labels
+placed and faded, explore mode; `node tools/engine/test-globe.mjs` builds it as a made-up package each time):
+
+- `sets/earth.js` (`'earth'` in `build.mjs`'s `SETS`), both as functions, since a set's file is pasted before
+  `engine/e2_scene.js` states `GLOBE`:
 
   ```js
-  //#use head GL
-  // the globe's options (globeOptions: the airports story's look unsaid; tools/engine/SPEC.md, "The globe parts")
+  SETS.earth = K => Object.assign(globeSet(K, GLOBE, 'earth'), {
+    controls: [{ key: 'view', label: 'View', options: [['default', 'Whole'], ['europe', 'Europe']] }],
+  });
+  SETS.earth.prep = () => globePrep(GLOBE);   // its land drawn in the load's steps
+  ```
+
+  Its views are `default` (`GLOBE.explore`) and each of `GLOBE.views`, so `cam(t, 'earth', 'europe')` and explore mode's
+  View control take them as any set's; its anchors are `centre` and each of `GLOBE.places`; a place by number is
+  `'lat_lon'`. A view or control you add to `GLOBE.views` goes into the View control's options too.
+- `engine/e2_scene.js`, your own copy of the default with the globe's options before the parts and its two lines after
+  them:
+
+  ```js
   const GLOBE = globeOptions({ explore: [30, 10, 2.2, 0, 0], views: { europe: [50, 12, 0.9] }, places: { vienna: [48.2, 16.4] } });
-  const STRIP_FIT = 0.9;
-  //#use FRAME frameOf buildScene buildSet sceneJoin updateSets~2 _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
-  //#use LV updateLight
+  ...
   //#use @globe-look
   //#use globeSet globePrep
   ```
 
   Options are colours (`ocean`, `ground`, `coast`, `lines`, `rim`, `glow`: `[r, g, b]` from 0 to 1), `r` (its radius),
   `land`, `lakes`, `grid`, `atmosphere` (false: none), `sun`, the headset's zoom (`near`, `far`: heights above the surface,
-  in radii), a page's (`zoom`), explore's first view (`explore`), named views (`views`, `[lat, lon, height]`) and points
-  (`places`, `[lat, lon, height]`). A view's height is above the surface, in the globe's radii.
-- `sets/earth.js` (and `'earth'` in `build.mjs`'s `SETS`), both as functions: a set's file is pasted before
-  `engine/e2_scene.js` states `GLOBE`:
+  in radii), a page's (`zoom`), explore's first view (`explore`), named views (`views`, `[lat, lon, height]`), points
+  (`places`, `[lat, lon, height]`, `placeH` where a place gives no height) and explore's drag and fly-to (`dragSpeed`,
+  `maxLat`, `flyLat`, for the globe camera below): `tools/engine/SPEC.md`, "The options".
+- `engine/e3_story.js`: `SET_ORDER = ['earth']`, `//#use globeToView labelFade legendHTML` after `anchorOf`, and a story
+  of two chapters on the globe: `cam(t, 'earth', 'europe', spin)` (spin: degrees of longitude), `label('earth',
+  'vienna', '<b>Vienna</b>', t0, t1)` on a place by name and `label('earth', '35.7_139.7', ...)` on one by number, each
+  fading as its point slips behind the globe (`labelFade`, which the shared `placeLabels` and the headset's
+  `placeLabelXR` ask; a set of yours with a body says how far a point shows with `shows(p, c)`, as `globeShows` does), a
+  sound from a place (`sfxCue(t, 'pick', 'earth', 'vienna')`), and a legend in a chapter's HTML:
+  `legendHTML([['#46d9ff', 'Vienna', 2.5], [[1, 0.7, 0.23], 'Tokyo', 4]])`, a swatch and words a line, each at its time
+  (`data-at`, or a timeline line's name for `data-line`), on the page and in the headset.
+- `engine/e4_explore.js`: the template's explore mode with the Earth as its scene (`SCENES`).
 
-  ```js
-  SETS.earth = K => globeSet(K, GLOBE, 'earth');
-  SETS.earth.prep = () => globePrep(GLOBE);   // its land drawn in the load's steps
-  ```
-
-  Its views are `default` (`GLOBE.explore`) and each of `GLOBE.views`, so `cam(t, 'earth', 'europe')` and explore mode's
-  scene take them as any set's; its anchors are `centre` and each of `GLOBE.places`; a place by number is `'lat_lon'`.
-- `engine/e3_story.js`: `SET_ORDER = ['earth']`, and after `anchorOf`:
-
-  ```js
-  //#use globeToView labelFade legendHTML
-  ```
-
-  Then `label('earth', 'vienna', '<b>Vienna</b>', t0, t1)` or `label('earth', '35.7_139.7', ...)` pins a label to the
-  globe, and it fades as its point slips behind the globe (`labelFade`, which the shared `placeLabels` and the headset's
-  `placeLabelXR` ask; a set of yours with a body says how far a point shows with `shows(p, c)`, as `globeShows` does).
-  `legendHTML([['#46d9ff', 'Vienna', 1.5], [[1, 0.7, 0.23], 'Tokyo', 3]])` in a chapter's HTML is a legend: a swatch and
-  words a line, each at its time (`data-at`, or a timeline line's name for `data-line`), on the page and in the headset.
-- `story.json`: `"needs": 318` (or the release you build against).
-
-That is all a scratch story made from the template needed (built, opened, its labels placed and faded, explore mode:
-`tools/engine/SPEC.md`, "The globe parts", "The proof"). The generic camera looks at the globe's middle from over a
-place; there is no tilt, and a waypoint goes the way the engine eases it.
+Make it yours as the template (section 2): your places, views and words; more sets beside the Earth (a network on it)
+as section 3 says. The generic camera looks at the globe's middle from over a place; there is no tilt, and a waypoint
+goes the way the engine eases it.
 
 **The globe camera: places, tilt, the short way round** (the airports story's way: `packages/airports/src/`, its
 README's "The globe parts"). A view is `[lat, lon, height, tilt, heading]`; the waypoints unwrap the longitude (the short

@@ -182,21 +182,34 @@ What stays its own, and why:
 - `XR_TITLE` (the panel's title, the package's `brand`), `XR_CARRY` ('the globe', the grip hint's words), `XR_ARC_COL`:
   stated values the shared parts read, not replacements.
 - `xrOn('enter')`: the Paths tab's ends from the page's path, the tubes thicker in a headset.
-- The link's `#airports&explore&tab=...` handling (`initEnd`).
-- `collabSetView`'s limits were already the globe parts' (`GLOBE.zoom`), nothing of its own left.
+- The link's `#airports&explore&tab=...` handling (`initEnd`): the tab by the shared `showTab` alone, as before (a link
+  says its colour and pillars itself; `pickTab`'s side effects are for a tab picked by hand).
+- `nbChips`: the headset's direct flights, as many chips as fit above the pane's foot, then *and N more* (the shared
+  `chips` row has no count of what it left out); the page keeps 48 and its own note.
+- `selectAirport` ends with `updateExtraLabels()`, as before, so the picked airport's label (and the hubs' labels that
+  skip it) shows at once, a room's `sel` too.
 
 ### Changes the owner allowed (the panes and the room)
 
 The same words of the owner's (7 December 2026). Seen in the pictures (`panes-before`, `panes-after`, the builder's
 scratch):
 
-- On the page the search box is a row of the Airport tab, no longer above the tabs; `/` opens the Airport tab and focuses
-  it. The Paths tab keeps its From and To fields and its Find button (now an `ends` row and a chip); in the headset the
-  search row shows in the Airport and Paths tabs, as before.
+- On the page the search box is a row of the Airport tab, no longer above the tabs, so the Hubs, Communities and Closures
+  tabs have none (before, it worked from every tab, `AMS to SYD` too); `/` opens the Airport tab and focuses it, and
+  `AMS to SYD` typed there opens Paths with both ends. The Paths tab keeps its From and To fields and its Find button
+  (now an `ends` row and a chip); in the headset the search row shows in the Airport and Paths tabs, as before. On the
+  page the Airport tab's title sits lower, under the search box inside the pane, and the pane is shorter.
 - The panes are drawn by the shared rows: small differences in spacing, a hops list's numbers, the closures' curve and
   its caption, the stats' widths (the hubs' list ends at 15 on the page and 12 in the headset, as before).
 - In the headset the Closures pane's slider and steps sit as the shared `num` row draws them (the count right of the
-  label); the footer's buttons are measured as the shared `seg` row measures them.
+  label, the step buttons -10 -1 +1 +10 below the slider, where they were beside it); the footer's buttons are measured
+  as the shared `seg` row measures them.
+- In the headset the Airport tab's two buttons (*Find a path from here*, *Close this airport*) are the shared chips'
+  size, each as wide as its words and closer together (they were 330 px each), and the direct flights' chips are 44 px
+  high with 52 px a row (42 and 50 before), so a big hub shows a few fewer before *and N more*.
+- `timeline.json` gained the globe's 22 camera events, 2 labels and four cues on the `globe` set, so its fingerprint
+  changed: a copy of airports whose saved timing was made against the old one plays the story's own timing (its retimed
+  events dropped, `tlApply`'s *timeline*); bake such a copy first (`node tools/engine/bake.mjs airports`) if it matters.
 - A room's state changed shape (above): `FORMAT` `networks-68`, and the state carries `v`, `scene` and `ctl`.
 - Sound cues placed on an airport now name the `globe` set (`timeline.json`: four cues), as the shared `sfxPos` asks.
 
@@ -207,8 +220,8 @@ For the owner to judge on the headset; each is left as the shared engine does it
 - The thumbstick's spin turns a fixed 60 degrees of azimuth a second (the engine's `xrPoint`); the hand-written story's
   scaled it with the height above the surface ((height + 0.35) / 3.4), so close up it turned slower.
 - The thumbstick's zoom multiplies the distance from the middle, not the height above the surface: the same limits
-  (0.9 to 5 above the surface: the story states `XR_NEAREST = 1.9` and `XR_FARTHEST = 6`, read by the shared `xrMinD`
-  and `xrSticks`) but slower close to the surface. Since v277 the footer's Zoom buttons step the same way (the shared
+  (0.9 to 5 above the surface: `XR_NEAREST` 1.9 and `XR_FARTHEST` 6, which the shared `globeXR` works out from
+  `GLOBE.near` and `GLOBE.far` and the shared `xrMinD` and `xrSticks` read) but slower close to the surface. Since v277 the footer's Zoom buttons step the same way (the shared
   `xrZoom`: the distance from the middle times 1.3 or 1 / 1.3, within 1.9 and 6), where they stepped the height above
   the surface.
 - The globe is placed by the engine's `xrPlace` (a little right of centre and below the eyes, sized by the view's distance),

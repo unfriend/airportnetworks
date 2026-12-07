@@ -131,7 +131,7 @@ const TL_LANE = { camera: 'Camera', labels: 'Labels', panel: 'Panel lines', soun
 const tlLane = on => TL_LANE[on] || (TLS.own && TLS.own.ev.some(e => e.on === on && (e.what === 'show' || e.what === 'hide')) ? 'set ' + on : on);
 // an event's words on its block, and its colour
 const tlWords = e => (e.what === 'cue' ? e.name : e.what === 'line' ? e.line : e.what === 'cam' ? (e.view || 'default') + (e.ease === 'spin' ? ' ↻' : '') : e.what === 'label' ? String(e.html).replace(/<[^>]*>/g, '') : e.what === 'ramp' ? 'ramp ' + e.from + ' → ' + e.to : e.what === 'globe' ? (e.view !== undefined ? e.view : e.ll.slice(0, 3).map(x => Math.round(x * 10) / 10).join(', ')) + (e.way === 'east' ? ' →' : '') : e.what);
-const TL_COL = { show: '#3ee08f', hide: '#ff5a4b', ramp: '#46d9ff', key: '#46d9ff', jump: '#46d9ff', cam: '#4f9dff', label: '#ff5ad9', line: '#c9d6e8', cue: '#ffb43b' };
+const TL_COL = { show: '#3ee08f', hide: '#ff5a4b', ramp: '#46d9ff', key: '#46d9ff', jump: '#46d9ff', cam: '#4f9dff', globe: '#4f9dff', label: '#ff5ad9', line: '#c9d6e8', cue: '#ffb43b' };
 // the lane view is the timing's while it is open (a page only, the studio as a page: never in a headset)
 const tlWant = () => TLS.open && !XR.on && !(GL.renderer && GL.renderer.xr.isPresenting) && !HOST.picking && !VW.open && !GL.gone && !OPT.visit;
 // for the tests (STUDIO.timing): the state, and a drag of event i by dt as the lane view makes it

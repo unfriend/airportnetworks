@@ -1192,7 +1192,7 @@ function selectAirport(i, ui = true, tab = true) {
       if (tab && X.tab !== 'airport' && X.tab !== 'path') pickTab('airport');
     }
   }
-  renderAll();
+  renderAll(); updateExtraLabels();   // (the picked airport's label, and the hubs' labels that skip it; a room's sel too)
 }
 // the shortest path from s to t (-1: an end not found), worked out with the closures; the Paths tab's ends follow it
 function runPath(s, t, ui = true, draw = true) {
@@ -1321,6 +1321,23 @@ function degBarsHTML(hl) {
 // both come from it, each row with its words for each side where they differ and the headset's sizes where they are not
 // the defaults; PANES.bar is the bar under the panel on the page and the footer in the headset
 const QUICK = ['AMS', 'ATL', 'ANC', 'DXB', 'SYD', 'USH'];
+// the headset's direct flights: as many chips as fit above the pane's foot, then how many are left (as before the panes
+// were described once: 72 for a big hub, then 'and 99 more'); the page shows 48 and its own note
+function nbChips(ctx, P, nb, x, y, W, bottom) {
+  const max = bottom - 34;
+  let cx = x, cy = y, n = 0;
+  setFont(ctx, vfont(23));
+  for (const j of nb) {
+    const w = Math.min(W, textW(ctx, NET.code[j]) + 26);
+    if (cx + w > x + W) { cx = x; cy += 52; }
+    if (cy + 44 > max) break;
+    cx += w + 8; n++;
+  }
+  const h = n ? flow(ctx, P, nb.slice(0, n).map(j => ({ id: 'nb:' + j, label: NET.code[j], fn: () => selectAirport(j) })), x, y, W, max, { px: 23, h: 44 }) : 0;
+  if (n >= nb.length) return h;
+  setFont(ctx, vfont(21)); ctx.fillStyle = VC.muted; ctx.fillText(`and ${nb.length - n} more`, x, y + h + 8);
+  return h + 38;
+}
 const B = { px: 23, h: 56 };   // (the headset's buttons in the panes)
 const PANES = {
   airport: () => {
@@ -1342,8 +1359,9 @@ const PANES = {
       { chips: [{ id: 'apath', label: 'Find a path from here', act: () => { xrClearPath(); XR.pf = i; XR.pt = -1; XR.pick = 'to'; pickTab('path'); } },
         { id: 'aclose', label: closed && X.closed.includes(i) ? 'Reopen this airport' : 'Close this airport', act: () => toggleClosed(i) }], ...B },
       { head: `Direct flights to ${deg[i]} airports, biggest first` },
-      { chips: nb.slice(0, 48).map(j => ({ id: 'nb:' + j, label: code[j], act: () => selectAirport(j) })), px: 23, h: 44 },
+      { chips: nb.slice(0, 48).map(j => ({ id: 'nb:' + j, label: code[j], act: () => selectAirport(j) })), only: 'page' },
       { note: `and ${nb.length - 48} more`, when: () => nb.length > 48, only: 'page' },
+      { draw: (ctx, P, x, y, W, bottom) => nbChips(ctx, P, nb, x, y, W, bottom), only: 'xr', gap: 14 },
     ]);
   },
   path: () => {
@@ -1701,7 +1719,9 @@ function initEnd() {
     // #airports&explore&tab=<tab>&color=<plain|deg|btw|comm>&pillars=<off|deg|btw>&k=<airports closed>&iso=<community>
     // &q=<an airport, or A to B>, &nofly (no flight to a pick)
     APP.enterExplore();
-    if (hp.get('tab') && TABS.some(t => t[0] === hp.get('tab'))) pickTab(hp.get('tab'));
+    // (the tab alone, as before: pickTab's side effects, the pillars and colour a tab puts on, are for a tab picked by hand;
+    // a link says its colour and pillars itself)
+    if (hp.get('tab') && TABS.some(t => t[0] === hp.get('tab'))) { showTab(hp.get('tab')); renderAll(); updateExtraLabels(); }
     if (COLORS.some(c => c[0] === hp.get('color'))) setView('color', hp.get('color'));
     if (PILLARS.some(c => c[0] === hp.get('pillars'))) setView('pillars', hp.get('pillars'));
     if (hp.get('k')) setCloseK(+hp.get('k') || 0);

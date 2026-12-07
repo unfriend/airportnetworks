@@ -106,9 +106,13 @@ const DECL_HOW = {
 // src/timeline.json (tools/engine/timeline.mjs)
 const TL_PARTS = ['TL_KINDS', 'tlNorm', 'tlChapters', 'TLX', 'tlLines', 'tlCheck', 'tlBuild', 'tlRun', 'tlAt', 'tlApply'];
 // (step 19, 7 December 2026) the globe parts (tools/engine/SPEC.md, "The globe parts"): the groups @globe-look, @globe,
-// @globecam and @globe-orbit, globeXR and legendHTML; a story that names one needs their release (PART_FLOOR). The parts
-// they changed (label, TL_KINDS, tlNorm, tlCheck, tlBuild: a set's point(at), the timeline's globe event) keep their names,
-// so a story that uses those needs that release too: airports, the one that does, names the new parts as well
+// @globecam and @globe-orbit, globeXR and legendHTML; a story that names one needs their release (PART_FLOOR). Only the
+// new parts are checked so: the parts changed in place keep their names, and their new ways are not told apart from the
+// old (label and sfxPos given a set's point(at) such as '48.2_16.4' or an airport's code, the timeline's globe event in
+// TL_KINDS ... tlBuild). A story that leans on them needs that release too, unchecked, except where a new part comes with
+// them: a set's point is a globe set's (globeSet) and a globe event needs globeCam, both floored here; a story's
+// SEARCH_KEY (initKeys) is checked below (SEARCH_KEY_FLOOR), an XDEF field 'int[]' (LIST_KIND_FLOOR) and the new row
+// kinds (ROW_FLOOR) too
 const GLOBE_PARTS = ['GLOBE_LAND', 'globeOptions', 'globeBytes', 'globeRings', 'globeW', 'globeMask', 'globeTexture', 'globeGLSL', 'globeMaterial',
   'atmosphereMaterial', 'globeSphere', 'globeAtmosphere', 'globeLight', 'globeShows', 'globeXYZ', 'globeLL', 'globeKm', 'globeSet', 'globePrep', 'globePose',
   'applyCamera~2', 'globeToView', 'globeFromView', 'globeCam', 'globeSetCam', 'buildCamera~4', 'globeCamAt', 'storyCam~3', 'setYaw~2', 'labelFade',
@@ -249,6 +253,7 @@ export function proof(name, sj, own, full, open = []) {
   if (late.size) bad.push(`story.json's needs is ${sj.needs}, but main.js names ${[...late.keys()].join(' ')}, parts a shell's engine.js has from release ${Math.max(...late.values())} (PART_FLOOR): raise needs to ${Math.max(...late.values())} or later`);
   const kinds = Object.keys(ROW_DECL).filter(k => paneHas(own.replace(/^\/\/#use .*$/gm, ''), [k]));
   if (kinds.length && !(sj.needs >= ROW_FLOOR)) bad.push(`story.json's needs is ${sj.needs}, but its PANES holds ${kinds.join(', ')} rows, which a shell's renderPane and drawPane draw from release ${ROW_FLOOR} (ROW_FLOOR): raise needs to ${ROW_FLOOR} or later`);
+  if (/^const SEARCH_KEY\b/m.test(own) && !(sj.needs >= SEARCH_KEY_FLOOR)) bad.push(`story.json's needs is ${sj.needs}, but the story states SEARCH_KEY, which a shell's initKeys reads from release ${SEARCH_KEY_FLOOR} (SEARCH_KEY_FLOOR): raise needs to ${SEARCH_KEY_FLOOR} or later`);
   if (/kind: *(?:\[[^\]]*)?'int\[\]/.test(own) && !(sj.needs >= LIST_KIND_FLOOR)) bad.push(`story.json's needs is ${sj.needs}, but its XDEF has a field of the kind 'int[]', which a shell's xOk takes from release ${LIST_KIND_FLOOR} (LIST_KIND_FLOOR): raise needs to ${LIST_KIND_FLOOR} or later`);
   if (!(sj.needs >= SEARCH_ROW_FLOOR) && paneSearch(own.replace(/^\/\/#use .*$/gm, ''))) bad.push(`story.json's needs is ${sj.needs}, but its PANES holds a search row, which a shell's renderPane and drawPane draw from release ${SEARCH_ROW_FLOOR} (SEARCH_ROW_FLOOR): raise needs to ${SEARCH_ROW_FLOOR} or later`);
   let a1 = null, a2 = null;
@@ -497,6 +502,8 @@ export function compiles(full) {
 // LIST_KIND_FLOOR)
 export const KINDS = /^(int|num|str|bool|int\[\])(\|null)?$/;
 export const LIST_KIND_FLOOR = 318;
+// (7 December 2026) a story's own search key (const SEARCH_KEY = '/'), which initKeys reads from this release
+export const SEARCH_KEY_FLOOR = 318;
 export const SHAPE_FILE = 'shape.json';
 const isP = (x, v) => !!x && x.t === 'p' && x.v === v;
 // the tokens of `const <name> = <[ or {>` at column 0 of a text, from that bracket to its partner; null where there is none

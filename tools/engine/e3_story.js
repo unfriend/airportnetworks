@@ -819,10 +819,12 @@ function buildCamera(wp) {
 }
 //#part globeCamAt
 // the waypoints' globe view at time t, eased (the height on a log scale), into o where given (storyCam's, kept: no new
-// array a frame) or a new array
+// array a frame) or a new array; with no waypoint at all (a story with no globe event and none from its code, or a copy
+// whose camera events were all dropped) explore's first view, GLOBE.explore
 function globeCamAt(t, o) {
   const wp = ST.wp, put = w => { for (let k = 0; k < 5; k++) o[k] = w[k + 1]; return o; };
   o = o || [0, 0, 0, 0, 0];
+  if (!wp || !wp.length) { const e = GLOBE.explore; for (let k = 0; k < 5; k++) o[k] = e[k] || 0; return o; }
   if (t <= wp[0][0]) return put(wp[0]);
   for (let i = 1; i < wp.length; i++) {
     if (t <= wp[i][0]) {
@@ -856,13 +858,17 @@ const setYaw = () => 0;
 // a label (a story's or a set's) fades as its point slips behind its set's body where the set says how far a point of its
 // own shows from a camera (shows(p, c), both in the set's frame: a globe's, globeShows): placeLabels asks labelFade(null)
 // once a page's frame (the camera in the world's frame, GL.world) and labelFade(L, c) for each label on show; placeLabelXR
-// labelFade(L, XR.camLocal) (your head in the world's frame). c is taken into the set's frame (its group's matrix)
-const _lfc = new THREE.Vector3(), _lfm = new THREE.Matrix4(), _lfp = new THREE.Vector3();
+// labelFade(L, XR.camLocal) (your head in the world's frame). c is taken into the set's frame (its group's matrix, inverted
+// once for each set while that matrix stays as it was: no inversion a label a frame)
+const _lfc = new THREE.Vector3(), _lfm = new THREE.Matrix4(), _lfp = new THREE.Vector3(), _lfInv = new Map();
 function labelFade(L, c) {
   if (!L) return _lfc.setFromMatrixPosition(GL.camera.matrixWorld).applyMatrix4(_lfm.copy(GL.world.matrixWorld).invert());
   const s = GL.sets[L.set];
   if (!s || !s.shows) return 1;
-  return s.shows(anchorOf(L.set, L.at), _lfp.copy(c).applyMatrix4(_lfm.copy(s.group.matrix).invert()));
+  let q = _lfInv.get(s);
+  if (!q) _lfInv.set(s, q = { m: new THREE.Matrix4(), inv: new THREE.Matrix4(), ok: false });
+  if (!q.ok || !q.m.equals(s.group.matrix)) { q.m.copy(s.group.matrix); q.inv.copy(q.m).invert(); q.ok = true; }
+  return s.shows(anchorOf(L.set, L.at), _lfp.copy(c).applyMatrix4(q.inv));
 }
 //#part legendHTML
 // a legend for the story panel: a line a swatch and its words, each coming in at its own time; the page's panel shows it

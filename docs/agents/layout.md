@@ -526,7 +526,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   how much a story can draw on a Quest 3 at 120 Hz, every number with its source and a tag, measured, derived or guess;
   advice, nothing refuses a count) and `template/` (a package's `src/`: `build.mjs`, `engine/e3_story.js` and
   `e4_explore.js` on the shared engine parts, the other five engine files the defaults of `tools/engine/defaults/` since 7
-  December 2026, `sets/orb.js`, `README.md`, `minis.js`). `packages/hello/` is the example built from it (*Six handshakes*, on the Experiments cards and `#hello`; its
+  December 2026, `sets/orb.js`, `README.md`, `minis.js`) and `template-globe/` (the globe template, 7 December 2026: the
+  template with the Earth as its set, `sets/earth.js`, and its own `engine/e2_scene.js` with `GLOBE` and `@globe-look`, a
+  story with labels on places and a legend; `AUTHORING.md`, section 13). `packages/hello/` is the example built from it (*Six handshakes*, on the Experiments cards and `#hello`; its
   `src/`, `story.json`, `main.js`, `icon.png`, `README.md`; since step 16 its chapters and timed changes are data,
   `src/timeline.json`, which its build pastes into `main.js` and `tools/engine/bake.mjs` writes). A package whose `e4_explore.js` declares `XDEF` (step 13:
   hello, soil, one made from the template) has `src/shape.json` too: the shape of its shared state, written by its build
