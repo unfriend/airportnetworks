@@ -1,14 +1,15 @@
 // node tools/nets/memes/build.mjs --list <nodesALL.json> --pages <folder | ZIP> [--pages ...] [--images <folder | ZIP> ...]
 //                                 --out <dir> [--copy-images] [--looks <embeddings file>] [--drop-tags shape|users|lonely]
-//                                 [--quiet]
+//                                 [--not-types <id,id>] [--quiet]
 // The meme set, part 1 (tools/nets/SPEC.md, "The meme set"): a scrape of Know Your Meme (the scraper's list, nodesALL.json,
 // and its raw pages, <KYM id>.html, in a folder or in ZIPs read without unpacking) made wwiznet's two tables: nodes.tsv,
 // every entry of the list and of the pages (no content left out) and every hub a link names, with kind_c to filter hubs;
 // edges.tsv, every link kind in one table with its kind column (mention, series, family, origin, tags, and looks when an
 // embeddings file is given). No layout yet. The pages are read one at a time, so memory stays small. Writes nodes.tsv,
 // edges.tsv, data_description.txt, report.txt and report.json into --out, which must lie outside the repository (the data
-// never goes into it); --copy-images also writes each entry's picture as img/<id>.<ext> (the large one where both are given),
-// so the folder is a dataset tools/nets/convert.mjs takes.
+// never goes into it, nor into the main checkout when this one is a git worktree); --copy-images also writes each entry's
+// picture as img/<id>.<ext> (the large one where both are given), so the folder is a dataset tools/nets/convert.mjs takes.
+// --not-types keeps entries the type rule names as memes (the owner's call; the report gives each type's evidence).
 //   import { build } from './build.mjs';   build(o) -> { nodes, edges, rows, report, text } (nothing written)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,24 +28,49 @@ export const HUBS = ['site', 'subculture', 'culture', 'person', 'event'];   // (
 export const LINK_KINDS = ['mention', 'series', 'family', 'origin', 'tags', 'looks'];
 // origin texts that name no place: no origin link
 export const NO_ORIGIN = /^(unknown|unk|n\/?a|none|various|multiple|unclear|unsure|other|tbd|\?+|-+|\d{4})$/i;
-const PAGE_RE = /(?:^|\/)(\d+)\.html?$/i, PIC_RE = /(?:^|\/)(?:images(?:small)?[-_])?(\d+)\.(jpe?g|png|gif|webp)$/i, JUNK = /(^|\/)(__MACOSX\/|\._)/;
+export const TAG_RULES = ['shape', 'users', 'lonely'];
+// the tags column's separator (and the tag links' note's): no tag in the list holds it (one holds a comma, ten a semicolon,
+// three a bar without spaces); a tag that does is counted in the report
+export const TAG_SEP = ' | ';
+// a dump's paths (any separator: a ZIP written on Windows may use \): a page is <id>.html; a picture <id>.<ext>,
+// images-<id>.<ext>, imagesSmall_<id>.<ext>, <id>_small.<ext>, <id>-large.<ext> ...; its size the name's own word, else a
+// folder or the source named small, thumbs or imagesSmall, else large. Paths that look like a page or a picture but match
+// none of these are counted and named in the report
+const PAGE_RE = /(?:^|\/)(\d+)\.html?$/i, JUNK = /(^|\/)(__MACOSX\/|\._)/;
+const PIC_RE = /(?:^|\/)(?:(images?(?:[-_ ]?small)?)[-_])?(\d+)(?:[-_](small|thumbs?|thumbnail|large|big|full))?\.(jpe?g|png|gif|webp)$/i;
+const SMALL_DIR = /^(?:images?[-_ ]?)?(?:small|thumbs?|thumbnails?)$/i, PIC_LIKE = /\.(jpe?g|png|gif|webp|avif|heic|bmp)$/i, PAGE_LIKE = /\.html?$/i;
+const slash = p => String(p).replace(/\\/g, '/');
+export function picOf(q, srcName) {
+  const p = slash(q), m = PIC_RE.exec(p);
+  if (!m || JUNK.test(p)) return null;
+  const small = m[3] ? /^(small|thumbs?|thumbnail)$/i.test(m[3]) : /small/i.test(m[1] || '') || p.split('/').slice(0, -1).some(d => SMALL_DIR.test(d)) || SMALL_DIR.test(String(srcName || '').replace(/\.zip$/i, ''));
+  return { id: +m[2], size: small ? 'small' : 'large', ext: m[4].toLowerCase().replace('jpeg', 'jpg') };
+}
 
-// a name reduced for matching: letters and digits only, accents dropped, & read as "and"
-export const key = s => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '');
-const slugName = id => { const s = id.split('/').pop().replace(/-+/g, ' ').trim(); return s ? s.replace(/(^|\s)([a-z])/g, (m, a, b) => a + b.toUpperCase()) : id; };
-const slugify = s => String(s).normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'x';
+// a text folded for matching: accents dropped (Latin letters' marks only; every script's letters kept), lower case
+const fold = s => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').toLowerCase();
+// a name reduced for matching: letters and digits only (of any script), accents dropped, & read as "and"
+export const key = s => fold(s).replace(/&/g, 'and').replace(/[^\p{L}\p{N}]+/gu, '');
+// an id's last part without KYM's "--N" ending (cultures/japan--2 -> japan)
+const slugBase = id => id.split('/').pop().replace(/--\d+$/, '');
+const slugName = id => { const s = slugBase(id).replace(/-+/g, ' ').trim(); return s ? s.replace(/(^|\s)([a-z])/g, (m, a, b) => a + b.toUpperCase()) : id; };
+export const slugify = s => Array.from(fold(s).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '')).slice(0, 80).join('').replace(/-+$/, '') || 'x';
+// an origin text compared with another: case, accents, white space and the punctuation at its ends aside
+const originKey = t => fold(t).replace(/\s+/g, ' ').replace(/^[\s.,;:!?'"]+|[\s.,;:!?'"]+$/g, '');
+const hash6 = t => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193); return (h >>> 0).toString(16).padStart(8, '0').slice(0, 6); };
 const cell = v => (v == null ? '' : String(v).replace(/[\t\r\n]+/g, ' '));
 const sameSet = (a, b) => { const A = new Set(a), B = new Set(b); return A.size === B.size && [...A].every(x => B.has(x)); };
 
 // KYM's own kinds of meme: an entry (not a hub) whose name, in lower case with dashes for spaces, is one of KYM's types
 // (the list's cat values and the pages' Type: links) in its singular or plural (image-macro -> Image Macros), with
 // "internet" before it (Internet Slang) or "images", "videos", "sites" after its stem (Reaction Images, Shock Sites for
-// shock-media), or is the entry Memes itself
+// shock-media), or is the entry Memes itself. -> Map form -> Set of the types it stands for (the report's evidence: how many
+// entries KYM types with it)
 export function typeForms(vocab) {
-  const F = new Set(['memes']);
+  const F = new Map([['memes', new Set()]]), put = (f, t) => { let x = F.get(f); if (!x) F.set(f, x = new Set()); x.add(t); };
   for (const t of vocab) {
     const stem = t.replace(/-media$/, '');
-    for (const f of [t, t + 's', t + 'es', t.replace(/y$/, 'ies'), 'internet-' + t, stem + '-images', stem + '-videos', stem + '-sites']) F.add(f);
+    for (const f of [t, t + 's', t + 'es', t.replace(/y$/, 'ies'), 'internet-' + t, stem + '-images', stem + '-videos', stem + '-sites']) put(f, t);
   }
   return F;
 }
@@ -54,13 +80,15 @@ const typeKey = name => String(name || '').trim().toLowerCase().replace(/\s+/g, 
 export const openSource = async p => (p && typeof p === 'object' && p.list ? p : sourceFrom(p));
 
 // o: { list (the scraper's list, an array), pages ([path | source]), images ([path | source]), looks (embeddings file),
-//      dropTags ('shape' | 'users' | 'lonely'), tagK 5, tagMin 0.15, log (s -> void) }
+//      dropTags ('shape' | 'users' | 'lonely'), notTypes ([ids] kept as memes though the type rule names them), tagK 5,
+//      tagMin 0.15, log (s -> void: progress) }
 export async function build(o = {}) {
-  const say = o.log || (() => {}), T0 = Date.now();
+  if (o.dropTags != null && !TAG_RULES.includes(o.dropTags)) throw new Error(`--drop-tags: no rule ${o.dropTags} (${TAG_RULES.join(', ')})`);
+  const T0 = Date.now(), say = o.log ? s => o.log(`  ${((Date.now() - T0) / 1000).toFixed(1)} s: ${s}`) : () => {};
   let peak = 0;
   const mem = () => { const r = process.memoryUsage().rss; if (r > peak) peak = r; };
-  const R = { list: { entries: 0, bad: [], dup: 0 }, pages: { found: 0, dup: 0, read: 0, failed: [], warn: {}, idDiffers: [], renamed: [], conflict: [] },
-    diff: {}, pictures: { sources: 0, large: 0, small: 0, either: 0, checked: false }, times: {} };
+  const R = { list: { entries: 0, bad: [], dup: 0, tagsRepeated: 0 }, pages: { found: 0, dup: 0, read: 0, failed: [], warn: {}, warnEx: {}, idDiffers: [], renamed: [], conflict: [], twice: 0, unmatched: 0, unmatchedEx: [] },
+    diff: {}, pictures: { sources: 0, large: 0, small: 0, either: 0, checked: false, unmatched: 0, unmatchedEx: [] }, times: {} };
   // ---- 1. the list: every entry, keyed by its address after /memes/
   const E = new Map(), byKym = new Map(), alias = new Map(), vocab = new Set(), names = new Map();
   for (const x of o.list || []) {
@@ -68,8 +96,9 @@ export async function build(o = {}) {
     if (!t || !t.id) { if (R.list.bad.length < 20) R.list.bad.push(String(x && x.link)); else R.list.bad.push(null); continue; }
     if (E.has(t.id)) { R.list.dup++; continue; }
     const e = { id: t.id, kind: t.kind, kym: Number.isFinite(+x.id) && x.id !== null && x.id !== '' ? +x.id : null, name: String(x.name || ''),
-      views: Number.isFinite(+x.views) ? +x.views : null, year: +x.year > 0 ? +x.year : null, tags: Array.isArray(x.tags) ? x.tags.map(String) : [],
+      views: Number.isFinite(+x.views) ? +x.views : null, year: +x.year > 0 ? +x.year : null, tags: Array.isArray(x.tags) ? [...new Set(x.tags.map(String))] : [],
       type: Array.isArray(x.cat) ? x.cat.map(String) : [], status: '', origin: '', page: null, from: 'list' };
+    if (Array.isArray(x.tags) && e.tags.length !== x.tags.length) R.list.tagsRepeated++;
     E.set(e.id, e); R.list.entries++;
     if (e.kym != null && !byKym.has(e.kym)) byKym.set(e.kym, e);
     for (const c of e.type) vocab.add(c);
@@ -78,17 +107,26 @@ export async function build(o = {}) {
   // ---- 2. the pages, one at a time (each reduced to what the network needs, its text let go)
   const pageSrc = [];
   for (const p of o.pages || []) pageSrc.push(await openSource(p));
+  say(`the list: ${R.list.entries} entries`);
   const files = [], seen = new Set();
-  for (const S of pageSrc) for (const p of S.list) { const m = PAGE_RE.exec(p); if (m && !JUNK.test(p)) files.push({ S, p, kym: +m[1] }); }
+  for (const S of pageSrc) for (const p of S.list) {
+    const q = slash(p), m = PAGE_RE.exec(q);
+    if (m && !JUNK.test(q)) files.push({ S, p, kym: +m[1] });
+    else if (PAGE_LIKE.test(q) && !JUNK.test(q)) { R.pages.unmatched++; if (R.pages.unmatchedEx.length < 10) R.pages.unmatchedEx.push(`${S.name}: ${p}`); }
+  }
   files.sort((a, b) => a.kym - b.kym || (a.p < b.p ? -1 : 1));
   R.pages.found = files.length;
-  const users = new Set(), dec = new TextDecoder('utf-8');
+  say(`the pages: ${files.length} found in ${pageSrc.length} sources`);
+  const users = new Set(), dec = new TextDecoder('utf-8'), said = new Map();   // (said: a link target's names as the pages' links write them)
   // (every text kept from a page copied into a string of its own, once: a piece cut from a page's text would keep the
   // whole page alive in V8, 150 KB for each id; the same id, heading or tag is kept once)
   const pool = new Map(), own = x => { if (x == null) return x; let c = pool.get(x); if (c === undefined) { c = Buffer.from(String(x), 'utf8').toString('utf8'); pool.set(c, c); } return c; };
   let tRead = 0, tParse = 0, bytes = 0;
   const diff = (field, e, a, b) => { const d = R.diff[field] || (R.diff[field] = { n: 0, ex: [] }); d.n++; if (d.ex.length < 6) d.ex.push(`${e.kym} ${e.name || e.id}: list ${JSON.stringify(a)}, page ${JSON.stringify(b)}`); };
+  const warnPage = (w, file) => { R.pages.warn[w] = (R.pages.warn[w] || 0) + 1; const x = R.pages.warnEx[w] || (R.pages.warnEx[w] = []); if (x.length < 10) x.push(file); };
+  let nth = 0;
   for (const f of files) {
+    if (++nth % 2000 === 0) say(`page ${nth} of ${files.length} (${R.pages.read} read, ${R.pages.failed.length} failed)`);
     if (seen.has(f.kym)) { R.pages.dup++; continue; }
     seen.add(f.kym);
     let t = Date.now(), text;
@@ -96,18 +134,25 @@ export async function build(o = {}) {
     catch (err) { R.pages.failed.push({ file: f.p, kym: f.kym, why: 'could not be read: ' + String(err && err.message || err) }); continue; }
     tRead += Date.now() - t; t = Date.now();
     let r;
-    try { r = parsePage(text, { file: f.p }); } catch (err) { r = { ok: false, why: 'the reader failed: ' + String(err && err.message || err) }; }
+    try { r = parsePage(text, { known: E }); } catch (err) { r = { ok: false, why: 'the reader failed: ' + String(err && err.message || err) }; }
     tParse += Date.now() - t;
     text = null;
     if (!r.ok) { R.pages.failed.push({ file: f.p, kym: f.kym, why: r.why }); continue; }
-    R.pages.read++;
-    for (const w of r.warn) R.pages.warn[w] = (R.pages.warn[w] || 0) + 1;
     if (r.kymId != null && r.kymId !== f.kym && R.pages.idDiffers.length < 50) R.pages.idDiffers.push(`${f.p}: the page says entry ${r.kymId}`);
     const kym = r.kymId != null ? r.kymId : f.kym;
-    let e = byKym.get(kym) || byKym.get(f.kym) || (r.self ? E.get(r.self) : null);
+    let e = byKym.get(kym) || byKym.get(f.kym) || null;
+    const byAddress = !e && r.self && E.has(r.self);
+    if (byAddress) e = E.get(r.self);
+    // (a second page of one entry, by its id or its address, is left out and said: the first read is kept)
+    if (e && e.page) { R.pages.twice++; R.pages.conflict.push(`${f.p}: entry ${kym} (${r.self || 'no address'}) is ${e.id}, read already from another page; this one left out`); continue; }
+    if (byAddress && e.kym != null && e.kym !== kym) { R.pages.twice++; R.pages.conflict.push(`${f.p}: entry ${kym}'s address ${r.self} is entry ${e.kym}'s in the list; this page left out`); continue; }
+    if (byAddress && e.kym == null) { e.kym = kym; byKym.set(kym, e); }
+    const newId = e ? null : own(r.self || 'kym/' + kym);
+    if (newId && E.has(newId)) { R.pages.twice++; R.pages.conflict.push(`${f.p}: ${newId} is another entry's address already; this page left out`); continue; }
+    R.pages.read++;
+    for (const w of r.warn) warnPage(w, f.p);
     if (!e) {
-      const id = own(r.self || 'kym/' + kym);
-      if (E.has(id)) { R.pages.conflict.push(`${f.p}: ${id} is another entry's address already`); continue; }
+      const id = newId;
       e = { id, kind: r.self ? normLink(KYM + r.self).kind : 'meme', kym, name: '', views: null, year: null, tags: [], type: [], status: '', origin: '', page: null, from: 'page' };
       E.set(id, e); byKym.set(kym, e);
     } else {
@@ -120,30 +165,43 @@ export async function build(o = {}) {
       if ((r.year || null) !== (e.year || null)) diff('year', e, e.year, r.year);
       if (r.views != null && r.views !== e.views) diff('views', e, e.views, r.views);
       if (!sameSet(r.tags, e.tags)) diff('tags', e, e.tags.length + ' tags', r.tags.length + ' tags');
-      if (!sameSet(r.type, e.type)) diff('type', e, e.type, r.type);
+      if (r.type.length && !sameSet(r.type, e.type)) diff('type', e, e.type, r.type);
+      if (!r.type.length && e.type.length) warnPage('no Type: on the page (the list\'s types kept)', f.p);
     }
     if (r.name) e.name = own(r.name);
     if (r.year) e.year = r.year;
     if (r.views != null) e.views = r.views;
     if (r.tags.length || !e.tags.length) e.tags = r.tags.map(own);
-    e.type = r.type.map(own); e.status = own(r.status); e.origin = r.origin ? own(r.origin.text) : ''; e.from = 'page';
+    if (r.type.length) e.type = r.type.map(own);
+    e.status = own(r.status); e.origin = r.origin ? own(r.origin.text) : ''; e.from = 'page';
     for (const t of e.type) vocab.add(t);
     for (const u of r.users) users.add(own(u));
     const nm = (id, n) => { if (n && !names.has(id)) names.set(own(id), own(n)); };
     if (r.series) nm(r.series.id, r.series.name);
     for (const x of r.related.concat(r.sub)) nm(x.id, x.name);
     if (r.origin) for (const x of r.origin.links) nm(x.id, x.name);
+    // (a mention's text is a name for its target only where it spells the target's address and is written as a name, with
+    // a capital: Know Your Meme for sites/knowyourmeme, Japan for cultures/japan--2, not "trolling" in a sentence; counted,
+    // the most used wins)
+    for (const [id, m] of r.mentions) if (!E.has(id)) for (const tx of m.texts) {
+      if (!tx || !/\p{Lu}/u.test(tx) || key(tx) !== key(slugBase(id))) continue;
+      let v = said.get(id); if (!v) said.set(own(id), v = new Map());
+      v.set(own(tx), (v.get(tx) || 0) + 1);
+    }
     e.page = { series: r.series ? own(r.series.id) : null, origin: r.origin ? { text: own(r.origin.text), links: r.origin.links.map(x => ({ id: own(x.id), kind: x.kind })) } : null,
       mentions: [...r.mentions].map(([id, m]) => [own(id), m.kind, m.heads.map(own)]), related: r.related.map(x => [own(x.id), x.kind]), sub: r.sub.map(x => [own(x.id), x.kind]),
       relatedN: r.relatedN, subN: r.subN, category: own(r.category), skipped: r.skipped };
     mem();
   }
   R.times.read = tRead; R.times.parse = tParse; R.pages.mb = +(bytes / 1e6).toFixed(1);
+  say(`the pages: ${R.pages.read} read, ${R.pages.failed.length} failed`);
   const res = id => alias.get(id) || id;
   mem();
   // ---- 3. every node a link names that is no entry: a hub (or an entry not in the dump), its name from the pages' links
+  // (series, family, origin links' texts; else a mention's text that spells its address; else the address in words)
   const N = new Map(E);   // id -> node (the entries, then the rest)
-  const stub = (id, kind, from) => { if (!N.has(id)) N.set(id, { id, kind, kym: null, name: names.get(id) || slugName(id), views: null, year: null, tags: [], type: [], status: '', origin: '', page: null, from }); return N.get(id); };
+  const voted = id => { const v = said.get(id); if (!v) return ''; let best = '', bn = 0; for (const [t, c] of v) if (c > bn || (c === bn && t < best)) { best = t; bn = c; } return best; };
+  const stub = (id, kind, from) => { if (!N.has(id)) N.set(id, { id, kind, kym: null, name: names.get(id) || voted(id) || slugName(id), views: null, year: null, tags: [], type: [], status: '', origin: '', page: null, from }); return N.get(id); };
   const pageEntries = [...E.values()].filter(e => e.page);
   for (const e of pageEntries) {
     const P = e.page;
@@ -152,9 +210,10 @@ export async function build(o = {}) {
     for (const [id, kind] of P.related.concat(P.sub)) stub(res(id), kind, 'link');
     if (P.origin) for (const x of P.origin.links) stub(res(x.id), x.kind, 'link');
   }
-  // ---- 4. KYM's own kinds of meme (kind type)
-  const forms = typeForms(vocab), types = [];
-  for (const nd of N.values()) if (nd.kind === 'meme' && forms.has(typeKey(nd.name))) { nd.kind = 'type'; types.push(nd); }
+  // ---- 4. KYM's own kinds of meme (kind type), but those the owner keeps as memes (--not-types)
+  const forms = typeForms(vocab), types = [], notTypes = new Set((o.notTypes || []).map(x => String(x).trim().toLowerCase()).filter(Boolean)), keptMemes = [];
+  for (const nd of N.values()) if (nd.kind === 'meme' && forms.has(typeKey(nd.name))) { if (notTypes.has(nd.id)) keptMemes.push(nd.id); else { nd.kind = 'type'; types.push(nd); } }
+  say(`the nodes: ${N.size} (${types.length} types)`);
   // ---- 5. the links
   const rows = [];   // [source, target, weight, kind, dir, note]
   const count = {};
@@ -188,11 +247,12 @@ export async function build(o = {}) {
     if (said) { famSaid++; continue; }
     add(a, b, 1, 'family', rel === 'sub-entry' ? 'one' : 'none', rel);
   }
-  // origin: the page's origin link, else its text matched to a hub by name, else a hub of its own (kind origin)
-  const hubIdx = new Map();
+  // origin: the page's origin link, else its text matched to a hub by name, else a hub of its own (kind origin; its id the
+  // text as a slug in any script, with a short hash of the text where another text gives the same slug: C++ and C#)
+  const hubIdx = new Map(), ogText = new Map();
   const rank = nd => HUBS.indexOf(nd.kind) * 1e12 - (nd.views || 0);
-  for (const nd of N.values()) if (HUBS.includes(nd.kind)) for (const k of new Set([key(nd.name), key(nd.id.split('/').pop())])) { if (!k) continue; const o2 = hubIdx.get(k); if (!o2 || rank(nd) < rank(o2)) hubIdx.set(k, nd); }
-  const og = { link: 0, name: 0, own: 0, none: 0, empty: 0, ownHubs: 0, noneTexts: {}, ownEx: [], nameEx: [] };
+  for (const nd of N.values()) if (HUBS.includes(nd.kind)) for (const k of new Set([key(nd.name), key(slugBase(nd.id))])) { if (!k) continue; const o2 = hubIdx.get(k); if (!o2 || rank(nd) < rank(o2)) hubIdx.set(k, nd); }
+  const og = { link: 0, name: 0, own: 0, none: 0, empty: 0, ownHubs: 0, slugShared: 0, noneTexts: {}, ownEx: [], nameEx: [] };
   for (const e of pageEntries) {
     const o2 = e.page.origin;
     if (!o2 || !o2.text && !o2.links.length) { og.empty++; continue; }
@@ -201,8 +261,10 @@ export async function build(o = {}) {
     if (NO_ORIGIN.test(txt)) { og.none++; og.noneTexts[txt] = (og.noneTexts[txt] || 0) + 1; continue; }
     const hit = hubIdx.get(key(txt)) || hubIdx.get(key(txt.replace(/\s*\([^)]*\)\s*/g, ' ')));
     if (hit) { add(e.id, hit.id, 1, 'origin', 'one', 'name'); og.name++; if (og.nameEx.length < 12) og.nameEx.push(`${txt} -> ${hit.id}`); continue; }
-    const id = 'origin/' + slugify(txt);
-    if (!N.has(id)) { N.set(id, { id, kind: 'origin', kym: null, name: txt, views: null, year: null, tags: [], type: [], status: '', origin: '', page: null, from: 'text' }); og.ownHubs++; }
+    const ok = originKey(txt);
+    let id = 'origin/' + slugify(txt);
+    if (ogText.has(id) && ogText.get(id) !== ok) { id += '-' + hash6(ok); og.slugShared++; }
+    if (!N.has(id)) { N.set(id, { id, kind: 'origin', kym: null, name: txt, views: null, year: null, tags: [], type: [], status: '', origin: '', page: null, from: 'text' }); ogText.set(id, ok); og.ownHubs++; }
     add(e.id, id, 1, 'origin', 'one', 'own'); og.own++;
     if (og.ownEx.length < 12) og.ownEx.push(txt);
   }
@@ -211,10 +273,11 @@ export async function build(o = {}) {
   const hubNames = new Set([...N.values()].map(nd => nd.name.toLowerCase()));
   let t = Date.now();
   const rules = userTagRules(T, users, hubNames);
-  const drop = o.dropTags ? (rules[o.dropTags] || null) : null;
-  if (o.dropTags && !drop) throw new Error(`--drop-tags: no rule ${o.dropTags} (shape, users, lonely)`);
+  const drop = o.dropTags ? rules[o.dropTags] : null;   // (checked at the start)
+  say('the tag links');
   const TL = tagLinks(T, { k: o.tagK || 5, min: o.tagMin == null ? 0.15 : o.tagMin, drop: drop ? drop.tags : null });
-  for (const [k, s] of TL.links) { const [i, j] = k.split(' ').map(Number); add(ents[i].id, ents[j].id, NETK.f32(Math.round(s * 1e4) / 1e4), 'tags', 'none', shared(TL, i, j).join(', ')); }
+  for (const [k, s] of TL.links) { const [i, j] = k.split(' ').map(Number); add(ents[i].id, ents[j].id, NETK.f32(Math.round(s * 1e4) / 1e4), 'tags', 'none', shared(TL, i, j).join(TAG_SEP)); }
+  say(`the tag links: ${TL.links.size}; the three username rules measured next`);
   const tagMeasure = {};
   for (const name of ['shape', 'users', 'lonely']) {
     const r = rules[name];
@@ -228,10 +291,12 @@ export async function build(o = {}) {
   if (o.looks) {
     t = Date.now();
     const EM = readEmbeddings(o.looks), idx = EM.keys.map(k => { const id = keyId(k); return id != null && byKym.has(id) ? byKym.get(id) : null; });
-    const NB = nearest(EM, 5);
+    say(`the looks: ${EM.keys.length} pictures of ${EM.dim} numbers`);
+    const NB = nearest(EM, 5, -1, (i, n) => { if (i % 2000 === 0 && i) say(`looks: picture ${i} of ${n}`); });
+    const unknownEx = EM.keys.filter((k, i) => !idx[i]).slice(0, 10);
     let unknown = idx.filter(x => !x).length;
     for (const [k, s] of NB.links) { const [i, j] = k.split(' ').map(Number); if (idx[i] && idx[j] && idx[i] !== idx[j]) add(idx[i].id, idx[j].id, NETK.f32(Math.round(s * 1e4) / 1e4), 'looks', 'none', ''); }
-    looks = { pictures: EM.keys.length, dim: EM.dim, unknown, bad: EM.bad.slice(0, 10), ms: Date.now() - t };
+    looks = { pictures: EM.keys.length, dim: EM.dim, unknown, unknownEx, bad: EM.bad.slice(0, 10), ms: Date.now() - t };
   }
   // ---- 6. pictures: each entry's key, by its KYM id (checked against the picture sources when given)
   const pics = new Map();   // kym -> { large: { S, p, ext }, small }
@@ -239,10 +304,10 @@ export async function build(o = {}) {
     const S = await openSource(p);
     R.pictures.sources++;
     for (const q of S.list) {
-      const m = PIC_RE.exec(q);
-      if (!m || JUNK.test(q)) continue;
-      const id = +m[1], size = /small/i.test(q) ? 'small' : 'large', x = pics.get(id) || {};
-      if (!x[size]) { x[size] = { S, p: q, ext: m[2].toLowerCase().replace('jpeg', 'jpg') }; pics.set(id, x); }
+      const m = picOf(q, S.name);
+      if (!m) { if (PIC_LIKE.test(q) && !JUNK.test(slash(q))) { R.pictures.unmatched++; if (R.pictures.unmatchedEx.length < 10) R.pictures.unmatchedEx.push(`${S.name}: ${q}`); } continue; }
+      const x = pics.get(m.id) || {};
+      if (!x[m.size]) { x[m.size] = { S, p: q, ext: m.ext }; pics.set(m.id, x); }
     }
   }
   R.pictures.checked = R.pictures.sources > 0;
@@ -264,7 +329,10 @@ export async function build(o = {}) {
   const all = [...N.values()];
   const listed = all.filter(nd => E.has(nd.id)), rest = all.filter(nd => !E.has(nd.id)).sort((a, b) => kindOrder.indexOf(a.kind) - kindOrder.indexOf(b.kind) || (a.id < b.id ? -1 : 1));
   for (const nd of listed.concat(rest)) nodeRows.push([nd.id, nd.name, nd.kind, pageC(nd), url(nd), nd.image || '', nd.kym == null ? '' : nd.kym, nd.year || '', nd.views == null ? '' : nd.views,
-    nd.status ? nd.status.toLowerCase() : '', nd.origin, nd.type.join(', '), nd.tags.join(', '), KINDS[nd.kind]].map(cell).join('\t'));
+    nd.status ? nd.status.toLowerCase() : '', nd.origin, nd.type.join(', '), nd.tags.join(TAG_SEP), KINDS[nd.kind]].map(cell).join('\t'));
+  const sepTags = new Set();
+  for (const e of ents) for (const tg of e.tags) if (tg.includes(TAG_SEP)) sepTags.add(tg);
+  say('the tables written in memory');
   rows.sort((a, b) => LINK_KINDS.indexOf(a[3]) - LINK_KINDS.indexOf(b[3]));   // (stable: each kind in the order made)
   const edgeRows = [['source', 'target', 'weight', 'kind', 'dir', 'note'].join('\t')].concat(rows.map(r => r.map(cell).join('\t')));
   const nodesText = nodeRows.join('\n') + '\n', edgesText = edgeRows.join('\n') + '\n';
@@ -286,6 +354,13 @@ export async function build(o = {}) {
   const mentionKinds = {};
   for (const r of rows) if (r[3] === 'mention') { const k = N.get(r[1]).kind; mentionKinds[k] = (mentionKinds[k] || 0) + 1; }
   const perPage = pageEntries.map(e => e.page.mentions.length).sort((a, b) => a - b);
+  // each type's evidence, for the owner to confirm the list: how many entries KYM types with it, its series children on
+  // the pages read, the sub-entries its own page counts
+  const typed = new Map(), kids = new Map();
+  for (const e of ents) for (const ty of new Set(e.type)) typed.set(ty, (typed.get(ty) || 0) + 1);
+  for (const p of parentOf.values()) kids.set(p, (kids.get(p) || 0) + 1);
+  const typeRows = types.map(nd => { let on = 0; for (const ty of forms.get(typeKey(nd.name)) || []) on += typed.get(ty) || 0; return { id: nd.id, name: nd.name, typedOn: nd.id === 'memes' ? null : on, children: kids.get(nd.id) || 0, sub: nd.page ? nd.page.subN || 0 : null }; })
+    .sort((a, b) => (a.name < b.name ? -1 : 1));
   const ms = Date.now() - T0;
   const report = {
     made: new Date().toISOString(), ms, peakMB: Math.round(peak / 1e6),
@@ -297,10 +372,11 @@ export async function build(o = {}) {
       series: { rows: count.series || 0, parents: parentOf.size ? new Set(parentOf.values()).size : 0 },
       family: { pairs: famPairs, saidBySeries: famSaid, new: count.family || 0, shown: pageEntries.reduce((a, e) => a + e.page.related.length + e.page.sub.length, 0), given: pageEntries.reduce((a, e) => a + (e.page.relatedN || 0) + (e.page.subN || 0), 0) },
       origin: og,
-      tags: { items: TL.n, links: TL.links.size, linked: TL.linked, median: TL.median, most: TL.most, none: TL.none, dropped: o.dropTags || null, rules: tagMeasure, users: users.size },
+      tags: { items: TL.n, links: TL.links.size, linked: TL.linked, median: TL.median, most: TL.most, none: TL.none, dropped: o.dropTags || null, rules: tagMeasure, users: users.size,
+        sep: TAG_SEP, holdingSep: [...sepTags].slice(0, 10), repeatedInList: R.list.tagsRepeated },
       looks },
     types: { rule: 'an entry (no hub) whose name, lower case with dashes, is a KYM type (list cat, page Type:) singular or plural, internet-<type>, <stem>-images|-videos|-sites, or memes', vocabulary: vocab.size,
-      list: types.map(nd => `${nd.name} (${nd.id})`).sort() },
+      list: types.map(nd => `${nd.name} (${nd.id})`).sort(), evidence: typeRows, keptAsMemes: keptMemes },
     hubs, parents,
     pictures: Object.assign({}, R.pictures, { without: noPic.length, withoutList: noPic.slice(0, 20).map(e => `${e.kym} ${e.name}`), noKymId: ents.filter(e => e.kym == null).length }),
     diff: R.diff,
@@ -321,7 +397,9 @@ export function reportText(r) {
   L.push(`  the list: ${n(r.list.entries)} entries${r.list.dup ? `, ${r.list.dup} repeated` : ''}${r.list.bad.length ? `, unreadable: ${r.list.bad.join('; ')}` : ''}`);
   L.push(`  the pages: ${n(r.pages.found)} found, ${n(r.pages.read)} read (${r.pages.mb} MB; ${r.pages.msPerPage} ms a page: reading ${n(r.pages.msRead)} ms, parsing ${n(r.pages.msParse)} ms), ${r.pages.failed.length} failed${r.pages.dup ? `, ${r.pages.dup} repeated` : ''}`);
   for (const f of r.pages.failed.slice(0, 30)) L.push(`    failed: ${f.file}: ${f.why}`);
-  for (const [w, c] of Object.entries(r.pages.warn)) L.push(`    ${c} pages: ${w}`);
+  for (const [w, c] of Object.entries(r.pages.warn)) L.push(`    ${c} pages: ${w}: ${(r.pages.warnEx[w] || []).join(', ')}${c > 10 ? ' ...' : ''}`);
+  if (r.pages.twice) L.push(`    ${r.pages.twice} pages left out: a second page of an entry already read`);
+  if (r.pages.unmatched) L.push(`    ${r.pages.unmatched} files that look like pages but are not named <id>.html: ${r.pages.unmatchedEx.join('; ')}`);
   for (const x of r.pages.idDiffers.slice(0, 10)) L.push(`    ${x}`);
   for (const x of r.pages.conflict.slice(0, 10)) L.push(`    ${x}`);
   if (r.pages.renamed.length) L.push(`    ${r.pages.renamed.length} entries' addresses differ from the list's (the page's kept, the list's read as the same): ${r.pages.renamed.slice(0, 5).join('; ')}`);
@@ -329,27 +407,30 @@ export function reportText(r) {
   L.push(`  by source (page_c): ${kinds(r.nodes.byPage)}`);
   L.push(`Links by kind: ${kinds(r.links.byKind)}`);
   const m = r.links.mention;
-  L.push(`  mention: ${n(m.rows)} (${n(m.both)} pairs that name each other, weight 2); ${m.perPageMedian} a page (median, most ${m.perPageMost}); to ${kinds(m.toKind)}; links left out: ${n(m.skippedBoxes)} in the site's boxes and galleries, ${n(m.skippedLists)} to list pages`);
+  L.push(`  mention: ${n(m.rows)} (${n(m.both)} pairs that name each other, weight 2); ${m.perPageMedian} a page (median, most ${m.perPageMost}); to ${kinds(m.toKind)}; links left out: ${n(m.skippedBoxes)} in the site's boxes and the parts it adds (references, search charts, video strips), ${n(m.skippedLists)} to list pages`);
   L.push(`  series: ${n(r.links.series.rows)} children to ${n(r.links.series.parents)} parents`);
   const f = r.links.family;
   L.push(`  family: ${n(f.pairs)} pairs from Related Entries and Sub-entries (${n(f.shown)} shown on the pages, of the ${n(f.given)} the pages count), ${n(f.saidBySeries)} already said by series, ${n(f.new)} new`);
   const o = r.links.origin;
   L.push(`  origin: ${n(o.link)} by the page's link, ${n(o.name)} by name, ${n(o.own)} to a hub of their own (${n(o.ownHubs)} hubs, kind origin), ${n(o.none)} unknown or none (${Object.entries(o.noneTexts).map(([k, v]) => `${k} ${v}`).join(', ')}), ${n(o.empty)} without an origin`);
   if (o.nameEx.length) L.push(`    by name: ${o.nameEx.join('; ')}`);
-  if (o.ownEx.length) L.push(`    own: ${o.ownEx.join('; ')}`);
+  if (o.ownEx.length) L.push(`    own: ${o.ownEx.join('; ')}${o.slugShared ? ` (${o.slugShared} texts shared a slug with another and took a hash after it)` : ''}`);
   const t = r.links.tags;
   L.push(`  tags: ${n(t.links)} links over ${n(t.linked)} of ${n(t.items)} entries (median ${t.median}, most ${t.most}; ${n(t.none)} with no tag shared by another)${t.dropped ? `, the ${t.dropped} rule applied` : ''}`);
   for (const [k, v] of Object.entries(t.rules)) L.push(`    rule ${k}: ${n(v.distinct)} tags (${n(v.often)} on 2 or more entries, ${n(v.uses)} uses); left out, the tag links would be ${n(v.effect.links)} (${n(v.effect.lost)} lost, ${n(v.effect.gained)} new, ${n(v.effect.itemsChanged)} entries' strongest five changed): ${v.examples.slice(0, 15).join(', ')}`);
   L.push(`    (users seen on the pages: ${n(t.users)}; recommended, not applied: lonely, --drop-tags lonely; users to be measured again on every page)`);
-  if (r.links.looks) L.push(`  looks: ${n(r.links.looks.pictures)} pictures of ${r.links.looks.dim} numbers, ${n(r.links.looks.unknown)} not matched to an entry, ${r.links.looks.ms} ms`);
+  L.push(`    (the tags column and the notes: tags split by "${t.sep}"; ${t.holdingSep.length ? 'tags holding it: ' + t.holdingSep.join(', ') : 'no tag holds it'}; ${n(t.repeatedInList)} list entries named a tag twice, kept once)`);
+  if (r.links.looks) L.push(`  looks: ${n(r.links.looks.pictures)} pictures of ${r.links.looks.dim} numbers, ${n(r.links.looks.unknown)} not matched to an entry${r.links.looks.unknown ? ' (' + r.links.looks.unknownEx.join(', ') + ')' : ''}, ${r.links.looks.ms} ms`);
   else L.push('  looks: none (no embeddings file given)');
   L.push(`Types (kind type): ${r.types.list.length}: ${r.types.list.join(', ')}`);
-  L.push(`  the rule: ${r.types.rule} (${r.types.vocabulary} types known)`);
+  L.push(`  the rule: ${r.types.rule} (${r.types.vocabulary} types known)${r.types.keptAsMemes.length ? `; kept as memes (--not-types): ${r.types.keptAsMemes.join(', ')}` : ''}`);
+  L.push('  the evidence, for the owner to confirm (entries KYM types with it; series children on the pages read; sub-entries its page counts, - where its page was not read):');
+  for (const x of r.types.evidence) L.push(`    ${x.name} (${x.id}): typed on ${x.typedOn == null ? '- (the entry Memes itself)' : n(x.typedOn)}, ${n(x.children)} series children, ${x.sub == null ? '-' : n(x.sub)} sub-entries`);
   L.push('Top hubs (links in: mention + series + origin):');
   for (const h of r.hubs) L.push(`  ${h.name} (${h.id}, ${h.kind}): ${h.links} (${h.mention} + ${h.series} + ${h.origin})`);
   L.push(`Series parents: ${r.parents.map(p => `${p.id} (${p.kind}) ${p.children}`).join(', ')}`);
   const p = r.pictures;
-  L.push(p.checked ? `Pictures: ${n(p.either)} entries have one (${n(p.large)} large, ${n(p.small)} small); ${n(p.without)} entries without one${p.without ? ': ' + p.withoutList.join('; ') + (p.without > 20 ? ' ...' : '') : ''}; ${n(p.noKymId)} entries without a KYM id`
+  L.push(p.checked ? `Pictures: ${n(p.either)} entries have one (${n(p.large)} large, ${n(p.small)} small); ${n(p.without)} entries without one${p.without ? ': ' + p.withoutList.join('; ') + (p.without > 20 ? ' ...' : '') : ''}; ${n(p.noKymId)} entries without a KYM id${p.unmatched ? `; ${n(p.unmatched)} files that look like pictures but match no name: ${p.unmatchedEx.join('; ')}` : ''}`
     : `Pictures: not checked (no --images given): every entry with a KYM id keyed img/<id>.jpg; ${n(p.noKymId)} entries without a KYM id`);
   L.push('The pages against the list:');
   if (!Object.keys(r.diff).length) L.push('  no difference');
@@ -358,10 +439,38 @@ export function reportText(r) {
   return L.join('\n') + '\n';
 }
 
+// the checkouts the data must stay out of: this one and, when it is a git worktree (its .git a file naming
+// <main>/.git/worktrees/<name>), the main checkout that holds it; each by its real path
+function guarded() {
+  const real = p => { try { return fs.realpathSync(p); } catch (e) { return path.resolve(p); } }, out = [real(REPO)];
+  try {
+    const g = path.join(REPO, '.git');
+    if (fs.statSync(g).isFile()) {
+      const m = /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(g, 'utf8')), gd = m ? path.resolve(REPO, m[1].trim()).split(path.sep) : [], i = gd.lastIndexOf('.git');
+      if (i > 0) out.push(real(gd.slice(0, i).join(path.sep) || path.sep));
+    }
+  } catch (e) { /* no .git: a copy of the tools; only it is guarded */ }
+  return out;
+}
+// a path's real form (its nearest folder that exists, by its real path, then the rest as written); compared without case
+// where the file system usually ignores it (Windows, macOS)
+function realOf(p) {
+  let a = path.resolve(p);
+  const rest = [];
+  while (!fs.existsSync(a)) { const d = path.dirname(a); if (d === a) break; rest.unshift(path.basename(a)); a = d; }
+  try { a = fs.realpathSync(a); } catch (e) { /* as written */ }
+  return path.join(a, ...rest);
+}
+const caseless = process.platform === 'win32' || process.platform === 'darwin' ? x => x.toLowerCase() : x => x;
+export function insideRepo(p) {
+  const x = caseless(realOf(p));
+  return guarded().some(r => { r = caseless(r); return x === r || x.startsWith(r.endsWith(path.sep) ? r : r + path.sep); });
+}
+
 // the folder written: the tables, the description, the report (and with copy, each entry's picture as img/<id>.<ext>)
 export async function writeOut(out, B, o = {}) {
   const abs = path.resolve(out);
-  if (abs === REPO || abs.startsWith(REPO + path.sep)) throw new Error(`--out ${out} lies inside the repository: the meme data never goes into it`);
+  if (insideRepo(abs)) throw new Error(`--out ${out} lies inside the repository (or the checkout that holds this worktree): the meme data never goes into it`);
   fs.mkdirSync(abs, { recursive: true });
   fs.writeFileSync(path.join(abs, 'nodes.tsv'), B.nodes);
   fs.writeFileSync(path.join(abs, 'edges.tsv'), B.edges);
@@ -380,13 +489,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === SELF) {
   const A = process.argv.slice(2), many = k => A.flatMap((a, i) => (a === k && A[i + 1] ? [A[i + 1]] : [])), arg = k => many(k)[0];
   const listFile = arg('--list'), out = arg('--out');
   if (!out || (!listFile && !many('--pages').length)) {
-    console.log('usage: node tools/nets/memes/build.mjs --list <nodesALL.json> --pages <folder | ZIP> [--pages ...] [--images <folder | ZIP> ...] --out <dir> [--copy-images] [--looks <file>] [--drop-tags shape|users|lonely] [--quiet]');
+    console.log('usage: node tools/nets/memes/build.mjs --list <nodesALL.json> --pages <folder | ZIP> [--pages ...] [--images <folder | ZIP> ...] --out <dir> [--copy-images] [--looks <file>] [--drop-tags shape|users|lonely] [--not-types <id,id>] [--quiet]');
     process.exit(2);
   }
+  // (refused before any page is read: the whole dump takes minutes)
+  if (arg('--drop-tags') != null && !TAG_RULES.includes(arg('--drop-tags'))) { console.log(`--drop-tags: no rule ${arg('--drop-tags')} (${TAG_RULES.join(', ')})`); process.exit(2); }
+  if (insideRepo(out)) { console.log(`--out ${out} lies inside the repository (or the checkout that holds this worktree): the meme data never goes into it`); process.exit(2); }
   const quiet = A.includes('--quiet');
   try {
     const B = await build({ list: listFile ? JSON.parse(fs.readFileSync(listFile, 'utf8')) : [], pages: many('--pages'), images: many('--images'), looks: arg('--looks'),
-      dropTags: arg('--drop-tags'), log: quiet ? null : s => console.log(s) });
+      dropTags: arg('--drop-tags'), notTypes: many('--not-types').flatMap(x => x.split(',')), log: quiet ? null : s => console.log(s) });
     const W = await writeOut(out, B, { copy: A.includes('--copy-images') });
     if (!quiet) process.stdout.write(B.text);
     console.log(`written: ${W.out} (nodes.tsv, edges.tsv, data_description.txt, report.txt, report.json${W.copied ? `, ${W.copied} pictures in img/` : ''})`);

@@ -46,10 +46,10 @@ export function tagLinks(T, o = {}) {
 export const shared = (R, i, j, k = 3) => R.S[i].filter(t => R.S[j].includes(t) && R.df.get(t) >= 2).sort((a, b) => R.idf.get(b) - R.idf.get(a)).slice(0, k);
 
 // the rules against username tags, measured (none applied here). shape: a single word with a letter and a digit that is no
-// entry's name (cotter548, j0aco777, but also covid-19, tf2, e3, 80s); users: a tag that is a user's address on the pages
-// (/users/<slug>: authors, editors, commenters), as it is or with its dashes as spaces, and no entry's name (KYM's "--N"
-// endings are kept: james--11 is no tag james); lonely: a shape tag (no decade: 80s, 1990s) on 2 or more items of which at
-// least 80 % of the pairs share no other tag (a name put on unrelated entries: mijuzz7, humanity.gone24). A tag on one item
+// entry's name (an account's name such as abc123, but also covid-19, tf2, e3, 80s); users: a tag that is a user's address on
+// the pages (/users/<slug>: authors, editors, commenters), as it is or with its dashes as spaces, and no entry's name (KYM's
+// "--N" endings are kept: james--11 is no tag james); lonely: a shape tag (no decade: 80s, 1990s) on 2 or more items of
+// which at least 80 % of the pairs share no other tag (an account's name put on unrelated entries). A tag on one item
 // makes no link at all; it only lengthens that item's tag set. -> { shape, users, lonely } each { tags (Set), distinct,
 // often (on 2 or more items), uses, examples }
 export function userTagRules(T, users, names) {

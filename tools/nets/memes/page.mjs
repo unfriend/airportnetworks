@@ -1,15 +1,21 @@
 // One Know Your Meme entry page, as the scraper saved it (BeautifulSoup's str(soup), UTF-8), read as text: searched with
 // plain string scans and simple patterns, never parsed by a browser or run (tools/nets/SPEC.md, "The meme set").
 //   import { parsePage, normLink, HUB_KINDS } from './page.mjs';
-//   parsePage(html, { file }) -> { ok, why, ... } (below); normLink(href) -> { id, kind, sub } | { list: true } | null
+//   parsePage(html, { known }) -> { ok, why, ... } (below); normLink(href) -> { id, kind, sub } | { list: true } | null
+//   (known: the ids of the list's entries, anything with has(id), so a list page's name that is an entry stays one)
 
 // the five kinds of hub entry KYM keeps under /memes/<kind>/<slug>, and the kind each gives a node
 export const HUB_KINDS = { sites: 'site', cultures: 'culture', subcultures: 'subculture', events: 'event', people: 'person' };
-// KYM's own list pages under /memes/ (a link to one is no mention, unless the list of entries holds an entry of that name)
+// KYM's own list pages under /memes/ (a link to one is no mention, nor a family member, series or origin, unless the list of
+// entries holds an entry of that name: parsePage's o.known)
 export const LIST_PAGES = new Set(['all', 'popular', 'submissions', 'research', 'confirmed', 'deadpool', 'page', 'trending', 'newsworthy',
   'random', 'new', 'unconfirmed', 'rejected', 'sort', 'search']);
-// the article's boxes that are no part of it: the site's trending list, its news, the references, the galleries
-export const SKIP = /^(Top entries this week|Latest Editorial And News|External References|Search Interest|Search Trends|Various Examples|Recent Videos|Recent Images|Notable Examples)/i;
+// the article's parts that are no part of its text: the site's trending list, its news, the references, the search charts,
+// the site's video and image strips; a part under one of these headings is left out with every part under its sub-headings
+// (to the next heading of the same level or higher). *Various Examples* and *Notable Examples* are the article's own: their
+// galleries' pictures link to /photos/ (never an entry), and the links in their text (39.html, Downfall: a table of
+// examples) are mentions like any other
+export const SKIP = /^(Top entries this week|Latest Editorial And News|External References|Search Interest|Search Trends|Recent Videos|Recent Images)/i;
 // the entry's family: its series' other entries (Related Entries, the parent's children) and its own (Sub-entries)
 export const FAMILY = /^(Related Entries|Sub-entries)/i;
 
@@ -62,30 +68,46 @@ function byClass(s, t, cls) {
   return out;
 }
 const firstByClass = (s, t, cls) => byClass(s, t, cls)[0] || null;
-// a fragment's links: [{ href, text }]
+// a fragment's links: [{ href, text, cls }], one for each opening <a href> in the order they open. An anchor inside another
+// (the site's auto-link inside an internal link: <a href="/memes/sites/yahoo-answers"><em><a href="/memes/sites/yahoo">Yahoo
+// </a>! Answers</em></a>) is a link of its own, and the outer one's text holds the inner's. One pass over the anchor tags
+// with a stack: an anchor's text runs to its own closing tag, or, never closed or longer than 20,000 characters, to the next
+// anchor tag (so a page of anchors never closed costs one pass, not one a link)
 function anchors(h) {
-  const re = /<a\b([^>]*)>([\s\S]{0,20000}?)<\/a>/gi, out = [];   // (bounded: an anchor never closed costs 20,000 characters, not the page)
-  let m;
+  const re = /<(\/?)a\b([^>]*)>/gi, all = [], stack = [];
+  let m, last = null;
   while ((m = re.exec(h))) {
-    const a = /\bhref=(?:"([^"]*)"|'([^']*)')/i.exec(m[1]);
-    if (a) out.push({ href: a[1] != null ? a[1] : a[2], text: strip(m[2]), cls: (/\bclass="([^"]*)"/i.exec(m[1]) || [])[1] || '' });
+    if (last) { last.next = m.index; last = null; }
+    if (m[1]) { const r = stack.pop(); if (r) r.to = m.index; continue; }
+    const r = { attrs: m[2], from: m.index + m[0].length, to: -1, next: -1 };
+    all.push(r); last = r;
+    if (/\/\s*$/.test(m[2])) r.to = r.from; else stack.push(r);
+  }
+  const out = [];
+  for (const r of all) {
+    const a = /\bhref=(?:"([^"]*)"|'([^']*)')/i.exec(r.attrs);
+    if (!a) continue;
+    const end = r.to >= 0 && r.to - r.from <= 20000 ? r.to : r.next >= 0 ? r.next : Math.min(h.length, r.from + 20000);
+    out.push({ href: a[1] != null ? a[1] : a[2], text: strip(h.slice(r.from, end)), cls: (/\bclass="([^"]*)"/i.exec(r.attrs) || [])[1] || '' });
   }
   return out;
 }
-// a fragment cut at its headings: [{ head, html }] (the part before the first heading under `first`)
+// a fragment cut at its headings: [{ head, level, html }] (the part before the first heading under `first`, level 9)
 function byHeading(h, first) {
   const re = /<h([1-6])\b[^>]*>([\s\S]{0,4000}?)<\/h\1>/gi, out = [];
-  let m, last = 0, head = first;
-  while ((m = re.exec(h))) { out.push({ head, html: h.slice(last, m.index) }); head = strip(m[2]); last = m.index + m[0].length; }
-  out.push({ head, html: h.slice(last) });
+  let m, last = 0, head = first, level = 9;
+  while ((m = re.exec(h))) { out.push({ head, level, html: h.slice(last, m.index) }); head = strip(m[2]); level = +m[1]; last = m.index + m[0].length; }
+  out.push({ head, level, html: h.slice(last) });
   return out;
 }
 
 // a page -> { ok: true, kymId, self (its own id, from its canonical address), name, category, series { id, kind, name },
 //   status, origin { text, links: [{ id, kind, name }] }, year, type [slugs], views, tags [text], mentions (Map id ->
-//   { kind, heads: [headings] }), related [{ id, kind, name }] and relatedN (the count the page gives), sub, subN, users
-//   [slugs], heads (the article's headings, in order), skipped (links not counted: { list, self, box }), warn [] }
-// or { ok: false, why } (no entry on the page: empty, cut short before its article, a ban or error page, not HTML)
+//   { kind, heads: [headings], texts: [the links' texts, at most 4 different] }), related [{ id, kind, name }] and relatedN
+//   (the count the page gives), sub, subN, users [slugs], heads (the article's headings, in order), skipped (links not
+//   counted: { list, self, box }), warn [] (a page cut short, no </html>, is read with a warning: its parts before the cut
+//   are kept, and the report names it) }
+// or { ok: false, why } (no entry on the page: empty, cut short before its header and article, a ban or error page, not HTML)
 export function parsePage(html, o = {}) {
   const raw = String(html || '');
   if (raw.length < 200) return { ok: false, why: raw.trim() ? `too short to be an entry (${raw.length} characters)` : 'empty' };
@@ -113,6 +135,8 @@ export function parsePage(html, o = {}) {
     type: [], views: null, tags: [], mentions: new Map(), related: [], relatedN: null, sub: [], subN: null, users: [], heads: [],
     skipped: { list: 0, self: 0, box: 0 }, warn };
   const isSelf = id => id === self;
+  const isList = t => t.kind === 'meme' && LIST_PAGES.has(t.id) && !(o.known && o.known.has(t.id));
+  if (!/<\/html\s*>/i.test(raw.slice(-4096))) warn.push(body && !/<\/section\b[^>]*>$/i.test(body.html) ? 'cut short inside its article (no </html>: its mentions, family and tags partial)' : 'cut short (no </html>)');
   // ---- the headers: name, category, series, details, views
   const det = {}, barDet = {};
   if (info) {
@@ -136,25 +160,25 @@ export function parsePage(html, o = {}) {
   const sr = /Part of a series on\s*(?:<[^a\/][^>]*>\s*)*<a\b([^>]*)>([\s\S]*?)<\/a>/i.exec(info ? info.html : s);
   if (sr) {
     const a = /\bhref="([^"]*)"/i.exec(sr[1]), t = a && normLink(a[1]);
-    if (t && t.id && !isSelf(t.id)) R.series = { id: t.id, kind: t.kind, name: strip(sr[2]) };
+    if (t && t.id && !isSelf(t.id) && !isList(t)) R.series = { id: t.id, kind: t.kind, name: strip(sr[2]) };
   }
   const either = k => (det[k] != null ? det[k] : barDet[k]);
   if (either('status') != null) R.status = strip(either('status'));
   if (either('origin') != null) {
     const links = [];
-    for (const h of [det.origin, barDet.origin]) if (h != null) for (const a of anchors(h)) { const t = normLink(a.href); if (t && t.id && !isSelf(t.id) && !links.some(l => l.id === t.id)) links.push({ id: t.id, kind: t.kind, name: a.text }); }
+    for (const h of [det.origin, barDet.origin]) if (h != null) for (const a of anchors(h)) { const t = normLink(a.href); if (t && t.id && !isSelf(t.id) && !isList(t) && !links.some(l => l.id === t.id)) links.push({ id: t.id, kind: t.kind, name: a.text }); }
     R.origin = { text: strip(either('origin')), links };
   }
   if (either('year') != null) { const y = /\b(1[89]\d\d|20\d\d)\b/.exec(strip(either('year'))); R.year = y ? +y[1] : null; }
   if (either('type') != null) R.type = anchors(either('type')).map(a => (/\/types\/([^"\/?#]+)/.exec(a.href) || [])[1]).filter(Boolean).map(t => lowerAscii(dec(t)));
   if (R.views == null) { const u = /UserPageVisits:(\d+)/.exec(s); if (u) R.views = +u[1]; }
   if (!R.name) R.name = title.replace(/\s*\|\s*Know Your Meme\s*$/i, '').trim();
-  // ---- the article: the body cut at its headings, the boxes and galleries left out; every other link to an entry a mention
+  // ---- the article: the body cut at its headings, the boxes and the parts under SKIP left out; every other link to an entry a mention
   const fam = { related: new Map(), sub: new Map() };
   const famAdd = (which, html) => {
     for (const a of anchors(html)) {
       const t = normLink(a.href);
-      if (!t || !t.id || t.sub || isSelf(t.id)) continue;   // (the family's own pages, /children, are no member)
+      if (!t || !t.id || t.sub || isSelf(t.id) || isList(t)) continue;   // (the family's own pages, /children, are no member)
       const m = fam[which];
       if (!m.has(t.id) || (!m.get(t.id).name && a.text)) m.set(t.id, { id: t.id, kind: t.kind, name: /entry-name/.test(a.cls) || !m.has(t.id) ? a.text : m.get(t.id).name });
     }
@@ -171,18 +195,21 @@ export function parsePage(html, o = {}) {
       R.skipped.box += anchors(b.html).filter(a => { const t = normLink(a.href); return t && t.id; }).length;
       h = h.slice(0, b.at) + h.slice(b.end); lastAt = b.at;
     }
+    let skipAt = 0;   // (the level of the left-out heading whose parts these are; 0: none)
     for (const part of byHeading(h, 'About')) {
       if (part.html.trim() && !R.heads.includes(part.head)) R.heads.push(part.head);
-      if (SKIP.test(part.head)) { R.skipped.box += anchors(part.html).filter(a => { const t = normLink(a.href); return t && t.id; }).length; continue; }
+      if (skipAt && part.level <= skipAt) skipAt = 0;
+      if (!skipAt && SKIP.test(part.head)) skipAt = part.level;
+      if (skipAt) { R.skipped.box += anchors(part.html).filter(a => { const t = normLink(a.href); return t && t.id; }).length; continue; }
       if (FAMILY.test(part.head)) { const w = /^Sub/i.test(part.head) ? 'sub' : 'related'; famAdd(w, part.html); R[w + 'N'] = famCount(part.head); continue; }
       for (const a of anchors(part.html)) {
         const t = normLink(a.href);
         if (!t) continue;
-        if (t.list || !t.id) { R.skipped.list++; continue; }
-        if (isSelf(t.id)) { R.skipped.self++; continue; }
+        if (t.list || !t.id || isList(t)) { R.skipped.list++; continue; }
+        if (isSelf(t.id)) { R.skipped.self++; continue; }   // (another entry's own page, /memes/<other>/photos, names that entry: a mention)
         const m = R.mentions.get(t.id);
-        if (m) { if (!m.heads.includes(part.head)) m.heads.push(part.head); }
-        else R.mentions.set(t.id, { kind: t.kind, heads: [part.head], text: a.text });
+        if (m) { if (!m.heads.includes(part.head)) m.heads.push(part.head); if (a.text && m.texts.length < 4 && !m.texts.includes(a.text)) m.texts.push(a.text); }
+        else R.mentions.set(t.id, { kind: t.kind, heads: [part.head], texts: a.text ? [a.text] : [] });
       }
     }
   }
