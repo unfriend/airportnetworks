@@ -51,7 +51,7 @@ export function check(d) {
 // warn lists those of the text's plain data-line words (not a fault: a copy may take one out)
 export function storyFaults(d, text, sets) {
   const out = [], warn = [], ev = norm(d.ev).ev, T = String(text || ''), S = new Set(sets || []);
-  const lit = new Set([...T.matchAll(/data-line="([\w.-]+)"/g)].map(m => m[1])), made = /data-line="[^"]*\$\{/.test(T);
+  const lit = new Set([...T.matchAll(/data-line="([\w.-]+)"/g)].map(m => m[1])), made = /data-line="[^"]*\$\{|legendHTML\(/.test(T);   // (a legend's line named by a string: legendHTML writes its data-line)
   const quoted = new Set([...T.matchAll(/['"`]([\w.-]+)['"`]/g)].map(m => m[1]));
   const at = e => `${e.what} at ${e.t} s`, lines = new Map();
   for (const e of ev) {

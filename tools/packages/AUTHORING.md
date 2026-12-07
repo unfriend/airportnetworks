@@ -30,6 +30,7 @@ Three other files go with this one:
 10. Testing
 11. Publishing
 12. What is coming
+13. A globe story
 
 ## 1. What a story is
 
@@ -1055,3 +1056,88 @@ From `docs/plan-2026-12-06.md`. Until a step is done, use the way this guide des
 | 16 | done (needs 312; hello so far): the timeline as data, `src/timeline.json`, retimed as a studio sequence on a copy and baked back with `tools/engine/bake.mjs` (section 4) |
 | 18 | done (needs 312): airports on the framework, as its test: the default head, `@xr-on`, `@panel`, the search parts and the keyboard, `@init`, `initGo`, `storyReturn`, `@chapters` and its timeline as data; its own camera, labels, panes and state stay (its `src/README.md` says why); the guide's gaps it found are fixed in sections 2, 4, 5, 6, 7 and 9 ("Moving a story of your own onto the parts") |
 | 19 | the budgets and `DRAWING.md`'s numbers measured again |
+| - | done (needs 318, 7 December 2026; airports, pass and the exposome): the globe parts, a globe, its camera, labels pinned to a set's point and a legend (section 13) |
+
+## 13. A globe story
+
+The Earth as the scene, the airports story's look (7 December 2026; `needs` 318; every part and option in
+`tools/engine/SPEC.md`, "The globe parts"). Two ways, the second building on the first.
+
+**The globe as a set, the template's camera.** Copy the template as in section 2 and add:
+
+- `engine/e2_scene.js`, your own (copy `tools/engine/defaults/e2_scene.js`), with the globe's options before the parts
+  and the globe's two lines after them:
+
+  ```js
+  //#use head GL
+  // the globe's options (globeOptions: the airports story's look unsaid; tools/engine/SPEC.md, "The globe parts")
+  const GLOBE = globeOptions({ explore: [30, 10, 2.2, 0, 0], views: { europe: [50, 12, 0.9] }, places: { vienna: [48.2, 16.4] } });
+  const STRIP_FIT = 0.9;
+  //#use FRAME frameOf buildScene buildSet sceneJoin updateSets~2 _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
+  //#use LV updateLight
+  //#use @globe-look
+  //#use globeSet globePrep
+  ```
+
+  Options are colours (`ocean`, `ground`, `coast`, `lines`, `rim`, `glow`: `[r, g, b]` from 0 to 1), `r` (its radius),
+  `land`, `lakes`, `grid`, `atmosphere` (false: none), `sun`, the headset's zoom (`near`, `far`: heights above the surface,
+  in radii), a page's (`zoom`), explore's first view (`explore`), named views (`views`, `[lat, lon, height]`) and points
+  (`places`, `[lat, lon, height]`). A view's height is above the surface, in the globe's radii.
+- `sets/earth.js` (and `'earth'` in `build.mjs`'s `SETS`), both as functions: a set's file is pasted before
+  `engine/e2_scene.js` states `GLOBE`:
+
+  ```js
+  SETS.earth = K => globeSet(K, GLOBE, 'earth');
+  SETS.earth.prep = () => globePrep(GLOBE);   // its land drawn in the load's steps
+  ```
+
+  Its views are `default` (`GLOBE.explore`) and each of `GLOBE.views`, so `cam(t, 'earth', 'europe')` and explore mode's
+  scene take them as any set's; its anchors are `centre` and each of `GLOBE.places`; a place by number is `'lat_lon'`.
+- `engine/e3_story.js`: `SET_ORDER = ['earth']`, and after `anchorOf`:
+
+  ```js
+  //#use globeToView labelFade legendHTML
+  ```
+
+  Then `label('earth', 'vienna', '<b>Vienna</b>', t0, t1)` or `label('earth', '35.7_139.7', ...)` pins a label to the
+  globe, and it fades as its point slips behind the globe (`labelFade`, which the shared `placeLabels` and the headset's
+  `placeLabelXR` ask; a set of yours with a body says how far a point shows with `shows(p, c)`, as `globeShows` does).
+  `legendHTML([['#46d9ff', 'Vienna', 1.5], [[1, 0.7, 0.23], 'Tokyo', 3]])` in a chapter's HTML is a legend: a swatch and
+  words a line, each at its time (`data-at`, or a timeline line's name for `data-line`), on the page and in the headset.
+- `story.json`: `"needs": 318` (or the release you build against).
+
+That is all a scratch story made from the template needed (built, opened, its labels placed and faded, explore mode:
+`tools/engine/SPEC.md`, "The globe parts", "The proof"). The generic camera looks at the globe's middle from over a
+place; there is no tilt, and a waypoint goes the way the engine eases it.
+
+**The globe camera: places, tilt, the short way round** (the airports story's way: `packages/airports/src/`, its
+README's "The globe parts"). A view is `[lat, lon, height, tilt, heading]`; the waypoints unwrap the longitude (the short
+way round, or `way: 'east'` on eastward however far); the height eases on a log scale; explore mode orbits the globe
+(drag, wheel and pinch within `GLOBE.zoom`, `flyTo(lat, lon, h)`); the headset's zoom and drag come from the options.
+Instead of the template's camera parts:
+
+- `engine/e2_scene.js`: `//#use @globe` (the look, `globeSet`, `globePrep`, `globePose`, `applyCamera~2`) in place of
+  `applyCamera` on the `FRAME` line (`-globeSet -globePrep` if your globe is your own set).
+- `engine/e3_story.js`: `//#use @globecam` in place of `buildCamera setYaw storyCam` (and `cam`): in `buildStory`,
+  `globeCam(wp, t, [lat, lon, height, tilt, heading], way)` for a waypoint the code works out, then `buildCamera(wp)`;
+  the timeline takes them as data (`src/timeline.json`, section 4):
+
+  ```json
+  { "what": "globe", "t": 12, "view": "europe" }
+  { "what": "globe", "t": 20, "ll": [35, 139, 1.4, 30, 0], "way": "east" }
+  ```
+
+  (exactly one of `view`, a name of `GLOBE.views`, and `ll`; with timeline data, `cam: globeSetCam(wp)` in `tlRun`'s
+  options maps a copy's `cam` events to globe views). A `label` event's `at` may be a set's point: `{ "what": "label",
+  "t": 29.8, "set": "globe", "at": "LHR", ... }` on airports, `"48.2_16.4"` on a `globeSet`.
+- `engine/e4_explore.js`: `//#use @globe-orbit` in place of `orbit`, `flyTo`, `orbitStep`, `collabView` and
+  `collabSetView` (the shared view is a globe view, `[lat, lon, height, tilt, heading]`: say so in your `COLLAB_V` if a
+  room already knew another shape), and your page's drag calls `orbitDrag(dx, dy)`, the wheel `orbitZoom(f)`; entering
+  explore mode, `globeOrbitFrom(storyT(t))` opens it where the story's camera is.
+- `engine/e5_xr.js`, your own: `//#use @xr-on` (or `@xr`) and `//#use globeXR` (the headset's zoom limits and drag from
+  the options).
+
+The template's own explore mode (its scenes' views, `showView`, `flyNear`) is written for the generic camera: with
+`@globe-orbit` write explore mode's views as places (`flyTo(lat, lon, h)`), as airports does. `node
+tools/engine/test-globe.mjs` tests the parts' maths; the set harness draws a `globeSet` as any set (section 10).
+

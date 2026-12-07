@@ -24,6 +24,11 @@ const FIT = {};
 // how much further back a view stands on a phone held upright: { set: { view: factor } }
 const NARROW = { orb: { default: 1.15 } };
 //#use narrowOf anchorOf
+// A globe story (tools/packages/AUTHORING.md, section 13, "A globe story"; needs 318): the Earth as a set (sets/earth.js:
+// SETS.earth = K => globeSet(K, GLOBE, 'earth'); SETS.earth.prep = () => globePrep(GLOBE); in your own engine/e2_scene.js
+// const GLOBE = globeOptions({ ... }) and the lines //#use @globe-look, //#use globeSet globePrep), its labels faded behind
+// it (label('earth', 'vienna' or '48.2_16.4', ...)) and a legend (legendHTML): take them here with
+// //#use globeToView labelFade legendHTML
 //#use f2 word listOf
 //#use inkCol swCol
 const CYAN = '#46d9ff', AMBER = '#ffb43b', MAGENTA = '#ff5ad9';

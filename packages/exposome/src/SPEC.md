@@ -436,6 +436,13 @@ so in its report: the integration bumps `COLLAB_V` (and `FORMAT` in `shared.js` 
   (`NET_B64`, 353 KB) unless `buildScene` cannot do without them. Budget: `main.js` under about 2.2 MB in all
   (now 1.18 MB). Never edit `packages/airports/src/sets/model.js` for this story's sake (nor `packages/pass/`). The pass story's `sets/globe.md` says
   how its original is driven (its uniforms, its light, dot sizes in a headset).
+  Since 7 December 2026 the globe is the shared parts' (`tools/engine/e2_scene.js`, `@globe-look`, taken in
+  `engine/e2_scene.js`; `tools/engine/SPEC.md`, "The globe parts"): `sets/globe.js` builds it with `globeMask` (its land
+  in the load's steps, `globeLandPrep`), `globeTexture` (anisotropy 4), `globeMaterial`, `atmosphereMaterial`,
+  `globeSphere`, `globeAtmosphere` (drawn at 30, after the markers) and `globeLight` in its draw hook; `c-cut.mjs` cuts only
+  the model cell (`EXPO_CELL`), and the story no longer reads `packages/airports/src/sets/model.js` (`needs` 318). The
+  same pictures as before: 0 pixels differ at story times 410, 435 and 470 at 960 x 600 and 640 x 400; the smoke block
+  `exposome` ok.
 
 ## 10. Checks, sizes, integration
 

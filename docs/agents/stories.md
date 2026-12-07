@@ -1,33 +1,33 @@
 # The built stories (tour, muscle, endotype, PET, microanatomy, ovary, qubits, mutation, tissue topology, soil, CDK5, pass, flock, robots, tutorial, design room)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (14.4 KB)
-- 170: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (25.6 KB)
-- 398: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 438: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
-- 510: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 532: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 580: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 603: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 650: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 680: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 728: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 792: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
-- 871: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
-- 975: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 1061: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1144: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1213: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1263: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1317: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
-- 1391: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1445: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1472: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1545: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
-- 1585: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1638: A free head (v280 to v282) (3.8 KB)
-- 1675: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.7 KB)
-- 1916: From CLAUDE.md (6.4 KB)
+- 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (15.5 KB)
+- 179: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (25.6 KB)
+- 407: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 447: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
+- 519: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 541: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 589: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 612: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 659: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 689: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 737: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 801: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
+- 880: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
+- 984: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 1070: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1153: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1222: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1272: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1326: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
+- 1400: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1454: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1481: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1554: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
+- 1594: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1647: A free head (v280 to v282) (3.8 KB)
+- 1684: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.7 KB)
+- 1925: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -87,8 +87,8 @@ The airports story (`airports`, Network theory, the first card and the default s
 the old table, to the millisecond). Its globe is `src/sets/model.js`, byte for byte what the pass story used to cut out
 of the old `main.js` (the data `NET_B64`, `LAND_B64`, `LAKES_B64`, the network and maths, geometry, shaders, `buildScene`,
 highlights, closures, `matches`, `findAirport`): its build pastes it from `const NET_B64=` on inside `AIRPORTS_GLOBE(HOST)`,
-the pass story pastes the same lines as `PASS_AIRPORTS`, the exposome's `c-cut.mjs` takes six declarations of it by name
-(`EXPO_GLOBE`); `sets/globe.js` makes the one set (`globe_*` params; the old `applyUniforms` in `update`, the old
+the pass story pastes the same lines as `PASS_AIRPORTS`, the exposome's `c-cut.mjs` took six declarations of it by name
+(`EXPO_GLOBE`, until 7 December 2026, when the land, lakes and globe shaders became the shared parts: below); `sets/globe.js` makes the one set (`globe_*` params; the old `applyUniforms` in `update`, the old
 `updateLight` and the atmosphere in a draw hook, `primeRoutes` as the set's `prime` in `sceneJoin`). Kept exactly: the
 human recording (the clock runs on the recording's time, mapped to story time by `NARRATION_SYNC`'s 38 pairs as before: `NARRATION_SYNC`, `NARRATION_ENDS` and `CH` copied, pinned by the test to the old file's), every word of the panel,
 labels and panes, the sound cues and their places (its own `sfxPos`: an airport by index or code), the explore tabs and
@@ -108,6 +108,15 @@ parts (`searchBox attachSuggest`, `KROWS drawKeyboard` with its `KBD`; its own `
 data (`src/timeline.json`: 97 placed events; the labels, the path, the closures' steps and the camera's waypoints stay code
 in `tlRun`, with its own `cam` and `buildCamera`). Its camera, labels, panes and room state stay its own (no `PANES`, no
 `XDEF`: its state has no `v`, and its shape and `FORMAT` are unchanged); `src/README.md`, "On the framework", says why.
+Since 7 December 2026 (`needs` 318) its globe, camera, labels and legend are the shared globe parts (`tools/engine/SPEC.md`,
+"The globe parts"; `tools/packages/AUTHORING.md`, "A globe story"): `GLOBE = globeOptions(...)` and `@globe -globeSet
+-globePrep` in `e2_scene.js` (the land, lakes and globe shaders left `sets/model.js`; its own `cameraPose`, `applyCamera`
+and `resize` went), `@globecam` and `legendHTML` in `e3_story.js` (the fixed waypoints and the London and New York labels
+are `globe` and `label` events in `timeline.json`, 121 events; the path's waypoints and the data's labels stay code, through
+`globeCam` and the shared `label`), `@globe-orbit` in `e4_explore.js`, `globeXR` in `e5_xr.js`. The same pictures at 21
+moments, `panelsame` and the smoke block as before; the room's shapes unchanged (`src/README.md`, "The globe parts").
+The pass story takes `@globe-look` (its pasted `buildScene` builds the globe with it) and the exposome too (its cut of
+`model.js`, `EXPO_GLOBE`, went): both draw as before, 0 pixels differ at their globe chapters.
 
 The protein story (`proteins`, Network medicine, on the Experiments set) is built since December 2026 too (R2, as the cell
 map): `packages/proteins/src/` (`README.md` says what is where, `SPEC.md` the brief), `node packages/proteins/src/build.mjs`
@@ -1350,7 +1359,7 @@ nine minutes and fifty seconds (`NARRATION_SYNC` provisional until the voice is 
   three named in chapter sort (`SORT_EXAMPLES`: top groups 3, 9, 16) are spoken from them.
 - Reads two other packages' sources at build time, never edits them: `packages/ppicell/src/sets/cell.js` (the model
   cell: its proteins' places through `src/data/gen_cell.mjs`, and its skins cut by `src/c-cut.mjs`, built with half the spheres' segments since v237: `halfSpheres`) and
-  `packages/airports/src/sets/model.js` (the globe: six of its declarations by name). Rebuild after either changes (it is listed with
+  (until 7 December 2026 also `packages/airports/src/sets/model.js`, the globe: now the shared `@globe-look`). Rebuild after it changes (it is listed with
   the pass story among the readers in `AGENTS.md`, "Rebuild the dependants"; the relay's `--build` finds the cell from
   the line naming it in `src/build.mjs`).
 - Headset: not life size; chapters cloud and end stand you inside the cloud (`standB`, by story time), of which

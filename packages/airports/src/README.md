@@ -16,14 +16,15 @@ build used to write (`build.mjs --full <file>` writes that program, `--full -` t
 
 ## What is where
 
-- `sets/model.js`: the globe, kept byte for byte as the hand-written story had it: the routes, the land and the lakes
-  (`NET_B64`, `LAND_B64`, `LAKES_B64`: never edited by hand), `HOP_DIST`, the network (`NET`) and its maths (`bfs`,
+- `sets/model.js`: the routes (`NET_B64`: never edited by hand), `HOP_DIST`, the network (`NET`) and its maths (`bfs`,
   `bestPath`, `connectivity`, `permutation`, `km`), the communities, `STATS` (NetworkX on the full graph), the geometry,
-  the shaders, the globe's scene (`buildScene`), the highlights, the closures' and the path's marks, and the search
-  (`matches`, `findAirport`). It is not a set: `build.mjs` pastes it, from its line `const NET_B64=` on, inside a function
-  of its own (`AIRPORTS_GLOBE`); `packages/pass/src/build.mjs` pastes the same lines as `PASS_AIRPORTS`, and
-  `packages/exposome/src/c-cut.mjs` takes the land, the lakes, their decoders and the two globe shaders by name
-  (`EXPO_GLOBE`). Its header says so; never edit it without rebuilding all three (this story, pass, the exposome).
+  the airports' and routes' shaders, the globe's scene (`buildScene`), the highlights, the closures' and the path's marks,
+  and the search (`matches`, `findAirport`). Since 7 December 2026 the globe itself (the land and the lakes, their
+  decoders, the sphere's and the glow's shaders and meshes, the light) is the shared parts' (`tools/engine/e2_scene.js`,
+  `@globe-look`; `tools/engine/SPEC.md`, "The globe parts"), which `buildScene` builds it with (`HOST.globe`: the story's
+  options, `GLOBE`). It is not a set: `build.mjs` pastes it, from its line `const NET_B64=` on, inside a function of its
+  own (`AIRPORTS_GLOBE`); `packages/pass/src/build.mjs` pastes the same lines as `PASS_AIRPORTS` (and takes
+  `@globe-look` itself). Its header says so; never edit it without rebuilding both (this story, pass).
 - `sets/globe.js`: the story's one set (`SETS.globe`): the globe's scene in the set's group, faded with it, lit, its
   atmosphere placed and its airports sized by a draw hook (the camera read from its `matrixWorld`), and what the
   hand-written frame did to the globe (its `applyUniforms`) done from the set's params (`globe_nodes` ... `globe_selp`; the
@@ -33,10 +34,11 @@ build used to write (`build.mjs --full <file>` writes that program, `--full -` t
 - No `engine/e1_head.js`: the story takes the default head (`tools/engine/defaults/e1_head.js`); its own, byte for byte
   the default since step 18, was deleted on 7 December 2026 (the same `main.js`). The story's description, which its
   first comment held, is in `packages/airports/README.md`.
-- `engine/e2_scene.js`: the globe made once (`AM`), the names the story uses taken from it, the shared scene parts, and
-  the hand-written story's camera (`cameraPose`, kept: [lat, lon, distance above the surface, tilt, heading]) behind the
-  engine's views (its own `applyCamera`: the tilt and heading in `v[12]`, `v[13]`, or `orbit.cur[6]`, `[7]` in explore
-  mode), and `resize` with the hand-written story's framing (no strip fit).
+- `engine/e2_scene.js`: the story's globe options (`GLOBE = globeOptions({ explore: [26, -55, 3.5, 0, 0] })`: the
+  airports story's look is the parts' default), the globe made once (`AM`), the names the story uses taken from it, the
+  shared scene parts, and the globe's look and camera (`@globe` without `globeSet` and `globePrep`: `globePose`, the
+  hand-written story's `cameraPose`, and `applyCamera~2`, its `applyCamera`: [lat, lon, height above the surface, tilt,
+  heading]), and the shared `resize` with no strip fit (`STRIP_FIT = 0`).
 - `timeline.json` (step 18): the chapters (`CH = tlChapters()`), the start value and every placed change: the panel's
   lines (`data-line="<chapter>.<name>"`), the globe's ramps and keys, the placed sound cues (tools/engine/SPEC.md, "The
   timeline as data"; retimed on a copy in the studio and baked back with `node tools/engine/bake.mjs airports`).
@@ -45,10 +47,10 @@ build used to write (`build.mjs --full <file>` writes that program, `--full -` t
   the test pins both), `buildStory` (the panel's words, `@chapters` and its growing bars, the highlights, then `tlRun`:
   the data's events, and the code for what is worked out: the airports' labels, the path's keys, labels, legs and cues,
   the betweenness labels, the closures' steps, the camera's waypoints; then every sound cue sorted by time, the
-  hand-written story's order, so a copy's cue edits, kept by their place in the list, still find their cue), its own
-  `buildCamera`, `camAt` (the old `storyCam`) and the engine's `storyCam`/`toView`, the labels (on top of their pillars,
-  faded as they slip behind the globe: `labelFade`, which the engine's `placeLabels` and `placeLabelXR` ask),
-  `updateStoryDOM`.
+  hand-written story's order, so a copy's cue edits, kept by their place in the list, still find their cue), the globe's
+  camera (`@globecam`: `globeCam` waypoints, `buildCamera~4`, `globeCamAt`, the old `camAt`, `storyCam~3`, `labelFade`),
+  the shared labels (`label(set, at, ...)`: an airport on top of its pillar, `G.at(i, true)`, or a code, `'LHR'`, which the
+  globe set's `point` reads), the community legend (`legendHTML`), `updateStoryDOM`.
 - `engine/e4_explore.js`: explore mode: the five tabs (Airport, Paths, Hubs, Communities, Closures), the search (the
   shared `searchBox` and `attachSuggest`, with its `searchItem` and `searchSkip`), the bar's
   Color, Pillars and Route lines, the shared state (`collabState`, `collabApply`, `collabView`: the shapes the
@@ -57,7 +59,8 @@ build used to write (`build.mjs --full <file>` writes that program, `--full -` t
 - `engine/e5_xr.js`: the shared headset code (`//#use @xr-on`: the default's `@xr` with `xrOn`), and what the story
   states and hears instead of replacing a part (v277;
   `docs/agents/shell.md`, "What a story states and what it hears"): the zoom's limits `XR_NEAREST = 1.9` and
-  `XR_FARTHEST = 6`, the old drag `XR_DRAG_LAT`, and two listeners (`xrOn('enter')`: the Paths tab's ends from the page,
+  `XR_FARTHEST = 6` and the old drag `XR_DRAG_LAT`, since 7 December 2026 from the globe's options (`globeXR`: `GLOBE.near`
+  0.9 and `GLOBE.far` 5 above the surface, `GLOBE.dragLat`), and two listeners (`xrOn('enter')`: the Paths tab's ends from the page,
   thicker highlights; `xrOn('end')`: thin again).
 - `engine/e6_panels.js`: the shared panels (`@panel`), the shared keyboard (`KROWS drawKeyboard`, with the story's
   `KBD`), and each tab's pane drawn for the headset (`drawTabPane`: the twins of the `render*` panes) and the explore
@@ -87,15 +90,12 @@ person sees or a room sends changed (the proof: `tools/engine/SPEC.md`, "Search"
 
 What stays its own, and why:
 
-- `e2_scene.js`: the globe made once (`AM`) and its own camera, `[lat, lon, height above the surface, tilt, heading]`
-  (`cameraPose`, `applyCamera`, `resize` with no strip fit): the shared camera is a set's named view at a distance, and
-  the globe's framing would change.
-- The camera's waypoints and `buildCamera(wp)`: its waypoints are places on the globe (`[t, lat, lon, height, tilt,
-  heading]`, some worked out from the path), not a set's named views, which is all a `cam` event can name; so the code
-  makes them, and its own `buildCamera` unwraps the longitude (the short way, or east where a waypoint says so). The
-  `cam` it gives `tlRun` maps a named view of the globe to its form, so a copy's `cam` events still play.
-- `label(i, html, h, ...)`: a label on an airport at a pillar's height, not the shared `label(set, at, ...)`; so the
-  labels are made by the code, not as `label` events.
+- `e2_scene.js`: the globe made once (`AM`). (Its own camera, `[lat, lon, height above the surface, tilt, heading]`, and
+  its waypoints' `buildCamera` became the shared globe parts on 7 December 2026, below; the fixed waypoints are `globe`
+  events, the path's still code. The `cam` it gives `tlRun`, `globeSetCam`, maps a named view of the globe to its form,
+  so a copy's `cam` events still play.)
+- The airports' labels worked out from the data (the hubs, the path, the betweenness): code, through the shared
+  `label('globe', G.at(i, true), ...)` since 7 December 2026 (London and New York are `label` events).
 - `updateStoryDOM`: the bars that grow (`data-grow`), the flights' count and the closures' percentage on story time.
 - The legend's lines (one a community, their times worked out from the data) keep `data-at`; the other 41 placed lines
   are `data-line`.
@@ -112,6 +112,44 @@ What stays its own, and why:
 - `initKeys`: its `/` key focuses the search.
 - `drawTabPane`, the `draw*Pane` functions, `sigMainX`, `sigMainS`, `XR_TITLE`, `XR_CARRY`, `sigFootX`, `drawFootX`: its
   own panes and footer (above).
+
+## The globe parts (7 December 2026)
+
+The globe, its camera, its labels and its legend moved into the shared parts (`tools/engine/SPEC.md`, "The globe parts";
+`needs` 318), so that a new globe story takes them with a few `//#use` lines and options (`tools/packages/AUTHORING.md`,
+"A globe story"). What airports takes now, beside the list above:
+
+- `e2_scene.js`: `GLOBE = globeOptions(...)`; `@globe -globeSet -globePrep` (the look, `globePose`, `applyCamera~2`); the
+  shared `resize`. Its own `cameraPose`, `applyCamera`, `resize` and, in `sets/model.js`, the land, the lakes, their
+  decoders and the two globe shaders are gone.
+- `e3_story.js`: `@globecam` (its own `buildCamera`, `camAt`, `camPut`, `toView`, `fromView`, `storyCam`, `setYaw`, `label`
+  and `labelFade` are gone), `legendHTML`, the shared `label`. The camera's fixed waypoints and the London and New York
+  labels are `timeline.json` events now (22 `globe` events, `ll` [lat, lon, height, tilt, heading], one `way: 'east'`; 2
+  `label` events on the airports' codes); the path's waypoints stay code (worked out from the path: `globeCam`).
+- `e4_explore.js`: `@globe-orbit` (`orbit~2`, `flyTo~2`, `orbitStep~2`, `orbitZoom`, `orbitDrag`, `globeOrbitFrom`,
+  `collabView~3`, `collabSetView~3`: the shared view's shape unchanged, so no `FORMAT` change).
+- `e5_xr.js`: `globeXR`.
+- `e7_app.js`: `enterExplore` opens where the story's camera is (`globeOrbitFrom`).
+- `sets/globe.js`: lit by `globeLight`, `shows` by `globeShows`, `at(i, onTop)` and `point('LHR')` for the shared labels.
+
+Proof (against `dev` at 79aa4eac, in scratch copies stamped release 318): 16 moments of the story and explore mode at
+960 x 600 and 5 at 640 x 400, 0 pixels differ; the story labels on show (words, place, times) the same at five moments;
+`panelsame` 0 differ; `xrsame` 14,135 values, 2 differ: the globe shader's program key (its GLSL text writes `0.02` where
+the old wrote `0.020`, the same numbers); the smoke block `airports` ok; `test-globe.mjs` all passed.
+
+### Changes the owner allowed on 7 December 2026
+
+The owner (7 December 2026): "its ok if it looks a bit different, and i can check myself if i am happy". What may differ,
+none of it seen in the pictures above:
+
+- A path's waypoints are written as places (`globeCam`, [lat, lon] from the point with `globeLL`, its latitude and
+  longitude normalised) where the old code kept the raw angles: the same views up to a whole turn, which `buildCamera~4`
+  unwraps anyway.
+- The headset's zoom limits are worked out from the options (`GLOBE.r * (1 + GLOBE.near)`: 1.9; `1 + GLOBE.far`: 6), the
+  same numbers.
+- The London and New York labels are data (a copy can retime them in the studio); their words, times and place are the
+  same.
+- The globe shader's text is written from the options (`globeGLSL`): the same numbers, another program key.
 
 ## Known differences from the hand-written story
 
