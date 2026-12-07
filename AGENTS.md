@@ -141,6 +141,9 @@ file gets at most a line per feature, and only when an agent needs it before it 
   The shorter loop (v250, SPEC 21 to 31): an overlay of a package's uncommitted files (`--bench-overlay`), A/B, budgets,
   replay of a note's snapshot, a phone and traces on the adb helper, the test list (`HOST.notes.checks`), screen recording.
 - Links out of the app (v297): only `HOST.link(address)`, never `window.open` (`shell.md`, "Links out of the app").
+- The developer logbook (7 December 2026): `logbook.html`, `logbook.js` and `logbook.css`, a page the relay serves that reads the relay's
+  folder `logbook` (R2 on the test relay; its content never in the repository) behind the password; how to add a day and
+  check the folder: `tools/logbook/README.md`, `tools/logbook/check.mjs`.
 - Networks of up to 100,000 nodes (v300 to v302): the shared parts `NETK` and `NETD` and the `DRAW` budget (`tools/engine/e1_head.js`,
   `e2_scene.js`; `tools/nets/` makes packs and picture pages, `tools/nets/SPEC.md`), first used by the studio's Data network
   (kind `w`, `tools/studio/engine/e6zp_dnet.js`; `studio.md`; its test scene `datanet`, its bench plan `datanet`). A dataset (a
@@ -274,6 +277,10 @@ The detail files hold the reasons and the exact lines; these are the rules that 
   story documents itself in its folder (`src/README.md`, `story.json`).
 - Keep `README.txt` (user-facing notes) in sync with structural changes; chapter timings are also in
   `docs/narration-timings.txt`.
+- After each release, and each headset run written up, that day's posts go into the developer logbook
+  (`tools/logbook/README.md`, "Adding a day"; its content lives on the relay, never in the repository), and the md files
+  (`whatsnew.json`, `docs/headset-runs-*.md`, `docs/plan-*.md`, `docs/agents/`, this file) are brought up to date in the
+  same step: the logbook never replaces them (the owner, 7 December 2026).
 - A new page in `STORY_EXTRA` needs its icon in `tools/lowpoly/shell.js`.
 - Windows: `.gitattributes` checks every text file out with LF, since the builds' `--check` compare bytes. A
   tool finds its own folder with `fileURLToPath(import.meta.url)`, never `new URL(import.meta.url).pathname`.

@@ -1,0 +1,16 @@
+{
+  "version": "networks-v318",
+  "date": "2026-12-07",
+  "new": [
+    "A developer logbook for the team: the project's screenshots and decisions as dated posts, read from the test relay with its password (logbook.html on the relay).",
+    "Its posts and pictures live in the relay's folder logbook, on the relay's storage; the studio's scene lists leave that folder out."
+  ],
+  "test": [
+    "Headless against a local relay: the posts and pictures load with the password, a wrong one is refused, filters, day and post addresses and the picture viewer work at phone and desk widths.",
+    "The relay serves the logbook's three files with a narrow content policy, and its own tests pass."
+  ],
+  "untested": [
+    "The logbook against the real relay's storage (its signed picture links).",
+    "Nothing in the stories changed."
+  ]
+}

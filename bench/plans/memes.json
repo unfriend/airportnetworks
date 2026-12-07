@@ -51,6 +51,8 @@
   {"cmd": "probe", "name": "datanet", "args": {"do": "flip", "set": "layers", "sec": 8, "every": 2}, "label": "flips: the extra layer on and off every 2 s, max the hitch"},
   {"cmd": "probe", "name": "datanet", "args": {"do": "flip", "set": "kinds", "sec": 8, "every": 2}, "label": "flips: every link kind on, then as the data says, every 2 s, max the hitch"},
   {"cmd": "wait", "sec": 2},
+  {"cmd": "probe", "name": "datanet", "args": {"do": "flip", "set": "lays", "sec": 8, "every": 2}, "label": "flips: layout tags, then net, every 2 s (each a glide), max the hitch"},
+  {"cmd": "wait", "sec": 2},
   {"cmd": "probe", "name": "datanet", "args": {"do": "set", "set": "layers", "k": 1}, "label": "the extra layer on (nothing moves)"},
   {"cmd": "measure", "sec": 5, "name": "memes net extra on"},
   {"cmd": "pic", "w": 640},

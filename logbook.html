@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- the developer logbook (tools/logbook/README.md): read from the relay's folder logbook, behind its password. Only this
+     page's own script, style (logbook.css) and font; pictures as blob: (fetched with the password, or from R2's signed
+     links); the relay's API on this origin or on the one ?relay= names (a relay on this computer over http, for trying one
+     out), R2 over https. That is for a copy on another host: the relay sends its own copy with a narrower policy as a
+     header (relay/server.mjs LOGBOOK_HEAD: only itself and its bucket, frame-ancestors 'none'), which holds as well -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Developer logbook</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="stylesheet" href="logbook.css">
+<script src="logbook.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="titlerow">
+      <h1 id="title">Developer logbook</h1>
+      <button type="button" class="look" id="look" aria-pressed="false" title="Switch between the plain look and the cyberpunk one (kept on this device)">Cyber look</button>
+    </div>
+    <p class="about" id="about">Decisions, releases, findings and measurements, with their pictures: the app's own notebook, read from the relay.</p>
+    <p id="state" role="status" aria-live="polite"></p>
+    <form id="pw" hidden>
+      <label for="pwIn">Relay password</label>
+      <input id="pwIn" type="password" autocomplete="current-password" spellcheck="false">
+      <button class="btn main" type="submit">Open</button>
+      <p class="hint" id="pwHint">Kept on this device for this relay only, as the app keeps it.</p>
+    </form>
+    <nav id="days" aria-label="Days"></nav>
+    <div class="filters" id="filters" hidden>
+      <div class="group" role="group" aria-label="Kind" id="fKind"><span class="lab">Kind</span></div>
+      <div class="group" role="group" aria-label="Where" id="fWhere"><span class="lab">Where</span></div>
+    </div>
+    <p id="shown"></p>
+  </header>
+  <main id="posts"></main>
+  <footer class="end" id="end"></footer>
+</div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-label="Picture">
+  <figure><img id="ovImg" alt=""><figcaption id="ovCap"></figcaption></figure>
+  <div class="ovbar">
+    <button type="button" id="ovPrev">Previous</button>
+    <span id="ovN"></span>
+    <button type="button" id="ovNext">Next</button>
+    <button type="button" id="ovClose">Close</button>
+  </div>
+</div>
+</body>
+</html>

@@ -1,16 +1,17 @@
 {
-  "version": "networks-v317",
+  "version": "networks-v319",
   "date": "2026-12-07",
   "new": [
-    "The headset bench's budget count now lists what is sent to the graphics card, by kind, size and how often, and how much each chapter sends.",
-    "On request it also names where the largest sends came from."
+    "The studio's data networks get their pick grids, sharp-picture atlas and drawing programs ready while loading, so the first walk close in and the first selection no longer stop for them.",
+    "Switching a layout, hubs or a kind of link no longer walks every link again: each kind's links are kept.",
+    "Names on a data network keep to their place on the label page, and a picture arriving for the selected card redraws only the picture.",
+    "The eye's own projection is read from the headset when names and sharp pictures choose their size."
   ],
   "test": [
-    "Headless: the example count lists one panel picture sent again for every chapter as nearly all of its sends, and the list adds up to the total.",
-    "The test relay accepts the new option and refuses a wrong value."
+    "Headless: the first walk compiles nothing (16 programs from loading on), the first selection takes 8 to 11 ms instead of 47, a layout switch under 4 ms instead of 13 to 23.",
+    "The network tests and the drawing tests pass; the studio's data network smoke block passes."
   ],
   "untested": [
-    "The list on the Quest, where the sends are 40 to 60 MB a story larger than they were (queued after this release).",
-    "Nothing a person sees or hears changed."
+    "On the Quest: whether the loading card now stalls instead of the walk, and the long frames after the tags layout's glide, with labels hidden in the time layout and near the selection's ribbons (causes not found; queued after this release)."
   ]
 }

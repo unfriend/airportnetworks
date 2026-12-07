@@ -45,6 +45,17 @@ session and every agent and workflow it starts avoid them, and every agent promp
   discussed, or whose fix is not pushed, stays new. Sub-agents still leave notes alone: the main conversation marks
   them.
 
+**The logbook after every release** (the owner, 7 December 2026: "yes keep adding to the logbook after each release and
+also make sure future sessions try and keep up the md files at the same time"). After each release pushed to `dev`, and
+after each headset run written up in `docs/headset-runs-*.md`, the main conversation adds that day's posts to the
+developer logbook (`tools/logbook/README.md`, "Adding a day": `node tools/logbook/pull.mjs` brings the folder down from the
+relay into the scratchpad, the posts go at the top with the release in `tags`, the pictures as one sheet about 1,200 px
+wide, `check.mjs`, then `push.mjs <folder> https://stories.lab.lbi-netmed.com --as logbook --replace`; the password only as
+`COLLAB_TOKEN="$NOTES_TOKEN"` with `NODE_USE_ENV_PROXY=1`). In the same step the md files are brought up to date:
+`whatsnew.json`, the headset-runs page, `docs/plan-*.md`, the `docs/agents/` detail files and `AGENTS.md`'s line for a
+feature. The logbook is the diary; the md files stay the reference and are never replaced by a post. A release whose
+posts are not in yet is said in the reply to the owner.
+
 **Working with agents**
 
 - Builders started with the Agent tool cannot start agents of their own: the main conversation starts the review
