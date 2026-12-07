@@ -1,0 +1,17 @@
+{
+  "version": "networks-v310",
+  "date": "2026-12-07",
+  "new": [
+    "Tidier code behind the stories: the last copies of shared engine files that every story already shares are gone, and a new story starts from two files of its own instead of seven.",
+    "Crowds of molecules shown whole are drawn the same way as before the shared drawing parts, so their middle distance should cost no more than it used to.",
+    "Old test pages, an old recording and parked experiments were removed; old reports moved into the history folder."
+  ],
+  "test": [
+    "Headless: every story builds byte for byte the same as before the clean-up, and the drawing parts' checks all pass.",
+    "The draw lab's molecule crowds keep their look at every distance."
+  ],
+  "untested": [
+    "The molecule crowds' middle distance measured on the Quest (queued after this release).",
+    "No sounds changed."
+  ]
+}
