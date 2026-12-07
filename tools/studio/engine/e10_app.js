@@ -431,6 +431,11 @@ const STUDIO = {
   get trailClock() { return trailClock; },
   set trailClock(f) { trailClock = f; },
   seqViewDrag: (i, dt) => seqViewDrag(i, dt),
+  // a story copy's timing in the lane view (step 16, e7i_timing.js): its state; opened (a copy's name), saved, its events set
+  // (one Undo step, checked as the story checks them), one event's time and length, Undo (-1) and Redo (1), closed
+  timing: () => tlState(),
+  timingOpen: name => tlOpen(name), timingSave: () => tlSave(), timingSet: ev => tlSet(ev), timingEdit: (i, t, dur) => tlEdit(i, t, dur),
+  timingUndo: d => tlUndo(d), timingClose: () => tlClose(true),
   // a screen here (v143, e6q_screens.js): its record, the entry and time now, the length known, its element and its sound's panner,
   // whether the picture is drawn, its bar; and the clock of its play state (the tests replace it, as trgClock)
   screen: id => screenState(id),

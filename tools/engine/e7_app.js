@@ -517,8 +517,15 @@ function arrSnapItems(o) {
 function arrSnap() {
   if (ARR.o) return ARR.o;
   const o = ARR.o = { sync: NARRATION_SYNC.map(p => p.slice()), ends: typeof NARRATION_ENDS === 'object' && NARRATION_ENDS ? Object.assign({}, NARRATION_ENDS) : null,
-    ch: CH.map(c => [c.a, c.b]), tr: {}, wp: ST.wp.map(w => w[0]), yaw: [], stand: (ST.stand || []).map(s => s.slice()),
-    labels: ST.labels.map(L => ({ t0: L.tIn, t1: L.tOut, T: Object.assign(arrText(L.el), { L }) })), cues: SFXQ.cues.map(c => c.t), spans: SFXQ.spans.map(s => [s.t0, s.t1]) };
+    ch: CH.map(c => [c.a, c.b]), stand: (ST.stand || []).map(s => s.slice()) };
+  arrTimed(o);
+  return o;
+}
+// its timed part: TR's keys, the waypoints and the sets' turns, the labels, the sound cues and spans, the panel's points
+// (again after a copy's timeline as data is built in place of the story's own: tlApply, tools/engine/SPEC.md)
+function arrTimed(o) {
+  Object.assign(o, { tr: {}, wp: ST.wp.map(w => w[0]), yaw: [],
+    labels: ST.labels.map(L => ({ t0: L.tIn, t1: L.tOut, T: Object.assign(arrText(L.el), { L }) })), cues: SFXQ.cues.map(c => c.t), spans: SFXQ.spans.map(s => [s.t0, s.t1]) });
   for (const n in TR) o.tr[n] = TR[n].map(k => k[0]);
   arrSnapItems(o);
   // each set's turn (buildCamera) starts with a waypoint, and moves with it
@@ -527,7 +534,6 @@ function arrSnap() {
     while (j < o.wp.length && o.wp[j] < y.t0) j++;
     o.yaw.push([y.t0, j < o.wp.length && o.wp[j] === y.t0 ? j++ : -1]);
   }
-  return o;
 }
 const arrShow = n => n.endsWith('_a') && !!GL.sets[n.slice(0, -2)];
 const arrSetOf = n => (arrShow(n) ? n.slice(0, -2) : SET_ORDER.find(k => n in (GL.sets[k].params || {})) || null);
@@ -580,6 +586,9 @@ function arrApply(A, name) {
   ARR.tx = []; ARR.M = ARR.R = ARR.sk = null; ARR.seg = -1;
   let sync = o.sync, want = '', place = null;
   if (A && (typeof A !== 'object' || (A.key && A.key !== XR_HERE))) { drop.push('key'); A = null; }
+  // (a story whose timeline is data: a copy's own timeline built in place of the story's, or the story's back, and then
+  // taken as the story's own for what follows; tlApply, tools/engine/SPEC.md, "The timeline as data")
+  if (typeof tlApply === 'function' && tlApply(A ? A.timeline : undefined, drop)) arrTimed(o);
   if (A) {
     const num = v => typeof v === 'number' && Number.isFinite(v), same = (v, t) => num(v) && Math.abs(v - t) < 1e-3;
     const ent = x => (x && typeof x === 'object' && !Array.isArray(x) ? Object.entries(x) : []), ok = e => !!e && typeof e === 'object';

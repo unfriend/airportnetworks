@@ -37,6 +37,8 @@ e3_story lastTick
 e4_explore collabView~2
 e4_explore collabSetView~2
 e4_explore XS
+e3_story TL_KINDS
+e3_story tlNorm
 e5_xr XR
 e5_xr _xd
 e5_xr _xq2
