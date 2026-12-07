@@ -14,7 +14,9 @@
 // others packages/<key>/audio/narration-<lang>.mp3, all of one length), so a device plays its own language on a shared clock.
 // It writes NARRATION_SYNC (recording time -> story time) and NARRATION_ENDS (where each chapter's words end in the
 // recording; in two languages the later of the two) into the story's source (packages/<key>/src/engine/e3_story.js, then
-// rebuilds; every story since December 2026, never a built main.js) and the recordings (mono, 44.1 kHz, 64 kbps, loudness -16 LUFS).
+// rebuilds; every story since December 2026, never a built main.js; a story whose src/timeline.json holds its narration,
+// the airports pilot since 7 December 2026, gets them as data there instead, its sync and ends: tools/engine/SPEC.md, "The
+// narration as data") and the recordings (mono, 44.1 kHz, 64 kbps, loudness -16 LUFS).
 // Usage: serve the folder, then node tools/voice/narrate.mjs <key> [base-url] [options]
 //   --lines        print what is read (and what is left out) and stop; --phonemes adds what espeak-ng makes of it
 //   --only de      with --lines or --phonemes: one language of a story in two
@@ -35,6 +37,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { stories as storiesOf } from '../stories.mjs';
+import { read as readTimeline, narrationWrite } from '../engine/timeline.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..');
 const args = process.argv.slice(2);
@@ -57,9 +60,12 @@ const SLOW = 1.1, FADE = 0.6, LEAD = 0.3, PAUSE = 0.5, TITLE_PAUSE = 1.0, STOP_G
 // own stories as tools/stories.mjs finds them, moved or not)
 const S = k => storiesOf(ROOT).get(k);
 const PKG = k => !!(S(k) && S(k).pkg);
-// (a built story's table is in its sources' e3_story.js, airports', proteins' and spatial's too since December 2026; the
-// file itself only for a story without sources)
+// (a built story's table is in its sources' e3_story.js, proteins' and spatial's too since December 2026, airports' until
+// 7 December 2026 (its narration is data since: dataOf, below); the file itself only for a story without sources)
 const srcOf = k => { const s = S(k); return s && s.src && fs.existsSync(path.join(ROOT, s.src, 'engine/e3_story.js')) ? `${s.src}/engine/e3_story.js` : s ? s.file : `stories/${k}.js`; };
+// (a story whose timeline is data and holds its narration, src/timeline.json's narration: the tables go there as data, its
+// sync and ends, read by the shared part tlNarration; null for a story whose tables are code)
+const dataOf = k => { const s = S(k), d = s && s.src ? path.join(ROOT, s.src) : null, r = d && readTimeline(d); return r && r.data.narration ? d : null; };
 const r2 = x => Math.round(x * 100) / 100;
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 if (key === 'airports' && !flag('dry') && !flag('lines') && !flag('phonemes')) { console.error(`The airports story has a human recording (${S('airports').narration()}): use --dry --out FILE to try a voice on it.`); process.exit(1); }
@@ -350,15 +356,22 @@ if (flag('dry')) { fs.rmSync(tmp, { recursive: true, force: true }); process.exi
 
 // ------------------------------------------------------------------ into the app
 for (const lg of langs) { fs.mkdirSync(path.dirname(path.join(ROOT, fileOf(key, lg))), { recursive: true }); fs.copyFileSync(made[lg], path.join(ROOT, fileOf(key, lg))); console.log('wrote', fileOf(key, lg)); }
-const f = path.join(ROOT, srcOf(key));
-let src = fs.readFileSync(f, 'utf8');
-const re = /const NARRATION_SYNC = \[(\n[\s\S]*?\n|[^\n]*)\];/;   // (the table, or a package template's one line)
-if (!re.test(src)) throw new Error(`${srcOf(key)}: no NARRATION_SYNC table found`);
-src = src.replace(re, table);
-if (/const NARRATION_ENDS = \{[^\n]*\};/.test(src)) src = src.replace(/const NARRATION_ENDS = \{[^\n]*\};/, endsLine);
-else src = src.replace(table, `${table}\n// where each chapter's words end in the recording${multi ? 's' : ''} (seconds by chapter key${multi ? '; the later of its languages' : ''}): the slideshow lets the voice finish there\n${endsLine}`);
-fs.writeFileSync(f, src);
-console.log('wrote', srcOf(key));
+if (dataOf(key)) {
+  // (the narration as data: src/timeline.json's narration, its sync and ends replaced, its about and the rest of the file
+  // kept, in the file's one form)
+  narrationWrite(dataOf(key), knots, ends);
+  console.log('wrote', path.relative(ROOT, path.join(dataOf(key), 'timeline.json')), '(its narration: sync and ends)');
+} else {
+  const f = path.join(ROOT, srcOf(key));
+  let src = fs.readFileSync(f, 'utf8');
+  const re = /const NARRATION_SYNC = \[(\n[\s\S]*?\n|[^\n]*)\];/;   // (the table, or a package template's one line)
+  if (!re.test(src)) throw new Error(`${srcOf(key)}: no NARRATION_SYNC table found`);
+  src = src.replace(re, table);
+  if (/const NARRATION_ENDS = \{[^\n]*\};/.test(src)) src = src.replace(/const NARRATION_ENDS = \{[^\n]*\};/, endsLine);
+  else src = src.replace(table, `${table}\n// where each chapter's words end in the recording${multi ? 's' : ''} (seconds by chapter key${multi ? '; the later of its languages' : ''}): the slideshow lets the voice finish there\n${endsLine}`);
+  fs.writeFileSync(f, src);
+  console.log('wrote', srcOf(key));
+}
 // (a built story: its build; a package: then the index, which must list the recording before the page plays it)
 if (S(key) && S(key).build) execFileSync(process.execPath, [path.join(ROOT, S(key).build)], { stdio: 'inherit', cwd: ROOT });
 if (PKG(key)) execFileSync(process.execPath, [path.join(ROOT, 'tools/packages/scan.mjs')], { stdio: 'inherit', cwd: ROOT });

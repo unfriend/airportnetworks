@@ -41,6 +41,9 @@ function fingerprint(s) {   // (index.html's HOST.fingerprint)
 // shared engine parts and the kit, and tools/packages/ (the index the relay writes again after a package's build))
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'networks-live-'));
 for (const f of ['index.html', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'shared.js', 'home.js', 'ik.js', 'bodies.js', 'flight.js', 'engine.js', 'globe-land.js', 'sw.js', 'manifest.webmanifest', 'three.min.js', 'peerjs.min.js', 'lowpoly.js', 'output.js', 'proteins.html', 'spatial.html']) fs.copyFileSync(path.join(REPO, f), path.join(T, f));
+// (takes.js: part of the shell since v304, which tools/release.mjs reads; without it the first release threw. A line of its
+// own, so the list above stays as other changes write it)
+fs.copyFileSync(path.join(REPO, 'takes.js'), path.join(T, 'takes.js'));
 for (const d of ['stories', 'packages', 'icons', 'fonts', 'audio', 'tools/engine', 'tools/packages']) if (fs.existsSync(path.join(REPO, d))) fs.cpSync(path.join(REPO, d), path.join(T, d), { recursive: true });   // (audio/: gone since v190; fonts/: in sw.js SHELL since v213, without it the worker's install fails)
 const file = f => path.join(T, f);
 const read = f => fs.readFileSync(file(f), 'utf8');
@@ -203,7 +206,8 @@ try {
 
   // another shell: asked first; Reload now keeps the place
   {
-    await page.evaluate(() => { const c = HOST.cur.collab; c.APP.enterExplore(); const s = c.state(); s.sel = 'LHR'; c.apply(s); });
+    // (airports' sel is an airport's index since v320, XDEF: LHR's, A('LHR'); a code is refused, and the place kept none)
+    const lhr = await page.evaluate(() => { const c = HOST.cur.collab; c.APP.enterExplore(); const s = c.state(); s.sel = HOST.cur.peek("A('LHR')"); c.apply(s); return s.sel; });
     await wait(1500);
     const before = await place(page);
     touch('shared.js', 'another shell'); setVersion(vnum = 1002); release();
@@ -232,7 +236,7 @@ try {
     const back = await until(page, () => typeof HOST !== 'undefined' && !window.__mark && HOST.curKey === 'airports' && HOST.cur && HOST.cur.collab.scene() && HOST.cur.collab.APP.mode === 'explore', null, 30000);
     await wait(2000);
     const after = await place(page);
-    report('... Reload now: the page reloads with its place (story, mode, explore state)', back && after.state === before.state && /LHR/.test(after.state), { before, after });
+    report('... Reload now: the page reloads with its place (story, mode, explore state)', back && after.state === before.state && Number.isInteger(lhr) && lhr >= 0 && JSON.parse(after.state).sel === lhr, { before, after, lhr });
     await wait(3500);
     report('... and then nothing more to ask (the new shell runs)', await page.evaluate(v => HOST.shell.id === v && document.getElementById('livebar').hidden, JSON.parse(read('version.json')).shell.id));
   }
@@ -341,14 +345,14 @@ try {
   }
   // a shell file touched: the page reloads with its place
   {
-    await dev.evaluate(() => { const c = HOST.cur.collab; c.APP.enterExplore(); const s = c.state(); s.sel = 'JFK'; c.apply(s); window.__mark = 1; });
+    const jfk = await dev.evaluate(() => { const c = HOST.cur.collab; c.APP.enterExplore(); const s = c.state(); s.sel = HOST.cur.peek("A('JFK')"); c.apply(s); window.__mark = 1; return s.sel; });
     await wait(1500);
     const before = await place(dev);
     write('index.html', read('index.html') + '\n<!-- touched while developing -->\n');
     const back = await until(dev, () => typeof HOST !== 'undefined' && !window.__mark && HOST.curKey === 'airports' && HOST.cur && HOST.cur.collab.scene() && HOST.cur.collab.APP.mode === 'explore', null, 30000);
     await wait(1500);
     const after = await place(dev);
-    report('a shell file touched: the page reloads with its place', back && after.state === before.state && /JFK/.test(after.state), { before, after });
+    report('a shell file touched: the page reloads with its place', back && after.state === before.state && Number.isInteger(jfk) && jfk >= 0 && JSON.parse(after.state).sel === jfk, { before, after, jfk });
   }
   // a reload that ended a headset session: one button to go back in, the story waiting
   {

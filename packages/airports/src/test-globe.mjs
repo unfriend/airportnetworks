@@ -1,7 +1,8 @@
 // The airports story's own test (no browser): its globe as this story, the pass story and the exposome paste it
 // (sets/model.js, from its line 'const NET_B64=' on), run in Node: the counts the story is about (3,214 airports, 18,858
 // routes, 25 communities in ten groups), London to New York one route, Ushuaia to Tiksi's shortest path; and the chapters
-// and the narration's timing (the chapters in timeline.json, the timing in e3_story.js) as the human recording packages/airports/audio/narration.mp3 has them: every
+// and the narration's timing (both in timeline.json since 7 December 2026: its chapters and its narration, which the shared
+// part tlNarration makes NARRATION_SYNC and NARRATION_ENDS) as the human recording packages/airports/audio/narration.mp3 has them: every
 // chapter's start and end on the recording's clock as the hand-written story had them, to the millisecond (the table
 // below was read from that story's main.js before its rewrite on the shared engine, December 2026).
 // usage: node packages/airports/src/test-globe.mjs
@@ -35,10 +36,9 @@ check(M.findAirport('amsterdam') === M.A('AMS'), 'the search finds Amsterdam by 
 check(Math.abs(M.connectivity(new Uint8Array(NET.N)).pairs - 1) < 0.05, 'nearly every pair of airports connected with none closed');
 
 // ---- the chapters and the narration's timing: [key, story start, story end, start and end on the recording's clock]
-const e3 = fs.readFileSync(path.join(here, 'engine/e3_story.js'), 'utf8');
-const sync = vm.runInNewContext(e3.match(/const NARRATION_SYNC = (\[[\s\S]*?\n\]);/)[1]);
-const ch = JSON.parse(fs.readFileSync(path.join(here, 'timeline.json'), 'utf8')).chapters;   // (the timeline as data: CH is tlChapters())
-const ends = vm.runInNewContext('(' + e3.match(/const NARRATION_ENDS = (\{[^\n]*\});/)[1] + ')');
+// (the timeline as data: CH is tlChapters(), NARRATION_SYNC and NARRATION_ENDS its narration's sync and ends, tlNarration)
+const TL = JSON.parse(fs.readFileSync(path.join(here, 'timeline.json'), 'utf8')), ch = TL.chapters;
+const sync = TL.narration.sync, ends = TL.narration.ends;
 const narrT = o => { for (let i = 1; i < sync.length; i++) if (o <= sync[i][1]) { const [n0, o0] = sync[i - 1], [n1, o1] = sync[i]; return n0 + (n1 - n0) * (o - o0) / (o1 - o0); } return sync[sync.length - 1][0] + (o - sync[sync.length - 1][1]); };
 const OLD = [['title', 0, 11, 0, 16.8], ['nodes', 11, 26, 16.8, 38.8], ['edges', 26, 48, 38.8, 61.8], ['degree', 48, 68, 61.8, 77.8],
   ['hubs', 68, 86, 77.8, 104.8], ['paths', 86, 116, 104.8, 137.8], ['betweenness', 116, 142, 137.8, 166.8], ['communities', 142, 166, 166.8, 179.8],
@@ -58,8 +58,11 @@ check(ends.robustness === 219.3 && ends.title === 17.15 && Object.keys(ends).len
 const pin = x => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
 check(pin(sync) === '6ac47ad89df4eaa2' && pin(ends) === 'd878674bf90c73e9' && pin(ch.map(c => [c.key, c.name, c.a, c.b])) === 'e081088fac8ad894', 'NARRATION_SYNC, NARRATION_ENDS and CH entry for entry as in the hand-written story (e50d903)');
 
-// ---- the built file holds the globe as it is
+// ---- the built file holds the globe as it is, and the narration's timing as the file has it
 const main = fs.readFileSync(path.join(here, '../main.js'), 'utf8');
 check(main.includes(src.slice(at).trimEnd()), 'main.js holds sets/model.js unchanged (node packages/airports/src/build.mjs if not)');
+const pasted = JSON.parse(/^const TIMELINE = (\{.*\});$/m.exec(main)[1]);
+check(JSON.stringify(pasted.narration) === JSON.stringify({ sync, ends }) && /^\/\/#use tlNarration$/m.test(main) && !/const NARRATION_SYNC = /.test(main),
+  'main.js holds the narration\'s timing in TIMELINE and takes tlNarration, no table of its own (node packages/airports/src/build.mjs if not)');
 console.log(bad.length ? `${bad.length} failed` : 'all passed');
 process.exit(bad.length ? 1 : 0);

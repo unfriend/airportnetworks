@@ -795,6 +795,14 @@ function tlApply(T, drop) {
   tlBuild(ev);
   return true;
 }
+//#part tlNarration
+// the narration's timing as data (the airports pilot, 7 December 2026; tools/engine/SPEC.md, "The narration as data"): the
+// timeline file's narration, which the build pastes into TIMELINE, as the story's NARRATION_SYNC ([time in the recording,
+// story time] pairs: storyT, narrT, T_END) and NARRATION_ENDS (where each chapter's words end in the recording, seconds by
+// chapter key: slideVoice), in place of the tables narrate.mjs writes into a story's code. Copies of their own: a copy's
+// arrangement changes them in place (arrApply), TIMELINE stays as the build pasted it
+const NARRATION_SYNC = TIMELINE.narration.sync.map(p => p.slice());
+const NARRATION_ENDS = Object.assign({}, TIMELINE.narration.ends);
 //#part globeToView
 // ============================================================ the globe's camera ==
 // (@globecam: a globe story's camera, its views [lat, lon, height above the surface, tilt, heading]: globePose and

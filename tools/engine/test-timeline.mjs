@@ -15,6 +15,13 @@
 //   for an event moved by a millisecond; format writes hello's file byte for byte (its notes kept), and its output reads
 //   back to the same print; the build's line (pasteText) found again (extract) with that print and the notes, and hello's
 //   main.js holds its file's;
+// - the narration as data (the airports pilot): airports' file has no fault and is in its one form (format byte for byte,
+//   its narration's pairs a chapter a line); its narration in the build's line (after the print, without its about) and
+//   never in the print (a file without it the same print, hello's line as before); a narration's faults named (a field,
+//   a pair, times that do not rise, an end of a chapter the file lacks); narrationWrite replaces the sync and ends of a
+//   copy of airports' file (its about and the rest kept), writes a two-language ends whole (the later of each chapter's, a
+//   silent chapter left out), refuses a bad table and a file with no narration; and the
+//   build's line read back is what the part tlNarration makes NARRATION_SYNC and NARRATION_ENDS of;
 // - bake: the differences printed (moved, added, removed) and nothing written by --dry; --check says not yet, then, once
 //   baked (the copy's from now the story's old print), holds, and a bake again writes nothing; the file written in its one
 //   form with the copy's events and the file's own notes; a copy's layout.json, its arrangement or its timeline read; from
@@ -28,7 +35,9 @@ import path from 'path';
 import http from 'http';
 import { spawn, spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
-import { FILE, KINDS, norm, check, storyFaults, fp, read, pasteText, extract, format } from './timeline.mjs';
+import { FILE, KINDS, norm, check, checkNarration, storyFaults, fp, read, pasteText, extract, format, narrationWrite } from './timeline.mjs';
+import { parts } from './parts.mjs';
+import vm from 'vm';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 const KEEP = process.argv.includes('--keep');
 let fails = 0, checks = 0;
@@ -114,6 +123,67 @@ const HSRC = path.join(ROOT, 'packages', 'hello', 'src'), H = read(HSRC), HD = H
   ok(tf.out.length === 4 && new RegExp(`no panel line data-line="${was.replace('.', '\\.')}x"`).test(tj) && /small\.go is timed twice/.test(tj) && /no set nosuch/.test(tj) && /no set noset/.test(tj), 'storyFaults: a panel line the text lacks, a line timed twice, a set the story lacks (shown, labelled): faults', tj);
   ok(tf.warn.length === 1 && tf.warn[0].includes(`data-line="${was}"`) && /never shows/.test(tf.warn[0]), 'storyFaults: a data-line no event times is a warning', J(tf.warn));
   ok(!storyFaults(Object.assign({}, typo, { ev: typo.ev.filter(e => e.what !== 'line' || e.line !== was + 'x') }), text, []).out.some(m => /data-line|no set/.test(m)), 'storyFaults: a line made by ${...} from a quoted word (hello\'s step(\'short.links\', ...)) is the text\'s; no set list asks nothing of sets');
+}
+
+// ---- the narration as data (the airports pilot, 7 December 2026: src/timeline.json's narration, the part tlNarration)
+{
+  const ASRC0 = path.join(ROOT, 'packages', 'airports', 'src'), A = read(ASRC0), AD = A.data, N = AD.narration;
+  ok(A && !check(AD).length, 'narration: airports\' src/timeline.json has no fault', A && J(check(AD)));
+  ok(N && N.sync.length === 38 && Object.keys(N.ends).length === 8 && typeof N.about === 'string', 'narration: airports\' holds its sync (38 pairs), ends (8 chapters) and about', N && J({ n: N.sync.length }));
+  ok(format(AD) === A.text, 'narration: format writes airports\' file byte for byte (its narration\'s pairs a chapter a line)');
+  ok(/"sync": \[\n {6}\[0, 0\], \[4, 3\.6\],\n {6}\[16\.8, 11\]/.test(A.text), 'narration: a line a chapter (the intro\'s two pairs, then the nodes\')');
+  const bare = Object.assign({}, AD); delete bare.narration;
+  ok(fp(bare) === fp(AD), 'narration: never in the print (a new recording leaves every copy\'s saved timing standing)');
+  const x = extract(pasteText(AD)), xb = extract(pasteText(bare));
+  ok(x && J(x.narration) === J({ sync: N.sync, ends: N.ends }) && !('about' in x.narration) && J(Object.keys(x)) === J(['v', 'chapters', 'start', 'ev', 'fp', 'narration']), 'narration: in the build\'s line after the print, without its about', x && J(Object.keys(x)));
+  ok(xb && !('narration' in xb) && pasteText(bare) === pasteText(AD).replace(/,"narration":\{.*\}\};$/m, '};'), 'narration: a file without one pastes its line as before');
+  ok(pasteText(HD) === pasteText(Object.assign({}, HD)) && !/narration/.test(pasteText(HD)), 'narration: hello\'s line has none');
+  // the part, as engine.js pastes it, from the build's line
+  const run = vm.runInNewContext(parts('e3_story').get('tlNarration') + '\n({ s: NARRATION_SYNC, e: NARRATION_ENDS })', { TIMELINE: x });
+  ok(J(run.s) === J(N.sync) && J(run.e) === J(N.ends) && run.s !== x.narration.sync && run.s[0] !== x.narration.sync[0] && run.e !== x.narration.ends, 'tlNarration: NARRATION_SYNC and NARRATION_ENDS the file\'s, copies of their own');
+  const noEnds = vm.runInNewContext(parts('e3_story').get('tlNarration') + '\n({ e: NARRATION_ENDS })', { TIMELINE: { narration: { sync: [[0, 0], [1, 1]] } } });
+  ok(J(noEnds.e) === '{}', 'tlNarration: no ends, NARRATION_ENDS {} (slideVoice 0)');
+  const keys = AD.chapters.map(c => c.key);
+  const nf = checkNarration({ sync: [[0, 0], [2, 1], [2, 3], [5, 2.5], [6], [-1, 7]], ends: { title: 3, nochapter: 1, nodes: -2 }, extra: 1, about: 3 }, keys);
+  ok(nf.some(m => /^narration\.extra: no field/.test(m)) && nf.some(m => /^narration\.about: words/.test(m)) && nf.some(m => /^narration\.sync\[2\] \(2, 3\): both times after/.test(m))
+    && nf.some(m => /^narration\.sync\[3\] \(5, 2\.5\): both times after/.test(m)) && nf.some(m => /^narration\.sync\[4\]: \[recording s, story s\]/.test(m)) && nf.some(m => /^narration\.sync\[5\]: /.test(m))
+    && nf.some(m => /^narration\.ends\.nochapter: no chapter/.test(m)) && nf.some(m => /^narration\.ends\.nodes: a time of 0 or more/.test(m)) && nf.length === 8, 'checkNarration: each fault named', J(nf));
+  ok(J(checkNarration({ sync: [[0, 0]] })) === J(['narration.sync: [[recording s, story s], ...], at least two pairs']) && checkNarration([]).length === 1, 'checkNarration: one pair, or no object, refused');
+  ok(check(Object.assign({}, AD, { narration: { sync: [[0, 0], [1, 1]], ends: { nope: 1 } } })).some(m => /narration\.ends\.nope: no chapter nope/.test(m)), 'check: a file\'s narration checked against its chapters');
+  // narrationWrite, into a copy of airports' file
+  const wd = path.join(TMP, 'narr'); fs.mkdirSync(wd);
+  fs.copyFileSync(path.join(ASRC0, FILE), path.join(wd, FILE));
+  const ns = N.sync.map(p => [p[0] + 1, p[1]]); ns[0] = [0, 0];
+  const txt = narrationWrite(wd, ns, { title: 18 }), back = read(wd).data;
+  ok(txt === fs.readFileSync(path.join(wd, FILE), 'utf8') && J(back.narration.sync) === J(ns) && J(back.narration.ends) === J({ title: 18 }) && back.narration.about === N.about
+    && J(back.ev) === J(AD.ev) && J(back.chapters) === J(AD.chapters) && back.about === AD.about && fp(back) === fp(AD), 'narrationWrite: the sync and ends replaced, the about and the rest of the file kept (the same print)');
+  narrationWrite(wd, N.sync);
+  ok(J(read(wd).data.narration.ends) === J({ title: 18 }), 'narrationWrite: ends left as they were when not given');
+  // (ends as narrate.mjs hands them over for a story in two languages: each chapter's the later of its languages, in the
+  // chapters' order, a chapter where neither speaks left out; the whole object replaces the old, as NARRATION_ENDS's line)
+  const byLang = { en: {}, de: {} }, two = {};
+  keys.forEach((k, i) => { if (i === 2) return; byLang.en[k] = 20 + i; if (i % 2) byLang.de[k] = 20.5 + i; });
+  for (const k of keys) { const e = ['en', 'de'].map(l => byLang[l][k]).filter(x => x !== undefined); if (e.length) two[k] = Math.max(...e); }   // (narrate.mjs's own rule)
+  narrationWrite(wd, N.sync, two);
+  const tw = read(wd);
+  ok(J(tw.data.narration.ends) === J(two) && J(Object.keys(tw.data.narration.ends)) === J(keys.filter((k, i) => i !== 2)) && tw.data.narration.ends[keys[1]] === 21.5 && tw.data.narration.ends[keys[0]] === 20
+    && !check(tw.data).length && tw.text === format(tw.data),
+    'narrationWrite: a two-language ends (the later of each chapter\'s, one chapter silent) written whole, in its order, in the one form', J(tw.data.narration.ends));
+  let m1 = ''; try { narrationWrite(wd, [[0, 0], [5, 5], [4, 6]]); } catch (e) { m1 = e.message; }
+  ok(/the narration not written:\n {2}narration\.sync\[2\]/.test(m1) && J(read(wd).data.narration.sync) === J(N.sync), 'narrationWrite: a bad table refused, the file left as it was', m1);
+  const hd = path.join(TMP, 'hellonarr'); fs.mkdirSync(hd); fs.copyFileSync(path.join(HSRC, FILE), path.join(hd, FILE));
+  let m2 = ''; try { narrationWrite(hd, N.sync); } catch (e) { m2 = e.message; }
+  ok(/no narration in it/.test(m2) && fs.readFileSync(path.join(hd, FILE), 'utf8') === H.text, 'narrationWrite: a file with no narration refused (its tables are code)', m2);
+  const main = extract(fs.readFileSync(path.join(ROOT, 'packages', 'airports', 'main.js'), 'utf8'));
+  ok(main && main.fp === fp(AD) && J(main.narration) === J(x.narration), 'airports\' main.js holds its src/timeline.json, the narration too', main && main.fp);
+  // a bake into a made-up app holding airports' file: the copy's events written, the narration kept as it was
+  const BA = path.join(TMP, 'aapp'), BS = path.join(BA, 'packages', 'airports', 'src');
+  fs.mkdirSync(BS, { recursive: true }); fs.copyFileSync(path.join(ASRC0, FILE), path.join(BS, FILE));
+  const aev = JSON.parse(J(norm(AD.ev).ev)), li = aev.findIndex(e => e.what === 'line'); aev[li].t = Math.round((aev[li].t + 0.5) * 1000) / 1000;
+  const af = path.join(TMP, 'aarr.json'); fs.writeFileSync(af, J({ v: 1, key: 'airports', timeline: { v: 1, from: fp(AD), ev: aev } }));
+  const ab = spawnSync(process.execPath, [path.join(HERE, 'bake.mjs'), 'airports', '--root', BA, '--file', af], { encoding: 'utf8', env: Object.assign({}, process.env, { NOTES_TOKEN: '', BAKE_TOKEN: '' }) });
+  const bd2 = read(BS);
+  ok(ab.status === 0 && J(bd2.data.narration) === J(N) && J(bd2.data.ev) === J(norm(aev).ev) && bd2.text === format(bd2.data), 'bake: airports\' copy baked, its narration kept as it was, in the one form', ab.stdout + ab.stderr);
 }
 
 // ---- bake (into a made-up app: hello's src/timeline.json)

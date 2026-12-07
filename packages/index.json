@@ -45,11 +45,11 @@
       "icon": "airports.globe",
       "needs": 321,
       "engine": 1,
-      "fp": "04e2ce914540d388",
-      "bytes": 5064199,
+      "fp": "a08fb5fc349482c1",
+      "bytes": 5063929,
       "files": {
         "audio/narration.mp3": "5f4b1b8b4f230902",
-        "main.js": "126d3545e768e46b",
+        "main.js": "054538082f99165b",
         "minis.js": "06792a3da560f76d",
         "story.json": "1f297453fd28d686"
       }

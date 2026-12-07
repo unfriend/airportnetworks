@@ -1,25 +1,9 @@
 //#use head
 // ================================================================== STORY ==
-// Narration timing: [time in your recording, original story cue]. The story's
-// animation is stretched or squeezed between these points so each cue lands
-// on the matching sentence. Edit here if you re-record.
-const NARRATION_SYNC = [
-  [0, 0], [4, 3.6],                                  // intro
-  [16.8, 11], [18, 12.2], [30, 18.5],                // nodes
-  [38.8, 26], [40, 27.2], [46, 29.6], [50, 36], [56, 41],     // edges, LHR-JFK at 0:46
-  [61.8, 48], [63, 49.2], [66, 51], [74, 57.2],      // degree, Amsterdam at 1:06
-  [77.8, 68], [79, 69.2], [95, 74.4],                // hubs
-  [104.8, 86], [106, 87.2], [111, 90], [121, 107.6], [122, 109.4],  // shortest paths, Ushuaia-Tiksi from 1:51
-  [137.8, 116], [139, 117.2], [145, 122], [150, 128.6], [158, 134.8],  // betweenness, Anchorage at 2:38
-  [166.8, 142], [168, 143.2],                        // communities
-  [179.8, 166], [181, 167.2], [189, 172], [197, 176], [203, 184], [210, 196], [213, 197.2],  // robustness
-  [220, 204.6], [231.4, 216],                        // recap
-];
-// where each chapter's voice ends in packages/airports/audio/narration.mp3 (seconds; measured with ffmpeg's silencedetect at -38 dB,
-// plus 0.1 s: the end of the words, not of the chapter, which can come earlier). A slideshow stop lets the voice
-// finish there before the story waits (slideVoice). Betweenness's words end before its stop and the Recap has
-// none. Measure again if you re-record.
-const NARRATION_ENDS = { title: 17.15, nodes: 39.3, edges: 62.25, degree: 77.7, hubs: 105.6, paths: 137.4, communities: 180.55, robustness: 219.3 };
+// the narration's timing is data, src/timeline.json's narration (the human recording's: [time in the recording, story
+// time] pairs and where each chapter's words end in it), which the shared part tlNarration makes NARRATION_SYNC and
+// NARRATION_ENDS (tools/engine/SPEC.md, "The narration as data"): edit it there if you re-record
+//#use tlNarration
 //#use storyT narrT T_END
 // the chapters and the placed changes are data, src/timeline.json (TIMELINE, pasted by the build; tools/engine/SPEC.md,
 // "The timeline as data"): retimed in the studio on a copy and baked back; what is worked out stays code (buildStory, tlRun)

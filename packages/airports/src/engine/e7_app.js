@@ -1,7 +1,7 @@
 //#use AUD
 // ------------------------------------------------------------- narration --
 // The story's recording, audio/narration.mp3 (a human voice, recorded for this story: the clock runs on the recording's
-// time, and NARRATION_SYNC in e3_story.js maps it to story time, piecewise, 38 pairs, as in the hand-written story), played as soon as the index lists it (node tools/packages/scan.mjs).
+// time, and NARRATION_SYNC, src/timeline.json's narration, maps it to story time, piecewise, 38 pairs, as in the hand-written story), played as soon as the index lists it (node tools/packages/scan.mjs).
 //#use narrationFile hasNarration audioInit~2
 // the sound effects' places: an airport by its code on the globe set ('LHR': the set's point), none the globe's middle
 // (the shared sfxPos)

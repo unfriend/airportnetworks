@@ -19,9 +19,16 @@
 //   made on another timeline: the same timing);
 // - a copy whose timing was made on an older timeline opens in the lane view from the story's own events, its Save offered
 //   at once; a copy's label with an <img onerror> plays as text (no image, no script), and with the shortcuts' ramp moved
-//   past the lane's two others the snaps the story's code times follow that ramp (tlAt by its values).
-// --app: the app to serve (default this checkout); hello needs release 312, so before that release a scratch copy whose
-// sw.js VERSION says networks-v312 (node tools/release.mjs run there). Playwright with Chromium (PLAYWRIGHT_MODULE names it).
+//   past the lane's two others the snaps the story's code times follow that ramp (tlAt by its values);
+// - the narration as data (the airports pilot): an airports copy's Timing shows the spoken lines above the lanes, read-only
+//   (TLS.own.voice: the panel's words, a computed number shown as …, no bar chart, button or small print; each at the story's
+//   own line time, the intro's last to where its words end, 11.35 s; no hit in its lane, a press there changes nothing), and
+//   a panel line moved leaves them where they are (the recording is fixed); the view one lane taller for it, airports' lanes
+//   past its height scrolled by Shift and the wheel (or the wheel over their names), the voice lane pinned; the words read
+//   past a brace in a string, a nested template and a tag of the line's own name (airports' paths.def among them).
+// --app: the app to serve (default this checkout); hello needs release 312 and airports 321, so before that release a
+// scratch copy whose sw.js VERSION says networks-v321 (node tools/release.mjs run there). Playwright with Chromium
+// (PLAYWRIGHT_MODULE names it).
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -77,6 +84,8 @@ try {
   ok(await built(H), 'hello built (the app serves release 312 or later)');
   const name = await H.evaluate(() => HOST.arrange.copy('hello').catch(e => 'ERR ' + e.message));
   ok(name === 'hello-copy', 'a copy made on the relay (HOST.arrange.copy)', name);
+  const aname = await H.evaluate(() => HOST.arrange.copy('airports').catch(e => 'ERR ' + e.message));
+  ok(aname === 'airports-copy', 'an airports copy made too (its timeline holds the narration\'s timing)', aname);
   const own = await sample(H);
   const ownFpPage = await H.evaluate(() => HOST.cur.peek('TIMELINE.fp'));
   ok(ownFpPage === OWN_FP, 'the page\'s TIMELINE.fp is the fingerprint of the app\'s src/timeline.json', ownFpPage + ' ' + OWN_FP);
@@ -171,6 +180,51 @@ try {
     ok(await until(S, () => { const b = document.querySelector('#stuSeq [data-a="tlsave"]'); return !!b && !b.disabled; }, null, 10000), 'its Save button enabled without an edit');
     await ss('(tlClose(true), 0)');
     fs.writeFileSync(path.join(SC, name, 'layout.json'), J(lay));
+  }
+  // (the narration as data: airports' spoken lines, a lane above the others, read-only; hello's timeline has no narration)
+  {
+    ok(J((await ss('STUDIO.timing()')).voice) === '[]', 'hello\'s timing: no spoken lines (its timeline holds no narration\'s timing)');
+    await ss('(tlClose(true), tlOpen("airports-copy"), 0)');
+    ok(await until(S, () => HOST.cur.peek('TLS.open && !TLS.busy && TLS.key === "airports" && seqViewState().open'), null, 30000), 'the airports copy\'s Timing opened in the lane view');
+    await step();
+    const A0 = await ss('STUDIO.timing()'), V = A0.voice, AV = await ss('seqViewState()'), by = n => V.find(v => v.line === n);
+    const AOWN = read(path.join(APP, 'packages', 'airports', 'src')).data, lines = norm(AOWN.ev).ev.filter(e => e.what === 'line');
+    ok(V.length >= 25 && AV.voice === V.length, 'airports: its spoken lines in the lane view', J({ n: V.length, view: AV.voice }));
+    ok(by('title.h') && by('title.h').words === 'Network theory' && by('nodes.node') && /^Every airport is a node: a single point in the network\. These are all … airports/.test(by('nodes.node').words),
+      'the panel\'s words, a number the story works out shown as …', J([by('title.h'), by('nodes.node')]));
+    ok(!by('hubs.bars') && !by('outro.credits') && !by('robustness.pct') && !by('outro.go'), 'no bar chart, small print, lone number or button among them');
+    ok(V.every((v, i) => { const e = lines.find(x => x.line === v.line); return e && v.t === e.t && v.t1 > v.t && (!i || v.t >= V[i - 1].t); }), 'each at the story\'s own panel line time, in time order, with a length');
+    const tl = V.filter(v => v.t < 11).pop();
+    ok(tl && tl.t1 === 11.35, 'the intro\'s last spoken line ends where its words end in the recording (17.15 s there, 11.35 s of story time)', J(tl));
+    ok(AV.hits.length > 0 && AV.hits.every(h => h.y0 >= 24 + 30) && !AV.lanes.includes('voice'), 'read-only: no hit in its lane (the lanes start below it)', J(AV.hits.slice(0, 3)));
+    const box = await S.evaluate(() => { const r = document.querySelector('#stuSeq canvas').getBoundingClientRect(); return [r.left, r.top]; });
+    const v0 = V.find(v => v.t > 1);
+    const vx = await ss(`svX(${v0.t}) + 3`);
+    await S.mouse.click(box[0] + vx, box[1] + 24 + 15);
+    await step();
+    const A1 = await ss('STUDIO.timing()');
+    ok(J(A1.ev) === J(A0.ev) && !A1.dirty && J((await ss('seqViewState()')).sel) === '[]', 'a press on a spoken line selects and changes nothing');
+    const li = A0.ev.findIndex(e => e.what === 'line' && e.line === 'nodes.node');
+    ok(await ss(`seqViewDrag(${li}, 2)`) === true, 'a panel line dragged 2 s later');
+    const A2 = await ss('STUDIO.timing()');
+    ok(A2.dirty && J(A2.voice) === J(V), 'the spoken lines stay where the voice speaks (the recording does not move)');
+    // (the view one lane taller for the voice lane; airports' lanes, more than it shows, scroll beneath it)
+    const pane = await S.evaluate(() => Math.round(document.getElementById('stuSeq').getBoundingClientRect().height));
+    ok(pane === AV.h + 30 && AV.lane0 === 24 + 30, 'the view one lane taller for the voice lane, the event lanes below it', J({ pane, h: AV.h, lane0: AV.lane0 }));
+    const B0 = await ss('seqViewState()');
+    ok(B0.scrollMax > 0 && B0.scroll === 0 && B0.lanes.length * 30 > B0.rect[1] - B0.lane0, 'more lanes than the view shows: they scroll', J({ max: B0.scrollMax, lanes: B0.lanes.length, rect: B0.rect }));
+    await S.mouse.move(box[0] + 400, box[1] + 100); await S.keyboard.down('Shift'); await S.mouse.wheel(0, 100); await S.keyboard.up('Shift'); await step();
+    const B1 = await ss('seqViewState()'), moved = B0.hits.filter(h => h.y0 >= B0.lane0 + 32 && h.y1 <= B0.rect[1] - 2).map(h => [h, B1.hits.find(g => g.i === h.i)]);
+    ok(B1.scroll === 30 && B1.zoom === B0.zoom && B1.t0 === B0.t0 && moved.length > 0 && moved.every(([h, g]) => g && g.y0 === h.y0 - 30) && B1.hits.every(h => h.y0 >= B1.lane0) && J((await ss('STUDIO.timing()')).voice) === J(V),
+      'Shift and the wheel: the lanes a lane up, the zoom and time kept, no hit over the voice lane, which stays', J({ scroll: B1.scroll, zoom: [B0.zoom, B1.zoom], n: moved.length }));
+    await S.mouse.move(box[0] + 40, box[1] + 100); await S.mouse.wheel(0, -100); await step();
+    const B2 = await ss('seqViewState()');
+    ok(B2.scroll === 0 && B2.zoom === B0.zoom, 'the wheel over the lanes\' names scrolls them back, the zoom kept', J({ scroll: B2.scroll, zoom: B2.zoom }));
+    // (the words: past a brace in a string or a nested template in ${...}, and an element of the line's own name in it)
+    const made = "x = `<p data-line=\"a.b\">Before ${x ? `${f('}')} and {` : '}'} after</p>` + `<p data-line=\"c.d\">One ${k.map(v => `<b>${v}</b></p>`).join('')} two</p>` + `<span data-line=\"e.f\">Outer <span>inner</span> tail</span>`";
+    ok(await ss(`JSON.stringify([...tlSay(${J(made)})])`) === J([['a.b', 'Before … after'], ['c.d', 'One … two'], ['e.f', 'Outer inner tail']]), 'the words read past braces in strings, nested templates and a tag of the same name', await ss(`JSON.stringify([...tlSay(${J(made)})])`));
+    ok(by('paths.def') && by('paths.def').words === 'A shortest path uses the fewest edges between two nodes. …', 'airports\' paths.def, a nested template in ${...}: its words, the template one …', J(by('paths.def')));
+    await ss('(tlClose(true), 0)');
   }
   await S.context().close();
 

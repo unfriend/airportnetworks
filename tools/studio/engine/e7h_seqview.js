@@ -12,8 +12,12 @@
 // A story's timing (step 16, e7i_timing.js) takes the view while it is open: a copy's timeline as data, its lanes the
 // story's sets, params, camera, labels, panel lines and sound effects, its chapters on the ruler; the same drags, marquee,
 // Alt copies, Delete and nudges edit it (its own Undo: the view's buttons, Ctrl+Z), a row of fields sets one event's time
-// and length, and Save writes it into the copy (no preview: Play the copy plays the story with it).
-const SV = { el: null, cv: null, open: false, id: '', zoom: 60, t0: 0, h: 260, sel: new Set(), drag: null, sig: '', last: 0, hits: [], lanes: [], w: 0, scroll: 0, fit: '', evRef: null };
+// and length, and Save writes it into the copy (no preview: Play the copy plays the story with it). A timeline that holds
+// the narration's timing (the airports pilot) shows the spoken lines above its lanes, read-only: where the voice speaks,
+// which a retime never moves (TLS.own.voice, e7i_timing.js's tlVoice: the panel's words, never a transcript of the recording),
+// pinned under the ruler, the view one lane taller for it. Lanes past the view's height scroll (Shift+wheel, or the wheel
+// over the lanes' names; SV.scroll, px), the voice lane staying where it is.
+const SV = { el: null, cv: null, open: false, id: '', zoom: 60, t0: 0, h: 260, sel: new Set(), drag: null, sig: '', last: 0, hits: [], lanes: [], w: 0, scroll: 0, scrollMax: 0, fit: '', evRef: null };
 const SV_G = 150, SV_R = 24, SV_LANE = 30;   // (the labels' gutter, the ruler's height, a lane's: px)
 const SV_COL = { show: '#3ee08f', hide: '#ff5a4b', tex: '#ffb43b', seq: '#4f9dff' };
 CPK_T.seq = { act: 'i:sqCol', get: it => (it && it.rec.col) || SEQ_COL, ok: it => !!it && it.kind === 'q', preview() { /* its colour shows once it is written */ }, clear() { /* nothing previewed */ } };
@@ -24,6 +28,17 @@ const svWant = () => (TLS.open ? tlWant() : !!svQ() && editOn() && !XR.on && !(G
 const svScrub = (q, t) => { if (q.tl) TLS.u = t; else seqPreview(q, t, false); };
 const svTop2 = q => (q.tl ? 36000 : 600);   // (the latest an event may stand: a story's timeline runs past a sequence's 600 s)
 const svX = t => SV_G + (t - SV.t0) * SV.zoom, svT = x => SV.t0 + (x - SV_G) / SV.zoom;
+// (a story's timing whose timeline holds the narration's timing: its spoken lines, a lane pinned under the ruler; the event
+// lanes start below it, svLane0 px down the canvas, and scroll by SV.scroll px)
+const svVoice = q => (q && q.tl && TLS.own && Array.isArray(TLS.own.voice) && TLS.own.voice.length ? TLS.own.voice : null);
+const svLane0 = q => SV_R + (svVoice(q) ? SV_LANE : 0);
+// words cut to w px in the canvas's font, measured (…), never a fixed width a letter
+const svFitText = (c, s, w) => {
+  if (c.measureText(s).width <= w) return s;
+  let lo = 0, hi = s.length;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (c.measureText(s.slice(0, m) + '…').width <= w) lo = m; else hi = m - 1; }
+  return lo ? s.slice(0, lo).trimEnd() + '…' : '';
+};
 
 // how long an event's block is (s), where its item's length is known (a story's event: its dur)
 function svDur(e) {
@@ -92,7 +107,7 @@ function svBuild() {
 function svClose() {
   if (SV.el && SV.el.parentNode) SV.el.parentNode.removeChild(SV.el);
   window.removeEventListener('pointermove', svMove); window.removeEventListener('pointerup', svUp); window.removeEventListener('pointercancel', svUp);
-  Object.assign(SV, { el: null, cv: null, open: false, id: '', drag: null, sig: '', hits: [], sel: new Set() });
+  Object.assign(SV, { el: null, cv: null, open: false, id: '', drag: null, sig: '', hits: [], sel: new Set(), scroll: 0 });
 }
 function svAct(a) {
   const q = svQ();
@@ -197,7 +212,9 @@ function svDbl(ev) {
   const [x, y] = svPos(ev), h = svHit(x, y);
   if (q.tl) { if (h) { SV.sel = new Set([h.i]); SV.sig = ''; } return; }   // (a story's timing: its event's fields are the view's own row)
   if (h) { STU.qsel = h.i; SV.sel = new Set([h.i]); X.tab = 'item'; dirty(true); const b = document.getElementById('sqe:' + h.i) || document.querySelector(`[data-id="sqe:${h.i}"]`); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'center' }); return; }
-  const lane = Math.floor((y - SV_R) / SV_LANE), item = SV.lanes[lane], t = svSnap(Math.max(0, Math.min(q.rec.len, svT(x))), ev.shiftKey);
+  // (the lane under the pointer: below the voice lane, if any, and scrolled; unreachable for a story's timing today, which
+  // returned above, but kept right for any view that shows a voice lane)
+  const y0 = svLane0(q), lane = Math.floor((y - y0 + SV.scroll) / SV_LANE), item = y >= y0 ? SV.lanes[lane] : null, t = svSnap(Math.max(0, Math.min(q.rec.len, svT(x))), ev.shiftKey);
   if (!item || x < SV_G) return;
   // (Add an event for that lane's item at that time)
   STU.plp = null;
@@ -210,7 +227,10 @@ function svWheel(ev) {
   if (!q || ev.target !== SV.cv) return;
   ev.preventDefault();
   if (ev.ctrlKey) { SV.t0 = Math.max(-1, SV.t0 + ev.deltaY / SV.zoom); SV.sig = ''; return; }
-  const [x] = svPos(ev), tc = svT(x), z = Math.max(q.tl ? 0.5 : 4, Math.min(600, SV.zoom * Math.exp(-ev.deltaY * 0.0015)));
+  const [x] = svPos(ev);
+  // (Shift, or the wheel over the lanes' names: the lanes scroll, a lane a notch; Shift's wheel may come as deltaX)
+  if (ev.shiftKey || x < SV_G) { const d = ev.deltaY || ev.deltaX; SV.scroll = Math.max(0, Math.min(SV.scrollMax || 0, SV.scroll + Math.sign(d) * SV_LANE)); SV.sig = ''; return; }
+  const tc = svT(x), z = Math.max(q.tl ? 0.5 : 4, Math.min(600, SV.zoom * Math.exp(-ev.deltaY * 0.0015)));
   SV.zoom = z; SV.t0 = tc - (x - SV_G) / z; SV.sig = '';
 }
 function svKey(ev) {
@@ -246,7 +266,7 @@ function svStep(now) {
   if (!want) { if (SV.open) svClose(); return; }
   const q = svQ();
   if (!SV.open) { svBuild(); SV.open = true; SV.id = ''; }
-  if (SV.id !== q.id) { SV.id = q.id; SV.sel = new Set(); SV.t0 = 0; SV.fit = ''; SV.evRef = q.rec.ev; }
+  if (SV.id !== q.id) { SV.id = q.id; SV.sel = new Set(); SV.t0 = 0; SV.fit = ''; SV.evRef = q.rec.ev; SV.scroll = 0; }
   // events changed elsewhere (✕ on the card, Undo, another device, a re-sort): the indices no longer mean the same events
   if (SV.evRef !== q.rec.ev) { SV.evRef = q.rec.ev; if (SV.sel.size) { SV.sel = new Set(); SV.drag = null; } }
   // (docked beside the side panel, on the side it is not: its parent's edge)
@@ -256,13 +276,14 @@ function svStep(now) {
   const w = Math.max(200, window.innerWidth - left - right), st = SV.el.style;
   if (st.left !== left + 'px') st.left = left + 'px';
   if (st.width !== w + 'px') st.width = w + 'px';
-  if (st.height !== SV.h + 'px') st.height = SV.h + 'px';
+  const vh = SV.h + svLane0(q) - SV_R;   // (the voice lane's row added: the event lanes keep the room SV.h gives them)
+  if (st.height !== vh + 'px') st.height = vh + 'px';
   const cw = SV.cv.clientWidth, ch = SV.cv.clientHeight;
   if (cw < 10 || ch < 10) return;
   if (SV.fit !== q.id) { SV.fit = q.id; SV.zoom = Math.max(q.tl ? 0.5 : 4, (cw - SV_G - 24) / Math.max(0.5, q.rec.len)); SV.t0 = 0; }
   const P = q.tl ? null : seqEff(q), U = q.tl ? null : seqU(q, P, behNow()), u = q.tl ? TLS.u : U ? U.u : 0, pv = !q.tl && !!STU.qprev && STU.qprev.id === q.id;
   const D = SV.drag && SV.drag.k === 'ev' && SV.drag.moved ? SV.drag : null, B = SV.drag && SV.drag.k === 'box' ? SV.drag : null;
-  const sig = [q.tl ? 'tl' + TLS.pos + TLS.busy : STU.rev, SV.zoom, SV.t0, SV.h, cw, ch, [...SV.sel].join(), D ? D.dt : '', B ? B.x1 + ',' + B.y1 : '', U && U.playing ? Math.round(u * 30) : u.toFixed(2), pv, U && U.playing, STU.qsel, q.rec.locked].join('|');
+  const sig = [q.tl ? 'tl' + TLS.pos + TLS.busy : STU.rev, SV.zoom, SV.t0, SV.h, SV.scroll, cw, ch, [...SV.sel].join(), D ? D.dt : '', B ? B.x1 + ',' + B.y1 : '', U && U.playing ? Math.round(u * 30) : u.toFixed(2), pv, U && U.playing, STU.qsel, q.rec.locked].join('|');
   if (sig === SV.sig || (U && U.playing && now - SV.last < 33)) { svTop(q, u, U, pv); return; }
   SV.sig = sig; SV.last = now;
   svTop(q, u, U, pv);
@@ -311,18 +332,51 @@ function svDraw(q, u, U, cw, ch, D, B) {
     if (x >= SV_G) { c.fillStyle = 'rgba(255,180,59,0.9)'; c.fillRect(x - 1, 0, 2, SV_R); c.fillStyle = 'rgba(255,180,59,0.3)'; c.fillRect(x, SV_R, 1, ch - SV_R); }
     c.fillStyle = '#ffb43b'; c.textAlign = 'left'; c.fillText(cp.name, Math.max(SV_G, x) + 4, SV_R - 6);
   }
+  // (a story's timing whose timeline holds the narration's timing: the spoken lines, a lane pinned under the ruler,
+  // read-only; its words are the panel's, or a line's data-say, never a transcript of the recording)
+  const VO = svVoice(q), top = svLane0(q);
+  if (VO) {
+    c.fillStyle = 'rgba(169,184,204,0.08)'; c.fillRect(0, SV_R, cw, SV_LANE);
+    c.fillStyle = '#a9b8cc'; c.textAlign = 'left'; c.fillText('Voice (read only)', 8, SV_R + SV_LANE / 2 - 6);
+    c.font = '10px B612, "Segoe UI", Arial, sans-serif'; c.fillText(svFitText(c, 'the panel\'s words', SV_G - 14), 8, SV_R + SV_LANE / 2 + 7);
+    c.font = '12px B612, "Segoe UI", Arial, sans-serif';
+    c.fillStyle = 'rgba(169,184,204,0.35)'; c.fillRect(0, top - 1, cw, 1);
+  }
+  // (the lanes past the view's height scroll: SV.scroll held to what they need, as the view's height or the lanes change)
+  SV.scrollMax = Math.max(0, L.lanes.length * SV_LANE - (ch - top));
+  if (SV.scroll > SV.scrollMax) SV.scroll = SV.scrollMax;
+  const laneY = k => top + k * SV_LANE - SV.scroll, seen = y => y + SV_LANE > top && y < ch;
   // lanes: a label each (its kind's letter, its name), the blocks
+  c.save(); c.beginPath(); c.rect(0, top, cw, ch - top); c.clip();
   L.lanes.forEach((id, k) => {
-    const y = SV_R + k * SV_LANE, t = STU.items.get(id);
-    if (y > ch) return;
+    const y = laneY(k), t = STU.items.get(id);
+    if (!seen(y)) return;
     c.fillStyle = k % 2 ? 'rgba(255,255,255,0.025)' : 'rgba(255,255,255,0.05)'; c.fillRect(0, y, cw, SV_LANE);
     c.fillStyle = t || q.tl ? '#e7eef8' : '#ff7a6e'; c.textAlign = 'left';
     const nm = q.tl ? tlLane(id) : (t ? '▪ ' + t.rec.name : 'not in the scene'), fit = s => { while (s.length > 3 && c.measureText(s).width > SV_G - 14) s = s.slice(0, -2); return s; };
     c.fillText(fit(nm.length > 20 ? nm.slice(0, 19) + '…' : nm), 8, y + SV_LANE / 2);
   });
+  c.restore();
+  // (more lanes than the view shows: a bar at the names' edge, where the lanes shown are among them all)
+  if (SV.scrollMax > 0) {
+    const all = L.lanes.length * SV_LANE, room = ch - top;
+    c.fillStyle = 'rgba(149,166,189,0.25)'; c.fillRect(SV_G - 5, top, 3, room);
+    c.fillStyle = 'rgba(231,238,248,0.7)'; c.fillRect(SV_G - 5, top + room * SV.scroll / all, 3, Math.max(8, room * room / all));
+  }
   c.save(); c.beginPath(); c.rect(SV_G, SV_R, cw - SV_G, ch - SV_R); c.clip();
+  // (the spoken lines: a block each, its words; never a hit, so never selected, dragged or deleted)
+  if (VO) for (const v of VO) {
+    const x0 = svX(v.t), x1 = svX(v.t1), w = Math.max(4, x1 - x0 - 2);
+    if (x0 > cw || x0 + w < SV_G) continue;
+    c.fillStyle = 'rgba(169,184,204,0.3)'; c.fillRect(x0, SV_R + 6, w, SV_LANE - 12);
+    c.fillStyle = '#dfe8f5'; c.textAlign = 'left';
+    if (w > 30) c.fillText(svFitText(c, v.words, w - 8), x0 + 4, SV_R + SV_LANE / 2);
+  }
+  // (the event lanes: below the voice lane, scrolled; a block out of sight is drawn nowhere and is no hit)
+  c.save(); c.beginPath(); c.rect(SV_G, top, cw - SV_G, ch - top); c.clip();
   for (const it of L.items) {
-    const moved = D && D.ids.includes(it.i), off = moved ? D.dt : 0, copyGhost = moved && D.alt, y = SV_R + it.lane * SV_LANE, e = it.e, col = svColOf(q, e), sel = SV.sel.has(it.i) || STU.qsel === it.i;
+    const moved = D && D.ids.includes(it.i), off2 = moved ? D.dt : 0, copyGhost = moved && D.alt, y = laneY(it.lane), e = it.e, col = svColOf(q, e), sel = SV.sel.has(it.i) || STU.qsel === it.i;
+    if (!seen(y)) continue;
     const draw = (dt, ghost) => {
       const x0 = svX(it.t + dt), x1 = svX(it.t1 + dt), past = it.t + dt > len;
       c.globalAlpha = (past ? 0.4 : 1) * (ghost ? 0.5 : 1);
@@ -343,10 +397,11 @@ function svDraw(q, u, U, cw, ch, D, B) {
       c.globalAlpha = 1;
     };
     if (copyGhost) draw(0, true);
-    draw(off, false);
-    const x0 = svX(it.t + off), x1 = it.kind === 'dia' || it.kind === 'stop' ? x0 + 9 : Math.max(x0 + 10, svX(it.t1 + off));
-    SV.hits.push({ i: it.i, x0: it.kind === 'dia' || it.kind === 'stop' ? x0 - 9 : x0, x1, y0: y + 2, y1: y + SV_LANE - 2 });
+    draw(off2, false);
+    const x0 = svX(it.t + off2), x1 = it.kind === 'dia' || it.kind === 'stop' ? x0 + 9 : Math.max(x0 + 10, svX(it.t1 + off2));
+    SV.hits.push({ i: it.i, x0: it.kind === 'dia' || it.kind === 'stop' ? x0 - 9 : x0, x1, y0: Math.max(top, y + 2), y1: Math.min(ch, y + SV_LANE - 2) });
   }
+  c.restore();
   if (B) { c.strokeStyle = '#46d9ff'; c.lineWidth = 1; c.setLineDash([4, 3]); c.strokeRect(Math.min(B.x, B.x1) + 0.5, Math.min(B.y, B.y1) + 0.5, Math.abs(B.x1 - B.x), Math.abs(B.y1 - B.y)); c.setLineDash([]); }
   c.restore();
   // (the playhead)
@@ -384,4 +439,5 @@ function svField(ev) {
   SV.el.querySelector('.sv-ev').dataset.k = '';
   SV.sig = '';
 }
-const seqViewState = () => ({ open: SV.open, id: SV.id, zoom: SV.zoom, t0: SV.t0, sel: [...SV.sel], h: SV.h, hits: SV.hits.map(h => Object.assign({}, h)), lanes: SV.lanes.slice(), rect: SV.cv ? [SV.cv.clientWidth, SV.cv.clientHeight] : null, g: SV_G, dom: !!SV.el });
+const seqViewState = () => ({ open: SV.open, id: SV.id, zoom: SV.zoom, t0: SV.t0, sel: [...SV.sel], h: SV.h, hits: SV.hits.map(h => Object.assign({}, h)), lanes: SV.lanes.slice(), rect: SV.cv ? [SV.cv.clientWidth, SV.cv.clientHeight] : null, g: SV_G, dom: !!SV.el,
+  voice: TLS.open && TLS.own && TLS.own.voice ? TLS.own.voice.length : 0, scroll: SV.scroll, scrollMax: SV.scrollMax || 0, lane0: SV.open && svQ() ? svLane0(svQ()) : SV_R });

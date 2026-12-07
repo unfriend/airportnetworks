@@ -1,12 +1,6 @@
 //#use head GL
-// the globe's options (the shared globe parts, tools/engine/SPEC.md, "The globe parts"): the defaults are this story's look;
-// its explore mode opens on [lat 26, lon -55, 3.5 above the surface] (where the hand-written story opened it)
-const GLOBE = globeOptions({ explore: [26, -55, 3.5, 0, 0] });
-// the airports story's globe, made once as the story starts (sets/model.js, wrapped by build.mjs as AIRPORTS_GLOBE): its
-// network and maths now, its scene when the set is built (sets/globe.js). Its own renderer is never made: the engine's is
-// the one (buildScene, below), and the globe's scene goes into the set's group. (Its renderer stands in for the engine's,
-// which owns the canvas: the globe asks it only how big a land texture the graphics card takes: sets/globe.js)
-const AM = AIRPORTS_GLOBE({ makeRenderer: () => ({ xr: {}, setPixelRatio() {}, capabilities: GL.renderer.capabilities }), globe: GLOBE });
+// (the globe's options, GLOBE, and the airports story's globe, AM, are made in sets/globe.js, beside the set that draws them,
+// so the set harness draws the set by itself: tools/engine/shot.mjs airports globe)
 // the globe's names the story and its panes use, as the hand-written story had them
 const { NET, A, COMM_NAMES, COMM_COLORS, STATS, HOP_DIST, LIFT, PATH_COL, PATH_A, bfs, bestPath, connectivity, permutation, km, matches,
   findAirport, setClosedAttributes, setPathAttribute } = AM;

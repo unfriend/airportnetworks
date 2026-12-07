@@ -3,20 +3,20 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 32: The folder (1.4 KB)
 - 55: The index: `tools/packages/scan.mjs` (1.6 KB)
-- 72: The shell (`index.html`, `HOST.packages`) (6.4 KB)
-- 129: The service worker (`sw.js`) (6.4 KB)
-- 192: The relay (`relay/server.mjs`) (0.8 KB)
-- 203: Shared rooms (1.2 KB)
-- 217: Miniatures (v190) (1.3 KB)
-- 231: The rules a package keeps (0.5 KB)
-- 239: The app's own stories as packages (v185) (3.9 KB)
-- 277: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.2 KB)
-- 356: Writing one (17.4 KB)
-  - 367: The template (`tools/packages/template/`) (4.8 KB)
-  - 417: The example (`packages/hello/`) (3.1 KB)
-  - 450: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 473: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 502: Checking one (`tools/packages/check.mjs`) (3.2 KB)
+- 72: The shell (`index.html`, `HOST.packages`) (7.2 KB)
+- 136: The service worker (`sw.js`) (6.4 KB)
+- 199: The relay (`relay/server.mjs`) (0.8 KB)
+- 210: Shared rooms (1.2 KB)
+- 224: Miniatures (v190) (1.3 KB)
+- 238: The rules a package keeps (0.5 KB)
+- 246: The app's own stories as packages (v185) (3.9 KB)
+- 284: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
+- 366: Writing one (17.4 KB)
+  - 377: The template (`tools/packages/template/`) (4.8 KB)
+  - 427: The example (`packages/hello/`) (3.1 KB)
+  - 460: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 483: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 512: Checking one (`tools/packages/check.mjs`) (3.2 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -302,7 +302,10 @@ package, so `tools/release.mjs` is not run for it).
   `packages.<key>.fp`). So `whatsnew.json` and `whatsnew/` do not move; the change is described in its commit, and the
   next app release's box can mention it.
 - A package whose change needs a newer shell (its `story.json` `needs` raised, or code calling something the shell
-  lacks) is not a package-only change: that is a release, the maintainer's.
+  lacks) is not a package-only change: that is a release, the maintainer's. Since 7 December 2026 (the airports pilot's
+  review) `node tools/release.mjs --check`, which `publish.mjs` and the checks before a push to `dev` run, fails while a
+  package in `packages/index.json` needs a newer shell than the release it stamps (`HOST.shell.n`): such a package would
+  be refused by every page, so it cannot go out ahead of its shell. A normal run of `release.mjs` only warns.
 - Checked by a headless test (a copy served like GitHub Pages, a page under the service worker; `packages/flock/main.js`
   changed and only the scan run): the page read the new fingerprint, ran the new file at its next start with no new
   worker, and (after the v193 fix) opened it offline after a reload; `release.mjs` with the same `VERSION` then made

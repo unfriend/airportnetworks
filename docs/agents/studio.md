@@ -40,56 +40,56 @@
   - 1182: Faces (0.9 KB)
   - 1192: Tint and brightness (1.4 KB)
   - 1207: The colour picker (1.6 KB)
-- 1214: Sequences, pressing, sends to the output page, streams (16.0 KB)
-  - 1216: Sequences (3.7 KB)
-  - 1231: A story's timing in the lane view (3.9 KB)
-  - 1239: Press and hover (2.2 KB)
-  - 1248: Sends to the output page (MIDI and OSC) (2.5 KB)
-  - 1255: The dub techno demo (0.9 KB)
-  - 1266: Streams, trails and loops on the beat (2.7 KB)
-- 1290: Networks (17.1 KB)
-  - 1292: Networks (Small World): the contract (17.1 KB)
-- 1449: Data networks (17.3 KB)
-  - 1451: Data networks (slice N2): the item (12.7 KB)
-  - 1567: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.6 KB)
-- 1613: Shapes, locks, goggles and behaviours (17.3 KB)
-  - 1615: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
-  - 1672: VR goggles (2.3 KB)
-  - 1693: Behaviours (5.0 KB)
-  - 1736: Things on walls (3.7 KB)
-- 1769: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 1771: Motions (3.7 KB)
-  - 1806: Recorded paths (13.7 KB)
-  - 1924: The ghost, Pause and placing what moves (5.4 KB)
-  - 1973: A model's timeline (4.0 KB)
-  - 2011: As it moves: clip by distance (3.8 KB)
-- 2043: Editing, performance and saving (76.8 KB)
-  - 2045: Nothing see-through while editing (3.1 KB)
-  - 2075: Performance (4.6 KB)
-  - 2117: Editing without the cost (2.7 KB)
-  - 2143: Frame time while editing (v242) (48.8 KB)
-  - 2603: Editing (11.2 KB)
-  - 2703: The panes (5.3 KB)
-  - 2752: Saving (1.1 KB)
-- 2765: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2767: Example scenes (4.2 KB)
-  - 2805: Placement in a headset (3.0 KB)
-  - 2834: Shared rooms (0.7 KB)
-  - 2844: Trackers (0.5 KB)
-  - 2852: The Bliss XP room (example scene) (3.8 KB)
-  - 2885: The studio tour (example scene) (2.2 KB)
-  - 2908: Game screens (0.9 KB)
-  - 2919: The tracker guide (example scene) (2.9 KB)
-  - 2946: Untested on a headset (2.2 KB)
-- 2968: Live sound (v162) (0.9 KB)
-- 2979: Props on trackers and a character worn with them (6.5 KB)
-  - 2981: The trackers here (0.5 KB)
-  - 2988: Props (0.9 KB)
-  - 2999: A character worn with trackers (3.0 KB)
-  - 3028: Takes (0.6 KB)
-  - 3037: Mirror the visitor (1.5 KB)
-- 3054: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 3110: From CLAUDE.md (1.9 KB)
+- 1214: Sequences, pressing, sends to the output page, streams (18.2 KB)
+  - 1216: Sequences (3.8 KB)
+  - 1231: A story's timing in the lane view (6.0 KB)
+  - 1240: Press and hover (2.2 KB)
+  - 1249: Sends to the output page (MIDI and OSC) (2.5 KB)
+  - 1256: The dub techno demo (0.9 KB)
+  - 1267: Streams, trails and loops on the beat (2.7 KB)
+- 1291: Networks (17.1 KB)
+  - 1293: Networks (Small World): the contract (17.1 KB)
+- 1450: Data networks (17.3 KB)
+  - 1452: Data networks (slice N2): the item (12.7 KB)
+  - 1568: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.6 KB)
+- 1614: Shapes, locks, goggles and behaviours (17.3 KB)
+  - 1616: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
+  - 1673: VR goggles (2.3 KB)
+  - 1694: Behaviours (5.0 KB)
+  - 1737: Things on walls (3.7 KB)
+- 1770: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 1772: Motions (3.7 KB)
+  - 1807: Recorded paths (13.7 KB)
+  - 1925: The ghost, Pause and placing what moves (5.4 KB)
+  - 1974: A model's timeline (4.0 KB)
+  - 2012: As it moves: clip by distance (3.8 KB)
+- 2044: Editing, performance and saving (76.8 KB)
+  - 2046: Nothing see-through while editing (3.1 KB)
+  - 2076: Performance (4.6 KB)
+  - 2118: Editing without the cost (2.7 KB)
+  - 2144: Frame time while editing (v242) (48.8 KB)
+  - 2604: Editing (11.2 KB)
+  - 2704: The panes (5.3 KB)
+  - 2753: Saving (1.1 KB)
+- 2766: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2768: Example scenes (4.2 KB)
+  - 2806: Placement in a headset (3.0 KB)
+  - 2835: Shared rooms (0.7 KB)
+  - 2845: Trackers (0.5 KB)
+  - 2853: The Bliss XP room (example scene) (3.8 KB)
+  - 2886: The studio tour (example scene) (2.2 KB)
+  - 2909: Game screens (0.9 KB)
+  - 2920: The tracker guide (example scene) (2.9 KB)
+  - 2947: Untested on a headset (2.2 KB)
+- 2969: Live sound (v162) (0.9 KB)
+- 2980: Props on trackers and a character worn with them (6.5 KB)
+  - 2982: The trackers here (0.5 KB)
+  - 2989: Props (0.9 KB)
+  - 3000: A character worn with trackers (3.0 KB)
+  - 3029: Takes (0.6 KB)
+  - 3038: Mirror the visitor (1.5 KB)
+- 3055: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 3111: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1224,17 +1224,18 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
     - An item a `show` event names waits hidden until shown (`LISTS.shown`).
     - A winning source with `cut` shows or hides at once (`it.snap`).
     - Reset what I have seen and the lobby forget own states and have every sequence fire afresh from its state.
-    - The lane view (page, editing, a sequence selected; never in a headset): `#stuSeq` docked at the bottom beside the side panel (160 to 480 px): a ruler (a drag scrubs the preview), a lane per item, events as blocks, diamonds and squares, the playhead; drag an event (snapped to 0.1 s, Shift free, Alt copies; one Undo step), marquee, Ctrl or Shift selection, Delete, double click (the card; on an empty lane spot Add an event there), Space, Home, arrows, the wheel zooms, Ctrl + wheel scrolls.
+    - The lane view (page, editing, a sequence selected; never in a headset): `#stuSeq` docked at the bottom beside the side panel (160 to 480 px): a ruler (a drag scrubs the preview), a lane per item, events as blocks, diamonds and squares, the playhead; drag an event (snapped to 0.1 s, Shift free, Alt copies; one Undo step), marquee, Ctrl or Shift selection, Delete, double click (the card; on an empty lane spot Add an event there), Space, Home, arrows, the wheel zooms, Ctrl + wheel scrolls, Shift + wheel (or the wheel over the lanes' names) scrolls the lanes past the view's height (7 December 2026).
     - Items pane: a *Sequences* section (a tile with a play triangle, length and events, playing).
     - `STUDIO.seq(id)` (record, effective play state with its source, `u`, `ended`, `cycle`, `shows`, `tex`, `runs`, `fired`, `key`), `STUDIO.seqs()`, `seqPlay`, `seqStop`, `seqRewind`, `STUDIO.seqView()` and `seqViewDrag(i, dt)`.
 
 ### A story's timing in the lane view
 
-- **A story's timing** (step 16, 7 December 2026; `engine/e7i_timing.js`, `engine/e7h_seqview.js`; `tools/engine/SPEC.md`, "The timeline as data"). A story whose timeline is data (`packages/<key>/src/timeline.json`, pasted into its `main.js` as `TIMELINE`; hello so far) is retimed here on its copy on the relay. *Copies of stories* (Scene tab) gives each copy *Timing* beside *Open*: only where this page may write to the relay (`canWrite()`; never with `&visit`); a headset shows it greyed, *Timing (on a page)* (the pane is described once, so both twins have the row). It reads the story's `TIMELINE` out of its `main.js` (fetched fresh, past every cache: `?fresh=`, `no-store`, so the copy's `from` is what the site serves now) and the copy's arrangement (`HOST.arrange.read`) and opens the lane view on a sequence of its own (`TLS.q`, id `@tl`, never an item: nothing in the scene, the layout, Undo or the room changes): the copy's saved timing when it was made on this timeline of the story (`from` equal to `TIMELINE.fp`), else the story's own (a note says why, and *Save* is offered at once, so the old timing can be taken out without an edit first). A story whose timeline is code says so and opens nothing; *Timing* pressed where it cannot open (no such copy, in a headset, a page that may not write to the relay, camera mode on) says why in the pane.
+- **A story's timing** (step 16, 7 December 2026; `engine/e7i_timing.js`, `engine/e7h_seqview.js`; `tools/engine/SPEC.md`, "The timeline as data"). A story whose timeline is data (`packages/<key>/src/timeline.json`, pasted into its `main.js` as `TIMELINE`; hello and airports so far) is retimed here on its copy on the relay. *Copies of stories* (Scene tab) gives each copy *Timing* beside *Open*: only where this page may write to the relay (`canWrite()`; never with `&visit`); a headset shows it greyed, *Timing (on a page)* (the pane is described once, so both twins have the row). It reads the story's `TIMELINE` out of its `main.js` (fetched fresh, past every cache: `?fresh=`, `no-store`, so the copy's `from` is what the site serves now) and the copy's arrangement (`HOST.arrange.read`) and opens the lane view on a sequence of its own (`TLS.q`, id `@tl`, never an item: nothing in the scene, the layout, Undo or the room changes): the copy's saved timing when it was made on this timeline of the story (`from` equal to `TIMELINE.fp`), else the story's own (a note says why, and *Save* is offered at once, so the old timing can be taken out without an edit first). A story whose timeline is code says so and opens nothing; *Timing* pressed where it cannot open (no such copy, in a headset, a page that may not write to the relay, camera mode on) says why in the pane.
   - The lane view in timing mode: a lane each set (*set ring*), param, the camera, the labels, the panel lines and the sound effects, the story's chapters marked on the ruler with their names; blocks for events with a length, diamonds for the rest, each with its words (a line's name, a cue's, a view, a label's text, *ramp 0 → 1*), coloured by kind. The same drags (snapped to 0.1 s, Shift free, Alt copies), marquee, Ctrl or Shift selection, arrows (Shift: a second), Delete and wheel as a sequence's; events up to 36,000 s and 5,000 in all. A row of fields under the buttons shows the selected event and sets its time (*at*) and length (*for*: emptied, a panel line stays until its chapter's end); the event edited stays selected where the time sort puts it, never an equal one beside it. Its own Undo and Redo (the buttons, Ctrl+Z, Ctrl+Y; 200 steps, this page's only). No preview (*Play here*, *Play for everyone* are hidden): the ruler moves only the cursor; *Play the copy* opens the story with the copy as last saved (asked first when there are unsaved changes). *Close*, or *Timing* again, closes it (asked first likewise).
+  - The voice lane (the airports pilot, 7 December 2026; `tools/engine/SPEC.md`, "The narration as data"): for a story whose timeline holds its narration's timing (`TIMELINE.narration`: airports only), a lane *Voice (read only)*, *the panel's words*, pinned above the event lanes (the view one lane taller for it, so the event lanes keep their room) shows each spoken line as a block with its words, from its panel line's time in the story's own events (never the copy's: the recording does not move) to the next spoken line of its chapter, the chapter's last to where its words end in the recording (`narration.ends`, taken to story time through `narration.sync` as the story's `storyT` takes it; at least 0.5 s; a chapter with no end: its end). The words are the line's `data-say`, else its own text read out of the story's `main.js` (markup, buttons and `${...}` left out, read past braces in its strings, templates nested in it and a tag of the line's own name inside it: `tlSkip`, `tlEnd`); `data-say=""`, a line with no letter and `.credits` lines are silent and not shown (`tlSay`, `tlVoice` in `e7i_timing.js`); each block's words are cut to its width as measured. They are what `narrate.mjs` would read, never a transcript: a human recording (airports') says them its own way. Nothing in it can be picked, dragged or deleted, and *Save*, Undo and the bake never see it: drag a panel line and the block it belongs to stays where the voice speaks, so the two can be lined up by eye. A story without the narration as data shows no voice lane, and the lanes start at the top as before. Lanes past the view's height (airports' 22, with or without the voice lane) scroll: Shift and the wheel anywhere, or the wheel over the lanes' names, a lane a notch, with a bar at the names' edge; the voice lane and the ruler stay, a lane out of sight is no hit, and a sequence's view scrolls the same way. `STUDIO.timing().voice` (the blocks, `{ t, t1, line, words }`) and `seqViewState().voice` (their count), `.scroll`, `.scrollMax` and `.lane0` (where the event lanes start); `node tools/engine/test-bake.mjs` opens an airports copy's Timing and checks them.
   - *Save* reads the copy's arrangement afresh and writes it back through the shell (`HOST.arrange.save`) with only its `timeline` changed, `{ v: 1, from: TIMELINE.fp, ev }`; a timing equal to the story's own takes the field out. The rest of the arrangement (places, captions, chapter lengths) and its other editor's changes are kept. Every device that plays the copy builds it (`tlApply` in the story's `arrApply`); `node tools/engine/bake.mjs <key>` writes it back into the story's `src/timeline.json`.
   - Why not the copy as a scene, or `<key>-timeline`: the studio still refuses to open a story's copy as a scene (`e4_files.js`: two editors would write one layout), and the copy is already the one place for a story's edits; the timing is one more field of its arrangement, written the way the story's own editor writes it. Only the story's kinds come in: show, hide, ramp, key, jump, cam, label, line, cue; no item, behaviour, trigger cube or sound item (they cannot go back into a story).
-  - `STUDIO.timing()` (`{ open, name, key, busy, note, ev, dirty, pos, hist, fp, u }`), `timingOpen(name)`, `timingSave()`, `timingSet(ev)` (one Undo step, checked as the story checks), `timingEdit(i, t, dur)`, `timingUndo(-1 | 1)`, `timingClose()`; the drags through `seqViewDrag(i, dt)` as a sequence's. `node tools/engine/test-bake.mjs` drives it end to end. Untested on a device: none of it is offered in a headset.
+  - `STUDIO.timing()` (`{ open, name, key, busy, note, ev, dirty, pos, hist, fp, u, voice }`), `timingOpen(name)`, `timingSave()`, `timingSet(ev)` (one Undo step, checked as the story checks), `timingEdit(i, t, dur)`, `timingUndo(-1 | 1)`, `timingClose()`; the drags through `seqViewDrag(i, dt)` as a sequence's. `node tools/engine/test-bake.mjs` drives it end to end. Untested on a device: none of it is offered in a headset.
 
 ### Press and hover
 
