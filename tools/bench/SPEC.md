@@ -609,6 +609,16 @@ one chapter is its intro, then the scene; soft) and the probe again. The probe e
 with its scene's name changed (`docs/agents/studio.md`, "Data networks", "On the headset"). `bench/plans/memes.json` (slice N3, written, not
 run) is the same plan for the owner's meme set (about 25,000 nodes with pictures), converted on a laptop in the studio's
 Upload pane into the relay's scene `memes` and placed and saved there; its loading may wait up to 300 s.
+Step 17 (7 December 2026) adds two probe steps and the plan's steps for them: `do: 'set'` with `op` and `k` (the probe's
+own map from `op` and `k` to a fixed call of `STUDIO.dnetBench`: a link kind alone or all of them, back to the data's
+defaults, layout k, the hubs, the layers, the map's labels, this device's sharp pictures and names; no text a job sends is
+run), returning the record, what is shown and what is drawn, three frames after; and `do: 'near'` (waits up to its time
+until the sharp pictures near the eye have held still for 1 s, then says the sharp pictures, names, the map's labels,
+draws and `over()`). `bench/plans/memes.json` (78 steps, limit 2,400 s) measures at the fixed view each link kind alone, all
+of them, the first layout's glide, the hubs off (the glide to `net_memes`) and on, the extra layer on and off, the time
+layout with its labels and without; at the near view the sharp pictures settled, measured and pictured, then with the sharp
+pictures off and on, the names off and on; and the selection with its ribbons. Written, not run (the scene `memes` is not
+on the relay yet).
 
 ## 11. Tests (builder ONE)
 
