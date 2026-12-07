@@ -1,19 +1,16 @@
 {
-  "version": "networks-v304",
+  "version": "networks-v305",
   "date": "2026-12-07",
   "new": [
-    "Takes: in developer mode a headset can record your head, hands and voice while a story copy plays, and keep the take in the copy on the relay.",
-    "While you record, a mirror figure 1.5 m in front of you moves with you, so you watch the take as it happens.",
-    "Every device that plays the copy plays its takes in step with the story: a figure where you stood, your voice coming from its head.",
-    "The Story tab of the headset menu lists a copy's takes, with Keep or Drop after a recording and Delete for a kept one."
+    "The headset bench hides the Quest's ghost hands while a job runs: a headset lying on a table reported two hands that were not there, and the stories drew the ray of one 5 cm in front of the eyes (the pale blue disc in every bench picture), while the other's ray hovered what it pointed at.",
+    "A bench job's report names the inputs the headset reports (for example 2 hands, estimated) and counts any real press during the job.",
+    "A new bench probe, inputs, names every input source and what is drawn in the middle of the eye."
   ],
   "test": [
-    "In a browser with a pretend headset, a take is recorded with a fake microphone, kept on a test relay, and played back in step, its voice placed at the figure.",
-    "A recording stops by itself when the story is moved by hand, the menu opens or the headset is taken off."
+    "On a pretend headset, a job hides both rays and their hover, shows a pretend pointing hand as before, counts presses and names the inputs; nothing changes outside a job."
   ],
   "untested": [
-    "Recording on a real headset: the microphone, the mirror figure and how comfortable it is.",
-    "How a played take's voice sounds (unheard).",
-    "Two headsets keeping takes in the same copy at the same moment."
+    "On the Quest: that the disc is gone from the bench's pictures.",
+    "Nothing changes for a worn headset outside bench mode; no sounds changed."
   ]
 }

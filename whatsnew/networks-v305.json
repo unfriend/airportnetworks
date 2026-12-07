@@ -1,0 +1,16 @@
+{
+  "version": "networks-v305",
+  "date": "2026-12-07",
+  "new": [
+    "The headset bench hides the Quest's ghost hands while a job runs: a headset lying on a table reported two hands that were not there, and the stories drew the ray of one 5 cm in front of the eyes (the pale blue disc in every bench picture), while the other's ray hovered what it pointed at.",
+    "A bench job's report names the inputs the headset reports (for example 2 hands, estimated) and counts any real press during the job.",
+    "A new bench probe, inputs, names every input source and what is drawn in the middle of the eye."
+  ],
+  "test": [
+    "On a pretend headset, a job hides both rays and their hover, shows a pretend pointing hand as before, counts presses and names the inputs; nothing changes outside a job."
+  ],
+  "untested": [
+    "On the Quest: that the disc is gone from the bench's pictures.",
+    "Nothing changes for a worn headset outside bench mode; no sounds changed."
+  ]
+}
