@@ -1,8 +1,9 @@
 // The draw lab's helpers, shared by its sets (src/README.md): the scenes' ladders, the seeded layouts they draw, the
 // shaders the network parts draw with (written here as the nets branch's NETD draws them: picture points opaque and
 // written to depth with no discard, discs, glow, links), the chip's limits and a KTX2 reader in a worker of its own.
-// Nothing here is shared with another story: step 10 of docs/plan-2026-12-06.md moves what the numbers keep into
-// tools/engine/.
+// Since step 10 of docs/plan-2026-12-06.md the seeded maths are the shared MATHS (tools/engine/e1_head.js), the slices
+// the shared SLICE, and the balls, molecules and batched labels draw through the shared parts BALLD, MOLC and LABELD
+// (tools/engine/e2_scene.js) unless the bench's switch drawlab.parts says 0 (parts, below; src/README.md).
 const LAB = (() => {
   // every scene fills a ball of radius 1 round the origin; a headset shows it LAB.M metres a unit at the default view (1.2 m
   // across, its middle 1.25 m in front of the bench's fixed view), the page from LAB.D0 units away (xrSize, e5_xr.js)
@@ -26,8 +27,8 @@ const LAB = (() => {
   // option's place in its list); ctls, params and explore are the sets' own (the bench's plan names these values)
   const WAYS = {
     balls: [['way', 'Drawn as', [['ico20', 'Spheres, 20 triangles'], ['ico80', 'Spheres, 80 triangles'], ['imp', 'Impostors']]]],
-    molfar: [], molmid: [], molnear: [],
-    labels: [['way', 'Drawn as', [['sprite', 'A sprite each'], ['batch', 'One draw']]]],
+    molfar: [['lod', 'Levels', [['far', 'Far only'], ['mixed', 'All three by distance, turning (the shared part alone)']]]], molmid: [], molnear: [],
+    labels: [['way', 'Drawn as', [['sprite', 'A sprite each'], ['batch', 'One draw']]], ['page', 'Atlas pages (the shared part)', [['big', '2,048 x 2,048'], ['small', '1,024 x 1,024, several']]]],
     meshes: [['way', 'Drawn as', [['own', 'Each its own'], ['merged', 'Merged into one'], ['inst', 'Instanced']]]],
     lines: [['way', 'Drawn as', [['line', 'Lines, 1 pixel'], ['ribbon', 'Ribbons']]], ['blend', 'Blend', [['add', 'Added up'], ['opaque', 'Opaque']]]],
     points: [['way', 'Drawn as', [['glow', 'Glow, added up'], ['disc', 'Discs, opaque']]], ['size', 'Size', [['net', 'The network\'s'], ['same', 'Discs as large as the glow'], ['big', 'Three times']]]],
@@ -37,12 +38,16 @@ const LAB = (() => {
   const ctls = k => [nCtl(k)].concat(WAYS[k].map(([key, label, options]) => ({ key, label, options })));
   const params = k => Object.assign({ [k + '_n']: LADDER[k][0] }, ...WAYS[k].map(([key]) => ({ [k + '_' + key]: 0 })));
   const explore = (k, c) => Object.assign({ [k + '_n']: +c.n }, ...WAYS[k].map(([key, , o]) => ({ [k + '_' + key]: Math.max(0, o.findIndex(x => x[0] === c[key])) })));
-  // seeded random numbers (the kit's rng, so a layout is the same on every device) and a few helpers on them
-  const rng = seed => K.rng(seed);
+  // seeded random numbers (the kit's rng, MATHS's: so a layout is the same on every device) and a few helpers on them
+  const rng = seed => MATHS.rng(seed);
   const gauss = r => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
-  const shuffle = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
-  // a colour from hue, saturation, lightness (0..1) -> [r, g, b] 0..1
-  const hsl = (h, s, l) => { const c = new THREE.Color().setHSL(h, s, l); return [c.r, c.g, c.b]; };
+  const shuffle = MATHS.shuffle;
+  // a colour from hue, saturation, lightness (0..1) -> [r, g, b] 0..1 (three.js's setHSL, MATHS's)
+  const hsl = (h, s, l) => MATHS.hsl(h, s, l);
+  // the bench's A/B switch drawlab.parts (tools/bench/SPEC.md 23; src/README.md, "Switches for the bench"): 1, the
+  // default, the balls, the molecules and the labels' one draw through the shared parts (BALLD, MOLC, LABELD); 0, the
+  // lab's own drawing, as measured on 7 December 2026. Read every frame (each set's update); both are built at the load
+  const parts = () => (typeof HOST !== 'undefined' && HOST.bench && HOST.bench.ab ? (HOST.bench.ab('drawlab.parts', 1) ? 1 : 0) : 1);
   // n points evenly through the ball of radius rad (cells of a grid, each jittered by jit of a cell, in a seeded order: any
   // prefix is spread over the whole ball; a cell each, so none shares one: the grid grows until its cells inside the ball
   // are at least n). -> { p: Float32Array(3n), c: the cell's side }
@@ -297,11 +302,12 @@ void main() {
   // the eye in a set's own frame (the sets stand unturned at the world's origin in explore mode): a headset's head in the
   // scene's frame (XR.camLocal, the engine's, brought up to date each frame), or the page's camera
   const eye = out => (GL.renderer && GL.renderer.xr.isPresenting && typeof XR !== 'undefined' ? out.copy(XR.camLocal) : out.copy(GL.camera.position));
-  // a piece of work done a slice at a time (a set's prep): f(i) does item i; true once all n are done
-  const slices = (n, f) => { let i = 0; return ms => { const t0 = performance.now(); while (i < n) { f(i++); if ((i & 255) === 0 && performance.now() - t0 > ms) break; } return i >= n; }; };
+  // a piece of work done a slice at a time (a set's prep): f(i) does item i; true once all n are done (SLICE's items, the
+  // clock read every 256)
+  const slices = (n, f) => { const j = SLICE.job({ n, each: f }); return ms => j.step(ms); };
   // numbers in words for the panes
   const big = v => (v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + ' million' : fmt(Math.round(v)));
-  return { R, M, D0, LADDER, MID, WAYS, top, short, nCtl, rung, ctls, params, explore, rng, gauss, shuffle, hsl, spread, net, ico, caps, halfH, reader, DOT_V, DISC_F, GLOW_F, PIC_V, PIC_F, LINE_V, LINE_F, RIB_V, RIB_F, lit, extent, lean, finish, eye, slices, big, MB: b => (b / 1048576).toFixed(b >= 1048576 * 10 ? 0 : 1) + ' MB' };
+  return { R, M, D0, LADDER, MID, WAYS, top, short, nCtl, rung, ctls, params, explore, rng, gauss, shuffle, hsl, parts, spread, net, ico, caps, halfH, reader, DOT_V, DISC_F, GLOW_F, PIC_V, PIC_F, LINE_V, LINE_F, RIB_V, RIB_F, lit, extent, lean, finish, eye, slices, big, MB: b => (b / 1048576).toFixed(b >= 1048576 * 10 ? 0 : 1) + ' MB' };
 })();
 // one made-up network for the lines, points and picture scenes (the first 30,000 nodes are the lines' and the pictures')
 LAB.NET = LAB.net(100000, 6120);

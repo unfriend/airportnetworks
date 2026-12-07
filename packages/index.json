@@ -769,14 +769,14 @@
       "authors": "The app's authors",
       "life": false,
       "list": "hidden",
-      "needs": 299,
+      "needs": 307,
       "engine": 1,
-      "fp": "b1d3c19e5dc8d588",
-      "bytes": 2153204,
+      "fp": "fa29b55b571f2d4a",
+      "bytes": 2163405,
       "files": {
         "data/page.ktx2": "d4d39cd7b1b76871",
-        "main.js": "12bfad2e01c3a571",
-        "story.json": "f6bd29db415dabee"
+        "main.js": "27ee8e3882f25e91",
+        "story.json": "88443dd7622b6c37"
       }
     },
     {

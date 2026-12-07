@@ -453,6 +453,1155 @@ function molInstanced(set, name, opts = {}) {
     mesh.instanceMatrix.needsUpdate = true;
   } };
 }
+//#part molCoarse
+// A model's coarse balls, the far look of a molecule crowd (MOLC): [[x, y, z, r], ...] in angstroms about the model's
+// middle (head.centre, where molInstanced and MOLC put a copy's place). The file's own list where tools/mol/build.py
+// wrote one (head.coarse); else fitted here once and kept on the model (m.coarse), in a load step: the residues'
+// anchors (alpha carbon or phosphate) grouped by k-means (k = residues / 25, kept within 6 and 25; 30 rounds, the
+// starting middles every (n / k)th residue, ties to the lower group), each ball at its group's mean, its radius the
+// group's root-mean-square distance from it plus 2.4 A: as build.py fits them, and as ppicell's src/data/gen_structs.py
+// fitted PPI_STRUCTS. k: a count of one's own (then always fitted). A model that did not load gives []
+function molCoarse(m, k) {
+  if (!m || !m.res) return [];
+  if (!k && m.coarse) return m.coarse;
+  if (!k && Array.isArray(m.head.coarse) && m.head.coarse.length) return (m.coarse = m.head.coarse.map(b => [+b[0], +b[1], +b[2], +b[3]]));
+  const R = m.res, n = R.n, C = m.head.centre, P = new Float64Array(3 * n);
+  for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) P[3 * i + a] = R.pos[3 * i + a] - C[a];
+  const out = molFit(P, n, k || Math.max(6, Math.min(25, Math.floor(n / 25))));
+  if (!k) m.coarse = out;
+  return out;
+}
+// (the k-means: P the points (3n), the balls rounded to a hundredth of an angstrom, as the file keeps them)
+function molFit(P, n, k) {
+  k = Math.max(1, Math.min(k, n));
+  const c = new Float64Array(3 * k), g = new Int32Array(n), s = new Float64Array(4 * k);
+  for (let j = 0; j < k; j++) for (let a = 0; a < 3; a++) c[3 * j + a] = P[3 * Math.floor(j * n / k) + a];
+  for (let it = 0; it < 30; it++) {
+    for (let i = 0; i < n; i++) {
+      let best = 0, bd = Infinity;
+      for (let j = 0; j < k; j++) { const x = P[3 * i] - c[3 * j], y = P[3 * i + 1] - c[3 * j + 1], z = P[3 * i + 2] - c[3 * j + 2], d = x * x + y * y + z * z; if (d < bd) { bd = d; best = j; } }
+      g[i] = best;
+    }
+    s.fill(0);
+    for (let i = 0; i < n; i++) { const j = g[i]; s[4 * j] += P[3 * i]; s[4 * j + 1] += P[3 * i + 1]; s[4 * j + 2] += P[3 * i + 2]; s[4 * j + 3]++; }
+    for (let j = 0; j < k; j++) if (s[4 * j + 3]) for (let a = 0; a < 3; a++) c[3 * j + a] = s[4 * j + a] / s[4 * j + 3];
+  }
+  const r2 = new Float64Array(k), out = [], rd = v => Math.round(v * 100) / 100;
+  for (let i = 0; i < n; i++) { const j = g[i], x = P[3 * i] - c[3 * j], y = P[3 * i + 1] - c[3 * j + 1], z = P[3 * i + 2] - c[3 * j + 2]; r2[j] += x * x + y * y + z * z; }
+  for (let j = 0; j < k; j++) if (s[4 * j + 3]) out.push([rd(c[3 * j]), rd(c[3 * j + 1]), rd(c[3 * j + 2]), rd(Math.sqrt(r2[j] / s[4 * j + 3]) + 2.4)]);
+  return out;
+}
+//#part BALLD
+// ========================================================= BALLS DRAWN ==
+// Many balls in one draw (docs/details-to-agree-2026-12-06.md, 1; tools/packages/DRAWING.md, "What drawlab measured"):
+// each ball one point shaded as a lit sphere with its true depth (an impostor, as ppicell's BALLS.mat draws its crowds:
+// held 200,000 at the bench's fixed view and 100,000 near and inside on a Quest 3), or, as a choice, an indexed
+// icosphere copied by the graphics card (20 triangles: held 30,000; 80: 10,000). Per ball its middle, radius and
+// colour; the alpha of its colour shows it (255), hides it (0) or fades it by a dither pattern between (1 to 127: that
+// share of 128 shown; 128 to 254: the share the other half of the pattern shows, so a ball fading out at b and another
+// fading in at 255 - b cover the pixels once between them: MOLC's cross-fade), with no sort and depth written as for
+// any solid. Moving balls is writing into the same array and saying which range changed (moved): no new buffer. The
+// pick (a world ray -> the ball it meets first) walks a grid of cells built only when a pick comes after a move, never
+// each frame by itself. Reads story globals only with typeof (GL, XR, DRAW), so the studio can take it too; needs
+// nothing but three.js.
+// BALLD.make(o) -> balls; o: { n (the most balls), count (drawn, n), way ('imp' | 'ico20' | 'ico80', 'imp'), ball
+//   (Float32Array(4n) of x, y, z, r to draw from, else its own), col (Uint8Array(4n) of RGBA bytes, else its own, every
+//   ball color), color ([r, g, b] 0..1, [0.7, 0.75, 0.8]), set (a kit set: its fade uA, its mats list), renderer
+//   (GL.renderer), budget (fields over DRAW's), name, order (renderOrder) }
+// balls: { group (add it to the scene: the balls are in its frame), ball, col (the arrays: write, then moved or
+//   tinted), set(i, x, y, z, r), color(i, r, g, b) (0..1; the alpha kept), show(i, a) (the alpha byte), moved(first,
+//   count) and tinted(first, count, later) (what changed since the last frame; no arguments: all; later: kept as a span
+//   until send), send(win) (once a frame: the spans kept, those within win balls (16,384) of where the last call stopped,
+//   handed over as one range; the rest wait), waiting(), count(k), way(w) (another way: built once, its buffers its own),
+//   pick(origin, dir) -> { i (-1: none), t (world units along dir) }, stats() { balls, way, draws, points, tris, grid },
+//   over(near) (what is past the budget, as text; near: the near and inside numbers), objects() (each way's object
+//   built), dispose() (a set's own dispose calls it) }
+// Limits: an impostor is a point, so it is clipped by its middle (a ball whose middle leaves the eye's view goes at once,
+// and from inside a ball nothing of it shows) and no larger than the chip's largest point (1,023 px on a Quest 3, read
+// from the context): nearer than that it draws smaller than it is, its depth that of the smaller ball. Balls seen that
+// close, or from inside, are drawn the ico way. A way is built when way() first asks for it, but its program is compiled
+// and its buffers sent only when it first draws (a frame's hitch of tens of ms on a Quest the first time a way shows: warm
+// it in a load step, or flip ways only between scenes). The pick's grid is built in the pick that comes first after a
+// move, all of it (two passes over every ball, hidden ones too: about 30 ms headless for 200,000): pick sets that stand
+// still, or do not pick in a frame after a move.
+// Colours, moves and counts: write into ball and col, then say the range (moved, tinted): three.js sends one range a
+// buffer a frame, so two ranges far apart send everything between them; for a few balls scattered through a large array
+// every frame use tinted(first, count, true) and send() once a frame.
+// DRAW's numbers (filled into DRAW where it has none of its own, so a story may set them first): balls 200,000 and
+// ballsNear 100,000 (impostors), spheres20 30,000, spheres80 10,000 (each the top rung drawlab held 120 Hz on a
+// Quest 3).
+const BALLD = (() => {
+  const DEF = { balls: 200000, ballsNear: 100000, spheres20: 30000, spheres80: 10000 };
+  const budget = o => {
+    const D = typeof DRAW === 'object' && DRAW ? DRAW : null;
+    if (D) for (const k in DEF) if (D[k] === undefined) D[k] = DEF[k];
+    return Object.assign({}, DEF, D || {}, (o && o.budget) || {});
+  };
+  // the chip's largest point, once a renderer
+  const MAXPT = new WeakMap();
+  const maxPt = r => { if (!r) return 1023; if (!MAXPT.has(r)) { const p = r.getContext().getParameter(r.getContext().ALIASED_POINT_SIZE_RANGE); MAXPT.set(r, p && p[1] ? p[1] : 64); } return MAXPT.get(r); };
+  // half the eye's height in pixels: a headset's eye (XR.viewH, the engine's), its session's frame buffer, or the
+  // page's
+  const V2 = new THREE.Vector2();
+  const halfH = r => {
+    if (!r) return 400;
+    if (r.xr && r.xr.isPresenting) {
+      if (typeof XR !== 'undefined' && XR && XR.viewH) return XR.viewH / 2;
+      const s = r.xr.getSession && r.xr.getSession(), bl = s && s.renderState && s.renderState.baseLayer;
+      if (bl && bl.framebufferHeight) return bl.framebufferHeight / 2;
+    }
+    return r.getDrawingBufferSize(V2).y / 2;
+  };
+  // an indexed icosphere of radius 1 (detail 0: 12 vertices, 20 triangles; 1: 42 and 80), its normals its positions
+  // (three.js r128's own repeats each corner per face, five times the vertex work)
+  const ICO = {};
+  function ico(detail) {
+    if (ICO[detail]) return ICO[detail];
+    const t = (1 + Math.sqrt(5)) / 2, V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(v => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; });
+    let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+    for (let d = 0; d < detail; d++) {
+      const mid = new Map(), m = (a, b) => { const k = a < b ? a + '_' + b : b + '_' + a; if (!mid.has(k)) { const v = [0, 1, 2].map(i => V[a][i] + V[b][i]), l = Math.hypot(v[0], v[1], v[2]); V.push(v.map(x => x / l)); mid.set(k, V.length - 1); } return mid.get(k); };
+      F = F.flatMap(([a, b, c]) => { const ab = m(a, b), bc = m(b, c), ca = m(c, a); return [[a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]]; });
+    }
+    return (ICO[detail] = { pos: new Float32Array([].concat(...V)), idx: new Uint16Array([].concat(...F)), tris: F.length, verts: V.length });
+  }
+  // the fade's dither (a 4 x 4 Bayer pattern from the pixel's place) and the alpha byte's meaning; the same text in
+  // MOLC
+  const DITHER = `
+float balB2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
+float balDith() { vec2 a = gl_FragCoord.xy; return balB2(0.5 * a) * 0.25 + balB2(a) + 1.0 / 32.0; }
+bool balHide(float v) { if (v > 254.5) return false; float d = balDith(); return v < 127.5 ? d >= v / 128.0 : d < (255.0 - v) / 128.0; }
+`;
+  // the light: the impostor's, in the eye's frame (ppicell's BALLS.mat), so the two ways look alike
+  const SHADE = `
+vec3 balShade(vec3 c, vec3 n, float nv) {
+  vec3 L = normalize(vec3(-0.45, 0.6, 0.66));
+  float diff = max(dot(n, L), 0.0), spec = pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 28.0), rim = pow(1.0 - nv, 2.0);
+  return c * (0.42 + 0.62 * diff) * (0.78 + 0.22 * nv) + 0.22 * spec + 0.18 * rim * c;
+}
+`;
+  const IMP_V = `
+attribute float aRad; attribute vec4 aCol;
+uniform float uHalf, uMaxPt;
+varying vec3 vC, vP; varying float vR, vV;
+void main() {
+  vV = floor(aCol.a * 255.0 + 0.5);
+  if (aRad <= 0.0 || vV < 0.5) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  float r = aRad * length(modelViewMatrix[0].xyz);
+  gl_Position = projectionMatrix * mv;
+  float want = 2.0 * r * projectionMatrix[1][1] * uHalf / max(-mv.z, 1e-4), size = clamp(want, 1.0, uMaxPt);
+  gl_PointSize = size;
+  // (past the chip's largest point the disc is drawn smaller than the ball: its depth then that of the smaller ball it
+  // shows, so what is drawn and what is written to depth agree)
+  vC = aCol.rgb; vP = mv.xyz; vR = r * min(1.0, size / max(want, 1e-6));
+}`;
+  const IMP_F = `
+uniform float uA; uniform mat4 projectionMatrix;   // (three.js declares it only in the vertex shader)
+varying vec3 vC, vP; varying float vR, vV;
+${DITHER}${SHADE}
+void main() {
+  vec2 c = gl_PointCoord * 2.0 - 1.0; c.y = -c.y;
+  float d2 = dot(c, c);
+  if (d2 > 1.0 || uA < 0.004 || balHide(vV)) discard;
+  vec3 n = vec3(c, sqrt(1.0 - d2));
+  vec4 clip = projectionMatrix * vec4(vP + n * vR, 1.0);
+  gl_FragDepthEXT = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
+  gl_FragColor = vec4(balShade(vC, n, n.z), uA);
+}`;
+  const ICO_V = `
+attribute vec4 aBall, aCol;
+varying vec3 vC, vN, vP; varying float vV;
+void main() {
+  vV = floor(aCol.a * 255.0 + 0.5);
+  if (aBall.w <= 0.0 || vV < 0.5) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+  vec4 mv = modelViewMatrix * vec4(aBall.xyz + position * aBall.w, 1.0);
+  vN = normalize(mat3(modelViewMatrix) * position); vP = mv.xyz; vC = aCol.rgb;
+  gl_Position = projectionMatrix * mv;
+}`;
+  const ICO_F = `
+uniform float uA;
+varying vec3 vC, vN, vP; varying float vV;
+${DITHER}${SHADE}
+void main() {
+  if (uA < 0.004 || balHide(vV)) discard;
+  vec3 n = normalize(vN);
+  gl_FragColor = vec4(balShade(vC, n, max(dot(n, normalize(-vP)), 0.0)), uA);
+}`;
+  // (see-through only while the set fades, and then writing no depth, as ppicell's balls and the kit's materials)
+  function material(o, imp) {
+    const set = o.set, U = { uA: set && set.uA ? set.uA : { value: 1 }, uHalf: { value: 400 }, uMaxPt: { value: 1023 } };
+    const m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: imp ? IMP_V : ICO_V, fragmentShader: imp ? IMP_F : ICO_F, extensions: imp ? { fragDepth: true } : {} });
+    Object.defineProperty(m, 'transparent', { configurable: true, get: () => U.uA.value < 0.999, set() {} });
+    Object.defineProperty(m, 'depthWrite', { configurable: true, get: () => U.uA.value >= 0.999, set() {} });
+    if (set && set.mats) set.mats.push(m);
+    return m;
+  }
+  function make(o) {
+    o = o || {};
+    const n = Math.max(1, o.n | 0), B = budget(o), r = o.renderer || (typeof GL !== 'undefined' && GL && GL.renderer) || null;
+    const ball = o.ball || new Float32Array(4 * n), col = o.col || new Uint8Array(4 * n);
+    if (!o.col) { const c = o.color || [0.7, 0.75, 0.8]; for (let i = 0; i < n; i++) { col[4 * i] = Math.round(255 * c[0]); col[4 * i + 1] = Math.round(255 * c[1]); col[4 * i + 2] = Math.round(255 * c[2]); col[4 * i + 3] = 255; } }
+    const group = new THREE.Group();
+    group.name = o.name || 'balls';
+    let cnt = Math.max(0, Math.min(n, o.count === undefined ? n : o.count | 0)), cur = null, dead = false;
+    const ways = {};
+    // (a way's object, made the first time it is asked for: the impostors' points read ball as position and radius
+    // interleaved; the spheres' instances read it as one vec4. Their own buffers on the chip; the arrays shared)
+    function build(w) {
+      if (ways[w]) return ways[w];
+      const imp = w === 'imp', mat = material(o, imp);
+      let obj, geo, ib;
+      if (imp) {
+        geo = new THREE.BufferGeometry(); ib = new THREE.InterleavedBuffer(ball, 4);
+        geo.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0)); geo.setAttribute('aRad', new THREE.InterleavedBufferAttribute(ib, 1, 3));
+        obj = new THREE.Points(geo, mat);
+      } else {
+        const I = ico(w === 'ico80' ? 1 : 0);
+        geo = new THREE.InstancedBufferGeometry(); ib = new THREE.InstancedInterleavedBuffer(ball, 4, 1);
+        geo.setIndex(new THREE.BufferAttribute(I.idx, 1)); geo.setAttribute('position', new THREE.BufferAttribute(I.pos, 3));
+        geo.setAttribute('aBall', new THREE.InterleavedBufferAttribute(ib, 4, 0));
+        obj = new THREE.Mesh(geo, mat);
+        obj.userData.tris = I.tris;
+      }
+      const ca = imp ? new THREE.BufferAttribute(col, 4, true) : new THREE.InstancedBufferAttribute(col, 4, true);
+      geo.setAttribute('aCol', ca);
+      // (the first upload is of the whole buffer, whatever range was asked before it: the range starts afresh after it)
+      ib.onUpload(() => { ib.updateRange.count = -1; }); ca.onUpload(() => { ca.updateRange.count = -1; });
+      obj.frustumCulled = false; obj.renderOrder = o.order | 0; obj.name = group.name + ':' + w; obj.visible = false;
+      const W = ways[w] = { w, obj, geo, ib, ca, mat, imp, tris: obj.userData.tris || 0 };
+      // (the points' scale before each draw, from the renderer's size: never the camera's pose)
+      if (imp) obj.onBeforeRender = rr => { mat.uniforms.uHalf.value = halfH(rr); mat.uniforms.uMaxPt.value = maxPt(rr); };
+      group.add(obj);
+      return W;
+    }
+    // (a range changed, told to a way's buffer at once: three.js hands a buffer over as it walks the scene, before any
+    // object's onBeforeRender, and sets the range's count back to -1 once it has; two ranges before then are joined)
+    const mark = (buf, a, b) => {
+      const u = buf.updateRange;
+      if (u.count < 0) { u.offset = 4 * a; u.count = 4 * (b - a); }
+      else { const e = Math.max(u.offset + u.count, 4 * b); u.offset = Math.min(u.offset, 4 * a); u.count = e - u.offset; }
+      buf.needsUpdate = true;
+    };
+    function show(w) {
+      const W = build(w);
+      for (const k in ways) ways[k].obj.visible = ways[k] === W && cnt > 0;
+      cur = W; count(cnt);
+      return w;
+    }
+    function count(k) {
+      cnt = Math.max(0, Math.min(n, k | 0));
+      if (cur) { if (cur.imp) cur.geo.setDrawRange(0, cnt); else cur.geo.instanceCount = cnt; cur.obj.visible = cnt > 0 && !dead; }
+      return cnt;
+    }
+    let stale = true;
+    function moved(a, c) {
+      a = a === undefined ? 0 : Math.max(0, a | 0); const b = c === undefined ? n : Math.min(n, a + (c | 0));
+      if (b <= a) return;
+      for (const k in ways) mark(ways[k].ib, a, b);
+      stale = true;
+    }
+    // (colours sent: at once, as one range joined with any other not yet handed over; or later (a few balls scattered
+    // through the array, every frame), kept as spans that send() hands over a window at a time, so a few far apart never
+    // send the whole array in a frame)
+    const spans = [];
+    let cur0 = 0;
+    function tinted(a, c, later) {
+      if (a === undefined && c === undefined) spans.length = 0;   // (everything: whatever waited goes with it)
+      a = a === undefined ? 0 : Math.max(0, a | 0); const b = c === undefined ? n : Math.min(n, a + (c | 0));
+      if (b <= a) return;
+      if (later) { spans.push(a, b); return; }
+      for (const k in ways) mark(ways[k].ca, a, b);
+    }
+    // the spans waiting, those inside a window of win balls from the first one at or past where the last call stopped (or
+    // the first of all), as one range; the rest wait for the next call (once a frame). The next call starts at least a
+    // window further on, so spans that keep coming just ahead never hold the others back: a span waits at most about
+    // twice n / win calls. -> spans still waiting
+    function send(win) {
+      if (!spans.length) return 0;
+      win = Math.max(1, win || 16384);
+      let lo = Infinity, lo0 = Infinity;
+      for (let k = 0; k < spans.length; k += 2) { const a = spans[k]; if (a < lo0) lo0 = a; if (a >= cur0 && a < lo) lo = a; }
+      if (lo === Infinity) lo = lo0;
+      const lim = lo + win;
+      let hi = lo, w = 0;
+      for (let k = 0; k < spans.length; k += 2) {
+        const a = spans[k], b = spans[k + 1];
+        if (a >= lo && a < lim) { if (b > hi) hi = b; } else { spans[w++] = a; spans[w++] = b; }
+      }
+      spans.length = w;
+      for (const k in ways) mark(ways[k].ca, lo, hi);
+      cur0 = Math.max(hi, lim);
+      return w / 2;
+    }
+    const set = (i, x, y, z, rr) => { ball[4 * i] = x; ball[4 * i + 1] = y; ball[4 * i + 2] = z; ball[4 * i + 3] = rr; };
+    const color = (i, R, G, Bc) => { col[4 * i] = Math.round(255 * R); col[4 * i + 1] = Math.round(255 * G); col[4 * i + 2] = Math.round(255 * Bc); };
+    const showBall = (i, a) => { col[4 * i + 3] = a; };
+    // ---- the pick grid: cells of one size over the drawn balls' box (each at least a ball across, about four balls a
+    // cell, at most 2 million cells), every ball listed in each cell its box touches; a ray walks the cells in its
+    // order (a 3D digital differential analyser) and stops at the first cell whose far side lies past the nearest ball
+    // met
+    let G = null;
+    function grid() {
+      const N = cnt, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+      let maxR = 0, m = 0;
+      for (let i = 0; i < N; i++) { const rr = ball[4 * i + 3]; if (!(rr > 0)) continue; m++; if (rr > maxR) maxR = rr; for (let a = 0; a < 3; a++) { const v = ball[4 * i + a]; if (v - rr < lo[a]) lo[a] = v - rr; if (v + rr > hi[a]) hi[a] = v + rr; } }
+      if (!m) return { m: 0 };
+      const ext = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]], vol = Math.max(1e-30, ext[0] * ext[1] * ext[2]);
+      let c = Math.max(2 * maxR, Math.cbrt(vol / m * 4), 1e-9);
+      let d = ext.map(e => Math.max(1, Math.ceil(e / c)));
+      while (d[0] * d[1] * d[2] > 2097152) { c *= 1.26; d = ext.map(e => Math.max(1, Math.ceil(e / c))); }
+      const nc = d[0] * d[1] * d[2], start = G && G.start && G.start.length >= nc + 1 ? G.start : new Uint32Array(nc + 1);
+      start.fill(0, 0, nc + 1);
+      const cl = (v, a) => Math.max(0, Math.min(d[a] - 1, Math.floor((v - lo[a]) / c)));
+      let total = 0, items = null, fill = null;
+      // (twice over the balls: counting each cell's, then listing them)
+      for (let pass = 0; pass < 2; pass++) {
+        if (pass) {
+          for (let k = 0; k < nc; k++) start[k + 1] += start[k];
+          items = G && G.items && G.items.length >= total ? G.items : new Uint32Array(total);
+          fill = G && G.fill && G.fill.length >= nc ? G.fill : new Uint32Array(nc);
+          fill.set(start.subarray(0, nc));
+        }
+        for (let i = 0; i < N; i++) {
+          const x = ball[4 * i], y = ball[4 * i + 1], z = ball[4 * i + 2], rr = ball[4 * i + 3];
+          if (!(rr > 0)) continue;
+          const x0 = cl(x - rr, 0), x1 = cl(x + rr, 0), y0 = cl(y - rr, 1), y1 = cl(y + rr, 1), z0 = cl(z - rr, 2), z1 = cl(z + rr, 2);
+          for (let gz = z0; gz <= z1; gz++) for (let gy = y0; gy <= y1; gy++) for (let gx = x0; gx <= x1; gx++) {
+            const k = gx + d[0] * (gy + d[1] * gz);
+            if (pass) items[fill[k]++] = i; else { start[k + 1]++; total++; }
+          }
+        }
+      }
+      return { m, lo, c, d, start, items, fill, total, cells: nc };
+    }
+    // (nothing made per pick: no garbage)
+    const M4 = new THREE.Matrix4(), O = new THREE.Vector3(), D = new THREE.Vector3(), res = { i: -1, t: Infinity };
+    const o3 = [0, 0, 0], d3 = [0, 0, 0], cell = [0, 0, 0], step = [0, 0, 0], tMax = [0, 0, 0], tDel = [0, 0, 0];
+    function pick(origin, dir) {
+      res.i = -1; res.t = Infinity;
+      if (dead || !cnt) return res;
+      if (stale || !G || G.n !== cnt) { G = grid(); G.n = cnt; stale = false; }
+      if (!G.m) return res;
+      group.updateWorldMatrix(true, false);
+      M4.copy(group.matrixWorld).invert();
+      O.copy(origin).applyMatrix4(M4); D.copy(origin).add(dir).applyMatrix4(M4).sub(O);
+      const k2 = D.length() / (dir.length() || 1);   // (local units a world unit along the ray)
+      D.normalize();
+      const lo = G.lo, c = G.c, d = G.d, start = G.start, items = G.items;
+      o3[0] = O.x; o3[1] = O.y; o3[2] = O.z; d3[0] = D.x; d3[1] = D.y; d3[2] = D.z;
+      // (where the ray enters and leaves the grid's box)
+      let t0 = 0, t1 = Infinity;
+      for (let a = 0; a < 3; a++) {
+        const L = lo[a], H = lo[a] + d[a] * c;
+        if (Math.abs(d3[a]) < 1e-12) { if (o3[a] < L || o3[a] > H) return res; continue; }
+        let ta = (L - o3[a]) / d3[a], tb = (H - o3[a]) / d3[a];
+        if (ta > tb) { const t = ta; ta = tb; tb = t; }
+        if (ta > t0) t0 = ta; if (tb < t1) t1 = tb;
+      }
+      if (t0 > t1) return res;
+      for (let a = 0; a < 3; a++) {
+        const p = o3[a] + d3[a] * t0;
+        cell[a] = Math.max(0, Math.min(d[a] - 1, Math.floor((p - lo[a]) / c)));
+        step[a] = d3[a] > 0 ? 1 : d3[a] < 0 ? -1 : 0;
+        tDel[a] = step[a] ? c / Math.abs(d3[a]) : Infinity;
+        tMax[a] = step[a] ? (lo[a] + (cell[a] + (step[a] > 0 ? 1 : 0)) * c - o3[a]) / d3[a] : Infinity;
+      }
+      let bi = -1, bt = Infinity;
+      for (;;) {
+        const k = cell[0] + d[0] * (cell[1] + d[1] * cell[2]);
+        for (let q = start[k], e = start[k + 1]; q < e; q++) {
+          const i = items[q];
+          if (col[4 * i + 3] === 0) continue;   // (a hidden ball is not picked)
+          const px = ball[4 * i] - o3[0], py = ball[4 * i + 1] - o3[1], pz = ball[4 * i + 2] - o3[2], rr = ball[4 * i + 3];
+          const tp = px * d3[0] + py * d3[1] + pz * d3[2], q2 = px * px + py * py + pz * pz - tp * tp;
+          if (q2 > rr * rr) continue;
+          const h = Math.sqrt(rr * rr - q2);
+          if (tp + h < 0) continue;
+          const tt = Math.max(0, tp - h);
+          if (tt < bt || (tt === bt && i < bi)) { bt = tt; bi = i; }
+        }
+        const a = tMax[0] < tMax[1] ? (tMax[0] < tMax[2] ? 0 : 2) : (tMax[1] < tMax[2] ? 1 : 2), exit = tMax[a];
+        if (bi >= 0 && bt <= exit) break;
+        if (exit > t1) break;
+        cell[a] += step[a];
+        if (cell[a] < 0 || cell[a] >= d[a]) break;
+        tMax[a] += tDel[a];
+      }
+      res.i = bi; res.t = bi >= 0 ? bt / k2 : Infinity;
+      return res;
+    }
+    const stats = () => ({ balls: cnt, way: cur ? cur.w : null, draws: cur && cnt > 0 && !dead ? 1 : 0, points: cur && cur.imp ? cnt : 0, tris: cur && !cur.imp ? cnt * cur.tris : 0, grid: G && G.m ? { cells: G.cells, listed: G.total } : null });
+    function over(near) {
+      const w = cur ? cur.w : 'imp', key = w === 'ico20' ? 'spheres20' : w === 'ico80' ? 'spheres80' : near ? 'ballsNear' : 'balls';
+      return cnt > B[key] ? [`${key} ${cnt} > ${B[key]}`] : [];
+    }
+    function dispose() {
+      dead = true;
+      for (const k in ways) { const W = ways[k]; W.geo.dispose(); W.mat.dispose(); if (o.set && o.set.mats) { const j = o.set.mats.indexOf(W.mat); if (j >= 0) o.set.mats.splice(j, 1); } }
+      if (group.parent) group.parent.remove(group);
+    }
+    show(o.way || 'imp');
+    return { group, ball, col, n, budget: B, set, color, show: showBall, moved, tinted, send, waiting: () => spans.length / 2, count, way: show, pick, stats, over, dispose, objects: () => Object.values(ways).map(W => W.obj) };
+  }
+  return { make, ico, DEF, DITHER, SHADE };
+})();
+//#part MOLC
+// ======================================================= MOLECULE CROWDS ==
+// Many molecules of a few kinds at three distances (docs/details-to-agree-2026-12-06.md, 1, "To agree" 2; drawlab's
+// numbers on a Quest 3): far, each its coarse balls (molCoarse: 6 to 25), all of them one draw through BALLD (20,000
+// molecules held, 235,810 points); middle, the low-detail surface (level 2 of its .mol), copied by the graphics card,
+// one draw a kind (3,000 held, about 1,000 k triangles); near, the full surface (level 0) for the nearest few (100
+// held, 300 just missed). The level by the molecule's size on screen (its reach over its distance, in pixels, as
+// molMesh chooses), with a margin each way (up past 1.1 of a threshold, down under 0.9), so it never flips at a
+// boundary; and never more of a level than its budget: a level that is full takes no more, and its threshold rises (by
+// 15 % a sweep) until the molecules in it fit, falling back (by 10 % a sweep) once there is room, so the nearest stay.
+// Not every molecule each frame: a slice of them (o.slice, 2,048), in turn, so 20,000 take ten frames; settle() looks
+// at all at once (on the first frame, after count(), and for a jump or a seek: its levels then as a crowd made there
+// would have them).
+// A level changes by a short cross-fade (o.fade, 0.3 s): the old look and the new drawn together through BALLD's
+// dither, the new one on the pixels the old one leaves, so nothing is see-through or sorted and the depth is written;
+// and the coarse balls are fitted to the residues, so the far look is about the surface's size: no pop. A molecule that
+// turns back during its fade turns the fade round from where it stands, each look keeping the pixels it had (no jump, no
+// flicker); one sent to a level with no slot free keeps the fade under way.
+// Needs BALLD, MOLS and molParse (molGeo), molMaterial, molCoarse; DRAW where the story has it. Reads story globals
+// only with typeof (GL, XR, DRAW, MOLS).
+// Levels depend on what came before (the margins, the thresholds that rise and fall a sweep at a time, the fades), so a
+// crowd played on and one jumped to may differ near a boundary: a set that seeks (a jump, a chapter, a scrub) calls
+// settle(camera) there, which gives the levels a crowd made at that moment would have. A level can also be forced
+// (o.level): every molecule wants it, no sweep runs, and only the budgets send some a level down (drawlab's scenes).
+// MOLC.make(set, o) -> crowd; set: a kit set (its fade) or null; o: { kinds ([{ name (a loaded MOLS model), c
+//   ([r, g, b] 0..1: the far balls' colour and the surfaces' tint, both c over its largest channel, as drawlab's middle
+//   scene), balls (its own coarse balls, angstroms; else molCoarse; [] for none: a kind not drawn far) }]), n, kind
+//   (Uint8Array(n): each molecule's kind), pos (Float32Array(3n), its middle in the group's frame), quat
+//   (Float32Array(4n), its turn; none: unturned), scale (group units per angstrom), px ([near, middle] in pixels of reach
+//   on screen, [110, 14]), level (0, 1 or 2: forced; none: by px), fade (seconds, 0.3), slice, moveMs (a frame's slice
+//   of placing moved molecules again, 2), send (far balls a frame whose fade bytes are sent, 16,384), budget (fields over
+//   DRAW's), renderer }
+// crowd: { group (add it), prep(ms) (its balls placed a slice at a time, true once all are: a set's prep or build
+//   budget; else the first update places them all), update(now, camera) once a frame (camera: the one drawing, GL.camera
+//   in a headset too, whose matrixWorld and projection three.js sets from the headset's view as it draws: a frame behind,
+//   which levels do not mind; nothing else of it is read), settle(camera) (every molecule at once: O(n), headless 2 to 15
+//   ms for 3,000 to 20,000, so in a load step or at a jump or seek, not every frame), count(k) (molecules 0 to k - 1
+//   shown: settles at the next update), moved(first, count) (pos or quat of those changed, none given: all: placed again
+//   moveMs a frame from the next update, their levels by the sweep; a molecule kept middle or near gets its slot's matrix
+//   again; the settle after count() places what is left at once), level(i) (0 far, 1 middle, 2 near), stats() {
+//   molecules, far, mid, near, fading, balls, draws, tris, kN, kM, slotsMid, slotsNear, moving, waiting (molecules whose
+//   far bytes wait) }, over(), bytes(i) (for tests: [far balls' byte wanted, on the card, middle copy's, near copy's]),
+//   balls (its BALLD), meshes() (the middle and near copies), dispose() (a set's own dispose calls it: the copies' buffers,
+//   and the shared surfaces taken off them first) }
+// A fade's far-ball bytes go to the card a window of o.send balls a frame (from where the last window ended, at least a
+// window on each frame, round the array), so molecules fading far apart in the array never send the whole of it in one
+// frame. A surface fading against its far balls shows the rest of what the card has (255 less that byte), never of what
+// is still to come, so the two cover each pixel once whenever the bytes arrive: a fade there only runs late, by up to
+// about balls / o.send frames (about 15 for 20,000 molecules, 0.12 s at 120 Hz), and one into the far balls keeps its
+// surface's slot until their last byte is on the card.
+// DRAW's numbers (filled in as BALLD's are): molFar 20,000, molMid 3,000, molNear 100 (molecules: each the top rung
+// drawlab held), molTris 1,000,000 (the middle and near copies' triangles together: drawlab's 3,000 held at 1,005 k;
+// a level takes no copy past it, as past its count). Each was measured alone, a level forced and no fade: a crowd that
+// holds all three at once, switching and fading, is measured by drawlab's mixed crowd (its A/B plan).
+const MOLC = (() => {
+  const DEF = { molFar: 20000, molMid: 3000, molNear: 100, molTris: 1000000 };
+  const budget = o => {
+    const D = typeof DRAW === 'object' && DRAW ? DRAW : null;
+    if (D) for (const k in DEF) if (D[k] === undefined) D[k] = DEF[k];
+    return Object.assign({}, DEF, D || {}, (o && o.budget) || {});
+  };
+  // (molMaterial with the fade's dither: aV per copy, the alpha byte's meaning as BALLD's)
+  function fadeMat(set) {
+    const m = molMaterial(set);
+    const V0 = 'attribute vec2 aN;', V1 = '\nvoid main() {\n', F1 = '\nvoid main() {\n';
+    if (m.vertexShader.indexOf(V0) < 0 || m.vertexShader.indexOf(V1) < 0 || m.fragmentShader.indexOf(F1) < 0) throw new Error('MOLC: molMaterial\'s shaders are not the ones it knows');
+    m.vertexShader = m.vertexShader.replace(V0, V0 + ' attribute float aV; varying float vV;').replace(V1, V1 + '  vV = aV;\n');
+    m.fragmentShader = 'varying float vV;\n' + BALLD.DITHER + m.fragmentShader.replace(F1, F1 + '  if (balHide(vV)) discard;\n');
+    return m;
+  }
+  function make(set, o) {
+    o = o || {};
+    const n = Math.max(0, o.n | 0), B = budget(o), kinds = o.kinds || [], s = o.scale || 1, fadeS = o.fade === undefined ? 0.3 : o.fade;
+    const PX = o.px || [110, 14], slice = Math.max(1, (o.slice | 0) || 2048), r = o.renderer || (typeof GL !== 'undefined' && GL && GL.renderer) || null;
+    const FORCED = o.level === 0 || o.level === 1 || o.level === 2 ? o.level : -1, moveMs = o.moveMs === undefined ? 2 : o.moveMs, sendN = o.send || 16384;
+    const kind = o.kind || new Uint8Array(n), pos = o.pos || new Float32Array(3 * n), quat = o.quat || null;
+    const group = new THREE.Group(), T = THREE;
+    group.name = o.name || 'crowd';
+    // each kind: its balls (angstroms about its middle), its reach (group units), its surfaces' base matrix
+    // (molInstanced's), the far balls' colour (c over its largest channel, as the surfaces' tint)
+    const K2 = kinds.map((k, ki) => {
+      const m = typeof MOLS !== 'undefined' && MOLS.m[k.name], H = m && m.head, ok = !!(H && H.looks && H.looks.surface && !m.err);
+      const balls = k.balls || (m && m.res ? molCoarse(m) : []), c = k.c || [0.7, 0.75, 0.8], mx = Math.max(c[0], c[1], c[2]) || 1;
+      const reach = Math.max(H ? H.radius : 0, ...balls.map(b => Math.hypot(b[0], b[1], b[2]) + b[3])) * s;
+      const base = ok ? new T.Matrix4().makeScale(H.q.scale, H.q.scale, H.q.scale).setPosition(H.q.off[0] - H.centre[0], H.q.off[1] - H.centre[1], H.q.off[2] - H.centre[2]) : null;
+      return { ki, name: k.name, m, ok, balls, c, fc: [c[0] / mx, c[1] / mx, c[2] / mx], reach, base, count: 0 };
+    });
+    for (let i = 0; i < n; i++) if (K2[kind[i]]) K2[kind[i]].count++;
+    // ---- far: every molecule's balls, in order (first[i] its first ball), shown or hidden by their alpha (its colours its
+    // own array, written as each molecule is first placed: no pass over every ball here)
+    const first = new Uint32Array(n + 1);
+    for (let i = 0; i < n; i++) first[i + 1] = first[i] + (K2[kind[i]] ? K2[kind[i]].balls.length : 0);
+    const NB = first[n], balls = BALLD.make({ n: Math.max(1, NB), count: 0, col: new Uint8Array(4 * Math.max(1, NB)), set, renderer: r, name: group.name + ':far', budget: o.budget });
+    group.add(balls.group);
+    const Q = new T.Quaternion(), P = new T.Vector3(), Vb = new T.Vector3(), S3 = new T.Vector3(), M = new T.Matrix4();
+    const quatOf = i => (quat ? Q.set(quat[4 * i], quat[4 * i + 1], quat[4 * i + 2], quat[4 * i + 3]) : Q.set(0, 0, 0, 1));
+    let placed = false;   // (every molecule placed once: its colours written)
+    function placeBalls(i) {
+      const k = K2[kind[i]]; if (!k) return;
+      quatOf(i);
+      for (let j = 0, b = first[i]; j < k.balls.length; j++, b++) {
+        const q = k.balls[j];
+        Vb.set(q[0] * s, q[1] * s, q[2] * s).applyQuaternion(Q);
+        balls.set(b, pos[3 * i] + Vb.x, pos[3 * i + 1] + Vb.y, pos[3 * i + 2] + Vb.z, q[3] * s);
+        if (!placed) balls.color(b, k.fc[0], k.fc[1], k.fc[2]);
+      }
+    }
+    const alpha = (i, a) => { for (let b = first[i]; b < first[i + 1]; b++) balls.show(b, a); };
+    // ---- middle and near: per kind an instanced copy of its level 2 and level 0 surface, as many slots as the level's
+    // budget (or the kind's count, if fewer); a molecule takes a slot while it is shown at that level, the last slot's
+    // molecule moving into a slot let go (so the slots in use are always the first ones: the mesh's count)
+    // (used: a level's slots taken, fading out too; tris: the triangles of every slot taken, both levels)
+    const LOD = [null, 2, 0], CAP = [0, B.molMid, B.molNear], used = [0, 0, 0];
+    let tris = 0;
+    const slotOf = [null, new Int32Array(n).fill(-1), new Int32Array(n).fill(-1)];
+    const meshes = [null, [], []];
+    for (const L of [1, 2]) for (const k of K2) {
+      if (!k.ok || !k.count || !(CAP[L] > 0)) { meshes[L].push(null); continue; }
+      const cap = Math.max(1, Math.min(CAP[L], k.count)), src = molGeo(k.m, 'surface', LOD[L]), g = new T.BufferGeometry();
+      for (const a in src.attributes) g.setAttribute(a, src.attributes[a]);
+      g.setIndex(src.index); g.boundingSphere = src.boundingSphere;
+      const aV = new T.InstancedBufferAttribute(new Float32Array(cap), 1);
+      g.setAttribute('aV', aV);
+      const mesh = new T.InstancedMesh(g, fadeMat(set), cap);
+      for (const u of [mesh.instanceMatrix, aV]) u.onUpload(() => { u.updateRange.count = -1; });   // (as BALLD's)
+      mesh.count = 0; mesh.frustumCulled = false; mesh.name = group.name + ':' + k.name + (L === 1 ? ':mid' : ':near');
+      // (the kind's tint on every slot; made here, not by setColorAt, which sizes it by the count, 0 now)
+      const tint = new Float32Array(3 * cap);
+      for (let j = 0; j < cap; j++) { tint[3 * j] = k.fc[0]; tint[3 * j + 1] = k.fc[1]; tint[3 * j + 2] = k.fc[2]; }
+      mesh.instanceColor = new T.InstancedBufferAttribute(tint, 3);
+      group.add(mesh);
+      meshes[L].push({ mesh, aV, src, cap, own: new Int32Array(cap), used: 0, tris: k.m.head.looks.surface[LOD[L]].t, dM: null, dV: null });
+    }
+    const mark = (S, key, a, b) => { const k = S[key]; if (!k) S[key] = [a, b]; else { if (a < k[0]) k[0] = a; if (b > k[1]) k[1] = b; } };
+    // (a slot's matrix: the molecule's place, turn and scale times its kind's base)
+    const fit = (S, i, j) => { quatOf(i); P.set(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]); M.compose(P, Q, S3.setScalar(s)).multiply(K2[kind[i]].base).toArray(S.mesh.instanceMatrix.array, 16 * j); mark(S, 'dM', j, j + 1); };
+    // (room for molecule i at level L: its slot already, or one free in its kind's copy and the level's budget)
+    const room = (L, i) => { if (L === 0 || slotOf[L][i] >= 0) return true; const S = meshes[L][kind[i]]; return !!S && S.used < S.cap && used[L] < CAP[L]; };
+    function put(L, i, v) {   // (molecule i shown at level L with fade byte v: a slot taken if it has none)
+      const S = meshes[L][kind[i]];
+      let j = slotOf[L][i];
+      if (j < 0) {
+        if (!room(L, i)) return false;
+        j = S.used++; used[L]++; tris += S.tris; S.own[j] = i; slotOf[L][i] = j;
+        fit(S, i, j); S.mesh.count = S.used;
+      }
+      S.aV.array[j] = v; mark(S, 'dV', j, j + 1);
+      return true;
+    }
+    function drop(L, i) {   // (molecule i no longer at level L: the last slot moved into its own)
+      const S = meshes[L][kind[i]], j = slotOf[L][i];
+      if (j < 0 || !S) return;
+      const last = --S.used, w = S.own[last];
+      used[L]--; tris -= S.tris;
+      if (j !== last) {
+        S.mesh.instanceMatrix.array.copyWithin(16 * j, 16 * last, 16 * last + 16);
+        S.aV.array[j] = S.aV.array[last]; S.own[j] = w; slotOf[L][w] = j;
+        mark(S, 'dM', j, j + 1); mark(S, 'dV', j, j + 1);
+      }
+      slotOf[L][i] = -1; S.mesh.count = S.used;
+    }
+    // (the slots changed this frame told to their buffers, joined to a range not yet handed over: see BALLD's mark; these
+    // buffers are small, a slot a level's budget: a joined range costs little)
+    const tell = (buf, w, a, b) => {
+      const u = buf.updateRange;
+      if (u.count < 0) { u.offset = w * a; u.count = w * (b - a); }
+      else { const e = Math.max(u.offset + u.count, w * b); u.offset = Math.min(u.offset, w * a); u.count = e - u.offset; }
+      buf.needsUpdate = true;
+    };
+    const flush = () => {
+      for (const L of [1, 2]) for (const S of meshes[L]) {
+        if (!S) continue;
+        if (S.dM) { tell(S.mesh.instanceMatrix, 16, S.dM[0], S.dM[1]); S.dM = null; }
+        if (S.dV) { tell(S.aV, 1, S.dV[0], S.dV[1]); S.dV = null; }
+      }
+    };
+    // ---- the levels: lvl the level a molecule is (or is going to), from the level it leaves while it fades (prev),
+    // since t0 (turned round: flip)
+    const lvl = new Uint8Array(n), prev = new Uint8Array(n), t0 = new Float64Array(n), fading = new Int32Array(n), at = new Int32Array(n).fill(-1), flip = new Uint8Array(n);
+    const inLvl = [0, 0, 0];
+    let nf = 0, cnt = n, kN = 1, kM = 1, cursor = 0, swept = 0, need = true, dead = false;
+    // ---- the far balls' fade bytes: each molecule's byte wanted (fw: written into the colours at once) and the byte on the
+    // card (fc: handed over), those waiting listed (fl, nq) and sent a window of o.send balls a frame, from where the last
+    // window ended (fcur, in balls; at least a window further on each frame, round the array), so a few molecules fading
+    // far apart never send the whole array in a frame. A surface fading against its far balls shows 255 less fc, what the
+    // card has, not what it is about to have: the two cover the pixels once whenever the far bytes come (a fade only runs
+    // late, never thins out or shows holes)
+    const fw = new Uint8Array(n), fc = new Uint8Array(n), fq = new Uint8Array(n), fl = new Int32Array(Math.max(1, n));
+    let nq = 0, fcur = 0;
+    const farSet = (i, v) => { if (fw[i] === v) return; fw[i] = v; alpha(i, v); if (!fq[i]) { fq[i] = 1; fl[nq++] = i; } };
+    function sendFar() {
+      if (!nq) return;
+      let lo = -1, lo0 = -1;
+      for (let q = 0; q < nq; q++) { const i = fl[q]; if (lo0 < 0 || i < lo0) lo0 = i; if (first[i] >= fcur && (lo < 0 || i < lo)) lo = i; }
+      if (lo < 0) lo = lo0;
+      const lim = first[lo] + sendN;
+      let hi = lo, w = 0;
+      for (let q = 0; q < nq; q++) {
+        const i = fl[q];
+        if (i >= lo && first[i] < lim) { if (i > hi) hi = i; fc[i] = fw[i]; fq[i] = 0; } else fl[w++] = i;
+      }
+      nq = w;
+      balls.tinted(first[lo], first[hi + 1] - first[lo]);
+      fcur = Math.max(first[hi + 1], lim);
+    }
+    // (a look shown at a fade byte (255: whole) or hidden; the far balls' byte wanted, sent later)
+    const show = (L, i, v) => (L === 0 ? (farSet(i, v), true) : put(L, i, v));
+    const hide = (L, i) => { if (L === 0) farSet(i, 0); else drop(L, i); };
+    // (a fade's progress, 0 to 1: at once with no fade or for a time before its start (a seek back); and the byte of the
+    // look it leaves, b of 128 of the pattern (the look it goes to: 255 - b, the rest). Turned round, each look keeps the
+    // pixels it had: the one it leaves keeps the upper share of the pattern (255 - b), the one it goes back to the lower)
+    const B7 = x => Math.max(1, Math.min(127, Math.round(128 * x)));
+    const prog = (i, now) => (fadeS > 0 && now >= t0[i] ? Math.min(1, (now - t0[i]) / fadeS) : 1);
+    const outB = (i, f) => (flip[i] ? 255 - B7(f) : B7(1 - f));
+    // (the far balls' byte wanted for a fade with a far side: the fade's, then whole or none at its end)
+    function wantFar(i, now) {
+      const p = prev[i], L = lvl[i];
+      if (p !== 0 && L !== 0) return;
+      const f = prog(i, now);
+      farSet(i, f >= 1 ? (L === 0 ? 255 : 0) : L === 0 ? 255 - outB(i, f) : outB(i, f));
+    }
+    function endFade(i) { hide(prev[i], i); show(lvl[i], i, 255); const q = at[i], last = fading[--nf]; fading[q] = last; at[last] = q; at[i] = -1; prev[i] = lvl[i]; flip[i] = 0; }
+    // (after the far bytes of this frame are sent: each fade's surfaces, and the fades that are over (one into the far
+    // balls only once their last byte is on the card: its surface kept until then))
+    function fadeSurfaces(now) {
+      for (let q = nf - 1; q >= 0; q--) {
+        const i = fading[q], p = prev[i], L = lvl[i], f = prog(i, now);
+        if (p !== 0 && L !== 0) { if (f >= 1) endFade(i); else { const o = outB(i, f); show(p, i, o); show(L, i, 255 - o); } continue; }
+        if (f >= 1 && (L !== 0 || fc[i] === 255)) { endFade(i); continue; }
+        show(p === 0 ? L : p, i, 255 - fc[i]);
+      }
+    }
+    function go(i, L, now) {
+      if (at[i] >= 0) {
+        if (L === lvl[i]) return true;
+        // (back to the level it is fading from: the fade turned round from where it stands, each look keeping its pixels)
+        if (L === prev[i]) { const f = prog(i, now); inLvl[lvl[i]]--; inLvl[L]++; prev[i] = lvl[i]; lvl[i] = L; t0[i] = now - (1 - f) * fadeS; flip[i] ^= 1; wantFar(i, now); return true; }
+        if (!room(L, i)) return false;   // (no slot there: the fade under way goes on)
+        endFade(i);
+      }
+      const from = lvl[i];
+      if (L === from) return true;
+      if (!room(L, i)) return false;   // (no slot: it stays)
+      inLvl[from]--; inLvl[L]++;
+      lvl[i] = L; prev[i] = from; t0[i] = now; flip[i] = 0;
+      at[i] = nf; fading[nf++] = i;
+      // (a surface taken at its fade's byte: against the far balls, the rest of what they show on the card now)
+      if (L > 0) show(L, i, from === 0 ? 255 - fc[i] : 255 - outB(i, prog(i, now)));
+      wantFar(i, now);
+      return true;
+    }
+    // (a molecule's reach on screen in pixels: f its reach over its distance from the eye, the eye's scale pk)
+    const E = new T.Vector3(), Mi = new T.Matrix4(), V2 = new T.Vector2();
+    let pk = 400;
+    const px = i => {
+      const k = K2[kind[i]], R = k ? k.reach : 0, x = pos[3 * i] - E.x, y = pos[3 * i + 1] - E.y, z = pos[3 * i + 2] - E.z;
+      return R / Math.max(Math.sqrt(x * x + y * y + z * z) - R * 0.5, R * 0.2, 1e-9) * pk;
+    };
+    const trisAt = (L, i) => { const S = L ? meshes[L][kind[i]] : null; return S ? S.tris : 0; };
+    const want = (i, p) => {
+      const L = lvl[i], tN = PX[0] * kN, tM = PX[1] * kM;
+      const up2 = p > tN * (L === 2 ? 0.9 : 1.1), up1 = p > tM * (L >= 1 ? 0.9 : 1.1);
+      return up2 ? 2 : up1 ? 1 : 0;
+    };
+    function eye(camera) {
+      group.updateWorldMatrix(true, false);
+      const e = camera.matrixWorld.elements;
+      E.set(e[12], e[13], e[14]).applyMatrix4(Mi.copy(group.matrixWorld).invert());
+      const rr = r, hh = rr ? (rr.xr && rr.xr.isPresenting && typeof XR !== 'undefined' && XR && XR.viewH ? XR.viewH / 2 : rr.getDrawingBufferSize(V2).y / 2) : 400;
+      pk = hh * camera.projectionMatrix.elements[5];
+    }
+    // ---- all at once: every molecule's level from scratch (the slots handed out in molecule order, so a seek gives
+    // the same buffers as a crowd made there); where a level would hold more than its budget, its nearest (largest on
+    // screen) are kept and its threshold starts at the first one left out (a kind with no copy at a level, its model not
+    // loaded, goes a level down without moving the threshold); scratch arrays made once
+    let sP = null, sL = null, sW = null;
+    function settle(camera) {
+      need = false;
+      if (camera) eye(camera);
+      for (const L of [1, 2]) for (const S of meshes[L]) if (S) { S.used = 0; S.mesh.count = 0; }
+      used.fill(0); tris = 0;
+      slotOf[1].fill(-1); slotOf[2].fill(-1); at.fill(-1); flip.fill(0); fq.fill(0);
+      nf = 0; nq = 0; kN = 1; kM = 1; inLvl.fill(0);
+      if (!sP) { sP = new Float32Array(Math.max(1, n)); sL = new Uint8Array(Math.max(1, n)); sW = new Int32Array(Math.max(1, n)); }
+      const p = sP, L = sL;
+      for (let i = 0; i < cnt; i++) { p[i] = camera ? px(i) : 0; L[i] = FORCED >= 0 ? FORCED : p[i] > PX[0] ? 2 : p[i] > PX[1] ? 1 : 0; }
+      const roomOf = lv => { let room = 0; for (const k of K2) { const S = meshes[lv][k.ki]; if (S) room += S.cap; } return Math.min(CAP[lv], room); };
+      const per = K2.map(() => 0), byP = (a, b) => p[b] - p[a] || a - b;
+      let tsum = 0;   // (the triangles kept so far: near first, then the middle)
+      for (const lv of [2, 1]) {
+        let m = 0; for (let i = 0; i < cnt; i++) if (L[i] === lv) sW[m++] = i;
+        if (!m) continue;
+        const keep = roomOf(lv), w2 = sW.subarray(0, m);
+        // (the kinds' own room too: a kind's slots, then the level's budget, the largest first)
+        w2.sort(byP);
+        for (const k of K2) per[k.ki] = meshes[lv][k.ki] ? meshes[lv][k.ki].cap : 0;
+        let kept = 0, cut = -1;
+        for (let q = 0; q < m; q++) {
+          const i = w2[q], S = meshes[lv][kind[i]];
+          if (!S) { L[i] = lv - 1; continue; }
+          if (kept < keep && per[kind[i]] > 0 && tsum + S.tris <= B.molTris) { per[kind[i]]--; kept++; tsum += S.tris; } else { L[i] = lv - 1; if (cut < 0) cut = p[i]; }
+        }
+        // (a threshold of 0 or none (a forced level, or a px of 0 or Infinity) is left as it is)
+        const t = PX[lv === 2 ? 0 : 1];
+        if (cut >= 0 && FORCED < 0 && t > 0 && isFinite(t)) { const kk = cut / t * 1.001; if (lv === 2) kN = Math.max(1, kk); else kM = Math.max(1, kk); }
+      }
+      // (the far balls' bytes all sent at once: wanted and on the card alike)
+      const a0 = (i, v) => { alpha(i, v); fw[i] = fc[i] = v; };
+      for (let i = 0; i < n; i++) {
+        const lv = i < cnt ? L[i] : 0;
+        lvl[i] = lv; prev[i] = lv; inLvl[lv] += i < cnt ? 1 : 0;
+        a0(i, i < cnt && lv === 0 ? 255 : 0);
+        if (i < cnt && lv > 0 && !put(lv, i, 255)) { lvl[i] = 0; prev[i] = 0; inLvl[lv]--; inLvl[0]++; a0(i, 255); }
+      }
+      balls.tinted(); balls.count(first[cnt]);
+      balls.group.visible = inLvl[0] > 0;   // (no molecule far: no draw of balls all hidden by their alpha)
+      cursor = 0; swept = 0;
+    }
+    // (molecules ma to mb - 1 to be placed (again): every one at first, then what moved() names; a slice of ms
+    // milliseconds a call (a set's prep, or its build budget), or all at once; a molecule shown middle or near gets its
+    // slot's matrix again)
+    let ma = 0, mb = n;
+    function prep(ms) {
+      const t1 = performance.now(), a0 = ma;
+      while (ma < mb) {
+        const i = ma++;
+        placeBalls(i);
+        if (placed) for (const L of [1, 2]) { const j = slotOf[L][i]; if (j >= 0) fit(meshes[L][kind[i]], i, j); }
+        if ((ma & 63) === 0 && performance.now() - t1 > ms) break;
+      }
+      if (ma > a0) { balls.moved(first[a0], first[ma] - first[a0]); if (!placed) balls.tinted(first[a0], first[ma] - first[a0]); }
+      if (ma >= mb) placed = true;
+      return ma >= mb;
+    }
+    function update(now, camera) {
+      if (dead) return;
+      if (!placed) prep(Infinity);   // (none placed yet: all now; a set does it in its load steps, prep)
+      else if (ma < mb) prep(moveMs);   // (moved: a slice a frame)
+      // (a settle after count(): what moved() left placed first, as the public settle does, so the frame is exact)
+      if (need || !camera) { if (ma < mb) prep(Infinity); settle(camera); flush(); return; }
+      // a forced level: nothing changes until the count or a settle
+      if (FORCED >= 0) { flush(); return; }
+      eye(camera);
+      // the fades under way: their far balls' bytes wanted (their surfaces once those are sent, below)
+      for (let q = nf - 1; q >= 0; q--) wantFar(fading[q], now);
+      // a slice of the molecules looked at
+      const m = Math.min(slice, cnt);
+      for (let q = 0; q < m; q++) {
+        const i = cursor; cursor = cursor + 1 >= cnt ? 0 : cursor + 1;
+        let w = want(i, px(i));
+        if (w === lvl[i]) continue;
+        // (a level up only with room, and its triangles within molTris: a slot it holds still (a fade turned back) counted already)
+        if (w > lvl[i]) {
+          while (w > lvl[i] && (!room(w, i) || (slotOf[w][i] < 0 && tris + trisAt(w, i) - trisAt(lvl[i], i) > B.molTris))) w--;
+          if (w <= lvl[i]) continue;
+        }
+        if (!go(i, w, now) && w > 0 && w < lvl[i]) go(i, 0, now);   // (no room a level down: to the far balls)
+      }
+      swept += m;
+      sendFar();
+      fadeSurfaces(now);
+      // once a sweep: a full level's threshold rises, one with room falls back toward its own
+      if (swept >= cnt) {
+        swept = 0;
+        if (used[2] >= CAP[2]) kN *= 1.15; else if (used[2] < 0.8 * CAP[2] && kN > 1) kN = Math.max(1, kN / 1.1);
+        const fullM = used[1] >= CAP[1] || tris >= 0.98 * B.molTris;
+        if (fullM) kM *= 1.15; else if (used[1] < 0.8 * CAP[1] && tris < 0.8 * B.molTris && kM > 1) kM = Math.max(1, kM / 1.1);
+      }
+      balls.group.visible = inLvl[0] > 0 || nf > 0;
+      flush();
+    }
+    function count(k) { cnt = Math.max(0, Math.min(n, k | 0)); need = true; balls.count(first[cnt]); return cnt; }
+    // (pos or quat of molecules first to first + count - 1 changed (none given: all): placed again a slice a frame (o.moveMs,
+    // 2 ms) from the next update on, their levels by the sweep as the camera's; settle() places what is left at once)
+    function moved(a, c) {
+      a = a === undefined ? 0 : Math.max(0, a | 0); const b = c === undefined ? n : Math.min(n, a + (c | 0));
+      if (b <= a) return;
+      if (ma >= mb) { ma = a; mb = b; } else { ma = Math.min(ma, a); mb = Math.max(mb, b); }
+    }
+    const level = i => lvl[i];
+    function stats() {
+      let draws = balls.group.visible ? balls.stats().draws : 0, tris = 0, mid = 0, near = 0;
+      for (const L of [1, 2]) for (const S of meshes[L]) if (S && S.mesh.count) { draws++; tris += S.mesh.count * S.tris; if (L === 1) mid += S.mesh.count; else near += S.mesh.count; }
+      return { molecules: cnt, far: inLvl[0], mid: inLvl[1], near: inLvl[2], fading: nf, balls: first[cnt], draws, tris, kN, kM, slotsMid: mid, slotsNear: near, moving: mb - ma, waiting: nq };
+    }
+    // (molecule i's fade bytes, for tests: [its far balls' wanted, on the card, its middle copy's, its near copy's (-1: none)])
+    const bytes = i => [fw[i], fc[i], ...[1, 2].map(L => (slotOf[L][i] >= 0 ? meshes[L][kind[i]].aV.array[slotOf[L][i]] : -1))];
+    function over() {
+      const out = [];
+      if (cnt > B.molFar) out.push(`molFar ${cnt} > ${B.molFar}`);
+      if (inLvl[1] > B.molMid) out.push(`molMid ${inLvl[1]} > ${B.molMid}`);
+      if (inLvl[2] > B.molNear) out.push(`molNear ${inLvl[2]} > ${B.molNear}`);
+      const tr = stats().tris;
+      if (tr > B.molTris) out.push(`molTris ${tr} > ${B.molTris}`);
+      return out;
+    }
+    // (each copy's own buffers freed: its instances' (the mesh's dispose event, three.js's own) and aV; the surface's
+    // attributes are molGeo's, shared with every other copy of that model, so they are taken off the geometry first and
+    // left on the card)
+    function dispose() {
+      dead = true;
+      balls.dispose();
+      for (const L of [1, 2]) for (const S of meshes[L]) if (S) {
+        const g = S.mesh.geometry;
+        for (const a in S.src.attributes) if (g.attributes[a] === S.src.attributes[a]) g.deleteAttribute(a);
+        g.setIndex(null); g.dispose(); S.mesh.dispose(); S.mesh.material.dispose();
+        if (set && set.mats) { const j = set.mats.indexOf(S.mesh.material); if (j >= 0) set.mats.splice(j, 1); }
+      }
+      if (group.parent) group.parent.remove(group);
+    }
+    return { group, balls, budget: B, prep, update, settle: c => { if (ma < mb) prep(Infinity); settle(c); flush(); }, count, moved, level, stats, over, bytes, dispose, meshes: () => meshes[1].concat(meshes[2]).filter(Boolean).map(S => S.mesh) };
+  }
+  return { make, DEF };
+})();
+//#part LABELD
+// ======================================================== LABELS DRAWN ==
+// Many labels in one draw a page (docs/details-to-agree-2026-12-06.md, 1, "To agree" 3; drawlab on a Quest 3: 200
+// sprites took 209 draws and 9.81 ms a frame, one batch of the same 200 held 120 Hz in 10 draws, near too; sprites held
+// 20, so past about 20 labels on show a story batches them). The look of the engine's label sprites (labelSprite): each
+// label's picture painted as labelPaint paints it (the story's own labelPaint where it has one, else the same plate,
+// 34 px B612, 56 px high), a quad turned to the eye in its vertex shader as a sprite turns (anchored at its point, 0.35
+// of its height to the right, centred on it in height), see-through and drawn on top (no depth test, renderOrder 10),
+// sprite's tone mapping and output encoding. The pictures live on atlas pages (2,048 x 2,048 by default: rows of 64 px,
+// each label as wide as its words), one draw a page. A page is made empty on the graphics card (no pixels sent), with its
+// smaller levels, in a slice of its own, once a label needs it (no place let go wide enough for its picture and no room
+// left on the current page); each label's picture is sent alone, its own rectangle (texSubImage2D: about 60 KB for a
+// label of a few words, at most 2,048 x 64), as it is painted: a slice at a time within the build budget (prep, idle,
+// show), never a whole page in a frame. The pages' smaller levels are made on the card once every few slices (o.mipEvery,
+// 8) and when nothing waits, not after every slice; a label painted into a new place stays hidden until then (sampled far
+// off before, it would be missing). A place a label leaves (painted again wider) is let go and taken by the next picture
+// it fits; a width given to add() keeps a place that wide, so a label whose words change (a count) stays in it. Pages are
+// kept until dispose. A lost graphics context, once restored: every label is painted and sent again (seen by the renderer's
+// properties being made afresh, so no listener on the shared canvas outlives the story). Labels on a page are drawn in its
+// order, and pages one after another: sort(camera) puts each page's farthest first, as three.js orders sprites (when the
+// eye has moved more than a label's height since the last sort, or a label was placed, moved or let go since; a label on
+// a later page still lies over an earlier page's). Reads story globals only with typeof (GL, DRAW, labelPaint, LBL_STYLE, vfont, rr, K), so the studio can take
+// it too.
+// LABELD.make(o) -> labels; o: { n (the most labels), h (a label's height in the group's units, 0.05), near (0: off; else
+//   the height grows past this distance from the eye, in the group's units, as a life-size story's xrLabelH~2: h times
+//   max(1, distance / near)), page ([2,048, 2,048] pixels: about 350 labels of a word or two), order (10), depthTest (false:
+//   on top), renderer (GL.renderer), set (its fade uA), budget (fields over DRAW's), name, showMs (a slice on show: 4),
+//   mipEvery (8) }
+// labels: { group (add it), add(pic, x, y, z, a, w) -> i (pic: [bold, rest, style] as labelWords gives, a string (bold),
+//   or a canvas of one's own: one higher than 64 px or wider than the page is scaled down to fit; a its alpha, 1; w the
+//   least width of its place in pixels, 0), text(i, pic) (painted again: in its own place when it fits, else another),
+//   move(i, x, y, z), alpha(i, a) (0 hides), height(h), sort(camera, step) (true if it sorted), prep(ms) (paint and send
+//   for ms; true once none waits), idle(dt, ms), show(dt), finish() (as SLICE's job: a set may hand them to buildTurn),
+//   pending(), count(), stats() { labels, painted, waiting, pages, draws, bytes, sent, free, mips }, over(), objects(),
+//   dispose() (its pages freed: a set's own dispose calls it) }
+// DRAW's numbers (filled in as BALLD's are): labelSprites 20 (advice for the author only: past about this many labels on
+// show, batch them; nothing reads it or switches by itself), labelsBatch 200 (the most labels drawlab's batch was
+// measured at: it held there; over() names more on show).
+const LABELD = (() => {
+  const DEF = { labelSprites: 20, labelsBatch: 200 };
+  const budget = o => {
+    const D = typeof DRAW === 'object' && DRAW ? DRAW : null;
+    if (D) for (const k in DEF) if (D[k] === undefined) D[k] = DEF[k];
+    return Object.assign({}, DEF, D || {}, (o && o.budget) || {});
+  };
+  const PX = 34, HP = 56, PAD = 16, ROW = 64, GAP = 8;
+  // (labelPaint's styles, where the story has no LBL_STYLE)
+  const STYLE = { '': ['#f2f6fc', null], mag: ['#ffd2f4', '#ff5ad9'], vio: ['#e6e1ff', '#b3a4ff'], amb: ['#ffe2b0', '#ffb43b'],
+    grn: ['#c9ffe3', '#3ee08f'], cyn: ['#d2f6ff', '#46d9ff'], tl: ['#cbfff3', '#38e6c7'], tip: ['#e7eef8', '#46d9ff'] };
+  const font = w => (typeof vfont === 'function' ? vfont(PX, w) : `${w} ${PX}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`);
+  const round = (ctx, w, h, r) => {
+    if (typeof rr === 'function') { rr(ctx, 0, 0, w, h, r); return; }
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath(); ctx.moveTo(r, 0); ctx.arcTo(w, 0, w, h, r); ctx.arcTo(w, h, 0, h, r); ctx.arcTo(0, h, 0, 0, r); ctx.arcTo(0, 0, w, 0, r); ctx.closePath();
+  };
+  // a label's words on cv, its plate as wide as they are (labelPaint's own drawing where the story has it)
+  function paint(cv, words) {
+    if (typeof labelPaint === 'function') { labelPaint({ txt: words }, cv, true); return; }
+    const [bold, rest, cls] = words, ctx = cv.getContext('2d'), gap = bold && rest ? 10 : 0;
+    ctx.font = font(700); const wb = bold ? ctx.measureText(bold).width : 0;
+    ctx.font = font(400); const wr = rest ? ctx.measureText(rest).width : 0;
+    const w = Math.ceil(PAD * 2 + wb + gap + wr);
+    cv.width = w; cv.height = HP;
+    const S = typeof LBL_STYLE !== 'undefined' ? LBL_STYLE : STYLE, [col, acc] = S[cls] || S[''];
+    ctx.save(); round(ctx, w, HP, 8); ctx.clip();
+    ctx.fillStyle = cls === 'tip' ? 'rgba(10,19,34,0.97)' : 'rgba(3,8,16,0.82)'; ctx.fillRect(0, 0, w, HP);
+    if (acc) { ctx.fillStyle = acc; ctx.fillRect(0, 0, 5, HP); }
+    ctx.restore();
+    ctx.textBaseline = 'middle'; ctx.fillStyle = col;
+    ctx.font = font(700); ctx.fillText(bold, PAD, HP / 2 + 1);
+    ctx.font = font(400); ctx.fillText(rest, PAD + wb + gap, HP / 2 + 1);
+  }
+  const VS = `
+attribute vec2 aCorner; attribute float aA;
+uniform float uH, uNear;
+varying vec2 vUv; varying float vA;
+void main() {
+  vA = aA;
+  if (aA < 0.002) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  float s = length(modelViewMatrix[0].xyz), h = uH * s;
+  if (uNear > 0.0) h *= max(1.0, length(mv.xyz) / (uNear * s));
+  mv.xy += aCorner * h;
+  vUv = uv; gl_Position = projectionMatrix * mv;
+}`;
+  const FS = `
+uniform sampler2D uMap; uniform float uA;
+varying vec2 vUv; varying float vA;
+void main() {
+  vec4 c = texture2D(uMap, vUv);
+  gl_FragColor = vec4(c.rgb, c.a * vA * uA);
+  #include <tonemapping_fragment>
+  #include <encodings_fragment>
+}`;
+  function make(o) {
+    o = o || {};
+    const n = Math.max(1, o.n | 0), B = budget(o), PW = (o.page && o.page[0]) || 2048, PH = (o.page && o.page[1]) || 2048, set = o.set;
+    const mipEvery = Math.max(1, (o.mipEvery | 0) || 8);
+    const group = new THREE.Group();
+    group.name = o.name || 'labels';
+    // per label four corners: its point, the corner (in heights), its place on its page, its alpha
+    const pos = new Float32Array(12 * n), cor = new Float32Array(8 * n), uv = new Float32Array(8 * n), aA = new Float32Array(4 * n);
+    const A = { position: new THREE.BufferAttribute(pos, 3), aCorner: new THREE.BufferAttribute(cor, 2), uv: new THREE.BufferAttribute(uv, 2), aA: new THREE.BufferAttribute(aA, 1) };
+    for (const k in A) { const a = A[k]; a.setUsage(THREE.DynamicDrawUsage); a.onUpload(() => { a.updateRange.count = -1; }); }
+    const mark = (a, w, i0, i1) => {
+      const u = a.updateRange;
+      if (u.count < 0) { u.offset = w * i0; u.count = w * (i1 - i0); }
+      else { const e = Math.max(u.offset + u.count, w * i1); u.offset = Math.min(u.offset, w * i0); u.count = e - u.offset; }
+      a.needsUpdate = true;
+    };
+    const U = { uH: { value: o.h || 0.05 }, uNear: { value: o.near || 0 }, uA: set && set.uA ? set.uA : { value: 1 } };
+    // (the label's own state: words, alpha asked, its page and place there, painted and shown (ok: its page's smaller
+    // levels made since it was painted into a new place), waiting (q), on the list of the newly painted (f))
+    const L = [], wait = [], pages = [], free = [], fresh = [];
+    let cnt = 0, sent = 0, dead = false, cur = 0, slices = 0, mipsMade = 0;
+    const r = () => o.renderer || (typeof GL !== 'undefined' && GL && GL.renderer) || null;
+    function page() {
+      const tex = new THREE.DataTexture(null, PW, PH, THREE.RGBAFormat);
+      tex.flipY = false; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
+      tex.anisotropy = 4; tex.needsUpdate = true;
+      const g = new THREE.BufferGeometry();
+      for (const k in A) g.setAttribute(k, A[k]);
+      const idx = new THREE.BufferAttribute(4 * n > 65535 ? new Uint32Array(6 * n) : new Uint16Array(6 * n), 1);
+      idx.setUsage(THREE.DynamicDrawUsage); idx.onUpload(() => { idx.updateRange.count = -1; });
+      g.setIndex(idx); g.setDrawRange(0, 0);
+      const mat = new THREE.ShaderMaterial({ uniforms: Object.assign({ uMap: { value: tex } }, U), vertexShader: VS, fragmentShader: FS,
+        transparent: true, depthTest: !!o.depthTest, depthWrite: false });
+      const mesh = new THREE.Mesh(g, mat);
+      mesh.frustumCulled = false; mesh.renderOrder = o.order === undefined ? 10 : o.order; mesh.name = group.name + ':page' + pages.length; mesh.visible = false;
+      mesh.onBeforeRender = rr => check(rr);   // (a context restored since: see check; the renderer only, never the camera)
+      group.add(mesh);
+      const P = { tex, g, idx, mat, mesh, own: new Int32Array(n), x: 0, y: 0, k: 0, on: 0, dirty: false };
+      pages.push(P);
+      return P;
+    }
+    // (label i's picture, w wide, needs a page not made yet: no place of its own wide enough, none let go, no room in the
+    // current page's row or its next row. The page is then made on the card in a slice of its own: empty, with its
+    // smaller levels, so no slice that paints also allocates, and only when a label needs it)
+    function wantsPage(i, w) {
+      const l = L[i];
+      w = Math.min(PW, Math.max(w, l.min));
+      if (l.at && w <= l.at.w) return false;
+      for (let q = 0; q < free.length; q++) if (free[q].w >= w) return false;
+      const P = pages[cur];
+      if (P && (P.x + w > PW ? P.y + ROW : P.y) + ROW <= PH) return false;
+      return pages.length <= (P ? cur + 1 : cur);
+    }
+    // a place for a picture w wide (its row 64 px high): one let go that is wide enough (the narrowest such), else the
+    // current page's row, its next row, or the next page
+    function place(w) {
+      w = Math.min(PW, w);
+      let b = -1;
+      for (let q = 0; q < free.length; q++) if (free[q].w >= w && (b < 0 || free[q].w < free[b].w)) b = q;
+      if (b >= 0) { const at = free[b]; free[b] = free[free.length - 1]; free.pop(); return at; }
+      let P = pages[cur];
+      if (P && P.x + w > PW) { P.x = 0; P.y += ROW; }
+      if (!P || P.y + ROW > PH) { if (P) cur++; P = pages[cur] || page(); }
+      const at = { P, x: P.x, y: P.y, w, hh: 0 };
+      P.x += (w + GAP + 15) & ~15;   // (each picture at a multiple of 16 px, as the rows are of 64: the page's smaller levels
+      // average the same pixels together as a picture of its own would, down to its fourth level)
+      return at;
+    }
+    // (its alpha written, and its page told whether it shows: a page with no label on show is not drawn)
+    const seen = l => { const v = !!(l.at && l.ok && l.a > 0.002); if (v !== l.on) { l.on = v; l.at.P.on += v ? 1 : -1; l.at.P.mesh.visible = l.at.P.on > 0; } };
+    const writeA = i => { const l = L[i], v = l.at && l.ok ? l.a : 0; for (let c = 0; c < 4; c++) aA[4 * i + c] = v; mark(A.aA, 1, 4 * i, 4 * i + 4); if (l.at) seen(l); };
+    const queue = i => { const l = L[i]; if (!l.q) { l.q = true; wait.push(i); } };
+    let order = true;   // (a label placed, moved or out of its page since the last sort: sort again, still eye or not)
+    function add(pic, x, y, z, a, w) {
+      if (cnt >= n) return -1;
+      const i = cnt++;
+      L[i] = { pic, a: a === undefined ? 1 : a, at: null, w: 0, min: Math.min(PW, w | 0), k: -1, on: false, ok: false, q: false, f: false };
+      for (let c = 0; c < 4; c++) { pos[12 * i + 3 * c] = x; pos[12 * i + 3 * c + 1] = y; pos[12 * i + 3 * c + 2] = z; }
+      mark(A.position, 3, 4 * i, 4 * i + 4);
+      writeA(i); queue(i);
+      return i;
+    }
+    function move(i, x, y, z) { for (let c = 0; c < 4; c++) { pos[12 * i + 3 * c] = x; pos[12 * i + 3 * c + 1] = y; pos[12 * i + 3 * c + 2] = z; } mark(A.position, 3, 4 * i, 4 * i + 4); order = true; }
+    function alpha(i, a) { const l = L[i]; if (!l || l.a === a) return; l.a = a; writeA(i); }
+    function text(i, pic) { const l = L[i]; if (!l) return; l.pic = pic; queue(i); }
+    // ---- painting and sending: a scratch canvas (on the CPU, as labelTex's: its upload a plain copy) and a second one the
+    // size of the place, for a picture that does not fill it (cleared, so nothing of an earlier picture is left) or a
+    // canvas of one's own larger than a row (scaled down to fit)
+    let cv = null, cv2 = null;
+    const scratch = () => { if (!cv) { cv = document.createElement('canvas'); cv.getContext('2d', { willReadFrequently: true }); cv2 = document.createElement('canvas'); cv2.getContext('2d', { willReadFrequently: true }); } };
+    const V2 = new THREE.Vector2(), SRC = { image: null }, QUAD = [0, 1, 2, 0, 2, 3];
+    // (a label out of its page's draw: the page's last label moves into its six indices; its old place let go, for another)
+    function leave(i) {
+      const l = L[i], at = l.at, P = at.P, k = l.k, last = --P.k;
+      if (l.on) { l.on = false; P.on--; }
+      if (k !== last) { const w = P.own[last]; P.own[k] = w; L[w].k = k; P.idx.array.copyWithin(6 * k, 6 * last, 6 * last + 6); mark(P.idx, 1, 6 * k, 6 * k + 6); }
+      P.g.setDrawRange(0, 6 * P.k); P.mesh.visible = P.on > 0;
+      free.push(at); l.at = null; l.k = -1; order = true;
+    }
+    // (label i's picture: its words painted on the scratch canvas, or its own canvas; its size on the page at most a row
+    // high and the page wide (a larger canvas scaled down, its aspect kept); one object, reused)
+    const PIC = { pic: null, w: 0, h: 0, sc: 1 };
+    function picOf(i) {
+      let pic = L[i].pic;
+      if (!(pic && pic.getContext)) { scratch(); paint(cv, typeof pic === 'string' ? [pic, '', ''] : [pic[0] || '', pic[1] || '', pic[2] || '']); pic = cv; }
+      let w = Math.max(1, pic.width), h = Math.max(1, pic.height);
+      const sc = Math.min(1, ROW / h, PW / w);
+      if (sc < 1) { w = Math.max(1, Math.floor(w * sc)); h = Math.max(1, Math.floor(h * sc)); }
+      PIC.pic = pic; PIC.w = w; PIC.h = h; PIC.sc = sc;
+      return PIC;
+    }
+    function one(i, R, pd) {
+      const l = L[i];
+      l.q = false;
+      let pic = pd.pic;
+      const w = pd.w, h = pd.h, sc = pd.sc;
+      let at = l.at;
+      if (!at || Math.max(w, l.min) > at.w) {
+        if (at) leave(i);   // (too wide for its place now: out of its page's draw, into another place)
+        at = place(Math.max(w, l.min));
+        const P = at.P, k = P.k++;
+        P.own[k] = i; l.k = k;
+        for (let c = 0; c < 6; c++) P.idx.array[6 * k + c] = 4 * i + QUAD[c];
+        mark(P.idx, 1, 6 * k, 6 * k + 6); P.g.setDrawRange(0, 6 * P.k); order = true;
+        // (hidden until its page's smaller levels hold it: sampled far off before then it would be missing or black)
+        l.ok = false;
+        if (!l.f) { l.f = true; fresh.push(i); }
+      }
+      const hh = Math.max(h, at.hh);
+      if (sc < 1 || at.w > w || hh > h) { scratch(); cv2.width = at.w; cv2.height = hh; cv2.getContext('2d').drawImage(pic, 0, 0, w, h); pic = cv2; }
+      at.hh = hh; l.at = at; l.w = w;
+      // the corners: the picture's aspect, 0.35 of the height to the right of its point, as labelSprite's centre
+      const asp = w / h, u0 = at.x / PW, u1 = (at.x + w) / PW, v0 = at.y / PH, v1 = (at.y + h) / PH;
+      const C = [[0, 0], [1, 0], [1, 1], [0, 1]];
+      for (let c = 0; c < 4; c++) { cor[8 * i + 2 * c] = 0.35 + C[c][0] * asp; cor[8 * i + 2 * c + 1] = C[c][1] - 0.5; uv[8 * i + 2 * c] = C[c][0] ? u1 : u0; uv[8 * i + 2 * c + 1] = C[c][1] ? v0 : v1; }
+      mark(A.aCorner, 2, 4 * i, 4 * i + 4); mark(A.uv, 2, 4 * i, 4 * i + 4); writeA(i);
+      // its rectangle sent alone; the page's smaller levels made later, once for many pictures
+      at.P.dirty = true;
+      const tex = at.P.tex;
+      tex.generateMipmaps = false;   // (copyTextureToTexture would make the page's levels again for every picture)
+      SRC.image = pic;
+      R.copyTextureToTexture(V2.set(at.x, at.y), SRC, tex);
+      tex.generateMipmaps = true;
+      SRC.image = null;
+      sent += pic.width * pic.height * 4;
+    }
+    // (a lost graphics context, restored: three.js makes its textures again empty, so every label painted is hidden and
+    // painted again. Seen without a listener (one on the shared canvas would outlive the story: the shell never takes
+    // webglcontext* listeners off): three.js's restore makes the renderer's properties afresh, so a part that finds
+    // another object there than at its last look has lost its pictures. Looked at by prep, sort and each page's draw)
+    let props = null;
+    function check(R) {
+      if (!R || dead || R.properties === props) return;
+      const was = props;
+      props = R.properties;
+      if (!was) return;
+      for (let i = 0; i < cnt; i++) if (L[i].at) { L[i].ok = false; writeA(i); if (!L[i].f) { L[i].f = true; fresh.push(i); } queue(i); }
+      for (const P of pages) P.dirty = false;
+    }
+    function prep(ms) {
+      const R = r();
+      check(R);
+      if (dead || !wait.length) return true;
+      if (!R) return false;
+      const fin = ms === Infinity, until = fin ? Infinity : performance.now() + ms;
+      let painted = 0;
+      while (wait.length) {
+        const i = wait[0], pd = picOf(i);
+        // (a new page wanted: made in a slice of its own, the next if this one has painted already)
+        if (!fin && wantsPage(i, pd.w)) { if (painted) break; R.initTexture(page().tex); return false; }
+        wait.shift(); one(i, R, pd); painted++;
+        if (performance.now() > until) break;
+      }
+      // (the smaller levels of each page drawn on: once every few slices (o.mipEvery, 8) and when nothing waits, not
+      // after every slice; then the labels painted since are shown)
+      if (!wait.length || ++slices >= mipEvery) {
+        slices = 0;
+        for (const P of pages) if (P.dirty) { P.dirty = false; mips(R, P.tex); mipsMade++; }
+        for (const i of fresh) { const l = L[i]; l.f = false; if (l.at) { l.ok = true; writeA(i); } }
+        fresh.length = 0;
+      }
+      return !wait.length;
+    }
+    function mips(R, tex) {
+      const gl = R.getContext();
+      R.initTexture(tex);
+      const t = R.properties.get(tex).__webglTexture;
+      if (!t) return;
+      R.state.bindTexture(gl.TEXTURE_2D, t);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      R.state.unbindTexture();
+    }
+    // ---- the order on a page: the farthest first, as three.js sorts sprites, so a near label's plate lies over a far
+    // one's; sorted again when the eye has moved more than step (a label's height) since the last sort, or a label was
+    // placed, moved or let go since, so a still eye over still labels sorts nothing. An insertion sort in place (after
+    // the first, a few moves: the order hardly changes between sorts), nothing made; only the indices that moved sent.
+    // Pages are drawn in their own order (a label on a later page lies over an earlier one's)
+    const E = new THREE.Vector3(), Mi = new THREE.Matrix4(), last = [NaN, NaN, NaN];
+    let dist = null;
+    function sort(camera, step) {
+      if (!camera || dead) return false;
+      check(r());
+      group.updateWorldMatrix(true, false);
+      const e = camera.matrixWorld.elements;
+      E.set(e[12], e[13], e[14]).applyMatrix4(Mi.copy(group.matrixWorld).invert());
+      const s = step === undefined ? U.uH.value : step;
+      if (!order && Math.abs(E.x - last[0]) + Math.abs(E.y - last[1]) + Math.abs(E.z - last[2]) < s) return false;
+      last[0] = E.x; last[1] = E.y; last[2] = E.z; order = false;
+      if (!dist) dist = new Float32Array(n);
+      for (let p = 0; p < pages.length; p++) {
+        const P = pages[p], own = P.own, k = P.k;
+        if (k < 2) continue;
+        for (let q = 0; q < k; q++) { const i = own[q], x = pos[12 * i] - E.x, y = pos[12 * i + 1] - E.y, z = pos[12 * i + 2] - E.z; dist[i] = x * x + y * y + z * z; }
+        let lo = k, hi = -1;
+        for (let q = 1; q < k; q++) {
+          const i = own[q], d = dist[i];
+          let j = q - 1;
+          while (j >= 0 && (dist[own[j]] < d || (dist[own[j]] === d && own[j] > i))) { own[j + 1] = own[j]; j--; }
+          if (j + 1 !== q) { own[j + 1] = i; if (j + 1 < lo) lo = j + 1; hi = q; }
+        }
+        if (hi < 0) continue;
+        for (let q = lo; q <= hi; q++) { const i = own[q]; L[i].k = q; for (let c = 0; c < 6; c++) P.idx.array[6 * q + c] = 4 * i + QUAD[c]; }
+        mark(P.idx, 1, 6 * lo, 6 * hi + 6);
+      }
+      return true;
+    }
+    const showMs = o.showMs === undefined ? 4 : o.showMs;
+    const idle = (dt, ms) => { if (ms === undefined) ms = 3; if (ms > 0) prep(ms); return wait.length > 0; };
+    const show = dt => (wait.length ? prep(typeof K !== 'undefined' && K && K.showMs ? K.showMs(dt, showMs) : showMs) : true);
+    const stats = () => {
+      let painted = 0; for (let i = 0; i < cnt; i++) if (L[i].at) painted++;
+      const used = pages.filter(P => P.k > 0 && P.on > 0);
+      return { labels: cnt, painted, waiting: wait.length, pages: pages.length, draws: used.length, bytes: pages.length * PW * PH * 4 * 4 / 3, sent, free: free.length, mips: mipsMade };
+    };
+    function over() {
+      let on = 0; for (let i = 0; i < cnt; i++) if (L[i].at && L[i].a > 0.002) on++;
+      return on > B.labelsBatch ? [`labelsBatch ${on} > ${B.labelsBatch}`] : [];
+    }
+    function dispose() {
+      dead = true;
+      for (const P of pages) { P.g.dispose(); P.mat.dispose(); P.tex.dispose(); }
+      if (group.parent) group.parent.remove(group);
+    }
+    return { group, budget: B, add, text, move, alpha, height: h => { U.uH.value = h; }, prep, idle, show, finish: () => prep(Infinity), sort,
+      pending: () => wait.length, count: () => cnt, stats, over, dispose, objects: () => pages.map(P => P.mesh) };
+  }
+  return { make, DEF, paint };
+})();
 //#part DRAW
 // ================================================================ BUDGET ==
 // What a story or the studio may draw (docs/details-to-agree-2026-12-06.md, "DRAW"; tools/nets/SPEC.md, "The limits"):

@@ -146,6 +146,10 @@ file gets at most a line per feature, and only when an agent needs it before it 
   (kind `w`, `tools/studio/engine/e6zp_dnet.js`; `studio.md`; its test scene `datanet`, its bench plan `datanet`). A dataset (a
   wwiznet folder or ZIP with its pictures) gets in through the studio's Upload pane on a laptop or `node tools/nets/convert.mjs`
   (v306, `tools/studio/engine/netconv.js`, one conversion in both; `tools/nets/SPEC.md`, "The conversion (slice N3)").
+- Drawing parts (v307, step 10): `BALLD` (many balls in one draw), `MOLC` (molecule crowds at three distances), `LABELD`
+  (label batches), `molCoarse` (`tools/engine/e2_scene.js`), `MATHS` and `SLICE` (build slices, `e1_head.js`), opt-in by
+  `//#use`, their defaults the Quest's numbers in `DRAW` (`tools/packages/DRAWING.md`, "Shared drawing parts";
+  `tools/engine/SPEC.md`, "The drawing parts"; `node tools/engine/test-draw.mjs`); only drawlab uses them yet.
 - Takes (`takes.js`, `HOST.takes`, v304): developer mode records your head, hands and voice in a headset into a story's copy on
   the relay, with a live mirror while recording; every device playing the copy plays them as the room's mannequin
   (`shell.md`, "Takes: record and play"; smoke block `takes`, which needs ffmpeg and ffprobe).

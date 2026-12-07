@@ -11,14 +11,20 @@
 // - the plan, bench/plans/drawlab.json (src/plan.mjs writes it; its --check says whether it is current): every ctl step a
 //   scene's own key and value as the scene on show at that step has them (the scene control's and the ready check's too),
 //   every rung of every ladder measured at least once from the fixed view, a ready check before every picture-point
-//   measure, the empty lab first, the heaviest balls last, at most 20 pictures, one open, its measures named once each,
-//   nothing but the bench's own steps.
+//   measure, the empty lab first, the heaviest balls last, cut before its opens into jobs of at most 200 steps and 20
+//   pictures, its measures named once each,
+//   nothing but the bench's own steps;
+// - the A/B plan, bench/plans/drawlab-ab.json (step 10): the far scene's control 'lod' (far, mixed) and the labels' 'page'
+//   (big, small) among their controls; every ctl step a value of the scene on show (lod and page among them, each set
+//   both ways and back to its default by the end), a ready check before every A/B step, each A/B step on the switch
+//   drawlab.parts (a the lab's own, b the parts), labels each once and within the relay's 80 characters.
 // usage: node packages/drawlab/src/test-lab.mjs   (exits 1 on a failure; a few seconds)
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
+import { parts } from '../../../tools/engine/parts.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..', '..');
 const require = createRequire(import.meta.url);
 const THREE = require(path.join(root, 'three.min.js'));
@@ -29,7 +35,9 @@ const crowd = pp('crowd');
 const info = {};
 for (const m of JSON.parse(fs.readFileSync(path.join(root, 'packages', 'ppicell', 'models', 'index.json'), 'utf8')).models) info[m.name] = [m.title, m.credit, m.radius];
 const SET_FILES = ['lab', 'balls', 'mols', 'labels', 'meshes', 'lines', 'points', 'pics'];
-const src = [pp('structs'), pp('balls'), crowd.slice(0, crowd.indexOf('\nSETS.crowd = function')),
+// (the head's shared parts the sets call as they load: MATHS, SLICE, as the build pastes them before the sets)
+const HEAD = ['MATHS', 'SLICE'].map(n => parts('e1_head').get(n));
+const src = [...HEAD, pp('structs'), pp('balls'), crowd.slice(0, crowd.indexOf('\nSETS.crowd = function')),
   ...SET_FILES.map(f => strip(fs.readFileSync(path.join(here, 'sets', f + '.js'), 'utf8')).replace('/*@@MOL_INFO@@*/{}', () => JSON.stringify(info))),
   ';({ LAB, BALLS_LAB, MOL_LAB, LBL_LAB, MESH_LAB, LINK_LAB, PIC_LAB, SETS })'].join('\n');
 const K = makeKit(THREE);
@@ -119,7 +127,10 @@ PIC_LAB.rungs.forEach((pages, r) => {
   const CMDS = new Set(['report', 'open', 'explore', 'view', 'ctl', 'measure', 'pic', 'wait']);
   ok(plan.v === 1 && plan.need === 'xr' && plan.limit <= 1800, 'the plan: v 1, a headset session, its limit 30 minutes at most');
   ok(S.every(s => CMDS.has(s.cmd)), 'the plan: only the bench\'s own steps it needs');
-  ok(S.filter(s => s.cmd === 'open').length === 1 && S.filter(s => s.cmd === 'pic').length <= 20, `the plan: one open, ${S.filter(s => s.cmd === 'pic').length} pictures (20 at most)`);
+  // (three jobs since 7 December 2026: the relay takes at most 200 steps a job, and bench.mjs run cuts a plan only before an
+  // open, so each part begins with its own open and holds at most 200 steps and 20 pictures: src/README.md)
+  const parts = [[]]; for (const s of S) { const P = parts[parts.length - 1]; if (s.cmd === 'open' && P.some(x => x.cmd === 'open')) parts.push([]); parts[parts.length - 1].push(s); }
+  ok(S.findIndex(s => s.cmd === 'open') <= 1 && parts.every(P => P.length <= 200 && P.filter(s => s.cmd === 'pic').length <= 20), `the plan: ${parts.length} parts each from an open, ${parts.map(P => P.length).join(', ')} steps (200 at most a job), ${S.filter(s => s.cmd === 'pic').length} pictures (20 at most a job)`);
   const names = S.filter(s => s.cmd === 'measure').map(s => s.name);
   ok(new Set(names).size === names.length, `the plan: its ${names.length} measures each named once`);
   let scene = 'balls', view = 'fixed', explored = false;
@@ -142,6 +153,34 @@ PIC_LAB.rungs.forEach((pages, r) => {
   ok(S.every((s, i) => s.cmd !== 'measure' || !/^pics /.test(s.name) || (S[i - 1].cmd === 'ctl' && S[i - 1].key === 'ready')), 'the plan: a ready check before every picture-point measure');
   const ms = S.filter(s => s.cmd === 'measure').map(s => s.name);
   ok(ms[0] === 'empty start' && ms.indexOf('empty end') === ms.length - 3 && /^balls ico80 [24]00k$/.test(ms[ms.length - 1]), 'the plan: the empty lab first and again before the heaviest balls, which come last');
+}
+
+// ---- the A/B plan and the controls only the parts have (step 10)
+{
+  const opt = (k, key) => (LAB.ctls(k).find(x => x.key === key) || { options: [] }).options.map(o => o[0]);
+  ok(JSON.stringify(opt('molfar', 'lod')) === '["far","mixed"]' && LAB.params('molfar').molfar_lod === 0, 'molfar: its control lod, far (the first: the default) or mixed');
+  ok(JSON.stringify(opt('labels', 'page')) === '["big","small"]' && LAB.params('labels').labels_page === 0, 'labels: its control page, big (the first: the default) or small');
+  const p = LAB.params('molfar'), q = LAB.params('labels'), e1 = LAB.explore('molfar', { n: '300', lod: 'mixed' }), e2 = LAB.explore('labels', { n: '10', way: 'batch', page: 'small' });
+  ok('molfar_lod' in p && 'labels_page' in q && e1.molfar_lod === 1 && e2.labels_page === 1, 'lod and page: a param each, and explore maps mixed and small to 1');
+  const plan = JSON.parse(fs.readFileSync(path.join(root, 'bench', 'plans', 'drawlab-ab.json'), 'utf8')), S = plan.steps;
+  const CMDS = new Set(['report', 'open', 'explore', 'view', 'ctl', 'measure', 'pic', 'wait', 'ab']);
+  ok(plan.v === 1 && plan.need === 'xr' && S.length <= 200 && S.filter(s => s.cmd === 'pic').length <= 20 && S.every(s => CMDS.has(s.cmd)), `the A/B plan: one job of ${S.length} steps (200 at most), only the bench's own steps`);
+  let scene = 'balls', bad0 = 0, readyBefore = true;
+  const cur = {}, seen = {};
+  S.forEach((s, i) => {
+    if (s.cmd === 'ctl') {
+      if (s.key === 'scene') { if (!SCENES.includes(s.value)) bad0++; scene = s.value; return; }
+      if (s.key === 'ready') return;
+      if (!LAB.ctls(scene).find(x => x.key === s.key && x.options.some(o => o[0] === s.value))) bad0++;
+      (cur[scene] = cur[scene] || {})[s.key] = s.value;
+      (seen[scene + '.' + s.key] = seen[scene + '.' + s.key] || new Set()).add(s.value);
+    }
+    if (s.cmd === 'ab' && !(S[i - 1].cmd === 'ctl' && S[i - 1].key === 'ready')) readyBefore = false;
+  });
+  ok(!bad0, 'the A/B plan: every ctl step a scene and a value of the scene on show');
+  ok(seen['molfar.lod'] && seen['molfar.lod'].size === 2 && cur.molfar.lod === 'far' && seen['labels.page'] && seen['labels.page'].size === 2 && cur.labels.page === 'big', 'the A/B plan: lod and page each set both ways, and back to their defaults by the end');
+  const abs = S.filter(s => s.cmd === 'ab');
+  ok(readyBefore && abs.length >= 10 && abs.every(s => s.name === 'drawlab.parts' && s.a === 0 && s.b === 1 && s.label.length <= 80) && new Set(abs.map(s => s.label)).size === abs.length, `the A/B plan: ${abs.length} A/B steps on drawlab.parts (a the lab's own, b the parts), each after a ready check, labels each once and within 80 characters`);
 }
 console.log(`${checks - bad} of ${checks} checks passed`);
 process.exit(bad ? 1 : 0);

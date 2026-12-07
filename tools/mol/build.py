@@ -38,6 +38,9 @@ SHARP, STEP, MAX_VOXELS = 0.8, 0.8, 5_000_000
 LODS, ATOMS_REF, LOD0_CAP = [40000, 12000, 3000], 2400, 120000
 # the cartoon: (spline segments per residue, points round the cross-section) per level of detail; fewer over 500 residues
 CARTOON, CARTOON_BIG = [(6, 10), (3, 8), (2, 5)], [(4, 8), (2, 6), (1, 5)]
+# the coarse balls (a molecule crowd's far look): a ball per this many residues, at least and at most so many balls; each
+# ball's radius its residues' root-mean-square distance from its middle plus PAD angstroms
+COARSE_PER, COARSE_MIN, COARSE_MAX, COARSE_PAD = 25, 6, 25, 2.4
 
 
 def fail(m):
@@ -655,11 +658,55 @@ def build_model(spec, path):
             'chains': chains, 'domains': doms, 'radius': round(radius, 3), 'size': r6(hi - lo), 'centre': r6(mid),
             'frame': {'rot': r6(R.ravel()), 'origin': r6(c)}, 'q': {'off': r6(q[0]), 'scale': q[1]},
             'res': table, 'looks': out}
+    co = coarse_of(spec, anchors, head['centre'])
+    if co is not None:
+        head['coarse'] = co
+        info['coarse'] = len(co)
     js = json.dumps(head, sort_keys=True, separators=(',', ':')).encode('utf-8')
     js += b' ' * (-len(js) % 4)
     data = MAGIC + struct.pack('<II', VERSION, len(js)) + js + blob.bytes()
     info['seconds'] = round(time.time() - t0, 1)
     return data, head, info
+
+
+# ---------------------------------------------------------------------------------------------------- coarse balls --
+def jround(v):
+    """JavaScript's Math.round(v * 100) / 100 (halves up), so the engine's own fit (molFit) gives the same numbers."""
+    return math.floor(v * 100 + 0.5) / 100
+
+
+def coarse_fit(P, k):
+    """The coarse balls: P (n x 3, angstroms about the model's middle) grouped by k-means into k balls ([x, y, z, r] each, a
+    hundredth of an angstrom): the starting middles every (n / k)th point, 30 rounds, each point to its nearest middle (ties
+    to the lower), an empty group's middle kept; each ball's radius its points' root-mean-square distance plus COARSE_PAD.
+    The same steps, in the same order of sums, as the engine's molFit (tools/engine/e2_scene.js), which fits a file
+    without a list when it loads."""
+    n = len(P)
+    k = max(1, min(int(k), n))
+    c = np.array([P[(j * n) // k] for j in range(k)], dtype=np.float64)
+    g = np.zeros(n, dtype=np.int64)
+    for _ in range(30):
+        d = (P[:, None, 0] - c[None, :, 0]) ** 2 + (P[:, None, 1] - c[None, :, 1]) ** 2 + (P[:, None, 2] - c[None, :, 2]) ** 2
+        g = np.argmin(d, axis=1)
+        s, cnt = np.zeros((k, 3)), np.zeros(k)
+        np.add.at(s, g, P)
+        np.add.at(cnt, g, 1)
+        c = np.where(cnt[:, None] > 0, s / np.maximum(cnt, 1)[:, None], c)
+    r2 = np.zeros(k)
+    np.add.at(r2, g, (P[:, 0] - c[g, 0]) ** 2 + (P[:, 1] - c[g, 1]) ** 2 + (P[:, 2] - c[g, 2]) ** 2)
+    return [[jround(c[j, 0]), jround(c[j, 1]), jround(c[j, 2]), jround(math.sqrt(r2[j] / cnt[j]) + COARSE_PAD)] for j in range(k) if cnt[j]]
+
+
+def coarse_of(spec, anchors, centre):
+    """The model's coarse ball list, or None (\"coarse\": false). Fitted to the residues' anchors as the file stores them
+    (float32) about head.centre as the file stores it, so a reader that fits a file without one gets the same balls."""
+    want = spec.get('coarse', True)
+    if want is False:
+        return None
+    n = len(anchors)
+    k = int(want) if not isinstance(want, bool) else max(COARSE_MIN, min(COARSE_MAX, n // COARSE_PER))
+    P = anchors.astype('<f4').astype(np.float64) - np.array(centre, dtype=np.float64)
+    return coarse_fit(P, k)
 
 
 # ------------------------------------------------------------------------------------------------------------ main --

@@ -18,6 +18,156 @@ const K = makeKit(THREE);
 //#part d_smooth_clamp
 const { smooth, clamp } = K;
 
+//#part MATHS
+// ============================================================ KIT MATHS ==
+// The small maths the sets kept copying into themselves (counted 7 December 2026 over packages/*/src and the studio's
+// engine: the kit's seeded random numbers written out again in 16 files, the golden-angle sphere and disc in 18 places
+// of 16 files, a sine hash in 5, a colour mix in 7 looks, rampAt in 6 stories' e3_story.js (5 the same line), a seeded
+// shuffle in 4), here once, opt-in (//#use MATHS), outside kit.js, which every built story pastes whole. Plain
+// JavaScript: no three.js, no page; every function gives the numbers the copies give (tools/engine/test-draw.mjs checks
+// them against them), and takes an out array where it makes one, so nothing new is made in a frame. Here in e1_head, not
+// e2_scene: the sets are pasted in e1_head (//@@SETS@@), and a set file that makes its tables at load (drawlab's layouts)
+// calls it before e2_scene's parts are declared. drawlab takes it (step 10); no other story moves onto it in this step: a
+// story takes it when it is next rebuilt for its own reasons.
+// MATHS: { GA (the golden angle), rng(seed) (the kit's K.rng, mulberry32), hash(a, b, c) (whole numbers -> [0, 1), no
+//   state; of one number the pet story's own), hashSin(a, b, kx, ky) (the sets' fract(sin(a kx + b ky) 43758.5453), kx
+//   12.9898 and ky 78.233 by default), shuffle(a, r), sphere(i, n, out) (point i of n evenly over the unit sphere, y
+//   from 1 to -1, the golden spiral), spherePts(n, rad, out) (all of them, Float32Array(3n)), disc(i, n, out) (point i
+//   of n over the unit disc, the sunflower: r = sqrt((i + 0.5) / n)), ball(i, n, out) (through the unit ball: the
+//   sphere's direction at r = cbrt((i + 0.5) / n)), quat(r, out) (a turn at random, every one alike likely: Shoemake's
+//   [x, y, z, w]), smooth, smoother (5th order), ease.in, ease.out, ease.inOut (cubic), rampAt(t0, t1, f) (when a
+//   smoothed ramp from t0 to t1 reaches f), mix3(a, b, t, out), ramp(stops, t, out) (K.ramp without a new array),
+//   hsl(h, s, l, out) (three.js's setHSL without three.js) }
+const MATHS = (() => {
+  const GA = Math.PI * (3 - Math.sqrt(5));
+  const rng = seed => () => {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const hash = (a, b = 0, c = 0) => {
+    let h = Math.imul((a | 0) ^ 0x2c1b3c6d, 0x297a2d39);
+    if (b || c) h ^= Math.imul((b | 0) + 0x632be5ab, 0x85ebca77) ^ Math.imul((c | 0) + 0x165667b1, 0xc2b2ae35);
+    h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  };
+  const hashSin = (a, b = 0, kx = 12.9898, ky = 78.233) => { const x = Math.sin(a * kx + b * ky) * 43758.5453; return x - Math.floor(x); };
+  const shuffle = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  const sphere = (i, n, out) => {
+    const y = 1 - 2 * (i + 0.5) / n, s = Math.sqrt(Math.max(0, 1 - y * y)), a = i * GA;
+    out = out || [0, 0, 0]; out[0] = s * Math.cos(a); out[1] = y; out[2] = s * Math.sin(a);
+    return out;
+  };
+  const spherePts = (n, rad = 1, out) => { out = out || new Float32Array(3 * n); const v = [0, 0, 0]; for (let i = 0; i < n; i++) { sphere(i, n, v); out[3 * i] = v[0] * rad; out[3 * i + 1] = v[1] * rad; out[3 * i + 2] = v[2] * rad; } return out; };
+  const disc = (i, n, out) => { const rr = Math.sqrt((i + 0.5) / n), a = i * GA; out = out || [0, 0]; out[0] = rr * Math.cos(a); out[1] = rr * Math.sin(a); return out; };
+  const ball = (i, n, out) => { out = sphere(i, n, out); const rr = Math.cbrt((i + 0.5) / n); out[0] *= rr; out[1] *= rr; out[2] *= rr; return out; };
+  const quat = (r, out) => {
+    const a = r(), b = r() * 2 * Math.PI, c = r() * 2 * Math.PI, s1 = Math.sqrt(1 - a), s2 = Math.sqrt(a);
+    out = out || [0, 0, 0, 1]; out[0] = s1 * Math.sin(b); out[1] = s1 * Math.cos(b); out[2] = s2 * Math.sin(c); out[3] = s2 * Math.cos(c);
+    return out;
+  };
+  const smooth = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  const smoother = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (6 * x - 15) + 10));
+  const ease = {
+    in: x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x),
+    out: x => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - (1 - x) * (1 - x) * (1 - x)),
+    inOut: x => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2),
+  };
+  const rampAt = (t0, t1, f) => { let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (smooth(m) < f) lo = m; else hi = m; } return t0 + (t1 - t0) * lo; };
+  const mix3 = (a, b, t, out) => { const o = out || [0, 0, 0]; o[0] = a[0] + (b[0] - a[0]) * t; o[1] = a[1] + (b[1] - a[1]) * t; o[2] = a[2] + (b[2] - a[2]) * t; return o; };
+  const ramp = (stops, t, out) => {
+    if (t <= stops[0][0]) return mix3(stops[0][1], stops[0][1], 0, out);
+    for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) return mix3(stops[i - 1][1], stops[i][1], (t - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0]), out);
+    const l = stops[stops.length - 1][1];
+    return mix3(l, l, 0, out);
+  };
+  // (three.js r128's Color.setHSL: hue wrapped, saturation and lightness clamped to 0..1)
+  const hsl = (h, s, l, out) => {
+    const o = out || [0, 0, 0], H = ((h % 1) + 1) % 1, S = Math.min(1, Math.max(0, s)), Lc = Math.min(1, Math.max(0, l));
+    if (S === 0) { o[0] = o[1] = o[2] = Lc; return o; }
+    const hue = (p, q, t) => { if (t < 0) t += 1; if (t > 1) t -= 1; if (t < 1 / 6) return p + (q - p) * 6 * t; if (t < 1 / 2) return q; if (t < 2 / 3) return p + (q - p) * 6 * (2 / 3 - t); return p; };
+    const p = Lc <= 0.5 ? Lc * (1 + S) : Lc + S - Lc * S, q = 2 * Lc - p;
+    o[0] = hue(q, p, H + 1 / 3); o[1] = hue(q, p, H); o[2] = hue(q, p, H - 1 / 3);
+    return o;
+  };
+  return { GA, rng, hash, hashSin, shuffle, sphere, spherePts, disc, ball, quat, smooth, smoother, ease, rampAt, mix3, ramp, hsl };
+})();
+//#part SLICE
+// ========================================================== BUILD SLICES ==
+// A large set built across frames within the build budget (BUILD, buildTurn), the way the sets wrote it by hand (ovary's
+// organ and section, pet's organs, micro's hier, nmd's heart: a step(ms) of work, idle(dt, ms) for the hidden set's turn,
+// finish() at once for screenshots and tests, early(ms) for a load step, a slice in update while it is on show), once.
+// Opt-in (//#use SLICE); here in e1_head, not in e2_scene, because a set's tables are made where the sets are pasted
+// (e1_head's //@@SETS@@): a set file that slices its data at load (drawlab's BALLS_LAB) runs before e2_scene's parts are
+// declared. Seeking stays exact as long as the work depends on nothing but its inputs (never the story's time): a slice
+// only decides when a piece is ready, and the set draws its stand-in (or nothing) until it is; finish() gives the same
+// buffers as any number of slices (tools/engine/test-draw.mjs checks it). Reads K (its showMs) only with typeof.
+// SLICE.job(pieces, o) -> job; pieces (one or a list, done in order): a function f(ms) -> true once it is done (it is
+//   given the milliseconds left, Infinity for finish), a generator object (next() until done; the piece { gen, done(v) }
+//   hands its value on), or items { n, each(i), every } (each(0) to each(n - 1), the clock read every `every` items, 256
+//   by default); o: { idleMs (a hidden set's slice when buildTurn gives none: 3), showMs (on show: 4, as K.showMs
+//   trims it in a headset), done() (once, when the last piece is) }
+// job: { step(ms) (work until ms have passed; true once all is done), idle(dt, ms) (buildTurn's: ms this frame, 0 only
+//   the answer; true while there is more), show(dt) (a set's update while it is on show and not built: a slice of
+//   K.showMs(dt, showMs)), finish() (all now), early(ms) (a load step's: as step), done(), progress() (0..1: pieces done,
+//   and the items of the one under way), late() { n, worst } (calls that overran their milliseconds by half again: a piece
+//   that does not slice itself, worst in ms; SLICE.warn = true logs the first of a job), hook(set) (the set's idle and
+//   finish are the job's; returns the set) }. o.name names the job in that line. A function piece is given the time left
+//   and must keep to it itself; a generator piece runs one next() at least; an items piece reads the clock every `every`
+//   items: what one call of a piece does is what a slice can overrun by.
+const SLICE = (() => {
+  const now = () => performance.now();
+  function piece(p) {
+    if (typeof p === 'function') return { run: until => p(until === Infinity ? Infinity : Math.max(0, until - now())), part: () => 0 };
+    if (p && typeof p.next === 'function') p = { gen: p };
+    if (p && p.gen) {
+      const g = p.gen;
+      return { run(until) { for (;;) { const r = g.next(); if (r.done) { if (p.done) p.done(r.value); return true; } if (now() > until) return false; } }, part: () => 0 };
+    }
+    if (p && typeof p.each === 'function') {
+      const n = Math.max(0, p.n | 0), every = Math.max(1, (p.every | 0) || 256);
+      let i = 0;
+      return { run(until) { while (i < n) { p.each(i++); if (i % every === 0 && now() > until) return i >= n; } return true; }, part: () => (n ? i / n : 1) };
+    }
+    throw new Error('SLICE: a piece is a function, a generator or { n, each }');
+  }
+  function job(pieces, o) {
+    o = o || {};
+    const P = [].concat(pieces).map(piece);
+    let k = 0, fin = !P.length, told = false;
+    const tell = () => { if (fin && !told) { told = true; if (o.done) o.done(); } return fin; };
+    // (a call that ran past its milliseconds by half again, and a millisecond, is counted: a piece that does not slice
+    // itself shows there; SLICE.warn true says so on the console, once a job)
+    const late = { n: 0, worst: 0, told: false };
+    const over = (t1, ms) => {
+      const d = now() - t1;
+      if (ms === Infinity || d <= 1.5 * ms + 1) return;
+      late.n++; if (d > late.worst) late.worst = d;
+      if (SLICE.warn && !late.told) { late.told = true; console.warn(`SLICE: a step of ${ms.toFixed(1)} ms took ${d.toFixed(1)} ms (piece ${k + 1} of ${P.length}${o.name ? ', ' + o.name : ''})`); }
+    };
+    function step(ms) {
+      if (fin) return tell();
+      ms = ms === Infinity ? Infinity : Math.max(0, ms || 0);
+      const t1 = now(), until = ms === Infinity ? Infinity : t1 + ms;
+      while (k < P.length) { if (!P[k].run(until)) { over(t1, ms); return false; } k++; if (k < P.length && now() > until) { over(t1, ms); return false; } }
+      over(t1, ms);
+      fin = true;
+      return tell();
+    }
+    const J = {
+      step, early: ms => step(ms), finish: () => step(Infinity), done: () => fin,
+      idle(dt, ms) { if (ms === undefined) ms = o.idleMs === undefined ? 3 : o.idleMs; if (ms > 0) step(ms); return !fin; },
+      show(dt) { if (fin) return true; const ms = o.showMs === undefined ? 4 : o.showMs; return step(typeof K !== 'undefined' && K && K.showMs ? K.showMs(dt, ms) : ms); },
+      progress: () => (P.length ? Math.min(1, (k + (k < P.length ? P[k].part() : 0)) / P.length) : 1),
+      late: () => ({ n: late.n, worst: late.worst }),
+      hook(set) { set.idle = (dt, ms) => J.idle(dt, ms); set.finish = () => { J.finish(); }; return set; },
+    };
+    return J;
+  }
+  const SLICE = { job, warn: false };
+  return SLICE;
+})();
 //#part NETK
 // ============================================================== NETWORKS ==
 // Networks (tools/nets/SPEC.md; the owner, 6 December 2026: the studio's Data network first, stories later): wwiznet's

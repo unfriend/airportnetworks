@@ -34,3 +34,14 @@ What the brief asked for, and where it is:
    other package, no `tools/engine/` part (what the story needs beyond the parts is in its own `src/sets/lab.js`); the
    headset rules (frame time, no `getWorld*` on a draw hook's camera, `HOST.makeRenderer` only, `dispose()` clears its
    timers, load steps short, no garbage a frame).
+
+Step 10 (slice P1-6, 7 December 2026: `docs/plan-2026-12-06.md`, step 10; the parts' own spec `tools/engine/SPEC.md`,
+"The drawing parts") changed rule 4 for this package: drawlab is the first story to take the shared drawing parts.
+
+5. **Drawn through the parts** (`src/README.md`, "Drawn through the shared parts (step 10)"): the balls through `BALLD`,
+   the three molecule scenes through `MOLC` (its coarse balls ppicell's own, `PPI_STRUCTS`), the labels' one
+   draw through `LABELD`; the seeded numbers, shuffle and colours through `MATHS`, the load slices through `SLICE`. Its
+   own drawing kept beside them behind the bench switch `drawlab.parts` (`HOST.bench.ab`, 1 the parts by default), and
+   an A/B plan of about 12 minutes, `bench/plans/drawlab-ab.json` (written by `src/plan.mjs`, run by hand only), which
+   also measures the far scene's mixed crowd (`MOLC`'s own levels, budgets and fade, the parts alone) and the labels on
+   small pages. No other story moves onto the parts in this step. `story.json` `needs` 307: the shell whose `engine.js` holds the parts.
