@@ -1195,6 +1195,10 @@ placed and faded, explore mode; `node tools/engine/test-globe.mjs` builds it as 
   //#use globeSet globePrep
   ```
 
+  The land (`GLOBE_LAND`, one of `@globe-look`'s parts) is pasted as any part, but the shell keeps it out of `engine.js`:
+  as your story opens it fetches `globe-land.js` beside `engine.js` because a `//#use` line names it. Nothing to do
+  (`tools/engine/SPEC.md`, "The land, a file of its own").
+
   Options are colours (`ocean`, `ground`, `coast`, `lines`, `rim`, `glow`: `[r, g, b]` from 0 to 1), `r` (its radius),
   `land`, `lakes`, `grid`, `atmosphere` (false: none), `sun`, the headset's zoom (`near`, `far`: heights above the surface,
   in radii), a page's (`zoom`), explore's first view (`explore`), named views (`views`, `[lat, lon, height]`), points

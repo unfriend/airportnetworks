@@ -73,11 +73,11 @@ const HOMETAG = /<script src="home\.js(\?v=[0-9a-f]*)?"><\/script>/;
 if (!HOMETAG.test(index)) fail('index.html does not load home.js as <script src="home.js?v=0"></script>');
 // (the shell's modules loaded on demand, HOST.mods, v226 review: their fingerprints stamped into index.html's MODS_FP, so a
 // page fetches <file>?v=<fp> and refuses a file of another release. Not part of the shell's id: the files themselves are)
-const MODS = { occlusion: 'occlusion.js', ships: 'ships.js', notes: 'notes.js', perfRun: 'perfrun.js', bench: 'bench.js', engine: 'engine.js', takes: 'takes.js' }, MODSTAMP = /const MODS_FP = \{[^}\n]*\};/;
+const MODS = { occlusion: 'occlusion.js', ships: 'ships.js', notes: 'notes.js', perfRun: 'perfrun.js', bench: 'bench.js', engine: 'engine.js', globeLand: 'globe-land.js', takes: 'takes.js' }, MODSTAMP = /const MODS_FP = \{[^}\n]*\};/;
 if (!MODSTAMP.test(index)) fail('index.html has no MODS_FP stamp (const MODS_FP = {};, in HOST.mods)');
 const shellText = [
   index.replace(STAMP, 'shell: {},').replace(MODSTAMP, 'const MODS_FP = {};').replace(LISTTAG, '<script src="stories/list.js"></script>').replace(HOMETAG, '<script src="home.js"></script>').replace(/^<(title>|meta (name="(description|twitter:[^"]*)"|property="og:[^"]*"))[^\n]*$/gm, ''),
-  read('shared.js'), read('home.js'), read('three.min.js'), read('peerjs.min.js'), read('output.js'), read('sfx.js'), read('occlusion.js'), read('ships.js'), read('notes.js'), read('perfrun.js'), read('bench.js'), read('engine.js'), read('takes.js'),
+  read('shared.js'), read('home.js'), read('three.min.js'), read('peerjs.min.js'), read('output.js'), read('sfx.js'), read('occlusion.js'), read('ships.js'), read('notes.js'), read('perfrun.js'), read('bench.js'), read('engine.js'), read('globe-land.js'), read('takes.js'),
   read('ik.js'), read('bodies.js'), read('flight.js'),
 ].join('\n\u0000\n');
 const id = fingerprint(shellText);

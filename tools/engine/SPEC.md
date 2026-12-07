@@ -1410,7 +1410,8 @@ Unsaid, each is the airports story's look (`tools/engine/e2_scene.js:2385`):
 `tools/engine/e2_scene.js` (the look, `@globe-look`, and the camera on a page, `@globe`):
 
 - `GLOBE_LAND` (2376): Natural Earth's land and lakes (`GLOBE_LAND`, `GLOBE_LAKES`, about 133 KB of base64: moved
-  unchanged from `packages/airports/src/sets/model.js`).
+  unchanged from `packages/airports/src/sets/model.js`); the shell keeps it out of `engine.js`, in `globe-land.js` ("The
+  land, a file of its own", below).
 - `globeOptions` (2385), `globeBytes` (2403), `globeRings` (2410): the options; the rings decoded.
 - `globeW` (2429): the land picture's width (4096 where the chip takes 8192 and the screen is big, 2048 in a headset).
 - `globeMask(W, o, cpu)` (2433): the land as a W x W/2 mask, made a step at a time (`step()`: the canvas, the land, the
@@ -1514,8 +1515,73 @@ What each does with them:
 
 The land in `engine.js`: `GLOBE_LAND` and `GLOBE_LAKES` (about 133 KB of base64) are parts, so `engine.js`, which every
 story's load fetches and the service worker caches, grew from 561,515 to 741,659 bytes (gzip 186 KB to 267 KB, about
-+80 KB) for the three stories that draw a globe. Accepted on `dev` (the review, 7 December 2026); later the land could be
-a file of its own loaded only by a story that takes `@globe-look`.
++80 KB) for the three stories that draw a globe. Accepted on `dev` (the review, 7 December 2026); the same day the land
+became a file of its own, fetched only by a story that names it (below).
+
+### The land, a file of its own (`globe-land.js`, 7 December 2026)
+
+The owner's "do all of these now" (7 December 2026), part 4 of the framework. The part `GLOBE_LAND` stays where it is
+(`tools/engine/e2_scene.js`, in `@globe-look`), every build pastes it as before, and every program put together is byte
+for byte what it was (the stories' `main.js` did not change: their `//#use` lines name it as before). Only the shell's
+copy moved: `tools/engine/pack.mjs` writes it into a file of its own beside `engine.js`, and the shell fetches that file
+only for a story whose text names it.
+
+- `pack.mjs`'s `AWAY` (`{ globeLand: { file: 'globe-land.js', parts: { e2_scene: ['GLOBE_LAND'] } } }`): the parts kept
+  out of `engine.js`, by the name of the shell's module that holds them. `engineText()` leaves them out; `awayText(name)`
+  writes the file, `HOST.globeLand = { parts: { e2_scene: { GLOBE_LAND: <text> } } }` and nothing else; `pack.mjs` writes
+  and `--check`s both files (so `all.mjs` and `release.mjs --check` do). `packed()` still gives every part, the land too:
+  what `check.mjs` and `all.mjs` put together from the sources is unchanged. `awayFor(text)`: the modules of `AWAY` whose
+  parts a story's text names on a `//#use` line. The drift check (`pack.mjs`, `--check` too) refuses an `AWAY` part that is
+  missing, one whose name another parts file also has (the shell finds the file by the name alone), and an `index.html`
+  whose `HOST.mods` does not list the same file (`FILES`) and the same names (its line `const AWAY = {...};`, JSON), or
+  whose test of a `//#use` line is not `pack.mjs`'s word for word: `awayFor` and `HOST.mods.away` both test a name with
+  `named(n)` (escaped by `esc(n)`), and `drift()` finds `pack.mjs`'s two lines, `const esc = ...;` and
+  `const named = ...;` (their source, `Function.prototype.toString`), in `index.html` as they are (the review's
+  finding, 7 December 2026: two copies of one regular expression could drift, and the smoke block `engine`, which compares
+  the two choices for every story, is not among the cheap checks).
+- The shell (`index.html`, `HOST.mods`): `globeLand: 'globe-land.js'` is a module as `engine` is (its fingerprint in
+  `MODS_FP`, stamped by `tools/release.mjs`; a file of another release refused; a failed fetch asked again at once by
+  `load(name, true)`). `HOST.mods.away(text)` is `awayFor`'s test (the same two lines, checked by `drift()`; the smoke
+  block `engine` also compares the two choices for every story); `HOST.mods.join()` adds the parts of each such module that has come to `HOST.engine.parts`, called as
+  `engine.js` or the land comes and by the loader (a test's stand-in comes by no load).
+- The loader (`HOST.loadLate`): with the story's text fetched, it asks for `engine.js` and the files the text names at
+  once (`Promise.all`), not one after the other, so a globe story's first opening on a page waits for no extra round
+  trip; a file that did not come is *Could not load the <key> story* and asked for again at the next opening, one
+  refused (another release's) is the refusal of a story too new, as for `engine.js`. Then `join()` and `assemble` as
+  before. Untested on the Quest (the review, 7 December 2026, an accepted risk): how long a globe story's first opening
+  takes there, and a flaky network, which now has two files to fail where it had one (either failing is *Could not
+  load*, and the next opening asks again). With the service worker installed both are in its cache from the install
+  (`SHELL`), and `sw.js`'s `fresh()` answers a shell file from that copy when the network fails or has not answered in
+  4 s, so only a page without its worker yet (a first visit) meets the network alone. To measure on the next headset run.
+- In `sw.js` `SHELL` (so it is there offline: the install takes it with the shell), the relay's `APP_FILES` and
+  `SHELL_FILES`, `release.mjs`'s `MODS` and the shell's id, the overlay's `APP_TOP`, `tools/live.mjs`'s and the smoke's
+  release-step copies. A change to the land is a shell release, as a change to a part is.
+- `tools/engine/story.mjs`'s proof (each build's `--check`) runs `engine.js` and then each file `awayFor` names, joins
+  their parts as the shell does, and puts the story together with that: airports, pass and the exposome are their whole
+  programs byte for byte.
+- Sizes at `dev` 00a9615 (bytes; gzip -9): `engine.js` 750,667 (269,560) before, 616,728 (203,845) after; `globe-land.js`
+  134,426 (63,364). So every story's opening loads about 66 KB less over the wire and parses 134 KB less; a globe story's
+  first opening on a page loads the same, in two files fetched side by side.
+- `HOST.mods.away` runs one regular expression a part name over the text: under 1 ms for zoom's 2.2 MB text in Node, before any
+  fetch; not measured on the Quest.
+- The proof (7 December 2026, against `dev` at 00a9615, in scratch copies; this branch's stamped as release 321 by
+  `release.mjs`, as a page refuses an `engine.js` its `MODS_FP` does not name): every build's `--check`
+  (`all.mjs --check`, 31 builds: each program put together by `late.mjs` and by `engine.js` with the land joined is the
+  whole program byte for byte); `tools/engine/test-globe.mjs` 77 of 77, `packages/airports/src/test-globe.mjs`,
+  `packages/pass/src/test-sets.mjs` and `packages/exposome/src/test-data.mjs` passed; the smoke blocks `engine`,
+  `airports`, `pass`, `exposome`, `stick moving` and `developer mode` ok; `node relay/test.mjs` 1,722 checks passed (every
+  file `SHELL` names served); `tools/update.mjs` from `dev` to the branch all good (airports opened offline from the
+  cache, its land with it). Pictures (960 x 600, the page, no service worker; `same.mjs`'s method at set story times):
+  airports at 20 and 60 s and `same.mjs` at a quarter, half, three quarters and explore: 0 pixels differ; pass at 200 and
+  230 s (the globe): 0; the exposome at 480, 510, 540 and 570 s (Europe, A map): 0 (a first run showed a few hundred
+  pixels in airports and pass that a second run did not: the settle's timing; pass at 150 s is its live fish). The set
+  harness (`shot.mjs`, `--no-info`) on pass's and the exposome's `globe` sets: 0 pixels differ (it pastes the land from
+  the sources, as before; airports' globe set is not drawn alone, "The set harness"). `pack.mjs --check` with a wrong
+  `AWAY` line in `index.html` fails and names it, as does (the fix round) a changed or missing `const esc` or `const named`
+  line there, fed to `drift()` in memory. Smoke ran only on that stamped scratch copy, since an unreleased tree's page
+  refuses the new `engine.js` (its `MODS_FP` names the last release's): after the release (`VERSION` and
+  `release.mjs`), run the smoke blocks `engine`, `airports`, `pass` and `exposome` once on the released tree, and
+  `tools/update.mjs` from the release before.
 
 What `PART_FLOOR` checks: the new parts above (320). The parts changed in place keep their names and their new ways are
 not told apart from the old (`label` and `sfxPos` given a set's point, the timeline's `globe` kind in `TL_KINDS` ...

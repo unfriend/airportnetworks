@@ -3189,9 +3189,12 @@ HOST.loadLate = async function (key, pk, url, fresh) {
   if (fresh && this.factories[key] && fp === this.fp[key] && this.packages.ran(key) === pk.fp) return false;
   const newer = () => new Error(`The ${pk.title} story needs a newer version of the app`);
   if (fp !== this.fp[key] && this.live && this.live.behind && this.live.behind()) throw newer();
-  const E = await this.mods.load('engine', true);
-  if (!E && this.mods.failed('engine')) throw new Error('Could not load the ' + key + ' story');
-  if (!E || typeof E.assemble !== 'function' || !(E.api >= pk.engine)) throw newer();
+  // (7 December 2026) the files of parts engine.js keeps apart that this text names (the globe's land), fetched beside it
+  const need = this.mods.away(txt);
+  const [E, ...L] = await Promise.all([this.mods.load('engine', true)].concat(need.map(m => this.mods.load(m, true))));
+  if ((!E && this.mods.failed('engine')) || need.some((m, i) => !L[i] && this.mods.failed(m))) throw new Error('Could not load the ' + key + ' story');
+  if (!E || typeof E.assemble !== 'function' || !(E.api >= pk.engine) || L.some(l => !l)) throw newer();
+  this.mods.join();
   let prog;
   try { prog = E.assemble(txt, E.parts, E.kit); } catch (e) { throw new Error(`The ${key} story's file did not run (${e.message})`); }
   const src = URL.createObjectURL(new Blob([prog, '\n//# sourceURL=' + new URL(url, location.href).href], { type: 'text/javascript' }));
@@ -3338,7 +3341,28 @@ HOST.flightLoad = function () {
 // room's presences do not fetch it at every message)
 HOST.quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
 HOST.mods = (function () {
-  const FILES = { occlusion: 'occlusion.js', ships: 'ships.js', notes: 'notes.js', perfRun: 'perfrun.js', bench: 'bench.js', engine: 'engine.js', takes: 'takes.js' }, M = {}, AGAIN = 30000;   // (perfRun: the performance run, v228, from developer mode or #perfrun; bench: the headset bench, v232, developer mode's #bench=on; engine: the engine in the shell, v276: HOST.load puts a story whose index entry says engine together with it)
+  const FILES = { occlusion: 'occlusion.js', ships: 'ships.js', notes: 'notes.js', perfRun: 'perfrun.js', bench: 'bench.js', engine: 'engine.js', globeLand: 'globe-land.js', takes: 'takes.js' }, M = {}, AGAIN = 30000;   // (perfRun: the performance run, v228, from developer mode or #perfrun; bench: the headset bench, v232, developer mode's #bench=on; engine: the engine in the shell, v276: HOST.load puts a story whose index entry says engine together with it; globeLand: the globe's land, parts kept out of engine.js, AWAY below)
+  // (7 December 2026) Parts engine.js keeps in files of their own, by the module that holds them (tools/engine/pack.mjs's
+  // AWAY, which checks this line): the globe's land, 133 KB that only the globe stories draw. HOST.loadLate fetches such a
+  // file beside engine.js, not after it, only for a story whose //#use lines name one of its parts; its parts then join
+  // engine.js's (join), so HOST.engine.assemble puts that story together as its build's whole program
+  const AWAY = {"globeLand":["GLOBE_LAND"]};
+  // (a part's name escaped, and the test of a //#use line naming it: these two lines are pack.mjs's word for word, which
+  // it checks)
+  const esc = n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const named = n => new RegExp('^//#use\\b[^\\n]*[ \\t]' + esc(n) + '(?=[ \\t]|$)', 'm');
+  // the modules of AWAY whose parts a story's text names on a //#use line
+  const away = txt => Object.keys(AWAY).filter(m => AWAY[m].some(n => named(n).test(txt)));
+  // the parts of each module of AWAY that has come, added to engine.js's (HOST.engine.parts): as engine.js or such a file
+  // comes, and from HOST.loadLate (a test's stand-in comes by no load)
+  function join() {
+    const E = HOST.engine;
+    if (!E || !E.parts) return;
+    for (const m of Object.keys(AWAY)) {
+      const L = HOST[m];
+      if (L && L.parts) for (const a of Object.keys(L.parts)) Object.assign(E.parts[a] || (E.parts[a] = {}), L.parts[a]);
+    }
+  }
   const MODS_FP = {"occlusion":"8a10c3111d464f7f","ships":"19f2415c1d21bb67","notes":"62443c3782897a54","perfRun":"e618e84b1db225cc","bench":"151c899f0439e52a","engine":"0602101dac3491d4","takes":"7f58950df1c3af11"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   function linked(name) {
     const m = HOST[name];
@@ -3346,6 +3370,7 @@ HOST.mods = (function () {
       if (name === 'ships' && m && m.link && HOST.shellLink) m.link(HOST.shellLink);
       if (name === 'notes' && m && m.link && HOST.notesLink) m.link(HOST.notesLink);
       if (name === 'takes' && m && m.link && HOST.shellLink) m.link(HOST.shellLink);
+      if (name === 'engine' || AWAY[name]) join();
     } catch (e) { console.warn(FILES[name] + ' was not linked in:', e); }
     return m || null;
   }
@@ -3375,7 +3400,7 @@ HOST.mods = (function () {
     })());
   }
   return {
-    load,
+    load, away, join,
     // did the last try fetch nothing (offline, a 404), as against a file refused as another release's?
     failed: name => !!(M[name] && M[name].failed && !M[name].refused && !M[name].done),
     // a headset session begins (HOST.session's setter) or is asked for (HOST.xr.request): what it uses

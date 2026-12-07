@@ -40,7 +40,7 @@ import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { expand, parts } from './parts.mjs';
 import { assemble, kitText } from './late.mjs';
-import { packed } from './pack.mjs';
+import { packed, AWAY, awayFor } from './pack.mjs';
 import { engineFile, twice, resolve, topLevel, DEFAULTABLE, DEFAULTS } from './groups.mjs';
 import { read as readTimeline, pasteText, storyFaults } from './timeline.mjs';
 import { norm } from './hooks.mjs';
@@ -278,8 +278,18 @@ export function proof(name, sj, own, full, open = []) {
   const ef = path.join(root, 'engine.js');
   if (!fs.existsSync(ef)) bad.push('no engine.js: run node tools/engine/pack.mjs');
   else {
+    // (as the shell does: engine.js, then each file of parts it keeps apart that the text names, the globe's land, its
+    // parts joined to engine.js's: pack.mjs's AWAY, index.html's HOST.mods)
     const ctx = { HOST: {} };
-    try { vm.runInNewContext(fs.readFileSync(ef, 'utf8'), ctx, { filename: 'engine.js' }); const E = ctx.HOST.engine; a2 = E.assemble(own, E.parts, E.kit); }
+    try {
+      vm.runInNewContext(fs.readFileSync(ef, 'utf8'), ctx, { filename: 'engine.js' });
+      const E = ctx.HOST.engine;
+      for (const m of awayFor(own)) {
+        vm.runInNewContext(fs.readFileSync(path.join(root, AWAY[m].file), 'utf8'), ctx, { filename: AWAY[m].file });
+        for (const [a, P] of Object.entries(ctx.HOST[m].parts)) Object.assign(E.parts[a] || (E.parts[a] = {}), P);
+      }
+      a2 = E.assemble(own, E.parts, E.kit);
+    }
     catch (e) { bad.push(`engine.js could not put ${name} together: ${e.message}`); }
     if (a2 !== null && a2 !== full) bad.push(`engine.js puts ${name} together differently from the build (run node tools/engine/pack.mjs)`);
   }

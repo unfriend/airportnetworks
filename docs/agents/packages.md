@@ -97,6 +97,13 @@ keeps").
   `HOST.load` takes `HOST.loadLate` for it: the text fetched at the usual address (fresh: past every cache), `engine.js`
   loaded through `HOST.mods`, the program put together by `HOST.engine.assemble` and run as a script element from a Blob
   URL (`loadSrc`'s path, its `sourceURL` the story's address); `HOST.fp` the own text's fingerprint.
+  A few parts are not in `engine.js` but in files of their own beside it (7 December 2026, `tools/engine/pack.mjs`'s
+  `AWAY`, the shell's line of the same name in `HOST.mods`): so far the globe's land, `GLOBE_LAND`, in `globe-land.js`.
+  A text whose `//#use` lines name such a part (airports, pass and the exposome) has that file fetched beside
+  `engine.js`, at the same time, and its parts joined to the engine's before the program is put together; nothing to
+  write in `story.json` for it. Such a file that did not come is *Could not load the <key> story* and asked for again at
+  the next opening; one of another release is refused as a story too new, as `engine.js` is (`docs/agents/shell.md`,
+  "Stories put together when they open"; `tools/engine/SPEC.md`, "The land, a file of its own").
   No engine, or one whose `api` is below `n`, is the refusal below; an `engine` that is no whole number of 1 or more is
   refused as a story too new. Give such a package `needs`: the shell release whose `engine.js` its text was built
   against (282 for every story in the form today: `engine.js` last changed in v282; never below 276). `check.mjs` reads the program put together and
