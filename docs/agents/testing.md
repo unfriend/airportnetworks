@@ -2,19 +2,19 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 25: When the suites run (1.7 KB)
-- 42: Which suite after which change (3.9 KB)
-- 75: Listing the tests and the docs' tools (3.0 KB)
-- 111: The smoke test (`tools/smoke.mjs`) (54.2 KB)
-  - 158: Smoke blocks (32.5 KB)
-  - 239: `--only <words>` and `--block <id>` (1.7 KB)
-  - 258: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 268: The headset bench: testing on the real Quest from the cloud (v232) (14.6 KB)
-- 411: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (11.4 KB)
-- 488: Other tools (23.9 KB)
-- 538: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 547: Known red results on this machine (9.1 KB)
-- 584: Traps for a test writer (7.0 KB)
-- 654: Useful URL hashes and the console (4.8 KB)
+- 42: Which suite after which change (4.4 KB)
+- 76: Listing the tests and the docs' tools (3.0 KB)
+- 112: The smoke test (`tools/smoke.mjs`) (54.2 KB)
+  - 159: Smoke blocks (32.5 KB)
+  - 240: `--only <words>` and `--block <id>` (1.7 KB)
+  - 259: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 269: The headset bench: testing on the real Quest from the cloud (v232) (14.6 KB)
+- 412: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (11.4 KB)
+- 489: Other tools (23.9 KB)
+- 539: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 548: Known red results on this machine (9.1 KB)
+- 585: Traps for a test writer (7.0 KB)
+- 655: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -53,6 +53,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | `HOST.live`, `HOST.swap`, `HOST.load`, `tools/release.mjs`, the relay's `--watch` | `node tools/live.mjs` |
 | `tools/engine/late.mjs`, `pack.mjs`, `story.mjs`, `HOST.loadLate` (a story put together when it opens, v276) | the smoke block `engine`, each story's `node packages/<key>/src/build.mjs --check` (`tools/engine/all.mjs --check` runs them all), `node tools/engine/xrsame.mjs <old> . --keys airports` |
 | `tools/engine/groups.mjs` (a group, `-name`, the duplicate-name check), `tools/engine/defaults/` (slice P1-3) | `node tools/engine/test-groups.mjs`, then `node tools/engine/all.mjs --check` (every `main.js` that names a group or takes a default) |
+| a story moved onto shared parts (a block or a helper taken by `//#use`, slice P1-5) | `node tools/engine/progdiff.mjs <base dir> <key ...>` at 0 lines, each moved story's `build.mjs --sets <file>` the same as the base's, its `needs` at least the part's release (`PART_FLOOR` in `story.mjs`, refused by the build's `--check`), then `node tools/engine/all.mjs --check` and the smoke block `engine` in a copy with the release stamped (`tools/engine/SPEC.md`, "Blocks and helpers as parts") |
 | `sw.js` or how files load | `git worktree add /tmp/old <commit> && node tools/update.mjs /tmp/old .` |
 | `shared.js`, the relay, a story's hooks or `state()` | `node relay/test.mjs` and `node tools/collab.mjs` (about 50 min, 27 rounds; one round with its flag) |
 | `output.js` | `node tools/output/test-page.mjs` |
@@ -531,7 +532,7 @@ logs `showTab`. `xrsame` (S6) also runs the placing block `place`: the story's o
 | `node tools/engine/textsame.mjs [--from <harvest dir>]`, `node tools/engine/fontsame.mjs [dir]` (slice T1, 5 December 2026) | a change of the shared text parts (`vfont`, `wrapLines`, `textBlock`, `fitText`, `fitTitle`, `vButton` in `tools/engine/e6_panels.js`), of `labelPaint`'s text or of the fonts' late clear (`xrEnterScene`, the home's font check) | `textsame`: the helpers as they were at networks-v288, frozen inside the tool, against the checkout's, in headless Chromium with B612: the calls panelsame harvested (`node tools/engine/panelsame.mjs <base> <base> --harvest <dir>`), every string of the stories' sources at the panels' fonts and widths and where each answer turns (each line's true width, 0.01 px either side), edge cases (soft hyphens, combining marks, other scripts, NaN and undefined widths, numbers as text) and fitText at every cut form of each edge text; 0 differences, the cases counted (`--strings 1`: a quick run of about 8,000). `fontsame`: random font operations (setFont, direct sets, save, restore, reset, width and height sets, refused strings) on a story's main panel and two tagged canvases against plain ones, the memo's caps (TXW.n at most 20,000, TXW.wn at most 3,000), and fonts held back until after a first paint in a story (with and without `xrEnterScene`), the home and the studio, each against a page that had the fonts; about 45 s, 0 bad. Each fault of the review (restore, reset, a width or height set not forgetting; a late clear or the caps removed) fails one of its checks. `panelsame --count` (with `--harvest <dir>` and `--ab k=v`) prints `measureText` calls and real font sets per fresh paint and warm repaint, reporting only. |
 | `panelsame`'s pass moments `cell:prot:0` to `7` and `cell:move:0` to `6`, each also in German (slice T2, 6 December 2026) | a change of the pass story's cell pane | the cell tab with each quick protein picked (its partners named by place) and with each move played: the story's own measuring lines there, which no moment reached before (a fault on them passed every kept proof) |
 | `node tools/engine/pack.mjs --check`, `node packages/<key>/src/build.mjs --check` | every push to `dev` (both in `tools/engine/all.mjs --check`; pack's also in `tools/release.mjs --check`) | v276: `engine.js` is what the parts and the kit pack into; a story in the form (`story.json` `engine`: every built story, lbi since slice S1) has a current `main.js`, the program put together from it (by `late.mjs` on the sources' parts and by `engine.js` as it is) is byte for byte the program the build pastes the old way (`--full <file>` writes it), and its `needs` is 276 or more (`tools/engine/story.mjs`, which every story's build ends with); `pack.mjs` (both ways) also fails when `late.mjs`'s split of a parts file differs from `parts.mjs`'s or a build that reads `kit.js` pastes it otherwise than `kitText` |
-| `node tools/engine/test-groups.mjs [--keep]` | `tools/engine/groups.mjs`, a group, `tools/engine/defaults/`, the duplicate-name check in `story.mjs` (slice P1-3) | no browser, about 3 s, 87 checks at P1-3: the groups well formed, each group's lines pinned (`PINNED`: a group changed on purpose gets its new hash written there), `-name`, every refusal with its file and line, a line ending in `\r`, defaults taken and kept, the files equal to a default (may go), each kind of duplicate refused with both places named, and every real story's build clean (`build.mjs --full -`, nothing written); its made-up stories go into the system's temporary folder and are removed when it ends (`--keep` leaves them). What it cannot see: a `main.js` out of step, which `tools/engine/all.mjs --check` proves |
+| `node tools/engine/test-groups.mjs [--keep]` | `tools/engine/groups.mjs`, a group, `tools/engine/defaults/`, the duplicate-name check in `story.mjs` (slice P1-3) | no browser, about 3 s, 87 checks at P1-3, 91 at P1-5 (`@chapters` and `@init` pinned): the groups well formed, each group's lines pinned (`PINNED`: a group changed on purpose gets its new hash written there), `-name`, every refusal with its file and line, a line ending in `\r`, defaults taken and kept, the files equal to a default (may go), each kind of duplicate refused with both places named, and every real story's build clean (`build.mjs --full -`, nothing written); its made-up stories go into the system's temporary folder and are removed when it ends (`--keep` leaves them). What it cannot see: a `main.js` out of step, which `tools/engine/all.mjs --check` proves |
 | `node tools/packages/scan.mjs --check` | every push to `dev` | `packages/index.json` is current and no folder in `packages/` is left out |
 | `node tools/packages/check.mjs packages/<key> [--build] [--load] [--phone]` | a package or the template | the package rules of `tools/packages/SPEC.md`, one line a finding (`FAIL` or `warn`); `--load` runs the package's code in a page (read it first), `--build` its build script. The example `packages/hello` passes with `--load --phone`; a hidden package the shell refuses to start (landing, v270) is a note under `--load`, not a failure (v283); every hidden package failed `--load` until v301 (the check's page then had no card, and `HOST.openPicker`'s focus in `index.html` threw *Cannot read properties of null (reading 'focus')*; v301 skips the focus when there is no card) |
 

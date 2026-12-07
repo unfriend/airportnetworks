@@ -1,9 +1,10 @@
-# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, and the set harness
+# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, and the set harness
 
-Three specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
+Four specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
 plan; from here to "The shell's side"), the story build's part groups (`//#use @xr`, `-name`), default engine files and
-duplicate-name check (slice P1-3; "Groups, defaults and the duplicate-name check"), and the set harness that draws one
-set of any built story by itself (slice P1-4; the last section, "The set harness").
+duplicate-name check (slice P1-3; "Groups, defaults and the duplicate-name check"), the blocks and helpers the stories
+shared as parts (slice P1-5; "Blocks and helpers as parts"), and the set harness that draws one set of any built story by
+itself (slice P1-4; the last section, "The set harness").
 
 The owner, 18 and 19 November 2026: the stories stay as they are in git; "a copy button to copy them to the relay and
 then edit in case this is wanted"; what is edited is "rearranging and timing etc, no logic"; captions may be edited, the
@@ -211,6 +212,8 @@ and every older shell that opens the stories never see a group, and `node tools/
 | `@xr-on` | `e5_xr` | 114 | `@xr` with `xrOn` straight after `xrZoom` (what a story hears of the headset) | none: airports, proteins and spatial hold this list, but with their own code between its lines and wrapped otherwise |
 | `@panel` | `e6_panels` | 21 | a panel's drawing, painting and fades, the main panel's signature (`sigMain`) | every story; airports, proteins and spatial `-sigMain` |
 | `@audio` | `e7_app` | 26 | the narration's sync, the slideshow, the sound effects | every story but dive (its own lines between them); airports, proteins and spatial `-sfxPos`, zoom `-slideDOM` (their own) |
+| `@chapters` | `e3_story` | 2 | the story panel's sections and `ST.items`, a block inside `buildStory` (P1-5) | 19 stories ("Blocks and helpers as parts") |
+| `@init` | `e7_app` | 3 | the start of `initEnd`, a block (P1-5) | 18 stories ("Blocks and helpers as parts") |
 
 - How the others differ (the `e5_xr` lists, against `@xr`): cellstress, crowds and hello have a blank line before
   `@xr-home`'s comment (so `@xr-core`, the blank line, the comment and `@xr-home`); airports, proteins and spatial add
@@ -253,6 +256,75 @@ and every older shell that opens the stories never see a group, and `node tools/
   every refusal, a line ending in `\r`, a default taken, a story's own file kept, each file that may go, the check on
   each kind of duplicate, and every real story's build clean with its real sets and the kit (`--full -`, which writes no
   file). Run it after changing `groups.mjs`, a group or `tools/engine/defaults/`, then `node tools/engine/all.mjs --check`.
+
+## Blocks and helpers as parts (slice P1-5, 7 December 2026)
+
+The owner's word (6 December 2026, `docs/details-to-agree-2026-12-06.md`, section 1, "Decided"): an old story moves onto
+shared code only where a check proves the same program; the proof is `node tools/engine/progdiff.mjs <base dir> <key>` at
+0 lines. Step 11 found the blocks the stories repeat (`docs/seven-questions-2026-12-06.md`, section 1, "What we can take
+from the stories into one version") and made each a part.
+
+### A block part
+
+- A part may be a run of statements, not a declaration: the very lines the stories hold, cut from the same place in each,
+  their indentation kept, with a comment of the part's own on top that says where it goes. A story takes it with a
+  `//#use` line at column 0 where its copy stood, inside a function (`buildStory`, `initEnd`) or at the end of the story;
+  `expand()` and `assemble()` replace any `//#use` line at column 0 wherever it stands, so the program the shell puts
+  together is the story's own, comments aside (progdiff 0), and `main.js` keeps the plain line.
+- A block opens and closes its own braces (the duplicate-name check counts depth through the story's text without it). A
+  name a block declares (`story`, `hp`, `cam`) counts as declared by the part: the duplicate-name check refuses a story
+  that declares it again at top level, and the set program would take the part for a set that named it (none does: every
+  moved story's `--sets` program is unchanged).
+- The way out, as for every part: a story whose lines differ writes its own in place of the `//#use` line; in a group,
+  `-name` drops one block (`//#use @init -initKeys`, then the story's own keydown; `//#use @chapters -chapterItems`).
+- `needs`: `PART_FLOOR` in `tools/engine/story.mjs` names each new part with the release whose `engine.js` first has it
+  (308: step 10's release takes 307; the main conversation changes the one number if the release differs). A story whose
+  `main.js` names one and whose `needs` is lower fails its build's `--check`: an older shell's `assemble()` finds no such
+  part and the story does not open.
+
+### The parts
+
+| Area | Part | Where it goes | Taken by (7 December 2026) | Kept their own copy, and why |
+| --- | --- | --- | --- | --- |
+| `e3_story` | `chapterSections` | in `buildStory`, after the story's `html`: `const story = $('#story')`, a section a chapter | `@chapters` (cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom), cdk5, robots | pass (its language switch before the sections, `story.lang`) |
+| `e3_story` | `chapterItems` | straight after: each chapter's `data-at` elements into `ST.items` | `@chapters`, pass, robots (its `liveEls` line between the two) | cdk5 (`K_T *` each time) |
+| `e3_story` | `cam` | in `buildStory`, after `const wp = []`: `cam(t, set, view, spin, ease, nudge)` | cellstress, crowds, exposome, hello, micro, ovary, pass, pet, ppicell, qubits, zoom | mutation, soil, topo (`lowOf` in each waypoint), cdk5 (`t * K_T`, `lowOf`), endo, flock, nmd (`[t, ...v, ease, k]`); dive, lbi, robots, tutorial have none |
+| `e7_app` | `initStart` | the start of `initEnd`: the labels' lists, the theme, the mode button, the story's Explore button | `@init` (cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom), endo, lbi, nmd, pass | none |
+| `e7_app` | `initKeys` | the space bar plays and pauses | `@init`, pass (its language switch's listener before it) | endo, lbi, nmd (a `/` key to the search) |
+| `e7_app` | `initPlay` | playing or paused, the start screen, `storypause`, `storyrestart`, `hp` and `&t` | `@init`, endo, lbi, nmd, pass | none |
+| `e7_app` | `initGo` | the end of `initEnd`: the frame loop, a session taken over, the loading card gone | all 22 | none |
+| `e7_app` | `storyReturn` | the object the story returns (at the end, after `//#use ARR`) | cdk5, cellstress, endo, hello, lbi, micro, mutation, nmd, ovary, pet, qubits, soil, topo | crowds (its page handles), dive and zoom (the read-out on the shell's panel), exposome (`XB.blurT`), ppicell (`netStop()`), flock, robots, tutorial (an `effect` in the room; the tutorial's recenter and guide), pass (an effect, the panel's language) |
+| `e1_head` | `smin`, `smax`, `perp` | a set's helpers, before `//@@SETS@@` (`//#use smin smax`) | no story yet: for new sets | the copies stay: lbi's body, micro's organs, nmd's motor, the ovary's organ, pet's liver, organs and scan (smin; smax in five of them), cellstress, the exposome (two) and ppicell's cell (perp) |
+
+Not taken by any: airports, proteins and spatial (their own engine, `AM` and `CM`: step 18 moves airports; their chapter
+items differ too, no `Infinity` for the last chapter and a `data-grow` list) and drawlab (step 10's branch; its copies are
+the same code). Groups: `@chapters` (`e3_story`: `chapterSections chapterItems`) and `@init` (`e7_app`: `initStart
+initKeys initPlay`), pinned in `test-groups.mjs`.
+
+### The proof (7 December 2026)
+
+- `node tools/engine/progdiff.mjs <dev bdc5572> cdk5 cellstress crowds dive endo exposome flock hello lbi micro mutation nmd
+  ovary pass pet ppicell qubits robots soil topo tutorial zoom`: 0 lines for every one; the template built as a package
+  against the same base: 0. Each moved story's set program (`build.mjs --sets`) is byte for byte the base's.
+- `node tools/engine/all.mjs --check` (airports, proteins, spatial, drawlab, `home.js` and the studio byte for byte),
+  `test-groups.mjs`, `hooks.mjs --check`, `pack.mjs --check`; in a copy with a release stamped: `check.mjs --load` on the
+  template, pass and lbi, and the smoke blocks `engine` (every story put together by the page's `engine.js` is its build's
+  whole program, hello and the template among them), `micro`, `pass` and `robots`.
+- The helpers were moved and taken back: hoisting `smin` and `smax` out of the sets makes progdiff 2 to 10 lines a story
+  (the same function, declared once at the top), and each of those stories' own `harness.html` loads its set files with
+  the kit alone, where a part is not, so a set that read the shared `smin` would stop there. `perp`'s copies use the
+  set's own `v3`; the part reads `K.v3`.
+
+### Found repeated, not moved
+
+The survey (normalised code, four lines or more alike in five stories or more, airports, proteins, spatial and drawlab
+aside) found more, each a fragment of an object or a function with a story's lines between, so none is a block yet:
+`const APP = { mode, t, playing, seek, togglePlay, enterExplore() {` (22 stories) and its explore start and `enterStory`
+(19 to 20); the `collab: { ... }` lines of the returned object (18) and `dispose`'s scene traversal (15); the explore tabs'
+listeners and `buildExplore`'s tabs (14 to 15); `exploreTargets`' head and end (6 to 10); the narration's
+`narrationFile`, `hasNarration` and `audioInit` (7: cellstress, crowds, dive, exposome, hello, ppicell, zoom); `const KEY`
+and `pkgUrl`, `pkgMeta` in `e1_head` (7); `XR_HERE`, `XR_TITLE` in `e6_panels` (7); the older stories' `frame` (6: cdk5,
+flock, lbi, pass, robots, tutorial). `rampAt` is step 10's (`MATHS`).
 
 ## The set harness (slice P1-4, 6 December 2026)
 

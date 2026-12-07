@@ -52,9 +52,10 @@ How it runs. The shell (`index.html`) owns the page, the one WebGL renderer, sou
 `main.js`, which calls `HOST.register('<key>', function (HOST) { ... })`. The function builds the story in short steps
 (`LOAD`: the scene, each set, the story, explore mode, the headset panels), then plays the story part, then opens
 explore mode. It returns an object the shell talks to: `{ inputs, caption, recenter, panels, xrPose, collab, arrange,
-peek, dispose }`. The template's `engine/e7_app.js` writes that object for you.
+peek, dispose }`. You do not write that object: the template's `engine/e7_app.js` takes it whole, the part `storyReturn`
+(section 4, "What the parts write for you").
 
-Parts. Most of a story is shared code: the engine's 387 parts in `tools/engine/e1_head.js` to `e7_app.js`, and the kit
+Parts. Most of a story is shared code: the engine's 401 parts in `tools/engine/e1_head.js` to `e7_app.js`, and the kit
 `tools/engine/kit.js` (maths and three.js helpers, the `K` your sets get). A line such as
 
 ```js
@@ -71,9 +72,10 @@ Every built story is in this form. Use it.
 
 `needs`. The oldest shell release your story works with. An older app shows its card as needing a newer app. Give it the
 release in `sw.js`'s `VERSION` when you build (`networks-v299`: `"needs": 299`). The build refuses anything below 276
-(`FIRST_SHELL` in `tools/engine/story.mjs`), and below 289 if your code calls `textW(` (`NEEDS_FLOOR`). Nothing else
-is checked: hello's 282 works, but a story that takes a part newer than its `needs` would break on an older app, and the
-build would not say so.
+(`FIRST_SHELL` in `tools/engine/story.mjs`), below 289 if your code calls `textW(` (`NEEDS_FLOOR`), and below 308 if
+your `main.js` names one of step 11's parts (`PART_FLOOR`: `@chapters`, `cam`, `@init`, `initGo`, `storyReturn`,
+`smin`, `smax`, `perp`; the template takes them, so a story made from it needs 308). Other parts are not checked: a
+story that takes a part newer than its `needs` would break on an older app.
 
 A first `story.json`:
 
@@ -142,7 +144,8 @@ byte, and the build says so.
 
 **Groups and defaults** (step 6). Most engine code is shared parts named on `//#use` lines, and a group names many at
 once: `//#use @xr` in `engine/e5_xr.js` is the whole headset (113 parts), `//#use @panel` at the top of
-`engine/e6_panels.js` and `//#use @audio` in `engine/e7_app.js` the panel's and the sound's shared parts; `node
+`engine/e6_panels.js` and `//#use @audio` in `engine/e7_app.js` the panel's and the sound's shared parts, `//#use @init`
+there and `//#use @chapters` in `engine/e3_story.js` the blocks of section 4 ("What the parts write for you"); `node
 tools/engine/groups.mjs @xr` prints a group's names (`tools/engine/SPEC.md`, "Groups, defaults and the duplicate-name
 check"). The build writes the group out as plain `//#use` lines, so `main.js` is the same as if you had listed them. If
 you leave out `engine/e5_xr.js`, the build takes `tools/engine/defaults/e5_xr.js` (`//#use @xr`); `e1_head.js`,
@@ -262,6 +265,8 @@ be computed.
 - Classes: `.lede` (the line under the title), `.amber` (the chapter's point), `.credits` (citations: small, never
   read out).
 - The last chapter's button `<button id="btnGoExplore">` opens explore mode.
+- You write `html`, one chapter's text a key; the line `//#use @chapters` after it writes the sections onto the panel
+  and times each `data-at` line (the parts `chapterSections` and `chapterItems`).
 
 **The timeline.** Still in `buildStory`, the story keys its params and camera:
 
@@ -269,7 +274,8 @@ be computed.
 - `start({ param: value })` keys values at time 0, so a set's resting defaults never leak into the story;
 - `ramp(param, t0, t1, v0, v1)` eases a param; `key(param, t, v)` sets one at a moment;
 - `cam(t, set, view, spin, ease, nudge)` adds a camera waypoint (a set's named view, turned by `spin` degrees; `'spin'`
-  eases it as a slow turn), and `buildCamera(wp)` at the end makes the path;
+  eases it as a slow turn), and `buildCamera(wp)` at the end makes the path (`cam` is a part: the line `//#use cam`
+  after `const wp = []`);
 - `label(set, anchor, html, tIn, tOut, cls)` adds a story label the sets do not have.
 
 Next to it you state: `DEF_MORE`, `LIN` and `LOG` (the engine's own params, and those keyed at an even pace or on a log
@@ -304,6 +310,17 @@ How the voice's script is written (`tools/voice/README.md`, "The script"): one s
 one's question. The panel keeps the key points and the exact numbers. `packages/ppicell` is the example to read.
 
 Set `len` in `story.json` (`"Story 1:34"`) to the story's length once it is paced.
+
+**What the parts write for you** (step 11, 7 December 2026). Some lines every story wrote alike are now parts, each
+taken in place by a `//#use` line at column 0, inside a function where the block stood (`tools/engine/SPEC.md`, "Blocks
+and helpers as parts"). You no longer write: the panel's sections and their timing (`//#use @chapters` in
+`buildStory`, after `html`), `cam` (`//#use cam`, after `const wp = []`), the start of `initEnd` (`//#use @init`) and its
+end (`//#use initGo`), and the object the story returns (`//#use storyReturn`, last). Where your story needs its own,
+write your lines in place of the `//#use` line, or drop one block of a group: `//#use @init -initKeys` and then your own
+`keydown` listener (lbi's '/' key to the search), `//#use @chapters -chapterItems`. A story with effects in a room or
+more to dispose writes the whole returned object itself (the flock, the robots, crowds). A set's small helpers `smin`,
+`smax` and `perp` are parts of `e1_head` too: add them to its `//#use` line (`... d_smooth_clamp smin smax`); the shared
+set harness (section 10) has them, a story's own old `harness.html` does not.
 
 ## 5. Explore mode
 
@@ -352,7 +369,10 @@ entering explore mode. A field of your own (hello's `a` and `b`; a count, an age
 6. `collabState()` and `collabApply()` (section 6).
 7. `APP.enterExplore()` (`e7_app.js`): the value nearest to what the story showed. `S` there holds the story's params
    at that moment (`X.n = Math.round(clamp(S.ring_n, N0, N1))`).
-8. If a link or a picture should open there: `initEnd()` reads it from the address (micro: `&age=70`).
+8. If a link or a picture should open there: `initEnd()` reads it from the address (micro: `&age=70`). Its start is
+   shared (`//#use @init`: the theme, the buttons, the space bar, playing or paused, and `hp`, the address, with `&t`
+   read) and so is its end (`//#use initGo`: the frame loop); you write only the lines between, from
+   `if (hp.has('explore'))`.
 
 **A number control: a slider.** micro's age slider is the one to copy (`packages/micro/src/engine/e4_explore.js`:
 `setAge`, `syncAge` and the `input` listener in `buildExplore`; its `e6_panels.js`: `drawAge`). For a count `X.n`
@@ -536,7 +556,8 @@ Replace as little as you can. A replaced part no longer gets the shared fixes. S
 part of `e5_xr` or `e6_panels` except to fill a hook.
 
 To write one part of a group yourself, drop it on the group's line and declare it in that file: `//#use @xr -xrTip`,
-then `function xrTip(...) { ... }`. Name each group once on a line.
+then `function xrTip(...) { ... }`. Name each group once on a line. A block part (section 4) is replaced the same way,
+with no declaration: your own lines where its `//#use` line stood, or `-name` on its group's line and your lines after it.
 
 ## 10. Testing
 
@@ -693,7 +714,7 @@ From `docs/plan-2026-12-06.md`. Until a step is done, use the way this guide des
 | 4 | `drawlab`, a hidden test story: what each kind of drawing costs on the Quest; its numbers fill `DRAWING.md` |
 | 6 | done: groups at build time (`//#use @xr`, `-name`), a shared default for `e5_xr.js`, the duplicate-name check (sections 2 and 9) |
 | 10 | drawing parts: balls, molecule crowds at three distances, label batches, build slices, the kit's maths |
-| 11 | shared code as parts (the end block, the chapter list) |
+| 11 | done (v308): shared code as parts: the chapter list, `cam`, the start and end of `initEnd`, the returned object, `smin`, `smax`, `perp` (section 4) |
 | 12 | done: one set harness for every story (`node tools/engine/shot.mjs <key> <set>`, section 10) |
 | 13 | panes and state described once (`PANES`, `XDEF`) |
 | 15 | search parts, and one way to take other stories' sets (`uses`) |
