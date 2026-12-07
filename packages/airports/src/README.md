@@ -30,34 +30,88 @@ build used to write (`build.mjs --full <file>` writes that program, `--full -` t
   list is in its header) in `update(S)`. An airport on top of its pillar (`top`: labels, the headset's pointer), how far a
   point shows before it slips behind the globe (`shows`), the headset's pick (`pick`), and the routes sent to the
   graphics card in the load (`prime`, the old `primeRoutes`).
-- `engine/e1_head.js`: the head (the shared parts).
+- `engine/e1_head.js`: the head, since step 18 byte for byte the default (`tools/engine/defaults/e1_head.js`): the
+  build's `--check` says it *may go*; once deleted, the build takes the default and writes the same `main.js`. The
+  story's description, which its first comment held, is in `packages/airports/README.md`.
 - `engine/e2_scene.js`: the globe made once (`AM`), the names the story uses taken from it, the shared scene parts, and
   the hand-written story's camera (`cameraPose`, kept: [lat, lon, distance above the surface, tilt, heading]) behind the
   engine's views (its own `applyCamera`: the tilt and heading in `v[12]`, `v[13]`, or `orbit.cur[6]`, `[7]` in explore
   mode), and `resize` with the hand-written story's framing (no strip fit).
-- `engine/e3_story.js`: the narration's timing (`NARRATION_SYNC`: the recording's time to story time, 38 pairs, as in the hand-written
-  story; `NARRATION_ENDS`: the human recording's, measured; never written by `tools/voice/narrate.mjs`; the test pins both), the chapters (`CH`), `buildStory` (the panel's words, the params' keys, labels,
-  sound cues, highlights, the camera's waypoints), `camAt` (the old `storyCam`) and the engine's `storyCam`/`toView`,
-  the labels (on top of their pillars, faded as they slip behind the globe: `labelFade`, which the engine's `placeLabels`
-  and `placeLabelXR` ask), `updateStoryDOM`.
-- `engine/e4_explore.js`: explore mode: the five tabs (Airport, Paths, Hubs, Communities, Closures), the search, the bar's
+- `timeline.json` (step 18): the chapters (`CH = tlChapters()`), the start value and every placed change: the panel's
+  lines (`data-line="<chapter>.<name>"`), the globe's ramps and keys, the placed sound cues (tools/engine/SPEC.md, "The
+  timeline as data"; retimed on a copy in the studio and baked back with `node tools/engine/bake.mjs airports`).
+- `engine/e3_story.js`: the narration's timing (`NARRATION_SYNC`: the recording's time to story time, 38 pairs, as in
+  the hand-written story; `NARRATION_ENDS`: the human recording's, measured; never written by `tools/voice/narrate.mjs`;
+  the test pins both), `buildStory` (the panel's words, `@chapters` and its growing bars, the highlights, then `tlRun`:
+  the data's events, and the code for what is worked out: the airports' labels, the path's keys, labels, legs and cues,
+  the betweenness labels, the closures' steps, the camera's waypoints; then every sound cue sorted by time, the
+  hand-written story's order, so a copy's cue edits, kept by their place in the list, still find their cue), its own
+  `buildCamera`, `camAt` (the old `storyCam`) and the engine's `storyCam`/`toView`, the labels (on top of their pillars,
+  faded as they slip behind the globe: `labelFade`, which the engine's `placeLabels` and `placeLabelXR` ask),
+  `updateStoryDOM`.
+- `engine/e4_explore.js`: explore mode: the five tabs (Airport, Paths, Hubs, Communities, Closures), the search (the
+  shared `searchBox` and `attachSuggest`, with its `searchItem` and `searchSkip`), the bar's
   Color, Pillars and Route lines, the shared state (`collabState`, `collabApply`, `collabView`: the shapes the
   hand-written story shared, so a room's `FORMAT` did not change), the page's picking and dragging, and the headset's
   picks (`pickWith`, `choosePick`: in the Paths tab a press fills From, then To).
-- `engine/e5_xr.js`: the shared headset code, and what the story states and hears instead of replacing a part (v277;
+- `engine/e5_xr.js`: the shared headset code (`//#use @xr-on`: the default's `@xr` with `xrOn`), and what the story
+  states and hears instead of replacing a part (v277;
   `docs/agents/shell.md`, "What a story states and what it hears"): the zoom's limits `XR_NEAREST = 1.9` and
   `XR_FARTHEST = 6`, the old drag `XR_DRAG_LAT`, and two listeners (`xrOn('enter')`: the Paths tab's ends from the page,
   thicker highlights; `xrOn('end')`: thin again).
-- `engine/e6_panels.js`: the shared panels, and each tab's pane drawn for the headset (`drawTabPane`: the twins of the
-  `render*` panes, with the on-panel keyboard) and the explore footer (`drawFootX`).
+- `engine/e6_panels.js`: the shared panels (`@panel`), the shared keyboard (`KROWS drawKeyboard`, with the story's
+  `KBD`), and each tab's pane drawn for the headset (`drawTabPane`: the twins of the `render*` panes) and the explore
+  footer (`drawFootX`).
 - `engine/e7_app.js`: the narration, the sound effects' places (`sfxPos`: an airport by index or code), `APP` (entering
-  explore mode and the story), the start and a link's
+  explore mode and the story), the start (`@init -initKeys` with its own keys, `initGo`, `storyReturn`) and a link's
   `#airports&explore&tab=...&color=...&pillars=...&k=...&iso=...&q=...&nofly`.
-- `test-globe.mjs`: the globe's counts, London to New York, Ushuaia to Tiksi, the chapters and the narration's timing
-  against the hand-written story's table to the millisecond, and the globe pasted unchanged into `main.js`
-  (`node packages/airports/src/test-globe.mjs`, no browser).
+- `test-globe.mjs`: the globe's counts, London to New York, Ushuaia to Tiksi, the chapters (from `timeline.json`) and
+  the narration's timing against the hand-written story's table to the millisecond, and the globe pasted unchanged into
+  `main.js` (`node packages/airports/src/test-globe.mjs`, no browser).
 - `minis.js`, `props.json`: the miniature (`airports.globe`, kit b; `node tools/lowpoly/build.mjs`).
 - `SPEC.md`: the brief of the rewrite.
+
+## On the framework (step 18, 7 December 2026)
+
+airports moved onto the parts and the guide (`tools/packages/AUTHORING.md`) as the framework's test, with nothing a
+person sees or a room sends changed (the proof: `tools/engine/SPEC.md`, "Search" and "The timeline as data"; `needs`
+312; the room's state and `FORMAT` unchanged). What it takes, by file:
+
+- `e1_head.js`: the default's text (the file may go).
+- `e3_story.js`: `@chapters`; the timeline parts (`TL_KINDS tlNorm tlChapters TLX`, `tlLines tlCheck tlBuild tlRun tlAt
+  tlApply`) with `timeline.json`.
+- `e4_explore.js`: `searchBox attachSuggest`.
+- `e5_xr.js`: `@xr-on`.
+- `e6_panels.js`: `@panel` whole (its arcs' colour is read at draw time), `KROWS drawKeyboard`.
+- `e7_app.js`: `@audio -sfxPos`, `@init -initKeys`, `initGo`, `storyReturn`.
+
+What stays its own, and why:
+
+- `e2_scene.js`: the globe made once (`AM`) and its own camera, `[lat, lon, height above the surface, tilt, heading]`
+  (`cameraPose`, `applyCamera`, `resize` with no strip fit): the shared camera is a set's named view at a distance, and
+  the globe's framing would change.
+- The camera's waypoints and `buildCamera(wp)`: its waypoints are places on the globe (`[t, lat, lon, height, tilt,
+  heading]`, some worked out from the path), not a set's named views, which is all a `cam` event can name; so the code
+  makes them, and its own `buildCamera` unwraps the longitude (the short way, or east where a waypoint says so). The
+  `cam` it gives `tlRun` maps a named view of the globe to its form, so a copy's `cam` events still play.
+- `label(i, html, h, ...)`: a label on an airport at a pillar's height, not the shared `label(set, at, ...)`; so the
+  labels are made by the code, not as `label` events.
+- `updateStoryDOM`: the bars that grow (`data-grow`), the flights' count and the closures' percentage on story time.
+- The legend's lines (one a community, their times worked out from the data) keep `data-at`; the other 41 placed lines
+  are `data-line`.
+- `PANES`: not taken. The page's panes and the headset's differ by design (the hand-written story's, kept: the bar's
+  Color, Pillars and Route lines, the chips), the search box sits above the tabs and serves all of them, and `PANES`'
+  rows draw at fixed sizes in the headset that its panes do not use. A `PANES` search row likewise.
+- `XDEF`, `collabState`, `collabApply`: not taken. The parts' state always adds `scene` and `ctl` (and `v` with a
+  `COLLAB_V`), and sends each field as `X` holds it; airports' state is the hand-written story's (`{ tab, color,
+  pillars, routes, hubsBy, iso, closeMode, closeK, closed, sel, path }`, no `v`), its airports sent as codes while `X`
+  holds indices and a `Set`. Taking `XDEF` would change the room's shape, which for a story with no `v` is a `FORMAT`
+  change (`AUTHORING.md`, section 6).
+- `xrPickSuggestion`: a suggestion pressed fills the Paths tab's From or To end (so no `searchPick`).
+- `sfxPos`: a cue's place is an airport, by index or code.
+- `initKeys`: its `/` key focuses the search.
+- `drawTabPane`, the `draw*Pane` functions, `sigMainX`, `sigMainS`, `XR_TITLE`, `XR_CARRY`, `sigFootX`, `drawFootX`: its
+  own panes and footer (above).
 
 ## Known differences from the hand-written story
 

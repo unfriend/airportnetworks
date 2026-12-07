@@ -198,7 +198,8 @@ and every older shell that opens the stories never see a group, and `node tools/
   parts, or of groups of the same area) and comment lines. A story's engine file writes `//#use @xr`; the build puts the
   group's lines in its place, in the group's order and wrapping, comments included.
 - `-name` on the group's line drops a part of it: the story declares its own (`//#use @xr-core -xrCap`, zoom's cap), or
-  takes it on a line of its own elsewhere (`//#use @panel -sigMain`, airports: its colour constant stands between).
+  takes it on a line of its own elsewhere (`//#use @panel -sigMain`, proteins and spatial: their colour constant stands
+  between).
   A `//#use` line the drops empty goes, with the comment lines just above it in the group. Two groups may share a line
   (`//#use @xr-core @xr-home`); a line that names a group names only groups and `-name`s.
 - Refused when the story is built, its file and line named: an unknown group, a group of another area, a `-name` the
@@ -218,19 +219,19 @@ and every older shell that opens the stories never see a group, and `node tools/
 | `@xr-core` | `e5_xr` | 93 | the headset: the session, placing, labels, pointing, the grip, the sticks, the panels' frame | ppicell `-xrSceneHit`, zoom `-xrCap` (their own) |
 | `@xr-home` | `e5_xr` | 20 | the shell's Stories screen and the sticks on a carried scene or panel (v270) | the 19 stories not on `@xr` (one line each, in place of the 20 names) |
 | `@xr` | `e5_xr` | 113 | `@xr-core`, the comment line `// the shell's Stories screen ... (v270)`, `@xr-home`: the nine stories' list | `defaults/e5_xr.js`, which micro, mutation, ovary, qubits, soil, topo and the template take (their own copies deleted 7 December 2026); cellstress, crowds and hello (their own `//#use @xr`, which may go) |
-| `@xr-on` | `e5_xr` | 114 | `@xr` with `xrOn` straight after `xrZoom` (what a story hears of the headset) | none: airports, proteins and spatial hold this list, but with their own code between its lines and wrapped otherwise |
-| `@panel` | `e6_panels` | 21 | a panel's drawing, painting and fades, the main panel's signature (`sigMain`) | every story; airports, proteins and spatial `-sigMain` |
+| `@xr-on` | `e5_xr` | 114 | `@xr` with `xrOn` straight after `xrZoom` (what a story hears of the headset) | airports (since step 18, its own lines after it); proteins and spatial hold this list, but with their own code between its lines and wrapped otherwise |
+| `@panel` | `e6_panels` | 21 | a panel's drawing, painting and fades, the main panel's signature (`sigMain`) | every story; proteins and spatial `-sigMain` (airports too until step 18, when its colour constant became one read at draw time) |
 | `@audio` | `e7_app` | 26 | the narration's sync, the slideshow, the sound effects | every story but dive (its own lines between them); airports, proteins and spatial `-sfxPos`, zoom `-slideDOM` (their own) |
-| `@chapters` | `e3_story` | 2 | the story panel's sections and `ST.items`, a block inside `buildStory` (P1-5) | 19 stories ("Blocks and helpers as parts") |
-| `@init` | `e7_app` | 3 | the start of `initEnd`, a block (P1-5) | 18 stories ("Blocks and helpers as parts") |
+| `@chapters` | `e3_story` | 2 | the story panel's sections and `ST.items`, a block inside `buildStory` (P1-5) | 20 stories ("Blocks and helpers as parts"; airports since step 18) |
+| `@init` | `e7_app` | 3 | the start of `initEnd`, a block (P1-5) | 19 stories ("Blocks and helpers as parts"; airports `-initKeys` since step 18) |
 
 - How the others differ (the `e5_xr` lists, against `@xr`): cellstress, crowds and hello had a blank line before
   `@xr-home`'s comment (`@xr-core`, the blank line, the comment and `@xr-home`) until 7 December 2026, when they took
-  `//#use @xr` and their `main.js` lost the blank line; airports, proteins and spatial add
-  `xrOn` (`@xr-on`), their lines split round their own code; ppicell drops `xrSceneHit`, zoom `xrCap` (`-name`); cdk5
-  adds `xrStandIn`, and dive, endo, exposome, flock, lbi, nmd, pass, pet, robots and the tutorial take variants
-  (`xrCap~2`, `xrTip~3` ...), fewer parts or `xrOn`, all in lines of their own between their code: these keep their lines
-  and name `@xr-home`. A story moves onto a group only where its build's `--check` stays byte for byte.
+  `//#use @xr` and their `main.js` lost the blank line; airports takes `@xr-on` (step 18); proteins and spatial add
+  `xrOn` (`@xr-on`'s list), their lines split round their own code; ppicell drops `xrSceneHit`, zoom `xrCap` (`-name`);
+  cdk5 adds `xrStandIn`, and dive, endo, exposome, flock, lbi, nmd, pass, pet, robots and the tutorial take variants
+  (`xrCap~2`, `xrTip~3` ...), fewer parts or `xrOn`, all in lines of their own between their code: these keep their
+  lines and name `@xr-home`. A story moves onto a group only where its build's `--check` stays byte for byte.
 
 ### Defaults
 
@@ -256,11 +257,14 @@ and every older shell that opens the stories never see a group, and `node tools/
     takes `buildDefaults` or `keepCamera` and declares no `SET_ORDER` (`NEEDS_DECL` in `story.mjs`). The template built
     as a package gives the same program but for that one line's place (`progdiff`'s normalising: 2 lines, the line
     moved; the sorted lines the same) and passes `check.mjs --load --phone`.
-  - No real story takes these four yet: every story's own head differs (airports, cellstress, crowds, dive, exposome,
-    hello, ppicell, proteins, spatial and zoom only in comment and blank lines, their own description at the top), and
-    its scene, panel and app differ in code (`SET_ORDER`, panes, loads). `node tools/engine/groups.mjs` lists, for each
-    default, the stories that take it, those whose own file reads as it does (they may go) and those whose own file
-    differs from it only in comment and blank lines (their `main.js` would lose those lines).
+  - No real story takes these four yet: every story's own head differs (cellstress, crowds, dive, exposome, hello,
+    ppicell, proteins, spatial and zoom only in comment and blank lines, their own description at the top), and its
+    scene, panel and app differ in code (`SET_ORDER`, panes, loads). airports' own `e1_head.js` reads as the default
+    since step 18 (its description moved to `packages/airports/README.md`; its build's `--check` says *may go*, and
+    `test-groups.mjs` names it): once that file is deleted airports takes `defaults/e1_head.js`, the same program. `node
+    tools/engine/groups.mjs` lists, for each default, the stories that take it, those whose own file reads as it does
+    (they may go) and those whose own file differs from it only in comment and blank lines (their `main.js` would lose
+    those lines).
 - A story that needs its own copies the default into its `src/engine/` and owns it from then on (`AUTHORING.md`,
   section 2, "Your own engine file").
 
@@ -325,20 +329,22 @@ from the stories into one version") and made each a part.
 
 | Area | Part | Where it goes | Taken by (7 December 2026) | Kept their own copy, and why |
 | --- | --- | --- | --- | --- |
-| `e3_story` | `chapterSections` | in `buildStory`, after the story's `html`: `const story = $('#story')`, a section a chapter | `@chapters` (cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom), cdk5, robots | pass (its language switch before the sections, `story.lang`) |
-| `e3_story` | `chapterItems` | straight after: each chapter's `data-at` elements into `ST.items` | `@chapters`, pass, robots (its `liveEls` line between the two) | cdk5 (`K_T *` each time) |
-| `e3_story` | `cam` | in `buildStory`, after `const wp = []`: `cam(t, set, view, spin, ease, nudge)` | cellstress, crowds, exposome, hello, micro, ovary, pass, pet, ppicell, qubits, zoom | mutation, soil, topo (`lowOf` in each waypoint), cdk5 (`t * K_T`, `lowOf`), endo, flock, nmd (`[t, ...v, ease, k]`); dive, lbi, robots, tutorial have none |
-| `e7_app` | `initStart` | the start of `initEnd`: the labels' lists, the theme, the mode button, the story's Explore button | `@init` (cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom), endo, lbi, nmd, pass | none |
-| `e7_app` | `initKeys` | the space bar plays and pauses | `@init`, pass (its language switch's listener before it) | endo, lbi, nmd (a `/` key to the search) |
+| `e3_story` | `chapterSections` | in `buildStory`, after the story's `html`: `const story = $('#story')`, a section a chapter | `@chapters` (airports, cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom), cdk5, robots | pass (its language switch before the sections, `story.lang`) |
+| `e3_story` | `chapterItems` | straight after: each chapter's `data-at` elements into `ST.items` | `@chapters` (airports: its `data-grow` bars on a line of its own after it), pass, robots (its `liveEls` line between the two) | cdk5 (`K_T *` each time) |
+| `e3_story` | `cam` | in `buildStory`, after `const wp = []`: `cam(t, set, view, spin, ease, nudge)` | cellstress, crowds, exposome, hello, micro, ovary, pass, pet, ppicell, qubits, zoom | mutation, soil, topo (`lowOf` in each waypoint), cdk5 (`t * K_T`, `lowOf`), endo, flock, nmd (`[t, ...v, ease, k]`), airports (its own camera's waypoints, `[t, lat, lon, height, tilt, heading]`, given to `tlRun`); dive, lbi, robots, tutorial have none |
+| `e7_app` | `initStart` | the start of `initEnd`: the labels' lists, the theme, the mode button, the story's Explore button | `@init` (airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom), endo, lbi, nmd, pass | none |
+| `e7_app` | `initKeys` | the space bar plays and pauses | `@init`, pass (its language switch's listener before it) | endo, lbi, nmd, airports (a `/` key to the search) |
 | `e7_app` | `initPlay` | playing or paused, the start screen, `storypause`, `storyrestart`, `hp` and `&t` | `@init`, endo, lbi, nmd, pass | none |
-| `e7_app` | `initGo` | the end of `initEnd`: the frame loop, a session taken over, the loading card gone | all 22 | none |
-| `e7_app` | `storyReturn` | the object the story returns (at the end, after `//#use ARR`) | cdk5, cellstress, endo, hello, lbi, micro, mutation, nmd, ovary, pet, qubits, soil, topo | crowds (its page handles), dive and zoom (the read-out on the shell's panel), exposome (`XB.blurT`), ppicell (`netStop()`), flock, robots, tutorial (an `effect` in the room; the tutorial's recenter and guide), pass (an effect, the panel's language) |
+| `e7_app` | `initGo` | the end of `initEnd`: the frame loop, a session taken over, the loading card gone | all 23 (airports since step 18) | none |
+| `e7_app` | `storyReturn` | the object the story returns (at the end, after `//#use ARR`) | airports, cdk5, cellstress, endo, hello, lbi, micro, mutation, nmd, ovary, pet, qubits, soil, topo | crowds (its page handles), dive and zoom (the read-out on the shell's panel), exposome (`XB.blurT`), ppicell (`netStop()`), flock, robots, tutorial (an `effect` in the room; the tutorial's recenter and guide), pass (an effect, the panel's language) |
 | `e1_head` | `smin`, `smax`, `perp` | a set's helpers: a `//#use smin smax` line in the story's own `engine/e1_head.js`, before `//@@SETS@@`; such a set is drawn by `tools/engine/shot.mjs` (the set program brings the head's parts), never by a story's own `harness.html` that loads set files with the kit alone; `perp` reads `K.v3`, no drop-in for the copies' own `v3` | no story yet: for new sets | the copies stay: lbi's body, micro's organs, nmd's motor, the ovary's organ, pet's liver, organs and scan (smin; smax in five of them), cellstress, the exposome (two) and ppicell's cell (perp) |
 
-Not taken by any: airports, proteins and spatial (their own engine, `AM` and `CM`: step 18 moves airports; their chapter
-items differ too, no `Infinity` for the last chapter and a `data-grow` list) and drawlab (step 10's branch; its copies are
-the same code). Groups: `@chapters` (`e3_story`: `chapterSections chapterItems`) and `@init` (`e7_app`: `initStart
-initKeys initPlay`), pinned in `test-groups.mjs`.
+Not taken by any: proteins and spatial (their own engine, `CM`; their chapter items differ too, no `Infinity` for the
+last chapter and a `data-grow` list) and drawlab (step 10's branch; its copies are the same code). airports takes them
+since step 18 (its `AM` engine kept): `@chapters` with its `data-grow` list filled on a line of its own after it (the
+`grow: []` each item gets), its last chapter's lines given a `dur` in its timeline so they go at the chapter's end as
+they did; `@init -initKeys` and its own `/` key; `initGo`; `storyReturn`. Groups: `@chapters` (`e3_story`:
+`chapterSections chapterItems`) and `@init` (`e7_app`: `initStart initKeys initPlay`), pinned in `test-groups.mjs`.
 
 ### The proof (7 December 2026)
 
@@ -844,9 +850,9 @@ each would be one option a story. What they share is that the file is read throu
 
 The search box with its suggestions on the page and the keyboard in the headset, as endo, lbi and nmd wrote them (2 to 5
 lines differed: `docs/seven-questions-2026-12-06.md`, section 1, the table "What we can take from the stories into one
-version"), as parts, each opt-in by `//#use` and replaced by declaring the same name. airports, proteins and spatial read
-their own engines (`AM`, `CM`) and keep their own (step 18 moves airports): their `drawKeyboard` is in `hooks.mjs`'s
-`TODO`.
+version"), as parts, each opt-in by `//#use` and replaced by declaring the same name. proteins and spatial read their
+own engine (`CM`) and keep their own: their `drawKeyboard` is in `hooks.mjs`'s `TODO`. airports takes them since step 18
+("Moved, and the proof", below).
 
 ### The parts
 
@@ -924,12 +930,22 @@ routing, `noun` named protein, its tip, its row, no digits, a Space key, `pair` 
   pick on each side, `sigMainX`, `needDecl` with a search row, `paneSearch`, `proof`'s `SEARCH_ROW_FLOOR`).
 - Smoke blocks `endo`, `nmd`, `lbi` and `soil` in the copy: ok.
 
+airports (step 18, against `dev` at c28a483): `searchBox attachSuggest` with its `searchItem` (code, city and country,
+routes) and `searchSkip` (a route, `AMS to SYD`), its one box above the tabs (no `PANES`: `searchBox` written in
+`buildExplore`'s HTML; `attachSuggest` also on the Paths tab's From and To fields), and `KROWS drawKeyboard` with its
+`KBD` (its hint by tab and end, `noun` airport, its tip, `row: { x: 106, px: 23, cut: 300 }`, no digits, a Space key,
+`pair` for routes: Find route); its `xrPickSuggestion` stays its own (a press fills the Paths tab's end), so it declares
+no `searchPick`; `hooks.mjs`'s `TODO` lost `airports:drawKeyboard`. `pagesearch.mjs` has airports' queries (and the
+route block for lbi and airports both), `panelsame.mjs` its keyboard moments (the Airport tab: nothing typed, `AM`,
+`ZZQX`, a route; the Paths tab's From and To ends): the same at every step (22 steps; 6 keyboard moments, 259 clicks).
+
 ## The timeline as data (slice P1-9, step 16, 7 December 2026)
 
-The owner (6 December 2026, `docs/plan-2026-12-06.md` row 16): the framework "all the way", and for the timeline "might be
-good if its a studio sequence if possible". A story's chapters and timed changes can be data, in a studio sequence's form,
-retimed in the studio's lane view on a copy of the story on the relay, and baked back into the story by
-`tools/engine/bake.mjs`. A story opts in; a story whose timeline is code keeps working (every story but hello today).
+The owner (6 December 2026, `docs/plan-2026-12-06.md` row 16): the framework "all the way", and for the timeline "might
+be good if its a studio sequence if possible". A story's chapters and timed changes can be data, in a studio sequence's
+form, retimed in the studio's lane view on a copy of the story on the relay, and baked back into the story by
+`tools/engine/bake.mjs`. A story opts in; a story whose timeline is code keeps working (every story but hello and
+airports today).
 
 ### The data: `src/timeline.json`
 
@@ -1080,3 +1096,22 @@ Against `dev` at bcaff26, in a scratch copy with VERSION 312 stamped by `release
   turn, cue, span, label, panel line, chapter, the end, state and camera at seven times), `--check` then holds, and the
   copy on the baked story drops its timing and plays the same; a copy on an older timeline opens with *Save* offered; a
   copy's `<img onerror>` label plays as text, and the snaps follow the shortcuts' ramp moved past the lane's others.
+
+airports (step 18, against `dev` at c28a483): its ten chapters, `start` (`globe_a`) and 97 placed events are
+`packages/airports/src/timeline.json` (the panel's 41 placed lines, the globe's 36 ramps and 4 keys, 16 sound cues),
+written from the story's own calls by a scratch script and `timeline.mjs`'s `format`. What it works out stays code in
+`tlRun`'s last argument: the airports' labels (its own `label(i, html, h, ...)`, an airport and a pillar's height, so no
+`label` events), the path's keys, labels, legs and cues, the betweenness labels, the closures' steps (`ST.robSteps`,
+following the data's ramps by `tlAt('globe_rnd', { from: 0, to: 1 })` and `tlAt('globe_tgt', { from: k, to: k + 1 })`),
+and the camera's waypoints (places on the globe, `[t, lat, lon, height, tilt, heading]`, not a set's named views, which
+is all a `cam` event names; its own `cam` maps a copy's `cam` events to that form), built by its own `buildCamera(wp)`
+(the waypoints sorted and the longitude unwrapped), which `tlBuild` calls. The code empties the lists it fills
+(`ST.hopEnds`) at its start. Its legend's lines (one a community, their times worked out) keep `data-at` beside the
+`data-line` ones; the outro's lines carry a `dur` to 215.95, so they go as the hand-written story's did. Proof: a
+scratch comparison of `TR`, the waypoints, `CH`, `T_END`, the cues, the labels, the panel items, `ST.hopEnds`,
+`ST.robSteps`, the path, `storyState`, `storyCam` and `camAt` at 584 times, and the room's state: the same as the base;
+`same --keys airports` 0.00% at every moment on desk and phone; `panelsame` 0 differ; `xrsame` 0 of 14135 values; the
+smoke block `airports` in a copy at release 313. The code ends by sorting the sound cues by time
+(`SFXQ.cues.sort((x, y) => x.t - y.t)`; `tlBuild` puts the data's first, as in hello), which gives back the hand-written
+story's list in its order (compared in order, not only as a set), so an airports copy's cue edits, kept by their place
+in that list, keep their cue.

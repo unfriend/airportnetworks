@@ -1,10 +1,8 @@
-// Network theory, told with the world's airports: the airport story, a story package (tools/packages/SPEC.md). The world's
-// airline network as OpenFlights had it in 2014 (3,214 airports, 18,858 non-stop routes) on Natural Earth's globe
-// (sets/model.js); its statistics computed with NetworkX on the full graph, every other number as the page runs. Made by
-// the app's authors; narrated by a human voice (audio/narration.mp3, whose clock is the story's).
+// A story package (tools/packages/SPEC.md): what it shows, who made it and where its numbers come from are in the
+// README.md beside this file.
 // Runs inside index.html, which owns the page, the renderer and the headset session.
-// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/) and the sets and
-// engine files in src/: edit those, not this file.
+// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/), the default
+// engine files (tools/engine/defaults/) and the sets and engine files in src/: edit those, not this file.
 HOST.register('@@KEY@@', function (HOST) {
 'use strict';
 //#use D2R $ fmt esc css K d_smooth_clamp

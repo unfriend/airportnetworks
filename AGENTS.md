@@ -17,7 +17,7 @@ and its authors: `docs/agents/stories.md` and `docs/data-and-permissions.md`.
 
 | Key | Title | `main.js` | Notes |
 | --- | --- | --- | --- |
-| `airports` | Network theory | built | its globe (`src/sets/model.js`) is pasted by pass and the exposome at build time |
+| `airports` | Network theory | built | its globe (`src/sets/model.js`) is pasted by pass and the exposome at build time; on the framework since step 18 (its timeline `src/timeline.json`, the shared search and keyboard; its own camera, panes and state) |
 | `lbi` | LBI Network Medicine tour | built | its `sets/body.js`, `tissue.js`, `web.js` are read by other stories |
 | `nmd` | Rare muscle diseases | built | the authors' data stays out of the repository; endo reads `motor.js`, `data.js` |
 | `endo` | Disease endotypes | built | reads nmd |
@@ -152,7 +152,7 @@ file gets at most a line per feature, and only when an agent needs it before it 
   `tools/engine/SPEC.md`, "The drawing parts"; `node tools/engine/test-draw.mjs`); only drawlab uses them yet.
 - Shared blocks (v308, step 11): the chapter list (`chapterSections`, `chapterItems`, `cam` in `tools/engine/e3_story.js`) and the
   start and end of a story (`initStart`, `initKeys`, `initPlay`, `initGo`, `storyReturn` in `e7_app.js`), groups `@chapters` and
-  `@init`; 22 stories take them (all but airports, proteins, spatial and drawlab); a story that
+  `@init`; 23 stories take them (all but proteins, spatial and drawlab; airports since step 18); a story that
   uses a part newer than its `needs` is refused by the build (`PART_FLOOR`, `tools/engine/story.mjs`; `tools/engine/SPEC.md`,
   "Blocks and helpers as parts").
 - Panes and state described once (v309, step 13): `PANES` (a tab's rows, drawn on the page by `renderPane` and in the

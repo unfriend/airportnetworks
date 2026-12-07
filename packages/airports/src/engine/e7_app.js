@@ -68,26 +68,16 @@ const frameLife = () => false, frameLow = () => {}, frameFloor = () => {};   // 
 //#use pageIdle frame applyTheme LOAD init loadStep warm
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
-  setPathAttribute(ST.path);
-  LBL.storyAll = ST.labels.concat(LBL.sets);
-  LBL.exploreAll = () => LBL.sets.concat(LBL.extra);
-  applyTheme();
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
-  (GL.mo = new MutationObserver(applyTheme)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  $('#btnMode').addEventListener('click', () => (APP.mode === 'story' ? APP.enterExplore() : APP.enterStory(0)));
-  document.addEventListener('click', ev => { if (ev.target.id === 'btnGoExplore') APP.enterExplore(); });
+  // the shared start (initStart, initPlay): the theme, the buttons, playing or paused, and hp, the address's fields (&t
+  // read); the space bar and '/' to the search (the story's own keys, in place of initKeys)
+//#use @init -initKeys
   document.addEventListener('keydown', ev => {
     if (ev.target.closest('input, textarea')) return;
     if (ev.key === ' ' && APP.mode === 'story' && !ev.target.closest('button')) { APP.togglePlay(); ev.preventDefault(); }
     if (ev.key === '/' && APP.mode === 'explore') { $('#q').focus(); ev.preventDefault(); }
   });
-  APP.playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // the start screen pauses the story; picking this story again starts it from the top
-  if (HOST.picking) APP.playing = false;
-  window.addEventListener('storypause', () => { APP.playing = false; });
-  window.addEventListener('storyrestart', () => { APP.enterStory(0); APP.playing = true; });
-  const hp = new URLSearchParams(location.hash.slice(1));
-  if (hp.has('t')) { APP.t = clamp(parseFloat(hp.get('t')) || 0, 0, T_END - 0.01); APP.playing = false; }
+  // the story's path on the globe (explore mode puts its own there: enterExplore)
+  setPathAttribute(ST.path);
   if (hp.has('explore')) {
     // #airports&explore&tab=<tab>&color=<plain|deg|btw|comm>&pillars=<off|deg|btw>&k=<airports closed>&iso=<community>
     // &q=<an airport, or A to B>, &nofly (no flight to a pick)
@@ -100,42 +90,14 @@ function initEnd() {
     if (hp.get('q')) { $('#q').value = hp.get('q'); runQuery(hp.get('q')); }
     if (hp.get('nofly')) { orbit.cur = orbit.to || orbit.cur; orbit.to = null; }
   }
-  GL.renderer.setAnimationLoop(frame); // also drives the headset's frame loop
-  if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
-  LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);   // (dispose clears it: a story picked meanwhile keeps its loading screen)
+  // the frame loop, a headset session taken over, the loading card gone
+//#use initGo
 }
 LOAD.t = setTimeout(init, 40);
 
 //#use ARR
 
-// what the app shell needs to change story (the same contract as stories/<key>.js)
-return {
-  inputs: () => XR.ctrls.map(c => c.src),
-  caption: xrCaption,
-  recenter: xrRecenterAsk,
-  panels: () => (XR.main && XR.foot ? { main: XR.main, foot: XR.foot } : null),   // (for the shell's menu, its Story tab)
-  xrPose: () => (XR.on ? { rp: GL.rig.position.clone(), rq: GL.rig.quaternion.clone(), off: XR.globeOff.clone(), s: XR.size, held: XR.ctrls.map(c => (c.grab ? c.grab.target : '')).join(' '),
-    pp: XR.panelGroup.position.clone(), pr: yawOf(XR.panelGroup.quaternion, XR.panelGroup.rotation.y), rot: XR.rot.clone(), pq: XR.panelGroup.quaternion.clone() } : null),
-  // shared rooms (shared.js): the clock is APP's, the shared state explore mode's tab, controls and picks
-  collab: {
-    APP, scene: () => (LOAD.done ? GL.scene : null), state: collabState, apply: v => { SFXQ.quiet++; try { return collabApply(v); } finally { SFXQ.quiet--; } }, view: collabView, setView: collabSetView,
-    hover: i => { const c = XR.ctrls[i]; return c && c.hover ? c.ray.scale.z : 0; },
-    panel(p, yaw, q) { xrPanelPose(p, yaw, q); },
-    place(o, s, q) { XR.globeOff.fromArray(o); XR.size = s; xrSceneRot(q); },
-  },
-  // arrangements (tools/engine/SPEC.md): the story's own timeline as data, an arrangement laid over it, the one laid
-  arrange: ARR_API,
-  // for tests and the browser console: HOST.cur.peek('NET.N')
-  peek: src => eval(src),
-  dispose() {
-    // timers left running must not write into the next story's panes (they share ids) or build this one after all
-    LOAD.gone = true; clearTimeout(LOAD.t); clearTimeout(xrMsg.t);
-    if (GL.mo) GL.mo.disconnect();
-    if (XR.session) XR.session.removeEventListener('visibilitychange', xrVisibility);
-    if (GL.scene) GL.scene.traverse(o => {
-      if (o.geometry) o.geometry.dispose();
-      if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture) u.value.dispose(); m.dispose(); });
-    });
-  },
-};
+// what the app shell needs to change story (storyReturn: the inputs, the caption, the shared room's hooks, arrangements,
+// peek and dispose)
+//#use storyReturn
 });

@@ -1,33 +1,33 @@
 # The built stories (tour, muscle, endotype, PET, microanatomy, ovary, qubits, mutation, tissue topology, soil, CDK5, pass, flock, robots, tutorial, design room)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (13.5 KB)
-- 163: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (25.1 KB)
-- 386: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 426: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
-- 498: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 520: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 568: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 591: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 638: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 668: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 716: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 780: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
-- 859: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
-- 963: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 1049: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1132: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1201: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1251: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1305: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
-- 1379: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1433: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1460: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1533: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
-- 1573: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1626: A free head (v280 to v282) (3.8 KB)
-- 1663: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.7 KB)
-- 1904: From CLAUDE.md (6.4 KB)
+- 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (14.4 KB)
+- 170: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (25.5 KB)
+- 397: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 437: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
+- 509: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 531: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 579: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 602: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 649: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 679: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 727: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 791: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
+- 870: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
+- 974: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 1060: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1143: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1212: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1262: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1316: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
+- 1390: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1444: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1471: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1544: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
+- 1584: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1637: A free head (v280 to v282) (3.8 KB)
+- 1674: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.7 KB)
+- 1915: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -101,6 +101,13 @@ facing the surface point instead cost the Degree chapter 0.4 ms a frame on the Q
 slip behind the globe, on a page (its own `placeLabels`, the engine's plus that) and in a headset (its own
 `placeLabelXR`). Violet (the shortest paths: `VC.violet`, `LBL_STYLE.vio`, the label class `vio`, the 'big violet' flights
 counter) is in the shared colour lists since v264, and the title arc is magenta in a headset as before (`XR_ARC_COL = 'magenta'`).
+Since step 18 (7 December 2026, `needs` 312) it is on the framework, as its test: the default head (its own `e1_head.js`
+reads as the default and may go; the description is in `packages/airports/README.md`), `@xr-on`, `@panel`, `@audio
+-sfxPos`, `@init -initKeys`, `initGo`, `storyReturn`, `@chapters` (its `data-grow` bars on a line after it), the search
+parts (`searchBox attachSuggest`, `KROWS drawKeyboard` with its `KBD`; its own `xrPickSuggestion`) and its timeline as
+data (`src/timeline.json`: 97 placed events; the labels, the path, the closures' steps and the camera's waypoints stay code
+in `tlRun`, with its own `cam` and `buildCamera`). Its camera, labels, panes and room state stay its own (no `PANES`, no
+`XDEF`: its state has no `v`, and its shape and `FORMAT` are unchanged); `src/README.md`, "On the framework", says why.
 
 The protein story (`proteins`, Network medicine, on the Experiments set) is built since December 2026 too (R2, as the cell
 map): `packages/proteins/src/` (`README.md` says what is where, `SPEC.md` the brief), `node packages/proteins/src/build.mjs`
@@ -182,27 +189,28 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
 - Groups, defaults and the duplicate-name check (slice P1-3, 6 December 2026; `tools/engine/SPEC.md`, "Groups, defaults
   and the duplicate-name check"; `tools/engine/groups.mjs`), all resolved by the story build: `main.js` keeps plain
   `//#use` lines, so `engine.js` and older shells are unchanged. An engine file may write `//#use @xr` (a group: the
-  group's own `//#use` lines, order and wrapping, put in its place) and drop a part of it on the same line, `-name`, where
-  the story declares its own (`//#use @xr-core -xrCap`, zoom) or takes it on a line of its own. The groups: `@xr` (the
-  nine stories' 113-part `e5_xr` list: `@xr-core`, 93, then the comment line and `@xr-home`, 20), `@xr-on` (`@xr` with
-  `xrOn` after `xrZoom`: airports', proteins' and spatial's list, which they cannot take as one line: their own code
-  stands between its lines), `@panel` (`e6_panels`, 21) and `@audio` (`e7_app`, 26); `node tools/engine/groups.mjs`
-  lists who names each. A story with no `e1_head.js`, `e2_scene.js`, `e5_xr.js`, `e6_panels.js` or `e7_app.js` takes the
-  file of that name in `tools/engine/defaults/`: `e5_xr.js` (`//#use @xr`, which micro, mutation, ovary, qubits, soil and
-  topo take: their own copies were deleted on 7 December 2026, the owner's word; cellstress, crowds and hello hold the
-  same line, which may go) and, since 7 December 2026, the template's former `e1_head.js`, `e2_scene.js`, `e6_panels.js`
-  and `e7_app.js` (the template keeps only `e3_story.js` and `e4_explore.js`, `SET_ORDER` moved into its `e3_story.js`;
-  no real story takes these four yet: every head differs at least in its own top comment). Every build refuses a name
-  declared at top level twice
-  (a part taken and the story's own, a part taken twice, a variant beside a group's part, or twice by the story's own
-  text), naming each place and the way out (`-name` on the group's line): the studio's guard, counting the depth of
-  braces. Test: `node tools/engine/test-groups.mjs`.
+  group's own `//#use` lines, order and wrapping, put in its place) and drop a part of it on the same line, `-name`,
+  where the story declares its own (`//#use @xr-core -xrCap`, zoom) or takes it on a line of its own. The groups: `@xr`
+  (the nine stories' 113-part `e5_xr` list: `@xr-core`, 93, then the comment line and `@xr-home`, 20), `@xr-on` (`@xr`
+  with `xrOn` after `xrZoom`: airports takes it since step 18; proteins and spatial hold the list but cannot take it as
+  one line: their own code stands between its lines), `@panel` (`e6_panels`, 21) and `@audio` (`e7_app`, 26); `node
+  tools/engine/groups.mjs` lists who names each. A story with no `e1_head.js`, `e2_scene.js`, `e5_xr.js`, `e6_panels.js`
+  or `e7_app.js` takes the file of that name in `tools/engine/defaults/`: `e5_xr.js` (`//#use @xr`, which micro,
+  mutation, ovary, qubits, soil and topo take: their own copies were deleted on 7 December 2026, the owner's word;
+  cellstress, crowds and hello hold the same line, which may go) and, since 7 December 2026, the template's former
+  `e1_head.js`, `e2_scene.js`, `e6_panels.js` and `e7_app.js` (the template keeps only `e3_story.js` and
+  `e4_explore.js`, `SET_ORDER` moved into its `e3_story.js`; no real story takes these four yet: every head differs at
+  least in its own top comment, except airports', which has read as the default since step 18 and may go: deleted, it
+  takes the default and its `main.js` stays the same). Every build refuses a name declared at top level twice (a part
+  taken and the story's own, a part taken twice, a variant beside a group's part, or twice by the story's own text),
+  naming each place and the way out (`-name` on the group's line): the studio's guard, counting the depth of braces.
+  Test: `node tools/engine/test-groups.mjs`.
 - Blocks as parts (slice P1-5, 7 December 2026; `tools/engine/SPEC.md`, "Blocks and helpers as parts"): a part may also be
   a block of statements taken in place inside a function, its `//#use` line at column 0 there: `chapterSections`,
   `chapterItems` (group `@chapters`) and `cam` in `buildStory` (`e3_story`); `initStart`, `initKeys`, `initPlay` (group
   `@init`) and `initGo` in `initEnd`, and `storyReturn`, the object the story returns (`e7_app`). 22 stories took them
   where their copy was the same code (every built story but airports, proteins, spatial, which read their own engine,
-  and drawlab): `node tools/engine/progdiff.mjs <base> <key>` 0 lines for all 22, their set programs unchanged, `needs`
+  and drawlab; airports took them in step 18, `@init -initKeys`): `node tools/engine/progdiff.mjs <base> <key>` 0 lines for all 22, their set programs unchanged, `needs`
   308 (`PART_FLOOR` in `tools/engine/story.mjs` refuses a lower one). Who kept which copy: SPEC.md. The small helpers
   `smin`, `smax` and `perp` are `e1_head` parts for new sets; the sets' copies stay (each story's own `harness.html`
   loaded its set files with the kit alone; twelve of those harnesses were deleted on 7 December 2026).
@@ -233,7 +241,9 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   `KBD`; `xrPickSuggestion`, e5, a hook), from a story's `matches(q, limit)` and `searchItem(i, side)`; a `search` row in
   `PANES` gives a new story both. Moved: endo, lbi and nmd (`needs` 311; their `xrPickSuggestion` their own): `progdiff`
   42, 59 and 41 lines, `panelsame` 0 (with keyboard moments of typed queries, every key and suggestion pressed), the
-  page's search the same step by step. airports, proteins and spatial keep theirs (their own engines; `hooks.mjs` TODO).
+  page's search the same step by step. airports since step 18 (`needs` 312; its box above the tabs, its own
+  `xrPickSuggestion`; `pagesearch` and `panelsame` the same). proteins and spatial keep theirs (their own engine;
+  `hooks.mjs` TODO).
 - The timeline as data (slice P1-9, step 16, 7 December 2026; `tools/engine/SPEC.md`, "The timeline as data";
   `tools/packages/AUTHORING.md`, section 4): a story's chapters, start values and placed changes may be data,
   `src/timeline.json` (`{ v, about, chapters, start, ev }`, events in a studio sequence's form `{ t, on, what, ... }`:
@@ -244,7 +254,8 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   by the studio's lane view (*Timing* on a copy's row) and built in place of the story's own on every device that plays
   the copy (its label words only as the story's own or as text); `node tools/engine/bake.mjs <key>` writes it back into `src/timeline.json`. Moved: hello (`needs` 312; its
   panel lines named, `data-line`; its pulses and snaps kept as code; its sound cues now listed the data's first, then the code's,
-  so an older hello copy's `cues` edits, kept by place, are dropped by their `was`). Every other story keeps its timeline as code, unchanged.
+  so an older hello copy's `cues` edits, kept by place, are dropped by their `was`), and airports in step 18 (97 placed
+  events; what it works out stays code, its own `cam` and `buildCamera`). Every other story keeps its timeline as code, unchanged.
   Proof: hello's timed parts exactly as before, `same` 0.00% at every paused moment, `panelsame` 0; tests `node
   tools/engine/test-timeline.mjs` and `test-bake.mjs`.
 - Story-specific code (`CH`, `NARRATION_SYNC`, `NARRATION_ENDS`, `buildStory`, the panes, the collab state) stays in the

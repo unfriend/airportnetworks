@@ -164,7 +164,12 @@ From then on that file is yours: the build takes it instead of the default, and 
 reach it (`node tools/engine/groups.mjs` lists, for each default, the stories that take it). So copy only the file you
 must change, and change as little as you can. Where this guide says to add a part to `engine/e1_head.js`,
 `e2_scene.js`, `e5_xr.js`, `e6_panels.js` or `e7_app.js`, it means your own copy. A story that has its own file that
-reads exactly as the default does is told so by its build's `--check` (*it may go*).
+reads exactly as the default does is told so by its build's `--check` (*it may go*): delete it, and the build takes the
+default with the same result. An own `e1_head.js` that differs from the default only in its first comment (the story's
+description, as the older stories had it) is no reason to keep one: the default's comment points to the `README.md`
+beside `src/`, so move the description into `packages/<key>/README.md` and take the default (airports did, step 18). The
+build's note says *may go* only for a file that reads byte for byte as the default; `node tools/engine/groups.mjs` also
+names the files that differ from a default only in comment and blank lines.
 
 End every engine file with a newline: a file that ends in a `//#use` line without one cannot be put together byte for
 byte, and the build says so.
@@ -314,8 +319,9 @@ it changes (`all.mjs --check` says when your `main.js` is out of date, naming wh
 ## 4. Chapters: the story part
 
 `engine/e3_story.js` holds the story part. A story's chapters and timed changes are written one of two ways: as code
-(below, the way every story but hello still does), or as data, `src/timeline.json`, which you can then retime in the
-studio and bake back (hello since step 16; "The timeline as data", at the end of this section). As code, the chapters:
+(below, the way every story but hello and airports still does), or as data, `src/timeline.json`, which you can then
+retime in the studio and bake back (hello since step 16, airports since step 18; "The timeline as data", at the end of
+this section). As code, the chapters:
 
 ```js
 const CH = [
@@ -334,7 +340,9 @@ be computed.
 
 **The text: `buildStory()`.** Each chapter is a `<section>` of HTML, its lines shown and hidden on story time:
 
-- `data-at="3"`: the line appears 3 s into its chapter; `data-out="14.5"`: it goes at 14.5 s.
+- `data-at="3"`: the line appears 3 s into its chapter; `data-out="14.5"`: it goes at 14.5 s; with no `data-out` it goes
+  at its chapter's end, except in the last chapter, whose lines stay to the story's end. Give a last-chapter line a
+  `data-out` (or, as data, a `dur`) if it must go.
 - A headset's panel cannot scroll, so lines that share a place take turns: hello's `turns(part, part)` stacks them in
   one grid cell, each fading as the next comes.
 - `step(at, out, colour, bold, text)`: a point of a list (`ul.steps`), with its colour bar.
@@ -342,7 +350,9 @@ be computed.
   read out).
 - The last chapter's button `<button id="btnGoExplore">` opens explore mode.
 - You write `html`, one chapter's text a key; the line `//#use @chapters` after it writes the sections onto the panel
-  and times each `data-at` line (the parts `chapterSections` and `chapterItems`).
+  and times each `data-at` line (the parts `chapterSections` and `chapterItems`). Each chapter's item in `ST.items` gets
+  `grow: []`: a story whose bars grow on story time (airports' `data-grow`) fills it on a line of its own straight after
+  (`for (const it of ST.items) it.grow = ...`), and its own `updateStoryDOM` reads it.
 
 **The timeline.** Still in `buildStory`, the story keys its params and camera:
 
@@ -368,7 +378,9 @@ The names: `grow`, `link`, `snap`, `whoosh`, `bubble`, `pick`, `ping`, `step`, `
 `rush`, `patter`, `spark`, `pulse`, `clink`, `ratchet`. About one every 12 to 25 s, at a gain of 0.3 to 0.45 under
 speech. In explore mode a reaction is `sfxAct(name, set, anchor, options)`. `node tools/sfx-cues.mjs <url> <key>` checks
 the names, places, density and overlaps without listening (serve the folder first). How it sounds stays *unheard*
-until someone listens.
+until someone listens. A cue's place comes from the part `sfxPos(set, at, out)` (in `@audio`): a set's anchor or a point
+it labels. A story that names its places another way (airports: an airport by its index or its code) drops it in its own
+`e7_app.js`, `//#use @audio -sfxPos`, and declares its own `sfxPos(set, at, out)` there.
 
 **Narration.** None by default: the story then runs at the pace its text can be read. `NARRATION_SYNC` maps the
 recording's clock (or, with no recording, the reading pace) to story time.
@@ -409,16 +421,33 @@ chapters, start values and every placed change are `src/timeline.json`, which th
   from the chapter's. A value the data computes is `"$name"`, given by your code (`$A0`: the person at A); `note` says why
   (words for the file's readers: a note changed leaves the copies' timings standing).
 - The panel's lines carry a name, `data-line="ring.lede"`, instead of `data-at`; the `line` event gives its time (out at
-  `t + dur`, else at its chapter's end).
+  `t + dur`, else at its chapter's end, and in the last chapter never: give those a `dur` where they must go). A chapter
+  may hold both: a line whose time your code works out from the data (airports' legend, one line a community) keeps its
+  `data-at`, which `@chapters` times as before; `tlRun` adds the `data-line` ones among them in the panel's order.
 - In `e3_story.js`: `//#use TL_KINDS tlNorm tlChapters TLX` and `const CH = tlChapters();` where `CH` was; after `const
   wp = []`, `cam` and the panel, `tlRun(wp, cam, { A0, B0, L1 }, () => { ...your timed code... })`; and `//#use tlLines
   tlCheck tlBuild tlRun tlAt tlApply` beside `buildCamera`. `"needs": 312` in `story.json`.
+- What the kinds call is the engine's: a `cam` event calls the `cam` you give `tlRun` as `cam(t, set, view, spin, ease,
+  nudge)`, a `label` event the engine's `label(set, at, html, tIn, tOut, cls)`, and the end of every build of the
+  timeline calls `buildCamera(wp)`. A story with a camera of its own (airports: `[t, lat, lon, height, tilt, heading]`)
+  gives `tlRun` a `cam` of its own with those arguments (airports' maps a named view of its globe to its own form) and
+  declares its own `buildCamera(wp)`, which `tlBuild` then calls; waypoints that are no set's named view (airports'
+  places on the globe, some worked out from the path) stay in the code. A story whose `label` takes other arguments
+  (airports': an airport and a pillar's height) makes its labels in the code, not as `label` events.
 - Code beside data: what is worked out rather than placed (hello's pulses along the path, the shortcuts' snaps as the
   rewiring passes each link's level) stays code, in `tlRun`'s last argument. It reads the data's times with `tlAt(lane,
   fields)`, the event on a lane that has those fields (`tlAt('ring_rw', { from: 0, to: '$L1' })`: a retime moves an event
   and sets its length, never its values), so it follows when the data is retimed, even when a lane's events change places
   or one is deleted (then `null`: make nothing of it). `tlAt(lane, i)`, the i-th in time order, only for a lane of one
   event. Make nothing timed before `tlRun` (it would be lost when a copy builds its own timeline: the console says so).
+  The code runs again each time a copy builds its timeline: `tlBuild` empties the keys, waypoints, cues and story labels
+  first, but a list of your own that the code fills (airports' `ST.hopEnds` and `ST.cam`) the code empties itself, at
+  its start, or a copy's build would add to the story's.
+- The data's sound cues come before the code's in the list. A copy on the relay keeps its cue edits by their place in
+  that list, so a story that moves its cues into the data leaves an older copy's cue edits on other cues (they are
+  dropped by their `was`). Where the story made its cues in time order, end the code by sorting them by time, as
+  airports does (`SFXQ.cues.sort((x, y) => x.t - y.t);`: the list is the old one again, and an older copy's cue edits
+  keep their cue); else say so when you move them (hello does not sort; no copy of hello with cue edits was known).
 - A fault in the file (a kind it does not know, a missing or unknown field, a `$name` your code does not give, a panel line
   your text has no `data-line` for, a line timed twice, a set the story does not have) fails the build with its place; a
   `data-line` no event times is a warning of the build (it never shows). An event naming a param or a point (`at`) the
@@ -622,7 +651,8 @@ own (`sigMainX` written by hand), so it patches its own band instead of the whol
 graphics chip cost about 0.75 missed frames each time on the Quest (`DRAWING.md`, "Panels").
 
 **Search** (step 15, 7 December 2026). A search box with suggestions on the page and a keyboard in the headset is one
-row in a tab's `PANES` and three things you write:
+row in a tab's `PANES` and three things you write (a search row needs all three: the row's box calls `searchPick` on the
+page; a story with no search row and its own `xrPickSuggestion` needs no `searchPick`, below):
 
 ```js
 { search: { page: 'Search a gene, or a process', xr: 'Search a gene' }, label: 'Search genes' },
@@ -636,13 +666,28 @@ function searchPick(i, text) { /* i picked (null: the query as typed, Enter with
 
 and the parts on `//#use` lines: `searchBox attachSuggest` in `e4_explore.js`, `searchField KROWS drawKeyboard` in your
 own `e6_panels.js`, `xrPickSuggestion` in `e5_xr.js` (`needs` 311). The build refuses a search row while one of these is
-missing, naming it, and a `needs` below 311. On the page the box is written once and kept, so a
-redraw never loses what is typed; in the headset the row is a search button that opens the keyboard, which takes the
-pane while open (close it in your `pickTab`: `XR.kbd.open = false`). A fourth item from `searchItem(i, 'xr')` colours its
-note in the headset. `const KBD = { hint, noun, tip, row, digits, space, pair }` changes the keyboard (its hint line, *No
-<noun> matches*, a tip, the suggestion row's layout, no digits row, a Space key, a query of two such as lbi's routes);
-`const searchSkip = /.../` shows no suggestions for a query it matches. endo, lbi and nmd use these parts in panes of
-their own (`tools/engine/SPEC.md`, "Search").
+missing, naming it, and a `needs` below 311. On the page the box is written once and kept, so a redraw never loses what
+is typed; in the headset the row is a search button that opens the keyboard, which takes the pane while open (close it
+in your `pickTab`: `XR.kbd.open = false`). A fourth item from `searchItem(i, 'xr')` colours its note in the headset.
+`const KBD = { hint, noun, tip, row, digits, space, pair }` changes the keyboard: `hint` its hint line (words, or a
+function that gives them each draw), `noun` (*No <noun> matches*), `tip` (a line while nothing is typed), `row` the
+suggestions' layout (`{ x, px, cut, note }`: where a suggestion's line starts, its font size in pixels, the line cut at
+`W - cut`, the note's cut; unstated `{ x: 170, px: 22, cut: 420, note: 220 }`), `digits: false` (no row of digits),
+`space: true` (a Space key in place of the dash), `pair` (`{ test, say, label, go(q) }`: a query of two such as lbi's
+and airports' routes, `AMS TO SYD`: no suggestions, `say` in their place, the last key reads `label`, pressing it calls
+`go(q)`); every field may be left out. `const searchSkip = /.../` shows no suggestions for a query it matches. endo,
+lbi, nmd and airports use these parts in panes of their own (`tools/engine/SPEC.md`, "Search").
+
+Without a search row: a story whose one search box serves every tab and sits above them (airports) writes it itself,
+with the part: `${searchBox('Search an airport, or type AMS to SYD', 'Search airports or a route')}` in `buildExplore`'s
+HTML (the placeholder, then the `aria-label`), then calls `attachSuggest($('#q'), $('#qs'), onPick)` once. `onPick(i,
+text)` is called as `searchPick` is: `i` the item picked (a click, or Enter on a marked suggestion) or `null` (Enter
+with nothing marked: run `text`, the query as typed); it sets the box's text itself if it should change (a search row's
+box does that for you). airports also attaches it to its Paths tab's own From and To fields, each with its own `onPick`.
+Its own `drawTabPane` opens the keyboard from a button of its own (`XR.kbd.open = true`) and draws `drawKeyboard(ctx, P,
+x, y, W)` while it is open. A story that writes its own `xrPickSuggestion(i)` (endo, lbi, nmd and airports; lbi's and
+airports' fill a route's end) need not declare `searchPick`: only the shared `xrPickSuggestion` and a `PANES` search row
+call it.
 
 **Picking.** `pickWith(rc)` says what a ray (a `THREE.Raycaster`) points at (hello: `{ person: i }`); `pickPos(p)` where
 it is in its set's frame; `pickText(p)` the tip's two lines; `choosePick(p)` what a click does. Never test every object
@@ -671,7 +716,17 @@ const COLLAB_V = 1;
 `collabApply(v)` takes a state of the same `v`: the tab, the scene and each control where they are known, then each of
 XDEF's entries that passes its kind, `in` and `ok` and differs from `X`, through its setter, in XDEF's order; a field
 missing, bad or unknown is left alone. A story whose state has another form (computed fields, arrays) writes the two
-functions itself instead, as the template did before.
+functions itself instead, as the template did before. XDEF sends each field as `X` holds it: a field sent in another
+form than the story keeps it (airports keeps airports by index and a `Set` of closed ones, and sends their codes, an
+array) stays in the story's own two functions.
+
+A story older than `COLLAB_V` whose state has no `v` (airports: `{ tab, color, pillars, routes, hubsBy, iso, closeMode,
+closeK, closed, sel, path }`, as the hand-written story shared it) cannot take XDEF without changing that shape: the
+parts' state always adds `scene` and `ctl` (and `v` with a `COLLAB_V`), so a device on the old copy and one on the new
+would no longer understand each other. Keep the two functions and no `COLLAB_V`. Then nothing checks its shape, and an
+older copy has no `v` to tell it by: a change to that shape is the app's `FORMAT` change in `shared.js` (`AGENTS.md`,
+"Shared rooms"), a whole release, not the package's. Add `COLLAB_V` (and, if it fits, XDEF) the day the shape must
+change anyway, with that one `FORMAT` change.
 
 **How a change reaches the room.** You never send the state yourself. The shell reads `collabState()` five times a
 second and sends it when its value changed (`docs/agents/shared-rooms.md`, "How a story hooks into the room"). So a
@@ -689,15 +744,18 @@ The rules:
   own setters so both panels follow. `apply(state())` gives the same `state()` back. (The returned object runs it with
   sound effects quiet.)
 - `v`: your state's shape. Change the shape only together with `COLLAB_V`; an older copy on another device then ignores
-  it. `FORMAT` in `shared.js` is the app's and never changes for a package. The build holds you to it: it reads the
-  shape (XDEF's fields and kinds, each scene's control keys) and keeps it in `src/shape.json` (commit it; it is not part
-  of the package's fingerprint, so it reaches no device). A build or `--check` whose shape differs from the record while
-  `COLLAB_V` is the same fails and says *raise COLLAB_V*; with `COLLAB_V` raised, the build records the new shape. A story
-  with no `COLLAB_V` (soil) is told to add one. A story without `XDEF` is not checked. What the check cannot see is yours
-  to judge: a set's controls not written as a literal list (`controls: [ { key: '...' } ]`; one built by a function or a
-  spread is not read), and values (a control's options, XDEF's `in` and `ok`: an option added, dropped or renamed changes
-  which states `apply()` takes, and an older copy ignores that value). Raise `COLLAB_V` by hand there when an older copy
-  should ignore the whole state (`tools/engine/SPEC.md`, "The v rule").
+  it. For a story with `COLLAB_V`, `FORMAT` in `shared.js` is the app's and never changes for its package. A story whose
+  state has no `v` (airports, soil) cannot tell its shapes apart: a change to its shape is the app's `FORMAT` change, a
+  whole release, with `COLLAB_V` added then (the paragraph before "How a change reaches the room"). The build holds a
+  story with `XDEF` to it: it reads the shape (XDEF's fields and kinds, each scene's control keys) and keeps it in
+  `src/shape.json` (commit it; it is not part of the package's fingerprint, so it reaches no device). A build or
+  `--check` whose shape differs from the record while `COLLAB_V` is the same fails and says *raise COLLAB_V*; with
+  `COLLAB_V` raised, the build records the new shape. A story with `XDEF` and no `COLLAB_V` (soil) is told to add one
+  once its shape changes. A story without `XDEF` (airports) is not checked: its shape is yours to keep. What the check
+  cannot see is yours to judge: a set's controls not written as a literal list (`controls: [ { key: '...' } ]`; one
+  built by a function or a spread is not read), and values (a control's options, XDEF's `in` and `ok`: an option added,
+  dropped or renamed changes which states `apply()` takes, and an older copy ignores that value). Raise `COLLAB_V` by
+  hand there when an older copy should ignore the whole state (`tools/engine/SPEC.md`, "The v rule").
 - Effects: a moment others should see happen (a ball thrown) is an effect, not state. Send it with
   `HOST.collab.effect(type, data)`; hear it in the returned object's `collab.effect(type, data, by)` (`by`: who sent
   it; `packages/robots/` does both). Effects pass and are gone; their data means the same on every device.
@@ -720,7 +778,11 @@ states and hears", lists every name):
   grip on the scene), `xrTip` (the tip), `xrStars(on)`, `drawExplorePane`, `xrHint`.
 - **States a value** the parts read: `XR_NEAREST` and `XR_FARTHEST` (how close and how far the sticks zoom),
   `XR_PICK_SET`, `XR_CARRY`, `xrSize(d)`, `xrStand(dt)` and others.
-- **Hears a moment**: `xrOn('enter', fn)`, `xrOn('end', fn)`, `xrOn('reset', fn)`.
+- **Hears a moment**: `xrOn('enter', fn)`, `xrOn('end', fn)`, `xrOn('reset', fn)`. `xrOn` is not in `@xr` (the
+  default `e5_xr.js`): a story that hears one writes its own `e5_xr.js` with `//#use @xr-on` (`@xr` with `xrOn`) and its
+  listeners after it (airports: thicker highlights while in a headset). The other groups of this file are `@xr`'s two
+  halves, `@xr-core` (the session, placing, labels, pointing, the grip, the sticks) and `@xr-home` (the shell's Stories
+  screen), for a story that writes its own lines between them; `node tools/engine/groups.mjs @xr-on` prints a group.
 - **Answers by kind**: `xrPressOwn(c, h)`, `xrDragOwn(c)`, `xrReleaseOwn(c, p)`, `xrClick(c, p)`.
 
 A part reads a stated name only behind `typeof` on the same line (`typeof XR_NEAREST === 'number' ? XR_NEAREST :
@@ -787,6 +849,48 @@ part of `e5_xr` or `e6_panels` except to fill a hook.
 To write one part of a group yourself, drop it on the group's line and declare it in that file: `//#use @xr -xrTip`,
 then `function xrTip(...) { ... }`. Name each group once on a line. A block part (section 4) is replaced the same way,
 with no declaration: your own lines where its `//#use` line stood, or `-name` on its group's line and your lines after it.
+
+**Moving a story of your own onto the parts** (step 18, airports). A story written before the parts (its own engine
+files, its own copies of what are now parts) moves one file at a time, and nothing a person sees or a room sends may
+change. The order airports took:
+
+1. Make a base to compare with: `git worktree add <scratch>/base dev` (outside the repository's tree).
+2. The engine files that read as a default go (section 2, "Your own engine file"): the build's `--check` notes each
+   (*may go*) and `node tools/engine/groups.mjs` names the files that differ from a default only in comments.
+3. Each own file takes its groups where its lines are the group's, dropping on the group's line (`-name`) what it keeps
+   (`//#use @audio -sfxPos`, `//#use @init -initKeys`); `@xr-on` where it hears `xrOn` (section 7).
+4. The block parts (section 4, "What the parts write for you"), the search parts (section 5, "Search"), then the
+   timeline as data (section 4, "The timeline as data"), each only where the story's code is the same thing. A part
+   that would change what is drawn, read or sent stays the story's own, and `src/README.md` says why.
+5. `PANES` and `XDEF` only where the story's panes and state have their shape (section 5; section 6 for a state with no
+   `v`).
+6. `node tools/engine/hooks.mjs --check`: a part the story replaced that is listed as still to share (`TODO` in
+   `hooks.mjs`) and that the story now takes fails it (*no longer replaced: take it out of the list*): take the pair out
+   of `TODO` (the list only shrinks) in the same commit.
+7. `needs` in `story.json`: the floor of the newest part taken (`PART_FLOOR`: 311 for the search parts, 312 for the
+   timeline); the build says so if it is lower.
+8. Prove it against the base (the tools in `tools/engine/`, Playwright for all but the first): `progdiff.mjs <base>
+   <key>` (the program's lines that changed), `same.mjs <base> . --keys <key>` (pictures: 0.00% at every moment),
+   `panelsame.mjs <base> . --keys <key>` (the headset's panels, every button pressed), `xrsame.mjs <base> . --keys
+   <key>` (the headset code's state, value by value), and for a search `pagesearch.mjs <base> . --keys <key>` and
+   keyboard moments in `panelsame.mjs`'s `EXTRA` (both list each story's own queries: add yours). Then section 10's
+   checks. The smoke block and `check.mjs --load` need a shell at least as new as `needs`: where the tree's release
+   (`VERSION` in `sw.js`) is older, or the change ships in a release of its own (airports, needs 312, ran at 313), run
+   them in a scratch copy at that release (the tree's `VERSION` is changed only by the release itself). From the
+   repository's root (`<scratch>` outside it, N the release):
+
+   ```
+   mkdir -p <scratch>/app && git ls-files -z | tar --null -T - -cf - | tar -xf - -C <scratch>/app   # the tracked files
+   ln -s "$(pwd)/node_modules" <scratch>/app/node_modules          # only where the checkout finds Playwright so
+   # in <scratch>/app: sw.js's VERSION to 'networks-vN' and whatsnew.json's "version" to the same (both, or a room's
+   # round fails: docs/agents/testing.md, "Traps for a test writer"), then:
+   cd <scratch>/app && node tools/release.mjs
+   node tools/smoke-all.mjs --blocks <key> -j 1 --logs <scratch>/logs
+   node tools/packages/check.mjs packages/<key> --load
+   ```
+
+   A test of the story's own that read its old code by pattern (airports' `test-globe.mjs` read `const CH = [...]`)
+   reads the new place.
 
 ## 10. Testing
 
@@ -949,5 +1053,5 @@ From `docs/plan-2026-12-06.md`. Until a step is done, use the way this guide des
 | 13 | done (v309; hello and soil so far): panes and state described once (`PANES`, `XDEF`), the build's check of `v` (sections 5 and 6) |
 | 15 | done (needs 311; endo, lbi and nmd so far): search with suggestions and the keyboard as parts, a `search` row in `PANES` (section 5); one way to take another story's sets, `'<key>/<set>'` in the build's list (section 3) |
 | 16 | done (needs 312; hello so far): the timeline as data, `src/timeline.json`, retimed as a studio sequence on a copy and baked back with `tools/engine/bake.mjs` (section 4) |
-| 18 | airports moved onto the framework, as its test |
+| 18 | done (needs 312): airports on the framework, as its test: the default head, `@xr-on`, `@panel`, the search parts and the keyboard, `@init`, `initGo`, `storyReturn`, `@chapters` and its timeline as data; its own camera, labels, panes and state stay (its `src/README.md` says why); the guide's gaps it found are fixed in sections 2, 4, 5, 6, 7 and 9 ("Moving a story of your own onto the parts") |
 | 19 | the budgets and `DRAWING.md`'s numbers measured again |
