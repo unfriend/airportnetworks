@@ -150,6 +150,11 @@ file gets at most a line per feature, and only when an agent needs it before it 
   (label batches), `molCoarse` (`tools/engine/e2_scene.js`), `MATHS` and `SLICE` (build slices, `e1_head.js`), opt-in by
   `//#use`, their defaults the Quest's numbers in `DRAW` (`tools/packages/DRAWING.md`, "Shared drawing parts";
   `tools/engine/SPEC.md`, "The drawing parts"; `node tools/engine/test-draw.mjs`); only drawlab uses them yet.
+- Shared blocks (v308, step 11): the chapter list (`chapterSections`, `chapterItems`, `cam` in `tools/engine/e3_story.js`) and the
+  start and end of a story (`initStart`, `initKeys`, `initPlay`, `initGo`, `storyReturn` in `e7_app.js`), groups `@chapters` and
+  `@init`; 22 stories take them (all but airports, proteins, spatial and drawlab); a story that
+  uses a part newer than its `needs` is refused by the build (`PART_FLOOR`, `tools/engine/story.mjs`; `tools/engine/SPEC.md`,
+  "Blocks and helpers as parts").
 - Takes (`takes.js`, `HOST.takes`, v304): developer mode records your head, hands and voice in a headset into a story's copy on
   the relay, with a live mirror while recording; every device playing the copy plays them as the room's mannequin
   (`shell.md`, "Takes: record and play"; smoke block `takes`, which needs ffmpeg and ffprobe).

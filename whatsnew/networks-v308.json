@@ -1,0 +1,17 @@
+{
+  "version": "networks-v308",
+  "date": "2026-12-07",
+  "new": [
+    "Twenty-two stories now share one copy of their chapter list, their start and their end, instead of each carrying its own.",
+    "A new story gets these for nothing: it lists its chapters and the shared code does the rest.",
+    "Nothing a person sees changes: each moved story was checked to put together the same program as before."
+  ],
+  "test": [
+    "Headless: every moved story's whole program is the same as before, comments and spacing aside, and every other story is unchanged byte for byte.",
+    "The build now compiles each story's whole program, so a broken story cannot be built."
+  ],
+  "untested": [
+    "Each moved story played whole on the Quest (queued for the headset after this release).",
+    "No sounds changed."
+  ]
+}
