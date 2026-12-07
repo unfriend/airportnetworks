@@ -1688,7 +1688,7 @@ visited before: they are one total for a whole run of every chapter in order, ne
 chapter list reports none of them.
 
 **25.2 The step** (P): `{ cmd: 'budget', sec (1 to 10, default 3), settle (0 to 10, default 2), chapters ('all' default,
-or a list of indices), explore (bool, default true) }` after an `open`. Most of it exists: perfrun's segment already
+or a list of indices), explore (bool, default true), why (bool, default false) }` after an `open`. Most of it exists: perfrun's segment already
 records `calls`, `tri`, `lines`, `pts` and `js`, and `extras()` `tex`, `geo` and `prog` (bench.js). For each chapter in
 order: `seek` (paused), wait `settle` and the build wait of 23.2, place the view again, a segment of `sec`; then explore
 (enter, wait 8 s, a segment). New are `views` and the division by it (added to every segment's and `measure`'s out, not
@@ -1700,9 +1700,12 @@ source width x height x 4) and deletes them after. `out`:
 ```json
 { "story": "cdk5", "fp": "1a2b3c4d", "device": "quest-3", "views": 2, "eyeW": 2064, "eyeH": 2208, "scale": 1,
   "view": "fixed", "sec": 3, "settle": 2,
-  "chapters": [ { "ch": 0, "n": 216, "calls": 61, "callsMax": 64, "tri": 412.3, "triMax": 415.0, "pts": 0, "lines": 51.5 } ],
+  "chapters": [ { "ch": 0, "n": 216, "calls": 61, "callsMax": 64, "tri": 412.3, "triMax": 415.0, "pts": 0, "lines": 51.5,
+                  "up": 9216 } ],
   "explore": { "ch": null, "n": 216, "calls": 54, "...": "the same fields" },
-  "run": { "upKB": 20480, "progs": 14, "tex": 31, "geo": 120 },
+  "run": { "upKB": 20480, "progs": 14, "tex": 31, "geo": 120, "kinds": 23,
+           "by": [ { "fn": "texImage2D", "src": "canvas", "w": 1024, "h": 1024, "n": 3, "objs": 1, "KB": 12288 },
+                   { "fn": "bufferData", "src": "Float32Array", "bytes": 1048576, "n": 4, "objs": 4, "KB": 3600 } ] },
   "warm": { "held": true, "was": "on", "done": 3, "of": 17 } }
 ```
 
@@ -1728,6 +1731,32 @@ baseline story without it counted the warming, and `--against` adds a note where
 this. A baseline written before v313 counted it; `budgets/quest-3.json` is on v313 since 7 December 2026 (every story
 `"warm": false`). On the Quest the hold left calls and triangles the same in every row.
 
+**The uploads broken down (7 December 2026).** The rest of that growth (40 to 60 MB more a story on networks-v313 than on
+networks-v250, evenly across most stories, calls and triangles not grown) showed only on the Quest: headless (airports on
+a pretend session, a 150 x 150 eye) it was 5.5 MB from v250 to v270 and nothing after, so what grew depends on the device
+(a size the Quest has larger, a headset-only path). A total cannot name it, so the counter also tallies the uploads by
+kind, and one headset run says what is sent:
+
+- `run.by`: the top 12 kinds by bytes, each `{ fn, src, w, h, n, objs, KB }` (a buffer's `bytes` in place of `w` and `h`;
+  `d` for a 3D texture's depth). A kind is the call (`fn`), the pixels' source (`src`: `canvas`, `image`, `video`,
+  `bitmap`, `imagedata`, a typed array's constructor such as `Float32Array`, `size` for `bufferData(target, size)`, `null`
+  for an allocation without pixels, `offset` for a pixel buffer's offset) and its size class (a texture's width x height,
+  from the source or the call's arguments; a buffer's bytes rounded up to a power of two). `n` is its calls, `objs` the
+  distinct GL objects it went to (the texture or buffer bound to the call's target, read with `getParameter` and given a
+  small id each), `KB` its bytes, rounded down: "the same 1024 x 1024 canvas sent 40 times" is one row with `n` 40 and
+  `objs` 1. `run.kinds` is how many kinds there were in all; the rows' `KB` sum to at most `upKB`.
+- A chapter row's and explore's `up`: KB uploaded from its seek (explore: its entering) to the end of its measure, rounded
+  down; the rows' `up` sum to at most `upKB` (what is left is the time between, and the step's end). The counter runs for
+  a chapter list too, for its rows' `up` (no `run`, as before).
+- `why: true` (`bench.mjs budget <key> --why`, or `send budget why=true`): each kind also keeps `at`, one stack line from
+  its first call, the first frame outside three.js and bench.js (addresses cut to the file's name, at most 160
+  characters); off by default, since a stack a kind costs more than the tally.
+
+The work a call is one `getParameter`, a short string key and a `Map` entry. Neither `by`, `kinds` nor `up` goes into a
+baseline (`--write` copies `upKB` and `progs` only, 25.3): they explain a change, they are not compared. `--read` prints
+each run's `by` rows as a table under the budget table, and its chapters' `up` as a line; `show`'s one-line summary names
+the top row.
+
 **25.3 The baseline and the tool** (R). `tools/bench/budgets/<device>.json` (not served):
 
 ```json
@@ -1738,7 +1767,7 @@ this. A baseline written before v313 counted it; `budgets/quest-3.json` is on v3
                "triMax": 415.0, "pts": 0, "lines": 51.5 } ], "explore": { }, "run": { "upKB": 20480, "progs": 14 } } } }
 ```
 
-- `node tools/bench/bench.mjs budget <key ...|all> [--sec 3] [--no-wait] [--dry] [--hs id]`: one job a story (`open`,
+- `node tools/bench/bench.mjs budget <key ...|all> [--sec 3] [--why] [--no-wait] [--dry] [--hs id]`: one job a story (`open`,
   `budget`; fair settings, fixed view, `expect`, `ttl` 6 h), waited for in turn, then `--read`'s table.
 - `budget --read <id|file ...> [--against tools/bench/budgets/quest-3.json] [--write <file>]`: a row a story and chapter
   (now, the baseline, the change), and a row for the run; flags *OVER* when calls an eye grew more than 5 % and 4 draws,

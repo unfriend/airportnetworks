@@ -237,6 +237,17 @@ try {
     const w = tool(['budget', '--read', write('b1.json', full), '--write', base]);
     const B = JSON.parse(fs.readFileSync(base, 'utf8'));
     ok(w.code === 0 && B.v === 1 && B.device === 'quest-3' && B.release === 'networks-v250' && B.jobs[0] === full.id && B.eyeW === 2064 && B.views === 2 && B.with.hz === 120 && B.stories.hello.chapters.length === 2 && B.stories.hello.run.upKB === 20480 && !('tex' in B.stories.hello.run), '--write: the baseline as SPEC 25.3 shows it');
+    // (7 December 2026, SPEC 25.2) the uploads by kind and a row's up: printed by --read, never written into a baseline
+    const upr = rec('20261201-102500-ab3u', Object.assign({}, full.result.steps[0].out, { chapters: [Object.assign(ch(0, 61, 412.3), { up: 9216 }), Object.assign(ch(1, 70, 500), { up: 1024 })], explore: Object.assign(ch(null, 54, 300), { up: 512 }),
+      run: { upKB: 20480, progs: 14, tex: 31, geo: 120, kinds: 9, by: [{ fn: 'texImage2D', src: 'canvas', w: 1024, h: 1024, n: 3, objs: 1, KB: 12288, at: 'drawPanel (main.js:812:9)' }, { fn: 'bufferData', src: 'Float32Array', bytes: 1048576, n: 4, objs: 4, KB: 3600 }] } }));
+    const ub = path.join(T, 'budgets', 'up.json');
+    const ur = tool(['budget', '--read', write('b1u.json', upr), '--write', ub]), UB = JSON.parse(fs.readFileSync(ub, 'utf8'));
+    ok(ur.code === 0 && /Uploads of hello by kind \(the top 2 of 9 by bytes, of 20480 KB/.test(ur.out) && /\| texImage2D \| canvas \| 1024 x 1024 \| 3 \| 1 \| 12288 \| drawPanel \(main\.js:812:9\) \|/.test(ur.out) && /\| bufferData \| Float32Array \| 1 MB \| 4 \| 4 \| 3600 \| - \|/.test(ur.out) && /Uploads of hello by chapter, KB from its seek to the end of its measure: 1: 9216, 2: 1024, explore: 512\./.test(ur.out),
+      '--read prints the uploads by kind under the table and the chapters\' up (' + ur.out.slice(-700) + ')');
+    const US = UB.stories.hello;
+    ok(US && US.run && US.run.upKB === 20480 && !('by' in US.run) && !('kinds' in US.run) && US.chapters.every(c => !('up' in c)) && !('up' in US.explore), '--write leaves by, kinds and up out of the baseline (' + JSON.stringify(US && { run: US.run, ch: US.chapters[0], ex: US.explore }) + ')');
+    const shu = tool(['show', write('b1v.json', upr)]);
+    ok(shu.code === 0 && /top: texImage2D canvas 1024 x 1024 3 calls 12288 KB/.test(shu.out), 'show\'s one-line summary names the top row (' + shu.out.slice(0, 400) + ')');
     const same = tool(['budget', '--read', write('b2.json', full), '--against', base]);
     ok(same.code === 0 && !/OVER \(/.test(same.out) && /\| hello \| chapter 1 \| 61 \| 61 \| 0 \|/.test(same.out) && !/warming/.test(same.out), 'the same counts: nothing OVER, exit 0');
     // (v313) the Stories cards' warming held: a note against a baseline that counted it, warm false in a baseline written from it

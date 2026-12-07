@@ -29,7 +29,7 @@ const PAGE_CMDS = {
   view: ['mode'], ctl: ['key', 'value'],   // (v238, SPEC 16: the near and inside views; an explore control by its key)
   edit: ['do', 'sec', 'measure', 'hand', 'n'],   // (v241, SPEC 19: the studio's editing, with a pretend hand)
   // (SPEC 23, 25, 24: A/B in one job, the counts per chapter, a note's snapshot replayed)
-  ab: ['name', 'a', 'b', 'sec', 'rounds', 'order', 'settle', 't', 'play', 'rays'], budget: ['sec', 'settle', 'chapters', 'explore'], replay: ['note', 'measure'],
+  ab: ['name', 'a', 'b', 'sec', 'rounds', 'order', 'settle', 't', 'play', 'rays'], budget: ['sec', 'settle', 'chapters', 'explore', 'why'], replay: ['note', 'measure'],
   // (SPEC 32: a bench room on the headset, its second member in the page; no field ever carries a room code, an address,
   // a password or code to run: the code comes from POST /api/bench/rooms to the page alone)
   peer: ['do', 'story', 'id', 'dist', 'sec', 'want', 'n', 'life', 'mine', 'walk', 'here', 'layout', 'seed'], room: ['do', 'until', 'sec', 'want', 'all', 'by'],   // (v295: room calibrate's by, SPEC 32.10; v296: peer crowd's, SPEC 33)
@@ -179,6 +179,7 @@ function stepError(s, i, to) {
       if (has('settle') && !num(s.settle, 0, 10)) return `${at}.settle: 0 to 10 seconds`;
       if (has('chapters') && s.chapters !== 'all' && !(Array.isArray(s.chapters) && s.chapters.length >= 1 && s.chapters.length <= 200 && s.chapters.every(c => Number.isInteger(c) && c >= 0 && c < 200))) return `${at}.chapters: all, or a list of chapter indices from 0`;
       if (has('explore') && typeof s.explore !== 'boolean') return `${at}.explore: true or false`;
+      if (has('why') && typeof s.why !== 'boolean') return `${at}.why: true or false`;   // (SPEC 25.2: a stack line for the uploads' top rows)
       break;
     case 'replay':
       if (typeof s.note !== 'string' || !NOTE_ID.test(s.note)) return `${at}.note: a note's id (its snapshot is replayed)`;

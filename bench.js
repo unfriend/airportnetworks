@@ -1131,14 +1131,66 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     }
     return 0;
   }
-  function upOn() {
+  // (7 December 2026, docs/headset-runs-2026-12-07.md parts 13 and 15: 40 to 60 MB more a story on the Quest since v250,
+  // calls and triangles not grown, headless only 5.5 MB) the uploads tallied by kind too, so one headset run names what is
+  // sent: the call, the pixels' source, the size class (a texture's width x height, a buffer's bytes up to a power of two),
+  // the calls, the distinct GL objects (the texture or buffer bound to the call's target, a small id each) and the bytes;
+  // with the step's why, one stack line a kind (the first frame outside three.js and bench.js, from its first call)
+  const UPBIND = { 3553: 32873, 32879: 32874, 35866: 35869, 34962: 34964, 34963: 34965, 35345: 35368 };   // (TEXTURE_2D, _3D, _2D_ARRAY, ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER, UNIFORM_BUFFER: their bindings)
+  const upSrc = x => {
+    if (x === null || x === undefined) return 'null';
+    if (typeof x === 'number') return 'offset';
+    if (typeof x !== 'object') return typeof x;
+    if (ArrayBuffer.isView(x)) return (x.constructor && x.constructor.name) || 'typed';
+    if (x instanceof ArrayBuffer) return 'ArrayBuffer';
+    const t = x.tagName;
+    if (t) return t === 'CANVAS' ? 'canvas' : t === 'IMG' ? 'image' : t === 'VIDEO' ? 'video' : t.toLowerCase();
+    if (typeof ImageBitmap !== 'undefined' && x instanceof ImageBitmap) return 'bitmap';
+    if (typeof OffscreenCanvas !== 'undefined' && x instanceof OffscreenCanvas) return 'offscreen';
+    if (typeof ImageData !== 'undefined' && x instanceof ImageData) return 'imagedata';
+    return 'other';
+  };
+  const pow2 = b => (b > 0 ? 2 ** Math.ceil(Math.log2(b)) : 0);
+  function upAt() {
+    const lim = Error.stackTraceLimit;
+    Error.stackTraceLimit = 40;
+    const st = String(new Error().stack || '');
+    Error.stackTraceLimit = lim;
+    const L = st.split('\n').slice(1).map(x => x.trim()).filter(x => x && !/three(\.min)?\.js|bench\.js/.test(x));
+    return L.length ? L[0].replace(/^at /, '').replace(/(?:blob:)?https?:\/\/[^\s)]*\/([^\s/)]+)/g, '$1').slice(0, 160) : '(three.js and bench.js only)';
+  }
+  function upTally(U, name, a, b) {
+    const buf = name === 'bufferData' || name === 'bufferSubData';
+    const x = buf ? (name === 'bufferData' ? a[1] : a[2]) : a[a.length - 1];
+    const src = buf && name === 'bufferData' && typeof x === 'number' ? 'size' : upSrc(x);
+    let w = 0, h = 0, d = 0;
+    if (!buf) {
+      const sw = x && typeof x === 'object' && !ArrayBuffer.isView(x) && (x.videoWidth || x.naturalWidth || x.displayWidth || x.width);
+      if (sw > 0) { w = sw; h = x.videoHeight || x.naturalHeight || x.displayHeight || x.height || 0; }
+      else if (name === 'texSubImage2D') { if (a.length >= 8) { w = a[4]; h = a[5]; } }
+      else if (name === 'texImage3D') { w = a[3]; h = a[4]; d = a[5]; }
+      else if (name === 'compressedTexImage2D' || a.length >= 8) { w = a[3]; h = a[4]; }
+    }
+    const cls = buf ? pow2(b) : 0, key = name + '|' + src + '|' + (buf ? cls : w + 'x' + h + (d > 1 ? 'x' + d : ''));
+    let r = U.by.get(key);
+    if (!r) { r = { fn: name, src, w, h, d, bytes: cls, buf, n: 0, B: 0, ids: new Set(), at: U.why ? upAt() : null }; U.by.set(key, r); }
+    r.n++; r.B += b;
+    const t = a[0], bd = UPBIND[t] || (t >= 34069 && t <= 34074 ? 34068 : 0);   // (a cube's faces: TEXTURE_BINDING_CUBE_MAP)
+    if (bd) { const o = U.gl.getParameter(bd); if (o) { let id = U.ids.get(o); if (id === undefined) U.ids.set(o, id = U.ids.size + 1); r.ids.add(id); } }
+  }
+  // the top rows by bytes, for out.run.by: { fn, src, w, h (d) or bytes, n, objs, KB (at) }
+  function upRows(U, k) {
+    return [...U.by.values()].sort((p, q) => q.B - p.B).slice(0, k).map(r => Object.assign({ fn: r.fn, src: r.src }, r.buf ? { bytes: r.bytes } : { w: r.w, h: r.h }, r.d > 1 ? { d: r.d } : {},
+      { n: r.n, objs: r.ids.size, KB: Math.floor(r.B / 1024) }, r.at ? { at: r.at } : {}));
+  }
+  function upOn(why) {
     const gl = G(() => HOST.renderer.getContext(), null);
     if (!gl) return null;
-    const U = { gl, bytes: 0, links: 0, names: [] }, own = n => Object.prototype.hasOwnProperty.call(gl, n);
+    const U = { gl, bytes: 0, links: 0, names: [], by: new Map(), ids: new WeakMap(), why: !!why }, own = n => Object.prototype.hasOwnProperty.call(gl, n);
     for (const n of UPS) {
       const f = gl[n];
       if (typeof f !== 'function' || own(n)) continue;
-      gl[n] = function (...a) { try { U.bytes += upBytes(n, a); } catch (e) { /* not counted */ } return f.apply(gl, a); };
+      gl[n] = function (...a) { try { const b = upBytes(n, a); U.bytes += b; upTally(U, n, a, b); } catch (e) { /* not counted */ } return f.apply(gl, a); };
       U.names.push(n);
     }
     const lp = gl.linkProgram;
@@ -1161,9 +1213,12 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const fp = String(G(() => HOST.packages.ran(story), '') || G(() => HOST.fp[story], '') || '');
     const out = { story, fp: fp.slice(0, 8), device: devOf(I), views: null, eyeW: I.eyeW === undefined ? null : I.eyeW, eyeH: I.eyeH === undefined ? null : I.eyeH, scale: I.fbScale === undefined ? null : I.fbScale,
       view: HOST.session ? J.vw.mode : 'page', sec, settle, chapters: [] };
-    const row = (ch, g, bw) => ({ ch, n: g ? g.n : 0, calls: g ? g.calls : null, callsMax: g ? g.callsMax : null, tri: g ? kOf(g.tri) : null, triMax: g ? kOf(g.triMax) : null, pts: g ? g.pts : null, lines: g ? kOf(g.lines) : null, settled: bw.settled });
+    // (a row's up: KB uploaded from its seek to the end of its measure, 7 December 2026; null where the counter did not start)
+    const row = (ch, g, bw, u0) => ({ ch, n: g ? g.n : 0, calls: g ? g.calls : null, callsMax: g ? g.callsMax : null, tri: g ? kOf(g.tri) : null, triMax: g ? kOf(g.triMax) : null, pts: g ? g.pts : null, lines: g ? kOf(g.lines) : null, settled: bw.settled,
+      up: U ? Math.floor((U.bytes - u0) / 1024) : null });
     let views = null;
-    const U = all ? upOn() : null;
+    // (the counter on for a chapter list too, for its rows' up; the run's row, with by, only with every chapter)
+    const U = upOn(s.why === true);
     // (v313) the shell's warming of the closed Stories cards (home.js, v271: about 1.2 MP a card on a Quest) was counted in
     // every row: held while the step counts (a chapter list too), put back after (only where this step held it and it is
     // still held), and said in out.warm: held, was ('on', 'off': already off, 'none': no HOST.home), done and of the cards
@@ -1175,7 +1230,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const woke = HOST.session ? null : setInterval(() => G(() => HOST.cur.peek('typeof pageWake === "function" && pageWake()')), 500);
     try {
       for (const i of list) {
-        const A = need(app()), c = CH[i], t = (+(c.na !== undefined ? c.na : c.a) || 0) + 0.05;
+        const A = need(app()), c = CH[i], t = (+(c.na !== undefined ? c.na : c.a) || 0) + 0.05, u0 = U ? U.bytes : 0;
         if (A.mode !== 'story') A.enterStory(t); else A.seek(t);
         A.playing = false;
         await nap(settle * 1000, J);
@@ -1183,19 +1238,19 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         await viewPlace(J, true);
         const g = await measure(rec, sec, 'budget ' + i, J);
         if (g && g.views) views = g.views;
-        out.chapters.push(row(i, g, bw));
+        out.chapters.push(row(i, g, bw, u0));
       }
       if (s.explore !== false) {
-        const A = need(app());
+        const A = need(app()), u0 = U ? U.bytes : 0;
         if (A.mode !== 'explore') A.enterExplore();
         await nap(8000, J);
         const bw = await buildWait(J);
         await viewPlace(J, true);
         const g = await measure(rec, sec, 'budget explore', J);
         if (g && g.views) views = g.views;
-        out.explore = row(null, g, bw);
+        out.explore = row(null, g, bw, u0);
       }
-      if (U) { const M = G(() => HOST.renderer.info.memory, null) || {}; out.run = { upKB: Math.round(U.bytes / 1024), progs: U.links, tex: M.textures === undefined ? null : M.textures, geo: M.geometries === undefined ? null : M.geometries }; }
+      if (U && all) { const M = G(() => HOST.renderer.info.memory, null) || {}; out.run = { upKB: Math.round(U.bytes / 1024), progs: U.links, tex: M.textures === undefined ? null : M.textures, geo: M.geometries === undefined ? null : M.geometries, kinds: U.by.size, by: upRows(U, 12) }; }
     } finally { upOff(U); if (woke) clearInterval(woke); if (held) G(() => { if (HOST.home.warm === false) HOST.home.warm = true; }); }
     out.views = views || viewsNow();
     return out;
