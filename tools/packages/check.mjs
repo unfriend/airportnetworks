@@ -12,6 +12,8 @@
 // as the smoke test does (PLAYWRIGHT_MODULE, or `playwright` from node_modules).
 // node tools/packages/check.mjs --link <address>: what the shell's link gate (HOST.link, v297) says of an address: ok, or why
 // it is refused (exits 1 then).
+// node tools/packages/check.mjs --engine: the same warnings for the engine's shared parts (tools/engine/e*.js part by part,
+// kit.js), which a story's own code does not hold (exits 0).
 import fs from 'fs';
 import http from 'http';
 import path from 'path';
@@ -58,7 +60,27 @@ if (ARGS[0] === '--link') {
   console.log(why ? 'refused: ' + why : 'ok');
   process.exit(why ? 1 : 0);
 }
-const dirArg = ARGS.find((a, i) => !a.startsWith('--') && !['--shots'].includes(ARGS[i - 1]));
+// --engine: the story rules' warnings (tools/packages/lint.mjs) for the engine's shared parts, which no story's own code
+// holds: each part of tools/engine/e*.js by itself at its own lines (its name in the warning), then kit.js, a part's line
+// warned once rather than in every story that pastes it; dispose() and a timer's named callback are read in the engine's
+// files together (e7_app.js's storyReturn). Warnings only: exits 0
+if (ARGS[0] === '--engine') {
+  const dir = path.join(root, 'tools', 'engine'), files = fs.readdirSync(dir).filter(f => /^e\d.*\.js$/.test(f)).sort();
+  const texts = files.map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8')]), whole = texts.map(t => t[1]).join('\n');
+  let n = 0;
+  for (const [f, t] of [...texts, ['kit.js', fs.readFileSync(path.join(dir, 'kit.js'), 'utf8')]]) {
+    const heads = [...t.matchAll(/^\/\/#part (\S+)\n/gm)], pieces = [];
+    if (!heads.length) pieces.push(['', t]);
+    heads.forEach((h, i) => {
+      const from = h.index + h[0].length, to = i + 1 < heads.length ? heads[i + 1].index : t.length;
+      pieces.push([h[1], '\n'.repeat(t.slice(0, from).split('\n').length - 1) + t.slice(from, to)]);
+    });
+    for (const [part, own] of pieces) for (const w of lint(own, whole)) { n++; console.log(`warn tools/engine/${f}:${w.line}${part ? ` (part ${part})` : ''}: ${w.kind}: ${w.msg}`); }
+  }
+  console.log(`tools/engine: ok${n ? `, ${n} warning${n > 1 ? 's' : ''}` : ''}`);
+  process.exit(0);
+}
+const dirArg =ARGS.find((a, i) => !a.startsWith('--') && !['--shots'].includes(ARGS[i - 1]));
 if (!dirArg) { console.log('usage: node tools/packages/check.mjs packages/<key> [--build] [--load] [--shots <dir>] [--phone]'); process.exit(1); }
 const base = path.resolve(dirArg), name = path.basename(base), rel = path.relative(process.cwd(), base), show = !rel ? '.' : rel.startsWith('..') ? base : rel;
 const MB = 1 << 20;

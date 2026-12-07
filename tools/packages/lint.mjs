@@ -15,14 +15,22 @@
 //   and a forEach's are in.
 // - traverse: .traverse( in per-frame code, by the same reading: a walk of every object each frame ("Picking and walks").
 // - timer: setTimeout or setInterval whose handle is not kept, or kept and not cleared in the story's dispose() (or a
-//   function of the program dispose calls), unless it stops by itself (its callback reads LOAD.gone, which dispose sets)
-//   or only frees an object address: a timer left running writes into the next story's panes (they share ids).
+//   function of the program dispose calls; dispose is found in the object the register function returns at its end, its
+//   return { at column 0 as every build writes it, else at any indentation; a warning says so where none is found), unless
+//   it stops by itself (its callback reads LOAD.gone, which dispose sets), only frees an object address, or is a short
+//   one-off that only touches what the functions it is written in hold (a setTimeout of at most 1000 ms whose callback
+//   only sets a class, an attribute or a style of their elements, or a plain name of theirs: a search box's blur closing
+//   its list, the old story's own elements): a timer left running writes into the next story's panes (they share ids).
 // - sig: a panel signature (sigMainS, sigMainX, sigMainXS, sigFootS, sigFootX, a story's own sigMain or sigFoot, before
 //   its '\u0001') that reads the clock (APP.t, performance.now, Date.now, the frame times): its first part means "repaint
 //   and send the whole card", so a live number there sends a whole card every second or frame ("Panels").
 // Not checked: a number typed into the panel text where the story has FACTS. Tried on 7 December 2026 against the running
 // stories' FACTS (check.mjs --load): of seven numbers typed in that FACTS also held, six were not facts of the data (the
-// 30 nm coil, 16 blocks of colour, the codes 01 and 000, the walk's limit of 200, a quote of the slides' 50 per cent).
+// 30 nm coil, 16 blocks of colour, the codes 01 and 000, the walk's limit of 200, a quote of the slides' 50 per cent);
+// the one that was, soil's network threshold ("at least 0.6", packages/soil/src/engine/e3_story.js and e4_explore.js,
+// where FACTS.thresholds holds it), is a method's setting the text names, and stays as it is.
+// The engine's shared parts (tools/engine/e*.js and kit.js) are not a story's own code: node tools/packages/check.mjs
+// --engine reads them by the same rules, each part by itself, so a part's line is warned once, not in every story.
 // A deliberate case is kept by a comment on its line, the line before, or the line that starts the function (or the
 // set) it is in: // check: allow <kind> (random, alloc, traverse, timer, sig), with a word of why.
 // A lint, not a proof: it reads text (an alias such as const R = Math.random, or work in a function of another file, is
@@ -385,22 +393,100 @@ function clockMoves(b, i, e) {
 }
 
 // ---------------------------------------------------------------- timers --
-// the story's dispose(): the object the register function returns at its end (a line return { at column 0, its last), its
-// dispose's body and the program's own functions it calls, one call deep, as text
+// the story's dispose(): the object the register function returns at its end (a line return { at column 0, its last, as
+// every build writes it; else the last return { at the register function's own level, at any indentation), its dispose's
+// body and the program's own functions it calls, one call deep, as text; null where no dispose is found
 function disposeText(b) {
   let ret = -1;
   for (const m of b.matchAll(/^return\s*\{/gm)) ret = m.index + m[0].length - 1;
-  if (ret < 0) return '';
+  if (ret < 0) ret = factoryReturn(b);
+  if (ret < 0) return null;
   const end = closer(b, ret);
   const obj = b.slice(ret, end + 1);
   const m = /(?<=[{,]\s*)dispose\s*(?:\(|:\s*)/.exec(obj);
-  if (!m) return '';
+  if (!m) return null;
   const at = ret + m.index + m[0].length;
   const f = m[0].endsWith('(') ? methodAt(b, at - 1) : valueFn(b, at, 0, b.length);
-  if (!f) return '';
+  if (!f) return null;
   let s = b.slice(f.start, f.end);
   for (const g of callees(b, f, 0, b.length)) s += '\n' + b.slice(g.start, g.end);
   return s;
+}
+// HOST.register('key', function (HOST) { ... }) (or an arrow): the register function's head ends at i (its parameters'
+// opening bracket or its one name)
+const REGISTER = /(?<![\w$.])HOST\s*\.\s*register\s*\(\s*(['"`])[^'"`\n]*\1\s*,\s*(?:async\s+)?(?:function\b\s*[\w$]*\s*)?$/;
+const isRegister = (b, i) => REGISTER.test(b.slice(Math.max(0, i - 200), i));
+// the { of the last return { at the register function's own level (not in a function of its), or -1
+function factoryReturn(b) {
+  const r = /(?<![\w$.])HOST\s*\.\s*register\s*\(\s*(['"`])[^'"`\n]*\1\s*,\s*/.exec(b);
+  const f = r && fnAt(b, r.index + r[0].length);
+  if (!f || !f.block) return -1;
+  let d = 0, ret = -1;
+  for (let j = f.start + 1; j < f.end - 1; j++) {
+    const c = b[j];
+    if (OPEN.includes(c)) d++;
+    else if (CLOSE.includes(c)) d--;
+    else if (!d && c === 'r' && !/[\w$.]/.test(b[j - 1])) { const m = /^return\s*\{/.exec(b.slice(j, j + 40)); if (m) ret = j + m[0].length - 1; }
+  }
+  return ret;
+}
+// the functions whose block holds i, innermost first ({ params, start, end }), up to the story's register function (whose
+// names are the story's top level, left out)
+function enclosing(b, i) {
+  const out = [];
+  for (let p = i; ;) {
+    let d = 0, k = p - 1;
+    for (; k >= 0; k--) { const c = b[k]; if (CLOSE.includes(c)) d++; else if (OPEN.includes(c)) { if (!d) break; d--; } }
+    if (k < 0) return out;
+    p = k;
+    if (b[k] !== '{') continue;
+    // a function's block: after => or after a function's (or a method's) parameters
+    let j = k - 1, params = null, head = -1;
+    while (j >= 0 && /\s/.test(b[j])) j--;
+    if (b[j] === '>' && b[j - 1] === '=') {
+      let h = j - 2;
+      while (h >= 0 && /\s/.test(b[h])) h--;
+      if (b[h] === ')') { head = opener(b, h); if (head >= 0) params = b.slice(head + 1, h).split(','); }
+      else { const w = /[A-Za-z_$][\w$]*$/.exec(b.slice(Math.max(0, h - 60), h + 1)); if (w) { head = h + 1 - w[0].length; params = [w[0]]; } }
+    } else if (b[j] === ')') {
+      const o = opener(b, j), before = b.slice(Math.max(0, o - 60), o);
+      if (o >= 0 && !/(?<![\w$])(?:if|for|while|switch|catch|with)\s*$/.test(before) && /[\w$]\s*$/.test(before)) { head = o; params = b.slice(o + 1, j).split(','); }
+    }
+    if (!params) continue;
+    if (isRegister(b, head)) return out;
+    out.push({ params: params.map(x => x.replace(/=.*$/s, '').trim()), start: k, end: closer(b, k) + 1 });
+  }
+}
+// a short one-off that only touches what the functions it is written in hold: a setTimeout of at most 1000 ms (a number)
+// whose callback (written there, or a function those functions declare) only sets a class, an attribute or a style of an
+// element they hold, or one of their plain names to a constant (a search box's blur: setTimeout(close, 150)). Once the
+// story is gone it writes only into the old story's own elements, which the next story's panes replaced
+function closedOver(b, m) {
+  if (m[1] !== 'setTimeout') return false;
+  const at = m.index + m[0].length;
+  let f = fnAt(b, at), ref = null, encl = null;
+  const cbEnd = f ? f.end : (ref = /^\s*([A-Za-z_$][\w$]*)\s*(?=,)/.exec(b.slice(at, at + 80))) ? at + ref[0].length : -1;
+  if (cbEnd < 0) return false;
+  const delay = /^\s*,\s*(\d+)\s*\)/.exec(b.slice(cbEnd, cbEnd + 30));
+  if (!delay || +delay[1] > 1000) return false;
+  if (ref) {
+    encl = enclosing(b, m.index);
+    for (const e of encl) if ((f = fnNamed(b, ref[1], e.start, e.end))) break;
+    if (!f) return false;
+  }
+  const body = f.block ? b.slice(f.start + 1, f.end - 1) : b.slice(f.start, f.end);
+  const names = [];
+  for (const st of body.split(';').map(x => x.trim()).filter(Boolean)) {
+    const w = /^([A-Za-z_$][\w$]*)\s*\.\s*(?:classList\s*\.\s*(?:add|remove|toggle)|setAttribute|removeAttribute)\s*\([^()]*\)$/.exec(st) ||
+      /^([A-Za-z_$][\w$]*)\s*\.\s*(?:style\s*\.\s*[\w$]+|hidden|disabled)\s*=(?!=)\s*[^()=]*$/.exec(st) ||
+      /^([A-Za-z_$][\w$]*)\s*=(?!=)\s*(?:-?[\d.]+|true|false|null|(['"`])\s*\2)$/.exec(st);
+    if (!w) return false;
+    names.push(w[1]);
+  }
+  if (!names.length) return false;
+  encl = encl || enclosing(b, m.index);
+  const held = n => encl.some(e => e.params.includes(n) || new RegExp(`(?:const|let|var)\\s[^;]*?(?<![\\w$.])${esc(n)}\\s*=(?!=)`).test(b.slice(e.start, e.end)));
+  return names.every(held);
 }
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // a timer that stops by itself once the story is gone: its callback (written there, or a function of the program by its
@@ -441,9 +527,10 @@ function timers(code, b, disposeB, wb) {
       if (on) handle = on[1];
     }
     const kind = m[1];
-    if (kind === 'setTimeout' && selfStopping(b, m, wb)) continue;
+    if (kind === 'setTimeout' && (selfStopping(b, m, wb) || closedOver(b, m))) continue;
     if (!handle) { out.push([m.index, `${kind} whose handle is not kept, so dispose() cannot clear it: a timer left running writes into the next story's panes (they share ids). Keep it and clear it in dispose(), or let its callback stop on LOAD.gone`]); continue; }
     const h = handle.replace(/\s+/g, ''), hs = esc(h).replace(/\\\./g, '\\s*\\.\\s*');
+    if (disposeB === null) { out.push([m.index, `${kind} kept in ${h}, and the story's dispose() was not found (the object the register function returns at its end), so whether it clears it is not known: a timer left running writes into the next story's panes (they share ids)`]); continue; }
     const cleared = new RegExp(`clear(?:Timeout|Interval)\\s*\\(\\s*${hs}\\s*\\)`).test(disposeB) ||
       (new RegExp(`(?<![\\w$])${hs}(?![\\w$])`).test(disposeB) && /clear(?:Timeout|Interval)/.test(disposeB));
     if (!cleared) out.push([m.index, `${kind} kept in ${h}, which dispose() does not clear: a timer left running writes into the next story's panes (they share ids)`]);
@@ -459,6 +546,7 @@ const CLOCK = /(?<![\w$])APP\s*\.\s*t(?![\w$])|(?<![\w$.])(?:performance|Date)\s
 // own: the story's own code (main.js as built); whole: the program that runs (the same for a package that is not put
 // together when it opens): dispose() is read there. key: the package's key (for LIVE).
 // -> [{ line, kind, msg }], one a line and kind (more of a kind on one line counted in its message)
+let WHOLE = null;   // (the last program that runs, stripped and its dispose read: check.mjs --engine lints many parts against one)
 export function lint(own, whole = own, { key = '' } = {}) {
   const S = strip(own), { code, bare: b, line } = S;
   const raw = own.split('\n');
@@ -502,8 +590,9 @@ export function lint(own, whole = own, { key = '' } = {}) {
     }
   }
   // timers, against the dispose() of the program that runs
-  const W = whole === own ? S : strip(whole);
-  for (const [at, msg] of timers(code, b, disposeText(W.bare), W.bare)) add(at, 'timer', msg);
+  if (whole !== own && (!WHOLE || WHOLE.text !== whole)) { const W = strip(whole); WHOLE = { text: whole, bare: W.bare, dispose: disposeText(W.bare) }; }
+  const wb = whole === own ? b : WHOLE.bare;
+  for (const [at, msg] of timers(code, b, whole === own ? disposeText(b) : WHOLE.dispose, wb)) add(at, 'timer', msg);
   // the panel signatures' first part
   for (const n of SIGS) {
     const f = fnNamed(b, n, 0, b.length, true);

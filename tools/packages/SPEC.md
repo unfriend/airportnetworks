@@ -211,10 +211,13 @@ nothing else checks, each a `warn` line with its line in `main.js` and in the so
 `random` (`Math.random` in a set's update or a frame function, or a clock that times a motion there; the flock, the robots
 and the pass story's fish excepted), `alloc` (a `new`, an array or an object literal that every call of per-frame code
 makes: a set's update, a draw hook, the story's own `frame`, `updateSets`, `exploreStep` ...), `traverse` (a walk there),
-`timer` (a `setTimeout` or `setInterval` whose handle `dispose()` does not clear and that does not stop on `LOAD.gone`)
-and `sig` (the clock or the frame rate in a panel signature's first part); `// check: allow <kind>` on the line, the line
+`timer` (a `setTimeout` or `setInterval` whose handle `dispose()` does not clear and that does not stop on `LOAD.gone`;
+a short one-off, at most 1000 ms, that only sets a class, an attribute or a style of its own function's elements, a search
+box's blur, is left out) and `sig` (the clock or the frame rate in a panel signature's first part); `// check: allow <kind>` on the line, the line
 before or the line that starts the function lets a meant case through (`AUTHORING.md`, section 8). A `main.js` built
-whole (no `engine` in `story.json`) gets a note instead: its own code cannot be told from the engine's. With `--load` it also serves
+whole (no `engine` in `story.json`) gets a note instead: its own code cannot be told from the engine's. The engine's shared
+parts themselves are read by `node tools/packages/check.mjs --engine` (each part of `tools/engine/e*.js` by itself, and
+`kit.js`; each warning names its file, line and part; exits 0). With `--load` it also serves
 the app, opens the package headless (as `tools/engine/same.mjs` does), waits for it to load, plays a moment, opens explore
 mode and fails on any console error.
 

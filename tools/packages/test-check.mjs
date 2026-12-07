@@ -7,13 +7,17 @@
 //   copy of a frame hook; not under an if, a ternary, || or after a guard's return, not a pattern being destructured, an
 //   index (P.in[0]), a function only defined there, or anything at load;
 // - traverse: in an update, not under an if;
-// - timer: one whose handle is not kept, one kept and not cleared in dispose(); not one dispose clears (itself or by a
-//   function it calls, a list of them), one that stops on LOAD.gone, an awaited sleep followed by a LOAD.gone check, a
-//   revokeObjectURL;
+// - timer: one whose handle is not kept, one kept and not cleared in dispose(), one kept where no dispose is found (said
+//   so); not one dispose clears (itself or by a function it calls, a list of them, a dispose whose return { is indented, a
+//   part read against the program it goes into), one that stops on LOAD.gone, an awaited sleep followed by a LOAD.gone
+//   check, a revokeObjectURL, a short one-off that only sets its function's elements' classes and names (a search box's
+//   blur); but that one after 5 s, calling a function, or touching the story's top-level names warns;
 // - sig: the clock in a panel signature's first part; not after its '\u0001', not APP.tab;
 // - more of a kind on one line: one warning that counts them;
 // - check.mjs itself on a made-up package: the warnings as warn lines with their kind, never a failure (exit 0, "ok, N
-//   warnings"); a main.js built whole (the kit in it) not read, a note said.
+//   warnings"); a main.js built whole (the kit in it) not read, a note said;
+// - check.mjs --engine on the engine's own parts: exit 0, its summary, each warning naming its file, its line and the part
+//   that holds that line.
 // usage: node tools/packages/test-check.mjs   (exits 1 on a failure)
 import fs from 'fs';
 import os from 'os';
@@ -102,6 +106,26 @@ ok(!has(withTimer('function poll() { if (LOAD.gone) return; setTimeout(poll, 500
 ok(!has(withTimer('async function later() { await new Promise(r => setTimeout(r, 30));\n  if (LOAD.gone) return; cur = 2; }'), 'timer'), 'timer: an awaited sleep followed by a LOAD.gone check does not warn');
 ok(!has(withTimer("const a = document.createElement('a'); setTimeout(() => URL.revokeObjectURL(a.href), 2000);"), 'timer'), 'timer: a revokeObjectURL alone does not warn');
 ok(!has(withTimer("setTimeout(() => document.body.classList.remove('flash'), 300);   // check: allow timer (the class only)"), 'timer'), 'timer: // check: allow timer keeps the line');
+// (dispose written by hand: its return { indented; none at all)
+ok(!has(withTimer('const T = {}; T.id = setInterval(() => {}, 1000);', 'dispose() { clearInterval(T.id); }').replace('\nreturn {\n  ', '\n  return {\n    '), 'timer'), 'timer: a dispose whose return { is indented (written by hand) is found, and clears it: no warning');
+{
+  const f = lint(withTimer('const T = {}; T.id = setInterval(() => {}, 1000);', 'inputs: () => []')).filter(x => x.kind === 'timer');
+  ok(f.length === 1 && /dispose\(\) was not found/.test(f[0].msg), 'timer: kept where no dispose is found: warns and says so', JSON.stringify(f));
+}
+// (a part read against the program it goes into, as check.mjs --engine reads one: that program's dispose)
+{
+  const whole = story('    cur = S.a_a;', { after: 'const X = {};', ret: 'dispose() { clearTimeout(X.t); }' }), part = '\n\nfunction later() { X.t = setTimeout(() => { X.n = 2; }, 500); }\n';
+  ok(!lint(part, whole).some(x => x.kind === 'timer'), 'timer: a part whose timer the program\'s dispose clears does not warn');
+  ok(lint(part, whole.replace('clearTimeout(X.t)', '')).some(x => x.kind === 'timer'), 'timer: a part whose timer the program\'s dispose does not clear warns');
+}
+// (a search box's blur: a short one-off that only touches what its function holds)
+const blurA = "function attach(input, list) {\n  let hi = -1;\n  const close = () => { list.classList.remove('on'); input.setAttribute('aria-expanded', 'false'); hi = -1; };\n  input.addEventListener('blur', () => setTimeout(close, 150));\n}";
+const blurB = "function wire() {\n  const q = $('#q'), sg = $('#qs');\n  q.addEventListener('blur', () => setTimeout(() => sg.classList.remove('on'), 150));\n}";
+ok(!has(withTimer(blurA), 'timer'), 'timer: a blur\'s 150 ms one-off whose named callback only sets its function\'s elements and names does not warn', none(withTimer(blurA)));
+ok(!has(withTimer(blurB), 'timer'), 'timer: the same with its callback written there does not warn', none(withTimer(blurB)));
+ok(has(withTimer(blurB.replace('150', '5000')), 'timer'), 'timer: the same after 5 s warns');
+ok(has(withTimer(blurB.replace("sg.classList.remove('on')", 'renderAll()')), 'timer'), 'timer: a short one-off that calls a function warns');
+ok(has(withTimer("const SG = $('#qs');\nsetTimeout(() => SG.classList.remove('on'), 150);"), 'timer'), 'timer: a short one-off on the story\'s top-level element warns');
 
 // ---- sig
 ok(has(story('    cur = S.a_a;', { after: "const sigMainS = () => 'n' + Math.floor(APP.t);" }), 'sig'), 'sig: APP.t in sigMainS warns');
@@ -133,6 +157,20 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   r = run();
   ok(r.code === 0 && /^note \S*lintx\/main\.js: built whole/m.test(r.out) && !/^warn \S*main\.js:\d+: (random|alloc)/m.test(r.out), 'check.mjs: a main.js built whole is not read, and says so', r.out);
   fs.rmSync(TMP, { recursive: true, force: true });
+}
+
+// ---- check.mjs --engine: the engine's shared parts, each by itself
+{
+  const r = spawnSync(process.execPath, [path.join(here, 'check.mjs'), '--engine'], { cwd: ROOT, encoding: 'utf8' });
+  const lines = (r.stdout || '').trim().split('\n');
+  ok(r.status === 0 && /^tools\/engine: ok(, \d+ warnings?)?$/.test(lines[lines.length - 1]), 'check.mjs --engine: exit 0 and its summary', (r.stdout || '') + (r.stderr || ''));
+  const wrong = lines.slice(0, -1).filter(l => {
+    const m = /^warn tools\/engine\/([\w.]+):(\d+)(?: \(part (\S+)\))?: (?:random|alloc|traverse|timer|sig): /.exec(l);
+    if (!m) return true;
+    const head = fs.readFileSync(path.join(ROOT, 'tools', 'engine', m[1]), 'utf8').split('\n').slice(0, +m[2]).reverse().find(x => x.startsWith('//#part '));
+    return (head ? head.slice(8).trim() : undefined) !== m[3];
+  });
+  ok(!wrong.length, 'check.mjs --engine: each warning names its file, its line and the part that holds it', wrong.join('\n'));
 }
 
 console.log(bad ? `${checks - bad} of ${checks} checks passed, ${bad} FAILED` : `${checks} of ${checks} checks passed`);
