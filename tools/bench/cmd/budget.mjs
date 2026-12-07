@@ -90,14 +90,15 @@ export function budgetMd(recs, base) {
   return { md: L.join('\n') + '\n', over };
 }
 // a budget out's uploads: the run's top rows by kind (out.run.by) and a line of each row's up; [] when it has neither
-export const sizeOf = b => (b.bytes !== undefined ? (b.bytes >= 1048576 ? b.bytes / 1048576 + ' MB' : b.bytes >= 1024 ? b.bytes / 1024 + ' KB' : b.bytes + ' B') : cell(b.w) + ' x ' + cell(b.h) + (b.d ? ' x ' + b.d : ''));
+const r2s = x => String(Math.round(x * 100) / 100);
+export const sizeOf = b => (b.bytes !== undefined ? (b.bytes >= 1048576 ? r2s(b.bytes / 1048576) + ' MB' : b.bytes >= 1024 ? r2s(b.bytes / 1024) + ' KB' : cell(b.bytes) + ' B') : cell(b.w) + ' x ' + cell(b.h) + (b.d ? ' x ' + b.d : ''));
 export function upMd(o) {
   const L = [], by = o.run && Array.isArray(o.run.by) ? o.run.by : null, ups = o.chapters.filter(c => c.up != null).map(c => `${c.ch + 1}: ${c.up}`);
   if (o.explore && o.explore.up != null) ups.push('explore: ' + o.explore.up);
   if (by && by.length) {
     const at = by.some(b => b.at);
     L.push('', `Uploads of ${o.story} by kind (the top ${by.length} of ${cell(o.run.kinds)} by bytes, of ${cell(o.run.upKB)} KB; size: a texture's width x height, a buffer's bytes up to a power of two):`, '');
-    L.push(table(['call', 'source', 'size', 'calls', 'objects', 'KB'].concat(at ? ['first from'] : []), by.map(b => [b.fn, b.src, sizeOf(b), b.n, b.objs, b.KB].concat(at ? [b.at || null] : []))));
+    L.push(table(['call', 'source', 'size', 'calls', 'objects', 'KB'].concat(at ? ['first from'] : []), by.map(b => [b.fn, b.src, sizeOf(b), b.n, b.objs, b.KB].concat(at ? [b.at ? String(b.at).replace(/\|/g, '/') : null] : []))));
   }
   if (ups.length) L.push('', `Uploads of ${o.story} by chapter, KB from its seek to the end of its measure: ${ups.join(', ')}.`);
   return L;

@@ -585,8 +585,8 @@ async function budgetRound() {
   // (7 December 2026, SPEC 25.2) the uploads by kind and a row's up: the top rows' KB at most the run's and at least half of it
   const R = o && o.run, by = R && Array.isArray(R.by) ? R.by : [], sumBy = by.reduce((t, b) => t + (+b.KB || 0), 0);
   const byS = by.map(b => `${b.fn} ${b.src} ${b.bytes !== undefined ? b.bytes + ' B' : b.w + 'x' + b.h} n ${b.n} objs ${b.objs} ${b.KB} KB`).join('; ');
-  ok(R && by.length > 0 && by.length <= 12 && R.kinds >= by.length && by.every(b => typeof b.fn === 'string' && typeof b.src === 'string' && b.n > 0 && b.objs >= 0 && b.KB >= 0 && (b.bytes !== undefined || (b.w >= 0 && b.h >= 0)) && b.at === undefined) && sumBy <= R.upKB && sumBy >= R.upKB / 2,
-    'the budget: run.by, the top kinds by bytes, their KB ' + sumBy + ' of ' + (R && R.upKB) + ', of ' + (R && R.kinds) + ' kinds, no stack lines unasked (' + byS + ')');
+  ok(R && by.length > 0 && by.length <= 12 && R.kinds >= by.length && by.every(b => typeof b.fn === 'string' && typeof b.src === 'string' && b.n > 0 && b.objs >= 1 && b.objs <= b.n && b.KB >= 0 && (b.bytes !== undefined || (b.w >= 0 && b.h >= 0)) && b.at === undefined) && sumBy <= R.upKB && sumBy >= R.upKB / 2 && by.some(b => b.objs >= 2),
+    'the budget: run.by, the top kinds by bytes, their KB ' + sumBy + ' of ' + (R && R.upKB) + ', of ' + (R && R.kinds) + ' kinds, objects from 1 to the calls and some kind sent to 2 or more, no stack lines unasked (' + byS + ')');
   const ups = o ? o.chapters.map(c => c.up).concat(o.explore ? [o.explore.up] : []) : [], sumUp = ups.reduce((t, u) => t + (+u || 0), 0);
   ok(R && ups.length && ups.every(u => typeof u === 'number' && u >= 0) && sumUp <= R.upKB, 'the budget: a chapter\'s and explore\'s up, KB, ' + sumUp + ' in all of ' + (R && R.upKB) + ' (' + ups.join(', ') + ')');
   ok(/Uploads of airports by kind/.test(r.out) && /Uploads of airports by chapter/.test(r.out), 'the tool prints the uploads by kind and by chapter under the table');
@@ -600,7 +600,8 @@ async function budgetRound() {
   let j = r.code === 0 ? jobOf(r) : {};
   const m = j.result && j.result.steps[0].out;
   ok(m && m.views === 2 && m.calls > 0 && Math.abs(m.calls * 2 - m.callsFrame) <= 1 && m.tri > 0 && Math.abs(m.tri * 2 - m.triFrame) <= 2, 'measure\'s out: views 2, calls and triangles an eye half the frame\'s (' + (m ? JSON.stringify({ views: m.views, calls: m.calls, callsFrame: m.callsFrame, tri: m.tri, triFrame: m.triFrame }) : 'exit ' + r.code + ': ' + (r.err || r.out).trim().slice(-300)) + ')');
-  // (why: true) a stack line for the top kinds, outside three.js and bench.js
+  // (why: true) a stack line for the top kinds, outside three.js and bench.js (every chapter, for run.by; with explore: the
+  // run left in story mode made the cancel below never end in the test, 7 December 2026, cause not found)
   r = bench(['send', 'budget', 'why=true', 'sec=1', 'settle=0', '--limit', '900', '--hs', P.hs, '--json'], { timeout: 900 });
   const ow = (r.code === 0 ? jobOf(r) : {}).result, wby = (ow && ow.steps[0].out && ow.steps[0].out.run && ow.steps[0].out.run.by) || [];
   ok(wby.length > 0 && wby.some(b => typeof b.at === 'string' && b.at.length > 0 && !/three\.min\.js|bench\.js/.test(b.at)), 'why: true: a stack line for the top kinds (' + (wby.length ? wby.slice(0, 4).map(b => b.fn + ' ' + b.src + ': ' + b.at).join(' | ') : r.err.trim().slice(-200)) + ')');

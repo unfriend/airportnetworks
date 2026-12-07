@@ -1119,7 +1119,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // placed again, a segment; then explore (8 s on); counts an eye (the segment's, divided by the views). With every chapter
   // (chapters 'all') the run's totals too: bytes uploaded to the GPU (the context's upload calls counted, own properties put
   // on it for the step only and deleted after), programs linked meanwhile, textures and geometries held at the end
-  const UPS = ['texImage2D', 'texSubImage2D', 'compressedTexImage2D', 'texImage3D', 'bufferData', 'bufferSubData'];
+  // (texStorage2D and texStorage3D, allocations without pixels, are not wrapped: three.js r128 never calls them, and an
+  // allocation counts 0 bytes here as texImage2D's with null pixels does)
+  const UPS = ['texImage2D', 'texSubImage2D', 'compressedTexImage2D', 'compressedTexSubImage2D', 'texImage3D', 'texSubImage3D', 'compressedTexImage3D', 'compressedTexSubImage3D', 'bufferData', 'bufferSubData'];
   function upBytes(name, a) {
     if (name === 'bufferData' && typeof a[1] === 'number') return a[1];
     for (let i = a.length - 1; i >= 0; i--) {
@@ -1159,38 +1161,43 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const L = st.split('\n').slice(1).map(x => x.trim()).filter(x => x && !/three(\.min)?\.js|bench\.js/.test(x));
     return L.length ? L[0].replace(/^at /, '').replace(/(?:blob:)?https?:\/\/[^\s)]*\/([^\s/)]+)/g, '$1').slice(0, 160) : '(three.js and bench.js only)';
   }
+  // (a texture call's width, height (and depth) among its arguments: their places)
+  const UPDIM = { texImage2D: [3, 4], texSubImage2D: [4, 5], compressedTexImage2D: [3, 4], compressedTexSubImage2D: [4, 5], texImage3D: [3, 4, 5], texSubImage3D: [5, 6, 7], compressedTexImage3D: [3, 4, 5], compressedTexSubImage3D: [5, 6, 7] };
   function upTally(U, name, a, b) {
     const buf = name === 'bufferData' || name === 'bufferSubData';
-    const x = buf ? (name === 'bufferData' ? a[1] : a[2]) : a[a.length - 1];
+    // (a texture's pixels: the last object argument, as upBytes finds it, so WebGL2's (..., pixels, srcOffset) is not an
+    // offset; none (null pixels, or a pixel buffer's offset): the last argument)
+    let x = buf ? (name === 'bufferData' ? a[1] : a[2]) : undefined;
+    if (!buf) { for (let i = a.length - 1; i >= 0 && x === undefined; i--) if (a[i] && typeof a[i] === 'object') x = a[i]; if (x === undefined) x = a[a.length - 1]; }
     const src = buf && name === 'bufferData' && typeof x === 'number' ? 'size' : upSrc(x);
     let w = 0, h = 0, d = 0;
     if (!buf) {
-      const sw = x && typeof x === 'object' && !ArrayBuffer.isView(x) && (x.videoWidth || x.naturalWidth || x.displayWidth || x.width);
+      const P = UPDIM[name], three = P.length === 3;
+      const sw = !three && x && typeof x === 'object' && !ArrayBuffer.isView(x) && (x.videoWidth || x.naturalWidth || x.displayWidth || x.width);
       if (sw > 0) { w = sw; h = x.videoHeight || x.naturalHeight || x.displayHeight || x.height || 0; }
-      else if (name === 'texSubImage2D') { if (a.length >= 8) { w = a[4]; h = a[5]; } }
-      else if (name === 'texImage3D') { w = a[3]; h = a[4]; d = a[5]; }
-      else if (name === 'compressedTexImage2D' || a.length >= 8) { w = a[3]; h = a[4]; }
+      else if (three || /^compressed/.test(name) || a.length >= 8) { w = a[P[0]]; h = a[P[1]]; if (three) d = a[P[2]]; }
     }
     const cls = buf ? pow2(b) : 0, key = name + '|' + src + '|' + (buf ? cls : w + 'x' + h + (d > 1 ? 'x' + d : ''));
     let r = U.by.get(key);
     if (!r) { r = { fn: name, src, w, h, d, bytes: cls, buf, n: 0, B: 0, ids: new Set(), at: U.why ? upAt() : null }; U.by.set(key, r); }
     r.n++; r.B += b;
     const t = a[0], bd = UPBIND[t] || (t >= 34069 && t <= 34074 ? 34068 : 0);   // (a cube's faces: TEXTURE_BINDING_CUBE_MAP)
-    if (bd) { const o = U.gl.getParameter(bd); if (o) { let id = U.ids.get(o); if (id === undefined) U.ids.set(o, id = U.ids.size + 1); r.ids.add(id); } }
+    if (bd) { const o = U.gl.getParameter(bd); if (o) { let id = U.ids.get(o); if (id === undefined) U.ids.set(o, id = ++U.nid); r.ids.add(id); } }
   }
   // the top rows by bytes, for out.run.by: { fn, src, w, h (d) or bytes, n, objs, KB (at) }
   function upRows(U, k) {
     return [...U.by.values()].sort((p, q) => q.B - p.B).slice(0, k).map(r => Object.assign({ fn: r.fn, src: r.src }, r.buf ? { bytes: r.bytes } : { w: r.w, h: r.h }, r.d > 1 ? { d: r.d } : {},
       { n: r.n, objs: r.ids.size, KB: Math.floor(r.B / 1024) }, r.at ? { at: r.at } : {}));
   }
-  function upOn(why) {
+  // (tally: the kinds kept, for out.run.by, only with every chapter; a chapter list counts bytes only)
+  function upOn(why, tally) {
     const gl = G(() => HOST.renderer.getContext(), null);
     if (!gl) return null;
-    const U = { gl, bytes: 0, links: 0, names: [], by: new Map(), ids: new WeakMap(), why: !!why }, own = n => Object.prototype.hasOwnProperty.call(gl, n);
+    const U = { gl, bytes: 0, links: 0, names: [], by: new Map(), ids: new WeakMap(), nid: 0, why: !!why, tally: !!tally }, own = n => Object.prototype.hasOwnProperty.call(gl, n);
     for (const n of UPS) {
       const f = gl[n];
       if (typeof f !== 'function' || own(n)) continue;
-      gl[n] = function (...a) { try { const b = upBytes(n, a); U.bytes += b; upTally(U, n, a, b); } catch (e) { /* not counted */ } return f.apply(gl, a); };
+      gl[n] = function (...a) { try { const b = upBytes(n, a); U.bytes += b; if (U.tally) upTally(U, n, a, b); } catch (e) { /* not counted */ } return f.apply(gl, a); };
       U.names.push(n);
     }
     const lp = gl.linkProgram;
@@ -1217,8 +1224,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const row = (ch, g, bw, u0) => ({ ch, n: g ? g.n : 0, calls: g ? g.calls : null, callsMax: g ? g.callsMax : null, tri: g ? kOf(g.tri) : null, triMax: g ? kOf(g.triMax) : null, pts: g ? g.pts : null, lines: g ? kOf(g.lines) : null, settled: bw.settled,
       up: U ? Math.floor((U.bytes - u0) / 1024) : null });
     let views = null;
-    // (the counter on for a chapter list too, for its rows' up; the run's row, with by, only with every chapter)
-    const U = upOn(s.why === true);
+    // (the counter on for a chapter list too, for its rows' up, its calls through the wrapper; the run's row and the
+    // tally by kind, with by, only with every chapter)
+    const U = upOn(s.why === true, all);
     // (v313) the shell's warming of the closed Stories cards (home.js, v271: about 1.2 MP a card on a Quest) was counted in
     // every row: held while the step counts (a chapter list too), put back after (only where this step held it and it is
     // still held), and said in out.warm: held, was ('on', 'off': already off, 'none': no HOST.home), done and of the cards

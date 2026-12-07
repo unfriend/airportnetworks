@@ -1685,7 +1685,8 @@ scale, views or view differ is *NOT COMPARABLE*. (3) **Draws per chapter, the re
 points and lines depend only on what is on show, so they are per chapter (after the seek and a settle) and explore.
 Programs, textures and geometries persist in the renderer and an upload is paid once, so they depend on what was
 visited before: they are one total for a whole run of every chapter in order, never a chapter's number; a run with a
-chapter list reports none of them.
+chapter list reports none of them (no `run` row; since 7 December 2026 each of its rows has `up`, the KB uploaded
+while it was sought and measured, 25.2).
 
 **25.2 The step** (P): `{ cmd: 'budget', sec (1 to 10, default 3), settle (0 to 10, default 2), chapters ('all' default,
 or a list of indices), explore (bool, default true), why (bool, default false) }` after an `open`. Most of it exists: perfrun's segment already
@@ -1752,7 +1753,14 @@ kind, and one headset run says what is sent:
   its first call, the first frame outside three.js and bench.js (addresses cut to the file's name, at most 160
   characters); off by default, since a stack a kind costs more than the tally.
 
-The work a call is one `getParameter`, a short string key and a `Map` entry. Neither `by`, `kinds` nor `up` goes into a
+The counter's cost: every upload call goes through a wrapper that adds its bytes (the source's size read); with every
+chapter it also tallies the kind (the source's type and size read again, a short string key, a `Map` lookup, one
+`getParameter` and a `WeakMap` lookup). A chapter list counts bytes only, but its calls go through the wrapper too since
+7 December 2026, so its `js` and frame times carry that small cost where earlier chapter-list runs did not. The calls
+wrapped: `texImage2D`, `texSubImage2D`, `compressedTexImage2D`, `compressedTexSubImage2D`, `texImage3D`,
+`texSubImage3D`, `compressedTexImage3D`, `compressedTexSubImage3D`, `bufferData`, `bufferSubData`; `texStorage2D`
+and `texStorage3D` (allocations without pixels, which three.js r128 never calls) are not, and an allocation counts 0
+bytes, as `texImage2D` with null pixels does. Neither `by`, `kinds` nor `up` goes into a
 baseline (`--write` copies `upKB` and `progs` only, 25.3): they explain a change, they are not compared. `--read` prints
 each run's `by` rows as a table under the budget table, and its chapters' `up` as a line; `show`'s one-line summary names
 the top row.
