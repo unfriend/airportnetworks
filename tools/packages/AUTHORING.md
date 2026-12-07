@@ -380,8 +380,9 @@ The names: `grow`, `link`, `snap`, `whoosh`, `bubble`, `pick`, `ping`, `step`, `
 speech. In explore mode a reaction is `sfxAct(name, set, anchor, options)`. `node tools/sfx-cues.mjs <url> <key>` checks
 the names, places, density and overlaps without listening (serve the folder first). How it sounds stays *unheard*
 until someone listens. A cue's place comes from the part `sfxPos(set, at, out)` (in `@audio`): a set's anchor or a point
-it labels. A story that names its places another way (airports: an airport by its index or its code) drops it in its own
-`e7_app.js`, `//#use @audio -sfxPos`, and declares its own `sfxPos(set, at, out)` there.
+it labels: a set's anchor by name, else a place the set's `point(at)` gives (airports: `'LHR'`, an airport by its code;
+`sfxCue(t, name, 'globe', 'LHR')`). A story that names its places another way still drops it in its own `e7_app.js`,
+`//#use @audio -sfxPos`, and declares its own `sfxPos(set, at, out)` there.
 
 **Narration.** None by default: the story then runs at the pace its text can be read. `NARRATION_SYNC` maps the
 recording's clock (or, with no recording, the reading pace) to story time.
@@ -473,7 +474,8 @@ and helpers as parts"). You no longer write: the panel's sections and their timi
 after `html`), `cam` (`//#use cam`, after `const wp = []`), the start of `initEnd` (`//#use @init`) and its end (`//#use
 initGo`), and the object the story returns (`//#use storyReturn`, last). Where your story needs its own, write your
 lines in place of the `//#use` line, or drop one block of a group: `//#use @init -initKeys` and then your own `keydown`
-listener (lbi's '/' key to the search), `//#use @chapters -chapterItems`. A story with effects in a room or more to
+listener (lbi's '/' key to the search), `//#use @chapters -chapterItems`. A key that focuses the search needs no listener of your own: `const
+SEARCH_KEY = '/'` and the shared `initKeys` takes it (`needs` 318; airports). A story with effects in a room or more to
 dispose writes the whole returned object itself (the flock, the robots, crowds). `@init`, `initGo` and `storyReturn` are
 in the default `e7_app.js`: to change one, take your own copy (section 2, "Your own engine file"). A set's small helpers
 `smin`, `smax` and `perp` are parts of `e1_head` too: add them to its `//#use` line in your own copy (`...
@@ -531,8 +533,9 @@ const PANES = {
 ```
 
 A tab's rows are a list, or a function giving one (soil's: its words computed once a pane). A row is of one kind: the
-first it gives of `chips` or `ctl`, `stats`, `num`, `sub`, `title`, `note` and a custom row (`html`, `draw`); a `head`
-on it comes first, whatever the kind. The kinds, each drawn on both sides:
+first it gives of `search`, `ends`, `chips` or `ctl`, `list`, `seg`, `stats`, `big`, `plot`, `num`, `sub`, `title`,
+`note` and a custom row (`html`, `draw`); a `head` on it comes first, whatever the kind. The kinds, each drawn on both
+sides:
 
 - `sub`: a sentence under the tab (`p.sub`); `head`: a small grey heading (`p.grp-h`), on its own or above any other row
   (a `chips` or `ctl` row most often); `title`: a heading in a colour (`h3`, `col`); `note`: the small print at the end,
@@ -542,7 +545,25 @@ on it comes first, whatever the kind. The kinds, each drawn on both sides:
   (escaped, so an id made from data may hold `&`, `<` or quotes); an item's `attrs` writes its own (escape its values
   with `esc`). `ctl: [scene, key]`: a set's control as chips, wired to `sceneCtl` (a row may give
   its own `opts`, `id`, `on`, `sw` for a swatch, `act` and `attrs`, each a function of the option's value).
-- `stats`: rows of `[name, value, more]` (a list or a function), `dl.stats` on the page; `num: key`: a slider (below).
+- `stats`: rows of `[name, value, more, swatch]` (a list or a function), `dl.stats` on the page; `num: key`: a slider
+  (below).
+- (`needs` 318, airports' panes) `list`: rows of `{ id, n, name, line, note, sw, small, on, act }` (a list, or a function
+  of the side, `'page'` or `'xr'`), drawn as `look` says: `'rank'` (numbered, a ranking: airports' hubs), `'legend'` (a
+  swatch, the name, a note, a small line; a row with an `act` is a button: airports' communities) or `'hops'` (the legs
+  of a path, in the colour `col`); `max` (`{ page, xr }` where they differ) and `more(n)`, the line under a cut list. A
+  row's `act` is clicked and pressed as a chip's.
+- `seg: '<label>'` with `items` (`{ id, label, on, act }`): a label and a row of buttons, the page's bar look (`.grp`,
+  `.seg`); with `num: key` a slider in place of the buttons; `cls` more classes on the page (`'opt'`: hidden on a phone);
+  in the headset `same: true` goes on the line before. A tab named `bar` with no pane of its own is written into the
+  page's `#viewctl` (airports' Color, Pillars, Route lines) and drawn by `drawFootX~2` as the headset's explore footer,
+  its signature `sigFootX`.
+- `big: () => words`, `col`: one large result (`div.result`; airports' flights, the share still connected).
+- `plot: () => ({ xs, max, lines: [[ys, colour]], mark, base })` (or null), `keys: [[words, colour]]`, `tail`, `label`:
+  a small graph of values 0 to 1 against 0 to `max`, a dashed line at `mark`, a caption naming each line (airports'
+  closures). A quick graph in passing, never a chapter.
+- `ends: [{ id, label, value(), pick(i, text), on(), show(), hint, act }, ...]`: fields side by side, each typed in with
+  the search's suggestions (a pick calls `pick`), kept while typed in; in the headset buttons, pressed `act` (airports'
+  Paths tab, From and To: a press picks the end the globe or the keyboard fills next).
 - A custom row, your escape for anything the kinds do not draw: `{ html: () => '...', draw: (ctx, P, x, y, W, bottom) =>
   height, acts: { '<the attributes of a button html writes>': act } }`.
 
@@ -568,7 +589,8 @@ names one thing on the panel, for pointing), for such a pane or a custom row's `
 - `vSlider(ctx, P, id, x, y, w, value, lo, hi, colour, set)`: a slider 48 px high; dragging it calls `set(v)` with
   `v` not rounded.
 
-The parts a row kind needs are `//#use` lines of yours, and the build does not check them: a missing one throws when the
+The parts a row kind needs are `//#use` lines of yours. The build checks those of the rows `search`, `list`, `seg`,
+`plot` and `ends` (it names a missing one and asks for `needs` 318, 311 for `search`); the others it does not: a missing one throws when the
 row is first drawn (on the page when its tab is first written, in the headset when it is first shown), so open each tab
 on both sides once (section 10). By kind, in `e4_explore.js` and in `e6_panels.js` (the default `e6_panels.js` takes
 `drawTabPane drawPane flow head~2 vSlider stats`; a row that needs more, `numRow` or `stats~2`, needs your own copy):
@@ -581,6 +603,12 @@ on both sides once (section 10). By kind, in `e4_explore.js` and in `e6_panels.j
 | `stats` | `statsHtml` | `stats` (`stats~2` with `kw`) |
 | `title` with `col` | `inkCol` (in `e3_story.js`) | |
 | `num` | `numOf paneInput`, and your `NUM`, `sOf`, `vOf`, `setNum` | `numRow vSlider` |
+| `list` | `listHtml itemAttrs` (and `paneEnter` on `keydown` for a legend's rows) | `drawList` |
+| `seg` | `segHtml itemAttrs` (with `num`: `numOf paneInput`) | `drawSeg`; the bar: `drawFootX~2 sigFootX` |
+| `big` | | |
+| `plot` | `plotHtml` | `drawPlot` |
+| `ends` | `endsHtml attachSuggest searchItem` | `drawEnds` |
+| `stats` with a swatch | `statsHtml~2` | `stats~3` |
 | custom | what its `html()` calls | what its `draw()` calls |
 
 The template's `e4_explore.js` and the default `e6_panels.js` take those the template's rows use.
@@ -590,7 +618,8 @@ entering explore mode. A field of your own (hello's `a` and `b`; a count, an age
 through a few places of yours:
 
 1. `XDEF` (`e4_explore.js`, before `//#use XKEYS xFirst` and `X`): `name: { first, kind, in, ok, set }`. `first` is its
-   value at the start (`X` takes it through `...xFirst()`); `kind` `'int'`, `'num'`, `'str'` or `'bool'`, with
+   value at the start (`X` takes it through `...xFirst()`); `kind` `'int'`, `'num'`, `'str'`, `'bool'` or `'int[]'` (a
+   list of whole numbers, `needs` 318: airports' airports closed by hand, its path's two ends), with
    `'|null'` where null is allowed (a null passes then without `in` or `ok`); `in` the values allowed or `ok(x)` a test;
    `set` the setter a room's value goes through (unstated: the value is put into `X`). An entry `'a b'` names fields set
    together (`first` an array, `set(a, b)`; `kind` may be a list, one a field); its `in` and `ok` apply to each field
@@ -679,16 +708,20 @@ and airports' routes, `AMS TO SYD`: no suggestions, `say` in their place, the la
 `go(q)`); every field may be left out. `const searchSkip = /.../` shows no suggestions for a query it matches. endo,
 lbi, nmd and airports use these parts in panes of their own (`tools/engine/SPEC.md`, "Search").
 
-Without a search row: a story whose one search box serves every tab and sits above them (airports) writes it itself,
-with the part: `${searchBox('Search an airport, or type AMS to SYD', 'Search airports or a route')}` in `buildExplore`'s
-HTML (the placeholder, then the `aria-label`), then calls `attachSuggest($('#q'), $('#qs'), onPick)` once. `onPick(i,
-text)` is called as `searchPick` is: `i` the item picked (a click, or Enter on a marked suggestion) or `null` (Enter
-with nothing marked: run `text`, the query as typed); it sets the box's text itself if it should change (a search row's
-box does that for you). airports also attaches it to its Paths tab's own From and To fields, each with its own `onPick`.
-Its own `drawTabPane` opens the keyboard from a button of its own (`XR.kbd.open = true`) and draws `drawKeyboard(ctx, P,
-x, y, W)` while it is open. A story that writes its own `xrPickSuggestion(i)` (endo, lbi, nmd and airports; lbi's and
-airports' fill a route's end) need not declare `searchPick`: only the shared `xrPickSuggestion` and a `PANES` search row
-call it.
+Two ends of a route (airports' Paths tab, since 7 December 2026): an `ends` row (above) gives each end a field typed in
+with the same suggestions, and your `searchPick(i, text)` decides what a suggestion pressed on the keyboard does in the
+tab that has no search row (airports: the next end, From then To). The shared `xrPickSuggestion` fills the search box
+only when the search row is in the open tab's pane. A `SEARCH_KEY` (`const SEARCH_KEY = '/'`) is a key the shared
+`initKeys` takes to open the tab with the search row and focus its box.
+
+Without a search row: a story whose one search box serves every tab and sits above them writes it itself, with the
+part: `${searchBox('Search ...', '<its aria-label>')}` in `buildExplore`'s HTML (the placeholder, then the
+`aria-label`), then calls `attachSuggest($('#q'), $('#qs'), onPick)` once. `onPick(i, text)` is called as `searchPick`
+is: `i` the item picked (a click, or Enter on a marked suggestion) or `null` (Enter with nothing marked: run `text`, the
+query as typed); it sets the box's text itself if it should change (a search row's box does that for you). Its own
+`drawTabPane` opens the keyboard from a button of its own (`XR.kbd.open = true`) and draws `drawKeyboard(ctx, P, x, y,
+W)` while it is open. A story that writes its own `xrPickSuggestion(i)` (endo, lbi and nmd; lbi's fills a route's end)
+need not declare `searchPick`: only the shared `xrPickSuggestion` and a `PANES` search row call it.
 
 **Picking.** `pickWith(rc)` says what a ray (a `THREE.Raycaster`) points at (hello: `{ person: i }`); `pickPos(p)` where
 it is in its set's frame; `pickText(p)` the tip's two lines; `choosePick(p)` what a click does. Never test every object
@@ -716,18 +749,18 @@ const COLLAB_V = 1;
 `collabState()` gives `{ v: COLLAB_V, tab, scene, ctl: every scene's controls, ...each of XDEF's fields in its order }`.
 `collabApply(v)` takes a state of the same `v`: the tab, the scene and each control where they are known, then each of
 XDEF's entries that passes its kind, `in` and `ok` and differs from `X`, through its setter, in XDEF's order; a field
-missing, bad or unknown is left alone. A story whose state has another form (computed fields, arrays) writes the two
-functions itself instead, as the template did before. XDEF sends each field as `X` holds it: a field sent in another
-form than the story keeps it (airports keeps airports by index and a `Set` of closed ones, and sends their codes, an
-array) stays in the story's own two functions.
+missing, bad or unknown is left alone. A story whose state has another form (computed fields) writes the two
+functions itself instead, as the template did before. XDEF sends each field as `X` holds it: keep it in `X` in the form
+it is sent (airports keeps the airports closed by hand as a list, `int[]`, and its path's ends as `[from, to]`, each an
+airport's index).
 
-A story older than `COLLAB_V` whose state has no `v` (airports: `{ tab, color, pillars, routes, hubsBy, iso, closeMode,
-closeK, closed, sel, path }`, as the hand-written story shared it) cannot take XDEF without changing that shape: the
-parts' state always adds `scene` and `ctl` (and `v` with a `COLLAB_V`), so a device on the old copy and one on the new
-would no longer understand each other. Keep the two functions and no `COLLAB_V`. Then nothing checks its shape, and an
-older copy has no `v` to tell it by: a change to that shape is the app's `FORMAT` change in `shared.js` (`AGENTS.md`,
-"Shared rooms"), a whole release, not the package's. Add `COLLAB_V` (and, if it fits, XDEF) the day the shape must
-change anyway, with that one `FORMAT` change.
+A story older than `COLLAB_V` whose state has no `v` (soil; airports until 7 December 2026) cannot take XDEF without
+changing that shape: the parts' state always adds `scene` and `ctl` (and `v` with a `COLLAB_V`), so a device on the old
+copy and one on the new would no longer understand each other. Keep the two functions and no `COLLAB_V`. Then nothing
+checks its shape, and an older copy has no `v` to tell it by: a change to that shape is the app's `FORMAT` change in
+`shared.js` (`AGENTS.md`, "Shared rooms"), a whole release, not the package's. Add `COLLAB_V` (and, if it fits, XDEF)
+the day the shape must change anyway, with that one `FORMAT` change: airports did, with `FORMAT` `networks-68` (its
+state `{ v: 1, tab, scene, ctl, closeMode, closeK, closed, sel, pathEnds, hubsBy, color, pillars, routes, iso }`).
 
 **How a change reaches the room.** You never send the state yourself. The shell reads `collabState()` five times a
 second and sends it when its value changed (`docs/agents/shared-rooms.md`, "How a story hooks into the room"). So a
@@ -746,13 +779,13 @@ The rules:
   sound effects quiet.)
 - `v`: your state's shape. Change the shape only together with `COLLAB_V`; an older copy on another device then ignores
   it. For a story with `COLLAB_V`, `FORMAT` in `shared.js` is the app's and never changes for its package. A story whose
-  state has no `v` (airports, soil) cannot tell its shapes apart: a change to its shape is the app's `FORMAT` change, a
+  state has no `v` (soil) cannot tell its shapes apart: a change to its shape is the app's `FORMAT` change, a
   whole release, with `COLLAB_V` added then (the paragraph before "How a change reaches the room"). The build holds a
   story with `XDEF` to it: it reads the shape (XDEF's fields and kinds, each scene's control keys) and keeps it in
   `src/shape.json` (commit it; it is not part of the package's fingerprint, so it reaches no device). A build or
   `--check` whose shape differs from the record while `COLLAB_V` is the same fails and says *raise COLLAB_V*; with
   `COLLAB_V` raised, the build records the new shape. A story with `XDEF` and no `COLLAB_V` (soil) is told to add one
-  once its shape changes. A story without `XDEF` (airports) is not checked: its shape is yours to keep. What the check
+  once its shape changes. A story without `XDEF` is not checked: its shape is yours to keep. What the check
   cannot see is yours to judge: a set's controls not written as a literal list (`controls: [ { key: '...' } ]`; one
   built by a function or a spread is not read), and values (a control's options, XDEF's `in` and `ok`: an option added,
   dropped or renamed changes which states `apply()` takes, and an older copy ignores that value). Raise `COLLAB_V` by
@@ -1057,6 +1090,7 @@ From `docs/plan-2026-12-06.md`. Until a step is done, use the way this guide des
 | 18 | done (needs 312): airports on the framework, as its test: the default head, `@xr-on`, `@panel`, the search parts and the keyboard, `@init`, `initGo`, `storyReturn`, `@chapters` and its timeline as data; its own camera, labels, panes and state stay (its `src/README.md` says why); the guide's gaps it found are fixed in sections 2, 4, 5, 6, 7 and 9 ("Moving a story of your own onto the parts") |
 | 19 | the budgets and `DRAWING.md`'s numbers measured again |
 | - | done (needs 318, 7 December 2026; airports, pass and the exposome): the globe parts, a globe, its camera, labels pinned to a set's point and a legend (section 13) |
+| - | done (needs 318, 7 December 2026; airports): the rest of airports on the template: its panes and the bar in `PANES` (the rows `list`, `seg`, `big`, `plot`, `ends`, section 5), its state in `XDEF` (the kind `int[]`, `COLLAB_V` 1, `FORMAT` `networks-68`), the shared `sfxPos`, `initKeys` with `SEARCH_KEY`, `xrPickSuggestion` |
 
 ## 13. A globe story
 
@@ -1140,4 +1174,13 @@ Instead of the template's camera parts:
 The template's own explore mode (its scenes' views, `showView`, `flyNear`) is written for the generic camera: with
 `@globe-orbit` write explore mode's views as places (`flyTo(lat, lon, h)`), as airports does. `node
 tools/engine/test-globe.mjs` tests the parts' maths; the set harness draws a `globeSet` as any set (section 10).
+
+**A network on the globe, explored** (airports, 7 December 2026). Its explore mode is the template's, written with the
+rows of section 5: a search row (an airport by its code or city) in its first tab, an `ends` row for a route's From and
+To, `list` rows for a ranking (`rank`), a legend that isolates a group (`legend`) and a path's legs (`hops`), `big` and
+`plot` for a result and its curve, a `num` row for a count, and a tab `bar` of `seg` rows for the globe's colour,
+pillars and line brightness (the page's `#viewctl`, the headset's footer). Its state is `XDEF` with an `'int[]'` field
+for a list of nodes; its sound cues name the globe set and an airport's code (`sfxPos` reads the set's `point`); `const
+SEARCH_KEY = '/'` focuses the search. `packages/airports/src/engine/e4_explore.js` is the example to copy from, its
+`README.md` says what stays its own (the picking on the globe, a tab's side effects in `pickTab`).
 

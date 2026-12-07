@@ -1,7 +1,7 @@
 # Shared rooms and the PC's Vive trackers
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 100: Shared rooms (`shared.js`, `relay/`) (5.5 KB)
+- 100: Shared rooms (`shared.js`, `relay/`) (5.8 KB)
 - 149: The All stories circle and Back to the lobby (11.7 KB)
   - 174: The room's arc (3.7 KB)
   - 211: Walking into it, picking and the switch (3.5 KB)
@@ -77,20 +77,20 @@
   - 2587: The hooks every story keeps (6.3 KB)
   - 2656: The pointer, grab, begin and update lines (2.3 KB)
   - 2688: The lines that changed in v145, and the idle frame (4.6 KB)
-- 2737: What stories share (16.4 KB)
-  - 2742: What each story shares (11.8 KB)
-  - 2771: The cell story's shared networks (1.7 KB)
-  - 2789: Rules that matter most (1.5 KB)
-  - 2815: Testing and what is not confirmed on headsets (1.3 KB)
-- 2830: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 2867: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 2883: The wire and who hears whom (3.3 KB)
-  - 2917: Sending, hearing and voices (4.0 KB)
-  - 2958: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 3014: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 3022: The bridge and the relay (v126) (3.6 KB)
-  - 3057: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 3131: From CLAUDE.md (2.0 KB)
+- 2737: What stories share (16.6 KB)
+  - 2742: What each story shares (12.0 KB)
+  - 2772: The cell story's shared networks (1.7 KB)
+  - 2790: Rules that matter most (1.5 KB)
+  - 2816: Testing and what is not confirmed on headsets (1.3 KB)
+- 2831: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 2868: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 2884: The wire and who hears whom (3.3 KB)
+  - 2918: Sending, hearing and voices (4.0 KB)
+  - 2959: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 3015: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 3023: The bridge and the relay (v126) (3.6 KB)
+  - 3058: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3132: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -139,8 +139,8 @@ the room, `{ v, by, at }`: "Room names" below), and `pcam` (the desktop preview 
 either lock; FORMAT networks-48), `menus` (the headsets' menus, `{ full, by, at }`: absent or `full: false`, limited,
 the default; `full: true`, every headset's full menu: "Limited and full menus" under "The headset's menu" below; set
 by anyone from a page's Shared dialog or a full menu's Circles tab, never refused by either lock; FORMAT networks-60).
-The current `FORMAT` is networks-67 (`shared.js`, step 17: a data network's record gains `kinds`, `hide`, `layers` and `marks`; before it networks-66, slice N2: the studio's data networks, `w.<id>` and their selection `wr.<id>`; networks-65, v297: the studio's link cards, `k.<id>`; networks-64, v259: the studio's networks, `n.<id>` and `nr.<id>`); bump it whenever the keys or a story's `state()` change shape
-(every bump so far only added fields and keys; their history is in `docs/history/shared-rooms.md` and `docs/history.md`). The shell's own circles: an All
+The current `FORMAT` is networks-68 (`shared.js`, 7 December 2026: airports on the template, its `state()` the shared `XDEF` form, `{ v: 1, tab, scene, ctl, closeMode, closeK, closed, sel, pathEnds, hubsBy, color, pillars, routes, iso }`, airports by index; before it networks-67, step 17: a data network's record gains `kinds`, `hide`, `layers` and `marks`; networks-66, slice N2: the studio's data networks, `w.<id>` and their selection `wr.<id>`; networks-65, v297: the studio's link cards, `k.<id>`; networks-64, v259: the studio's networks, `n.<id>` and `nr.<id>`); bump it whenever the keys or a story's `state()` change shape
+(every bump before networks-68 only added fields and keys; networks-68 changed airports' state; their history is in `docs/history/shared-rooms.md` and `docs/history.md`). The shell's own circles: an All
 stories circle `st.<id>` = `{ story: 'all' | <a story's key>, kind: 'all', sync, arc, x, z, yaw }`, a lobby circle `{
 story: 'lobby', kind: 'lobby', x, z, yaw }`, with the room's key `allp` (`{ by, at }`, `pg: 1` while the arc is a
 page's); a studio circle made for a scene `{ story: 'studio', sc: true, x, z, yaw }`. The plan is
@@ -2745,7 +2745,8 @@ What each story shares:
 
 | Story | `state()` | Effects |
 | --- | --- | --- |
-| airports, proteins | tab, colour, pillars, routes (to 0.05), hubs by, community level, closure mode and count, closed items, selection, path (items by airport code or gene symbol) | none |
+| airports | (networks-68, `XDEF`, `v` 1) tab, scene, ctl, closure mode and count, closed airports (a list), selection, the path's two ends (or null), hubs by, colour, pillars, routes, community shown (airports by their index) | none |
+| proteins | tab, colour, pillars, routes (to 0.05), hubs by, community level, closure mode and count, closed items, selection, path (items by gene symbol) | none |
 | spatial | tab, colour, cell, routes, selection and its copy, path, community level, moves (a 0/1 string), bait and its labelling radius | none |
 | lbi | tab, scene, every control of that scene, selected protein, route | none |
 | nmd | tab, scene, every scene's controls, group, gene, picked endotypes, layers knocked out, your genes, the walk (its start and result, the same on every device), walkers, colour, grid, z-scores | none |

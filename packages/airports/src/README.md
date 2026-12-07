@@ -51,22 +51,25 @@ build used to write (`build.mjs --full <file>` writes that program, `--full -` t
   camera (`@globecam`: `globeCam` waypoints, `buildCamera~4`, `globeCamAt`, the old `camAt`, `storyCam~3`, `labelFade`),
   the shared labels (`label(set, at, ...)`: an airport on top of its pillar, `G.at(i, true)`, or a code, `'LHR'`, which the
   globe set's `point` reads), the community legend (`legendHTML`), `updateStoryDOM`.
-- `engine/e4_explore.js`: explore mode: the five tabs (Airport, Paths, Hubs, Communities, Closures), the search (the
-  shared `searchBox` and `attachSuggest`, with its `searchItem` and `searchSkip`), the bar's
-  Color, Pillars and Route lines, the shared state (`collabState`, `collabApply`, `collabView`: the shapes the
-  hand-written story shared, so a room's `FORMAT` did not change), the page's picking and dragging, and the headset's
-  picks (`pickWith`, `choosePick`: in the Paths tab a press fills From, then To).
-- `engine/e5_xr.js`: the shared headset code (`//#use @xr-on`: the default's `@xr` with `xrOn`), and what the story
+- `engine/e4_explore.js`: explore mode: the five tabs (Airport, Paths, Hubs, Communities, Closures) and the bar's Color,
+  Pillars and Route lines described once (`PANES`, drawn on the page by `renderPane` and in the headset by `drawPane`),
+  the shared state described once (`XDEF`, `COLLAB_V` 1, recorded in `src/shape.json`; `collabState`, `collabApply`), the
+  search (a `PANES` search row in the Airport tab, with `searchItem`, `searchSkip`, `searchPick` and `SEARCH_KEY`; the
+  Paths tab's From and To an `ends` row), the setters each field goes through, the page's picking and dragging, and the
+  headset's picks (`pickWith`, `choosePick`: in the Paths tab a press fills From, then To).
+- `engine/e5_xr.js`: the shared headset code (`//#use @xr-on`: the default's `@xr` with `xrOn`; the shared
+  `xrPickSuggestion`), the Paths tab's ends being picked (`XR.pf`, `XR.pt`, `XR.pick`), and what the story
   states and hears instead of replacing a part (v277;
   `docs/agents/shell.md`, "What a story states and what it hears"): the zoom's limits `XR_NEAREST = 1.9` and
   `XR_FARTHEST = 6` and the old drag `XR_DRAG_LAT`, since 7 December 2026 from the globe's options (`globeXR`: `GLOBE.near`
   0.9 and `GLOBE.far` 5 above the surface, `GLOBE.dragLat`), and two listeners (`xrOn('enter')`: the Paths tab's ends from the page,
   thicker highlights; `xrOn('end')`: thin again).
 - `engine/e6_panels.js`: the shared panels (`@panel`), the shared keyboard (`KROWS drawKeyboard`, with the story's
-  `KBD`), and each tab's pane drawn for the headset (`drawTabPane`: the twins of the `render*` panes) and the explore
-  footer (`drawFootX`).
-- `engine/e7_app.js`: the narration, the sound effects' places (`sfxPos`: an airport by index or code), `APP` (entering
-  explore mode and the story), the start (`@init -initKeys` with its own keys, `initGo`, `storyReturn`) and a link's
+  `KBD`), the panes and the footer drawn from `PANES` (`drawTabPane drawPane`, the row parts, `drawFootX~2 sigFootX`),
+  `sigMainX` with the story's `sigMainXS`, and the story panel's own signature (`sigMainS`).
+- `engine/e7_app.js`: the narration, the shared sound effects' places (`@audio`: a cue on the `globe` set, its place an
+  airport by index or by code through the set's `point`), `APP` (entering explore mode and the story), the start (`@init`
+  whole: the shared `initKeys` with `SEARCH_KEY`, `initGo`, `storyReturn`) and a link's
   `#airports&explore&tab=...&color=...&pillars=...&k=...&iso=...&q=...&nofly`.
 - `test-globe.mjs`: the globe's counts, London to New York, Ushuaia to Tiksi, the chapters (from `timeline.json`) and
   the narration's timing against the hand-written story's table to the millisecond, and the globe pasted unchanged into
@@ -78,7 +81,7 @@ build used to write (`build.mjs --full <file>` writes that program, `--full -` t
 
 airports moved onto the parts and the guide (`tools/packages/AUTHORING.md`) as the framework's test, with nothing a
 person sees or a room sends changed (the proof: `tools/engine/SPEC.md`, "Search" and "The timeline as data"; `needs`
-312; the room's state and `FORMAT` unchanged). What it takes, by file:
+312; the room's state and `FORMAT` unchanged). What it took then, by file (what it takes now: the two sections below):
 
 - `e1_head.js`: the default (`tools/engine/defaults/e1_head.js`; airports has no file of its own).
 - `e3_story.js`: `@chapters`; the timeline parts (`TL_KINDS tlNorm tlChapters TLX`, `tlLines tlCheck tlBuild tlRun tlAt
@@ -88,7 +91,7 @@ person sees or a room sends changed (the proof: `tools/engine/SPEC.md`, "Search"
 - `e6_panels.js`: `@panel` whole (its arcs' colour is read at draw time), `KROWS drawKeyboard`.
 - `e7_app.js`: `@audio -sfxPos`, `@init -initKeys`, `initGo`, `storyReturn`.
 
-What stays its own, and why:
+What stayed its own then, and why:
 
 - `e2_scene.js`: the globe made once (`AM`). (Its own camera, `[lat, lon, height above the surface, tilt, heading]`, and
   its waypoints' `buildCamera` became the shared globe parts on 7 December 2026, below; the fixed waypoints are `globe`
@@ -99,19 +102,8 @@ What stays its own, and why:
 - `updateStoryDOM`: the bars that grow (`data-grow`), the flights' count and the closures' percentage on story time.
 - The legend's lines (one a community, their times worked out from the data) keep `data-at`; the other 41 placed lines
   are `data-line`.
-- `PANES`: not taken. The page's panes and the headset's differ by design (the hand-written story's, kept: the bar's
-  Color, Pillars and Route lines, the chips), the search box sits above the tabs and serves all of them, and `PANES`'
-  rows draw at fixed sizes in the headset that its panes do not use. A `PANES` search row likewise.
-- `XDEF`, `collabState`, `collabApply`: not taken. The parts' state always adds `scene` and `ctl` (and `v` with a
-  `COLLAB_V`), and sends each field as `X` holds it; airports' state is the hand-written story's (`{ tab, color,
-  pillars, routes, hubsBy, iso, closeMode, closeK, closed, sel, path }`, no `v`), its airports sent as codes while `X`
-  holds indices and a `Set`. Taking `XDEF` would change the room's shape, which for a story with no `v` is a `FORMAT`
-  change (`AUTHORING.md`, section 6).
-- `xrPickSuggestion`: a suggestion pressed fills the Paths tab's From or To end (so no `searchPick`).
-- `sfxPos`: a cue's place is an airport, by index or code.
-- `initKeys`: its `/` key focuses the search.
-- `drawTabPane`, the `draw*Pane` functions, `sigMainX`, `sigMainS`, `XR_TITLE`, `XR_CARRY`, `sigFootX`, `drawFootX`: its
-  own panes and footer (above).
+- (`PANES`, `XDEF`, `xrPickSuggestion`, `sfxPos`, `initKeys`, the `draw*Pane` functions, `sigMainX`, `sigFootX` and
+  `drawFootX` were its own here until the panes and the room moved onto the parts on 7 December 2026: below.)
 
 ## The globe parts (7 December 2026)
 
@@ -151,6 +143,63 @@ none of it seen in the pictures above:
   same.
 - The globe shader's text is written from the options (`globeGLSL`): the same numbers, another program key.
 
+## The panes, the room's state and the keys (7 December 2026)
+
+The rest of explore mode moved onto the template, so that a new story of this kind (a network on a globe, picked,
+searched, its paths and closures) is written with the parts (`needs` 318; `tools/engine/SPEC.md`, "Panes and state
+described once"; `tools/packages/AUTHORING.md` 5 and 6). What airports takes now:
+
+- `e4_explore.js`: `PANES` for the five tabs and the bar, drawn by `renderPane` (page) and `drawPane` (headset), with the
+  rows `search` (the Airport tab), `ends` (the Paths tab's From and To, new), `chips`, `list` (new: the hubs' `rank`, the
+  communities' `legend`, the path's `hops`), `big` (new: the flights' count, the share still connected), `plot` (new: the
+  closures' three curves), `stats`, `num` (Airports closed), `seg` (new: the bar's Color, Pillars and Route lines, written
+  into `#viewctl`), `title`, `sub`, `note` and `html` (the page's degree bars, the hubs' only custom row); `paneClick`,
+  `paneInput`, `paneEnter` (Enter on a legend's row); the shared `showTab` (`pickTab` does the tab's side effects: the
+  hubs' pillars and colour, the communities' colour, the closures' colour). `XDEF` with `xFirst`, `xOk`, `xApply`,
+  `collabState`, `collabApply`; `COLLAB_V = 1`; `src/shape.json` records the shape.
+- `e5_xr.js`: `xrPickSuggestion` (since 7 December 2026 the part fills `#q` only when the search row is in the open tab's
+  pane, so the Paths tab's `searchPick` gets the airport for its next end).
+- `e6_panels.js`: `drawTabPane drawPane` and the row parts (`stats~3 drawList drawSeg drawPlot drawEnds searchField`),
+  `sigMainX` (with `sigMainXS`), `drawFootX~2 sigFootX` (the footer from `PANES.bar`).
+- `e7_app.js`: `@audio` whole (the shared `sfxPos`: a code goes to the set's `point`), `@init` whole (`initKeys` with
+  `SEARCH_KEY = '/'`).
+
+The room's state is now the parts' (`FORMAT` `networks-68`): `{ v: 1, tab, scene, ctl, closeMode, closeK, closed,
+sel, pathEnds, hubsBy, color, pillars, routes, iso }`, every airport by its index in the network (`closed` a list,
+`pathEnds` two ends or null), where the hand-written story sent `{ tab, color, pillars, routes, hubsBy, iso, closeMode,
+closeK, closed, sel, path }` with airports as codes. A device of the release before refuses a room of the new format.
+
+What stays its own, and why:
+
+- `pickTab`: a tab's side effects (the hubs set the pillars and colour to their order, the communities colour by
+  community, closures reset the community shown); the shared `showTab` only shows the tab.
+- `searchPick`, `runQuery`: a picked airport is selected, or in the Paths tab fills the next end; `AMS to SYD` typed is a
+  route. `KBD`: the keyboard's words and its Find route.
+- The page's picking and dragging and the headset's picks (`bindCanvas`, `pickAirport`, `pickWith`, `pickPos`,
+  `pickText`, `choosePick`, `pickSig`): a press on the globe picks an airport (in the Paths tab the next end).
+- `updateExtraLabels`: the hubs' and the closures' labels on the globe, from the data.
+- `sigMainS`: the story panel's (not explore mode's) own signature, the flights counted and the share still connected.
+- `XR_TITLE` (the panel's title, the package's `brand`), `XR_CARRY` ('the globe', the grip hint's words), `XR_ARC_COL`:
+  stated values the shared parts read, not replacements.
+- `xrOn('enter')`: the Paths tab's ends from the page's path, the tubes thicker in a headset.
+- The link's `#airports&explore&tab=...` handling (`initEnd`).
+- `collabSetView`'s limits were already the globe parts' (`GLOBE.zoom`), nothing of its own left.
+
+### Changes the owner allowed (the panes and the room)
+
+The same words of the owner's (7 December 2026). Seen in the pictures (`panes-before`, `panes-after`, the builder's
+scratch):
+
+- On the page the search box is a row of the Airport tab, no longer above the tabs; `/` opens the Airport tab and focuses
+  it. The Paths tab keeps its From and To fields and its Find button (now an `ends` row and a chip); in the headset the
+  search row shows in the Airport and Paths tabs, as before.
+- The panes are drawn by the shared rows: small differences in spacing, a hops list's numbers, the closures' curve and
+  its caption, the stats' widths (the hubs' list ends at 15 on the page and 12 in the headset, as before).
+- In the headset the Closures pane's slider and steps sit as the shared `num` row draws them (the count right of the
+  label); the footer's buttons are measured as the shared `seg` row measures them.
+- A room's state changed shape (above): `FORMAT` `networks-68`, and the state carries `v`, `scene` and `ctl`.
+- Sound cues placed on an airport now name the `globe` set (`timeline.json`: four cues), as the shared `sfxPos` asks.
+
 ## Known differences from the hand-written story
 
 For the owner to judge on the headset; each is left as the shared engine does it unless said.
@@ -167,7 +216,7 @@ For the owner to judge on the headset; each is left as the shared engine does it
 - Kept as before, by opt-ins the engine reads (v264): dragging with the grip turns east-west over cos(latitude), at
   least 0.3 (`XR_DRAG_LAT`), so the surface stays under the ray near the poles; explore mode's view is placed no nearer
   than the thumbstick brings it (`XR_NEAREST`: a view shared from a page may be closer), and a shared view's
-  distance is kept within 0.35 to 5 above the surface (`collabSetView`).
+  distance is kept within 0.35 to 5 above the surface (the globe parts' `collabSetView~3`, `GLOBE.zoom`).
 - A tilted story view (Degree, Hubs, Betweenness) turns the globe in a headset to the camera's own direction, as the
   hand-written story's headset did (v264). In a headset session, pressing Explore in a tilted moment keeps that
   turn: it copies the story camera's direction into `orbit.cur[0..1]` and sets the tilt and heading to 0 (a page keeps

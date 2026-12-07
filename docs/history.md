@@ -169,7 +169,9 @@ numbers in `multiview-2026-12.md`; `docs/agents/layout.md` lists them.
 
 Moved out of AGENTS.md (docs/agents/shared-rooms.md); the facts and the owner's words that explain why rules exist.
 
-### FORMAT bumps (networks-10 to networks-67)
+### FORMAT bumps (networks-10 to networks-68)
+
+networks-68 (7 December 2026, airports on the template): airports' `state()` became the shared `XDEF` form, `{ v: 1, tab, scene, ctl, closeMode, closeK, closed, sel, pathEnds, hubsBy, color, pillars, routes, iso }`, every airport by its index (`closed` a list, `pathEnds` two ends or null), where it had sent `{ tab, color, pillars, routes, hubsBy, iso, closeMode, closeK, closed, sel, path }` with airports by code and no `v`; an older device would have misread it.
 
 networks-67 in step 17 (7 December 2026): a data network's record (`w.<id>`, `datanets` in `layout.json`) gains `kinds` (the link kinds drawn), `hide` (the hub kinds hidden), `layers` (the layers on) and `marks: false` (the map's labels hidden), each kept only when it differs from the pack's hints; an older device would drop them and draw every kind, hub and layer. The sharp pictures and names near the eye are each device's own and never in the room.
 
