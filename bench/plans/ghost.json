@@ -1,0 +1,17 @@
+{ "v": 1,
+ "label": "ghost: inputs and what draws mid-eye, in hello and the studio (by hand only)",
+ "need": "xr",
+ "limit": 420,
+ "ttl": 1800,
+ "with": { "occl": "off", "auto": false, "hz": 120, "fps": false, "fov": "story" },
+ "steps": [
+  { "cmd": "report" },
+  { "cmd": "open", "story": "hello", "soft": true }, { "cmd": "wait", "sec": 2, "soft": true },
+  { "cmd": "probe", "name": "inputs", "label": "hello: the input sources, the controllers and the pale blue things", "soft": true },
+  { "cmd": "pic", "w": 960, "soft": true },
+  { "cmd": "open", "scene": "bliss-xp", "src": "examples", "soft": true }, { "cmd": "wait", "sec": 2, "soft": true },
+  { "cmd": "probe", "name": "inputs", "label": "the studio (bliss-xp): the same", "soft": true },
+  { "cmd": "pic", "w": 960, "soft": true },
+  { "cmd": "report" }
+ ]
+}
