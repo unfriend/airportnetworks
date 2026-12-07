@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MAIN_HOSTS, MAX_STEPS, MAX_PICS, MAX_JOB, parseJob } from '../../../relay/bench.mjs';
+import { MAIN_HOSTS, MAX_STEPS, MAX_PICS, MAX_JOB, MAX_QUEUED, parseJob } from '../../../relay/bench.mjs';
 
 export const RELAY = (process.env.NOTES_RELAY || 'https://stories.lab.lbi-netmed.com').replace(/\/+$/, '');
 export const TOKEN = process.env.NOTES_TOKEN || '';
@@ -36,6 +36,8 @@ export async function call(path, body, o = {}) {
 // The relay's own limits and check (relay/bench.mjs: no folders, no timers on import): a job holds at most STEPS steps (the
 // relay refuses more) and PICS pictures (the page fails the next), and its body is at most MAX_JOB bytes
 export const PICS = MAX_PICS, STEPS = MAX_STEPS;
+// (the relay keeps at most QUEUED jobs waiting at once; more are refused with 429: bench.mjs run reads the queue first)
+export const QUEUED = MAX_QUEUED;
 const isPic = s => s && s.cmd === 'pic';
 // a plan's steps cut into jobs of at most PICS pictures and STEPS steps each, only before an open step (a story's steps stay
 // together, and each part starts where it can stand by itself); at: the first step's place in the whole plan (for the words).

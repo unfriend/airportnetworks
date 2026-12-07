@@ -11,7 +11,7 @@ node tools/packages/scan.mjs                 # then the index
 node packages/drawlab/src/test-lab.mjs       # the ladders, the layouts and the bench's plan checked (node only, a few seconds)
 node packages/drawlab/src/page.mjs --check   # the picture page is what its generator makes (about 35 s)
 node packages/drawlab/src/plan.mjs           # writes the bench's plan from the ladders (--check: is it current?)
-node tools/bench/bench.mjs run bench/plans/drawlab.json   # the plan on the headset (about 17 minutes; by hand only)
+node tools/bench/bench.mjs run bench/plans/drawlab.json   # the plan on the headset (three jobs, about 19 minutes; by hand only)
 ```
 
 ## The files
@@ -154,7 +154,12 @@ it is (`was`: `bench.js` `openStory`, tools/bench/SPEC.md 18), controls and all,
 open nothing is taken as known: a scene entered then gets its count and every one of its ways set again, to what the plan
 last wanted (the scene's defaults until it set one). Every job begins with the page's own report (`runJob`), so only the
 first carries the plan's `report` step. `plan.mjs --check` also cuts the written plan as `run` does and checks each job
-with the relay's own `parseJob`.
+with the relay's own `parseJob`. `run` queues the three together (it posts none when the relay's queue, at most 50 waiting,
+cannot take all three) and nothing keeps another job out from between them (a measuring job of another session, a
+release's short run): each part opens the lab and sets every control again, so its numbers hold, but the gap between two
+parts is not known. Its result is read as three jobs, each with its own record and table (`run` shows each as it ends;
+`--md out.md` writes `out-<id>.md` for each; `show <id>` reads one): the plan's own `report` row is in job 1's, and every
+job's record carries the page's report.
 
 - **the lab's own frame**, nothing drawn (`empty start`, and `empty end` before the last two rungs: the same row twice,
   about a quarter of an hour apart, so any drift of the headset shows), and the lines' *None* (its nodes alone);
@@ -181,9 +186,10 @@ job's table shows it right before the measure it spoils: a measure of discs neve
 Its time on the Quest 3, estimated from `bench.js`'s steps (an open costs its load and about 3 s; a measure its
 stretch, the still-check before it, at least 1 s, and the step's progress post, about 0.3 s: about 5.8 s for a 4 s
 stretch; a `ctl` step its post and two frames, about 0.4 s; a wait its seconds and its post; a picture about 3 s; a view
-change about 1 to 2 s; a job's start and end about 20 s): 125 measures about 12.1 minutes, 195 `ctl` steps about 1.3,
-65 waits (107 s) about 2.1, 17 pictures about 0.85, 15 views about 0.4, the open, explore and the job's ends about 0.5:
-**about 17 minutes** (17 to 19 with slow frames at the top rungs, where a measured 4 s takes as long as its frames do).
+change about 1 to 2 s; a job's start and end about 20 s): 125 measures about 12.1 minutes, 196 `ctl` steps about 1.3,
+72 waits (128 s) about 2.5, 17 pictures about 0.85, 22 views about 0.55, the 8 opens, their explores and the three jobs'
+ends about 1.5: **about 19 minutes** (19 to 21 with slow frames at the top rungs, where a measured 4 s takes as long as
+its frames do), plus whatever runs between the jobs.
 Untested on the Quest until its first run.
 
 What every row holds besides its scene (the baseline, `empty start`): the lab's frame (explore mode's step, the sets'

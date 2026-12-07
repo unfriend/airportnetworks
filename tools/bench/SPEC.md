@@ -402,8 +402,15 @@ Node 22, no packages; `NOTES_RELAY` (default the test place) and `NOTES_TOKEN` a
   `call()` sends and checks its size (64 KB); one refused ends the command, in `--dry` too and before the first post:
   *The relay would refuse job 2 of 3: steps[5].sec: 1 to 600. Nothing was posted.* (exit 1). `postJob` checks every
   job the same way before it asks the relay anything (`send`, `script`, `whole`, `ab`, `budget`, `replay`, the trace
-  job of `--trace`), and `whole`, `ab` and `budget` check all their jobs in `--dry` and before the first post. Not
-  checked: what depends on the relay (a script step without `--bench-scripts`, a full queue). Importing
+  job of `--trace`), and `whole`, `ab` and `budget` check all their jobs in `--dry` and before the first post. **The
+  queue**: the relay keeps at most 50 jobs waiting (`MAX_QUEUED`, 429 past it), so `run`, `whole` and `budget`, when they
+  post two or more jobs at once (`run`: those before its first held part), read the queue first (not in `--dry`) and post
+  none when they do not fit: *The relay's queue holds 49 waiting jobs, at most 50: these 2 jobs do not fit. Nothing was
+  posted.* (exit 1), never half a plan. Nothing orders a plan's parts against other jobs: another session's job or a
+  release's short run may go between two of them. Not checked locally: a script step without `--bench-scripts` (the
+  relay's 403). The page's own cut of an automatic plan (section 18) has no step cap; `test-tool.mjs` reads its
+  `splitPics` and `shortSteps` out of `bench.js` and holds `after.json` and `dev.json` (whole, and as each story's short
+  run) to the relay's check, so a shipped automatic plan that a page would cut into a refused job fails the test. Importing
   `relay/bench.mjs` makes no folder and starts no timer. Before this, `--dry` never ran the relay's check, and the
   drawlab plan was refused twice after it had waited for the headset (its label, then its 420 steps).
 - `--view fixed|asis` on `send`, `script` and `run`: the job's `view` (section 15); `show` prints the view in one line
@@ -993,7 +1000,9 @@ runs, what is wanted is kept in `benchWant` (`{ shell, all, keys }`, so a reload
   story changed.
 - Automatic plans are cut at every `open` boundary into jobs of at most 20 pictures and at most **four stories**
   (`AUTO_OPENS`), labelled *(k of n)*. `bench.mjs run` still cuts only at 20 pictures (and, since 7 December 2026, at 200
-  steps: section 8; the page's own cut has no step cap, as four stories of the shipped automatic plans stay far below it).
+  steps: section 8; the page's own cut has no step cap, as four stories of the shipped automatic plans stay far below it,
+  which `test-tool.mjs` checks; a plan named by `benchPlan` that is not shipped as automatic may not: `drawlab` would go
+  as parts of 190 and 259 steps, the second refused, so it stays a plan run by hand).
 
 **The cloud first.** The relay's queue (`relay/bench.mjs` `order`): a job `from: 'cloud'` is handed out before any
 queued job `from: 'auto'`, whatever was asked first; otherwise first in, first out by the millisecond it was asked

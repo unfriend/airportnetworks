@@ -456,6 +456,42 @@ try {
     const sr = tool(['send', 'measure', 'sec=0', '--no-wait']);
     ok(sr.code === 1 && /The relay would refuse the job: steps\[0\]\.sec: 1 to 600/.test(sr.err), 'send: refused before anything is asked (' + sr.err.trim().slice(0, 200) + ')');
     ok((await api('/api/bench/jobs?limit=1000')).j.jobs.length === before, 'nothing was posted');
+    // (the page's own cut of an automatic plan, bench.js's splitPics and shortSteps read out of the shell as they are: it has
+    // no step cap of its own (a shell change), so the shipped automatic plans, after.json and dev.json, whole and as the short
+    // run after an update of each story, are held to the relay's check here, as the page posts them)
+    const BJ = fs.readFileSync(path.join(REPO, 'bench.js'), 'utf8');
+    const fnSrc = name => (new RegExp('\\n  function ' + name + '\\([^)]*\\) \\{[\\s\\S]*?\\n  \\}\\n').exec(BJ) || [''])[0];
+    const AO = +((/AUTO_OPENS = (\d+)/.exec(BJ) || [])[1]);
+    let PG = null;
+    try { PG = new Function('PICS', fnSrc('splitPics') + fnSrc('shortSteps') + 'return { splitPics, shortSteps };')(20); } catch (e) { /* below */ }
+    ok(PG && AO > 0, 'bench.js: the page\'s splitPics, shortSteps and AUTO_OPENS read out of the shell');
+    if (PG && AO > 0) {
+      const auto = { from: 'auto', why: 'update: shell 999', hs: 'pagel001' }, no = [];
+      for (const name of ['after', 'dev']) {
+        const plan = JSON.parse(fs.readFileSync(path.join(dir, name + '.json'), 'utf8')), base = Object.assign({}, plan, auto);
+        delete base.page;
+        const label = String(plan.label || name), bodies = [];
+        if (Array.isArray(plan.page) && plan.page.length) bodies.push(Object.assign({}, base, { label: label.slice(0, 68) + ' (page part)', need: 'page', steps: plan.page }));
+        const parts = PG.splitPics(plan.steps, AO);
+        parts.forEach((p, k) => bodies.push(Object.assign({}, base, { label: parts.length > 1 ? label.slice(0, 64) + ' (' + (k + 1) + ' of ' + parts.length + ')' : label.slice(0, 80), steps: p })));
+        const keys = [...new Set(plan.steps.filter(x => x && x.cmd === 'open' && x.story).map(x => x.story))];
+        for (const ks of [...keys.map(k => [k]), keys]) {
+          const sp = PG.splitPics(PG.shortSteps(plan.steps, ks), AO), sl = ('after an update: ' + ks.join(', ')).slice(0, 64);
+          sp.forEach((p, k) => bodies.push(Object.assign({}, base, { label: sp.length > 1 ? sl.slice(0, 64) + ' (' + (k + 1) + ' of ' + sp.length + ')' : sl.slice(0, 80), steps: p })));
+        }
+        for (const b of bodies) { const e = refusal(b); if (e) no.push(name + ' ' + b.label + ': ' + e); }
+      }
+      ok(!no.length, 'the page\'s own cut of the automatic plans (after, dev, and dev\'s short runs): every job taken (' + no.join('; ').slice(0, 300) + ')');
+    }
+    // (a plan of several jobs whose later ones would not fit the relay's queue (at most 50 waiting): none posted, nothing half)
+    const queued = async () => (await api('/api/bench/jobs?state=queued&limit=1000')).j.jobs;
+    const fill = [];
+    for (let n = (await queued()).length; n < 49; n++) { const r = await api('/api/bench/jobs', { label: 'filler', need: 'xr', hs: 'zzzzzzz9', steps: [{ cmd: 'wait', sec: 1 }] }); if (r.j && r.j.id) fill.push(r.j.id); }
+    const two = write('two-plan.json', { v: 1, label: 'a plan of two jobs', need: 'xr', steps: [{ cmd: 'open', story: 'hello' }, ...Array.from({ length: 11 }, () => ({ cmd: 'pic' })), { cmd: 'open', story: 'flock' }, ...Array.from({ length: 11 }, () => ({ cmd: 'pic' }))] });
+    const q0 = (await queued()).length, qr = tool(['run', two, '--no-wait', '--hs', 'zzzzzzz9']);
+    ok(q0 === 49 && qr.code === 1 && /The relay's queue holds 49 waiting jobs, at most 50: these 2 jobs do not fit\. Nothing was posted\./.test(qr.err) && (await queued()).length === 49, 'run: a plan whose jobs do not fit the queue posts none (' + q0 + ' queued; ' + qr.err.trim().slice(-200) + ')');
+    for (const id of fill) await api('/api/bench/jobs/' + id + '/cancel', {});
+    ok((await queued()).length === q0 - fill.length, 'the fillers cancelled');
   });
   await step('the log never says the password or the overlay\'s token', async () => {
     ok(!relay.out.includes(PASS) && /overlay hello on [0-9a-f]{8} \(1 files/.test(relay.out) && /overlay hello cleared/.test(relay.out), 'the relay\'s log: the overlay\'s lines, no password');

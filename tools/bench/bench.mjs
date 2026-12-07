@@ -12,7 +12,7 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync } from 'no
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
-import { RELAY, HERE, ROOT, die, sleep, call, cell, table, parseVal, clean, planJobs, refusal, scriptSteps, onMain } from './cmd/lib.mjs';
+import { RELAY, HERE, ROOT, die, sleep, call, cell, table, parseVal, clean, planJobs, refusal, scriptSteps, onMain, QUEUED } from './cmd/lib.mjs';
 import { abJob, abMd, recordOf } from './cmd/ab.mjs';
 import { budgetJob, budgetMd, budgetWrite, budgetStale, readBase, BASE } from './cmd/budget.mjs';
 import { replayJob, replayMd, noteOk } from './cmd/replay.mjs';
@@ -279,6 +279,13 @@ async function postJob(job, o) {
 }
 // (every job of a command checked as the relay checks it, in --dry and before the first is posted: one refused posts none)
 function checkAll(jobs) { for (const [k, j] of jobs.entries()) { const e = refusal(j); if (e) die(`The relay would refuse ${jobs.length > 1 ? `job ${k + 1} of ${jobs.length} (${clean(j.label || '')})` : 'the job'}: ${e}. Nothing was posted.`); } }
+// (the relay keeps at most QUEUED jobs waiting, and refuses more with 429: a command that posts several jobs at once counts
+// them against the queue first, so it never leaves half of them queued and the rest refused, 7 December 2026)
+async function queueFits(n) {
+  if (n < 2) return;
+  const q = await call('/api/bench/jobs?state=queued&limit=1000'), have = ((q && q.jobs) || []).length;
+  if (have + n > QUEUED) die(`The relay's queue holds ${have} waiting jobs, at most ${QUEUED}: these ${n} jobs do not fit. Nothing was posted.`);
+}
 const hasScript = job => (job.steps || []).some(x => x && x.cmd === 'script');
 // (SPEC 32: room and peer steps, never through the main site or its relay, whatever the relay says)
 const ROOMY = x => x && (x.cmd === 'room' || x.cmd === 'peer');
@@ -433,6 +440,7 @@ async function wholeCmd() {
   const jobs = wholeKeys(pos).map(k => wholeJob(k, cap));
   checkAll(jobs);
   if (O.dry) { console.log(jobs.map(j => `${j.label}: ${j.steps.map(s => s.cmd).join(', ')}; cap ${cap} s, limit ${j.limit} s, need ${j.need}, borrows ${j.with ? Object.entries(j.with).map(([k, v]) => k + '=' + v).join(',') : 'nothing'}${j.expect ? ', expects ' + Object.entries(j.expect).map(([k, v]) => k + ' ' + String(v).slice(0, 8)).join(', ') : ''}`).join('\n')); return 0; }
+  await queueFits(jobs.length);
   await sayOverlay();
   const ids = [];
   for (const j of jobs) { const id = await postJob(j, O); ids.push(id); console.error(`Job ${id} queued: ${j.label}`); }
@@ -678,6 +686,9 @@ if (cmd === 'status') {
   if (O.dry) { console.log((Array.isArray(page) && page.length ? `page part: ${page.length} steps, borrows ${wl()}\n` : '') + parts.map(({ body: { steps: p }, after }, k) => `job ${k + 1} of ${parts.length}: ${p.length} steps, ${p.filter(s => s && s.cmd === 'pic').length} pictures, view ${plan.view || 'fixed'}, borrows ${wl()}` + (held ? `\n  steps: ${p.map(s => s.cmd + (s.do ? ' ' + s.do : '')).join(', ')}` : '') + (after ? `\n  held: sent once job ${k} is done and its headset, reloaded, asks again (its ttl from then)` : '')).join('\n')); console.error('Every job passes the relay\'s own check (relay/bench.mjs parseJob).'); process.exit(0); }
   if (O.trace && O['no-wait']) die('Usage: --trace waits for the jobs (no --no-wait)');
   if (held && O['no-wait']) die('Usage: this plan is cut at a reload and waits for each job before it sends the next (no --no-wait)');
+  // (the jobs sent at once: those before the first held part)
+  const first = pj.jobs.findIndex(j => j.after);
+  await queueFits(first < 0 ? pj.jobs.length : first);
   await sayOverlay();
   const ids = [], stepsOf = {};
   let unsent = '';
@@ -747,6 +758,7 @@ if (cmd === 'status') {
   const keys = wholeKeys(pos), jobs = keys.map(k => { const j = budgetJob(k, O); pageJob(j, j.steps); if (!j.view) j.view = 'fixed'; return j; });
   checkAll(jobs);
   if (O.dry) { console.log(jobs.map(j => `${j.label}: ${j.steps.map(s => s.cmd).join(', ')}; limit ${j.limit} s, borrows ${j.with ? Object.entries(j.with).map(([k, v]) => k + '=' + v).join(',') : 'nothing'}${j.expect ? ', expects ' + Object.entries(j.expect).map(([k, v]) => k + ' ' + String(v).slice(0, 8)).join(', ') : ''}`).join('\n')); process.exit(0); }
+  await queueFits(jobs.length);
   await sayOverlay();
   const ids = [];
   for (const j of jobs) { const id = await postJob(j, O); ids.push(id); console.error(`Job ${id} queued: ${j.label}`); }
