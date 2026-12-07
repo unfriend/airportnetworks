@@ -8,15 +8,15 @@
 - 192: The relay (`relay/server.mjs`) (0.8 KB)
 - 203: Shared rooms (1.2 KB)
 - 217: Miniatures (v190) (1.3 KB)
-- 231: The rules a package keeps (0.4 KB)
-- 238: The app's own stories as packages (v185) (3.9 KB)
-- 276: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.2 KB)
-- 355: Writing one (14.7 KB)
-  - 366: The template (`tools/packages/template/`) (4.8 KB)
-  - 416: The example (`packages/hello/`) (3.1 KB)
-  - 449: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 472: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 501: Checking one (`tools/packages/check.mjs`) (0.5 KB)
+- 231: The rules a package keeps (0.5 KB)
+- 239: The app's own stories as packages (v185) (3.9 KB)
+- 277: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.2 KB)
+- 356: Writing one (17.4 KB)
+  - 367: The template (`tools/packages/template/`) (4.8 KB)
+  - 417: The example (`packages/hello/`) (3.1 KB)
+  - 450: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 473: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 502: Checking one (`tools/packages/check.mjs`) (3.2 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -233,7 +233,8 @@ there in v190 (names unchanged); `packages/hello/` and `tools/packages/template/
 The story rules of `AGENTS.md` hold for a package as for a story: `HOST.makeRenderer`, `HOST.go`, sound only through
 `HOST.audio`, never navigating, never reading A or X, `dispose()` clearing its timers, the shared hooks, never marking
 anything `.shell = true` (v268: only the shell's `home.js` marks its frame loop so). `SPEC.md`, "The
-rules a package keeps", lists what `tools/packages/check.mjs` fails on.
+rules a package keeps", lists what `tools/packages/check.mjs` fails on and what it only warns on (random, alloc, traverse,
+timer, sig: "Checking one" below).
 
 ## The app's own stories as packages (v185)
 
@@ -503,3 +504,28 @@ when its models fail to load at the load.
 `node tools/packages/check.mjs packages/<key> [--load] [--phone] [--shots <dir>]` (`docs/agents/testing.md`, "Other tools", the `check.mjs` and `scan.mjs` rows; the old text:
 `docs/history/testing.md`, "Story packages"): the rules of `SPEC.md`, statically and with `--load` headless. A package's author runs it after building;
 `packages/hello` passes it with `--load --phone`, and a copy with the rules broken fails on each.
+
+Since 7 December 2026 it also warns, never fails, on the story rules nothing else checks, read off the story's own code
+(an engine story's `main.js`; the engine's parts are not read with it, and a `main.js` built whole gets a note instead):
+`random`, `alloc`, `traverse`, `timer` and `sig` (`tools/packages/lint.mjs`, its header says what each reads and why;
+`AUTHORING.md`, section 8). Each warning is `warn packages/<key>/main.js:<line> (<src file>:<line>): <kind>: ...`, the
+source file where the text is found once (the package's own `src/` first, then another story's `src/sets/` it takes), and
+a package that passes with warnings ends `packages/<key>: ok, N warnings`. `// check: allow <kind>` on the line, the line
+before or the line that starts the function lets a meant case through. The timer rule finds `dispose()` in the object the
+register function returns at its end (its `return {` at column 0, as every build writes it, else at any indentation; where
+none is found a kept timer's warning says so), and leaves out a short one-off (a `setTimeout` of at most 1000 ms whose
+callback only sets a class, an attribute or a style of its own function's elements: a search box's blur closing its list).
+`node tools/packages/check.mjs --engine` reads the engine's shared parts by the same rules, each part of
+`tools/engine/e*.js` by itself and `kit.js` (`warn tools/engine/<file>:<line> (part <name>): <kind>: ...`, then
+`tools/engine: ok, N warnings`; exits 0), so a part's line is warned once rather than in every story that pastes it.
+`node tools/packages/test-check.mjs` (under a second) holds a case that warns and one that does not for each, one run of
+`check.mjs` on a made-up package and one of `--engine`. On the 26 packages on 7 December 2026 (`dev` at networks-v320): 52
+of these warnings (51 alloc, 1 random; ppicell's older icon warning besides), none in cdk5, cellstress, crowds, drawlab,
+flock, mutation, robots and tutorial, both templates none; mostly objects and arrays made every frame (airports', proteins'
+and spatial's `exploreStep`, the muscle story's `motor` set that endo takes, ovary's and zoom's own `placeLabels` and
+`updateSets`) and one clock that fades a shell (pet). `--engine` gave 6, all allocations a frame: `keepCamera` (an array
+for each set with `keepOut`), `updateSets~3` (`const hid = []`; drawlab, endo and nmd paste it, while micro, ovary, pet, topo
+and zoom hold their own copies of it), `storyState` (an object) and `placeLabels~2` (three arrays). A number typed into a
+panel where the story has `FACTS` is not checked: tried, six of seven hits were no fact (a size, a code, a quote); the
+seventh, soil's network threshold ("at least 0.6", which `FACTS.thresholds` holds), is a setting of the method its text
+names.

@@ -878,7 +878,15 @@ rate) stays *untested* until someone tries it there. Say so when you hand the st
 ## 8. The rules a story keeps, and why
 
 The rules in `AGENTS.md` that bind a story, each with its reason. *Checked* means `tools/packages/check.mjs` refuses a
-story that breaks it; the others are yours to keep.
+story that breaks it; *warned* means it prints a `warn` line where your own code (the `main.js` you write, with its
+`//#use` and `//#from` lines, not the engine's parts) shows a likely break, and refuses nothing (`tools/packages/lint.mjs`,
+tested by `node tools/packages/test-check.mjs`); the others are yours to keep. A warning names the line in `main.js` and,
+where the text is found in one source file, that file's line too. A case you mean (a shuffle at build time read by an
+update, a timer that ends itself) is let through with a comment on its line, the line before or the line that starts its
+function or set: `// check: allow random`, `alloc`, `traverse`, `timer` or `sig`. The warnings read text, not the running
+program: what they cannot see (an allocation in a function the update calls) they do not warn about. The engine's shared
+parts are not your code and are not read with your package; `node tools/packages/check.mjs --engine` reads them by the same
+rules, each part by itself.
 
 | Rule | Why | Checked |
 | --- | --- | --- |
@@ -892,15 +900,16 @@ story that breaks it; the others are yours to keep.
 | Nothing loaded from another origin: everything through `pkgUrl('data/...')` | the app works offline, and loads nothing from anyone else | yes |
 | No `eval` or `new Function` (the engine's own `peek` aside) | code that cannot be read cannot be checked | yes |
 | A file at most 16 MB, the folder at most 64 MB | a headset downloads and keeps it | yes (a warning over 4 MB for `main.js`) |
-| `update` depends only on params and time; step params are never eased | the story can be sought, and a shared room jumps | no |
+| `update` depends only on params and time; step params are never eased | the story can be sought, and a shared room jumps | warned (`random`: `Math.random` in a set's update or a frame function, or a `performance.now` or `Date.now` that times a motion there; the live simulations, the flock, the robots and the pass story's fish, excepted); easing not |
+| Allocate nothing a frame, walk no tree a frame, no live number in a panel's signature | the garbage comes back as a collection that misses frames; a walk of every object costs each frame; a signature that changes every frame uploads the whole card every frame (`docs/agents/stories.md`, "Frame time in a headset") | warned (`alloc`: a `new ...`, `[...]` or `{...}` that every call of a set's update, a draw hook or the story's own frame functions (`frame`, `updateSets`, `exploreStep`, `placeLabels` ...) makes, not one under an `if`, a ternary, a guard's `return` or in a function only defined there; `traverse`: `.traverse(` there; `sig`: `APP.t`, `performance.now`, `Date`, `uTime` or the frame rate in the first part of a `sigMain*` or `sigFoot*`) |
 | A load step never runs long; long builds share the build budget | a headset draws its loading scene only between steps | no |
 | Every pane twice (`render*` and `draw*`), kept in step | a headset cannot show the page's HTML | no (look at both: section 10, "Pictures") |
-| `dispose()` clears the story's timers | a timer left running writes into the next story's panes (they share ids) | no |
+| `dispose()` clears the story's timers | a timer left running writes into the next story's panes (they share ids) | warned (`timer`: a `setTimeout` or `setInterval` whose handle is not kept, or kept and not cleared in `dispose` or a function it calls; a `setTimeout` whose callback stops on `LOAD.gone` ends by itself, and a short one, at most 1000 ms, that only sets a class, an attribute or a style of its own function's elements, such as a search box's blur closing its list, is left out) |
 | Never move `GL.rig` past `HOST.anchor`: check `HOST.anchor.held()` and `HOST.anchor.locked(kind)` first; wait on `xrWalking()` | a placement the person anchored is theirs; moving with the sticks is the shell's | no |
 | Nothing moves away or shrinks because a head comes close; a close view is fitted to the rig's origin | the owner, 4 December 2026 | no |
 | The headset settings (labels, subtitles, sound switches, frame rate, occlusion ...) never in `state()` | they belong to the device, not the room | no |
 | `collab.state()` plain JSON of outcomes; `apply` checks every field and never publishes | section 6 | no |
-| Numbers computed from the data at load, not typed in | they stay right when the data changes | no |
+| Numbers computed from the data at load, not typed in | they stay right when the data changes | no (tried 7 December 2026 against the stories' `FACTS`: most typed numbers in a panel are in no data, a size, a code, a quote, so it warned on the wrong ones: six of seven; the seventh, soil's network threshold, "at least 0.6", which its `FACTS.thresholds` also holds, is a setting of the method the text names) |
 | No 2D charts (bars, lines, scatter plots) as chapters | the owner's rule: dull in a headset, better on a poster | no |
 | Plain British English, short sentences, a gloss for every term (the qubits and ovary stories are American) | the readers are a general audience | no |
 | No patient or variant data; only well-documented interactions and places | the data's permissions, and correctness | no |

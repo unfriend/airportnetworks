@@ -205,7 +205,19 @@ hook (`onBeforeRender`, `onAfterRender`) calling `getWorld*`, `lookAt`, `updateM
 `translate*` on the camera it is handed, in its own body or one call deep in a function of the same file (v228: in a
 headset that camera is an eye; read `camera.matrixWorld`); a fetch or
 import of anything not on the app's own origin (`http://`, `https://`, `//` addresses in code); a file over 16 MB, or the
-folder over 64 MB. It warns on a `main.js` over 4 MB and on a folder without `README.md`. With `--load` it also serves
+folder over 64 MB. It warns on a `main.js` over 4 MB and on a folder without `README.md`, and (7 December 2026,
+`tools/packages/lint.mjs`, tested by `node tools/packages/test-check.mjs`) on what the story's own code shows of the rules
+nothing else checks, each a `warn` line with its line in `main.js` and in the source file it came from, never a failure:
+`random` (`Math.random` in a set's update or a frame function, or a clock that times a motion there; the flock, the robots
+and the pass story's fish excepted), `alloc` (a `new`, an array or an object literal that every call of per-frame code
+makes: a set's update, a draw hook, the story's own `frame`, `updateSets`, `exploreStep` ...), `traverse` (a walk there),
+`timer` (a `setTimeout` or `setInterval` whose handle `dispose()` does not clear and that does not stop on `LOAD.gone`;
+a short one-off, at most 1000 ms, that only sets a class, an attribute or a style of its own function's elements, a search
+box's blur, is left out) and `sig` (the clock or the frame rate in a panel signature's first part); `// check: allow <kind>` on the line, the line
+before or the line that starts the function lets a meant case through (`AUTHORING.md`, section 8). A `main.js` built
+whole (no `engine` in `story.json`) gets a note instead: its own code cannot be told from the engine's. The engine's shared
+parts themselves are read by `node tools/packages/check.mjs --engine` (each part of `tools/engine/e*.js` by itself, and
+`kit.js`; each warning names its file, line and part; exits 0). With `--load` it also serves
 the app, opens the package headless (as `tools/engine/same.mjs` does), waits for it to load, plays a moment, opens explore
 mode and fails on any console error.
 
@@ -215,7 +227,7 @@ A headset draws 120 times a second (8.33 ms a frame). Before a story is called d
 uploaded while it runs (live numbers go after `\u0001` in the signature, a band or patch, at most once a second); the
 pointer's label only through the engine's `xrTip`; no pick or walk of every object each frame, picks sampled at load or
 given a time budget; see-through layers and triangles within a measured budget; neighbouring meshes joined into one draw;
-nothing allocated in `update`; heavy work in load steps, not in a seek's or explore's first frame. Measure it with
+nothing allocated in `update` (`check.mjs` warns where it can see one); heavy work in load steps, not in a seek's or explore's first frame. Measure it with
 `node tools/bench/bench.mjs run <plan>` on a Quest 3 (healthy: mean 8.33 ms, p95 about 9.1, 0 to 5 missed of 1,200);
 until then it is untested on a device.
 

@@ -185,7 +185,7 @@ once, unseen, ahead of time.
 | about 85 MB | the same 8,192 px texture as ASTC | derived | `docs/history.md:856` |
 | 25 and 27 ms, against 9 ms | the frame after seventeen new card textures were first drawn, and with them drawn unseen beforehand | measured | `docs/agents/stories.md:1547` |
 | 17,728 to 360,774 KB | what a whole run of every chapter sends to the chip, the shell's warming of the Stories cards held (the cell stress test, job `20261207-141057-jgbu`, to the tissue topology, `20261207-141049-e0ay`; v313; on v312, the warming counted, 26,870, the protein crowds, to 365,962, the topology; on v250 7,024, the cell stress test, to 310,753, the topology: 20 of the 23 old stories sent 14 to 99 MB more by v312, of which the warming (v271) was about 4 MB a story, about 34 MB where it began from 1 of 17 cards, the rest is the sharp text layer: on a Quest it sends each panel twice a chapter, one whole panel 4.8 MB and the bar 0.7 MB through three.js and the same again into the compositor's layer, 11,008 KB a chapter, found on v317; `pass` fell by 52 MB) | measured | `tools/bench/budgets/quest-3.json` (`run.upKB`), `docs/headset-runs-2026-12-07.md` parts 13, 15 and 17 |
-| 16 MB a file, 64 MB a package | what `check.mjs` allows (a `main.js` over 4 MB is warned: it loads slowly in a headset) | a rule | `tools/packages/check.mjs:124`, `:126`, `:269` |
+| 16 MB a file, 64 MB a package | what `check.mjs` allows (a `main.js` over 4 MB is warned: it loads slowly in a headset) | a rule | `tools/packages/check.mjs:150`, `:152`, `:249` |
 
 ## Picture points (coming: steps 3, 4 and 7)
 
@@ -211,7 +211,8 @@ here had run on a Quest before 7 December 2026; "What drawlab measured" has the 
 
 A story builds in load steps, and a headset draws its loading card only between steps: a step never runs long. What
 builds after the load (a big set in slices) shares one small budget a frame. Allocate nothing a frame: the garbage comes
-back as a collection that misses frames.
+back as a collection that misses frames (`tools/packages/check.mjs` warns, `alloc`, where a story's own per-frame code
+plainly makes an object, an array or a `new` one every frame; `check.mjs --engine` the same in the engine's shared parts).
 
 | Number | What | Tag | Source |
 | --- | --- | --- | --- |

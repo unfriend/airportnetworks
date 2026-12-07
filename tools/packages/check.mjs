@@ -1,7 +1,10 @@
 // Checks a story package against the rules it keeps (tools/packages/SPEC.md, "The rules a package keeps"): story.json
 // field by field, main.js registering its own key, and the story rules of AGENTS.md that can be read off the code (sound
 // only through HOST.audio, HOST.makeRenderer, never navigating, HOST.go, never reading A or X, no eval but the engine's
-// own peek, nothing fetched from another origin, no draw hook moving the camera it is handed), and the sizes. With --load it also serves the app with this package
+// own peek, nothing fetched from another origin, no draw hook moving the camera it is handed), and the sizes; and warns
+// (tools/packages/lint.mjs: never a failure) where the story's own code breaks a rule nothing else checks: dice or a clock
+// in a set's update, an allocation or a walk of every object each frame, a timer dispose() does not clear, the clock in
+// a panel signature's first part (tools/packages/AUTHORING.md, section 8). With --load it also serves the app with this package
 // (an index of its own, so the folder may be anywhere and packages/index.json need not be current), opens it headless,
 // waits for it to load, plays a moment, opens explore mode and fails on any console error.
 // usage (from the repository root): node tools/packages/check.mjs packages/<key> [--build] [--load] [--shots <dir>] [--phone]
@@ -9,12 +12,15 @@
 // as the smoke test does (PLAYWRIGHT_MODULE, or `playwright` from node_modules).
 // node tools/packages/check.mjs --link <address>: what the shell's link gate (HOST.link, v297) says of an address: ok, or why
 // it is refused (exits 1 then).
+// node tools/packages/check.mjs --engine: the same warnings for the engine's shared parts (tools/engine/e*.js part by part,
+// kit.js), which a story's own code does not hold (exits 0).
 import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import vm from 'vm';
 import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
+import { strip, lint } from './lint.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..');
 const ARGS = process.argv.slice(2), opt = n => { const i = ARGS.indexOf(n); return i >= 0 ? ARGS[i + 1] : null; };
@@ -54,7 +60,27 @@ if (ARGS[0] === '--link') {
   console.log(why ? 'refused: ' + why : 'ok');
   process.exit(why ? 1 : 0);
 }
-const dirArg = ARGS.find((a, i) => !a.startsWith('--') && !['--shots'].includes(ARGS[i - 1]));
+// --engine: the story rules' warnings (tools/packages/lint.mjs) for the engine's shared parts, which no story's own code
+// holds: each part of tools/engine/e*.js by itself at its own lines (its name in the warning), then kit.js, a part's line
+// warned once rather than in every story that pastes it; dispose() and a timer's named callback are read in the engine's
+// files together (e7_app.js's storyReturn). Warnings only: exits 0
+if (ARGS[0] === '--engine') {
+  const dir = path.join(root, 'tools', 'engine'), files = fs.readdirSync(dir).filter(f => /^e\d.*\.js$/.test(f)).sort();
+  const texts = files.map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8')]), whole = texts.map(t => t[1]).join('\n');
+  let n = 0;
+  for (const [f, t] of [...texts, ['kit.js', fs.readFileSync(path.join(dir, 'kit.js'), 'utf8')]]) {
+    const heads = [...t.matchAll(/^\/\/#part (\S+)\n/gm)], pieces = [];
+    if (!heads.length) pieces.push(['', t]);
+    heads.forEach((h, i) => {
+      const from = h.index + h[0].length, to = i + 1 < heads.length ? heads[i + 1].index : t.length;
+      pieces.push([h[1], '\n'.repeat(t.slice(0, from).split('\n').length - 1) + t.slice(from, to)]);
+    });
+    for (const [part, own] of pieces) for (const w of lint(own, whole)) { n++; console.log(`warn tools/engine/${f}:${w.line}${part ? ` (part ${part})` : ''}: ${w.kind}: ${w.msg}`); }
+  }
+  console.log(`tools/engine: ok${n ? `, ${n} warning${n > 1 ? 's' : ''}` : ''}`);
+  process.exit(0);
+}
+const dirArg =ARGS.find((a, i) => !a.startsWith('--') && !['--shots'].includes(ARGS[i - 1]));
 if (!dirArg) { console.log('usage: node tools/packages/check.mjs packages/<key> [--build] [--load] [--shots <dir>] [--phone]'); process.exit(1); }
 const base = path.resolve(dirArg), name = path.basename(base), rel = path.relative(process.cwd(), base), show = !rel ? '.' : rel.startsWith('..') ? base : rel;
 const MB = 1 << 20;
@@ -133,56 +159,9 @@ if (all.includes('icon.png')) {
 }
 
 // -------------------------------------------------------------------- code --
-// The code without its comments (strings, template literals with their ${...} and regular expressions kept; each
-// comment's newlines kept, so line numbers stay), and every string's text with the line it starts on.
-function strip(src) {
-  let out = '', i = 0, prev = '';
-  const strs = [], stack = [];   // stack: brace depths of the ${...} we are in
-  let depth = 0;
-  const line = at => src.slice(0, at).split('\n').length;
-  const regexOk = () => /^$|[(,=:[!&|?{};+\-*%<>~^]$/.test(prev) || /\b(return|typeof|case|in|of|void|delete|new|instanceof|do|else|yield|await)$/.test(out.trimEnd());
-  // a template literal's text from i (just after its backtick) to its closing backtick or a ${
-  function template() {
-    let s = '', at = i;
-    while (i < src.length) {
-      const c = src[i];
-      if (c === '\\') { s += src.slice(i, i + 2); out += src.slice(i, i + 2); i += 2; continue; }
-      if (c === '`') { out += c; i++; strs.push([s, line(at)]); return 'end'; }
-      if (c === '$' && src[i + 1] === '{') { out += '${'; i += 2; strs.push([s, line(at)]); stack.push(depth); depth = 0; return 'code'; }
-      s += c; out += c; i++;
-    }
-    return 'end';
-  }
-  while (i < src.length) {
-    const c = src[i], d = src[i + 1];
-    if (c === '/' && d === '/') { while (i < src.length && src[i] !== '\n') { out += ' '; i++; } continue; }
-    if (c === '/' && d === '*') { const e = src.indexOf('*/', i + 2), stop = e < 0 ? src.length : e + 2; out += src.slice(i, stop).replace(/[^\n]/g, ' '); i = stop; continue; }
-    if (c === '\'' || c === '"') {
-      let s = '', j = i + 1;
-      while (j < src.length && src[j] !== c && src[j] !== '\n') { if (src[j] === '\\') { s += src.slice(j, j + 2); j += 2; } else s += src[j++]; }
-      strs.push([s, line(i)]); out += src.slice(i, j + 1); i = j + 1; prev = c; continue;
-    }
-    if (c === '`') { out += c; i++; template(); prev = '`'; continue; }
-    if (c === '{') depth++;
-    if (c === '}') {
-      if (!depth && stack.length) { out += c; i++; depth = stack.pop(); template(); prev = '`'; continue; }
-      depth--;
-    }
-    if (c === '/' && regexOk()) {
-      let j = i + 1, cls = false;
-      while (j < src.length && src[j] !== '\n') {
-        if (src[j] === '\\') { j += 2; continue; }
-        if (src[j] === '[') cls = true; else if (src[j] === ']') cls = false; else if (src[j] === '/' && !cls) break;
-        j++;
-      }
-      while (/[a-z]/i.test(src[j + 1] || '')) j++;
-      out += src.slice(i, j + 1); i = j + 1; prev = '/'; continue;
-    }
-    out += c; i++;
-    if (!/\s/.test(c)) prev = c;
-  }
-  return { code: out, strs };
-}
+// strip (tools/packages/lint.mjs): the code without its comments (strings, template literals with their ${...} and
+// regular expressions kept; each comment's newlines kept, so line numbers stay), and every string's text with the line it
+// starts on. lint: the warnings for the story rules nothing else checks (below, "The story's own code")
 // what the code may not do (SPEC.md): [pattern, why]
 const RULES = [
   [/\bnew\s+(?:window\.|self\.)?AudioContext\b|\bwebkitAudioContext\b/, 'creates an AudioContext: sound is the shell\'s (HOST.audio)'],
@@ -247,6 +226,7 @@ const late = sj && Number.isInteger(sj.engine) && sj.engine >= 1 ? await (async 
   const P = packed();
   return t => assemble(t, P.parts, P.kit);
 })() : null;
+let SRC = null;   // (the sources' lines, for where a warning's line of main.js comes from: srcOf below)
 for (const r of served.filter(r => /\.m?js$/i.test(r))) {
   const where = `${show}/${r}`, raw = fs.readFileSync(path.join(base, r), 'utf8').replace(/^﻿/, '');
   let src = raw;
@@ -267,7 +247,38 @@ for (const r of served.filter(r => /\.m?js$/i.test(r))) {
     if (!regs.length) fail(where, `does not call HOST.register('${name}', ...)`);
     for (const k of regs) if (k !== name) fail(where, `registers ${JSON.stringify(k)}, not its own key ${name}`);
     if (src.length > 4 * MB) warn(where, `${(src.length / MB).toFixed(1)} MB: over 4 MB loads slowly in a headset`);
+    storyCode(where, raw, src);
   }
+}
+// ------------------------------------------------------ the story's own code --
+// (tools/packages/lint.mjs) warnings, never failures, for the story rules nothing else checks but the story's own code can
+// show: dice or a clock in a set's update, an allocation or a walk of every object in per-frame code, a timer dispose()
+// does not clear, the clock in a panel signature's first part. The own code: main.js as the build writes it for a story
+// put together when it opens (story.json's engine; the shared parts are the engine's); a main.js built whole (without
+// engine) holds the parts too, so it is left alone. Each warning names its line in main.js and, where the line is found
+// once, in the sources (src/, or a set another story's src/sets holds); a // check: allow <kind> comment keeps a
+// deliberate one (lint.mjs says where)
+function storyCode(where, raw, whole) {
+  if (!late && /^function makeKit\s*\(/m.test(raw)) { console.log(`note ${where}: built whole (no engine in story.json), so the story rules' warnings, which read a story's own code, are not given`); return; }
+  for (const f of lint(raw, whole, { key: name })) warn(`${where}:${f.line}${srcOf(raw, f.line)}`, `${f.kind}: ${f.msg}`);
+}
+// where a line of main.js comes from: ' (src/sets/ring.js:41)', or '' when its text is not found exactly once
+function srcOf(raw, ln) {
+  const t = (raw.split('\n')[ln - 1] || '').trim();
+  if (t.length < 12) return '';
+  if (!SRC) {
+    SRC = [];
+    const add = (file, show) => { try { SRC.push([show, fs.readFileSync(file, 'utf8').split('\n')]); } catch (e) { /* unreadable: left out */ } };
+    for (const r of all.filter(r => /^src\/.*\.js$/.test(r))) add(path.join(base, r), r);
+    // (a set another story's build takes: packages/<owner>/src/sets/<set>.js)
+    const pk = path.join(root, 'packages');
+    if (path.resolve(base, '..') === pk) for (const k of fs.readdirSync(pk)) if (k !== name && fs.existsSync(path.join(pk, k, 'src', 'sets'))) for (const f of fs.readdirSync(path.join(pk, k, 'src', 'sets'))) if (/\.js$/.test(f)) add(path.join(pk, k, 'src', 'sets', f), `packages/${k}/src/sets/${f}`);
+  }
+  const hits = [];
+  for (const [show, lines] of SRC) lines.forEach((l, i) => { if (l.trim() === t) hits.push(`${show}:${i + 1}`); });
+  // (the story's own copy first: a set pasted from another story is found in both)
+  const own = hits.filter(h => h.startsWith('src/'));
+  return own.length === 1 ? ` (${own[0]})` : !own.length && hits.length === 1 ? ` (${hits[0]})` : '';
 }
 if (!all.includes('main.js')) fail(show, 'no main.js');
 // a package built from src/ (the template's build.mjs): is main.js current? Only with --build: that runs the author's own

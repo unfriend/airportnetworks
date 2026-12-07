@@ -96,7 +96,8 @@ checks those it can read off the code: the renderer only from `HOST.makeRenderer
 template's narration and `sfxCue`, never an `AudioContext`), no navigating (`HOST.go(key)` to change story), never A or
 X, nothing loaded from another origin: everything the package loads goes through `pkgUrl('data/x.bin')`
 (`HOST.pkgUrl`). A set's `update` depends only on its params and the time; numbers shown are computed, not typed in,
-wherever possible. Narration: none by default; `audio/narration.mp3` in the package is played once the index lists it
+wherever possible. It warns (and refuses nothing) on dice or a moving clock in an update, an allocation or a walk every
+frame, a timer `dispose()` does not clear and a clock in a panel's signature (`AUTHORING.md`, section 8). Narration: none by default; `audio/narration.mp3` in the package is played once the index lists it
 (the default `e7_app.js`), with `NARRATION_SYNC` in `e3_story.js` to match it.
 
 Frame time in a headset (8.33 ms at 120 Hz) has its own rules and a checklist: `tools/packages/SPEC.md`, "Frame time in a headset".

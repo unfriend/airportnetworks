@@ -536,7 +536,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   serves it deep (`APP_DIRS`, `APP_DEEP`) and never writes there.
 - `tools/packages/` - the story packages' tools: `SPEC.md` (the contract: the folder, `story.json`, the index, the shell,
   the service worker, the relay, shared rooms, the rules, the reserved keys the scan reads), `scan.mjs` (writes
-  `packages/index.json`; `--check`, `--root`), `check.mjs` (a package's rules, and with `--load` opened headless),
+  `packages/index.json`; `--check`, `--root`), `check.mjs` (a package's rules, and with `--load` opened headless;
+  `--engine` the warnings below for the engine's shared parts), `lint.mjs` (7 December 2026: the story rules' warnings that
+  `check.mjs` prints and never fails on, read off a story's own code: `random`, `alloc`, `traverse`, `timer`, `sig`; its
+  header says what each reads), `test-check.mjs` (its test: a case that warns and one that does not for each, a run of
+  `check.mjs` on a made-up package and of `--engine`; no browser, under a second),
   `publish.mjs` (v193: a package's author's one command, built, checked, committed and pushed to `dev`;
   `docs/agents/packages.md`, "Publishing"), `AUTHORING.md` (the author's guide, from nothing to a published story, with
   hello's examples; what is planned marked with its step of `docs/plan-2026-12-06.md`), `DRAWING.md` (the drawing rules:
