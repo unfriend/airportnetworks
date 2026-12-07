@@ -851,19 +851,23 @@ void main() {
 // Many molecules of a few kinds at three distances (docs/details-to-agree-2026-12-06.md, 1, "To agree" 2; drawlab's
 // numbers on a Quest 3): far, each its coarse balls (molCoarse: 6 to 25), all of them one draw through BALLD (20,000
 // molecules held, 235,810 points); middle, the low-detail surface (level 2 of its .mol), copied by the graphics card,
-// one draw a kind (3,000 held, about 1,000 k triangles); near, the full surface (level 0) for the nearest few (100
-// held, 300 just missed). The level by the molecule's size on screen (its reach over its distance, in pixels, as
-// molMesh chooses), with a margin each way (up past 1.1 of a threshold, down under 0.9), so it never flips at a
-// boundary; and never more of a level than its budget: a level that is full takes no more, and its threshold rises (by
-// 15 % a sweep) until the molecules in it fit, falling back (by 10 % a sweep) once there is room, so the nearest stay.
+// one draw a kind (3,000 held, about 1,000 k triangles; a second while some of that kind fade); near, the full surface
+// (level 0) for the nearest few (100 held, 300 just missed). The level by the molecule's size on screen (its reach over
+// its distance, in pixels, as molMesh chooses), with a margin each way (up past 1.1 of a threshold, down under 0.9), so
+// it never flips at a boundary; and never more of a level than its budget: a level that is full takes no more, and its
+// threshold rises (by 15 % a sweep) until the molecules in it fit, falling back (by 10 % a sweep) once there is room, so
+// the nearest stay.
 // Not every molecule each frame: a slice of them (o.slice, 2,048), in turn, so 20,000 take ten frames; settle() looks
 // at all at once (on the first frame, after count(), and for a jump or a seek: its levels then as a crowd made there
 // would have them).
 // A level changes by a short cross-fade (o.fade, 0.3 s): the old look and the new drawn together through BALLD's
 // dither, the new one on the pixels the old one leaves, so nothing is see-through or sorted and the depth is written;
-// and the coarse balls are fitted to the residues, so the far look is about the surface's size: no pop. A molecule that
-// turns back during its fade turns the fade round from where it stands, each look keeping the pixels it had (no jump, no
-// flicker); one sent to a level with no slot free keeps the fade under way.
+// and the coarse balls are fitted to the residues, so the far look is about the surface's size: no pop. Only a fading
+// surface draws through the dither (its kind's dithered copy, after the whole ones): a molecule shown whole is drawn by
+// molMaterial's own program, which has no discard, so the chip can test depth before it shades (likely the cause, not
+// measured apart: with one dithered copy for all, drawlab's 3,000 middle cost 11.03 against 8.35 ms a frame on a Quest 3;
+// tools/packages/DRAWING.md). A molecule that turns back during its fade turns the fade round from where it stands, each
+// look keeping the pixels it had (no jump, no flicker); one sent to a level with no slot free keeps the fade under way.
 // Needs BALLD, MOLS and molParse (molGeo), molMaterial, molCoarse; DRAW where the story has it. Reads story globals
 // only with typeof (GL, XR, DRAW, MOLS).
 // Levels depend on what came before (the margins, the thresholds that rise and fall a sweep at a time, the fades), so a
@@ -887,9 +891,10 @@ void main() {
 //   moveMs a frame from the next update, their levels by the sweep; a molecule kept middle or near gets its slot's matrix
 //   again; the settle after count() places what is left at once), level(i) (0 far, 1 middle, 2 near), stats() {
 //   molecules, far, mid, near, fading, balls, draws, tris, kN, kM, slotsMid, slotsNear, moving, waiting (molecules whose
-//   far bytes wait) }, over(), bytes(i) (for tests: [far balls' byte wanted, on the card, middle copy's, near copy's]),
-//   balls (its BALLD), meshes() (the middle and near copies), dispose() (a set's own dispose calls it: the copies' buffers,
-//   and the shared surfaces taken off them first) }
+//   far bytes wait) }, over(), bytes(i) (for tests: [far balls' byte wanted, on the card, middle copy's, near copy's]: -1
+//   none, 255 whole), balls (its BALLD), meshes() (the middle and near copies, two a kind and level: '<name>:<kind>:mid'
+//   whole and '...:mid:fade' dithered, ':near' likewise; a copy with nothing in it hidden once it has drawn once),
+//   dispose() (a set's own dispose calls it: the copies' buffers, and the shared surfaces taken off them first) }
 // A fade's far-ball bytes go to the card a window of o.send balls a frame (from where the last window ended, at least a
 // window on each frame, round the array), so molecules fading far apart in the array never send the whole of it in one
 // frame. A surface fading against its far balls shows the rest of what the card has (255 less that byte), never of what
@@ -954,58 +959,93 @@ const MOLC = (() => {
       }
     }
     const alpha = (i, a) => { for (let b = first[i]; b < first[i + 1]; b++) balls.show(b, a); };
-    // ---- middle and near: per kind an instanced copy of its level 2 and level 0 surface, as many slots as the level's
-    // budget (or the kind's count, if fewer); a molecule takes a slot while it is shown at that level, the last slot's
-    // molecule moving into a slot let go (so the slots in use are always the first ones: the mesh's count)
-    // (used: a level's slots taken, fading out too; tris: the triangles of every slot taken, both levels)
+    // ---- middle and near: per kind two instanced copies of its level 2 and level 0 surface, each as many slots as the
+    // level's budget (or the kind's count, if fewer): the whole copy, for molecules shown whole, drawn with molMaterial
+    // itself (the program molInstanced draws with: no discard, so the chip can test depth before it shades and keep its
+    // own coarse depth, the likely cause though not measured apart; one dithered copy for all cost 11.03 against
+    // 8.35 ms a frame at drawlab's middle 3,000 on a Quest 3, job 20261207-053757-7fas, tools/packages/DRAWING.md), and
+    // the dithered copy (fadeMat: a fade byte a slot, a discard) for those fading, drawn after the whole ones
+    // (renderOrder 1). A molecule shown at a level holds one slot in one of the two (moved across, its matrix copied,
+    // when its fade starts or ends); a slot let go takes the copy's last slot's molecule (so the slots in use are
+    // always the first ones: the mesh's count). A copy with no slot in use is not drawn, once it has drawn (count 0) on
+    // the first frame its crowd is on show: its program compiled then, not at the first fade
+    // (used: a level's slots taken, fading too; tris: the triangles of every slot taken, both levels)
     const LOD = [null, 2, 0], CAP = [0, B.molMid, B.molNear], used = [0, 0, 0];
     let tris = 0;
-    const slotOf = [null, new Int32Array(n).fill(-1), new Int32Array(n).fill(-1)];
+    // (slotOf: a molecule's slot at a level, -1 none; dith: in which copy, 0 whole, 1 dithered)
+    const slotOf = [null, new Int32Array(n).fill(-1), new Int32Array(n).fill(-1)], dith = [null, new Uint8Array(n), new Uint8Array(n)];
     const meshes = [null, [], []];
     for (const L of [1, 2]) for (const k of K2) {
       if (!k.ok || !k.count || !(CAP[L] > 0)) { meshes[L].push(null); continue; }
-      const cap = Math.max(1, Math.min(CAP[L], k.count)), src = molGeo(k.m, 'surface', LOD[L]), g = new T.BufferGeometry();
-      for (const a in src.attributes) g.setAttribute(a, src.attributes[a]);
-      g.setIndex(src.index); g.boundingSphere = src.boundingSphere;
-      const aV = new T.InstancedBufferAttribute(new Float32Array(cap), 1);
-      g.setAttribute('aV', aV);
-      const mesh = new T.InstancedMesh(g, fadeMat(set), cap);
-      for (const u of [mesh.instanceMatrix, aV]) u.onUpload(() => { u.updateRange.count = -1; });   // (as BALLD's)
-      mesh.count = 0; mesh.frustumCulled = false; mesh.name = group.name + ':' + k.name + (L === 1 ? ':mid' : ':near');
+      const cap = Math.max(1, Math.min(CAP[L], k.count)), src = molGeo(k.m, 'surface', LOD[L]);
       // (the kind's tint on every slot; made here, not by setColorAt, which sizes it by the count, 0 now)
       const tint = new Float32Array(3 * cap);
       for (let j = 0; j < cap; j++) { tint[3 * j] = k.fc[0]; tint[3 * j + 1] = k.fc[1]; tint[3 * j + 2] = k.fc[2]; }
-      mesh.instanceColor = new T.InstancedBufferAttribute(tint, 3);
-      group.add(mesh);
-      meshes[L].push({ mesh, aV, src, cap, own: new Int32Array(cap), used: 0, tris: k.m.head.looks.surface[LOD[L]].t, dM: null, dV: null });
+      const copy = d => {
+        const g = new T.BufferGeometry();
+        for (const a in src.attributes) g.setAttribute(a, src.attributes[a]);
+        g.setIndex(src.index); g.boundingSphere = src.boundingSphere;
+        const aV = d ? new T.InstancedBufferAttribute(new Float32Array(cap), 1) : null;
+        if (aV) g.setAttribute('aV', aV);
+        const mesh = new T.InstancedMesh(g, d ? fadeMat(set) : molMaterial(set), cap);
+        for (const u of [mesh.instanceMatrix, aV]) if (u) u.onUpload(() => { u.updateRange.count = -1; });   // (as BALLD's)
+        mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = d;
+        mesh.name = group.name + ':' + k.name + (L === 1 ? ':mid' : ':near') + (d ? ':fade' : '');
+        mesh.instanceColor = new T.InstancedBufferAttribute(tint, 3);
+        const C = { mesh, aV, own: new Int32Array(cap), used: 0, dM: null, dV: null, warm: false };
+        mesh.onBeforeRender = () => { C.warm = true; };   // (drawn once: its program made; reads nothing)
+        group.add(mesh);
+        return C;
+      };
+      meshes[L].push({ src, cap, used: 0, tris: k.m.head.looks.surface[LOD[L]].t, sub: [copy(0), copy(1)] });
     }
     const mark = (S, key, a, b) => { const k = S[key]; if (!k) S[key] = [a, b]; else { if (a < k[0]) k[0] = a; if (b > k[1]) k[1] = b; } };
-    // (a slot's matrix: the molecule's place, turn and scale times its kind's base)
-    const fit = (S, i, j) => { quatOf(i); P.set(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]); M.compose(P, Q, S3.setScalar(s)).multiply(K2[kind[i]].base).toArray(S.mesh.instanceMatrix.array, 16 * j); mark(S, 'dM', j, j + 1); };
-    // (room for molecule i at level L: its slot already, or one free in its kind's copy and the level's budget)
+    // (a slot's matrix (copy C, slot j): the molecule's place, turn and scale times its kind's base)
+    const fit = (C, i, j) => { quatOf(i); P.set(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]); M.compose(P, Q, S3.setScalar(s)).multiply(K2[kind[i]].base).toArray(C.mesh.instanceMatrix.array, 16 * j); mark(C, 'dM', j, j + 1); };
+    // (room for molecule i at level L: its slot already, or one free in its kind's copies and the level's budget)
     const room = (L, i) => { if (L === 0 || slotOf[L][i] >= 0) return true; const S = meshes[L][kind[i]]; return !!S && S.used < S.cap && used[L] < CAP[L]; };
-    function put(L, i, v) {   // (molecule i shown at level L with fade byte v: a slot taken if it has none)
-      const S = meshes[L][kind[i]];
+    // (a slot in copy d of S for molecule i at level L: its matrix fitted, or the 16 numbers given)
+    function take(S, d, L, i, mx) {
+      const C = S.sub[d], j = C.used++;
+      C.own[j] = i; slotOf[L][i] = j; dith[L][i] = d;
+      if (mx) { C.mesh.instanceMatrix.array.set(mx, 16 * j); mark(C, 'dM', j, j + 1); } else fit(C, i, j);
+      C.mesh.count = C.used;
+      return j;
+    }
+    // (slot j of copy d of S let go: the copy's last slot's molecule moved into it)
+    function free(S, d, L, j) {
+      const C = S.sub[d], last = --C.used, w = C.own[last];
+      if (j !== last) {
+        C.mesh.instanceMatrix.array.copyWithin(16 * j, 16 * last, 16 * last + 16);
+        if (C.aV) { C.aV.array[j] = C.aV.array[last]; mark(C, 'dV', j, j + 1); }
+        C.own[j] = w; slotOf[L][w] = j; mark(C, 'dM', j, j + 1);
+      }
+      C.mesh.count = C.used;
+    }
+    const MX = new Float32Array(16);
+    function put(L, i, v) {   // (molecule i shown at level L with fade byte v (255: whole): a slot taken if it has none)
+      const S = meshes[L][kind[i]], d = v < 255 ? 1 : 0;
       let j = slotOf[L][i];
       if (j < 0) {
         if (!room(L, i)) return false;
-        j = S.used++; used[L]++; tris += S.tris; S.own[j] = i; slotOf[L][i] = j;
-        fit(S, i, j); S.mesh.count = S.used;
+        S.used++; used[L]++; tris += S.tris;
+        j = take(S, d, L, i, null);
+      } else if (dith[L][i] !== d) {   // (its fade started or ended: its slot moved to the other copy, the matrix as it was)
+        const o = dith[L][i], A = S.sub[o].mesh.instanceMatrix.array;
+        for (let e = 0; e < 16; e++) MX[e] = A[16 * j + e];
+        const j0 = j;
+        j = take(S, d, L, i, MX);
+        free(S, o, L, j0);
       }
-      S.aV.array[j] = v; mark(S, 'dV', j, j + 1);
+      if (d) { S.sub[1].aV.array[j] = v; mark(S.sub[1], 'dV', j, j + 1); }
       return true;
     }
-    function drop(L, i) {   // (molecule i no longer at level L: the last slot moved into its own)
+    function drop(L, i) {   // (molecule i no longer at level L: its slot let go)
       const S = meshes[L][kind[i]], j = slotOf[L][i];
       if (j < 0 || !S) return;
-      const last = --S.used, w = S.own[last];
-      used[L]--; tris -= S.tris;
-      if (j !== last) {
-        S.mesh.instanceMatrix.array.copyWithin(16 * j, 16 * last, 16 * last + 16);
-        S.aV.array[j] = S.aV.array[last]; S.own[j] = w; slotOf[L][w] = j;
-        mark(S, 'dM', j, j + 1); mark(S, 'dV', j, j + 1);
-      }
-      slotOf[L][i] = -1; S.mesh.count = S.used;
+      free(S, dith[L][i], L, j);
+      S.used--; used[L]--; tris -= S.tris;
+      slotOf[L][i] = -1;
     }
     // (the slots changed this frame told to their buffers, joined to a range not yet handed over: see BALLD's mark; these
     // buffers are small, a slot a level's budget: a joined range costs little)
@@ -1015,11 +1055,12 @@ const MOLC = (() => {
       else { const e = Math.max(u.offset + u.count, w * b); u.offset = Math.min(u.offset, w * a); u.count = e - u.offset; }
       buf.needsUpdate = true;
     };
+    // (and each copy drawn only with a slot in use, or until it has drawn once)
     const flush = () => {
-      for (const L of [1, 2]) for (const S of meshes[L]) {
-        if (!S) continue;
-        if (S.dM) { tell(S.mesh.instanceMatrix, 16, S.dM[0], S.dM[1]); S.dM = null; }
-        if (S.dV) { tell(S.aV, 1, S.dV[0], S.dV[1]); S.dV = null; }
+      for (const L of [1, 2]) for (const S of meshes[L]) if (S) for (const C of S.sub) {
+        if (C.dM) { tell(C.mesh.instanceMatrix, 16, C.dM[0], C.dM[1]); C.dM = null; }
+        if (C.dV) { tell(C.aV, 1, C.dV[0], C.dV[1]); C.dV = null; }
+        C.mesh.visible = C.used > 0 || !C.warm;
       }
     };
     // ---- the levels: lvl the level a molecule is (or is going to), from the level it leaves while it fades (prev),
@@ -1125,7 +1166,7 @@ const MOLC = (() => {
     function settle(camera) {
       need = false;
       if (camera) eye(camera);
-      for (const L of [1, 2]) for (const S of meshes[L]) if (S) { S.used = 0; S.mesh.count = 0; }
+      for (const L of [1, 2]) for (const S of meshes[L]) if (S) { S.used = 0; for (const C of S.sub) { C.used = 0; C.mesh.count = 0; } }
       used.fill(0); tris = 0;
       slotOf[1].fill(-1); slotOf[2].fill(-1); at.fill(-1); flip.fill(0); fq.fill(0);
       nf = 0; nq = 0; kN = 1; kM = 1; inLvl.fill(0);
@@ -1173,7 +1214,7 @@ const MOLC = (() => {
       while (ma < mb) {
         const i = ma++;
         placeBalls(i);
-        if (placed) for (const L of [1, 2]) { const j = slotOf[L][i]; if (j >= 0) fit(meshes[L][kind[i]], i, j); }
+        if (placed) for (const L of [1, 2]) { const j = slotOf[L][i]; if (j >= 0) fit(meshes[L][kind[i]].sub[dith[L][i]], i, j); }
         if ((ma & 63) === 0 && performance.now() - t1 > ms) break;
       }
       if (ma > a0) { balls.moved(first[a0], first[ma] - first[a0]); if (!placed) balls.tinted(first[a0], first[ma] - first[a0]); }
@@ -1228,11 +1269,12 @@ const MOLC = (() => {
     const level = i => lvl[i];
     function stats() {
       let draws = balls.group.visible ? balls.stats().draws : 0, tris = 0, mid = 0, near = 0;
-      for (const L of [1, 2]) for (const S of meshes[L]) if (S && S.mesh.count) { draws++; tris += S.mesh.count * S.tris; if (L === 1) mid += S.mesh.count; else near += S.mesh.count; }
+      for (const L of [1, 2]) for (const S of meshes[L]) if (S) for (const C of S.sub) if (C.mesh.count) { draws++; tris += C.mesh.count * S.tris; if (L === 1) mid += C.mesh.count; else near += C.mesh.count; }
       return { molecules: cnt, far: inLvl[0], mid: inLvl[1], near: inLvl[2], fading: nf, balls: first[cnt], draws, tris, kN, kM, slotsMid: mid, slotsNear: near, moving: mb - ma, waiting: nq };
     }
-    // (molecule i's fade bytes, for tests: [its far balls' wanted, on the card, its middle copy's, its near copy's (-1: none)])
-    const bytes = i => [fw[i], fc[i], ...[1, 2].map(L => (slotOf[L][i] >= 0 ? meshes[L][kind[i]].aV.array[slotOf[L][i]] : -1))];
+    // (molecule i's fade bytes, for tests: [its far balls' wanted, on the card, its middle copy's, its near copy's (-1: none;
+    // 255: in the whole copy)])
+    const bytes = i => [fw[i], fc[i], ...[1, 2].map(L => { const j = slotOf[L][i]; return j < 0 ? -1 : dith[L][i] ? meshes[L][kind[i]].sub[1].aV.array[j] : 255; })];
     function over() {
       const out = [];
       if (cnt > B.molFar) out.push(`molFar ${cnt} > ${B.molFar}`);
@@ -1248,15 +1290,15 @@ const MOLC = (() => {
     function dispose() {
       dead = true;
       balls.dispose();
-      for (const L of [1, 2]) for (const S of meshes[L]) if (S) {
-        const g = S.mesh.geometry;
+      for (const L of [1, 2]) for (const S of meshes[L]) if (S) for (const C of S.sub) {
+        const g = C.mesh.geometry;
         for (const a in S.src.attributes) if (g.attributes[a] === S.src.attributes[a]) g.deleteAttribute(a);
-        g.setIndex(null); g.dispose(); S.mesh.dispose(); S.mesh.material.dispose();
-        if (set && set.mats) { const j = set.mats.indexOf(S.mesh.material); if (j >= 0) set.mats.splice(j, 1); }
+        g.setIndex(null); g.dispose(); C.mesh.dispose(); C.mesh.material.dispose();
+        if (set && set.mats) { const j = set.mats.indexOf(C.mesh.material); if (j >= 0) set.mats.splice(j, 1); }
       }
       if (group.parent) group.parent.remove(group);
     }
-    return { group, balls, budget: B, prep, update, settle: c => { if (ma < mb) prep(Infinity); settle(c); flush(); }, count, moved, level, stats, over, bytes, dispose, meshes: () => meshes[1].concat(meshes[2]).filter(Boolean).map(S => S.mesh) };
+    return { group, balls, budget: B, prep, update, settle: c => { if (ma < mb) prep(Infinity); settle(c); flush(); }, count, moved, level, stats, over, bytes, dispose, meshes: () => meshes[1].concat(meshes[2]).filter(Boolean).flatMap(S => S.sub.map(C => C.mesh)) };
   }
   return { make, DEF };
 })();

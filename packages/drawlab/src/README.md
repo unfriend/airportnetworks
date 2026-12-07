@@ -10,9 +10,10 @@ node packages/drawlab/src/build.mjs          # writes packages/drawlab/main.js (
 node tools/packages/scan.mjs                 # then the index
 node packages/drawlab/src/test-lab.mjs       # the ladders, the layouts and the bench's plan checked (node only, a few seconds)
 node packages/drawlab/src/page.mjs --check   # the picture page is what its generator makes (about 35 s)
-node packages/drawlab/src/plan.mjs           # writes the bench's two plans from the ladders (--check: are they current?)
+node packages/drawlab/src/plan.mjs           # writes the bench's three plans from the ladders (--check: are they current?)
 node tools/bench/bench.mjs run bench/plans/drawlab.json      # the plan on the headset (three jobs, about 19 minutes; by hand only)
 node tools/bench/bench.mjs run bench/plans/drawlab-ab.json   # the shared parts against the lab's own (one job, about 12 minutes; by hand only)
+node tools/bench/bench.mjs run bench/plans/molc-ab.json      # MOLC's middle level after its fix, with controls (one job, about 5 minutes; by hand only)
 node tools/engine/test-draw.mjs              # the shared drawing parts drawlab takes (node and a page, about a minute)
 ```
 
@@ -23,8 +24,8 @@ node tools/engine/test-draw.mjs              # the shared drawing parts drawlab 
   the impostor material, the points' scale) and `crowd.js` up to its set (`CROWD`: the five kinds, their shares and
   colours); and the five crowd models' titles, credits and radii from `packages/ppicell/models/index.json` (`MOL_INFO`).
 - `page.mjs`: the picture page's generator (below); `data/page.ktx2` is its output, committed.
-- `plan.mjs`: the bench's plans' generator (below); `bench/plans/drawlab.json` and `bench/plans/drawlab-ab.json` are its
-  output, committed (`--check`). It runs `lab.js` in node after the engine's `MATHS` and `SLICE` (read from
+- `plan.mjs`: the bench's plans' generator (below); `bench/plans/drawlab.json`, `bench/plans/drawlab-ab.json` and
+  `bench/plans/molc-ab.json` are its output, committed (`--check`). It runs `lab.js` in node after the engine's `MATHS` and `SLICE` (read from
   `tools/engine/e1_head.js` with `parts.mjs`), as the build pastes them.
 - `sets/lab.js`: `LAB`, what the sets share: the ladders (`LADDER`, `MID`: the middle rung), each scene's controls
   (`WAYS`, `ctls`, `params`, `explore`), the seeded layouts (`spread`: a jittered grid in a seeded order, any prefix spread
@@ -150,6 +151,19 @@ expected; a step whose verdict stays open is run again with `--rounds 2`). What 
 scenes charge the parts' side no level work (a forced level runs no sweep), but the mixed crowd's numbers mix drawing and
 level work; the first frame of a way never shown (its compile and upload) falls in the settle; the pick is not measured
 (it is for sets that stand still). By hand only: `node tools/bench/bench.mjs run bench/plans/drawlab-ab.json`.
+
+**What it found, and the MOLC plan** (7 December 2026). Its first run on a Quest 3 (job `20261207-053757-7fas`, v308)
+showed no difference in eleven of twelve pairs; at the middle 3k the parts cost 11.03 ms a frame (7 missed a second, p95
+12.72 ms) against the lab's own 8.35 ms, with the same 8 calls an eye, 1,004,518 triangles and script time: `MOLC` drew
+every middle molecule with its fade's dithered program (a `discard`, never taken at rest), which most likely keeps the
+chip from testing depth before it shades (the program is the one difference; which part of it costs is not measured apart). `MOLC` now draws molecules shown whole with `molMaterial`'s own program, the very one the
+lab's `molInstanced` copies use, and only fading surfaces through the dither (`tools/packages/DRAWING.md`, "MOLC's middle
+level and the discard"). `bench/plans/molc-ab.json` (written by `plan.mjs`; one job of 47 steps, 4 A/B steps, 2 measures,
+2 pictures; about 5 minutes estimated, not yet run) judges it: the middle 3k A/B again, the middle 1k, far 20k and near
+100 as controls, then the mixed crowd of 20,000 measured at the fixed view and near (7fas: 14.78 and 11.15 ms), a picture
+near. The fix is in `engine.js` (the shell's, `tools/engine/e2_scene.js`), not in this package: the headset runs it only
+from the release that carries it (`drawlab`'s fingerprint does not change; an overlay of this package does not carry it).
+By hand only: `node tools/bench/bench.mjs run bench/plans/molc-ab.json`.
 
 **Like with like** (headless, `node tools/engine/shot.mjs drawlab <set> --no-info`, the parts against the lab's own
 before the move, 7 December 2026): sprites, meshes, lines, points, picture points and the middle and near molecules 0

@@ -28,7 +28,11 @@
 //   and with a px of 0 (no 0 / 0), a fade turned round from where it stands, moved() a slice a frame (the same balls and
 //   copies as a crowd made there); BALLD's colour spans sent a window a frame; LABELD's page made in a slice of its own,
 //   labels hidden until the page's smaller levels hold them, a place let go and taken again, a width kept, a large canvas
-//   scaled down with no GL error, sort() farthest first (and not again for a still eye); SLICE counting a late step.
+//   scaled down with no GL error, sort() farthest first (and not again for a still eye); SLICE counting a late step;
+// - the fix of 7 December 2026 (job 20261207-053757-7fas, drawlab's middle 3,000 slower through MOLC): MOLC's render state
+//   pinned, draw by draw: molecules shown whole drawn with molInstanced's very program (no discard), depth tested and
+//   written, no blending; the dithered copies holding exactly the fading surfaces, drawn after the whole ones, and none
+//   left once nothing fades.
 // usage: node tools/engine/test-draw.mjs [--no-browser] [--pics <dir>]   (exits 1 on a failure)
 import fs from 'fs';
 import http from 'http';
@@ -411,7 +415,8 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
         lv.push(step(14 * 1.05, 30));             // (past the threshold, within the margin: stays far)
         lv.push(step(14 * 1.12, 2));              // (past the margin: middle)
         // (its balls' alpha and its middle copy's fade byte: both shown, on halves of the pattern, while it fades)
-        const look2 = () => { const x = m.meshes().find(q => /:mid$/.test(q.name)); return { fading: m.stats().fading, ball: m.balls.col[3], copies: x.count, v: x.count ? x.geometry.attributes.aV.array[0] : -1 }; };
+        // (and how many of its middle slots are in the dithered copy, and in the whole one)
+        const look2 = () => { const c = re => m.meshes().filter(q => re.test(q.name)).reduce((a, q) => a + q.count, 0); return { fading: m.stats().fading, ball: m.balls.col[3], copies: m.stats().slotsMid, v: m.bytes(0)[2], dith: c(/:mid:fade$/), whole: c(/:mid$/) }; };
         const during = look2();
         lv.push(step(14 * 1.12, 30));             // (the fade over)
         const after = look2();
@@ -445,7 +450,7 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
       // a seek: a crowd settled at A, moved about, settled at A again; and a crowd made at A: the same buffers
       {
         const C = crowd(3000, 31), snap = m => {
-          const parts = m.meshes().map(x => [x.name, x.count, Array.from(x.instanceMatrix.array.slice(0, 16 * x.count)).map(v => Math.round(v * 1e5)), Array.from(x.geometry.attributes.aV.array.slice(0, x.count))]);
+          const parts = m.meshes().map(x => [x.name, x.count, Array.from(x.instanceMatrix.array.slice(0, 16 * x.count)).map(v => Math.round(v * 1e5)), x.geometry.attributes.aV ? Array.from(x.geometry.attributes.aV.array.slice(0, x.count)) : []]);
           const alpha = []; for (let i = 0; i < m.balls.col.length; i += 4) alpha.push(m.balls.col[i + 3]);
           return JSON.stringify([parts, alpha, Array.from(m.balls.ball.slice(0, 4000)).map(v => Math.round(v * 1e6)), m.stats().balls]);
         };
@@ -477,8 +482,8 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
     ok(JSON.stringify(E.lv) === '[0,0,1,1,1,0,2]', 'MOLC at a boundary: far under it, far just past it (the margin), middle past the margin, still middle just under, far past the margin down, near when large', JSON.stringify(E.lv));
     ok(E.flips === 0, 'MOLC at a boundary: no flip in 120 frames of the eye swaying 8 % either side of it', E.flips);
     const D1 = E.during, D2 = E.after;
-    ok(D1.fading === 1 && D1.copies === 1 && D1.ball >= 1 && D1.ball <= 127 && D1.v === 255 - D1.ball && D2.fading === 0 && D2.ball === 0 && D2.copies === 1 && D2.v === 255,
-      'MOLC cross-fade: while it fades its balls show b/128 of the pattern and its surface the rest (255 - b); then the surface alone', JSON.stringify([D1, D2]));
+    ok(D1.fading === 1 && D1.copies === 1 && D1.ball >= 1 && D1.ball <= 127 && D1.v === 255 - D1.ball && D1.dith === 1 && D1.whole === 0 && D2.fading === 0 && D2.ball === 0 && D2.copies === 1 && D2.v === 255 && D2.dith === 0 && D2.whole === 1,
+      'MOLC cross-fade: while it fades its balls show b/128 of the pattern and its surface (in the dithered copy) the rest (255 - b); then the surface alone, in the whole copy', JSON.stringify([D1, D2]));
     for (const x of mc.like) say(`MOLC ${x.L === 1 ? 'middle' : 'near'} level against molInstanced's level ${x.L === 1 ? 2 : 0}: ${x.lit} pixels drawn, ${x.any} differ at all, by at most ${x.most} of 255`);
     for (const x of mc.like) ok(x.lv === x.L && x.lit > 2000 && x.diff === 0, `MOLC ${x.L === 1 ? 'middle' : 'near'} level against molInstanced's level ${x.L === 1 ? 2 : 0} copy: ${x.lit} pixels drawn, ${x.diff} differ by more than 2 of 255 (${x.any} at all, by at most ${x.most})`, JSON.stringify(x));
     ok(mc.seek.ab && mc.seek.ac, 'MOLC seek: settled at a view again, the same buffers as before and as a crowd made there', JSON.stringify(mc.seek));
@@ -601,7 +606,7 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
         let t = 0; const step = (p, k) => { for (let j = 0; j < k; j++) { t += 1 / 60; look(0, 0, at(p)); m.update(t, cam); } };
         m.settle((look(0, 0, at(10)), cam));
         step(14 * 1.12, 1); step(14 * 1.12, 6);
-        const mid = () => { const x = m.meshes().find(q => /:mid$/.test(q.name)); return x.count ? x.geometry.attributes.aV.array[0] : -1; };
+        const mid = () => m.bytes(0)[2];
         const b0 = m.balls.col[3], v0 = mid();
         step(14 * 0.85, 1); const back = { lv: m.level(0), fading: m.stats().fading };
         step(14 * 0.85, 1); const b1 = m.balls.col[3], v1 = mid();
@@ -699,7 +704,7 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
         const upload = () => {
           if (ca.version !== ver) { ver = ca.version; const u = ca.updateRange; if (u.count < 0) card.set(m.balls.col); else card.set(m.balls.col.subarray(u.offset, u.offset + u.count), u.offset); }
           ca.updateRange.count = -1;
-          for (const x of m.meshes()) { x.instanceMatrix.updateRange.count = -1; x.geometry.attributes.aV.updateRange.count = -1; }
+          for (const x of m.meshes()) { x.instanceMatrix.updateRange.count = -1; if (x.geometry.attributes.aV) x.geometry.attributes.aV.updateRange.count = -1; }
         };
         const firstOf = new Int32Array(3000);   // (each molecule's first ball, from the far balls' own layout: the crowd's order)
         { let b = 0; const nb = kinds.map(k => window.__T.molCoarse(window.__T.MOLS.m[k.name]).length); for (let i = 0; i < 3000; i++) { firstOf[i] = b; b += nb[C.kind[i]]; } }
@@ -832,6 +837,83 @@ window.__T = { THREE, K, GL, MOLS, molLoad, molReady, molInstanced, molCoarse, B
       ok(So.a === true && So.b === false && So.c === true && So.d === false && So.first === 0, 'LABELD sort(): a still eye sorts again once a label has moved (the one moved far is drawn first), then not', JSON.stringify(So));
       ok(Ru.freeA === 1 && Ru.freeAfter === 0 && Ru.lit > 1000 && Ru.diff === 0, `LABELD: a label in a place let go by a wider one draws as the same label in a place of its own (${Ru.lit} pixels, ${Ru.diff} differ by more than 2, by at most ${Ru.most}): nothing of the old picture left`, JSON.stringify(Ru));
       ok(Rs.ext && Rs.pend === 20 && Rs.done === 20 && Math.abs(Rs.after - Rs.before) <= Rs.before * 0.01 && Rs.before > 1000 && Rs.own === 0, 'LABELD: a context lost and restored: at its next draw every label is painted again, and it draws what it drew before; no listener of its own on the canvas', JSON.stringify(Rs));
+    }
+    // ---- the fix of 7 December 2026 (drawlab's A/B on a Quest 3, job 20261207-053757-7fas: 3,000 molecules at the middle
+    // level 11.03 ms a frame through MOLC against 8.35 through the lab's own, the same draws and triangles; one dithered
+    // copy, a discard in its program, drew every molecule): the render state pinned. Molecules shown whole draw as
+    // molInstanced's copies do, draw by draw: the same WebGL program (no discard in it), depth tested (LEQUAL) and written,
+    // no blending, back faces culled, no alpha to coverage, the same copies; the dithered copies (renderOrder 1) draw nothing
+    // and are hidden once they have drawn (compiled) once. While molecules fade, the dithered copies hold exactly the surfaces
+    // whose fade byte is under 255, drawn after every whole copy; once nothing fades, no dithered draw is left
+    const pin = await page.evaluate(KINDS => {
+      const { THREE: T, GL, MOLC, MATHS, molInstanced } = window.__T, r = GL.renderer, gl = r.getContext(), out = {};
+      const kinds = KINDS.map(k => ({ name: k[0], c: k[1] }));
+      const cam = new T.PerspectiveCamera(50, 640 / 400, 0.01, 50), look = (x, y, z) => { cam.position.set(x, y, z); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); };
+      const crowd = (n, seed) => {
+        const rn = MATHS.rng(seed), kind = new Uint8Array(n), pos = new Float32Array(3 * n), quat = new Float32Array(4 * n), q = [0, 0, 0, 1];
+        for (let i = 0; i < n; i++) { let x, y, z; do { x = rn() * 2 - 1; y = rn() * 2 - 1; z = rn() * 2 - 1; } while (x * x + y * y + z * z > 0.81); pos.set([x, y, z], 3 * i); kind[i] = Math.floor(rn() * 5); MATHS.quat(rn, q); quat.set(q, 4 * i); }
+        return { n, kind, pos, quat, scale: 0.0011 };
+      };
+      // (each surface draw's program and state: three.js draws the copies with drawElementsInstanced, the far balls with
+      // drawArrays)
+      const log = [], ids = new Map(); let on = false;
+      const id = P => { if (!ids.has(P)) ids.set(P, ids.size); return ids.get(P); };
+      const disc = P => (gl.getAttachedShaders(P) || []).some(sh => /\bdiscard\b/.test(gl.getShaderSource(sh)));
+      const d0 = gl.drawElementsInstanced.bind(gl);
+      gl.drawElementsInstanced = (...a) => {
+        if (on) { const P = gl.getParameter(gl.CURRENT_PROGRAM); log.push({ p: id(P), discard: disc(P), n: a[4], depth: gl.isEnabled(gl.DEPTH_TEST), mask: gl.getParameter(gl.DEPTH_WRITEMASK), func: gl.getParameter(gl.DEPTH_FUNC), blend: gl.isEnabled(gl.BLEND), cull: gl.isEnabled(gl.CULL_FACE), a2c: gl.isEnabled(gl.SAMPLE_ALPHA_TO_COVERAGE) }); }
+        return d0(...a);
+      };
+      const frame = sc => { log.length = 0; on = true; r.render(sc, cam); on = false; return log.slice(); };
+      // at rest: 3,000 molecules forced middle (drawlab's parts side) against molInstanced a kind (drawlab's own side)
+      {
+        const C = crowd(3000, 61), sA = new T.Scene(), labs = [];
+        look(0.2, 0.15, 1.6);
+        kinds.forEach((k, ki) => {
+          const cnt = Array.from(C.kind).filter(x => x === ki).length, inst = molInstanced(null, k.name, { lod: 2, count: cnt, scale: C.scale }), mx = Math.max(...k.c);
+          let j = 0;
+          for (let i = 0; i < C.n; i++) if (C.kind[i] === ki) { inst.setAt(j, new T.Vector3(C.pos[3 * i], C.pos[3 * i + 1], C.pos[3 * i + 2]), new T.Quaternion(C.quat[4 * i], C.quat[4 * i + 1], C.quat[4 * i + 2], C.quat[4 * i + 3])); inst.mesh.setColorAt(j, new T.Color(k.c[0] / mx, k.c[1] / mx, k.c[2] / mx)); j++; }
+          sA.add(inst.mesh); labs.push(inst.mesh);
+        });
+        const m = MOLC.make(null, Object.assign({ kinds, renderer: r, level: 1, fade: 0, budget: { molMid: 1e9, molTris: 1e9 } }, C)), sB = new T.Scene();
+        sB.add(m.group);
+        frame(sA); m.update(0, cam); frame(sB); m.update(1 / 60, cam);
+        const A = frame(sA), B = frame(sB);
+        out.rest = { A, B, mats: m.meshes().map(x => ({ name: x.name, n: x.count, vis: x.visible, tr: x.material.transparent, dw: x.material.depthWrite, dt: x.material.depthTest, side: x.material.side, bl: x.material.blending, at: x.material.alphaTest, ro: x.renderOrder, disc: /\bdiscard\b/.test(x.material.fragmentShader) })) };
+        m.dispose(); for (const x of labs) x.dispose();
+      }
+      // fading: an eye jumped into a crowd of 3,000 (hundreds start to fade), a frame drawn; then still until nothing fades
+      {
+        const C = crowd(3000, 62), m = MOLC.make(null, Object.assign({ kinds, renderer: r }, C)), sc = new T.Scene();
+        sc.add(m.group);
+        let t = 0; const step = () => { t += 1 / 60; m.update(t, cam); };
+        look(0.2, 0.15, 4.2); m.settle(cam); r.render(sc, cam);
+        look(0.05, 0.04, 0.45); for (let f = 0; f < 6; f++) { step(); r.render(sc, cam); }
+        step(); const D = frame(sc), s = m.stats();
+        let under = 0; for (let i = 0; i < C.n; i++) { const b = m.bytes(i); if (b[2] >= 0 && b[2] < 255) under++; if (b[3] >= 0 && b[3] < 255) under++; }
+        const W = D.filter(d => !d.discard), Dd = D.filter(d => d.discard), firstD = D.findIndex(d => d.discard), lastW = D.map(d => !d.discard).lastIndexOf(true);
+        out.fading = { fading: s.fading, under, dithN: Dd.reduce((a, d) => a + d.n, 0), dithDraws: Dd.length, wholeN: W.reduce((a, d) => a + d.n, 0), slots: s.slotsMid + s.slotsNear, after: firstD > lastW, draws: D.length };
+        let f = 0; for (; f < 600 && m.stats().fading; f++) { step(); r.render(sc, cam); }
+        step(); const E = frame(sc), s2 = m.stats();
+        out.still = { frames: f, fading: s2.fading, dithDraws: E.filter(d => d.discard).length, draws: E.length, mid: s2.mid, near: s2.near, fadeShown: m.meshes().filter(x => /:fade$/.test(x.name) && x.visible).length };
+        m.dispose();
+      }
+      gl.drawElementsInstanced = d0;
+      return out;
+    }, KINDS);
+    {
+      const { A, B, mats } = pin.rest, Fa = pin.fading, St = pin.still;
+      const st = d => [d.depth, d.mask, d.func, d.blend, d.cull, d.a2c].join();
+      const nA = A.map(d => d.n).sort((a, b) => a - b).join(), nB = B.map(d => d.n).sort((a, b) => a - b).join();
+      say(`MOLC at rest against molInstanced: ${B.length} draws (${nB} copies), program ${B.map(d => d.p).join(',')} against ${A.map(d => d.p).join(',')}, state ${st(B[0] || {})} against ${st(A[0] || {})}`);
+      ok(A.length === 5 && B.length === 5 && B.every(d => d.p === A[0].p && !d.discard && st(d) === st(A[0])) && A.every(d => !d.discard && d.depth && d.mask && d.func === 515 && !d.blend && d.cull && !d.a2c) && nA === nB,
+        'MOLC at rest (3,000 middle): every draw the very program molInstanced draws with (no discard), depth tested (LEQUAL) and written, no blending, back faces culled, no alpha to coverage, the same copies', JSON.stringify(pin.rest).slice(0, 1500));
+      const W = mats.filter(x => !/:fade$/.test(x.name)), F = mats.filter(x => /:fade$/.test(x.name));
+      ok(W.length === 10 && F.length === 10 && W.every(x => x.tr === false && x.dw === true && x.dt === true && x.side === 0 && x.bl === 1 && x.at === 0 && x.ro === 0 && !x.disc) && W.filter(x => /:mid$/.test(x.name)).every(x => x.n > 0 && x.vis) && F.every(x => x.disc && x.ro === 1 && x.n === 0 && !x.vis),
+        'MOLC at rest: the whole copies opaque, depth written and tested, front faces, normal blending, no alpha test, renderOrder 0, no discard; the dithered copies (discard, renderOrder 1) empty and hidden once drawn once', JSON.stringify(mats));
+      say(`MOLC fading (an eye jumped into 3,000): ${Fa.fading} fading, ${Fa.dithN} surfaces in ${Fa.dithDraws} dithered draws (${Fa.under} with a byte under 255), ${Fa.wholeN} whole; still after ${St.frames} frames: ${St.dithDraws} dithered draws of ${St.draws}`);
+      ok(Fa.fading > 100 && Fa.dithDraws > 0 && Fa.dithN === Fa.under && Fa.dithN + Fa.wholeN === Fa.slots && Fa.after, 'MOLC fading: the dithered copies hold exactly the surfaces with a fade byte under 255, drawn after every whole copy', JSON.stringify(Fa));
+      ok(St.fading === 0 && St.frames < 600 && St.dithDraws === 0 && St.draws > 0 && St.mid + St.near > 0 && St.fadeShown === 0, 'MOLC: once nothing fades, no dithered draw is left (the dithered copies hidden)', JSON.stringify(St));
     }
     if (PICS) {
       fs.mkdirSync(PICS, { recursive: true });

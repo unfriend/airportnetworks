@@ -131,13 +131,16 @@ the chip pays for, more when nearer or brighter. A set writes no depth while it 
 transparent layer, give it a budget and say it. Measure at the worst view: the exposome's cell cost 8.33 ms in most
 poses and 9 ms in one (`docs/agents/stories.md:1589`). Read GPU busy before blaming script
 (`docs/agents/stories.md:1642`). Opaque things written to depth, with no `discard`, let the chip skip what lies behind
-them.
+them. A `discard` in the program most likely loses that even where it never runs (measured once with a fade byte
+beside it, the row below): keep it out of the program that draws the many, and give the few that need it a draw of their
+own ("MOLC's middle level and the discard" below).
 
 | Number | What | Tag | Source |
 | --- | --- | --- | --- |
 | 110 discs at 1 to 5 % alpha, two passes each: five sixths of the fill, GPU 96 to 98 % | the tissue topology's chapter 4: 8.76 ms with a 5 s burst of 10.5 ms and 138 missed, then 8.42 ms with them faded out | measured | `docs/agents/stories.md:1639` to `:1641` |
 | 5.2 layers, mostly skins: 8.33 ms | the exposome's inside view: skins cost far less a pixel than lines | derived (counted headless), measured | `docs/agents/stories.md:1595` |
 | 2 | crowds counts a pixel that writes its own depth (`gl_FragDepth`) as two flat ones (no early depth test) | guess | `packages/crowds/src/README.md:227` |
+| 2.7 ms a frame: 8.35 against 11.03 ms, 0.25 against 7 missed a second | 3,000 molecules at the middle level (1,005 k triangles, the same 8 calls an eye and script time), drawn by `molMaterial`'s program, against the same with a `discard` never taken (and a fade byte a copy) | measured | `20261207-053757-7fas`, step 53 |
 
 ## Labels
 
@@ -303,7 +306,7 @@ set its own first, and each part's `over()` names what is past them. Nothing ref
 | --- | --- | --- | --- |
 | `DRAW` (`e2_scene.js`) | the budget object | `points` 100,000, `pictures` 100,000, `links` 20,000, `linksMax` 60,000, `sel` 4,000, `draws` 20 | step 3's (the owner's links, 6 December 2026; the rest guesses; draws: drawlab's 100 meshes, 108 draws an eye) |
 | `BALLD` (`e2_scene.js`) | many balls in one draw: impostors (a point shaded as a lit sphere with true depth) or indexed icospheres of 20 or 80 triangles; a dither fade, a pick through a grid built only after a move | `balls` 200,000, `ballsNear` 100,000, `spheres20` 30,000, `spheres80` 10,000 | drawlab's top rungs held 120 Hz (`8lol`, steps 15 to 52; `hj4g`, 118 and 120) |
-| `MOLC` (`e2_scene.js`) | molecule crowds at three distances: far as coarse balls through `BALLD`, middle as level-2 surfaces copied by the card, near as full surfaces; a level by size on screen with a margin, budgets that raise the thresholds, a 0.3 s dither cross-fade | `molFar` 20,000, `molMid` 3,000, `molNear` 100 (molecules), `molTris` 1,000,000 (middle and near together) | drawlab's far, middle and near top rungs (`8lol`, steps 72, 86, 98) |
+| `MOLC` (`e2_scene.js`) | molecule crowds at three distances: far as coarse balls through `BALLD`, middle as level-2 surfaces copied by the card, near as full surfaces; a level by size on screen with a margin, budgets that raise the thresholds, a 0.3 s dither cross-fade (only fading surfaces through the dither, in a copy of their own: molecules shown whole drawn with no `discard`, since job `7fas`) | `molFar` 20,000, `molMid` 3,000, `molNear` 100 (molecules), `molTris` 1,000,000 (middle and near together) | drawlab's far, middle and near top rungs (`8lol`, steps 72, 86, 98) |
 | `molCoarse` (`e2_scene.js`) | a model's coarse balls (6 to 25 a molecule), the file's own list (`tools/mol/build.py` writes `coarse`) or fitted once at load | none | the fit of ppicell's `gen_structs.py` |
 | `LABELD` (`e2_scene.js`) | labels in one draw a page: the engine's label sprite's look, each label's picture sent alone into a 2,048 x 2,048 page (rows of 64 px), a slice at a time, a page made (once a label needs it) in a slice of its own and its mip levels made on the card once every 8 slices and at the end | `labelSprites` 20 (advice only: past this many on show, batch; nothing reads it), `labelsBatch` 200 | sprites held 20 and missed 50; one batch held 200, near too (`8lol`, steps 119 to 145) |
 | `SLICE` (`e1_head.js`) | not a drawing: a large set built across frames within the build budget (`step`, `idle`, `show`, `finish`) | none (`idleMs` 3, `showMs` 4) | the sets' own hand-written slices (ovary, pet, micro, nmd) |
@@ -354,7 +357,62 @@ What an author must know beyond the numbers (each part's comment in `e2_scene.js
 drawlab draws its balls, molecule and labels scenes through these parts or through its own code behind the bench switch
 `drawlab.parts` (1, the default: the parts), and `bench/plans/drawlab-ab.json` measures the two against each other, the
 labels on small pages (several pages) too, and measures by itself a mixed crowd (20,000 molecules at `MOLC`'s own levels,
-budgets and fade, turning; `packages/drawlab/src/SPEC.md`). Not yet measured on a headset: the parts' own frame times,
+budgets and fade, turning; `packages/drawlab/src/SPEC.md`). Its first run on a Quest 3 (job `20261207-053757-7fas`,
+v308) found the parts alike in eleven of twelve pairs; the twelfth is the next section. Not yet measured on a headset:
 `LABELD`'s mip levels made on the card, `MOLC`'s cross-fade (whether a level change pops, the far balls and the surfaces
 now tinted alike), which camera `MOLC` reads in a headset (`GL.camera`, a frame behind), and whether batched labels stay
 legible. No other story draws through them yet: a story takes them when it is next rebuilt for its own reasons.
+
+## MOLC's middle level and the discard (7 December 2026)
+
+**The finding.** drawlab's A/B plan (`bench/plans/drawlab-ab.json`, the switch `drawlab.parts`: 0 the lab's own, 1 the
+parts) on a Quest 3, job `20261207-053757-7fas` (v308, AR at 120 Hz, the fixed view): eleven pairs alike, one not. At
+the middle rung of 3,000 molecules (low-detail surfaces) the lab's own drew 8.35 ms a frame (0.25 missed a second) and
+`MOLC` 11.03 ms (7 missed a second, p95 12.72 ms), with the same 8 calls an eye, the same 1,004,518 triangles and the
+same script time (1.1 ms): the 2.7 ms were the graphics chip's.
+
+**Render state by render state** (headless, the same 3,000 molecules at a 1,680 x 1,760 eye with the crowd about as large
+as on the bench, 7 December 2026): the same 5 instanced draws with the same copies a draw, the same 1,016,968 triangles,
+depth tested (`LEQUAL`) and written, no blending, back faces culled, no alpha to coverage, `transparent` false, the same
+index (16-bit) and surface attributes, the same tint (`instanceColor`), `frustumCulled` false and `renderOrder` 0 on both
+sides, one program each and no program switch between draws. One difference: the program. The lab's own drew with
+`molMaterial`'s; `MOLC` with its fade's (`fadeMat`: `molMaterial` plus a fade byte a copy, `aV`, its varying, and the
+dither's `if (balHide(vV)) discard;`), for every molecule, though at rest the byte is 255 and nothing is discarded.
+
+**Why it likely costs** (derived, not measured apart; the Quest has no GPU timer). The rule this rests on is the chip
+makers' general advice, not a measurement of ours: a program with a `discard` that writes depth is depth tested only after
+it shades (the chip cannot know before whether the pixel stays), and on Adreno chips such a draw does not write the
+low-resolution depth the chip otherwise builds to throw whole blocks of hidden pixels away before shading. Our evidence is
+the 7fas pair above (one difference, the program) and the counts that follow. At the bench's view the crowd's
+pixels are about 2.8 deep: 895,483 rasterized in an eye, 534,043 passing the depth test in draw order, 321,789 seen.
+With the discard all of them are shaded; without it, between the seen and the in-order count. And the triangles are
+smaller than a pixel (1,016,968 over 895,483 pixels), so the chip shades them in 2 x 2 quads: the work saved is several
+times these counts. Headless (SwiftShader) shows no difference in time (medians of four, a spread of about 10 ms: before
+the fix the lab's own 144 ms a frame, `MOLC` 138, the lab's own with a never-taken discard added 134; after it 127.5 and
+127.5: its software rasterizer is held up by the vertices here), so the headset is the only judge. How sure: the program is the only difference, so very sure that
+it is the cause; that the discard (rather than the one extra attribute and varying) is what costs is the likelier part,
+not measured apart, and the fix takes all three out of the molecules shown whole.
+
+**The fix** (`tools/engine/e2_scene.js`, `MOLC`). Each kind has two copies at each level: the whole copy, drawn with
+`molMaterial` itself (the very program `molInstanced` draws with: no `discard`, no fade byte), for every molecule shown
+whole; and the dithered copy (`fadeMat`) for the surfaces fading, drawn after the whole ones (`renderOrder` 1, so they
+are tested against the whole copies' depth). A surface moves into the dithered copy when its fade starts and back when it
+ends (its slot's matrix copied; the slots in use stay the first ones, as before). A copy with nothing in it is hidden
+once it has drawn once (count 0, on the crowd's first frame on show: its program compiled then, not at the first fade).
+So a crowd at rest draws exactly what the lab's own draws, and only fading surfaces pay for the dither; at most two draws
+a kind and level while some of that kind fade. The fade looks as it did: the same dither, the same bytes, the same
+halves of the pattern (a surface at 255 shows every pixel either way); no sort and no new array in a frame. Headless, a
+crowd of 3,000 at its own levels with the eye gliding in for 60 frames (up to 909 molecules fading at once) drew the same
+pixels before and after the fix at six of those frames (0 of 256,000 differ), in up to 5 more draws (16 against 11). The
+budgets (`molMid`, `molNear`, `molTris`) count a molecule once, in whichever copy. `tools/engine/test-draw.mjs` pins it:
+at rest every draw is the very WebGL program of `molInstanced`'s copies with the same state, and the dithered copies are
+empty and hidden; while hundreds fade, the dithered copies hold exactly the surfaces whose byte is under 255 and draw after
+every whole copy; once nothing fades, no dithered draw is left.
+
+**To judge it on the headset**: `node tools/bench/bench.mjs run bench/plans/molc-ab.json` (by hand only; one job of 47
+steps, about 5 minutes, not yet run): the middle 3k A/B again (expected: no difference), the middle 1k, far 20k and near
+100 as controls, and the mixed crowd of 20,000 measured at the fixed view and near against 7fas's 14.78 and 11.15 ms
+(steps 101 and 105; there the dithered program drew every middle and near molecule). The fix is in `engine.js`: it reaches
+the headset with the release that carries it, not with an overlay of drawlab. Not changed and not measured: the far balls
+(`BALLD`'s impostors write their own depth, so they shade before their depth test on every side) draw in the order
+three.js gives them among the surfaces; whether drawing them last helps on the Quest is open.
