@@ -1,0 +1,21 @@
+{
+  "version": "networks-v321",
+  "date": "2026-12-08",
+  "new": [
+    "Developer mode, shared rooms: Everyone into one story. From the headset menu's Debug tab or a page's Shared dialog you pick a story, and every headset in the room goes into it at the room's All stories circle, from its start. They stay there until you release them; the other circles are hidden meanwhile.",
+    "Shared rooms use format networks-69: a device on an older release cannot join a room with this one.",
+    "Every story opens with less to load: the globe's land is its own file now, fetched only by the three globe stories, so the engine every story loads is about a fifth smaller.",
+    "Network theory's narration timing lives beside its timeline as data; in the studio a story copy's Timing shows the spoken lines as a Voice lane, and its lanes scroll when there are more than fit. Nothing you see or hear in the story changes.",
+    "Behind the scenes the stories share more of one engine (nine more take the shared head, repeated settings are shared parts); every story downloads once more, and none looks or plays differently."
+  ],
+  "test": [
+    "Every story's program was proven the same as release 320's (same code but for comments, and the same pictures, panels and headset panels on pretend devices), except Network theory, whose timing moved into data and plays in step as before.",
+    "The collab round for Everyone into one story: a developer page and two pretend headsets are pulled in, held, survive a relay restart and are released.",
+    "The engine's, panes', timeline, globe, drawing and prefab tests pass; tools/test-own.mjs runs every story's own test in one go; check.mjs warns where a story breaks an unchecked rule."
+  ],
+  "untested": [
+    "Twenty real headsets in one room; how the notice and the Debug tab read in a headset.",
+    "How long a globe story's first opening takes on the Quest now that it fetches two files instead of one.",
+    "Every story on a headset after the engine clean-up (proven the same on pretend devices only)."
+  ]
+}

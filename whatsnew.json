@@ -1,19 +1,21 @@
 {
-  "version": "networks-v320",
-  "date": "2026-12-07",
+  "version": "networks-v321",
+  "date": "2026-12-08",
   "new": [
-    "Globe stories have shared parts now: the Earth with its land, lakes and glow, a globe camera whose views are timeline steps, labels pinned to a place that fade behind the globe, and a legend.",
-    "A starter for a new globe story (tools/packages/template-globe) and a chapter on it in the author's guide.",
-    "Network theory (airports) is built on the story template: its five tabs and the bar are the shared panes on the page and in a headset, its room state the shell's, its keys the shared ones (/ finds an airport).",
-    "On the page its search box is in the Airport tab; lists, the closures' curve and the headset's closures slider are laid out a little differently.",
-    "Shared rooms use format networks-68: a device on an older release cannot join a room with this one."
+    "Developer mode, shared rooms: Everyone into one story. From the headset menu's Debug tab or a page's Shared dialog you pick a story, and every headset in the room goes into it at the room's All stories circle, from its start. They stay there until you release them; the other circles are hidden meanwhile.",
+    "Shared rooms use format networks-69: a device on an older release cannot join a room with this one.",
+    "Every story opens with less to load: the globe's land is its own file now, fetched only by the three globe stories, so the engine every story loads is about a fifth smaller.",
+    "Network theory's narration timing lives beside its timeline as data; in the studio a story copy's Timing shows the spoken lines as a Voice lane, and its lanes scroll when there are more than fit. Nothing you see or hear in the story changes.",
+    "Behind the scenes the stories share more of one engine (nine more take the shared head, repeated settings are shared parts); every story downloads once more, and none looks or plays differently."
   ],
   "test": [
-    "Headless: airports, Networks for everyone and Invisible threads draw their globes pixel for pixel as before; airports' story, explore mode and pretend-headset panels play through; its room state reaches another page and comes back.",
-    "The globe parts' own test, the panes', drawing, timeline and network tests pass; a story made from the globe starter builds and plays."
+    "Every story's program was proven the same as release 320's (same code but for comments, and the same pictures, panels and headset panels on pretend devices), except Network theory, whose timing moved into data and plays in step as before.",
+    "The collab round for Everyone into one story: a developer page and two pretend headsets are pulled in, held, survive a relay restart and are released.",
+    "The engine's, panes', timeline, globe, drawing and prefab tests pass; tools/test-own.mjs runs every story's own test in one go; check.mjs warns where a story breaks an unchecked rule."
   ],
   "untested": [
-    "Everything in a headset: airports' panes, its footer, picking in the Paths tab, how the globe moves and looks; the shared rooms' full test run did not finish.",
-    "An airports copy in the studio with its timing changed by hand would need baking again (its timeline changed)."
+    "Twenty real headsets in one room; how the notice and the Debug tab read in a headset.",
+    "How long a globe story's first opening takes on the Quest now that it fetches two files instead of one.",
+    "Every story on a headset after the engine clean-up (proven the same on pretend devices only)."
   ]
 }
