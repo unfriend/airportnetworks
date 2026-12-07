@@ -1,0 +1,19 @@
+{
+  "version": "networks-v320",
+  "date": "2026-12-07",
+  "new": [
+    "Globe stories have shared parts now: the Earth with its land, lakes and glow, a globe camera whose views are timeline steps, labels pinned to a place that fade behind the globe, and a legend.",
+    "A starter for a new globe story (tools/packages/template-globe) and a chapter on it in the author's guide.",
+    "Network theory (airports) is built on the story template: its five tabs and the bar are the shared panes on the page and in a headset, its room state the shell's, its keys the shared ones (/ finds an airport).",
+    "On the page its search box is in the Airport tab; lists, the closures' curve and the headset's closures slider are laid out a little differently.",
+    "Shared rooms use format networks-68: a device on an older release cannot join a room with this one."
+  ],
+  "test": [
+    "Headless: airports, Networks for everyone and Invisible threads draw their globes pixel for pixel as before; airports' story, explore mode and pretend-headset panels play through; its room state reaches another page and comes back.",
+    "The globe parts' own test, the panes', drawing, timeline and network tests pass; a story made from the globe starter builds and plays."
+  ],
+  "untested": [
+    "Everything in a headset: airports' panes, its footer, picking in the Paths tab, how the globe moves and looks; the shared rooms' full test run did not finish.",
+    "An airports copy in the studio with its timing changed by hand would need baking again (its timeline changed)."
+  ]
+}
