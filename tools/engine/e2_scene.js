@@ -453,6 +453,726 @@ function molInstanced(set, name, opts = {}) {
     mesh.instanceMatrix.needsUpdate = true;
   } };
 }
+//#part molCoarse
+// A model's coarse balls, the far look of a molecule crowd (MOLC): [[x, y, z, r], ...] in angstroms about the model's
+// middle (head.centre, where molInstanced and MOLC put a copy's place). The file's own list where tools/mol/build.py
+// wrote one (head.coarse); else fitted here once and kept on the model (m.coarse), in a load step: the residues'
+// anchors (alpha carbon or phosphate) grouped by k-means (k = residues / 25, kept within 6 and 25; 30 rounds, the
+// starting middles every (n / k)th residue, ties to the lower group), each ball at its group's mean, its radius the
+// group's root-mean-square distance from it plus 2.4 A: as build.py fits them, and as ppicell's src/data/gen_structs.py
+// fitted PPI_STRUCTS. k: a count of one's own (then always fitted). A model that did not load gives []
+function molCoarse(m, k) {
+  if (!m || !m.res) return [];
+  if (!k && m.coarse) return m.coarse;
+  if (!k && Array.isArray(m.head.coarse) && m.head.coarse.length) return (m.coarse = m.head.coarse.map(b => [+b[0], +b[1], +b[2], +b[3]]));
+  const R = m.res, n = R.n, C = m.head.centre, P = new Float64Array(3 * n);
+  for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) P[3 * i + a] = R.pos[3 * i + a] - C[a];
+  const out = molFit(P, n, k || Math.max(6, Math.min(25, Math.floor(n / 25))));
+  if (!k) m.coarse = out;
+  return out;
+}
+// (the k-means: P the points (3n), the balls rounded to a hundredth of an angstrom, as the file keeps them)
+function molFit(P, n, k) {
+  k = Math.max(1, Math.min(k, n));
+  const c = new Float64Array(3 * k), g = new Int32Array(n), s = new Float64Array(4 * k);
+  for (let j = 0; j < k; j++) for (let a = 0; a < 3; a++) c[3 * j + a] = P[3 * Math.floor(j * n / k) + a];
+  for (let it = 0; it < 30; it++) {
+    for (let i = 0; i < n; i++) {
+      let best = 0, bd = Infinity;
+      for (let j = 0; j < k; j++) { const x = P[3 * i] - c[3 * j], y = P[3 * i + 1] - c[3 * j + 1], z = P[3 * i + 2] - c[3 * j + 2], d = x * x + y * y + z * z; if (d < bd) { bd = d; best = j; } }
+      g[i] = best;
+    }
+    s.fill(0);
+    for (let i = 0; i < n; i++) { const j = g[i]; s[4 * j] += P[3 * i]; s[4 * j + 1] += P[3 * i + 1]; s[4 * j + 2] += P[3 * i + 2]; s[4 * j + 3]++; }
+    for (let j = 0; j < k; j++) if (s[4 * j + 3]) for (let a = 0; a < 3; a++) c[3 * j + a] = s[4 * j + a] / s[4 * j + 3];
+  }
+  const r2 = new Float64Array(k), out = [], rd = v => Math.round(v * 100) / 100;
+  for (let i = 0; i < n; i++) { const j = g[i], x = P[3 * i] - c[3 * j], y = P[3 * i + 1] - c[3 * j + 1], z = P[3 * i + 2] - c[3 * j + 2]; r2[j] += x * x + y * y + z * z; }
+  for (let j = 0; j < k; j++) if (s[4 * j + 3]) out.push([rd(c[3 * j]), rd(c[3 * j + 1]), rd(c[3 * j + 2]), rd(Math.sqrt(r2[j] / s[4 * j + 3]) + 2.4)]);
+  return out;
+}
+//#part BALLD
+// ========================================================= BALLS DRAWN ==
+// Many balls in one draw (docs/details-to-agree-2026-12-06.md, 1; tools/packages/DRAWING.md, "What drawlab measured"):
+// each ball one point shaded as a lit sphere with its true depth (an impostor, as ppicell's BALLS.mat draws its crowds:
+// held 200,000 at the bench's fixed view and 100,000 near and inside on a Quest 3), or, as a choice, an indexed
+// icosphere copied by the graphics card (20 triangles: held 30,000; 80: 10,000). Per ball its middle, radius and
+// colour; the alpha of its colour shows it (255), hides it (0) or fades it by a dither pattern between (1 to 127: that
+// share of 128 shown; 128 to 254: the share the other half of the pattern shows, so a ball fading out at b and another
+// fading in at 255 - b cover the pixels once between them: MOLC's cross-fade), with no sort and depth written as for
+// any solid. Moving balls is writing into the same array and saying which range changed (moved): no new buffer. The
+// pick (a world ray -> the ball it meets first) walks a grid of cells built only when a pick comes after a move, never
+// each frame by itself. Reads story globals only with typeof (GL, XR, DRAW), so the studio can take it too; needs
+// nothing but three.js.
+// BALLD.make(o) -> balls; o: { n (the most balls), count (drawn, n), way ('imp' | 'ico20' | 'ico80', 'imp'), ball
+//   (Float32Array(4n) of x, y, z, r to draw from, else its own), col (Uint8Array(4n) of RGBA bytes, else its own, every
+//   ball color), color ([r, g, b] 0..1, [0.7, 0.75, 0.8]), set (a kit set: its fade uA, its mats list), renderer
+//   (GL.renderer), budget (fields over DRAW's), name, order (renderOrder) }
+// balls: { group (add it to the scene: the balls are in its frame), ball, col (the arrays: write, then moved or
+//   tinted), set(i, x, y, z, r), color(i, r, g, b) (0..1; the alpha kept), show(i, a) (the alpha byte), moved(first,
+//   count) and tinted(first, count) (what changed since the last frame; no arguments: all), count(k), way(w) (another
+//   way: built once, its buffers its own), pick(origin, dir) -> { i (-1: none), t (world units along dir) }, stats() {
+//   balls, way, draws, points, tris, grid }, over(near) (what is past the budget, as text; near: the near and inside
+//   numbers), objects() (each way's object built), dispose() }
+// DRAW's numbers (filled into DRAW where it has none of its own, so a story may set them first): balls 200,000 and
+// ballsNear 100,000 (impostors), spheres20 30,000, spheres80 10,000 (each the top rung drawlab held 120 Hz on a
+// Quest 3).
+const BALLD = (() => {
+  const DEF = { balls: 200000, ballsNear: 100000, spheres20: 30000, spheres80: 10000 };
+  const budget = o => {
+    const D = typeof DRAW === 'object' && DRAW ? DRAW : null;
+    if (D) for (const k in DEF) if (D[k] === undefined) D[k] = DEF[k];
+    return Object.assign({}, DEF, D || {}, (o && o.budget) || {});
+  };
+  // the chip's largest point, once a renderer
+  const MAXPT = new WeakMap();
+  const maxPt = r => { if (!r) return 1023; if (!MAXPT.has(r)) { const p = r.getContext().getParameter(r.getContext().ALIASED_POINT_SIZE_RANGE); MAXPT.set(r, p && p[1] ? p[1] : 64); } return MAXPT.get(r); };
+  // half the eye's height in pixels: a headset's eye (XR.viewH, the engine's), its session's frame buffer, or the
+  // page's
+  const V2 = new THREE.Vector2();
+  const halfH = r => {
+    if (!r) return 400;
+    if (r.xr && r.xr.isPresenting) {
+      if (typeof XR !== 'undefined' && XR && XR.viewH) return XR.viewH / 2;
+      const s = r.xr.getSession && r.xr.getSession(), bl = s && s.renderState && s.renderState.baseLayer;
+      if (bl && bl.framebufferHeight) return bl.framebufferHeight / 2;
+    }
+    return r.getDrawingBufferSize(V2).y / 2;
+  };
+  // an indexed icosphere of radius 1 (detail 0: 12 vertices, 20 triangles; 1: 42 and 80), its normals its positions
+  // (three.js r128's own repeats each corner per face, five times the vertex work)
+  const ICO = {};
+  function ico(detail) {
+    if (ICO[detail]) return ICO[detail];
+    const t = (1 + Math.sqrt(5)) / 2, V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(v => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; });
+    let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+    for (let d = 0; d < detail; d++) {
+      const mid = new Map(), m = (a, b) => { const k = a < b ? a + '_' + b : b + '_' + a; if (!mid.has(k)) { const v = [0, 1, 2].map(i => V[a][i] + V[b][i]), l = Math.hypot(v[0], v[1], v[2]); V.push(v.map(x => x / l)); mid.set(k, V.length - 1); } return mid.get(k); };
+      F = F.flatMap(([a, b, c]) => { const ab = m(a, b), bc = m(b, c), ca = m(c, a); return [[a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]]; });
+    }
+    return (ICO[detail] = { pos: new Float32Array([].concat(...V)), idx: new Uint16Array([].concat(...F)), tris: F.length, verts: V.length });
+  }
+  // the fade's dither (a 4 x 4 Bayer pattern from the pixel's place) and the alpha byte's meaning; the same text in
+  // MOLC
+  const DITHER = `
+float balB2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
+float balDith() { vec2 a = gl_FragCoord.xy; return balB2(0.5 * a) * 0.25 + balB2(a) + 1.0 / 32.0; }
+bool balHide(float v) { if (v > 254.5) return false; float d = balDith(); return v < 127.5 ? d >= v / 128.0 : d < (255.0 - v) / 128.0; }
+`;
+  // the light: the impostor's, in the eye's frame (ppicell's BALLS.mat), so the two ways look alike
+  const SHADE = `
+vec3 balShade(vec3 c, vec3 n, float nv) {
+  vec3 L = normalize(vec3(-0.45, 0.6, 0.66));
+  float diff = max(dot(n, L), 0.0), spec = pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 28.0), rim = pow(1.0 - nv, 2.0);
+  return c * (0.42 + 0.62 * diff) * (0.78 + 0.22 * nv) + 0.22 * spec + 0.18 * rim * c;
+}
+`;
+  const IMP_V = `
+attribute float aRad; attribute vec4 aCol;
+uniform float uHalf, uMaxPt;
+varying vec3 vC, vP; varying float vR, vV;
+void main() {
+  vV = floor(aCol.a * 255.0 + 0.5);
+  if (aRad <= 0.0 || vV < 0.5) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  float r = aRad * length(modelViewMatrix[0].xyz);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = clamp(2.0 * r * projectionMatrix[1][1] * uHalf / max(-mv.z, 1e-4), 1.0, uMaxPt);
+  vC = aCol.rgb; vP = mv.xyz; vR = r;
+}`;
+  const IMP_F = `
+uniform float uA; uniform mat4 projectionMatrix;   // (three.js declares it only in the vertex shader)
+varying vec3 vC, vP; varying float vR, vV;
+${DITHER}${SHADE}
+void main() {
+  vec2 c = gl_PointCoord * 2.0 - 1.0; c.y = -c.y;
+  float d2 = dot(c, c);
+  if (d2 > 1.0 || uA < 0.004 || balHide(vV)) discard;
+  vec3 n = vec3(c, sqrt(1.0 - d2));
+  vec4 clip = projectionMatrix * vec4(vP + n * vR, 1.0);
+  gl_FragDepthEXT = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
+  gl_FragColor = vec4(balShade(vC, n, n.z), uA);
+}`;
+  const ICO_V = `
+attribute vec4 aBall, aCol;
+varying vec3 vC, vN, vP; varying float vV;
+void main() {
+  vV = floor(aCol.a * 255.0 + 0.5);
+  if (aBall.w <= 0.0 || vV < 0.5) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+  vec4 mv = modelViewMatrix * vec4(aBall.xyz + position * aBall.w, 1.0);
+  vN = normalize(mat3(modelViewMatrix) * position); vP = mv.xyz; vC = aCol.rgb;
+  gl_Position = projectionMatrix * mv;
+}`;
+  const ICO_F = `
+uniform float uA;
+varying vec3 vC, vN, vP; varying float vV;
+${DITHER}${SHADE}
+void main() {
+  if (uA < 0.004 || balHide(vV)) discard;
+  vec3 n = normalize(vN);
+  gl_FragColor = vec4(balShade(vC, n, max(dot(n, normalize(-vP)), 0.0)), uA);
+}`;
+  // (see-through only while the set fades, and then writing no depth, as ppicell's balls and the kit's materials)
+  function material(o, imp) {
+    const set = o.set, U = { uA: set && set.uA ? set.uA : { value: 1 }, uHalf: { value: 400 }, uMaxPt: { value: 1023 } };
+    const m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: imp ? IMP_V : ICO_V, fragmentShader: imp ? IMP_F : ICO_F, extensions: imp ? { fragDepth: true } : {} });
+    Object.defineProperty(m, 'transparent', { configurable: true, get: () => U.uA.value < 0.999, set() {} });
+    Object.defineProperty(m, 'depthWrite', { configurable: true, get: () => U.uA.value >= 0.999, set() {} });
+    if (set && set.mats) set.mats.push(m);
+    return m;
+  }
+  function make(o) {
+    o = o || {};
+    const n = Math.max(1, o.n | 0), B = budget(o), r = o.renderer || (typeof GL !== 'undefined' && GL && GL.renderer) || null;
+    const ball = o.ball || new Float32Array(4 * n), col = o.col || new Uint8Array(4 * n);
+    if (!o.col) { const c = o.color || [0.7, 0.75, 0.8]; for (let i = 0; i < n; i++) { col[4 * i] = Math.round(255 * c[0]); col[4 * i + 1] = Math.round(255 * c[1]); col[4 * i + 2] = Math.round(255 * c[2]); col[4 * i + 3] = 255; } }
+    const group = new THREE.Group();
+    group.name = o.name || 'balls';
+    let cnt = Math.max(0, Math.min(n, o.count === undefined ? n : o.count | 0)), cur = null, dead = false;
+    const ways = {};
+    // (a way's object, made the first time it is asked for: the impostors' points read ball as position and radius
+    // interleaved; the spheres' instances read it as one vec4. Their own buffers on the chip; the arrays shared)
+    function build(w) {
+      if (ways[w]) return ways[w];
+      const imp = w === 'imp', mat = material(o, imp);
+      let obj, geo, ib;
+      if (imp) {
+        geo = new THREE.BufferGeometry(); ib = new THREE.InterleavedBuffer(ball, 4);
+        geo.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0)); geo.setAttribute('aRad', new THREE.InterleavedBufferAttribute(ib, 1, 3));
+        obj = new THREE.Points(geo, mat);
+      } else {
+        const I = ico(w === 'ico80' ? 1 : 0);
+        geo = new THREE.InstancedBufferGeometry(); ib = new THREE.InstancedInterleavedBuffer(ball, 4, 1);
+        geo.setIndex(new THREE.BufferAttribute(I.idx, 1)); geo.setAttribute('position', new THREE.BufferAttribute(I.pos, 3));
+        geo.setAttribute('aBall', new THREE.InterleavedBufferAttribute(ib, 4, 0));
+        obj = new THREE.Mesh(geo, mat);
+        obj.userData.tris = I.tris;
+      }
+      const ca = imp ? new THREE.BufferAttribute(col, 4, true) : new THREE.InstancedBufferAttribute(col, 4, true);
+      geo.setAttribute('aCol', ca);
+      // (the first upload is of the whole buffer, whatever range was asked before it: the range starts afresh after it)
+      ib.onUpload(() => { ib.updateRange.count = -1; }); ca.onUpload(() => { ca.updateRange.count = -1; });
+      obj.frustumCulled = false; obj.renderOrder = o.order | 0; obj.name = group.name + ':' + w; obj.visible = false;
+      const W = ways[w] = { w, obj, geo, ib, ca, mat, imp, tris: obj.userData.tris || 0 };
+      // (the points' scale before each draw, from the renderer's size: never the camera's pose)
+      if (imp) obj.onBeforeRender = rr => { mat.uniforms.uHalf.value = halfH(rr); mat.uniforms.uMaxPt.value = maxPt(rr); };
+      group.add(obj);
+      return W;
+    }
+    // (a range changed, told to a way's buffer at once: three.js hands a buffer over as it walks the scene, before any
+    // object's onBeforeRender, and sets the range's count back to -1 once it has; two ranges before then are joined)
+    const mark = (buf, a, b) => {
+      const u = buf.updateRange;
+      if (u.count < 0) { u.offset = 4 * a; u.count = 4 * (b - a); }
+      else { const e = Math.max(u.offset + u.count, 4 * b); u.offset = Math.min(u.offset, 4 * a); u.count = e - u.offset; }
+      buf.needsUpdate = true;
+    };
+    function show(w) {
+      const W = build(w);
+      for (const k in ways) ways[k].obj.visible = ways[k] === W && cnt > 0;
+      cur = W; count(cnt);
+      return w;
+    }
+    function count(k) {
+      cnt = Math.max(0, Math.min(n, k | 0));
+      if (cur) { if (cur.imp) cur.geo.setDrawRange(0, cnt); else cur.geo.instanceCount = cnt; cur.obj.visible = cnt > 0 && !dead; }
+      return cnt;
+    }
+    let stale = true;
+    function moved(a, c) {
+      a = a === undefined ? 0 : Math.max(0, a | 0); const b = c === undefined ? n : Math.min(n, a + (c | 0));
+      if (b <= a) return;
+      for (const k in ways) mark(ways[k].ib, a, b);
+      stale = true;
+    }
+    function tinted(a, c) {
+      a = a === undefined ? 0 : Math.max(0, a | 0); const b = c === undefined ? n : Math.min(n, a + (c | 0));
+      if (b <= a) return;
+      for (const k in ways) mark(ways[k].ca, a, b);
+    }
+    const set = (i, x, y, z, rr) => { ball[4 * i] = x; ball[4 * i + 1] = y; ball[4 * i + 2] = z; ball[4 * i + 3] = rr; };
+    const color = (i, R, G, Bc) => { col[4 * i] = Math.round(255 * R); col[4 * i + 1] = Math.round(255 * G); col[4 * i + 2] = Math.round(255 * Bc); };
+    const showBall = (i, a) => { col[4 * i + 3] = a; };
+    // ---- the pick grid: cells of one size over the drawn balls' box (each at least a ball across, about four balls a
+    // cell, at most 2 million cells), every ball listed in each cell its box touches; a ray walks the cells in its
+    // order (a 3D digital differential analyser) and stops at the first cell whose far side lies past the nearest ball
+    // met
+    let G = null;
+    function grid() {
+      const N = cnt, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+      let maxR = 0, m = 0;
+      for (let i = 0; i < N; i++) { const rr = ball[4 * i + 3]; if (!(rr > 0)) continue; m++; if (rr > maxR) maxR = rr; for (let a = 0; a < 3; a++) { const v = ball[4 * i + a]; if (v - rr < lo[a]) lo[a] = v - rr; if (v + rr > hi[a]) hi[a] = v + rr; } }
+      if (!m) return { m: 0 };
+      const ext = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]], vol = Math.max(1e-30, ext[0] * ext[1] * ext[2]);
+      let c = Math.max(2 * maxR, Math.cbrt(vol / m * 4), 1e-9);
+      let d = ext.map(e => Math.max(1, Math.ceil(e / c)));
+      while (d[0] * d[1] * d[2] > 2097152) { c *= 1.26; d = ext.map(e => Math.max(1, Math.ceil(e / c))); }
+      const nc = d[0] * d[1] * d[2], start = G && G.start && G.start.length >= nc + 1 ? G.start : new Uint32Array(nc + 1);
+      start.fill(0, 0, nc + 1);
+      const cl = (v, a) => Math.max(0, Math.min(d[a] - 1, Math.floor((v - lo[a]) / c)));
+      let total = 0, items = null, fill = null;
+      // (twice over the balls: counting each cell's, then listing them)
+      for (let pass = 0; pass < 2; pass++) {
+        if (pass) {
+          for (let k = 0; k < nc; k++) start[k + 1] += start[k];
+          items = G && G.items && G.items.length >= total ? G.items : new Uint32Array(total);
+          fill = G && G.fill && G.fill.length >= nc ? G.fill : new Uint32Array(nc);
+          fill.set(start.subarray(0, nc));
+        }
+        for (let i = 0; i < N; i++) {
+          const x = ball[4 * i], y = ball[4 * i + 1], z = ball[4 * i + 2], rr = ball[4 * i + 3];
+          if (!(rr > 0)) continue;
+          const x0 = cl(x - rr, 0), x1 = cl(x + rr, 0), y0 = cl(y - rr, 1), y1 = cl(y + rr, 1), z0 = cl(z - rr, 2), z1 = cl(z + rr, 2);
+          for (let gz = z0; gz <= z1; gz++) for (let gy = y0; gy <= y1; gy++) for (let gx = x0; gx <= x1; gx++) {
+            const k = gx + d[0] * (gy + d[1] * gz);
+            if (pass) items[fill[k]++] = i; else { start[k + 1]++; total++; }
+          }
+        }
+      }
+      return { m, lo, c, d, start, items, fill, total, cells: nc };
+    }
+    // (nothing made per pick: no garbage)
+    const M4 = new THREE.Matrix4(), O = new THREE.Vector3(), D = new THREE.Vector3(), res = { i: -1, t: Infinity };
+    const o3 = [0, 0, 0], d3 = [0, 0, 0], cell = [0, 0, 0], step = [0, 0, 0], tMax = [0, 0, 0], tDel = [0, 0, 0];
+    function pick(origin, dir) {
+      res.i = -1; res.t = Infinity;
+      if (dead || !cnt) return res;
+      if (stale || !G || G.n !== cnt) { G = grid(); G.n = cnt; stale = false; }
+      if (!G.m) return res;
+      group.updateWorldMatrix(true, false);
+      M4.copy(group.matrixWorld).invert();
+      O.copy(origin).applyMatrix4(M4); D.copy(origin).add(dir).applyMatrix4(M4).sub(O);
+      const k2 = D.length() / (dir.length() || 1);   // (local units a world unit along the ray)
+      D.normalize();
+      const lo = G.lo, c = G.c, d = G.d, start = G.start, items = G.items;
+      o3[0] = O.x; o3[1] = O.y; o3[2] = O.z; d3[0] = D.x; d3[1] = D.y; d3[2] = D.z;
+      // (where the ray enters and leaves the grid's box)
+      let t0 = 0, t1 = Infinity;
+      for (let a = 0; a < 3; a++) {
+        const L = lo[a], H = lo[a] + d[a] * c;
+        if (Math.abs(d3[a]) < 1e-12) { if (o3[a] < L || o3[a] > H) return res; continue; }
+        let ta = (L - o3[a]) / d3[a], tb = (H - o3[a]) / d3[a];
+        if (ta > tb) { const t = ta; ta = tb; tb = t; }
+        if (ta > t0) t0 = ta; if (tb < t1) t1 = tb;
+      }
+      if (t0 > t1) return res;
+      for (let a = 0; a < 3; a++) {
+        const p = o3[a] + d3[a] * t0;
+        cell[a] = Math.max(0, Math.min(d[a] - 1, Math.floor((p - lo[a]) / c)));
+        step[a] = d3[a] > 0 ? 1 : d3[a] < 0 ? -1 : 0;
+        tDel[a] = step[a] ? c / Math.abs(d3[a]) : Infinity;
+        tMax[a] = step[a] ? (lo[a] + (cell[a] + (step[a] > 0 ? 1 : 0)) * c - o3[a]) / d3[a] : Infinity;
+      }
+      let bi = -1, bt = Infinity;
+      for (;;) {
+        const k = cell[0] + d[0] * (cell[1] + d[1] * cell[2]);
+        for (let q = start[k], e = start[k + 1]; q < e; q++) {
+          const i = items[q];
+          if (col[4 * i + 3] === 0) continue;   // (a hidden ball is not picked)
+          const px = ball[4 * i] - o3[0], py = ball[4 * i + 1] - o3[1], pz = ball[4 * i + 2] - o3[2], rr = ball[4 * i + 3];
+          const tp = px * d3[0] + py * d3[1] + pz * d3[2], q2 = px * px + py * py + pz * pz - tp * tp;
+          if (q2 > rr * rr) continue;
+          const h = Math.sqrt(rr * rr - q2);
+          if (tp + h < 0) continue;
+          const tt = Math.max(0, tp - h);
+          if (tt < bt || (tt === bt && i < bi)) { bt = tt; bi = i; }
+        }
+        const a = tMax[0] < tMax[1] ? (tMax[0] < tMax[2] ? 0 : 2) : (tMax[1] < tMax[2] ? 1 : 2), exit = tMax[a];
+        if (bi >= 0 && bt <= exit) break;
+        if (exit > t1) break;
+        cell[a] += step[a];
+        if (cell[a] < 0 || cell[a] >= d[a]) break;
+        tMax[a] += tDel[a];
+      }
+      res.i = bi; res.t = bi >= 0 ? bt / k2 : Infinity;
+      return res;
+    }
+    const stats = () => ({ balls: cnt, way: cur ? cur.w : null, draws: cur && cnt > 0 && !dead ? 1 : 0, points: cur && cur.imp ? cnt : 0, tris: cur && !cur.imp ? cnt * cur.tris : 0, grid: G && G.m ? { cells: G.cells, listed: G.total } : null });
+    function over(near) {
+      const w = cur ? cur.w : 'imp', key = w === 'ico20' ? 'spheres20' : w === 'ico80' ? 'spheres80' : near ? 'ballsNear' : 'balls';
+      return cnt > B[key] ? [`${key} ${cnt} > ${B[key]}`] : [];
+    }
+    function dispose() {
+      dead = true;
+      for (const k in ways) { const W = ways[k]; W.geo.dispose(); W.mat.dispose(); if (o.set && o.set.mats) { const j = o.set.mats.indexOf(W.mat); if (j >= 0) o.set.mats.splice(j, 1); } }
+      if (group.parent) group.parent.remove(group);
+    }
+    show(o.way || 'imp');
+    return { group, ball, col, n, budget: B, set, color, show: showBall, moved, tinted, count, way: show, pick, stats, over, dispose, objects: () => Object.values(ways).map(W => W.obj) };
+  }
+  return { make, ico, DEF, DITHER, SHADE };
+})();
+//#part MOLC
+// ======================================================= MOLECULE CROWDS ==
+// Many molecules of a few kinds at three distances (docs/details-to-agree-2026-12-06.md, 1, "To agree" 2; drawlab's
+// numbers on a Quest 3): far, each its coarse balls (molCoarse: 6 to 25), all of them one draw through BALLD (20,000
+// molecules held, 235,810 points); middle, the low-detail surface (level 2 of its .mol), copied by the graphics card,
+// one draw a kind (3,000 held, about 1,000 k triangles); near, the full surface (level 0) for the nearest few (100
+// held, 300 just missed). The level by the molecule's size on screen (its reach over its distance, in pixels, as
+// molMesh chooses), with a margin each way (up past 1.1 of a threshold, down under 0.9), so it never flips at a
+// boundary; and never more of a level than its budget: a level that is full takes no more, and its threshold rises (by
+// 15 % a sweep) until the molecules in it fit, falling back (by 10 % a sweep) once there is room, so the nearest stay.
+// Not every molecule each frame: a slice of them (o.slice, 2,048), in turn, so 20,000 take ten frames; settle() looks
+// at all at once (on the first frame, after count(), and for a jump or a seek: its levels then as a crowd made there
+// would have them).
+// A level changes by a short cross-fade (o.fade, 0.3 s): the old look and the new drawn together through BALLD's
+// dither, the new one on the pixels the old one leaves, so nothing is see-through or sorted and the depth is written;
+// and the coarse balls are fitted to the residues, so the far look is about the surface's size: no pop.
+// Needs BALLD, MOLS and molParse (molGeo), molMaterial, molCoarse; DRAW where the story has it. Reads story globals
+// only with typeof (GL, XR, DRAW, MOLS).
+// MOLC.make(set, o) -> crowd; set: a kit set (its fade) or null; o: { kinds ([{ name (a loaded MOLS model), c
+//   ([r, g, b] 0..1: the far balls' colour and the surfaces' tint, as drawlab's middle scene, c over its largest channel), balls
+//   (its own coarse balls, angstroms; else molCoarse) }]), n, kind (Uint8Array(n): each molecule's kind), pos
+//   (Float32Array(3n), its middle in the group's frame), quat (Float32Array(4n), its turn; none: unturned), scale
+//   (group units per angstrom), px ([near, middle] in pixels of reach on screen, [110, 14]), fade (seconds, 0.3),
+//   slice, budget (fields over DRAW's), renderer }
+// crowd: { group (add it), prep(ms) (its balls placed a slice at a time, true once all are: a set's prep or build
+//   budget; else the first update places them all), update(now, camera) once a frame (camera: the one drawing; its
+//   matrixWorld and projection are read, nothing else), settle(camera) (every molecule at once: O(n), headless 2 to 15
+//   ms for 3,000 to 20,000, so in a load step or at a jump, not every frame), count(k) (molecules 0 to k - 1 shown),
+//   moved() (pos or quat changed: everything placed again at the next update, which settles), level(i) (0 far, 1
+//   middle, 2 near), stats() { molecules, far, mid, near, fading, balls, draws, tris, kN, kM, slotsMid, slotsNear },
+//   over(), balls (its BALLD), meshes() (the middle and near copies), dispose() }
+// DRAW's numbers (filled in as BALLD's are): molFar 20,000, molMid 3,000, molNear 100 (molecules: each the top rung
+// drawlab held), molTris 1,000,000 (the middle and near copies' triangles together: drawlab's 3,000 held at 1,005 k;
+// a level takes no copy past it, as past its count).
+const MOLC = (() => {
+  const DEF = { molFar: 20000, molMid: 3000, molNear: 100, molTris: 1000000 };
+  const budget = o => {
+    const D = typeof DRAW === 'object' && DRAW ? DRAW : null;
+    if (D) for (const k in DEF) if (D[k] === undefined) D[k] = DEF[k];
+    return Object.assign({}, DEF, D || {}, (o && o.budget) || {});
+  };
+  // (molMaterial with the fade's dither: aV per copy, the alpha byte's meaning as BALLD's)
+  function fadeMat(set) {
+    const m = molMaterial(set);
+    const V0 = 'attribute vec2 aN;', V1 = '\nvoid main() {\n', F1 = '\nvoid main() {\n';
+    if (m.vertexShader.indexOf(V0) < 0 || m.vertexShader.indexOf(V1) < 0 || m.fragmentShader.indexOf(F1) < 0) throw new Error('MOLC: molMaterial\'s shaders are not the ones it knows');
+    m.vertexShader = m.vertexShader.replace(V0, V0 + ' attribute float aV; varying float vV;').replace(V1, V1 + '  vV = aV;\n');
+    m.fragmentShader = 'varying float vV;\n' + BALLD.DITHER + m.fragmentShader.replace(F1, F1 + '  if (balHide(vV)) discard;\n');
+    return m;
+  }
+  function make(set, o) {
+    o = o || {};
+    const n = Math.max(0, o.n | 0), B = budget(o), kinds = o.kinds || [], s = o.scale || 1, fadeS = o.fade === undefined ? 0.3 : o.fade;
+    const PX = o.px || [110, 14], slice = Math.max(1, (o.slice | 0) || 2048), r = o.renderer || (typeof GL !== 'undefined' && GL && GL.renderer) || null;
+    const kind = o.kind || new Uint8Array(n), pos = o.pos || new Float32Array(3 * n), quat = o.quat || null;
+    const group = new THREE.Group(), T = THREE;
+    group.name = o.name || 'crowd';
+    // each kind: its balls (angstroms about its middle), its reach (group units), its surfaces' base matrix
+    // (molInstanced's)
+    const K2 = kinds.map((k, ki) => {
+      const m = typeof MOLS !== 'undefined' && MOLS.m[k.name], H = m && m.head, ok = !!(H && H.looks && H.looks.surface && !m.err);
+      const balls = k.balls || (m && m.res ? molCoarse(m) : []), c = k.c || [0.7, 0.75, 0.8];
+      const reach = Math.max(H ? H.radius : 0, ...balls.map(b => Math.hypot(b[0], b[1], b[2]) + b[3])) * s;
+      const base = ok ? new T.Matrix4().makeScale(H.q.scale, H.q.scale, H.q.scale).setPosition(H.q.off[0] - H.centre[0], H.q.off[1] - H.centre[1], H.q.off[2] - H.centre[2]) : null;
+      return { ki, name: k.name, m, ok, balls, c, reach, base, count: 0 };
+    });
+    for (let i = 0; i < n; i++) if (K2[kind[i]]) K2[kind[i]].count++;
+    // ---- far: every molecule's balls, in order (first[i] its first ball), shown or hidden by their alpha
+    const first = new Uint32Array(n + 1);
+    for (let i = 0; i < n; i++) first[i + 1] = first[i] + (K2[kind[i]] ? K2[kind[i]].balls.length : 0);
+    const NB = first[n], balls = BALLD.make({ n: Math.max(1, NB), count: 0, set, renderer: r, name: group.name + ':far', budget: o.budget });
+    group.add(balls.group);
+    const Q = new T.Quaternion(), P = new T.Vector3(), Vb = new T.Vector3(), S3 = new T.Vector3(), M = new T.Matrix4();
+    const quatOf = i => (quat ? Q.set(quat[4 * i], quat[4 * i + 1], quat[4 * i + 2], quat[4 * i + 3]) : Q.set(0, 0, 0, 1));
+    function placeBalls(i) {
+      const k = K2[kind[i]]; if (!k) return;
+      quatOf(i);
+      for (let j = 0, b = first[i]; j < k.balls.length; j++, b++) {
+        const q = k.balls[j];
+        Vb.set(q[0] * s, q[1] * s, q[2] * s).applyQuaternion(Q);
+        balls.set(b, pos[3 * i] + Vb.x, pos[3 * i + 1] + Vb.y, pos[3 * i + 2] + Vb.z, q[3] * s);
+        balls.color(b, Math.min(1, k.c[0]), Math.min(1, k.c[1]), Math.min(1, k.c[2]));
+      }
+    }
+    const alpha = (i, a) => { for (let b = first[i]; b < first[i + 1]; b++) balls.show(b, a); };
+    // ---- middle and near: per kind an instanced copy of its level 2 and level 0 surface, as many slots as the level's
+    // budget (or the kind's count, if fewer); a molecule takes a slot while it is shown at that level, the last slot's
+    // molecule moving into a slot let go (so the slots in use are always the first ones: the mesh's count)
+    // (used: a level's slots taken, fading out too; tris: the triangles of every slot taken, both levels)
+    const LOD = [null, 2, 0], CAP = [0, B.molMid, B.molNear], used = [0, 0, 0];
+    let tris = 0;
+    const slotOf = [null, new Int32Array(n).fill(-1), new Int32Array(n).fill(-1)];
+    const meshes = [null, [], []];
+    for (const L of [1, 2]) for (const k of K2) {
+      if (!k.ok || !k.count) { meshes[L].push(null); continue; }
+      const cap = Math.max(1, Math.min(CAP[L], k.count)), src = molGeo(k.m, 'surface', LOD[L]), g = new T.BufferGeometry();
+      for (const a in src.attributes) g.setAttribute(a, src.attributes[a]);
+      g.setIndex(src.index); g.boundingSphere = src.boundingSphere;
+      const aV = new T.InstancedBufferAttribute(new Float32Array(cap), 1);
+      g.setAttribute('aV', aV);
+      const mesh = new T.InstancedMesh(g, fadeMat(set), cap);
+      for (const u of [mesh.instanceMatrix, aV]) u.onUpload(() => { u.updateRange.count = -1; });   // (as BALLD's)
+      mesh.count = 0; mesh.frustumCulled = false; mesh.name = group.name + ':' + k.name + (L === 1 ? ':mid' : ':near');
+      // (the kind's tint on every slot; made here, not by setColorAt, which sizes it by the count, 0 now)
+      const mx = Math.max(k.c[0], k.c[1], k.c[2]) || 1, tint = new Float32Array(3 * cap);
+      for (let j = 0; j < cap; j++) { tint[3 * j] = k.c[0] / mx; tint[3 * j + 1] = k.c[1] / mx; tint[3 * j + 2] = k.c[2] / mx; }
+      mesh.instanceColor = new T.InstancedBufferAttribute(tint, 3);
+      group.add(mesh);
+      meshes[L].push({ mesh, aV, cap, own: new Int32Array(cap), used: 0, tris: k.m.head.looks.surface[LOD[L]].t, dM: null, dV: null });
+    }
+    const mark = (S, key, a, b) => { const k = S[key]; if (!k) S[key] = [a, b]; else { if (a < k[0]) k[0] = a; if (b > k[1]) k[1] = b; } };
+    function put(L, i, v) {   // (molecule i shown at level L with fade byte v: a slot taken if it has none)
+      const S = meshes[L][kind[i]];
+      let j = slotOf[L][i];
+      if (j < 0) {
+        if (!S || S.used >= S.cap) return false;
+        if (used[L] >= CAP[L]) return false;
+        j = S.used++; used[L]++; tris += S.tris; S.own[j] = i; slotOf[L][i] = j;
+        quatOf(i); P.set(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]);
+        M.compose(P, Q, S3.setScalar(s)).multiply(K2[kind[i]].base).toArray(S.mesh.instanceMatrix.array, 16 * j);
+        mark(S, 'dM', j, j + 1); S.mesh.count = S.used;
+      }
+      S.aV.array[j] = v; mark(S, 'dV', j, j + 1);
+      return true;
+    }
+    function drop(L, i) {   // (molecule i no longer at level L: the last slot moved into its own)
+      const S = meshes[L][kind[i]], j = slotOf[L][i];
+      if (j < 0 || !S) return;
+      const last = --S.used, w = S.own[last];
+      used[L]--; tris -= S.tris;
+      if (j !== last) {
+        S.mesh.instanceMatrix.array.copyWithin(16 * j, 16 * last, 16 * last + 16);
+        S.aV.array[j] = S.aV.array[last]; S.own[j] = w; slotOf[L][w] = j;
+        mark(S, 'dM', j, j + 1); mark(S, 'dV', j, j + 1);
+      }
+      slotOf[L][i] = -1; S.mesh.count = S.used;
+    }
+    // (the slots changed this frame told to their buffers, joined to a range not yet handed over: see BALLD's mark)
+    const tell = (buf, w, a, b) => {
+      const u = buf.updateRange;
+      if (u.count < 0) { u.offset = w * a; u.count = w * (b - a); }
+      else { const e = Math.max(u.offset + u.count, w * b); u.offset = Math.min(u.offset, w * a); u.count = e - u.offset; }
+      buf.needsUpdate = true;
+    };
+    const flush = () => {
+      for (const L of [1, 2]) for (const S of meshes[L]) {
+        if (!S) continue;
+        if (S.dM) { tell(S.mesh.instanceMatrix, 16, S.dM[0], S.dM[1]); S.dM = null; }
+        if (S.dV) { tell(S.aV, 1, S.dV[0], S.dV[1]); S.dV = null; }
+      }
+    };
+    // ---- the levels: lvl the level a molecule is (or is going to), from the level it leaves while it fades (prev),
+    // since t0
+    const lvl = new Uint8Array(n), prev = new Uint8Array(n), t0 = new Float64Array(n), fading = new Int32Array(n), at = new Int32Array(n).fill(-1);
+    const inLvl = [0, 0, 0];
+    let nf = 0, cnt = n, kN = 1, kM = 1, cursor = 0, swept = 0, need = true, dead = false;
+    // (the bytes of a fade: the old look shows b of 128 of the pattern, the new the rest)
+    const show = (L, i, v) => { if (L === 0) { alpha(i, v); balls.tinted(first[i], first[i + 1] - first[i]); return true; } return put(L, i, v); };
+    const hide = (L, i) => { if (L === 0) { alpha(i, 0); balls.tinted(first[i], first[i + 1] - first[i]); } else drop(L, i); };
+    function endFade(i) { hide(prev[i], i); show(lvl[i], i, 255); const q = at[i], last = fading[--nf]; fading[q] = last; at[last] = q; at[i] = -1; prev[i] = lvl[i]; }
+    function go(i, L, now) {
+      if (at[i] >= 0) endFade(i);
+      const from = lvl[i];
+      if (L === from) return true;
+      if (L > 0 && !show(L, i, fadeS > 0 ? 128 : 255)) return false;   // (no slot: it stays)
+      inLvl[from]--; inLvl[L]++;
+      lvl[i] = L; prev[i] = from; t0[i] = now;
+      if (fadeS > 0) { show(from, i, 127); if (L === 0) show(0, i, 128); at[i] = nf; fading[nf++] = i; }
+      else { hide(from, i); if (L === 0) show(0, i, 255); prev[i] = L; }
+      return true;
+    }
+    // (a molecule's reach on screen in pixels: f its reach over its distance from the eye, the eye's scale pk)
+    const E = new T.Vector3(), Mi = new T.Matrix4(), V2 = new T.Vector2();
+    let pk = 400;
+    const px = i => {
+      const k = K2[kind[i]], R = k ? k.reach : 0, x = pos[3 * i] - E.x, y = pos[3 * i + 1] - E.y, z = pos[3 * i + 2] - E.z;
+      return R / Math.max(Math.sqrt(x * x + y * y + z * z) - R * 0.5, R * 0.2, 1e-9) * pk;
+    };
+    const trisAt = (L, i) => { const S = L ? meshes[L][kind[i]] : null; return S ? S.tris : 0; };
+    const want = (i, p) => {
+      const L = lvl[i], tN = PX[0] * kN, tM = PX[1] * kM;
+      const up2 = p > tN * (L === 2 ? 0.9 : 1.1), up1 = p > tM * (L >= 1 ? 0.9 : 1.1);
+      return up2 ? 2 : up1 ? 1 : 0;
+    };
+    function eye(camera) {
+      group.updateWorldMatrix(true, false);
+      const e = camera.matrixWorld.elements;
+      E.set(e[12], e[13], e[14]).applyMatrix4(Mi.copy(group.matrixWorld).invert());
+      const rr = r, hh = rr ? (rr.xr && rr.xr.isPresenting && typeof XR !== 'undefined' && XR && XR.viewH ? XR.viewH / 2 : rr.getDrawingBufferSize(V2).y / 2) : 400;
+      pk = hh * camera.projectionMatrix.elements[5];
+    }
+    // ---- all at once: every molecule's level from scratch (the slots handed out in molecule order, so a seek gives
+    // the same buffers as a crowd made there); where a level would hold more than its budget, its nearest (largest on
+    // screen) are kept and its threshold starts at the first one left out
+    function settle(camera) {
+      need = false;
+      if (camera) eye(camera);
+      for (const L of [1, 2]) for (const S of meshes[L]) if (S) { S.used = 0; S.mesh.count = 0; }
+      used.fill(0); tris = 0;
+      for (let i = 0; i < n; i++) { slotOf[1][i] = -1; slotOf[2][i] = -1; at[i] = -1; }
+      nf = 0; kN = 1; kM = 1; inLvl.fill(0);
+      const p = new Float32Array(cnt), L = new Uint8Array(cnt);
+      for (let i = 0; i < cnt; i++) { p[i] = camera ? px(i) : 0; L[i] = p[i] > PX[0] ? 2 : p[i] > PX[1] ? 1 : 0; }
+      const roomOf = lv => { let room = 0; for (const k of K2) { const S = meshes[lv][k.ki]; if (S) room += S.cap; } return Math.min(CAP[lv], room); };
+      let tsum = 0;   // (the triangles kept so far: near first, then the middle)
+      for (const lv of [2, 1]) {
+        const want2 = []; for (let i = 0; i < cnt; i++) if (L[i] === lv) want2.push(i);
+        const keep = roomOf(lv);
+        // (the kinds' own room too: a kind's slots, then the level's budget, the largest first)
+        want2.sort((a, b) => p[b] - p[a] || a - b);
+        const per = K2.map(k => (meshes[lv][k.ki] ? meshes[lv][k.ki].cap : 0));
+        let kept = 0, cut = -1;
+        for (const i of want2) {
+          const S = meshes[lv][kind[i]], tr = S ? S.tris : 0;
+          if (kept < keep && per[kind[i]] > 0 && tsum + tr <= B.molTris) { per[kind[i]]--; kept++; tsum += tr; } else { L[i] = lv - 1; if (cut < 0) cut = p[i]; }
+        }
+        if (cut >= 0) { const kk = cut / PX[lv === 2 ? 0 : 1] * 1.001; if (lv === 2) kN = Math.max(1, kk); else kM = Math.max(1, kk); }
+      }
+      for (let i = 0; i < n; i++) {
+        const lv = i < cnt ? L[i] : 0;
+        lvl[i] = lv; prev[i] = lv; inLvl[lv] += i < cnt ? 1 : 0;
+        alpha(i, i < cnt && lv === 0 ? 255 : 0);
+        if (i < cnt && lv > 0 && !put(lv, i, 255)) { lvl[i] = 0; prev[i] = 0; inLvl[lv]--; inLvl[0]++; alpha(i, 255); }
+      }
+      balls.tinted(); balls.count(first[cnt]);
+      cursor = 0; swept = 0;
+    }
+    // (every molecule's balls placed: a slice of ms milliseconds a call (a set's prep, or its build budget), or all at
+    // once)
+    let placed = false, pi = 0;
+    function prep(ms) {
+      const t0 = performance.now();
+      while (pi < n) { placeBalls(pi++); if ((pi & 63) === 0 && performance.now() - t0 > ms) break; }
+      if (pi >= n && !placed) { balls.moved(); balls.tinted(); placed = true; }
+      return placed;
+    }
+    const place = () => prep(Infinity);
+    function update(now, camera) {
+      if (dead) return;
+      if (!placed) place();
+      if (need || !camera) { settle(camera); flush(); return; }
+      eye(camera);
+      // the fades under way
+      for (let q = nf - 1; q >= 0; q--) {
+        const i = fading[q], f = Math.min(1, (now - t0[i]) / fadeS);
+        if (f >= 1 || now < t0[i]) { endFade(i); continue; }
+        const b = Math.max(1, Math.min(127, Math.round(128 * (1 - f))));
+        show(prev[i], i, b); show(lvl[i], i, 255 - b);
+      }
+      // a slice of the molecules looked at
+      const m = Math.min(slice, cnt);
+      for (let q = 0; q < m; q++) {
+        const i = cursor; cursor = cursor + 1 >= cnt ? 0 : cursor + 1;
+        let w = want(i, px(i));
+        if (w === lvl[i]) continue;
+        if (w > lvl[i]) {
+          while (w > lvl[i] && (used[w] >= CAP[w] || tris + trisAt(w, i) - trisAt(lvl[i], i) > B.molTris)) w--;
+          if (w <= lvl[i]) continue;
+        }
+        if (!go(i, w, now) && w > 0 && w < lvl[i]) go(i, 0, now);   // (no room a level down: to the far balls)
+      }
+      swept += m;
+      // once a sweep: a full level's threshold rises, one with room falls back toward its own
+      if (swept >= cnt) {
+        swept = 0;
+        if (used[2] >= CAP[2]) kN *= 1.15; else if (used[2] < 0.8 * CAP[2] && kN > 1) kN = Math.max(1, kN / 1.1);
+        const fullM = used[1] >= CAP[1] || tris >= 0.98 * B.molTris;
+        if (fullM) kM *= 1.15; else if (used[1] < 0.8 * CAP[1] && tris < 0.8 * B.molTris && kM > 1) kM = Math.max(1, kM / 1.1);
+      }
+      flush();
+    }
+    function count(k) { cnt = Math.max(0, Math.min(n, k | 0)); need = true; balls.count(first[cnt]); return cnt; }
+    function moved() { placed = false; pi = 0; need = true; }
+    const level = i => lvl[i];
+    function stats() {
+      let draws = balls.stats().draws, tris = 0, mid = 0, near = 0;
+      for (const L of [1, 2]) for (const S of meshes[L]) if (S && S.mesh.count) { draws++; tris += S.mesh.count * S.tris; if (L === 1) mid += S.mesh.count; else near += S.mesh.count; }
+      return { molecules: cnt, far: inLvl[0], mid: inLvl[1], near: inLvl[2], fading: nf, balls: first[cnt], draws, tris, kN, kM, slotsMid: mid, slotsNear: near };
+    }
+    function over() {
+      const out = [];
+      if (cnt > B.molFar) out.push(`molFar ${cnt} > ${B.molFar}`);
+      if (inLvl[1] > B.molMid) out.push(`molMid ${inLvl[1]} > ${B.molMid}`);
+      if (inLvl[2] > B.molNear) out.push(`molNear ${inLvl[2]} > ${B.molNear}`);
+      const tr = stats().tris;
+      if (tr > B.molTris) out.push(`molTris ${tr} > ${B.molTris}`);
+      return out;
+    }
+    function dispose() {
+      dead = true;
+      balls.dispose();
+      for (const L of [1, 2]) for (const S of meshes[L]) if (S) { S.mesh.geometry.dispose(); S.mesh.material.dispose(); if (set && set.mats) { const j = set.mats.indexOf(S.mesh.material); if (j >= 0) set.mats.splice(j, 1); } }
+      if (group.parent) group.parent.remove(group);
+    }
+    return { group, balls, budget: B, prep, update, settle: c => { if (!placed) place(); settle(c); flush(); }, count, moved, level, stats, over, dispose, meshes: () => meshes[1].concat(meshes[2]).filter(Boolean).map(S => S.mesh) };
+  }
+  return { make, DEF };
+})();
+//#part MATHS
+// ============================================================ KIT MATHS ==
+// The small maths the sets kept copying into themselves (counted 7 December 2026 over packages/*/src and the studio's
+// engine: the kit's seeded random numbers written out again in 16 files, the golden-angle sphere and disc in 18 places
+// of 16 files, a sine hash in 5, a colour mix in 7 looks, rampAt in 6 stories' e3_story.js (5 the same line), a seeded
+// shuffle in 4), here once, opt-in (//#use MATHS), outside kit.js, which every built story pastes whole. Plain
+// JavaScript: no three.js, no page; every function gives the numbers the copies give (tools/engine/test-draw.mjs checks
+// them against them), and takes an out array where it makes one, so nothing new is made in a frame. No story moves onto
+// it in this step: a story takes it when it is next rebuilt for its own reasons.
+// MATHS: { GA (the golden angle), rng(seed) (the kit's K.rng, mulberry32), hash(a, b, c) (whole numbers -> [0, 1), no
+//   state; of one number the pet story's own), hashSin(a, b, kx, ky) (the sets' fract(sin(a kx + b ky) 43758.5453), kx
+//   12.9898 and ky 78.233 by default), shuffle(a, r), sphere(i, n, out) (point i of n evenly over the unit sphere, y
+//   from 1 to -1, the golden spiral), spherePts(n, rad, out) (all of them, Float32Array(3n)), disc(i, n, out) (point i
+//   of n over the unit disc, the sunflower: r = sqrt((i + 0.5) / n)), ball(i, n, out) (through the unit ball: the
+//   sphere's direction at r = cbrt((i + 0.5) / n)), quat(r, out) (a turn at random, every one alike likely: Shoemake's
+//   [x, y, z, w]), smooth, smoother (5th order), ease.in, ease.out, ease.inOut (cubic), rampAt(t0, t1, f) (when a
+//   smoothed ramp from t0 to t1 reaches f), mix3(a, b, t, out), ramp(stops, t, out) (K.ramp without a new array),
+//   hsl(h, s, l, out) (three.js's setHSL without three.js) }
+const MATHS = (() => {
+  const GA = Math.PI * (3 - Math.sqrt(5));
+  const rng = seed => () => {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const hash = (a, b = 0, c = 0) => {
+    let h = Math.imul((a | 0) ^ 0x2c1b3c6d, 0x297a2d39);
+    if (b || c) h ^= Math.imul((b | 0) + 0x632be5ab, 0x85ebca77) ^ Math.imul((c | 0) + 0x165667b1, 0xc2b2ae35);
+    h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  };
+  const hashSin = (a, b = 0, kx = 12.9898, ky = 78.233) => { const x = Math.sin(a * kx + b * ky) * 43758.5453; return x - Math.floor(x); };
+  const shuffle = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  const sphere = (i, n, out) => {
+    const y = 1 - 2 * (i + 0.5) / n, s = Math.sqrt(Math.max(0, 1 - y * y)), a = i * GA;
+    out = out || [0, 0, 0]; out[0] = s * Math.cos(a); out[1] = y; out[2] = s * Math.sin(a);
+    return out;
+  };
+  const spherePts = (n, rad = 1, out) => { out = out || new Float32Array(3 * n); const v = [0, 0, 0]; for (let i = 0; i < n; i++) { sphere(i, n, v); out[3 * i] = v[0] * rad; out[3 * i + 1] = v[1] * rad; out[3 * i + 2] = v[2] * rad; } return out; };
+  const disc = (i, n, out) => { const rr = Math.sqrt((i + 0.5) / n), a = i * GA; out = out || [0, 0]; out[0] = rr * Math.cos(a); out[1] = rr * Math.sin(a); return out; };
+  const ball = (i, n, out) => { out = sphere(i, n, out); const rr = Math.cbrt((i + 0.5) / n); out[0] *= rr; out[1] *= rr; out[2] *= rr; return out; };
+  const quat = (r, out) => {
+    const a = r(), b = r() * 2 * Math.PI, c = r() * 2 * Math.PI, s1 = Math.sqrt(1 - a), s2 = Math.sqrt(a);
+    out = out || [0, 0, 0, 1]; out[0] = s1 * Math.sin(b); out[1] = s1 * Math.cos(b); out[2] = s2 * Math.sin(c); out[3] = s2 * Math.cos(c);
+    return out;
+  };
+  const smooth = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  const smoother = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (6 * x - 15) + 10));
+  const ease = {
+    in: x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x),
+    out: x => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - (1 - x) * (1 - x) * (1 - x)),
+    inOut: x => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2),
+  };
+  const rampAt = (t0, t1, f) => { let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (smooth(m) < f) lo = m; else hi = m; } return t0 + (t1 - t0) * lo; };
+  const mix3 = (a, b, t, out) => { const o = out || [0, 0, 0]; o[0] = a[0] + (b[0] - a[0]) * t; o[1] = a[1] + (b[1] - a[1]) * t; o[2] = a[2] + (b[2] - a[2]) * t; return o; };
+  const ramp = (stops, t, out) => {
+    if (t <= stops[0][0]) return mix3(stops[0][1], stops[0][1], 0, out);
+    for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) return mix3(stops[i - 1][1], stops[i][1], (t - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0]), out);
+    const l = stops[stops.length - 1][1];
+    return mix3(l, l, 0, out);
+  };
+  // (three.js r128's Color.setHSL: hue wrapped, saturation and lightness clamped to 0..1)
+  const hsl = (h, s, l, out) => {
+    const o = out || [0, 0, 0], H = ((h % 1) + 1) % 1, S = Math.min(1, Math.max(0, s)), Lc = Math.min(1, Math.max(0, l));
+    if (S === 0) { o[0] = o[1] = o[2] = Lc; return o; }
+    const hue = (p, q, t) => { if (t < 0) t += 1; if (t > 1) t -= 1; if (t < 1 / 6) return p + (q - p) * 6 * t; if (t < 1 / 2) return q; if (t < 2 / 3) return p + (q - p) * 6 * (2 / 3 - t); return p; };
+    const p = Lc <= 0.5 ? Lc * (1 + S) : Lc + S - Lc * S, q = 2 * Lc - p;
+    o[0] = hue(q, p, H + 1 / 3); o[1] = hue(q, p, H); o[2] = hue(q, p, H - 1 / 3);
+    return o;
+  };
+  return { GA, rng, hash, hashSin, shuffle, sphere, spherePts, disc, ball, quat, smooth, smoother, ease, rampAt, mix3, ramp, hsl };
+})();
 //#part DRAW
 // ================================================================ BUDGET ==
 // What a story or the studio may draw (docs/details-to-agree-2026-12-06.md, "DRAW"; tools/nets/SPEC.md, "The limits"):

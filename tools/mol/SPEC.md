@@ -23,6 +23,7 @@ A list of models (or `{ "models": [...] }`). Each:
 | `step` | | the surface's finest grid step in Å (0.8; made coarser for a big model, at most 5 million grid points) |
 | `orient` | | `true` (default): centred and turned to its own axes (longest along x, then y); `false`: the entry's own coordinates (models cut from one entry then line up: draw them with `centred: false`) |
 | `title`, `credit` | | shown by the story; credit cites the entry and its paper: `"PDB 1GRI (Maignan et al., Science 1995)"` |
+| `coarse` | | the coarse ball list (a molecule crowd's far look, `MOLC`): `true` (default) fits residues / 25 balls, kept within 6 and 25; a number fits that many; `false` writes none (the file then as before step 10, byte for byte) |
 
 Kept atoms: model 1, alternate location `.` or `A`, no hydrogens, polymer residues only (those with a `label_seq_id`:
 modified residues in the chain such as PTR, SEP, TPO and MSE are kept) plus `ligands`. A residue is protein when it has
@@ -52,7 +53,13 @@ into the data, at the offset the header gives (`o`: from 12 + n).
 Header: `v`, `name`, `title`, `credit`, `chains` (ids, the residue table's chain index points here), `domains` (names,
 for `dom`), `radius`, `size`, `centre` (the box's middle, Å, model frame), `frame` (`rot`: 3x3 row-major, `origin`:
 model = rot (pdb - origin); identity and 0 when not oriented), `q` (`off`: [x, y, z], `scale`: positions are
-`off + int16 * scale`, Å; one for every look and level), `res` and `looks`.
+`off + int16 * scale`, Å; one for every look and level), `res` and `looks`; optional `coarse` (step 10, 7 December 2026:
+written by default since then, absent from every file built before): `[[x, y, z, r], ...]`, Å to a hundredth, about
+`centre` in the model frame: the residues' anchors (float32, as in `res.pos`) grouped by k-means (the starting middles
+every (n / k)th anchor, 30 rounds, each anchor to its nearest middle, ties to the lower, an empty group's middle kept),
+each ball at its group's mean, its radius the group's root-mean-square distance plus 2.4 Å (as ppicell's
+`gen_structs.py` fitted `PPI_STRUCTS`). A reader ignores header keys it does not know (`tools/engine/test-draw.mjs`
+proves `molParse` does), so an older app reads a newer file.
 
 `res` (n residues, in chain order, then file order): `chain` uint8, `num` int32 (author number), `one` uint8 (the
 one-letter code, ASCII; X unknown), `kind` uint8 (0 protein, 1 nucleic, 2 ligand), `ss` uint8 (0 coil, 1 helix,
@@ -97,6 +104,11 @@ Parts: `MOLS molLoad molParse molMaterial molMesh molInstanced` (name all six on
   (`lod`, 2 by default; `look`, `'surface'`) in one InstancedMesh; `setAt` places copy i (`THREE.Vector3`,
   `THREE.Quaternion`, its size k times the model's); `mesh.setColorAt(i, colour)` tints a copy (multiplied). Not
   culled (three.js r128 would cull it by the one model's bounds).
+- `molCoarse(m, k)` (part `molCoarse`, which also brings `molFit`): the model's coarse balls, `[[x, y, z, r], ...]` in Å
+  about `head.centre` (where `molInstanced` puts a copy's place): the file's `coarse` list, or for a file without one
+  the same fit as `build.py`'s, done once and kept (`m.coarse`; for ppicell's ubiquitin and calmodulin the numbers
+  `build.py` writes, to the hundredth); `k` fits that many instead. `[]` for a model that did not load. A crowd of
+  thousands draws them through `BALLD` and `MOLC` (`tools/engine/e2_scene.js`).
 - `molMaterial(set, opts)`: the material all of them use (`opts.balls` for the instanced balls). Uniforms `uA` (the
   set's fade: see-through and no depth written only while under 1, as the kit's `fade` and `solid`), `uL` (the key
   light, `LV`), `uHi`, `uHiC`, `uHiK` (the highlight), `uTime`. Pushed onto `set.mats`.
