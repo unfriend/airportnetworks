@@ -2,7 +2,7 @@
 
 What the Quest 3 on the bench measured on 7 December 2026, after the pages `docs/headset-runs-2026-12-06.md` and
 `docs/headset-runs-2026-12-03.md`: the first run of the draw lab (`drawlab`, step 4 of `docs/plan-2026-12-06.md`) on
-networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8), the stories moved onto the shared search, played whole (part 9), ppicell played whole after its fix (part 10), hello on the timeline as data (part 11), airports on the framework (part 12), and the budgets measured again on networks-v312 (part 13). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
+networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8), the stories moved onto the shared search, played whole (part 9), ppicell played whole after its fix (part 10), hello on the timeline as data (part 11), airports on the framework (part 12), the budgets measured again on networks-v312 (part 13), and the meme set in the studio before step 17 (part 14). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`: the `## Measured`
 table and the VrApi table of each); none is estimated.
 
@@ -741,7 +741,31 @@ lines, kept in the session's scratchpad, not in the repository). It exits 1 on i
 - **New stories, no comparison:** dive 11 to 21 calls an eye in its chapters, run uploads 173,491 KB, 1 program; zoom 11 to
   22 calls, 175,731 KB, 2 programs.
 
-**What the maxima are now.** Most calls an eye: 32, the tour's chapter index 8 (34 on v250), then endo 25, micro 23, pass 23,
-nmd 22. Most triangles: 344.4k, endo chapter index 3 (the same). Most points: 99,836, crowds' explore (the same). Most
+**What the maxima are now.** Most calls an eye: 32, the tour's chapter index 8 (34 on v250), then endo 25, pass 25 (its explore),
+micro 23, nmd 22. Most triangles: 344.4k, endo chapter index 3 (the same). Most points: 99,836, crowds' explore (the same). Most
 lines: 115.5k, the pass story's chapter index 4 (the same). A whole run's uploads: 26,870 KB (crowds) to 365,962 KB (topo).
 `tools/packages/DRAWING.md` and `docs/agents/stories.md` carry these. `budget --stale` says every story is as measured.
+
+## 14. The meme set in the studio, before step 17 (networks-v312)
+
+The meme set's part 3 pack (`tools/nets/memes/README.md`; 34,967 nodes, 22,434 of the main set and 12,533 of the extra
+layer, 397,360 links, the look *pictures*) uploaded to the test relay as the scene `memes`, one Data network item
+(`memes1`, 1.6 m wide). `node tools/bench/bench.mjs run memes`, job `20261207-125528-muzo` (AR, 120 Hz, the studio in
+explore, two pretend hands, battery 82 %). The set was ready in 5,668 ms (the pack and its picture pages, probed). The
+numbers below are the starting point of step 17 (its builder read this job's report).
+
+| step | view | frames | mean ms | p95 | p99 | worst | missed | calls | js ms | GPU % |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 6 the set, still | fixed | 1,203 | 8.33 | 9.33 | 10.00 | 11.05 | 0 | 20 | 1.55 | 84 |
+| 9 the ray swept across it | fixed | 1,200 | 8.33 | 9.62 | 10.44 | 11.04 | 0 | 22.5 | 1.78 | 84 |
+| 11 one node selected | fixed | 1,202 | 8.33 | 9.48 | 10.09 | 10.79 | 0 | 27 | 1.74 | 85 |
+| 15 the set, still | near | 1,192 | 8.44 | 9.57 | 10.86 | 66.12 | 14 | 18 | 1.59 | 96 |
+| 17 the ray swept across it | near | 1,153 | 8.68 | 10.31 | 14.13 | 52.72 | 29 | 21.9 | 1.79 | 96 |
+| 19 one node selected | near | 1,174 | 8.55 | 9.85 | 14.52 | 15.31 | 26 | 25 | 1.75 | 97 |
+
+The views: *fixed* is the scene as placed, 3.4 m away; *near* put the head 0.99 m from the middle of the set's ball (1.15 m
+across). An eye drew 34,967 points and 20,000 line segments in every step; the run uploaded 22,016 KB. CPU stayed at 38 to
+40 % and level 2 to 3, GPU level 2. Read: from 3.4 m the set holds the frame (0 missed, GPU 84 %); close to it the GPU
+runs at 96 to 97 % and frames are missed (14 to 29 in 10 s), with single long frames of 53 and 66 ms. Those are likely
+pages of pictures arriving (not traced). The four pictures (the left eye) were shown to the owner. They are not kept here,
+because the set's pictures are the owner's data.
