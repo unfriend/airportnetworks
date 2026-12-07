@@ -134,7 +134,7 @@ const PANE_PARTS = ['XKEYS', 'xFirst', 'xOk', 'xApply', 'collabState', 'collabAp
 // many stories held the same: audioInit with the recording's guard (audioInit~2) and the one-line settings with their
 // common value; 321 if their release is 321
 export const CLEAN_PARTS = ['audioInit~2', 'STRIP_FIT', 'DEF_MORE', 'MORPH', 'sigMainS', 'XR_HERE', 'XR_TITLE', 'XR_STEP_LINES', 'FLOW_BOLD',
-  'FIT', 'CAM_ALIAS', 'narrationFile', 'hasNarration'];
+  'FIT', 'CAM_ALIAS', 'narrationFile', 'hasNarration', 'frameLife'];
 // a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
 // the release whose engine.js first had it (slice P1-5: the chapter list, the start and end of initEnd, the returned
 // object); a story that names one needs at least that release, or an older shell's assemble throws (no part) and the story

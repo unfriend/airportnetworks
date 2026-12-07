@@ -8714,8 +8714,7 @@ const APP = {
 };
 
 //#use lastNow EXV
-const frameLife = () => false, frameLow = () => {}, frameFloor = () => {};   // (frame: nothing life size, low or on a floor)
-//#use pageIdle frame applyTheme LOAD loadStep warm
+//#use frameLife pageIdle frame applyTheme LOAD loadStep warm
 // The load (as the engine's init, src/SPEC.md section 7): the scene; every set made and the frames composed (diveMake);
 // each level's geometry a step of its own (each under 100 ms; a level that builds in parts runs its step again), its
 // shaders compiled (warm); then the story, explore mode and the panels. Seeking never builds.

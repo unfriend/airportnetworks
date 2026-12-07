@@ -311,6 +311,9 @@ function warm(root) {
   LOAD.warm = null;
   return false;
 }
+//#part frameLife
+// (frame: nothing life size, low or on a floor)
+const frameLife = () => false, frameLow = () => {}, frameFloor = () => {};
 //#part pageIdle
 // (v224) a page at rest draws nothing, as a headset away from its station does (xrIdle): a paused story, its frame
 // once drawn (a set's look depends only on its params and the time), is not worked out or drawn again until something
