@@ -48,47 +48,47 @@
   - 1206: Streams, trails and loops on the beat (2.7 KB)
 - 1230: Networks (17.1 KB)
   - 1232: Networks (Small World): the contract (17.1 KB)
-- 1389: Data networks (16.0 KB)
+- 1389: Data networks (17.0 KB)
   - 1391: Data networks (slice N2): the item (12.3 KB)
-  - 1506: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (3.6 KB)
-- 1542: Shapes, locks, goggles and behaviours (17.3 KB)
-  - 1544: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
-  - 1601: VR goggles (2.3 KB)
-  - 1622: Behaviours (5.0 KB)
-  - 1665: Things on walls (3.7 KB)
-- 1698: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 1700: Motions (3.7 KB)
-  - 1735: Recorded paths (13.7 KB)
-  - 1853: The ghost, Pause and placing what moves (5.4 KB)
-  - 1902: A model's timeline (4.0 KB)
-  - 1940: As it moves: clip by distance (3.8 KB)
-- 1972: Editing, performance and saving (76.8 KB)
-  - 1974: Nothing see-through while editing (3.1 KB)
-  - 2004: Performance (4.6 KB)
-  - 2046: Editing without the cost (2.7 KB)
-  - 2072: Frame time while editing (v242) (48.8 KB)
-  - 2532: Editing (11.2 KB)
-  - 2632: The panes (5.3 KB)
-  - 2681: Saving (1.1 KB)
-- 2694: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2696: Example scenes (4.2 KB)
-  - 2734: Placement in a headset (3.0 KB)
-  - 2763: Shared rooms (0.7 KB)
-  - 2773: Trackers (0.5 KB)
-  - 2781: The Bliss XP room (example scene) (3.8 KB)
-  - 2814: The studio tour (example scene) (2.2 KB)
-  - 2837: Game screens (0.9 KB)
-  - 2848: The tracker guide (example scene) (2.9 KB)
-  - 2875: Untested on a headset (2.2 KB)
-- 2897: Live sound (v162) (0.9 KB)
-- 2908: Props on trackers and a character worn with them (6.5 KB)
-  - 2910: The trackers here (0.5 KB)
-  - 2917: Props (0.9 KB)
-  - 2928: A character worn with trackers (3.0 KB)
-  - 2957: Takes (0.6 KB)
-  - 2966: Mirror the visitor (1.5 KB)
-- 2983: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 3039: From CLAUDE.md (1.9 KB)
+  - 1506: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.6 KB)
+- 1552: Shapes, locks, goggles and behaviours (17.3 KB)
+  - 1554: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
+  - 1611: VR goggles (2.3 KB)
+  - 1632: Behaviours (5.0 KB)
+  - 1675: Things on walls (3.7 KB)
+- 1708: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 1710: Motions (3.7 KB)
+  - 1745: Recorded paths (13.7 KB)
+  - 1863: The ghost, Pause and placing what moves (5.4 KB)
+  - 1912: A model's timeline (4.0 KB)
+  - 1950: As it moves: clip by distance (3.8 KB)
+- 1982: Editing, performance and saving (76.8 KB)
+  - 1984: Nothing see-through while editing (3.1 KB)
+  - 2014: Performance (4.6 KB)
+  - 2056: Editing without the cost (2.7 KB)
+  - 2082: Frame time while editing (v242) (48.8 KB)
+  - 2542: Editing (11.2 KB)
+  - 2642: The panes (5.3 KB)
+  - 2691: Saving (1.1 KB)
+- 2704: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2706: Example scenes (4.2 KB)
+  - 2744: Placement in a headset (3.0 KB)
+  - 2773: Shared rooms (0.7 KB)
+  - 2783: Trackers (0.5 KB)
+  - 2791: The Bliss XP room (example scene) (3.8 KB)
+  - 2824: The studio tour (example scene) (2.2 KB)
+  - 2847: Game screens (0.9 KB)
+  - 2858: The tracker guide (example scene) (2.9 KB)
+  - 2885: Untested on a headset (2.2 KB)
+- 2907: Live sound (v162) (0.9 KB)
+- 2918: Props on trackers and a character worn with them (6.5 KB)
+  - 2920: The trackers here (0.5 KB)
+  - 2927: Props (0.9 KB)
+  - 2938: A character worn with trackers (3.0 KB)
+  - 2967: Takes (0.6 KB)
+  - 2976: Mirror the visitor (1.5 KB)
+- 2993: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 3049: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1515,22 +1515,32 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   FORMAT networks-67 (`docs/agents/shared-rooms.md`).
 - **The pane** (page and headset alike, `dnetBlocks`): *Layout* by the hints' names (the meme set's first reads *looks
   alike*), with a note while the hubs being off draw the layout made without them; *Links of each kind* (a switch a kind
-  with its colour, *As the data says* back to the hints; a note when the layout has kinds of its own); *Hubs* (a switch a
+  with its colour, the kind of an empty cell, `-`, reading *no kind*; *As the data says* back to the hints; a note when
+  the layout has kinds of its own); *Hubs* (a switch a
   hub kind, *All on*, *All off*); *Layers*; *Labels on the map: Shown / Hidden*. *Shown* in the item's facts when nodes
   are hidden.
 - **Per device**, shown with editing off too and to a visitor (a row *Near you, on this device*): *Sharp pictures* (only
   where the pack has bundles and the look is pictures) and *Names*, each on unless switched off here (`localStorage`
-  `studioDnetPics`, `studioDnetNames`); never in the record, the room or Undo.
+  `studioDnetPics`, `studioDnetNames`); never in the record, the room or Undo. The pane says at most how many sharp
+  pictures and whether some could not be read, never a live count: the pane's signature is read each frame, and a
+  picture's coming would redraw it (in a headset the whole card); the counts are `STUDIO.dnet(id).stats.sharp`.
 - **What each does.** The kinds: the links drawn (`links` or `DRAW.links`) are shared among the kinds on, strongest first
-  in each; with none named, the chosen layout's own kinds (the looks map shows only the looks links; a selection's ribbons
+  in each; with none named, the chosen layout's own kinds (the looks map shows only the looks links, the tag map only the
+  tag links; a selection's ribbons
   also the kinds that start on), else all but those the hints start off. A hidden hub is neither drawn nor picked and its
   links go; once every hub kind a layout's hint names is hidden the layout made without them is drawn (the meme set's
   `net` glides to `net_memes`). A layer the hints start off (the meme set's `extra`) moves nothing when switched on. Each
   layout change glides 1.5 s. The selected node's links are ribbons facing the eye in their kind's colour. Sharp
   pictures: the nearest nodes' (where the eye looks) 512-pixel pictures (one byte-range request each, the card's way)
-  at `DRAW.sharpPx`, one upload a frame, at most `DRAW.sharp` held, dropped as you move away. Names: up to `DRAW.names`
-  of the nearest nodes where the eye looks, 1.2 cm high up to 0.35 m, about 2 degrees past it. The map's labels (a stage of their own, *labelling its map*): the time
-  layout's year ticks and lane names at their nodes' medians and the colours' legend, one `LABELD` batch with the names.
+  at `DRAW.sharpPx` with their own smaller levels (made off the page's thread), one picture a frame sent with its levels
+  (the atlas's levels never made again), at most `DRAW.sharp` held, dropped as you move away; one that could not be read
+  gives its place to the next and is asked again after 10 s. Names: up to `DRAW.names`
+  of the nearest nodes where the eye looks, 1.2 cm high up to 0.35 m, about 2 degrees past it. The map's labels (a stage of
+  their own, *labelling its map*, one part a frame: the years, the lanes, both once a pack, then the legend, once a make):
+  the time layout's year ticks and lane names at their nodes' medians and the colours' legend, one `LABELD` batch with the
+  names. Before it, the stage *hints* decodes each text column the hints name, one a frame, then reads the hints.
+- **Its frame each frame.** The pane's signature reads NETD's `brief()` (a few counts, nothing walked or made); the record
+  is shown again (`dnApply`) only when a field it reads changed, so moving or sizing the item works out none of it.
 - **Tests and hooks.** `STUDIO.dnet(id)` adds `kinds`, `show`, `hints`, `marks` and `dev`; `STUDIO.dnetBench(op, k, id)`
   is the bench probe's (`bench/probes/datanet.js` `set` and `near`; `bench/plans/memes.json`). The test scene's small
   tables have kinds, hubs (`group_c`), a layer column and hints (`tools/studio/test/make.mjs`); the smoke block `studio

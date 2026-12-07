@@ -64,7 +64,8 @@ without one), `look` (`'pictures'`, `'discs'` or `'glow'`), `pages` (an array or
 `linkA` (0.08), `budget`, `order` (the first page's `renderOrder`), `name`; step 17: `kindColors` (a `'#rrggbb'` a link
 kind, for the ribbons; else a palette of its own), `ribbon` (`[width, least pixels]`, `[0.004, 1.5]`: the width in the
 world's units, so metres in a headset), `sharp` (`{ get: i -> a Promise of node i's picture as a Blob, or null; n
-(DRAW.sharp), px (DRAW.sharpPx), min (48: the drawn pixels from which a near node asks for it) }`: only with the look
+(DRAW.sharp), px (DRAW.sharpPx), min (48: the drawn pixels from which a near node asks for it), retry (10,000: ms after
+which one that could not be read is asked again) }`: only with the look
 `'pictures'`), `names` (`i ->` node i's name: the names near the eye, with `LABELD`), `labels` (`{ h, near }` in the group's
 units: a label's height, 0.012, and the distance past which it grows, 0.35).
 
@@ -82,8 +83,12 @@ null all; `sel` the kinds a selection's ribbons show, null as `on`; `hide` a byt
 links, null none; the links drawn chosen again, the selection lit again, the sizes sent once -> the links drawn),
 `sharp(on)` and `names(on)` (per device), `axes(list)` (the caller's own labels: `[{ pic (words, `[bold, rest, style]` or a
 canvas), l (its layout, -1 any), p (`[x, y, z]` in that layout's units, or null: over its box at its front left) }]`, at most
-128, shown on their layout once it stands), `axesOn(on)`, `labelSize(h, near)`, `hidden(i)`, `kinds()`; `stats()` adds
-`hidden`, `kinds` (`[{ on, sel, drawn }]`), `near` (the nodes near the eye counted), `sharp` (`{ on, n, px, want,
+128, shown on their layout once it stands), `axesOn(on)`, `labelSize(h, near)`, `hidden(i)`, `kinds()`, `brief()` (for a
+signature read each frame: `{ loaded, failed, pages, mode, hidden, links, sharpFailed }`, one object kept and filled from
+fields, nothing walked or made; `stats()` walks and makes, for tests, the bench and `over()`); `stats()` adds
+`hidden` (counted once a `filter`), `kinds` (`[{ on, sel, drawn }]`), `near` (the nodes near the eye counted), `nearPx`
+(the largest of them drawn, in pixels) and `p11` (the projection's vertical scale the last query used: in the studio's
+headset `DN_XR_P11`, a guess the bench's `near` step compares with the eye's own), `sharp` (`{ on, n, px, want,
 resident, shown, asking, uploads, bytes, failed, atlas }`), `names` (`{ on, n, named, drawn }`), `axes` (`{ n, shown, drawn
 }`: `shown` those asked for on this layout, `drawn` those LABELD draws now) and `labels` (LABELD's).
 
@@ -104,11 +109,15 @@ What step 17 draws (NETD, `tools/engine/e2_scene.js`):
   within a cone the eye looks along kept (tan 1.3 / p11 of the projection: about 55 degrees in a headset, 31 on a page; the
   nearest are often beside or behind the eye, and would take a name or a sharp picture nobody sees), each one's drawn pixels worked out as the
   shaders do; the largest drawn (at least `sharp.min` px, at most `sharp.n`) ask the caller for their picture (at most 3
-  under way), which is cut to its middle square at `sharpPx` off the page's thread (`createImageBitmap`) and sent alone
-  to its cell of an atlas of their own (`copyTextureToTexture`, at most one a frame; the atlas made empty on the chip in a
-  frame of its own; its smaller levels made again at most every other frame; a cell shown once they hold it). A cell goes
-  to the one wanted now from the one least lately wanted; one drawn under `sharp.min` px shows the thumbnail (the shader
-  hides it). One draw over the thumbnails, the same points (so their pixels are drawn twice). 32 of 256 px: an atlas of
+  under way), which is cut to its middle square at `sharpPx` off the page's thread (`createImageBitmap`), its own smaller
+  levels made there too (each half the one before, down to 8 texels), and sent to its cell of an atlas of their own, each
+  level to the cell's place in that level (`copyTextureToTexture` at levels 0 to 5: about 350 KB; at most one picture a
+  frame; shown at once; the atlas made empty with its levels on the chip in a frame of its own, never made again: a whole
+  2,048 x 1,024 chain each time a picture came, up to 60 times a second while walking, was the review's finding; in
+  WebGL 2 `TEXTURE_MAX_LEVEL` 5, so the levels below 8 texels, never written, are never read). A browser that ignores the
+  resize gives a picture of another size: refused, as one that could not be read. A cell goes to the one wanted now from
+  the one least lately wanted; one drawn under `sharp.min` px shows the thumbnail (the shader hides it). One that could
+  not be read gives its place among the wanted to the next and is asked again after `sharp.retry` ms. One draw over the thumbnails, the same points (so their pixels are drawn twice). 32 of 256 px: an atlas of
   2,048 x 1,024, about 11 MB with its levels (64: 2,048 x 2,048, 22 MB).
 - **Names and labels.** One LABELD batch (`page` 2,048 x 1,024): the names of the largest drawn nodes near the eye (at
   most `DRAW.names`, from at least 16 px; a name keeps its place while its node stays among them) a little over each node,
@@ -229,8 +238,9 @@ elsewhere is loaded with it, or checked first a part at a time (`verifier`, as t
 then loaded without it. A change to the layout of the bytes raises the version; a new array or header field read
 only where present does not. Version 2 (step 17) is such a raise all the same, and only for a pack with kinds: a reader
 of version 1 would load one and draw every link as one kind, so it refuses it in words instead (*a newer network pack*);
-a pack without kinds stays version 1, byte for byte as before (the test scene's, every pack made before), and every reader
-since step 17 reads both (version 1: `kinds` null, one kind).
+a pack without kinds stays version 1 with every array where it was, and one with neither kinds nor hints byte for byte as
+before (the test scene's, every pack made before; hints alone add the header's `show`), and every reader since step 17
+reads both (version 1: `kinds` null, one kind).
 
 `load` always checks what it reads, so a damaged or lying pack is refused in words (`a network pack with a damaged
 header (...)`, `... with damaged arrays (...)`, `... cut short`) and never sends the graph maths or NETD into a long loop:
@@ -240,7 +250,9 @@ count and an object a page); every array has a known type, a whole offset on its
 file, a name no member of the loaded network takes, and the length the counts say (`pos` layouts x n x 3, `col` 4 n,
 `e` 2 m, `w` m, `ro` n + 1, `size` and `pic` n, `so` fields x n + 1, `rn` and `re` `ro[n]`, each `c<k>` n, `k` m); `pic` is there
 exactly when `pics` is, `k` exactly when `kinds` is (1 to 255 strings of at most 200 characters, none twice) and every
-`k` names one of them; `show`, when there, is an object; each column names its array or field. Then each array once (3 ms for 100,000 nodes and 300,000
+`k` names one of them, with `kind` (the column's name, at most 200 characters); `show`, when there, is an object of at most
+65,536 characters as JSON (`pack` leaves out larger hints and says so in `warn`), trusted no further: each hint is checked
+where it is used (the studio's `dnHints`); each column names its array or field. Then each array once (3 ms for 100,000 nodes and 300,000
 links here, 8 ms the first time): `ro` starts at 0 and only rises, every neighbour and link end names a node, every entry
 a link, `so` starts at 0, only rises and ends within `txt`, every slot lies on a page. An array the format does not know
 (a later writer's) is loaded as it is.
@@ -378,10 +390,11 @@ in the pack's header), `net.over()` what is past `DRAW`.
   repository: 50 MB and more.
 - `pages.mjs` - pages in Node: `encode`, `transcode` (to ETC1, BC1, ASTC or RGBA), `drawPage`, `tile`, `bleed`, `ENC`,
   `ENC_MAX`.
-- `gen.mjs --dataset <dir> [--n 600] [--deg 6] [--seed 1] [--no-layout] [--missing k] [--broken k] [--bad-links k]` - a
-  dataset as a person brings one to the converter (`makeDataset`): the wwiznet folder with each node's picture as a file
-  (`img/<id>.png`, four shapes, `photoPixels` gives each one's pixels), optionally without `x y z`, with pictures missing,
-  files that are no picture and links naming unknown ids.
+- `gen.mjs --dataset <dir> [--n 600] [--deg 6] [--seed 1] [--no-layout] [--missing k] [--broken k] [--bad-links k]
+  [--kinds]` - a dataset as a person brings one to the converter (`makeDataset`): the wwiznet folder with each node's
+  picture as a file (`img/<id>.png`, four shapes, `photoPixels` gives each one's pixels), optionally without `x y z`, with
+  pictures missing, files that are no picture and links naming unknown ids; `--kinds` gives the edges a `kind` column
+  (mention, series, looks in turn) and the preset hints (`edgeKindAttribute`, `edgeKindsOff`, `layoutLabels`).
 - `convert.mjs <wwiznet folder | ZIP> --out <dir> [--seed 1] [--webp] [--quality 0.85] [--workers N] [--plan] [--cache <dir>
   [--seconds N]]` - a dataset made a set in Node (below, N3; `convertPath`, `sourceFrom`, `describe`, `cached` for other
   tools); `--plan` only says what it would make. Files already in `--out` are replaced, none removed. `--cache` keeps each
@@ -451,8 +464,11 @@ without kinds byte for byte as before), `P.codes`, the grid's k nearest against 
 in Chromium the links' shares among the kinds on (each kind's strongest first, two kinds off, the budget kept), hidden nodes
 neither drawn nor picked and their links gone, the selection's ribbons in the selection's kinds, the names near the eye
 (`DRAW.names` at most, one batch), the map's labels, and the sharp pictures (a NETD given a `sharp.get` from a canvas'
-pictures: asked, cut to their middle square, sent one a frame, shown in one draw, at most `n` on the chip, gone when
-switched off; dropping them as the eye moves away is not tested). Also `node tools/engine/pack.mjs --check` and `node tools/engine/all.mjs --check`
+pictures: asked, cut to their middle square, sent one a frame with their levels, the bytes those levels' exactly, no
+WebGL warning, shown in one draw, at most `n` on the chip, two that failed their first read asked again after `retry`,
+gone when switched off; dropping them as the eye moves away is not tested). The review's fix round adds: a pack whose
+kinds' column is missing or not words, and hints over 64 KB, refused; hints without kinds a version-1 pack with every
+array in place, and hints over 64 KB left out by `pack` with a warning. Also `node tools/engine/pack.mjs --check` and `node tools/engine/all.mjs --check`
 (every `main.js`, `home.js` and the studio unchanged).
 
 `node tools/nets/test-convert.mjs` (about a minute; `--time` about two more): the bundles laid as `NETK.bundles` lays
@@ -462,7 +478,9 @@ another seed another, linked nodes nearer), refusals, the rows past the limits; 
 files (no layout, 3 missing, 2 files that are no picture, 4 unknown links) converted by `convert.mjs` from its folder and
 a ZIP and in headless Chromium by the studio's module from the folder's files and the ZIP: every file the same byte for
 byte, the counts named, each thumbnail within RMS 14 (18 for the worst) of its picture's middle square, every bundle's
-picture read back at 512 px at most, Cancel. `tools/studio/test-ktx2.mjs` checks ETC1S from the page's worker against
+picture read back at 512 px at most, Cancel; since the review of step 17 the dataset has an edges' `kind` column and
+hints (`gen.mjs --kinds`): its pack is version 2 with its three kinds, each link's kind its row's, and the hints in
+the header. `tools/studio/test-ktx2.mjs` checks ETC1S from the page's worker against
 Node's, read back by the shipped transcoder. The smoke block `studio dnetconv` drives the Upload pane (below, and
 `docs/agents/testing.md`).
 
@@ -515,7 +533,7 @@ the time layout is in 3D. What the item does with a pack's kinds and hints (`e6z
   *Near you, on this device*, shown with editing off too (a visitor's own choice). A headset's sharp pictures follow its
   head; a page's its camera.
 - **The kinds drawn.** With the record naming none: the chosen layout's own kinds where the hints give them
-  (`layoutEdgeKinds`: the looks map shows only the looks links), with a selection's ribbons in the kinds that start on as
+  (`layoutEdgeKinds`: the looks map shows only the looks links, the tag map only the tag links), with a selection's ribbons in the kinds that start on as
   well, so a selected node's own links show; else every kind but those the hints start off (`edgeKindsOff`). With the
   record naming them: those alone, drawn and in a selection alike. The `DRAW.links` drawn are shared among the kinds on,
   each kind's strongest first (`NETD`'s `filter`), so switching a kind off gives its share to the rest.
@@ -535,8 +553,9 @@ the time layout is in 3D. What the item does with a pack's kinds and hints (`e6z
   *Labels on the map: Shown / Hidden* on the card (the record's `marks`).
 - **Sharp pictures near the eye** (NETD's `sharp`): the item hands NETD `get(i)`, one byte-range request into the
   node's bundle (`dnBigBlob`, the card's own path); NETD takes the nearest nodes from its pick grid, decodes them with
-  `createImageBitmap` at `DRAW.sharpPx`, copies one into its atlas a frame (`copyTextureToTexture`, mips every other
-  frame), at most `DRAW.sharp` resident, dropped as you move away. The eye's projection on a page is the camera's; in a
+  `createImageBitmap` at `DRAW.sharpPx` with its smaller levels, copies one into its atlas a frame (`copyTextureToTexture`,
+  each level to its place; the atlas's levels never made again), at most `DRAW.sharp` resident, dropped as you move away,
+  one that could not be read asked again after 10 s. The eye's projection on a page is the camera's; in a
   headset `DN_XR_P11` (0.9, a guess for a Quest 3's eye; three.js r128's eye cameras are not read in a frame hook).
 - **Names near the eye** (NETD's `names`): up to `DRAW.names` of the nearest nodes' names, `DN_LABEL_H` (1.2 cm) high up to
   `DN_LABEL_NEAR` (0.35 m), growing past it so they stay about 2 degrees high (NETD's own defaults).
@@ -556,7 +575,7 @@ is ignored. Not wwiznet's: wwiznet ignores keys it does not know.
 | Key | What |
 | --- | --- |
 | `edgeKindsOff` | link kinds that start off (the meme set: `family`, `tags`, `looks`) |
-| `layoutEdgeKinds` | `{ <layout>: [kinds] }`: a layout's own kinds, drawn while it is chosen and the record names none (the meme set: `default` shows `looks`) |
+| `layoutEdgeKinds` | `{ <layout>: [kinds] }`: a layout's own kinds, drawn while it is chosen and the record names none (the meme set: `default` shows `looks`, `tags` shows `tags`) |
 | `edgeKindColors` | `{ <kind>: '#rrggbb' }`; else the card's palette in kind order |
 | `nodeKindAttribute` | the text column whose values are hub kinds (the meme set: `kind_c`) |
 | `hubKinds` | the values of that column that get a switch each (the meme set: site, culture, subculture, event, person, origin, type) |

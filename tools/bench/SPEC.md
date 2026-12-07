@@ -609,16 +609,23 @@ one chapter is its intro, then the scene; soft) and the probe again. The probe e
 with its scene's name changed (`docs/agents/studio.md`, "Data networks", "On the headset"). `bench/plans/memes.json` (slice N3, written, not
 run) is the same plan for the owner's meme set (about 25,000 nodes with pictures), converted on a laptop in the studio's
 Upload pane into the relay's scene `memes` and placed and saved there; its loading may wait up to 300 s.
-Step 17 (7 December 2026) adds two probe steps and the plan's steps for them: `do: 'set'` with `op` and `k` (the probe's
-own map from `op` and `k` to a fixed call of `STUDIO.dnetBench`: a link kind alone or all of them, back to the data's
+Step 17 (7 December 2026) adds two probe steps and the plan's steps for them: `do: 'set'` with `set` and `k` (the probe's
+own map from `set` and `k` to a fixed call of `STUDIO.dnetBench`: a link kind alone or all of them, back to the data's
 defaults, layout k, the hubs, the layers, the map's labels, this device's sharp pictures and names; no text a job sends is
 run), returning the record, what is shown and what is drawn, three frames after; and `do: 'near'` (waits up to its time
 until the sharp pictures near the eye have held still for 1 s, then says the sharp pictures, names, the map's labels,
-draws and `over()`). `bench/plans/memes.json` (78 steps, limit 2,400 s) measures at the fixed view each link kind alone, all
-of them, the first layout's glide, the hubs off (the glide to `net_memes`) and on, the extra layer on and off, the time
-layout with its labels and without; at the near view the sharp pictures settled, measured and pictured, then with the sharp
-pictures off and on, the names off and on; and the selection with its ribbons. Written, not run (the scene `memes` is not
-on the relay yet).
+draws and `over()`, with the eye's projection used, `DN_XR_P11` and the eye camera's own `projectionMatrix[5]`, and
+`nearPx`, the nearest node's size in pixels). The review's fix round adds `do: 'flip'` (one switch, `set` hubs, layers,
+kinds, marks, pics or names, flipped every `every` s, 2, inside a measure of `sec` s, 8, so each switch's frame is in the
+stretch: its `seg.max` is the switch's hitch, its mean the rest; put back as it was) and `do: 'walk'` (the head moved through
+the network inside a measure of `sec` s, 10: `m` metres, 1.5, along where the bench's near view looks and back, `per` s,
+3, each way, through `HOST.xr.benchShift`, then put back; it returns the segment and what 'near' returns, so the sharp
+pictures' fetches, decodes and uploads and the names' painting are measured while they change). `bench/plans/memes.json`
+(90 steps, limit 2,400 s) measures at the fixed view each link kind alone, all of them, the first layout's glide, the hubs
+off (the glide to `net_memes`) and on, the hubs, the extra layer and the link kinds each flipped inside a measure, the extra
+layer on and off, the time layout with its labels and without; at the near view the sharp pictures settled, measured and
+pictured, then with the sharp pictures off and on, the names off and on, a walk with both, without the sharp pictures and
+without the names; and the selection with its ribbons. Written, not run (the scene `memes` is not on the relay yet).
 
 ## 11. Tests (builder ONE)
 
