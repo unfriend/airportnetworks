@@ -1,4 +1,4 @@
-// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|short|auto]
+// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio|datanet|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|short|auto]
 // Starts its own relay (relay/server.mjs on a free port, loopback only, --static . --bench --token <random> --notes <a
 // temporary folder>), opens the app in headless Chromium as the smoke test's pretend Quest (tools/smoke.mjs's XR_SEAT
 // and FPS_FAKE, read out of it as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
@@ -412,6 +412,55 @@ async function studioSection() {
   let srow = '';
   for (let i = 0; i < 80 && !/networks-v998/.test(srow); i++) { await sleep(1000); srow = (bench(['status']).out.split('\n').find(l => l.includes(hs)) || ''); }
   ok(/\| networks-v998 \|/.test(srow) && !/not reloaded/.test(srow), 'status names the site\'s release when the page runs the shell it serves (' + srow.trim() + ')');
+  await S.ctx.close();
+}
+// ------------------------------------------------------------ the studio's data networks (slice N2): bench/plans/datanet.json
+// node tools/bench/test.mjs --only datanet runs this alone: a relay of its own with --scenes (a copy of the studio's test
+// scene datanet, read only), the plan shortened (its stretches 2 s, one picture) on a pretend headset: every step runs; the
+// datanet probe says the network drawn with every picture page, a node the pretend hand points at named over it and
+// selected by its trigger (its links lit, its card), the selection let go, the same from the near view; the budget step runs
+async function datanetSection() {
+  const SC = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-scenes-')), ND = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-notes-'));
+  notesDirs.push(ND, SC);
+  fs.cpSync(path.join(ROOT, 'tools', 'studio', 'test', 'scenes', 'datanet'), path.join(SC, 'datanet'), { recursive: true });
+  const RD = await relay(['--bench', '--token', PASS, '--notes', ND, '--scenes', SC, '--scenes-readonly']);
+  const so = { relay: `http://127.0.0.1:${RD.port}` };
+  const S = await page(`${so.relay}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'datanet' });
+  await waitPhase(S.p, 'enter');
+  const hs = (await state(S.p)).hs;
+  await S.p.evaluate(() => HOST.bench.test({ stillMs: 300, stillMax: 3000 }));
+  await S.p.click('#benchEnter');
+  await S.p.waitForFunction(() => !!HOST.session, null, { timeout: 30000 });
+  const plan = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench', 'plans', 'datanet.json'), 'utf8'));
+  let pics = 0;
+  const short = x => Object.assign({}, x, x.sec ? { sec: Math.min(x.sec, x.cmd === 'wait' ? 1 : 2) } : {}, x.cmd === 'probe' && x.args && x.args.measure ? { args: Object.assign({}, x.args, { measure: 2 }) } : {});
+  const steps = plan.steps.filter(x => x.cmd !== 'pic' || !pics++).map(short);
+  const f = path.join(SHOTS, 'test-datanet.json');
+  fs.writeFileSync(f, JSON.stringify(Object.assign({}, plan, { steps })));
+  const rr = bench(['run', f, '--hs', hs, '--no-wait', '--any-fp'], so), id = rr.out.trim();
+  ok(/^\d{8}-\d{6}-[a-z0-9]{4}$/.test(id), 'the shortened datanet plan posted (' + (id || rr.err.trim().slice(-300)) + ')');
+  let j = {};
+  for (const t0 = Date.now(); /^\d{8}-\d{6}-[a-z0-9]{4}$/.test(id) && Date.now() - t0 < 480000;) {
+    const r = bench(['show', id, '--json'], so);
+    j = r.code === 0 ? jobOf(r) : {};
+    if (/^(done|failed|cancelled|lost|expired)$/.test(j.state || '')) break;
+    await sleep(1000);
+  }
+  const st = (j.result && j.result.steps) || [];
+  const hard = st.filter(x => !x.ok && !steps[x.i].soft), soft = st.filter(x => !x.ok && steps[x.i].soft);
+  ok(j.state === 'done' && j.result.ok && !hard.length && st.length === steps.length, 'datanet (shortened): every step ran (' + j.state + ', ' + st.length + ' of ' + steps.length + (hard.length ? '; ' + hard.map(x => (x.i + 1) + ' ' + x.err).join('; ') : '') + ')');
+  ok(!soft.length, 'no soft step failed (' + soft.map(x => (x.i + 1) + ' ' + steps[x.i].cmd + ': ' + x.err).join('; ') + ')');
+  const probes = (d, n = 0) => (st.filter(x => x.cmd === 'probe' && steps[x.i].name === 'datanet' && (steps[x.i].args || {}).do === d)[n] || {}).out || null;
+  const ld = probes('load'), s1 = probes('select'), c1 = probes('clear'), s2 = probes('select', 1), c2 = probes('clear', 1), end = probes('load', 1);
+  ok(ld && ld.state === 'ready' && ld.n === 2000 && ld.stats && ld.stats.pages > 0 && ld.stats.loaded === ld.stats.pages && ld.seg && ld.seg.n > 0, 'the probe: the test set drawn with every picture page, its loading measured (' + JSON.stringify(ld && { state: ld.state, n: ld.n, ms: ld.ms, stats: ld.stats, seg: ld.seg && ld.seg.n }) + ')');
+  ok(s1 && Number.isInteger(s1.node) && s1.sel.length === 1 && s1.sel[0] === s1.node && s1.hovered && s1.tip === s1.name && s1.pressed === 1 && s1.card && s1.lit > 0, 'a pick and a selection: the pretend hand on node ' + (s1 && s1.node) + ', its name over it, the trigger selects it, its links lit and its card (' + JSON.stringify(s1 && { node: s1.node, name: s1.name, tip: s1.tip, hovered: s1.hovered, sel: s1.sel, lit: s1.lit, card: s1.card, hovers: s1.hovers }) + ')');
+  ok(c1 && c1.was.length === 1 && c1.was[0] === (s1 && s1.node) && c1.how === 'pressed again', 'the selection let go by pressing the node again (' + JSON.stringify(c1) + ')');
+  ok(s2 && s2.sel.length === 1 && c2 && /pressed again|Clear the selection/.test(c2.how), 'near: a node picked, selected and let go (' + JSON.stringify({ s2: s2 && { node: s2.node, dist: s2.dist, sel: s2.sel }, c2: c2 && c2.how }) + ')');
+  ok(end && end.state === 'ready' && end.stats && end.stats.sel === 0, 'at the end: still drawn, nothing selected (' + JSON.stringify(end && { state: end.state, sel: end.stats && end.stats.sel }) + ')');
+  const segs = st.filter(x => x.out && (x.cmd === 'measure' || (x.cmd === 'rays' && x.out.seg))).map(x => x.out.seg || x.out);
+  ok(segs.length >= 6 && segs.every(g => g && g.n > 0 && g.calls > 0), 'the measured stretches (fixed, pointing, selected, near): calls an eye in each (' + segs.map(g => g && (g.key || g.name) + ' ' + g.calls).join(', ') + ')');
+  const bg = (st.find(x => x.cmd === 'budget') || {}).out;
+  ok(bg && bg.story === 'studio' && bg.explore && bg.explore.calls > 0, 'the budget step: the scene\'s draws an eye (' + JSON.stringify(bg && { explore: bg.explore && { calls: bg.explore.calls, tri: bg.explore.tri, pts: bg.explore.pts }, run: bg.run }) + ')');
   await S.ctx.close();
 }
 
@@ -1561,6 +1610,7 @@ try {
   if (ONLY === 'whole') { await wholeChecks(); await wholeLive(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   await wholeChecks();
   if (ONLY === 'studio') { await studioSection(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
+  if (ONLY === 'datanet') { console.log('-- datanet (' + el() + ')'); await datanetSection(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   // ------------------------------------------------------------ refused at start without a password off loopback
   {
     const r = spawnSync(process.execPath, [path.join(ROOT, 'relay', 'server.mjs'), '--port', '0', '--host', '0.0.0.0', '--static', ROOT, '--bench'], { encoding: 'utf8', timeout: 10000, env: { ...process.env, RELAY_ARGS: '', COLLAB_TOKEN: '' } });
@@ -2028,6 +2078,8 @@ try {
   console.log('-- short (' + el() + ')');
   await shortRound();
   await studioSection();
+  console.log('-- datanet (' + el() + ')');
+  await datanetSection();
   await shorterLoop();
 
   // a page with bench mode waiting for the headset view, as a person sees it

@@ -97,7 +97,8 @@ function dnetLook(id) {
 // a record taken (applyRec): its tag; the rest (its data, its look, its layout) in its step (dnetsStep)
 function dnetRec(it, was) {
   it.look.name.userData.set(tagName(it.rec) + ' · data network', it.look.col, 0.075);
-  if (was && was.sync !== it.rec.sync) { it.dn && (it.dn.selK = ''); }   // (the room's selection or this device's: shown afresh)
+  // (the room's selection or this device's: shown afresh; shared again from the room, this device's own is let go)
+  if (was && was.sync !== it.rec.sync) { if (it.dn) it.dn.selW = undefined; if (it.rec.sync !== 'own') DN.own.delete(it.id); }
 }
 function dnetDrop(it) {
   dnUnmake(it);
@@ -193,8 +194,12 @@ function dnLoad(it) {
   }
   if (D.state === 'make') { dnMake(it); dirty(); return; }
   if (D.state === 'ready') {
-    // (its look, size or colour column changed: made again from the same pack; its layout glides; its links drawn anew)
-    if (dnMk(r) !== D.mk) { dnUnmake(it); D.state = 'make'; return; }
+    // (looked at again only when the record is another, a new one each change: no work and no garbage in a frame that
+    // changes nothing; its look, size or colour column changed: made again from the same pack; its layout glides; its
+    // links drawn anew)
+    if (D.rec === r) return;
+    D.rec = r;
+    if (dnMk(r) !== D.mk) { dnUnmake(it); D.state = 'make'; D.rec = null; return; }
     const l = dnLay(D.P, r);
     if (l !== D.lay) { D.lay = l; D.net.layout(l, performance.now() / 1000, 1.5); dnFit(it); }
     const k = r.links === undefined ? DRAW.links : r.links;
@@ -213,7 +218,7 @@ function dnMake(it) {
     D.net = NETD.make(Q, { renderer: GL.renderer, look: r.look, size: 1, layout: dnLay(P, r), links: r.links === undefined ? DRAW.links : r.links, name: 'dnet ' + it.id, basis: 'basis/',
       pages: pics && !D.big ? i => dnGet(F + '/pages/page-' + dnPad(i) + '.bin').then(x => x.arrayBuffer()) : null });
   } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); return; }
-  D.mk = dnMk(r); D.lay = D.net.layoutNow(); D.links = r.links === undefined ? DRAW.links : r.links; D.selK = ''; D.hov = -1;
+  D.mk = dnMk(r); D.lay = D.net.layoutNow(); D.links = r.links === undefined ? DRAW.links : r.links; D.selW = undefined; D.hov = -1; D.tipI = -1; D.rec = r; D.cardK = '';
   it.look.mid.add(D.net.group);
   D.state = 'ready';
   dnFit(it);
@@ -401,18 +406,19 @@ function dnetsStep(editing, now) {
       if (it.holder.visible && L.mid.visible) net.update(secs, DN.cam);
       if (net.gliding()) wkTouch(it.holder);
     }
-    // the selection: the room's (or this device's) when its pack is this one; another pack's said on the card
-    const W = net && it.shown && !it.notHere ? wrOf(it) : null, same = !!W && W.fp === D.P.fp, sel = same ? W.n.filter(i => i < D.P.n) : [];
-    const sk = W ? W.fp + ':' + sel.join(',') : '';
-    if (net && sk !== D.selK) { D.selK = sk; net.select(sel); D.cardK = ''; }
+    // the selection: the room's (or this device's) when its pack is this one; another pack's said on the card. Worked out
+    // again only when it is another object (a new one each change, as roomState compares them)
+    const W = net && it.shown && !it.notHere ? wrOf(it) : null;
+    if (net && W !== D.selW) { D.selW = W; D.same = !!W && W.fp === D.P.fp; D.sel = D.same ? W.n.filter(i => i < D.P.n) : []; net.select(D.sel); D.cardK = ''; }
+    const same = !!net && D.same, sel = net ? D.sel : null;
     const showCard = !!net && !!W && (!same || sel.length > 0) && it.holder.visible && L.mid.visible;
     if (showCard !== L.card.visible) { L.card.visible = showCard; wkTouch(L.card); }
     if (showCard) {
       if (!L.card.parent) GL.items.add(L.card);
       dnCardPlace(it);
-      const i = same ? sel[sel.length - 1] : -1, e = i >= 0 ? dnPicFor(it, i) : null;
-      const ck = [sk, e ? e.state : '', (DN.armed.get(it.id) || 0) > now, (DN.said.get(it.id) || {}).text || ''].join('|');
-      if (ck !== D.cardK) { D.cardK = ck; dnCardDraw(it, i, now, !same); }
+      // (its faces drawn again only when cardK was let go: a new selection, its picture's state, the link's asking, a word
+      // said, each of their ends)
+      if (!D.cardK) { D.cardK = 'drawn'; dnCardDraw(it, same ? sel[sel.length - 1] : -1, now, !same); }
     }
     // the pointed-at node's name, over it (the page's pointer or a hand's ray: dnetRay, dnetPagePoint)
     let hv = -1;
@@ -424,17 +430,17 @@ function dnetsStep(editing, now) {
     const tipOn = hv >= 0;
     if (tipOn) {
       if (!L.tip.parent) GL.items.add(L.tip);
-      L.tip.userData.set(dnName(it, hv), L.col, 0.06);
+      if (D.tipI !== hv || D.tipR !== it.rec) { D.tipI = hv; D.tipR = it.rec; L.tip.userData.set(dnName(it, hv), L.col, 0.06); }   // (its name read again only for another node or record)
       dnNodeAt(it, hv, _dnv); GL.items.worldToLocal(_dnv); L.tip.position.copy(_dnv).y += 0.03; wkChk(L.tip);
-    }
+    } else if (D) D.tipI = -1;
     if (tipOn !== L.tip.visible) { L.tip.visible = tipOn; wkTouch(L.tip); }
   }
 }
 // node i where it is drawn now, in the world (its layout's place through NETD's fit)
 function dnNodeAt(it, i, out) {
-  const D = it.dn, pos = D.P.layout(D.net.layoutNow());
+  const D = it.dn, k = 3 * (D.net.layoutNow() * D.P.n + i), pos = D.P.pos;   // (the pack's places read in place: no view made a frame)
   D.net.inner.updateWorldMatrix(true, false);
-  return out.set(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]).applyMatrix4(D.net.inner.matrixWorld);
+  return out.set(pos[k], pos[k + 1], pos[k + 2]).applyMatrix4(D.net.inner.matrixWorld);
 }
 
 // --------------------------------------------------------------------- pointing --
@@ -565,9 +571,12 @@ Object.assign(ITEM_ACT, {
     const own = v === 'own';
     if (own === dnOwn(it)) return;
     const W = wrOf(it);
-    if (own && W) DN.own.set(it.id, W);   // (what was shared stays this device's, then each its own)
+    // (to each person's own: what was shared stays this device's, then each its own; the room's is let go here)
+    if (own) { if (W) DN.own.set(it.id, W); STU.wr.delete(it.id); }
     dnSet(it, { sync: own ? 'own' : undefined });
-    if (!own) DN.own.delete(it.id);
+    // (back to everyone here: what this device shows becomes the circle's, at this moment; never a stale one the room had
+    // before, as a screen's play comes back paused, e6q_screens.js)
+    if (!own) { DN.own.delete(it.id); if (W && W.n.length) STU.wr.set(it.id, { fp: W.fp, n: W.n.slice(), at: Math.round(behNow()) }); else STU.wr.delete(it.id); }
   },
   dnWidth: (it, v) => { if ([0.5, 2].includes(+v)) dnSet(it, { w: r2(clamp(it.rec.w * +v, 0.2, DN_WMAX)) }); },
   dnWidthD: (it, d) => dnSet(it, { w: r2(clamp(it.rec.w + (+d || 0), 0.2, DN_WMAX)) }),

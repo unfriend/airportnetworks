@@ -19873,7 +19873,7 @@ function dnetLook(id) {
 }
 function dnetRec(it, was) {
   it.look.name.userData.set(tagName(it.rec) + ' · data network', it.look.col, 0.075);
-  if (was && was.sync !== it.rec.sync) { it.dn && (it.dn.selK = ''); }
+  if (was && was.sync !== it.rec.sync) { if (it.dn) it.dn.selW = undefined; if (it.rec.sync !== 'own') DN.own.delete(it.id); }
 }
 function dnetDrop(it) {
   dnUnmake(it);
@@ -19956,7 +19956,9 @@ function dnLoad(it) {
   }
   if (D.state === 'make') { dnMake(it); dirty(); return; }
   if (D.state === 'ready') {
-    if (dnMk(r) !== D.mk) { dnUnmake(it); D.state = 'make'; return; }
+    if (D.rec === r) return;
+    D.rec = r;
+    if (dnMk(r) !== D.mk) { dnUnmake(it); D.state = 'make'; D.rec = null; return; }
     const l = dnLay(D.P, r);
     if (l !== D.lay) { D.lay = l; D.net.layout(l, performance.now() / 1000, 1.5); dnFit(it); }
     const k = r.links === undefined ? DRAW.links : r.links;
@@ -19974,7 +19976,7 @@ function dnMake(it) {
     D.net = NETD.make(Q, { renderer: GL.renderer, look: r.look, size: 1, layout: dnLay(P, r), links: r.links === undefined ? DRAW.links : r.links, name: 'dnet ' + it.id, basis: 'basis/',
       pages: pics && !D.big ? i => dnGet(F + '/pages/page-' + dnPad(i) + '.bin').then(x => x.arrayBuffer()) : null });
   } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); return; }
-  D.mk = dnMk(r); D.lay = D.net.layoutNow(); D.links = r.links === undefined ? DRAW.links : r.links; D.selK = ''; D.hov = -1;
+  D.mk = dnMk(r); D.lay = D.net.layoutNow(); D.links = r.links === undefined ? DRAW.links : r.links; D.selW = undefined; D.hov = -1; D.tipI = -1; D.rec = r; D.cardK = '';
   it.look.mid.add(D.net.group);
   D.state = 'ready';
   dnFit(it);
@@ -20140,17 +20142,15 @@ function dnetsStep(editing, now) {
       if (it.holder.visible && L.mid.visible) net.update(secs, DN.cam);
       if (net.gliding()) wkTouch(it.holder);
     }
-    const W = net && it.shown && !it.notHere ? wrOf(it) : null, same = !!W && W.fp === D.P.fp, sel = same ? W.n.filter(i => i < D.P.n) : [];
-    const sk = W ? W.fp + ':' + sel.join(',') : '';
-    if (net && sk !== D.selK) { D.selK = sk; net.select(sel); D.cardK = ''; }
+    const W = net && it.shown && !it.notHere ? wrOf(it) : null;
+    if (net && W !== D.selW) { D.selW = W; D.same = !!W && W.fp === D.P.fp; D.sel = D.same ? W.n.filter(i => i < D.P.n) : []; net.select(D.sel); D.cardK = ''; }
+    const same = !!net && D.same, sel = net ? D.sel : null;
     const showCard = !!net && !!W && (!same || sel.length > 0) && it.holder.visible && L.mid.visible;
     if (showCard !== L.card.visible) { L.card.visible = showCard; wkTouch(L.card); }
     if (showCard) {
       if (!L.card.parent) GL.items.add(L.card);
       dnCardPlace(it);
-      const i = same ? sel[sel.length - 1] : -1, e = i >= 0 ? dnPicFor(it, i) : null;
-      const ck = [sk, e ? e.state : '', (DN.armed.get(it.id) || 0) > now, (DN.said.get(it.id) || {}).text || ''].join('|');
-      if (ck !== D.cardK) { D.cardK = ck; dnCardDraw(it, i, now, !same); }
+      if (!D.cardK) { D.cardK = 'drawn'; dnCardDraw(it, same ? sel[sel.length - 1] : -1, now, !same); }
     }
     let hv = -1;
     if (net && !editing && it.shown && !it.notHere && !net.gliding()) {
@@ -20161,16 +20161,16 @@ function dnetsStep(editing, now) {
     const tipOn = hv >= 0;
     if (tipOn) {
       if (!L.tip.parent) GL.items.add(L.tip);
-      L.tip.userData.set(dnName(it, hv), L.col, 0.06);
+      if (D.tipI !== hv || D.tipR !== it.rec) { D.tipI = hv; D.tipR = it.rec; L.tip.userData.set(dnName(it, hv), L.col, 0.06); }
       dnNodeAt(it, hv, _dnv); GL.items.worldToLocal(_dnv); L.tip.position.copy(_dnv).y += 0.03; wkChk(L.tip);
-    }
+    } else if (D) D.tipI = -1;
     if (tipOn !== L.tip.visible) { L.tip.visible = tipOn; wkTouch(L.tip); }
   }
 }
 function dnNodeAt(it, i, out) {
-  const D = it.dn, pos = D.P.layout(D.net.layoutNow());
+  const D = it.dn, k = 3 * (D.net.layoutNow() * D.P.n + i), pos = D.P.pos;
   D.net.inner.updateWorldMatrix(true, false);
-  return out.set(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]).applyMatrix4(D.net.inner.matrixWorld);
+  return out.set(pos[k], pos[k + 1], pos[k + 2]).applyMatrix4(D.net.inner.matrixWorld);
 }
 const dnUsable = it => !!(it && it.kind === 'w' && it.dn && it.dn.net && STU.scene && !editOn() && it.shown && !it.notHere && it.holder.visible && it.look.mid.visible && APP.mode === 'explore');
 function dnetHit(rc) {
@@ -20285,9 +20285,9 @@ Object.assign(ITEM_ACT, {
     const own = v === 'own';
     if (own === dnOwn(it)) return;
     const W = wrOf(it);
-    if (own && W) DN.own.set(it.id, W);
+    if (own) { if (W) DN.own.set(it.id, W); STU.wr.delete(it.id); }
     dnSet(it, { sync: own ? 'own' : undefined });
-    if (!own) DN.own.delete(it.id);
+    if (!own) { DN.own.delete(it.id); if (W && W.n.length) STU.wr.set(it.id, { fp: W.fp, n: W.n.slice(), at: Math.round(behNow()) }); else STU.wr.delete(it.id); }
   },
   dnWidth: (it, v) => { if ([0.5, 2].includes(+v)) dnSet(it, { w: r2(clamp(it.rec.w * +v, 0.2, DN_WMAX)) }); },
   dnWidthD: (it, d) => dnSet(it, { w: r2(clamp(it.rec.w + (+d || 0), 0.2, DN_WMAX)) }),
@@ -27062,7 +27062,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'cc07b952dfa27180';
+const STUDIO_BUILD = '9dab57097a0fc53d';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

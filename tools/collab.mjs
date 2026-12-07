@@ -107,6 +107,9 @@
 // --smallworld only the studio's networks shared (smallWorldRound, Small World, v259, also in the main run after the
 // behaviours: a relay of its own with --scenes; two pretend headsets and a page at a studio circle: one referee, a thread
 // it alone writes, a game on every device alike, the referee's hand-over, a late joiner, Forget from the page);
+// --datanet only the studio's data networks shared (dnetRound, slice N2, also in the main run after Small World: a relay of
+// its own with --scenes on the datanet test scene; three pages at a studio circle, one given another pack: a selection
+// reaches the second, the third ignores it and says the network changed; sync own stays on the first);
 // --standby only the pretend headset's standby with the shared space in use (standbyRound: a room of its own with a station
 // per story, the pretend headset aligned through the shared space as in the main run, then the main run's own steps,
 // standbySteps: the shared space at the head and as its own floor, standby with the floor moved 15 cm and a wrong space
@@ -203,6 +206,7 @@ const FLAGS = [
   ['--menus', 'only your menu shown to your circle: menusRound, in a room of its own (main)'],
   ['--behave', 'only the studio\'s behaviours shared: behaveRound, a relay of its own with --scenes (main)'],
   ['--smallworld', 'only the studio\'s networks shared (Small World): smallWorldRound, a relay of its own with --scenes (main)'],
+  ['--datanet', 'only the studio\'s data networks shared: dnetRound, a relay of its own with --scenes (main)'],
   ['--narration', 'only the narration in headsets and the welcome: narrationRound, in a room of its own (main)'],
   ['--camera', 'only camera mode: cameraRound, in a room of its own (main)'],
   ['--preview', 'only the desktop preview camera: previewRound, in a room of its own (main)'],
@@ -480,6 +484,7 @@ const SCENES_ONLY = argv.includes('--studio-scenes');   // (only the studio's sc
 const HOME_ONLY = argv.includes('--home');   // (only the relay the main site offers: homeRound, a browser of its own that takes the site's names for this machine)
 const MENUS_ONLY = argv.includes('--menus');   // (only your menu shown to your circle: menusRound, in a room of its own)
 const BEHAVE_ONLY = argv.includes('--behave');   // (only the studio's behaviours shared: behaveRound, a relay of its own with --scenes)
+const DATANET_ONLY = argv.includes('--datanet');   // (only the studio's data networks shared: dnetRound, a relay of its own with --scenes)
 const SMALLWORLD_ONLY = argv.includes('--smallworld');   // (only the studio's networks shared, Small World: smallWorldRound, a relay of its own with --scenes)
 const NARR_ONLY = argv.includes('--narration');   // (only the narration in headsets and the welcome: narrationRound, in a room of its own)
 const CAMERA_ONLY = argv.includes('--camera');   // (only camera mode: cameraRound, in a room of its own)
@@ -3501,6 +3506,101 @@ async function smallWorldRound() {
     // the room: the outcome only in the station's state
     const keys = (await (await fetch(sb + 'api/rooms/' + rc)).json()).keys, x = keys['st.' + sid + '.x'] && keys['st.' + sid + '.x'].v;
     check('small world: the outcome is in the station\'s state (nr.net001) and nowhere else in the room\'s keys', !!x && !!x['nr.net001'] && !Object.keys(keys).some(k => /^nr|links/.test(k)), JSON.stringify(Object.keys(keys)));
+  } finally {
+    for (const p of pages) await p.context().close().catch(() => {});
+    await relayOff(R);
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+// ---- data networks shared (dnetRound; --datanet runs only it, also in the main run after Small World; docs/agents/studio.md
+// "Data networks", slice N2): a relay of its own with --scenes on a copy of the datanet test scene alone, a studio circle at
+// the room's origin, three pages following it: A and B, and C whose net.bin the test answers with another pack (the test
+// scene's small tables packed by NETK in Node), so its fingerprint is another. A selects a node: B has the same selection
+// (wr.<id>: A's pack's fingerprint, the node, the moment), drawn and its card shown; C keeps it but draws none, its card
+// saying the network changed; the relay holds it in the station's state only. A clear on B reaches A. Sync own on A: the key
+// gone from the room, A keeps its selection, B shows none; A's next selection stays on A; shared again, A's next selection
+// reaches B and C ignores it again
+async function dnetRound() {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'collab-datanet-'));
+  fs.cpSync(path.join(root, 'tools', 'studio', 'test', 'scenes', 'datanet'), path.join(tmp, 'datanet'), { recursive: true });
+  const { NETK } = await import('./nets/netk.mjs');
+  const small = f => fs.readFileSync(path.join(root, 'tools', 'studio', 'test', 'scenes', 'datanet', 'originals', 'small', f), 'utf8');
+  const alt = Buffer.from(NETK.pack(NETK.tables({ nodes: small('nodes.tsv'), edges: small('edges.tsv'), config: small('config.json') }), { pics: false }));
+  const pages = [];
+  let R = null;
+  const sopen = async (url, name, other) => {
+    const ctx = await browser.newContext({ viewport: { width: 640, height: 400 } });
+    await ctx.addInitScript(n => { try { localStorage.setItem('collabName', n); } catch (e) { /* storage blocked */ } }, name);
+    if (other) await ctx.route('**/scenes/datanet/net/net.bin*', r => r.fulfill({ status: 200, contentType: 'application/octet-stream', body: alt }));
+    const p = await ctx.newPage();
+    p.on('pageerror', e => errors.push('datanet round: ' + (e.stack || e.message)));
+    p.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource|WebSocket connection/.test(m.text())) errors.push('datanet round: ' + m.text()); });
+    await p.goto(url, { timeout: 90000 });
+    await p.waitForFunction(() => typeof HOST !== 'undefined' && HOST.collab, null, { timeout: 90000, polling: 100 });
+    pages.push(p);
+    return p;
+  };
+  const sp = (p, s) => p.evaluate(s => HOST.cur.peek(s), s);
+  const sUntil = (p, s, ms) => until(p, s => { try { return !!HOST.cur.peek(s); } catch (e) { return false; } }, s, ms || 10000);
+  const ID = 'dnet01', S = p => sp(p, `(() => { const s = STUDIO.dnet('${ID}'); return s && { state: s.state, fp: s.fp, n: s.n, sel: s.sel, card: s.card, lit: s.stats ? s.stats.lit : -1, own: s.own, room: s.room, sync: s.rec.sync || '' }; })()`);
+  const press = (p, i) => sp(p, `dnetPress({ id: '${ID}', i: ${i}, part: 'node', dist: 1, point: new THREE.Vector3() }, null, false)`);
+  const roomX = async (rc, sid) => { const keys = (await (await fetch(`http://127.0.0.1:${R.port}/api/rooms/${rc}`)).json()).keys; return { x: keys['st.' + sid + '.x'] && keys['st.' + sid + '.x'].v, keys: Object.keys(keys) }; };
+  try {
+    R = await relayOn(['--static', '.', '--scenes', tmp, '--scenes-readonly', '--quiet'], {});
+    const sb = `http://127.0.0.1:${R.port}/`;
+    const A = await sopen(sb + 'index.html#stories', 'Pia');
+    await A.evaluate(async () => { await HOST.collab.detect(); HOST.collab.create(); });
+    await until(A, () => HOST.collab.status === 'open', null, 10000);
+    const rc = await A.evaluate(() => HOST.collab.code), fmt = await A.evaluate(() => HOST.collab.format);
+    const sid = await A.evaluate(() => HOST.collab.add('studio', { x: 0, z: 0, yaw: 0 }));
+    await until(A, () => HOST.collab.stations().length === 1 && !HOST.collab.internals().pending.size, null, 5000);
+    const B = await sopen(sb + 'index.html#s=' + rc, 'Bo'), C = await sopen(sb + 'index.html#s=' + rc, 'Cy', true);
+    for (const p of [B, C]) await until(p, c => HOST.collab.code === c && HOST.collab.status === 'open' && HOST.collab.stations().length === 1, rc, 20000);
+    for (const p of [A, B, C]) { await p.evaluate(id => HOST.collab.follow(id), sid); await ready(p, 'studio', 90000); }
+    const loaded = [];
+    for (const p of [A, B, C]) loaded.push(await sUntil(p, `STU.scene === 'datanet' && STUDIO.ready() && atStation() && STUDIO.dnet('${ID}') && STUDIO.dnet('${ID}').state === 'ready'`, 90000));
+    const [a0, b0, c0] = await Promise.all([A, B, C].map(S));
+    check('datanet: three pages follow a studio circle with the datanet scene (FORMAT networks-66); A and B read the same pack, C another (its fingerprint another)',
+      fmt === 'networks-66' && loaded.every(Boolean) && a0 && b0 && c0 && a0.fp === b0.fp && /^[0-9a-f]{16}$/.test(a0.fp) && c0.fp !== a0.fp && a0.n === 2000 && c0.n === 300, JSON.stringify({ fmt, loaded, a0, b0, c0 }));
+    const FP = a0 && a0.fp;
+    // ---- A selects: B the same, drawn, its card; C keeps it, draws none, its card says the network changed
+    const pa = await press(A, 5);
+    const seenB = await sUntil(B, `(() => { const s = STUDIO.dnet('${ID}'); return s.sel && s.sel.n.join() === '5' && s.card && s.stats.lit > 0; })()`, 10000);
+    const seenC = await sUntil(C, `(() => { const s = STUDIO.dnet('${ID}'); return s.sel && s.sel.n.join() === '5' && s.card; })()`, 10000);
+    const [a1, b1, c1] = await Promise.all([A, B, C].map(S));
+    const cSaid = await sp(C, `(() => { const B = []; dnetBlocks(STU.items.get('${ID}'), B, true, true); return B.filter(b => b.p).map(b => b.p).join(' | '); })()`);
+    check('datanet: A selects node 5: B has the same selection (A\'s pack\'s fingerprint, the node, the moment), drawn, its card shown',
+      pa === true && seenB && a1.sel && b1.sel && a1.sel.fp === FP && JSON.stringify(b1.sel) === JSON.stringify(a1.sel) && a1.room && b1.room && b1.lit > 0, JSON.stringify({ pa, seenB, a1, b1 }));
+    check('datanet: C, whose pack is another, keeps the room\'s selection but draws none, its card saying the network changed',
+      seenC && c1.sel && c1.sel.fp === FP && c1.lit === 0 && c1.card && /the network changed/.test(cSaid), JSON.stringify({ seenC, c1, cSaid: cSaid.slice(0, 160) }));
+    const r1 = await roomX(rc, sid), w1 = r1.x && r1.x['wr.' + ID];
+    check('datanet: the room holds the selection only in the station\'s state (wr.dnet01: fp, n, at), the record beside it',
+      !!w1 && w1.fp === FP && JSON.stringify(w1.n) === '[5]' && Object.keys(w1).sort().join() === 'at,fp,n' && !!r1.x['w.' + ID] && !r1.keys.some(k => /wr\.|dnet/.test(k)), JSON.stringify({ w1, keys: r1.keys }));
+    // ---- a clear on B (its card's Clear) reaches A
+    await sp(B, `(act('dnClear', '${ID}'), 0)`);
+    const clearA = await sUntil(A, `(() => { const s = STUDIO.dnet('${ID}'); return s.sel && s.sel.n.length === 0 && !s.card; })()`, 10000);
+    check('datanet: a clear on B reaches A (its card gone, the room\'s selection an empty list)', clearA, JSON.stringify(await S(A)));
+    // ---- sync own on A: the key gone, A keeps what it had, B shows none; A's next selection stays on A
+    await press(A, 7);
+    await sUntil(B, `STUDIO.dnet('${ID}').sel && STUDIO.dnet('${ID}').sel.n.join() === '7'`, 10000);
+    await sp(A, `(change(() => ITEM_ACT.dnSync(STU.items.get('${ID}'), 'own')), 0)`);
+    const ownB = await sUntil(B, `(() => { const s = STUDIO.dnet('${ID}'); return s.rec.sync === 'own' && !s.sel && !s.card; })()`, 10000);
+    await press(A, 9);
+    await Promise.all([A, B, C].map(p => p.waitForTimeout(1500)));
+    const [a2, b2] = await Promise.all([A, B].map(S)), r2 = await roomX(rc, sid);
+    check('datanet: sync own on A: the room\'s key gone, B shows no selection; A keeps its own (node 7, then 9), never sent',
+      ownB && a2.own && a2.sel && a2.sel.n.join() === '9' && !a2.room && !b2.sel && !b2.card && b2.sync === 'own' && r2.x && !('wr.' + ID in r2.x), JSON.stringify({ ownB, a2, b2, x: r2.x && Object.keys(r2.x) }));
+    // ---- everyone here again: what A shows (node 9) becomes the circle's, never the room's old one (node 7); A's next
+    // selection reaches B; C ignores it again
+    await sp(A, `(change(() => ITEM_ACT.dnSync(STU.items.get('${ID}'), 'all')), 0)`);
+    const back = await sUntil(B, `(() => { const s = STUDIO.dnet('${ID}'); return !s.rec.sync && s.sel && s.sel.n.join() === '9' && s.card; })()`, 10000);
+    await Promise.all([A, B].map(p => p.waitForTimeout(800)));
+    const [a3, b3] = await Promise.all([A, B].map(S));
+    await press(A, 11);
+    const seenB3 = await sUntil(B, `(() => { const s = STUDIO.dnet('${ID}'); return s.sel && s.sel.n.join() === '11' && s.card; })()`, 10000);
+    const seenC3 = await sUntil(C, `(() => { const s = STUDIO.dnet('${ID}'); return s.sel && s.sel.n.join() === '11' && s.card && s.stats.lit === 0; })()`, 10000);
+    check('datanet: everyone here again: what A showed (node 9) is the circle\'s on B, not the room\'s old node 7; A\'s next selection (node 11) reaches B; C ignores it again',
+      back && a3.sel && a3.sel.n.join() === '9' && a3.room && !a3.own && b3.sel && b3.sel.n.join() === '9' && seenB3 && seenC3, JSON.stringify({ back, a3, b3, seenB3, seenC3 }));
   } finally {
     for (const p of pages) await p.context().close().catch(() => {});
     await relayOff(R);
@@ -7046,9 +7146,9 @@ async function studioRound(dir) {
   const tmp = n => fs.mkdtempSync(path.join(os.tmpdir(), 'collab-' + n + '-'));
   const SC = tmp('scenes'), SC2 = tmp('scenes-pass'), logs = tmp('logs-pass'), TEST = path.join(root, 'tools', 'studio', 'test', 'scenes');
   fs.cpSync(TEST, SC, { recursive: true }); fs.cpSync(TEST, SC2, { recursive: true });
-  // (the textures, rig, cuts, puppet and walks test scenes left out: the pages here list exactly two scenes; a model of each of the
+  // (the textures, rig, cuts, puppet, walks, links and datanet test scenes left out: the pages here list exactly two scenes; a model of each of the
   // first two comes into test/ below)
-  for (const d of [SC, SC2]) for (const n of ['textures', 'rig', 'cuts', 'puppet', 'walks']) fs.rmSync(path.join(d, n), { recursive: true, force: true });
+  for (const d of [SC, SC2]) for (const n of ['textures', 'rig', 'cuts', 'puppet', 'walks', 'links', 'datanet']) fs.rmSync(path.join(d, n), { recursive: true, force: true });
   fs.mkdirSync(path.join(SC, 'quiet'));
   fs.copyFileSync(path.join(SC, 'test', 'tone.wav'), path.join(SC, 'quiet', 'tone.wav'));
   if (dir) fs.mkdirSync(dir, { recursive: true });
@@ -9398,6 +9498,7 @@ try {
   if (MENUS_ONLY) { if (shots) fs.mkdirSync(shots, { recursive: true }); await round('menusRound', () => menusRound(shots)); break main; }
   if (BEHAVE_ONLY) { await round('behaveRound', () => behaveRound()); break main; }
   if (SMALLWORLD_ONLY) { await round('smallWorldRound', () => smallWorldRound()); break main; }
+  if (DATANET_ONLY) { await round('dnetRound', () => dnetRound()); break main; }
   if (STANDBY_ONLY) { await round('standbyRound', () => standbyRound()); break main; }
   if (NARR_ONLY) { await round('narrationRound', () => narrationRound()); break main; }
   if (WALK_ONLY) { await round('walkRound', () => walkRound()); break main; }
@@ -11886,6 +11987,8 @@ try {
   await round('behaveRound', () => behaveRound());
   // ------------------------------ the studio's networks shared, Small World (a relay of its own, with --scenes) --
   await round('smallWorldRound', () => smallWorldRound());
+  // ------------------------------ the studio's data networks shared (a relay of its own, with --scenes) --
+  await round('dnetRound', () => dnetRound());
   // ------------------- the PC's Vive trackers end to end (a relay of its own with --trackers and --scenes; the fake bridge) --
   await round('trackersRound', () => trackersRound(shots));
   // ------------------------------------------- camera mode (a phone filming the room; a room of its own) --
@@ -11896,8 +11999,8 @@ try {
   await round('outputRound', () => outputRound(shots));
 
   }   // (main)
-  if (!NEAR_ONLY && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !CODE_ONLY && !ALL_ONLY && !GUIDE_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !NAMES_ONLY) await round('p2p', () => p2p());
-  if (!P2P && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !CODE_ONLY && !ALL_ONLY && !GUIDE_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !NAMES_ONLY) { await round('nearby', () => nearby()); if (!NEAR_ONLY) await round('namesRound', () => namesRound(shots)); }
+  if (!NEAR_ONLY && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !CODE_ONLY && !ALL_ONLY && !GUIDE_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !NAMES_ONLY) await round('p2p', () => p2p());
+  if (!P2P && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !CODE_ONLY && !ALL_ONLY && !GUIDE_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !NAMES_ONLY) { await round('nearby', () => nearby()); if (!NEAR_ONLY) await round('namesRound', () => namesRound(shots)); }
 } catch (e) {
   // (only the relay's start, outside every round, ends up here)
   console.log('FAIL ' + (e.stack || e.message));

@@ -801,8 +801,8 @@ function act(a, v) {
   if (CPK_ACT[a]) { CPK_ACT[a](v); dirty(true); return; }   // (the headset's colour picker opened or closed: e7h_colour.js)
   if (PAINT_ACT[a]) { PAINT_ACT[a](v); dirty(true); return; }   // (paint mode's brush, colour, width and Done: e6r_paint.js)
   if (SCR_ACT[a]) { SCR_ACT[a](v); dirty(true); return; }
-  if (NET_ACT[a]) { NET_ACT[a](v); dirty(true); return; }
-  if (DN_ACT[a]) { DN_ACT[a](v); dirty(true); return; }   // (a data network's Clear the selection, which anyone may press: e6zp_dnet.js)   // (a network's Forget, which anyone may press: e6zn_net.js)
+  if (NET_ACT[a]) { NET_ACT[a](v); dirty(true); return; }   // (a network's Forget, which anyone may press: e6zn_net.js)
+  if (DN_ACT[a]) { DN_ACT[a](v); dirty(true); return; }   // (a data network's Clear the selection, which anyone may press: e6zp_dnet.js)
   if (SEQ_ACT[a]) { SEQ_ACT[a](v); dirty(true); return; }   // (a sequence's transport, which anyone may press: e6s_seq.js)   // (a screen's transport, which anyone it is open to may press: e6q_screens.js)
   if (ANIM_ACT[a]) { if (!OPT.visit) ANIM_ACT[a](v); dirty(true); return; }   // (a selected model's timeline: e6m_anim.js, page and headset)
   if (UP_ACT[a]) { if (!XR.on && !OPT.visit) UP_ACT[a](v); dirty(true); return; }

@@ -549,6 +549,20 @@ again (`HOST.cur.peek('CH[1].na')`). crowds has one chapter and no such segment.
 Audio clock that stands still, so the shell's audio watchdog renews its context every 5 s there (3 to 6 ms in one
 frame, every narrated story): that is the bench's own, not a fault a worn headset has (assumed), and is left in.
 
+(Slice N2, December 2026) **The studio's data networks**: `bench/plans/datanet.json` (by hand only, about 4 minutes)
+opens the scene `datanet` from the relay the headset page runs on (`src: 'relay'`: the studio's test scene, put there
+once with `node tools/studio/push.mjs tools/studio/test/scenes/datanet <relay>`), editing off (`edit off`, put back at
+the job's end), then the probe `bench/probes/datanet.js` (`do: 'load'`: the network drawn with every picture page, the
+time it took and its first 20 s measured; NETD's own counts and `over()`), the fixed view measured and pictured, the
+`scene` probe, a measured ray sweep (a pick every 100 ms), `do: 'select'` (the pretend hand, in three.js's space beside
+the head, aimed at the node nearest the view's middle whose own ray finds it first; its name read over it at 0.8 s; the
+trigger at 1 s; the selection, its lit links and card checked), measured and pictured with the selection, `do: 'clear'`
+(the node pressed again, else `DN_ACT.dnClear`), the same at the near view (soft), then the budget step (the studio's
+one chapter is its intro, then the scene; soft) and the probe again. The probe evaluates only its own fixed expressions
+(the first data network of the scene, `DN.list[0]`) and never presses the card's link. The 30,000- and 100,000-node sets
+(`tools/nets/gen.mjs`, outside the repository) go to the relay the same way as scenes of their own, and the plan is run
+with its scene's name changed (`docs/agents/studio.md`, "Data networks", "On the headset").
+
 ## 11. Tests (builder ONE)
 
 `relay/test.mjs --bench`: refused without a password off loopback or behind `--proxy`; with no password, another

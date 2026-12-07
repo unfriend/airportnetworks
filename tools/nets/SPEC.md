@@ -4,15 +4,16 @@ The shared network parts and their tools (the owner, 6 December 2026: "for the r
 now, but can be more points in some cases up to 100k"; "3 in and out is perfectly fine / we only need this in specific
 places and i will let you know where and when"). The plan and its decisions: `docs/details-to-agree-2026-12-06.md`, "2,
 3 and 4. Networks in the studio, wwiznet in and out, 100,000 pictures" and "DRAW"; `docs/seven-questions-2026-12-06.md`,
-points 2 and 3. Slice N1 builds the parts and the tools only: no story and not the studio uses them yet (the studio's
-*Data network* item, its card and its room state are N2; the laptop's converter and upload row N3; wwiznet out where the
-owner names it N4).
+points 2 and 3. Slice N1 built the parts and the tools; slice N2 (December 2026) gave the studio its *Data network* item,
+its card and its room state (below, "In the studio"; `docs/agents/studio.md`, "Data networks"); the laptop's converter and
+upload row are N3; wwiznet out where the owner names it N4. No story takes the parts yet.
 
 ## The parts
 
 All three are parts of `tools/engine/` (`//#part`), so `engine.js` carries them (`node tools/engine/pack.mjs`) and a story
-or the studio takes them with a `//#use` line; none is named on any `//#use` line yet, and `tools/studio/taken.txt` does
-not list them (N2 adds them there). They go into existing parts files, so the engine's `API` does not change.
+or the studio takes them with a `//#use` line; the studio takes them through `tools/studio/taken.txt` (`e1_head NETK`,
+`e2_scene DRAW`, `e2_scene NETD`, slice N2), no story yet. They go into existing parts files, so the engine's `API` does
+not change.
 
 | Part | File | Holds | Why there |
 | --- | --- | --- | --- |
@@ -341,6 +342,35 @@ new layout), a budget of the call's own, no transcoder (every page failed at onc
 read the nearest to the eye, the discs and glow looks in one draw. `--set <dir>` also checks a set `gen.mjs` wrote (its 4,096 x 2,048
 page 0, and all of it drawn in Chromium). Also `node tools/engine/pack.mjs --check` and `node tools/engine/all.mjs --check`
 (every `main.js`, `home.js` and the studio unchanged).
+
+## In the studio (slice N2)
+
+The studio's *Data network* item (kind `w`, `tools/studio/engine/e6zp_dnet.js`; `docs/agents/studio.md`, "Data networks")
+is the parts' first user. What it does with each:
+
+- **The folder.** A data folder of the scene's own files (`src`), found in the scene's listing: `net.bin` (a pack made on a
+  laptop by `pack.mjs` or `gen.mjs`) with `pages/page-NN.bin` and `big/big-NN.bin` beside it, or wwiznet's `nodes.tsv` and
+  `edges.tsv` (with `config.json` when there). Every file is fetched with `cache: 'no-cache'` through the studio's own
+  `call` (the relay's password in a header, never in an address).
+- **NETK.** A pack is read with `NETK.load(bytes, { verify: true })` (its fingerprint checked). Tables are packed in the
+  page with `NETK.tables` and `NETK.pack(T, { pics: false })` only up to 20,000 nodes (`DN_TAB`) with x, y, z columns and
+  32 MB (`DN_TAB_MB`); more nodes, no coordinates or larger tables say *Convert on a laptop* (`pack.mjs`). One stage a
+  frame (fetch, tables, verify, make), so no frame does two long things. `NETK.LIMITS.nets` (4) data networks a scene. The
+  pack's fingerprint (`P.fp`) is what the room's selection carries (`wr.<id>`), so a device with another pack ignores it.
+- **NETD.** `NETD.make(P, { renderer: GL.renderer, look, size: 1, layout, links, basis: 'basis/', pages })`, its pages
+  fetched as the scene's files (pictures only where the chip takes a texture of the page's size, else discs). Its `group`
+  hangs in the item's holder, fitted so the layout's longest side is the item's width `w`. Every frame `update(now, eye)`
+  with the head (a headset) or the page's camera, so the nearest pages load first. The look, size or colour column
+  changed: made again from the same pack; another layout: `layout(l, now, 1.5)` (a glide; nothing picked meanwhile);
+  links: `links(k)` (the record's `links`, else `DRAW.links`).
+- **Picking.** The page's pointer (its own 100 ms pick) and each hand's ray (every 100 ms at most a hand, its last pick
+  kept between) call `net.pick(origin, dir)` through `dnetHit`, nearest of every network and the cards; the hit node's
+  mark through `hoverAt(i)` and its name in the tip over it. `select(nodes)` lights the selection's neighbours and links.
+- **The card's picture.** `P.bigOf(i)` gives the bundle, offset and length of node i's 512-pixel picture: one byte-range
+  request (`Range: bytes=a-b`); a server that sends the whole file (200) is read as a stream only up to the picture's end
+  and only within the first 32 MB (`DN_BIG_MB`), else the card shows no picture. Without bundles (tables packed in the
+  page) the image column's own file in the folder, when it is there and at most 32 MB.
+- **What it never does.** No layout is computed and no picture page is encoded in the studio (both on a laptop: N3).
 
 ## Untested
 
