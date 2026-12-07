@@ -208,6 +208,7 @@ function paneBlocks(tab) {
       { page: true, p: `GLB loads faster and sits right without guessing; ${texKindWords()} (Textures, under Upload). ` + (canUpload() ? 'Each goes into models/, and what is placed from it switches to it.' : 'Without a relay that takes uploads, each is downloaded.'), c: 'faint' });
     else if (XR.on && conv.length) B.push({ p: `${conv.length} model${conv.length === 1 ? '' : 's'} could be converted to GLB (faster to load): convert on a laptop, under Add or Upload.`, c: 'faint' });
     if (CV.note && !XR.on) B.push({ page: true, p: CV.note, c: CV.noteC });
+    pfAddBlocks(B);   // (prefabs: this scene's, then every other scene's; Manage prefabs...: e6zq_prefab.js)
     B.push({ label: `Sounds (${L.sounds.length})`, list: [{ id: 'addlive', label: 'Live sound (from the output page)', sub: 'the room\'s live sound, from where it stands', act: 'addlive', dis: full('s') }].concat(L.sounds.map(f => ({ id: 'adds:' + f.path, label: f.path, sub: mb(f.bytes) + (SND.get(f.path) && SND.get(f.path).stream ? ' · streamed' : ''), act: 'adds', v: f.path, dis: full('s') }))) });
     if (!L.sounds.length) B.push({ p: 'No sounds in the scene\'s folder (.mp3, .ogg, .wav, .m4a...).', c: 'faint' });
     if (L.orig.length) {
@@ -568,6 +569,7 @@ function itemBlocks(it, B, ed) {
     B.push({ label: 'Group', row: [{ id: 'mkgroup', label: grp ? 'Make a new group...' : 'Make a group...', act: 'i:mkgroup', dis: dis || !canAdd('g') }] });
     if (grp) B.splice(1, 0, { p: `In group ${grp.rec.name}: it moves with it. Selected on its own, it moves alone.`, c: 'muted' }, { row: [{ id: 'selgroup', label: 'Select the group', act: 'sel', v: grp.id }] });
     if (!canAdd('g') && !dis && countOf('g') >= LIMITS.g) B.push({ p: `The scene has ${LIMITS.g} groups: the most it can hold.`, c: 'amber' });
+    if (ed) pfCardBlocks(it, B);   // (Save as prefab..., one item: e6zq_prefab.js)
   }
   holdBlocks(it, B, mv);
   B.push({ row: [{ id: 'dup', label: 'Duplicate', act: 'i:dup', dis: dis || full }, { id: 'del', label: 'Delete', act: 'i:del', dis: dl, col: 'red' }] });
@@ -651,6 +653,7 @@ function groupBlocks(g, B, dis, ed) {
   holdBlocks(g, B, mv || !ms.length);
   B.push({ row: [{ id: 'dup', label: 'Duplicate', act: 'i:dup', dis: dis || !!why || !canAdd('g') }, { id: 'ungroup', label: 'Ungroup', act: 'i:ungroup', dis: dis || !!g.rec.locked }, { id: 'del', label: 'Delete', act: 'i:del', dis: dl, col: 'red' }] },
     { p: 'Ungroup: the group goes, its members stay. Delete: every member goes with it.', c: 'faint' });
+  if (ed) pfCardBlocks(g, B);   // (Save as prefab...: e6zq_prefab.js)
   if (!XR.on && ed) B.push({ label: 'Arrows (W, E, R)', page: true, row: [['translate', 'Move'], ['rotate', 'Turn'], ['scale', 'Size']].map(([m, w]) => ({ id: 'tc:' + m, label: w, act: 'tc', v: m, on: X.tcMode === m, dis: mv })) });
   B.splice(1, 0, ...lockTop(g), ...lockBlocks(g, dis));
 }
@@ -805,6 +808,7 @@ function act(a, v) {
   if (PAINT_ACT[a]) { PAINT_ACT[a](v); dirty(true); return; }   // (paint mode's brush, colour, width and Done: e6r_paint.js)
   if (SCR_ACT[a]) { SCR_ACT[a](v); dirty(true); return; }
   if (NET_ACT[a]) { NET_ACT[a](v); dirty(true); return; }   // (a network's Forget, which anyone may press: e6zn_net.js)
+  if (PF_ACT[a]) { if (!OPT.visit) PF_ACT[a](v); dirty(true); return; }   // (prefabs: Save as prefab..., the shelf, Manage prefabs...: e6zq_prefab.js)
   if (DN_ACT[a]) { DN_ACT[a](v); dirty(true); return; }   // (a data network's Clear the selection, which anyone may press: e6zp_dnet.js)
   if (SEQ_ACT[a]) { SEQ_ACT[a](v); dirty(true); return; }   // (a sequence's transport, which anyone may press: e6s_seq.js)   // (a screen's transport, which anyone it is open to may press: e6q_screens.js)
   if (ANIM_ACT[a]) { if (!OPT.visit) ANIM_ACT[a](v); dirty(true); return; }   // (a selected model's timeline: e6m_anim.js, page and headset)
@@ -890,7 +894,7 @@ function act(a, v) {
 function pickTab(k) { if (!TABS.some(t => t[0] === k) || (k === 'upload' && (XR.on || OPT.visit)) || (k === 'paint' && !PAINT.on)) return; X.tab = k; dirty(true); }
 // the panes on the page: drawn again (at most about 7 times a second) when something they show changed
 function dirty(now) { X.dirty = true; if (now === true) renderPanes(); }
-function paneSig() { return [X.tab, liteSig(), XR.hold, stickMode(), XR.free, PV.rev, PV.make && PV.make.i + PV.make.path + PV.make.stop, PV.note, NS.open, NS.making, NS.asking, NS.note, canMake(), FROM.open, FROM.scene, FROM.loading, !!FROM.files, FROM.busy, FROM.note, FROM.orig, canCopy(), UP.rev, UP.busy, UP.scene, CV.note, CV.busy, JSON.stringify(X.texAdd && [X.texAdd.id, X.texAdd.mat, X.texAdd.slot, X.texAdd.pic && X.texAdd.pic.name, X.texAdd.pic && X.texAdd.pic.why]), X.orig, SRC.upload, STU.files.length, paneRev(), STU.libRev, STU.sel, STU.edit, STU.listing, SRC.state, SRC.scenes.length, COPIES.list.length, COPIES.read, TLS.open, TLS.name, TLS.busy, TLS.note, STU.saving, STU.savedAt, STU.loadAsk, !!STU.draft, UNDO.length, STU.pick && STU.pick.id + STU.pick.list, STU.txp && [STU.txp.id, STU.txp.step, STU.txp.on, STU.txp.mat, STU.txp.slot, STU.txp.page].join(), STU.badTex, STU.bad, badSay(STU.badWhy, 2), paintSig(), cpkSig(), STU.plp && [STU.plp.id, STU.plp.step, STU.plp.on, STU.plp.what, STU.plp.clip, STU.plp.how, STU.plp.when, STU.plp.page].join(), STU.badPlay, STU.badSeq, playSig(), seqSig(), pressSig(), sendSig(), STU.badSend, streamSig(), STU.badStream, loopSig(), STU.gpick && STU.gpick.id, STU.follow, STU.bones, STU.bonePage, STU.cutTo, [...STU.whole].join(), [...STU.cutF].join(), editLocked(), X.tcMode, STU.seen.size, STU.note, STU.saveNote, STU.upNote, CIRC.note, recSig(), animSig(false), exSig(), scrSig(), SCR.adding, SCR.listPage, SCR.addPage, SCR.note, lkPaneSig(), dnPaneSig(), WALLS.n, WALLS.list.length, (BEH.st.get(STU.sel) || {}).wall, PANE_ITEMS.includes(X.tab) ? itemFlags() : ''].join('|'); }
+function paneSig() { return [X.tab, liteSig(), XR.hold, stickMode(), XR.free, PV.rev, PV.make && PV.make.i + PV.make.path + PV.make.stop, PV.note, NS.open, NS.making, NS.asking, NS.note, canMake(), FROM.open, FROM.scene, FROM.loading, !!FROM.files, FROM.busy, FROM.note, FROM.orig, canCopy(), UP.rev, UP.busy, UP.scene, CV.note, CV.busy, JSON.stringify(X.texAdd && [X.texAdd.id, X.texAdd.mat, X.texAdd.slot, X.texAdd.pic && X.texAdd.pic.name, X.texAdd.pic && X.texAdd.pic.why]), X.orig, SRC.upload, STU.files.length, paneRev(), STU.libRev, STU.sel, STU.edit, STU.listing, SRC.state, SRC.scenes.length, COPIES.list.length, COPIES.read, TLS.open, TLS.name, TLS.busy, TLS.note, STU.saving, STU.savedAt, STU.loadAsk, !!STU.draft, UNDO.length, STU.pick && STU.pick.id + STU.pick.list, STU.txp && [STU.txp.id, STU.txp.step, STU.txp.on, STU.txp.mat, STU.txp.slot, STU.txp.page].join(), STU.badTex, STU.bad, badSay(STU.badWhy, 2), paintSig(), cpkSig(), STU.plp && [STU.plp.id, STU.plp.step, STU.plp.on, STU.plp.what, STU.plp.clip, STU.plp.how, STU.plp.when, STU.plp.page].join(), STU.badPlay, STU.badSeq, playSig(), seqSig(), pressSig(), sendSig(), STU.badSend, streamSig(), STU.badStream, loopSig(), STU.gpick && STU.gpick.id, STU.follow, STU.bones, STU.bonePage, STU.cutTo, [...STU.whole].join(), [...STU.cutF].join(), editLocked(), X.tcMode, STU.seen.size, STU.note, STU.saveNote, STU.upNote, CIRC.note, recSig(), animSig(false), exSig(), scrSig(), SCR.adding, SCR.listPage, SCR.addPage, SCR.note, lkPaneSig(), dnPaneSig(), pfSig(), WALLS.n, WALLS.list.length, (BEH.st.get(STU.sel) || {}).wall, PANE_ITEMS.includes(X.tab) ? itemFlags() : ''].join('|'); }
 // each item's flags as the Item and Items panes show them (shown, in a cube, heard, its model, cutting, a note...): only
 // those two panes' signature (v223, audit row E: on any other tab, walking into a trigger cube or a sound's range redrew
 // the whole headset panel, 4.9 MB sent, for nothing it shows)
@@ -1094,7 +1098,7 @@ function renderPanes() {
   document.querySelectorAll('#explore .pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + X.tab));
   const pane = $('#pane-' + X.tab);
   if (!pane) return;
-  const ae = document.activeElement, fid = ae && (['stuNewName', 'stuSceneName', 'stuSendNum', 'stuSendOsc', 'stuStreamOsc', 'stuLinkTitle', 'stuLinkText', 'stuLinkTo'].includes(ae.id) || /^stuRange/.test(ae.id)) ? ae.id : '', fo = fid ? [ae.selectionStart, ae.selectionEnd] : null;
+  const ae = document.activeElement, fid = ae && (['stuNewName', 'stuSceneName', 'stuPrefabName', 'stuSendNum', 'stuSendOsc', 'stuStreamOsc', 'stuLinkTitle', 'stuLinkText', 'stuLinkTo'].includes(ae.id) || /^stuRange/.test(ae.id)) ? ae.id : '', fo = fid ? [ae.selectionStart, ae.selectionEnd] : null;
   pane.innerHTML = paneBlocks(X.tab).map(blockHTML).join('');
   if (fo) { const i = $('#' + fid); if (i) { i.focus(); try { if (i.type === 'text') i.setSelectionRange(fo[0], fo[1]); } catch (e) { /* gone */ } } }   // (a slider keeps the keyboard's focus too)
   for (const [k] of TABS) if (k !== X.tab) { const p = $('#pane-' + k); if (p && p.innerHTML) p.innerHTML = ''; }

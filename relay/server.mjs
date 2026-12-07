@@ -37,7 +37,7 @@ import { execFileSync, execFile, spawn } from 'node:child_process';
 import { pipeline } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { allScenes, sceneDir, sceneFiles, fileOut, summary, layoutAt, readLayout, isLayout, layoutText, validName, inside, kindOf, kindAt,
-  uploadPath, newSceneName, MAX_DEPTH, MAX_FILES, MAX_LAYOUT, MAX_SCENES, MAX_PATH, LAYOUT, LISTING, SCENE_TYPES, typeOf, listable, scenesOf, MARKER, isRecording, isPainting, ORIGINALS } from './scenes.mjs';
+  uploadPath, newSceneName, MAX_DEPTH, MAX_FILES, MAX_LAYOUT, MAX_SCENES, MAX_PATH, LAYOUT, LISTING, SCENE_TYPES, typeOf, listable, scenesOf, MARKER, isRecording, isPainting, isPrefab, ORIGINALS } from './scenes.mjs';
 import { R2, R2Error, r2Config } from './r2.mjs';
 import { makeTrackers, TRK_PORT, frameOf, toRoom, quatToRoom } from './trackers.mjs';
 import { makeOsc, encode as oscEncode, parseTarget, parseIn, OSC_RATE, OSC_IN_RATE, OSC_MAX_FRAME, OSC_MAX_MSGS, OSC_MAX_TARGETS } from './osc.mjs';
@@ -1351,6 +1351,7 @@ function api(req, res, url) {
   if (p === '/api/bench' || p.startsWith('/api/bench/')) return benchApi(req, res, url);
   if (p === '/api/overlay' || p.startsWith('/api/overlay/')) return overlayApi(req, res, url);
   if (p === '/api/scenes' || p.startsWith('/api/scenes/')) return scenesApi(req, res, url);
+  if (p === '/api/prefabs') return prefabsList(req, res);
   if (TRK && (p === '/api/trackers' || p === '/api/trackers/still')) return trackersApi(req, res, url);
   if (room && req.method === 'GET') {   // (a page asks before it joins a room again by itself, or brings one back)
     const who = LIM.guesses ? clientOf(req) : null;
@@ -2224,11 +2225,11 @@ function scenesApi(req, res, url) {
   // (upload: this caller may upload, which the password above already said; ffmpeg: long sounds made MP3 here; with R2
   // store, direct (uploads may go straight to the bucket: .../put, .../done) and linkTtl (how long a file's link lives, s))
   if (p === '/api/scenes') {
-    if (req.method === 'GET') return KEPT.all().then(all => json(res, 200, { scenes: scenesOut(all), save: SAVE, upload: SAVE, ffmpeg: !!FFMPEG, ...(VIDEO ? { video: true, videoLimit: OPT['ffmpeg-video-limit'] } : {}), maxUpload: MAX_UPLOAD, ...KEPT.says() }), failed);
+    if (req.method === 'GET') return KEPT.all().then(all => json(res, 200, { scenes: scenesOut(all), save: SAVE, upload: SAVE, ffmpeg: !!FFMPEG, ...(VIDEO ? { video: true, videoLimit: OPT['ffmpeg-video-limit'] } : {}), maxUpload: MAX_UPLOAD, prefabs: true, ...KEPT.says() }), failed);
     return req.method === 'POST' ? makeScene(req, res).catch(failed) : no();
   }
   if (p === '/api/scenes/watch') return req.method === 'GET' ? scenesWatch(req, res).catch(failed) : no();
-  const m = /^\/api\/scenes\/([^/]+)(?:\/(layout|file|sound|put|done|copy|video)|\/jobs\/([A-Za-z0-9]{1,32}))?$/.exec(p);
+  const m = /^\/api\/scenes\/([^/]+)(?:\/(layout|file|sound|put|done|copy|video|remove)|\/jobs\/([A-Za-z0-9]{1,32}))?$/.exec(p);
   let name = '';
   try { name = m ? decodeURIComponent(m[1]) : ''; } catch { /* a bad escape: no such scene */ }
   if (!m) return json(res, 404, { error: 'not found' });
@@ -2237,6 +2238,7 @@ function scenesApi(req, res, url) {
   if (m[2] === 'layout') return req.method === 'POST' ? saveLayout(req, res, name).catch(failed) : no();
   if (m[2] === 'put' || m[2] === 'done') return req.method === 'POST' ? direct(req, res, url, name, m[2]).catch(failed) : no();
   if (m[2] === 'copy') return req.method === 'POST' ? copyFile(req, res, name).catch(failed) : no();
+  if (m[2] === 'remove') return req.method === 'POST' ? removeFile(req, res, name).catch(failed) : no();
   if (m[2]) return req.method === 'POST' ? upload(req, res, url, name, m[2] === 'sound').catch(failed) : no();
   if (req.method !== 'GET') return no();
   const sums = url.searchParams.get('sums') === '1', only = url.searchParams.getAll('path');
@@ -2289,7 +2291,7 @@ async function folderSend(req, res, segs, raw) {
   // (only a model's, picture's, sound's or data's own type, and a recording's JSON: anything else, such as a page or a
   // script kept in originals/, is plain bytes to save, never run on this origin, where the app and its password live; and
   // nothing here runs anyway)
-  const rec = isRecording(segs.slice(1).join('/')) || isPainting(segs.slice(1).join('/')), k = rec ? 'recording' : kindOf(real);
+  const rec = isRecording(segs.slice(1).join('/')) || isPainting(segs.slice(1).join('/')) || isPrefab(segs.slice(1).join('/')), k = rec ? 'recording' : kindOf(real);
   const type = rec ? 'application/json' : k === 'other' ? 'application/octet-stream' : TYPES[path.extname(real).toLowerCase()] || 'application/octet-stream';
   return sendFile(req, res, real, st, { squeeze: false, type, extra: { 'Access-Control-Expose-Headers': 'ETag, Content-Range, Accept-Ranges',
     'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox", ...(k === 'other' ? { 'Content-Disposition': 'attachment' } : {}) } });
@@ -2363,8 +2365,8 @@ const TOO_BIG = `a file is at most ${+(MAX_UPLOAD / (1 << 20)).toFixed(2)} MB he
 // recording under recordings/ less (relay/scenes.mjs, MAX_PREVIEW and MAX_RECORDING: uploadPath gives it as want.max),
 // with its own words
 const capOf = want => Math.min(MAX_UPLOAD, want && want.max ? want.max : Infinity);
-const capWord = want => (want && want.kind === 'recording' ? 'a recording in recordings/' : want && want.kind === 'painting' ? 'a painting in paintings/' : 'a picture in previews/');
-const bigFor = want => (capOf(want) < MAX_UPLOAD ? `${capWord(want)} is at most ${want.kind === 'recording' || want.kind === 'painting' ? +(capOf(want) / (1 << 20)).toFixed(2) + ' MB' : Math.round(capOf(want) / 1024) + ' KB'}` : TOO_BIG);
+const capWord = want => (want && want.kind === 'recording' ? 'a recording in recordings/' : want && want.kind === 'painting' ? 'a painting in paintings/' : want && want.kind === 'prefab' ? 'a prefab in prefabs/' : 'a picture in previews/');
+const bigFor = want => (capOf(want) < MAX_UPLOAD ? `${capWord(want)} is at most ${want.kind === 'recording' || want.kind === 'painting' || want.kind === 'prefab' ? +(capOf(want) / (1 << 20)).toFixed(2) + ' MB' : Math.round(capOf(want) / 1024) + ' KB'}` : TOO_BIG);
 const UPLOAD_IDLE = 120000;   // an upload with no byte for this long is given up (server.requestTimeout is off for slow ones)
 const DRAIN = 16 << 20;
 const FF = { running: 0, procs: new Set() };
@@ -2626,6 +2628,63 @@ async function r2Copy({ name, from, src, want, replace }) {
   log(`scenes: ${name}: copied ${want.rel} from ${from}/${src} in the bucket (${mb(st ? st.size : S.size)})${L.rels.has(want.rel) ? ', replacing it' : ''}`);
   if (st) sceneTold(name, want.rel, async () => sigR2(st));
   return [200, { ok: true, path: want.rel, bytes: st ? st.size : S.size, at: st ? st.at : Date.now() }];
+}
+// ---- prefabs (docs/agents/studio.md, "Prefabs"; relay/docs/operations.md, "Prefabs kept as files"). POST /api/scenes/<name>/remove { path }: a prefab
+// (prefabs/<name>.json) or its picture (previews/prefabs/<name>.json.jpg) taken out of the scene's listing, moved into its
+// hidden .trash/<time>/<path> (a dot folder: never listed, served or copied), never deleted and never capped: whoever may
+// write the scene's files may take one out, and the owner can bring it back by hand. Nothing else can be removed this way
+// (a model, a sound, a layout: 400), nor a link (404, as out of its folder). The watch is told it is gone. GET
+// /api/prefabs: every scene's prefabs, [{ scene, path, bytes, at, url? (R2: its signed link) }], for the studio's shelf
+// across scenes (slice P2). Both behind the password, as every scene endpoint
+const removable = p => isPrefab(p) || (typeof p === 'string' && p.startsWith('previews/') && p.endsWith('.jpg') && isPrefab(p.slice(9, -4)));
+const trashStamp = () => new Date().toISOString().replace(/:/g, '-');
+async function removeFile(req, res, name) {
+  if (!SAVE) return answerEarly(req, res, 403, { error: NO_SAVE });
+  const text = await smallBody(req, res, 4096);
+  if (text === null) return;
+  let b = null;
+  try { b = JSON.parse(text); } catch { /* said below */ }
+  const rel = b && typeof b === 'object' && !Array.isArray(b) ? b.path : undefined;
+  if (typeof rel !== 'string') return json(res, 400, { error: 'the body is { "path": "<a prefab: prefabs/<name>.json, or its picture>" }' });
+  const want = uploadPath(rel);
+  if (want.error) return json(res, 400, { error: want.error });
+  if (!removable(rel)) return json(res, 400, { error: 'only a prefab (prefabs/<name>.json) and its picture (previews/prefabs/<name>.json.jpg) are removed here' });
+  const dir = await KEPT.where(name);
+  if (!dir) return json(res, 404, { error: 'no such scene' });
+  const to = `.trash/${trashStamp()}/${rel}`;
+  if (R2C) {
+    const S = (await r2Listing(name)).rels.get(rel);
+    if (!S) return json(res, 404, { error: `there is no file ${rel} in ${name}` });
+    await RX.copy(S.key, okey(name, to));
+    await RX.del(S.key);
+    r2Forget();
+  } else {
+    const file = path.join(dir, ...want.segs), st = await lstatOf(file);
+    if (!st || !st.isFile()) {   // (a link is never followed here: said as out of its folder when it is one)
+      if (st && st.isSymbolicLink()) log(`scenes: refused to remove ${JSON.stringify(name + '/' + rel)} (a link)`);
+      return json(res, 404, { error: `there is no file ${rel} in ${name}` });
+    }
+    const real = await fs.promises.realpath(path.dirname(file)).catch(() => '');
+    if (!real || !inside(dir, real)) { log(`scenes: refused to remove ${JSON.stringify(name + '/' + rel)} (a folder of it leads out of the scene)`); return json(res, 404, { error: `there is no file ${rel} in ${name}` }); }
+    const dest = path.join(dir, ...to.split('/'));
+    await fs.promises.mkdir(path.dirname(dest), { recursive: true });
+    await fs.promises.rename(file, dest);
+  }
+  log(`scenes: ${name}: ${rel} moved into .trash/`);
+  sceneGone(name, rel);
+  json(res, 200, { ok: true, path: rel, trash: to });
+}
+async function prefabsList(req, res) {
+  if (req.method !== 'GET') return json(res, 405, { error: 'method not allowed' });
+  if (!SCENES_ON) return json(res, 404, { error: 'no scenes here (start the relay with --scenes <folder>)' });
+  try {
+    const all = await KEPT.all(), now = Date.now(), out = [];
+    for (const s of all) for (const f of s.files) if (f.kind === 'prefab') out.push({ scene: s.name, path: f.path, bytes: f.bytes, at: f.at, ...(R2C ? { url: RX.getLink(okey(s.name, f.path), { at: f.at, now }) } : {}) });
+    json(res, 200, { prefabs: out });
+  } catch (err) {
+    log('scenes: ' + err.message);
+    json(res, err instanceof R2Error ? 502 : 500, { error: err instanceof R2Error ? storeSays(err) : 'internal error' });
+  }
 }
 // the body into a new file (never one that is there): { n } once it is all written and on the disk, { over } past
 // --max-upload, { cut } when the page went (or sent nothing for 2 minutes), { err } when the disk would not take it.
@@ -2962,6 +3021,16 @@ async function sceneState() {
   return { sig, scenes: scenesOut(all), names: all.map(s => s.name).join('\0') };
 }
 const tellScenes = (event, data) => { for (const res of SW.clients) sse(res, event, data); };
+// a file the relay itself took out of a scene (a prefab removed, into .trash/): told gone at once, and known so
+function sceneGone(name, rel) {
+  if (!SW.clients.size) return;
+  sceneSerial(async () => {
+    const old = SW.known, k = name + '\0' + rel;
+    if (!old || !old.sig.has(k)) return;
+    old.sig.delete(k); SW.pending.delete(k);
+    tellScenes('scene', { name, path: rel, kind: kindAt(rel), gone: true });
+  });
+}
 async function scenesWatch(req, res) {
   if (SW.clients.size >= MAX_WATCHERS) return json(res, 503, { error: 'too many pages watching' });
   let gone = false;

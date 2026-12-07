@@ -440,6 +440,7 @@ const STUDIO = {
   // whether the picture is drawn, its bar; and the clock of its play state (the tests replace it, as trgClock)
   screen: id => screenState(id),
   link: id => linkState(id),   // (a link card's record, look and asking: e6zp_link.js)
+  prefab: PF_API,   // (prefabs: the shelf, a capture, save, place and remove: e6zq_prefab.js)
   dnet: id => dnetState(id),   // (a data network's record, data, drawing, selection and card: e6zp_dnet.js)
   dnetNode: (id, i) => dnetNodeOnPage(id, i),   // (where a node is drawn on the page: a test points there)
   dnetBench: (op, k, id) => dnBench(op, k, id),   // (step 17: a data network's fixed steps for the bench and the tests: e6zp_dnet.js)

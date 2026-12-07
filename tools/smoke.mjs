@@ -34,6 +34,7 @@
 // --only 'studio links': link cards and the shell's link gate (HOST.link): the address rule, a page's click, a pretend headset's two presses, the kept place, v297;
 // --only 'studio datanet': data networks (kind w, slice N2): the test scene's pack and tables, pointing, selecting, the card, its picture and link, the room's wr.<id>, a pretend headset's hands)
 // --only 'studio dnetconv': a dataset converted in the Upload pane (slice N3): its row, Cancel, uploaded into data/<name>/ with a relay of its own, placed and picked, again replaced; a ZIP download without a relay; an upload answered 503 once sent again, Cancel during a wait to try again
+// --only 'studio prefabs': prefabs (slices P1 and P2, 7 December 2026): Save as prefab... (a group's card, an item's), the file, the shelf, placing (fresh ids, references kept inside each copy, one Undo step), a full scene, &visit, a read-only source, Remove, another scene's prefab with its files brought in, a pretend headset off the origin
 // A step that throws fails with its message and the run goes on (v218); --only that matches no block or step fails.
 // --skip-missing: what this machine lacks (ffmpeg for the studio's screens, a shell without HOST.collab.trkIn) is skipped
 // and stays green; without it, a missing one fails (v218).
@@ -2611,7 +2612,7 @@ if (runs('studio')) {
     if (!await until('STUDIO.ready()', 120000)) { errors.push('studio: the test scene did not load: ' + JSON.stringify(await ss('STUDIO.state()')).slice(0, 600)); return; }
     const s = await ss('STUDIO.state()'), M = s.models, B = M['box.glb'], F = M['figure.fbx'];
     const bad = [];
-    if (s.src !== 'folder' || s.scene !== 'test' || s.items !== 4 || s.bad || s.unsaved || s.files !== 8) bad.push(`the scene (its layout read from the folder): ${JSON.stringify([s.src, s.scene, s.items, s.files, s.bad, s.unsaved])}`);
+    if (s.src !== 'folder' || s.scene !== 'test' || s.items !== 4 || s.bad || s.unsaved || s.files !== 9) bad.push(`the scene (its layout read from the folder): ${JSON.stringify([s.src, s.scene, s.items, s.files, s.bad, s.unsaved])}`);
     if (!B || B.state !== 'ready' || B.guess.s !== 1 || B.guess.q.join() !== '0,0,0,1' || Math.abs(B.info.own[0] - 0.5) > 1e-3 || B.info.clips.map(c => c[0]).join() !== 'Spin,Bob' || B.info.textures.length !== 1 || B.info.solid) bad.push('box.glb: ' + JSON.stringify(B && { s: B.state, g: B.guess, own: B.info && B.info.own, clips: B.info && B.info.clips }));
     if (!F || F.state !== 'ready' || F.guess.s !== 0.01 || F.guess.how !== 'unit' || F.guess.q.join() !== '-0.7071,0,0,0.7071' || !F.guess.read || F.guess.up !== 2 || F.info.clips.map(c => c[0]).join() !== 'Take 001' || F.missing.join() !== 'figure_spec.png' || F.info.textures.length !== 1 || F.info.textures[0].w !== 64 || F.info.solid !== 1 || !F.info.normals || F.info.scan)
       bad.push('figure.fbx: ' + JSON.stringify(F && { s: F.state, g: F.guess, clips: F.info && F.info.clips, missing: F.missing, tex: F.info && F.info.textures, solid: F.info && F.info.solid }));
@@ -3366,7 +3367,8 @@ if (runs('studio')) {
   await step('studio: the Add pane as a grid with pictures: a card per model (a plain tile with its kind where it has none), sounds a list; Convert to GLB makes one, shown on the page and the headset\'s canvas; Make pictures with no relay makes the rest for this page, and stops; previews/ never a texture', async () => {
     const bad = [];
     await ss(`(pvClear(), select(''), setEdit(true), X.tab = 'add', X.orig = true, renderPanes(), 0)`);
-    const cards = () => stp.evaluate(() => [...document.querySelectorAll('#pane-add .stu-grid .stu-card')].map(b => ({ id: b.dataset.id, img: !!b.querySelector('.pic img'), tile: (b.querySelector('.pic b') || {}).textContent || '', text: b.textContent.replace(/\s+/g, ' ').trim() })));
+    // (the models' cards only: the prefabs' shelf, the test scene's Door, is the block 'studio prefabs')
+    const cards = () => stp.evaluate(() => [...document.querySelectorAll('#pane-add .stu-grid .stu-card[data-id^="add:"]')].map(b => ({ id: b.dataset.id, img: !!b.querySelector('.pic img'), tile: (b.querySelector('.pic b') || {}).textContent || '', text: b.textContent.replace(/\s+/g, ' ').trim() })));
     let c = await cards();
     if (c.map(x => x.id).join() !== 'add:box.glb,add:figure.fbx,add:originals/crate.obj' || c.some(x => x.img) || c.map(x => x.tile).join() !== 'GLB,FBX,OBJ') bad.push('the grid without pictures (plain tiles with their kinds): ' + JSON.stringify(c));
     if (!/^GLBbox\.glb ?0\.5 m · 12 triangles$/.test(c[0] && c[0].text) || !/^FBXfigure\.fbx.*1\.7 m · 12 triangles$/.test(c[1] && c[1].text)) bad.push('the cards\' words (name, size, triangles): ' + JSON.stringify(c.map(x => x.text)));
@@ -5403,7 +5405,7 @@ if (runs('studio cuts')) {
     bad(r);
   });
 
-  await step('studio cuts: an object\'s cut-outs locked (v124): its card\'s switch (one Undo step); the door cutting as before, its box hidden and never pointed at; sizing it, deleting it, deleting the wall and a new cut-out on it refused; the card and the Items pane say so; the state and layout.json carry cutsLocked, a bad one refused; a copy\'s not locked; unlocked, its box back', async () => {
+  await step('studio cuts: an object\'s cut-outs locked (v124): its card\'s switch (one Undo step); the door cutting as before, its box hidden and never pointed at; sizing it, deleting it, deleting the wall and a new cut-out on it refused; the card and the Items pane say so; the state and layout.json carry cutsLocked, a bad one refused; a copy keeps them locked (the owner, 7 December 2026), itself not locked in place; unlocked, its box back', async () => {
     const r = await ss(`(() => {
       const o = [], J = JSON.stringify, step = () => itemsStep(0.1, performance.now()), settle = () => { for (let i = 0; i < 12; i++) step(); };   // (0.1 s a step: the boxes' 0.4 s fade done)
       const w = STU.items.get('wal001'), x = STU.items.get('dor001'), hit = () => pickables().includes(x.look.hit);
@@ -5427,7 +5429,9 @@ if (runs('studio cuts')) {
       if (norm('o', Object.assign({}, w.rec, { cutsLocked: 'yes' })) !== null || 'cutsLocked' in norm('o', Object.assign({}, w.rec, { cutsLocked: false }))) o.push('norm: a bad cutsLocked taken, or false kept');
       itemAct('dup', null, 'wal001'); settle();
       const nid = STU.sel, nw = STU.items.get(nid), nx = nw ? cutsOn(nid) : [];
-      if (!nw || nw.rec.cutsLocked || !nx.length || !nx.every(c => c.holder.visible)) o.push('a copy: ' + J([nid, nw && nw.rec.cutsLocked, nx.length]));
+      // (a copy keeps its cut-outs locked, as a group's Duplicate and a placed prefab do: the owner, 7 December 2026, "it is
+      // what a duplicate should do"; the copy itself is not locked in place)
+      if (!nw || nw.rec.cutsLocked !== true || nw.rec.locked || !nx.length || nx.some(c => c.holder.visible)) o.push('a copy: ' + J([nid, nw && nw.rec.cutsLocked, nw && nw.rec.locked, nx.length, nx.map(c => c.holder.visible)]));
       undo(); settle();
       itemAct('cutslock', null, 'wal001'); settle();
       if (w.rec.cutsLocked || !x.holder.visible || !hit() || UNDO.length !== u0 + 2) o.push('unlocked: ' + J([w.rec.cutsLocked, x.holder.visible, hit(), UNDO.length - u0]));
@@ -14871,6 +14875,293 @@ if (runs('studio dnetconv')) {
       if (await ss('dnConv().open()') !== 0) out.push('worker pools left open after Cancel: ' + await ss('dnConv().open()'));
       await up.unroute(onPage);
       bad(out);
+    });
+  } finally {
+    bad(perr, 'the page');
+    await ctx.close();
+    if (RL && RL.proc.exitCode === null) RL.proc.kill();
+  }
+}
+// Prefabs (slices P1 and P2, 7 December 2026; docs/agents/studio.md, "Prefabs"): a relay of its own over a temporary copy
+// of the test scene and a second scene, atelier (a box.glb of other content, the same tone.wav and figure, a prefab Crate):
+// Save as prefab... on a group's card (a page's field, the left-out words, Save it again replaces) and on an item's; the
+// file read back; placed twice from the Add pane's shelf (fresh ids, every reference inside its own copy, cut-outs still
+// locked, nothing locked in place, one Undo step each, numbered names, selected); the room's state; a full scene; &visit;
+// a read-only source; Remove with two presses; another scene's prefab (its files brought in: the same reused, another by
+// that name kept and the prefab's under from-atelier/); a pretend headset off the origin (in front, facing it)
+if (runs('studio prefabs')) {
+  const { spawn } = await import('node:child_process');
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
+  const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(import.meta.url)), '..'), TS = path.join(ROOT, 'tools', 'studio', 'test', 'scenes');
+  const { layoutText } = await import('../relay/scenes.mjs');
+  const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-prefab-')), SC = path.join(TMP, 'scenes'), AT = path.join(SC, 'atelier');
+  fs.cpSync(path.join(TS, 'test'), path.join(SC, 'test'), { recursive: true });
+  fs.mkdirSync(path.join(AT, 'prefabs'), { recursive: true });
+  fs.copyFileSync(path.join(TS, 'rig', 'dancer.glb'), path.join(AT, 'box.glb'));
+  for (const f of ['tone.wav', 'figure.fbx', 'figure.png']) fs.copyFileSync(path.join(TS, 'test', f), path.join(AT, f));
+  fs.writeFileSync(path.join(AT, 'prefabs', 'Crate.json'), layoutText({ studio: 1, prefab: 1, name: 'Crate', saved: '2026-12-07T12:00:00.000Z', from: 'atelier', front: 1, box: [1, 1.8, 0.6],
+    objects: [{ id: 'crt001', name: 'Chest', file: 'box.glb', p: [-0.3, 0, 0], q: [0, 0, 0, 1], s: 1, light: 'lit' }, { id: 'stt001', name: 'Statue', file: 'figure.fbx', p: [0.3, 0, 0], q: [-0.7071, 0, 0, 0.7071], s: 0.01, light: 'lit' }],
+    sounds: [{ id: 'hum001', name: 'Hum', file: 'tone.wav', p: [-0.3, 0.6, 0], vol: 0.8, r: 1.5, loop: true, start: 'shown', on: 'crt001', o: [0, 0.4, 0] }],
+    groups: [{ id: 'cgr001', name: 'Crate', items: ['crt001', 'stt001', 'hum001'] }],
+    files: [{ path: 'box.glb', bytes: 1 }, { path: 'figure.fbx', bytes: 1 }, { path: 'tone.wav', bytes: 1 }] }));
+  const bad = (list, who) => { if (list.length) errors.push(...list.map(b => 'studio prefabs: ' + (who ? who + ': ' : '') + b)); };
+  const J = JSON.stringify, onDisk = rel => path.join(SC, 'test', ...rel.split('/'));
+  let RL = null;
+  for (let p = 9010; p < 9040 && !RL; p++) {
+    const R = { proc: null, port: 0, out: '' };
+    const ok = await new Promise(res => {
+      R.proc = spawn(process.execPath, ['relay/server.mjs', '--port', String(p), '--host', '127.0.0.1', '--static', '.', '--scenes', SC, '--quiet'],
+        { cwd: ROOT, env: { ...process.env, RELAY_ARGS: '', COLLAB_TOKEN: '', COLLAB_SCENES: '' } });
+      const t = setTimeout(() => res(false), 15000);
+      R.proc.stdout.on('data', d => { R.out += d; if (!R.port && /listening on http:\/\/[^:]+:\d+/.test(R.out)) { R.port = p; clearTimeout(t); res(true); } });
+      R.proc.stderr.on('data', d => { R.out += d; });
+      R.proc.on('exit', () => { clearTimeout(t); res(false); });
+    });
+    if (ok) RL = R; else if (R.proc.exitCode === null) R.proc.kill();
+  }
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const up = await ctx.newPage(), perr = [];
+  up.on('pageerror', e => perr.push(e.stack || e.message));
+  up.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) perr.push(m.text()); });
+  const ss = s => up.evaluate(s => HOST.cur.peek(s), s), until = (src, ms) => up.waitForFunction(src => HOST.cur.peek(src), src, { timeout: ms || 20000 }).then(() => true, () => false);
+  const click = sel => up.evaluate(sel => { HOST.cur.peek('renderPanes()'); const b = document.querySelector(sel); if (!b || b.disabled) return false; b.click(); return true; }, sel);
+  // (the group Door: the box (its cut-out Hole, locked; its press on Badge and on Figure outside), Badge (following Figure
+  // outside), Gate (showing the box and Figure outside, hiding Hole, Badge its key), Chime following the box, Echo following
+  // Wall outside; Spin on the box and Chime comes along, Flip on the box and Figure stays; the group and the box locked)
+  const SETUP = `(change(() => {
+    putItem('hol001', 'x', norm('x', { name: 'Hole', on: 'box001', p: [0, 0.1, 0.26], size: [0.2, 0.2, 0.1] }));
+    putItem('bdg001', 'e', norm('e', { name: 'Badge', p: [-0.6, 1, -2.4], behaviour: { kind: 'item', target: 'fig001' } }));
+    putItem('gat001', 'c', norm('c', { name: 'Gate', p: [-1, 1, -1.2], show: ['box001', 'fig001'], hide: ['hol001'], key: 'bdg001' }));
+    putItem('chi001', 's', norm('s', { name: 'Chime', file: 'tone.wav', p: [-1, 0.8, -2], r: 1, on: 'box001', o: [0, 0.3, 0] }));
+    putItem('wal001', 'p', norm('p', { name: 'Wall', shape: 'cube', p: [3, 0.5, -3], size: [1, 1, 0.2] }));
+    putItem('ech001', 's', norm('s', { name: 'Echo', file: 'tone.wav', p: [3, 1.2, -3], r: 1, on: 'wal001', o: [0, 0.7, 0] }));
+    putItem('flp001', 'q', norm('q', { name: 'Flip', ev: [{ t: 0, on: 'box001', what: 'hide' }, { t: 1, on: 'fig001', what: 'show' }] }));
+    putItem('spn001', 'q', norm('q', { name: 'Spin', ev: [{ t: 0, on: 'box001', what: 'show' }, { t: 0.5, on: 'chi001', what: 'sound', how: 'once' }] }));
+    setRec('box001', { cutsLocked: true, locked: true, press: { do: [{ on: 'bdg001', what: 'hide' }, { on: 'fig001', what: 'hide' }] } });
+    putItem('grp001', 'g', norm('g', { name: 'Door', items: ['box001', 'bdg001', 'gat001', 'chi001', 'ech001'] }));
+    setRec('grp001', { locked: true });
+  }), 0)`;
+  const ORIG = ['box001', 'hol001', 'bdg001', 'gat001', 'chi001', 'ech001', 'spn001', 'grp001'];
+  // (in the page: a placed copy's items by their names' base, and what is wrong with its references ([] none))
+  const COPY = `((ids) => { const by = {}; for (const id of ids) { const it = STU.items.get(id); if (it) by[it.kind + ':' + it.rec.name.replace(/ \\d+$/, '')] = it; } const o = [], g = Object.values(by).find(it => it.kind === 'g');
+    const B = by['o:Box'], H = by['x:Hole'], D = by['e:Badge'], G = by['c:Gate'], C = by['s:Chime'], E = by['s:Echo'], S = by['q:Spin'];
+    if (!B || !H || !D || !G || !C || !E || !S || !g) return ['missing: ' + JSON.stringify(Object.keys(by))];
+    if (H.rec.on !== B.id) o.push('Hole on ' + H.rec.on);
+    if (JSON.stringify(G.rec.show) !== JSON.stringify([B.id]) || JSON.stringify(G.rec.hide) !== JSON.stringify([H.id]) || G.rec.key !== D.id) o.push('Gate ' + JSON.stringify([G.rec.show, G.rec.hide, G.rec.key]));
+    if (C.rec.on !== B.id || E.rec.on || D.rec.behaviour) o.push('Chime, Echo, Badge: ' + JSON.stringify([C.rec.on, E.rec.on, D.rec.behaviour]));
+    if (JSON.stringify(S.rec.ev.map(e => e.on)) !== JSON.stringify([B.id, C.id])) o.push('Spin acts on ' + JSON.stringify(S.rec.ev.map(e => e.on)));
+    if (!B.rec.press || JSON.stringify(B.rec.press.do.map(e => e.on)) !== JSON.stringify([D.id])) o.push('Box press ' + JSON.stringify(B.rec.press));
+    if (B.rec.cutsLocked !== true || ids.some(id => STU.items.get(id) && STU.items.get(id).rec.locked)) o.push('locks: cutsLocked ' + B.rec.cutsLocked + ', locked ' + ids.filter(id => STU.items.get(id) && STU.items.get(id).rec.locked));
+    if (JSON.stringify([...g.rec.items].sort()) !== JSON.stringify([B.id, D.id, G.id, C.id, E.id].sort())) o.push('the group holds ' + JSON.stringify(g.rec.items));
+    return o; })`;
+  try {
+    await step('studio prefabs: Save as prefab... on a locked group\'s card: a page\'s field (its name filled in), Save it; the file prefabs/Door.json read back (readLayout drops nothing, its records without what is outside, cut-outs still locked, nothing locked in place, its files, its frame); the left-out words; Save it again replaces it; an item\'s card saves one item', async () => {
+      const out = [];
+      if (!RL) { bad(['no relay of its own started']); return; }
+      await up.goto(`http://127.0.0.1:${RL.port}/index.html#studio&scene=test&edit`);
+      await up.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'studio' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 60000 });
+      if (!await until(`STUDIO.ready() && STU.listing === 'ok' && SRC.prefabs && canWrite()`, 120000)) { bad(['the scene did not load from the relay, or it does not know prefabs: ' + J(await ss('[SRC.kind, SRC.prefabs, SRC.upload, SRC.state, STU.listing]').catch(e => e.message))]); return; }
+      await ss(SETUP);
+      await ss(`(setEdit(true), select('grp001'), X.tab = 'item', renderPanes(), 0)`);
+      if (!await click('#pane-item [data-act="pfsave"]')) { bad(['no Save as prefab... on the group\'s card']); return; }
+      const v = await up.inputValue('#stuPrefabName').catch(() => null);
+      if (v !== 'Door') out.push('the field holds ' + J(v));
+      await up.fill('#stuPrefabName', 'Door');
+      await click('#pane-item [data-act="pfput"]');
+      if (!await until(`!!STUDIO.prefabSaved && STUDIO.prefabSaved.path === 'prefabs/Door.json'`, 20000) || !fs.existsSync(onDisk('prefabs/Door.json'))) { bad(['not saved: ' + J(await ss('PFB.say'))]); return; }
+      const text = fs.readFileSync(onDisk('prefabs/Door.json'), 'utf8'), j = JSON.parse(text), recs = [].concat(...['objects', 'cubes', 'sounds', 'cuts', 'groups', 'empties', 'sequences', 'shapes'].map(k => j[k] || []));
+      const by = Object.fromEntries(recs.map(r => [r.id, r]));
+      if (j.studio !== 1 || j.prefab !== 1 || j.name !== 'Door' || j.from !== 'test' || ![0, 1, 2, 3].includes(j.front) || !Array.isArray(j.box) || j.box.length !== 3) out.push('its head: ' + J({ studio: j.studio, prefab: j.prefab, name: j.name, from: j.from, front: j.front, box: j.box }));
+      if (J(Object.keys(by).sort()) !== J([...ORIG].sort()) || /fig001|wal001|flp001/.test(text)) out.push('its records: ' + J(Object.keys(by)) + (/fig001|wal001|flp001/.test(text) ? ' (and something outside named)' : ''));
+      if (!by.box001 || by.box001.cutsLocked !== true || recs.some(r => 'locked' in r) || !by.gat001 || by.gat001.key !== 'bdg001' || J(by.gat001.show) !== J(['box001']) || (by.ech001 && 'on' in by.ech001) || (by.bdg001 && 'behaviour' in by.bdg001) || !by.box001.press || J(by.box001.press.do.map(e => e.on)) !== J(['bdg001'])) out.push('its references: ' + J([by.box001 && by.box001.cutsLocked, recs.filter(r => 'locked' in r).map(r => r.id), by.gat001, by.ech001, by.bdg001, by.box001 && by.box001.press]));
+      if (J((j.files || []).map(f => f.path)) !== J(['box.glb', 'tone.wav']) || j.files.some(f => !(f.bytes > 0))) out.push('its files: ' + J(j.files));
+      if (text.split('\n').length < recs.length + 8) out.push('not one item a line');
+      const rl = await ss(`(L => [L.bad, L.items.length])(readLayout(${J(j)}))`);
+      if (rl[0] !== 0 || rl[1] !== 8) out.push('readLayout: ' + J(rl));
+      // (its frame: the pivot the members' middles on the floor; heights kept)
+      const pv = await ss(`(() => { const g = STU.items.get('grp001'), P = groupPivot(g, new THREE.Vector3()); return [P.x, P.z, STU.items.get('box001').rec.p]; })()`);
+      if (Math.abs(by.box001.p[0] - (pv[2][0] - pv[0])) > 0.002 || Math.abs(by.box001.p[2] - (pv[2][2] - pv[1])) > 0.002 || by.box001.p[1] !== pv[2][1]) out.push('its frame: the box at ' + J(by.box001.p) + ', the pivot ' + J(pv));
+      const say = await ss('PFB.say'), left = say && say.left || '';
+      for (const w of ['the sequence Flip, which also acts on Figure outside the group', 'Gate no longer shows Figure, outside the group', 'pressing Box no longer acts on Figure, outside the group', 'Echo no longer follows Wall and sounds where it is now', 'Badge no longer follows Figure, outside the group']) if (!left.includes(w)) out.push('the left-out line lacks "' + w + '": ' + left);
+      if (!/^Saved as the prefab Door \(7 items\)/.test(say && say.text)) out.push('its words: ' + J(say));
+      // (the same name again: asked, then replaced)
+      const t0 = fs.statSync(onDisk('prefabs/Door.json')).mtimeMs;
+      await until(`STU.fileMap.has('prefabs/Door.json')`, 10000);
+      await ss(`(STUDIO.prefabSaved = null, select('grp001'), renderPanes(), 0)`);
+      await click('#pane-item [data-act="pfsave"]');
+      await click('#pane-item [data-act="pfput"]');
+      await until(`!!PFB.say && /press Save it again/.test(PFB.say.text)`, 5000);
+      const asked = await ss(`[PFB.say && PFB.say.text, PFB.say && PFB.say.c, (renderPanes(), (b => b && b.textContent)(document.querySelector('#pane-item [data-act="pfput"]')))]`);
+      if (!/A prefab named Door is there: press Save it again to replace it/.test(asked[0]) || asked[1] !== 'amber' || !/replace/.test(asked[2])) out.push('a taken name: ' + J(asked));
+      await click('#pane-item [data-act="pfput"]');
+      if (!await until(`!!STUDIO.prefabSaved`, 20000)) out.push('Save it again did not replace it: ' + J(await ss('PFB.say')));
+      else if (!(fs.statSync(onDisk('prefabs/Door.json')).mtimeMs >= t0)) out.push('replaced, the file not written');
+      // (an item's card: one item, its reference out dropped "outside the prefab")
+      await ss(`(select('bdg001'), X.tab = 'item', renderPanes(), 0)`);
+      if (!await up.$('#pane-item [data-act="pfsave"]')) out.push('no Save as prefab... on an item\'s card');
+      const one = await ss(`STUDIO.prefab.save('bdg001', 'Badge', 'number')`);
+      const bj = one && fs.existsSync(onDisk(one)) ? JSON.parse(fs.readFileSync(onDisk(one), 'utf8')) : null;
+      if (one !== 'prefabs/Badge.json' || !bj || J(Object.keys(bj).filter(k => Array.isArray(bj[k]) && k !== 'files' && k !== 'box')) !== J(['empties']) || bj.empties.length !== 1 || 'behaviour' in bj.empties[0] || !/Badge no longer follows Figure, outside the prefab/.test(await ss('PFB.say.left'))) out.push('one item: ' + J([one, bj, await ss('PFB.say')]));
+      bad(out);
+    });
+
+    await step('studio prefabs: the Add pane\'s shelf (Prefabs (n), a card each with its items and size); a press places it twice: fresh ids, every reference inside its own copy (cut-out, key, shows and hides, the following sound, the sequence, the press), cut-outs still locked, nothing locked in place, one Undo step each, numbered names, the new group selected; Undo takes each away; the room\'s state carries it (apply(state()) gives state()); a model\'s clone waits its turn (two a frame); the shelf reads three files at a time', async () => {
+      const out = [];
+      await ss(`(select(''), X.tab = 'add', renderPanes(), 0)`);
+      if (!await until(`(renderPanes(), !!document.querySelector('#explore [data-id="pfadd:test/prefabs/Door.json"]:not([disabled])'))`, 20000)) { bad(['no Door card on the shelf: ' + J(await ss(`paneBlocks('add').filter(b => b.grid && /Prefab/.test(b.label || '')).map(b => [b.label, b.grid.map(c => [c.id, c.sub, c.dis])])`))]); return; }
+      const shelf = await ss(`paneBlocks('add').filter(b => b.grid && /^Prefabs \\(/.test(b.label || '')).map(b => [b.label, b.grid.map(c => [c.label, c.sub])])`);
+      if (!shelf.length || !/^Prefabs \(\d\)$/.test(shelf[0][0]) || !shelf[0][1].some(c => c[0] === 'Door' && /^7 items · [\d.]+ × [\d.]+ × [\d.]+ m$/.test(c[1])) || !shelf[0][1].some(c => c[0] === 'Badge' && c[1] === '1 item')) out.push('the shelf: ' + J(shelf));
+      const copies = [];
+      for (const n of [2, 3]) {
+        const before = await ss(`[...STU.items.keys()]`), u0 = await ss('UNDO.length');
+        await ss(`(STUDIO.prefabPlaced = null, X.tab = 'add', renderPanes(), 0)`);
+        await click('#explore [data-id="pfadd:test/prefabs/Door.json"]');
+        if (!await until(`!PFB.busy && !!STUDIO.prefabPlaced`, 20000)) { out.push(`placing ${n - 1}: ` + J(await ss('[PFB.busy, PFB.note]'))); break; }
+        const r = await ss(`(() => { const ids = [...STU.items.keys()].filter(id => !${J(before)}.includes(id)); return { ids, sel: STU.sel, undo: UNDO.length - ${u0}, g: STU.sel && STU.items.get(STU.sel) && STU.items.get(STU.sel).rec.name, names: ids.map(id => STU.items.get(id).rec.name).sort(), wrong: ${COPY}(ids), note: PFB.note }; })()`);
+        copies.push(r.ids);
+        if (r.ids.length !== 8 || r.ids.some(id => ORIG.includes(id)) || r.undo !== 1 || r.g !== 'Door ' + n || !r.sel || r.wrong.length) out.push(`placed ${n - 1}: ` + J(r));
+        if (!r.names.includes('Box ' + n) || !r.names.includes('Gate ' + n)) out.push(`placed ${n - 1}, names: ` + J(r.names));
+        if (!/^Placed Door \(7 items\) in front of you, selected\.$/.test(r.note)) out.push(`placed ${n - 1}, its words: ` + r.note);
+      }
+      if (copies.length === 2 && copies[0].some(id => copies[1].includes(id))) out.push('the two copies share ids');
+      // (the room: the placed records in it, apply(state()) gives state())
+      const room = await ss(`(() => { const st = collabState(), ids = ${J(copies.flat())}; const missing = ids.filter(id => !Object.keys(st).some(k => k.endsWith('.' + id))); collabApply(JSON.parse(JSON.stringify(st))); return [missing, JSON.stringify(collabState()) === JSON.stringify(st)]; })()`);
+      if (room[0].length || !room[1]) out.push('the room: ' + J(room));
+      // (Undo: the second copy, then the first, gone)
+      const un = await ss(`(() => { undo(); const a = ${J(copies[1] || [])}.filter(id => STU.items.has(id)).length; undo(); const b = ${J(copies[0] || [])}.filter(id => STU.items.has(id)).length; return [a, b, ${J(ORIG)}.every(id => STU.items.has(id))]; })()`);
+      if (un[0] || un[1] || !un[2]) out.push('Undo: ' + J(un));
+      // (a placed prefab's models cloned two a frame)
+      const turns = await ss(`(() => { const its = [1, 2, 3, 4, 5].map(() => ({ pfSlow: true })), a = its.map(it => pfTurn(it, 101)), b = its.map(it => pfTurn(it, 102)); return [a, b]; })()`);
+      if (J(turns) !== J([[true, true, false, false, false], [true, true, true, true, false]])) out.push('the clones\' turns: ' + J(turns));
+      // (the shelf's reads: three at a time, the rest queued; a placing's read goes to the queue's front; all said done)
+      await until(`!PFB.reading && !PFB.q.length`, 20000);
+      const reads = await ss(`(async () => { const F = [1, 2, 3, 4, 5, 6].map(i => ({ path: 'prefabs/Q' + i + '.json', at: 1 })), es = F.map(f => pfRead(STU.scene, f)), a = [PFB.reading, PFB.q.length];
+        const e6 = pfRead(STU.scene, F[5], true), front = e6 === es[5] && PFB.q[0] === es[5];
+        await Promise.all(es.map(e => e.p)); const b = [PFB.reading, PFB.q.length, es.every(e => e.state === 'bad')];
+        for (const f of F) PFB.cache.delete(pfKey(STU.scene, f.path)); return [a, front, b]; })()`);
+      if (J(reads) !== J([[3, 3], true, [0, 0, true]])) out.push('the shelf\'s reads (three at a time): ' + J(reads));
+      bad(out);
+    });
+
+    await step('studio prefabs: a full scene: the card greyed with its words on the pane, a press refused in words; Manage prefabs...: Remove asks first, the second press moves it into the scene\'s .trash/ and off the shelf', async () => {
+      const out = [];
+      // (the scene full of sequences: 50, the most it holds; the prefab brings one)
+      const full = await ss(`(() => { change(() => { for (let i = countOf('q'); i < LIMITS.q; i++) putItem('fq' + String(i).padStart(4, '0'), 'q', norm('q', { name: 'Filler', ev: [] }, 'fq' + String(i).padStart(4, '0'))); });
+        const c = paneBlocks('add').flatMap(x => x.grid || []).find(x => x.id === 'pfadd:test/prefabs/Door.json'), words = paneBlocks('add').filter(x => x.p && /^No room for Door/.test(x.p)).map(x => x.p); return [!!c && c.dis, words, countOf('q')]; })()`);
+      if (!full[0] || !full[1].some(w => /^No room for Door: a scene holds 50 sequences at most\.$/.test(w))) out.push('the card in a full scene: ' + J(full));
+      const refused = await ss(`(async () => { const n = STU.items.size, u = UNDO.length, id = await pfPlace('test', 'prefabs/Door.json'); return [id, STU.items.size - n, UNDO.length - u, PFB.note, PFB.noteC]; })()`);
+      if (refused[0] !== '' || refused[1] !== 0 || refused[2] !== 0 || !/^No room for Door: a scene holds 50 sequences at most\.$/.test(refused[3]) || refused[4] !== 'amber') out.push('placed in a full scene: ' + J(refused));
+      await ss(`(undo(), 0)`);
+      await ss(`(PFB.note = '', X.tab = 'add', renderPanes(), 0)`);
+      if (!await click('#explore [data-act="pfman"]')) { bad(['no Manage prefabs...']); return; }
+      await click('#explore [data-id="pfdel:prefabs/Badge.json"]');
+      const ask = await ss(`(renderPanes(), (b => b && b.textContent)(document.querySelector('#explore [data-id="pfdel:prefabs/Badge.json"]')))`);
+      if (!/Press again to remove Badge/.test(ask || '') || !fs.existsSync(onDisk('prefabs/Badge.json'))) out.push('the first press: ' + J(ask));
+      await click('#explore [data-id="pfdel:prefabs/Badge.json"]');
+      if (!await until(`!PFB.busy && !STU.fileMap.has('prefabs/Badge.json')`, 20000)) out.push('the second press: ' + J(await ss('[PFB.busy, PFB.note]')));
+      const tr = fs.existsSync(onDisk('.trash')) ? fs.readdirSync(onDisk('.trash')).map(d => path.join(onDisk('.trash'), d, 'prefabs', 'Badge.json')).filter(f => fs.existsSync(f)) : [];
+      if (fs.existsSync(onDisk('prefabs/Badge.json')) || tr.length !== 1) out.push('on disk: ' + J([fs.existsSync(onDisk('prefabs/Badge.json')), tr]));
+      if (await ss(`(renderPanes(), !!document.querySelector('#explore [data-id="pfadd:test/prefabs/Badge.json"]'))`)) out.push('Badge still on the shelf');
+      bad(out);
+    });
+
+    await step('studio prefabs: another scene\'s prefab (P2): listed under its scene with the size it brings; no room for it: refused before a file is copied; a press copies its files first (progress words; the same tone.wav and figure used as they are, its box.glb, another than this scene\'s, under from-atelier/), its records rewritten, then placed; a lapsed link read again', async () => {
+      const out = [];
+      await ss(`(PFB.othersAt = 0, X.tab = 'add', renderPanes(), 0)`);
+      if (!await until(`(renderPanes(), !!document.querySelector('#explore [data-id="pfadd:atelier/prefabs/Crate.json"]:not([disabled])'))`, 20000)) { bad(['no Crate card from atelier: ' + J(await ss(`[PFB.others, paneBlocks('add').filter(b => b.grid && /Prefab/.test(b.label || '')).map(b => [b.label, b.grid.map(c => [c.id, c.sub, c.sub2, c.dis])])]`))]); return; }
+      const card = await ss(`paneBlocks('add').filter(b => b.label === 'Prefabs in atelier (1)').map(b => b.grid.map(c => [c.label, c.sub, c.sub2]))`);
+      if (J(card) === '[]' || !/^from atelier/.test(card[0][0][2])) out.push('its card: ' + J(card));
+      // (no room for it: refused before a file is copied)
+      const fullP = await ss(`(async () => { const was = LIMITS.s; LIMITS.s = countOf('s'); STUDIO.prefabBrought = null; let id; try { id = await pfPlace('atelier', 'prefabs/Crate.json'); } finally { LIMITS.s = was; } return [id, PFB.note, PFB.noteC, STUDIO.prefabBrought || null]; })()`);
+      if (fullP[0] !== '' || !/^No room for Crate: a scene holds \d+ sounds at most\.$/.test(fullP[1]) || fullP[2] !== 'amber' || fullP[3] || fs.existsSync(onDisk('from-atelier'))) out.push('refused in a full scene, nothing copied: ' + J(fullP) + ' ' + fs.existsSync(onDisk('from-atelier')));
+      const before = await ss(`[...STU.items.keys()]`);
+      await ss(`(PFB.note = '', window.__pfNotes = [], window.__pfT = setInterval(() => { const n = HOST.cur.peek('PFB.note'); if (n && window.__pfNotes[window.__pfNotes.length - 1] !== n) window.__pfNotes.push(n); }, 5), STUDIO.prefabPlaced = null, 0)`);
+      await click('#explore [data-id="pfadd:atelier/prefabs/Crate.json"]');
+      const done = await until(`!PFB.busy && !!STUDIO.prefabPlaced`, 30000);
+      const notes = await up.evaluate(() => { clearInterval(window.__pfT); return window.__pfNotes; });
+      if (!done) { bad(['not placed: ' + J(await ss('[PFB.busy, PFB.note]')) + ' ' + J(notes)]); return; }
+      const r = await ss(`(() => { const ids = [...STU.items.keys()].filter(id => !${J(before)}.includes(id)), by = {}; for (const id of ids) { const it = STU.items.get(id); by[it.kind + ':' + it.rec.name.replace(/ \\d+$/, '')] = it.rec; } return { by, brought: STUDIO.prefabBrought, note: PFB.note, sel: STU.items.get(STU.sel) && STU.items.get(STU.sel).rec.name }; })()`);
+      const C = r.by['o:Chest'], S = r.by['o:Statue'], H = r.by['s:Hum'];
+      if (!C || C.file !== 'from-atelier/box.glb' || !S || S.file !== 'figure.fbx' || !H || H.file !== 'tone.wav' || !r.by['g:Crate'] || r.sel !== 'Crate') out.push('placed: ' + J(r.by).slice(0, 600));
+      if (!r.brought || J(r.brought.map) !== J({ 'box.glb': 'from-atelier/box.glb' }) || J(r.brought.copied) !== J(['from-atelier/box.glb'])) out.push('brought: ' + J(r.brought));
+      if (!fs.existsSync(onDisk('from-atelier/box.glb')) || !fs.readFileSync(onDisk('from-atelier/box.glb')).equals(fs.readFileSync(path.join(AT, 'box.glb'))) || !fs.readFileSync(onDisk('box.glb')).equals(fs.readFileSync(path.join(TS, 'test', 'box.glb')))) out.push('on disk: its box.glb not under from-atelier/, or this scene\'s changed');
+      if (!/^Placed Crate \(3 items\) in front of you, selected\. 1 file copied from atelier; one under from-atelier\/, this scene having others by its name\.$/.test(r.note)) out.push('its words: ' + r.note);
+      if (!notes.some(n => /^Copying 1 of 1 files from atelier \(box\.glb\)\.\.\.$/.test(n))) out.push('no progress words: ' + J(notes));
+      // (a lapsed link, as R2's after its time: the read fails, the list is read again and the read tried once more; the
+      // files already here are used as they are, nothing copied; then Undo)
+      const lapsed = await ss(`(async () => { const f = pfOther('atelier', 'prefabs/Crate.json'), c = PFB.cache.get(pfKey('atelier', f.path)), bad = SRC.base + '/scenes/atelier/prefabs/Gone.json';
+        f.url = bad; Object.assign(c, { state: 'bad', url: bad, failAt: performance.now(), err: 'HTTP 403' }); STUDIO.prefabBrought = null;
+        const n = STU.items.size, id = await pfPlace('atelier', 'prefabs/Crate.json'), g = pfOther('atelier', 'prefabs/Crate.json'), r = [!!id, STU.items.size - n, !!g && !g.url, PFB.note, STUDIO.prefabBrought && STUDIO.prefabBrought.copied];
+        if (id) undo(); return r; })()`);
+      if (!lapsed[0] || lapsed[1] !== 4 || !lapsed[2] || !/^Placed Crate \(3 items\) in front of you, selected\./.test(lapsed[3]) || J(lapsed[4]) !== '[]') out.push('a lapsed link: ' + J(lapsed));
+      bad(out);
+    });
+
+    await step('studio prefabs: &visit shows neither the shelf nor Save as prefab...; a read-only source (the committed test scene from its folder) shows the shelf without Save or Manage and places its prefab Door (records only: the box, the cube showing it, the tone following it)', async () => {
+      const out = [];
+      const vp = await ctx.newPage();
+      vp.on('pageerror', e => perr.push('visit: ' + (e.stack || e.message)));
+      await vp.goto(`http://127.0.0.1:${RL.port}/index.html#studio&scene=test&visit`);
+      await vp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'studio' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 60000 });
+      await vp.waitForFunction(() => HOST.cur.peek(`STU.listing === 'ok' && STU.files.some(f => f.kind === 'prefab')`), null, { timeout: 60000 }).catch(() => 0);
+      const v = await vp.evaluate(() => HOST.cur.peek(`(STU.sel = 'box001', [JSON.stringify(paneBlocks('add')), JSON.stringify(paneBlocks('item')), pfCanSave()])`));
+      if (/pfadd|pfman/.test(v[0]) || /pfsave/.test(v[1]) || v[2]) out.push('&visit: ' + J([/pfadd|pfman/.test(v[0]), /pfsave/.test(v[1]), v[2]]));
+      await vp.close();
+      const fp = await ctx.newPage();
+      fp.on('pageerror', e => perr.push('folder: ' + (e.stack || e.message)));
+      await fp.goto(base + 'index.html#studio&scenes=tools/studio/test/scenes&scene=test&edit');
+      await fp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'studio' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 60000 });
+      if (!await fp.waitForFunction(() => HOST.cur.peek(`STUDIO.ready() && STU.listing === 'ok' && SRC.kind === 'folder'`), null, { timeout: 120000 }).then(() => true, () => false)) { bad(['the folder\'s test scene did not load']); await fp.close(); return; }
+      const f = await fp.evaluate(() => HOST.cur.peek(`(setEdit(true), STU.sel = 'box001', (() => { const A = paneBlocks('add'); return [JSON.stringify(A).includes('pfadd:test/prefabs/door.json'), /pfman/.test(JSON.stringify(A)), /pfsave/.test(JSON.stringify(paneBlocks('item'))), pfCanSave()]; })())`));
+      if (!f[0] || f[1] || f[2] || f[3]) out.push('the folder\'s shelf: ' + J(f));
+      const pl = await fp.evaluate(() => HOST.cur.peek(`(async () => { const id = await STUDIO.prefab.place('prefabs/door.json'); const g = STU.items.get(id); if (!g) return [id, PFB.note]; const ms = members(g).map(m => [m.kind, m.rec.name, m.rec.file || '', m.rec.on || '', m.rec.show || '']); return [g.rec.name, ms.length, ms, PFB.note]; })()`));
+      const box = pl[2] && pl[2].find(m => m[0] === 'o'), cube = pl[2] && pl[2].find(m => m[0] === 'c'), tone = pl[2] && pl[2].find(m => m[0] === 's');
+      if (pl[0] !== 'Door' || pl[1] !== 3 || !box || box[1] !== 'Panel' || box[2] !== 'box.glb' || !tone || tone[2] !== 'tone.wav' || !cube || J(cube[4]) === '[]') out.push('placed from the folder: ' + J(pl));
+      else { const ids = await fp.evaluate(() => HOST.cur.peek(`members(STU.items.get(STU.sel)).map(m => [m.kind, m.id])`)), bid = ids.find(x => x[0] === 'o')[1];
+        if (tone[3] !== bid || J(cube[4]) !== J([bid])) out.push('its references, from the folder: ' + J([tone, cube, bid])); }
+      await fp.close();
+      bad(out);
+    });
+
+    await step('studio prefabs: a pretend headset off the origin: the shelf and Save as prefab... in its panes; placed 1.5 m and half its depth in front of the head, turned by quarter turns so the side that faced the one saving it faces the head', async () => {
+      const out = [];
+      const hctx = await browser.newContext({ viewport: { width: 900, height: 600 } });
+      await hctx.addInitScript(FPS_FAKE);
+      const hp = await hctx.newPage();
+      hp.on('pageerror', e => perr.push('headset: ' + (e.stack || e.message)));
+      hp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) perr.push('headset: ' + m.text()); });
+      const hs = s => hp.evaluate(s => HOST.cur.peek(s), s);
+      try {
+        await hp.goto(`http://127.0.0.1:${RL.port}/index.html#studio&scene=test&edit`);
+        await hp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'studio' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 60000 });
+        if (!await hp.waitForFunction(() => HOST.cur.peek(`STUDIO.ready() && STU.listing === 'ok' && SRC.prefabs`), null, { timeout: 120000 }).then(() => true, () => false)) { bad(['the scene did not load'], 'headset'); return; }
+        if (!await hp.evaluate(() => window.__xrSeat && !window.__xrSeat.origin)) out.push('the pretend headset stands at the origin');
+        await hp.evaluate(() => HOST.cur.peek('xrStart("immersive-vr")'));
+        await hp.waitForFunction(() => window.__fp.session && window.__fp.session.cbs.size && HOST.session === window.__fp.session, null, { timeout: 20000 });
+        await hp.evaluate(() => window.__fp.runUntil(null, 400));
+        await hs('(XR.stories = false, XR.inStory = true, setEdit(true), 0)');
+        await hp.evaluate(() => window.__fp.runUntil(null, 200));
+        // (its panes: the shelf, an item's card's row)
+        const panes = await hs(`[XR.on, JSON.stringify(paneBlocks('add')).includes('pfadd:test/prefabs/Door.json'), (STU.sel = 'box001', JSON.stringify(paneBlocks('item')).includes('pfsave'))]`);
+        if (!panes[0] || !panes[1] || !panes[2]) out.push('in the headset, the shelf: ' + J(panes));
+        const r = await hs(`(async () => { const id = await STUDIO.prefab.place('prefabs/Door.json'); const P = STUDIO.prefabPlaced, eye = pfEye(new THREE.Vector3()); if (!id || !P) return { err: PFB.note };
+          const j = PFB.cache.get(pfKey(STU.scene, 'prefabs/Door.json')).j, ms = members(STU.items.get(id)), saved = {};
+          for (const k of ['objects', 'cubes', 'empties', 'sounds']) for (const x of j[k] || []) saved[x.name] = x.p;
+          return { eye: eye.toArray(), at: P.at, k: P.k, front: j.front, box: j.box, ms: ms.map(m => [m.rec.name.replace(/ \\d+$/, ''), m.rec.p]), saved, xr: XR.on }; })()`);
+        if (r.err || !r.xr) { bad(['not placed in the headset: ' + J(r)], 'headset'); return; }
+        const dx = r.eye[0] - r.at[0], dz = r.eye[2] - r.at[2], d = Math.hypot(dx, dz), deep = r.front % 2 ? r.box[0] : r.box[2];
+        if (Math.abs(d - (1.5 + deep / 2)) > 0.03) out.push(`placed ${d.toFixed(3)} m from the head, not ${(1.5 + deep / 2).toFixed(3)}`);
+        const U = [[0, 1], [1, 0], [0, -1], [-1, 0]], qOf = (x, z) => ((Math.round(Math.atan2(x, z) / (Math.PI / 2)) % 4) + 4) % 4, uf = U[r.front], un = U[qOf(dx, dz)];
+        const off = [];
+        for (const [name, p] of r.ms) {
+          const s = r.saved[name];
+          if (!s) continue;
+          const a = s[0] * uf[0] + s[2] * uf[1], b = (p[0] - r.at[0]) * un[0] + (p[2] - r.at[2]) * un[1], h = Math.abs(p[1] - s[1]);
+          if (Math.abs(a - b) > 0.003 || h > 0.002) off.push(`${name}: ${a.toFixed(3)} towards the one saving, ${b.toFixed(3)} towards the head; height ${s[1]} -> ${p[1]}`);
+        }
+        if (off.length) out.push('not facing the head by quarter turns (turned ' + r.k + '): ' + off.join('; '));
+      } finally { await hctx.close(); }
+      bad(out, 'headset');
     });
   } finally {
     bad(perr, 'the page');

@@ -293,7 +293,8 @@ scene lists. How to add a day and check the folder: `tools/logbook/README.md`.
 This file is for running a relay. The rest of what used to be here, word for word, is in `relay/docs/`:
 
 - [relay/docs/operations.md](docs/operations.md) - a session on one Wi-Fi step by step, public hosting on Coolify and
-  the test place, the studio's scenes (uploading, converting a video, Cloudflare R2), the PC's Vive trackers, OSC and
+  the test place, the studio's scenes (uploading, converting a video, Cloudflare R2, prefabs kept as files: the kind
+  `prefab`, `POST /api/scenes/<name>/remove` into a scene's `.trash/` and `GET /api/prefabs`), the PC's Vive trackers, OSC and
   the output page, live sound, Talk, the developer notebook, shared networks, hot reload (`--watch`).
 - [relay/docs/protocol.md](docs/protocol.md) - the HTTP API, the WebSocket protocol, rooms across updates (`--keep`),
   the introduction server for peer to peer (`/peerjs`), and how it compares with asdf10k-collab-backend.
@@ -306,7 +307,7 @@ Other files and code comments say `relay/README.md, "<section>"`: this is where 
 | Running it; The shared password (`COLLAB_TOKEN`); Rooms on this network; The headset bench (`--bench`) | this file |
 | A session on one Wi-Fi, step by step | `relay/docs/operations.md` |
 | Public hosting on Coolify; The test place on Coolify | `relay/docs/operations.md` |
-| Your own scenes (the studio); Uploading (the upload page); Converting a video | `relay/docs/operations.md` |
+| Your own scenes (the studio); Uploading (the upload page); Converting a video; Prefabs kept as files | `relay/docs/operations.md` |
 | Scenes in Cloudflare R2; The owner's steps | `relay/docs/operations.md` |
 | The PC's Vive trackers; OSC and the output page; Live sound; Talk | `relay/docs/operations.md` |
 | The developer notebook; Shared networks; Hot reload (`--watch`) | `relay/docs/operations.md` |

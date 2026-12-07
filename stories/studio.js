@@ -5919,6 +5919,7 @@ const okFile = s => typeof s === 'string' && s.length > 0 && s.length <= 200 && 
 const extOf = p => (/\.([^./\\]+)$/.exec(String(p)) || ['', ''])[1].toLowerCase();
 const baseName = p => String(p).split(/[\\/]/).pop();
 const stem = p => baseName(p).replace(/\.[^.]*$/, '');
+const isPfPath = p => typeof p === 'string' && /^prefabs\/[^/]+\.json$/.test(p) && p.length > 13 && !/^prefabs\/\./.test(p);
 const KINDS_EXT = { model: ['glb', 'gltf', 'fbx', 'obj', 'ply', 'stl'], audio: ['mp3', 'ogg', 'oga', 'wav', 'm4a', 'aac', 'flac', 'opus', 'webm'], image: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'tga', 'bmp', 'tif', 'tiff', 'psd', 'psb', 'dds', 'avif'], data: ['bin'], video: ['mp4', 'm4v', 'mov', 'mkv'] };
 const kindOf = p => { const e = extOf(p); for (const k in KINDS_EXT) if (KINDS_EXT[k].includes(e)) return k; return 'other'; };
 const TIMERS = new Set();
@@ -6041,6 +6042,7 @@ async function listScenes(gen) {
     SRC.save = SRC.kind === 'relay' && !!(j && j.save);
     SRC.upload = SRC.kind === 'relay' && !!(j && j.upload); SRC.ffmpeg = SRC.upload && !!(j && j.ffmpeg); SRC.maxUpload = +(j && j.maxUpload) || 0;
     SRC.direct = SRC.upload && !!(j && j.direct); SRC.linkTtl = SRC.kind === 'relay' ? +(j && j.linkTtl) || 0 : 0;
+    SRC.prefabs = SRC.kind === 'relay' && !!(j && j.prefabs);
     SRC.state = 'ok'; SRC.note = '';
     if (SRC.kind === 'relay') { watchStart(); copiesRead(); }
   } catch (e) {
@@ -6159,7 +6161,7 @@ function filesOf(list) {
   const out = [];
   for (const f of Array.isArray(list) ? list : []) {
     if (!f || !okFile(f.path) || out.length >= 2000) continue;
-    const kind = f.path.startsWith(PV_DIR) ? (isPv(f.path) ? 'preview' : 'other') : okRecFile(f.path) ? 'recording' : okPaintFile(f.path) ? 'painting' : kindOf(f.path) === 'model' ? 'model' : ['model', 'audio', 'video', 'image', 'data', 'other'].includes(f.kind) ? f.kind : kindOf(f.path);
+    const kind = f.path.startsWith(PV_DIR) ? (isPv(f.path) ? 'preview' : 'other') : okRecFile(f.path) ? 'recording' : okPaintFile(f.path) ? 'painting' : isPfPath(f.path) ? 'prefab' : kindOf(f.path) === 'model' ? 'model' : ['model', 'audio', 'video', 'image', 'data', 'other'].includes(f.kind) ? f.kind : kindOf(f.path);
     out.push({ path: f.path, bytes: +f.bytes || 0, at: +f.at || 0, kind,
       ...(SRC.kind === 'relay' && typeof f.url === 'string' && /^https?:\/\//.test(f.url) ? { url: f.url } : {}) });
   }
@@ -6486,7 +6488,7 @@ const fileQ = new Set();
 function onFileEvent(d) {
   if (!d || !okScene(d.name)) return;
   if (!scenesT) scenesT = later(() => { scenesT = 0; listScenes(SRC.gen); }, 600);
-  if (d.name !== STU.scene) return;
+  if (d.name !== STU.scene) { if (isPfPath(d.path)) pfOthersStale(); return; }
   if (okFile(d.path)) fileQ.add(d.path);
   if (!fileT) fileT = later(() => { fileT = 0; const s = new Set(fileQ); fileQ.clear(); refreshFiles(s); }, 300);
 }
@@ -11181,7 +11183,7 @@ function itemsStep(dt, now) {
     if (it.snap) { it.snap = false; if (it.kind !== 'x' && it.kind !== 'c' && it.kind !== 'e') it.a = it.shown ? 1 : 0; it.sa = it.shown ? 1 : 0; }
     if (it.kind === 'o') {
       const E = it.E;
-      if (E && E.state === 'ready' && it.built !== E.gen) buildModel(it);
+      if (E && E.state === 'ready' && it.built !== E.gen && pfTurn(it)) buildModel(it);
       if (it.model) {
         setObjAlpha(it, editing ? 1 : it.a);
         it.model.o.visible = !it.hid; it.hidBox.visible = it.hid;
@@ -11907,7 +11909,7 @@ function duplicateItem(id) {
   const nid = newId(), o = it.rec.o || [0, 0, 0];
   change(() => {
     STREAMCUT = 0;
-    putItem(nid, it.kind, streamFit(norm(it.kind, Object.assign({}, it.rec, { name: nameFor(it.rec.name.replace(/ \d+$/, '')), p: [it.rec.p[0] + (it.kind === 'w' ? r2(it.rec.w + 0.3) : 0.5), it.rec.p[1], it.rec.p[2]], locked: undefined, cutsLocked: undefined, trk: undefined, puppet: undefined },
+    putItem(nid, it.kind, streamFit(norm(it.kind, Object.assign({}, it.rec, { name: nameFor(it.rec.name.replace(/ \d+$/, '')), p: [it.rec.p[0] + (it.kind === 'w' ? r2(it.rec.w + 0.3) : 0.5), it.rec.p[1], it.rec.p[2]], locked: undefined, trk: undefined, puppet: undefined },
       it.kind === 's' && it.rec.on ? { o: [o[0] + 0.5, o[1], o[2]] } : {}))));
     if (it.kind === 'o') for (const x of cutsOn(id)) { const xid = newId(); if (countOf('x') < LIMITS.x && putItem(xid, 'x', norm('x', Object.assign({}, x.rec, { on: nid, name: nameFor(x.rec.name.replace(/ \d+$/, '')), locked: undefined })))) cubeCopy(x.id, xid); }
     if (it.kind === 'o') texCopy(id, nid);
@@ -12395,12 +12397,13 @@ function groupMap() {
 function groupOf(id) { return groupMap().get(id) || null; }
 function members(g) { return g && g.kind === 'g' ? g.rec.items.map(id => STU.items.get(id)).filter(it => it && groupOf(it.id) === g) : []; }
 const _gb = new THREE.Box3(), _gm = new THREE.Matrix4(), _gm2 = new THREE.Matrix4(), _gp = new THREE.Vector3(), _gsb = new THREE.Box3();
+const msOf = g => (Array.isArray(g) ? g : members(g));
 function groupBox(g, out, solid) {
   out.makeEmpty();
   if (!BOX1.boundingBox) BOX1.computeBoundingBox();
   GL.items.updateWorldMatrix(true, false);
   _gm.copy(GL.items.matrixWorld).invert();
-  const ms = members(g), objs = solid ? ms.filter(m => m.kind === 'o' || m.kind === 'p' || m.kind === 'v' || m.kind === 'd' || m.kind === 'k' || m.kind === 'w') : [];
+  const ms = msOf(g), objs = solid ? ms.filter(m => m.kind === 'o' || m.kind === 'p' || m.kind === 'v' || m.kind === 'd' || m.kind === 'k' || m.kind === 'w') : [];
   for (const it of objs.length ? objs : ms) {
     if (it.kind === 's') { out.expandByPoint(soundPoint(it, _gp)); continue; }
     if (it.kind === 'e') { out.expandByPoint(it.holder.position); continue; }
@@ -12421,7 +12424,7 @@ function soundPoint(it, out) {
   return nd ? followAt(it, nd, out) : it.carry || it.gl ? out.copy(it.holder.position) : out.fromArray(it.rec.p);
 }
 function groupPivot(g, out) {
-  const ms = members(g);
+  const ms = msOf(g);
   out.set(0, 0, 0);
   if (!ms.length) return out;
   GL.items.updateWorldMatrix(true, false);
@@ -12582,7 +12585,7 @@ function duplicateGroup(g) {
     for (const m of ms) if (m.kind === 'p' || m.kind === 'e' || m.kind === 'v' || m.kind === 'd' || m.kind === 'k' || m.kind === 'w') putItem(map.get(m.id), m.kind, streamFit(norm(m.kind, Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), locked: undefined, trk: undefined }))));
     const mapL = l => [...new Set(l.map(i => map.get(i) || i))];
     const mapT = l => (l ? l.map(e => Object.assign({}, e, { on: map.get(e.on) || e.on })) : undefined);
-    for (const m of ms) if (m.kind === 'c') putItem(map.get(m.id), 'c', streamFit(norm('c', Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), show: mapL(m.rec.show), hide: mapL(m.rec.hide), tex: mapT(m.rec.tex), plays: mapT(m.rec.plays), locked: undefined }))));
+    for (const m of ms) if (m.kind === 'c') putItem(map.get(m.id), 'c', streamFit(norm('c', Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), show: mapL(m.rec.show), hide: mapL(m.rec.hide), tex: mapT(m.rec.tex), plays: mapT(m.rec.plays), key: m.rec.key && map.get(m.rec.key) || m.rec.key, locked: undefined }))));
     for (const m of ms) if (m.kind === 's') {
       const r = m.rec, nr = Object.assign({}, r, { name: base(r.name), p: add(r.p), locked: undefined });
       if (r.on && ids.has(r.on)) nr.on = map.get(r.on);
@@ -22344,6 +22347,439 @@ function dnetNodeOnPage(id, i) {
   const p = dnNodeAt(it, i, new THREE.Vector3()), s = p.clone().project(GL.camera);
   return { x: (s.x + 1) / 2 * innerWidth, y: (1 - s.y) / 2 * innerHeight, world: p.toArray() };
 }
+const PFB = { cache: new Map(), rev: 0, others: null, othersAt: 0, othersBusy: false, othersGen: 0, othersP: null, open: false, ask: '', askAt: 0,
+  busy: '', note: '', noteC: 'muted', save: null, say: null, keyAsk: false, turnAt: -1, turnN: 0, q: [], reading: 0, revT: 0 };
+const PF_TURN = 2;
+const PF_READS = 3;
+const PF_MAX = 1 << 20;
+const pfKey = (scene, path) => scene + '\0' + path;
+const pfName = s => words(String(s || ''), 60).replace(/^[. ]+|[. ]+$/g, '');
+const pfPathOf = name => 'prefabs/' + safeSeg(pfName(name) || 'Prefab') + '.json';
+const pfCanSave = () => canWrite() && !!SRC.prefabs && editOn() && !benchDry();
+const pfSay = (id, text, c, left) => { PFB.say = { id, text: text || '', c: c || 'muted', left: left || '' }; dirty(true); };
+function pfSig() { return [PFB.rev, PFB.busy, PFB.note, PFB.noteC, PFB.open, PFB.ask, PFB.keyAsk, PFB.save && [PFB.save.id, PFB.save.name, PFB.save.ask, PFB.save.busy].join(), PFB.say && [PFB.say.id, PFB.say.text, PFB.say.left].join(), PFB.others ? PFB.others.length : -1, PFB.othersBusy, !!SRC.prefabs].join('/'); }
+const _pfe = new THREE.Vector3();
+function pfEye(out) {
+  GL.world.updateWorldMatrix(true, false);
+  if (XR.on && GL.renderer.xr.isPresenting) return GL.world.worldToLocal(out.copy(XR.head));
+  if (APP.mode === 'explore' && X.view === 'walk') return out.copy(WALK.pos);
+  GL.camera.updateMatrixWorld();
+  return GL.world.worldToLocal(out.setFromMatrixPosition(GL.camera.matrixWorld));
+}
+function pfCapture(it) {
+  const g = it && it.kind === 'g' ? it : null, ms = g ? members(g) : it && GROUP_KINDS.includes(it.kind) ? [it] : [];
+  if (!ms.length) return { why: g ? 'It has no members here.' : 'Only an object, a sound, a cube, a shape, an empty, a screen, a painting, a link card or a data network is saved as a prefab.' };
+  const take = new Map();
+  for (const m of ms) { take.set(m.id, m); if (m.kind === 'o') for (const x of cutsOn(m.id)) take.set(x.id, x); }
+  const where = g ? 'the group' : 'the prefab', left = [];
+  const seqs = [...STU.items.values()].filter(q => q.kind === 'q' && q.rec.ev.length);
+  for (let more = true; more;) { more = false; for (const q of seqs) if (!take.has(q.id) && q.rec.ev.every(e => take.has(e.on))) { take.set(q.id, q); more = true; } }
+  for (const q of seqs) if (!take.has(q.id) && q.rec.ev.some(e => take.has(e.on))) { const e = q.rec.ev.find(f => !take.has(f.on)); left.push(PREF.OUT['q ev[].on'].say(q.rec.name, pfNameOf(e.on), where)); }
+  const clean = m => { const r = JSON.parse(JSON.stringify(m.rec)); delete r.locked; delete r.trk; delete r.puppet; if (m.kind === 'v') delete r.play; return r; };
+  let recs = [...take.values()].map(m => ({ id: m.id, kind: m.kind, rec: clean(m) }));
+  if (g) { const r = clean(g); r.items = ms.map(m => m.id); recs.push({ id: g.id, kind: 'g', rec: r }); }
+  for (let round = 0; round < 8; round++) {
+    const ids = new Set(recs.map(x => x.id)), outs = PREF.refsOut(recs, ids, { names: pfNameOf, where });
+    if (!outs.length) break;
+    const gone = new Set();
+    for (const o of outs) {
+      left.push(o.say);
+      const x = recs.find(r => r.id === o.id);
+      if (o.left === 'record') { gone.add(o.id); continue; }
+      if (o.left === 'field') {
+        if (x.kind === 's' && o.field === 'on') { const S = STU.items.get(x.id); if (S) x.rec.p = soundPoint(S, _pfe).toArray().map(r3); }
+        for (const f of o.drop) delete x.rec[f];
+        continue;
+      }
+      pfDropEntry(x.rec, o.field, o.to);
+    }
+    if (gone.size) recs = recs.filter(x => !gone.has(x.id));
+  }
+  recs = recs.filter(x => { const r = norm(x.kind, Object.assign({ id: x.id }, x.rec), x.id); if (!r) { left.push(`${x.rec.name || KIND_NAME[x.kind]} could not be kept`); return false; } x.rec = r; if (x.kind === 'v') delete x.rec.play; return true; });
+  const meas = ms.flatMap(m => (m.kind === 's' && followOf(m) ? [m, followOf(m)] : [m]));
+  const P = new THREE.Vector3(), B = new THREE.Box3();
+  atPlaced(meas, () => { groupPivot(ms, P); groupBox(ms, B); });
+  const pivot = [r3(P.x), 0, r3(P.z)], sz = B.isEmpty() ? [0, 0, 0] : [B.max.x - B.min.x, B.max.y - B.min.y, B.max.z - B.min.z].map(r3);
+  const eye = pfEye(new THREE.Vector3()), front = PREF.quarterOf(eye.x - pivot[0], eye.z - pivot[2]);
+  const files = PREF.files(recs).map(f => f.folder
+    ? { path: f.path, folder: true, bytes: STU.files.filter(x => x.path.startsWith(f.path + '/')).reduce((s, x) => s + x.bytes, 0) }
+    : { path: f.path, bytes: (STU.fileMap.get(f.path) || { bytes: 0 }).bytes });
+  return { recs, left: [...new Set(left)], pivot, box: sz, front, files, name: (g || it).rec.name };
+}
+const pfNameOf = id => { const it = STU.items.get(id); return it ? it.rec.name : 'an item'; };
+function pfDropEntry(rec, path, id) {
+  const segs = path.split('.'), i = segs.findIndex(s => s.endsWith('[]'));
+  if (i < 0) return;
+  let o = rec;
+  for (const s of segs.slice(0, i)) { o = o && o[s]; if (!o || typeof o !== 'object') return; }
+  const k = segs[i].slice(0, -2), rest = segs.slice(i + 1), L = o[k];
+  if (!Array.isArray(L)) return;
+  const at = e => rest.reduce((v, s) => (v && typeof v === 'object' ? v[s] : undefined), e);
+  o[k] = L.filter(e => (rest.length ? at(e) : e) !== id);
+  if (segs[0] === 'press' && o === rec.press) { const p = pressBuild(rec.press, {}); if (p) rec.press = p; else delete rec.press; return; }
+  if (!o[k].length && (k === 'tex' || k === 'plays')) delete o[k];
+}
+function pfFile(C, name) {
+  const recs = PREF.toFrame(C.recs, C.pivot), by = HOST.collab && HOST.collab.joined && HOST.collab.name;
+  const o = { studio: 1, prefab: 1, name, saved: new Date().toISOString() };
+  if (by) o.by = String(by).slice(0, 40);
+  Object.assign(o, { from: STU.scene, front: C.front, box: C.box });
+  for (const [k, ln] of LAYOUT_LISTS) { const L = recs.filter(x => x.kind === k).map(x => Object.assign({ id: x.id }, x.rec)); if (L.length) o[ln] = L; }
+  o.files = C.files.map(f => (f.folder ? { path: f.path, folder: true, bytes: f.bytes } : { path: f.path, bytes: f.bytes }));
+  const lines = Object.entries(o).map(([k, v]) => '  ' + JSON.stringify(k) + ': ' + (Array.isArray(v) && v.length && v.every(x => x && typeof x === 'object') ? '[\n' + v.map(x => '    ' + JSON.stringify(x)).join(',\n') + '\n  ]' : JSON.stringify(v)));
+  return '{\n' + lines.join(',\n') + '\n}\n';
+}
+async function pfAsk(id) {
+  const it = STU.items.get(id);
+  if (!it || !pfCanSave() || PFB.keyAsk) return;
+  PFB.say = null;
+  if (!XR.on) {
+    PFB.save = PFB.save && PFB.save.id === id ? null : { id, name: pfName(it.rec.name), ask: '', busy: false };
+    if (PFB.save) later(() => { const i = $('#stuPrefabName'); if (i) { i.focus(); i.select(); } }, 50);
+    dirty(true);
+    return;
+  }
+  let name = pfName(it.rec.name);
+  if (HOST.collab && HOST.collab.keypad) {
+    PFB.keyAsk = true; dirty(true);
+    try { name = await HOST.collab.keypad({ title: 'Save as prefab', hint: 'Its name on the Add pane\'s shelf', value: name, max: 60 }); } catch (e) { name = null; } finally { PFB.keyAsk = false; dirty(true); }
+    if (GL.gone || typeof name !== 'string' || !pfName(name)) return;
+  }
+  await pfSave(id, name, 'number');
+}
+async function pfSave(id, name, how) {
+  const it = STU.items.get(id);
+  name = pfName(name);
+  if (!it || !name || !pfCanSave() || (PFB.save && PFB.save.busy)) return null;
+  const C = pfCapture(it);
+  if (C.why) { pfSay(id, 'Not saved: ' + C.why, 'red'); return null; }
+  let path = pfPathOf(name), replace = how === 'replace';
+  if (STU.fileMap.has(path) && !replace) {
+    if (how === 'number') { for (let n = 2; n < 100 && STU.fileMap.has(path); n++) path = pfPathOf(name + ' ' + n); name = stem(path); }
+    else if (PFB.save && PFB.save.ask === path) replace = true;
+    else { if (PFB.save) PFB.save.ask = path; pfSay(id, `A prefab named ${stem(path)} is there: press Save it again to replace it.`, 'amber'); return null; }
+  }
+  const text = pfFile(C, stem(path));
+  if (text.length > PF_MAX) { pfSay(id, `Not saved: as a prefab it would be ${mb(text.length)}, and a prefab is at most 1 MB (a painting or a recorded path in its record is the usual cause).`, 'red'); return null; }
+  const scene = STU.scene, gen = STU.gen, n = C.recs.filter(x => x.kind !== 'g').length;
+  if (PFB.save) PFB.save.busy = true;
+  pfSay(id, `Saving ${stem(path)}...`, 'muted');
+  try {
+    const j = await upSend(fileApi(scene, path, replace), new Blob([text], { type: 'application/json' }));
+    if (gen !== STU.gen) return null;
+    const out = (j && j.path) || path;
+    PFB.save = null;
+    pfSay(id, `Saved as the prefab ${stem(out)} (${n} item${n === 1 ? '' : 's'}): under Add, Prefabs.`, 'green', C.left.length ? 'Left out: ' + C.left.join('; ') + '.' : '');
+    sfxAct('ping', 'stage', 'centre', { gain: 0.6 });
+    STUDIO.prefabSaved = { path: out, text, left: C.left.slice() };
+    refreshFiles(new Set([out]));
+    return out;
+  } catch (e) {
+    if (gen !== STU.gen) return null;
+    if (PFB.save) { PFB.save.busy = false; if (e.status === 409) PFB.save.ask = path; }
+    pfSay(id, e.dry ? 'Not saved: the bench\'s dry run writes nothing.' : e.status === 409 ? `A prefab named ${stem(path)} came meanwhile: press Save it again to replace it.` : 'Not saved: ' + (e.status === 401 ? AUTH_NOTE : e.status === 403 ? 'this relay writes nothing (--scenes-readonly).' : e.status === 413 ? 'it is bigger than this relay takes.' : e.message), e.status === 409 ? 'amber' : 'red');
+    return null;
+  } finally { dirty(true); }
+}
+function pfCardBlocks(it, B) {
+  if (!pfCanSave()) return;
+  const S = PFB.save && PFB.save.id === it.id ? PFB.save : null;
+  B.push({ label: 'Prefab', row: [{ id: 'pfsave', label: PFB.keyAsk ? 'Naming it...' : XR.on ? 'Save as prefab...' : 'Save as prefab' + (S ? ' ▾' : '...'), act: 'pfsave', v: it.id, on: !!S || PFB.keyAsk, dis: PFB.keyAsk }] });
+  if (S && !XR.on) B.push({ page: true, input: { id: 'stuPrefabName', value: S.name, ph: 'The prefab\'s name' }, row: [{ id: 'pfput', label: S.busy ? 'Saving...' : S.ask && S.ask === pfPathOf(S.name) ? 'Save it again: replace' : 'Save it', act: 'pfput', primary: true, dis: S.busy || !pfName(S.name), col: S.ask && S.ask === pfPathOf(S.name) ? 'red' : '' }] });
+  if (PFB.say && PFB.say.id === it.id) { if (PFB.say.text) B.push({ p: PFB.say.text, c: PFB.say.c }); if (PFB.say.left) B.push({ p: PFB.say.left, c: 'amber' }); }
+  else B.push({ p: (it.kind === 'g' ? 'Its members' : 'It') + ' kept as a prefab of this scene: placed again from Add, here or in another scene, each copy on its own.', c: 'faint' });
+}
+function pfRead(scene, f, first, force) {
+  const k = pfKey(scene, f.path), c = PFB.cache.get(k), here = scene === STU.scene;
+  if (c && c.state === 'loading') { if (first && c.go) { const i = PFB.q.indexOf(c); if (i > 0) { PFB.q.splice(i, 1); PFB.q.unshift(c); } } return c; }
+  if (!force && c && c.at === f.at && c.state !== 'bad') return c;
+  const url = here ? fileUrl(f.path) : fromUrl(scene, f);
+  if (!force && c && c.at === f.at && c.url === url && performance.now() - c.failAt < 10000) return c;
+  const e = { state: 'loading', at: f.at, url, j: null, err: '', failAt: 0, p: null, go: null };
+  PFB.cache.set(k, e);
+  e.p = new Promise(res => {
+    e.go = () => {
+      e.go = null; PFB.reading++;
+      const ac = new AbortController(), t = later(() => ac.abort(), 30000);
+      getJSON(url, { cache: 'no-cache', signal: ac.signal }).then(j => {
+        if (!j || j.studio !== 1 || j.prefab !== 1) throw new Error('it is not a prefab (a layout with "prefab": 1)');
+        Object.assign(e, { state: 'ok', j });
+      }).catch(err => {
+        Object.assign(e, { state: 'bad', err: err.message, status: err.status || 0, failAt: performance.now() });
+        if (!here && Date.now() - PFB.othersAt > 60000) pfOthersStale();
+      }).then(() => { unlater(t); PFB.reading--; pfPump(); pfRev(); res(e); });
+    };
+  });
+  if (first) PFB.q.unshift(e); else PFB.q.push(e);
+  pfPump();
+  return e;
+}
+function pfPump() { while (PFB.reading < PF_READS && PFB.q.length) PFB.q.shift().go(); }
+function pfRev() {
+  const now = () => { PFB.revT = 0; PFB.rev++; dirty(); };
+  if (!PFB.q.length && !PFB.reading) { unlater(PFB.revT); now(); }
+  else if (!PFB.revT) PFB.revT = later(now, 300);
+}
+function pfInfo(scene, f) {
+  const c = pfRead(scene, f), j = c.j, nm = j && typeof j.name === 'string' && pfName(j.name) ? pfName(j.name) : stem(f.path);
+  if (!j) return { name: nm, state: c.state, err: c.err, n: 0, box: null, files: [], bytes: 0, pic: '', need: {} };
+  const need = {};
+  for (const [k, ln] of LAYOUT_LISTS) if (Array.isArray(j[ln]) && k !== 'n') need[k] = j[ln].length;
+  const files = Array.isArray(j.files) ? j.files.filter(x => x && okFile(x.path)).map(x => ({ path: x.path, bytes: +x.bytes || 0, folder: !!x.folder })) : [];
+  const size = p => (files.find(x => x.path === p) || { bytes: 0 }).bytes;
+  const objs = Array.isArray(j.objects) ? j.objects.filter(o => o && typeof o.file === 'string').sort((a, b) => size(b.file) - size(a.file)) : [];
+  const box = Array.isArray(j.box) && j.box.length === 3 && j.box.every(v => typeof v === 'number' && v >= 0) ? j.box : null;
+  return { name: nm, state: c.state, err: c.err, n: Object.entries(need).reduce((s, [k, v]) => s + (k === 'g' ? 0 : v), 0), box, files, bytes: files.reduce((s, x) => s + x.bytes, 0), pic: objs.length ? objs[0].file : '', need };
+}
+function pfRoomWhy(I) {
+  const k = Object.keys(I.need).find(q => I.need[q] && countOf(q) + I.need[q] > LIMITS[q]);
+  return k ? `No room for ${I.name}: a scene holds ${LIMITS[k]} ${KIND_PLURAL[k]} at most.` : '';
+}
+const pfSize = b => (b && b.some(v => v > 0) ? `${metres(b[0]).replace(/ m$/, '')} × ${metres(b[1]).replace(/ m$/, '')} × ${metres(b[2])}` : '');
+function pfOthers(force) {
+  if (SRC.kind !== 'relay' || !SRC.prefabs || PFB.othersBusy) return PFB.others || [];
+  const old = PFB.others && SRC.linkTtl > 0 && PFB.others.some(x => x.url) && Date.now() - PFB.othersAt > SRC.linkTtl * 500;
+  if (PFB.others && PFB.othersAt && !old && !force) return PFB.others;
+  const gen = ++PFB.othersGen;
+  PFB.othersBusy = true;
+  PFB.othersP = getJSON(`${SRC.base}/api/prefabs`).then(j => {
+    if (gen !== PFB.othersGen) return;
+    PFB.others = (j && Array.isArray(j.prefabs) ? j.prefabs : []).filter(x => x && okScene(x.scene) && listedScene({ name: x.scene }) && isPfPath(x.path))
+      .map(x => ({ scene: x.scene, path: x.path, bytes: +x.bytes || 0, at: +x.at || 0, ...(typeof x.url === 'string' && /^https?:\/\//.test(x.url) ? { url: x.url } : {}) }));
+  }).catch(() => { if (gen === PFB.othersGen) PFB.others = []; }).then(() => { if (gen === PFB.othersGen) { PFB.othersBusy = false; PFB.othersAt = Date.now(); PFB.rev++; dirty(true); } });
+  return PFB.others || [];
+}
+async function pfOthersFresh() { pfOthers(true); if (PFB.othersP) await PFB.othersP; }
+function pfOthersStale() { PFB.othersAt = 0; if (PFB.others) PFB.others = PFB.others.slice(); PFB.rev++; }
+function pfAddBlocks(B) {
+  const mine = STU.files.filter(f => f.kind === 'prefab'), full = [];
+  const card = (scene, f) => {
+    const I = pfInfo(scene, f), here = scene === STU.scene, why = I.state === 'ok' ? pfRoomWhy(I) : '', busy = PFB.busy === scene + '/' + f.path;
+    if (why) full.push(why);
+    const lack = here ? 0 : I.files.filter(x => !x.folder && !STU.fileMap.has(x.path)).reduce((s, x) => s + x.bytes, 0) + I.files.filter(x => x.folder && !STU.files.some(y => y.path.startsWith(x.path + '/'))).reduce((s, x) => s + x.bytes, 0);
+    return { id: 'pfadd:' + scene + '/' + f.path, label: I.name, title: (here ? '' : scene + ': ') + f.path, act: 'pfadd', v: scene + '/' + f.path,
+      pic: here && I.pic && STU.fileMap.has(I.pic) ? [I.pic] : undefined, kind: 'PREFAB',
+      sub: busy ? 'placing...' : I.state === 'ok' ? `${I.n} item${I.n === 1 ? '' : 's'}` + (pfSize(I.box) ? ' · ' + pfSize(I.box) : '') : I.state === 'bad' ? 'could not be read' : 'reading...',
+      sub2: here ? '' : `from ${scene}` + (lack ? ` · brings about ${mb(lack)}` : ''), warn: I.state === 'bad', dis: I.state !== 'ok' || !!why || !!PFB.busy };
+  };
+  B.push({ label: `Prefabs (${mine.length})`, grid: mine.map(f => card(STU.scene, f)) });
+  if (!mine.length) B.push({ p: 'No prefabs in this scene yet: Save as prefab... on a group\'s card (or an item\'s) keeps one here.', c: 'faint' });
+  if (SRC.kind === 'relay' && SRC.prefabs) {
+    const others = pfOthers().filter(x => x.scene !== STU.scene), by = new Map();
+    for (const x of others) { if (!by.has(x.scene)) by.set(x.scene, []); by.get(x.scene).push(x); }
+    for (const [s, L] of [...by].sort((a, b) => (a[0] < b[0] ? -1 : 1))) B.push({ label: `Prefabs in ${s} (${L.length})`, grid: L.sort((a, b) => (a.path < b.path ? -1 : 1)).map(f => card(s, f)) });
+    if (others.length) B.push({ p: 'A prefab of another scene brings the files it needs into this one first (the same file here is used; another one by that name stays, and the prefab\'s goes under from-<scene>/).', c: 'faint' });
+  }
+  if (PFB.note) B.push({ p: PFB.note, c: PFB.noteC });
+  for (const w of [...new Set(full)]) B.push({ p: w, c: 'amber' });
+  if (mine.length && canWrite() && SRC.prefabs) {
+    B.push({ row: [{ id: 'pfman', label: PFB.open ? 'Manage prefabs ▾' : 'Manage prefabs...', act: 'pfman', on: PFB.open }] });
+    if (PFB.open) {
+      const asked = PFB.ask && performance.now() - PFB.askAt < 4000 ? PFB.ask : '';
+      B.push({ list: mine.map(f => { const I = pfInfo(STU.scene, f), sv = I.state === 'ok' && Date.parse(PFB.cache.get(pfKey(STU.scene, f.path)).j.saved); return { id: 'pfdel:' + f.path, label: asked === f.path ? `Press again to remove ${I.name}` : `Remove ${I.name}`, sub: f.path + (sv ? ' · saved ' + new Date(sv).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''), act: 'pfdel', v: f.path, col: 'red', on: asked === f.path, dis: !!PFB.busy }; }) },
+        { p: 'Remove takes it off the shelf of every scene; the relay keeps the file in the scene\'s hidden .trash/ folder. What was placed from it stays.', c: 'faint' });
+    }
+  }
+}
+const pfOther = (scene, path) => (PFB.others || []).find(x => x.scene === scene && x.path === path);
+async function pfPlace(scene, path) {
+  if (!editOn() || STU.listing !== 'ok' || PFB.busy) return '';
+  const here = scene === STU.scene;
+  let f = here ? STU.fileMap.get(path) : pfOther(scene, path);
+  if (!f || (!here && (SRC.kind !== 'relay' || !canCopy()))) return '';
+  const gen = STU.gen, tag = scene + '/' + path;
+  PFB.busy = tag; PFB.note = `Reading ${stem(path)}...`; PFB.noteC = 'muted'; dirty(true);
+  try {
+    let c = pfRead(scene, f, true);
+    if (c.state === 'loading') await c.p;
+    if (gen !== STU.gen) return '';
+    if (c.state !== 'ok' && !here) {
+      await pfOthersFresh();
+      if (gen !== STU.gen) return '';
+      f = pfOther(scene, path);
+      if (!f) throw new Error(`${stem(path)} is no longer in ${scene}`);
+      c = pfRead(scene, f, true, true);
+      if (c.state === 'loading') await c.p;
+      if (gen !== STU.gen) return '';
+    }
+    if (c.state !== 'ok') throw new Error(`${stem(path)} could not be read (${c.err})`);
+    const j = c.j, name = pfName(j.name) || stem(path), L = readLayout(j);
+    let recs = L.items.filter(x => x.kind !== 'n'), extra = [];
+    if (L.bad) extra.push(`${L.bad} of its items could not be read (${badSay(L.why, 1)})`);
+    if (L.items.length !== recs.length) extra.push('its networks are left out (a network is a game of its scene)');
+    if (!recs.some(x => GROUP_KINDS.includes(x.kind))) throw new Error(`${name} holds nothing to place`);
+    const why = pfFitWhy(recs, name);
+    if (why) throw Object.assign(new Error(why), { full: true });
+    if (!here) {
+      const R = await pfBring(scene, recs, gen);
+      if (!R || gen !== STU.gen) return '';
+      recs = PREF.refile(recs, R.map);
+      extra = extra.concat(R.words);
+      const why2 = R.map.size ? pfFitWhy(recs, name) : '';
+      if (why2) throw Object.assign(new Error(why2 + (R.copied ? ` The ${R.copied === 1 ? 'file' : R.copied + ' files'} copied from ${scene} stay in this scene.` : '')), { full: true });
+    }
+    const front = [0, 1, 2, 3].includes(j.front) ? j.front : 0, box = Array.isArray(j.box) ? j.box : [0, 0, 0];
+    const deep = (front % 2 ? +box[0] : +box[2]) || 0, at = frontAt(1.5 + Math.min(5, deep / 2)), eye = pfEye(new THREE.Vector3());
+    const k = PREF.turnFor(front, eye.x - at[0], eye.z - at[1]);
+    if (k) for (const x of recs) if (x.kind === 's' && x.rec.path && x.rec.path.src) {
+      x.rec.path = await pathFileTurned({ rec: { name: x.rec.name } }, x.rec.path, [0, Math.sin(k * Math.PI / 4), 0, Math.cos(k * Math.PI / 4)]);
+      if (gen !== STU.gen) return '';
+    }
+    const id = pfPut(recs, name, [at[0], 0, at[1]], k);
+    if (!id) throw new Error('it could not be placed');
+    const n = recs.filter(x => x.kind !== 'g').length;
+    PFB.note = `Placed ${name} (${n} item${n === 1 ? '' : 's'}) in front of you, selected.` + (extra.length ? ' ' + extra.join('; ') + '.' : '');
+    PFB.noteC = extra.length ? 'amber' : 'green';
+    STUDIO.prefabPlaced = { id, k, at: [at[0], 0, at[1]], words: PFB.note };
+    return id;
+  } catch (e) {
+    if (gen !== STU.gen) return '';
+    PFB.note = (e.full ? '' : 'Not placed: ') + (e.dry ? 'the bench\'s dry run writes nothing.' : e.status === 401 ? AUTH_NOTE : e.message);
+    PFB.noteC = e.full ? 'amber' : 'red';
+    return '';
+  } finally { if (PFB.busy === tag) PFB.busy = ''; dirty(true); }
+}
+function pfFitWhy(recs, name) {
+  const need = {};
+  for (const x of recs) need[x.kind] = (need[x.kind] || 0) + 1;
+  const k = Object.keys(need).find(q => countOf(q) + need[q] > LIMITS[q]);
+  if (k) return `No room for ${name}: a scene holds ${LIMITS[k]} ${KIND_PLURAL[k]} at most.`;
+  const evs = recs.reduce((s, x) => s + (x.kind === 'q' ? x.rec.ev.length : 0), 0);
+  if (evs && [...STU.items.values()].reduce((s, q) => s + (q.kind === 'q' ? q.rec.ev.length : 0), 0) + evs > SEQ_EV_SCENE) return `No room for ${name}: a scene's sequences hold ${fmt(SEQ_EV_SCENE)} events at most.`;
+  const R = recs.map(x => x.rec);
+  return paintCopyWhy(R) || pathCopyWhy(R);
+}
+function pfPut(recs, name, at, k) {
+  const used = new Set(), fresh = () => { let id; do id = newId(); while (used.has(id)); used.add(id); return id; }, map = new Map();
+  for (const x of recs) map.set(x.id, fresh());
+  const placed = PREF.fromFrame(PREF.remap(recs, map), at, k);
+  const order = LAYOUT_LISTS.map(([q]) => q).filter(q => q !== 'g').concat(['g']);
+  const base = n => String(n || '').replace(/ \d+$/, '');
+  let gid = '', one = '';
+  change(() => {
+    for (const q of order) for (const x of placed) {
+      if (x.kind !== q) continue;
+      const r = Object.assign({}, x.rec, { name: q === 'g' ? nameFor(name) : nameFor(base(x.rec.name) || KIND_NAME[q]), locked: undefined });
+      if (q !== 'x' && q !== 'g' && q !== 'q') { r.trk = undefined; r.puppet = undefined; }
+      const nr = norm(q, r, x.id);
+      if (!nr) continue;
+      putItem(x.id, q, q === 'g' || q === 'x' || q === 'q' ? nr : streamFit(nr));
+      if (q === 'g') gid = x.id; else if (GROUP_KINDS.includes(q) && !one) one = x.id;
+      const it = STU.items.get(x.id);
+      if (it && q === 'o') it.pfSlow = true;
+    }
+    const ms = placed.filter(x => GROUP_KINDS.includes(x.kind) && STU.items.has(x.id)).map(x => x.id);
+    if (!gid && ms.length >= 2 && countOf('g') < LIMITS.g) { gid = fresh(); putItem(gid, 'g', norm('g', { name: nameFor(name), items: ms }, gid)); }
+  });
+  const sel = gid || one;
+  if (sel) { select(sel); sfxAct('place', 'world', null); }
+  return sel;
+}
+function pfTurn(it, f = ROOT.f) {
+  if (!it.pfSlow) return true;
+  if (PFB.turnAt !== f) { PFB.turnAt = f; PFB.turnN = 0; }
+  if (PFB.turnN >= PF_TURN) return false;
+  PFB.turnN++; it.pfSlow = false;
+  return true;
+}
+async function pfBring(from, recs, gen) {
+  const scene = STU.scene, need = PREF.files(recs);
+  if (!need.length) return { map: new Map(), words: [] };
+  PFB.note = `Reading what ${from} has...`; dirty(true);
+  const FJ = await getJSON(`${SRC.base}/api/scenes/${encodeURIComponent(from)}`), ff = filesOf(FJ && FJ.files);
+  if (gen !== STU.gen) return null;
+  const sets = [], lost = [];
+  for (const n of need) {
+    if (n.folder) { const L = ff.filter(f => f.path.startsWith(n.path + '/') && f.kind !== 'preview').map(f => f.path); if (L.length) sets.push({ main: n.path, folder: true, list: L }); else lost.push(n.path); continue; }
+    const f = ff.find(x => x.path === n.path);
+    if (!f) { lost.push(n.path); continue; }
+    const S = await copySet(from, f, ff);
+    if (gen !== STU.gen) return null;
+    sets.push({ main: n.path, folder: false, list: [n.path].concat(S.deps) });
+  }
+  const sums = async (name, paths) => {
+    const out = new Map();
+    for (let i = 0; i < paths.length; i += 30) {
+      const q = paths.slice(i, i + 30).map(p => 'path=' + encodeURIComponent(p)).join('&'), J = await getJSON(`${SRC.base}/api/scenes/${encodeURIComponent(name)}?sums=1&${q}`);
+      for (const x of (J && J.files) || []) if (x && paths.includes(x.path)) out.set(x.path, x.sha256 || x.md5 || '');
+    }
+    return out;
+  };
+  const all = [...new Set(sets.flatMap(s => s.list))], theirs = await sums(from, all);
+  if (gen !== STU.gen) return null;
+  const pre = i => safeSeg('from-' + from + (i > 1 ? ' ' + i : ''));
+  const under = (p, i) => {
+    if (i === 0) return p;
+    if (/^(recordings|paintings)\//.test(p)) return '';
+    const q = /^originals\//i.test(p) ? 'originals/' + pre(i) + '/' + p.slice(10) : pre(i) + '/' + p;
+    return q.split('/').length <= 5 && q.length <= 200 ? q : '';
+  };
+  const map = new Map(), copy = [], words = [];
+  let moved = 0;
+  for (const S of sets) {
+    let chose = null;
+    for (let i = 0; i < 6 && !chose; i++) {
+      const to = S.list.map(p => under(p, i));
+      if (to.some(q => !q)) continue;
+      const mine = await sums(scene, to.filter(q => STU.fileMap.has(q)));
+      if (gen !== STU.gen) return null;
+      if (to.every((q, j) => !STU.fileMap.has(q) || (mine.get(q) && mine.get(q) === theirs.get(S.list[j])))) chose = to;
+    }
+    if (!chose && S.folder) throw new Error(`the folder ${S.main} could not be brought from ${from}: this scene has another by that name, and from-${from}/ would be too deep`);
+    if (!chose) chose = S.list.map(p => freeName(p, q => STU.fileMap.has(q) || copy.some(c => c.to === q)));
+    if (chose[0] !== S.list[0]) moved++;
+    S.list.forEach((p, j) => { if (!STU.fileMap.has(chose[j]) && !copy.some(c => c.to === chose[j])) copy.push({ from: p, to: chose[j] }); });
+    map.set(S.main, S.folder ? chose[0].slice(0, chose[0].length - (S.list[0].length - S.main.length)) : chose[0]);
+  }
+  for (const [i, c] of copy.entries()) {
+    PFB.note = `Copying ${i + 1} of ${copy.length} files from ${from} (${baseName(c.from)})...`; dirty(true);
+    try { await copyOne(scene, from, c.from, c.to); } catch (e) { if (e.status !== 409) throw new Error(`${baseName(c.from)} could not be copied from ${from} (${e.status === 403 ? 'this relay writes nothing' : e.status === 413 ? 'bigger than this relay takes' : e.message}); the files that came stay`); }
+    if (gen !== STU.gen) return null;
+    if (ff.some(x => x.path === pvPath(c.from)) && pvFits(pvPath(c.to))) { try { await copyOne(scene, from, pvPath(c.from), pvPath(c.to), true); } catch (e) {   } }
+  }
+  if (copy.length) { await refreshFiles(new Set()); if (gen !== STU.gen) return null; }
+  for (const [a, b] of [...map]) if (a === b) map.delete(a);
+  if (copy.length) words.push(`${copy.length} file${copy.length === 1 ? '' : 's'} copied from ${from}`);
+  if (moved) words.push(`${moved === 1 ? 'one' : moved} under from-${from}/, this scene having others by ${moved === 1 ? 'its name' : 'their names'}`);
+  if (lost.length) words.push(`${from} lacks ${lost.slice(0, 3).join(', ')}${lost.length > 3 ? '...' : ''}`);
+  STUDIO.prefabBrought = { map: Object.fromEntries(map), copied: copy.map(c => c.to), lost };
+  return { map, words, copied: copy.length };
+}
+async function pfRemove(path) {
+  if (!canWrite() || !SRC.prefabs || !isPfPath(path) || !STU.fileMap.has(path) || PFB.busy) return false;
+  const now = performance.now();
+  if (PFB.ask !== path || now - PFB.askAt > 4000) { PFB.ask = path; PFB.askAt = now; dirty(true); later(() => dirty(true), 4100); return false; }
+  PFB.ask = ''; PFB.busy = 'remove:' + path;
+  const gen = STU.gen, scene = STU.scene;
+  try {
+    await getJSON(`${SRC.base}/api/scenes/${encodeURIComponent(scene)}/remove`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }) });
+    if (gen !== STU.gen) return false;
+    PFB.note = `Removed ${stem(path)} (kept in the scene's .trash/ folder on the relay).`; PFB.noteC = 'green';
+    await refreshFiles(new Set([path]));
+    return true;
+  } catch (e) {
+    if (gen === STU.gen) { PFB.note = 'Not removed: ' + (e.dry ? 'the bench\'s dry run writes nothing.' : e.status === 401 ? AUTH_NOTE : e.status === 403 ? 'this relay writes nothing (--scenes-readonly).' : e.message); PFB.noteC = 'red'; }
+    return false;
+  } finally { if (PFB.busy === 'remove:' + path) PFB.busy = ''; dirty(true); }
+}
+const PF_ACT = {
+  pfsave: v => pfAsk(v),
+  pfput: () => { if (PFB.save) pfSave(PFB.save.id, PFB.save.name, 'ask'); },
+  pfadd: v => { const i = String(v).indexOf('/'); if (i > 0) pfPlace(v.slice(0, i), v.slice(i + 1)); },
+  pfman: () => { PFB.open = !PFB.open; PFB.ask = ''; },
+  pfdel: v => pfRemove(v),
+};
+function pfInput(v) { if (PFB.save) { PFB.save.name = v; const b = $('#explore [data-act="pfput"]'); if (b) b.disabled = PFB.save.busy || !pfName(v); } }
+const PF_API = {
+  state: () => ({ busy: PFB.busy, note: PFB.note, noteC: PFB.noteC, say: PFB.say, save: PFB.save, open: PFB.open, ask: PFB.ask, canSave: pfCanSave(),
+    mine: STU.files.filter(f => f.kind === 'prefab').map(f => Object.assign({ path: f.path }, pfInfo(STU.scene, f))),
+    others: (PFB.others || []).map(f => ({ scene: f.scene, path: f.path, bytes: f.bytes })) }),
+  capture: id => { const it = STU.items.get(id), C = it ? pfCapture(it) : { why: 'no such item' }; return C.why ? C : { recs: C.recs, left: C.left, pivot: C.pivot, box: C.box, front: C.front, files: C.files, text: pfFile(C, C.name) }; },
+  save: (id, name, how) => pfSave(id, name, how || 'ask'),
+  place: (path, scene) => pfPlace(scene || STU.scene, path),
+  remove: path => pfRemove(path),
+  others: () => { PFB.othersAt = 0; return pfOthers(); },
+};
 const TABS = [['scene', 'Scene'], ['add', 'Add'], ['item', 'Item'], ['items', 'Items'], ['upload', 'Upload'], ['paint', 'Paint']];
 const X = { tab: 'scene', view: 'orbit', tcMode: 'translate', dirty: false, drawn: 0, tcDrag: false, tcUp: 0, scroll: {}, scrollMax: {}, scrollView: 0, scrollF: { tab: '', v: 0, at: -1 }, orig: false, texAdd: null, texFor: null, sliding: false };
 const XS = {};
@@ -22523,6 +22959,7 @@ function paneBlocks(tab) {
       { page: true, p: `GLB loads faster and sits right without guessing; ${texKindWords()} (Textures, under Upload). ` + (canUpload() ? 'Each goes into models/, and what is placed from it switches to it.' : 'Without a relay that takes uploads, each is downloaded.'), c: 'faint' });
     else if (XR.on && conv.length) B.push({ p: `${conv.length} model${conv.length === 1 ? '' : 's'} could be converted to GLB (faster to load): convert on a laptop, under Add or Upload.`, c: 'faint' });
     if (CV.note && !XR.on) B.push({ page: true, p: CV.note, c: CV.noteC });
+    pfAddBlocks(B);
     B.push({ label: `Sounds (${L.sounds.length})`, list: [{ id: 'addlive', label: 'Live sound (from the output page)', sub: 'the room\'s live sound, from where it stands', act: 'addlive', dis: full('s') }].concat(L.sounds.map(f => ({ id: 'adds:' + f.path, label: f.path, sub: mb(f.bytes) + (SND.get(f.path) && SND.get(f.path).stream ? ' · streamed' : ''), act: 'adds', v: f.path, dis: full('s') }))) });
     if (!L.sounds.length) B.push({ p: 'No sounds in the scene\'s folder (.mp3, .ogg, .wav, .m4a...).', c: 'faint' });
     if (L.orig.length) {
@@ -22843,6 +23280,7 @@ function itemBlocks(it, B, ed) {
     B.push({ label: 'Group', row: [{ id: 'mkgroup', label: grp ? 'Make a new group...' : 'Make a group...', act: 'i:mkgroup', dis: dis || !canAdd('g') }] });
     if (grp) B.splice(1, 0, { p: `In group ${grp.rec.name}: it moves with it. Selected on its own, it moves alone.`, c: 'muted' }, { row: [{ id: 'selgroup', label: 'Select the group', act: 'sel', v: grp.id }] });
     if (!canAdd('g') && !dis && countOf('g') >= LIMITS.g) B.push({ p: `The scene has ${LIMITS.g} groups: the most it can hold.`, c: 'amber' });
+    if (ed) pfCardBlocks(it, B);
   }
   holdBlocks(it, B, mv);
   B.push({ row: [{ id: 'dup', label: 'Duplicate', act: 'i:dup', dis: dis || full }, { id: 'del', label: 'Delete', act: 'i:del', dis: dl, col: 'red' }] });
@@ -22906,6 +23344,7 @@ function groupBlocks(g, B, dis, ed) {
   holdBlocks(g, B, mv || !ms.length);
   B.push({ row: [{ id: 'dup', label: 'Duplicate', act: 'i:dup', dis: dis || !!why || !canAdd('g') }, { id: 'ungroup', label: 'Ungroup', act: 'i:ungroup', dis: dis || !!g.rec.locked }, { id: 'del', label: 'Delete', act: 'i:del', dis: dl, col: 'red' }] },
     { p: 'Ungroup: the group goes, its members stay. Delete: every member goes with it.', c: 'faint' });
+  if (ed) pfCardBlocks(g, B);
   if (!XR.on && ed) B.push({ label: 'Arrows (W, E, R)', page: true, row: [['translate', 'Move'], ['rotate', 'Turn'], ['scale', 'Size']].map(([m, w]) => ({ id: 'tc:' + m, label: w, act: 'tc', v: m, on: X.tcMode === m, dis: mv })) });
   B.splice(1, 0, ...lockTop(g), ...lockBlocks(g, dis));
 }
@@ -23041,6 +23480,7 @@ function act(a, v) {
   if (PAINT_ACT[a]) { PAINT_ACT[a](v); dirty(true); return; }
   if (SCR_ACT[a]) { SCR_ACT[a](v); dirty(true); return; }
   if (NET_ACT[a]) { NET_ACT[a](v); dirty(true); return; }
+  if (PF_ACT[a]) { if (!OPT.visit) PF_ACT[a](v); dirty(true); return; }
   if (DN_ACT[a]) { DN_ACT[a](v); dirty(true); return; }
   if (SEQ_ACT[a]) { SEQ_ACT[a](v); dirty(true); return; }
   if (ANIM_ACT[a]) { if (!OPT.visit) ANIM_ACT[a](v); dirty(true); return; }
@@ -23122,7 +23562,7 @@ function act(a, v) {
 }
 function pickTab(k) { if (!TABS.some(t => t[0] === k) || (k === 'upload' && (XR.on || OPT.visit)) || (k === 'paint' && !PAINT.on)) return; X.tab = k; dirty(true); }
 function dirty(now) { X.dirty = true; if (now === true) renderPanes(); }
-function paneSig() { return [X.tab, liteSig(), XR.hold, stickMode(), XR.free, PV.rev, PV.make && PV.make.i + PV.make.path + PV.make.stop, PV.note, NS.open, NS.making, NS.asking, NS.note, canMake(), FROM.open, FROM.scene, FROM.loading, !!FROM.files, FROM.busy, FROM.note, FROM.orig, canCopy(), UP.rev, UP.busy, UP.scene, CV.note, CV.busy, JSON.stringify(X.texAdd && [X.texAdd.id, X.texAdd.mat, X.texAdd.slot, X.texAdd.pic && X.texAdd.pic.name, X.texAdd.pic && X.texAdd.pic.why]), X.orig, SRC.upload, STU.files.length, paneRev(), STU.libRev, STU.sel, STU.edit, STU.listing, SRC.state, SRC.scenes.length, COPIES.list.length, COPIES.read, TLS.open, TLS.name, TLS.busy, TLS.note, STU.saving, STU.savedAt, STU.loadAsk, !!STU.draft, UNDO.length, STU.pick && STU.pick.id + STU.pick.list, STU.txp && [STU.txp.id, STU.txp.step, STU.txp.on, STU.txp.mat, STU.txp.slot, STU.txp.page].join(), STU.badTex, STU.bad, badSay(STU.badWhy, 2), paintSig(), cpkSig(), STU.plp && [STU.plp.id, STU.plp.step, STU.plp.on, STU.plp.what, STU.plp.clip, STU.plp.how, STU.plp.when, STU.plp.page].join(), STU.badPlay, STU.badSeq, playSig(), seqSig(), pressSig(), sendSig(), STU.badSend, streamSig(), STU.badStream, loopSig(), STU.gpick && STU.gpick.id, STU.follow, STU.bones, STU.bonePage, STU.cutTo, [...STU.whole].join(), [...STU.cutF].join(), editLocked(), X.tcMode, STU.seen.size, STU.note, STU.saveNote, STU.upNote, CIRC.note, recSig(), animSig(false), exSig(), scrSig(), SCR.adding, SCR.listPage, SCR.addPage, SCR.note, lkPaneSig(), dnPaneSig(), WALLS.n, WALLS.list.length, (BEH.st.get(STU.sel) || {}).wall, PANE_ITEMS.includes(X.tab) ? itemFlags() : ''].join('|'); }
+function paneSig() { return [X.tab, liteSig(), XR.hold, stickMode(), XR.free, PV.rev, PV.make && PV.make.i + PV.make.path + PV.make.stop, PV.note, NS.open, NS.making, NS.asking, NS.note, canMake(), FROM.open, FROM.scene, FROM.loading, !!FROM.files, FROM.busy, FROM.note, FROM.orig, canCopy(), UP.rev, UP.busy, UP.scene, CV.note, CV.busy, JSON.stringify(X.texAdd && [X.texAdd.id, X.texAdd.mat, X.texAdd.slot, X.texAdd.pic && X.texAdd.pic.name, X.texAdd.pic && X.texAdd.pic.why]), X.orig, SRC.upload, STU.files.length, paneRev(), STU.libRev, STU.sel, STU.edit, STU.listing, SRC.state, SRC.scenes.length, COPIES.list.length, COPIES.read, TLS.open, TLS.name, TLS.busy, TLS.note, STU.saving, STU.savedAt, STU.loadAsk, !!STU.draft, UNDO.length, STU.pick && STU.pick.id + STU.pick.list, STU.txp && [STU.txp.id, STU.txp.step, STU.txp.on, STU.txp.mat, STU.txp.slot, STU.txp.page].join(), STU.badTex, STU.bad, badSay(STU.badWhy, 2), paintSig(), cpkSig(), STU.plp && [STU.plp.id, STU.plp.step, STU.plp.on, STU.plp.what, STU.plp.clip, STU.plp.how, STU.plp.when, STU.plp.page].join(), STU.badPlay, STU.badSeq, playSig(), seqSig(), pressSig(), sendSig(), STU.badSend, streamSig(), STU.badStream, loopSig(), STU.gpick && STU.gpick.id, STU.follow, STU.bones, STU.bonePage, STU.cutTo, [...STU.whole].join(), [...STU.cutF].join(), editLocked(), X.tcMode, STU.seen.size, STU.note, STU.saveNote, STU.upNote, CIRC.note, recSig(), animSig(false), exSig(), scrSig(), SCR.adding, SCR.listPage, SCR.addPage, SCR.note, lkPaneSig(), dnPaneSig(), pfSig(), WALLS.n, WALLS.list.length, (BEH.st.get(STU.sel) || {}).wall, PANE_ITEMS.includes(X.tab) ? itemFlags() : ''].join('|'); }
 const PANE_ITEMS = ['item', 'items'];
 function itemFlags() { let s = ''; for (const it of STU.items.values()) s += +it.shown + +it.act + +it.heard + +!!it.model + +!!it.cutting + +!!it.over + (it.cutNote || it.note ? 'n' : '') + (it.notHere ? 'h' : '') + (it.on === false ? 'f' + (it.offBy ? it.offBy.id : '') : ''); return s; }
 const PSIG = { s: '', on: false };
@@ -23308,7 +23748,7 @@ function renderPanes() {
   document.querySelectorAll('#explore .pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + X.tab));
   const pane = $('#pane-' + X.tab);
   if (!pane) return;
-  const ae = document.activeElement, fid = ae && (['stuNewName', 'stuSceneName', 'stuSendNum', 'stuSendOsc', 'stuStreamOsc', 'stuLinkTitle', 'stuLinkText', 'stuLinkTo'].includes(ae.id) || /^stuRange/.test(ae.id)) ? ae.id : '', fo = fid ? [ae.selectionStart, ae.selectionEnd] : null;
+  const ae = document.activeElement, fid = ae && (['stuNewName', 'stuSceneName', 'stuPrefabName', 'stuSendNum', 'stuSendOsc', 'stuStreamOsc', 'stuLinkTitle', 'stuLinkText', 'stuLinkTo'].includes(ae.id) || /^stuRange/.test(ae.id)) ? ae.id : '', fo = fid ? [ae.selectionStart, ae.selectionEnd] : null;
   pane.innerHTML = paneBlocks(X.tab).map(blockHTML).join('');
   if (fo) { const i = $('#' + fid); if (i) { i.focus(); try { if (i.type === 'text') i.setSelectionRange(fo[0], fo[1]); } catch (e) {   } } }
   for (const [k] of TABS) if (k !== X.tab) { const p = $('#pane-' + k); if (p && p.innerHTML) p.innerHTML = ''; }
@@ -24841,11 +25281,13 @@ function uploadBind() {
     if (ev.target.id === 'stuSendNum' || ev.target.id === 'stuSendOsc') sxInput(ev.target.id, ev.target.value);
     if (ev.target.id === 'stuLinkTitle' || ev.target.id === 'stuLinkText' || ev.target.id === 'stuLinkTo') linkInput(ev.target.id, ev.target.value);
     if (ev.target.id === 'stuStreamOsc') stInput(ev.target.id, ev.target.value);
+    if (ev.target.id === 'stuPrefabName') pfInput(ev.target.value);
     if (ev.target.id === 'stuSceneName') { NS.name = ev.target.value; const b = ex.querySelector('[data-act="scenemake"]'); if (b) b.disabled = NS.making || !NS.name.trim(); }
   });
   ex.addEventListener('keydown', ev => {
     if (ev.target.id === 'stuNewName' && ev.key === 'Enter') { ev.preventDefault(); upMake(); }
     if (ev.target.id === 'stuSceneName' && ev.key === 'Enter') { ev.preventDefault(); sceneMake(NS.name); }
+    if (ev.target.id === 'stuPrefabName' && ev.key === 'Enter') { ev.preventDefault(); PF_ACT.pfput(); }
     if (/^stuLink(Title|Text|To)$/.test(ev.target.id) && ev.key === 'Enter') { ev.preventDefault(); itemAct('lkSave', ''); }
   });
   ex.addEventListener('change', ev => {
@@ -29587,7 +30029,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '4b217a9f9580e7ef';
+const STUDIO_BUILD = '7467f2b12ab6baaf';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
@@ -29723,6 +30165,7 @@ const STUDIO = {
   timingUndo: d => tlUndo(d), timingClose: () => tlClose(true),
   screen: id => screenState(id),
   link: id => linkState(id),
+  prefab: PF_API,
   dnet: id => dnetState(id),
   dnetNode: (id, i) => dnetNodeOnPage(id, i),
   dnetBench: (op, k, id) => dnBench(op, k, id),

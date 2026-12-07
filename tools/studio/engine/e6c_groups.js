@@ -31,12 +31,14 @@ function members(g) { return g && g.kind === 'g' ? g.rec.items.map(id => STU.ite
 // not here yet, the grey box's 0.4 m), a cube's, a sound's point; solid: its objects' only (On the floor: a cube is a
 // volume to walk into and a sound a point, neither stands on the floor), all of them when it has none
 const _gb = new THREE.Box3(), _gm = new THREE.Matrix4(), _gm2 = new THREE.Matrix4(), _gp = new THREE.Vector3(), _gsb = new THREE.Box3();
+// (g: a group, or a list of items measured as one: a prefab of one item, e6zq_prefab.js)
+const msOf = g => (Array.isArray(g) ? g : members(g));
 function groupBox(g, out, solid) {
   out.makeEmpty();
   if (!BOX1.boundingBox) BOX1.computeBoundingBox();
   GL.items.updateWorldMatrix(true, false);
   _gm.copy(GL.items.matrixWorld).invert();
-  const ms = members(g), objs = solid ? ms.filter(m => m.kind === 'o' || m.kind === 'p' || m.kind === 'v' || m.kind === 'd' || m.kind === 'k' || m.kind === 'w') : [];
+  const ms = msOf(g), objs = solid ? ms.filter(m => m.kind === 'o' || m.kind === 'p' || m.kind === 'v' || m.kind === 'd' || m.kind === 'k' || m.kind === 'w') : [];
   for (const it of objs.length ? objs : ms) {
     if (it.kind === 's') { out.expandByPoint(soundPoint(it, _gp)); continue; }
     if (it.kind === 'e') { out.expandByPoint(it.holder.position); continue; }
@@ -64,7 +66,7 @@ function soundPoint(it, out) {
 // box round them would not: after a turn that is not a quarter it moves, and the next turn or size about it shifted the
 // group sideways)
 function groupPivot(g, out) {
-  const ms = members(g);
+  const ms = msOf(g);
   out.set(0, 0, 0);
   if (!ms.length) return out;
   GL.items.updateWorldMatrix(true, false);
@@ -246,8 +248,9 @@ function groupDupWhy(g) {
   if (!k && paintCopyWhy(ms.map(m => m.rec))) return paintCopyWhy(ms.map(m => m.rec));   // (its paintings' points in records: 4,000 in all, e6r_paint.js)
   return k ? `No room for its copy: a scene holds ${LIMITS[k]} ${KIND_PLURAL[k]} at most.` : pathCopyWhy(ms.map(m => m.rec));   // (and its members' recorded paths: e6f_path.js)
 }
-// every member copied as a new group, beside it (along x, past its width): an object's cut-outs onto its copy; a cube in
-// the group lists the copies of what it listed in the group (the rest as it was); a sound that follows an object in the
+// every member copied as a new group, beside it (along x, past its width): an object's cut-outs onto its copy (still locked
+// when they were: the copy is not locked in place, its cut-outs as they were); a cube in the group lists the copies of what
+// it listed in the group (the rest as it was), and its key, when that is in the group, is the key's copy; a sound that follows an object in the
 // group follows its copy; each copy also joins the lists of the cubes outside the group its original is in (as cubeCopy),
 // and a picture a cube puts on an object of the group goes on its copy too (a cube of the group: on the copy instead)
 function duplicateGroup(g) {
@@ -268,7 +271,9 @@ function duplicateGroup(g) {
     // (a cube of the group puts its pictures on the copies of its group's objects, others' on the same: e6i_tex.js)
     // (and what it starts, on the copies of its group's items, others' on the same: e6n_plays.js)
     const mapT = l => (l ? l.map(e => Object.assign({}, e, { on: map.get(e.on) || e.on })) : undefined);
-    for (const m of ms) if (m.kind === 'c') putItem(map.get(m.id), 'c', streamFit(norm('c', Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), show: mapL(m.rec.show), hide: mapL(m.rec.hide), tex: mapT(m.rec.tex), plays: mapT(m.rec.plays), locked: undefined }))));
+    // (and a cube of the group whose key is in the group reacts to the key's copy: a copied lock opens with its own copied
+    // key, the owner, 7 December 2026; a key outside the group stays its key)
+    for (const m of ms) if (m.kind === 'c') putItem(map.get(m.id), 'c', streamFit(norm('c', Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), show: mapL(m.rec.show), hide: mapL(m.rec.hide), tex: mapT(m.rec.tex), plays: mapT(m.rec.plays), key: m.rec.key && map.get(m.rec.key) || m.rec.key, locked: undefined }))));
     for (const m of ms) if (m.kind === 's') {
       const r = m.rec, nr = Object.assign({}, r, { name: base(r.name), p: add(r.p), locked: undefined });
       if (r.on && ids.has(r.on)) nr.on = map.get(r.on);   // (it follows the copy of its object: the same bone and offset)

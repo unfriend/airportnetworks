@@ -11,6 +11,8 @@
 //               as centimetres, 0.8 m) with its MTL naming its texture: an original to place, and to drop on the Upload
 //               pane in the smoke test (with figure.fbx and figure.png, tone.wav and sounds/long.wav)
 //   layout.json one object of each model, a cube showing the figure and the sound and hiding the box, and the sound
+//   prefabs/door.json  a prefab (docs/agents/studio.md, "Prefabs"): Door, the box (Panel), a cube in front of it showing it, and
+//               tone.wav following it, as a group; the shelf lists it, a read-only source places it
 // and the second test scene, tools/studio/test/scenes/textures/ (no layout: the tests place what they need), for the
 // textures a model names and the scene lacks or holds in a kind the browser cannot show (docs/agents/studio.md, "Textures:
 // found, added, converted"; the pictures from tools/studio/test/pictures.mjs, which tools/studio/test-images.mjs reads back):
@@ -510,6 +512,16 @@ const files = {
   'originals/crate.png': png(8, 8, (x, y) => ((x >> 1) + (y >> 1)) & 1 ? [205, 140, 70, 255] : [120, 80, 40, 255]),
   'layout.json': Buffer.from(layoutText(layout)),   // (as the relay writes a saved one)
 };
+// a prefab of the scene, as the studio writes one (e6zq_prefab.js, pfFile): its records in its own frame (the pivot on the
+// floor at the origin, the scene's axes), the quarter turn that faced the one saving it, its box and its files
+files['prefabs/door.json'] = Buffer.from(layoutText({
+  studio: 1, prefab: 1, name: 'Door', saved: '2026-12-07T12:00:00.000Z', from: 'test', front: 0, box: [1.2, 2, 1.6],
+  objects: [{ id: 'dbx001', name: 'Panel', file: 'box.glb', p: [0, 0.25, -0.4], q: [0, 0, 0, 1], s: 1, light: 'lit', clip: 'Spin', anim: 'loop', start: 'always' }],
+  cubes: [{ id: 'dcb001', name: 'Doorstep', p: [0, 1, 0.4], yaw: 0, size: [1.2, 2, 1.2], mode: 'while', show: ['dbx001'], hide: [] }],
+  sounds: [{ id: 'dtn001', name: 'Chime', file: 'tone.wav', p: [0, 0.6, -0.4], vol: 0.8, r: 1.5, loop: true, start: 'shown', on: 'dbx001', o: [0, 0.3, 0] }],
+  groups: [{ id: 'dgr001', name: 'Door', items: ['dbx001', 'dcb001', 'dtn001'] }],
+  files: [{ path: 'box.glb', bytes: files['box.glb'].length }, { path: 'tone.wav', bytes: files['tone.wav'].length }],
+}));
 let total = 0;
 for (const [f, b] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true }); fs.writeFileSync(path.join(out, f), b); total += b.length; }
 
