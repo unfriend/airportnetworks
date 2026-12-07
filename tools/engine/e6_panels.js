@@ -1067,10 +1067,11 @@ function sigMainX() {
 // P, x, y, W, bottom), its height. A row hidden by when(), or only: 'page', is not drawn. A colour (col) is a CSS colour or
 // a key of VC. live and acts are the page's (a custom row's draw puts its own regions; a chip's act is its flow item's fn).
 // (Step 15) A search row: searchField with its words (a press opens the keyboard) and 90 under it; while the keyboard is
-// open (XR.kbd.open) a tab with a search row is the keyboard alone (drawKeyboard). Drawn on a redraw
+// open (XR.kbd.open) a tab with a search row drawn here (not only: 'page', not hidden by when()) is the keyboard alone
+// (drawKeyboard). Drawn on a redraw
 function drawPane(tab, ctx, P, x, y, W, bottom) {
   const rows = paneRows(tab);
-  if (XR.kbd.open && rows.some(r => r.search !== undefined)) return drawKeyboard(ctx, P, x, y, W);
+  if (XR.kbd.open && rows.some(r => r.search !== undefined && r.only !== 'page' && !(r.when && !r.when()))) return drawKeyboard(ctx, P, x, y, W);
   for (const r of rows) {
     if (r.only === 'page' || (r.when && !r.when())) continue;
     const w = v => paneWords(v, 'xr'), g = d => (r.gap !== undefined ? r.gap : d), col = d => { const c = typeof r.col === 'function' ? r.col() : r.col; return c ? VC[c] || c : d; };

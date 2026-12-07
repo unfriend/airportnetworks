@@ -24,8 +24,10 @@
 //   missing fails --check, a kind that is no kind fails, a part that needs XDEF in a story with none fails.
 // - (step 15) the search parts: a PANES search row on the page in a fake pane (its head, the box escaped, its suggestions
 //   typed, marked, picked by Enter and by a click, none, Enter with none marked; a redraw keeps the box, the rows round it
-//   written again) and in the headset (searchField, the keyboard while open with no KBD: the default hint, a note's own
-//   colour, Choose, Close, the keys; a suggestion pressed: xrPickSuggestion), sigMainX with the keyboard, needDecl's names.
+//   written again, an open list written again from the matches, a shut one left) and in the headset (searchField, the
+//   keyboard while open with no KBD: the default hint, a note's own colour, Choose, Close, the keys; a suggestion pressed:
+//   xrPickSuggestion; a tab whose search row the headset does not draw keeps its pane), sigMainX with the keyboard,
+//   needDecl's names (a search row's too: SEARCH_ROW_DECL), paneSearch, proof's SEARCH_ROW_FLOOR.
 // The real stories' proofs (panelsame, the panes' HTML and the state's JSON at many states against the release before)
 // are the builders' runs, not this test (tools/engine/SPEC.md, "Panes and state described once").
 // usage: node tools/engine/test-panes.mjs [--keep]   (exits 1 on a failure; --keep keeps the made-up packages)
@@ -35,7 +37,7 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { parts } from './parts.mjs';
-import { stateShape, setControls, needDecl, shapeText } from './story.mjs';
+import { stateShape, setControls, needDecl, shapeText, paneSearch, proof, SEARCH_ROW_FLOOR } from './story.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 let fails = 0, checks = 0;
 const ok = (c, what, more) => { checks++; if (!c) { fails++; console.log('FAIL ' + what + (more !== undefined ? ': ' + more : '')); } };
@@ -389,12 +391,13 @@ const PANES = { find: [
   { sub: () => 'Before ' + (X.on ? 'on' : 'off') },
   { head: 'Find', search: { page: 'Find a thing & more', xr: 'Search a thing' }, label: 'Search things' },
   { note: () => 'After ' + (X.on ? 'on' : 'off') },
-] };`;
+], hid: [{ search: 'Hidden here', only: 'page' }, { note: 'Hid' }], shut: [{ search: 'Shut here', when: () => false }, { note: 'Shut' }] };`;
   const TXT = STUB + LIB + '\n' + take(P6, ['KROWS', 'searchField', 'drawKeyboard']) + '\n' + take(P5, ['xrPickSuggestion']) + '\n' + take(P4, ['searchBox', 'attachSuggest']) + '\n'
     + 'const XDEF = {};\n' + take(P4, NEW4) + '\n' + take(P6, ['sigMainX', 'drawPane', 'drawTabPane']) + '\n' + SRC + '\nreturn { X, XR, PAGE, CALLS, renderPane, drawPane, sigMainX, xrPickSuggestion };';
   const S = new Function(TXT)();
   // a fake pane: innerHTML split round the search box (an element of its own, kept by identity), its input and list
   const el = () => ({ L: {}, value: '', innerHTML: '', attrs: {}, cls: new Set(), addEventListener(t, f) { (this.L[t] = this.L[t] || []).push(f); }, setAttribute(k, v) { this.attrs[k] = v; },
+    dispatchEvent(ev) { (this.L[ev.type] || []).forEach(f => f(ev)); return true; },
     get classList() { const c = this.cls; return { add: x => c.add(x), remove: x => c.delete(x), contains: x => c.has(x) }; } });
   const pane = { kids: [], writes: 0 };
   Object.defineProperty(pane, 'innerHTML', { get: () => pane.kids.map(k => k.html).join(''), set: v => {
@@ -433,6 +436,13 @@ const PANES = { find: [
   S.renderPane('find');
   ok(pane.writes === w0 && boxOf() === b0 && b0.input === inp, 'a redraw keeps the box (the same element, its input and listeners): innerHTML not written again');
   eq(pane.innerHTML, '<p class="sub">Before on</p>\n    <p class="grp-h">Find</p>' + BOX + '<p class="note">After on</p>', 'the rows round the kept box written again from the state');
+  // (the fix round) a redraw while the list is open writes it again from the matches now (the mark goes); a closed list stays shut
+  inp.value = 'al'; fire(inp, 'input'); fire(inp, 'keydown', { key: 'ArrowDown', preventDefault: () => {} });
+  const marked = /aria-selected="true"/.test(list.innerHTML);
+  inp.value = 'alb'; S.renderPane('find');
+  ok(marked && list.cls.has('on') && !/aria-selected="true"/.test(list.innerHTML) && (list.innerHTML.match(/<li /g) || []).length === 1 && /ALBA/.test(list.innerHTML), 'a redraw with the list open: the list written again from matches now, the mark gone', list.innerHTML);
+  fire(inp, 'keydown', { key: 'Escape' }); const lw = list.innerHTML; inp.value = 'al'; S.renderPane('find');
+  ok(!list.cls.has('on') && list.innerHTML === lw, 'a redraw with the list closed: it stays closed, not written again');
   // the headset: searchField, then the keyboard while open (no KBD: the defaults)
   const P = { regions: [], hover: null, h: 1536, w: 1024 }, c1 = recCtx();
   S.drawPane('find', c1, P, 40, 200, 944, 1400);
@@ -460,12 +470,33 @@ const PANES = { find: [
   S.drawPane('find', recCtx(), P, 40, 200, 944, 1400);
   P.regions.find(r => r.id === 'key:B').fn(); P.regions.find(r => r.id === 'key:7').fn(); P.regions.find(r => r.id === 'key:dash').fn(); P.regions.find(r => r.id === 'key:back').fn();
   eq(S.XR.kbd.q, 'B7', 'the keys type (a letter, a digit, the dash, Delete)');
+  // (the fix round) the keyboard left open: a tab whose search row the headset does not draw (only: 'page', when() false)
+  // draws its pane, not the keyboard
+  for (const t of ['hid', 'shut']) {
+    P.regions.length = 0; const c4 = recCtx();
+    S.drawPane(t, c4, P, 40, 200, 944, 1400);
+    ok(!P.regions.some(r => /^key:/.test(r.id)) && c4.log.some(l => new RegExp(`^fillText\\(${t === 'hid' ? 'Hid' : 'Shut'},`).test(l)) && !c4.log.some(l => /here,/.test(l)), `the keyboard open, tab ${t}: its search row not drawn in the headset, so its pane, not the keyboard`);
+  }
   S.XR.kbd.open = false; S.XR.kbd.q = '';
   // needDecl: what the search parts read
-  eq(needDecl('//#use searchBox attachSuggest drawKeyboard\n').length, 2, 'needDecl: attachSuggest and drawKeyboard without matches and searchItem: each named once');
+  eq(needDecl('//#use searchBox attachSuggest drawKeyboard\n').length, 4, 'needDecl: attachSuggest and drawKeyboard without matches, searchItem, KROWS and xrPickSuggestion: each named once', needDecl('//#use searchBox attachSuggest drawKeyboard\n').join(' / '));
   ok(/declares no searchItem \(const searchItem = \(i, side\)/.test(needDecl('function matches(q, limit) {}\n//#use attachSuggest\n')[0] || ''), 'needDecl: a missing searchItem told how to declare it', needDecl('function matches(q, limit) {}\n//#use attachSuggest\n').join(' / '));
-  eq(needDecl('function matches(q, limit) {}\nconst searchItem = (i, side) => [];\n//#use attachSuggest drawKeyboard\n').length, 0, 'needDecl: matches a function and searchItem a const, nothing refused');
+  const MS = 'function matches(q, limit) {}\nconst searchItem = (i, side) => [];\n';
+  eq(needDecl(MS + '//#use attachSuggest KROWS drawKeyboard\nfunction xrPickSuggestion(i) {}\n').length, 0, 'needDecl: matches a function, searchItem a const, KROWS taken, xrPickSuggestion the story\'s own: nothing refused (endo, lbi, nmd)');
+  ok(/neither takes nor declares KROWS \(take the part: \/\/#use KROWS/.test(needDecl(MS + '//#use drawKeyboard xrPickSuggestion\nfunction searchPick(i, t) {}\n').join(' / ')) && needDecl(MS + '//#use drawKeyboard xrPickSuggestion\nfunction searchPick(i, t) {}\n').length === 1,
+    'needDecl (fix round): drawKeyboard without KROWS refused, a part told to be taken; xrPickSuggestion taken as a part counts', needDecl(MS + '//#use drawKeyboard xrPickSuggestion\nfunction searchPick(i, t) {}\n').join(' / '));
   ok(/declares no searchPick/.test(needDecl('const searchItem = () => [];\n//#use xrPickSuggestion\n')[0] || ''), 'needDecl: xrPickSuggestion without searchPick refused');
+  // (the fix round) a PANES search row: renderPane and drawPane read the search parts and the story's pick
+  const ROW = "const PANES = { find: [{ sub: 'x' }, { head: 'Find', search: { page: 'Find', xr: 'Search' } }] };\n";
+  const rowBad = needDecl(ROW + MS + '//#use renderPane drawPane\n');
+  eq(rowBad.map(m => m.split(' which reads ')[1].split(',')[0]).join(' '), 'searchBox attachSuggest searchPick searchField drawKeyboard', 'needDecl: a search row with renderPane and drawPane alone: the box, the suggestions, the pick, the field and the keyboard refused', rowBad.join(' / '));
+  ok(rowBad.every(m => /^main\.js names (renderPane|drawPane) and its PANES holds a search row, which reads /.test(m)), 'needDecl: each told it is for the search row');
+  eq(needDecl(ROW + MS + 'function searchPick(i, t) {}\n//#use renderPane drawPane searchBox attachSuggest searchField KROWS drawKeyboard xrPickSuggestion\n').length, 0, 'needDecl: a search row with every part taken and matches, searchItem, searchPick declared: nothing refused');
+  eq(needDecl("const PANES = { find: [{ note: 'search: here' }] };\nconst Y = { search: 1 };\n//#use renderPane drawPane\n").length, 0, 'needDecl: no search row (a note\'s words, a search key outside PANES): nothing asked beyond PANES');
+  ok(paneSearch("const PANES = { find: () => [{ 'search': 'x' }] };\n") && paneSearch(ROW) && !paneSearch("const PANES = { find: [{ sub: '{ search: 1 }' }] };\nconst Q = { search: 2 };\n") && !paneSearch('const XDEF = { search: 1 };\n'),
+    'paneSearch: a search key in PANES (a quoted key, a tab given by a function); not in a string, after PANES or without PANES');
+  const pf = n => proof('x', { needs: n }, '//#from e1_head\n' + ROW, '').filter(b => /search row/.test(b));
+  ok(pf(310).length === 1 && new RegExp(`raise needs to ${SEARCH_ROW_FLOOR}`).test(pf(310)[0]) && pf(SEARCH_ROW_FLOOR).length === 0, `proof: a story put together with a search row needs ${SEARCH_ROW_FLOOR} (SEARCH_ROW_FLOOR)`, pf(310).join(' / '));
 }
 
 // ---- the v rule: the shape read from the text

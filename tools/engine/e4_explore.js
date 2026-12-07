@@ -389,7 +389,8 @@ const paneKey = (a, d) => {
 // PANE_ACT[tab] (paneClick). (Step 15) A search row (search: its words, the box's placeholder; label: its aria-label, else
 // the same; its head before it): the search box (searchBox, #q and #qs, one a story) written the first time with its
 // suggestions (attachSuggest; a pick sets #q to the item's name and calls the story's searchPick(i, text), i null for a
-// query as typed), then kept: the rows before and after it are written again round it, so a redraw never cuts typing short
+// query as typed), then kept: the rows before and after it are written again round it, so a redraw never cuts typing short;
+// a list of suggestions open then is written again from the story's matches now (an input event: the mark goes)
 function renderPane(tab) {
   const pane = $('#pane-' + tab), acts = PANE_ACT[tab] = new Map(), out = [];
   if (!pane) return;
@@ -430,6 +431,8 @@ function renderPane(tab) {
   for (const n of [...pane.childNodes]) if (n !== box) pane.removeChild(n);
   box.insertAdjacentHTML('beforebegin', out.slice(0, at).join('\n    '));
   box.insertAdjacentHTML('afterend', out.slice(at + 1).join('\n    '));
+  const qs = pane.querySelector('#qs');
+  if (qs && qs.classList.contains('on')) pane.querySelector('#q').dispatchEvent(new Event('input'));
 }
 //#part renderPanes
 // every tab PANES describes, on the page

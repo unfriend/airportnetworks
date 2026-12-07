@@ -11,7 +11,9 @@
 //   the taker's own source the taker, a file nobody reads nobody), handReads() (a build that reads another story's file by
 //   hand is named; a comment that names one is not);
 // - the real app: every build's --uses runs, lbi's body.js reaches lbi, micro, ovary, pet, topo and zoom (the stories
-//   AGENTS.md's hand list named before), and no build reads another story's file by hand.
+//   AGENTS.md's hand list named before), and no build reads another story's file by hand;
+// - (the fix round) a file taken both whole and cut is recorded once each way; all.mjs and uses.mjs --of refuse a file that
+//   is not there (a misspelt package key).
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -72,6 +74,13 @@ try { j = JSON.parse(r.out.trim().split('\n').pop()); } catch (e) { j = null; }
 ok(r.code === 0 && j && j.uses.length === 1 && j.uses[0].rel === 'packages/giver/src/sets/two.js' && j.uses[0].upTo === true, 'use() in the build\'s own code is recorded too (upTo marked)', r.out);
 r = run('--full', '-');
 ok(r.code === 0 && r.out.includes('// two\n// a set with a gallery after it\nconst TWO_K = 2;\n\n') && !r.out.includes('SETS.gallery'), 'use() gives the text, cut, for the build to paste its own way', r.out.slice(-300));
+// (the fix round) one file taken both whole and cut: two records, so the table's * is right for each
+setBuild("const SETS = ['net', 'giver/two', 'ring', 'path'];", "const { use } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);\n" +
+  "use('giver/two', { upTo: '\\n// the gallery' }); use('giver/two'); use('giver/two', { upTo: '\\nSETS' });\nbuild({ src: here, sets: SETS, args });");
+r = run('--uses');
+try { j = JSON.parse(r.out.trim().split('\n').pop()); } catch (e) { j = null; }
+ok(r.code === 0 && j && JSON.stringify(j.uses) === JSON.stringify([{ key: 'giver', set: 'two', rel: 'packages/giver/src/sets/two.js', upTo: true }, { key: 'giver', set: 'two', rel: 'packages/giver/src/sets/two.js' }]),
+  'a file taken cut (twice, two markers) and whole: recorded once each way, in the order taken, not once in the first form', r.out);
 
 // ---- refused, each with a clear message
 const refused = (line, re, what) => { setBuild(line); const x = run('--full', '-'); ok(x.code === 1 && re.test(x.out), what, x.out.slice(-400)); };
@@ -101,6 +110,11 @@ ok(!R.errors.length, 'every real build\'s --uses runs', JSON.stringify(R.errors)
 ok(JSON.stringify(reaches(R.table, 'packages/lbi/src/sets/body.js')) === JSON.stringify(['lbi', 'micro', 'ovary', 'pet', 'topo', 'zoom']), 'lbi\'s body.js reaches lbi, micro, ovary, pet, topo and zoom', reaches(R.table, 'packages/lbi/src/sets/body.js').join(' '));
 ok(JSON.stringify(reaches(R.table, 'packages/airports/src/sets/model.js')) === JSON.stringify(['airports', 'exposome', 'pass']), 'airports\' model.js reaches airports, the exposome and the pass story', reaches(R.table, 'packages/airports/src/sets/model.js').join(' '));
 ok(handReads(ROOT).length === 0, 'no real build reads another story\'s file by hand', JSON.stringify(handReads(ROOT)));
+// (the fix round) a file that is not there, a misspelt package key: refused by all.mjs and uses.mjs --of, exit 1
+for (const [tool, args] of [['all.mjs', ['--check']], ['uses.mjs', ['--of']]]) {
+  const x = spawnSync(process.execPath, [path.join(HERE, tool), ...args, 'packages/typo/src/x.js'], { cwd: ROOT, encoding: 'utf8' });
+  ok(x.status === 1 && /packages\/typo\/src\/x\.js: no such file \(a misspelt path or package key\?/.test(x.stdout), `${tool} ${args[0]} with a file that is not there: refused, exit 1`, x.stdout + x.stderr);
+}
 
 if (!KEEP) fs.rmSync(TMP, { recursive: true, force: true });
 console.log(`${checks - fails} of ${checks} checks ${fails ? 'passed, ' + fails + ' FAILED' : 'passed'} (a made-up app in ${TMP}${KEEP ? ', kept' : ', removed'})`);

@@ -11,7 +11,8 @@
 //                                   node tools/engine/uses.mjs --json     -> { <story>: [{ key, set, rel, upTo }] } (every
 //                                                                            built story, [] where it takes nothing)
 //                                   node tools/engine/uses.mjs --of <file> ... -> the stories whose build a change to each
-//                                                                            file reaches (its own package's, and its takers)
+//                                                                            file reaches (its own package's, and its takers);
+//                                                                            exits 1 for a file that is not there
 //                                   node tools/engine/uses.mjs --check    -> exits 1 when a build's --uses fails, or a build
 //                                                                            (or a module of its own it imports) names
 //                                                                            another story's file by hand, not by use()
@@ -79,13 +80,17 @@ export function handReads(root = ROOT) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const ARGS = process.argv.slice(2), oi = ARGS.indexOf('--of');
+  // (--of: a file that is not there, a package key misspelt among them, is refused before the table is read: no build
+  // reads it, and saying so would pass a typo for an answer)
+  const gone = oi < 0 ? [] : ARGS.slice(oi + 1).filter(a => !a.startsWith('--') && !fs.existsSync(path.resolve(a)));
+  if (gone.length) { for (const f of gone) console.log(`${f}: no such file (a misspelt path or package key?)`); process.exit(1); }
   const { table, errors } = await usesTable(ROOT);
   for (const e of errors) console.log(`packages/${e.key}/src/build.mjs --uses failed: ${e.error}`);
   if (ARGS.includes('--json')) { fs.writeSync(1, JSON.stringify(table) + '\n'); process.exit(errors.length ? 1 : 0); }
   if (oi >= 0) {
     const files = ARGS.slice(oi + 1).filter(a => !a.startsWith('--'));
     if (!files.length) { console.log('usage: node tools/engine/uses.mjs --of <file> ...'); process.exit(2); }
-    for (const f of files) { const r = reaches(table, f); console.log(`${f}: ${r.length ? r.join(' ') : 'no story\'s build reads it'}`); }
+    for (const f of files) { const r = reaches(table, path.relative(ROOT, path.resolve(f))); console.log(`${f}: ${r.length ? r.join(' ') : 'no story\'s build reads it'}`); }
     process.exit(errors.length ? 1 : 0);
   }
   // the table: each story and what it takes, by story ({ lbi: ['body', 'web'], micro: ['organs'] }; * a file cut), then
@@ -95,7 +100,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   console.log('who takes what (node tools/engine/uses.mjs; each build\'s --uses, tools/engine/story.mjs):');
   for (const [k, U] of takers) {
     const g = {};
-    for (const u of U) { (g[u.key] = g[u.key] || []).push(u.set + (u.upTo ? '*' : '')); if (!by.has(u.rel)) by.set(u.rel, []); by.get(u.rel).push(k); }
+    for (const u of U) { (g[u.key] = g[u.key] || []).push(u.set + (u.upTo ? '*' : '')); if (!by.has(u.rel)) by.set(u.rel, []); if (!by.get(u.rel).includes(k)) by.get(u.rel).push(k); }
     console.log(`  ${k.padEnd(w)}${Object.entries(g).map(([o, s]) => `${o}: ${s.join(' ')}`).join('; ')}`);
   }
   console.log('(* cut before a marker: upTo)');

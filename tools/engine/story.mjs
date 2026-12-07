@@ -49,11 +49,17 @@ export const NEEDS_FLOOR = { textW: 289 };
 // which the build checks (needDecl), and each needs step 13's release (PART_FLOOR); and the set order, SET_ORDER, which
 // the default engine/e2_scene.js leaves to the story's own text (7 December 2026: buildDefaults and keepCamera read it)
 // (slice P1-8, step 15) and the search parts: what each reads of the story (matches, searchItem, searchPick: a function
-// or a const), a name or a list of them
+// or a const; KROWS and xrPickSuggestion: a part on a //#use line or the story's own), a name or a list of them
 export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', collabState: 'XDEF', collabApply: 'XDEF', sigMainX: 'XDEF',
   paneRows: 'PANES', renderPane: 'PANES', renderPanes: 'PANES', drawPane: 'PANES', drawTabPane: 'PANES',
   buildDefaults: 'SET_ORDER', keepCamera: 'SET_ORDER',
-  attachSuggest: ['matches', 'searchItem'], drawKeyboard: ['matches', 'searchItem'], xrPickSuggestion: ['searchItem', 'searchPick'] };
+  attachSuggest: ['matches', 'searchItem'], drawKeyboard: ['matches', 'searchItem', 'KROWS', 'xrPickSuggestion'], xrPickSuggestion: ['searchItem', 'searchPick'] };
+// (the fix round of step 15) what a PANES search row reads besides, by the part that draws it: renderPane the page's box,
+// its suggestions and the story's pick; drawPane the headset's field and keyboard (drawKeyboard then reads what NEEDS_DECL
+// says). Asked only of a story whose PANES holds a search row (paneSearch), which also needs SEARCH_ROW_FLOOR: an older
+// shell's renderPane and drawPane do not know the row
+export const SEARCH_ROW_DECL = { renderPane: ['searchBox', 'attachSuggest', 'searchItem', 'searchPick'], drawPane: ['searchField', 'drawKeyboard'] };
+export const SEARCH_ROW_FLOOR = 311;
 // how a story declares each (needDecl's message)
 const DECL_HOW = {
   XDEF: 'const XDEF = { <field>: { first, kind, ... } } in engine/e4_explore.js; tools/engine/SPEC.md, "Panes and state described once"',
@@ -61,6 +67,12 @@ const DECL_HOW = {
   matches: 'function matches(q, limit), the indices of the items q finds, best first, in engine/e4_explore.js; tools/engine/SPEC.md, "Search"',
   searchItem: 'const searchItem = (i, side) => [its name, a line, a note, the note\'s colour in the headset], in engine/e4_explore.js; tools/engine/SPEC.md, "Search"',
   searchPick: 'function searchPick(i, text), what a pick does (i null: the query as typed), in engine/e4_explore.js; tools/engine/SPEC.md, "Search"',
+  searchBox: 'take the part: //#use searchBox in engine/e4_explore.js; tools/engine/SPEC.md, "Search"',
+  attachSuggest: 'take the part: //#use attachSuggest in engine/e4_explore.js; tools/engine/SPEC.md, "Search"',
+  searchField: 'take the part: //#use searchField in engine/e6_panels.js; tools/engine/SPEC.md, "Search"',
+  KROWS: 'take the part: //#use KROWS in engine/e6_panels.js; tools/engine/SPEC.md, "Search"',
+  drawKeyboard: 'take the part: //#use drawKeyboard in engine/e6_panels.js; tools/engine/SPEC.md, "Search"',
+  xrPickSuggestion: 'take the part: //#use xrPickSuggestion in engine/e5_xr.js, or write a function xrPickSuggestion(i) of the story\'s own; tools/engine/SPEC.md, "Search"',
 };
 const PANE_PARTS = ['XKEYS', 'xFirst', 'xOk', 'xApply', 'collabState', 'collabApply', 'PANE_ACT', 'paneWords', 'paneRows', 'paneItems', 'paneCtl',
   'paneKey', 'renderPane', 'renderPanes', 'paneClick', 'paneInput', 'sigMainX', 'drawPane', 'drawTabPane'];
@@ -73,8 +85,9 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   'storyReturn', 'cam', 'smin', 'smax', 'perp'].map(n => [n, 308])),
   // (slice P1-7, step 13: the state and the panes described once, XDEF and PANES; 309 if step 13's release is 309)
   Object.fromEntries(PANE_PARTS.map(n => [n, 309])),
-  // (slice P1-8, step 15: the search parts; 311 if step 15's release is 311. A PANES search row takes them, so the renderPane,
-  // drawPane and sigMainX that know the row come with them)
+  // (slice P1-8, step 15: the search parts; 311 if step 15's release is 311. renderPane, drawPane and sigMainX stay 309: a
+  // story without a search row draws with them as before; one whose PANES holds a search row needs SEARCH_ROW_FLOOR, above,
+  // whose renderPane and drawPane know the row, and proof() says so)
   Object.fromEntries(['searchBox', 'attachSuggest', 'drawKeyboard', 'xrPickSuggestion'].map(n => [n, 311])));
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
@@ -124,7 +137,9 @@ export function use(spec, opt = {}) {
     if (i < 0) fail(`use '${spec}': ${u.rel} has no ${JSON.stringify(opt.upTo.trim())} to cut it at (upTo): the marker moved; update the build that takes it`);
     t = t.slice(0, i);
   }
-  if (!USED.some(x => x.rel === u.rel)) USED.push({ key: u.key, set: u.set, rel: u.rel, ...(opt.upTo !== undefined ? { upTo: true } : {}) });
+  // (one record a file and form: a file taken both cut and whole is recorded twice, once each way, so the table's * is right)
+  const cut = opt.upTo !== undefined;
+  if (!USED.some(x => x.rel === u.rel && !!x.upTo === cut)) USED.push({ key: u.key, set: u.set, rel: u.rel, ...(cut ? { upTo: true } : {}) });
   return t;
 }
 // what this build has taken so far (use() and the sets list): [{ key, set, rel, upTo }]
@@ -185,6 +200,7 @@ export function proof(name, sj, own, full, open = []) {
   const late = new Map();
   for (const m of own.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) if (PART_FLOOR[n] && !(sj.needs >= PART_FLOOR[n])) late.set(n, PART_FLOOR[n]);
   if (late.size) bad.push(`story.json's needs is ${sj.needs}, but main.js names ${[...late.keys()].join(' ')}, parts a shell's engine.js has from release ${Math.max(...late.values())} (PART_FLOOR): raise needs to ${Math.max(...late.values())} or later`);
+  if (!(sj.needs >= SEARCH_ROW_FLOOR) && paneSearch(own.replace(/^\/\/#use .*$/gm, ''))) bad.push(`story.json's needs is ${sj.needs}, but its PANES holds a search row, which a shell's renderPane and drawPane draw from release ${SEARCH_ROW_FLOOR} (SEARCH_ROW_FLOOR): raise needs to ${SEARCH_ROW_FLOOR} or later`);
   let a1 = null, a2 = null;
   try { a1 = assemble(own, P.parts, P.kit); } catch (e) { bad.push(`assemble failed on ${name}: ${e.message}`); }
   if (a1 !== null && a1 !== full) bad.push(`assemble(${name}) differs from the program the build pastes (${a1.length} against ${full.length} characters)`);
@@ -539,15 +555,31 @@ export function shapeCheck(src, files, sets) {
     : `the shared state's shape changed (${shapeDiff(rec, sh)}) but COLLAB_V is still ${sh.v}: raise COLLAB_V (engine/e4_explore.js), then build again, so an older copy on another device ignores the new state; src/${SHAPE_FILE} records the shape with its v (the v rule: tools/engine/SPEC.md, "Panes and state described once")`);
   return { shape: sh, rec, bad, stale: !rec || changed || rec.v !== sh.v, file };
 }
-// the names a part the story takes needs it to declare (NEEDS_DECL): [] or one message a name
+// whether a story's PANES holds a search row (a row { search: ... }; step 15's fix round): read in the text of its
+// declaration, strings, comments and template text skipped (tokens); the text without its //#use lines
+export function paneSearch(text) {
+  const m = /^(?:const|let|var) PANES\b/m.exec(text);
+  if (!m) return false;
+  const T = tokens(text.slice(m.index)), isP = (k, v) => !!T[k] && T[k].t === 'p' && (v === undefined || T[k].v === v);
+  for (let k = 0, d = 0, on = false; k < T.length; k++) {
+    const t = T[k];
+    if (t.t === 'p' && '([{'.includes(t.v)) { d++; on = true; } else if (t.t === 'p' && ')]}'.includes(t.v)) { if (--d <= 0 && on) return false; } else if (!on && isP(k, ';')) return false;
+    else if (on && ((t.t === 'id' && t.v === 'search') || (t.t === 'v' && t.s === 'search')) && isP(k + 1, ':') && (isP(k - 1, '{') || isP(k - 1, ','))) return true;
+  }
+  return false;
+}
+// the names a part the story takes needs it to declare (NEEDS_DECL; with a PANES search row also SEARCH_ROW_DECL): [] or
+// one message a name. A name is there when the story's text declares it at column 0 or a //#use line takes it (a part)
 export function needDecl(own) {
-  const want = new Map();
-  for (const m of own.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) for (const d of [].concat(NEEDS_DECL[n] || [])) if (!want.has(d)) want.set(d, n);
-  const text = own.replace(/^\/\/#use .*$/gm, '');
-  return [...want].filter(([d]) => !new RegExp(`^(?:const|let|var|function) ${d}\\b`, 'm').test(text))
-    .map(([d, n]) => d === 'SET_ORDER'
+  const want = new Map(), take = [];
+  for (const m of own.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) take.push(n);
+  const text = own.replace(/^\/\/#use .*$/gm, ''), row = paneSearch(text);
+  const ask = (n, ds, r) => { for (const d of [].concat(ds || [])) if (!want.has(d)) want.set(d, [n, r]); };
+  for (const n of take) { ask(n, NEEDS_DECL[n], false); if (row) ask(n, SEARCH_ROW_DECL[n], true); }
+  return [...want].filter(([d]) => !take.includes(d) && !new RegExp(`^(?:const|let|var|function) ${d}\\b`, 'm').test(text))
+    .map(([d, [n, r]]) => d === 'SET_ORDER'
       ? `main.js names ${n}, which reads SET_ORDER, but the story declares no SET_ORDER (const SET_ORDER = ['<set>', ...], the sets in the order the story shows them, in engine/e3_story.js: the default engine/e2_scene.js leaves it to the story; tools/engine/SPEC.md, "Defaults")`
-      : `main.js names ${n}, which reads ${d}, but the story declares no ${d} (${DECL_HOW[d]})`);
+      : `main.js names ${n}${r ? ' and its PANES holds a search row' : ''}, which reads ${d}, but the story ${/^take the part/.test(DECL_HOW[d]) ? `neither takes nor declares ${d}` : `declares no ${d}`} (${DECL_HOW[d]})`);
 }
 // a build's end: write, --check or --full, as the usage above says
 export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2) }) {
@@ -601,7 +633,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   }
   if (args.includes('--check')) {
     const same = fs.existsSync(target) && fs.readFileSync(target, 'utf8') === out;
-    console.log(same ? `${name} is up to date` : `${name} is out of date: run node packages/${key}/src/build.mjs${USED.length ? ` (it takes ${USED.map(u => u.key + '/' + u.set).join(' ')}: a change there needs this build too)` : ''}`);
+    console.log(same ? `${name} is up to date` : `${name} is out of date: run node packages/${key}/src/build.mjs${USED.length ? ` (it takes ${[...new Set(USED.map(u => u.key + '/' + u.set))].join(' ')}: a change there needs this build too)` : ''}`);
     const bad = late ? proof(name, sj, own, full, open) : [];
     for (const b of bad) console.log(b);
     if (late && !bad.length) console.log(`${name} put together (late.mjs and engine.js) is the whole program byte for byte (${full.length} characters)`);

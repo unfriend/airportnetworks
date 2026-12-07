@@ -5,7 +5,7 @@
 //                                     reaches, then the index: a file of packages/<key>/ reaches its own story's build and
 //                                     each story that takes it (the who-takes-what table, tools/engine/uses.mjs, read from
 //                                     the builds' own uses: no hand list); any other file (tools/engine/, the kit, a shared
-//                                     tool) every build, as without files
+//                                     tool) every build, as without files; a file that is not there: refused, exit 1
 // (Not named build.mjs: the relay's --build takes every tools/<dir>/build.mjs for a story's.)
 // v270: the studio's build too (tools/studio/build.mjs), and --check also proves that each part the studio pastes is the
 // same text, comments aside, in stories/studio.js and in every built main.js whose engine file of that area names it (the
@@ -40,6 +40,10 @@ const here = path.dirname(fileURLToPath(import.meta.url)), tools = path.join(her
 const check = process.argv.includes('--check');
 // (files given: only the builds a change to them reaches, from the who-takes-what table; a file outside packages/ means all)
 const changed = process.argv.slice(2).filter(a => !a.startsWith('--')).map(f => path.relative(root, path.resolve(f)).split(path.sep).join('/'));
+// (a file that is not there is refused before anything runs: a misspelt path or package key would otherwise reach no build
+// and pass for done; for a file you deleted, run all.mjs without files)
+const gone = changed.filter(f => !fs.existsSync(path.join(root, f)));
+if (gone.length) { for (const f of gone) console.log(`${f}: no such file (a misspelt path or package key? for a file deleted, run node tools/engine/all.mjs without files)`); process.exit(1); }
 let only = null;
 if (changed.length && changed.every(f => f.startsWith('packages/'))) {
   const { table, errors } = await usesTable(root);

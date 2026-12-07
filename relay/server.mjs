@@ -1985,7 +1985,10 @@ function fingerprint(s) {
 const WATCH = OPT.watch ? fs.realpathSync(path.resolve(OPT.watch === true ? OPT.static : OPT.watch)) : '';
 const SHELL_FILES = ['index.html', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'shared.js', 'home.js', 'engine.js', 'sw.js', 'three.min.js', 'peerjs.min.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js'];   // (output.js: the output page's, loaded on demand as peerjs.min.js is; ik.js and bodies.js: people's bodies, likewise, v164; flight.js: the VR goggles' game, v197)
 const STORY_FILE = /^([a-z][a-z0-9-]{0,31})\.js$/;
-const W = { fps: new Map(), timers: new Map(), clients: new Set(), builds: new Map(), queue: new Set(), building: '', buildT: 0 };
+const W = { fps: new Map(), timers: new Map(), clients: new Set(), builds: new Map(), queue: new Set(), building: '', buildT: 0,
+  // (--build, slice P1-8: the who-takes-what table as last read, every file it names, whether a newer one is being read and
+  // the changes seen meanwhile, done again for the takers the new table adds)
+  uses: null, taken: new Set(), usesGen: 0, usesPending: false, usesLate: [] };
 const MAX_WATCHERS = 200;
 const sse = (res, event, data) => { try { res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); } catch { /* gone */ } };
 const tell = (event, data) => { for (const res of W.clients) sse(res, event, data); };
@@ -2036,9 +2039,28 @@ function changedFile(f, kind) {
 // (shots, gen) and the data generators' folders are not sources.
 // (the moved stories whose sources a build reads: '../../packages/<key>/src/...' or packages/<key>/src/ named in it, as
 // the one-off move of v185 to v187 rewrote a reader's paths when a story whose sources others read moved; and, since
-// slice P1-8, the other stories each build takes as '<key>/<set>' or by use(): the who-takes-what table that
-// tools/engine/uses.mjs --json reads from the builds themselves, asked in the background after each map, below)
+// slice P1-8, the files each build takes as '<key>/<set>' or by use(): the who-takes-what table that tools/engine/uses.mjs
+// --json reads from the builds themselves, asked in the background after each map, below; a build's taken, the exact
+// files, in src/ or not: ppicell's models/index.json, which drawlab takes)
 const pkgsOf = src => new Set([...src.matchAll(/packages\/([\w-]+)\/src\//g)].map(m => m[1]));
+// the table as last read, put on the builds as they are now: each build's taken files, and every taken file (W.taken)
+function applyUses() {
+  const T = W.uses;
+  if (!T || typeof T !== 'object') return;
+  W.taken = new Set();
+  for (const b of W.builds.values()) b.taken = new Set();
+  for (const [k, U] of Object.entries(T)) {
+    const b = W.builds.get('pkg:' + k);
+    if (Array.isArray(U)) for (const u of U) if (u && typeof u.rel === 'string') { W.taken.add(u.rel); if (b) b.taken.add(u.rel); }
+  }
+}
+// the builds a change to a package's file reaches besides the package's own (pr: packages/<key>/...): each that takes the
+// file (the table), and for a file of src/ each whose script names the package's sources by path (pkgs)
+function takersOf(pr) {
+  const [, key, dir] = pr.split('/'), out = [];
+  for (const [k, b] of W.builds) if (k !== 'pkg:' + key && ((b.taken && b.taken.has(pr)) || (dir === 'src' && b.pkgs && b.pkgs.has(key)))) out.push(k);
+  return out;
+}
 function buildMap() {
   const dir = path.join(WATCH, 'tools');
   let names = [];
@@ -2066,14 +2088,23 @@ function buildMap() {
     for (const m of src.matchAll(/['"`]stories\/([\w-]+\.js)['"`]/g)) files.add('stories/' + m[1]);
     W.builds.set('pkg:' + k, { dirs, files, pkgs: pkgsOf(src), script: f, pkg: k });
   }
-  // (the uses: each story another's build takes, added to that build's pkgs when the table comes; a checkout without the
-  // tool, or a table that fails, keeps the paths named in the build scripts alone)
+  // (the uses: the files each build takes, from the table. The last one read goes on the new map at once, so a change to
+  // a build script keeps its readers; a new one is asked in the background (it runs every build's --uses: seconds), and
+  // the changes seen before it comes (pkgSourceChanged: W.usesLate) are done again for the takers it adds, also at the
+  // relay's start, before the first. A checkout without the tool, or a table that fails, keeps the paths named in the
+  // build scripts and the last table)
+  applyUses();
   const ut = path.join(WATCH, 'tools', 'engine', 'uses.mjs');
-  if (fs.existsSync(ut)) execFile(process.execPath, [ut, '--json'], { cwd: WATCH, timeout: 120000, maxBuffer: 4 << 20 }, (err, out) => {
+  if (!fs.existsSync(ut)) return;
+  const gen = ++W.usesGen;
+  W.usesPending = true;
+  execFile(process.execPath, [ut, '--json'], { cwd: WATCH, timeout: 120000, maxBuffer: 4 << 20 }, (err, out) => {
     let T = null;
     try { T = JSON.parse(String(out || '').trim().split('\n').pop()); } catch { /* none */ }
-    if (!T || typeof T !== 'object') return;
-    for (const [k, U] of Object.entries(T)) { const b = W.builds.get('pkg:' + k); if (b && Array.isArray(U)) for (const u of U) if (u && typeof u.key === 'string') b.pkgs.add(u.key); }
+    if (T && typeof T === 'object') { W.uses = T; applyUses(); }
+    if (gen !== W.usesGen) return;   // (a newer map asks again: its answer does the changes seen meanwhile)
+    W.usesPending = false;
+    for (const c of W.usesLate.splice(0)) for (const k of takersOf(c.pr)) if (!c.wanted.has(k)) wantBuild(k);
   });
 }
 const SKIP = /(^|[\\/])(shots|gen|data|node_modules)([\\/]|$)/;
@@ -2085,19 +2116,23 @@ function sourceChanged(rel) {
   W.fps.set(f, fp);
   for (const [k, b] of W.builds) if (b.dirs.has(parts[0])) wantBuild(k);
 }
-// a story package's source changed (packages/<key>/src/...): its own build
+// a story package's source changed (packages/<key>/src/...): its own build; or a file of a package another build takes
+// (the table: W.taken, src/ or not); while a table is being read any other file is kept for it (W.usesLate)
 function pkgSourceChanged(rel) {
-  const parts = rel.split(/[\\/]/);
-  if (parts.length < 3 || parts[1] !== 'src' || !/\.(js|mjs|json)$/.test(rel) || SKIP.test(parts.slice(2, -1).join('/'))) return;
+  const parts = rel.split(/[\\/]/), pr = 'packages/' + parts.join('/');
+  const src = parts.length >= 3 && parts[1] === 'src' && /\.(js|mjs|json)$/.test(rel) && !SKIP.test(parts.slice(2, -1).join('/'));
+  if (!src && !W.taken.has(pr)) { if (W.usesPending && parts.length >= 2) W.usesLate.push({ pr, wanted: new Set() }); return; }
   const f = path.join(PKG_DIR(), rel), fp = fpOf(f);
   if (!fp || fp === W.fps.get(f)) return;
   W.fps.set(f, fp);
-  if (parts[2] === 'build.mjs') buildMap();
-  if (W.builds.has('pkg:' + parts[0])) wantBuild('pkg:' + parts[0]);
+  const wanted = new Set(), want = k => { wanted.add(k); wantBuild(k); };
+  if (src && parts[2] === 'build.mjs') buildMap();
+  if (src && W.builds.has('pkg:' + parts[0])) want('pkg:' + parts[0]);
   // (its miniatures and their cards: tools/lowpoly/build.mjs writes its minis.js, then the scan)
-  if (parts.length === 3 && (parts[2] === 'minis.js' || parts[2] === 'props.json') && W.builds.has('lowpoly')) wantBuild('lowpoly');
-  // (and every build that reads this package's sources: the readers of a moved story's shared sets)
-  for (const [k, b] of W.builds) if (b.pkgs && b.pkgs.has(parts[0]) && k !== 'pkg:' + parts[0]) wantBuild(k);
+  if (src && parts.length === 3 && (parts[2] === 'minis.js' || parts[2] === 'props.json') && W.builds.has('lowpoly')) wantBuild('lowpoly');
+  // (and every build that takes this file, or reads this package's sources by path: the readers of a story's shared sets)
+  for (const k of takersOf(pr)) want(k);
+  if (W.usesPending) W.usesLate.push({ pr, wanted });
 }
 function wantBuild(k) {
   W.queue.add(k);
@@ -2139,7 +2174,7 @@ function startWatch() {
       const rel = String(name), parts = rel.split(/[\\/]/);
       if (rel === 'index.json') changedFile(path.join(PKG_DIR(), rel), 'index');
       else if (parts.length === 2 && parts[1] === 'main.js') changedFile(path.join(PKG_DIR(), rel), 'pkg');
-      else if (OPT.build && parts[1] === 'src') { clearTimeout(W.timers.get('p:' + rel)); W.timers.set('p:' + rel, setTimeout(() => { W.timers.delete('p:' + rel); pkgSourceChanged(rel); }, 150)); }
+      else if (OPT.build && parts.length >= 2 && (parts[1] === 'src' || W.usesPending || W.taken.has('packages/' + parts.join('/')))) { clearTimeout(W.timers.get('p:' + rel)); W.timers.set('p:' + rel, setTimeout(() => { W.timers.delete('p:' + rel); pkgSourceChanged(rel); }, 150)); }
     }).on('error', lost);
   } catch (err) { if (fs.existsSync(PKG_DIR())) console.log('--watch cannot watch packages/ here (' + err.message + '): it needs Node 20 or newer on Linux'); }
   if (OPT.build) {

@@ -8,7 +8,8 @@
 //  2. fetches dev from GitHub (git fetch origin dev);
 //  3. builds the package (src/build.mjs), its miniatures if src/minis.js or src/props.json changed (tools/lowpoly/build.mjs
 //     --only <key>), the builds that read its sources (as the relay's --build finds them: packages/<key>/src/ named in
-//     another build.mjs, or the package taken as '<key>/<set>' or by use(): the who-takes-what table, tools/engine/uses.mjs), runs its own tests (src/test-*.mjs), node --check on the built files and the scan (packages/
+//     another build.mjs, or the package taken as '<key>/<set>' or by use(): the who-takes-what table,
+//     tools/engine/uses.mjs), runs its own tests (src/test-*.mjs), node --check on the built files and the scan (packages/
 //     index.json; a change to a package's files needs no new VERSION and, since 4 December 2026, no run of
 //     tools/release.mjs: version.json holds no package; docs/agents/packages.md), then the checks (the build's, the
 //     scan's and the release's --check) and tools/packages/check.mjs (with --load when Playwright is installed);

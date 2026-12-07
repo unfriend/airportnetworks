@@ -3717,6 +3717,59 @@ try {
     fs.rmSync(dir, { recursive: true });
   });
 
+  await step('--build: the files another story\'s build takes (tools/engine/uses.mjs --json): a taken file, in src/ or not, rebuilds its taker; a change seen before the table came is done again when it comes', async () => {
+    const fingerprint = s => {   // (index.html's HOST.fingerprint)
+      let a = 0xdeadbeef, b = 0x41c6ce57;
+      for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+      a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+      b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+      return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');
+    };
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-uses-')), put = (f, t) => { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), t); };
+    put('index.html', '<!doctype html><title>t</title>'); put('shared.js', '// s'); put('sw.js', '// w'); put('stories/list.js', 'self.STORY_LIST = [];');
+    // (a stand-in table, slow on purpose, 3 s: a change made at once comes while it is being read) the taker takes the
+    // giver's set gift and its models/index.json; nobody takes models/other.json
+    put('tools/engine/uses.mjs', "setTimeout(() => console.log(JSON.stringify({ giver: [], taker: [{ key: 'giver', set: 'gift', rel: 'packages/giver/src/sets/gift.js' }, { key: 'giver', set: 'models/index.json', rel: 'packages/giver/models/index.json' }] })), 3000);\n");
+    put('packages/giver/src/sets/gift.js', 'one'); put('packages/giver/models/index.json', '{}'); put('packages/giver/models/other.json', '{}');
+    // (the taker's build reads the giver's two files by path.join, so its script names no packages/giver/src/: only the
+    // table ties them)
+    put('packages/taker/src/build.mjs', "import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; const p = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');\n" +
+      "const r = (...a) => fs.readFileSync(path.join(p, 'giver', ...a), 'utf8');\nfs.writeFileSync(path.join(p, 'taker', 'main.js'), '// ' + r('src', 'sets', 'gift.js') + ' ' + r('models', 'index.json'));\n");
+    put('packages/taker/main.js', '// none');
+    const R = await start(['--static', dir, '--watch', '--build', '--quiet']);
+    const ev = [];
+    const sreq = http.get({ host: '127.0.0.1', port: R.port, path: '/api/watch' }, res => {
+      let buf = '';
+      res.setEncoding('utf8');
+      res.on('data', d => {
+        buf += d;
+        let i;
+        while ((i = buf.indexOf('\n\n')) >= 0) {
+          const block = buf.slice(0, i); buf = buf.slice(i + 2);
+          const e = /^event: (\w+)$/m.exec(block), dl = /^data: (.*)$/m.exec(block);
+          if (e && dl) ev.push({ type: e[1], data: JSON.parse(dl[1]) });
+        }
+      });
+    });
+    const next = async (type, pred = () => true, ms = 3000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(20)) { const k = ev.findIndex(x => x.type === type && pred(x.data)); if (k >= 0) return ev.splice(k, 1)[0].data; } return null; };
+    ok(!!await next('hello'), 'hello');
+    const t0 = Date.now();
+    put('packages/giver/src/sets/gift.js', 'two');
+    let e = await next('build', d => d.key === 'taker', 12000);
+    ok(e && e.ok === true, 'a taken set changed while the table was still being read: its taker built once the table came', `${Date.now() - t0} ms`);
+    e = await next('story', d => d.key === 'taker', 3000);
+    ok(e && e.fp === fingerprint('// two {}'), '... and the main.js it wrote went out');
+    put('packages/giver/models/index.json', '{"n":2}');
+    e = await next('build', d => d.key === 'taker', 8000);
+    ok(e && e.ok === true, 'a taken file outside src/ (models/index.json, as drawlab takes ppicell\'s) changed: its taker built');
+    e = await next('story', d => d.key === 'taker', 3000);
+    ok(e && e.fp === fingerprint('// two {"n":2}'), '... and its main.js went out');
+    put('packages/giver/models/other.json', '{"n":3}'); await sleep(800);
+    ok(!ev.some(x => x.type === 'build'), 'a file of the giver nobody takes: no build');
+    sreq.destroy(); R.kill();
+    fs.rmSync(dir, { recursive: true });
+  });
+
   await step('--no-peer: no introduction server', async () => {
     const N = await start(['--no-peer', '--quiet']);
     ok((await req('GET', '/peerjs/peerjs/id', { at: N.port })).status === 404, 'no ids');
