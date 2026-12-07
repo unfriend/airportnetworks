@@ -225,7 +225,8 @@ The author's guide, `AUTHORING.md` beside this file, walks the whole way with he
 how much a story can draw in a headset. `tools/packages/template/` is a package's `src/` (its `minis.js` an example
 miniature: rename `yourkey`): copy it to `packages/<key>/src/`, rename, and `node
 packages/<key>/src/build.mjs` writes `packages/<key>/main.js` from the app's kit (`tools/engine/kit.js`), the shared engine
-parts (`tools/engine/`) and its own sets and story, as the built stories are made (`docs/agents/stories.md`). The built
+parts (`tools/engine/`), the default engine files (`tools/engine/defaults/`: the template holds only its chapters and
+explore mode) and its own sets and story, as the built stories are made (`docs/agents/stories.md`). The built
 `main.js` is in the form its `story.json` asks for: with `"engine": 1` (the template's README says to give it) the
 story's own code, put together by the shell when it opens, so the app's later changes to the shared parts reach it with
 no build ("Put together when it opens" below); without, the whole program, which the app's later changes reach only when

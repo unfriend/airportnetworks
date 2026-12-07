@@ -2,8 +2,8 @@
 
 This folder is the `src/` of a story package (`tools/packages/SPEC.md`): a story in one folder, `packages/<key>/`, that
 the app lists and loads beside its own. Its build makes the package's `main.js` from the app's kit
-(`tools/engine/kit.js`), the shared engine parts (`tools/engine/`) and the sets and engine files here, as the app's built
-stories are made (`docs/agents/stories.md`). `packages/hello/` is a whole example made from it. The author's guide,
+(`tools/engine/kit.js`), the shared engine parts (`tools/engine/`), the default engine files (`tools/engine/defaults/`)
+and the sets and the two engine files here, as the app's built stories are made (`docs/agents/stories.md`). `packages/hello/` is a whole example made from it. The author's guide,
 `tools/packages/AUTHORING.md`, walks from this template to a published story step by step; `tools/packages/DRAWING.md`
 says how much a story can draw in a headset.
 
@@ -47,32 +47,32 @@ says how much a story can draw in a headset.
 - `sets/`: one file per set (`SETS.<name> = function (K) { ... }`, the contract in `packages/lbi/src/SPEC.md`, "What a set
   exports"), listed in `build.mjs`'s `SET_FILES`; a file of helpers the sets share (the example's `net.js`) goes first.
   Replace `orb.js` with your own.
-- `engine/e2_scene.js`: `SET_ORDER`, the sets in the order the story shows them (and `FRAME` for a set drawn on another).
-- `engine/e3_story.js`: the chapters (`CH`), each chapter's text, and `buildStory`: when sets fade in and out (`show`),
-  their params keyed on the timeline (`ramp`, `key`), the camera's waypoints (`cam`, a part), sound effects (`sfxCue`) and
-  labels; the panel's sections from `html` are the parts `@chapters` (`tools/packages/AUTHORING.md`, section 4, "What the
-  parts write for you").
+- `engine/e3_story.js`: `SET_ORDER`, the sets in the order the story shows them (first, before the chapters); the
+  chapters (`CH`), each chapter's text, and `buildStory`: when sets fade in and out (`show`), their params keyed on the
+  timeline (`ramp`, `key`), the camera's waypoints (`cam`, a part), sound effects (`sfxCue`) and labels; the panel's
+  sections from `html` are the parts `@chapters` (`tools/packages/AUTHORING.md`, section 4, "What the parts write for
+  you").
 - `engine/e4_explore.js`: explore mode: its scenes (`SCENES`), tabs (`TABS`), the shared state described once (`XDEF`:
   each field of `X` a room shares, its first value, kind and setter; the template's is empty, a state of the tab, the
   scene and the controls), each tab's pane described once (`PANES`: rows the page and the headset both draw), its `v`
   (`COLLAB_V`), and picking in the scene (`pickWith` ...). The build keeps the state's shape in `src/shape.json` (commit
   it) and fails when the shape changes while `COLLAB_V` stays: raise it then (`tools/packages/AUTHORING.md`, sections 5
   and 6; `tools/engine/SPEC.md`, "Panes and state described once").
-- `engine/e6_panels.js`: the headset's panel: the panes `PANES` describes (`drawTabPane`, `drawPane`) and what it shows
-  (`sigMainX`), all parts; a pane of your own drawn by hand goes here, as the twin of its HTML: keep both in step.
-- `engine/e7_app.js`: what happens on entering explore mode and at start (a link's `#<key>&explore&...`, the lines
-  between `//#use @init` and `//#use initGo`); the object the story returns is the part `storyReturn`.
-- `engine/e1_head.js` and `e5_xr.js`: the head and the headset's code, all from the shared parts: leave them be.
-  `e5_xr.js` may go: a story without it takes `tools/engine/defaults/e5_xr.js` (the line `//#use @xr`, the same parts).
-  A story with no `e1_head.js`, `e2_scene.js`, `e6_panels.js` or `e7_app.js` takes the default of that name there, where
-  one is (`tools/engine/SPEC.md`, "Groups, defaults and the duplicate-name check"); today only `e5_xr.js` has one, so
-  keep the other four.
+- The rest is the defaults' (`tools/engine/defaults/`; `tools/engine/SPEC.md`, "Groups, defaults and the duplicate-name
+  check"): the head (`e1_head.js`), the scene (`e2_scene.js`), the headset (`e5_xr.js`, `//#use @xr`), the headset's
+  panel (`e6_panels.js`: the panes `PANES` describes, `drawTabPane`, `drawPane`, `sigMainX`) and the app
+  (`e7_app.js`: narration, entering explore mode, the start and a link's `#<key>&explore&...`, the object the story
+  returns, `storyReturn`). The build takes each one as if this folder held it, so later improvements to them reach your
+  story. Where your story needs its own (a set drawn in another's frame, `FRAME`, in `e2_scene.js`; a pane drawn by hand
+  in `e6_panels.js`, the twin of its HTML; its own start in `e7_app.js`), copy the default into `engine/` and change the
+  copy: from then on it is yours, and improvements to the default no longer reach it (`tools/packages/AUTHORING.md`,
+  section 2, "Your own engine file").
 - Lines `//#use name ...` are the shared engine parts (`tools/engine/<the same file name>.js`), put in by the app when
   the story opens (with `engine`; without it, pasted in by the build). Replace a name by your own code only where your
   story needs it. End every engine file with a newline.
 - A line `//#use @xr` names a group of parts (`tools/engine/groups.mjs`: `@xr`, `@xr-core`, `@xr-home`, `@xr-on` in
   `e5_xr.js`, `@panel` in `e6_panels.js`, `@audio` and `@init` in `e7_app.js`, `@chapters` in `e3_story.js`), which the build
-  writes out as plain `//#use` lines.
+  writes out as plain `//#use` lines (the defaults name `@xr`, `@panel`, `@audio` and `@init`).
   Where your story writes a part of a group itself, drop it on the same line: `//#use @xr -xrCap`. The build refuses a
   name declared twice at top level (a part and your own, or two of your own) and says where both are.
 
@@ -84,7 +84,7 @@ template's narration and `sfxCue`, never an `AudioContext`), no navigating (`HOS
 X, nothing loaded from another origin: everything the package loads goes through `pkgUrl('data/x.bin')`
 (`HOST.pkgUrl`). A set's `update` depends only on its params and the time; numbers shown are computed, not typed in,
 wherever possible. Narration: none by default; `audio/narration.mp3` in the package is played once the index lists it
-(`e7_app.js`), with `NARRATION_SYNC` in `e3_story.js` to match it.
+(the default `e7_app.js`), with `NARRATION_SYNC` in `e3_story.js` to match it.
 
 Frame time in a headset (8.33 ms at 120 Hz) has its own rules and a checklist: `tools/packages/SPEC.md`, "Frame time in a headset".
 

@@ -9,15 +9,16 @@
 //   comment lines just above it in the group. A line that names a group names only groups and -names, and no part twice
 //   (a group once, never beside a group that holds it).
 // - A story whose src/engine/ has no e1_head.js, e2_scene.js, e5_xr.js, e6_panels.js or e7_app.js takes the file of that
-//   name in tools/engine/defaults/ (today e5_xr.js alone: `//#use @xr`). A missing file with no default fails the build;
-//   e3_story.js and e4_explore.js are always the story's own.
+//   name in tools/engine/defaults/ (all five since 7 December 2026: e5_xr.js is `//#use @xr`, the other four were the
+//   template's). A missing file with no default fails the build; e3_story.js and e4_explore.js are always the story's own.
 // - twice(): a name declared at top level more than once in a story's program (by a part it takes and again: another
 //   part, the same part taken twice, or the story's own text, its sets and the kit; or twice by its own text) fails the
 //   build, naming every place: a replaced part the story forgot to drop would otherwise win, or lose, silently by its
 //   place. Copied from the studio's guard (tools/studio/build.mjs, "the guard"): top level is column 0, as every engine
 //   file writes it, and (unlike the studio's) at the text's own depth of braces.
 // usage: node tools/engine/groups.mjs          (each group: its area, size and the stories that name it; each default and
-//                                               the stories that take it, or hold a file equal to it)
+//                                               the stories that take it, hold a file equal to it, or one that differs
+//                                               only in comment and blank lines)
 //        node tools/engine/groups.mjs @xr ...  (a group's lines as a story's main.js gets them, its parts' names in order)
 import fs from 'fs';
 import path from 'path';
@@ -307,16 +308,20 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     }
   }
   for (const [g, ks] of named) console.log(`@${g.padEnd(8)} ${GROUPS[g].area.padEnd(10)} ${String(groupNames(g).length).padStart(3)} parts  ${ks.length ? ks.join(', ') : '(no story names it)'}`);
+  // (near: the same but for whole comment lines and blank lines (//#use and //@@ lines kept): without its own file such a
+  // story's main.js changes in those lines only, so whether it goes is a choice, its comments lost)
+  const norm = t => t.split('\n').filter(l => /\S/.test(l) && !/^\s*\/\/(?!#use |@@)/.test(l)).join('\n');
   for (const f of DEFAULTABLE) {
     const def = path.join(DEFAULTS, f + '.js');
     if (!fs.existsSync(def)) continue;
-    const want = resolve(fs.readFileSync(def, 'utf8'), f, rel(def)).text, take = [], same = [];
+    const want = resolve(fs.readFileSync(def, 'utf8'), f, rel(def)).text, take = [], same = [], near = [];
     for (const k of keys) {
       const src = path.join(ROOT, 'packages', k, 'src');
       if (!fs.existsSync(path.join(src, 'engine', f + '.js'))) take.push(k);
       else if (engineFile(src, f).text === want) same.push(k);
+      else if (norm(engineFile(src, f).text) === norm(want)) near.push(k);
     }
-    console.log(`defaults/${f}.js: taken by ${take.length ? take.join(', ') : 'no story'}; the same text in ${same.length ? same.join(', ') + ' (each may go)' : 'no story\'s own file'}`);
+    console.log(`defaults/${f}.js: taken by ${take.length ? take.join(', ') : 'no story'}; the same text in ${same.length ? same.join(', ') + ' (each may go)' : 'no story\'s own file'}${near.length ? `; the same but for comment and blank lines in ${near.join(', ')}` : ''}`);
   }
   process.exit(bad.length ? 1 : 0);
 }

@@ -208,17 +208,18 @@ and every older shell that opens the stories never see a group, and `node tools/
 
 | Group | Area | Parts | What | Named by (6 December 2026) |
 | --- | --- | --- | --- | --- |
-| `@xr-core` | `e5_xr` | 93 | the headset: the session, placing, labels, pointing, the grip, the sticks, the panels' frame | cellstress, crowds, hello; ppicell `-xrSceneHit`, zoom `-xrCap` (their own) |
+| `@xr-core` | `e5_xr` | 93 | the headset: the session, placing, labels, pointing, the grip, the sticks, the panels' frame | ppicell `-xrSceneHit`, zoom `-xrCap` (their own) |
 | `@xr-home` | `e5_xr` | 20 | the shell's Stories screen and the sticks on a carried scene or panel (v270) | the 19 stories not on `@xr` (one line each, in place of the 20 names) |
-| `@xr` | `e5_xr` | 113 | `@xr-core`, the comment line `// the shell's Stories screen ... (v270)`, `@xr-home`: the nine stories' list | `defaults/e5_xr.js`, which micro, mutation, ovary, qubits, soil and topo take (their own copies deleted 7 December 2026) |
+| `@xr` | `e5_xr` | 113 | `@xr-core`, the comment line `// the shell's Stories screen ... (v270)`, `@xr-home`: the nine stories' list | `defaults/e5_xr.js`, which micro, mutation, ovary, qubits, soil, topo and the template take (their own copies deleted 7 December 2026); cellstress, crowds and hello (their own `//#use @xr`, which may go) |
 | `@xr-on` | `e5_xr` | 114 | `@xr` with `xrOn` straight after `xrZoom` (what a story hears of the headset) | none: airports, proteins and spatial hold this list, but with their own code between its lines and wrapped otherwise |
 | `@panel` | `e6_panels` | 21 | a panel's drawing, painting and fades, the main panel's signature (`sigMain`) | every story; airports, proteins and spatial `-sigMain` |
 | `@audio` | `e7_app` | 26 | the narration's sync, the slideshow, the sound effects | every story but dive (its own lines between them); airports, proteins and spatial `-sfxPos`, zoom `-slideDOM` (their own) |
 | `@chapters` | `e3_story` | 2 | the story panel's sections and `ST.items`, a block inside `buildStory` (P1-5) | 19 stories ("Blocks and helpers as parts") |
 | `@init` | `e7_app` | 3 | the start of `initEnd`, a block (P1-5) | 18 stories ("Blocks and helpers as parts") |
 
-- How the others differ (the `e5_xr` lists, against `@xr`): cellstress, crowds and hello have a blank line before
-  `@xr-home`'s comment (so `@xr-core`, the blank line, the comment and `@xr-home`); airports, proteins and spatial add
+- How the others differ (the `e5_xr` lists, against `@xr`): cellstress, crowds and hello had a blank line before
+  `@xr-home`'s comment (`@xr-core`, the blank line, the comment and `@xr-home`) until 7 December 2026, when they took
+  `//#use @xr` and their `main.js` lost the blank line; airports, proteins and spatial add
   `xrOn` (`@xr-on`), their lines split round their own code; ppicell drops `xrSceneHit`, zoom `xrCap` (`-name`); cdk5
   adds `xrStandIn`, and dive, endo, exposome, flock, lbi, nmd, pass, pet, robots and the tutorial take variants
   (`xrCap~2`, `xrTip~3` ...), fewer parts or `xrOn`, all in lines of their own between their code: these keep their lines
@@ -230,12 +231,31 @@ and every older shell that opens the stories never see a group, and `node tools/
   `e5_xr.js`, `e6_panels.js` or `e7_app.js` takes the file of that name there, as if it were its own: its text, groups
   resolved, goes into `main.js` after the file's `//#from` line. `e3_story.js` and `e4_explore.js` are always the story's
   own; a missing file with no default fails the build.
-- A default is made only from a file several stories hold the same, as the build reads it; it carries no comment of its
-  own (its text is pasted into every `main.js` that takes it). Today one: `defaults/e5_xr.js`, the line `//#use @xr`,
-  which micro, mutation, ovary, qubits, soil and topo hold byte for byte (each build's `--check` notes that the file may
-  go; `test-groups.mjs` proves each builds the same text without it). The heads (`e1_head.js`) and scenes
-  (`e2_scene.js`) differ in every story (its own comment, `SET_ORDER`), and so do the panels and the apps (their panes,
-  their loads): no default for them yet.
+- A default is made from a file several stories hold the same, as the build reads it, or (the owner's decision of 6
+  December 2026, `docs/details-to-agree-2026-12-06.md`, "To agree" 6) from the template's own engine files. Its text is
+  pasted into every `main.js` that takes it, so it keeps only short comments that help the reader of a `main.js` (why a
+  line is there, where the story's own part is); the author's how-to is `tools/packages/AUTHORING.md`'s and the
+  template's `README.md`'s. Five since 7 December 2026:
+  - `defaults/e5_xr.js`, the line `//#use @xr`, which micro, mutation, ovary, qubits, soil and topo take (their own
+    copies, byte for byte the same, were deleted on 7 December 2026); cellstress, crowds and hello held `@xr-core`, a
+    blank line, the comment and `@xr-home`, which gives `main.js` one blank line more: their files now read `//#use @xr`
+    (their `main.js` lost that blank line, `progdiff` 0), so each may go (each build's `--check` notes it;
+    `test-groups.mjs` proves each builds the same text without it).
+  - `defaults/e1_head.js`, `e2_scene.js`, `e6_panels.js` and `e7_app.js`: the template's own until 7 December 2026
+    (moved, their comments cut to what a `main.js` reader needs). The template (`tools/packages/template/engine/`) now
+    holds only `e3_story.js` and `e4_explore.js` (and takes `defaults/e5_xr.js`), so a story made from it takes the
+    defaults, and later improvements to them reach it. `SET_ORDER`, which the template's `e2_scene.js` held, moved to
+    the top of its `e3_story.js`: the default `e2_scene.js` leaves it to the story, and the build refuses a story that
+    takes `buildDefaults` or `keepCamera` and declares no `SET_ORDER` (`NEEDS_DECL` in `story.mjs`). The template built
+    as a package gives the same program but for that one line's place (`progdiff`'s normalising: 2 lines, the line
+    moved; the sorted lines the same) and passes `check.mjs --load --phone`.
+  - No real story takes these four yet: every story's own head differs (airports, cellstress, crowds, dive, exposome,
+    hello, ppicell, proteins, spatial and zoom only in comment and blank lines, their own description at the top), and
+    its scene, panel and app differ in code (`SET_ORDER`, panes, loads). `node tools/engine/groups.mjs` lists, for each
+    default, the stories that take it, those whose own file reads as it does (they may go) and those whose own file
+    differs from it only in comment and blank lines (their `main.js` would lose those lines).
+- A story that needs its own copies the default into its `src/engine/` and owns it from then on (`AUTHORING.md`,
+  section 2, "Your own engine file").
 
 ### The duplicate-name check
 
@@ -258,7 +278,9 @@ and every older shell that opens the stories never see a group, and `node tools/
   engine/e5_xr.js (it takes tools/engine/defaults/e5_xr.js): //#use @xr -xrCap`.
 - `node tools/engine/test-groups.mjs` (`--keep` leaves its made-up stories in the system's temporary folder; otherwise
   it removes them when it ends): the groups well formed and in order, each group's lines pinned (`PINNED`), `-name`,
-  every refusal, a line ending in `\r`, a default taken, a story's own file kept, each file that may go, the check on
+  every refusal, a line ending in `\r`, a default taken, a story's own file kept, the template on the five defaults (built
+  clean, its key in the head) and a story with the default scene but no `SET_ORDER` refused, each file of any default
+  that may go, the check on
   each kind of duplicate, a block part's name declared again beside it (the compile; `-initKeys` and `-chapterItems`
   keeping the story's own), and every real story's build clean with its real sets and the kit (`--full -`, which writes no
   file). Run it after changing `groups.mjs`, a group or `tools/engine/defaults/`, then `node tools/engine/all.mjs --check`.

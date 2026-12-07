@@ -4,7 +4,7 @@
 // the story's own part of the main panel's signature (sigMain): '' (nothing beyond the chapter and its lines)
 const sigMainS = () => '';
 // explore mode in the main panel's signature: everything its panes show (drawn again only when this changes): the tab,
-// the scene, the controls and XDEF's fields (the part; a story whose panes show more states sigMainXS(), an array of terms)
+// the scene, the controls and XDEF's fields, and sigMainXS()'s terms where the story declares it
 //#use sigMainX
 // the station's story (slideshow, sound effects, shared rooms) and the panel's title: story.json's
 const XR_HERE = KEY;
@@ -19,7 +19,7 @@ const FLOW_BOLD = true;
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl
 //#use drawExplorePane
 // explore mode's pane for each tab (drawExplorePane): the panes described once (PANES, in e4_explore.js), drawn as the
-// page's (drawPane; a tab a story draws itself: its own drawTabPane, calling drawPane(X.tab, ...) for the others)
+// page's (drawPane)
 //#use drawTabPane drawPane flow head~2 vSlider stats
 
 //#use sigFoot drawFoot drawFootX

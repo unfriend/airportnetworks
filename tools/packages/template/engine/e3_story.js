@@ -1,5 +1,7 @@
 //#use head
 // ================================================================== STORY ==
+// the sets, in the order they appear in the story (each sets/<name>.js defines SETS.<name>; list the files in build.mjs)
+const SET_ORDER = ['orb'];
 // The chapters, on story time (seconds): a key, the name on the timeline, and where each begins and ends.
 const CH = [
   { key: 'title', name: 'Hello', a: 0, b: 20 },
@@ -7,8 +9,9 @@ const CH = [
 ];
 // Narration timing: [time in the recording, story time] pairs; the story is stretched or squeezed between them so
 // each cue lands on its sentence. Without a recording (the default: captions only) the story keeps its own clock.
-// With one (audio/narration.mp3 in the package: e7_app.js, narrationFile) put the pairs here, and where each chapter's
-// words end in it as NARRATION_ENDS = { title: 19.5, ... } (the slideshow lets the voice finish there).
+// With one (audio/narration.mp3 in the package, played by tools/engine/defaults/e7_app.js) put the pairs here, and
+// where each chapter's words end in it as NARRATION_ENDS = { title: 19.5, ... } (the slideshow lets the voice finish
+// there).
 const NARRATION_SYNC = [[0, 0], [CH[CH.length - 1].b, CH[CH.length - 1].b]];
 //#use storyT narrT T_END
 CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); }); // chapter times on the recording's clock
