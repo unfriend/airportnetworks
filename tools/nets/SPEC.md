@@ -317,15 +317,19 @@ in the pack's header), `net.over()` what is past `DRAW`.
   dataset as a person brings one to the converter (`makeDataset`): the wwiznet folder with each node's picture as a file
   (`img/<id>.png`, four shapes, `photoPixels` gives each one's pixels), optionally without `x y z`, with pictures missing,
   files that are no picture and links naming unknown ids.
-- `convert.mjs <wwiznet folder | ZIP> --out <dir> [--seed 1] [--webp] [--quality 0.85] [--workers N] [--plan]` - a dataset
-  made a set in Node (below, N3; `convertPath`, `sourceFrom`, `describe` for other tools); `--plan` only says what it
-  would make. Files already in `--out` are replaced, none removed.
+- `convert.mjs <wwiznet folder | ZIP> --out <dir> [--seed 1] [--webp] [--quality 0.85] [--workers N] [--plan] [--cache <dir>
+  [--seconds N]]` - a dataset made a set in Node (below, N3; `convertPath`, `sourceFrom`, `describe`, `cached` for other
+  tools); `--plan` only says what it would make. Files already in `--out` are replaced, none removed. `--cache` keeps each
+  picture read (by its path, size and the options) and each page encoded (by a hash of its pixels) in a folder of its own,
+  so a run stopped by `--seconds` (exit 3, said) or cut short goes on where it stopped when run again with the same cache;
+  the set so made is the one a single run makes, byte for byte (tried on 400 of the meme set's pictures, and the whole
+  meme set made in steps of 540 s).
 - `netc.mjs` - the conversion's module for Node: the text of `tools/studio/engine/netconv.js` run as a function with NETK
   and `zlib` (`NETC`).
 - `test.mjs [--set <dir>] [--no-browser]` - the tests (below); `test-convert.mjs [--keep <dir>] [--time] [--no-browser]`,
   the conversion's.
-- `memes/` - the meme set's tables from a scrape of Know Your Meme (`build.mjs`, `page.mjs`, `tags.mjs`, `looks.mjs`,
-  `test.mjs`; below, "The meme set").
+- `memes/` - the meme set from a scrape of Know Your Meme: its tables, fingerprints, layouts and set (`README.md`,
+  `build.mjs`, `page.mjs`, `tags.mjs`, `looks.mjs`, `embed.py`, `layouts.mjs`, `test.mjs`; below, "The meme set").
 - `view.html` - not part of the app: a pack drawn through NETD as `engine.js` carries it (serve the repository's folder,
   open `tools/nets/view.html?set=<folder>/`; options `look`, `layout`, `sel`, `links`, `size`, `spin=0`, `cam=x,y,z`,
   `basis`). Point to see a node's name, click to select, keys 1 to 9 a layout.
@@ -523,17 +527,18 @@ converted.
 `bench/plans/memes.json` (written, not run) measures the set on the headset once the owner has converted it into the
 relay's scene `memes`.
 
-## The meme set (tools/nets/memes/, step 17, part 1)
+## The meme set (tools/nets/memes/, step 17, parts 1 and 2)
 
 The owner gave the data for the Data network's 30,000-picture set on 7 December 2026 (`docs/plan-2026-12-06.md`, steps 9
 and 17): a scrape of Know Your Meme (KYM). Their words: "forget about the work that was already done in there, just use the
 raw data and the images to create a new network"; hubs "yes but filterable"; filtering of content "no filtering at all"; how
 many "all"; the main link kind: "explain in detail" (still open with the owner, so every kind is built and marked). Part 1
-makes the two tables with every link kind; no layout and no pictures converted yet (part 2: a layout, then
-`tools/nets/convert.mjs`).
+made the two tables with every link kind, tried on 50 sample pages; part 2 (the same day) ran them on the whole dump with
+the pages fetched again for the 7 entries the scrape lacked, the pictures' fingerprints, five layouts and the pack (below,
+"Part 2: the whole dump"). The commands, in order, and the setup once: `tools/nets/memes/README.md`.
 
-**No data in the repository.** Not the list, a page, a picture nor a table made from them: `build.mjs` refuses an `--out`
-inside the repository, the test reads a sample folder named on its command line and writes nothing (its broken pages and
+**No data in the repository.** Not the list, a page, a picture, a fingerprint, a layout nor a table made from them:
+`build.mjs` refuses an `--out` inside the repository (`layouts.mjs` a `--work` or `--out`), the test reads a sample folder named on its command line and writes nothing (its broken pages and
 its ZIP are made in memory), and no committed file holds more than counts and a few entries' public names.
 
 **The dump.** The scraper's list `nodesALL.json`: 29,610 entries, each `id` (KYM's number), `link` (`/memes/<slug>`, or
@@ -550,9 +555,9 @@ Node, no packages; each finds its folder with `fileURLToPath(import.meta.url)`.
 
 - `page.mjs` - one page: `parsePage(html)` -> the entry (below) or `{ ok: false, why }`; `normLink(href)` -> the entry an
   address names; `HUB_KINDS`, `LIST_PAGES`, `SKIP`, `FAMILY`.
-- `build.mjs --list <nodesALL.json> --pages <folder | ZIP> [--pages ...] [--images <folder | ZIP> ...] --out <dir>
-  [--copy-images] [--looks <embeddings file>] [--drop-tags shape|users|lonely] [--not-types <id,id>] [--quiet]` - the
-  tables. Pages are any
+- `build.mjs --list <nodesALL.json> --pages <folder | ZIP> [--pages ...] [--later <folder | ZIP> ...] [--images <folder
+  | ZIP> ...] --out <dir> [--copy-images] [--looks <embeddings file>] [--drop-tags shape|users|lonely]
+  [--not-types <id,id>] [--quiet]` - the tables (`--later`: pages fetched after the scrape, below, part 2). Pages are any
   `<id>.html` at any depth of each source (Drive's split ZIPs: give each with its own `--pages`), read one at a time and
   sorted by id, so the output does not depend on the ZIPs' order; folders and ZIPs through `convert.mjs`'s `sourceFrom`
   (`netconv.js`'s ZIP reader: the central directory first, ZIP64, each entry inflated when read, nothing unpacked).
@@ -571,8 +576,18 @@ Node, no packages; each finds its folder with `fileURLToPath(import.meta.url)`.
   numbers split by tabs, commas or spaces, a header line skipped, read a line at a time into one `Float32Array`), a key
   being the KYM id or a file name that is the id (`7`, `img/7.jpg`, `images-7.jpg`; any other, such as `2023-05-07.jpg`,
   names no entry and is counted and named in the report), `nearest(E, 5, -1, progress)` (cosine, brute force: about
-  4.6e11 multiply-adds for 30,000 pictures of 512 numbers, minutes in Node), `keyId`. No model is installed or run here.
-- `test.mjs <sample folder>` - below.
+  4.6e11 multiply-adds for 30,000 pictures of 512 numbers, minutes in Node; four rows at a time),
+  `nearestThreads(E, 5, -1, threads, progress)` (the same answer, the rows shared out to worker threads, the numbers in a
+  `SharedArrayBuffer`: what `build.mjs --looks` runs, with two), `keyId`.
+- `embed.py` (Python 3 in a virtual environment outside the repository, run with `-I -B`; `README.md`, "Setup (once)") -
+  `embed` (the pictures' fingerprints: CLIP ViT-B/32 on the CPU; resumable, `--seconds`), `umap` (rows in 3D by UMAP:
+  fingerprints, or sparse rows such as the tag vectors), `near` (each row of one set's k nearest of another's by cosine).
+- `layouts.mjs --tables <build.mjs's folder> --fp <fingerprints> --work <dir> --out <set folder> [--python <path>] [--seed 1]
+  [--redo looks,near,net,net_memes,tags,time,all]` - the five layouts (below, part 2) and the set's folder for
+  `convert.mjs`: the tables with the layouts' columns, the size column, the year's colour, `config.json`, `img/` as hard
+  links. Resumable: each step's result is kept in `--work` and skipped when there.
+- `README.md` - the setup once, the whole run's commands in order, the way to the relay.
+- `test.mjs <sample folder> [<today's pages>]` - below.
 
 ### Reading a page
 
@@ -738,6 +753,171 @@ entries made in memory give the same tables as from the folder; the tag links (9
 three rules measured, none applied; the looks reader (keys, the text read a line at a time). On the 50 pages of 7
 December 2026 it also checks their counts (mentions 590, series 35, family 448 and 428, origin 43, the node kinds).
 
+### Part 2: the whole dump (7 December 2026)
+
+**What came.** `rawHtml.zip` (15,572 pages, 1,984 MB of text), `images.zip` (15,571 full pictures), `imagesSmall.zip`
+(29,612 pictures of 200 x 200; three of them, 38909 to 38911, of no entry in the list), each with a Mac's `__MACOSX`
+entries (skipped); and the pages of the 7 most viewed entries, which the scrape lacks, fetched from KYM that day with their
+full pictures (Slender Man, Navy Seal Copypasta, Doge, Lenny Face, Forever Alone, Zerg Rush, Trollface). The commands, in
+order: `tools/nets/memes/README.md`. The build on this machine: 232 to 261 s (the looks links 192 s of it), at most 850 MB.
+
+**Today's markup** (`page.mjs` reads both). KYM's pages of December 2026 differ from the scrape's: attributes in single
+quotes as well as double; the details (status, year, origin, type) also in a `<dl>` in the article's left `<aside>`; the
+trending box in a sidebar (`id='top-entries-sidebar'`) outside the article; the family in `<div class="related_memes">`
+with *N total*; the tags in `<dl id="entry_tags">`, of which only the *Tags* part is taken (the *Additional References*
+beside it are no tags); the canonical address under `/sensitive/memes/` for some entries (read as `/memes/`). The entry's
+article is found by its id (`<article ... id="entry_<id>">`), not by the first `entry` class (a news feed's articles carry
+it too), and a title that starts with a number (*420 Blaze It*, *404*) makes no error page while that article is there
+(16 of the scrape's pages failed so before). A year of three digits counts (*Mona Lisa*, 1503).
+
+**Later pages** (`build.mjs --later <folder | ZIP>`, any number): pages fetched after the scrape. An entry's later page is
+read in place of the scrape's (that one left out and named in the report as replaced); a later page that fails leaves the
+scrape's to be read. Their pictures come first among the `--images`, so they win too. In this run none of the 7 had a
+scrape page: 15,579 pages read (15,572 and 7), none failed, 1.83 ms a page.
+
+**The pictures copied** (`--copy-images`): the large one where both are given, but the small one where the large one is a
+JPEG no browser draws whole (`jpegTrouble`: cut short, no end marker in its last 4 KB, which Chromium refuses in a
+progressive JPEG; or over the converter's 50 megapixels): 3 of 15,578 (two cut short, one of 11,123 x 6,257), said in the
+report. 29,609 entries have a picture (15,578 large); one has none (33819).
+
+**The two sets** (`set_c`). `main`: every entry whose page was read and every hub, type or origin a main page links to
+(mention, series, origin, family), 25,200; `extra`: the list's memes without a page (10,446, even where a main page names
+one: 2,169 are named) and the list's hubs no main page names (2,594), 13,040. The studio shows the extra set as a layer of
+its own, off by default (the brief: "the entries the scraper never fetched a page for go on a switchable layer").
+
+| Kind | main | extra | all |
+| --- | --- | --- | --- |
+| meme | 15,400 | 10,446 | 25,846 |
+| origin (of its own) | 4,200 | 0 | 4,200 |
+| event | 1,643 | 933 | 2,576 |
+| subculture | 1,862 | 676 | 2,538 |
+| person | 1,277 | 734 | 2,011 |
+| site | 572 | 201 | 773 |
+| culture | 212 | 49 | 261 |
+| type | 34 | 1 | 35 |
+| all | 25,200 | 13,040 | 38,240 |
+
+By source (`page_c`): page 15,579, list 14,031, link 4,430, text 4,200.
+
+**The links**, 418,814:
+
+| Kind | Count | On the whole dump |
+| --- | --- | --- |
+| `mention` | 133,614 | 3,723 pairs that name each other (one link of weight 2); 8 a page (median), at most 97; to sites 48,024, memes 27,758, subcultures 18,535, cultures 15,544, types 12,694, people 7,751, events 3,308; 62,719 links in the site's boxes and the parts it adds left out |
+| `looks` | 130,992 | each picture's 5 nearest by its fingerprint (below), a pair once |
+| `tags` | 97,886 | over 26,105 of 29,610 entries (median 5, most 194); the `lonely` rule applied (100 tags) |
+| `family` | 31,715 | of 95,906 pairs the pages list (116,384 shown of the 448,308 they count), 64,191 already said by series |
+| `origin` | 13,943 | 6,779 by the page's link, 2,167 by name, 4,997 to 4,200 origins of their own; 1,636 none (*Unknown* 1,592) |
+| `series` | 10,664 | children to 2,479 parents (the most: Internet Slang 216, Donald Trump 144, TikTok 138, Advice Animals 114) |
+
+**The top hubs** (links in: mention + series + origin): Twitter 7,798; YouTube 7,158; Reddit 6,035; Facebook 3,957; Memes
+(a type) 3,796; Tumblr 3,696; The Internet (a culture) 3,362; 4chan 3,088; Image Macros (a type) 2,346; Instagram 2,251;
+Photoshop (the site) 1,441; Gaming 1,338; Anime / Manga 1,263; Urban Dictionary 1,226; Hashtag 1,187; BuzzFeed 1,187;
+Reaction Images 1,075; DeviantArt 1,064; Catchphrases 1,049; GIF 986.
+
+**The types**, 35 by the rule, for the owner to confirm (each one's evidence is in the report): the rule takes a type's
+singular and plural, and for nine types the list holds both as entries (Catchphrase and Catchphrases, Conspiracy Theory
+and Theories, Emoticon, Exploitable, Hashtag, Image Macro, Photoshop, Snowclone, Viral Video): two nodes of one type, of
+which mostly only one has series children; and some are KYM's types that are also topics (Anime, Fan Art, Parody,
+Photoshop, Webcomics, Music, Sports). The ones with many children: Internet Slang 216, Viral Videos 88, Reaction
+Images 73, Exploitables 55, Copypasta 54, Snowclone 50, Creepypasta 46. `--not-types` keeps any of them a meme.
+
+**Tags that are usernames**, on the whole dump: the `users` rule (4,418 accounts seen on the pages) would take 159 tags,
+mostly real words (*hat*, *milk*, *retro*, *tesla*): never to be applied; `lonely` takes 100 (accounts' names and a few
+real names that tie unrelated entries: 3d, mst3k, 2pac, blink-182), applied in this run (`--drop-tags lonely`).
+
+**The pages against the list**: views differ on 389 entries (the 7 fetched that day among them: Trollface 11,056,445 in
+the list, 11,773,716 on its page), tags on 8, types on 1 (Doge); the page's value is written.
+
+### The fingerprints (`embed.py embed`)
+
+CLIP ViT-B/32 (`openai/clip-vit-base-patch32`, open weights from Hugging Face, about 600 MB), its image tower's 512 numbers
+made length 1, run on the CPU through PyTorch in a virtual environment outside the repository (`README.md`, "Setup
+(once)"). Each entry's small picture (200 x 200): it exists for all 29,612 (the full one for 15,578), so the main and the
+extra sets are measured alike; it is KYM's crop of the full picture's middle square (measured on a few: against the full
+picture's middle square scaled down, a difference of 8 to 41 of 255 (root mean square); against the whole picture squashed,
+42 to 113), and CLIP's input is the middle 224 x 224 square anyway, so the full picture adds only the time to decode it.
+CLIP's own preparation (the shorter side to 224, bicubic; the middle square; its mean and spread) is written out in numpy,
+so no version of the image processor changes it. 29,612 pictures in about 1,242 s (four runs of at most 560 s, resumable),
+40 to 44 ms a picture on 2 threads in batches of 32, the model loaded in 1 to 4 s; one small picture cut short (6708) read as
+far as it goes. The file: 29,612 x 512 float32 (60.6 MB) and the ids.
+
+**The looks links** (`looks.mjs`): each picture's 5 nearest by cosine, brute force (29,612 x 29,612 x 512, 4.5e11
+multiply-adds): 642 s a row at a time, 323 s four rows at a time (each vector read once for four), 192 s on two worker
+threads (`nearestThreads`; the same answer as one row at a time, checked).
+
+### The layouts (`layouts.mjs`)
+
+Five, each written as wwiznet's columns (`x y z`, the default; `x_<name> y_<name> z_<name>`), each computed from the main
+set only, with the extra set then placed into it without moving the main set:
+
+| Layout | Made from | How | The extra set placed by | Time |
+| --- | --- | --- | --- | --- |
+| `looks` (the default) | the main set's 16,569 fingerprints | UMAP in 3D (umap-learn: cosine, 15 neighbours, min_dist 0.25, seed 1) | its 5 nearest main pictures (`embed.py near`), else its 5 nearest main tag sets | 30 s (UMAP 14.5 s; the extra set's nearest 14.7 s) |
+| `net` | the network people wrote (mention, series, origin) among the main set | the converter's own layout (`netconv.js`: multilevel, force-directed, Barnes-Hut, seeded) on its largest connected part: 22,841 of 25,200 nodes, 156,743 links | its links from main pages, its 5 nearest pictures and its 5 nearest tag sets together | 15 s (the force layout 13.4 s) |
+| `net_memes` | the same without the hubs (site, culture, subculture, event, person, origin): memes and types | the same: 11,072 of 15,434 nodes, 31,907 links; each hub then at the middle of the memes it links with | as `net` | 5 s |
+| `tags` | the main entries' tag vectors (idf as the tag links' weights, the dropped rule's tags left out): 16,168 rows with a tag on 2 or more entries, 58,822 tags | UMAP in 3D, cosine on the sparse rows | its 5 nearest main tag sets (the tag links' cosine), else its 5 nearest pictures | 23 s (UMAP 22.1 s) |
+| `time` | each entry's year, KYM id, views and origin | no learning (below) | its own year, id, views and origin | 0.04 s |
+
+A main node a map has no place for (a hub without a picture in `looks`, an entry with no shared tag in `tags`, a node
+outside the largest part in `net`) goes to the weighted middle of its placed neighbours by the network's links, round after
+round (at most 20), then by any kind of link; the few left over to a small cloud beside the box. Every placed node is spread
+round its spot in a ball of a quarter of its neighbours' mean distance (at least 0.2 % of the box), seeded by its row: no two
+share a spot, and a run gives the same every time. Each layout is then centred and scaled so its box's longest side is 40
+units (the converter's own layout of this network is about that size: its nodes' mean distance from the middle 10).
+
+**The time layout.** Across, a unit a year from 1990 (1990 at 0, 2026 at 36), each year's entries spread over 0.9 of its
+unit by KYM id (KYM's ids grow as entries are added, so a year reads from its first entries to its last); the years before
+1990 (771 main entries: memes about paintings, history and old films) squeezed into 3 units before, in year order; the
+unknown and impossible years (none, 0, after 2026: 990 main entries) in a block of 4 units before that, 1.5 apart. Up,
+log10(1 + views) x 1.6. In depth, 1.6 apart, a lane for each of the 12 origins the most main entries began at, in the order
+of their median year: YTMND (83, 2005), Niconico (117, 2009), 4chan (731, 2010), DeviantArt (89, 2010), YouTube (1,414,
+2012), Tumblr (564, 2014), Vine (111, 2014), Reddit (763, 2016), Facebook (372, 2016), Twitter (1,527, 2017), Instagram
+(281, 2018), TikTok (201, 2020); then every other origin in one lane behind. A node without a KYM id (a hub known only by a
+link, an origin of its own) goes to the middle of its linked entries.
+
+**How they spread** (each node's distance from the middle, of a box 40 long; median, 90th and 99th percentile, most):
+`looks` 10.6, 16.1, 20.4, 29.4; `net` 4.2, 10.6, 14.0, 23.2; `net_memes` 4.2, 9.0, 14.8, 26.8; `tags` 12.6, 17.8, 20.4, 23.1;
+`time` 7.7, 17.3, 24.8, 29.0. Before `net` was made on the largest part alone, its unlinked nodes drifted to the box's edge
+and the network sat in the middle at a median of 0.46.
+
+**Colour and size.** `color` by the year: deep blue (1990 and before) through pale blue and pale yellow to orange and dark
+red (2026); grey for none or an impossible year. The size column `views_log_n` (log10(1 + views), 3 decimals), named in
+`config.json`'s preset.
+
+All five from nothing in 76 s (this machine; UMAP runs on one thread with its seed), the tables and the fingerprints
+read in about 1 s. Made twice from nothing, they come out the same, byte for byte (every work file and `nodes.tsv`).
+
+### The pack
+
+`tools/nets/convert.mjs <set> --out <pack> --workers 2 --cache <dir> --seconds 540` (README, step 4): 38,240 nodes, 418,814
+links, 29,609 pictures: 713.4 MB in all:
+`net.bin` 26.9 MB (the nodes' columns, `kind_c` and `set_c` among them, the five layouts, the links' ends and weights: every
+link kind in it, but not which kind each is), `pages/` 15 picture pages of 64 px thumbnails (4096 x 2048, 2,048 a page,
+KTX2; 0.9 to 2.1 MB each, 28.3 MB), `big/` 3 bundles of the 512 px pictures (268.4, 268.4 and 76.3 MB: 613.2 MB), and the
+tables beside them (45.1 MB). Made from nothing in 344.6 s on 2 workers (the pictures read and drawn at both sizes 344.1 s,
+the pages encoded meanwhile, 553.9 s of the encoders' time, the pack 0.4 s); made again after 3 pictures changed in 97.6 s
+from the cache (29,606 pictures and 12 pages kept; the cache 1.2 GB). The thumbnails and the 512 px pictures come from the
+full picture where there is one, else the small one; every one of the 29,609 is read (the three full ones no browser
+draws whole gave way to their small ones, above). Colour by the year and size by `views_log_n`, as the set says. How it
+reaches the relay: `README.md`, "To the relay".
+
+### Tests (part 2)
+
+`node tools/nets/memes/test.mjs <sample folder> [<today's pages>]` (110 checks, about 25 s): besides part 1's, today's markup on a page
+made in the test (single quotes, the details in the aside, the tags' list without its references, *N total*, the sidebar's
+trending box left out, a title that starts with a number, an address under `/sensitive/`), an error page of today's
+(*404*), Rickroll's page with single quotes read the same, a later page read in place of the scrape's and a failing one
+leaving it, `set_c` (main and extra by the rule), `jpegTrouble` and the small picture copied in place of a large one cut
+short or too large, and the layouts' parts on made-up nodes (a box scaled to 40 and centred, the year's colour, the
+timeline's order within a year, its old and unknown blocks, views and lanes, the extra set placed by its nearest without
+moving the main set, a node with nothing beside the box); with today's pages given, each one read and checked against the list (name, year, views, types,
+status, origin, series, mentions, family, the list's tags) and its sidebar never counted. The run's own checks: the
+tables read back by NETK (every link's ends found, no id twice), the layouts' columns read by the converter (`layout
+given: default, net, net_memes, tags, time`), the layouts made twice to the same bytes, the conversion's cache
+(the set it makes the same, byte for byte, as one run's: tried on 400 of the pictures), and the pack drawn by
+`tools/nets/view.html` in headless Chromium (every page read, no error) for seven pictures of the five layouts.
+
 ## Untested
 
 Everything only a headset shows: frame time with 100,000 picture points and 20,000 additive links (the bench's job, N2's
@@ -758,7 +938,9 @@ still fetch a new page against it), two people converting the same name at once,
 (only the code path; no test drops one), a worker stopped mid-picture, and the meme set on the headset
 (`bench/plans/memes.json`).
 
-The meme set (part 1), tested only on the 50 sample pages and a stand-in of 29,610 copies of them: the whole dump (its
-ZIPs' folders and split parts, pages saved in another template, pages that are not entries, ids lacking a picture), the
-type list and the largest series parents on every page, the `users` rule with every page's accounts, the `looks` links
-(no embeddings yet), the time and memory on a real laptop, and the layout and conversion (part 2).
+The meme set (parts 1 and 2), made and tested only on this machine (4 cloud cores, Node 22, Python 3.13 on the CPU,
+headless Chromium with software graphics): the set on a headset (its frame time with 38,240 picture points and 20,000
+links, 15 pages and 613 MB of bundles in its memory, gliding between the five layouts, the extra layer), the set on the
+relay (713 MB, not sent from here: the password is the owner's), the studio's Upload pane converting this set on a
+laptop (the same conversion, run here in Node only), the time and memory on a laptop, and how the five maps read in 3D
+(seen here only in seven pictures). The type list and the dropped tags wait for the owner.

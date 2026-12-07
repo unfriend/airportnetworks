@@ -297,13 +297,17 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   pages and NETD in headless Chromium; `--set <dir>`), `view.html` (not part of the app: a pack drawn through NETD); slice
   N3: `netc.mjs` (the conversion's module for Node: the text of `tools/studio/engine/netconv.js` run with NETK and zlib),
   `convert.mjs` (a dataset, a wwiznet folder or a ZIP of one, made a set in Node: the same conversion as the studio's
-  Upload pane), `test-convert.mjs` (the conversion in Node and headless Chromium, byte for byte), `gen.mjs --dataset`
+  Upload pane; `--cache` keeps pictures and pages so a long run can stop and go on), `test-convert.mjs` (the conversion in Node and headless Chromium, byte for byte), `gen.mjs --dataset`
   (a dataset with picture files, `makeDataset`).
-  `tools/nets/memes/` (step 17, part 1; `SPEC.md`, "The meme set"): a scrape of Know Your Meme (the scraper's list and its
-  raw pages, from folders or ZIPs read without unpacking) made wwiznet's tables with every link kind, written with `--out`
-  outside the repository, never committed: `build.mjs` (the tables and the report), `page.mjs` (one page read as text),
-  `tags.mjs` (the tag links and the username-tag rules measured), `looks.mjs` (an embeddings file's nearest five, for the
-  `looks` links later), `test.mjs <sample folder>`.
+  `tools/nets/memes/` (step 17, parts 1 and 2; `SPEC.md`, "The meme set"): a scrape of Know Your Meme (the scraper's list
+  and its raw pages, from folders or ZIPs read without unpacking, and pages fetched later) made wwiznet's tables with every
+  link kind, five layouts and a set for `convert.mjs`, written outside the repository, never committed: `README.md` (the
+  setup once, the whole run's commands, the way to the relay), `build.mjs` (the tables and the report; `--later`, the
+  column `set_c`), `page.mjs` (one page read as text, the scrape's markup and today's), `tags.mjs` (the tag links and the
+  username-tag rules measured), `looks.mjs` (an embeddings file's nearest five, the `looks` links; two worker threads),
+  `embed.py` (Python in a virtual environment outside the repository: the pictures' CLIP fingerprints, UMAP in 3D, the
+  nearest of another set), `layouts.mjs` (the five layouts, `looks`, `net`, `net_memes`, `tags`, `time`, and the set's
+  folder), `test.mjs <sample folder> [<today's pages>]`.
 - `tools/voice/` - a synthetic narration (Kokoro-82M through kokoro-onnx, `kokoro.py`; German with Piper, `piper.py`;
   the models, their Python and the spoken lines stay outside the repository, see its `README.md`):
   `node tools/voice/narrate.mjs <key>` speaks a story's lines (how each word is said: `say.json`, its German rules in
