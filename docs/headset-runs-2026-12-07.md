@@ -2,7 +2,7 @@
 
 What the Quest 3 on the bench measured on 7 December 2026, after the pages `docs/headset-runs-2026-12-06.md` and
 `docs/headset-runs-2026-12-03.md`: the first run of the draw lab (`drawlab`, step 4 of `docs/plan-2026-12-06.md`) on
-networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8), the stories moved onto the shared search, played whole (part 9), ppicell played whole after its fix (part 10), hello on the timeline as data (part 11), airports on the framework (part 12), the budgets measured again on networks-v312 (part 13), the meme set in the studio before step 17 (part 14), the budgets with the Stories cards' warming held (part 15), and the meme set with step 17 (part 16). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
+networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8), the stories moved onto the shared search, played whole (part 9), ppicell played whole after its fix (part 10), hello on the timeline as data (part 11), airports on the framework (part 12), the budgets measured again on networks-v312 (part 13), the meme set in the studio before step 17 (part 14), the budgets with the Stories cards' warming held (part 15), the meme set with step 17 (part 16), and where the uploads go, with the sharp text layer on and off (part 17). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`: the `## Measured`
 table and the VrApi table of each); none is estimated.
 
@@ -738,7 +738,7 @@ lines, kept in the session's scratchpad, not in the repository). It exits 1 on i
   (`out.warm`, `tools/bench/SPEC.md` 25.2), and the Quest's run with the hold (part 15) shows its share: about 4 MB a
   story where every card was already warm when the count began, about 34 MB where only 1 of 17 was (cdk5, spatial,
   tutorial, the cell stress test, the flock; cdk5's, spatial's and tutorial's larger growth here is that). The other 40
-  to 60 MB a story grew since v250 on the Quest (5.5 MB headless, v250 to v270) is not found. Pass fell 233,746 to
+  to 60 MB a story grew since v250 on the Quest (5.5 MB headless, v250 to v270) is not found here (found in part 17: the sharp text layer's copy of the panel). Pass fell 233,746 to
   181,449 KB (not found). Not OVER: ovary (+3 MB) and topo (+55 MB, 310,753 to 365,962, under the threshold of 25 %).
 - **Shrinking rows.** Calls an eye are 2 to 3 lower in every chapter and explore of every story (110 rows -2, 77 rows -3, 9
   rows -1; airports 1 to 2). Likely cause: commit `00563ea` ("the ghost hands hidden during a job", `bench.js`), which hides
@@ -795,7 +795,7 @@ that the baseline counted the warming):
   time; its v312 job likely began cold). Partly warm at the start: the exposome 11, crowds 15, ppicell and robots 16.
 - **What it says.** The warming was a small part of the 44 to 66 MB a story grew from v250 to v312: about 4 MB, or about
   34 MB from cold (which is why cdk5, spatial and tutorial grew more than the others). The rest, 40 to 60 MB a story on the
-  Quest and 5.5 MB headless (v250 to v270), is not found yet. Since the warming had finished in most stories and still
+  Quest and 5.5 MB headless (v250 to v270), is not found yet (part 17: the sharp text layer's copy of the panel). Since the warming had finished in most stories and still
   sent about 4 MB during the count, some cards are drawn and sent again while a story plays (a card's texture changed).
 
 ## 16. The meme set with step 17 (networks-v314)
@@ -830,3 +830,53 @@ defaults: fewer kinds of link drawn at first). Left: single long frames at a few
 62 ms, hiding the time layout's labels 46 ms, a selection's ribbons 22 ms) and the first walk with sharp pictures (one
 117 ms frame, likely the atlas made on first use; not traced). The nine pictures were shown to the owner and are not kept
 here (the set's pictures are the owner's data).
+
+## 17. Where the uploads go, and the sharp text layer (networks-v317)
+
+**The breakdown.** `node tools/bench/bench.mjs budget airports lbi cdk5 --why` on the Quest 3 (`qt3r5nuh`, networks-v317,
+the settings of part 13; v317 lists a count's uploads by call, source and size, `tools/bench/SPEC.md` 25.2): airports
+`20261207-155246-7ygt`, lbi `20261207-155247-foep`, cdk5 `20261207-155247-qg8t`. Against the v313 baseline every row
+*ok*: calls and triangles the same in all 38 chapter and explore rows; run uploads airports 126,077 KB (+4,976), lbi
+212,220 (+28,994), cdk5 152,422 (+992).
+
+| story | panel 1024 x 1200, three.js (`texImage2D`) | the same, the sharp text layer (`texSubImage2D`, `write`) | bar 1024 x 176, both ways | the rest | per chapter |
+|---|---:|---:|---:|---:|---:|
+| airports | 52,800 KB, 11 calls | 57,600 KB, 12 calls | 15,488 KB | 189 KB | 11,008 KB (the first 15,808) |
+| lbi | 72,000 KB, 15 calls | 72,000 KB, 15 calls | 21,120 KB | about 47,000 KB (buffers: 1 MB and 512 KB `bufferData`, thousands of 512 B to 4 KB `bufferSubData`) | 11,008 to 24,581 KB |
+| cdk5 | 57,600 KB, 12 calls | 57,600 KB, 12 calls | 16,896 KB | about 20,000 KB (buffers) | 11,008 to 13,920 KB |
+
+- **One whole panel a chapter, sent twice on a Quest.** Each chapter's seek draws the panel and its bar once: three.js
+  sends the canvas to the panel's texture (`texImage2D`, 4.8 MB and 0.7 MB), and the shell's sharp text layer
+  (`index.html`, `write`, v174; Quest Browser's default *layer*) sends the same canvas into the compositor's quad layer
+  (`texSubImage2D`, 4.8 MB and 0.7 MB): 11,008 KB a chapter in every story, nothing else in airports. Inside a chapter's
+  measure the panel is not drawn again: no repeated whole-card uploads.
+- **The growth since v250 is the layer's writes.** The v250 baseline's run uploads equal v317's less the layer's writes:
+  airports 60,733 KB (126,077 - 57,600 - 7,744 = 60,733), lbi 129,641 (212,220 - 72,000 - 10,560 = 129,660), cdk5 86,339
+  (152,422 - 57,600 - 8,448 = 86,374). So the 40 to 60 MB a story that parts 13 and 15 could not place is the sharp text
+  layer's copy of the panel, counted since some release after v250 (the counter, `21ef889d`, did not change until v313;
+  not found why the v250 runs did not count the layer: likely the session had no layer then), not new drawing by the
+  stories. Headless (no XR layers) never counts it, which is why headless grew only 5.5 MB.
+
+**Does the second copy cost frames?** One A/B round (`20261207-160335-njyx`, the plan in the session's scratchpad: `set
+sharp layer` or `off`, `seek` 4 s before a chapter with `play`, `measure` 10 s through the change; four chapters each of
+airports and lbi, the order swapped every chapter; fair settings):
+
+| story, chapter | first | sharp *layer*: missed, p99, worst ms | sharp *off*: missed, p99, worst ms |
+|---|---|---:|---:|
+| airports 2 | layer | 8, 10.10, 42.61 | 0, 9.38, 10.21 |
+| airports 3 | off | 2, 9.47, 16.98 | 6, 9.79, 33.53 |
+| airports 4 | layer | 14, 14.49, 16.86 | 2, 9.67, 15.38 |
+| airports 5 | off | 7, 10.10, 17.81 | 11, 10.95, 17.27 |
+| lbi 2 | layer | 10, 12.28, 17.46 | 6, 9.93, 17.06 |
+| lbi 3 | off | 3, 9.93, 17.59 | 2, 9.61, 17.43 |
+| lbi 4 | layer | 6, 10.52, 17.17 | 1, 9.46, 17.14 |
+| lbi 5 | off | 23, 16.11, 47.87 | 6, 10.66, 24.75 |
+
+- Missed frames: *layer* 73, *off* 34 over the eight changes; but whichever came first missed more in seven of eight
+  (the first seek to a time draws the labels and compiles: part 13's 23 ms). Taking the order out (layer first: 38 to 9;
+  off first: 25 to 35), the layer costs about 2 to 5 missed frames a chapter change, most of it lbi 5 (23, a 57 ms stall).
+- The worst frame at a change is one missed refresh (about 17 ms) either way; p99 is higher with the layer in 6 of 8.
+  Means 8.33 to 8.48 ms both ways. VrApi: GPU 42 to 93 %, the same in both.
+- **Verdict: small, left as it is.** A chapter change on a Quest misses about one more frame with the sharp text layer,
+  which the owner chose for its sharper text (v174 to v177). Skipping three.js's copy of the panel while the layer shows
+  it (the hole needs only the card's outline) would halve the bytes; not built, noted in `docs/plan-2026-12-06.md`.
