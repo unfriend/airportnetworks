@@ -1297,6 +1297,7 @@ function bindCanvas() {
   let down = null, pinch = 0;
   cv.style.cursor = 'grab';
   cv.addEventListener('pointerdown', ev => {
+    if (ev.pointerType === 'touch') DN.page = null;   // (a touch: no mouse points at a data network's node any more, e6zp_dnet.js)
     if (screenDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* nothing to capture */ } return; }   // (a screen's bar: e6q_screens.js)
     if (paintDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* nothing to capture */ } return; }   // (paint mode: a drag paints, e6r_paint.js)
     if (visitDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* nothing to capture */ } return; }   // (without editing: an item anyone may move, v140)
@@ -1369,7 +1370,7 @@ function bindCanvas() {
   cv.addEventListener('pointerup', end);
   cv.addEventListener('pointercancel', end);
   cv.addEventListener('contextmenu', ev => ev.preventDefault());
-  cv.addEventListener('pointerleave', () => { if (!pts.size) STU.hover = ''; PRESS.hovPage = ''; });
+  cv.addEventListener('pointerleave', () => { if (!pts.size) STU.hover = ''; PRESS.hovPage = ''; DN.page = null; });   // (DN.page: a data network's node pointed at, e6zp_dnet.js)
   cv.addEventListener('wheel', ev => {
     if (APP.mode !== 'explore') return;
     ev.preventDefault();

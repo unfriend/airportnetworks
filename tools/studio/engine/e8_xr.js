@@ -289,7 +289,7 @@ function xrPress(c) {
     if (screenBarPress(h.id, h.key, h.frac)) buzz(c, 0.3, 25);
   } else if (h.kind === 'dnet' && !XR.stories) {   // a data network's node or card, editing off (anyone: e6zp_dnet.js)
     c.press = { kind: 'dnet' };
-    dnetPress(h, c, false);
+    dnetPressHand(c);   // (picked again along the ray as it is now: the tip's pick is kept up to 100 ms)
   } else if (h.kind === 'item' && !XR.stories) {   // the trigger (or a pinch) on an item selects it (or, picking for a cube, puts it on the cube's list)
     c.press = { kind: 'item' };
     // (without editing: the trigger on an item that can be pressed presses it, a visitor too: e6t_press.js)

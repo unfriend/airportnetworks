@@ -32,7 +32,9 @@ re }`, a loaded pack among them): `csr(n, e, m)`, `degree(G, i)`, `bfs(G, s, { m
 `components(G)`, `order(w, m)`, `keep(w, k, idx, m)` (links kept within a budget, for any story: the k strongest without
 sorting them all), `strongest(G, i, k, w)` (a node's), `top(G, k, w)` (the graph's), `selLinks(G, nodes, k, w)` (a
 selection's). Pictures: `slots(pos, n, has, { cols, rows })`. The pack: `pack(T, o)`, `load(bytes, { verify })`,
-`hash(u8)`. Picking: `grid(pos, n, { leaf })` -> `{ near(x, y, z, r), ray(ox, oy, oz, dx, dy, dz, r), lo, hi, leaf, boxes,
+`hash(u8)`, `hashing(u8)` (the same hash a part at a time: `.step(words)` -> `''` while it goes on, then the hash),
+`verifier(bytes)` (a pack's fingerprint checked a part at a time: `.step(words)` -> `undefined`, then `true` or `false`;
+what is no pack at all `true` at once, left to `load`). Picking: `grid(pos, n, { leaf })` -> `{ near(x, y, z, r), ray(ox, oy, oz, dx, dy, dz, r), lo, hi, leaf, boxes,
 depth, bytes }` (a tree of boxes; below, "The pick grid").
 A loaded pack is a graph whose links and rows come strongest first (`sorted: true`): its `strongest` and `top` are slices.
 
@@ -162,14 +164,16 @@ pages }`, or null), `big` (`{ px, type, files }`, only where bundles were made: 
 Every index is 32-bit, so a network past 100,000 nodes or 65,535 needs no new format. The fingerprint is two 32-bit
 multiply-xor hashes over the bytes taken four at a time (a pack's are a multiple of 8; any 1 to 3 bytes left over count
 as one more word), each finished with murmur3's mix: a content check (a relay's copy, a room naming the pack it selected
-in, N2), not a defence. `load(.., { verify: true })` checks it first (11 to 17 ms for 24 MB here); a pack fetched from
-elsewhere is loaded with it. A change to the layout of the bytes raises the version; a new array or header field read
+in, N2), not a defence. `load(.., { verify: true })` checks it first (11 to 35 ms for 24 MB here); a pack fetched from
+elsewhere is loaded with it, or checked first a part at a time (`verifier`, as the studio does: about 3 ms a frame) and
+then loaded without it. A change to the layout of the bytes raises the version; a new array or header field read
 only where present does not.
 
 `load` always checks what it reads, so a damaged or lying pack is refused in words (`a network pack with a damaged
 header (...)`, `... with damaged arrays (...)`, `... cut short`) and never sends the graph maths or NETD into a long loop:
 the header is JSON with whole counts `n` and `m`, at least one layout with finite boxes, at least the four text fields,
-`pics` whose cells fill the page; every array has a known type, a whole offset on its type's bytes and lies within the
+`pics` whose cells fill the page and no more pages than its nodes fill (`pages` at most `ceil(n / per)`: NETD keeps a
+count and an object a page); every array has a known type, a whole offset on its type's bytes and lies within the
 file, a name no member of the loaded network takes, and the length the counts say (`pos` layouts x n x 3, `col` 4 n,
 `e` 2 m, `w` m, `ro` n + 1, `size` and `pic` n, `so` fields x n + 1, `rn` and `re` `ro[n]`, each `c<k>` n); `pic` is there
 exactly when `pics` is; each column names its array or field. Then each array once (3 ms for 100,000 nodes and 300,000
@@ -352,10 +356,12 @@ is the parts' first user. What it does with each:
   laptop by `pack.mjs` or `gen.mjs`) with `pages/page-NN.bin` and `big/big-NN.bin` beside it, or wwiznet's `nodes.tsv` and
   `edges.tsv` (with `config.json` when there). Every file is fetched with `cache: 'no-cache'` through the studio's own
   `call` (the relay's password in a header, never in an address).
-- **NETK.** A pack is read with `NETK.load(bytes, { verify: true })` (its fingerprint checked). Tables are packed in the
+- **NETK.** A pack's fingerprint is checked about 3 ms a frame (`NETK.verifier`), then it is read with `NETK.load(bytes)`
+  in a frame of its own. Tables are packed in the
   page with `NETK.tables` and `NETK.pack(T, { pics: false })` only up to 20,000 nodes (`DN_TAB`) with x, y, z columns and
   32 MB (`DN_TAB_MB`); more nodes, no coordinates or larger tables say *Convert on a laptop* (`pack.mjs`). One stage a
-  frame (fetch, tables, verify, make), so no frame does two long things. `NETK.LIMITS.nets` (4) data networks a scene. The
+  frame across every network (fetch, tables, verify, read, make), so no frame does two long things; the long stages'
+  times are kept for the bench (`STUDIO.dnet(id).stages`). `NETK.LIMITS.nets` (4) data networks a scene. The
   pack's fingerprint (`P.fp`) is what the room's selection carries (`wr.<id>`), so a device with another pack ignores it.
 - **NETD.** `NETD.make(P, { renderer: GL.renderer, look, size: 1, layout, links, basis: 'basis/', pages })`, its pages
   fetched as the scene's files (pictures only where the chip takes a texture of the page's size, else discs). Its `group`
@@ -368,7 +374,8 @@ is the parts' first user. What it does with each:
   mark through `hoverAt(i)` and its name in the tip over it. `select(nodes)` lights the selection's neighbours and links.
 - **The card's picture.** `P.bigOf(i)` gives the bundle, offset and length of node i's 512-pixel picture: one byte-range
   request (`Range: bytes=a-b`); a server that sends the whole file (200) is read as a stream only up to the picture's end
-  and only within the first 32 MB (`DN_BIG_MB`), else the card shows no picture. Without bundles (tables packed in the
+  and only within the first 32 MB (`DN_BIG_MB`), else the card shows no picture; a part (206) whose `Content-Range` names
+  another range, or of another length, is refused. Without bundles (tables packed in the
   page) the image column's own file in the folder, when it is there and at most 32 MB.
 - **What it never does.** No layout is computed and no picture page is encoded in the studio (both on a laptop: N3).
 

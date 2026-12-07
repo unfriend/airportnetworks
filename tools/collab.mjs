@@ -3517,9 +3517,10 @@ async function smallWorldRound() {
 // the room's origin, three pages following it: A and B, and C whose net.bin the test answers with another pack (the test
 // scene's small tables packed by NETK in Node), so its fingerprint is another. A selects a node: B has the same selection
 // (wr.<id>: A's pack's fingerprint, the node, the moment), drawn and its card shown; C keeps it but draws none, its card
-// saying the network changed; the relay holds it in the station's state only. A clear on B reaches A. Sync own on A: the key
-// gone from the room, A keeps its selection, B shows none; A's next selection stays on A; shared again, A's next selection
-// reaches B and C ignores it again
+// saying the network changed; the relay holds it in the station's state only. A clear on B reaches A, and C's card goes
+// too. A fourth page, D, joining after A's next selection sees it at once. Sync own on A: the key gone from the room, A
+// keeps its selection, B shows none; A's next selection stays on A, B's own on B; a selection A holds for the room while
+// each person's own is never sent; shared again, what A shows reaches B and C ignores it again
 async function dnetRound() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'collab-datanet-'));
   fs.cpSync(path.join(root, 'tools', 'studio', 'test', 'scenes', 'datanet'), path.join(tmp, 'datanet'), { recursive: true });
@@ -3579,10 +3580,19 @@ async function dnetRound() {
     // ---- a clear on B (its card's Clear) reaches A
     await sp(B, `(act('dnClear', '${ID}'), 0)`);
     const clearA = await sUntil(A, `(() => { const s = STUDIO.dnet('${ID}'); return s.sel && s.sel.n.length === 0 && !s.card; })()`, 10000);
-    check('datanet: a clear on B reaches A (its card gone, the room\'s selection an empty list)', clearA, JSON.stringify(await S(A)));
-    // ---- sync own on A: the key gone, A keeps what it had, B shows none; A's next selection stays on A
+    // (C, whose pack is another: the clear reaches it too, its card gone, not left saying the network changed)
+    const clearC = await sUntil(C, `(() => { const s = STUDIO.dnet('${ID}'); return s.sel && s.sel.n.length === 0 && !s.card; })()`, 10000);
+    check('datanet: a clear on B reaches A (its card gone, the room\'s selection an empty list), and C (its card, of another pack, gone too)', clearA && clearC, JSON.stringify({ A: await S(A), C: await S(C) }));
+    // ---- a late joiner: D follows the circle after A selects node 7, and sees it at once (its card)
     await press(A, 7);
     await sUntil(B, `STUDIO.dnet('${ID}').sel && STUDIO.dnet('${ID}').sel.n.join() === '7'`, 10000);
+    const D = await sopen(sb + 'index.html#s=' + rc, 'Di');
+    await until(D, c => HOST.collab.code === c && HOST.collab.status === 'open' && HOST.collab.stations().length === 1, rc, 20000);
+    await D.evaluate(id => HOST.collab.follow(id), sid); await ready(D, 'studio', 90000);
+    const lateD = await sUntil(D, `STU.scene === 'datanet' && STUDIO.ready() && (() => { const s = STUDIO.dnet('${ID}'); return s && s.state === 'ready' && s.sel && s.sel.n.join() === '7' && s.card && s.stats.lit > 0; })()`, 90000);
+    check('datanet: a fourth page joining after A selected node 7 sees it at once (drawn, its card)', lateD, JSON.stringify(await S(D)));
+    await D.context().close().catch(() => {});
+    // ---- sync own on A: the key gone, A keeps what it had, B shows none; A's next selection stays on A
     await sp(A, `(change(() => ITEM_ACT.dnSync(STU.items.get('${ID}'), 'own')), 0)`);
     const ownB = await sUntil(B, `(() => { const s = STUDIO.dnet('${ID}'); return s.rec.sync === 'own' && !s.sel && !s.card; })()`, 10000);
     await press(A, 9);
@@ -3590,6 +3600,15 @@ async function dnetRound() {
     const [a2, b2] = await Promise.all([A, B].map(S)), r2 = await roomX(rc, sid);
     check('datanet: sync own on A: the room\'s key gone, B shows no selection; A keeps its own (node 7, then 9), never sent',
       ownB && a2.own && a2.sel && a2.sel.n.join() === '9' && !a2.room && !b2.sel && !b2.card && b2.sync === 'own' && r2.x && !('wr.' + ID in r2.x), JSON.stringify({ ownB, a2, b2, x: r2.x && Object.keys(r2.x) }));
+    // ---- each person's own: B's press stays on B; a selection A holds for the room meanwhile (as a late echo would leave
+    // it) is never sent (roomState leaves it out)
+    await press(B, 13);
+    const heldA = await sp(A, `(STU.wr.set('${ID}', { fp: '${FP}', n: [3], at: 1 }), dirty(), 'wr.${ID}' in roomState())`);
+    await Promise.all([A, B].map(p => p.waitForTimeout(1500)));
+    const [a2b, b2b] = await Promise.all([A, B].map(S)), r2b = await roomX(rc, sid);
+    await sp(A, `(STU.wr.delete('${ID}'), 0)`);
+    check('datanet: each person\'s own: B\'s press (node 13) stays on B, A keeps node 9; a selection A holds for the room meanwhile is never sent (not in its state, not in the room)',
+      b2b.own && b2b.sel && b2b.sel.n.join() === '13' && !b2b.room && a2b.sel && a2b.sel.n.join() === '9' && heldA === false && r2b.x && !('wr.' + ID in r2b.x), JSON.stringify({ heldA, a2b, b2b, x: r2b.x && Object.keys(r2b.x) }));
     // ---- everyone here again: what A shows (node 9) becomes the circle's, never the room's old one (node 7); A's next
     // selection reaches B; C ignores it again
     await sp(A, `(change(() => ITEM_ACT.dnSync(STU.items.get('${ID}'), 'all')), 0)`);

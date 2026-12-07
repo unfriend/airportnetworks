@@ -553,7 +553,10 @@ frame, every narrated story): that is the bench's own, not a fault a worn headse
 opens the scene `datanet` from the relay the headset page runs on (`src: 'relay'`: the studio's test scene, put there
 once with `node tools/studio/push.mjs tools/studio/test/scenes/datanet <relay>`), editing off (`edit off`, put back at
 the job's end), then the probe `bench/probes/datanet.js` (`do: 'load'`: the network drawn with every picture page, the
-time it took and its first 20 s measured; NETD's own counts and `over()`), the fixed view measured and pictured, the
+time it took and its first 20 s measured; NETD's own counts and `over()`; `stages`, the long loading stages' times in
+their frames: `tables`, `read` and `make` one frame each, `verify` the fingerprint's hashing, its sum, `verifyMost` and
+`verifyFrames`, about 3 ms a frame; `pagesMB`, the picture pages the scene's data networks hold on the chip, as ETC2), the
+fixed view measured and pictured, the
 `scene` probe, a measured ray sweep (a pick every 100 ms), `do: 'select'` (the pretend hand, in three.js's space beside
 the head, aimed at the node nearest the view's middle whose own ray finds it first; its name read over it at 0.8 s; the
 trigger at 1 s; the selection, its lit links and card checked), measured and pictured with the selection, `do: 'clear'`

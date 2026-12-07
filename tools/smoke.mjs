@@ -14113,12 +14113,28 @@ if (runs('studio datanet')) {
     FP = s0.fp;
     if (s0.state !== 'ready' || s0.n !== 2000 || s0.m !== 6000 || !/^[0-9a-f]{16}$/.test(s0.fp) || J(s0.layouts) !== J(['default', 'ring', 'flat']) || !s0.stats || s0.stats.mode !== 'pictures' || s0.stats.pages !== 2 || s0.stats.loaded !== 2 || s0.stats.failed || !/made-up test network/.test(s0.desc) || !s0.usable)
       out.push('loaded: ' + J({ state: s0.state, why: s0.why, n: s0.n, m: s0.m, fp: s0.fp, layouts: s0.layouts, stats: s0.stats, desc: s0.desc.slice(0, 40), usable: s0.usable }));
+    // (its long stages timed for the bench: the fingerprint a share a frame, the pack read, NETD made)
+    if (!s0.stages || !(s0.stages.verifyFrames >= 1) || !(s0.stages.verifyMost >= 0) || !('read' in s0.stages) || !('make' in s0.stages)) out.push('its stages\' times: ' + J(s0.stages));
     const F = await fronts(dp, 16);
     if (F.length < 14) { bad(out.concat(['too few nodes to point at: ' + F.length])); return; }
     // pointing: the pick every 100 ms (two moves, a pause between), its name over it
     await dp.mouse.move(F[0].x + 3, F[0].y); await dp.waitForTimeout(150); await dp.mouse.move(F[0].x, F[0].y); await dp.waitForTimeout(250);
     const h = await S(dp), nm = await P(dp, `dnName(STU.items.get(${J(ID)}), ${F[0].i})`), cur = await P(dp, 'GL.canvas.style.cursor');
     if (h.hov !== F[0].i || h.tip !== nm || !/^Node \d+$/.test(nm) || cur !== 'pointer') out.push('pointing: ' + J({ want: F[0].i, hov: h.hov, tip: h.tip, nm, cur }));
+    // what the page points at let go: the mouse leaving the canvas; editing on and off with the mouse still; the view moved
+    // under a still mouse (each time pointed at again first)
+    const hoverAt = async f => { await dp.mouse.move(f.x + 3, f.y); await dp.waitForTimeout(150); await dp.mouse.move(f.x, f.y); await dp.waitForTimeout(250); return (await S(dp)).hov; };
+    const gone = [];
+    await P(dp, '(GL.canvas.dispatchEvent(new PointerEvent("pointerleave")), 0)'); await dp.waitForTimeout(150);
+    let g = await S(dp); if (g.hov !== -1 || g.tip || g.page !== -1) gone.push('left: ' + J({ hov: g.hov, tip: g.tip }));
+    if ((await hoverAt(F[0])) !== F[0].i) gone.push('not pointed at again');
+    await P(dp, '(setEdit(true), 0)'); await dp.waitForTimeout(150); await P(dp, '(setEdit(false), 0)'); await dp.waitForTimeout(200);
+    g = await S(dp); if (g.hov !== -1 || g.tip || g.page !== -1) gone.push('editing on and off: ' + J({ hov: g.hov, tip: g.tip }));
+    if ((await hoverAt(F[0])) !== F[0].i) gone.push('not pointed at again');
+    await P(dp, '(orbit.cur = [0, 8, 3.6, 0.25, 1.4, -2.2], orbit.to = null, 0)'); await dp.waitForTimeout(300);
+    g = await S(dp); if (g.hov !== -1 || g.tip || g.page !== -1) gone.push('the view moved: ' + J({ hov: g.hov, tip: g.tip }));
+    await facing(dp);
+    if (gone.length) out.push('the page\'s pointing let go: ' + gone.join('; '));
     // a click: selected, in the room, its card and picture
     const st0 = await P(dp, 'JSON.stringify(Object.keys(HOST.cur.collab.state()).sort())'), u0 = await P(dp, 'UNDO.length'), log0 = dcons.length, req0 = bigReq.length;
     await dp.mouse.click(F[0].x, F[0].y);
@@ -14233,6 +14249,18 @@ if (runs('studio datanet')) {
     await dp.waitForTimeout(400);
     s = await S(dp);
     if (!s.card || J(s.sel.n) !== J([7, 9]) || !(s.stats.lit >= 2) || s.picture === '') out.push('this pack\'s from the room: ' + J({ card: s.card, n: s.sel.n, lit: s.stats.lit, picture: s.picture }));
+    // another column for its names: the card drawn again (nothing else of the record changed)
+    const cd0 = (await S(dp)).cardDraws;
+    await P(dp, `(change(() => setRec(${J(ID)}, { label: 'id' })), 0)`); await dp.waitForTimeout(250);
+    const cd1 = (await S(dp)).cardDraws;
+    await P(dp, `(change(() => setRec(${J(ID)}, { label: undefined })), 0)`); await dp.waitForTimeout(250);
+    if (!(cd1 > cd0)) out.push(`names from another column: the card not drawn again (${cd0} -> ${cd1})`);
+    // the room's list of 14 nodes, two past the pack's 2,000: the first 12 kept, those past its nodes not drawn
+    await P(dp, `(collabApply(Object.assign({}, roomState(), { 'wr.${ID}': { fp: ${J(FP)}, n: [2000, 5000, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], at: 3 } })), 0)`);
+    await dp.waitForTimeout(400);
+    s = await S(dp);
+    const drawnSel = await P(dp, `STU.items.get(${J(ID)}).dn.sel`);
+    if (!s.sel || s.sel.n.length !== 12 || J(drawnSel) !== J([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) || !s.card) out.push('the room\'s 14 nodes, two past the pack: ' + J({ n: s.sel && s.sel.n, drawn: drawnSel, card: s.card }));
     // Undo: a change, then a selection: Undo takes back the change, the selection stays
     const w0 = (await S(dp)).rec.w;
     await P(dp, `(change(() => setRec(${J(ID)}, { w: 1.8 })), 0)`);
@@ -14252,6 +14280,18 @@ if (runs('studio datanet')) {
     await dp.mouse.click(F[6].x, F[6].y); await dp.waitForTimeout(200);
     const o2 = await S(dp), keys2 = await P(dp, 'Object.keys(roomState()).filter(k => /^wr\\./.test(k))');
     if (J(o2.sel.n) !== J([F[6].i]) || keys2.length) out.push('sync own, a click: ' + J({ n: o2.sel.n, keys2 }));
+    // Undo of Selection for, each way: what this device shows stays (each person's own back to everyone here: it becomes
+    // the room's; everyone here back to each person's own: the room's key goes, kept here)
+    await P(dp, '(undo(), 0)'); await dp.waitForTimeout(200);
+    const un1 = await S(dp), uk1 = await P(dp, `roomState()['wr.${ID}'] || null`);
+    if (un1.rec.sync || !un1.sel || J(un1.sel.n) !== J([F[6].i]) || un1.own || !un1.room || !uk1 || J(uk1.n) !== J([F[6].i])) out.push('Undo, back to everyone here: ' + J({ sync: un1.rec.sync, sel: un1.sel, own: un1.own, room: uk1 }));
+    await P(dp, `(setEdit(true), itemAct('dnSync', 'own', ${J(ID)}), itemAct('dnSync', 'all', ${J(ID)}), undo(), setEdit(false), 0)`); await dp.waitForTimeout(200);
+    const un2 = await S(dp), uk2 = await P(dp, 'Object.keys(roomState()).filter(k => /^wr\\./.test(k))');
+    if (un2.rec.sync !== 'own' || !un2.sel || J(un2.sel.n) !== J([F[6].i]) || !un2.own || un2.room || uk2.length) out.push('Undo, back to each person\'s own: ' + J({ sync: un2.rec.sync, sel: un2.sel, own: un2.own, keys: uk2 }));
+    // a late echo of the room's selection while it is each person's own: not taken, never sent
+    await P(dp, `(collabApply(Object.assign({}, roomState(), { 'wr.${ID}': { fp: ${J(FP)}, n: [3], at: 4 } })), 0)`);
+    const un3 = await S(dp), uk3 = await P(dp, 'Object.keys(roomState()).filter(k => /^wr\\./.test(k))');
+    if (un3.room || uk3.length || J(un3.sel.n) !== J([F[6].i])) out.push('the room\'s selection while each person\'s own: ' + J({ room: un3.room, keys: uk3, sel: un3.sel }));
     const lj = await P(dp, 'JSON.stringify(layoutOut())');
     if (/"wr|wr\./.test(lj) || lj.includes(FP)) out.push('the selection in layout.json');
     // the scene opened again: no selection, sync as saved (the file's: shared)
@@ -14278,7 +14318,39 @@ if (runs('studio datanet')) {
     await dp.waitForFunction(() => HOST.cur.peek('["ready", "failed", "none"].includes(STUDIO.dnet("dnet01").picture)'), null, { timeout: 15000 }).catch(() => 0);
     const b = await S(dp);
     if (b.picture !== 'failed' || !b.card) out.push('a bundle refused: ' + J({ picture: b.picture, card: b.card }));
+    // a part (206) cut short, and one whose Content-Range names another range (its bytes this node's): neither its picture
+    // (picOf: node i selected anew, its picture once this selection is the one drawn)
+    const picOf = async i => {
+      await P(dp, `(wrSet(STU.items.get(${J(ID)}), [${i}]), window.__dnW = STU.wr.get(${J(ID)}), 0)`);
+      await dp.waitForFunction(k => HOST.cur.peek(`(() => { const it = STU.items.get('dnet01'); return it.dn.selW === window.__dnW && it.dnPic && it.dnPic.i === ${k} && ['ready', 'failed', 'none'].includes(it.dnPic.state); })()`), i, { timeout: 15000 }).catch(() => 0);
+      return P(dp, `(() => { const it = STU.items.get('dnet01'); return it.dnPic && it.dnPic.i === ${i} ? it.dnPic.state : 'not drawn'; })()`);
+    };
+    const BG = await P(dp, `[3, 4].map(i => STU.items.get(${J(ID)}).dn.P.bigOf(i))`), parts = [];
     await dctx.unroute('**/scenes/datanet/net/big/big-00.bin*');
+    for (const [k, cut, shift] of [[0, 10, 0], [1, 0, 1]]) {
+      const B = BG[k];
+      await dctx.route('**/scenes/datanet/net/big/big-00.bin*', r => r.fulfill({ status: 206, headers: { 'Content-Type': 'application/octet-stream', 'Content-Range': `bytes ${B.off + shift}-${B.off + shift + B.len - 1}/${big.length}` }, body: big.subarray(B.off, B.off + B.len - cut) }));
+      parts.push(await picOf(3 + k));
+      await dctx.unroute('**/scenes/datanet/net/big/big-00.bin*');
+    }
+    if (J(parts) !== J(['failed', 'failed'])) out.push('a part cut short, one of another range: ' + J(parts));
+    // the node whose picture failed selected again (anew, as by another press): fetched again, read; its bundle not in the
+    // scene's listing: none
+    const again = await picOf(4);
+    const missing = await P(dp, `(() => { const k = 'net/big/big-00.bin', f = STU.fileMap.get(k); STU.fileMap.delete(k); wrSet(STU.items.get(${J(ID)}), [6]); const it = STU.items.get(${J(ID)}); dnetsStep(false, performance.now()); const st = it.dnPic ? it.dnPic.state : ''; STU.fileMap.set(k, f); return st; })()`);
+    if (again !== 'ready' || missing !== 'none') out.push('a failed picture again, no bundle file: ' + J({ again, missing }));
+    // net.bin refused (500) or cut short: its network failed, said
+    const nb = fs.readFileSync(path.join(root, 'tools/studio/test/scenes/datanet/net/net.bin')), packs = [];
+    for (const how of [500, 'cut']) {
+      await dctx.route('**/scenes/datanet/net/net.bin*', r => (how === 500 ? r.fulfill({ status: 500, body: 'no' }) : r.fulfill({ status: 200, contentType: 'application/octet-stream', body: nb.subarray(0, nb.length >> 1) })));
+      await P(dp, `(setEdit(true), change(() => putItem('dnet07', 'w', norm('w', { p: [3, 1.4, -2.2], src: 'net' }))), setEdit(false), 0)`);
+      await dp.waitForFunction(() => HOST.cur.peek('["ready", "failed"].includes(STUDIO.dnet("dnet07").state)'), null, { timeout: 15000 }).catch(() => 0);
+      const x = await S(dp, 'dnet07');
+      packs.push({ how, state: x.state, why: x.why });
+      await P(dp, '(setEdit(true), change(() => removeItem("dnet07")), setEdit(false), 0)');
+      await dctx.unroute('**/scenes/datanet/net/net.bin*');
+    }
+    if (packs[0].state !== 'failed' || !/500/.test(packs[0].why) || packs[1].state !== 'failed' || !/fingerprint|cut short/.test(packs[1].why)) out.push('net.bin refused, cut short: ' + J(packs));
     // another layout: it glides (1.5 s), no pick meanwhile, then picks again
     await P(dp, `(change(() => setRec(${J(ID)}, { lay: 'ring' })), 0)`);
     await dp.waitForTimeout(300);
@@ -14387,9 +14459,20 @@ if (runs('studio datanet')) {
     if (v.edit || v.add || !v.visit) out.push('editing offered: ' + J(v));
     const F = await fronts(dp, 3);
     if (!F.length) { bad(['no node to point at']); return; }
+    await dp.mouse.move(F[0].x + 3, F[0].y); await dp.waitForTimeout(150); await dp.mouse.move(F[0].x, F[0].y); await dp.waitForTimeout(250);
+    const hv = await S(dp), vnm = await P(dp, `dnName(STU.items.get(${J(ID)}), ${F[0].i})`);
+    if (hv.hov !== F[0].i || hv.tip !== vnm) out.push('a visitor points: ' + J({ hov: hv.hov, tip: hv.tip, want: vnm }));
     await dp.mouse.click(F[0].x, F[0].y); await dp.waitForTimeout(300);
     const s = await S(dp);
     if (!s.sel || J(s.sel.n) !== J([F[0].i]) || !s.card) out.push('a visitor\'s click: ' + J({ sel: s.sel, card: s.card }));
+    // the card's link opens its page for a visitor too
+    await atCard(dp);
+    const VL = await cardSpot(dp, 'link');
+    await dp.mouse.move(VL.x, VL.y); await dp.waitForTimeout(250);
+    const [vpop] = await Promise.all([popup(dctx), dp.mouse.click(VL.x, VL.y)]);
+    const vwant = await P(dp, `STU.items.get(${J(ID)}).dn.P.url(${F[0].i})`);
+    if (!vpop) out.push('a visitor\'s link opened no page'); else { if (vpop.url() !== vwant) out.push('a visitor\'s link opened ' + vpop.url()); await vpop.close(); }
+    await facing(dp);
     await P(dp, `(select(${J(ID)}), itemAct('dnLook', 'discs', ${J(ID)}), itemAct('dnSync', 'own', ${J(ID)}), itemAct('dnWidthD', 1, ${J(ID)}), 0)`);
     const r = await P(dp, `STU.items.get(${J(ID)}).rec`);
     if (r.look !== 'pictures' || r.sync || r.w !== 1.6) out.push('a visitor edited: ' + J(r));
@@ -14444,6 +14527,9 @@ if (runs('studio datanet')) {
     const held = await hp.evaluate(s => HOST.cur.peek(s), `(() => { const a = XR.ctrls[0]; ${AIM(0, nodes[0])}; const w = dnNodeAt(STU.items.get(${J(ID)}), ${nodes[1]}, new THREE.Vector3()); const n = new THREE.Vector3(0, 0, 1).applyQuaternion(STU.items.get(${J(ID)}).holder.getWorldQuaternion(new THREE.Quaternion()));
       a.g.matrix.compose(w.clone().addScaledVector(n, 0.8), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), n.clone().negate()), new THREE.Vector3(1, 1, 1)); xrPoint(a, 0.01); return a.hover && a.hover.i; })()`);
     if (held !== nodes[0]) out.push('the pick within 100 ms: ' + J(held));
+    // the trigger then (the tip's pick still the first node's): the node the ray is on now is pressed, picked again
+    const fresh = await hp.evaluate(s => HOST.cur.peek(s), `(() => { const a = XR.ctrls[0], was = a.hover && a.hover.i; xrPress(a); a.g.dispatchEvent({ type: 'selectend' }); const s = STUDIO.dnet(${J(ID)}); return { was, n: s.sel ? s.sel.n : null }; })()`);
+    if (fresh.was !== nodes[0] || J(fresh.n) !== J([nodes[1]])) out.push('the trigger just after the ray moved on: ' + J(fresh));
     // the trigger: selected, in the room
     const sel = await hp.evaluate(s => HOST.cur.peek(s), `(() => { const h = ${AIM(0, nodes[0])}; xrPress(XR.ctrls[0]); XR.ctrls[0].g.dispatchEvent({ type: 'selectend' }); return h; })()`);
     await hp.evaluate(() => window.__fp.runUntil(null, 200));

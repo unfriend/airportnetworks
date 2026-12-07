@@ -77,7 +77,14 @@
 //   tiny/layout.json the box, the tone over it and a cube that works for everyone
 // usage (from the repository root): node tools/studio/test/make.mjs
 //        node tools/studio/test/make.mjs --index <folder>   only index.json and files.json (scan.mjs), for any folder of scenes
+//        node tools/studio/test/make.mjs --check   the datanet scene made again in a temporary folder and compared byte for
+//               byte with the one here (its files.json apart: scan.mjs --check says that one); nothing written here. Its
+//               bundle's PNGs are deflated by Node's own zlib (its pages by the app's Basis WebAssembly, the same
+//               everywhere): a Node whose zlib writes other bytes (zlib-ng) makes another bundle, and so its pack another
+//               index and fingerprint (the tests read the fingerprint, none is written into them). Then: make.mjs again
+//               with that Node, and the datanet scene committed
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import zlib from 'zlib';
 import { execFileSync } from 'child_process';
@@ -92,6 +99,45 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const scan = folder => execFileSync(process.execPath, [path.join(here, '../scan.mjs'), folder], { stdio: 'inherit' });
 const ai = process.argv.indexOf('--index');
 if (ai > 0) { scan(path.resolve(process.argv[ai + 1] || '.')); process.exit(0); }
+
+// ---- the data networks' scene (tools/studio/test/scenes/datanet, slice N2): a seeded set of 2,000 nodes made as the
+// laptop's tools make one (its pack, bundles and two picture pages of 64 px thumbnails), and a folder of tables only
+async function makeDatanet(dout) {
+  fs.rmSync(dout, { recursive: true, force: true });
+  const dset = await makeSet(path.join(dout, 'net'), { n: 2000, deg: 5, seed: 7, page: { w: 2048, h: 2048, px: 64 }, workers: 2, quiet: true });
+  const small = genTables({ n: 300, deg: 4, seed: 8 });
+  fs.mkdirSync(path.join(dout, 'originals/small'), { recursive: true });
+  for (const [f, k] of [['nodes.tsv', 'nodes'], ['edges.tsv', 'edges'], ['config.json', 'config']]) fs.writeFileSync(path.join(dout, 'originals/small', f), small[k]);
+  fs.mkdirSync(path.join(dout, 'originals/small/img'), { recursive: true });
+  const rows = small.nodes.split('\n'), hd = rows[0].split('\t'), ci = hd.indexOf('color'), ii = hd.indexOf('image');
+  for (let i = 0; i < 3; i++) {
+    const c = rows[i + 1].split('\t'), hex = parseInt(c[ci].slice(1), 16);
+    fs.writeFileSync(path.join(dout, 'originals/small', c[ii]), bigPicture([hex >> 16, (hex >> 8) & 255, hex & 255], i, 256));
+  }
+  const dnLayout = {
+    studio: 1, scene: 'datanet', saved: '2026-12-06T12:00:00.000Z',
+    objects: [], cubes: [], sounds: [],
+    datanets: [{ id: 'dnet01', name: 'Test network', p: [0, 1.4, -2.2], q: [0, 0, 0, 1], w: 1.6, src: 'net', look: 'pictures' }],
+  };
+  fs.writeFileSync(path.join(dout, 'layout.json'), layoutText(dnLayout));
+  return dset;
+}
+if (process.argv.includes('--check')) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'make-datanet-')), mine = path.join(here, 'scenes/datanet');
+  const walk = (d, rel = '') => fs.readdirSync(path.join(d, rel), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(d, path.posix.join(rel, e.name)) : [path.posix.join(rel, e.name)]));
+  let bad = [];
+  try {
+    await makeDatanet(path.join(tmp, 'datanet'));
+    const a = walk(path.join(tmp, 'datanet')).sort(), b = walk(mine).filter(f => f !== 'files.json').sort();
+    for (const f of new Set([...a, ...b])) {
+      if (!a.includes(f)) bad.push(f + ': here, not made'); else if (!b.includes(f)) bad.push(f + ': made, not here');
+      else if (!fs.readFileSync(path.join(tmp, 'datanet', f)).equals(fs.readFileSync(path.join(mine, f)))) bad.push(f + ': other bytes');
+    }
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  if (bad.length) { console.log('tools/studio/test/scenes/datanet is not what make.mjs makes:\n  ' + bad.join('\n  ') + '\n(node tools/studio/test/make.mjs, then commit the scene; another Node\'s zlib: see this file\'s head)'); process.exit(1); }
+  console.log('tools/studio/test/scenes/datanet: current (every file the same, byte for byte)');
+  process.exit(0);
+}
 
 const out = path.join(here, 'scenes/test');
 fs.mkdirSync(out, { recursive: true });
@@ -917,28 +963,9 @@ let ltotal = 0;
 fs.mkdirSync(lout, { recursive: true });
 for (const [f, b] of Object.entries(lfiles)) { fs.writeFileSync(path.join(lout, f), b); ltotal += b.length; }
 
-// ---- the data networks' scene (tools/studio/test/scenes/datanet, slice N2): a seeded set of 2,000 nodes made as the
-// laptop's tools make one (its pack, bundles and two picture pages of 64 px thumbnails), and a folder of tables only
+// ---- the data networks' scene (tools/studio/test/scenes/datanet, slice N2: makeDatanet, above)
 const dout = path.join(here, 'scenes/datanet');
-fs.rmSync(dout, { recursive: true, force: true });
-const dset = await makeSet(path.join(dout, 'net'), { n: 2000, deg: 5, seed: 7, page: { w: 2048, h: 2048, px: 64 }, workers: 2, quiet: true });
-const small = genTables({ n: 300, deg: 4, seed: 8 });
-fs.mkdirSync(path.join(dout, 'originals/small'), { recursive: true });
-for (const [f, k] of [['nodes.tsv', 'nodes'], ['edges.tsv', 'edges'], ['config.json', 'config']]) fs.writeFileSync(path.join(dout, 'originals/small', f), small[k]);
-fs.mkdirSync(path.join(dout, 'originals/small/img'), { recursive: true });
-{
-  const rows = small.nodes.split('\n'), hd = rows[0].split('\t'), ci = hd.indexOf('color'), ii = hd.indexOf('image');
-  for (let i = 0; i < 3; i++) {
-    const c = rows[i + 1].split('\t'), hex = parseInt(c[ci].slice(1), 16);
-    fs.writeFileSync(path.join(dout, 'originals/small', c[ii]), bigPicture([hex >> 16, (hex >> 8) & 255, hex & 255], i, 256));
-  }
-}
-const dnLayout = {
-  studio: 1, scene: 'datanet', saved: '2026-12-06T12:00:00.000Z',
-  objects: [], cubes: [], sounds: [],
-  datanets: [{ id: 'dnet01', name: 'Test network', p: [0, 1.4, -2.2], q: [0, 0, 0, 1], w: 1.6, src: 'net', look: 'pictures' }],
-};
-fs.writeFileSync(path.join(dout, 'layout.json'), layoutText(dnLayout));
+const dset = await makeDatanet(dout);
 const dsize = d => fs.readdirSync(d, { withFileTypes: true }).reduce((a, e) => a + (e.isDirectory() ? dsize(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0);
 
 // ---- the example (tools/studio/test/examples/tiny)

@@ -2,7 +2,9 @@
 // on the headset, after an open step of a scene that holds one (bench/plans/datanet.json). args.do:
 // - 'load' (the default): waits (args.wait s, default 120) until its data is drawn and every picture page is read, a
 //   segment measured meanwhile when args.measure (s), and says its state, what NETD draws (nodes, pages, links, draws,
-//   the look), the budgets it is over (NETD's DRAW) and the renderer's counts;
+//   the look), the budgets it is over (NETD's DRAW), its long stages' times in their frames (stages: tables, read and
+//   make each one frame's work; verify the fingerprint's hashing, its sum, most in a frame and frames; ms), the picture
+//   pages every data network of the scene holds on the chip (pagesMB, as ETC2) and the renderer's counts;
 // - 'select': the pretend hand (hand 1, three.js's space) aimed from beside the head at the node nearest the middle of the
 //   view whose own ray finds it first, held there (the hand's pick, every 100 ms), its name read over it, then the
 //   trigger: the node selected (the room's wr on a page in no room: this device's), its links lit and its card;
@@ -11,7 +13,7 @@
 // Read-only otherwise: every expression is fixed here (no job text is evaluated); the card's link is never pressed.
 HOST.bench.probe('datanet', async (api, args) => {
   const A = args && typeof args === 'object' ? args : {}, what = ['load', 'select', 'clear'].includes(A.do) ? A.do : 'load';
-  const STATE = "(() => { const it = DN.list[0]; if (!it) return null; const s = STUDIO.dnet(it.id); return { id: it.id, name: String(it.rec.name || ''), src: String(it.rec.src || ''), look: it.rec.look || 'pictures', state: s.state, why: s.why, n: s.n, m: s.m, layouts: s.layouts, stats: s.stats, over: s.over, usable: s.usable, sel: s.sel ? s.sel.n : [], card: s.card, picture: s.picture, hov: s.hov, tip: s.tip }; })()";
+  const STATE = "(() => { const it = DN.list[0]; if (!it) return null; const s = STUDIO.dnet(it.id); return { id: it.id, name: String(it.rec.name || ''), src: String(it.rec.src || ''), look: it.rec.look || 'pictures', state: s.state, why: s.why, n: s.n, m: s.m, layouts: s.layouts, stats: s.stats, over: s.over, usable: s.usable, sel: s.sel ? s.sel.n : [], card: s.card, picture: s.picture, hov: s.hov, tip: s.tip, stages: s.stages, pagesMB: s.pagesMB }; })()";
   // (the node to aim at: the selected one for a clear, else the one nearest the view's middle; its ray from where the
   // pretend hand stands (0.25 m right, 0.3 m down, 0.2 m ahead of the head, as the bench's presets) must find it first)
   const aim = sel => "(() => { const it = DN.list[0]; if (!it || !dnUsable(it)) return null; const D = it.dn, n = D.P.n, W = wrOf(it);"
@@ -35,7 +37,7 @@ HOST.bench.probe('datanet', async (api, args) => {
     try { await api.until(() => done(S()), sec * 1000); } catch (e) { late = 'not drawn with every page within ' + sec + ' s'; }
     const ms = Math.round(performance.now() - t0);
     s = S();
-    const out = { story: api.story(), item: s.id, name: s.name, src: s.src, look: s.look, state: s.state, why: s.why || late, ms, n: s.n, links: s.m, layouts: s.layouts, stats: s.stats, over: s.over };
+    const out = { story: api.story(), item: s.id, name: s.name, src: s.src, look: s.look, state: s.state, why: s.why || late, ms, n: s.n, links: s.m, layouts: s.layouts, stats: s.stats, over: s.over, stages: s.stages, pagesMB: s.pagesMB };
     if (seg) out.seg = await seg;
     const R = api.renderer();
     if (R) out.renderer = R.info;

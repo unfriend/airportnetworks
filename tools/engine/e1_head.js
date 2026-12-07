@@ -269,18 +269,36 @@ const NETK = (() => {
   const hex = x => (x >>> 0).toString(16).padStart(8, '0');
   // the fingerprint: two 32-bit hashes of the bytes taken four at a time (a pack's are a multiple of 8; any 1 to 3 left
   // over are taken as one more word), as 16 hex digits
-  function hash(u) {
+  // (worked out a part at a time: hashing(u).step(words) takes at most that many 4-byte words, '' while it goes on, then the
+  // hash; hash(u) all at once, the same)
+  function hashing(u) {
     if (u.byteOffset & 3) u = u.slice();
     const w = new Uint32Array(u.buffer, u.byteOffset, u.length >> 2), tail = u.length & 3;
-    let a = 0x811c9dc5 ^ u.length, b = 0x9e3779b9;
-    for (let i = 0; i <= w.length; i++) {
-      let x = 0;
-      if (i < w.length) x = w[i]; else if (tail) for (let j = 0; j < tail; j++) x |= u[u.length - tail + j] << (8 * j); else break;
-      a = Math.imul(a ^ x, 0x01000193); b = Math.imul(b ^ x ^ (b >>> 15), 0x5bd1e995);
-    }
-    a = Math.imul(a ^ (a >>> 16), 0x85ebca6b); a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35); a ^= a >>> 16;
-    b = Math.imul(b ^ (b >>> 16), 0x85ebca6b); b = Math.imul(b ^ (b >>> 13), 0xc2b2ae35); b ^= b >>> 16;
-    return hex(a) + hex(b);
+    let a = 0x811c9dc5 ^ u.length, b = 0x9e3779b9, i = 0, out = '';
+    const step = most => {
+      if (out) return out;
+      let A = a, B = b, k = i;   // (locals in the loop: a closure's own are slower there)
+      const end = Math.min(w.length, k + most);
+      for (; k < end; k++) { const x = w[k]; A = Math.imul(A ^ x, 0x01000193); B = Math.imul(B ^ x ^ (B >>> 15), 0x5bd1e995); }
+      a = A; b = B; i = k;
+      if (i < w.length) return '';
+      if (tail) { let x = 0; for (let j = 0; j < tail; j++) x |= u[u.length - tail + j] << (8 * j); a = Math.imul(a ^ x, 0x01000193); b = Math.imul(b ^ x ^ (b >>> 15), 0x5bd1e995); }
+      a = Math.imul(a ^ (a >>> 16), 0x85ebca6b); a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35); a ^= a >>> 16;
+      b = Math.imul(b ^ (b >>> 16), 0x85ebca6b); b = Math.imul(b ^ (b >>> 13), 0xc2b2ae35); b ^= b >>> 16;
+      return (out = hex(a) + hex(b));
+    };
+    return { step };
+  }
+  function hash(u) { return hashing(u).step(Infinity); }
+  // a pack's fingerprint checked a part at a time (the studio's load: a share a frame, so no frame hashes a whole pack of
+  // 100,000 nodes, about 25 MB): v = verifier(buf); v.step(words) -> undefined while it goes on, then true (its bytes are
+  // its fingerprint's) or false. What is no pack at all is left to load (true at once), which refuses it in words
+  function verifier(buf) {
+    let u = buf instanceof Uint8Array ? buf : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) : new Uint8Array(buf);
+    if (u.byteOffset % 8) u = u.slice();
+    if (u.length < 24) return { step: () => true };
+    const dv = new DataView(u.buffer, u.byteOffset, u.byteLength), fp = hex(dv.getUint32(8, true)) + hex(dv.getUint32(12, true)), h = hashing(u.subarray(16));
+    return { step: most => { const got = h.step(most); return got ? got === fp : undefined; } };
   }
   const rgb = s => { const m = /^#?([0-9a-f]{6})$/i.exec(String(s).trim()); return m ? parseInt(m[1], 16) : -1; };
   // tables -> the pack's bytes (Uint8Array; the same tables give the same bytes). o: { weight (the links' strength column:
@@ -415,7 +433,7 @@ const NETK = (() => {
     const n = head.n, m = head.m, F = head.fields, L = head.layouts, pics = head.pics, C = head.cols;
     if (!Array.isArray(L) || !L.length || !L.every(l => l && typeof l.name === 'string' && box(l.lo) && box(l.hi))) throw bad('its layouts');
     if (!Array.isArray(F) || F.length < 4 || !F.every(f => typeof f === 'string')) throw bad('its fields');
-    if (pics != null && !(pics && [pics.w, pics.h, pics.px, pics.per, pics.pages].every(x => int(x, 1 << 30)) && pics.px > 0 && pics.w % pics.px === 0 && pics.h % pics.px === 0 && pics.per === (pics.w / pics.px) * (pics.h / pics.px))) throw bad('its pictures');
+    if (pics != null && !(pics && [pics.w, pics.h, pics.px, pics.per, pics.pages].every(x => int(x, 1 << 30)) && pics.px > 0 && pics.w % pics.px === 0 && pics.h % pics.px === 0 && pics.per === (pics.w / pics.px) * (pics.h / pics.px) && pics.pages <= Math.ceil(n / pics.per))) throw bad('its pictures');   // (no more pages than its nodes fill: NETD keeps a count and an object a page)
     if (!head.a || typeof head.a !== 'object' || Array.isArray(head.a)) throw bad('its arrays');
     const BG = head.big;
     if (BG != null && !(BG && int(BG.px, 1 << 16) && BG.px > 0 && BIG_TYPES.includes(BG.type) && Array.isArray(BG.files) && BG.files.length <= 1024 && BG.files.every(x => int(x, BIG_FILE)))) throw bad('its bundles');
@@ -599,5 +617,5 @@ const NETK = (() => {
   }
 
   return { LIMITS, NONE, f32, tsv, tables, write, layouts, csr, degree, bfs, path, components, order, keep, strongest, top,
-    selLinks, slots, pack, load, hash, grid, bundles, pageFor, SHARP };
+    selLinks, slots, pack, load, hash, hashing, verifier, grid, bundles, pageFor, SHARP };
 })();

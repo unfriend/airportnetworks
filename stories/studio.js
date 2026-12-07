@@ -408,18 +408,31 @@ const NETK = (() => {
   const MAGIC = 0x5054454e, VERSION = 1;
   const TYPES = { f32: Float32Array, u32: Uint32Array, u8: Uint8Array };
   const hex = x => (x >>> 0).toString(16).padStart(8, '0');
-  function hash(u) {
+  function hashing(u) {
     if (u.byteOffset & 3) u = u.slice();
     const w = new Uint32Array(u.buffer, u.byteOffset, u.length >> 2), tail = u.length & 3;
-    let a = 0x811c9dc5 ^ u.length, b = 0x9e3779b9;
-    for (let i = 0; i <= w.length; i++) {
-      let x = 0;
-      if (i < w.length) x = w[i]; else if (tail) for (let j = 0; j < tail; j++) x |= u[u.length - tail + j] << (8 * j); else break;
-      a = Math.imul(a ^ x, 0x01000193); b = Math.imul(b ^ x ^ (b >>> 15), 0x5bd1e995);
-    }
-    a = Math.imul(a ^ (a >>> 16), 0x85ebca6b); a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35); a ^= a >>> 16;
-    b = Math.imul(b ^ (b >>> 16), 0x85ebca6b); b = Math.imul(b ^ (b >>> 13), 0xc2b2ae35); b ^= b >>> 16;
-    return hex(a) + hex(b);
+    let a = 0x811c9dc5 ^ u.length, b = 0x9e3779b9, i = 0, out = '';
+    const step = most => {
+      if (out) return out;
+      let A = a, B = b, k = i;
+      const end = Math.min(w.length, k + most);
+      for (; k < end; k++) { const x = w[k]; A = Math.imul(A ^ x, 0x01000193); B = Math.imul(B ^ x ^ (B >>> 15), 0x5bd1e995); }
+      a = A; b = B; i = k;
+      if (i < w.length) return '';
+      if (tail) { let x = 0; for (let j = 0; j < tail; j++) x |= u[u.length - tail + j] << (8 * j); a = Math.imul(a ^ x, 0x01000193); b = Math.imul(b ^ x ^ (b >>> 15), 0x5bd1e995); }
+      a = Math.imul(a ^ (a >>> 16), 0x85ebca6b); a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35); a ^= a >>> 16;
+      b = Math.imul(b ^ (b >>> 16), 0x85ebca6b); b = Math.imul(b ^ (b >>> 13), 0xc2b2ae35); b ^= b >>> 16;
+      return (out = hex(a) + hex(b));
+    };
+    return { step };
+  }
+  function hash(u) { return hashing(u).step(Infinity); }
+  function verifier(buf) {
+    let u = buf instanceof Uint8Array ? buf : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) : new Uint8Array(buf);
+    if (u.byteOffset % 8) u = u.slice();
+    if (u.length < 24) return { step: () => true };
+    const dv = new DataView(u.buffer, u.byteOffset, u.byteLength), fp = hex(dv.getUint32(8, true)) + hex(dv.getUint32(12, true)), h = hashing(u.subarray(16));
+    return { step: most => { const got = h.step(most); return got ? got === fp : undefined; } };
   }
   const rgb = s => { const m = /^#?([0-9a-f]{6})$/i.exec(String(s).trim()); return m ? parseInt(m[1], 16) : -1; };
   function pack(T, o) {
@@ -531,7 +544,7 @@ const NETK = (() => {
     const n = head.n, m = head.m, F = head.fields, L = head.layouts, pics = head.pics, C = head.cols;
     if (!Array.isArray(L) || !L.length || !L.every(l => l && typeof l.name === 'string' && box(l.lo) && box(l.hi))) throw bad('its layouts');
     if (!Array.isArray(F) || F.length < 4 || !F.every(f => typeof f === 'string')) throw bad('its fields');
-    if (pics != null && !(pics && [pics.w, pics.h, pics.px, pics.per, pics.pages].every(x => int(x, 1 << 30)) && pics.px > 0 && pics.w % pics.px === 0 && pics.h % pics.px === 0 && pics.per === (pics.w / pics.px) * (pics.h / pics.px))) throw bad('its pictures');
+    if (pics != null && !(pics && [pics.w, pics.h, pics.px, pics.per, pics.pages].every(x => int(x, 1 << 30)) && pics.px > 0 && pics.w % pics.px === 0 && pics.h % pics.px === 0 && pics.per === (pics.w / pics.px) * (pics.h / pics.px) && pics.pages <= Math.ceil(n / pics.per))) throw bad('its pictures');
     if (!head.a || typeof head.a !== 'object' || Array.isArray(head.a)) throw bad('its arrays');
     const BG = head.big;
     if (BG != null && !(BG && int(BG.px, 1 << 16) && BG.px > 0 && BIG_TYPES.includes(BG.type) && Array.isArray(BG.files) && BG.files.length <= 1024 && BG.files.every(x => int(x, BIG_FILE)))) throw bad('its bundles');
@@ -685,7 +698,7 @@ const NETK = (() => {
     return { n, lo, hi, leaf, boxes: count, depth, near, ray, bytes: items.byteLength + B.byteLength + kid.byteLength + ia.byteLength + ib.byteLength };
   }
   return { LIMITS, NONE, f32, tsv, tables, write, layouts, csr, degree, bfs, path, components, order, keep, strongest, top,
-    selLinks, slots, pack, load, hash, grid, bundles, pageFor, SHARP };
+    selLinks, slots, pack, load, hash, hashing, verifier, grid, bundles, pageFor, SHARP };
 })();
 // three.js r128's own add-ons (three@0.128.0, examples/js; MIT, as three.min.js: three.LICENSE.txt), and r133's
 // KTX2Loader and WorkerPool (three@0.133.0, examples/js: the KTX2 textures; MIT likewise), unchanged, and
@@ -9084,7 +9097,7 @@ function applyRec(it, was, glide) {
   else if (it.kind === 'p') it.look.set(r);
   else if (it.kind === 'v') screenRec(it, was);
   else if (it.kind === 'k') linkRec(it, was);
-  else if (it.kind === 'w') dnetRec(it, was);
+  else if (it.kind === 'w') dnetRec(it, was, glide);
   else if (it.kind === 'd') paintRec(it, was);
   else if (it.kind === 'e') it.look.name.userData.set(tagName(r), it.look.col, 0.07);
   else {
@@ -10587,8 +10600,8 @@ function collabApply(v) {
     const m = /^wr\.([a-z0-9]{6})$/.exec(k);
     if (!m) continue;
     wk.add(m[1]);
-    const val = normWr(v[k]);
-    if (val && dnRec(m[1])) { const o = STU.wr.get(m[1]); if (!o || JSON.stringify(o) !== JSON.stringify(val)) STU.wr.set(m[1], val); }
+    const val = normWr(v[k]), w = dnRec(m[1]);
+    if (val && w && !dnOwn(w)) { const o = STU.wr.get(m[1]); if (!o || JSON.stringify(o) !== JSON.stringify(val)) STU.wr.set(m[1], val); }
   }
   for (const id of [...STU.wr.keys()]) if (!wk.has(id)) STU.wr.delete(id);
   const swk = new Set();
@@ -19808,12 +19821,13 @@ function linkState(id) {
   return { rec: it.rec, foot: lkFoot(it, now), armed: (LK.armed.get(id) || 0) > now, draws: L.draws, size: [L.cv.width, L.cv.height], shown: it.shown, visible: it.holder.visible,
     panel: L.panel.visible, linkable: linkable(it), log: LK.log.slice(), picture: it.rec.pic ? ((LKP.get(it.rec.pic) || {}).state || '') : '', faces: lkFaces(L), w: it.holder.scale.x, h: it.holder.scale.x * LK_ASP, draft: LK.draft && LK.draft.id === id ? Object.assign({}, LK.draft) : null };
 }
-const DN_WMAX = 20, DN_TAB = 20000, DN_TAB_MB = 32, DN_SEL = 12, DN_BIG_MB = 32, DN_ARM = 8000, DN_SAY = 5000, DN_HOV = 100;
+const DN_WMAX = 20, DN_TAB = 20000, DN_TAB_MB = 32, DN_SEL = 12, DN_BIG_MB = 32, DN_ARM = 8000, DN_SAY = 5000, DN_HOV = 100, DN_SLICE = 3;
 const DN_LOOKS = ['pictures', 'discs', 'glow'], DN_LINKS = [0, 2000, 5000, 10000, 20000, 40000, 60000];
 const DN_PAL = ['#46d9ff', '#ff6b8b', '#ffd166', '#7ae582', '#b388ff', '#ff9f43', '#4dd0e1', '#f78fb3', '#c5e1a5', '#90caf9', '#ffab91', '#e6ee9c'];
 const DN_ADD = 'A network from a folder of the scene\'s files: a pack made on a laptop (net.bin, its picture pages and pictures), or wwiznet\'s tables (nodes.tsv, edges.tsv) for up to 20,000 nodes with coordinates. Pointing at a node shows its name; a press shows its card, for everyone here.';
 const DN_PW = 512, DN_TW = 512, DN_TH = 256;
-const DN = { list: [], rev: -1, page: null, shift: false, armed: new Map(), said: new Map(), own: new Map(), log: [], folders: null, fRev: -1, cam: { matrixWorld: new THREE.Matrix4() }, bad: 0 };
+const DN = { list: [], rev: -1, page: null, pageCam: new THREE.Matrix4(), shift: false, armed: new Map(), said: new Map(), own: new Map(), log: [], folders: null, fRev: -1, cam: { matrixWorld: new THREE.Matrix4() }, bad: 0,
+  lookO: { a: 0, hid: false, editing: false, hot: false, selected: false } };
 Object.assign(STU, { wr: new Map() });
 const dnRec = id => { const it = STU.items.get(id); return it && it.kind === 'w' ? it : null; };
 const dnPad = i => String(i).padStart(2, '0');
@@ -19871,9 +19885,17 @@ function dnetLook(id) {
   };
   return L;
 }
-function dnetRec(it, was) {
+function dnetRec(it, was, room) {
   it.look.name.userData.set(tagName(it.rec) + ' · data network', it.look.col, 0.075);
-  if (was && was.sync !== it.rec.sync) { if (it.dn) it.dn.selW = undefined; if (it.rec.sync !== 'own') DN.own.delete(it.id); }
+  if (was && was.label !== it.rec.label && it.dn) it.dn.cardK = '';
+  if (!was || was.sync === it.rec.sync) return;
+  if (it.dn) it.dn.selW = undefined;
+  const own = it.rec.sync === 'own';
+  if (room) { if (!own) DN.own.delete(it.id); return; }
+  if (own) { const W = STU.wr.get(it.id); if (W) DN.own.set(it.id, W); STU.wr.delete(it.id); return; }
+  const W = DN.own.get(it.id);
+  if (W && W.n.length) STU.wr.set(it.id, { fp: W.fp, n: W.n.slice(), at: Math.round(behNow()) }); else STU.wr.delete(it.id);
+  DN.own.delete(it.id);
 }
 function dnetDrop(it) {
   dnUnmake(it);
@@ -19923,7 +19945,7 @@ function dnLoad(it) {
   let D = it.dn;
   if (!D || D.key !== S.key) {
     dnUnmake(it);
-    D = it.dn = { key: S.key, gen: (D ? D.gen : 0) + 1, state: 'fetch', why: '', P: null, net: null, desc: '' };
+    D = it.dn = { key: S.key, gen: (D ? D.gen : 0) + 1, state: 'fetch', why: '', P: null, net: null, desc: '', ms: {} };
     it.dnPic = null; it.look.card.visible = false;
     const g = D.gen, still = () => it.dn === D && D.gen === g && STU.items.get(it.id) === it;
     const fail = e => { if (still()) { D.state = 'failed'; D.why = String((e && e.message) || e); dirty(); } };
@@ -19937,6 +19959,7 @@ function dnLoad(it) {
     return;
   }
   if (D.state === 'tables') {
+    const t0 = performance.now();
     try {
       const T = NETK.tables(D.files);
       D.files = null;
@@ -19945,27 +19968,44 @@ function dnLoad(it) {
       const u = NETK.pack(T, { pics: false });
       D.buf = u.buffer.byteLength === u.length ? u.buffer : u.slice().buffer; D.state = 'verify';
     } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); }
+    D.ms.tables = Math.round(performance.now() - t0);
     dirty();
     return;
   }
   if (D.state === 'verify') {
-    try { D.P = NETK.load(D.buf, { verify: true }); D.state = 'make'; } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); }
+    const t0 = performance.now();
+    if (!D.vf) D.vf = NETK.verifier(D.buf);
+    let ok;
+    for (;;) { ok = D.vf.step(1 << 16); if (ok !== undefined || performance.now() - t0 >= DN_SLICE) break; }
+    const t = performance.now() - t0, M = D.ms;
+    M.verify = Math.round(((M.verify || 0) + t) * 10) / 10; M.verifyMost = Math.max(M.verifyMost || 0, Math.round(t * 10) / 10); M.verifyFrames = (M.verifyFrames || 0) + 1;
+    if (ok === undefined) return;
+    D.vf = null;
+    if (ok) D.state = 'read'; else { D.state = 'failed'; D.why = 'a network pack whose fingerprint does not match its bytes'; D.buf = null; }
+    dirty();
+    return;
+  }
+  if (D.state === 'read') {
+    const t0 = performance.now();
+    try { D.P = NETK.load(D.buf); D.state = 'make'; } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); }
+    D.ms.read = Math.round(performance.now() - t0);
     D.buf = null;
     dirty();
     return;
   }
-  if (D.state === 'make') { dnMake(it); dirty(); return; }
+  if (D.state === 'make') { const t0 = performance.now(); dnMake(it); D.ms.make = Math.round(performance.now() - t0); dirty(); return; }
   if (D.state === 'ready') {
     if (D.rec === r) return;
     D.rec = r;
-    if (dnMk(r) !== D.mk) { dnUnmake(it); D.state = 'make'; D.rec = null; return; }
+    if (dnMkNot(r, D.mk)) { dnUnmake(it); D.state = 'make'; D.rec = null; return; }
     const l = dnLay(D.P, r);
     if (l !== D.lay) { D.lay = l; D.net.layout(l, performance.now() / 1000, 1.5); dnFit(it); }
     const k = r.links === undefined ? DRAW.links : r.links;
     if (k !== D.links) { D.links = k; D.net.links(k); }
   }
 }
-const dnMk = r => [r.look, r.size || '', r.color || ''].join('|');
+const dnMk = r => ({ look: r.look, size: r.size || '', color: r.color || '' });
+const dnMkNot = (r, m) => !m || r.look !== m.look || (r.size || '') !== m.size || (r.color || '') !== m.color;
 const dnLay = (P, r) => Math.max(0, r.lay ? P.layouts.indexOf(r.lay) : 0);
 function dnMake(it) {
   const D = it.dn, r = it.rec, P = D.P, F = r.src, pics = P.head.pics;
@@ -20060,7 +20100,11 @@ function dnPicFor(it, i) {
   if (!STU.fileMap.has(path)) { e.state = 'none'; return e; }
   dnGet(path, { headers: { Range: `bytes=${B.off}-${B.off + B.len - 1}` } }).then(async x => {
     if (!x.ok) throw new Error('HTTP ' + x.status);
-    if (x.status === 206) return x.blob();
+    if (x.status === 206) {
+      const cr = /^bytes (\d+)-(\d+)\//.exec(x.headers.get('Content-Range') || '');
+      if (cr && (+cr[1] !== B.off || +cr[2] !== B.off + B.len - 1)) { try { x.body && x.body.cancel(); } catch (er) {   } throw new Error('another range'); }
+      return x.blob();
+    }
     if (B.off + B.len > DN_BIG_MB * 1048576) { try { x.body && x.body.cancel(); } catch (er) {   } throw new Error('no byte ranges'); }
     const rd = x.body.getReader(), parts = [];
     let got = 0;
@@ -20127,25 +20171,31 @@ function dnetsStep(editing, now) {
   if (DN.said.size) for (const [id, s] of DN.said) if (now > s.until) { DN.said.delete(id); const it = dnRec(id); if (it && it.dn) it.dn.cardK = ''; }
   if (XR.on && GL.renderer.xr.isPresenting) DN.cam.matrixWorld.makeTranslation(XR.head.x, XR.head.y, XR.head.z);
   else { GL.camera.updateMatrixWorld(); DN.cam.matrixWorld.copy(GL.camera.matrixWorld); }
+  if (DN.page && (editing || dnMoved(DN.cam.matrixWorld, DN.pageCam))) DN.page = null;
+  const O = DN.lookO;
   const secs = now / 1000;
   let did = false;
   for (const it of DN.list) {
     const L = it.look;
     it.fa = it.sa;
     it.holder.visible = it.a > 0.002 || editing;
-    L.look({ a: it.a, hid: it.hid, editing, hot: editing && STU.hover === it.id, selected: editing && STU.sel === it.id });
+    O.a = it.a; O.hid = it.hid; O.editing = editing; O.hot = editing && STU.hover === it.id; O.selected = editing && STU.sel === it.id;
+    L.look(O);
     L.deco.visible = editing && it.holder.visible;
     if (L.deco.visible) { L.deco.position.copy(it.holder.position); L.deco.quaternion.copy(it.holder.quaternion); L.name.position.set(0, it.holder.scale.x * L.box[1] / 2 + 0.06, 0); decoChk(L); }
-    if (!did || (it.dn && it.dn.state === 'ready')) { const st = it.dn && it.dn.state; dnLoad(it); if (!it.dn || it.dn.state !== st) did = true; }
+    if (!did || (it.dn && it.dn.state === 'ready')) { const st = it.dn && it.dn.state; dnLoad(it); if (!it.dn || it.dn.state !== st || st === 'verify') did = true; }
     const D = it.dn, net = D && D.net;
     if (net) {
       if (it.holder.visible && L.mid.visible) net.update(secs, DN.cam);
       if (net.gliding()) wkTouch(it.holder);
     }
     const W = net && it.shown && !it.notHere ? wrOf(it) : null;
-    if (net && W !== D.selW) { D.selW = W; D.same = !!W && W.fp === D.P.fp; D.sel = D.same ? W.n.filter(i => i < D.P.n) : []; net.select(D.sel); D.cardK = ''; }
+    if (net && W !== D.selW) {
+      D.selW = W; D.same = !!W && W.fp === D.P.fp; D.sel = D.same ? W.n.filter(i => i < D.P.n) : []; net.select(D.sel); D.cardK = '';
+      if (it.dnPic && it.dnPic.state === 'failed') { if (it.dnPic.url) URL.revokeObjectURL(it.dnPic.url); it.dnPic = null; }
+    }
     const same = !!net && D.same, sel = net ? D.sel : null;
-    const showCard = !!net && !!W && (!same || sel.length > 0) && it.holder.visible && L.mid.visible;
+    const showCard = !!net && !!W && (same ? sel.length > 0 : W.n.length > 0) && it.holder.visible && L.mid.visible;
     if (showCard !== L.card.visible) { L.card.visible = showCard; wkTouch(L.card); }
     if (showCard) {
       if (!L.card.parent) GL.items.add(L.card);
@@ -20208,7 +20258,15 @@ function dnetRay(rc, c) {
 function dnetPagePoint(rc, other) {
   const h = DN.list.length && !editOn() ? dnetHit(rc) : null, on = !!h && (!other || h.dist <= other.dist);
   DN.page = on ? h : null;
+  if (on) { GL.camera.updateMatrixWorld(); DN.pageCam.copy(GL.camera.matrixWorld); }
   return on;
+}
+function dnMoved(a, b) { const x = a.elements, y = b.elements; for (let k = 0; k < 16; k++) if (Math.abs(x[k] - y[k]) > 1e-3) return true; return false; }
+function dnetPressHand(c) {
+  _dnRay.set(c.o, c.d);
+  const h = DN.list.length && !editOn() ? dnetHit(_dnRay) : null;
+  c.dnH = h; c.dnT = performance.now();
+  return h ? dnetPress(h, c, false) : false;
 }
 function dnetPress(h, c, shift) {
   const it = dnRec(h && h.id);
@@ -20281,19 +20339,12 @@ Object.assign(ITEM_ACT, {
   dnSize: (it, v) => dnSet(it, { size: v ? dnCol(v) || undefined : undefined }),
   dnColor: (it, v) => dnSet(it, { color: v ? dnCol(v) || undefined : undefined }),
   dnLabel: (it, v) => dnSet(it, { label: v ? dnCol(v) || undefined : undefined }),
-  dnSync: (it, v) => {
-    const own = v === 'own';
-    if (own === dnOwn(it)) return;
-    const W = wrOf(it);
-    if (own) { if (W) DN.own.set(it.id, W); STU.wr.delete(it.id); }
-    dnSet(it, { sync: own ? 'own' : undefined });
-    if (!own) { DN.own.delete(it.id); if (W && W.n.length) STU.wr.set(it.id, { fp: W.fp, n: W.n.slice(), at: Math.round(behNow()) }); else STU.wr.delete(it.id); }
-  },
+  dnSync: (it, v) => { const own = v === 'own'; if (own !== dnOwn(it)) dnSet(it, { sync: own ? 'own' : undefined }); },
   dnWidth: (it, v) => { if ([0.5, 2].includes(+v)) dnSet(it, { w: r2(clamp(it.rec.w * +v, 0.2, DN_WMAX)) }); },
   dnWidthD: (it, d) => dnSet(it, { w: r2(clamp(it.rec.w + (+d || 0), 0.2, DN_WMAX)) }),
 });
 MOVE_ACTS.push('dnWidth', 'dnWidthD');
-const DN_STATE = { wait: 'waiting for the scene\'s files', fetch: 'reading its files', tables: 'reading its tables', verify: 'checking its pack', make: 'drawing it', ready: 'shown', none: 'no network in its folder', convert: 'to convert on a laptop', failed: 'could not be read' };
+const DN_STATE = { wait: 'waiting for the scene\'s files', fetch: 'reading its files', tables: 'reading its tables', verify: 'checking its pack', read: 'reading its pack', make: 'drawing it', ready: 'shown', none: 'no network in its folder', convert: 'to convert on a laptop', failed: 'could not be read' };
 function dnetBlocks(it, B, dis, mv) {
   const r = it.rec, D = it.dn, P = D && D.P, net = D && D.net, st = net ? net.stats() : null;
   B.push({ h: r.name, sub: 'Data network' + hiddenSub(it, it.shown) },
@@ -20303,6 +20354,8 @@ function dnetBlocks(it, B, dis, mv) {
   if (D && D.big) B.push({ p: 'Its picture pages are larger than this device\'s graphics take: drawn as discs.', c: 'amber' });
   if (st && st.why) B.push({ p: `Some picture pages were not read (${st.failed} of ${st.pages}): ${st.why}`, c: 'amber' });
   if (net && net.over().length) B.push({ p: 'Past what may be drawn: ' + net.over().join(', ') + '.', c: 'amber' });
+  const mbs = dnPagesMB();
+  if (mbs > DN_PAGES_MB) B.push({ p: `The scene's data networks hold about ${Math.round(mbs)} MB of picture pages on the graphics chip (each network its own, two of one pack twice): past about ${DN_PAGES_MB} MB a headset may run short. Fewer networks with pictures, or discs.`, c: 'amber' });
   if (P && P.head.warn && P.head.warn.length) B.push({ p: 'From its tables: ' + P.head.warn.slice(0, 3).join('; ') + '.', c: 'faint' });
   if (D && D.desc) B.push({ p: D.desc, c: 'muted' });
   const W = P ? wrOf(it) : null;
@@ -20326,11 +20379,17 @@ function dnetBlocks(it, B, dis, mv) {
     { label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }] },
     { label: 'Selection for', row: [{ id: 'dn:sync:all', label: 'Everyone here', act: 'i:dnSync', v: 'all', on: !dnOwn(it), dis }, { id: 'dn:sync:own', label: 'Each person', act: 'i:dnSync', v: 'own', on: dnOwn(it), dis }] });
 }
+const DN_PAGES_MB = 200;
+function dnPagesMB() {
+  let b = 0;
+  for (const it of DN.list) { const D = it.dn, pics = D && D.P && D.P.head.pics, st = D && D.net ? D.net.stats() : null; if (pics && st && st.mode === 'pictures') b += st.loaded * pics.w * pics.h / 2 * 4 / 3; }
+  return b / 1048576;
+}
 function dnPaneSig() {
   const it = STU.items.get(STU.sel);
   if (!it || it.kind !== 'w') return DN.folders ? DN.folders.length : '';
   const D = it.dn, st = D && D.net ? D.net.stats() : null, W = wrOf(it);
-  return [D ? D.state : '', D ? D.why : '', D ? !!D.desc : '', st ? st.loaded + '/' + st.failed : '', W ? W.fp + W.n.join(',') : '', dnFolders().length].join();
+  return [D ? D.state : '', D ? D.why : '', D ? !!D.desc : '', st ? st.loaded + '/' + st.failed : '', W ? W.fp + W.n.join(',') : '', dnFolders().length, Math.round(dnPagesMB())].join();
 }
 function dnetsDispose() {
   for (const it of DN.list) dnetDrop(it);
@@ -20343,7 +20402,7 @@ function dnetState(id) {
   return { rec: it.rec, state: D.state || '', why: D.why || '', fp: D.P ? D.P.fp : '', n: D.P ? D.P.n : 0, m: D.P ? D.P.m : 0, layouts: D.P ? D.P.layouts : [], layout: net ? net.layoutNow() : -1,
     stats: net ? net.stats() : null, over: net ? net.over() : [], sel: W ? { fp: W.fp, n: W.n.slice(), at: W.at } : null, room: STU.wr.has(id), own: DN.own.has(id), hov: D.hov === undefined ? -1 : D.hov,
     card: L.card.visible, cardDraws: D.draws || 0, picture: it.dnPic ? it.dnPic.state : '', tip: L.tip.visible ? L.tip.userData.text : '', box: L.box.slice(), visible: it.holder.visible, usable: dnUsable(it),
-    desc: D.desc || '', log: DN.log.slice(), armed: (DN.armed.get(id) || 0) > performance.now() };
+    desc: D.desc || '', log: DN.log.slice(), armed: (DN.armed.get(id) || 0) > performance.now(), stages: Object.assign({}, D.ms || {}), pagesMB: Math.round(dnPagesMB() * 10) / 10, page: DN.page && DN.page.id === id ? DN.page.i : -1 };
 }
 function dnetNodeOnPage(id, i) {
   const it = dnRec(id);
@@ -21482,6 +21541,7 @@ function bindCanvas() {
   let down = null, pinch = 0;
   cv.style.cursor = 'grab';
   cv.addEventListener('pointerdown', ev => {
+    if (ev.pointerType === 'touch') DN.page = null;
     if (screenDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) {   } return; }
     if (paintDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) {   } return; }
     if (visitDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) {   } return; }
@@ -21549,7 +21609,7 @@ function bindCanvas() {
   cv.addEventListener('pointerup', end);
   cv.addEventListener('pointercancel', end);
   cv.addEventListener('contextmenu', ev => ev.preventDefault());
-  cv.addEventListener('pointerleave', () => { if (!pts.size) STU.hover = ''; PRESS.hovPage = ''; });
+  cv.addEventListener('pointerleave', () => { if (!pts.size) STU.hover = ''; PRESS.hovPage = ''; DN.page = null; });
   cv.addEventListener('wheel', ev => {
     if (APP.mode !== 'explore') return;
     ev.preventDefault();
@@ -25065,7 +25125,7 @@ function xrPress(c) {
     if (screenBarPress(h.id, h.key, h.frac)) buzz(c, 0.3, 25);
   } else if (h.kind === 'dnet' && !XR.stories) {
     c.press = { kind: 'dnet' };
-    dnetPress(h, c, false);
+    dnetPressHand(c);
   } else if (h.kind === 'item' && !XR.stories) {
     c.press = { kind: 'item' };
     if (!editOn()) { const pit = STU.items.get(h.id); if (linkable(pit)) linkPress(pit, c); else if (pressable(pit)) pressGo(h.id, h.point, c); return; }
@@ -27062,7 +27122,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '9dab57097a0fc53d';
+const STUDIO_BUILD = '2a21d02645eaa671';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

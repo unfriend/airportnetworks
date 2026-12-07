@@ -47,46 +47,46 @@
   - 1153: Streams, trails and loops on the beat (2.7 KB)
 - 1177: Networks (17.1 KB)
   - 1179: Networks (Small World): the contract (17.1 KB)
-- 1336: Data networks (8.5 KB)
-  - 1338: Data networks (slice N2): the item (8.5 KB)
-- 1419: Shapes, locks, goggles and behaviours (17.3 KB)
-  - 1421: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
-  - 1478: VR goggles (2.3 KB)
-  - 1499: Behaviours (5.0 KB)
-  - 1542: Things on walls (3.7 KB)
-- 1575: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 1577: Motions (3.7 KB)
-  - 1612: Recorded paths (13.7 KB)
-  - 1730: The ghost, Pause and placing what moves (5.4 KB)
-  - 1779: A model's timeline (4.0 KB)
-  - 1817: As it moves: clip by distance (3.8 KB)
-- 1849: Editing, performance and saving (76.8 KB)
-  - 1851: Nothing see-through while editing (3.1 KB)
-  - 1881: Performance (4.6 KB)
-  - 1923: Editing without the cost (2.7 KB)
-  - 1949: Frame time while editing (v242) (48.8 KB)
-  - 2409: Editing (11.2 KB)
-  - 2509: The panes (5.3 KB)
-  - 2558: Saving (1.1 KB)
-- 2571: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2573: Example scenes (4.2 KB)
-  - 2611: Placement in a headset (3.0 KB)
-  - 2640: Shared rooms (0.7 KB)
-  - 2650: Trackers (0.5 KB)
-  - 2658: The Bliss XP room (example scene) (3.8 KB)
-  - 2691: The studio tour (example scene) (2.2 KB)
-  - 2714: Game screens (0.9 KB)
-  - 2725: The tracker guide (example scene) (2.9 KB)
-  - 2752: Untested on a headset (2.2 KB)
-- 2774: Live sound (v162) (0.9 KB)
-- 2785: Props on trackers and a character worn with them (6.5 KB)
-  - 2787: The trackers here (0.5 KB)
-  - 2794: Props (0.9 KB)
-  - 2805: A character worn with trackers (3.0 KB)
-  - 2834: Takes (0.6 KB)
-  - 2843: Mirror the visitor (1.5 KB)
-- 2860: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2916: From CLAUDE.md (1.9 KB)
+- 1336: Data networks (11.5 KB)
+  - 1338: Data networks (slice N2): the item (11.5 KB)
+- 1445: Shapes, locks, goggles and behaviours (17.3 KB)
+  - 1447: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
+  - 1504: VR goggles (2.3 KB)
+  - 1525: Behaviours (5.0 KB)
+  - 1568: Things on walls (3.7 KB)
+- 1601: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 1603: Motions (3.7 KB)
+  - 1638: Recorded paths (13.7 KB)
+  - 1756: The ghost, Pause and placing what moves (5.4 KB)
+  - 1805: A model's timeline (4.0 KB)
+  - 1843: As it moves: clip by distance (3.8 KB)
+- 1875: Editing, performance and saving (76.8 KB)
+  - 1877: Nothing see-through while editing (3.1 KB)
+  - 1907: Performance (4.6 KB)
+  - 1949: Editing without the cost (2.7 KB)
+  - 1975: Frame time while editing (v242) (48.8 KB)
+  - 2435: Editing (11.2 KB)
+  - 2535: The panes (5.3 KB)
+  - 2584: Saving (1.1 KB)
+- 2597: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2599: Example scenes (4.2 KB)
+  - 2637: Placement in a headset (3.0 KB)
+  - 2666: Shared rooms (0.7 KB)
+  - 2676: Trackers (0.5 KB)
+  - 2684: The Bliss XP room (example scene) (3.8 KB)
+  - 2717: The studio tour (example scene) (2.2 KB)
+  - 2740: Game screens (0.9 KB)
+  - 2751: The tracker guide (example scene) (2.9 KB)
+  - 2778: Untested on a headset (2.2 KB)
+- 2800: Live sound (v162) (0.9 KB)
+- 2811: Props on trackers and a character worn with them (6.5 KB)
+  - 2813: The trackers here (0.5 KB)
+  - 2820: Props (0.9 KB)
+  - 2831: A character worn with trackers (3.0 KB)
+  - 2860: Takes (0.6 KB)
+  - 2869: Mirror the visitor (1.5 KB)
+- 2886: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2942: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1356,21 +1356,38 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   anywhere and tables only under `originals/` (`relay/scenes.mjs`), so uploaded tables live there; a pack's folder holds
   only `.bin` files and goes up as it is (`tools/studio/push.mjs`, "Pushing a folder"). `data_description.txt` in the
   folder, when there, is shown on the item's pane.
-- **Loading**, one stage a frame so no frame does two long things (`dnLoad`): `wait` (the scene's listing), `fetch` (every
-  file `cache: 'no-cache'` through `call`: the relay's password in a header, never in an address), `tables`, `verify`
-  (`NETK.load` with the fingerprint checked), `make` (`NETD.make`), then `ready`; or `none` (no network in its folder),
-  `convert` (said why) or `failed`. The pages load nearest the eye first; a chip whose largest texture is smaller than the
-  pages draws discs (said on the card). The look, size or colour changed: made again from the same pack; another layout
-  glides (1.5 s, nothing picked meanwhile); links drawn anew.
+- **Loading**, one stage a frame across every data network of the scene, so no frame does two long things (`dnLoad`):
+  `wait` (the scene's listing), `fetch` (every file `cache: 'no-cache'` through `call`: the relay's password in a header,
+  never in an address), `tables`, `verify` (the pack's fingerprint hashed about 3 ms a frame, `NETK.verifier`: a pack of
+  100,000 nodes is about 25 MB, 15 to 35 ms to hash at once on the cloud machine), `read` (`NETK.load`, its arrays
+  checked), `make` (`NETD.make`), then `ready`; or `none` (no network in its folder), `convert` (said why) or `failed`.
+  `tables`, `read` and `make` are each one frame's work, unmeasured on a Quest: each long stage's time is kept
+  (`STUDIO.dnet(id).stages`: `tables`, `read`, `make` in ms; `verify` the hashing's sum, `verifyMost` a frame's most,
+  `verifyFrames`) and the bench's probe says them; one past a frame there is to be split or put in a worker. The pages
+  load nearest the eye first; a chip whose largest texture is smaller than the pages draws discs (said on the card). The
+  look, size or colour changed: made again from the same pack; another layout glides (1.5 s, nothing picked meanwhile);
+  links drawn anew; another column for its names draws the card again.
+- **Memory.** Each data network has its own `NETD`, so two of one pack hold its pages twice. The item's pane adds up the
+  picture pages every data network of the scene holds on the chip (as a Quest holds them: ETC2, 4 bits a texel, a third
+  more for the mipmaps; `STUDIO.dnet(id).pagesMB`) and warns past about 200 MB (`DN_PAGES_MB`, a figure not measured on a
+  Quest): eight 4,096 x 4,096 pages of 30,000 thumbnails are about 89 MB, thirteen 4,096 x 2,048 pages of 100,000 about
+  73 MB.
 - **Using it** (editing off, by anyone, a visitor too, while it shows): pointing at a node shows its name over it (the
   page's pointer and each hand's ray pick every 100 ms at most, a hand's last pick kept between; none while the nodes
   glide); a press selects that node alone (its neighbours and links lit) and opens its card beside the network (to its
   right, 0.35 to 0.7 m wide): the node's 512-pixel picture, its name, its values and its address; the same node pressed
   alone again clears; Shift-click on a page adds or removes nodes, 12 at most (the last 12 kept); the card's cross clears.
-  The card is two canvases of at most 512 pixels, drawn again only when what they show changes.
+  The card is two canvases of at most 512 pixels, drawn again only when what they show changes. A hand's trigger picks
+  again along the ray as it is then (`dnetPressHand`), so a press just after the ray left a node presses what it is on
+  now, never the tip's pick of up to 100 ms before. What the page's mouse points at is let go when it leaves the canvas,
+  at a touch, while editing and once the view moves under a still mouse (its next move picks again).
 - **The card's picture**: one byte-range request (`Range`) for the node's bytes in its bundle (`P.bigOf(i)`); a server that
   answers with the whole file (200) is read as a stream only up to the picture's end and only within its first 32 MB, else
-  no picture. The relay and `tools/lib/serve.mjs` answer ranges.
+  no picture; a part (206) whose `Content-Range` names another range (a proxy's), or of another length, is refused. The
+  relay and `tools/lib/serve.mjs` answer ranges (R2's CORS rule exposes `Content-Range`; where a server keeps it unseen
+  only the length is checked). A picture is kept by the pack's version (`net.bin`'s time and size): a bundle replaced
+  beside the same pack is read again only once the pack changes (a new pack names its bundles' places anew). One that
+  could not be read is fetched again at the next selection, anyone's.
 - **The card's link** through `HOST.link` only (`shell.md`, "Links out of the app"): on a page in the click; in a headset a
   first press asks on the card (*This leaves the headset view: press again*, 8 s) and opens nothing, a second opens it as
   the trigger comes up (the shell ends the session). An address `linkRule` refuses says *Its address is not one a card
@@ -1379,11 +1396,17 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
 - **The selection** is the circle's: `wr.<id>` `{ fp, n, at }` (the pack's fingerprint, 16 hex digits; at most 12 node
   indices, each once; the room's clock), in `state()` for every such item of the scene that is not each person's own,
   and kept empty after a clear so the clear reaches everyone (`normWr` checks it). A device whose pack has another fingerprint ignores it, draws nothing
-  selected and says *the network changed* on its card and pane. With *Selection for: Each person* (`sync: 'own'`) the
-  selection is this device's alone (`DN.own`), never in the room. Going to each person's own keeps what the circle had as
-  this device's; going back to everyone makes what this device shows the circle's at that moment (as a screen's play
-  comes back, never a stale one the room had before). The selection is never in `layout.json`, Undo, the draft or a log
-  line, and changes no record.
+  selected and says *the network changed* on its card and pane (a clear, an empty list, shows no card there either). With
+  *Selection for: Each person* (`sync: 'own'`) the selection is this device's alone (`DN.own`), never in the room: a
+  `wr.<id>` the room still has for it (a late echo) is not taken, and `roomState` never sends one. Changed on this
+  device, by its act or by Undo (`dnetRec`): going to each person's own keeps what the circle had as this device's; going
+  back to everyone makes what this device shows the circle's at that moment (as a screen's play comes back, never a stale
+  one the room had before). Changed by another device (from the room): each device's own is let go and the room's
+  selection comes with the record; turned to each person's own there, nothing is kept. The selection is never in
+  `layout.json`, Undo, the draft or a log line, and changes no record. It stays in the room until someone clears it or
+  the scene changes (its `at` expires nothing): a late joiner sees the card of a selection made an hour before. As with
+  the networks' outcomes (`nr.`), an apply from the room that comes between a press and its publishing may take that
+  selection back (it is pressed again).
 - **Editing.** The Add pane lists the scene's data folders (*a pack* or *tables*, with their size); one adds a network
   where the view looks, 1.4 m up, 2 m across, facing you, named after its folder, selected, as one Undo step. The item's
   pane: Data folder (when there are several), Look, Layout, Links drawn (fewer, more), Size by, Colour by, Names from,
@@ -1396,7 +1419,9 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   `stats()` and `over()`, the selection, the card and its picture, the tip, the last presses), `STUDIO.dnetNode(id, i)`
   (where node i is drawn, on the page and in the world), `STUDIO.dnetRoom()` (the `wr.` keys this device holds). The test
   scene `tools/studio/test/scenes/datanet/` (`tools/studio/test/make.mjs`, `gen.mjs`'s `makeSet`: a 2,000-node pack
-  `net/` with pages and a bundle, and tables `originals/small/` of 300 nodes with three pictures); the smoke block
+  `net/` with pages and a bundle, and tables `originals/small/` of 300 nodes with three pictures; `make.mjs --check` makes
+  it again in a temporary folder and compares it byte for byte; its bundle's PNGs are deflated by Node's zlib, so a Node
+  whose zlib writes other bytes makes another bundle and pack: then the scene is made again and committed); the smoke block
   `studio datanet`, the collab round `--datanet`, the bench's `bench/plans/datanet.json` and `bench/probes/datanet.js`
   (`docs/agents/testing.md`; `tools/bench/SPEC.md` 10).
 - **On the headset** (the bench, `bench/plans/datanet.json`): the plan opens the scene `datanet` from the relay the headset
@@ -1408,11 +1433,12 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   repository, beside `net/` a copy of the test scene's `layout.json` (its one `datanets` entry's `src` is `net`, its
   `scene` the new name), pushed with `--as dnet30k`; then the plan run with its scene's name
   changed (`sed 's/"scene": "datanet"/"scene": "dnet30k"/' bench/plans/datanet.json > <scratch>/dnet30k.json`, `bench.mjs
-  run <scratch>/dnet30k.json`). The probe says how long the headset took to draw it with every page and measures the
-  loading's first 20 s.
+  run <scratch>/dnet30k.json`). The probe says how long the headset took to draw it with every page, each long stage's time
+  in its frame (`stages`) and the pages' memory (`pagesMB`), and measures the loading's first 20 s.
 - FORMAT: the room's keys change shape (`w.<id>`, `wr.<id>`): networks-66 (`docs/agents/shared-rooms.md`).
   Untested on a headset: all of it (frame time with 2,000 to 100,000 picture points and their links, the pages' uploads,
-  `NETK.load` and `NETD.make` in one frame each on the Quest, the hand's pick and tip, the trigger, the link's two presses
+  the tables, `NETK.load`'s read and `NETD.make` in one frame each on the Quest, the hashing's 3 ms a frame, the pages'
+  memory, the hand's pick and tip, the trigger, the link's two presses
   and the session's end, how the card reads, a selection between two headsets); a byte-range request to a bundle signed
   by R2 (its CORS) is untested anywhere.
 

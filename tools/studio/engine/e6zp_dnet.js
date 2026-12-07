@@ -14,15 +14,18 @@
 // moment), or this device's alone with sync 'own'; a device whose pack is another ignores it and says the network changed.
 // Never in layout.json, Undo, the draft or a log line. With editing on a press selects the item.
 
-const DN_WMAX = 20, DN_TAB = 20000, DN_TAB_MB = 32, DN_SEL = 12, DN_BIG_MB = 32, DN_ARM = 8000, DN_SAY = 5000, DN_HOV = 100;
+const DN_WMAX = 20, DN_TAB = 20000, DN_TAB_MB = 32, DN_SEL = 12, DN_BIG_MB = 32, DN_ARM = 8000, DN_SAY = 5000, DN_HOV = 100, DN_SLICE = 3;
 const DN_LOOKS = ['pictures', 'discs', 'glow'], DN_LINKS = [0, 2000, 5000, 10000, 20000, 40000, 60000];
 const DN_PAL = ['#46d9ff', '#ff6b8b', '#ffd166', '#7ae582', '#b388ff', '#ff9f43', '#4dd0e1', '#f78fb3', '#c5e1a5', '#90caf9', '#ffab91', '#e6ee9c'];
 const DN_ADD = 'A network from a folder of the scene\'s files: a pack made on a laptop (net.bin, its picture pages and pictures), or wwiznet\'s tables (nodes.tsv, edges.tsv) for up to 20,000 nodes with coordinates. Pointing at a node shows its name; a press shows its card, for everyone here.';
 const DN_PW = 512, DN_TW = 512, DN_TH = 256;   // (the card's two canvases: its picture, its words)
 // page: what the page's pointer points at ({ id, i, part }); armed: card id -> until when its link's second press opens it
 // (a headset); said: id -> { text, until } (on the card); own: id -> selection (sync 'own': this device's alone); log: the
-// last presses (tests: the item, the node, what came of it; never an address); cam: where the eye is, for NETD's pages
-const DN = { list: [], rev: -1, page: null, shift: false, armed: new Map(), said: new Map(), own: new Map(), log: [], folders: null, fRev: -1, cam: { matrixWorld: new THREE.Matrix4() }, bad: 0 };
+// last presses (tests: the item, the node, what came of it; never an address); cam: where the eye is, for NETD's pages;
+// pageCam: the page's camera at its pick (the view moved since: what it pointed at is let go); lookO: the options a look
+// is given each frame (one object, no garbage)
+const DN = { list: [], rev: -1, page: null, pageCam: new THREE.Matrix4(), shift: false, armed: new Map(), said: new Map(), own: new Map(), log: [], folders: null, fRev: -1, cam: { matrixWorld: new THREE.Matrix4() }, bad: 0,
+  lookO: { a: 0, hid: false, editing: false, hot: false, selected: false } };
 Object.assign(STU, { wr: new Map() });
 const dnRec = id => { const it = STU.items.get(id); return it && it.kind === 'w' ? it : null; };
 const dnPad = i => String(i).padStart(2, '0');
@@ -94,11 +97,24 @@ function dnetLook(id) {
   };
   return L;
 }
-// a record taken (applyRec): its tag; the rest (its data, its look, its layout) in its step (dnetsStep)
-function dnetRec(it, was) {
+// a record taken (applyRec; room: it came from the room): its tag; the rest (its data, its look, its layout) in its step
+// (dnetsStep); another column for its names: its card drawn again (a look, size or colour remakes it anyway)
+function dnetRec(it, was, room) {
   it.look.name.userData.set(tagName(it.rec) + ' · data network', it.look.col, 0.075);
-  // (the room's selection or this device's: shown afresh; shared again from the room, this device's own is let go)
-  if (was && was.sync !== it.rec.sync) { if (it.dn) it.dn.selW = undefined; if (it.rec.sync !== 'own') DN.own.delete(it.id); }
+  if (was && was.label !== it.rec.label && it.dn) it.dn.cardK = '';
+  if (!was || was.sync === it.rec.sync) return;
+  // (Selection for changed: shown afresh. Changed here, by its act or by Undo: what this device shows stays what
+  // it shows. To each person's own: the room's selection becomes this device's (the room's key goes: roomState); to
+  // everyone here again: this device's becomes the circle's, at this moment, never a stale one the room had before, as a
+  // screen's play comes back paused (e6q_screens.js). From the room: its selection comes with it (collabApply), each
+  // device's own let go, and none kept from the room when it turns to each person's own)
+  if (it.dn) it.dn.selW = undefined;
+  const own = it.rec.sync === 'own';
+  if (room) { if (!own) DN.own.delete(it.id); return; }
+  if (own) { const W = STU.wr.get(it.id); if (W) DN.own.set(it.id, W); STU.wr.delete(it.id); return; }
+  const W = DN.own.get(it.id);
+  if (W && W.n.length) STU.wr.set(it.id, { fp: W.fp, n: W.n.slice(), at: Math.round(behNow()) }); else STU.wr.delete(it.id);
+  DN.own.delete(it.id);
 }
 function dnetDrop(it) {
   dnUnmake(it);
@@ -149,10 +165,14 @@ function dnFolders() {
 }
 // a file of the scene, fetched (the relay's password in a header, never in an address: call)
 const dnGet = (p, o) => call(fileUrl(p), Object.assign({ cache: 'no-cache' }, o || {}));
-// One stage a frame, so no frame does two long things: the folder's files fetched; the tables read and packed; the pack
-// read and checked (its fingerprint); NETD made. D: { key, gen, state, why, buf, files, P, net, mk, lay, links, desc }.
-// States: 'wait' (the listing), 'fetch', 'tables', 'verify', 'make', 'ready', 'none' (no data there), 'convert' (too
-// large or no coordinates to pack here), 'failed'
+// One stage a frame, so no frame does two long things: the folder's files fetched; the tables read and packed; the pack's
+// fingerprint checked, about 3 ms of it a frame (NETK.verifier: a pack of 100,000 nodes is about 25 MB, 15 to 35 ms to hash
+// on the cloud machine); the pack read (its arrays checked); NETD made. D: { key, gen, state, why, buf, vf, files, P, net,
+// mk, lay, links, desc, ms }. ms: the long stages' times, for the bench (tables, read and make each one frame's work: up to
+// 20,000 nodes' tables; a pack's arrays; NETD made for 100,000 nodes; verify the hashing's sum and most, its frames):
+// unmeasured on a Quest; one past a frame is to be split into parts or put in a worker
+// States: 'wait' (the listing), 'fetch', 'tables', 'verify', 'read', 'make', 'ready', 'none' (no data there), 'convert'
+// (too large or no coordinates to pack here), 'failed'
 function dnLoad(it) {
   const r = it.rec;
   if (STU.listing !== 'ok') { if (!it.dn) it.dn = { key: '', gen: 0, state: 'wait', why: '' }; return; }
@@ -160,7 +180,7 @@ function dnLoad(it) {
   let D = it.dn;
   if (!D || D.key !== S.key) {
     dnUnmake(it);
-    D = it.dn = { key: S.key, gen: (D ? D.gen : 0) + 1, state: 'fetch', why: '', P: null, net: null, desc: '' };
+    D = it.dn = { key: S.key, gen: (D ? D.gen : 0) + 1, state: 'fetch', why: '', P: null, net: null, desc: '', ms: {} };
     it.dnPic = null; it.look.card.visible = false;
     const g = D.gen, still = () => it.dn === D && D.gen === g && STU.items.get(it.id) === it;
     const fail = e => { if (still()) { D.state = 'failed'; D.why = String((e && e.message) || e); dirty(); } };
@@ -175,6 +195,7 @@ function dnLoad(it) {
     return;
   }
   if (D.state === 'tables') {
+    const t0 = performance.now();
     try {
       const T = NETK.tables(D.files);
       D.files = null;
@@ -183,30 +204,49 @@ function dnLoad(it) {
       const u = NETK.pack(T, { pics: false });   // (no picture pages made here: its nodes are discs, a card's picture its own file)
       D.buf = u.buffer.byteLength === u.length ? u.buffer : u.slice().buffer; D.state = 'verify';
     } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); }
+    D.ms.tables = Math.round(performance.now() - t0);
     dirty();
     return;
   }
   if (D.state === 'verify') {
-    try { D.P = NETK.load(D.buf, { verify: true }); D.state = 'make'; } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); }
+    const t0 = performance.now();
+    if (!D.vf) D.vf = NETK.verifier(D.buf);
+    let ok;
+    for (;;) { ok = D.vf.step(1 << 16); if (ok !== undefined || performance.now() - t0 >= DN_SLICE) break; }   // (256 KB a step)
+    const t = performance.now() - t0, M = D.ms;
+    M.verify = Math.round(((M.verify || 0) + t) * 10) / 10; M.verifyMost = Math.max(M.verifyMost || 0, Math.round(t * 10) / 10); M.verifyFrames = (M.verifyFrames || 0) + 1;
+    if (ok === undefined) return;
+    D.vf = null;
+    if (ok) D.state = 'read'; else { D.state = 'failed'; D.why = 'a network pack whose fingerprint does not match its bytes'; D.buf = null; }
+    dirty();
+    return;
+  }
+  if (D.state === 'read') {
+    const t0 = performance.now();
+    try { D.P = NETK.load(D.buf); D.state = 'make'; } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); }   // (its fingerprint checked: verify)
+    D.ms.read = Math.round(performance.now() - t0);
     D.buf = null;
     dirty();
     return;
   }
-  if (D.state === 'make') { dnMake(it); dirty(); return; }
+  if (D.state === 'make') { const t0 = performance.now(); dnMake(it); D.ms.make = Math.round(performance.now() - t0); dirty(); return; }
   if (D.state === 'ready') {
     // (looked at again only when the record is another, a new one each change: no work and no garbage in a frame that
     // changes nothing; its look, size or colour column changed: made again from the same pack; its layout glides; its
     // links drawn anew)
     if (D.rec === r) return;
     D.rec = r;
-    if (dnMk(r) !== D.mk) { dnUnmake(it); D.state = 'make'; D.rec = null; return; }
+    if (dnMkNot(r, D.mk)) { dnUnmake(it); D.state = 'make'; D.rec = null; return; }
     const l = dnLay(D.P, r);
     if (l !== D.lay) { D.lay = l; D.net.layout(l, performance.now() / 1000, 1.5); dnFit(it); }
     const k = r.links === undefined ? DRAW.links : r.links;
     if (k !== D.links) { D.links = k; D.net.links(k); }
   }
 }
-const dnMk = r => [r.look, r.size || '', r.color || ''].join('|');
+// what NETD is made with (its look, size and colour columns): another one remakes it (compared field by field, no string
+// made for it)
+const dnMk = r => ({ look: r.look, size: r.size || '', color: r.color || '' });
+const dnMkNot = (r, m) => !m || r.look !== m.look || (r.size || '') !== m.size || (r.color || '') !== m.color;
 const dnLay = (P, r) => Math.max(0, r.lay ? P.layouts.indexOf(r.lay) : 0);
 // NETD made for the record: its pages fetched as the scene's files; pictures only where the chip takes a page that size
 function dnMake(it) {
@@ -285,7 +325,10 @@ function dnValues(it, i) {
 
 // ------------------------------------------------------------------ its picture --
 // node i's 512-pixel picture: one byte-range request to its bundle; a server that sends the whole file is read only as far
-// as the picture's end (32 MB at most), then let go. As a Blob made into an image (never an address on the canvas)
+// as the picture's end (32 MB at most), then let go; a part (206) whose Content-Range names another range (a proxy's) is
+// refused, as is one of another length. As a Blob made into an image (never an address on the canvas). Kept a node, by
+// its pack's version (D.key: net.bin's time and size): a bundle replaced beside the same pack is read again only when the
+// pack changes (a new pack names its bundles' places anew); one that failed is fetched again at the next selection
 function dnPicFor(it, i) {
   const D = it.dn, P = D.P, B = P.bigOf ? P.bigOf(i) : null, key = D.key + '|' + i;
   if (it.dnPic && it.dnPic.key === key) return it.dnPic;
@@ -311,7 +354,11 @@ function dnPicFor(it, i) {
   if (!STU.fileMap.has(path)) { e.state = 'none'; return e; }
   dnGet(path, { headers: { Range: `bytes=${B.off}-${B.off + B.len - 1}` } }).then(async x => {
     if (!x.ok) throw new Error('HTTP ' + x.status);
-    if (x.status === 206) return x.blob();
+    if (x.status === 206) {
+      const cr = /^bytes (\d+)-(\d+)\//.exec(x.headers.get('Content-Range') || '');   // (absent where a server keeps it unseen: the length still checked)
+      if (cr && (+cr[1] !== B.off || +cr[2] !== B.off + B.len - 1)) { try { x.body && x.body.cancel(); } catch (er) { /* gone */ } throw new Error('another range'); }
+      return x.blob();
+    }
     if (B.off + B.len > DN_BIG_MB * 1048576) { try { x.body && x.body.cancel(); } catch (er) { /* gone */ } throw new Error('no byte ranges'); }
     // (a whole file sent: read up to the picture's end, the rest let go)
     const rd = x.body.getReader(), parts = [];
@@ -391,16 +438,21 @@ function dnetsStep(editing, now) {
   // (the eye: the headset's or the page's camera, for NETD's nearest pages first)
   if (XR.on && GL.renderer.xr.isPresenting) DN.cam.matrixWorld.makeTranslation(XR.head.x, XR.head.y, XR.head.z);
   else { GL.camera.updateMatrixWorld(); DN.cam.matrixWorld.copy(GL.camera.matrixWorld); }
+  // (the page's pointed-at node let go while editing, and once the view moved under a still mouse: a walk, an orbit's ease,
+  // a zoom; the mouse's next move picks again. Its leaving the canvas and a touch let it go too: e7_explore.js)
+  if (DN.page && (editing || dnMoved(DN.cam.matrixWorld, DN.pageCam))) DN.page = null;
+  const O = DN.lookO;
   const secs = now / 1000;
   let did = false;   // (one stage of loading a frame, across every network)
   for (const it of DN.list) {
     const L = it.look;
     it.fa = it.sa;
     it.holder.visible = it.a > 0.002 || editing;
-    L.look({ a: it.a, hid: it.hid, editing, hot: editing && STU.hover === it.id, selected: editing && STU.sel === it.id });
+    O.a = it.a; O.hid = it.hid; O.editing = editing; O.hot = editing && STU.hover === it.id; O.selected = editing && STU.sel === it.id;
+    L.look(O);
     L.deco.visible = editing && it.holder.visible;
     if (L.deco.visible) { L.deco.position.copy(it.holder.position); L.deco.quaternion.copy(it.holder.quaternion); L.name.position.set(0, it.holder.scale.x * L.box[1] / 2 + 0.06, 0); decoChk(L); }
-    if (!did || (it.dn && it.dn.state === 'ready')) { const st = it.dn && it.dn.state; dnLoad(it); if (!it.dn || it.dn.state !== st) did = true; }
+    if (!did || (it.dn && it.dn.state === 'ready')) { const st = it.dn && it.dn.state; dnLoad(it); if (!it.dn || it.dn.state !== st || st === 'verify') did = true; }   // (a frame's share of hashing is its stage too)
     const D = it.dn, net = D && D.net;
     if (net) {
       if (it.holder.visible && L.mid.visible) net.update(secs, DN.cam);
@@ -409,9 +461,15 @@ function dnetsStep(editing, now) {
     // the selection: the room's (or this device's) when its pack is this one; another pack's said on the card. Worked out
     // again only when it is another object (a new one each change, as roomState compares them)
     const W = net && it.shown && !it.notHere ? wrOf(it) : null;
-    if (net && W !== D.selW) { D.selW = W; D.same = !!W && W.fp === D.P.fp; D.sel = D.same ? W.n.filter(i => i < D.P.n) : []; net.select(D.sel); D.cardK = ''; }
+    // (a new selection, anyone's: a picture that could not be read is fetched again)
+    if (net && W !== D.selW) {
+      D.selW = W; D.same = !!W && W.fp === D.P.fp; D.sel = D.same ? W.n.filter(i => i < D.P.n) : []; net.select(D.sel); D.cardK = '';
+      if (it.dnPic && it.dnPic.state === 'failed') { if (it.dnPic.url) URL.revokeObjectURL(it.dnPic.url); it.dnPic = null; }
+    }
     const same = !!net && D.same, sel = net ? D.sel : null;
-    const showCard = !!net && !!W && (!same || sel.length > 0) && it.holder.visible && L.mid.visible;
+    // (the card: this pack's selection of a node or more; another pack's, saying the network changed, only while it holds
+    // a node: a clear, kept in the room as an empty list so it reaches everyone, shows none here either)
+    const showCard = !!net && !!W && (same ? sel.length > 0 : W.n.length > 0) && it.holder.visible && L.mid.visible;
     if (showCard !== L.card.visible) { L.card.visible = showCard; wkTouch(L.card); }
     if (showCard) {
       if (!L.card.parent) GL.items.add(L.card);
@@ -485,7 +543,19 @@ function dnetRay(rc, c) {
 function dnetPagePoint(rc, other) {
   const h = DN.list.length && !editOn() ? dnetHit(rc) : null, on = !!h && (!other || h.dist <= other.dist);
   DN.page = on ? h : null;
+  if (on) { GL.camera.updateMatrixWorld(); DN.pageCam.copy(GL.camera.matrixWorld); }
   return on;
+}
+// (the view moved since: a millimetre or a thousandth of a turn in any of its matrix's numbers)
+function dnMoved(a, b) { const x = a.elements, y = b.elements; for (let k = 0; k < 16; k++) if (Math.abs(x[k] - y[k]) > 1e-3) return true; return false; }
+// a hand's trigger on a data network (xrPress): picked again along the hand's ray as it is now, never the last pick's node
+// (kept up to 100 ms for the tip: dnetRay), so a press just after the ray left a node or the card's link presses what the
+// ray is on; nothing there now, nothing pressed. One pick a press
+function dnetPressHand(c) {
+  _dnRay.set(c.o, c.d);
+  const h = DN.list.length && !editOn() ? dnetHit(_dnRay) : null;
+  c.dnH = h; c.dnT = performance.now();
+  return h ? dnetPress(h, c, false) : false;
 }
 // a press (h: dnetHit's): a node selects it alone (Shift on a page: in or out of the selection, 12 at most; the same node
 // alone again: nothing selected); the card's cross clears; its link opens (a page at once; a hand asks first, linkRelease)
@@ -567,22 +637,14 @@ Object.assign(ITEM_ACT, {
   dnSize: (it, v) => dnSet(it, { size: v ? dnCol(v) || undefined : undefined }),
   dnColor: (it, v) => dnSet(it, { color: v ? dnCol(v) || undefined : undefined }),
   dnLabel: (it, v) => dnSet(it, { label: v ? dnCol(v) || undefined : undefined }),
-  dnSync: (it, v) => {
-    const own = v === 'own';
-    if (own === dnOwn(it)) return;
-    const W = wrOf(it);
-    // (to each person's own: what was shared stays this device's, then each its own; the room's is let go here)
-    if (own) { if (W) DN.own.set(it.id, W); STU.wr.delete(it.id); }
-    dnSet(it, { sync: own ? 'own' : undefined });
-    // (back to everyone here: what this device shows becomes the circle's, at this moment; never a stale one the room had
-    // before, as a screen's play comes back paused, e6q_screens.js)
-    if (!own) { DN.own.delete(it.id); if (W && W.n.length) STU.wr.set(it.id, { fp: W.fp, n: W.n.slice(), at: Math.round(behNow()) }); else STU.wr.delete(it.id); }
-  },
+  // (what this device shows stays what it shows, its moves between the room's and this device's in dnetRec: an Undo of it
+  // the same)
+  dnSync: (it, v) => { const own = v === 'own'; if (own !== dnOwn(it)) dnSet(it, { sync: own ? 'own' : undefined }); },
   dnWidth: (it, v) => { if ([0.5, 2].includes(+v)) dnSet(it, { w: r2(clamp(it.rec.w * +v, 0.2, DN_WMAX)) }); },
   dnWidthD: (it, d) => dnSet(it, { w: r2(clamp(it.rec.w + (+d || 0), 0.2, DN_WMAX)) }),
 });
 MOVE_ACTS.push('dnWidth', 'dnWidthD');   // (locked in place: it is not sized)
-const DN_STATE = { wait: 'waiting for the scene\'s files', fetch: 'reading its files', tables: 'reading its tables', verify: 'checking its pack', make: 'drawing it', ready: 'shown', none: 'no network in its folder', convert: 'to convert on a laptop', failed: 'could not be read' };
+const DN_STATE = { wait: 'waiting for the scene\'s files', fetch: 'reading its files', tables: 'reading its tables', verify: 'checking its pack', read: 'reading its pack', make: 'drawing it', ready: 'shown', none: 'no network in its folder', convert: 'to convert on a laptop', failed: 'could not be read' };
 // the card (page and headset), in the editing's order; the generic rows (shows in, group, hold, duplicate, delete) follow
 function dnetBlocks(it, B, dis, mv) {
   const r = it.rec, D = it.dn, P = D && D.P, net = D && D.net, st = net ? net.stats() : null;
@@ -593,6 +655,8 @@ function dnetBlocks(it, B, dis, mv) {
   if (D && D.big) B.push({ p: 'Its picture pages are larger than this device\'s graphics take: drawn as discs.', c: 'amber' });
   if (st && st.why) B.push({ p: `Some picture pages were not read (${st.failed} of ${st.pages}): ${st.why}`, c: 'amber' });
   if (net && net.over().length) B.push({ p: 'Past what may be drawn: ' + net.over().join(', ') + '.', c: 'amber' });
+  const mbs = dnPagesMB();
+  if (mbs > DN_PAGES_MB) B.push({ p: `The scene's data networks hold about ${Math.round(mbs)} MB of picture pages on the graphics chip (each network its own, two of one pack twice): past about ${DN_PAGES_MB} MB a headset may run short. Fewer networks with pictures, or discs.`, c: 'amber' });
   if (P && P.head.warn && P.head.warn.length) B.push({ p: 'From its tables: ' + P.head.warn.slice(0, 3).join('; ') + '.', c: 'faint' });
   if (D && D.desc) B.push({ p: D.desc, c: 'muted' });
   const W = P ? wrOf(it) : null;
@@ -616,12 +680,21 @@ function dnetBlocks(it, B, dis, mv) {
     { label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }] },
     { label: 'Selection for', row: [{ id: 'dn:sync:all', label: 'Everyone here', act: 'i:dnSync', v: 'all', on: !dnOwn(it), dis }, { id: 'dn:sync:own', label: 'Each person', act: 'i:dnSync', v: 'own', on: dnOwn(it), dis }] });
 }
+// the picture pages every data network of the scene holds on the chip, in MB (each its own NETD: two of one pack twice), as
+// a Quest holds them: 4 bits a texel (ETC2), a third more for the mipmaps; past DN_PAGES_MB the pane warns (a figure not
+// measured on a Quest: the bench's budget step reads the uploads)
+const DN_PAGES_MB = 200;
+function dnPagesMB() {
+  let b = 0;
+  for (const it of DN.list) { const D = it.dn, pics = D && D.P && D.P.head.pics, st = D && D.net ? D.net.stats() : null; if (pics && st && st.mode === 'pictures') b += st.loaded * pics.w * pics.h / 2 * 4 / 3; }
+  return b / 1048576;
+}
 // what the panes' signature needs of the selected network (its loading, its pages, its selection change no record)
 function dnPaneSig() {
   const it = STU.items.get(STU.sel);
   if (!it || it.kind !== 'w') return DN.folders ? DN.folders.length : '';
   const D = it.dn, st = D && D.net ? D.net.stats() : null, W = wrOf(it);
-  return [D ? D.state : '', D ? D.why : '', D ? !!D.desc : '', st ? st.loaded + '/' + st.failed : '', W ? W.fp + W.n.join(',') : '', dnFolders().length].join();
+  return [D ? D.state : '', D ? D.why : '', D ? !!D.desc : '', st ? st.loaded + '/' + st.failed : '', W ? W.fp + W.n.join(',') : '', dnFolders().length, Math.round(dnPagesMB())].join();
 }
 function dnetsDispose() {
   for (const it of DN.list) dnetDrop(it);
@@ -635,7 +708,7 @@ function dnetState(id) {
   return { rec: it.rec, state: D.state || '', why: D.why || '', fp: D.P ? D.P.fp : '', n: D.P ? D.P.n : 0, m: D.P ? D.P.m : 0, layouts: D.P ? D.P.layouts : [], layout: net ? net.layoutNow() : -1,
     stats: net ? net.stats() : null, over: net ? net.over() : [], sel: W ? { fp: W.fp, n: W.n.slice(), at: W.at } : null, room: STU.wr.has(id), own: DN.own.has(id), hov: D.hov === undefined ? -1 : D.hov,
     card: L.card.visible, cardDraws: D.draws || 0, picture: it.dnPic ? it.dnPic.state : '', tip: L.tip.visible ? L.tip.userData.text : '', box: L.box.slice(), visible: it.holder.visible, usable: dnUsable(it),
-    desc: D.desc || '', log: DN.log.slice(), armed: (DN.armed.get(id) || 0) > performance.now() };
+    desc: D.desc || '', log: DN.log.slice(), armed: (DN.armed.get(id) || 0) > performance.now(), stages: Object.assign({}, D.ms || {}), pagesMB: Math.round(dnPagesMB() * 10) / 10, page: DN.page && DN.page.id === id ? DN.page.i : -1 };
 }
 // (for tests) where a node is drawn now, in the page's pixels (x, y) and the world: a test points there
 function dnetNodeOnPage(id, i) {

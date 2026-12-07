@@ -398,7 +398,7 @@ function applyRec(it, was, glide) {
   else if (it.kind === 'p') it.look.set(r);   // (its tag, with its triangles: shapeStep)
   else if (it.kind === 'v') screenRec(it, was);   // (its playlist, look and width: e6q_screens.js)
   else if (it.kind === 'k') linkRec(it, was);   // (its words, address, picture and colour: e6zp_link.js)
-  else if (it.kind === 'w') dnetRec(it, was);   // (its tag; its data and look in its step: e6zp_dnet.js)
+  else if (it.kind === 'w') dnetRec(it, was, glide);   // (its tag; its data and look in its step; glide: from the room, its selection with it: e6zp_dnet.js)
   else if (it.kind === 'd') paintRec(it, was);   // (its strokes and words: e6r_paint.js)
   else if (it.kind === 'e') it.look.name.userData.set(tagName(r), it.look.col, 0.07);
   else {
@@ -2279,14 +2279,17 @@ function collabApply(v) {
     if (val && netRec(m[1])) { const o = STU.nr.get(m[1]); if (!o || JSON.stringify(o) !== JSON.stringify(val)) STU.nr.set(m[1], val); }
   }
   for (const id of [...STU.nr.keys()]) if (!nk.has(id)) STU.nr.delete(id);
-  // (the data networks' selections: as the room has them; one it has not is gone here; a bad one ignored: e6zp_dnet.js)
+  // (the data networks' selections: as the room has them; one it has not is gone here; a bad one ignored, as is one for a
+  // network whose selection is each person's own (a late echo: never the room's, roomState never sends it): e6zp_dnet.js.
+  // As with the networks' outcomes above, an apply that comes between a press here and its publishing may take that
+  // selection back: it is pressed again)
   const wk = new Set();
   for (const k of Object.keys(v)) {
     const m = /^wr\.([a-z0-9]{6})$/.exec(k);
     if (!m) continue;
     wk.add(m[1]);
-    const val = normWr(v[k]);
-    if (val && dnRec(m[1])) { const o = STU.wr.get(m[1]); if (!o || JSON.stringify(o) !== JSON.stringify(val)) STU.wr.set(m[1], val); }
+    const val = normWr(v[k]), w = dnRec(m[1]);
+    if (val && w && !dnOwn(w)) { const o = STU.wr.get(m[1]); if (!o || JSON.stringify(o) !== JSON.stringify(val)) STU.wr.set(m[1], val); }
   }
   for (const id of [...STU.wr.keys()]) if (!wk.has(id)) STU.wr.delete(id);
   // (the outside switches and the beat, v157: as the room has them; an id not in the scene, or a bad one, ignored: e6u_send.js)

@@ -201,6 +201,14 @@ let big = null;
   const D0 = 20 + new DataView(b1.buffer, b1.byteOffset).getUint32(16, true);
   const flips = [16, 20, 30, D0 - 1, D0, D0 + 1, b1.length - 5, b1.length - 4, b1.length - 1].map(at => { const x = b1.slice(); x[at] ^= 1; return refused(x, /fingerprint/, { verify: true }); });
   ok(flips.every(f => f === 'ok'), 'a bit changed anywhere from the header\'s length to the last byte: refused by the fingerprint', JSON.stringify(flips));
+  // the fingerprint checked a part at a time (verifier: the studio's load, a share a frame): the same verdicts as at once
+  const inParts = (b, most) => { const v = NETK.verifier(b); let r, k = 0; while ((r = v.step(most)) === undefined) k++; return [r, k]; };
+  const flipped = b1.slice(); flipped[D0 + 3] ^= 1;
+  const vOk = inParts(b1, 1000), vBad = inParts(flipped, 1000), oddB = b1.subarray(16, b1.length - 3), hp = NETK.hashing(oddB);
+  let hk = '';
+  while (!(hk = hp.step(777)));
+  ok(vOk[0] === true && vOk[1] > 10 && vBad[0] === false && hk === NETK.hash(oddB) && NETK.verifier(new Uint8Array(8)).step(1) === true,
+    'its fingerprint checked a part at a time (verifier, hashing): the same verdict as at once, a bit changed refused, an odd length the same hash; no pack at all left to load', JSON.stringify({ vOk, vBad, hk, tail: oddB.length & 3 }));
   // cut short inside the arrays (the header whole): refused, however much is lost
   const end = Math.max(...Object.values(P.head.a).map(([off, len, t]) => D0 + off + len * (t === 'u8' ? 1 : 4)));
   const cuts = [D0, D0 + 8, (D0 + end) >> 1, end - 8, end - 1].map(len => refused(b1.slice(0, len), /cut short/));
@@ -223,7 +231,7 @@ let big = null;
   const H = /damaged header/, W = /damaged arrays/, cases = [
     ['n far past its arrays', repack(h => { h.n *= 1000; }), H], ['n not a whole number', repack(h => { h.n = 1.5; }), H], ['m below zero', repack(h => { h.m = -1; }), H],
     ['no JSON', repack(() => '{"v":1,"n":'), H], ['a layout box not finite', repack(h => { h.layouts[0].lo[0] = null; }), H], ['no layout', repack(h => { h.layouts = []; }), H],
-    ['too few fields', repack(h => { h.fields = ['id']; }), H], ['pictures gone, slots kept', repack(h => { h.pics = null; }), H], ['pictures of the wrong count', repack(h => { h.pics.per = 7; }), H],
+    ['too few fields', repack(h => { h.fields = ['id']; }), H], ['pictures gone, slots kept', repack(h => { h.pics = null; }), H], ['pictures of the wrong count', repack(h => { h.pics.per = 7; }), H], ['picture pages far past its nodes (1,000,000,000)', repack(h => { h.pics.pages = 1e9; }), H],
     ['an array named like a member (str)', repack(h => { h.a.str = h.a.txt; }), H], ['an array named __proto__', repack(h => JSON.stringify(h).replace('"txt":', '"__proto__":[0,1,"u8"],"txt":')), H],
     ['an array of a length below zero', repack(h => { h.a.w[1] = -1; }), H], ['an array of no length', repack(h => { h.a.w[1] = null; }), H], ['an array not on its type\'s bytes', repack(h => { h.a.w[0] += 2; }), H],
     ['an array of the wrong type', repack(h => { h.a.e[2] = 'f32'; }), H], ['an array of no type', repack(h => { h.a.e[2] = 'constructor'; }), H], ['an array missing', repack(h => { delete h.a.ro; }), H],
