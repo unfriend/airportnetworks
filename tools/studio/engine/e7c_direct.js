@@ -41,19 +41,21 @@ async function linksAgain(url) {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && linksOld()) linksFresh(); });
 
 // one upload straight into the bucket: url is the .../file address upSend was given (its scene, path and replace=1)
-async function upDirect(url, body, onP) {
-  if (!SRC.direct || directOff) return upVia(url, body, onP);
+async function upDirect(url, body, onP, sig) {
+  if (!SRC.direct || directOff) return upVia(url, body, onP, sig);
   const u = new URL(url, location.href), m = /\/api\/scenes\/([^/]+)\/file$/.exec(u.pathname);
   if (!m || SRC.held) throw SRC.held ? AUTH_ERR() : new Error('not an upload');
   const q = new URLSearchParams(u.search), size = body ? (body.size !== undefined ? body.size : body.byteLength || 0) : 0;
   const api = what => `${SRC.base}/api/scenes/${m[1]}/${what}?path=${encodeURIComponent(q.get('path') || '')}${q.get('replace') === '1' ? '&replace=1' : ''}&size=${size}`;
   let link;
-  try { link = await getJSON(api('put'), { method: 'POST' }); } catch (e) {
+  try { link = await getJSON(api('put'), { method: 'POST', signal: sig }); } catch (e) {
     if (e.status !== 501) throw e;
-    return through(url, body, onP, 'the relay gives no upload links now');
+    return through(url, body, onP, 'the relay gives no upload links now', sig);
   }
+  if (sig && sig.aborted) throw UP_ABORT();
   const st = await new Promise(res => {
-    const x = new XMLHttpRequest();
+    const x = new XMLHttpRequest(), off = upAbortOn(x, sig, () => res(-1));
+    x.onloadend = off;
     x.open('PUT', link.url);
     for (const [k, v] of Object.entries((link && link.headers) || {})) x.setRequestHeader(k, v);
     if (onP) x.upload.onprogress = e => { if (e.lengthComputable) onP(e.loaded / Math.max(1, e.total)); };
@@ -61,27 +63,28 @@ async function upDirect(url, body, onP) {
     x.onerror = () => res(0);
     x.send(body || null);
   });
+  if (st === -1) throw UP_ABORT();
   // (412, or 409 as R2 may say: a file of that name came meanwhile, as the relay's 409)
   if (st === 412 || st === 409) throw Object.assign(new Error('there is a file by that name'), { status: 409 });
   if (st < 200 || st >= 300) {
     // (not reached (0: the bucket's CORS rule is the likely cause), or refused (400, 403, 501): through the relay)
-    if (st === 0 || st === 400 || st === 403 || st === 501) return through(url, body, onP, st ? `the bucket refused it (HTTP ${st})` : 'the bucket could not be reached (is its CORS rule in place? the relay\'s start log says)');
+    if (st === 0 || st === 400 || st === 403 || st === 501) return through(url, body, onP, st ? `the bucket refused it (HTTP ${st})` : 'the bucket could not be reached (is its CORS rule in place? the relay\'s start log says)', sig);
     throw Object.assign(new Error('the scenes\' storage refused it (HTTP ' + st + ')'), { status: st });
   }
   return getJSON(api('done'), { method: 'POST' });
 }
 // the upload sent through the relay after the bucket refused it, and every one after it on this page
-function through(url, body, onP, why) {
+function through(url, body, onP, why, sig) {
   directOff = true;
   console.warn(`The studio sends its uploads through the relay from now on: ${why}.`);
-  return upVia(url, body, onP);
+  return upVia(url, body, onP, sig);
 }
 // through the relay, waiting while it has as many uploads on their way as it takes at once (429)
-async function upVia(url, body, onP) {
+async function upVia(url, body, onP, sig) {
   for (let k = 0; ; k++) {
-    try { return await upPost(url, body, onP); } catch (e) {
+    try { return await upPost(url, body, onP, sig); } catch (e) {
       if (e.status !== 429 || k > 8) throw e;
-      await new Promise(res => later(res, 1000 * Math.max(2, e.retry || 3)));
+      await upWait(1000 * Math.max(2, e.retry || 3), sig);
     }
   }
 }

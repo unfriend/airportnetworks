@@ -1,16 +1,19 @@
 {
-  "version": "networks-v305",
+  "version": "networks-v306",
   "date": "2026-12-07",
   "new": [
-    "The headset bench hides the Quest's ghost hands while a job runs: a headset lying on a table reported two hands that were not there, and the stories drew the ray of one 5 cm in front of the eyes (the pale blue disc in every bench picture), while the other's ray hovered what it pointed at.",
-    "A bench job's report names the inputs the headset reports (for example 2 hands, estimated) and counts any real press during the job.",
-    "A new bench probe, inputs, names every input source and what is drawn in the middle of the eye."
+    "The studio's Upload pane takes a dataset: drop a wwiznet folder or a ZIP of one, with its pictures, on a laptop, and it becomes one row saying how many nodes, links and pictures it holds and what it will make.",
+    "Convert turns it into what a headset loads fast: one data file, the thumbnails on a few compressed picture pages, the larger pictures in bundles, and a layout for up to 50,000 nodes when the set has none; then Place it puts the network in the scene.",
+    "Your original pictures stay on the laptop; converting the same name again replaces the set, and Cancel stops it at any time.",
+    "Without a relay that takes uploads, the same files come as one ZIP to download; node tools/nets/convert.mjs does the same on a laptop with Node."
   ],
   "test": [
-    "On a pretend headset, a job hides both rays and their hover, shows a pretend pointing hand as before, counts presses and names the inputs; nothing changes outside a job."
+    "A generated 300-node dataset with missing pictures and bad links is converted and uploaded to a test relay, placed, and a node picked; a dropped upload is sent again and Cancel ends a stuck one.",
+    "The page and Node make the same files byte for byte from a folder and from a ZIP."
   ],
   "untested": [
-    "On the Quest: that the disc is gone from the bench's pictures.",
-    "Nothing changes for a worn headset outside bench mode; no sounds changed."
+    "A real folder of 25,000 pictures on a laptop, and the meme set in a headset.",
+    "Safari and Firefox (it says it runs in Chrome or Edge on a laptop).",
+    "No sounds changed."
   ]
 }

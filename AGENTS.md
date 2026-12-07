@@ -143,7 +143,9 @@ file gets at most a line per feature, and only when an agent needs it before it 
 - Links out of the app (v297): only `HOST.link(address)`, never `window.open` (`shell.md`, "Links out of the app").
 - Networks of up to 100,000 nodes (v300 to v302): the shared parts `NETK` and `NETD` and the `DRAW` budget (`tools/engine/e1_head.js`,
   `e2_scene.js`; `tools/nets/` makes packs and picture pages, `tools/nets/SPEC.md`), first used by the studio's Data network
-  (kind `w`, `tools/studio/engine/e6zp_dnet.js`; `studio.md`; its test scene `datanet`, its bench plan `datanet`).
+  (kind `w`, `tools/studio/engine/e6zp_dnet.js`; `studio.md`; its test scene `datanet`, its bench plan `datanet`). A dataset (a
+  wwiznet folder or ZIP with its pictures) gets in through the studio's Upload pane on a laptop or `node tools/nets/convert.mjs`
+  (v306, `tools/studio/engine/netconv.js`, one conversion in both; `tools/nets/SPEC.md`, "The conversion (slice N3)").
 - Takes (`takes.js`, `HOST.takes`, v304): developer mode records your head, hands and voice in a headset into a story's copy on
   the relay, with a live mirror while recording; every device playing the copy plays them as the room's mannequin
   (`shell.md`, "Takes: record and play"; smoke block `takes`, which needs ffmpeg and ffprobe).

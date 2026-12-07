@@ -1,0 +1,19 @@
+{
+  "version": "networks-v306",
+  "date": "2026-12-07",
+  "new": [
+    "The studio's Upload pane takes a dataset: drop a wwiznet folder or a ZIP of one, with its pictures, on a laptop, and it becomes one row saying how many nodes, links and pictures it holds and what it will make.",
+    "Convert turns it into what a headset loads fast: one data file, the thumbnails on a few compressed picture pages, the larger pictures in bundles, and a layout for up to 50,000 nodes when the set has none; then Place it puts the network in the scene.",
+    "Your original pictures stay on the laptop; converting the same name again replaces the set, and Cancel stops it at any time.",
+    "Without a relay that takes uploads, the same files come as one ZIP to download; node tools/nets/convert.mjs does the same on a laptop with Node."
+  ],
+  "test": [
+    "A generated 300-node dataset with missing pictures and bad links is converted and uploaded to a test relay, placed, and a node picked; a dropped upload is sent again and Cancel ends a stuck one.",
+    "The page and Node make the same files byte for byte from a folder and from a ZIP."
+  ],
+  "untested": [
+    "A real folder of 25,000 pictures on a laptop, and the meme set in a headset.",
+    "Safari and Firefox (it says it runs in Chrome or Edge on a laptop).",
+    "No sounds changed."
+  ]
+}

@@ -10,18 +10,20 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { NETC } from './netc.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), BASIS = path.join(HERE, '..', '..', 'basis');
 const require = createRequire(import.meta.url);
 // the transcoder's target formats (Basis Universal's transcoder_texture_format, as three.js's KTX2Loader numbers them)
 export const FORMAT = { ETC1: 0, BC1: 2, ASTC: 10, RGBA: 13 };
 // the encoder's settings for a page: ETC1S, quality 128 of 255, effort 1 of 6 (tools/nets/SPEC.md has the measured
-// sizes and times), sRGB, mips by a box filter, clamped at the page's edges, no alpha
-export const ENC = { quality: 128, effort: 1, filter: 0 };
+// sizes and times), sRGB, mips by a box filter, clamped at the page's edges, no alpha. They and the encoder's call itself
+// (NETC.etc1s) are the conversion module's (tools/studio/engine/netconv.js), so the laptop's page encodes alike
+export const ENC = NETC.ENC;
 // the most texels the shipped encoder takes in one page (4,096 x 3,072): its WebAssembly wrapper refuses more source texels
 // in one encode (BASISU_ENCODER_MAX_SOURCE_IMAGE_PIXELS in basis_wrappers.cpp, a number built into basis_encoder.wasm, no
 // setting; the mips it makes itself are not counted, mips handed to it would be), at once and without a word. So no
 // 4,096 x 4,096 page (16,777,216 texels): NETK.pageFor keeps every page 4,096 x 2,048 (tools/nets/SPEC.md, "Picture pages")
-export const ENC_MAX = 12582912;
+export const ENC_MAX = NETC.ENC_MAX;
 let E = null, D = null;
 export async function encoder() {
   if (!E) { E = await require(path.join(BASIS, 'basis_encoder.js'))({ wasmBinary: fs.readFileSync(path.join(BASIS, 'basis_encoder.wasm')) }); E.initializeBasis(); }
@@ -40,19 +42,9 @@ export async function transcoder() {
 const big = (w, h) => `${w.toLocaleString('en-GB')} x ${h.toLocaleString('en-GB')}`;
 export async function encode(rgba, w, h, o = {}) {
   if (w * h > ENC_MAX && !o.raw) throw new Error(`the encoder refused the page: ${big(w, h)} is ${(w * h).toLocaleString('en-GB')} texels, more than the ${ENC_MAX.toLocaleString('en-GB')} (4,096 x 3,072) it takes in one encode`);
-  const M = await encoder(), q = Object.assign({}, ENC, o), enc = new M.BasisEncoder(), t0 = performance.now();
-  try {
-    if (enc.setStatusOutput) enc.setStatusOutput(false);
-    enc.setCreateKTX2File(true);
-    enc.setFormatModeAndQualityEffort(M.basis_tex_format.cETC1S.value, q.quality, q.effort, true);
-    enc.setPerceptual(true); enc.setMipSRGB(true); enc.setKTX2AndBasisSRGBTransferFunc(true);
-    enc.setMipGen(q.mips !== false); enc.setMipFilter(q.filter); enc.setMipWrapping(false);
-    enc.setCheckForAlpha(false); enc.setForceAlpha(false);
-    enc.setSliceSourceImage(0, rgba, w, h, M.ldr_image_type.cRGBA32.value);
-    const out = new Uint8Array(w * h + 1048576), n = enc.encode(out);
-    if (!n) throw new Error(`the encoder refused the page (${big(w, h)}, quality ${q.quality}, effort ${q.effort})`);
-    return { bytes: out.slice(0, n), ms: performance.now() - t0 };
-  } finally { enc.delete(); }
+  const M = await encoder(), q = Object.assign({}, ENC, o), t0 = performance.now(), bytes = NETC.etc1s(M, rgba, w, h, q);
+  if (!bytes) throw new Error(`the encoder refused the page (${big(w, h)}, quality ${q.quality}, effort ${q.effort})`);
+  return { bytes, ms: performance.now() - t0 };
 }
 // a KTX2 -> every level in the format asked: { w, h, levels: [{ w, h, data }], ms }
 export async function transcode(bytes, fmt = FORMAT.ETC1, upto = 99) {
@@ -125,8 +117,7 @@ export function bigPicture(rgb, num, px = 512) {
 }
 // one page drawn: the cells (index in the page) of the nodes on it, each node's colour and number; empty cells dark grey
 export function drawPage(w, h, px, cells, rgbOf, numOf, busy) {
-  const page = new Uint8Array(w * h * 4), cols = w / px;
-  for (let i = 0; i < page.length; i += 4) { page[i] = page[i + 1] = page[i + 2] = 24; page[i + 3] = 255; }
+  const page = NETC.blank(w, h), cols = w / px;
   cells.forEach((c, k) => tile(page, w, (c % cols) * px, Math.floor(c / cols) * px, px, rgbOf(k), numOf(k), busy));
   return page;
 }
