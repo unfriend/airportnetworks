@@ -381,23 +381,11 @@ const NETK = (() => {
     return { of, sizes, count: sizes.length };
   }
   function joined(G, skip) {
-    const n = G.n, up = new Int32Array(n), size = new Int32Array(n).fill(1);
-    for (let i = 0; i < n; i++) up[i] = i;
-    let lost = 0;
-    for (let u = 0; u < n; u++) for (let k = G.ro[u], e = G.ro[u + 1]; k < e; k++) {
-      const v = G.rn[k];
-      if (v < u) continue;
-      if (skip && (skip[u] || skip[v])) { lost++; continue; }
-      let a = u, b = v;
-      while (up[a] !== a) { up[a] = up[up[a]]; a = up[a]; }
-      while (up[b] !== b) { up[b] = up[up[b]]; b = up[b]; }
-      if (a === b) continue;
-      if (size[a] < size[b]) { const t = a; a = b; b = t; }
-      up[b] = a; size[a] += size[b];
-    }
-    let pairs = 0, big = 0, parts = 0;
-    for (let i = 0; i < n; i++) if (up[i] === i && !(skip && skip[i])) { parts++; pairs += size[i] * (size[i] - 1); if (size[i] > big) big = size[i]; }
-    return { pairs: pairs / (n * (n - 1)), lcc: big / n, lost, parts };
+    const n = G.n, c = components(G, { skip });
+    let pairs = 0, big = 0, lost = 0;
+    for (const s of c.sizes) { pairs += s * (s - 1); if (s > big) big = s; }
+    if (skip) for (let u = 0; u < n; u++) if (skip[u]) for (let k = G.ro[u], e = G.ro[u + 1]; k < e; k++) { const v = G.rn[k]; if (!skip[v] || v >= u) lost++; }
+    return { pairs: pairs / (n * (n - 1)), lcc: big / n, lost, parts: c.count };
   }
   function order(w, m) {
     const key = i => (w[i] === w[i] ? w[i] : -Infinity);
@@ -29491,7 +29479,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'd052e39d2d1ccebd';
+const STUDIO_BUILD = '76a6af50b804b7e0';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
