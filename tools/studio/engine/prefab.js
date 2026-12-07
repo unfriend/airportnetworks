@@ -20,7 +20,9 @@
 //                              to the copy of its key or to the original)
 //   refsOut(records, ids, opts) the references from the records whose ids are in ids to items outside them, each once:
 //                              [{ id, kind, name, field, to, toName, left, drop, say }] (OUT's rule and its words; names
-//                              from opts.names, a Map, an object or a function, else the records'; opts.where: 'the group')
+//                              from opts.names, a Map, an object or a function, else the records'; opts.where: 'the group').
+//                              For the words only: a record naming one outside item twice in one list (two press.do[]
+//                              entries) gives one line, so what to leave out is found from REFS and OUT, not from this list
 //   files(records)             the files and folders the records name, each once, sorted: [{ path, folder }] ('@live',
 //                              the room's live sound, and '', a sequence's own picture back, are none)
 //   refile(records, map)       the records with every file and folder path taken through map (as remap's map)
@@ -177,7 +179,9 @@ function makePREF() {
     if (!quarter(k) || !AXES[m.axis]) return r;
     const v = turnP(AXES[m.axis], k), i = v.findIndex(c => c !== 0);
     r.axis = 'xyz'[i];
-    if (v[i] < 0 && m.kind !== 'pulse') r.speed = -m.speed;   // (a pulse has no way round: its axis is not used)
+    // (a pulse has no way round, so its speed is left; its axis, unused while it pulses, turns with the rest, since the
+    // motion card keeps the axis when the kind changes: a copy made a spin later spins as the original would, turned)
+    if (v[i] < 0 && m.kind !== 'pulse') r.speed = -m.speed;
     return r;
   }
   const moved = (p, d) => p.map((v, i) => nz(r3(v + d[i])));

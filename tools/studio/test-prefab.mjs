@@ -10,11 +10,13 @@
 //    FOLDERS (a file) or NOT_IDS below (words, or another kind of id: a tracker's, a person's), so a field added later
 //    cannot slip past; every entry of the tables is one norm reads and keeps; the kinds are layout.json's (LAYOUT_LISTS),
 //    and PLACED and TURNED are those norm gives a place and a turn;
-// 3. refsOut: references out of a set and only those, each once, with OUT's rule and its words, names given or the records';
+// 3. refsOut: references out of a set and only those, each once (an item named twice in one list is one line), with OUT's
+//    rule and its words, names given or the records';
 // 4. the frame: to the frame and back at the same place unchanged; each quarter turn against three.js (places, turns, a
 //    cube's yaw), a sound's own recorded path against the studio's pathTurned, a motion against the studio's motionDelta
-//    (spin, sway, bob, pulse the same motion turned; wobble and orbit their axis), cut-outs, offsets and other items' paths
-//    left alone, k then 4 - k back where it was, every result kept by norm as it is; quarterOf, turnFor, pivotOf;
+//    (spin, sway, bob, pulse the same motion turned, a pulse's unused axis too; wobble and orbit their axis), cut-outs,
+//    offsets and other items' paths left alone, k then 4 - k back where it was, every result kept by norm as it is;
+//    quarterOf, turnFor, pivotOf;
 // 5. files: every file and folder once ('@live' and '' none), refile reaching every one.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -315,6 +317,10 @@ const put = (o, at, v) => { let c = o; for (const k of at.slice(0, -1)) { if (!c
   const net = PREF.refsOut(SCENE, ['neta01']);
   ok(net.length === 9 && net.every(e => e.left === 'record' && e.say.startsWith('the network Small World, which also names ')), 'a network naming items outside: left out, each named', J(net.map(e => e.field + ' ' + e.to)));
   ok(!PREF.refsOut(SCENE, ids).length, 'the whole scene refers to nothing outside it');
+  // (one line for an outside item named twice in one list: the list is for the words, not for what P1 leaves out)
+  const twice = SCENE.find(x => x.id === 'shpa01').rec.press.do.filter(e => e.on === 'obja01').length;
+  const shp = PREF.refsOut(SCENE, ['shpa01']).filter(e => e.field === 'press.do[].on' && e.to === 'obja01');
+  ok(twice === 2 && shp.length === 1, 'refsOut: an outside item two press entries name is one line', `${twice} entries, ${shp.length} lines`);
   console.log(`refsOut: ${out.length} references out of a set of ${set.length}, a sound's two, a network's nine`);
 }
 
@@ -352,6 +358,8 @@ const put = (o, at, v) => { let c = o; for (const k of at.slice(0, -1)) { if (!c
           const R = new THREE.Matrix4().makeRotationY(th), Ri = R.clone().invert();
           const bad = [0.3, 1.7, 4.1, 9.5].filter(t => !near(new THREE.Matrix4().fromArray(R.elements).multiply(new THREE.Matrix4().fromArray(D(m, t))).multiply(Ri).elements, D(n, t), 1e-9));
           ok(!bad.length, `${what}: its ${m.kind} (axis ${m.axis}) turned is its new ${n.kind} (axis ${n.axis}, speed ${n.speed}) as the studio's motionDelta draws it`, J(bad));
+          // (a pulse's axis is unused while it pulses but kept when the motion card changes its kind: turned with the rest)
+          if (m.kind === 'pulse') { const a = PREF.turnP(AX[m.axis], k), b = AX[n.axis]; ok((near(a, b, 0) || near(a, b.map(c => -c), 0)) && n.speed === m.speed, `${what}: its pulse's speed kept, its axis turned with it`, J(n)); }
         } else {
           const a = PREF.turnP(AX[m.axis], k), b = AX[n.axis];
           ok((near(a, b, 0) || near(a, b.map(c => -c), 0)) && Math.abs(n.speed) === Math.abs(m.speed) && n.amount === m.amount, `${what}: its ${m.kind}'s axis turned with it`, J(n));
