@@ -647,11 +647,6 @@ if (!A.includes('--no-browser')) {
         net.filter({});
         out.back = [net.stats().hidden, net.links(400), sum(drawnK())];
         net.select([]);
-        // (the names: some frames with the eye inside the network)
-        await new Promise(r => setTimeout(r, 1500));
-        const st = net.stats();
-        out.names = [st.names.on, st.names.named, st.labels && st.labels.draws, st.labels && st.labels.painted];
-        net.names(false); out.namesOff = net.stats().names.named;
         // (a caller's labels on layout 1 only: shown there once it stands, none on layout 0)
         out.ax = [net.axes([{ pic: '2010', l: 1, p: [0, 0, 0] }, { pic: ['Lane', 'one', 'tip'], l: 1, p: null }, { pic: 'any', l: -1, p: [1, 1, 1] }])];
         await new Promise(r => setTimeout(r, 300));
@@ -669,26 +664,41 @@ if (!A.includes('--no-browser')) {
       ok(kr.hid[1] === kr.hid[3] && kr.hid[2] === Math.ceil(kindPack.P.n / 3) && kr.hid[4] && !kr.hid[5] && kr.pickHid[0] > kindPack.P.n / 2 && !kr.pickHid[1], 'every third node hidden: none of their links drawn, none of them picked', JSON.stringify([kr.hid, kr.pickHid]));
       ok(kr.sel[0] === kr.sel[1] && kr.sel[2] && kr.sel[3] === kr.sel[0] && kr.sel[4] >= 1 && kr.selK[0] === kr.selK[1] && kr.selK[2] === kr.selK[0] && kr.selK[0] < kr.sel[0], 'a selection\'s ribbons: one instanced draw, its links to shown nodes, only the kinds its own switches keep', JSON.stringify([kr.sel, kr.selK]));
       ok(kr.back[0] === 0 && kr.back[2] === 400, 'every filter taken off: nothing hidden, the links shared among all again', JSON.stringify(kr.back));
-      ok(kr.names[0] && kr.names[1] > 0 && kr.names[1] <= 24 && kr.names[2] >= 1 && kr.namesOff === 0, 'the names near the eye: a LABELD batch, at most DRAW.names, gone when switched off', JSON.stringify([kr.names, kr.namesOff]));
       ok(JSON.stringify(kr.ax) === '[3,1,3,0]' && !kr.over.length, 'a caller\'s labels: on their own layout once it stands (one that takes any layout everywhere), none when switched off', JSON.stringify([kr.ax, kr.over]));
       if (process.env.NETS_PICS) await Kd.page.screenshot({ path: path.join(process.env.NETS_PICS, 'view-kinds.png') });
       await Kd.page.close();
-      // the sharp pictures near the eye: a NETD of the test pack with sharp.get (a picture drawn in the page), the eye close;
-      // asked, cut, sent one a frame, shown; never more than n on the chip; gone when switched off
-      const Sh = await open('&cam=0,0.02,0.15');
+      // the sharp pictures and the names near the eye: a NETD of the test pack (2,000 nodes) with sharp.get (a picture drawn
+      // in the page) and names, the eye at the network's edge looking at its middle (both go only to nodes within the cone
+      // the eye looks along: from inside a small network few big ones lie there); the sharp ones asked, cut, sent one a
+      // frame, shown, never more than n on the chip, gone when switched off; the names a LABELD batch
+      const Sh = await open('&cam=0,0.02,0.4');
       const sr = await Sh.page.evaluate(async () => {
         const V = window.__view, P = V.P, asked = [];
         const get = i => { asked.push(i); const c = new OffscreenCanvas(96, 64), g = c.getContext('2d'); g.fillStyle = '#' + (i * 2654435761 >>> 8).toString(16).padStart(6, '0').slice(0, 6); g.fillRect(0, 0, 96, 64); g.fillStyle = '#fff'; g.fillText(String(i), 40, 36); return c.convertToBlob({ type: 'image/png' }); };
-        const net = V.NETD.make(P, { renderer: V.renderer, pages: i => '/set/pages/page-' + String(i).padStart(2, '0') + '.bin', basis: '../../basis/', look: 'pictures', sharp: { get, n: 8, px: 64, min: 6 } });
+        const net = V.NETD.make(P, { renderer: V.renderer, pages: i => '/set/pages/page-' + String(i).padStart(2, '0') + '.bin', basis: '../../basis/', look: 'pictures', sharp: { get, n: 8, px: 64, min: 6 }, names: i => 'node ' + i });
         V.net.dispose(); V.net = net; V.scene.add(net.group);
         await net.ready;
         const t0 = performance.now();
         while (performance.now() - t0 < 15000 && net.stats().sharp.shown < 8) await new Promise(r => setTimeout(r, 100));
+        while (performance.now() - t0 < 15000 && !(net.stats().names.named > 0 && net.stats().names.drawn === net.stats().names.named)) await new Promise(r => setTimeout(r, 100));
         const a = net.stats();
         net.sharp(false); const b = net.stats();
-        return { a: a.sharp, near: a.near, draws: [a.draws, b.draws], offShown: b.sharp.on, asked: asked.length, over: net.over() };
+        const names = [a.names.on, a.names.named, a.names.drawn, a.labels && a.labels.draws];
+        net.names(false); const namesOff = net.stats().names.named;
+        // (the caller's labels wanted before any name, as the studio does (its map's labels a frame after the make): each
+        // keeps the label LABELD gave it, so both are drawn, none taking the other's place)
+        const n2 = V.NETD.make(P, { renderer: V.renderer, look: 'discs', names: i => 'node ' + i });
+        V.scene.add(n2.group); n2.group.position.copy(net.group.position); n2.group.quaternion.copy(net.group.quaternion); n2.group.scale.copy(net.group.scale);
+        n2.axes([{ pic: 'one', l: -1, p: [0, 0, 0] }, { pic: 'two', l: -1, p: [0.1, 0, 0] }, { pic: 'three', l: -1, p: null }]);
+        const t1 = performance.now();
+        while (performance.now() - t1 < 6000) { n2.update(performance.now() / 1000, V.camera); const z = n2.stats(); if (z.axes.drawn === 3 && z.names.named > 0 && z.names.drawn === z.names.named) break; await new Promise(r => setTimeout(r, 50)); }
+        const z2 = n2.stats(), order = [z2.axes.shown, z2.axes.drawn, z2.names.named, z2.names.drawn, z2.labels.shown];
+        V.scene.remove(n2.group); n2.dispose();
+        return { a: a.sharp, near: a.near, draws: [a.draws, b.draws], offShown: b.sharp.on, asked: asked.length, over: net.over(), names, namesOff, order };
       });
       ok(!Sh.errs.length && sr.a.shown === 8 && sr.a.resident <= 8 && sr.a.uploads >= 8 && sr.a.atlas > 0 && !sr.a.failed && sr.draws[0] === sr.draws[1] + 1 && !sr.offShown, 'sharp pictures near the eye: asked, cut to their middle square, sent one a frame, shown in one draw, at most n on the chip, gone when switched off', JSON.stringify([Sh.errs.slice(0, 2), sr]));
+      ok(sr.names[0] && sr.names[1] > 0 && sr.names[1] <= 24 && sr.names[2] === sr.names[1] && sr.names[3] >= 1 && sr.namesOff === 0, 'the names near the eye: a LABELD batch, at most DRAW.names, gone when switched off', JSON.stringify([sr.names, sr.namesOff]));
+      ok(sr.order[0] === 3 && sr.order[1] === 3 && sr.order[2] > 0 && sr.order[3] === sr.order[2] && sr.order[4] === 3 + sr.order[2], 'a caller\'s labels wanted before the names: both drawn, each in its own label', JSON.stringify(sr.order));
       if (process.env.NETS_PICS) await Sh.page.screenshot({ path: path.join(process.env.NETS_PICS, 'view-sharp.png') });
       await Sh.page.close();
       const Gw = await open('&look=glow');

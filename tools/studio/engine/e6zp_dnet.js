@@ -278,8 +278,9 @@ const dnMk = r => ({ look: r.look, size: r.size || '', color: r.color || '' });
 const dnMkNot = (r, m) => !m || r.look !== m.look || (r.size || '') !== m.size || (r.color || '') !== m.color;
 const dnLay = (P, r) => Math.max(0, r.lay ? P.layouts.indexOf(r.lay) : 0);
 // the labels' height and the distance past which they grow, in metres (the names near the eye, the map's own labels):
-// divided by the width, as NETD takes them in the layout's fitted units (its longest side 1)
-const DN_LABEL_H = 0.02, DN_LABEL_NEAR = 0.6;
+// divided by the width, as NETD takes them in the layout's fitted units (its longest side 1). 1.2 cm up to 0.35 m, NETD's
+// own: about 2 degrees from there on (2 cm up to 0.6 m covered the near pictures in step 17's headless pictures)
+const DN_LABEL_H = 0.012, DN_LABEL_NEAR = 0.35;
 // The pack's hints (step 17: head.show, as tools/nets/ copied them from config.json's preset; tools/nets/SPEC.md, "The
 // studio's hints"), each checked against the pack and left out when it is not as expected: { kindsOff (link kinds that
 // start off), layKinds (layout name -> the kinds it draws by itself), kindCols, hubCol (a text column) and hubs (its values
@@ -342,9 +343,11 @@ function dnApply(it, glide) {
   if (mk !== D.marksOn) { D.marksOn = mk; net.axesOn(mk); }
 }
 // The map's own labels (from the pack's own columns, once a make): the time layout's years under its front edge (each
-// year's median place along x, the first, the last and every fifth, none nearer the last than a 25th of the box), its
-// lanes beside its left edge (each value of the lane column among its 24 commonest: the median place across z of its
-// nodes, labelled where they are at least 40 in 100 of the nodes within a 60th of the box, none twice in a place), and the
+// year's median place along x, the first, the last and every fifth, none within a tenth of the box of the one before: a
+// label grows with distance past DN_LABEL_NEAR, so from a step back a year is about that wide; the last kept in place of
+// the one before it), its lanes beyond its left edge (each value of the lane column among its 24 commonest: the median
+// place across z of its nodes, labelled where they are at least 40 in 100 of the nodes within a 60th of the box, none
+// within a twelfth of the box of another), and the
 // colours' legend over the box (the colours as drawn, in up to 8 stretches of the legend's column; only while they follow
 // it). -> NETD.axes' list
 function dnMarks(it) {
@@ -356,13 +359,13 @@ function dnMarks(it) {
     if (T.x) {
       const v = numOf(T.x), by = new Map();
       for (let i = 0; i < n; i++) { const y = v[i]; if (Number.isFinite(y) && Math.abs(y) < 1e6) { const k = Math.round(y); let a = by.get(k); if (!a) by.set(k, (a = [])); a.push(pos[3 * i]); } }
-      const ys = [...by.keys()].filter(y => by.get(y).length >= 3).sort((a, c) => a - c), gap = ext / 25;
-      let last = -Infinity;
+      const ys = [...by.keys()].filter(y => by.get(y).length >= 3).sort((a, c) => a - c), gap = ext / 10;
+      let last = -Infinity, lastI = -1;
       for (const y of ys) {
         if (!(y % 5 === 0 || y === ys[0] || y === ys[ys.length - 1])) continue;
         const x = med(by.get(y));
-        if (x - last < gap) continue;
-        last = x; out.push({ pic: [String(y), '', ''], l, p: [x, y0, b.hi[2]] });
+        if (x - last < gap) { if (y === ys[ys.length - 1] && lastI > 0) { out[lastI] = { pic: [String(y), '', ''], l, p: [x, y0, b.hi[2]] }; last = x; } continue; }
+        last = x; lastI = out.length; out.push({ pic: [String(y), '', ''], l, p: [x, y0, b.hi[2]] });
       }
     }
     if (T.z) {
@@ -373,8 +376,8 @@ function dnMarks(it) {
         const a = []; for (let i = 0; i < n; i++) if (C.of[i] === c) a.push(pos[3 * i + 2]);
         const zm = med(a);
         let all = 0, mine = 0; for (let i = 0; i < n; i++) if (Math.abs(pos[3 * i + 2] - zm) <= band) { all++; if (C.of[i] === c) mine++; }
-        if (mine < all * 0.4 || taken.some(z => Math.abs(z - zm) < band * 2)) continue;
-        taken.push(zm); out.push({ pic: [words(C.names[c], 30), '', ''], l, p: [b.lo[0] - 0.03 * ext, y0, zm] });
+        if (mine < all * 0.4 || taken.some(z => Math.abs(z - zm) < ext / 12)) continue;
+        taken.push(zm); out.push({ pic: [words(C.names[c], 30), '', ''], l, p: [b.lo[0] - 0.1 * ext, y0, zm] });
       }
     }
   }

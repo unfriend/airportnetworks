@@ -1335,7 +1335,8 @@ const MOLC = (() => {
 //   least width of its place in pixels, 0), text(i, pic) (painted again: in its own place when it fits, else another),
 //   move(i, x, y, z), alpha(i, a) (0 hides), height(h), near(d) (o.near anew; 0 off), sort(camera, step) (true if it sorted), prep(ms) (paint and send
 //   for ms; true once none waits), idle(dt, ms), show(dt), finish() (as SLICE's job: a set may hand them to buildTurn),
-//   pending(), count(), stats() { labels, painted, waiting, pages, draws, bytes, sent, free, mips }, over(), objects(),
+//   pending(), count(), on(i) (label i drawn now: painted, sent and not hidden), stats() { labels, painted, shown, waiting,
+//   pages, draws, bytes, sent, free, mips }, over(), objects(),
 //   dispose() (its pages freed: a set's own dispose calls it) }
 // DRAW's numbers (filled in as BALLD's are): labelSprites 20 (advice for the author only: past about this many labels on
 // show, batch them; nothing reads it or switches by itself), labelsBatch 200 (the most labels drawlab's batch was
@@ -1628,7 +1629,8 @@ void main() {
     const stats = () => {
       let painted = 0; for (let i = 0; i < cnt; i++) if (L[i].at) painted++;
       const used = pages.filter(P => P.k > 0 && P.on > 0);
-      return { labels: cnt, painted, waiting: wait.length, pages: pages.length, draws: used.length, bytes: pages.length * PW * PH * 4 * 4 / 3, sent, free: free.length, mips: mipsMade };
+      let shown = 0; for (let i = 0; i < cnt; i++) if (L[i].on) shown++;
+      return { labels: cnt, painted, shown, waiting: wait.length, pages: pages.length, draws: used.length, bytes: pages.length * PW * PH * 4 * 4 / 3, sent, free: free.length, mips: mipsMade };
     };
     function over() {
       let on = 0; for (let i = 0; i < cnt; i++) if (L[i].at && L[i].a > 0.002) on++;
@@ -1640,7 +1642,7 @@ void main() {
       if (group.parent) group.parent.remove(group);
     }
     return { group, budget: B, add, text, move, alpha, height: h => { U.uH.value = h; }, near: v => { U.uNear.value = v > 0 ? v : 0; }, prep, idle, show, finish: () => prep(Infinity), sort,
-      pending: () => wait.length, count: () => cnt, stats, over, dispose, objects: () => pages.map(P => P.mesh) };
+      pending: () => wait.length, count: () => cnt, on: i => !!(L[i] && L[i].on), stats, over, dispose, objects: () => pages.map(P => P.mesh) };
   }
   return { make, DEF, paint };
 })();
@@ -2066,26 +2068,34 @@ void main() {
       if (sel.length || hov >= 0 || mkO.visible) marks();
     }
     // ---- near the eye (step 17): every NEAR_S s (and at once after a glide or a filter) the nodes nearest the eye from the
-    // pick grid (NETK's nearest: no walk of every node), the shown ones, each one's size drawn in pixels worked out as the
+    // pick grid (NETK's nearest: no walk of every node; 16 times as many as are named or sharp, since only those within the
+    // cone the eye looks along are kept: 512 nearest about 0.1 ms here), the shown ones, each one's size drawn in pixels worked out as the
     // shaders do; the largest drawn ask for their sharp pictures (at least SH.min px, at most SH.n) and the largest get
     // their names (at most NN). Per device: nothing here is in a room
     const NEAR_S = 0.2, SH = o.sharp && typeof o.sharp.get === 'function' && (o.look || 'pictures') === 'pictures' ? o.sharp : null;
     const NN = o.names && typeof LABELD === 'object' ? Math.max(0, (B.names === undefined ? 24 : B.names) | 0) : 0;
     const SN = SH ? Math.max(1, (SH.n || B.sharp || 32) | 0) : 0, SPX = SH ? Math.max(32, 1 << Math.round(Math.log2(SH.px || B.sharpPx || 256))) : 0, SMIN = SH ? (SH.min || 48) : 0;
-    const CK = Math.max(SN, NN) * 2, cand = new Uint32Array(Math.max(1, CK)), cd2 = new Float64Array(Math.max(1, CK)), cpx = new Float32Array(Math.max(1, CK)), crank = new Uint32Array(Math.max(1, CK));
+    const KEEP = Math.max(SN, NN), CK = KEEP * 16, cand = new Uint32Array(Math.max(1, CK)), cd2 = new Float64Array(Math.max(1, CK)), cpx = new Float32Array(Math.max(1, CK)), crank = new Uint32Array(Math.max(1, CK));
     let nearT = -1, nearOn = !!SH, namesOn = NN > 0, nearCount = 0;
     const camE = new T.Vector3();
     // the candidates: the nearest shown nodes to the eye (cam, in the layout's units) within the distance where the largest
     // node is still minPx drawn; each one's pixels; ranked largest first -> how many (crank holds their places)
     function nearQuery(cam, p11, minPx) {
-      const k = CK, D1 = nodeD[1] / U.uFit.value, K1 = U.uHalfH.value * p11, R = D1 * K1 / Math.max(1, minPx);
+      const k = CK, D1 = nodeD[1] / U.uFit.value, K1 = U.uHalfH.value * p11, R = D1 * K1 / Math.max(1, minPx), TC = 1.3 / Math.max(0.1, p11);
       const got = gridOf(cur).nearest(cam.x, cam.y, cam.z, k, R, cand, cd2, hidAny ? hid : null);
       let m = 0;
       for (let q = 0; q < got; q++) {
-        const i = cand[q], d = Math.sqrt(cd2[q]), D = (nodeD[0] + (nodeD[1] - nodeD[0]) * size0[at[i]]) / U.uFit.value, px = Math.min(cap.maxPt, D * K1 / Math.max(d, 1e-6));
+        const i = cand[q], d = Math.sqrt(cd2[q]), s = at[i], D = (nodeD[0] + (nodeD[1] - nodeD[0]) * size0[s]) / U.uFit.value, px = Math.min(cap.maxPt, D * K1 / Math.max(d, 1e-6));
         if (px < minPx) continue;
+        // (only those the eye looks at, within a cone a little wider than its view (tan 1.3 / p11: about 55 degrees in a
+        // headset, 31 on a page): the nearest are often beside or behind it, and would take a name or a sharp picture
+        // nobody sees)
+        const al = (posA[3 * s] - cam.x) * fwdL.x + (posA[3 * s + 1] - cam.y) * fwdL.y + (posA[3 * s + 2] - cam.z) * fwdL.z;
+        if (al <= 0 || d * d - al * al > (al * TC + D) ** 2) continue;
+        // (the KEEP largest drawn, largest first: once full, a smaller one is left and a larger one takes the last place)
+        if (m === KEEP && px <= cpx[crank[m - 1]]) continue;
         cpx[q] = px;
-        let j = m++;
+        let j = m < KEEP ? m++ : m - 1;
         while (j > 0 && cpx[crank[j - 1]] < px) { crank[j] = crank[j - 1]; j--; }
         crank[j] = q;
       }
@@ -2172,27 +2182,30 @@ void main() {
     let LH = LO.h || 0.012, LNEAR = LO.near || 0.35;
     const AX = 128, LB = (NN || o.axes !== false) && typeof LABELD === 'object' ? LABELD.make({ n: NN + AX, h: LH, near: LNEAR, page: [2048, 1024], order: base + pages.length + 8, renderer: r, name: group.name + ' labels', budget: o.budget }) : null;
     if (LB) inner.add(LB.group);
-    const nmOf = new Int32Array(Math.max(1, NN)).fill(-1), nmAt = new Map();   // (each name place's node; each named node's place)
+    // (each name place's node and its label in LB; each named node's place; each of the caller's labels' label in LB: a
+    // label's number is what LB.add gave it, in the order they were first wanted, names and the caller's mixed)
+    const nmOf = new Int32Array(Math.max(1, NN)).fill(-1), nmK = new Int32Array(Math.max(1, NN)).fill(-1), nmAt = new Map(), axK = [];
     let nmUsed = 0, axList = [], axUsed = 0, axesAt = -2, axesOn = true;
     const lpos = (i, out) => { const s = at[i], D = (nodeD[0] + (nodeD[1] - nodeD[0]) * size0[s]) / U.uFit.value; out[0] = posA[3 * s]; out[1] = posA[3 * s + 1] + D * 0.6; out[2] = posA[3 * s + 2]; return out; };
     const LP = [0, 0, 0];
-    function labelsOff() { if (!LB) return; for (let q = 0; q < nmUsed; q++) LB.alpha(q, 0); for (let q = 0; q < axUsed; q++) LB.alpha(NN + q, 0); nmAt.clear(); nmOf.fill(-1); axesAt = -2; }
+    function labelsOff() { if (!LB) return; for (let q = 0; q < nmUsed; q++) LB.alpha(nmK[q], 0); for (let q = 0; q < axUsed; q++) LB.alpha(axK[q], 0); nmAt.clear(); nmOf.fill(-1); axesAt = -2; }
     // (the names: the m largest drawn; a place keeps its node while it stays among them, a new one takes a free place)
     function namesTo(m) {
       if (!LB) return;
       const keep = new Set();
       for (let q = 0; q < m; q++) keep.add(cand[crank[q]]);
-      for (let k = 0; k < nmUsed; k++) { const i = nmOf[k]; if (i >= 0 && !keep.has(i)) { nmAt.delete(i); nmOf[k] = -1; LB.alpha(k, 0); } }
+      for (let k = 0; k < nmUsed; k++) { const i = nmOf[k]; if (i >= 0 && !keep.has(i)) { nmAt.delete(i); nmOf[k] = -1; LB.alpha(nmK[k], 0); } }
       for (let q = 0; q < m; q++) {
         const i = cand[crank[q]];
         if (nmAt.has(i)) continue;
         let k = -1;
         for (let x = 0; x < nmUsed && k < 0; x++) if (nmOf[x] < 0) k = x;
-        if (k < 0) { if (nmUsed >= NN) continue; k = LB.add('', 0, 0, 0, 0); if (k < 0) continue; nmUsed++; }
+        if (k < 0) { if (nmUsed >= NN) continue; const id = LB.add('', 0, 0, 0, 0); if (id < 0) continue; nmK[nmUsed] = id; k = nmUsed++; }
         let t = '';
         try { t = String(o.names(i) || ''); } catch (e) { t = ''; }
         nmOf[k] = i; nmAt.set(i, k);
-        LB.text(k, [t.length > 48 ? t.slice(0, 47) + '…' : t, '', 'tip']); lpos(i, LP); LB.move(k, LP[0], LP[1], LP[2]); LB.alpha(k, 1);
+        const id = nmK[k];
+        LB.text(id, [t.length > 48 ? t.slice(0, 47) + '…' : t, '', 'tip']); lpos(i, LP); LB.move(id, LP[0], LP[1], LP[2]); LB.alpha(id, 1);
       }
     }
     // the caller's own labels (step 17: a time layout's years and lanes, a legend): [{ pic (words, or [bold, rest, style],
@@ -2203,10 +2216,10 @@ void main() {
       if (!LB) return 0;
       axList = (Array.isArray(list) ? list : []).slice(0, AX);
       for (let q = 0; q < axList.length; q++) {
-        if (q >= axUsed) { if (LB.add('', 0, 0, 0, 0) < 0) break; axUsed++; }
-        LB.text(NN + q, axList[q].pic);
+        if (q >= axUsed) { const id = LB.add('', 0, 0, 0, 0); if (id < 0) break; axK[axUsed++] = id; }
+        LB.text(axK[q], axList[q].pic);
       }
-      for (let q = axList.length; q < axUsed; q++) LB.alpha(NN + q, 0);
+      for (let q = axList.length; q < axUsed; q++) LB.alpha(axK[q], 0);
       axesAt = -2;
       return axList.length;
     }
@@ -2215,14 +2228,15 @@ void main() {
       const b = P.head.layouts[cur], e = Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) || 1;
       for (let q = 0; q < axList.length && q < axUsed; q++) {
         const a = axList[q], on = axesOn && (a.l === cur || a.l < 0);
-        if (on) { const p = a.p || [b.lo[0], b.hi[1] + 0.06 * e, b.hi[2]]; LB.move(NN + q, p[0], p[1], p[2]); }
-        LB.alpha(NN + q, on ? 1 : 0);
+        if (on) { const p = a.p || [b.lo[0], b.hi[1] + 0.06 * e, b.hi[2]]; LB.move(axK[q], p[0], p[1], p[2]); }
+        LB.alpha(axK[q], on ? 1 : 0);
       }
     }
     // the pages: fetched one at a time, nearest first, transcoded in the worker, each handed to the chip in its own frame
     const rd = tgt && typeof Worker === 'function' && typeof WebAssembly === 'object' ? reader(o.basis || 'basis/') : null;
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
     let camL = null, queue = [];
+    const fwdL = new T.Vector3(0, 0, -1);
     const near = () => { let best = -1, bd = Infinity; for (const pg of pages) if (pg.state === 0) { const d = camL ? (pg.c[0] - camL.x) ** 2 + (pg.c[1] - camL.y) ** 2 + (pg.c[2] - camL.z) ** 2 : pg.p; if (d < bd) { bd = d; best = pg.p; } } return best < 0 ? null : pages[best]; };
     const src = i => (typeof o.pages === 'function' ? o.pages(i) : o.pages[i]);
     const bytesOf = s => Promise.resolve(s).then(v => (typeof v === 'string' ? fetch(v, { cache: 'no-cache', signal: ctl ? ctl.signal : undefined }).then(x => { if (!x.ok) throw new Error('HTTP ' + x.status); return x.arrayBuffer(); }) : v instanceof ArrayBuffer ? v.slice(0) : new Uint8Array(v).slice().buffer));
@@ -2271,6 +2285,7 @@ void main() {
         inner.updateWorldMatrix(true, false);
         const e = camera.matrixWorld.elements;
         camL = (camL || new T.Vector3()).set(e[12], e[13], e[14]).applyMatrix4(M4.copy(inner.matrixWorld).invert());
+        fwdL.set(-e[8], -e[9], -e[10]).transformDirection(M4);   // (where the eye looks, in the layout's units: the near ones in front)
         if (pages.length) {
           for (let p = 0; p < pages.length; p++) { const c = pages[p].c; dist[p] = (c[0] - camL.x) ** 2 + (c[1] - camL.y) ** 2 + (c[2] - camL.z) ** 2; rank[p] = p; }
           for (let a = 1; a < pages.length; a++) { const v = rank[a]; let b = a - 1; while (b >= 0 && dist[rank[b]] > dist[v]) { rank[b + 1] = rank[b]; b--; } rank[b + 1] = v; }
@@ -2301,7 +2316,7 @@ void main() {
     }
     // (per device: the sharp pictures near the eye, the names near it; a caller's own labels on or off; their sizes)
     function sharpOn(on) { nearOn = !!on && !!SN; if (shO) shO.visible = nearOn && shO.geometry.drawRange.count > 0; if (!nearOn) shW = 0; nearT = -1; return nearOn; }
-    function namesOnOff(on) { namesOn = !!on && NN > 0; if (!namesOn && LB) { for (let k = 0; k < nmUsed; k++) { nmOf[k] = -1; LB.alpha(k, 0); } nmAt.clear(); } nearT = -1; return namesOn; }
+    function namesOnOff(on) { namesOn = !!on && NN > 0; if (!namesOn && LB) { for (let k = 0; k < nmUsed; k++) { nmOf[k] = -1; LB.alpha(nmK[k], 0); } nmAt.clear(); } nearT = -1; return namesOn; }
     function axesOnOff(on) { axesOn = !!on; axesAt = -2; return axesOn; }
     function labelSize(h, nr) { if (h > 0) LH = h; if (nr > 0) LNEAR = nr; }
     const draws = () => pages.length + (restObj ? 1 : 0) + (linkO.visible ? 1 : 0) + (selO.visible ? 1 : 0) + (nbO.visible ? 1 : 0) + (mkO.visible ? 1 : 0) + (shO && shO.visible ? 1 : 0) + (LB ? LB.stats().draws : 0);
@@ -2310,12 +2325,13 @@ void main() {
     const stats = () => {
       let hidden = 0; if (hidAny) for (let i = 0; i < n; i++) hidden += hid[i];
       let resident = 0, shown = 0; for (let k = 0; k < SN; k++) { const y = shCell[k] >= 0 ? shSt.get(shCell[k]) : null; if (y) { resident++; if (y.st === 'on') shown++; } }
-      let named = 0; for (let k = 0; k < nmUsed; k++) if (nmOf[k] >= 0) named++;
-      let axOn = 0; if (axesAt === cur && axesOn) for (const a of axList) if (a.l === cur || a.l < 0) axOn++;
+      let named = 0, nmDrawn = 0; for (let k = 0; k < nmUsed; k++) { if (nmOf[k] >= 0) named++; if (LB.on(nmK[k])) nmDrawn++; }
+      let axOn = 0, axDrawn = 0; if (axesAt === cur && axesOn) for (const a of axList) if (a.l === cur || a.l < 0) axOn++;
+      for (let q = 0; q < axUsed && q < axList.length; q++) if (LB.on(axK[q])) axDrawn++;
       const kinds = []; for (let q = 0; q < K; q++) kinds.push({ on: kOn[q], sel: selOn[q], drawn: kGive[q] });
       return { nodes: n, pictures: mode() === 'pictures' ? n - rest.count : 0, pages: pages.length, loaded, failed, why, held, links: drawn, sel: selN, lit: nbG.drawRange.count, draws: draws(), mode: mode(), maxPt: cap.maxPt,
         hidden, kinds, near: nearCount, sharp: { on: nearOn, n: SN, px: SPX, want: shW, resident, shown, asking: shAsk, uploads: shUp, bytes: shBytes, failed: shFail, atlas: shMade ? SC * SPX * SR * SPX * 4 * 4 / 3 : 0 },
-        names: { on: namesOn, n: NN, named }, axes: { n: axList.length, shown: axOn }, labels: LB ? LB.stats() : null };
+        names: { on: namesOn, n: NN, named, drawn: nmDrawn }, axes: { n: axList.length, shown: axOn, drawn: axDrawn }, labels: LB ? LB.stats() : null };
     };
     const over = () => { const s = stats(), out = []; if (s.nodes > B.points) out.push(`points ${s.nodes} > ${B.points}`); if (s.pictures > B.pictures) out.push(`pictures ${s.pictures} > ${B.pictures}`); if (s.links > B.links) out.push(`links ${s.links} > ${B.links}`); if (s.draws > B.draws) out.push(`draws ${s.draws} > ${B.draws}`); if (LB) out.push(...LB.over()); return out; };
     function dispose() {
