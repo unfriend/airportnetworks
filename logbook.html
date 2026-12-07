@@ -14,11 +14,15 @@
 <title>Developer logbook</title>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="stylesheet" href="logbook.css">
+<script src="logbook.js"></script>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <h1 id="title">Developer logbook</h1>
+    <div class="titlerow">
+      <h1 id="title">Developer logbook</h1>
+      <button type="button" class="look" id="look" aria-pressed="false" title="Switch between the plain look and the cyberpunk one (kept on this device)">Cyber look</button>
+    </div>
     <p class="about" id="about">Decisions, releases, findings and measurements, with their pictures: the app's own notebook, read from the relay.</p>
     <p id="state" role="status" aria-live="polite"></p>
     <form id="pw" hidden>
@@ -46,6 +50,5 @@
     <button type="button" id="ovClose">Close</button>
   </div>
 </div>
-<script src="logbook.js"></script>
 </body>
 </html>

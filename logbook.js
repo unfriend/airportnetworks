@@ -6,6 +6,13 @@
 // log line or the page. The page writes nothing to the relay, and every text from data.json goes in as textContent.
 (() => {
   'use strict';
+  // ---- the look: plain (light or dark, as the system says) or cyber, kept per device (localStorage logbookLook). Set on
+  // <html> before the page is first drawn: this file is loaded in the head without defer (the policy allows no inline
+  // script), and the rest waits for the document (page(), below)
+  const LOOK = 'logbookLook';
+  const lookKept = () => { try { return localStorage.getItem(LOOK) === 'cyber' ? 'cyber' : 'plain'; } catch (e) { return 'plain'; } };
+  document.documentElement.dataset.look = lookKept();
+  const page = () => {
   const SCENE = 'logbook', DATA = 'originals/data.json';
   const KINDS = { decision: 'Decisions', release: 'Releases', finding: 'Findings', measurement: 'Measurements', fix: 'Fixes', plan: 'Plans' };
   const ONE = { decision: 'Decision', release: 'Release', finding: 'Finding', measurement: 'Measurement', fix: 'Fix', plan: 'Plan' };
@@ -157,6 +164,7 @@
   // ---- the page: the days, the filters, the posts
   const okPost = p => p && typeof p === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(str(p.date)) && str(p.title) && str(p.id);
   const dayName = d => { try { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); } catch (e) { return d; } };
+  const weekday = d => { try { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }); } catch (e) { return ''; } };
   const dayShort = d => { try { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }); } catch (e) { return d; } };
   const whereOf = p => str(p.tags && p.tags.where);
   // a picture's path: only img/<name>.jpg or .png (tools/logbook/check.mjs's rule), so no '..' or other path of the relay
@@ -178,7 +186,9 @@
       a.append(el('span', 'n', '(' + mine.length + ')'));
       nav.append(a);
       const sec = el('section', 'day'); sec.id = 'd-' + day; sec.dataset.day = day;
-      sec.append(el('h2', '', dayName(day)));
+      const h2 = el('h2');   // (the day in words for the plain look, as a terminal line for the cyber one: logbook.css shows one)
+      h2.append(el('span', 'dn', dayName(day)), el('span', 'dt', day + ' // ' + weekday(day)));
+      sec.append(h2);
       for (const p of mine) { const art = post(p); pics += art.querySelectorAll('figure.pic').length; sec.append(art); }
       main.append(sec);
     }
@@ -323,5 +333,18 @@
     }
   });
 
+  // the switch between the two looks (the header's button, beside the title)
+  const lb = $('look');
+  const lookShow = () => lb.setAttribute('aria-pressed', String(document.documentElement.dataset.look === 'cyber'));
+  lb.addEventListener('click', () => {
+    const v = document.documentElement.dataset.look === 'cyber' ? 'plain' : 'cyber';
+    document.documentElement.dataset.look = v;
+    try { localStorage.setItem(LOOK, v); } catch (e) { /* storage blocked: this visit only */ }
+    lookShow();
+  });
+  lookShow();
+
   start();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', page, { once: true }); else page();
 })();

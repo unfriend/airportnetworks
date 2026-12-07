@@ -31,6 +31,17 @@ The owner asked for it on 7 December 2026:
   (`GET /api/scenes/logbook`: in R2 each file with its own signed link) and reads `originals/data.json` and the
   pictures. The password goes only into the Authorization header. On a host with no relay, with no password or a wrong
   one, or on a relay without the folder, it says so. It never writes anything.
+- **Two looks** (the owner, 7 December 2026: "i like the logbook but i wonder if we can have a more cyberpunk like style
+  for the logbook with a switch for this one"): the plain one (light or dark, as the system says) and a cyber one, a
+  night city terminal (near-black blue-violet ground with a still grid and scanlines, neon magenta, cyan and acid yellow,
+  posts as panels with cut corners, each day as a line `> 2026-12-07 // MONDAY`, the owner's words as a transmission).
+  The button beside the title (*Cyber look: on/off*, `aria-pressed`) switches them; the choice is kept on the device
+  (`localStorage` `logbookLook`, `plain` or `cyber`; the plain one by default) and set as `data-look` on `<html>` by the
+  first lines of `logbook.js`, which the page loads in its head without `defer` so the look is there before the first
+  paint (the policy allows no inline script). The cyber look is only `logbook.css`'s `[data-look="cyber"]` rules: the
+  system's monospace for the terminal parts, B612 for reading, body text far above WCAG AA (about 16 to 1 on its panel),
+  and nothing animated but the title's short glitch (on load and on hover) and the hover effects, none of them with
+  `prefers-reduced-motion`.
 - The studio leaves the name `logbook` out of every list of scenes (`listedScene` in `tools/studio/engine/e4_files.js`:
   the scene picker, Upload's and From another scene's lists, Add here) and refuses it as a new scene's name.
 
