@@ -16,4 +16,5 @@ the fair settings and the fixed view: a run on another device, eye size, scale, 
 - `budget --stale`: the stories whose checkout fingerprint differs from the baseline's, or that it lacks (no relay, no
   headset): the list to measure next. The cheap check on `dev` (SPEC 25.4).
 
-The first is here: `quest-3.json`, the owner's Quest 3 on networks-v250 (30 November 2026; SPEC 30.2, step 3).
+The baseline is now `quest-3.json` on networks-v312 (7 December 2026, step 19: all 25 stories, the owner's Quest 3, fair settings, fixed view);
+the first was networks-v250 (30 November 2026; SPEC 30.2, step 3), which git history holds.
