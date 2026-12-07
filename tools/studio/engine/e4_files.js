@@ -16,6 +16,9 @@ const OPT = {
   maxtexSet: HP0.has('maxtex'),   // (given: KTX2 textures are held to it too, else only to what the GPU takes: e5_models.js)
 };
 const okScene = s => typeof s === 'string' && /^[A-Za-z0-9_][A-Za-z0-9 _.-]{0,63}$/.test(s);
+// (a scene the studio lists: not the developer logbook's folder logbook, which logbook.html reads and no scene opens; left
+// out where the listing is read, so the scene picker, Upload's and From another scene's lists and Add here never offer it)
+const listedScene = s => s && okScene(s.name) && s.name !== 'logbook';
 const okFile = s => typeof s === 'string' && s.length > 0 && s.length <= 200 && !/(^|\/)\.\.(\/|$)/.test(s) && !/^\//.test(s) && !/[\\\0]/.test(s);
 const extOf = p => (/\.([^./\\]+)$/.exec(String(p)) || ['', ''])[1].toLowerCase();
 const baseName = p => String(p).split(/[\\/]/).pop();
@@ -163,7 +166,7 @@ async function listScenes(gen) {
   try {
     const j = await getJSON(SRC.kind === 'relay' ? SRC.base + '/api/scenes' : SRC.folder + '/index.json');
     if (gen !== SRC.gen || GL.gone) return;
-    SRC.scenes = (j && Array.isArray(j.scenes) ? j.scenes : []).filter(s => s && okScene(s.name))
+    SRC.scenes = (j && Array.isArray(j.scenes) ? j.scenes : []).filter(listedScene)
       .map(s => ({ name: s.name, files: +s.files || 0, bytes: +s.bytes || 0, at: +s.at || 0, layout: !!s.layout }));
     SRC.save = SRC.kind === 'relay' && !!(j && j.save);
     // (uploads: this caller may upload, the relay has ffmpeg for long sounds, one file's limit in bytes)
@@ -551,7 +554,8 @@ const NS = { open: false, name: '', making: false, asking: false, note: '', from
 const dupName = from => { for (let i = 1; i < 100; i++) { const n = (from + ' copy' + (i > 1 ? ' ' + i : '')).slice(0, 64).replace(/[ .]+$/, ''); if (!SRC.scenes.some(s => s.name === n)) return n; } return from; };
 // (the relay's rule for a new scene: relay/scenes.mjs, newSceneName) why a name cannot be one, or ''
 const sceneNameWhy = name => (!okScene(name) || name === 'watch' || /[ .]$/.test(name) || /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(name)
-  ? 'A scene\'s name: up to 64 letters, digits, spaces, _ . or -, not starting with a space, . or -, not ending in a dot, and not a device name (con, nul...).' : '');
+  ? 'A scene\'s name: up to 64 letters, digits, spaces, _ . or -, not starting with a space, . or -, not ending in a dot, and not a device name (con, nul...).'
+  : name === 'logbook' ? 'logbook is the developer logbook\'s folder (logbook.html): give the scene another name.' : '');
 async function sceneMake(name) {
   name = String(name || '').trim();
   const why = sceneNameWhy(name);
@@ -750,7 +754,7 @@ async function onLayoutEvent(d) {
 // next time it is read)
 function onScenesEvent(d) {
   if (!d || !Array.isArray(d.scenes) || SRC.kind !== 'relay') return;
-  SRC.scenes = d.scenes.filter(s => s && okScene(s.name)).map(s => ({ name: s.name, files: +s.files || 0, bytes: +s.bytes || 0, at: +s.at || 0, layout: !!s.layout }));
+  SRC.scenes = d.scenes.filter(listedScene).map(s => ({ name: s.name, files: +s.files || 0, bytes: +s.bytes || 0, at: +s.at || 0, layout: !!s.layout }));
   copiesRead();   // (again only when the names that look like copies, or their times, changed)
   chooseScene();
   dirty(true);
