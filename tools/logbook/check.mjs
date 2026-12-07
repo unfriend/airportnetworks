@@ -14,6 +14,8 @@ const POST_WHERE = new Set(['headset', 'headless', 'both']), PIC_WHERE = new Set
 const POST_KEYS = new Set(['id', 'date', 'time', 'title', 'kind', 'tags', 'text', 'quote', 'pics', 'refs']);
 const TAG_KEYS = new Set(['release', 'story', 'where', 'topic']), PIC_KEYS = new Set(['file', 'caption', 'where']);
 const TOP_KEYS = new Set(['logbook', 'title', 'about', 'updated', 'posts']);
+// a picture's path: the same rule as logbook.js's PIC (the page leaves any other out)
+const PIC = /^img\/[A-Za-z0-9][A-Za-z0-9._-]{0,150}\.(jpe?g|png)$/i;
 
 const dir = process.argv[2];
 if (!dir || process.argv.includes('--help')) { console.error('usage: node tools/logbook/check.mjs <logbook folder>   (the folder holding originals/data.json and img/)'); process.exit(2); }
@@ -23,9 +25,17 @@ const err = m => errors.push(m), warn = m => warnings.push(m);
 const isStr = v => typeof v === 'string' && v.trim() !== '';
 const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().startsWith(v);
 // what must never be in the logbook: an email address, a signed link or an address with a key or password in it
+// (and, by its look, a key on its own: a run of 32 or more letters, digits, _ + and / with both letters and digits (a
+// post's id, with its -, is not one), or any
+// address's query value of 16 or more such signs, whatever the key's name)
 const SECRET = [[/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/, 'an email address'], [/X-Amz-(Signature|Credential)|[?&](token|key|sig|signature|password)=/i, 'a signed link or an address with a key'],
-  [/\bBearer\s+\S{6,}/, 'a password after Bearer']];
-function scan(where, s) { for (const [re, what] of SECRET) if (re.test(s)) err(`${where}: holds ${what}`); }
+  [/\bBearer\s+\S{6,}/, 'a password after Bearer'], [/[?&][A-Za-z0-9_.-]+=[A-Za-z0-9%_.~+/=-]{16,}/, 'an address with a long value in its query (a key?)'],
+  [/(?<![A-Za-z0-9_+/])(?=[A-Za-z0-9_+/]*[A-Za-z])(?=[A-Za-z0-9_+/]*\d)[A-Za-z0-9_+/]{32,}(?![A-Za-z0-9_+/])/, 'a long run of letters and digits that looks like a key or token']];
+// every https address is shown as a warning: a person reads each once more before the folder is sent
+function scan(where, s) {
+  for (const [re, what] of SECRET) if (re.test(s)) err(`${where}: holds ${what}`);
+  for (const m of s.matchAll(/https?:\/\/[^\s"'<>]+/g)) warn(`${where}: an address, ${m[0].slice(0, 80)} (no key in it?)`);
+}
 
 if (!fs.statSync(DIR, { throwIfNoEntry: false })?.isDirectory()) { console.error(`no such folder: ${DIR}`); process.exit(1); }
 let d = null;
@@ -72,7 +82,7 @@ posts.forEach((p, i) => {
     const pa = `${at}, picture ${j + 1}`;
     if (!x || typeof x !== 'object' || Array.isArray(x)) return err(`${pa}: not an object`);
     for (const k of Object.keys(x)) if (!PIC_KEYS.has(k)) warn(`${pa}: an unknown field "${k}"`);
-    if (!isStr(x.file) || !/^img\/[^/]+\.(jpe?g|png)$/i.test(x.file)) err(`${pa}: "file" is not img/<name>.jpg or .png`);
+    if (!isStr(x.file) || !PIC.test(x.file)) err(`${pa}: "file" is not img/<name>.jpg or .png (the name letters, digits, . _ and -: the page shows no other)`);
     else if (named.has(x.file)) err(`${pa}: ${x.file} is shown already (${named.get(x.file)})`);
     else named.set(x.file, at);
     if (!isStr(x.caption)) err(`${pa}: "caption" is missing`);
@@ -99,7 +109,7 @@ for (const [file, at] of named) {
 const listed = (await sceneFiles(DIR)).files.map(f => f.path);
 for (const p of listed) {
   if (p === DATA) continue;
-  if (/^img\/[^/]+$/.test(p)) { if (!named.has(p)) err(`${p}: no post shows it (take it out, or name it in a post)`); }
+  if (/^img\/[^/]+$/.test(p)) { if (!named.has(p)) err(`${p}: no post shows it (take it out, or name it in a post)`); if (!PIC.test(p)) err(`${p}: not a name the page shows (letters, digits, . _ and -; .jpg, .jpeg or .png)`); }
   else err(`${p}: not part of a logbook (only ${DATA} and img/<picture>)`);
   const u = uploadPath(p);
   if (u.error) err(`${p}: the relay would refuse it (${u.error})`);

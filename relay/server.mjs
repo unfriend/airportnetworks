@@ -1860,7 +1860,11 @@ const REAL = ROOT ? fs.realpathSync(ROOT) : '';
 const APP_FILES = new Set(['index.html', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'takes.js', 'shared.js', 'home.js', 'engine.js', 'ik.js', 'bodies.js', 'flight.js', 'sw.js', 'manifest.webmanifest', 'three.min.js', 'three.LICENSE.txt',
   'peerjs.min.js', 'PEERJS-LICENSE.txt', 'proteins.html', 'spatial.html', 'README.txt', 'version.json', 'whatsnew.json', 'lowpoly.js', 'output.js',
   'LICENSE', 'NOTICE.md',   // (the project's licence and notices go with every copy of the app it serves)
-  'logbook.html', 'logbook.js']);   // (the developer logbook's page, not the app's and not in sw.js: it reads the scene logbook, behind the password; tools/logbook/)
+  'logbook.html', 'logbook.js', 'logbook.css']);   // (the developer logbook's page, not the app's and not in sw.js: it reads the scene logbook, behind the password; tools/logbook/)
+// the logbook's page as this relay sends it: a narrower policy than its own meta (which must also serve a copy on another
+// host): connections only to this relay and its R2 bucket's signed links, and never inside another page's frame
+const LOGBOOK_HEAD = { 'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self'" +
+  (R2C ? ' ' + R2C.protocol + '//' + R2C.host : '') + "; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'X-Frame-Options': 'DENY' };
 const APP_DIRS = new Set(['stories', 'icons', 'p2p', 'room-test', 'examples', 'notes', 'whatsnew', 'basis', 'packages', 'fonts', 'bench']), APP_DEEP = new Set(['examples', 'packages', 'bench']);
 const appFile = segs => ((segs.length === 1 && APP_FILES.has(segs[0])) || (segs.length === 2 && APP_DIRS.has(segs[0])) || (segs.length > 2 && segs.length <= 7 && APP_DEEP.has(segs[0])));
 
@@ -1896,7 +1900,8 @@ async function serve(req, res, url) {
   // (the release's version file and what is new in it are never kept: live updates compare the first with what a page
   // runs, and developer mode shows the second; whatsnew/ holds one file for each earlier release)
   // (nor the story packages' index, which changes without a release)
-  return sendFile(req, res, file, st, { cache: /^(version\.json|whatsnew\.json|whatsnew\/[^/]+\.json|packages\/index\.json)$/.test(segs.join('/')) ? 'no-store' : 'no-cache' });
+  return sendFile(req, res, file, st, { cache: /^(version\.json|whatsnew\.json|whatsnew\/[^/]+\.json|packages\/index\.json)$/.test(segs.join('/')) ? 'no-store' : 'no-cache',
+    extra: segs.length === 1 && segs[0] === 'logbook.html' ? LOGBOOK_HEAD : {} });
 }
 // a file as the app's and the scenes' are sent: an ETag from its size and content (contentTag, v295; 304 when it
 // matches), Cache-Control no-cache (asked again each time, so a changed file is never stale), one byte range (the audio

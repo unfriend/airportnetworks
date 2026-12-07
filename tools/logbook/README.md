@@ -19,16 +19,20 @@ The owner asked for it on 7 December 2026:
 - **The content**: one folder in the relay's scene store, named `logbook` (on the test relay the store is Cloudflare R2,
   `--scenes r2`; `relay/r2.mjs`). Every file there is behind the relay's password, as every scene file is (`sceneFile`
   and `/api/scenes` in `relay/server.mjs`).
-- **The page**: `logbook.html` and `logbook.js` at the repository's root, served by the relay (`APP_FILES` in
-  `relay/server.mjs`); not in `sw.js` (not part of the app, nothing kept offline). Open
-  `https://<the relay>/logbook.html`, or the page from any other host with `?relay=<the relay's address>`.
+- **The page**: `logbook.html`, `logbook.js` and `logbook.css` at the repository's root, served by the relay (`APP_FILES`
+  in `relay/server.mjs`); not in `sw.js` (not part of the app, nothing kept offline). Open
+  `https://<the relay>/logbook.html`, or the page from any other host with `?relay=<the relay's address>`. The relay
+  sends the page with a policy of its own (`LOGBOOK_HEAD`: connections only to the relay and its R2 bucket, never in a
+  frame); the page's meta policy, for a copy on another host, allows connections to any https address.
   It finds the relay (the address in `?relay=`, else the server it came from, else the relay the app last used on this
   device, `localStorage` `collabRelay`), takes the password the app keeps for that relay (`localStorage` `relayTokens`,
-  per relay origin, as `shared.js` keeps it) or asks once in a field and keeps it there, lists the folder
+  per relay origin, as `shared.js` keeps it) or asks once in a field and keeps it there (asked only for the page's own
+  server or a relay this device already uses: a link's `?relay=` to another address never gets a password field), lists the folder
   (`GET /api/scenes/logbook`: in R2 each file with its own signed link) and reads `originals/data.json` and the
   pictures. The password goes only into the Authorization header. On a host with no relay, with no password or a wrong
   one, or on a relay without the folder, it says so. It never writes anything.
-- The studio's scene list leaves the name `logbook` out (`plainScenes` in `tools/studio/engine/e4_files.js`).
+- The studio leaves the name `logbook` out of every list of scenes (`listedScene` in `tools/studio/engine/e4_files.js`:
+  the scene picker, Upload's and From another scene's lists, Add here) and refuses it as a new scene's name.
 
 ## The folder
 
@@ -60,11 +64,11 @@ Each post (newest first; a day's posts newest first too):
 | `tags` | `{ release: "networks-v<n>", story: "<key or keys>", where: "headset" / "headless" / "both", topic: "<word>" }`, each optional (`{}` for none) |
 | `text` | plain text; a blank line starts a new paragraph |
 | `quote` | optional: the owner's own words, as they wrote them |
-| `pics` | `[{ file: "img/<name>", caption: "<what it shows>", where: "headset" / "headless" / "page" }]` (`[]` for none) |
+| `pics` | `[{ file: "img/<name>", caption: "<what it shows>", where: "headset" / "headless" / "page" }]` (`[]` for none; the name letters, digits, `.`, `_` and `-`, ending `.jpg`, `.jpeg` or `.png`: the page shows no other) |
 | `refs` | `["docs/... part 3", "whatsnew/networks-v312.json", ...]`, plain text (`[]` for none) |
 
 Every text is shown as text, never as HTML. Never put into it a password, a token, a signed link or an address with a
-key, or an email address (`check.mjs` looks for them).
+key, or an email address (`check.mjs` looks for them, and warns at every https address, which a person reads once more).
 
 ## Adding a day
 
@@ -77,5 +81,6 @@ key, or an email address (`check.mjs` looks for them).
    nothing secret).
 4. Send it: `node tools/studio/push.mjs <folder> <relay> --as logbook --replace` (the password asked, or
    `COLLAB_TOKEN` in the environment). It sends only files that are new or changed; a picture taken out of the folder
-   stays on the relay unused until it is removed there.
+   stays on the relay unused until it is removed there (`push.mjs` only sends, with `--replace` over a changed file; it
+   never deletes).
 5. Open `https://<the relay>/logbook.html`.

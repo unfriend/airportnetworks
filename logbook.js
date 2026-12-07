@@ -44,6 +44,15 @@
     return [...new Set([own, kept].filter(Boolean))];
   }
   const hostOf = base => { try { return new URL(base).host; } catch (e) { return base; } };
+  // a relay this page may ask the password for: the page's own server, or one the app on this device already uses (a
+  // password kept for it, or its collabRelay). Never another address a link's ?relay= names: such a link could collect
+  // the real relay's password, typed into a field that says only a host name
+  function trusted(base) {
+    const o = originOf(base);
+    if (!o) return false;
+    if (o === location.origin || tokenFor(base)) return true;
+    try { return originOf(norm(localStorage.getItem('collabRelay'))) === o; } catch (e) { return false; }
+  }
 
   // ---- what the page says
   function say(text, bad) { const s = $('state'); s.textContent = text || ''; s.classList.toggle('bad', !!bad); }
@@ -102,7 +111,10 @@
         R.files = new Map(j.files.filter(f => f && typeof f.path === 'string').map(f => [f.path, f]));
         return readData();
       }
-      if (r.status === 401 && j && j.error) return ask(base, t, !!typed);
+      if (r.status === 401 && j && j.error) {
+        if (trusted(base)) return ask(base, t, !!typed);
+        return say(`${hostOf(base)} wants its password. This page asks for a relay's password only on the relay's own address, or for a relay this device already uses: open the logbook from the relay itself (its /logbook.html).`, true);
+      }
       if (r.status === 429) return say(`${hostOf(base)} is holding this network back after too many wrong passwords. Wait a minute, then reload this page.`, true);
       if (r.status === 404 && j && j.error === 'no such scene') {
         return say(`${hostOf(base)} is a relay, but it keeps no logbook folder yet. It is sent there with node tools/studio/push.mjs <folder> <relay> --as logbook (tools/logbook/README.md).`, true);
@@ -128,7 +140,7 @@
     e.preventDefault();
     const v = $('pwIn').value.trim();
     $('pwIn').value = '';
-    if (v) start(v);
+    if (v && trusted(R.base)) start(v);
   });
 
   async function readData() {
@@ -147,11 +159,14 @@
   const dayName = d => { try { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); } catch (e) { return d; } };
   const dayShort = d => { try { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }); } catch (e) { return d; } };
   const whereOf = p => str(p.tags && p.tags.where);
+  // a picture's path: only img/<name>.jpg or .png (tools/logbook/check.mjs's rule), so no '..' or other path of the relay
+  // is ever asked for with the password
+  const PIC = /^img\/[A-Za-z0-9][A-Za-z0-9._-]{0,150}\.(jpe?g|png)$/i;
   let io = null;
   function show(d) {
     if (str(d.title)) { $('title').textContent = d.title; document.title = d.title; }
     if (str(d.about)) $('about').textContent = d.about;
-    const posts = d.posts.filter(okPost), left = d.posts.length - posts.length;
+    const ids = new Set(), posts = d.posts.filter(p => okPost(p) && !ids.has(p.id) && !!ids.add(p.id)), left = d.posts.length - posts.length;   // (an id used twice: its first post only, one element an id)
     const days = [...new Set(posts.map(p => p.date))].sort().reverse();
     const main = $('posts'), nav = $('days');
     main.textContent = ''; nav.textContent = '';
@@ -169,10 +184,21 @@
     }
     filters(posts);
     $('end').textContent = `${posts.length} posts and ${pics} pictures over ${days.length} days` + (str(d.updated) ? `, last added ${d.updated}` : '') +
-      (left ? `; ${left} left out (not readable)` : '') + '. Read from ' + hostOf(R.base) + '.';
+      (left ? `; ${left} left out (not readable, or an id used twice)` : '') + '. Read from ' + hostOf(R.base) + '.';
     apply();
-    if (location.hash.length > 1) { const t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView(); }
+    toHash();
   }
+  // the post or day the address names (#p-<id>, #d-<day>): shown (the filters back to All when it is filtered out) and
+  // scrolled to; a hash that does not decode is ignored
+  function toHash() {
+    let id = '';
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { return; }
+    const t = id && /^[pd]-/.test(id) ? document.getElementById(id) : null;
+    if (!t) return;
+    if (t.hidden || t.closest('[hidden]')) { R.kind = ''; R.where = ''; for (const o of document.querySelectorAll('#filters button')) o.setAttribute('aria-pressed', String(!o.dataset.kind && !o.dataset.where)); apply(); }
+    t.scrollIntoView();
+  }
+  window.addEventListener('hashchange', () => { if (R.data) toHash(); });
   function post(p) {
     const tags = p.tags && typeof p.tags === 'object' ? p.tags : {};
     const kind = str(p.kind), art = el('article', 'post');
@@ -188,7 +214,7 @@
       q.append(el('p', '', p.quote), el('footer', '', 'The owner'));
       art.append(q);
     }
-    const list = Array.isArray(p.pics) ? p.pics.filter(x => x && str(x.file)) : [];
+    const list = Array.isArray(p.pics) ? p.pics.filter(x => x && PIC.test(str(x.file))) : [];
     if (list.length) {
       const row = el('div', 'pics');
       for (const x of list) {

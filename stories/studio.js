@@ -5864,6 +5864,7 @@ const OPT = {
   maxtexSet: HP0.has('maxtex'),
 };
 const okScene = s => typeof s === 'string' && /^[A-Za-z0-9_][A-Za-z0-9 _.-]{0,63}$/.test(s);
+const listedScene = s => s && okScene(s.name) && s.name !== 'logbook';
 const okFile = s => typeof s === 'string' && s.length > 0 && s.length <= 200 && !/(^|\/)\.\.(\/|$)/.test(s) && !/^\//.test(s) && !/[\\\0]/.test(s);
 const extOf = p => (/\.([^./\\]+)$/.exec(String(p)) || ['', ''])[1].toLowerCase();
 const baseName = p => String(p).split(/[\\/]/).pop();
@@ -5985,7 +5986,7 @@ async function listScenes(gen) {
   try {
     const j = await getJSON(SRC.kind === 'relay' ? SRC.base + '/api/scenes' : SRC.folder + '/index.json');
     if (gen !== SRC.gen || GL.gone) return;
-    SRC.scenes = (j && Array.isArray(j.scenes) ? j.scenes : []).filter(s => s && okScene(s.name))
+    SRC.scenes = (j && Array.isArray(j.scenes) ? j.scenes : []).filter(listedScene)
       .map(s => ({ name: s.name, files: +s.files || 0, bytes: +s.bytes || 0, at: +s.at || 0, layout: !!s.layout }));
     SRC.save = SRC.kind === 'relay' && !!(j && j.save);
     SRC.upload = SRC.kind === 'relay' && !!(j && j.upload); SRC.ffmpeg = SRC.upload && !!(j && j.ffmpeg); SRC.maxUpload = +(j && j.maxUpload) || 0;
@@ -6007,7 +6008,7 @@ async function listScenes(gen) {
 const COPIES = { list: [], names: new Set(), plain: new Set(), read: false, busy: false, again: false, sig: '', at: 0, src: '' };
 const copyLike = n => /^[a-z][a-z0-9-]{1,30}-copy(-\d+)?$/.test(n);
 const isCopy = n => COPIES.names.has(n) || (copyLike(n) && !COPIES.plain.has(n));
-const plainScenes = () => SRC.scenes.filter(s => !isCopy(s.name) && s.name !== 'logbook');
+const plainScenes = () => SRC.scenes.filter(s => !isCopy(s.name));
 const copiesSig = () => SRC.scenes.filter(s => copyLike(s.name)).map(s => s.name + ':' + s.at + ':' + +s.layout).join('/');
 async function copiesRead() {
   const A = HOST.arrange, src = srcKey();
@@ -6290,7 +6291,8 @@ const canCopy = () => canWrite() && editOn() && STU.listing === 'ok' && SRC.scen
 const NS = { open: false, name: '', making: false, asking: false, note: '', from: '' };
 const dupName = from => { for (let i = 1; i < 100; i++) { const n = (from + ' copy' + (i > 1 ? ' ' + i : '')).slice(0, 64).replace(/[ .]+$/, ''); if (!SRC.scenes.some(s => s.name === n)) return n; } return from; };
 const sceneNameWhy = name => (!okScene(name) || name === 'watch' || /[ .]$/.test(name) || /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(name)
-  ? 'A scene\'s name: up to 64 letters, digits, spaces, _ . or -, not starting with a space, . or -, not ending in a dot, and not a device name (con, nul...).' : '');
+  ? 'A scene\'s name: up to 64 letters, digits, spaces, _ . or -, not starting with a space, . or -, not ending in a dot, and not a device name (con, nul...).'
+  : name === 'logbook' ? 'logbook is the developer logbook\'s folder (logbook.html): give the scene another name.' : '');
 async function sceneMake(name) {
   name = String(name || '').trim();
   const why = sceneNameWhy(name);
@@ -6456,7 +6458,7 @@ async function onLayoutEvent(d) {
 }
 function onScenesEvent(d) {
   if (!d || !Array.isArray(d.scenes) || SRC.kind !== 'relay') return;
-  SRC.scenes = d.scenes.filter(s => s && okScene(s.name)).map(s => ({ name: s.name, files: +s.files || 0, bytes: +s.bytes || 0, at: +s.at || 0, layout: !!s.layout }));
+  SRC.scenes = d.scenes.filter(listedScene).map(s => ({ name: s.name, files: +s.files || 0, bytes: +s.bytes || 0, at: +s.at || 0, layout: !!s.layout }));
   copiesRead();
   chooseScene();
   dirty(true);
@@ -29264,7 +29266,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '8e636f8c46efed27';
+const STUDIO_BUILD = '84f6eb856030f8e5';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
