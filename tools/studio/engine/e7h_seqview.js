@@ -9,17 +9,25 @@
 // Ctrl or Shift, or a marquee; Delete deletes them (one step); a double click on an event selects it on the card, on an empty
 // lane spot opens Add an event for that lane's item at that time. Keys while it has focus: Space plays or holds the preview,
 // Home rewinds it, the arrows nudge the selection (Shift: a second), each a step.
+// A story's timing (step 16, e7i_timing.js) takes the view while it is open: a copy's timeline as data, its lanes the
+// story's sets, params, camera, labels, panel lines and sound effects, its chapters on the ruler; the same drags, marquee,
+// Alt copies, Delete and nudges edit it (its own Undo: the view's buttons, Ctrl+Z), a row of fields sets one event's time
+// and length, and Save writes it into the copy (no preview: Play the copy plays the story with it).
 const SV = { el: null, cv: null, open: false, id: '', zoom: 60, t0: 0, h: 260, sel: new Set(), drag: null, sig: '', last: 0, hits: [], lanes: [], w: 0, scroll: 0, fit: '', evRef: null };
 const SV_G = 150, SV_R = 24, SV_LANE = 30;   // (the labels' gutter, the ruler's height, a lane's: px)
 const SV_COL = { show: '#3ee08f', hide: '#ff5a4b', tex: '#ffb43b', seq: '#4f9dff' };
 CPK_T.seq = { act: 'i:sqCol', get: it => (it && it.rec.col) || SEQ_COL, ok: it => !!it && it.kind === 'q', preview() { /* its colour shows once it is written */ }, clear() { /* nothing previewed */ } };
 const svSnap = (t, free) => (free ? Math.round(t * 100) / 100 : Math.round(t * 10) / 10);
-const svQ = () => { const q = STU.items.get(STU.sel); return q && q.kind === 'q' ? q : null; };
-const svWant = () => !!svQ() && editOn() && !XR.on && !(GL.renderer && GL.renderer.xr.isPresenting) && APP.mode === 'explore' && !HOST.picking && !VW.open && !GL.gone;
+const svQ = () => { if (TLS.open) return TLS.q; const q = STU.items.get(STU.sel); return q && q.kind === 'q' ? q : null; };
+const svWant = () => (TLS.open ? tlWant() : !!svQ() && editOn() && !XR.on && !(GL.renderer && GL.renderer.xr.isPresenting) && APP.mode === 'explore' && !HOST.picking && !VW.open && !GL.gone);
+// the playhead moved by the ruler: this device's preview of a sequence, a story's timing's cursor
+const svScrub = (q, t) => { if (q.tl) TLS.u = t; else seqPreview(q, t, false); };
+const svTop2 = q => (q.tl ? 36000 : 600);   // (the latest an event may stand: a story's timeline runs past a sequence's 600 s)
 const svX = t => SV_G + (t - SV.t0) * SV.zoom, svT = x => SV.t0 + (x - SV_G) / SV.zoom;
 
-// how long an event's block is (s), where its item's length is known
+// how long an event's block is (s), where its item's length is known (a story's event: its dur)
 function svDur(e) {
+  if (TLS.open && TL_KINDS[e.what]) return e.dur || 0;
   const t = STU.items.get(e.on);
   try {
     if (e.what === 'clip' && t && t.E && t.E.clips) { const c = t.E.clips.find(k => k.name === e.clip); if (c && c.duration > 0) return c.duration; }
@@ -35,7 +43,8 @@ function svLayout(q) {
   ev.forEach(e => { if (!at.has(e.on)) { at.set(e.on, lanes.length); lanes.push(e.on); } });
   const items = ev.map((e, i) => {
     const lane = at.get(e.on), it = { i, e, lane, t: e.t };
-    if (SEQ_RUN.includes(e.what) && e.how !== 'stop') {
+    if (q.tl) { const d = svDur(e); it.kind = d > 0 ? 'block' : 'dia'; it.t1 = e.t + d; }
+    else if (SEQ_RUN.includes(e.what) && e.how !== 'stop') {
       it.kind = e.how === 'loop' ? 'loop' : 'block';
       it.t1 = e.how === 'loop' ? (ev.find((o, j) => j > i && o.on === e.on && o.t > e.t && ((o.what === e.what && o.how === 'stop') || o.what === e.what)) || { t: q.rec.len }).t : e.t + svDur(e);
     } else { it.kind = e.what === 'show' || e.what === 'hide' || e.what === 'tex' || e.what === 'seq' ? (e.what === 'seq' && e.how === 'stop' ? 'stop' : 'dia') : 'stop'; it.t1 = e.t; }
@@ -43,7 +52,7 @@ function svLayout(q) {
   });
   return { lanes, items };
 }
-const svColOf = (q, e) => SV_COL[e.what] || (q.rec.col || SEQ_COL);
+const svColOf = (q, e) => (q.tl ? TL_COL[e.what] : SV_COL[e.what]) || (q.rec.col || SEQ_COL);
 
 // ---------------------------------------------------------------- the panel --
 function svBuild() {
@@ -53,6 +62,8 @@ function svBuild() {
     #stuSeq { position: fixed; left: 0; bottom: 0; z-index: 12; background: rgba(8, 14, 26, 0.97); border-top: 1px solid rgba(149, 166, 189, 0.4); color: #e7eef8; font: 13px/1.3 B612, "Segoe UI", Arial, sans-serif; display: flex; flex-direction: column; outline: none; }
     #stuSeq .sv-edge { position: absolute; left: 0; right: 0; top: -4px; height: 8px; cursor: ns-resize; touch-action: none; }
     #stuSeq .sv-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 10px; }
+    #stuSeq .sv-ev input { background: #0c1626; color: #e7eef8; border: 1px solid rgba(149, 166, 189, 0.5); border-radius: 4px; padding: 2px 5px; font: inherit; }
+    #stuSeq .sv-ev input:disabled { opacity: 0.5; }
     #stuSeq .sv-top b { margin-right: 6px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #stuSeq .sv-top span { color: #a9b8cc; font-variant-numeric: tabular-nums; margin: 0 6px; }
     #stuSeq .btn { border: 1px solid rgba(149, 166, 189, 0.4); background: rgba(22, 32, 48, 0.9); color: #e7eef8; border-radius: 6px; padding: 4px 10px; font: inherit; cursor: pointer; }
@@ -64,8 +75,10 @@ function svBuild() {
   <div class="sv-edge" data-a="edge"></div>
   <div class="sv-top"><b data-n></b>
     <button type="button" class="btn" data-a="pv">Play here (preview)</button><button type="button" class="btn" data-a="stop">Stop</button><button type="button" class="btn" data-a="rew">Rewind</button><button type="button" class="btn" data-a="all">Play for everyone</button>
+    <button type="button" class="btn" data-a="tlsave" data-tl>Save</button><button type="button" class="btn" data-a="tlundo" data-tl>Undo</button><button type="button" class="btn" data-a="tlredo" data-tl>Redo</button><button type="button" class="btn" data-a="tlplay" data-tl title="The story starts with this copy, as last saved">Play the copy</button>
     <span data-time></span><button type="button" class="btn" data-a="zo" aria-label="Zoom out">−</button><button type="button" class="btn" data-a="zi" aria-label="Zoom in">+</button><button type="button" class="btn" data-a="close">Close</button>
-  </div><canvas></canvas>`;
+  </div>
+  <div class="sv-top sv-ev" data-tl hidden><span data-ev></span><label>at <input data-in="t" type="number" step="0.1" min="0" style="width:6em"> s</label><label data-dl>for <input data-in="dur" type="number" step="0.1" min="0" style="width:6em"> s</label><span data-note></span></div><canvas></canvas>`;
   SV.cv = el.querySelector('canvas');
   document.body.appendChild(el);
   el.addEventListener('click', ev => { const a = ev.target.closest && ev.target.closest('[data-a]'); if (a) svAct(a.dataset.a); });
@@ -73,6 +86,7 @@ function svBuild() {
   el.addEventListener('dblclick', svDbl);
   el.addEventListener('wheel', svWheel, { passive: false });
   el.addEventListener('keydown', svKey);
+  el.addEventListener('change', svField);
   window.addEventListener('pointermove', svMove); window.addEventListener('pointerup', svUp); window.addEventListener('pointercancel', svUp);
 }
 function svClose() {
@@ -83,7 +97,12 @@ function svClose() {
 function svAct(a) {
   const q = svQ();
   if (!q) return;
-  if (a === 'close') { select(''); return; }
+  if (a === 'close') { if (q.tl) tlClose(); else select(''); return; }
+  if (q.tl) {   // (a story's timing: its own buttons; the sequence's preview and play are not shown)
+    if (a === 'tlsave') tlSave(); else if (a === 'tlundo') tlUndo(-1); else if (a === 'tlredo') tlUndo(1); else if (a === 'tlplay') { tlPlay(); return; }
+    else if (a === 'zi') SV.zoom = Math.min(600, SV.zoom * 1.4); else if (a === 'zo') SV.zoom = Math.max(0.5, SV.zoom / 1.4);
+    SV.sig = ''; dirty(); return;
+  }
   if (a === 'zi') SV.zoom = Math.min(600, SV.zoom * 1.4);
   else if (a === 'zo') SV.zoom = Math.max(4, SV.zoom / 1.4);
   else if (a === 'pv') seqPreviewToggle(q);
@@ -102,7 +121,7 @@ function svDown(ev) {
   if (ev.target !== SV.cv) return;
   SV.el.focus({ preventScroll: true });
   const [x, y] = svPos(ev);
-  if (y < SV_R && x >= SV_G) { SV.drag = { k: 'scrub' }; seqPreview(q, Math.min(q.rec.len, Math.max(0, svSnap(svT(x), ev.shiftKey))), false); SV.sig = ''; ev.preventDefault(); return; }
+  if (y < SV_R && x >= SV_G) { SV.drag = { k: 'scrub' }; svScrub(q, Math.min(q.rec.len, Math.max(0, svSnap(svT(x), ev.shiftKey)))); SV.sig = ''; ev.preventDefault(); return; }
   const h = svHit(x, y);
   if (h) {
     if (ev.ctrlKey || ev.metaKey || ev.shiftKey) { if (SV.sel.has(h.i)) SV.sel.delete(h.i); else SV.sel.add(h.i); }
@@ -122,7 +141,7 @@ function svMove(ev) {
   if (!d || !q || !SV.cv) return;
   if (d.k === 'edge') { SV.h = Math.max(160, Math.min(480, d.h + (d.y - ev.clientY))); SV.sig = ''; return; }
   const [x, y] = svPos(ev);
-  if (d.k === 'scrub') { seqPreview(q, Math.min(q.rec.len, Math.max(0, svSnap(svT(x), ev.shiftKey))), false); SV.sig = ''; }
+  if (d.k === 'scrub') { svScrub(q, Math.min(q.rec.len, Math.max(0, svSnap(svT(x), ev.shiftKey)))); SV.sig = ''; }
   else if (d.k === 'ev') {
     d.free = ev.shiftKey; d.alt = ev.altKey;
     if (Math.abs(x - d.x) > 3) d.moved = true;
@@ -140,7 +159,7 @@ function svUp() {
   const d = SV.drag, q = svQ();
   SV.drag = null;
   if (!d || !q) return;
-  if (d.k === 'ev') { if (d.moved && d.dt) svCommit(q, d.ids, d.dt, d.alt); else seqPreview(q, Math.min(q.rec.len, q.rec.ev[d.i] ? q.rec.ev[d.i].t : 0), false); }
+  if (d.k === 'ev') { if (d.moved && d.dt) svCommit(q, d.ids, d.dt, d.alt); else svScrub(q, Math.min(q.rec.len, q.rec.ev[d.i] ? q.rec.ev[d.i].t : 0)); }
   else if (d.k === 'box') {
     const x0 = Math.min(d.x, d.x1), x1 = Math.max(d.x, d.x1), y0 = Math.min(d.y, d.y1), y1 = Math.max(d.y, d.y1);
     if (x1 - x0 > 3 || y1 - y0 > 3) for (const h of SV.hits) if (h.x1 >= x0 && h.x0 <= x1 && h.y1 >= y0 && h.y0 <= y1) SV.sel.add(h.i);
@@ -152,12 +171,12 @@ function svCommit(q, ids, dt, copy) {
   if (q.rec.locked) return false;
   ids = ids.filter(i => q.rec.ev[i]);
   if (!ids.length) return false;
-  const set = new Set(ids), rows = q.rec.ev.map((e, i) => ({ e: set.has(i) && !copy ? Object.assign({}, e, { t: r2(Math.min(600, Math.max(0, e.t + dt))) }) : e, moved: set.has(i) && !copy }));
-  if (copy) for (const i of ids) rows.push({ e: Object.assign({}, q.rec.ev[i], { t: r2(Math.min(600, Math.max(0, q.rec.ev[i].t + dt))) }), moved: true });
-  if (rows.length > SEQ_EV_MAX || (copy && seqEvCount() + ids.length > SEQ_EV_SCENE)) return false;
+  const top = svTop2(q), set = new Set(ids), rows = q.rec.ev.map((e, i) => ({ e: set.has(i) && !copy ? Object.assign({}, e, { t: r2(Math.min(top, Math.max(0, e.t + dt))) }) : e, moved: set.has(i) && !copy }));
+  if (copy) for (const i of ids) rows.push({ e: Object.assign({}, q.rec.ev[i], { t: r2(Math.min(top, Math.max(0, q.rec.ev[i].t + dt))) }), moved: true });
+  if (q.tl ? rows.length > 5000 : rows.length > SEQ_EV_MAX || (copy && seqEvCount() + ids.length > SEQ_EV_SCENE)) return false;
   rows.forEach((x, i) => { x.i = i; });
   rows.sort((a, b) => a.e.t - b.e.t || a.i - b.i);
-  change(() => setRec(q.id, { ev: rows.map(x => x.e) }));
+  if (q.tl) tlSet(rows.map(x => x.e)); else change(() => setRec(q.id, { ev: rows.map(x => x.e) }));
   SV.evRef = q.rec.ev;
   SV.sel = new Set(rows.map((x, j) => (x.moved ? j : -1)).filter(j => j >= 0));
   STU.qsel = SV.sel.size ? [...SV.sel][0] : -1;
@@ -176,6 +195,7 @@ function svDbl(ev) {
   const q = svQ();
   if (!q || ev.target !== SV.cv) return;
   const [x, y] = svPos(ev), h = svHit(x, y);
+  if (q.tl) { if (h) { SV.sel = new Set([h.i]); SV.sig = ''; } return; }   // (a story's timing: its event's fields are the view's own row)
   if (h) { STU.qsel = h.i; SV.sel = new Set([h.i]); X.tab = 'item'; dirty(true); const b = document.getElementById('sqe:' + h.i) || document.querySelector(`[data-id="sqe:${h.i}"]`); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'center' }); return; }
   const lane = Math.floor((y - SV_R) / SV_LANE), item = SV.lanes[lane], t = svSnap(Math.max(0, Math.min(q.rec.len, svT(x))), ev.shiftKey);
   if (!item || x < SV_G) return;
@@ -190,18 +210,21 @@ function svWheel(ev) {
   if (!q || ev.target !== SV.cv) return;
   ev.preventDefault();
   if (ev.ctrlKey) { SV.t0 = Math.max(-1, SV.t0 + ev.deltaY / SV.zoom); SV.sig = ''; return; }
-  const [x] = svPos(ev), tc = svT(x), z = Math.max(4, Math.min(600, SV.zoom * Math.exp(-ev.deltaY * 0.0015)));
+  const [x] = svPos(ev), tc = svT(x), z = Math.max(q.tl ? 0.5 : 4, Math.min(600, SV.zoom * Math.exp(-ev.deltaY * 0.0015)));
   SV.zoom = z; SV.t0 = tc - (x - SV_G) / z; SV.sig = '';
 }
 function svKey(ev) {
   const q = svQ();
-  if (!q || !editOn()) return;
+  if (!q || !(q.tl || editOn())) return;
+  // (typing in a field of the view: the studio's keys never see it; Enter sets it)
+  if (ev.target && ev.target.tagName === 'INPUT') { if (ev.key === 'Enter') ev.target.blur(); ev.stopPropagation(); return; }
   const k = ev.key.toLowerCase();
-  if (k === ' ') { seqPreviewToggle(q); ev.preventDefault(); }
-  else if (k === 'home') { seqPreview(q, 0, false); ev.preventDefault(); }
+  if (q.tl && (ev.ctrlKey || ev.metaKey) && (k === 'z' || k === 'y')) { tlUndo(k === 'y' || ev.shiftKey ? 1 : -1); ev.preventDefault(); ev.stopPropagation(); SV.sig = ''; return; }
+  if (k === ' ') { if (!q.tl) seqPreviewToggle(q); ev.preventDefault(); }
+  else if (k === 'home') { svScrub(q, 0); ev.preventDefault(); }
   else if ((k === 'delete' || k === 'backspace') && SV.sel.size && !q.rec.locked) {
     const set = SV.sel; SV.sel = new Set();
-    change(() => setRec(q.id, { ev: q.rec.ev.filter((e, i) => !set.has(i)) }));
+    if (q.tl) tlSet(q.rec.ev.filter((e, i) => !set.has(i))); else change(() => setRec(q.id, { ev: q.rec.ev.filter((e, i) => !set.has(i)) }));
     SV.evRef = q.rec.ev;
     STU.qsel = -1; ev.preventDefault();
   } else if ((k === 'arrowleft' || k === 'arrowright') && SV.sel.size && !q.rec.locked) {
@@ -236,10 +259,10 @@ function svStep(now) {
   if (st.height !== SV.h + 'px') st.height = SV.h + 'px';
   const cw = SV.cv.clientWidth, ch = SV.cv.clientHeight;
   if (cw < 10 || ch < 10) return;
-  if (SV.fit !== q.id) { SV.fit = q.id; SV.zoom = Math.max(4, (cw - SV_G - 24) / Math.max(0.5, q.rec.len)); SV.t0 = 0; }
-  const P = seqEff(q), U = seqU(q, P, behNow()), u = U ? U.u : 0, pv = STU.qprev && STU.qprev.id === q.id;
+  if (SV.fit !== q.id) { SV.fit = q.id; SV.zoom = Math.max(q.tl ? 0.5 : 4, (cw - SV_G - 24) / Math.max(0.5, q.rec.len)); SV.t0 = 0; }
+  const P = q.tl ? null : seqEff(q), U = q.tl ? null : seqU(q, P, behNow()), u = q.tl ? TLS.u : U ? U.u : 0, pv = !q.tl && !!STU.qprev && STU.qprev.id === q.id;
   const D = SV.drag && SV.drag.k === 'ev' && SV.drag.moved ? SV.drag : null, B = SV.drag && SV.drag.k === 'box' ? SV.drag : null;
-  const sig = [STU.rev, SV.zoom, SV.t0, SV.h, cw, ch, [...SV.sel].join(), D ? D.dt : '', B ? B.x1 + ',' + B.y1 : '', U && U.playing ? Math.round(u * 30) : u.toFixed(2), pv, U && U.playing, STU.qsel, q.rec.locked].join('|');
+  const sig = [q.tl ? 'tl' + TLS.pos + TLS.busy : STU.rev, SV.zoom, SV.t0, SV.h, cw, ch, [...SV.sel].join(), D ? D.dt : '', B ? B.x1 + ',' + B.y1 : '', U && U.playing ? Math.round(u * 30) : u.toFixed(2), pv, U && U.playing, STU.qsel, q.rec.locked].join('|');
   if (sig === SV.sig || (U && U.playing && now - SV.last < 33)) { svTop(q, u, U, pv); return; }
   SV.sig = sig; SV.last = now;
   svTop(q, u, U, pv);
@@ -248,6 +271,12 @@ function svStep(now) {
 function svTop(q, u, U, pv) {
   const e = SV.el, set = (s, v) => { const n = e.querySelector(s); if (n && n.textContent !== v) n.textContent = v; };
   set('[data-n]', q.rec.name); set('[data-time]', `${u.toFixed(2)} / ${q.rec.len.toFixed(2)} s`);
+  // (a story's timing shows its own buttons and the selected event's row; a sequence its preview and play)
+  for (const b of e.querySelectorAll('[data-a="pv"], [data-a="stop"], [data-a="rew"], [data-a="all"]')) if (b.hidden !== !!q.tl) b.hidden = !!q.tl;
+  for (const b of e.querySelectorAll('[data-tl]')) { const h = !q.tl; if (b.hidden !== h && !b.classList.contains('sv-ev')) b.hidden = h; }
+  if (q.tl) { svTlRow(q); return; }
+  const row = e.querySelector('.sv-ev');
+  if (row && !row.hidden) row.hidden = true;
   const pb = e.querySelector('[data-a="pv"]'), txt = pv && STU.qprev.on ? 'Pause preview' : 'Play here (preview)';
   if (pb && pb.textContent !== txt) pb.textContent = txt;
   if (pb) pb.setAttribute('aria-pressed', String(!!(pv && STU.qprev.on)));
@@ -275,13 +304,20 @@ function svDraw(q, u, U, cw, ch, D, B) {
     c.beginPath(); c.moveTo(x, SV_R - 8); c.lineTo(x, ch); c.stroke(); c.fillText((Math.round(t * 100) / 100) + ' s', x + 3, 10);
   }
   c.fillStyle = tcol; c.fillRect(Math.max(SV_G, svX(0)) - 1, 0, 2, SV_R); c.fillRect(endX - 1, 0, 2, SV_R);
+  // (a story's timing: its chapters on the ruler, a mark at each start and its name)
+  if (q.tl && TLS.own) for (const cp of TLS.own.chapters) {
+    const x = svX(cp.a);
+    if (x > cw || svX(cp.b) < SV_G) continue;
+    if (x >= SV_G) { c.fillStyle = 'rgba(255,180,59,0.9)'; c.fillRect(x - 1, 0, 2, SV_R); c.fillStyle = 'rgba(255,180,59,0.3)'; c.fillRect(x, SV_R, 1, ch - SV_R); }
+    c.fillStyle = '#ffb43b'; c.textAlign = 'left'; c.fillText(cp.name, Math.max(SV_G, x) + 4, SV_R - 6);
+  }
   // lanes: a label each (its kind's letter, its name), the blocks
   L.lanes.forEach((id, k) => {
     const y = SV_R + k * SV_LANE, t = STU.items.get(id);
     if (y > ch) return;
     c.fillStyle = k % 2 ? 'rgba(255,255,255,0.025)' : 'rgba(255,255,255,0.05)'; c.fillRect(0, y, cw, SV_LANE);
-    c.fillStyle = t ? '#e7eef8' : '#ff7a6e'; c.textAlign = 'left';
-    const nm = (t ? '▪ ' + t.rec.name : 'not in the scene'), fit = s => { while (s.length > 3 && c.measureText(s).width > SV_G - 14) s = s.slice(0, -2); return s; };
+    c.fillStyle = t || q.tl ? '#e7eef8' : '#ff7a6e'; c.textAlign = 'left';
+    const nm = q.tl ? tlLane(id) : (t ? '▪ ' + t.rec.name : 'not in the scene'), fit = s => { while (s.length > 3 && c.measureText(s).width > SV_G - 14) s = s.slice(0, -2); return s; };
     c.fillText(fit(nm.length > 20 ? nm.slice(0, 19) + '…' : nm), 8, y + SV_LANE / 2);
   });
   c.save(); c.beginPath(); c.rect(SV_G, SV_R, cw - SV_G, ch - SV_R); c.clip();
@@ -301,7 +337,7 @@ function svDraw(q, u, U, cw, ch, D, B) {
         c.fillStyle = col; c.globalAlpha *= 0.85; c.fillRect(x0, y + 5, w, SV_LANE - 10); c.globalAlpha = (past ? 0.4 : 1) * (ghost ? 0.5 : 1);
         if (sel && !ghost) { c.lineWidth = 2; c.strokeStyle = '#fff'; c.strokeRect(x0, y + 5, w, SV_LANE - 10); }
         c.fillStyle = '#04101c'; c.textAlign = 'left';
-        const lab = (it.kind === 'loop' ? '↻ ' : '') + (e.what === 'clip' ? e.clip : e.what) + (e.how === 'hold' ? ' ⏸' : '');
+        const lab = q.tl ? tlWords(e) : (it.kind === 'loop' ? '↻ ' : '') + (e.what === 'clip' ? e.clip : e.what) + (e.how === 'hold' ? ' ⏸' : '');
         if (w > 30) c.fillText(lab.slice(0, Math.max(1, Math.floor((w - 6) / 7))), x0 + 4, y + SV_LANE / 2);
       }
       c.globalAlpha = 1;
@@ -318,5 +354,34 @@ function svDraw(q, u, U, cw, ch, D, B) {
   if (px >= SV_G - 2 && px <= cw) { c.fillStyle = '#ffffff'; c.fillRect(px - 1, 0, 2, ch); c.beginPath(); c.moveTo(px - 6, 0); c.lineTo(px + 6, 0); c.lineTo(px, 9); c.closePath(); c.fill(); }
   if (!L.lanes.length) { c.fillStyle = '#a9b8cc'; c.textAlign = 'left'; c.fillText('No events yet: double-click here after Add an event... on its card, or press Add an event... below.', SV_G + 12, SV_R + 24); }
   c.textAlign = 'left';
+}
+// a story's timing: the selected event's row (what it is, its time and length as fields), written only when it changed
+function svTlRow(q) {
+  const row = SV.el.querySelector('.sv-ev'), one = SV.sel.size === 1 ? [...SV.sel][0] : -1, e = q.rec.ev[one];
+  const note = TLS.busy === 'save' ? 'Saving...' : TLS.note || (tlDirty() ? 'Unsaved changes' : '');
+  const sv = row.querySelector('[data-note]'); if (sv.textContent !== note) sv.textContent = note;
+  for (const b of SV.el.querySelectorAll('[data-a="tlsave"], [data-a="tlundo"], [data-a="tlredo"]')) {
+    const d = b.dataset.a === 'tlsave' ? !tlDirty() || !!TLS.busy : b.dataset.a === 'tlundo' ? TLS.pos <= 0 : TLS.pos >= TLS.hist.length - 1;
+    if (b.disabled !== d) b.disabled = d;
+  }
+  if (row.hidden) row.hidden = false;
+  const k = e ? one + '|' + tlSig(e) : '';
+  if (row.dataset.k === k) return;
+  row.dataset.k = k;
+  const ins = row.querySelectorAll('input'), hasDur = !!e && TL_KINDS[e.what].f.includes('dur');
+  row.querySelector('[data-ev]').textContent = e ? `${e.what} · ${tlLane(e.on)}${e.what === 'line' ? ' · ' + e.line : e.what === 'cue' ? ' · ' + e.name : ''}` : 'Select an event to set its time and length';
+  ins.forEach(i => { i.disabled = !e; });
+  ins[0].value = e ? String(e.t) : '';
+  row.querySelector('[data-dl]').hidden = !hasDur;
+  ins[1].value = hasDur && e.dur !== undefined ? String(e.dur) : '';
+}
+// a field of that row set (Enter or leaving it): one Undo step
+function svField(ev) {
+  const q = svQ(), f = ev.target && ev.target.dataset && ev.target.dataset.in;
+  if (!q || !q.tl || !f || SV.sel.size !== 1) return;
+  const v = parseFloat(ev.target.value), i = [...SV.sel][0];
+  tlEdit(i, f === 't' ? v : null, f === 'dur' ? v : null);
+  SV.el.querySelector('.sv-ev').dataset.k = '';
+  SV.sig = '';
 }
 const seqViewState = () => ({ open: SV.open, id: SV.id, zoom: SV.zoom, t0: SV.t0, sel: [...SV.sel], h: SV.h, hits: SV.hits.map(h => Object.assign({}, h)), lanes: SV.lanes.slice(), rect: SV.cv ? [SV.cv.clientWidth, SV.cv.clientHeight] : null, g: SV_G, dom: !!SV.el });

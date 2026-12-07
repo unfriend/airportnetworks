@@ -1,0 +1,128 @@
+//#from e3_story
+// ============================================================ A STORY'S TIMING ==
+// (step 16, slice P1-9; tools/engine/SPEC.md, "The timeline as data"; docs/agents/studio.md, "A story's timing in the lane
+// view") The owner, 6 December 2026, of a story's timeline: "might be good if its a studio sequence if possible". A story
+// whose timeline is data (src/timeline.json, pasted into its main.js as TIMELINE) is retimed here, in the lane view, as a
+// sequence: its copy on the relay (Copies of stories, Timing; a page only) opens with the story's events, a lane each set,
+// param, the camera, the labels, the panel and the sound; drags, nudges, Alt copies, Delete and the event's time and
+// length fields edit them (Undo and Redo this page's), and Save writes them into the copy's arrangement as its timeline
+// ({ v: 1, from: the story's TIMELINE.fp, ev }), which every device that plays the copy builds in place of the story's own
+// (tlApply), and tools/engine/bake.mjs writes back into the story's src/timeline.json. The copy is never opened as a scene
+// (two editors would write one layout: tools/studio/engine/e4_files.js): its arrangement is read afresh and written back
+// through the shell (HOST.arrange.read, save) with only its timeline changed, as the story's own editor writes it. Only
+// the story's kinds come into it (no studio item, behaviour, trigger cube or sound item: they cannot go back into a story).
+//#use TL_KINDS tlNorm
+const TLS = { open: false, name: '', key: '', title: '', own: null, ev: [], hist: [], pos: 0, saved: '', busy: '', note: '', u: 0, q: null, gen: 0 };
+const TL_HIST = 200;
+// the story's TIMELINE as its main.js holds it (the build's line: tools/engine/timeline.mjs pasteText), or null
+async function tlOwn(key) {
+  const r = await fetch('packages/' + encodeURIComponent(key) + '/main.js');
+  if (!r.ok) throw new Error('the story\'s main.js could not be read (HTTP ' + r.status + ')');
+  const m = /^const TIMELINE = (\{.*\});$/m.exec(await r.text());
+  if (!m) return null;
+  const T = JSON.parse(m[1]);
+  return T && Array.isArray(T.ev) && Array.isArray(T.chapters) && typeof T.fp === 'string' ? T : null;
+}
+const tlSig = ev => JSON.stringify(ev);
+const tlDirty = () => TLS.open && TLS.hist[TLS.pos] !== TLS.saved;
+// a copy's timing opened in the lane view (a page, a relay this page may write to: never with &visit)
+async function tlOpen(name) {
+  const c = COPIES.list.find(x => x.name === name), gen = ++TLS.gen;
+  if (!c || XR.on || !canWrite() || camShows()) return false;
+  if (tlDirty() && TLS.name !== name && !confirm('Close the timing of ' + TLS.name + '? Its unsaved changes go.')) return false;
+  Object.assign(TLS, { open: false, name, key: c.key, title: c.title, own: null, ev: [], hist: [], pos: 0, saved: '', busy: 'open', note: 'Reading the story\'s timeline...', u: 0, q: null });
+  dirty(true);
+  try {
+    const [own, A] = await Promise.all([tlOwn(c.key), HOST.arrange.read(name)]);
+    if (gen !== TLS.gen) return false;
+    if (!own) { Object.assign(TLS, { busy: '', note: c.title + '\'s timeline is code, not data: only a story with src/timeline.json is retimed here (Open plays the copy, whose page edits its timing)' }); dirty(true); return false; }
+    const T = A && A.timeline, mine = T && typeof T === 'object' && T.from === own.fp && Array.isArray(T.ev);
+    const ev = tlNorm(mine ? T.ev : own.ev).ev, len = own.chapters[own.chapters.length - 1].b;
+    Object.assign(TLS, { open: true, own, ev, hist: [tlSig(ev)], pos: 0, saved: tlSig(ev), busy: '', u: 0,
+      note: T && !mine ? 'This copy\'s timing was made on an older timeline of the story: it starts again from the story\'s own (Save replaces it).' : '',
+      q: { id: '@tl', kind: 'q', tl: true, rec: { name: 'Timing of ' + c.title + ' (' + name + ')', len, ev, col: SEQ_COL, locked: false } } });
+    if (typeof SV !== 'undefined') Object.assign(SV, { id: '', fit: '' });
+  } catch (e) {
+    if (gen === TLS.gen) Object.assign(TLS, { busy: '', note: 'The timing could not be opened: ' + e.message });
+  }
+  dirty(true);
+  return TLS.open;
+}
+function tlClose(force) {
+  if (!TLS.open && !TLS.note) return;
+  if (!force && tlDirty() && !confirm('Close the timing? Your unsaved changes go.')) return;
+  TLS.gen++;
+  Object.assign(TLS, { open: false, own: null, ev: [], hist: [], pos: 0, saved: '', busy: '', note: '', q: null });
+  dirty(true);
+}
+// a change of the events (checked as the story checks them): one Undo step
+function tlSet(ev) {
+  if (!TLS.open) return false;
+  const n = tlNorm(ev).ev, s = tlSig(n);
+  if (s === TLS.hist[TLS.pos]) return false;
+  TLS.hist = TLS.hist.slice(0, TLS.pos + 1); TLS.hist.push(s);
+  if (TLS.hist.length > TL_HIST) TLS.hist.shift();
+  TLS.pos = TLS.hist.length - 1;
+  TLS.ev = TLS.q.rec.ev = n;
+  TLS.note = '';
+  dirty(true);
+  return true;
+}
+function tlUndo(d) {
+  const p = TLS.pos + d;
+  if (!TLS.open || p < 0 || p >= TLS.hist.length) return false;
+  TLS.pos = p; TLS.ev = TLS.q.rec.ev = JSON.parse(TLS.hist[p]);
+  if (typeof SV !== 'undefined') SV.sel = new Set();
+  dirty(true);
+  return true;
+}
+// one event's time and length set from the lane view's fields (null: unchanged)
+function tlEdit(i, t, dur) {
+  const e = TLS.ev[i];
+  if (!e) return false;
+  const r = Object.assign({}, e);
+  if (t !== null && Number.isFinite(t)) r.t = Math.max(0, Math.min(36000, t));
+  if (dur !== null && Number.isFinite(dur) && TL_KINDS[e.what].f.includes('dur')) r.dur = Math.max(0, Math.min(36000, dur));
+  const ev = TLS.ev.slice();
+  ev[i] = r;
+  const ok = tlSet(ev);
+  if (ok && typeof SV !== 'undefined') { const nr = tlSig(tlNorm([r]).ev[0]), j = TLS.ev.findIndex(x => tlSig(x) === nr); SV.sel = new Set(j >= 0 ? [j] : []); SV.evRef = TLS.ev; }
+  return ok;
+}
+// Save: the copy's arrangement read afresh (another editor's changes kept), its timeline written, the rest as it was;
+// a timing equal to the story's own takes the timeline out (the copy plays the story's own)
+async function tlSave() {
+  if (!TLS.open || TLS.busy) return false;
+  TLS.busy = 'save'; TLS.note = ''; dirty(true);
+  const name = TLS.name, s = TLS.hist[TLS.pos], ev = JSON.parse(s), own = TLS.own;
+  let ok = false;
+  try {
+    const A = await HOST.arrange.read(name);
+    if (s === tlSig(tlNorm(own.ev).ev)) delete A.timeline;
+    else A.timeline = { v: 1, from: own.fp, ev };
+    await HOST.arrange.save(name, A);
+    ok = true;
+    if (TLS.name === name) { TLS.saved = s; TLS.note = 'Saved on the relay: every device that plays ' + name + ' plays this timing.'; }
+  } catch (e) { if (TLS.name === name) TLS.note = 'Not saved: ' + e.message; }
+  TLS.busy = '';
+  dirty(true);
+  return ok;
+}
+// the copy played: the story starts with it (as the copy's Open), the timing closed first (asked when unsaved)
+function tlPlay() {
+  if (!TLS.name) return;
+  const n = TLS.name;
+  if (tlDirty() && !confirm('Play the copy as last saved? Your unsaved changes go.')) return;
+  tlClose(true);
+  copyOpen(n);
+}
+// a lane's name in the lane view: a set's, a param's, or the camera, labels, panel and sound
+const TL_LANE = { camera: 'Camera', labels: 'Labels', panel: 'Panel lines', sound: 'Sound effects' };
+const tlLane = on => TL_LANE[on] || (TLS.own && TLS.own.ev.some(e => e.on === on && (e.what === 'show' || e.what === 'hide')) ? 'set ' + on : on);
+// an event's words on its block, and its colour
+const tlWords = e => (e.what === 'cue' ? e.name : e.what === 'line' ? e.line : e.what === 'cam' ? (e.view || 'default') + (e.ease === 'spin' ? ' ↻' : '') : e.what === 'label' ? String(e.html).replace(/<[^>]*>/g, '') : e.what === 'ramp' ? 'ramp ' + e.from + ' → ' + e.to : e.what);
+const TL_COL = { show: '#3ee08f', hide: '#ff5a4b', ramp: '#46d9ff', key: '#46d9ff', jump: '#46d9ff', cam: '#4f9dff', label: '#ff5ad9', line: '#c9d6e8', cue: '#ffb43b' };
+// the lane view is the timing's while it is open (a page only, the studio as a page: never in a headset)
+const tlWant = () => TLS.open && !XR.on && !(GL.renderer && GL.renderer.xr.isPresenting) && !HOST.picking && !VW.open && !GL.gone && !OPT.visit;
+// for the tests (STUDIO.timing): the state, and a drag of event i by dt as the lane view makes it
+const tlState = () => ({ open: TLS.open, name: TLS.name, key: TLS.key, busy: TLS.busy, note: TLS.note, ev: JSON.parse(JSON.stringify(TLS.ev)), dirty: tlDirty(), pos: TLS.pos, hist: TLS.hist.length, fp: TLS.own ? TLS.own.fp : '', u: TLS.u });
