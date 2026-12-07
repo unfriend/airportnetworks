@@ -37,9 +37,10 @@ const dec = s => { try { return decodeURIComponent(s); } catch (e) { return s; }
 // a link's address -> the entry it names: { id ('rickroll', 'sites/4chan'), kind ('meme' or a hub kind), sub (it was one of
 // the entry's own pages: /photos, /children, /editorships ...) }, { list: true } (a hub kind's list, /memes/sites), or null
 // (no KYM entry: another site, /users/, /photos/, /search ...). Ids are the path after /memes/, percent-escapes decoded,
-// ASCII letters in lower case, so the list's links and the pages' links meet.
+// ASCII letters in lower case, so the list's links and the pages' links meet; /sensitive/memes/... is read as /memes/....
 export function normLink(href) {
-  let h = unent(href).trim().replace(/^(?:https?:)?\/\/(?:www\.)?knowyourmeme\.com(?::\d+)?(?=\/)/i, '');
+  // (today's site puts an entry it calls sensitive under /sensitive/memes/<slug>: the same entry)
+  let h = unent(href).trim().replace(/^(?:https?:)?\/\/(?:www\.)?knowyourmeme\.com(?::\d+)?(?=\/)/i, '').replace(/^\/sensitive(?=\/memes\/)/i, '');
   if (!/^\/memes\//i.test(h)) return null;
   h = h.replace(/[?#][\s\S]*$/, '');
   const p = h.split('/').filter(Boolean).map(x => lowerAscii(dec(x)).replace(/[\/\t\r\n]/g, ' ').trim()).filter(Boolean);
@@ -60,12 +61,22 @@ function closeOf(s, i, t) {
   }
   return s.length;
 }
+// an attribute's value in a tag's text, in double or single quotes (the scrape's pages write class="...", today's pages
+// class='...'), or null
+const attr = (tag, name) => { const m = new RegExp('\\s' + name + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\')', 'i').exec(tag); return m ? (m[1] != null ? m[1] : m[2]) : null; };
 // every element <t class="... cls ..."> -> [{ at, end, html }] (outermost first; one inside another is listed too)
 function byClass(s, t, cls) {
-  const re = new RegExp('<' + t + '\\b[^>]*\\bclass="([^"]*)"[^>]*>', 'gi'), out = [];
+  const re = new RegExp('<' + t + '\\b[^>]*\\bclass=(?:"([^"]*)"|\'([^\']*)\')[^>]*>', 'gi'), out = [];
   let m;
-  while ((m = re.exec(s))) if (m[1].split(/\s+/).includes(cls)) { const end = closeOf(s, m.index, t); out.push({ at: m.index, end, html: s.slice(m.index, end) }); }
+  while ((m = re.exec(s))) if ((m[1] != null ? m[1] : m[2]).split(/\s+/).includes(cls)) { const end = closeOf(s, m.index, t); out.push({ at: m.index, end, html: s.slice(m.index, end) }); }
   return out;
+}
+// the element <t ... id="id"> -> { at, end, html } or null
+function byId(s, t, id) {
+  const m = new RegExp('<' + t + '\\b[^>]*\\sid=["\']' + id + '["\'][^>]*>', 'i').exec(s);
+  if (!m) return null;
+  const end = closeOf(s, m.index, t);
+  return { at: m.index, end, html: s.slice(m.index, end) };
 }
 const firstByClass = (s, t, cls) => byClass(s, t, cls)[0] || null;
 // a fragment's links: [{ href, text, cls }], one for each opening <a href> in the order they open. An anchor inside another
@@ -88,7 +99,7 @@ function anchors(h) {
     const a = /\bhref=(?:"([^"]*)"|'([^']*)')/i.exec(r.attrs);
     if (!a) continue;
     const end = r.to >= 0 && r.to - r.from <= 20000 ? r.to : r.next >= 0 ? r.next : Math.min(h.length, r.from + 20000);
-    out.push({ href: a[1] != null ? a[1] : a[2], text: strip(h.slice(r.from, end)), cls: (/\bclass="([^"]*)"/i.exec(r.attrs) || [])[1] || '' });
+    out.push({ href: a[1] != null ? a[1] : a[2], text: strip(h.slice(r.from, end)), cls: attr(r.attrs, 'class') || '' });
   }
   return out;
 }
@@ -118,16 +129,21 @@ export function parsePage(html, o = {}) {
   const s = raw.replace(/<script\b[\s\S]*?<\/script\s*>/gi, '').replace(/<style\b[\s\S]*?<\/style\s*>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
   const warn = [];
   const title = strip((/<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(s) || [])[1] || '');
-  if (/^(Page Not Found|Access denied|Attention Required|Just a moment|Too Many Requests|\d{3}\b)/i.test(title)) return { ok: false, why: `an error page ("${title.slice(0, 60)}")` };
-  const canon = (/<link\b[^>]*\brel="canonical"[^>]*>/i.exec(s) || [''])[0], og = (/<meta\b[^>]*\bproperty="og:url"[^>]*>/i.exec(s) || [''])[0];
-  const addr = (/\bhref="([^"]*)"/i.exec(canon) || [])[1] || (/\bcontent="([^"]*)"/i.exec(og) || [])[1] || '';
+  // (an error page by its title, unless it holds an entry: 404, 420 Blaze It and 360 No Scope are entries too)
+  const artAt = /<article\b[^>]*\bid=["']entry_\d+["'][^>]*>/i.exec(s);
+  if (!artAt && /^(Page Not Found|Access denied|Attention Required|Just a moment|Too Many Requests|\d{3}\b)/i.test(title)) return { ok: false, why: `an error page ("${title.slice(0, 60)}")` };
+  const canon = (/<link\b[^>]*\brel=["']canonical["'][^>]*>/i.exec(s) || [''])[0], og = (/<meta\b[^>]*\bproperty=["']og:url["'][^>]*>/i.exec(s) || [''])[0];
+  const addr = attr(canon, 'href') || attr(og, 'content') || '';
   const me = addr ? normLink(addr) : null, self = me && me.id ? me.id : null;
-  const kymId = +((/<article\b[^>]*\bid="entry_(\d+)"/i.exec(s) || [])[1] || NaN);
+  const kymId = +((/<article\b[^>]*\bid=["']entry_(\d+)["']/i.exec(s) || [])[1] || NaN);
   // (two headers: the entry's own, <section class="info wide"> in <article class="entry">, with its series, details (Status,
   // Origin as text, Year, Type) and views; and the floating bar, <section class="info ... floafbar">, a <dl> of Status, Year
   // and Origin, where the origin is a link when KYM has an entry for it)
-  const infos = byClass(s, 'section', 'info'), isBar = x => /^<section\b[^>]*\bclass="[^"]*\bfloafbar\b/i.test(x.html);
+  // (today's pages, December 2026, have no floating bar: Status, Type, Year and Origin are a <dl> of <dt>/<dd> in the
+  // article's <aside class='left'>, the origin a link there when KYM has an entry for it)
+  const infos = byClass(s, 'section', 'info'), isBar = x => /^<section\b[^>]*\bclass=["'][^"']*\bfloafbar\b/i.test(x.html);
   const info = infos.find(x => !isBar(x)) || null, bar = infos.find(isBar) || null, body = firstByClass(s, 'section', 'bodycopy');
+  const art = artAt ? s.slice(artAt.index, closeOf(s, artAt.index, 'article')) : '', side = art ? firstByClass(art, 'aside', 'left') : null;
   if (!info && !bar && !body) return { ok: false, why: `no entry on the page (no header, no article${title ? `; its title "${title.slice(0, 60)}"` : ''})` };
   if (!info) warn.push('no header (series, details, views)');
   if (!body) warn.push('no article');
@@ -138,38 +154,44 @@ export function parsePage(html, o = {}) {
   const isList = t => t.kind === 'meme' && LIST_PAGES.has(t.id) && !(o.known && o.known.has(t.id));
   if (!/<\/html\s*>/i.test(raw.slice(-4096))) warn.push(body && !/<\/section\b[^>]*>$/i.test(body.html) ? 'cut short inside its article (no </html>: its mentions, family and tags partial)' : 'cut short (no </html>)');
   // ---- the headers: name, category, series, details, views
-  const det = {}, barDet = {};
+  const det = {}, barDet = {}, sideDet = {};
+  const dl = (h, into) => { for (let re = /<dt\b[^>]*>\s*([^<:]{1,40}?)\s*:?\s*<\/dt>\s*<dd\b[^>]*>([\s\S]*?)<\/dd>/gi, m; (m = re.exec(h));) { const k = m[1].trim().toLowerCase(); if (into[k] == null) into[k] = m[2]; } };
   if (info) {
     const h = info.html;
     R.name = strip((/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(h) || [])[1] || '');
-    R.category = (/<a\b[^>]*\bclass="category"[^>]*\bhref="\/categories\/([^"\/]+)"/i.exec(h) || /<a\b[^>]*\bhref="\/categories\/([^"\/]+)"[^>]*\bclass="category"/i.exec(h) || [])[1] || '';
+    R.category = (/<a\b[^>]*\bclass=["']category["'][^>]*\bhref=["']\/categories\/([^"'\/]+)["']/i.exec(h) || /<a\b[^>]*\bhref=["']\/categories\/([^"'\/]+)["'][^>]*\bclass=["']category["']/i.exec(h) || [])[1] || '';
     const dd = firstByClass(h, 'div', 'details');
-    if (dd) for (const part of dd.html.split(/<div\b[^>]*\bclass="detail"[^>]*>/i).slice(1)) {
+    if (dd) for (const part of dd.html.split(/<div\b[^>]*\bclass=["']detail["'][^>]*>/i).slice(1)) {
       const lab = /<span\b[^>]*>\s*([^<:]{1,40}?)\s*:\s*<\/span>([\s\S]*)$/i.exec(part);
       if (lab) det[lab[1].trim().toLowerCase()] = lab[2];
     }
-    const v = /\bclass="views"[^>]*\btitle="([\d,.\s]+)Views?"/i.exec(h) || /\btitle="([\d,.\s]+)Views?"[^>]*\bclass="views"/i.exec(h);
+    const v = /\bclass=["']views["'][^>]*\btitle=["']([\d,.\s]+)Views?["']/i.exec(h) || /\btitle=["']([\d,.\s]+)Views?["'][^>]*\bclass=["']views["']/i.exec(h);
     if (v) R.views = +v[1].replace(/[^\d]/g, '');
   }
   if (bar) {
     const h = bar.html;
-    if (!R.name) R.name = strip((/<a\b[^>]*\bclass="header__entry-title"[^>]*>([\s\S]*?)<\/a>/i.exec(h) || [])[1] || '');
-    if (!R.category) R.category = (/<a\b[^>]*\bhref="\/categories\/([^"\/]+)"/i.exec(h) || [])[1] || '';
+    if (!R.name) R.name = strip((/<a\b[^>]*\bclass=["']header__entry-title["'][^>]*>([\s\S]*?)<\/a>/i.exec(h) || [])[1] || '');
+    if (!R.category) R.category = (/<a\b[^>]*\bhref=["']\/categories\/([^"'\/]+)["']/i.exec(h) || [])[1] || '';
     for (let re = /<dt\b[^>]*>\s*([^<:]{1,40}?)\s*:?\s*<\/dt>\s*<dd\b[^>]*>([\s\S]*?)<\/dd>/gi, m; (m = re.exec(h));) barDet[m[1].trim().toLowerCase()] = m[2];
+  }
+  if (side) {
+    dl(side.html, sideDet);
+    if (!R.category) R.category = (/<a\b[^>]*\bhref=["']\/categories\/([^"'\/]+)["']/i.exec(side.html) || [])[1] || '';
   }
   const sr = /Part of a series on\s*(?:<[^a\/][^>]*>\s*)*<a\b([^>]*)>([\s\S]*?)<\/a>/i.exec(info ? info.html : s);
   if (sr) {
-    const a = /\bhref="([^"]*)"/i.exec(sr[1]), t = a && normLink(a[1]);
+    const a = attr(' ' + sr[1], 'href'), t = a != null && normLink(a);
     if (t && t.id && !isSelf(t.id) && !isList(t)) R.series = { id: t.id, kind: t.kind, name: strip(sr[2]) };
   }
-  const either = k => (det[k] != null ? det[k] : barDet[k]);
+  const either = k => (det[k] != null ? det[k] : barDet[k] != null ? barDet[k] : sideDet[k]);
   if (either('status') != null) R.status = strip(either('status'));
   if (either('origin') != null) {
     const links = [];
-    for (const h of [det.origin, barDet.origin]) if (h != null) for (const a of anchors(h)) { const t = normLink(a.href); if (t && t.id && !isSelf(t.id) && !isList(t) && !links.some(l => l.id === t.id)) links.push({ id: t.id, kind: t.kind, name: a.text }); }
+    for (const h of [det.origin, barDet.origin, sideDet.origin]) if (h != null) for (const a of anchors(h)) { const t = normLink(a.href); if (t && t.id && !isSelf(t.id) && !isList(t) && !links.some(l => l.id === t.id)) links.push({ id: t.id, kind: t.kind, name: a.text }); }
     R.origin = { text: strip(either('origin')), links };
   }
-  if (either('year') != null) { const y = /\b(1[89]\d\d|20\d\d)\b/.exec(strip(either('year'))); R.year = y ? +y[1] : null; }
+  // (a year as written, any of three or four digits: 1503 for the Mona Lisa, and the typing errors too, 2343)
+  if (either('year') != null) { const y = /\b(\d{3,4})\b/.exec(strip(either('year'))); R.year = y && +y[1] > 0 ? +y[1] : null; }
   if (either('type') != null) R.type = anchors(either('type')).map(a => (/\/types\/([^"\/?#]+)/.exec(a.href) || [])[1]).filter(Boolean).map(t => lowerAscii(dec(t)));
   if (R.views == null) { const u = /UserPageVisits:(\d+)/.exec(s); if (u) R.views = +u[1]; }
   if (!R.name) R.name = title.replace(/\s*\|\s*Know Your Meme\s*$/i, '').trim();
@@ -180,10 +202,12 @@ export function parsePage(html, o = {}) {
       const t = normLink(a.href);
       if (!t || !t.id || t.sub || isSelf(t.id) || isList(t)) continue;   // (the family's own pages, /children, are no member)
       const m = fam[which];
-      if (!m.has(t.id) || (!m.get(t.id).name && a.text)) m.set(t.id, { id: t.id, kind: t.kind, name: /entry-name/.test(a.cls) || !m.has(t.id) ? a.text : m.get(t.id).name });
+      // (today's pages link each member twice, its picture first: the name from the link with text)
+      if (!m.has(t.id) || (!m.get(t.id).name && a.text)) m.set(t.id, { id: t.id, kind: t.kind, name: /entry-name/.test(a.cls) || !m.has(t.id) || !m.get(t.id).name ? a.text : m.get(t.id).name });
     }
   };
-  const famCount = head => { const c = /\((\d[\d,]*)\)/.exec(head); return c ? +c[1].replace(/,/g, '') : null; };
+  // (the count a family list gives: "Related Entries (23)" in the scrape's pages, "Related Entries 37 total" in today's)
+  const famCount = head => { const c = /\((\d[\d,]*)\)/.exec(head) || /(\d[\d,]*)\s+total\b/i.exec(head); return c ? +c[1].replace(/,/g, '') : null; };
   if (body) {
     let h = body.html;
     // (the boxes the site inserts into every article, the trending list and its news among them, cut out whole first)
@@ -213,8 +237,9 @@ export function parsePage(html, o = {}) {
       }
     }
   }
-  // ---- the family lists below the article (<details class="related_memes">, each under its heading)
-  for (const d of byClass(s, 'details', 'related_memes')) {
+  // ---- the family lists below the article (<details class="related_memes"> in the scrape's pages, <div class='related_memes
+  // section_content'> in today's), each under its heading
+  for (const d of byClass(s, 'details', 'related_memes').concat(byClass(s, 'div', 'related_memes'))) {
     if (body && d.at > body.at && d.end <= body.end) continue;   // (inside the article: read above)
     const head = strip((/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/i.exec(d.html) || [])[1] || '');
     if (!FAMILY.test(head)) continue;
@@ -223,10 +248,13 @@ export function parsePage(html, o = {}) {
   }
   R.related = [...fam.related.values()]; R.sub = [...fam.sub.values()];
   // ---- the tags, and the users the page names (its author, editors, commenters: for the tag rule's measurement)
-  const tg = firstByClass(s, 'div', 'tags');
+  // (the tags: <div class="tags"> in the scrape's pages; in today's the <dd> after <dt>Tags</dt> in <dl id='entry_tags'>,
+  // whose next <dt>, Additional References, links other sites; a link a tag)
+  let tg = firstByClass(s, 'div', 'tags');
+  if (!tg) { const d = byId(s, 'dl', 'entry_tags'), into = {}; if (d) dl(d.html, into); if (into.tags != null) tg = { html: into.tags }; }
   if (tg) { const seen = new Set(); for (const a of anchors(tg.html)) { const t = a.text.replace(/\s+/g, ' ').trim(); if (t && !seen.has(t)) { seen.add(t); R.tags.push(t); } } }
   const us = new Set();
-  for (let re = /\bhref="\/users\/([^"\/?#]+)"/gi, m; (m = re.exec(s));) us.add(lowerAscii(dec(m[1])));
+  for (let re = /\bhref=["']\/users\/([^"'\/?#]+)["']/gi, m; (m = re.exec(s));) us.add(lowerAscii(dec(m[1])));
   R.users = [...us];
   if (!self) warn.push('no canonical address');
   return R;

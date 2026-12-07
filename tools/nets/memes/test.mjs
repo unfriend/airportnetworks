@@ -1,4 +1,4 @@
-// node tools/nets/memes/test.mjs <sample folder>
+// node tools/nets/memes/test.mjs <sample folder> [<today's pages>]
 // The meme set's tool on the sample (tools/nets/SPEC.md, "The meme set"): a folder outside the repository holding the
 // scraper's list (nodesALL.json), raw pages (html/<KYM id>.html) and optionally pictures (img/). Without the folder it says
 // so and passes (no data is in the repository). Nothing is written: the broken pages and the ZIP are made in memory.
@@ -7,6 +7,11 @@
 // said, a second page of one entry left out, a ZIP read like a folder, the tables as NETK reads them, mutual mentions,
 // origins in any script, the type rule, the tag links against the main conversation's run, picture names, the --out guard,
 // the looks reader; on the 50 pages of 7 December 2026 the counts. (No account's name is written here: the sample's own.)
+// Part 2: today's markup (a page of December 2026 made here: single quotes, the details in the article's aside, the tags'
+// list with its references, the family's "N total", the trending box in a sidebar outside the article, /sensitive/memes/,
+// a title that starts with a number), Rickroll's page with single quotes read the same, a later page of an entry read in
+// place of the scrape's, the sets (set_c); with a folder of today's pages (the second argument) each read and checked against
+// the list, its sidebar never counted.
 // Nothing is written into the repository: a small embeddings file and a link go into a folder of the system's temporary
 // folder, and those two are taken away again at the end.
 import fs from 'node:fs';
@@ -29,6 +34,7 @@ if (!dir || !fs.existsSync(path.join(dir, 'html'))) {
 let checks = 0, fails = 0;
 const ok = (c, what, more) => { checks++; if (!c) { fails++; console.log('FAIL ' + what + (more !== undefined ? ': ' + more : '')); } };
 const say = s => console.log('  ' + s);
+const colIx = (text, name) => text.slice(0, text.indexOf('\n')).split('\t').indexOf(name);   // (a column of nodes.tsv by its name)
 const list = fs.existsSync(path.join(dir, 'nodesALL.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'nodesALL.json'), 'utf8')) : [];
 const htmlDir = path.join(dir, 'html'), pages = fs.readdirSync(htmlDir).filter(f => /^\d+\.html$/.test(f)).sort((a, b) => parseInt(a) - parseInt(b));
 const read = f => fs.readFileSync(path.join(htmlDir, f), 'utf8');
@@ -116,7 +122,8 @@ if (has7) {
   if (L7.length) {
     const BN = await build({ list: L7, pages: [{ name: 'notype', list: ['7.html'], bytes: async () => noType }] });
     const row = BN.nodes.split('\n').find(l => l.startsWith('rickroll\t')).split('\t');
-    ok(row[11] === L7[0].cat.join(', ') && L7[0].cat.length > 0 && BN.report.pages.warn["no Type: on the page (the list's types kept)"] === 1 && !BN.report.diff.type, 'a page without its Type line keeps the list\'s types, with a warning', JSON.stringify([row[11], BN.report.pages.warn]));
+    const ti = colIx(BN.nodes, 'type');
+    ok(row[ti] === L7[0].cat.join(', ') && L7[0].cat.length > 0 && BN.report.pages.warn["no Type: on the page (the list's types kept)"] === 1 && !BN.report.diff.type, 'a page without its Type line keeps the list\'s types, with a warning', JSON.stringify([row[ti], BN.report.pages.warn]));
   }
 }
 
@@ -153,7 +160,7 @@ const rows = B.rows, rowOf = (a, kind) => rows.filter(r => r[0] === a && r[3] ==
 const nodeRow = id => (B.nodes.split('\n').find(l => l.startsWith(id + '\t')) || '').split('\t');
 if (has7) {
   const rr = nodeRow('rickroll'), r7 = parsePage(read('7.html'));
-  ok(rr[12].split(TAG_SEP).join('\n') === r7.tags.join('\n'), 'the tags column splits back into the page\'s tags', JSON.stringify(rr[12]));
+  ok(rr[colIx(B.nodes, 'tags')].split(TAG_SEP).join('\n') === r7.tags.join('\n'), 'the tags column splits back into the page\'s tags', JSON.stringify(rr[colIx(B.nodes, 'tags')]));
   ok(rowOf('rickroll', 'series').join() === 'bait-and-switch-media', 'Rickroll\'s series link: bait-and-switch-media', JSON.stringify(rowOf('rickroll', 'series')));
   ok(rowOf('rickroll', 'origin').join() === 'sites/4chan', 'Rickroll\'s origin link: sites/4chan', JSON.stringify(rowOf('rickroll', 'origin')));
   ok(!rows.some(r => r[3] === 'mention' && r[0] === 'rickroll' && r[1] === 'aunt-cass-checks-your-browser-history'), 'the trending box makes no mention link');
@@ -243,6 +250,63 @@ const zip = Buffer.concat([...zipParts, ...cd, end]);
 const zsrc = await NETC.zipSource('rawHtml', async (o, l) => new Uint8Array(zip.buffer, zip.byteOffset + o, Math.min(l, zip.length - o)), zip.length).open();
 const BZ = await build({ list: [], pages: [zsrc] }), BF = await build({ list: [], pages: [{ name: 'six', list: some, bytes: p => folder.bytes(p) }] });
 ok(BZ.report.pages.read === some.length && BZ.edges === BF.edges && BZ.nodes === BF.nodes, `${some.length} pages from a ZIP (rawHtml/<id>.html, deflated) make the same tables as from the folder`, JSON.stringify([BZ.report.pages.read, BZ.edges.length, BF.edges.length]));
+
+// ---- part 2: today's markup, later pages, the sets
+console.log('today\'s markup, later pages, the sets');
+{
+  const today = `<!DOCTYPE html><html><head><title>420 Blaze It | Know Your Meme</title><link href='https://knowyourmeme.com/sensitive/memes/420-blaze-it' rel='canonical'></head><body>
+<article class='entry' id='entry_99999970'><header><section class='info wide'><h1 class='content-title'> 420 Blaze It </h1><aside class='stats right'><dl><dd class='views' title='1,234 Views'><a href='/memes/420-blaze-it' rel='nofollow'>1,234</a></dd></dl></aside>
+<h5 class='parent'> Part of a series on <span><a href="/memes/internet-slang">Internet Slang</a>.</span> <a href="/memes/internet-slang/children">[View Related Entries]</a></h5></section></header>
+<div class='c' id='entry_body'><aside class='left desktop-only'><dl><a href="/categories/meme" class="entry-category-badge">Meme</a><dt> Status </dt><dd> Confirmed </dd><dt> Type: </dt><dd><a href="/types/slang?status=all" class="entry-type-link">Slang</a></dd>
+<dt> Year </dt><dd><a href="/search?query=year%3A2011" rel="nofollow">2011</a></dd><dt> Origin </dt><dd class='entry_origin_link'><a href="/memes/sites/4chan">4chan</a></dd></dl>
+<dl id='entry_tags'><dt> Tags </dt><dd><a href="/search?q=tags%3A%28%22weed%22%29" data-tag="weed">weed</a>, <a data-tag="420" href="/search?q=420">420</a></dd><dt> Additional References </dt><dd><a href="https://en.wikipedia.org/wiki/420">Wikipedia</a></dd></dl></aside>
+<section class='bodycopy'><h2 id='about'>About</h2><p>Said on <a href="/memes/sites/reddit">Reddit</a> and <a href='https://knowyourmeme.com/memes/snoop-dogg'>Snoop</a>.</p><h2 id='external-references'>External References</h2><p><a href="/memes/sites/wikipedia">Wikipedia</a></p></section>
+<div class='desktop-only'><div class='related_memes section_content'><h2> Related Entries <small class='nb'> 37 total </small></h2><a href="https://knowyourmeme.com/memes/dank-memes" class="photo"><img alt="x" /></a><h2><a href="https://knowyourmeme.com/memes/dank-memes">Dank Memes</a></h2><a href="/memes/internet-slang/children" class="large red button">View All Related Entries</a></div>
+<div class='related_memes section_content'><h2> Sub-entries <small class='nb'> 2 total </small></h2><h2><a href="https://knowyourmeme.com/memes/blazing-sub">Blazing Sub</a></h2></div></div></div></article>
+<div class='sidebar desktop-only'><div class='sidebar_box grey' id='top-entries-sidebar'><h3> Top Entries This Month </h3><h4><a href="/memes/zz-trending-now">Trending</a></h4></div></div>
+<p><a href="/users/someone--2">a user</a></p></body></html>`;
+  const t = parsePage(today);
+  ok(t.ok && t.kymId === 99999970 && t.self === '420-blaze-it' && t.name === '420 Blaze It' && !t.warn.length, 'today\'s page: an entry, though its title starts with a number; its address under /sensitive/memes/ read as the entry', JSON.stringify([t.ok, t.why, t.kymId, t.self, t.name, t.warn]));
+  ok(t.status === 'Confirmed' && t.year === 2011 && t.views === 1234 && t.type.join() === 'slang' && t.category === 'meme', 'today\'s details from the article\'s aside: status, year, views, type, category', JSON.stringify([t.status, t.year, t.views, t.type, t.category]));
+  ok(t.series && t.series.id === 'internet-slang' && t.origin && t.origin.text === '4chan' && t.origin.links.length === 1 && t.origin.links[0].id === 'sites/4chan', 'today\'s series and origin link', JSON.stringify([t.series, t.origin]));
+  ok(t.tags.join() === 'weed,420', 'today\'s tags: the Tags entry only, not the references after it', JSON.stringify(t.tags));
+  ok([...t.mentions.keys()].sort().join() === 'sites/reddit,snoop-dogg', 'today\'s mentions: the article\'s, not its references nor the sidebar\'s trending box', JSON.stringify([...t.mentions.keys()]));
+  ok(t.relatedN === 37 && t.related.map(x => x.id + ':' + x.name).join() === 'dank-memes:Dank Memes' && t.subN === 2 && t.sub.map(x => x.id).join() === 'blazing-sub', 'today\'s family: "N total", each entry once with its name, the parent\'s list page no member', JSON.stringify([t.relatedN, t.related, t.subN, t.sub]));
+  ok(t.users.join() === 'someone--2', 'today\'s users');
+  const err = parsePage('<html><head><title>404 | Know Your Meme</title></head><body>' + 'x'.repeat(400) + '</body></html>');
+  ok(!err.ok && /error page/.test(err.why), 'a page titled 404 without an entry is still an error page', JSON.stringify(err));
+  if (has7) {
+    const s7 = read('7.html'), q = s7.replace(/(\s[\w:-]+)="([^"']*)"/g, "$1='$2'"), a = parsePage(s7), b = parsePage(q);
+    const sum = r => JSON.stringify([r.ok, r.kymId, r.self, r.name, r.category, r.series, r.status, r.origin, r.year, r.type, r.views, r.tags, [...r.mentions.keys()], r.related, r.relatedN, r.sub, r.subN, r.users.length]);
+    ok(q !== s7 && sum(a) === sum(b), 'Rickroll\'s page with single quotes read the same', sum(b).slice(0, 300));
+    // a later page of Rickroll (its views changed) read in place of the scrape's, and said
+    const later = new TextEncoder().encode(s7.replace(/title="1,586,792 Views"/, 'title="2,000,000 Views"'));
+    const BL = await build({ list: list.filter(x => x.id === 7), pages: [{ name: 'scrape', list: ['7.html'], bytes: p => folder.bytes(p) }], later: [{ name: 'today', list: ['7.html'], bytes: async () => later }] });
+    const rr = BL.nodes.split('\n').find(l => l.startsWith('rickroll\t')).split('\t');
+    ok(rr[colIx(BL.nodes, 'views_n')] === '2000000' && BL.report.pages.read === 1 && BL.report.pages.replaced.length === 1 && BL.report.pages.later === 1 && /left out, its later page read/.test(BL.text), 'a later page of an entry is read, the scrape\'s left out and said', JSON.stringify([rr[colIx(BL.nodes, 'views_n')], BL.report.pages.replaced]));
+    const BF2 = await build({ list: list.filter(x => x.id === 7), pages: [{ name: 'scrape', list: ['7.html'], bytes: p => folder.bytes(p) }], later: [{ name: 'today', list: ['7.html'], bytes: async () => new Uint8Array(0) }] });
+    ok(BF2.report.pages.read === 1 && BF2.report.pages.failed.length === 1 && BF2.nodes.includes('\t1586792\t'), 'a later page that fails: the scrape\'s is read', JSON.stringify([BF2.report.pages.read, BF2.report.pages.failed]));
+  }
+  // the sets: main, the pages read and the hubs they name; extra, the list's entries without a page
+  const si = colIx(B.nodes, 'set_c'), ki = colIx(B.nodes, 'kind_c'), pi = colIx(B.nodes, 'page_c'), rows2 = B.nodes.split('\n').slice(1).filter(Boolean).map(l => l.split('\t'));
+  const named = new Set(); for (const l of B.edges.split('\n').slice(1)) { const c = l.split('\t'); if (['mention', 'series', 'origin', 'family'].includes(c[3])) named.add(c[1]); }
+  const wrong = rows2.filter(c => (c[pi] === 'page' ? c[si] !== 'main' : c[pi] === 'list' && c[ki] === 'meme' ? c[si] !== 'extra' : c[pi] === 'link' || c[pi] === 'text' ? c[si] !== 'main' : c[si] !== (named.has(c[0]) ? 'main' : 'extra')));
+  ok(si > 0 && !wrong.length && rows2.some(c => c[si] === 'extra') && R.nodes.bySet.main + R.nodes.bySet.extra === R.nodes.total, 'set_c: main (pages read, the hubs, types, origins and entries not in the list they name), extra (the list\'s entries without a page)', JSON.stringify([si, wrong.slice(0, 3).map(c => c.slice(0, 5)), R.nodes.bySet]));
+}
+// today's pages, when given: each read, checked against the list, its sidebar never counted
+const todayDir = process.argv[3];
+if (todayDir && fs.existsSync(todayDir)) {
+  const files = fs.readdirSync(todayDir).filter(f => /^\d+\.html$/.test(f)), byId = new Map(list.map(x => [+x.id, x]));
+  for (const f of files) {
+    const h = fs.readFileSync(path.join(todayDir, f), 'utf8'), r = parsePage(h), L = byId.get(parseInt(f));
+    const noSide = h.replace(/<div\b[^>]*\bid=['"]top-entries-sidebar['"][\s\S]*$/i, '</body></html>'), r2 = parsePage(noSide);
+    const lt = L ? new Set(L.tags) : new Set(), kept = L ? L.tags.filter(x => r.tags.includes(x)).length : 0;
+    ok(r.ok && !r.warn.length && L && r.kymId === +L.id && r.name && r.year === L.year && r.views > 0 && r.type.length && r.status && r.origin && r.series && r.mentions.size > 5 && r.related.length && kept >= 0.5 * lt.size,
+      `today's ${f} (${L ? L.name : '?'}): read, its name, year, views, types, status, origin, series, mentions, family and most of the list's tags`, JSON.stringify([r.ok, r.warn, r.kymId, r.name, r.year, L && L.year, r.views, r.type, r.status, r.origin && r.origin.text, r.series && r.series.id, r.mentions.size, r.related.length, kept, lt.size]));
+    ok([...r.mentions.keys()].join() === [...r2.mentions.keys()].join(), `today's ${f}: nothing of its trending sidebar counted`);
+  }
+  say(`today's pages: ${files.length} read`);
+}
 
 // ---- the tags, and the looks
 console.log('tags and looks');
