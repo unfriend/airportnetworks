@@ -78,14 +78,19 @@ key, or an email address (`check.mjs` looks for them, and warns at every https a
    (`--dry` says what it would fetch). It lists the relay's `logbook` folder and fetches only the files a logbook holds
    (`originals/data.json`, `img/<picture>`), each by its signed link where the listing gives one, else through the
    relay; a file already there with the same bytes is kept, and it refuses a folder inside the repository. The password
-   goes only into the Authorization header (asked for, hidden, when `COLLAB_TOKEN` is not set). On a laptop with the
+   goes only into the Authorization header (asked for, hidden, when `COLLAB_TOKEN` is not set), and only over https
+   (plain http only to this computer, for a local test). A listed picture over 2 MB or a `data.json` over 8 MB is refused,
+   and each file is written beside its place and renamed into it, so a cut-off run leaves no half file. On a laptop with the
    bucket's keys in the environment, `node tools/studio/r2sync.mjs pull logbook <folder>` does the same straight from R2.
 2. Put the day's pictures into `img/` (JPEG or PNG, under 2 MB; a contact sheet of several shots is one picture; about
    1,200 px wide is plenty) and add its posts at the top of `posts` (newest first), with `updated` set to the day.
 3. Check it: `node tools/logbook/check.mjs <folder>` (the fields, the pictures there and used, the relay's path rules,
    nothing secret).
 4. Send it: `node tools/studio/push.mjs <folder> <relay> --as logbook --replace` (the password asked, or
-   `COLLAB_TOKEN` in the environment). It sends only files that are new or changed; a picture taken out of the folder
+   `COLLAB_TOKEN` in the environment). In a cloud session, with the same prefix as step 1 (`push.mjs` sends with
+   Node's fetch, so `NODE_USE_ENV_PROXY=1` takes it through the proxy):
+   `COLLAB_TOKEN="$NOTES_TOKEN" NODE_USE_ENV_PROXY=1 node tools/studio/push.mjs <folder> https://stories.lab.lbi-netmed.com --as logbook --replace`.
+   It sends only files that are new or changed; a picture taken out of the folder
    stays on the relay unused until it is removed there (`push.mjs` only sends, with `--replace` over a changed file; it
    never deletes).
 5. Open `https://<the relay>/logbook.html`.
@@ -94,6 +99,12 @@ key, or an email address (`check.mjs` looks for them, and warns at every https a
 
 Every session adds to the logbook as it goes (the owner, 7 December 2026: "yes keep adding to the logbook after each
 release"): a day's posts for each release (kind `release`, the release's number in `tags.release`) and for each headset
-run written up (`measurement`, `finding`, `fix`, with the release it ran on), the owner's decisions in their own words
-(`decision`, `quote`). Pictures come from the bench (`node tools/bench/bench.mjs pic`) or headless screenshots, several
-made into one sheet about 1,200 px wide. Then: pull (step 1), add, `check.mjs`, `push.mjs ... --as logbook --replace`.
+run written up (`measurement`, `finding`, `fix`, with the release it ran on), and the owner's decisions (kind
+`decision`, with the owner's own words in `quote`). A post says in a few plain sentences what happened and why, with
+the numbers; `refs` names the docs that hold the rest.
+
+Always pull first (step 1), into a fresh folder or over the last one, even when a folder from an earlier day is at hand:
+another session may have added posts on the relay since, and a stale `data.json` sent with `--replace` would lose them.
+Pictures come from the bench (`node tools/bench/bench.mjs pic`) or headless screenshots; no tool of ours makes the sheet,
+ImageMagick does (`montage a.jpg b.jpg c.jpg -tile 3x -geometry 400x+4+4 -quality 82 <folder>/img/<name>.jpg`, about
+1,200 px wide; under 2 MB). Then: pull (step 1), add, `check.mjs`, `push.mjs ... --as logbook --replace` (step 4).

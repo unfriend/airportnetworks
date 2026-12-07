@@ -9,6 +9,11 @@
 // fetched); a file that differs is written over. It never deletes. The folder must lie outside the repository (the
 // logbook is for the team only and never goes into it). --dry says what it would fetch and writes nothing.
 // Node's own modules only (fetch); through a proxy, NODE_USE_ENV_PROXY=1 has Node's fetch take HTTPS_PROXY.
+// Plain http only to this computer (localhost, 127.0.0.1, ::1: the local test), so the password never crosses a network
+// in clear text; redirects are followed by hand, never to plain http elsewhere, and the password only to the relay's own
+// origin. A listed file is refused when its size is not a whole number or above the cap (a picture 2 MB as check.mjs,
+// data.json 8 MB), and a download stops at the cap. Each file is written to a new <name>.part-... beside it and renamed
+// into place, so a cut-off run leaves no half file; a folder img/ or originals/ that is a link is refused.
 //
 // The password: COLLAB_TOKEN in the environment, else asked for when the relay wants one (hidden; piped input: its first
 // line), as tools/studio/push.mjs. It goes only into the Authorization header to the relay (never to a signed link, never
@@ -23,6 +28,9 @@ const SCENE = 'logbook', DATA = 'originals/data.json';
 // a picture's path: the same rule as check.mjs's PIC and logbook.js's
 const PIC = /^img\/[A-Za-z0-9][A-Za-z0-9._-]{0,150}\.(jpe?g|png)$/i;
 const takes = p => p === DATA || PIC.test(p);
+const MAX_PIC = 2 << 20, MAX_DATA = 8 << 20, capOf = p => (p === DATA ? MAX_DATA : MAX_PIC);
+const LOCAL = h => h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || h === '::1';
+const safe = u => u.protocol === 'https:' || (u.protocol === 'http:' && LOCAL(u.hostname));
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 const argv = process.argv.slice(2), flag = n => argv.includes('--' + n), pos = argv.filter(a => !a.startsWith('--'));
@@ -42,6 +50,7 @@ try {
   if (!/^https?:$/.test(u.protocol) || u.username || u.password || u.search) throw new Error();
   BASE = u.origin + u.pathname.replace(/\/+$/, '');
 } catch { die(`not a relay address: ${pos[0]}`, 2); }
+if (!safe(new URL(BASE))) die(`${BASE}: plain http only to this computer (localhost, 127.0.0.1); elsewhere the password would cross the network in clear text. Use https.`, 2);
 
 // the folder: never inside this checkout, nor the main checkout that holds it when this is a git worktree (each by its
 // real path; as tools/nets/convert.mjs guards its --out)
@@ -95,15 +104,61 @@ function hidden(question) {
     stdin.setRawMode(true); stdin.setEncoding('utf8'); stdin.resume(); stdin.on('data', on);
   });
 }
-const reach = e => e.cause?.code || e.cause?.errors?.[0]?.code || e.cause?.message || e.message;
+// why a fetch failed: the error's code, else its message with any address cut out (a signed link's never printed), and a
+// hint about the proxy where one may be the cause
+const PROXIED = !!(process.env.HTTPS_PROXY || process.env.https_proxy), ENV_PROXY = process.env.NODE_USE_ENV_PROXY === '1';
+function reach(e) {
+  const code = e.cause?.code || e.cause?.errors?.[0]?.code || '';
+  const why = (code || e.cause?.message || e.message || 'failed').replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi, '<address>');
+  const hint = PROXIED && !ENV_PROXY ? ': this computer goes out through a proxy (HTTPS_PROXY); set NODE_USE_ENV_PROXY=1, as in a cloud session'
+    : !ENV_PROXY && /ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ECONNRESET|CONNECT_TIMEOUT|407/.test(why) ? ': in a cloud session set NODE_USE_ENV_PROXY=1' : '';
+  return why + hint;
+}
+// a GET that follows redirects by hand: at most five, never to plain http (but this computer's), the password only while
+// on the first address's origin (dropped for good once a redirect leaves it)
+async function get(url, auth) {
+  let u = new URL(url);
+  for (let hops = 0; ; hops++) {
+    const r = await fetch(u, { headers: auth ? { Authorization: 'Bearer ' + TOKEN } : {}, redirect: 'manual' });
+    if (![301, 302, 303, 307, 308].includes(r.status)) return r;
+    const loc = r.headers.get('location');
+    try { await r.body?.cancel(); } catch {}
+    if (!loc) throw new Error(`${r.status} with no address to go to`);
+    if (hops >= 5) throw new Error('more than five redirects');
+    const n = new URL(loc, u);
+    if (!safe(n)) throw new Error(`a redirect to ${n.protocol}//${n.host} refused (plain http)`);
+    if (n.origin !== u.origin) auth = false;
+    u = n;
+  }
+}
+// a response's bytes, stopped once they pass the cap
+async function capped(r, cap) {
+  const len = Number(r.headers.get('content-length'));
+  if (len > cap) { try { await r.body?.cancel(); } catch {} throw new Error(`${len} bytes, more than the cap of ${cap}`); }
+  if (!r.body) return Buffer.alloc(0);
+  const parts = [], rd = r.body.getReader();
+  let n = 0;
+  for (;;) {
+    const { done, value } = await rd.read();
+    if (done) break;
+    n += value.length;
+    if (n > cap) { try { await rd.cancel(); } catch {} throw new Error(`more than the cap of ${cap} bytes came`); }
+    parts.push(value);
+  }
+  return Buffer.concat(parts.map(v => Buffer.from(v.buffer, v.byteOffset, v.length)));
+}
 
-// a GET from the relay, the password in its header; asks for the password once on the first 401
-async function relay(rel) {
+// a GET from the relay, the password in its header; asks for the password once on the first 401. A failure to reach it
+// ends the run while listing; for one file (soft) it fails only that file
+async function relay(rel, soft = false) {
   for (let tries = 0; ; tries++) {
     let res;
     try {
-      res = await fetch(BASE + rel, { headers: TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {}, redirect: 'follow' });
-    } catch (e) { die(`could not reach ${BASE}: ${reach(e)}`); }
+      res = await get(BASE + rel, !!TOKEN);
+    } catch (e) {
+      if (soft) throw new Error(e.cause ? `could not reach the relay (${reach(e)})` : `the relay: ${e.message}`);
+      die(e.cause ? `could not reach ${BASE}: ${reach(e)}` : `${BASE}: ${e.message}. Nothing written.`);
+    }
     if (res.status === 401 && tries === 0) {
       if (TOKEN) die('That is not this relay\'s password (COLLAB_TOKEN). Nothing written.');
       TOKEN = await hidden('This relay needs its password: ');
@@ -116,7 +171,9 @@ async function relay(rel) {
   }
 }
 async function relayJson(rel) {
-  const r = await relay(rel), text = await r.text();
+  const r = await relay(rel);
+  let text = '';
+  try { text = (await capped(r, MAX_DATA)).toString('utf8'); } catch (e) { die(`${BASE}: the listing, ${e.message}. Nothing written.`); }
   let json = null;
   try { json = JSON.parse(text); } catch {}
   return { status: r.status, json, text };
@@ -131,8 +188,16 @@ async function listing(q = '') {
   return new Map(r.json.files.filter(f => f && typeof f.path === 'string').map(f => [f.path, f]));
 }
 let files = await listing();
-const want = [...files.values()].filter(f => takes(f.path)), left = [...files.keys()].filter(p => !takes(p));
-if (!files.has(DATA)) die(`The logbook on ${BASE} has no ${DATA}. Nothing written.`);
+// a listed size must be a whole number of bytes under the file's cap: anything else is refused, never fetched
+const sized = f => Number.isInteger(f.bytes) && f.bytes >= 0 && f.bytes <= capOf(f.path);
+const all = [...files.values()].filter(f => takes(f.path)), left = [...files.keys()].filter(p => !takes(p));
+const want = all.filter(sized), refused = all.filter(f => !sized(f));
+// no folder img/ or originals/ that is a link (a write through it would land elsewhere, perhaps in the repository)
+for (const d of ['img', 'originals']) {
+  const l = fs.lstatSync(path.join(DIR, d), { throwIfNoEntry: false });
+  if (l && !l.isDirectory()) die(`${path.join(DIR, d)} is ${l.isSymbolicLink() ? 'a link' : 'not a folder'}: refused. Nothing written.`, 2);
+}
+if (!want.some(f => f.path === DATA) && !refused.some(f => f.path === DATA)) die(`The logbook on ${BASE} has no ${DATA}. Nothing written.`);
 
 // the relay's sums for the files of the same size here (?sums=1: R2 md5, a folder of scenes the first 16 hex digits of the
 // SHA-256), asked a few paths at a time as push.mjs asks
@@ -160,11 +225,11 @@ async function bytesOf(p) {
     const f = files.get(p), signed = f && typeof f.url === 'string' && /^https:\/\//.test(f.url);
     let r;
     if (signed) {
-      try { r = await fetch(f.url, { redirect: 'follow' }); } catch (e) { throw new Error(`could not reach the bucket's link (${reach(e)})`); }
+      try { r = await get(f.url, false); } catch (e) { throw new Error(e.cause ? `could not reach the bucket's link (${reach(e)})` : `the bucket's link: ${e.message}`); }
       if (!r.ok && (r.status === 403 || r.status === 400) && tries === 0) { files = await listing(); continue; }
-    } else r = await relay(`/scenes/${SCENE}/${encPath(p)}`);
-    if (!r.ok) throw new Error(`${r.status}${signed ? ' from the bucket\'s link' : ' from the relay'}`);
-    return Buffer.from(await r.arrayBuffer());
+    } else r = await relay(`/scenes/${SCENE}/${encPath(p)}`, true);
+    if (!r.ok) { try { await r.body?.cancel(); } catch {} throw new Error(`${r.status}${signed ? ' from the bucket\'s link' : ' from the relay'}`); }
+    return capped(r, capOf(p));
   }
 }
 
@@ -172,20 +237,23 @@ const kb = n => (n < 1e6 ? (n / 1e3).toFixed(1) + ' kB' : (n / 1e6).toFixed(2) +
 console.log(`${BASE} scene "${SCENE}" -> ${DIR}${DRY ? ' (dry: nothing written)' : ''}`);
 for (const p of left) console.log(`  not part of a logbook, left there: ${p}`);
 let kept = 0, wrote = 0, failed = 0, would = 0;
+for (const f of refused) { failed++; console.log(`  ${f.path} REFUSED: the listing gives ${Number.isInteger(f.bytes) ? f.bytes + ' bytes, more than the cap of ' + capOf(f.path) : 'no whole number of bytes'}; not fetched`); }
 for (const f of want) {
   const s = sameHere(f);
   if (s) { kept++; continue; }
   if (DRY) { would++; console.log(`  would fetch ${f.path} (${kb(f.bytes)})${s === null ? ': the same size here, compared by its bytes' : sizeHere(f.path) >= 0 ? ': different here' : ''}`); continue; }
   let buf;
   try { buf = await bytesOf(f.path); } catch (e) { failed++; console.log(`  ${f.path} FAILED: ${e.message}`); continue; }
-  if (typeof f.bytes === 'number' && buf.length !== f.bytes) { failed++; console.log(`  ${f.path} FAILED: ${buf.length} bytes came, the listing says ${f.bytes}; not written`); continue; }
+  if (buf.length !== f.bytes) { failed++; console.log(`  ${f.path} FAILED: ${buf.length} bytes came, the listing says ${f.bytes}; not written`); continue; }
   const to = local(f.path), had = sizeHere(f.path) >= 0, old = sizeHere(f.path) === buf.length ? fs.readFileSync(to) : null;
   if (old && old.equals(buf)) { kept++; continue; }
   fs.mkdirSync(path.dirname(to), { recursive: true });
-  fs.writeFileSync(to, buf);
+  const part = `${to}.part-${process.pid}-${crypto.randomBytes(4).toString('hex')}`;
+  try { fs.writeFileSync(part, buf, { flag: 'wx' }); fs.renameSync(part, to); }
+  catch (e) { try { fs.unlinkSync(part); } catch {} failed++; console.log(`  ${f.path} FAILED: not written (${e.code || e.message})`); continue; }
   wrote++;
   console.log(`  ${f.path} (${kb(buf.length)})${had ? ', written over the one here' : ''}`);
 }
-console.log(DRY ? `${would} to fetch, ${kept} the same here` : `${wrote} written, ${kept} the same here (kept)${failed ? `, ${failed} FAILED` : ''}` +
+console.log(DRY ? `${would} to fetch, ${kept} the same here${failed ? `, ${failed} REFUSED` : ''}` : `${wrote} written, ${kept} the same here (kept)${failed ? `, ${failed} FAILED` : ''}` +
   (failed ? '' : `: check it with node tools/logbook/check.mjs ${DIR}`));
 process.exit(failed ? 1 : 0);
