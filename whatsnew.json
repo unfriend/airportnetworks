@@ -1,17 +1,17 @@
 {
-  "version": "networks-v310",
+  "version": "networks-v311",
   "date": "2026-12-07",
   "new": [
-    "Tidier code behind the stories: the last copies of shared engine files that every story already shares are gone, and a new story starts from two files of its own instead of seven.",
-    "Crowds of molecules shown whole are drawn the same way as before the shared drawing parts, so their middle distance should cost no more than it used to.",
-    "Old test pages, an old recording and parked experiments were removed; old reports moved into the history folder."
+    "Stories now take each other's parts in one way, written once in each story's build, and a tool lists who takes what, so a change to one story's model rebuilds exactly the stories that use it.",
+    "The search box with its suggestions, and the headset's keyboard, are now one shared part; the disease endotypes, LBI tour and muscle stories use it.",
+    "A new story can get search with one line in its panel description."
   ],
   "test": [
-    "Headless: every story builds byte for byte the same as before the clean-up, and the drawing parts' checks all pass.",
-    "The draw lab's molecule crowds keep their look at every distance."
+    "Headless: every story that takes another's parts builds byte for byte as before.",
+    "The three stories with the shared search draw the same panels pixel for pixel, keyboard open or shut, and their page search behaves the same at every step."
   ],
   "untested": [
-    "The molecule crowds' middle distance measured on the Quest (queued after this release).",
+    "The three stories played whole on the Quest, with the headset keyboard (queued after this release).",
     "No sounds changed."
   ]
 }

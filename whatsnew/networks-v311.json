@@ -1,0 +1,17 @@
+{
+  "version": "networks-v311",
+  "date": "2026-12-07",
+  "new": [
+    "Stories now take each other's parts in one way, written once in each story's build, and a tool lists who takes what, so a change to one story's model rebuilds exactly the stories that use it.",
+    "The search box with its suggestions, and the headset's keyboard, are now one shared part; the disease endotypes, LBI tour and muscle stories use it.",
+    "A new story can get search with one line in its panel description."
+  ],
+  "test": [
+    "Headless: every story that takes another's parts builds byte for byte as before.",
+    "The three stories with the shared search draw the same panels pixel for pixel, keyboard open or shut, and their page search behaves the same at every step."
+  ],
+  "untested": [
+    "The three stories played whole on the Quest, with the headset keyboard (queued after this release).",
+    "No sounds changed."
+  ]
+}
