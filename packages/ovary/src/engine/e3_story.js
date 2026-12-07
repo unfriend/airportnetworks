@@ -35,9 +35,7 @@ const CH = [
   { key: 'network', name: 'Next', a: 225, b: 270 },
 ];
 CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); }); // chapter times on the recording's clock
-// the engine's own params beside the sets' (DEF): none here; none keyed at an even pace or on a log scale (evalTrack)
-const DEF_MORE = {}, LIN = new Set(), LOG = new Set();
-//#use C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
+//#use DEF_MORE C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
 // views whose parts reach under the side panel or off the right edge on a landscape screen: a little further back,
 // or their target moved, so they fit beside the panel (added to the set's own view, in story and explore mode alike)
 // (measured at 1280 x 760: each view's parts between the panel's right edge and the screen's, above the timeline)
@@ -363,9 +361,7 @@ function buildStory() {
   [['follicle', 49.5, 'amb'], ['vessel', 50.3, 'cyn'], ['macrophage', 51.1, 'grn'], ['albicans', 51.9, 'mag'], ['cyst', 53.5, '']].forEach(([k, t0, cls]) =>
     label('section', 'tag_' + k, `<b>${esc(cap(KD[k].name))}</b>${KD[k].rf ? `F1 ${sc2(KD[k].rf.f1)} · ` : ''}IoU ${sc2(KD[k].iou)}${k === 'cyst' ? ': the mask misses most of it' : ''}`, a + t0, b, cls));
 }
-// no set turns into another at a hand-over (buildCamera's MORPH)
-const MORPH = {};
-//#use buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
+//#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
 //#use setLabelAlpha~2 _v labelPos _placed
 function placeLabels(list, alphaOf) {
   _placed.length = 0;

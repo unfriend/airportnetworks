@@ -24,8 +24,10 @@ const SET_FILES = ['globe'];
 // the airports story's globe (sets/model.js: its data, network, maths, geometry, shaders, scene and search, kept as the
 // hand-written story had them, and pasted also by the pass story's build and, in part, the exposome's): from its line
 // 'const NET_B64=' to its end, inside a function of its own, AIRPORTS_GLOBE(HOST), so its names (GL, buildScene ...) never
-// meet the engine's; then what it returns. sets/globe.js makes the set of it.
-const MODEL_FROM = /^const NET_B64=/m;
+// meet the engine's; then what it returns. sets/globe.js makes the set of it. Its graph maths (bfs, bestPath, connectivity,
+// mulberry), which the protein story's model held the same, are sets/graph.js (7 December 2026), pasted in place of
+// model.js's line //@@GRAPH@@ (GRAPH_LINE), as the protein story's and the pass story's builds paste it.
+const MODEL_FROM = /^const NET_B64=/m, GRAPH_LINE = '//@@GRAPH@@\n';
 const MODEL_OUT = 'NET, A, GL, buildScene, matches, findAirport, setHighlight, setClosedAttributes, setPathAttribute, arcPoints, tubeGeometry, ' +
   'mulberry, permutation, bfs, bestPath, connectivity, km, LIFT, D2R, STATS, HOP_DIST, COMM_NAMES, COMM_COLORS, INTER_COLOR, PATH_COL, PATH_A';
 // the app's folder: --root, or the first folder up from here that holds tools/engine/story.mjs
@@ -40,9 +42,12 @@ const read = f => fs.readFileSync(path.join(here, f), 'utf8');
 // (a helper's Node export, for testing it with node, goes: in the story it is a plain constant inside the closure)
 const model = read('sets/model.js'), mAt = model.search(MODEL_FROM);
 if (mAt < 0) fail('sets/model.js has no line starting "const NET_B64=".');
-const modelFn = `// The airports story's globe: sets/model.js from its line 'const NET_B64=' on, unchanged (src/build.mjs)
+if (model.split(GRAPH_LINE).length !== 2) fail('sets/model.js has no line //@@GRAPH@@, or more than one: it is where sets/graph.js goes.');
+const graph = read('sets/graph.js');
+const modelFn = `// The airports story's globe: sets/model.js from its line 'const NET_B64=' on, sets/graph.js in place of its line
+// //@@GRAPH@@, unchanged (src/build.mjs)
 const AIRPORTS_GLOBE = function (HOST) {
-${model.slice(mAt).trimEnd()}
+${model.slice(mAt).replace(GRAPH_LINE, () => graph).trimEnd()}
 return { ${MODEL_OUT} };
 };
 

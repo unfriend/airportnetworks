@@ -1,19 +1,14 @@
 //#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
 //#use panelPaint FADE FADECV panelFade panelSend panelPatch
 //#use sigMain
-// the story's own part of the main panel's signature (sigMain): '' (nothing beyond the chapter and its lines)
-const sigMainS = () => '';
+//#use sigMainS
 // explore mode in the main panel's signature: everything its panes show (drawn again only when this changes): the tab,
 // the scene, the controls and XDEF's fields, and sigMainXS()'s terms where the story declares it
 //#use sigMainX
-// the station's story (slideshow, sound effects, shared rooms) and the panel's title: story.json's
-const XR_HERE = KEY;
-const XR_TITLE = (pkgMeta() || {}).title || KEY;
-// the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
-// its own
-const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
-const FLOW_BOLD = true;
-//#use xrLandingClose drawStoriesPane
+// the parts' settings: the station's story and the panel's title, story.json's (XR_HERE, XR_TITLE), a point's lines
+// at most and its colour on the headset's panel (XR_STEP_LINES 4, XR_STEP_COL amber), each chip in its own font
+// (FLOW_BOLD); a story with its own value writes that const here and takes the name off this line
+//#use XR_HERE XR_TITLE XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 //#use xrHint drawMain
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl

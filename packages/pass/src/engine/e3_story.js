@@ -238,9 +238,7 @@ function buildStory() {
   for (const n in TR) TR[n].sort((x, y) => x[0] - y[0]);
   buildCamera(wp);
 }
-// no set turns into another at a hand-over (buildCamera's MORPH)
-const MORPH = {};
-//#use buildCamera setYaw smoothSeg spinEase storyCam
+//#use MORPH buildCamera setYaw smoothSeg spinEase storyCam
 //#use LBL labelEl
 // (a story label's text is a function, read again when the language changes: relabel)
 function label(set, at, fn, tIn, tOut, cls) {

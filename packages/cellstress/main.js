@@ -1,10 +1,9 @@
 //#from e1_head
-// Cell stress test, a story package (tools/packages/SPEC.md): the cell map story's model cell, drawn with its own shaders,
-// filled with as many made-up proteins and links as explore mode asks (250 to 20,000 proteins, 375 to 80,000 links), to
-// read a headset's frame rate at each size. Nothing is data: the network is a seeded random draw (src/sets/cell.js).
+// A story package (tools/packages/SPEC.md): what it shows, who made it and where its numbers come from are in the
+// README.md beside this file.
 // Runs inside index.html, which owns the page, the renderer and the headset session.
-// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/) and the sets and
-// engine files in src/: edit those, not this file.
+// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/), the default
+// engine files (tools/engine/defaults/) and the sets and engine files in src/: edit those, not this file.
 HOST.register('cellstress', function (HOST) {
 'use strict';
 //#use D2R $ fmt esc css K d_smooth_clamp
@@ -763,9 +762,7 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
 //#use head GL
 // the sets, in the order they appear in the story (each sets/<name>.js defines SETS.<name>; list the files in build.mjs)
 const SET_ORDER = ['cell'];
-// on a small screen held sideways the scene stands back to fit the strip above the panel (resize)
-const STRIP_FIT = 0.9;
-//#use FRAME frameOf buildScene buildSet sceneJoin updateSets~2 _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
+//#use STRIP_FIT FRAME frameOf buildScene buildSet sceneJoin updateSets~2 _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
 //#use LV updateLight
 //#from e3_story
 //#use head
@@ -781,12 +778,8 @@ const CH = [
 const NARRATION_SYNC = [[0, 0], [CH[CH.length - 1].b, CH[CH.length - 1].b]];
 //#use storyT narrT T_END
 CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); }); // chapter times on the recording's clock
-// the engine's own params beside the sets' (DEF): none here; none keyed at an even pace or on a log scale (evalTrack)
-const DEF_MORE = {}, LIN = new Set(), LOG = new Set();
-//#use C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
-// each set's views nudged so they fit beside the side panel on a wide screen: { set: { view: [daz, del, ddist, dtx,
-// dty, dtz] } } (added to the set's own view, in story and explore mode alike); none here
-const FIT = {};
+//#use DEF_MORE C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
+//#use FIT
 // how much further back a view stands on a phone held upright: { set: { view: factor } }
 const NARROW = { cell: { default: 1.15 } };
 //#use narrowOf anchorOf
@@ -832,9 +825,7 @@ function buildStory() {
   // (the sets label their own parts; the story adds what the scene alone does not say)
   label('cell', 'nucleus', '<b>Nucleus</b> · as in the cell map', C.title.a + 4, C.title.b - 1, 'cyn');
 }
-// no set turns into another at a hand-over (buildCamera's MORPH)
-const MORPH = {};
-//#use buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
+//#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
 //#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline
 //#from e4_explore
@@ -845,7 +836,7 @@ const MORPH = {};
 const SCENES = [
   ['cell', 'Cell', 'The cell map\'s model cell with made-up proteins and a made-up database of links. A link can happen only where its two proteins share a space. Frame rate in a headset: press B or Y twice.'],
 ];
-const SCENE_SHORT = {};
+//#use SCENE_SHORT
 const TABS = [['scenes', 'Scene'], ['pick', 'Pick']];
 //#use ctlsOf ctlShown~2
 // pp: the protein picked (by number; -1 none), pc: the place picked (0 to 12; -1 none): one at a time
@@ -854,9 +845,7 @@ const X = { tab: 'scenes', scene: SET_ORDER[0], ctl: {}, t0: 0, turn: 'on', pp: 
 // params that pick something by number jump to their new value instead of easing through the ones in between
 const STEP = new Set(['cell_n', 'cell_e', 'cell_art', 'cell_miss', 'cell_show', 'cell_budget', 'cell_pp', 'cell_pc']);
 //#use orbit ctlValue ctlOf
-// a view option's camera: the cam view of the same name, or the one it stands for ({ set: { option: view } })
-const CAM_ALIAS = {};
-//#use camFor viewCam viewIs~2
+//#use CAM_ALIAS camFor viewCam viewIs~2
 // what the sets know (their api())
 const API = {};
 //#use api NEXT
@@ -1019,20 +1008,12 @@ function choosePick(p) { const c = p && api('cell').copy(p.copy); if (c) { setPi
 //#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
 //#use panelPaint FADE FADECV panelFade panelSend panelPatch
 //#use sigMain
-// the story's own part of the main panel's signature (sigMain): '' (nothing beyond the chapter and its lines)
-const sigMainS = () => '';
+//#use sigMainS
 // explore mode in the main panel's signature: everything its panes show (drawn again only when this changes)
 function sigMainX() {
   return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), statsLine(), truthLine(), X.pp, X.pc, pickLine()].join('|');
 }
-// the station's story (slideshow, sound effects, shared rooms) and the panel's title: story.json's
-const XR_HERE = KEY;
-const XR_TITLE = (pkgMeta() || {}).title || KEY;
-// the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
-// its own
-const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
-const FLOW_BOLD = true;
-//#use xrLandingClose drawStoriesPane
+//#use XR_HERE XR_TITLE XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 //#use xrHint drawMain
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl
@@ -1075,18 +1056,7 @@ function drawPickPane(ctx, P, x, y, W, bottom) {
 // ------------------------------------------------------------- narration --
 // Captions only by default. A recording, audio/narration.mp3 in the package (and NARRATION_SYNC in e3_story.js to
 // match it), is played as soon as the index lists it (node tools/packages/scan.mjs): no file, no request for one.
-const narrationFile = () => pkgUrl('audio/narration.mp3');
-const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
-// (audioInit, only when there is a recording: AUD stays null without one, and the lines that would play it do nothing)
-function audioInit() {
-  if (!hasNarration() && !ARR.url) return;
-  AUD = HOST.audio.narration(arrVoice(), AUD_HOOKS);   // (an arrangement's recording, or the story's own)
-  // react at once to play/pause, seeks, chapter jumps and mode changes
-  for (const name of ['seek', 'togglePlay', 'enterExplore', 'enterStory']) {
-    const f = APP[name];
-    APP[name] = function (...args) { const r = f.apply(APP, args); if (AUD) { AUD.seeked(); audioSync(); } return r; };   // (AUD: a copy's recording may come and go)
-  }
-}
+//#use narrationFile hasNarration audioInit~2
 //#use audioSync audioFollow audioLabel audioToggle SLIDE slidesOn slideStop slideVoice slideStep slideTail slideSound
 //#use slideNext slideToggle slideSig slideDOM SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
 //#use sfxPos
@@ -1142,8 +1112,7 @@ const APP = {
 };
 
 //#use lastNow EXV
-const frameLife = () => false, frameLow = () => {}, frameFloor = () => {};   // (frame: nothing life size, low or on a floor)
-//#use pageIdle frame applyTheme LOAD init loadStep warm
+//#use frameLife pageIdle frame applyTheme LOAD init loadStep warm
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
   GL.sets.cell.onBuild = GL.sets.cell.onFocus = () => renderAll();   // (the pane's count of what is drawn, once the set has built it)

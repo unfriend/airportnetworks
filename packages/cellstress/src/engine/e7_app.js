@@ -2,18 +2,7 @@
 // ------------------------------------------------------------- narration --
 // Captions only by default. A recording, audio/narration.mp3 in the package (and NARRATION_SYNC in e3_story.js to
 // match it), is played as soon as the index lists it (node tools/packages/scan.mjs): no file, no request for one.
-const narrationFile = () => pkgUrl('audio/narration.mp3');
-const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
-// (audioInit, only when there is a recording: AUD stays null without one, and the lines that would play it do nothing)
-function audioInit() {
-  if (!hasNarration() && !ARR.url) return;
-  AUD = HOST.audio.narration(arrVoice(), AUD_HOOKS);   // (an arrangement's recording, or the story's own)
-  // react at once to play/pause, seeks, chapter jumps and mode changes
-  for (const name of ['seek', 'togglePlay', 'enterExplore', 'enterStory']) {
-    const f = APP[name];
-    APP[name] = function (...args) { const r = f.apply(APP, args); if (AUD) { AUD.seeked(); audioSync(); } return r; };   // (AUD: a copy's recording may come and go)
-  }
-}
+//#use narrationFile hasNarration audioInit~2
 //#use @audio
 // ================================================================== APP ==
 const APP = {
@@ -67,8 +56,7 @@ const APP = {
 };
 
 //#use lastNow EXV
-const frameLife = () => false, frameLow = () => {}, frameFloor = () => {};   // (frame: nothing life size, low or on a floor)
-//#use pageIdle frame applyTheme LOAD init loadStep warm
+//#use frameLife pageIdle frame applyTheme LOAD init loadStep warm
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
   GL.sets.cell.onBuild = GL.sets.cell.onFocus = () => renderAll();   // (the pane's count of what is drawn, once the set has built it)

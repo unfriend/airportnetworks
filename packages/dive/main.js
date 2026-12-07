@@ -1,13 +1,9 @@
 //#from e1_head
-// All the way in (the dive story, a story package: tools/packages/SPEC.md): one continuous zoom from the whole Earth down
-// through a river in Europe, a city, a park and one person, through the skin into the liver, its lobules and cells, one
-// cell's nucleus, chromatin and the double helix, with a scale always on screen. One number falls smoothly for four
-// minutes (Z, log10 of the view's width in metres: src/sets/dive.js); every level sits inside the one before at its true
-// place and size about one fixed point, a base pair of the albumin gene. Every number from src/sets/facts.js (FACTS) or
-// computed from data at load. Made by the app's authors. Runs inside index.html, which owns the page, the renderer and
-// the headset session.
-// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/) and the sets and
-// engine files in src/: edit those, not this file.
+// A story package (tools/packages/SPEC.md): what it shows, who made it and where its numbers come from are in the
+// README.md beside this file.
+// Runs inside index.html, which owns the page, the renderer and the headset session.
+// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/), the default
+// engine files (tools/engine/defaults/) and the sets and engine files in src/: edit those, not this file.
 HOST.register('dive', function (HOST) {
 'use strict';
 //#use D2R $ fmt esc css K d_smooth_clamp
@@ -18,8 +14,8 @@ const pkgUrl = file => (HOST.pkgUrl ? HOST.pkgUrl(KEY, file) : `packages/${KEY}/
 // what the index says about this package (its title, its files), or null
 const pkgMeta = () => (HOST.packages && HOST.packages.get(KEY)) || (HOST.meta && HOST.meta(KEY)) || null;
 // ================================================================== SETS ==
-// Each set is one level of the dive (or the scale), built about the focus; the contract is src/SPEC.md (sections 3 to
-// 5) and each set's interface README.md, "The sets".
+// Each set is one 3D scene of the story, centred on the origin. The story fades sets in and out and drives them
+// through their params (see SETS.x.params); the set contract is packages/lbi/src/SPEC.md, "What a set exports".
 const SETS = {};
 // ================================================================= REUSE ==
 // Other stories' files, each pasted unchanged by src/build.mjs inside a function of its own, run once when first asked
@@ -7876,9 +7872,7 @@ const SET_ORDER = ['scale'].concat(DIVE_CHAIN);
 // every set in the scale's frame: the story never turns one set to meet the camera (setYaw stays 0), the dive places
 // them all (updateSets)
 const FRAME = Object.fromEntries(SET_ORDER.map(k => [k, 'scale']));
-// on a small screen held sideways the scene stands back to fit the strip above the panel (resize)
-const STRIP_FIT = 0.9;
-//#use frameOf buildScene BUILD buildMs buildTurn PRIME primeCheck primeStep _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
+//#use STRIP_FIT frameOf buildScene BUILD buildMs buildTurn PRIME primeCheck primeStep _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
 //#use LV updateLight
 
 // ---------------------------------------------------------------------------------------------------- dive --
@@ -8236,9 +8230,7 @@ function buildStory() {
   for (const n in TR) TR[n].sort((x, y) => x[0] - y[0]);
   buildCamera(wp);
 }
-// no set turns into another at a hand-over (buildCamera's MORPH)
-const MORPH = {};
-//#use buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
+//#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
 //#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline
 // the timeline's ticks and names (the engine's trackHTML): the chapters are short (twelve in four minutes), so the track
@@ -8305,9 +8297,7 @@ const X = { tab: 'zoom', scene: 'scale', ctl: {}, t0: 0, turn: 'off', z: Z_BOT, 
 // params that pick something by number jump to their new value instead of easing through the ones in between
 const STEP = new Set();
 //#use orbit ctlValue ctlOf
-// a view option's camera: the cam view of the same name, or the one it stands for ({ set: { option: view } })
-const CAM_ALIAS = {};
-//#use camFor viewCam viewIs~2
+//#use CAM_ALIAS camFor viewCam viewIs~2
 //#use api NEXT
 
 // the walk: one step of dt seconds towards X.ze; true when there
@@ -8596,14 +8586,7 @@ const sigMainS = () => xrHint() + (DSUR.on ? '|sur' : '|ball');
 function sigMainX() {
   return ['x', audioLabel(), xrSig(), X.tab, diveBandAtZ(X.ze).key, xrHint(), DSUR.on ? 'sur' : 'ball'].join('|');
 }
-// the station's story (slideshow, sound effects, shared rooms) and the panel's title: story.json's
-const XR_HERE = KEY;
-const XR_TITLE = (pkgMeta() || {}).title || KEY;
-// the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
-// its own
-const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
-const FLOW_BOLD = true;
-//#use xrLandingClose drawStoriesPane
+//#use XR_HERE XR_TITLE XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 // under the story, the band that leads and its size (src/SPEC.md, section 6, "Canvas twin"): nothing that changes each
 // frame or second is on any card (in a shared room the room's own hint takes its place there: drawMain)
 const ZHINT = {}, xrHint = () => { const b = diveBandAtZ(DIVE.z); return ZHINT[b.key] || (ZHINT[b.key] = `${b.name}: ${diveSize(Math.pow(10, (b.z0 + b.z1) / 2))} across`); };
@@ -8648,8 +8631,7 @@ function drawScenesPane(ctx, P, x, y, W, bottom) {
 // ------------------------------------------------------------- narration --
 // Captions only by default. A recording, audio/narration.mp3 in the package (and NARRATION_SYNC in e3_story.js to
 // match it), is played as soon as the index lists it (node tools/packages/scan.mjs): no file, no request for one.
-const narrationFile = () => pkgUrl('audio/narration.mp3');
-const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
+//#use narrationFile hasNarration
 // (audioInit, only when there is a recording: AUD stays null without one, and the lines that would play it do nothing)
 function audioInit() {
   if (!hasNarration() && !ARR.url) return;
@@ -8732,8 +8714,7 @@ const APP = {
 };
 
 //#use lastNow EXV
-const frameLife = () => false, frameLow = () => {}, frameFloor = () => {};   // (frame: nothing life size, low or on a floor)
-//#use pageIdle frame applyTheme LOAD loadStep warm
+//#use frameLife pageIdle frame applyTheme LOAD loadStep warm
 // The load (as the engine's init, src/SPEC.md section 7): the scene; every set made and the frames composed (diveMake);
 // each level's geometry a step of its own (each under 100 ms; a level that builds in parts runs its step again), its
 // shaders compiled (warm); then the story, explore mode and the panels. Seeking never builds.

@@ -20,6 +20,10 @@
 // record changes no device); the write refreshes the record, but a changed shape under the recorded COLLAB_V fails every
 // build until COLLAB_V is raised (or added), and --check fails on a missing or stale record. A part that needs XDEF,
 // PANES or SET_ORDER (NEEDS_DECL) fails the build when the story does not declare it.
+// Every story's build also records what its program takes (the part-reach record, 7 December 2026): src/program.json,
+// a fingerprint of the whole program without comments and spaces and the parts its engine files name (programText,
+// below); the write refreshes it, --check fails on a missing or stale one, and tools/engine/all.mjs names the stories whose
+// fingerprint changed with the proofs to run.
 // usage, from a build:  build({ src: here, sets });   (src: the build's own folder, packages/<key>/src/, or its
 //                       import.meta.url; sets: the list of its set files, 'name' its own and '<key>/<set>' another story's
 //                       (uses, below), or their text as the build made it; engine: the engine files after the head, the
@@ -32,12 +36,14 @@
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { expand, parts } from './parts.mjs';
 import { assemble, kitText } from './late.mjs';
 import { packed } from './pack.mjs';
 import { engineFile, twice, resolve, topLevel, DEFAULTABLE, DEFAULTS } from './groups.mjs';
 import { read as readTimeline, pasteText, storyFaults } from './timeline.mjs';
+import { norm } from './hooks.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..');
 export const ENGINE = ['e2_scene', 'e3_story', 'e4_explore', 'e5_xr', 'e6_panels', 'e7_app'];
 // the oldest shell that can put a story together (v276: engine.js, HOST.loadLate); a story's needs must be at least this
@@ -59,7 +65,9 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   tlChapters: 'TIMELINE', tlBuild: 'TIMELINE', tlRun: 'TIMELINE', tlApply: 'TIMELINE',
   // (step 19: the globe parts read the story's options, const GLOBE = globeOptions({ ... }))
   ...Object.fromEntries(['globePose', 'applyCamera~2', 'globeToView', 'globeFromView', 'globeSetCam', 'orbit~2', 'orbitStep~2', 'orbitZoom', 'orbitDrag',
-    'collabSetView~3', 'flyTo~2', 'globeXR'].map(n => [n, 'GLOBE'])) };
+    'collabSetView~3', 'flyTo~2', 'globeXR'].map(n => [n, 'GLOBE'])),
+  // (7 December 2026: audioInit with the recording's guard reads the story's hasNarration)
+  'audioInit~2': 'hasNarration' };
 // (the fix round of step 15) what a PANES search row reads besides, by the part that draws it: renderPane the page's box,
 // its suggestions and the story's pick; drawPane the headset's field and keyboard (drawKeyboard then reads what NEEDS_DECL
 // says). Asked only of a story whose PANES holds a search row (paneSearch), which also needs SEARCH_ROW_FLOOR: an older
@@ -100,6 +108,7 @@ const DECL_HOW = {
   drawKeyboard: 'take the part: //#use drawKeyboard in engine/e6_panels.js; tools/engine/SPEC.md, "Search"',
   xrPickSuggestion: 'take the part: //#use xrPickSuggestion in engine/e5_xr.js, or write a function xrPickSuggestion(i) of the story\'s own; tools/engine/SPEC.md, "Search"',
   TIMELINE: 'write src/timeline.json, which the build pastes as const TIMELINE; tools/engine/SPEC.md, "The timeline as data"',
+  hasNarration: 'take the part: //#use hasNarration audioInit~2 in engine/e7_app.js, as tools/engine/defaults/e7_app.js has it, or write a const hasNarration = () => ... of the story\'s own (whether the package has its recording)',
   GLOBE: 'const GLOBE = globeOptions({ ... }) in engine/e2_scene.js before //#use @globe; tools/engine/SPEC.md, "The globe parts"',
 };
 // (slice P1-9, step 16) the timeline as data's parts: each but the first two reads TIMELINE, the data the build pastes from
@@ -121,6 +130,11 @@ const ROW_PARTS = ['paneEnter', 'statsHtml~2', 'itemAttrs', 'listHtml', 'segHtml
   'drawFootX~2', 'sigFootX'];
 const PANE_PARTS = ['XKEYS', 'xFirst', 'xOk', 'xApply', 'collabState', 'collabApply', 'PANE_ACT', 'paneWords', 'paneRows', 'paneItems', 'paneCtl',
   'paneKey', 'renderPane', 'renderPanes', 'paneClick', 'paneInput', 'sigMainX', 'drawPane', 'drawTabPane'];
+// (7 December 2026, the provable clean-ups: tools/engine/SPEC.md, "Blocks and helpers as parts") the parts made from copies
+// many stories held the same: audioInit with the recording's guard (audioInit~2) and the one-line settings with their
+// common value; 321 if their release is 321
+export const CLEAN_PARTS = ['audioInit~2', 'STRIP_FIT', 'DEF_MORE', 'MORPH', 'sigMainS', 'XR_HERE', 'XR_TITLE', 'XR_STEP_LINES', 'FLOW_BOLD',
+  'FIT', 'CAM_ALIAS', 'narrationFile', 'hasNarration', 'frameLife'];
 // a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
 // the release whose engine.js first had it (slice P1-5: the chapter list, the start and end of initEnd, the returned
 // object); a story that names one needs at least that release, or an older shell's assemble throws (no part) and the story
@@ -139,7 +153,9 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // (step 19, the globe parts; 320: shells 318 and 319 went out without them, so their release is 320: GLOBE_PARTS, below)
   Object.fromEntries(GLOBE_PARTS.map(n => [n, 320])),
   // (airports on the template, 7 December 2026: the row kinds' parts, the footer described once; 320 with the globe parts)
-  Object.fromEntries(ROW_PARTS.map(n => [n, 320])));
+  Object.fromEntries(ROW_PARTS.map(n => [n, 320])),
+  // (the provable clean-ups, 7 December 2026: CLEAN_PARTS, above)
+  Object.fromEntries(CLEAN_PARTS.map(n => [n, 321])));
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
@@ -615,6 +631,38 @@ export function shapeCheck(src, files, sets) {
     : `the shared state's shape changed (${shapeDiff(rec, sh)}) but COLLAB_V is still ${sh.v}: raise COLLAB_V (engine/e4_explore.js), then build again, so an older copy on another device ignores the new state; src/${SHAPE_FILE} records the shape with its v (the v rule: tools/engine/SPEC.md, "Panes and state described once")`);
   return { shape: sh, rec, bad, stale: !rec || changed || rec.v !== sh.v, file };
 }
+// ---- the part-reach record (7 December 2026): src/program.json, beside src/shape.json and like it out of the package's
+// fingerprint (the scan leaves src/ out), so it reaches no device. Every build writes it when it is out of date and
+// --check fails while it is: so a change to a shared part (tools/engine/e*.js, kit.js, a default engine file) shows in
+// git as the records of exactly the stories whose programs it changed, and tools/engine/all.mjs names them with the
+// proofs to run (same, panelsame, xrsame, a whole-story run on the headset). What it holds, nothing else (no times, no
+// paths, LF only): program, a fingerprint of the whole program put together with its comments and spaces left out
+// (tools/engine/hooks.mjs's norm, the text progdiff compares: a comment changed in a part changes no record), and lines,
+// that text's line count; own, the same fingerprint of the story's own text (its engine files as the build reads them,
+// its sets, what it takes from other stories, without the parts and the kit): a change to a shared part changes program
+// and leaves own; defaults, the engine files the story takes from tools/engine/defaults/; takes, the files of other
+// stories its build takes (uses); parts, each engine file's //#use names in order, one line an area.
+export const PROGRAM_FILE = 'program.json';
+// (the line a --check prints for a record whose program changed, or that is missing (m[2]): tools/engine/all.mjs reads it)
+export const PROGRAM_MOVED = /^packages\/([a-z0-9-]+)\/src\/program\.json is (?:out of date \(the program changed|(missing))/gm;
+const fp = t => crypto.createHash('sha256').update(norm(t)).digest('hex').slice(0, 16);
+export function programText({ full, own, files }) {
+  const names = e => [...new Set([...e.text.matchAll(/^\/\/#use (.+)$/gm)].flatMap(m => m[1].trim().split(/\s+/)))];
+  const takes = [...new Set(USED.map(u => u.key + '/' + u.set + (u.upTo ? ' (cut)' : '')))];
+  const about = 'What this story\'s program takes, recorded by its build (tools/engine/story.mjs, the part-reach record): '
+    + 'program and own are fingerprints of the whole program and of the story\'s own text, comments and spaces left out. '
+    + 'When program changes, prove the story the same (tools/engine/all.mjs names the proofs). Not part of the package\'s fingerprint.';
+  return `{\n  "about": ${JSON.stringify(about)},\n  "program": "${fp(full)}",\n  "lines": ${norm(full).split('\n').length},\n`
+    + `  "own": "${fp(own.replace(/^\/\/#(?:use|from) .*\n/gm, ''))}",\n  "defaults": ${JSON.stringify(files.filter(e => e.isDefault).map(e => e.area))},\n`
+    + `  "takes": ${JSON.stringify(takes)},\n  "parts": {\n${files.map(e => `    "${e.area}": ${JSON.stringify(names(e))}`).join(',\n')}\n  }\n}\n`;
+}
+// the record of a build: { text, rec, stale, file } (rec: the program fingerprint recorded, null with none)
+export function programCheck(src, T) {
+  const file = path.join(src, PROGRAM_FILE), text = programText(T);
+  let old = null, rec = null;
+  try { old = fs.readFileSync(file, 'utf8'); rec = JSON.parse(old).program || null; } catch (e) { /* none yet */ }
+  return { text, rec, now: JSON.parse(text).program, stale: old !== text, file };
+}
 // whether a story's PANES holds a search row (a row { search: ... }; step 15's fix round): read in the text of its
 // declaration, strings, comments and template text skipped (tokens); the text without its //#use lines
 export function paneHas(text, keys) {
@@ -707,6 +755,8 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
     console.log(`wrote the whole program of ${key} to ${f} (${full.length} characters)`);
     process.exit(0);
   }
+  // (the part-reach record, src/program.json: on a write and on --check, as the shape's)
+  const pc = programCheck(src, T), pcLine = `packages/${key}/src/${PROGRAM_FILE} is ${pc.rec ? `out of date (the program ${pc.rec === pc.now ? 'is the same, the record\'s parts or takes are not' : `changed: ${pc.rec} -> ${pc.now}`})` : 'missing'}: run node packages/${key}/src/build.mjs (it records the program's fingerprint and the parts it takes)`;
   if (args.includes('--check')) {
     const same = fs.existsSync(target) && fs.readFileSync(target, 'utf8') === out;
     console.log(same ? `${name} is up to date` : `${name} is out of date: run node packages/${key}/src/build.mjs${USED.length ? ` (it takes ${[...new Set(USED.map(u => u.key + '/' + u.set))].join(' ')}: a change there needs this build too)` : ''}`);
@@ -718,9 +768,11 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
       && resolve(fs.readFileSync(path.join(DEFAULTS, e.area + '.js'), 'utf8'), e.area).text === e.text) console.log(`note: ${e.file} reads as tools/engine/defaults/${e.area}.js does: it may go (a story with no ${e.area}.js takes the default)`);
     if (sc && sc.stale) console.log(`packages/${key}/src/${SHAPE_FILE} is ${sc.rec ? 'out of date' : 'missing'}: run node packages/${key}/src/build.mjs (it records the shared state's shape with v ${sc.shape.v})`);
     else if (sc) console.log(`packages/${key}: the shared state's shape is the one src/${SHAPE_FILE} records with v ${sc.shape.v} (${sc.shape.fields.map(f => f[0]).join(' ') || 'no fields'}; ${Object.entries(sc.shape.ctl).map(([k, c]) => `${k} ${c.join(' ') || '-'}`).join(', ')})`);
-    process.exit(same && !bad.length && !(sc && sc.stale) ? 0 : 1);
+    console.log(pc.stale ? pcLine : `packages/${key}: the program is the one src/${PROGRAM_FILE} records (${pc.now})`);
+    process.exit(same && !bad.length && !(sc && sc.stale) && !pc.stale ? 0 : 1);
   }
   if (sc && sc.stale) { fs.writeFileSync(sc.file, shapeText(sc.shape)); console.log(`wrote packages/${key}/src/${SHAPE_FILE} (the shared state's shape, v ${sc.shape.v})`); }
+  if (pc.stale) { fs.writeFileSync(pc.file, pc.text); console.log(`wrote packages/${key}/src/${PROGRAM_FILE} (${pc.rec ? (pc.rec === pc.now ? 'the program the same, its parts or takes recorded anew' : `the program changed: ${pc.rec} -> ${pc.now}`) : `the program ${pc.now}, the first record`})`); }
   fs.writeFileSync(target, out);
   console.log(`wrote ${name} (${(out.length / 1024).toFixed(0)} KB${late ? `, ${(full.length / 1024).toFixed(0)} KB put together` : ''}); then node tools/packages/scan.mjs`);
 }

@@ -1,11 +1,9 @@
 //#from e1_head
-// Spatial interactome, where proteins meet in a cell: the cell map story, a story package (tools/packages/SPEC.md). A
-// curated, illustrative set of well-studied human proteins in the compartments of a model cell, where Human Protein Atlas
-// and UniProt place them, and their documented interactions (sets/model.js); every number shown is computed from them as
-// the page runs. Made by the app's authors; narrated by a synthetic voice (Kokoro, audio/narration.mp3).
+// A story package (tools/packages/SPEC.md): what it shows, who made it and where its numbers come from are in the
+// README.md beside this file.
 // Runs inside index.html, which owns the page, the renderer and the headset session.
-// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/) and the sets and
-// engine files in src/: edit those, not this file.
+// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/), the default
+// engine files (tools/engine/defaults/) and the sets and engine files in src/: edit those, not this file.
 HOST.register('spatial', function (HOST) {
 'use strict';
 //#use D2R $ fmt esc css K d_smooth_clamp
@@ -2100,8 +2098,7 @@ const CH = [
 ];
 CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); }); // chapter times on the recording's clock
 // the engine's own params beside the set's (DEF): none; none keyed at an even pace or on a log scale (evalTrack)
-const DEF_MORE = {}, LIN = new Set(), LOG = new Set();
-//#use C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
+//#use DEF_MORE C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
 // (the story's own lists beside the engine's: the growth signal's hand-overs and the travelling proteins)
 Object.assign(ST, { hopEnds: [], travel: [] });
 // no view is nudged clear of the side panel (FIT), none stands further back on a phone held upright (NARROW)
@@ -3096,12 +3093,10 @@ function sigMainX() {
     scenNow().map(v => Math.round(v * 4)).join(''), X.bait, X.proxR, XR.kbd.open, XR.kbd.q, XR.pf, XR.pt, XR.pick].join('|');
 }
 // the station's story (slideshow, sound effects, shared rooms) and the panel's title (the story's name as its page shows it)
-const XR_HERE = KEY;
+//#use XR_HERE
 const XR_TITLE = (pkgMeta() || {}).brand || 'Spatial interactome';
 // the story's points (ul.steps) on the headset's panel (drawStoryEl): none in this story
-const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
-const FLOW_BOLD = true;
-//#use xrLandingClose drawStoriesPane
+//#use XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 // under the story: what the trigger and the grip do (the cell, in the hand-written story's words: the shared hint, S5)
 const XR_CARRY = 'the cell';
 //#use xrHint drawMain
@@ -3365,18 +3360,7 @@ function drawFootX(ctx, P) {
 // ------------------------------------------------------------- narration --
 // The story's recording, audio/narration.mp3 (a synthetic voice: Kokoro, tools/voice/; NARRATION_SYNC in e3_story.js
 // matches it), played as soon as the index lists it (node tools/packages/scan.mjs): no file, no request for one.
-const narrationFile = () => pkgUrl('audio/narration.mp3');
-const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
-// (audioInit, only when there is a recording: AUD stays null without one, and the lines that would play it do nothing)
-function audioInit() {
-  if (!hasNarration() && !ARR.url) return;
-  AUD = HOST.audio.narration(arrVoice(), AUD_HOOKS);   // (an arrangement's recording, or the story's own)
-  // react at once to play/pause, seeks, chapter jumps and mode changes
-  for (const name of ['seek', 'togglePlay', 'enterExplore', 'enterStory']) {
-    const f = APP[name];
-    APP[name] = function (...args) { const r = f.apply(APP, args); if (AUD) { AUD.seeked(); audioSync(); } return r; };   // (AUD: a copy's recording may come and go)
-  }
-}
+//#use narrationFile hasNarration audioInit~2
 //#use audioSync audioFollow audioLabel audioToggle SLIDE slidesOn slideStop slideVoice slideStep slideTail slideSound
 //#use slideNext slideToggle slideSig slideDOM SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
 // a sound's place (sound effects): a protein's copy (its index, or 'SYM' or 'SYM@place') or an organelle ({ org: k }: its
@@ -3429,8 +3413,7 @@ const APP = {
 };
 
 //#use lastNow EXV
-const frameLife = () => false, frameLow = () => {}, frameFloor = () => {};   // (frame: nothing life size, low or on a floor)
-//#use pageIdle frame applyTheme LOAD init loadStep warm
+//#use frameLife pageIdle frame applyTheme LOAD init loadStep warm
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
   setFocus(null);

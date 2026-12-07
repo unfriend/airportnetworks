@@ -14,7 +14,7 @@ const SCENES = [
   ['points', 'Points', 'A made-up network\'s nodes, one point each: a soft glow added up, or opaque discs written to depth.'],
   ['pics', 'Picture points', 'Each node a small picture from a page of thumbnails: opaque squares written to depth, the page in the chip\'s own compressed format or uncompressed.'],
 ];
-const SCENE_SHORT = {};
+//#use SCENE_SHORT
 const TABS = [['scenes', 'Scenes']];
 // the scene picked as a control of every scene: its value is the scene on show
 const SCENE_CTL = { key: 'scene', label: 'Scene', options: SCENES.map(([k, n]) => [k, n]) };
@@ -38,9 +38,7 @@ const STEP = { has: n => !n.endsWith('_a') };
 // none, its default the ladder's first rung)
 const ctlValue = (k, c) => (c.key === 'scene' ? X.scene : X.ctl[k] && X.ctl[k][c.key] !== undefined ? X.ctl[k][c.key] : c.def !== undefined ? c.def : c.options[0][0]);
 //#use ctlOf
-// a view option's camera: the cam view of the same name, or the one it stands for ({ set: { option: view } })
-const CAM_ALIAS = {};
-//#use camFor viewCam viewIs~2
+//#use CAM_ALIAS camFor viewCam viewIs~2
 // what the sets know (their api())
 const API = {};
 //#use api NEXT

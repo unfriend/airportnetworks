@@ -2,8 +2,7 @@
 // ------------------------------------------------------------- narration --
 // Captions only by default. A recording, audio/narration.mp3 in the package (and NARRATION_SYNC in e3_story.js to
 // match it), is played as soon as the index lists it (node tools/packages/scan.mjs): no file, no request for one.
-const narrationFile = () => pkgUrl('audio/narration.mp3');
-const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
+//#use narrationFile hasNarration
 // (audioInit, only when there is a recording: AUD stays null without one, and the lines that would play it do nothing)
 function audioInit() {
   if (!hasNarration() && !ARR.url) return;
@@ -86,8 +85,7 @@ const APP = {
 };
 
 //#use lastNow EXV
-const frameLife = () => false, frameLow = () => {}, frameFloor = () => {};   // (frame: nothing life size, low or on a floor)
-//#use pageIdle frame applyTheme LOAD loadStep warm
+//#use frameLife pageIdle frame applyTheme LOAD loadStep warm
 // The load (as the engine's init, src/SPEC.md section 7): the scene; every set made and the frames composed (diveMake);
 // each level's geometry a step of its own (each under 100 ms; a level that builds in parts runs its step again), its
 // shaders compiled (warm); then the story, explore mode and the panels. Seeking never builds.

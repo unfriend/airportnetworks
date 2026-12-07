@@ -15,7 +15,8 @@ const bad = [], ok = m => console.log('ok   ' + m), no = m => { bad.push(m); con
 const check = (c, m) => (c ? ok(m) : no(m));
 
 // ---- the globe's network and maths
-const src = fs.readFileSync(path.join(here, 'sets/model.js'), 'utf8'), at = src.search(/^const NET_B64=/m);
+// (sets/graph.js in place of the line //@@GRAPH@@, as src/build.mjs pastes it)
+const src = fs.readFileSync(path.join(here, 'sets/model.js'), 'utf8').replace('//@@GRAPH@@\n', () => fs.readFileSync(path.join(here, 'sets/graph.js'), 'utf8')), at = src.search(/^const NET_B64=/m);
 check(at > 0, 'sets/model.js has its line "const NET_B64="');
 const THREE = new Proxy({}, { get: () => function () { return {}; } });   // (the scene is never built here)
 const body = src.slice(at) + '\nreturn { NET, A, STATS, HOP_DIST, COMM_NAMES, bestPath, connectivity, matches, findAirport, km };';

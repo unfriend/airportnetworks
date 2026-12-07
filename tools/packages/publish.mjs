@@ -82,7 +82,8 @@ try { const { usesTable } = await import(pathToFileURL(abs('tools/engine/uses.mj
 catch (e) { say(`(the who-takes-what table could not be read: ${String(e.message).split('\n')[0]}; the builds that name packages/${key}/src/ are built)`); }
 const readerList = readers.filter(r => fs.readFileSync(abs(r.build), 'utf8').includes(`packages/${key}/src/`) || (r.pkg && takers.has(r.pkg)));
 // files this command writes besides the package's own (allowed to be changed already: a dry run's, say)
-const GEN = new Set(['packages/index.json', ...readerList.map(r => r.out)]);
+// (a reader that is a story also records its program anew: its src/program.json, tools/engine/story.mjs)
+const GEN = new Set(['packages/index.json', ...readerList.map(r => r.out), ...readerList.filter(r => r.pkg).map(r => `packages/${r.pkg}/src/program.json`)]);
 const mine = f => f.startsWith(P) || GEN.has(f);
 
 function status() {
@@ -244,6 +245,9 @@ const builtBy = f => {
   const m = /^packages\/([^/]+)\/(main|minis)\.js$/.exec(f);
   if (m && m[2] === 'main' && exists(`packages/${m[1]}/src/build.mjs`)) return `packages/${m[1]}/src/build.mjs`;
   if (m && m[2] === 'minis') return 'tools/lowpoly/build.mjs';
+  // (a story's part-reach record, written by its build: tools/engine/story.mjs, src/program.json)
+  const r = /^packages\/([^/]+)\/src\/program\.json$/.exec(f);
+  if (r && exists(`packages/${r[1]}/src/build.mjs`)) return `packages/${r[1]}/src/build.mjs`;
   if (/^stories\/(design|studio)\.js$/.test(f)) return `tools/${/^stories\/(\w+)/.exec(f)[1]}/build.mjs`;
   if (f === 'lowpoly.js') return 'tools/lowpoly/build.mjs';
   return null;

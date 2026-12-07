@@ -19,6 +19,6 @@
   "minis": "minis.js",
   "icon": "qubits.cube",
   "order": 80,
-  "needs": 308,
+  "needs": 321,
   "engine": 1
 }

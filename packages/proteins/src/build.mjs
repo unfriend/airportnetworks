@@ -21,8 +21,10 @@ const fail = m => { console.log(m); process.exit(1); };
 const SET_FILES = ['cell'];
 // the protein story's model (sets/model.js: its network, maths, shaders and scene, kept as the hand-written story had them):
 // from its line '// Curated, illustrative' to its end, inside a function of its own, PROTEINS_CELL(HOST), so its names (GL,
-// buildScene, $ ...) never meet the engine's; then what it returns. sets/cell.js makes the set of it.
-const MODEL_FROM = /^\/\/ Curated, illustrative/m;
+// buildScene, $ ...) never meet the engine's; then what it returns. sets/cell.js makes the set of it. Its graph maths (bfs,
+// bestPath, connectivity, mulberry) are the airports story's packages/airports/src/sets/graph.js (the same text both
+// models held until 7 December 2026), taken by use('airports/graph') and pasted in place of model.js's line //@@GRAPH@@.
+const MODEL_FROM = /^\/\/ Curated, illustrative/m, GRAPH_LINE = '//@@GRAPH@@\n';
 const MODEL_OUT = 'PPI, NET, A, COMM_NAMES, COMM_COLORS, INTER_COLOR, STATS, bfs, bestPath, connectivity, mulberry, permutation, nodePos, ' +
   'GL, buildScene, setHighlight, setClosedAttributes, setPathAttribute, setFocusSet';
 // the app's folder: --root, or the first folder up from here that holds tools/engine/story.mjs
@@ -32,14 +34,17 @@ while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {
   if (ri >= 0 || up === root) fail('No tools/engine/story.mjs found: build inside the app\'s folder (or give it with --root <dir>).');
   root = up;
 }
-const { build } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);
+const { build, use } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);
 const read = f => fs.readFileSync(path.join(here, f), 'utf8');
 // (a helper's Node export, for testing it with node, goes: in the story it is a plain constant inside the closure)
 const model = read('sets/model.js'), mAt = model.search(MODEL_FROM);
 if (mAt < 0) fail('sets/model.js has no line starting "// Curated, illustrative".');
-const modelFn = `// The protein story's model: sets/model.js from its line '// Curated, illustrative' on, unchanged (src/build.mjs)
+if (model.split(GRAPH_LINE).length !== 2) fail('sets/model.js has no line //@@GRAPH@@, or more than one: it is where the airports story\'s sets/graph.js goes.');
+const graph = use('airports/graph');
+const modelFn = `// The protein story's model: sets/model.js from its line '// Curated, illustrative' on, the airports story's
+// sets/graph.js in place of its line //@@GRAPH@@, unchanged (src/build.mjs)
 const PROTEINS_CELL = function (HOST) {
-${model.slice(mAt).trimEnd()}
+${model.slice(mAt).replace(GRAPH_LINE, () => graph).trimEnd()}
 return { ${MODEL_OUT} };
 };
 

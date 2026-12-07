@@ -10,12 +10,10 @@ const sigMainS = () => (curCh && curCh.key === 'paths' ? $('#flights').textConte
 //#use sigMainX
 const sigMainXS = () => [XR.pf, XR.pt, XR.pick, X.curve ? 1 : 0, X.pathErr || '', X.qMiss || ''];
 // the station's story (slideshow, sound effects, shared rooms) and the panel's title (the story's name as its page shows it)
-const XR_HERE = KEY;
+//#use XR_HERE
 const XR_TITLE = (pkgMeta() || {}).brand || 'Network theory';
 // the story's points (ul.steps) on the headset's panel (drawStoryEl): none in this story
-const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
-const FLOW_BOLD = true;
-//#use xrLandingClose drawStoriesPane
+//#use XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 // under the story: what the trigger and the grip do (the globe, in the hand-written story's words: the shared hint, S5)
 const XR_CARRY = 'the globe';
 //#use xrHint drawMain

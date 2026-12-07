@@ -2248,11 +2248,9 @@ const CH = [
   { key: 'gang', name: 'Your gang', a: 74, b: 84 },
 ];
 CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); }); // chapter times on the recording's clock
-// the engine's own params beside the sets' (DEF): none here; none keyed at an even pace or on a log scale (evalTrack)
-const DEF_MORE = {}, LIN = new Set(), LOG = new Set();
+//#use DEF_MORE
 // no view moved or set back for the side panel (view, FIT)
-const FIT = {};
-//#use C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view
+//#use FIT C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view
 // a set's anchor point, in the set's own coordinates
 function anchorOf(k, at) {
   const s = GL.sets[k];

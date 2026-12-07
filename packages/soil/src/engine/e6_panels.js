@@ -1,16 +1,12 @@
 //#use @panel
-const sigMainS = () => '';
+//#use sigMainS
 // explore mode in the main panel's signature (sigMain): the tab, the scene, the controls and XDEF's fields (the part),
 // then what the panes show beyond them: whether a headset session is on
 function sigMainXS() { return [XR.on]; }
 //#use sigMainX
 const XR_HERE = 'soil';
 const XR_TITLE = 'Holding on to nitrogen';
-// the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
-// its own
-const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
-const FLOW_BOLD = true;
-//#use xrLandingClose drawStoriesPane
+//#use XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 //#use xrHint drawMain
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl

@@ -13,9 +13,7 @@ const X = { tab: 'scenes', scene: SET_ORDER[0], ctl: {}, t0: 0, turn: 'on' };
 // params that pick something by number jump to their new value instead of easing through the ones in between
 const STEP = new Set([...(typeof STEP_B !== 'undefined' ? STEP_B : []), ...(typeof STEP_C !== 'undefined' ? STEP_C : [])]);   // (each builder's)
 //#use orbit ctlValue ctlOf
-// a view option's camera: the cam view of the same name, or the one it stands for ({ set: { option: view } })
-const CAM_ALIAS = {};
-//#use camFor viewCam viewIs~2
+//#use CAM_ALIAS camFor viewCam viewIs~2
 // what the sets know (their api())
 const API = {};
 //#use api NEXT

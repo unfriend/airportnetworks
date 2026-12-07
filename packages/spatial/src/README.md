@@ -20,7 +20,8 @@ as in the other built stories.
   points sized by a draw hook (the camera read from its `matrixWorld`), and everything the hand-written frame did to the
   cell (its `applyUniforms`, the travelling proteins) done from the set's params (`cell_org` ... `cell_s6`; the list is in
   its header) in `update(S, t)`. The proteins' picking for the headset's ray (`pick`).
-- `engine/e1_head.js`: the head (the shared parts).
+- No `engine/e1_head.js`: the story takes the default head (`tools/engine/defaults/e1_head.js`); its own read as
+  the default but for its top comment, now `../README.md`'s, and went on 7 December 2026 (the same program).
 - `engine/e2_scene.js`: the model made once (`CM`), the names the story uses taken from it, the shared scene parts, and
   `resize` with the hand-written story's framing (no strip fit; its own focus-mode fit).
 - `engine/e3_story.js`: the narration's timing (`NARRATION_SYNC`, `NARRATION_ENDS`: `tools/voice/narrate.mjs spatial`

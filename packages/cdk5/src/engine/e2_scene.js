@@ -47,8 +47,6 @@ function updateSets(S, t, dt, story) {
   }
 }
 
-// on a small screen held sideways the scene stands back to fit the strip above the panel (resize)
-const STRIP_FIT = 0.9;
-//#use _vd viewDir narrowK lowK applyCamera _yA keepCamera resize LV updateLight
+//#use STRIP_FIT _vd viewDir narrowK lowK applyCamera _yA keepCamera resize LV updateLight
 // (the core draws every protein as balls of its residues: sets/balls.js and sets/pballs.js; since 30 November 2026 no
 // structure files are fetched, so the shared engine's molecule parts are not used)

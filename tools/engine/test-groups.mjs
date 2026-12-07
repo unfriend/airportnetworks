@@ -26,7 +26,11 @@
 //   passes it with its real sets and the kit (node packages/<key>/src/build.mjs --full -, which writes nothing);
 // - the block parts (slice P1-5, a name declared inside a function): a story's own cam or hp beside the part is refused by
 //   the compile of the whole program (compiles(), as every build runs it), its line named; @init -initKeys with the story's
-//   own keydown and @chapters -chapterItems with its own items build and keep its own.
+//   own keydown and @chapters -chapterItems with its own items build and keep its own;
+// - the part-reach record (src/program.json, 7 December 2026): the same text twice, LF only, no path or time; its fields
+//   and one line of parts an area; a comment leaves the fingerprints, a part's code changes program and not own; and a
+//   made-up package built by hello's build: --check fails on a missing and on a changed program with the lines all.mjs
+//   reads (PROGRAM_MOVED), passes after the write, and a comment added keeps the record.
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -34,7 +38,7 @@ import crypto from 'crypto';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { GROUPS, groupNames, checkGroups, resolve, engineFile, topLevel, DEFAULTS } from './groups.mjs';
-import { texts, dupes, compiles, needDecl, ENGINE } from './story.mjs';
+import { texts, dupes, compiles, needDecl, ENGINE, programText, programCheck, PROGRAM_MOVED } from './story.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 let fails = 0, checks = 0;
 const ok = (c, what, more) => { checks++; if (!c) { fails++; console.log('FAIL ' + what + (more !== undefined ? ': ' + more : '')); } };
@@ -199,6 +203,50 @@ ok(m !== null && /'hp' has already been declared/.test(m), 'a story\'s own hp be
 const tl = topLevel('const a = 1, b = [2, 3], { c, d: e } = o;\nfunction f() {\nconst inner = 1;\n}\nconst s = `\nconst t = 1;\n`;\n/* \nconst u = 1;\n*/\nconst r = /[\'"`]/;\nlet v;\nclass W {}\n').map(d => d.name);
 ok(tl.join(' ') === 'a b c e f s r v W', 'top level: a const list, a function, a template literal, a block comment, a regular expression', tl.join(' '));
 ok(topLevel('HOST.register(\'k\', function (HOST) {\nconst x = 1;\n', 1).map(d => d.name).join(' ') === 'x', 'top level inside HOST.register\'s function (base 1, e1_head)');
+// ---- the part-reach record (7 December 2026: story.mjs programText, programCheck, PROGRAM_MOVED; src/program.json)
+{
+  const P1 = programText(T1), R1 = JSON.parse(P1);
+  ok(P1 === programText(T1) && P1.endsWith('}\n') && !P1.includes('\r') && !P1.includes(TMP) && !P1.includes(ROOT) && !/\d\d:\d\d|\d{4}-\d\d-\d\d/.test(P1), 'the record: the same text twice, LF only, no path, no time');
+  ok(Object.keys(R1).join(' ') === 'about program lines own defaults takes parts' && /^[0-9a-f]{16}$/.test(R1.program) && /^[0-9a-f]{16}$/.test(R1.own) && R1.lines > 1000, 'the record\'s fields: about, program, lines, own, defaults, takes, parts', Object.keys(R1).join(' '));
+  ok(R1.defaults.includes('e5_xr') && R1.parts.e5_xr.includes('xrPlace') && Object.keys(R1.parts).join(' ') === ['e1_head', ...ENGINE].join(' ') && P1.split('\n').filter(l => /^    "e\d_\w+": \[/.test(l)).length === 1 + ENGINE.length, 'the record names the default e5_xr.js taken and the parts, one line an area');
+  const fpOf = T => JSON.parse(programText(T));
+  const cm = fpOf({ ...T1, full: T1.full.replace(';\n', ';   // a comment\n\n') }), cd = fpOf({ ...T1, full: T1.full + 'const zzPart = 1;\n' }), ow = fpOf({ ...T1, own: T1.own + 'const zzOwn = 1;\n' });
+  ok(cm.program === R1.program && cm.own === R1.own, 'a comment and spaces in the program: the same fingerprints');
+  ok(cd.program !== R1.program && cd.own === R1.own, 'a part\'s code changed (the whole program, not the story\'s own text): program changes, own stays');
+  ok(ow.own !== R1.own && ow.program === R1.program, 'the story\'s own text changed: own changes');
+  const rs = story('record', {}), c0 = programCheck(rs, T1);
+  ok(c0.stale && c0.rec === null && c0.now === R1.program && c0.file === path.join(rs, 'program.json'), 'no record yet: stale, none recorded');
+  fs.writeFileSync(c0.file, c0.text);
+  ok(!programCheck(rs, T1).stale, 'the record written: current');
+  const c1 = programCheck(rs, { ...T1, full: T1.full + 'const zzPart = 1;\n' });
+  ok(c1.stale && c1.rec === R1.program && c1.now !== c1.rec, 'the program changed: stale, the old fingerprint and the new');
+  // (a made-up package built by hello's own build, as tools/engine/test-panes.mjs builds its: the lines --check prints,
+  // which tools/engine/all.mjs reads with PROGRAM_MOVED)
+  const pkg = path.join(TMP, 'packages', 'rtest'), src = path.join(pkg, 'src'), e3f = path.join(src, 'engine', 'e3_story.js'), rec = path.join(src, 'program.json');
+  fs.mkdirSync(pkg, { recursive: true });
+  fs.cpSync(HELLO, src, { recursive: true, filter: f => !/[\\/](program\.json|shots)$/.test(f) });
+  const sj = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'hello', 'story.json'), 'utf8'));
+  sj.key = 'rtest'; delete sj.engine;
+  fs.writeFileSync(path.join(pkg, 'story.json'), JSON.stringify(sj, null, 2) + '\n');
+  const run = (...a) => { const r = spawnSync(process.execPath, [path.join(src, 'build.mjs'), ...a, '--root', ROOT], { cwd: ROOT, encoding: 'utf8' }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
+  const moved = out => [...out.matchAll(PROGRAM_MOVED)].map(m => m[1] + (m[2] ? ' missing' : ' changed')).join(' ');
+  let r = run('--check');
+  ok(r.code === 1 && moved(r.out) === 'rtest missing', 'no record: --check fails, and all.mjs reads it as missing', r.out);
+  r = run();
+  const fp0 = fs.existsSync(rec) && JSON.parse(fs.readFileSync(rec, 'utf8')).program;
+  ok(r.code === 0 && new RegExp(`wrote packages/rtest/src/program\\.json \\(the program ${fp0}, the first record\\)`).test(r.out), 'the first build writes the record', r.out);
+  r = run('--check');
+  ok(r.code === 0 && r.out.includes(`packages/rtest: the program is the one src/program.json records (${fp0})`) && moved(r.out) === '', '--check then passes', r.out);
+  const e3 = fs.readFileSync(e3f, 'utf8');
+  fs.writeFileSync(e3f, e3 + '// a comment only\n');
+  r = run('--check');
+  ok(r.out.includes(`packages/rtest: the program is the one src/program.json records (${fp0})`) && moved(r.out) === '', 'a comment added to an engine file: the record still holds (main.js alone is out of date)', r.out);
+  fs.writeFileSync(e3f, e3 + 'const zzRecordTest = 1;\n');
+  r = run('--check');
+  ok(r.code === 1 && moved(r.out) === 'rtest changed' && r.out.includes(`(the program changed: ${fp0} -> `), 'a line of code added: --check fails, and all.mjs reads it as changed', r.out);
+  r = run();
+  ok(r.code === 0 && r.out.includes(`(the program changed: ${fp0} -> `) && JSON.parse(fs.readFileSync(rec, 'utf8')).program !== fp0 && run('--check').code === 0, 'the write records the new program, --check then passes', r.out);
+}
 // (every real story: nothing declared twice, its build's own check with its real sets and the kit; --full - writes the
 // whole program to the standard output, read and dropped here, and nothing to a file)
 for (const k of fs.readdirSync(path.join(ROOT, 'packages')).sort()) {
