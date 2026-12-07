@@ -104,7 +104,11 @@ const HELLO = path.join(ROOT, 'packages', 'hello', 'src');
 const story = (name, files) => {
   const src = path.join(TMP, name, 'src'), e = path.join(src, 'engine');
   fs.mkdirSync(e, { recursive: true });
-  for (const f of ['e1_head', ...ENGINE]) if (files[f] !== null) fs.writeFileSync(path.join(e, f + '.js'), files[f] !== undefined ? files[f] : fs.readFileSync(path.join(HELLO, 'engine', f + '.js'), 'utf8'));
+  // (a file hello does not hold, its e5_xr.js since 7 December 2026, is left out: the made-up story takes the default)
+  for (const f of ['e1_head', ...ENGINE]) {
+    const own = path.join(HELLO, 'engine', f + '.js');
+    if (files[f] !== null && (files[f] !== undefined || fs.existsSync(own))) fs.writeFileSync(path.join(e, f + '.js'), files[f] !== undefined ? files[f] : fs.readFileSync(own, 'utf8'));
+  }
   return src;
 };
 const SETS = 'SETS.demo = function (K) { return {}; };\n';
