@@ -1300,7 +1300,22 @@ only for a story whose text names it.
 - Sizes at `dev` 00a9615 (bytes; gzip -9): `engine.js` 750,667 (269,560) before, 616,728 (203,845) after; `globe-land.js`
   134,426 (63,364). So every story's opening loads about 66 KB less over the wire and parses 134 KB less; a globe story's
   first opening on a page loads the same, in two files fetched side by side.
-- Proved: see "The proof" below.
+- `HOST.mods.away` runs one regular expression a part name over the text: under 1 ms for zoom's 2.2 MB text in Node, before any
+  fetch; not measured on the Quest.
+- The proof (7 December 2026, against `dev` at 00a9615, in scratch copies; this branch's stamped as release 321 by
+  `release.mjs`, as a page refuses an `engine.js` its `MODS_FP` does not name): every build's `--check`
+  (`all.mjs --check`, 31 builds: each program put together by `late.mjs` and by `engine.js` with the land joined is the
+  whole program byte for byte); `tools/engine/test-globe.mjs` 77 of 77, `packages/airports/src/test-globe.mjs`,
+  `packages/pass/src/test-sets.mjs` and `packages/exposome/src/test-data.mjs` passed; the smoke blocks `engine`,
+  `airports`, `pass`, `exposome`, `stick moving` and `developer mode` ok; `node relay/test.mjs` 1,722 checks passed (every
+  file `SHELL` names served); `tools/update.mjs` from `dev` to the branch all good (airports opened offline from the
+  cache, its land with it). Pictures (960 x 600, the page, no service worker; `same.mjs`'s method at set story times):
+  airports at 20 and 60 s and `same.mjs` at a quarter, half, three quarters and explore: 0 pixels differ; pass at 200 and
+  230 s (the globe): 0; the exposome at 480, 510, 540 and 570 s (Europe, A map): 0 (a first run showed a few hundred
+  pixels in airports and pass that a second run did not: the settle's timing; pass at 150 s is its live fish). The set
+  harness (`shot.mjs`, `--no-info`) on pass's and the exposome's `globe` sets: 0 pixels differ (it pastes the land from
+  the sources, as before; airports' globe set is not drawn alone, "The set harness"). `pack.mjs --check` with a wrong
+  `AWAY` line in `index.html` fails and names it.
 
 What `PART_FLOOR` checks: the new parts above (320). The parts changed in place keep their names and their new ways are
 not told apart from the old (`label` and `sfxPos` given a set's point, the timeline's `globe` kind in `TL_KINDS` ...
