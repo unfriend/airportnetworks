@@ -413,7 +413,12 @@ bytes or 0 normalised lines, and every story's part-reach record (below) keeps i
 - **`needs` 321.** The new parts are in `CLEAN_PARTS` (`tools/engine/story.mjs`), each floored at 321 in `PART_FLOOR`:
   every `story.json` but the tutorial's (308) says 321, and the template's floor test (`test-globe.mjs`) refuses 320. If
   the release is not 321, change the number in `CLEAN_PARTS`' line of `PART_FLOOR` and in the `story.json` files
-  (`node tools/engine/all.mjs --check` names every story below it).
+  (`node tools/engine/all.mjs --check` names every story below it). The second round of one-line parts (`FIT`,
+  `CAM_ALIAS`, `narrationFile`, `hasNarration`, `frameLife`, and `SCENE_SHORT`, an older part, for five more) raises no
+  story's `needs` by itself: every story that takes one of them also takes a part of the first round (`audioInit~2`,
+  `STRIP_FIT` ... `FLOW_BOLD`). A shell before 321 has none of these parts in its `engine.js`, so it cannot put the
+  stories together: the change goes out only with the release whose `VERSION` is 321 (`node tools/release.mjs --check`
+  fails until then, since `engine.js` changed), and every story is downloaded afresh once (its `main.js` changed too).
 - **airports' and proteins' graph maths, one copy**: `bfs`, `bestPath`, `connectivity` and `mulberry` were the same text
   in both `sets/model.js` (69 lines); they are `packages/airports/src/sets/graph.js`, pasted where each `model.js` holds
   the line `//@@GRAPH@@` (airports' build and `test-globe.mjs`; proteins' build by `use('airports/graph')` and
