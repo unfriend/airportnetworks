@@ -28,7 +28,7 @@ export const SCENE_TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg':
   '.bmp': 'image/bmp', '.tif': 'image/tiff', '.tiff': 'image/tiff', '.psd': 'image/vnd.adobe.photoshop', '.psb': 'image/vnd.adobe.photoshop', '.dds': 'image/vnd-ms.dds',
   '.avif': 'image/avif', '.oga': 'audio/ogg', '.opus': 'audio/ogg', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.flac': 'audio/flac', '.webm': 'audio/webm',
   '.mp4': 'video/mp4', '.m4v': 'video/x-m4v', '.mov': 'video/quicktime', '.mkv': 'video/x-matroska' };
-export const typeOf = p => (isRecording(p) || isPainting(p) ? 'application/json' : kindOf(p) === 'other' ? 'application/octet-stream' : SCENE_TYPES[path.extname(String(p)).toLowerCase()] || 'application/octet-stream');
+export const typeOf = p => (isRecording(p) || isPainting(p) || isPrefab(p) ? 'application/json' : kindOf(p) === 'other' ? 'application/octet-stream' : SCENE_TYPES[path.extname(String(p)).toLowerCase()] || 'application/octet-stream');
 // a model's picture for the studio's Add pane: previews/<the model's path>.jpg, a JPEG the studio makes with each GLB it
 // writes (and on Make pictures), at most 200 KB. Listed with a kind of its own, 'preview' (never a picture a texture could
 // be, never a model), so the studio knows which models have one; anything else in previews/ is listed as 'other'. An
@@ -46,7 +46,13 @@ export const isRecording = rel => { rel = String(rel); return rel.startsWith(REC
 // 'painting' and served as JSON, as recordings are
 export const PAINTINGS = 'paintings', MAX_PAINTING = 4 << 20;
 export const isPainting = rel => { rel = String(rel); return rel.startsWith(PAINTINGS + '/') && rel.endsWith('.json') && rel.length > PAINTINGS.length + 6; };
-export const kindAt = rel => (String(rel).startsWith(PREVIEWS + '/') ? (isPreview(rel) ? 'preview' : 'other') : isRecording(rel) ? 'recording' : isPainting(rel) ? 'painting' : kindOf(rel));
+// a prefab (docs/agents/studio.md, "Prefabs", the owner, 7 December 2026): a group or an item saved to be placed again,
+// prefabs/<its name>.json (in prefabs/ itself, no folder below it), the studio's own JSON (a small layout.json with
+// prefab: 1), at most 1 MB, listed with the kind 'prefab' and served as JSON, as recordings are. Removed only into the
+// scene's hidden .trash/ (POST /api/scenes/<name>/remove), never deleted
+export const PREFABS = 'prefabs', MAX_PREFAB = 1 << 20;
+export const isPrefab = rel => /^prefabs\/[^/]+\.json$/.test(String(rel)) && String(rel).length > PREFABS.length + 6;
+export const kindAt = rel => (String(rel).startsWith(PREVIEWS + '/') ? (isPreview(rel) ? 'preview' : 'other') : isRecording(rel) ? 'recording' : isPainting(rel) ? 'painting' : isPrefab(rel) ? 'prefab' : kindOf(rel));
 // an editor's or a download's temporary file (a copy in progress, a swap file): never listed, never told
 export const TEMP = /(~|\.(tmp|temp|part|partial|crdownload|download|swp|swx))$/i;
 // a name a listing leaves out: dot files, temporary files, and names no URL path could carry back here
@@ -178,7 +184,7 @@ export const layoutAt = st => (st ? Math.floor(st.mtimeMs) : null);
 // scene by the listing's own rules, so whatever is written is listed (no dot or temporary names, at most 4 folders deep),
 // never the scene's own files at its top, and outside originals/ (where the files go as they were given) only a model,
 // sound, image or data file; under previews/ only a model's picture (.jpg), which is at most MAX_PREVIEW, and under
-// recordings/ also a recording (.json), at most MAX_RECORDING (max: the relay takes the smaller of it and --max-upload). Names a common file system could not keep as given are refused too (Windows' reserved
+// recordings/ also a recording (.json), at most MAX_RECORDING, under paintings/ a painting and in prefabs/ a prefab (max: the relay takes the smaller of it and --max-upload). Names a common file system could not keep as given are refused too (Windows' reserved
 // characters and device names, a name ending in a space or a dot), so a scene copied to another computer stays whole.
 export const ORIGINALS = 'originals', MAX_PATH = 200;
 const UPLOAD_KINDS = new Set(['model', 'audio', 'video', 'image', 'data']);
@@ -204,8 +210,9 @@ export function uploadPath(p) {
   if (segs[0].toLowerCase() === PREVIEWS) return { error: `${PREVIEWS}/ is written in lower case: no other folder at the top of a scene has that name` };
   if (isRecording(p)) return { rel: p, segs, kind: 'recording', max: MAX_RECORDING };
   if (isPainting(p)) return { rel: p, segs, kind: 'painting', max: MAX_PAINTING };
+  if (isPrefab(p)) return { rel: p, segs, kind: 'prefab', max: MAX_PREFAB };
   const kind = kindOf(p);
-  if (!(segs.length > 1 && segs[0] === ORIGINALS) && !UPLOAD_KINDS.has(kind)) return { error: `outside originals/ only models (.glb .gltf .fbx), sounds, videos (.mp4 .m4v .mov .mkv), images and data (.bin), and recordings (.json) in ${RECORDINGS}/ and paintings (.json) in ${PAINTINGS}/` };
+  if (!(segs.length > 1 && segs[0] === ORIGINALS) && !UPLOAD_KINDS.has(kind)) return { error: `outside originals/ only models (.glb .gltf .fbx), sounds, videos (.mp4 .m4v .mov .mkv), images and data (.bin), and recordings (.json) in ${RECORDINGS}/, paintings (.json) in ${PAINTINGS}/ and prefabs (.json) in ${PREFABS}/` };
   return { rel: p, segs, kind };
 }
 

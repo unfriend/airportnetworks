@@ -4487,14 +4487,14 @@ try {
     ok(r1.code === 0 && /wrote .*index\.json \(3 scenes\)/.test(r1.out) && /wrote .*alpha[\\/]files\.json \(11 files and layout\.json\)/.test(r1.out) && /left out the folder "bad!"/.test(r1.out), 'scan.mjs: what it wrote');
     // (a plain folder takes no uploads: index.json is the list without upload, ffmpeg and maxUpload, which a page reads as none)
     // (it may say upload: false, ffmpeg: false, maxUpload: 0 outright)
-    const { upload: _u, ffmpeg: _f, video: _v, videoLimit: _vl, maxUpload: _m, ...api } = (await sget('/api/scenes')).json(), { upload: iu, ffmpeg: iff, maxUpload: im, ...idx } = JSON.parse(fs.readFileSync(path.join(S, 'index.json'), 'utf8'));
+    const { upload: _u, ffmpeg: _f, video: _v, videoLimit: _vl, maxUpload: _m, prefabs: _p, ...api } = (await sget('/api/scenes')).json(), { upload: iu, ffmpeg: iff, maxUpload: im, ...idx } = JSON.parse(fs.readFileSync(path.join(S, 'index.json'), 'utf8'));
     ok(JSON.stringify(idx) === JSON.stringify({ ...api, save: false }) && !iu && !iff && !im, 'index.json is GET /api/scenes with save: false (and no uploads)');
     for (const n of ['alpha', 'beta', 'with space']) {
       const one = (await sget('/api/scenes/' + encodeURIComponent(n))).json(), fj = JSON.parse(fs.readFileSync(path.join(S, n, 'files.json'), 'utf8'));
       delete one.layout;
       ok(JSON.stringify(fj) === JSON.stringify({ ...one, save: false }), `${n}/files.json is GET /api/scenes/${n} without layout, save: false`);
     }
-    ok(JSON.stringify((await sget('/api/scenes')).json()) === JSON.stringify({ ...api, upload: _u, ffmpeg: _f, ...(_v ? { video: _v, videoLimit: _vl } : {}), maxUpload: _m }), 'index.json and files.json are not listed themselves');
+    ok(JSON.stringify((await sget('/api/scenes')).json()) === JSON.stringify({ ...api, upload: _u, ffmpeg: _f, ...(_v ? { video: _v, videoLimit: _vl } : {}), maxUpload: _m, prefabs: _p }), 'index.json and files.json are not listed themselves');
     const r2 = scan(S), r3 = scan(S, '--check');
     ok(r2.code === 0 && !/wrote/.test(r2.out) && (r2.out.match(/unchanged/g) || []).length === 4 && r3.code === 0 && !/NOT CURRENT/.test(r3.out), 'run again: unchanged; --check: current');
     const extra = put('beta/new.png', 'x');
@@ -5044,6 +5044,71 @@ if (me === 'hang') setInterval(() => {}, 1000);
     for (const p of ['paintings']) { fs.rmSync(at(p), { recursive: true, force: true }); fs.rmSync(path.join(U, 'new one', p), { recursive: true, force: true }); }
   });
 
+  // a prefab (docs/agents/studio.md, "Prefabs", 7 December 2026): prefabs/<name>.json, at most 1 MB, listed with the kind
+  // prefab and served as JSON; removed only into the scene's .trash/ (POST .../remove: prefabs and their pictures only,
+  // never through a link, behind the password); GET /api/prefabs lists every scene's
+  await step('prefabs: prefabs/ takes a prefab (.json, at most 1 MB), listed and told with its kind prefab, served as JSON; /api/scenes says prefabs; remove moves it (and its picture) into .trash/, told gone, nothing else removable (a model, a layout, .., a link, another kind), 401 without the password, 403 read only; GET /api/prefabs lists every scene\'s', async () => {
+    const J = Buffer.from(JSON.stringify({ studio: 1, prefab: 1, name: 'Door', objects: [] })), JPG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), bytes(900)]);
+    const L0 = (await req('GET', '/api/scenes', { at: UP.port })).json();
+    ok(L0.prefabs === true, '/api/scenes says prefabs: true (a studio hides Save as prefab on a relay that does not)');
+    const w = sse(UP.port, '/api/scenes/watch');
+    await w.ready;
+    await w.next(ev('hello'), 3000);
+    const r = await upf('prefabs/Door.json', J), a = r.json();
+    ok(r.status === 200 && a.path === 'prefabs/Door.json' && fs.readFileSync(at('prefabs/Door.json')).equals(J), '200: a prefab where it goes, its folder made');
+    const told = await w.next(ev('scene', d => d.path === 'prefabs/Door.json'), 3000);
+    ok(told && told.data.kind === 'prefab' && told.data.gone === false, 'the watch tells it with its kind, prefab');
+    const one = (await req('GET', '/api/scenes/one', { at: UP.port })).json(), f = one.files.find(x => x.path === 'prefabs/Door.json');
+    ok(f && f.kind === 'prefab', 'listed with its kind, prefab');
+    const sv = await req('GET', '/scenes/one/prefabs/Door.json', { at: UP.port });
+    ok(sv.status === 200 && sv.headers['content-type'] === 'application/json' && sv.buf.equals(J) && !sv.headers['content-disposition'], 'served as JSON (' + sv.headers['content-type'] + ')');
+    const before = tree(), bad = [];
+    for (const p of ['prefabs/a.JSON', 'prefabs/a.txt', 'prefabs/.a.json', 'prefabs/sub/a.json', 'prefab/a.json', 'prefabs/a.json~']) bad.push((await upf(p, J)).status);
+    ok(bad.every(x => x === 400) && JSON.stringify(tree()) === JSON.stringify(before), 'a .json elsewhere (or .JSON, text, a dot file, a folder below prefabs/, a temporary name): 400, nothing written (' + bad.join(' ') + ')');
+    ok(/prefabs \(\.json\) in prefabs\//.test((await upf('data/a.json', J)).json().error), 'it says where a prefab goes');
+    const { uploadPath, typeOf, kindAt: ka } = await import('./scenes.mjs'), u = uploadPath('prefabs/a.json');
+    ok(u.kind === 'prefab' && u.max === 1 << 20 && typeOf('prefabs/a.json') === 'application/json' && ka('prefabs/a.json') === 'prefab' && ka('prefabs/a/b.json') === 'other', 'uploadPath: a prefab at most 1 MB; typeOf: JSON; one in a folder below: other');
+    const b1 = await upf('prefabs/big.json', bytes(MB + 1));
+    ok(b1.status === 413 && !fs.existsSync(at('prefabs/big.json')) && !leftovers().length, `past the smaller of 1 MB and --max-upload (1 MB here): 413 (${b1.status}); nothing left behind`);
+    ok((await upf('previews/prefabs/Door.json.jpg', JPG)).status === 200, 'its picture: previews/prefabs/Door.json.jpg, as any picture there');
+    // (GET /api/prefabs: every scene's, with its scene, path, bytes and time)
+    ok((await upf('prefabs/Lamp.json', J, { scene: 'new%20one' })).status === 200, 'a prefab in another scene');
+    const P = (await req('GET', '/api/prefabs', { at: UP.port })).json(), names = (P.prefabs || []).map(x => x.scene + ':' + x.path).sort();
+    ok(JSON.stringify(names) === JSON.stringify(['new one:prefabs/Lamp.json', 'one:prefabs/Door.json']) && P.prefabs.every(x => x.bytes === J.length && x.at > 0 && !x.url), 'GET /api/prefabs: every scene\'s, { scene, path, bytes, at } (no link from a folder): ' + JSON.stringify(names));
+    ok((await req('POST', '/api/prefabs', { at: UP.port })).status === 405, 'POST /api/prefabs: 405');
+    // (remove: into .trash/<time>/<path>, told gone, gone from the listing)
+    const rm = (b, o = {}) => send(o.at || UP.port, `/api/scenes/${o.scene || 'one'}/remove`, Buffer.from(typeof b === 'string' ? b : JSON.stringify(b)), { headers: { 'Content-Type': 'application/json', ...(o.headers || {}) } });
+    const d1 = await rm({ path: 'prefabs/Door.json' }), da = d1.json();
+    const trashed = da.trash ? path.join(U, 'one', ...da.trash.split('/')) : '';
+    ok(d1.status === 200 && da.ok === true && /^\.trash\/[^/]+\/prefabs\/Door\.json$/.test(da.trash) && !fs.existsSync(at('prefabs/Door.json')) && fs.readFileSync(trashed).equals(J), '200: moved into .trash/<time>/prefabs/Door.json, not deleted: ' + da.trash);
+    const gone = await w.next(ev('scene', d => d.path === 'prefabs/Door.json' && d.gone === true), 3000);
+    ok(!!gone && gone.data.kind === 'prefab', 'the watch tells it gone');
+    w.close();
+    const one2 = (await req('GET', '/api/scenes/one', { at: UP.port })).json();
+    ok(!one2.files.some(x => x.path === 'prefabs/Door.json' || x.path.startsWith('.trash')), 'gone from the listing; .trash/ never listed');
+    const tr = await req('GET', '/scenes/one/' + da.trash.split('/').map(encodeURIComponent).join('/'), { at: UP.port });
+    ok(tr.status === 404, 'nothing in .trash/ is served (' + tr.status + ')');
+    const d2 = await rm({ path: 'previews/prefabs/Door.json.jpg' });
+    ok(d2.status === 200 && !fs.existsSync(at('previews/prefabs/Door.json.jpg')) && /^\.trash\/[^/]+\/previews\/prefabs\/Door\.json\.jpg$/.test(d2.json().trash), 'its picture likewise');
+    fs.mkdirSync(at('prefabs'), { recursive: true });
+    fs.writeFileSync(path.join(U, 'outside.json'), J);
+    fs.symlinkSync(path.join(U, 'outside.json'), at('prefabs/Link.json'));
+    const t0 = tree(), st = [];
+    for (const b of [{ path: 'prefabs/Door.json' }, { path: 'models/a.glb' }, { path: 'layout.json' }, { path: 'prefabs/../layout.json' }, { path: '../one/prefabs/Lamp.json' }, { path: 'prefabs/Link.json' }, { path: 'recordings/a.json' }, { path: 'previews/models/a.glb.jpg' }, { path: 5 }]) st.push((await rm(b)).status);
+    st.push((await rm('not json')).status, (await rm({ path: 'prefabs/Lamp.json' }, { scene: 'nope' })).status);
+    ok(st.join() === '404,400,400,400,400,404,400,400,400,400,404' && JSON.stringify(tree()) === JSON.stringify(t0) && fs.existsSync(path.join(U, 'outside.json')) && fs.lstatSync(at('prefabs/Link.json')).isSymbolicLink(),
+      'not there: 404; a model, the layout, .., a recording, a model\'s picture, not a path, not JSON: 400; a link: 404 (never followed); no such scene: 404; nothing moved (' + st.join() + ')');
+    fs.rmSync(at('prefabs/Link.json')); fs.rmSync(path.join(U, 'outside.json'));
+    ok((await rm({ path: 'prefabs/Lamp.json' }, { at: URO.port, scene: 'new%20one' })).status === 403 && fs.existsSync(path.join(U, 'new one', 'prefabs', 'Lamp.json')), '--scenes-readonly: 403, nothing moved');
+    ok((await req('GET', '/api/scenes/one/remove', { at: UP.port })).status === 405, 'GET .../remove: 405');
+    const PW = await start(['--scenes', U, '--quiet'], { COLLAB_TOKEN: 'prefabpass' + crypto.randomBytes(4).toString('hex') });
+    const nr = await rm({ path: 'prefabs/Lamp.json' }, { at: PW.port, scene: 'new%20one' }), nl = await req('GET', '/api/prefabs', { at: PW.port });
+    ok(nr.status === 401 && nl.status === 401 && fs.existsSync(path.join(U, 'new one', 'prefabs', 'Lamp.json')), 'with a password: remove and GET /api/prefabs 401 without it (' + nr.status + ' ' + nl.status + ')');
+    PW.kill();
+    ok(/scenes: one: prefabs\/Door\.json moved into \.trash\//.test(UP.out), 'said in the log');
+    for (const p of ['prefabs', 'previews/prefabs', '.trash']) { fs.rmSync(at(p), { recursive: true, force: true }); fs.rmSync(path.join(U, 'new one', p), { recursive: true, force: true }); }
+  });
+
   await step('uploads: POST /api/scenes/<name>/sound: ffmpeg (a stand-in) makes a mono MP3 at 96 kbit/s and 44.1 kHz; its failures, its limit, two at once, none at all', async () => {
     const W = bytes(40000), r = await snd('sounds/a.mp3', W), a = r.json();
     const note = ffNotes('ok').pop() || { args: [] }, args = note.args, input = args[args.indexOf('-i') + 1], out = args[args.length - 1];
@@ -5456,6 +5521,26 @@ if (me === 'hang') setInterval(() => {}, 1000);
     ok(!!f && f.kind === 'painting' && typeof f.url === 'string', 'listed as kind painting, with its signed link');
     w.close();
     for (const k of S3.keys()) if (k.startsWith(PFX + 'new one/paintings/')) S3.del(k);
+  });
+
+  await step('R2: prefabs/ by the same rule: a prefab through the relay, stored as application/json, listed as kind prefab; GET /api/prefabs with signed links; remove copies it into .trash/ and deletes it from its place, told gone', async () => {
+    const J = Buffer.from(JSON.stringify({ studio: 1, prefab: 1, name: 'Door' }));
+    const upr = (p, body) => send(RR.port, `/api/scenes/new%20one/file?path=${encodeURIComponent(p)}`, body, {});
+    const w = sse(RR.port, '/api/scenes/watch');
+    await w.ready; await w.next(ev('hello'), 3000);
+    const r = await upr('prefabs/Door.json', J);
+    ok(r.status === 200 && obj('new one/prefabs/Door.json').body.equals(J) && obj('new one/prefabs/Door.json').type === 'application/json', 'through the relay: 200, into the bucket as application/json');
+    ok(!!(await w.next(ev('scene', d => d.path === 'prefabs/Door.json' && d.kind === 'prefab'), 3000)), 'the watch tells it as kind prefab');
+    const P = (await rget('/api/prefabs')).json(), f = (P.prefabs || []).find(x => x.scene === 'new one' && x.path === 'prefabs/Door.json');
+    ok(!!f && typeof f.url === 'string' && f.bytes === J.length && noLeak(RR.out), 'GET /api/prefabs: listed with its signed link (none in the log)');
+    const d = await send(RR.port, '/api/scenes/new%20one/remove', Buffer.from(JSON.stringify({ path: 'prefabs/Door.json' })), { headers: { 'Content-Type': 'application/json' } }), da = d.json();
+    const tk = S3.keys().find(k => k.startsWith(PFX + 'new one/.trash/') && k.endsWith('/prefabs/Door.json'));
+    ok(d.status === 200 && !obj('new one/prefabs/Door.json') && !!tk && S3.objects.get(tk).body.equals(J) && da.trash === tk.slice((PFX + 'new one/').length), 'remove: copied into .trash/, then deleted from its place (' + d.status + ' ' + da.trash + ')');
+    ok(!!(await w.next(ev('scene', x => x.path === 'prefabs/Door.json' && x.gone === true), 3000)), 'the watch tells it gone');
+    const L = (await rget('/api/scenes/new%20one')).json();
+    ok(!L.files.some(x => x.path.startsWith('prefabs/') || x.path.startsWith('.trash')), 'gone from the listing; .trash/ never listed');
+    w.close();
+    for (const k of S3.keys()) if (k.startsWith(PFX + 'new one/.trash/') || k.startsWith(PFX + 'new one/prefabs/')) S3.del(k);
   });
 
   await step('R2: previews/ by the same rule: a model\'s picture through the relay and straight into the bucket (.../put signs its size; at most 200 KB), listed and told as kind preview; other kinds refused; done and copies by it', async () => {
