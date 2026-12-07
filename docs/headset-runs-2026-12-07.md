@@ -2,7 +2,7 @@
 
 What the Quest 3 on the bench measured on 7 December 2026, after the pages `docs/headset-runs-2026-12-06.md` and
 `docs/headset-runs-2026-12-03.md`: the first run of the draw lab (`drawlab`, step 4 of `docs/plan-2026-12-06.md`) on
-networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8), and the stories moved onto the shared search, played whole (part 9). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
+networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8), the stories moved onto the shared search, played whole (part 9), and ppicell played whole after its fix (part 10). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`: the `## Measured`
 table and the VrApi table of each); none is estimated.
 
@@ -667,4 +667,25 @@ and their page search the same at every step (`pagesearch`). `node tools/bench/b
 
 The same as before the move, within 0.01 ms. A whole run never opens the headset's keyboard, so the keyboard itself was
 not measured on the Quest (untested there; headless the same pixels).
+
+## 10. ppicell played whole after its fix (networks-v311, ppicell `59186b10`)
+
+The fix (`cell.js` keeps up to six drawings and makes the story's next states ahead in 1 ms slices, 7 December 2026;
+`docs/agents/stories.md`, "Garbage and load") played whole: job `20261207-104032-rhs8` (AR, 120 Hz), 909 s played, 8.40 ms
+mean, 1 missed a second, GPU 71 %, the same as part 8's two runs (8.40 ms, 1.01 and 1.04). Part 8's burst is gone:
+
+| story time (5 s slice from, this run's) | v309 `of9e` longest | after the fix `rhs8` longest |
+| --- | ---: | ---: |
+| 655 s | 141.9 ms | 17.1 ms |
+| 661 s | 124.7 ms | 16.6 ms |
+| 667 s | 82.7 ms | 17.1 ms |
+| 679 s | 92.3 ms (680 s) | 17.3 ms |
+| 685 s | 77.4 ms (686 s) | 18.0 ms |
+| 716 s (chapter 8 begins at 722 s) | 83.9 ms (717 s) | 17.7 ms |
+
+Chapter 7 (532 to 722 s) now peaks at 27.3 ms (at 618 s). Left: single long frames, one in a 5 s slice, at 77 s
+(66.4 ms, chapter 2 begins), 262 s (53.5), 415 s (40.7), 495 s (67.1), 778 s (62.0) and 894 s (58.8); part 8's runs held
+none over 57 ms outside chapter 7. Single frames a few ms longer, at times that do not repeat the build's jumps, fit a
+garbage collection over a larger heap (six drawings kept); a trace over one of them would say. Not chased (one frame in
+a slice, the mean unchanged).
 
