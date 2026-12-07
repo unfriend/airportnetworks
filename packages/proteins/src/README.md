@@ -12,7 +12,9 @@ as in the other built stories.
 - `sets/model.js`: the story's model, kept byte for byte as the hand-written story had it but for the narration's table,
   the chapters, the camera and `resize` (they moved to the engine files): the curated network (`PPI`: 254 proteins, each
   with its place in the cell, 375 interactions, the breast cancer genes; `STATS` worked out beforehand with NetworkX),
-  the network made of it (`NET`), the graph maths (`bfs`, `bestPath`, `connectivity`), the curves and tubes, the shaders,
+  the network made of it (`NET`), the graph maths (`bfs`, `bestPath`, `connectivity`, `mulberry`: since 7 December 2026
+  the airports story's `sets/graph.js`, the same text both models held, which `build.mjs` takes by
+  `use('airports/graph')` and pastes at the line `//@@GRAPH@@`), the curves and tubes, the shaders,
   the cell's scene (`buildScene`), the highlights (`setHighlight`) and the marks on the proteins (`setPathAttribute`,
   `setFocusSet`, `setClosedAttributes`). It is not a set: `build.mjs` pastes it, from its line `// Curated, illustrative`
   on, inside a function of its own (`PROTEINS_CELL`), so its names (`GL`, `buildScene`, `$` ...) never meet the engine's.
@@ -21,7 +23,8 @@ as in the other built stories.
   and its points sized by a draw hook (the camera read from its `matrixWorld`), and what the hand-written frame did to the
   cell (`applyUniforms`) done from the set's params (`cell_nodes` ... `cell_selp`; the list is in its header) in
   `update(S)`. Where a label stands (`labelAt(i, h, o)`: on top of its protein's pillar, into a label's kept array `o`) and the headset's pick (`pick`).
-- `engine/e1_head.js`: the head (the shared parts).
+- No `engine/e1_head.js`: the story takes the default head (`tools/engine/defaults/e1_head.js`); its own read as
+  the default but for its top comment, now `../README.md`'s, and went on 7 December 2026 (the same program).
 - `engine/e2_scene.js`: the model made once (`CM`), the names the story uses taken from it, the shared scene parts, and
   `resize` with the hand-written story's framing (no strip fit; its own focus-mode fit).
 - `engine/e3_story.js`: the narration's timing (`NARRATION_SYNC`, `NARRATION_ENDS`: `tools/voice/narrate.mjs proteins`

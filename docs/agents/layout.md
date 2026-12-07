@@ -450,7 +450,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `main.js` from `src/` (its `README.md` says what is where).
 - `packages/airports/` - Network theory, hand-written until December 2026, now built: `src/build.mjs` (`--check`) writes
   `main.js` from `src/engine/`, `src/sets/globe.js` and `src/sets/model.js` (the globe and its data, also pasted by the
-  pass story and, six declarations of it, the exposome); `src/test-globe.mjs`, `src/README.md`, `src/SPEC.md`, the
+  pass story and, six declarations of it, the exposome), `src/sets/graph.js` (7 December 2026: the graph maths it and the
+  protein story's model held the same, pasted at each `model.js`'s line `//@@GRAPH@@`, by proteins and pass too);
+  `src/test-globe.mjs`, `src/README.md`, `src/SPEC.md`, the
   miniature's `src/minis.js` and `props.json`; `audio/narration.mp3` (the human recording).
 - `packages/spatial/` - the cell map, hand-written until December 2026, now built: `src/build.mjs` (`--check`) writes
   `main.js` from `src/engine/`, `src/sets/cell.js` and `src/sets/model.js` (the model cell, also pasted by the pass
@@ -541,7 +543,10 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `src/`, `story.json`, `main.js`, `icon.png`, `README.md`; since step 16 its chapters and timed changes are data,
   `src/timeline.json`, which its build pastes into `main.js` and `tools/engine/bake.mjs` writes). A package whose `e4_explore.js` declares `XDEF` (step 13:
   hello, soil, one made from the template) has `src/shape.json` too: the shape of its shared state, written by its build
-  and checked by `--check` (`tools/engine/SPEC.md`, "Panes and state described once"); commit it. (`packages/landing/`, the shell's own hidden package of v267 to v269, was removed in v292.)
+  and checked by `--check` (`tools/engine/SPEC.md`, "Panes and state described once"); commit it. Every built package has
+  `src/program.json` (7 December 2026, the part-reach record): its program's fingerprint, comments and spaces left out,
+  and the parts it takes, written by its build, checked by `--check`, outside the package's fingerprint; commit it with
+  the change that moved it (`tools/engine/SPEC.md`, "The part-reach record"). (`packages/landing/`, the shell's own hidden package of v267 to v269, was removed in v292.)
 - `examples/` - example scenes that ship with the app (v137): scene folders with their listings exactly as
   `tools/studio/scan.mjs` writes them (`examples/index.json`, `examples/<name>/files.json`), opened read only from the
   studio's Scene pane and copied to a relay from there ("The studio"). The first, `bliss-xp`, the Bliss XP room ("The Bliss

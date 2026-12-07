@@ -17,9 +17,10 @@ says how much a story can draw in a headset.
    `"list": "hidden"` while you work on it, so it opens only by `#<key>` or from developer mode's Stories screen), and a
    `packages/<key>/README.md`: who made it, what it shows, where its data comes from and the permission to show it.
    Give it `"engine": 1` and `"needs"`: the app's release whose `engine.js` it is built against, the number in `sw.js`'s
-   `VERSION` when you build (`networks-v309`: 309; never below 309, the release whose `engine.js` has the parts the
-   template takes: `@chapters`, `cam`, `@init`, `initGo`, `storyReturn`, and the panes and the state described once,
-   `renderPanes`, `drawPane`, `collabState` and the rest; the build's `--check` says so): with `engine`
+   `VERSION` when you build (`networks-v321`: 321; never below 321, the release whose `engine.js` has the parts the
+   template takes: `@chapters`, `cam`, `@init`, `initGo`, `storyReturn`, the panes and the state described once,
+   `renderPanes`, `drawPane`, `collabState` and the rest, and the clean-ups' one-line parts, `FIT`, `MORPH` ...; the
+   build's `--check` says so): with `engine`
    its `main.js` is only its own code, and the app puts the shared parts in each time it opens, so later changes to
    them reach your story with no build of yours (`SPEC.md`, "Put together when it opens"); an older app must not load
    it. Without `engine` the build writes the whole program, and `needs` is the app's release at its build.

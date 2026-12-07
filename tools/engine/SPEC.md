@@ -1,4 +1,4 @@
-# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, panes and state described once, uses, search, and the timeline as data, and the globe parts
+# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, panes and state described once, uses, search, and the timeline as data, the globe parts, and the part-reach record
 
 Six specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
 plan; from here to "The shell's side"), the story build's part groups (`//#use @xr`, `-name`), default engine files and
@@ -11,7 +11,8 @@ the shared state a story describes once, `PANES` and `XDEF`, with the build's ch
 step 15; "Search"), and a story's chapters and timed changes as data, retimed in the studio's lane view on a copy and baked
 back by `tools/engine/bake.mjs` (slice P1-9, step 16; "The timeline as data"), and the globe parts: a globe, its camera,
 labels pinned to a set's point and a legend, which airports, pass and the exposome take (7 December 2026; "The globe
-parts").
+parts"), and the record each story's build keeps of its program and the parts it takes, `src/program.json`, which shows
+in git which stories a change to a shared part reaches (7 December 2026; "The part-reach record").
 
 The owner, 18 and 19 November 2026: the stories stay as they are in git; "a copy button to copy them to the relay and
 then edit in case this is wanted"; what is edited is "rearranging and timing etc, no logic"; captions may be edited, the
@@ -259,14 +260,18 @@ and every older shell that opens the stories never see a group, and `node tools/
     takes `buildDefaults` or `keepCamera` and declares no `SET_ORDER` (`NEEDS_DECL` in `story.mjs`). The template built
     as a package gives the same program but for that one line's place (`progdiff`'s normalising: 2 lines, the line
     moved; the sorted lines the same) and passes `check.mjs --load --phone`.
-  - Of these four only `e1_head.js` is taken, by airports alone (since 7 December 2026); every other story's own head
-    differs (cellstress, crowds, dive, exposome, hello, ppicell, proteins, spatial and zoom only in comment and blank
-    lines, their own description at the top), and its scene, panel and app differ in code (`SET_ORDER`, panes, loads). airports' own `e1_head.js` read as the default
-    since step 18 (its description moved to `packages/airports/README.md`) and was deleted on 7 December 2026: airports
-    takes `defaults/e1_head.js`, the same program. `node
-    tools/engine/groups.mjs` lists, for each default, the stories that take it, those whose own file reads as it does
-    (they may go) and those whose own file differs from it only in comment and blank lines (their `main.js` would lose
-    those lines).
+  - Of these four only `e1_head.js` is taken: by airports (since 7 December 2026, its own read as the default since
+    step 18, its description moved to `packages/airports/README.md`) and, since the framework's part 2 the same day, by
+    cellstress, crowds, dive, exposome, hello, ppicell, proteins, spatial and zoom, whose own heads differed from it only
+    in comment and blank lines (their own description at the top): those nine files were deleted, `progdiff` 0 for each
+    (their `main.js` lost only those comment lines); proteins' and spatial's descriptions moved to their package
+    `README.md`, as airports' had, the other seven READMEs already saying more. Every other story's head differs in code,
+    and its scene, panel and app differ in code (`SET_ORDER`, panes, loads). `node tools/engine/groups.mjs` lists, for
+    each default, the stories that take it, those whose own file reads as it does (they may go) and those whose own file
+    differs from it only in comment and blank lines (their `main.js` would lose those lines).
+  - The defaults take the one-line parts of "Blocks and helpers as parts", "The clean-ups" (`STRIP_FIT` in
+    `e2_scene.js`; `sigMainS`, `XR_HERE`, `XR_TITLE`, `XR_STEP_LINES`, `FLOW_BOLD` in `e6_panels.js`; `narrationFile`,
+    `hasNarration`, `audioInit~2` and `frameLife` in `e7_app.js`), so a story on them needs release 321.
 - A story that needs its own copies the default into its `src/engine/` and owns it from then on (`AUTHORING.md`,
   section 2, "Your own engine file").
 
@@ -368,6 +373,53 @@ they did; `@init -initKeys` and its own `/` key (since 7 December 2026 `@init` w
   them from now on"): the build fails on a story's own `smin`, `smax` or `perp` beyond the count each story held that day
   (`HELPER_COPIES` and `helperCopies` in `story.mjs`).
 
+### The clean-ups (framework, part 2, 7 December 2026)
+
+The owner's "do all of these now" (7 December 2026): the clean-ups a proof covers, with nothing a user sees. Each is
+`progdiff` 0 for all 26 stories against `dev` at ecd9497, both templates' programs (`texts()` on
+`tools/packages/template` and `template-globe` with the defaults) 0 lines, every story's set program (`--sets`) the same
+bytes or 0 normalised lines, and every story's part-reach record (below) keeps its program's fingerprint.
+
+- **The default head.** The nine stories whose `src/engine/e1_head.js` differed from `defaults/e1_head.js` only in
+  comments (cellstress, crowds, dive, exposome, hello, ppicell, proteins, spatial, zoom) take the default ("Defaults").
+- **drawlab names its groups**: `//#use @xr` (its `e5_xr.js`, then its own `xrSize`) and `//#use @panel`, where it wrote
+  their lines out; `main.js` lost one blank line.
+- **`audioInit~2`** (`tools/engine/e7_app.js`): the `audioInit` ten stories held the same (airports, cellstress, crowds,
+  drawlab, exposome, hello, ppicell, proteins, spatial, zoom; drawlab's without two comments), which differs from
+  `audioInit` by its recording's guard (`if (!hasNarration() && !ARR.url) return;`) and `if (AUD)` in the wrapped calls.
+  A variant, not the guard in `audioInit` itself: the fifteen on `audioInit` would then change program. It reads the
+  story's `hasNarration` (`NEEDS_DECL`; a story without it is refused, naming the part to take). dive keeps its own
+  (`DAF`). The default `e7_app.js` takes it.
+- **The one-line settings**: a line a story declares at column 0 of its own engine file, held byte for byte the same by
+  many, is a part with the comment most of them carried; a story with another value keeps its own line (the way out as
+  for every part), and the templates say how to give one's own:
+
+  | Area | Part | The line | Taken by |
+  | --- | --- | --- | --- |
+  | `e2_scene` | `STRIP_FIT` | `const STRIP_FIT = 0.9;` | 17 stories and the default |
+  | `e3_story` | `DEF_MORE` | `const DEF_MORE = {}, LIN = new Set(), LOG = new Set();` | 17 and both templates |
+  | `e3_story` | `FIT` | `const FIT = {};` | 12 (not the tutorial: its `needs` stays 308) and both templates |
+  | `e3_story` | `MORPH` | `const MORPH = {};` | 16 and both templates |
+  | `e4_explore` | `CAM_ALIAS` | `const CAM_ALIAS = {};` | 8 and both templates |
+  | `e4_explore` | `SCENE_SHORT` (a part before) | `const SCENE_SHORT = {};` | cellstress, crowds, drawlab, hello, ppicell and both templates, beside dive, the ovary, soil and topo |
+  | `e6_panels` | `sigMainS` | `const sigMainS = () => '';` | 18 and the default |
+  | `e6_panels` | `XR_HERE`, `XR_TITLE` | `const XR_HERE = KEY;`, `const XR_TITLE = (pkgMeta() \|\| {}).title \|\| KEY;` | 11 and 8, and the default |
+  | `e6_panels` | `XR_STEP_LINES` | `const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';` | 20 and the default |
+  | `e6_panels` | `FLOW_BOLD` | `const FLOW_BOLD = true;` | 21 and the default |
+  | `e7_app` | `narrationFile`, `hasNarration` | `() => pkgUrl('audio/narration.mp3')`, whether the index lists it | the 11 on `audioInit~2` and dive, and the default |
+  | `e7_app` | `frameLife` | `const frameLife = () => false, frameLow = () => {}, frameFloor = () => {};` (nothing life size, low or on a floor) | 12 and the default |
+
+  `tools/engine/hooks.mjs` lists the `e6_panels` ones as hooks (a story's own value is no NEW replacement).
+- **`needs` 321.** The new parts are in `CLEAN_PARTS` (`tools/engine/story.mjs`), each floored at 321 in `PART_FLOOR`:
+  every `story.json` but the tutorial's (308) says 321, and the template's floor test (`test-globe.mjs`) refuses 320. If
+  the release is not 321, change the number in `CLEAN_PARTS`' line of `PART_FLOOR` and in the `story.json` files
+  (`node tools/engine/all.mjs --check` names every story below it).
+- **airports' and proteins' graph maths, one copy**: `bfs`, `bestPath`, `connectivity` and `mulberry` were the same text
+  in both `sets/model.js` (69 lines); they are `packages/airports/src/sets/graph.js`, pasted where each `model.js` holds
+  the line `//@@GRAPH@@` (airports' build and `test-globe.mjs`; proteins' build by `use('airports/graph')` and
+  `test-proteins.mjs`; the pass story's build by `ORIGINALS`' `fill`): the functions stand where they stood in each
+  program ("Taking another story's sets: uses").
+
 ### Found repeated, not moved
 
 The survey (normalised code, four lines or more alike in five stories or more, airports, proteins, spatial and drawlab
@@ -375,9 +427,25 @@ aside) found more, each a fragment of an object or a function with a story's lin
 `const APP = { mode, t, playing, seek, togglePlay, enterExplore() {` (22 stories) and its explore start and `enterStory`
 (19 to 20); the `collab: { ... }` lines of the returned object (18) and `dispose`'s scene traversal (15); the explore tabs'
 listeners and `buildExplore`'s tabs (14 to 15); `exploreTargets`' head and end (6 to 10); the narration's
-`narrationFile`, `hasNarration` and `audioInit` (7: cellstress, crowds, dive, exposome, hello, ppicell, zoom); `const KEY`
-and `pkgUrl`, `pkgMeta` in `e1_head` (7); `XR_HERE`, `XR_TITLE` in `e6_panels` (7); the older stories' `frame` (6: cdk5,
-flock, lbi, pass, robots, tutorial). `rampAt` is step 10's (`MATHS`).
+`const KEY` and `pkgUrl`, `pkgMeta` in `e1_head` (7); the older stories' `frame` (6: cdk5, flock, lbi, pass, robots,
+tutorial). `rampAt` is step 10's (`MATHS`). Moved since (7 December 2026, "The clean-ups"): the narration's
+`narrationFile`, `hasNarration` and `audioInit` (`audioInit~2`), `XR_HERE` and `XR_TITLE`; the heads that held `KEY`,
+`pkgUrl` and `pkgMeta` take the default head.
+
+The one-line declarations left (a story's own engine files, column 0, 7 December 2026), and why:
+
+- `SETS = {}` (16 heads, the same): the head's frame for `//@@SETS@@`, the line before it; a part saves no line.
+- `const API = {};` (12 `e4_explore.js`, the same, each under its own comment of what its sets know): a part `API` is
+  `e3_story`'s already (micro and the ovary take it there); a second of that name in `e4_explore` would make
+  `PART_FLOOR`, which goes by name, hold the first one's takers to 321 too, and moving the line to `e3_story` would move
+  it in the program, which `progdiff` would show.
+- `COLLAB_V = 1` (6 of 10): the story's shared-state version; the v rule reads it from the story's own text.
+- Lines that differ per story, or the same in a few: `SET_ORDER` (24 texts in 26), `TABS`, `SCENES`, `X`, `NARROW`,
+  `FRAME`, `QUICK`, `orbit`, `NARRATION_ENDS` (one each), `STEP` (18 texts in 20; `new Set()` in 3), `pickText` (10 in
+  13; `p => ['', '']` in 4), `frameLife`'s other lines (4 texts in 6), the colour names `CYAN ...` (6 in 10), `ctlsOf` (6
+  in 6); and the stories' own values of the parts above (`XR_TITLE` 17 stories, 17 texts; `XR_HERE` 15, 15; `DEF_MORE`
+  9, 9; `sigMainS` 8, 7; `STRIP_FIT` 6, all `0`; `XR_STEP_LINES` 6, 2): a second common value would be a variant of the
+  part (`STRIP_FIT~2`), for a line a story keeps short anyway.
 
 ## The set harness (slice P1-4, 6 December 2026)
 
@@ -823,7 +891,7 @@ out of date, names the files it takes (a change there needs this build too).
 | --- | --- | --- |
 | paths in `SET_FILES` | pet, micro, ovary, topo, soil, cdk5, endo | the sets list (`'lbi/body'`, pet's `{ use: 'micro/organs', upTo: GALLERY }`); endo's shim of the muscle story's groups is `{ text }` made from `use('nmd/data')` |
 | zoom's and dive's `REUSE` | zoom, dive | kept: each file pasted inside a function of its own with a header line, which is their program; the files read by `use()` (`upTo` for micro's organs), the headers' paths from `useFile` |
-| the whole-file wrap | pass | kept: `ORIGINALS` (`use: 'airports/model'`, `'spatial/model'`) wrapped and renamed as before, read by `use()` |
+| the whole-file wrap | pass | kept: `ORIGINALS` (`use: 'airports/model'`, `'spatial/model'`) wrapped and renamed as before, read by `use()`; since 7 December 2026 airports' with `fill: { '//@@GRAPH@@': 'airports/graph' }`, the line its own build fills |
 | the exposome's cut | exposome | kept: `src/c-cut.mjs`'s `cuts(use, useFile)` cuts ppicell's `cell.js` and airports' `model.js` |
 | (and) crowds' and drawlab's ppicell files with a header line | crowds, drawlab | kept (their header lines): read by `use()`; drawlab's model list by `use('ppicell/models/index.json')` |
 
@@ -831,11 +899,19 @@ Every `main.js` is byte for byte what it was. The kept ways are escapes because 
 own shape (a function scope, renamed names, a section, a header line), which is the story's program: `uses` options for
 each would be one option a story. What they share is that the file is read through `use()`, so it is in the table.
 
+A file two stories held the same (7 December 2026): airports' and proteins' `sets/model.js` both held `bfs`,
+`bestPath`, `connectivity` and `mulberry`. They are `packages/airports/src/sets/graph.js`; each `model.js` keeps a line
+`//@@GRAPH@@` where the functions stood, and every build that pastes a `model.js` puts the file there (a build checks
+the line is there once): airports' own build reads it, proteins' build takes it by `use('airports/graph')`, and the
+pass story's `ORIGINALS` entry for airports names it in `fill`. So the table has it: a change to `graph.js` rebuilds
+airports, proteins and pass (`all.mjs packages/airports/src/sets/graph.js`).
+
 ### The table and the dependants
 
 - `node tools/engine/uses.mjs` runs every built story's build with `--uses` (four at a time, about half a second for all)
   and prints the table: each story and what it takes, then each file taken and the builds a change to it reaches
-  besides its own (13 of 26 built stories take 22 files of 8 others, 7 December 2026). `--json`: the table as JSON;
+  besides its own (13 of 26 built stories take 22 files of 8 others, 7 December 2026; 14 take 23 since `graph.js`).
+  `--json`: the table as JSON;
   `--of <file> ...`: the stories whose build a change to each file reaches (its own package's, for a file of
   `packages/<key>/src/` outside `shots/` and `gen/`, and each that takes it; a file that is not there, a misspelt
   package key among them, is refused with exit 1 before the table is read); `--check`: fails when a build's `--uses`
@@ -1294,3 +1370,80 @@ Against `dev` at 79aa4eac, in scratch copies stamped release 318 by `release.mjs
   options, the timeline check's legend lines, and builds the globe template as a made-up package (the whole program
   compiles, `--check`, `needs` 319 refused and 320 taken).
 
+## The part-reach record (7 December 2026)
+
+The owner's word (7 December 2026, the framework's part 2): a change to a shared part must show which stories' programs
+it changes. A late story's `main.js` holds only its own text (`//#use` lines and all), so a change to a part changed
+`engine.js` alone, and nothing in git said which stories it reached.
+
+### What a build writes: `src/program.json`
+
+Every story's build (`tools/engine/story.mjs`, `programText`, `programCheck`) writes, beside `src/shape.json` and like it
+outside the package's fingerprint (the scan leaves `src/` out: no device gets it), a small file:
+
+```json
+{
+  "about": "...",
+  "program": "e1dd525f287d9dfe",
+  "lines": 3630,
+  "own": "6db5457094af1666",
+  "defaults": ["e1_head","e5_xr"],
+  "takes": [],
+  "parts": {
+    "e1_head": ["D2R","$", "..."],
+    "...": []
+  }
+}
+```
+
+- `program`: the first 16 hex digits of the SHA-256 of the whole program put together (the build's `full`), normalised
+  as `progdiff` normalises it (`tools/engine/hooks.mjs`'s `norm`: `//` comments out, spaces folded, lines trimmed, blank
+  lines dropped); `lines`: that text's line count. A comment or spacing changed in a part changes no record; any code
+  changed does.
+- `own`: the same fingerprint of the story's own text (its engine files as the build reads them, a default's text among
+  them, its sets and what it takes from other stories, its `//#use` and `//#from` lines left out). A change to a shared
+  part changes `program` and leaves `own`; a line moved from a story into a part changes `own` and leaves `program`.
+- `defaults`: the engine files the story takes from `tools/engine/defaults/`; `takes`: the other stories' files its build
+  takes (uses, `(cut)` for one taken up to a marker); `parts`: each engine file's `//#use` names in order, one line an
+  area, so `grep -l '"xrPlace"' packages/*/src/program.json` lists the stories that take a part.
+- No times, no paths, LF only; the same sources give the same bytes.
+
+A write refreshes it when it differs (`wrote packages/<key>/src/program.json (the program changed: <old> -> <new>)`, or
+*the first record*, or *the program the same, its parts or takes recorded anew*); `--check` fails while it is missing or
+out of date, with the line `PROGRAM_MOVED` matches. `--full`, `--sets` and `--uses` neither read nor write it.
+
+### What `tools/engine/all.mjs` says
+
+A write reads every record before and after the builds; `--check` reads the builds' lines. Either way it ends by naming
+the stories whose program changed, and the proofs to run against a copy from before the change:
+
+```
+programs changed (src/program.json): <keys>
+  against a copy from before the change (git worktree add <before dir> <commit>), what changed: node tools/engine/progdiff.mjs <before dir> <keys>
+  then prove each the same: node tools/engine/same.mjs <before dir> . --keys <keys>
+                            node tools/engine/panelsame.mjs <before dir> . --keys <keys>
+                            node tools/engine/xrsame.mjs <before dir> . --keys <keys>
+  and on the headset, each story whole: node tools/bench/bench.mjs whole <keys>
+```
+
+(and *first part-reach records* for stories with none yet). A changed fingerprint is a changed program by definition, so
+`progdiff` shows what changed rather than proving it the same; `same`, `panelsame` and `xrsame` prove the behaviour, and
+the whole-story run on the headset is the device's word. The records go in the same commit as the change, so a review
+reads in the diff which stories it reached. `tools/packages/publish.mjs` takes a conflicted `program.json` as written by
+the build (it builds again after a merge) and commits the records of the stories that read the published one.
+
+### The proof (7 December 2026)
+
+- `node tools/engine/test-groups.mjs` (15 checks of the record): the same text twice, LF only, no path or time; its
+  fields, one line of parts an area; a comment leaves both fingerprints, code added to the whole program changes
+  `program` and not `own`, code added to the story's own text changes `own`; `programCheck` on no record, a current and
+  a stale one; and a made-up package built by hello's build (`--root`): `--check` fails on the missing record with the
+  line `all.mjs` reads as *missing*, the first write says *the first record*, `--check` then passes, a comment added to
+  an engine file keeps the record, a line of code fails `--check` with the line read as *changed*, and the write records
+  the new program.
+- By hand: `FLOW_BOLD = true` written `!0` in `tools/engine/e6_panels.js`: `all.mjs --check` named the 21 stories that take
+  it with the proofs, and a write rewrote their records; written back, the records came back; a comment added to the
+  part changed none.
+- The second round of one-line parts ("The clean-ups": `FIT`, `CAM_ALIAS`, `SCENE_SHORT`, `narrationFile`,
+  `hasNarration`, then `frameLife`) changed 16 and 12 records' `own` and `parts` and no `program`: the same proof
+  `progdiff` gave (0 for all 26).
