@@ -38,6 +38,12 @@ export const FIRST_SHELL = 276;
 // had it (textW, the text memo: v289); a story whose own text calls one needs at least that release, or an older shell
 // opens it and its first paint throws (the T2 review, 6 December 2026)
 export const NEEDS_FLOOR = { textW: 289 };
+// a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
+// the release whose engine.js first had it (slice P1-5: the chapter list, the start and end of initEnd, the returned
+// object); a story that names one needs at least that release, or an older shell's assemble throws (no part) and the story
+// does not open
+export const PART_FLOOR = Object.fromEntries(['chapterSections', 'chapterItems', 'initStart', 'initKeys', 'initPlay', 'initGo',
+  'storyReturn'].map(n => [n, 308]));
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
@@ -86,6 +92,9 @@ export function proof(name, sj, own, full, open = []) {
   for (const f of open) bad.push(`engine/${f}.js does not end with a newline: its last line runs into the next file's in the whole program, which a //#from line cannot keep`);
   if (!(Number.isInteger(sj.needs) && sj.needs >= FIRST_SHELL)) bad.push(`story.json's needs is ${sj.needs}: a story put together when it opens needs ${FIRST_SHELL} or later (the shell release whose engine.js its text was built against)`);
   for (const [n, v] of Object.entries(NEEDS_FLOOR)) if (new RegExp(`\\b${n}\\s*\\(`).test(own) && !(sj.needs >= v)) bad.push(`story.json's needs is ${sj.needs}, but the story's own text calls ${n}, which a shell has from release ${v} (NEEDS_FLOOR): raise needs to ${v} or later`);
+  const late = new Map();
+  for (const m of own.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) if (PART_FLOOR[n] && !(sj.needs >= PART_FLOOR[n])) late.set(n, PART_FLOOR[n]);
+  if (late.size) bad.push(`story.json's needs is ${sj.needs}, but main.js names ${[...late.keys()].join(' ')}, parts a shell's engine.js has from release ${Math.max(...late.values())} (PART_FLOOR): raise needs to ${Math.max(...late.values())} or later`);
   let a1 = null, a2 = null;
   try { a1 = assemble(own, P.parts, P.kit); } catch (e) { bad.push(`assemble failed on ${name}: ${e.message}`); }
   if (a1 !== null && a1 !== full) bad.push(`assemble(${name}) differs from the program the build pastes (${a1.length} against ${full.length} characters)`);

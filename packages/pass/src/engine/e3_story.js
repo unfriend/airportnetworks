@@ -112,12 +112,7 @@ function buildStoryDOM() {
   story.lang = LANG;
   story.innerHTML = langSwitch() + CH.map(c => `<section class="ch" data-ch="${c.key}">${html[c.key]}</section>`).join('');
   ST.items = [];
-  CH.forEach(c => {
-    const sec = story.querySelector(`[data-ch="${c.key}"]`);
-    ST.items.push({ sec, ch: c, els: Array.from(sec.querySelectorAll('[data-at]')).map(el => ({
-      el, at: c.a + parseFloat(el.dataset.at), out: el.dataset.out ? c.a + parseFloat(el.dataset.out) : c === CH[CH.length - 1] ? Infinity : c.b - 0.05, o: -1 })),
-      grow: [] });
-  });
+//#use chapterItems
   curCh = null; XR.elInfo = null;
 }
 // the switch between the two languages (on the story panel and above the explore tabs)

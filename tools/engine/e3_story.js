@@ -554,3 +554,17 @@ function updateStoryDOM(t) {
   }
 }
 
+//#part chapterSections
+  // (slice P1-5, a block taken inside buildStory where the story's html, one chapter's panel text a key, is written: the
+  // story panel's sections, one a chapter in CH's order; its line at column 0, //#use chapterSections, or the group @chapters)
+  const story = $('#story');
+  story.innerHTML = CH.map(c => `<section class="ch" data-ch="${c.key}">${html[c.key]}</section>`).join('');
+//#part chapterItems
+  // (slice P1-5, a block taken inside buildStory after the sections are written: each chapter's elements with a data-at,
+  // shown from c.a + data-at until c.a + data-out, else until the chapter's end, the last chapter's never; ST.items)
+  CH.forEach(c => {
+    const sec = story.querySelector(`[data-ch="${c.key}"]`);
+    ST.items.push({ sec, ch: c, els: Array.from(sec.querySelectorAll('[data-at]')).map(el => ({
+      el, at: c.a + parseFloat(el.dataset.at), out: el.dataset.out ? c.a + parseFloat(el.dataset.out) : c === CH[CH.length - 1] ? Infinity : c.b - 0.05, o: -1 })),
+      grow: [] });
+  });

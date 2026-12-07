@@ -184,14 +184,7 @@ function buildStory() {
         <p data-at="38" class="credits"${mute}>Lombardo, Hütter, Unterlass and Menche, <i>A network-based map of the chemical exposome connects molecular interactions to public health</i>, Nature Communications 17, 5754 (2026), doi 10.1038/s41467-026-72402-y. Data: the authors' deposit (Zenodo, doi 10.5281/zenodo.18793297, CC BY 4.0), built on the Comparative Toxicogenomics Database, DisGeNET, the NORMAN network, the European Environment Agency and the Global Burden of Disease study (IHME). The model cell from <i>Back into the cell</i>. The narration is a synthetic voice (Kokoro). Nothing here is medical advice.</p>`)}`,
   };
 
-  const story = $('#story');
-  story.innerHTML = CH.map(c => `<section class="ch" data-ch="${c.key}">${html[c.key]}</section>`).join('');
-  CH.forEach(c => {
-    const sec = story.querySelector(`[data-ch="${c.key}"]`);
-    ST.items.push({ sec, ch: c, els: Array.from(sec.querySelectorAll('[data-at]')).map(el => ({
-      el, at: c.a + parseFloat(el.dataset.at), out: el.dataset.out ? c.a + parseFloat(el.dataset.out) : c === CH[CH.length - 1] ? Infinity : c.b - 0.05, o: -1 })),
-      grow: [] });
-  });
+//#use @chapters
 
   // ------------------------------------------------------------ timeline keys: each builder's chapters (SPEC.md)
   const wp = [];

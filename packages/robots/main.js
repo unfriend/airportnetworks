@@ -2294,15 +2294,9 @@ function buildStory() {
       <p data-at="1.2">The gang stays for as long as you do.</p>
       <p data-at="3" data-xr="Change the rule, add robots, show the cleaned floor, or spill crumbs: point at the floor and pull the trigger. Walk about and the gang follows.">Change the rule, add robots, show the cleaned floor, or spill crumbs. Click the floor to walk; in a headset, point at the floor and pull the trigger to spill them.</p>`,
   };
-  const story = $('#story');
-  story.innerHTML = CH.map(c => `<section class="ch" data-ch="${c.key}">${html[c.key]}</section>`).join('');
+//#use chapterSections
   liveEls = Array.from(story.querySelectorAll('[data-live]')).map(el => ({ el, f: LIVE[el.dataset.live], v: '' }));
-  CH.forEach(c => {
-    const sec = story.querySelector(`[data-ch="${c.key}"]`);
-    ST.items.push({ sec, ch: c, els: Array.from(sec.querySelectorAll('[data-at]')).map(el => ({
-      el, at: c.a + parseFloat(el.dataset.at), out: el.dataset.out ? c.a + parseFloat(el.dataset.out) : c === CH[CH.length - 1] ? Infinity : c.b - 0.05, o: -1 })),
-      grow: [] });
-  });
+//#use chapterItems
   // ------------------------------------------------------------ keyframes and camera
   const wp = [];
   // a waypoint: a view of the set (the low view keeps its target on the gang), turned by spin degrees
@@ -3142,24 +3136,7 @@ function frame(now, xrFrame) {
 //#use applyTheme LOAD init loadStep warm
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
-  LBL.storyAll = ST.labels.concat(LBL.sets);
-  LBL.exploreAll = () => LBL.sets.concat(LBL.extra);
-  applyTheme();
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
-  (GL.mo = new MutationObserver(applyTheme)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  $('#btnMode').addEventListener('click', () => (APP.mode === 'story' ? APP.enterExplore() : APP.enterStory(0)));
-  document.addEventListener('click', ev => { if (ev.target.id === 'btnGoExplore') APP.enterExplore(); });
-  document.addEventListener('keydown', ev => {
-    if (ev.target.closest('input, textarea')) return;
-    if (ev.key === ' ' && APP.mode === 'story' && !ev.target.closest('button')) { APP.togglePlay(); ev.preventDefault(); }
-  });
-  APP.playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // the start screen pauses the story; picking this story again starts it from the top
-  if (HOST.picking) APP.playing = false;
-  window.addEventListener('storypause', () => { APP.playing = false; });
-  window.addEventListener('storyrestart', () => { APP.enterStory(0); APP.playing = true; });
-  const hp = new URLSearchParams(location.hash.slice(1));
-  if (hp.has('t')) { APP.t = clamp(parseFloat(hp.get('t')) || 0, 0, T_END - 0.01); APP.playing = false; }
+//#use initStart initKeys initPlay
   if (hp.has('explore')) {
     APP.enterExplore();
     // #robots&explore&rule=chain&robots=12&trails=on&links=on&view=low (any control by its key);
@@ -3173,9 +3150,7 @@ function initEnd() {
     if (hp.has('crumbs')) spillCrumbs();
     if (hp.has('now')) { Object.assign(XS, exploreTargets()); orbit.cur = orbit.to || orbit.cur; orbit.to = null; X.g = viewNow() === 'low' ? 1 : 0; if (viewNow() === 'eyes') CAMV.e = 1; }
   }
-  GL.renderer.setAnimationLoop(frame); // also drives the headset's frame loop
-  if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
-  LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);   // (dispose clears it: a story picked meanwhile keeps its loading screen)
+//#use initGo
 }
 LOAD.t = setTimeout(init, 40);
 

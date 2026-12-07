@@ -20,6 +20,6 @@
   "icon": "tutorial.guide",
   "intro": true,
   "order": 200,
-  "needs": 286,
+  "needs": 308,
   "engine": 1
 }

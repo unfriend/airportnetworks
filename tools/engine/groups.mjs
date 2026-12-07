@@ -64,6 +64,12 @@ export const GROUPS = {
     '//#use slideNext slideToggle slideSig slideDOM SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep',
     '//#use sfxPos',
   ].join('\n') },
+  // e3_story: the story panel's chapter sections and their timed elements (ST.items), 2 parts (slice P1-5): a block inside
+  // buildStory, where the story's html (one chapter's panel text a key) is written
+  chapters: { area: 'e3_story', text: '//#use chapterSections chapterItems' },
+  // e7_app: the start of initEnd (slice P1-5), 3 parts: the labels' lists, the theme, the buttons, the space bar, playing
+  // or paused, the shell's pause and restart, the address (hp) and its &t
+  init: { area: 'e7_app', text: '//#use initStart initKeys initPlay' },
 };
 
 const USE = /^\/\/#use (.+)$/;

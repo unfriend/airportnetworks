@@ -19,6 +19,6 @@
   "minis": "minis.js",
   "icon": "cdk5.net",
   "order": 130,
-  "needs": 287,
+  "needs": 308,
   "engine": 1
 }
