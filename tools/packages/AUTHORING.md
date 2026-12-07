@@ -5,7 +5,7 @@ folder, the template, sets, chapters, explore mode, shared rooms, the headset, t
 publishing. Every example comes from the example story, `packages/hello/` (*Six handshakes*: sixty people in a ring,
 and how a few shortcuts bring everyone close). Open it beside this guide.
 
-It describes the app as it is at networks-v299 (6 December 2026). Where something is planned but not built, the text
+It describes the app as it is at networks-v320 (7 December 2026). Where something is planned but not built, the text
 says *Coming (step N)*: N is the step of `docs/plan-2026-12-06.md` that brings it. Until then, do it the way written
 here.
 
@@ -72,18 +72,21 @@ program put together is byte for byte the whole program; `--full <file>` writes 
 Every built story is in this form. Use it.
 
 `needs`. The oldest shell release your story works with. An older app shows its card as needing a newer app. Give it the
-release in `sw.js`'s `VERSION` when you build (`networks-v299`: `"needs": 299`). The build refuses anything below 276
+release in `sw.js`'s `VERSION` when you build (`networks-v321`: `"needs": 321`). The build refuses anything below 276
 (`FIRST_SHELL` in `tools/engine/story.mjs`), below 289 if your code calls `textW(` (`NEEDS_FLOOR`), and below 308 if
 your `main.js` names one of step 11's parts (`PART_FLOOR`: `@chapters`, `cam`, `@init`, `initGo`, `storyReturn`,
 `smin`, `smax`, `perp`; the check reads `main.js`, where a group is already the plain `//#use` lines of its parts), and
 below 309 if it names one of step 13's (the panes and the state described once: `XKEYS`, `xFirst`, `xOk`, `xApply`,
 `collabState`, `collabApply`, `PANE_ACT`, `paneWords`, `paneRows`, `paneItems`, `paneCtl`, `paneKey`, `renderPane`,
-`renderPanes`, `paneClick`, `paneInput`, `sigMainX`, `drawPane`, `drawTabPane`; the template takes both kinds, so a story
-made from it needs 309), and below 311 if it names one of step 15's (search: `searchBox`, `attachSuggest`,
-`drawKeyboard`, `xrPickSuggestion`), and below 321 if it names one of the clean-ups' parts (`CLEAN_PARTS`, 7 December
-2026: `audioInit~2`, `STRIP_FIT`, `DEF_MORE`, `FIT`, `MORPH`, `CAM_ALIAS`, `sigMainS`, `XR_HERE`, `XR_TITLE`,
-`XR_STEP_LINES`, `FLOW_BOLD`, `narrationFile`, `hasNarration`, `frameLife`; the templates and the default engine files
-take them, so a story made from either template needs 321). Other parts are not checked: a story that takes a
+`renderPanes`, `paneClick`, `paneInput`, `sigMainX`, `drawPane`, `drawTabPane`), below 311 if it names one of step 15's
+(search: `searchBox`, `attachSuggest`, `drawKeyboard`, `xrPickSuggestion`), below 312 if it names one of step 16's (the
+timeline as data: `TL_KINDS`, `tlNorm`, `tlChapters`, `TLX`, `tlLines`, `tlCheck`, `tlBuild`, `tlRun`, `tlAt`,
+`tlApply`), below 320 if it names a globe part or one of the new pane rows' (`@globe-look`, `@globe`, `@globecam`,
+`@globe-orbit`, `legendHTML`, `globeXR`, the rows `list`, `seg`, `big`, `plot`, `ends`), and below 321 if it names one of
+the clean-ups' parts (`CLEAN_PARTS`, 7 December 2026: `audioInit~2`, `STRIP_FIT`, `DEF_MORE`, `FIT`, `MORPH`,
+`CAM_ALIAS`, `sigMainS`, `XR_HERE`, `XR_TITLE`, `XR_STEP_LINES`, `FLOW_BOLD`, `narrationFile`, `hasNarration`,
+`frameLife`; both templates and the default engine files take them, so a story made from either template needs 321).
+Other parts are not checked: a story that takes a
 part newer than its `needs` would break on an older app. A set of yours that takes `smin`, `smax` or `perp` (a `//#use`
 line in your own `engine/e1_head.js`, a copy of the default, before `//@@SETS@@`) is drawn by `tools/engine/shot.mjs`,
 not by a `harness.html` of your own that loads set files with the kit alone.
@@ -101,7 +104,7 @@ A first `story.json`:
   "title": "Your title", "kick": "A short line above it", "col": "#8fd3ff",
   "desc": "One sentence for its card.",
   "authors": "Your name",
-  "list": "hidden", "needs": 299, "engine": 1
+  "list": "hidden", "needs": 320, "engine": 1
 }
 ```
 
@@ -119,12 +122,12 @@ A first `story.json`:
 
    ```
    mkdir -p packages/<key>/src
-   cp -r tools/packages/template/build.mjs tools/packages/template/engine tools/packages/template/sets tools/packages/template/README.md packages/<key>/src/
+   cp -r tools/packages/template/build.mjs tools/packages/template/engine tools/packages/template/sets tools/packages/template/timeline.json tools/packages/template/README.md packages/<key>/src/
    ```
 
-   That gives `build.mjs`, `README.md`, `sets/` (the template's set, `orb.js`) and `engine/` with two files of your own,
-   `e3_story.js` (the chapters) and `e4_explore.js` (explore mode); the rest of the engine files are the shared defaults
-   (below). The template's `README.md` is now your `src/README.md`: rewrite it to say what your story is, its sets and
+   That gives `build.mjs`, `README.md`, `timeline.json` (the chapters and every timed change, as data: section 4),
+   `sets/` (the template's set, `orb.js`) and `engine/` with two files of your own, `e3_story.js` (the chapters' words)
+   and `e4_explore.js` (explore mode); the rest of the engine files are the shared defaults (below). The template's `README.md` is now your `src/README.md`: rewrite it to say what your story is, its sets and
    its data.
 3. The template's `minis.js` (left out above) is an example miniature named `yourkey`. Take it only when you make your
    own: rename it and name it in `story.json` (`"minis": "minis.js"`, `"icon": "<key>.<set>"`). A `src/minis.js` that
@@ -151,7 +154,8 @@ You now have the template's set (points in a ball) in a two-chapter story. Make 
 | File | What you write there |
 | --- | --- |
 | `sets/<name>.js` | one file per set (section 3); list them in `build.mjs`'s `SETS`, helpers first (hello: `['net', 'ring', 'path']`); another story's set as `'<key>/<set>'` (section 3, "Another story's set") |
-| `engine/e3_story.js` | `SET_ORDER` (the sets in the order the story shows them), the chapters (`CH`), the numbers they quote (`FACTS`), each chapter's text and `buildStory` (section 4) |
+| `timeline.json` | the chapters (key, name, start, end), the params' start values and every timed change: sets shown and hidden, params eased, camera waypoints, story labels, panel lines, sound cues (section 4) |
+| `engine/e3_story.js` | `SET_ORDER` (the sets in the order the story shows them), the numbers the story quotes (`FACTS`), each chapter's text, its lines named for the timeline, and `buildStory`, whose `tlRun` builds the timeline and runs what your code times itself (section 4) |
 | `engine/e4_explore.js` | explore mode: scenes, tabs, panes, picking, the shared state (sections 5 and 6) |
 
 The other five engine files are the defaults in `tools/engine/defaults/`, which the build takes as if your `engine/`
@@ -327,21 +331,25 @@ it changes (`all.mjs --check` says when your `main.js` is out of date, naming wh
 
 ## 4. Chapters: the story part
 
-`engine/e3_story.js` holds the story part. A story's chapters and timed changes are written one of two ways: as code
-(below, the way every story but hello and airports still does), or as data, `src/timeline.json`, which you can then
-retime in the studio and bake back (hello since step 16, airports since step 18; "The timeline as data", at the end of
-this section). As code, the chapters:
+`engine/e3_story.js` holds the story part's words and `src/timeline.json` its timing. A new story starts on the timeline
+as data: since 7 December 2026 both templates do (`tools/packages/template/timeline.json`, the globe template's too), as
+hello has since step 16 and airports since step 18. The chapters, the params' start values and every placed change are
+`src/timeline.json`, which the build checks and pastes into `main.js` (so nothing new is fetched), and which you can
+retime in the studio and bake back ("Retiming it", below). What your story works out from its data rather than places
+stays code, run beside the data ("Code beside data", below). The older stories still write their chapters and timed
+changes as code, which keeps working ("As code", at the end of this section). The chapters, in `src/timeline.json`:
 
-```js
-const CH = [
-  { key: 'ring', name: 'Ring', a: 0, b: 24 },
-  { key: 'far', name: 'Far', a: 24, b: 46 },
-  { key: 'short', name: 'Shortcuts', a: 46, b: 72 },
-  { key: 'small', name: 'Small world', a: 72, b: 94 },
-];
+```json
+"chapters": [
+  { "key": "ring", "name": "Ring", "a": 0, "b": 24 },
+  { "key": "far", "name": "Far", "a": 24, "b": 46 },
+  { "key": "short", "name": "Shortcuts", "a": 46, "b": 72 },
+  { "key": "small", "name": "Small world", "a": 72, "b": 94 }
+],
 ```
 
-Times are story time in seconds. `C.ring.a` is a chapter's start; `T_END` the story's end.
+and in `e3_story.js`, where `CH` is made, `//#use TL_KINDS tlNorm tlChapters TLX` and `const CH = tlChapters();`. Times
+are story time in seconds. `C.ring.a` is a chapter's start; `T_END` the story's end.
 
 **The numbers it quotes: `FACTS`.** Compute every number the story shows from the data, once, at load (hello:
 `FACTS.none.avg`, the average handshakes with no shortcut, from its own network). Never type a number in where it can
@@ -349,38 +357,91 @@ be computed.
 
 **The text: `buildStory()`.** Each chapter is a `<section>` of HTML, its lines shown and hidden on story time:
 
-- `data-at="3"`: the line appears 3 s into its chapter; `data-out="14.5"`: it goes at 14.5 s; with no `data-out` it goes
-  at its chapter's end, except in the last chapter, whose lines stay to the story's end. Give a last-chapter line a
-  `data-out` (or, as data, a `dur`) if it must go.
+- `data-line="ring.lede"`: the line's name (the template's are `<chapter>.<name>`); a `line` event of the timeline gives
+  its time: it comes in at `t` and goes at `t + dur`, else at its chapter's end, except in the last chapter, whose lines
+  stay to the story's end. Give a last-chapter line a `dur` (or, as code, a `data-out`) if it must go.
+- A line whose time your code works out from the data (airports' legend, one line a community) keeps `data-at="3"`: it
+  appears 3 s into its chapter; `data-out="14.5"`: it goes at 14.5 s; with no `data-out` it goes at its chapter's end
+  (in the last chapter, never). A chapter may hold both kinds.
 - A headset's panel cannot scroll, so lines that share a place take turns: hello's `turns(part, part)` stacks them in
   one grid cell, each fading as the next comes.
-- `step(at, out, colour, bold, text)`: a point of a list (`ul.steps`), with its colour bar.
+- `step(line, colour, bold, text)`: a point of a list (`ul.steps`), with its colour bar (hello's and the templates';
+  as code, `step(at, out, colour, bold, text)`).
 - Classes: `.lede` (the line under the title), `.amber` (the chapter's point), `.credits` (citations: small, never
   read out).
 - The last chapter's button `<button id="btnGoExplore">` opens explore mode.
 - You write `html`, one chapter's text a key; the line `//#use @chapters` after it writes the sections onto the panel
-  and times each `data-at` line (the parts `chapterSections` and `chapterItems`). Each chapter's item in `ST.items` gets
-  `grow: []`: a story whose bars grow on story time (airports' `data-grow`) fills it on a line of its own straight after
-  (`for (const it of ST.items) it.grow = ...`), and its own `updateStoryDOM` reads it.
+  and times each `data-at` line (the parts `chapterSections` and `chapterItems`); `tlRun` (below) adds the `data-line`
+  ones among them in the panel's order. Each chapter's item in `ST.items` gets `grow: []`: a story whose bars grow on
+  story time (airports' `data-grow`) fills it on a line of its own straight after (`for (const it of ST.items) it.grow =
+  ...`), and its own `updateStoryDOM` reads it.
 
-**The timeline.** Still in `buildStory`, the story keys its params and camera:
+**The timeline** (step 16, 7 December 2026; needs 312; `tools/engine/SPEC.md`, "The timeline as data"). The rest of
+`src/timeline.json`, hello's:
 
-- `show(set, t0, t1, t2, t3)` fades a set in over `[t0, t1]` and out over `[t2, t3]`;
-- `start({ param: value })` keys values at time 0, so a set's resting defaults never leak into the story;
-- `ramp(param, t0, t1, v0, v1)` eases a param; `key(param, t, v)` sets one at a moment;
-- `cam(t, set, view, spin, ease, nudge)` adds a camera waypoint (a set's named view, turned by `spin` degrees; `'spin'`
-  eases it as a slow turn), and `buildCamera(wp)` at the end makes the path (`cam` is a part: the line `//#use cam`
-  after `const wp = []`);
-- `label(set, anchor, html, tIn, tOut, cls)` adds a story label the sets do not have.
+```json
+{ "v": 1, "about": "...",
+  "chapters": [ { "key": "ring", "name": "Ring", "a": 0, "b": 24 }, ... ],
+  "start": { "ring_people": 0, "path_from": "$A0" },
+  "ev": [
+    { "t": 0.6, "on": "panel", "what": "line", "line": "ring.title" },
+    { "t": 2.5, "on": "ring_people", "what": "ramp", "dur": 4, "from": 0, "to": 1 },
+    { "t": 9, "on": "camera", "what": "cam", "set": "ring", "view": "default", "spin": -12 },
+    { "t": 2.5, "on": "sound", "what": "cue", "name": "patter", "set": "ring", "at": "front", "opt": { "dur": 4, "gain": 0.3 }, "note": "the people appear" },
+    ... ] }
+```
+
+- `start` keys values at time 0, so a set's resting defaults never leak into the story.
+- The kinds: `show` and `hide` a set (`dur`, 1 when unsaid: the set fades in or out over it), `ramp` (`dur`, `from`,
+  `to`: a param eased), `key` (`v`: a param set at a moment) and `jump` (`from`, `to`: a step param's change) a param,
+  `cam` (a camera waypoint: a set's named view, turned by `spin` degrees; `"ease": "spin"` eases it as a slow turn),
+  `label` (a story label the sets do not have: `set`, `at`, the anchor, `html`, `dur`, `cls`), `line` (a panel line
+  comes in), `cue` (a sound effect: `name`, `set`, `at`, `opt`). Times are story seconds from the story's start, not
+  from the chapter's. A value the data computes is `"$name"`, given by your code (`$A0`: the person at A); `note` says why
+  (words for the file's readers: a note changed leaves the copies' timings standing).
+- In `e3_story.js`: `//#use TL_KINDS tlNorm tlChapters TLX` and `const CH = tlChapters();` where `CH` was; after `const
+  wp = []`, `cam` and the panel, `tlRun(wp, cam, { A0, B0, L1 }, () => { ...your timed code... })`; and `//#use tlLines
+  tlCheck tlBuild tlRun tlAt tlApply` beside `buildCamera`. `"needs": 312` in `story.json`. The template holds all of it,
+  with an empty code argument.
+- What the kinds call is the engine's: a `cam` event calls the `cam` you give `tlRun` as `cam(t, set, view, spin, ease,
+  nudge)` (the part `cam`: the line `//#use cam` after `const wp = []`), a `label` event the engine's `label(set, at,
+  html, tIn, tOut, cls)`, and the end of every build of the timeline calls `buildCamera(wp)`, which makes the camera's
+  path. A story with a camera of its own (airports: `[t, lat, lon, height, tilt, heading]`) gives `tlRun` a `cam` of its
+  own with those arguments (airports' maps a named view of its globe to its own form) and declares its own
+  `buildCamera(wp)`, which `tlBuild` then calls; waypoints that are no set's named view (airports' places on the globe,
+  some worked out from the path) stay in the code. A story whose `label` takes other arguments (airports': an airport and
+  a pillar's height) makes its labels in the code, not as `label` events.
+- Code beside data: what is worked out rather than placed (hello's pulses along the path, the shortcuts' snaps as the
+  rewiring passes each link's level) stays code, in `tlRun`'s last argument, where the engine's own calls do it
+  (`ramp(param, t0, t1, v0, v1)`, `key(param, t, v)`, `cam(...)`, `label(...)`, `sfxCue(...)`: "As code", below). It
+  reads the data's times with `tlAt(lane, fields)`, the event on a lane that has those fields (`tlAt('ring_rw', { from:
+  0, to: '$L1' })`: a retime moves an event and sets its length, never its values), so it follows when the data is
+  retimed, even when a lane's events change places or one is deleted (then `null`: make nothing of it). `tlAt(lane, i)`,
+  the i-th in time order, only for a lane of one event. Make nothing timed before `tlRun` (it would be lost when a copy builds its own timeline: the console says so).
+  The code runs again each time a copy builds its timeline: `tlBuild` empties the keys, waypoints, cues and story labels
+  first, but a list of your own that the code fills (airports' `ST.hopEnds` and `ST.cam`) the code empties itself, at
+  its start, or a copy's build would add to the story's.
+- The data's sound cues come before the code's in the list. A copy on the relay keeps its cue edits by their place in
+  that list, so a story that moves its cues into the data leaves an older copy's cue edits on other cues (they are
+  dropped by their `was`). Where the story made its cues in time order, end the code by sorting them by time, as
+  airports does (`SFXQ.cues.sort((x, y) => x.t - y.t);`: the list is the old one again, and an older copy's cue edits
+  keep their cue); else say so when you move them (hello does not sort; no copy of hello with cue edits was known).
+- A fault in the file (a kind it does not know, a missing or unknown field, a `$name` your code does not give, a panel line
+  your text has no `data-line` for, a line timed twice, a set the story does not have) fails the build with its place; a
+  `data-line` no event times is a warning of the build (it never shows). An event naming a param or a point (`at`) the
+  story lacks, and a `start` value your code does not give, are left out and said in the console when the story builds.
+- A copy's label words are anyone's who may write to the relay: a copy plays its labels' words as your own labels' or cut
+  down to text with `<b>`, `<i>` and `<br>`, and the bake refuses other markup. Your own file may hold any.
 
 Next to it you state: `DEF_MORE`, `LIN` and `LOG` (the engine's own params, and those keyed at an even pace or on a log
 scale), `FIT` (views nudged beside the side panel), `NARROW` (how much further back a view stands on an upright phone)
 and `MORPH` (a set that turns into another at a hand-over). hello leaves all but `NARROW` empty.
 
-**Sound effects.** `sfxCue(t, name, set, anchor, options)` plays a sound at story time from a point in the scene; hello:
+**Sound effects.** A `cue` event plays a sound at story time from a point in the scene (in code, `sfxCue(t, name, set,
+anchor, options)`); hello:
 
-```js
-sfxCue(C.ring.a + 6, 'grow', 'ring', 'centre', { dur: 4, gain: 0.35 });   // the links appear
+```json
+{ "t": 6, "on": "sound", "what": "cue", "name": "grow", "set": "ring", "at": "centre", "opt": { "dur": 4, "gain": 0.35 }, "note": "their links" }
 ```
 
 The names: `grow`, `link`, `snap`, `whoosh`, `bubble`, `pick`, `ping`, `step`, `rise`, `knock`, `heart`, `flutter`,
@@ -409,62 +470,6 @@ one's question. The panel keeps the key points and the exact numbers. `packages/
 
 Set `len` in `story.json` (`"Story 1:34"`) to the story's length once it is paced.
 
-**The timeline as data** (step 16, 7 December 2026; needs 312; `tools/engine/SPEC.md`, "The timeline as data"). hello's
-chapters, start values and every placed change are `src/timeline.json`, which the build checks and pastes into `main.js`
-(so nothing new is fetched):
-
-```json
-{ "v": 1, "about": "...",
-  "chapters": [ { "key": "ring", "name": "Ring", "a": 0, "b": 24 }, ... ],
-  "start": { "ring_people": 0, "path_from": "$A0" },
-  "ev": [
-    { "t": 0.6, "on": "panel", "what": "line", "line": "ring.title" },
-    { "t": 2.5, "on": "ring_people", "what": "ramp", "dur": 4, "from": 0, "to": 1 },
-    { "t": 9, "on": "camera", "what": "cam", "set": "ring", "view": "default", "spin": -12 },
-    { "t": 2.5, "on": "sound", "what": "cue", "name": "patter", "set": "ring", "at": "front", "opt": { "dur": 4, "gain": 0.3 }, "note": "the people appear" },
-    ... ] }
-```
-
-- The kinds: `show` and `hide` a set (`dur`, 1 when unsaid), `ramp` (`dur`, `from`, `to`), `key` (`v`) and `jump`
-  (`from`, `to`: a step param's change) a param, `cam` (the camera, as `cam(...)`), `label` (as `label(...)`), `line` (a
-  panel line comes in), `cue` (a sound effect, as `sfxCue(...)`). Times are story seconds from the story's start, not
-  from the chapter's. A value the data computes is `"$name"`, given by your code (`$A0`: the person at A); `note` says why
-  (words for the file's readers: a note changed leaves the copies' timings standing).
-- The panel's lines carry a name, `data-line="ring.lede"`, instead of `data-at`; the `line` event gives its time (out at
-  `t + dur`, else at its chapter's end, and in the last chapter never: give those a `dur` where they must go). A chapter
-  may hold both: a line whose time your code works out from the data (airports' legend, one line a community) keeps its
-  `data-at`, which `@chapters` times as before; `tlRun` adds the `data-line` ones among them in the panel's order.
-- In `e3_story.js`: `//#use TL_KINDS tlNorm tlChapters TLX` and `const CH = tlChapters();` where `CH` was; after `const
-  wp = []`, `cam` and the panel, `tlRun(wp, cam, { A0, B0, L1 }, () => { ...your timed code... })`; and `//#use tlLines
-  tlCheck tlBuild tlRun tlAt tlApply` beside `buildCamera`. `"needs": 312` in `story.json`.
-- What the kinds call is the engine's: a `cam` event calls the `cam` you give `tlRun` as `cam(t, set, view, spin, ease,
-  nudge)`, a `label` event the engine's `label(set, at, html, tIn, tOut, cls)`, and the end of every build of the
-  timeline calls `buildCamera(wp)`. A story with a camera of its own (airports: `[t, lat, lon, height, tilt, heading]`)
-  gives `tlRun` a `cam` of its own with those arguments (airports' maps a named view of its globe to its own form) and
-  declares its own `buildCamera(wp)`, which `tlBuild` then calls; waypoints that are no set's named view (airports'
-  places on the globe, some worked out from the path) stay in the code. A story whose `label` takes other arguments
-  (airports': an airport and a pillar's height) makes its labels in the code, not as `label` events.
-- Code beside data: what is worked out rather than placed (hello's pulses along the path, the shortcuts' snaps as the
-  rewiring passes each link's level) stays code, in `tlRun`'s last argument. It reads the data's times with `tlAt(lane,
-  fields)`, the event on a lane that has those fields (`tlAt('ring_rw', { from: 0, to: '$L1' })`: a retime moves an event
-  and sets its length, never its values), so it follows when the data is retimed, even when a lane's events change places
-  or one is deleted (then `null`: make nothing of it). `tlAt(lane, i)`, the i-th in time order, only for a lane of one
-  event. Make nothing timed before `tlRun` (it would be lost when a copy builds its own timeline: the console says so).
-  The code runs again each time a copy builds its timeline: `tlBuild` empties the keys, waypoints, cues and story labels
-  first, but a list of your own that the code fills (airports' `ST.hopEnds` and `ST.cam`) the code empties itself, at
-  its start, or a copy's build would add to the story's.
-- The data's sound cues come before the code's in the list. A copy on the relay keeps its cue edits by their place in
-  that list, so a story that moves its cues into the data leaves an older copy's cue edits on other cues (they are
-  dropped by their `was`). Where the story made its cues in time order, end the code by sorting them by time, as
-  airports does (`SFXQ.cues.sort((x, y) => x.t - y.t);`: the list is the old one again, and an older copy's cue edits
-  keep their cue); else say so when you move them (hello does not sort; no copy of hello with cue edits was known).
-- A fault in the file (a kind it does not know, a missing or unknown field, a `$name` your code does not give, a panel line
-  your text has no `data-line` for, a line timed twice, a set the story does not have) fails the build with its place; a
-  `data-line` no event times is a warning of the build (it never shows). An event naming a param or a point (`at`) the
-  story lacks, and a `start` value your code does not give, are left out and said in the console when the story builds.
-- A copy's label words are anyone's who may write to the relay: a copy plays its labels' words as your own labels' or cut
-  down to text with `<b>`, `<i>` and `<br>`, and the bake refuses other markup. Your own file may hold any.
-
 Retiming it: copy the story to the relay (developer mode's *Copy to relay*, `<key>-copy`), open the studio on a page,
 and press *Timing* on the copy's row (Scene tab, Copies of stories). The lane view shows the story's events, a lane each
 set, param, the camera, the labels, the panel lines and the sound, with the chapters on the ruler: drag them (Shift: free,
@@ -491,6 +496,38 @@ d_smooth_clamp smin smax`); the shared set harness (section 10) has them, a stor
 Never write your own copy: since 7 December 2026 the build fails on a `smin`, `smax` or `perp` a story declares itself
 beyond the copies the older stories already held (`HELPER_COPIES` in `tools/engine/story.mjs`); a different function
 that happens to be called `perp` takes another name.
+
+**As code** (the older stories: every built story but hello and airports, and any story made from the template before
+7 December 2026). The chapters are written in `e3_story.js`:
+
+```js
+const CH = [
+  { key: 'ring', name: 'Ring', a: 0, b: 24 },
+  { key: 'far', name: 'Far', a: 24, b: 46 },
+  { key: 'short', name: 'Shortcuts', a: 46, b: 72 },
+  { key: 'small', name: 'Small world', a: 72, b: 94 },
+];
+```
+
+The panel's lines carry `data-at` (and `data-out`), which `@chapters` times. The timeline: still in `buildStory`, the
+story keys its params and camera:
+
+- `show(set, t0, t1, t2, t3)` fades a set in over `[t0, t1]` and out over `[t2, t3]`;
+- `start({ param: value })` keys values at time 0, so a set's resting defaults never leak into the story;
+- `ramp(param, t0, t1, v0, v1)` eases a param; `key(param, t, v)` sets one at a moment;
+- `cam(t, set, view, spin, ease, nudge)` adds a camera waypoint (a set's named view, turned by `spin` degrees; `'spin'`
+  eases it as a slow turn), and `buildCamera(wp)` at the end makes the path (`cam` is a part: the line `//#use cam`
+  after `const wp = []`);
+- `label(set, anchor, html, tIn, tOut, cls)` adds a story label the sets do not have;
+- `sfxCue(t, name, set, anchor, options)` a sound (above).
+
+(`show` and `start` are a story's own two-line helpers, `ramp(k + '_a', t0, t1, 0, 1)` and `key(n, 0, v)` for each
+value.) Such a story is not retimed in the studio. To move one onto the data, write each placed call as an event of
+`src/timeline.json` (a chapter's `data-at` plus its start is a `line` event's `t`; `data-out` minus `data-at` its
+`dur`; `label(..., tIn, tOut)` a `label` event with `dur` `tOut - tIn`; `show(set, t0, t1)` a `show` event with `dur`
+`t1 - t0`), name the panel's lines (`data-line`), keep what is worked out in `tlRun`'s code, and prove the timed state
+the same before and after (`TR`, the waypoints, the cues, the labels, the panel's times): airports' and the templates'
+proofs, `tools/engine/SPEC.md`, "The timeline as data".
 
 ## 5. Explore mode
 
@@ -996,7 +1033,13 @@ await b.close(); await srv.close();
 
 A 404 for a narration your story does not have is expected. Keep pictures small (640 x 400) and few.
 
-**Your own tests.** Put plain Node tests of your maths and data in `src/test-*.mjs`; `publish.mjs` runs them.
+**Your own tests.** Put plain Node tests of your maths and data in `src/test-*.mjs` (or `src/data/test-*.mjs`): each exits
+1 on a failure and ends with a line that sums it up (*12 of 12 checks passed*). `publish.mjs` runs those in `src/`, and
+`node tools/test-own.mjs --only packages/<key>/` runs them as the whole run does: each under its own timeout, a line each,
+a table at the end. `node tools/test-own.mjs` alone runs every story's, the engine's and the studio's own tests
+(`docs/agents/testing.md`, "Every own test in one run"): a new `test-*.mjs` in those folders is in it without a word.
+Put temporary files under `os.tmpdir()`, never in the checkout: the run gives each test a temporary folder of its own,
+removed when the test passes (kept with `--logs`).
 
 **A set on its own.** One harness draws any set of any built story by itself (step 12, 6 December 2026), put together
 from your sources the way your build puts them: the kit, the head's parts, every set and its data as `build.mjs` gives
@@ -1089,16 +1132,16 @@ From `docs/plan-2026-12-06.md`. Until a step is done, use the way this guide des
 | Step | What it brings an author |
 | --- | --- |
 | 3 | done (v300): network parts (`NETK`, `NETD`), the drawing budget `DRAW`, links kept within a budget, a pick tree; `tools/nets/SPEC.md` |
-| 4 | `drawlab`, a hidden test story: what each kind of drawing costs on the Quest; its numbers fill `DRAWING.md` |
+| 4 | done (hidden, `packages/drawlab/`; its plan `bench/plans/drawlab.json`, run on the headset on 7 December 2026): `drawlab`, a test story: what each kind of drawing costs on the Quest; its numbers fill `DRAWING.md` |
 | 6 | done: groups at build time (`//#use @xr`, `-name`), a shared default for `e5_xr.js`, the duplicate-name check (sections 2 and 9); since 7 December 2026 the template holds only `e3_story.js` and `e4_explore.js`, the rest defaults (section 2) |
 | 10 | done (drawlab only so far): drawing parts `BALLD`, `MOLC`, `molCoarse`, `LABELD`, build slices `SLICE`, the kit's maths `MATHS` (section 3) |
 | 11 | done (v308): shared code as parts: the chapter list, `cam`, the start and end of `initEnd`, the returned object, `smin`, `smax`, `perp` (section 4) |
 | 12 | done: one set harness for every story (`node tools/engine/shot.mjs <key> <set>`, section 10) |
-| 13 | done (v309; hello and soil so far, airports since v320): panes and state described once (`PANES`, `XDEF`), the build's check of `v` (sections 5 and 6) |
-| 15 | done (needs 311; endo, lbi and nmd so far): search with suggestions and the keyboard as parts, a `search` row in `PANES` (section 5); one way to take another story's sets, `'<key>/<set>'` in the build's list (section 3) |
-| 16 | done (needs 312; hello so far, airports since step 18): the timeline as data, `src/timeline.json`, retimed as a studio sequence on a copy and baked back with `tools/engine/bake.mjs` (section 4) |
+| 13 | done (v309; hello, soil and the templates, airports since v320): panes and state described once (`PANES`, `XDEF`), the build's check of `v` (sections 5 and 6) |
+| 15 | done (needs 311; endo, lbi and nmd, airports since v320): search with suggestions and the keyboard as parts, a `search` row in `PANES` (section 5); one way to take another story's sets, `'<key>/<set>'` in the build's list (section 3) |
+| 16 | done (needs 312; hello, airports since step 18, both templates since 7 December 2026): the timeline as data, `src/timeline.json`, retimed as a studio sequence on a copy and baked back with `tools/engine/bake.mjs` (section 4) |
 | 18 | done (needs 312): airports on the framework, as its test: the default head, `@xr-on`, `@panel`, the search parts and the keyboard, `@init`, `initGo`, `storyReturn`, `@chapters` and its timeline as data; its own camera, labels, panes and state stay (its `src/README.md` says why); the guide's gaps it found are fixed in sections 2, 4, 5, 6, 7 and 9 ("Moving a story of your own onto the parts") |
-| 19 | the budgets and `DRAWING.md`'s numbers measured again |
+| 19 | done (7 December 2026, on networks-v312, all 25 stories): the budgets (`tools/bench/budgets/quest-3.json`) and `DRAWING.md`'s numbers measured again |
 | - | done (needs 320, 7 December 2026; airports, pass and the exposome): the globe parts, a globe, its camera, labels pinned to a set's point and a legend (section 13) |
 | - | done (needs 320, 7 December 2026; airports): the rest of airports on the template: its panes and the bar in `PANES` (the rows `list`, `seg`, `big`, `plot`, `ends`, section 5), its state in `XDEF` (the kind `int[]`, `COLLAB_V` 1, `FORMAT` `networks-68`), the shared `sfxPos`, `initKeys` with `SEARCH_KEY`, `xrPickSuggestion` |
 
@@ -1117,7 +1160,7 @@ mkdir -p packages/<key>/src
 cp -r tools/packages/template-globe/. packages/<key>/src/
 ```
 
-It is the template with four files of its own; copied and built, it is a working story (built, opened, its labels
+It is the template with five files of its own; copied and built, it is a working story (built, opened, its labels
 placed and faded, explore mode; `node tools/engine/test-globe.mjs` builds it as a made-up package each time):
 
 - `sets/earth.js` (`'earth'` in `build.mjs`'s `SETS`), both as functions, since a set's file is pasted before
@@ -1148,14 +1191,18 @@ placed and faded, explore mode; `node tools/engine/test-globe.mjs` builds it as 
   in radii), a page's (`zoom`), explore's first view (`explore`), named views (`views`, `[lat, lon, height]`), points
   (`places`, `[lat, lon, height]`, `placeH` where a place gives no height) and explore's drag and fly-to (`dragSpeed`,
   `maxLat`, `flyLat`, for the globe camera below): `tools/engine/SPEC.md`, "The options".
-- `engine/e3_story.js`: `SET_ORDER = ['earth']`, `//#use globeToView labelFade legendHTML` after `anchorOf`, and a story
-  of two chapters on the globe: `cam(t, 'earth', 'europe', spin)` (spin: degrees of longitude), `label('earth',
-  'vienna', '<b>Vienna</b>', t0, t1)` on a place by name and `label('earth', '35.7_139.7', ...)` on one by number, each
-  fading as its point slips behind the globe (`labelFade`, which the shared `placeLabels` and the headset's
-  `placeLabelXR` ask; a set of yours with a body says how far a point shows with `shows(p, c)`, as `globeShows` does), a
-  sound from a place (`sfxCue(t, 'pick', 'earth', 'vienna')`), and a legend in a chapter's HTML:
-  `legendHTML([['#46d9ff', 'Vienna', 2.5], [[1, 0.7, 0.23], 'Tokyo', 4]])`, a swatch and words a line, each at its time
-  (`data-at`, or a timeline line's name for `data-line`), on the page and in the headset.
+- `timeline.json` (section 4): a story of two chapters on the globe as data: `cam` events on its views (`{ "what": "cam",
+  "set": "earth", "view": "europe", "spin": 100 }`, spin: degrees of longitude), a `label` event on a place by name
+  (`"at": "vienna"`, `"html": "<b>Vienna</b>"`) and one on a place by number (`"at": "35.7_139.7"`), a sound from a place
+  (a `cue` event, `"name": "pick", "set": "earth", "at": "vienna"`), and the panel's lines.
+- `engine/e3_story.js`: `SET_ORDER = ['earth']`, `//#use globeToView labelFade legendHTML` after `anchorOf`, the
+  chapters' words, and `tlRun` as the template's. Each label fades as its point slips behind the globe (`labelFade`,
+  which the shared `placeLabels` and the headset's `placeLabelXR` ask; a set of yours with a body says how far a point
+  shows with `shows(p, c)`, as `globeShows` does). A legend in a chapter's HTML: `legendHTML([['#46d9ff', 'Vienna',
+  'places.vienna'], [[1, 0.7, 0.23], 'Tokyo', 'places.tokyo']])`, a swatch and words a line, each at its time (a
+  timeline line's name for `data-line`, as here, or seconds into the chapter for `data-at`), on the page and in the
+  headset. In code (tlRun's code, or a story as code) the same are `cam(t, 'earth', 'europe', spin)`, `label('earth',
+  'vienna', '<b>Vienna</b>', t0, t1)` and `sfxCue(t, 'pick', 'earth', 'vienna')`.
 - `engine/e4_explore.js`: the template's explore mode with the Earth as its scene (`SCENES`).
 
 Make it yours as the template (section 2): your places, views and words; more sets beside the Earth (a network on it)

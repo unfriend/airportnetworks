@@ -52,7 +52,11 @@ check(pin(sync) === 'e4f0769f2bddbe55' && pin(ends) === 'b744872256b89955' && pi
 // ---- a sound's place (v264): the story's own sfxPos (e7_app.js), not the shared one, which knows only a set's anchors
 // and put every cue in the cell's middle; a protein's copy where the copy is, an organelle at its anchor
 const e7 = fs.readFileSync(path.join(here, 'engine/e7_app.js'), 'utf8'), sp = e7.match(/\nfunction sfxPos\(set, at, out\) \{[\s\S]*?\n\}/);
-check(!/^\/\/#use[^\n]*\bsfxPos\b/m.test(e7) && !!sp, 'e7_app.js defines its own sfxPos (not the shared one by //#use)');
+// a //#use line's words one by one: '-sfxPos' drops the shared one from a group (@audio), so only the bare name is a use
+const useWords = [...e7.matchAll(/^\/\/#use([^\n]*)/gm)].flatMap(m => m[1].trim().split(/\s+/));
+const built = fs.readFileSync(path.join(here, '../main.js'), 'utf8');
+check(!useWords.some(w => w.replace(/~\d+$/, '') === 'sfxPos') && !!sp && (built.match(/\nfunction sfxPos\(/g) || []).length === 1 && built.includes(sp[0]),
+  'e7_app.js defines its own sfxPos (not the shared one by //#use), and main.js holds it as the only one');
 if (sp) {
   const V = () => { const v = { x: 0, y: 0, z: 0, set(x, y, z) { v.x = x; v.y = y; v.z = z; return v; }, fromArray(a) { return v.set(a[0], a[1], a[2]); }, applyMatrix4() { return v; } }; return v; };
   const GL = { world: { matrixWorld: null } }, CM = { GL: { world: { matrixWorld: null }, orgAnchor: [[0.52, 0.72, 0.36]] } };

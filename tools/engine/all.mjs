@@ -26,7 +26,10 @@
 // and ppicell's src/sets/cell.js: all sources, not built files.
 // --check also runs tools/engine/hooks.mjs --check (what a story fills, states and hears: TODO, OWN, the typeof rule) and
 // (slice P1-8, step 15) tools/engine/uses.mjs --check (every build's --uses runs; no build names another story's file by
-// hand, only by '<key>/<set>' or use(): tools/engine/story.mjs's uses), and prints the table's size.
+// hand, only by '<key>/<set>' or use(): tools/engine/story.mjs's uses), and prints the table's size; and (7 December
+// 2026) tools/engine/takenby.mjs --check (the who-takes-what tables of tools/engine/SPEC.md current). A run without --check
+// writes those tables too (takenby.mjs, last, with or without files: it rewrites SPEC.md only where a table changed), so
+// after a change to who takes what this one command brings them up to date, as it does the index.
 // 7 December 2026, the part-reach record: each story's build records its program's fingerprint and the parts it takes in
 // src/program.json (tools/engine/story.mjs); after the builds (or --check's) this names the stories whose program changed
 // and the proofs to run: progdiff (what changed), same, panelsame and xrsame against a copy from before, and the whole
@@ -142,6 +145,14 @@ if (check && !only) {
 if (check && !only) {
   try { const out = execFileSync(process.execPath, [path.join(here, 'uses.mjs'), '--check'], { cwd: root, stdio: 'pipe' }).toString().trim().split('\n'); console.log(`uses.mjs --check: ${out[out.length - 2]}; no build names another story's file by hand`); }
   catch (e) { bad++; console.log(String(e.stdout || e.message).trim().split('\n').filter(l => /by hand|failed|uses --check/.test(l)).join('\n') || 'uses.mjs --check failed'); }
+}
+// the who-takes-what tables of tools/engine/SPEC.md (tools/engine/takenby.mjs, 7 December 2026: each table between its
+// markers as the builds' sources give it; about two seconds). --check: checked (not with files, as the checks above); a
+// build: written, with or without files, since a story's engine file given here may change who takes what
+if (!check || !only) {
+  const how = check ? ['--check'] : [], name = `takenby.mjs${check ? ' --check' : ''}`;
+  try { console.log(`${name}: ` + execFileSync(process.execPath, [path.join(here, 'takenby.mjs'), ...how], { cwd: root, stdio: 'pipe' }).toString().trim()); }
+  catch (e) { bad++; console.log(String(e.stdout || e.message).trim() || `${name} failed`); }
 }
 console.log(`${builds.length} builds ${check ? 'checked' : 'run'}${bad ? `, ${bad} ${check ? 'out of date' : 'failed'}` : ''}`);
 process.exit(bad ? 1 : 0);

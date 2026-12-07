@@ -1,0 +1,31 @@
+{
+  "v": 1,
+  "about": "The template's chapters and timed changes, the story's timeline as data: the build pastes it as TIMELINE (tools/engine/SPEC.md, \"The timeline as data\"; tools/packages/AUTHORING.md, section 4). Times are story seconds from the story's start. Edit it here, or retime a copy in the studio's lane view and bake it back (node tools/engine/bake.mjs <key>).",
+  "chapters": [
+    { "key": "title", "name": "Hello", "a": 0, "b": 20 },
+    { "key": "grow", "name": "Grow", "a": 20, "b": 40 }
+  ],
+  "start": { "orb_grow": 0, "orb_spread": 0 },
+  "ev": [
+    { "t": 0, "on": "camera", "what": "cam", "set": "orb", "view": "default", "spin": -20 },
+    { "t": 0.2, "on": "orb", "what": "show", "dur": 1.8 },
+    { "t": 0.6, "on": "panel", "what": "line", "line": "title.title" },
+    { "t": 1.6, "on": "panel", "what": "line", "line": "title.lede" },
+    { "t": 2, "on": "orb_grow", "what": "ramp", "dur": 8, "from": 0, "to": 1 },
+    { "t": 2, "on": "sound", "what": "cue", "name": "grow", "set": "orb", "at": "core", "opt": { "dur": 8, "gain": 0.4 }, "note": "the points gather" },
+    { "t": 3, "on": "panel", "what": "line", "line": "title.points", "dur": 8.5 },
+    { "t": 6, "on": "panel", "what": "line", "line": "title.set", "dur": 5.5 },
+    { "t": 6, "on": "labels", "what": "label", "set": "orb", "at": "core", "html": "<b>A set</b> · its points", "dur": 13, "cls": "cyn" },
+    { "t": 12, "on": "panel", "what": "line", "line": "title.copy" },
+    { "t": 15, "on": "panel", "what": "line", "line": "title.credits" },
+    { "t": 19, "on": "camera", "what": "cam", "set": "orb", "view": "default", "spin": 10, "ease": "spin" },
+    { "t": 20.6, "on": "panel", "what": "line", "line": "grow.title" },
+    { "t": 21, "on": "orb_spread", "what": "ramp", "dur": 7, "from": 0, "to": 1 },
+    { "t": 21, "on": "sound", "what": "cue", "name": "whoosh", "set": "orb", "at": "core", "note": "the ball spreads" },
+    { "t": 21.5, "on": "panel", "what": "line", "line": "grow.spread" },
+    { "t": 22, "on": "camera", "what": "cam", "set": "orb", "view": "close", "spin": -6 },
+    { "t": 28, "on": "panel", "what": "line", "line": "grow.explore" },
+    { "t": 32, "on": "panel", "what": "line", "line": "grow.go" },
+    { "t": 40, "on": "camera", "what": "cam", "set": "orb", "view": "close", "spin": 12, "ease": "spin" }
+  ]
+}

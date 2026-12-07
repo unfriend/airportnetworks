@@ -214,7 +214,7 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   tools/engine/groups.mjs` lists who names each. A story with no `e1_head.js`, `e2_scene.js`, `e5_xr.js`, `e6_panels.js`
   or `e7_app.js` takes the file of that name in `tools/engine/defaults/`: `e5_xr.js` (`//#use @xr`, which micro,
   mutation, ovary, qubits, soil and topo take: their own copies were deleted on 7 December 2026, the owner's word;
-  cellstress, crowds and hello hold the same line, which may go) and, since 7 December 2026, the template's former
+  cellstress, crowds and hello held the same line and take it too since their own went) and, since 7 December 2026, the template's former
   `e1_head.js`, `e2_scene.js`, `e6_panels.js` and `e7_app.js` (the template keeps only `e3_story.js` and
   `e4_explore.js`, `SET_ORDER` moved into its `e3_story.js`; of the four only `e1_head.js` is taken by real stories:
   airports', which read as the default since step 18, was deleted on 7 December 2026, the owner's word, and the same day
@@ -297,6 +297,9 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   panel lines named, `data-line`; its pulses and snaps kept as code; its sound cues now listed the data's first, then the code's,
   so an older hello copy's `cues` edits, kept by place, are dropped by their `was`), and airports in step 18 (97 placed
   events; what it works out stays code, its own `cam` and `buildCamera`). Every other story keeps its timeline as code, unchanged.
+  Both templates (`tools/packages/template/`, `template-globe/`) start on the data since 7 December 2026 (a `timeline.json`
+  each, an empty code argument; their timed state, pictures and panel the same as before: `tools/engine/SPEC.md`, "The
+  templates"), so a story made from either does.
   Proof: hello's timed parts exactly as before, `same` 0.00% at every paused moment, `panelsame` 0; tests `node
   tools/engine/test-timeline.mjs` and `test-bake.mjs`.
 - Story-specific code (`CH`, `NARRATION_SYNC`, `NARRATION_ENDS`, `buildStory`, the panes, the collab state) stays in the

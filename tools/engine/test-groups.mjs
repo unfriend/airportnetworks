@@ -39,6 +39,7 @@ import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { GROUPS, groupNames, checkGroups, resolve, engineFile, topLevel, DEFAULTS } from './groups.mjs';
 import { texts, dupes, compiles, needDecl, ENGINE, programText, programCheck, PROGRAM_MOVED } from './story.mjs';
+import { read as readTimeline, pasteText } from './timeline.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 let fails = 0, checks = 0;
 const ok = (c, what, more) => { checks++; if (!c) { fails++; console.log('FAIL ' + what + (more !== undefined ? ': ' + more : '')); } };
@@ -136,11 +137,16 @@ const TPL = path.join(ROOT, 'tools', 'packages', 'template', 'engine'), tplFile 
 const tplFiles = Object.fromEntries(['e1_head', ...ENGINE].map(f => [f, f === 'e3_story' || f === 'e4_explore' ? tplFile(f) : null]));
 const tpl = story('tpl', tplFiles), TF = ['e1_head', ...ENGINE].map(f => engineFile(tpl, f));
 ok(TF.filter(e => e.isDefault).map(e => e.area).join(' ') === 'e1_head e2_scene e5_xr e6_panels e7_app' && TF.every(e => e.isDefault || /tpl\/src\/engine\//.test(e.file)), 'the template takes the five defaults, its chapters and explore its own', TF.map(e => e.file).join(' '));
-const TT = texts(tpl, 'tpl', 'SETS.orb = function (K) { return {}; };\n');
-ok(dupes(tpl, 'SETS.orb = function (K) { return {}; };\n', TT.files, 'function makeKit(THREE) { return {}; }\n').length === 0 && compiles(TT.full) === null && needDecl(TT.own).length === 0, 'the template with the defaults: nothing declared twice, the whole program compiles, nothing undeclared that a part needs');
+// (its timeline as data, tools/packages/template/timeline.json, pasted after the sets as the build pastes it: TIMELINE)
+const TPL_TL = pasteText(readTimeline(path.join(ROOT, 'tools', 'packages', 'template')).data), TPL_SETS = 'SETS.orb = function (K) { return {}; };\n' + TPL_TL;
+const TT = texts(tpl, 'tpl', TPL_SETS);
+ok(dupes(tpl, TPL_SETS, TT.files, 'function makeKit(THREE) { return {}; }\n').length === 0 && compiles(TT.full) === null && needDecl(TT.own).length === 0, 'the template with the defaults and its timeline as data: nothing declared twice, the whole program compiles, nothing undeclared that a part needs', needDecl(TT.own).join(' | '));
+ok(/^const TIMELINE = \{/m.test(TT.full) && /^function tlRun\(/m.test(TT.full) && /^ {2}tlRun\(wp, cam, /m.test(TT.own) && !/^const CH = \[/m.test(TT.own), 'the template times its story as data: TIMELINE pasted, tlRun taken and called, no CH of its own');
+const TNT = needDecl(texts(tpl, 'tpl', 'SETS.orb = function (K) { return {}; };\n').own);
+ok(TNT.length === 1 && /reads TIMELINE, but the story declares no TIMELINE \(write src\/timeline\.json/.test(TNT[0]), 'the template without its timeline.json: refused (write src/timeline.json)', TNT.join(' | '));
 ok(/^HOST\.register\('tpl', function \(HOST\) \{$/m.test(TT.own) && /^const KEY = 'tpl';$/m.test(TT.own), 'the default head takes the story\'s key (@@KEY@@)');
 const noOrder = story('noorder', { ...tplFiles, e3_story: tplFile('e3_story').replace(/^const SET_ORDER = .*\n/m, '') });
-const NO = needDecl(texts(noOrder, 'noorder', SETS).own);
+const NO = needDecl(texts(noOrder, 'noorder', SETS + TPL_TL).own);
 ok(NO.length === 1 && /reads SET_ORDER, but the story declares no SET_ORDER/.test(NO[0]), 'the default e2_scene.js and no SET_ORDER of the story\'s own: refused', NO.join(' | '));
 // (the real stories whose own engine file reads as a default: without it, the same main.js text)
 for (const f of ['e1_head', 'e2_scene', 'e5_xr', 'e6_panels', 'e7_app']) {

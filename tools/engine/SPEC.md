@@ -1,8 +1,9 @@
 # The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, panes and state described once, uses, search, and the timeline as data, the globe parts, and the part-reach record
 
-Six specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
+Ten specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
 plan; from here to "The shell's side"), the story build's part groups (`//#use @xr`, `-name`), default engine files and
-duplicate-name check (slice P1-3; "Groups, defaults and the duplicate-name check"), the blocks and helpers the stories
+duplicate-name check, with the tables of who takes what that `tools/engine/takenby.mjs` writes (slice P1-3; "Groups,
+defaults and the duplicate-name check"), the blocks and helpers the stories
 shared as parts (slice P1-5; "Blocks and helpers as parts"), the set harness that draws one set of any built story by
 itself (slice P1-4; "The set harness"), the drawing parts (slice P1-6, step 10; "The drawing parts"), and the panes and
 the shared state a story describes once, `PANES` and `XDEF`, with the build's check of the state's `v` (slice P1-7, step
@@ -215,26 +216,41 @@ and every older shell that opens the stories never see a group, and `node tools/
   `groups.mjs`, as it does not see `story.mjs`), and write the group's new hash into `PINNED` in
   `tools/engine/test-groups.mjs` (each group's lines are pinned there, so a group changed by mistake fails the test).
 - The groups (`node tools/engine/groups.mjs` prints them, with the stories that name each, from the tree;
-  `node tools/engine/groups.mjs @xr` a group's lines, as a `main.js` gets them):
+  `node tools/engine/groups.mjs @xr` a group's lines, as a `main.js` gets them). The columns Area, Parts and Named by are
+  written by `node tools/engine/takenby.mjs` ("Who takes what, written from the builds", below); What is by hand:
 
-| Group | Area | Parts | What | Named by (6 December 2026) |
+<!-- takenby: groups (tools/engine/takenby.mjs) -->
+
+| Group | Area | Parts | What | Named by (`takenby.mjs`) |
 | --- | --- | --- | --- | --- |
-| `@xr-core` | `e5_xr` | 93 | the headset: the session, placing, labels, pointing, the grip, the sticks, the panels' frame | ppicell `-xrSceneHit`, zoom `-xrCap` (their own) |
-| `@xr-home` | `e5_xr` | 20 | the shell's Stories screen and the sticks on a carried scene or panel (v270) | the 19 stories not on `@xr` (one line each, in place of the 20 names) |
-| `@xr` | `e5_xr` | 113 | `@xr-core`, the comment line `// the shell's Stories screen ... (v270)`, `@xr-home`: the nine stories' list | `defaults/e5_xr.js`, which micro, mutation, ovary, qubits, soil, topo and the template take (their own copies deleted 7 December 2026); cellstress, crowds and hello (their own `//#use @xr`, which may go) |
-| `@xr-on` | `e5_xr` | 114 | `@xr` with `xrOn` straight after `xrZoom` (what a story hears of the headset) | airports (since step 18, its own lines after it); proteins and spatial hold this list, but with their own code between its lines and wrapped otherwise |
-| `@panel` | `e6_panels` | 21 | a panel's drawing, painting and fades, the main panel's signature (`sigMain`) | every story; proteins and spatial `-sigMain` (airports too until step 18, when its colour constant became one read at draw time) |
-| `@audio` | `e7_app` | 26 | the narration's sync, the slideshow, the sound effects | every story but dive (its own lines between them); proteins and spatial `-sfxPos`, zoom `-slideDOM` (their own); airports whole since 7 December 2026 (`sfxPos` takes a place the set's `point(at)` gives: an airport's code) |
-| `@chapters` | `e3_story` | 2 | the story panel's sections and `ST.items`, a block inside `buildStory` (P1-5) | 20 stories ("Blocks and helpers as parts"; airports since step 18) |
-| `@init` | `e7_app` | 3 | the start of `initEnd`, a block (P1-5) | 19 stories ("Blocks and helpers as parts"; airports `-initKeys` from step 18, whole since 7 December 2026 with `SEARCH_KEY`) |
+| `@xr-core` | `e5_xr` | 93 | the headset: the session, placing, labels, pointing, the grip, the sticks, the panels' frame | ppicell (`-xrSceneHit`), zoom (`-xrCap`) |
+| `@xr-home` | `e5_xr` | 20 | the shell's Stories screen and the sticks on a carried scene or panel (v270) | 15: cdk5, dive, endo, exposome, flock, lbi, nmd, pass, pet, ppicell, proteins, robots, spatial, tutorial, zoom |
+| `@xr` | `e5_xr` | 113 | `@xr-core`, the comment line `// the shell's Stories screen ... (v270)`, `@xr-home`: the nine stories' list | through `defaults/e5_xr.js` (9: cellstress, crowds, hello, micro, mutation, ovary, qubits, soil, topo; the template, the globe template) |
+| `@xr-on` | `e5_xr` | 114 | `@xr` with `xrOn` straight after `xrZoom` (what a story hears of the headset) | airports |
+| `@panel` | `e6_panels` | 21 | a panel's drawing, painting and fades, the main panel's signature (`sigMain`) | every story but drawlab (25); proteins (`-sigMain`), spatial (`-sigMain`) |
+| `@audio` | `e7_app` | 26 | the narration's sync, the slideshow, the sound effects | every story but dive, drawlab (24); proteins (`-sfxPos`), spatial (`-sfxPos`), zoom (`-slideDOM`) |
+| `@chapters` | `e3_story` | 2 | the story panel's sections and `ST.items`, a block inside `buildStory` (P1-5) | 20: airports, cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom; the template, the globe template |
+| `@init` | `e7_app` | 3 | the start of `initEnd`, a block (P1-5) | 19: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom; through `defaults/e7_app.js` (the template, the globe template) |
+| `@globe-look` | `e2_scene` | 17 | the globe's look: the land and lakes, the options, the land's picture, the surface's and the glow's shaders and meshes, the light, a point's fade behind it, places and km ("The globe parts") | exposome, pass; the globe template |
+| `@globe` | `e2_scene` | 21 | `@globe-look`, a globe as a set (`globeSet`, `globePrep`) and the globe's camera on a page (`globePose`, `applyCamera~2`) | airports (`-globeSet` `-globePrep`) |
+| `@globecam` | `e3_story` | 9 | a globe story's camera (`[lat, lon, height, tilt, heading]` waypoints, eased, the longitude unwrapped) and its labels' fade behind the globe | airports |
+| `@globe-orbit` | `e4_explore` | 8 | a globe story's explore camera and its view in a shared room | airports |
+
+<!-- /takenby -->
 
 - How the others differ (the `e5_xr` lists, against `@xr`): cellstress, crowds and hello had a blank line before
   `@xr-home`'s comment (`@xr-core`, the blank line, the comment and `@xr-home`) until 7 December 2026, when they took
-  `//#use @xr` and their `main.js` lost the blank line; airports takes `@xr-on` (step 18); proteins and spatial add
-  `xrOn` (`@xr-on`'s list), their lines split round their own code; ppicell drops `xrSceneHit`, zoom `xrCap` (`-name`);
+  `//#use @xr` and their `main.js` lost the blank line (their own files went the same day: they take the default);
+  airports takes `@xr-on` (step 18, its own lines after it); proteins and spatial hold `@xr-on`'s list (`xrOn` added),
+  but with their own code between its lines and wrapped otherwise; ppicell drops `xrSceneHit`, zoom `xrCap` (`-name`);
   cdk5 adds `xrStandIn`, and dive, endo, exposome, flock, lbi, nmd, pass, pet, robots and the tutorial take variants
   (`xrCap~2`, `xrTip~3` ...), fewer parts or `xrOn`, all in lines of their own between their code: these keep their
   lines and name `@xr-home`. A story moves onto a group only where its build's `--check` stays byte for byte.
+- The others: dive holds `@audio`'s parts with its own lines between them; proteins and spatial drop `sigMain` from
+  `@panel` (their colour constant stands between; airports did too until step 18, when its colour constant became one
+  read at draw time) and `sfxPos` from `@audio`, zoom `slideDOM`; airports took `@audio` whole on 7 December 2026
+  (`sfxPos` takes a place the set's `point(at)` gives: an airport's code), `@chapters` since step 18 and `@init` whole
+  since 7 December 2026 (`-initKeys` from step 18, then `SEARCH_KEY`).
 
 ### Defaults
 
@@ -249,9 +265,8 @@ and every older shell that opens the stories never see a group, and `node tools/
   template's `README.md`'s. Five since 7 December 2026:
   - `defaults/e5_xr.js`, the line `//#use @xr`, which micro, mutation, ovary, qubits, soil and topo take (their own
     copies, byte for byte the same, were deleted on 7 December 2026); cellstress, crowds and hello held `@xr-core`, a
-    blank line, the comment and `@xr-home`, which gives `main.js` one blank line more: their files now read `//#use @xr`
-    (their `main.js` lost that blank line, `progdiff` 0), so each may go (each build's `--check` notes it;
-    `test-groups.mjs` proves each builds the same text without it).
+    blank line, the comment and `@xr-home`, which gives `main.js` one blank line more: their files then read `//#use @xr`
+    (their `main.js` lost that blank line, `progdiff` 0) and went too, so all nine take the default.
   - `defaults/e1_head.js`, `e2_scene.js`, `e6_panels.js` and `e7_app.js`: the template's own until 7 December 2026
     (moved, their comments cut to what a `main.js` reader needs). The template (`tools/packages/template/engine/`) now
     holds only `e3_story.js` and `e4_explore.js` (and takes `defaults/e5_xr.js`), so a story made from it takes the
@@ -266,9 +281,15 @@ and every older shell that opens the stories never see a group, and `node tools/
     in comment and blank lines (their own description at the top): those nine files were deleted, `progdiff` 0 for each
     (their `main.js` lost only those comment lines); proteins' and spatial's descriptions moved to their package
     `README.md`, as airports' had, the other seven READMEs already saying more. Every other story's head differs in code,
-    and its scene, panel and app differ in code (`SET_ORDER`, panes, loads). `node tools/engine/groups.mjs` lists, for
-    each default, the stories that take it, those whose own file reads as it does (they may go) and those whose own file
-    differs from it only in comment and blank lines (their `main.js` would lose those lines).
+    and its scene, panel and app differ in code (`SET_ORDER`, panes, loads). The globe template holds its own
+    `e2_scene.js` (`GLOBE` and `@globe-look`). `node tools/engine/groups.mjs` lists, for each default, the stories that
+    take it, those whose own file reads as it does (they may go) and those whose own file differs from it only in comment
+    and blank lines (their `main.js` would lose those lines); `takenby.mjs` writes the same here, the templates among them:
+
+<!-- takenby: defaults (tools/engine/takenby.mjs) -->
+
+<!-- /takenby -->
+
   - The defaults take the one-line parts of "Blocks and helpers as parts", "The clean-ups" (`STRIP_FIT` in
     `e2_scene.js`; `sigMainS`, `XR_HERE`, `XR_TITLE`, `XR_STEP_LINES`, `FLOW_BOLD` in `e6_panels.js`; `narrationFile`,
     `hasNarration`, `audioInit~2` and `frameLife` in `e7_app.js`), so a story on them needs release 321.
@@ -303,6 +324,33 @@ and every older shell that opens the stories never see a group, and `node tools/
   keeping the story's own), and every real story's build clean with its real sets and the kit (`--full -`, which writes no
   file). Run it after changing `groups.mjs`, a group or `tools/engine/defaults/`, then `node tools/engine/all.mjs --check`.
 
+### Who takes what, written from the builds (`tools/engine/takenby.mjs`, 7 December 2026)
+
+The tables in this file that say who takes a group, a part, a default or another story's file are written by
+`node tools/engine/takenby.mjs`, in the manner of `tools/docs/toc.mjs`: no list of takers is kept by hand. It reads every
+story's engine files as its build reads them (`engineFile()` here: its own or the default, groups resolved; the same
+reading as the `parts.mjs` report) and, for another story's files, every build's `--uses` (`tools/engine/uses.mjs`). The
+takers are every `packages/<key>/src/engine/` (drawlab among them) and the two templates, *the template*
+(`tools/packages/template/`) and *the globe template* (`tools/packages/template-globe/`); not the studio, which takes its
+parts through `tools/studio/taken.txt` (`docs/agents/studio.md`, "Shared engine parts").
+
+- It rewrites only what stands between a line `<!-- takenby: <kind> [args] (tools/engine/takenby.mjs) -->` and the next
+  `<!-- /takenby -->`; the rest of the file stays as it is. The kinds: `groups` (the groups table above: Area, Parts and
+  Named by written by the row's group, What kept; a group with no row gets one, its words *(to write)*, a row of a group
+  that is gone goes), `parts` (a table with Area and Part columns: its Taken by cells written, the groups that bring the
+  part with who takes them, then who names it alone; the other cells kept), `list <area>:<name>,<name> ...` (a table
+  written whole, a row a part or `@group`, rows of one area with the same takers joined), `defaults` (written whole: who
+  takes each default, whose own file reads the same, whose differs only in comment and blank lines) and `uses` (written
+  whole: each story file another build takes, and who, with `uses.mjs`'s count line).
+- The words: the stories by key, *every story but x, y (n)* where three or fewer are missing, a count before a list of
+  five or more, a story's drops after it (`` (`-sigMain`) ``), then the templates; *none* for a part no one takes.
+- `node tools/engine/takenby.mjs [--check] [file.md ...]` (`tools/engine/SPEC.md` when no file is named): `--check` writes
+  nothing and exits 1 when a region is out of date, or a marker is no marker or a kind's arguments name a part or group
+  that is not there, naming the line; `node tools/engine/all.mjs --check` runs it (about two seconds, after `uses.mjs
+  --check`), and a plain `node tools/engine/all.mjs` (with or without files) runs it without `--check` last, so the builds
+  and the tables come up to date in one command. After a change to who takes what (a group, a default, a story's `//#use`
+  lines, a build's `use()`), run either and commit `SPEC.md` with the change.
+
 ## Blocks and helpers as parts (slice P1-5, 7 December 2026)
 
 The owner's word (6 December 2026, `docs/details-to-agree-2026-12-06.md`, section 1, "Decided"): an old story moves onto
@@ -329,22 +377,26 @@ from the stories into one version") and made each a part.
   `main.js` names one and whose `needs` is lower fails its build's `--check`: an older shell's `assemble()` finds no such
   part and the story does not open. The check reads `main.js`, where a group is already its plain `//#use` lines, so a part
   a group brings is checked as one named alone. If the release is not 308: change the number in `PART_FLOOR`, then
-  `node tools/engine/all.mjs --check` names every story below it (the 22 `story.json` files); the docs' 308 (this section,
+  `node tools/engine/all.mjs --check` names every story below it (each that takes one: the table below); the docs' 308 (this section,
   `AUTHORING.md`, the template's `README.md`, `docs/agents/stories.md`) by a search for 308 in those files.
 
 ### The parts
 
-| Area | Part | Where it goes | Taken by (7 December 2026) | Kept their own copy, and why |
+<!-- takenby: parts (tools/engine/takenby.mjs) -->
+
+| Area | Part | Where it goes | Taken by (`takenby.mjs`) | Kept their own copy, and why |
 | --- | --- | --- | --- | --- |
-| `e3_story` | `chapterSections` | in `buildStory`, after the story's `html`: `const story = $('#story')`, a section a chapter | `@chapters` (airports, cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom), cdk5, robots | pass (its language switch before the sections, `story.lang`) |
-| `e3_story` | `chapterItems` | straight after: each chapter's `data-at` elements into `ST.items` | `@chapters` (airports: its `data-grow` bars on a line of its own after it), pass, robots (its `liveEls` line between the two) | cdk5 (`K_T *` each time) |
-| `e3_story` | `cam` | in `buildStory`, after `const wp = []`: `cam(t, set, view, spin, ease, nudge)` | cellstress, crowds, exposome, hello, micro, ovary, pass, pet, ppicell, qubits, zoom | mutation, soil, topo (`lowOf` in each waypoint), cdk5 (`t * K_T`, `lowOf`), endo, flock, nmd (`[t, ...v, ease, k]`), airports (its own camera's waypoints, `[t, lat, lon, height, tilt, heading]`, given to `tlRun`); dive, lbi, robots, tutorial have none |
-| `e7_app` | `initStart` | the start of `initEnd`: the labels' lists, the theme, the mode button, the story's Explore button | `@init` (airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom), endo, lbi, nmd, pass | none |
-| `e7_app` | `initKeys` | the space bar plays and pauses; a story's `SEARCH_KEY` (since 7 December 2026, `needs` 320) opens the tab with the search row and focuses `#q` | `@init`, pass (its language switch's listener before it), airports (`SEARCH_KEY = '/'`) | endo, lbi, nmd (a `/` key to the search) |
-| `e7_app` | `initPlay` | playing or paused, the start screen, `storypause`, `storyrestart`, `hp` and `&t` | `@init`, endo, lbi, nmd, pass | none |
-| `e7_app` | `initGo` | the end of `initEnd`: the frame loop, a session taken over, the loading card gone | all 23 (airports since step 18) | none |
-| `e7_app` | `storyReturn` | the object the story returns (at the end, after `//#use ARR`) | airports, cdk5, cellstress, endo, hello, lbi, micro, mutation, nmd, ovary, pet, qubits, soil, topo | crowds (its page handles), dive and zoom (the read-out on the shell's panel), exposome (`XB.blurT`), ppicell (`netStop()`), flock, robots, tutorial (an `effect` in the room; the tutorial's recenter and guide), pass (an effect, the panel's language) |
-| `e1_head` | `smin`, `smax`, `perp` | a set's helpers: a `//#use smin smax` line in the story's own `engine/e1_head.js`, before `//@@SETS@@`; such a set is drawn by `tools/engine/shot.mjs` (the set program brings the head's parts), never by a story's own `harness.html` that loads set files with the kit alone; `perp` reads `K.v3`, no drop-in for the copies' own `v3` | no story yet: for new sets | the copies stay: lbi's body, micro's organs, nmd's motor, the ovary's organ, pet's liver, organs and scan (smin; smax in five of them), cellstress, the exposome (two) and ppicell's cell (perp) |
+| `e3_story` | `chapterSections` | in `buildStory`, after the story's `html`: `const story = $('#story')`, a section a chapter | `@chapters` (20: airports, cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom; the template, the globe template), cdk5, robots | pass (its language switch before the sections, `story.lang`) |
+| `e3_story` | `chapterItems` | straight after: each chapter's `data-at` elements into `ST.items` (airports fills its `data-grow` bars on a line of its own after it; robots has its `liveEls` line between the two) | `@chapters` (20: airports, cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom; the template, the globe template), pass, robots | cdk5 (`K_T *` each time) |
+| `e3_story` | `cam` | in `buildStory`, after `const wp = []`: `cam(t, set, view, spin, ease, nudge)` | 11: cellstress, crowds, exposome, hello, micro, ovary, pass, pet, ppicell, qubits, zoom; the template, the globe template | mutation, soil, topo (`lowOf` in each waypoint), cdk5 (`t * K_T`, `lowOf`), endo, flock, nmd (`[t, ...v, ease, k]`), airports (its own camera's waypoints, `[t, lat, lon, height, tilt, heading]`, given to `tlRun`); dive, lbi, robots, tutorial have none |
+| `e7_app` | `initStart` | the start of `initEnd`: the labels' lists, the theme, the mode button, the story's Explore button | `@init` (19: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom; the template, the globe template), endo, lbi, nmd, pass | none |
+| `e7_app` | `initKeys` | the space bar plays and pauses; a story's `SEARCH_KEY` (since 7 December 2026, `needs` 320; airports' `'/'`) opens the tab with the search row and focuses `#q` (pass has its language switch's listener before it) | `@init` (19: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom; the template, the globe template), pass | endo, lbi, nmd (a `/` key to the search) |
+| `e7_app` | `initPlay` | playing or paused, the start screen, `storypause`, `storyrestart`, `hp` and `&t` | `@init` (19: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom; the template, the globe template), endo, lbi, nmd, pass | none |
+| `e7_app` | `initGo` | the end of `initEnd`: the frame loop, a session taken over, the loading card gone | every story but drawlab, proteins, spatial (23); the template, the globe template | none |
+| `e7_app` | `storyReturn` | the object the story returns (at the end, after `//#use ARR`) | 14: airports, cdk5, cellstress, endo, hello, lbi, micro, mutation, nmd, ovary, pet, qubits, soil, topo; the template, the globe template | crowds (its page handles), dive and zoom (the read-out on the shell's panel), exposome (`XB.blurT`), ppicell (`netStop()`), flock, robots, tutorial (an `effect` in the room; the tutorial's recenter and guide), pass (an effect, the panel's language) |
+| `e1_head` | `smin`, `smax`, `perp` | a set's helpers, for new sets: a `//#use smin smax` line in the story's own `engine/e1_head.js`, before `//@@SETS@@`; such a set is drawn by `tools/engine/shot.mjs` (the set program brings the head's parts), never by a story's own `harness.html` that loads set files with the kit alone; `perp` reads `K.v3`, no drop-in for the copies' own `v3` | none | the copies stay: lbi's body, micro's organs, nmd's motor, the ovary's organ, pet's liver, organs and scan (smin; smax in five of them), cellstress, the exposome (two) and ppicell's cell (perp) |
+
+<!-- /takenby -->
 
 Not taken by any: proteins and spatial (their own engine, `CM`; their chapter items differ too, no `Infinity` for the
 last chapter and a `data-grow` list) and drawlab (step 10's branch; its copies are the same code). airports takes them
@@ -623,6 +675,20 @@ how an author uses them). The full argument lists are in the comment above each 
 reads story globals only with `typeof` (`GL`, `XR`, `DRAW`, `K`, `labelPaint` ...), so the studio could take it too,
 makes nothing new in a frame, and never calls `getWorld*` on a camera (it reads `camera.matrixWorld`).
 
+Who takes them (`takenby.mjs`; the studio takes `NETK`, `NETD`, `DRAW` and `LABELD` through `tools/studio/taken.txt`,
+for its Data network):
+
+<!-- takenby: list e1_head:MATHS,SLICE,NETK e2_scene:molCoarse,BALLD,MOLC,LABELD,DRAW,NETD (tools/engine/takenby.mjs) -->
+
+| Area | Parts | Taken by |
+| --- | --- | --- |
+| `e1_head` | `MATHS`, `SLICE` | drawlab |
+| `e1_head` | `NETK` | none |
+| `e2_scene` | `molCoarse`, `BALLD`, `MOLC`, `LABELD` | drawlab |
+| `e2_scene` | `DRAW`, `NETD` | none |
+
+<!-- /takenby -->
+
 **Where.** `MATHS` and `SLICE` are in `e1_head.js`, after `d_smooth_clamp`: the sets are pasted inside e1_head
 (`//@@SETS@@`), before e2_scene's parts are declared, and a set file that makes its tables as it loads calls them there
 (a `const` of e2_scene would not exist yet). `molCoarse`, `BALLD`, `MOLC` and `LABELD` are in `e2_scene.js` (after the
@@ -835,7 +901,18 @@ they read with `typeof`: `COLLAB_V` and `sigMainXS` (`tools/engine/hooks.mjs`, `
 hooks (a story's own is its version). A story that keeps its own `render*`, `draw*Pane`, `sigMainX`, `collabState` or
 `collabApply` simply does not take that part: every story not moved is byte for byte what it was. soil writes its own
 `drawTabPane` (its Scenes tab is the shared `drawScenesPane`, the rest `drawPane`), and its `renderAll` calls
-`renderPanes()` and the shared `renderScenes()`.
+`renderPanes()` and the shared `renderScenes()`. Who takes them (`takenby.mjs`):
+
+<!-- takenby: list e4_explore:XKEYS,xFirst,xOk,xApply,collabState,collabApply,PANE_ACT,paneWords,paneRows,paneItems,paneCtl,paneKey,renderPane,renderPanes,paneClick,paneInput e6_panels:sigMainX,drawPane,drawTabPane (tools/engine/takenby.mjs) -->
+
+| Area | Parts | Taken by |
+| --- | --- | --- |
+| `e4_explore` | `XKEYS`, `xFirst`, `xOk`, `xApply`, `collabState`, `collabApply`, `PANE_ACT`, `paneWords`, `paneRows`, `paneItems`, `paneCtl`, `paneKey`, `renderPane`, `renderPanes`, `paneClick` | airports, hello, soil; the template, the globe template |
+| `e4_explore` | `paneInput` | airports, soil |
+| `e6_panels` | `sigMainX`, `drawPane` | airports, hello, soil; the template, the globe template |
+| `e6_panels` | `drawTabPane` | airports, hello; the template, the globe template |
+
+<!-- /takenby -->
 
 What stays each story's own (no part fitted cheaply): the address (`initEnd`'s `hp` reads, `&scene=`), `APP.enterExplore()`
 (the values nearest to the story's last moment), `pickTab` (the scene a tab brings up), a slider's `syncNums`, the
@@ -921,8 +998,7 @@ airports, proteins and pass (`all.mjs packages/airports/src/sets/graph.js`).
 
 - `node tools/engine/uses.mjs` runs every built story's build with `--uses` (four at a time, about half a second for all)
   and prints the table: each story and what it takes, then each file taken and the builds a change to it reaches
-  besides its own (13 of 26 built stories take 22 files of 8 others, 7 December 2026; 14 take 23 since `graph.js`).
-  `--json`: the table as JSON;
+  besides its own (the table at the end of this section, written by `takenby.mjs`). `--json`: the table as JSON;
   `--of <file> ...`: the stories whose build a change to each file reaches (its own package's, for a file of
   `packages/<key>/src/` outside `shots/` and `gen/`, and each that takes it; a file that is not there, a misspelt
   package key among them, is refused with exit 1 before the table is read); `--check`: fails when a build's `--uses`
@@ -941,6 +1017,38 @@ airports, proteins and pass (`all.mjs packages/airports/src/sets/graph.js`).
   the takers the new table adds (`W.usesLate`). `node relay/test.mjs`'s step *--build: the files another story's build
   takes* proves both with a stand-in table that takes 3 s.
 - `tools/packages/publish.mjs` names a package's readers from the table too (besides its text match).
+- The table (`takenby.mjs`, from `uses.mjs`'s):
+
+<!-- takenby: uses (tools/engine/takenby.mjs) -->
+
+13 of 26 built stories take 22 files of 8 others (each build's `--uses`, `node tools/engine/uses.mjs`):
+
+| File taken | Taken by (besides its own story) |
+| --- | --- |
+| `packages/airports/src/sets/model.js` | pass |
+| `packages/lbi/src/sets/atp.js` | zoom |
+| `packages/lbi/src/sets/body.js` | micro, ovary, pet, topo, zoom |
+| `packages/lbi/src/sets/tissue.js` | micro |
+| `packages/lbi/src/sets/web.js` | dive, soil, zoom |
+| `packages/micro/src/sets/organs.js` | dive, pet, topo, zoom |
+| `packages/nmd/src/sets/data.js` | endo |
+| `packages/nmd/src/sets/motor.js` | endo |
+| `packages/ppicell/models/index.json` | drawlab |
+| `packages/ppicell/src/sets/balls.js` | cdk5, crowds, drawlab |
+| `packages/ppicell/src/sets/cell.js` | exposome, zoom |
+| `packages/ppicell/src/sets/crowd.js` | crowds, drawlab |
+| `packages/ppicell/src/sets/data.js` | zoom |
+| `packages/ppicell/src/sets/pathways.js` | zoom |
+| `packages/ppicell/src/sets/pdata.js` | zoom |
+| `packages/ppicell/src/sets/pnet.js` | zoom |
+| `packages/ppicell/src/sets/psides.js` | zoom |
+| `packages/ppicell/src/sets/sides.js` | zoom |
+| `packages/ppicell/src/sets/structs.js` | crowds, drawlab |
+| `packages/spatial/src/sets/model.js` | pass |
+| `packages/topo/src/sets/look.js` | cdk5, soil |
+| `packages/zoom/src/sets/nucleus.js` | dive |
+
+<!-- /takenby -->
 
 ### The proof (7 December 2026)
 
@@ -992,7 +1100,18 @@ asks for `KROWS` and `xrPickSuggestion`, a part or the story's own); `searchPick
 them (`hooks.mjs`, `STATED`: read with `typeof`). A story's `sigMainX` must hold `XR.kbd.open` and `XR.kbd.q` (the shared
 `sigMainX` adds them while the keyboard is open or typed in, so a story with no keyboard signs as before). `PART_FLOOR`
 gives the four parts 311 (the release this step is meant for: for another, change it there, then `all.mjs --check` names
-each `story.json` below it).
+each `story.json` below it). Who takes them (`takenby.mjs`):
+
+<!-- takenby: list e4_explore:searchBox,attachSuggest e5_xr:xrPickSuggestion e6_panels:drawKeyboard,searchField,KROWS (tools/engine/takenby.mjs) -->
+
+| Area | Parts | Taken by |
+| --- | --- | --- |
+| `e4_explore` | `searchBox`, `attachSuggest` | airports, endo, lbi, nmd |
+| `e5_xr` | `xrPickSuggestion` | airports |
+| `e6_panels` | `drawKeyboard` | airports, endo, lbi, nmd |
+| `e6_panels` | `searchField`, `KROWS` | 6: airports, endo, lbi, nmd, proteins, spatial |
+
+<!-- /takenby -->
 
 ### A PANES search row
 
@@ -1054,7 +1173,8 @@ The owner (6 December 2026, `docs/plan-2026-12-06.md` row 16): the framework "al
 be good if its a studio sequence if possible". A story's chapters and timed changes can be data, in a studio sequence's
 form, retimed in the studio's lane view on a copy of the story on the relay, and baked back into the story by
 `tools/engine/bake.mjs`. A story opts in; a story whose timeline is code keeps working (every story but hello and
-airports today).
+airports today). Both templates start on the data since 7 December 2026, so a story made from either does ("The
+templates", below; who takes the parts: "The parts, and how code and data mix").
 
 ### The data: `src/timeline.json`
 
@@ -1128,6 +1248,16 @@ refused with *write src/timeline.json*).
   and the code makes nothing of it). `m` a number is the m-th event on the lane in time order, which follows a retime only
   while the lane's events keep their order: use it only for a lane of one event. A story keeps any timed code it wants
   there; one that keeps all of it as code takes none of these parts.
+
+Who takes them (`takenby.mjs`):
+
+<!-- takenby: list e3_story:TL_KINDS,tlNorm,tlChapters,TLX,tlLines,tlCheck,tlBuild,tlRun,tlAt,tlApply (tools/engine/takenby.mjs) -->
+
+| Area | Parts | Taken by |
+| --- | --- | --- |
+| `e3_story` | `TL_KINDS`, `tlNorm`, `tlChapters`, `TLX`, `tlLines`, `tlCheck`, `tlBuild`, `tlRun`, `tlAt`, `tlApply` | airports, hello; the template, the globe template |
+
+<!-- /takenby -->
 
 ### A copy plays its timeline (the arrangement's `timeline`)
 
@@ -1224,6 +1354,24 @@ smoke block `airports` in a copy at release 313. The code ends by sorting the so
 (`SFXQ.cues.sort((x, y) => x.t - y.t)`; `tlBuild` puts the data's first, as in hello), which gives back the hand-written
 story's list in its order (compared in order, not only as a set), so an airports copy's cue edits, kept by their place
 in that list, keep their cue.
+
+### The templates (7 December 2026)
+
+Both templates, `tools/packages/template/` and `tools/packages/template-globe/`, moved onto the data, so that a new story
+starts on it (`tools/packages/AUTHORING.md`, section 4). Each has a `timeline.json` beside its `build.mjs` (copied to
+the package's `src/timeline.json`: `AUTHORING.md`, section 2) with its two chapters, its `start` values and every timed
+change its `buildStory` made in code (the template: 20 events, the orb's camera, show, ramps, two cues, a label and the
+panel's lines; the globe template: 22, the Earth's show and camera views, two cues, the two labels and the panel's lines), in
+the form `timeline.mjs`'s `format` writes (which since then writes an empty object as `{}`). Its `e3_story.js` makes
+`CH` with `tlChapters()`, names the panel's lines (`data-line`) where they had `data-at`, and calls `tlRun(wp, cam, {},
+() => { ... })` with an empty code argument: nothing in either template is worked out from the data, so no timed code
+stays. Proof, each template built as a made-up package against `dev` at ecd9497 (the same scratch copies before and
+after): the timed state the same at 19 times on desk and phone (`TR`, the waypoints and turns, the cues and spans, the
+labels with their elements, the panel items' `at` and `out`, `CH`, `T_END`, `storyState`, `storyCam`; no console
+error); `same.mjs` 0.00% at every story moment on desk and phone (explore differs by itself); `panelsame.mjs` 0 differ
+(43 moments, 39 clicks); `check.mjs --load --phone` ok; `test-groups.mjs` (101, the template's timeline pasted, `tlRun`
+taken and called, no `CH` of its own, refused without its `timeline.json`) and `test-globe.mjs` (77, its labels and the
+legend's lines read from its `TIMELINE`) pass.
 
 ## The globe parts (7 December 2026)
 
@@ -1335,9 +1483,27 @@ stated names the headset's parts read; `hooks.mjs` does not count a part's state
 
 ### Who takes what
 
+The groups and the parts named alone (`takenby.mjs`; the groups table under "Groups" has the same groups' takers):
+
+<!-- takenby: list e2_scene:@globe-look,@globe e3_story:@globecam,labelFade,legendHTML e4_explore:@globe-orbit e5_xr:globeXR (tools/engine/takenby.mjs) -->
+
+| Area | Parts | Taken by |
+| --- | --- | --- |
+| `e2_scene` | `@globe-look` | exposome, pass; the globe template |
+| `e2_scene` | `@globe` | airports (`-globeSet` `-globePrep`) |
+| `e3_story` | `@globecam` | airports |
+| `e3_story` | `labelFade` | `@globecam` (airports), the globe template |
+| `e3_story` | `legendHTML` | airports; the globe template |
+| `e4_explore` | `@globe-orbit` | airports |
+| `e5_xr` | `globeXR` | airports |
+
+<!-- /takenby -->
+
+What each does with them:
+
 - airports: `GLOBE`, `@globe -globeSet -globePrep`, `@globecam`, `legendHTML`, the shared `label`, `@globe-orbit`,
   `globeXR`; 22 `globe` and 2 `label` events in its `timeline.json` (`packages/airports/src/README.md`, "The globe parts").
-- pass: `@globe-look` (its pasted `buildScene`, the airports story's, builds the globe with it), `globeLight`.
+- pass: `@globe-look` (its pasted `buildScene`, the airports story's, builds the globe with it and lights it with `globeLight`).
 - the exposome: `@globe-look` (`sets/globe.js`: `globeMask` in the load's steps, `globeTexture` at anisotropy 4, the
   materials, meshes and light; its cut of airports' `model.js`, `EXPO_GLOBE`, went).
 - the globe template, `tools/packages/template-globe/` (7 December 2026, the review's fix round): the template with the

@@ -1,20 +1,21 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 25: When the suites run (1.7 KB)
-- 42: Which suite after which change (8.0 KB)
-- 82: Listing the tests and the docs' tools (3.0 KB)
-- 118: The smoke test (`tools/smoke.mjs`) (55.0 KB)
-  - 165: Smoke blocks (33.2 KB)
-  - 246: `--only <words>` and `--block <id>` (1.7 KB)
-  - 265: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 275: The headset bench: testing on the real Quest from the cloud (v232) (14.6 KB)
-- 418: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (11.4 KB)
-- 495: Other tools (35.1 KB)
-- 553: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 562: Known red results on this machine (9.6 KB)
-- 600: Traps for a test writer (7.4 KB)
-- 675: Useful URL hashes and the console (4.8 KB)
+- 26: When the suites run (1.7 KB)
+- 43: Which suite after which change (8.1 KB)
+- 83: Listing the tests and the docs' tools (3.9 KB)
+- 128: Every own test in one run (`tools/test-own.mjs`) (4.2 KB)
+- 171: The smoke test (`tools/smoke.mjs`) (55.0 KB)
+  - 218: Smoke blocks (33.2 KB)
+  - 299: `--only <words>` and `--block <id>` (1.7 KB)
+  - 318: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 328: The headset bench: testing on the real Quest from the cloud (v232) (14.6 KB)
+- 471: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (11.4 KB)
+- 548: Other tools (34.6 KB)
+- 606: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 615: Known red results on this machine (9.6 KB)
+- 653: Traps for a test writer (7.4 KB)
+- 728: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -63,7 +64,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | `sw.js` or how files load | `git worktree add /tmp/old <commit> && node tools/update.mjs /tmp/old .` |
 | `shared.js`, the relay, a story's hooks or `state()` | `node relay/test.mjs` and `node tools/collab.mjs` (about 50 min, 27 rounds; one round with its flag) |
 | `output.js` | `node tools/output/test-page.mjs` |
-| a story's maths, data or sets | its `packages/<key>/src/test-*.mjs`; a changed set: `node tools/engine/shot.mjs <key> <set>` (or the story's own `src/shot.mjs`: dive, flock, pass, tutorial and zoom keep one), then `sweep.mjs` |
+| a story's maths, data or sets | its `packages/<key>/src/test-*.mjs` (`node tools/test-own.mjs --only packages/<key>/`; every story's and the engine's own tests at once: `node tools/test-own.mjs`, "Every own test in one run"); a changed set: `node tools/engine/shot.mjs <key> <set>` (or the story's own `src/shot.mjs`: dive, flock, pass, tutorial and zoom keep one), then `sweep.mjs` |
 | a package or the template | `node tools/packages/check.mjs packages/<key> --load` |
 | `ik.js`, `bodies.js`'s mannequin | `node tools/studio/test-ik.mjs` |
 | the studio's images or converter | `node tools/studio/test-images.mjs`, `tools/studio/convert.mjs <model>` |
@@ -114,6 +115,58 @@ The docs' tools (`tools/docs/`, Node, no packages):
 - `node tools/release.mjs` also writes the state line (release, shell, room format, `whatsnew.json`'s date) between
   `<!-- state (tools/release.mjs) -->` and `<!-- /state -->` in `HANDOVER.md` and `docs/setup-and-release.md`;
   `--check` fails while it is not current or a file has lost its markers.
+- `node tools/engine/takenby.mjs [--check] [file.md ...]` (7 December 2026) - writes the tables of
+  `tools/engine/SPEC.md` that say who takes a group, a part, a default or another story's file, between `<!-- takenby:
+  <kind> [args] (tools/engine/takenby.mjs) -->` and `<!-- /takenby -->`, from the builds' own sources (each story's and
+  template's engine files as its build reads them, every build's `--uses`); `--check` exits 1 when one is out of date
+  or a marker is wrong, naming the line. `node tools/engine/all.mjs --check` runs it (about two seconds), so a change to
+  who takes what (a group, a default, a story's `//#use` lines, a build's `use()`) fails the cheap checks until it is run
+  and `SPEC.md` committed with the change; a plain `node tools/engine/all.mjs` (with or without files) writes the tables
+  after the builds. The kinds and the words: `tools/engine/SPEC.md`, "Who takes what, written
+  from the builds".
+
+## Every own test in one run (`tools/test-own.mjs`)
+
+`node tools/test-own.mjs` (7 December 2026) runs every story's and tool's own cheap tests, each under its own timeout:
+a line each as it ends (`ok` or `FAIL` or `TIME`, its seconds, its last line, and for a failure its first error lines),
+then one table (test, result, seconds, last line) and the failures again; exit 1 when any failed or timed out. Flags:
+`--no-browser` (no Playwright: test-draw's, nets' `test.mjs` and `test-convert.mjs`'s browser parts skipped by their own
+`--no-browser`, test-bake and spatial's `layout.mjs --check` left out, said in the table), `--only a,b` (tests whose
+path holds a word: `--only packages/hello/`), `-j k` (k at a time, default 1), `--timeout s` (in place of each test's
+own: 300 s, 590 for the long ones), `--logs <dir>` (each test's whole output there), `--app <dir>` (test-bake's app:
+this checkout by default; hello needs release 312), `--list` (what runs and what is left out, and why; nothing runs),
+`--help`.
+
+- What runs, found afresh each time (a new `test-*.mjs` in these folders is in without a word): `packages/<key>/src/test-*.mjs`
+  and `packages/<key>/src/data/test-*.mjs` (ppicell's five), `tools/engine/test-*.mjs`, `tools/studio/test-*.mjs`, and
+  by name `relay/test-r2.mjs`, `tools/nets/test.mjs`, `tools/nets/test-convert.mjs`, `tools/nets/memes/test.mjs` (it
+  passes as *skipped* without its sample folder) and `node packages/spatial/src/layout.mjs --check`. Known by name
+  (`KNOWN` in the file): test-bake given `--app` (a relay of its own for its minute, on a free port), the browser parts,
+  the longer timeouts, and pass's `test-sets.mjs`, which reads the cut-out originals a plain build of pass writes into
+  `packages/pass/src/gen/` (git-ignored): when they are missing the runner builds pass first, only after the build's
+  `--check` passes, so no committed file changes, and says so in a line; a run may leave that folder behind.
+- Temporary files and processes: not every test removes its own temporary files (`tools/nets/test-convert.mjs` keeps
+  its dataset and sets; a test cut off leaves its folder), so each test runs with a folder of its own as `TMPDIR`, `TMP`
+  and `TEMP`: with `--logs` under `<logs>/tmp/<test>`, all kept; else in one folder of the system's for the run, where a
+  passed test's folder is removed and a failed one's kept and named in its line. Each test runs in a process group of
+  its own (not on Windows): a timeout, or Ctrl-C of the run, stops the test and what it started (test-bake's relay)
+  together, and a process a test leaves running after it ends is named and stopped (*it left a process of its own
+  running*). A process that puts itself in a group of its own is out of reach (Playwright's browser does, and Playwright
+  closes it when its test is stopped).
+- Left out, and why (`--list` prints it): `relay/test.mjs`, `tools/collab.mjs`, `tools/smoke.mjs` and `smoke-all.mjs`,
+  `tools/audio.mjs`, `live.mjs`, `update.mjs`, `tools/room-test.mjs`, `tools/output/test-page.mjs`, `tools/notes/test.mjs`
+  and the bench's tests (relays or pages of their own, minutes to hours: the table above says when each runs);
+  `tools/voice/check.mjs`, `tools/logbook/check.mjs` and `tools/packages/check.mjs --load` (each needs an argument this
+  run cannot give); the builds' `--check` (`node tools/engine/all.mjs --check`, the cheap checks of a push to `dev`, run
+  by themselves).
+- Its first run (7 December 2026, `dev` at networks-v320, `-j 2`): 35 tests, about 230 s of test time (two and a half
+  minutes with `-j 2`; the nets' browser tests 61 and 84 s, everything else under 15 s); 33 passed. pass's `test-sets.mjs`
+  failed for want of `src/gen/` (*ENOENT ... gen/airports.js*), which the runner now builds first (it then passes; the
+  second run: 34 passed, 210 s); spatial's `test-cell.mjs` failed one check, *e7_app.js defines its own sfxPos (not the
+  shared one by //#use)*: its pattern took `//#use @audio -sfxPos`, the drop, for taking the part. The story does define
+  its own; the test now reads a `//#use` line word by word (a `-name` is a drop) and checks that `main.js` holds the
+  story's `sfxPos` as its only one (the fix round, the same day; its run with `-j 2`: 35 of 35 passed, 211 s of test
+  time, no temporary file left).
 
 ## The smoke test (`tools/smoke.mjs`)
 

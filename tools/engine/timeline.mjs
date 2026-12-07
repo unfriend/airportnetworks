@@ -113,8 +113,9 @@ export function extract(text) {
   if (!m) return null;
   try { return JSON.parse(m[1]); } catch (e) { return null; }
 }
-// a value in the file's form: an object on one line, { "k": v, ... }; arrays [a, b]
-const one = v => (Array.isArray(v) ? '[' + v.map(one).join(', ') + ']' : v && typeof v === 'object' ? '{ ' + Object.entries(v).map(([k, x]) => JSON.stringify(k) + ': ' + one(x)).join(', ') + ' }' : JSON.stringify(v));
+// a value in the file's form: an object on one line, { "k": v, ... } (an empty one {}: the globe template's start); arrays
+// [a, b]
+const one = v => (Array.isArray(v) ? '[' + v.map(one).join(', ') + ']' : v && typeof v === 'object' ? (Object.keys(v).length ? '{ ' + Object.entries(v).map(([k, x]) => JSON.stringify(k) + ': ' + one(x)).join(', ') + ' }' : '{}') : JSON.stringify(v));
 // the file in its one form: the fields in TOP's order, a chapter and an event a line, the events as tlNorm puts them (their
 // notes kept)
 export function format(d) {

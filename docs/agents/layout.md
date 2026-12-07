@@ -275,6 +275,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `docs/pet-poster-comparison.md`: notes, not read by any tool.
 - `tools/perf.mjs` (v145) - measures what each scene costs per frame in a pretend headset (`node tools/perf.mjs [url] [--only
   words] [--json f] [--md f] [--frames N] [--list]`, `--from a.json,b.json --md r.md` merges runs); see "Testing".
+- `tools/test-own.mjs` (7 December 2026) - every story's and tool's own cheap tests in one run (`packages/*/src/test-*.mjs`,
+  `tools/engine/test-*.mjs`, `tools/studio/test-*.mjs` and a few more), each under its own timeout, one table; `--no-browser`,
+  `--only`, `-j`, `--list`: "Every own test in one run" in Testing.
 - `tools/smoke.mjs` - headless smoke test (`--block <id>` runs one block, `--blocks` lists the ids); `tools/smoke-all.mjs` - the smoke test block by block, two at a time, one table (`-j`, `--shard i/n`, `--blocks`, `--from`, `--timeout`, `--logs`, `--list`; a block that runs no step is EMPTY); `tools/lib/serve.mjs` - the tests' kit (`serve`, `freePort`, `portArg`; Node built-ins only), used by smoke-all, live, update and audio; `tools/audio.mjs` - narration and sound effects test (the three big tests
   print what they hold with `--list` and exit: "Listing the tests and the docs' tools" in Testing);
   `tools/sfx-cues.mjs` - the stories' sound cues checked without listening (see "Sound effects");
@@ -362,6 +365,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   copy with the release hello needs>`),
   `pagesearch.mjs` (step 15's fix round: the page's search box of endo, nmd and lbi typed, picked and cleared in two
   copies of the app, compared step by step; Playwright; `docs/agents/testing.md`),
+  `takenby.mjs` (7 December 2026: the who-takes-what tables of `SPEC.md` written between their markers from the builds'
+  own sources; `--check`, run by `all.mjs --check`, and written by a plain `all.mjs`; `SPEC.md`, "Who takes what, written
+  from the builds"),
   `defaults/` (the default
   engine files, `e1_head.js`, `e2_scene.js`, `e5_xr.js`, `e6_panels.js` and `e7_app.js`, the four other than `e5_xr.js` the
   template's until 7 December 2026, and a `README.md`), `progdiff.mjs` (slice S1: two checkouts' whole programs
