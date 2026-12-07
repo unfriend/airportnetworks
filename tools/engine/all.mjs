@@ -26,7 +26,9 @@
 // and ppicell's src/sets/cell.js: all sources, not built files.
 // --check also runs tools/engine/hooks.mjs --check (what a story fills, states and hears: TODO, OWN, the typeof rule) and
 // (slice P1-8, step 15) tools/engine/uses.mjs --check (every build's --uses runs; no build names another story's file by
-// hand, only by '<key>/<set>' or use(): tools/engine/story.mjs's uses), and prints the table's size.
+// hand, only by '<key>/<set>' or use(): tools/engine/story.mjs's uses), and prints the table's size; and (7 December
+// 2026) tools/engine/takenby.mjs --check (the who-takes-what tables of tools/engine/SPEC.md current: after a change to who
+// takes what, run node tools/engine/takenby.mjs).
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
@@ -116,6 +118,12 @@ if (check && !only) {
 if (check && !only) {
   try { const out = execFileSync(process.execPath, [path.join(here, 'uses.mjs'), '--check'], { cwd: root, stdio: 'pipe' }).toString().trim().split('\n'); console.log(`uses.mjs --check: ${out[out.length - 2]}; no build names another story's file by hand`); }
   catch (e) { bad++; console.log(String(e.stdout || e.message).trim().split('\n').filter(l => /by hand|failed|uses --check/.test(l)).join('\n') || 'uses.mjs --check failed'); }
+}
+// the who-takes-what tables of tools/engine/SPEC.md (--check only; tools/engine/takenby.mjs --check, 7 December 2026: each
+// table between its markers as the builds' sources give it; about two seconds)
+if (check && !only) {
+  try { console.log('takenby.mjs --check: ' + execFileSync(process.execPath, [path.join(here, 'takenby.mjs'), '--check'], { cwd: root, stdio: 'pipe' }).toString().trim()); }
+  catch (e) { bad++; console.log(String(e.stdout || e.message).trim() || 'takenby.mjs --check failed'); }
 }
 console.log(`${builds.length} builds ${check ? 'checked' : 'run'}${bad ? `, ${bad} ${check ? 'out of date' : 'failed'}` : ''}`);
 process.exit(bad ? 1 : 0);

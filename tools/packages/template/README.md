@@ -3,7 +3,7 @@
 This folder is the `src/` of a story package (`tools/packages/SPEC.md`): a story in one folder, `packages/<key>/`, that
 the app lists and loads beside its own. Its build makes the package's `main.js` from the app's kit
 (`tools/engine/kit.js`), the shared engine parts (`tools/engine/`), the default engine files (`tools/engine/defaults/`)
-and the sets and the two engine files here, as the app's built stories are made (`docs/agents/stories.md`). `packages/hello/` is a whole example made from it. The author's guide,
+and the sets, the two engine files and the timeline (`timeline.json`) here, as the app's built stories are made (`docs/agents/stories.md`). `packages/hello/` is a whole example made from it. The author's guide,
 `tools/packages/AUTHORING.md`, walks from this template to a published story step by step; `tools/packages/DRAWING.md`
 says how much a story can draw in a headset.
 
@@ -17,9 +17,10 @@ says how much a story can draw in a headset.
    `"list": "hidden"` while you work on it, so it opens only by `#<key>` or from developer mode's Stories screen), and a
    `packages/<key>/README.md`: who made it, what it shows, where its data comes from and the permission to show it.
    Give it `"engine": 1` and `"needs"`: the app's release whose `engine.js` it is built against, the number in `sw.js`'s
-   `VERSION` when you build (`networks-v309`: 309; never below 309, the release whose `engine.js` has the parts the
-   template takes: `@chapters`, `cam`, `@init`, `initGo`, `storyReturn`, and the panes and the state described once,
-   `renderPanes`, `drawPane`, `collabState` and the rest; the build's `--check` says so): with `engine`
+   `VERSION` when you build (`networks-v320`: 320; never below 312, the release whose `engine.js` has the parts the
+   template takes: `@chapters`, `cam`, `@init`, `initGo`, `storyReturn` (308), the panes and the state described once,
+   `renderPanes`, `drawPane`, `collabState` and the rest (309), and the timeline as data, `tlChapters`, `tlRun` and the
+   rest (312); the build's `--check` says so): with `engine`
    its `main.js` is only its own code, and the app puts the shared parts in each time it opens, so later changes to
    them reach your story with no build of yours (`SPEC.md`, "Put together when it opens"); an older app must not load
    it. Without `engine` the build writes the whole program, and `needs` is the app's release at its build.
@@ -48,11 +49,19 @@ says how much a story can draw in a headset.
   exports"), listed in `build.mjs`'s `SETS`; a file of helpers the sets share (the example's `net.js`) goes first.
   Another story's set is `'<key>/<set>'` in the same list (`'lbi/body'`: `tools/packages/AUTHORING.md`, section 3,
   "Another story's set"). Replace `orb.js` with your own.
+- `timeline.json` (7 December 2026): the story's chapters and every timed change as data (`tools/packages/AUTHORING.md`,
+  section 4; `tools/engine/SPEC.md`, "The timeline as data"), which the build checks and pastes into `main.js` as
+  `TIMELINE`: each chapter's key, name, start and end (`chapters`), the params' values at 0 (`start`), and the events in
+  story seconds: a set shown or hidden (`show`, `hide`), a param eased or keyed (`ramp`, `key`, `jump`), a camera
+  waypoint on a set's named view (`cam`), a story label (`label`), a panel line coming in (`line`) and a sound effect
+  (`cue`). Retime it in the studio's lane view on a copy of the story and bake it back (`node tools/engine/bake.mjs
+  <key>`), or edit it here; `bake.mjs` writes it in its one form (a chapter and an event a line).
 - `engine/e3_story.js`: `SET_ORDER`, the sets in the order the story shows them (first, before the chapters); the
-  chapters (`CH`), each chapter's text, and `buildStory`: when sets fade in and out (`show`), their params keyed on the
-  timeline (`ramp`, `key`), the camera's waypoints (`cam`, a part), sound effects (`sfxCue`) and labels; the panel's
-  sections from `html` are the parts `@chapters` (`tools/packages/AUTHORING.md`, section 4, "What the parts write for
-  you").
+  chapters from the data (`const CH = tlChapters()`), each chapter's text, its lines named for the data
+  (`data-line="title.lede"`), and `buildStory`, which builds the timeline with `tlRun(wp, cam, vals, code)`: the data's
+  events, then your own timed code in `code` (what is worked out from the data rather than placed, timed from the data's
+  events by `tlAt`; the template has none); the panel's sections from `html` are the parts `@chapters`
+  (`tools/packages/AUTHORING.md`, section 4, "What the parts write for you").
 - A globe (the Earth as a set, labels pinned to places and faded behind it, a legend): start from the globe template,
   `tools/packages/template-globe/`, instead of this folder; the airports story's globe camera on top of it:
   `tools/packages/AUTHORING.md`, section 13, "A globe story".

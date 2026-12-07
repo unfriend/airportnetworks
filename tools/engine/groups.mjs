@@ -83,7 +83,7 @@ export const GROUPS = {
   // 21 parts: a globe story's e2_scene.js takes it in place of applyCamera, after const GLOBE = globeOptions({ ... })
   globe: { area: 'e2_scene', text: ['//#use @globe-look', '//#use globeSet globePrep globePose applyCamera~2'].join('\n') },
   // e3_story: a globe story's camera ([lat, lon, height, tilt, heading] waypoints, eased, the longitude unwrapped) and its
-  // labels' fade behind the globe, 10 parts, in place of buildCamera, storyCam and setYaw
+  // labels' fade behind the globe, 9 parts, in place of buildCamera, storyCam and setYaw
   globecam: { area: 'e3_story', text: '//#use globeToView globeFromView globeCam globeSetCam buildCamera~4 globeCamAt storyCam~3 setYaw~2 labelFade' },
   // e4_explore: a globe story's explore camera and its view in a shared room, 8 parts, in place of orbit, flyTo, orbitStep,
   // collabView and collabSetView

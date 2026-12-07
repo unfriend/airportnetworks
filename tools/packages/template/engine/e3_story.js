@@ -2,11 +2,13 @@
 // ================================================================== STORY ==
 // the sets, in the order they appear in the story (each sets/<name>.js defines SETS.<name>; list the files in build.mjs)
 const SET_ORDER = ['orb'];
-// The chapters, on story time (seconds): a key, the name on the timeline, and where each begins and ends.
-const CH = [
-  { key: 'title', name: 'Hello', a: 0, b: 20 },
-  { key: 'grow', name: 'Grow', a: 20, b: 40 },
-];
+// The chapters and the timed changes are data: timeline.json in this folder (src/timeline.json in a package), which the
+// build pastes as TIMELINE (tools/packages/AUTHORING.md, section 4; tools/engine/SPEC.md, "The timeline as data"): each
+// chapter's key, the name on the timeline, and where it begins and ends, on story time (seconds), and every event (a set
+// shown, a param ramped, a camera waypoint, a label, a panel line, a sound cue). Retime a copy in the studio's lane view
+// and bake it back with node tools/engine/bake.mjs <key>.
+//#use TL_KINDS tlNorm tlChapters TLX
+const CH = tlChapters();
 // Narration timing: [time in the recording, story time] pairs; the story is stretched or squeezed between them so
 // each cue lands on its sentence. Without a recording (the default: captions only) the story keeps its own clock.
 // With one (audio/narration.mp3 in the package, played by tools/engine/defaults/e7_app.js) put the pairs here, and
@@ -31,62 +33,48 @@ const NARROW = { orb: { default: 1.15 } };
 const CYAN = '#46d9ff', AMBER = '#ffb43b', MAGENTA = '#ff5ad9';
 
 function buildStory() {
-  // fade a set in over [t0, t1] and out over [t2, t3]
-  const show = (k, t0, t1, t2, t3) => { ramp(k + '_a', t0, t1, 0, 1); if (t2 !== undefined) ramp(k + '_a', t2, t3, 1, 0); };
-  // values a set starts the story with (keyed at time 0, so a set's resting defaults never leak into the story)
-  const start = vals => { for (const n in vals) if (n in DEF) key(n, 0, vals[n]); };
-  const step = (at, out, col, b, text) => `<li data-at="${at}"${out ? ` data-out="${out}"` : ''} data-col="${col}" style="border-left-color:${swCol(col)}"><b style="color:${inkCol(col)}">${esc(b)}</b>${text}</li>`;
+  const step = (line, col, b, text) => `<li data-line="${line}" data-col="${col}" style="border-left-color:${swCol(col)}"><b style="color:${inkCol(col)}">${esc(b)}</b>${text}</li>`;
   // ------------------------------------------------------------ panel copy
-  // Each chapter's text: data-at is when a line appears (seconds into the chapter), data-out when it goes. The headset's
-  // panel cannot scroll, so no chapter shows more than fits at once: parts that take turns in one place (turns), each
-  // fading out as the next comes.
+  // Each chapter's text. A line carries a name, data-line="<chapter>.<name>": its line event in timeline.json says when it
+  // comes in (and, with a dur, when it goes; else at its chapter's end, and in the last chapter never). The headset's panel
+  // cannot scroll, so no chapter shows more than fits at once: parts that take turns in one place (turns), each fading out
+  // as the next comes.
   const turns = (...parts) => `<div style="display:grid">${parts.map(p => `<div style="grid-area:1/1">${p}</div>`).join('')}</div>`;
   const html = {
-    title: `<h1 data-at="0.6">${esc(XR_TITLE)}</h1>
-      <p class="lede" data-at="1.6">A story package, made from the template</p>
-      ${turns(`<p data-at="3" data-out="11.5">Points gather into a ball.</p>
-        <ul class="steps">${step(6, 11.5, CYAN, 'A set', 'one 3D scene, faded in and out by the story')}</ul>`,
-      `<p data-at="12">Copy tools/packages/template to packages/&lt;key&gt;/src and make it yours.</p>
-        <p class="credits" data-at="15">Made with the app's kit and engine.</p>`)}`,
-    grow: `<h2 data-at="0.6">It grows</h2>
-      <p data-at="1.5">The ball spreads out as a param of its set is keyed on the timeline.</p>
-      <p data-at="8" class="amber">Explore mode follows: the set's controls as buttons.</p>
-      <p data-at="12"><button class="btn primary" id="btnGoExplore" type="button">Explore</button></p>`,
+    title: `<h1 data-line="title.title">${esc(XR_TITLE)}</h1>
+      <p class="lede" data-line="title.lede">A story package, made from the template</p>
+      ${turns(`<p data-line="title.points">Points gather into a ball.</p>
+        <ul class="steps">${step('title.set', CYAN, 'A set', 'one 3D scene, faded in and out by the story')}</ul>`,
+      `<p data-line="title.copy">Copy tools/packages/template to packages/&lt;key&gt;/src and make it yours.</p>
+        <p class="credits" data-line="title.credits">Made with the app's kit and engine.</p>`)}`,
+    grow: `<h2 data-line="grow.title">It grows</h2>
+      <p data-line="grow.spread">The ball spreads out as a param of its set is keyed on the timeline.</p>
+      <p data-line="grow.explore" class="amber">Explore mode follows: the set's controls as buttons.</p>
+      <p data-line="grow.go"><button class="btn primary" id="btnGoExplore" type="button">Explore</button></p>`,
   };
 
-  // the story panel: a section a chapter from html, and each element with a data-at shown from then (the parts
-  // chapterSections and chapterItems; where your panel is built otherwise, write your own here, or drop one part:
-  // //#use @chapters -chapterItems, then your own lines)
+  // the story panel: a section a chapter from html (the parts chapterSections and chapterItems; where your panel is built
+  // otherwise, write your own here, or drop one part: //#use @chapters -chapterItems, then your own lines). A line whose
+  // time your code works out keeps data-at="<seconds into its chapter>" (and data-out), which chapterItems times
 //#use @chapters
 
-  // ------------------------------------------------------------ timeline keys
+  // ------------------------------------------------------------ timeline
   const wp = [];
-  // cam(t, set, view, spin, ease, nudge): a waypoint at time t, a set's named view turned by spin degrees (the part cam)
+  // cam(t, set, view, spin, ease, nudge): a waypoint at time t, a set's named view turned by spin degrees (the part cam),
+  // which each cam event of the data calls
 //#use cam
-  start({ orb_grow: 0, orb_spread: 0 });
-  let a, b;
-  a = C.title.a; b = C.title.b;
-  show('orb', 0.2, 2);
-  ramp('orb_grow', a + 2, a + 10, 0, 1);
-  cam(a, 'orb', 'default', -20);
-  cam(b - 1, 'orb', 'default', 10, 'spin');
-  a = C.grow.a; b = C.grow.b;
-  ramp('orb_spread', a + 1, a + 8, 0, 1);
-  cam(a + 2, 'orb', 'close', -6);
-  cam(b, 'orb', 'close', 12, 'spin');
-  // ---- sound effects (sfxCue: story time, a sound, where it comes from (set, anchor), its options): the shell's
-  // library (sfx.js, SFX_LIB) plays them through HOST.audio.fx
-  sfxCue(2, 'grow', 'orb', 'core', { dur: 8, gain: 0.4 });
-  sfxCue(C.grow.a + 1, 'whoosh', 'orb', 'core');
-  for (const n in TR) TR[n].sort((x, y) => x[0] - y[0]);
-  buildCamera(wp);
-
-  // --------------------------------------------------------- story labels
-  // (the sets label their own parts; the story adds what the scene alone does not say)
-  label('orb', 'core', '<b>A set</b> · its points', C.title.a + 6, C.title.b - 1, 'cyn');
+  // Everything timed is built here: from the data (timeline.json: the start values, each set shown or hidden, param ramped
+  // or keyed, camera waypoint, story label, panel line and sound cue), then from your own code, tlRun's last argument:
+  // what is worked out from the data rather than placed (hello's pulses along a path, timed from one of the data's ramps
+  // by tlAt), run again each time a copy builds a timeline of its own. The third argument gives the values the data names
+  // as "$name" ({ L1 } for "$L1"). Make nothing timed before tlRun: a copy that builds its own timeline would lose it
+  tlRun(wp, cam, {}, () => {
+    // (none here: the template's whole timeline is data)
+  });
 }
 // no set turns into another at a hand-over (buildCamera's MORPH)
 const MORPH = {};
 //#use buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
+//#use tlLines tlCheck tlBuild tlRun tlAt tlApply
 //#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline

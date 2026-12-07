@@ -29,7 +29,7 @@ import { resolve } from './groups.mjs';
 import fs from 'fs';
 import os from 'os';
 import { spawnSync } from 'child_process';
-import { norm, storyFaults } from './timeline.mjs';
+import { norm, storyFaults, extract } from './timeline.mjs';
 import { compiles } from './story.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(here, '..', '..');
 const require = createRequire(import.meta.url);
@@ -259,7 +259,11 @@ ok(J(path_([W(0, 0), W(5, 720)])) === J([0, 0]), 'buildCamera~4: a whole turn mo
   const main = fs.existsSync(path.join(pkg, 'main.js')) ? fs.readFileSync(path.join(pkg, 'main.js'), 'utf8') : '';
   ok(compiles(main) === null, 'the globe template: the whole program compiles', compiles(main));
   ok(/SETS\.earth = K => Object\.assign\(globeSet\(K, GLOBE, 'earth'\)/.test(main) && /^function globeSet\(/m.test(main) && /^function labelFade\(/m.test(main) && /^function legendHTML\(/m.test(main) && /^const GLOBE_LAND = /m.test(main), 'the globe template: its set, globeSet, labelFade, legendHTML and the land in the program');
-  ok(/label\('earth', 'vienna'/.test(main) && /label\('earth', TOKYO/.test(main) && /legendHTML\(\[/.test(main), 'the globe template: its labels on a place by name and by number, and its legend');
+  // (its timeline as data since 7 December 2026: timeline.json pasted as TIMELINE, the labels two of its events, the
+  // legend's lines named by the data)
+  const TL = extract(main), labs = TL ? TL.ev.filter(e => e.what === 'label').map(e => e.at).join(' ') : '';
+  ok(labs === 'vienna 35.7_139.7' && /legendHTML\(\[\[CYAN, '[^']+', 'places\.vienna'\], \[AMBER, '[^']+', 'places\.tokyo'\]\]\)/.test(main)
+    && TL.ev.some(e => e.what === 'line' && e.line === 'places.tokyo') && /^ {2}tlRun\(wp, cam, /m.test(main), 'the globe template: its labels on a place by name and by number and its legend, timed as data (TIMELINE, tlRun)', labs);
   const sj = path.join(pkg, 'story.json'), j = JSON.parse(fs.readFileSync(sj, 'utf8'));
   fs.writeFileSync(sj, JSON.stringify(Object.assign(j, { needs: 319, engine: 1 })) + '\n');
   run(); r = run('--check');

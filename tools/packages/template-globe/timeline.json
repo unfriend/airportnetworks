@@ -1,0 +1,33 @@
+{
+  "v": 1,
+  "about": "The globe template's chapters and timed changes, the story's timeline as data: the build pastes it as TIMELINE (tools/engine/SPEC.md, \"The timeline as data\"; tools/packages/AUTHORING.md, sections 4 and 13). Times are story seconds from the story's start. A label's or a sound's at is a place by name (one of GLOBE.places) or by number ('lat_lon'). Edit it here, or retime a copy in the studio's lane view and bake it back (node tools/engine/bake.mjs <key>).",
+  "chapters": [
+    { "key": "title", "name": "The Earth", "a": 0, "b": 20 },
+    { "key": "places", "name": "Places", "a": 20, "b": 40 }
+  ],
+  "start": {},
+  "ev": [
+    { "t": 0, "on": "camera", "what": "cam", "set": "earth", "view": "default", "spin": -20 },
+    { "t": 0.2, "on": "earth", "what": "show", "dur": 1.8 },
+    { "t": 0.6, "on": "panel", "what": "line", "line": "title.title" },
+    { "t": 1.6, "on": "panel", "what": "line", "line": "title.lede" },
+    { "t": 2, "on": "sound", "what": "cue", "name": "whoosh", "set": "earth", "at": "centre", "note": "the Earth comes in" },
+    { "t": 3, "on": "panel", "what": "line", "line": "title.earth", "dur": 8.5 },
+    { "t": 6, "on": "panel", "what": "line", "line": "title.set", "dur": 5.5 },
+    { "t": 12, "on": "panel", "what": "line", "line": "title.copy" },
+    { "t": 15, "on": "panel", "what": "line", "line": "title.credits" },
+    { "t": 19, "on": "camera", "what": "cam", "set": "earth", "view": "default", "spin": 10, "ease": "spin" },
+    { "t": 20.6, "on": "panel", "what": "line", "line": "places.title" },
+    { "t": 21.5, "on": "panel", "what": "line", "line": "places.fade" },
+    { "t": 22.5, "on": "panel", "what": "line", "line": "places.vienna" },
+    { "t": 22.5, "on": "labels", "what": "label", "set": "earth", "at": "vienna", "html": "<b>Vienna</b>", "dur": 16.5, "cls": "cyn", "note": "a place by name: GLOBE.places" },
+    { "t": 22.5, "on": "sound", "what": "cue", "name": "pick", "set": "earth", "at": "vienna" },
+    { "t": 23, "on": "camera", "what": "cam", "set": "earth", "view": "europe", "spin": 0 },
+    { "t": 24, "on": "panel", "what": "line", "line": "places.tokyo" },
+    { "t": 24, "on": "labels", "what": "label", "set": "earth", "at": "35.7_139.7", "html": "<b>Tokyo</b>", "dur": 15, "cls": "amb", "note": "a place by number: lat_lon" },
+    { "t": 28, "on": "panel", "what": "line", "line": "places.explore" },
+    { "t": 32, "on": "panel", "what": "line", "line": "places.go" },
+    { "t": 34, "on": "camera", "what": "cam", "set": "earth", "view": "europe", "spin": 100 },
+    { "t": 40, "on": "camera", "what": "cam", "set": "earth", "view": "default", "spin": 0 }
+  ]
+}
