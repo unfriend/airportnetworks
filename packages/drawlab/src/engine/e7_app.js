@@ -1,20 +1,8 @@
 //#use AUD
 // ------------------------------------------------------------- narration --
 // Captions only: no recording (no file, no request for one; a recording would be audio/narration.mp3 in the package)
-const narrationFile = () => pkgUrl('audio/narration.mp3');
-const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
-// (the shared audioInit, only when there is a recording: AUD stays null without one)
-function audioInit() {
-  if (!hasNarration() && !ARR.url) return;
-  AUD = HOST.audio.narration(arrVoice(), AUD_HOOKS);   // (an arrangement's recording, or the story's own)
-  for (const name of ['seek', 'togglePlay', 'enterExplore', 'enterStory']) {
-    const f = APP[name];
-    APP[name] = function (...args) { const r = f.apply(APP, args); if (AUD) { AUD.seeked(); audioSync(); } return r; };
-  }
-}
-//#use audioSync audioFollow audioLabel audioToggle SLIDE slidesOn slideStop slideVoice slideStep slideTail slideSound
-//#use slideNext slideToggle slideSig slideDOM SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
-//#use sfxPos
+//#use narrationFile hasNarration audioInit~2
+//#use @audio
 // ================================================================== APP ==
 const APP = {
   mode: 'story', t: 0, playing: true,
@@ -45,8 +33,7 @@ const APP = {
 };
 
 //#use lastNow EXV
-const frameLife = () => false, frameLow = () => {}, frameFloor = () => {};   // (frame: nothing life size, low or on a floor)
-//#use pageIdle frame applyTheme LOAD init loadStep warm
+//#use frameLife pageIdle frame applyTheme LOAD init loadStep warm
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
   // (a scene whose state changed by itself, the picture pages once read: the panes' lines again)

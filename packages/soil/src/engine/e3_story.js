@@ -437,9 +437,7 @@ const SPIN = {
   },
 };
 SPIN.vienna = SPIN.of(HOP.from[1]) + 0.02; SPIN.japan = SPIN.of(HOP.to[1]);
-// no set turns into another at a hand-over (buildCamera's MORPH)
-const MORPH = {};
-//#use buildCamera setYaw smoothSeg spinEase
+//#use MORPH buildCamera setYaw smoothSeg spinEase
 // the story's view at time t: [az, el, dist, tx, ty, tz, narrow factor, FIT's target shift x, y, z, and LOW's two]
 // (in a headset a set's stand view may take over while it is the scene, see standView: none in this story yet)
 const storyCam = t => (XR.on ? standView(storyView(t), standW(t)) : storyView(t));

@@ -5,7 +5,7 @@
 const SCENES = [
   ['ring', 'Ring', 'Sixty people, each knowing their four nearest; rewire some of the friendships at random.'],
 ];
-const SCENE_SHORT = {};
+//#use SCENE_SHORT
 const TABS = [['network', 'Network']];
 //#use ctlsOf ctlShown~2
 const isPerson = i => Number.isInteger(i) && i >= 0 && i < HELLO.N;
@@ -22,8 +22,7 @@ const X = { tab: 'network', scene: 'ring', ctl: { ring: { rw: '0.05' } }, t0: 0,
 const STEP = new Set(['path_from', 'path_to']);
 //#use orbit ctlValue ctlOf
 // a view option's camera: the cam view of the same name
-const CAM_ALIAS = {};
-//#use camFor viewCam viewIs~2
+//#use CAM_ALIAS camFor viewCam viewIs~2
 // what the sets know (their api()): the ring's picking
 const API = {};
 //#use api NEXT

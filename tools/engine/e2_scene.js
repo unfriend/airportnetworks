@@ -100,6 +100,9 @@ function primeStep(dt) {
     }
   } catch (e) { PRIME.off = true; PRIME.q.length = 0; console.warn('prime: stopped', e); }
 }
+//#part STRIP_FIT
+// on a small screen held sideways the scene stands back to fit the strip above the panel (resize)
+const STRIP_FIT = 0.9;
 //#part _vd
 // ---------------------------------------------------------------- camera --
 // A view is [az, el, dist, tx, ty, tz]: look at the target (tx, ty, tz) from the

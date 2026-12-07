@@ -5,9 +5,7 @@ const SET_ORDER = ['scale'].concat(DIVE_CHAIN);
 // every set in the scale's frame: the story never turns one set to meet the camera (setYaw stays 0), the dive places
 // them all (updateSets)
 const FRAME = Object.fromEntries(SET_ORDER.map(k => [k, 'scale']));
-// on a small screen held sideways the scene stands back to fit the strip above the panel (resize)
-const STRIP_FIT = 0.9;
-//#use frameOf buildScene BUILD buildMs buildTurn PRIME primeCheck primeStep _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
+//#use STRIP_FIT frameOf buildScene BUILD buildMs buildTurn PRIME primeCheck primeStep _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
 //#use LV updateLight
 
 // ---------------------------------------------------------------------------------------------------- dive --

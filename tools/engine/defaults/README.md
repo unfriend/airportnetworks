@@ -9,14 +9,16 @@ in `tools/packages/AUTHORING.md` and the template's `README.md`. `e3_story.js` a
 own.
 
 - `e1_head.js`: the head: `HOST.register` with the story's key (`@@KEY@@`, put in by the build), `KEY`, `pkgUrl`,
-  `pkgMeta`, `SETS` and the sets (`//@@SETS@@`).
+  `pkgMeta`, `SETS` and the sets (`//@@SETS@@`). airports, cellstress, crowds, dive, the exposome, hello, ppicell,
+  proteins, spatial and zoom take it (their own heads, the same but for comments, deleted on 7 December 2026).
 - `e2_scene.js`: the scene's parts and `STRIP_FIT`; no `SET_ORDER`: the story declares its sets' order in its own
   `e3_story.js` (the build refuses a story that does not: `NEEDS_DECL` in `tools/engine/story.mjs`).
 - `e5_xr.js`: `//#use @xr`, the headset's 113 parts (micro, mutation, ovary, qubits, soil and topo take it: their own
   byte-for-byte copies were deleted on 7 December 2026, the owner's word).
 - `e6_panels.js`: the headset's panel: `@panel`, the story's points, the panes `PANES` describes (`drawTabPane`,
   `drawPane`), `sigMainX`.
-- `e7_app.js`: narration (only when the package has `audio/narration.mp3`), `@audio`, `APP` (entering explore mode
+- `e7_app.js`: narration (only when the package has `audio/narration.mp3`: `narrationFile`, `hasNarration`,
+  `audioInit~2`), `@audio`, `frameLife`, `APP` (entering explore mode
   carries the story's look over), `initEnd` (`@init`, a link's `#<key>&explore&...`, `initGo`), `ARR` and `storyReturn`.
 
 A default is made from a file several stories hold the same, or (the owner's decision of 6 December 2026,

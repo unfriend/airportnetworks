@@ -99,6 +99,15 @@ const A = i => NET.index.get(i);
 
 
 // ----------------------------------------------------------- graph maths --
+// bfs, bestPath, connectivity and mulberry: sets/graph.js, pasted in place of the next line by every build and test
+// that pastes this file (src/build.mjs; tools/engine/SPEC.md, "Taking another story's sets: uses")
+// The graph maths of the airports story's network (bfs, bestPath, connectivity) and the seeded random numbers (mulberry),
+// which the protein story's model held the same, byte for byte, until 7 December 2026: kept once here. Not a set: each
+// model.js (this story's and packages/proteins/src/sets/model.js) has a line //@@GRAPH@@ in its "graph maths" section, and
+// every build and test that pastes a model.js puts this file's text in its place (this story's src/build.mjs and
+// src/test-globe.mjs, the protein story's src/build.mjs and src/test-proteins.mjs, the pass story's src/build.mjs; the two
+// others take it by use('airports/graph'), so tools/engine/all.mjs rebuilds them after a change here). Each function reads
+// the pasting model's NET ({ N, E, adjS, adj, deg, eu, ev }) when it runs, never at load.
 function bfs(s, removed) {
   const { N, adjS, adj } = NET;
   const dist = new Int16Array(N).fill(-1), order = new Int32Array(N);
@@ -4324,9 +4333,7 @@ function updateSets(S, t, dt, story) {
   primeStep(dt);   // (the globe's 18,858 routes and its land, the cell's links: one thing a frame while frames come fast, not all on the frame the globe first shows)
 }
 
-// on a small screen held sideways the scene stands back to fit the strip above the panel (resize)
-const STRIP_FIT = 0.9;
-//#use _vd viewDir narrowK lowK applyCamera _yA keepCamera resize LV updateLight
+//#use STRIP_FIT _vd viewDir narrowK lowK applyCamera _yA keepCamera resize LV updateLight
 // the globe's look (the shared parts: land, lakes, shaders, meshes, light), which the airports story's buildScene, pasted
 // unchanged as PASS_AIRPORTS, builds its globe with (sets/globe.js)
 //#use GLOBE_LAND globeOptions globeBytes globeRings globeW globeMask globeTexture globeGLSL globeMaterial atmosphereMaterial
@@ -4878,9 +4885,7 @@ function buildStory() {
   for (const n in TR) TR[n].sort((x, y) => x[0] - y[0]);
   buildCamera(wp);
 }
-// no set turns into another at a hand-over (buildCamera's MORPH)
-const MORPH = {};
-//#use buildCamera setYaw smoothSeg spinEase storyCam
+//#use MORPH buildCamera setYaw smoothSeg spinEase storyCam
 //#use LBL labelEl
 // (a story label's text is a function, read again when the language changes: relabel)
 function label(set, at, fn, tIn, tOut, cls) {
@@ -5708,11 +5713,7 @@ function sigMainX() {
   return ['x', LANG, audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), X.n, X.shark, GL.sets.fish.sharks(), GL.sets.fish.refused(), !!GL.lifeOn, JSON.stringify(X.out), Math.floor(X.out.day), X.city, X.prot].join('|');
 }
 const XR_HERE = 'pass';
-// the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
-// its own
-const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
-const FLOW_BOLD = true;
-//#use xrLandingClose drawStoriesPane
+//#use XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 // the main panel is the engine's drawMain, with the story's name in its language (xrTitle); under the story or explore
 // mode its foot (drawMainFoot): a line, in the story the hint (the fish life size, the room, the anchor), and the
 // language switch

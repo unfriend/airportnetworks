@@ -6,14 +6,7 @@ const sigMainS = () => xrHint() + (DSUR.on ? '|sur' : '|ball');
 function sigMainX() {
   return ['x', audioLabel(), xrSig(), X.tab, diveBandAtZ(X.ze).key, xrHint(), DSUR.on ? 'sur' : 'ball'].join('|');
 }
-// the station's story (slideshow, sound effects, shared rooms) and the panel's title: story.json's
-const XR_HERE = KEY;
-const XR_TITLE = (pkgMeta() || {}).title || KEY;
-// the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
-// its own
-const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
-const FLOW_BOLD = true;
-//#use xrLandingClose drawStoriesPane
+//#use XR_HERE XR_TITLE XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 // under the story, the band that leads and its size (src/SPEC.md, section 6, "Canvas twin"): nothing that changes each
 // frame or second is on any card (in a shared room the room's own hint takes its place there: drawMain)
 const ZHINT = {}, xrHint = () => { const b = diveBandAtZ(DIVE.z); return ZHINT[b.key] || (ZHINT[b.key] = `${b.name}: ${diveSize(Math.pow(10, (b.z0 + b.z1) / 2))} across`); };

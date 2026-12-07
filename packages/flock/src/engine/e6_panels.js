@@ -1,5 +1,5 @@
 //#use @panel
-const sigMainS = () => '';
+//#use sigMainS
 // explore mode in the main panel's signature (sigMain)
 function sigMainX() {
   return ['x', audioLabel(), xrSig(), X.scene, JSON.stringify(X.ctl[X.scene] || {}), GL.sets.flock.falcons()].join('|');

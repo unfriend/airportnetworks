@@ -16,8 +16,8 @@ build used to write (`build.mjs --full <file>` writes that program, `--full -` t
 
 ## What is where
 
-- `sets/model.js`: the routes (`NET_B64`: never edited by hand), `HOP_DIST`, the network (`NET`) and its maths (`bfs`,
-  `bestPath`, `connectivity`, `permutation`, `km`), the communities, `STATS` (NetworkX on the full graph), the geometry,
+- `sets/model.js`: the routes (`NET_B64`: never edited by hand), `HOP_DIST`, the network (`NET`) and its maths
+  (`permutation`, `km`; `bfs`, `bestPath`, `connectivity` and `mulberry` are `sets/graph.js`, below), the communities, `STATS` (NetworkX on the full graph), the geometry,
   the airports' and routes' shaders, the globe's scene (`buildScene`), the highlights, the closures' and the path's marks,
   and the search (`matches`, `findAirport`). Since 7 December 2026 the globe itself (the land and the lakes, their
   decoders, the sphere's and the glow's shaders and meshes, the light) is the shared parts' (`tools/engine/e2_scene.js`,
@@ -25,6 +25,11 @@ build used to write (`build.mjs --full <file>` writes that program, `--full -` t
   options, `GLOBE`). It is not a set: `build.mjs` pastes it, from its line `const NET_B64=` on, inside a function of its
   own (`AIRPORTS_GLOBE`); `packages/pass/src/build.mjs` pastes the same lines as `PASS_AIRPORTS` (and takes
   `@globe-look` itself). Its header says so; never edit it without rebuilding both (this story, pass).
+- `sets/graph.js` (7 December 2026): the graph maths airports' and proteins' models held the same, byte for byte
+  (`bfs`, `bestPath`, `connectivity`, `mulberry`). Every build that pastes a `model.js` puts it in place of that file's
+  line `//@@GRAPH@@`, where the functions stood: this story's `build.mjs` and `test-globe.mjs`, the protein story's
+  build (`use('airports/graph')`) and `test-proteins.mjs`, and the pass story's build (`ORIGINALS`' `fill`). After
+  editing it, `node tools/engine/all.mjs packages/airports/src/sets/graph.js` rebuilds airports, proteins and pass.
 - `sets/globe.js`: the story's one set (`SETS.globe`): the globe's scene in the set's group, faded with it, lit, its
   atmosphere placed and its airports sized by a draw hook (the camera read from its `matrixWorld`), and what the
   hand-written frame did to the globe (its `applyUniforms`) done from the set's params (`globe_nodes` ... `globe_selp`; the

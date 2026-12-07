@@ -13,7 +13,8 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; 
 const near = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
 
 // ---- the model: its network (the scene needs THREE and is not made here)
-const model = read('sets/model.js'), from = model.search(/^\/\/ Curated, illustrative/m);
+// (the airports story's sets/graph.js in place of the line //@@GRAPH@@, as src/build.mjs pastes it)
+const model = read('sets/model.js').replace('//@@GRAPH@@\n', () => read('../../airports/src/sets/graph.js')), from = model.search(/^\/\/ Curated, illustrative/m);
 const M = new Function('HOST', 'THREE', model.slice(from) + '\nreturn { PPI, NET, A, COMM_NAMES, STATS, bfs, bestPath, connectivity };')({}, {});
 const { NET, A, PPI, COMM_NAMES, STATS, bfs, bestPath, connectivity } = M;
 ok(NET.N === 254 && NET.E === 375, `254 proteins and 375 interactions (${NET.N}, ${NET.E})`);

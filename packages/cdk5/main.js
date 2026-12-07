@@ -2607,9 +2607,7 @@ function updateSets(S, t, dt, story) {
   }
 }
 
-// on a small screen held sideways the scene stands back to fit the strip above the panel (resize)
-const STRIP_FIT = 0.9;
-//#use _vd viewDir narrowK lowK applyCamera _yA keepCamera resize LV updateLight
+//#use STRIP_FIT _vd viewDir narrowK lowK applyCamera _yA keepCamera resize LV updateLight
 // (the core draws every protein as balls of its residues: sets/balls.js and sets/pballs.js; since 30 November 2026 no
 // structure files are fetched, so the shared engine's molecule parts are not used)
 //#from e3_story
@@ -3136,9 +3134,7 @@ function buildStory() {
   a = C0.alzheimer.a;
   label('net', 'top', '<b>Coloured by disease</b> · grey: none known', (a + 10) * K_T, (a + 15) * K_T, 'amb');
 }
-// no set turns into another at a hand-over (buildCamera's MORPH)
-const MORPH = {};
-//#use buildCamera setYaw smoothSeg spinEase
+//#use MORPH buildCamera setYaw smoothSeg spinEase
 // the story's view at time t: [az, el, dist, tx, ty, tz, narrow factor, FIT's target shift x, y, z, and LOW's two]
 // (in a headset the first chapter stands you inside the map instead: standW and xrPlace)
 const storyCam = t => storyView(t);
@@ -3605,18 +3601,14 @@ function xrStand() { return XR.inW > 0.001 && XR.inV; }
 //#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
 //#use panelPaint FADE FADECV panelFade panelSend panelPatch
 //#use sigMain
-const sigMainS = () => '';
+//#use sigMainS
 // explore mode in the main panel's signature (sigMain)
 function sigMainX() {
   return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), X.prot, X.term, X.path, X.inside, X.q, X.tpage, XS.net_hyper > 0.5, XR.on].join('|');
 }
 const XR_HERE = 'cdk5';
 const XR_TITLE = 'The switch that sticks';
-// the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
-// its own
-const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
-const FLOW_BOLD = true;
-//#use xrLandingClose drawStoriesPane
+//#use XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 //#use xrHint drawMain
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl

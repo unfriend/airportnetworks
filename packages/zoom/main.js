@@ -1,13 +1,9 @@
 //#from e1_head
-// One thread (the zoom story, a story package: tools/packages/SPEC.md): one continuous zoom from the Earth's friendship
-// network down through a city, a person, the liver, a lobule, a liver cell and its protein network, a mitochondrion and
-// ATP synthase, then across the cell into the nucleus, its chromatin and one gene, ATP5F1A, and the way its protein goes
-// back into the machine; then all the way out. Each stop is a network of its own, joined by one lit thread; measured links
-// (protein contacts, ppicell's data; the machine's subunit contacts, lbi's atp.js) look different from those drawn for
-// illustration. Every number from src/sets/facts.js (FACTS) or computed from data at load. Made by the app's authors.
+// A story package (tools/packages/SPEC.md): what it shows, who made it and where its numbers come from are in the
+// README.md beside this file.
 // Runs inside index.html, which owns the page, the renderer and the headset session.
-// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/) and the sets and
-// engine files in src/: edit those, not this file.
+// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/), the default
+// engine files (tools/engine/defaults/) and the sets and engine files in src/: edit those, not this file.
 HOST.register('zoom', function (HOST) {
 'use strict';
 //#use D2R $ fmt esc css K d_smooth_clamp
@@ -8602,9 +8598,7 @@ const SET_ORDER = ['thread', 'earth', 'city', 'person', 'liver', 'tissue', 'cell
 // every set in the thread's frame: the story never turns one set to meet the camera (setYaw stays 0), the zoom places
 // them all (updateSets)
 const FRAME = Object.fromEntries(SET_ORDER.map(k => [k, 'thread']));
-// on a small screen held sideways the scene stands back to fit the strip above the panel (resize)
-const STRIP_FIT = 0.9;
-//#use frameOf buildScene buildSet sceneJoin BUILD buildMs buildTurn PRIME primeCheck primeStep _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
+//#use STRIP_FIT frameOf buildScene buildSet sceneJoin BUILD buildMs buildTurn PRIME primeCheck primeStep _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
 //#use LV updateLight
 
 // --------------------------------------------------------------------------------------------------- zoom --
@@ -8766,9 +8760,7 @@ CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); }); // chapter times on 
 // view, metres: written by the zoom each frame from zway, never keyed)
 const DEF_MORE = { zway: 0, zoom: LADDER[0].L }, LIN = new Set(), LOG = new Set();
 //#use C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
-// each set's views nudged so they fit beside the side panel on a wide screen: { set: { view: [daz, del, ddist, dtx,
-// dty, dtz] } } (added to the set's own view, in story and explore mode alike); none here
-const FIT = {};
+//#use FIT
 // how much further back a view stands on a phone held upright: { set: { view: factor } }
 const NARROW = { thread: { default: 1.15, close: 1.1, far: 1.15 } };
 //#use narrowOf anchorOf
@@ -8992,9 +8984,7 @@ function buildStory() {
   buildCamera(wp);
   ZOOM.check = zoomCheck();
 }
-// no set turns into another at a hand-over (buildCamera's MORPH)
-const MORPH = {};
-//#use buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
+//#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
 //#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh trackHTML buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline
 // the engine's updateStoryDOM, with the panel's top taken as the read-out's foot (zoomClearTop): the read-out is held at
@@ -9045,9 +9035,7 @@ const X = { tab: 'scenes', scene: 'earth', ctl: {}, t0: 0, turn: 'on', zw: { way
 // params that pick something by number jump to their new value instead of easing through the ones in between
 const STEP = new Set();
 //#use orbit ctlValue ctlOf
-// a view option's camera: the cam view of the same name, or the one it stands for ({ set: { option: view } })
-const CAM_ALIAS = {};
-//#use camFor viewCam viewIs~2
+//#use CAM_ALIAS camFor viewCam viewIs~2
 // what the sets know (their api())
 const API = {};
 //#use api NEXT
@@ -9203,14 +9191,7 @@ const sigMainS = () => xrHint();
 function sigMainX() {
   return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), xrHint()].join('|');
 }
-// the station's story (slideshow, sound effects, shared rooms) and the panel's title: story.json's
-const XR_HERE = KEY;
-const XR_TITLE = (pkgMeta() || {}).title || KEY;
-// the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
-// its own
-const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
-const FLOW_BOLD = true;
-//#use xrLandingClose drawStoriesPane
+//#use XR_HERE XR_TITLE XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 // under the story, the scale read-out (src/SPEC.md, "The read-out"): the stop that leads, its size and its count (in a
 // shared room the room's own hint takes its place there: drawMain; the thread's label shows it in the scene as well)
 const ZHINT = {}, xrHint = () => { const k = ZOOM.now.stop; return ZHINT[k] || (ZHINT[k] = (r => `${r[0]}: ${r[1]} · ${r[2]}`)(zoomReadout(k))); };
@@ -9248,18 +9229,7 @@ function drawScenesPane(ctx, P, x, y, W, bottom) {
 // ------------------------------------------------------------- narration --
 // Captions only by default. A recording, audio/narration.mp3 in the package (and NARRATION_SYNC in e3_story.js to
 // match it), is played as soon as the index lists it (node tools/packages/scan.mjs): no file, no request for one.
-const narrationFile = () => pkgUrl('audio/narration.mp3');
-const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
-// (audioInit, only when there is a recording: AUD stays null without one, and the lines that would play it do nothing)
-function audioInit() {
-  if (!hasNarration() && !ARR.url) return;
-  AUD = HOST.audio.narration(arrVoice(), AUD_HOOKS);   // (an arrangement's recording, or the story's own)
-  // react at once to play/pause, seeks, chapter jumps and mode changes
-  for (const name of ['seek', 'togglePlay', 'enterExplore', 'enterStory']) {
-    const f = APP[name];
-    APP[name] = function (...args) { const r = f.apply(APP, args); if (AUD) { AUD.seeked(); audioSync(); } return r; };   // (AUD: a copy's recording may come and go)
-  }
-}
+//#use narrationFile hasNarration audioInit~2
 //#use audioSync audioFollow audioLabel audioToggle SLIDE slidesOn slideStop slideVoice slideStep slideTail slideSound
 //#use slideNext slideToggle slideSig SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
 //#use sfxPos
@@ -9315,8 +9285,7 @@ const APP = {
 };
 
 //#use lastNow EXV
-const frameLife = () => false, frameLow = () => {}, frameFloor = () => {};   // (frame: nothing life size, low or on a floor)
-//#use pageIdle frame applyTheme LOAD init loadStep warm
+//#use frameLife pageIdle frame applyTheme LOAD init loadStep warm
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
 //#use initStart initKeys initPlay

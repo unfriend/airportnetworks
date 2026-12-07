@@ -80,10 +80,18 @@ below 309 if it names one of step 13's (the panes and the state described once: 
 `collabState`, `collabApply`, `PANE_ACT`, `paneWords`, `paneRows`, `paneItems`, `paneCtl`, `paneKey`, `renderPane`,
 `renderPanes`, `paneClick`, `paneInput`, `sigMainX`, `drawPane`, `drawTabPane`; the template takes both kinds, so a story
 made from it needs 309), and below 311 if it names one of step 15's (search: `searchBox`, `attachSuggest`,
-`drawKeyboard`, `xrPickSuggestion`). Other parts are not checked: a story that takes a
+`drawKeyboard`, `xrPickSuggestion`), and below 321 if it names one of the clean-ups' parts (`CLEAN_PARTS`, 7 December
+2026: `audioInit~2`, `STRIP_FIT`, `DEF_MORE`, `FIT`, `MORPH`, `CAM_ALIAS`, `sigMainS`, `XR_HERE`, `XR_TITLE`,
+`XR_STEP_LINES`, `FLOW_BOLD`, `narrationFile`, `hasNarration`, `frameLife`; the templates and the default engine files
+take them, so a story made from either template needs 321). Other parts are not checked: a story that takes a
 part newer than its `needs` would break on an older app. A set of yours that takes `smin`, `smax` or `perp` (a `//#use`
 line in your own `engine/e1_head.js`, a copy of the default, before `//@@SETS@@`) is drawn by `tools/engine/shot.mjs`,
 not by a `harness.html` of your own that loads set files with the kit alone.
+
+Your build also writes `src/program.json` (7 December 2026, the part-reach record): a fingerprint of your whole program,
+comments and spaces left out, and the parts it takes. Commit it with your change. It is not part of your package's
+fingerprint (no device gets it); `--check` fails while it is out of date, and when a shared part changes, the records
+that change show which stories need a look (`tools/engine/SPEC.md`, "The part-reach record").
 
 A first `story.json`:
 
@@ -1121,11 +1129,12 @@ From `docs/plan-2026-12-06.md`. Until a step is done, use the way this guide des
 
 ## 13. A globe story
 
-The Earth as the scene, the airports story's look (7 December 2026; `needs` 320; every part and option in
+The Earth as the scene, the airports story's look (7 December 2026; `needs` 320, 321 with the clean-ups' parts the
+globe template takes; every part and option in
 `tools/engine/SPEC.md`, "The globe parts"). Two ways, the second building on the first.
 
 **The globe template** (`tools/packages/template-globe/`: the Earth as a set, the template's camera). Copy it instead of
-the template in section 2, step 2, and go on with steps 3 to 6 as there, with `"needs": 320` (or the release you build
+the template in section 2, step 2, and go on with steps 3 to 6 as there, with `"needs": 321` (or the release you build
 against) in `story.json`:
 
 ```

@@ -5,7 +5,7 @@
 const SCENES = [
   ['cell', 'Cell', 'The interactome of Menche and colleagues (2015) in the cell map\'s model cell, each protein where the Human Protein Atlas finds it. A link can happen only where its two proteins share a space.'],
 ];
-const SCENE_SHORT = {};
+//#use SCENE_SHORT
 const TABS = [['scenes', 'Cell'], ['pick', 'Pick'], ['net', 'Network']];
 //#use ctlsOf ctlShown~2
 // pp: the protein picked (PDATA's number; -1 none), pc: the place picked (0 to 12; -1 none): one at a time
@@ -25,9 +25,7 @@ const X = { tab: 'scenes', scene: SET_ORDER[0], ctl: { cell: Object.assign({}, E
 const STEP = new Set(['cell_show', 'cell_faces', 'cell_sides', 'cell_kind', 'cell_pp', 'cell_pc', 'cell_ties', 'cell_cxs', 'cell_cxp', 'cell_cxon', 'cell_top', 'cell_sup', 'cell_rel', 'cell_pls',
   'cell_grp', 'cell_own', 'cell_live', 'cell_pw']);
 //#use orbit ctlValue ctlOf
-// a view option's camera: the cam view of the same name, or the one it stands for ({ set: { option: view } })
-const CAM_ALIAS = {};
-//#use camFor viewCam viewIs~2
+//#use CAM_ALIAS camFor viewCam viewIs~2
 // what the sets know (their api())
 const API = {};
 //#use api NEXT

@@ -26,6 +26,9 @@ let T_END = NARRATION_SYNC[NARRATION_SYNC.length - 1][0];
 //#part C
 const C = Object.fromEntries(CH.map(c => [c.key, c]));
 
+//#part DEF_MORE
+// the engine's own params beside the sets' (DEF): none here; none keyed at an even pace or on a log scale (evalTrack)
+const DEF_MORE = {}, LIN = new Set(), LOG = new Set();
 //#part DEF
 // every param of every set, at rest; the sets themselves start hidden
 const DEF = {};
@@ -61,6 +64,10 @@ const fadeVal = (t, a, b, d) => (t <= a || t >= b ? 0 : Math.min(smooth((t - a) 
 
 //#part ST
 const ST = { labels: [], items: [], stand: [] };   // (stand: the headset's stand views, see standView)
+//#part FIT
+// each set's views nudged so they fit beside the side panel on a wide screen: { set: { view: [daz, del, ddist, dtx,
+// dty, dtz] } } (added to the set's own view, in story and explore mode alike); none here
+const FIT = {};
 //#part view
 // a set's camera view by name (falls back to its default view)
 // (with the story's own framing on top: FIT)
@@ -330,6 +337,9 @@ function buildDefaults() {
   Object.assign(DEF, DEF_MORE);
   for (const k of SET_ORDER) for (const n of GL.sets[k].log || []) LOG.add(n);
 }
+//#part MORPH
+// no set turns into another at a hand-over (buildCamera's MORPH)
+const MORPH = {};
 //#part buildCamera
 // camera waypoints: [t, az, el, dist, tx, ty, tz, ease, set, narrow factor, FIT's target shift (, LOW's two)]; 'spin'
 // segments turn at a steady pace.

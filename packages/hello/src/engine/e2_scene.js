@@ -3,7 +3,5 @@
 const SET_ORDER = ['ring', 'path'];
 // sets drawn in another set's frame: the path lies on the ring, so the two always turn together
 const FRAME = { path: 'ring' };
-// on a small screen held sideways the scene stands back to fit the strip above the panel (resize)
-const STRIP_FIT = 0.9;
-//#use frameOf buildScene buildSet sceneJoin updateSets~2 _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
+//#use STRIP_FIT frameOf buildScene buildSet sceneJoin updateSets~2 _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
 //#use LV updateLight

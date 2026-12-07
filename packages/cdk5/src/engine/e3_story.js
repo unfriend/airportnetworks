@@ -521,9 +521,7 @@ function buildStory() {
   a = C0.alzheimer.a;
   label('net', 'top', '<b>Coloured by disease</b> · grey: none known', (a + 10) * K_T, (a + 15) * K_T, 'amb');
 }
-// no set turns into another at a hand-over (buildCamera's MORPH)
-const MORPH = {};
-//#use buildCamera setYaw smoothSeg spinEase
+//#use MORPH buildCamera setYaw smoothSeg spinEase
 // the story's view at time t: [az, el, dist, tx, ty, tz, narrow factor, FIT's target shift x, y, z, and LOW's two]
 // (in a headset the first chapter stands you inside the map instead: standW and xrPlace)
 const storyCam = t => storyView(t);

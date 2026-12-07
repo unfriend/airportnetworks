@@ -22,6 +22,12 @@ const AUD_HOOKS = {
   },
   error() { xrMsg('The narration file could not be played. Export it as a standard MP3 and upload it again.'); },
 };
+//#part narrationFile
+// the story's recording: its package's audio/narration.mp3 (pkgUrl), played only when the index lists it (hasNarration)
+const narrationFile = () => pkgUrl('audio/narration.mp3');
+//#part hasNarration
+// whether the package has its recording (story.json's files, through the index: pkgMeta), which audioInit~2 reads
+const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
 //#part audioInit
 function audioInit() {
   AUD = HOST.audio.narration(arrVoice(), AUD_HOOKS);   // (an arrangement's recording, or the story's own)
@@ -29,6 +35,18 @@ function audioInit() {
   for (const name of ['seek', 'togglePlay', 'enterExplore', 'enterStory']) {
     const f = APP[name];
     APP[name] = function (...args) { const r = f.apply(APP, args); AUD.seeked(); audioSync(); return r; };
+  }
+}
+//#part audioInit~2
+// (audioInit, only when there is a recording: AUD stays null without one, and the lines that would play it do nothing;
+// the story declares hasNarration, as tools/engine/defaults/e7_app.js does: needs 321, PART_FLOOR)
+function audioInit() {
+  if (!hasNarration() && !ARR.url) return;
+  AUD = HOST.audio.narration(arrVoice(), AUD_HOOKS);   // (an arrangement's recording, or the story's own)
+  // react at once to play/pause, seeks, chapter jumps and mode changes
+  for (const name of ['seek', 'togglePlay', 'enterExplore', 'enterStory']) {
+    const f = APP[name];
+    APP[name] = function (...args) { const r = f.apply(APP, args); if (AUD) { AUD.seeked(); audioSync(); } return r; };   // (AUD: a copy's recording may come and go)
   }
 }
 //#part audioSync
@@ -293,6 +311,9 @@ function warm(root) {
   LOAD.warm = null;
   return false;
 }
+//#part frameLife
+// (frame: nothing life size, low or on a floor)
+const frameLife = () => false, frameLow = () => {}, frameFloor = () => {};
 //#part pageIdle
 // (v224) a page at rest draws nothing, as a headset away from its station does (xrIdle): a paused story, its frame
 // once drawn (a set's look depends only on its params and the time), is not worked out or drawn again until something

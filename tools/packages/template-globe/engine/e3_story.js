@@ -15,12 +15,14 @@ const CH = [
 const NARRATION_SYNC = [[0, 0], [CH[CH.length - 1].b, CH[CH.length - 1].b]];
 //#use storyT narrT T_END
 CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); }); // chapter times on the recording's clock
-// the engine's own params beside the sets' (DEF): none here; none keyed at an even pace or on a log scale (evalTrack)
-const DEF_MORE = {}, LIN = new Set(), LOG = new Set();
-//#use C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
-// each set's views nudged so they fit beside the side panel on a wide screen: { set: { view: [daz, del, ddist, dtx,
-// dty, dtz] } } (added to the set's own view, in story and explore mode alike); none here
-const FIT = {};
+// DEF_MORE (the part): the engine's own params beside the sets' (DEF), none, nothing eased evenly or on a log scale;
+// a story with its own writes const DEF_MORE = { ... }, LIN = new Set([...]), LOG = new Set([...]); here and takes
+// DEF_MORE off this line
+//#use DEF_MORE C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
+// FIT (the part): no set's views nudged to fit beside the side panel on a wide screen; a story with its own
+// writes const FIT = { <set>: { <view>: [daz, del, ddist, dtx, dty, dtz] } }; here (added to the set's own view,
+// in story and explore mode alike) in place of this line
+//#use FIT
 // how much further back a view stands on a phone held upright: { set: { view: factor } }
 const NARROW = { earth: { default: 1.15 } };
 //#use narrowOf anchorOf
@@ -90,8 +92,8 @@ function buildStory() {
   label('earth', 'vienna', '<b>Vienna</b>', C.places.a + 2.5, C.places.b - 1, 'cyn');
   label('earth', TOKYO, '<b>Tokyo</b>', C.places.a + 4, C.places.b - 1, 'amb');
 }
-// no set turns into another at a hand-over (buildCamera's MORPH)
-const MORPH = {};
-//#use buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
+// MORPH (the part): no set turns into another at a hand-over; a story whose set turns into the next writes
+// const MORPH = { <the next set>: '<the set before>' }; here and takes MORPH off this line
+//#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
 //#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline
