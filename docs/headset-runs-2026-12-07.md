@@ -2,7 +2,7 @@
 
 What the Quest 3 on the bench measured on 7 December 2026, after the pages `docs/headset-runs-2026-12-06.md` and
 `docs/headset-runs-2026-12-03.md`: the first run of the draw lab (`drawlab`, step 4 of `docs/plan-2026-12-06.md`) on
-networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8), the stories moved onto the shared search, played whole (part 9), ppicell played whole after its fix (part 10), hello on the timeline as data (part 11), airports on the framework (part 12), the budgets measured again on networks-v312 (part 13), the meme set in the studio before step 17 (part 14), the budgets with the Stories cards' warming held (part 15), the meme set with step 17 (part 16), where the uploads go, with the sharp text layer on and off (part 17), and the meme set after the switch and walk fixes (part 18). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
+networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6), the stories moved onto shared blocks (part 7) `MOLC`'s middle level after its fix, with ppicell's repeating long frames (part 8), the stories moved onto the shared search, played whole (part 9), ppicell played whole after its fix (part 10), hello on the timeline as data (part 11), airports on the framework (part 12), the budgets measured again on networks-v312 (part 13), the meme set in the studio before step 17 (part 14), the budgets with the Stories cards' warming held (part 15), the meme set with step 17 (part 16), where the uploads go, with the sharp text layer on and off (part 17), the meme set after the switch and walk fixes (part 18), and airports, pass and the exposome on the shared globe parts (part 19). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`: the `## Measured`
 table and the VrApi table of each); none is estimated.
 
@@ -914,3 +914,28 @@ scene), all 92 steps done in 462.5 s. Against part 16's job `20261207-150612-oqp
   it). Flips still cost one or two refreshes each (16 to 21 ms). The walk with names on and no sharp pictures missed more
   (20 against 9) and two single stretches missed 3 to 4 frames that part 16 did not (origin alone, net with hubs off): one
   run each, not told apart from noise.
+
+## 19. Airports on the template, with the shared globe parts (networks-v320)
+
+v320 puts the globe into shared parts (`globeSet`, the globe camera, labels, the legend; `tools/engine/SPEC.md`, "The globe
+parts") and moves airports onto the template (its tabs as `PANES`, its room state as `XDEF`, the shared keys); pass and the
+exposome take the shared globe. On the Quest 3 (`qt3r5nuh`, AR, 120 Hz, idle, bench mode):
+
+| job | what | result |
+|---|---|---|
+| `20261207-193933-b8tq` | `whole airports` (`337f7b1f`) | 234 s played, 190 s measured; 8.40 ms mean, 0.97 missed a second, longest frame 57 ms, GPU 77 %; weakest chapter 6 (108 s on): 8.46 ms, 1.48 missed a second, GPU 88 % |
+| `20261207-195252-09t8` | `budget airports` | every row ok, every figure the baseline's (v313): calls 7 to 9 an eye, triangles 44k to 82.6k, 3,214 points; the run's uploads 121,101 KB, the same to the kilobyte |
+| `20261207-193935-bbsn` | `budget pass` | every row ok; calls and triangles unchanged; uploads 178,349 KB against 176,972 (+1,377) |
+| `20261207-193936-b42c` | `budget exposome` | every row ok; calls and triangles unchanged; uploads 111,412 KB against 102,559 (+8,853) |
+
+- **No cost from the move.** Airports' whole run matches part 12's (step 18, job `0lfg`: 8.40 ms, 0.86 missed a second,
+  56 ms, GPU 77 %; chapter 6 8.44 ms, 1.32 missed a second, GPU 88 %); the missed counts differ by about as much as two
+  runs of one unchanged story do (part 9). Its budget is the baseline's in every column.
+- **The uploads that rose** in pass (+0.8 %) and the exposome (+8.6 %) stay well under the flag (25 %). The baseline keeps
+  no breakdown by kind, so the cause is not shown; the exposome's 8.9 MB is close to one more redraw of its 1024 x 1200
+  card in the whole run (4,800 KB an upload, two with the sharp-text layer, part 17), and its card is now most of its
+  uploads (17 of them, 81.6 MB of 111.4 MB).
+- The first `budget airports` (`20261207-193935-1xai`) was lost when a logbook push restarted the test relay; `09t8` is
+  the same job sent again.
+- Not tried on the headset (untested there): the new panes in use, the search in the Airport tab, the closures slider,
+  a room between two devices on format networks-68.
