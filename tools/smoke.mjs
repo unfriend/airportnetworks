@@ -5126,6 +5126,21 @@ if (runs('studio cuts')) {
       const sw = STUDIO.state().badWhy, line = document.querySelector('#pane-scene').textContent;
       if (STUDIO.state().bad !== 1 || J(sw) !== J(seven.why)) out.push('the state, badWhy: ' + J(sw));
       if (!line.includes("1 item in layout.json could not be read: cuts 1, id 'memes01': its id is not 6 lowercase letters or digits.")) out.push('the Scene pane does not name the dropped item: ' + J(line.slice(0, 300)));
+      // the headset's twin (paneBlocks, which drawPane draws) says the same; Upload's note names the first one
+      if (!paneBlocks('scene').some(b => typeof b.p === 'string' && b.p.includes("cuts 1, id 'memes01'"))) out.push("the headset's Scene pane does not name the dropped item");
+      if (badSay(seven.why, 1) !== "cuts 1, id 'memes01': its id is not 6 lowercase letters or digits") out.push("Upload's words: " + J(badSay(seven.why, 1)));
+      // only the first five kept, every one counted; an id with markup shown as text; a group left with fewer than 2
+      // items named in groups by its place; a layout that is not the studio's said so
+      const many = readLayout({ studio: 1, cuts: Array.from({ length: 7 }, (_, k) => ({ id: 'bad' + k, on: 'nobody', p: [0, 1, 0] })) });
+      if (many.bad !== 7 || many.why.length !== 5) out.push('7 bad items: ' + J([many.bad, many.why.length]));
+      const mk = readLayout({ studio: 1, cuts: [{ id: '<b>x</b>', on: 'nobody', p: [0, 1, 0] }] });
+      STU.bad = mk.bad; STU.badWhy = mk.why; renderPanes();
+      const pm = document.querySelector('#pane-scene');
+      if (!pm.textContent.includes("id '<b>x</b>'")) out.push('an id with markup is not shown as text: ' + J(pm.textContent.slice(0, 300)));
+      const grp = readLayout({ studio: 1, cuts: [{ id: 'aaaaaa', on: 'nobody', p: [0, 1, 0] }], groups: [{ id: 'grp001', items: ['aaaaaa', 'zzzzzz'] }] });
+      if (grp.bad !== 1 || J(grp.why) !== J([{ list: 'groups', i: 0, id: 'grp001', why: 'fewer than 2 of its items are left' }])) out.push('a group left with one item: ' + J(grp.why));
+      const nst = readLayout({ objects: [] });
+      if (nst.bad !== 1 || badSay(nst.why, 1) !== 'the layout: it is not a studio layout ("studio": 1)') out.push('not a studio layout: ' + J(nst.why));
       STU.bad = kb[0]; STU.badWhy = kb[1]; renderPanes();
       return out;
     })()`);

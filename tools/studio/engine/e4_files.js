@@ -425,9 +425,11 @@ function readLayout(j) {
   });
   return out;
 }
-// which field made a record bad (one left out reads it), else a plain word: only for the few readLayout names
+// which field made a record bad (one left out reads it), else a plain word: only for the few readLayout names, and only
+// its first 40 fields tried (a record with thousands of keys would cost keys x keys a drop); a record with two bad fields,
+// or one norm checks across fields, gets the plain word too
 function badField(kind, x, id) {
-  for (const k of Object.keys(x)) if (k !== 'id') { const y = Object.assign({}, x); delete y[k]; if (norm(kind, y, id)) return `its field '${k.slice(0, 20)}' could not be read`; }
+  for (const k of Object.keys(x).slice(0, 41)) if (k !== 'id') { const y = Object.assign({}, x); delete y[k]; if (norm(kind, y, id)) return `its field '${k.slice(0, 20)}' could not be read`; }
   return 'a field it could not read';
 }
 // a layout's lists, by kind, and each one's name in layout.json
@@ -732,7 +734,7 @@ async function onLayoutEvent(d) {
   if (d && okScene(d.name) && !scenesT) scenesT = later(() => { scenesT = 0; listScenes(SRC.gen); }, 600);
   if (d && okScene(d.name) && copyLike(d.name)) COPIES.sig = '';   // (a copy's layout saved: read again with that listing)
   if (!d || d.name !== STU.scene || !STU.scene) return;
-  if (d.gone) { STU.saved = keyOf([]); STU.savedAt = 0; STU.savedBy = ''; STU.mine = 0; dirty(true); return; }
+  if (d.gone) { STU.saved = keyOf([]); STU.savedAt = 0; STU.savedBy = ''; STU.mine = 0; STU.bad = 0; STU.badWhy = []; dirty(true); return; }
   if (STU.mine && Math.abs((+d.at || 0) - STU.mine) < 2) return;   // (our own save)
   const gen = STU.gen;
   try {
@@ -740,7 +742,7 @@ async function onLayoutEvent(d) {
     if (gen !== STU.gen) return;
     const L = readLayout(j.layout);
     STU.story = keepStory(j.layout);
-    STU.saved = keyOf(L.items, L.settings); STU.savedAt = j.layout ? L.at || +d.at || +j.layoutAt || 0 : 0; STU.savedBy = L.by;
+    STU.saved = keyOf(L.items, L.settings); STU.savedAt = j.layout ? L.at || +d.at || +j.layoutAt || 0 : 0; STU.savedBy = L.by; STU.bad = L.bad; STU.badWhy = L.why;   // (the amber line follows the layout saved elsewhere)
   } catch (e) { /* the next save says it again */ }
   dirty(true);
 }
