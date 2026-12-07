@@ -2,7 +2,7 @@
 
 What the Quest 3 on the bench measured on 7 December 2026, after the pages `docs/headset-runs-2026-12-06.md` and
 `docs/headset-runs-2026-12-03.md`: the first run of the draw lab (`drawlab`, step 4 of `docs/plan-2026-12-06.md`) on
-networks-v301 (part 1), the studio's Data network (part 2), takes (part 3) and the ghost hands (part 5). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
+networks-v301 (part 1), the studio's Data network (part 2), takes (part 3), the ghost hands (part 5), the shared drawing parts against the lab's own (part 6) and the stories moved onto shared blocks (part 7). `tools/packages/DRAWING.md`, "What drawlab measured", holds the same numbers as the drawing rules' table.
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`: the `## Measured`
 table and the VrApi table of each); none is estimated.
 
@@ -562,3 +562,54 @@ counts real presses and names the inputs. The same plan on networks-v306, job `2
 (emulated), 0 controllers; real presses 0*; both groups hidden at each probe (`controllers shown no/no`), nothing pale blue
 in hello, and in the studio only bliss-xp's own glass (the hourglass and the screen); the pictures show no disc and no ray.
 Not shown: whether a worn headset ever reports such a ghost (outside bench mode nothing changed).
+
+## 6. The shared drawing parts against the lab's own (networks-v308)
+
+`bench/plans/drawlab-ab.json` (step 10, `HOST.bench.ab` switch `drawlab.parts`: A 0 the lab's own drawing, B 1 the shared
+parts `BALLD`, `MOLC`, `LABELD`), job `20261207-053757-7fas` on networks-v308 (AR, 120 Hz, the fixed view unless named),
+116 steps, 662 s, every step ok. Each pair is ABBA, 6 s a stretch:
+
+| pair | A (lab's own) | B (shared part) |
+| --- | --- | --- |
+| balls impostors 200k | 0 missed/s, 8.33 ms | 0, 8.33 ms |
+| balls ico20 30k | 0, 8.33 ms | 0.08, 8.33 ms |
+| balls ico80 10k | 0, 8.33 ms | 0, 8.33 ms |
+| balls impostors 100k near | 0, 8.33 ms | 0, 8.33 ms |
+| balls impostors 100k inside | 0, 8.33 ms | 0, 8.33 ms |
+| molfar 20k | 0, 8.33 ms | 0.25, 8.35 ms |
+| **molmid 3k** | **0.25, 8.35 ms** | **7, 11.03 ms** (p95 12.72 ms) |
+| molnear 100 | 0, 8.33 ms | 0, 8.33 ms |
+| molnear 100 near | 0.17, 8.35 ms | 0, 8.33 ms |
+| labels batch 200 | 0, 8.33 ms | 0.5, 8.36 ms |
+| labels batch 200 near | 0, 8.33 ms | 0, 8.33 ms |
+| labels batch 200 small pages | 0.41, 8.35 ms | 0, 8.33 ms |
+
+Eleven pairs show no difference. `MOLC`'s middle level does: at 3,000 molecules, with the same 8 calls an eye, the same
+1,004,518 triangles and the same 1.1 ms of script on both sides, the shared part costs about 2.7 ms more a frame, so the
+cost is the GPU's. A fix is being built (v310, `bench/plans/molc-ab.json` to judge it); only drawlab uses `MOLC`.
+
+## 7. The stories moved onto shared blocks, played whole (networks-v308)
+
+Step 11 (v308) moved 22 stories onto the shared chapter list, start and end, each proven to put together the same program
+(`progdiff` 0). `node tools/bench/bench.mjs whole <key>` for the 13 moved main-card stories, jobs `20261207-053758-tz7s`
+to `20261207-053808-nsn2` (AR, 120 Hz):
+
+| story | played s | mean ms | missed/s | longest ms | GPU % | weakest chapter |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| lbi | 646 | 8.39 | 0.75 | 63 | 62 | 2: 8.43 ms, 1.37 missed/s |
+| nmd | 535 | 8.37 | 0.57 | 50 | 79 | 2: 8.40 ms, 0.93 missed/s |
+| endo | 461 | 8.41 | 1.02 | 64 | 72 | 3: 8.55 ms, 2.38 missed/s, GPU 92 % |
+| pet | 362 | 8.39 | 0.77 | 47 | 73 | 1: 8.40 ms, 1.04 missed/s |
+| micro | 486 | 8.38 | 0.75 | 52 | 65 | 7: 8.39 ms, 0.85 missed/s |
+| ovary | 467 | 8.38 | 0.66 | 28 | 56 | 6: 8.39 ms, 0.84 missed/s |
+| qubits | 535 | 8.38 | 0.64 | 57 | 52 | 5: 8.40 ms, 0.87 missed/s |
+| mutation | 504 | 8.38 | 0.68 | 50 | 48 | 2: 8.39 ms, 0.84 missed/s |
+| topo | 528 | 8.38 | 0.67 | 54 | 64 | 5: 8.38 ms, 0.78 missed/s |
+| pass | 406 | 8.41 | 0.98 | 49 | 61 | 4: 8.48 ms, 1.51 missed/s, GPU 87 % |
+| soil | 664 | 8.39 | 0.81 | 56 | 68 | 2: 8.41 ms, 1.12 missed/s |
+| ppicell | 910 | 8.40 | 1.01 | 142 | 71 | 7: 8.43 ms, 1.39 missed/s |
+| tutorial | 215 | 8.40 | 0.91 | 68 | 47 | 3: 8.44 ms, 1.36 missed/s |
+
+Every story ran to explore mode and held 8.37 to 8.41 ms over the whole story, the range the every-story runs of 3
+December gave the same stories (`docs/headset-runs-2026-12-03.md`, 8.33 to 8.43 ms an opening): the move cost nothing the
+Quest shows. ppicell's one 142 ms frame is a single frame in 910 s (chapter 7's worst 5 s: 8.72 ms, 27 missed).
