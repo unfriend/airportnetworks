@@ -1526,11 +1526,13 @@ function xrClear(gx, gy, gz, Rmax, q) {
 //#part xrPickSuggestion
 // (slice P1-8, step 15) a suggestion pressed on the headset's keyboard (drawKeyboard): the keyboard closes and empties, the
 // page's search box (#q, where there is one) shows the item's name, and the story's searchPick(i, text) does what a pick
-// on the page does (a story with a PANES search row; endo, lbi and nmd write their own)
+// on the page does (a story with a PANES search row; endo, lbi and nmd write their own). (7 December 2026) The box shows
+// it only where it is in no pane or in the tab on show: a keyboard opened in another tab picks for that tab (airports' Paths
+// tab: the From or To end, its searchPick)
 function xrPickSuggestion(i) {
-  const q = XR.kbd.q, box = $('#q');
+  const q = XR.kbd.q, box = $('#q'), pn = box && box.closest ? box.closest('.pane') : null;
   XR.kbd.open = false; XR.kbd.q = '';
-  if (box) box.value = searchItem(i, 'page')[0];
+  if (box && (!pn || pn.id === 'pane-' + X.tab)) box.value = searchItem(i, 'page')[0];
   searchPick(i, q);
 }
 //#part globeXR

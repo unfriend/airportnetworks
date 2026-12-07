@@ -127,6 +127,7 @@ export const STATED = {
   sigMainXS: 'a function: an array of terms the explore panes show beyond the tab, the scene, the controls and XDEF\'s fields, after them in the signature (sigMainX; unstated: none; soil gives [XR.on])',
   // (slice P1-8, step 15: the search parts; read on a redraw (KBD) or as a query is typed (searchSkip))
   KBD: 'an object of optional fields for the headset\'s keyboard: hint, noun, tip, row { x, px, cut, note }, digits, space, pair { test, say, label, go } (drawKeyboard; unstated: the defaults there; endo, lbi and nmd state theirs)',
+  SEARCH_KEY: 'a key (ev.key): in explore mode it brings up the page\'s search box, its tab first (initKeys; unstated: none; airports \'/\')',
   searchSkip: 'a pattern: a query it matches shows no suggestions on the page (attachSuggest; unstated: none; lbi\'s routes, "TP53 to BRCA1")',
 };
 // the replacements still to share: the baseline after slice S1 (tools/engine/hooks.mjs --check fails on a pair no longer

@@ -66,6 +66,12 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
 // shell's renderPane and drawPane do not know the row
 export const SEARCH_ROW_DECL = { renderPane: ['searchBox', 'attachSuggest', 'searchItem', 'searchPick'], drawPane: ['searchField', 'drawKeyboard'] };
 export const SEARCH_ROW_FLOOR = 311;
+// (7 December 2026, airports on the template) the row kinds list, seg, big, plot and ends: what each reads besides, by the
+// part that draws it (big: none), asked only of a story whose PANES holds such a row (paneHas); each needs ROW_FLOOR, the
+// release whose renderPane and drawPane know it
+export const ROW_DECL = { list: { renderPane: ['listHtml', 'itemAttrs'], drawPane: ['drawList'] }, seg: { renderPane: ['segHtml', 'itemAttrs'], drawPane: ['drawSeg'] },
+  plot: { renderPane: ['plotHtml'], drawPane: ['drawPlot'] }, ends: { renderPane: ['endsHtml', 'attachSuggest', 'searchItem'], drawPane: ['drawEnds'] }, big: {} };
+export const ROW_FLOOR = 318;
 // (the small helpers smin, smax and perp are the shared parts of e1_head: a set takes them by `//#use smin smax perp` in the
 // story's engine/e1_head.js. The copies the stories held on 7 December 2026 stay, as many as each held, since moving them
 // changes each program and breaks dive's and zoom's own bundles (SPEC.md, "Found repeated"); a new copy fails the build
@@ -107,6 +113,8 @@ const GLOBE_PARTS = ['GLOBE_LAND', 'globeOptions', 'globeBytes', 'globeRings', '
   'atmosphereMaterial', 'globeSphere', 'globeAtmosphere', 'globeLight', 'globeShows', 'globeXYZ', 'globeLL', 'globeKm', 'globeSet', 'globePrep', 'globePose',
   'applyCamera~2', 'globeToView', 'globeFromView', 'globeCam', 'globeSetCam', 'buildCamera~4', 'globeCamAt', 'storyCam~3', 'setYaw~2', 'labelFade',
   'legendHTML', 'orbit~2', 'flyTo~2', 'orbitStep~2', 'orbitZoom', 'orbitDrag', 'globeOrbitFrom', 'collabView~3', 'collabSetView~3', 'globeXR'];
+const ROW_PARTS = ['paneEnter', 'statsHtml~2', 'itemAttrs', 'listHtml', 'segHtml', 'plotHtml', 'endsHtml', 'stats~3', 'drawList', 'drawSeg', 'drawPlot', 'drawEnds',
+  'drawFootX~2', 'sigFootX'];
 const PANE_PARTS = ['XKEYS', 'xFirst', 'xOk', 'xApply', 'collabState', 'collabApply', 'PANE_ACT', 'paneWords', 'paneRows', 'paneItems', 'paneCtl',
   'paneKey', 'renderPane', 'renderPanes', 'paneClick', 'paneInput', 'sigMainX', 'drawPane', 'drawTabPane'];
 // a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
@@ -125,7 +133,9 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // (slice P1-9, step 16: the timeline as data; 312 if step 16's release is 312)
   Object.fromEntries(TL_PARTS.map(n => [n, 312])),
   // (step 19, the globe parts; 318 if their release is 318: GLOBE_PARTS, below)
-  Object.fromEntries(GLOBE_PARTS.map(n => [n, 318])));
+  Object.fromEntries(GLOBE_PARTS.map(n => [n, 318])),
+  // (airports on the template, 7 December 2026: the row kinds' parts, the footer described once; 318 with the globe parts)
+  Object.fromEntries(ROW_PARTS.map(n => [n, 318])));
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
@@ -237,6 +247,9 @@ export function proof(name, sj, own, full, open = []) {
   const late = new Map();
   for (const m of own.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) if (PART_FLOOR[n] && !(sj.needs >= PART_FLOOR[n])) late.set(n, PART_FLOOR[n]);
   if (late.size) bad.push(`story.json's needs is ${sj.needs}, but main.js names ${[...late.keys()].join(' ')}, parts a shell's engine.js has from release ${Math.max(...late.values())} (PART_FLOOR): raise needs to ${Math.max(...late.values())} or later`);
+  const kinds = Object.keys(ROW_DECL).filter(k => paneHas(own.replace(/^\/\/#use .*$/gm, ''), [k]));
+  if (kinds.length && !(sj.needs >= ROW_FLOOR)) bad.push(`story.json's needs is ${sj.needs}, but its PANES holds ${kinds.join(', ')} rows, which a shell's renderPane and drawPane draw from release ${ROW_FLOOR} (ROW_FLOOR): raise needs to ${ROW_FLOOR} or later`);
+  if (/kind: *(?:\[[^\]]*)?'int\[\]/.test(own) && !(sj.needs >= LIST_KIND_FLOOR)) bad.push(`story.json's needs is ${sj.needs}, but its XDEF has a field of the kind 'int[]', which a shell's xOk takes from release ${LIST_KIND_FLOOR} (LIST_KIND_FLOOR): raise needs to ${LIST_KIND_FLOOR} or later`);
   if (!(sj.needs >= SEARCH_ROW_FLOOR) && paneSearch(own.replace(/^\/\/#use .*$/gm, ''))) bad.push(`story.json's needs is ${sj.needs}, but its PANES holds a search row, which a shell's renderPane and drawPane draw from release ${SEARCH_ROW_FLOOR} (SEARCH_ROW_FLOOR): raise needs to ${SEARCH_ROW_FLOOR} or later`);
   let a1 = null, a2 = null;
   try { a1 = assemble(own, P.parts, P.kit); } catch (e) { bad.push(`assemble failed on ${name}: ${e.message}`); }
@@ -480,7 +493,10 @@ export function compiles(full) {
 // raised; the build then writes the new record, which --check wants current. A story with no XDEF is not checked.
 // What it cannot see (the SPEC's list; the author raises COLLAB_V by hand there): controls not written as a literal list
 // in a set's text (setControls), a control's option values and XDEF's in and ok (keys and kinds only are recorded)
-export const KINDS = /^(int|num|str|bool)(\|null)?$/;
+// (7 December 2026: 'int[]', a list of whole numbers, airports' closed airports and its path's ends; its xOk is release 318's:
+// LIST_KIND_FLOOR)
+export const KINDS = /^(int|num|str|bool|int\[\])(\|null)?$/;
+export const LIST_KIND_FLOOR = 318;
 export const SHAPE_FILE = 'shape.json';
 const isP = (x, v) => !!x && x.t === 'p' && x.v === v;
 // the tokens of `const <name> = <[ or {>` at column 0 of a text, from that bracket to its partner; null where there is none
@@ -536,7 +552,7 @@ export function stateShape(files, sets) {
     else if (kd && isP(T[kd.at], '[')) { kinds = []; for (let k = kd.at + 1; k < T.length && !isP(T[k], ']'); k++) if (T[k].s !== undefined) kinds.push(T[k].s); }
     if (!kinds) bad.push(`XDEF's ${e.key}: no kind written out ('int', 'num', 'str' or 'bool', with '|null' where null is allowed; an entry of several fields may give a list, one a field)`);
     else if (kinds.length !== names.length) bad.push(`XDEF's ${e.key}: ${kinds.length} kinds for ${names.length} fields`);
-    else kinds.forEach((k, i) => { if (!KINDS.test(k)) bad.push(`XDEF's ${names[i]}: the kind '${k}' is none of 'int', 'num', 'str', 'bool' (each with '|null' where null is allowed)`); });
+    else kinds.forEach((k, i) => { if (!KINDS.test(k)) bad.push(`XDEF's ${names[i]}: the kind '${k}' is none of 'int', 'num', 'str', 'bool', 'int[]' (each with '|null' where null is allowed)`); });
     names.forEach((n, i) => fields.push([n, kinds && kinds[i] !== undefined ? kinds[i] : null]));
   });
   // (an XDEF written empty, {}, is a state of the tab, the scene and the controls alone, as the template's; one with
@@ -594,17 +610,18 @@ export function shapeCheck(src, files, sets) {
 }
 // whether a story's PANES holds a search row (a row { search: ... }; step 15's fix round): read in the text of its
 // declaration, strings, comments and template text skipped (tokens); the text without its //#use lines
-export function paneSearch(text) {
+export function paneHas(text, keys) {
   const m = /^(?:const|let|var) PANES\b/m.exec(text);
   if (!m) return false;
   const T = tokens(text.slice(m.index)), isP = (k, v) => !!T[k] && T[k].t === 'p' && (v === undefined || T[k].v === v);
   for (let k = 0, d = 0, on = false; k < T.length; k++) {
     const t = T[k];
     if (t.t === 'p' && '([{'.includes(t.v)) { d++; on = true; } else if (t.t === 'p' && ')]}'.includes(t.v)) { if (--d <= 0 && on) return false; } else if (!on && isP(k, ';')) return false;
-    else if (on && ((t.t === 'id' && t.v === 'search') || (t.t === 'v' && t.s === 'search')) && isP(k + 1, ':') && (isP(k - 1, '{') || isP(k - 1, ','))) return true;
+    else if (on && ((t.t === 'id' && keys.includes(t.v)) || (t.t === 'v' && keys.includes(t.s))) && isP(k + 1, ':') && (isP(k - 1, '{') || isP(k - 1, ','))) return true;
   }
   return false;
 }
+export const paneSearch = text => paneHas(text, ['search']);
 // the names a part the story takes needs it to declare (NEEDS_DECL; with a PANES search row also SEARCH_ROW_DECL): [] or
 // one message a name. A name is there when the story's text declares it at column 0 or a //#use line takes it (a part)
 export function needDecl(own) {
@@ -613,10 +630,11 @@ export function needDecl(own) {
   const text = own.replace(/^\/\/#use .*$/gm, ''), row = paneSearch(text);
   const ask = (n, ds, r) => { for (const d of [].concat(ds || [])) if (!want.has(d)) want.set(d, [n, r]); };
   for (const n of take) { ask(n, NEEDS_DECL[n], false); if (row) ask(n, SEARCH_ROW_DECL[n], true); }
+  for (const kind in ROW_DECL) if (paneHas(text, [kind])) for (const n of take) ask(n, ROW_DECL[kind][n], kind);
   return [...want].filter(([d]) => !take.includes(d) && !new RegExp(`^(?:const|let|var|function) ${d}\\b`, 'm').test(text))
     .map(([d, [n, r]]) => d === 'SET_ORDER'
       ? `main.js names ${n}, which reads SET_ORDER, but the story declares no SET_ORDER (const SET_ORDER = ['<set>', ...], the sets in the order the story shows them, in engine/e3_story.js: the default engine/e2_scene.js leaves it to the story; tools/engine/SPEC.md, "Defaults")`
-      : `main.js names ${n}${r ? ' and its PANES holds a search row' : ''}, which reads ${d}, but the story ${/^take the part/.test(DECL_HOW[d]) ? `neither takes nor declares ${d}` : `declares no ${d}`} (${DECL_HOW[d]})`);
+      : `main.js names ${n}${r ? ` and its PANES holds a ${r === true ? 'search' : r} row` : ''}, which reads ${d}, but the story ${/^take the part/.test(DECL_HOW[d]) ? `neither takes nor declares ${d}` : `declares no ${d}`} (${DECL_HOW[d]})`);
 }
 // a build's end: write, --check or --full, as the usage above says
 export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2) }) {

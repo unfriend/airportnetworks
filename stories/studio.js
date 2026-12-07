@@ -29041,7 +29041,7 @@ function sfxStep(was, dt) {
 function sfxPos(set, at, out) {
   const s = set && GL.sets[set];
   if (!s) out.set(0, 0, 0).applyMatrix4(GL.world.matrixWorld);
-  else { const p = anchorOf(set, at); out.set(p[0], p[1], p[2]).applyMatrix4(s.group.matrixWorld); }
+  else { if (typeof at === 'string' && s.point && !(s.anchors && Object.prototype.hasOwnProperty.call(s.anchors, at))) at = s.point(at) || at; const p = anchorOf(set, at); out.set(p[0], p[1], p[2]).applyMatrix4(s.group.matrixWorld); }
   return isFinite(out.x + out.y + out.z);
 }
 const APP = {
@@ -29267,7 +29267,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '9de07cf34130f8a3';
+const STUDIO_BUILD = 'a9f2dc2a9f7886da';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

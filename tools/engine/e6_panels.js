@@ -1068,20 +1068,36 @@ function sigMainX() {
 // a key of VC. live and acts are the page's (a custom row's draw puts its own regions; a chip's act is its flow item's fn).
 // (Step 15) A search row: searchField with its words (a press opens the keyboard) and 90 under it; while the keyboard is
 // open (XR.kbd.open) a tab with a search row drawn here (not only: 'page', not hidden by when()) is the keyboard alone
-// (drawKeyboard). Drawn on a redraw
+// (drawKeyboard). (7 December 2026, airports on the template) ends (drawEnds, 116 + gap 0), list (drawList; gap 10), seg
+// (drawSeg: a label and its buttons on a line, 56 high + gap 18; same: on the line of the seg row before it, after it),
+// big (px 64, bold, its colour col; 80 + gap 0) and plot (drawPlot; gap 0); PANES.bar is the footer's (drawFootX~2).
+// Drawn on a redraw
 function drawPane(tab, ctx, P, x, y, W, bottom) {
   const rows = paneRows(tab);
   if (XR.kbd.open && rows.some(r => r.search !== undefined && r.only !== 'page' && !(r.when && !r.when()))) return drawKeyboard(ctx, P, x, y, W);
+  let seg = null;
   for (const r of rows) {
     if (r.only === 'page' || (r.when && !r.when())) continue;
     const w = v => paneWords(v, 'xr'), g = d => (r.gap !== undefined ? r.gap : d), col = d => { const c = typeof r.col === 'function' ? r.col() : r.col; return c ? VC[c] || c : d; };
+    if (r.seg !== undefined) {
+      if (r.num) continue;
+      const on = r.same && seg, sy = on ? seg.y : y;
+      seg = { x: drawSeg(ctx, P, r, on ? seg.x + 22 : x, sy, W), y: sy };
+      if (!on) y += (r.h || 56) + g(18);
+      continue;
+    }
+    seg = null;
     if (r.head !== undefined) y += head(ctx, x, y, w(r.head));
     if (r.search !== undefined) { searchField(ctx, P, x, y, W, w(r.search)); y += 90 + g(0); }
+    else if (r.ends) y += drawEnds(ctx, P, r, x, y, W) + g(0);
     else if (r.ctl || r.chips) {
       const items = [];
       for (const line of paneItems(r)) for (const it of line) items.push({ id: it.id, label: paneWords(it.label, 'xr'), on: it.on, col: it.col, ink: it.ink, icon: it.icon, fn: it.act });
       y += flow(ctx, P, items, x, y, W, bottom, { px: r.px || 22, h: r.h || 50 }) + g(14);
-    } else if (r.stats) y += stats(ctx, x, y, W, typeof r.stats === 'function' ? r.stats() : r.stats, r.kw) + g(10);
+    } else if (r.list) y += drawList(ctx, P, r, x, y, W, bottom) + g(10);
+    else if (r.stats) y += stats(ctx, x, y, W, typeof r.stats === 'function' ? r.stats() : r.stats, r.kw) + g(10);
+    else if (r.big !== undefined) { setFont(ctx, vfont(r.px || 64, 700)); ctx.fillStyle = col(VC.ink); ctx.fillText(w(r.big), x, y); y += (r.h || 80) + g(0); }
+    else if (r.plot) y += drawPlot(ctx, P, r, x, y, W, bottom) + g(0);
     else if (r.num) y += numRow(ctx, P, r.num, x, y, W) + g(0);
     else if (r.sub !== undefined) y += textBlock(ctx, w(r.sub), x, y, W, r.px || 23, r.lh || 32, col(VC.muted), r.weight || 400, r.lines || 3) + g(12);
     else if (r.title !== undefined) y += textBlock(ctx, w(r.title), x, y, W, r.px || 26, r.lh || 34, col(VC.ink), r.weight || 700, r.lines || 1) + g(4);
@@ -1090,6 +1106,111 @@ function drawPane(tab, ctx, P, x, y, W, bottom) {
     else if (r.head !== undefined) y += g(0);
   }
 }
+//#part stats~3
+// rows of a name (muted) and its value (ink), as the HTML's dl.stats: [name, value, note, colour]: the value and its note
+// each wrapped to two lines under one another, a swatch before the value where the row gives a colour (airports' airport;
+// kw: the names' column)
+function stats(ctx, x, y, W, rows, kw = 190) {
+  let yy = y;
+  for (const [k, v, more, sw] of rows) {
+    setFont(ctx, vfont(23)); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, k, kw - 10), x, yy + 3);
+    let vx = x + kw;
+    if (sw) { swatch(ctx, vx, yy + 5, 22, sw); vx += 34; }
+    const hv = textBlock(ctx, v, vx, yy, W - (vx - x), 27, 36, VC.ink, 400, 2), hs = more ? textBlock(ctx, more, x + kw, yy + hv, W - kw, 21, 29, VC.muted, 400, 2) : 0;
+    yy += hv + hs + 14;
+  }
+  return yy - y;
+}
+//#part drawList
+// (7 December 2026) a list row in the headset (listHtml's twin): rows 52 high ('legend' 72; h), a row's background lit while
+// it is on or pointed at, each row that acts a region (its id): 'rank' its number (faint, right-aligned), the name in bold,
+// the line (muted, cut to fit), the note at the right; 'legend' a swatch, the name, the note at the right, the small line
+// under (faint); 'hops' a line above each row, its number in the list's colour (col, a key of VC), the name in bold, the line,
+// the note at the right. As many as fit above bottom, at most max; then more(n), the ones left out. Gives its height
+function drawList(ctx, P, r, x, y, W, bottom) {
+  const all = (typeof r.list === 'function' ? r.list('xr') : r.list) || [], look = r.look || 'rank', y0 = y, h = r.h || (look === 'legend' ? 72 : 52);
+  const w = v => { const t = paneWords(v, 'xr'); return t === undefined ? '' : String(t); }, max = Math.min(all.length, paneWords(r.max, 'xr') || all.length), hc = VC[r.col] || r.col || VC.violet;
+  let k = 0;
+  for (; k < max; k++) {
+    const it = all[k];
+    if (y + h > bottom - (r.more && k < all.length - 1 ? 40 : 0)) break;
+    if (look !== 'hops' && (it.on || (it.act && P.hover === it.id))) { rr(ctx, x - 8, y, W + 16, h, 8); ctx.fillStyle = it.on ? VC.on : VC.chip; ctx.fill(); }
+    if (look === 'legend') {
+      if (it.sw) swatch(ctx, x + 2, y + 13, 22, it.sw);
+      setFont(ctx, vfont(25)); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, w(it.name), W - 260), x + 38, y + 9);
+      setFont(ctx, vfont(21)); ctx.fillStyle = VC.muted; ctx.textAlign = 'right'; ctx.fillText(w(it.note), x + W, y + 12); ctx.textAlign = 'left';
+      ctx.fillStyle = VC.faint; ctx.fillText(fitText(ctx, w(it.small), W - 38), x + 38, y + 41);
+    } else if (look === 'hops') {
+      ctx.fillStyle = VC.line; ctx.fillRect(x, y, W, 2);
+      setFont(ctx, vfont(24, 700)); ctx.fillStyle = hc; ctx.fillText(String(it.n !== undefined ? w(it.n) : k + 1), x, y + 12);
+      ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, w(it.name), 196), x + 44, y + 12);
+      setFont(ctx, vfont(21)); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, w(it.line), W - 420), x + 250, y + 15);
+      ctx.textAlign = 'right'; ctx.fillText(w(it.note), x + W, y + 15); ctx.textAlign = 'left';
+    } else {
+      setFont(ctx, vfont(21)); ctx.fillStyle = VC.faint; ctx.textAlign = 'right'; ctx.fillText(w(it.n), x + 34, y + 15); ctx.textAlign = 'left';
+      setFont(ctx, vfont(25, 700)); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, w(it.name), 90), x + 54, y + 13);
+      setFont(ctx, vfont(24)); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, w(it.line), W - 330), x + 150, y + 14);
+      ctx.fillStyle = VC.ink; ctx.textAlign = 'right'; ctx.fillText(w(it.note), x + W, y + 14); ctx.textAlign = 'left';
+    }
+    if (it.act) P.regions.push({ id: it.id, x, y, w: W, h, fn: it.act });
+    y += look === 'hops' ? h : h + 4;
+  }
+  if (k < all.length && r.more) { setFont(ctx, vfont(21)); ctx.fillStyle = VC.muted; ctx.fillText(r.more(all.length - k), x + (look === 'hops' ? 44 : 0), y + 10); y += 40; }
+  return y - y0;
+}
+//#part drawSeg
+// (7 December 2026) a seg row in the headset (segHtml's twin, the footer's look): its label (muted, 22 px) at x, then its
+// items as buttons on the same line, 56 high (h), each as wide as its words (or its own w; px 22, an item's own px), lit
+// while on; the first of a line keeps 94 for its label, so the lines' buttons start together. Gives where it ends
+function drawSeg(ctx, P, r, x, y, W) {
+  const its = (typeof r.items === 'function' ? r.items() : r.items) || [], h = r.h || 56, t = paneWords(r.seg, 'xr');
+  setFont(ctx, vfont(22)); ctx.fillStyle = VC.muted; ctx.fillText(t, x, y + h / 2 - 10);
+  let bx = x + Math.max(r.same ? 0 : 94, textW(ctx, t) + 18);
+  for (const it of its) {
+    const px = it.px || r.px || 22, l = paneWords(it.label, 'xr');
+    setFont(ctx, vfont(px));
+    const bw = it.w || textW(ctx, l) + 44;
+    vButton(ctx, P, it.id, bx, y, bw, h, l, it.act, { on: it.on, px });
+    bx += bw + 8;
+  }
+  return bx - 8;
+}
+//#part drawPlot
+// (7 December 2026) a plot row in the headset (plotHtml's twin): 150 high (h), the values 0 to 1 up and xs to max across,
+// the level line at base, each line 3 wide in its colour (a key of VC or a CSS colour), the dashed line at mark; then the
+// keys in their colours on a line (20 px). Gives its height (none drawn: 0)
+function drawPlot(ctx, P, r, x, y, W) {
+  const p = typeof r.plot === 'function' ? r.plot() : r.plot;
+  if (!p) return 0;
+  const y0 = y, ch = r.h || 150, sy = v => y + ch - v * (ch - 10), sx = k => x + Math.min(p.max, k) / p.max * W, cc = c => VC[c] || c;
+  if (p.base !== undefined) { ctx.strokeStyle = VC.line; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, sy(p.base)); ctx.lineTo(x + W, sy(p.base)); ctx.stroke(); }
+  for (const [ys, c] of p.lines) { ctx.strokeStyle = cc(c); ctx.lineWidth = 3; ctx.beginPath(); p.xs.forEach((k, j) => (j ? ctx.lineTo(sx(k), sy(ys[j])) : ctx.moveTo(sx(k), sy(ys[j])))); ctx.stroke(); }
+  if (p.mark !== undefined) { ctx.setLineDash([6, 6]); ctx.strokeStyle = VC.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx(p.mark), y); ctx.lineTo(sx(p.mark), y + ch); ctx.stroke(); ctx.setLineDash([]); }
+  y += ch + 10;
+  if (r.keys) { setFont(ctx, vfont(20)); let lx = x; for (const [t, c] of r.keys) { const s = paneWords(t, 'xr'); ctx.fillStyle = cc(c); ctx.fillText(s, lx, y); lx += textW(ctx, s) + 22; } y += 40; }
+  return y - y0;
+}
+//#part drawEnds
+// (7 December 2026) an ends row in the headset (endsHtml's twin): the ends side by side as buttons 98 high, each its label
+// (cyan with its hint while on) and what it holds (show(), else value(); a dash when empty), pressed: its act. Gives 116
+function drawEnds(ctx, P, r, x, y, W) {
+  const n = r.ends.length, bw = (W - 16 * (n - 1)) / n;
+  r.ends.forEach((e, j) => {
+    const bx = x + j * (bw + 16), on = !!(e.on && e.on()), v = e.show ? e.show() : e.value(), l = paneWords(e.label, 'xr');
+    vButton(ctx, P, 'end:' + e.id, bx, y, bw, 98, '', e.act, { on });
+    setFont(ctx, vfont(21)); ctx.fillStyle = on ? VC.cyan : VC.muted; ctx.fillText(on && e.hint ? l + ' ' + paneWords(e.hint, 'xr') : l, bx + 16, y + 14);
+    setFont(ctx, vfont(28, 700)); ctx.fillStyle = v ? VC.ink : VC.faint; ctx.fillText(fitText(ctx, v || '—', bw - 32), bx + 16, y + 50);
+  });
+  return 116;
+}
+//#part drawFootX~2
+// (7 December 2026) explore mode's footer described once: PANES.bar, its seg rows (the page's bar under the panel), drawn
+// from 28, 22 (airports' Color, Pillars, Lines and Zoom)
+function drawFootX(ctx, P) { drawPane('bar', ctx, P, 28, 22, P.w - 56, P.h); }
+//#part sigFootX
+// the footer's explore signature (sigFoot, after its 'x'), for PANES.bar: each seg row's label and its items' words and
+// lit states, as drawFootX~2 shows them
+const sigFootX = () => paneRows('bar').filter(r => r.only !== 'page' && !(r.when && !r.when())).map(r => paneWords(r.seg, 'xr') + ':' + ((typeof r.items === 'function' ? r.items() : r.items) || []).map(it => paneWords(it.label, 'xr') + (it.on ? '*' : '')).join(',')).join('|');
 //#part drawTabPane
 // explore mode's pane for each tab (drawExplorePane): the tab's rows in PANES (drawPane); a story with panes of its own
 // too writes its own drawTabPane, calling drawPane(X.tab, ...) for the tabs it describes

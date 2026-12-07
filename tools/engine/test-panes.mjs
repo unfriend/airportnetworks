@@ -28,6 +28,10 @@
 //   keyboard while open with no KBD: the default hint, a note's own colour, Choose, Close, the keys; a suggestion pressed:
 //   xrPickSuggestion; a tab whose search row the headset does not draw keeps its pane), sigMainX with the keyboard,
 //   needDecl's names (a search row's too: SEARCH_ROW_DECL), paneSearch, proof's SEARCH_ROW_FLOOR.
+// - (airports on the template, 7 December 2026) the row kinds list (rank, legend, hops), seg (the bar's look, a NUM slider
+//   in a seg, written into #viewctl for the tab 'bar'), big, plot and ends: their HTML, their acts by paneClick (#viewctl
+//   too), their headset regions pressed, drawFootX and sigFootX; the kind 'int[]' (xOk, xApply's list compare); needDecl
+//   and proof for those rows (ROW_DECL, ROW_FLOOR, LIST_KIND_FLOOR), paneHas.
 // The real stories' proofs (panelsame, the panes' HTML and the state's JSON at many states against the release before)
 // are the builders' runs, not this test (tools/engine/SPEC.md, "Panes and state described once").
 // usage: node tools/engine/test-panes.mjs [--keep]   (exits 1 on a failure; --keep keeps the made-up packages)
@@ -37,7 +41,7 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { parts } from './parts.mjs';
-import { stateShape, setControls, needDecl, shapeText, paneSearch, proof, SEARCH_ROW_FLOOR } from './story.mjs';
+import { stateShape, setControls, needDecl, shapeText, paneSearch, paneHas, proof, SEARCH_ROW_FLOOR, ROW_FLOOR, LIST_KIND_FLOOR } from './story.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 let fails = 0, checks = 0;
 const ok = (c, what, more) => { checks++; if (!c) { fails++; console.log('FAIL ' + what + (more !== undefined ? ': ' + more : '')); } };
@@ -161,7 +165,7 @@ const regs = P => P.regions.map(r => [r.id, r.x, r.y, r.w, r.h, r.fn ? 'fn' : r.
   // (each button written, clicked: a fake element with the button's data-* as its dataset, in its pane)
   const press = (tab, attrs) => {
     const d = {}; attrs.replace(/data-([a-z]+)="([^"]*)"/g, (_, k, v) => { d[k] = v; });
-    const pane = { id: 'pane-' + tab }, b = { dataset: d, closest: s => (s === '[data-act]' ? (d.act !== undefined ? b : null) : s === '.pane' ? pane : null) };
+    const pane = { id: 'pane-' + tab }, b = { dataset: d, closest: s => (s === '[data-act]' ? (d.act !== undefined ? b : null) : s.startsWith('.pane') ? pane : null) };
     S.CALLS.length = 0;
     const took = S.paneClick({ target: b });
     return [took, S.CALLS.join('; ')];
@@ -217,7 +221,7 @@ const PANES = { x: [
   ].join('\n    '), 'a chip\'s id \'mod:3\' written as data-act="mod" data-v="3" (\'z\': data-act="z"), its page words, its own html; a ctl row\'s own opts; live wrapping its row');
   const press = attrs => {
     const d = {}; attrs.replace(/data-([a-z]+)="([^"]*)"/g, (_, k, v) => { d[k] = v; });
-    const pane = { id: 'pane-x' }, b = { dataset: d, closest: q => (q === '[data-act]' ? b : q === '.pane' ? pane : null) };
+    const pane = { id: 'pane-x' }, b = { dataset: d, closest: q => (q === '[data-act]' ? b : q.startsWith('.pane') ? pane : null) };
     S.CALLS.length = 0;
     return (S.paneClick({ target: b }) ? '+' : '-') + S.CALLS.join('; ');
   };
@@ -268,7 +272,7 @@ const PANES = { h: [
     `<div class="chips"><button type="button" data-act="ctl" data-scene="odd" data-ctl="k&amp;&quot;" data-v="a&lt;b"${on}>Less</button><button type="button" data-act="ctl" data-scene="odd" data-ctl="k&amp;&quot;" data-v="x&quot;y"${off}>Quoted</button></div>`,
   ].join('\n    '), 'a head on a stats row, a sub and a custom row written straight before it (the row itself still written); ids and values escaped in their attributes');
   const press = d => {
-    const pane = { id: 'pane-h' }, b = { dataset: d, closest: q => (q === '[data-act]' ? b : q === '.pane' ? pane : null) };
+    const pane = { id: 'pane-h' }, b = { dataset: d, closest: q => (q === '[data-act]' ? b : q.startsWith('.pane') ? pane : null) };
     S.CALLS.length = 0;
     return (S.paneClick({ target: b }) ? '+' : '-') + S.CALLS.join('; ');
   };
@@ -579,6 +583,81 @@ const PANES = { find: [
   edit(t => t.replace(/^const PANES = \{[\s\S]*?^\};\n/m, ''));
   r = run();
   ok(r.code === 1 && /reads PANES, but the story declares no PANES/.test(r.out), 'a part that reads PANES in a story with none: the build fails', r.out);
+}
+// ---- (airports on the template) the rows list, seg, big, plot and ends, the bar, the kind 'int[]'
+{
+  const NEWP4 = ['itemAttrs', 'listHtml', 'segHtml', 'plotHtml', 'endsHtml', 'paneEnter'], NEWP6 = ['stats~3', 'drawList', 'drawSeg', 'drawPlot', 'drawEnds', 'drawFootX~2', 'sigFootX'];
+  for (const n of NEWP4) ok(P4.has(n), `e4_explore.js has the part ${n}`);
+  for (const n of NEWP6) ok(P6.has(n), `e6_panels.js has the part ${n}`);
+  const LIB2 = (take(P1, ['esc']) + '\n' + take(P3, ['swCol', 'inkCol']) + '\n' + take(P4, ['chip', 'statsHtml~2', 'numOf', 'ctlsOf', 'ctlOf', 'ctlValue', 'sceneCtl', ...NEWP4.filter(n => n !== 'paneEnter')]) + '\n'
+    + take(P6, ['VC', 'vfont', 'rr', 'wrapLines', 'textBlock', 'fitText', 'vButton', 'swatch', 'head~2', 'vSlider', 'flow', 'numRow', ...NEWP6.filter(n => !/FootX|sigFootX/.test(n))])).replace(/^(function (setFont|textW)\b|const (setFont|textW) =)/m, m => m);
+  const XD2 = `const XDEF = { closed: { first: [], kind: 'int[]', set: c => { CALLS.push('setClosed ' + JSON.stringify(c)); X.closed = c; } }, ends: { first: null, kind: 'int[]|null' } };`;
+  const RS2 = `const X = { tab: 'list', scene: 'ring', ctl: {}, t0: 0, ...xFirst(), col: 'plain', k: 4 };
+const NUM = { k: { label: 'Lines', text: v => v + '', min: 0, max: 10, step: 1, col: '#46d9ff' } };
+const sOf = (o, v) => v, vOf = (o, s) => s;
+function setNum(k, v) { CALLS.push('setNum ' + k + ' ' + v); X[k] = v; }
+const ITEMS = side => [1, 2, 3].map(i => ({ id: 'hub:' + i, n: i, name: 'N' + i + '&', line: { page: 'p' + i, xr: 'x' + i }, note: i * 10 + '', on: i === 2, act: () => CALLS.push('hub ' + i) }));
+const PANES = {
+  list: [
+    { list: ITEMS, look: 'rank', max: { page: 2, xr: 3 }, more: n => n + ' more' },
+    { list: [{ id: 'comm:0', name: 'Europe', note: '5 airports', sw: '#46d9ff', small: 'hubs', on: true, act: () => CALLS.push('comm 0') }], look: 'legend' },
+    { list: [{ name: 'A to B', line: 'a to b', note: '9 km' }], look: 'hops', col: 'violet' },
+    { big: () => '77%', col: 'amber' },
+    { plot: () => ({ xs: [0, 5, 10], max: 10, lines: [[[1, 0.5, 0], 'red']], mark: 5, base: 0 }), label: 'curve', keys: [['first', 'red']], tail: ', up to 10.' },
+    { ends: [{ id: 'pf', label: 'From', value: () => 'AMS', pick: () => {}, on: () => true, hint: '(pick)', act: () => CALLS.push('end pf') },
+      { id: 'pt', label: 'To', value: () => '', pick: () => {}, act: () => CALLS.push('end pt') }] },
+  ],
+  bar: [
+    { seg: 'Color', items: () => ['plain', 'deg'].map(v => ({ id: 'col:' + v, label: v, on: X.col === v, act: () => { CALLS.push('col ' + v); X.col = v; } })) },
+    { seg: 'Lines', num: 'k', only: 'page', cls: 'opt' },
+    { seg: 'Zoom', same: true, only: 'xr', items: [{ id: 'z+', label: '+', act: () => CALLS.push('z+') }] },
+  ],
+};`;
+  const OUT2 = 'X, XDEF, xFirst, collabApply, collabState, renderPane, paneClick, drawPane, drawFootX, sigFootX, PAGE, CALLS, PANE_ACT, xOk';
+  const S = new Function(STUB + LIB2 + '\n' + XD2 + '\n' + take(P4, NEW4) + '\n' + take(P6, ['sigMainX', 'drawPane', 'drawTabPane', 'drawFootX~2', 'sigFootX']) + '\n' + RS2 + `\nreturn { ${OUT2} };`)();
+  S.PAGE['#pane-list'] = { innerHTML: '', querySelector: () => null }; S.PAGE['#viewctl'] = { innerHTML: '', querySelector: () => null };
+  S.renderPane('list'); S.renderPane('bar');
+  const h = S.PAGE['#pane-list'].innerHTML, b = S.PAGE['#viewctl'].innerHTML;
+  ok(/<ol class="rank"><li data-act="hub" data-v="1"><i>1<\/i><b>N1&amp;<\/b><span>p1<\/span><em>10<\/em><\/li><li data-act="hub" data-v="2" aria-pressed="true">/.test(h) && !/N3/.test(h) && /<p class="caption">1 more<\/p>/.test(h), 'list rank on the page: numbered, escaped, the page words, its on, max 2 and the more line', h.slice(0, 400));
+  ok(/<ul class="legend comm"><li data-act="comm" data-v="0" tabindex="0" role="button" aria-pressed="true"><span class="sw" style="background:#46d9ff"><\/span>Europe<em>5 airports<\/em>/.test(h), 'list legend: a button row with its swatch and note');
+  ok(/<ol class="hops violet"><li><div><b>A to B<\/b><br><span>a to b<\/span><\/div><span>9 km<\/span><\/li><\/ol>/.test(h), 'list hops in its colour');
+  ok(/<div class="result amber">77%<\/div>/.test(h), 'big: the result in its colour', (h.match(/<div class="result[^<]*<\/div>/) || [''])[0]);
+  ok(/<svg class="curve" viewBox="0 0 300 150"[^>]*aria-label="curve">/.test(h) && /stroke="var\(--red\)"/.test(h) && /points="0\.0,10\.0 150\.0,80\.0 300\.0,150\.0"/.test(h) && /stroke-dasharray="3 3"/.test(h) && /<span style="color:var\(--red\)">first<\/span>, up to 10\./.test(h), 'plot: the line scaled 0 to 1 and 0 to max, the mark, the keys and tail');
+  ok(/<div class="row" data-keep="ends"><div class="field"><label for="pf">From<\/label><input id="pf"[^>]*value="AMS">/.test(h) && /<input id="pt"[^>]*value="">/.test(h), 'ends: two fields with their labels and values');
+  ok(/<div class="grp"><span>Color<\/span><div class="seg" role="group" aria-label="Color"><button type="button" data-act="col" data-v="plain" aria-pressed="true">plain<\/button><button type="button" data-act="col" data-v="deg" aria-pressed="false">deg<\/button><\/div><\/div>/.test(b), 'seg in #viewctl (the tab bar with no pane of its own): the bar\'s grp and seg look', b.slice(0, 300));
+  ok(/<div class="grp opt" data-keep="num:k"><span>Lines<\/span><input type="range" data-num="k" min="0" max="10" step="1" value="4"/.test(b) && !/Zoom/.test(b), 'seg with num: a slider in a kept grp with its cls; a headset-only seg left out on the page');
+  const click = (sel, attrs) => { const d = {}; attrs.replace(/data-([a-z]+)="([^"]*)"/g, (_, k, v) => { d[k] = v; }); const pane = sel === '#viewctl' ? { id: 'viewctl' } : { id: 'pane-list' };
+    const el = { dataset: d, closest: s => (s === '[data-act]' ? el : s.startsWith('.pane') ? pane : null) }; S.CALLS.length = 0; const t = S.paneClick({ target: el }); return (t ? '+' : '-') + S.CALLS.join('; '); };
+  eq([click('#pane-list', 'data-act="hub" data-v="1"'), click('#pane-list', 'data-act="comm" data-v="0"'), click('#viewctl', 'data-act="col" data-v="deg"')].join(' | '), '+hub 1 | +comm 0 | +col deg', 'paneClick: a list row\'s act, a legend\'s act and the bar\'s seg in #viewctl');
+  // the headset
+  const ctx = recCtx(); ctx.setLineDash = () => {};
+  const P = { w: 1024, h: 1536, regions: [] };
+  S.drawPane('list', ctx, P, 40, 40, 944, 1500);
+  const ids = P.regions.map(r => r.id);
+  ok(['hub:1', 'hub:2', 'hub:3', 'comm:0', 'end:pf', 'end:pt'].every(i => ids.includes(i)), 'drawPane: list rows (max 3 in the headset), the legend\'s row and both ends are regions', ids.join(' '));
+  ok(ctx.log.some(l => /^fillText\(x1,/.test(l)) && ctx.log.some(l => /^fillText\(77%,/.test(l)) && ctx.log.some(l => /^fillText\(From \(pick\),/.test(l)) && ctx.log.some(l => /^fillText\(AMS,/.test(l)), 'drawPane: the headset words, the big result, an end\'s hint while on and its value');
+  S.CALLS.length = 0; for (const id of ['hub:3', 'comm:0', 'end:pt']) P.regions.find(r => r.id === id).fn();
+  eq(S.CALLS.join('; '), 'hub 3; comm 0; end pt', 'the headset regions pressed: their acts');
+  const F = { w: 1024, h: 200, regions: [] }; S.drawFootX(recCtx(), F);
+  const fid = F.regions.map(r => r.id).join(' ');
+  eq(fid, 'col:plain col:deg z+', 'drawFootX: the bar\'s seg rows in the headset (the page-only slider left out, Zoom on the same line)');
+  S.X.col = 'plain'; const sg = S.sigFootX(); S.X.col = 'deg'; ok(S.sigFootX() !== sg, 'sigFootX changes with a seg\'s on', sg);
+  // the kind 'int[]'
+  const L = { kind: 'int[]' }, LN = { kind: 'int[]|null' };
+  ok(S.xOk(L, [1, 2]) && S.xOk(L, []) && !S.xOk(L, [1.5]) && !S.xOk(L, 3) && S.xOk(LN, null) && !S.xOk(L, null), "xOk: 'int[]' a list of whole numbers, |null also null", [S.xOk(L, [1, 2]), S.xOk(L, [1.5]), S.xOk(LN, null)].join(' '));
+  const said = () => S.CALLS.filter(c => c !== 'renderAll').join('; ');
+  S.CALLS.length = 0; S.X.closed = [3, 4]; S.collabApply({ closed: [3, 4], ends: null });
+  eq(said(), '', "xApply: an equal list (another array) calls no setter");
+  S.collabApply({ closed: [4], ends: [1, 2] });
+  ok(said() === 'setClosed [4]' && JSON.stringify(S.X.ends) === '[1,2]', "xApply: a changed list through its setter, one with no setter set", said() + ' ' + JSON.stringify(S.X.ends));
+  S.CALLS.length = 0; S.collabApply({ closed: [1.5], ends: 'x' }); eq(said(), '', "xApply: a list with a fraction or a string for 'int[]' refused");
+  // the build's rules for these rows
+  const PN = "const PANES = { a: [{ list: () => [], look: 'rank' }, { seg: 'C', items: [] }, { plot: () => null }, { ends: [] }, { big: '1' }] };\n";
+  ok(paneHas(PN, ['list']) && paneHas(PN, ['seg']) && paneHas(PN, ['plot']) && paneHas(PN, ['ends']) && !paneHas("const PANES = { a: [{ sub: 'list: x' }] };\n", ['list']), 'paneHas: each row kind in PANES; not in a string');
+  const nd = needDecl(PN + '//#use renderPane drawPane\n').join(' / ');
+  ok(['listHtml', 'itemAttrs', 'drawList', 'segHtml', 'drawSeg', 'plotHtml', 'drawPlot', 'endsHtml', 'drawEnds'].every(n => nd.includes('reads ' + n)) && /its PANES holds a list row/.test(nd), 'needDecl: each new row kind asks for its parts', nd.slice(0, 300));
+  const pf2 = n => proof('x', { needs: n }, '//#from e1_head\n' + PN + "const XDEF = { c: { first: [], kind: 'int[]' } };\n", '').filter(m => /ROW_FLOOR|LIST_KIND_FLOOR/.test(m));
+  ok(pf2(317).length === 2 && pf2(ROW_FLOOR).length === 0 && ROW_FLOOR === LIST_KIND_FLOOR, `proof: rows and 'int[]' need ${ROW_FLOOR}`, pf2(317).join(' / '));
 }
 console.log(`${checks - fails} of ${checks} checks ${fails ? 'passed, ' + fails + ' FAILED' : 'passed'} (made-up packages in ${TMP}${KEEP ? ', kept' : ', removed'})`);
 process.exit(fails ? 1 : 0);

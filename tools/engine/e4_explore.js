@@ -294,22 +294,26 @@ const XKEYS = Object.keys(XDEF).flatMap(k => k.split(' '));
 const xFirst = () => { const o = {}; for (const k in XDEF) { const ns = k.split(' '), f = XDEF[k].first; ns.forEach((n, i) => { o[n] = ns.length > 1 ? f[i] : f; }); } return o; };
 //#part xOk
 // a value arriving for field n of an XDEF entry e (its i-th): its kind first ('int', 'num', 'str' or 'bool', with '|null'
-// where null is allowed; an entry of several fields may give one a field), then the values allowed (in) and the test
+// where null is allowed; an entry of several fields may give one a field; since 7 December 2026 also 'int[]', a list of
+// whole numbers: airports' airports closed by hand and its path's two ends), then the values allowed (in) and the test
 // (ok(x, n)) where the entry gives them; null, where the kind allows it, needs neither
 const xOk = (e, x, n, i) => {
   const kd = String(Array.isArray(e.kind) ? e.kind[i] : e.kind || ''), base = kd.replace(/\|null$/, '');
   if (x === null) return kd.endsWith('|null');
-  if (!(base === 'int' ? Number.isInteger(x) : base === 'num' ? Number.isFinite(x) : base === 'str' ? typeof x === 'string' : base === 'bool' ? typeof x === 'boolean' : false)) return false;
+  if (!(base === 'int' ? Number.isInteger(x) : base === 'num' ? Number.isFinite(x) : base === 'str' ? typeof x === 'string' : base === 'bool' ? typeof x === 'boolean'
+    : base === 'int[]' ? Array.isArray(x) && x.every(Number.isInteger) : false)) return false;
   return (!e.in || e.in.includes(x)) && (!e.ok || !!e.ok(x, n));
 };
 //#part xApply
 // XDEF's fields of a state arriving (collabApply): an entry is taken when each of its values passes (xOk) and one differs
 // from X, through the entry's setter (set(...values), in the entry's order; unstated: each value put into X); a field
-// missing or bad leaves its entry as it is, and a field XDEF does not name is never read
+// missing or bad leaves its entry as it is, and a field XDEF does not name is never read (a list, 'int[]', is compared
+// by its values)
 function xApply(v) {
+  const same = (a, b) => a === b || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]));
   for (const k in XDEF) {
     const e = XDEF[k], ns = k.split(' '), xs = ns.map(n => v[n]);
-    if (!xs.every((x, i) => xOk(e, x, ns[i], i)) || xs.every((x, i) => x === X[ns[i]])) continue;
+    if (!xs.every((x, i) => xOk(e, x, ns[i], i)) || xs.every((x, i) => same(x, X[ns[i]]))) continue;
     if (e.set) e.set(...xs); else ns.forEach((n, i) => { X[n] = xs[i]; });
   }
 }
@@ -378,30 +382,35 @@ const paneKey = (a, d) => {
 };
 //#part renderPane
 // a tab's pane described once, on the page: #pane-<tab> written from its rows (a row hidden by when(), or only: 'xr', left
-// out), one after another as the stories' own templates wrote them. A row's kind is the first it gives of search, chips
-// or ctl, stats, num, sub, title, note and a custom row (html); its head, where it gives one, comes straight before
-// whatever the row is (p.grp-h; a head alone is a heading). Each kind's HTML: sub (p.sub), title (h3; col: its colour through inkCol),
-// chips and ctl (div.chips of chip()s: an item's attrs, else with an act data-act and data-v from its id, escaped, 'mod:3'
-// data-act="mod" data-v="3" and 'clear' data-act="clear", else disabled; its html, else its label escaped), stats
-// (statsHtml), num (a NUM slider: its heading with the value, then the range; paneInput), note (p.note), and a custom
-// row's html() (its buttons' acts in acts: { '<their attributes>': act }). Any row with live: its HTML inside
-// <div data-live="<live>">, for the story's syncNums to write again in place. What each button does goes into
-// PANE_ACT[tab] (paneClick). (Step 15) A search row (search: its words, the box's placeholder; label: its aria-label, else
-// the same; its head before it): the search box (searchBox, #q and #qs, one a story) written the first time with its
+// out), one after another as the stories' own templates wrote them. A row's kind is the first it gives of search, ends,
+// chips or ctl, list, seg, stats, big, plot, num, sub, title, note and a custom row (html); its head, where it gives one,
+// comes straight before whatever the row is (p.grp-h; a head alone is a heading). Each kind's HTML: sub (p.sub), title
+// (h3; col: its colour through inkCol), chips and ctl (div.chips of chip()s: an item's attrs, else with an act data-act and
+// data-v from its id, escaped, 'mod:3' data-act="mod" data-v="3" and 'clear' data-act="clear", else disabled; its html,
+// else its label escaped), stats (statsHtml), num (a NUM slider: its heading with the value, then the range; paneInput),
+// note (p.note), and a custom row's html() (its buttons' acts in acts: { '<their attributes>': act }). Any row with live:
+// its HTML inside <div data-live="<live>">, for the story's syncNums to write again in place. What each button does goes
+// into PANE_ACT[tab] (paneClick). (Step 15) A search row (search: its words, the box's placeholder; label: its aria-label,
+// else the same; its head before it): the search box (searchBox, #q and #qs, one a story) written the first time with its
 // suggestions (attachSuggest; a pick sets #q to the item's name and calls the story's searchPick(i, text), i null for a
 // query as typed), then kept: the rows before and after it are written again round it, so a redraw never cuts typing short;
-// a list of suggestions open then is written again from the story's matches now (an input event: the mark goes)
+// a list of suggestions open then is written again from the story's matches now (an input event: the mark goes).
+// (7 December 2026, airports on the template) the rows list (listHtml), seg (segHtml), big (div.result in a colour of the
+// shell's: green, amber, red, violet ...), plot (plotHtml) and ends (endsHtml: two fields with suggestions, kept as the
+// search box is, their values written again from the row's value() unless typed in); a NUM slider being dragged (the page's
+// focus in it) is kept too, so a redraw while it moves never cuts the drag short; PANES.bar is the bar under the panel
+// (#viewctl, which has no .pane: its rows are seg rows)
 function renderPane(tab) {
-  const pane = $('#pane-' + tab), acts = PANE_ACT[tab] = new Map(), out = [];
+  const pane = $('#pane-' + tab) || (tab === 'bar' ? $('#viewctl') : null), acts = PANE_ACT[tab] = new Map(), out = [];
   if (!pane) return;
-  let at = -1;
   for (const r of paneRows(tab)) {
     if (r.only === 'xr' || (r.when && !r.when())) continue;
     const w = v => esc(paneWords(v, 'page'));
     let h = '';
-    if (r.search !== undefined) {
+    if (r.search !== undefined || r.ends) {
       if (r.head !== undefined) out.push(`<p class="grp-h">${w(r.head)}</p>`);
-      at = out.length; out.push(searchBox(paneWords(r.search, 'page'), paneWords(r.label !== undefined ? r.label : r.search, 'page')));
+      out.push(r.ends ? { keep: ':scope > [data-keep="ends"]', html: endsHtml(r), ends: r }
+        : { keep: ':scope > .search', html: searchBox(paneWords(r.search, 'page'), paneWords(r.label !== undefined ? r.label : r.search, 'page')), search: true });
       continue;
     }
     if (r.ctl || r.chips) {
@@ -410,11 +419,19 @@ function renderPane(tab) {
         if (it.act) acts.set(paneKey(at), it.act);
         return chip(at, it.html !== undefined ? it.html : esc(paneWords(it.label, 'page')), it.on, it.col);
       }).join('')}</div>`).join('\n    ');
+    } else if (r.list) h = listHtml(r, acts);
+    else if (r.seg !== undefined) {
+      if (r.num) { out.push({ keep: `:scope > [data-keep="num:${r.num}"]`, html: segHtml(r, acts), active: true }); continue; }
+      h = segHtml(r, acts);
     } else if (r.stats) h = statsHtml(typeof r.stats === 'function' ? r.stats() : r.stats);
+    else if (r.big !== undefined) { const c = typeof r.col === 'function' ? r.col() : r.col; h = `<div class="result${c ? ' ' + esc(c) : ''}">${w(r.big)}</div>`; }
+    else if (r.plot) h = plotHtml(r);
     else if (r.num) {
       const o = NUM[r.num], v = numOf(r.num);
-      h = `<p class="grp-h">${o.label} <b data-numv="${r.num}" style="margin-left:auto;color:var(--ink)">${esc(o.text(v))}</b></p>
-    <input type="range" data-num="${r.num}" min="${o.log ? 0 : o.min}" max="${o.log ? 1000 : o.max}" step="${o.log ? 1 : o.step}" value="${sOf(o, v)}" aria-label="${o.label}" style="accent-color:${o.col}">`;
+      h = `<p class="grp-h">${o.label} <b data-numv="${r.num}" style="margin-left:auto;color:var(--ink)">${esc(o.text(v))}</b></p>`;
+      const sl = `<input type="range" data-num="${r.num}" min="${o.log ? 0 : o.min}" max="${o.log ? 1000 : o.max}" step="${o.log ? 1 : o.step}" value="${sOf(o, v)}" aria-label="${o.label}" style="accent-color:${o.col}">`;
+      if (!r.live) { if (r.head !== undefined) h = `<p class="grp-h">${w(r.head)}</p>` + h; out.push(h, { keep: `:scope > input[data-num="${r.num}"]`, html: sl, active: true }); continue; }
+      h += '\n    ' + sl;
     } else if (r.sub !== undefined) h = `<p class="sub">${w(r.sub)}</p>`;
     else if (r.title !== undefined) h = `<h3${r.col ? ` style="color:${inkCol(typeof r.col === 'function' ? r.col() : r.col)}"` : ''}>${w(r.title)}</h3>`;
     else if (r.note !== undefined) h = `<p class="note">${w(r.note)}</p>`;
@@ -422,17 +439,31 @@ function renderPane(tab) {
     if (r.head !== undefined) h = `<p class="grp-h">${w(r.head)}</p>` + h;
     if (h) out.push(r.live ? `<div data-live="${r.live}">${h}</div>` : h);
   }
-  const box = at >= 0 && pane.querySelector(':scope > .search');
-  if (!box) {
-    pane.innerHTML = out.join('\n    ');
-    if (at >= 0) { const q = pane.querySelector('#q'); attachSuggest(q, pane.querySelector('#qs'), (i, text) => { if (i !== null && i !== undefined) q.value = searchItem(i, 'page')[0]; searchPick(i, text); }); }
-    return;
+  // what is kept from the last writing: the search box and the ends' fields (once written), a slider while it is dragged
+  const ae = typeof document === 'object' ? document.activeElement : null, kept = out.map(s => { if (typeof s === 'string' || (s.active && !(ae && ae.dataset && ae.dataset.num))) return null; const el = pane.querySelector(s.keep); return el && (!s.active || el.contains(ae)) ? el : null; });
+  const html = s => (typeof s === 'string' ? s : s.html);
+  if (!kept.some(Boolean)) pane.innerHTML = out.map(html).join('\n    ');
+  else {
+    for (const n of [...pane.childNodes]) if (!kept.includes(n)) pane.removeChild(n);
+    let run = [];
+    out.forEach((s, k) => { if (kept[k]) { if (run.length) kept[k].insertAdjacentHTML('beforebegin', run.join('\n    ')); run = []; } else run.push(html(s)); });
+    if (run.length) kept.filter(Boolean).pop().insertAdjacentHTML('afterend', run.join('\n    '));
   }
-  for (const n of [...pane.childNodes]) if (n !== box) pane.removeChild(n);
-  box.insertAdjacentHTML('beforebegin', out.slice(0, at).join('\n    '));
-  box.insertAdjacentHTML('afterend', out.slice(at + 1).join('\n    '));
-  const qs = pane.querySelector('#qs');
-  if (qs && qs.classList.contains('on')) pane.querySelector('#q').dispatchEvent(new Event('input'));
+  out.forEach((s, k) => {
+    if (typeof s === 'string') return;
+    if (s.search) {
+      const q = pane.querySelector('#q'), l = pane.querySelector('#qs');
+      if (!q || !l) return;
+      if (!kept[k]) attachSuggest(q, l, (i, text) => { if (i !== null && i !== undefined) q.value = searchItem(i, 'page')[0]; searchPick(i, text); });
+      else if (l.classList.contains('on')) q.dispatchEvent(new Event('input'));
+    }
+    if (s.ends) for (const e of s.ends.ends) {
+      const q = pane.querySelector('#' + e.id), l = pane.querySelector('#' + e.id + 's');
+      if (!q || !l) continue;
+      if (!kept[k]) attachSuggest(q, l, (i, text) => { if (i !== null && i !== undefined) q.value = searchItem(i, 'page')[0]; e.pick(i, text); });
+      else if (q !== ae) q.value = e.value();
+    }
+  });
 }
 //#part renderPanes
 // every tab PANES describes, on the page
@@ -440,11 +471,12 @@ function renderPanes() { for (const k in PANES) renderPane(k); }
 //#part paneClick
 // a click in the page's panes (buildExplore: $('#explore').addEventListener('click', paneClick)): a button a pane described
 // in PANES wrote does its act; else a scene's (data-act scene) or a control's (ctl) as the shared Scenes pane writes them.
-// True when it took the click (a story with buttons of its own: if (!paneClick(ev)) ...)
+// True when it took the click (a story with buttons of its own: if (!paneClick(ev)) ...). The bar under the panel
+// (#viewctl, PANES.bar) listens with it too: $('#viewctl').addEventListener('click', paneClick)
 function paneClick(ev) {
   const b = ev.target.closest('[data-act]');
   if (!b) return false;
-  const p = b.closest('.pane'), acts = p && PANE_ACT[p.id.slice(5)], f = acts && acts.get(paneKey(null, b.dataset)), d = b.dataset;
+  const p = b.closest('.pane, #viewctl'), acts = p && PANE_ACT[p.id === 'viewctl' ? 'bar' : p.id.slice(5)], f = acts && acts.get(paneKey(null, b.dataset)), d = b.dataset;
   if (f) f();
   else if (d.act === 'ctl') sceneCtl(d.scene || X.scene, d.ctl, d.v);
   else if (d.act === 'scene') openScene(d.v);
@@ -455,6 +487,72 @@ function paneClick(ev) {
 // a NUM slider of the page's panes moved (buildExplore: $('#explore').addEventListener('input', paneInput)): its value set
 // in place (setNum), so a drag is not cut short by a redraw
 function paneInput(ev) { const k = ev.target.dataset.num; if (k && NUM[k]) setNum(k, vOf(NUM[k], +ev.target.value), true); }
+//#part paneEnter
+// (7 December 2026) Enter or the space bar on a list's row that acts as a button (a legend's li, role="button"): its click,
+// as a button has it (buildExplore: $('#explore').addEventListener('keydown', paneEnter))
+function paneEnter(ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('[role="button"][data-act]')) { ev.preventDefault(); ev.target.click(); } }
+//#part statsHtml~2
+// rows of a name and its value (and a note, and a swatch before the value: [name, value, note, colour]), as dl.stats
+const statsHtml = rows => `<dl class="stats">${rows.map(([k, v, more, sw]) => `<dt>${esc(k)}</dt><dd>${sw ? `<span class="sw" style="display:inline-block;vertical-align:-1px;margin-right:6px;background:${swCol(sw)}"></span>` : ''}${esc(v)}${more ? `<small>${esc(more)}</small>` : ''}</dd>`).join('')}</dl>`;
+//#part itemAttrs
+// a row item's page attributes as a chip's are written (renderPane): its attrs, else with an act data-act and data-v from
+// its id ('hub:12': data-act="hub" data-v="12"), escaped, else none
+const itemAttrs = it => { if (it.attrs) return it.attrs; if (!it.act) return ''; const i = String(it.id).indexOf(':'); return i < 0 ? `data-act="${esc(it.id)}"` : `data-act="${esc(String(it.id).slice(0, i))}" data-v="${esc(String(it.id).slice(i + 1))}"`; };
+//#part listHtml
+// (7 December 2026) a list row on the page: { list: items or a function of the side ('page', 'xr') giving them, look, max,
+// more(n), col }, each item { id, n, name, line, note, sw, small, on, act } (words a string or { page, xr }). look 'rank'
+// (ol.rank: its number, the name in bold, a line, the note at the right; airports' hubs), 'legend' (ul.legend.comm: a
+// swatch, the name, the note, a small line under; a row that acts is a button, aria-pressed its on; airports' communities)
+// or 'hops' (ol.hops in the colour col: numbered by the list itself, the name in bold, a line under it, the note at the
+// right; airports' flights). max: as many shown at most ({ page, xr } where they differ), more(n): the line under the list
+// when n more are left out. A row's act goes into PANE_ACT by its attributes (itemAttrs), as a chip's
+function listHtml(r, acts) {
+  const all = (typeof r.list === 'function' ? r.list('page') : r.list) || [], max = paneWords(r.max, 'page'), its = max ? all.slice(0, max) : all;
+  const w = v => esc(paneWords(v, 'page') === undefined ? '' : paneWords(v, 'page')), look = r.look || 'rank';
+  const li = it => { const at = itemAttrs(it); if (it.act) acts.set(paneKey(at), it.act); return at ? ' ' + at : ''; };
+  let h = look === 'legend' ? `<ul class="legend comm">${its.map(it => `<li${li(it)}${it.act ? ` tabindex="0" role="button" aria-pressed="${!!it.on}"` : ''}>${it.sw ? `<span class="sw" style="background:${swCol(it.sw)}"></span>` : ''}${w(it.name)}<em>${w(it.note)}</em>${it.small !== undefined ? `<small>${w(it.small)}</small>` : ''}</li>`).join('')}</ul>`
+    : look === 'hops' ? `<ol class="hops${r.col ? ' ' + esc(r.col) : ''}">${its.map(it => `<li${li(it)}><div><b>${w(it.name)}</b>${it.line !== undefined ? `<br><span>${w(it.line)}</span>` : ''}</div><span>${w(it.note)}</span></li>`).join('')}</ol>`
+    : `<ol class="rank">${its.map(it => `<li${li(it)}${it.on ? ' aria-pressed="true"' : ''}><i>${w(it.n)}</i><b>${w(it.name)}</b><span>${w(it.line)}</span><em>${w(it.note)}</em></li>`).join('')}</ol>`;
+  if (all.length > its.length && r.more) h += `<p class="caption">${esc(r.more(all.length - its.length))}</p>`;
+  return h;
+}
+//#part segHtml
+// (7 December 2026) a seg row on the page, the bar's look (#viewctl .grp): { seg: its label, items (or a function giving
+// them): { id, label, on, act } }, a div.grp with the label and a div.seg of buttons (aria-pressed its on); with num: a NUM
+// slider in its place (its range, paneInput; kept while dragged); cls: more classes of the div.grp ('opt': hidden on a phone)
+function segHtml(r, acts) {
+  const w = esc(paneWords(r.seg, 'page')), cls = r.cls ? ' ' + r.cls : '';
+  if (r.num) { const o = NUM[r.num], v = numOf(r.num); return `<div class="grp${cls}" data-keep="num:${r.num}"><span>${w}</span><input type="range" data-num="${r.num}" min="${o.log ? 0 : o.min}" max="${o.log ? 1000 : o.max}" step="${o.log ? 1 : o.step}" value="${sOf(o, v)}" aria-label="${esc(o.label)}"></div>`; }
+  const its = (typeof r.items === 'function' ? r.items() : r.items) || [];
+  return `<div class="grp${cls}"><span>${w}</span><div class="seg" role="group" aria-label="${w}">${its.map(it => { const at = itemAttrs(it); if (it.act) acts.set(paneKey(at), it.act); return `<button type="button"${at ? ' ' + at : ''} aria-pressed="${!!it.on}">${esc(paneWords(it.label, 'page'))}</button>`; }).join('')}</div></div>`;
+}
+//#part plotHtml
+// (7 December 2026) a plot row on the page: { plot: a function giving { xs, max, lines: [[ys, colour]], mark, base } or
+// null (none drawn), label (its aria-label), keys: [[words, colour]], tail }, an svg.curve 300 x 150, the values 0 to 1 up the
+// side and xs from 0 to max across (airports' closures: the share of pairs still connected), a level line at base, a dashed
+// line at mark; then a caption naming each line in its colour, and tail. A colour is one of the shell's (red, amber, green
+// ...: var(--red)) or a CSS colour. A quick graph in passing, never a chapter (the owner's rule)
+function plotHtml(r) {
+  const p = typeof r.plot === 'function' ? r.plot() : r.plot;
+  if (!p) return '';
+  const cc = c => (/^[a-z]+$/.test(c) ? `var(--${c})` : c), y = v => (150 - v * 140).toFixed(1), x = k => (k / p.max * 300).toFixed(1);
+  const line = (ys, col) => `<polyline fill="none" stroke="${cc(col)}" stroke-width="2" vector-effect="non-scaling-stroke" points="${p.xs.map((k, j) => x(k) + ',' + y(ys[j])).join(' ')}"/>`;
+  let h = `<svg class="curve" viewBox="0 0 300 150" preserveAspectRatio="none" role="img" aria-label="${esc(paneWords(r.label, 'page') || '')}">`;
+  if (p.base !== undefined) h += `<line x1="0" x2="300" y1="${y(p.base)}" y2="${y(p.base)}" stroke="var(--line)" vector-effect="non-scaling-stroke"/>`;
+  h += p.lines.map(([ys, col]) => line(ys, col)).join('');
+  if (p.mark !== undefined) { const m = x(Math.min(p.max, p.mark)); h += `<line x1="${m}" x2="${m}" y1="0" y2="150" stroke="var(--ink)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`; }
+  h += '</svg>';
+  if (r.keys) h += `<p class="caption">${r.keys.map(([t, c]) => `<span style="color:${cc(c)}">${esc(paneWords(t, 'page'))}</span>`).join(', ')}${r.tail ? esc(paneWords(r.tail, 'page')) : ''}</p>`;
+  return h;
+}
+//#part endsHtml
+// (7 December 2026) an ends row on the page: { ends: [{ id, label, value(), pick(i, text), on(), act, show(), hint }, ...] },
+// two (or more) fields side by side (div.row of div.field: a label, an input #<id> with its suggestions #<id>s): each
+// typed in with the story's suggestions (attachSuggest; a pick sets the field to the item's name, then the end's
+// pick(i, text), i null for the text as typed); the row is kept as the search box is, and each field written again from its
+// value() unless typed in (renderPane). In the headset (drawEnds) the same ends are buttons: label (with hint while on),
+// show() (else value()), pressed: act. airports' Paths tab, From and To
+const endsHtml = r => `<div class="row" data-keep="ends">${r.ends.map(e => `<div class="field"><label for="${e.id}">${esc(paneWords(e.label, 'page'))}</label><input id="${e.id}" autocomplete="off" spellcheck="false" value="${esc(e.value())}"><ul class="sugg" id="${e.id}s"></ul></div>`).join('\n    ')}</div>`;
 //#part searchBox
 // ------------------------------------------------------------------ search --
 // (slice P1-8, step 15: search with suggestions and the keyboard, as endo, lbi and nmd wrote it; airports, proteins and

@@ -195,11 +195,13 @@ function sfxStep(was, dt) {
 }
 //#part sfxPos
 // a sound's place (sound effects): a set's anchor (a name, a function, or [x, y, z] in its frame) in the scene's
-// coordinates; no set: GL.world's origin. Sets may hang under a life-size holder: each group's own world matrix
+// coordinates; no set: GL.world's origin. Sets may hang under a life-size holder: each group's own world matrix.
+// (7 December 2026) A name that is none of the set's anchors is its point(name) where the set has one, as label reads it
+// (a globe's place 'lat_lon', an airport by its code)
 function sfxPos(set, at, out) {
   const s = set && GL.sets[set];
   if (!s) out.set(0, 0, 0).applyMatrix4(GL.world.matrixWorld);
-  else { const p = anchorOf(set, at); out.set(p[0], p[1], p[2]).applyMatrix4(s.group.matrixWorld); }
+  else { if (typeof at === 'string' && s.point && !(s.anchors && Object.prototype.hasOwnProperty.call(s.anchors, at))) at = s.point(at) || at; const p = anchorOf(set, at); out.set(p[0], p[1], p[2]).applyMatrix4(s.group.matrixWorld); }
   return isFinite(out.x + out.y + out.z);
 }
 
@@ -857,10 +859,13 @@ const ARR_API = { model: arrModel, apply: arrApply, get: () => ARR.A, dropped: (
   $('#btnMode').addEventListener('click', () => (APP.mode === 'story' ? APP.enterExplore() : APP.enterStory(0)));
   document.addEventListener('click', ev => { if (ev.target.id === 'btnGoExplore') APP.enterExplore(); });
 //#part initKeys
-  // (slice P1-5, a block taken in initEnd: the space bar plays and pauses the story, but in a text field or on a button)
+  // (slice P1-5, a block taken in initEnd: the space bar plays and pauses the story, but in a text field or on a button;
+  // (7 December 2026) a story that states SEARCH_KEY ('/': airports) has that key bring up the search box in explore mode,
+  // its tab first where the box is in a pane not on show: pickTab)
   document.addEventListener('keydown', ev => {
     if (ev.target.closest('input, textarea')) return;
     if (ev.key === ' ' && APP.mode === 'story' && !ev.target.closest('button')) { APP.togglePlay(); ev.preventDefault(); }
+    if (typeof SEARCH_KEY === 'string' && ev.key === SEARCH_KEY && APP.mode === 'explore' && $('#q')) { const pn = $('#q').closest('.pane'); if (pn && !pn.classList.contains('on')) pickTab(pn.id.slice(5)); $('#q').focus(); ev.preventDefault(); }
   });
 //#part initPlay
   // (slice P1-5, a block taken in initEnd: the story plays unless motion is to be reduced or the start screen picks it;

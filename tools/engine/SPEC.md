@@ -223,9 +223,9 @@ and every older shell that opens the stories never see a group, and `node tools/
 | `@xr` | `e5_xr` | 113 | `@xr-core`, the comment line `// the shell's Stories screen ... (v270)`, `@xr-home`: the nine stories' list | `defaults/e5_xr.js`, which micro, mutation, ovary, qubits, soil, topo and the template take (their own copies deleted 7 December 2026); cellstress, crowds and hello (their own `//#use @xr`, which may go) |
 | `@xr-on` | `e5_xr` | 114 | `@xr` with `xrOn` straight after `xrZoom` (what a story hears of the headset) | airports (since step 18, its own lines after it); proteins and spatial hold this list, but with their own code between its lines and wrapped otherwise |
 | `@panel` | `e6_panels` | 21 | a panel's drawing, painting and fades, the main panel's signature (`sigMain`) | every story; proteins and spatial `-sigMain` (airports too until step 18, when its colour constant became one read at draw time) |
-| `@audio` | `e7_app` | 26 | the narration's sync, the slideshow, the sound effects | every story but dive (its own lines between them); airports, proteins and spatial `-sfxPos`, zoom `-slideDOM` (their own) |
+| `@audio` | `e7_app` | 26 | the narration's sync, the slideshow, the sound effects | every story but dive (its own lines between them); proteins and spatial `-sfxPos`, zoom `-slideDOM` (their own); airports whole since 7 December 2026 (`sfxPos` takes a place the set's `point(at)` gives: an airport's code) |
 | `@chapters` | `e3_story` | 2 | the story panel's sections and `ST.items`, a block inside `buildStory` (P1-5) | 20 stories ("Blocks and helpers as parts"; airports since step 18) |
-| `@init` | `e7_app` | 3 | the start of `initEnd`, a block (P1-5) | 19 stories ("Blocks and helpers as parts"; airports `-initKeys` since step 18) |
+| `@init` | `e7_app` | 3 | the start of `initEnd`, a block (P1-5) | 19 stories ("Blocks and helpers as parts"; airports `-initKeys` from step 18, whole since 7 December 2026 with `SEARCH_KEY`) |
 
 - How the others differ (the `e5_xr` lists, against `@xr`): cellstress, crowds and hello had a blank line before
   `@xr-home`'s comment (`@xr-core`, the blank line, the comment and `@xr-home`) until 7 December 2026, when they took
@@ -335,7 +335,7 @@ from the stories into one version") and made each a part.
 | `e3_story` | `chapterItems` | straight after: each chapter's `data-at` elements into `ST.items` | `@chapters` (airports: its `data-grow` bars on a line of its own after it), pass, robots (its `liveEls` line between the two) | cdk5 (`K_T *` each time) |
 | `e3_story` | `cam` | in `buildStory`, after `const wp = []`: `cam(t, set, view, spin, ease, nudge)` | cellstress, crowds, exposome, hello, micro, ovary, pass, pet, ppicell, qubits, zoom | mutation, soil, topo (`lowOf` in each waypoint), cdk5 (`t * K_T`, `lowOf`), endo, flock, nmd (`[t, ...v, ease, k]`), airports (its own camera's waypoints, `[t, lat, lon, height, tilt, heading]`, given to `tlRun`); dive, lbi, robots, tutorial have none |
 | `e7_app` | `initStart` | the start of `initEnd`: the labels' lists, the theme, the mode button, the story's Explore button | `@init` (airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom), endo, lbi, nmd, pass | none |
-| `e7_app` | `initKeys` | the space bar plays and pauses | `@init`, pass (its language switch's listener before it) | endo, lbi, nmd, airports (a `/` key to the search) |
+| `e7_app` | `initKeys` | the space bar plays and pauses; a story's `SEARCH_KEY` (since 7 December 2026, `needs` 318) opens the tab with the search row and focuses `#q` | `@init`, pass (its language switch's listener before it), airports (`SEARCH_KEY = '/'`) | endo, lbi, nmd (a `/` key to the search) |
 | `e7_app` | `initPlay` | playing or paused, the start screen, `storypause`, `storyrestart`, `hp` and `&t` | `@init`, endo, lbi, nmd, pass | none |
 | `e7_app` | `initGo` | the end of `initEnd`: the frame loop, a session taken over, the loading card gone | all 23 (airports since step 18) | none |
 | `e7_app` | `storyReturn` | the object the story returns (at the end, after `//#use ARR`) | airports, cdk5, cellstress, endo, hello, lbi, micro, mutation, nmd, ovary, pet, qubits, soil, topo | crowds (its page handles), dive and zoom (the read-out on the shell's panel), exposome (`XB.blurT`), ppicell (`netStop()`), flock, robots, tutorial (an `effect` in the room; the tutorial's recenter and guide), pass (an effect, the panel's language) |
@@ -345,7 +345,7 @@ Not taken by any: proteins and spatial (their own engine, `CM`; their chapter it
 last chapter and a `data-grow` list) and drawlab (step 10's branch; its copies are the same code). airports takes them
 since step 18 (its `AM` engine kept): `@chapters` with its `data-grow` list filled on a line of its own after it (the
 `grow: []` each item gets), its last chapter's lines given a `dur` in its timeline so they go at the chapter's end as
-they did; `@init -initKeys` and its own `/` key; `initGo`; `storyReturn`. Groups: `@chapters` (`e3_story`:
+they did; `@init -initKeys` and its own `/` key (since 7 December 2026 `@init` whole, `SEARCH_KEY`); `initGo`; `storyReturn`. Groups: `@chapters` (`e3_story`:
 `chapterSections chapterItems`) and `@init` (`e7_app`: `initStart initKeys initPlay`), pinned in `test-groups.mjs`.
 
 ### The proof (7 December 2026)
@@ -615,8 +615,9 @@ follow the state: soil computes `fieldInfo()` once a pane). From it `renderPane(
 part `drawTabPane` draws `X.tab`'s. A row is drawn on both sides unless it says `only: 'page'` or `only: 'xr'`, and only
 while its `when()` (if any) is true. Its words (`sub`, `head`, `title`, `note`, a chip's `label`) are a string, a function
 giving one, or `{ page, xr }` of those. A row's kind is the first it gives, in this order: `search` (step 15, "Search"),
-`chips` or `ctl`, `stats`, `num`, `sub`, `title`, `note`, a custom row (`html`, `draw`); the rest of those keys are not
-read. Its `head`, where it
+`ends`, `chips` or `ctl`, `list`, `seg`, `stats`, `big`, `plot`, `num`, `sub`, `title`, `note`, a custom row (`html`,
+`draw`); the rest of those keys are not read (`ends`, `list`, `seg`, `big` and `plot`: 7 December 2026, airports on the
+template, `ROW_FLOOR` 318). Its `head`, where it
 gives one, comes first whatever the kind (the page writes it straight before the row, the headset draws it above), and
 a row of a `head` alone is a heading.
 
@@ -633,6 +634,17 @@ a row of a `head` alone is a heading.
 | `note` (`room` 60, `lines` 4) | `<p class="note">` | `textBlock` 21 px, line 29, faint, as many lines as fit up to `lines`, only where `room` is left; gap 0 |
 | custom `{ html(), draw(ctx, P, x, y, W, bottom), acts }` | `html()` | `draw(...)`, which gives back its height; gap 0 |
 | `search` (words, `label`; step 15) | `searchBox` written once and kept, its suggestions (`attachSuggest`) | `searchField` (66 high); 90 under it; the keyboard in place of the pane while open |
+| `list` (items or a function of the side; `look` `rank`, `legend` or `hops`; `max`, `more(n)`, `col`) | `listHtml`: `ol.rank`, `ul.legend.comm` (a row with an `act` a `role="button"` li, `aria-pressed` its `on`) or `ol.hops <col>`; `p.caption` with `more(n)` | `drawList`: rows `h` 52 (legend 72), as many as fit up to `max`, each a region with an `act`; then the `more` line; gap 10 |
+| `seg` (its label, `items`; `num`, `cls`, `same`) | `segHtml`: `div.grp` with a `span` and `div.seg` of buttons (the bar's look); with `num` a range in `div.grp[data-keep="num:<key>"]`, kept while dragged | `drawSeg`: the label, then buttons 56 high (each its words' width + 44, or `w`); `same: true` on the line before; a `num` seg is drawn only on the page; gap 18 |
+| `big` (words, `col`) | `div.result <col>` | `vfont(px 64, 700)` in `VC[col]`, `h` 80 |
+| `plot` (a function giving `{ xs, max, lines: [[ys, colour]], mark, base }` or null; `keys`, `tail`, `label`) | `plotHtml`: `svg.curve` 300 x 150, then `p.caption` | `drawPlot`: `h` 150, the lines 3 px, `mark` dashed; the keys a line under it |
+| `ends` (`[{ id, label, value(), pick(i, text), on(), show(), hint, act }]`) | `endsHtml`: `div.row[data-keep="ends"]` of `div.field`s, each input typed in with `attachSuggest` (a pick sets the field and calls `pick`), kept, written again from `value()` unless typed in | `drawEnds`: buttons 98 high side by side (`end:<id>`), the label (with `hint` while `on()`) and `show()` or `value()`; 116 |
+
+- A tab named `bar` that has no `#pane-bar` is written into the page's `#viewctl` (its clicks: `paneClick` on
+  `#viewctl` too) and drawn as the headset's explore footer by `drawFootX~2` (`drawPane('bar', ...)`), its signature
+  `sigFootX` (each `seg` row's words and which item is on). airports' Color, Pillars and Route lines.
+- `stats` rows may give a fourth value, a swatch's colour (`statsHtml~2`, `stats~3`: the value and its note wrapped to
+  two lines each; airports' community).
 
 - A chip item: `{ id, label, on, col, ink, icon, act, attrs, html }`. On the page its attributes are `attrs`, else, with an
   `act`, `data-act` and `data-v` from its `id` (`'mod:3'`: `data-act="mod" data-v="3"`; `'clear'`: `data-act="clear"`),
@@ -656,8 +668,9 @@ a row of a `head` alone is a heading.
   (`data-act="ctl"`: `sceneCtl`) or a scene's (`data-act="scene"`: `openScene`) as the shared Scenes pane writes them, and
   gives back true when it took the click: a story with buttons of its own writes `if (!paneClick(ev)) ...`.
   `paneInput(ev)` (the `input` listener) sets a `NUM` slider's value in place (`setNum(key, vOf(NUM[key], value), true)`).
-- The parts a row kind reads are not checked by the build (its compile is syntax only): a story takes those its rows use,
-  or the row throws when first drawn (on the page when its tab is first written, in the headset when it is first shown).
+- The parts the rows `search`, `list`, `seg`, `plot` and `ends` read are checked by the build (`SEARCH_ROW_DECL`,
+  `ROW_DECL` in `story.mjs`: a missing one named, `needs` 311 or 318 asked); those of the other kinds are not (its
+  compile is syntax only): a story takes those its rows use, or the row throws when first drawn (on the page when its tab is first written, in the headset when it is first shown).
   The `//#use` lines, by kind (`e1_head.js`, `e3_story.js`, `e4_explore.js`; `e6_panels.js`):
 
   | Rows | Page | Headset |
@@ -668,6 +681,10 @@ a row of a `head` alone is a heading.
   | `stats` | `statsHtml` | `stats` (`stats~2` where a row gives `kw`) |
   | `title` with `col` | `inkCol` (e3) | |
   | `num` | `numOf paneInput`, and the story's `NUM`, `sOf`, `vOf`, `setNum` | `numRow vSlider` |
+  | `list` | `listHtml itemAttrs` (`paneEnter` on `keydown`) | `drawList` |
+  | `seg` | `segHtml itemAttrs` | `drawSeg`; the bar `drawFootX~2 sigFootX` |
+  | `plot` | `plotHtml` | `drawPlot` |
+  | `ends` | `endsHtml attachSuggest searchItem` | `drawEnds` |
   | custom | what its `html()` calls | what its `draw()` calls |
 
 ### XDEF
@@ -675,7 +692,8 @@ a row of a `head` alone is a heading.
 `const XDEF = { <name>: { first, kind, in, ok, set } }` in `e4_explore.js`, before `//#use XKEYS xFirst` and `X`: each
 shared field of `X` beyond the tab, the scene and the sets' controls (those come as before), once. An entry `'a b'`
 names fields set together (hello's two people: `first` an array, `set(a, b)`). `kind`: `'int'`, `'num'` (finite),
-`'str'` or `'bool'`, with `'|null'` where null is allowed (null then needs neither `in` nor `ok`); an entry of several
+`'str'`, `'bool'` or `'int[]'` (a list of whole numbers, compared element by element by `xApply`; `LIST_KIND_FLOOR` 318,
+airports' closed airports and path ends), with `'|null'` where null is allowed (null then needs neither `in` nor `ok`); an entry of several
 fields may give a list, one a field. `in`: the values allowed; `ok(x, name)`: a test; in an entry of several fields both
 apply to each field alike (`in` is one list for all of them, never a list a field as `kind` may be; `ok` gets the field's
 name as its second argument to tell them apart). `set(...values)`: the setter that applies a room's value (with `ui`
@@ -873,7 +891,9 @@ own engine (`CM`) and keep their own: their `drawKeyboard` is in `hooks.mjs`'s `
   `W - cut`, the note's cut), `digits: false`, `space: true` (a Space key for the dash), `pair` (`{ test, say, label,
   go(q) }`: a query of two, lbi's route: no suggestions, `say` in their place, the last key `label`, pressing it `go`).
 - `xrPickSuggestion(i)` (`e5_xr.js`): a suggestion pressed: the keyboard closes and empties, `#q` shows the item's name,
-  the story's `searchPick(i, text)`. A hook: endo, lbi and nmd write their own (lbi fills a route's end while routing).
+  the story's `searchPick(i, text)`; since 7 December 2026 `#q` only where the search row is in the open tab's pane (in
+  airports' Paths tab `searchPick` fills the next end instead). A hook: endo, lbi and nmd write their own (lbi fills a
+  route's end while routing).
 - `searchField` and `KROWS` (`e6_panels.js`, before this step): the pane's search button that opens the keyboard, and
   the letters.
 
