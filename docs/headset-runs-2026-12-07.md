@@ -22,9 +22,9 @@ the bodies on. The jobs ran one after the other:
 
 Every step of every job was `ok`; no measure carried an error. Each measure is about 4 s (the frames column of the
 tables: the mean of about 480 frames at 120 Hz, fewer where the headset dropped frames). Views: *FIXED* is the bench's
-fixed view (the scene 1.25 m away, scale 0.6, so its ball 1.2 m across); *NEAR* moves the head about 0.84 m toward the
-scene, to 0.42 m from its centre; *INSIDE* puts the head at its centre (0 m). The first measure of job 1 and the last
-of job 3 are the empty lab.
+fixed view (the scene 1.25 m away, scale 0.6, its ball about 1.0 m round); *NEAR* moves the head about 0.84 m toward the
+scene, to 0.42 m from its centre; *INSIDE* puts the head at its centre (0 m). The first measure of job 1 and the one at step 114 of job 3
+are the empty lab (the two 80-triangle sphere rungs of steps 118 and 120 follow it).
 
 **The rule used for "held 120 Hz".** A rung held when its mean frame was at most 8.4 ms (8.33 ms is 120 Hz) **and**
 its missed frames were under 1 % of its frames (the `missed` column over the `frames` column; *missed* counts
@@ -210,10 +210,10 @@ was); *job*: the short job id and the step number of the measure in its report.
 
 | Measure | mean | p95 | missed | draws | GPU % | textures alive | geometries alive | job |
 |---|---|---|---|---|---|---|---|---|
-| empty, start | 8.41 | 9.2 | 4/476 | 8 | 36 | 36 | 59 | 8lol (step 10) |
-| empty, end (after every scene) | 8.33 | 9.02 | 0/492 | 8 | 34 | 236 | 73 | hj4g (step 114) |
+| empty, start | 8.41 | 9.2 | 4/476 | 8 | 41 | 36 | 59 | 8lol (step 10) |
+| empty, end (after every scene) | 8.33 | 9.02 | 0/492 | 8 | 41 | 236 | 73 | hj4g (step 114) |
 
-No drift in frame time: the end is as good as the start (8.33 against 8.41 ms; GPU 34 against 36 %) after 18 minutes
+No drift in frame time: the end is as good as the start (8.33 against 8.41 ms; GPU 41 and 41 %) after 18 minutes
 and every scene. The start's 8.41 ms is the empty lab's own first measure, 0.01 ms over the rule, with 4 missed
 frames; that is the noise floor of the rule, not a scene. What did grow is what stays alive: textures 36 to 236 and
 geometries 59 to 73 (the `tex` and `geo` columns), shader programs 43 at both ends. The two measures after it in job
@@ -257,7 +257,7 @@ GPU 56 %, the same as fixed (GPU 57 %).
 
 Near, at 200: a sprite each 9.79 ms (206 draws, GPU 62 %), the batch 8.33 ms (7 draws, GPU 47 %).
 
-**Own meshes against merged and instanced** (meshes of 1,024 triangles).
+**Own meshes against merged and instanced** (10 meshes were 10 k triangles in the reports).
 
 | Way | Highest that held | First that did not |
 |---|---|---|
@@ -283,8 +283,8 @@ every row, the baseline with no links, 8.33 ms at GPU 48 %).
 
 At 60k (fixed): lines added up 17.75 ms, lines opaque 17.64, ribbons added up 20.12, ribbons opaque 18.38. Added up
 against opaque in the fixed view: ribbons 12.06 against 9.94 ms at 30k, lines 10.15 against 9.59 ms. Near, at 10k,
-the ribbons cost the most opaque (16.14 ms) and the lines the least (8.42 ms): a line's pixels do not grow as the head
-comes near, a ribbon's do. Near lines opaque was not measured.
+the ribbons cost the most opaque (16.14 ms); lines added up were 8.42 ms (marginal). Lines were measured near only added
+up, so near lines opaque was not measured and the two are not compared like for like.
 
 **Glow points against discs** (points).
 
@@ -292,17 +292,18 @@ comes near, a ribbon's do. Near lines opaque was not measured.
 |---|---|---|
 | glow, the network's size | 30k (8.33 ms, GPU 73 %) | 100k (8.97 ms, 15 missed in 447, GPU 92 %) |
 | discs, the network's size | 100k (8.33 ms, GPU 69 %): the top rung | none |
-| discs as large as the glow | 100k (8.33 ms, GPU 79 %): the top rung | none |
-| glow three times | none | 30k (11.85 ms, 83 missed in 339, GPU 83 %); 100k 34.92 ms |
-| discs three times | 100k (8.33 ms, GPU 78 %): the top rung | none |
+| discs, size *same* | 100k (8.33 ms, GPU 79 %): the top rung | none |
+| glow, size *big* | none | 30k (11.85 ms, 83 missed in 339, GPU 83 %); 100k 34.92 ms |
+| discs, size *big* | 100k (8.33 ms, GPU 78 %): the top rung | none |
 | glow, near | none | 100k (23.69 ms, 344 missed in 172, GPU 95 %) |
 | discs, near | 100k (8.33 ms, GPU 82 %) | none |
 
-At 100k the discs as large as the glow drew on the same pixels: GPU 79 % against the glow's 92 % (8.33 against 8.97
-ms), so blending, depth and the discard alone cost 13 GPU points there. Three times the size the glow's GPU cost at 30k went from 73
-to 83 %; the discs' from 48 to 57 % (disc 30k, network's size, against disc 30k, three times).
+At 100k the discs with size *same* ran at GPU 79 % against the glow's 92 % (8.33 against 8.97 ms). With size *big* the
+glow's GPU at 30k went from 73 to 83 %; the discs' from 48 to 57 % (disc 30k, network's size, against disc 30k, *big*).
+The reports give only the control values (*net*, *same*, *big*), not the pixel sizes, and do not isolate what blending
+or the discard cost.
 
-**Picture points from KTX2 pages against uncompressed, near and inside** (pics, up to 30k, 1 to 4 pages: 12 draws at
+**Picture points from KTX2 pages against uncompressed, near and inside** (pics, up to 30k, 12 draws at
 30k). Every rung held but one: the highest tested, 30k, held in every way and view, so no count was found where it
 stopped.
 
@@ -310,17 +311,17 @@ stopped.
 |---|---|---|
 | KTX2, fixed | 8.33 ms, GPU 52 % | 8.33 ms, GPU 45 % |
 | uncompressed, fixed | 8.33 ms, GPU 55 % | 8.42 ms, 6 missed in 475, GPU 47 %: the one that did not hold (marginal; 30k held) |
-| KTX2, three times the size | 8.33 ms, GPU 72 % | 8.33 ms, GPU 52 % |
-| uncompressed, three times | 8.33 ms, GPU 71 % | - |
-| KTX2, one level a point | 8.33 ms, GPU 51 % | 8.33 ms, GPU 46 % |
+| KTX2, size *big* | 8.33 ms, GPU 72 % | 8.33 ms, GPU 52 % |
+| uncompressed, size *big* | 8.33 ms, GPU 71 % | - |
+| KTX2, level *exact* | 8.33 ms, GPU 51 % | 8.33 ms, GPU 46 % |
 | KTX2, near | 8.33 ms, GPU 75 % | 8.33 ms, GPU 54 % |
 | uncompressed, near | 8.33 ms, GPU 75 % | 8.33 ms, GPU 56 % |
-| KTX2, one level a point, near | 8.33 ms, GPU 76 % | - |
+| KTX2, level *exact*, near | 8.33 ms, GPU 76 % | - |
 | KTX2, inside | 8.33 ms, GPU 57 % | - |
 
 KTX2 against uncompressed shows no difference in frame time or, within 3 points, in GPU busy at these counts. Whether
 the KTX2 rows really read compressed pages on this headset (or fell back as the lab's panel says it would) is not in
-the three reports: the `ready` control prints `- -> -`; the rows' draws (12 at 30k) and points match the page route.
+the three reports: the `ready` control prints `- -> -`.
 
 **The empty lab, start against end**: above.
 
@@ -329,7 +330,7 @@ the three reports: the `ready` control prints `- -> -`; the rows' draws (12 at 3
 Only the headset tells the GPU busy figures and where a rung's frame time breaks. Most clear failures came with the
 GPU at 83 to 99 % (spheres, lines and ribbons at 30k, glow points), but the rungs with many draws failed with it lower:
 sprites at 100 and 200 labels (GPU 51 and 59 %, 109 and 209 draws), own meshes at 200 (GPU 70 %, 208 draws). The
-reports do not say why (the CPU was not isolated); the marginal rungs, 8.41 to 8.55 ms, sat at 46 to 75 %. The gaps
+reports do not say why (the CPU was not isolated); the marginal rungs, 8.41 to 8.55 ms, sat at 46 to 75 % except lines near at 10k (GPU 87 %). The gaps
 between ways are the headset's own: impostors held 200k where spheres of 20 triangles held 30k, a batch held 200
 labels where sprites held 20, discs held 100k where glow held 30k.
 
