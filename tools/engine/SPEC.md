@@ -378,7 +378,13 @@ they did; `@init -initKeys` and its own `/` key (since 7 December 2026 `@init` w
 The owner's "do all of these now" (7 December 2026): the clean-ups a proof covers, with nothing a user sees. Each is
 `progdiff` 0 for all 26 stories against `dev` at ecd9497, both templates' programs (`texts()` on
 `tools/packages/template` and `template-globe` with the defaults) 0 lines, every story's set program (`--sets`) the same
-bytes or 0 normalised lines, and every story's part-reach record (below) keeps its program's fingerprint.
+bytes or 0 normalised lines, and every story's part-reach record (below) keeps its program's fingerprint. The proofs the
+record names were run too, on all 26 stories, against a copy of ecd9497 and a copy of the change, both with `VERSION`
+networks-v321 and `tools/release.mjs` run (a 320 shell refuses stories that need 321): `xrsame.mjs` 0 values differ;
+`panelsame.mjs` 0 differ but drawlab (not in its own list), whose pictures scene shows how long its page file took to
+read, measured in real time, and differs base against base at the same 11 moments; `same.mjs` within what base against
+base differs by itself (under 1% of pixels at a story moment, more in explore mode); `test-bake.mjs` and the smoke block
+`engine` pass there.
 
 - **The default head.** The nine stories whose `src/engine/e1_head.js` differed from `defaults/e1_head.js` only in
   comments (cellstress, crowds, dive, exposome, hello, ppicell, proteins, spatial, zoom) take the default ("Defaults").
