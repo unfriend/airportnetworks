@@ -66,7 +66,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // misses, cuts: asks that went unanswered, long polls cut short; waiting: jobs queued that need a session
   const B = { on: false, until: 0, hs: '', want: 'ar', plan: 'dev', phase: 'off', why: '', job: null, press: { n: 0, trusted: false, at: 0, err: '' },
     misses: 0, cuts: 0, waiting: 0, auto: null, scripts: false, loop: 0, ac: null, relay: null, pingAt: 0, helloAt: 0, helloSig: '', idleSince: 0, sig: 0, errs: 0, frameN: 0, picWant: null, rays: null, dry: false, ed: null, probes: {}, loading: '', back: '', fell: null,
-    ov: null, ovTok: '', ovMap: {}, ovKeys: new Set(), views: null, beat: 0, at: '', deaf: 0, deafAt: '', loopErr: '', quiet: 0, long: null, ending: '' };
+    ov: null, ovTok: '', ovMap: {}, ovKeys: new Set(), views: null, beat: 0, at: '', deaf: 0, deafAt: '', loopErr: '', quiet: 0, long: null, ending: '', inAsk: null };
   // (ov: the relay's overlay as the last next answer named it, without its token; ovTok: the token, in memory only, for the
   // cookie; ovMap: { key: { <overlay fp>: <deploy fp> } } every overlay seen, until the index read after its end, so the automatic plan
   // never takes an overlay or its end for a change; ovKeys: the keys overlaid meanwhile; views: the session's views, as
@@ -672,7 +672,10 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (A && Array.isArray(CH)) CH.forEach((c, i) => { const a = +(c.na !== undefined ? c.na : c.a) || 0; if (A.t >= a - 0.01) chapter = i; });
     return { story: HOST.curKey || '', mode: HOST.picking || G(() => !!HOST.cur.peek("typeof XR !== 'undefined' && XR.on && XR.stories"), false) ? 'stories' : A ? A.mode : '', chapter, t: A ? r2(+A.t) : null, playing: A ? !!A.playing : null };
   }
-  async function report() {
+  // (inp: a job's report, at its start and its report steps, SPEC 35: the session's inputs named, read in the next session
+  // frame; hello's reports leave them out)
+  async function report(inp) {
+    const inputs = inp && HOST.session ? await inputsNow() : null;
     const P = HOST.perfRun && HOST.perfRun.rec, I = P ? G(() => P.info(), {}) : {}, x = HOST.xr || {};
     const S = Object.assign({}, I.settings || {});
     for (const [k, fn] of [['labels', () => x.labels()], ['cards', () => x.cards()], ['free', () => x.free()], ['subs', () => !!x.mine('subs')], ['walk', () => x.walk()], ['sharp', () => x.sharp()], ['occlSmooth', () => HOST.occlusion.smooth()]]) { const v = G(fn, undefined); if (v !== undefined) S[k] = v; }
@@ -694,7 +697,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     }, where(), { view: B.job && B.job.vw && B.job.vw.n ? viewOut(B.job.vw) : null, phase: B.phase, why: B.why, left: B.left ? Object.assign({}, B.left) : null, hs: B.hs, press: Object.assign({}, B.press), auto: B.auto || null, long: B.long ? Object.assign({}, B.long) : null, mods: G(() => HOST.mods.loaded(), []), errs, url: location.origin + location.pathname,
       overlay: ovOut(), wake: WK.state, deaf: B.deaf, deafAt: B.deafAt, loopErr: B.loopErr,
       // (R1, SPEC 32.3: when this page was loaded, on the headset's clock: the cloud's hold reads it to know the page reloaded)
-      boot: Math.round(performance.timeOrigin) });
+      boot: Math.round(performance.timeOrigin), ...(inputs ? { inputs } : {}) });
   }
   // (every error while bench mode is on is counted for the next report; a job's measure steps list them: perfrun.js)
   try { HOST.quietly(() => { window.addEventListener('error', () => { B.errs++; }); window.addEventListener('unhandledrejection', () => { B.errs++; }); }); } catch (e) { /* none */ }
@@ -716,7 +719,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   const cap = o => { const s = JSON.stringify(o === undefined ? null : o); return s.length <= OUTMAX ? JSON.parse(s) : { cut: true, bytes: s.length, head: s.slice(0, 2000) }; };
   async function runJob(job, stale) {
     const J = B.job = { id: job.id, expect: job.expect && typeof job.expect === 'object' ? job.expect : {}, label: String(job.label || '').slice(0, 80), steps: job.steps || [], i: -1, of: (job.steps || []).length, cmd: '', stop: '', t0: Date.now(), limit: +job.limit || 300, sound: !!job.sound, picN: 0, need: job.need,
-      vw: { mode: VIEWS.includes(job.view) ? job.view : 'fixed', applied: false, placed: false, lent: false, n: 0, why: '', real: null, head: null, rig: null, world: null, still: null, wait: null } };
+      vw: { mode: VIEWS.includes(job.view) ? job.view : 'fixed', applied: false, placed: false, lent: false, n: 0, why: '', real: null, head: null, rig: null, world: null, still: null, wait: null },
+      presses: { select: 0, squeeze: 0 }, realS: null, realF: null };   // (SPEC 35: the real sources' presses, counted)
     const out = { hs: B.hs, ok: true, why: '', t0: J.t0, t1: 0, steps: [], report: null };
     if (stale) out.stale = stale;   // (v240: the site serves a newer shell and this page may not reload yet)
     const keep = () => put('benchJob', JSON.stringify({ id: J.id, step: Math.max(0, J.i), at: J.t0 }));
@@ -743,7 +747,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     }
     try {
       B.dry = true; B.ed = null;   // (v241: the studio saves nothing while a job runs, SPEC 19; cleared in the finally)
-      out.report = await report();
+      realOn(J);
+      out.report = await report(true);
       if (HOST.perfRun && HOST.perfRun.on && HOST.perfRun.on()) throw new Error('the performance run is on');
       if ((J.need === 'xr' || J.need === 'ar' || J.need === 'vr') && !HOST.session) throw new Error('needs a headset session');
       for (const [name, v] of Object.entries(job.with || {})) await borrow(name, v);
@@ -806,6 +811,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       B.picWant = null;
       out.view = J.vw.n ? viewOut(J.vw) : null;
       J.over = true;   // (a step that ran past its stop or time limit places no fixed view after this: viewPlace)
+      realOff(J); out.presses = Object.assign({}, J.presses);   // (SPEC 35: after J.over, so pre adds them to no session again)
       try { editPutBack(); } catch (e) { /* the studio went */ } finally { B.dry = false; }
       await viewEnd(J).catch(() => {});
       if (giveBack() && !out.why) out.put = 'borrowed settings put back';
@@ -836,7 +842,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // ------------------------------------------------------------------ the commands (SPEC 5.2) --
   async function step(s, J, rec) {
     switch (s.cmd) {
-      case 'report': return report();
+      case 'report': return report(true);
       case 'open': {
         // (v240: what the site serves, read before the open: a newer shell said in the step, the package index brought up to
         // date so the open loads the new files, and the fingerprint a job expects waited for)
@@ -1493,8 +1499,61 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const m = new THREE.Matrix4().fromArray(vp.transform.matrix), hp = new THREE.Vector3().setFromMatrixPosition(m), fw = new THREE.Vector3(0, 0, -1).transformDirection(m);
     return new THREE.Matrix4().compose(hp, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-fw.x, -fw.z)), new THREE.Vector3(1, 1, 1));
   }
+  // ---- the ghost hands (SPEC 35, 7 December 2026): a headset lying on a table reports two tracked hands it cannot see,
+  // every pose emulated, every joint at one point; three.js shows their groups, so the stories' ray tips drew mid-eye in
+  // every picture and a ray hovered. While a job runs, the real sources' groups 0 and 1 are hidden each session frame, after
+  // three.js showed them and before the story's frame, but the hand a pretend rays step drives: xrPoint (e5_xr.js, the
+  // studio's e8_xr.js) and home.js skip a hidden group, so they neither draw nor point. Their presses are not stopped
+  // (three.js still passes them to the groups), only counted: the session's own selectstart and squeezestart, which the
+  // pretend hand's (dispatched on the group) never are
+  const CG = [null, null];
+  let cgR = null;
+  function ghosts(J, RY) {
+    const r = HOST.renderer;
+    if (!r) return;
+    if (cgR !== r) { cgR = r; CG[0] = r.xr.getController(0); CG[1] = r.xr.getController(1); }
+    if (!RY || RY.hand !== 0) CG[0].visible = false;
+    if (!RY || RY.hand !== 1) CG[1].visible = false;
+    if (!J.over && J.realS !== HOST.session) realOn(J);   // (a session begun during the job: its presses counted too)
+  }
+  function realOn(J) {
+    realOff(J);
+    const S = J.realS = HOST.session || null;
+    if (!S) return;
+    if (!J.realF) J.realF = e => { if (e.type === 'squeezestart') J.presses.squeeze++; else J.presses.select++; };
+    try { HOST.quietly(() => { S.addEventListener('selectstart', J.realF); S.addEventListener('squeezestart', J.realF); }); } catch (e) { /* none */ }
+  }
+  function realOff(J) {
+    const S = J.realS;
+    J.realS = null;
+    if (S && J.realF) try { S.removeEventListener('selectstart', J.realF); S.removeEventListener('squeezestart', J.realF); } catch (e) { /* the session went */ }
+  }
+  // the session's inputs in a line (a job's report): hands and controllers, and whether their target rays' poses are
+  // emulated, read in a session frame (post's, once: B.inAsk), or without poses after 1.5 s with no frame
+  const inputsNow = () => new Promise(res => {
+    const t = setTimeout(() => { if (B.inAsk === ask) B.inAsk = null; res(inputsOf(null)); }, 1500);
+    const ask = B.inAsk = fr => { clearTimeout(t); res(inputsOf(fr)); };
+  });
+  function inputsOf(fr) {
+    const L = G(() => Array.from(HOST.session.inputSources || []), []), ref = fr ? G(() => HOST.renderer.xr.getReferenceSpace(), null) : null;
+    const n = { hands: 0, controllers: 0, other: 0 }, P = { hands: [0, 0], controllers: [0, 0], other: [0, 0] };   // ([posed, emulated])
+    for (const s of L) {
+      const k = s.hand ? 'hands' : s.targetRayMode === 'tracked-pointer' ? 'controllers' : 'other';
+      n[k]++;
+      const p = ref ? G(() => fr.getPose(s.targetRaySpace, ref), null) : null;
+      if (p) { P[k][0]++; if (p.emulatedPosition) P[k][1]++; }
+    }
+    const say = (k, one, many) => {
+      const c = n[k], [p, e] = P[k], w = c + ' ' + (c === 1 ? one : many);
+      if (!c || !ref) return w;
+      return w + (!p ? ' (no pose)' : e === c ? ' (emulated)' : e ? ' (' + e + ' of ' + c + ' emulated)' : p < c ? ' (' + (c - p) + ' without a pose)' : '');
+    };
+    const line = say('hands', 'hand', 'hands') + ', ' + say('controllers', 'controller', 'controllers') + (n.other ? ', ' + say('other', 'other', 'others') : '') + (ref ? '' : ' (no session frame: poses not read)');
+    return { hands: n.hands, controllers: n.controllers, other: n.other, posed: ref ? P.hands[0] + P.controllers[0] + P.other[0] : null, emulated: ref ? P.hands[1] + P.controllers[1] + P.other[1] : null, line };
+  }
   function pre(t, fr) {
-    const RY = B.rays;
+    const RY = B.rays, J = B.job;
+    if (J && fr) ghosts(J, RY);
     if (!RY || !fr) return;
     try {
       const r = HOST.renderer, g = RY.g || (RY.g = r.xr.getController(RY.hand));
@@ -1564,6 +1623,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (RY && RY.H && RY.hoverOk) { try { if (!HOST.cur && HOST.home && typeof HOST.home.hovered === 'function') { if (HOST.home.hovered(RY.hand)) RY.hovers++; } else if (HOST.cur.peek(DOT[RY.hand])) RY.hovers++; } catch (e) { RY.hoverOk = false; } }
     if (B.picWant && (fr || !HOST.session)) grabNow(fr);   // (in a session, a session frame: never the page canvas)
     if (B.viewAsk && fr) { const a = B.viewAsk; B.viewAsk = null; a(fr); }   // (a session frame only)
+    if (B.inAsk && fr) { const a = B.inAsk; B.inAsk = null; a(fr); }   // (SPEC 35: a job report's inputs)
   }
 
   // ---- the fixed view (SPEC 15, v233): the story at one place in front of the eyes, however the headset lies

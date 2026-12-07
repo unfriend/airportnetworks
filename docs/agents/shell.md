@@ -41,18 +41,18 @@
   - 2167: Run logs (*Record a run*) (7.0 KB)
   - 2232: Reading notes in a headset (v148) (2.4 KB)
 - 2258: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2388: The headset bench (`HOST.bench`, `bench.js`, v232) (32.2 KB)
-  - 2648: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
-- 2687: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2731: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2796: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2840: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2927: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2993: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3108: Links out of the app (`HOST.link`, v297) (3.9 KB)
-- 3147: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3255: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3346: From CLAUDE.md (6.1 KB)
+- 2388: The headset bench (`HOST.bench`, `bench.js`, v232) (32.9 KB)
+  - 2654: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
+- 2693: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2737: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2802: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2846: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2933: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2999: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3114: Links out of the app (`HOST.link`, v297) (3.9 KB)
+- 3153: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3261: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3352: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -2469,6 +2469,12 @@ how the shell does it.
   `select`, `selectend` at the presses' times, and at the end (or a cancel, a throw, the session's end) `disconnected`
   and `connected` again for the real source at that index. Stories' code is untouched; `post` counts hovers from the
   story's ray dot (`XR.ctrls[i].dot.visible`, two fixed expressions; `null` where a story has none).
+- **The ghost hands** (7 December 2026, `tools/bench/SPEC.md` 35): a Quest lying unworn reports two tracked hands, every
+  pose emulated, whose rays drew the pale blue disc in every picture and sometimes hovered. While a job runs, `pre` hides
+  the controller groups 0 and 1 each session frame (but the hand a pretend step drives), so the stories' and the studio's
+  `xrPoint` and the Stories screen draw and point with neither; a real select or squeeze is only counted (listeners on
+  the session, `HOST.quiet`, for the job), the result's `presses`; a job's report names the inputs (`inputs.line`, *2
+  hands (emulated), 0 controllers*), `show`'s *Inputs* line. Numbers from before included the ghost's ray.
 - **Measuring** is `perfrun.js`'s own recorder, `HOST.perfRun.rec` (`open`, `close`, `on`, `info`, `errors`): a segment
   while no run is on, never kept or sent to a run log; perfrun's figures plus `lines` and `pts` a story frame
   (`HOST.perf.last()` gained `lines`), `tex`, `geo`, `prog` (`renderer.info`) at its end and `errlist` (the distinct

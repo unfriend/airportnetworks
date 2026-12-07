@@ -3219,3 +3219,44 @@ still there). `node tools/bench/test-tool.mjs`: `show` of a lost record, and `st
 
 **34.5 Untested on the Quest 3**: the short run's real time, a real relay restart in the middle of a job, and the long run
 starting by itself after a real quiet quarter of an hour.
+
+## 35. The ghost hands (7 December 2026)
+
+**What the bench found** (job `20261207-031428-d73s`, the probe `bench/probes/inputs.js` in the plan
+`bench/plans/ghost.json`, by hand only; the headset lying on a table, nobody wearing it, in hello and the studio's
+bliss-xp): the session reports two input sources, both tracked hands (`targetRayMode` tracked-pointer, profiles
+oculus-hand, an `XRHand` of 25 joints, a gamepad of 10 buttons, none pressed); every pose is emulated (`emulatedPosition`
+true, the head's too); all 25 joints of each hand and both grips sit at one point with radius 0, a placeholder, not a
+hand. three.js r128 shows each controller group whose target ray has a pose (`WebXRController.update`, before the
+app's frame), so the stories' ray (`tools/engine/e5_xr.js` `xrController`: a 6 mm ball and a line in 0x9fe8ff) drew from
+the left hand's target ray 5 cm in front of the head: 13.5 degrees wide in the left eye, the pale blue disc and its ray
+in every bench picture; and the right hand's ray hovered hello's globe (`XR.ctrls[1].hover`, its dot shown).
+
+**What the bench does now** (`bench.js`):
+
+- While a job runs (`B.job`), `pre()` hides the controller groups 0 and 1 (`getController(i).visible = false`) every
+  session frame, after three.js showed them and before the story's frame, except the hand a pretend `rays` or `edit`
+  step drives (`B.rays`, `RY.hand`: as section 7). Every reader of those groups skips a hidden one, so no ray, tip or
+  dot is in a picture or a measure and nothing is hovered: the stories' `xrPoint` (`e5_xr.js`) and the studio's
+  (`tools/studio/engine/e8_xr.js`) return at `!g.visible` (the hover and dot cleared, a held thing let go), and their
+  ray and tip are the group's children; the shell's Stories screen (`tools/home/home.src.js`, the rays loop) hides its
+  line, tip and dot when `g.visible` is false. Two assignments a frame and one comparison, nothing allocated (the groups
+  read once a renderer). Outside a job, or with bench mode off, nothing changes: three.js shows the groups again the
+  next frame.
+- A real source's press is not stopped (three.js still passes it to the groups), only counted: the job adds
+  `selectstart` and `squeezestart` listeners to `HOST.session` with `HOST.quiet` set (again if a session begins during
+  the job) and removes them at its end; the pretend hand's presses are dispatched on the group and never counted. The
+  result carries `presses: { select, squeeze }` (the relay keeps it, `relay/bench.mjs` `parseResult`).
+- A job's report (at its start and every `report` step, not the hello's) names the inputs: `inputs: { hands,
+  controllers, other, posed, emulated, line }`, read in the next session frame (`post()`, once; without one in 1.5 s,
+  no poses), for example *2 hands (emulated), 0 controllers*. `show` prints it in the report step's figures and as the
+  header line *Inputs: 2 hands (emulated), 0 controllers; real presses 0 (select 0, squeeze 0)*.
+
+**Numbers before this release** (every measure, picture and `rays` hover count from a headset lying with its hands
+reported) included the ghost's ray and tip, and sometimes its hover (a hover's pick and the dot's draw): they are not
+strictly comparable with later ones, though the cost was small (one line, one ball, at most one pick a frame).
+
+**Tests**: `node tools/bench/test.mjs` (the main section, after the probes): a job hides both real groups each frame,
+no dot or hover, shown again after it; two selects and a squeeze dispatched on the session during the job are counted;
+the job's report and its report step name *0 hands, 2 controllers* and `show` prints the Inputs line. **Untested on the
+Quest 3** until a job runs there: the disc gone from the pictures, and the line with real hands.

@@ -310,6 +310,8 @@ export function parseProgress(b) {
 // what of it was still on the page; short words only, never a code or a line)
 const words = v => (Array.isArray(v) ? v.filter(x => typeof x === 'string' && /^[a-z]{1,12}$/.test(x)).slice(0, 8) : []);
 const roomEnd = e => (e.kept === true ? { kept: true } : { went: words(e.went), held: words(e.held) });
+// (SPEC 35: the real input sources' presses during the job, counted, never stopped: two whole numbers)
+const presses = p => ({ select: num(p.select, 0, 1e6) && Number.isInteger(p.select) ? p.select : 0, squeeze: num(p.squeeze, 0, 1e6) && Number.isInteger(p.squeeze) ? p.squeeze : 0 });
 export function parseResult(b) {
   if (!isObj(b) || typeof b.hs !== 'string' || !(HS.test(b.hs) || b.hs === 'adb')) return { error: 'hs: the headset\'s id' };
   if (typeof b.ok !== 'boolean') return { error: 'ok: true or false' };
@@ -318,7 +320,7 @@ export function parseResult(b) {
   if (b.report !== undefined && b.report !== null && !isObj(b.report)) return { error: 'report: an object' };
   if (b.view !== undefined && b.view !== null && !isObj(b.view)) return { error: 'view: an object' };
   if (b.stale !== undefined && typeof b.stale !== 'string') return { error: 'stale: a string' };
-  return { result: { hs: b.hs, ok: b.ok, why: String(b.why || '').slice(0, 300), ...(b.stale ? { stale: b.stale.slice(0, 200) } : {}), t0: num(b.t0, 0, 1e14) ? b.t0 : 0, t1: num(b.t1, 0, 1e14) ? b.t1 : 0, steps: b.steps || [], report: b.report || null, view: b.view || null, ...(isObj(b.roomEnd) ? { roomEnd: roomEnd(b.roomEnd) } : {}) } };
+  return { result: { hs: b.hs, ok: b.ok, why: String(b.why || '').slice(0, 300), ...(b.stale ? { stale: b.stale.slice(0, 200) } : {}), t0: num(b.t0, 0, 1e14) ? b.t0 : 0, t1: num(b.t1, 0, 1e14) ? b.t1 : 0, steps: b.steps || [], report: b.report || null, view: b.view || null, ...(isObj(b.roomEnd) ? { roomEnd: roomEnd(b.roomEnd) } : {}), ...(isObj(b.presses) ? { presses: presses(b.presses) } : {}) } };
 }
 // (SPEC 26.4: a phone's helper attaches its battery and thermal rows as phone, vrapi null)
 export function parseAdb(b) {

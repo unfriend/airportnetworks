@@ -93,7 +93,7 @@ const segRow = (label, g) => [label, viewName(g.view), g.story, g.dur, g.n, g.me
 function figures(s) {
   const o = s.out || {};
   switch (s.cmd) {
-    case 'report': return `${o.release || ''} ${o.xr ? o.xr.toUpperCase() : 'page'} ${o.hz ? o.hz + ' Hz' : ''} ${o.story || ''} ${o.mode || ''} battery ${cell(o.battery)}`.replace(/\s+/g, ' ').trim();
+    case 'report': return `${o.release || ''} ${o.xr ? o.xr.toUpperCase() : 'page'} ${o.hz ? o.hz + ' Hz' : ''} ${o.story || ''} ${o.mode || ''} battery ${cell(o.battery)}`.replace(/\s+/g, ' ').trim() + (o.inputs ? '; inputs: ' + clean(String(o.inputs.line || '')) : '');
     // (the adb helper's open, v239: its address and how; before, its step read as a page's open with no story: ": load - ms")
     case 'open': if (o.url) return `the adb helper ${o.how === 'reloaded' ? 'reloaded the open page at' : 'opened'} ${o.url}`;
       return `${o.key || ''}${o.scene ? ' ' + o.scene : ''}${o.fp ? ' ' + o.fp : ''}: load ${cell(o.load)} ms, build ${cell(o.build)} ms${o.was ? ' (already open)' : ''}${o.stale ? '; ' + o.stale : ''}${o.index ? '; ' + o.index : ''}`;
@@ -146,6 +146,9 @@ function showMd(r) {
   if (R.release) L.push(`- ${[R.device, R.model, R.browser].filter(Boolean).join(', ')}; release ${R.release} (served ${cell(R.served)}); ${R.xr ? R.xr.toUpperCase() : 'a page'} at ${cell(R.hz)} Hz${R.eyeW ? `, eye ${R.eyeW} x ${R.eyeH}` : ''}; battery ${cell(R.battery)} %`);
   const sc = r.steps.map((s, i) => (s && s.cmd === 'script' ? `step ${i + 1}: ${Buffer.byteLength(String(s.code || ''))} B, sha256 ${createHash('sha256').update(String(s.code || '')).digest('hex').slice(0, 12)}` : '')).filter(Boolean);
   if (sc.length) L.push(`- Script code: ${sc.join('; ')} (the text: show --json)`);
+  // (SPEC 35: the session's inputs as the job began, and the real sources' presses during it, counted: a job before has none)
+  const PR = r.result && r.result.presses;
+  if (R.inputs || PR) L.push(`- Inputs: ${R.inputs ? clean(String(R.inputs.line || '')) : 'not read (no headset session)'}${PR ? `; real presses ${(PR.select || 0) + (PR.squeeze || 0)} (select ${cell(PR.select)}, squeeze ${cell(PR.squeeze)})` : ''}`);
   if (R.settings) L.push(`- Settings: ${Object.entries(R.settings).map(([k, v]) => k + ' ' + cell(v)).join(', ')}`);
   // (a relay before v233 keeps no view in the result: the last step that recorded one)
   const vl = viewLine((r.result && r.result.view) || (((r.result && r.result.steps) || []).map(s => s.out && (s.out.view || (s.out.seg && s.out.seg.view))).filter(Boolean).pop()));
