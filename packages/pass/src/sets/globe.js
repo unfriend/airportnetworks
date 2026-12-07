@@ -1,5 +1,6 @@
-// The airports story's globe (packages/airports/src/sets/model.js: its land, 3,214 airports, 18,858 routes, pillars and look, cut out
-// of that story at build time as PASS_AIRPORTS and built by its own buildScene, unchanged) behind the set contract,
+// The airports story's globe (packages/airports/src/sets/model.js: 3,214 airports, 18,858 routes, pillars and its scene, cut out
+// of that story at build time as PASS_AIRPORTS and built by its own buildScene, unchanged; its land, lakes and look the shared
+// globe parts', tools/engine/e2_scene.js @globe-look, taken in engine/e2_scene.js) behind the set contract,
 // and an outbreak on its route network: a seeded discrete-time model in which every city (airport) is susceptible,
 // exposed, infectious or recovered (S, E, I, R). Each day a susceptible city is reached over a route from each of its
 // infectious neighbours with a chance set by the spread and the share of flights kept; it is exposed for its
@@ -37,16 +38,12 @@ SETS.globe = function (K) {
   // with the camera; in a headset it stays put in the room, with the rig), and the dots' size (on a screen it follows
   // the camera's distance; in a headset they keep their size on the globe). Run just before the set is drawn, for
   // each eye, so it needs nothing from the engine.
-  const LV = new THREE.Vector3(), _q = new THREE.Quaternion(), _c = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
+  const _c = new THREE.Vector3(), _m = new THREE.Matrix4();
   function look(renderer, cam) {
-    const xr = !!(renderer.xr && renderer.xr.isPresenting), mw = G.world.matrixWorld, s = _s.setFromMatrixScale(mw).x;
-    G.atmMat.uniforms.uCenter.value.setFromMatrixPosition(mw);
-    G.atmMat.uniforms.uRadius.value = s;
-    const rig = set.group.parent && set.group.parent.parent;   // (the engine's GL.rig > GL.world > this set)
-    // (the camera's turn read from its matrixWorld: a draw hook never recomposes the camera it is handed, v228)
-    if (xr && rig) rig.getWorldQuaternion(_q); else _q.setFromRotationMatrix(cam.matrixWorld);
-    LV.set(-0.55, 0.42, 1.0).normalize().applyQuaternion(_q);
-    G.globeMat.uniforms.uL.value.copy(LV);
+    const xr = !!(renderer.xr && renderer.xr.isPresenting), mw = G.world.matrixWorld;
+    // (globeLight: the glow's middle and size, the light; the camera's turn read from its matrixWorld, never recomposed,
+    // v228; the rig: the engine's GL.rig > GL.world > this set)
+    globeLight(renderer, cam, mw, set.group.parent && set.group.parent.parent, G.globeMat, G.atmMat);
     if (xr) { G.U.uScale.value = 1; G.U.uPx.value = 0.0028 * K.U.uPx.value * set.group.scale.x; return; }
     G.U.uPx.value = 0;
     _c.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(_m.copy(mw).invert());

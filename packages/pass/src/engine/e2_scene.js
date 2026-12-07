@@ -63,6 +63,9 @@ function updateSets(S, t, dt, story) {
 // on a small screen held sideways the scene stands back to fit the strip above the panel (resize)
 const STRIP_FIT = 0.9;
 //#use _vd viewDir narrowK lowK applyCamera _yA keepCamera resize LV updateLight
+// the globe's look (the shared parts: land, lakes, shaders, meshes, light), which the airports story's buildScene, pasted
+// unchanged as PASS_AIRPORTS, builds its globe with (sets/globe.js)
+//#use @globe-look
 // the lens: 32 degrees for the globe and the cell (their stories' own), 58 among the fish (the flock's), blended by
 // the lens track (1 among the fish)
 function setLens(w) {

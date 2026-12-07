@@ -1,5 +1,6 @@
 // The story's one set: the airports story's globe (sets/model.js, made once as the story starts: AM in e2_scene.js),
-// built by its own buildScene as the hand-written story built it, behind the set contract (packages/lbi/src/SPEC.md, "What
+// built by its own buildScene as the hand-written story built it (its globe the shared globe parts', @globe-look, with the
+// story's options, GLOBE), behind the set contract (packages/lbi/src/SPEC.md, "What
 // a set exports"). What that story's frame did to the globe (applyUniforms, updateLight) is done here from this set's
 // params, in its own words where it can be:
 //   globe_nodes and globe_routes (the airports and the routes, revealed), globe_route_a (the routes' brightness),
@@ -42,18 +43,14 @@ SETS.globe = function (K) {
     }
   }
 
-  // the globe's updateLight, for this set: the land lit from over the viewer's left shoulder (turning with the camera on a
-  // screen, fixed in the room in a headset), the atmosphere's middle and size, and the airports' size (on a screen it
-  // follows the camera's distance; in a headset they keep their size on the globe). Run just before the set is drawn
-  // (the camera read from its matrixWorld: a draw hook never recomposes the camera it is handed, v228)
-  const LV = new THREE.Vector3(), _q = new THREE.Quaternion(), _c = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
+  // the globe's updateLight, for this set: the land lit from over the viewer's left shoulder and the atmosphere's middle and
+  // size (the shared globeLight: turning with the camera on a screen, fixed in the room in a headset), and the airports'
+  // size (on a screen it follows the camera's distance; in a headset they keep their size on the globe). Run just before
+  // the set is drawn (the camera read from its matrixWorld: a draw hook never recomposes the camera it is handed, v228)
+  const _c = new THREE.Vector3(), _m = new THREE.Matrix4();
   function look(renderer, cam) {
-    const xr = !!(renderer.xr && renderer.xr.isPresenting), mw = G.world.matrixWorld, rig = set.group.parent && set.group.parent.parent;
-    G.atmMat.uniforms.uCenter.value.setFromMatrixPosition(mw);
-    G.atmMat.uniforms.uRadius.value = _s.setFromMatrixScale(mw).x;
-    if (xr && rig) rig.getWorldQuaternion(_q); else _q.setFromRotationMatrix(cam.matrixWorld);
-    LV.set(-0.55, 0.42, 1.0).normalize().applyQuaternion(_q);
-    G.globeMat.uniforms.uL.value.copy(LV);
+    const xr = !!(renderer.xr && renderer.xr.isPresenting), mw = G.world.matrixWorld;
+    globeLight(renderer, cam, mw, set.group.parent && set.group.parent.parent, G.globeMat, G.atmMat, GLOBE.sun);
     if (xr) { G.U.uScale.value = 1; G.U.uPx.value = 0.0028 * K.U.uPx.value * set.group.scale.x; return; }
     G.U.uPx.value = 0;
     _c.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(_m.copy(mw).invert());
@@ -101,12 +98,12 @@ SETS.globe = function (K) {
     return o;
   };
   // how far a point on (or over) the globe shows from the camera at c (both in the set's frame): it fades out as it
-  // slips behind the globe (the hand-written story's labels, on a screen and in a headset)
-  function shows(p, c) {
-    const dx = p[0] - c.x, dy = p[1] - c.y, dz = p[2] - c.z, d = Math.hypot(dx, dy, dz);
-    const ux = dx / d, uy = dy / d, uz = dz / d, s = -(c.x * ux + c.y * uy + c.z * uz);
-    return s < d ? clamp((Math.hypot(c.x + ux * s, c.y + uy * s, c.z + uz * s) - 1) / 0.03, 0, 1) : 1;
-  }
+  // slips behind the globe (the shared labelFade asks it of every label on the globe, on a screen and in a headset)
+  const shows = (p, c) => globeShows(p, c, 1);
+  // a point a label (or a sound) names: an airport, on the ground (at(i), or its code: 'LHR') or on top of its pillar
+  // (at(i, true), 'AMS.top'), as a function of its own place (kept: no array a frame) that follows the pillars' heights
+  const at = (i, onTop) => { const o = [0, 0, 0]; return () => top(i, onTop, 0.004, o); };
+  const point = w => { const m = /^([A-Z0-9]{3,4})(\.top)?$/.exec(w), i = m ? NET.index.get(m[1]) : undefined; return i === undefined ? null : at(i, !!m[2]); };
 
   // the airport nearest a ray (a THREE.Raycaster, world coordinates; the hand-written story's pickAirportWith, in this
   // frame): airports beyond the horizon are skipped, big hubs win ties. -1: none
@@ -155,9 +152,9 @@ SETS.globe = function (K) {
     params, update,
     anchors: { centre: [0, 0, 0] },
     labels: [],
-    // the explore view the hand-written story opened on ([lat 26, lon -55, 3.5 above the surface]), as a view
-    cam: { default: [35, 26, 4.5, 0, 0, 0] },
-    highlight, hlScale, pick, top, shows, prime,
+    // the explore view the hand-written story opened on (GLOBE.explore: [lat 26, lon -55, 3.5 above the surface]), as a view
+    cam: { default: globeToView(GLOBE.explore) },
+    highlight, hlScale, pick, top, at, point, shows, prime,
     model: O,
   });
 };

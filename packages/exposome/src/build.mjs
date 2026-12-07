@@ -4,9 +4,10 @@
 // parts (tools/engine/) and the sets and engine files in this folder, as the built stories are made
 // (docs/agents/stories.md). This folder is the package's src/: packages/<key>/src/build.mjs writes packages/<key>/main.js,
 // with the key of packages/<key>/story.json.
-// It also reads packages/ppicell/src/sets/cell.js (the model cell's skins) and packages/airports/src/sets/model.js (the
-// globe) at build time, by use() (tools/engine/story.mjs's uses), cut by src/c-cut.mjs: rebuild after a change to either
-// (tools/engine/all.mjs and the relay's --build find both in the who-takes-what table, tools/engine/uses.mjs).
+// It also reads packages/ppicell/src/sets/cell.js (the model cell's skins) at build time, by use() (tools/engine/story.mjs's
+// uses), cut by src/c-cut.mjs: rebuild after a change to it (tools/engine/all.mjs and the relay's --build find it in the
+// who-takes-what table, tools/engine/uses.mjs). Its globe is the shared parts' (@globe-look, engine/e2_scene.js; until 7
+// December 2026 cut from packages/airports/src/sets/model.js).
 // usage: node packages/<key>/src/build.mjs          -> writes packages/<key>/main.js
 //        node packages/<key>/src/build.mjs --check  -> exits 1 if main.js is out of date (with story.json's engine: or if the
 //                                                      program the shell puts together from it is not the whole program)

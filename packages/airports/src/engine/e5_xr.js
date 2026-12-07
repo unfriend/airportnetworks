@@ -4,10 +4,9 @@
 // network's connectedness, worked out once for the panes while the closures stay as they are (aiKey, ai; ccKey, cc)
 Object.assign(XR, { pf: -1, pt: -1, pick: 'from', aiKey: '', ai: null, ccKey: '', cc: null });
 // what this story states to the shared headset parts instead of replacing them (docs/agents/shell.md, "What a story
-// states and what it hears"): the globe's middle comes no nearer than 1.9 (0.9 above its surface) and goes no farther than
-// 6 (5 above it), for the thumbstick, the footer's Zoom and where explore mode's view is placed (a view shared from a page
-// may be closer: the globe would come to your face); and a drag turns east-west over cos(latitude), as on a globe
-const XR_NEAREST = 1.9, XR_FARTHEST = 6, XR_DRAG_LAT = true;
+// states and what it hears"), from its globe options (GLOBE: near 0.9, far 5 above the surface, dragLat): the globe's
+// middle comes no nearer than 1.9 and goes no farther than 6, and a drag turns east-west over cos(latitude)
+//#use globeXR
 // a headset session begins: the Paths tab's ends from the page's path, the highlights' tubes thicker; it is over: the
 // tubes as thin as the page has them
 xrOn('enter', () => {

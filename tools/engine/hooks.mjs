@@ -242,7 +242,9 @@ export function replaces(root, key) {
     if (text === null) continue;
     const { P, bySym } = partsOf(root, a), used = new Set();
     for (const m of text.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) if (P.has(n)) for (const d of decls(P.get(n))) d.names.forEach(s => used.add(s));
-    for (const d of decls(text.replace(/^\/\/#use .+$/gm, ''))) for (const s of d.names) if (bySym.has(s) && !used.has(s) && !out[a].includes(s)) out[a].push(s);
+    // (a STATED name a part also states, globeXR's XR_NEAREST from a globe story's options since 7 December 2026, is no
+    // replacement: a story that states it itself, proteins and spatial, still only states it)
+    for (const d of decls(text.replace(/^\/\/#use .+$/gm, ''))) for (const s of d.names) if (bySym.has(s) && !used.has(s) && !(s in STATED) && !out[a].includes(s)) out[a].push(s);
   }
   return out;
 }

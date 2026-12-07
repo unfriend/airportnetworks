@@ -65,7 +65,8 @@ function buildStory() {
   const hm = Math.max(...HOP_DIST);
   const hopBars = HOP_DIST.slice(0, 10).map((f, k) => `<div class="bar"><span class="v">${f >= 0.01 ? Math.round(f * 100) + '%' : f > 0 ? '<1%' : ''}</span>
     <div class="fill" data-grow="${22.6 + 0.18 * k}" style="height:${(100 * f / hm).toFixed(1)}%;background:var(--violet)"></div><span class="k">${k + 1}</span></div>`).join('');
-  const legend = COMM_NAMES.map((n, k) => `<li data-at="${4.8 + 0.24 * k}"><span class="sw" style="background:rgb(${COMM_COLORS[k].map(v => Math.round(v * 255)).join(',')})"></span>${k === 9 ? STATS.nComm - 9 + ' smaller clusters' : n}</li>`).join('');
+  // (the communities' legend, a line each, one after another: legendHTML)
+  const legend = legendHTML(COMM_NAMES.map((n, k) => [COMM_COLORS[k], k === 9 ? STATS.nComm - 9 + ' smaller clusters' : n, 4.8 + 0.24 * k]));
   const kmUI = path ? fmt(Math.round(km(path[0], path[L]) / 10) * 10) : '';
   const html = {
     title: `<svg class="route-mark" viewBox="0 0 360 44" aria-hidden="true"><path id="titleArc" d="M8 36 Q180 -16 352 36" fill="none" stroke="var(--magenta)" stroke-width="2.2" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><circle cx="8" cy="36" r="4.5" fill="var(--magenta)"/><circle cx="352" cy="36" r="4.5" fill="var(--magenta)" id="titleDot" opacity="0"/></svg>
@@ -98,7 +99,7 @@ function buildStory() {
       <p data-line="betweenness.atl">Atlanta has ${deg[atl]} routes but ranks only #${NET.btwRank[atl]}, because most of them stay inside the US. Anchorage has just ${deg[anc]}, yet ranks #${NET.btwRank[anc]}: it is the bridge between remote Alaska and the rest of the world.</p>`,
     communities: `<h2 data-line="communities.h">Communities</h2>
       <p data-line="communities.def">Communities are groups of nodes linked densely to each other and sparsely to the rest. The Louvain algorithm found these from the route list alone. It never saw a map, yet it traced the world's regions.</p>
-      <ul class="legend">${legend}</ul>`,
+      ${legend}`,
     robustness: `<h2 data-line="robustness.h">Robustness</h2>
       <p data-line="robustness.q">What happens when airports close? Track the share of airport pairs that can still reach each other.</p>
       <div class="big" data-line="robustness.pct" id="robPct">${Math.round(base * 100)}%</div>
@@ -129,22 +130,21 @@ function buildStory() {
     { radius: 0.0030, hops: path.slice(0, -1).map((_, k) => k + 1) });
 
   // ------------------------------------------------------------ timeline
-  // the placed changes are src/timeline.json's (the globe's params, the panel's lines, the sound effects); the rest is
-  // worked out below, in tlRun's code, which runs again when a copy of the story builds a timeline of its own. The camera's
-  // waypoints are this story's own, [t, lat, lon, distance above the surface, tilt, heading] (camAt); a copy's camera
-  // event (cam: a set's named view, the engine's [az, el, dist ...]) is the globe's view seen so, turned by spin degrees
+  // the placed changes are src/timeline.json's (the globe's params, the camera's globe views, the labels on London and New
+  // York, the panel's lines, the sound effects); the rest is worked out below, in tlRun's code, which runs again when a copy
+  // of the story builds a timeline of its own. The camera's waypoints are globe views, [t, lat, lon, height above the
+  // surface, tilt, heading] (@globecam: globeCam); a copy's camera event (cam: a set's named view, the engine's [az, el,
+  // dist ...]) is the globe's view seen so, turned by spin degrees (globeSetCam)
   const wp = [];
-  const cam = (t, k, name, spin) => { const v = view(k, name); wp.push([t, v[1], v[0] - 90 + (spin || 0), v[2] - 1, 0, 0]); };
+  const cam = globeSetCam(wp), G = GL.sets.globe;
   tlRun(wp, cam, {}, () => {
     ST.hopEnds.length = 0; ST.cam.length = 0;
-    // the labels on airports (label: an airport, on top of its pillar or on the ground, its words from the network)
-    let a = C.edges.a, b;
-    label(A('LHR'), '<b>LHR</b>London', 0, a + 3.8, a + 15, '');
-    label(A('JFK'), '<b>JFK</b>New York', 0, a + 6.2, a + 15, '');
-    a = C.degree.a; b = C.degree.b;
-    label(ams, `<b>AMS</b>${deg[ams]}`, 'deg', a + 10.8, b - 0.6, 'amb');
-    ['FRA', 'CDG', 'IST', 'LHR'].forEach((c, k) => label(A(c), `<b>${c}</b>${deg[A(c)]}`, 'deg', a + 11.6 + 0.6 * k, a + 15.2, 'amb'));
-    ['ATL', 'ORD'].forEach((c, k) => label(A(c), `<b>${c}</b>${deg[A(c)]}`, 'deg', a + 16 + 0.6 * k, b - 0.6, 'amb'));
+    // the labels on airports whose words come from the network (the shared label on the globe's point: G.at(i), the
+    // airport on the ground, G.at(i, true) on top of its pillar)
+    let a = C.degree.a, b = C.degree.b;
+    label('globe', G.at(ams, true), `<b>AMS</b>${deg[ams]}`, a + 10.8, b - 0.6, 'amb');
+    ['FRA', 'CDG', 'IST', 'LHR'].forEach((c, k) => label('globe', G.at(A(c), true), `<b>${c}</b>${deg[A(c)]}`, a + 11.6 + 0.6 * k, a + 15.2, 'amb'));
+    ['ATL', 'ORD'].forEach((c, k) => label('globe', G.at(A(c), true), `<b>${c}</b>${deg[A(c)]}`, a + 16 + 0.6 * k, b - 0.6, 'amb'));
     // the shortest path's flights one after another, each as long as its arc (worked out from the path): the step param,
     // the airports' labels as each is reached, the camera's legs along it
     a = C.paths.a; b = C.paths.b;
@@ -154,18 +154,18 @@ function buildStory() {
       const dur = w.map(x => (17.6 - pause * (L - 1)) * x / sw);
       let t = a + 4;
       key('globe_path', t, 0);
-      label(path[0], `<b>${code[path[0]]}</b>${esc(city[path[0]])}`, 0, a + 3.2, b - 1.2, 'vio');
+      label('globe', G.at(path[0]), `<b>${code[path[0]]}</b>${esc(city[path[0]])}`, a + 3.2, b - 1.2, 'vio');
       for (let k = 0; k < L; k++) {
         key('globe_path', t + dur[k], k + 1);
         ST.hopEnds.push(t + dur[k]);
         ST.cam.push([t, t + dur[k], path[k], path[k + 1]]);
-        label(path[k + 1], `<b>${code[path[k + 1]]}</b>${esc(city[path[k + 1]])}`, 0, t + dur[k] - 0.2, b - 1.2, 'vio');
+        label('globe', G.at(path[k + 1]), `<b>${code[path[k + 1]]}</b>${esc(city[path[k + 1]])}`, t + dur[k] - 0.2, b - 1.2, 'vio');
         t += dur[k] + pause;
       }
     }
     a = C.betweenness.a; b = C.betweenness.b;
-    ['CDG', 'LAX', 'FRA', 'ATL'].forEach((c, k) => label(A(c), `<b>${c}</b>#${NET.btwRank[A(c)]}`, 'btw', a + 11.2 + 0.6 * k, a + 16.8, 'grn'));
-    label(anc, `<b>ANC</b>#${NET.btwRank[anc]} with ${deg[anc]} routes`, 'btw', a + 18.8, b - 0.8, 'grn');
+    ['CDG', 'LAX', 'FRA', 'ATL'].forEach((c, k) => label('globe', G.at(A(c), true), `<b>${c}</b>#${NET.btwRank[A(c)]}`, a + 11.2 + 0.6 * k, a + 16.8, 'grn'));
+    label('globe', G.at(anc, true), `<b>ANC</b>#${NET.btwRank[anc]} with ${deg[anc]} routes`, a + 18.8, b - 0.8, 'grn');
     // the share of pairs still connected as airports close (updateStoryDOM): base until the random closures' ramp ends,
     // then each ramp's end brings its number (a step whose ramp a copy took out is left out)
     const end = e => (e ? e.t + e.dur : null), pct = TLX.lines.get('robustness.pct');
@@ -185,102 +185,33 @@ function buildStory() {
     SFXQ.cues.sort((x, y) => x.t - y.t);
 
     // ---------------------------------------------------------- camera
-    wp.push([0, 20, -48, 3.6, 0, 0], [11, 24, -28, 3.1, 0, 0], [25, 28, 2, 3.0, 0, 0],
-      [30.2, 47, -38, 1.95, 0, 0], [34, 47, -38, 1.95, 0, 0], [45, 34, -12, 3.1, 0, 0], [48, 36, -6, 3.0, 0, 0],
-      [52, 44, 10, 1.75, 42, 0], [61, 45, 14, 1.70, 45, 0], [65.6, 38, -84, 1.85, 42, 0], [68, 37, -80, 2.0, 38, 0],
-      [71, 24, -55, 3.0, 22, 0], [86, 24, 15, 3.0, 22, 0]);
-    const ll = v => [Math.asin(clamp(v[1], -1, 1)) / D2R, Math.atan2(-v[2], v[0]) / D2R];
+    // the placed globe views are the data's (globe events); the shortest path's are worked out from it: over the first
+    // flight, then over each flight's middle, as high as its arc is long, then back over the path's middle
     const pv = i => [NET.P[3 * i], NET.P[3 * i + 1], NET.P[3 * i + 2]];
     if (path) {
       const mid = (i, j) => { const p = pv(i), q = pv(j), m = p.map((x, k) => x + q[k]), n = Math.hypot(...m); return n > 1e-6 ? m.map(x => x / n) : p; };
-      wp.push([C.paths.a + 3.2, ...ll(mid(path[0], path[1])), 1.7, 0, 0]);
+      globeCam(wp, C.paths.a + 3.2, [...globeLL(mid(path[0], path[1])), 1.7]);
       ST.cam.forEach(([t0, t1, i, j]) => {
         const th = Math.acos(clamp(pv(i).reduce((s, x, k) => s + x * pv(j)[k], 0), -1, 1));
-        wp.push([(t0 + t1) / 2 + 0.6, ...ll(mid(i, j)), clamp(0.85 + 2.7 * Math.sin(th / 2), 1.55, 3.3), 0, 0]);
+        globeCam(wp, (t0 + t1) / 2 + 0.6, [...globeLL(mid(i, j)), clamp(0.85 + 2.7 * Math.sin(th / 2), 1.55, 3.3)]);
       });
       const cen = [0, 0, 0];
       path.forEach(i => pv(i).forEach((x, k) => { cen[k] += x; }));
-      const cl = ll(cen.map(x => x / Math.hypot(...cen)));
-      wp.push([C.paths.b - 1.2, cl[0] * 0.7, cl[1], 3.4, 0, 0]);
+      const cl = globeLL(cen);
+      globeCam(wp, C.paths.b - 1.2, [cl[0] * 0.7, cl[1], 3.4]);
     }
-    a = C.betweenness.a; b = C.betweenness.b;
-    wp.push([a + 3, 40, -50, 3.0, 20, 0], [a + 16, 40, -56, 3.0, 20, 0], [a + 19.2, 55, -150, 2.05, 30, 0], [b, 53, -152, 2.15, 28, 0]);
-    a = C.communities.a; b = C.communities.b;
-    wp.push([a + 3, 24, -150, 3.15, 0, 0], [b, 16, 150, 3.15, 0, 0, 'east']);
-    wp.push([C.robustness.a + 5, 34, 40, 3.0, 0, 0], [C.robustness.b, 34, -10, 3.0, 0, 0], [C.outro.b, 26, -55, 3.5, 0, 0]);
-  });
-}
-// the camera's waypoints as the story's path (tlBuild calls it after the code above, with each timeline built): in time
-// order, each longitude unwrapped to the nearest turn of the one before ('east': on eastward, the communities' sweep)
-function buildCamera(wp) {
-  wp.sort((x, y) => x[0] - y[0]);
-  let prev = null;
-  ST.wp = wp.map(w => {
-    let lon = w[2];
-    if (prev !== null) lon = w[6] === 'east' ? prev + (((w[2] - prev) % 360) + 360) % 360 : w[2] + 360 * Math.round((prev - w[2]) / 360);
-    prev = lon;
-    return [w[0], w[1], lon, w[3], w[4], w[5]];
   });
 }
 // the timeline built from the data and the code above (tlRun), and a copy's laid in its place (tlApply, from the
 // arrangement: tools/engine/SPEC.md, "A copy plays its timeline")
 //#use tlLines tlCheck tlBuild tlRun tlAt tlApply
-// the waypoints' camera at time t, [lat, lon, dist above the surface, tilt, heading], into o where given (storyCam's, kept:
-// no new array a frame) or a new array
-function camAt(t, o) {
-  const wp = ST.wp;
-  o = o || [0, 0, 0, 0, 0];
-  if (t <= wp[0][0]) return camPut(o, wp[0]);
-  for (let i = 1; i < wp.length; i++) {
-    if (t <= wp[i][0]) {
-      const a = wp[i - 1], b = wp[i], x = smooth((t - a[0]) / (b[0] - a[0]));
-      o[0] = a[1] + (b[1] - a[1]) * x; o[1] = a[2] + (b[2] - a[2]) * x; o[2] = Math.exp(Math.log(a[3]) + (Math.log(b[3]) - Math.log(a[3])) * x);
-      o[3] = a[4] + (b[4] - a[4]) * x; o[4] = a[5] + (b[5] - a[5]) * x;
-      return o;
-    }
-  }
-  return camPut(o, wp[wp.length - 1]);
-}
-function camPut(o, w) { for (let k = 0; k < 5; k++) o[k] = w[k + 1]; return o; }
-// [lat, lon, dist above the surface, tilt, heading] as the engine's view [az, el, dist, tx, ty, tz], looking at the
-// globe's middle along that line (with the tilt and heading 0 the same picture: the surface point is on it), and back
-// (into o where given, storyCam's kept array)
-const toView = (c, o) => { o = o || new Array(6); o[0] = c[1] + 90; o[1] = c[0]; o[2] = c[2] + 1; o[3] = o[4] = o[5] = 0; return o; };
-const fromView = v => [v[1], v[0] - 90, v[2] - 1, v[6] || 0, v[7] || 0];
-// the story's view at time t (frame, the headset's xrPlace): then the narrow factor (1), FIT's shift and LOW's (none),
-// and the hand-written story's [lat, lon, distance, tilt, heading] (v[12] to v[16]: the page's applyCamera,
-// e2_scene.js). Tilted, the view's turn is the camera's own direction from the globe's middle, as the hand-written
-// story's headset turned the globe (the side the camera looks from faces you; its size from the distance alone).
-// (one kept array, written every frame: its users read it at once or copy it)
-const _scC = new THREE.Vector3(), _camC = [0, 0, 0, 0, 0], _camV = [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0];
-function storyCam(t) {
-  const c = camAt(t, _camC), v = toView(c, _camV);
-  if (c[3] || c[4]) {
-    _scC.copy(cameraPose(c[0], c[1], c[2], c[3], c[4]).C).normalize();
-    v[0] = Math.atan2(_scC.x, _scC.z) / D2R; v[1] = Math.asin(clamp(_scC.y, -1, 1)) / D2R;
-  }
-  for (let k = 0; k < 5; k++) v[12 + k] = c[k];
-  return v;
-}
-// the globe never turns to meet the camera (it is the only set)
-const setYaw = () => 0;
-
-//#use LBL labelEl sfxSpan buildSetLabels
-// a story label on airport i, on top of its pillar (h: 'deg' or 'btw') or on the ground (h 0), shown from tIn to tOut;
-// its words kept for the headset's sprite (txt: the bold name, the rest and its colour, violet among them)
-function label(i, html, h, tIn, tOut, cls) {
-  const el = labelEl(html, cls), b = el.querySelector('b'), bold = b ? b.textContent : '';
-  const p = [0, 0, 0];   // (its place, kept)
-  ST.labels.push({ kind: 'story', el, set: 'globe', i, h, at: () => GL.sets.globe.top(i, h, 0.004, p), tIn, tOut, o: -1, txt: [bold, el.textContent.slice(bold.length).trim(), cls || ''] });
-}
-//#use setLabelAlpha~2 _v labelPos _placed placeLabels
-// how far a label shows: it fades out as it slips behind the globe (the engine's placeLabels and placeLabelXR ask;
-// labelFade(null), once a page's frame: the camera in the globe's frame; labelFade(L, c): label L seen from c there)
-const _lc = new THREE.Vector3(), _lm = new THREE.Matrix4();
-function labelFade(L, c) {
-  if (!L) return _lc.setFromMatrixPosition(GL.camera.matrixWorld).applyMatrix4(_lm.copy(GL.sets.globe.group.matrixWorld).invert());
-  return GL.sets.globe.shows(anchorOf(L.set, L.at), c);
-}
+// the globe's camera (@globecam: globe views as waypoints, the longitude unwrapped the short way or east, eased; the
+// story's view at time t with the globe view in v[12] to v[16]; the globe never turns; the labels fade as their airport
+// slips behind the globe: labelFade, which the engine's placeLabels and placeLabelXR ask)
+//#use @globecam
+// the labels: the story's on the globe's points (an airport by its code in the data, 'LHR' or 'AMS.top'; G.at(i) in the
+// code), shown from tIn to tOut, and the sets' (none)
+//#use LBL labelEl label sfxSpan buildSetLabels setLabelAlpha~2 _v labelPos _placed placeLabels
 
 //#use curCh
 function updateStoryDOM(t) {

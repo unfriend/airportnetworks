@@ -141,6 +141,10 @@ function labelEl(html, cls) {
 //#part label
 function label(set, at, html, tIn, tOut, cls) {
   if (typeof at === 'string' && (GL.sets[set].labels || []).some(L => L.at === at)) return; // the set labels this point itself
+  // (a point the set names that is none of its anchors: its point(at), a function or [x, y, z] (a globe's place 'lat_lon',
+  // an airport by its code); a label's point then follows it as anchorOf follows an anchor)
+  const s = GL.sets[set];
+  if (typeof at === 'string' && s.point && !(s.anchors && Object.prototype.hasOwnProperty.call(s.anchors, at))) at = s.point(at) || at;
   ST.labels.push({ kind: 'story', el: labelEl(html, cls), set, at, tIn, tOut, o: -1 });
 }
 //#part sfxSpan
@@ -597,6 +601,9 @@ const TL_KINDS = {
   key: { f: ['v'], need: ['v'], val: ['v'] },                                   // a param's key at t
   jump: { f: ['from', 'to'], need: ['from', 'to'], val: ['from', 'to'] },       // a step param: from until 0.01 s before t, then to
   cam: { lane: 'camera', f: ['set', 'view', 'spin', 'ease', 'nudge'], need: ['set'], val: ['spin'] },   // a camera waypoint (cam)
+  // a globe story's camera waypoint (@globecam, globeCam): a globe view by name (view: GLOBE.views) or given (ll: [lat, lon,
+  // height, tilt, heading]), one of them; way 'east': on eastward from the waypoint before, else the short way round
+  globe: { lane: 'camera', f: ['view', 'll', 'way'], one: ['view', 'll'] },
   label: { lane: 'labels', f: ['set', 'at', 'html', 'dur', 'cls'], need: ['set', 'at', 'html', 'dur'] },   // a story label
   line: { lane: 'panel', f: ['line', 'dur'], need: ['line'] },                  // a panel line (data-line) from t, for dur or to its chapter's end
   cue: { lane: 'sound', f: ['name', 'set', 'at', 'opt'], need: ['name'] },      // a sound effect of the shell's (sfxCue)
@@ -618,6 +625,7 @@ function tlNorm(list, names, trust) {
   const ok = (K, f, x) => (f === 'dur' ? num(x) && x >= 0 && x <= 36000 : (K.val || []).includes(f) ? val(x)
     : f === 'set' || f === 'view' || f === 'name' ? word(x, /^[\w-]+$/) : f === 'cls' ? word(x, /^[\w -]+$/) : f === 'line' ? word(x, /^[\w.-]+$/)
     : f === 'ease' ? x === 'spin' : f === 'nudge' ? Array.isArray(x) && x.length <= 12 && x.every(num)
+    : f === 'll' ? Array.isArray(x) && x.length >= 3 && x.length <= 5 && x.every(num) && x[2] > 0 : f === 'way' ? x === 'east'
     : f === 'at' ? word(x, /^[\w.-]+$/) || (Array.isArray(x) && x.length === 3 && x.every(num))
     : f === 'html' ? typeof x === 'string' && x.length <= 2000
     : f === 'opt' ? !!x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length <= 12 && Object.values(x).every(v => num(v) || typeof v === 'boolean' || (typeof v === 'string' && v.length <= 60))
@@ -641,6 +649,7 @@ function tlNorm(list, names, trust) {
       if (!ok(K, f, x)) return no(`${f}: ${String(JSON.stringify(x)).slice(0, 60)} is not one`);
       r[f] = f === 'dur' ? r3(x) : Array.isArray(x) ? x.slice() : f === 'opt' ? Object.assign({}, x) : x;
     }
+    if (K.one && K.one.filter(f => r[f] !== undefined).length !== 1) return no(`${K.one.join(' or ')}: one of them`);
     if (e.note !== undefined) { if (typeof e.note !== 'string' || e.note.length > 200) return no('note: words, at most 200'); r.note = e.note; }
     if (trust && r.what === 'label' && !trust.has(r.html)) r.html = plain(r.html);
     ev.push([r, i]);
@@ -674,14 +683,17 @@ function tlLines() {
 }
 //#part tlCheck
 // the events whose set, param, point or line the story has (no(i, why) told of each other one; a point named by its word,
-// at, is one of its set's anchors or a point the set labels itself)
+// at, is one of its set's anchors, a point the set labels itself or one its point(at) names; a globe event's view is one of
+// GLOBE.views, in a story that takes @globecam)
 function tlCheck(ev, no) {
   const set = k => Object.prototype.hasOwnProperty.call(GL.sets, k) && !!GL.sets[k], own = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
-  const pt = e => (typeof e.at !== 'string' || e.set === undefined || own(GL.sets[e.set].anchors, e.at) || (GL.sets[e.set].labels || []).some(L => L.at === e.at) ? '' : `no point ${e.at} of set ${e.set}`);
+  const pt = e => (typeof e.at !== 'string' || e.set === undefined || own(GL.sets[e.set].anchors, e.at) || (GL.sets[e.set].labels || []).some(L => L.at === e.at)
+    || (GL.sets[e.set].point && GL.sets[e.set].point(e.at)) ? '' : `no point ${e.at} of set ${e.set}`);
   return ev.filter((e, i) => {
     const w = e.what, why = w === 'show' || w === 'hide' ? (set(e.on) ? '' : `no set ${e.on}`) : w === 'ramp' || w === 'key' || w === 'jump' ? (Object.prototype.hasOwnProperty.call(DEF, e.on) ? '' : `no param ${e.on}`)
       : w === 'cam' ? (set(e.set) ? '' : `no set ${e.set}`) : w === 'label' ? (set(e.set) ? pt(e) : `no set ${e.set}`) : w === 'cue' ? (e.set === undefined ? '' : set(e.set) ? pt(e) : `no set ${e.set}`)
-      : w === 'line' ? (TLX.lines.has(e.line) ? '' : `no panel line data-line="${e.line}"`) : '';
+      : w === 'line' ? (TLX.lines.has(e.line) ? '' : `no panel line data-line="${e.line}"`)
+      : w === 'globe' ? (typeof globeCam !== 'function' ? 'no globe camera (@globecam)' : e.view !== undefined && !own(GLOBE.views, e.view) ? `no globe view ${e.view} (GLOBE.views)` : '') : '';
     if (why) no(i, why);
     return !why;
   });
@@ -706,6 +718,7 @@ function tlBuild(ev) {
     else if (w === 'ramp') ramp(e.on, e.t, e.t + e.dur, v(e.from), v(e.to));
     else if (w === 'key') key(e.on, e.t, v(e.v));
     else if (w === 'jump') { key(e.on, e.t - 0.01, v(e.from)); key(e.on, e.t, v(e.to)); }
+    else if (w === 'globe') globeCam(TLX.wp, e.t, e.view !== undefined ? GLOBE.views[e.view] : e.ll, e.way);
     else if (w === 'cam') TLX.cam(e.t, e.set, e.view || 'default', e.spin === undefined ? 0 : v(e.spin), e.ease, e.nudge);
     else if (w === 'label') label(e.set, e.at, e.html, e.t, e.t + e.dur, e.cls);
     else if (w === 'cue') sfxCue(e.t, e.name, e.set, e.at, e.opt ? Object.assign({}, e.opt) : undefined);
@@ -771,4 +784,93 @@ function tlApply(T, drop) {
   TLX.sig = sig;
   tlBuild(ev);
   return true;
+}
+//#part globeToView
+// ============================================================ the globe's camera ==
+// (@globecam: a globe story's camera, its views [lat, lon, height above the surface, tilt, heading]: globePose and
+// applyCamera~2 in e2_scene.js, GLOBE its options; tools/engine/SPEC.md, "The globe parts")
+// a globe view as the engine's view [az, el, distance from the middle, 0, 0, 0], looking at the globe's middle along that
+// line (with the tilt and heading 0 the same picture: the surface point is on it), and back (into o where given: storyCam's
+// kept array)
+const globeToView = (c, o) => { o = o || new Array(6); o[0] = c[1] + 90; o[1] = c[0]; o[2] = (c[2] + 1) * GLOBE.r; o[3] = o[4] = o[5] = 0; return o; };
+//#part globeFromView
+const globeFromView = v => [v[1], v[0] - 90, v[2] / GLOBE.r - 1, v[6] || 0, v[7] || 0];
+//#part globeCam
+// a globe story's camera waypoint at time t (buildStory's wp, or tlBuild's for a globe event): a globe view c, [lat, lon,
+// height, tilt, heading] (tilt and heading 0 unsaid); way 'east': on eastward from the waypoint before, however far (else
+// the short way round)
+function globeCam(wp, t, c, way) { wp.push([t, c[0], c[1], c[2], c[3] || 0, c[4] || 0, way]); }
+//#part globeSetCam
+// the cam a globe story gives tlRun: a copy's cam event (a set's named view, the engine's [az, el, distance ...]) is the
+// globe's view seen so, turned by spin degrees
+const globeSetCam = wp => (t, k, name, spin) => { const v = view(k, name); wp.push([t, v[1], v[0] - 90 + (spin || 0), v[2] / GLOBE.r - 1, 0, 0]); };
+//#part buildCamera~4
+// a globe story's waypoints as its path (tlBuild calls it after the events and the story's code, with each timeline built):
+// in time order, each longitude unwrapped to the nearest turn of the one before ('east': on eastward)
+function buildCamera(wp) {
+  wp.sort((x, y) => x[0] - y[0]);
+  let prev = null;
+  ST.wp = wp.map(w => {
+    let lon = w[2];
+    if (prev !== null) lon = w[6] === 'east' ? prev + (((w[2] - prev) % 360) + 360) % 360 : w[2] + 360 * Math.round((prev - w[2]) / 360);
+    prev = lon;
+    return [w[0], w[1], lon, w[3], w[4], w[5]];
+  });
+}
+//#part globeCamAt
+// the waypoints' globe view at time t, eased (the height on a log scale), into o where given (storyCam's, kept: no new
+// array a frame) or a new array
+function globeCamAt(t, o) {
+  const wp = ST.wp, put = w => { for (let k = 0; k < 5; k++) o[k] = w[k + 1]; return o; };
+  o = o || [0, 0, 0, 0, 0];
+  if (t <= wp[0][0]) return put(wp[0]);
+  for (let i = 1; i < wp.length; i++) {
+    if (t <= wp[i][0]) {
+      const a = wp[i - 1], b = wp[i], x = smooth((t - a[0]) / (b[0] - a[0]));
+      o[0] = a[1] + (b[1] - a[1]) * x; o[1] = a[2] + (b[2] - a[2]) * x; o[2] = Math.exp(Math.log(a[3]) + (Math.log(b[3]) - Math.log(a[3])) * x);
+      o[3] = a[4] + (b[4] - a[4]) * x; o[4] = a[5] + (b[5] - a[5]) * x;
+      return o;
+    }
+  }
+  return put(wp[wp.length - 1]);
+}
+//#part storyCam~3
+// a globe story's view at time t (frame, the headset's xrPlace): the engine's [az, el, distance], a narrow factor of 1, no
+// FIT or LOW, and the globe view [lat, lon, height, tilt, heading] in v[12] to v[16] (applyCamera~2). Tilted, the view's
+// turn is the camera's own direction from the globe's middle (the side the camera looks from faces you in a headset; its
+// size from the distance alone). (one kept array, written every frame: its users read it at once or copy it)
+const _scC = new THREE.Vector3(), _camC = [0, 0, 0, 0, 0], _camV = [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0];
+function storyCam(t) {
+  const c = globeCamAt(t, _camC), v = globeToView(c, _camV);
+  if (c[3] || c[4]) {
+    _scC.copy(globePose(c[0], c[1], c[2], c[3], c[4]).C).normalize();
+    v[0] = Math.atan2(_scC.x, _scC.z) / D2R; v[1] = Math.asin(clamp(_scC.y, -1, 1)) / D2R;
+  }
+  for (let k = 0; k < 5; k++) v[12 + k] = c[k];
+  return v;
+}
+//#part setYaw~2
+// a globe never turns to meet the camera (it is the scene's middle)
+const setYaw = () => 0;
+//#part labelFade
+// a label (a story's or a set's) fades as its point slips behind its set's body where the set says how far a point of its
+// own shows from a camera (shows(p, c), both in the set's frame: a globe's, globeShows): placeLabels asks labelFade(null)
+// once a page's frame (the camera in the world's frame, GL.world) and labelFade(L, c) for each label on show; placeLabelXR
+// labelFade(L, XR.camLocal) (your head in the world's frame). c is taken into the set's frame (its group's matrix)
+const _lfc = new THREE.Vector3(), _lfm = new THREE.Matrix4(), _lfp = new THREE.Vector3();
+function labelFade(L, c) {
+  if (!L) return _lfc.setFromMatrixPosition(GL.camera.matrixWorld).applyMatrix4(_lfm.copy(GL.world.matrixWorld).invert());
+  const s = GL.sets[L.set];
+  if (!s || !s.shows) return 1;
+  return s.shows(anchorOf(L.set, L.at), _lfp.copy(c).applyMatrix4(_lfm.copy(s.group.matrix).invert()));
+}
+//#part legendHTML
+// a legend for the story panel: a line a swatch and its words, each coming in at its own time; the page's panel shows it
+// (index.html's .legend) and the headset's draws it (drawStoryEl: a ul.legend's lines with their swatches). items:
+// [[colour, words, at], ...]: colour '#rrggbb', any CSS colour or [r, g, b] from 0 to 1; words: HTML (escape what comes from
+// data); at: seconds into its chapter (data-at, a number) or a timeline line's name (data-line, a string: its time is in
+// src/timeline.json); out: seconds into the chapter every line goes (data-out), else at the chapter's end
+const legendCss = c => (Array.isArray(c) ? 'rgb(' + c.map(v => Math.round(v * 255)).join(',') + ')' : c);
+function legendHTML(items, out) {
+  return `<ul class="legend">${items.map(([c, w, at]) => `<li ${typeof at === 'string' ? `data-line="${at}"` : `data-at="${at}"`}${out !== undefined ? ` data-out="${out}"` : ''}><span class="sw" style="background:${legendCss(c)}"></span>${w}</li>`).join('')}</ul>`;
 }

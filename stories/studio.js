@@ -26758,6 +26758,7 @@ const TL_KINDS = {
   key: { f: ['v'], need: ['v'], val: ['v'] },
   jump: { f: ['from', 'to'], need: ['from', 'to'], val: ['from', 'to'] },
   cam: { lane: 'camera', f: ['set', 'view', 'spin', 'ease', 'nudge'], need: ['set'], val: ['spin'] },
+  globe: { lane: 'camera', f: ['view', 'll', 'way'], one: ['view', 'll'] },
   label: { lane: 'labels', f: ['set', 'at', 'html', 'dur', 'cls'], need: ['set', 'at', 'html', 'dur'] },
   line: { lane: 'panel', f: ['line', 'dur'], need: ['line'] },
   cue: { lane: 'sound', f: ['name', 'set', 'at', 'opt'], need: ['name'] },
@@ -26771,6 +26772,7 @@ function tlNorm(list, names, trust) {
   const ok = (K, f, x) => (f === 'dur' ? num(x) && x >= 0 && x <= 36000 : (K.val || []).includes(f) ? val(x)
     : f === 'set' || f === 'view' || f === 'name' ? word(x, /^[\w-]+$/) : f === 'cls' ? word(x, /^[\w -]+$/) : f === 'line' ? word(x, /^[\w.-]+$/)
     : f === 'ease' ? x === 'spin' : f === 'nudge' ? Array.isArray(x) && x.length <= 12 && x.every(num)
+    : f === 'll' ? Array.isArray(x) && x.length >= 3 && x.length <= 5 && x.every(num) && x[2] > 0 : f === 'way' ? x === 'east'
     : f === 'at' ? word(x, /^[\w.-]+$/) || (Array.isArray(x) && x.length === 3 && x.every(num))
     : f === 'html' ? typeof x === 'string' && x.length <= 2000
     : f === 'opt' ? !!x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length <= 12 && Object.values(x).every(v => num(v) || typeof v === 'boolean' || (typeof v === 'string' && v.length <= 60))
@@ -26794,6 +26796,7 @@ function tlNorm(list, names, trust) {
       if (!ok(K, f, x)) return no(`${f}: ${String(JSON.stringify(x)).slice(0, 60)} is not one`);
       r[f] = f === 'dur' ? r3(x) : Array.isArray(x) ? x.slice() : f === 'opt' ? Object.assign({}, x) : x;
     }
+    if (K.one && K.one.filter(f => r[f] !== undefined).length !== 1) return no(`${K.one.join(' or ')}: one of them`);
     if (e.note !== undefined) { if (typeof e.note !== 'string' || e.note.length > 200) return no('note: words, at most 200'); r.note = e.note; }
     if (trust && r.what === 'label' && !trust.has(r.html)) r.html = plain(r.html);
     ev.push([r, i]);
@@ -26902,7 +26905,7 @@ function tlPlay() {
 }
 const TL_LANE = { camera: 'Camera', labels: 'Labels', panel: 'Panel lines', sound: 'Sound effects' };
 const tlLane = on => TL_LANE[on] || (TLS.own && TLS.own.ev.some(e => e.on === on && (e.what === 'show' || e.what === 'hide')) ? 'set ' + on : on);
-const tlWords = e => (e.what === 'cue' ? e.name : e.what === 'line' ? e.line : e.what === 'cam' ? (e.view || 'default') + (e.ease === 'spin' ? ' ↻' : '') : e.what === 'label' ? String(e.html).replace(/<[^>]*>/g, '') : e.what === 'ramp' ? 'ramp ' + e.from + ' → ' + e.to : e.what);
+const tlWords = e => (e.what === 'cue' ? e.name : e.what === 'line' ? e.line : e.what === 'cam' ? (e.view || 'default') + (e.ease === 'spin' ? ' ↻' : '') : e.what === 'label' ? String(e.html).replace(/<[^>]*>/g, '') : e.what === 'ramp' ? 'ramp ' + e.from + ' → ' + e.to : e.what === 'globe' ? (e.view !== undefined ? e.view : e.ll.slice(0, 3).map(x => Math.round(x * 10) / 10).join(', ')) + (e.way === 'east' ? ' →' : '') : e.what);
 const TL_COL = { show: '#3ee08f', hide: '#ff5a4b', ramp: '#46d9ff', key: '#46d9ff', jump: '#46d9ff', cam: '#4f9dff', label: '#ff5ad9', line: '#c9d6e8', cue: '#ffb43b' };
 const tlWant = () => TLS.open && !XR.on && !(GL.renderer && GL.renderer.xr.isPresenting) && !HOST.picking && !VW.open && !GL.gone && !OPT.visit;
 const tlState = () => ({ open: TLS.open, name: TLS.name, key: TLS.key, busy: TLS.busy, note: TLS.note, ev: JSON.parse(JSON.stringify(TLS.ev)), dirty: tlDirty(), pos: TLS.pos, hist: TLS.hist.length, fp: TLS.own ? TLS.own.fp : '', u: TLS.u });
@@ -29264,7 +29267,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '9973bbec3b30dadf';
+const STUDIO_BUILD = '9de07cf34130f8a3';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

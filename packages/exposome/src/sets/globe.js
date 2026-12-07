@@ -1,6 +1,6 @@
-// The airports story's globe (its land and lakes, LAND_B64 and LAKES_B64, and its two shaders, cut at build time from
-// packages/airports/src/sets/model.js by src/c-cut.mjs: EXPO_GLOBE, unchanged; the land texture made as that story makes it; not
-// its routes), turned to Europe. On it the 32 countries with data (EEA E-PRTR, 2007-2020); above each, its substances
+// The shared globe (tools/engine/e2_scene.js, @globe-look, taken in engine/e2_scene.js: Natural Earth's land and lakes, the
+// land's picture, the surface's and the glow's shaders and meshes, the light; the airports story's look, which this set
+// cut from that story's sets/model.js until 7 December 2026), turned to Europe. On it the 32 countries with data (EEA E-PRTR, 2007-2020); above each, its substances
 // far above the European level rising as two columns of dots, to air (light) and to water (deep blue); one country and
 // one substance picked, threads down from it to the diseases close to it in the map (laid round the country's foot);
 // each country's close and distant diseases compared (a dot for air and one for water: lit where the close ones are
@@ -13,48 +13,22 @@
 //   globe_subs 0      each country's elevated substances rise (0..1)  globe_country -1 a country (step, XDATA.countries)
 //   globe_sub -1      a substance (step) lit wherever it stands out     globe_threads 0  its threads to its close diseases (0..1)
 //   globe_cols 0      the risk scores as columns (0..1)               globe_close 0    close against distant diseases (0..1)
-const GLOBE_PRE = { stage: 0 };
-// the land texture, as the airports story draws it (Natural Earth's land, then its lakes, into an equirectangular mask;
-// sent as one channel), a slice a step of the load: 2048 wide in a headset's browser or on a small screen, else 4096
-function globePrep() {
+const GLOBE_PRE = { M: null, done: false };
+// the land's picture (the shared globeMask: Natural Earth's land, then its lakes, into an equirectangular mask sent as one
+// channel), a slice a step of the load: 2048 wide in a headset's browser or on a small screen, else 4096
+function globeLandPrep() {
   const P = GLOBE_PRE;
-  if (P.stage === 'done') return true;
+  if (P.done) return true;
   try {
-    if (P.stage === 0) {
-      P.O = EXPO_GLOBE();
-      P.W = /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent) || Math.min(screen.width, screen.height) <= 700 ? 2048 : 4096;
-      P.cv = document.createElement('canvas'); P.cv.width = P.W; P.cv.height = P.W / 2;
-      P.ctx = P.cv.getContext('2d', { willReadFrequently: true });
-      P.ctx.fillStyle = '#000'; P.ctx.fillRect(0, 0, P.W, P.W / 2);
-      P.stage = 1; return false;
-    }
-    const draw = (rings, color) => {
-      const ctx = P.ctx, W = P.W;
-      ctx.fillStyle = color; ctx.beginPath();
-      for (const r of rings) {
-        for (let k = 0; k < r.length; k += 2) { const x = (r[k] + 180) / 360 * W, y = (90 - r[k + 1]) / 180 * (W / 2); if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
-        ctx.closePath();
-      }
-      ctx.fill('evenodd');
-    };
-    if (P.stage === 1) { draw(P.O.decodeRings(P.O.LAND_B64), '#fff'); P.stage = 2; return false; }
-    if (P.stage === 2) { draw(P.O.decodeRings(P.O.LAKES_B64), '#000'); P.mask = new Uint8Array(P.W * P.W / 2); P.row = 0; P.stage = 3; return false; }
-    if (P.stage === 3) {
-      // (the picture's red channel, rows from the bottom as a texture has them, a band at a time)
-      const W = P.W, H = W / 2, band = 256, y0 = P.row, y1 = Math.min(H, y0 + band), px = P.ctx.getImageData(0, y0, W, y1 - y0).data;
-      for (let y = y0; y < y1; y++) { const o = (H - 1 - y) * W, i = (y - y0) * W * 4; for (let x = 0; x < W; x++) P.mask[o + x] = px[i + x * 4]; }
-      P.row = y1;
-      if (y1 < H) return false;
-      P.cv.width = P.cv.height = 0; P.cv = P.ctx = null;
-      P.stage = 'done'; return true;
-    }
-  } catch (e) { console.warn('exposome globe: no land', e); P.O = P.O || EXPO_GLOBE(); P.mask = null; P.stage = 'done'; return true; }
-  return true;
+    if (!P.M) { P.M = globeMask(/OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent) || Math.min(screen.width, screen.height) <= 700 ? 2048 : 4096, null, true); return false; }
+    if (P.M.step()) P.done = true;
+    return P.done;
+  } catch (e) { console.warn('exposome globe: no land', e); P.M = null; P.done = true; return true; }
 }
 SETS.globe = function (K) {
   const { THREE, clamp, smooth, v3 } = K;
   const set = K.newSet('globe');
-  const P = GLOBE_PRE, O = P.O || EXPO_GLOBE();
+  const P = GLOBE_PRE;
   const R = new THREE.Group();   // (turned to Europe)
   set.group.add(R);
   // the globe and its glow: the original's shaders, each faded with the set (its alpha times the set's fade, appended)
@@ -65,44 +39,22 @@ SETS.globe = function (K) {
     set.mats.push(m);
     return m;
   };
-  const W = P.W || 2048, mask = P.mask || new Uint8Array(W * W / 2);
-  const tex = new THREE.DataTexture(mask, W, W / 2, THREE.LuminanceFormat, THREE.UnsignedByteType);
-  tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = 4; tex.wrapS = THREE.RepeatWrapping; tex.needsUpdate = true;
-  const globeMat = fadeMat(O.globeMaterial(tex));
-  const sphere = new THREE.Mesh(new THREE.SphereGeometry(1, 160, 100), globeMat);
+  const W = P.M && P.M.mask ? P.M.W : 2048, mask = P.M && P.M.mask ? P.M.mask : new Uint8Array(W * W / 2);
+  const tex = globeTexture(mask, W, null, 4);   // (one channel, anisotropy 4, as this set had it)
+  const globeMat = fadeMat(globeMaterial(tex));
+  const sphere = globeSphere(globeMat);
   sphere.renderOrder = 1;
   R.add(sphere);
-  // (the glow's mesh as the original builds it: a sphere, and a ring turned to the viewer)
-  const atmMat = fadeMat(O.atmosphereMaterial());
-  {
-    const atmG = new THREE.SphereGeometry(1.055, 96, 64), nv0 = atmG.attributes.position.count, RS = 128;
-    const ap = new Float32Array((nv0 + 2 * RS) * 3), ar = new Float32Array((nv0 + 2 * RS) * 4), ai = Array.from(atmG.index.array);
-    ap.set(atmG.attributes.position.array);
-    for (let i = 0; i < RS; i++) {
-      const a = i / RS * Math.PI * 2, v = nv0 + 2 * i, w = nv0 + 2 * ((i + 1) % RS);
-      ar.set([Math.cos(a), Math.sin(a), 0.94, 1], 4 * v); ar.set([Math.cos(a), Math.sin(a), 1.06, 1], 4 * (v + 1));
-      ai.push(v, w, v + 1, w, w + 1, v + 1);
-    }
-    atmG.setAttribute('position', new THREE.BufferAttribute(ap, 3)); atmG.setAttribute('aRing', new THREE.BufferAttribute(ar, 4)); atmG.setIndex(ai);
-    const atm = new THREE.Mesh(atmG, atmMat); atm.renderOrder = 30; atm.frustumCulled = false;
-    R.add(atm);
-  }
+  // (the glow's mesh: a sphere, and a ring turned to the viewer; drawn after this set's markers)
+  const atmMat = fadeMat(atmosphereMaterial());
+  R.add(globeAtmosphere(atmMat, 30));
   // the light from over the viewer's left shoulder (in a headset it stays in the room), and the glow's centre and size,
-  // set just before the globe is drawn, for each eye (as the pass story drives the same original)
-  const LVg = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+  // set just before the globe is drawn, for each eye (globeLight: the camera's turn read from its matrixWorld as it stands,
+  // never recomposed; cam.getWorldQuaternion would recompose a headset's eye camera from its unset position, as the cloud's
+  // eye once did, sets/cloud.js)
   const probe = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
   probe.frustumCulled = false; probe.renderOrder = -100;
-  probe.onBeforeRender = (renderer, scene, cam) => {
-    const mw = R.matrixWorld, xr = !!(renderer.xr && renderer.xr.isPresenting), rig = set.group.parent && set.group.parent.parent;
-    atmMat.uniforms.uCenter.value.setFromMatrixPosition(mw);
-    atmMat.uniforms.uRadius.value = _s.setFromMatrixScale(mw).x;
-    // (the camera's turn from its matrixWorld as it stands: cam.getWorldQuaternion would recompose a headset's eye camera
-    // from its unset position, as the cloud's eye once did, sets/cloud.js)
-    if (xr && rig) rig.getWorldQuaternion(_q); else _q.setFromRotationMatrix(cam.matrixWorld);
-    LVg.set(-0.55, 0.42, 1.0).normalize().applyQuaternion(_q);
-    globeMat.uniforms.uL.value.copy(LVg);
-  };
+  probe.onBeforeRender = (renderer, scene, cam) => globeLight(renderer, cam, R.matrixWorld, set.group.parent && set.group.parent.parent, globeMat, atmMat);
   set.group.add(probe);
 
   // ------------------------------------------------------------ places on the globe
@@ -319,4 +271,4 @@ SETS.globe = function (K) {
     }),
   });
 };
-SETS.globe.prep = () => XDATA.need(['diseases'], pkgUrl) && globePrep();
+SETS.globe.prep = () => XDATA.need(['diseases'], pkgUrl) && globeLandPrep();

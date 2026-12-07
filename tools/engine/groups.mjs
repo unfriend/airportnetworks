@@ -72,6 +72,22 @@ export const GROUPS = {
   // e7_app: the start of initEnd (slice P1-5), 3 parts: the labels' lists, the theme, the buttons, the space bar, playing
   // or paused, the shell's pause and restart, the address (hp) and its &t
   init: { area: 'e7_app', text: '//#use initStart initKeys initPlay' },
+  // e2_scene: the globe's look (step 19, 7 December 2026: the globe parts), 17 parts: the land and lakes, the options, the
+  // land's picture, the surface's and the glow's shaders and meshes, the light, a point's fade behind it, places and km;
+  // what pass and the exposome take (their globes are made by the airports story's buildScene and their own set)
+  'globe-look': { area: 'e2_scene', text: [
+    '//#use GLOBE_LAND globeOptions globeBytes globeRings globeW globeMask globeTexture globeGLSL globeMaterial atmosphereMaterial',
+    '//#use globeSphere globeAtmosphere globeLight globeShows globeXYZ globeLL globeKm',
+  ].join('\n') },
+  // e2_scene: @globe-look, a globe as a set (globeSet, globePrep) and the globe's camera on a page (globePose, applyCamera~2),
+  // 21 parts: a globe story's e2_scene.js takes it in place of applyCamera, after const GLOBE = globeOptions({ ... })
+  globe: { area: 'e2_scene', text: ['//#use @globe-look', '//#use globeSet globePrep globePose applyCamera~2'].join('\n') },
+  // e3_story: a globe story's camera ([lat, lon, height, tilt, heading] waypoints, eased, the longitude unwrapped) and its
+  // labels' fade behind the globe, 10 parts, in place of buildCamera, storyCam and setYaw
+  globecam: { area: 'e3_story', text: '//#use globeToView globeFromView globeCam globeSetCam buildCamera~4 globeCamAt storyCam~3 setYaw~2 labelFade' },
+  // e4_explore: a globe story's explore camera and its view in a shared room, 8 parts, in place of orbit, flyTo, orbitStep,
+  // collabView and collabSetView
+  'globe-orbit': { area: 'e4_explore', text: '//#use orbit~2 flyTo~2 orbitStep~2 orbitZoom orbitDrag globeOrbitFrom collabView~3 collabSetView~3' },
 };
 
 const USE = /^\/\/#use (.+)$/;

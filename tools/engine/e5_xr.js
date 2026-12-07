@@ -1533,3 +1533,11 @@ function xrPickSuggestion(i) {
   if (box) box.value = searchItem(i, 'page')[0];
   searchPick(i, q);
 }
+//#part globeXR
+// what a globe story states to the headset's shared parts (xrMinD, xrZoom, xrSticks, xrPlace, dragGlobe; docs/agents/shell.md,
+// "What a story states and what it hears"), from its options: the globe's middle comes no nearer than GLOBE.near and goes no
+// farther than GLOBE.far above its surface (in radii: the thumbstick, the footer's Zoom and where explore mode's view is
+// placed, a view shared from a page may be closer), and a drag turns east-west over cos(latitude), as on a globe
+const XR_NEAREST = GLOBE.r * (1 + GLOBE.near);
+const XR_FARTHEST = GLOBE.r * (1 + GLOBE.far);
+const XR_DRAG_LAT = GLOBE.dragLat;

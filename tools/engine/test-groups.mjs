@@ -56,7 +56,8 @@ ok(Object.values(GROUPS).every(g => fs.existsSync(path.join(HERE, g.area + '.js'
 // (each group's lines as a main.js gets them, pinned: names, order and wrapping. A change meant: every story that names
 // the group changes its main.js (node tools/engine/all.mjs, then commit them); write the new hash here)
 const PINNED = { 'xr-core': '56842d6c13b36597', 'xr-home': '39555deb43655397', xr: 'a9abf2bd1bac4932', 'xr-on': 'b64da043e415cba5', panel: '7ed81eec85d85f88', audio: '1be10b08d21d8339',
-  chapters: '241cc2a841403a1c', init: 'bd66631faa55f55b' };
+  chapters: '241cc2a841403a1c', init: 'bd66631faa55f55b',
+  'globe-look': 'ce73297e7d7b43fa', globe: '82c3b5764444ccd3', globecam: 'a6b7ca18d2c5a57e', 'globe-orbit': 'f3c6f5fe7d3bd162' };
 ok(Object.keys(PINNED).join(' ') === Object.keys(GROUPS).join(' '), 'every group pinned', Object.keys(GROUPS).join(' '));
 for (const g of Object.keys(GROUPS)) {
   const h = crypto.createHash('sha256').update(resolve('//#use @' + g, GROUPS[g].area).text).digest('hex').slice(0, 16);
@@ -64,7 +65,8 @@ for (const g of Object.keys(GROUPS)) {
 }
 ok(resolve('//#use @xr', 'e5_xr').text.split('\n')[0] === '//#use WEBXR XR _xd _xq2 _xa _xX xrPlace xrPlaceLife xrCap xrRecenterAsk xrRecenter xrLifeHome xrLabelMode xrCardMode', '@xr\'s first line as the nine stories wrote it');
 for (const k of ['airports', 'proteins', 'spatial']) {
-  const u = engineFile(path.join(ROOT, 'packages', k, 'src'), 'e5_xr').uses.map(x => x.name);
+  // (airports also takes globeXR after the group since 7 December 2026: its globe's headset zoom, tools/engine/e5_xr.js)
+  const u = engineFile(path.join(ROOT, 'packages', k, 'src'), 'e5_xr').uses.map(x => x.name).filter(n => n !== 'globeXR');
   ok(u.join(' ') === on.join(' '), `@xr-on is ${k}'s e5_xr list, in order`, u.length);
 }
 

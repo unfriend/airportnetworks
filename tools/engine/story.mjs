@@ -56,7 +56,10 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   buildDefaults: 'SET_ORDER', keepCamera: 'SET_ORDER',
   attachSuggest: ['matches', 'searchItem'], drawKeyboard: ['matches', 'searchItem', 'KROWS', 'xrPickSuggestion'], xrPickSuggestion: ['searchItem', 'searchPick'],
   // (slice P1-9, step 16: the timeline as data)
-  tlChapters: 'TIMELINE', tlBuild: 'TIMELINE', tlRun: 'TIMELINE', tlApply: 'TIMELINE' };
+  tlChapters: 'TIMELINE', tlBuild: 'TIMELINE', tlRun: 'TIMELINE', tlApply: 'TIMELINE',
+  // (step 19: the globe parts read the story's options, const GLOBE = globeOptions({ ... }))
+  ...Object.fromEntries(['globePose', 'applyCamera~2', 'globeToView', 'globeFromView', 'globeSetCam', 'orbit~2', 'orbitStep~2', 'orbitZoom', 'orbitDrag',
+    'collabSetView~3', 'flyTo~2', 'globeXR'].map(n => [n, 'GLOBE'])) };
 // (the fix round of step 15) what a PANES search row reads besides, by the part that draws it: renderPane the page's box,
 // its suggestions and the story's pick; drawPane the headset's field and keyboard (drawKeyboard then reads what NEEDS_DECL
 // says). Asked only of a story whose PANES holds a search row (paneSearch), which also needs SEARCH_ROW_FLOOR: an older
@@ -91,10 +94,19 @@ const DECL_HOW = {
   drawKeyboard: 'take the part: //#use drawKeyboard in engine/e6_panels.js; tools/engine/SPEC.md, "Search"',
   xrPickSuggestion: 'take the part: //#use xrPickSuggestion in engine/e5_xr.js, or write a function xrPickSuggestion(i) of the story\'s own; tools/engine/SPEC.md, "Search"',
   TIMELINE: 'write src/timeline.json, which the build pastes as const TIMELINE; tools/engine/SPEC.md, "The timeline as data"',
+  GLOBE: 'const GLOBE = globeOptions({ ... }) in engine/e2_scene.js before //#use @globe; tools/engine/SPEC.md, "The globe parts"',
 };
 // (slice P1-9, step 16) the timeline as data's parts: each but the first two reads TIMELINE, the data the build pastes from
 // src/timeline.json (tools/engine/timeline.mjs)
 const TL_PARTS = ['TL_KINDS', 'tlNorm', 'tlChapters', 'TLX', 'tlLines', 'tlCheck', 'tlBuild', 'tlRun', 'tlAt', 'tlApply'];
+// (step 19, 7 December 2026) the globe parts (tools/engine/SPEC.md, "The globe parts"): the groups @globe-look, @globe,
+// @globecam and @globe-orbit, globeXR and legendHTML; a story that names one needs their release (PART_FLOOR). The parts
+// they changed (label, TL_KINDS, tlNorm, tlCheck, tlBuild: a set's point(at), the timeline's globe event) keep their names,
+// so a story that uses those needs that release too: airports, the one that does, names the new parts as well
+const GLOBE_PARTS = ['GLOBE_LAND', 'globeOptions', 'globeBytes', 'globeRings', 'globeW', 'globeMask', 'globeTexture', 'globeGLSL', 'globeMaterial',
+  'atmosphereMaterial', 'globeSphere', 'globeAtmosphere', 'globeLight', 'globeShows', 'globeXYZ', 'globeLL', 'globeKm', 'globeSet', 'globePrep', 'globePose',
+  'applyCamera~2', 'globeToView', 'globeFromView', 'globeCam', 'globeSetCam', 'buildCamera~4', 'globeCamAt', 'storyCam~3', 'setYaw~2', 'labelFade',
+  'legendHTML', 'orbit~2', 'flyTo~2', 'orbitStep~2', 'orbitZoom', 'orbitDrag', 'globeOrbitFrom', 'collabView~3', 'collabSetView~3', 'globeXR'];
 const PANE_PARTS = ['XKEYS', 'xFirst', 'xOk', 'xApply', 'collabState', 'collabApply', 'PANE_ACT', 'paneWords', 'paneRows', 'paneItems', 'paneCtl',
   'paneKey', 'renderPane', 'renderPanes', 'paneClick', 'paneInput', 'sigMainX', 'drawPane', 'drawTabPane'];
 // a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
@@ -111,7 +123,9 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // whose renderPane and drawPane know the row, and proof() says so)
   Object.fromEntries(['searchBox', 'attachSuggest', 'drawKeyboard', 'xrPickSuggestion'].map(n => [n, 311])),
   // (slice P1-9, step 16: the timeline as data; 312 if step 16's release is 312)
-  Object.fromEntries(TL_PARTS.map(n => [n, 312])));
+  Object.fromEntries(TL_PARTS.map(n => [n, 312])),
+  // (step 19, the globe parts; 318 if their release is 318: GLOBE_PARTS, below)
+  Object.fromEntries(GLOBE_PARTS.map(n => [n, 318])));
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {

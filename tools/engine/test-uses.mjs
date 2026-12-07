@@ -108,7 +108,7 @@ ok(H.length === 1 && H[0].key === 'taker' && H[0].line > 0 && /'packages', 'give
 const R = await usesTable(ROOT);
 ok(!R.errors.length, 'every real build\'s --uses runs', JSON.stringify(R.errors));
 ok(JSON.stringify(reaches(R.table, 'packages/lbi/src/sets/body.js')) === JSON.stringify(['lbi', 'micro', 'ovary', 'pet', 'topo', 'zoom']), 'lbi\'s body.js reaches lbi, micro, ovary, pet, topo and zoom', reaches(R.table, 'packages/lbi/src/sets/body.js').join(' '));
-ok(JSON.stringify(reaches(R.table, 'packages/airports/src/sets/model.js')) === JSON.stringify(['airports', 'exposome', 'pass']), 'airports\' model.js reaches airports, the exposome and the pass story', reaches(R.table, 'packages/airports/src/sets/model.js').join(' '));
+ok(JSON.stringify(reaches(R.table, 'packages/airports/src/sets/model.js')) === JSON.stringify(['airports', 'pass']), 'airports\' model.js reaches airports and the pass story (the exposome takes the shared globe since 7 December 2026)', reaches(R.table, 'packages/airports/src/sets/model.js').join(' '));
 ok(handReads(ROOT).length === 0, 'no real build reads another story\'s file by hand', JSON.stringify(handReads(ROOT)));
 // (the fix round) a file that is not there, a misspelt package key: refused by all.mjs and uses.mjs --of, exit 1
 for (const [tool, args] of [['all.mjs', ['--check']], ['uses.mjs', ['--of']]]) {

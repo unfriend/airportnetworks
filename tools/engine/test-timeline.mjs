@@ -59,7 +59,7 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'timeline-'));
   const why = Object.fromEntries(bad.bad.map(b => [b.i, b.why]));
   ok(/is none of show, hide/.test(why[0]) && /dur, to: missing/.test(why[1]) && /colour: no field of a show/.test(why[2]) && /^t: /.test(why[3]) && /^t: /.test(why[4])
     && /^v: "\$NOPE" is not one/.test(why[5]) && /on: camera for a cam/.test(why[6]) && /on: a set/.test(why[7]) && why[8] === 'not an event' && /^line: /.test(why[9]), 'norm: each fault\'s reason', J(why));
-  ok(J(Object.keys(KINDS)) === J(['show', 'hide', 'ramp', 'key', 'jump', 'cam', 'label', 'line', 'cue']), 'the kinds a timeline holds', J(Object.keys(KINDS)));
+  ok(J(Object.keys(KINDS)) === J(['show', 'hide', 'ramp', 'key', 'jump', 'cam', 'globe', 'label', 'line', 'cue']), 'the kinds a timeline holds', J(Object.keys(KINDS)));
   const many = norm(Array.from({ length: 5002 }, (x, i) => ({ t: i / 100, on: 'a', what: 'show' })));
   ok(many.ev.length === 5000 && J(many.bad.map(b => b.i)) === J([5000, 5001]) && /more than 5000 events/.test(many.bad[0].why), 'norm: at most 5000 events, each further one refused', J(many.bad));
   // a copy's label words (trust: the story's own labels' words)

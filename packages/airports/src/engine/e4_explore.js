@@ -7,9 +7,10 @@ const X = { scene: 'globe', ctl: {}, t0: 0, color: 'plain', pillars: 'off', rout
   closeMode: 'btw', closeK: 0, manual: new Set(), tab: 'airport', hubsBy: 'deg' };
 // explore mode's params (the set's, eased towards what the panes ask: exploreStep), filled from DEF as the story is written
 //#use XS
-// the explore camera, a view [az, el, dist, tx, ty, tz] (the engine's: toView, e3_story.js) and the hand-written story's tilt
-// and heading (cur[6], cur[7]: the page's applyCamera, e2_scene.js)
-const orbit = { cur: [35, 26, 4.5, 0, 0, 0, 0, 0], from: null, to: null, t0: 0, dur: 1.4 };
+// the explore camera (@globe-orbit: a view [az, el, dist, tx, ty, tz] with the globe view's tilt and heading in cur[6] and
+// cur[7]; flyTo(lat, lon, height), the page's drag and zoom, explore mode opened from the story's camera, its view in a
+// shared room as [lat, lon, height above the surface, tilt, heading])
+//#use @globe-orbit
 const PERM = permutation(7);
 let removed = new Uint8Array(NET.N);
 const commColor = k => 'rgb(' + COMM_COLORS[k].map(v => Math.round(v * 255)).join(',') + ')';
@@ -314,22 +315,6 @@ function updateClosures() {
 // fills next are each person's own. apply works in story mode too: it sets what explore mode will show.
 const codeOf = i => (i >= 0 ? NET.code[i] : null);
 const codeIndex = c => (typeof c === 'string' && NET.index.has(c) ? NET.index.get(c) : -1);
-// shared rooms: the globe's view in a headset at a station (explore mode), which turns and sizes it in the room:
-// shared (HOST.collab), so everyone there sees it alike; null while it flies somewhere (a pick, a view arriving)
-function collabView() {
-  if (APP.mode !== 'explore' || orbit.to) return null;
-  const c = fromView(orbit.cur), r = (x, k) => Math.round(x * k) / k;
-  return [r(c[0], 10), r((((c[1] + 180) % 360) + 360) % 360 - 180, 10), r(c[2], 100), r(c[3], 10), r(c[4], 10)];
-}
-// (the shape the hand-written story shared: [lat, lon, dist above the surface, tilt, heading]; the camera is a view here)
-function collabSetView(v, now) {
-  if (APP.mode !== 'explore' || !Array.isArray(v) || v.length !== 5 || !v.every(Number.isFinite)) return;
-  if (v[2] < 0.35 || v[2] > 5) v = [v[0], v[1], clamp(v[2], 0.35, 5), v[3], v[4]];   // (the distance above the surface within the hand-written story's range)
-  const c = orbit.cur, to = toView(v).concat([v[3], v[4]]);
-  to[0] += 360 * Math.round((c[0] - to[0]) / 360);
-  if (now) { orbit.cur = to; orbit.to = null; return; }   // someone else turning it: there at once (shared.js smooths it)
-  Object.assign(orbit, { from: c.slice(), to, t0: performance.now(), fast: true });   // a short glide there
-}
 function collabState() {
   return { tab: X.tab, color: X.color, pillars: X.pillars, routes: Math.round(X.routes * 20) / 20, hubsBy: X.hubsBy, iso: X.iso,
     closeMode: X.closeMode, closeK: X.closeK, closed: [...X.manual].map(codeOf), sel: codeOf(X.sel),
@@ -402,23 +387,6 @@ function pickAirport(mx, my) {
   }
   return best;
 }
-// fly the explore camera to look at [lat, lon] from dist above the globe's surface (tilt and heading 0)
-function flyTo(lat, lon, dist) {
-  const c = orbit.cur, to = toView([clamp(lat * 0.85, -70, 75), lon, dist]).concat([0, 0]);
-  orbit.from = c.slice();
-  to[0] += 360 * Math.round((c[0] - to[0]) / 360);
-  orbit.to = to;
-  orbit.t0 = performance.now(); orbit.fast = false;
-}
-// (the distance above the surface eases on a log scale, the rest evenly)
-function orbitStep(now) {
-  if (!orbit.to) return;
-  const x = smooth((now - orbit.t0) / ((orbit.fast ? 0.25 : orbit.dur) * 1000)), f = orbit.from, t = orbit.to;   // fast: a view from the room
-  orbit.cur = f.map((v, k) => (k === 2 ? 1 + Math.exp(Math.log(Math.max(v - 1, 1e-3)) + (Math.log(Math.max(t[k] - 1, 1e-3)) - Math.log(Math.max(v - 1, 1e-3))) * x) : v + ((t[k] || 0) - v) * x));
-  if (x >= 1) { orbit.to = null; orbit.fast = false; }
-}
-// the explore camera's distance above the globe's surface, times f (within 0.35 and 5, as the hand-written story's)
-const orbitZoom = f => { orbit.cur[2] = 1 + clamp((orbit.cur[2] - 1) * f, 0.35, 5); };
 function bindCanvas() {
   const cv = GL.canvas, tip = $('#tip'), pts = new Map();
   let down = null, pinch = 0;
@@ -440,11 +408,7 @@ function bindCanvas() {
         pinch = d; down.moved = true; return;
       }
       if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 4) down.moved = true;
-      if (down && down.moved) {
-        const k = 0.2 * (orbit.cur[2] - 1 + 0.35) / 3.4;
-        orbit.to = null;
-        orbit.cur[0] -= dx * k; orbit.cur[1] = clamp(orbit.cur[1] + dy * k, -80, 80);
-      }
+      if (down && down.moved) orbitDrag(dx, dy);
       tip.style.opacity = 0;
       return;
     }

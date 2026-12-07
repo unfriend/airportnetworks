@@ -8,7 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
 import { createRequire } from 'module';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 const require = createRequire(import.meta.url);
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '../../..');
 const only = process.argv.slice(2);
@@ -24,6 +24,14 @@ vm.createContext(sandbox);
 const load = f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), sandbox, { filename: f });
 load('tools/engine/kit.js');
 vm.runInContext('var SETS = {}; var K = makeKit(THREE);', sandbox);
+// the shared globe's look (tools/engine/e2_scene.js, @globe-look, as engine/e2_scene.js takes it), which the airports
+// story's buildScene builds its globe with; its consts made vars so the originals below reach them
+{
+  const { parts } = await import(pathToFileURL(path.join(root, 'tools/engine/parts.mjs')).href);
+  const { resolve } = await import(pathToFileURL(path.join(root, 'tools/engine/groups.mjs')).href);
+  const P = parts('e2_scene'), names = resolve('//#use @globe-look', 'e2_scene').text.match(/^\/\/#use .+$/gm).flatMap(l => l.slice(7).trim().split(/\s+/));
+  vm.runInContext('var D2R = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v));\n' + names.map(n => P.get(n)).join('\n').replace(/^const /gm, 'var '), sandbox, { filename: 'globe-look' });
+}
 for (const f of ['packages/pass/src/gen/airports.js', 'packages/pass/src/gen/spatial.js']) {
   // (top-level consts of a script stay in its own scope in vm: make the originals' functions reachable)
   vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8').replace(/^const (PASS_\w+) =/m, 'var $1 ='), sandbox, { filename: f });

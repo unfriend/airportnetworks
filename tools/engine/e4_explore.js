@@ -496,3 +496,65 @@ function attachSuggest(input, list, onPick) {
     if (li) { ev.preventDefault(); close(); onPick(+li.dataset.i, input.value); }
   });
 }
+//#part orbit~2
+// ======================================================== a globe's explore camera ==
+// (@globe-orbit: a globe story's explore mode, its views as the engine's [az, el, distance from the middle, 0, 0, 0] with the
+// globe view's tilt and heading in cur[6] and cur[7] (applyCamera~2); GLOBE its options; tools/engine/SPEC.md, "The globe
+// parts") first GLOBE.explore, [lat, lon, height, tilt, heading]
+const orbit = { cur: globeToView(GLOBE.explore).concat([GLOBE.explore[3] || 0, GLOBE.explore[4] || 0]), from: null, to: null, t0: 0, dur: 1.4 };
+//#part flyTo~2
+// fly the explore camera to look at [lat, lon] from height h above the globe's surface (tilt and heading 0; the latitude a
+// little towards the equator, 0.85 of it within -70 and 75, so the place stands a little above the view's middle)
+function flyTo(lat, lon, h) {
+  const c = orbit.cur, to = globeToView([clamp(lat * 0.85, -70, 75), lon, h]).concat([0, 0]);
+  orbit.from = c.slice();
+  to[0] += 360 * Math.round((c[0] - to[0]) / 360);
+  orbit.to = to;
+  orbit.t0 = performance.now(); orbit.fast = false;
+}
+//#part orbitStep~2
+// (the height above the surface eases on a log scale, the rest evenly)
+function orbitStep(now) {
+  if (!orbit.to) return;
+  const x = smooth((now - orbit.t0) / ((orbit.fast ? 0.25 : orbit.dur) * 1000)), f = orbit.from, t = orbit.to, r = GLOBE.r;   // fast: a view from the room
+  orbit.cur = f.map((v, k) => (k === 2 ? r * (1 + Math.exp(Math.log(Math.max(v / r - 1, 1e-3)) + (Math.log(Math.max(t[k] / r - 1, 1e-3)) - Math.log(Math.max(v / r - 1, 1e-3))) * x)) : v + ((t[k] || 0) - v) * x));
+  if (x >= 1) { orbit.to = null; orbit.fast = false; }
+}
+//#part orbitZoom
+// the explore camera's height above the surface times f, within GLOBE.zoom (a page's wheel and pinch)
+const orbitZoom = f => { orbit.cur[2] = GLOBE.r * (1 + clamp((orbit.cur[2] / GLOBE.r - 1) * f, GLOBE.zoom[0], GLOBE.zoom[1])); };
+//#part orbitDrag
+// a page's drag by dx, dy pixels turns the globe under the pointer, slower close to the surface
+function orbitDrag(dx, dy) {
+  const k = 0.2 * (orbit.cur[2] / GLOBE.r - 1 + 0.35) / 3.4;
+  orbit.to = null;
+  orbit.cur[0] -= dx * k; orbit.cur[1] = clamp(orbit.cur[1] + dy * k, -80, 80);
+}
+//#part globeOrbitFrom
+// explore mode opens where the story's camera is at story time ts (its tilt and heading too). In a headset a tilted moment's
+// globe was turned by the camera's own direction (storyCam~3) and xrPlace reads no tilt: that turn is kept, untilted, or
+// the globe would turn at the press (a page keeps lat, lon and the tilt, its picture)
+function globeOrbitFrom(ts) {
+  const c = globeCamAt(ts);
+  orbit.cur = globeToView(c).concat([c[3], c[4]]); orbit.to = null;
+  if (XR.on && GL.renderer.xr.isPresenting && (c[3] || c[4])) { const v = storyCam(ts); orbit.cur[0] = v[0]; orbit.cur[1] = v[1]; orbit.cur[6] = orbit.cur[7] = 0; }
+}
+//#part collabView~3
+// shared rooms: a globe story's explore view in a headset at a station (it turns and sizes the globe in the room), as the
+// globe view [lat, lon, height, tilt, heading], rounded; null while it flies somewhere (a pick, a view arriving)
+function collabView() {
+  if (APP.mode !== 'explore' || orbit.to) return null;
+  const c = globeFromView(orbit.cur), r = (x, k) => Math.round(x * k) / k;
+  return [r(c[0], 10), r((((c[1] + 180) % 360) + 360) % 360 - 180, 10), r(c[2], 100), r(c[3], 10), r(c[4], 10)];
+}
+//#part collabSetView~3
+// (a globe view from the room: its height within GLOBE.zoom; someone else turning it is there at once, a view arriving
+// glides there)
+function collabSetView(v, now) {
+  if (APP.mode !== 'explore' || !Array.isArray(v) || v.length !== 5 || !v.every(Number.isFinite)) return;
+  if (v[2] < GLOBE.zoom[0] || v[2] > GLOBE.zoom[1]) v = [v[0], v[1], clamp(v[2], GLOBE.zoom[0], GLOBE.zoom[1]), v[3], v[4]];
+  const c = orbit.cur, to = globeToView(v).concat([v[3], v[4]]);
+  to[0] += 360 * Math.round((c[0] - to[0]) / 360);
+  if (now) { orbit.cur = to; orbit.to = null; return; }   // someone else turning it: there at once (shared.js smooths it)
+  Object.assign(orbit, { from: c.slice(), to, t0: performance.now(), fast: true });   // a short glide there
+}
