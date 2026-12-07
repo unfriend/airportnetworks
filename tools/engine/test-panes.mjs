@@ -657,7 +657,7 @@ const PANES = {
   const nd = needDecl(PN + '//#use renderPane drawPane\n').join(' / ');
   ok(['listHtml', 'itemAttrs', 'drawList', 'segHtml', 'drawSeg', 'plotHtml', 'drawPlot', 'endsHtml', 'drawEnds'].every(n => nd.includes('reads ' + n)) && /its PANES holds a list row/.test(nd), 'needDecl: each new row kind asks for its parts', nd.slice(0, 300));
   const pf2 = n => proof('x', { needs: n }, '//#from e1_head\n' + PN + "const XDEF = { c: { first: [], kind: 'int[]' } };\n", '').filter(m => /ROW_FLOOR|LIST_KIND_FLOOR/.test(m));
-  ok(pf2(317).length === 2 && pf2(ROW_FLOOR).length === 0 && ROW_FLOOR === LIST_KIND_FLOOR, `proof: rows and 'int[]' need ${ROW_FLOOR}`, pf2(317).join(' / '));
+  ok(pf2(ROW_FLOOR - 1).length === 2 && pf2(ROW_FLOOR).length === 0 && ROW_FLOOR === LIST_KIND_FLOOR, `proof: rows and 'int[]' need ${ROW_FLOOR}`, pf2(ROW_FLOOR - 1).join(' / '));
 }
 console.log(`${checks - fails} of ${checks} checks ${fails ? 'passed, ' + fails + ' FAILED' : 'passed'} (made-up packages in ${TMP}${KEEP ? ', kept' : ', removed'})`);
 process.exit(fails ? 1 : 0);

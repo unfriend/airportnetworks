@@ -15,6 +15,6 @@ The template for a story whose scene is the Earth: `tools/packages/template/` wi
 - `engine/e4_explore.js`: the template's explore mode with the Earth as its scene.
 
 Copy it as the template (`tools/packages/AUTHORING.md`, section 2, with `template-globe` for `template`), give
-`story.json` `"needs": 318` or later, build, scan and check. `tools/packages/AUTHORING.md`, section 13, "A globe story",
+`story.json` `"needs": 320` or later, build, scan and check. `tools/packages/AUTHORING.md`, section 13, "A globe story",
 says what to change first, and how to go on to the airports story's globe camera (tilted views, the short way round,
 explore mode orbiting the globe: `@globecam`, `@globe-orbit`, `globeXR`).

@@ -24,7 +24,7 @@ const FIT = {};
 // how much further back a view stands on a phone held upright: { set: { view: factor } }
 const NARROW = { orb: { default: 1.15 } };
 //#use narrowOf anchorOf
-// A globe story (the Earth as a set, labels pinned to places and faded behind it, a legend; needs 318): start from the
+// A globe story (the Earth as a set, labels pinned to places and faded behind it, a legend; needs 320): start from the
 // globe template instead, tools/packages/template-globe (tools/packages/AUTHORING.md, section 13, "A globe story")
 //#use f2 word listOf
 //#use inkCol swCol

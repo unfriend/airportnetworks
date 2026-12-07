@@ -43,15 +43,15 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "airports.globe",
-      "needs": 318,
+      "needs": 320,
       "engine": 1,
-      "fp": "4b187d22ac1f9ab8",
+      "fp": "337f7b1fe45e9557",
       "bytes": 5064099,
       "files": {
         "audio/narration.mp3": "5f4b1b8b4f230902",
         "main.js": "6cd2b90258d25188",
         "minis.js": "06792a3da560f76d",
-        "story.json": "e5850e36185527c1"
+        "story.json": "19a6791fe18009e8"
       }
     },
     {
@@ -353,16 +353,16 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "pass.fish",
-      "needs": 318,
+      "needs": 320,
       "engine": 1,
-      "fp": "b8c13b639954ce44",
+      "fp": "b002e9d86a26de6b",
       "bytes": 7257809,
       "files": {
         "audio/narration-de.mp3": "1d3995bde9711a52",
         "audio/narration.mp3": "0c33c976e1f19b54",
         "main.js": "e964e52f793469f7",
         "minis.js": "a6e63bb2a2c2e402",
-        "story.json": "064479329d758cdf"
+        "story.json": "2a8779d5938104b0"
       }
     },
     {
@@ -447,9 +447,9 @@
       "list": "experiments",
       "minis": "minis.js",
       "icon": "exposome.threads",
-      "needs": 318,
+      "needs": 320,
       "engine": 1,
-      "fp": "ebf2dac246b9df2c",
+      "fp": "cb5e5aec54bd11da",
       "bytes": 9921148,
       "files": {
         "audio/narration.mp3": "1d82b44fc7892e18",
@@ -460,7 +460,7 @@
         "icon.png": "49469413291a69d5",
         "main.js": "c5ad33d6c21d1c39",
         "minis.js": "3ce357f00ca0f745",
-        "story.json": "daadd3cb8ec6e7ef"
+        "story.json": "5a3f1720ee100b19"
       }
     },
     {

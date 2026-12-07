@@ -475,7 +475,7 @@ after `html`), `cam` (`//#use cam`, after `const wp = []`), the start of `initEn
 initGo`), and the object the story returns (`//#use storyReturn`, last). Where your story needs its own, write your
 lines in place of the `//#use` line, or drop one block of a group: `//#use @init -initKeys` and then your own `keydown`
 listener (lbi's '/' key to the search), `//#use @chapters -chapterItems`. A key that focuses the search needs no listener of your own: `const
-SEARCH_KEY = '/'` and the shared `initKeys` takes it (`needs` 318; airports). A story with effects in a room or more to
+SEARCH_KEY = '/'` and the shared `initKeys` takes it (`needs` 320; airports). A story with effects in a room or more to
 dispose writes the whole returned object itself (the flock, the robots, crowds). `@init`, `initGo` and `storyReturn` are
 in the default `e7_app.js`: to change one, take your own copy (section 2, "Your own engine file"). A set's small helpers
 `smin`, `smax` and `perp` are parts of `e1_head` too: add them to its `//#use` line in your own copy (`...
@@ -547,7 +547,7 @@ sides:
   its own `opts`, `id`, `on`, `sw` for a swatch, `act` and `attrs`, each a function of the option's value).
 - `stats`: rows of `[name, value, more, swatch]` (a list or a function), `dl.stats` on the page; `num: key`: a slider
   (below).
-- (`needs` 318, airports' panes) `list`: rows of `{ id, n, name, line, note, sw, small, on, act }` (a list, or a function
+- (`needs` 320, airports' panes) `list`: rows of `{ id, n, name, line, note, sw, small, on, act }` (a list, or a function
   of the side, `'page'` or `'xr'`), drawn as `look` says: `'rank'` (numbered, a ranking: airports' hubs), `'legend'` (a
   swatch, the name, a note, a small line; a row with an `act` is a button: airports' communities) or `'hops'` (the legs
   of a path, in the colour `col`); `max` (`{ page, xr }` where they differ) and `more(n)`, the line under a cut list. A
@@ -590,7 +590,7 @@ names one thing on the panel, for pointing), for such a pane or a custom row's `
   `v` not rounded.
 
 The parts a row kind needs are `//#use` lines of yours. The build checks those of the rows `search`, `list`, `seg`,
-`plot` and `ends` (it names a missing one and asks for `needs` 318, 311 for `search`); the others it does not: a missing one throws when the
+`plot` and `ends` (it names a missing one and asks for `needs` 320, 311 for `search`); the others it does not: a missing one throws when the
 row is first drawn (on the page when its tab is first written, in the headset when it is first shown), so open each tab
 on both sides once (section 10). By kind, in `e4_explore.js` and in `e6_panels.js` (the default `e6_panels.js` takes
 `drawTabPane drawPane flow head~2 vSlider stats`; a row that needs more, `numRow` or `stats~2`, needs your own copy):
@@ -619,7 +619,7 @@ through a few places of yours:
 
 1. `XDEF` (`e4_explore.js`, before `//#use XKEYS xFirst` and `X`): `name: { first, kind, in, ok, set }`. `first` is its
    value at the start (`X` takes it through `...xFirst()`); `kind` `'int'`, `'num'`, `'str'`, `'bool'` or `'int[]'` (a
-   list of whole numbers, `needs` 318: airports' airports closed by hand, its path's two ends), with
+   list of whole numbers, `needs` 320: airports' airports closed by hand, its path's two ends), with
    `'|null'` where null is allowed (a null passes then without `in` or `ok`); `in` the values allowed or `ok(x)` a test;
    `set` the setter a room's value goes through (unstated: the value is put into `X`). An entry `'a b'` names fields set
    together (`first` an array, `set(a, b)`; `kind` may be a list, one a field); its `in` and `ok` apply to each field
@@ -1091,16 +1091,16 @@ From `docs/plan-2026-12-06.md`. Until a step is done, use the way this guide des
 | 16 | done (needs 312; hello so far): the timeline as data, `src/timeline.json`, retimed as a studio sequence on a copy and baked back with `tools/engine/bake.mjs` (section 4) |
 | 18 | done (needs 312): airports on the framework, as its test: the default head, `@xr-on`, `@panel`, the search parts and the keyboard, `@init`, `initGo`, `storyReturn`, `@chapters` and its timeline as data; its own camera, labels, panes and state stay (its `src/README.md` says why); the guide's gaps it found are fixed in sections 2, 4, 5, 6, 7 and 9 ("Moving a story of your own onto the parts") |
 | 19 | the budgets and `DRAWING.md`'s numbers measured again |
-| - | done (needs 318, 7 December 2026; airports, pass and the exposome): the globe parts, a globe, its camera, labels pinned to a set's point and a legend (section 13) |
-| - | done (needs 318, 7 December 2026; airports): the rest of airports on the template: its panes and the bar in `PANES` (the rows `list`, `seg`, `big`, `plot`, `ends`, section 5), its state in `XDEF` (the kind `int[]`, `COLLAB_V` 1, `FORMAT` `networks-68`), the shared `sfxPos`, `initKeys` with `SEARCH_KEY`, `xrPickSuggestion` |
+| - | done (needs 320, 7 December 2026; airports, pass and the exposome): the globe parts, a globe, its camera, labels pinned to a set's point and a legend (section 13) |
+| - | done (needs 320, 7 December 2026; airports): the rest of airports on the template: its panes and the bar in `PANES` (the rows `list`, `seg`, `big`, `plot`, `ends`, section 5), its state in `XDEF` (the kind `int[]`, `COLLAB_V` 1, `FORMAT` `networks-68`), the shared `sfxPos`, `initKeys` with `SEARCH_KEY`, `xrPickSuggestion` |
 
 ## 13. A globe story
 
-The Earth as the scene, the airports story's look (7 December 2026; `needs` 318; every part and option in
+The Earth as the scene, the airports story's look (7 December 2026; `needs` 320; every part and option in
 `tools/engine/SPEC.md`, "The globe parts"). Two ways, the second building on the first.
 
 **The globe template** (`tools/packages/template-globe/`: the Earth as a set, the template's camera). Copy it instead of
-the template in section 2, step 2, and go on with steps 3 to 6 as there, with `"needs": 318` (or the release you build
+the template in section 2, step 2, and go on with steps 3 to 6 as there, with `"needs": 320` (or the release you build
 against) in `story.json`:
 
 ```

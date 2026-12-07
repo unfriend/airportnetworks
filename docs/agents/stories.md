@@ -108,14 +108,14 @@ parts (`searchBox attachSuggest`, `KROWS drawKeyboard` with its `KBD`; its own `
 data (`src/timeline.json`: 97 placed events; the labels, the path, the closures' steps and the camera's waypoints stay code
 in `tlRun`, with its own `cam` and `buildCamera`). Its camera, labels, panes and room state stay its own (no `PANES`, no
 `XDEF`: its state has no `v`, and its shape and `FORMAT` are unchanged); `src/README.md`, "On the framework", says why.
-Since 7 December 2026 (`needs` 318) its globe, camera, labels and legend are the shared globe parts (`tools/engine/SPEC.md`,
+Since 7 December 2026 (`needs` 320) its globe, camera, labels and legend are the shared globe parts (`tools/engine/SPEC.md`,
 "The globe parts"; `tools/packages/AUTHORING.md`, "A globe story"): `GLOBE = globeOptions(...)` and `@globe -globeSet
 -globePrep` in `e2_scene.js` (the land, lakes and globe shaders left `sets/model.js`; its own `cameraPose`, `applyCamera`
 and `resize` went), `@globecam` and `legendHTML` in `e3_story.js` (the fixed waypoints and the London and New York labels
 are `globe` and `label` events in `timeline.json`, 121 events; the path's waypoints and the data's labels stay code, through
 `globeCam` and the shared `label`), `@globe-orbit` in `e4_explore.js`, `globeXR` in `e5_xr.js`. The same pictures at 21
 moments, `panelsame` and the smoke block as before; the room's shapes unchanged (`src/README.md`, "The globe parts").
-The same day (`needs` 318) the rest of explore mode went onto the template: its five tabs and the bar's Color, Pillars
+The same day (`needs` 320) the rest of explore mode went onto the template: its five tabs and the bar's Color, Pillars
 and Route lines are `PANES` (the new rows `list`, `seg`, `big`, `plot` and `ends`, the bar written into `#viewctl` and
 drawn as the headset's footer by `drawFootX~2`, `sigFootX`), the search a row of the Airport tab (`SEARCH_KEY = '/'`
 for the shared `initKeys`), its state `XDEF` (`COLLAB_V` 1, `src/shape.json`; the closed airports and the path's ends

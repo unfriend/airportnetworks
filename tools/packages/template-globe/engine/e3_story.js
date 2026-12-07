@@ -24,7 +24,7 @@ const FIT = {};
 // how much further back a view stands on a phone held upright: { set: { view: factor } }
 const NARROW = { earth: { default: 1.15 } };
 //#use narrowOf anchorOf
-// the globe (tools/packages/AUTHORING.md, section 13, "A globe story"; needs 318): a label pinned to a place fades as it
+// the globe (tools/packages/AUTHORING.md, section 13, "A globe story"; needs 320): a label pinned to a place fades as it
 // slips behind the Earth (labelFade, which the shared placeLabels and the headset's placeLabelXR ask), and a legend for the
 // panel (legendHTML: a swatch and words a line, each at its time)
 //#use globeToView labelFade legendHTML

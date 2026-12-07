@@ -335,7 +335,7 @@ from the stories into one version") and made each a part.
 | `e3_story` | `chapterItems` | straight after: each chapter's `data-at` elements into `ST.items` | `@chapters` (airports: its `data-grow` bars on a line of its own after it), pass, robots (its `liveEls` line between the two) | cdk5 (`K_T *` each time) |
 | `e3_story` | `cam` | in `buildStory`, after `const wp = []`: `cam(t, set, view, spin, ease, nudge)` | cellstress, crowds, exposome, hello, micro, ovary, pass, pet, ppicell, qubits, zoom | mutation, soil, topo (`lowOf` in each waypoint), cdk5 (`t * K_T`, `lowOf`), endo, flock, nmd (`[t, ...v, ease, k]`), airports (its own camera's waypoints, `[t, lat, lon, height, tilt, heading]`, given to `tlRun`); dive, lbi, robots, tutorial have none |
 | `e7_app` | `initStart` | the start of `initEnd`: the labels' lists, the theme, the mode button, the story's Explore button | `@init` (airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom), endo, lbi, nmd, pass | none |
-| `e7_app` | `initKeys` | the space bar plays and pauses; a story's `SEARCH_KEY` (since 7 December 2026, `needs` 318) opens the tab with the search row and focuses `#q` | `@init`, pass (its language switch's listener before it), airports (`SEARCH_KEY = '/'`) | endo, lbi, nmd (a `/` key to the search) |
+| `e7_app` | `initKeys` | the space bar plays and pauses; a story's `SEARCH_KEY` (since 7 December 2026, `needs` 320) opens the tab with the search row and focuses `#q` | `@init`, pass (its language switch's listener before it), airports (`SEARCH_KEY = '/'`) | endo, lbi, nmd (a `/` key to the search) |
 | `e7_app` | `initPlay` | playing or paused, the start screen, `storypause`, `storyrestart`, `hp` and `&t` | `@init`, endo, lbi, nmd, pass | none |
 | `e7_app` | `initGo` | the end of `initEnd`: the frame loop, a session taken over, the loading card gone | all 23 (airports since step 18) | none |
 | `e7_app` | `storyReturn` | the object the story returns (at the end, after `//#use ARR`) | airports, cdk5, cellstress, endo, hello, lbi, micro, mutation, nmd, ovary, pet, qubits, soil, topo | crowds (its page handles), dive and zoom (the read-out on the shell's panel), exposome (`XB.blurT`), ppicell (`netStop()`), flock, robots, tutorial (an `effect` in the room; the tutorial's recenter and guide), pass (an effect, the panel's language) |
@@ -617,7 +617,7 @@ while its `when()` (if any) is true. Its words (`sub`, `head`, `title`, `note`, 
 giving one, or `{ page, xr }` of those. A row's kind is the first it gives, in this order: `search` (step 15, "Search"),
 `ends`, `chips` or `ctl`, `list`, `seg`, `stats`, `big`, `plot`, `num`, `sub`, `title`, `note`, a custom row (`html`,
 `draw`); the rest of those keys are not read (`ends`, `list`, `seg`, `big` and `plot`: 7 December 2026, airports on the
-template, `ROW_FLOOR` 318). Its `head`, where it
+template, `ROW_FLOOR` 320). Its `head`, where it
 gives one, comes first whatever the kind (the page writes it straight before the row, the headset draws it above), and
 a row of a `head` alone is a heading.
 
@@ -669,7 +669,7 @@ a row of a `head` alone is a heading.
   gives back true when it took the click: a story with buttons of its own writes `if (!paneClick(ev)) ...`.
   `paneInput(ev)` (the `input` listener) sets a `NUM` slider's value in place (`setNum(key, vOf(NUM[key], value), true)`).
 - The parts the rows `search`, `list`, `seg`, `plot` and `ends` read are checked by the build (`SEARCH_ROW_DECL`,
-  `ROW_DECL` in `story.mjs`: a missing one named, `needs` 311 or 318 asked); those of the other kinds are not (its
+  `ROW_DECL` in `story.mjs`: a missing one named, `needs` 311 or 320 asked); those of the other kinds are not (its
   compile is syntax only): a story takes those its rows use, or the row throws when first drawn (on the page when its tab is first written, in the headset when it is first shown).
   The `//#use` lines, by kind (`e1_head.js`, `e3_story.js`, `e4_explore.js`; `e6_panels.js`):
 
@@ -692,7 +692,7 @@ a row of a `head` alone is a heading.
 `const XDEF = { <name>: { first, kind, in, ok, set } }` in `e4_explore.js`, before `//#use XKEYS xFirst` and `X`: each
 shared field of `X` beyond the tab, the scene and the sets' controls (those come as before), once. An entry `'a b'`
 names fields set together (hello's two people: `first` an array, `set(a, b)`). `kind`: `'int'`, `'num'` (finite),
-`'str'`, `'bool'` or `'int[]'` (a list of whole numbers, compared element by element by `xApply`; `LIST_KIND_FLOOR` 318,
+`'str'`, `'bool'` or `'int[]'` (a list of whole numbers, compared element by element by `xApply`; `LIST_KIND_FLOOR` 320,
 airports' closed airports and path ends), with `'|null'` where null is allowed (null then needs neither `in` nor `ok`); an entry of several
 fields may give a list, one a field. `in`: the values allowed; `ok(x, name)`: a test; in an entry of several fields both
 apply to each field alike (`in` is one list for all of them, never a list a field as `kind` may be; `ok` gets the field's
@@ -1144,8 +1144,8 @@ The owner (7 December 2026): "globe cam is also a good idea since there will be 
 sounds like something every story needs ... i want the template for new stories to be ready for this kind of story".
 The airports story's globe, camera, labels and legend became shared parts; airports, pass and the exposome take them
 (their pictures unchanged: below), and a new globe story takes them with a few `//#use` lines and options
-(`tools/packages/AUTHORING.md`, "A globe story"). Every part named here has `PART_FLOOR` 318 (`tools/engine/story.mjs`,
-`GLOBE_PARTS`): a story that takes one says `needs` 318 or later. The parts that read the story's options need it to state
+(`tools/packages/AUTHORING.md`, "A globe story"). Every part named here has `PART_FLOOR` 320 (shells 318 and 319 went out without them; `tools/engine/story.mjs`,
+`GLOBE_PARTS`): a story that takes one says `needs` 320 or later. The parts that read the story's options need it to state
 `GLOBE` (`NEEDS_DECL`: `globePose`, `applyCamera~2`, `globeToView`, `globeFromView`, `globeSetCam`, `orbit~2`, `flyTo~2`,
 `orbitStep~2`, `orbitZoom`, `orbitDrag`, `collabSetView~3`, `globeXR`); the build says how (`DECL_HOW`).
 
@@ -1264,11 +1264,11 @@ story's load fetches and the service worker caches, grew from 561,515 to 741,659
 +80 KB) for the three stories that draw a globe. Accepted on `dev` (the review, 7 December 2026); later the land could be
 a file of its own loaded only by a story that takes `@globe-look`.
 
-What `PART_FLOOR` checks: the new parts above (318). The parts changed in place keep their names and their new ways are
+What `PART_FLOOR` checks: the new parts above (320). The parts changed in place keep their names and their new ways are
 not told apart from the old (`label` and `sfxPos` given a set's point, the timeline's `globe` kind in `TL_KINDS` ...
-`tlBuild`): a story leaning on them needs 318 unchecked, except where a new part comes with them (a set's point is a
+`tlBuild`): a story leaning on them needs 320 unchecked, except where a new part comes with them (a set's point is a
 `globeSet`'s, a `globe` event needs `globeCam`). A story's `SEARCH_KEY` (`initKeys`) is checked (`SEARCH_KEY_FLOOR`
-318), as are an `XDEF` field `'int[]'` (`LIST_KIND_FLOOR`) and the new row kinds (`ROW_FLOOR`).
+320), as are an `XDEF` field `'int[]'` (`LIST_KIND_FLOOR`) and the new row kinds (`ROW_FLOOR`).
 
 ### The proof (7 December 2026)
 

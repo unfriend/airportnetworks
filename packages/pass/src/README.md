@@ -7,7 +7,7 @@ airports story's and the cell map story's own, taken unchanged from `packages/ai
 the story is built; the fish are new, after the flock. Never edit `packages/pass/main.js` by hand. The globe's land, lakes,
 shaders, meshes and light are the shared globe parts since 7 December 2026 (`tools/engine/e2_scene.js`, `@globe-look`,
 taken in `engine/e2_scene.js`; `tools/engine/SPEC.md`, "The globe parts"), which the airports story's `buildScene` builds
-its globe with; `sets/globe.js` lights it with `globeLight` (`needs` 318). The same pictures as before: 0 pixels differ
+its globe with; `sets/globe.js` lights it with `globeLight` (`needs` 320). The same pictures as before: 0 pixels differ
 at story times 150, 175 and 200 at 960 x 600 and 640 x 400; the smoke block `pass` ok.
 
 ```sh

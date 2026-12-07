@@ -108,7 +108,7 @@ What stayed its own then, and why:
 ## The globe parts (7 December 2026)
 
 The globe, its camera, its labels and its legend moved into the shared parts (`tools/engine/SPEC.md`, "The globe parts";
-`needs` 318), so that a new globe story takes them with a few `//#use` lines and options (`tools/packages/AUTHORING.md`,
+`needs` 320), so that a new globe story takes them with a few `//#use` lines and options (`tools/packages/AUTHORING.md`,
 "A globe story"). What airports takes now, beside the list above:
 
 - `e2_scene.js`: `GLOBE = globeOptions(...)`; `@globe -globeSet -globePrep` (the look, `globePose`, `applyCamera~2`); the
@@ -146,7 +146,7 @@ none of it seen in the pictures above:
 ## The panes, the room's state and the keys (7 December 2026)
 
 The rest of explore mode moved onto the template, so that a new story of this kind (a network on a globe, picked,
-searched, its paths and closures) is written with the parts (`needs` 318; `tools/engine/SPEC.md`, "Panes and state
+searched, its paths and closures) is written with the parts (`needs` 320; `tools/engine/SPEC.md`, "Panes and state
 described once"; `tools/packages/AUTHORING.md` 5 and 6). What airports takes now:
 
 - `e4_explore.js`: `PANES` for the five tabs and the bar, drawn by `renderPane` (page) and `drawPane` (headset), with the

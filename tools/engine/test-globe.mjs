@@ -250,7 +250,7 @@ ok(J(path_([W(0, 0), W(5, 720)])) === J([0, 0]), 'buildCamera~4: a whole turn mo
   fs.mkdirSync(src, { recursive: true });
   fs.cpSync(path.join(ROOT, 'tools', 'packages', 'template-globe'), src, { recursive: true });
   // (the whole program, no engine: the proof against engine.js is a real story's --check; needs as the globe parts')
-  fs.writeFileSync(path.join(pkg, 'story.json'), JSON.stringify({ key: 'gtpl', api: 1, version: '0.1.0', title: 'Globe template', kick: 'Test', col: '#8fd3ff', desc: 'The globe template, built.', authors: 'x', list: 'hidden', needs: 318 }, null, 2) + '\n');
+  fs.writeFileSync(path.join(pkg, 'story.json'), JSON.stringify({ key: 'gtpl', api: 1, version: '0.1.0', title: 'Globe template', kick: 'Test', col: '#8fd3ff', desc: 'The globe template, built.', authors: 'x', list: 'hidden', needs: 320 }, null, 2) + '\n');
   const run = (...a) => { const r = spawnSync(process.execPath, [path.join(src, 'build.mjs'), ...a, '--root', ROOT], { cwd: ROOT, encoding: 'utf8' }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
   let r = run();
   ok(r.code === 0 && /wrote packages\/gtpl\/main\.js/.test(r.out) && /shape, v 1\)/.test(r.out), 'the globe template builds as a made-up package (main.js, its shape recorded)', r.out);
@@ -261,9 +261,9 @@ ok(J(path_([W(0, 0), W(5, 720)])) === J([0, 0]), 'buildCamera~4: a whole turn mo
   ok(/SETS\.earth = K => Object\.assign\(globeSet\(K, GLOBE, 'earth'\)/.test(main) && /^function globeSet\(/m.test(main) && /^function labelFade\(/m.test(main) && /^function legendHTML\(/m.test(main) && /^const GLOBE_LAND = /m.test(main), 'the globe template: its set, globeSet, labelFade, legendHTML and the land in the program');
   ok(/label\('earth', 'vienna'/.test(main) && /label\('earth', TOKYO/.test(main) && /legendHTML\(\[/.test(main), 'the globe template: its labels on a place by name and by number, and its legend');
   const sj = path.join(pkg, 'story.json'), j = JSON.parse(fs.readFileSync(sj, 'utf8'));
-  fs.writeFileSync(sj, JSON.stringify(Object.assign(j, { needs: 317, engine: 1 })) + '\n');
+  fs.writeFileSync(sj, JSON.stringify(Object.assign(j, { needs: 319, engine: 1 })) + '\n');
   run(); r = run('--check');
-  ok(r.code === 1 && /needs is 317/.test(r.out), 'the globe template put together when it opens with needs 317: refused (the globe parts are 318\'s)', r.out.slice(0, 300));
+  ok(r.code === 1 && /needs is 319/.test(r.out), 'the globe template put together when it opens with needs 319: refused (the globe parts are 320\'s)', r.out.slice(0, 300));
   if (!process.argv.includes('--keep')) fs.rmSync(TMP, { recursive: true, force: true }); else console.log('kept ' + TMP);
 }
 

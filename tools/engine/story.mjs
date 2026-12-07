@@ -71,7 +71,7 @@ export const SEARCH_ROW_FLOOR = 311;
 // release whose renderPane and drawPane know it
 export const ROW_DECL = { list: { renderPane: ['listHtml', 'itemAttrs'], drawPane: ['drawList'] }, seg: { renderPane: ['segHtml', 'itemAttrs'], drawPane: ['drawSeg'] },
   plot: { renderPane: ['plotHtml'], drawPane: ['drawPlot'] }, ends: { renderPane: ['endsHtml', 'attachSuggest', 'searchItem'], drawPane: ['drawEnds'] }, big: {} };
-export const ROW_FLOOR = 318;
+export const ROW_FLOOR = 320;
 // (the small helpers smin, smax and perp are the shared parts of e1_head: a set takes them by `//#use smin smax perp` in the
 // story's engine/e1_head.js. The copies the stories held on 7 December 2026 stay, as many as each held, since moving them
 // changes each program and breaks dive's and zoom's own bundles (SPEC.md, "Found repeated"); a new copy fails the build
@@ -136,10 +136,10 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   Object.fromEntries(['searchBox', 'attachSuggest', 'drawKeyboard', 'xrPickSuggestion'].map(n => [n, 311])),
   // (slice P1-9, step 16: the timeline as data; 312 if step 16's release is 312)
   Object.fromEntries(TL_PARTS.map(n => [n, 312])),
-  // (step 19, the globe parts; 318 if their release is 318: GLOBE_PARTS, below)
-  Object.fromEntries(GLOBE_PARTS.map(n => [n, 318])),
-  // (airports on the template, 7 December 2026: the row kinds' parts, the footer described once; 318 with the globe parts)
-  Object.fromEntries(ROW_PARTS.map(n => [n, 318])));
+  // (step 19, the globe parts; 320: shells 318 and 319 went out without them, so their release is 320: GLOBE_PARTS, below)
+  Object.fromEntries(GLOBE_PARTS.map(n => [n, 320])),
+  // (airports on the template, 7 December 2026: the row kinds' parts, the footer described once; 320 with the globe parts)
+  Object.fromEntries(ROW_PARTS.map(n => [n, 320])));
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
@@ -498,12 +498,12 @@ export function compiles(full) {
 // raised; the build then writes the new record, which --check wants current. A story with no XDEF is not checked.
 // What it cannot see (the SPEC's list; the author raises COLLAB_V by hand there): controls not written as a literal list
 // in a set's text (setControls), a control's option values and XDEF's in and ok (keys and kinds only are recorded)
-// (7 December 2026: 'int[]', a list of whole numbers, airports' closed airports and its path's ends; its xOk is release 318's:
+// (7 December 2026: 'int[]', a list of whole numbers, airports' closed airports and its path's ends; its xOk is release 320's:
 // LIST_KIND_FLOOR)
 export const KINDS = /^(int|num|str|bool|int\[\])(\|null)?$/;
-export const LIST_KIND_FLOOR = 318;
+export const LIST_KIND_FLOOR = 320;
 // (7 December 2026) a story's own search key (const SEARCH_KEY = '/'), which initKeys reads from this release
-export const SEARCH_KEY_FLOOR = 318;
+export const SEARCH_KEY_FLOOR = 320;
 export const SHAPE_FILE = 'shape.json';
 const isP = (x, v) => !!x && x.t === 'p' && x.v === v;
 // the tokens of `const <name> = <[ or {>` at column 0 of a text, from that bracket to its partner; null where there is none

@@ -440,7 +440,7 @@ so in its report: the integration bumps `COLLAB_V` (and `FORMAT` in `shared.js` 
   `engine/e2_scene.js`; `tools/engine/SPEC.md`, "The globe parts"): `sets/globe.js` builds it with `globeMask` (its land
   in the load's steps, `globeLandPrep`), `globeTexture` (anisotropy 4), `globeMaterial`, `atmosphereMaterial`,
   `globeSphere`, `globeAtmosphere` (drawn at 30, after the markers) and `globeLight` in its draw hook; `c-cut.mjs` cuts only
-  the model cell (`EXPO_CELL`), and the story no longer reads `packages/airports/src/sets/model.js` (`needs` 318). The
+  the model cell (`EXPO_CELL`), and the story no longer reads `packages/airports/src/sets/model.js` (`needs` 320). The
   same pictures as before: 0 pixels differ at story times 410, 435 and 470 at 960 x 600 and 640 x 400; the smoke block
   `exposome` ok.
 
