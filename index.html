@@ -371,6 +371,7 @@ body.picking #panel, body.picking #bar { visibility: hidden; }
 #shared .sh-pass h3 { color: #ffb43b; }
 #shared .sh-passnote.warn { color: #ffb43b; font-weight: 600; }
 #shared .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#shared .row[hidden] { display: none; }   /* (the rule above beats [hidden]: Everyone into one story's row, the room name's in camera mode) */
 #shared .row.mt { margin-top: 10px; }
 #shared input, #shared select { background: rgba(4, 9, 18, 0.9); color: #e7eef8; border: 1px solid rgba(140, 170, 210, 0.35); border-radius: 6px;
   padding: 7px 10px; font-size: 14px; min-width: 0; }
