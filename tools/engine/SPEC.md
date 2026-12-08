@@ -1655,13 +1655,16 @@ narration (F6)", below).
 ### The studio's lane: the spoken lines (read only)
 
 A copy's *Timing* (`tools/studio/engine/e7i_timing.js`, `e7h_seqview.js`) shows, for a story whose timeline holds the
-narration, a lane *Voice (read only)* pinned above the event lanes (the view one lane taller for it; the event lanes past
+narration with a voice laid out (its `ends` written: airports', or a synthetic voice's; F6: a story on its own clock or a
+reading pace has none and shows no lane, nothing being spoken), a lane *Voice (read only)* pinned above the event lanes (the view one lane taller for it; the event lanes past
 its height scroll beneath it: Shift and the wheel, or the wheel over their names): a block a spoken line, from its panel
 line's time in the story's own events to the next spoken line of its chapter, the chapter's last to where its words end
 (`ends`, taken to story time through `sync` as `storyT` takes it, at least 0.5 s; a chapter with no end: its end). Its
 words are the line's `data-say`, else the line's own text (markup, buttons and `${...}` left out, read past braces in its
-strings and templates nested in it; `data-say=""` and a line with no letter are silent; `.credits` left out), cut to the
-block's width as measured. They are the words `narrate.mjs` would read, not a transcript: a human recording such as
+strings and templates nested in it; `data-say=""` and a line with no letter are silent; `.credits` left out; F6: a line
+whose `data-line` a helper writes, `data-line="${line}"` as the templates' `step(...)` and `legendHTML`, by its name
+among a call's or an array's quoted arguments, the words its other quoted arguments, `tlArgs`), cut to the block's width
+as measured. They are the words `narrate.mjs` would read, not a transcript: a human recording such as
 airports' says them its own way, and the lane's name says *the panel's words*. It is the story's own voice, so a drag of
 a panel line in the copy moves the event and leaves the voice where the recording has it: the lane shows where a retimed
 line now falls against the words. No hit, no drag, no Undo; *Save* never writes it. `seqViewState().voice` and
@@ -1701,9 +1704,12 @@ scratch copy. Tools and templates only: no shared part's text changed, so `engin
 - **The group.** `@story-std` (`tools/engine/groups.mjs`) takes `tlNarration` where F3 put `NARRATION_SYNC` (the story's
   own clock), still 64 parts, in the order the program needs (`CH`, then `tlNarration`, before `T_END` and `chNarrT`;
   pinned in `test-groups.mjs`). A story made from a template states nothing for it: `//#use @story-std` reads the
-  timeline file's narration. The part `NARRATION_SYNC` stays in `engine.js` for a story made from the template between
-  338 and F6 (its build now asks for the narration, below); its comment there still names the F3 way, to change at the
-  next release of `e3_story.js`.
+  timeline file's narration. The part `NARRATION_SYNC` stays in `engine.js` for a story built from the template between
+  338 and F6, whose `main.js` names it (its next build asks for the narration, below). Its comment there still names the
+  F3 way, to change with the next change of `e3_story.js` that is released: `engine.js` runs only when it matches the
+  `MODS_FP` that `tools/release.mjs` stamps into `index.html`, so a comment's change alone there stops every story until a
+  release. `defaults/e7_app.js`'s comment (only in a story made from a template from now on, no built file) says where a
+  recording's timing lives since F6.
 - **The data.** Both templates' `timeline.json` hold `"narration": { "about": ..., "sync": [[0, 0], [40, 40]], "ends": {} }`
   between `start` and `ev`, in the file's one form: no recording yet, the story's own clock (what F3's part made of the
   chapters), and no ends (`slideVoice` 0, as before). The story plays the same: `NARRATION_SYNC` the same pairs,
@@ -1723,12 +1729,18 @@ scratch copy. Tools and templates only: no shared part's text changed, so `engin
   now takes a `data-line`'s time from `ST.items` (a line no event times, which never shows, is left out) and reads every
   `data-at` line as before, so no other story's reading changes. `narrate.mjs --dry` prints the file's narration as it
   will be written (`narrationWrite(..., true)`, `narrationLines`) in place of the code tables, for a story whose
-  narration is data. `tools/voice/check.mjs` jumps to lines in a story of under 24 lines too (its pick, `i % 1 === 3`,
+  narration is data; a fault in the file (read once before any voice is spoken) or a voice laid out on the served page's
+  older chapters is said in the check's own words, exit 1, nothing written (the fix round). Where the story's timed
+  elements cannot be read, the four readers say how many `data-line` lines then read at their chapter's start. `tools/voice/check.mjs` jumps to lines in a story of under 24 lines too (its pick, `i % 1 === 3`,
   took none there).
-- **The studio and the bake.** Nothing changed in them: the voice lane (`tlVoice`) and `bake.mjs` read and keep a
-  template story's narration as airports'. `test-bake.mjs` proves it on a story made from each template (below). The
-  voice lane reads a line's words from `main.js`'s text, so a line whose `data-line` a helper writes (the template's
-  `step(...)`, the globe template's `legendHTML`) is not in it; `narrate.mjs` and `check.mjs` read the page and have them.
+- **The studio and the bake.** `bake.mjs` reads and keeps a template story's narration as airports' (nothing changed in
+  it). The voice lane (`tlVoice`, `stories/studio.js`: a shell release) shows only once a voice is laid out (`ends`
+  written): on the template's own clock nothing is spoken, and the words a voice would read move with their panel lines
+  (`narrate.mjs <key> --lines` lists them). It reads a line's words from `main.js`'s text; a line whose `data-line` a
+  helper writes (the template's `step(...)`, the globe template's `legendHTML`) is found by its name among that call's or
+  array's quoted arguments (`tlArgs`; an occurrence inside braces, the line's event in the pasted `TIMELINE`, is passed
+  over), its words the other quoted arguments, a colour and a line's name left out. `narrate.mjs` and `check.mjs` read the
+  page itself. `test-bake.mjs` proves it on a story made from each template (below).
 
 The proof (8 December 2026, the worktree at 7be07ea8 plus this change, a scratch copy under the session's scratchpad):
 
@@ -1744,10 +1756,11 @@ The proof (8 December 2026, the worktree at 7be07ea8 plus this change, a scratch
 - `tools/voice/check.mjs airports` with the new readers: still the 26 FAIL lines of the known red result
   (`docs/agents/testing.md`), now against each line's own time.
 - `node tools/engine/test-timeline.mjs` (88: the last pair's check, both templates' files, the dry run and
-  `narrationLines`), `node tools/engine/test-bake.mjs` (84: a story made from each template in a made-up app with a
+  `narrationLines`), `node tools/engine/test-bake.mjs` (85: a story made from each template in a made-up app with a
   relay of its own; each plays its file's narration, the template's own clock and a voice's pairs written by
-  `narrationWrite`; its copy's Timing shows the spoken lines, each at its line's time, a chapter's last to where its
-  words end, the voice's end through its pairs or, with no recording, the chapter's end; a panel line dragged and saved,
+  `narrationWrite`; the voiced copy's Timing shows the spoken lines, its `step(...)` line among them, each at its line's
+  time, a chapter's last to where its words end through the voice's pairs, and the copy on its own clock no voice lane;
+  the globe template's `legendHTML` and `step(...)` lines' words found by their names (`tlArgs`); a panel line dragged and saved,
   baked from the relay, the narration in the file byte for byte, built, `--check` holding),
   `node tools/packages/test-new.mjs` (both templates: the narration in the file and in `TIMELINE`, `tlNarration` taken,
   the build's two refusals), `node tools/engine/test-groups.mjs` (the pin and the order).

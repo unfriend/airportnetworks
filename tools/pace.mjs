@@ -72,7 +72,9 @@ for (const key of list) {
         else { last = { cue, ch: c.key, at: c.a + (cue === sec ? 0 : atOf(cue)), text: txt }; lines.push(last); }
       }
     }
-    return { CH, sync, ats, lines: lines.filter(l => isFinite(l.at)).map(l => ({ ch: l.ch, at: l.at, text: l.text.trim() })) };
+    // (a data-line no timed element holds, ST.items unread: read at its chapter's start, said below rather than silently)
+    const lost = [...document.querySelectorAll('section.ch [data-line]')].filter(el => !timed.has(el)).length;
+    return { CH, sync, ats, lost, lines: lines.filter(l => isFinite(l.at)).map(l => ({ ch: l.ch, at: l.at, text: l.text.trim() })) };
   });
   // (a story in two languages: its panel read in each, then put back as it was)
   const langs = await page.evaluate(() => HOST.cur.peek('typeof LANGS !== "undefined" ? LANGS : null'));
@@ -84,6 +86,7 @@ for (const key of list) {
     await page.evaluate(l => HOST.cur.peek(`setLang('${l}', false)`), was);
     d = Object.assign(all[0], { langs: all });
   }
+  if (Math.max(...(d.langs || [d]).map(x => x.lost))) console.warn(`${key}: ${Math.max(...(d.langs || [d]).map(x => x.lost))} panel line(s) the timeline times (data-line) not among the story's timed elements (ST.items not read): each at its chapter's start here`);
   const { CH } = d, end = CH[CH.length - 1].b;
   const words = new Map(), cues = new Set(CH.flatMap(c => [c.a, c.b]));
   let total = 0;

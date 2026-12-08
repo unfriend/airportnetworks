@@ -104,8 +104,11 @@ const R = await page.evaluate(() => {
   for (let i = 0; i + w <= d.length; i += w) { let e = 0; for (let j = i; j < i + w; j++) e += d[j] * d[j]; on.push(Math.sqrt(e / w) > 0.01); }
   const spans = [];
   on.forEach((v, i) => { if (!v) return; const t = i * 0.02, l = spans[spans.length - 1]; if (l && t - l[1] < 0.55) l[1] = t + 0.02; else spans.push([t, t + 0.02]); });
-  return { CH, ends, cues, spans, dur: b.duration, end: P('T_END') };
+  // (a data-line no timed element holds, ST.items unread: read at its chapter's start, said below rather than silently)
+  const lost = [...document.querySelectorAll('section.ch [data-line]')].filter(el => !timed.has(el)).length;
+  return { CH, ends, cues, spans, lost, dur: b.duration, end: P('T_END') };
 });
+if (R.lost) console.warn(`${key}: ${R.lost} panel line(s) the timeline times (data-line) not among the story's timed elements (ST.items not read): each at its chapter's start here`);
 const near = (x, y, e) => Math.abs(x - y) <= e;
 const on = R.cues.map(c => c.rec + 0.3); // where each line's words should start
 // a cue's words start there; nothing is heard in the 0.4 s before (the line before has ended); and words that start

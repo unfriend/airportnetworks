@@ -29,10 +29,11 @@
 // - (F6, 8 December 2026) a story made from each template (tools/packages/new.mjs into a made-up app beside the checkout's
 //   shell, served by a relay of its own): its timeline holds the narration's timing from the start, which the story plays
 //   (NARRATION_SYNC, NARRATION_ENDS, T_END, the chapters on the recording's clock: the template's own clock, and a voice's
-//   pairs written by narrationWrite as narrate.mjs writes them); its copy's Timing shows the spoken lines (the template's
-//   words, each at its line's time, a chapter's last to where its words end: the chapter's end with no recording, the
-//   voice's end taken through its pairs with one); a panel line dragged and saved; bake.mjs bakes it from the relay into
-//   the made-up app, the narration in the file kept byte for byte, built there, --check holding.
+//   pairs written by narrationWrite as narrate.mjs writes them); its copy's Timing shows the spoken lines once a voice is
+//   laid out (the template's words, its step() line's too, each at its line's time, a chapter's last to where its words
+//   end, the voice's end taken through its pairs) and none on the template's own clock (no ends); the globe template's
+//   helper-written lines (legendHTML, step()) read by their names (tlSay, tlArgs); a panel line dragged and saved; bake.mjs
+//   bakes it from the relay into the made-up app, the narration in the file kept byte for byte, built there, --check holding.
 // --app: the app to serve (default this checkout); hello needs release 312 and airports 321, so before that release a
 // scratch copy whose sw.js VERSION says networks-v321 (node tools/release.mjs run there). Playwright with Chromium
 // (PLAYWRIGHT_MODULE names it).
@@ -344,11 +345,22 @@ try {
       const ss2 = x => S2.evaluate(x => HOST.cur.peek(x), x), step2 = () => S2.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
       ok(await until(S2, () => typeof HOST !== 'undefined' && HOST.curKey === 'studio' && !!HOST.cur && HOST.cur.peek('STUDIO.ready() && COPIES.read && ["tvoice-copy", "gvoice-copy"].every(n => COPIES.list.some(c => c.name === n)) && canWrite()'), null, 120000), 'the studio lists both copies');
       // the spoken lines the studio reads from main.js (tlSay: a line's data-say, else its words; a line whose data-line a
-      // helper writes, the template's step() and the globe's legendHTML, is not found there; the title, a computed word
-      // alone, a button and small print are no spoken line), each from its line's time to the next of its chapter, a
-      // chapter's last to where its words end: the voice's end through its pairs (storyT), with no recording the chapter's end
-      const spoken = { tvoice: [['title.lede', 1.6], ['title.points', 3], ['title.copy', 12, 18.333], ['grow.title', 20.6], ['grow.spread', 21.5], ['grow.explore', 28, 37.692]],
-        gvoice: [['title.lede', 1.6], ['title.earth', 3], ['title.copy', 12, 20], ['places.title', 20.6], ['places.fade', 21.5], ['places.explore', 28, 40]] };
+      // helper writes, the template's step() and the globe's legendHTML, by its name among that call's arguments, tlArgs;
+      // the title, a computed word alone, a button and small print are no spoken line), each from its line's time to the next
+      // of its chapter, a chapter's last to where its words end: the voice's end through its pairs (storyT); none while no
+      // voice is laid out (no ends: the globe story, on the template's own clock), its lines' words moving with them
+      const spoken = { tvoice: [['title.lede', 1.6], ['title.points', 3], ['title.set', 6], ['title.copy', 12, 18.333], ['grow.title', 20.6], ['grow.spread', 21.5], ['grow.explore', 28, 37.692]], gvoice: [] };
+      const drag = { tvoice: ['title.points', 3], gvoice: ['title.earth', 3] };
+      // (the globe template's words as tlVoice would read them once a voice is there: its legendHTML and step() lines too,
+      // found by their names; the line's event in the pasted TIMELINE, an object, is no call)
+      {
+        const gn = [...new Set(read(src('gvoice')).data.ev.filter(e => e.what === 'line').map(e => e.line))];
+        await S2.evaluate(t => { window.__gtext = t; }, fs.readFileSync(path.join(TA, 'packages', 'gvoice', 'main.js'), 'utf8'));
+        const gs = new Map(JSON.parse(await ss2(`JSON.stringify([...tlSay(window.__gtext, ${J(gn)})])`)));
+        ok(gs.get('places.vienna') === 'Vienna, a place by name' && gs.get('places.tokyo') === 'Tokyo, a place by number' && gs.get('title.set') === 'A set the globe, faded in and out by the story'
+          && gs.get('title.earth') === 'The Earth, its land, lakes and grid, lit from over your shoulder.' && !gs.has('title.credits') && !gs.has('places.go') && !gs.has('title.title'),
+          'gvoice: the words of its helper-written lines (legendHTML, step()) found by their names, beside the written ones; no credits, button or title', J([...gs]));
+      }
       for (const [k] of made) {
         await ss2(`(tlClose(true), tlOpen("${k}-copy"), 0)`);
         ok(await until(S2, k => HOST.cur.peek(`TLS.open && !TLS.busy && TLS.key === "${k}" && seqViewState().open`), k, 30000), `${k}: the copy's Timing opened in the lane view`);
@@ -356,21 +368,21 @@ try {
         const T = await ss2('STUDIO.timing()'), V = T.voice, W = spoken[k];
         const ends = W.map((w, i) => (w[2] !== undefined ? w[2] : W[i + 1][1]));
         ok(J(V.map(v => [v.line, v.t, v.t1])) === J(W.map((w, i) => [w[0], w[1], ends[i]])) && V.every(v => typeof v.words === 'string' && /\p{L}/u.test(v.words)) && (await ss2('seqViewState()')).voice === V.length,
-          `${k}: its spoken lines in the lane view, each at its line's time, a chapter's last to where its words end (${k === 'tvoice' ? 'the voice\'s ends through its pairs' : 'no recording: the chapter\'s end'})`, J(V));
+          k === 'tvoice' ? `${k}: its spoken lines in the lane view, each at its line's time, a chapter's last to where its words end (the voice's ends through its pairs), its step() line among them`
+            : `${k}: no voice lane while no voice is laid out (the template's own clock, no ends)`, J(V));
         // a panel line moved 1 s later and saved; the voice stays (the recording does not move)
-        const li = T.ev.findIndex(e => e.what === 'line' && e.line === W[1][0]);
-        ok(li >= 0 && await ss2(`seqViewDrag(${li}, 1)`) === true && J((await ss2('STUDIO.timing()')).voice) === J(V), `${k}: the panel line ${W[1][0]} dragged 1 s later, the spoken lines where they were`);
-        // (the view draws its buttons on the next frame: Save is pressed once it is enabled, or a press on the stale one does nothing)
-        await step2();
-        const can = await until(S2, () => { const b = document.querySelector('#stuSeq [data-a="tlsave"]'); return !!b && !b.disabled; }, null, 10000);
-        await S2.evaluate(() => document.querySelector('#stuSeq [data-a="tlsave"]').click());
+        const D = drag[k], li = T.ev.findIndex(e => e.what === 'line' && e.line === D[0]);
+        ok(li >= 0 && await ss2(`seqViewDrag(${li}, 1)`) === true && J((await ss2('STUDIO.timing()')).voice) === J(V), `${k}: the panel line ${D[0]} dragged 1 s later, the spoken lines where they were`);
+        // (the view draws its buttons on the next frame, and a press on a stale, disabled Save does nothing: pressed in the
+        // same look that finds it enabled, polled until it is)
+        const can = await until(S2, () => { const b = document.querySelector('#stuSeq [data-a="tlsave"]'); if (!b || b.disabled) return false; b.click(); return true; }, null, 10000);
         ok(can && await until(S2, () => { const t = HOST.cur.peek('STUDIO.timing()'); return !t.busy && !t.dirty; }, null, 20000), `${k}: its timing saved`, J(await ss2('STUDIO.timing()').then(t => ({ dirty: t.dirty, busy: t.busy }))));
         // the bake from the relay into the made-up app: the event moved, the narration in the file as it was, byte for byte
         const file = path.join(src(k), 'timeline.json'), before = fs.readFileSync(file, 'utf8');
         const bk2 = a => run([path.join(HERE, 'bake.mjs'), k, '--relay', tbase, '--root', TA, ...a]);
         const w = bk2([]), after = fs.readFileSync(file, 'utf8');
-        const lineAt = t => norm(JSON.parse(t).ev).ev.find(e => e.what === 'line' && e.line === W[1][0]).t;
-        ok(w.status === 0 && new RegExp(`moved {4}line ${W[1][0].replace('.', '\\.')}: at ${W[1][1]} s -> ${Math.round((W[1][1] + 1) * 100) / 100} s \\(\\+1 s\\)`).test(w.stdout) && lineAt(after) === W[1][1] + 1,
+        const lineAt = t => norm(JSON.parse(t).ev).ev.find(e => e.what === 'line' && e.line === D[0]).t;
+        ok(w.status === 0 && new RegExp(`moved {4}line ${D[0].replace('.', '\\.')}: at ${D[1]} s -> ${Math.round((D[1] + 1) * 100) / 100} s \\(\\+1 s\\)`).test(w.stdout) && lineAt(after) === D[1] + 1,
           `${k}: bake from the relay: the line moved 1 s in src/timeline.json`, out(w));
         ok(J(narrationLines(after)) === J(narrationLines(before)) && narrationLines(after).length > 3 && J(JSON.parse(after).narration) === J(JSON.parse(before).narration), `${k}: the bake keeps the file's narration byte for byte`, narrationLines(after).join('\n'));
         const b2 = run([path.join(src(k), 'build.mjs'), '--root', ROOT]), c2 = bk2(['--check']);

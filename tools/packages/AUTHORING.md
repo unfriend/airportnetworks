@@ -47,7 +47,9 @@ slider's `numRow`, a list's `drawList` ...) the build adds itself.
 What tells you what is wrong. The build fails, saying what to write, on: a `needs` too low (it prints the lowest your
 story can state; a higher one is a note), a pane row whose page part you do not take (the `//#use` line to add to
 `e4_explore.js`), a name declared twice, a timeline line or set your text does not have, a scene in `SCENES` that is no
-set of `build.mjs`'s list, a changed shared state without a new `COLLAB_V`.
+set of `build.mjs`'s list, a changed shared state without a new `COLLAB_V`, a narration whose last pair is not the last
+chapter's end (you lengthened or shortened the last chapter: it prints the pair to write, `"sync": [[0, 0], [<end>,
+<end>]]` while there is no recording; section 4).
 `check.mjs --load` then plays the story in a page, opens explore mode and paints the headset's panel on every tab. What
 passes both opens in a headset; how it looks and feels there stays untested until someone wears one (section 7).
 
@@ -465,7 +467,10 @@ changes as code, which keeps working ("As code", at the end of this section). Th
 
 and in `e3_story.js` the group `//#use @story-std` makes `CH` from them (the part `CH`, `tlChapters()`; F3, 8 December
 2026: before, the lines `//#use TL_KINDS tlNorm tlChapters TLX` and `const CH = tlChapters();`, as hello still writes
-them). Times are story time in seconds. `C.ring.a` is a chapter's start; `T_END` the story's end.
+them). Times are story time in seconds. `C.ring.a` is a chapter's start; `T_END` the story's end. A story made from a
+template keeps its narration's timing in the same file ("The narration beside the timeline", below): its last pair is the
+last chapter's end, so when you move that end, move the pair with it (`"sync": [[0, 0], [50, 50]]` for a last chapter
+ending at 50, while there is no recording); the build refuses the story until you do and prints the pair.
 
 **The numbers it quotes: `FACTS`.** Compute every number the story shows from the data, once, at load (hello:
 `FACTS.none.avg`, the average handshakes with no shortcut, from its own network). Never type a number in where it can
@@ -635,16 +640,19 @@ narration as data"). A story on the timeline as data may keep its narration's ti
   clock). A story made from the template before F6 (with `NARRATION_SYNC` from the group) is refused by its next build,
   which prints the `narration` to add to its file.
 - The last pair is the story's end: its story time is the last chapter's end (the build checks it). With no recording,
-  change it with the chapters (`[[0, 0], [50, 50]]` when the last chapter ends at 50); with a voice, `narrate.mjs` writes
-  it again.
+  change it with the chapters (`[[0, 0], [50, 50]]` when the last chapter ends at 50). With a voice, put the story's own
+  clock back (`"sync": [[0, 0], [50, 50]], "ends": {}`), build, and run `narrate.mjs` again, which lays the voice out on
+  the new chapters (it reads them from the served page, so the build comes first).
 - `node tools/voice/narrate.mjs <key>` and `node tools/pace.mjs <url> --write <key>` write the file's `narration` then
   (narrate the pairs and the ends, pace the pairs), keeping its `about` and the rest of the file, and build. A panel line
   the timeline times (`data-line`) is read at its `line` event's time; one no event times never shows and is not read.
   Then `node tools/voice/check.mjs <key>`, and commit `audio/narration.mp3` with the file, `main.js` and the index.
 - The narration is not part of a copy's timing (a retime moves the events, never the recording). In the lane view a copy
-  of such a story shows *Voice (read only)* above the lanes: each spoken line (its `data-say`, else its words) from its
-  panel line's own time to where the next one starts or the chapter's words end. Drag a panel line and see where it now
-  falls against the voice; the voice lane itself never moves.
+  of such a story shows *Voice (read only)* above the lanes once a voice is laid out (its `ends` written: airports', or
+  `narrate.mjs`'s; on its own clock or a reading pace a story shows none, nothing being spoken): each spoken line (its
+  `data-say`, else its words; a line a helper writes, such as the template's `step(...)` and the globe's `legendHTML`,
+  found by its name among the helper's arguments) from its panel line's own time to where the next one starts or the
+  chapter's words end. Drag a panel line and see where it now falls against the voice; the voice lane itself never moves.
 
 **What the parts write for you** (step 11, 7 December 2026). Some lines every story wrote alike are now parts, each
 taken in place by a `//#use` line at column 0, inside a function where the block stood (`tools/engine/SPEC.md`, "Blocks

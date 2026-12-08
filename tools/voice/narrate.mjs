@@ -70,6 +70,10 @@ const srcOf = k => { const s = S(k); return s && s.src && fs.existsSync(path.joi
 const dataOf = k => { const s = S(k), d = s && s.src ? path.join(ROOT, s.src) : null, r = d && readTimeline(d); return r && r.data.narration ? d : null; };
 const r2 = x => Math.round(x * 100) / 100;
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+// (a story whose narration is data: its file read once, before any voice is spoken, a fault in it said in the check's own
+// words rather than a stack: the chapters changed and the narration's last pair not, say, which its build refuses too)
+let DATA = null;
+try { DATA = dataOf(key); } catch (e) { console.error(`${key}: ${e.message}\n(write the narration as it says, build the story, and run this again: the chapters read here are the served page's)`); process.exit(1); }
 if (key === 'airports' && !flag('dry') && !flag('lines') && !flag('phonemes')) { console.error(`The airports story has a human recording (${S('airports').narration()}): use --dry --out FILE to try a voice on it.`); process.exit(1); }
 
 // ------------------------------------------------------------------ read the story's words, as tools/narration.mjs does
@@ -133,7 +137,9 @@ const readStory = () => page.evaluate(skip => {
   let sync = null, ends = null;
   try { sync = HOST.cur.peek('NARRATION_SYNC'); } catch (e) { /* none */ }
   try { ends = HOST.cur.peek('typeof NARRATION_ENDS === "object" ? NARRATION_ENDS : null'); } catch (e) { /* none */ }
-  return { CH, cues, sync, ends, lines: lines.map(l => ({ ch: l.ch, at: l.at, text: l.text.replace(/\s+/g, ' ').trim(), title: l.title, small: l.small })).filter(l => l.text) };
+  // (a data-line no timed element holds, ST.items unread: read at its chapter's start, said below rather than silently)
+  const lost = [...document.querySelectorAll('section.ch [data-line]')].filter(el => !timed.has(el)).length;
+  return { CH, cues, sync, ends, lost, lines: lines.map(l => ({ ch: l.ch, at: l.at, text: l.text.replace(/\s+/g, ' ').trim(), title: l.title, small: l.small })).filter(l => l.text) };
 }, SKIP);
 // a story in two languages (LANGS, setLang): its words in each, then put back as it was; the first is the main one
 const LANGS = await page.evaluate(() => HOST.cur.peek('typeof LANGS !== "undefined" ? LANGS : null'));
@@ -145,6 +151,8 @@ else {
   await page.evaluate(l => HOST.cur.peek(`setLang('${l}', false)`), was);
 }
 await browser.close();
+const lost = Math.max(...langs.map(l => stories[l].lost));
+if (lost) console.warn(`${key}: ${lost} panel line(s) the timeline times (data-line) not among the story's timed elements (ST.items not read): each at its chapter's start here`);
 const story = stories[langs[0]], { CH } = story, END = CH[CH.length - 1].b, multi = langs.length > 1;
 for (const l of langs) if (stories[l].CH.some((c, i) => c.key !== CH[i].key || c.a !== CH[i].a || c.b !== CH[i].b)) throw new Error(`${key}: the chapters differ in ${l}`);
 const names = Object.fromEntries(langs.map(l => [l, Object.fromEntries(stories[l].CH.map(c => [c.key, c.name]))]));
@@ -322,9 +330,16 @@ for (const c of CH) {
 const table = `const NARRATION_SYNC = [\n${rows.join('\n')}\n];`;
 const endsLine = `const NARRATION_ENDS = { ${Object.entries(ends).map(([k, v]) => `${/^[a-z_$][\w$]*$/i.test(k) ? k : JSON.stringify(k)}: ${v}`).join(', ')} };`;
 // (a story whose narration is data: what src/timeline.json's narration becomes, its about kept, checked as the build checks
-// it, so a --dry run shows the change to the file before the real one; a fault stops here, the file as it was)
-if (dataOf(key)) console.log(`\n${path.relative(ROOT, path.join(dataOf(key), 'timeline.json'))}, its narration as it will be written:\n${narrationLines(narrationWrite(dataOf(key), knots, ends, true)).join('\n')}\n`);
-else console.log(`\n${table}\n${endsLine}\n`);
+// it, so a --dry run shows the change to the file before the real one; a fault stops here, the file as it was, said in the
+// check's own words rather than a stack: a file whose chapters changed since the page served was built, say)
+if (DATA) {
+  let text = '';
+  try { text = narrationWrite(DATA, knots, ends, true); } catch (e) {
+    console.error(`\n${key}: ${e.message}\n(the chapters read here are the served page's: after a change to them, write the narration's last pair as the build asks, build, and run this again)`);
+    process.exit(1);
+  }
+  console.log(`\n${path.relative(ROOT, path.join(DATA, 'timeline.json'))}, its narration as it will be written:\n${narrationLines(text).join('\n')}\n`);
+} else console.log(`\n${table}\n${endsLine}\n`);
 console.log(`| Chapter | Starts | Words end${multi ? ` (${langs.join(', ')})` : ''} | Slideshow stop | Words |\n| --- | --- | --- | --- | --- |`);
 for (const x of report) {
   const e = x.end === undefined ? '-' : multi ? langs.map(lg => endsBy[lg][x.c.key] === undefined ? '-' : endsBy[lg][x.c.key]).join(', ') : x.end;
@@ -367,11 +382,11 @@ if (flag('dry')) { fs.rmSync(tmp, { recursive: true, force: true }); process.exi
 
 // ------------------------------------------------------------------ into the app
 for (const lg of langs) { fs.mkdirSync(path.dirname(path.join(ROOT, fileOf(key, lg))), { recursive: true }); fs.copyFileSync(made[lg], path.join(ROOT, fileOf(key, lg))); console.log('wrote', fileOf(key, lg)); }
-if (dataOf(key)) {
+if (DATA) {
   // (the narration as data: src/timeline.json's narration, its sync and ends replaced, its about and the rest of the file
   // kept, in the file's one form)
-  narrationWrite(dataOf(key), knots, ends);
-  console.log('wrote', path.relative(ROOT, path.join(dataOf(key), 'timeline.json')), '(its narration: sync and ends)');
+  narrationWrite(DATA, knots, ends);
+  console.log('wrote', path.relative(ROOT, path.join(DATA, 'timeline.json')), '(its narration: sync and ends)');
 } else {
   const f = path.join(ROOT, srcOf(key));
   let src = fs.readFileSync(f, 'utf8');

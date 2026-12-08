@@ -105,7 +105,10 @@ rest of the file kept, the table checked first and a bad one refused with the fi
 scans as for any package. `tools/pace.mjs --write` does the same with its pairs. airports holds one (its recording is a
 person's, which the script refuses to replace), and since F6 (8 December 2026) every story made from a template does,
 starting with the story's own clock (`[[0, 0], [<end>, <end>]]`, no ends); the script writes a voice's there. With
-`--dry` it prints the file's `narration` as it would be written and writes nothing: run that first and read it. A
+`--dry` it prints the file's `narration` as it would be written and writes nothing: run that first and read it. A fault
+in the file (the last chapter's end moved, the last pair not: the build refuses it too) or a voice laid out on chapters
+the file no longer has (the page served from before a change) is said in the check's own words, exit 1, nothing
+written: write the narration as the build asks (`[[0, 0], [<end>, <end>]]`, no ends), build, and run it again. A
 two-language `ends` (the later of each chapter's) is tested by `node tools/engine/test-timeline.mjs` on a copy of
 airports' file.
 
@@ -144,7 +147,9 @@ node tools/voice/check.mjs pass --quick --lang de        # German
 
 - Each chapter's lines, as `tools/narration.mjs` lists them: the text under each `data-at` cue, at its story time. A
   line the timeline's data times (`data-line`, its `data-at` empty) is read at its `line` event's time, the story's own
-  (F6; before, such a line was read at its chapter's start); one no event times never shows and is left out. The
+  (F6; before, such a line was read at its chapter's start); one no event times never shows and is left out. Its time
+  comes from the story's timed elements (`ST.items`): where they cannot be read, the tools say how many lines then read
+  at their chapter's start. The
   chapter's heading (its `h2`, or the title's `h1`) is read as a short announcement, with a longer pause after it.
 - A line that carries on the one before (it starts in lower case, the one before has no full stop) is read with it:
   *A glimpse into the future* / *of network medicine* is one sentence.

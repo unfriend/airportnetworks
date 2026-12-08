@@ -61,7 +61,9 @@ for (const s of list) {
       }
       lines[sec.dataset.ch] = L.map(l => ({ at: l.at, text: l.text.replace(/\s+/g, ' ').trim() })).filter(l => l.text && isFinite(l.at));
     }
-    return { CH, sync, file, lines };
+    // (a data-line no timed element holds, ST.items unread: read at its chapter's start, said below rather than silently)
+    const lost = [...document.querySelectorAll('section.ch [data-line]')].filter(el => !timed.has(el)).length;
+    return { CH, sync, file, lines, lost };
   });
   // a story in two languages (LANGS, setLang): its words in each, the first as the script, the others beside it
   const langs = await page.evaluate(() => HOST.cur.peek('typeof LANGS !== "undefined" ? LANGS : null'));
@@ -77,6 +79,8 @@ for (const s of list) {
     await page.evaluate(l => HOST.cur.peek(`setLang('${l}', false)`), was);
     d.langs = langs;
   }
+  const lost = Math.max(d.lost, ...Object.values(d.other || {}).map(x => x.lost));
+  if (lost) console.warn(`${s.key}: ${lost} panel line(s) the timeline times (data-line) not among the story's timed elements (ST.items not read): each at its chapter's start here`);
   docs.push(Object.assign(s, d));
   console.log('read', s.key, d.CH.length, 'chapters');
 }
