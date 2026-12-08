@@ -13101,6 +13101,13 @@ function makePREF() {
     }
     return hit;
   }
+  const stampMs = v => (typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,3})?Z$/.test(v) ? Date.parse(v) : NaN);
+  const older = (a, b) => stampMs(a) < stampMs(b);
+  const behind = (link, stamp) => !!link && !!stamp && link.saved !== stamp;
+  function keptOut(step, versions) {
+    for (const u of step) if (u && u.kind === 'g' && u.before && u.before.pf && versions.has(u.id)) u.before = Object.assign({}, u.before, { pf: Object.assign({}, u.before.pf, { kept: versions.get(u.id) }) });
+    return step;
+  }
   function linkCopy(link, map, d) {
     const get = getter(map), pids = [], ids = [];
     link.ids.forEach((id, i) => { const n = get(id); if (n) { pids.push(link.pids[i]); ids.push(n); } });
@@ -13109,7 +13116,7 @@ function makePREF() {
   }
   return { KINDS, PLACED, TURNED, REFS, FILES, FOLDERS, OUT, each, remap, refsOut, files, refile, quarterOf, turnFor, pivotOf, turnP, turnQ, turnYaw, turnKeys, turnMotion, toFrame, fromFrame,
     LISTS, text, picOf, refileLayout, BUNDLE, bundleOf, bundleRead, lodge, nameTries,
-    MEMBERS, poseOf, quarterYaw, posed, unposed, poseMoved, idFor, content, follow, poseOnly, handEdits, linkCopy };
+    MEMBERS, poseOf, quarterYaw, posed, unposed, poseMoved, idFor, content, follow, poseOnly, handEdits, linkCopy, older, behind, keptOut };
 }
 const PREF = makePREF();
 const SHAPE_NAME = { cube: 'Box', sphere: 'Ball', cylinder: 'Cylinder', plane: 'Plane', goggles: 'VR goggles' };
@@ -13326,7 +13333,7 @@ function circleMove(S, pm) {
   const c = Math.cos(S.yaw), sn = Math.sin(S.yaw), r = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), S.yaw);
   const at = p => [clamp(S.x + c * p[0] + sn * p[2], -1000, 1000), p[1], clamp(S.z - sn * p[0] + c * p[2], -1000, 1000)];
   const turned = q => r.clone().multiply(new THREE.Quaternion().fromArray(q)).normalize().toArray();
-  const gs = [...STU.items.values()].filter(g => g.kind === 'g' && g.rec.pf);
+  const gs = [...STU.items.values()].filter(g => g.kind === 'g' && g.rec.pf && members(g).some(m => CIRC_KINDS.includes(m.kind)));
   change(() => {
     for (const it of its) {
       const R = it.rec;
@@ -22732,7 +22739,7 @@ function dnetNodeOnPage(id, i) {
 const PFB = { cache: new Map(), rev: 0, others: null, othersAt: 0, othersBusy: false, othersGen: 0, othersP: null, othersErr: 0, othersAgain: false, othersT: 0,
   open: false, ask: '', askAt: 0,
   busy: '', note: '', noteC: 'muted', save: null, say: null, keyAsk: false, turnAt: -1, turnN: 0, q: [], reading: 0, revT: 0,
-  fT: 0, fBusy: false, fAgain: null, fNext: null, fSaving: new Set(), fP: null, fShelf: -1e9, fNote: null, hand: null, handNext: null, held: new Map() };
+  fT: 0, fBusy: false, fAgain: null, fNext: null, fSaving: new Set(), fP: null, fShelf: -1e9, fNote: null, hand: null, handNext: null, held: new Map(), heldRev: 0, behind: null };
 const PF_TURN = 2;
 const PF_READS = 3;
 const PF_MAX = 1 << 20;
@@ -22743,7 +22750,7 @@ const pfPathOf = name => 'prefabs/' + safeSeg(pfName(name) || 'Prefab') + '.json
 const pfCanSave = () => canWrite() && !!SRC.prefabs && editOn() && !benchDry();
 const pfSay = (id, text, c, left) => { PFB.say = { id, text: text || '', c: c || 'muted', left: left || '' }; dirty(true); };
 function pfSig() { return [PFB.rev, PFB.busy, PFB.note, PFB.noteC, PFB.open, PFB.ask, PFB.keyAsk, PFB.save && [PFB.save.id, PFB.save.name, PFB.save.ask, PFB.save.busy].join(), PFB.say && [PFB.say.id, PFB.say.text, PFB.say.left].join(), PFB.others ? PFB.others.length : -1, PFB.othersBusy, !!SRC.prefabs,
-  PFB.fNote && PFB.fNote.text, PFB.hand && PFB.hand.text, [...PFB.held.values()].join(), PFB.fBusy, UNDO.length, UNDO[UNDO.length - 1] === (PFB.fNote && PFB.fNote.step), UNDO[UNDO.length - 1] === (PFB.hand && PFB.hand.step)].join('/'); }
+  PFB.fNote && PFB.fNote.text, PFB.hand && PFB.hand.text, PFB.heldRev, PFB.fBusy, pfTop(PFB.fNote), pfTop(PFB.hand)].join('/'); }
 const _pfe = new THREE.Vector3();
 function pfEye(out) {
   GL.world.updateWorldMatrix(true, false);
@@ -22916,7 +22923,15 @@ async function pfSave(id, name, how) {
   if (same) {
     replace = true;
     const f = STU.fileMap.get(path), g0 = STU.gen;
-    if (f) { const c = pfRead(STU.scene, f, true); if (c.state === 'loading') await c.p; if (g0 !== STU.gen || !STU.items.has(id)) return null; }
+    let c = null;
+    if (f) { c = pfRead(STU.scene, f, true); if (c.state === 'loading') await c.p; if (g0 !== STU.gen || !STU.items.has(id)) return null; }
+    const stamp = f && c && c.state === 'ok' ? pfStamp(c.j, f) : '', B = PFB.behind;
+    if (PREF.behind(L, stamp) && how !== 'replace' && !(B && B.id === id && B.path === path && B.stamp === stamp && performance.now() - B.at < PF_BEHIND)) {
+      PFB.behind = { id, path, stamp, at: performance.now() };
+      pfSay(id, pfBehindWords(L, stamp, how === 'number'), 'amber');
+      return null;
+    }
+    PFB.behind = null;
     C = pfInFrame(it, C);
   }
   if (STU.fileMap.has(path) && !replace) {
@@ -22935,14 +22950,17 @@ async function pfSave(id, name, how) {
   const scene = STU.scene, gen = STU.gen, n = C.recs.filter(x => x.kind !== 'g').length;
   if (PFB.save) PFB.save.busy = true;
   pfSay(id, `Saving ${stem(path)}...`, 'muted');
-  PFB.fSaving.add(path);
+  let waits = path;
+  PFB.fSaving.add(waits);
   try {
     for (let t = 0; t < 50 && pfLoading(pfLive(it)); t++) { await new Promise(r => later(r, 100)); if (gen !== STU.gen) return null; }
     const sh = await pfShotSoon(pfLive(it), C.front, C.yaw), shot = sh.cv;
     if (gen !== STU.gen) return null;
     const j = await upSend(fileApi(scene, path, replace), new Blob([text], { type: 'application/json' }));
     if (gen !== STU.gen) return null;
-    const out = (j && j.path) || path, pic = await pfPicKeep(out, shot, gen);
+    const out = (j && j.path) || path;
+    if (out !== waits) { PFB.fSaving.delete(waits); waits = out; PFB.fSaving.add(waits); }
+    const pic = await pfPicKeep(out, shot, gen);
     if (gen !== STU.gen) return null;
     PFB.save = null;
     const picW = pic ? '' : shot ? ' Its picture could not be kept.' : ` No picture of it was taken (${pfNoPic(pfLive(it), sh)}): its card shows its largest model's, or PREFAB.`;
@@ -22963,8 +22981,15 @@ async function pfSave(id, name, how) {
     if (PFB.save) { PFB.save.busy = false; if (e.status === 409) PFB.save.ask = path; }
     pfSay(id, e.dry ? 'Not saved: the bench\'s dry run writes nothing.' : e.status === 409 ? `A prefab named ${stem(path)} came meanwhile: press Save it again to replace it.` : 'Not saved: ' + (e.status === 401 ? AUTH_NOTE : e.status === 403 ? 'this relay writes nothing (--scenes-readonly).' : e.status === 413 ? 'it is bigger than this relay takes.' : e.message), e.status === 409 ? 'amber' : 'red');
     return null;
-  } finally { PFB.fSaving.delete(path); dirty(true); }
+  } finally { PFB.fSaving.delete(waits); dirty(true); }
 }
+const PF_BEHIND = 60000;
+function pfBehindWords(L, stamp, keypad) {
+  const at = Date.parse(stamp), when = isFinite(at) ? hhmm(at) : 'since';
+  return `Not saved yet: ${L.name} has a version this copy does not hold (saved ${when}${L.kept === stamp ? ', kept out of it by Undo' : ''}), and saving now puts this copy as it stands in its place.`
+    + (keypad ? ` Save as prefab... again under the name ${L.name} within a minute to do so, or give another name on the keypad for a new prefab.` : ` Press Save ${L.name} again: replace within a minute to do so, or type another name for a new prefab.`);
+}
+const pfBehindAsked = (id, path) => !!PFB.behind && PFB.behind.id === id && PFB.behind.path === path && performance.now() - PFB.behind.at < PF_BEHIND;
 function pfKeepFrame(C, j) {
   const old = new Map(readLayout(j).items.filter(x => PREF.PLACED.includes(x.kind) && Array.isArray(x.rec.p)).map(x => [x.id, x.rec.p]));
   const offs = C.recs.filter(x => PREF.PLACED.includes(x.kind) && Array.isArray(x.rec.p) && old.has(x.id)).map(x => [x.rec.p[0] - old.get(x.id)[0], x.rec.p[2] - old.get(x.id)[2]]);
@@ -22990,17 +23015,22 @@ function pfCardBlocks(it, B) {
   if (!pfCanSave()) return;
   const S = PFB.save && PFB.save.id === it.id ? PFB.save : null, L = it.kind === 'g' ? pfLink(it) : null, sameP = S && pfSameLink(it) && pfSameLink(it).path === pfPathOf(S.name);
   B.push({ label: 'Prefab', row: [{ id: 'pfsave', label: PFB.keyAsk ? 'Naming it...' : XR.on ? 'Save as prefab...' : 'Save as prefab' + (S ? ' ▾' : '...'), act: 'pfsave', v: it.id, on: !!S || PFB.keyAsk, dis: PFB.keyAsk }] });
-  if (S && !XR.on) B.push({ page: true, input: { id: 'stuPrefabName', value: S.name, ph: 'The prefab\'s name' }, row: [{ id: 'pfput', label: S.busy ? 'Saving...' : sameP ? `Save ${pfSameLink(it).name} again` : S.ask && S.ask === pfPathOf(S.name) ? 'Save it again: replace' : 'Save it', act: 'pfput', primary: true, dis: S.busy || !pfName(S.name), col: S.ask && S.ask === pfPathOf(S.name) ? 'red' : '' }] });
+  if (S && !XR.on) B.push({ page: true, input: { id: 'stuPrefabName', value: S.name, ph: 'The prefab\'s name' }, row: [{ id: 'pfput', label: S.busy ? 'Saving...' : sameP ? `Save ${pfSameLink(it).name} again` + (pfBehindAsked(it.id, pfPathOf(S.name)) ? ': replace' : '') : S.ask && S.ask === pfPathOf(S.name) ? 'Save it again: replace' : 'Save it', act: 'pfput', primary: true, dis: S.busy || !pfName(S.name), col: (sameP ? pfBehindAsked(it.id, pfPathOf(S.name)) : S.ask && S.ask === pfPathOf(S.name)) ? 'red' : '' }] });
   if (S && !XR.on && L) B.push({ page: true, p: pfSaveWords(it, S.name), c: sameP ? 'amber' : 'muted' });
   if (PFB.say && PFB.say.id === it.id) { if (PFB.say.text) B.push({ p: PFB.say.text, c: PFB.say.c }); if (PFB.say.left) B.push({ p: PFB.say.left, c: 'amber' }); }
   else if (L && XR.on) B.push({ p: pfSaveWords(it, pfDefName(it)) + (pfSameLink(it) ? ` Another name on the keypad saves a new prefab instead.` : ''), c: 'faint' });
   else if (!L || !S) B.push({ p: (it.kind === 'g' ? 'Its members' : 'It') + ' kept as a prefab of this scene: placed again from Add, here or in another scene, each copy on its own.', c: 'faint' });
 }
+function pfNowStamp(L) { const f = L && L.scene === STU.scene ? STU.fileMap.get(L.path) : null, c = f && PFB.cache.get(pfKey(STU.scene, L.path)); return c && c.state === 'ok' && c.at === f.at ? pfStamp(c.j, f) : ''; }
 function pfSaveWords(it, name) {
   const L = pfLink(it), nm = pfName(name);
   if (!L) return '';
   if (L.scene !== STU.scene) return `${L.name} is ${L.scene}'s prefab, which a save here never changes: this saves a new prefab of this scene${nm ? ', ' + nm : ''}, and this copy still follows ${L.scene}'s ${L.name}.`;
-  if (nm && pfPathOf(nm) === L.path) return `Under its prefab's name: saves ${L.name} again (replacing it) in ${L.name}'s own frame, because this group is a copy of it; every copy of ${L.name} follows the new version, this one too.`;
+  if (nm && pfPathOf(nm) === L.path) {
+    const st = pfNowStamp(L), at = Date.parse(st);
+    return `Under its prefab's name: saves ${L.name} again (replacing it) in ${L.name}'s own frame, because this group is a copy of it; every copy of ${L.name} follows the new version, this one too.`
+      + (PREF.behind(L, st) && isFinite(at) ? ` This copy does not hold ${L.name}'s version of ${hhmm(at)}${L.kept === st ? ' (Undo kept it out)' : ''}: a save is asked again first.` : '');
+  }
   return `Under another name: saves a new prefab${nm ? ', ' + nm : ''}; this copy still follows ${L.name} (keep the name ${L.name} to save ${L.name}'s new version instead).`;
 }
 function pfRead(scene, f, first, force) {
@@ -23451,6 +23481,7 @@ const PF_LATER = 1500;
 let PF_HUSH = 0;
 function pfHush(fn) { PF_HUSH++; try { return fn(); } finally { PF_HUSH--; } }
 const pfLink = g => (g && g.kind === 'g' && g.rec.pf) || null;
+function pfHeld(id, why) { if (why) { if (PFB.held.get(id) === why) return; PFB.held.set(id, why); } else if (!PFB.held.delete(id)) return; PFB.heldRev++; }
 const pfStamp = (j, f) => (j && typeof j.saved === 'string' && PF_STAMP.test(j.saved) ? j.saved : f && f.at > 0 ? new Date(f.at).toISOString() : '');
 const PFO = { rev: -1, of: new Map() };
 function pfOwner(id) {
@@ -23533,7 +23564,7 @@ async function pfFollowRun(o) {
     J.recs = recs;
   }
   const plan = [], planned = new Set(), need = {};
-  const hold = (id, why) => { PFB.held.set(id, why); out.held.push(id); };
+  const hold = (id, why) => { pfHeld(id, why); out.held.push(id); };
   for (const J of jobs) for (const id of J.ids) {
     const g = STU.items.get(id);
     if (!due(g)) continue;
@@ -23563,19 +23594,26 @@ async function pfFollowRun(o) {
     if (why) { hold(id, `${why} This copy keeps its version of ${J.name}.`); continue; }
     for (const q of Object.keys(add)) need[q] = (need[q] || 0) + Math.max(0, add[q]);
     for (const x of F.recs) planned.add(x.id);
-    plan.push({ id, J, F });
+    plan.push({ id, J, F, pf: JSON.stringify(G.rec.pf), was: G.rec.pf.saved });
   }
-  for (let i = plan.length - 1; i >= 0; i--) if (plan[i].J.here && PFB.fSaving.has(plan[i].J.path) && o.path !== plan[i].J.path) plan.splice(i, 1);
+  let again = false;
+  for (let i = plan.length - 1; i >= 0; i--) {
+    const P = plan[i], g = STU.items.get(P.id);
+    if (P.J.here && PFB.fSaving.has(P.J.path) && o.path !== P.J.path) plan.splice(i, 1);
+    else if (!due(g) || JSON.stringify(g.rec.pf) !== P.pf) { plan.splice(i, 1); again = true; }
+  }
+  if (again) pfFollowSoon(PF_LATER);
   if (plan.length) {
     const top = UNDO[UNDO.length - 1];
     pfHush(() => change(() => { for (const P of plan) pfRebuild(P); }));
     const step = UNDO[UNDO.length - 1] !== top ? UNDO[UNDO.length - 1] : null;
-    if (step) for (const P of plan) { const u = step.find(x => x.id === P.id && x.kind === 'g'); if (u && u.before && u.before.pf) u.before = Object.assign({}, u.before, { pf: Object.assign({}, u.before.pf, { kept: P.J.saved }) }); }
-    for (const P of plan) { PFB.held.delete(P.id); out.followed.push(P.id); }
+    if (step) PREF.keptOut(step, new Map(plan.map(P => [P.id, P.J.saved])));
+    for (const P of plan) { pfHeld(P.id); out.followed.push(P.id); }
     const words = [];
     for (const J of jobs) {
-      const n = plan.filter(P => P.J === J).length;
-      if (n) words.push(`${n} ${n === 1 ? 'copy' : 'copies'} of ${J.name} ${n === 1 ? 'follows' : 'follow'} its new version: Undo to keep the old.` + (J.more.length ? ` (${J.more.join('; ')}.)` : ''));
+      const ps = plan.filter(P => P.J === J), n = ps.length, old = ps.filter(P => PREF.older(J.saved, P.was)).length, at = Date.parse(J.saved);
+      if (n) words.push((old && isFinite(at) ? `${n} ${n === 1 ? 'copy' : 'copies'} of ${J.name} ${n === 1 ? 'follows' : 'follow'} its version saved ${hhmm(at)}, older than the one ${old === n ? (n === 1 ? 'it' : 'they') : old + ' of them'} held (an older ${J.name} put in its place): Undo to keep the newer.`
+        : `${n} ${n === 1 ? 'copy' : 'copies'} of ${J.name} ${n === 1 ? 'follows' : 'follow'} its new version: Undo to keep the old.`) + (J.more.length ? ` (${J.more.join('; ')}.)` : ''));
     }
     if (out.held.length) words.push(`${out.held.length} ${out.held.length === 1 ? 'copy keeps' : 'copies keep'} ${out.held.length === 1 ? 'its' : 'their'} version (said on ${out.held.length === 1 ? 'its card' : 'their cards'}).`);
     out.words = words.join(' ');
@@ -23619,7 +23657,7 @@ function pfUnlink(id) {
   if (!L || L.off || !editOn()) return false;
   pfHush(() => change(() => setRec(id, { pf: Object.assign({}, L, { off: true }) })));
   PFB.hand = { ids: [id], text: `Unlinked: ${g.rec.name} no longer follows ${L.name} (Undo links it again).`, step: UNDO[UNDO.length - 1] };
-  PFB.held.delete(id);
+  pfHeld(id);
   sfxAct('snap', 'world', null);
   return true;
 }
@@ -30988,7 +31026,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'a16021f6e69a1e74';
+const STUDIO_BUILD = '295991efde96f230';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

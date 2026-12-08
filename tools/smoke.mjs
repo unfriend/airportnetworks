@@ -15300,7 +15300,7 @@ if (runs('studio prefabs')) {
       bad(out);
     });
 
-    await step('studio prefabs: P5, linked copies: a placed copy keeps its link (its prefab, version, pose and ids; the room carries it); moved, turned and sized whole it still follows, its pose with it; Duplicate gives a linked copy; the prefab saved again: every linked copy takes the new version in place (its pose kept, a member changed, one gone, one new) as one Undo step, said; Undo keeps the old (not taken again); Unlink (one step, said); a member changed by hand unlinks its copy (said; Undo links it again); Save as prefab... from a copy: another name a new prefab, its prefab\'s name that prefab again in its own frame, the other copies following; the layout saved and read again keeps every link; the prefab removed: its copies stay and say so', async () => {
+    await step('studio prefabs: P5, linked copies: a placed copy keeps its link (its prefab, version, pose and ids; the room carries it); moved, turned and sized whole it still follows, its pose with it; Duplicate gives a linked copy; the prefab saved again: every linked copy takes the new version in place (its pose kept, a member changed, one gone, one new) as one Undo step, said; Undo keeps the old (not taken again); Unlink (one step, said); a member changed by hand unlinks its copy (said; Undo links it again); Save as prefab... from a copy: another name a new prefab, its prefab\'s name (asked first while the copy does not hold the prefab\'s version, Undo having kept it out) that prefab again in its own frame, the other copies following; the layout saved and read again keeps every link; the prefab removed: its copies stay and say so', async () => {
       const out = [];
       // (Gadget: a post, a lamp on it, a zone showing the lamp; saved as a prefab, placed twice)
       await ss(`(setEdit(true), select(''), change(() => {
@@ -15395,13 +15395,18 @@ if (runs('studio prefabs')) {
       await ss(`(PFB.save = null, select(${J(B)}), X.tab = 'item', renderPanes(), 0)`);
       if (!await click('#pane-item [data-act="pfsave"]')) out.push('no Save as prefab... on a copy\'s card');
       const fv = await up.inputValue('#stuPrefabName').catch(() => null), fw = await ss(`(renderPanes(), JSON.stringify(paneBlocks('item')))`);
-      if (fv !== 'Gadget' || !fw.includes('Save Gadget again') || !fw.includes('Under its prefab\'s name: saves Gadget again')) out.push('a copy\'s Save as prefab...: ' + J([fv, fw.slice(0, 600)]));
+      if (fv !== 'Gadget' || !fw.includes('Save Gadget again') || !fw.includes('Under its prefab\'s name: saves Gadget again') || !fw.includes('This copy does not hold Gadget\'s version of')) out.push('a copy\'s Save as prefab...: ' + J([fv, fw.slice(0, 600)]));
       const nb = await ss(`STUDIO.prefab.save(${J(B)}, 'Gadget B', 'number')`), sb = await ss('PFB.say && PFB.say.text'), GB = (f => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null))(onDisk('prefabs/Gadget B.json'));
       if (nb !== 'prefabs/Gadget B.json' || !/This copy still follows Gadget\./.test(sb || '') || !GB || (GB.groups || []).some(g => g.pf) || (await ss(`${LOOK}(${J(B)})`)).pf.path !== 'prefabs/Gadget.json') out.push('saved under another name: ' + J([nb, sb, GB && GB.groups]));
       const bl = back[B].by.Lamp, dB = await ss(`${LOOK}(${J(D)})`);
       await ss(`(change(() => setRec(${J(bl.id)}, { p: [${bl.p[0]}, ${bl.p[1] + 0.25}, ${bl.p[2]}] }), [${J(bl.id)}]), 0)`);
       if (!(await ss(`${LOOK}(${J(B)})`)).pf.off) out.push('B\'s lamp raised by hand, B not unlinked');
       await ss('(STUDIO.prefabFollowed = null, STUDIO.prefabSaved = null, 0)');
+      // (B holds Gadget's first version (Undo kept the second out): the save is asked first, the file not touched, the
+      // button then Save Gadget again: replace; the same save again goes ahead)
+      const s3a = await ss(`STUDIO.prefab.save(${J(B)}, 'Gadget', 'ask')`), say3a = await ss('PFB.say && PFB.say.text'), G3a = gfile();
+      const btn3 = await ss(`(select(${J(B)}), X.tab = 'item', PFB.save = { id: ${J(B)}, name: 'Gadget', ask: '', busy: false }, renderPanes(), JSON.stringify(paneBlocks('item')))`);
+      if (s3a !== null || !/^Not saved yet: Gadget has a version this copy does not hold \(saved .+, kept out of it by Undo\)/.test(say3a || '') || !G3a || G3a.saved !== (G2 && G2.saved) || !btn3.includes('Save Gadget again: replace')) out.push('a copy not holding Gadget\'s version, asked first: ' + J([s3a, say3a, G3a && G3a.saved]));
       const s3 = await ss(`STUDIO.prefab.save(${J(B)}, 'Gadget', 'ask')`), G3 = gfile(), F3 = await ss('STUDIO.prefabFollowed'), say3 = await ss('PFB.say && PFB.say.text');
       const lampP = (L, id) => (L.shapes || []).find(x => x.id === id).p;
       if (s3 !== 'prefabs/Gadget.json' || !(await ss('STUDIO.prefabSaved && STUDIO.prefabSaved.same')) || !/^Saved Gadget again \(3 items\), as this copy of it is now: in its own frame/.test(say3 || '')) out.push('saved as its prefab: ' + J([s3, say3]));

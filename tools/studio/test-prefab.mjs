@@ -32,7 +32,11 @@
 //    (another yaw), sized as a group's size, unposed undoing it; poseMoved against a group's move; follow (a new version:
 //    ids kept, a new one the same each time, one gone, in place at the copy's pose, references through the copy's ids);
 //    handEdits (a member moved alone, a cut-out made, a member added or deleted unlink; a move of the whole copy, a rename
-//    or a lock do not); linkCopy (Duplicate keeps the link); idFor.
+//    or a lock do not); linkCopy (Duplicate keeps the link); idFor;
+// 8. P5's fix round: older and behind (versions' stamps), keptOut (a follow's Undo step), and a linked copy's card as built
+//    (pfLinkBlocks: follows, held while locked, unlinked, gone; pfPartBlocks; pfSaveWords; pfBehindWords), the scene's state
+//    given here. The engine's own behaviour (the rebuild in place as one Undo step, Unlink, a hand edit unlinking through
+//    endChange, Duplicate, the asked save of a copy behind its prefab) is the smoke block 'studio prefabs''s, in a browser.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -604,6 +608,59 @@ const put = (o, at, v) => { let c = o; for (const k of at.slice(0, -1)) { if (!c
   ok(ST.norm('g', { name: 'Door 2', items: ['dbox01', 'dgat01'], pf: dup }, 'dgrp01').pf.ids.length === 4, 'linkCopy: norm keeps the duplicate\'s link');
   ok(PREF.idFor('g', 'p', id => id !== PREF.idFor('g', 'p', () => false) ? false : true) !== PREF.idFor('g', 'p') && /^[a-z0-9]{6}$/.test(PREF.idFor('g', 'p')), 'idFor: another word when its own is taken');
   console.log(`P5: the link's record, posed and unposed, poseMoved, follow (${F.recs.length} records, ${F.gone.length} gone), handEdits, linkCopy`);
+}
+
+// ---- 8. P5's fix round (8 December 2026): versions' stamps (older, behind), a follow's Undo step (keptOut), and what a
+// linked copy's card says (pfLinkBlocks, pfPartBlocks, pfSaveWords, pfBehindWords as built, the scene's state given here)
+{
+  const t1 = '2026-12-08T10:00:00.000Z', t2 = '2026-12-08T11:30:00.000Z';
+  ok(PREF.older(t1, t2) && !PREF.older(t2, t1) && !PREF.older(t1, t1) && !PREF.older('', t2) && !PREF.older(t1, 'later') && !PREF.older(t1, undefined), 'older: an earlier stamp only, not a word or none');
+  ok(PREF.behind({ saved: t1 }, t2) && PREF.behind({ saved: t2 }, t1) && PREF.behind({ saved: t1, kept: t2 }, t2) && !PREF.behind({ saved: t1 }, t1) && !PREF.behind({ saved: t1 }, '') && !PREF.behind(null, t2), 'behind: a copy that holds another version than its prefab\'s (kept out or not), never when it is not known');
+  // (keptOut: each followed group's before given kept, a group not followed, another kind or a group without a link untouched)
+  const pfA = { scene: 's', path: 'prefabs/Door.json', name: 'Door', saved: t1, at: [0, 0, 0], yaw: 0, s: 1, pids: [], ids: [] };
+  const uA = { id: 'grpa01', kind: 'g', before: { name: 'A', items: [], pf: pfA } }, uB = { id: 'grpb01', kind: 'g', before: { name: 'B', items: [], pf: pfA } }, uO = { id: 'grpa01', kind: 'o', before: { name: 'x', pf: pfA } };
+  const uN = { id: 'grpc01', kind: 'g', before: { name: 'C', items: [] } }, uM = { id: 'grpd01', kind: 'g', before: null }, step = [uA, uB, uO, uN, uM], beforeA = uA.before;
+  const res = PREF.keptOut(step, new Map([['grpa01', t2], ['grpc01', t2], ['grpd01', t2]]));
+  ok(res === step && step[0] === uA && uA.before !== beforeA && uA.before.pf.kept === t2 && uA.before.pf.saved === t1 && uA.before.name === 'A' && !('kept' in pfA) && beforeA.pf === pfA, 'keptOut: a followed group\'s before given its taken version as kept, the before it had not changed');
+  ok(!('kept' in uB.before.pf) && !('kept' in uO.before.pf) && !('pf' in uN.before) && uM.before === null, 'keptOut: a group not followed, an item of another kind, a group without a link, a group the step made: untouched');
+  // (the cards: a copy that follows its prefab, one held back while locked, one unlinked, one whose prefab is gone, a member's)
+  const T8 = studioTake(['pfLinkBlocks', 'pfPartBlocks', 'pfSaveWords', 'pfBehindWords', 'pfNowStamp', 'pfKey', 'STU', 'PFB', 'UNDO', 'XR']), { STU, PFB } = T8;
+  STU.scene = 'test'; STU.listing = 'ok';
+  const file = { path: 'prefabs/Door.json', at: 1765191000000, bytes: 900, kind: 'prefab' };
+  STU.fileMap.set(file.path, file);
+  PFB.cache.set(T8.pfKey('test', file.path), { state: 'ok', at: file.at, j: { studio: 1, prefab: 1, name: 'Door', saved: t2 } });
+  const link = (f) => Object.assign({ scene: 'test', path: 'prefabs/Door.json', name: 'Door', saved: t2, at: [1, 0, 2], yaw: 0, s: 1, pids: ['pbox01'], ids: ['cbox01'] }, f);
+  const put = (id, kind, rec) => { const it = { id, kind, rec }; STU.items.set(id, it); return it; };
+  const box = put('cbox01', 'o', { name: 'Box', file: 'models/box.glb', p: [1, 0, 2], q: [0, 0, 0, 1], s: 1 }), g = put('cgrp01', 'g', { name: 'Door', items: ['cbox01'], pf: link() });
+  STU.rev++;
+  const say = (it, ed) => { const B = []; T8.pfLinkBlocks(it, B, ed); return B; }, txt = B => B.map(b => (b.p || '') + (b.row ? b.row.map(r => '[' + r.act + ']').join('') : '')).join(' / ');
+  let B = say(g, true);
+  ok(/^Copy of prefab Door \(follows it\)\./.test(B[0].p) && B[0].label === 'Linked copy' && B.some(b => b.row && b.row[0].act === 'pfunlink' && !b.row[0].dis), 'a linked copy\'s card: Copy of prefab Door (follows it), with Unlink', txt(B));
+  ok(!say(g, false).some(b => b.row), 'a linked copy\'s card without editing: no Unlink');
+  box.rec.locked = true;
+  B = say(g, true);
+  ok(/locked in place, it keeps its version until unlocked/.test(B[0].p), 'a linked copy with a member locked in place: it keeps its version until unlocked', txt(B));
+  delete box.rec.locked;
+  g.rec.pf = link({ off: true });
+  B = say(g, true);
+  ok(B[0].p === 'Copy of prefab Door, unlinked: it no longer follows it.' && !B.some(b => b.row) && B.some(b => /Save as prefab\.\.\. under the name Door saves this group as Door's new version/.test(b.p || '')), 'an unlinked copy\'s card: unlinked, no Unlink, how to save it as Door\'s new version', txt(B));
+  // (a member's card: changing it unlinks the copy; nothing of the kind once unlinked)
+  const P0 = []; T8.pfPartBlocks(box, P0);
+  g.rec.pf = link(); STU.rev++;
+  const P1 = []; T8.pfPartBlocks(box, P1);
+  ok(!P0.length && P1.length === 1 && P1[0].p === 'Part of Door, a copy of prefab Door that follows it: changing it here unlinks the copy.', 'a member\'s card: changing it unlinks the copy (nothing once the copy is unlinked)', J([P0, P1]));
+  // (Save as prefab... from a copy: the words for its prefab's name, another name; a copy not holding Door's version: said)
+  ok(/^Under its prefab's name: saves Door again \(replacing it\) in Door's own frame/.test(T8.pfSaveWords(g, 'Door')) && !/does not hold/.test(T8.pfSaveWords(g, 'Door')) && /^Under another name: saves a new prefab, Lamp; this copy still follows Door/.test(T8.pfSaveWords(g, 'Lamp')), 'Save as prefab... from a copy: its prefab\'s name saves Door again, another a new prefab');
+  g.rec.pf = link({ saved: t1, kept: t2 });
+  ok(/This copy does not hold Door's version of \S.* \(Undo kept it out\): a save is asked again first\.$/.test(T8.pfSaveWords(g, 'Door')) && T8.pfNowStamp(g.rec.pf) === t2, 'Save as prefab... from a copy behind its prefab (Undo kept it out): said, and asked again first', T8.pfSaveWords(g, 'Door'));
+  const bw = T8.pfBehindWords(g.rec.pf, t2, false), bk = T8.pfBehindWords(link({ saved: t1 }), t2, true);
+  ok(/^Not saved yet: Door has a version this copy does not hold \(saved .+, kept out of it by Undo\), and saving now puts this copy as it stands in its place\. Press Save Door again: replace within a minute/.test(bw) && /^Not saved yet: Door has a version this copy does not hold \(saved [^,]+\), .* Save as prefab\.\.\. again under the name Door within a minute/.test(bk), 'a save that would replace a version the copy does not hold: asked (a page: Save Door again: replace; a headset: the same name again on the keypad)', J([bw, bk]));
+  // (its prefab gone from this scene's listing: it stays as it is, says so, no Unlink)
+  g.rec.pf = link(); STU.fileMap.delete(file.path);
+  B = say(g, true);
+  ok(B[0].p === 'Copy of prefab Door: Door is gone (removed from this scene), so it follows nothing now and stays as it is.' && B[0].c === 'amber' && !B.some(b => b.row), 'a copy whose prefab was removed: it stays as it is and says its prefab is gone, no Unlink', txt(B));
+  ok(T8.pfNowStamp(g.rec.pf) === '' && T8.pfNowStamp(link({ scene: 'other' })) === '', 'pfNowStamp: none for a prefab not listed here or another scene\'s');
+  console.log('P5 fix round: older, behind, keptOut, and a linked copy\'s card (follows, locked, unlinked, gone, a member\'s, Save as prefab... from a copy)');
 }
 
 console.log(fails ? `${fails} of ${checks} checks failed` : `all ${checks} checks passed`);

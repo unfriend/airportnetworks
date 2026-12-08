@@ -298,8 +298,9 @@ function circleMove(S, pm) {
   const c = Math.cos(S.yaw), sn = Math.sin(S.yaw), r = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), S.yaw);
   const at = p => [clamp(S.x + c * p[0] + sn * p[2], -1000, 1000), p[1], clamp(S.z - sn * p[0] + c * p[2], -1000, 1000)];
   const turned = q => r.clone().multiply(new THREE.Quaternion().fromArray(q)).normalize().toArray();
-  // (and a linked copy's pose with its items, P5: its next version is put where it stands then)
-  const gs = [...STU.items.values()].filter(g => g.kind === 'g' && g.rec.pf);
+  // (and a linked copy's pose with its items, P5: its next version is put where it stands then; a copy none of whose members
+  // moves here (screens, link cards, data networks only) keeps its pose, as they keep their places)
+  const gs = [...STU.items.values()].filter(g => g.kind === 'g' && g.rec.pf && members(g).some(m => CIRC_KINDS.includes(m.kind)));
   change(() => {
     for (const it of its) {
       const R = it.rec;

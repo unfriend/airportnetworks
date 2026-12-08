@@ -46,6 +46,7 @@
 //   follow(recs, link, gid, have, taken)   a copy's records after its prefab's new version
 //   poseOnly(a, b), handEdits(step, links)   which linked copies a step changed by hand
 //   linkCopy(link, map, d)     a copy's link for its duplicate
+//   older(a, b), behind(link, stamp), keptOut(step, versions)   versions' stamps; a follow's Undo step
 function makePREF() {
   const KINDS = ['o', 'c', 's', 'x', 'g', 'p', 'e', 'v', 'd', 'q', 'n', 'k', 'w'];
   // (placed in the scene's frame: everything with a p but a cut-out, whose p and q are in its object's frame; a group, a
@@ -452,6 +453,21 @@ function makePREF() {
     }
     return hit;
   }
+  // a version's stamp (the prefab file's saved: an ISO time as the saving device's clock had it) in ms, NaN when it is none;
+  // whether a is older than b (either not a stamp: no). A copy takes any version that differs from its own, older or not
+  // (a device's clock may be behind, so a newer save can carry an earlier stamp): older only changes what is said
+  const stampMs = v => (typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,3})?Z$/.test(v) ? Date.parse(v) : NaN);
+  const older = (a, b) => stampMs(a) < stampMs(b);
+  // whether a copy (its link) does not hold its prefab's version (stamp, '' when unknown: no): a save of it as that prefab
+  // would put it in place of a version it never took (held back, kept out by Undo, saved again since it was unlinked)
+  const behind = (link, stamp) => !!link && !!stamp && link.saved !== stamp;
+  // a follow's Undo step with the versions it took kept out: each group's entry (kind g) whose before has a link is given
+  // that link with kept: its version taken (versions: Map group id -> stamp), so Undo puts the old one back and a check
+  // after it does not take the new one again. Each entry's before is replaced (in place in the step), never changed
+  function keptOut(step, versions) {
+    for (const u of step) if (u && u.kind === 'g' && u.before && u.before.pf && versions.has(u.id)) u.before = Object.assign({}, u.before, { pf: Object.assign({}, u.before.pf, { kept: versions.get(u.id) }) });
+    return step;
+  }
   // a copy's link for its duplicate: each id through map (one the copy did not take is left out), moved by d
   function linkCopy(link, map, d) {
     const get = getter(map), pids = [], ids = [];
@@ -462,7 +478,7 @@ function makePREF() {
 
   return { KINDS, PLACED, TURNED, REFS, FILES, FOLDERS, OUT, each, remap, refsOut, files, refile, quarterOf, turnFor, pivotOf, turnP, turnQ, turnYaw, turnKeys, turnMotion, toFrame, fromFrame,
     LISTS, text, picOf, refileLayout, BUNDLE, bundleOf, bundleRead, lodge, nameTries,
-    MEMBERS, poseOf, quarterYaw, posed, unposed, poseMoved, idFor, content, follow, poseOnly, handEdits, linkCopy };
+    MEMBERS, poseOf, quarterYaw, posed, unposed, poseMoved, idFor, content, follow, poseOnly, handEdits, linkCopy, older, behind, keptOut };
 }
 // the studio's own (placing and saving prefabs: e6zq_prefab.js)
 const PREF = makePREF();
