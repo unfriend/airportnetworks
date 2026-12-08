@@ -211,6 +211,12 @@ recorded while *Record a run* is on and sent to the relay beside the notes. Deve
 in a room's keys, `collab.state()` or the headset settings that rooms share (no `FORMAT` change). Nothing of a story's
 state, a room's names or the relay's password is in it.
 
+**v330.** A run's start may carry `why: 'room'` (*Record every device*, the room's key `rec`: every device in the room
+records, developer mode or not, at most 30 minutes); the relay keeps it in `log.json` and the listing (`why`), never prunes
+it, and takes a part's event `rec` `{ on: true }` as the same (a run that went on as the room's). Every run carries two
+events every 10 s, `hands sent` and `people drawn` (each member or input source one `key=value` string of at most 200
+characters; their names only as the room shows them); the fields: `docs/agents/shell.md`, "Run logs", **Hand logs**.
+
 **Starting and stopping.** In a headset: the menu's Debug tab, *Record a run: on/off* (under *What is new* and *Notes*,
 with a line beside it: the run's id and parts sent, or what went wrong). On a page: a small round button over the note
 button (`#runBtn`, a pulse line; red with the run's time while it records). `HOST.notes.run(on)` from the console. A run
@@ -326,7 +332,8 @@ notes (when, device, stories, length, *Download JSON*, *Delete* with a second pr
   and `note.md` written again with it; prints `note.md`.
 - `done <id>`: status `done`.
 - Run logs: `list` shows them too (`<id>  log  3:12  190 s  headset  airports,proteins`, then `auto` for a run recorded
-  by itself; the notes page says *recorded by itself*); `pull <id>` writes a run's
+  by itself, `room (Record every device)` for a room's run; the notes page says *recorded by itself*); `hands <id>
+  [--who name]` prints a run's hand lines by time; `pull <id>` writes a run's
   `log.json` and `perf.txt` into `<dir>/<id>/`; `perf <id>` prints a run's table: per story and chapter (and explore
   mode, and VR or AR) the seconds, the mean, the 95th percentile of the seconds' p95, the worst frame, the % of frames over
   budget, the script ms, the most triangles and draw calls, the rates and quality levels; then the 10 worst seconds (by

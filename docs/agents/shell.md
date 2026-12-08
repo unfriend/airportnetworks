@@ -37,22 +37,22 @@
 - 2080: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
 - 2139: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
 - 2202: Real-world occlusion: bias, what it hides, tests (3.5 KB)
-- 2236: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
-  - 2268: Run logs (*Record a run*) (7.0 KB)
-  - 2333: Reading notes in a headset (v148) (2.4 KB)
-- 2359: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2489: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
-  - 2760: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
-- 2799: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2843: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2908: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2952: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 3039: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3105: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3220: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3265: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3373: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3464: From CLAUDE.md (6.1 KB)
+- 2236: The developer notebook (`HOST.notes`, `notes.js`) (17.3 KB)
+  - 2268: Run logs (*Record a run*) (12.2 KB)
+  - 2377: Reading notes in a headset (v148) (2.4 KB)
+- 2403: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2533: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
+  - 2804: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
+- 2843: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2887: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2952: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2996: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 3083: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3149: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3264: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3309: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3417: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3508: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -2267,7 +2267,7 @@ Spoken notes recorded in AR or VR (B or Y held), transcribed, with screenshots; 
 
 ### Run logs (*Record a run*)
 
-- Developer mode only: the Debug tab's *Record a run: by itself / on / off* (under *What is new* and *Notes*; `runlog`,
+- Developer mode only (except the room's, below): the Debug tab's *Record a run: by itself / on / off* (under *What is new* and *Notes*; `runlog`,
   its line from `HOST.notes.runState()`, redrawn through `HOST.notes.runSig()` in `panelSig`) and on a page `#runBtn`
   over the note button, both `HOST.notes.runSwitch()`. `HOST.notes.run(on)` (no switch: the performance run's),
   `running()`, `runState()` (`auto`, `want`), `runRows()`, `runTest({ part, tick, autoNext })`.
@@ -2284,6 +2284,13 @@ Spoken notes recorded in AR or VR (B or Y held), transcribed, with screenshots; 
   its rows dropped, and tried again ten minutes later. Test pages set `runAuto` off. Cost, measured headless (SwiftShader,
   airports): `HOST.notes.frame` about 13 µs a frame with a run on against about 4.5 µs off; `HOST.perf` counts the
   story's frame while a run is on (two `performance.now()` calls and the renderer's info reset a frame).
+- **The room's run** (v330, *Record every device*, FORMAT networks-72: `docs/agents/shared-rooms.md`, "Record every device
+  (developer mode)"): `HOST.notes.roomRun(true, { code, by, mine, at, pos, gap })` starts a run on any device in the room,
+  developer mode or not (`R.rec`; a run already on goes on as the room's, an event `rec`), marked `why: 'room'` to the relay
+  (never pruned); its parts every 30 s offset by `pos x gap` (its place in the members list, 1 s each); `roomRun(false, {
+  why })`, the switch off or this device out of the room, or 30 minutes (`RUNT.recMax`) ends it, its last part `pos x gap`
+  later (`recEnd`), then the notice *Recording ended*: sent, or kept here and why. No password prompt for it. The Debug tab
+  says *Record a run: the room's* meanwhile; `runState().rec` `{ code, by, at, pos }`, `ended.rec`.
 - A headset's session hidden (`XRSession` `visibilitychange` to `hidden`: taken off, asleep) sends the rows so far at
   once (`hidden` `{ xr }`, `shown` as it comes back), as a page hidden does, so a headset going to sleep loses at most the
   part it was in.
@@ -2317,6 +2324,43 @@ Spoken notes recorded in AR or VR (B or Y held), transcribed, with screenshots; 
   `'another room'`, `'left'`, a refusal, or an automatic join's failure such as `'not on the relay, no copy here'`). A join
   that came and went within the second is written as both rows (`HOST.collab.joins()` counts them). Read from
   `HOST.collab` (`joins()`, `welcomed`, `endWhy`, `autoFailed()`); nothing in a frame; never throws.
+- **Hand logs** (v330; the owner, 8 December 2026, after `main` v329 with several Quest 3 headsets in one room: "from what i
+  see here its just stuck hands of headsets that are still in the room but noone is waering them or moving their
+  controllers", then "add hand logs and a switch so that i can set logging for every device at once from the developer
+  menu"). While a run records (any run: by hand, by itself, the room's), every 10 s (`RUNT.hands`) `notes.js`'s `handTick`
+  writes two events from `HOST.collab.handLog()` (`shared.js`): `hands sent` in a headset session, `people drawn` in a room.
+  Zero cost otherwise: `handLog('on')` each second keeps the sampling on for 3 s; the sampling is at most every 100 ms in a
+  session (`hlFrame`: the head's pose, each input source's target-ray pose) and counts as presences go out (`presenceOut`,
+  `statusOut`) and come in (`hlIn`, from `onFx`), into arrays made once. Never while a bench job or the performance run holds.
+  Each member's and each input source's part is one `key=value` string of at most 200 characters (the relay's event limit).
+  - `hands sent` (this device as a sender): `vis` (the session's visibilityState), `xr` (`ar`, `vr`), `room` (in a room),
+    `al` (lined up), `worn` (1 when the head moved over 1 cm or 2 degrees in the 10 s: a hint that someone wears it),
+    `hm`, `hd` (the head's largest move, mm and degrees), `pn` (presences sent with a head), `ps` (status presences, not
+    lined up), `ph` (presences that carried hands), `rate` (presences a second), `n` (input sources, at most 4), and `s1`
+    to `s4`, one per input source in the session's order: `h` (L, R, N), `k` (`ctrl`, `hand`), `trk` (its target ray's
+    pose now), `tf` (% of samples tracked), `emu` (emulatedPosition), `in` (its ray in the last presence), `n` (presences
+    that carried it), `stale` (presences that skipped it: the story stopped pointing with it), `why` (when not in the last
+    presence: `blurred`, `hidden`, `no room`, `not lined up`, `not tracked`, `no ray`, `stale`; `-` when it was), `mv`,
+    `deg` (its ray's largest move from where it was at the window's start, mm and degrees), `aim` (its hover length).
+    Example: `{ ev: 'hands sent', vis: 'visible', xr: 'ar', room: 1, al: 1, worn: 0, hm: 0.4, hd: 0.1, pn: 148, ps: 0, ph:
+    148, rate: 14.8, n: 2, s1: 'h=R k=ctrl trk=1 tf=100 emu=0 in=1 n=148 stale=0 why=- mv=0.3 deg=0.1 aim=0', s2: 'h=L
+    k=ctrl trk=1 tf=100 emu=0 in=1 n=148 stale=0 why=- mv=0.2 deg=0 aim=0' }`: a headset nobody wears (head still) whose two
+    controllers lie still but are tracked and sent: the stuck hands' sender.
+  - `people drawn` (this device as a receiver, in a room): `n` (others with a presence and a head), `all` (People:
+    everyone, or no circle yet), `still` (hands faded now, `peopleDrawn().still`), `xr` (in a session), `cut` (members past
+    12, left out), and `m1` to `m12`: `id` (the member's id, four characters), `nm` (the name the room shows, spaces as `_`,
+    12 characters), `here`, `same` (at this device's circle), `drawn` (1 or 0 by People; `map` on a page), `as` (`body`,
+    `rays`, `-`), `n` (presences heard in the 10 s), `gap` (the longest silence, s, now's included), `h0`, `h1` (each hand
+    in the order sent: `st` its still age by the STILL test, s; `aim` its hover length; `k` its fade now, 1 drawn whole, 0
+    gone; `mv`, `deg` its largest move in the 10 s), `g` (the grips, `L:<sent>:<moved mm>,R:...`; a body's hands are drawn
+    from them and never fade). Example: `m1: 'id=k3f9 nm=Barbara here=1 same=1 drawn=1 as=body n=150 gap=0.08
+    h0=st:42.1/aim:0/k:0/mv:0/deg:0 h1=st:42.1/aim:0/k:0/mv:0.4/deg:0.1 g=L:1:0.3,R:1:0.2'`.
+  - Reading them for stuck hands: `node tools/notes/notes.mjs hands <run id>` (`--who <name>`) prints both lines by time. A
+    hand still on a receiver (`k=0`, `st` growing) whose sender's `hands sent` says `worn=0` and its source `trk=1 in=1` is a
+    controller lying tracked by an unworn headset (v329's fade hides the ray; a body's grips still draw its hands); `as=body`
+    with still grips is that hand. `k=1` with `mv` near 0 and `aim` over 0.05 is someone pointing (30 s). A hand drawn with
+    `n` 0 and a growing `gap` is a member whose presences stopped (3 s net). Hands that move on the sender (`mv` large) but
+    are drawn where nobody stands point at the line-up (`al`, the room's shared space): compare two headsets' heads.
 - While on, `HOST.notes.frame(t)` takes every frame's interval and `HOST.perf.last()` (the story's script ms, triangles,
   draw calls, points; `HOST.perf` measures while a run is on, on a page too, and calls `aqStory` only in a session); a
   row a second (`RUN_COLS`), events for the story, mode, chapter, quality, session, visibility; parts to the relay's

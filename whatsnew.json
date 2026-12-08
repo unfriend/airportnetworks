@@ -1,22 +1,19 @@
 {
-  "version": "networks-v329",
+  "version": "networks-v330",
   "date": "2026-12-08",
   "new": [
-    "The dive in AR shows your room: no painted sky over the city and park, no coloured medium inside the body; what fades, fades to the room. VR and the page look as before.",
-    "The dive's cut-off reaches half as far again at every stage (12 m around you, was 8 m), and the Ferris wheel in the Prater stands whole.",
-    "In a shared room another person's ray that has not moved for 5 seconds (a controller put down) fades away and comes back as soon as it moves; a ray pointing at something waits 30 seconds. Someone who leaves or reloads disappears at once instead of after 3 seconds.",
-    "A story picked at a circle now waits at its start until the device that picked it has loaded it (at most 30 seconds), so nobody arrives seconds into it.",
-    "The Studio card at an All stories circle opens the studio at that circle instead of taking you out of it.",
-    "Developer mode: Join and leave sounds on or off for everyone in a shared room (the Debug tab beside Defaults on joining, and the Shared dialog). While off, no device plays the notes for someone joining or leaving, nor the chime of its own welcome card or of Joined by place.",
-    "Shared rooms use format networks-71: an older release cannot join a newer room."
+    "Developer mode: Record every device, for a shared room (the Debug tab beside Record a run, and the Shared dialog). While it is on, every device in the room records a run log, headsets and pages, developer mode or not; switched off, each ends its log and sends it to the relay. It stops by itself after 30 minutes.",
+    "Run logs now carry hand lines every 10 seconds: what a headset sends of its controllers (tracked, moved, in the room's presence or why not, whether the headset is worn) and what each device draws of everyone else's hands (how long each has been still, whether it faded).",
+    "To find the stuck hands: switch it on, leave the room as it is, switch it off, then read the logs with node tools/notes/notes.mjs hands <run id>.",
+    "On the Debug tab Bench mode now sits beside Performance run and Hands-on test, so the new switch fits.",
+    "Shared rooms use format networks-72: an older release cannot join a newer room."
   ],
   "test": [
-    "The collab rounds --hands, --hush and --hold: still rays fading and coming back, a leaver and a reload gone at once; the join sounds off and on; a pick held until the presser's copy has loaded, its 30 s timeout, and the real Studio card pressed at an All stories circle.",
-    "The dive's own test checks AR around you at every step (no backdrop, no rooms, the ruler's plate), and a new compile test draws the whole dive in five modes without a shader error."
+    "The collab round --recall: a page switches it on, a page and a pretend headset without developer mode record, the headset's hand lines for a still and a moving person, a page joining while it is on, the cap, and every log on the relay once switched off.",
+    "The relay's logs test lists a room's run as the room's and never prunes it."
   ],
   "untested": [
-    "On a headset: the dive's frame time with the larger cut-off, and how the real room looks behind the city, the park and the body.",
-    "On real headsets: whether a controller put down fades while a hand held still keeps its ray; if stray rays still hang where nobody stands, the headsets were lined up differently.",
-    "In a room of real headsets: the join sounds switch, a pick waiting for its presser, and the studio at an All stories circle; how the sounds sound is unheard."
+    "In a room of real headsets: the switch, twenty headsets recording and sending at once, a headset taken off while it records, and whether the hand lines show why hands stay hanging.",
+    "On a headset: the new Debug tab rows and their notice."
   ]
 }

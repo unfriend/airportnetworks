@@ -496,6 +496,15 @@ or the Joined by place notice's chime there. A story picked at a circle (All sto
 now waits at its start until the device that picked it has loaded it (at most
 30 seconds), and the Studio card at an All stories circle opens the studio at
 that circle. Shared rooms use format networks-71 since then.
+Record every device (v330, developer mode, in a shared room): the headset
+menu's Debug tab (beside Record a run; Bench mode now sits beside Performance
+run and Hands-on test) and a page's Shared dialog (its own row) make every device
+in the room record a run log, headsets and pages, developer mode or not, for 30
+minutes at most; switched off, each ends its log and sends it to the relay, one
+device a second after another. Every run log now carries two hand lines every 10
+seconds: what a headset sends of its controllers and what each device draws of
+everyone else's hands (read with node tools/notes/notes.mjs hands <run id>).
+Shared rooms use format networks-72 since then.
 Architecture link (v326, developer mode): a small link at the foot of the Stories
 screen and in More opens architecture.html (how the app is built, every number
 counted from the builds) in a new tab. It opens nothing on the headset bench or in
