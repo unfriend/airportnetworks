@@ -110,6 +110,8 @@ const dropped = await page.evaluate(async () => {
   return n;
 });
 console.log(`older version's stories dropped from the packages' cache: ${dropped} files`);
+// (the older page's story file, as it runs before the update: the check below proves it still runs after the new release is read)
+const fp0 = await page.evaluate(() => HOST.fp && HOST.fp.airports).catch(() => null);
 await stop(srv);
 srv = await serve(newDir);
 // (v270, T-17) the older page, still running, reads the new release: a story that needs a newer shell than its own (every
@@ -122,9 +124,16 @@ srv = await serve(newDir);
     // (its needs as the page read it: version.json's packages block until 4 December 2026, the package index's entry since)
     const S = HOST.live.state(), v = S.v || {}, pk = HOST.packages && HOST.packages.get && HOST.packages.get('airports');
     const e = (v.packages || {}).airports || (v.stories || {}).airports || (pk && Number.isInteger(pk.needs) ? { needs: pk.needs } : {});
-    return { n: HOST.shell && HOST.shell.n, ask: S.ask ? S.ask.kind : '', needs: +e.needs || 0, key: HOST.curKey, fp: HOST.fp && HOST.fp.airports };
+    return { n: HOST.shell && HOST.shell.n, ask: S.ask ? S.ask.kind : '', needs: +e.needs || 0, reads: !!(HOST.packages && HOST.packages.get), key: HOST.curKey, fp: HOST.fp && HOST.fp.airports };
   }).catch(e => ({ err: String(e) }));
-  if (nd > r.n) report('the older shell reading the new release: a package needing a newer shell is asked about (Reload), not taken', !!r.ask && ['needs', 'shell', 'format'].includes(r.ask) && r.needs === nd && r.key === 'airports', JSON.stringify(Object.assign(r, { want: nd })));
+  // (not taken: the story's file is the one it ran before, and its code still the older version's, word for word)
+  const run = await running().catch(() => null), old = !!run && isFrom({ ...run, shell: [] }, OLD);
+  // (a shell from before story packages, v187, such as main's v135, reads no package index and finds no package in
+  // version.json (its packages block was dropped on 4 December 2026), so it cannot read the needs: there it must ask its own
+  // question, the shell's or the room format's, which outranks needs and reloads the whole app. A shell that reads the
+  // index reads the needs right whatever it asks)
+  const needsOk = r.needs === nd || (!r.reads && r.needs === 0 && ['shell', 'format'].includes(r.ask));
+  if (nd > r.n) report('the older shell reading the new release: a package needing a newer shell is asked about (Reload), not taken', !!r.ask && ['needs', 'shell', 'format'].includes(r.ask) && needsOk && r.key === 'airports' && !!fp0 && r.fp === fp0 && old, JSON.stringify(Object.assign(r, { want: nd, fp0, old })));
   else console.log(`note the older shell (${r.n}) is not older than the new packages' needs (${nd}): the refusal is not checked here`);
 }
 for (const visit of ['first visit after the update', 'next visit']) {
@@ -140,8 +149,8 @@ const rangesOf = u => page.evaluate(async u => {
   // (no-store: the browser's own cache would answer a range it cannot satisfy with the whole file; the worker is asked)
   const get = async h => { const r = await fetch(u, { headers: { Range: h }, cache: 'no-store' }); return [r.status, (await r.arrayBuffer()).byteLength]; };
   return { first: await get('bytes=0-99'), last: await get('bytes=-100'), beyond: await get('bytes=999999999-') };
-}, u);
-const rangesOk = r => r.first.join() === '206,100' && r.last.join() === '206,100' && r.beyond[0] === 416;
+}, u).catch(e => ({ err: String(e).split('\n')[0] }));   // (a failed fetch is this check's red, not the end of the run)
+const rangesOk = r => !r.err && r.first.join() === '206,100' && r.last.join() === '206,100' && r.beyond[0] === 416;
 const pkgNarr = !fs.existsSync(path.join(newDir, 'audio', 'narration.mp3'));
 let narrUrl = '';
 if (!pkgNarr) { const ranges = await rangesOf('audio/narration.mp3'); report('narration byte ranges from the cache', rangesOk(ranges), JSON.stringify(ranges)); }
@@ -202,6 +211,22 @@ for (let i = 0; i < 360 && !(await settled(NEWV)); i++) await wait(250);
   let m = await mains();
   for (let i = 0; i < 60 && (!m.n || m.miss.length); i++) { await wait(1000); m = await mains(); }
   report('the new worker\'s install took every listed story\'s main.js and miniatures', m.n > 0 && !m.miss.length, JSON.stringify(m));
+}
+// (the package's narration played above, while the older worker could still be the one answering: a worker from v187 on
+// keeps it in the packages' cache, which outlives the update, and that copy is what the offline check below asks for. A
+// worker from before story packages (main's v135) takes every .../audio/narration.mp3 for the app's own narration of its
+// day: it answers from, or keeps the file under, ./audio/narration.mp3 in the narrations' cache, which the new worker's
+// activate empties (sw.js narrPrune), so no copy of it can outlive the update whatever this release does. Played once more
+// then, through the new worker, and said so: the offline check asks the worker this release ships)
+if (narrUrl) {
+  const pkgWorker = /networks-packages/.test(fs.readFileSync(path.join(oldDir, 'sw.js'), 'utf8'));
+  const kept = () => page.evaluate(async u => !!(await (await caches.open('networks-packages')).match(u)), narrUrl).catch(() => false);
+  if (!(await kept()) && !pkgWorker) {
+    await page.evaluate(u => fetch(u).then(r => r.arrayBuffer()), narrUrl);
+    let k = false;
+    for (let i = 0; i < 20 && !k; i++) { await wait(250); k = await kept(); }
+    console.log(`note the older worker predates story packages: the narration played while it answered was not kept (its own cache, emptied at activate); played again through the new worker: ${k ? 'kept' : 'not kept'}`);
+  }
 }
 await stop(srv);
 await page.reload().catch(() => {});

@@ -1413,6 +1413,27 @@ narrations' cache (v190): copies at old addresses (`audio/narration-proteins.mp3
 under the older worker where it held none, as a device that played them before v187 has) are dropped by the new worker's
 activate (`narrPrune`), and those its release still lists (`AUDIO`) are kept.
 
+From main's networks-v135 (8 December 2026; red on v320 and v323, green from v320). The check that the older page, still
+running, reads the new release and asks about a package needing a newer shell (v270, T-17) wanted the package's needs as
+the page read them; until 4 December 2026 it found them in the `version.json` the page had fetched (its packages block),
+since then only in the package index (`HOST.packages`), which a shell from before story packages (v187) does not have:
+`needs: 0`. That shell asks its own question all the same, the room format's (`format` ranks above `needs` in
+`HOST.live`'s `RANK` and reloads the whole app), and never takes the package (it does not know packages at all), so the
+check was the test's. It now accepts a page that cannot read the needs (`reads` false) only with the shell's or the
+format's question, and for every older version it proves the package was not taken: the story's fingerprint is the one
+from before the update and its code the older version's word for word (`isFrom` against the older tree). The run then
+threw at the offline byte ranges of the package narration (*Failed to fetch*): the narration played after the two
+visits was answered by the v135 worker (the new worker had not begun installing: no cache of its release yet; the test asks the
+browser for it with `update()` only later), and that worker takes every
+`.../audio/narration.mp3` for its own `./audio/narration.mp3` in the narrations' cache, which the new worker's activate
+empties. So with an older worker from before packages (its `sw.js` names no `networks-packages`) the narration is played
+once more through the new worker, with a note; an older worker from v187 on keeps the first copy in the packages' cache,
+which outlives the update, and is checked as before. A failed range fetch is now a red line instead of the end of the run.
+Found on the way and not fixed (it is the old worker's rule, and no check covers it): in that window, before the new
+worker takes over, the v135 worker answers every package's narration with its cached airports narration (lbi's came as
+4,569,861 bytes, the size of airports' file), so a story opened on the first visits after main's update can play the wrong
+narration until the new worker has taken over.
+
 ## `relay/test.mjs` and `tools/collab.mjs` (shared rooms)
 
 ### relay/test.mjs
