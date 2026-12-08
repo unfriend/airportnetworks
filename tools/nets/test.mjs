@@ -1076,7 +1076,7 @@ if (!A.includes('--no-browser')) {
           v.press(hl, c, false); v.step(now(), cam, true, true, -1);
           out.asked = [log.note[log.note.length - 1], log.buzz, v.armed > now(), v.draws - d0, !c.dnGo];
           v.press(hl, c, false);
-          out.go = [c.dnGo === v, c.dnGoI === sel0, log.link.length];
+          out.go = [c.dnGo === v.id, c.dnGoI === sel0, log.link.length];
           NETV.release(c);
           out.open2 = [log.link.length, log.note[log.note.length - 1], !c.dnGo, v.armed];
           // the cross: nothing selected, the card gone
@@ -1102,8 +1102,21 @@ if (!A.includes('--no-browser')) {
           out.glide = [v.net.gliding(), v.state];
           r = Object.assign({}, r, { look: 'glow' }); v.load();
           out.remake = v.state;
+          // made again (its prep through the viewer's own warm, no host hook here); a new pack (reset): the old one's asked
+          // link and words go with it, and a trigger held on it opens nothing
+          for (let k = 0; k < 500 && v.state !== 'ready' && v.state !== 'failed'; k++) v.load();
+          v.select([sel0]);
+          const c2 = {}, n0 = log.link.length;
+          v.press(hl, c2, false); v.press(hl, c2, false); v.say('a word', now());
+          const held = [v.state, v.armed > now(), c2.dnGo === v.id, !!v.said];
+          v.reset('k2');
+          NETV.release(c2);
+          out.reset = [held, v.said, v.armed, log.link.length - n0, c2.dnGo];
           v.dispose();
-          out.gone = [NETV.all.length, v.card.parent === null, v.net === null];
+          // a trigger held on a viewer let go: nothing opened (the hand kept its id, not the viewer)
+          const c3 = { dnGo: 'w1', dnGoI: sel0 };
+          NETV.release(c3);
+          out.gone = [NETV.all.length, v.card.parent === null, v.net === null, log.link.length - n0, c3.dnGo];
           out.log = { fx: log.fx, notes: log.note, changed: log.changed > 0 };
           return out;
         } catch (e) { return { err: String(e && e.stack || e) }; }
@@ -1122,8 +1135,10 @@ if (!A.includes('--no-browser')) {
         ok(nv.closed[0] === 0 && nv.closed[1] === 'closed' && !nv.closed[2] && JSON.stringify(nv.shift) === '[[3,4],[4]]', 'NETV: the cross clears (the card gone); shift puts nodes in and out', JSON.stringify([nv.closed, nv.shift]));
         ok(nv.tip[0] && nv.tip[1] && nv.tip[2] && nv.tip[3] === 1 && !nv.tipOff && nv.ray[0] && nv.ray[1] && nv.unusable[0] === null && nv.unusable[1] === false,
           'NETV: the tip over the node pointed at, its name set once; a hand\'s pick kept 100 ms; nothing met or pressed while it may not be used', JSON.stringify([nv.tip, nv.tipOff, nv.ray, nv.unusable]));
-        ok(nv.glide[0] && nv.glide[1] === 'ready' && nv.remake === 'make' && nv.gone[0] === 0 && nv.gone[1] && nv.gone[2] && nv.log.changed && nv.log.fx.includes('pick') && nv.log.fx.includes('click'),
-          'NETV: another layout glides in place, another look remakes it; disposed: let go, its card taken away', JSON.stringify([nv.glide, nv.remake, nv.gone, nv.log]));
+        ok(JSON.stringify(nv.reset) === JSON.stringify([['ready', true, true, true], null, 0, 0, null]),
+          'NETV: made again after a remake; another pack (reset) lets go of the old one\'s asked link and words, and a trigger held on it opens nothing', JSON.stringify(nv.reset));
+        ok(nv.glide[0] && nv.glide[1] === 'ready' && nv.remake === 'make' && nv.gone[0] === 0 && nv.gone[1] && nv.gone[2] && nv.gone[3] === 0 && nv.gone[4] === null && nv.log.changed && nv.log.fx.includes('pick') && nv.log.fx.includes('click'),
+          'NETV: another layout glides in place, another look remakes it; disposed: let go, its card taken away, a trigger held on it opens nothing', JSON.stringify([nv.glide, nv.remake, nv.gone, nv.log]));
         say(`NETV: stages ${nv.stages.join(', ')}; node ${nv.hit.i} met and selected, the card drawn ${nv.card[2]} time(s) for a selection and a move, links opened ${nv.open2[0]}`);
       }
       await Nv.page.close();

@@ -239,7 +239,7 @@ and every older shell that opens the stories never see a group, and `node tools/
 | `@globecam` | `e3_story` | 9 | a globe story's camera (`[lat, lon, height, tilt, heading]` waypoints, eased, the longitude unwrapped) and its labels' fade behind the globe | airports |
 | `@globe-orbit` | `e4_explore` | 8 | a globe story's explore camera and its view in a shared room | airports |
 | `@netview-data` | `e1_head` | 3 | the network viewer's data half: the graph maths, a network as data (a pack) and the viewer's view, hints, card fields and controls (`NETVS`; "The network viewer") | none (inside another group only) |
-| `@netview` | `e2_scene` | 4 | the network viewer itself: what may be drawn, labels in batches, a pack drawn (`NETD`) and the live viewer (`NETV`); needs `@netview-data` (V1: the studio takes the parts by name, no story yet) | none (inside another group only) |
+| `@netview` | `e2_scene` | 4 | the network viewer itself: what may be drawn, labels in batches, a pack drawn (`NETD`) and the live viewer (`NETV`); needs `@netview-data` (V1: the studio takes the group, no story yet) | none (inside another group only) |
 
 <!-- /takenby -->
 
@@ -2051,7 +2051,8 @@ view in `XDEF` fields (V3).
   file (the studio: the scene's files through the relay, from the source's folder).
 - `frame: { mid, parent, holder, touch, chk, fit }`: where NETD's group goes, the card's and the tip's parent, the network's
   pose, the studio's world keys, the fitted box.
-- `usable()`, `tag()` (the tip: a studio tag), `warm(o)`, `dev`, `fx: { act, buzz, link, why }` (sounds only through
+- `usable()`, `tag()` (the tip: a studio tag), `warm(o)` (optional: without it the card and NETD's prep compile on the
+  renderer given, with `GL.scene`'s lights), `dev`, `fx: { act, buzz, link, why }` (sounds only through
   the host's effects; links through `HOST.link` unless given), `note(i, what)`, `changed()`.
 
 The viewer `v` keeps its state as fields (`state`, `why`, `P`, `H`, `show`, `net`, `ms`, `sel`, `selW`, `hov`, `cardK`,
@@ -2064,7 +2065,8 @@ what it shows changes, never for a move, the tip), `restyle()`, `relabel()`, `de
 `select(n)`, `open(i)`, `say(text, t)`, `dispose()`. Module level: `NETV.hit(rc)` (every usable viewer; a hit is plain
 fields `{ id, i, part, dist, point }`, its viewer `NETV.of(id)`), `ray(rc, c)` (a hand's pick every 100 ms at most:
 `c.dnH`, `c.dnT`), `pressHand(c)`, `pagePoint(rc, other)`, `release(c)` (the link asked for, opened as the trigger comes
-up: `c.dnGo`, `c.dnGoI`), `all`. One viewer's link waits for its second press at a time: asking on another card lets the
+up: `c.dnGo` the viewer's id, `c.dnGoI` the node, so a viewer let go meanwhile is not held and opens nothing), `all`.
+Another pack (`reset(key)`) lets go of the old one's asked link and words. One viewer's link waits for its second press at a time: asking on another card lets the
 first go and draws it again at once (in the studio before, the first card's words still said *press again*, though a
 press there no longer opened, until something else drew that card again).
 
@@ -2075,7 +2077,8 @@ again because the network moved; draw hooks read only `camera.matrixWorld`; GL a
 ### The groups and the floors
 
 `@netview-data` (`e1_head`: `NETG NETK NETVS`) and `@netview` (`e2_scene`: `DRAW LABELD NETD NETV`), pinned in
-`tools/engine/test-groups.mjs`; the studio names the parts on its own `//#use` lines. `PART_FLOOR` 337 for `NETVS` and
+`tools/engine/test-groups.mjs`; the studio takes them by the groups on its own `//#use` lines (`engine/e1_head.js`,
+`engine/e2_scene.js`; its build resolves a group as a story's does, `tools/studio/build.mjs`). `PART_FLOOR` 337 for `NETVS` and
 `NETV` (337 if V1's release is 337: for another, change it in `tools/engine/story.mjs`); `NEEDS_DECL`: `NETV` reads
 `NETVS` and `NETD` (`DECL_HOW` names the groups). NETD itself is unchanged.
 

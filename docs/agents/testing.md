@@ -2,7 +2,7 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 26: When the suites run (1.7 KB)
-- 43: Which suite after which change (10.0 KB)
+- 43: Which suite after which change (10.1 KB)
 - 87: Listing the tests and the docs' tools (3.9 KB)
 - 132: Every own test in one run (`tools/test-own.mjs`) (4.4 KB)
 - 177: The smoke test (`tools/smoke.mjs`) (63.0 KB)
@@ -77,7 +77,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | the shared text parts (`vfont`, `wrapLines`, `textBlock`, `fitText`, `fitTitle`, `vButton`, `labelPaint`'s text, the fonts' late clear; v289) | `node tools/engine/textsame.mjs` and `node tools/engine/fontsame.mjs` ("Other tools", below), then `panelsame` and `xrsame --exact` against the state before |
 | the panel-update parts (`panelTick`, `panelHover`, `panelFade`, `panelSend`, `panelPatch`, `sigFoot`, `drawFoot`; v291) | `panelsame` and `xrsame --exact` against the state before for all 25 keys, the studio's two proofs, `fontsame`, the smoke block `home`; with the switch on, `panelsame --sweep --ab engine.hover=1` (no pane may be stale) |
 | the shared engine, meant to change nothing | `tools/engine/same.mjs`, `xrsame.mjs`, `panelsame.mjs` (below; not in the release run) |
-| the network viewer (`NETVS` in `tools/engine/e1_head.js`, `NETV` in `e2_scene.js`, the groups `@netview-data` and `@netview`; V1, 8 December 2026) | `node tools/nets/test.mjs` (NETVS in Node: clamps, hints, show, the controls and every press; NETV in Chromium through stub hooks: stages, pick, press, the card drawn once and never for a move, cross, link, release, tip), `node tools/engine/test-groups.mjs`, `node tools/engine/pack.mjs --check`, `node tools/studio/build.mjs --check`, `node tools/engine/all.mjs --check`; the studio's blocks `studio datanet` and `studio dnetconv` and collab's `--datanet` round (the studio takes them) |
+| the network viewer (`NETVS` in `tools/engine/e1_head.js`, `NETV` in `e2_scene.js`, the groups `@netview-data` and `@netview`; V1, 8 December 2026) | `node tools/nets/test.mjs` (NETVS in Node: clamps, hints, show, the controls and every press; NETV in Chromium through stub hooks: stages, pick, press, the card drawn once and never for a move, cross, link, release, tip; another pack lets go of the asked link and words; a trigger held on a viewer let go opens nothing), `node tools/engine/test-groups.mjs`, `node tools/engine/pack.mjs --check`, `node tools/studio/build.mjs --check`, `node tools/engine/all.mjs --check`; the studio's blocks `studio datanet` and `studio dnetconv` and collab's `--datanet` round (the studio takes them, by the groups) |
 | a part the studio takes (`grep -n '^//#use' tools/studio/engine/*.js`; 5 December 2026) | also the studio's smoke blocks: `node tools/smoke-all.mjs --blocks "studio"`, then `--blocks "studio examples"` and, for a change meant to change nothing, the two studio proofs against the state before ("Other tools", below); `tools/engine/all.mjs --check` proves the text the same |
 
 After any change to an app file, bump `VERSION` in `sw.js` (AGENTS.md, "Releases and files"). Real-headset behaviour

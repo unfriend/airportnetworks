@@ -2616,7 +2616,8 @@ void main() {
 // NETV.hit(rc) (what a ray meets first of every viewer that may be used: { id, i, part ('node', 'link', 'close',
 // 'card'), dist, point } or null), ray(rc, c) (a hand's pick, every DN_HOV ms at most: c.dnH, c.dnT), pressHand(c) (a
 // hand's trigger: picked again along c.o, c.d), pagePoint(rc, other) (the page's pick when nearer than other: the hit or
-// null), release(c) (the trigger up on a card's link asked for: opened, inside the press), of(id) (the viewer of that id,
+// null), release(c) (the trigger up on a card's link asked for: opened, inside the press; the press keeps the viewer's
+// id and the node, c.dnGo and c.dnGoI, so a viewer let go meanwhile is not held), of(id) (the viewer of that id,
 // or null), all (the viewers made)
 const NETV = (() => {
   const T = THREE;
@@ -2795,6 +2796,7 @@ const NETV = (() => {
       unmake(); dropPic();
       const g = v.gen + 1;
       fresh();
+      v.said = null; v.armed = 0; if (armedV === v) armedV = null;   // (the old pack's asked link and words go with it)
       Object.assign(v, { key, gen: g, state: 'fetch', why: '' });
       card.visible = false;
       return g;
@@ -2916,7 +2918,7 @@ const NETV = (() => {
       // longest frame)
       if (v.state === 'prep') {
         const t0 = performance.now();
-        if (!v.pw) { let more = false; try { more = v.net.prep(o.warm); } catch (e) { more = false; } if (!more) v.pw = 1; }
+        if (!v.pw) { let more = false; try { more = v.net.prep(warm); } catch (e) { more = false; } if (!more) v.pw = 1; }
         else { cardWarm(); v.pw = 0; v.state = 'ready'; changed(); }
         const t = performance.now() - t0;
         M.prep = Math.round(((M.prep || 0) + t) * 10) / 10; M.prepMost = Math.max(M.prepMost || 0, Math.round(t * 10) / 10);
@@ -3153,7 +3155,7 @@ const NETV = (() => {
       if (!to || why(to)) { v.say(to ? 'Its address is not one a card opens' : 'No address', t); return true; }
       act('click', h.point);
       if (!c) { v.open(i); return true; }
-      if (v.armed >= t) { c.dnGo = v; c.dnGoI = i; return true; }
+      if (v.armed >= t) { c.dnGo = v.id; c.dnGoI = i; return true; }
       if (armedV && armedV !== v) { armedV.armed = 0; armedV.cardK = ''; }
       armedV = v; v.armed = t + DN_ARM; v.cardK = '';
       buzz(c, 0.3, 20);
@@ -3205,12 +3207,13 @@ const NETV = (() => {
     const h = ALL.length ? hit(rc) : null;
     return h && (!other || h.dist <= other.dist) ? h : null;
   }
-  // the trigger up on a card's link asked for: opened, inside the press
+  // the trigger up on a card's link asked for: opened, inside the press (c.dnGo the viewer's id: one let go or made anew
+  // since opens nothing)
   function release(c) {
-    const v = c && c.dnGo;
-    if (!v) return;
+    if (!c || c.dnGo == null) return;
+    const v = of(c.dnGo);
     c.dnGo = null;
-    if (v.usable() && v.armed >= performance.now()) v.open(c.dnGoI);
+    if (v && v.usable() && v.armed >= performance.now()) v.open(c.dnGoI);
   }
   return { make, hit, of, ray, pressHand, pagePoint, release, all: ALL, LABEL_H: DN_LABEL_H, LABEL_NEAR: DN_LABEL_NEAR, HOV: DN_HOV, ARM: DN_ARM };
 })();

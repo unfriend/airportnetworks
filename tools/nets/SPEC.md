@@ -14,7 +14,8 @@ The network viewer (V1, 8 December 2026): the layer above these parts, written f
 is two more shared parts, `NETVS` (`e1_head`: the view state, the hints, the card's fields and the controls as data) and
 `NETV` (`e2_scene`: the live viewer on a pack, its loading stages, the map's labels, the card, its picture, the tip,
 picking and pressing), in `tools/engine/SPEC.md`, "The network viewer"; the groups `@netview-data` (`NETG NETK NETVS`) and
-`@netview` (`DRAW LABELD NETD NETV`). The studio takes them by name; no story yet. What this spec says of the studio's
+`@netview` (`DRAW LABELD NETD NETV`). The studio takes them by the groups (`//#use @netview-data`, `//#use @netview`); no
+story yet. What this spec says of the studio's
 viewer below ("In the studio", "Step 17", the hints) is NETV's and NETVS's now, the same as it was; NETD is unchanged.
 
 ## The parts
@@ -210,7 +211,7 @@ the frame); the first column is the Quest 3's. Only A, the switch frames and F a
 | D. a selection's ribbons near: 22.2 ms, 6 missed | **not reproduced headless** | (none to compare) | a guess, unverified: the card's picture arriving during the near step painted the whole card again (its words measured, both textures sent); now only the picture's face is painted and sent, the picture decoded off the page's thread first. The bench says whether it helped |
 | E. flips every 2 s: hubs 16.4, layers 17.2, kinds 20.1 | hubs 16 ms (the filter, a walk of up to every link twice, and the glide), kinds 5 to 7 ms | hubs 4.9 to 6.4 ms; a kinds switch under 1 ms once each kind has been on, up to 7.3 ms the first time a kind is on | each kind's links kept (only the switch's frame; the one to two long frames a switch on the Quest may be more); `flip lays` added to the plan for the layouts |
 | F. the eye's projection: 0.835 on the Quest 3, the studio's guess 0.9 | | read from the eye | `dnEyeP11`: the eye camera's projection (`HOST.xrEyes`, found again when the shell's set no longer holds it), 0.835 until one is known |
-| G. load: the map's labels' longest part 17.1 ms (`marksMost`) | the legend in one part, 9 ms | its stretches and its picture a part each (2 to 3 ms) | `dnLegendOf`, `dnLegend` |
+| G. load: the map's labels' longest part 17.1 ms (`marksMost`) | the legend in one part, 9 ms | its stretches and its picture a part each (2 to 3 ms) | `dnLegendOf`, `dnLegend` (since V1 NETV's `legendOf`, `legend`) |
 
 `prep(warm)`: what a first use would otherwise do in its own frame, one piece a call, so the caller gives each a frame of its
 own while it loads: each layout's pick grid not built yet, built about 4 ms a call (`NETK.gridSteps`: the same boxes as
@@ -223,7 +224,7 @@ of the selection's ribbons, its lit neighbours and marks, the sharp pictures and
 `GL.scene`'s lights). A piece with nothing to do takes no call. A compile is one piece and cannot be cut: on a headset each
 is expected to be long (the Quest made the sharp pictures' program in a frame of about 117 ms), so the hitch moves to the
 loading card (where nothing moves) rather than going away. The studio calls it in a stage of its own (`prep`, *getting it
-ready*, after `marks`), then makes its card ready (`dnCardWarm`); `stages.prep` and `prepMost` say their sum and longest
+ready*, after `marks`), then makes its card ready (`dnCardWarm`, since V1 NETV's `cardWarm`); `stages.prep` and `prepMost` say their sum and longest
 frame (headless before the grids were sliced: about 64 to 97 ms in 10 to 12 frames, the longest 17 to 27 ms, a shader
 compiled in software). Unmeasured on a Quest: the bench's `load` step says them, and A is called fixed on the headset only
 once that and the plan's walk are read.
@@ -358,7 +359,7 @@ file, a name no member of the loaded network takes, and the length the counts sa
 exactly when `pics` is, `k` exactly when `kinds` is (1 to 255 strings of at most 200 characters, none twice) and every
 `k` names one of them, with `kind` (the column's name, at most 200 characters); `show`, when there, is an object of at most
 65,536 characters as JSON (`pack` leaves out larger hints and says so in `warn`), trusted no further: each hint is checked
-where it is used (the studio's `dnHints`); each column names its array or field. Then each array once (3 ms for 100,000 nodes and 300,000
+where it is used (the studio's `dnHints`, since V1 `NETVS.hints`); each column names its array or field. Then each array once (3 ms for 100,000 nodes and 300,000
 links here, 8 ms the first time): `ro` starts at 0 and only rises, every neighbour and link end names a node, every entry
 a link, `so` starts at 0, only rises and ends within `txt`, every slot lies on a page. An array the format does not know
 (a later writer's) is loaded as it is.
@@ -477,7 +478,7 @@ It is built in about three times the grid's time (9 ms), once a layout.
 | level 3 the smallest drawn | NETD's `uLodMax` | the bleeding check above |
 | a hover pick every 100 ms at most | `net.hover` | the plan ("Picking"), as the screens do |
 | 32 link kinds kept by name (the rest one kind, `other`); 255 in the format | `NETK.LIMITS.kinds`; the `k` array's byte | step 17's brief: the meme set has 6, a format byte holds 255; 32 so a switch row stays readable (a guess) |
-| 16 layers at most for a layer switch; 32 values a list in a record | the studio's hints (`dnHints`), `DN_LIST` | step 17 (guesses: rows a card can hold) |
+| 16 layers at most for a layer switch; 32 values a list in a record | the studio's hints (`dnHints`), `DN_LIST` (since V1 `NETVS.hints`, `NETVS.LIST`) | step 17 (guesses: rows a card can hold) |
 
 The numbers the links drawn are kept in `DRAW` alone (what is drawn), the stored ones in `NETK.LIMITS` (what is kept), so
 none is written twice. Nothing refuses a count: `NETK.tables` and `NETK.pack` say what is over in their `warn` list (also
@@ -659,7 +660,7 @@ the time layout is in 3D (the owner, 7 December 2026, 08:55 UTC: "timeline i wou
 - **Its record** (`w.<id>` and `layout.json`'s `datanets`; every field optional, a field the hints already say left out):
   `kinds` (the link kinds drawn, by name; an empty list: none), `hide` (the hub kinds hidden, by name), `layers` (the
   layers on, by name; an empty list: none), `marks: false` (the map's labels hidden). Each is a list of at most 32 short
-  names (`DN_LIST`), names the pack lacks ignored when drawn. Each change is one Undo step, refused for a locked item's
+  names (`DN_LIST`, since V1 `NETVS.LIST`), names the pack lacks ignored when drawn. Each change is one Undo step, refused for a locked item's
   move only as before (a locked item still switches a kind, as it still changes its look), and with editing off or with
   `&visit` never offered and refused. These change the room's record shape, so `FORMAT` is `networks-67`.
 - **Per device, never in a record or the room:** *Sharp pictures* (NETD's `sharp`) and *Names* (NETD's `names`), each on
@@ -686,13 +687,13 @@ the time layout is in 3D (the owner, 7 December 2026, 08:55 UTC: "timeline i wou
   follow `colorLegend` (up to 8 stretches of its column, in the colours as drawn). One `LABELD` batch with the names;
   *Labels on the map: Shown / Hidden* on the card (the record's `marks`).
 - **Sharp pictures near the eye** (NETD's `sharp`): the item hands NETD `get(i)`, one byte-range request into the
-  node's bundle (`dnBigBlob`, the card's own path); NETD takes the nearest nodes from its pick grid, decodes them with
+  node's bundle (`dnBigBlob`, the card's own path; since V1 NETV's `v.bigBlob`); NETD takes the nearest nodes from its pick grid, decodes them with
   `createImageBitmap` at `DRAW.sharpPx` with its smaller levels, copies one into its atlas a frame (`copyTextureToTexture`,
   each level to its place; the atlas's levels never made again), at most `DRAW.sharp` resident, dropped as you move away,
   one that could not be read asked again after 10 s. The eye's projection on a page is the camera's; in a
   headset the eye's own (`dnEyeP11`: the projection matrix of the first eye camera the shell has locked, `HOST.xrEyes`,
   read, never a pose asked of it), `DN_XR_P11` (0.835, the Quest 3's eye on the bench, 7 December 2026) until one is known.
-- **Names near the eye** (NETD's `names`): up to `DRAW.names` of the nearest nodes' names, `DN_LABEL_H` (1.2 cm) high up to
+- **Names near the eye** (NETD's `names`): up to `DRAW.names` of the nearest nodes' names, `DN_LABEL_H` (1.2 cm; since V1 `NETV.LABEL_H`) high up to
   `DN_LABEL_NEAR` (0.35 m), growing past it so they stay about 2 degrees high (NETD's own defaults).
 - **Ribbons.** The selected node's links as flat ribbons facing the eye, in their kind's colour (`edgeKindColors`, else the
   card's palette), one instanced draw.

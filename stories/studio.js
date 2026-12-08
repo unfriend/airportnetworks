@@ -6176,6 +6176,7 @@ const NETV = (() => {
       unmake(); dropPic();
       const g = v.gen + 1;
       fresh();
+      v.said = null; v.armed = 0; if (armedV === v) armedV = null;
       Object.assign(v, { key, gen: g, state: 'fetch', why: '' });
       card.visible = false;
       return g;
@@ -6274,7 +6275,7 @@ const NETV = (() => {
       }
       if (v.state === 'prep') {
         const t0 = performance.now();
-        if (!v.pw) { let more = false; try { more = v.net.prep(o.warm); } catch (e) { more = false; } if (!more) v.pw = 1; }
+        if (!v.pw) { let more = false; try { more = v.net.prep(warm); } catch (e) { more = false; } if (!more) v.pw = 1; }
         else { cardWarm(); v.pw = 0; v.state = 'ready'; changed(); }
         const t = performance.now() - t0;
         M.prep = Math.round(((M.prep || 0) + t) * 10) / 10; M.prepMost = Math.max(M.prepMost || 0, Math.round(t * 10) / 10);
@@ -6464,7 +6465,7 @@ const NETV = (() => {
       if (!to || why(to)) { v.say(to ? 'Its address is not one a card opens' : 'No address', t); return true; }
       act('click', h.point);
       if (!c) { v.open(i); return true; }
-      if (v.armed >= t) { c.dnGo = v; c.dnGoI = i; return true; }
+      if (v.armed >= t) { c.dnGo = v.id; c.dnGoI = i; return true; }
       if (armedV && armedV !== v) { armedV.armed = 0; armedV.cardK = ''; }
       armedV = v; v.armed = t + DN_ARM; v.cardK = '';
       buzz(c, 0.3, 20);
@@ -6510,10 +6511,10 @@ const NETV = (() => {
     return h && (!other || h.dist <= other.dist) ? h : null;
   }
   function release(c) {
-    const v = c && c.dnGo;
-    if (!v) return;
+    if (!c || c.dnGo == null) return;
+    const v = of(c.dnGo);
     c.dnGo = null;
-    if (v.usable() && v.armed >= performance.now()) v.open(c.dnGoI);
+    if (v && v.usable() && v.armed >= performance.now()) v.open(c.dnGoI);
   }
   return { make, hit, of, ray, pressHand, pagePoint, release, all: ALL, LABEL_H: DN_LABEL_H, LABEL_NEAR: DN_LABEL_NEAR, HOV: DN_HOV, ARM: DN_ARM };
 })();
@@ -30703,7 +30704,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '8642e2aba0bd4df1';
+const STUDIO_BUILD = '1f85f69d0bfc2b5e';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
