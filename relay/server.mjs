@@ -1043,7 +1043,8 @@ function keepRead() {
     if (!e || typeof e !== 'object' || typeof e.code !== 'string' || !CODE.test(e.code) || !e.keys || typeof e.keys !== 'object') continue;
     const empty = Number.isFinite(e.empty) ? e.empty : +o.at || now;
     // (a bench room keeps its mark; one past its own times is not brought back, and its code is remembered as gone)
-    const bench = e.bench && typeof e.bench === 'object' ? { at: Number.isFinite(e.bench.at) ? e.bench.at : now, hs: str(e.bench.hs, 8) } : null;
+    // (L4: a group's room keeps its group's id, SPEC 37.3; the group's sync points and its code at the relay do not come back)
+    const bench = e.bench && typeof e.bench === 'object' ? Object.assign({ at: Number.isFinite(e.bench.at) ? e.bench.at : now, hs: str(e.bench.hs, 8) }, typeof e.bench.group === 'string' && BENCH_GID.test(e.bench.group) ? { group: e.bench.group } : {}) : null;
     const created = Number.isFinite(e.created) ? e.created : now;
     if (bench && (now - empty > OPT['bench-expire'] * 1000 || now - created > OPT['bench-life'] * 1000)) { gone[e.code] = Math.max(gone[e.code] || 0, now + BENCH_REMEMBER); continue; }
     if (now - empty > OPT.expire * 1000) continue;   // (expired meanwhile)
@@ -3742,16 +3743,19 @@ async function benchGroups(req, res, url, no) {
   let S = G.syncs.get(a.name);
   if (!S) { S = { name: a.name, i: si, first: now, sec: a.sec, deadline: now + a.sec * 1000, arr: new Map(), done: 0, failed: '', broken: false }; G.syncs.set(a.name, S); }
   if (!S.arr.has(k) && !S.done && !S.failed) { S.arr.set(k, { at: now, look: a.look || null, version: a.version || '', avoid: a.avoid || [] }); benchWake(); }
-  let gone = false, wake = null, timer = null;
+  // (the members' records are read again only after a wake: every change of a job's state wakes the waiters (benchWake), and a
+  // pass by the 2 s timer looks only at the time, a silent member's LOST_MS and the deadline)
+  let gone = false, wake = null, timer = null, woke = false;
   req.on('close', () => { gone = true; if (wake) wake(); });
   const held = BH.polls < MAX_POLLS, until = now + (held ? a.wait * 1000 : 0);
   if (held) BH.polls++;
   try {
     for (;;) {
-      if (!(await groupOf(gid))) break;
+      if (woke && !(await groupOf(gid))) break;
+      woke = false;
       if (gSettle(G, S, Date.now())) benchWake();
       if (S.done || S.failed || gone || Date.now() >= until) break;
-      await new Promise(r => { wake = r; BH.waiters.add(r); timer = setTimeout(r, Math.max(50, Math.min(until - Date.now(), S.deadline + 50 - Date.now(), 2000))); });
+      await new Promise(r => { wake = () => { woke = true; r(); }; BH.waiters.add(wake); timer = setTimeout(r, Math.max(50, Math.min(until - Date.now(), S.deadline + 50 - Date.now(), 2000))); });
       BH.waiters.delete(wake); clearTimeout(timer); wake = null;
       G.seen.set(k, Date.now());
     }

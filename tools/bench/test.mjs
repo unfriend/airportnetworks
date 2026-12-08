@@ -1318,7 +1318,8 @@ async function crowdRound() {
 // node tools/bench/test.mjs --only together runs this alone: a relay of its own (--bench, a copy of the studio's test scene read
 // only), two pretend headsets (each a browser context of its own: its own id, storage and session), bench/plans/together.json as
 // shipped, its stretches shortened, run as the cloud runs it (run <plan> --hs a,b: the first acts); then a second group whose
-// seer is cancelled while the actor waits at a sync point: the actor fails at once with the group's why, and both leave the room.
+// seer is cancelled while the actor waits at a sync point: the actor fails at once with the group's why, and both leave the room;
+// then a third whose seer's page goes away (gone silent): the actor fails once it sent no word for 30 s, and leaves the room.
 // What it cannot prove: two real devices (both pages on this machine's clock, at one seat, each lined up by its own pretend hand
 // in its own memory), a worn headset, sound, frame times worth reading (software graphics)
 async function togetherRound() {
@@ -1367,8 +1368,13 @@ async function togetherRound() {
     ok(!bad.length, 'one story at one circle, the others listed and drawn; time, play and pause in step; explore\'s state equal by value, on both (' + (bad.join(' | ') || hardSyncs.join(', ')) + ')');
     const sa = ((jA && jA.result && jA.result.steps) || []).find(x => x.cmd === 'group' && x.out && x.out.do === 'same' && !x.out.off);
     ok(sa && sa.ok && sa.out.story === 'hello' && !(jB && jB.result.steps.some(x => x.cmd === 'group' && x.out && x.out.do === 'same')), 'Everyone into one story from the actor alone: hello (' + JSON.stringify(sa && sa.out) + ')');
+    // (joined is soft in the plan, for a headset whose calibration failed; here, where both line up by their pretend hands, each
+    // must list, hear and draw the other, and its hand lines say so: one person with a presence, drawn, in a room, lined up)
     const j0 = [jA, jB].map(J => syncOut(J, 'joined'));
-    console.log('  (joined, soft: ' + JSON.stringify(j0.map(x => x && { ok: x.ok, checks: x.out && x.out.checks, hands: x.out && x.out.hands, err: String(x.err || '').slice(0, 120) })).slice(0, 900) + ')');
+    const jOk = x => !!(x && x.ok && x.out && x.out.checks && x.out.checks.present && x.out.checks.heard && x.out.checks.drawn && x.out.hands && x.out.hands.sent && x.out.hands.sent.room === 1 && x.out.hands.sent.al === 1
+      && x.out.hands.drawn && x.out.hands.drawn.n === 1 && /\bdrawn=1\b/.test(String(x.out.hands.drawn.m1 || '')));
+    ok(j0.every(jOk), 'at joined each headset lists, hears and draws the other (drawn within 2 s), its hand lines one person drawn, in the room and lined up ('
+      + JSON.stringify(j0.map(x => x && { ok: x.ok, checks: x.out && x.out.checks, age: x.out && x.out.look && x.out.look.age, sent: x.out && x.out.hands && x.out.hands.sent && [x.out.hands.sent.room, x.out.hands.sent.al], drawn: x.out && x.out.hands && x.out.hands.drawn, err: String(x.err || '').slice(0, 120) })).slice(0, 900) + ')');
     const st = [jA, jB].map(J => syncOut(J, 'in-story'));
     ok(st.every(x => x && x.out && x.out.hands && x.out.look && x.out.look.st && x.out.look.story === 'hello'), 'each sync point with a look carries the headset\'s look and its hand lines (' + JSON.stringify(st.map(x => x && x.out && { st: x.out.look && x.out.look.st, hands: x.out.hands })).slice(0, 600) + ')');
     const mv = [jA, jB].map(J => syncOut(J, 'move-seen'));
@@ -1401,7 +1407,20 @@ async function togetherRound() {
     const [mA, mB] = [await left(A.p, code2), await left(Bp.p, code2)];
     ok(!!endB && endB.members[1].state === 'cancelled' && !!code2 && leftOk(mA) && leftOk(mB) && !!(ra && ra.result && ra.result.roomEnd) && !!(rb && rb.result && rb.result.roomEnd),
       'both left the room all the same: nothing of it on either headset, each record says so (' + JSON.stringify({ seer: endB && endB.members[1].state, mA, mB, eA: ra && ra.result && ra.result.roomEnd, eB: rb && rb.result && rb.result.roomEnd }) + ')');
-    await A.ctx.close(); await Bp.ctx.close();
+
+    // ---- 3. a member whose page went away (its browser context closed, as a headset whose Wi-Fi dropped): its job stays running
+    // at the relay with no word, so the actor's sync point fails once that member sent none for LOST_MS (30 s), saying so, and
+    // the actor leaves the room. (A page that reloads makes its job lost, 34.3: relay/test.mjs proves that one)
+    const rS = bench(['run', fB, '--hs', A.hs + ',' + Bp.hs, '--no-wait'], { relay: RB, timeout: 60 }), g3 = gidOf(rS);
+    const at3 = await untilOk(async () => { const v = await gview(g3); return v && v.syncs.some(y => y.name === 'a' && y.state === 'done') && v.members[1].step === 6 && v.members[0].step === 6 ? v : null; }, 180000, 500);
+    const tg = Date.now();
+    await Bp.ctx.close();
+    const end3 = at3 ? await untilOk(async () => { const v = await gview(g3); return v && ['failed', 'cancelled', 'done'].includes(v.members[0].state) ? v : null; }, 90000, 500) : null, ms3 = Date.now() - tg;
+    const code3 = ([...RR.out.matchAll(/\b([A-Z]{3}) created \(a bench room for group (g[\w-]+)/g)].find(m => m[2] === g3) || [])[1] || '';
+    const r3 = end3 ? rec(end3.members[0].id) : null, l3 = await left(A.p, code3);
+    ok(!!at3 && !!end3 && end3.members[0].state === 'failed' && /sync b: .*sent no word for 30 s/.test(end3.members[0].why) && end3.members[1].state === 'running' && ms3 < 75000 && !!code3 && leftOk(l3) && !!(r3 && r3.result && r3.result.roomEnd),
+      'a member gone silent while the actor waits at a sync point: the actor fails ' + (ms3 / 1000).toFixed(0) + ' s after, saying who sent no word, and leaves the room (' + JSON.stringify({ members: end3 && end3.members.map(m => [m.role, m.state, m.why.slice(0, 160)]), l3, e3: r3 && r3.result && r3.result.roomEnd }) + ')');
+    await A.ctx.close();
   } finally {
     if (RR.exitCode === null) RR.kill();
   }

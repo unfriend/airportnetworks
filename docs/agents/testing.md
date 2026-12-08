@@ -5,17 +5,17 @@
 - 43: Which suite after which change (11.3 KB)
 - 88: Listing the tests and the docs' tools (3.9 KB)
 - 133: Every own test in one run (`tools/test-own.mjs`) (4.4 KB)
-- 178: The smoke test (`tools/smoke.mjs`) (66.5 KB)
+- 178: The smoke test (`tools/smoke.mjs`) (66.9 KB)
   - 225: Smoke blocks (40.3 KB)
   - 307: `--only <words>` and `--block <id>` (1.8 KB)
   - 327: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 337: The headset bench: testing on the real Quest from the cloud (v232) (19.1 KB)
-- 519: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (22.9 KB)
-- 611: Other tools (43.1 KB)
-- 676: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 688: Known red results on this machine (26.5 KB)
-- 742: Traps for a test writer (12.1 KB)
-- 855: Useful URL hashes and the console (4.8 KB)
+  - 337: The headset bench: testing on the real Quest from the cloud (v232) (19.5 KB)
+- 522: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (22.9 KB)
+- 614: Other tools (43.1 KB)
+- 679: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 691: Known red results on this machine (26.5 KB)
+- 745: Traps for a test writer (12.1 KB)
+- 858: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -456,14 +456,17 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   say nothing of a Quest's. At 60 bodies the pretend page falls behind its socket and the relay passes presences by
   (counted, not refused). After touching `peer crowd` or `room people` in `bench.js`, `shared.js`'s people overlay
   (`PPL`, `drawPeople`, the signs' atlas), `bodies.js`'s `CAP` or `relay/crowd.mjs`.
-- `node tools/bench/test.mjs --only together` (L4, about 90 s, a relay of its own with `--bench`, `--bench-expire 20` and a
+- `node tools/bench/test.mjs --only together` (L4, about 2 minutes, a relay of its own with `--bench`, `--bench-expire 20` and a
   copy of the studio's test scene read only; only with `--only`): two pretend Quests, each a browser context of its own,
   in one bench room the relay made for their group (`tools/bench/SPEC.md` 37.7): `bench/plans/together.json` as shipped,
   its stretches cut, run as `run <plan> --hs a,b`; every sync point done with both, the room made once, no code or
-  password in any record, the in-story, seek, play, pause and explore checks ok on both, Everyone into one story from the
-  actor alone, `show <gid>`'s tables and frame rows, `jobs`' group column, both out of the room and the room gone; then a
-  member cancelled while the actor waits at a sync point: the actor fails in under a second with *the group broke: ...*
-  and both leave. The studio part is soft in the plan, but passed here (the moved item's record the same on both). Before
+  password in any record, at *joined* each listing, hearing and drawing the other (drawn within 2 s) with hand lines of one
+  person drawn, the in-story, seek, play, pause and explore checks ok on both, Everyone into one story from the actor alone,
+  `show <gid>`'s tables and frame rows, `jobs`' group column, both out of the room and the room gone; then a member
+  cancelled while the actor waits at a sync point: the actor fails in under a second with *the group broke: ...* and both
+  leave; then a member's page closed (gone silent, as a headset whose Wi-Fi dropped): the actor's sync point fails once it
+  sent no word for 30 s, saying so, and the actor leaves. A member's page that reloads (its job lost) is proved by
+  `relay/test.mjs --bench-group` alone. The studio part is soft in the plan, but passed here (the moved item's record the same on both). Before
   a release add `--unreleased` (any round): `index.html` is served with an empty `MODS_FP` so the working tree's `bench.js`
   runs (otherwise the page refuses a `bench.js` of another release and never reaches phase *enter*), and Chromium's local
   network checks are off (a routed page has no address space, and its socket to the relay was blocked). What it cannot
