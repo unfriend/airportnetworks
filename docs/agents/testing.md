@@ -5,8 +5,8 @@
 - 43: Which suite after which change (9.4 KB)
 - 86: Listing the tests and the docs' tools (3.9 KB)
 - 131: Every own test in one run (`tools/test-own.mjs`) (4.4 KB)
-- 176: The smoke test (`tools/smoke.mjs`) (57.7 KB)
-  - 223: Smoke blocks (35.5 KB)
+- 176: The smoke test (`tools/smoke.mjs`) (58.2 KB)
+  - 223: Smoke blocks (35.9 KB)
   - 305: `--only <words>` and `--block <id>` (1.7 KB)
   - 324: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 334: The headset bench: testing on the real Quest from the cloud (v232) (15.2 KB)
@@ -14,8 +14,8 @@
 - 561: Other tools (38.9 KB)
 - 622: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
 - 634: Known red results on this machine (24.6 KB)
-- 686: Traps for a test writer (10.9 KB)
-- 790: Useful URL hashes and the console (4.8 KB)
+- 686: Traps for a test writer (11.5 KB)
+- 794: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -246,11 +246,11 @@ tablets, iPhone) and `old links`.
 | `stick moving` | own page, 1-2 min, 12 steps | moving with the sticks, smooth turning, the menu on a stick click, an anchor not moving with you; and since v270 the sticks while a grip carries (airports and flock, by numbers with the hands at the seat, never the origin: spin at two elevations with the pole check, tilt, size by 2^(1/3) a step and its clamps at 4 and 0.25, push by e^0.75, the trigger swap, `trigFree`, the other controller's explore stick untouched, a ship's claim reading nothing, no allocation inside `carry`, Free moving off as a pure yaw kept after release and no jump when switched mid-carry, the panel's push and spin and never a size, the flock's scene never carried; the dive's carry outside Around you; moving with the sticks on: only the carrying controller steers) and the hint fit: seven stories' `xrHint` at most 2 lines at 22 px, the pass story's `xr.hint*` in both languages at most 3 lines at 21 px, `gripHint`'s words in shared.js. Its last step reads every story's program as the shell puts it together (v283: `HOST.engine.assemble` of a main.js in the form), and a made-up program without the `xrWalking` line must be named |
 | `spaceship` | own page, a few minutes | launch, steering, boost, shield and health, drones, pickups, relay time. Timing-sensitive: its steps wait past the first second (test fix at 8c59e50) |
 | `goggles` | own page, 640 x 400, about 1 min | the studio's VR goggles: taken by the grip, on at the face, nothing written; `flight.js` loaded |
-| `occlusion` | own page | real-world occlusion with a pretend AR depth layer: hidden where nearer, both eyes, smooth edges, sleep and wake, watchdog, context loss. Depth is never paused |
+| `occlusion` | own page | real-world occlusion with a pretend AR depth layer: hidden where nearer, both eyes, smooth edges, sleep and wake, watchdog, context loss; while AR's ladder asks for less (v327) no depth asked for, the Debug line and the row's note saying why, the row's press asking for everything again. Depth is never paused |
 | `eye lock` | own page | (v228) the shell's lock on a headset's eye cameras: a draw hook calling `getWorldDirection` ... `updateWorldMatrix` on them leaves them where three.js put them (VR, after a change of story, AR), and a frame left drawing elsewhere is put back (see the paragraph above the table) |
 | `frame rate` | own page, about 5 min | `FPS_FAKE` pretend Quest: refresh-rate ladder, foveation, the read-out and double B. Do not rename `FPS_FAKE` (perf reads it) |
 | `auto quality` | own page; run on a quiet machine | automatic quality's steps (rate, foveation, viewport scale), `#aq=off` |
-| `sharp text` | own page | the panels and the menu as WebXR quad layers on a pretend Quest (`SHARP_FAKE`) |
+| `sharp text` | own page | the panels and the menu as WebXR quad layers on a pretend Quest (`SHARP_FAKE`); the VR ladder's layers and AR's own ladder (v249, two strikes since v327: an early close a strike, two in a row a step, a session that lasts its 10 s clearing the count, one blurred or hidden for 1 s before its end counting nothing, an old stored step forgotten once) |
 | `perf run` | three own pages, 640 x 400, about 4 min | the performance run (`perfrun.js`) much shortened: on a page three stories (proteins refused by a stubbed `HOST.load`), one chapter, a second or two a segment, the test example `tiny`; the result's shape, the failure passed over, automatic quality pinned off and put back, a reload in the middle picked up (flock recorded as cut by it); then in a pretend Quest (`FPS_FAKE`) the run in the session (its read-out, its results card's regions) and the hands-on part (one step done, one skipped, the AR step passed over in VR); v230: developer mode's two cards on the Experiments set (`perfrun-card`, `handson-card`; a third page): absent with it off, after the Tracker guide and before the card back with it on, their pictures, their lengths from `HOST.perfRun.minutes()`, `HOST.listRev` moving on as it is switched, a page press opening the start card (nothing started), `HOST.stories()` unchanged, and in a pretend Quest the arch's cards added and gone as it is switched, the card's region pressed starting the run-through at once. Like the rest of the block, the cards' lengths need `perfrun.js` to match `MODS_FP` (a released checkout, or a scratch copy stamped by `tools/release.mjs`). `notes.js` stays unloaded until `tools/release.mjs` stamps its fingerprint, so the run log's part is checked by hand (`docs/agents/shell.md`, "The performance run") |
 | `takes` | a browser of its own (Chromium's fake microphone), its own relay with `--scenes` and ffmpeg, 640 x 400, under a minute | (v304) takes (`takes.js`): in hello in a pretend headset off the origin whose frames follow the page's clock, a take recorded with the voice (a real `MediaRecorder` file made an MP3 by the relay's ffmpeg), the live mirror 1.5 m ahead while recording (its left hand your right one reflected, out of the scene and panel) and gone after, a pause written as a second pair (a dozen pairs at most, in take time's order), kept into a new copy (the files on disk); played from 1.5 m away: the figure within 2 cm of the recorded head, its drawn visor (`visor(n)`, from the solved bones) within 0.12 m of it, the voice within 0.15 s of the take's clock (`vox[].off`), the listener at the viewer's head while it plays (its position within 1 cm of the session frame's head), the narration quiet for a take recorded with it off, paused with the story, planted again at a seek, nothing drawn or heard in explore mode; `tools/takes/make.mjs --copy`'s two takes read and drawn where their poses say, the one with a voice recorded with the narration on (the narration stays), a take switched off and on, *Delete* at its second press (the list on disk), a take's poses parsed on the main thread (`parseTest(blob, true)`, as where no worker starts) giving what the worker gives; recordings stopped by a seek, by explore mode, by the rig moved 0.3 m (`moved`) and by the pretend session's `visibilityState` hidden (`hidden`), one kept on through a nudge of 2 cm and a degree, one begun without the voice after 5 s when `getUserMedia` never answers; five takes given at once (`inject` with `count`) of which four play and are drawn; after the session's end the listener back at the origin. Not covered: the 30-a-copy and 10-minute limits, a take from an older version of the story, a worker that never answers (its 10 s), the document hidden, two headsets keeping at once, the voice's audio content against its pairs (only the element's clock is compared), and the menu's rows as drawn. Needs ffmpeg and ffprobe on the `PATH`. Traps: the story clock in `FPS_FAKE` runs faster than real time unless `F.time` follows `performance.now()` (the block's `__rt`); the take's `vox[].at` is the last tick's, up to 100 ms old: compare `off`; developer mode's What is new opens the menu (which stops a take) unless `HOST.dev.seen` is stubbed; a take stopped by anything but the menu opens the menu, which keeps the next take armed until it is closed (`panelOpen(false)` and `menu(false)`); the pairs may be more than two where the page's clocks part by over 0.15 s |
 | `developer mode` | own page, a few minutes | the version card, What is new, Got it/Later, the release step; the architecture page's link (`#devArch`, 8 December 2026): hidden with developer mode off, shown with it on at the Stories screen's foot and last in More, `architecture.html` beside the app in a new tab (a click and a middle click), held on the bench (a click, a middle click, Ctrl or Cmd), the page answering 200. Its two *Older and Newer* steps need v142 to be served |
@@ -771,13 +771,17 @@ Found only by being bitten (the whole account is in `docs/history/testing.md`).
   the stick moving step's proof that the check can fail). A new check of a story's lines uses it. When the program cannot be
   had (`engine.js` or the land refused, missing or old, a file that gave 404, a part `assemble` does not know), the check
   fails with `progIn: no program for <key> (...; not a missing hook line)`: an engine fault, not a story that lost its lines.
-- **A pretend AR session the page ends in its first 1.5 s steps AR's ladder down (v249).** `HOST.xr.watch` counts a
-  headset's AR session that ends within 10 s, and not by the page after its first 1.5 s, as one that closed by itself:
-  the next AR asks for less (no depth first), and it is kept in `localStorage` `xrSteps` for the next page of the same
-  context too. The `occlusion` block's short sessions (the one after the context came back, the CPU depth's) ended with a
-  plain `session.end()` at 0.2 s, so the CPU depth's session and the next page's ladder were asked for no depth (red until
-  8 December 2026): a test ends such a session with `HOST.xr.endOwn(s)` (the page's own end at any age, v297), or lets it
-  live 1.5 s.
+- **A pretend AR session the page ends in its first 1.5 s is a strike on AR's ladder (v249; two in a row step it down
+  since v327).** `HOST.xr.watch` counts a headset's AR session that ends within 10 s, and not by the page after its first
+  1.5 s, as one that closed by itself: a strike (`arFail`), and after two in a row the next AR asks for less (no depth
+  first), kept in `localStorage` `xrSteps` for the next page of the same context too. A session given a
+  `visibilitychange` to `visible-blurred` or `hidden` 1 s or more before its end is not counted at all (the headset's own
+  menu, v327); a test that wants a strike ends the session by its `end` event alone (the page's `end()` not called, as
+  the `sharp text` block's AR ladder step does), and a test that seeds `xrSteps` with an AR step gives it `av: 2`, or the
+  step is forgotten once as one stored before v327. The `occlusion` block's short sessions (the one after the context
+  came back, the CPU depth's) ended with a plain `session.end()` at 0.2 s, so the CPU depth's session and the next page's
+  ladder were asked for no depth (red until 8 December 2026, under the one-strike rule): a test ends such a session with
+  `HOST.xr.endOwn(s)` (the page's own end at any age, v297), or lets it live 1.5 s.
 - **A byte or hash comparison of a story's assembled program leaves out the `//# sourceURL` line.** `HOST.load` appends
   it with the story's address, which holds the test server's port, so the same program hashes differently on another
   port; with the line stripped it is stable (the engine proof's P4, 4 December 2026).
