@@ -307,12 +307,13 @@ function always(b, f) {
   if (f.block) for (const m of b.slice(start, end).matchAll(/(?<![\w$.])return\b/g)) { const at = start + m.index; if (!inNested(at) && conditional(at)) { guard = at; break; } }
   return i => i >= start && i < end && !inNested(i) && i < guard && !conditional(i);
 }
-// the { at k opens an if's, else's, switch's, try's, catch's or finally's block (or a case's)
+// the { at k opens an if's, else's, switch's, try's, catch's or finally's block (or a case's); a loop's block (for, while,
+// do) is not one: it runs each time the body does, as the header says (a while's was read as one until 8 December 2026)
 function blockIsCondition(b, k) {
   let j = k - 1;
   while (j > 0 && /\s/.test(b[j])) j--;
   if (/(?<![\w$])(?:else|try|finally)$/.test(b.slice(Math.max(0, j - 7), j + 1))) return true;
-  if (b[j] === ')') { const o = opener(b, j); return o > 0 && /(?<![\w$.])(?:if|switch|catch|while)\s*$/.test(b.slice(Math.max(0, o - 10), o)); }
+  if (b[j] === ')') { const o = opener(b, j); return o > 0 && /(?<![\w$.])(?:if|switch|catch)\s*$/.test(b.slice(Math.max(0, o - 10), o)); }
   if (b[j] === ':') return /(?<![\w$])(?:case\s[^:]*|default\s*)$/.test(b.slice(Math.max(0, j - 80), j));
   return false;
 }
