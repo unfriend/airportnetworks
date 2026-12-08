@@ -168,19 +168,135 @@ const SLICE = (() => {
   const SLICE = { job, warn: false };
   return SLICE;
 })();
+//#part NETG
+// =========================================================== GRAPH MATHS ==
+// A network's graph maths (tools/nets/SPEC.md, "NETG"): its adjacency as CSR, the search from a node, the shortest paths,
+// the parts that hang together and what stays joined as nodes are taken out. A part of its own since 7 December 2026 (the
+// airports pilot's fix round), so a story that needs only these takes about 7 KB of program, not NETK's 53 (tables, packs,
+// picture pages, the pick grid): NETK is built on it and hands each of these on under the same name (NETK.csr is NETG.csr
+// ...), so whatever takes NETK takes NETG before it (//#use NETG NETK; a story's build refuses NETK without NETG before it,
+// tools/engine/story.mjs). Plain JavaScript with no three.js and no page, as NETK; nothing here runs until called.
+const NETG = (() => {
+  // no node (a slot, a pick or a part that is none): NETK's NONE too
+  const NONE = 0xffffffff;
+  // ---- the graph: adjacency as CSR (ro: each node's first entry, n + 1 of them; rn: the neighbour, re: the link), each
+  // node's row in link order; in a pack links come strongest first, so every row does too (sorted: true)
+  function csr(n, e, m) {
+    const ro = new Uint32Array(n + 1);
+    for (let k = 0; k < m; k++) { const a = e[2 * k], b = e[2 * k + 1]; ro[a + 1]++; if (b !== a) ro[b + 1]++; }
+    for (let i = 0; i < n; i++) ro[i + 1] += ro[i];
+    const rn = new Uint32Array(ro[n]), re = new Uint32Array(ro[n]), fill = ro.slice(0, n);
+    for (let k = 0; k < m; k++) {
+      const a = e[2 * k], b = e[2 * k + 1];
+      rn[fill[a]] = b; re[fill[a]++] = k;
+      if (b !== a) { rn[fill[b]] = a; re[fill[b]++] = k; }
+    }
+    return { n, m, ro, rn, re };
+  }
+  const degree = (G, i) => G.ro[i + 1] - G.ro[i];
+  // hops from s to every node (-1: not reached), at most o.max hops; o.par: an Int32Array(n) filled with each node's parent;
+  // o.skip: nodes taken out (skip[i] truthy: never entered, and an s taken out reaches nothing; the airports story's
+  // closed airports)
+  function bfs(G, s, o) { return reach(G, s, o).dist; }
+  // the same search, with the nodes in the order it reached them: { dist, order (a Uint32Array of n, its first n s and
+  // then the rest by hops, each hop's in the order met), n (how many were reached) }
+  function reach(G, s, o) {
+    const n = G.n, d = new Int32Array(n).fill(-1), q = new Uint32Array(n), max = o && o.max >= 0 ? o.max : Infinity, par = o && o.par, skip = o && o.skip;
+    if (par) par.fill(-1);
+    let h = 0, t = 0;
+    if (!(skip && skip[s])) { d[s] = 0; q[t++] = s; }
+    while (h < t) {
+      const u = q[h++];
+      if (d[u] >= max) continue;
+      for (let k = G.ro[u], e = G.ro[u + 1]; k < e; k++) { const v = G.rn[k]; if (d[v] < 0 && !(skip && skip[v])) { d[v] = d[u] + 1; if (par) par[v] = u; q[t++] = v; } }
+    }
+    return { dist: d, order: q, n: t };
+  }
+  // a shortest path (fewest links) from a to b: its nodes, a first; [] when none
+  function path(G, a, b) {
+    const par = new Int32Array(G.n), d = bfs(G, a, { par });
+    if (d[b] < 0) return [];
+    const out = [];
+    for (let v = b; v !== -1; v = par[v]) out.push(v);
+    return out.reverse();
+  }
+  // a shortest path from a to b that, among the equally short, goes through the heaviest nodes (o.weight(i), summed over
+  // the nodes between a and b; of two as heavy, the neighbour met first in a node's row), and how many shortest paths
+  // there are: { path (its nodes, a first), count } or null when b is not reached; o.skip as bfs's. (The airports story's
+  // bestPath, weight Math.log(degree): of the equally short, the one through the big hubs people know)
+  function best(G, a, b, o) {
+    const { dist, order, n } = reach(G, a, o), w = o && o.weight;
+    if (dist[b] < 0) return null;
+    const score = new Float64Array(G.n).fill(-Infinity), prev = new Int32Array(G.n).fill(-1), sigma = new Float64Array(G.n);
+    score[a] = 0; sigma[a] = 1;
+    for (let q = 1; q < n; q++) {
+      const v = order[q], dv = dist[v];
+      if (dv > dist[b]) break;
+      let top = -Infinity, bp = -1;
+      for (let k = G.ro[v], e = G.ro[v + 1]; k < e; k++) {
+        const u = G.rn[k];
+        if (dist[u] !== dv - 1) continue;
+        sigma[v] += sigma[u];
+        const sc = score[u] + (u === a || !w ? 0 : w(u));
+        if (sc > top) { top = sc; bp = u; }
+      }
+      score[v] = top; prev[v] = bp;
+    }
+    const path = [b];
+    while (path[path.length - 1] !== a) path.push(prev[path[path.length - 1]]);
+    return { path: path.reverse(), count: sigma[b] };
+  }
+  // connected components: { of (each node's component, numbered as first met; NONE for a node o.skip takes out), sizes,
+  // count }
+  function components(G, o) {
+    const n = G.n, of = new Uint32Array(n).fill(NONE), q = new Uint32Array(n), sizes = [], skip = o && o.skip;
+    for (let s = 0; s < n; s++) {
+      if (of[s] !== NONE || (skip && skip[s])) continue;
+      const c = sizes.length; let h = 0, t = 0;
+      of[s] = c; q[t++] = s;
+      while (h < t) { const u = q[h++]; for (let k = G.ro[u], e = G.ro[u + 1]; k < e; k++) { const v = G.rn[k]; if (of[v] === NONE && !(skip && skip[v])) { of[v] = c; q[t++] = v; } } }
+      sizes.push(t);
+    }
+    return { of, sizes, count: sizes.length };
+  }
+  // what stays joined once the nodes skip names are taken out (skip[i] truthy; none: skip null), all n nodes still counted:
+  // { pairs (the share of the n (n - 1) ordered pairs of nodes some path still joins), lcc (the largest part's share of the
+  // n nodes), lost (the links with an end taken out, each once: a graph csr() made holds a link in both its ends' rows and a
+  // loop once in its own, so a link between two nodes taken out is counted from its lower end), parts (how many parts are
+  // left) }. (The airports story's robustness: its connectivity, asked 186 times when its Closures tab first shows. So a
+  // search of its own over bytes, not components(): in headless Chromium those 186 calls take about 29 ms the first time
+  // and 23 ms warm, against 34 to 41 and 27 ms for the story's own union of parts and 32 to 70 and 27 ms through
+  // components(), each the first time in a fresh page)
+  function joined(G, skip) {
+    const n = G.n, ro = G.ro, rn = G.rn, out = skip || new Uint8Array(n), met = new Uint8Array(n), q = new Int32Array(n);
+    let pairs = 0, big = 0, lost = 0, parts = 0;
+    for (let s = 0; s < n; s++) {
+      if (met[s] || out[s]) continue;
+      let h = 0, t = 0;
+      met[s] = 1; q[t++] = s;
+      while (h < t) { const u = q[h++]; for (let k = ro[u], e = ro[u + 1]; k < e; k++) { const v = rn[k]; if (!met[v] && !out[v]) { met[v] = 1; q[t++] = v; } } }
+      parts++; pairs += t * (t - 1); if (t > big) big = t;
+    }
+    if (skip) for (let u = 0; u < n; u++) if (skip[u]) for (let k = ro[u], e = ro[u + 1]; k < e; k++) { const v = rn[k]; if (!skip[v] || v >= u) lost++; }
+    return { pairs: pairs / (n * (n - 1)), lcc: big / n, lost, parts };
+  }
+  return { NONE, csr, degree, bfs, reach, path, best, components, joined };
+})();
 //#part NETK
 // ============================================================== NETWORKS ==
 // Networks (tools/nets/SPEC.md; the owner, 6 December 2026: the studio's Data network first, stories later): wwiznet's
-// tables read and written, one binary pack that loads without parsing, the graph maths, the storage limits and the pick
-// grid. Plain JavaScript with no three.js and no page, so the Node tools (tools/nets/) run this very text. NETD
-// (e2_scene.js) draws a pack; DRAW (e2_scene.js) is what may be drawn. Nothing here runs until called.
+// tables read and written, one binary pack that loads without parsing, the graph maths (NETG's, the part before this one,
+// handed on: take //#use NETG NETK), the storage limits and the pick grid. Plain JavaScript with no three.js and no page,
+// so the Node tools (tools/nets/) run this very text. NETD (e2_scene.js) draws a pack; DRAW (e2_scene.js) is what may be
+// drawn. Nothing here runs until called.
 const NETK = (() => {
+  // the graph maths: NETG's (the part before this one), under the same names
+  const { NONE, csr, degree, bfs, reach, path, best, components, joined } = NETG;
   // what may be stored, the owner's starting limits (6 December 2026; guesses until the bench measures them): a scene's data
   // networks, nodes and links each, and wwiznet's named layouts. Advice only: no call refuses a count; tables() and pack()
   // take o.limits to override any of them and say in their warn list what is over. (Links drawn are DRAW's.) kinds: the
   // links' kinds a pack names (step 17: a switch each in the studio; past it the commonest keep their names, the rest one)
   const LIMITS = { nets: 4, nodes: 100000, links: 1000000, layouts: 8, kinds: 32 };
-  const NONE = 0xffffffff;
   const lim = o => Object.assign({}, LIMITS, (o && o.limits) || {});
 
   // ---- wwiznet's tables (its data-folder guide, v0.14.0: nodes.tsv with id first, edges.tsv with source and target, a
@@ -301,97 +417,7 @@ const NETK = (() => {
     return { list: out, left };
   }
 
-  // ---- the graph: adjacency as CSR (ro: each node's first entry, n + 1 of them; rn: the neighbour, re: the link), each
-  // node's row in link order; in a pack links come strongest first, so every row does too (sorted: true)
-  function csr(n, e, m) {
-    const ro = new Uint32Array(n + 1);
-    for (let k = 0; k < m; k++) { const a = e[2 * k], b = e[2 * k + 1]; ro[a + 1]++; if (b !== a) ro[b + 1]++; }
-    for (let i = 0; i < n; i++) ro[i + 1] += ro[i];
-    const rn = new Uint32Array(ro[n]), re = new Uint32Array(ro[n]), fill = ro.slice(0, n);
-    for (let k = 0; k < m; k++) {
-      const a = e[2 * k], b = e[2 * k + 1];
-      rn[fill[a]] = b; re[fill[a]++] = k;
-      if (b !== a) { rn[fill[b]] = a; re[fill[b]++] = k; }
-    }
-    return { n, m, ro, rn, re };
-  }
-  const degree = (G, i) => G.ro[i + 1] - G.ro[i];
-  // hops from s to every node (-1: not reached), at most o.max hops; o.par: an Int32Array(n) filled with each node's parent;
-  // o.skip: nodes taken out (skip[i] truthy: never entered, and an s taken out reaches nothing; the airports story's
-  // closed airports)
-  function bfs(G, s, o) { return reach(G, s, o).dist; }
-  // the same search, with the nodes in the order it reached them: { dist, order (a Uint32Array of n, its first n s and
-  // then the rest by hops, each hop's in the order met), n (how many were reached) }
-  function reach(G, s, o) {
-    const n = G.n, d = new Int32Array(n).fill(-1), q = new Uint32Array(n), max = o && o.max >= 0 ? o.max : Infinity, par = o && o.par, skip = o && o.skip;
-    if (par) par.fill(-1);
-    let h = 0, t = 0;
-    if (!(skip && skip[s])) { d[s] = 0; q[t++] = s; }
-    while (h < t) {
-      const u = q[h++];
-      if (d[u] >= max) continue;
-      for (let k = G.ro[u], e = G.ro[u + 1]; k < e; k++) { const v = G.rn[k]; if (d[v] < 0 && !(skip && skip[v])) { d[v] = d[u] + 1; if (par) par[v] = u; q[t++] = v; } }
-    }
-    return { dist: d, order: q, n: t };
-  }
-  // a shortest path (fewest links) from a to b: its nodes, a first; [] when none
-  function path(G, a, b) {
-    const par = new Int32Array(G.n), d = bfs(G, a, { par });
-    if (d[b] < 0) return [];
-    const out = [];
-    for (let v = b; v !== -1; v = par[v]) out.push(v);
-    return out.reverse();
-  }
-  // a shortest path from a to b that, among the equally short, goes through the heaviest nodes (o.weight(i), summed over
-  // the nodes between a and b; of two as heavy, the neighbour met first in a node's row), and how many shortest paths
-  // there are: { path (its nodes, a first), count } or null when b is not reached; o.skip as bfs's. (The airports story's
-  // bestPath, weight Math.log(degree): of the equally short, the one through the big hubs people know)
-  function best(G, a, b, o) {
-    const { dist, order, n } = reach(G, a, o), w = o && o.weight;
-    if (dist[b] < 0) return null;
-    const score = new Float64Array(G.n).fill(-Infinity), prev = new Int32Array(G.n).fill(-1), sigma = new Float64Array(G.n);
-    score[a] = 0; sigma[a] = 1;
-    for (let q = 1; q < n; q++) {
-      const v = order[q], dv = dist[v];
-      if (dv > dist[b]) break;
-      let top = -Infinity, bp = -1;
-      for (let k = G.ro[v], e = G.ro[v + 1]; k < e; k++) {
-        const u = G.rn[k];
-        if (dist[u] !== dv - 1) continue;
-        sigma[v] += sigma[u];
-        const sc = score[u] + (u === a || !w ? 0 : w(u));
-        if (sc > top) { top = sc; bp = u; }
-      }
-      score[v] = top; prev[v] = bp;
-    }
-    const path = [b];
-    while (path[path.length - 1] !== a) path.push(prev[path[path.length - 1]]);
-    return { path: path.reverse(), count: sigma[b] };
-  }
-  // connected components: { of (each node's component, numbered as first met; NONE for a node o.skip takes out), sizes,
-  // count }
-  function components(G, o) {
-    const n = G.n, of = new Uint32Array(n).fill(NONE), q = new Uint32Array(n), sizes = [], skip = o && o.skip;
-    for (let s = 0; s < n; s++) {
-      if (of[s] !== NONE || (skip && skip[s])) continue;
-      const c = sizes.length; let h = 0, t = 0;
-      of[s] = c; q[t++] = s;
-      while (h < t) { const u = q[h++]; for (let k = G.ro[u], e = G.ro[u + 1]; k < e; k++) { const v = G.rn[k]; if (of[v] === NONE && !(skip && skip[v])) { of[v] = c; q[t++] = v; } } }
-      sizes.push(t);
-    }
-    return { of, sizes, count: sizes.length };
-  }
-  // what stays joined once the nodes skip names are taken out (skip[i] truthy; none: skip null), all n nodes still counted:
-  // { pairs (the share of the n (n - 1) ordered pairs of nodes some path still joins), lcc (the largest part's share of the
-  // n nodes), lost (the links with an end taken out, each once: a graph csr() made, which holds a link in both its ends'
-  // rows and a loop once), parts (how many parts are left) }. (The airports story's robustness: its connectivity)
-  function joined(G, skip) {
-    const n = G.n, c = components(G, { skip });
-    let pairs = 0, big = 0, lost = 0;
-    for (const s of c.sizes) { pairs += s * (s - 1); if (s > big) big = s; }
-    if (skip) for (let u = 0; u < n; u++) if (skip[u]) for (let k = G.ro[u], e = G.ro[u + 1]; k < e; k++) { const v = G.rn[k]; if (!skip[v] || v >= u) lost++; }
-    return { pairs: pairs / (n * (n - 1)), lcc: big / n, lost, parts: c.count };
-  }
+  // ---- the links by strength (the graph itself, its searches and its parts are NETG's, above)
   // the links strongest first (weights w, higher stronger; NaN last; ties by index): all of them, a permutation
   function order(w, m) {
     const key = i => (w[i] === w[i] ? w[i] : -Infinity);

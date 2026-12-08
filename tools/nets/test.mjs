@@ -574,7 +574,7 @@ if (!A.includes('--no-browser')) {
   if (!chromium) { console.log('(no playwright: the browser part skipped)'); }
   else {
     const engine = fs.readFileSync(path.join(ROOT, 'engine.js'), 'utf8');
-    ok(['NETK', 'DRAW', 'NETD'].every(k => engine.includes(JSON.stringify(k) + ':')), 'engine.js carries NETK, DRAW and NETD (else: node tools/engine/pack.mjs)');
+    ok(['NETG', 'NETK', 'DRAW', 'NETD'].every(k => engine.includes(JSON.stringify(k) + ':')), 'engine.js carries NETG, NETK, DRAW and NETD (else: node tools/engine/pack.mjs)');
     const mem = new Map([['/set/net.bin', small.bin], ['/kset/net.bin', kindPack.bin], ...small.pages.map((b, i) => [`/set/pages/page-${String(i).padStart(2, '0')}.bin`, b])]);
     const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm' };
     const asked = [];   // (the pages asked for, in order)

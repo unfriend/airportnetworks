@@ -25,7 +25,7 @@ const SET_FILES = ['globe'];
 // hand-written story had them, and pasted also by the pass story's build and, in part, the exposome's): from its line
 // 'const NET_B64=' to its end, inside a function of its own, AIRPORTS_GLOBE(HOST), so its names (GL, buildScene ...) never
 // meet the engine's; then what it returns. sets/globe.js makes the set of it. Its graph maths (bfs, bestPath, connectivity,
-// mulberry) are sets/netk.js (7 December 2026: on the shared NETK and MATHS, which engine/e1_head.js takes), pasted in
+// mulberry) are sets/netk.js (7 December 2026: on the shared NETG and MATHS, which engine/e1_head.js takes), pasted in
 // place of model.js's line //@@GRAPH@@ (GRAPH_LINE); the protein story's and the pass story's builds paste sets/graph.js
 // there instead (the same maths, the copy this story held until then: src/test-globe.mjs proves the two the same).
 const MODEL_FROM = /^const NET_B64=/m, GRAPH_LINE = '//@@GRAPH@@\n';

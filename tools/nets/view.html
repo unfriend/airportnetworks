@@ -28,8 +28,8 @@
   const Q = new URLSearchParams(location.search), info = document.getElementById('info');
   const say = s => { info.textContent = s; };
   const V = window.__view = { frames: 0 };
-  const E = HOST.engine && HOST.engine.parts, need = [['e1_head', 'NETK'], ['e2_scene', 'DRAW'], ['e2_scene', 'LABELD'], ['e2_scene', 'NETD']];
-  if (!E || need.some(([a, n]) => !E[a] || !E[a][n])) { say('engine.js has no NETK, DRAW, LABELD or NETD: run node tools/engine/pack.mjs'); V.ready = Promise.reject(new Error('no parts')); return; }
+  const E = HOST.engine && HOST.engine.parts, need = [['e1_head', 'NETG'], ['e1_head', 'NETK'], ['e2_scene', 'DRAW'], ['e2_scene', 'LABELD'], ['e2_scene', 'NETD']];
+  if (!E || need.some(([a, n]) => !E[a] || !E[a][n])) { say('engine.js has no NETG, NETK, DRAW, LABELD or NETD: run node tools/engine/pack.mjs'); V.ready = Promise.reject(new Error('no parts')); return; }
   const { NETK, DRAW, LABELD, NETD } = new Function('THREE', need.map(([a, n]) => E[a][n]).join('\n') + '\nreturn { NETK, DRAW, LABELD, NETD };')(THREE);
   V.NETK = NETK; V.DRAW = DRAW; V.NETD = NETD; V.LABELD = LABELD;
   const set = (Q.get('set') || '').replace(/\/?$/, '/'), canvas = document.getElementById('c');

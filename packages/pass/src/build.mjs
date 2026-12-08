@@ -31,7 +31,9 @@ const ORIGINALS = [
   { name: 'PASS_AIRPORTS', use: 'airports/model', what: "the airports story's globe: its data, airports, pillars, routes, shaders and scene",
     // the routes, the land and the lakes; D2R, LIFT; network, maths, geometry, shaders, scene; matches, findAirport
     rest: 'const NET_B64=', sections: [], names: [],
-    // (its graph maths: the airports story's sets/graph.js, in place of model.js's line //@@GRAPH@@, as its own build does)
+    // (its graph maths: the airports story's sets/graph.js, in place of model.js's line //@@GRAPH@@, as the protein story's
+    // build does; the airports story's own build pastes sets/netk.js there since 7 December 2026, the same answers on the
+    // shared NETG and MATHS: packages/airports/src/test-globe.mjs)
     fill: { '//@@GRAPH@@': 'airports/graph' },
     glue: '',
     out: 'NET, A, GL, buildScene, matches, findAirport, setHighlight, setPathAttribute, arcPoints, tubeGeometry, mulberry, bfs, bestPath, connectivity, km, LIFT, D2R, STATS, HOP_DIST, COMM_NAMES, COMM_COLORS, INTER_COLOR, PATH_COL, PATH_A' },

@@ -67,7 +67,12 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   ...Object.fromEntries(['globePose', 'applyCamera~2', 'globeToView', 'globeFromView', 'globeSetCam', 'orbit~2', 'orbitStep~2', 'orbitZoom', 'orbitDrag',
     'collabSetView~3', 'flyTo~2', 'globeXR'].map(n => [n, 'GLOBE'])),
   // (7 December 2026: audioInit with the recording's guard reads the story's hasNarration)
-  'audioInit~2': 'hasNarration' };
+  'audioInit~2': 'hasNarration',
+  // (the airports pilot's fix round, 7 December 2026: NETK is built on NETG, which it reads as it is made: PART_BEFORE)
+  NETK: 'NETG' };
+// a part another part reads as soon as the program runs (not only when called), so it must be pasted before it: the part,
+// and the one to take before it on the //#use lines (needDecl)
+export const PART_BEFORE = { NETK: 'NETG' };
 // (the fix round of step 15) what a PANES search row reads besides, by the part that draws it: renderPane the page's box,
 // its suggestions and the story's pick; drawPane the headset's field and keyboard (drawKeyboard then reads what NEEDS_DECL
 // says). Asked only of a story whose PANES holds a search row (paneSearch), which also needs SEARCH_ROW_FLOOR: an older
@@ -110,6 +115,7 @@ const DECL_HOW = {
   TIMELINE: 'write src/timeline.json, which the build pastes as const TIMELINE; tools/engine/SPEC.md, "The timeline as data"',
   hasNarration: 'take the part: //#use hasNarration audioInit~2 in engine/e7_app.js, as tools/engine/defaults/e7_app.js has it, or write a const hasNarration = () => ... of the story\'s own (whether the package has its recording)',
   GLOBE: 'const GLOBE = globeOptions({ ... }) in engine/e2_scene.js before //#use @globe; tools/engine/SPEC.md, "The globe parts"',
+  NETG: 'take the part: //#use NETG NETK in engine/e1_head.js, NETG first (NETK is built on it); tools/nets/SPEC.md, "NETG"',
 };
 // (slice P1-9, step 16) the timeline as data's parts: each but the first two reads TIMELINE, the data the build pastes from
 // src/timeline.json (tools/engine/timeline.mjs)
@@ -160,9 +166,10 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // file's narration; 321 if its release is 321: for another, change it here, then airports' story.json needs, which the
   // build refuses below it; tools/release.mjs --check refuses a package that needs a newer shell than the release stamps)
   { tlNarration: 321 },
-  // (the airports pilot, part 2, 7 December 2026: NETK's reach, best, joined and its skip, which airports' graph maths take;
-  // the part kept its name, so a story taking it needs the release that has them, 321 as above)
-  { NETK: 321 });
+  // (the airports pilot, part 2, 7 December 2026: the graph maths as a part of their own, NETG, with reach, best, joined and
+  // a skip in bfs and components, which airports' graph maths take; NETK, which kept its name, is built on it since, so a
+  // story taking either needs the release that has them, 321 as above)
+  { NETG: 321, NETK: 321 });
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
@@ -693,8 +700,11 @@ export function needDecl(own) {
   const ask = (n, ds, r) => { for (const d of [].concat(ds || [])) if (!want.has(d)) want.set(d, [n, r]); };
   for (const n of take) { ask(n, NEEDS_DECL[n], false); if (row) ask(n, SEARCH_ROW_DECL[n], true); }
   for (const kind in ROW_DECL) if (paneHas(text, [kind])) for (const n of take) ask(n, ROW_DECL[kind][n], kind);
-  return [...want].filter(([d]) => !take.includes(d) && !new RegExp(`^(?:const|let|var|function) ${d}\\b`, 'm').test(text))
-    .map(([d, [n, r]]) => d === 'SET_ORDER'
+  // (PART_BEFORE: a part taken after the part that reads it as the program starts counts as not taken)
+  const late = d => Object.entries(PART_BEFORE).some(([n, b]) => b === d && take.includes(n) && take.indexOf(d) > take.indexOf(n));
+  return [...want].filter(([d]) => (!take.includes(d) || late(d)) && !new RegExp(`^(?:const|let|var|function) ${d}\\b`, 'm').test(text))
+    .map(([d, [n, r]]) => late(d) ? `main.js names ${n}, which reads ${d} as the program starts, but takes ${d} after it (${DECL_HOW[d]})`
+      : d === 'SET_ORDER'
       ? `main.js names ${n}, which reads SET_ORDER, but the story declares no SET_ORDER (const SET_ORDER = ['<set>', ...], the sets in the order the story shows them, in engine/e3_story.js: the default engine/e2_scene.js leaves it to the story; tools/engine/SPEC.md, "Defaults")`
       : `main.js names ${n}${r ? ` and its PANES holds a ${r === true ? 'search' : r} row` : ''}, which reads ${d}, but the story ${/^take the part/.test(DECL_HOW[d]) ? `neither takes nor declares ${d}` : `declares no ${d}`} (${DECL_HOW[d]})`);
 }

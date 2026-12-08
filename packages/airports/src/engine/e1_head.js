@@ -6,10 +6,11 @@
 HOST.register('@@KEY@@', function (HOST) {
 'use strict';
 //#use D2R $ fmt esc css K d_smooth_clamp
-// the shared maths (MATHS: the seeded random numbers) and graph maths (NETK: the shortest paths, the search from an
-// airport, what stays joined as airports close), which the globe's sets/netk.js takes in place of the story's own copies
-// (7 December 2026): here in the head, before the sets, as the globe is made when the sets are pasted
-//#use MATHS NETK
+// the shared maths (MATHS: the seeded random numbers) and graph maths (NETG: the shortest paths, the search from an
+// airport, what stays joined as airports close; the graph core of the network kit NETK, without its tables, packs and
+// grids), which the globe's sets/netk.js takes in place of the story's own copies (7 December 2026): here in the head,
+// before the sets, as the globe is made when the sets are pasted
+//#use MATHS NETG
 // the package's key (its folder's name, from story.json) and its files' addresses: everything it loads goes through
 // HOST.pkgUrl, which gives each file's address with its fingerprint (a changed file is fetched anew)
 const KEY = '@@KEY@@';
