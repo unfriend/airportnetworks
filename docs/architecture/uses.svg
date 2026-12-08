@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 698.3333333333334" width="1120" height="698.3333333333334" role="img" aria-label="Which stories take which other stories&#39; set files: 14 stories take 23 files of 8 others, an arrow from the owner to each that takes one.">
-<!-- Written by node tools/docs/arch.mjs from the repository at networks-v336 (8 December 2026): do not edit by hand. The figure of architecture.html, in its light colours. -->
+<!-- Written by node tools/docs/arch.mjs from the repository at networks-v337 (8 December 2026): do not edit by hand. The figure of architecture.html, in its light colours. -->
 <title>Which stories take which other stories&#39; set files: 14 stories take 23 files of 8 others, an arrow from the owner to each that takes one.</title>
 <style>:root{--bg:#f5f7fb;--surface:#ffffff;--fg:#17202e;--muted:#566376;--line:#cdd5e1;--shell:#1466ad;--shell-bg:#e2effb;--story:#a85a04;--story-bg:#fdf0db;--studio:#7440ab;--studio-bg:#f1e8fa;--relay:#17755a;--relay-bg:#e0f3ec;--host-bg:#ebeff5;--font:'B612','Segoe UI','Helvetica Neue',Arial,sans-serif;--mono:ui-monospace,'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace;color:var(--fg)}
 svg text{font-family:var(--font);font-size:12px;fill:var(--fg)}

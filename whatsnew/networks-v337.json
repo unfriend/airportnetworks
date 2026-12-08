@@ -1,0 +1,19 @@
+{
+  "version": "networks-v337",
+  "date": "2026-12-08",
+  "new": [
+    "Placed prefabs stay linked: when a prefab is saved again, every copy of it in the scene takes the new version in one step, keeping where it stands. Undo keeps the old version.",
+    "A copy's card says which prefab it follows and has an Unlink button. Changing a copy by hand unlinks it; moving, turning or sizing the whole copy does not.",
+    "Save as prefab from a copy saves its prefab again. If the copy is behind its prefab, the first press only asks, and a second press replaces it.",
+    "The studio's network viewer is now built from shared parts that stories can use later. It looks and works as before."
+  ],
+  "test": [
+    "Linked copies: following a new version, Undo, Unlink, a change by hand, Duplicate and a copy saved again: the prefab test (775 checks), its smoke block and the studio's shared-room round.",
+    "The shared network viewer: its own tests (137 checks), the data network's smoke blocks and its shared-room round, with every story built byte for byte the same."
+  ],
+  "untested": [
+    "A copy following its prefab in a real headset, and two editors in one room at once.",
+    "Save as prefab from a copy with the headset's keypad.",
+    "The network viewer's card, tip and links in a worn headset, and its frame time against today's measurement on the Quest 3."
+  ]
+}

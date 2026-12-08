@@ -140,7 +140,7 @@ file gets at most a line per feature, and only when an agent needs it before it 
   Everyone's settings back to the defaults (v328, the same two places): every other headset's settings to the defaults and
   developer mode off, once (`reset`) or on joining (`fresh`, the link's `&fresh`; FORMAT networks-70; collab `--reset`).
   v329: join and leave sounds off (`hush`), a pick held until the presser has loaded (`hold`), FORMAT networks-71 (`--hush`, `--hold`).
-  v330: Record every device (`rec`: every device in the room records a run log, 30 minutes at most), hand lines in every run log (`hands sent`, `people drawn`; `notes.mjs hands <id>`), FORMAT networks-72 (`--recall`). v331: a still ray tested by unit directions (`stillIn`, `hlDeg`: presences arrive rounded). v333: ask a headset from the laptop (developer mode, *Setting up a room*: *Ask to check*, *Re-align*, *Ask the unchecked*; one-off `q.ask`, answers on presence `lu`; collab `--staff`). v335: the studio's data network's look (`net.look()`, FORMAT networks-73).
+  v330: Record every device (`rec`: every device in the room records a run log, 30 minutes at most), hand lines in every run log (`hands sent`, `people drawn`; `notes.mjs hands <id>`), FORMAT networks-72 (`--recall`). v331: a still ray tested by unit directions (`stillIn`, `hlDeg`: presences arrive rounded). v333: ask a headset from the laptop (developer mode, *Setting up a room*: *Ask to check*, *Re-align*, *Ask the unchecked*; one-off `q.ask`, answers on presence `lu`; collab `--staff`). v335: the studio's data network's look (`net.look()`, FORMAT networks-73). v337: the studio's linked prefab copies (a group's `pf`, FORMAT networks-74).
 - A change to one package's files alone needs no new `VERSION`: its fingerprint in `packages/index.json`
   reaches devices. A story's author publishes with `node tools/packages/publish.mjs <key> "<what changed>"`
   (`docs/working-on-a-story.md`).
@@ -165,7 +165,11 @@ file gets at most a line per feature, and only when an agent needs it before it 
   (v306, `tools/studio/engine/netconv.js`, one conversion in both; `tools/nets/SPEC.md`, "The conversion (slice N3)").
   v314 (step 17): links with kinds and a dataset's hints in the pack (version 2), switches for kinds, hub kinds and layers,
   named layouts, a map's labels, sharp pictures and names where the eye looks (per device), ribbons (`tools/nets/SPEC.md`,
-  `studio.md`; the meme set's tools `tools/nets/memes/`, its plan `bench/plans/memes.json`).
+  `studio.md`; the meme set's tools `tools/nets/memes/`, its plan `bench/plans/memes.json`). v337 (plan row V1): the viewer
+  itself is shared, `NETVS` (view state, clamps, hints, card fields, one list of controls as data, `e1_head.js`) and `NETV`
+  (the live viewer with hooks: loading, map labels, pictures, the card, pick and press, `e2_scene.js`), groups `@netview-data`
+  and `@netview`, floor 337; the studio is its first user (`e6zp_dnet.js` keeps the record, Undo and files), stories next
+  (`docs/plan-2026-12-08.md`, V2 and V3).
 - Drawing parts (v307, step 10): `BALLD` (many balls in one draw), `MOLC` (molecule crowds at three distances), `LABELD`
   (label batches), `molCoarse` (`tools/engine/e2_scene.js`), `MATHS` and `SLICE` (build slices, `e1_head.js`), opt-in by
   `//#use`, their defaults the Quest's numbers in `DRAW` (`tools/packages/DRAWING.md`, "Shared drawing parts";
@@ -194,7 +198,9 @@ file gets at most a line per feature, and only when an agent needs it before it 
 - Studio prefabs (v322): a group or an item saved as a file of its scene, the Add pane's shelf listing every scene's prefabs,
   placing one (another scene's files brought in), removing into the scene's hidden trash; Duplicate keeps cut-outs locked and
   gives a copied cube the copied key (`docs/agents/studio.md`; `tools/studio/engine/prefab.js`, `test-prefab.mjs`). v336: a
-  picture of each prefab as it is saved, and Download and Upload of a prefab with its files as one ZIP between relays.
+  picture of each prefab as it is saved, and Download and Upload of a prefab with its files as one ZIP between relays. v337:
+  a placed copy is linked to its prefab (`pf` on its group) and follows each new version in one Undo step, until a change
+  by hand or Unlink; Save as prefab... from a copy saves its prefab again, asked first when the copy is behind.
 - Takes (`takes.js`, `HOST.takes`, v304): developer mode records your head, hands and voice in a headset into a story's copy on
   the relay, with a live mirror while recording; every device playing the copy plays them as the room's mannequin
   (`shell.md`, "Takes: record and play"; smoke block `takes`, which needs ffmpeg and ffprobe).
