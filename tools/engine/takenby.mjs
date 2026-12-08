@@ -187,6 +187,9 @@ const KINDS = {
       const want = resolve(fs.readFileSync(def, 'utf8'), f).text, take = [], ext = [], same = [], near = [];
       for (const t of ctx.T) {
         if (!fs.existsSync(path.join(t.src, 'engine', f + '.js'))) { take.push({ who: t }); continue; }
+        // (the story's own file as written, deliberately not storyFiles: whether that file may go is a question of its
+        // text. The row parts the build adds stay the same without it: an //#extend file's go to the default's text in
+        // its place, and a whole copy that builds lacks none, so the default gets none added either)
         const e = engineFile(t.src, f), own = e.text;
         if (own === want) same.push({ who: t });
         else if (e.extends) ext.push({ who: t, drops: e.drops });

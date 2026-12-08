@@ -86,6 +86,8 @@ const lines = t => t.split('\n');
   const X = engineFile(story('xrcap', { e5_xr: '//#extend -xrCap\n// a cap of its own\nfunction xrCap(R0) { return R0; }\n' }), 'e5_xr');
   ok(lines(X.raw)[0] === '//#use @xr -xrCap' && !X.uses.some(x => x.name === 'xrCap') && X.uses.length === 112, 'a group line of the default gets the -name (//#use @xr -xrCap)', lines(X.raw)[0]);
   ok(clean(path.join(TMP, 'xrcap', 'src'), 'xrcap').dup.length === 0, 'its own xrCap beside @xr -xrCap: nothing declared twice');
+  const N = engineFile(story('narr', { e7_app: '//#extend -narrationFile -hasNarration -audioInit~2\n' }), 'e7_app'), NL = lines(N.text);
+  ok(NL[1] === '// ------------------------------------------------------------- narration --' && /^\/\/#use audioSync /.test(NL[2]) && !/Captions only/.test(N.text), 'a section\'s header above a dropped line stays (// ---- narration --), the comment lines below it go', NL.slice(0, 3).join(' / '));
 }
 
 // ---- refused
@@ -98,6 +100,9 @@ const lines = t => t.split('\n');
   throws(() => engineFile(story('nodef', { e2_scene: '//#extend\n' }), 'e2_scene', NODEF), /line 1: \/\/#extend adds .* has none \(no e2_scene\.js\)/, 'an //#extend file whose default is not there: refused');
   throws(() => engineFile(story('word', { e6_panels: '//#extend sigMainS\n' }), 'e6_panels'), /line 1: \/\/#extend takes only -names.*not sigMainS/, 'a word on the //#extend line that is no -name: refused');
   throws(() => engineFile(story('nope', { e6_panels: '//#extend -nope -sigMainS\n' }), 'e6_panels'), /line 1: -nope: tools\/engine\/defaults\/e6_panels\.js takes no part nope/, 'a -name the default does not take: refused');
+  throws(() => engineFile(story('variant1', { e7_app: '//#extend -audioInit\n' }), 'e7_app'), /line 1: -audioInit: tools\/engine\/defaults\/e7_app\.js takes no part audioInit; it takes audioInit~2: a variant is dropped by its whole name \(-audioInit~2\)/, 'a variant dropped by its plain name: refused, the whole name to write named');
+  throws(() => engineFile(story('variant2', { e6_panels: '//#extend -vSlider~2\n' }), 'e6_panels'), /takes no part vSlider~2; it takes vSlider: a variant is dropped by its whole name \(-vSlider\)/, 'a variant the default does not take: refused, the one it takes named');
+  ok(engineFile(story('variant3', { e7_app: '//#extend -audioInit~2\nfunction audioInit() {}\n' }), 'e7_app').uses.every(u => u.name !== 'audioInit~2'), '-audioInit~2 drops the variant');
   throws(() => engineFile(story('both', { e6_panels: '//#extend\n// again\n//#use vSlider numRow\n' }), 'e6_panels'), /both\/src\/engine\/e6_panels\.js line 3: vSlider is taken by tools\/engine\/defaults\/e6_panels\.js too \(line 18\): take it off this line, or write -vSlider on the \/\/#extend line/, 'a part the own lines take that the default takes too: refused');
   ok(engineFile(story('moved', { e6_panels: '//#extend -vSlider\n//#use vSlider\n' }), 'e6_panels').uses.filter(x => x.name === 'vSlider').length === 1, 'dropped there and taken here: allowed (one vSlider)');
   const files = src => ['e1_head', ...ENGINE].map(f => engineFile(src, f));
@@ -145,14 +150,18 @@ const lines = t => t.split('\n');
       + 'const sOf = (o, v) => v, vOf = (o, s) => s;\nconst setNum = (key, v, ui) => setN(v, ui);\n//#use numOf\nfunction setN(v) { X.n = Math.round(Math.min(400, Math.max(8, +v))); }')
     .replace('      ...ctlsOf(X.scene)', "      { num: 'n' },\n      ...ctlsOf(X.scene)");
   ok(/\{ num: 'n' \}/.test(e4), 'the slider written into the template\'s explore (the template changed under the test?)');
-  const sl = story('slider', { e4_explore: e4 }), S = storyFiles(sl, 'slider', SETS), S6 = S.find(e => e.area === 'e6_panels');
+  const sl = story('slider', { e4_explore: e4 }), S = storyFiles(sl, 'slider'), S6 = S.find(e => e.area === 'e6_panels');
   ok(S6.isDefault && S6.added.join(' ') === 'numRow' && S6.text === DEF('e6_panels') + ADD_NOTE + '\n//#use numRow\n', 'the slider on the default panel: //#use numRow and its comment after the default\'s last //#use line', JSON.stringify(S6.text.slice(-200)));
   const T = texts(sl, 'slider', SETS);
   ok(rowParts('slider', T.own, T.files).length === 0 && needDecl(T.own).length === 0 && dupes(sl, SETS, T.files, kit).length === 0 && compiles(T.full) === null && /^function numRow\(/m.test(T.full) && T.own.includes(ADD_NOTE + '\n//#use numRow\n'), 'it builds: no row part missing, nothing declared twice, the whole program compiles with numRow', rowParts('slider', T.own, T.files).join(' | '));
   const wc = story('slidercopy', { e4_explore: e4, e6_panels: DEF('e6_panels') }), TW = texts(wc, 'slidercopy', SETS), RW = rowParts('slidercopy', TW.own, TW.files);
   ok(!TW.files.some(e => e.added) && RW.length === 1 && /num row \(the headset's panel, drawPane\), which draws with numRow, but the story neither takes nor declares it: add the line \/\/#use numRow to engine\/e6_panels\.js \(packages\/slidercopy holds its own whole e6_panels\.js; begun with \/\/#extend/.test(RW[0]), 'a whole copy of the panel: no part added, the build fails as F1\'s, naming the line and //#extend', RW.join(' | '));
-  const xs = story('sliderext', { e4_explore: e4, e6_panels: '//#extend\n' }), X6 = storyFiles(xs, 'sliderext', SETS).find(e => e.area === 'e6_panels');
+  const xs = story('sliderext', { e4_explore: e4, e6_panels: '//#extend\n' }), X6 = storyFiles(xs, 'sliderext').find(e => e.area === 'e6_panels');
   ok(X6.extends && X6.added.join(' ') === 'numRow' && X6.text === S6.text, 'an //#extend panel: the same text and numRow as the default\'s');
+  // (the build and the tools that read no sets add the same: the rows and the names there read from the engine files alone)
+  const sets2 = SETS + 'function numRow() {}\n', T2 = texts(sl, 'slider', sets2), D2 = dupes(sl, sets2, T2.files, kit);
+  ok(T2.files.find(e => e.area === 'e6_panels').text === S6.text && T.files.find(e => e.area === 'e6_panels').text === S6.text, 'the build (with its sets) and storyFiles (none) read the same panel and the same added part');
+  ok(D2.length === 1 && /^numRow is declared at top level 2 times: the part e6_panels numRow \(added by the build/.test(D2[0]) && /the sets the build gives/.test(D2[0]), 'a set that declares a row part\'s name itself: refused as a name declared twice, the build\'s line and the sets named', D2.join(' | '));
   const P = JSON.parse(programText(texts(xs, 'sliderext', SETS))), P0 = JSON.parse(programText(T));
   ok(JSON.stringify(P.extends) === '["e6_panels"]' && !('extends' in P0) && P.parts.e6_panels.includes('numRow') && P0.parts.e6_panels.includes('numRow'), 'the part-reach record: extends only where there is one, the added part among the parts');
 }

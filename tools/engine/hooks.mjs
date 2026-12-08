@@ -26,7 +26,11 @@ import { fileURLToPath } from 'url';
 import { engineFile, hasEngine } from './groups.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(here, '..', '..');
 // a story's engine file of an area as its build reads it (P1-3, tools/engine/groups.mjs): its own or the default of the
-// checkout (root's tools/engine/defaults/), its //#use @group lines resolved (by this checkout's groups); null for none
+// checkout (root's tools/engine/defaults/), its //#use @group lines resolved (by this checkout's groups), an //#extend
+// file's default and own lines together (F2); null for none. Deliberately without the row parts the build adds
+// (story.mjs storyFiles, which reads this checkout's defaults only, and imports this file): the build adds a part only
+// where the story declares none of its names (else the program would declare one twice and no build passes), and none of
+// those parts is in VARIANT_NEEDS, so replaces() and needsMissing() read the same with them or without
 const storyText = (root, key, a) => {
   const src = path.join(root, 'packages', key, 'src'), defaults = path.join(root, 'tools', 'engine', 'defaults');
   return fs.existsSync(path.join(src, 'engine')) && hasEngine(src, a, defaults) ? engineFile(src, a, defaults).text : null;

@@ -329,10 +329,15 @@ that reads a story's engine files as its build does sees the same text):
   `//#use` lines, as for any story; `engine.js` and the shell never see it. A file that is only `//#extend` reads as the
   default (its build's `--check` says it may go).
 - `-name` on the `//#extend` line (any number: `//#extend -sigMainS -XR_TITLE`) drops a part from the default's `//#use`
-  lines, as on a group's line: a plain line left with no part goes, with the comment lines just above it; a group line of
-  the default that holds the part gets the `-name` (`//#extend -xrCap` on `e5_xr.js` makes the default's `//#use @xr`
-  `//#use @xr -xrCap`). The story then declares its own (`const XR_TITLE = ...`) or takes another variant on its own lines
-  (`//#use stats~3`), in its own lines' place.
+  lines, as on a group's line: a plain line left with no part goes, with the comment lines just above it, up to a blank
+  line, another `//#use` or `//@@` line, or a section's header (a line that begins `// ----` or `// ====`), which stays
+  (`//#extend -narrationFile -hasNarration -audioInit~2` on `e7_app.js` takes the default's narration line and the two
+  comment lines above it, and keeps `// ---- narration --`); a group line of the default that holds the part gets the
+  `-name` (`//#extend -xrCap` on `e5_xr.js` makes the default's `//#use @xr` `//#use @xr -xrCap`). A variant is dropped by
+  its whole name, as it stands on the default's line (`-audioInit~2`, `-head~2`): `-audioInit` drops nothing and is
+  refused, the message naming the variant the default takes (*it takes audioInit~2: a variant is dropped by its whole
+  name (-audioInit~2)*). The story then declares its own (`const XR_TITLE = ...`) or takes another variant on its own
+  lines (`//#use stats~3`), in its own lines' place.
 - How `//#use` lines merge: the default's stay where they are (less the drops), the own lines' come after them; a part is
   taken once. Refused, the file and line named: `//#extend` on any line but the first (a whole file too); on a file with
   no default (`e3_story.js`, `e4_explore.js`, or a default not there); a word on the line that is no `-name`; a `-name` the
@@ -369,6 +374,11 @@ adds them itself where the file is not the story's own whole copy (`tools/engine
   `drawKeyboard` reads that is a part: `KROWS`, `xrPickSuggestion`) as `needDecl` finds them; a side only where the story
   takes its pane part (`renderPane`, `drawPane`). A name counts as there when the program declares it (a part taken,
   `stats~3` counting for `stats`, or the story's own text).
+- The rows and the names already there are read from the engine files alone, never the sets (`PANES` is
+  `e4_explore.js`'s): so the tools that read no sets (`takenby.mjs`, the `parts.mjs` report, `all.mjs`'s shared-parts
+  check) see the very parts the build adds, and a set that declares a row part's name itself is refused as a name declared
+  twice (*the part e6_panels numRow (added by the build ...) and the sets the build gives, line N*), never left out in one
+  reading and not the other.
 - Only parts are added, and only to an engine file that is the default or an `//#extend` file: the page's parts live in
   `e4_explore.js` (always the story's own), so in practice the headset's: `numRow`, `vSlider`, `flow`, `head~2`,
   `stats`, `drawList`, `drawSeg`, `drawPlot`, `drawEnds`, `searchField`, `KROWS`, `drawKeyboard` to `e6_panels.js`,

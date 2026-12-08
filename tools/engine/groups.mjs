@@ -187,13 +187,14 @@ export function resolve(text, area, file = `engine/${area}.js`, map = null) {
 // the line //@@SETS@@, so the own parts come before the sets; e7_app: the closing of HOST.register's function; e2_scene,
 // e5_xr and e6_panels: nothing, the own lines come last). So the default's later changes reach the story, as they reach a
 // story that takes it whole. -name on the //#extend line (any number) drops a part from the default's //#use lines, as on
-// a group's line: a plain line left with no part goes, with the comment lines just above it; a group line of the default
-// holding the part gets the -name. The own lines may name groups (resolved as anywhere). Refused, the file and the line
-// named: //#extend on any line but the first; on a file with no default (e3_story, e4_explore, or a default not there); a
-// word on it that is no -name; a -name the default does not take; a part the own lines name that the default (after the
-// drops) takes too (drop it there to take it here, in its place among the own lines); and, as for every story, a name
-// declared twice (twice(): a variant beside the default's part, or the story's own const beside a default's part, says
-// to write the -name on the //#extend line).
+// a group's line: a plain line left with no part goes, with the comment lines just above it (not a section's header, a
+// line beginning // ---- or // ====); a group line of the default holding the part gets the -name; a variant is dropped by
+// its whole name (-head~2, never -head). The own lines may name groups (resolved as anywhere). Refused, the file and the
+// line named: //#extend on any line but the first; on a file with no default (e3_story, e4_explore, or a default not
+// there); a word on it that is no -name; a -name the default does not take (naming the variant it takes, if one); a part
+// the own lines name that the default (after the drops) takes too (drop it there to take it here, in its place among the
+// own lines); and, as for every story, a name declared twice (twice(): a variant beside the default's part, or the
+// story's own const beside a default's part, says to write the -name on the //#extend line).
 const EXTEND = /^\/\/#extend(?=\s|$)/;
 export const isExtend = raw => EXTEND.test(raw);
 function extended(ownRaw, ownName, area, defaults) {
@@ -224,10 +225,18 @@ function extended(ownRaw, ownName, area, defaults) {
     if (keep.length === t.length) continue;
     if (keep.length) { D[i].l = '//#use ' + keep.join(' ') + cr; continue; }
     D[i].gone = true;
-    for (let j = i - 1; j >= 0 && !D[j].gone && /^\/\/(?!#use |@@)/.test(D[j].l); j--) D[j].gone = true;
+    // (the comment lines just above it go with it, up to a blank line, a //#use or //@@ line, or a section's header, a
+    // line beginning // ---- or // ====, which stays: e7_app's "// ---- narration --" outlives -narrationFile ...)
+    for (let j = i - 1; j >= 0 && !D[j].gone && /^\/\/(?!#use |@@| ?[-=]{4})/.test(D[j].l); j--) D[j].gone = true;
   }
   const miss = [...drops].filter(d => !found.has(d));
-  if (miss.length) throw new Error(`${at(1)}: ${miss.map(d => '-' + d).join(' ')}: ${defName} takes no part ${miss.join(', ')} (its //#use lines: node tools/engine/groups.mjs prints a group's parts)`);
+  if (miss.length) {
+    // (a variant is dropped by its whole name, -head~2: a -name whose plain name or another variant the default takes is
+    // told the name to write)
+    const base = n => n.replace(/~\d+$/, ''), all = D.flatMap(d => { const m = USE.exec(d.l.replace(/\r$/, '')); return m ? toks(m[1]).flatMap(n => (n[0] === '@' ? (isGroup(n.slice(1)) ? groupNames(n.slice(1)) : []) : n[0] === '-' ? [] : [n])) : []; });
+    const near = [...new Set(miss.flatMap(d => all.filter(n => n !== d && base(n) === base(d))))];
+    throw new Error(`${at(1)}: ${miss.map(d => '-' + d).join(' ')}: ${defName} takes no part ${miss.join(', ')}${near.length ? `; it takes ${near.join(', ')}: a variant is dropped by its whole name (${near.map(n => '-' + n).join(' ')})` : ''} (its //#use lines: node tools/engine/groups.mjs prints a group's parts)`);
+  }
   const body = OL.slice(1).map((l, i) => ({ l, at: [ownName, i + 2, false] }));
   if (body.length && body[body.length - 1].l === '') body.pop();   // (the own file's last newline: the default's next line follows)
   const L = [...D.slice(0, last + 1), ...body, ...D.slice(last + 1)].filter(d => !d.gone);

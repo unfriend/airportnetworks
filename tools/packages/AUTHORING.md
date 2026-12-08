@@ -236,8 +236,8 @@ The build reads it as the default with your lines in it, so the default's later 
 go straight after the default's last `//#use` line: at the end of `e2_scene.js`, `e5_xr.js` and `e6_panels.js`; in
 `e1_head.js` before `KEY` and the sets (so a part your sets use as they load, `MATHS`, `smin`, goes there); in
 `e7_app.js` before the closing `});`. `-name` on the `//#extend` line drops a part of the default (as on a group's line:
-`//#extend -xrCap` in `e5_xr.js` makes its `//#use @xr` a `//#use @xr -xrCap`); then declare your own, or take another
-variant, among your lines. A part the default takes already may not be named again (drop it first to place it yourself),
+`//#extend -xrCap` in `e5_xr.js` makes its `//#use @xr` a `//#use @xr -xrCap`; a variant by its whole name, as the
+default's line writes it, `-audioInit~2`); then declare your own, or take another variant, among your lines. A part the default takes already may not be named again (drop it first to place it yourself),
 and a name declared twice fails the build, saying to write the `-name` on the `//#extend` line. Airports' head and panel
 are such files (`packages/airports/src/engine/e1_head.js`, `e6_panels.js`); `tools/engine/SPEC.md`, "Extending a
 default", has every rule.

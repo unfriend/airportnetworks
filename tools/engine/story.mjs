@@ -248,7 +248,7 @@ const headText = (head, key, kit, sets) => expand(head, 'e1_head').split('@@KEY@
 // without engine; open: the engine files, but the last, that do not end with a newline; files: groups.mjs engineFile()'s
 // of e1_head and the engine files, in order; kit: the kit as pasted)
 export function texts(src, key, sets, engine = ENGINE) {
-  const files = storyFiles(src, key, sets, engine), E = new Map(files.map(e => [e.area, e]));
+  const files = storyFiles(src, key, engine), E = new Map(files.map(e => [e.area, e]));
   const read = f => E.get(f).text;
   const open = ['e1_head', ...engine].slice(0, -1).filter(f => !read(f).endsWith('\n'));
   const kit = kitText(fs.readFileSync(path.join(root, 'tools', 'engine', 'kit.js'), 'utf8'));
@@ -269,12 +269,14 @@ function ownText(files, key, sets) {
 // with a comment line above it. A story that holds its own whole copy of a default gets none: it chose to own the file,
 // and the build fails as before (rowParts) naming the line to add. Every story built before F2 had every part its rows
 // need, so none got a line (tools/engine/test-extend.mjs proves it on every story); airports, whose e6_panels.js became an
-// //#extend file, gets its rows' parts this way. sets: the sets' text as the build pastes it ('' where only the engine
-// files are asked for: tools/engine/takenby.mjs, all.mjs, the parts.mjs report)
+// //#extend file, gets its rows' parts this way. The rows and the names already there are read from the engine files
+// alone, never the sets (PANES is e4_explore.js's): so the tools that read no sets (tools/engine/takenby.mjs, all.mjs's
+// shared-parts check, the parts.mjs report) see the parts the build adds, and a set that declares a row part's name
+// itself is refused as a name declared twice (dupes), never quietly left out in one reading and not the other
 export const ADD_NOTE = '// (the parts the rows of PANES draw with, added by the build: tools/engine/SPEC.md, "The row parts the build adds")';
-export function storyFiles(src, key, sets = '', engine = ENGINE) {
+export function storyFiles(src, key, engine = ENGINE) {
   const files = ['e1_head', ...engine].map(f => engineFile(src, f));
-  const add = rowAdds(ownText(files, key, sets), files);
+  const add = rowAdds(ownText(files, key, ''), files);
   return add.size ? files.map(e => (add.has(e.area) ? withParts(e, add.get(e.area)) : e)) : files;
 }
 // an engine file with a //#use line of the parts the build adds (and the comment above it) after its last //#use line;
@@ -555,7 +557,7 @@ const STANDS = new Set(['GL', 'XR', 'HOST', 'THREE']);
 // therefore leaves out: airports' AM, proteins' and spatial's CM; lazy: the sets call buildMs themselves, so they build in
 // their update a slice a frame, as crowds' crowd)
 export function setProgram(src, key, sets, engine = ENGINE) {
-  const files = storyFiles(src, key, sets, engine);
+  const files = storyFiles(src, key, engine);
   const kit = kitText(fs.readFileSync(path.join(root, 'tools', 'engine', 'kit.js'), 'utf8'));
   const head = headText(files[0].text, key, kit, sets), ps = setParts(files, sets);
   const own = new Map();
@@ -856,7 +858,8 @@ const partArea = n => ['e1_head', ...ENGINE].find(a => parts(a).has(n)) || null;
 // story takes its pane part (renderPane, drawPane). A name counts as there when the program declares it (a part it takes,
 // a variant among them: stats~3 declares stats, or its own text); only parts are added (a name no part declares, NUM,
 // matches, is the story's to write), and only to a file the story did not write whole: the page's parts live in
-// e4_explore.js (always the story's own), so in practice the headset's, to e6_panels.js and e5_xr.js
+// e4_explore.js (always the story's own), so in practice the headset's, to e6_panels.js and e5_xr.js. own: the engine
+// files' text as main.js holds it, the sets left out (storyFiles passes none)
 export function rowAdds(own, files) {
   const take = new Set();
   for (const m of own.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) take.add(n);
