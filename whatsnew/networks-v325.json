@@ -1,0 +1,17 @@
+{
+  "version": "networks-v325",
+  "date": "2026-12-08",
+  "new": [
+    "After an update from an older release (the main site's), a story opened before the new version had finished installing could play the airports narration instead of its own. Each story now plays its own narration in that moment too.",
+    "In developer mode, What is new no longer opens by itself over a bench job in a headset; it comes once the job has ended."
+  ],
+  "test": [
+    "The last suites that were red since before v320 are green: the sound cues find an airport or a protein by name as the app does, the update test from the main site's release reads that shell's own question and checks every story's narration, the shared-room rounds for copies at circles and the shared network, the bench test, and the Bliss XP room's check.",
+    "The shared-network round now lets both pages finish rebuilding before comparing them, and a new test helper slows every page's scripts to catch such faults alone.",
+    "The Bliss XP room's 3D letters come from two recorded font files, and its check compares pictures by what they show, so a newer browser no longer turns it red."
+  ],
+  "untested": [
+    "The narration after an update from the main site's release, on a real headset; how it sounds is unheard.",
+    "What is new waiting for a bench job, on the headset."
+  ]
+}
