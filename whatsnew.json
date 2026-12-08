@@ -1,23 +1,19 @@
 {
-  "version": "networks-v330",
+  "version": "networks-v331",
   "date": "2026-12-08",
   "new": [
-    "Developer mode: Record every device, for a shared room (the Debug tab beside Record a run, and the Shared dialog). While it is on, every device in the room records a run log, headsets and pages, developer mode or not; switched off, each ends its log and sends it to the relay. It stops by itself after 30 minutes.",
-    "Run logs now carry hand lines every 10 seconds: what a headset sends of its controllers (tracked, moved, in the room's presence or why not, whether the headset is worn) and what each device draws of everyone else's hands (how long each has been still, whether it faded).",
-    "To find the stuck hands: switch it on, leave the room as it is, switch it off, then read the logs with node tools/notes/notes.mjs hands <run id>.",
-    "On the Debug tab Bench mode now sits beside Performance run and Hands-on test, so the new switch fits.",
-    "A device that cannot send its log keeps it and sends it later, even after a new run began; one hidden or closed sends its last part at once. The relay keeps the newest 200 runs the switch made.",
-    "Rooms survive an update of the relay: the relay keeps them in a file, says at its start whether it can write that file, and a camera never brings a lost room back by itself. A device refused for another version keeps its own copy of the room, and run logs now say what happened to the room's connection.",
-    "Shared rooms use format networks-72: an older release cannot join a newer room."
+    "Hands that hang still in a shared room now fade for everyone. Before, about four rays in ten never counted as still: their direction arrives rounded, and the still test read an unchanged ray as up to 3 degrees off itself. That is why set-down headsets kept their rays in mid air.",
+    "A controller held very still on empty space for 5 seconds now fades too, as v329 meant; it is back the moment it moves.",
+    "The hand logs' deg is now the true angle: a still hand reads 0, not the 1.2 to 2.9 degrees the v330 logs showed.",
+    "A shared menu or a scene held still no longer counts as moving because of rounding, so it sends less.",
+    "One run is one log: two starts of the same run at once now get the same run on the relay."
   ],
   "test": [
-    "The collab round --recall: a page switches it on, a page and a pretend headset without developer mode record, the headset's hand lines for a still and a moving person, a page joining while it is on, the cap, a page without the password that leaves and keeps its log, the uploads spread out, and every log on the relay once switched off.",
-    "The relay's logs test lists a room's run as the room's, never as automatic, and keeps the newest 200 of them.",
-    "The relay's test: a --keep file written at the start, ping's keepOk true, and an unwritable one said plainly at the start with keepOk false, written again once its folder can be written, and a file it cannot read never written over. The collab round --reload passes, with a new case: a device refused for its version keeps its own copy and brings the room back from it, and a camera alone never brings a lost room back."
+    "The collab round --hands has a new person whose rays never move and whose directions are not unit length after rounding, as a headset's are: drawn at first, gone after 5 to 6 seconds, and its hand log line reads mv 0, deg 0, k 0. The same round on the old code keeps the rays and reads deg 2.8. The rounds --recall, --menus and --smooth pass.",
+    "The relay's test: three starts at once with one nonce give one run."
   ],
   "untested": [
-    "In a room of real headsets: the switch, twenty headsets recording and sending at once, a headset taken off while it records, and whether the hand lines show why hands stay hanging.",
-    "On a headset: the new Debug tab rows and their notice.",
-    "Keeping the rooms on the real relays across a deploy: untested until the v330 deploy (check the start line or ping's keepOk). A camera waiting for a lost room and the new room lines on real headsets."
+    "On real headsets: the fade of set-down hands, and of hands on hand tracking, is untested until tried in a room.",
+    "A controller held very still on empty space for 5 seconds now fades too: untested how often that happens to someone who is talking with their hands."
   ]
 }
