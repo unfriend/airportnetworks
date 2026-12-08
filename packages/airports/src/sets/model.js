@@ -1,10 +1,11 @@
 // The airports story's network on the globe: the routes (NET_B64: OpenFlights' 2014 airports and routes, packed as base64;
 // never edited by hand), the distribution of flights between airport pairs (HOP_DIST), the network decoded from them (NET)
-// and its maths (permutation, km; bfs, bestPath, connectivity and mulberry are sets/graph.js, pasted at the line
-// //@@GRAPH@@ by every build that pastes this file), the communities' names and colours, the statistics computed with
-// NetworkX (STATS), the geometry (arcs, tubes), the airports', pillars', routes' and highlights' shaders, the globe's scene
-// (buildScene: the globe, the airports, the pillars, the routes), its highlights and the closures' and the path's marks
-// (setHighlight, setClosedAttributes, setPathAttribute), and the search (matches, findAirport).
+// and its maths (permutation, km; bfs, bestPath, connectivity and mulberry are pasted at the line //@@GRAPH@@: sets/netk.js
+// by this story's build, sets/graph.js by the protein and pass stories'), the communities' names and colours, the
+// statistics computed with NetworkX (STATS), the geometry (arcs, tubes), the airports', pillars', routes' and highlights'
+// shaders, the globe's scene (buildScene: the globe, the airports, the pillars, the routes), its highlights and the
+// closures' and the path's marks (setHighlight, setClosedAttributes, setPathAttribute), and the search (matches,
+// findAirport).
 // The globe itself (Natural Earth's land and lakes, its picture, its surface's and its glow's shaders and meshes) is the
 // shared globe parts' since 7 December 2026 (tools/engine/e2_scene.js, @globe-look; tools/engine/SPEC.md, "The globe
 // parts"), which buildScene calls: a program that pastes this file takes @globe-look too.

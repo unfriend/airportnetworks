@@ -17,7 +17,7 @@ build used to write (`build.mjs --full <file>` writes that program, `--full -` t
 ## What is where
 
 - `sets/model.js`: the routes (`NET_B64`: never edited by hand), `HOP_DIST`, the network (`NET`) and its maths
-  (`permutation`, `km`; `bfs`, `bestPath`, `connectivity` and `mulberry` are `sets/graph.js`, below), the communities, `STATS` (NetworkX on the full graph), the geometry,
+  (`permutation`, `km`; `bfs`, `bestPath`, `connectivity` and `mulberry` are `sets/netk.js` in this story, `sets/graph.js` in the two that paste this file with it, below), the communities, `STATS` (NetworkX on the full graph), the geometry,
   the airports' and routes' shaders, the globe's scene (`buildScene`), the highlights, the closures' and the path's marks,
   and the search (`matches`, `findAirport`). Since 7 December 2026 the globe itself (the land and the lakes, their
   decoders, the sphere's and the glow's shaders and meshes, the light) is the shared parts' (`tools/engine/e2_scene.js`,
@@ -25,11 +25,21 @@ build used to write (`build.mjs --full <file>` writes that program, `--full -` t
   options, `GLOBE`). It is not a set: `build.mjs` pastes it, from its line `const NET_B64=` on, inside a function of its
   own (`AIRPORTS_GLOBE`); `packages/pass/src/build.mjs` pastes the same lines as `PASS_AIRPORTS` (and takes
   `@globe-look` itself). Its header says so; never edit it without rebuilding both (this story, pass).
+- `sets/netk.js` (the framework's pilot, part 2, 7 December 2026): this story's graph maths on the shared parts `NETG`
+  (the network kit `NETK`'s graph maths, a part of their own since the pilot's fix round: about 7 KB of program, where
+  all of `NETK` was 53) and `MATHS` (`engine/e1_head.js` takes them): `bfs` (`NETG.reach`), `bestPath` (`NETG.best`,
+  weighed by the log of an airport's routes), `connectivity` (`NETG.joined`) and `mulberry` (`MATHS.rng`), on `NETG.csr`
+  of the routes in their order (each airport's row in `NET.adj`'s order, so the ties go as before). `build.mjs` pastes it
+  in place of `model.js`'s line `//@@GRAPH@@`; nothing else does. `test-globe.mjs` finds every answer the same as
+  `graph.js`'s, on the real network and on 30 small ones with repeated routes and loops.
 - `sets/graph.js` (7 December 2026): the graph maths airports' and proteins' models held the same, byte for byte
-  (`bfs`, `bestPath`, `connectivity`, `mulberry`). Every build that pastes a `model.js` puts it in place of that file's
-  line `//@@GRAPH@@`, where the functions stood: this story's `build.mjs` and `test-globe.mjs`, the protein story's
-  build (`use('airports/graph')`) and `test-proteins.mjs`, and the pass story's build (`ORIGINALS`' `fill`). After
-  editing it, `node tools/engine/all.mjs packages/airports/src/sets/graph.js` rebuilds airports, proteins and pass.
+  (`bfs`, `bestPath`, `connectivity`, `mulberry`), this story's own until `netk.js`. The protein story's build
+  (`use('airports/graph')`) and `test-proteins.mjs`, and the pass story's build (`ORIGINALS`' `fill`, pasting this
+  story's `model.js`), put it in place of `//@@GRAPH@@`; `test-globe.mjs` runs it beside `netk.js`. After editing it,
+  `node tools/engine/all.mjs packages/airports/src/sets/graph.js` rebuilds proteins and pass. Its header, and `model.js`'s
+  comment above `//@@GRAPH@@`, still name this story's build among those that paste `graph.js`: both are pasted into the
+  protein and pass stories' `main.js` (the header) or pass's (the comment), so they are put right at the next release that
+  rebuilds those two for their own reasons, not now (the pilot keeps their programs byte for byte as they were).
 - `sets/globe.js`: the story's one set (`SETS.globe`): the globe's scene in the set's group, faded with it, lit, its
   atmosphere placed and its airports sized by a draw hook (the camera read from its `matrixWorld`), and what the
   hand-written frame did to the globe (its `applyUniforms`) done from the set's params (`globe_nodes` ... `globe_selp`; the
@@ -39,9 +49,10 @@ build used to write (`build.mjs --full <file>` writes that program, `--full -` t
   globeOptions({ explore: [26, -55, 3.5, 0, 0] })`: the airports story's look is the parts' default) and makes the globe
   once (`AM`), moved here from `engine/e2_scene.js` on 7 December 2026 so the shared set harness draws the set
   (`node tools/engine/shot.mjs airports globe`; the same declarations, so the same story).
-- No `engine/e1_head.js`: the story takes the default head (`tools/engine/defaults/e1_head.js`); its own, byte for byte
-  the default since step 18, was deleted on 7 December 2026 (the same `main.js`). The story's description, which its
-  first comment held, is in `packages/airports/README.md`.
+- `engine/e1_head.js` (again since the pilot's part 2, 7 December 2026): the default head
+  (`tools/engine/defaults/e1_head.js`) with one more line, `//#use MATHS NETG`, the shared maths and graph maths
+  `sets/netk.js` reads (`NETG` needs 321: `PART_FLOOR`). Its own head, byte for byte the default since step 18, had been
+  deleted earlier that day. The story's description, which its first comment held, is in `packages/airports/README.md`.
 - `engine/e2_scene.js`: the names the story uses taken from the globe (`AM`, made in `sets/globe.js` with `GLOBE`), the
   shared scene parts, and the globe's look and camera (`@globe` without `globeSet` and `globePrep`: `globePose`, the
   hand-written story's `cameraPose`, and `applyCamera~2`, its `applyCamera`: [lat, lon, height above the surface, tilt,
@@ -81,7 +92,9 @@ build used to write (`build.mjs --full <file>` writes that program, `--full -` t
   airport by index or by code through the set's `point`), `APP` (entering explore mode and the story), the start (`@init`
   whole: the shared `initKeys` with `SEARCH_KEY`, `initGo`, `storyReturn`) and a link's
   `#airports&explore&tab=...&color=...&pillars=...&k=...&iso=...&q=...&nofly`.
-- `test-globe.mjs`: the globe's counts, London to New York, Ushuaia to Tiksi, the chapters and the narration's timing
+- `test-globe.mjs`: the globe's counts, London to New York, Ushuaia to Tiksi, the graph maths of `netk.js` against
+  `graph.js`'s on the real network (every distance, search order, path with its ties, count, share and random number;
+  about 17 s), the chapters and the narration's timing
   (both from `timeline.json`) against the hand-written story's to the millisecond, `main.js`'s `TIMELINE.narration` the
   file's (through `tlNarration`, no table of its own), and the globe pasted unchanged into `main.js` (`node packages/airports/src/test-globe.mjs`, no browser).
 - `minis.js`, `props.json`: the miniature (`airports.globe`, kit b; `node tools/lowpoly/build.mjs`).

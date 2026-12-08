@@ -49,7 +49,7 @@
   - 1372: Streams, trails and loops on the beat (2.7 KB)
 - 1396: Networks (17.1 KB)
   - 1398: Networks (Small World): the contract (17.1 KB)
-- 1555: Data networks (17.3 KB)
+- 1555: Data networks (17.4 KB)
   - 1557: Data networks (slice N2): the item (12.7 KB)
   - 1673: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.6 KB)
 - 1719: Shapes, locks, goggles and behaviours (17.4 KB)
@@ -1559,8 +1559,8 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
 - **What it is** (slice N2, December 2026; the owner, 6 December 2026: the studio's Data network first, stories later;
   `docs/plan-2026-12-06.md` row 7, `docs/details-to-agree-2026-12-06.md` "2, 3 and 4"; `engine/e6zp_dnet.js`). A new kind
   of item, `w` (`w.<id>` in `state()`, `datanets` in `layout.json`, at most 4 a scene, `NETK.LIMITS.nets`): a network of
-  up to 100,000 nodes from a folder of the scene's own files, drawn by the shared parts `NETK` and `NETD` (taken through
-  `tools/studio/taken.txt`; `tools/nets/SPEC.md`, "In the studio"). It stands in the scene and is placed, moved, turned,
+  up to 100,000 nodes from a folder of the scene's own files, drawn by the shared parts `NETK` (with `NETG`, its graph maths, before
+  it since 7 December 2026) and `NETD` (taken through `tools/studio/taken.txt`; `tools/nets/SPEC.md`, "In the studio"). It stands in the scene and is placed, moved, turned,
   sized and locked as a screen is: its width `w` (0.2 to 20 m, 2 m when added) is the layout's longest side.
 - **The record** `{ name, p, q, w, src, look, links, size, color, label, lay, sync, locked, shows }`: `src` the data folder
   (required); `look` `pictures`, `discs` or `glow`; `links` drawn, the strongest (kept only when set, else `DRAW.links`, at

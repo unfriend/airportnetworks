@@ -1,4 +1,4 @@
-# Networks as data: NETK, DRAW, NETD and tools/nets/ (slice N1)
+# Networks as data: NETG, NETK, DRAW, NETD and tools/nets/ (slice N1)
 
 The shared network parts and their tools (the owner, 6 December 2026: "for the rest i say just go"; "30k images enough for
 now, but can be more points in some cases up to 100k"; "3 in and out is perfectly fine / we only need this in specific
@@ -7,31 +7,48 @@ places and i will let you know where and when"). The plan and its decisions: `do
 points 2 and 3. Slice N1 built the parts and the tools; slice N2 (December 2026) gave the studio its *Data network* item,
 its card and its room state (below, "In the studio"; `docs/agents/studio.md`, "Data networks"); slice N3 (December 2026)
 the laptop's converter and the Upload pane's row (below, "The conversion (slice N3)"); wwiznet out where the owner names it
-N4. The meme set's tables from a scrape of Know Your Meme (step 17, part 1, `tools/nets/memes/`): below, "The meme set". No
-story takes the parts yet.
+N4. The meme set's tables from a scrape of Know Your Meme (step 17, part 1, `tools/nets/memes/`): below, "The meme set". One
+story takes one of them: airports takes `NETG`, the graph maths (7 December 2026, the framework's pilot).
 
 ## The parts
 
-All three are parts of `tools/engine/` (`//#part`), so `engine.js` carries them (`node tools/engine/pack.mjs`) and a story
-or the studio takes them with a `//#use` line; the studio takes them through `tools/studio/taken.txt` (`e1_head NETK`,
-`e2_scene DRAW`, `e2_scene NETD`, slice N2), no story yet. They go into existing parts files, so the engine's `API` does
+All four are parts of `tools/engine/` (`//#part`), so `engine.js` carries them (`node tools/engine/pack.mjs`) and a story
+or the studio takes them with a `//#use` line; the studio takes them through `tools/studio/taken.txt` (`e1_head NETG`,
+`e1_head NETK`, `e2_scene DRAW`, `e2_scene NETD`, slice N2; `NETG` since 7 December 2026), airports `NETG` alone. They go into existing parts files, so the engine's `API` does
 not change.
 
 | Part | File | Holds | Why there |
 | --- | --- | --- | --- |
-| `NETK` | `tools/engine/e1_head.js`, after the kit | wwiznet's tables read and written, the pack, the graph maths, the storage limits, the pick grid | no three.js and no page: the Node tools (`tools/nets/netk.mjs`) run the very text of the part |
+| `NETG` | `tools/engine/e1_head.js`, after the kit | the graph maths: CSR, the search from a node, shortest paths, parts, what stays joined (7 December 2026: split from `NETK`) | about 7 KB of program, so a story that needs only these does not take `NETK`'s 53 |
+| `NETK` | `tools/engine/e1_head.js`, after `NETG` | wwiznet's tables read and written, the pack, `NETG`'s graph maths handed on, the storage limits, the pick grid | no three.js and no page: the Node tools (`tools/nets/netk.mjs`) run the very text of both parts |
 | `DRAW` | `tools/engine/e2_scene.js`, after `MOLS` | the drawing budget: points, pictures, links, a selection's links, draws an eye | with the drawing parts; plain numbers, for any story |
 | `NETD` | `tools/engine/e2_scene.js`, after `DRAW` | a pack drawn: pictures, discs or glow, links, a selection, hover, picking, layouts gliding | with the drawing parts (`MOLS` beside it); reads story globals only with `typeof` (`GL`, `DRAW`), so the studio can take it |
 
-A story that takes `NETD` takes `NETK` (e1_head) and `DRAW` (e2_scene) with it. `NETD` throws nothing at load; it reads
+A story that takes `NETK` takes `NETG` before it (`//#use NETG NETK`: `NETK` reads it as it is made; the build refuses
+`NETK` without `NETG` before it, `NEEDS_DECL` and `PART_BEFORE` in `tools/engine/story.mjs`). A story that takes `NETD`
+takes `NETG` and `NETK` (e1_head) and `DRAW` (e2_scene) with it. `NETD` throws nothing at load; it reads
 `GL.renderer` only when no `o.renderer` is given.
+
+### NETG
+
+The graph maths, a part of their own since 7 December 2026 (the airports pilot's fix round: airports took all of `NETK`,
+63 KB more program, for four of them). `NETG.NONE` (0xffffffff), and the graph functions below, from `csr` to `joined`:
+`NETK` hands each on under the same name (`NETK.csr === NETG.csr`), so whatever calls them on `NETK` is unchanged.
+`joined` is a search of its own over bytes (not `components`), as fast as the airports story's own union of parts or
+faster (headless Chromium: 186 calls on its 3,214 airports about 29 ms the first time, 23 warm, against 34 to 41 and 27).
 
 ### NETK
 
 `NETK.LIMITS` `{ nets: 4, nodes: 100000, links: 1000000, layouts: 8, kinds: 32 }` (below, "The limits"; `kinds`, step 17); `NETK.NONE` (0xffffffff: no
-picture). Tables: `tsv(text, edges)`, `tables(files, o)`, `write(T)`, `layouts(T, o)`, `f32(v)`. The graph (any `{ n, ro, rn,
-re }`, a loaded pack among them): `csr(n, e, m)`, `degree(G, i)`, `bfs(G, s, { max, par })`, `path(G, a, b)`,
-`components(G)`, `order(w, m)`, `keep(w, k, idx, m)` (links kept within a budget, for any story: the k strongest without
+picture). Tables: `tsv(text, edges)`, `tables(files, o)`, `write(T)`, `layouts(T, o)`, `f32(v)`. The graph (`NETG`'s, handed on;
+any `{ n, ro, rn, re }`, a loaded pack among them): `csr(n, e, m)`, `degree(G, i)`, `bfs(G, s, { max, par, skip })`, `path(G, a, b)`,
+`components(G, { skip })`, and (7 December 2026, the airports story's graph maths, which take them: `tools/engine/SPEC.md`,
+"The drawing parts") `reach(G, s, o)` (bfs's search with its order: `{ dist, order, n }`), `best(G, a, b, { skip, weight })`
+(a shortest path that, of the equally short, goes through the heaviest nodes, `weight(i)` summed over those between, a
+tie to the neighbour met first in the row; and how many shortest paths there are: `{ path, count }` or null) and
+`joined(G, skip)` (what stays joined with those nodes out, all n counted: `{ pairs, lcc, lost, parts }`, the share of
+ordered pairs a path still joins, the largest part's share, the links with an end out, each once in a graph `csr` made);
+`skip` names nodes taken out (`skip[i]` truthy: never entered), `order(w, m)`, `keep(w, k, idx, m)` (links kept within a budget, for any story: the k strongest without
 sorting them all), `strongest(G, i, k, w)` (a node's), `top(G, k, w)` (the graph's), `selLinks(G, nodes, k, w, ok)` (a
 selection's; `ok(e)`, step 17, keeps only the links it says yes to). Pictures: `slots(pos, n, has, { cols, rows })`. The pack: `pack(T, o)`, `load(bytes, { verify })`,
 `hash(u8)`, `hashing(u8)` (the same hash a part at a time: `.step(words)` -> `''` while it goes on, then the hash),
@@ -434,8 +451,9 @@ in the pack's header), `net.over()` what is past `DRAW`.
 
 ## The tools
 
-- `netk.mjs` - NETK for Node: the part's text from `tools/engine/e1_head.js` (through `tools/engine/parts.mjs`) run as a
-  function.
+- `netk.mjs` - NETK for Node: the parts' text from `tools/engine/e1_head.js` (through `tools/engine/parts.mjs`), `NETG`
+  and then `NETK`, run as a function (`NETG` and `NETK`; `NETK_TEXT` both parts' text, which `test-convert.mjs`'s page
+  loads).
 - `pack.mjs <wwiznet folder> [--out <file.bin>] [--size <column>] [--weight <column>] [--check]` - a folder packed
   (`packFolder` for other tools); `--check` says whether the file is what the folder makes now. An existing pack's page
   size and bundle index are kept when packed again.
@@ -499,7 +517,10 @@ The plan's figures (1.99 MB a page, 31.6 s, 35 ms to unpack) were on made-up til
 `node tools/nets/test.mjs` (about two minutes; nothing written): the tables (a generated set and the awkward cases, missing
 values such as `NA` and `-inf`, numbers past a 32-bit float, a strength or size column that is text or missing, `-0`)
 round trip to the same bytes; 100,000 floats read back as the same 32-bit floats in at most 9 digits; the graph maths
-against brute force on 40 random graphs (self-links, repeats, ties, links without weight) and as the pack has them; the
+against brute force on 40 random graphs (self-links, repeats, ties, links without weight) and as the pack has them, and
+(7 December 2026) with nodes taken out on 60 more (`skip` in `bfs`, `reach` and its order and `components`; `best`'s
+path, weight and count against the heaviest of the shortest paths and their number worked out by hops; `joined` against
+union-find), the airports story's `src/test-globe.mjs` the same maths against its old copies on its real network; the
 pack (the same bytes twice, every array as the tables say, colours, strings, sizes from the preset, slots grouped by
 place, the fingerprint against one bit changed from the header's length to the last byte, an unaligned copy, cut short
 inside its arrays, refusals in words, 26 damaged or lying packs refused at once, an unknown array loaded); the pick grid

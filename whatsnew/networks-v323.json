@@ -1,0 +1,14 @@
+{
+  "version": "networks-v323",
+  "date": "2026-12-08",
+  "new": [
+    "Network theory works out its shortest paths, its search from an airport and its closures with the app's shared network maths (a small graph part, NETG, on which the network kit is now built). The answers are the same, and the Closures curve is a little quicker.",
+    "The studio's Data network takes the same graph part; it loads and converts as before."
+  ],
+  "test": [
+    "Network theory's story and explore mode drawn headlessly as before (the same pictures but for label noise); its paths, hubs and closures give the same numbers on 206 closure sets; the graph part's own tests and the network kit's tests pass."
+  ],
+  "untested": [
+    "How long the Closures tab takes to open the first time on a headset; Network theory played whole on the Quest is measured after this release."
+  ]
+}

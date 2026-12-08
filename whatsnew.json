@@ -1,16 +1,14 @@
 {
-  "version": "networks-v322",
+  "version": "networks-v323",
   "date": "2026-12-08",
   "new": [
-    "Studio prefabs: Save as prefab... on a group's or an item's card keeps it as a file of the scene; under Add, Prefabs places it again 1.5 m in front of you, facing you, as a new group with its own cubes, keys and sounds.",
-    "The Prefabs shelf also lists every other scene's prefabs; placing one brings the files it needs into this scene first (a clashing file goes under from-<scene>/).",
-    "Manage prefabs... removes one (press twice); the relay keeps it in the scene's hidden trash folder.",
-    "Duplicate keeps a model's cut-outs locked, and a duplicated group's cube opens with the copy of its key."
+    "Network theory works out its shortest paths, its search from an airport and its closures with the app's shared network maths (a small graph part, NETG, on which the network kit is now built). The answers are the same, and the Closures curve is a little quicker.",
+    "The studio's Data network takes the same graph part; it loads and converts as before."
   ],
   "test": [
-    "The smoke block studio prefabs; the relay's prefab steps (on a folder and on R2); the prefab table's own test (685 checks)."
+    "Network theory's story and explore mode drawn headlessly as before (the same pictures but for label noise); its paths, hubs and closures give the same numbers on 206 closure sets; the graph part's own tests and the network kit's tests pass."
   ],
   "untested": [
-    "Placing in front of you and facing you on a Quest, the keypad naming, the shelf at arm's length, Hold it on a fresh placement, frame time of a large placement."
+    "How long the Closures tab takes to open the first time on a headset; Network theory played whole on the Quest is measured after this release."
   ]
 }

@@ -43,15 +43,15 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "airports.globe",
-      "needs": 321,
+      "needs": 323,
       "engine": 1,
-      "fp": "a08fb5fc349482c1",
-      "bytes": 5063929,
+      "fp": "e2171dc97ce6714d",
+      "bytes": 5062995,
       "files": {
         "audio/narration.mp3": "5f4b1b8b4f230902",
-        "main.js": "054538082f99165b",
+        "main.js": "00d67a4fc15502a9",
         "minis.js": "06792a3da560f76d",
-        "story.json": "1f297453fd28d686"
+        "story.json": "1cdfb2ef9d6ab710"
       }
     },
     {

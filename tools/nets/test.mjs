@@ -166,6 +166,50 @@ const differs = (G, pos, n, o, d, r) => { const h = G.ray(o[0], o[1], o[2], d[0]
   }
   ok(!bad.length, 'degree, BFS (and within 2 hops), shortest path, components, the order, keep, top, a node\'s and a selection\'s strongest links: as brute force on 40 random graphs (self-links, repeats, ties, links without weight), and as the pack has them', bad.slice(0, 5).join('; '));
 }
+// (7 December 2026, the airports story's graph maths on NETK) nodes taken out (skip), the search's order (reach), the
+// heaviest of the shortest paths and their count (best), what stays joined (joined), against brute force on the graph
+// with those nodes taken out: Floyd-Warshall, the count of shortest paths and the heaviest one by their hops, union-find
+{
+  let bad = [];
+  for (let seed = 1; seed <= 60; seed++) {
+    const R = rng(100 + seed), n = 2 + Math.floor(R() * 30), m = Math.floor(R() * n * 1.8), e = new Uint32Array(2 * m);
+    for (let k = 0; k < m; k++) { e[2 * k] = Math.floor(R() * n); e[2 * k + 1] = R() < 0.05 ? e[2 * k] : Math.floor(R() * n); }
+    const G = NETK.csr(n, e, m), skip = seed % 5 ? Uint8Array.from({ length: n }, () => (R() < 0.25 ? 1 : 0)) : null, out = i => !!(skip && skip[i]);
+    const wt = Array.from({ length: n }, () => Math.floor(R() * 3)), weight = i => wt[i];   // (whole weights: many ties, sums exact)
+    // (brute force: how many links join i and j, both kept; the hops between kept nodes)
+    const mul = Array.from({ length: n }, () => new Array(n).fill(0));
+    for (let k = 0; k < m; k++) { const a = e[2 * k], b = e[2 * k + 1]; if (a !== b && !out(a) && !out(b)) { mul[a][b]++; mul[b][a]++; } }
+    const D = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (out(i) || out(j) ? Infinity : i === j ? 0 : mul[i][j] ? 1 : Infinity)));
+    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (D[i][k] + D[k][j] < D[i][j]) D[i][j] = D[i][k] + D[k][j];
+    for (const s of [0, n - 1, Math.floor(n / 2)]) {
+      const r = NETK.reach(G, s, { skip }), want = Array.from({ length: n }, (_, j) => (D[s][j] === Infinity ? -1 : D[s][j]));
+      if (!same([...r.dist], want) || !same([...NETK.bfs(G, s, { skip })], want)) bad.push(`seed ${seed}: reach ${s}`);
+      const got = [...r.order.slice(0, r.n)];
+      if (r.n !== want.filter(d => d >= 0).length || (r.n && got[0] !== s) || new Set(got).size !== r.n || got.some((v, i) => want[v] < 0 || (i && want[v] < want[got[i - 1]]))) bad.push(`seed ${seed}: reach's order from ${s}`);
+      for (const t of [Math.floor(R() * n), n - 1 - s]) {
+        const b = NETK.best(G, s, t, { skip, weight });
+        if (D[s][t] === Infinity) { if (b) bad.push(`seed ${seed}: best ${s} to ${t} found none`); continue; }
+        // (the count and the heaviest by hops from s: each node's shortest paths from s and their best weight, by distance)
+        const cnt = new Array(n).fill(0), hw = new Array(n).fill(-Infinity), byD = Array.from({ length: n }, (_, i) => i).filter(i => D[s][i] < Infinity).sort((x, y) => D[s][x] - D[s][y]);
+        cnt[s] = 1; hw[s] = 0;
+        for (const v of byD) if (v !== s) for (let u = 0; u < n; u++) if (mul[u][v] && D[s][u] === D[s][v] - 1) { cnt[v] += mul[u][v] * cnt[u]; hw[v] = Math.max(hw[v], hw[u] + (u === s ? 0 : wt[u])); }
+        const p = b && b.path, pw = p ? p.slice(1, -1).reduce((x, v) => x + wt[v], 0) : NaN;
+        if (!p || p.length !== D[s][t] + 1 || p[0] !== s || p[p.length - 1] !== t || p.some((v, i) => i && !mul[p[i - 1]][v]) || b.count !== cnt[t] || pw !== hw[t]) bad.push(`seed ${seed}: best ${s} to ${t}`);
+      }
+    }
+    // (brute force: union-find over the links with both ends kept; the links with an end taken out)
+    const par = Array.from({ length: n }, (_, i) => i), find = x => (par[x] === x ? x : (par[x] = find(par[x])));
+    let lost = 0;
+    for (let k = 0; k < m; k++) { const a = e[2 * k], b = e[2 * k + 1]; if (out(a) || out(b)) lost++; else par[find(a)] = find(b); }
+    const size = new Map();
+    for (let i = 0; i < n; i++) if (!out(i)) size.set(find(i), (size.get(find(i)) || 0) + 1);
+    const J = NETK.joined(G, skip), S = [...size.values()];
+    if (J.pairs !== S.reduce((x, s) => x + s * (s - 1), 0) / (n * (n - 1)) || J.lcc !== Math.max(0, ...S) / n || J.lost !== lost || J.parts !== S.length) bad.push(`seed ${seed}: joined ${JSON.stringify(J)}`);
+    const C = NETK.components(G, { skip });
+    for (let i = 0; i < n; i++) if (out(i) ? C.of[i] !== NETK.NONE : C.of[i] === NETK.NONE) bad.push(`seed ${seed}: components with nodes out`);
+  }
+  ok(!bad.length, 'nodes taken out (bfs, reach and its order, components), the heaviest shortest path and the count of them (best) and what stays joined (joined): as brute force on 60 random graphs (self-links, repeats, ties in weight)', bad.slice(0, 5).join('; '));
+}
 
 // ---- the pack
 let big = null, kindPack = null;
@@ -530,7 +574,7 @@ if (!A.includes('--no-browser')) {
   if (!chromium) { console.log('(no playwright: the browser part skipped)'); }
   else {
     const engine = fs.readFileSync(path.join(ROOT, 'engine.js'), 'utf8');
-    ok(['NETK', 'DRAW', 'NETD'].every(k => engine.includes(JSON.stringify(k) + ':')), 'engine.js carries NETK, DRAW and NETD (else: node tools/engine/pack.mjs)');
+    ok(['NETG', 'NETK', 'DRAW', 'NETD'].every(k => engine.includes(JSON.stringify(k) + ':')), 'engine.js carries NETG, NETK, DRAW and NETD (else: node tools/engine/pack.mjs)');
     const mem = new Map([['/set/net.bin', small.bin], ['/kset/net.bin', kindPack.bin], ...small.pages.map((b, i) => [`/set/pages/page-${String(i).padStart(2, '0')}.bin`, b])]);
     const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm' };
     const asked = [];   // (the pages asked for, in order)

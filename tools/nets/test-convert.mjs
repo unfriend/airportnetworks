@@ -28,12 +28,11 @@ import http from 'node:http';
 import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { NETK } from './netk.mjs';
+import { NETK, NETK_TEXT } from './netk.mjs';
 import { NETC, NETC_TEXT } from './netc.mjs';
 import { makeDataset, photoPixels, genTables, rng } from './gen.mjs';
 import { transcode, encode, drawPage, FORMAT } from './pages.mjs';
 import { convertPath } from './convert.mjs';
-import { parts } from '../engine/parts.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 const A = process.argv.slice(2), arg = k => { const i = A.indexOf(k); return i >= 0 ? A[i + 1] : null; };
 const DIR = arg('--keep') || fs.mkdtempSync(path.join(os.tmpdir(), 'netconv-'));
@@ -306,7 +305,7 @@ if (!A.includes('--no-browser') && havePw) { try { pw = await import(process.env
 const chromium = pw && (pw.chromium || (pw.default && pw.default.chromium));
 if (chromium && R1) {
   console.log('the same in the page');
-  const NETK_TEXT = parts('e1_head').get('NETK'), FFLATE = fs.readFileSync(path.join(ROOT, 'tools', 'studio', 'vendor', 'fflate.min.js'), 'utf8');
+  const FFLATE = fs.readFileSync(path.join(ROOT, 'tools', 'studio', 'vendor', 'fflate.min.js'), 'utf8');
   const lib = { '/lib/netk.js': NETK_TEXT, '/lib/fflate.js': FFLATE, '/lib/netconv.js': NETC_TEXT };
   const srv = http.createServer((req, res) => {
     const u = decodeURIComponent(new URL(req.url, 'http://x').pathname);

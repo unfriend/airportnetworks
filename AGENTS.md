@@ -17,7 +17,7 @@ and its authors: `docs/agents/stories.md` and `docs/data-and-permissions.md`.
 
 | Key | Title | `main.js` | Notes |
 | --- | --- | --- | --- |
-| `airports` | Network theory | built | on the template since v320: the shared globe parts (its look, camera, labels and legend; pass and the exposome take the same globe), `PANES`, `XDEF` and the shared keys; its timeline `src/timeline.json`; its routes and maths stay `src/sets/model.js` |
+| `airports` | Network theory | built | on the template since v320: the shared globe parts (its look, camera, labels and legend; pass and the exposome take the same globe), `PANES`, `XDEF` and the shared keys; its timeline `src/timeline.json`; its routes stay `src/sets/model.js`, its graph maths on the shared `MATHS` and `NETG` since v323 (`src/sets/netk.js`; `graph.js` the copy proteins and pass paste); its narration's timing as data since v321 |
 | `lbi` | LBI Network Medicine tour | built | its `sets/body.js`, `tissue.js`, `web.js` are read by other stories |
 | `nmd` | Rare muscle diseases | built | the authors' data stays out of the repository; endo reads `motor.js`, `data.js` |
 | `endo` | Disease endotypes | built | reads nmd |
@@ -147,7 +147,7 @@ file gets at most a line per feature, and only when an agent needs it before it 
 - The developer logbook (7 December 2026): `logbook.html`, `logbook.js` and `logbook.css`, a page the relay serves that reads the relay's
   folder `logbook` (R2 on the test relay; its content never in the repository) behind the password; how to add a day and
   check the folder: `tools/logbook/README.md`, `tools/logbook/check.mjs`.
-- Networks of up to 100,000 nodes (v300 to v302): the shared parts `NETK` and `NETD` and the `DRAW` budget (`tools/engine/e1_head.js`,
+- Networks of up to 100,000 nodes (v300 to v302): the shared parts `NETK` (built on the graph part `NETG` since v323) and `NETD` and the `DRAW` budget (`tools/engine/e1_head.js`,
   `e2_scene.js`; `tools/nets/` makes packs and picture pages, `tools/nets/SPEC.md`), first used by the studio's Data network
   (kind `w`, `tools/studio/engine/e6zp_dnet.js`; `studio.md`; its test scene `datanet`, its bench plan `datanet`). A dataset (a
   wwiznet folder or ZIP with its pictures) gets in through the studio's Upload pane on a laptop or `node tools/nets/convert.mjs`
@@ -177,6 +177,9 @@ file gets at most a line per feature, and only when an agent needs it before it 
   `@globecam`, `@globe-orbit`; a globe camera whose views are timeline `globe` events; labels on a set's point; `legendHTML`),
   new shared pane rows (`list`, `seg`, `big`, `plot`, `ends`), all from shell 320 (`tools/engine/SPEC.md`, "The globe parts";
   `tools/packages/AUTHORING.md` 13; the starter `tools/packages/template-globe/`; the test `tools/engine/test-globe.mjs`).
+- Studio prefabs (v322): a group or an item saved as a file of its scene, the Add pane's shelf listing every scene's prefabs,
+  placing one (another scene's files brought in), removing into the scene's hidden trash; Duplicate keeps cut-outs locked and
+  gives a copied cube the copied key (`docs/agents/studio.md`; `tools/studio/engine/prefab.js`, `test-prefab.mjs`).
 - Takes (`takes.js`, `HOST.takes`, v304): developer mode records your head, hands and voice in a headset into a story's copy on
   the relay, with a live mirror while recording; every device playing the copy plays them as the room's mannequin
   (`shell.md`, "Takes: record and play"; smoke block `takes`, which needs ffmpeg and ffprobe).
