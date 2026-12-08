@@ -1,6 +1,7 @@
 // Checks a story narrated with narrate.mjs in headless Chromium, from the recording the page itself decodes:
 //   - every spoken line starts 0.3 s after its cue (the words found in the decoded audio against NARRATION_SYNC and the
-//     panel's data-at cues), and nothing else is spoken; each chapter starts with its heading's words and its words end
+//     panel's data-at cues, or a data-line's time from the timeline's data), and nothing else is spoken; each chapter
+//     starts with its heading's words and its words end
 //     where NARRATION_ENDS says, before its slideshow stop;
 //   - the story's clock follows the sound while it plays;
 //   - a jump to a line lands the sound there, in step with the clock;
@@ -76,15 +77,20 @@ const R = await page.evaluate(() => {
   const ends = P('typeof NARRATION_ENDS === "object" ? NARRATION_ENDS : {}');
   // the cues with words to say: not small print, not a button, not a line carrying on the one before (lower case)
   const cues = [];
+  // (F6: a panel line the timeline's data times, data-line, has an empty data-at and the story's own time, ST.items, as
+  // narrate.mjs reads it; one no event times never shows and is not said)
+  const timed = new Map();
+  try { for (const it of P('typeof ST === "object" && ST && Array.isArray(ST.items) ? ST.items : []')) for (const x of it.els || []) if (x && x.el) timed.set(x.el, x.at - it.ch.a); } catch (e) { /* none */ }
+  const atOf = el => (el.dataset.line && timed.has(el) ? timed.get(el) : +el.dataset.at || 0);
   for (const sec of document.querySelectorAll('section.ch')) {
     const c = CH.find(c => c.key === sec.dataset.ch);
     const mine = [];
     for (const el of sec.querySelectorAll('[data-at]')) {
-      if (el.closest('.credits')) continue;
+      if (el.closest('.credits') || !isFinite(atOf(el))) continue;
       const x = el.cloneNode(true); x.querySelectorAll('button, svg').forEach(b => b.remove());
       // (data-say: what is said in its place; empty, not read, as a chart or a live counter)
       const txt = (el.hasAttribute('data-say') ? el.dataset.say : x.textContent).replace(/\s+/g, ' ').trim();
-      if (txt) mine.push({ s: c.a + (+el.dataset.at || 0), txt });
+      if (txt) mine.push({ s: c.a + atOf(el), txt });
     }
     // (in story time; a line starting in lower case carries on the one before unless that one ended: 'Weitersagen!' /
     // 'wie sich ...' are two lines)
@@ -149,7 +155,9 @@ async function inStep() {
 }
 
 // ------------------------------------------------------------------ jumps
-const pick = R.cues.filter((c, i) => i % Math.max(1, Math.floor(R.cues.length / 6)) === 3).slice(0, 6);
+// (up to six lines spread over the story, each the fourth of its stretch; a story of under 24 lines, a template's, its
+// first lines in turn: i % 1 === 3 picked none, F6)
+const every = Math.max(1, Math.floor(R.cues.length / 6)), pick = R.cues.filter((c, i) => i % every === Math.min(3, every - 1)).slice(0, 6);
 for (const c of pick) {
   await page.evaluate(t => HOST.cur.peek(`(APP.seek(${t}), APP.playing || APP.togglePlay())`), c.rec);
   try {

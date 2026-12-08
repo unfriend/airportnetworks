@@ -11,6 +11,7 @@ node packages/<key>/src/test-data.mjs                              # your data's
 node tools/packages/check.mjs packages/<key> --load                # the rules, then the story in a page and the headset's panel
 node tools/engine/shot.mjs <key> <set> --t 3                       # one set in a picture (packages/<key>/src/shots/)
 node relay/server.mjs --static . --watch --build                   # look at it: http://localhost:8787/#<key>
+node tools/voice/narrate.mjs <key> --dry                           # a synthetic voice: what it reads, when (section 4)
 ```
 
 `new.mjs` writes `story.json` (its `needs` the lowest the template's parts allow), `README.md` and `src/`, with your key
@@ -27,7 +28,7 @@ The files you edit:
 | `story.json`, `README.md` | its card (title, kick, colour, one sentence), who made it, its data and the permission to show it (section 1) |
 | `src/sets/data.js` | the data and every number the story quotes, `<KEY>_DATA`; its `facts` are `FACTS` in the text (section 3, "A file of data or helpers") |
 | `src/sets/<set>.js` | what the story draws, a file a set, each listed once, in `build.mjs`'s `SETS`, in the order the story shows them (the build writes `SET_ORDER` from it; the first is the scene explore mode opens on; section 3) |
-| `src/timeline.json` | the chapters and every timed change (section 4) |
+| `src/timeline.json` | the chapters, every timed change and the narration's timing (section 4) |
 | `src/engine/e3_story.js` | `NARROW`, `FACTS`, each chapter's words (section 4); the rest is `//#use @story-std` |
 | `src/engine/e4_explore.js` | explore mode: `SCENES`, `TABS`, the shared state `XDEF`, `COLLAB_V`, `PANES` (section 5); the rest is `//#use @explore-std` |
 | `src/test-data.mjs` | a check for each number the story quotes (section 10) |
@@ -584,13 +585,16 @@ it labels: a set's anchor by name, else a place the set's `point(at)` gives (air
 **Narration.** None by default: the story then runs at the pace its text can be read. `NARRATION_SYNC` maps the
 recording's clock (or, with no recording, the reading pace) to story time, and `NARRATION_ENDS` says where each
 chapter's words end in the recording (a slideshow stop waits for them). Both are tables in `engine/e3_story.js`, or, in a
-story on the timeline as data, its `src/timeline.json`'s `narration` (below; airports since 7 December 2026). The tools
-below write them wherever the story keeps them.
+story on the timeline as data, its `src/timeline.json`'s `narration` (below; airports since 7 December 2026, and every
+story made from a template since F6, 8 December 2026, which starts with the story's own clock there). The tools below
+write them wherever the story keeps them.
 
 - No recording: `node tools/pace.mjs <url> --write <key>` writes the pace from the words on the panel.
 - A synthetic voice: `node tools/voice/narrate.mjs <key>` renders `audio/narration.mp3` and the table, then
   `node tools/voice/check.mjs <key>`. After every change to the spoken words, run both again. The voice's setup is
-  `tools/voice/README.md`, "Setup (once)".
+  `tools/voice/README.md`, "Setup (once)". Run it with `--dry` first (`--lines` only lists the lines and their times): it
+  speaks and lays out the lines, prints the narration as it would be written and writes nothing into the app (`--out
+  FILE` keeps the MP3 to hear).
 - What is spoken is each line's `data-say`, not the panel's text. `data-say=""` keeps a line silent (headings, titles,
   captions).
 
@@ -626,10 +630,17 @@ narration as data"). A story on the timeline as data may keep its narration's ti
   `NARRATION_ENDS` (recording seconds by chapter key); the build checks them and fails a fault with its place.
 - In `e3_story.js` the two tables go, and `//#use tlNarration` stands where they stood (before `//#use storyT narrT
   T_END`); `"needs": 321` in `story.json`. The build refuses the data without the part and the part without the data.
-  Under the group (F3): `//#use tlNarration` on the line before `//#use @story-std -NARRATION_SYNC` (the group's own
-  `NARRATION_SYNC` is the one without a recording, and `T_END` reads the story's as the program starts).
+  Under the group (F3): since F6 `@story-std` takes `tlNarration` itself, so a story made from a template writes nothing
+  for it; its `timeline.json` starts with `"sync": [[0, 0], [<end>, <end>]], "ends": {}` (no recording: the story's own
+  clock). A story made from the template before F6 (with `NARRATION_SYNC` from the group) is refused by its next build,
+  which prints the `narration` to add to its file.
+- The last pair is the story's end: its story time is the last chapter's end (the build checks it). With no recording,
+  change it with the chapters (`[[0, 0], [50, 50]]` when the last chapter ends at 50); with a voice, `narrate.mjs` writes
+  it again.
 - `node tools/voice/narrate.mjs <key>` and `node tools/pace.mjs <url> --write <key>` write the file's `narration` then
-  (narrate the pairs and the ends, pace the pairs), keeping its `about` and the rest of the file, and build.
+  (narrate the pairs and the ends, pace the pairs), keeping its `about` and the rest of the file, and build. A panel line
+  the timeline times (`data-line`) is read at its `line` event's time; one no event times never shows and is not read.
+  Then `node tools/voice/check.mjs <key>`, and commit `audio/narration.mp3` with the file, `main.js` and the index.
 - The narration is not part of a copy's timing (a retime moves the events, never the recording). In the lane view a copy
   of such a story shows *Voice (read only)* above the lanes: each spoken line (its `data-say`, else its words) from its
   panel line's own time to where the next one starts or the chapter's words end. Drag a panel line and see where it now

@@ -7,7 +7,7 @@
 // TIMELINE and the shared part tlNarration makes the story's NARRATION_SYNC and NARRATION_ENDS; tools/voice/narrate.mjs
 // writes it there (narrationWrite) for a story whose file holds it, as code for the others.
 // exports: FILE, KINDS, norm, bare, check, checkNarration, storyFaults, canon, fp, read, pasteText, extract, format,
-// narrationWrite, chaptersOf
+// narrationWrite, narrationLines, chaptersOf
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
@@ -40,7 +40,18 @@ export function check(d) {
     else if (i && c.a < d.chapters[i - 1].b - 1e-9) out.push(`chapters[${i}] (${c.key}) starts before ${d.chapters[i - 1].key} ends`);
   });
   if (d.start !== undefined && (!d.start || typeof d.start !== 'object' || Array.isArray(d.start) || !Object.entries(d.start).every(([k, v]) => /^[A-Za-z_]\w{0,59}$/.test(k) && isVal(v)))) out.push('start: { <param>: a number or a $name }');
-  if (d.narration !== undefined) out.push(...checkNarration(d.narration, Array.isArray(d.chapters) ? d.chapters.map(c => c && c.key) : null));
+  if (d.narration !== undefined) {
+    const nb = checkNarration(d.narration, Array.isArray(d.chapters) ? d.chapters.map(c => c && c.key) : null);
+    out.push(...nb);
+    // (F6, 8 December 2026: the narration's last pair is the story's end, [its end on the recording's clock, the last
+    // chapter's end]: T_END is that pair's recording time, so a sync that ends elsewhere cuts the story short or runs it on
+    // past its chapters; a story made from a template whose chapters changed, its pairs not, is the case to catch)
+    const C = Array.isArray(d.chapters) && d.chapters.length ? d.chapters[d.chapters.length - 1] : null, S = d.narration && d.narration.sync;
+    if (!nb.length && C && num(C.b) && Array.isArray(S) && Math.abs(S[S.length - 1][1] - C.b) > 0.01) {
+      out.push(`narration.sync ends at story ${S[S.length - 1][1]} s, the last chapter (${C.key}) at ${C.b} s: the last pair is the story's end`
+        + ` (with no recording yet, the story's own clock: [[0, 0], [${C.b}, ${C.b}]]; node tools/voice/narrate.mjs <key> writes a voice's pairs, node tools/pace.mjs <url> --write <key> a reading pace's)`);
+    }
+  }
   if (!Array.isArray(d.ev)) out.push('ev: [events]');
   else for (const b of norm(d.ev).bad) {
     const e = d.ev[b.i], what = e && typeof e === 'object' ? [e.what, e.on, num(e.t) ? e.t + ' s' : ''].filter(Boolean).join(' ') : '';
@@ -180,8 +191,9 @@ export function format(d) {
 }
 // a story's narration written into its src/timeline.json (tools/voice/narrate.mjs, tools/pace.mjs): the file read, its
 // narration's sync and ends replaced (ends left as they were when not given; its about kept), checked and written in the
-// one form; the text written. Only for a file that holds a narration already: a story whose timing is code keeps its tables
-export function narrationWrite(src, sync, ends) {
+// one form; the text written. Only for a file that holds a narration already: a story whose timing is code keeps its tables.
+// dry: the text it would write, nothing written (narrate.mjs --dry prints its narration: F6)
+export function narrationWrite(src, sync, ends, dry) {
   const r = read(src);
   if (!r || !r.data.narration) throw new Error(`${path.join(src, FILE)}: no narration in it (the story's NARRATION_SYNC is code: write it there)`);
   const d = JSON.parse(JSON.stringify(r.data));
@@ -190,8 +202,10 @@ export function narrationWrite(src, sync, ends) {
   const bad = check(d);
   if (bad.length) throw new Error(`src/${FILE}, the narration not written:\n${bad.map(b => '  ' + b).join('\n')}`);
   const text = format(d);
-  fs.writeFileSync(r.file, text);
+  if (!dry) fs.writeFileSync(r.file, text);
   return text;
 }
+// the narration's lines of a timeline file's text in its one form ("narration": { ... },), for a tool to print
+export const narrationLines = text => { const L = String(text).split('\n'), i = L.indexOf('  "narration": {'), j = L.indexOf('  },', i); return i < 0 || j < 0 ? [] : L.slice(i, j + 1); };
 // the chapter an event's time falls in (its key), for messages
 export const chaptersOf = (d, t) => { const c = (d.chapters || []).find(x => t >= x.a && t < x.b) || (d.chapters || [])[d.chapters.length - 1]; return c ? c.key : ''; };

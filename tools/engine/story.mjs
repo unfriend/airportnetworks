@@ -1036,7 +1036,13 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   // one without the other is a story that plays the wrong timing, or none)
   const takesNarr = /^\/\/#use .*\btlNarration\b/m.test(own), hasNarr = !!(tl && tl.data.narration);
   if (hasNarr && !takesNarr) fail(`packages/${key}: src/timeline.json holds the narration's timing, but the story does not take it: write //#use tlNarration in engine/e3_story.js in place of its NARRATION_SYNC and NARRATION_ENDS (tools/engine/SPEC.md, "The narration as data")`);
-  if (takesNarr && !hasNarr) fail(`packages/${key}: main.js names tlNarration, which reads the timeline file's narration, but src/timeline.json holds none: write its "narration": { "sync": [...], "ends": { ... } } (tools/engine/SPEC.md, "The narration as data")`);
+  // (F6, 8 December 2026: the group @story-std takes tlNarration, so a story made from either template holds one from the
+  // start; a story without a recording writes its own clock there, the pairs [0, 0] and [its end, its end])
+  if (takesNarr && !hasNarr) {
+    const end = tl && Array.isArray(tl.data.chapters) && tl.data.chapters.length ? tl.data.chapters[tl.data.chapters.length - 1].b : null;
+    fail(`packages/${key}: main.js names tlNarration (the group @story-std takes it since F6), which reads the timeline file's narration, but src/timeline.json holds none: write its "narration" between "start" and "ev", `
+      + `${end === null ? '{ "sync": [[0, 0], [<the last chapter\'s end>, <the same>]], "ends": {} }' : `"narration": { "sync": [[0, 0], [${end}, ${end}]], "ends": {} }`} while the story has no recording (its own clock; node tools/voice/narrate.mjs ${key} writes a voice's there) (tools/engine/SPEC.md, "The narration as data")`);
+  }
   const dup = dupes(src, sets, files, kit);
   if (dup.length) fail(`packages/${key}: a name is declared at top level more than once in the program (the later one would win, or lose, silently):\n${dup.map(d => '  ' + d).join('\n')}`);
   const nc = compiles(full);

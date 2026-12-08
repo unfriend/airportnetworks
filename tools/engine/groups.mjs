@@ -97,13 +97,14 @@ export const GROUPS = {
   // live viewer (NETV: its loading, the card, the tip, picking and pressing through hooks); needs @netview-data
   netview: { area: 'e2_scene', text: '//#use DRAW LABELD NETD NETV' },
   // e3_story: the standard story (F3, 8 December 2026), 64 parts: the chapters from the timeline's data and the
-  // narration's timing (none: the story's own clock), the params at rest and keyed, the views, the camera, the labels,
+  // narration's timing, the timeline file's too (tlNarration, F6: with no recording yet the story's own clock, a voice's
+  // once tools/voice/narrate.mjs has written it there), the params at rest and keyed, the views, the camera, the labels,
   // the timeline as data and the page's timeline; a story's engine/e3_story.js takes it first, then holds its content
   // alone (NARROW, its words: buildStory with @story-end). A part dropped (-name) is the story's own
   'story-std': { area: 'e3_story', text: [
     '//#use head',
-    '// the chapters (the timeline\'s data) and the narration\'s timing: none, the story keeps its own clock',
-    '//#use TL_KINDS tlNorm tlChapters TLX CH NARRATION_SYNC storyT narrT T_END chNarrT',
+    '// the chapters and the narration\'s timing, both the timeline\'s data (src/timeline.json: its chapters and its narration)',
+    '//#use TL_KINDS tlNorm tlChapters TLX CH tlNarration storyT narrT T_END chNarrT',
     '//#use DEF_MORE C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift',
     '//#use FIT narrowOf anchorOf API f2 word listOf inkCol swCol',
     '//#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText',

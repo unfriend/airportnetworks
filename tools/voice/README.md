@@ -102,12 +102,16 @@ A story whose `src/timeline.json` holds a `narration` (the narration as data, th
 `tools/engine/SPEC.md`, "The narration as data") keeps its two tables there, not in `e3_story.js`: the script then writes
 the new pairs and ends into that file's `narration` (`narrationWrite` in `tools/engine/timeline.mjs`: its `about` and the
 rest of the file kept, the table checked first and a bad one refused with the file left as it was), then builds and
-scans as for any package. `tools/pace.mjs --write` does the same with its pairs. Only airports holds one so far, and its
-recording is a person's, which the script refuses to replace, so neither writes it today; the path is tested only by
-`node tools/engine/test-timeline.mjs` on a copy of airports' file (`narrationWrite`, also with a two-language `ends`, the
-later of each chapter's as the script works it out), never end to end. The first story with a synthetic voice whose
-narration moves into the data (hello or the template, when the pilot goes on): run the script in a scratch copy of the
-app first (`--dry` stops before anything is written) and read the diff of its `src/timeline.json` before the real run.
+scans as for any package. `tools/pace.mjs --write` does the same with its pairs. airports holds one (its recording is a
+person's, which the script refuses to replace), and since F6 (8 December 2026) every story made from a template does,
+starting with the story's own clock (`[[0, 0], [<end>, <end>]]`, no ends); the script writes a voice's there. With
+`--dry` it prints the file's `narration` as it would be written and writes nothing: run that first and read it. A
+two-language `ends` (the later of each chapter's) is tested by `node tools/engine/test-timeline.mjs` on a copy of
+airports' file.
+
+Proven end to end on 8 December 2026 (F6, `tools/engine/SPEC.md`, "The templates' narration (F6)"): a story made with
+`node tools/packages/new.mjs` in a scratch copy of the app, `--lines`, `--dry`, the real run (Kokoro set up as "Setup
+(once)" says) and `node tools/voice/check.mjs <key>`, all of it passing; the recording unheard.
 
 ## A story in two languages
 
@@ -138,7 +142,9 @@ node tools/voice/check.mjs pass --quick --lang de        # German
 
 ## What is read
 
-- Each chapter's lines, as `tools/narration.mjs` lists them: the text under each `data-at` cue, at its story time. The
+- Each chapter's lines, as `tools/narration.mjs` lists them: the text under each `data-at` cue, at its story time. A
+  line the timeline's data times (`data-line`, its `data-at` empty) is read at its `line` event's time, the story's own
+  (F6; before, such a line was read at its chapter's start); one no event times never shows and is left out. The
   chapter's heading (its `h2`, or the title's `h1`) is read as a short announcement, with a longer pause after it.
 - A line that carries on the one before (it starts in lower case, the one before has no full stop) is read with it:
   *A glimpse into the future* / *of network medicine* is one sentence.

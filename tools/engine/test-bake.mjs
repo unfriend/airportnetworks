@@ -26,6 +26,13 @@
 //   a panel line moved leaves them where they are (the recording is fixed); the view one lane taller for it, airports' lanes
 //   past its height scrolled by Shift and the wheel (or the wheel over their names), the voice lane pinned; the words read
 //   past a brace in a string, a nested template and a tag of the line's own name (airports' paths.def among them).
+// - (F6, 8 December 2026) a story made from each template (tools/packages/new.mjs into a made-up app beside the checkout's
+//   shell, served by a relay of its own): its timeline holds the narration's timing from the start, which the story plays
+//   (NARRATION_SYNC, NARRATION_ENDS, T_END, the chapters on the recording's clock: the template's own clock, and a voice's
+//   pairs written by narrationWrite as narrate.mjs writes them); its copy's Timing shows the spoken lines (the template's
+//   words, each at its line's time, a chapter's last to where its words end: the chapter's end with no recording, the
+//   voice's end taken through its pairs with one); a panel line dragged and saved; bake.mjs bakes it from the relay into
+//   the made-up app, the narration in the file kept byte for byte, built there, --check holding.
 // --app: the app to serve (default this checkout); hello needs release 312 and airports 321, so before that release a
 // scratch copy whose sw.js VERSION says networks-v321 (node tools/release.mjs run there). Playwright with Chromium
 // (PLAYWRIGHT_MODULE names it).
@@ -35,7 +42,7 @@ import path from 'path';
 import { spawn, spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { freePort } from '../lib/serve.mjs';
-import { norm, fp, read } from './timeline.mjs';
+import { norm, fp, read, narrationWrite, narrationLines } from './timeline.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 const args = process.argv.slice(2), opt = f => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : undefined; };
 const APP = path.resolve(opt('--app') || ROOT), KEEP = args.includes('--keep');
@@ -46,13 +53,18 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'bake-')), SC = path.join(TMP,
 fs.cpSync(path.join(APP, 'tools', 'studio', 'test', 'scenes', 'test'), path.join(SC, 'test'), { recursive: true });
 const OWN = read(path.join(APP, 'packages', 'hello', 'src')).data, OWN_FP = fp(OWN);
 
-// ---- the relay
-const port = await freePort();
-const relay = spawn(process.execPath, ['relay/server.mjs', '--port', String(port), '--host', '127.0.0.1', '--static', APP, '--scenes', SC, '--quiet'], { cwd: APP, env: { ...process.env, RELAY_ARGS: '', COLLAB_TOKEN: '', COLLAB_SCENES: '' } });
-let rout = '';
-const up = await new Promise(res => { const t = setTimeout(() => res(false), 20000); const on = d => { rout += d; if (/listening on http/.test(rout)) { clearTimeout(t); res(true); } }; relay.stdout.on('data', on); relay.stderr.on('data', on); relay.on('exit', () => { clearTimeout(t); res(false); }); });
-if (!up) { console.log('the relay did not start: ' + rout.slice(0, 400)); process.exit(1); }
-const base = `http://127.0.0.1:${port}/`;
+// ---- the relay (a second one for the stories made from the templates: their made-up app, F6)
+const relays = [];
+async function startRelay(stat, scenes) {
+  const port = await freePort();
+  const relay = spawn(process.execPath, ['relay/server.mjs', '--port', String(port), '--host', '127.0.0.1', '--static', stat, '--scenes', scenes, '--quiet'], { cwd: APP, env: { ...process.env, RELAY_ARGS: '', COLLAB_TOKEN: '', COLLAB_SCENES: '' } });
+  relays.push(relay);
+  let rout = '';
+  const up = await new Promise(res => { const t = setTimeout(() => res(false), 20000); const on = d => { rout += d; if (/listening on http/.test(rout)) { clearTimeout(t); res(true); } }; relay.stdout.on('data', on); relay.stderr.on('data', on); relay.on('exit', () => { clearTimeout(t); res(false); }); });
+  return up ? `http://127.0.0.1:${port}/` : 'the relay did not start: ' + rout.slice(0, 400);
+}
+const base = await startRelay(APP, SC);
+if (!/^http/.test(base)) { console.log(base); relays.forEach(r => r.kill()); process.exit(1); }
 
 const PW = await import(process.env.PLAYWRIGHT_MODULE || 'playwright'), chromium = PW.chromium || PW.default.chromium;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -66,7 +78,7 @@ async function open(hash, o) {
   p.on('pageerror', e => errors.push(tag + ': ' + (e.stack || e.message)));
   p.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push(tag + ': ' + m.text()); });
   if (o.main) await p.route(/\/packages\/hello\/main\.js(\?.*)?$/, r => r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(o.main, 'utf8') }));
-  await p.goto(base + 'index.html' + hash, { timeout: 90000 });
+  await p.goto((o.base || base) + 'index.html' + hash, { timeout: 90000 });
   return p;
 }
 const until = (p, fn, arg, ms) => p.waitForFunction(fn, arg, { timeout: ms || 60000, polling: 100 }).then(() => true, () => false);
@@ -286,11 +298,93 @@ try {
     ok(g.snaps.length > 0 && g.snaps.every(t => t >= 88 && t <= 97), 'the snaps follow the moved ramp (88 to 97 s), found by its values', J(g.snaps));
     await G.context().close();
   }
+
+  // ---- (F6) a story made from each template: the narration's timing as data from the start, its copy's Timing with the
+  // spoken lines, a bake that keeps the narration. A made-up app (TMP/tapp): the served app's shell files and packages/ of
+  // the two stories alone (new.mjs --root, built with this checkout's tools), served by a relay of its own
+  {
+    const TA = path.join(TMP, 'tapp'), TSC = path.join(TMP, 'tscenes');
+    for (const e of fs.readdirSync(APP, { withFileTypes: true })) {
+      if (!['packages', 'examples', 'docs', 'tools', 'relay', 'node_modules'].includes(e.name) && !e.name.startsWith('.')) fs.cpSync(path.join(APP, e.name), path.join(TA, e.name), { recursive: true });
+    }
+    fs.mkdirSync(path.join(TA, 'packages'), { recursive: true });
+    fs.mkdirSync(path.join(TA, 'tools', 'packages'), { recursive: true });
+    fs.copyFileSync(path.join(ROOT, 'tools', 'packages', 'SPEC.md'), path.join(TA, 'tools', 'packages', 'SPEC.md'));
+    fs.cpSync(path.join(APP, 'tools', 'studio', 'test', 'scenes', 'test'), path.join(TSC, 'test'), { recursive: true });
+    const run = a => spawnSync(process.execPath, a, { cwd: ROOT, encoding: 'utf8', timeout: 240000, env: { ...process.env, BAKE_TOKEN: '', NOTES_TOKEN: '' } });
+    const out = r => ((r.stdout || '') + (r.stderr || '')).slice(-700);
+    const made = [['tvoice', [], 'template'], ['gvoice', ['--globe'], 'globe template']];
+    for (const [k, extra, what] of made) {
+      const r = run([path.join(ROOT, 'tools', 'packages', 'new.mjs'), k, ...extra, '--root', TA, '--build']);
+      ok(r.status === 0 && fs.existsSync(path.join(TA, 'packages', k, 'main.js')), `${k}: made from the ${what} and built (new.mjs --root --build)`, out(r));
+    }
+    const src = k => path.join(TA, 'packages', k, 'src'), N0 = k => read(src(k)).data.narration;
+    ok(made.every(([k]) => J(N0(k).sync) === '[[0,0],[40,40]]' && J(N0(k).ends) === '{}'), 'each holds the narration\'s timing from the start: the story\'s own clock, [[0, 0], [40, 40]], no ends', J(made.map(([k]) => N0(k))));
+    // (a voice's pairs and ends into the first, as narrate.mjs writes them, narrationWrite; the second keeps the template's)
+    const VS = [[0, 0], [24, 20], [50, 40]], VE = { title: 22, grow: 47 };
+    narrationWrite(src('tvoice'), VS, VE);
+    const rb = run([path.join(src('tvoice'), 'build.mjs'), '--root', ROOT]), rs = run([path.join(ROOT, 'tools', 'packages', 'scan.mjs'), '--root', TA]);
+    ok(rb.status === 0 && rs.status === 0, 'tvoice: a voice\'s pairs and ends written into its file (narrationWrite), built and listed', out(rb) + out(rs));
+    const tbase = await startRelay(TA, TSC);
+    ok(/^http/.test(tbase), 'a relay of its own for the made-up app', tbase);
+    if (/^http/.test(tbase)) {
+      const builtK = (p, k) => until(p, k => typeof HOST !== 'undefined' && HOST.curKey === k && !!HOST.cur && HOST.loading.built() && HOST.cur.peek('typeof TLX === "object" && !!TLX.own'), k, 120000);
+      // what each plays: the file's pairs and ends, T_END the last pair's recording time, each chapter on the recording's clock
+      const want = { tvoice: { s: VS, e: VE, end: 50, na: [[0, 24], [24, 50]] }, gvoice: { s: [[0, 0], [40, 40]], e: {}, end: 40, na: [[0, 20], [20, 40]] } };
+      for (const [k] of made) {
+        const P = await open('#' + k, { tag: k, base: tbase });
+        ok(await builtK(P, k), `${k}: plays (#${k} on the made-up app)`);
+        const g = JSON.parse(await P.evaluate(() => HOST.cur.peek('JSON.stringify({ s: NARRATION_SYNC, e: NARRATION_ENDS, end: T_END, na: CH.map(c => [c.na, c.nb]) })')));
+        ok(J(g) === J(want[k]), `${k}: the story plays its file's narration (NARRATION_SYNC, NARRATION_ENDS, T_END ${want[k].end}, the chapters on the recording's clock)`, J(g));
+        const cp = await P.evaluate(k => HOST.arrange.copy(k).catch(e => 'ERR ' + e.message), k);
+        ok(cp === k + '-copy', `${k}: a copy made on the relay`, cp);
+        await P.context().close();
+      }
+      const S2 = await open('#studio&scene=test&edit', { tag: 'studio (templates)', base: tbase });
+      const ss2 = x => S2.evaluate(x => HOST.cur.peek(x), x), step2 = () => S2.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+      ok(await until(S2, () => typeof HOST !== 'undefined' && HOST.curKey === 'studio' && !!HOST.cur && HOST.cur.peek('STUDIO.ready() && COPIES.read && ["tvoice-copy", "gvoice-copy"].every(n => COPIES.list.some(c => c.name === n)) && canWrite()'), null, 120000), 'the studio lists both copies');
+      // the spoken lines the studio reads from main.js (tlSay: a line's data-say, else its words; a line whose data-line a
+      // helper writes, the template's step() and the globe's legendHTML, is not found there; the title, a computed word
+      // alone, a button and small print are no spoken line), each from its line's time to the next of its chapter, a
+      // chapter's last to where its words end: the voice's end through its pairs (storyT), with no recording the chapter's end
+      const spoken = { tvoice: [['title.lede', 1.6], ['title.points', 3], ['title.copy', 12, 18.333], ['grow.title', 20.6], ['grow.spread', 21.5], ['grow.explore', 28, 37.692]],
+        gvoice: [['title.lede', 1.6], ['title.earth', 3], ['title.copy', 12, 20], ['places.title', 20.6], ['places.fade', 21.5], ['places.explore', 28, 40]] };
+      for (const [k] of made) {
+        await ss2(`(tlClose(true), tlOpen("${k}-copy"), 0)`);
+        ok(await until(S2, k => HOST.cur.peek(`TLS.open && !TLS.busy && TLS.key === "${k}" && seqViewState().open`), k, 30000), `${k}: the copy's Timing opened in the lane view`);
+        await step2();
+        const T = await ss2('STUDIO.timing()'), V = T.voice, W = spoken[k];
+        const ends = W.map((w, i) => (w[2] !== undefined ? w[2] : W[i + 1][1]));
+        ok(J(V.map(v => [v.line, v.t, v.t1])) === J(W.map((w, i) => [w[0], w[1], ends[i]])) && V.every(v => typeof v.words === 'string' && /\p{L}/u.test(v.words)) && (await ss2('seqViewState()')).voice === V.length,
+          `${k}: its spoken lines in the lane view, each at its line's time, a chapter's last to where its words end (${k === 'tvoice' ? 'the voice\'s ends through its pairs' : 'no recording: the chapter\'s end'})`, J(V));
+        // a panel line moved 1 s later and saved; the voice stays (the recording does not move)
+        const li = T.ev.findIndex(e => e.what === 'line' && e.line === W[1][0]);
+        ok(li >= 0 && await ss2(`seqViewDrag(${li}, 1)`) === true && J((await ss2('STUDIO.timing()')).voice) === J(V), `${k}: the panel line ${W[1][0]} dragged 1 s later, the spoken lines where they were`);
+        // (the view draws its buttons on the next frame: Save is pressed once it is enabled, or a press on the stale one does nothing)
+        await step2();
+        const can = await until(S2, () => { const b = document.querySelector('#stuSeq [data-a="tlsave"]'); return !!b && !b.disabled; }, null, 10000);
+        await S2.evaluate(() => document.querySelector('#stuSeq [data-a="tlsave"]').click());
+        ok(can && await until(S2, () => { const t = HOST.cur.peek('STUDIO.timing()'); return !t.busy && !t.dirty; }, null, 20000), `${k}: its timing saved`, J(await ss2('STUDIO.timing()').then(t => ({ dirty: t.dirty, busy: t.busy }))));
+        // the bake from the relay into the made-up app: the event moved, the narration in the file as it was, byte for byte
+        const file = path.join(src(k), 'timeline.json'), before = fs.readFileSync(file, 'utf8');
+        const bk2 = a => run([path.join(HERE, 'bake.mjs'), k, '--relay', tbase, '--root', TA, ...a]);
+        const w = bk2([]), after = fs.readFileSync(file, 'utf8');
+        const lineAt = t => norm(JSON.parse(t).ev).ev.find(e => e.what === 'line' && e.line === W[1][0]).t;
+        ok(w.status === 0 && new RegExp(`moved {4}line ${W[1][0].replace('.', '\\.')}: at ${W[1][1]} s -> ${Math.round((W[1][1] + 1) * 100) / 100} s \\(\\+1 s\\)`).test(w.stdout) && lineAt(after) === W[1][1] + 1,
+          `${k}: bake from the relay: the line moved 1 s in src/timeline.json`, out(w));
+        ok(J(narrationLines(after)) === J(narrationLines(before)) && narrationLines(after).length > 3 && J(JSON.parse(after).narration) === J(JSON.parse(before).narration), `${k}: the bake keeps the file's narration byte for byte`, narrationLines(after).join('\n'));
+        const b2 = run([path.join(src(k), 'build.mjs'), '--root', ROOT]), c2 = bk2(['--check']);
+        ok(b2.status === 0 && c2.status === 0 && /holds this timing/.test(c2.stdout), `${k}: built after the bake, and bake --check holds`, out(b2) + out(c2));
+        await ss2('(tlClose(true), 0)');
+      }
+      await S2.context().close();
+    }
+  }
 } catch (e) {
   fails++; console.log('FAIL the test threw: ' + (e.stack || e.message));
 } finally {
   await browser.close();
-  relay.kill();
+  relays.forEach(r => r.kill());
 }
 ok(!errors.length, 'no page errors', errors.slice(0, 6).join(' | '));
 if (!KEEP) fs.rmSync(TMP, { recursive: true, force: true });
