@@ -2219,6 +2219,8 @@ async function benchSteps() {
     await benchRoomSteps(rq, H, T, PASS);
     // the bench's crowd (SPEC 33): relay/crowd.mjs, the crowd message, its ends, the steps' fields and the plan
     await benchCrowdSteps(rq, H, T, PASS);
+    // several headsets in one bench room (L4, SPEC 37): groups, their room and sync points
+    await benchGroupSteps(rq, H, T, PASS);
     // a restart: the jobs kept in the notes' folder (.bench/), a running job's result still taken
     const run = (await rq(B, 'POST', '/api/bench/jobs', { need: 'any', steps: [{ cmd: 'report' }] })).json().id;
     await rq(B, 'GET', `/api/bench/next?hs=${HS1}&xr=&wait=1`);
@@ -2708,6 +2710,156 @@ async function benchCrowdSteps(rq, H, T, PASS) {
     } finally { await new Promise(r => { P.once('exit', r); P.kill('SIGTERM'); }); }
   });
 }
+// ---- several headsets in one bench room (L4, tools/bench/SPEC.md 37): a group's body checked, its jobs posted at once and
+// tied, the group's room made once for all, its sync points held (done, a time-out, broken by a member that failed or was
+// lost), a queued member of a broken group never begun, a group cancelled, its members rebuilt after a restart; no room code in
+// any record or listing, and the password in no log line. Called by benchSteps after the crowd's steps; `node relay/test.mjs
+// --bench-group` runs only these
+async function benchGroupSteps(rq, H, T, PASS) {
+  const BM = await import('./bench.mjs');
+  const FMT = 'networks-74', TG = fs.mkdtempSync(path.join(T, 'group-'));
+  const job = (hs, more = []) => ({ v: 1, need: 'ar', view: 'asis', hs, limit: 600, steps: [{ cmd: 'report' }, { cmd: 'group', do: 'room', sec: 30 }, { cmd: 'room', do: 'join' },
+    { cmd: 'group', do: 'sync', name: 'a', look: true, want: ['present', 'story'] }, { cmd: 'group', do: 'sync', name: 'b' }, { cmd: 'group', do: 'sync', name: 'c' }, ...more, { cmd: 'room', do: 'leave' }] });
+  const grp = (a, b, o = {}) => ({ v: 1, label: 'a group in a test', members: [{ role: 'act', name: 'q3x', job: job(a, [{ cmd: 'group', do: 'same', story: 'hello' }]) }, { role: 'see', name: 'q2s', job: job(b) }, ...(o.more || [])] });
+  await step('bench groups: a group\'s body checked (relay/bench.mjs parseGroup, parseArrive): two to four headsets, one acts, the same sync points, one group room first, no reload, peer or room keep', async () => {
+    const G0 = grp('grpa0001', 'grpb0001');
+    ok(!BM.parseGroup(G0).error && BM.parseGroup(G0).group.members.length === 2, 'two members, one acting: taken (' + (BM.parseGroup(G0).error || 'ok') + ')');
+    const no = (b, re, what) => { const e = BM.parseGroup(b).error || ''; ok(re.test(e), what + ': ' + (e || 'taken')); };
+    const cp = () => JSON.parse(JSON.stringify(G0));
+    no({ ...cp(), members: cp().members.slice(0, 1) }, /^members: 2 to 4/, 'one member');
+    no({ ...cp(), members: [...cp().members, ...['grpc0001', 'grpd0001', 'grpe0001'].map(h => ({ role: 'see', job: job(h) }))] }, /^members: 2 to 4/, 'five members');
+    let b = cp(); b.members[1].role = 'act'; b.members[1].job.steps.splice(-1, 0, { cmd: 'group', do: 'same', story: 'hello' }); no(b, /exactly one acts/, 'two acting');
+    b = cp(); b.members[0].role = 'see'; b.members[0].job.steps = job('grpa0001').steps; no(b, /exactly one acts/, 'none acting');
+    b = cp(); b.members[1].job.hs = 'grpa0001'; no(b, /two members on one headset/, 'one headset twice');
+    b = cp(); delete b.members[1].job.hs; no(b, /names its headset/, 'a member with no headset');
+    b = cp(); b.members[1].job.steps = b.members[1].job.steps.filter(s => s.name !== 'b'); no(b, /are not the first member's/, 'other sync points');
+    b = cp(); b.members[1].job.steps.splice(1, 0, { cmd: 'group', do: 'pick', story: 'studio', scene: 'test' }); no(b, /only in the member that acts|after the group room/, 'a see member picking');
+    b = cp(); b.members[1].job.steps.splice(-1, 0, { cmd: 'group', do: 'pick', story: 'studio', scene: 'test' }); no(b, /only in the member that acts/, 'a see member picking after the room');
+    b = cp(); b.members[0].job.steps = b.members[0].job.steps.filter(s => s.do !== 'room' || s.cmd !== 'group'); no(b, /exactly one group room/, 'no group room');
+    b = cp(); b.members[0].job.steps.splice(1, 0, { cmd: 'room', do: 'join' }); no(b, /after the group room/, 'a room join before the group room');
+    b = cp(); b.members[0].job.steps.push({ cmd: 'reload' }); no(b, /no reload, peer step or room keep/, 'a reload');
+    b = cp(); b.members[0].job.steps.splice(3, 0, { cmd: 'peer', do: 'make' }); no(b, /no reload, peer step or room keep/, 'a peer step');
+    b = cp(); b.members[0].job.need = 'xr'; no(b, /need: ar/, 'need xr');
+    b = cp(); b.members[0].job.from = 'auto'; no(b, /automatic plan never holds|from: cloud/, 'an automatic plan');
+    b = cp(); b.members[0].job.steps[3].name = 'room'; no(b, /not room/, 'a sync point named room');
+    b = cp(); b.members[0].job.steps[3].look = false; no(b, /want: with look/, 'want without look');
+    b = cp(); b.members[0].job.steps[3].want = ['code']; no(b, /want: with look/, 'want of a field that is none');
+    b = cp(); b.members[0].job.steps[3].room = 'ABC'; no(b, /room: not a field of group/, 'a room code as a field');
+    b = cp(); b.extra = 1; no(b, /^extra: not a field of a group/, 'an unknown field');
+    const pj = BM.parseJob(job('grpa0001'));
+    ok(/group steps only in a group's job/.test(pj.error || ''), 'a group step in a job of its own: refused (' + (pj.error || 'taken') + ')');
+    for (const [x, re, what] of [[{ hs: 'grpa0001', job: '20260101-000000-abcd', name: 'a', code: 'ABC' }, /^code: not a field/, 'a code in a sync'], [{ hs: 'grpa0001', job: 'x', name: 'a' }, /^job:/, 'not a job id'],
+      [{ hs: 'grpa0001', job: '20260101-000000-abcd', name: 'a', look: { s: 'x'.repeat(9000) } }, /^look:/, 'a look over 8 KB']]) { const e = BM.parseArrive(x, false).error || ''; ok(re.test(e), 'parseArrive ' + what + ': ' + (e || 'taken')); }
+    ok(/^version:/.test(BM.parseArrive({ hs: 'grpa0001', job: '20260101-000000-abcd', version: 'v1' }, true).error || ''), 'parseArrive for the room: the page\'s format checked');
+  });
+  const args = ['--static', REPO, '--bench', '--token', PASS, '--notes', path.join(TG, 'notes')];
+  let A = await start(args);
+  const P = () => A.port;
+  const take = async (hs, boot = 1) => { const r = await rq(P(), 'GET', `/api/bench/next?hs=${hs}&xr=ar&wait=1&boot=${boot}`); return r.status === 200 ? r.json().job : null; };
+  const arrive = (gid, sub, body) => rq(P(), 'POST', `/api/bench/groups/${gid}/${sub}`, { wait: 0, ...body });
+  let code = '', gid = '', ids = [];
+  try {
+    await step('bench groups: posted at once and tied (POST /api/bench/groups), listed with their group, taken each by its own headset', async () => {
+      const one = await rq(P(), 'POST', '/api/bench/jobs', job('grpa0001'));
+      ok(one.status === 400 && /group steps only in a group's job/.test(one.json().error || ''), 'a group step posted as a job of its own: 400');
+      ok((await rq(P(), 'POST', '/api/bench/groups', { ...grp('grpa0001', 'grpb0001'), members: [] })).status === 400, 'no members: 400');
+      const g = await rq(P(), 'POST', '/api/bench/groups', grp('grpa0001', 'grpb0001'));
+      gid = g.json().group; ids = g.json().ids || [];
+      ok(g.status === 201 && BM.GID.test(gid || '') && ids.length === 2 && ids.every(i => /^\d{8}-\d{6}-[a-z0-9]{4}$/.test(i)), '201 { group, ids } (' + JSON.stringify(g.json()) + ')');
+      const list = (await rq(P(), 'GET', '/api/bench/jobs?group=' + gid)).json().jobs;
+      ok(list.length === 2 && list.every(r => r.group && r.group.id === gid && r.state === 'queued') && list.some(r => r.group.role === 'act' && r.group.name === 'q3x' && r.hs === 'grpa0001'), 'jobs?group= lists the two, each with its group, role, name and headset');
+      ok((await rq(P(), 'GET', '/api/bench/groups')).json().groups.some(x => x.id === gid && x.n === 2), 'GET /api/bench/groups lists the group');
+      ok(!(await take('grpz0001')), 'another headset takes neither member');
+      const a = await take('grpa0001'), b = await take('grpb0001');
+      ok(a && b && a.id === ids[0] && b.id === ids[1] && a.group.k === 0 && b.group.k === 1 && a.group.n === 2, 'each member taken by its own headset, its group with it');
+    });
+    await step('bench groups: the group\'s room made once, as every member has come, for the group alone; its code only in the room\'s answers', async () => {
+      const bad = await arrive(gid, 'room', { hs: 'grpb0001', job: ids[0], version: FMT });
+      ok(bad.status === 409, 'a member\'s job on another headset: 409 (' + bad.status + ')');
+      ok((await arrive(gid, 'sync', { hs: 'grpa0001', job: ids[0], name: 'zz' })).status === 400, 'a sync point not in the job: 400');
+      ok((await rq(P(), 'POST', `/api/bench/groups/${gid}/room`, { hs: 'grpa0001', job: ids[0], version: FMT }, { ...H, Host: 'main.lab.lbi-netmed.com' })).status === 403, 'through the main site\'s host: 403');
+      const w = (await arrive(gid, 'room', { hs: 'grpa0001', job: ids[0], version: FMT, avoid: ['AAA'] })).json();
+      ok(w.state === 'wait' && w.have === 1 && w.of === 2 && w.missing.join() === 'q2s' && !w.code, 'the first: wait, 1 of 2, q2s missing, no code (' + JSON.stringify(w) + ')');
+      ok((await rq(P(), 'GET', '/api/bench')).json().rooms === 0, 'no room yet');
+      const pend = arrive(gid, 'room', { hs: 'grpa0001', job: ids[0], version: FMT, wait: 10 }), t0 = Date.now();
+      await sleep(300);
+      const d2 = (await arrive(gid, 'room', { hs: 'grpb0001', job: ids[1], version: FMT, avoid: ['BBB'] })).json(), d1 = (await pend).json();
+      code = d2.code;
+      ok(d2.state === 'done' && /^[A-Z]{3}$/.test(code || '') && d1.state === 'done' && d1.code === code && d2.bench === true && Date.now() - t0 < 3000, 'the last comes: both done, the same code, the waiting one woken at once (' + (Date.now() - t0) + ' ms)');
+      ok(!['AAA', 'BBB'].includes(code), 'no code a member holds');
+      const again = (await arrive(gid, 'room', { hs: 'grpa0001', job: ids[0], version: FMT })).json();
+      ok(again.code === code && (await rq(P(), 'GET', '/api/bench')).json().rooms === 1, 'asked again: the same room; one bench room on the relay');
+      const r = (await rq(P(), 'GET', '/api/rooms/' + code)).json();
+      ok(r.bench === true && r.version === FMT, 'a bench room of the members\' format');
+    });
+    await step('bench groups: a sync point holds until all have come, passes each member\'s look; one not come within its sec fails for all', async () => {
+      const pend = arrive(gid, 'sync', { hs: 'grpa0001', job: ids[0], name: 'a', look: { id: 'm1', story: 'hello' }, wait: 10 });
+      await sleep(300);
+      const d2 = (await arrive(gid, 'sync', { hs: 'grpb0001', job: ids[1], name: 'a', look: { id: 'm2', story: 'hello' } })).json(), d1 = (await pend).json();
+      const lk = (d, k) => (d.members || []).find(m => m.k === k);
+      ok(d1.state === 'done' && d2.state === 'done' && d1.n === 2 && lk(d1, 1).look.id === 'm2' && lk(d2, 0).look.id === 'm1' && lk(d1, 0).role === 'act' && lk(d2, 1).name === 'q2s' && lk(d2, 1).ms >= 0, 'done: each member\'s look and arrival passed to the others');
+      const t = (await arrive(gid, 'sync', { hs: 'grpa0001', job: ids[0], name: 'b', sec: 1, wait: 4 })).json();
+      ok(t.state === 'failed' && /q2s did not come within 1 s/.test(t.why || '') && !t.broken, 'one not come within its sec: failed, saying who (' + JSON.stringify(t.why) + ')');
+      const late = (await arrive(gid, 'sync', { hs: 'grpb0001', job: ids[1], name: 'b' })).json();
+      ok(late.state === 'failed', 'the late one: failed too');
+      const pr = (await rq(P(), 'POST', `/api/bench/jobs/${ids[0]}/progress`, { hs: 'grpa0001', step: 5, of: 8 })).json();
+      ok(pr.ok && !pr.stop, 'progress while the group holds: no stop');
+    });
+    await step('bench groups: a member that fails breaks the group: the others\' sync points fail at once, broken, and their progress says stop', async () => {
+      const res = await rq(P(), 'POST', `/api/bench/jobs/${ids[1]}/result`, { hs: 'grpb0001', ok: false, why: 'step 6 (room wait) failed', steps: [] });
+      ok(res.status === 200, 'q2s ends failed');
+      const t0 = Date.now(), c = (await arrive(gid, 'sync', { hs: 'grpa0001', job: ids[0], name: 'c', wait: 10 })).json();
+      ok(c.state === 'failed' && c.broken === true && /q2s ended failed: step 6/.test(c.why || '') && Date.now() - t0 < 2000, 'the next sync point: failed at once, broken, saying who and why (' + JSON.stringify(c.why) + ')');
+      const pr = (await rq(P(), 'POST', `/api/bench/jobs/${ids[0]}/progress`, { hs: 'grpa0001', step: 5, of: 8 })).json();
+      ok(pr.ok && /the group broke: q2s ended failed/.test(pr.stop || ''), 'progress with a sync point ahead: stop, with why');
+      const pl = (await rq(P(), 'POST', `/api/bench/jobs/${ids[0]}/progress`, { hs: 'grpa0001', step: 7, of: 8 })).json();
+      ok(pl.ok && !pl.stop, 'progress past its last sync point (leaving): no stop');
+      const v = (await rq(P(), 'GET', '/api/bench/groups/' + gid)).json();
+      ok(/q2s ended failed/.test(v.broken) && v.room === true && v.members.length === 2 && v.syncs.some(y => y.name === 'a' && y.state === 'done') && v.syncs.some(y => y.name === 'c' && y.broken), 'GET /api/bench/groups/<gid>: broken, room made, members and sync points');
+      await rq(P(), 'POST', `/api/bench/jobs/${ids[0]}/result`, { hs: 'grpa0001', ok: false, why: 'the group broke', steps: [] });
+    });
+    await step('bench groups: a lost member breaks it; a queued member of a broken group is never begun; formats that differ make no room; a group cancelled', async () => {
+      const g2 = (await rq(P(), 'POST', '/api/bench/groups', grp('grpc0001', 'grpd0001'))).json();
+      await take('grpc0001', 11); await take('grpd0001', 22);
+      await rq(P(), 'GET', '/api/bench/next?hs=grpd0001&xr=ar&wait=0&boot=22');   // (the same page asks again: its job lost)
+      const l = (await rq(P(), 'GET', '/api/bench/jobs/' + g2.ids[1])).json();
+      const s = (await arrive(g2.group, 'room', { hs: 'grpc0001', job: g2.ids[0], version: FMT, wait: 3 })).json();
+      ok(l.lost && l.state === 'failed' && s.state === 'failed' && s.broken && /q2s ended lost/.test(s.why || ''), 'lost: the other\'s room fails at once, broken (' + JSON.stringify(s.why) + ')');
+      const g3 = (await rq(P(), 'POST', '/api/bench/groups', grp('grpe0001', 'grpf0001'))).json();
+      await take('grpe0001');
+      await rq(P(), 'POST', `/api/bench/jobs/${g3.ids[0]}/result`, { hs: 'grpe0001', ok: false, why: 'no session', steps: [] });
+      const nx = await take('grpf0001'), q = (await rq(P(), 'GET', '/api/bench/jobs/' + g3.ids[1])).json();
+      ok(!nx && q.state === 'cancelled' && /not begun: q3x ended failed: no session/.test(q.why || ''), 'the queued member: not handed out, cancelled saying why (' + q.why + ')');
+      const g4 = (await rq(P(), 'POST', '/api/bench/groups', grp('grpg0001', 'grph0001'))).json();
+      await take('grpg0001'); await take('grph0001');
+      const rooms0 = (await rq(P(), 'GET', '/api/bench')).json().rooms;
+      const pv = arrive(g4.group, 'room', { hs: 'grpg0001', job: g4.ids[0], version: FMT, wait: 5 });
+      await sleep(200);
+      const v2 = (await arrive(g4.group, 'room', { hs: 'grph0001', job: g4.ids[1], version: 'networks-73' })).json(), v1 = (await pv).json();
+      ok(v1.state === 'failed' && v2.state === 'failed' && /different formats: q3x networks-74, q2s networks-73/.test(v2.why || '') && !v1.code && (await rq(P(), 'GET', '/api/bench')).json().rooms === rooms0, 'formats that differ: failed, saying both, no room made');
+      const g5 = (await rq(P(), 'POST', '/api/bench/groups', grp('grpi0001', 'grpj0001'))).json();
+      await take('grpi0001');
+      const cx = (await rq(P(), 'POST', `/api/bench/groups/${g5.group}/cancel`, {})).json();
+      const st = await Promise.all(g5.ids.map(async i => (await rq(P(), 'GET', '/api/bench/jobs/' + i)).json()));
+      ok(cx.ok && st[0].cancel === true && st[0].state === 'running' && st[1].state === 'cancelled', 'cancel: the running member marked, the queued one cancelled (' + cx.states + ')');
+    });
+    await step('bench groups: no room code in any job record, listing or group view; the password in no log line; the members rebuilt after a restart', async () => {
+      const texts = [];
+      for (const id of ids) texts.push((await rq(P(), 'GET', '/api/bench/jobs/' + id)).text);
+      texts.push((await rq(P(), 'GET', '/api/bench/jobs?limit=1000')).text, (await rq(P(), 'GET', '/api/bench/groups/' + gid)).text, (await rq(P(), 'GET', '/api/bench/groups')).text, (await rq(P(), 'GET', '/api/bench')).text);
+      ok(code && !texts.some(t => t.includes('"' + code + '"') || t.includes(code + ' ') ), 'the room\'s code in no record, listing or group view');
+      const files = fs.readdirSync(path.join(TG, 'notes', '.bench'), { recursive: true }).filter(f => String(f).endsWith('job.json')).map(f => fs.readFileSync(path.join(TG, 'notes', '.bench', String(f)), 'utf8'));
+      ok(files.length >= 2 && !files.some(t => t.includes('"' + code + '"')), 'nor in a job file kept (' + files.length + ')');
+      const lines = A.out.split('\n').filter(l => l.includes(code));
+      ok(lines.length === 1 && /created \(a bench room for group g\S+, grpa0001, networks-74\)/.test(lines[0]) && !A.out.includes(PASS) && /bench group g\S+ queued 2 jobs/.test(A.out) && /bench group g\S+ sync \d+ (done|failed) \d+/.test(A.out), 'the log: the code only in the created line, the password never; the group and its sync points by number');
+      A.kill('SIGTERM'); await new Promise(r => A.once('exit', r));
+      A = await start(args);
+      const v = await rq(P(), 'GET', '/api/bench/groups/' + gid);
+      ok(v.status === 200 && v.json().members.length === 2 && v.json().syncs.length === 0 && v.json().room === false, 'after a restart: the members from the records, no sync point or room remembered');
+      ok((await rq(P(), 'GET', '/api/bench/groups/g20990101-000000-none')).status === 404, 'no such group: 404');
+    });
+  } finally { await new Promise(r => { if (A.exitCode !== null) return r(); A.once('exit', r); A.kill('SIGTERM'); }); }
+}
 // ---- the shorter loop (tools/bench/SPEC.md 21 to 30.1): the new steps' fields and kinds, the phone's lines, the notes'
 // snapshot and test-line tag, and the overlay (--bench-overlay) on a relay of its own. Called by benchSteps after the
 // script jobs, with its request helper, the bench relay's port, the password's headers and its scratch folder
@@ -3082,6 +3234,24 @@ async function benchLoopSteps(rq, B, H, T, PASS) {
       ok((await call('POST', '/api/overlay/hello', { entry: bad })).status === 409, 'an entry that does differ from story.json beside the order: still refused');
     });
   } finally { RV.kill(); }
+}
+
+if (process.argv.includes('--bench-group')) {   // only the bench's groups (L4, SPEC 37)
+  const PASS = 'benchpass' + crypto.randomBytes(4).toString('hex'), T = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-group-')), H = { Authorization: 'Bearer ' + PASS };
+  const rq = (at, method, p, body, headers = H) => new Promise(resolve => {
+    const buf = body === undefined ? null : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
+    const r = http.request({ host: '127.0.0.1', port: at, method, path: p, headers: { ...(buf ? { 'Content-Length': buf.length, 'Content-Type': 'application/json' } : {}), ...headers } }, res => {
+      const parts = [];
+      res.on('data', c => parts.push(c));
+      res.on('end', () => { const b = Buffer.concat(parts); resolve({ status: res.statusCode, headers: res.headers, buf: b, text: b.toString(), json: () => JSON.parse(b.toString()) }); });
+    });
+    r.on('error', err => resolve({ status: 'cut', err, json: () => ({}) }));
+    if (buf) r.write(buf);
+    r.end();
+  });
+  try { await benchGroupSteps(rq, H, T, PASS); } finally { await Promise.all(procs.filter(p => p.exitCode === null).map(p => new Promise(r => { p.on('exit', r); p.kill(); }))); }
+  console.log(`\n${passed} checks passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
 }
 
 if (process.argv.includes('--bench')) {   // only the headset bench's steps (v232)

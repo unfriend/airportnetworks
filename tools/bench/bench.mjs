@@ -19,6 +19,7 @@ import { replayJob, replayMd, noteOk } from './cmd/replay.mjs';
 import { checksCmd } from './cmd/checks.mjs';
 import { overlayCmd, overlayLine } from './cmd/overlay.mjs';
 import { traceLine, traceMd, recordLine, recordMd, phoneMd, crowdLine, crowdMd } from './cmd/show.mjs';
+import { groupBody, groupRefusal, groupLine, groupMd, groupOf } from './cmd/group.mjs';
 
 const NOSCRIPTS = 'This relay runs no scripts: a script step needs a relay started with --bench-scripts (relay/README.md; never the main site\'s relay).';
 const NOBODY = 'No headset is listening: put bench mode on at the headset (developer mode, Debug tab).';
@@ -136,6 +137,7 @@ function figures(s) {
     case 'record': return recordLine(o);
     // (v296, SPEC 33.5: a crowd's and room people's own figures)
     case 'room': case 'peer': return o.do === 'crowd' || o.do === 'people' ? crowdLine(o) : roomLine(s.cmd, o);
+    case 'group': return groupLine(o);   // (L4, SPEC 37)
     default: return s.out ? JSON.stringify(s.out).slice(0, 120) : '';
   }
 }
@@ -157,6 +159,7 @@ function showMd(r) {
   const R = (r.result && r.result.report) || {};
   // (SPEC 34.3: a job the headset dropped, a reload or a relay restart, said as lost with the step it had reached: no step's fault)
   L.push(`- State: **${r.lost ? 'lost' : r.state}**${r.why ? ' (' + r.why + ')' : ''}; ${r.steps.length} steps; asked ${new Date(+r.at || 0).toISOString().slice(0, 19).replace('T', ' ')} UTC` + (r.taken ? `, taken ${secs(r.at, r.taken)} s later by ${r.hs}` : '') + (r.ended ? `, ended after ${secs(r.taken || r.at, r.ended)} s` : '') + (r.asked ? `; why: ${r.asked}` : ''));
+  if (r.group) L.push(groupOf(r));   // (L4, SPEC 37: a member of a group, its report by the group's id)
   if (r.result && r.result.stale) L.push(`- **${r.result.stale}** (the page could not reload yet: at most once in ten minutes)`);
   if (r.expect) L.push(`- Expected packages: ${Object.entries(r.expect).map(([k, v]) => k + ' ' + String(v).slice(0, 8)).join(', ')}`);
   // (v246: the studio file the page ran, by its build stamp, against the one expected)
@@ -310,7 +313,7 @@ async function queueFits(n) {
 }
 const hasScript = job => (job.steps || []).some(x => x && x.cmd === 'script');
 // (SPEC 32: room and peer steps, never through the main site or its relay, whatever the relay says)
-const ROOMY = x => x && (x.cmd === 'room' || x.cmd === 'peer');
+const ROOMY = x => x && (x.cmd === 'room' || x.cmd === 'peer' || x.cmd === 'group');
 const NOMAIN = 'Never through ' + RELAY + ': room and peer steps are for the test place\'s relay only (NOTES_RELAY).';
 // (SPEC 32.5) the part of a plan after a reload: sent only once the job before it is done and its headset has reloaded (its
 // hello's boot, ms on the headset's clock, after that job's t1) and asks again, idle in a session of the job's need. Queued
@@ -533,6 +536,54 @@ function pageJob(job, steps) {
   return job;
 }
 
+// ---- (L4, SPEC 37) several headsets in one bench room: a plan with a group posted as one job a headset, waited for together
+const GID = /^g\d{8}-\d{6}-[a-z0-9]{4}$/;
+async function groupRead(gid) {
+  const view = await call('/api/bench/groups/' + gid), recs = [];
+  for (const m of view.members || []) recs.push(await call('/api/bench/jobs/' + m.id));
+  return { view, recs };
+}
+async function runGroup(plan, f) {
+  if (!plan.group) die(`--hs takes a list only for a plan with a group (run together); ${f} has none`);
+  if (!O.group) die(`Usage: node tools/bench/bench.mjs run ${pos[0]} --hs a,b[,c,d]: two to four headsets (ids or their helpers' names), the first the one that acts`);
+  if (O.trace || O.view) die('Usage: run together takes no --trace or --view (each member is seen as is)');
+  delete plan.page;
+  scriptSteps(plan.steps, dirname(resolve(f)));
+  const g = groupBody(plan, O.group);
+  if (g.error) die(g.error);
+  const no = groupRefusal(g.body);
+  if (no) die('The relay would refuse the group: ' + no + '. Nothing was posted.');
+  if (onMain(RELAY)) die(NOMAIN);
+  if (O.dry) {
+    console.log(g.body.members.map((m, k) => `${m.name || m.job.hs} (${m.job.hs}, ${m.role === 'act' ? 'acts' : 'sees'}): ${m.job.steps.length} steps, limit ${m.job.limit || 300} s\n  steps: ${m.job.steps.map(s => s.cmd + (s.do ? ' ' + s.do : '') + (s.name ? ' ' + s.name : '')).join(', ')}`).join('\n'));
+    console.error('The group passes the relay\'s own check (relay/bench.mjs parseGroup).');
+    return 0;
+  }
+  const s = await heads(), deaf = O.group.filter(h => !listening(s, h.id).length);
+  if (deaf.length) die(NOBODY + ` (not listening: ${deaf.map(h => h.name || h.id).join(', ')})`, 3);
+  if (g.body.members.some(m => hasScript(m.job)) && !s.scripts) die(NOSCRIPTS, 2);
+  await queueFits(g.body.members.length);
+  const a = await call('/api/bench/groups', g.body, { soft: true });
+  if (a.status !== 201) die('The group was refused: ' + ((a.j && a.j.error) || a.status));
+  const gid = a.j.group;
+  console.error(`Group ${gid} queued: ${a.j.ids.map((id, k) => `${O.group[k].name || O.group[k].id} ${id}`).join(', ')}`);
+  if (O['no-wait']) { console.log(gid); return 0; }
+  // (waited for together: each member's step and each sync point said as it changes)
+  const t0 = Date.now(), lim = WAIT || Math.max(...g.body.members.map(m => (+m.job.ttl || 900) + (+m.job.limit || 300))) + 90, said = new Map();
+  for (;;) {
+    const v = await call('/api/bench/groups/' + gid);
+    for (const m of v.members || []) { const line = `${m.name || m.hs}: ${ENDED.includes(m.state) ? m.state + (m.why && m.why !== m.state ? ' (' + clean(m.why).slice(0, 120) + ')' : '') : m.step >= 0 ? 'step ' + (m.step + 1) + ' of ' + m.of : m.state}`; if (said.get(m.id) !== line) { said.set(m.id, line); console.error('  ' + line); } }
+    for (const y of v.syncs || []) { const line = `sync ${y.name}: ${y.state} ${y.have}/${y.of}${y.why ? ' (' + clean(y.why).slice(0, 120) + ')' : ''}`; if (said.get('s ' + y.name) !== line) { said.set('s ' + y.name, line); console.error('  ' + line); } }
+    if ((v.members || []).every(m => ENDED.includes(m.state))) break;
+    if (Date.now() - t0 > lim * 1000) die(`Group ${gid} is still running after ${lim} s: node tools/bench/bench.mjs show ${gid}`, 1);
+    await sleep(2000);
+  }
+  const { view, recs } = await groupRead(gid), md = groupMd(view, recs);
+  if (O.md) { writeFileSync(O.md, md); console.error('Written ' + O.md); }
+  console.log(md);
+  return recs.every(r => r.state === 'done') ? 0 : 1;
+}
+
 // ---- the command line
 const argv = process.argv.slice(2), cmd = argv[0];
 const flags = new Set(['--no-wait', '--json', '--dry', '--any-fp', '--read', '--play', '--explore', '--phone', '--trace', '--stale', '--no-measure', '--build', '--why']);
@@ -549,6 +600,17 @@ for (let i = 1; i < argv.length; i++) {
 const WAIT = O.wait ? +O.wait : 0;   // (0: as long as the job's own ttl and limit, v238)
 if (O.wait !== undefined && !(+O.wait > 0)) die('Usage: --wait <seconds>');
 if (O.hold !== undefined && !(+O.hold >= 10 && +O.hold <= 1800)) die('Usage: --hold <seconds> (10 to 1800)');
+// (L4, SPEC 37: run of a plan with a group takes two to four headsets, ids or their helpers' names, the first the one that acts)
+if (O.hs !== undefined && O.hs.includes(',')) {
+  const list = O.hs.split(',').map(x => x.trim()).filter(Boolean);
+  if (cmd !== 'run') die('Usage: --hs takes a list (a,b,...) only for run of a plan with a group (run together)');
+  if (list.length < 2 || list.length > 4 || list.some(x => !/^[a-z0-9]{8}$/.test(x) && !NAME_RE.test(x))) die('Usage: --hs a,b[,c,d]: two to four headsets, each a page\'s id or its helper\'s name, the first the one that acts');
+  // (ids alone need no relay, so --dry can check a group anywhere; a name is read from the relay's list of helpers)
+  const s = list.every(x => /^[a-z0-9]{8}$/.test(x)) && O.dry ? { adb: [] } : await heads();
+  O.group = list.map(x => { const id = hsByName(s, x); return { id, name: nameOf(s, id) || (/^[a-z0-9]{8}$/.test(x) ? '' : x) }; });
+  console.error(`--hs: ${O.group.map(h => (h.name ? h.name + ' = ' : '') + h.id).join(', ')} (the first acts).`);
+  delete O.hs;
+}
 if (O.hs !== undefined && !/^[a-z0-9]{8}$/.test(O.hs) && !NAME_RE.test(O.hs)) die('Usage: --hs <a headset\'s or phone\'s id: eight letters and digits, as status lists them; or the name its adb helper goes by, as status lists it>');
 // (L3, SPEC 36.4: a name read as its page's id, from the relay's list of helpers, before anything else)
 if (O.hs !== undefined && !/^[a-z0-9]{8}$/.test(O.hs)) { const id = hsByName(await heads(), O.hs); console.error(`--hs ${O.hs}: the page ${id}.`); O.hs = id; }
@@ -579,6 +641,12 @@ const USAGE = `Usage: node tools/bench/bench.mjs <command>
                                             the file's code run on the page as a probe is (the body of an async function
                                             (api, args) returning JSON; only on a relay with --bench-scripts, else exit 2);
                                             --open opens a story first; --limit: the script's own seconds
+  run together --hs a,b[,c,d] [--wait s] [--no-wait] [--md out.md] [--dry]
+                                            several headsets in one bench room (L4, SPEC 37): one job a headset, the first
+                                            acts, the others see; the relay makes the group's room and holds the sync points;
+                                            waits, then prints a table a sync point and the frame time each measured (a plan
+                                            with "group" takes --hs as a list; only when asked, as run rooms)
+  show <group id>                           a group's report again; cancel <group id>: every member's job
   run <plan name|file.json> [--view fixed|near|inside|asis] [--hs id] [--wait s] [--no-wait] [--md out.md] [--dry] [--trace] [--hold s]   a plan (bench/plans/<name>.json; a script
                                             step may name a "file" beside the plan instead of its code; more than 20 pictures
                                             or 200 steps go as several jobs, cut before an open step, each checked as the relay
@@ -687,6 +755,7 @@ if (cmd === 'status') {
   if (!existsSync(f)) die('No such plan: ' + pos[0] + ' (bench/plans/ has the shipped ones)');
   let plan;
   try { plan = JSON.parse(readFileSync(f, 'utf8')); } catch (e) { die(f + ' is not JSON: ' + e.message); }
+  if (plan.group || O.group) process.exit(await runGroup(plan, f));
   const page = plan.page;
   delete plan.page;
   // (a label over 80 characters, which the relay refuses, is cut by planJobs below: drawlab 7 December 2026)
@@ -744,7 +813,16 @@ if (cmd === 'status') {
   process.exit(await wholeCmd());
 } else if (cmd === 'jobs') {
   const j = await call('/api/bench/jobs' + (O.state ? '?state=' + encodeURIComponent(O.state) : '') + (O.state ? '&' : '?') + 'limit=100');
-  console.log(j.jobs.length ? table(['id', 'label', 'state', 'why', 'steps', 'headset', 'ok', 'from', 'scripts'], j.jobs.map(r => [r.id, r.label, r.lost ? 'lost' : r.state, r.why, r.steps, r.hs, r.ok, r.from, (r.scripts || []).map(x => `step ${x.i + 1}: ${x.bytes} B ${x.sha}`).join(', ')])) : 'No jobs.');
+  // (L4, SPEC 37: a group's member: the group's id, its place and role)
+  console.log(j.jobs.length ? table(['id', 'label', 'state', 'why', 'steps', 'headset', 'ok', 'from', 'group', 'scripts'], j.jobs.map(r => [r.id, r.label, r.lost ? 'lost' : r.state, r.why, r.steps, r.hs, r.ok, r.from, r.group ? `${r.group.id} ${r.group.k + 1}/${r.group.n} ${r.group.role}` : '', (r.scripts || []).map(x => `step ${x.i + 1}: ${x.bytes} B ${x.sha}`).join(', ')])) : 'No jobs.');
+} else if (cmd === 'show' && GID.test(pos[0] || '')) {
+  const { view, recs } = await groupRead(pos[0]), md = groupMd(view, recs);
+  if (O.md) { writeFileSync(O.md, md); console.error('Written ' + O.md); }
+  if (O.json) console.log(JSON.stringify({ group: view, jobs: recs }, null, 1)); else console.log(md);
+  process.exit(recs.every(r => r.state === 'done') ? 0 : 1);
+} else if (cmd === 'cancel' && GID.test(pos[0] || '')) {
+  const a = await call('/api/bench/groups/' + pos[0] + '/cancel', {});
+  console.log(`Group ${pos[0]}: ${(a.states || []).join(', ')} (a running member is cancelled as its headset next asks)`);
 } else if (cmd === 'show' && pos[0]) {
   process.exit(finish(await recordOf(pos[0]), O) && 0);
 } else if (cmd === 'overlay' && pos[0]) {

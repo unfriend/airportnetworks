@@ -44,7 +44,8 @@ import { makeOsc, encode as oscEncode, parseTarget, parseIn, OSC_RATE, OSC_IN_RA
 import { MAX_BODY as NET_BODY, MAX_NETS, NET_ID, parseNet, gzip as netGzip, folderStore as netsFolder, r2Store as netsR2 } from './nets.mjs';
 import { MAX_JOB, MAX_JOBS, MAX_QUEUED, MAX_BYTES, MAX_HEADS, MAX_POLLS, MAX_HELLO, MAX_PROGRESS, MAX_RESULT, MAX_PIC, MAX_PICS, MAX_ADB, MAX_DEVSHOT, MAX_DEVSHOTS, BENCH_DIR, ENDED, HS as BENCH_HS,
   parseJob, parseHello, parseProgress, parseResult, parseAdb, summary as benchSummary, fits as benchFits, order as benchOrder, prune as benchPrune, picName, devshotName,
-  benchFolderStore, benchR2Store, benchMemoryStore, benchJobs, KINDS as BENCH_KINDS, HELPER_NAME as BENCH_NAME, MAIN_HOSTS, parseBenchRoom, lost as benchLost, LOST_WHY as BENCH_LOST_WHY } from './bench.mjs';
+  benchFolderStore, benchR2Store, benchMemoryStore, benchJobs, KINDS as BENCH_KINDS, HELPER_NAME as BENCH_NAME, MAIN_HOSTS, parseBenchRoom, lost as benchLost, LOST_WHY as BENCH_LOST_WHY,
+  LOST_MS as BENCH_LOST_MS, GID as BENCH_GID, GROUP_MAX, MAX_LOOK, parseGroup, parseArrive } from './bench.mjs';
 import { makeOverlay } from './overlay.mjs';
 import { parseCrowd, crowdPose, crowdMembers, nextAt as crowdNext, idOf as crowdId, CROWD_HZ } from './crowd.mjs';
 import { MAX_BODY as NOTE_BODY, MAX_NOTES, MAX_UPDATE, NOTE_ID, newId, parseNote, parseUpdate, folderStore as notesFolder, r2Store as notesR2,
@@ -3500,7 +3501,12 @@ async function benchSweep() {
     else if (r.state === 'running' && now - Math.max(r.taken || 0, (r.progress && r.progress.at) || 0) > (r.limit + 60) * 1000) why = 'no word from the headset';
     if (!why) continue;
     const u = await BENCH.update(r.id, x => { if (x.state !== r.state) return false; x.state = 'expired'; x.why = why; x.ended = now; });
-    if (u && u.state === 'expired') log(`bench job ${r.id} expired ${now - r.at}`);
+    if (u && u.state === 'expired') { log(`bench job ${r.id} expired ${now - r.at}`); benchWake(); }
+  }
+  // (L4, SPEC 37.2: a group's sync points are forgotten ten minutes after its last member ended, or once its jobs are gone)
+  for (const gid of [...BG.keys()]) {
+    const recs = (await BENCH.list()).filter(r => r.group && r.group.id === gid);
+    if (!recs.length || recs.every(r => ENDED.has(r.state) && now - (r.ended || r.at) > 600000)) BG.delete(gid);
   }
 }
 if (BENCH) { BH.timer = setInterval(() => benchSweep().catch(() => {}), 5000); BH.timer.unref(); }
@@ -3568,14 +3574,188 @@ async function benchRoomMake(req, res, no) {
   if (benchLive() >= BENCH_ROOMS) return tooMany(res, `at most ${BENCH_ROOMS} bench rooms at once: each goes ${OPT['bench-expire']} s after it empties`, 60);
   if (rooms.size >= MAX_ROOMS) return json(res, 503, { error: 'too many rooms' });
   if (who) created(who);
-  const avoid = new Set(r.avoid), pick = () => Array.from({ length: 3 }, () => String.fromCharCode(65 + crypto.randomInt(26))).join('');
+  const m = benchRoomNew(r.version, r.avoid, r.hs, '');
+  if (m.error) return json(res, m.status, { error: m.error });
+  return json(res, 201, { code: m.code, version: r.version, bench: true, expire: OPT['bench-expire'], life: OPT['bench-life'] }, noStore);
+}
+// a bench room made (for one job's page, or for a group: L4, SPEC 37.2, gid), avoiding the codes given: { code } or { status, error }
+function benchRoomNew(version, avoidList, hs, gid) {
+  if (benchLive() >= BENCH_ROOMS) return { status: 429, error: `at most ${BENCH_ROOMS} bench rooms at once: each goes ${OPT['bench-expire']} s after it empties` };
+  if (rooms.size >= MAX_ROOMS) return { status: 503, error: 'too many rooms' };
+  const avoid = new Set(avoidList), pick = () => Array.from({ length: 3 }, () => String.fromCharCode(65 + crypto.randomInt(26))).join('');
   let code = '';
   for (let k = 0; k < 2000 && (!code || rooms.has(code) || wasBench(code) || avoid.has(code)); k++) code = pick();
-  if (rooms.has(code) || wasBench(code) || avoid.has(code)) return json(res, 503, { error: 'no free code' });
-  const x = makeRoom(code, 'networks', r.version);
-  x.bench = { at: Date.now(), hs: r.hs };
-  log(`${code} created (a bench room for ${r.hs}, ${r.version})`);
-  return json(res, 201, { code, version: r.version, bench: true, expire: OPT['bench-expire'], life: OPT['bench-life'] }, noStore);
+  if (rooms.has(code) || wasBench(code) || avoid.has(code)) return { status: 503, error: 'no free code' };
+  const x = makeRoom(code, 'networks', version);
+  x.bench = Object.assign({ at: Date.now(), hs }, gid ? { group: gid } : {});
+  log(`${code} created (a bench room for ${gid ? 'group ' + gid + ', ' : ''}${hs}, ${version})`);
+  return { code };
+}
+// ---- (L4, tools/bench/SPEC.md 37) groups: two to four page jobs, one a headset, posted together and tied here. Their members
+// are the job records (r.group = { id, k, n, role, name, label }); their sync points and room in memory (BG), rebuilt empty
+// after a restart. A sync point holds every member's long poll until all have come (done), until one cannot come any more
+// (failed: a member's job ended other than done, which breaks the group, or one sent no word for LOST_MS) or until sec
+// seconds have passed since the first came (failed). The group's room is the sync point 'room': made once, as all have come,
+// its code in the answers to that sync point only (never in a job record, a log line but the 'created' one, or a listing)
+const BG = new Map();
+const gName = r => (r.group && r.group.name) || r.hs || 'member ' + (r.group ? r.group.k + 1 : '?');
+const gEnded = r => `${gName(r)} ended ${r.lost ? 'lost' : r.state}${r.why && r.why !== r.state ? ': ' + String(r.why).slice(0, 160) : ''}`;
+async function groupOf(gid) {
+  const recs = (await BENCH.list()).filter(r => r.group && r.group.id === gid).sort((a, b) => a.group.k - b.group.k);
+  if (!recs.length) { BG.delete(gid); return null; }
+  let G = BG.get(gid);
+  if (!G) { G = { id: gid, syncs: new Map(), room: null, seen: new Map() }; BG.set(gid, G); }
+  G.recs = recs;
+  return G;
+}
+// why the group cannot go on: the first member to end other than done (failed, lost, cancelled, expired), or ''
+const gBroken = G => { const r = G.recs.filter(x => ENDED.has(x.state) && x.state !== 'done').sort((a, b) => (a.ended || 0) - (b.ended || 0))[0]; return r ? gEnded(r) : ''; };
+// why a member that has not come to a sync point will not come: its job ended (done before it: a soft sync's time-out), or it
+// sent no word for LOST_MS (its page posts progress every 10 s, and asks again every 20 s while it waits at a sync point)
+function gGone(G, r, now) {
+  if (ENDED.has(r.state)) return gEnded(r) + (r.state === 'done' ? ' before this sync point' : '');
+  if (r.state === 'running' && now - Math.max(+r.taken || 0, (r.progress && +r.progress.at) || 0, G.seen.get(r.group.k) || 0) > BENCH_LOST_MS) return `${gName(r)} sent no word for ${BENCH_LOST_MS / 1000} s`;
+  return '';
+}
+// a sync point settled when it can be: done, or failed with why (broken: by a member's end). The room's sync point makes the
+// room as it is done: every member's format the same, the codes any member holds avoided
+function gSettle(G, S, now) {
+  if (S.done || S.failed) return false;
+  const brk = gBroken(G), missing = G.recs.filter(r => !S.arr.has(r.group.k));
+  if (brk) { S.failed = 'the group broke: ' + brk; S.broken = true; }
+  else if (!missing.length) {
+    if (S.name === 'room' && !G.room) {
+      const vs = [...new Set([...S.arr.values()].map(a => a.version))];
+      if (vs.length > 1) S.failed = 'the members run different formats: ' + G.recs.map(r => gName(r) + ' ' + S.arr.get(r.group.k).version).join(', ');
+      else {
+        const act = G.recs.find(r => r.group.role === 'act') || G.recs[0], m = benchRoomNew(vs[0], [...S.arr.values()].flatMap(a => a.avoid || []), act.hs, G.id);
+        if (m.error) S.failed = 'no bench room for the group: ' + m.error; else G.room = { code: m.code, version: vs[0] };
+      }
+    }
+    if (!S.failed) S.done = now;
+  } else {
+    const gone = missing.map(r => gGone(G, r, now)).filter(Boolean);
+    if (gone.length) S.failed = gone.join('; ');
+    else if (now > S.deadline) S.failed = `${missing.map(r => gName(r) + (r.state === 'queued' ? ' (not taken yet)' : '')).join(', ')} did not come within ${S.sec} s`;
+  }
+  if (!S.done && !S.failed) return false;
+  log(`bench group ${G.id} sync ${S.i} ${S.done ? 'done' : 'failed'} ${now - S.first}`);
+  return true;
+}
+// a sync point's answer: each member with its arrival (ms after the first) and its look; never the room's code (added by the
+// caller to the room's done answer for the asking member alone)
+function gAnswer(G, S) {
+  const mem = G.recs.map(r => { const a = S.arr.get(r.group.k); return Object.assign({ k: r.group.k, hs: r.hs, name: r.group.name || '', role: r.group.role }, a ? { ms: a.at - S.first, look: a.look || null } : { missing: true, state: r.state }); });
+  if (S.failed) return { state: 'failed', name: S.name, why: S.failed, broken: !!S.broken, members: mem };
+  if (S.done) return { state: 'done', name: S.name, n: G.recs.length, ms: S.done - S.first, members: mem };
+  const miss = G.recs.filter(r => !S.arr.has(r.group.k));
+  return { state: 'wait', name: S.name, have: S.arr.size, of: G.recs.length, missing: miss.map(gName), left: Math.max(0, Math.round((S.deadline - Date.now()) / 1000)) };
+}
+// a group as GET /api/bench/groups/<gid> lists it: its members' jobs and states, its sync points so far, whether its room was made
+function gView(G) {
+  const r0 = G.recs[0];
+  return { id: G.id, label: (r0.group && r0.group.label) || r0.label, at: Math.min(...G.recs.map(r => r.at)), n: G.recs.length, broken: gBroken(G), room: !!G.room, roomAlive: !!(G.room && rooms.has(G.room.code)),
+    members: G.recs.map(r => ({ k: r.group.k, id: r.id, hs: r.hs, name: r.group.name || '', role: r.group.role, state: r.state, why: r.why || '', step: r.progress ? r.progress.step : -1, of: r.steps.length, ended: r.ended || 0, ...(r.lost ? { lost: true } : {}) })),
+    syncs: [...G.syncs.values()].map(S => ({ name: S.name, state: S.done ? 'done' : S.failed ? 'failed' : 'wait', have: S.arr.size, of: G.recs.length, ms: (S.done || 0) && S.done - S.first, why: S.failed || '', broken: !!S.broken })) };
+}
+async function benchGroups(req, res, url, no) {
+  const m = /^\/api\/bench\/groups(?:\/([^/]+)(?:\/(sync|room|cancel))?)?$/.exec(url.pathname);
+  if (!m) return no(404, 'no such endpoint');
+  const [, gid, sub] = m, q = url.searchParams, now = Date.now();
+  if (!gid) {
+    if (req.method === 'GET') {
+      const by = new Map();
+      for (const r of await BENCH.list()) if (r.group) { const g = by.get(r.group.id) || { id: r.group.id, label: r.group.label || r.label, at: r.at, n: r.group.n, states: [] }; g.at = Math.min(g.at, r.at); g.states[r.group.k] = r.state; by.set(r.group.id, g); }
+      const lim = Math.max(1, Math.min(200, +q.get('limit') || 20));
+      return json(res, 200, { groups: [...by.values()].sort((a, b) => b.at - a.at).slice(0, lim) }, noStore);
+    }
+    if (req.method !== 'POST') return no(405, 'method not allowed', { Allow: 'GET, POST' });
+    const b = await benchJson(req, res, MAX_JOB * GROUP_MAX, 'a group');
+    if (b === undefined) return;
+    if (!BENCH_SCRIPTS && b && Array.isArray(b.members) && b.members.some(x => x && x.job && Array.isArray(x.job.steps) && x.job.steps.some(s => s && s.cmd === 'script'))) return json(res, 403, { error: 'this relay runs no scripts: a script step needs a relay started with --bench-scripts' });
+    const g = parseGroup(b);
+    if (g.error) return json(res, 400, { error: g.error });
+    const n = g.group.members.length;
+    const out = await benchOne(async () => {
+      const pr = benchPrune(await BENCH.list(), now, n);
+      await benchDrop(pr.ids);
+      const all = await BENCH.list();
+      if (all.length + n > MAX_JOBS) return [507, { error: `at most ${MAX_JOBS} jobs are kept, and too few have ended for ${n} more: cancel some (tools/bench/bench.mjs cancel)` }];
+      if (all.filter(x => x.state === 'queued').length + n > MAX_QUEUED) return [429, { error: `at most ${MAX_QUEUED} jobs wait at once` }];
+      let id = 'g' + newId(now);
+      for (let i = 0; i < 5 && (BG.has(id) || all.some(r => r.group && r.group.id === id)); i++) id = 'g' + newId(now);
+      const ids = [];
+      for (const [k, mm] of g.group.members.entries()) {
+        let nid = newId(now);
+        for (let i = 0; i < 20 && (ids.includes(nid) || await BENCH.get(nid)); i++) nid = newId(now);
+        const at = BH.lastAt = Math.max(now, (BH.lastAt || 0) + 1), asked = mm.job.why;
+        const rec = Object.assign(mm.job, { id: nid, state: 'queued', why: '', at, taken: 0, ended: 0, progress: null, result: null, pics: [], devshots: [], group: { id, k, n, role: mm.role, name: mm.name, label: g.group.label } });
+        rec.asked = asked; rec.why = '';
+        await BENCH.add(rec);
+        ids.push(nid);
+      }
+      BG.set(id, { id, syncs: new Map(), room: null, seen: new Map() });
+      log(`bench group ${id} queued ${n} jobs ${ids.join(' ')}`);
+      return [201, { group: id, ids }];
+    });
+    if (out[0] === 201) benchWake();
+    return json(res, out[0], out[1], out[0] === 201 ? noStore : undefined);
+  }
+  if (!BENCH_GID.test(gid)) return no(404, 'no such group');
+  const G = await groupOf(gid);
+  if (!G) return no(404, 'no such group');
+  if (!sub) {
+    if (req.method !== 'GET') return no(405, 'method not allowed', { Allow: 'GET' });
+    return json(res, 200, gView(G), noStore);
+  }
+  if (req.method !== 'POST') return no(405, 'method not allowed', { Allow: 'POST' });
+  if (sub === 'cancel') {
+    const states = [];
+    for (const r of G.recs) {
+      const u = await BENCH.update(r.id, x => { if (x.state === 'queued') { x.state = 'cancelled'; x.ended = Date.now(); x.why = 'cancelled'; } else if (x.state === 'running') x.cancel = true; else return false; });
+      if (u && u.state === 'cancelled' && r.state === 'queued') log(`bench job ${r.id} cancelled ${Date.now() - r.at}`);
+      states.push(u ? u.state : r.state);
+    }
+    benchWake();
+    return json(res, 200, { ok: true, states }, noStore);
+  }
+  // sync and room: a member's arrival, then its long poll until the sync point settles or wait seconds pass (state wait: it
+  // asks again). The room's only from a host that is not the main site's, as POST /api/bench/rooms
+  if (sub === 'room') {
+    const hosts = [req.headers.host, ...String(req.headers['x-forwarded-host'] || '').split(','), req.headers.origin].filter(Boolean).map(bareHost);
+    if (hosts.some(h => MAIN_HOSTS.includes(h))) return no(403, 'never on the main site\'s relay: a bench room is for the test place only');
+  }
+  const b = await benchJson(req, res, MAX_LOOK + 4096, sub === 'room' ? 'a group room\'s asking' : 'a sync');
+  if (b === undefined) return;
+  const a = parseArrive(b, sub === 'room');
+  if (a.error) return json(res, 400, { error: a.error });
+  const me = G.recs.find(r => r.id === a.job);
+  if (!me || me.hs !== a.hs) return json(res, 409, { error: 'not a member of this group on that headset' });
+  if (me.state !== 'running') return json(res, 409, { error: `the job is ${me.state}` });
+  const k = me.group.k, si = me.steps.filter(s => s.cmd === 'group' && (s.do === 'room' || s.do === 'sync')).findIndex(s => (sub === 'room' ? s.do === 'room' : s.do === 'sync' && s.name === a.name));
+  if (si < 0) return json(res, 400, { error: sub === 'room' ? 'this job holds no group room' : 'name: not a sync point of this job' });
+  G.seen.set(k, now);
+  let S = G.syncs.get(a.name);
+  if (!S) { S = { name: a.name, i: si, first: now, sec: a.sec, deadline: now + a.sec * 1000, arr: new Map(), done: 0, failed: '', broken: false }; G.syncs.set(a.name, S); }
+  if (!S.arr.has(k) && !S.done && !S.failed) { S.arr.set(k, { at: now, look: a.look || null, version: a.version || '', avoid: a.avoid || [] }); benchWake(); }
+  let gone = false, wake = null, timer = null;
+  req.on('close', () => { gone = true; if (wake) wake(); });
+  const held = BH.polls < MAX_POLLS, until = now + (held ? a.wait * 1000 : 0);
+  if (held) BH.polls++;
+  try {
+    for (;;) {
+      if (!(await groupOf(gid))) break;
+      if (gSettle(G, S, Date.now())) benchWake();
+      if (S.done || S.failed || gone || Date.now() >= until) break;
+      await new Promise(r => { wake = r; BH.waiters.add(r); timer = setTimeout(r, Math.max(50, Math.min(until - Date.now(), S.deadline + 50 - Date.now(), 2000))); });
+      BH.waiters.delete(wake); clearTimeout(timer); wake = null;
+      G.seen.set(k, Date.now());
+    }
+  } finally { if (held) BH.polls--; }
+  if (gone) return;
+  const ans = gAnswer(G, S);
+  if (sub === 'room' && S.done && G.room) Object.assign(ans, { code: G.room.code, version: G.room.version, bench: true, expire: OPT['bench-expire'], life: OPT['bench-life'] });
+  return json(res, 200, ans, noStore);
 }
 async function benchApi(req, res, url) {
   const no = (status, error, extra) => answerEarly(req, res, status, { error }, extra);
@@ -3584,6 +3764,7 @@ async function benchApi(req, res, url) {
   // post jobs or read results with ACAO *; with a password a page needs it anyway)
   if (!TOKEN && req.headers.origin !== undefined && !originAllowed(req.headers.origin, req)) return no(403, 'origin not allowed: this bench has no password, so only its own pages may use it');
   if (url.pathname === '/api/bench/rooms') return benchRoomMake(req, res, no);
+  if (url.pathname === '/api/bench/groups' || url.pathname.startsWith('/api/bench/groups/')) return benchGroups(req, res, url, no);
   const m = /^\/api\/bench(?:\/(hello|next|jobs)(?:\/([^/]+)(?:\/(progress|result|pic|adb|devshot|cancel|delete|back)(?:\/(\d{1,2}))?)?)?)?$/.exec(url.pathname);
   if (!m) return no(404, 'no such endpoint');
   const [, what, id, sub, nth] = m, q = url.searchParams, now = Date.now();
@@ -3649,7 +3830,7 @@ async function benchApi(req, res, url) {
         if (r.state === 'running' && r.hs === hs && r.cancel && r.to === 'page') await BENCH.update(r.id, x => { if (x.state !== 'running') return false; x.state = 'cancelled'; x.ended = Date.now(); x.why = x.why || 'cancelled'; });
         else if (r.hs === hs && benchLost(r, boot, now)) {
           const u = await BENCH.update(r.id, x => { if (x.hs !== hs || !benchLost(x, boot, Date.now())) return false; x.state = 'failed'; x.lost = true; x.ended = Date.now(); x.why = BENCH_LOST_WHY; });
-          if (u && u.lost && u.state === 'failed') { log(`bench job ${r.id} lost ${u.ended - u.at}`); const h = BH.heads.get(hs); if (h && h.job === r.id) h.job = ''; }
+          if (u && u.lost && u.state === 'failed') { log(`bench job ${r.id} lost ${u.ended - u.at}`); const h = BH.heads.get(hs); if (h && h.job === r.id) h.job = ''; benchWake(); }
         }
       }
       let gone = false, wake = null, timer = null;
@@ -3659,6 +3840,11 @@ async function benchApi(req, res, url) {
       try { for (;;) {
         const queue = (await BENCH.list()).filter(r => benchFits(r, ask)).sort(benchOrder);   // (the cloud's first, then first in, first out: v240)
         for (const c of queue) {
+          // (L4, SPEC 37.2: a group's member is never begun once its group broke: cancelled, saying why)
+          if (c.group) {
+            const GR = await groupOf(c.group.id), why = GR ? gBroken(GR) : '';
+            if (why) { const u = await BENCH.update(c.id, x => { if (x.state !== 'queued') return false; x.state = 'cancelled'; x.ended = Date.now(); x.why = 'not begun: ' + why.slice(0, 200); }); if (u && u.state === 'cancelled') log(`bench job ${c.id} cancelled ${Date.now() - c.at}`); continue; }
+          }
           const r = await BENCH.update(c.id, x => { if (!benchFits(x, ask)) return false; x.own = !!x.hs; x.state = 'running'; x.hs = hs; x.taken = Date.now(); x.boot = boot; });   // (own: asked for this headset, kept as it is handed back; boot: the page's, SPEC 34.3)
           if (r && r.state === 'running' && r.hs === hs && r.taken >= now) {
             if (gone) { await BENCH.update(r.id, x => { x.state = 'queued'; x.taken = 0; if (!c.hs) x.hs = ''; }); benchWake(); return; }   // (the asker went meanwhile: back in the queue)
@@ -3685,7 +3871,8 @@ async function benchApi(req, res, url) {
     if (!id) {
       if (req.method === 'GET') {
         const want = (q.get('state') || '').split(',').filter(s => s), lim = Math.max(1, Math.min(1000, +q.get('limit') || 50));
-        const rows = (await BENCH.list()).filter(r => !want.length || want.includes(r.state) || (want.includes('ended') && ENDED.has(r.state)));
+        const grp = q.get('group') || '';   // (L4, SPEC 37: a group's members only)
+        const rows = (await BENCH.list()).filter(r => (!want.length || want.includes(r.state) || (want.includes('ended') && ENDED.has(r.state))) && (!grp || (r.group && r.group.id === grp)));
         return json(res, 200, { jobs: rows.slice(0, lim).map(benchSummary) }, noStore);
       }
       if (req.method !== 'POST') return no(405, 'method not allowed', { Allow: 'GET, POST' });
@@ -3737,6 +3924,7 @@ async function benchApi(req, res, url) {
     if (sub === 'cancel') {
       const r = await BENCH.update(id, x => { if (x.state === 'queued') { x.state = 'cancelled'; x.ended = Date.now(); x.why = 'cancelled'; } else if (x.state === 'running') x.cancel = true; else return false; });
       if (r.state === 'cancelled') log(`bench job ${id} cancelled ${Date.now() - r.at}`);
+      benchWake();
       return json(res, 200, { ok: true, state: r.state, cancel: !!r.cancel }, noStore);
     }
     // (v240) a page hands back a job it has just taken and not begun (no progress yet): it must reload first, its shell
@@ -3766,7 +3954,10 @@ async function benchApi(req, res, url) {
       if (rec.state !== 'running' || (rec.to === 'page' && rec.hs !== u.hs)) return json(res, 200, { ok: false, cancel: rec.state === 'cancelled', state: rec.state }, noStore);
       const r = await BENCH.update(id, x => { x.progress = { step: u.step, of: u.of, note: u.note, at: Date.now() }; });
       if (rec.to === 'page') benchSeen(u.hs, { job: id });
-      return json(res, 200, { ok: true, cancel: !!r.cancel }, noStore);
+      // (L4, SPEC 37.2: a member with a sync point still ahead stops once its group broke: it would wait there for nobody)
+      let stop = '';
+      if (r.group) { const GR = await groupOf(r.group.id), why = GR ? gBroken(GR) : ''; if (why && r.steps.some((s, i) => i >= u.step && s.cmd === 'group' && (s.do === 'sync' || s.do === 'room'))) stop = 'the group broke: ' + why; }
+      return json(res, 200, { ok: true, cancel: !!r.cancel, ...(stop ? { stop } : {}) }, noStore);
     }
     if (sub === 'result') {
       const b = await benchJson(req, res, MAX_RESULT, 'a result');
@@ -3787,6 +3978,7 @@ async function benchApi(req, res, url) {
       log(`bench job ${id} ${r.state} ${r.ended - r.at}${was ? ' (its loss taken back)' : ''}`);
       const h = BH.heads.get(u.result.hs);
       if (h && h.job === id) h.job = '';
+      if (r.group) benchWake();   // (L4: its group's sync points learn a member's end at once)
       return json(res, 200, { ok: true }, noStore);
     }
     if (sub === 'adb') {
