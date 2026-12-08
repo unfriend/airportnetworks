@@ -1204,3 +1204,24 @@ Whole story: **8.41 ms mean**, 207 missed frames in 22,645 measured (1.09 a seco
 - No chapter's mean is over 8.5 ms; every chapter's p95 is 9.09 to 11.03 ms, highest in chapter 5.
 
 **Against part 25.** Part 25's airports whole run was on q3u, a different Quest 3, on networks-v335: 8.40 ms whole, 0.87 missed a second, longest 33 ms (chapter 2's start), GPU 77 %. This run on q3x, on v338: 8.41 ms, 1.09 missed a second, longest 46 ms (the story's first slice), GPU 77 % (78 % in the whole-story table). It is another device, so the comparison is rough, and one run each: the means are the same to 0.01 ms and the GPU the same, so v338's move onto the standard story and explore mode shows no cost in the whole story. The missed-frame rate is a little higher (1.09 against 0.87 a second) and the longest frame is longer, both inside what two devices and one run each can differ by. The hitch at chapter 2's start is still there. Explore mode was not measured in this job. How it looks and feels in a headset is untested.
+
+## 31. networks-v339 on q3x: the network viewer used outside editing (plan row V2) against parts 26 and 28
+
+V2 let anyone move a data network and change its view with editing off, gave the node card a shared place and a card of one's own, and added two plan steps a run (the card carried 0.5 m nearer and 0.35 m up by the grip, then put back beside the network with Back). The same two plans ran on q3x (page `zxtw6v8v`, nobody wearing it), as in parts 26 (v336) and 28 (v337): the datanet job `20261208-222643-ynhs` (done, 33 steps, 213 s, studio build 56296d13 as expected; VrApi 119.6 frames a second, lowest 99, GPU 54 %, CPU 37 %, 41 C) and the meme job `20261208-222645-h5gr` (done, 163 of 163 steps, 762 s, `errs` 0 in every row, no warning; VrApi 118.6, lowest 70, GPU 68 %, CPU 39 %, 42 C). Both job headers say *hz 90, auto true* (the settings part 29 left on the headset), but every measured row ran at 120 Hz and 8.33 ms, as before. The charts (`node tools/logbook/chart.mjs steps <the three jobs> --labels "v336,v337,v339"`) are in the logbook.
+
+**The datanet plan** (v336, v337, v339; mean ms, worst, missed):
+
+| step | v336 | v337 | v339 |
+|---|---|---|---|
+| fixed | 8.34, 10.33, 0 | 8.36, 21.72, 5 | 8.33, 9.74, 0 |
+| selected | 8.36, 18.26, 3 | 8.36, 18.25, 3 | 8.36, 21.57, 3 |
+| near | 8.35, 20.47, 2 | 8.39, 19.01, 8 | 8.37, 19.72, 9 |
+| near selected | 8.35, 14.62, 2 | 8.33, 10.84, 0 | 8.35, 19.66, 4 |
+| selected, card moved (new) | - | - | 8.34, 10.36, 0 |
+| near selected, card moved (new) | - | - | 8.35, 30.62, 4 |
+
+The budget step is the same as on v336 and v337: 22,016 KB uploaded, 0 programs. Both card probes say `redrawn: 0`: carrying the card and putting it back drew no card picture again.
+
+**The meme plan.** All 44 rows of part 28 were compared, and the two new ones. Every ordinary row is 8.33 to 8.39 ms, within 0.06 ms of v336 and v337. The rows with the most missed frames on v339: near 8.38 ms (7 missed, 22.58 worst; 3 and 4 before), time with labels 8.39 (4; 0 and 4 before), links 6 px 8.39 (4; 0 and 5), pictures x4 8.34 (3, 22.35 worst; 0 and 0), selected 8.36 (4, 32.06 worst; 0 and 1). The two new rows: selected with the card moved 8.34 ms, 0 missed; near, selected, ribbons, card moved 8.35 ms, 2 missed. **Look at the top**: 10.74 ms and 26 missed on v336, 13.54 on v337, **13.59 ms and 330 missed on v339**: the cost V1 brought (part 28) is unchanged by V2, and plan row V1b looks for it.
+
+**What it says.** V2 costs nothing a frame on q3x: every ordinary row of both plans is within 0.06 ms of v337 and v336, and moving the card costs nothing (8.34 and 8.35 ms, no redraw). The single long frames (32.06 ms in *selected*, 30.62 ms in *near selected, card moved*) are one or two frames in a 5 to 10 s stretch, as in parts 26 and 28, at the same means; one run each does not tell them from noise. The top look is V1's, not V2's. How the card, its grip and a shared move feel in a headset, and a second person moving it in a room, are untested.
