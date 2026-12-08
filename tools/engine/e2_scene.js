@@ -1909,8 +1909,11 @@ void main() {
     const group = new T.Group(), inner = new T.Group();
     group.name = o.name || 'net'; group.add(inner);
     // (V1b) what it moved or added under its group, counted: the fit's place (each frame of a glide and its last, where the
-    // glide ends), the thick links made or dropped, a labels' page made; moved() gives it, for a host whose walk of the scene
-    // must be told (the studio's touch: NETV)
+    // glide ends), the thick links made or dropped (a drop leaves nothing to place: one walk more, harmless), a labels' page
+    // made; not prep's stand-in band (made and let go in one call). moved() gives it, for a host whose walk of the scene must be
+    // told (the studio's touch: NETV). What else changes under the group after make (the ribbons, the lit neighbours, the
+    // marks, the sharp pictures, the labels' order and places) changes visibility, draw ranges and attributes only, never a
+    // node's place or a new node, which is all such a walk looks for
     let mvN = 0;
     const obj = (g, m, ro) => { const x = new T.Points(g, m); x.frustumCulled = false; x.renderOrder = ro || 0; inner.add(x); return x; };
     const base = o.order | 0;
@@ -2540,8 +2543,9 @@ void main() {
         prepQ.push(() => (nearOn && mode() === 'pictures' && shMake(r) ? 1 : 0));
         for (const x of [selO, nbO, mkO, shO].concat(LB ? LB.objects() : [])) if (x) prepQ.push(() => (compileOne(x, warm) ? 1 : 0));
         // (the thick links' program, NA's review: compiled here whether the look has them or not, so the frame a width past
-        // one pixel is first chosen does not make it; a stand-in band of one link compiled and let go, its material kept)
-        prepQ.push(() => { const x = thick || thickMake(1), ok = compileOne(x.o, warm); if (x !== thick) thickFree(x); return ok ? 1 : 0; });
+        // one pixel is first chosen does not make it; a stand-in band of one link compiled and let go, its material kept; made
+        // and let go in this one call, never walked, so not counted in moved(): V1b's review)
+        prepQ.push(() => { const m = mvN, x = thick || thickMake(1), ok = compileOne(x.o, warm); if (x !== thick) { thickFree(x); mvN = m; } return ok ? 1 : 0; });
       }
       while (prepQ.length) { const k = prepQ[0](); if (k !== 2) prepQ.shift(); if (k) break; }
       return prepQ.length > 0;

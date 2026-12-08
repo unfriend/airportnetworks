@@ -6001,7 +6001,7 @@ void main() {
         });
         prepQ.push(() => (nearOn && mode() === 'pictures' && shMake(r) ? 1 : 0));
         for (const x of [selO, nbO, mkO, shO].concat(LB ? LB.objects() : [])) if (x) prepQ.push(() => (compileOne(x, warm) ? 1 : 0));
-        prepQ.push(() => { const x = thick || thickMake(1), ok = compileOne(x.o, warm); if (x !== thick) thickFree(x); return ok ? 1 : 0; });
+        prepQ.push(() => { const m = mvN, x = thick || thickMake(1), ok = compileOne(x.o, warm); if (x !== thick) { thickFree(x); mvN = m; } return ok ? 1 : 0; });
       }
       while (prepQ.length) { const k = prepQ[0](); if (k !== 2) prepQ.shift(); if (k) break; }
       return prepQ.length > 0;
@@ -31549,7 +31549,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '332b632b7ee162ba';
+const STUDIO_BUILD = 'c1f893c4594b07cf';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

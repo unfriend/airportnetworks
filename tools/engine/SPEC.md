@@ -2060,7 +2060,8 @@ view in `XDEF` fields (V3).
 - `frame: { mid, parent, holder, touch, chk, fit }`: where NETD's group goes, the card's and the tip's parent, the network's
   pose, the studio's world keys, the fitted box. `touch(holder)` comes in every frame whose `update` moved or added
   something under NETD's group (NETD's `moved()` count changed: each frame of a glide and its last, where `gliding()` is
-  already false, the thick links made or dropped, a labels' page made; V1b), never for nothing.
+  already false, the thick links made or dropped, a labels' page made; V1b), never every frame for nothing: a drop of the
+  thick links is told too (nothing left to place, one walk more), prep's stand-in band (made and let go in one call) is not.
 - `usable()`, `tag()` (the tip: a studio tag), `warm(o)` (optional: without it the card and NETD's prep compile on the
   renderer given, with `GL.scene`'s lights), `dev`, `fx: { act, buzz, link, why }` (sounds only through
   the host's effects; links through `HOST.link` unless given), `note(i, what)`, `changed()`.
@@ -2142,8 +2143,9 @@ differs).
   the card drawn once and not again for a move and a turn, its cross, link and words met where it draws them, the link
   opened at once from a page and asked first from a hand, then opened on the trigger's release, shift in and out, the tip's
   name set once, a hand's pick kept 100 ms, nothing met while not usable, a layout glide and a remake, `dispose`); V1b:
-  NETD's `moved()` growing for thick links made and dropped and through a glide, and NETV touching the holder in every
-  frame of a glide, its last one too, then not every frame.
+  NETD's `moved()` growing for thick links made and dropped and through a glide and the same through the viewer's stages
+  (prep's stand-in band), NETV touching the holder in every frame of a glide, its last one too, then not every frame, and
+  once in each frame a labels' page is made (64 caller's labels a row wide), in no other.
 - `node tools/engine/all.mjs --check`: every story byte for byte; `node tools/studio/build.mjs --check`,
   `node tools/engine/pack.mjs --check`; smoke `studio datanet` and `studio dnetconv`; `collab --datanet`.
 - Untested on a headset: the memes and `datanet` plans' frame times against NA's (within 0.2 ms), the card, the tip and

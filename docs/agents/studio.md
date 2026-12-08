@@ -49,51 +49,51 @@
   - 1579: Streams, trails and loops on the beat (2.7 KB)
 - 1603: Networks (17.1 KB)
   - 1605: Networks (Small World): the contract (17.1 KB)
-- 1762: Data networks (36.1 KB)
+- 1762: Data networks (38.4 KB)
   - 1764: Data networks (slice N2): the item (12.8 KB)
   - 1880: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.7 KB)
   - 1926: Data networks (NA): the look, sizes and brightness (4.7 KB)
   - 1970: Data networks (V1): the viewer moved into shared parts (4.5 KB)
   - 2013: Data networks (V2): outside editing (6.8 KB)
-  - 2076: Data networks (V1b): every move the viewer makes told to the walk (2.7 KB)
-- 2102: Shapes, locks, goggles and behaviours (17.4 KB)
-  - 2104: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
-  - 2162: VR goggles (2.3 KB)
-  - 2183: Behaviours (5.0 KB)
-  - 2226: Things on walls (3.7 KB)
-- 2259: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 2261: Motions (3.7 KB)
-  - 2296: Recorded paths (13.7 KB)
-  - 2414: The ghost, Pause and placing what moves (5.4 KB)
-  - 2463: A model's timeline (4.0 KB)
-  - 2501: As it moves: clip by distance (3.8 KB)
-- 2533: Editing, performance and saving (76.8 KB)
-  - 2535: Nothing see-through while editing (3.1 KB)
-  - 2565: Performance (4.6 KB)
-  - 2607: Editing without the cost (2.7 KB)
-  - 2633: Frame time while editing (v242) (48.8 KB)
-  - 3093: Editing (11.2 KB)
-  - 3193: The panes (5.3 KB)
-  - 3242: Saving (1.1 KB)
-- 3255: Example scenes, placement, shared rooms and trackers (20.7 KB)
-  - 3257: Example scenes (4.2 KB)
-  - 3295: Placement in a headset (3.0 KB)
-  - 3324: Shared rooms (0.7 KB)
-  - 3334: Trackers (0.5 KB)
-  - 3342: The Bliss XP room (example scene) (4.1 KB)
-  - 3377: The studio tour (example scene) (2.2 KB)
-  - 3400: Game screens (0.9 KB)
-  - 3411: The tracker guide (example scene) (2.9 KB)
-  - 3438: Untested on a headset (2.2 KB)
-- 3460: Live sound (v162) (0.9 KB)
-- 3471: Props on trackers and a character worn with them (6.5 KB)
-  - 3473: The trackers here (0.5 KB)
-  - 3480: Props (0.9 KB)
-  - 3491: A character worn with trackers (3.0 KB)
-  - 3520: Takes (0.6 KB)
-  - 3529: Mirror the visitor (1.5 KB)
-- 3546: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 3602: From CLAUDE.md (1.9 KB)
+  - 2076: Data networks (V1b): every move the viewer makes told to the walk (5.0 KB)
+- 2121: Shapes, locks, goggles and behaviours (17.4 KB)
+  - 2123: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
+  - 2181: VR goggles (2.3 KB)
+  - 2202: Behaviours (5.0 KB)
+  - 2245: Things on walls (3.7 KB)
+- 2278: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 2280: Motions (3.7 KB)
+  - 2315: Recorded paths (13.7 KB)
+  - 2433: The ghost, Pause and placing what moves (5.4 KB)
+  - 2482: A model's timeline (4.0 KB)
+  - 2520: As it moves: clip by distance (3.8 KB)
+- 2552: Editing, performance and saving (76.8 KB)
+  - 2554: Nothing see-through while editing (3.1 KB)
+  - 2584: Performance (4.6 KB)
+  - 2626: Editing without the cost (2.7 KB)
+  - 2652: Frame time while editing (v242) (48.8 KB)
+  - 3112: Editing (11.2 KB)
+  - 3212: The panes (5.3 KB)
+  - 3261: Saving (1.1 KB)
+- 3274: Example scenes, placement, shared rooms and trackers (20.7 KB)
+  - 3276: Example scenes (4.2 KB)
+  - 3314: Placement in a headset (3.0 KB)
+  - 3343: Shared rooms (0.7 KB)
+  - 3353: Trackers (0.5 KB)
+  - 3361: The Bliss XP room (example scene) (4.1 KB)
+  - 3396: The studio tour (example scene) (2.2 KB)
+  - 3419: Game screens (0.9 KB)
+  - 3430: The tracker guide (example scene) (2.9 KB)
+  - 3457: Untested on a headset (2.2 KB)
+- 3479: Live sound (v162) (0.9 KB)
+- 3490: Props on trackers and a character worn with them (6.5 KB)
+  - 3492: The trackers here (0.5 KB)
+  - 3499: Props (0.9 KB)
+  - 3510: A character worn with trackers (3.0 KB)
+  - 3539: Takes (0.6 KB)
+  - 3548: Mirror the visitor (1.5 KB)
+- 3565: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 3621: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -2087,17 +2087,36 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   kinds, a selection and names. The bench says it only now and then: the sweep says a name once (`ROOT.warned`), and a
   job's warnings are those met inside a measured stretch (in htmx the glide ended about 40 ms into measure 36's).
 - **The fix**: NETD counts what it moves or adds under its group (`moved()`: the fit's place each frame of a glide and in
-  its last, the thick links made or dropped, a labels' page made), and `NETV`'s `step` touches the holder whenever that
-  count changed since its last frame (`v.mvN`) in place of while `gliding()`. Nothing drawn changes.
-- **The top look's frame time** (the same row, finding 1): the meme plan's *memes look at the top* (step 136, 10.74 ms on
-  v336, 13.57 and 13.54 ms on v337, 13.59 ms on v339 as step 144) is not NETV's drawing: the top look on the test scene
-  in a pretend headset draws the same 8 calls (programs, counts, state, uniforms, textures) on v336 and now, the pictures
-  byte for byte. The bench's own view lines differ instead: part 26 (v336, 20261208-201155-m70l) has the headset at -0.45
-  m and the scene's root 4.04 m under the head; every job since the v337 reload 0 m and 3.59 (3.58) m. Under the bench's
-  fixed view the studio reads its floor (`xrFloorRead`, the `local-floor` space's pose in the session's reference space)
-  without the bench's offset, so how high the scene stands depends on where the session's own origin happened to be: the
-  network 10 % nearer is about 22 % more fill for the nodes and pictures at GPU 98 %. Not changed here: a fixed view that
-  also fixes the studio's floor moves every studio baseline (the owner's or the main conversation's call).
+  its last, the thick links made or dropped, a labels' page made; not `prep`'s stand-in thick band, made and let go in one
+  call and never walked), and `NETV`'s `step` touches the holder whenever that count changed since its last frame
+  (`v.mvN`) in place of while `gliding()`. Nothing drawn changes. What else NETD changes under its group after it is made
+  (the selection's ribbons, the lit neighbours, the marks, the sharp pictures, the labels' order and places) changes
+  visibility, draw ranges and attributes only, never a node's place, parent or a new node, which is all the sweep finds
+  (`wkMoved`, `walkNode` in `tools/studio/engine/e2_scene.js`); the card and the tip are roots of their own, told by `chk`
+  and `touch` where they move. `tools/nets/test.mjs` proves it on the code before: on v339 the glide's last frame is
+  `[false, 0]` (gliding over, the holder not touched) and three labels' pages made in update are told none.
+- **The top look's frame time** (the same row, finding 1; open: explained, not yet measured): the meme plan's *memes look
+  at the top* (step 136, 10.74 ms on v336, 13.57 and 13.54 ms on v337, 13.59 ms on v339 as step 144) is not NETV's
+  drawing as far as a page can show: the top look on the test scene in a pretend headset draws the same 8 calls
+  (programs, counts, state, uniforms, textures) on v336 and now, the pictures byte for byte. Headless shows no fill cost,
+  so this alone does not rule a fill difference out. What the jobs show instead is the scene's place: part 26 (v336,
+  20261208-201155-m70l) has the headset at -0.45 m, the scene's root 4.04 m under the head and the network's ball 3.26 m
+  from it (the near view's line); every job since the v337 reload (20261208-210336-htmx, 20261208-212235-yt5b,
+  20261208-222645-h5gr) 0 m, 3.59 (3.58) m and 2.94 (2.93) m, all on the same page (zxtw6v8v). Why: the bench's fixed view
+  answers three.js from an offset space for the head, the hands and the joints only (`index.html`, `dress`: `getPose`
+  takes the offset space only for `moves(space)`), while the studio's floor is read in the session's own space
+  (`xrFloorRead`, `tools/engine/e5_xr.js`, called from `tools/studio/engine/e8_xr.js` `xrBegin`), so how high the scene
+  stands under the head depends on where the session's own origin was when it began (0.45 m here, exactly the lay's
+  change). The network 3.26 / 2.94 = 1.11 times nearer is about 1.23 times the nodes' and pictures' area (the thick links,
+  a fixed width in pixels, 1.11 times longer); the frame went 1.26 times longer at GPU 98 %, and the job's GPU-busy rows
+  (adb `vrapi`, the same GPU level 2) rose with it in the rows held at 120 Hz: the look as made (step 98) 62 to 64 %, node x4
+  (102 to 104) 68-70 to 73-74 %, pictures x4 (108 to 110) 68-70 to 73-75 %. The confirming plan is `bench/plans/memes-top.json` (`node tools/bench/bench.mjs
+  run memes-top --hs q3x`, a relay with `--bench-scripts`): the top look measured as placed, then with the fixed view's
+  head moved (`HOST.xr.benchShift`) until the scene's root is 3.59 m and then 4.04 m under it (each script step's `under`
+  says how far it was before). If the 4.04 m row reads about 10.7 ms and the 3.59 m row about 13.5 ms, the height is the
+  cause and what is left is the fixed view's floor, not NETV; if both read about 13.5 ms, V1 adds GPU work and the search
+  goes on. Not changed here: a fixed view that also fixes the studio's floor moves every studio baseline (the owner's or the
+  main conversation's call); until the plan has run, step 136 (144 since v339) is not called fixed.
 
 ## Shapes, locks, goggles and behaviours
 
