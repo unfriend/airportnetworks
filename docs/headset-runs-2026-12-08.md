@@ -3,7 +3,10 @@
 What the Quest 3 on the bench (`qt3r5nuh`, AR, 120 Hz, bench mode) measured in the night of 7 to 8 December 2026, after
 the page `docs/headset-runs-2026-12-07.md`: the short run after networks-v321 (part 1), Network theory after its graph
 maths moved, networks-v323 (part 2), the short and long runs after networks-v324 (parts 3 and 4) and after networks-v325 (parts 5 and 6),
-and the short run after networks-v326 (part 7). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
+and the short run after networks-v326 (part 7); an adb capture (part 8); then every automatic run after networks-v326 to
+networks-v334 (parts 9 to 24: the long run after v326, and a short and a long run after each of v327 to v334 that ran, with the
+lost jobs and the two known stalls; the day's other releases came later than the night's text above, so the times
+run to 18:12 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
 <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -299,3 +302,506 @@ from adb bring whole image but lets check again to be sure"). So an operator PC 
 orange crosses sit on the tape, given light in the room; the bench's own `pic`s (the page's render) stay black there.
 The picture stays on the test relay (14 days, as every devshot) and in the logbook; not in the repository.
 
+## 9. After networks-v326: the long run (dev plan, seven parts)
+
+The plan *dev: every story, a chapter (after 2 s) and its start played through* followed the short run of part 7 by
+itself (*idle: the long run after shell 326*), seven jobs, `20261208-065820-bubg` (the page part, 4 steps, 6 s) and
+`20261208-065848-v99x` to `20261208-072139-c6af` (six parts of 17 to 45 steps): 06:58 to about 07:23 UTC, the headset on
+networks-v326 throughout. All seven done, no step failed, `errs` 0 in all 67 measured stretches (chapter, occlusion,
+rays and the studio's edit steps; part 4 counted only the 43 chapter stretches). Means between 8.33 and 9.27 ms (the
+highest is the studio's *edit idle* stretch; a story's chapters stay at 8.33 to 8.47). Stretches with a frame of 25 ms
+or more:
+
+| story · stretch | mean ms | p95 | worst | missed |
+|---|---:|---:|---:|---:|
+| airports · chapter 2 | 8.42 | 9.23 | 56.1 | 11 |
+| endo · chapter 2 | 8.46 | 9.6 | 49.55 | 20 |
+| ovary · chapter 2 | 8.41 | 9.15 | 56.7 | 13 |
+| cdk5 · into chapter 2 | 8.42 | 9.4 | 41.06 | 12 |
+| cdk5 · rays | 8.36 | 9.23 | 25.08 | 4 |
+| exposome · chapter 2 | 8.37 | 9.33 | 25.25 | 6 |
+| exposome · rays | 8.37 | 9.02 | 41.19 | 7 |
+| proteins · chapter 2 | 8.39 | 9.11 | 26.81 | 9 |
+| crowds · chapter 1 | 8.4 | 9.28 | 33.73 | 10 |
+| studio · edit idle | 8.74 | 10.11 | 43.96 | 14 |
+| studio · edit move | 9.27 | 10.74 | 35.59 | 14 |
+
+Network theory's chapter 2 has its stall again (56.1 ms, 11 missed in 10 s; 56.3 and 60.4 ms in the runs after v323 and
+v324). The aging ovary's chapter 2 shows one too (56.7 ms, 13 missed), a stall of the kind the short runs show in its
+explore mode. The other frames of 40 ms or more (endo 49.55, cdk5 41.06, the exposome's rays 41.19, studio 43.96) are single
+frames in one stretch.
+
+## 10. After networks-v327: every story opened, explore measured 5 s
+
+v327 (AR's ladder takes two strikes; leaving AR through the headset's own menu counts nothing) changes no story. The
+short run posted at 10:23:09 (*update: shell 327*), six jobs, `20261208-102309-3fbo` to `20261208-102312-mfxq`. Five are
+done. The sixth, `20261208-102312-mfxq`, **failed: "bench mode was switched off"**, taken 10:28:50, ended 10:29:13 at
+its step 6 (a *wait*); it had measured the crowds story (explore mean 8.34 ms, worst 10.79) and then ended, so zoom,
+dive and the studio were not measured in this run. The tool gives no reason for the switch-off beyond that line, and no
+release was pushed then; the next jobs (the long run at 10:47) ran, so bench mode was on again (who put it on is not
+recorded). Two of the cloud's own probe scripts ran between the parts (10:24 and 10:25); the parts were taken 3 s to 270 s
+after posting, each about a minute long. `errs` 0 in all 21 measured stretches.
+
+| story | load ms | build ms | explore mean ms | p95 | worst | missed | errs |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| airports | - | 373 | 8.39 | 9.24 | 28.13 | 3 | 0 |
+| lbi | 2232 | 1909 | 8.33 | 8.94 | 10.35 | 0 | 0 |
+| nmd | 2050 | 1661 | 8.36 | 9.19 | 16.24 | 4 | 0 |
+| endo | 2597 | 2214 | 8.45 | 9.31 | 36.68 | 9 | 0 |
+| pet | 2218 | 1846 | 8.33 | 9.09 | 9.57 | 0 | 0 |
+| micro | 2250 | 1892 | 8.34 | 9.31 | 10.49 | 0 | 0 |
+| ovary | 1243 | 934 | 8.34 | 8.94 | 10.37 | 0 | 0 |
+| qubits | 636 | 360 | 8.34 | 8.97 | 9.56 | 0 | 0 |
+| mutation | 568 | 367 | 8.33 | 8.95 | 9.76 | 0 | 0 |
+| topo | 1218 | 914 | 8.34 | 9.17 | 11.24 | 0 | 0 |
+| pass | 1511 | 1248 | 8.34 | 9.29 | 11.38 | 0 | 0 |
+| soil | 1383 | 1066 | 8.34 | 9.03 | 10.4 | 0 | 0 |
+| cdk5 | 788 | 334 | 8.35 | 9.07 | 15.67 | 1 | 0 |
+| exposome | 2419 | 1727 | 8.33 | 8.97 | 10.53 | 0 | 0 |
+| proteins | 469 | 204 | 8.34 | 8.96 | 9.42 | 0 | 0 |
+| spatial | 452 | 215 | 8.36 | 9.05 | 21.69 | 2 | 0 |
+| ppicell | 2852 | 2159 | 8.38 | 9.25 | 15.91 | 4 | 0 |
+| flock | 606 | 340 | 8.34 | 9.14 | 9.87 | 0 | 0 |
+| robots | 966 | 722 | 8.34 | 9.18 | 10.19 | 0 | 0 |
+| tutorial | 483 | 139 | 8.33 | 9.21 | 10.11 | 0 | 0 |
+| crowds | 500 | 231 | 8.34 | 9.16 | 10.79 | 0 | 0 |
+
+The airports row's load is not given (the story was *already open*). Means 8.33 to 8.45 ms, as at v326. Network theory's
+single frame is 28.13 ms (3 missed) and endo's 36.68 ms (9 missed). **The aging ovary shows no stall** this time (worst
+10.37 ms), the first short run today without one (72.51 ms at v325, 66.04 ms at v326).
+
+## 11. After networks-v327: the long run (dev plan, seven parts)
+
+By itself after the short run (*idle: the long run after shell 327*): `20261208-104704-dv3k` (page part) and
+`20261208-104731-3l9i` to `20261208-111026-m7x0`, 10:47 to about 11:12 UTC, networks-v327. All seven done, no step
+failed, `errs` 0 in all 67 stretches, means 8.33 to 8.66 ms (8.57 and 8.66 are the studio's two edit stretches).
+Stretches with a frame of 25 ms or more:
+
+| story · stretch | mean ms | p95 | worst | missed |
+|---|---:|---:|---:|---:|
+| airports · into chapter 2 | 8.38 | 9.08 | 31.27 | 7 |
+| lbi · chapter 2 | 8.45 | 9.69 | 25.16 | 20 |
+| endo · into chapter 2 | 8.38 | 9.3 | 31.1 | 7 |
+| micro · into chapter 2 | 8.41 | 9.1 | 50.92 | 12 |
+| ovary · into chapter 2 | 8.43 | 9.38 | 32.24 | 15 |
+| topo · rays | 8.36 | 9.02 | 37.38 | 4 |
+| pass · chapter 2 | 8.38 | 9.37 | 35.58 | 7 |
+| exposome · chapter 2 | 8.42 | 9.16 | 43.89 | 14 |
+| exposome · rays | 8.4 | 9.41 | 36.24 | 9 |
+| exposome · rays | 8.39 | 9.06 | 33.22 | 8 |
+| proteins · rays | 8.38 | 8.95 | 34.1 | 6 |
+| crowds · chapter 1 | 8.38 | 9.19 | 25.3 | 8 |
+| studio · edit idle | 8.57 | 10.82 | 31.05 | 40 |
+| studio · edit move | 8.66 | 10.47 | 34.73 | 36 |
+
+**No stall in Network theory's chapter 2** (worst 19.19 ms, 3 missed; its *into chapter 2* stretch has one frame of 31.27
+ms), and none in the ovary's chapter 2 (22.24 ms; *into chapter 2* 32.24 ms, 15 missed). The longest frame of the run is
+micro's *into chapter 2*, 50.92 ms (12 missed), a single frame.
+
+## 12. After networks-v328: every story opened, explore measured 5 s
+
+v328 puts everyone's settings back to the defaults from the laptop (FORMAT networks-70). A short run posted at 12:24:03
+(`20261208-122403-dspk`, `-b0y8`, `-b8zp`, `-y8s7`; *update: shell 328*): its part 4, `20261208-122405-y8s7`, ran
+(taken 12:25:57, cdk5, exposome, proteins and spatial: means 8.33 to 8.35 ms, worst 13.6 ms, `errs` 0), but parts 1 to 3
+are listed as **cancelled**, ended 12:56:19, the moment the next release's short run posted (who cancelled them is not
+recorded); parts 5 and 6 of that posting are not listed at all. A second short run, posted at 12:27:18 (`20261208-122718-bfrf`
+to `20261208-122721-7lc1`, six jobs), ran in full by 12:33: all done, no step failed, `errs` 0.
+
+| story | load ms | build ms | explore mean ms | p95 | worst | missed | errs |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| airports | 566 | 331 | 8.39 | 9.14 | 34.48 | 5 | 0 |
+| lbi | 2701 | 2323 | 8.34 | 8.93 | 9.58 | 0 | 0 |
+| nmd | 1618 | 1161 | 8.38 | 9.25 | 20.24 | 3 | 0 |
+| endo | 2032 | 1638 | 8.42 | 9.28 | 38.32 | 7 | 0 |
+| pet | 1979 | 1564 | 8.33 | 9.09 | 10.08 | 0 | 0 |
+| micro | 1639 | 1390 | 8.34 | 8.95 | 10.05 | 0 | 0 |
+| ovary | 1272 | 971 | 8.39 | 9.05 | 36.92 | 4 | 0 |
+| qubits | 535 | 193 | 8.34 | 9.01 | 9.79 | 0 | 0 |
+| mutation | 537 | 274 | 8.34 | 8.95 | 9.67 | 0 | 0 |
+| topo | 997 | 651 | 8.4 | 9.21 | 41.75 | 5 | 0 |
+| pass | 1127 | 849 | 8.34 | 9.22 | 9.99 | 0 | 0 |
+| soil | 918 | 656 | 8.34 | 8.95 | 10.42 | 0 | 0 |
+| cdk5 | 529 | 230 | 8.34 | 9.09 | 10.01 | 0 | 0 |
+| exposome | 1886 | 1270 | 8.44 | 9.07 | 62.63 | 8 | 0 |
+| proteins | 306 | 127 | 8.36 | 9.04 | 18.16 | 2 | 0 |
+| spatial | 430 | 200 | 8.34 | 8.97 | 9.95 | 0 | 0 |
+| ppicell | 2732 | 2031 | 8.33 | 9.03 | 9.56 | 0 | 0 |
+| flock | 446 | 209 | 8.34 | 9.05 | 10 | 0 | 0 |
+| robots | 580 | 309 | 8.33 | 8.93 | 10.06 | 0 | 0 |
+| tutorial | 417 | 105 | 8.33 | 9.17 | 9.97 | 0 | 0 |
+| crowds | 502 | 227 | 8.33 | 9.12 | 10.19 | 0 | 0 |
+| zoom | 3400 | 2880 | 8.38 | 9.18 | 16 | 4 | 0 |
+| dive | 6492 | 5843 | 8.34 | 9 | 11.61 | 0 | 0 |
+| studio (bliss-xp, scene) | 578 | - | 8.44 | 9.93 | 38.64 | 10 | 0 |
+
+Means 8.33 to 8.44 ms (the studio's scene 8.44). The ovary's explore stall is back at 36.92 ms (4 missed), shorter than
+at v324 to v326; the exposome had a single frame of 62.63 ms (8 missed), Network theory 34.48 ms, endo 38.32, topo 41.75
+and the studio's scene 38.64 ms. All are single frames in 5 s.
+
+## 13. After networks-v328: the long run, cut short by v329
+
+The long plan began by itself at 12:49 (*idle: the long run after shell 328*): the page part `20261208-124911-pk14` and part 1
+`20261208-124938-teek` (44 steps) are done, `errs` 0 in all 13 stretches, means 8.33 to 8.64 ms. Part 1 took 377 s to
+run, where every other run's part 1 took 255 s. Its stalls: Network theory's chapter 2, 49.44 ms (8 missed) and endo's
+chapter 2, 35.05 ms. Parts 2 to 6 are not in the list in any state (done, lost, failed, cancelled, expired): the
+headset went to networks-v329 and the short run of part 14 posted at 12:56:19, a few seconds after part 1 ended
+(12:55:55). The plan therefore has no result for v328 beyond one of six parts.
+
+## 14. After networks-v329: every story opened, explore measured 5 s
+
+v329 is the dive in AR (it shows the room, reaches further: the Ferris wheel whole), others' still rays fading, a pick
+waiting for the presser's copy and the room's join sounds switch (FORMAT networks-71). The short run posted at 12:56:19
+(*update: shell 329*), six jobs, `20261208-125619-r4z4` to `20261208-125622-2bnu`, finished about 13:03: all done, no
+step failed, `errs` 0.
+
+| story | load ms | build ms | explore mean ms | p95 | worst | missed | errs |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| airports | 614 | 361 | 8.34 | 9.18 | 9.93 | 0 | 0 |
+| lbi | 3170 | 2736 | 8.34 | 8.94 | 9.69 | 0 | 0 |
+| nmd | 1593 | 1219 | 8.46 | 9.15 | 36.2 | 9 | 0 |
+| endo | 1901 | 1545 | 8.36 | 9.17 | 15.95 | 3 | 0 |
+| pet | 2262 | 1820 | 8.33 | 9.09 | 9.73 | 0 | 0 |
+| micro | 2100 | 1826 | 8.34 | 9.04 | 10.4 | 0 | 0 |
+| ovary | 1555 | 1172 | 8.4 | 8.99 | 39.61 | 6 | 0 |
+| qubits | 630 | 345 | 8.34 | 8.99 | 9.41 | 0 | 0 |
+| mutation | 732 | 369 | 8.34 | 8.93 | 9.67 | 0 | 0 |
+| topo | 1246 | 889 | 8.33 | 9.28 | 10.66 | 0 | 0 |
+| pass | 1499 | 1236 | 8.34 | 9.34 | 10.09 | 0 | 0 |
+| soil | 1385 | 1040 | 8.33 | 9.11 | 10.2 | 0 | 0 |
+| cdk5 | 723 | 320 | 8.34 | 9.14 | 10.76 | 0 | 0 |
+| exposome | 2251 | 1652 | 8.43 | 9.14 | 50.17 | 8 | 0 |
+| proteins | 412 | 201 | 8.34 | 8.99 | 10.35 | 0 | 0 |
+| spatial | 448 | 208 | 8.33 | 9.02 | 9.62 | 0 | 0 |
+| ppicell | 2907 | 2187 | 8.33 | 9.06 | 10.3 | 0 | 0 |
+| flock | 552 | 339 | 8.34 | 9.15 | 10.11 | 0 | 0 |
+| robots | 1003 | 703 | 8.34 | 9.05 | 10.23 | 0 | 0 |
+| tutorial | 471 | 140 | 8.34 | 9.1 | 10.59 | 0 | 0 |
+| crowds | 522 | 237 | 8.33 | 9.02 | 10.21 | 0 | 0 |
+| zoom | 3233 | 2766 | 8.46 | 9.23 | 59.81 | 9 | 0 |
+| dive | 6520 | 5866 | 8.38 | 9.12 | 20.05 | 2 | 0 |
+| studio (bliss-xp, scene) | 544 | - | 8.35 | 9.4 | 15.73 | 2 | 0 |
+
+Means 8.33 to 8.46 ms. Single frames of 36 ms or more: nmd 36.2 (9 missed), ovary 39.61 (6), the exposome 50.17 (8) and
+the zoom story 59.81 ms (9 missed). Network theory shows none (9.93 ms). The dive: see part 24.
+
+## 15. After networks-v329: the long run (dev plan, seven parts)
+
+`20261208-131818-a6pv` (page part) and `20261208-131845-90nd` to `20261208-134135-4esu`, 13:18 to about 13:43 UTC,
+networks-v329, by itself (*idle: the long run after shell 329*): all seven done, no step failed, `errs` 0 in all 67
+stretches, means 8.33 to 8.78 ms. Stretches with a frame of 25 ms or more:
+
+| story · stretch | mean ms | p95 | worst | missed |
+|---|---:|---:|---:|---:|
+| pet · chapter 2 | 8.36 | 9 | 30.6 | 4 |
+| pet · into chapter 2 | 8.46 | 9.16 | 64.96 | 19 |
+| micro · into chapter 2 | 8.39 | 9.02 | 25.71 | 9 |
+| ovary · chapter 2 | 8.4 | 9.12 | 43.48 | 9 |
+| topo · rays | 8.39 | 9.07 | 41.09 | 9 |
+| cdk5 · rays | 8.39 | 9.26 | 26.37 | 6 |
+| exposome · chapter 2 | 8.4 | 9.13 | 43.24 | 10 |
+| exposome · rays | 8.37 | 9.08 | 33.27 | 6 |
+| tutorial · into chapter 2 | 8.44 | 9.24 | 45.16 | 15 |
+| studio · edit move | 8.78 | 10.34 | 37.71 | 16 |
+
+**No stall in Network theory's chapter 2** (21.4 ms), the ovary's chapter 2 has one (43.48 ms, 9 missed). The new one is
+the pet story's *into chapter 2* stretch, a single frame of 64.96 ms (19 missed in 10 s; 17.23 ms at v323, 17.15 ms at v324
+and 16.3 and 17.1 ms before it today); it comes again in part 20.
+
+## 16. After networks-v330: every story opened, explore measured 5 s
+
+v330: hand logs and *Record every device* (FORMAT networks-72). The short run posted at 14:42:38 (*update: shell 330*),
+six jobs, `20261208-144238-nflk` to `20261208-144240-7084`, finished about 14:50: all done, no step failed, `errs` 0. The
+parts waited longer than usual to be taken (the sixth 407 s after posting).
+
+| story | load ms | build ms | explore mean ms | p95 | worst | missed | errs |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| airports | 786 | 468 | 8.5 | 9.16 | 45.8 | 13 | 0 |
+| lbi | 3640 | 3198 | 8.34 | 8.91 | 9.62 | 0 | 0 |
+| nmd | 2012 | 1613 | 8.34 | 9.08 | 9.52 | 0 | 0 |
+| endo | 2672 | 2255 | 8.34 | 8.93 | 9.67 | 0 | 0 |
+| pet | 2160 | 1776 | 8.33 | 9.19 | 9.87 | 0 | 0 |
+| micro | 2184 | 1831 | 8.33 | 8.92 | 9.66 | 0 | 0 |
+| ovary | 1560 | 1209 | 8.4 | 8.93 | 41.71 | 5 | 0 |
+| qubits | 617 | 342 | 8.33 | 8.97 | 9.49 | 0 | 0 |
+| mutation | 693 | 368 | 8.34 | 8.92 | 9.9 | 0 | 0 |
+| topo | 1247 | 882 | 8.34 | 9.21 | 10.59 | 0 | 0 |
+| pass | 1596 | 1231 | 8.34 | 9.32 | 10.08 | 0 | 0 |
+| soil | 1428 | 1053 | 8.33 | 8.95 | 10.2 | 0 | 0 |
+| cdk5 | 702 | 340 | 8.34 | 9.02 | 10.24 | 0 | 0 |
+| exposome | 2361 | 1620 | 8.34 | 9.02 | 9.5 | 0 | 0 |
+| proteins | 422 | 178 | 8.45 | 8.97 | 49.27 | 9 | 0 |
+| spatial | 424 | 183 | 8.34 | 8.95 | 9.73 | 0 | 0 |
+| ppicell | 2823 | 2101 | 8.34 | 9.05 | 10.25 | 0 | 0 |
+| flock | 522 | 337 | 8.34 | 9.06 | 9.87 | 0 | 0 |
+| robots | 977 | 685 | 8.34 | 9.1 | 9.96 | 0 | 0 |
+| tutorial | 475 | 138 | 8.33 | 9.16 | 10.33 | 0 | 0 |
+| crowds | 518 | 264 | 8.33 | 9.03 | 10.39 | 0 | 0 |
+| zoom | 3219 | 2756 | 8.4 | 9.13 | 23.97 | 5 | 0 |
+| dive | 6461 | 5792 | 8.38 | 9.15 | 21.68 | 4 | 0 |
+| studio (bliss-xp, scene) | 444 | - | 8.39 | 9.45 | 18.45 | 5 | 0 |
+
+Means 8.33 to 8.5 ms (Network theory's 8.5 is the highest). Single frames: Network theory 45.8 ms (13 missed), the
+ovary 41.71 (5), proteins 49.27 (9), nothing over 24 ms elsewhere (zoom 23.97 ms, 5 missed). The dive: see part 24.
+
+## 17. After networks-v330: the long run (dev plan, seven parts)
+
+`20261208-150547-5dwf` (page part) and `20261208-150615-i2ih` to `20261208-152907-0mfx`, 15:05 to about 15:31 UTC,
+networks-v330: all seven done, no step failed, `errs` 0 in all 67 stretches, means 8.33 to 8.79 ms. Stretches with a
+frame of 25 ms or more:
+
+| story · stretch | mean ms | p95 | worst | missed |
+|---|---:|---:|---:|---:|
+| airports · chapter 2 | 8.43 | 9.01 | 56.44 | 14 |
+| endo · into chapter 2 | 8.45 | 9.38 | 25.91 | 15 |
+| qubits · rays | 8.36 | 8.95 | 32.02 | 5 |
+| exposome · chapter 2 | 8.38 | 9.1 | 38.6 | 7 |
+| exposome · rays | 8.38 | 9.03 | 33.43 | 7 |
+| ppicell · chapter 2 | 8.4 | 9.28 | 42.96 | 11 |
+| tutorial · into chapter 2 | 8.41 | 9.14 | 29.84 | 10 |
+| crowds · chapter 1 | 8.4 | 9.15 | 33.42 | 10 |
+| studio · edit idle | 8.65 | 10.62 | 29.87 | 40 |
+| studio · edit move | 8.79 | 10.25 | 34.77 | 15 |
+
+Network theory's chapter 2 has its stall again (56.44 ms, 14 missed, the most of any run today); the ovary's chapter 2
+does not (19.18 ms). The exposome's chapter 2 has 38.6 ms (43.89, 43.24 and 41.53 ms at v327, v329 and v332).
+
+## 18. After networks-v331: every story opened, explore measured 5 s (three jobs lost)
+
+v331: still rays compared as unit directions; one run start is one log. The short run posted at 15:38:31
+(*update: shell 331*), six jobs; **three are lost** (*lost: the headset dropped it (a reload or a relay restart), no step
+failed*):
+
+| job | part | taken | ended | state |
+|---|---:|---|---|---|
+| `20261208-153831-aaho` | 1 | 15:38:34 | 15:39:53 | done |
+| `20261208-153832-c2q5` | 2 | 15:39:54 | 15:42:21 | lost, at its step 15 of 16 |
+| `20261208-153832-dtue` | 3 | 15:42:21 | 15:43:23 | lost, no progress recorded |
+| `20261208-153833-3va2` | 4 | 15:42:21 | 15:43:22 | done |
+| `20261208-153833-z17c` | 5 | 15:43:23 | 15:44:32 | done |
+| `20261208-153834-vfiq` | 6 | 15:44:32 | 15:47:30 | lost, at its step 15 of 16 |
+
+No release was pushed in that time (v332 came at 16:00:40). The lost jobs fall on 15:42, 15:43 and 15:47; the git log
+has only docs commits then (15:39:43, 15:44:50 and 15:48:59 by commit time: *main moved on to v331*, *v331 tried by the
+owner on main*, *the room's recording*). A push that changes only docs restarts the test relay (the bench's rule), so a
+restart is the likely cause, but the tool does not give push times and does not say it. Nobody re-queued the three: the
+run has no measurements for pet, micro, ovary, qubits, mutation, topo, pass, soil, crowds, zoom, dive and the studio.
+
+| story | load ms | build ms | explore mean ms | p95 | worst | missed | errs |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| airports | 790 | 458 | 8.33 | 9.13 | 9.72 | 0 | 0 |
+| lbi | 3647 | 3246 | 8.33 | 8.92 | 9.76 | 0 | 0 |
+| nmd | 2122 | 1684 | 8.38 | 9.13 | 18.4 | 4 | 0 |
+| endo | 2605 | 2215 | 8.34 | 9.05 | 10 | 0 | 0 |
+| cdk5 | 625 | 310 | 8.33 | 9.12 | 10.85 | 0 | 0 |
+| exposome | 2331 | 1643 | 8.34 | 9.03 | 9.59 | 0 | 0 |
+| proteins | 482 | 220 | 8.34 | 8.88 | 9.77 | 0 | 0 |
+| spatial | 690 | 423 | 8.33 | 9 | 10.6 | 0 | 0 |
+| ppicell | 2855 | 2141 | 8.4 | 9.28 | 19.72 | 5 | 0 |
+| flock | 472 | 296 | 8.33 | 9.09 | 9.55 | 0 | 0 |
+| robots | 1004 | 687 | 8.33 | 9.19 | 10.18 | 0 | 0 |
+| tutorial | 464 | 125 | 8.34 | 9.23 | 10.16 | 0 | 0 |
+
+The three finished parts (airports, lbi, nmd, endo; cdk5, exposome, proteins, spatial; ppicell, flock,
+robots, tutorial) are all at 8.33 to 8.40 ms with a worst frame of 19.72 ms or less (ppicell, 5 missed); `errs` 0. Network theory had none (9.72 ms), and neither the ovary nor the dive was measured.
+
+## 19. After networks-v332: every story opened, explore measured 5 s
+
+v332: gender-neutral handles for people's names. A long run began after v331 (the page part
+`20261208-160124-5l8h`, 16:01:24, done, 6 s) but its six parts are not in the list in any state: v332 had just been
+pushed (16:00:40) and the headset's short run posted at 16:03:17 (*update: shell 332*), six jobs,
+`20261208-160317-70nn` to `20261208-160319-amin`, finished about 16:10: all done, no step failed, `errs` 0.
+
+| story | load ms | build ms | explore mean ms | p95 | worst | missed | errs |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| airports | 740 | 462 | 8.34 | 9.03 | 9.65 | 0 | 0 |
+| lbi | 3453 | 3088 | 8.33 | 8.91 | 9.62 | 0 | 0 |
+| nmd | 2045 | 1674 | 8.35 | 9.14 | 13.37 | 1 | 0 |
+| endo | 2544 | 2167 | 8.38 | 9.24 | 18.31 | 3 | 0 |
+| pet | 2118 | 1813 | 8.34 | 9.13 | 10.12 | 0 | 0 |
+| micro | 2037 | 1755 | 8.33 | 9.2 | 10.13 | 0 | 0 |
+| ovary | 1556 | 1183 | 8.42 | 8.96 | 44.78 | 5 | 0 |
+| qubits | 616 | 338 | 8.37 | 9.03 | 18.49 | 2 | 0 |
+| mutation | 678 | 364 | 8.33 | 8.92 | 10.89 | 0 | 0 |
+| topo | 1287 | 892 | 8.38 | 9.29 | 31.97 | 3 | 0 |
+| pass | 1528 | 1239 | 8.34 | 9.23 | 10.09 | 0 | 0 |
+| soil | 1304 | 1012 | 8.34 | 8.93 | 10.18 | 0 | 0 |
+| cdk5 | 544 | 245 | 8.34 | 9.2 | 9.96 | 0 | 0 |
+| exposome | 2421 | 1682 | 8.34 | 9 | 9.35 | 0 | 0 |
+| proteins | 470 | 207 | 8.45 | 9.12 | 46.73 | 10 | 0 |
+| spatial | 428 | 194 | 8.33 | 8.96 | 10.59 | 0 | 0 |
+| ppicell | 2846 | 2143 | 8.39 | 9.24 | 21.15 | 4 | 0 |
+| flock | 528 | 345 | 8.36 | 9.08 | 16.91 | 1 | 0 |
+| robots | 935 | 686 | 8.33 | 9.1 | 10.6 | 0 | 0 |
+| tutorial | 463 | 135 | 8.34 | 9.06 | 9.8 | 0 | 0 |
+| crowds | 520 | 238 | 8.33 | 9.05 | 10.18 | 0 | 0 |
+| zoom | 3218 | 2739 | 8.46 | 9.74 | 51.95 | 11 | 0 |
+| dive | 6600 | 5899 | 8.33 | 8.89 | 10.57 | 0 | 0 |
+| studio (bliss-xp, scene) | 570 | - | 8.36 | 9.22 | 16.63 | 3 | 0 |
+
+Means 8.33 to 8.46 ms. Single frames: the ovary 44.78 ms (5 missed), proteins 46.73 (10), the zoom story 51.95 (11, with
+a p95 of 9.74 ms, the highest explore p95 today) and topo 31.97 ms; Network theory none (9.65 ms). The dive: part 24.
+
+## 20. After networks-v332: the long run (dev plan, seven parts)
+
+`20261208-162524-qup2` (page part) and `20261208-162551-lcpc` to `20261208-164845-0fhs`, 16:25 to about 16:50 UTC,
+networks-v332: all seven done, no step failed, `errs` 0 in all 67 stretches, means 8.33 to 8.69 ms. Stretches with a
+frame of 25 ms or more:
+
+| story · stretch | mean ms | p95 | worst | missed |
+|---|---:|---:|---:|---:|
+| pet · into chapter 2 | 8.45 | 9.18 | 72.83 | 16 |
+| soil · rays | 8.37 | 9.2 | 25.16 | 3 |
+| exposome · chapter 2 | 8.37 | 9.08 | 41.53 | 6 |
+| exposome · rays | 8.38 | 9.12 | 33.09 | 8 |
+| ppicell · rays | 8.55 | 10.73 | 41.75 | 39 |
+| robots · into chapter 2 | 8.41 | 9.28 | 41.22 | 11 |
+| crowds · chapter 1 | 8.38 | 9.28 | 32.58 | 8 |
+| studio · edit move | 8.69 | 10.16 | 35.52 | 24 |
+
+**No stall in Network theory's chapter 2** (17.13 ms) and none in the ovary's chapter 2 (23.25 ms). The pet story's
+*into chapter 2* has a frame of 72.83 ms (16 missed), as at v329 (64.96 ms): it is the longest frame of any long run
+today. The exposome's chapter 2 (41.53 ms), ppicell's rays (41.75) and robots' *into chapter 2* (41.22) are single frames.
+
+## 21. After networks-v333: every story opened, explore measured 5 s
+
+v333: ask a headset from the laptop to check or re-align (a scaffolder and headset-panel checks for new stories). The
+short run posted at 17:00:22 (*update: shell 333*), six jobs, `20261208-170022-r3jl` to `20261208-170025-odih`, finished
+about 17:07: all done, no step failed, `errs` 0. No long run followed v333 (none is listed): the cloud's devshot job (part 8) came at 17:16 and v334
+at 17:20.
+
+| story | load ms | build ms | explore mean ms | p95 | worst | missed | errs |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| airports | 788 | 454 | 8.38 | 9.16 | 19.23 | 3 | 0 |
+| lbi | 3502 | 3093 | 8.34 | 8.92 | 10.07 | 0 | 0 |
+| nmd | 2022 | 1648 | 8.45 | 9.21 | 41.11 | 8 | 0 |
+| endo | 2615 | 2223 | 8.41 | 9.09 | 38.42 | 6 | 0 |
+| pet | 2318 | 1899 | 8.34 | 9.16 | 9.98 | 0 | 0 |
+| micro | 2100 | 1801 | 8.33 | 9.18 | 10.39 | 0 | 0 |
+| ovary | 1551 | 1197 | 8.34 | 8.92 | 9.99 | 0 | 0 |
+| qubits | 637 | 350 | 8.34 | 8.96 | 10.36 | 0 | 0 |
+| mutation | 663 | 370 | 8.34 | 9 | 9.71 | 0 | 0 |
+| topo | 1275 | 914 | 8.34 | 9.14 | 11.4 | 0 | 0 |
+| pass | 1565 | 1259 | 8.33 | 9.26 | 10.13 | 0 | 0 |
+| soil | 1354 | 1019 | 8.33 | 8.99 | 10.24 | 0 | 0 |
+| cdk5 | 822 | 327 | 8.34 | 9.06 | 11.46 | 0 | 0 |
+| exposome | 2396 | 1687 | 8.34 | 9.02 | 9.54 | 0 | 0 |
+| proteins | 465 | 204 | 8.36 | 8.95 | 14.86 | 2 | 0 |
+| spatial | 417 | 180 | 8.34 | 8.93 | 9.86 | 0 | 0 |
+| ppicell | 2883 | 2167 | 8.38 | 9.06 | 16.94 | 4 | 0 |
+| flock | 558 | 344 | 8.34 | 9.14 | 9.74 | 0 | 0 |
+| robots | 943 | 694 | 8.33 | 9.12 | 10.33 | 0 | 0 |
+| tutorial | 478 | 137 | 8.38 | 9.23 | 16.77 | 4 | 0 |
+| crowds | 514 | 271 | 8.33 | 9.02 | 9.89 | 0 | 0 |
+| zoom | 3281 | 2792 | 8.38 | 9.16 | 24.24 | 4 | 0 |
+| dive | 6569 | 5868 | 8.33 | 8.9 | 10.12 | 0 | 0 |
+| studio (bliss-xp, scene) | 711 | - | 8.36 | 9.36 | 16.77 | 2 | 0 |
+
+Means 8.33 to 8.45 ms. Single frames: nmd 41.11 ms (8 missed) and endo 38.42 (6); Network theory 19.23 ms (3 missed),
+the ovary none (9.99 ms). The dive: part 24.
+
+## 22. After networks-v334: every story opened, explore measured 5 s
+
+v334: three digits after a name once all forty are taken in a room; an adb capture in AR shows the room. The short run
+posted at 17:24:56 (*update: shell 334*), six jobs, `20261208-172456-h70i` to `20261208-172459-pze5`, finished about
+17:32: all done, no step failed, `errs` 0.
+
+| story | load ms | build ms | explore mean ms | p95 | worst | missed | errs |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| airports | 725 | 405 | 8.33 | 8.99 | 9.64 | 0 | 0 |
+| lbi | 3409 | 3022 | 8.4 | 8.95 | 38.7 | 5 | 0 |
+| nmd | 2126 | 1685 | 8.41 | 9.11 | 38.95 | 6 | 0 |
+| endo | 2598 | 2215 | 8.42 | 9.08 | 37.24 | 6 | 0 |
+| pet | 2261 | 1902 | 8.34 | 9.1 | 9.72 | 0 | 0 |
+| micro | 2127 | 1827 | 8.34 | 9.08 | 10.7 | 0 | 0 |
+| ovary | 1587 | 1211 | 8.34 | 8.88 | 9.57 | 0 | 0 |
+| qubits | 667 | 336 | 8.34 | 8.96 | 10.05 | 0 | 0 |
+| mutation | 723 | 365 | 8.34 | 8.94 | 10.83 | 0 | 0 |
+| topo | 1242 | 905 | 8.33 | 9.11 | 10.86 | 0 | 0 |
+| pass | 1533 | 1262 | 8.34 | 9.28 | 10.63 | 0 | 0 |
+| soil | 1351 | 1055 | 8.34 | 9.01 | 17.48 | 1 | 0 |
+| cdk5 | 799 | 342 | 8.34 | 8.94 | 9.9 | 0 | 0 |
+| exposome | 2445 | 1719 | 8.34 | 8.99 | 10.41 | 0 | 0 |
+| proteins | 475 | 204 | 8.38 | 8.9 | 20.27 | 3 | 0 |
+| spatial | 455 | 221 | 8.34 | 8.99 | 21.4 | 2 | 0 |
+| ppicell | 2842 | 2154 | 8.38 | 9.06 | 33.96 | 4 | 0 |
+| flock | 513 | 333 | 8.33 | 9.09 | 10.05 | 0 | 0 |
+| robots | 995 | 703 | 8.34 | 9.02 | 9.87 | 0 | 0 |
+| tutorial | 492 | 149 | 8.34 | 9.09 | 10.54 | 0 | 0 |
+| crowds | 506 | 252 | 8.34 | 9.04 | 9.87 | 0 | 0 |
+| zoom | 3306 | 2793 | 8.35 | 9.18 | 14.69 | 1 | 0 |
+| dive | 6560 | 5861 | 8.34 | 8.86 | 10.62 | 0 | 0 |
+| studio (bliss-xp, scene) | 440 | - | 8.41 | 9.38 | 17.1 | 5 | 0 |
+
+Means 8.33 to 8.42 ms. Single frames: lbi 38.7 ms (5 missed), nmd 38.95 (6), endo 37.24 (6) and ppicell 33.96 (4); the
+ovary none (9.57 ms), Network theory none (9.64 ms). The dive: part 24.
+
+## 23. After networks-v334: the long run (dev plan, seven parts)
+
+`20261208-174658-erca` (page part) and `20261208-174725-cgnd` to `20261208-181022-9oga`, 17:46 to about 18:12 UTC,
+networks-v334: all seven done, no step failed, `errs` 0 in all 67 stretches, means 8.33 to 8.71 ms. Stretches with a
+frame of 25 ms or more:
+
+| story · stretch | mean ms | p95 | worst | missed |
+|---|---:|---:|---:|---:|
+| airports · chapter 2 | 8.41 | 9.03 | 52.01 | 9 |
+| pet · rays | 8.36 | 8.95 | 32.18 | 4 |
+| exposome · chapter 2 | 8.38 | 9.11 | 25.09 | 7 |
+| exposome · rays | 8.37 | 9.02 | 34.53 | 6 |
+| crowds · chapter 1 | 8.41 | 9.09 | 34.91 | 12 |
+| studio · edit idle | 8.64 | 10.81 | 33.5 | 43 |
+| studio · edit move | 8.71 | 10.53 | 36.46 | 32 |
+
+Network theory's chapter 2 has its stall again (52.01 ms, 9 missed). The ovary's chapter 2 does not (23.47 ms). The pet
+story's rays have one frame of 32.18 ms (its *into chapter 2* is 16.3 ms this time). The exposome's rays 34.53 ms.
+
+## 24. The runs of v326 to v334 together: the two known stalls, the dive
+
+Every automatic job of v326 to v334 that ran finished with `errs` 0. Means: 8.33 to 8.50 ms in explore, 8.33 to 8.61 ms in
+the long runs' chapters (ppicell's 8.61 at v330 the highest); the studio's two edit stretches have means of 8.57 to 9.27 ms
+and frames of 30 to 44 ms in every long run, and the crowds story's chapter 1 has a frame of 25 to 35 ms in each.
+Jobs, by release:
+
+| release | short run | long run | jobs not done |
+|---|---|---|---|
+| v326 | (part 7) | 7 of 7 done (part 9) | none |
+| v327 | 5 of 6 done | 7 of 7 done | 1 failed: *bench mode was switched off* |
+| v328 | 6 of 6 done (second posting); first posting: 1 done, 3 cancelled | 2 of 7 (page part and part 1) | first posting's parts 1 to 3 cancelled; long parts 2 to 6 not listed |
+| v329 | 6 of 6 done | 7 of 7 done | none |
+| v330 | 6 of 6 done | 7 of 7 done | none |
+| v331 | 3 of 6 done | page part only | 3 lost (docs pushes, not a release) |
+| v332 | 6 of 6 done | 7 of 7 done | none |
+| v333 | 6 of 6 done | none posted | none |
+| v334 | 6 of 6 done | 7 of 7 done | none |
+
+**The aging ovary (explore, known stall).** Short runs, worst frame in 5 s: v327 10.37 ms (none), v328 36.92, v329 39.61,
+v330 41.71, v331 not run (lost), v332 44.78, v333 9.99 (none), v334 9.57 (none). So the stall showed at v328 to v332,
+shorter than the 60 to 73 ms of v324 to v326 (the highest today is 44.78 ms) and was gone at v327, v333 and v334; in the
+long runs the ovary's chapter 2 had 56.7 ms at v326, 43.48 at v329 and 19 to 23 ms in the others.
+
+**Network theory (`airports`), chapter 2 in the long runs.** Worst frame in 10 s: v326 56.1 ms, v327 19.19 (none), v328
+49.44, v329 21.4 (none), v330 56.44, v332 17.13 (none), v334 52.01. So it showed in four of seven runs and ranges from 49 to
+56 ms today (56 to 82 ms in the earlier record), and was absent at v327, v329 and v332.
+
+**New single frames.** The pet story's *into chapter 2* had 64.96 ms (v329) and 72.83 ms (v332) in the long runs; the
+exposome (explore 62.63 ms at v328, 50.17 at v329; chapter 2 38 to 44 ms in four of the long runs), the zoom story
+(59.81 ms at v329, 51.95 at v332 in explore), proteins (49.27 at v330, 46.73 at v332) and nmd/endo (36 to 41 ms) each
+show one in some runs. Every one is a single frame in a 5 or 10 s stretch; none comes in every run; they are not chased
+(as in part 4).
+
+**The dive (`dive`, explore, short runs).** Its cut-off grew in v329. Explore of the dive, 5 s, by release:
+
+| release | load ms | build ms | mean ms | p95 | worst | missed |
+|---|---:|---:|---:|---:|---:|---:|
+| v326 (part 7) | 6795 | 6056 | 8.34 | 8.94 | 11.58 | 0 |
+| v328 | 6492 | 5843 | 8.34 | 9.0 | 11.61 | 0 |
+| v329 | 6520 | 5866 | 8.38 | 9.12 | 20.05 | 2 |
+| v330 | 6461 | 5792 | 8.38 | 9.15 | 21.68 | 4 |
+| v332 | 6600 | 5899 | 8.33 | 8.89 | 10.57 | 0 |
+| v333 | 6569 | 5868 | 8.33 | 8.9 | 10.12 | 0 |
+| v334 | 6560 | 5861 | 8.34 | 8.86 | 10.62 | 0 |
+
+The dive was not measured at v327 (the sixth job failed) or v331 (lost), and it is not in the long plan. After v329 the
+mean is 8.33 to 8.38 ms, as before it (8.34), the load and build times are the same within 0.15 s, and the only
+difference is two frames of 20 and 22 ms at v329 and v330, gone in the three runs after (10.1 to 10.6 ms). So the dive's
+explore is no slower after v329. This measures the dive's explore mode only, not the long journey whose cut-off grew;
+the whole story on the headset (`bench.mjs whole dive`) was not run in these runs.
