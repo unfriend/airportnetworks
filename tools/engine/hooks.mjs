@@ -141,6 +141,12 @@ export const STATED = {
   KBD: 'an object of optional fields for the headset\'s keyboard: hint, noun, tip, row { x, px, cut, note }, digits, space, pair { test, say, label, go } (drawKeyboard; unstated: the defaults there; endo, lbi and nmd state theirs)',
   SEARCH_KEY: 'a key (ev.key): in explore mode it brings up the page\'s search box, its tab first (initKeys; unstated: none; airports \'/\')',
   searchSkip: 'a pattern: a query it matches shows no suggestions on the page (attachSuggest; unstated: none; lbi\'s routes, "TP53 to BRCA1")',
+  // (F3, 8 December 2026: the standard story and explore mode, @story-std, @story-end and @explore-std; each a function of
+  // the story's own, read when called)
+  exploreMore: 'a function (tg, c): explore mode\'s targets after the scene\'s set gave its own, changed in place (exploreTargets, every frame; unstated: none; an XDEF field carried into a set\'s param)',
+  tabPicked: 'a function (k): a tab picked by hand, after it is shown (pickTab; unstated: nothing; airports the look the tab talks about)',
+  storyVals: 'a function: the values the timeline\'s data names as "$name" ({ L1 } for "$L1"), once as the story builds (storyRun; unstated: none)',
+  storyTimed: 'a function: the story\'s own timed changes, worked out from the data rather than placed (storyRun, tlRun\'s code: run again when a copy builds a timeline of its own; unstated: none)',
 };
 // the replacements still to share: the baseline after slice S1 (tools/engine/hooks.mjs --check fails on a pair no longer
 // replaced: take it out, the list only shrinks). Corrected against the tree after S0 and v282 (lbi in the form): the

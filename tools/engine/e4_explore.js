@@ -666,3 +666,99 @@ function collabSetView(v, now) {
   if (now) { orbit.cur = to; orbit.to = null; return; }   // someone else turning it: there at once (shared.js smooths it)
   Object.assign(orbit, { from: c.slice(), to, t0: performance.now(), fast: true });   // a short glide there
 }
+//#part X
+// ========================================== the standard explore mode (F3) ==
+// (F3, 8 December 2026; tools/engine/SPEC.md, "The standard story and explore mode") the plumbing every story's explore
+// mode shares, as parts the group @explore-std takes after the story's SCENES, TABS, XDEF, COLLAB_V and PANES, so that a
+// story's engine/e4_explore.js holds its content alone. X: explore mode's state, the first tab and the first set, every
+// set's controls at rest, the scene turning, XDEF's fields at their first values (a story with fields of X outside XDEF
+// drops this part, -X, and writes its own)
+const X = { tab: TABS[0][0], scene: SET_ORDER[0], ctl: {}, t0: 0, turn: 'on', ...xFirst() };
+//#part STEP
+// params that pick something by number jump to their new value instead of easing through the ones in between: none (a
+// story with some drops this part, -STEP, and writes const STEP = new Set(['<param>', ...]))
+const STEP = new Set();
+//#part exploreTargets
+// what the chosen scene and its controls ask for: that set fully in, every other set out, its params as its explore(c)
+// gives them for its controls' values (c, and c.t: the seconds since the scene opened); then the story's own, where it
+// states a function exploreMore(tg, c), which changes tg in place (a field of XDEF carried into a set's param:
+// tg.<set>_<param> = X.<field>)
+function exploreTargets(now = performance.now()) {
+  const k = X.scene, s = GL.sets[k], tg = Object.assign({}, s.params);
+  tg[k + '_a'] = 1;
+  const c = { t: (now - X.t0) / 1000 };
+  for (const ct of s.controls || []) c[ct.key] = ctlValue(k, ct);
+  if (s.explore) Object.assign(tg, s.explore(c));
+  if (typeof exploreMore === 'function') exploreMore(tg, c);
+  const out = {};
+  for (const n in DEF) out[n] = n in tg ? tg[n] : n.endsWith('_a') ? 0 : XS[n];
+  return out;
+}
+//#part ctlSound
+// (sound effects: a control changed, setCtl) a view flown to whooshes, any other control steps
+function ctlSound(k, key, v) {
+  if (key === 'view') sfxAct('whoosh', k, null, { dur: 0.7, pitch: 1.1 }); else sfxAct('step', k, null);
+}
+//#part buildExplore
+// explore mode's panel on the page: the tabs (a tab picked by hand: pickTab) and a pane each, which PANES draws; one click
+// handler for the panes, so each button a pane wrote does what its row says (paneClick), one input handler for its
+// sliders (paneInput) and Enter on a row that acts as a button (paneEnter), where the story takes them. The bar under the
+// panel (#viewctl) is PANES.bar where the story describes one (the same handlers), else the scene's Turn On and Off
+function buildExplore() {
+  $('#explore').innerHTML = `
+    <div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${k === X.tab}">${n}</button>`).join('')}</div>
+    ${TABS.map(([k]) => `<div class="pane" id="pane-${k}" role="tabpanel"></div>`).join('')}`;
+  document.querySelectorAll('#explore .tabs button').forEach(b => b.addEventListener('click', () => pickTab(b.dataset.tab)));
+  const bar = !!PANES.bar;
+  if (!bar) {
+    $('#viewctl').innerHTML = `<div class="grp"><span>Turn</span><div class="seg" data-ctl="turn" role="group" aria-label="Turn">${[['on', 'On'], ['off', 'Off']].map(([v, n]) => `<button type="button" data-v="${v}" aria-pressed="${X.turn === v}">${n}</button>`).join('')}</div></div>`;
+    $('#viewctl').addEventListener('click', ev => {
+      const b = ev.target.closest('[data-v]'), seg = b && b.closest('[data-ctl]');
+      if (seg && seg.dataset.ctl === 'turn') setTurn(b.dataset.v);
+    });
+  }
+  for (const el of bar ? [$('#explore'), $('#viewctl')] : [$('#explore')]) {
+    el.addEventListener('click', paneClick);
+    if (typeof paneInput === 'function') el.addEventListener('input', paneInput);
+  }
+  if (typeof paneEnter === 'function') $('#explore').addEventListener('keydown', paneEnter);
+  renderAll();
+  showTab(X.tab);
+}
+//#part pickTab
+// a tab picked by hand: shown, then the story's own, where it states a function tabPicked(k) (airports: the look the tab
+// talks about). A shared room's tab arriving does not come here (collabApply shows it, its look comes with it)
+function pickTab(k) { showTab(k); if (typeof tabPicked === 'function') tabPicked(k); }
+//#part renderAll
+// every pane drawn again, and the labels the panes add (updateExtraLabels)
+function renderAll() { renderPanes(); updateExtraLabels(); }
+//#part renderAll~2
+// every pane drawn again (a story whose setters bring their own labels up to date: airports)
+function renderAll() { renderPanes(); }
+//#part sceneRows
+// the Scene tab's rows, for PANES: { scenes: sceneRows }: the scenes as chips (when there are several), the scene's name
+// (on the page) and its words, and each of its controls the panes offer now (ctlShown) as chips
+function sceneRows() {
+  const sc = SCENES.find(s => s[0] === X.scene);
+  if (!sc) return [];
+  return [
+    { chips: SCENES.map(([k, n]) => ({ id: 'scene:' + k, label: { page: n, xr: SCENE_SHORT[k] || n }, on: k === X.scene, act: () => openScene(k) })), when: () => SCENES.length > 1, px: 22, h: 56, gap: 20 },
+    { title: sc[1], only: 'page' },
+    { sub: sc[2], px: 25, lh: 35, lines: 4, gap: 18 },
+    ...ctlsOf(X.scene).filter(c => ctlShown(X.scene, c)).map(c => ({ head: c.label, ctl: [X.scene, c.key], px: 24, h: 56, gap: 24 })),
+  ];
+}
+//#part pickWith
+// nothing to pick (the four stubs; a story with things to pick drops them from @explore-std, -pickWith -pickPos -pickText
+// -choosePick, and writes its own: packages/hello). What a ray (a THREE.Raycaster in world coordinates) points at in the
+// scene on show, or null
+function pickWith(rc) { return null; }
+//#part pickPos
+// where a pick is, in its set's own frame (for the headset's ray and tip), or null
+function pickPos(p) { return null; }
+//#part pickText
+// a pick's tip: [bold, rest]
+const pickText = p => ['', ''];
+//#part choosePick
+// a pick clicked or pressed
+function choosePick(p) {}

@@ -25,7 +25,7 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { engineFile, resolve, DEFAULTS } from './groups.mjs';
-import { texts, dupes, compiles, needDecl, rowParts, rowAdds, storyFiles, programText, ENGINE, ADD_NOTE } from './story.mjs';
+import { texts, dupes, compiles, needDecl, rowParts, rowAdds, storyFiles, programText, ENGINE, ADD_NOTE, withOrder } from './story.mjs';
 import { read as readTimeline, pasteText } from './timeline.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 let fails = 0, checks = 0;
@@ -48,7 +48,8 @@ const story = (name, files = {}) => {
   }
   return src;
 };
-const SETS = 'SETS.orb = function (K) { return {}; };\n' + pasteText(readTimeline(TPL).data);
+// (the sets as the build gives them: with the SET_ORDER it writes from them, F3, as the template declares none)
+const SETS = withOrder('SETS.orb = function (K) { return {}; };\n' + pasteText(readTimeline(TPL).data), '');
 const kit = 'function makeKit(THREE) { return {}; }\n';
 const clean = (src, key) => { const T = texts(src, key, SETS); return { T, dup: dupes(src, SETS, T.files, kit), comp: compiles(T.full), nd: needDecl(T.own) }; };
 const lines = t => t.split('\n');
@@ -145,10 +146,12 @@ const lines = t => t.split('\n');
   const X = files(story('extrows', { e6_panels: '//#extend -stats\n//#use stats~3\n' }));
   ok(JSON.stringify(rowAdds(own, X).get('e6_panels')) === JSON.stringify(['numRow', 'searchField', 'KROWS', 'drawKeyboard', 'drawList']), 'an //#extend file gets them; its stats~3 counts for stats');
   // through the build's own reading: the template with a slider row (AUTHORING.md section 5), its e6_panels.js the default
+  // (F3: the template's explore is its content and @explore-std; the slider's lines go before the group's line, its row
+  // before the Scene tab's shared rows)
   const e4 = tplFile('e4_explore').replace('const XDEF = {};', "const XDEF = { n: { first: 20, kind: 'int', ok: n => n >= 8 && n <= 400, set: n => setN(n) } };")
-    .replace(/^\/\/#use XS$/m, "//#use XS\nconst NUM = { n: { label: 'Balls', min: 8, max: 400, step: 1, col: '#46d9ff', text: v => String(v) } };\n"
-      + 'const sOf = (o, v) => v, vOf = (o, s) => s;\nconst setNum = (key, v, ui) => setN(v, ui);\n//#use numOf\nfunction setN(v) { X.n = Math.round(Math.min(400, Math.max(8, +v))); }')
-    .replace('      ...ctlsOf(X.scene)', "      { num: 'n' },\n      ...ctlsOf(X.scene)");
+    .replace(/^\/\/#use @explore-std$/m, "const NUM = { n: { label: 'Balls', min: 8, max: 400, step: 1, col: '#46d9ff', text: v => String(v) } };\n"
+      + 'const sOf = (o, v) => v, vOf = (o, s) => s;\nconst setNum = (key, v, ui) => setN(v, ui);\n//#use numOf\nfunction setN(v) { X.n = Math.round(Math.min(400, Math.max(8, +v))); }\n//#use @explore-std')
+    .replace('const PANES = { scenes: sceneRows };', "const PANES = { scenes: () => [{ num: 'n' }, ...sceneRows()] };");
   ok(/\{ num: 'n' \}/.test(e4), 'the slider written into the template\'s explore (the template changed under the test?)');
   const sl = story('slider', { e4_explore: e4 }), S = storyFiles(sl, 'slider'), S6 = S.find(e => e.area === 'e6_panels');
   ok(S6.isDefault && S6.added.join(' ') === 'numRow' && S6.text === DEF('e6_panels') + ADD_NOTE + '\n//#use numRow\n', 'the slider on the default panel: //#use numRow and its comment after the default\'s last //#use line', JSON.stringify(S6.text.slice(-200)));

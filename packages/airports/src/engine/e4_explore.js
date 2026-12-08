@@ -357,32 +357,22 @@ const PANES = {
 };
 //#use PANE_ACT paneWords paneRows paneItems paneCtl paneKey renderPane renderPanes paneClick paneInput paneEnter
 //#use chip statsHtml~2 itemAttrs listHtml segHtml plotHtml endsHtml
-function buildExplore() {
-  $('#explore').innerHTML = `
-    <div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${k === X.tab}">${n}</button>`).join('')}</div>
-    ${TABS.map(([k]) => `<div class="pane" id="pane-${k}" role="tabpanel"></div>`).join('')}`;
-  document.querySelectorAll('#explore .tabs button').forEach(b => b.addEventListener('click', () => pickTab(b.dataset.tab)));
-  // one click and one input handler for the panes and the bar: each button a pane wrote does what its row says, each
-  // slider sets its value in place (paneClick, paneInput); Enter on a community's row as a click (paneEnter)
-  for (const el of [$('#explore'), $('#viewctl')]) { el.addEventListener('click', paneClick); el.addEventListener('input', paneInput); }
-  $('#explore').addEventListener('keydown', paneEnter);
-  renderAll();
-  showTab(X.tab);
-}
-//#use showTab
-// a tab picked by hand (the headset's keyboard closes): the look it talks about (the hubs' pillars and colour, the
-// communities' colour, the closures' none), and no community isolated outside its tab; a shared room's tab arriving
-// (collabApply: showTab) brings its look with it
-function pickTab(k) {
+// explore mode's panel on the page (buildExplore: the tabs, one click and one input handler for the panes and the bar, each
+// button a pane wrote doing what its row says, each slider setting its value in place; Enter on a community's row as a
+// click), a tab picked by hand (pickTab, then tabPicked below) and the panes drawn again (renderAll~2: the panes alone,
+// the labels follow their own setters)
+//#use buildExplore showTab pickTab renderAll~2
+// a tab picked by hand, once shown (pickTab): the headset's keyboard closes, the look the tab talks about (the hubs'
+// pillars and colour, the communities' colour, the closures' none), and no community isolated outside its tab; a shared
+// room's tab arriving (collabApply: showTab) brings its look with it
+function tabPicked(k) {
   XR.kbd.open = false;
-  showTab(k);
   if (k === 'hubs' && X.pillars === 'off') { X.pillars = X.hubsBy; X.color = X.hubsBy; }
   if (k === 'communities') X.color = 'comm';
   if (k === 'closures' && X.color === 'comm') X.color = 'plain';
   if (k !== 'communities') X.iso = -1;
   renderAll(); updateExtraLabels();
 }
-function renderAll() { renderPanes(); }
 // shared rooms: what everyone at a station sees alike in explore mode, from the state described once (XDEF: the tab, the
 // scene, then its fields); the camera, the headset's keyboard and the Paths tab's ends being picked are each person's own.
 // v: the shape of this state (7 December 2026: 1, the first described once; FORMAT networks-68)

@@ -71,10 +71,13 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   // (the airports pilot's fix round, 7 December 2026: NETK is built on NETG, which it reads as it is made: PART_BEFORE)
   NETK: 'NETG',
   // (V1, 8 December 2026: the network viewer reads its view state's part and the pack's drawing when a viewer is made)
-  NETV: ['NETVS', 'NETD'] };
+  NETV: ['NETVS', 'NETD'],
+  // (F3, 8 December 2026: the standard explore mode; X reads TABS, SET_ORDER and xFirst as the program starts, the rest
+  // when called)
+  X: ['TABS', 'SET_ORDER', 'xFirst'], buildExplore: ['TABS', 'PANES'], sceneRows: ['SCENES', 'SCENE_SHORT'] };
 // a part another part reads as soon as the program runs (not only when called), so it must be pasted before it: the part,
 // and the one to take before it on the //#use lines (needDecl)
-export const PART_BEFORE = { NETK: 'NETG' };
+export const PART_BEFORE = { NETK: 'NETG', X: 'xFirst' };
 // (the fix round of step 15) what a PANES search row reads besides, by the part that draws it: renderPane the page's box,
 // its suggestions and the story's pick; drawPane the headset's field and keyboard (drawKeyboard then reads what NEEDS_DECL
 // says). Asked only of a story whose PANES holds a search row (paneSearch), which also needs SEARCH_ROW_FLOOR: an older
@@ -120,6 +123,11 @@ const DECL_HOW = {
   NETG: 'take the part: //#use NETG NETK in engine/e1_head.js, NETG first (NETK is built on it); tools/nets/SPEC.md, "NETG"',
   NETVS: 'take the group: //#use @netview-data in engine/e1_head.js; tools/engine/SPEC.md, "The network viewer"',
   NETD: 'take the group: //#use @netview in engine/e2_scene.js; tools/engine/SPEC.md, "The network viewer"',
+  // (F3: the standard explore mode, @explore-std, after the story's own)
+  TABS: 'const TABS = [[\'<tab>\', \'<name>\'], ...] in engine/e4_explore.js, before //#use @explore-std; tools/engine/SPEC.md, "The standard story and explore mode"',
+  SCENES: 'const SCENES = [[\'<set>\', \'<name>\', \'<words>\'], ...] in engine/e4_explore.js, before //#use @explore-std; tools/engine/SPEC.md, "The standard story and explore mode"',
+  xFirst: 'take the part: //#use xFirst before X in engine/e4_explore.js (the group @explore-std takes both, in order); tools/engine/SPEC.md, "The standard story and explore mode"',
+  SCENE_SHORT: 'take the part: //#use SCENE_SHORT in engine/e4_explore.js, or write a const SCENE_SHORT = { <scene>: \'<short name>\' } of the story\'s own',
 };
 // (slice P1-9, step 16) the timeline as data's parts: each but the first two reads TIMELINE, the data the build pastes from
 // src/timeline.json (tools/engine/timeline.mjs)
@@ -143,6 +151,12 @@ const PANE_PARTS = ['XKEYS', 'xFirst', 'xOk', 'xApply', 'collabState', 'collabAp
 // (7 December 2026, the provable clean-ups: tools/engine/SPEC.md, "Blocks and helpers as parts") the parts made from copies
 // many stories held the same: audioInit with the recording's guard (audioInit~2) and the one-line settings with their
 // common value; 321 if their release is 321
+// (F3, 8 December 2026: tools/engine/SPEC.md, "The standard story and explore mode") the parts the groups @story-std,
+// @story-end and @explore-std brought that no shell had before: the template's own plumbing made shared (the chapters, the
+// narration's timing without a recording, its chapters' times, everything timed built; the state, the targets, the
+// control's sound, the page's panel, a tab picked, the panes drawn again, the Scene tab's rows, the four pick stubs)
+export const STD_PARTS = ['CH', 'NARRATION_SYNC', 'chNarrT', 'storyRun', 'X', 'STEP', 'exploreTargets', 'ctlSound', 'buildExplore', 'pickTab',
+  'renderAll', 'renderAll~2', 'sceneRows', 'pickWith', 'pickPos', 'pickText', 'choosePick'];
 export const CLEAN_PARTS = ['audioInit~2', 'STRIP_FIT', 'DEF_MORE', 'MORPH', 'sigMainS', 'XR_HERE', 'XR_TITLE', 'XR_STEP_LINES', 'FLOW_BOLD',
   'FIT', 'CAM_ALIAS', 'narrationFile', 'hasNarration', 'frameLife'];
 // a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
@@ -176,7 +190,10 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   { NETG: 323, NETK: 323 },
   // (V1, 8 December 2026: the network viewer, its view state NETVS and the live viewer NETV, moved out of the studio; 337 if
   // V1's release is 337: for another, change it here; no story takes them yet)
-  { NETVS: 337, NETV: 337 });
+  { NETVS: 337, NETV: 337 },
+  // (F3, 8 December 2026: the standard story and explore mode, the plumbing out of the author's files: STD_PARTS, above;
+  // 338 if F3's release is 338: for another, change it here, then airports' story.json needs, which the build refuses below it)
+  Object.fromEntries(STD_PARTS.map(n => [n, 338])));
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
@@ -919,6 +936,26 @@ export function rowParts(key, own, files) {
   }
   return out;
 }
+// ---- (F3, 8 December 2026) one list of sets
+// The sets a story's build names, in that order (each SETS.<name> = of its files: setNames), are its SET_ORDER, the order
+// the story shows them in: the build pastes const SET_ORDER = [...] after the sets (and the timeline), unless the story's
+// engine files or its sets declare one of their own (every story built before F3 but airports: a set it never shows, or
+// one shown in another order, stays the story's to say). So a story names its sets once, in src/build.mjs's list. Its
+// SCENES (each a set explore mode shows: engine/e4_explore.js) may then name only those sets (orderFaults)
+export const ORDER_NOTE = '// the sets, in the order the build names them (src/build.mjs), written by the build (tools/engine/SPEC.md, "One list of sets")';
+export const declaresOrder = text => /^(?:const|let|var) SET_ORDER\b/m.test(text);
+// the sets' text with the SET_ORDER line, where neither the story's engine files (text: their own text) nor the sets declare one
+export function withOrder(sets, text) {
+  if (declaresOrder(text) || declaresOrder(sets)) return sets;
+  return sets + `${ORDER_NOTE}\nconst SET_ORDER = [${setNames(sets).map(n => `'${n}'`).join(', ')}];\n\n`;
+}
+// each scene of the story's SCENES that is no set of the build's list (names): [] or one message a scene
+export function orderFaults(own, names) {
+  const m = /^const SCENES = \[([\s\S]*?)\];[ \t]*$/m.exec(own);
+  if (!m) return [];
+  const sc = [...m[1].matchAll(/\[\s*(['"])([^'"\\]+)\1/g)].map(x => x[2]);
+  return sc.filter(k => !names.includes(k)).map(k => `SCENES names ${k}, which is no set of the build's list (${names.join(' ') || 'none'}): each scene is a set explore mode shows, sets/${k}.js defining SETS.${k} and named in src/build.mjs's list (tools/engine/SPEC.md, "One list of sets")`);
+}
 // a build's end: write, --check or --full, as the usage above says
 export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2) }) {
   if (String(src).startsWith('file:')) src = path.dirname(fileURLToPath(src));   // (src: the build's folder, or its import.meta.url)
@@ -937,6 +974,14 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
     process.exit(0);
   }
   if (USED.some(u => u.key === key)) fail(`packages/${key}: the build takes its own ${USED.filter(u => u.key === key).map(u => u.set).join(' ')} as a use: name a set of its own without the key`);
+  // (F3: one list of sets, SET_ORDER written from the build's list where the story declares none, and its SCENES checked
+  // against that list)
+  let F0;
+  try { F0 = storyFiles(src, key, engine); } catch (e) { fail(`packages/${key}: ${e.message}`); }
+  const own0 = ownText(F0, key, ''), wrote = !declaresOrder(own0) && !declaresOrder(sets);
+  sets = withOrder(sets, own0);
+  const of = wrote ? orderFaults(own0, setNames(sets)) : [];
+  if (of.length) fail(`packages/${key}: ${of.join('\n')}`);
   let T;
   try { T = texts(src, key, sets, engine); } catch (e) { fail(`packages/${key}: ${e.message}`); }
   const { full, own, open, files, kit } = T;

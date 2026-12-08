@@ -195,8 +195,9 @@ closeK, closed, sel, path }` with airports as codes. A device of the release bef
 
 What stays its own, and why:
 
-- `pickTab`: a tab's side effects (the hubs set the pillars and colour to their order, the communities colour by
-  community, closures reset the community shown); the shared `showTab` only shows the tab.
+- `tabPicked(k)`: a tab's side effects (the keyboard closes, the hubs set the pillars and colour to their order, the
+  communities colour by community, closures reset the community shown); the shared `pickTab` shows the tab and calls it
+  (F3, below).
 - `searchPick`, `runQuery`: a picked airport is selected, or in the Paths tab fills the next end; `AMS to SYD` typed is a
   route. `KBD`: the keyboard's words and its Find route.
 - The page's picking and dragging and the headset's picks (`bindCanvas`, `pickAirport`, `pickWith`, `pickPos`,
@@ -258,3 +259,20 @@ For the owner to judge on the headset; each is left as the shared engine does it
   hand-written story's headset did (v264). In a headset session, pressing Explore in a tilted moment keeps that
   turn: it copies the story camera's direction into `orbit.cur[0..1]` and sets the tilt and heading to 0 (a page keeps
   its lat, lon and tilt), so a room then sees that direction with tilt 0.
+
+## The standard explore mode (F3, 8 December 2026)
+
+The plumbing the template had kept in its own files became shared parts (`tools/engine/SPEC.md`, "The standard story
+and explore mode"), and airports takes those that were its own the same way (`needs` 338):
+
+- `e4_explore.js`: `buildExplore` (the tabs and panes; `paneClick`, `paneInput` and `paneEnter` on `#explore` and the
+  bar's `#viewctl`, since `PANES.bar` is there), `pickTab` (then its `tabPicked(k)`, which holds what its own `pickTab`
+  did) and `renderAll~2` (the panes alone: its setters bring their labels up to date themselves), in place of its own
+  three.
+- `e3_story.js`: `CH` (`tlChapters()`) and `chNarrT` (each chapter's times on the recording's clock) in place of its two
+  lines.
+- `e2_scene.js` declares no `SET_ORDER`: the build writes `['globe']` from `build.mjs`'s list.
+
+Its program differs from v337's in exactly those 23 normalised lines; the panel and the headset's values were compared
+with v337's (`panelsame.mjs`, `xrsame.mjs`: none differ). It keeps its own `X`, `exploreStep`, picks, `bindCanvas` and
+panes.

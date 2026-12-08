@@ -5,8 +5,9 @@
 //   a switch it does not know;
 // - from the template, with --build and --title: story.json (the key, the title, hidden, engine 1, needs the build's floor:
 //   the plain build then says nothing on needs, and the floor is no higher than sw.js's shell), README.md, src/ with the key
-//   and the set's name put in everywhere (no orb left, the set's file and params, SET_ORDER, SCENES, the timeline, SETS),
-//   the data as <KEY>_DATA read as FACTS; main.js built, the build's --check passing, the index written and current
+//   and the set's name put in everywhere (no orb left, the set's file and params, SCENES, the timeline, SETS: the build
+//   writes SET_ORDER from SETS since F3, so main.js has it and the engine files do not), the data as <KEY>_DATA read as
+//   FACTS; main.js built, the build's --check passing, the index written and current
 //   (scan.mjs --root --check), its own test-data.mjs passing, check.mjs without --load ok with its FILL IN warnings;
 // - from the globe template (--globe --set world): the same, no earth left, the globe's places the data's;
 // - a set's name, made from the key, that the template's code also uses as a name (step: STEP, exploreStep, the step sound):
@@ -63,7 +64,8 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   if (!has(key)) continue;
   made.push(key);
   const sj = JSON.parse(fs.readFileSync(path.join(pkg, 'story.json'), 'utf8'));
-  ok(sj.key === key && sj.api === 1 && sj.list === 'hidden' && sj.engine === 1 && Number.isInteger(sj.needs) && sj.needs >= 321 && sj.needs <= shell, `${key}: story.json's key, list, engine and needs (321 to ${shell})`, JSON.stringify(sj));
+  // (338: the template's plumbing is the standard story and explore mode's parts since F3, tools/engine/story.mjs STD_PARTS)
+  ok(sj.key === key && sj.api === 1 && sj.list === 'hidden' && sj.engine === 1 && Number.isInteger(sj.needs) && sj.needs >= 338 && sj.needs <= shell, `${key}: story.json's key, list, engine and needs (338 to ${shell})`, JSON.stringify(sj));
   ok(key !== 'trialn' || sj.title === 'Trial network', `${key}: --title is story.json's title`, sj.title);
   for (const f of ['README.md', 'src/README.md', 'src/build.mjs', 'src/timeline.json', 'src/engine/e3_story.js', 'src/engine/e4_explore.js', 'src/sets/data.js', `src/sets/${set}.js`, 'src/test-data.mjs', 'main.js'])
     ok(fs.existsSync(path.join(pkg, f)), `${key}: ${f} is there`);
@@ -71,9 +73,10 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   const left = textOf(src).filter(([, t]) => new RegExp(`\\b${gone}\\b|\\b${gone}_|YOURKEY`).test(t)).map(([f]) => f);
   ok(!left.length, `${key}: the template's set's name (${gone}) and YOURKEY gone from every source`, left.join(' '));
   const T = f => fs.readFileSync(path.join(src, f), 'utf8');
-  ok(new RegExp(`^const SETS = \\['data', '${set}'\\];$`, 'm').test(T('build.mjs')) && new RegExp(`^const SET_ORDER = \\['${set}'\\];$`, 'm').test(T('engine/e3_story.js'))
+  const M = fs.existsSync(path.join(pkg, 'main.js')) ? fs.readFileSync(path.join(pkg, 'main.js'), 'utf8') : '';
+  ok(new RegExp(`^const SETS = \\['data', '${set}'\\];$`, 'm').test(T('build.mjs')) && new RegExp(`^const SET_ORDER = \\['${set}'\\];$`, 'm').test(M) && !/^const SET_ORDER/m.test(T('engine/e3_story.js'))
     && new RegExp(`^SETS\\.${set} = `, 'm').test(T(`sets/${set}.js`)) && new RegExp(`\\['${set}', `).test(T('engine/e4_explore.js')) && new RegExp(`"set": "${set}"`).test(T('timeline.json')),
-  `${key}: the set ${set} in build.mjs's SETS, SET_ORDER, SETS.${set}, SCENES and the timeline`);
+  `${key}: the set ${set} in build.mjs's SETS, the SET_ORDER the build writes from it (main.js), SETS.${set}, SCENES and the timeline`);
   ok(new RegExp(`^const ${data} = \\(\\(\\) => \\{$`, 'm').test(T('sets/data.js')) && new RegExp(`^if \\(typeof module !== 'undefined'\\) module\\.exports = ${data};$`, 'm').test(T('sets/data.js'))
     && new RegExp(`^const FACTS = ${data}\\.facts;$`, 'm').test(T('engine/e3_story.js')) && /\$\{[^}]*FACTS\./.test(T('engine/e3_story.js')), `${key}: the data ${data} with its export line, read as FACTS and quoted in the text`);
   ok(key !== 'globex' || /places: GLOBEX_DATA\.places/.test(T('engine/e2_scene.js')), `${key}: the globe's places are the data's`);

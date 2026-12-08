@@ -1,6 +1,6 @@
-# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, panes and state described once, uses, search, the timeline as data, the narration as data, the globe parts, the part-reach record, and the network viewer
+# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, panes and state described once, uses, search, the timeline as data, the narration as data, the globe parts, the part-reach record, the network viewer, and the standard story and explore mode
 
-Thirteen specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
+Fourteen specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
 plan; from here to "The shell's side"), the story build's part groups (`//#use @xr`, `-name`), default engine files and
 duplicate-name check, with the tables of who takes what that `tools/engine/takenby.mjs` writes (slice P1-3; "Groups,
 defaults and the duplicate-name check"), the blocks and helpers the stories
@@ -16,7 +16,9 @@ and a legend, which airports, pass and the exposome take (7 December 2026; "The 
 build keeps of its program and the parts it takes, `src/program.json`, which shows in git which stories a change to a
 shared part reaches (7 December 2026; "The part-reach record"), and the network viewer moved out of the studio into
 shared parts, `NETVS` and `NETV`, which the studio's Data network takes and a story may (V1, 8 December 2026; "The network
-viewer").
+viewer"), and the plumbing out of the author's files: the standard story and explore mode as groups of parts with small
+hooks, and one list of sets, from which the build writes `SET_ORDER` (F3, 8 December 2026; "The standard story and
+explore mode", "One list of sets").
 
 The owner, 18 and 19 November 2026: the stories stay as they are in git; "a copy button to copy them to the relay and
 then edit in case this is wanted"; what is edited is "rearranging and timing etc, no logic"; captions may be edited, the
@@ -232,7 +234,7 @@ and every older shell that opens the stories never see a group, and `node tools/
 | `@xr-on` | `e5_xr` | 114 | `@xr` with `xrOn` straight after `xrZoom` (what a story hears of the headset) | airports |
 | `@panel` | `e6_panels` | 21 | a panel's drawing, painting and fades, the main panel's signature (`sigMain`) | every story but airports (25); proteins (`-sigMain`), spatial (`-sigMain`) |
 | `@audio` | `e7_app` | 26 | the narration's sync, the slideshow, the sound effects | every story but dive (25); proteins (`-sfxPos`), spatial (`-sfxPos`), zoom (`-slideDOM`) |
-| `@chapters` | `e3_story` | 2 | the story panel's sections and `ST.items`, a block inside `buildStory` (P1-5) | 20: airports, cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom; the template, the globe template |
+| `@chapters` | `e3_story` | 2 | the story panel's sections and `ST.items`, a block inside `buildStory` (P1-5) | 20: airports, cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom |
 | `@init` | `e7_app` | 3 | the start of `initEnd`, a block (P1-5) | 19: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom; through `defaults/e7_app.js` (the template, the globe template) |
 | `@globe-look` | `e2_scene` | 17 | the globe's look: the land and lakes, the options, the land's picture, the surface's and the glow's shaders and meshes, the light, a point's fade behind it, places and km ("The globe parts") | exposome, pass; the globe template |
 | `@globe` | `e2_scene` | 21 | `@globe-look`, a globe as a set (`globeSet`, `globePrep`) and the globe's camera on a page (`globePose`, `applyCamera~2`) | airports (`-globeSet` `-globePrep`) |
@@ -240,6 +242,9 @@ and every older shell that opens the stories never see a group, and `node tools/
 | `@globe-orbit` | `e4_explore` | 8 | a globe story's explore camera and its view in a shared room | airports |
 | `@netview-data` | `e1_head` | 3 | the network viewer's data half: the graph maths, a network as data (a pack) and the viewer's view, hints, card fields and controls (`NETVS`; "The network viewer") | none (inside another group only) |
 | `@netview` | `e2_scene` | 4 | the network viewer itself: what may be drawn, labels in batches, a pack drawn (`NETD`) and the live viewer (`NETV`); needs `@netview-data` (V1: the studio takes the group, no story yet) | none (inside another group only) |
+| `@story-std` | `e3_story` | 64 | the standard story (F3, "The standard story and explore mode"): the chapters from the timeline's data (`CH`), the narration's timing without a recording (`NARRATION_SYNC`) and the chapters' times on its clock (`chNarrT`), the params at rest and keyed, the views, the camera, the labels, the timeline as data and the page's timeline; first in a story's `e3_story.js` | the template, the globe template |
+| `@story-end` | `e3_story` | 4 | the end of `buildStory` (F3), a block: `@chapters`, `cam` and `storyRun` (everything timed built: `tlRun` with the story's `storyVals()` and `storyTimed()`) | the template, the globe template |
+| `@explore-std` | `e4_explore` | 61 | the standard explore mode (F3): the state `X` from `XDEF`, the scenes and their controls, the targets the sets ease to (`exploreTargets`, with the story's `exploreMore`), the shared state, the page's panel (`buildExplore`, `pickTab` with the story's `tabPicked`, `renderAll`, the Scene tab's `sceneRows`), the panes and the canvas with nothing to pick (the four stubs); last in a story's `e4_explore.js`, after its `SCENES`, `TABS`, `XDEF`, `COLLAB_V` and `PANES` | the template, the globe template |
 
 <!-- /takenby -->
 
@@ -279,7 +284,9 @@ and every older shell that opens the stories never see a group, and `node tools/
     the top of its `e3_story.js`: the default `e2_scene.js` leaves it to the story, and the build refuses a story that
     takes `buildDefaults` or `keepCamera` and declares no `SET_ORDER` (`NEEDS_DECL` in `story.mjs`). The template built
     as a package gives the same program but for that one line's place (`progdiff`'s normalising: 2 lines, the line
-    moved; the sorted lines the same) and passes `check.mjs --load --phone`.
+    moved; the sorted lines the same) and passes `check.mjs --load --phone`. Since F3 (8 December 2026) the template
+    declares none: the build writes `SET_ORDER` from its list of sets ("One list of sets"), and the refusal stays for a
+    story whose sets the build is not given that way.
   - Of these four only `e1_head.js` is taken by stories. Airports took it first (7 December 2026, its own read as the
     default since step 18, its description moved to `packages/airports/README.md`), held its own again from the
     airports pilot's part 2 the same day (the default and one more line, `//#use MATHS NETG`), and since F2 (8 December
@@ -500,9 +507,9 @@ from the stories into one version") and made each a part.
 
 | Area | Part | Where it goes | Taken by (`takenby.mjs`) | Kept their own copy, and why |
 | --- | --- | --- | --- | --- |
-| `e3_story` | `chapterSections` | in `buildStory`, after the story's `html`: `const story = $('#story')`, a section a chapter | `@chapters` (20: airports, cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom; the template, the globe template), cdk5, robots | pass (its language switch before the sections, `story.lang`) |
-| `e3_story` | `chapterItems` | straight after: each chapter's `data-at` elements into `ST.items` (airports fills its `data-grow` bars on a line of its own after it; robots has its `liveEls` line between the two) | `@chapters` (20: airports, cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom; the template, the globe template), pass, robots | cdk5 (`K_T *` each time) |
-| `e3_story` | `cam` | in `buildStory`, after `const wp = []`: `cam(t, set, view, spin, ease, nudge)` | 11: cellstress, crowds, exposome, hello, micro, ovary, pass, pet, ppicell, qubits, zoom; the template, the globe template | mutation, soil, topo (`lowOf` in each waypoint), cdk5 (`t * K_T`, `lowOf`), endo, flock, nmd (`[t, ...v, ease, k]`), airports (its own camera's waypoints, `[t, lat, lon, height, tilt, heading]`, given to `tlRun`); dive, lbi, robots, tutorial have none |
+| `e3_story` | `chapterSections` | in `buildStory`, after the story's `html`: `const story = $('#story')`, a section a chapter | `@chapters` (20: airports, cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom), `@story-end` (the template, the globe template), cdk5, robots | pass (its language switch before the sections, `story.lang`) |
+| `e3_story` | `chapterItems` | straight after: each chapter's `data-at` elements into `ST.items` (airports fills its `data-grow` bars on a line of its own after it; robots has its `liveEls` line between the two) | `@chapters` (20: airports, cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom), `@story-end` (the template, the globe template), pass, robots | cdk5 (`K_T *` each time) |
+| `e3_story` | `cam` | in `buildStory`, after `const wp = []`: `cam(t, set, view, spin, ease, nudge)` | `@story-end` (the template, the globe template), 11: cellstress, crowds, exposome, hello, micro, ovary, pass, pet, ppicell, qubits, zoom | mutation, soil, topo (`lowOf` in each waypoint), cdk5 (`t * K_T`, `lowOf`), endo, flock, nmd (`[t, ...v, ease, k]`), airports (its own camera's waypoints, `[t, lat, lon, height, tilt, heading]`, given to `tlRun`); dive, lbi, robots, tutorial have none |
 | `e7_app` | `initStart` | the start of `initEnd`: the labels' lists, the theme, the mode button, the story's Explore button | `@init` (19: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom; the template, the globe template), endo, lbi, nmd, pass | none |
 | `e7_app` | `initKeys` | the space bar plays and pauses; a story's `SEARCH_KEY` (since 7 December 2026, `needs` 320; airports' `'/'`) opens the tab with the search row and focuses `#q` (pass has its language switch's listener before it) | `@init` (19: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom; the template, the globe template), pass | endo, lbi, nmd (a `/` key to the search) |
 | `e7_app` | `initPlay` | playing or paused, the start screen, `storypause`, `storyrestart`, `hp` and `&t` | `@init` (19: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom; the template, the globe template), endo, lbi, nmd, pass | none |
@@ -1120,8 +1127,8 @@ hooks (a story's own is its version). A story that keeps its own `render*`, `dra
 
 | Area | Parts | Taken by |
 | --- | --- | --- |
-| `e4_explore` | `XKEYS`, `xFirst`, `xOk`, `xApply`, `collabState`, `collabApply`, `PANE_ACT`, `paneWords`, `paneRows`, `paneItems`, `paneCtl`, `paneKey`, `renderPane`, `renderPanes`, `paneClick` | airports, hello, soil; the template, the globe template |
-| `e4_explore` | `paneInput` | airports, soil |
+| `e4_explore` | `XKEYS`, `xFirst`, `xOk`, `xApply`, `collabState`, `collabApply`, `PANE_ACT`, `paneWords`, `paneRows`, `paneItems`, `paneCtl`, `paneKey`, `renderPane`, `renderPanes`, `paneClick` | `@explore-std` (the template, the globe template), airports, hello, soil |
+| `e4_explore` | `paneInput` | `@explore-std` (the template, the globe template), airports, soil |
 | `e6_panels` | `sigMainX`, `drawPane` | airports, hello, soil; the template, the globe template |
 | `e6_panels` | `drawTabPane` | airports, hello; the template, the globe template |
 
@@ -1469,7 +1476,7 @@ Who takes them (`takenby.mjs`):
 
 | Area | Parts | Taken by |
 | --- | --- | --- |
-| `e3_story` | `TL_KINDS`, `tlNorm`, `tlChapters`, `TLX`, `tlLines`, `tlCheck`, `tlBuild`, `tlRun`, `tlAt`, `tlApply` | airports, hello; the template, the globe template |
+| `e3_story` | `TL_KINDS`, `tlNorm`, `tlChapters`, `TLX`, `tlLines`, `tlCheck`, `tlBuild`, `tlRun`, `tlAt`, `tlApply` | `@story-std` (the template, the globe template), airports, hello |
 
 <!-- /takenby -->
 
@@ -1579,7 +1586,8 @@ panel's lines; the globe template: 22, the Earth's show and camera views, two cu
 the form `timeline.mjs`'s `format` writes (which since then writes an empty object as `{}`). Its `e3_story.js` makes
 `CH` with `tlChapters()`, names the panel's lines (`data-line`) where they had `data-at`, and calls `tlRun(wp, cam, {},
 () => { ... })` with an empty code argument: nothing in either template is worked out from the data, so no timed code
-stays. Proof, each template built as a made-up package against `dev` at ecd9497 (the same scratch copies before and
+stays. (Since F3, 8 December 2026, both are the parts `CH` and `storyRun` of the groups `@story-std` and `@story-end`:
+"The standard story and explore mode".) Proof, each template built as a made-up package against `dev` at ecd9497 (the same scratch copies before and
 after): the timed state the same at 19 times on desk and phone (`TR`, the waypoints and turns, the cues and spans, the
 labels with their elements, the panel items' `at` and `out`, `CH`, `T_END`, `storyState`, `storyCam`; no console
 error); `same.mjs` 0.00% at every story moment on desk and phone (explore differs by itself); `panelsame.mjs` 0 differ
@@ -2096,3 +2104,116 @@ again because the network moved; draw hooks read only `camera.matrixWorld`; GL a
   `node tools/engine/pack.mjs --check`; smoke `studio datanet` and `studio dnetconv`; `collab --datanet`.
 - Untested on a headset: the memes and `datanet` plans' frame times against NA's (within 0.2 ms), the card, the tip and
   the link in a worn headset.
+
+## The standard story and explore mode (F3, 8 December 2026)
+
+The trial of 8 December 2026 (`docs/plan-2026-12-08.md`, row F3) found the template's two engine files mostly plumbing:
+about 1.5 lines of `//#use` lines, hand-written engine code and "a story with its own writes ..." comments for each line
+of story. F3 made that plumbing shared parts, in three groups, so the author's `engine/e3_story.js` and
+`engine/e4_explore.js` hold the story's content alone (`NARROW`, the numbers it quotes, each chapter's words; `SCENES`,
+`TABS`, `XDEF`, `COLLAB_V`, `PANES`), and a story adds to the shared code through a few functions of its own (hooks) or
+drops a part it writes itself (`-name` on the group's line). `e3_story.js` and `e4_explore.js` stay the story's own files
+(no default, no `//#extend`: "Defaults"); the groups are how they take the shared code.
+
+### The groups
+
+| Group | Area | Where it goes | What |
+| --- | --- | --- | --- |
+| `@story-std` | `e3_story` | first in `e3_story.js` | the template's whole `//#use` list (64 parts) in the order the program reads them as it starts: the timeline's parts, `CH` (the chapters from `TIMELINE`), `NARRATION_SYNC` (none: the story's own clock), `storyT`, `narrT`, `T_END`, `chNarrT` (each chapter's times on the recording's clock); the params (`DEF_MORE`, `DEF`, `buildDefaults`, the keys and ramps), `ST`, the views (`FIT`, `view`, `fitShift`, `narrowOf`), `API` (the sets' `api()`, until then the template's own line in `e4_explore.js`), the helpers, `MORPH` and the camera, the labels, the timeline's build and the page's timeline |
+| `@story-end` | `e3_story` | inside `buildStory`, last, after the story's `html` | a block: `@chapters`, `cam` and `storyRun` (`const wp = []` and `tlRun(wp, cam, vals, code)`) |
+| `@explore-std` | `e4_explore` | last in `e4_explore.js`, after `SCENES`, `TABS`, `XDEF`, `COLLAB_V` and `PANES` | 61 parts: `X` (from `TABS[0]`, `SET_ORDER[0]` and `xFirst()`), the scenes' controls, `STEP` (none), `exploreTargets`, `exploreStep`, the setters, `ctlSound`, the shared state's parts, `buildExplore`, `setTurn`, `showTab`, `pickTab`, `renderAll`, `sceneRows`, the panes' parts (with `paneInput` and `paneEnter`), `updateExtraLabels` (none), the four pick stubs, `pickAt`, `bindCanvas` |
+
+Each is pinned in `tools/engine/test-groups.mjs` (`PINNED`), which also checks the order the program needs as it starts:
+`tlChapters` before `CH` before `NARRATION_SYNC` before `T_END` and `chNarrT`, `CH` before `C`; `XKEYS` and `xFirst`
+before `X`. The author's content in `e4_explore.js` comes before `@explore-std` for the same reason: `X` reads `TABS`,
+`SET_ORDER` and `XDEF` (through `xFirst`) and `PANE_ACT` and the panes read `PANES` when called, `XKEYS` reads `XDEF` at
+once. `PANES = { scenes: sceneRows }` works before the group because `sceneRows` is a function declaration.
+
+### The new parts (`PART_FLOOR` 338, `STD_PARTS` in `tools/engine/story.mjs`)
+
+| Area | Part | What | Was |
+| --- | --- | --- | --- |
+| `e3_story` | `CH` | `const CH = tlChapters();` | the template's line |
+| `e3_story` | `NARRATION_SYNC` | `[[0, 0], [end, end]]`: no recording, the story keeps its own clock | the template's line (a story with a recording: `//#use tlNarration`, then `//#use @story-std -NARRATION_SYNC`) |
+| `e3_story` | `chNarrT` | `CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); });` | the template's and airports' line |
+| `e3_story` | `storyRun` | a block: `const wp = [];` then `tlRun(wp, cam, storyVals() or {}, storyTimed or null)` | the template's `tlRun` call |
+| `e4_explore` | `X` | explore mode's state: the first tab, the first set, every control at rest, Turn on, `XDEF`'s first values | the template's line |
+| `e4_explore` | `STEP` | `const STEP = new Set();` (params that jump: none) | the template's line |
+| `e4_explore` | `exploreTargets` | the scene's set in, every other out, its `explore(c)`, then the story's `exploreMore(tg, c)` | the template's function (no hook) |
+| `e4_explore` | `ctlSound` | a view whooshes, another control steps | the template's function |
+| `e4_explore` | `buildExplore` | the tabs and their panes; `paneClick` (and `paneInput`, `paneEnter` where taken) on `#explore`, and on `#viewctl` where `PANES.bar` describes the bar, else the scene's Turn On and Off there | the template's and airports' functions, one each way |
+| `e4_explore` | `pickTab` | `showTab(k)`, then the story's `tabPicked(k)` | the template's and airports' |
+| `e4_explore` | `renderAll`, `renderAll~2` | the panes and `updateExtraLabels()`; `~2` the panes alone (airports, whose setters bring their labels up to date themselves) | the template's and airports' |
+| `e4_explore` | `sceneRows` | the Scene tab's rows: the scenes as chips (when several), the scene's name (page) and words, its controls the panes offer now | the template's `PANES.scenes` |
+| `e4_explore` | `pickWith`, `pickPos`, `pickText`, `choosePick` | nothing to pick: `null`, `null`, `['', '']`, nothing | the template's four stubs |
+
+`NEEDS_DECL`: `X` reads `TABS`, `SET_ORDER` and `xFirst` (`PART_BEFORE`: `xFirst` taken after `X` is refused, the
+program would throw as it starts), `buildExplore` reads `TABS` and `PANES`, `sceneRows` `SCENES` and `SCENE_SHORT`
+(`DECL_HOW` says where each goes). Every new part is 338's: a story that names one needs 338 (the template's floor, so
+`new.mjs` writes `needs: 338`; the plain build refuses less and prints the lowest).
+
+### The hooks, and why hooks
+
+Four functions a story may state (`tools/engine/hooks.mjs` `STATED`: each read with `typeof` on the part's own line, so
+an older story's text meets a newer `engine.js` safely, and none is in any story before F3):
+
+- `exploreMore(tg, c)`: called by `exploreTargets` each frame after the scene's set gave its targets, changing `tg` in
+  place: a field of `XDEF` carried into a set's param (`tg.orb_size = X.size`), the trial's F12 hand edit inside the
+  template's function.
+- `tabPicked(k)`: called by `pickTab` after the tab is shown: what a tab picked by hand brings (airports: the keyboard
+  closes, the hubs' pillars and colour, the communities' colour, none isolated outside its tab).
+- `storyVals()`, `storyTimed()`: `storyRun`'s values the data names as `"$name"` and the story's own timed code (run again
+  when a copy builds its own timeline). A story whose timed code reads `buildStory`'s own names (hello's) drops `storyRun`
+  (`//#use @story-end -storyRun`, or `@chapters` and `cam` on lines of their own) and writes its own `const wp = []` and
+  `tlRun(...)` there.
+
+Hooks where the shared code needs one more step in the middle of a function the template wrote whole (`exploreTargets`,
+`pickTab`, `tlRun`'s arguments): a story keeps the shared function and fills only its step. `-name` and its own code where
+a story replaces a whole thing: the pick stubs (a story with things to pick writes `pickWith`, `pickPos`, `pickText` and
+`choosePick` and drops the four, as `packages/hello`), `X` (fields of `X` outside `XDEF`, as airports'), `STEP`, `FIT`,
+`DEF_MORE`, `MORPH`. A variant where a story's version differs by one line no hook would carry cleanly: `renderAll~2`.
+`//#extend` is not for these files (it extends a default, and `e3_story.js` and `e4_explore.js` have none).
+
+### One list of sets
+
+The template named its sets three times, kept in step by hand (`build.mjs`'s `SETS`, `SET_ORDER`, `SCENES`). Now the
+build's list is the one (`tools/engine/story.mjs` `withOrder`): the sets its files define (each `SETS.<name> =`, in the
+list's order: `setNames`) are written after the sets and the timeline as
+
+```
+// the sets, in the order the build names them (src/build.mjs), written by the build (tools/engine/SPEC.md, "One list of sets")
+const SET_ORDER = ['orb'];
+```
+
+unless the story's engine files or its sets declare a `SET_ORDER` of their own (every story built before F3 but airports,
+whose `e2_scene.js` held `['globe']`: their `main.js` is byte for byte the same). Where the build writes it, it also checks
+`SCENES` (`orderFaults`): a scene that is no set of the list fails the build, naming the scene and the list. So a set is
+listed once, in `build.mjs`, in the order the story shows it; a story with a set it never shows, or shows in another
+order, writes its own `SET_ORDER`.
+
+### Airports, the only story that changed
+
+`packages/airports` (`needs` 323 to 338): its `e4_explore.js` takes `buildExplore`, `pickTab` and `renderAll~2` in place of
+its own three (its tab's look moved into `tabPicked(k)`), its `e3_story.js` `CH` and `chNarrT` in place of its two lines,
+and its `e2_scene.js` no longer declares `SET_ORDER` (the build writes `['globe']`). Its whole program differs in 23
+normalised lines, exactly those (`progdiff.mjs`). It keeps its own `X`, `exploreStep`, picks, `bindCanvas` and panes.
+
+### The proof (8 December 2026)
+
+- `node tools/engine/all.mjs --check`: every other story's `main.js` and `src/program.json` byte for byte (the studio's
+  too); `node tools/engine/pack.mjs --check`; `tools/engine/test-groups.mjs` (the pins, the order, the template's
+  `SET_ORDER` written, a story's own kept, `orderFaults`), `test-extend.mjs` and `tools/packages/test-check.mjs` (the
+  slider written into the new template: its lines before `@explore-std`, its row before `sceneRows()`), `test-globe.mjs`
+  (the globe template refused at 337, taken at 338), `tools/packages/test-new.mjs` (both templates scaffolded, built,
+  `check.mjs --load`); `test-panes.mjs`, `test-uses.mjs`.
+- airports: its own `test-globe.mjs`, `check.mjs packages/airports --load`, smoke block `airports`, and against a copy of
+  v337 `panelsame.mjs --keys airports` (57 moments, 419 clicks, 0 differ) and `xrsame.mjs --keys airports` (14,430
+  values, 0 differ), run on a scratch copy whose `sw.js` said 338 (a 337 shell refuses `needs` 338).
+- The template's engine files: `e3_story.js` 84 lines to 44 (14 `//#use` lines to 2), `e4_explore.js` 112 to 26 (17
+  to 1); the globe template's 89 to 49 and 112 to 26. `engine.js` grew by the new parts with their comments: 710,578 to 718,512
+  bytes (7.7 KB more), gzipped (`gzip -9`) 234,915 to 237,532 (2.6 KB more).
+- `node tools/test-own.mjs -j 2` on that scratch copy: 40 of 41 passed (306 s); the one red, `test-extend.mjs`'s count
+  of `//#extend` packages, was the copy's own scaffolded globe story, a third. In the tree `test-new.mjs` and
+  `test-check.mjs` are red until release 338 (`docs/agents/testing.md`, "Known red results").
+- Untested on a headset: airports' explore mode in a worn headset (the panel's tabs and footer, the bar's sliders and
+  segments, the keyboard) and a scaffolded story there.

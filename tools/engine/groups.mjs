@@ -96,6 +96,38 @@ export const GROUPS = {
   // e2_scene: the network viewer itself (V1), 4 parts: what may be drawn, labels in batches, a pack drawn (NETD) and the
   // live viewer (NETV: its loading, the card, the tip, picking and pressing through hooks); needs @netview-data
   netview: { area: 'e2_scene', text: '//#use DRAW LABELD NETD NETV' },
+  // e3_story: the standard story (F3, 8 December 2026), 64 parts: the chapters from the timeline's data and the
+  // narration's timing (none: the story's own clock), the params at rest and keyed, the views, the camera, the labels,
+  // the timeline as data and the page's timeline; a story's engine/e3_story.js takes it first, then holds its content
+  // alone (NARROW, its words: buildStory with @story-end). A part dropped (-name) is the story's own
+  'story-std': { area: 'e3_story', text: [
+    '//#use head',
+    '// the chapters (the timeline\'s data) and the narration\'s timing: none, the story keeps its own clock',
+    '//#use TL_KINDS tlNorm tlChapters TLX CH NARRATION_SYNC storyT narrT T_END chNarrT',
+    '//#use DEF_MORE C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift',
+    '//#use FIT narrowOf anchorOf API f2 word listOf inkCol swCol',
+    '//#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText',
+    '//#use tlLines tlCheck tlBuild tlRun tlAt tlApply',
+    '//#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE',
+    '//#use lastTick updateTimeline',
+  ].join('\n') },
+  // e3_story: the end of buildStory (F3), 4 parts, a block where the story's html is written: the story panel's chapters
+  // (@chapters), the part cam and everything timed built (storyRun: tlRun with the story's storyVals() and storyTimed())
+  'story-end': { area: 'e3_story', text: ['//#use @chapters', '//#use cam storyRun'].join('\n') },
+  // e4_explore: the standard explore mode (F3), 61 parts: the state (X from XDEF), the scenes and their controls, the
+  // targets the sets ease to, the shared state, the page's panel (buildExplore, pickTab, renderAll, the Scene tab's rows
+  // sceneRows) and its panes, and the canvas with nothing to pick (the four stubs); a story's engine/e4_explore.js takes it
+  // last, after its SCENES, TABS, XDEF, COLLAB_V and PANES, which X and the panes read as the program starts
+  'explore-std': { area: 'e4_explore', text: [
+    '//#use SCENE_SHORT ctlsOf ctlShown~2 XKEYS xFirst X XS STEP orbit ctlValue ctlOf CAM_ALIAS camFor viewCam viewIs~2 api NEXT',
+    '//#use exploreTargets exploreStep pushState openScene setCtl ctlSound showView flyTo orbitStep flyNear sceneCtl',
+    '//#use collabView collabSetView xOk xApply collabState collabApply',
+    '//#use chip cap buildExplore setTurn showTab pickTab renderAll sceneRows',
+    '//#use PANE_ACT paneWords paneRows paneItems paneCtl paneKey renderPane renderPanes paneClick paneInput paneEnter updateExtraLabels',
+    '// nothing to pick: a story with things to pick drops these four (-pickWith -pickPos -pickText -choosePick), writing its own',
+    '//#use pickWith pickPos pickText choosePick',
+    '//#use _rc pickAt bindCanvas',
+  ].join('\n') },
 };
 
 const USE = /^\/\/#use (.+)$/;
