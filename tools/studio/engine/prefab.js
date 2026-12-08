@@ -37,18 +37,28 @@
 //   lodge(sets, o)             where the sets of files coming into a scene go (P2's rule): their paths, or under
 //                              from-<scene>/ when the scene holds another file by one of their names, or numbered
 //   nameTries(name)            the names a prefab tries in turn when its own is taken (Door, Door 2, Door 3 ...)
+// Slice P5 (8 December 2026): linked copies, the plain parts (a copy's link, pf, below):
+//   poseOf(link), quarterYaw(yaw)   a link's pose ({ at, yaw, s }) and whether its yaw is a quarter turn
+//   posed(records, pose), unposed(records, pose)   from the prefab's frame into the scene at a pose, and back
+//   poseMoved(pose, P, t, th, k)    a pose after its group moved, turned and sized about P (groupMove's rule)
+//   idFor(gid, pid, taken)     the id a copy gives a record its prefab's new version brings (the same on every device)
+//   content(kind, rec)         what of a record is the prefab's (not its name, lock, tracker ...)
+//   follow(recs, link, gid, have, taken)   a copy's records after its prefab's new version
+//   poseOnly(a, b), handEdits(step, links)   which linked copies a step changed by hand
+//   linkCopy(link, map, d)     a copy's link for its duplicate
+//   older(a, b), behind(link, stamp), keptOut(step, versions)   versions' stamps; a follow's Undo step
 function makePREF() {
   const KINDS = ['o', 'c', 's', 'x', 'g', 'p', 'e', 'v', 'd', 'q', 'n', 'k', 'w'];
   // (placed in the scene's frame: everything with a p but a cut-out, whose p and q are in its object's frame; a group, a
   // sequence and a network have no place)
   const PLACED = ['o', 'c', 's', 'p', 'e', 'v', 'd', 'k', 'w'], TURNED = ['o', 'p', 'e', 'v', 'd', 'k', 'w'];
   // every field that names an item by its id, per kind (checked against norm by tools/studio/test-prefab.mjs):
-  // g its members; c what it shows and hides (other cubes too), its key, the objects whose pictures it changes, what it
+  // g its members and, a linked copy (P5), each item its prefab placed; c what it shows and hides (other cubes too), its key, the objects whose pictures it changes, what it
   // starts things on (a sequence too); x the object it cuts; s what it follows, the item whose recorded path it plays
   // with; o, p and e the item a behaviour follows (kind item), o and p what pressing and pointing act on; q what each
   // event acts on (another sequence too); n its stand-ins, its stone, board, arch and bench, what its events start things on
   const REFS = {
-    g: ['items[]'],
+    g: ['items[]', 'pf.ids[]'],
     c: ['show[]', 'hide[]', 'key', 'tex[].on', 'plays[].on'],
     x: ['on'],
     s: ['on', 'sync'],
@@ -105,6 +115,8 @@ function makePREF() {
   // outside item's, w where (the group)
   const OUT = {
     'g items[]': { left: 'entry', say: (a, b, w) => `the group ${a} also holds ${b}, outside ${w}` },
+    // (a capture drops a group's link anyway: a prefab's own group follows nothing, pfCapture)
+    'g pf.ids[]': { left: 'field', drop: ['pf'], say: (a, b, w) => `the group ${a} no longer follows its prefab (it names ${b}, outside ${w})` },
     'c show[]': { left: 'entry', say: (a, b, w) => `${a} no longer shows ${b}, outside ${w}` },
     'c hide[]': { left: 'entry', say: (a, b, w) => `${a} no longer hides ${b}, outside ${w}` },
     'c key': { left: 'field', drop: ['key'], say: (a, b, w) => `${a}'s key (${b}) is outside ${w}` },
@@ -312,8 +324,161 @@ function makePREF() {
     return out;
   }
 
+  // ---- slice P5 (8 December 2026): linked copies, the plain parts. A placed copy's group keeps a link to its prefab, its
+  // record's pf: { scene, path, name (the prefab's), saved (the version it holds: the prefab file's saved), kept (a version
+  // Undo kept out, which it does not take), at, yaw, s (its pose: where the prefab's frame stands in the scene, turned about
+  // the vertical by yaw, three.js's way, and sized by s about it), pids and ids (each record the prefab placed: the prefab's
+  // own id and this copy's, the group itself not among them), off (unlinked: it follows nothing) }
+  const MEMBERS = ['o', 's', 'c', 'p', 'e', 'v', 'd', 'k', 'w'];   // (a group's members' kinds: GROUP_KINDS, e6_items.js)
+  const J = JSON.stringify;
+  const poseOf = L => ({ at: L && Array.isArray(L.at) && L.at.length === 3 ? L.at : [0, 0, 0], yaw: L && typeof L.yaw === 'number' && isFinite(L.yaw) ? L.yaw : 0, s: L && L.s > 0 && isFinite(L.s) ? L.s : 1 });
+  // (a yaw that is a quarter turn: its quarter, else -1)
+  const quarterYaw = y => { const k = Math.round(y / (Math.PI / 2)); return Math.abs(y - k * Math.PI / 2) < 1e-3 ? quarter(k) : -1; };
+  const clampTo = (v, a, b) => Math.min(b, Math.max(a, v));
+  const sKeep = v => Number(clampTo(v, 1e-4, 1e4).toPrecision(6));
+  // what a size changes, as a group's size does (groupMove, e6c_groups.js, with setObj's followers, scaleFollowers): the
+  // places about the frame's origin, an object's size, a cube's and a shape's sides, a screen's, a link card's and a data
+  // network's width, a painting's size, a sound's reach, each within what its record takes; an object's cut-outs (their
+  // middles and sides in its frame) and the offsets of the sounds following an object of the set with it
+  // (each rounded as norm keeps it, so a sized record is norm's already: four figures, mm, cm)
+  const p4 = v => +v.toPrecision(4), r2 = v => Math.round(v * 100) / 100;
+  const SIZED = { o: [['s', 1e-4, 1e4, p4]], c: [['size', 0.05, 100, r3]], p: [['size', 0.01, 100, r3]], v: [['w', 0.2, 20, r2]], k: [['w', 0.2, 4, r2]], w: [['w', 0.2, 20, r2]], d: [['s', 0.05, 20, p4]], s: [['r', 0.1, 20, r2]], x: [['size', 0.01, 50, r3]] };
+  function sized(records, s) {
+    if (s === 1) return records.map(x => ({ id: x.id, kind: x.kind, rec: copy(x.rec) }));
+    const objs = new Set(records.filter(x => x.kind === 'o').map(x => x.id)), by = (v, a, b, r) => nz(r(clampTo(v * s, a, b)));
+    return records.map(x => {
+      const rec = copy(x.rec);
+      for (const [f, a, b, r] of SIZED[x.kind] || []) { if (Array.isArray(rec[f])) rec[f] = rec[f].map(v => by(v, a, b, r)); else if (typeof rec[f] === 'number') rec[f] = by(rec[f], a, b, r); }
+      if ((PLACED.includes(x.kind) || x.kind === 'x') && Array.isArray(rec.p)) rec.p = rec.p.map(v => by(v, -1000, 1000, r3));
+      if (x.kind === 's' && rec.on && objs.has(rec.on) && Array.isArray(rec.o)) rec.o = rec.o.map(v => by(v, -1000, 1000, r3));
+      return { id: x.id, kind: x.kind, rec };
+    });
+  }
+  // the records from the prefab's frame into the scene at a pose: sized, turned (a quarter as placing turns, fromFrame;
+  // another yaw as a group's turn turns them, and a sound's own recorded path with them), moved to at
+  function posed(records, pose) {
+    const P = poseOf(pose), k = quarterYaw(P.yaw), recs = sized(records, P.s);
+    if (k >= 0) return fromFrame(recs, P.at, k);
+    const c = Math.cos(P.yaw), sn = Math.sin(P.yaw), r = [0, Math.sin(P.yaw / 2), 0, Math.cos(P.yaw / 2)], ri = [0, -r[1], 0, r[3]];
+    const rot = p => [p[0] * c + p[2] * sn, p[1], -p[0] * sn + p[2] * c];
+    return recs.map(x => {
+      const rec = x.rec;
+      if (PLACED.includes(x.kind) && Array.isArray(rec.p)) rec.p = moved(rot(rec.p), P.at);
+      if (TURNED.includes(x.kind) && Array.isArray(rec.q)) rec.q = qkeep(qmul(r, rec.q));
+      if (x.kind === 'c' && typeof rec.yaw === 'number') rec.yaw = turnYaw(rec.yaw + P.yaw, 0);
+      if (x.kind === 's' && rec.path && Array.isArray(rec.path.k)) rec.path.k = rec.path.k.map(e => [e[0]].concat(rot(e.slice(1, 4)).map(v => nz(r3(v))), qkeep(qmul(qmul(r, e.slice(4, 8)), ri))));
+      return x;
+    });
+  }
+  // the other way: records of the scene into the prefab's frame (a copy saved as its prefab again)
+  function unposed(records, pose) {
+    const P = poseOf(pose), k = quarterYaw(P.yaw), back = P.at.map(v => -v);
+    const recs = records.map(x => { const rec = copy(x.rec); if (PLACED.includes(x.kind) && Array.isArray(rec.p)) rec.p = moved(rec.p, back); return { id: x.id, kind: x.kind, rec }; });
+    return sized(k >= 0 ? fromFrame(recs, [0, 0, 0], (4 - k) % 4) : posed(recs, { at: [0, 0, 0], yaw: -P.yaw, s: 1 }), 1 / P.s);
+  }
+  // a pose after its group moved by t, turned by th about the vertical and sized by k about P, its pivot (groupMove's x' = P +
+  // t + turn(k (x - P)))
+  function poseMoved(pose, P, t, th, k) {
+    const A = poseOf(pose), c = Math.cos(th), sn = Math.sin(th), d = [0, 1, 2].map(i => (A.at[i] - (P[i] || 0)) * k);
+    const at = [(P[0] || 0) + t[0] + d[0] * c + d[2] * sn, (P[1] || 0) + t[1] + d[1], (P[2] || 0) + t[2] - d[0] * sn + d[2] * c];
+    return { at: at.map(v => nz(r3(clampTo(v, -1000, 1000)))), yaw: turnYaw(A.yaw + th, 0), s: sKeep(A.s * k) };
+  }
+  // an id for a record a copy takes from a new version of its prefab: the same on every device for the same copy and record
+  // (so two editors following at once write the same records), another when taken(id)
+  function idFor(gid, pid, taken) {
+    const T = taken || (() => false), A = '0123456789abcdefghijklmnopqrstuvwxyz';
+    for (let salt = 0; salt < 1000; salt++) {
+      const s = gid + ':' + pid + (salt ? ':' + salt : '');
+      let h = 2166136261, h2 = 5381;
+      for (let i = 0; i < s.length; i++) { const ch = s.charCodeAt(i); h = Math.imul(h ^ ch, 16777619) >>> 0; h2 = (Math.imul(h2, 33) + ch) >>> 0; }
+      let id = '';
+      for (let i = 0; i < 6; i++) { const src = i < 3 ? h : h2; id += A[Math.floor(src / Math.pow(36, i % 3)) % 36]; }
+      if (!T(id)) return id;
+    }
+    return '';
+  }
+  // what of a record is the prefab's: all but its name, its lock, a tracker, who wears it, a screen's play and a group's link
+  // (a copy renamed or locked still follows; one changed in anything else was changed here)
+  function content(kind, rec) {
+    const r = copy(rec || {});
+    for (const f of ['name', 'locked', 'trk', 'puppet']) delete r[f];
+    if (kind === 'v') delete r.play;
+    if (kind === 'g') delete r.pf;
+    return r;
+  }
+  // a copy's records after its prefab's new version: recs, the prefab's (its frame, its own ids, as readLayout reads them);
+  // link, the copy's pf; gid, its group; have(id): the copy's item by that id here ({ kind, rec }) or null; taken(id): an id
+  // the scene uses. Each record the copy holds by the prefab's id keeps its id (one of another kind now: a new one); a new
+  // one an id of its own (idFor); the prefab's group is the copy's own. -> { recs (in the scene at its pose), items (its
+  // members: the prefab's group's, in its order, else every member kind), gone (the copy's ids the new version lacks),
+  // pids, ids }
+  function follow(recs, link, gid, have, taken) {
+    const by = new Map(link.pids.map((p, i) => [p, link.ids[i]])), map = new Map(), used = new Set([gid]);
+    let g = null;
+    for (const x of recs) {
+      if (x.kind === 'g') { if (!g) { g = x; map.set(x.id, gid); } continue; }
+      const id = by.get(x.id), h = id ? have(id) : null;
+      const nid = h && h.kind === x.kind && !used.has(id) ? id : idFor(gid, x.id, q => used.has(q) || (!!taken && taken(q)));
+      used.add(nid); map.set(x.id, nid);
+    }
+    const out = posed(remap(recs.filter(x => x.kind !== 'g'), map), link), kinds = new Map(out.map(x => [x.id, x.kind])), here = new Set(kinds.keys());
+    const items = g ? [...new Set((g.rec.items || []).map(i => map.get(i)).filter(i => i && MEMBERS.includes(kinds.get(i))))] : out.filter(x => MEMBERS.includes(x.kind)).map(x => x.id);
+    const pairs = [...map].filter(([, id]) => id !== gid);
+    return { recs: out, items, gone: link.ids.filter(id => !here.has(id) && !!have(id)), pids: pairs.map(p => p[0]), ids: pairs.map(p => p[1]) };
+  }
+  // whether two links differ only in their pose (a copy moved, turned or sized as one)
+  function poseOnly(a, b) {
+    if (!a || !b) return false;
+    const x = copy(a), y = copy(b);
+    let d = false;
+    for (const f of ['at', 'yaw', 's']) { if (J(x[f]) !== J(y[f])) d = true; delete x[f]; delete y[f]; }
+    return d && J(x) === J(y);
+  }
+  // which linked copies a step changed by hand: step [{ id, kind, before, now }] (before: the record as it was, null when
+  // the step made it; now: as it is, null when it went); links: Map group id -> its link as it was before the step (followed,
+  // not off). Not: a copy moved, turned or sized as one (its link's pose changed in the same step), nor a record changed
+  // only in what is not the prefab's (content). A cut-out made on an object of a copy is. -> Map group id -> [ids changed]
+  function handEdits(step, links) {
+    const owner = new Map(), hit = new Map(), moved = new Set();
+    for (const [gid, L] of links) for (const id of L.ids) owner.set(id, gid);
+    const add = (gid, id) => { const l = hit.get(gid) || []; if (!l.includes(id)) l.push(id); hit.set(gid, l); };
+    for (const u of step) if (u.kind === 'g' && links.has(u.id) && u.now && poseOnly(links.get(u.id), u.now.pf)) moved.add(u.id);
+    for (const u of step) {
+      if (u.kind === 'g') { if (links.has(u.id) && u.before && u.now && !moved.has(u.id) && J(content('g', u.before)) !== J(content('g', u.now))) add(u.id, u.id); continue; }
+      let gid = owner.get(u.id);
+      if (!gid && !u.before && u.now && u.kind === 'x') gid = owner.get(u.now.on);
+      if (!gid || moved.has(gid)) continue;
+      if (u.before && u.now && J(content(u.kind, u.before)) === J(content(u.kind, u.now))) continue;
+      add(gid, u.id);
+    }
+    return hit;
+  }
+  // a version's stamp (the prefab file's saved: an ISO time as the saving device's clock had it) in ms, NaN when it is none;
+  // whether a is older than b (either not a stamp: no). A copy takes any version that differs from its own, older or not
+  // (a device's clock may be behind, so a newer save can carry an earlier stamp): older only changes what is said
+  const stampMs = v => (typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,3})?Z$/.test(v) ? Date.parse(v) : NaN);
+  const older = (a, b) => stampMs(a) < stampMs(b);
+  // whether a copy (its link) does not hold its prefab's version (stamp, '' when unknown: no): a save of it as that prefab
+  // would put it in place of a version it never took (held back, kept out by Undo, saved again since it was unlinked)
+  const behind = (link, stamp) => !!link && !!stamp && link.saved !== stamp;
+  // a follow's Undo step with the versions it took kept out: each group's entry (kind g) whose before has a link is given
+  // that link with kept: its version taken (versions: Map group id -> stamp), so Undo puts the old one back and a check
+  // after it does not take the new one again. Each entry's before is replaced (in place in the step), never changed
+  function keptOut(step, versions) {
+    for (const u of step) if (u && u.kind === 'g' && u.before && u.before.pf && versions.has(u.id)) u.before = Object.assign({}, u.before, { pf: Object.assign({}, u.before.pf, { kept: versions.get(u.id) }) });
+    return step;
+  }
+  // a copy's link for its duplicate: each id through map (one the copy did not take is left out), moved by d
+  function linkCopy(link, map, d) {
+    const get = getter(map), pids = [], ids = [];
+    link.ids.forEach((id, i) => { const n = get(id); if (n) { pids.push(link.pids[i]); ids.push(n); } });
+    const at = poseOf(link).at;
+    return Object.assign(copy(link), { at: moved(at, [d[0] || 0, d[1] || 0, d[2] || 0]), pids, ids });
+  }
+
   return { KINDS, PLACED, TURNED, REFS, FILES, FOLDERS, OUT, each, remap, refsOut, files, refile, quarterOf, turnFor, pivotOf, turnP, turnQ, turnYaw, turnKeys, turnMotion, toFrame, fromFrame,
-    LISTS, text, picOf, refileLayout, BUNDLE, bundleOf, bundleRead, lodge, nameTries };
+    LISTS, text, picOf, refileLayout, BUNDLE, bundleOf, bundleRead, lodge, nameTries,
+    MEMBERS, poseOf, quarterYaw, posed, unposed, poseMoved, idFor, content, follow, poseOnly, handEdits, linkCopy, older, behind, keptOut };
 }
 // the studio's own (placing and saving prefabs: e6zq_prefab.js)
 const PREF = makePREF();

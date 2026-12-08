@@ -308,6 +308,7 @@ async function loadScene() {
     if (STU.write) { STU.write = false; for (const x of L.items) putItem(x.id, x.kind, x.rec); putSettings(L.settings); }
     if (!atStation()) offerDraft();
     for (const it of STU.items.values()) itemFile(it);   // (items the room placed before the listing came)
+    pfFollowSoon(PF_LATER);   // (linked copies behind their prefabs follow, once the room has had its say: P5)
   } catch (e) {
     if (gen !== STU.gen || GL.gone) return;
     STU.listing = e.status === 404 ? 'missing' : e.status === 401 ? 'auth' : 'error';
@@ -351,6 +352,7 @@ async function refreshFiles(changed) {
     for (const p of old.keys()) if (!STU.fileMap.has(p)) changed.add(p);
     for (const p of changed) fileChanged(p);
     for (const it of STU.items.values()) itemFile(it);
+    if ([...changed].some(isPfPath)) pfFollowSoon(PF_LATER);   // (a prefab saved here by another device: its copies follow, P5)
   } catch (e) { /* the next event tries again */ }
   dirty();
 }
@@ -479,12 +481,14 @@ const unsaved = () => STU.listing === 'ok' && keyOf() !== STU.saved;
 // the items of a layout (and its settings) in place of what is placed (Load saved, Upload, Restore), as one change Undo
 // takes back
 function putLayout(items, settings) {
-  change(() => {
+  // (records put whole, links and all: never taken for a linked copy changed by hand, P5)
+  pfHush(() => change(() => {
     const keep = new Set(items.map(x => x.id));
     for (const id of [...STU.items.keys()]) if (!keep.has(id)) removeItem(id);
     for (const x of items) putItem(x.id, x.kind, x.rec);
     if (settings) putSettings(settings);
-  });
+  }));
+  pfFollowSoon(PF_LATER);   // (a linked copy it brings back may be behind its prefab)
 }
 
 // ------------------------------------------------------------------ saving --
@@ -730,7 +734,7 @@ function onFileEvent(d) {
   if (!d || !okScene(d.name)) return;
   // the list of scenes (a new scene, a count) a moment later
   if (!scenesT) scenesT = later(() => { scenesT = 0; listScenes(SRC.gen); }, 600);
-  if (d.name !== STU.scene) { if (isPfPath(d.path)) pfOthersStale(); return; }   // (another scene's prefab: the shelf reads them again, e6zq_prefab.js)
+  if (d.name !== STU.scene) { if (isPfPath(d.path)) { pfOthersStale(); pfFollowFor(d.name, d.path); } return; }   // (another scene's prefab: the shelf reads them again, and its linked copies here follow: e6zq_prefab.js)
   if (okFile(d.path)) fileQ.add(d.path);
   if (!fileT) fileT = later(() => { fileT = 0; const s = new Set(fileQ); fileQ.clear(); refreshFiles(s); }, 300);
 }

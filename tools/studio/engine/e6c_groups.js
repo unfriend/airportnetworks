@@ -88,7 +88,8 @@ function groupBase(g) {
   const ms = members(g), ids = new Set(ms.map(m => m.id));
   for (const m of groupMeasured(g)) poseRest(m);   // (measured where they stand, not where their motions draw them: e6e_motion.js)
   return { id: g.id, P: groupPivot(g, new THREE.Vector3()), list: ms.map(m => ({ id: m.id, kind: m.kind, rec: JSON.parse(JSON.stringify(m.rec)),
-    pos: m.kind === 's' ? soundPoint(m, new THREE.Vector3()) : m.holder.position.clone(), rides: m.kind === 's' && !!m.rec.on && ids.has(m.rec.on) && !!followOf(m) })) };
+    pos: m.kind === 's' ? soundPoint(m, new THREE.Vector3()) : m.holder.position.clone(), rides: m.kind === 's' && !!m.rec.on && ids.has(m.rec.on) && !!followOf(m) })),
+    pf: g.rec.pf ? JSON.parse(JSON.stringify(g.rec.pf)) : null };   // (a linked copy's link: its pose moves with it, P5)
 }
 
 // ------------------------------------------------------------- moving --
@@ -141,6 +142,8 @@ function groupMove(B, t, th, k, write) {
       if (it.carry) it.holder.position.copy(p);
     }
   }
+  // (a linked copy, P5: where its prefab's frame stands moves with it, so its next version is put where it stands now)
+  if (write && B.pf && g.rec.pf) setRec(g.id, { pf: Object.assign({}, g.rec.pf, PREF.poseMoved(B.pf, [B.P.x, B.P.y, B.P.z], [t.x, t.y, t.z], th, k)) });
   if (write) g.note = held.length ? `Sized this far, ${held.join(', ')} ${held.length > 1 ? 'are' : 'is'} held at the limit (an object a ten-thousandth to 10,000 times, a cube's side 5 cm to 100 m, a shape's 1 cm to 100 m, a sound's full volume within 10 cm to 20 m, a place within 1 km of the scene's origin): sizing back does not undo that; Undo does.` : '';
 }
 // the group's lowest point onto the floor: its objects' and shapes' (a cube's volume, a sound's and an empty's point stand
@@ -241,7 +244,7 @@ function gpickEnd() {
 // --------------------------------------------------------- duplicate --
 // why a group cannot be copied now ('' it can): the scene's limits, its copies and its objects' cut-outs counted
 function groupDupWhy(g) {
-  const ms = members(g), need = { o: 0, c: 0, s: 0, x: 0, g: 1, p: 0, e: 0, v: 0, d: 0, k: 0, w: 0 };
+  const ms = members(g), need = { o: 0, c: 0, s: 0, x: 0, g: 1, p: 0, e: 0, v: 0, d: 0, k: 0, w: 0, q: pfOwnSeqs(g).length };
   if (!ms.length) return 'It has no members here.';
   for (const m of ms) { need[m.kind]++; if (m.kind === 'o') need.x += cutsOn(m.id).length; }
   const k = Object.keys(need).find(q => need[q] && countOf(q) + need[q] > LIMITS[q]);
@@ -252,15 +255,18 @@ function groupDupWhy(g) {
 // when they were: the copy is not locked in place, its cut-outs as they were); a cube in the group lists the copies of what
 // it listed in the group (the rest as it was), and its key, when that is in the group, is the key's copy; a sound that follows an object in the
 // group follows its copy; each copy also joins the lists of the cubes outside the group its original is in (as cubeCopy),
-// and a picture a cube puts on an object of the group goes on its copy too (a cube of the group: on the copy instead)
+// and a picture a cube puts on an object of the group goes on its copy too (a cube of the group: on the copy instead). A
+// linked copy's duplicate is a linked copy of the same prefab (P5): its own copies of the sequences its prefab placed (each
+// acting on the duplicate's items, never gaining events for them), its link through the new ids, its pose moved with it
 function duplicateGroup(g) {
   if (!editOn() || groupDupWhy(g)) return '';
-  const ms = members(g), ids = new Set(ms.map(m => m.id)), b = atPlaced(groupMeasured(g), () => groupBox(g, new THREE.Box3()));
+  const ms = members(g), ids = new Set(ms.map(m => m.id)), b = atPlaced(groupMeasured(g), () => groupBox(g, new THREE.Box3())), seqs = pfOwnSeqs(g);
   const d = new THREE.Vector3(b.isEmpty() ? 1 : r3(b.max.x - b.min.x + 0.5), 0, 0), add = v => v.map((x, i) => x + d.getComponent(i));
   const used = new Set(), fresh = () => { let id; do id = newId(); while (used.has(id)); used.add(id); return id; };
   const map = new Map(), base = n => nameFor(n.replace(/ \d+$/, '')), nid = fresh();
   change(() => {
     for (const m of ms) { map.set(m.id, fresh()); if (m.kind === 'o') for (const x of cutsOn(m.id)) map.set(x.id, fresh()); }
+    for (const q of seqs) map.set(q.id, fresh());
     // (copies are never locked, follow no tracker and are worn by nobody: they are new, to be put where they go)
     for (const m of ms) if (m.kind === 'o') {
       putItem(map.get(m.id), 'o', streamFit(norm('o', Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), locked: undefined, trk: undefined, puppet: undefined }))));
@@ -301,9 +307,11 @@ function duplicateGroup(g) {
       if (!pr || ids.has(it.id) || used.has(it.id) || !PRESS_KINDS.includes(it.kind) || !prEntries(pr).some(e => map.has(e.on))) continue;
       setRec(it.id, { press: pressBuild(pr, { do: pr.do && withCopies(pr.do, e => map.get(e.on) || '', PRESS_MAX), hover: pr.hover && withCopies(pr.hover, e => map.get(e.on) || '', PRESS_MAX) }) });
     }
-    // (and what a sequence outside the group does to an item of the group, to that item's copy too: e6s_seq.js)
-    for (const q of [...STU.items.values()]) if (q.kind === 'q' && q.rec.ev.some(e => map.has(e.on))) setRec(q.id, { ev: withCopies(q.rec.ev, e => map.get(e.on) || '', SEQ_EV_MAX) });
-    putItem(nid, 'g', norm('g', { name: base(g.rec.name), items: ms.map(m => map.get(m.id)) }));
+    // (and what a sequence outside the group does to an item of the group, to that item's copy too: e6s_seq.js; a linked
+    // copy's own sequences are copied instead, acting on the copies)
+    for (const q of seqs) putItem(map.get(q.id), 'q', norm('q', Object.assign({}, q.rec, { name: base(q.rec.name), ev: q.rec.ev.map(e => Object.assign({}, e, { on: map.get(e.on) || e.on })), locked: undefined })));
+    for (const q of [...STU.items.values()]) if (q.kind === 'q' && !used.has(q.id) && !seqs.includes(q) && q.rec.ev.some(e => map.has(e.on))) setRec(q.id, { ev: withCopies(q.rec.ev, e => map.get(e.on) || '', SEQ_EV_MAX) });
+    putItem(nid, 'g', norm('g', Object.assign({ name: base(g.rec.name), items: ms.map(m => map.get(m.id)) }, g.rec.pf ? { pf: PREF.linkCopy(g.rec.pf, map, [d.x, 0, d.z]) } : {})));
   });
   select(nid);
   sfxAct('place', 'world', null);

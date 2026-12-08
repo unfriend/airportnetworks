@@ -169,7 +169,9 @@ numbers in `multiview-2026-12.md`; `docs/agents/layout.md` lists them.
 
 Moved out of AGENTS.md (docs/agents/shared-rooms.md); the facts and the owner's words that explain why rules exist.
 
-### FORMAT bumps (networks-10 to networks-73)
+### FORMAT bumps (networks-10 to networks-74)
+
+networks-74 (8 December 2026, P5, the studio's linked copies): the studio's group record (`g.<id>`) gains `pf`, a placed prefab's link to its prefab (`{ scene, path, name, saved, kept?, at, yaw, s, pids, ids, off? }`: which prefab and version, where its frame stands, the prefab's ids and this scene's pair by pair, unlinked), kept in `layout.json` and Undo. An older device would drop it, and its copies would follow their prefabs no more. Only a field was added; nothing changed meaning.
 
 networks-73 (8 December 2026, NA, the data network's look): the studio's data network record (`w.<id>`) gains `nodeK`, `nodeB`, `picK`, `linkW`, `linkB` and `nameK` (node size and brightness, picture size, link thickness in pixels and brightness, name size), each kept only when it differs from 1. An older device would drop them and draw the network as made. Only fields were added; nothing changed meaning.
 

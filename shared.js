@@ -27,7 +27,10 @@
 // (or #debug in a link) prints them as well.
 (function () {
   const PROTO = 1;
-  const FORMAT = 'networks-73';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  const FORMAT = 'networks-74';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  // networks-74 (8 December 2026, P5): the studio's group record (g.<id>) gains pf, a placed prefab's link (its prefab's
+  // scene, path and name, the version it holds and one Undo kept out, its pose, each record it placed by both ids,
+  // unlinked); an older device would drop it, and its copies would follow their prefabs no more
   // networks-73 (8 December 2026, NA): the studio's data network record (w.<id>) gains the look, nodeK, nodeB, picK, linkW,
   // linkB and nameK (node size and brightness, picture size, link thickness in pixels and brightness, name size), each
   // kept only when it differs from 1; an older device would drop them and draw the network as made
