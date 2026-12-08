@@ -4,19 +4,19 @@
 - 32: The folder (1.4 KB)
 - 55: The index: `tools/packages/scan.mjs` (1.6 KB)
 - 72: The shell (`index.html`, `HOST.packages`) (7.5 KB)
-- 137: The service worker (`sw.js`) (7.7 KB)
-- 211: The relay (`relay/server.mjs`) (0.8 KB)
-- 222: Shared rooms (1.2 KB)
-- 236: Miniatures (v190) (1.3 KB)
-- 250: The rules a package keeps (0.5 KB)
-- 258: The app's own stories as packages (v185) (3.9 KB)
-- 296: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
-- 378: Writing one (17.9 KB)
-  - 389: The template (`tools/packages/template/`) (5.3 KB)
-  - 444: The example (`packages/hello/`) (3.1 KB)
-  - 477: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 500: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 529: Checking one (`tools/packages/check.mjs`) (3.2 KB)
+- 137: The service worker (`sw.js`) (8.0 KB)
+- 213: The relay (`relay/server.mjs`) (0.8 KB)
+- 224: Shared rooms (1.2 KB)
+- 238: Miniatures (v190) (1.3 KB)
+- 252: The rules a package keeps (0.5 KB)
+- 260: The app's own stories as packages (v185) (3.9 KB)
+- 298: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
+- 380: Writing one (17.9 KB)
+  - 391: The template (`tools/packages/template/`) (5.3 KB)
+  - 446: The example (`packages/hello/`) (3.1 KB)
+  - 479: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 502: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 531: Checking one (`tools/packages/check.mjs`) (3.2 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -188,10 +188,12 @@ that copy first, so the old worker asks the network (8 December 2026; `tools/upd
 The old worker keeps what it fetched only in `networks-narration`, which this release's worker empties at activate, so a
 narration played in that window was not there offline after the update. Since M1 (8 December 2026) the loader keeps it
 itself (`narrKeep`): about 3 s after a package's narration (`packages/<key>/audio/narration*.mp3?v=...`) came whole while
-a worker looks after the page, it puts its copy in `PKG` at that address (without `fresh`, the other versions of the file
-dropped, as `pkgPut`) if nothing is there; under a worker that knows packages its own copy is there by then and nothing is
-written. `tools/update.mjs` checks it from main's v135 (the narration played in the window in `PKG` after the update, and
-offline as byte ranges).
+a worker of an older release looks after the page (a release's cache `networks-vN` older than `HOST.shell.n` is still
+there: this release's worker drops them at activate), it puts its copy in `PKG` at that address (without `fresh`, the
+other versions of the file dropped, as `pkgPut`) if nothing is there; under an older worker that knows packages its own
+copy is there by then and nothing is written, and under this release's worker (or a newer one) nothing is held, timed or
+written at all (the review of M1). `tools/update.mjs` checks it from main's v135 (the narration played in the window in
+`PKG` after the update, and offline as byte ranges) and that under the new worker the page opens nothing in `PKG`.
 
 **Take all stories (v185, `takeAll`; the page's `HOST.offline`).** A page posts `{ type: 'take', hidden }`; the worker
 reads the index and takes every file of every listed package (hidden ones too in developer mode) into `PKG` at the

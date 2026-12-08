@@ -37,22 +37,22 @@
 - 2082: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
 - 2141: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
 - 2204: Real-world occlusion: bias, what it hides, tests (3.5 KB)
-- 2238: The developer notebook (`HOST.notes`, `notes.js`) (23.2 KB)
-  - 2289: Run logs (*Record a run*) (15.8 KB)
-  - 2435: Reading notes in a headset (v148) (2.4 KB)
-- 2461: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2591: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
-  - 2862: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
-- 2901: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2945: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 3010: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 3054: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 3141: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3207: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3322: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3367: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3475: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3566: From CLAUDE.md (6.1 KB)
+- 2238: The developer notebook (`HOST.notes`, `notes.js`) (23.6 KB)
+  - 2293: Run logs (*Record a run*) (15.8 KB)
+  - 2439: Reading notes in a headset (v148) (2.4 KB)
+- 2465: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2595: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
+  - 2866: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
+- 2905: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2949: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 3014: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 3058: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 3145: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3211: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3326: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3371: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3479: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3570: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -2260,16 +2260,20 @@ Spoken notes recorded in AR or VR (B or Y held), transcribed, with screenshots; 
   afresh by the next note (before M1 one that never answered held every later note without voice).
 - No voice (M1, 8 December 2026: the owner's note on the main site, v327, went without voice when the microphone never
   answered, said only by a notice whose words, *The microphone is not allowed here*, were not what happened): the
-  microphone not answering (4 s in a headset), refused, or hearing only silence (its loudest sample under 0.002 for 3 s,
-  `hear()`, a second analyser read four times a second while the shell's sound runs) is said at once where the person
-  looks: in a headset a notice for 8 s, *No voice: the microphone did not answer* with *The note still goes, with its
-  pictures and pins. For voice, allow the microphone once on the 2D page (its round button).*, and the read-out's second
-  line *No voice: ...* in amber while it lasts; on a page the strip, *No voice: ... Your note keeps its pictures and pins:
-  tap to pin, press again to send.* The note still goes; its record's `audioErr` says why (`no answer`, the refusal's
-  name, `no microphone`, `nothing recorded`; `silence` beside the audio, which still goes), the relay's list carries it,
+  microphone not answering (4 s in a headset), refused, or hearing only silence (its loudest sample under 0.002 for the
+  first 8 s, *... has heard only silence so far*: 3 s until the review of M1 told a person who paused first; `hear()`, a
+  second analyser read four times a second while the shell's sound runs; the whole note judged again as it stops, 2 s
+  heard at least) is said at once where the person looks: in a headset a notice for 8 s, *No voice: the microphone did
+  not answer* with *The note still goes, with its pictures and pins. For voice, allow the microphone once on the 2D page
+  (its round button).*, and the read-out's second line *No voice: ...* in amber while it lasts; on a page the strip, *No
+  voice: ... Your note keeps its pictures and pins: tap to pin, press again to send.* The note still goes; its record's
+  `audioErr` says why (`no answer`, the refusal's name, `no microphone`, `too short` for a note over before the
+  microphone recorded, no fault of its own, `nothing recorded`; `silence` beside the audio, which still goes), the
+  relay's list carries it,
   `notes.mjs list` shows *no voice (microphone did not answer)*, and the notice as it goes *Note sent without voice (0:25,
   0 pins)*. A microphone that answers late, while the note records, records the rest (*The microphone answered*). A note
-  whose voice works sees nothing new. `HOST.notes.state()` has `asking` and `voice`.
+  whose voice works sees nothing new. `HOST.notes.state()` has `asking` and `voice`; on a page `start()` returns true
+  while it still asks, `rec` coming once the microphone answers. A refusal on a page no longer cancels the note.
 - The context: the release, the story, its mode, clock and `collab.state()`, the studio's scene and selection, the room,
   station and line-up, the settings, the frame rate, the last 60 log lines (the relay's password stripped).
 - Sent to the relay (`POST /api/notes`, the password as every relay call, a `nonce` the relay dedupes on); failing that

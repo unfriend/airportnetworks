@@ -5,17 +5,17 @@
 - 43: Which suite after which change (9.4 KB)
 - 86: Listing the tests and the docs' tools (3.9 KB)
 - 131: Every own test in one run (`tools/test-own.mjs`) (4.4 KB)
-- 176: The smoke test (`tools/smoke.mjs`) (61.5 KB)
+- 176: The smoke test (`tools/smoke.mjs`) (61.7 KB)
   - 223: Smoke blocks (37.0 KB)
   - 305: `--only <words>` and `--block <id>` (1.8 KB)
   - 325: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 335: The headset bench: testing on the real Quest from the cloud (v232) (17.3 KB)
-- 502: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (22.3 KB)
-- 589: Other tools (39.5 KB)
-- 650: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 662: Known red results on this machine (25.9 KB)
-- 715: Traps for a test writer (12.1 KB)
-- 828: Useful URL hashes and the console (4.8 KB)
+  - 335: The headset bench: testing on the real Quest from the cloud (v232) (17.6 KB)
+- 504: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (22.3 KB)
+- 591: Other tools (39.7 KB)
+- 652: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 664: Known red results on this machine (25.9 KB)
+- 717: Traps for a test writer (12.1 KB)
+- 830: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -494,9 +494,11 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   nothing asked on load (headset or page); in a pretend headset a microphone that never answers gives the notice *No
   voice: the microphone did not answer* within 5 s and the read-out's line, the note goes with `audioErr` `no answer`,
   the relay's list row carries it and `notes.mjs list` says *no voice (microphone did not answer)*; one that answers
-  late records the rest; on a page the microphone asked first (the strip *Asking for the microphone*, the voice kept, no
-  `audioErr`), a refusal (`NotAllowedError`: the strip says so, the note sent without voice) and silence (`audioErr`
-  `silence`, the list's *no voice (microphone heard only silence)*). After touching `notes.js`, `notes/index.html`, the
+  late records the rest; a note stopped after 1 s, before the microphone's wait ran out, goes as `too short`; on a page
+  the microphone asked first (the strip *Asking for the microphone*, the voice kept, no `audioErr`), a refusal
+  (`NotAllowedError`: the strip says so, the note sent without voice), a quiet start with a voice after 4 s (no *No
+  voice*, no `audioErr`) and silence (said while recording after `test({ hush: 3 })`, as *so far*; `audioErr` `silence`,
+  the list's *no voice (microphone heard only silence)*). After touching `notes.js`, `notes/index.html`, the
   menu's Debug tab or `drawRec` in `shared.js`, `relay/notes.mjs`'s summary or `tools/notes/notes.mjs`'s list.
 
 ## Shared rooms: `relay/test.mjs` and `tools/collab.mjs`
@@ -596,7 +598,7 @@ One row a tool; each is a Node script run from the repository's root.
 | `node tools/sfx-cues.mjs <url> <key\|all>` | cues | below |
 | `node tools/smoke-all.mjs [url]` | the release run | the smoke test block by block, two at a time, one table (above, "The whole run by block"); a block that exits 0 with no step run and none skipped is EMPTY, not ok. `smoke.mjs --block` or `--only` with nothing after them prints the ids and exits 1 (it ran the whole test before) |
 | `node tools/live.mjs [--port n] [--relay-port n]` | `HOST.live`, `HOST.swap`, `HOST.load`, `release.mjs`, the relay's `--watch` | a few minutes; a story added, changed and swapped live in a temporary copy of the app. Two free ports unless named (row K: two runs no longer collide on 8126 and 8127). The "within about 2 s" step allows 3 s and can still miss on a loaded machine. A story's `APP` is called only once it is built (`built()` first): before row K the step after *a shell file touched* could reach airports' `setClosedAttributes` on a reloading page (*TypeError reading 'aXrm'*), the test's, not the app's |
-| `node tools/update.mjs <old> [new] [--port n]` | `sw.js`, file loading | an old checkout installed, this one served like GitHub Pages, both on one free port (the worker's origin; 8125 before row K): page and stories new on the first visit, the next and offline. It waits up to a minute for the packages' cache (about 17 MB). Since M1 (8 December 2026) the narration played in the update window (lbi, under the older worker) is in the packages' cache after the update and answers offline as byte ranges (from main's v135 red without `narrKeep` in `index.html`: not in the cache, *Failed to fetch* offline) |
+| `node tools/update.mjs <old> [new] [--port n]` | `sw.js`, file loading | an old checkout installed, this one served like GitHub Pages, both on one free port (the worker's origin; 8125 before row K): page and stories new on the first visit, the next and offline. It waits up to a minute for the packages' cache (about 17 MB). Since M1 (8 December 2026) the narration played in the update window (lbi, under the older worker) is in the packages' cache after the update and answers offline as byte ranges (from main's v135 red without `narrKeep` in `index.html`: not in the cache, *Failed to fetch* offline), and once the new worker is in charge a narration played opens nothing in the packages' cache from the page (`narrKeep` waits only while an older release's cache is left) |
 | `tools/lib/serve.mjs` | (the tests' kit) | Node built-ins only: `serve(dir, { port, pages })` (GitHub Pages' caching with `pages`, a plain no-cache server with a folder's listing without), `freePort()`, `portArg()`; `smoke-all.mjs`, `live.mjs` and `update.mjs` use it |
 | `tools/lib/slow.mjs` | (the tests' kit) | a Playwright whose pages run their scripts slowed (Chromium's own CPU throttling): `PLAYWRIGHT_MODULE=$PWD/tools/lib/slow.mjs SLOW_RATE=6 node tools/collab.mjs --net` (every test that reads `PLAYWRIGHT_MODULE`); `SLOW_RATE` how many times slower (4 by default); a page's drawing (SwiftShader) and the relay keep their speed. For a check red only under load, caught alone without loading a shared machine |
 | `node tools/room-test.mjs [--port n]` | `room-test/` | about 1 min; its own relay on a free port (8131 before row K); a pretend headset with a real depth texture array; it still stands at the origin (no seat, not moved off it as smoke's and collab's were), so it cannot catch an origin-only fault |

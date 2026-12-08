@@ -40,12 +40,13 @@ function pinText(p, off = 0) {
   return 'Pin ' + p.n + ' at ' + mmss(at(p, off)) + ': ' + (w || 'unknown') + (p.x != null ? ' at ' + Math.round(p.x) + ', ' + Math.round(p.y) : '');
 }
 // a note's voice in the list and the Markdown (M1, 8 December 2026): why it has none, from the record's audioErr ('no
-// answer', a refusal's name, 'no microphone', 'nothing recorded'; 'silence' beside audio the meter heard as silent). A relay
-// before M1 lists no audioErr: its notes without audio read "no voice"
+// answer', a refusal's name, 'no microphone', 'too short' (over before the microphone recorded: no fault of the
+// microphone's), 'nothing recorded'; 'silence' beside audio the meter heard as silent). A relay before M1 lists no
+// audioErr: its notes without audio read "no voice"
 function voiceWhy(e) {
   e = String(e || '');
   return e === 'no answer' ? 'microphone did not answer' : e === 'silence' ? 'microphone heard only silence' : e === 'no microphone' ? 'no microphone in that browser' :
-    e === 'nothing recorded' ? 'nothing recorded' : /NotAllowed|Security|Permission/i.test(e) ? 'microphone not allowed' : /NotFound|Overconstrained|NotReadable/i.test(e) ? 'no microphone could be opened' : e;
+    e === 'too short' ? 'note too short to record' : e === 'nothing recorded' ? 'nothing recorded' : /NotAllowed|Security|Permission/i.test(e) ? 'microphone not allowed' : /NotFound|Overconstrained|NotReadable/i.test(e) ? 'no microphone could be opened' : e;
 }
 function voiceText(n) {
   if (n.transcript) return '"' + String(n.transcript).replace(/\s+/g, ' ').slice(0, 80) + '"';

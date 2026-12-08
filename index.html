@@ -1372,21 +1372,27 @@ HOST.audio = (function () {
   // empties at activate (sw.js narrPrune), so after the update it was gone. The page keeps its own copy where this release's
   // worker looks for it, the packages' cache at the address it asked (one version a file, as the worker's pkgPut), if none
   // is there a moment later: with a worker that knows packages its own copy is there by then and nothing is written. Only
-  // while a worker looks after the page; the update test from main's v135 proves it, tools/update.mjs)
+  // while a worker of an older release looks after the page: a release's cache older than this shell's (networks-vN, N
+  // under HOST.shell.n) says one is still in charge, as this release's worker drops them at activate; under this release's
+  // worker, or a newer one, nothing is held, timed or written (the review of M1). The update test from main's v135 proves
+  // it, tools/update.mjs)
   function narrKeep(url, blob) {
     try {
-      const sw = navigator.serviceWorker;
-      if (!sw || !sw.controller || !window.caches) return;
+      const sw = navigator.serviceWorker, n = +(HOST.shell && HOST.shell.n) || 0;
+      if (!sw || !sw.controller || !window.caches || !n) return;
       const u = new URL(url, location.href);
       if (u.origin !== location.origin || !/\/packages\/[^/]+\/audio\/narration(-[a-z]+)*\.mp3$/.test(u.pathname) || !u.searchParams.has('v')) return;
       u.searchParams.delete('fresh');
-      const key = u.href;
-      setTimeout(() => caches.open('networks-packages').then(async c => {
-        if (await c.match(key)) return;
-        await c.delete(key, { ignoreSearch: true });
-        await c.put(key, new Response(blob, { headers: { 'Content-Type': blob.type || 'audio/mpeg' } }));
-        note('kept ' + u.pathname + ' for offline use (the worker had not)');
-      }).catch(() => {}), 3000);
+      const key = u.href, older = k => { const m = /^networks-v(\d+)$/.exec(k); return !!m && +m[1] < n; };
+      caches.keys().then(ks => {
+        if (!ks.some(older)) return;
+        setTimeout(() => caches.open('networks-packages').then(async c => {
+          if (await c.match(key)) return;
+          await c.delete(key, { ignoreSearch: true });
+          await c.put(key, new Response(blob, { headers: { 'Content-Type': blob.type || 'audio/mpeg' } }));
+          note('kept ' + u.pathname + ' for offline use (the worker had not)');
+        }).catch(() => {}), 3000);
+      }).catch(() => {});
     } catch (e) { /* not kept: fetched again next time */ }
   }
   // one file at a time (a decoded narration is tens of MB, which a headset feels)

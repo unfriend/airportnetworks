@@ -14,11 +14,13 @@
 // never takes them)
 HOST.notes = (HOST.quietly || (fn => fn()))(function () {
   'use strict';
-  // (askPage: how long a page waits for the browser's microphone question; quiet, hush: the loudest sample under which
-  // the microphone counts as silent, and for how long, M1, 8 December 2026)
-  const NOTE = { max: 300, holdMs: 450, micKeep: 60000, shotW: 1280, outMax: 20, bytes: 16 * 1024 * 1024, pinsHeadset: 10000, pinsPage: 4000, askHeadset: 4000, askPage: 30000, quiet: 0.002, hush: 3 };
+  // (askPage: how long a page waits for the browser's microphone question; quiet: the loudest sample under which the
+  // microphone counts as silent; hush: how long a recording must have stayed under it before it is said while recording,
+  // 8 s, so a person who pauses first or starts speaking late is not told wrongly (the review of M1: 3 s was too soon);
+  // hushEnd: the least a whole note is judged on as it stops. M1, 8 December 2026)
+  const NOTE = { max: 300, holdMs: 450, micKeep: 60000, shotW: 1280, outMax: 20, bytes: 16 * 1024 * 1024, pinsHeadset: 10000, pinsPage: 4000, askHeadset: 4000, askPage: 30000, quiet: 0.002, hush: 8, hushEnd: 2 };
   let L = {};   // what shared.js gives (link)
-  const T = { clock: null, noMic: false, stale: 0 };   // for tests
+  const T = { clock: null, noMic: false, stale: 0, hush: 0 };   // for tests
   const clock = () => (T.clock ? T.clock() : performance.now());
   const N = { rec: false, how: '', kind: '', t0: 0, at: 0, pins: [], src: null, shots: [null, null], want: '', busy: 0, sent: 0, last: { id: '', err: '' }, pinsUntil: 0,
     outN: 0, strip: '', level: 0, sess: false, endP: null, cancel: false, rel: '', seq: 0, asking: null, told: '', heard: 0, peak: 0 };
@@ -187,10 +189,17 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     if (M.stream && M.stream.getAudioTracks().every(t => t.muted)) pk = 0;
     N.heard++; N.peak = Math.max(N.peak, pk);
     if (silent()) noVoice('silence');
+    else if (N.told === 'silence') {   // (a voice after the notice: the read-out's line goes by itself, a page's strip says so)
+      N.told = ''; log('note voice heard', { at: +rel().toFixed(2) });
+      if (N.kind === 'page') strip('Recording, the microphone hears you now: tap or click anywhere to pin it. Press again to send.');
+    }
   }
-  const silent = () => N.heard >= NOTE.hush * 4 && N.peak < NOTE.quiet;
-  // why a note has no voice, in words (its record's audioErr: 'no answer', a refusal's name, 'no microphone', 'silence')
-  const micWhy = e => (e === 'no answer' ? 'the microphone did not answer' : e === 'silence' ? 'the microphone heard only silence' : e === 'no microphone' ? 'this browser cannot record the microphone' :
+  // silent so far, while recording (NOTE.hush s heard), or over the whole note as it stops (min: NOTE.hushEnd s at least)
+  const silent = min => N.heard >= (min || T.hush || NOTE.hush) * 4 && N.peak < NOTE.quiet;
+  // why a note has no voice, in words (its record's audioErr: 'no answer', a refusal's name, 'no microphone', 'too short',
+  // 'nothing recorded', 'silence'); live: while it records, when silence is only so far
+  const micWhy = (e, live) => (e === 'no answer' ? 'the microphone did not answer' : e === 'silence' ? (live ? 'the microphone has heard only silence so far' : 'the microphone heard only silence') :
+    e === 'no microphone' ? 'this browser cannot record the microphone' : e === 'too short' ? 'the note was too short to record' : e === 'nothing recorded' ? 'nothing was recorded' :
     /NotAllowed|Security|Permission/i.test(e) ? 'the microphone is not allowed here' : /NotFound|Overconstrained|NotReadable/i.test(e) ? 'no microphone could be opened' : 'the microphone failed (' + String(e).slice(0, 40) + ')');
   const micErr = e => (e && e.name === 'Timeout' ? 'no answer' : String((e && e.name) || e || 'error'));
   // said at once where the person looks, once a note: a notice in front of you in a headset, the strip by the button on a page
@@ -198,9 +207,9 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     if (!N.rec || N.told === why) return;
     N.told = why;
     log('note no voice', { why });
-    const t = 'No voice: ' + micWhy(why);
+    const t = 'No voice: ' + micWhy(why, true);
     if (N.kind === 'headset') notice(t, why === 'silence' ? 'Is the microphone muted? The note still goes, with its pictures and pins.' : 'The note still goes, with its pictures and pins. For voice, allow the microphone once on the 2D page (its round button).', 8000);
-    else strip(t + '. Your note keeps its pictures and pins: tap to pin, press again to send.');
+    else strip(t + '.' + (why === 'silence' ? ' Is it muted?' : '') + ' Your note keeps its pictures and pins: tap to pin, press again to send.');
   }
   function level() {
     if (!M.an) return 0;
@@ -489,7 +498,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     if (N.rec || !devOn()) return false;
     const headset = inSession(), seq = ++N.seq;
     N.rec = true; N.how = why || ''; N.kind = headset ? 'headset' : 'page'; N.t0 = clock(); N.at = Date.now(); N.pins = []; N.shots = [null, null]; N.cancel = false; N.pinsUntil = 0;
-    N.sess = headset; N.noAudio = ''; N.denied = false; N.told = ''; N.heard = 0; N.peak = 0; N.micP = null; N.startP = wantShot('start');
+    N.sess = headset; N.noAudio = ''; N.told = ''; N.heard = 0; N.peak = 0; N.micP = null; N.startP = wantShot('start');
     // (a replay snapshot as Record is pressed, 24.2; a test line's tag when the test list started it, 28.2)
     N.snap = headset ? snap() : null; N.ck = CKV.next; CKV.next = null; ckBump();   // (the test list's Record off while any note records)
     log('note start', { kind: N.kind, why, snap: !!N.snap, check: N.ck ? N.ck.id : undefined });
@@ -523,7 +532,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     if (N.asking) { N.asking = null; log('note cancelled', { asking: true }); strip('Note cancelled.'); ckBump(); paint(); return; }   // (still asking: nothing recorded)
     if (!N.rec) return;
     hear();   // (the last moments, before the recorder stops)
-    const quiet = silent();
+    const quiet = silent(NOTE.hushEnd);   // (the whole note, NOTE.hushEnd s heard at least)
     N.rec = false; clearInterval(tick);
     const dur = Math.max(0, (clock() - N.t0) / 1000), cancel = !send || N.cancel, headset = N.kind === 'headset';
     N.pinsUntil = clock() + (headset ? NOTE.pinsHeadset : NOTE.pinsPage);
@@ -538,12 +547,14 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     const blob = mr ? await Promise.race([done, new Promise(r => setTimeout(() => r(null), 4000))]) : null;
     if (M.mr === mr) { M.mr = null; meterOff(); }
     if (micLive() && !N.rec) micKeepOpen();
-    if (cancel) { N.busy--; if (!N.denied) { notice('Note cancelled', '', 2000); strip('Note cancelled.'); } N.pinsUntil = 0; log('note cancelled', {}); paint(); return; }
+    if (cancel) { N.busy--; notice('Note cancelled', '', 2000); strip('Note cancelled.'); N.pinsUntil = 0; log('note cancelled', {}); paint(); return; }
     const shots = [await startP, await endP].filter(Boolean);
     const note = { v: 1, nonce: nonce(), at, dur: +dur.toFixed(2), kind, name: G(() => L.name(), '') || undefined, audio: null, shots, pins, context: context() };
-    // (no voice: the record says why, so the cloud's list says it; a silent recording still goes, its audioErr 'silence')
+    // (no voice: the record says why, so the cloud's list says it; a silent recording still goes, its audioErr 'silence'.
+    // A note over before the microphone recorded, under 1 s or before its wait ran out, is 'too short', no fault of the
+    // microphone's: the review of M1)
     if (blob && blob.size) { note.audio = { type: blob.type || 'audio/webm', data: await b64(blob), off: +offA.toFixed(2) }; if (quiet) note.audioErr = 'silence'; }
-    else note.audioErr = noAudio || (mr ? 'nothing recorded' : micP ? 'no answer' : 'no microphone');
+    else note.audioErr = noAudio || (mr && dur >= 1 ? 'nothing recorded' : mr || micP ? 'too short' : 'no microphone');
     if (sn && replayOn()) note.snap = sn;
     if (ck) note.check = ck;
     N.busy--;
@@ -1397,9 +1408,9 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
       const t = clock(), pinsOn = N.kind === 'headset' && N.pins.length && (N.rec || t < N.pinsUntil);
       if (!N.rec && !pinsOn) return null;
       return { rec: N.rec && N.kind === 'headset', sec: N.rec ? rel() : 0, pins: N.kind === 'headset' && pinsOn ? N.pins.filter(p => p.p).map(p => ({ n: p.n, p: p.p })) : [], held: !!N.src, hand: N.src ? N.src.handedness : '', level: N.rec ? level() : 0, count: N.pins.length, mic: N.noAudio,
-        noVoice: N.rec && (N.noAudio || silent()) ? micWhy(N.noAudio || 'silence') : '' };   // (the read-out's second line, amber: M1)
+        noVoice: N.rec && (N.noAudio || silent()) ? micWhy(N.noAudio || 'silence', true) : '' };   // (the read-out's second line, amber: M1)
     },
-    test(o) { if (o && 'clock' in o) T.clock = o.clock; if (o && 'noMic' in o) T.noMic = !!o.noMic; if (o && 'stale' in o) T.stale = +o.stale || 0; return { clock: !!T.clock, noMic: T.noMic, stale: T.stale }; },
+    test(o) { if (o && 'clock' in o) T.clock = o.clock; if (o && 'noMic' in o) T.noMic = !!o.noMic; if (o && 'stale' in o) T.stale = +o.stale || 0; if (o && 'hush' in o) T.hush = +o.hush || 0; return { clock: !!T.clock, noMic: T.noMic, stale: T.stale, hush: T.hush }; },
     // the replay snapshot (tools/bench/SPEC.md 24.2): snap() the snapshot now, or null; on() whether notes carry one (devReplay);
     // set(on) Snapshot with notes, off dropping it from notes in the outbox (a promise); ping() asks the relay again (a promise
     // of whether it runs the bench); bench() what its last ping said

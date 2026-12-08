@@ -38,14 +38,19 @@ or Y does nothing (a hall of visitors at an event must never upload their voices
   No `AudioContext` of its own (the shell's sound rule): the level meter, if drawn, is an analyser on
   `HOST.audio.fx()`'s context connected to nothing else, or none. No voice (M1, 8 December 2026, after the owner's note
   on the main site whose microphone never answered): the microphone not answering in 4 s (`NOTE.askHeadset`), refused,
-  or hearing only silence (its loudest sample under 0.002 for the first 3 s, read four times a second from a second
-  analyser with a 16,384-sample window while the shell's sound runs, a track the browser marks muted counting as silent):
-  a notice at once, 8 s, *No voice: the microphone did not answer* (*... is not allowed here*, *... heard only silence*)
-  with *The note still goes, with its pictures and pins. For voice, allow the microphone once on the 2D page (its round
-  button).* (for silence: *Is the microphone muted? ...*), and the read-out's second line says *No voice: ...* in amber
-  while it lasts. The note is still made without audio (pictures, pins, context) and goes; its record's `audioErr` says
-  why, and the notice as it goes says *Note sent without voice (0:25, 0 pins)*. A microphone that answers late, while the
-  note still records, records the rest of it (*The microphone answered*; `audio.off` says from when).
+  or hearing only silence (its loudest sample under 0.002, `NOTE.quiet`, for the first 8 s, `NOTE.hush`, read four times
+  a second from a second analyser with a 16,384-sample window while the shell's sound runs, a track the browser marks
+  muted counting as silent; 8 s and not 3 since the review of M1, so a person who pauses first or starts speaking late is
+  not told wrongly): a notice at once, 8 s, *No voice: the microphone did not answer* (*... is not allowed here*, *... has
+  heard only silence so far*) with *The note still goes, with its pictures and pins. For voice, allow the microphone once
+  on the 2D page (its round button).* (for silence: *Is the microphone muted? ...*), and the read-out's second line says
+  *No voice: ...* in amber while it lasts (a voice heard after it clears the line). The note is still made without audio
+  (pictures, pins, context) and goes; its record's `audioErr` says why, and the notice as it goes says *Note sent without
+  voice (0:25, 0 pins)*. As it stops the whole note is judged for silence (at least 2 s heard, `NOTE.hushEnd`), so a
+  silent note shorter than 8 s still says so as it goes. A microphone that answers late, while the note still records,
+  records the rest of it (*The microphone answered*; `audio.off` says from when). A note over before the microphone
+  recorded (under 1 s, or before its 4 s wait ran out) is `too short`, *the note was too short to record*: no fault of
+  the microphone's.
 - **While recording**: a small read-out fixed to the head, as the frame-rate read-out is (`drawFps`, `OV.fps` in
   `shared.js`; its own sheet, `OV.note`, 0.36 m wide, 1 m away, 14 degrees under the gaze and centred, `renderOrder` 52):
   a red dot, *Recording a note 0:07*, *2 pins*, *Let go of B to send it* (the button held), and a level bar. A soft
@@ -98,9 +103,12 @@ or Y does nothing (a hall of visitors at an event must never upload their voices
   nearest edge with an arrow is not needed: left out of the picture, kept in the list).
 - The microphone refused, not answering in 30 s, or hearing only silence (as in a headset): the note still starts and
   goes, without voice; the strip says so at once (*No voice: the microphone is not allowed here. Your note keeps its
-  pictures and pins: tap to pin, press again to send.*) and as it goes (*Note sent without voice (0:07, 1 pin). No voice:
-  ...*). Before M1 a refusal on a page cancelled the note, and the microphone was asked within the tap with the recording
-  already running.
+  pictures and pins: tap to pin, press again to send.*; for silence *No voice: the microphone has heard only silence so
+  far. Is it muted? ...*, and *Recording, the microphone hears you now ...* once a voice comes) and as it goes (*Note sent
+  without voice (0:07, 1 pin). No voice: ...*). Before M1 a refusal on a page cancelled the note (and said no *Note
+  cancelled*), and the microphone was asked within the tap with the recording already running. So on a page `start()`
+  returns true while it still asks (`state().asking`), and `state().rec` turns true only once the microphone has answered:
+  a caller that needs the recording waits for `rec`.
 
 ## The context (`context`, gathered as the recording stops; every read guarded, a failure leaves its field out)
 
@@ -129,7 +137,9 @@ or Y does nothing (a hall of visitors at an event must never upload their voices
 { v: 1, nonce: <16 random letters and digits, made with the note and kept with it in the outbox>, at: <ms, the device's clock>, dur: <s, 2 decimals>, kind: 'headset' | 'page', name: <the person's name in rooms, if any>,
   audio: { type: 'audio/webm;codecs=opus', data: <base64>, off: <s the microphone began after the recording did; a pin's place in the audio is its t less this> } | null,
   audioErr: <why there is no voice, at most 200 characters: 'no answer', a refusal's name ('NotAllowedError' ...), 'no microphone',
-    'nothing recorded' when audio is null; 'silence' beside audio the meter heard as silent (M1)>,
+    'too short' (over before the microphone recorded: under 1 s, or before its wait ran out; no fault of the microphone's),
+    'nothing recorded' (a recorder that gave nothing for a note of 1 s or more) when audio is null; 'silence' beside audio
+    the meter heard as silent (M1)>,
   shots: [ { at: 'start' | 'end', type: 'image/jpeg', w, h, data: <base64> } | { at, err: '...' } ],
   pins: [ ... ], context: { ... } }
 ```
@@ -145,7 +155,9 @@ a relay answers* (headset) or the strip says so (page). Sent: a notice *Note sen
 
 `HOST.notes`: `state()` ({ rec, since, pins, outbox, sent, last: { id, err }, mic, asking (a page waiting for the
 microphone's answer), voice ('' or why this note has none so far) }), `start(why)`, `stop(send)`,
-`frame(t, f)` (the wrap's hook), `context()`, `outbox()`; for tests `test({ clock, noMic })`.
+`frame(t, f)` (the wrap's hook), `context()`, `outbox()`; for tests `test({ clock, noMic, stale, hush })` (`stale`: ms after
+which a microphone request still pending is given up, instead of `NOTE.askPage`; `hush`: s of silence before it is said,
+instead of `NOTE.hush`).
 
 A note may also carry `snap` (v250, the replay snapshot: one head pose and the story's state, taken at Record in a
 headset in developer mode, sent and kept only by a relay with `--bench`; `HOST.notes.replay`): `tools/bench/SPEC.md` 24.3.

@@ -233,6 +233,24 @@ if (WIN.url) {
   }
   report(`the narration played in the update window (${WIN.key}, under the older worker) is in the packages' cache after the update`, !!got && got.size === WIN.size, JSON.stringify({ got, want: WIN.size, worker: WIN.worker }));
 }
+// (and under this release's worker the page keeps nothing itself: no older release's cache is left, so narrKeep neither
+// waits nor writes; the review of M1. The page's opens of the packages' cache counted while another narration is played:
+// narrKeep is the page's only one)
+if (WIN.url && narrUrl) {
+  const r = await page.evaluate(async u => {
+    const open = caches.open.bind(caches);
+    let n = 0;
+    caches.open = name => { if (name === 'networks-packages') n++; return open(name); };
+    try {
+      const ctl = !!navigator.serviceWorker.controller, rel = (await caches.keys()).filter(k => /^networks-v\d+$/.test(k));
+      const N = HOST.audio.narration(u);
+      for (let i = 0; i < 240 && N.state === 'loading'; i++) await new Promise(r => setTimeout(r, 250));
+      await new Promise(r => setTimeout(r, 4000));   // (narrKeep's moment, 3 s, and a second)
+      return { state: N.state, opens: n, ctl, rel, shell: HOST.shell.n };
+    } finally { caches.open = open; }
+  }, narrUrl).catch(e => ({ err: String(e).split('\n')[0] }));
+  report('under this release\'s worker the page keeps no narration itself (no older release\'s cache, nothing opened)', !r.err && r.ctl && r.state === 'ok' && r.opens === 0, JSON.stringify(r));
+}
 // (and waited for explicitly: every listed package's main.js and miniatures in the packages' cache, at the addresses the
 // page asks for, up to a minute more; the older page's copies were dropped before the update, so this is the install's)
 {

@@ -244,6 +244,16 @@ try {
   const cli = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'notes', 'notes.mjs'), 'list', '--all'], { encoding: 'utf8', env: { ...process.env, NOTES_RELAY: RB.base, NOTES_TOKEN: PASS, NODE_USE_ENV_PROXY: '' }, timeout: 30000 });
   const line = (cli.stdout || '').split('\n').find(l => l.startsWith(s1.st.last.id)) || '';
   ok(/  no voice \(microphone did not answer\)$/.test(line), 'notes.mjs list says it: ' + JSON.stringify(line || (cli.stderr || '').slice(0, 200)));
+  // (a note over before the microphone answered, its wait not run out: 'too short', no fault of the microphone's; the same
+  // request that never answers is waited for again, not asked twice; the review of M1)
+  sent0 = await V.p.evaluate(() => HOST.notes.state().sent);
+  await V.p.evaluate(() => HOST.notes.start('hold'));
+  await sleep(1000);
+  await V.p.evaluate(() => HOST.notes.stop(true));
+  const s1b = await sentNote(V.p, sent0);
+  const sentNb = await V.p.evaluate(() => HOST.collab.notes().slice(-1)[0]);
+  ok(s1b.d && s1b.d.audio === null && s1b.d.audioErr === 'too short' && sentNb && sentNb.text === 'No voice: the note was too short to record.',
+    'a note over before the microphone answered: too short, not a microphone fault (' + JSON.stringify({ audioErr: s1b.d && s1b.d.audioErr, notice: sentNb }) + ')');
   // (a microphone that answers late, after the notice: the rest of the note has voice, audio.off from when)
   // (the stuck request given up at once, test({ stale }), so this note asks afresh: in use after NOTE.askPage, 30 s)
   await V.p.evaluate(() => { HOST.notes.test({ stale: 1 }); window.__gumAs = c => new Promise(r => setTimeout(r, 5500)).then(() => window.__gumReal(c)); });
@@ -347,6 +357,24 @@ try {
   if (ctxState === 'running') {
     // (a source of zeros connected, as a muted microphone's samples: a destination with nothing connected records nothing)
     await D.p.evaluate(() => { window.__gumAs = async () => { const c = HOST.audio.fx(), d = c.createMediaStreamDestination(), o = window.__zero = c.createConstantSource(); o.offset.value = 0; o.connect(d); o.start(); return d.stream; }; });
+    // (a person who pauses first and speaks after 4 s: never told No voice, the note's voice kept; the review of M1, 3 s was
+    // too soon. The zeros' offset raised to 0.3 as the voice)
+    ps0 = await D.p.evaluate(() => HOST.notes.state().sent);
+    await D.p.click('#noteBtn');
+    await D.p.waitForFunction(() => HOST.notes.state().rec, null, { timeout: 10000 });
+    await sleep(4300);
+    const q0 = await D.p.evaluate(() => HOST.notes.state());
+    await D.p.evaluate(() => { window.__zero.offset.value = 0.3; });
+    await sleep(1200);
+    const q0b = await D.p.evaluate(() => HOST.notes.state());
+    await D.p.click('#noteBtn');
+    const p0 = await sentNote(D.p, ps0);
+    ok(q0.rec && q0.voice === '' && /^Recording:/.test(q0.strip) && q0b.voice === '' && p0.d && p0.d.audio && !p0.d.audioErr && /^Note sent \(/.test(p0.st.strip),
+      'a quiet start, a voice after 4 s: no No voice while it records, the note goes with its voice and no audioErr (' + JSON.stringify({ at4: [q0.voice, q0.strip], then: q0b.voice, audioErr: p0.d && p0.d.audioErr, strip: p0.st.strip }) + ')');
+    // (then only silence: said after NOTE.hush, shortened to 3 s here by test({ hush }), as so far; the microphone kept open,
+    // its zeros back to 0, half a second for the analyser's window to hold only them)
+    await D.p.evaluate(() => { window.__zero.offset.value = 0; HOST.notes.test({ hush: 3 }); });
+    await sleep(500);
     ps0 = await D.p.evaluate(() => HOST.notes.state().sent);
     await D.p.click('#noteBtn');
     await D.p.waitForFunction(() => HOST.notes.state().rec, null, { timeout: 10000 });
@@ -354,10 +382,12 @@ try {
     const q1 = await D.p.evaluate(() => HOST.notes.state());
     await D.p.click('#noteBtn');
     const p3 = await sentNote(D.p, ps0);
+    await D.p.evaluate(() => HOST.notes.test({ hush: 0 }));
     const cli3 = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'notes', 'notes.mjs'), 'list', '--all'], { encoding: 'utf8', env: { ...process.env, NOTES_RELAY: RB.base, NOTES_TOKEN: PASS, NODE_USE_ENV_PROXY: '' }, timeout: 30000 });
     const line3 = (cli3.stdout || '').split('\n').find(l => l.startsWith(p3.st.last.id)) || '';
-    ok(q1.voice === 'silence' && /^No voice: the microphone heard only silence\./.test(q1.strip) && p3.d && p3.d.audio && p3.d.audioErr === 'silence' && /no voice \(microphone heard only silence\)$/.test(line3),
-      'a microphone that hears only silence: said after 3 s, the audio still sent, audioErr silence, the list says so (' + JSON.stringify({ voice: q1.voice, strip: q1.strip, audioErr: p3.d && p3.d.audioErr, line: line3.slice(-50) }) + ')');
+    ok(q1.voice === 'silence' && /^No voice: the microphone has heard only silence so far\. Is it muted\?/.test(q1.strip) && p3.d && p3.d.audio && p3.d.audioErr === 'silence' &&
+      /^Note sent without voice \(0:0\d, 0 pins\)\. No voice: the microphone heard only silence\.$/.test(p3.st.strip) && /no voice \(microphone heard only silence\)$/.test(line3),
+      'a microphone that hears only silence: said while it records (so far), the audio still sent, audioErr silence, the list says so (' + JSON.stringify({ voice: q1.voice, strip: q1.strip, audioErr: p3.d && p3.d.audioErr, sent: p3.st.strip, line: line3.slice(-50) }) + ')');
   } else console.log('  note  the shell\'s sound context is ' + ctxState + ' here: the silence check is not run');
   await D.p.evaluate(() => { window.__gumAs = null; if (window.__zero) { window.__zero.stop(); window.__zero.disconnect(); } });
   await D.ctx.close();
