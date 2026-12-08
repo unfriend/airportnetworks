@@ -1,0 +1,21 @@
+{
+  "version": "networks-v335",
+  "date": "2026-12-08",
+  "new": [
+    "The studio's data network has new look rows while editing: node size and brightness, picture size, link thickness (1 to 6 pixels) and brightness, and name size. Each saves with the scene and looks the same for everyone in the room.",
+    "Links thicker than one pixel are drawn as bands that face you; back at one pixel the plain lines return.",
+    "The room format is now networks-73: every device in a room needs this release.",
+    "For the bench: several headsets over Wi-Fi by name (two Quest 3 and two Quest 2 to come), with captures of all of them at once, each page's line-up, Re-align and reopening a room link from the PC.",
+    "For new stories: a story can add to the engine's default files instead of copying them, and the build adds the drawing parts a panel row needs. Network theory is the first to use it."
+  ],
+  "test": [
+    "The network's own test: 110 checks, picks at a quarter, one and four times the node size, and a pick near the eye as drawn. The studio's data network smoke block and the shared-room round for it pass.",
+    "The adb tools' fleet round: 28 checks with two pretend Quest 3 and two Quest 2; the relay's bench checks and the bench tool's own tests pass.",
+    "The engine's tests for adding to defaults (50 checks) and the groups (116 checks); every story's build is unchanged but Network theory's, whose program is the same."
+  ],
+  "untested": [
+    "The frame time of thick links and of nodes and pictures at four times their size on a headset, and whether the tops of the ladders are sensible: the bench measures them next.",
+    "The new rows in the headset's panel.",
+    "Wi-Fi adb, pairing and the fleet commands on real Quest 2 and Quest 3 headsets."
+  ]
+}
