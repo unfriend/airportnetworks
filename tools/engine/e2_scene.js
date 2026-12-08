@@ -2605,20 +2605,36 @@ void main() {
 //   (compile o with the scene's lights), dev ({ pics, names }: this device's switches, read when NETD is made),
 //   fx: { act(name, point) (a sound effect), buzz(c, s, ms), link(url) (HOST.link's { ok, why, ended }), why(url) (the
 //   gate's refusal, '' when it would open) }, note(i, what) (a press's outcome, for tests: never an address), changed()
-//   (a pane may say otherwise now) }
+//   (a pane may say otherwise now), and V2's (8 December 2026; tools/engine/SPEC.md, "The network viewer outside editing"):
+//   card: { shared (true: the card stands in one shared place anyone may move, taken by its top band; absent: beside the
+//   network, as before), move(pose) (store the card's place: NETVS.pose's { p, q, ts, h } in the parent's frame, written
+//   ten times a second while a hand or a drag holds it (h: 1) and as it is let go; null: beside the network again, Back),
+//   can() (moving it allowed now; none: whenever it may be used) }, gate: { grab() (a hand or a drag may carry the network
+//   now: the host carries it), view() (its view may be changed now) } (none given: neither), own (false: no card of your
+//   own from this viewer), title() (the network's name on the card of your own) }
 // v: its state as fields (key, gen, state, why, P, H, show, net, ms, sel, selW, same, hov, cardK, draws, pic, said, armed,
 //   box ...; the host reads them, and writes state, why and its own fields while it fetches), and reset(key) (another
 //   source: the drawing let go, -> its gen), take(buf) (a pack's bytes: checked, read and drawn from the next load()),
 //   load() (one stage: 'verify' ... 'prep', then 'ready', where a changed view is applied), step(now, cam, drawn, here, hv)
 //   (each frame: NETD's frame when drawn, the selection when here, the card, hv the node pointed at or -1), restyle() (the
 //   view's look at once), relabel() (names from another column), name(i), values(i), nodeAt(i, out), hit(rc), press(h, c,
-//   shift), select(n), open(i), say(text, now), dev(k, on), picFor(i), bigBlob(i), usable(), dispose()
+//   shift), select(n), open(i), say(text, now), dev(k, on), picFor(i), bigBlob(i), usable(), dispose(); V2's canGrab(),
+//   canView() (the gates as now), cardCan(), cardBack(), card.shared(pose|null, glide) (the host's stored place given: from
+//   the room, glide: 250 ms there; ignored while this device holds it), card.own() (the card of your own when it is this
+//   viewer's: { id, i, fp, ok, name, pic } or null), card.pose() (the place in effect, null: beside the network)
 // NETV.hit(rc) (what a ray meets first of every viewer that may be used: { id, i, part ('node', 'link', 'close',
 // 'card'), dist, point } or null), ray(rc, c) (a hand's pick, every DN_HOV ms at most: c.dnH, c.dnT), pressHand(c) (a
 // hand's trigger: picked again along c.o, c.d), pagePoint(rc, other) (the page's pick when nearer than other: the hit or
 // null), release(c) (the trigger up on a card's link asked for: opened, inside the press; the press keeps the viewer's
 // id and the node, c.dnGo and c.dnGoI, so a viewer let go meanwhile is not held), of(id) (the viewer of that id,
-// or null), all (the viewers made)
+// or null), all (the viewers made); V2: grip(c, h, M) (a hand's grip on a shared card, anywhere on it: carried with the hand,
+// c.dnC; M the hand's matrix in the world; true when taken), carry(c, M) (each frame while held), letGo(c), pageGrab(h, rc)
+// (a page's press on a card's band: dragged across the view), pageDrag(rc), pageUp(), own() (the card of your own: the node
+// this device picked last, { id, i, fp, ok, name, pic } or null), ownEl() (its panel on a page)
+// The card of your own (V2): the node this device picked last, whatever others pick since, on a page of the headset's menu
+// (HOST.menuPage 'netcard', Card, while a viewer with one is made; a room's limited menu has it too) and on a page as a small
+// panel in its lower left corner; per device only: never stored, sent, in a state() or Undo, let go with its viewer or
+// another source (a scene changed)
 const NETV = (() => {
   const T = THREE;
   const DN_PW = 512, DN_TW = 512, DN_TH = 256, DN_ARM = 8000, DN_SAY = 5000, DN_HOV = 100, DN_SLICE = 3, DN_BIG_MB = 32;
@@ -2630,6 +2646,14 @@ const NETV = (() => {
   const ALL = [];
   let armedV = null;   // (the one viewer whose card's link waits for its second press: a press on another's lets it go)
   const _v = new T.Vector3(), _ray = new T.Raycaster(), PLANE = new T.PlaneGeometry(1, 1);
+  // (V2) the card's place: gliding to one from the room DN_GLIDE ms, written at most every DN_WRITE ms while held; the parts
+  // of a card a hand's grip carries it by. MINE: the node this device picked last (the card of your own: { v, i, fp, name,
+  // pic, rev }), mineRev its changes (the menu page's signature); PAGE the menu page's taking away; OWN its panel on a page;
+  // PDR the viewer whose card a page drags
+  const DN_GLIDE = 250, DN_WRITE = 100, CARD_PARTS = ['band', 'card', 'link', 'close', 'back'];
+  let MINE = null, mineRev = 0, PAGE = null, OWN = null, ownXR = false, PDR = null;
+  const _p = new T.Vector3(), _q = new T.Quaternion(), _s = new T.Vector3(), _m = new T.Matrix4(), _m2 = new T.Matrix4(), _p2 = new T.Vector3(), _q2 = new T.Quaternion(),
+    _pl = new T.Plane(), _e = new T.Euler(0, 0, 0, 'YXZ'), _Y = new T.Vector3(0, 1, 0);
   const pad = i => String(i).padStart(2, '0');
   const site = to => { try { return new URL(to).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
   const words = (s, n) => String(s).replace(/\s+/g, ' ').trim().slice(0, n);
@@ -2763,6 +2787,7 @@ const NETV = (() => {
     const R = o.renderer, F = o.frame, src = o.src, fx = o.fx || {}, dev = o.dev || { pics: true, names: true };
     const touch = F.touch || noop, chk = F.chk || noop, changed = o.changed || noop, note = o.note || noop, now = o.now || (() => performance.now());
     const act = fx.act || noop, buzz = fx.buzz || noop, link = fx.link || linkGo, why = fx.why || linkWhy;
+    const CS = o.card || {}, shared = !!CS.shared, gate = o.gate || {};
     const warm = x => {
       if (o.warm) { o.warm(x); return; }
       const sc = new T.Scene(), G = typeof GL !== 'undefined' ? GL : null;
@@ -2778,6 +2803,33 @@ const NETV = (() => {
     cpicB.rotation.y = textB.rotation.y = Math.PI; cpicB.position.z = textB.position.z = -0.002;
     card.add(cpic, cpicB, text, textB); card.visible = false;
     const cardMeshes = [text, textB, cpic, cpicB];
+    // (V2: the card in one shared place anyone moves, when the host asks: shared) its top band to take it by (a hand's grip
+    // anywhere on the card, a page's drag of the band), its cross on the band's right end (the words' face then draws none)
+    // and Back beside it once the card stands away from the network: each drawn once here, so a move, a place taken or Back
+    // redraws no canvas
+    let band = null, bandB = null, back = null, backB = null, bm = null, bkm = null, btex = null, bktex = null;
+    const hitsBand = cardMeshes.slice(), hitsBack = cardMeshes.slice();
+    if (shared) {
+      const bcv = canvas(512, 48), bx = bcv.getContext('2d');
+      bx.fillStyle = o.col || '#46d9ff'; bx.fillRect(0, 0, 512, 48);
+      bx.fillStyle = 'rgba(4,19,28,0.62)';
+      for (let k = 0; k < 6; k++) for (let j = 0; j < 2; j++) { bx.beginPath(); bx.arc(196 + k * 12, 17 + j * 14, 3.2, 0, 7); bx.fill(); }
+      bx.textAlign = 'center'; bx.textBaseline = 'middle'; fit(bx, '✕', 34, 700, '#04131c', 480, 25, 40, 20);
+      btex = tex(bcv, R); bm = new T.MeshBasicMaterial({ map: btex, toneMapped: false });
+      band = new T.Mesh(PLANE, bm); bandB = new T.Mesh(PLANE, bm);
+      band.scale.y = bandB.scale.y = 48 / 512; band.position.y = bandB.position.y = 0.75 + 0.008 + 24 / 512;
+      bandB.rotation.y = Math.PI; bandB.position.z = -0.002;
+      const kcv = canvas(160, 48), kx = kcv.getContext('2d');
+      kx.fillStyle = '#0a121e'; kx.fillRect(0, 0, 160, 48); kx.strokeStyle = '#04131c'; kx.lineWidth = 4; kx.strokeRect(2, 2, 156, 44);
+      kx.textAlign = 'center'; kx.textBaseline = 'middle'; fit(kx, '↩ Back', 28, 700, '#f2f6fc', 80, 25, 144, 16);
+      bktex = tex(kcv, R); bkm = new T.MeshBasicMaterial({ map: bktex, toneMapped: false });
+      back = new T.Mesh(PLANE, bkm); backB = new T.Mesh(PLANE, bkm);
+      back.scale.set(160 / 512, 48 / 512, 1); backB.scale.copy(back.scale);
+      back.position.set(360 / 512 - 0.5, band.position.y, 0.003); backB.position.set(0.5 - 360 / 512, band.position.y, -0.005); backB.rotation.y = Math.PI;
+      back.visible = backB.visible = false;
+      card.add(band, bandB, back, backB);
+      hitsBand.push(band, bandB); hitsBack.push(band, bandB, back, backB);
+    }
     const tip = o.tag ? o.tag() : null;
     if (tip) tip.visible = false;
     // v: the viewer and its data's state (a host reads these; the studio's it.dn). States: 'wait' (the host's, before a
@@ -2785,14 +2837,20 @@ const NETV = (() => {
     // 'failed'. ms: the long stages' times, for the bench (read and make each one frame's work: a pack's arrays; NETD made
     // for 100,000 nodes; verify the hashing's sum and most, its frames; hints and marks their sums, marksMost the longest
     // part; prep its sum, prepMost the longest frame)
-    const v = { id: o.id, key: '', gen: 0, state: 'wait', why: '', card, text, textB, cpic, cpicB, tip, pcv, tcv, box: [1, 1, 1], cardW: 0.5, said: null, armed: 0 };
+    const v = { id: o.id, key: '', gen: 0, state: 'wait', why: '', card, text, textB, cpic, cpicB, tip, pcv, tcv, box: [1, 1, 1], cardW: 0.5, said: null, armed: 0,
+      // (V2: the card's place in effect, cp (null: beside the network), gliding from cpP and cpQ since cpG; cpH the place a hand
+      // or a drag here moves (held: 1 meanwhile), written last at wrote; pd a page's drag; ownOn: this viewer gives a card of
+      // your own)
+      cp: null, cpG: 0, cpP: new T.Vector3(), cpQ: new T.Quaternion(), cpH: { p: [0, 0, 0], q: [0, 0, 0, 1] }, held: 0, wrote: 0, pd: null, ownOn: o.own !== false,
+      title: typeof o.title === 'function' ? o.title : null };
     const fresh = () => Object.assign(v, { P: null, H: null, Q: null, net: null, desc: '', ms: {}, buf: null, vf: null, cq: null, big: false, kc: null, mk: null, lay: 0, links: 0,
       selW: undefined, same: false, sel: [], hov: -1, tipI: -1, tipR: null, rec: null, cardK: '', fk: '', marksOn: true, lw: 0, lk: null, marksN: 0, ar: null,
       mkY: null, mkL: null, mkG: undefined, pw: 0, show: null, hide: null, hideK: '', draws: 0, pic: null });
     fresh();
-    const dropPic = () => { if (v.pic && v.pic.url) URL.revokeObjectURL(v.pic.url); v.pic = null; };
+    const dropPic = () => { const e = v.pic; if (e && e.url) URL.revokeObjectURL(e.url); v.pic = null; if (e && !e.from && v.picLeft) v.picLeft(e); };
     const unmake = () => { if (v.net) { v.net.dispose(); v.net = null; touch(F.holder); } };
     v.reset = key => {
+      if (MINE && MINE.v === v) mineDrop();   // (and the card of your own from it, first: V2)
       unmake(); dropPic();
       const g = v.gen + 1;
       fresh();
@@ -2803,6 +2861,12 @@ const NETV = (() => {
     };
     v.take = buf => { v.buf = buf; v.vf = null; v.state = 'verify'; };
     v.usable = () => !!(v.net && o.usable());
+    // (V2) the gates, the host's: a hand or a drag may carry the network now (grab: the host carries it), its view may be
+    // changed now (view); none given: neither. The card's place may be moved while it may be used and the host's can()
+    // allows (none: always)
+    v.canGrab = () => !!(gate.grab && v.usable() && gate.grab());
+    v.canView = () => !!(gate.view && gate.view());
+    v.cardCan = () => shared && v.usable() && (!CS.can || !!CS.can());
     v.name = i => NETVS.name(v.P, o.view(), i);
     v.values = i => NETVS.values(v.P, o.view(), i);
     // the layout's box as NETD fits it (its longest side 1)
@@ -2949,28 +3013,56 @@ const NETV = (() => {
     // Kept a node, by its pack's version (v.key): a bundle replaced beside the same pack is read again only when the pack
     // changes (a new pack names its bundles' places anew); one that failed is fetched again at the next selection
     v.picFor = i => {
-      const P = v.P, B = P.bigOf ? P.bigOf(i) : null, key = v.key + '|' + i, g = v.gen;
+      const key = v.key + '|' + i, g = v.gen;
       if (v.pic && v.pic.key === key) return v.pic;
       dropPic();
+      // (V2: the same node's picture the card of your own holds or is fetching: taken from it, one request for both)
+      const m = MINE && MINE.v === v && MINE.pic && MINE.pic.key === key && MINE.pic.state !== 'failed' && !MINE.pic.from ? MINE.pic : null;
+      if (m) return (v.pic = { key, i, state: m.state, img: m.img, url: '', from: m });
       const e = v.pic = { key, i, state: 'loading', img: null, url: '' };
       const still = () => v.pic === e && v.gen === g;
       // (its picture's state changed: only the card's picture face drawn again and sent, cardK 'pic', unless the whole card
-      // waits already; an image decoded off the page's thread first (decode), so the frame that draws it does not. A decode
-      // refused leaves it to the draw only for an image that has its size (it loaded); one without is 'failed', never drawn)
-      const done = s => { if (still()) { e.state = s; if (v.cardK === 'drawn') v.cardK = 'pic'; changed(); } };
+      // waits already; the card of your own's, taken from this one, too)
+      picFetch(i, e, still, s => { if (still()) { e.state = s; if (v.cardK === 'drawn') v.cardK = 'pic'; changed(); ownFrom(e, s); } });
+      return e;
+    };
+    // (V2) the card of your own's picture: fetched as the card's is, kept with it (MINE.pic), its panel and page drawn again
+    // as it comes; the card's own of the same node taken instead while it holds one or fetches it (one request for both)
+    v.ownPic = i => {
+      const key = v.key + '|' + i, c = v.pic && v.pic.key === key && v.pic.state !== 'failed' && !v.pic.from ? v.pic : null;
+      if (c) return { key, i, state: c.state, img: c.img, url: '', from: c };
+      const e = { key, i, state: 'loading', img: null, url: '' }, g = v.gen;
+      const still = () => !!MINE && MINE.pic === e && v.gen === g;
+      picFetch(i, e, still, s => {
+        if (!still()) return;
+        e.state = s; ownDirty();
+        if (v.pic && v.pic.from === e) { v.pic.state = s; v.pic.img = e.img; if (v.cardK === 'drawn') v.cardK = 'pic'; changed(); }   // (the card's, taken from this one)
+      });
+      return e;
+    };
+    // (the card's picture e came, state s: the card of your own's, taken from it, too)
+    function ownFrom(e, s) { const m = MINE && MINE.v === v ? MINE.pic : null; if (m && m.from === e) { m.state = s; m.img = e.img; ownDirty(); } }
+    // (the card's picture let go: the card of your own's, taken from it before it came, fetched by itself; a card's taken
+    // from the card of your own's let go: drawn again, fetched by itself)
+    v.picLeft = e => { const m = MINE && MINE.v === v ? MINE.pic : null; if (m && m.from === e && m.state === 'loading') { MINE.pic = null; MINE.pic = v.ownPic(MINE.i); ownDirty(); } };
+    v.ownLeft = e => { if (v.pic && v.pic.from === e && v.pic.state === 'loading') { v.pic = null; v.cardK = ''; } };
+    // (node i's picture into e: an image decoded off the page's thread first (decode), so the frame that draws it does not.
+    // A decode refused leaves it to the draw only for an image that has its size (it loaded); one without is 'failed', never
+    // drawn. done(state) once it is known; e.state 'none' at once where there is none)
+    function picFetch(i, e, still, done) {
+      const P = v.P, B = P.bigOf ? P.bigOf(i) : null;
       const decoded = im => { const fin = () => { if (!still()) return; if (im.naturalWidth > 0 && im.naturalHeight > 0) { e.img = im; done('ready'); } else done('failed'); }; if (im.decode) im.decode().then(fin, fin); else fin(); };
       const show = b => { if (!still()) return; if (!b) throw new Error('none'); e.url = URL.createObjectURL(b); const im = new Image(); im.onload = () => { if (still()) decoded(im); }; im.onerror = () => done('failed'); im.src = e.url; };
       if (!B) {
         // (no bundle, as in tables packed by the host: the image column's own file in the folder, if it is there and not too big)
         const f = src.image ? src.image(String(P.image ? P.image(i) : '').trim()) : null;
-        if (!f || f.bytes > DN_BIG_MB * 1048576) { e.state = 'none'; return e; }
+        if (!f || f.bytes > DN_BIG_MB * 1048576) { e.state = 'none'; return; }
         src.get(f.name).then(x => { if (!x.ok) throw new Error('HTTP ' + x.status); return x.blob(); }).then(show).catch(() => done('failed'));
-        return e;
+        return;
       }
-      if (!src.bundle(B.b)) { e.state = 'none'; return e; }
+      if (!src.bundle(B.b)) { e.state = 'none'; return; }
       v.bigBlob(i).then(show).catch(() => done('failed'));
-      return e;
-    };
+    }
     // node i's 512-pixel picture from its bundle, as a Blob of its type (one byte-range request: picFor's rules), or null when
     // it has none or its bundle is not in the folder; refused (rejected) when what came is not its picture. The card's
     // picture and the sharp pictures near the eye (NETD's sharp.get, step 17: at most three under way)
@@ -3019,13 +3111,14 @@ const NETV = (() => {
       w.fillStyle = '#0a121e'; w.fillRect(0, 0, DN_TW, DN_TH);
       w.fillStyle = o.col; w.fillRect(0, 0, DN_TW, 6);
       w.textAlign = 'left'; w.textBaseline = 'alphabetic';
-      fit(w, '✕', 34, 700, '#8ea3bf', DN_TW - 44, 46, 40, 20);
+      if (!shared) fit(w, '✕', 34, 700, '#8ea3bf', DN_TW - 44, 46, 40, 20);   // (a shared card's cross is on its band: V2)
+      const nw = DN_TW - (shared ? 40 : 80);
       if (changedPack) {
-        fit(w, 'The network changed', 36, 700, '#f2f6fc', 20, 52, DN_TW - 80, 20);
+        fit(w, 'The network changed', 36, 700, '#f2f6fc', 20, 52, nw, 20);
         w.font = `400 24px B612, ${FONT}`; w.fillStyle = '#c9d6e8';
         wrap(w, 'This device has another version of its data than the one the selection was made in.', DN_TW - 40).slice(0, 3).forEach((s, k) => w.fillText(s, 20, 98 + k * 32));
       } else {
-        fit(w, v.name(i), 36, 700, '#f2f6fc', 20, 52, DN_TW - 80, 20);
+        fit(w, v.name(i), 36, 700, '#f2f6fc', 20, 52, nw, 20);
         const deg = P.ro[i + 1] - P.ro[i];
         fit(w, `${P.id(i)} · ${deg} link${deg === 1 ? '' : 's'}`, 24, 400, '#8ea3bf', 20, 88, DN_TW - 40, 16);
         v.values(i).forEach(([k, val], j) => fit(w, `${k}: ${val}`, 24, 400, '#c9d6e8', 20, 124 + j * 30, DN_TW - 40, 16));
@@ -3038,14 +3131,94 @@ const NETV = (() => {
     }
     // where the card stands: beside the network's box, on its right, upright as the network is turned, its width a third of
     // the network's (0.35 to 0.7 m)
+    // (V2: or where it was left, cp, in the parent's frame, as large as beside it; gliding DN_GLIDE ms to a place that came
+    // from the room, or back beside the network; Back shown while it stands away)
     function cardPlace() {
       const h = F.holder, s = h.scale.x, cw = Math.min(0.7, Math.max(0.35, 0.3 * s));
       v.cardW = cw;
-      card.position.copy(h.position).add(_v.set(v.box[0] * s / 2 + 0.06 + cw / 2, 0, 0).applyQuaternion(h.quaternion));
-      card.quaternion.copy(h.quaternion);
+      if (v.cp) { card.position.fromArray(v.cp.p); card.quaternion.fromArray(v.cp.q); }
+      else {
+        card.position.copy(h.position).add(_v.set(v.box[0] * s / 2 + 0.06 + cw / 2, 0, 0).applyQuaternion(h.quaternion));
+        card.quaternion.copy(h.quaternion);
+      }
+      if (v.cpG) {
+        const k = (performance.now() - v.cpG) / DN_GLIDE;
+        if (k >= 1) v.cpG = 0;
+        else { const e = k * k * (3 - 2 * k); card.position.lerpVectors(v.cpP, card.position, e); _q.copy(card.quaternion); card.quaternion.copy(v.cpQ).slerp(_q, e); }
+      }
+      if (back && back.visible !== !!v.cp) back.visible = backB.visible = !!v.cp;
       card.scale.setScalar(cw);
       chk(card);
     }
+    // (V2) the card's place given by the host (its store changed: a hand here, the room, Undo, a file): none, beside the
+    // network; glide (it came from the room): from where it is drawn in DN_GLIDE ms. A place this device holds wins until it is
+    // let go; the same place (p and q: ts and h left out) changes nothing
+    card.shared = (p, glide) => {
+      if (!shared) return false;
+      const x = p ? NETVS.pose(p) : null;
+      if (v.held || NETVS.samePose(v.cp, x)) return false;
+      v.cpG = glide && card.visible ? performance.now() : 0;
+      if (v.cpG) { v.cpP.copy(card.position); v.cpQ.copy(card.quaternion); }
+      v.cp = x ? { p: x.p, q: x.q } : null;
+      return true;
+    };
+    card.own = () => (MINE && MINE.v === v ? ownOf() : null);
+    card.pose = () => v.cp;
+    // (Back: beside the network again, for everyone: gliding there here at once, the host's place let go)
+    v.cardBack = pt => {
+      if (!shared || !v.cp || (CS.can && !CS.can())) return false;   // (from the card's Back while it may be used; a host's own row, editing too)
+      if (card.visible) { v.cpG = performance.now(); v.cpP.copy(card.position); v.cpQ.copy(card.quaternion); }
+      v.cp = null; v.held = 0; v.pd = null; if (PDR === v) PDR = null;
+      if (CS.move) CS.move(null);
+      act('click', pt || null); note(-1, 'back');
+      return true;
+    };
+    // (the place a hand or a drag moves: taken from the card as it stands now, held, written ten times a second and as it is
+    // let go)
+    function cpHold() { card.position.toArray(v.cpH.p); card.quaternion.toArray(v.cpH.q); v.cp = v.cpH; v.cpG = 0; v.wrote = 0; v.held = 1; }
+    function cardWrite(held) {
+      if (!CS.move || !v.cp) return;
+      const P = v.cp, x = { p: P.p.map(a => Math.round(a * 1000) / 1000), q: P.q.map(a => Math.round(a * 1e4) / 1e4), ts: Math.round(now()) };
+      if (held) x.h = 1; else v.cp = { p: x.p, q: x.q };   // (let go: the place as written, so its echo changes nothing)
+      CS.move(x);
+    }
+    function cardHeld() { const t = performance.now(); if (t - v.wrote >= DN_WRITE) { v.wrote = t; cardWrite(true); } }
+    // a hand's grip (M: its matrix in the world): carried with the hand from where it stands, its offset from the hand kept,
+    // upright (its turn about the parent's vertical); null when it may not be (or the other hand holds it)
+    v.cardGrip = M => {
+      if (!v.cardCan() || !card.visible || v.held) return null;
+      card.updateMatrixWorld(true);
+      const off = new T.Matrix4().copy(M).invert().multiply(card.matrixWorld);
+      cpHold();
+      return off;
+    };
+    v.cardCarry = (M, off) => {
+      _m.multiplyMatrices(M, off).decompose(_p, _q, _s);
+      F.parent.updateWorldMatrix(true, false); _m2.copy(F.parent.matrixWorld).invert().decompose(_p2, _q2, _s);
+      _p.applyMatrix4(_m2); _q.premultiply(_q2);
+      _e.setFromQuaternion(_q, 'YXZ'); _q.setFromAxisAngle(_Y, _e.y);
+      _p.toArray(v.cpH.p); _q.toArray(v.cpH.q); v.cp = v.cpH;
+      cardHeld();
+    };
+    v.cardLetGo = () => { if (!v.held) return; v.held = 0; v.pd = null; cardWrite(false); };
+    // a page's press on the band (h: its hit, rc: the page's ray): dragged in the plane facing the view through where it was
+    // taken, keeping its offset from the pointer and its turn
+    v.cardPageGrab = (h, rc) => {
+      if (!v.cardCan() || !card.visible || v.held) return false;
+      card.updateMatrixWorld(true);
+      v.pd = { n: rc.ray.direction.clone().negate(), pt: h.point.clone(), off: new T.Vector3().setFromMatrixPosition(card.matrixWorld).sub(h.point) };
+      cpHold();
+      return true;
+    };
+    v.cardPageDrag = rc => {
+      if (!v.pd) return;
+      _pl.setFromNormalAndCoplanarPoint(v.pd.n, v.pd.pt);
+      if (!rc.ray.intersectPlane(_pl, _p) || _p.distanceTo(rc.ray.origin) > 60) return;
+      _p.add(v.pd.off);
+      F.parent.updateWorldMatrix(true, false); F.parent.worldToLocal(_p);
+      _p.toArray(v.cpH.p); v.cp = v.cpH;
+      cardHeld();
+    };
     // node i where it is drawn now, in the world (its layout's place through NETD's fit)
     v.nodeAt = (i, out) => {
       const k = 3 * (v.net.layoutNow() * v.P.n + i), pos = v.P.pos;   // (the pack's places read in place: no view made a frame)
@@ -3095,10 +3268,12 @@ const NETV = (() => {
         v.nodeAt(hv, _v); F.parent.worldToLocal(_v); tip.position.copy(_v).y += 0.03 + 0.5 * net.size(hv) * F.holder.scale.x; chk(tip);   // (over its node as large as the look draws it, NA)
       } else v.tipI = -1;
       if (tip && tipOn !== tip.visible) { tip.visible = tipOn; touch(tip); }
+      ownStep();   // (the card of your own's panel on a page: hidden in a headset session, V2)
     };
     // ---- pointing and pressing
     // what a ray (a Raycaster in the world) meets first of this network, nearer than best (dist): a card's words (their link
-    // or cross) or a node; { id, i, part ('node', 'link', 'close', 'card'), dist, point } or best (plain fields: a test may
+    // or cross), its band and Back (V2) or a node; { id, i, part ('node', 'link', 'close', 'card', 'band', 'back'), dist,
+    // point } or best (plain fields: a test may
     // read it whole; the viewer found again by its id, NETV.of). Never while its nodes
     // glide
     v.hit = (rc, best) => {
@@ -3106,12 +3281,14 @@ const NETV = (() => {
       if (!net) return best || null;
       if (card.visible) {
         card.updateMatrixWorld(true);
-        const h = rc.intersectObjects(cardMeshes, false)[0];
+        const h = rc.intersectObjects(!shared ? cardMeshes : v.cp ? hitsBack : hitsBand, false)[0];   // (V2: its band, and Back while it stands away)
         if (h && (!best || h.distance < best.dist)) {
           let part = 'card';
-          if ((h.object === text || h.object === textB) && h.uv) {
+          if (h.object === back || h.object === backB) part = 'back';
+          else if ((h.object === band || h.object === bandB) && h.uv) part = h.uv.x * 512 > 448 ? 'close' : 'band';
+          else if ((h.object === text || h.object === textB) && h.uv) {
             const px = h.uv.x * DN_TW, py = (1 - h.uv.y) * DN_TH;   // (the back is the plane turned half round: its u reads the same way)
-            part = py > DN_TH - 56 ? 'link' : px > DN_TW - 64 && py < 64 ? 'close' : 'card';
+            part = py > DN_TH - 56 ? 'link' : !shared && px > DN_TW - 64 && py < 64 ? 'close' : 'card';
           }
           best = { id: v.id, i: -1, part, dist: h.distance, point: h.point.clone() };
         }
@@ -3143,12 +3320,15 @@ const NETV = (() => {
         if (shift) n = cur.includes(h.i) ? cur.filter(j => j !== h.i) : cur.concat(h.i).slice(-NETVS.SEL);
         else n = cur.length === 1 && cur[0] === h.i ? [] : [h.i];
         v.select(n);
+        if (v.ownOn && n.includes(h.i)) mineSet(v, h.i);   // (the card of your own: this device's last pick, V2)
         v.armed = 0; if (armedV === v) armedV = null; v.said = null;
         note(h.i, n.length ? 'selected' : 'cleared');
         act(n.length ? 'pick' : 'click', h.point);
         if (c) buzz(c, 0.3, 20);
         return true;
       }
+      if (h.part === 'back') { v.cardBack(h.point); return true; }   // (V2: the card beside the network again)
+      if (h.part === 'band') return true;   // (V2: the band is taken, not pressed)
       if (h.part === 'close') { v.select([]); note(-1, 'closed'); act('click', h.point); return true; }
       if (h.part !== 'link' || !(W && W.fp === v.P.fp && cur.length)) return true;
       const i = cur[cur.length - 1], to = v.P.url(i);
@@ -3163,18 +3343,134 @@ const NETV = (() => {
       return true;
     };
     v.dispose = () => {
+      if (MINE && MINE.v === v) mineDrop();   // (the card of your own first: its picture not fetched again by itself)
       unmake(); dropPic();
       v.gen++;
       if (card.parent) card.parent.remove(card);
       if (tip && tip.parent) tip.parent.remove(tip);
       pm.dispose(); tm.dispose(); ptex.dispose(); ttex.dispose();
+      if (bm) { bm.dispose(); bkm.dispose(); btex.dispose(); bktex.dispose(); }
       if (tip) tip.userData.drop();
       if (armedV === v) armedV = null;
+      if (PDR === v) PDR = null;
       const k = ALL.indexOf(v);
       if (k >= 0) ALL.splice(k, 1);
+      pageOn();
+      if (!ALL.length && OWN) { OWN.el.remove(); OWN = null; }
     };
     ALL.push(v);
+    pageOn();
     return v;
+  }
+  // ---- the card of your own (V2)
+  // what it shows: the viewer's id, the node, its pack's fingerprint, whether that pack is still the one drawn (ok), the
+  // node's name (from the view as it is now while ok), its picture's state
+  const ownOf = () => {
+    const M = MINE;
+    if (!M) return null;
+    const v = M.v, ok = !!v.P && v.P.fp === M.fp && M.i < v.P.n;
+    return { id: v.id, i: M.i, fp: M.fp, ok, name: ok ? v.name(M.i) : M.name, pic: M.pic ? M.pic.state : '' };
+  };
+  function mineSet(v, i) {
+    if (MINE && MINE.v === v && MINE.i === i && MINE.fp === v.P.fp) return;
+    mineDrop(true);
+    MINE = { v, i, fp: v.P.fp, name: v.name(i), pic: null };
+    MINE.pic = v.ownPic(i);
+    ownDirty();
+  }
+  function mineDrop(quiet) {
+    if (!MINE) return;
+    const e = MINE.pic, mv = MINE.v;
+    if (e && e.url) URL.revokeObjectURL(e.url);
+    MINE = null;
+    if (e && !e.from) mv.ownLeft(e);   // (a card's picture taken from it before it came: fetched by itself)
+    if (!quiet) ownDirty();
+  }
+  function ownDirty() { mineRev++; ownHtml(); }
+  // the headset menu's page (HOST.menuPage, shared.js): while a viewer that gives a card of your own is made
+  function pageOn() {
+    const want = ALL.some(x => x.ownOn) && typeof HOST !== 'undefined' && typeof HOST.menuPage === 'function';
+    if (want && !PAGE) PAGE = HOST.menuPage({ id: 'netcard', label: 'Card', draw: ownDraw, sig: ownSig, press: ownPress });
+    else if (!want && PAGE) { PAGE(); PAGE = null; }
+  }
+  const ownSig = () => mineRev + '|' + (MINE ? (MINE.v.usable() ? 1 : 0) + (MINE.pic ? MINE.pic.state : '') : '');
+  // (its picture into a square of side S at x, y of a 2D context; else what stands for it)
+  function ownPicDraw(g, x, y, S, px) {
+    const e = MINE && MINE.pic;
+    g.fillStyle = '#0b1322'; g.fillRect(x, y, S, S);
+    if (e && e.img) { const iw = e.img.naturalWidth || S, ih = e.img.naturalHeight || S, k = Math.min(S / iw, S / ih); g.drawImage(e.img, x + (S - iw * k) / 2, y + (S - ih * k) / 2, iw * k, ih * k); return; }
+    g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
+    fit(g, e && e.state === 'loading' ? 'Loading...' : 'No picture', px, 600, '#8ea3bf', x + S / 2, y + S / 2, S - 12, 10);
+    g.restore();
+  }
+  // the page in the headset's menu: its picture, its name, its id and links, three values; Show it (selected for everyone
+  // here, as a press on it) and Forget it. K: the shell's kit (shared.js, menuPageDraw)
+  function ownDraw(K) {
+    const g = K.ctx, M = MINE;
+    let y = K.y;
+    g.font = K.font(21); g.fillStyle = K.muted;
+    if (!M) { y += K.wrap('Point at a node of a network and press the trigger: its card stays here, on this headset only, whatever others pick next.', K.x, y, K.w, 30, 4); return y; }
+    const O = ownOf(), v = M.v, S = 240, tx = K.x + S + 20, tw = K.w - S - 20;
+    ownPicDraw(g, K.x, y, S, 26);
+    g.font = K.font(28, 700); g.fillStyle = K.ink; g.fillText(K.fit(O.name, tw), tx, y);
+    let ty = y + 42;
+    g.font = K.font(21); g.fillStyle = K.muted;
+    if (O.ok) {
+      const P = v.P, deg = P.ro[M.i + 1] - P.ro[M.i];
+      g.fillText(K.fit(`${P.id(M.i)} · ${deg} link${deg === 1 ? '' : 's'}`, tw), tx, ty); ty += 32;
+      g.fillStyle = '#c9d6e8';
+      for (const [k, val] of v.values(M.i)) { g.fillText(K.fit(`${k}: ${val}`, tw), tx, ty); ty += 30; }
+    } else ty += K.wrap('The network changed since: this device has another version of its data.', tx, ty, tw, 28, 3);
+    if (o_title(v)) { g.fillStyle = K.faint; g.fillText(K.fit(o_title(v), tw), tx, Math.max(ty + 4, y + S - 26)); }
+    y += S + 20;
+    K.button('show', K.x, y, K.bw, 64, 'Show it here', { dis: !(O.ok && v.usable()) });
+    K.button('forget', K.x + K.bw + 16, y, K.bw, 64, 'Forget it');
+    y += 80;
+    g.font = K.font(20); g.fillStyle = K.faint;
+    y += K.wrap('Your card: the node you picked last, on this headset only. Show it here selects it again, for everyone at the network.', K.x, y, K.w, 28, 3);
+    return y;
+  }
+  const o_title = v => (v.title ? String(v.title() || '') : '');
+  function ownPress(id) {
+    const M = MINE, O = ownOf();
+    if (!M) return;
+    if (id === 'forget') { mineDrop(); return; }
+    if (id === 'show' && O.ok && M.v.usable()) { M.v.select([M.i]); M.v.cardK = ''; }
+  }
+  // its panel on a page (no headset session): the lower left corner, its picture, name, id and values, Show it and a cross
+  // (Forget it); written only as it changes (mineRev), hidden in a headset session (ownStep: one read a frame)
+  function ownStep() { const xr = typeof HOST !== 'undefined' && !!HOST.session; if (xr !== ownXR) { ownXR = xr; ownHtml(); } }
+  function ownHtml() {
+    if (typeof document === 'undefined' || !document.body) return;
+    const M = MINE, on = !!M && !ownXR && M.v.ownOn;
+    if (!on) { if (OWN) OWN.el.style.display = 'none'; return; }
+    if (!OWN) {
+      const el = document.createElement('div');
+      el.className = 'netv-own';
+      el.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:20;display:flex;gap:10px;align-items:flex-start;width:300px;max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 10px;border-radius:10px;background:rgba(10,18,30,0.92);color:#e7eef8;font:13px/1.35 B612,"Segoe UI",Arial,sans-serif;box-shadow:0 2px 12px rgba(0,0,0,0.45)';
+      const cv = canvas(128, 128); cv.style.cssText = 'width:64px;height:64px;border-radius:6px;flex:none';
+      const body = document.createElement('div'); body.style.cssText = 'min-width:0;flex:1';
+      const line = (css) => { const d = document.createElement('div'); d.style.cssText = css; body.appendChild(d); return d; };
+      const t = line('font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'), sub = line('color:#95a6bd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'), vals = line('color:#c9d6e8'), foot = line('margin-top:4px;color:#6c7d94;font-size:11px');
+      foot.textContent = 'Your card: the node you picked last, on this device only.';
+      const btn = (label, title, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.title = title; b.style.cssText = 'font:inherit;font-size:12px;color:#e7eef8;background:rgba(149,166,189,0.16);border:1px solid rgba(149,166,189,0.4);border-radius:6px;padding:2px 8px;cursor:pointer;margin-top:4px;margin-right:6px'; b.addEventListener('click', ev => { ev.stopPropagation(); fn(); }); return b; };
+      const show = btn('Show it here', 'Select it again, for everyone at the network', () => ownPress('show'));
+      body.appendChild(show);
+      const x = btn('✕', 'Forget it', () => ownPress('forget')); x.style.cssText += ';margin:0;flex:none';
+      el.append(cv, body, x);
+      document.body.appendChild(el);
+      OWN = { el, cv, t, sub, vals, show, rev: -1 };
+    }
+    if (OWN.rev !== mineRev) {
+      OWN.rev = mineRev;
+      const O = ownOf(), v = M.v;
+      OWN.t.textContent = O.name;
+      if (O.ok) { const P = v.P, deg = P.ro[M.i + 1] - P.ro[M.i]; OWN.sub.textContent = `${P.id(M.i)} · ${deg} link${deg === 1 ? '' : 's'}` + (o_title(v) ? ' · ' + o_title(v) : ''); OWN.vals.textContent = v.values(M.i).map(([k, val]) => `${k}: ${val}`).join(' · '); }
+      else { OWN.sub.textContent = 'The network changed since.'; OWN.vals.textContent = ''; }
+      OWN.show.disabled = !O.ok;
+      ownPicDraw(OWN.cv.getContext('2d'), 0, 0, 128, 18);
+    }
+    OWN.el.style.display = 'flex';
   }
   // the viewer of a hit's id (null: none now)
   const of = id => { for (const v of ALL) if (v.id === id) return v; return null; };
@@ -3215,7 +3511,29 @@ const NETV = (() => {
     c.dnGo = null;
     if (v && v.usable() && v.armed >= performance.now()) v.open(c.dnGoI);
   }
-  return { make, hit, of, ray, pressHand, pagePoint, release, all: ALL, LABEL_H: DN_LABEL_H, LABEL_NEAR: DN_LABEL_NEAR, HOV: DN_HOV, ARM: DN_ARM };
+  // (V2) a hand's grip on a shared card (anywhere on it: its band, picture or words): carried (c.dnC: the viewer's id and the
+  // hand's offset), each frame carry(c, M) while held, letGo(c) as the grip comes up (or it may be moved no more, or the
+  // card is gone: let go there)
+  function grip(c, h, M) {
+    const v = h && CARD_PARTS.includes(h.part) ? of(h.id) : null, off = v ? v.cardGrip(M) : null;
+    if (!off) return false;
+    c.dnC = { id: v.id, off };
+    return true;
+  }
+  function carry(c, M) {
+    const C = c && c.dnC;
+    if (!C) return;
+    const v = of(C.id);
+    if (!v || !v.cardCan() || !v.card.visible) { letGo(c); return; }
+    v.cardCarry(M, C.off);
+  }
+  function letGo(c) { const C = c && c.dnC; if (!C) return; c.dnC = null; const v = of(C.id); if (v) v.cardLetGo(); }
+  // a page's press on a card's band (h: pagePoint's hit, rc: its ray): dragged until pageUp
+  function pageGrab(h, rc) { const v = h && h.part === 'band' ? of(h.id) : null; if (!v || !v.cardPageGrab(h, rc)) return false; PDR = v; return true; }
+  function pageDrag(rc) { if (PDR && PDR.cardCan()) PDR.cardPageDrag(rc); }
+  function pageUp() { const v = PDR; PDR = null; if (v) v.cardLetGo(); }
+  return { make, hit, of, ray, pressHand, pagePoint, release, grip, carry, letGo, pageGrab, pageDrag, pageUp, own: ownOf, ownEl: () => (OWN ? OWN.el : null),
+    all: ALL, LABEL_H: DN_LABEL_H, LABEL_NEAR: DN_LABEL_NEAR, HOV: DN_HOV, ARM: DN_ARM };
 })();
 //#part GLOBE_LAND
 // ================================================================= GLOBE ==

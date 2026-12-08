@@ -40,10 +40,15 @@
 //   args.step s (0.1), through the shell's own bench offset (HOST.xr.benchShift: the story sees a head that moves; the
 //   segment's view.moved says how far), so the sharp pictures and the names near the eye change all the time (fetches,
 //   decodes, uploads, names painted); then the head back where it was, and what is near said as 'near' says it.
+// - 'card' (V2, the network viewer outside editing): with a node's card shown, args.k 1 carries the card as a hand's grip does
+//   (the viewer's own grip, carry and let go: its record's card written held, then let go) to a shared place 0.5 m nearer
+//   the head and 0.35 m up, beside the network's front; k 0 puts it beside the network again (Back, DN_ACT.dnBack); says
+//   the place, whether it was drawn again (the card's draws before and after: a move never draws it) and the record's card,
+//   after three frames
 // Read-only otherwise: every expression is fixed here (no job text is evaluated: 'set' picks one of a list made here);
 // the card's link is never pressed.
 HOST.bench.probe('datanet', async (api, args) => {
-  const A = args && typeof args === 'object' ? args : {}, what = ['load', 'select', 'clear', 'set', 'near', 'flip', 'walk'].includes(A.do) ? A.do : 'load';
+  const A = args && typeof args === 'object' ? args : {}, what = ['load', 'select', 'clear', 'set', 'near', 'flip', 'walk', 'card'].includes(A.do) ? A.do : 'load';
   const STATE = "(() => { const it = DN.list[0]; if (!it) return null; const s = STUDIO.dnet(it.id); return { id: it.id, name: String(it.rec.name || ''), src: String(it.rec.src || ''), look: it.rec.look || 'pictures', state: s.state, why: s.why, n: s.n, m: s.m, layouts: s.layouts, stats: s.stats, over: s.over, usable: s.usable, sel: s.sel ? s.sel.n : [], card: s.card, picture: s.picture, hov: s.hov, tip: s.tip, stages: s.stages, pagesMB: s.pagesMB }; })()";
   // (the node to aim at: the selected one for a clear, else the one nearest the view's middle; its ray from where the
   // pretend hand stands (0.25 m right, 0.3 m down, 0.2 m ahead of the head, as the bench's presets) must find it first)
@@ -147,6 +152,20 @@ HOST.bench.probe('datanet', async (api, args) => {
     } finally { X.benchShift(was); }
     const g = await seg;
     return Object.assign({ story: api.story(), item: s.id, m, per, moves: k, seg: g }, nearOut(api.peek(DRAWN)));
+  }
+  if (what === 'card') {
+    // (a fixed expression each: k 1 the grip's way, from the card as drawn to 0.5 m along the network's facing and 0.35 m up;
+    // k 0 Back; the draws counted on either side)
+    const CARD = { 1: "(() => { const it = DN.list[0], D = it && it.dn; if (!D || !D.card || !D.card.visible) return null; const d0 = D.draws || 0; GL.world.updateMatrixWorld(true); D.card.updateMatrixWorld(true);"
+      + " const M = D.card.matrixWorld.clone(), off = D.cardGrip(M); if (!off) return { refused: true }; const n = new THREE.Vector3(0, 0, 1).applyQuaternion(it.holder.getWorldQuaternion(new THREE.Quaternion())).multiplyScalar(0.5);"
+      + " D.cardCarry(new THREE.Matrix4().makeTranslation(n.x, 0.35, n.z).multiply(M), off); const held = !!(it.rec.card && it.rec.card.h); D.cardLetGo(); return { d0, held }; })()",
+      0: "(() => { const it = DN.list[0], D = it && it.dn; if (!D) return null; const d0 = D.draws || 0; DN_ACT.dnBack(it.id); return { d0 }; })()" };
+    const k = +A.k === 0 ? 0 : 1, r = api.peek(CARD[k]);
+    if (!r) throw new Error('no card shown (select a node first)');
+    if (r.refused) throw new Error('the card may not be moved now');
+    await api.frames(3);
+    const after = api.peek("(() => { const it = DN.list[0], D = it.dn; return { draws: D.draws || 0, pose: D.cp ? { p: D.cp.p.slice(), q: D.cp.q.slice() } : null, card: it.rec.card || null, at: D.card.position.toArray() }; })()");
+    return { story: api.story(), item: s.id, k, held: !!r.held, redrawn: after.draws - r.d0, pose: after.pose, rec: after.card && { p: after.card.p, q: after.card.q, ts: after.card.ts, h: after.card.h || 0 }, at: after.at.map(r2) };
   }
   if (!s.usable) throw new Error('the network is not one a hand may point at now (state ' + s.state + (s.why ? ': ' + s.why : '') + ')');
   const pressAt = (a, sec, n) => api.rays({ hand: 1, world: true, sec, path: [{ at: 0, p: a.o, look: a.p }, { at: sec, p: a.o, look: a.p }], press: n ? [{ at: 1, down: true }, { at: 1.2, down: false }] : [] });

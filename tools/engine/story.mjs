@@ -175,8 +175,9 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // story taking either needs the release that has them: 323, since 321 and 322 went out without them)
   { NETG: 323, NETK: 323 },
   // (V1, 8 December 2026: the network viewer, its view state NETVS and the live viewer NETV, moved out of the studio; 337 if
-  // V1's release is 337: for another, change it here; no story takes them yet)
-  { NETVS: 337, NETV: 337 });
+  // V1's release is 337: for another, change it here; no story takes them yet. V2, the same day: the card's shared place,
+  // the card of your own and the gates, 338: a story built on them needs that release)
+  { NETVS: 338, NETV: 338 });
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {

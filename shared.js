@@ -27,7 +27,11 @@
 // (or #debug in a link) prints them as well.
 (function () {
   const PROTO = 1;
-  const FORMAT = 'networks-74';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  const FORMAT = 'networks-75';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  // networks-75 (8 December 2026, V2): the studio's data network record (w.<id>) gains grab and view ('edit' when only
+  // editing may move it or change its view; absent: anyone, a visitor too) and card (the node card's shared place, { p, q,
+  // ts, h }: in the items' frame, moved by hand with ts and h: 1 while held; absent: beside the network); an older device
+  // would drop them, its visitors neither moving the network nor changing its view, its card beside the network
   // networks-74 (8 December 2026, P5): the studio's group record (g.<id>) gains pf, a placed prefab's link (its prefab's
   // scene, path and name, the version it holds and one Undo kept out, its pose, each record it placed by both ids,
   // unlinked); an older device would drop it, and its copies would follow their prefabs no more
@@ -277,7 +281,7 @@
   // key, not developer mode; locked again by another hold, joining or leaving a room, the session's end and the headset
   // taken off (its session hidden). Outside a room, in a phone's AR and in camera mode: the full menu, as before. Tests:
   // localStorage collabMenus = full before the page loads (force), as collabAutoAll; HOST.collab.menuLevel()
-  const ML = { full: false, code: '', s: null, force: get('collabMenus') === 'full', at: 0, why: '' };
+  const ML = { full: false, code: '', s: null, force: get('collabMenus') === 'full', at: 0, why: '', lim: false };   // (lim: a test's limited menu with no room, V2)
   const roomMenusFull = () => { const v = val('menus'); return !!(v && v.full === true); };
   // both sticks held down in a shared room: the staff unlock (sticks). since: when both went down (0: not both), first and
   // src: the first press of the two (a brief click of both still counts as that one click), last: the last frame seen
@@ -5630,10 +5634,37 @@
   // It is closed at the start of every session (a notice says how to open it), and opens by itself (on Circles) for the
   // question in VR and the first time in a room with no stations.
   const TABS = [['story', 'Story'], ['settings', 'Settings'], ['circles', 'Circles'], ['debug', 'Debug']];
+  // pages a story or a shared part adds to the menu (V2, 8 December 2026: HOST.menuPage, below; the network viewer's card of
+  // your own its first): each a tab of its own after the four ('pg:' + its id), and in a room's limited menu a row that
+  // opens it, so visitors have it too. This device's only: never in the room, a state() or a log line's values
+  const MP = new Map();
+  const tabOk = t => TABS.some(x => x[0] === t) || (/^pg:/.test(t) && MP.has(t.slice(3)));
+  const tabsAll = () => TABS.concat([...MP.values()].map(p => ['pg:' + p.id, p.label]));
+  // HOST.menuPage(p): a page of the menu, p = { id (letters, digits, - and _, at most 24), label (its tab's word), draw(K)
+  // (draws it from K.y down with the kit K: ctx, x, y, w, h (the room left), bw (half a row), button(id, x, y, w, h, label,
+  // { on, primary, dis, px }), wrap(s, x, y, w, lh, max) (-> its height), fit(s, w), font(px, weight), ink, muted, faint,
+  // cyan, limited (in a room's limited menu); -> the y it ended at), sig() (what it shows now, read with the menu's own
+  // signature at most ten times a second: another, and the menu is drawn again; nothing that changes every frame), press(id)
+  // (a button it drew pressed) }; the same id again takes its place. -> a function that takes it away, as HOST.menuPage(id,
+  // null) does (its tab shown: the Story tab again). A story or a shared part takes its pages away itself (the network
+  // viewer's as its last viewer goes)
+  HOST.menuPage = (p, off) => {
+    const id = typeof p === 'string' ? p : p && p.id;
+    if (typeof id !== 'string' || !/^[\w-]{1,24}$/.test(id)) return () => {};
+    if (typeof p === 'string') {
+      if (off === null && MP.delete(id)) { if (PNL.tab === 'pg:' + id) PNL.tab = 'story'; if (PNL.page === 'pg:' + id) PNL.page = 'main'; if (OV.panel) OV.panel.sig = ''; }
+      return () => {};
+    }
+    if (typeof p.draw !== 'function') return () => {};
+    const q = { id, label: String(p.label || id).slice(0, 24), draw: p.draw, sig: typeof p.sig === 'function' ? p.sig : null, press: typeof p.press === 'function' ? p.press : null };
+    MP.set(id, q);
+    if (OV.panel) OV.panel.sig = '';
+    return () => { if (MP.get(id) === q) HOST.menuPage(id, null); };
+  };
   const PEOPLE_ROWS = 6;   // people listed under Circles at most (the rest as a count): the menu floats in front of you
   const SCN_ROWS = 8;   // the studio relay's scenes listed on the headset's Add here page at most (a page lists them all)
   const FPS = { v: 0, n: 0, t0: 0, last: 0, k: 0, sum: 0, wmax: 0, mean: 0, worst: 0 };   // the headset's frame rate, for the Debug tab and the read-out
-  const tab0 = () => { const t = get('xrMenuTab'); return TABS.some(x => x[0] === t) ? t : 'story'; };
+  const tab0 = () => { const t = get('xrMenuTab'); return TABS.some(x => x[0] === t) ? t : 'story'; };   // (a page's tab is not kept: its page may not be there at the next start)
   // where it floats: its middle pos.d m ahead of your eyes along the floor and pos.h m above them (below: negative),
   // turned to you, at scale (the panel is 0.42 m wide at 1: about 44 cm, read as the 28 cm one at 0.5 m was; too far for
   // a fingertip, the ray reaches it); pos is where you last left it with the grip (kept on this headset, xrMenuAt), else
@@ -5680,10 +5711,10 @@
   // asks for full or staff unlocked it here; why says which
   const mlUnlocked = () => !!(ML.full && R.session && ML.s === R.session && ML.code === C.code);
   function menuLevel() {
-    const why = !C.code ? 'no room' : CAM.on || camMode() ? 'camera' : phAR() ? 'phone' : ML.force ? 'test' : roomMenusFull() ? 'room' : mlUnlocked() ? 'unlocked' : '';
-    return { level: why ? 'full' : 'limited', why: why || 'room' };
+    const why = ML.lim ? '' : !C.code ? 'no room' : CAM.on || camMode() ? 'camera' : phAR() ? 'phone' : ML.force ? 'test' : roomMenusFull() ? 'room' : mlUnlocked() ? 'unlocked' : '';
+    return { level: why ? 'full' : 'limited', why: why || (ML.lim ? 'test' : 'room') };
   }
-  const menuLimited = () => !!C.code && menuLevel().level === 'limited';
+  const menuLimited = () => (ML.lim || !!C.code) && menuLevel().level === 'limited';
   // the room's switch (anyone, a page's Shared dialog or a full menu's Circles tab; never refused by a lock)
   function setMenusFull(on) {
     if (!C.code) return false;
@@ -5705,7 +5736,7 @@
     changed();
   }
   // the tabs, and the one it opens on: the one used last (kept on this headset)
-  function setTab(t) { if (!TABS.some(x => x[0] === t)) return; kpEnd(null); PNL.tab = t; PNL.page = 'main'; PNL.code = ''; PNL.pass = ''; PNL.home = false; put('xrMenuTab', t); }
+  function setTab(t) { if (!tabOk(t)) return; kpEnd(null); PNL.tab = t; PNL.page = 'main'; PNL.code = ''; PNL.pass = ''; PNL.home = false; if (!/^pg:/.test(t)) put('xrMenuTab', t); }
   // where a press on the open menu sounds from (a headset; null on a screen)
   function menuAt() { return HOST.session && PNL.open && OV.panelG && OV.panelG.visible ? OV.panelG.position : null; }
   // how the menu opens, for the notices, and how it closes, for its header
@@ -5769,6 +5800,7 @@
       PNL.page === 'sound' ? Math.floor(performance.now() / 500) + HOST.audio.pref : '', HOST.curKey, HOST.sfx ? HOST.sfx.sig() : '', HOST.xr.voice ? HOST.xr.voice() : '', (L => L && [L.vset, L.voice, L.vg])(look()), HOST.audio.muted, HOST.anchor && HOST.anchor.on, HOST.repeat,
       PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '', PNL.tab === 'debug' ? [J(val('same')), !!sameNow(), PNL.page === 'same' ? [HERD.pick, HOST.listRev] : '', J(val('fresh')), J(val('hush')), J(val('rec')), RECD.why, resetArmed(), C.id, freshMine(freshKey())] : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', !!HOST.ships, !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() + takeSig() : '', PNL.tab === 'circles' ? TH.sig : '',
       PNL.tab === 'story' ? takesSig() : '',   // (v304: the takes' rows, takes.js)
+      pagesSig(),   // (V2: the pages HOST.menuPage added)
       // (v214: the limited menu, the room's switch, and what the limited page shows that nothing above says)
       (L => [L, roomMenusFull(), subsDefault(), L ? (A => (A ? A.mode + A.playing : ''))(storyApp()) : '', L && HOST.curKey === 'pass' ? langButtons().map(o => o.l + o.on).join() : '', L ? R.state : '', L ? [guideOn(), (U => U.text + U.c)(lineUp()), !!R.calib, !!R.session, CAM.on] : ''])(menuLimited()),
       PNL.tab === 'story' || PNL.tab === 'settings' ? '' : [PNL.gs, guideOn(), (L => L.text + L.c)(lineUp()), checkState().text, CK.arm, CK.self, linedUp(), R.calib && R.calib.step,
@@ -6220,11 +6252,37 @@
     const el = document.getElementById('story'), cur = (el && el.getAttribute('lang')) || '';
     return ['en', 'de'].map(l => ({ l, on: cur === l, r: rs.find(r => r.id === 'lang:' + l && typeof r.fn === 'function') })).filter(o => o.r);
   }
+  // a page HOST.menuPage added (V2): its label, then what its draw hook draws with the kit K below (its buttons pressed
+  // through its press hook), within save and restore; one that throws says so in a line, logged once a page. back: in the
+  // limited menu, Back to its page at the foot
+  function menuPageDraw(S, p, x, y, w, back) {
+    const ctx = S.ctx;
+    ctx.font = FONT(22, 700); ctx.fillStyle = MUTED; ctx.fillText(fit(ctx, String(p.label).toUpperCase(), w), x, y); y += 38;
+    const K = { ctx, x, y, w, h: S.h - y - (back ? 120 : 30), bw: (w - 16) / 2, limited: !!back, font: FONT, ink: INK, muted: MUTED, faint: FAINT, cyan: CYAN,
+      fit: (s, ww) => fit(ctx, s, ww), wrap: (s, xx, yy, ww, lh, max) => wrapText(ctx, s, xx, yy, ww, lh, max),
+      // (a button: its id the page's own; o: { on, primary, dis, px }; greyed with dis or no press hook)
+      button: (id, bx, by, bww, bh, label, o) => { o = o || {}; button(S, 'pg:' + p.id + ':' + id, bx, by, bww, bh, String(label), o.dis || !p.press ? null : () => { try { p.press(String(id)); } catch (e) { log('menu page failed', { id: p.id, e: String((e && e.message) || e) }); } }, { on: o.on === true, primary: !!o.primary, px: o.px || 23, tog: typeof o.on === 'boolean' ? o.on : null }); } };
+    let end = y;
+    ctx.save();
+    try { const r = p.draw(K); end = Number.isFinite(r) ? Math.max(y, r) : y; } catch (e) {
+      if (p.bad !== true) { p.bad = true; log('menu page failed', { id: p.id, e: String((e && e.message) || e) }); }
+      ctx.font = FONT(21); ctx.fillStyle = '#ffb43b'; end = y + wrapText(ctx, 'This page could not be drawn.', x, y, w, 28, 2);
+    }
+    ctx.restore();
+    ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+    y = end + 16;
+    if (back) { ctx.fillStyle = 'rgba(149,166,189,0.22)'; ctx.fillRect(x, y, w, 2); y += 18; button(S, 'lim:back', x, y, w, 64, 'Back', () => { PNL.page = 'main'; }, { px: 26 }); y += 64 + 24; }
+    return y;
+  }
+  // what the pages show, for the menu's signature: their tabs, and the one shown's own (its sig hook)
+  const pagesSig = () => { if (!MP.size) return ''; const k = /^pg:/.test(PNL.tab) ? PNL.tab.slice(3) : /^pg:/.test(PNL.page) ? PNL.page.slice(3) : '', p = k && MP.get(k); return [...MP.values()].map(q => q.id + '\u0001' + q.label).join('\u0002') + '|' + (p && p.sig ? String(nz(p.sig, '')) : ''); };
   function limitedPage(S, x, y, w) {
     const ctx = S.ctx, bw = (w - 16) / 2;
     const line = () => { ctx.fillStyle = 'rgba(149,166,189,0.22)'; ctx.fillRect(x, y, w, 2); y += 18; };
     const note = (s, at) => { ctx.font = FONT(21); ctx.fillStyle = MUTED; wrapText(ctx, s, x + bw + 16, at + 2, bw, 28, 2); };
-    if (!/^(main|guide|pass)$/.test(PNL.page)) { if (PNL.page === 'notes') notesRelease(); PNL.page = 'main'; }   // (a full page left open as it locked)
+    if (!/^(main|guide|pass|pg:.+)$/.test(PNL.page)) { if (PNL.page === 'notes') notesRelease(); PNL.page = 'main'; }   // (a full page left open as it locked)
+    // (a page HOST.menuPage added, V2: opened from its row below, Back at its foot; one taken away meanwhile: this page)
+    if (/^pg:/.test(PNL.page)) { const p = MP.get(PNL.page.slice(3)); if (p) return menuPageDraw(S, p, x, y, w, true); PNL.page = 'main'; }
     if (PNL.page === 'guide') { if (guideOn()) return guidePage(S, x, y, w); PNL.page = 'main'; }
     if (PNL.page === 'pass') { if (authAsk()) return passPage(S, x, y, w); PNL.page = 'main'; PNL.pass = ''; PNL.home = false; }
     if (authAsk()) {   // (the relay wants its password: its keypad page, as on the Circles tab)
@@ -6254,6 +6312,13 @@
     const lg = langButtons();
     if (lg.length) {
       lg.forEach((o, i) => button(S, 'lim:lang:' + o.l, x + i * (bw + 16), y, bw, 60, o.l === 'de' ? 'Deutsch' : 'English', () => o.r.fn(), { on: o.on, tog: null, px: 23 }));
+      y += 76;
+    }
+    // the pages HOST.menuPage added (V2: the network viewer's card of your own), two a row, each opening its page here
+    const pgs = [...MP.values()];
+    for (let i = 0; i < pgs.length; i += 2) {
+      for (let j = 0; j < 2 && i + j < pgs.length; j++) { const id = pgs[i + j].id; button(S, 'lim:pg:' + id, x + j * (bw + 16), y, bw, 60, pgs[i + j].label, () => { PNL.page = 'pg:' + id; }, { px: 23 }); }
+      if (pgs.length === 1) note('This headset only', y);
       y += 76;
     }
     line();
@@ -6293,7 +6358,7 @@
     S.sig = sig; S.draws = (S.draws || 0) + 1; S.hdrawn = S.hover;
     if (sig !== S.csig) { S.csig = sig; S.cver = (S.cver || 0) + 1; }   // (what it shows, the light of what is pointed at aside)
     PNL.strip = null;   // (the Debug tab's read-outs, drawn on their own as they change: stripStep)
-    const ctx = S.ctx, W = S.w, x = 34, w = W - 68, bw = (w - 16) / 2, tw = (w - 16 * (TABS.length - 1)) / TABS.length;
+    const TA = tabsAll(), ctx = S.ctx, W = S.w, x = 34, w = W - 68, bw = (w - 16) / 2, tw = (w - 16 * (TA.length - 1)) / TA.length;
     const YOU = 36 + 70 + 46 + 28;   // the You section at the bottom (its label, name, colours and margin): kept free
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, S.h); ctx.textBaseline = 'top'; ctx.textAlign = 'left';
     S.regions = [];
@@ -6322,7 +6387,7 @@
     };
     // the tabs (a press shows the tab's first page; the one used last is kept on this headset)
     if (!lim) {
-      TABS.forEach(([k, l], i) => button(S, 'tab:' + k, x + i * (tw + 16), y, tw, 60, l, () => setTab(k), { on: PNL.tab === k, tog: null, px: 24 }));
+      TA.forEach(([k, l], i) => button(S, 'tab:' + k, x + i * (tw + 16), y, tw, 60, l, () => setTab(k), { on: PNL.tab === k, tog: null, px: TA.length > 4 ? 20 : 24 }));
       y += 76;
     }
     line();
@@ -6330,6 +6395,8 @@
     // a keypad waiting for a word (HOST.collab.keypad), whatever the tab: in place of it
     if (PNL.kp) { finish(keyPage(S, x, y, w)); return; }
     if (lim) { finish(limitedPage(S, x, y, w)); return; }
+    // a page HOST.menuPage added (V2): its tab; one taken away meanwhile: the Story tab
+    if (/^pg:/.test(PNL.tab)) { const p = MP.get(PNL.tab.slice(3)); if (p) { finish(menuPageDraw(S, p, x, y, w, false)); return; } PNL.tab = 'story'; }
     if (PNL.tab === 'story') {
       // the story on show's own two panels (its text and explore panes, its play bar), drawn by the story and shown on
       // planes over this canvas in the room this leaves for them (mirrorStep); pointing there points at the story's
@@ -15782,6 +15849,8 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     // for tests: the menu's tab (and its first page), how long it waits unused before it closes, and a button by its id
     // on whichever tab has it (that tab shown; null when none has it, or it is greyed: a greyed button has no region)
     menuTab: t => { if (t !== undefined) { setTab(t); OV.panel && (OV.panel.sig = ''); } return PNL.tab; },
+    // (V2) the pages HOST.menuPage added, by id; menuPageOpen(id): its page in the limited menu (as its row's press)
+    menuPages: () => [...MP.keys()], menuPageOpen: id => { if (MP.has(id)) { PNL.page = 'pg:' + id; if (OV.panel) OV.panel.sig = ''; } return PNL.page; },
     menuIdle: ms => { if (ms !== undefined) IDLE.ms = +ms; return IDLE.ms; },
     // for tests (v136): the frame rate as measured (FPS.v set as a second's count would set it), and the Debug tab's
     // read-outs drawn on their own (rows drawn again, rows sent to the menu's texture alone, the lines shown, the
@@ -15802,7 +15871,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       let r = find();
       if (r) return r;
       const tab = PNL.tab, page = PNL.page, code = PNL.code;
-      for (const [k] of TABS) { if (k === tab) continue; PNL.tab = k; PNL.page = 'main'; if ((r = find())) return r; }
+      for (const [k] of tabsAll()) { if (k === tab) continue; PNL.tab = k; PNL.page = 'main'; if ((r = find())) return r; }
       // (v328: the Debug tab's Places and areas, a page of rows that stood on the tab until then)
       if (TABS.some(t => t[0] === 'debug')) { PNL.tab = 'debug'; PNL.page = 'places'; if ((r = find())) return r; }
       PNL.tab = tab; PNL.page = page; PNL.code = code; find();
@@ -15813,7 +15882,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       if (!PNL.open || !OV.panel) return [];
       const S = OV.panel, draw = () => { S.sig = ''; drawPanel(); return S.regions.map(r => r.id); }, tab = PNL.tab, page = PNL.page, code = PNL.code;
       const ids = new Set(draw());
-      for (const [k] of TABS) { if (k === tab) continue; PNL.tab = k; PNL.page = 'main'; for (const i of draw()) ids.add(i); }
+      for (const [k] of tabsAll()) { if (k === tab) continue; PNL.tab = k; PNL.page = 'main'; for (const i of draw()) ids.add(i); }
       if (TABS.some(t => t[0] === 'debug') && !(tab === 'debug' && page === 'places')) { PNL.tab = 'debug'; PNL.page = 'places'; for (const i of draw()) ids.add(i); }   // (v328: its Places and areas page)
       PNL.tab = tab; PNL.page = page; PNL.code = code; draw();
       return [...ids];
@@ -15892,6 +15961,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     // o.holdMs: how long the hold takes (tests). setMenus(on): the room's switch, as the dialog's
     menuLevel: o => {
       if (o && o.force !== undefined) { ML.force = !!o.force; if (OV.panel) OV.panel.sig = ''; }
+      if (o && o.limited !== undefined) { ML.lim = !!o.limited; if (OV.panel) OV.panel.sig = ''; }   // (V2: the limited menu with no room, a page's row tried)
       if (o && o.holdMs > 0) HOLD.ms = +o.holdMs;
       if (o && o.unlock) Object.assign(ML, { full: true, code: C.code, s: R.session, at: performance.now(), why: 'test' });   // (as staff's hold would)
       return Object.assign(menuLevel(), { full: ML.full, room: roomMenusFull(), unlocked: mlUnlocked(), force: ML.force, hold: { ms: HOLD.ms, since: HOLD.since, eat: HOLD.eat }, last: ML.why });

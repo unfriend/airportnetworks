@@ -1,97 +1,98 @@
 # The studio (`stories/studio.js`, `tools/studio/`)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 99: The studio is built the same way (9.7 KB)
-- 152: Scenes, models and converting (45.8 KB)
-  - 154: What it is (1.0 KB)
-  - 165: Scenes (1.8 KB)
-  - 184: Models (3.3 KB)
-  - 210: GLB first (2.1 KB)
-  - 231: Textures: found, added, converted (7.2 KB)
-  - 273: The upload page (6.5 KB)
-  - 334: Compressed textures (KTX2) (10.6 KB)
-  - 431: Pushing a folder (1.9 KB)
-  - 450: Fewer triangles and Change texture (6.7 KB)
-  - 500: The viewer (1.8 KB)
-  - 518: Pictures in the Add pane (3.0 KB)
-- 547: The layout and trigger cubes (16.0 KB)
-  - 549: `layout.json` (5.5 KB)
-  - 603: Trigger cubes (1.7 KB)
-  - 619: Cubes for everyone (2.1 KB)
-  - 640: Moved by anyone (1.1 KB)
-  - 652: Cubes with a key (0.9 KB)
-  - 663: Cubes that switch cubes (4.7 KB)
-- 706: Screens, paintings and the room scan (17.0 KB)
-  - 708: Screens: video and audio players (6.3 KB)
-  - 754: Link cards (4.2 KB)
-  - 794: Paintings: drawing in the air (4.3 KB)
-  - 828: The room scan (2.2 KB)
-- 855: Showing by kind of session, and cubes that change and start things (13.3 KB)
-  - 857: AR or VR only (1.2 KB)
-  - 871: Trigger cubes that change textures (4.0 KB)
-  - 908: Trigger cubes that start things (8.0 KB)
-- 980: Sounds (6.5 KB)
-  - 982: Sounds (1.8 KB)
-  - 1001: Sounds that follow a model (4.7 KB)
-- 1036: Cut-outs, groups, faces, tint and the colour picker (56.4 KB)
-  - 1038: Cut-outs (7.8 KB)
-  - 1094: Groups (4.9 KB)
-  - 1133: Prefabs (39.8 KB)
-  - 1492: Faces (0.9 KB)
-  - 1502: Tint and brightness (1.4 KB)
-  - 1517: The colour picker (1.6 KB)
-- 1524: Sequences, pressing, sends to the output page, streams (18.2 KB)
-  - 1526: Sequences (3.8 KB)
-  - 1541: A story's timing in the lane view (6.0 KB)
-  - 1550: Press and hover (2.2 KB)
-  - 1559: Sends to the output page (MIDI and OSC) (2.5 KB)
-  - 1566: The dub techno demo (0.9 KB)
-  - 1577: Streams, trails and loops on the beat (2.7 KB)
-- 1601: Networks (17.1 KB)
-  - 1603: Networks (Small World): the contract (17.1 KB)
-- 1760: Data networks (26.6 KB)
-  - 1762: Data networks (slice N2): the item (12.8 KB)
-  - 1878: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.7 KB)
-  - 1924: Data networks (NA): the look, sizes and brightness (4.7 KB)
-  - 1968: Data networks (V1): the viewer moved into shared parts (4.5 KB)
-- 2011: Shapes, locks, goggles and behaviours (17.4 KB)
-  - 2013: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
-  - 2071: VR goggles (2.3 KB)
-  - 2092: Behaviours (5.0 KB)
-  - 2135: Things on walls (3.7 KB)
-- 2168: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 2170: Motions (3.7 KB)
-  - 2205: Recorded paths (13.7 KB)
-  - 2323: The ghost, Pause and placing what moves (5.4 KB)
-  - 2372: A model's timeline (4.0 KB)
-  - 2410: As it moves: clip by distance (3.8 KB)
-- 2442: Editing, performance and saving (76.8 KB)
-  - 2444: Nothing see-through while editing (3.1 KB)
-  - 2474: Performance (4.6 KB)
-  - 2516: Editing without the cost (2.7 KB)
-  - 2542: Frame time while editing (v242) (48.8 KB)
-  - 3002: Editing (11.2 KB)
-  - 3102: The panes (5.3 KB)
-  - 3151: Saving (1.1 KB)
-- 3164: Example scenes, placement, shared rooms and trackers (20.7 KB)
-  - 3166: Example scenes (4.2 KB)
-  - 3204: Placement in a headset (3.0 KB)
-  - 3233: Shared rooms (0.7 KB)
-  - 3243: Trackers (0.5 KB)
-  - 3251: The Bliss XP room (example scene) (4.1 KB)
-  - 3286: The studio tour (example scene) (2.2 KB)
-  - 3309: Game screens (0.9 KB)
-  - 3320: The tracker guide (example scene) (2.9 KB)
-  - 3347: Untested on a headset (2.2 KB)
-- 3369: Live sound (v162) (0.9 KB)
-- 3380: Props on trackers and a character worn with them (6.5 KB)
-  - 3382: The trackers here (0.5 KB)
-  - 3389: Props (0.9 KB)
-  - 3400: A character worn with trackers (3.0 KB)
-  - 3429: Takes (0.6 KB)
-  - 3438: Mirror the visitor (1.5 KB)
-- 3455: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 3511: From CLAUDE.md (1.9 KB)
+- 100: The studio is built the same way (9.7 KB)
+- 153: Scenes, models and converting (45.8 KB)
+  - 155: What it is (1.0 KB)
+  - 166: Scenes (1.8 KB)
+  - 185: Models (3.3 KB)
+  - 211: GLB first (2.1 KB)
+  - 232: Textures: found, added, converted (7.2 KB)
+  - 274: The upload page (6.5 KB)
+  - 335: Compressed textures (KTX2) (10.6 KB)
+  - 432: Pushing a folder (1.9 KB)
+  - 451: Fewer triangles and Change texture (6.7 KB)
+  - 501: The viewer (1.8 KB)
+  - 519: Pictures in the Add pane (3.0 KB)
+- 548: The layout and trigger cubes (16.0 KB)
+  - 550: `layout.json` (5.5 KB)
+  - 604: Trigger cubes (1.7 KB)
+  - 620: Cubes for everyone (2.1 KB)
+  - 641: Moved by anyone (1.1 KB)
+  - 653: Cubes with a key (0.9 KB)
+  - 664: Cubes that switch cubes (4.7 KB)
+- 707: Screens, paintings and the room scan (17.0 KB)
+  - 709: Screens: video and audio players (6.3 KB)
+  - 755: Link cards (4.2 KB)
+  - 795: Paintings: drawing in the air (4.3 KB)
+  - 829: The room scan (2.2 KB)
+- 856: Showing by kind of session, and cubes that change and start things (13.3 KB)
+  - 858: AR or VR only (1.2 KB)
+  - 872: Trigger cubes that change textures (4.0 KB)
+  - 909: Trigger cubes that start things (8.0 KB)
+- 981: Sounds (6.5 KB)
+  - 983: Sounds (1.8 KB)
+  - 1002: Sounds that follow a model (4.7 KB)
+- 1037: Cut-outs, groups, faces, tint and the colour picker (56.4 KB)
+  - 1039: Cut-outs (7.8 KB)
+  - 1095: Groups (4.9 KB)
+  - 1134: Prefabs (39.8 KB)
+  - 1493: Faces (0.9 KB)
+  - 1503: Tint and brightness (1.4 KB)
+  - 1518: The colour picker (1.6 KB)
+- 1525: Sequences, pressing, sends to the output page, streams (18.2 KB)
+  - 1527: Sequences (3.8 KB)
+  - 1542: A story's timing in the lane view (6.0 KB)
+  - 1551: Press and hover (2.2 KB)
+  - 1560: Sends to the output page (MIDI and OSC) (2.5 KB)
+  - 1567: The dub techno demo (0.9 KB)
+  - 1578: Streams, trails and loops on the beat (2.7 KB)
+- 1602: Networks (17.1 KB)
+  - 1604: Networks (Small World): the contract (17.1 KB)
+- 1761: Data networks (31.6 KB)
+  - 1763: Data networks (slice N2): the item (12.8 KB)
+  - 1879: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.7 KB)
+  - 1925: Data networks (NA): the look, sizes and brightness (4.7 KB)
+  - 1969: Data networks (V1): the viewer moved into shared parts (4.5 KB)
+  - 2012: Data networks (V2): outside editing (5.0 KB)
+- 2059: Shapes, locks, goggles and behaviours (17.4 KB)
+  - 2061: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
+  - 2119: VR goggles (2.3 KB)
+  - 2140: Behaviours (5.0 KB)
+  - 2183: Things on walls (3.7 KB)
+- 2216: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 2218: Motions (3.7 KB)
+  - 2253: Recorded paths (13.7 KB)
+  - 2371: The ghost, Pause and placing what moves (5.4 KB)
+  - 2420: A model's timeline (4.0 KB)
+  - 2458: As it moves: clip by distance (3.8 KB)
+- 2490: Editing, performance and saving (76.8 KB)
+  - 2492: Nothing see-through while editing (3.1 KB)
+  - 2522: Performance (4.6 KB)
+  - 2564: Editing without the cost (2.7 KB)
+  - 2590: Frame time while editing (v242) (48.8 KB)
+  - 3050: Editing (11.2 KB)
+  - 3150: The panes (5.3 KB)
+  - 3199: Saving (1.1 KB)
+- 3212: Example scenes, placement, shared rooms and trackers (20.7 KB)
+  - 3214: Example scenes (4.2 KB)
+  - 3252: Placement in a headset (3.0 KB)
+  - 3281: Shared rooms (0.7 KB)
+  - 3291: Trackers (0.5 KB)
+  - 3299: The Bliss XP room (example scene) (4.1 KB)
+  - 3334: The studio tour (example scene) (2.2 KB)
+  - 3357: Game screens (0.9 KB)
+  - 3368: The tracker guide (example scene) (2.9 KB)
+  - 3395: Untested on a headset (2.2 KB)
+- 3417: Live sound (v162) (0.9 KB)
+- 3428: Props on trackers and a character worn with them (6.5 KB)
+  - 3430: The trackers here (0.5 KB)
+  - 3437: Props (0.9 KB)
+  - 3448: A character worn with trackers (3.0 KB)
+  - 3477: Takes (0.6 KB)
+  - 3486: Mirror the visitor (1.5 KB)
+- 3503: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 3559: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -2007,6 +2008,53 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   through stub hooks: stages, pick, press, the card drawn once and never for a move, cross, link, release, tip, a hand's
   pick held 100 ms); the smoke blocks `studio datanet` and `studio dnetconv` and collab's `--datanet` round unchanged
   apart from the moved fields. Untested on a headset: the memes and `datanet` plans' frame times against NA's.
+
+### Data networks (V2): outside editing
+
+- **Why** (V2, 8 December 2026; `docs/plan-2026-12-08.md`, V2; the owner: a data network is mostly used with editing off):
+  with editing off anyone, a visitor (`&visit`) too, may move it and change its view unless the record keeps either to
+  editing, and its node card stands in one shared place anyone moves. `FORMAT` networks-75.
+- **The record** gains `grab: 'edit'` and `view: 'edit'` (only editing moves it, only editing changes its view; absent or
+  null: anyone, the default; anything else makes the record bad) and `card`, its node card's place (`NETVS.pose`: `{ p, q,
+  ts, h }`, `p` in the items' frame to the millimetre and within 1 km, `q` normalised to 4 decimals, `ts` the room's clock,
+  `h: 1` only while held; absent: beside the network; a bad one makes the record bad). The pane while editing has *Who can
+  move it* and *Who can change its view* (*Only while editing* / *Anyone*; `i:dnGrab`, `i:dnView`, one Undo step each),
+  and, while the card stands away, *Its card: where it was left* with *Back beside the network* (`dnBack`).
+- **Moving it** (`visitMove`: a data network is anyone's unless `grab: 'edit'`, never while the story or the item is
+  locked). A headset's grip on a node, or anywhere in its box (`visitPick(ray, true)`: its unseen box for a hand), carries
+  it as an item anyone may move (turned with the hand about the vertical, never sized; written ten times a second and as
+  it is let go, no Undo step); its own box never stands in front of its nodes and card for the ray (`xrPoint`). On a page
+  (`dnetDown`, `DNDRAG`): a press on a node waits; let go under 2 px it is a click (the node selected, Shift as a
+  Shift-click), from 8 px the network moves along the floor on the level where it was taken (the pointer's offset kept),
+  written as a headset's; between, nothing. A drag over the box's empty space orbits as before.
+- **Its view with editing off** (`dnViewAny`, `dnViewAct`): while anyone may change it, the card's pane shows *Its view, for
+  everyone here* and the view's rows from `NETVS.controls` (look, sizes and brightness, layout, links, size, colour and
+  names by a column, kinds, hubs, layers, the map's labels); `itemAct` lets exactly those acts through with editing off
+  (`DN_VIEW_ACTS`), each a change of the record for everyone and one Undo step, as an editor's. Never its data folder,
+  *Selection for*, its width, Turn, Upload or the conversion (the `&visit` rule). With `view: 'edit'` the rows are not
+  there and the acts are refused; a line says so.
+- **The shared card** (NETV's `card: { shared: true, move, can }`): the card's top band (a strip in the network's colour,
+  the cross at its right end) is taken by a grip (a headset's grip anywhere on the card carries it, upright, its offset
+  from the hand kept) or a page's drag (in the plane facing the view through where it was taken); it is left where it is
+  let go, kept through new selections, and written as the record's `card` (`dnCardMove`, `setRec`, no Undo step: `h: 1`
+  ten times a second while held, then without `h`). *Back* beside the cross (shown only while it stands away) puts it
+  beside the network again, for everyone (`dnBack`). Neither a move nor Back draws its canvases again (`cardDraws`). An Undo
+  of anything else never takes the card's place back (`undoList` keeps its current `card`); a locked story refuses moves.
+- **The card of your own** (NETV's, `NETV.own()`): the node this device pressed last, its name, values and picture (one
+  request with the shared card's of the same node), in the headset's menu as the page *Card* (`HOST.menuPage`, also a
+  row of a room's limited menu: `docs/agents/shared-rooms.md`, "The menu: pages a story adds") with *Show it here* (its
+  node selected, for everyone as a press would) and *Forget it*, and on a page as a small panel at the lower left
+  (`.netv-own`: a 64-pixel picture, its name and values, *Show it here*, a cross that forgets it; hidden in a headset
+  session). Per device only: never in the record, the room, `state()` or Undo, and dropped on a scene change.
+- **Tests**: `STUDIO.dnet(id)` adds `gates` (`grab`, `view`, `edit`), `cardPose`, `cardHeld`, `cardAt`, `mine` (the card of
+  your own), `ownEl`, `drag`; smoke's `studio datanet` block (a visitor's gates and view rows, a 1 px click, a 4 px press, a
+  60 px drag, the card's band drag and Back, Undo keeping the card, *Only while editing* refusing both, the card of your
+  own and its panel; in the pretend headset the card gripped and carried, a node's grip carrying the network, the page
+  *Card* on the full and limited menus); collab's `--datanet` (a page with editing off carries the network, changes its
+  view and carries the card to a shared place, each reaching the others; Back from another page; *Only while editing*
+  refusing the view; the card of your own staying on its device); `tools/nets/test.mjs` (NETV's shared card, its gates,
+  the card of your own and its menu page). Untested on a headset: the grip on the card and the network, the menu's page
+  *Card*, the frame times with the card moved.
 
 ## Shapes, locks, goggles and behaviours
 

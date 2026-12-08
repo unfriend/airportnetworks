@@ -28,6 +28,15 @@
 // selection's store (the room's wr.<id> or this device's), the scene's files and the relay (dnSrcOf, dnGet, the tables
 // packed here), Upload and conversion, &visit, the editing outline and tag, Undo and ITEM_ACT, the pane's blocks (made from
 // NETVS.controls), STUDIO.dnet and the bench's steps.
+// V2 (8 December 2026; docs/plan-2026-12-08.md, V2; the owner: mostly used outside editing): with editing off, who may move it
+// and who may change its view are the record's (grab, view: 'edit' only editing; absent, the default: anyone, a visitor too).
+// Anyone: a headset's grip carries it (on a node or anywhere in its box), a page's press on a node drags it along the floor
+// from 8 px (under 2 px: a click, its node selected); its view's rows (NETVS.controls) on its card with editing off too,
+// each change through the record for everyone, an Undo step as an editor's (never its data folder or Upload: &visit). Its
+// node card stands in one shared place anyone moves (NETV's shared card: taken by its top band, a grip or a page's drag; Back
+// beside its cross puts it beside the network again): the record's card ({ p, q, ts, h } in the items' frame, h: 1 while
+// held, never in Undo), saved with it. The card of your own (the node this device picked last) is NETV's: a page of the
+// headset's menu and a small panel on a page, never in the record or the room.
 
 const DN_WMAX = 20, DN_TAB = 20000, DN_TAB_MB = 32;
 const DN_LOOKS = NETVS.LOOKS;
@@ -54,16 +63,28 @@ const _dnv = new THREE.Vector3(), _dnm = new THREE.Matrix4(), _dno = new THREE.V
 
 // ---------------------------------------------------------------- the record --
 // { name, p, q, w, src, look, links, size, color, label, lay, sync, kinds, hide, layers, marks, nodeK, nodeB, picK, linkW,
-// linkB, nameK, locked, shows }: w 0.2 to 20 m (the layout's longest side); src the data folder in the scene (required);
-// look pictures, discs or glow; sync 'own' (kept only when set); the rest the view's fields, each as NETVS.norm keeps them
-// (tools/engine/e1_head.js: links, size, color, label, lay, kinds, layers, hide, marks, and NA's look nodeK ... nameK)
+// linkB, nameK, grab, view, card, locked, shows }: w 0.2 to 20 m (the layout's longest side); src the data folder in the scene
+// (required); look pictures, discs or glow; sync 'own' (kept only when set); the rest the view's fields, each as NETVS.norm
+// keeps them (tools/engine/e1_head.js: links, size, color, label, lay, kinds, layers, hide, marks, and NA's look nodeK ...
+// nameK); V2's grab and view ('edit': only while editing; absent or null: anyone; anything else makes it bad) and card (its
+// node card's shared place, NETVS.pose's { p, q, ts, h }: absent, beside the network; one that is not makes it bad)
 function normDnet(x, P, has, name, one) {
   const q = has('q') ? quatOf(x.q) : [0, 0, 0, 1], src = typeof x.src === 'string' ? x.src.replace(/\/+$/, '') : '';
   if (!q || (has('w') && !fin(x.w)) || !okFile(src) || src.length > 160) return null;
   const r = { name: name('Data network'), p: P, q, w: has('w') ? r2(clamp(x.w, 0.2, DN_WMAX)) : 2, src, look: one('look', DN_LOOKS, 'pictures') };
   NETVS.norm(x, r, o => { if (x.sync === 'own') o.sync = 'own'; });   // (sync between lay and kinds: the record's order as it was)
+  for (const k of ['grab', 'view']) if (x[k] === 'edit') r[k] = 'edit'; else if (x[k] != null) r[k] = null;
+  if (x.card != null) r.card = NETVS.pose(x.card);
   return lockOf(x, showsOf(x, r));
 }
+// (V2) who may change its view with editing off: anyone (a visitor too) unless only editing may (view 'edit'), never while
+// the story is locked; the acts that change it (its data folder, Selection for and its width stay editing's)
+const DN_VIEW_ACTS = ['dnLook', 'dnLay', 'dnLinks', 'dnSize', 'dnColor', 'dnLabel', 'dnKind', 'dnKinds', 'dnHub', 'dnHubs', 'dnLayer', 'dnMarks', 'dnLk'];
+const dnViewAny = it => !!(it && it.kind === 'w' && it.rec.view !== 'edit' && STU.scene && !editLocked());
+const dnViewAct = (it, act) => DN_VIEW_ACTS.includes(act) && dnViewAny(it);
+// (the card's place moved by hand here, a hand's or a drag's (NETV: ts, h: 1 while held), or let go beside it (null): the
+// record for everyone, no Undo step (an Undo never takes it back: undoList))
+const dnCardMove = (it, pose) => { if (STU.items.get(it.id) === it) setRec(it.id, { card: pose || undefined }); };
 const dnOwn = it => it.rec.sync === 'own';
 // the selection (the room's wr.<id>, or this device's): NETVS.sel's { fp, n, at (the room's clock, ms) }; null: not one
 const normWr = v => NETVS.sel(v);
@@ -100,6 +121,7 @@ function dnetLook(id) {
 function dnetRec(it, was, room) {
   it.look.name.userData.set(tagName(it.rec) + ' · data network', it.look.col, 0.075);
   if (it.dn) it.dn.restyle();   // (NA: the look at once, as the record is taken; in place, no remake)
+  if (it.dn) it.dn.card.shared(it.rec.card || null, !!room);   // (V2: its card's place; from the room gliding there)
   if (was && was.label !== it.rec.label && it.dn) it.dn.relabel();   // (the names near the eye painted again)
   if (!was || was.sync === it.rec.sync) return;
   // (Selection for changed: shown afresh. Changed here, by its act or by Undo: what this device shows stays what
@@ -164,7 +186,9 @@ const dnGet = (p, o) => call(fileUrl(p), Object.assign({ cache: 'no-cache' }, o 
 // room's wr.<id>, or this device's with sync 'own'; a new object each time: roomState compares by reference); the scene's
 // files through the relay, from the folder of the source being read (D.folder, set at each new source); its frame the
 // item's holder in the items' frame; usable with editing off where it shows (dnUsable); the tip a studio tag; sounds through
-// sfxAct, links through HOST.link (NETV's default), presses logged in DN.log
+// sfxAct, links through HOST.link (NETV's default), presses logged in DN.log; V2: its card shared (the record's card, moved by
+// anyone while the story is not locked), the gates the record's grab and view (visitMove, dnViewAny), its name on the card of
+// your own
 function dnViewer(it) {
   const L = it.look;
   let D = null;
@@ -179,7 +203,10 @@ function dnViewer(it) {
       fit: box => { L.box = box; L.hit.scale.fromArray(box); L.line.scale.fromArray(box); wkTouch(it.holder); } },
     usable: () => dnUsable(it), tag: () => LOOKS.tag(30), warm: warmModel,
     fx: { act: (n, p) => sfxAct(n, 'world', p ? p.toArray() : null), buzz },
-    note: (i, what) => dnNote(it, i, what), changed: () => dirty() });
+    note: (i, what) => dnNote(it, i, what), changed: () => dirty(),
+    card: { shared: true, move: pose => dnCardMove(it, pose), can: () => !editLocked() },
+    gate: { grab: () => visitMove(it), view: () => editOn() || dnViewAny(it) }, title: () => it.rec.name });
+  D.card.shared(it.rec.card || null, false);
   return D;
 }
 // The studio's stages before its viewer's: 'wait' (the listing), 'fetch' (the folder's files), 'tables' (read and packed
@@ -288,7 +315,7 @@ function dnetRay(rc, c) {
 }
 // the page's pointer (its 100 ms pick, e7_explore.js), against what else it meets (visitPick's): true when a network is nearer
 function dnetPagePoint(rc, other) {
-  const h = DN.list.length && !editOn() ? NETV.pagePoint(rc, other) : null;
+  const h = DN.list.length && !editOn() ? NETV.pagePoint(rc, other && dnRec(other.id) ? null : other) : null;
   DN.page = h;
   if (h) { GL.camera.updateMatrixWorld(); DN.pageCam.copy(GL.camera.matrixWorld); }
   return !!h;
@@ -313,6 +340,8 @@ function dnNote(it, i, what) { DN.log.push({ id: it.id, i, what, at: Math.round(
 // (anyone, editing or not: the item's card's Clear the selection; and this device's own switches, step 17: the sharp
 // pictures near the eye and the names near it, for every data network here, kept in this device's storage)
 const DN_ACT = { dnClear: id => { const it = dnRec(id || STU.sel); if (it && it.dn && it.dn.P) wrSet(it, []); },
+  // (V2: its card beside the network again, anyone, while the story is not locked)
+  dnBack: id => { const it = dnRec(id || STU.sel); if (it && it.rec.card && !editLocked()) { if (!(it.dn && it.dn.cardBack(null))) dnCardMove(it, null); } },
   dnNearPics: () => dnDev('pics', !DN.dev.pics), dnNearNames: () => dnDev('names', !DN.dev.names) };
 function dnDev(k, on) {
   DN.dev[k] = !!on;
@@ -371,6 +400,9 @@ Object.assign(ITEM_ACT, {
   // (NA, the look: v 'field:d', a step along the field's ladder (d -1 or 1; nothing past its ends), d 0 back to 1 (the
   // field gone); a locked item still changes it, as its look)
   dnLk: (it, v) => dnPress(it, 'lk', v),
+  // (V2: who may move it and who may change its view with editing off: 'edit', only editing; 'any', anyone)
+  dnGrab: (it, v) => { if (['edit', 'any'].includes(v)) dnSet(it, { grab: v === 'edit' ? 'edit' : undefined }); },
+  dnView: (it, v) => { if (['edit', 'any'].includes(v)) dnSet(it, { view: v === 'edit' ? 'edit' : undefined }); },
 });
 MOVE_ACTS.push('dnWidth', 'dnWidthD');   // (locked in place: it is not sized)
 const DN_STATE = { wait: 'waiting for the scene\'s files', fetch: 'reading its files', tables: 'reading its tables', verify: 'checking its pack', read: 'reading its pack', hints: 'reading its pack', make: 'drawing it', marks: 'labelling its map', prep: 'getting it ready', ready: 'shown', none: 'no network in its folder', convert: 'to convert on a laptop', failed: 'could not be read' };
@@ -404,10 +436,18 @@ function dnetBlocks(it, B, dis, mv) {
   if (W && W.fp !== P.fp) B.push({ p: 'Its selection was made in another version of its data: the network changed.', c: 'amber' });
   else if (W && W.n.length) B.push({ p: 'Selected: ' + W.n.filter(i => i < P.n).map(i => dnName(it, i)).join(', '), c: 'muted' }, { row: [{ id: 'dn:clear', label: 'Clear the selection', act: 'dnClear', v: it.id }] });
   B.push({ p: 'With editing off, anyone pointing at a node sees its name; a press shows its card (its picture, its values, its link), for everyone here or each person on their own. Shift-click adds nodes (12 at most).', c: 'faint' });
+  // (V2: its card's place, for everyone; Back puts it beside the network again, anyone)
+  if (r.card) B.push({ label: 'Its card: where it was left', row: [{ id: 'dn:back', label: 'Back beside the network', act: 'dnBack', v: it.id, dis: editLocked() }] });
   const C = NETVS.controls({ r, P, H: D && D.H, S: D && D.show, kc: D && D.kc, big: !!(D && D.big), marks: D ? D.marksN : 0, st, dev: DN.dev });
   // (this device's own, anyone may switch them: the sharp pictures near you, the names near you)
   for (const c of C) if (c.dev) B.push(dnBlock(c, dis));
-  if (dis) return;
+  if (dis) {
+    // (V2: its view with editing off, when anyone may change it: the view's rows (NETVS.controls), each change for everyone)
+    if (dnViewAny(it)) { B.push({ label: 'Its view, for everyone here', p: 'Anyone may change how it is drawn; Only editing in its card while editing keeps that to editors.', c: 'faint' }); for (const c of C) if (!c.dev) B.push(dnBlock(c, false)); }
+    else B.push({ p: r.view === 'edit' ? 'Only editing changes how it is drawn.' : 'Its view is not changed while the story is locked.', c: 'faint' });
+    if (visitMove(it)) B.push({ p: XR.on ? 'Anyone may move it: the grip carries it (on a node or anywhere in its box), and its card by its top band.' : 'Anyone may move it: drag a node (a click selects it), and its card by its top band.', c: 'faint' });
+    return;
+  }
   const fs = dnFolders();
   if (fs.length > 1) B.push({ label: 'Data folder', list: fs.map(f => ({ id: 'dn:src:' + f.path, label: f.path, sub: (f.pack ? 'a pack' : 'tables') + ' · ' + mb(f.bytes), act: 'i:dnSrc', v: f.path, on: f.path === r.src, dis })) });
   // (the view's: its look, NA's sizes and brightness, the layout, step 17's kinds, hubs, layers and map's labels, the
@@ -415,7 +455,11 @@ function dnetBlocks(it, B, dis, mv) {
   for (const c of C) if (!c.dev) B.push(dnBlock(c, dis));
   B.push({ label: `Width: ${metres(r.w)}`, row: [{ id: 'dn:w:-', label: '−0.2 m', act: 'i:dnWidthD', v: -0.2, dis: mv }, { id: 'dn:w:+', label: '+0.2 m', act: 'i:dnWidthD', v: 0.2, dis: mv }, { id: 'dn:w:h', label: '×0.5', act: 'i:dnWidth', v: 0.5, dis: mv }, { id: 'dn:w:d', label: '×2', act: 'i:dnWidth', v: 2, dis: mv }] },
     { label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }] },
-    { label: 'Selection for', row: [{ id: 'dn:sync:all', label: 'Everyone here', act: 'i:dnSync', v: 'all', on: !dnOwn(it), dis }, { id: 'dn:sync:own', label: 'Each person', act: 'i:dnSync', v: 'own', on: dnOwn(it), dis }] });
+    { label: 'Selection for', row: [{ id: 'dn:sync:all', label: 'Everyone here', act: 'i:dnSync', v: 'all', on: !dnOwn(it), dis }, { id: 'dn:sync:own', label: 'Each person', act: 'i:dnSync', v: 'own', on: dnOwn(it), dis }] },
+    // (V2: with editing off; Anyone, the default)
+    { label: 'Who can move it', row: [{ id: 'dn:grab:edit', label: 'Only while editing', act: 'i:dnGrab', v: 'edit', on: r.grab === 'edit', dis }, { id: 'dn:grab:any', label: 'Anyone', act: 'i:dnGrab', v: 'any', on: r.grab !== 'edit', dis }] },
+    { label: 'Who can change its view', row: [{ id: 'dn:view:edit', label: 'Only while editing', act: 'i:dnView', v: 'edit', on: r.view === 'edit', dis }, { id: 'dn:view:any', label: 'Anyone', act: 'i:dnView', v: 'any', on: r.view !== 'edit', dis }] },
+    { p: 'Anyone (the default): with editing off, a visitor too carries it (a headset\'s grip; a page\'s drag of a node) and changes its view on its card, for everyone here. Its node card anyone moves by its band, always.', c: 'faint' });
 }
 
 // the picture pages every data network of the scene holds on the chip, in MB (each its own NETD: two of one pack twice), as
@@ -435,13 +479,13 @@ function dnPaneSig() {
   if (!it || it.kind !== 'w') return DN.folders ? DN.folders.length : '';
   const D = it.dn, st = D && D.net ? D.net.brief() : null, W = wrOf(it);
   return [D ? D.state : '', D ? D.why : '', D ? !!D.desc : '', st ? st.loaded + '/' + st.failed : '', W ? W.fp + W.n.join(',') : '', dnFolders().length, Math.round(dnPagesMB()),
-    DN.dev.pics, DN.dev.names, st ? st.sharpFailed > 0 : '', D ? D.fk + '|' + (D.marksN || 0) : ''].join();
+    DN.dev.pics, DN.dev.names, st ? st.sharpFailed > 0 : '', D ? D.fk + '|' + (D.marksN || 0) : '', dnViewAny(it), visitMove(it)].join();
 }
 function dnetsDispose() {
   if (DN_CONV) DN_CONV.stop();   // (a conversion under way fails: its workers stopped)
   for (const r of UP.rows) if (r.abort) r.abort();   // (and its upload under way, or its wait to try again, ends: e7b_upload.js)
   for (const it of DN.list) dnetDrop(it);
-  DN.list = []; DN.rev = -1; DN.page = null; DN.own.clear(); DN.folders = null; DN.fRev = null;
+  DN.list = []; DN.rev = -1; DN.page = null; DN.own.clear(); DN.folders = null; DN.fRev = null; DNDRAG = null;
 }
 // (for tests: STUDIO.dnet(id)) its record, its data's state, what NETD draws, its selection, its card, the last presses
 function dnetState(id) {
@@ -457,7 +501,11 @@ function dnetState(id) {
     hints: D.H ? { kindsOff: D.H.kindsOff, layKinds: D.H.layKinds, hubs: D.H.hubs, without: D.H.without, layers: D.H.layers, layersOff: D.H.layersOff, layLabels: D.H.layLabels, time: D.H.time, legend: D.H.legend } : null,
     marks: D.marksN || 0, dev: Object.assign({}, DN.dev),
     // (NA: the look as NETD draws it now: its factors, the thick links drawn, the chip's largest point)
-    look: net ? net.look() : null };
+    look: net ? net.look() : null,
+    // (V2: the gates as now, the card's place as drawn (null: beside the network) and where it stands in the items' frame,
+    // held here, the card of your own (mine: NETV's, this device's), a page's drag under way)
+    gates: { grab: visitMove(it), view: dnViewAny(it), edit: editOn() }, cardPose: D.cp ? { p: D.cp.p.slice(), q: D.cp.q.slice() } : null, cardHeld: D.held || 0,
+    cardAt: D.card ? D.card.position.toArray() : null, mine: NETV.own(), ownEl: !!(NETV.ownEl() && NETV.ownEl().style.display !== 'none'), drag: DNDRAG ? { kind: DNDRAG.kind, go: !!DNDRAG.go } : null };
 }
 // (the bench's and the tests' fixed steps, step 17: bench/probes/datanet.js 'set'; each as a person's press would make it,
 // an edit an Undo step, editing on or off: the bench measures with it off) op: 'kind' (only kind k on; -1 as the data
@@ -486,6 +534,61 @@ function dnBench(op, k, id) {
   else return null;
   return dnetState(it.id);
 }
+// ------------------------------------------------------------- a page's drag (V2) --
+// a page's press with editing off: on a card's band it drags the card (NETV.pageGrab); on a node of a network anyone may
+// move (visitMove) it waits: let go under 2 px it is a click (its node selected, Shift as a Shift-click), from 8 px the
+// network moves along the floor (on the level where it was taken, keeping its offset from the pointer), written for
+// everyone ten times a second and as it is let go, no Undo step (an item anyone may move: visitDown). Else the canvas's own
+// (an orbit, a click). The network's box is not taken on a page: a drag over its empty space orbits as before
+let DNDRAG = null;
+function dnetDown(ev) {
+  if (APP.mode !== 'explore' || editOn() || XR.on || GRAB.on || ev.button !== 0 || DNDRAG || PDRAG || !DN.list.length) return false;
+  GL.world.updateMatrixWorld(true);
+  const rc = pointerRay(ev.clientX, ev.clientY), o = visitPick(rc), h = NETV.pagePoint(rc, o), it = h ? dnRec(h.id) : null;
+  if (!h || !dnUsable(it)) return false;
+  if (h.part === 'band') {
+    if (!NETV.pageGrab(h, rc)) return false;
+    DNDRAG = { kind: 'card', id: it.id, pid: ev.pointerId };
+    orbit.held = true; DN.page = null;
+    sfxAct('grab', 'world', h.point.toArray());
+    return true;
+  }
+  if (h.part !== 'node' || !visitMove(it)) return false;
+  const at = GL.world.worldToLocal(h.point.clone());
+  DNDRAG = { kind: 'net', id: it.id, pid: ev.pointerId, h, x0: ev.clientX, y0: ev.clientY, d: 0, shift: ev.shiftKey, y: at.y, off: it.holder.position.clone().sub(at), go: false };
+  orbit.held = true;
+  return true;
+}
+function dnetMoveTo(ev) {
+  const D = DNDRAG;
+  if (D.kind === 'card') { GL.world.updateMatrixWorld(true); NETV.pageDrag(pointerRay(ev.clientX, ev.clientY)); return; }
+  const it = dnRec(D.id);
+  if (!it || !visitMove(it)) { dnetUp(true); return; }
+  D.d = Math.max(D.d, Math.hypot(ev.clientX - D.x0, ev.clientY - D.y0));
+  if (!D.go) {
+    if (D.d < 8) return;
+    D.go = true; poseRest(it); it.carry = true; it.gl = null; DN.page = null;
+    sfxAct('grab', 'world', D.h.point.toArray());
+  }
+  const ray = pointerRay(ev.clientX, ev.clientY).ray.clone();
+  GL.world.updateMatrixWorld(true);
+  ray.applyMatrix4(_dnm.copy(GL.world.matrixWorld).invert());   // (into the scene's frame)
+  _dnPl.set(_dnv.set(0, 1, 0), -D.y);
+  if (!ray.intersectPlane(_dnPl, _dnq) || _dnq.distanceTo(ray.origin) > 60) return;
+  it.holder.position.set(_dnq.x + D.off.x, it.holder.position.y, _dnq.z + D.off.z);
+  wkTouch(it.holder); carryWrite(it);
+}
+// (lost: taken from it meanwhile, nothing pressed)
+function dnetUp(lost) {
+  const D = DNDRAG;
+  DNDRAG = null; orbit.held = false;
+  if (!D) return;
+  if (D.kind === 'card') { NETV.pageUp(); return; }
+  const it = dnRec(D.id);
+  if (D.go) { if (it) { carryWrite(it, true); it.carry = false; sfxAct('drop', 'world', it.holder.getWorldPosition(new THREE.Vector3()).toArray()); } return; }
+  if (!lost && D.d < 2 && it) dnetPress(D.h, null, D.shift);   // (a click on its node)
+}
+const _dnPl = new THREE.Plane(), _dnq = new THREE.Vector3();
 // (for tests) where a node is drawn now, in the page's pixels (x, y) and the world: a test points there
 function dnetNodeOnPage(id, i) {
   const it = dnRec(id);

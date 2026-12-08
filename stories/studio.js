@@ -901,6 +901,19 @@ const NETVS = (() => {
     const n = [...new Set(v.n.filter(i => Number.isInteger(i) && i >= 0 && i < 1e7))].slice(0, SEL);
     return { fp: v.fp, n, at: Math.round(v.at) };
   }
+  function pose(x) {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+    const p = x.p, q = x.q;
+    if (!Array.isArray(p) || p.length !== 3 || !p.every(v => fin(v) && Math.abs(v) <= 1000)) return null;
+    if (!Array.isArray(q) || q.length !== 4 || !q.every(v => fin(v) && Math.abs(v) <= 2)) return null;
+    const n = Math.hypot(q[0], q[1], q[2], q[3]);
+    if (n < 1e-6 || (x.ts !== undefined && !(fin(x.ts) && x.ts >= 0)) || (x.h !== undefined && x.h !== 1)) return null;
+    const r = { p: p.map(v => Math.round(v * 1000) / 1000 || 0), q: q.map(v => Math.round(v / n * 1e4) / 1e4 || 0) };
+    if (x.ts !== undefined) r.ts = Math.round(x.ts);
+    if (x.h === 1) r.h = 1;
+    return r;
+  }
+  const samePose = (a, b) => (!a || !b ? !a && !b : a.p[0] === b.p[0] && a.p[1] === b.p[1] && a.p[2] === b.p[2] && a.q[0] === b.q[0] && a.q[1] === b.q[1] && a.q[2] === b.q[2] && a.q[3] === b.q[3]);
   const lv = (r, k) => (r[k] === undefined ? 1 : r[k]);
   const lkTo = (k, cur, d) => {
     const S = LK[k].steps;
@@ -1087,7 +1100,7 @@ const NETVS = (() => {
     return null;
   }
   return { LOOKS, LINKS, PAL, SEL, LIST, LK, LKK, lkOf, col, list, norm, sel, lv, lkTo, lookOf, sameLook, mk, mkNot, lay, hints, hintCols, show, sameShow, view,
-    num, name, values, kindName, controls, press };
+    num, name, values, kindName, controls, press, pose, samePose };
 })();
 // three.js r128's own add-ons (three@0.128.0, examples/js; MIT, as three.min.js: three.LICENSE.txt), and r133's
 // KTX2Loader and WorkerPool (three@0.133.0, examples/js: the KTX2 textures; MIT likewise), unchanged, and
@@ -6035,6 +6048,10 @@ const NETV = (() => {
   const ALL = [];
   let armedV = null;
   const _v = new T.Vector3(), _ray = new T.Raycaster(), PLANE = new T.PlaneGeometry(1, 1);
+  const DN_GLIDE = 250, DN_WRITE = 100, CARD_PARTS = ['band', 'card', 'link', 'close', 'back'];
+  let MINE = null, mineRev = 0, PAGE = null, OWN = null, ownXR = false, PDR = null;
+  const _p = new T.Vector3(), _q = new T.Quaternion(), _s = new T.Vector3(), _m = new T.Matrix4(), _m2 = new T.Matrix4(), _p2 = new T.Vector3(), _q2 = new T.Quaternion(),
+    _pl = new T.Plane(), _e = new T.Euler(0, 0, 0, 'YXZ'), _Y = new T.Vector3(0, 1, 0);
   const pad = i => String(i).padStart(2, '0');
   const site = to => { try { return new URL(to).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
   const words = (s, n) => String(s).replace(/\s+/g, ' ').trim().slice(0, n);
@@ -6150,6 +6167,7 @@ const NETV = (() => {
     const R = o.renderer, F = o.frame, src = o.src, fx = o.fx || {}, dev = o.dev || { pics: true, names: true };
     const touch = F.touch || noop, chk = F.chk || noop, changed = o.changed || noop, note = o.note || noop, now = o.now || (() => performance.now());
     const act = fx.act || noop, buzz = fx.buzz || noop, link = fx.link || linkGo, why = fx.why || linkWhy;
+    const CS = o.card || {}, shared = !!CS.shared, gate = o.gate || {};
     const warm = x => {
       if (o.warm) { o.warm(x); return; }
       const sc = new T.Scene(), G = typeof GL !== 'undefined' ? GL : null;
@@ -6163,16 +6181,42 @@ const NETV = (() => {
     cpicB.rotation.y = textB.rotation.y = Math.PI; cpicB.position.z = textB.position.z = -0.002;
     card.add(cpic, cpicB, text, textB); card.visible = false;
     const cardMeshes = [text, textB, cpic, cpicB];
+    let band = null, bandB = null, back = null, backB = null, bm = null, bkm = null, btex = null, bktex = null;
+    const hitsBand = cardMeshes.slice(), hitsBack = cardMeshes.slice();
+    if (shared) {
+      const bcv = canvas(512, 48), bx = bcv.getContext('2d');
+      bx.fillStyle = o.col || '#46d9ff'; bx.fillRect(0, 0, 512, 48);
+      bx.fillStyle = 'rgba(4,19,28,0.62)';
+      for (let k = 0; k < 6; k++) for (let j = 0; j < 2; j++) { bx.beginPath(); bx.arc(196 + k * 12, 17 + j * 14, 3.2, 0, 7); bx.fill(); }
+      bx.textAlign = 'center'; bx.textBaseline = 'middle'; fit(bx, '✕', 34, 700, '#04131c', 480, 25, 40, 20);
+      btex = tex(bcv, R); bm = new T.MeshBasicMaterial({ map: btex, toneMapped: false });
+      band = new T.Mesh(PLANE, bm); bandB = new T.Mesh(PLANE, bm);
+      band.scale.y = bandB.scale.y = 48 / 512; band.position.y = bandB.position.y = 0.75 + 0.008 + 24 / 512;
+      bandB.rotation.y = Math.PI; bandB.position.z = -0.002;
+      const kcv = canvas(160, 48), kx = kcv.getContext('2d');
+      kx.fillStyle = '#0a121e'; kx.fillRect(0, 0, 160, 48); kx.strokeStyle = '#04131c'; kx.lineWidth = 4; kx.strokeRect(2, 2, 156, 44);
+      kx.textAlign = 'center'; kx.textBaseline = 'middle'; fit(kx, '↩ Back', 28, 700, '#f2f6fc', 80, 25, 144, 16);
+      bktex = tex(kcv, R); bkm = new T.MeshBasicMaterial({ map: bktex, toneMapped: false });
+      back = new T.Mesh(PLANE, bkm); backB = new T.Mesh(PLANE, bkm);
+      back.scale.set(160 / 512, 48 / 512, 1); backB.scale.copy(back.scale);
+      back.position.set(360 / 512 - 0.5, band.position.y, 0.003); backB.position.set(0.5 - 360 / 512, band.position.y, -0.005); backB.rotation.y = Math.PI;
+      back.visible = backB.visible = false;
+      card.add(band, bandB, back, backB);
+      hitsBand.push(band, bandB); hitsBack.push(band, bandB, back, backB);
+    }
     const tip = o.tag ? o.tag() : null;
     if (tip) tip.visible = false;
-    const v = { id: o.id, key: '', gen: 0, state: 'wait', why: '', card, text, textB, cpic, cpicB, tip, pcv, tcv, box: [1, 1, 1], cardW: 0.5, said: null, armed: 0 };
+    const v = { id: o.id, key: '', gen: 0, state: 'wait', why: '', card, text, textB, cpic, cpicB, tip, pcv, tcv, box: [1, 1, 1], cardW: 0.5, said: null, armed: 0,
+      cp: null, cpG: 0, cpP: new T.Vector3(), cpQ: new T.Quaternion(), cpH: { p: [0, 0, 0], q: [0, 0, 0, 1] }, held: 0, wrote: 0, pd: null, ownOn: o.own !== false,
+      title: typeof o.title === 'function' ? o.title : null };
     const fresh = () => Object.assign(v, { P: null, H: null, Q: null, net: null, desc: '', ms: {}, buf: null, vf: null, cq: null, big: false, kc: null, mk: null, lay: 0, links: 0,
       selW: undefined, same: false, sel: [], hov: -1, tipI: -1, tipR: null, rec: null, cardK: '', fk: '', marksOn: true, lw: 0, lk: null, marksN: 0, ar: null,
       mkY: null, mkL: null, mkG: undefined, pw: 0, show: null, hide: null, hideK: '', draws: 0, pic: null });
     fresh();
-    const dropPic = () => { if (v.pic && v.pic.url) URL.revokeObjectURL(v.pic.url); v.pic = null; };
+    const dropPic = () => { const e = v.pic; if (e && e.url) URL.revokeObjectURL(e.url); v.pic = null; if (e && !e.from && v.picLeft) v.picLeft(e); };
     const unmake = () => { if (v.net) { v.net.dispose(); v.net = null; touch(F.holder); } };
     v.reset = key => {
+      if (MINE && MINE.v === v) mineDrop();
       unmake(); dropPic();
       const g = v.gen + 1;
       fresh();
@@ -6183,6 +6227,9 @@ const NETV = (() => {
     };
     v.take = buf => { v.buf = buf; v.vf = null; v.state = 'verify'; };
     v.usable = () => !!(v.net && o.usable());
+    v.canGrab = () => !!(gate.grab && v.usable() && gate.grab());
+    v.canView = () => !!(gate.view && gate.view());
+    v.cardCan = () => shared && v.usable() && (!CS.can || !!CS.can());
     v.name = i => NETVS.name(v.P, o.view(), i);
     v.values = i => NETVS.values(v.P, o.view(), i);
     function fitBox() {
@@ -6295,24 +6342,44 @@ const NETV = (() => {
     v.relabel = () => { v.cardK = ''; if (v.net) { v.net.names(false); v.net.names(dev.names); } };
     v.dev = (k, on) => { if (v.net) { if (k === 'pics') v.net.sharp(on); else v.net.names(on); } };
     v.picFor = i => {
-      const P = v.P, B = P.bigOf ? P.bigOf(i) : null, key = v.key + '|' + i, g = v.gen;
+      const key = v.key + '|' + i, g = v.gen;
       if (v.pic && v.pic.key === key) return v.pic;
       dropPic();
+      const m = MINE && MINE.v === v && MINE.pic && MINE.pic.key === key && MINE.pic.state !== 'failed' && !MINE.pic.from ? MINE.pic : null;
+      if (m) return (v.pic = { key, i, state: m.state, img: m.img, url: '', from: m });
       const e = v.pic = { key, i, state: 'loading', img: null, url: '' };
       const still = () => v.pic === e && v.gen === g;
-      const done = s => { if (still()) { e.state = s; if (v.cardK === 'drawn') v.cardK = 'pic'; changed(); } };
+      picFetch(i, e, still, s => { if (still()) { e.state = s; if (v.cardK === 'drawn') v.cardK = 'pic'; changed(); ownFrom(e, s); } });
+      return e;
+    };
+    v.ownPic = i => {
+      const key = v.key + '|' + i, c = v.pic && v.pic.key === key && v.pic.state !== 'failed' && !v.pic.from ? v.pic : null;
+      if (c) return { key, i, state: c.state, img: c.img, url: '', from: c };
+      const e = { key, i, state: 'loading', img: null, url: '' }, g = v.gen;
+      const still = () => !!MINE && MINE.pic === e && v.gen === g;
+      picFetch(i, e, still, s => {
+        if (!still()) return;
+        e.state = s; ownDirty();
+        if (v.pic && v.pic.from === e) { v.pic.state = s; v.pic.img = e.img; if (v.cardK === 'drawn') v.cardK = 'pic'; changed(); }
+      });
+      return e;
+    };
+    function ownFrom(e, s) { const m = MINE && MINE.v === v ? MINE.pic : null; if (m && m.from === e) { m.state = s; m.img = e.img; ownDirty(); } }
+    v.picLeft = e => { const m = MINE && MINE.v === v ? MINE.pic : null; if (m && m.from === e && m.state === 'loading') { MINE.pic = null; MINE.pic = v.ownPic(MINE.i); ownDirty(); } };
+    v.ownLeft = e => { if (v.pic && v.pic.from === e && v.pic.state === 'loading') { v.pic = null; v.cardK = ''; } };
+    function picFetch(i, e, still, done) {
+      const P = v.P, B = P.bigOf ? P.bigOf(i) : null;
       const decoded = im => { const fin = () => { if (!still()) return; if (im.naturalWidth > 0 && im.naturalHeight > 0) { e.img = im; done('ready'); } else done('failed'); }; if (im.decode) im.decode().then(fin, fin); else fin(); };
       const show = b => { if (!still()) return; if (!b) throw new Error('none'); e.url = URL.createObjectURL(b); const im = new Image(); im.onload = () => { if (still()) decoded(im); }; im.onerror = () => done('failed'); im.src = e.url; };
       if (!B) {
         const f = src.image ? src.image(String(P.image ? P.image(i) : '').trim()) : null;
-        if (!f || f.bytes > DN_BIG_MB * 1048576) { e.state = 'none'; return e; }
+        if (!f || f.bytes > DN_BIG_MB * 1048576) { e.state = 'none'; return; }
         src.get(f.name).then(x => { if (!x.ok) throw new Error('HTTP ' + x.status); return x.blob(); }).then(show).catch(() => done('failed'));
-        return e;
+        return;
       }
-      if (!src.bundle(B.b)) { e.state = 'none'; return e; }
+      if (!src.bundle(B.b)) { e.state = 'none'; return; }
       v.bigBlob(i).then(show).catch(() => done('failed'));
-      return e;
-    };
+    }
     v.bigBlob = i => {
       const P = v.P, B = P && P.bigOf ? P.bigOf(i) : null, name = B ? src.bundle(B.b) : '';
       if (!B || !name) return Promise.resolve(null);
@@ -6353,13 +6420,14 @@ const NETV = (() => {
       w.fillStyle = '#0a121e'; w.fillRect(0, 0, DN_TW, DN_TH);
       w.fillStyle = o.col; w.fillRect(0, 0, DN_TW, 6);
       w.textAlign = 'left'; w.textBaseline = 'alphabetic';
-      fit(w, '✕', 34, 700, '#8ea3bf', DN_TW - 44, 46, 40, 20);
+      if (!shared) fit(w, '✕', 34, 700, '#8ea3bf', DN_TW - 44, 46, 40, 20);
+      const nw = DN_TW - (shared ? 40 : 80);
       if (changedPack) {
-        fit(w, 'The network changed', 36, 700, '#f2f6fc', 20, 52, DN_TW - 80, 20);
+        fit(w, 'The network changed', 36, 700, '#f2f6fc', 20, 52, nw, 20);
         w.font = `400 24px B612, ${FONT}`; w.fillStyle = '#c9d6e8';
         wrap(w, 'This device has another version of its data than the one the selection was made in.', DN_TW - 40).slice(0, 3).forEach((s, k) => w.fillText(s, 20, 98 + k * 32));
       } else {
-        fit(w, v.name(i), 36, 700, '#f2f6fc', 20, 52, DN_TW - 80, 20);
+        fit(w, v.name(i), 36, 700, '#f2f6fc', 20, 52, nw, 20);
         const deg = P.ro[i + 1] - P.ro[i];
         fit(w, `${P.id(i)} · ${deg} link${deg === 1 ? '' : 's'}`, 24, 400, '#8ea3bf', 20, 88, DN_TW - 40, 16);
         v.values(i).forEach(([k, val], j) => fit(w, `${k}: ${val}`, 24, 400, '#c9d6e8', 20, 124 + j * 30, DN_TW - 40, 16));
@@ -6373,11 +6441,79 @@ const NETV = (() => {
     function cardPlace() {
       const h = F.holder, s = h.scale.x, cw = Math.min(0.7, Math.max(0.35, 0.3 * s));
       v.cardW = cw;
-      card.position.copy(h.position).add(_v.set(v.box[0] * s / 2 + 0.06 + cw / 2, 0, 0).applyQuaternion(h.quaternion));
-      card.quaternion.copy(h.quaternion);
+      if (v.cp) { card.position.fromArray(v.cp.p); card.quaternion.fromArray(v.cp.q); }
+      else {
+        card.position.copy(h.position).add(_v.set(v.box[0] * s / 2 + 0.06 + cw / 2, 0, 0).applyQuaternion(h.quaternion));
+        card.quaternion.copy(h.quaternion);
+      }
+      if (v.cpG) {
+        const k = (performance.now() - v.cpG) / DN_GLIDE;
+        if (k >= 1) v.cpG = 0;
+        else { const e = k * k * (3 - 2 * k); card.position.lerpVectors(v.cpP, card.position, e); _q.copy(card.quaternion); card.quaternion.copy(v.cpQ).slerp(_q, e); }
+      }
+      if (back && back.visible !== !!v.cp) back.visible = backB.visible = !!v.cp;
       card.scale.setScalar(cw);
       chk(card);
     }
+    card.shared = (p, glide) => {
+      if (!shared) return false;
+      const x = p ? NETVS.pose(p) : null;
+      if (v.held || NETVS.samePose(v.cp, x)) return false;
+      v.cpG = glide && card.visible ? performance.now() : 0;
+      if (v.cpG) { v.cpP.copy(card.position); v.cpQ.copy(card.quaternion); }
+      v.cp = x ? { p: x.p, q: x.q } : null;
+      return true;
+    };
+    card.own = () => (MINE && MINE.v === v ? ownOf() : null);
+    card.pose = () => v.cp;
+    v.cardBack = pt => {
+      if (!shared || !v.cp || (CS.can && !CS.can())) return false;
+      if (card.visible) { v.cpG = performance.now(); v.cpP.copy(card.position); v.cpQ.copy(card.quaternion); }
+      v.cp = null; v.held = 0; v.pd = null; if (PDR === v) PDR = null;
+      if (CS.move) CS.move(null);
+      act('click', pt || null); note(-1, 'back');
+      return true;
+    };
+    function cpHold() { card.position.toArray(v.cpH.p); card.quaternion.toArray(v.cpH.q); v.cp = v.cpH; v.cpG = 0; v.wrote = 0; v.held = 1; }
+    function cardWrite(held) {
+      if (!CS.move || !v.cp) return;
+      const P = v.cp, x = { p: P.p.map(a => Math.round(a * 1000) / 1000), q: P.q.map(a => Math.round(a * 1e4) / 1e4), ts: Math.round(now()) };
+      if (held) x.h = 1; else v.cp = { p: x.p, q: x.q };
+      CS.move(x);
+    }
+    function cardHeld() { const t = performance.now(); if (t - v.wrote >= DN_WRITE) { v.wrote = t; cardWrite(true); } }
+    v.cardGrip = M => {
+      if (!v.cardCan() || !card.visible || v.held) return null;
+      card.updateMatrixWorld(true);
+      const off = new T.Matrix4().copy(M).invert().multiply(card.matrixWorld);
+      cpHold();
+      return off;
+    };
+    v.cardCarry = (M, off) => {
+      _m.multiplyMatrices(M, off).decompose(_p, _q, _s);
+      F.parent.updateWorldMatrix(true, false); _m2.copy(F.parent.matrixWorld).invert().decompose(_p2, _q2, _s);
+      _p.applyMatrix4(_m2); _q.premultiply(_q2);
+      _e.setFromQuaternion(_q, 'YXZ'); _q.setFromAxisAngle(_Y, _e.y);
+      _p.toArray(v.cpH.p); _q.toArray(v.cpH.q); v.cp = v.cpH;
+      cardHeld();
+    };
+    v.cardLetGo = () => { if (!v.held) return; v.held = 0; v.pd = null; cardWrite(false); };
+    v.cardPageGrab = (h, rc) => {
+      if (!v.cardCan() || !card.visible || v.held) return false;
+      card.updateMatrixWorld(true);
+      v.pd = { n: rc.ray.direction.clone().negate(), pt: h.point.clone(), off: new T.Vector3().setFromMatrixPosition(card.matrixWorld).sub(h.point) };
+      cpHold();
+      return true;
+    };
+    v.cardPageDrag = rc => {
+      if (!v.pd) return;
+      _pl.setFromNormalAndCoplanarPoint(v.pd.n, v.pd.pt);
+      if (!rc.ray.intersectPlane(_pl, _p) || _p.distanceTo(rc.ray.origin) > 60) return;
+      _p.add(v.pd.off);
+      F.parent.updateWorldMatrix(true, false); F.parent.worldToLocal(_p);
+      _p.toArray(v.cpH.p); v.cp = v.cpH;
+      cardHeld();
+    };
     v.nodeAt = (i, out) => {
       const k = 3 * (v.net.layoutNow() * v.P.n + i), pos = v.P.pos;
       v.net.inner.updateWorldMatrix(true, false);
@@ -6413,18 +6549,21 @@ const NETV = (() => {
         v.nodeAt(hv, _v); F.parent.worldToLocal(_v); tip.position.copy(_v).y += 0.03 + 0.5 * net.size(hv) * F.holder.scale.x; chk(tip);
       } else v.tipI = -1;
       if (tip && tipOn !== tip.visible) { tip.visible = tipOn; touch(tip); }
+      ownStep();
     };
     v.hit = (rc, best) => {
       const net = v.net;
       if (!net) return best || null;
       if (card.visible) {
         card.updateMatrixWorld(true);
-        const h = rc.intersectObjects(cardMeshes, false)[0];
+        const h = rc.intersectObjects(!shared ? cardMeshes : v.cp ? hitsBack : hitsBand, false)[0];
         if (h && (!best || h.distance < best.dist)) {
           let part = 'card';
-          if ((h.object === text || h.object === textB) && h.uv) {
+          if (h.object === back || h.object === backB) part = 'back';
+          else if ((h.object === band || h.object === bandB) && h.uv) part = h.uv.x * 512 > 448 ? 'close' : 'band';
+          else if ((h.object === text || h.object === textB) && h.uv) {
             const px = h.uv.x * DN_TW, py = (1 - h.uv.y) * DN_TH;
-            part = py > DN_TH - 56 ? 'link' : px > DN_TW - 64 && py < 64 ? 'close' : 'card';
+            part = py > DN_TH - 56 ? 'link' : !shared && px > DN_TW - 64 && py < 64 ? 'close' : 'card';
           }
           best = { id: v.id, i: -1, part, dist: h.distance, point: h.point.clone() };
         }
@@ -6453,12 +6592,15 @@ const NETV = (() => {
         if (shift) n = cur.includes(h.i) ? cur.filter(j => j !== h.i) : cur.concat(h.i).slice(-NETVS.SEL);
         else n = cur.length === 1 && cur[0] === h.i ? [] : [h.i];
         v.select(n);
+        if (v.ownOn && n.includes(h.i)) mineSet(v, h.i);
         v.armed = 0; if (armedV === v) armedV = null; v.said = null;
         note(h.i, n.length ? 'selected' : 'cleared');
         act(n.length ? 'pick' : 'click', h.point);
         if (c) buzz(c, 0.3, 20);
         return true;
       }
+      if (h.part === 'back') { v.cardBack(h.point); return true; }
+      if (h.part === 'band') return true;
       if (h.part === 'close') { v.select([]); note(-1, 'closed'); act('click', h.point); return true; }
       if (h.part !== 'link' || !(W && W.fp === v.P.fp && cur.length)) return true;
       const i = cur[cur.length - 1], to = v.P.url(i);
@@ -6473,18 +6615,125 @@ const NETV = (() => {
       return true;
     };
     v.dispose = () => {
+      if (MINE && MINE.v === v) mineDrop();
       unmake(); dropPic();
       v.gen++;
       if (card.parent) card.parent.remove(card);
       if (tip && tip.parent) tip.parent.remove(tip);
       pm.dispose(); tm.dispose(); ptex.dispose(); ttex.dispose();
+      if (bm) { bm.dispose(); bkm.dispose(); btex.dispose(); bktex.dispose(); }
       if (tip) tip.userData.drop();
       if (armedV === v) armedV = null;
+      if (PDR === v) PDR = null;
       const k = ALL.indexOf(v);
       if (k >= 0) ALL.splice(k, 1);
+      pageOn();
+      if (!ALL.length && OWN) { OWN.el.remove(); OWN = null; }
     };
     ALL.push(v);
+    pageOn();
     return v;
+  }
+  const ownOf = () => {
+    const M = MINE;
+    if (!M) return null;
+    const v = M.v, ok = !!v.P && v.P.fp === M.fp && M.i < v.P.n;
+    return { id: v.id, i: M.i, fp: M.fp, ok, name: ok ? v.name(M.i) : M.name, pic: M.pic ? M.pic.state : '' };
+  };
+  function mineSet(v, i) {
+    if (MINE && MINE.v === v && MINE.i === i && MINE.fp === v.P.fp) return;
+    mineDrop(true);
+    MINE = { v, i, fp: v.P.fp, name: v.name(i), pic: null };
+    MINE.pic = v.ownPic(i);
+    ownDirty();
+  }
+  function mineDrop(quiet) {
+    if (!MINE) return;
+    const e = MINE.pic, mv = MINE.v;
+    if (e && e.url) URL.revokeObjectURL(e.url);
+    MINE = null;
+    if (e && !e.from) mv.ownLeft(e);
+    if (!quiet) ownDirty();
+  }
+  function ownDirty() { mineRev++; ownHtml(); }
+  function pageOn() {
+    const want = ALL.some(x => x.ownOn) && typeof HOST !== 'undefined' && typeof HOST.menuPage === 'function';
+    if (want && !PAGE) PAGE = HOST.menuPage({ id: 'netcard', label: 'Card', draw: ownDraw, sig: ownSig, press: ownPress });
+    else if (!want && PAGE) { PAGE(); PAGE = null; }
+  }
+  const ownSig = () => mineRev + '|' + (MINE ? (MINE.v.usable() ? 1 : 0) + (MINE.pic ? MINE.pic.state : '') : '');
+  function ownPicDraw(g, x, y, S, px) {
+    const e = MINE && MINE.pic;
+    g.fillStyle = '#0b1322'; g.fillRect(x, y, S, S);
+    if (e && e.img) { const iw = e.img.naturalWidth || S, ih = e.img.naturalHeight || S, k = Math.min(S / iw, S / ih); g.drawImage(e.img, x + (S - iw * k) / 2, y + (S - ih * k) / 2, iw * k, ih * k); return; }
+    g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
+    fit(g, e && e.state === 'loading' ? 'Loading...' : 'No picture', px, 600, '#8ea3bf', x + S / 2, y + S / 2, S - 12, 10);
+    g.restore();
+  }
+  function ownDraw(K) {
+    const g = K.ctx, M = MINE;
+    let y = K.y;
+    g.font = K.font(21); g.fillStyle = K.muted;
+    if (!M) { y += K.wrap('Point at a node of a network and press the trigger: its card stays here, on this headset only, whatever others pick next.', K.x, y, K.w, 30, 4); return y; }
+    const O = ownOf(), v = M.v, S = 240, tx = K.x + S + 20, tw = K.w - S - 20;
+    ownPicDraw(g, K.x, y, S, 26);
+    g.font = K.font(28, 700); g.fillStyle = K.ink; g.fillText(K.fit(O.name, tw), tx, y);
+    let ty = y + 42;
+    g.font = K.font(21); g.fillStyle = K.muted;
+    if (O.ok) {
+      const P = v.P, deg = P.ro[M.i + 1] - P.ro[M.i];
+      g.fillText(K.fit(`${P.id(M.i)} · ${deg} link${deg === 1 ? '' : 's'}`, tw), tx, ty); ty += 32;
+      g.fillStyle = '#c9d6e8';
+      for (const [k, val] of v.values(M.i)) { g.fillText(K.fit(`${k}: ${val}`, tw), tx, ty); ty += 30; }
+    } else ty += K.wrap('The network changed since: this device has another version of its data.', tx, ty, tw, 28, 3);
+    if (o_title(v)) { g.fillStyle = K.faint; g.fillText(K.fit(o_title(v), tw), tx, Math.max(ty + 4, y + S - 26)); }
+    y += S + 20;
+    K.button('show', K.x, y, K.bw, 64, 'Show it here', { dis: !(O.ok && v.usable()) });
+    K.button('forget', K.x + K.bw + 16, y, K.bw, 64, 'Forget it');
+    y += 80;
+    g.font = K.font(20); g.fillStyle = K.faint;
+    y += K.wrap('Your card: the node you picked last, on this headset only. Show it here selects it again, for everyone at the network.', K.x, y, K.w, 28, 3);
+    return y;
+  }
+  const o_title = v => (v.title ? String(v.title() || '') : '');
+  function ownPress(id) {
+    const M = MINE, O = ownOf();
+    if (!M) return;
+    if (id === 'forget') { mineDrop(); return; }
+    if (id === 'show' && O.ok && M.v.usable()) { M.v.select([M.i]); M.v.cardK = ''; }
+  }
+  function ownStep() { const xr = typeof HOST !== 'undefined' && !!HOST.session; if (xr !== ownXR) { ownXR = xr; ownHtml(); } }
+  function ownHtml() {
+    if (typeof document === 'undefined' || !document.body) return;
+    const M = MINE, on = !!M && !ownXR && M.v.ownOn;
+    if (!on) { if (OWN) OWN.el.style.display = 'none'; return; }
+    if (!OWN) {
+      const el = document.createElement('div');
+      el.className = 'netv-own';
+      el.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:20;display:flex;gap:10px;align-items:flex-start;width:300px;max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 10px;border-radius:10px;background:rgba(10,18,30,0.92);color:#e7eef8;font:13px/1.35 B612,"Segoe UI",Arial,sans-serif;box-shadow:0 2px 12px rgba(0,0,0,0.45)';
+      const cv = canvas(128, 128); cv.style.cssText = 'width:64px;height:64px;border-radius:6px;flex:none';
+      const body = document.createElement('div'); body.style.cssText = 'min-width:0;flex:1';
+      const line = (css) => { const d = document.createElement('div'); d.style.cssText = css; body.appendChild(d); return d; };
+      const t = line('font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'), sub = line('color:#95a6bd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'), vals = line('color:#c9d6e8'), foot = line('margin-top:4px;color:#6c7d94;font-size:11px');
+      foot.textContent = 'Your card: the node you picked last, on this device only.';
+      const btn = (label, title, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.title = title; b.style.cssText = 'font:inherit;font-size:12px;color:#e7eef8;background:rgba(149,166,189,0.16);border:1px solid rgba(149,166,189,0.4);border-radius:6px;padding:2px 8px;cursor:pointer;margin-top:4px;margin-right:6px'; b.addEventListener('click', ev => { ev.stopPropagation(); fn(); }); return b; };
+      const show = btn('Show it here', 'Select it again, for everyone at the network', () => ownPress('show'));
+      body.appendChild(show);
+      const x = btn('✕', 'Forget it', () => ownPress('forget')); x.style.cssText += ';margin:0;flex:none';
+      el.append(cv, body, x);
+      document.body.appendChild(el);
+      OWN = { el, cv, t, sub, vals, show, rev: -1 };
+    }
+    if (OWN.rev !== mineRev) {
+      OWN.rev = mineRev;
+      const O = ownOf(), v = M.v;
+      OWN.t.textContent = O.name;
+      if (O.ok) { const P = v.P, deg = P.ro[M.i + 1] - P.ro[M.i]; OWN.sub.textContent = `${P.id(M.i)} · ${deg} link${deg === 1 ? '' : 's'}` + (o_title(v) ? ' · ' + o_title(v) : ''); OWN.vals.textContent = v.values(M.i).map(([k, val]) => `${k}: ${val}`).join(' · '); }
+      else { OWN.sub.textContent = 'The network changed since.'; OWN.vals.textContent = ''; }
+      OWN.show.disabled = !O.ok;
+      ownPicDraw(OWN.cv.getContext('2d'), 0, 0, 128, 18);
+    }
+    OWN.el.style.display = 'flex';
   }
   const of = id => { for (const v of ALL) if (v.id === id) return v; return null; };
   function hit(rc) {
@@ -6516,7 +6765,25 @@ const NETV = (() => {
     c.dnGo = null;
     if (v && v.usable() && v.armed >= performance.now()) v.open(c.dnGoI);
   }
-  return { make, hit, of, ray, pressHand, pagePoint, release, all: ALL, LABEL_H: DN_LABEL_H, LABEL_NEAR: DN_LABEL_NEAR, HOV: DN_HOV, ARM: DN_ARM };
+  function grip(c, h, M) {
+    const v = h && CARD_PARTS.includes(h.part) ? of(h.id) : null, off = v ? v.cardGrip(M) : null;
+    if (!off) return false;
+    c.dnC = { id: v.id, off };
+    return true;
+  }
+  function carry(c, M) {
+    const C = c && c.dnC;
+    if (!C) return;
+    const v = of(C.id);
+    if (!v || !v.cardCan() || !v.card.visible) { letGo(c); return; }
+    v.cardCarry(M, C.off);
+  }
+  function letGo(c) { const C = c && c.dnC; if (!C) return; c.dnC = null; const v = of(C.id); if (v) v.cardLetGo(); }
+  function pageGrab(h, rc) { const v = h && h.part === 'band' ? of(h.id) : null; if (!v || !v.cardPageGrab(h, rc)) return false; PDR = v; return true; }
+  function pageDrag(rc) { if (PDR && PDR.cardCan()) PDR.cardPageDrag(rc); }
+  function pageUp() { const v = PDR; PDR = null; if (v) v.cardLetGo(); }
+  return { make, hit, of, ray, pressHand, pagePoint, release, grip, carry, letGo, pageGrab, pageDrag, pageUp, own: ownOf, ownEl: () => (OWN ? OWN.el : null),
+    all: ALL, LABEL_H: DN_LABEL_H, LABEL_NEAR: DN_LABEL_NEAR, HOV: DN_HOV, ARM: DN_ARM };
 })();
 const NARRATION_SYNC = [[0, 0], [5, 5]];
 function storyT(t) {
@@ -11304,7 +11571,7 @@ function grabOf(x, r) {
 }
 const GRAB_KINDS = ['o', 'p'];
 const KEY_KINDS = ['o', 'p', 'e'];
-const visitMove = it => !!(it && it.rec && it.rec.grab && GRAB_KINDS.includes(it.kind) && !editOn() && STU.scene && !editLocked() && !it.rec.locked && !it.rec.trk && !it.rec.puppet);
+const visitMove = it => !!(it && it.rec && (it.kind === 'w' ? it.rec.grab !== 'edit' : it.rec.grab && GRAB_KINDS.includes(it.kind)) && !editOn() && STU.scene && !editLocked() && !it.rec.locked && !it.rec.trk && !it.rec.puppet);
 const PF_STAMP = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,3})?Z$/, PF_IDS = 1000;
 function normPf(x) {
   if (x === undefined || x === null) return undefined;
@@ -12630,6 +12897,7 @@ function undo() {
 function undoList(list) {
   for (const u of list.slice().reverse()) {
     if (u.kind === 'v' && u.before) { const cur = STU.items.get(u.id); if (cur && cur.kind === 'v') u.before = Object.assign({}, u.before, { play: cur.rec.play }); }
+    if (u.kind === 'w' && u.before) { const cur = STU.items.get(u.id), b = Object.assign({}, u.before); delete b.card; if (cur && cur.kind === 'w' && cur.rec.card) b.card = cur.rec.card; u.before = b; }
     if (u.kind === 'set') putSettings(u.before); else if (u.before) putItem(u.id, u.kind, u.before); else removeItem(u.id);
   }
   for (const it of STU.items.values()) { if (it.cutNote) it.cutNote = ''; if (it.note) it.note = ''; }
@@ -12859,7 +13127,7 @@ const ITEM_ACT = {
 const PANE_ONLY = ['pnOnIt', 'pclearArm', 'keyPick', 'pickFor', 'followPick', 'bones', 'bonePage', 'cutPick', 'preview', 'gpick', 'flash', 'open', 'hold', 'rec', 'recStop', 'recCancel', 'recArm', 'restart'];
 function itemAct(act, v, id) {
   const it = STU.items.get(id || STU.sel);
-  if (!it || !editOn() || !ITEM_ACT[act]) return;
+  if (!it || !ITEM_ACT[act] || !(editOn() || dnViewAct(it, act))) return;
   if (lockStops(it, act)) { lockRefused(it); return; }
   if (recStops(it, act)) return;
   if (PANE_ONLY.includes(act)) { ITEM_ACT[act](it, v); dirty(true); return; }
@@ -22566,8 +22834,14 @@ function normDnet(x, P, has, name, one) {
   if (!q || (has('w') && !fin(x.w)) || !okFile(src) || src.length > 160) return null;
   const r = { name: name('Data network'), p: P, q, w: has('w') ? r2(clamp(x.w, 0.2, DN_WMAX)) : 2, src, look: one('look', DN_LOOKS, 'pictures') };
   NETVS.norm(x, r, o => { if (x.sync === 'own') o.sync = 'own'; });
+  for (const k of ['grab', 'view']) if (x[k] === 'edit') r[k] = 'edit'; else if (x[k] != null) r[k] = null;
+  if (x.card != null) r.card = NETVS.pose(x.card);
   return lockOf(x, showsOf(x, r));
 }
+const DN_VIEW_ACTS = ['dnLook', 'dnLay', 'dnLinks', 'dnSize', 'dnColor', 'dnLabel', 'dnKind', 'dnKinds', 'dnHub', 'dnHubs', 'dnLayer', 'dnMarks', 'dnLk'];
+const dnViewAny = it => !!(it && it.kind === 'w' && it.rec.view !== 'edit' && STU.scene && !editLocked());
+const dnViewAct = (it, act) => DN_VIEW_ACTS.includes(act) && dnViewAny(it);
+const dnCardMove = (it, pose) => { if (STU.items.get(it.id) === it) setRec(it.id, { card: pose || undefined }); };
 const dnOwn = it => it.rec.sync === 'own';
 const normWr = v => NETVS.sel(v);
 const wrOf = it => (dnOwn(it) ? DN.own.get(it.id) : STU.wr.get(it.id)) || null;
@@ -22594,6 +22868,7 @@ function dnetLook(id) {
 function dnetRec(it, was, room) {
   it.look.name.userData.set(tagName(it.rec) + ' · data network', it.look.col, 0.075);
   if (it.dn) it.dn.restyle();
+  if (it.dn) it.dn.card.shared(it.rec.card || null, !!room);
   if (was && was.label !== it.rec.label && it.dn) it.dn.relabel();
   if (!was || was.sync === it.rec.sync) return;
   if (it.dn) it.dn.selW = undefined;
@@ -22653,7 +22928,10 @@ function dnViewer(it) {
       fit: box => { L.box = box; L.hit.scale.fromArray(box); L.line.scale.fromArray(box); wkTouch(it.holder); } },
     usable: () => dnUsable(it), tag: () => LOOKS.tag(30), warm: warmModel,
     fx: { act: (n, p) => sfxAct(n, 'world', p ? p.toArray() : null), buzz },
-    note: (i, what) => dnNote(it, i, what), changed: () => dirty() });
+    note: (i, what) => dnNote(it, i, what), changed: () => dirty(),
+    card: { shared: true, move: pose => dnCardMove(it, pose), can: () => !editLocked() },
+    gate: { grab: () => visitMove(it), view: () => editOn() || dnViewAny(it) }, title: () => it.rec.name });
+  D.card.shared(it.rec.card || null, false);
   return D;
 }
 function dnLoad(it) {
@@ -22732,7 +23010,7 @@ function dnetRay(rc, c) {
   return NETV.ray(rc, c);
 }
 function dnetPagePoint(rc, other) {
-  const h = DN.list.length && !editOn() ? NETV.pagePoint(rc, other) : null;
+  const h = DN.list.length && !editOn() ? NETV.pagePoint(rc, other && dnRec(other.id) ? null : other) : null;
   DN.page = h;
   if (h) { GL.camera.updateMatrixWorld(); DN.pageCam.copy(GL.camera.matrixWorld); }
   return !!h;
@@ -22749,6 +23027,7 @@ function dnetPress(h, c, shift) {
 const dnetRelease = c => NETV.release(c);
 function dnNote(it, i, what) { DN.log.push({ id: it.id, i, what, at: Math.round(performance.now()) }); if (DN.log.length > 20) DN.log.shift(); }
 const DN_ACT = { dnClear: id => { const it = dnRec(id || STU.sel); if (it && it.dn && it.dn.P) wrSet(it, []); },
+  dnBack: id => { const it = dnRec(id || STU.sel); if (it && it.rec.card && !editLocked()) { if (!(it.dn && it.dn.cardBack(null))) dnCardMove(it, null); } },
   dnNearPics: () => dnDev('pics', !DN.dev.pics), dnNearNames: () => dnDev('names', !DN.dev.names) };
 function dnDev(k, on) {
   DN.dev[k] = !!on;
@@ -22793,6 +23072,8 @@ Object.assign(ITEM_ACT, {
   dnLayer: (it, v) => dnPress(it, 'layer', v),
   dnMarks: (it, v) => dnPress(it, 'marks', v),
   dnLk: (it, v) => dnPress(it, 'lk', v),
+  dnGrab: (it, v) => { if (['edit', 'any'].includes(v)) dnSet(it, { grab: v === 'edit' ? 'edit' : undefined }); },
+  dnView: (it, v) => { if (['edit', 'any'].includes(v)) dnSet(it, { view: v === 'edit' ? 'edit' : undefined }); },
 });
 MOVE_ACTS.push('dnWidth', 'dnWidthD');
 const DN_STATE = { wait: 'waiting for the scene\'s files', fetch: 'reading its files', tables: 'reading its tables', verify: 'checking its pack', read: 'reading its pack', hints: 'reading its pack', make: 'drawing it', marks: 'labelling its map', prep: 'getting it ready', ready: 'shown', none: 'no network in its folder', convert: 'to convert on a laptop', failed: 'could not be read' };
@@ -22821,15 +23102,24 @@ function dnetBlocks(it, B, dis, mv) {
   if (W && W.fp !== P.fp) B.push({ p: 'Its selection was made in another version of its data: the network changed.', c: 'amber' });
   else if (W && W.n.length) B.push({ p: 'Selected: ' + W.n.filter(i => i < P.n).map(i => dnName(it, i)).join(', '), c: 'muted' }, { row: [{ id: 'dn:clear', label: 'Clear the selection', act: 'dnClear', v: it.id }] });
   B.push({ p: 'With editing off, anyone pointing at a node sees its name; a press shows its card (its picture, its values, its link), for everyone here or each person on their own. Shift-click adds nodes (12 at most).', c: 'faint' });
+  if (r.card) B.push({ label: 'Its card: where it was left', row: [{ id: 'dn:back', label: 'Back beside the network', act: 'dnBack', v: it.id, dis: editLocked() }] });
   const C = NETVS.controls({ r, P, H: D && D.H, S: D && D.show, kc: D && D.kc, big: !!(D && D.big), marks: D ? D.marksN : 0, st, dev: DN.dev });
   for (const c of C) if (c.dev) B.push(dnBlock(c, dis));
-  if (dis) return;
+  if (dis) {
+    if (dnViewAny(it)) { B.push({ label: 'Its view, for everyone here', p: 'Anyone may change how it is drawn; Only editing in its card while editing keeps that to editors.', c: 'faint' }); for (const c of C) if (!c.dev) B.push(dnBlock(c, false)); }
+    else B.push({ p: r.view === 'edit' ? 'Only editing changes how it is drawn.' : 'Its view is not changed while the story is locked.', c: 'faint' });
+    if (visitMove(it)) B.push({ p: XR.on ? 'Anyone may move it: the grip carries it (on a node or anywhere in its box), and its card by its top band.' : 'Anyone may move it: drag a node (a click selects it), and its card by its top band.', c: 'faint' });
+    return;
+  }
   const fs = dnFolders();
   if (fs.length > 1) B.push({ label: 'Data folder', list: fs.map(f => ({ id: 'dn:src:' + f.path, label: f.path, sub: (f.pack ? 'a pack' : 'tables') + ' · ' + mb(f.bytes), act: 'i:dnSrc', v: f.path, on: f.path === r.src, dis })) });
   for (const c of C) if (!c.dev) B.push(dnBlock(c, dis));
   B.push({ label: `Width: ${metres(r.w)}`, row: [{ id: 'dn:w:-', label: '−0.2 m', act: 'i:dnWidthD', v: -0.2, dis: mv }, { id: 'dn:w:+', label: '+0.2 m', act: 'i:dnWidthD', v: 0.2, dis: mv }, { id: 'dn:w:h', label: '×0.5', act: 'i:dnWidth', v: 0.5, dis: mv }, { id: 'dn:w:d', label: '×2', act: 'i:dnWidth', v: 2, dis: mv }] },
     { label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }] },
-    { label: 'Selection for', row: [{ id: 'dn:sync:all', label: 'Everyone here', act: 'i:dnSync', v: 'all', on: !dnOwn(it), dis }, { id: 'dn:sync:own', label: 'Each person', act: 'i:dnSync', v: 'own', on: dnOwn(it), dis }] });
+    { label: 'Selection for', row: [{ id: 'dn:sync:all', label: 'Everyone here', act: 'i:dnSync', v: 'all', on: !dnOwn(it), dis }, { id: 'dn:sync:own', label: 'Each person', act: 'i:dnSync', v: 'own', on: dnOwn(it), dis }] },
+    { label: 'Who can move it', row: [{ id: 'dn:grab:edit', label: 'Only while editing', act: 'i:dnGrab', v: 'edit', on: r.grab === 'edit', dis }, { id: 'dn:grab:any', label: 'Anyone', act: 'i:dnGrab', v: 'any', on: r.grab !== 'edit', dis }] },
+    { label: 'Who can change its view', row: [{ id: 'dn:view:edit', label: 'Only while editing', act: 'i:dnView', v: 'edit', on: r.view === 'edit', dis }, { id: 'dn:view:any', label: 'Anyone', act: 'i:dnView', v: 'any', on: r.view !== 'edit', dis }] },
+    { p: 'Anyone (the default): with editing off, a visitor too carries it (a headset\'s grip; a page\'s drag of a node) and changes its view on its card, for everyone here. Its node card anyone moves by its band, always.', c: 'faint' });
 }
 const DN_PAGES_MB = 200;
 function dnPagesMB() {
@@ -22842,13 +23132,13 @@ function dnPaneSig() {
   if (!it || it.kind !== 'w') return DN.folders ? DN.folders.length : '';
   const D = it.dn, st = D && D.net ? D.net.brief() : null, W = wrOf(it);
   return [D ? D.state : '', D ? D.why : '', D ? !!D.desc : '', st ? st.loaded + '/' + st.failed : '', W ? W.fp + W.n.join(',') : '', dnFolders().length, Math.round(dnPagesMB()),
-    DN.dev.pics, DN.dev.names, st ? st.sharpFailed > 0 : '', D ? D.fk + '|' + (D.marksN || 0) : ''].join();
+    DN.dev.pics, DN.dev.names, st ? st.sharpFailed > 0 : '', D ? D.fk + '|' + (D.marksN || 0) : '', dnViewAny(it), visitMove(it)].join();
 }
 function dnetsDispose() {
   if (DN_CONV) DN_CONV.stop();
   for (const r of UP.rows) if (r.abort) r.abort();
   for (const it of DN.list) dnetDrop(it);
-  DN.list = []; DN.rev = -1; DN.page = null; DN.own.clear(); DN.folders = null; DN.fRev = null;
+  DN.list = []; DN.rev = -1; DN.page = null; DN.own.clear(); DN.folders = null; DN.fRev = null; DNDRAG = null;
 }
 function dnetState(id) {
   const it = dnRec(id);
@@ -22861,7 +23151,9 @@ function dnetState(id) {
     kinds: D.P && D.P.kinds ? D.P.kinds.slice() : null, show: D.show ? { lay: D.show.lay, base: D.show.base, on: D.show.on.map(Number), sel: D.show.sel.map(Number), hidden: [...D.show.hidden], layers: [...D.show.lon], hiddenNodes: net ? net.stats().hidden : 0 } : null,
     hints: D.H ? { kindsOff: D.H.kindsOff, layKinds: D.H.layKinds, hubs: D.H.hubs, without: D.H.without, layers: D.H.layers, layersOff: D.H.layersOff, layLabels: D.H.layLabels, time: D.H.time, legend: D.H.legend } : null,
     marks: D.marksN || 0, dev: Object.assign({}, DN.dev),
-    look: net ? net.look() : null };
+    look: net ? net.look() : null,
+    gates: { grab: visitMove(it), view: dnViewAny(it), edit: editOn() }, cardPose: D.cp ? { p: D.cp.p.slice(), q: D.cp.q.slice() } : null, cardHeld: D.held || 0,
+    cardAt: D.card ? D.card.position.toArray() : null, mine: NETV.own(), ownEl: !!(NETV.ownEl() && NETV.ownEl().style.display !== 'none'), drag: DNDRAG ? { kind: DNDRAG.kind, go: !!DNDRAG.go } : null };
 }
 const dnLookNone = () => { const o = {}; for (const k of NETVS.LKK) o[k] = undefined; return o; };
 function dnBench(op, k, id) {
@@ -22883,6 +23175,54 @@ function dnBench(op, k, id) {
   else return null;
   return dnetState(it.id);
 }
+let DNDRAG = null;
+function dnetDown(ev) {
+  if (APP.mode !== 'explore' || editOn() || XR.on || GRAB.on || ev.button !== 0 || DNDRAG || PDRAG || !DN.list.length) return false;
+  GL.world.updateMatrixWorld(true);
+  const rc = pointerRay(ev.clientX, ev.clientY), o = visitPick(rc), h = NETV.pagePoint(rc, o), it = h ? dnRec(h.id) : null;
+  if (!h || !dnUsable(it)) return false;
+  if (h.part === 'band') {
+    if (!NETV.pageGrab(h, rc)) return false;
+    DNDRAG = { kind: 'card', id: it.id, pid: ev.pointerId };
+    orbit.held = true; DN.page = null;
+    sfxAct('grab', 'world', h.point.toArray());
+    return true;
+  }
+  if (h.part !== 'node' || !visitMove(it)) return false;
+  const at = GL.world.worldToLocal(h.point.clone());
+  DNDRAG = { kind: 'net', id: it.id, pid: ev.pointerId, h, x0: ev.clientX, y0: ev.clientY, d: 0, shift: ev.shiftKey, y: at.y, off: it.holder.position.clone().sub(at), go: false };
+  orbit.held = true;
+  return true;
+}
+function dnetMoveTo(ev) {
+  const D = DNDRAG;
+  if (D.kind === 'card') { GL.world.updateMatrixWorld(true); NETV.pageDrag(pointerRay(ev.clientX, ev.clientY)); return; }
+  const it = dnRec(D.id);
+  if (!it || !visitMove(it)) { dnetUp(true); return; }
+  D.d = Math.max(D.d, Math.hypot(ev.clientX - D.x0, ev.clientY - D.y0));
+  if (!D.go) {
+    if (D.d < 8) return;
+    D.go = true; poseRest(it); it.carry = true; it.gl = null; DN.page = null;
+    sfxAct('grab', 'world', D.h.point.toArray());
+  }
+  const ray = pointerRay(ev.clientX, ev.clientY).ray.clone();
+  GL.world.updateMatrixWorld(true);
+  ray.applyMatrix4(_dnm.copy(GL.world.matrixWorld).invert());
+  _dnPl.set(_dnv.set(0, 1, 0), -D.y);
+  if (!ray.intersectPlane(_dnPl, _dnq) || _dnq.distanceTo(ray.origin) > 60) return;
+  it.holder.position.set(_dnq.x + D.off.x, it.holder.position.y, _dnq.z + D.off.z);
+  wkTouch(it.holder); carryWrite(it);
+}
+function dnetUp(lost) {
+  const D = DNDRAG;
+  DNDRAG = null; orbit.held = false;
+  if (!D) return;
+  if (D.kind === 'card') { NETV.pageUp(); return; }
+  const it = dnRec(D.id);
+  if (D.go) { if (it) { carryWrite(it, true); it.carry = false; sfxAct('drop', 'world', it.holder.getWorldPosition(new THREE.Vector3()).toArray()); } return; }
+  if (!lost && D.d < 2 && it) dnetPress(D.h, null, D.shift);
+}
+const _dnPl = new THREE.Plane(), _dnq = new THREE.Vector3();
 function dnetNodeOnPage(id, i) {
   const it = dnRec(id);
   if (!it || !it.dn || !it.dn.net) return null;
@@ -24967,11 +25307,12 @@ function rayPickNow(ray, o, PL, W, S) {
   const gh = !!c.object.userData.ghost;
   return { id: c.object.userData.id, corner: c.object.userData.corner, point: c.point.clone(), dist: c.distance, ray: kind(c) === 'o' ? Object.assign(ray.ray.clone(), { ghost: gh }) : null, ghost: gh };
 }
-function visitPick(ray) {
+function visitPick(ray, nets) {
   const L = [];
   for (const it of STU.items.values()) {
+    if (it.kind === 'w' && !nets) continue;
     if (!(visitMove(it) || pressable(it) || wearable(it) || linkable(it)) || !it.holder.visible || !it.shown || it.notHere) continue;
-    if (it.kind === 'o') { if (it.model) L.push(it.proxy); } else if (it.kind === 'k') L.push(it.look.hit); else L.push(it.look.mesh.visible ? it.look.mesh : it.look.fill);
+    if (it.kind === 'o') { if (it.model) L.push(it.proxy); } else if (it.kind === 'k' || it.kind === 'w') L.push(it.look.hit); else L.push(it.look.mesh.visible ? it.look.mesh : it.look.fill);
   }
   const h = L.length ? ray.intersectObjects(L, false)[0] : null;
   return h ? { id: h.object.userData.id, point: h.point.clone(), dist: h.distance, ray: null } : null;
@@ -25041,6 +25382,7 @@ function bindCanvas() {
     if (ev.pointerType === 'touch') DN.page = null;
     if (screenDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) {   } return; }
     if (paintDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) {   } return; }
+    if (dnetDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) {   } return; }
     if (visitDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) {   } return; }
     pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
     down = { x: ev.clientX, y: ev.clientY, moved: false, b: ev.button, shift: ev.shiftKey, tc: !!(GL.tc && (GL.tc.dragging || GL.tc.axis)) };
@@ -25053,6 +25395,7 @@ function bindCanvas() {
     if (PAINT.pg) { if (ev.pointerId === PAINT.pg.pid) paintMove(ev); return; }
     if (SCR.drag) { if (ev.pointerId === SCR.drag.pid) screenDragTo(ev); return; }
     if (PDRAG) { if (ev.pointerId === PDRAG.pid) visitMoveTo(ev); return; }
+    if (DNDRAG) { if (ev.pointerId === DNDRAG.pid) dnetMoveTo(ev); return; }
     if (!pts.has(ev.pointerId)) {
       screenHover(ev, cv);
       if (APP.mode === 'explore' && ev.pointerType !== 'touch' && !editOn() && !XR.on) {
@@ -25062,7 +25405,7 @@ function bindCanvas() {
           const h = visitPick(pointerRay(ev.clientX, ev.clientY)), it = h && STU.items.get(h.id);
           PRESS.hovPage = it && pressable(it) ? it.id : '';
           PRESS.cur = PRESS.hovPage || linkable(it) ? 'pointer' : it ? 'move' : 'grab';
-          if (dnetPagePoint(_rc, h)) PRESS.cur = 'pointer';
+          if (dnetPagePoint(_rc, h)) PRESS.cur = DN.page.part === 'band' ? 'move' : 'pointer';
         }
         cv.style.cursor = PRESS.cur || 'grab';
       }
@@ -25094,6 +25437,7 @@ function bindCanvas() {
     if (PAINT.pg && ev.pointerId === PAINT.pg.pid) { paintUp(); return; }
     if (SCR.drag && ev.pointerId === SCR.drag.pid) { screenDragEnd(); return; }
     if (PDRAG && ev.pointerId === PDRAG.pid) { visitUp(); return; }
+    if (DNDRAG && ev.pointerId === DNDRAG.pid) { dnetUp(ev.type !== 'pointerup'); return; }
     pts.delete(ev.pointerId);
     if (pts.size < 2) pinch = 0;
     if (APP.mode === 'explore' && down && !down.moved && !down.tc && ev.type === 'pointerup' && performance.now() - X.tcUp > 200) {
@@ -29208,8 +29552,14 @@ const _gw = new THREE.Vector3(), _gwq = new THREE.Quaternion();
 const itemGripLocked = () => { try { return !!(HOST.room && HOST.room.inRoom && HOST.room.inRoom() && HOST.room.gripLocked && HOST.room.gripLocked()); } catch (e) { return false; } };
 function xrGrab(c, on) {
   xrLetGo(c);
-  const h = on ? holdHover(c) : c.hover;
+  let h = on ? holdHover(c) : c.hover;
   if (!on || !h || h.kind === 'bar') return;
+  if (h.kind === 'dnet') {
+    if (XR.stories || h.menu || itemGripLocked()) return;
+    if (NETV.grip(c, h, c.g.matrix)) { buzz(c, 0.4, 25); sfxAct('grab', 'world', h.point ? h.point.toArray() : null); return; }
+    if (h.part !== 'node') return;
+    h = { kind: 'item', id: h.id, point: h.point };
+  }
   if (XR.stories || h.menu || (h.kind === 'item' ? itemGripLocked() : HOST.anchor.locked(h.kind))) return;
   if (h.kind === 'item') {
     const it = STU.items.get(h.id);
@@ -29280,6 +29630,7 @@ const holdStep = () => {
 };
 function xrLetGo(c) {
   paintLetGo(c);
+  if (c.dnC) { NETV.letGo(c); sfxAct('drop', 'world', null); }
   const G = c.grab;
   c.grab = null;
   if (G && G.target === 'panel' && Number.isFinite(G.ps)) { XR.pSpin = G.ps; XR.pYaw = yawOf(XR.panelGroup.quaternion, XR.panelGroup.rotation.y); }
@@ -29700,10 +30051,10 @@ function xrPoint(c, dt) {
     dist = h.distance;
   } else if (!XR.stories && APP.mode === 'explore') {
     if (XR.pickStale && editOn()) { XR.pickStale = false; GL.world.updateMatrixWorld(true); }
-    const ih = !DEV.pick ? null : editOn() ? rayPick(XR.raycaster, { inside: true }) : visitPick(XR.raycaster);
+    const ih = !DEV.pick ? null : editOn() ? rayPick(XR.raycaster, { inside: true }) : visitPick(XR.raycaster, true);
     const bh = DEV.pick ? screenRay(XR.raycaster, performance.now()) : null;
     const dh = DEV.pick ? dnetRay(XR.raycaster, c) : null;
-    if (dh && (!ih || dh.dist < ih.dist) && (!bh || dh.dist < bh.dist)) { hit = { kind: 'dnet', id: dh.id, i: dh.i, part: dh.part, point: dh.point }; dist = dh.dist; }
+    if (dh && (!ih || dh.dist < ih.dist || ih.id === dh.id) && (!bh || dh.dist < bh.dist)) { hit = { kind: 'dnet', id: dh.id, i: dh.i, part: dh.part, point: dh.point }; dist = dh.dist; }
     else if (bh && (!ih || bh.dist <= ih.dist + 0.02)) { hit = { kind: 'bar', id: bh.id, key: bh.key, frac: bh.frac, point: bh.point }; dist = bh.dist; }
     else if (ih) { hit = { kind: 'item', id: ih.id, corner: ih.corner, point: ih.point, ray: ih.ray, inside: !!ih.inside }; dist = ih.dist; }
     else {
@@ -29719,6 +30070,7 @@ function xrPoint(c, dt) {
   paintXR(c, c.src.gamepad, dt);
   if (c.wantPress) { c.wantPress = false; if (!trigOnly(c)) { xrPress(c); XR.pickStale = true; } }
   if (c.grab) { const p0 = pT(); carry(c, dt); if (PRF.on) PRF.carry = (PRF.carry || 0) + performance.now() - p0; }
+  if (c.dnC) NETV.carry(c, g.matrix);
   if (c.press && c.press.kind === 'panel' && c.press.r.drag && hit && hit.kind === 'panel' && hit.P === c.press.P) c.press.r.drag(hit.x, hit.y);
   const gp = c.src.gamepad;
   if (gp) {
@@ -31179,7 +31531,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '59009361c7dc0a9e';
+const STUDIO_BUILD = '2b2cf1791ee4c496';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

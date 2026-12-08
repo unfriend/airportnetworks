@@ -3574,7 +3574,10 @@ async function smallWorldRound() {
 // saying the network changed; the relay holds it in the station's state only. A clear on B reaches A, and C's card goes
 // too. A fourth page, D, joining after A's next selection sees it at once. Sync own on A: the key gone from the room, A
 // keeps its selection, B shows none; A's next selection stays on A, B's own on B; a selection A holds for the room while
-// each person's own is never sent; shared again, what A shows reaches B and C ignores it again
+// each person's own is never sent; shared again, what A shows reaches B and C ignores it again. The look (networks-73). Outside
+// editing (V2, networks-75): B with editing off carries the network, changes its view and moves its card to a shared place,
+// each reaching A and C; Back on A reaches B; a view made editing's only refuses B's change; the card of your own stays on
+// its device (in no state, not in the room)
 async function dnetRound() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'collab-datanet-'));
   fs.cpSync(path.join(root, 'tools', 'studio', 'test', 'scenes', 'datanet'), path.join(tmp, 'datanet'), { recursive: true });
@@ -3689,6 +3692,53 @@ async function dnetRound() {
     const lkB2 = await sUntil(B, `(() => { const s = STUDIO.dnet('${ID}'); return !('nodeK' in s.rec) && !('linkW' in s.rec) && s.look && s.look.node === 1 && s.look.linkW === 1 && !s.look.thick; })()`, 10000);
     check('datanet: the look (networks-73): node size and link thickness set on A reach B and C, drawn in place (the same network, links thick), and x1 again reaches B',
       lkB && lkC && lkB2 && bl0 && bl1 && cl0 && cl1 && !bl0.thick && bl1.same && cl1.same && bl1.thick && cl1.thick, JSON.stringify({ lkB, lkC, lkB2, bl0, bl1, cl0, cl1 }));
+    // ---- outside editing (V2, networks-75): B with editing off (as a visitor's page) carries the network, changes its view
+    // and moves its card to a shared place, each reaching A and C (C's pack another: the record's the same); Back on A
+    // reaches B; with the view editing's only (A, an editor's), B's change refused; the card of your own (the node each
+    // device pressed last) stays on its device: B's press of node 17 is the room's selection on A, A's own still node 11,
+    // and no own card in any state or the room
+    await sp(B, `(setEdit(false), 0)`);
+    const RC = p => sp(p, `(() => { const s = STUDIO.dnet('${ID}'); return { p: s.rec.p, look: s.rec.look || '', card: s.rec.card || null, pose: s.cardPose, view: s.rec.view || '', own: NETV.own() }; })()`);
+    const gB = await sp(B, `STUDIO.dnet('${ID}').gates`), v0 = await RC(A);
+    const cv = await sp(B, `(() => { const it = STU.items.get('${ID}'); if (!visitMove(it)) return null; it.holder.position.x += 0.4; wkTouch(it.holder); carryWrite(it, true); return it.rec.p; })()`);
+    const carA = await sUntil(A, `JSON.stringify(STU.items.get('${ID}').rec.p) === ${JSON.stringify(JSON.stringify(cv || 0))}`, 10000);
+    const carC = await sUntil(C, `JSON.stringify(STU.items.get('${ID}').rec.p) === ${JSON.stringify(JSON.stringify(cv || 0))}`, 10000);
+    const look1 = v0.look === 'discs' ? 'glow' : 'discs';
+    await sp(B, `(itemAct('dnLook', '${look1}', '${ID}'), 0)`);
+    const lookA = await sUntil(A, `STU.items.get('${ID}').rec.look === '${look1}'`, 10000), lookC = await sUntil(C, `STU.items.get('${ID}').rec.look === '${look1}'`, 10000);
+    check('datanet: outside editing (V2, networks-75): B with editing off may move and change the view (anyone by default); its carry (the record\'s place) and its view change reach A and C',
+      gB && gB.grab && gB.view && !gB.edit && !!cv && Math.abs(cv[0] - v0.p[0] - 0.4) < 1e-6 && carA && carC && lookA && lookC, JSON.stringify({ gB, p0: v0.p, cv, carA, carC, look1, lookA, lookC }));
+    // the card: B's hand grips it, lifts it 0.2 m and lets go (the viewer's own grip, as a headset's); Back on A
+    await sUntil(B, `STUDIO.dnet('${ID}').card`, 10000);
+    const cm = await sp(B, `(() => { const it = STU.items.get('${ID}'), D = it.dn; GL.world.updateMatrixWorld(true); D.card.updateMatrixWorld(true);
+      const M = D.card.matrixWorld.clone(), off = D.cardGrip(M); if (!off) return null; const d0 = STUDIO.dnet('${ID}').cardDraws;
+      D.cardCarry(new THREE.Matrix4().makeTranslation(0, 0.2, 0).multiply(M), off); const held = it.rec.card && it.rec.card.h; D.cardLetGo();
+      return { card: it.rec.card, held, draws: STUDIO.dnet('${ID}').cardDraws - d0 }; })()`);
+    const cardQ = cm && cm.card ? JSON.stringify(JSON.stringify({ p: cm.card.p, q: cm.card.q })) : '0';
+    const cardA = await sUntil(A, `(() => { const s = STUDIO.dnet('${ID}'); return !!s.rec.card && !s.rec.card.h && JSON.stringify({ p: s.rec.card.p, q: s.rec.card.q }) === ${cardQ} && !!s.cardPose && JSON.stringify(s.cardPose.p) === JSON.stringify(s.rec.card.p); })()`, 10000);
+    const cardC = await sUntil(C, `(() => { const s = STUDIO.dnet('${ID}'); return !!s.rec.card && JSON.stringify({ p: s.rec.card.p, q: s.rec.card.q }) === ${cardQ}; })()`, 10000);
+    const [ca, cc] = await Promise.all([A, C].map(RC));
+    check('datanet: outside editing (V2): B\'s hand carries the card 0.2 m up to a shared place (h: 1 while held, ts, no h once let go, never drawn again); the place reaches A (drawn there) and C',
+      !!cm && cm.held === 1 && cm.card && !('h' in cm.card) && cm.card.ts > 0 && cm.draws === 0 && cardA && cardC, JSON.stringify({ cm, ca: [ca.card, ca.pose], cc: cc.card }));
+    await sp(A, `(act('dnBack', '${ID}'), 0)`);
+    const backB = await sUntil(B, `(() => { const s = STUDIO.dnet('${ID}'); return !('card' in s.rec) && !s.cardPose; })()`, 10000);
+    // the view editing's only (A, an editor's change): B's change refused, B may still move it
+    await sp(A, `(change(() => setRec('${ID}', { view: 'edit' })), 0)`);
+    const vB = await sUntil(B, `STUDIO.dnet('${ID}').rec.view === 'edit' && !STUDIO.dnet('${ID}').gates.view`, 10000);
+    await sp(B, `(itemAct('dnLook', '${v0.look || 'pictures'}', '${ID}'), 0)`);
+    await B.waitForTimeout(600);
+    const [vb, va] = await Promise.all([B, A].map(RC)), gB2 = await sp(B, `STUDIO.dnet('${ID}').gates`);
+    check('datanet: outside editing (V2): Back on A reaches B (the card beside the network again); the view made editing\'s only on A refuses B\'s change (B may still move it)',
+      backB && vB && vb.look === look1 && va.look === look1 && gB2.grab && !gB2.view, JSON.stringify({ backB, vB, vb: vb.look, va: va.look, gB2 }));
+    // the card of your own: B presses node 17 (the room's selection, A's too); each device's own its own, in no state
+    await press(B, 17);
+    const sel17 = await sUntil(A, `STUDIO.dnet('${ID}').sel && STUDIO.dnet('${ID}').sel.n.join() === '17'`, 10000);
+    const [oa, ob, oc] = await Promise.all([A, B, C].map(p => sp(p, `(() => { const o = NETV.own(); return { own: o && { id: o.id, i: o.i }, state: /"own"|netcard/.test(JSON.stringify(HOST.cur.collab.state())) }; })()`)));
+    const r9 = await roomX(rc, sid), roomOwn = /netcard|"own"/.test(JSON.stringify(r9.x || {}));
+    check('datanet: the card of your own (V2): B\'s press of node 17 is the room\'s selection on A, B\'s own node 17, A\'s own still its own last (node 11), C none; never in a state or the room',
+      sel17 && ob.own && ob.own.i === 17 && oa.own && oa.own.i === 11 && !oc.own && !oa.state && !ob.state && !roomOwn, JSON.stringify({ sel17, oa, ob, oc, roomOwn }));
+    // (the room as it was: the view anyone's, its look, the network's place)
+    await sp(A, `(change(() => setRec('${ID}', { view: undefined, look: ${JSON.stringify(v0.look || undefined) || 'undefined'}, p: ${JSON.stringify(v0.p)} })), 0)`);
   } finally {
     for (const p of pages) await p.context().close().catch(() => {});
     await relayOff(R);

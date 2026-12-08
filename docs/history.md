@@ -169,7 +169,9 @@ numbers in `multiview-2026-12.md`; `docs/agents/layout.md` lists them.
 
 Moved out of AGENTS.md (docs/agents/shared-rooms.md); the facts and the owner's words that explain why rules exist.
 
-### FORMAT bumps (networks-10 to networks-74)
+### FORMAT bumps (networks-10 to networks-75)
+
+networks-75 (8 December 2026, V2, the network viewer outside editing; `docs/plan-2026-12-08.md`, V2, the owner: a data network is mostly used with editing off): the studio's data network record (`w.<id>`) gains `grab` and `view` (`'edit'` when only editing may move it or change its view; absent, the default: anyone, a visitor too) and `card` (its node card's shared place, `{ p, q, ts, h }` in the items' frame, moved by hand with `ts` and `h: 1` while held; absent: beside the network), kept in `layout.json`; `card` never in Undo. An older device would drop them: its visitors neither move the network nor change its view, and its card stays beside the network. The card of your own (the node a device pressed last) is never in the room.
 
 networks-74 (8 December 2026, P5, the studio's linked copies): the studio's group record (`g.<id>`) gains `pf`, a placed prefab's link to its prefab (`{ scene, path, name, saved, kept?, at, yaw, s, pids, ids, off? }`: which prefab and version, where its frame stands, the prefab's ids and this scene's pair by pair, unlinked), kept in `layout.json` and Undo. An older device would drop it, and its copies would follow their prefabs no more. Only a field was added; nothing changed meaning.
 

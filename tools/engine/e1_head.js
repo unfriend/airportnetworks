@@ -1020,6 +1020,11 @@ const NETK = (() => {
 // NETVS.sel(v) -> a selection { fp (the pack's fingerprint), n (at most SEL nodes, each once; empty: nothing selected, kept
 //   so a clear reaches everyone), at (a clock's ms) }, or null when v is not one
 // NETVS.hints(P), show(D, r), view(P, r), name(P, r, i), values(P, r, i), num(v): below, each where it is written
+// NETVS.pose(x) -> the node card's shared place (V2, 8 December 2026) as a host keeps it: { p (3 numbers within 1 km, to
+//   the millimetre: in the frame the card hangs in), q (a turn: 4 numbers, normalised, to 4 decimals), ts (the moment it was
+//   moved by hand, a clock's ms), h (1 while a hand or a drag holds it; else absent) }, or null when x is not one;
+//   samePose(a, b): the same place (p and q; ts and h left out, as every comparison of a move by hand leaves them out; null
+//   and null the same)
 // NETVS.controls(c) -> the viewer's controls as data, in the pane's order; NETVS.press(key, v, c) -> the change a press
 //   makes, a patch of the view (a field undefined: it goes) or null (none). c: { r (the view), P, H (hints'), S (show's, as
 //   drawn now), kc (each link kind's colour), big (pages larger than the chip takes: discs), marks (the map's labels made),
@@ -1072,6 +1077,19 @@ const NETVS = (() => {
     const n = [...new Set(v.n.filter(i => Number.isInteger(i) && i >= 0 && i < 1e7))].slice(0, SEL);
     return { fp: v.fp, n, at: Math.round(v.at) };
   }
+  function pose(x) {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+    const p = x.p, q = x.q;
+    if (!Array.isArray(p) || p.length !== 3 || !p.every(v => fin(v) && Math.abs(v) <= 1000)) return null;
+    if (!Array.isArray(q) || q.length !== 4 || !q.every(v => fin(v) && Math.abs(v) <= 2)) return null;
+    const n = Math.hypot(q[0], q[1], q[2], q[3]);
+    if (n < 1e-6 || (x.ts !== undefined && !(fin(x.ts) && x.ts >= 0)) || (x.h !== undefined && x.h !== 1)) return null;
+    const r = { p: p.map(v => Math.round(v * 1000) / 1000 || 0), q: q.map(v => Math.round(v / n * 1e4) / 1e4 || 0) };
+    if (x.ts !== undefined) r.ts = Math.round(x.ts);
+    if (x.h === 1) r.h = 1;
+    return r;
+  }
+  const samePose = (a, b) => (!a || !b ? !a && !b : a.p[0] === b.p[0] && a.p[1] === b.p[1] && a.p[2] === b.p[2] && a.q[0] === b.q[0] && a.q[1] === b.q[1] && a.q[2] === b.q[2] && a.q[3] === b.q[3]);
   const lv = (r, k) => (r[k] === undefined ? 1 : r[k]);
   // (the next step from cur along field k's ladder: d 1 the next above, -1 the next below (undefined past its ends), 0 back
   // to 1; the press and its button's state both from here, so a button is off exactly when its press would change nothing,
@@ -1301,7 +1319,7 @@ const NETVS = (() => {
     return null;
   }
   return { LOOKS, LINKS, PAL, SEL, LIST, LK, LKK, lkOf, col, list, norm, sel, lv, lkTo, lookOf, sameLook, mk, mkNot, lay, hints, hintCols, show, sameShow, view,
-    num, name, values, kindName, controls, press };
+    num, name, values, kindName, controls, press, pose, samePose };
 })();
 //#part smin
 // (slice P1-5) a smooth minimum of a and b over a width k: the soft union of two distances, which the sets' bodies and

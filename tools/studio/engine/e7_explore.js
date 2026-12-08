@@ -1232,12 +1232,14 @@ function rayPickNow(ray, o, PL, W, S) {
   const gh = !!c.object.userData.ghost;   // (its ghost: the ray met it where it is placed, not where it is drawn)
   return { id: c.object.userData.id, corner: c.object.userData.corner, point: c.point.clone(), dist: c.distance, ray: kind(c) === 'o' ? Object.assign(ray.ray.clone(), { ghost: gh }) : null, ghost: gh };
 }
-// without editing (v140): only the items anyone may move (rec.grab), shown here, by their unseen boxes (a shape by itself)
-function visitPick(ray) {
+// without editing (v140): only the items anyone may move (rec.grab), shown here, by their unseen boxes (a shape by itself);
+// a data network anyone may move (V2) only for a headset's grip (nets: its box; a page drags it by a node: dnetDown)
+function visitPick(ray, nets) {
   const L = [];
   for (const it of STU.items.values()) {
+    if (it.kind === 'w' && !nets) continue;
     if (!(visitMove(it) || pressable(it) || wearable(it) || linkable(it)) || !it.holder.visible || !it.shown || it.notHere) continue;   // (what anyone may move, v140, what can be pressed or pointed at, v146, goggles to put on in a headset, v197, and a link card, v297)
-    if (it.kind === 'o') { if (it.model) L.push(it.proxy); } else if (it.kind === 'k') L.push(it.look.hit); else L.push(it.look.mesh.visible ? it.look.mesh : it.look.fill);
+    if (it.kind === 'o') { if (it.model) L.push(it.proxy); } else if (it.kind === 'k' || it.kind === 'w') L.push(it.look.hit); else L.push(it.look.mesh.visible ? it.look.mesh : it.look.fill);
   }
   const h = L.length ? ray.intersectObjects(L, false)[0] : null;
   return h ? { id: h.object.userData.id, point: h.point.clone(), dist: h.distance, ray: null } : null;
@@ -1313,6 +1315,7 @@ function bindCanvas() {
     if (ev.pointerType === 'touch') DN.page = null;   // (a touch: no mouse points at a data network's node any more, e6zp_dnet.js)
     if (screenDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* nothing to capture */ } return; }   // (a screen's bar: e6q_screens.js)
     if (paintDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* nothing to capture */ } return; }   // (paint mode: a drag paints, e6r_paint.js)
+    if (dnetDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* nothing to capture */ } return; }   // (a data network's node or its card's band, editing off: V2, e6zp_dnet.js)
     if (visitDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* nothing to capture */ } return; }   // (without editing: an item anyone may move, v140)
     pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
     down = { x: ev.clientX, y: ev.clientY, moved: false, b: ev.button, shift: ev.shiftKey, tc: !!(GL.tc && (GL.tc.dragging || GL.tc.axis)) };
@@ -1325,6 +1328,7 @@ function bindCanvas() {
     if (PAINT.pg) { if (ev.pointerId === PAINT.pg.pid) paintMove(ev); return; }   // (a stroke being drawn)
     if (SCR.drag) { if (ev.pointerId === SCR.drag.pid) screenDragTo(ev); return; }   // (the seek bar held)
     if (PDRAG) { if (ev.pointerId === PDRAG.pid) visitMoveTo(ev); return; }
+    if (DNDRAG) { if (ev.pointerId === DNDRAG.pid) dnetMoveTo(ev); return; }   // (V2: e6zp_dnet.js)
     if (!pts.has(ev.pointerId)) {
       screenHover(ev, cv);   // (a screen or its bar under the pointer lights its bar)
       // (without editing: over an item anyone may move, the hand that drags it, v140)
@@ -1336,7 +1340,7 @@ function bindCanvas() {
           const h = visitPick(pointerRay(ev.clientX, ev.clientY)), it = h && STU.items.get(h.id);
           PRESS.hovPage = it && pressable(it) ? it.id : '';
           PRESS.cur = PRESS.hovPage || linkable(it) ? 'pointer' : it ? 'move' : 'grab';   // (a link card: the pointing hand, e6zp_link.js)
-          if (dnetPagePoint(_rc, h)) PRESS.cur = 'pointer';   // (a data network's node or card, nearer than the rest: e6zp_dnet.js)
+          if (dnetPagePoint(_rc, h)) PRESS.cur = DN.page.part === 'band' ? 'move' : 'pointer';   // (a data network's node or card, nearer than the rest: e6zp_dnet.js; its card's band moves it, V2)
         }
         cv.style.cursor = PRESS.cur || 'grab';
       }
@@ -1370,6 +1374,7 @@ function bindCanvas() {
     if (PAINT.pg && ev.pointerId === PAINT.pg.pid) { paintUp(); return; }
     if (SCR.drag && ev.pointerId === SCR.drag.pid) { screenDragEnd(); return; }
     if (PDRAG && ev.pointerId === PDRAG.pid) { visitUp(); return; }
+    if (DNDRAG && ev.pointerId === DNDRAG.pid) { dnetUp(ev.type !== 'pointerup'); return; }   // (V2: e6zp_dnet.js)
     pts.delete(ev.pointerId);
     if (pts.size < 2) pinch = 0;
     // a click: grabbed, it acts at the crosshair (the left button); in Walk view with a mouse, the first one grabs it
