@@ -13,9 +13,9 @@
 - 477: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (12.4 KB)
 - 555: Other tools (38.5 KB)
 - 615: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 627: Known red results on this machine (15.9 KB)
-- 671: Traps for a test writer (9.3 KB)
-- 763: Useful URL hashes and the console (4.8 KB)
+- 627: Known red results on this machine (17.1 KB)
+- 672: Traps for a test writer (9.5 KB)
+- 766: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -636,6 +636,7 @@ written down in the repository: the first person to chase one writes it here and
 | smoke, `anchored placement: no word while the saved place is being looked for` | no longer (row K, 27 November 2026) | the test's: its `N.wait` of 60 ms ran out during the first frames of a story just started under `--only`, so the status said *not found* before it was read. Now 2 s, and frames until *not found* (up to 10 s) instead of one sleep of 100 ms: it proves the status says *Finding* while the place is looked for and *not found* once the wait has passed |
 | collab `--walk` (`walkRound`): the `headAt` crash | fixed (row K, 27 November 2026) | the test's: the room-on-this-device block walked to the flock's station, and Arrange all never places Experiments, so `headAt(undefined)` threw. It walks to a station the room has |
 | collab main run: *a late joiner gets the stations, the clock and the explore state*; `--all`: *a page joining the room follows the arc*, *a card pressed there picks its story for everyone* and every arc check after it (then *allRound threw ... reading 'add'*); `--datanet`: *a fourth page joining ...* | fixed (8 December 2026; red on v320 to v323) | two causes. The app's: a page joining by `#s=XYZ` starts its own first story (airports) after up to 1.5 s, and one that finished loading after the page had followed a station (or taken the arc) counted as the person's own story and stopped the following (`own story` in the page's `__collabLog`); since then that start is no one's (`HOST.collab.booting`, `docs/agents/shared-rooms.md`). The test's: `allRound` pressed the headset's card by its index in `HOST.menu.cards()` right after opening the Experiments set, while the arch (`HOST.home`, rebuilt only in its frame) still showed the main set, so it pressed nmd; it now steps frames until `HOST.home.cards()` names the story (`pressCard`) |
+| collab `--arr`: *a copy opened at a station is the station's key st.<id>.arr ... both pages following it play it* and *a save at the station reaches the other page; Own story there ends the copy for both* | no longer (8 December 2026; red on v320 to v323, green on v324 in three runs and in two more with `VERSION` bumped and `whatsnew.json` left) | the app's, the race of the row above: the page that joins by `#s=` followed the qubits station while its own first story, airports, was starting, and that start counted as the person's own story (`own story` in its `__collabLog`), so it left the station, played qubits by itself and never read the station's copy (`st.<id>.arr`); the second check waited on the same page. Fixed in v324 (`starting()` in `shared.js`: the boot's first story is no one's, `HOST.collab.booting`, and a story loading while the room's waits behind it keeps the station). Not `whatsnew.json`, as a trap once said (corrected under "Traps for a test writer"). The first check's detail now prints each page's station, the copy it lays over and its `own story` entries (`at`): on v323 `{ st: '', applied: '', own: ['airports'] }` for that page |
 | collab main run, pretend-headset part: *headset: unused, the menu closes by itself; a ray resting on it keeps it open ...* (`idleHeld`) | flaky under load, row K's `--quick` | the test's: the ray counts as use only in a frame that finds its rest under 250 ms old (`shared.js` `hovOf`), and with `menuIdle(600)` one or two long software frames closed the menu. Since the review round the hold is 3.2 s against an idle time of 1.5 s; not yet run green at load |
 | collab main run: *a room on this device: Re-align with nothing to line up with keeps the stations where they are (the menu fits, also with a long note)* | intermittent (red in two `--quick` runs of three; red in both runs on v227, the full one and a `--quick`, not compared with v226) | the Circles tab drawn with only its header and tabs (vis 264 px, panel shown); cause not found. The check's detail now prints the rows drawn and whether the panel shows |
 | collab main run: *headset: in explore mode Recenter also puts the view back where the story put it there (not where the room had turned it), for everyone at its circle* | once, in v227's full run; green in a `--quick` run alone | the check's own 6 s wait for the turned view never saw it applied (`rcThere` false), so Recenter was never reached; taken for a timing flake on a loaded machine, cause not proven |
@@ -672,10 +673,12 @@ there.
 
 Found only by being bitten (the whole account is in `docs/history/testing.md`).
 
-- **A scratch copy with `VERSION` bumped needs `whatsnew.json` bumped too.** With `sw.js` at the next release and
-  `whatsnew.json` still naming the last, the collab round `--arr` fails its two station checks (the page that joins by
-  `#s=` never applies the copy) on `dev` as on a branch; with `whatsnew.json`'s `version` set to the same release (and
-  `node tools/release.mjs` run) it passes (step 16, 7 December 2026).
+- **`--arr`'s two station checks say nothing about `whatsnew.json`** (corrected 8 December 2026). Step 16 (7 December
+  2026) read them as red for a scratch copy with `VERSION` bumped and `whatsnew.json` still naming the last release, and
+  green once both named the same. That was the timing of a race, not its cause: they were red on v320 and v323 with both
+  files at the same release, and are green on v324 with `VERSION` bumped and `whatsnew.json` left. The cause was the
+  app's (the known-red table's `--arr` row). A red there now: read the first check's `at` (each page's station, the copy
+  it lays over, its `own story` entries) before anything else.
 
 - **Steps wait on frames, not time.** In this suite's software drawing a layer's write takes a few hundred ms (Sharp text:
   only that block's page, and any page given Quest Browser's user agent, as the `phone ar` block's Quest is, asks for `layers`;
