@@ -37,22 +37,22 @@
 - 2080: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
 - 2139: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
 - 2202: Real-world occlusion: bias, what it hides, tests (3.5 KB)
-- 2236: The developer notebook (`HOST.notes`, `notes.js`) (20.7 KB)
-  - 2268: Run logs (*Record a run*) (15.5 KB)
-  - 2411: Reading notes in a headset (v148) (2.4 KB)
-- 2437: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2567: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
-  - 2838: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
-- 2877: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2921: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2986: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 3030: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 3117: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3183: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3298: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3343: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3451: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3542: From CLAUDE.md (6.1 KB)
+- 2236: The developer notebook (`HOST.notes`, `notes.js`) (21.0 KB)
+  - 2268: Run logs (*Record a run*) (15.8 KB)
+  - 2414: Reading notes in a headset (v148) (2.4 KB)
+- 2440: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2570: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
+  - 2841: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
+- 2880: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2924: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2989: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 3033: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 3120: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3186: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3301: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3346: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3454: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3545: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -2359,7 +2359,10 @@ Spoken notes recorded in AR or VR (B or Y held), transcribed, with screenshots; 
     places, not left and right: the left's first where both came; when one ray is missing the other is `h0`, so its moves
     count afresh whenever `nh` changes, and `sw` says it happened; match them to the sender's `s1`... by `nh` and the
     sender's `in`) each: `st` its still age by the STILL test, s; `aim` its hover length; `k` its fade now, 1 drawn whole, 0
-    gone; `mv`, `deg` its largest move in the 10 s), `g` (the grips, `L:<sent>:<moved mm>,R:...`; a body's hands are drawn
+    gone; `mv`, `deg` its largest move in the 10 s; since v331 `deg` is the true angle, both directions divided by
+    their lengths in `hlDeg`: in v330's logs a still hand read a constant 1.2 to 2.9 degrees, the rounding of its
+    direction to 0.001 a component and not a move, and the same fault kept those hands from fading, `shared-rooms.md`,
+    "Other people in a headset"), `g` (the grips, `L:<sent>:<moved mm>,R:...`; a body's hands are drawn
     from them and never fade). Example: `m1: 'id=k3f9 nm=Barbara here=1 same=1 drawn=1 as=body n=150 nh=2 gap=0.08
     h0=st:42.1/aim:0/k:0/mv:0/deg:0 h1=st:42.1/aim:0/k:0/mv:0.4/deg:0.1 g=L:1:0.3,R:1:0.2'`.
   - Reading them for stuck hands: `node tools/notes/notes.mjs hands <run id>` (`--who <name>`) prints both lines by time. A

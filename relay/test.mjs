@@ -1418,6 +1418,12 @@ async function logsSteps() {
     ok(big.status === 413 || big.status === 'cut', label + ': a part over 512 KB: ' + big.status);
     const del = await rq(A, 'POST', `/api/logs/${id}/delete`, undefined, H);
     ok(del.status === 200 && (await rq(A, 'GET', '/api/logs/' + id, undefined, H)).status === 404 && (await rq(A, 'GET', '/api/logs', undefined, H)).json().logs.length === 0 && (await rq(A, 'POST', `/api/logs/${id}/delete`, undefined, H)).status === 404, label + ': delete removes it; again: 404');
+    // (v331) starts of one run sent at once (one nonce) are one run: room FJV's run was kept twice, 145 ms apart
+    const many = await Promise.all([0, 1, 2].map(() => rq(A, 'POST', '/api/logs', start0({ nonce: 'samerun012345678' }), H))), mids = many.map(x => x.json().id);
+    const ML = (await rq(A, 'GET', '/api/logs', undefined, H)).json().logs;
+    ok(many.filter(x => x.status === 201).length === 1 && many.every(x => x.status === 201 || (x.status === 200 && x.json().again === true)) && new Set(mids).size === 1 && !!mids[0] && ML.length === 1 && ML[0].id === mids[0],
+      label + ': three starts at once with one nonce: one run, 201 once and 200 { again } twice (' + many.map(x => x.status).join(' ') + ', ' + ML.length + ' listed)');
+    await rq(A, 'POST', `/api/logs/${mids[0]}/delete`, undefined, H);
     return id;
   }
   try {

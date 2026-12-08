@@ -3399,15 +3399,31 @@ async function logsApi(req, res, url) {
       try { b = JSON.parse(text); } catch { /* said below */ }
       const got = Date.now(), r = parseLogStart(b, got);
       if (r.error) return json(res, 400, { error: r.error });
-      const nx = r.log.nonce ? await logNonces() : null, was = nx && nx.get(r.log.nonce);
-      if (was && await LOGS.exists(was)) return json(res, 200, { id: was, again: true }, noStore);
-      if (r.log.auto || r.log.why === 'room') await logsPrune(got, r.log.why === 'room');   // (a nonce of a pruned run left in nx is harmless: was is checked to exist)
-      if (await LOGS.count() >= MAX_LOGS) return json(res, 507, { error: `at most ${MAX_LOGS} run logs are kept: delete some` });
-      let nid = newId(got);
-      for (let i = 0; i < 5 && await LOGS.exists(nid); i++) nid = newId(got);
-      r.log.id = nid;
-      await LOGS.put(nid, r.log);
-      if (nx) nx.set(r.log.nonce, nid);
+      // a start sent again with its nonce gets the first one's run. (v331) The nonce is taken before anything is awaited
+      // (a pending start's entry is { p }, its run's id once written): two starts of one run at once were two runs (room
+      // FJV, 8 December 2026: 20261208-145302-nfoq and -uhse, one nonce, 145 ms apart), as each missed the other's
+      const nx = r.log.nonce ? await logNonces() : null;
+      for (let was; nx && (was = nx.get(r.log.nonce));) {
+        const id = typeof was === 'string' ? (await LOGS.exists(was) ? was : null) : await was.p;
+        if (id) return json(res, 200, { id, again: true }, noStore);
+        if (nx.get(r.log.nonce) === was) { nx.delete(r.log.nonce); break; }   // (a pruned or deleted run's, or a start that failed: free again)
+      }
+      let settle = null;
+      if (nx) {
+        let done; const p = new Promise(go => { done = go; }), mine = { p };
+        nx.set(r.log.nonce, mine);
+        settle = id => { if (!settle) return; settle = null; if (id) nx.set(r.log.nonce, id); else if (nx.get(r.log.nonce) === mine) nx.delete(r.log.nonce); done(id); };
+      }
+      let nid;
+      try {
+        if (r.log.auto || r.log.why === 'room') await logsPrune(got, r.log.why === 'room');   // (a nonce of a pruned run left in nx is harmless: was is checked to exist)
+        if (await LOGS.count() >= MAX_LOGS) { if (settle) settle(null); return json(res, 507, { error: `at most ${MAX_LOGS} run logs are kept: delete some` }); }
+        nid = newId(got);
+        for (let i = 0; i < 5 && await LOGS.exists(nid); i++) nid = newId(got);
+        r.log.id = nid;
+        await LOGS.put(nid, r.log);
+      } catch (err) { if (settle) settle(null); throw err; }
+      if (settle) settle(nid);
       if (who) who.n = Math.max(0, fill(who, 'n', LIM.notes) - 1);
       log(`log ${nid} begun${r.log.auto ? ' (auto)' : ''}`);
       return json(res, 201, { id: nid }, noStore);

@@ -137,7 +137,7 @@ file gets at most a line per feature, and only when an agent needs it before it 
   Everyone's settings back to the defaults (v328, the same two places): every other headset's settings to the defaults and
   developer mode off, once (`reset`) or on joining (`fresh`, the link's `&fresh`; FORMAT networks-70; collab `--reset`).
   v329: join and leave sounds off (`hush`), a pick held until the presser has loaded (`hold`), FORMAT networks-71 (`--hush`, `--hold`).
-  v330: Record every device (`rec`: every device in the room records a run log, 30 minutes at most), hand lines in every run log (`hands sent`, `people drawn`; `notes.mjs hands <id>`), FORMAT networks-72 (`--recall`).
+  v330: Record every device (`rec`: every device in the room records a run log, 30 minutes at most), hand lines in every run log (`hands sent`, `people drawn`; `notes.mjs hands <id>`), FORMAT networks-72 (`--recall`). v331: a still ray tested by unit directions (`stillIn`, `hlDeg`: presences arrive rounded).
 - A change to one package's files alone needs no new `VERSION`: its fingerprint in `packages/index.json`
   reaches devices. A story's author publishes with `node tools/packages/publish.mjs <key> "<what changed>"`
   (`docs/working-on-a-story.md`).

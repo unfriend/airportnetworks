@@ -35,7 +35,8 @@ log keeps it in memory and sends it again every 30 s, also after a new run began
 view), switch it off, then `hands <run id>` for each headset's run. Every run log carries the two hand lines every 10 s:
 `hands sent` (a headset's own: `worn` 0 or 1, the presences sent, and per controller `trk`, `in` (in the last presence),
 `why` not, `mv`/`deg` its largest move in mm and degrees) and `people drawn` (per other member: presences heard `n`, the
-longest `gap`, `nh` the rays in its last presence, and per hand (`h0`, `h1`: list places, not left and right) `st` its still age in s, `k` its fade (0 gone), `mv`/`deg`; the grips `g`). A hand with `k=0` and
+longest `gap`, `nh` the rays in its last presence, and per hand (`h0`, `h1`: list places, not left and right) `st` its still age in s, `k` its fade (0 gone), `mv`/`deg`; the grips `g`). Since v331 `deg` is the true angle: in
+v330's logs a still hand read 1.2 to 2.9 degrees from rounding alone (and, by the same fault, did not fade). A hand with `k=0` and
 a growing `st` here, whose headset's own run says `worn=0` with that controller `trk=1 in=1`, is a controller lying tracked
 on an unworn headset. Every field: `docs/agents/shell.md`, "Run logs", **Hand logs**.
 

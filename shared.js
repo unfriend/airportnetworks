@@ -3256,8 +3256,13 @@
   const HL = { want: 0, on: false, t0: 1, at: 0, ft: 0, pn: 0, ps: 0, ph: 0, hb: new Float64Array(7), hbs: false, hm: 0, hd: 0, nsrc: 0, slots: [] };
   for (let i = 0; i < 4; i++) HL.slots.push({ b: new Float64Array(6), bs: false, mo: 0, md: 0, fr: 0, tr: 0, trk: 0, em: 0, n: 0, stale: 0, inLast: 0, aim: 0, h: '', k: '' });
   const hlR = (x, d) => (Number.isFinite(x) ? +x.toFixed(d) : '-');
-  // the angle in degrees between two unit directions (clamped)
-  const hlDeg = (ax, ay, az, bx, by, bz) => Math.acos(Math.max(-1, Math.min(1, ax * bx + ay * by + az * bz))) * 180 / Math.PI;
+  // the angle in degrees between two directions, each divided by its length first (v331: a presence's directions are
+  // rounded to 0.001 a component, not unit length, and the unnormalised dot read a still hand as 1.2 to 2.9 degrees);
+  // 0 when either has no length
+  const hlDeg = (ax, ay, az, bx, by, bz) => {
+    const n = Math.hypot(ax, ay, az) * Math.hypot(bx, by, bz);
+    return n > 0 ? Math.acos(Math.max(-1, Math.min(1, (ax * bx + ay * by + az * bz) / n))) * 180 / Math.PI : 0;
+  };
   function hlFrame(f, t, local) {
     if (t - HL.ft < 100) return;
     HL.ft = t;
@@ -4043,7 +4048,13 @@
   const validQ = q => Array.isArray(q) && q.length === 4 && q.every(Number.isFinite) && Math.abs(Math.hypot(...q) - 1) < 0.01;
   const qOf = q => (!q ? null : Array.isArray(q) ? (validQ(q) ? q.slice() : null) : Number.isFinite(q.w) ? [q.x, q.y, q.z, q.w] : null);   // a story's (a quaternion)
   const qOut = q => { const n = Math.hypot(...q) || 1, k = q[3] < 0 ? -1 : 1; return q.map(c => r4(k * c / n) + 0); };
-  const qAng = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3])));
+  // the angle between two turns, each divided by its length first (v331: a turn sent goes out rounded to 4 decimals, so
+  // its length is not 1, and the unnormalised dot read one unchanged turn as up to 0.04 radians from itself, above the
+  // 0.004 and 0.005 that say a place or a menu moved); 0 when either has no length
+  const qAng = (a, b) => {
+    const n = Math.hypot(a[0], a[1], a[2], a[3]) * Math.hypot(b[0], b[1], b[2], b[3]);
+    return n > 0 ? 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]) / n)) : 0;
+  };
   const yawQ = y => [0, Math.sin(y / 2), 0, Math.cos(y / 2)];
   const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
   const qSlerp = (a, b, k) => _qa.fromArray(a).slerp(_qb.fromArray(b), k).toArray();
@@ -5246,13 +5257,20 @@
   // on the arrival clock: a stall here (a page in the background) freezes the count rather than fading everyone at once
   const STILL = { ms: 5000, aim: 30000, fade: 1000, d: 0.005, deg: 1, lag: 250 };
   STILL.cos = Math.cos(STILL.deg * Math.PI / 180);
+  // (v331) Directions arrive rounded to 0.001 a component (presenceOut's r3), so they are not unit length: an unchanged
+  // ray's dot with itself is |d|^2, as low as cos 3.3 degrees, and before v331 four rays in ten never counted as still
+  // (the v330 logs of room FJV: every set-down hand drawn whose logged deg was 1 or more). So the directions are compared
+  // as unit ones: the dot against STILL.cos times both lengths (the reference's kept as s.n when it is taken); a
+  // zero-length direction never counts as still by accident
   function stillIn(P, t) {
     const H = P.hands, S = P.still || (P.still = []);
     if (S.length !== H.length) S.length = 0;   // (a hand came or went: the list's order changed, every hand counts afresh)
     for (let i = 0; i < H.length; i++) {
       const h = H[i], s = S[i];
-      if (s && Math.hypot(h[0] - s.p[0], h[1] - s.p[1], h[2] - s.p[2]) <= STILL.d && h[3] * s.p[3] + h[4] * s.p[4] + h[5] * s.p[5] >= STILL.cos) continue;
-      if (s) { for (let k = 0; k < 6; k++) s.p[k] = h[k]; s.t = t; } else S[i] = { p: h.slice(0, 6), t };
+      if (s && Math.hypot(h[0] - s.p[0], h[1] - s.p[1], h[2] - s.p[2]) <= STILL.d &&
+        h[3] * s.p[3] + h[4] * s.p[4] + h[5] * s.p[5] >= STILL.cos * (Math.hypot(h[3], h[4], h[5]) * s.n || 1)) continue;
+      if (s) { for (let k = 0; k < 6; k++) s.p[k] = h[k]; s.t = t; } else S[i] = { p: h.slice(0, 6), t, n: 0 };
+      const q = S[i].p; S[i].n = Math.hypot(q[3], q[4], q[5]);
     }
   }
   // hand i of a presence as drawn: 1 while it moves or for STILL.ms (STILL.aim on something) after, then down to 0 over

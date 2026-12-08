@@ -6248,7 +6248,10 @@ async function smoothRound() {
 // not measured on a Quest), one whose still rays point at something (a hover length). The still one's rays and dots are
 // drawn for STILL.ms and shrink away by STILL.ms + STILL.fade (5 s and 1 s; never before 4.9 s), the moving one's, the
 // trembling one's and the pointing one's (STILL.aim, 30 s, longer than this round looks) never leave; the one at another
-// circle is drawn only with People: everyone; a still hand that moves again is drawn again at once; one who leaves (the
+// circle is drawn only with People: everyone; (v331) one whose still rays point along directions that are not unit length
+// once rounded to 0.001, as a headset's are ([0.408, 0.408, -0.816], its dot with itself 0.99878, 2.8 degrees unnormalised,
+// so before v331 it never counted as still), shrunk away as the still one's, its hand log line reading mv:0, deg:0, k:0;
+// a still hand that moves again is drawn again at once; one who leaves (the
 // socket closed) is gone from the presences and the drawing within 2 s (the relay's members message, not the 3 s that
 // presences stop for), and a late presence of theirs after it draws them no more; a reload (gone, and back under a new id) leaves nothing of the old id and draws the new one
 async function handsRound() {
@@ -6282,7 +6285,9 @@ async function handsRound() {
   const P1 = mk('still', S.id, S.x + 1, S.z - 1.1, true), P2 = mk('moving', S.id, S.x - 1, S.z - 1.2, false), P3 = mk('elsewhere', 'nowhere', S.x + 2.5, S.z + 1, false);
   const P5 = mk('tremor', S.id, S.x + 0.2, S.z - 1.5, false), P6 = mk('pointing', S.id, S.x - 0.3, S.z + 1.2, true);
   P5.tremor = true; P6.aim = 1.5;
-  const all = [P1, P2, P3, P5, P6];
+  const P7 = mk('rounded', S.id, S.x - 1.4, S.z + 0.5, true);
+  P7.dir = [0.408, 0.408, -0.816];
+  const all = [P1, P2, P3, P5, P6, P7];
   await Promise.all(all.map(p => p.W.open));
   const t0 = Date.now();
   const send = p => {
@@ -6292,6 +6297,7 @@ async function handsRound() {
       p.W.fx('p.' + p.W.id, { st: p.st, head: [r(p.x), 1.6, r(p.z), 0, 0, 0, 1], hands: [[r(p.x - 0.25 + tx), r(1.1 + ty), r(p.z - 0.2), r(Math.sin(a)), 0, r(-Math.cos(a)), 0], [r(p.x + 0.25 - ty), r(1.1 + tx), r(p.z - 0.2), 0.6, 0, -0.8, 0]], g: [null, null], ts: Date.now() });
       return;
     }
+    if (p.dir) { const [a, b, c] = p.dir; p.W.fx('p.' + p.W.id, { st: p.st, head: [r(p.x), 1.6, r(p.z), 0, 0, 0, 1], hands: [[r(p.x - 0.25), 1.1, r(p.z - 0.2), a, b, c, 0], [r(p.x + 0.25), 1.1, r(p.z - 0.2), a, b, c, 0]], g: [null, null], ts: Date.now() }); return; }
     if (p.aim) { p.W.fx('p.' + p.W.id, { st: p.st, head: [r(p.x), 1.6, r(p.z), 0, 0, 0, 1], hands: [[r(p.x - 0.25), 1.1, r(p.z - 0.2), 0, 0, -1, p.aim], [r(p.x + 0.25), 1.1, r(p.z - 0.2), 0.6, 0, -0.8, p.aim]], g: [null, null], ts: Date.now() }); return; }
     p.W.fx('p.' + p.W.id, { st: p.st, head: [r(p.x), 1.6, r(p.z), 0, 0, 0, 1], hands: [[r(p.x - 0.25 + w), 1.1, r(p.z - 0.2), 0, 0, -1, 0], [r(p.x + 0.25), r(1.1 + (p.still ? 0 : w)), r(p.z - 0.2), 0.6, 0, -0.8, 0]], g: [null, null], ts: Date.now() });
   };
@@ -6301,6 +6307,7 @@ async function handsRound() {
     const X = window.__xr, O = HOST.collab.overlay(), out = [], t0 = performance.now();
     while (performance.now() - t0 < ms) {
       X.step();
+      if (window.__hlOn) HOST.collab.handLog('on');   // (the hand logs' sampling kept on, as a run log keeps it: notes.js handTick)
       const row = [Date.now()];
       for (const id of ids) { const o = O.people.get(id); row.push(o ? (o.g.visible ? o.rays.filter(r => r.visible).length : -1) : null, o ? o.dots.filter(d => d.visible).length : null, HOST.collab.people().has(id)); }
       out.push(row);
@@ -6311,7 +6318,9 @@ async function handsRound() {
   }, [ms, ids, stopWhen || '']);
   try {
     const ids = all.map(p => p.W.id);
+    await H.evaluate(() => { window.__hlOn = true; HOST.collab.handLog('on'); });
     const rec = await watch(9000, ids);
+    const hl = await H.evaluate(() => { window.__hlOn = false; const o = HOST.collab.handLog(); HOST.collab.handLog('off'); return o; });
     const col = (k, j) => rec.map(r => [r[0] - t0, r[1 + k * 3 + j]]);
     const r1 = col(0, 0), d1 = col(0, 1), r2 = col(1, 0), r3s = col(2, 0);
     const firstTwo = r1.find(f => f[1] === 2), gone = r1.find(f => firstTwo && f[0] > firstTwo[0] && f[1] === 0);
@@ -6320,6 +6329,16 @@ async function handsRound() {
     console.log(`      the still person's rays: first drawn ${firstTwo ? firstTwo[0] : '-'} ms after its first presence, gone at ${gone ? gone[0] : '-'} ms; ${rec.length} frames in 9 s`);
     check('hands: a person whose rays never move has them drawn at first, then shrunk away between 4.9 s and 8 s after they last moved (STILL: 5 s and a 1 s fade), dots too, and they stay away',
       !!firstTwo && !!gone && gone[0] >= 4900 && gone[0] <= 8000 && !early && after.every(f => f[1] === 0) && dotsAfter.every(f => f[1] === 0), JSON.stringify({ firstTwo, gone, early, n: rec.length }));
+    // (v331) the rounded one: its directions not unit length, as a headset's arrive; drawn, then shrunk away as the still one's
+    const r7 = col(5, 0), d7 = col(5, 1), first7 = r7.find(f => f[1] === 2), gone7 = r7.find(f => first7 && f[0] > first7[0] && f[1] === 0);
+    const early7 = r7.filter(f => f[0] < 4900 && f[1] !== null && f[1] < 2 && first7 && f[0] > first7[0]).length;
+    console.log(`      the rounded person's rays: first drawn ${first7 ? first7[0] : '-'} ms after its first presence, gone at ${gone7 ? gone7[0] : '-'} ms`);
+    check('hands: a person whose still rays point along directions not unit length after rounding (0.408, 0.408, -0.816: as a headset\'s arrive) has them drawn at first, then shrunk away between 4.9 s and 8 s, dots too, and they stay away',
+      !!first7 && !!gone7 && gone7[0] >= 4900 && gone7[0] <= 8000 && !early7 && r7.filter(f => f[0] >= gone7[0]).every(f => f[1] === 0) && d7.filter(f => f[0] >= gone7[0]).every(f => f[1] === 0),
+      JSON.stringify({ first7, gone7, early7 }));
+    const m7 = hl && hl.drawn ? Object.values(hl.drawn).find(v => typeof v === 'string' && v.startsWith('id=' + P7.W.id.slice(0, 4))) : null;
+    const still7 = !!m7 && [0, 1].every(i => new RegExp(`h${i}=st:[^/]+/aim:0/k:0/mv:0/deg:0(\\s|$)`).test(m7));
+    check('hands: its hand log line (people drawn) reads mv:0, deg:0, k:0 for both hands (deg the true angle, not 2.8 degrees)', still7, String(m7));
     const r2on = r2.filter(f => firstTwo && f[0] > firstTwo[0]);
     check('hands: a person whose rays keep moving has both drawn in every frame meanwhile', r2on.length > 10 && r2on.every(f => f[1] === 2), JSON.stringify(r2on.filter(f => f[1] !== 2).slice(0, 5)));
     const r5 = col(3, 0).filter(f => firstTwo && f[0] > firstTwo[0]), r6 = col(4, 0).filter(f => firstTwo && f[0] > firstTwo[0]);

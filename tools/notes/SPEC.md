@@ -301,7 +301,8 @@ bytes]], rows, events, size, first, last, stories, storyAt, ended }`) and `part-
 Ids as the notes' (`NOTE_ID`, the relay's clock). Every endpoint wants the password as the notes' do; `no-store`.
 
 - `POST /api/logs` `{ v: 1, at, cols, context, nonce?, auto? }` (at most 128 KB): 201 `{ id }`; the same `nonce` again: 200
-  `{ id, again: true }`; 400 bad fields; 507 past 500 runs; 429 as notes under `--public`. `auto: true` (v237, a run
+  `{ id, again: true }`, also while the first start is still being written (v331: the nonce is taken before anything is
+  awaited, so two starts at once are one run); 400 bad fields; 507 past 500 runs; 429 as notes under `--public`. `auto: true` (v237, a run
   recorded by itself) is kept in `log.json` and first prunes the runs recorded by themselves (`logsPrune`, `AUTO_KEEP`,
   `AUTO_DAYS` in `relay/notes.mjs`): the newest 59 stay (the new one makes 60), none whose last part is older than 14
   days, a run still being sent (not ended, a part in the last ten minutes) left; runs without `auto` (by hand, a
