@@ -50,13 +50,16 @@ const _dnv = new THREE.Vector3(), _dnv2 = new THREE.Vector3(), _dnm = new THREE.
 const _dnRay = new THREE.Raycaster();
 
 // ---------------------------------------------------------------- the record --
-// { name, p, q, w, src, look, links, size, color, label, lay, sync, kinds, hide, layers, marks, locked, shows }: w 0.2 to
+// { name, p, q, w, src, look, links, size, color, label, lay, sync, kinds, hide, layers, marks, nodeK, nodeB, picK, linkW,
+// linkB, nameK, locked, shows }: w 0.2 to
 // 20 m (the layout's longest side); src the data folder in the scene (required); look pictures, discs or glow; links drawn
 // (kept only when set; else DRAW.links), at most DRAW.linksMax; size, color, label a column of the nodes (kept only when
 // set: else the pack's own sizes, colours, and names), lay a layout's name (kept only when set: else the first); sync
 // 'own' (kept only when set). Step 17, each kept only when set: kinds, the link kinds drawn (their names; else as the
 // pack's hints say, by layout), hide, the hub kinds hidden (values of the hints' node column), layers, the layers on
-// (else all but those the hints start off), marks false (the map's own labels off); at most DN_LIST names each
+// (else all but those the hints start off), marks false (the map's own labels off); at most DN_LIST names each. NA (8
+// December 2026), each kept only when it differs from 1, within DN_LK's range: nodeK, nodeB, picK, linkW, linkB, nameK
+// (the look: NETD's look, below)
 const dnCol = v => (typeof v === 'string' && v.trim() && v.length <= 64 && !/[\u0000-\u001f\u007f]/.test(v) ? v : null);
 const DN_LIST = 32;
 const dnList = v => (Array.isArray(v) ? [...new Set(v.filter(s => dnCol(s)))].slice(0, DN_LIST) : null);
@@ -72,8 +75,39 @@ function normDnet(x, P, has, name, one) {
   const h = dnList(x.hide);
   if (h && h.length) r.hide = h;
   if (x.marks === false) r.marks = false;
+  for (const k of DN_LKK) if (fin(x[k])) { const L = DN_LK[k], v = r2(clamp(x[k], L.lo, L.hi)); if (v !== 1) r[k] = v; }
   return lockOf(x, showsOf(x, r));
 }
+// the look (NA, 8 December 2026; docs/plan-2026-12-08.md, NA; the owner: "Network viewer in studio mode needs way more
+// options like node size/image size link size etc", and of links and nodes "how thick they are and how bright they are"):
+// record fields, each 1 by default and kept only when it differs, held within lo and hi; the pane steps along steps (the
+// tops to be set from the headset's numbers: bench/plans/memes.json's look part). Each names NETD's look field (net): node
+// size and brightness (a factor), picture size (a factor on top of the node's, where pictures are drawn: they stop growing
+// at the chip's largest point), link thickness (pixels: past 1 every drawn link a band, NETD's thick links), link
+// brightness (a factor), name size (the names' and the map's labels' height, a factor)
+const DN_LK = {
+  nodeK: { lo: 0.25, hi: 4, steps: [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4], net: 'node' },
+  nodeB: { lo: 0.25, hi: 3, steps: [0.25, 0.5, 0.75, 1, 1.5, 2, 3], net: 'nodeB' },
+  picK: { lo: 0.5, hi: 4, steps: [0.5, 0.75, 1, 1.5, 2, 3, 4], net: 'pics' },
+  linkW: { lo: 1, hi: 6, steps: [1, 2, 3, 4, 6], net: 'linkW' },
+  linkB: { lo: 0.25, hi: 8, steps: [0.25, 0.5, 1, 2, 4, 8], net: 'linkA' },
+  nameK: { lo: 0.5, hi: 3, steps: [0.5, 0.75, 1, 1.5, 2, 3], net: 'names' },
+};
+const DN_LKK = Object.keys(DN_LK), dnLkOf = k => (Object.prototype.hasOwnProperty.call(DN_LK, k) ? DN_LK[k] : null);
+const dnLv = (r, k) => (r[k] === undefined ? 1 : r[k]);
+// (the next step from cur along field k's ladder: d 1 the next above, -1 the next below (undefined past its ends), 0 back
+// to 1; the press and its button's state both from here, so a button is off exactly when its press would change nothing,
+// a value off the ladder (the bench's) included)
+const dnLkTo = (k, cur, d) => {
+  const S = DN_LK[k].steps;
+  if (d > 0) return S.find(x => x > cur + 1e-6);
+  if (d < 0) { let to; for (const x of S) if (x < cur - 1e-6) to = x; return to; }
+  return 1;
+};
+// (the record's look as NETD takes it; the same as the one applied last: compared field by field, nothing made, as a move
+// makes a new record each frame of its gesture)
+const dnLookOf = r => { const o = {}; for (const k of DN_LKK) o[DN_LK[k].net] = dnLv(r, k); return o; };
+const dnSameLook = (a, b) => { if (!a) return false; for (let j = 0; j < DN_LKK.length; j++) if (a[DN_LKK[j]] !== b[DN_LKK[j]]) return false; return true; };
 const dnOwn = it => it.rec.sync === 'own';
 // the selection (the room's wr.<id>, or this device's): { fp (the pack's fingerprint), n (at most 12 nodes, each once),
 // at (the room's clock, ms) }; null: not one. An empty n: nothing selected (kept, so a clear reaches everyone)
@@ -126,6 +160,7 @@ function dnetLook(id) {
 // (dnetsStep); another column for its names: its card drawn again (a look, size or colour remakes it anyway)
 function dnetRec(it, was, room) {
   it.look.name.userData.set(tagName(it.rec) + ' · data network', it.look.col, 0.075);
+  if (it.dn && it.dn.net && !dnSameLook(it.dn.lk, it.rec)) { it.dn.lk = it.rec; it.dn.net.look(dnLookOf(it.rec)); }   // (NA: the look at once, as the record is taken; in place, no remake)
   if (was && was.label !== it.rec.label && it.dn) { it.dn.cardK = ''; if (it.dn.net) { it.dn.net.names(false); it.dn.net.names(DN.dev.names); } }   // (the names near the eye painted again)
   if (!was || was.sync === it.rec.sync) return;
   // (Selection for changed: shown afresh. Changed here, by its act or by Undo: what this device shows stays what
@@ -375,6 +410,7 @@ const dnSameShow = (a, b) => !!a && a.lay === b.lay && a.marks === b.marks && dn
 function dnApply(it, glide) {
   const D = it.dn, r = it.rec, net = D.net;
   if (r.w !== D.lw) { D.lw = r.w; net.labelSize(DN_LABEL_H / r.w, DN_LABEL_NEAR / r.w); }
+  if (!dnSameLook(D.lk, r)) { D.lk = r; net.look(dnLookOf(r)); }   // (NA: sizes and brightness in place, the thick links made or dropped)
   if (dnSameShow(D.ar, r)) return;
   D.ar = r;
   const S = D.show = dnShow(D, r);
@@ -498,7 +534,7 @@ function dnMake(it) {
       sharp: P.big && !D.big ? { get: i => dnBigBlob(it, i) } : null, names: i => dnName(it, i), labels: { h: DN_LABEL_H / r.w, near: DN_LABEL_NEAR / r.w } });
   } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); return; }
   D.mk = dnMk(r); D.lay = D.net.layoutNow(); D.links = r.links === undefined ? DRAW.links : r.links; D.selW = undefined; D.hov = -1; D.tipI = -1; D.rec = r; D.cardK = '';
-  D.fk = ''; D.marksOn = true; D.lw = r.w; D.marksN = 0; D.ar = null; D.mkG = undefined; D.pw = 0; D.ms.marks = 0; D.ms.marksMost = 0; D.ms.prep = 0; D.ms.prepMost = 0;
+  D.fk = ''; D.marksOn = true; D.lw = r.w; D.lk = null; D.marksN = 0; D.ar = null; D.mkG = undefined; D.pw = 0; D.ms.marks = 0; D.ms.marksMost = 0; D.ms.prep = 0; D.ms.prepMost = 0;
   dnApply(it, false);
   D.net.sharp(DN.dev.pics); D.net.names(DN.dev.names);
   it.look.mid.add(D.net.group);
@@ -763,7 +799,7 @@ function dnetsStep(editing, now) {
     if (tipOn) {
       if (!L.tip.parent) GL.items.add(L.tip);
       if (D.tipI !== hv || D.tipR !== it.rec) { D.tipI = hv; D.tipR = it.rec; L.tip.userData.set(dnName(it, hv), L.col, 0.06); }   // (its name read again only for another node or record)
-      dnNodeAt(it, hv, _dnv); GL.items.worldToLocal(_dnv); L.tip.position.copy(_dnv).y += 0.03; wkChk(L.tip);
+      dnNodeAt(it, hv, _dnv); GL.items.worldToLocal(_dnv); L.tip.position.copy(_dnv).y += 0.03 + 0.5 * net.size(hv) * it.holder.scale.x; wkChk(L.tip);   // (over its node as large as the look draws it, NA)
     } else if (D) D.tipI = -1;
     if (tipOn !== L.tip.visible) { L.tip.visible = tipOn; wkTouch(L.tip); }
   }
@@ -949,6 +985,15 @@ Object.assign(ITEM_ACT, {
     dnSet(it, { layers: on.join('\n') === dflt.join('\n') ? undefined : on });
   },
   dnMarks: (it, v) => dnSet(it, { marks: v === 'off' ? false : undefined }),
+  // (NA, the look: v 'field:d', a step along the field's ladder (d -1 or 1; nothing past its ends), d 0 back to 1 (the
+  // field gone); a locked item still changes it, as its look)
+  dnLk: (it, v) => {
+    const [k, d] = String(v).split(':');
+    if (!dnLkOf(k)) return;
+    const cur = dnLv(it.rec, k), to = dnLkTo(k, cur, +d || 0);
+    if (to === undefined || to === cur) return;
+    dnSet(it, { [k]: to === 1 ? undefined : to });
+  },
 });
 MOVE_ACTS.push('dnWidth', 'dnWidthD');   // (locked in place: it is not sized)
 // (a link kind's name on its switch: an empty cell's kind, '-', said in words)
@@ -984,6 +1029,16 @@ function dnetBlocks(it, B, dis, mv) {
   const fs = dnFolders();
   if (fs.length > 1) B.push({ label: 'Data folder', list: fs.map(f => ({ id: 'dn:src:' + f.path, label: f.path, sub: (f.pack ? 'a pack' : 'tables') + ' · ' + mb(f.bytes), act: 'i:dnSrc', v: f.path, on: f.path === r.src, dis })) });
   B.push({ label: 'Look', row: [['pictures', 'Pictures'], ['discs', 'Discs'], ['glow', 'Glow']].map(([k, n]) => ({ id: 'dn:look:' + k, label: n, act: 'i:dnLook', v: k, on: r.look === k, dis })) });
+  // (NA, the look: sizes and brightness, a step a press along each row's ladder, ×1 back to as made; changed in place)
+  const lkRow = (k, lab, less, more, one, f) => {
+    const v = dnLv(r, k);
+    return { label: `${lab}: ${f(v)}`, row: [{ id: `dn:${k}:-`, label: less, act: 'i:dnLk', v: k + ':-1', dis: dis || dnLkTo(k, v, -1) === undefined }, { id: `dn:${k}:+`, label: more, act: 'i:dnLk', v: k + ':1', dis: dis || dnLkTo(k, v, 1) === undefined },
+      { id: `dn:${k}:1`, label: one, act: 'i:dnLk', v: k + ':0', on: v === 1, dis }] };
+  };
+  const times = v => '×' + v, pics = !!(P && P.head.pics && !D.big && r.look === 'pictures');
+  B.push(lkRow('nodeK', 'Node size', 'Smaller', 'Larger', '×1', times), lkRow('nodeB', 'Node brightness', 'Dimmer', 'Brighter', '×1', times));
+  if (pics) B.push(lkRow('picK', 'Picture size', 'Smaller', 'Larger', '×1', times));
+  if (st && (dnLv(r, 'nodeK') > 1 || (pics && dnLv(r, 'picK') > 1))) B.push({ p: `Near you a node stops growing at ${st.maxPt} pixels, the most this device's graphics draw a point.`, c: 'faint' });
   const H = D && D.H, S = D && D.show;
   if (P && P.layouts.length > 1) {
     B.push({ label: 'Layout', row: P.layouts.map((n, k) => ({ id: 'dn:lay:' + k, label: (H && H.layLabels[n]) || n, act: 'i:dnLay', v: n, on: dnLay(P, r) === k, dis })) });
@@ -1002,13 +1057,16 @@ function dnetBlocks(it, B, dis, mv) {
   if (H && H.layers.length > 1 && S) B.push({ label: 'Layers', row: H.layers.map(x => ({ id: 'dn:ly:' + x, label: H.layerLabels[x] || x, act: 'i:dnLayer', v: x, on: S.lon.has(x), dis })) });
   if (D && D.marksN) B.push({ label: 'Labels on the map', row: [{ id: 'dn:mk:on', label: 'Shown', act: 'i:dnMarks', v: 'on', on: r.marks !== false, dis }, { id: 'dn:mk:off', label: 'Hidden', act: 'i:dnMarks', v: 'off', on: r.marks === false, dis }] });
   const k = r.links === undefined ? DRAW.links : r.links;
-  B.push({ label: `Links drawn: at most ${k.toLocaleString('en-GB')}, the strongest`, row: [{ id: 'dn:lk:-', label: 'Fewer', act: 'i:dnLinks', v: -1, dis: dis || k <= 0 }, { id: 'dn:lk:+', label: 'More', act: 'i:dnLinks', v: 1, dis: dis || k >= DRAW.linksMax }] });
+  B.push({ label: `Links drawn: at most ${k.toLocaleString('en-GB')}, the strongest`, row: [{ id: 'dn:lk:-', label: 'Fewer', act: 'i:dnLinks', v: -1, dis: dis || k <= 0 }, { id: 'dn:lk:+', label: 'More', act: 'i:dnLinks', v: 1, dis: dis || k >= DRAW.linksMax }] },
+    lkRow('linkW', 'Link thickness', 'Thinner', 'Thicker', '1 px', v => v + ' px'), lkRow('linkB', 'Link brightness', 'Dimmer', 'Brighter', '×1', times));
+  if (dnLv(r, 'linkW') > 1) B.push({ p: 'Past one pixel each link is a band facing you: more for the graphics to fill than lines, the more so near.', c: 'faint' });
   if (P) {
     const nums = P.head.cols.filter(c => c.a).slice(0, 8), all = P.head.cols.slice(0, 8), texts = P.head.cols.filter(c => !c.a).slice(0, 6);
     B.push({ label: 'Size by', row: [{ id: 'dn:sz:', label: 'Its own', act: 'i:dnSize', v: '', on: !r.size, dis }, { id: 'dn:sz:degree', label: 'Links', act: 'i:dnSize', v: 'degree', on: r.size === 'degree', dis }].concat(nums.map(c => ({ id: 'dn:sz:' + c.name, label: c.name, act: 'i:dnSize', v: c.name, on: r.size === c.name, dis }))) },
       { label: 'Colour by', row: [{ id: 'dn:co:', label: 'Its own', act: 'i:dnColor', v: '', on: !r.color, dis }].concat(all.map(c => ({ id: 'dn:co:' + c.name, label: c.name, act: 'i:dnColor', v: c.name, on: r.color === c.name, dis }))) },
       { label: 'Names from', row: [{ id: 'dn:lb:', label: 'name', act: 'i:dnLabel', v: '', on: !r.label, dis }, { id: 'dn:lb:id', label: 'id', act: 'i:dnLabel', v: 'id', on: r.label === 'id', dis }].concat(texts.map(c => ({ id: 'dn:lb:' + c.name, label: c.name, act: 'i:dnLabel', v: c.name, on: r.label === c.name, dis }))) });
   }
+  B.push(lkRow('nameK', 'Name size', 'Smaller', 'Larger', '×1', times));   // (the names near you and the map's labels)
   B.push({ label: `Width: ${metres(r.w)}`, row: [{ id: 'dn:w:-', label: '−0.2 m', act: 'i:dnWidthD', v: -0.2, dis: mv }, { id: 'dn:w:+', label: '+0.2 m', act: 'i:dnWidthD', v: 0.2, dis: mv }, { id: 'dn:w:h', label: '×0.5', act: 'i:dnWidth', v: 0.5, dis: mv }, { id: 'dn:w:d', label: '×2', act: 'i:dnWidth', v: 2, dis: mv }] },
     { label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }] },
     { label: 'Selection for', row: [{ id: 'dn:sync:all', label: 'Everyone here', act: 'i:dnSync', v: 'all', on: !dnOwn(it), dis }, { id: 'dn:sync:own', label: 'Each person', act: 'i:dnSync', v: 'own', on: dnOwn(it), dis }] });
@@ -1050,13 +1108,18 @@ function dnetState(id) {
     // (step 17: the kinds, hubs and layers as the hints and record make them, the map's labels, this device's switches)
     kinds: D.P && D.P.kinds ? D.P.kinds.slice() : null, show: D.show ? { lay: D.show.lay, base: D.show.base, on: D.show.on.map(Number), sel: D.show.sel.map(Number), hidden: [...D.show.hidden], layers: [...D.show.lon], hiddenNodes: net ? net.stats().hidden : 0 } : null,
     hints: D.H ? { kindsOff: D.H.kindsOff, layKinds: D.H.layKinds, hubs: D.H.hubs, without: D.H.without, layers: D.H.layers, layersOff: D.H.layersOff, layLabels: D.H.layLabels, time: D.H.time, legend: D.H.legend } : null,
-    marks: D.marksN || 0, dev: Object.assign({}, DN.dev) };
+    marks: D.marksN || 0, dev: Object.assign({}, DN.dev),
+    // (NA: the look as NETD draws it now: its factors, the thick links drawn, the chip's largest point)
+    look: net ? net.look() : null };
 }
 // (the bench's and the tests' fixed steps, step 17: bench/probes/datanet.js 'set'; each as a person's press would make it,
 // an edit an Undo step, editing on or off: the bench measures with it off) op: 'kind' (only kind k on; -1 as the data
 // says), 'kinds' (every kind on), 'hubs' (k 0: every hub kind off, 1: on), 'layers' (k 1: every layer on, 0: as the data
 // says), 'lay' (layout k), 'marks' (k 0 off, 1 on), 'pics' and 'names' (this device's: k 0 off, 1 on), 'reset' (the
-// item's step-17 fields as the data says, its first layout, this device's switches on). -> dnetState's, or null
+// item's step-17 fields as the data says, its first layout, this device's switches on, the look as made); NA, the look:
+// 'nodeK', 'nodeB', 'picK', 'linkW', 'linkB', 'nameK' (k the value times 100: 200 is ×2, or 2 px for linkW; 0 or 100
+// back to 1; held within the record's range), 'look' (every look field back to 1). -> dnetState's, or null
+const dnLookNone = () => { const o = {}; for (const k of DN_LKK) o[k] = undefined; return o; };
 function dnBench(op, k, id) {
   const it = id ? dnRec(id) : DN.list[0], D = it && it.dn;
   if (!it || !D || !D.P || !D.H) return null;
@@ -1070,7 +1133,9 @@ function dnBench(op, k, id) {
   else if (op === 'marks') set({ marks: k ? undefined : false });
   else if (op === 'pics') dnDev('pics', !!k);
   else if (op === 'names') dnDev('names', !!k);
-  else if (op === 'reset') { set({ kinds: undefined, hide: undefined, layers: undefined, marks: undefined, lay: undefined }); dnDev('pics', true); dnDev('names', true); }
+  else if (op === 'reset') { set(Object.assign({ kinds: undefined, hide: undefined, layers: undefined, marks: undefined, lay: undefined }, dnLookNone())); dnDev('pics', true); dnDev('names', true); }
+  else if (dnLkOf(op)) { const L = dnLkOf(op), v = k > 0 ? r2(clamp(k / 100, L.lo, L.hi)) : 1; set({ [op]: v === 1 ? undefined : v }); }
+  else if (op === 'look') set(dnLookNone());
   else return null;
   return dnetState(it.id);
 }

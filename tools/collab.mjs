@@ -3676,6 +3676,19 @@ async function dnetRound() {
     const seenC3 = await sUntil(C, `(() => { const s = STUDIO.dnet('${ID}'); return s.sel && s.sel.n.join() === '11' && s.card && s.stats.lit === 0; })()`, 10000);
     check('datanet: everyone here again: what A showed (node 9) is the circle\'s on B, not the room\'s old node 7; A\'s next selection (node 11) reaches B; C ignores it again',
       back && a3.sel && a3.sel.n.join() === '9' && a3.room && !a3.own && b3.sel && b3.sel.n.join() === '9' && seenB3 && seenC3, JSON.stringify({ back, a3, b3, seenB3, seenC3 }));
+    // ---- the look (NA, networks-73): node size x1.5 and links 2 px on A reach B and C, each drawing it in place (the same
+    // network, not made again: a mark put on it before is still there), links thick; x1 again reaches them too
+    const LK = p => sp(p, `(() => { const s = STUDIO.dnet('${ID}'), net = STU.items.get('${ID}').dn.net; return s && s.look && { nodeK: s.rec.nodeK || 1, linkW: s.rec.linkW || 1, node: s.look.node, w: s.look.linkW, thick: s.look.thick > 0, same: !!net && net.__na === 1 }; })()`);
+    for (const p of [B, C]) await sp(p, `(STU.items.get('${ID}').dn.net.__na = 1, 0)`);
+    const [bl0, cl0] = await Promise.all([B, C].map(LK));
+    await sp(A, `(change(() => { const it = STU.items.get('${ID}'); ITEM_ACT.dnLk(it, 'nodeK:1'); ITEM_ACT.dnLk(it, 'linkW:1'); }), 0)`);
+    const lkB = await sUntil(B, `(() => { const s = STUDIO.dnet('${ID}'); return s.rec.nodeK === 1.5 && s.rec.linkW === 2 && s.look && s.look.node === 1.5 && s.look.linkW === 2 && s.look.thick > 0; })()`, 10000);
+    const lkC = await sUntil(C, `(() => { const s = STUDIO.dnet('${ID}'); return s.rec.nodeK === 1.5 && s.rec.linkW === 2 && s.look && s.look.node === 1.5 && s.look.thick > 0; })()`, 10000);
+    const [bl1, cl1] = await Promise.all([B, C].map(LK));
+    await sp(A, `(change(() => { const it = STU.items.get('${ID}'); ITEM_ACT.dnLk(it, 'nodeK:0'); ITEM_ACT.dnLk(it, 'linkW:0'); }), 0)`);
+    const lkB2 = await sUntil(B, `(() => { const s = STUDIO.dnet('${ID}'); return !('nodeK' in s.rec) && !('linkW' in s.rec) && s.look && s.look.node === 1 && s.look.linkW === 1 && !s.look.thick; })()`, 10000);
+    check('datanet: the look (networks-73): node size and link thickness set on A reach B and C, drawn in place (the same network, links thick), and x1 again reaches B',
+      lkB && lkC && lkB2 && bl0 && bl1 && cl0 && cl1 && !bl0.thick && bl1.same && cl1.same && bl1.thick && cl1.thick, JSON.stringify({ lkB, lkC, lkB2, bl0, bl1, cl0, cl1 }));
   } finally {
     for (const p of pages) await p.context().close().catch(() => {});
     await relayOff(R);

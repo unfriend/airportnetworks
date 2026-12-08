@@ -169,7 +169,9 @@ numbers in `multiview-2026-12.md`; `docs/agents/layout.md` lists them.
 
 Moved out of AGENTS.md (docs/agents/shared-rooms.md); the facts and the owner's words that explain why rules exist.
 
-### FORMAT bumps (networks-10 to networks-72)
+### FORMAT bumps (networks-10 to networks-73)
+
+networks-73 (8 December 2026, NA, the data network's look): the studio's data network record (`w.<id>`) gains `nodeK`, `nodeB`, `picK`, `linkW`, `linkB` and `nameK` (node size and brightness, picture size, link thickness in pixels and brightness, name size), each kept only when it differs from 1. An older device would drop them and draw the network as made. Only fields were added; nothing changed meaning.
 
 networks-72 (8 December 2026, v330, Record every device): the room's key `rec` (`{ on, by, at }`, written from a device in developer mode: every device in the room records a run log with its hand lines while it is on, at most 30 minutes). An older device would record nothing. Only a key was added; nothing changed meaning.
 

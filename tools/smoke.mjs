@@ -14565,6 +14565,52 @@ if (runs('studio datanet')) {
     bad(out);
   });
 
+  await step('studio datanet: the look (NA): node size and brightness, picture size, link thickness and brightness, name size as record fields kept only when not 1 and held in their range (read again the same, in layout.json and the room); the pane\'s rows with editing on only (Picture size only for pictures); a press steps along its row\'s ladder, one Undo step, x1 back; NETD\'s look follows in place (the same network, not made again); links past one pixel thick and back; locked it still changes; editing off refuses; STUDIO.dnet reports it; the bench\'s steps', async () => {
+    const out = [];
+    if (!await open(dp, '&edit')) { bad(['the datanet scene did not load']); return; }
+    const C = 'const C = v => Array.isArray(v) ? \'[\' + v.map(C) + \']\' : v && typeof v === \'object\' ? \'{\' + Object.keys(v).sort().map(k => k + \':\' + C(v[k])) + \'}\' : JSON.stringify(v);';
+    const n0 = await P(dp, `(() => { ${C} const d = norm('w', { p: [0, 1, 0], src: 'net', nodeK: 1, nodeB: 9, picK: 0.1, linkW: 2.5, linkB: 'x', nameK: 1.234 }); return { d, again: C(norm('w', JSON.parse(JSON.stringify(d)))) === C(d) }; })()`);
+    if (!n0.d || 'nodeK' in n0.d || n0.d.nodeB !== 3 || n0.d.picK !== 0.5 || n0.d.linkW !== 2.5 || 'linkB' in n0.d || n0.d.nameK !== 1.23 || !n0.again) out.push('the record\'s look fields: ' + J(n0));
+    const rows = await P(dp, `(() => { const it = STU.items.get(${J(ID)}), lab = dis => { const B = []; dnetBlocks(it, B, dis, dis); return B.filter(b => b.label).map(b => b.label + (b.row ? '=' + b.row.map(x => x.label).join('/') : '')); }; return { off: lab(true), on: lab(false) }; })()`);
+    const want = ['Node size: ×1=Smaller/Larger/×1', 'Node brightness: ×1=Dimmer/Brighter/×1', 'Picture size: ×1=Smaller/Larger/×1', 'Link thickness: 1 px=Thinner/Thicker/1 px', 'Link brightness: ×1=Dimmer/Brighter/×1', 'Name size: ×1=Smaller/Larger/×1'];
+    if (!want.every(w => rows.on.includes(w)) || rows.off.some(l => /^(Node size|Node brightness|Picture size|Link thickness|Link brightness|Name size)/.test(l))) out.push('the pane\'s look rows: ' + J(rows));
+    // (presses along the ladders: each one Undo step; the network the same object, its look in place)
+    const pr = await P(dp, `(() => { const it = STU.items.get(${J(ID)}), net0 = it.dn.net, make0 = it.dn.ms.make, u0 = UNDO.length; select(${J(ID)});
+      act('i:dnLk', 'nodeK:1'); act('i:dnLk', 'nodeK:1'); const a = { rec: it.rec.nodeK, undo: UNDO.length - u0 };
+      act('i:dnLk', 'nodeB:-1'); act('i:dnLk', 'picK:1'); act('i:dnLk', 'linkB:1'); act('i:dnLk', 'nameK:1'); act('i:dnLk', 'linkW:1');
+      for (let k = 0; k < 9; k++) act('i:dnLk', 'linkW:1');   // (past its top: nothing more)
+      const s = STUDIO.dnet(${J(ID)}), b = { rec: { nodeK: it.rec.nodeK, nodeB: it.rec.nodeB, picK: it.rec.picK, linkB: it.rec.linkB, nameK: it.rec.nameK, linkW: it.rec.linkW }, look: s.look, links: s.stats.links, undo: UNDO.length - u0, same: it.dn.net === net0 && it.dn.ms.make === make0, draws: s.stats.draws };
+      act('i:dnLk', 'linkW:0'); const c = { linkW: 'linkW' in it.rec, thick: STUDIO.dnet(${J(ID)}).look.thick };
+      undo(); const d = { linkW: it.rec.linkW, thick: STUDIO.dnet(${J(ID)}).look.thick };
+      act('i:dnLk', 'nodeK:0'); const e = { nodeK: 'nodeK' in it.rec, node: STUDIO.dnet(${J(ID)}).look.node };
+      const rowsNow = []; { const B = []; dnetBlocks(it, B, false, false); for (const x of B) if (x.label && /^(Node size|Link thickness)/.test(x.label)) rowsNow.push(x.label + '=' + x.row.map(y => (y.dis ? '-' : '') + y.label).join('/')); }
+      return { a, b, c, d, e, rowsNow }; })()`);
+    if (pr.a.rec !== 2 || pr.a.undo !== 2) out.push('node size larger twice: x2, two Undo steps: ' + J(pr.a));
+    const b = pr.b;
+    if (J(b.rec) !== J({ nodeK: 2, nodeB: 0.75, picK: 1.5, linkB: 2, nameK: 1.5, linkW: 6 }) || b.undo !== 10 || !b.same || !b.look || b.look.node !== 2 || b.look.nodeB !== 0.75 || b.look.pics !== 1.5 || b.look.linkA !== 2 || b.look.names !== 1.5 || b.look.linkW !== 6 || b.look.thick !== b.links || !(b.links > 0))
+      out.push('the look in the record and in NETD, in place (one Undo step a press, none past a ladder\'s top): ' + J(b));
+    if (pr.c.linkW || pr.c.thick !== 0 || pr.d.linkW !== 6 || pr.d.thick !== b.links || pr.e.nodeK || pr.e.node !== 1) out.push('x1 back, and its Undo: ' + J([pr.c, pr.d, pr.e]));
+    if (!pr.rowsNow.some(x => /^Link thickness: 6 px=Thinner\/-Thicker\/1 px$/.test(x)) || !pr.rowsNow.some(x => /^Node size: ×1=Smaller\/Larger\/×1$/.test(x))) out.push('the rows at a ladder\'s top and back at x1: ' + J(pr.rowsNow));
+    // (locked: it still changes; editing off: refused; the record read again the same, in layout.json and the room)
+    const lr = await P(dp, `(() => { ${C} const it = STU.items.get(${J(ID)});
+      change(() => setRec(${J(ID)}, { locked: true })); act('i:dnLk', 'nameK:1'); const locked = it.rec.nameK;
+      setEdit(false); act('i:dnLk', 'nameK:1'); const off = it.rec.nameK; setEdit(true);
+      change(() => setRec(${J(ID)}, { locked: undefined }));
+      const r = it.rec, L = layoutOut(), back = readLayout(JSON.parse(JSON.stringify(L))).items.find(x => x.id === ${J(ID)});
+      return { locked, off, again: C(norm('w', JSON.parse(JSON.stringify(r)))) === C(r), file: !!back && C(back.rec) === C(r), room: C(HOST.cur.collab.state()['w.' + ${J(ID)}]) === C(r) }; })()`);
+    if (lr.locked !== 2 || lr.off !== 2 || !lr.again || !lr.file || !lr.room) out.push('locked, editing off, the record read again: ' + J(lr));
+    // (the bench's steps: a value times 100 held in range, look and reset back to 1; the discs look: no Picture size row (selected
+    // again: editing off and on above let it go))
+    const bn = await P(dp, `(() => { const it = STU.items.get(${J(ID)}), F = ['nodeK', 'nodeB', 'picK', 'linkW', 'linkB', 'nameK'];
+      const x = STUDIO.dnetBench('nodeK', 1000, ${J(ID)}), y = STUDIO.dnetBench('linkW', 400, ${J(ID)}), z = STUDIO.dnetBench('look', 0, ${J(ID)});
+      STUDIO.dnetBench('linkB', 400, ${J(ID)}); const w = STUDIO.dnetBench('reset', 0, ${J(ID)});
+      select(${J(ID)}); act('i:dnLook', 'discs'); const B = []; dnetBlocks(it, B, false, false); const pics = B.some(b => b.label && /^Picture size/.test(b.label)); act('i:dnLook', 'pictures');
+      return { pics, x: x && [x.rec.nodeK, x.look.node], y: y && [y.rec.linkW, y.look.linkW, y.look.thick > 0], z: z && F.filter(k => k in z.rec), w: w && F.filter(k => k in w.rec) }; })()`);
+    if (bn.pics || J(bn.x) !== J([4, 4]) || J(bn.y) !== J([4, 4, true]) || J(bn.z) !== '[]' || J(bn.w) !== '[]') out.push('the bench\'s steps; discs: no picture row: ' + J(bn));
+    await P(dp, '(setEdit(false), 0)');
+    bad(out);
+  });
+
   await step('studio datanet: editing: added from the Add pane (named after its folder, 1.4 m up, 2 m across, one Undo step, selected; its folder listed as a pack or tables), moved, sized, turned; locked it refuses moving, sizing, turning and deleting, its look still changes; Duplicate beside it (its width and 0.3 m), not locked; in a group turned about the group\'s pivot and duplicated with it, a fifth refused; Undo takes it all back', async () => {
     const out = [];
     if (!await open(dp, '&edit')) { bad(['the datanet scene did not load with &edit']); return; }
