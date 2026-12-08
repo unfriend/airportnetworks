@@ -34,7 +34,7 @@
 // --only 'studio links': link cards and the shell's link gate (HOST.link): the address rule, a page's click, a pretend headset's two presses, the kept place, v297;
 // --only 'studio datanet': data networks (kind w, slice N2): the test scene's pack and tables, pointing, selecting, the card, its picture and link, the room's wr.<id>, a pretend headset's hands)
 // --only 'studio dnetconv': a dataset converted in the Upload pane (slice N3): its row, Cancel, uploaded into data/<name>/ with a relay of its own, placed and picked, again replaced; a ZIP download without a relay; an upload answered 503 once sent again, Cancel during a wait to try again
-// --only 'studio prefabs': prefabs (slices P1 and P2, 7 December 2026): Save as prefab... (a group's card, an item's), the file, the shelf, placing (fresh ids, references kept inside each copy, one Undo step), a full scene, &visit, a read-only source, Remove, another scene's prefab with its files brought in, a pretend headset off the origin; slices P3 and P4 (8 December 2026): a picture taken as it is saved (on a page and in the pretend headset; not mostly background; its members' materials as a model picture's), shown on its card here and in another scene, one saved before P3 still shown, Remove taking its picture too; Download (one ZIP) and Upload a prefab... into another scene (a name clash under from-<scene>/, the same file used), again (nothing written), the Upload pane's prefab row, neither offered in a headset; slice P5 (8 December 2026): linked copies (the link kept, carried by the room, moved with its copy, Duplicate's; the prefab saved again followed in place by every copy as one Undo step, Undo keeping the old; Unlink; a hand change unlinking; Save as prefab... from a copy under another name and under its prefab's, in its own frame; the layout saved and read again; the prefab removed); row SM (8 December 2026): Move the scene to this circle moving a screen, a link card and a data network (its card where it was left), a linked copy of only those its pose, Undo taking the card back with its network
+// --only 'studio prefabs': prefabs (slices P1 and P2, 7 December 2026): Save as prefab... (a group's card, an item's), the file, the shelf, placing (fresh ids, references kept inside each copy, one Undo step), a full scene, &visit, a read-only source, Remove, another scene's prefab with its files brought in, a pretend headset off the origin; slices P3 and P4 (8 December 2026): a picture taken as it is saved (on a page and in the pretend headset; not mostly background; its members' materials as a model picture's), shown on its card here and in another scene, one saved before P3 still shown, Remove taking its picture too; Download (one ZIP) and Upload a prefab... into another scene (a name clash under from-<scene>/, the same file used), again (nothing written), the Upload pane's prefab row, neither offered in a headset; slice P5 (8 December 2026): linked copies (the link kept, carried by the room, moved with its copy, Duplicate's; the prefab saved again followed in place by every copy as one Undo step, Undo keeping the old; Unlink; a hand change unlinking; Save as prefab... from a copy under another name and under its prefab's, in its own frame; the layout saved and read again; the prefab removed); row SM (8 December 2026): Move the scene to this circle moving a screen, a link card and a data network (its card where it was left), a linked copy of only those its pose, Undo taking the card back with its network; refused for a locked screen, their locked plain group and a change open here
 // A step that throws fails with its message and the run goes on (v218); --only that matches no block or step fails.
 // --skip-missing: what this machine lacks (ffmpeg for the studio's screens, a shell without HOST.collab.trkIn) is skipped
 // and stays green; without it, a missing one fails (v218).
@@ -15699,7 +15699,7 @@ if (runs('studio prefabs')) {
     // of them moves its pose (P5). A pretend circle as the recorder's step has it (atStation, circleSpot), its spot off the
     // origin and turned by no multiple of 90 degrees; everything locked by the steps before unlocked first, as the move
     // refuses while anything is locked in place
-    await step('studio prefabs: Move the scene to this circle (SM): a locked screen refuses, naming it, nothing moved; then a screen, a link card and a data network move with every placed item (places through the spot, turns with it), the data network\'s card where it was left with it (its moment kept), and a linked copy made only of a screen, a link card and a data network moves its pose (still linked, its members where its pose puts its version), one Undo step; Undo takes it all back, a card moved by hand since going back with its network (where it was left beside it), and, not moved since, exactly as it was', async () => {
+    await step('studio prefabs: Move the scene to this circle (SM): a locked screen refuses, naming it, nothing moved, as their locked plain group does for them, naming it, and a change open here (something carried); then a screen, a link card and a data network move with every placed item (places through the spot, turns with it), the data network\'s card where it was left with it (its moment kept), and a linked copy made only of a screen, a link card and a data network moves its pose (still linked, its members where its pose puts its version), one Undo step; Undo takes it all back, a card moved by hand since going back with its network (where it was left beside it), and, not moved since, exactly as it was', async () => {
       const out = [];
       // (Panels: a screen, a link card and a data network (its card left beside it), grouped, saved as a prefab and placed: a
       // linked copy of nothing but those kinds)
@@ -15733,6 +15733,20 @@ if (runs('studio prefabs')) {
           CIRC.note = ''; sceneToCircle();
           out.refused = [CIRC.note, UNDO[UNDO.length - 1] === l0, JSON.stringify(STU.items.get('scr901').rec.p) === p0];
           setRec('scr901', { locked: undefined });
+          // (their own group, Panels, a plain one (saving it as a prefab links nothing): locked, it refuses the move for them,
+          // naming it (new with SM: before, the move left a screen, a link card and a data network where they stood))
+          const pk0 = JSON.stringify(STU.items.get('lnk901').rec.p), pw0 = JSON.stringify(STU.items.get('dnt901').rec.p);
+          out.plain = !STU.items.get('pgr901').rec.pf;
+          setRec('pgr901', { locked: true });
+          CIRC.note = ''; sceneToCircle();
+          out.grp = [CIRC.note, UNDO[UNDO.length - 1] === l0, JSON.stringify(STU.items.get('lnk901').rec.p) === pk0, JSON.stringify(STU.items.get('dnt901').rec.p) === pw0];
+          setRec('pgr901', { locked: undefined });
+          // (a change open here, a hand carrying the link card: refused, as its step would take the move in without the moved
+          // items' places; nothing moved, and the open change ends with no step)
+          beginChange(['lnk901']);
+          CIRC.note = ''; const so = sceneToCircle(), sn0 = CIRC.note, mv0 = JSON.stringify(STU.items.get('dnt901').rec.p) !== pw0;
+          endChange();
+          out.open = [so, sn0, !mv0, UNDO[UNDO.length - 1] === l0];
           // (the move: every placed item through the spot, one step)
           const B = recs(), last = UNDO[UNDO.length - 1];
           CIRC.note = ''; out.ok = sceneToCircle(); out.note = CIRC.note;
@@ -15790,6 +15804,8 @@ if (runs('studio prefabs')) {
         return out;
       })()`);
       if (!/^Refused: Panel screen is locked in place: the scene does not move until that is unlocked\.$/.test(R.refused[0]) || !R.refused[1] || !R.refused[2]) out.push('a locked screen (the note, no step, not moved): ' + J(R.refused));
+      if (!R.plain || !/^Refused: Panels is locked in place: the scene does not move until that is unlocked\.$/.test(R.grp[0]) || !R.grp[1] || !R.grp[2] || !R.grp[3]) out.push('their plain group Panels locked (not linked, the note, no step, the link card and the data network not moved): ' + J([R.plain, R.grp]));
+      if (R.open[0] !== false || !/^Refused \(nothing moved\): something here is still carried or recorded\. Press it again once that ends\.$/.test(R.open[1]) || !R.open[2] || !R.open[3]) out.push('a change open here (pressed, the note, nothing moved, no step after it ends): ' + J(R.open));
       if (!R.ok || !/^Moved: \d+ items now stand round this circle \(Undo takes it back\)\.$/.test(R.note) || !R.one) out.push('the move (pressed, its note, one step): ' + J([R.ok, R.note, R.one]));
       const ms = R.pose[4];
       const cw = R.circ.find(x => x[0] !== 'dnt901');

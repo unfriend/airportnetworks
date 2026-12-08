@@ -238,9 +238,13 @@ function hooksOff() { HOOK.hide = false; HOOK.occ = null; hookCall('hide', false
 // (GROUP_KINDS); a group, a sequence and a network have none. Nothing in an item's own frame changes (cut-outs, offsets,
 // the others' paths, motions, behaviours, a data network's nodes, pictures and labels). One change (one Undo step), every
 // record written, for everyone at the circle and saved as any change. Refused while the scene is locked (Lock this
-// story: not offered then, editing being off) or while an item is locked in place (it says which)
+// story: not offered then, editing being off), while an item is locked in place (it says which; a screen, link card or
+// data network in a locked group too, since SM) or while a change is open here (something carried or recorded: its step
+// would take the move in without the moved items' places, so Undo could not take them back)
 const CIRC = { note: '', c: '', at: 0, sc: '' };
-const CIRC_KINDS = ['o', 'p', 'e', 'c', 's', 'd', 'v', 'k', 'w'];
+// (the kinds a group holds are the kinds with a place: one list, so a new one moves too; circleMove reads each one's p, a
+// cube's yaw, a sound's p alone, every other's q)
+const CIRC_KINDS = GROUP_KINDS;
 // what the last press came to, on the Scene pane for 12 s (for that scene only)
 function circleSay(note, c) {
   Object.assign(CIRC, { note, c, at: performance.now(), sc: STU.scene });
@@ -269,6 +273,9 @@ function circleCan() {
   if (!S) return null;
   const its = [...STU.items.values()].filter(it => CIRC_KINDS.includes(it.kind));
   if (!its.length) { circleSay('Nothing is placed here yet.', 'muted'); return null; }
+  // (a change open here, a hand or a drag carrying something or Record to Stop running: change() would join it, its step
+  // knowing only its own items, so the move could not be taken back; and a data network's card would not go back with it)
+  if (SNAP) { circleSay('Refused (nothing moved): something here is still carried or recorded. Press it again once that ends.', 'amber'); return null; }
   const held = [];
   for (const it of its) for (const n of lockNames(it)) if (!held.includes(n)) held.push(n);
   if (held.length) {

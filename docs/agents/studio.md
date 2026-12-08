@@ -74,25 +74,25 @@
   - 3070: Editing (11.2 KB)
   - 3170: The panes (5.3 KB)
   - 3219: Saving (1.1 KB)
-- 3232: Example scenes, placement, shared rooms and trackers (22.2 KB)
+- 3232: Example scenes, placement, shared rooms and trackers (23.2 KB)
   - 3234: Example scenes (4.2 KB)
-  - 3272: Placement in a headset (4.5 KB)
-  - 3314: Shared rooms (0.7 KB)
-  - 3324: Trackers (0.5 KB)
-  - 3332: The Bliss XP room (example scene) (4.1 KB)
-  - 3367: The studio tour (example scene) (2.2 KB)
-  - 3390: Game screens (0.9 KB)
-  - 3401: The tracker guide (example scene) (2.9 KB)
-  - 3428: Untested on a headset (2.2 KB)
-- 3450: Live sound (v162) (0.9 KB)
-- 3461: Props on trackers and a character worn with them (6.5 KB)
-  - 3463: The trackers here (0.5 KB)
-  - 3470: Props (0.9 KB)
-  - 3481: A character worn with trackers (3.0 KB)
-  - 3510: Takes (0.6 KB)
-  - 3519: Mirror the visitor (1.5 KB)
-- 3536: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 3592: From CLAUDE.md (1.9 KB)
+  - 3272: Placement in a headset (5.4 KB)
+  - 3322: Shared rooms (0.7 KB)
+  - 3332: Trackers (0.5 KB)
+  - 3340: The Bliss XP room (example scene) (4.1 KB)
+  - 3375: The studio tour (example scene) (2.2 KB)
+  - 3398: Game screens (0.9 KB)
+  - 3409: The tracker guide (example scene) (2.9 KB)
+  - 3436: Untested on a headset (2.2 KB)
+- 3458: Live sound (v162) (0.9 KB)
+- 3469: Props on trackers and a character worn with them (6.5 KB)
+  - 3471: The trackers here (0.5 KB)
+  - 3478: Props (0.9 KB)
+  - 3489: A character worn with trackers (3.0 KB)
+  - 3518: Takes (0.6 KB)
+  - 3527: Mirror the visitor (1.5 KB)
+- 3544: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 3600: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -3297,9 +3297,17 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   and `yaw`, P5: "Prefabs"); nothing in an item's own frame (cut-outs, offsets, the other items' paths, motions,
   behaviours, a data network's nodes, pictures and labels; a motion about the scene's x or z axis keeps that axis, so turns
   by other than quarter turns change its direction in the room). One change (one Undo step), every record written, shared
-  and saved; refused while the scene is locked (*Lock this story*: editing is off then, so it is not offered) or while an
+  and saved; refused while the scene is locked (*Lock this story*: editing is off then, so it is not offered), while an
   item is locked in place (*Refused: Box is locked in place...*, naming each, as a group's move does; a screen, a link
-  card or a data network too). Undo keeps a data network's card where it stands (V2), except Undo of this move: each
+  card or a data network too, by itself or through its locked group: new with SM, as the move left them where they stood
+  before and so never asked) or while a change is open on this device (a hand or a drag carrying something, *Record*
+  running to *Stop*: *Refused (nothing moved): something here is still carried or recorded...*, since `change()` would
+  join that step, which knows only its own items, so Undo could not take the move back). `CIRC_KINDS` is `GROUP_KINDS`
+  itself (one list: a new kind a group holds moves too, and must have a `p` and, but for a cube or a sound, a `q`). On the
+  other devices every moved item glides to its new place in a quarter second (`applyRec`'s glide from the room), a data
+  network's card with it (NETV's `card.shared`, `DN_GLIDE`); a card someone holds when the move is pressed stays in their
+  hand (a place a device holds wins until let go) and their next write puts it where the hand is, which Undo then takes
+  as a card moved by hand since. Undo keeps a data network's card where it stands (V2), except Undo of this move: each
   data network's entry in the step keeps the circle and the card the move wrote (`circ`), and `undoList` puts the card
   back as it was when nobody moved it since, else (moved by hand since, or first left somewhere after the move) back
   through the circle with its network (`circleBack`), so it stays where it was left beside it. What does not move: what has no place (a group but for a linked copy's pose, a sequence, a Small World

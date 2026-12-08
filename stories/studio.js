@@ -14260,7 +14260,7 @@ function settingsStep() {
 }
 function hooksOff() { HOOK.hide = false; HOOK.occ = null; hookCall('hide', false); hookCall('occ', null); }
 const CIRC = { note: '', c: '', at: 0, sc: '' };
-const CIRC_KINDS = ['o', 'p', 'e', 'c', 's', 'd', 'v', 'k', 'w'];
+const CIRC_KINDS = GROUP_KINDS;
 function circleSay(note, c) {
   Object.assign(CIRC, { note, c, at: performance.now(), sc: STU.scene });
   later(() => { if (CIRC.note && performance.now() - CIRC.at >= 11900) { CIRC.note = ''; dirty(true); } }, 12000);
@@ -14284,6 +14284,7 @@ function circleCan() {
   if (!S) return null;
   const its = [...STU.items.values()].filter(it => CIRC_KINDS.includes(it.kind));
   if (!its.length) { circleSay('Nothing is placed here yet.', 'muted'); return null; }
+  if (SNAP) { circleSay('Refused (nothing moved): something here is still carried or recorded. Press it again once that ends.', 'amber'); return null; }
   const held = [];
   for (const it of its) for (const n of lockNames(it)) if (!held.includes(n)) held.push(n);
   if (held.length) {
@@ -31555,7 +31556,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '725b27f0e3d69b50';
+const STUDIO_BUILD = '6f870bfec3cb2042';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
