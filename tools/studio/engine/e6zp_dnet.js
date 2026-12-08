@@ -95,6 +95,15 @@ const DN_LK = {
 };
 const DN_LKK = Object.keys(DN_LK), dnLkOf = k => (Object.prototype.hasOwnProperty.call(DN_LK, k) ? DN_LK[k] : null);
 const dnLv = (r, k) => (r[k] === undefined ? 1 : r[k]);
+// (the next step from cur along field k's ladder: d 1 the next above, -1 the next below (undefined past its ends), 0 back
+// to 1; the press and its button's state both from here, so a button is off exactly when its press would change nothing,
+// a value off the ladder (the bench's) included)
+const dnLkTo = (k, cur, d) => {
+  const S = DN_LK[k].steps;
+  if (d > 0) return S.find(x => x > cur + 1e-6);
+  if (d < 0) { let to; for (const x of S) if (x < cur - 1e-6) to = x; return to; }
+  return 1;
+};
 // (the record's look as NETD takes it; the same as the one applied last: compared field by field, nothing made, as a move
 // makes a new record each frame of its gesture)
 const dnLookOf = r => { const o = {}; for (const k of DN_LKK) o[DN_LK[k].net] = dnLv(r, k); return o; };
@@ -979,11 +988,9 @@ Object.assign(ITEM_ACT, {
   // (NA, the look: v 'field:d', a step along the field's ladder (d -1 or 1; nothing past its ends), d 0 back to 1 (the
   // field gone); a locked item still changes it, as its look)
   dnLk: (it, v) => {
-    const [k, d] = String(v).split(':'), L = dnLkOf(k), dd = +d || 0, cur = dnLv(it.rec, k);
-    if (!L) return;
-    let to = 1;
-    if (dd > 0) to = L.steps.find(x => x > cur + 1e-6);
-    else if (dd < 0) { to = undefined; for (const x of L.steps) if (x < cur - 1e-6) to = x; }
+    const [k, d] = String(v).split(':');
+    if (!dnLkOf(k)) return;
+    const cur = dnLv(it.rec, k), to = dnLkTo(k, cur, +d || 0);
     if (to === undefined || to === cur) return;
     dnSet(it, { [k]: to === 1 ? undefined : to });
   },
@@ -1024,8 +1031,8 @@ function dnetBlocks(it, B, dis, mv) {
   B.push({ label: 'Look', row: [['pictures', 'Pictures'], ['discs', 'Discs'], ['glow', 'Glow']].map(([k, n]) => ({ id: 'dn:look:' + k, label: n, act: 'i:dnLook', v: k, on: r.look === k, dis })) });
   // (NA, the look: sizes and brightness, a step a press along each row's ladder, ×1 back to as made; changed in place)
   const lkRow = (k, lab, less, more, one, f) => {
-    const v = dnLv(r, k), S = DN_LK[k].steps;
-    return { label: `${lab}: ${f(v)}`, row: [{ id: `dn:${k}:-`, label: less, act: 'i:dnLk', v: k + ':-1', dis: dis || v <= S[0] }, { id: `dn:${k}:+`, label: more, act: 'i:dnLk', v: k + ':1', dis: dis || v >= S[S.length - 1] },
+    const v = dnLv(r, k);
+    return { label: `${lab}: ${f(v)}`, row: [{ id: `dn:${k}:-`, label: less, act: 'i:dnLk', v: k + ':-1', dis: dis || dnLkTo(k, v, -1) === undefined }, { id: `dn:${k}:+`, label: more, act: 'i:dnLk', v: k + ':1', dis: dis || dnLkTo(k, v, 1) === undefined },
       { id: `dn:${k}:1`, label: one, act: 'i:dnLk', v: k + ':0', on: v === 1, dis }] };
   };
   const times = v => '×' + v, pics = !!(P && P.head.pics && !D.big && r.look === 'pictures');

@@ -753,8 +753,9 @@ moved or let go since; an insertion sort in place). `dispose()` frees the pages:
 **NETD's look** (NA, 8 December 2026; NETD itself is `tools/nets/SPEC.md`'s, "NETD", "The look"). `net.look({ node,
 nodeB, pics, linkW, linkA, names })` sets node size and brightness, picture size, link thickness (pixels) and strength
 and the label batch's size in place: uniforms and materials only, nothing made again, the pick radius, the near query and
-the names' anchor following the node size; `net.size(i)` is a node's diameter as drawn. Past 1 pixel the drawn links are
-one instanced draw of bands facing the eye (`THICK_V`), made the first time, their ends written only when the links are
+the names' anchor following the node size (the pick's ball no larger than the chip's largest point drawn near the eye);
+`net.size(i)` is a node's diameter as drawn. Past 1 pixel the drawn links are one instanced draw of bands facing the eye
+(`THICK_V`), made the first time (their program compiled ahead by `prep`), their ends written only when the links are
 chosen again, freed back at 1 pixel. Only the studio takes NETD (its Data network's record fields `nodeK` ... `nameK`,
 `docs/agents/studio.md`); `engine.js` packs it, so a change to it is a shell change.
 

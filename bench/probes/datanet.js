@@ -33,7 +33,8 @@
 //   (every hub kind hidden, then shown), 'layers' (every layer on, then as the data says), 'kinds' (every kind, then as
 //   the data says), 'marks', 'pics' or 'names' (off, then on), 'lays' (layout 3, then layout 1: each a 1.5 s glide; the
 //   meme set's tags and net), NA: 'thick' (links 4 px, then 1 px: the thick links made and filled, then dropped) or
-//   'node' (node size x4, then x1: uniforms only); left as it was;
+//   'node' (node size x4, then x1: uniforms only); left at the second of each pair (as the data says), but the NA two:
+//   their field put back as the record had it before the flip;
 // - 'walk' (the review of step 17): the head moved through the network while args.sec s (10) are measured: from where
 //   the job's view put it, args.m metres (1.5) straight ahead and back again, args.per s (3) each way, a step every
 //   args.step s (0.1), through the shell's own bench offset (HOST.xr.benchShift: the story sees a head that moves; the
@@ -114,8 +115,10 @@ HOST.bench.probe('datanet', async (api, args) => {
     return Object.assign({ story: api.story(), item: s.id, ms: Math.round(performance.now() - t0), late }, nearOut(api.peek(DRAWN)));
   }
   if (what === 'flip') {
-    const FLIPS = { hubs: ['hubs0', 'hubs1'], layers: ['layers1', 'layers0'], kinds: ['kinds', 'kind-1'], marks: ['marks0', 'marks1'], pics: ['pics0', 'pics1'], names: ['names0', 'names1'], lays: ['lay3', 'lay1'], thick: ['linkW400', 'linkW100'], node: ['nodeK400', 'nodeK100'] };
+    // (the NA two name their record field third: its value read before, put back after)
+    const FLIPS = { hubs: ['hubs0', 'hubs1'], layers: ['layers1', 'layers0'], kinds: ['kinds', 'kind-1'], marks: ['marks0', 'marks1'], pics: ['pics0', 'pics1'], names: ['names0', 'names1'], lays: ['lay3', 'lay1'], thick: ['linkW400', 'linkW100', 'linkW'], node: ['nodeK400', 'nodeK100', 'nodeK'] };
     const key = Object.prototype.hasOwnProperty.call(FLIPS, A.set) ? A.set : 'hubs', pair = FLIPS[key];
+    const was = pair[2] ? +api.peek("(() => { const it = DN.list[0], v = it && it.rec['" + pair[2] + "']; return typeof v === 'number' ? v : 1; })()") || 1 : 1;
     const sec = Math.min(60, Math.max(2, +A.sec || 8)), every = Math.min(10, Math.max(0.5, +A.every || 2));
     if (!api.peek(SETS[pair[1]])) throw new Error('the network is not ready (state ' + s.state + ')');   // (from where it is put back)
     await api.frames(3);
@@ -123,9 +126,9 @@ HOST.bench.probe('datanet', async (api, args) => {
     let n = 0;
     try {
       while (performance.now() - t0 < (sec - every / 2) * 1000) { api.peek(SETS[pair[n % 2]]); n++; await api.wait(every * 1000); }
-    } finally { if (n % 2) api.peek(SETS[pair[1]]); }
+    } finally { if (pair[2]) api.peek("STUDIO.dnetBench('" + pair[2] + "', " + Math.round(was * 100) + ')'); else if (n % 2) api.peek(SETS[pair[1]]); }
     const g = await seg;
-    return { story: api.story(), item: s.id, set: key, flips: n, every, seg: g };
+    return Object.assign({ story: api.story(), item: s.id, set: key, flips: n, every, seg: g }, pair[2] ? { back: { [pair[2]]: was } } : {});
   }
   if (what === 'walk') {
     const X = typeof HOST !== 'undefined' && HOST.xr;

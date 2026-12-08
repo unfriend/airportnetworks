@@ -49,48 +49,48 @@
   - 1376: Streams, trails and loops on the beat (2.7 KB)
 - 1400: Networks (17.1 KB)
   - 1402: Networks (Small World): the contract (17.1 KB)
-- 1559: Data networks (21.4 KB)
+- 1559: Data networks (21.9 KB)
   - 1561: Data networks (slice N2): the item (12.7 KB)
   - 1677: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.6 KB)
-  - 1723: Data networks (NA): the look, sizes and brightness (4.0 KB)
-- 1763: Shapes, locks, goggles and behaviours (17.4 KB)
-  - 1765: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
-  - 1823: VR goggles (2.3 KB)
-  - 1844: Behaviours (5.0 KB)
-  - 1887: Things on walls (3.7 KB)
-- 1920: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 1922: Motions (3.7 KB)
-  - 1957: Recorded paths (13.7 KB)
-  - 2075: The ghost, Pause and placing what moves (5.4 KB)
-  - 2124: A model's timeline (4.0 KB)
-  - 2162: As it moves: clip by distance (3.8 KB)
-- 2194: Editing, performance and saving (76.8 KB)
-  - 2196: Nothing see-through while editing (3.1 KB)
-  - 2226: Performance (4.6 KB)
-  - 2268: Editing without the cost (2.7 KB)
-  - 2294: Frame time while editing (v242) (48.8 KB)
-  - 2754: Editing (11.2 KB)
-  - 2854: The panes (5.3 KB)
-  - 2903: Saving (1.1 KB)
-- 2916: Example scenes, placement, shared rooms and trackers (20.7 KB)
-  - 2918: Example scenes (4.2 KB)
-  - 2956: Placement in a headset (3.0 KB)
-  - 2985: Shared rooms (0.7 KB)
-  - 2995: Trackers (0.5 KB)
-  - 3003: The Bliss XP room (example scene) (4.1 KB)
-  - 3038: The studio tour (example scene) (2.2 KB)
-  - 3061: Game screens (0.9 KB)
-  - 3072: The tracker guide (example scene) (2.9 KB)
-  - 3099: Untested on a headset (2.2 KB)
-- 3121: Live sound (v162) (0.9 KB)
-- 3132: Props on trackers and a character worn with them (6.5 KB)
-  - 3134: The trackers here (0.5 KB)
-  - 3141: Props (0.9 KB)
-  - 3152: A character worn with trackers (3.0 KB)
-  - 3181: Takes (0.6 KB)
-  - 3190: Mirror the visitor (1.5 KB)
-- 3207: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 3263: From CLAUDE.md (1.9 KB)
+  - 1723: Data networks (NA): the look, sizes and brightness (4.5 KB)
+- 1767: Shapes, locks, goggles and behaviours (17.4 KB)
+  - 1769: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
+  - 1827: VR goggles (2.3 KB)
+  - 1848: Behaviours (5.0 KB)
+  - 1891: Things on walls (3.7 KB)
+- 1924: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 1926: Motions (3.7 KB)
+  - 1961: Recorded paths (13.7 KB)
+  - 2079: The ghost, Pause and placing what moves (5.4 KB)
+  - 2128: A model's timeline (4.0 KB)
+  - 2166: As it moves: clip by distance (3.8 KB)
+- 2198: Editing, performance and saving (76.8 KB)
+  - 2200: Nothing see-through while editing (3.1 KB)
+  - 2230: Performance (4.6 KB)
+  - 2272: Editing without the cost (2.7 KB)
+  - 2298: Frame time while editing (v242) (48.8 KB)
+  - 2758: Editing (11.2 KB)
+  - 2858: The panes (5.3 KB)
+  - 2907: Saving (1.1 KB)
+- 2920: Example scenes, placement, shared rooms and trackers (20.7 KB)
+  - 2922: Example scenes (4.2 KB)
+  - 2960: Placement in a headset (3.0 KB)
+  - 2989: Shared rooms (0.7 KB)
+  - 2999: Trackers (0.5 KB)
+  - 3007: The Bliss XP room (example scene) (4.1 KB)
+  - 3042: The studio tour (example scene) (2.2 KB)
+  - 3065: Game screens (0.9 KB)
+  - 3076: The tracker guide (example scene) (2.9 KB)
+  - 3103: Untested on a headset (2.2 KB)
+- 3125: Live sound (v162) (0.9 KB)
+- 3136: Props on trackers and a character worn with them (6.5 KB)
+  - 3138: The trackers here (0.5 KB)
+  - 3145: Props (0.9 KB)
+  - 3156: A character worn with trackers (3.0 KB)
+  - 3185: Takes (0.6 KB)
+  - 3194: Mirror the visitor (1.5 KB)
+- 3211: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 3267: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1735,17 +1735,20 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   the record): *Node size*, *Node brightness*, *Picture size* (only for the pictures look of a pack with pictures, and
   not where the chip cannot take its picture pages, `D.big`), after *Links drawn* *Link thickness* (`1 px` ... `6 px`) and *Link
   brightness*, after *Names from* *Name size*. Each row is three buttons: one step down, one step up its ladder
-  (`DN_LK[k].steps`, the buttons off at the ends) and *×1* (the field gone). Each press is one Undo step (the act
+  (`DN_LK[k].steps`; `dnLkTo` gives both the press's step and the button's state, so a button is off exactly when its
+  press would change nothing, a value the bench set off the ladder included) and *×1* (the field gone). Each press is one Undo step (the act
   `i:dnLk`, `'<field>:1'`, `':-1'` or `':0'`); a locked item still changes them, as its look; with editing off they are
   refused. A faint note says the chip's largest point (`maxPt`, past which a near node stops growing) when a node or
   picture is larger than ×1, and past one pixel that each link is a band facing you, more for the graphics to fill.
 - **What each does** (NETD, in place): node size scales every node's diameter (the pick radius, the sharp pictures'
-  near query and the names' anchor follow it; the tip floats over the node as drawn, `net.size(i)`); picture size scales
+  near query and the names' anchor follow it; the tip floats over the node as drawn, `net.size(i)`; near the eye the pick's
+  ball is no larger than the chip's largest point drawn there, so pointing beside a capped picture picks nothing); picture size scales
   only nodes drawn as pictures (the pick of a pictured node too); brightness multiplies the nodes' colour (discs,
   pictures, glow; the selection's own marks keep theirs) or the links' strength (the 1-pixel lines and the bands; the
   selection's ribbons keep theirs);
   link thickness past 1 px draws every drawn link as one instanced band of that width in pixels (made the first time, its
-  ends written only when the links are chosen again, at a layout or a glide's end; dropped back at 1 px), and the
+  program compiled ahead on the loading card by NETD's `prep`, its ends written only when the links are chosen again, at a
+  layout or a glide's end; dropped back at 1 px), and the
   selection's ribbons are never thinner than the links; name size scales the whole label batch (the names near the eye
   and the map's labels). The record taken (`dnetRec`: an act, Undo, the room) applies the look at once; `dnApply` again
   only when a look field changed.
@@ -1753,9 +1756,10 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   `STUDIO.dnetBench(op, k, id)` takes `nodeK`, `nodeB`, `picK`, `linkW`, `linkB`, `nameK` (k the value times 100: 200 is
   ×2, or 2 px; 0 or 100 back to 1) and `look` (every factor back to 1), and `reset` clears them too. The smoke block
   `studio datanet`'s step *the look (NA)*; collab's `--datanet` round (one look set on A reaches B and C, drawn in place);
-  `tools/nets/test.mjs` (the pick at ×0.25, ×1 and ×4; the look changes no geometry; thick links on, following the links,
-  a filter and a glide, and off). The bench: `bench/plans/memes.json`'s last part (from its second `open`), with the
-  probe's `set` steps `nodeK200` ... and flips `thick` and `node`.
+  `tools/nets/test.mjs` (the pick at ×0.25, ×1 and ×4; the hover at ×4 and the marks' size; the pick near the eye capped
+  as drawn; the look changes no geometry; thick links on, following the links, a filter and a glide, and off; their
+  program made by `prep`). The bench: `bench/plans/memes.json`'s last part (from its second `open`), with the probe's `set`
+  steps `nodeK200` ... and flips `thick` and `node` (each puts its field back as the record had it before the flip).
 - Untested on a headset: the frame time of thick links (20,000 bands, fill when near), of nodes and pictures at ×4 near
   the eye (each point capped at the chip's largest, `maxPt`), how 6 px and ×8 links read, whether the ladders' tops are
   sensible, the names at ×3.

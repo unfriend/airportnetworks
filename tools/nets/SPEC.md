@@ -160,8 +160,13 @@ What step 17 draws (NETD, `tools/engine/e2_scene.js`):
   radius, the near query's sizes (the sharp pictures and the names) and the names' place over their nodes. `nodeB` (0 to
   8): the nodes' colour (`uB` in the discs', pictures' and glow's shaders; the hover and selection marks keep 1).
   `pics` (0.05 to 16): the pictured nodes' size on top of `node` (the pages' and the sharp pictures' `uK`; the hover and
-  selection marks grow with it), their pick radius too (the pick's default takes the larger of 1 and `pics` where there
-  are nodes without a picture). Each point is still capped at the chip's largest (`uMaxPt`; `look()` says `maxPt`).
+  selection marks grow with it, set in `update` by the mode then, so a network whose every page failed marks its discs at
+  their own size), their pick radius too (the pick's default takes the larger of 1 and `pics` while some nodes are discs:
+  without a picture, or on a page not yet come or failed). Each point is still capped at the chip's largest (`uMaxPt`;
+  `look()` says `maxPt`), and the pick's default ball with it (NA's review): a node nearer the eye (the last `update`'s
+  camera) than its size is drawn capped has a ball no larger than three quarters of `maxPt` pixels at its distance; a ray
+  meeting its larger ball outside that is tried again with the smaller ball (every node beyond is drawn at least as
+  large), at most three nodes, nothing made.
   `linkA` (0 to 16): the links' strength (the lines and the bands; the ribbons keep theirs). `linkW` (1 to 16): past 1
   pixel every drawn link is a band that many pixels wide facing the eye (`THICK_V`: a quad an instance, its ends where they
   are and where they glide to, its colour or the links' colour; one draw, additive as the lines); its geometry made the
@@ -170,7 +175,9 @@ What step 17 draws (NETD, `tools/engine/e2_scene.js`):
   back to 1 pixel the bands are freed and the lines shown. The selection's ribbons are never thinner than the links
   (`uPx` the larger of `ribbon[1]` and `linkW`). `names` (0.1 to 10): the label batch's height (`labelSize`'s `h` times
   it: the names and the caller's labels). `look()` with nothing returns `{ node, nodeB, pics, linkW, linkA, names, thick,
-  maxPt }`. `prep` compiles the bands' program ahead once they exist.
+  maxPt }`. `prep` compiles the bands' program ahead whether they exist or not (a stand-in band of one link compiled and
+  let go, its material kept), so the frame a width past 1 pixel is first chosen makes no program; it still fills and sends
+  their arrays (about 56 bytes a link: 1.1 MB for 20,000).
 
 `P` is a loaded pack (`NETK.load`); NETD never fetches one. A pack fetched from elsewhere is loaded with `{ verify: true }`
 (`view.html` does; N2's item will). The pick's default ball is in the world, not in pixels: a far node drawn at 1 px is
@@ -573,7 +580,12 @@ middle), `look` changing no geometry, program, attribute version or draw (names 
 label page), its uniforms as asked, `size(i)` eight times larger at ×4 with pictures ×2, the near pixels grown, the
 brightness read back darker and brighter, the bands on (one instance a drawn link, the lines hidden, the same draws, one
 geometry more), following `links`, a filter, a layout at once and a glide's end, and off again (freed, the ribbons' width
-back, values that are not numbers taken as 1). Also `node tools/engine/pack.mjs --check` and `node tools/engine/all.mjs --check`
+back, values that are not numbers taken as 1); NA's review: the hover at ×4 with pictures ×2 (view.html's pointer held
+off, the network's own `hover`: the node the pick meets, its mark a draw more, the marks' size ×2), the pick near the eye
+(every node hidden but the outermost, the eye within the distance where the ×16 node is drawn capped: a ray beside it
+inside its ×16 ball but outside the drawn one picks nothing, one within the drawn one picks it; the grid's own ray at the
+×16 ball meets it, so the uncapped ball would have), and `prep` making the bands' program (a first width of 4 pixels draws
+with no program more). Also `node tools/engine/pack.mjs --check` and `node tools/engine/all.mjs --check`
 (every `main.js`, `home.js` and the studio unchanged).
 
 `node tools/nets/test-convert.mjs` (about a minute; `--time` about two more): the bundles laid as `NETK.bundles` lays

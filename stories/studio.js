@@ -5350,7 +5350,8 @@ void main() {
       x.frustumCulled = false; x.visible = false; x.renderOrder = linkO.renderOrder; inner.add(x);
       return { g, A, o: x, cap };
     }
-    function thickDrop() { if (!thick) return; inner.remove(thick.o); thick.g.dispose(); thick = null; }
+    const thickFree = x => { inner.remove(x.o); x.g.dispose(); };
+    function thickDrop() { if (!thick) return; thickFree(thick); thick = null; }
     function thickFill(ends) {
       if (!thick) return;
       if (drawn > thick.cap) { thickDrop(); thick = thickMake(Math.max(drawn, want)); }
@@ -5441,15 +5442,28 @@ void main() {
       select(sel);
       return drawn;
     }
-    const pickK = () => (mode() !== 'pictures' ? 1 : rest.count ? Math.max(1, LK.pics) : LK.pics);
+    const pickK = () => (mode() !== 'pictures' ? 1 : rest.count || loaded < pages.length ? Math.max(1, LK.pics) : LK.pics);
     const M4 = new T.Matrix4(), V1 = new T.Vector3(), V2 = new T.Vector3();
+    let eyeK = 0;
     function pick(origin, dir, rr) {
       if (glide || dead) return -1;
       inner.updateWorldMatrix(true, false);
       M4.copy(inner.matrixWorld).invert();
       V1.copy(origin).applyMatrix4(M4); V2.copy(origin).add(dir).applyMatrix4(M4).sub(V1);
       const k2 = V2.length() / (dir.length() || 1); V2.normalize();
-      return gridOf(cur).ray(V1.x, V1.y, V1.z, V2.x, V2.y, V2.z, rr === undefined ? nodeD[1] * 0.75 * pickK() / U.uFit.value : rr * k2, hidAny ? hid : null).i;
+      const G = gridOf(cur), sk = hidAny ? hid : null;
+      if (rr !== undefined) return G.ray(V1.x, V1.y, V1.z, V2.x, V2.y, V2.z, rr * k2, sk).i;
+      let rad = nodeD[1] * 0.75 * pickK() / U.uFit.value, h = G.ray(V1.x, V1.y, V1.z, V2.x, V2.y, V2.z, rad, sk);
+      for (let t = 0; h.i >= 0 && camL && eyeK > 0; t++) {
+        const s = at[h.i], x = posA[3 * s], y = posA[3 * s + 1], z = posA[3 * s + 2];
+        const rc = 0.75 * cap.maxPt * Math.hypot(x - camL.x, y - camL.y, z - camL.z) / eyeK;
+        if (rc >= rad) break;
+        const qx = x - V1.x, qy = y - V1.y, qz = z - V1.z, tp = qx * V2.x + qy * V2.y + qz * V2.z;
+        if (qx * qx + qy * qy + qz * qz - tp * tp <= rc * rc) break;
+        if (t === 2) return -1;
+        rad = rc; h = G.ray(V1.x, V1.y, V1.z, V2.x, V2.y, V2.z, rad, sk);
+      }
+      return h.i;
     }
     function hover(origin, dir, now, rr) {
       if (glide) { if (hov >= 0) { hov = -1; marks(); } return -1; }
@@ -5668,9 +5682,12 @@ void main() {
         pg.mat = mat(PIC_V, PIC_F, { uK: PK, uMap: { value: tex }, uLodMax: { value: lodMax }, uCellPx: { value: pics.px }, uGrid: { value: new T.Vector2(pics.w / pics.px, pics.h / pics.px) } });
         pg.obj.material = pg.mat;
       }
+      const mg = mode() === 'pictures' ? LK.pics : 1;
+      glowM.uniforms.uK.value = 2.4 * mg; markM.uniforms.uK.value = 3.6 * mg;
       if (camera) {
         inner.updateWorldMatrix(true, false);
         const e = camera.matrixWorld.elements;
+        eyeK = U.uHalfH.value * (camera.projectionMatrix ? Math.abs(camera.projectionMatrix.elements[5]) || 1 : 1);
         camL = (camL || new T.Vector3()).set(e[12], e[13], e[14]).applyMatrix4(M4.copy(inner.matrixWorld).invert());
         fwdL.set(-e[8], -e[9], -e[10]).transformDirection(M4);
         if (pages.length) {
@@ -5709,11 +5726,7 @@ void main() {
       if (l && typeof l === 'object' && !dead) {
         if (l.node !== undefined) { LK.node = lkNum(l.node, 0.05, 16); nodeD[0] = nodeD0[0] * LK.node; nodeD[1] = nodeD0[1] * LK.node; U.uNode.value.set(nodeD[0], nodeD[1]); }
         if (l.nodeB !== undefined) U.uB.value = LK.nodeB = lkNum(l.nodeB, 0, 8);
-        if (l.pics !== undefined) {
-          PK.value = LK.pics = lkNum(l.pics, 0.05, 16);
-          const g = tgt ? LK.pics : 1;
-          glowM.uniforms.uK.value = 2.4 * g; markM.uniforms.uK.value = 3.6 * g;
-        }
+        if (l.pics !== undefined) PK.value = LK.pics = lkNum(l.pics, 0.05, 16);
         if (l.linkA !== undefined) { LK.linkA = lkNum(l.linkA, 0, 16); lineA.value = linkA0 * LK.linkA; }
         if (l.linkW !== undefined) {
           LK.linkW = lkNum(l.linkW, 1, 16);
@@ -5751,7 +5764,7 @@ void main() {
         });
         prepQ.push(() => (nearOn && mode() === 'pictures' && shMake(r) ? 1 : 0));
         for (const x of [selO, nbO, mkO, shO].concat(LB ? LB.objects() : [])) if (x) prepQ.push(() => (compileOne(x, warm) ? 1 : 0));
-        prepQ.push(() => (thick && compileOne(thick.o, warm) ? 1 : 0));
+        prepQ.push(() => { const x = thick || thickMake(1), ok = compileOne(x.o, warm); if (x !== thick) thickFree(x); return ok ? 1 : 0; });
       }
       while (prepQ.length) { const k = prepQ[0](); if (k !== 2) prepQ.shift(); if (k) break; }
       return prepQ.length > 0;
@@ -21649,6 +21662,12 @@ const DN_LK = {
 };
 const DN_LKK = Object.keys(DN_LK), dnLkOf = k => (Object.prototype.hasOwnProperty.call(DN_LK, k) ? DN_LK[k] : null);
 const dnLv = (r, k) => (r[k] === undefined ? 1 : r[k]);
+const dnLkTo = (k, cur, d) => {
+  const S = DN_LK[k].steps;
+  if (d > 0) return S.find(x => x > cur + 1e-6);
+  if (d < 0) { let to; for (const x of S) if (x < cur - 1e-6) to = x; return to; }
+  return 1;
+};
 const dnLookOf = r => { const o = {}; for (const k of DN_LKK) o[DN_LK[k].net] = dnLv(r, k); return o; };
 const dnSameLook = (a, b) => { if (!a) return false; for (let j = 0; j < DN_LKK.length; j++) if (a[DN_LKK[j]] !== b[DN_LKK[j]]) return false; return true; };
 const dnOwn = it => it.rec.sync === 'own';
@@ -22364,11 +22383,9 @@ Object.assign(ITEM_ACT, {
   },
   dnMarks: (it, v) => dnSet(it, { marks: v === 'off' ? false : undefined }),
   dnLk: (it, v) => {
-    const [k, d] = String(v).split(':'), L = dnLkOf(k), dd = +d || 0, cur = dnLv(it.rec, k);
-    if (!L) return;
-    let to = 1;
-    if (dd > 0) to = L.steps.find(x => x > cur + 1e-6);
-    else if (dd < 0) { to = undefined; for (const x of L.steps) if (x < cur - 1e-6) to = x; }
+    const [k, d] = String(v).split(':');
+    if (!dnLkOf(k)) return;
+    const cur = dnLv(it.rec, k), to = dnLkTo(k, cur, +d || 0);
     if (to === undefined || to === cur) return;
     dnSet(it, { [k]: to === 1 ? undefined : to });
   },
@@ -22404,8 +22421,8 @@ function dnetBlocks(it, B, dis, mv) {
   if (fs.length > 1) B.push({ label: 'Data folder', list: fs.map(f => ({ id: 'dn:src:' + f.path, label: f.path, sub: (f.pack ? 'a pack' : 'tables') + ' · ' + mb(f.bytes), act: 'i:dnSrc', v: f.path, on: f.path === r.src, dis })) });
   B.push({ label: 'Look', row: [['pictures', 'Pictures'], ['discs', 'Discs'], ['glow', 'Glow']].map(([k, n]) => ({ id: 'dn:look:' + k, label: n, act: 'i:dnLook', v: k, on: r.look === k, dis })) });
   const lkRow = (k, lab, less, more, one, f) => {
-    const v = dnLv(r, k), S = DN_LK[k].steps;
-    return { label: `${lab}: ${f(v)}`, row: [{ id: `dn:${k}:-`, label: less, act: 'i:dnLk', v: k + ':-1', dis: dis || v <= S[0] }, { id: `dn:${k}:+`, label: more, act: 'i:dnLk', v: k + ':1', dis: dis || v >= S[S.length - 1] },
+    const v = dnLv(r, k);
+    return { label: `${lab}: ${f(v)}`, row: [{ id: `dn:${k}:-`, label: less, act: 'i:dnLk', v: k + ':-1', dis: dis || dnLkTo(k, v, -1) === undefined }, { id: `dn:${k}:+`, label: more, act: 'i:dnLk', v: k + ':1', dis: dis || dnLkTo(k, v, 1) === undefined },
       { id: `dn:${k}:1`, label: one, act: 'i:dnLk', v: k + ':0', on: v === 1, dis }] };
   };
   const times = v => '×' + v, pics = !!(P && P.head.pics && !D.big && r.look === 'pictures');
@@ -30198,7 +30215,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'a3137d9eaa9a7913';
+const STUDIO_BUILD = '01ea9609a7c00778';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
