@@ -259,7 +259,7 @@ if (cmd === 'list') {
   for (const n of rows) console.log([n.id, n.status, mmss(n.dur), (n.pins || 0) + ' pins', n.device || n.kind, n.story || '', n.transcript ? '"' + n.transcript.replace(/\s+/g, ' ').slice(0, 80) + '"' : '(not transcribed)'].join('  '));
   // the run logs (a relay older than them answers 404: none)
   const lg = await call('/api/logs', null, false, true);
-  for (const g of (lg && lg.logs) || []) console.log([g.id, 'log', mmss(g.dur), g.rows + ' s', g.device || '', (g.stories || []).join(',') || '-', g.auto ? 'auto' : '', g.ended ? '' : '(not ended)'].filter((x, i) => x || i < 6).join('  '));
+  for (const g of (lg && lg.logs) || []) console.log([g.id, 'log', mmss(g.dur), g.rows + ' s', g.device || '', (g.stories || []).join(',') || '-', g.auto ? 'auto' : g.why === 'room' ? 'room (Record every device)' : '', g.ended ? '' : '(not ended)'].filter((x, i) => x || i < 6).join('  '));
 } else if (cmd === 'perfrun' && target) {
   const srcs = argv.slice(1).filter((x, i, A) => !x.startsWith('--') && A[i - 1] !== '--md');
   if (srcs.length > 2) die('perfrun takes one result, or two to compare');
@@ -272,6 +272,20 @@ if (cmd === 'list') {
   let g;
   if (existsSync(target)) { try { g = JSON.parse(readFileSync(target, 'utf8')); } catch (e) { die(target + ': not JSON'); } } else g = await getLog(target);
   process.stdout.write(perf(g));
+} else if (cmd === 'hands' && target) {
+  // (v330: the hand lines of a run log, every 10 s: 'hands sent' and 'people drawn', each key=value; docs/agents/shell.md,
+  // "Hand logs"). --who <name or id start> only that member's part of 'people drawn'
+  let g;
+  if (existsSync(target)) { try { g = JSON.parse(readFileSync(target, 'utf8')); } catch (e) { die(target + ': not JSON'); } } else g = await getLog(target);
+  const who = opt('--who', ''), evs = (g.rows || []).filter(r => !Array.isArray(r) && (r.ev === 'hands sent' || r.ev === 'people drawn' || r.ev === 'rec' || r.ev === 'stop'));
+  const t0 = g.first || g.at || 0, L = ['Run ' + g.id + (g.why === 'room' ? ' (Record every device)' : '') + ': ' + evs.length + ' hand lines and events'];
+  for (const r of evs) {
+    const at = mmss(((r.w || t0) - t0) / 1000), keys = Object.keys(r).filter(k => k !== 'w' && k !== 'ev');
+    const head = keys.filter(k => !/^(s|m)\d+$/.test(k)).map(k => k + '=' + r[k]).join(' ');
+    L.push(at + '  ' + r.ev + '  ' + head);
+    for (const k of keys.filter(k => /^(s|m)\d+$/.test(k))) if (!who || (k[0] === 'm' && new RegExp('(id|nm)=' + who.replace(/[^\w-]/g, ''), 'i').test(r[k])) || (who && k[0] === 's')) L.push('        ' + k + ' ' + r[k]);
+  }
+  console.log(L.join('\n'));
 } else if (cmd === 'pull' && target) {
   for (const id of await ids(target)) { const r = await pull(id, out); console.log(join(r.dir, r.log ? 'perf.txt' : 'note.md')); }
 } else if (cmd === 'transcribe' && target) {
@@ -295,5 +309,5 @@ if (cmd === 'list') {
   await call('/api/notes/' + encodeURIComponent(target), { status: 'done' });
   console.log(target + ' marked done');
 } else {
-  die('Usage: node tools/notes/notes.mjs list [--all] | pull <id|new> [--out dir] | transcribe <id|new> [--model small] | done <id> | perf <run id|log.json> | perfrun <run id|result.json> [<run id|result.json>] [--md out.md]\nEnvironment: NOTES_RELAY, NOTES_TOKEN');
+  die('Usage: node tools/notes/notes.mjs list [--all] | pull <id|new> [--out dir] | transcribe <id|new> [--model small] | done <id> | perf <run id|log.json> | hands <run id|log.json> [--who name] | perfrun <run id|result.json> [<run id|result.json>] [--md out.md]\nEnvironment: NOTES_RELAY, NOTES_TOKEN');
 }

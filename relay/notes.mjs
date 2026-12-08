@@ -305,6 +305,8 @@ export function parseLogStart(b, got = Date.now()) {
   const log = { v: 1, id: '', kind: 'log', at: b.at, got, upd: got, cols: b.cols.slice(), context: b.context || {}, parts: [], rows: 0, events: 0, size: 0, first: 0, last: 0, stories: [], storyAt: {}, ended: false };
   if (typeof b.nonce === 'string' && NONCE.test(b.nonce)) log.nonce = b.nonce;
   if (b.auto === true) log.auto = true;   // (recorded by itself: pruned, AUTO_KEEP)
+  // (v330: a run the room's switch started, Record every device: why 'room', never pruned)
+  if (b.why === 'room') { log.why = 'room'; delete log.auto; }
   return { log };
 }
 // the body of POST /api/logs/<id> (a part): { error } or { seq, rows, end }
@@ -324,7 +326,8 @@ export function logSummary(g) {
   const c = isObj(g.context) ? g.context : {};
   return { id: g.id, kind: 'log', at: g.at, got: g.got, upd: g.upd, dur: g.first && g.last > g.first ? Math.round((g.last - g.first) / 100) / 10 : 0,
     rows: g.rows, events: g.events, parts: (g.parts || []).length, size: g.size, ended: !!g.ended, stories: g.stories || [], story: (g.stories || [])[0] || '',
-    device: typeof c.device === 'string' ? c.device : '', release: typeof c.release === 'string' ? c.release : '', xr: typeof c.xr === 'string' ? c.xr : '', nonce: typeof g.nonce === 'string' ? g.nonce : '', auto: g.auto === true };
+    device: typeof c.device === 'string' ? c.device : '', release: typeof c.release === 'string' ? c.release : '', xr: typeof c.xr === 'string' ? c.xr : '', nonce: typeof g.nonce === 'string' ? g.nonce : '', auto: g.auto === true,
+    ...(g.why === 'room' ? { why: 'room' } : {}) };
 }
 // a part's counts folded into the run's log.json (the part was written already)
 function foldPart(g, seq, rows, bytes, end, now) {
@@ -339,6 +342,8 @@ function foldPart(g, seq, rows, bytes, end, now) {
     const k = Array.isArray(r) ? (si >= 0 ? r[si] : '') : r.ev === 'story' ? r.story : '';
     // (the stories in the order they came, whatever order the parts arrive in: each by the first time it was seen)
     if (typeof k === 'string' && k && w > 0 && (k in g.storyAt ? g.storyAt[k] > w : Object.keys(g.storyAt).length < 40)) g.storyAt[k] = w;
+    // (v330: a run that went on as the room's, Record every device: its event rec marks it so, and it is pruned no more)
+    if (!Array.isArray(r) && r.ev === 'rec' && r.on === true) { g.why = 'room'; delete g.auto; }
   }
   g.stories = Object.keys(g.storyAt).sort((a, b) => g.storyAt[a] - g.storyAt[b]);
   g.parts.push([seq, n, ev, bytes]);

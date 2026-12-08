@@ -1448,6 +1448,21 @@ async function logsSteps() {
       ok(r2.status === 201 && L2.length === L.length + 1 && L2.find(s => s.id === r2.json().id).auto === false, 'a run by hand begun: not marked, nothing pruned');
       A.kill();
     });
+    // (v330) a run the room's switch started (Record every device): why 'room' in the listing, never auto; an automatic run
+    // that goes on as the room's (its event rec) is marked so too and pruned no more
+    await step('logs: a room\'s run (why room) listed so and never auto; an automatic run with a rec event becomes the room\'s', async () => {
+      const F = path.join(T, 'room');
+      fs.mkdirSync(F, { recursive: true });
+      const A = await start(['--notes', F, '--quiet']);
+      const r = await rq(A.port, 'POST', '/api/logs', start0({ nonce: undefined, why: 'room', auto: true })), id = r.json().id;
+      const r2 = await rq(A.port, 'POST', '/api/logs', start0({ nonce: undefined, auto: true })), id2 = r2.json().id;
+      const p = await rq(A.port, 'POST', '/api/logs/' + id2, { seq: 0, rows: [row(0), { w: Date.now(), ev: 'rec', on: true, code: 'ABC', by: 'someone', pos: 2, adopted: true },
+        { w: Date.now(), ev: 'hands sent', vis: 'visible', worn: 0, s1: 'h=L k=ctrl trk=1 tf=100 emu=0 in=1 n=150 stale=0 why=- mv=0.4 deg=0.1 aim=0' }] });
+      const L = (await rq(A.port, 'GET', '/api/logs')).json().logs, a = L.find(s => s.id === id), b = L.find(s => s.id === id2);
+      ok(r.status === 201 && a && a.why === 'room' && a.auto === false && p.status === 200 && b && b.why === 'room' && b.auto === false,
+        'a run begun with why room is listed why: room and not auto; an automatic run whose part carries rec { on: true } is the room\'s and not auto (' + JSON.stringify({ a, b: b && { why: b.why, auto: b.auto } }) + ')');
+      A.kill();
+    });
     await step('logs: in R2 (under <prefix>.notes/.logs/, against the stand-in S3); the notes\' listing steps over them', async () => {
       const { startFake } = await import('./s3fake.mjs');
       const KEY = 'RELAYTESTKEYID', SECRET = 'relay-test-secret-' + crypto.randomBytes(6).toString('hex');

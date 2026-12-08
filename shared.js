@@ -27,7 +27,10 @@
 // (or #debug in a link) prints them as well.
 (function () {
   const PROTO = 1;
-  const FORMAT = 'networks-71';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  const FORMAT = 'networks-72';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  // networks-72 (8 December 2026, v330): the room's key rec ({ on, by, at }: Record every device, written from a device in
+  // developer mode): every device in the room records a run log (with the hand lines) while it is on, at most 30 minutes;
+  // an older device would record nothing
   // networks-71 (8 December 2026, v329): the room's key hush ({ on, by, at }: no join and leave sounds on any device in the
   // room, written from a device in developer mode), and a station's clock may carry hold ({ by, at }: a story picked at a
   // circle held at 0, paused, until the presser's own copy has loaded, at most 30 s); an older device would play the
@@ -2562,6 +2565,7 @@
         }
         C.pres.set(id, (P = { id }));
       }
+      const prevAt = P.at || 0;
       P.at = performance.now(); P.st = typeof v.st === 'string' ? v.st : '';
       P.cam = v.kind === 'cam';   // (a phone in camera mode: never drawn, never a person in a headset)
       P.pc = P.cam && v.pc === 1;   // (the desktop preview camera: on the room map as its place, pcam)
@@ -2576,6 +2580,7 @@
       const g7 = h => (Array.isArray(h) && h.length === 7 && h.every(Number.isFinite) ? h : null);
       P.g = Array.isArray(v.g) ? [g7(v.g[0]), g7(v.g[1])] : [null, null];
       stillIn(P, P.at);   // (v329: how long each ray has not moved, for drawPeople's fade)
+      if (HL.on) hlIn(P, prevAt);   // (v330: the hand logs, while a run log records here)
       // (where the head and hands were when it was sent: drawn smoothly from the samples, drawPeople; always moving, so held)
       if (P.head && Number.isFinite(v.ts)) bufPush(P.buf || (P.buf = { s: [], seed: false }), v.ts, { head: P.head, hands: P.hands, g: P.g }, true); else P.buf = null;
       // how it lines up with the room (the room setup guide's lineUp), for the pages' list; an older headset sends none
@@ -3132,6 +3137,177 @@
     if (!long) return h ? `Join sounds off (${by})` : 'Join sounds on';
     return h ? `Off, set by ${by}: no device in this room plays the notes for someone joining or leaving, nor its own chime as it joins` :
       'On: every device plays two soft notes when someone joins or leaves the room. Off silences them for everyone here.';
+  }
+  // ===================================================== Record every device (v330, FORMAT networks-72) ==
+  // (the owner, 8 December 2026, after main v329 with several Quest 3 headsets in one room: "everything looks good but there
+  // are still stray hands in mid air ... from what i see here its just stuck hands of headsets that are still in the room but
+  // noone is waering them or moving their controllers"; asked how to get evidence: "add hand logs and a switch so that i can
+  // set logging for every device at once from the developer menu"). Developer mode, in a room (the Debug tab beside Record a
+  // run, the Shared dialog's row): the room's key rec { on, by, at }, kept while the room lives. While it is on every device
+  // in the room (headsets and pages, developer mode or not; never a camera or the output page) records a run log as Record a
+  // run does, marked the room's (notes.js roomRun: why 'room'), with the hand lines every 10 s (handLog below), at most 30
+  // minutes a switch (notes.js RUNT.recMax); off, or this device out of the room, it ends and sends it, each device RECD.gap
+  // later than the one before it in the members list (and its parts likewise), so twenty headsets do not send at once
+  const RECD = { at: 0, code: '', on: false, why: '', gap: 1000, pos: 0 };
+  function recKey() { const v = val('rec'); return v && typeof v === 'object' && v.on === true && typeof v.by === 'string' && Number.isFinite(v.at) ? v : null; }
+  const recOn = () => !!(C.code && recKey());
+  function recSet(on, why) {
+    if (!C.code || !devOn()) return false;
+    publish([['rec', { on: !!on, by: C.id, at: Math.round(now()) }]]);
+    log('record every device', { on: !!on, why: why || 'api' });
+    changed();
+    return true;
+  }
+  // (this device's place in the members list: its parts and its last part that many RECD.gap later; at most 29 s)
+  const recPos = () => { const i = C.members.findIndex(m => m.id === C.id); return Math.max(0, i) % 30; };
+  // (a camera, the desktop preview camera and the output page record nothing: they draw nobody's hands)
+  const recCan = () => !CAM.on && !OUT.on;
+  // from the pump (in a room or not): a new switch seen (or a room joined with it on) starts this device's run, once a
+  // switch; off, or this device out of that room, ends it
+  function recStep() {
+    const stop = why => {
+      RECD.on = false;
+      log('record every device: stop', { why });
+      if (HOST.notes && HOST.notes.roomRun) HOST.notes.roomRun(false, { why });
+      changed();
+    };
+    if (RECD.on && C.code !== RECD.code) { stop('this device left the room'); RECD.code = ''; RECD.at = 0; return; }   // (joined again: it records again)
+    if (!C.code || !C.welcomed) return;   // (a socket's reconnect is no leave: what the room says is known again once welcomed)
+    const k = recKey(), want = !!k && recCan();
+    if (want && (RECD.code !== C.code || RECD.at !== k.at)) {
+      RECD.code = C.code; RECD.at = k.at; RECD.on = true; RECD.why = ''; RECD.pos = recPos();
+      const o = { code: C.code, by: k.by === C.id ? 'you' : (member(k.by) || {}).name || 'someone', mine: k.by === C.id, at: k.at, pos: RECD.pos, gap: RECD.gap };
+      log('record every device: start', { pos: o.pos });
+      const go = N => {
+        if (!N || !N.roomRun || !RECD.on || RECD.at !== o.at || RECD.code !== C.code) return;
+        const r = N.roomRun(true, o);
+        if (r !== true) { RECD.why = String(r || 'refused'); log('record every device: not here', { why: RECD.why }); }
+        changed();
+      };
+      const no = () => { RECD.why = 'notes.js did not load'; log('record every device: not here', { why: RECD.why }); changed(); };
+      if (HOST.notes) go(HOST.notes); else if (HOST.mods) HOST.mods.load('notes').then(N => (N ? go(N) : no()), no); else no();
+    } else if (!want && RECD.on) stop(!recCan() ? 'a camera or the output page records nothing' : 'the room switched it off');
+  }
+  // the line under the switch (the menu: short) and in the dialog's row (long)
+  function recSay(long) {
+    const k = recKey(), by = k && (k.by === C.id ? 'you' : (member(k.by) || {}).name || 'someone'), N = HOST.notes, rs = N && N.runState ? nz(() => N.runState(), null) : null;
+    const here = rs && rs.on && rs.rec ? 'recording here' + (rs.id ? ' (run ' + rs.id + ')' : '') : RECD.why ? 'not here: ' + RECD.why : 'starting here';
+    if (!long) return k ? `Every device records (${by}): ${here}` : '';
+    return k ? `On, set by ${by}: every device in this room records a run log with its hands every 10 s, for 30 minutes at most; off ends and sends them. This device: ${here}.` :
+      'Off. On: every device in this room (headsets and pages, developer mode or not) records a run log with its hands every 10 s and sends it to the relay when switched off, after 30 minutes at most.';
+  }
+  // ---- the hand logs (v330): what this device sends of its hands and what it draws of everyone else's, one line each every
+  // 10 s while a run log records here (notes.js handTick calls handLog: 'on' every second keeps the sampling on, nothing
+  // otherwise; a call without it returns the two lines for the 10 s since the last and starts the next). Sampled at most
+  // every 100 ms in a session (hlFrame), counted as presences go out (presenceOut, statusOut) and come in (hlIn): nothing
+  // is made in a frame but the browser's own poses. 'hands sent' (a headset session): the session's visibility, whether the
+  // head moved more than 1 cm or 2 degrees (worn), the presences sent, and per input source its hand, kind, tracking, how far
+  // its ray moved, whether it went into the last presence and why not. 'people drawn' (in a room): per other member with a
+  // presence (at most 12), presences heard and the longest gap, and per hand its still age (STILL), hover length, fade and
+  // how far it moved; the grips. Names only as the room has them; never the relay's password (docs/agents/shell.md)
+  const HL = { want: 0, on: false, t0: 1, at: 0, ft: 0, pn: 0, ps: 0, ph: 0, hb: new Float64Array(7), hbs: false, hm: 0, hd: 0, nsrc: 0, slots: [] };
+  for (let i = 0; i < 4; i++) HL.slots.push({ b: new Float64Array(6), bs: false, mo: 0, md: 0, fr: 0, tr: 0, trk: 0, em: 0, n: 0, stale: 0, inLast: 0, aim: 0, h: '', k: '' });
+  const hlR = (x, d) => (Number.isFinite(x) ? +x.toFixed(d) : '-');
+  // the angle in degrees between two unit directions (clamped)
+  const hlDeg = (ax, ay, az, bx, by, bz) => Math.acos(Math.max(-1, Math.min(1, ax * bx + ay * by + az * bz))) * 180 / Math.PI;
+  function hlFrame(f, t, local) {
+    if (t - HL.ft < 100) return;
+    HL.ft = t;
+    if (HD.ok) {
+      const B = HL.hb, p = HD.p, q = HD.q;
+      if (!HL.hbs) { B[0] = p.x; B[1] = p.y; B[2] = p.z; B[3] = q.x; B[4] = q.y; B[5] = q.z; B[6] = q.w; HL.hbs = true; }
+      else {
+        HL.hm = Math.max(HL.hm, Math.hypot(p.x - B[0], p.y - B[1], p.z - B[2]) * 1000);
+        const dq = Math.min(1, Math.abs(q.x * B[3] + q.y * B[4] + q.z * B[5] + q.w * B[6]));
+        HL.hd = Math.max(HL.hd, 2 * Math.acos(dq) * 180 / Math.PI);
+      }
+    }
+    const s = R.session, L = s && s.inputSources;
+    HL.nsrc = L ? Math.min(L.length, 4) : 0;
+    for (let i = 0; i < HL.nsrc; i++) {
+      const src = L[i], S = HL.slots[i];
+      if (!src) continue;
+      S.h = src.handedness === 'left' ? 'L' : src.handedness === 'right' ? 'R' : 'N'; S.k = src.hand ? 'hand' : 'ctrl';
+      let p = null;
+      try { p = f && local ? f.getPose(src.targetRaySpace, local) : null; } catch (e) { /* not tracked now */ }
+      S.fr++;
+      if (!p) { S.trk = 0; continue; }
+      S.tr++; S.trk = 1; S.em = p.emulatedPosition ? 1 : 0;
+      const o = p.transform.position, q = p.transform.orientation;
+      // (the ray's direction: -z turned by the pose's orientation)
+      const dx = -2 * (q.x * q.z + q.w * q.y), dy = -2 * (q.y * q.z - q.w * q.x), dz = -(1 - 2 * (q.x * q.x + q.y * q.y)), B = S.b;
+      if (!S.bs) { B[0] = o.x; B[1] = o.y; B[2] = o.z; B[3] = dx; B[4] = dy; B[5] = dz; S.bs = true; }
+      else { S.mo = Math.max(S.mo, Math.hypot(o.x - B[0], o.y - B[1], o.z - B[2]) * 1000); S.md = Math.max(S.md, hlDeg(dx, dy, dz, B[3], B[4], B[5])); }
+    }
+  }
+  // a presence heard (onFx): its count, the longest gap, and per hand and grip how far it moved in the 10 s
+  function hlIn(P, prev) {
+    const W = P.hl || (P.hl = { t0: 0, n: 0, gap: 0, b: new Float64Array(12), bs: [false, false], mo: [0, 0], md: [0, 0], gb: new Float64Array(6), gs: [false, false], gm: [0, 0] });
+    if (W.t0 !== HL.t0) { W.t0 = HL.t0; W.n = 0; W.gap = 0; W.bs[0] = W.bs[1] = W.gs[0] = W.gs[1] = false; W.mo[0] = W.mo[1] = W.md[0] = W.md[1] = W.gm[0] = W.gm[1] = 0; }
+    W.n++;
+    if (prev) W.gap = Math.max(W.gap, P.at - prev);
+    for (let i = 0; i < 2; i++) {
+      const h = P.hands[i], j = i * 6;
+      if (h) {
+        if (!W.bs[i]) { for (let k = 0; k < 6; k++) W.b[j + k] = h[k]; W.bs[i] = true; }
+        else { W.mo[i] = Math.max(W.mo[i], Math.hypot(h[0] - W.b[j], h[1] - W.b[j + 1], h[2] - W.b[j + 2]) * 1000); W.md[i] = Math.max(W.md[i], hlDeg(h[3], h[4], h[5], W.b[j + 3], W.b[j + 4], W.b[j + 5])); }
+      }
+      const g = P.g && P.g[i], k3 = i * 3;
+      if (g) {
+        if (!W.gs[i]) { W.gb[k3] = g[0]; W.gb[k3 + 1] = g[1]; W.gb[k3 + 2] = g[2]; W.gs[i] = true; }
+        else W.gm[i] = Math.max(W.gm[i], Math.hypot(g[0] - W.gb[k3], g[1] - W.gb[k3 + 1], g[2] - W.gb[k3 + 2]) * 1000);
+      }
+    }
+  }
+  // why input source i went into no presence last time ('' when it did)
+  function hlWhy(i, vis) {
+    const S = HL.slots[i], h = C.rays.get(i);
+    if (S.inLast) return '';
+    if (vis && vis !== 'visible') return vis === 'visible-blurred' ? 'blurred' : vis;
+    if (!C.code) return 'no room';
+    if (!R.aligned || !HL.pn) return 'not lined up';
+    if (!S.trk) return 'not tracked';
+    if (!h) return 'no ray';
+    return C.frameN - h.n > 2 ? 'stale' : 'not yet';
+  }
+  // (a new window: the sender's counts afresh; the presences' own on their next arrival, by HL.t0)
+  function hlReset(t) {
+    HL.at = t; HL.t0++; HL.pn = HL.ps = HL.ph = 0; HL.hbs = false; HL.hm = HL.hd = 0;
+    for (const S of HL.slots) { S.bs = false; S.mo = S.md = 0; S.fr = S.tr = 0; S.n = S.stale = 0; }
+  }
+  function handLog(arg) {
+    const t = performance.now();
+    if (arg === 'on') { if (!HL.on) hlReset(t); HL.want = t; HL.on = true; return true; }
+    if (arg === 'off') { HL.want = 0; HL.on = false; return false; }
+    const s = R.session, vis = s ? String(s.visibilityState || 'visible') : '', secs = Math.max(0.001, (t - (HL.at || t)) / 1000), out = { sent: null, drawn: null };
+    if (s) {
+      const o = { vis, xr: /ar/i.test(HOST.mode || '') ? 'ar' : 'vr', room: C.code ? 1 : 0, al: R.aligned ? 1 : 0, worn: HL.hm > 10 || HL.hd > 2 ? 1 : 0, hm: hlR(HL.hm, 1), hd: hlR(HL.hd, 1),
+        pn: HL.pn, ps: HL.ps, ph: HL.ph, rate: hlR(HL.pn / secs, 1), n: HL.nsrc };
+      for (let i = 0; i < HL.nsrc; i++) {
+        const S = HL.slots[i], tf = S.fr ? Math.round(100 * S.tr / S.fr) : 0;
+        o['s' + (i + 1)] = `h=${S.h} k=${S.k} trk=${S.trk} tf=${tf} emu=${S.em} in=${S.inLast} n=${S.n} stale=${S.stale} why=${hlWhy(i, vis) || '-'} mv=${hlR(S.mo, 1)} deg=${hlR(S.md, 1)} aim=${hlR(S.aim, 2)}`.slice(0, 200);
+      }
+      out.sent = o;
+    }
+    if (C.code) {
+      const L = liveSt(), all = !L || peopleAll() || CAM.on, list = [...C.pres].filter(([, P]) => P.head && !P.cam && !P.out), o = { n: list.length, all: all ? 1 : 0, still: PPL.n.still, xr: HOST.session ? 1 : 0 };
+      if (list.length > 12) o.cut = list.length - 12;
+      list.slice(0, 12).forEach(([id, P], k) => {
+        const m = member(id) || NOM, W = P.hl && P.hl.t0 === HL.t0 ? P.hl : null, D = OV.people && OV.people.get(id);
+        const drawn = HOST.session ? (D ? (D.g.visible ? 1 : 0) : '-') : 'map', as = D && D.g.visible ? (D.asBody ? 'body' : 'rays') : '-';
+        const hs = [0, 1].map(i => {
+          const h = P.hands[i];
+          if (!h) return `h${i}=-`;
+          const st = P.still && P.still[i];
+          return `h${i}=st:${st ? hlR((Math.min(t, P.at + STILL.lag) - st.t) / 1000, 1) : '-'}/aim:${hlR(h[6], 2)}/k:${hlR(stillK(P, i, t), 2)}/mv:${W && W.bs[i] ? hlR(W.mo[i], 1) : '-'}/deg:${W && W.bs[i] ? hlR(W.md[i], 1) : '-'}`;
+        });
+        const gs = [0, 1].map(i => `${i ? 'R' : 'L'}:${P.g && P.g[i] ? 1 : 0}:${W && W.gs[i] ? hlR(W.gm[i], 1) : '-'}`).join(',');
+        o['m' + (k + 1)] = `id=${id.slice(0, 4)} nm=${String(m.name || 'Someone').replace(/\s+/g, '_').slice(0, 12)} here=${m.here ? 1 : 0} same=${L && P.st === L.id ? 1 : 0} drawn=${drawn} as=${as} n=${W ? W.n : 0} gap=${hlR(Math.max(W ? W.gap : 0, t - P.at) / 1000, 2)} ${hs.join(' ')} g=${gs}`.slice(0, 200);
+      });
+      out.drawn = o;
+    }
+    hlReset(t);   // (the next 10 s)
+    return out;
   }
   function unfollow() {
     log('unfollow', { st: C.follow, who: C.who });
@@ -4079,6 +4255,8 @@
     if (t - C.pumpAt > 1500) C.busy = clock();   // (this page was busy, or hidden: nothing heard meanwhile is no sign of silence)
     C.pumpAt = t;
     attachCheck();
+    if (HL.on && t - HL.want > 3000) HL.on = false;   // (v330: the hand logs stop sampling once no run log asks for them)
+    recStep();   // (v330: Record every device, the room's rec: started as it is seen, ended as it goes or this device leaves)
     if (HOST.collab) { liveStep(); talkStep(); }   // (the room's live sound and Talk: subscribed or not, v162, v178; not while this file is still being read)
     // (in no room, with the dialog or the menu open: the rooms on this network looked for again now and then)
     if (!C.code) { if ((C.listing.dialog || (C.listing.menu && HOST.session)) && C.nearAt && t - C.nearAt > 15000 && !C.nearBusy) nearFind('again'); return; }
@@ -5489,7 +5667,7 @@
       C.code ? roomName() : (C.rooms || []).map(r => r.code + r.members + (r.title || '')), C.code ? '' : localRooms().map(r => r.code + r.name), C.roomsErr, C.relay, reloadArmed(), RL.busy, C.code ? nearShown() : [(C.near || []).map(r => r.code + r.members + r.name + r.title), C.netState, C.nearBusy, C.nearErr, (offer() || {}).code], sharedLine(), sourceLine(), versionNote(), scanNote(), fullNote(), floorNote(), forgetArmed(), freshArmed(), canFresh(), !!(R.saved || R.frame), R.sharedAlign, circlesLocked(), stLocked(sesSt()), peopleAll(),
       C.local, C.code ? 0 : localRooms().map(r => r.code + r.stations), !!R.again, HOST.slides ? HOST.slides.sig() : '', menuHint(), HOST.xr.sig(), showing(), showing() && HOST.panels.sig(showing()),
       PNL.page === 'sound' ? Math.floor(performance.now() / 500) + HOST.audio.pref : '', HOST.curKey, HOST.sfx ? HOST.sfx.sig() : '', HOST.xr.voice ? HOST.xr.voice() : '', (L => L && [L.vset, L.voice, L.vg])(look()), HOST.audio.muted, HOST.anchor && HOST.anchor.on, HOST.repeat,
-      PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '', PNL.tab === 'debug' ? [J(val('same')), !!sameNow(), PNL.page === 'same' ? [HERD.pick, HOST.listRev] : '', J(val('fresh')), J(val('hush')), resetArmed(), C.id, freshMine(freshKey())] : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', !!HOST.ships, !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() + takeSig() : '', PNL.tab === 'circles' ? TH.sig : '',
+      PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '', PNL.tab === 'debug' ? [J(val('same')), !!sameNow(), PNL.page === 'same' ? [HERD.pick, HOST.listRev] : '', J(val('fresh')), J(val('hush')), J(val('rec')), RECD.why, resetArmed(), C.id, freshMine(freshKey())] : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', !!HOST.ships, !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() + takeSig() : '', PNL.tab === 'circles' ? TH.sig : '',
       PNL.tab === 'story' ? takesSig() : '',   // (v304: the takes' rows, takes.js)
       // (v214: the limited menu, the room's switch, and what the limited page shows that nothing above says)
       (L => [L, roomMenusFull(), subsDefault(), L ? (A => (A ? A.mode + A.playing : ''))(storyApp()) : '', L && HOST.curKey === 'pass' ? langButtons().map(o => o.l + o.on).join() : '', L ? R.state : '', L ? [guideOn(), (U => U.text + U.c)(lineUp()), !!R.calib, !!R.session, CAM.on] : ''])(menuLimited()),
@@ -6428,17 +6606,21 @@
       if (devOn()) {
         const P = HOST.perfRun, ps = P ? nz(() => P.state(), null) : null, pon = !!(ps && (ps.on || ps.want || ps.paused));
         const go = k => { menuOpen(false, 'perf'); HOST.mods.load('perfRun').then(M => { if (!M) return; if (k === 'stop') M.stop('stopped from the menu'); else M.start({ part: k }); }); };
-        button(S, 'perfrun', x, y, bw, 56, pon ? 'Stop the run' : 'Performance run', () => go(pon ? 'stop' : 'run'), { px: 21, on: pon, tog: null });
-        button(S, 'handson', x + bw + 16, y, bw, 56, 'Hands-on test', pon ? null : () => go('hands'), { px: 21, tog: null });
+        // (v330: three to the row, Bench mode beside them, so Record every device shares the next row with Record a run and
+        // the tab grows no taller)
+        const Bn = HOST.bench, bon = !!(Bn && Bn.on()), b3 = (w - 32) / 3;
+        button(S, 'perfrun', x, y, b3, 56, pon ? 'Stop the run' : 'Performance run', () => go(pon ? 'stop' : 'run'), { px: 19, on: pon, tog: null });
+        button(S, 'handson', x + b3 + 16, y, b3, 56, 'Hands-on test', pon ? null : () => go('hands'), { px: 19, tog: null });
+        button(S, 'bench', x + 2 * (b3 + 16), y, b3, 56, 'Bench mode: ' + (bon ? 'on' : 'off'), () => HOST.mods.load('bench').then(M => { if (M) M.set(!M.on(), 'bench mode was switched off from the menu'); }), { px: 19, on: bon });
         y += 66;
-        const Bn = HOST.bench, bon = !!(Bn && Bn.on()), RN = HOST.notes && HOST.notes.run ? HOST.notes : null, rs = RN ? RN.runState() : null, ron = !!(rs && rs.on);
-        if (RN) button(S, 'runlog', x, y, bw, 56, 'Record a run: ' + (ron ? (rs.auto ? 'by itself' : 'on') : 'off'), () => (RN.runSwitch ? RN.runSwitch() : RN.run(!ron)), { px: 21, on: ron });
-        button(S, 'bench', RN ? x + bw + 16 : x, y, bw, 56, 'Bench mode: ' + (bon ? 'on' : 'off'), () => HOST.mods.load('bench').then(M => { if (M) M.set(!M.on(), 'bench mode was switched off from the menu'); }), { px: 21, on: bon });
+        const RN = HOST.notes && HOST.notes.run ? HOST.notes : null, rs = RN ? RN.runState() : null, ron = !!(rs && rs.on), ro = recOn();
+        if (RN) button(S, 'runlog', x, y, bw, 56, 'Record a run: ' + (ron ? (rs.rec ? 'the room\'s' : rs.auto ? 'by itself' : 'on') : 'off'), () => (RN.runSwitch ? RN.runSwitch() : RN.run(!ron)), { px: 21, on: ron });
+        button(S, 'recall', RN ? x + bw + 16 : x, y, bw, 56, 'Record every device: ' + (ro ? 'on' : 'off'), C.code ? () => recSet(!ro, 'menu') : null, { px: 20, on: ro });
         y += 64;
         const runSay = !rs ? '' : ron ? (rs.err ? 'Run not sent yet: ' + rs.err : rs.id ? 'Run ' + rs.id + ', ' + rs.sent + (rs.sent === 1 ? ' part' : ' parts') + ' sent' : 'Starting the run on the relay...')
           : rs.ended ? (rs.queued ? 'Last run: ' + rs.queued + ' parts still to send' + (rs.err ? ' (' + rs.err + ')' : '') : 'Last run ' + (rs.id || '') + ' sent') : '';
-        const dl = [ps && ps.line ? ps.line : '', runSay, bon ? nz(() => Bn.line(), '') : ''].filter(Boolean).join(' · ') ||
-          'Performance run: every story by itself. Bench mode: tests from the cloud, never in a room.';
+        const dl = [ps && ps.line ? ps.line : '', ro ? recSay() : '', runSay, bon ? nz(() => Bn.line(), '') : ''].filter(Boolean).join(' · ') ||
+          'Performance run: every story by itself. Bench mode: tests from the cloud. Record every device: the room\'s run logs.';
         ctx.font = FONT(21); ctx.fillStyle = MUTED; ctx.fillText(fit(ctx, dl, w), x, y); y += 36;
         // the room for everyone (in a room): Everyone into one story (its page in place of the tab), Reset everyone's
         // settings (v328: two presses; every other headset in the room back to the defaults, developer mode off) and
@@ -9370,6 +9552,7 @@
     if (HOST.session) placesStep(f, t, local);   // (where this headset is: the places' anchors, in a room or in none)
     if (P) tpm('placesStep');
     if (C.code && R.session) gripStep(f, local);   // (the grips in room coordinates: presence's g, HOST.collab.body)
+    if (HL.on && R.session) hlFrame(f, t, local);   // (v330: the hand logs, while a run log records here: at most every 100 ms)
     selfGrips(f, local);   // (My body: your grips in the world's frame, in a room or not)
     if (P) tpm('gripStep, selfGrips');
     R.headOK = false;
@@ -9574,13 +9757,17 @@
     // a camera (camera mode): where it is (for the pages' room maps), the circle it shows, that it is a camera; no hands
     if (CAM.on) { fx('p.' + C.id, Object.assign({ st: C.mine || '', head, hands, kind: 'cam', ts: Math.round(now()) }, CAM.pc ? { pc: 1 } : {})); return; }   // (pc: the desktop preview camera)
     // (the rays, the left hand's first: controller i is the session's input source i, in no fixed order of hands)
+    if (HL.on) { HL.pn++; for (const S of HL.slots) S.inLast = 0; }   // (v330: the hand logs, counted as presences go)
     for (const [i, h] of [...C.rays].sort((a, b) => handOf(a[0]) - handOf(b[0]))) {
-      if (C.frameN - h.n > 2) continue;   // a controller the story no longer points with (counted in frames: a slow frame is no reason)
+      const S = HL.on && i < 4 ? HL.slots[i] : null;
+      if (C.frameN - h.n > 2) { if (S) S.stale++; continue; }   // a controller the story no longer points with (counted in frames: a slow frame is no reason)
       let len = 0;
       try { len = C.hook && C.hook.hover ? +C.hook.hover(i) || 0 : 0; } catch (e) { /* story not ready */ }
       _v.copy(h.o).applyMatrix4(R.mi); _v2.copy(h.d).transformDirection(R.mi);
       hands.push([r3(_v.x), r3(_v.y), r3(_v.z), r3(_v2.x), r3(_v2.y), r3(_v2.z), r3(len)]);
+      if (S) { S.n++; S.inLast = 1; S.aim = len; }
     }
+    if (HL.on && hands.length) HL.ph++;
     // (g: the grips (a tracked hand's grip space, else its wrist made a grip: v216), [left, right] as poses in room
     // coordinates: people's bodies and the studio's puppet worn with a Quest's head and hands read them, HOST.collab.body)
     const g = GRIP.map(G => (G.v ? G.v.map((c, k) => (k < 3 ? r3(c) : r4(c)) + 0) : null));
@@ -9613,6 +9800,7 @@
   function statusOut(t) {
     if (t - C.presAt < 1000) return;
     C.presAt = t;
+    if (HL.on) HL.ps++;   // (v330: the hand logs)
     if (CAM.on) { fx('p.' + C.id, Object.assign({ st: C.mine || '', kind: 'cam', ts: Math.round(now()) }, CAM.pc ? { pc: 1 } : {})); return; }   // (a camera not lined up yet)
     fx('p.' + C.id, { st: C.mine || '', bv: BROWSER, sp: (R.sharedOK && R.sharedId) || '', al: R.aligned && !R.aloneAt ? R.src : '', lu: luOut(), ts: Math.round(now()) });
   }
@@ -13811,6 +13999,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       else if (act === 'resetall') { resetAsk('dialog'); setTimeout(renderDialog, 3050); }   // (v328: developer mode; two presses)
       else if (act === 'freshjoin') freshSet(!freshOn(), 'dialog');
       else if (act === 'hush') hushSet(!hushKey(), 'dialog');   // (v329: developer mode; the room's join and leave sounds)
+      else if (act === 'recall') recSet(!recKey(), 'dialog');   // (v330: developer mode; every device in the room records a run log)
       else if (act === 'sfx') { if (HOST.sfx) HOST.sfx.set(!HOST.sfx.on()); }   // (in a room the room's; turned on, the click's own sound says so)
       else if (act === 'voice') { const L = look(); if (L) setVoiceAll(!L.voice); else HOST.xr.setVoice(!HOST.xr.voice()); }   // (in a room: for everyone, every headset's own going)
       else if (act === 'panels') { const S = sessOf(C.stById.get(arg)), v = stPanels(S); if (S) setStPanels(S.id, PANELS[(PANELS.indexOf(v) + 1) % 3]); }   // (not locked with the circles; an All stories circle's: its session's)
@@ -14071,6 +14260,16 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
           const hb = $('[data-sh="hush"]'), hu = !!hushKey(), say = $('.sh-hushsay');
           if (hb) { hb.textContent = 'Join and leave sounds: ' + (hu ? 'off' : 'on'); hb.setAttribute('aria-pressed', String(!hu)); hb.classList.toggle('on', !hu); }
           if (say) say.textContent = hushSay(true);
+        }
+      }
+      // Record every device (v330, developer mode only): every device in the room records a run log with its hands
+      const rr = $('.sh-rec');
+      if (rr) {
+        rr.hidden = !dv;
+        if (dv) {
+          const rb = $('[data-sh="recall"]'), ro = recOn(), say = $('.sh-recsay');
+          if (rb) { rb.textContent = 'Record every device: ' + (ro ? 'on' : 'off'); rb.setAttribute('aria-pressed', String(ro)); rb.classList.toggle('on', ro); }
+          if (say) say.textContent = recSay(true);
         }
       }
       const fb = $('[data-sh="fresh"]'), fa = freshArmed();
@@ -15435,6 +15634,11 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     // for tests (30,000 and 3,000 ms by default)
     held: id => { const s = C.stById.get(id); return s ? holdOf(playOf(s)) : null; }, holdMs: (ms, any) => { if (Number.isFinite(ms)) PKH.ms = ms; if (Number.isFinite(any)) PKH.any = any; return Object.assign({}, PKH); },
     hush: () => hushKey(), hushSet: (on, why) => hushSet(on, why || 'api'), hushed: () => hushOn(),
+    // Record every device (v330, developer mode, in a room): rec() the room's key while on (or null), recSet(on), recState()
+    // for tests ({ on, code, at, why, pos, gap }), recGap(ms) the stagger for tests; handLog('on') keeps the hand logs'
+    // sampling on (3 s), handLog() the two lines for the time since the last call ({ sent, drawn }, either null)
+    rec: () => recKey(), recSet: (on, why) => recSet(on, why || 'api'), recState: () => ({ on: RECD.on, code: RECD.code, at: RECD.at, why: RECD.why, pos: RECD.pos, gap: RECD.gap }),
+    recGap: ms => { if (Number.isFinite(ms) && ms >= 0) RECD.gap = ms; return RECD.gap; }, handLog: arg => handLog(arg),
     resetAsk: why => resetAsk(why || 'api'), resetAll: why => resetAll(why || 'api'), freshSet: (on, why) => freshSet(on, why || 'api'), fresh: () => freshKey(),
     defaults: why => settingsDefaults(why || 'reset'), defaultsList: () => SETTINGS_DEFAULTS.map(([what, keys]) => ({ what, keys: keys ? keys.split(' ') : [] })),
     roomLink: () => link(),   // (the Shared dialog's Copy link)
