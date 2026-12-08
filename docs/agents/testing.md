@@ -5,17 +5,17 @@
 - 43: Which suite after which change (9.4 KB)
 - 86: Listing the tests and the docs' tools (3.9 KB)
 - 131: Every own test in one run (`tools/test-own.mjs`) (4.4 KB)
-- 176: The smoke test (`tools/smoke.mjs`) (58.8 KB)
+- 176: The smoke test (`tools/smoke.mjs`) (59.9 KB)
   - 223: Smoke blocks (36.5 KB)
   - 305: `--only <words>` and `--block <id>` (1.7 KB)
   - 324: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 334: The headset bench: testing on the real Quest from the cloud (v232) (15.2 KB)
-- 483: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (21.9 KB)
-- 570: Other tools (38.9 KB)
-- 631: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 643: Known red results on this machine (24.8 KB)
-- 695: Traps for a test writer (12.1 KB)
-- 808: Useful URL hashes and the console (4.8 KB)
+  - 334: The headset bench: testing on the real Quest from the cloud (v232) (16.3 KB)
+- 492: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (21.9 KB)
+- 579: Other tools (38.9 KB)
+- 640: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 652: Known red results on this machine (24.8 KB)
+- 704: Traps for a test writer (12.1 KB)
+- 817: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -392,7 +392,15 @@ stand-in adb, a stand-in relay and a local Chromium (a headset clock five minute
 checks); run it after touching `tools/bench/adb/` or `HOST.bench.state()`. Since v250 it also covers the phone, the
 trace and the screen recording (`tools/bench/SPEC.md` 26, 27, 29) and takes about 6 to 7 minutes (a real minute for the
 trace's 60 s give-up); with `ffmpeg` and `ffprobe` on the `PATH` it checks the recording's still, without them it says
-the still was skipped.
+the still was skipped. Since L3 (8 December 2026, `tools/bench/SPEC.md` 36) a round `fleet` (about 2 minutes, 28 checks) covers several
+headsets by name over Wi-Fi against the stand-in adb's `SHIM_DEVICES=fleet` (two Quest 3, two Quest 2, each with its own
+stand-in DevTools): `fleet add` and `pair`, `list` with a dropped address, a restart and a moved port, `shot`'s contact
+sheet and captures at once, `lu` with a lost room connection, `realign`, `reopen`, `forget`, `watch` of two, and the single
+headset's `wireless` keeping the names. `--only <round,round>` runs some rounds (`parse`, `find`, `open`, `watch`,
+`relayid`, `zoom`, `wireless`, `phone`, `traces`, `record`, `fleet`, `password`), so a run fits a ten-minute command: for
+example `--only parse,find,open,watch,relayid,zoom,wireless,phone` (about 2.5 minutes) and `--only
+traces,record,fleet,password` (about 3). The zoom round's out-of-view check waits 300 ms for the pinch zoom and failed once
+under load on 8 December 2026 (it passed alone).
 
 The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, one at a time, after touching their parts:
 
@@ -406,7 +414,8 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   refused every story with an order). After touching `relay/overlay.mjs`, `relay/bench.mjs` or `relay/notes.mjs`.
 - `node tools/bench/test-tool.mjs` (no browser, about a minute; run with `TMPDIR` pointing at a scratch folder) is the
   cloud tool's: `overlay put|status|clear` from a scratch copy, the main-site refusals, `--dry`, the `--hs` refusal with
-  two pages, `ab --read`, `budget --read --against --write`, `budget --stale`, `replay --read`, `checks` and `show` of
+  two pages, the helpers by name (L3: `status`'s name column, `--hs <name>`, an unknown name or one with no page yet
+  refused), `ab --read`, `budget --read --against --write`, `budget --stale`, `replay --read`, `checks` and `show` of
   `trace`, `phone` and `record` records. After touching `tools/bench/bench.mjs` or `tools/bench/cmd/`.
 - `node tools/bench/test.mjs --only overlay|ab|budget|replay|wake` are the page's five new rounds (the whole test runs
   them after the studio section, about 29 minutes in all); Chromium runs with a fake microphone
