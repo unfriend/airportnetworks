@@ -505,8 +505,11 @@ prefabs/ is at most 1 MB*). `GET /api/scenes` says `prefabs: true` (a relay with
 scene's, for the studio's shelf across scenes. A known follow-up: `.trash/` is never emptied and has no cap (decided on 7
 December 2026, so that a removed prefab can always be brought back by hand), so a scene whose prefabs are saved and
 removed again and again grows by up to 1 MB each time; empty it by hand when it matters (a folder: `<scene>/.trash/`; R2:
-the keys under `<prefix><scene>/.trash/`). The picture a prefab may have, `previews/prefabs/<name>.json.jpg`, is taken
-and removed already, though no studio makes one yet (pictures of prefabs, slice P3, are not built).
+the keys under `<prefix><scene>/.trash/`). A prefab's picture, `previews/prefabs/<name>.json.jpg` (8 December 2026, slice
+P3: the studio takes one as it saves the prefab), is an ordinary picture there (at most 200 KB), removed into `.trash/`
+with it, and `GET /api/prefabs` gives it with its prefab as `pic: { bytes, at, url? }` for other scenes' cards. A prefab
+taken to another relay (slice P4, the studio's *Download* and *Upload a prefab...*) needs nothing more of the relay: its
+files go up one at a time through the upload endpoint, each within `--max-upload`.
 
 **The password.** With `COLLAB_TOKEN` every scene request and file needs it, exactly as the API does
 (`Authorization: Bearer <word>` or `?token=<word>`: the studio adds `?token=` to every file its loaders fetch, and
@@ -523,7 +526,7 @@ scenes in a Cloudflare R2 bucket (`--scenes r2`: [Scenes in Cloudflare R2](#scen
 | `GET /scenes/<name>/<path>` | the file (also `HEAD`): its type by extension, `ETag` from its size and content (a hash of its bytes, v295; 304 when it matches), `Cache-Control: no-cache`, single byte ranges (206, 416), CORS (`Access-Control-Expose-Headers: ETag, Content-Range, Accept-Ranges`). The path is decoded once; `..` (as sent or escaped), backslashes, NUL, dot files and folders (`.history/`), more than 4 folders deep, and anything whose real path (a link followed) leaves the scene's folder: 404, the refusals said in the log by their path (never their query), at most 20 lines a minute |
 | `POST /api/scenes/<name>/layout` | body: the layout, a JSON object with `studio: 1`, at most 2 MB. 200 `{ ok: true, at, bytes }` (`at` the new file's time, as `layoutAt` will say); 403 `{ error }` with `--scenes-readonly`; 404 no such scene; 413 too big; 400 not a layout. One save at a time per scene |
 | `POST /api/scenes/<name>/remove` `{ "path": "prefabs/<name>.json" }` | a prefab (or its picture, `previews/prefabs/<name>.json.jpg`) moved into the scene's hidden `.trash/<time>/<path>` (a dot folder: never listed, served or copied; with R2 copied there, then deleted from its place), never deleted and never capped, so the owner can bring it back by hand: 200 `{ ok: true, path, trash }` (`trash` its path in the scene). Whoever may upload to the scene may remove one. 403 with `--scenes-readonly`; 404 for no such scene or file (or a link); 400 for any other path (a model, a sound, a layout). The watch tells it gone (`scene`, `gone: true`); the log says `scenes: <name>: <path> moved into .trash/` |
-| `GET /api/prefabs` | `{ prefabs: [{ scene, path, bytes, at, url? }] }`: every scene's prefabs (`url` with R2: its signed link), for the studio's shelf across scenes; 404 without `--scenes` |
+| `GET /api/prefabs` | `{ prefabs: [{ scene, path, bytes, at, url?, pic? }] }`: every scene's prefabs (`url` with R2: its signed link; `pic: { bytes, at, url? }` its picture, `previews/<path>.jpg`, when the scene has one), for the studio's shelf across scenes; 404 without `--scenes` |
 | `GET /api/scenes/watch` | Server-Sent Events (with a password `?token=`: an `EventSource` cannot send headers), below |
 | `POST /api/scenes`, `POST /api/scenes/<name>/file`, `POST /api/scenes/<name>/sound`, `GET /upload` | uploads: [Uploading](#uploading-the-upload-page) |
 

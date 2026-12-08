@@ -2679,8 +2679,9 @@ async function r2Copy({ name, from, src, want, replace }) {
 // hidden .trash/<time>/<path> (a dot folder: never listed, served or copied), never deleted and never capped: whoever may
 // write the scene's files may take one out, and the owner can bring it back by hand. Nothing else can be removed this way
 // (a model, a sound, a layout: 400), nor a link (404, as out of its folder). The watch is told it is gone. GET
-// /api/prefabs: every scene's prefabs, [{ scene, path, bytes, at, url? (R2: its signed link) }], for the studio's shelf
-// across scenes (slice P2). Both behind the password, as every scene endpoint
+// /api/prefabs: every scene's prefabs, [{ scene, path, bytes, at, url? (R2: its signed link), pic? { bytes, at, url? }: its
+// picture, previews/<path>.jpg, when the scene has one (P3) }], for the studio's shelf across scenes (slice P2). Both
+// behind the password, as every scene endpoint
 const removable = p => isPrefab(p) || (typeof p === 'string' && p.startsWith('previews/') && p.endsWith('.jpg') && isPrefab(p.slice(9, -4)));
 const trashStamp = () => new Date().toISOString().replace(/:/g, '-');
 async function removeFile(req, res, name) {
@@ -2724,7 +2725,14 @@ async function prefabsList(req, res) {
   if (!SCENES_ON) return json(res, 404, { error: 'no scenes here (start the relay with --scenes <folder>)' });
   try {
     const all = await KEPT.all(), now = Date.now(), out = [];
-    for (const s of all) for (const f of s.files) if (f.kind === 'prefab') out.push({ scene: s.name, path: f.path, bytes: f.bytes, at: f.at, ...(R2C ? { url: RX.getLink(okey(s.name, f.path), { at: f.at, now }) } : {}) });
+    const link = (s, f) => (R2C ? { url: RX.getLink(okey(s.name, f.path), { at: f.at, now }) } : {});
+    for (const s of all) {
+      const pics = new Map(s.files.filter(f => f.kind === 'preview' && f.path.startsWith('previews/prefabs/')).map(f => [f.path, f]));
+      for (const f of s.files) if (f.kind === 'prefab') {
+        const p = pics.get('previews/' + f.path + '.jpg');
+        out.push({ scene: s.name, path: f.path, bytes: f.bytes, at: f.at, ...link(s, f), ...(p ? { pic: { bytes: p.bytes, at: p.at, ...link(s, p) } } : {}) });
+      }
+    }
     json(res, 200, { prefabs: out });
   } catch (err) {
     log('scenes: ' + err.message);

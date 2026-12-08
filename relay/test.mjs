@@ -5132,7 +5132,7 @@ if (me === 'hang') setInterval(() => {}, 1000);
   // a prefab (docs/agents/studio.md, "Prefabs", 7 December 2026): prefabs/<name>.json, at most 1 MB, listed with the kind
   // prefab and served as JSON; removed only into the scene's .trash/ (POST .../remove: prefabs and their pictures only,
   // never through a link, behind the password); GET /api/prefabs lists every scene's
-  await step('prefabs: prefabs/ takes a prefab (.json, at most 1 MB), listed and told with its kind prefab, served as JSON; /api/scenes says prefabs; remove moves it (and its picture) into .trash/, told gone, nothing else removable (a model, a layout, .., a link, another kind), 401 without the password, 403 read only; GET /api/prefabs lists every scene\'s', async () => {
+  await step('prefabs: prefabs/ takes a prefab (.json, at most 1 MB), listed and told with its kind prefab, served as JSON; /api/scenes says prefabs; remove moves it (and its picture) into .trash/, told gone, nothing else removable (a model, a layout, .., a link, another kind), 401 without the password, 403 read only; GET /api/prefabs lists every scene\'s, each with its picture when it has one', async () => {
     const J = Buffer.from(JSON.stringify({ studio: 1, prefab: 1, name: 'Door', objects: [] })), JPG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), bytes(900)]);
     const L0 = (await req('GET', '/api/scenes', { at: UP.port })).json();
     ok(L0.prefabs === true, '/api/scenes says prefabs: true (a studio hides Save as prefab on a relay that does not)');
@@ -5160,6 +5160,9 @@ if (me === 'hang') setInterval(() => {}, 1000);
     ok((await upf('prefabs/Lamp.json', J, { scene: 'new%20one' })).status === 200, 'a prefab in another scene');
     const P = (await req('GET', '/api/prefabs', { at: UP.port })).json(), names = (P.prefabs || []).map(x => x.scene + ':' + x.path).sort();
     ok(JSON.stringify(names) === JSON.stringify(['new one:prefabs/Lamp.json', 'one:prefabs/Door.json']) && P.prefabs.every(x => x.bytes === J.length && x.at > 0 && !x.url), 'GET /api/prefabs: every scene\'s, { scene, path, bytes, at } (no link from a folder): ' + JSON.stringify(names));
+    // (P3: a prefab's picture beside it, previews/<its path>.jpg, given with it as pic; one without none)
+    const dp = P.prefabs.find(x => x.scene === 'one'), lp = P.prefabs.find(x => x.scene === 'new one');
+    ok(dp && dp.pic && dp.pic.bytes === JPG.length && dp.pic.at > 0 && !dp.pic.url && lp && !('pic' in lp), 'GET /api/prefabs: a prefab\'s picture as pic { bytes, at }, none for one without: ' + JSON.stringify([dp && dp.pic, lp && lp.pic]));
     ok((await req('POST', '/api/prefabs', { at: UP.port })).status === 405, 'POST /api/prefabs: 405');
     // (remove: into .trash/<time>/<path>, told gone, gone from the listing)
     const rm = (b, o = {}) => send(o.at || UP.port, `/api/scenes/${o.scene || 'one'}/remove`, Buffer.from(typeof b === 'string' ? b : JSON.stringify(b)), { headers: { 'Content-Type': 'application/json', ...(o.headers || {}) } });

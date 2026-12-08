@@ -34,7 +34,7 @@
 // --only 'studio links': link cards and the shell's link gate (HOST.link): the address rule, a page's click, a pretend headset's two presses, the kept place, v297;
 // --only 'studio datanet': data networks (kind w, slice N2): the test scene's pack and tables, pointing, selecting, the card, its picture and link, the room's wr.<id>, a pretend headset's hands)
 // --only 'studio dnetconv': a dataset converted in the Upload pane (slice N3): its row, Cancel, uploaded into data/<name>/ with a relay of its own, placed and picked, again replaced; a ZIP download without a relay; an upload answered 503 once sent again, Cancel during a wait to try again
-// --only 'studio prefabs': prefabs (slices P1 and P2, 7 December 2026): Save as prefab... (a group's card, an item's), the file, the shelf, placing (fresh ids, references kept inside each copy, one Undo step), a full scene, &visit, a read-only source, Remove, another scene's prefab with its files brought in, a pretend headset off the origin
+// --only 'studio prefabs': prefabs (slices P1 and P2, 7 December 2026): Save as prefab... (a group's card, an item's), the file, the shelf, placing (fresh ids, references kept inside each copy, one Undo step), a full scene, &visit, a read-only source, Remove, another scene's prefab with its files brought in, a pretend headset off the origin; slices P3 and P4 (8 December 2026): a picture taken as it is saved (on a page and in the pretend headset), shown on its card here and in another scene, one saved before P3 still shown, Remove taking its picture too; Download (one ZIP) and Upload a prefab... into another scene (a name clash under from-<scene>/, the same file used), again (nothing written), the Upload pane's prefab row, neither offered in a headset
 // A step that throws fails with its message and the run goes on (v218); --only that matches no block or step fails.
 // --skip-missing: what this machine lacks (ffmpeg for the studio's screens, a shell without HOST.collab.trkIn) is skipped
 // and stays green; without it, a missing one fails (v218).
@@ -15061,6 +15061,11 @@ if (runs('studio prefabs')) {
       const say = await ss('PFB.say'), left = say && say.left || '';
       for (const w of ['the sequence Flip, which also acts on Figure outside the group', 'Gate no longer shows Figure, outside the group', 'pressing Box no longer acts on Figure, outside the group', 'Echo no longer follows Wall and sounds where it is now', 'Badge no longer follows Figure, outside the group']) if (!left.includes(w)) out.push('the left-out line lacks "' + w + '": ' + left);
       if (!/^Saved as the prefab Door \(7 items\)/.test(say && say.text)) out.push('its words: ' + J(say));
+      // (P3: its picture, taken as it was saved: previews/prefabs/Door.json.jpg, a JPEG within the relay's 200 KB; its card's)
+      const pj = onDisk('previews/prefabs/Door.json.jpg'), pb = fs.existsSync(pj) ? fs.readFileSync(pj) : null, sp = await ss('STUDIO.prefabSaved && STUDIO.prefabSaved.pic');
+      if (sp !== 'up' || !pb || pb[0] !== 0xff || pb[1] !== 0xd8 || pb.length > 200 << 10) out.push('its picture: ' + J([sp, pb && pb.length, pb && [pb[0], pb[1]], say]));
+      if (!await until(`(x => !!x && JSON.stringify(x.card) === '["prefabs/Door.json"]')(STUDIO.prefab.state().mine.find(x => x.path === 'prefabs/Door.json'))`, 15000)) out.push('its card\'s picture: ' + J(await ss(`STUDIO.prefab.state().mine.map(x => [x.path, x.card])`)));
+      const tp = pb ? fs.statSync(pj).mtimeMs : 0;
       // (the same name again: asked, then replaced)
       const t0 = fs.statSync(onDisk('prefabs/Door.json')).mtimeMs;
       await until(`STU.fileMap.has('prefabs/Door.json')`, 10000);
@@ -15073,12 +15078,15 @@ if (runs('studio prefabs')) {
       await click('#pane-item [data-act="pfput"]');
       if (!await until(`!!STUDIO.prefabSaved`, 20000)) out.push('Save it again did not replace it: ' + J(await ss('PFB.say')));
       else if (!(fs.statSync(onDisk('prefabs/Door.json')).mtimeMs >= t0)) out.push('replaced, the file not written');
+      else if (!fs.existsSync(pj) || !(fs.statSync(pj).mtimeMs > tp)) out.push('replaced, no new picture taken');
       // (an item's card: one item, its reference out dropped "outside the prefab")
       await ss(`(select('bdg001'), X.tab = 'item', renderPanes(), 0)`);
       if (!await up.$('#pane-item [data-act="pfsave"]')) out.push('no Save as prefab... on an item\'s card');
       const one = await ss(`STUDIO.prefab.save('bdg001', 'Badge', 'number')`);
       const bj = one && fs.existsSync(onDisk(one)) ? JSON.parse(fs.readFileSync(onDisk(one), 'utf8')) : null;
       if (one !== 'prefabs/Badge.json' || !bj || J(Object.keys(bj).filter(k => Array.isArray(bj[k]) && k !== 'files' && k !== 'box')) !== J(['empties']) || bj.empties.length !== 1 || 'behaviour' in bj.empties[0] || !/Badge no longer follows Figure, outside the prefab/.test(await ss('PFB.say.left'))) out.push('one item: ' + J([one, bj, await ss('PFB.say')]));
+      // (an empty alone: nothing of its own drawn, so no picture, said; its card falls back as before P3)
+      if (fs.existsSync(onDisk('previews/prefabs/Badge.json.jpg')) || await ss('STUDIO.prefabSaved && STUDIO.prefabSaved.pic') !== '' || !/No picture of it was taken/.test(await ss('PFB.say.text'))) out.push('Badge (an empty alone) has a picture, or no word of none: ' + J([fs.existsSync(onDisk('previews/prefabs/Badge.json.jpg')), await ss('PFB.say')]));
       bad(out);
     });
 
@@ -15087,6 +15095,7 @@ if (runs('studio prefabs')) {
       await ss(`(select(''), X.tab = 'add', renderPanes(), 0)`);
       if (!await until(`(renderPanes(), !!document.querySelector('#explore [data-id="pfadd:test/prefabs/Door.json"]:not([disabled])'))`, 20000)) { bad(['no Door card on the shelf: ' + J(await ss(`paneBlocks('add').filter(b => b.grid && /Prefab/.test(b.label || '')).map(b => [b.label, b.grid.map(c => [c.id, c.sub, c.dis])])`))]); return; }
       const shelf = await ss(`paneBlocks('add').filter(b => b.grid && /^Prefabs \\(/.test(b.label || '')).map(b => [b.label, b.grid.map(c => [c.label, c.sub])])`);
+      if (!await until(`(renderPanes(), !!document.querySelector('#explore [data-id="pfadd:test/prefabs/Door.json"] .pic img'))`, 15000)) out.push('the Door card shows no picture');
       if (!shelf.length || !/^Prefabs \(\d\)$/.test(shelf[0][0]) || !shelf[0][1].some(c => c[0] === 'Door' && /^7 items · [\d.]+ × [\d.]+ × [\d.]+ m$/.test(c[1])) || !shelf[0][1].some(c => c[0] === 'Badge' && c[1] === '1 item')) out.push('the shelf: ' + J(shelf));
       const copies = [];
       for (const n of [2, 3]) {
@@ -15131,6 +15140,12 @@ if (runs('studio prefabs')) {
       await ss(`(undo(), 0)`);
       await ss(`(PFB.note = '', X.tab = 'add', renderPanes(), 0)`);
       if (!await click('#explore [data-act="pfman"]')) { bad(['no Manage prefabs...']); return; }
+      // (a picture beside Badge, Door's copied there on disk and listed, so Remove is seen taking it along)
+      const bp = onDisk('previews/prefabs/Badge.json.jpg');
+      if (fs.existsSync(onDisk('previews/prefabs/Door.json.jpg'))) fs.copyFileSync(onDisk('previews/prefabs/Door.json.jpg'), bp);
+      await ss(`(refreshFiles(), 0)`);
+      const hadPic = fs.existsSync(bp) && await until(`PV.files.has('previews/prefabs/Badge.json.jpg')`, 10000);
+      if (!hadPic) out.push('no picture beside Badge to remove: ' + J([fs.existsSync(bp), await ss(`[...PV.files.keys()]`)]));
       await click('#explore [data-id="pfdel:prefabs/Badge.json"]');
       const ask = await ss(`(renderPanes(), (b => b && b.textContent)(document.querySelector('#explore [data-id="pfdel:prefabs/Badge.json"]')))`);
       if (!/Press again to remove Badge/.test(ask || '') || !fs.existsSync(onDisk('prefabs/Badge.json'))) out.push('the first press: ' + J(ask));
@@ -15138,6 +15153,8 @@ if (runs('studio prefabs')) {
       if (!await until(`!PFB.busy && !STU.fileMap.has('prefabs/Badge.json')`, 20000)) out.push('the second press: ' + J(await ss('[PFB.busy, PFB.note]')));
       const tr = fs.existsSync(onDisk('.trash')) ? fs.readdirSync(onDisk('.trash')).map(d => path.join(onDisk('.trash'), d, 'prefabs', 'Badge.json')).filter(f => fs.existsSync(f)) : [];
       if (fs.existsSync(onDisk('prefabs/Badge.json')) || tr.length !== 1) out.push('on disk: ' + J([fs.existsSync(onDisk('prefabs/Badge.json')), tr]));
+      const tpic = fs.existsSync(onDisk('.trash')) ? fs.readdirSync(onDisk('.trash')).filter(d => fs.existsSync(path.join(onDisk('.trash'), d, 'previews', 'prefabs', 'Badge.json.jpg'))) : [];
+      if (hadPic && (fs.existsSync(bp) || tpic.length !== 1)) out.push('its picture not taken with it into .trash/: ' + J([fs.existsSync(bp), tpic]));
       if (await ss(`(renderPanes(), !!document.querySelector('#explore [data-id="pfadd:test/prefabs/Badge.json"]'))`)) out.push('Badge still on the shelf');
       bad(out);
     });
@@ -15148,6 +15165,9 @@ if (runs('studio prefabs')) {
       if (!await until(`(renderPanes(), !!document.querySelector('#explore [data-id="pfadd:atelier/prefabs/Crate.json"]:not([disabled])'))`, 20000)) { bad(['no Crate card from atelier: ' + J(await ss(`[PFB.others, paneBlocks('add').filter(b => b.grid && /Prefab/.test(b.label || '')).map(b => [b.label, b.grid.map(c => [c.id, c.sub, c.sub2, c.dis])])]`))]); return; }
       const card = await ss(`paneBlocks('add').filter(b => b.label === 'Prefabs in atelier (1)').map(b => b.grid.map(c => [c.label, c.sub, c.sub2]))`);
       if (J(card) === '[]' || !/^from atelier/.test(card[0][0][2])) out.push('its card: ' + J(card));
+      // (saved before P3: no picture; its card the PREFAB tile, shown and pressable)
+      const crate = await ss(`(c => c && [c.rpic || null, c.pic || null, c.kind, !!c.dis])(paneBlocks('add').flatMap(b => b.grid || []).find(c => c.id === 'pfadd:atelier/prefabs/Crate.json'))`);
+      if (J(crate) !== J([null, null, 'PREFAB', false])) out.push('a prefab without a picture, its card: ' + J(crate));
       // (no room for it: refused before a file is copied)
       const fullP = await ss(`(async () => { const was = LIMITS.s; LIMITS.s = countOf('s'); STUDIO.prefabBrought = null; let id; try { id = await pfPlace('atelier', 'prefabs/Crate.json'); } finally { LIMITS.s = was; } return [id, PFB.note, PFB.noteC, STUDIO.prefabBrought || null]; })()`);
       if (fullP[0] !== '' || !/^No room for Crate: a scene holds \d+ sounds at most\.$/.test(fullP[1]) || fullP[2] !== 'amber' || fullP[3] || fs.existsSync(onDisk('from-atelier'))) out.push('refused in a full scene, nothing copied: ' + J(fullP) + ' ' + fs.existsSync(onDisk('from-atelier')));
@@ -15190,6 +15210,72 @@ if (runs('studio prefabs')) {
       bad(out);
     });
 
+    await step('studio prefabs: P4, a prefab between relays: Manage prefabs... offers Download for each and Upload a prefab... on a page; Download Door makes one ZIP (bundle.json, the prefab, box.glb and tone.wav, its picture); in atelier Upload a prefab... (its file input) brings it in: atelier\'s own box.glb kept and the bundle\'s under from-test/, tone.wav the same and used as it is, the records rewritten, its picture beside it, on the shelf; again: already there, nothing written; the Upload pane takes the ZIP as a prefab row; back in test, atelier\'s Door on the shelf with its picture', async () => {
+      const out = [];
+      const NC = new Function(fs.readFileSync(path.join(ROOT, 'tools', 'studio', 'engine', 'netconv.js'), 'utf8') + '\nreturn makeNETC;')()(null, {});
+      await ss(`(PFB.note = '', PFB.open = false, X.tab = 'add', renderPanes(), 0)`);
+      if (!await click('#explore [data-act="pfman"]')) { bad(['no Manage prefabs...']); return; }
+      const offer = await ss(`(renderPanes(), [!!document.querySelector('#explore [data-id="pfdl:prefabs/Door.json"]'), !!document.querySelector('#explore [data-act="pfup"]')])`);
+      if (J(offer) !== '[true,true]') out.push('Manage prefabs... on a page (Download, Upload a prefab...): ' + J(offer));
+      const dlEv = up.waitForEvent('download', { timeout: 30000 }).catch(() => null);
+      await ss(`(STUDIO.prefabBundle = null, 0)`);
+      await click('#explore [data-id="pfdl:prefabs/Door.json"]');
+      if (!await until(`!PFB.busy && !!STUDIO.prefabBundle`, 30000)) { bad(['not downloaded: ' + J(await ss('[PFB.busy, PFB.note]'))]); return; }
+      const ev = await dlEv;
+      const b64 = await ss(`(async () => { const b = new Uint8Array(await STUDIO.prefabBundle.blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(s); })()`);
+      const zip = Buffer.from(b64, 'base64'), src = await NC.zipSource('Door', async (o, n) => new Uint8Array(zip.subarray(o, o + n)), zip.length).open();
+      const ix = JSON.parse(await src.text('bundle.json'));
+      if (J([...src.list].sort()) !== J(['box.glb', 'bundle.json', 'prefabs/Door.json', 'previews/prefabs/Door.json.jpg', 'tone.wav']) || !ev || ev.suggestedFilename() !== 'Door.zip') out.push('the ZIP: ' + J([src.list, ev && ev.suggestedFilename()]));
+      if (ix.studio !== 1 || ix.bundle !== 1 || ix.prefab !== 'prefabs/Door.json' || ix.pic !== 'previews/prefabs/Door.json.jpg' || ix.from !== 'test' || J(ix.sets) !== J([{ main: 'box.glb', list: ['box.glb'] }, { main: 'tone.wav', list: ['tone.wav'] }])) out.push('its bundle.json: ' + J(ix));
+      for (const p of ['box.glb', 'tone.wav', 'prefabs/Door.json', 'previews/prefabs/Door.json.jpg']) if (!src.list.includes(p) || !Buffer.from(await src.bytes(p)).equals(fs.readFileSync(onDisk(p)))) out.push(p + ' in the ZIP is not the scene\'s');
+      const dw = await ss('PFB.note');
+      if (!/^Downloaded Door\.zip \([\d.]+ [KM]B\): Door with 2 files it uses and its picture\./.test(dw)) out.push('its words: ' + dw);
+      // (in atelier: Upload a prefab..., through its file input)
+      await ss(`(openScene('atelier', 'pick'), 0)`);
+      if (!await until(`STU.scene === 'atelier' && STU.listing === 'ok' && STUDIO.ready()`, 60000)) { bad(['atelier did not open']); return; }
+      await ss(`(setEdit(true), PFB.note = '', PFB.open = true, STUDIO.prefabUp = null, X.tab = 'add', renderPanes(), 0)`);
+      if (!await up.$('#explore [data-act="pfup"]')) out.push('no Upload a prefab... in atelier');
+      const atD = rel => path.join(AT, ...rel.split('/')), AB = fs.readFileSync(atD('box.glb'));
+      await up.setInputFiles('#stuPrefabZip', { name: 'Door.zip', mimeType: 'application/zip', buffer: zip });
+      if (!await until(`!PFB.busy && !!STUDIO.prefabUp`, 30000)) { bad(['not brought in: ' + J(await ss('[PFB.busy, PFB.note]'))]); return; }
+      const R = await ss('STUDIO.prefabUp'), uw = await ss('PFB.note');
+      if (R.path !== 'prefabs/Door.json' || J(R.map) !== J({ 'box.glb': 'from-test/box.glb' }) || J(R.copied) !== J(['from-test/box.glb']) || J(R.kept) !== J(['tone.wav']) || R.moved !== 1 || !R.pic || R.same) out.push('brought in: ' + J(R));
+      if (!/^Door is on the shelf of atelier; 1 file uploaded; 1 file atelier has already used as it is; one under from-test\/, atelier having others by its name\.$/.test(uw)) out.push('its words: ' + uw);
+      if (!fs.existsSync(atD('from-test/box.glb')) || !fs.readFileSync(atD('from-test/box.glb')).equals(fs.readFileSync(onDisk('box.glb'))) || !fs.readFileSync(atD('box.glb')).equals(AB)) out.push('on disk: box.glb not under from-test/, or atelier\'s own changed');
+      const aj = fs.existsSync(atD('prefabs/Door.json')) ? JSON.parse(fs.readFileSync(atD('prefabs/Door.json'), 'utf8')) : null;
+      if (!aj || aj.name !== 'Door' || J((aj.objects || []).map(o => o.file)) !== J(['from-test/box.glb']) || J((aj.sounds || []).map(o => o.file)) !== J(['tone.wav', 'tone.wav']) || J(aj.files.map(f => f.path)) !== J(['from-test/box.glb', 'tone.wav'])) out.push('its file in atelier: ' + J(aj && [aj.name, aj.objects, aj.sounds, aj.files]));
+      if (!fs.existsSync(atD('previews/prefabs/Door.json.jpg')) || !fs.readFileSync(atD('previews/prefabs/Door.json.jpg')).equals(fs.readFileSync(onDisk('previews/prefabs/Door.json.jpg')))) out.push('its picture not beside it in atelier');
+      if (!await until(`(x => !!x && x.state === 'ok' && JSON.stringify(x.card) === '["prefabs/Door.json"]')(STUDIO.prefab.state().mine.find(x => x.path === 'prefabs/Door.json'))`, 15000)) out.push('not on atelier\'s shelf with its picture: ' + J(await ss(`STUDIO.prefab.state().mine.map(x => [x.path, x.state, x.card])`)));
+      // (again: the same prefab there already, nothing written)
+      await ss('(STUDIO.prefabUp = null, 0)');
+      await up.setInputFiles('#stuPrefabZip', { name: 'Door.zip', mimeType: 'application/zip', buffer: zip });
+      if (!await until(`!PFB.busy && !!STUDIO.prefabUp`, 30000)) out.push('again: ' + J(await ss('[PFB.busy, PFB.note]')));
+      else {
+        const R2 = await ss('STUDIO.prefabUp'), w2 = await ss('PFB.note');
+        if (!R2.same || R2.path !== 'prefabs/Door.json' || R2.copied.length || fs.existsSync(atD('prefabs/Door 2.json')) || !/^Door is in atelier already/.test(w2)) out.push('again: ' + J([R2, w2]));
+      }
+      // (the Upload pane: the ZIP a prefab row, run into the scene picked there)
+      const isB = await ss(`(async () => [await STUDIO.prefab.isBundle(STUDIO.prefabBundle.blob), await STUDIO.prefab.isBundle(new Blob(['not a zip']))])()`);
+      if (J(isB) !== '[true,false]') out.push('isBundle: ' + J(isB));
+      await ss(`(upTake([{ path: 'Door.zip', file: STUDIO.prefabBundle.blob }]), 0)`);
+      if (!await until(`!UP.planning && UP.rows.length > 0`, 20000)) out.push('the Upload pane made no plan');
+      else {
+        const plan = await ss(`[UP.rows.map(r => r.kind), UP.scene, rowPlan(UP.rows[0]), paneBlocks('upload').filter(b => b.plan).map(b => b.label)]`);
+        if (J(plan[0]) !== '["prefab"]' || plan[1] !== 'atelier' || !/^A prefab \(a studio's Download/.test(plan[2]) || !/^The plan: 1 prefab, /.test(plan[3][0] || '')) out.push('the Upload pane\'s plan: ' + J(plan));
+        await ss('(upRun(), 0)');
+        if (!await until(`!UP.busy && UP.rows[0].state !== 'plan' && UP.rows[0].state !== 'work'`, 30000)) out.push('the Upload pane did not run');
+        const row = await ss(`[UP.rows[0].state, UP.rows[0].msg]`);
+        if (row[0] !== 'done' || !/^Door is in atelier already/.test(row[1])) out.push('its row: ' + J(row));
+        await ss('(upClear(), 0)');
+      }
+      // (back in test: atelier's Door on the shelf with its own picture, GET /api/prefabs's pic)
+      await ss(`(openScene('test', 'pick'), 0)`);
+      if (!await until(`STU.scene === 'test' && STU.listing === 'ok' && STUDIO.ready()`, 60000)) { bad(out.concat(['test did not open again'])); return; }
+      await ss(`(setEdit(true), PFB.othersAt = 0, X.tab = 'add', renderPanes(), 0)`);
+      if (!await until(`(renderPanes(), !!document.querySelector('#explore [data-id="pfadd:atelier/prefabs/Door.json"] .pic img'))`, 20000)) out.push('atelier\'s Door on test\'s shelf, its picture: ' + J(await ss(`[STUDIO.prefab.state().others, paneBlocks('add').flatMap(b => b.grid || []).filter(c => /atelier/.test(c.id)).map(c => [c.id, c.rpic || null])]`)));
+      bad(out);
+    });
+
     await step('studio prefabs: &visit shows neither the shelf nor Save as prefab...; a read-only source (the committed test scene from its folder) shows the shelf without Save or Manage and places its prefab Door (records only: the box, the cube showing it, the tone following it)', async () => {
       const out = [];
       const vp = await ctx.newPage();
@@ -15216,7 +15302,7 @@ if (runs('studio prefabs')) {
       bad(out);
     });
 
-    await step('studio prefabs: a pretend headset off the origin: the shelf and Save as prefab... in its panes; placed 1.5 m and half its depth in front of the head, turned by quarter turns so the side that faced the one saving it faces the head', async () => {
+    await step('studio prefabs: a pretend headset off the origin: the shelf and Save as prefab... in its panes; placed 1.5 m and half its depth in front of the head, turned by quarter turns so the side that faced the one saving it faces the head; Save as prefab... there takes its picture at the start of the next frame; Manage prefabs... says Download and Upload are on a laptop', async () => {
       const out = [];
       const hctx = await browser.newContext({ viewport: { width: 900, height: 600 } });
       await hctx.addInitScript(FPS_FAKE);
@@ -15253,6 +15339,14 @@ if (runs('studio prefabs')) {
           if (Math.abs(a - b) > 0.003 || h > 0.002) off.push(`${name}: ${a.toFixed(3)} towards the one saving, ${b.toFixed(3)} towards the head; height ${s[1]} -> ${p[1]}`);
         }
         if (off.length) out.push('not facing the head by quarter turns (turned ' + r.k + '): ' + off.join('; '));
+        // (P3 in a headset: Save as prefab... takes its picture at the start of the next frame, the renderer's headset on again
+        // after; P4: Manage prefabs... offers neither Download nor Upload a prefab..., and says they are on a laptop)
+        await hs(`(STUDIO.prefabSaved = null, STUDIO.prefab.save('box001', 'Seen', 'number'), 0)`);
+        await hp.evaluate(() => window.__fp.runUntil(() => HOST.cur.peek('!!STUDIO.prefabSaved'), 10000));
+        const hsv = await hs(`[STUDIO.prefabSaved && STUDIO.prefabSaved.path, STUDIO.prefabSaved && STUDIO.prefabSaved.pic, GL.renderer.xr.enabled, PV.jobs.length, PFB.say && PFB.say.text]`);
+        if (hsv[0] !== 'prefabs/Seen.json' || hsv[1] !== 'up' || !hsv[2] || hsv[3] || !fs.existsSync(onDisk('previews/prefabs/Seen.json.jpg'))) out.push('saved in the headset, its picture: ' + J(hsv));
+        const man = await hs(`(PFB.open = true, (A => [A.some(b => b.p && /on a laptop page/.test(b.p)), A.some(b => (b.list || []).some(x => x.act === 'pfdl')), A.some(b => (b.row || []).some(x => x.act === 'pfup'))])(paneBlocks('add')))`);
+        if (J(man) !== '[true,false,false]') out.push('Manage prefabs... in the headset (laptop words, Download, Upload): ' + J(man));
       } finally { await hctx.close(); }
       bad(out, 'headset');
     });

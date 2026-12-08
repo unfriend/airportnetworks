@@ -12900,7 +12900,73 @@ function makePREF() {
       return { id: x.id, kind: x.kind, rec };
     });
   }
-  return { KINDS, PLACED, TURNED, REFS, FILES, FOLDERS, OUT, each, remap, refsOut, files, refile, quarterOf, turnFor, pivotOf, turnP, turnQ, turnYaw, turnKeys, turnMotion, toFrame, fromFrame };
+  const LISTS = { o: 'objects', c: 'cubes', s: 'sounds', x: 'cuts', g: 'groups', p: 'shapes', e: 'empties', v: 'screens', d: 'paintings', q: 'sequences', n: 'networks', k: 'links', w: 'datanets' };
+  const text = o => {
+    const lines = Object.entries(o).map(([k, v]) => '  ' + JSON.stringify(k) + ': ' + (Array.isArray(v) && v.length && v.every(x => x && typeof x === 'object') ? '[\n' + v.map(x => '    ' + JSON.stringify(x)).join(',\n') + '\n  ]' : JSON.stringify(v)));
+    return lines.length ? '{\n' + lines.join(',\n') + '\n}\n' : '{}\n';
+  };
+  const picOf = p => 'previews/' + p + '.jpg';
+  function refileLayout(j, map) {
+    const get = getter(map), o = copy(j);
+    for (const k of KINDS) {
+      const ln = LISTS[k];
+      if (Array.isArray(o[ln])) o[ln] = refile(o[ln].filter(r => r && typeof r === 'object').map(r => ({ id: r.id, kind: k, rec: r })), map).map(x => x.rec);
+    }
+    if (Array.isArray(o.files)) o.files = o.files.map(f => (f && typeof f.path === 'string' && get(f.path) ? Object.assign({}, f, { path: get(f.path) }) : f));
+    return o;
+  }
+  const BUNDLE = 'bundle.json';
+  const bundleOf = o => ({ studio: 1, bundle: 1, prefab: o.prefab, ...(o.pic ? { pic: o.pic } : {}), from: o.from || '', made: o.made || '',
+    sets: o.sets.map(S => (S.folder ? { main: S.main, folder: true, list: S.list } : { main: S.main, list: S.list })), pics: o.pics || {} });
+  const okPath = p => typeof p === 'string' && p.length > 0 && p.length <= 200 && !p.startsWith('/') && !/[\\\0]/.test(p) && !p.split('/').some(s => !s || s.startsWith('.'));
+  function bundleRead(m, names) {
+    const has = new Set(names || []);
+    if (!m || typeof m !== 'object' || m.studio !== 1 || m.bundle !== 1) return { why: `its ${BUNDLE} is not a prefab bundle's` };
+    if (!okPath(m.prefab) || !/^prefabs\/[^/]+\.json$/.test(m.prefab) || !has.has(m.prefab)) return { why: 'it holds no prefab' };
+    const sets = [];
+    for (const S of Array.isArray(m.sets) ? m.sets : []) {
+      if (!S || !okPath(S.main) || !Array.isArray(S.list) || !S.list.length || S.list.length > 100000) continue;
+      const list = [...new Set(S.list)];
+      if (!list.every(p => okPath(p) && has.has(p) && p !== m.prefab && p !== BUNDLE && !p.startsWith('previews/'))) continue;
+      if (S.folder ? !list.every(p => p.startsWith(S.main + '/')) : list[0] !== S.main) continue;
+      sets.push({ main: S.main, folder: !!S.folder, list });
+    }
+    const pics = {};
+    for (const [k, p] of Object.entries(m.pics && typeof m.pics === 'object' ? m.pics : {})) if (sets.some(S => !S.folder && S.main === k) && p === picOf(k) && has.has(p)) pics[k] = p;
+    const pic = m.pic === picOf(m.prefab) && has.has(m.pic) ? m.pic : '';
+    return { prefab: m.prefab, pic, sets, pics, from: typeof m.from === 'string' ? m.from.slice(0, 64) : '' };
+  }
+  async function lodge(sets, o) {
+    const seg = o.seg || (s => s), pre = i => seg('from-' + (o.from || 'elsewhere') + (i > 1 ? ' ' + i : ''));
+    const under = (p, i) => {
+      if (i === 0) return p;
+      if (/^(recordings|paintings)\//.test(p)) return '';
+      const q = /^originals\//i.test(p) ? 'originals/' + pre(i) + '/' + p.slice(10) : pre(i) + '/' + p;
+      return q.split('/').length <= 5 && q.length <= 200 ? q : '';
+    };
+    const map = new Map(), copy = [], kept = [], planned = q => copy.find(c => c.to === q);
+    let moved = 0;
+    for (const S of sets) {
+      let chose = null;
+      for (let i = 0; i < 6 && !chose; i++) {
+        const to = S.list.map(p => under(p, i));
+        if (to.some(q => !q)) continue;
+        if (to.some((q, j) => planned(q) && planned(q).from !== S.list[j])) continue;
+        const pairs = S.list.map((p, j) => [p, to[j]]).filter(([, q]) => o.has(q) && !planned(q));
+        const same = pairs.length ? await o.same(pairs) : [];
+        if (pairs.every((x, k) => same[k] === true)) chose = to;
+      }
+      if (!chose && S.folder) throw new Error(`the folder ${S.main} could not be brought from ${o.from || 'elsewhere'}: this scene has another by that name, and from-${o.from || 'elsewhere'}/ would be too deep`);
+      if (!chose) chose = S.list.map(p => o.free(p, q => o.has(q) || !!planned(q)));
+      if (chose[0] !== S.list[0]) moved++;
+      S.list.forEach((p, j) => { const q = chose[j]; if (planned(q)) return; if (o.has(q)) { if (!kept.includes(q)) kept.push(q); } else copy.push({ from: p, to: q }); });
+      map.set(S.main, S.folder ? chose[0].slice(0, chose[0].length - (S.list[0].length - S.main.length)) : chose[0]);
+    }
+    for (const [a, b] of [...map]) if (a === b) map.delete(a);
+    return { map, copy, kept, moved };
+  }
+  return { KINDS, PLACED, TURNED, REFS, FILES, FOLDERS, OUT, each, remap, refsOut, files, refile, quarterOf, turnFor, pivotOf, turnP, turnQ, turnYaw, turnKeys, turnMotion, toFrame, fromFrame,
+    LISTS, text, picOf, refileLayout, BUNDLE, bundleOf, bundleRead, lodge };
 }
 const PREF = makePREF();
 const SHAPE_NAME = { cube: 'Box', sphere: 'Ball', cylinder: 'Cylinder', plane: 'Plane', goggles: 'VR goggles' };
@@ -22599,9 +22665,72 @@ function pfFile(C, name) {
   Object.assign(o, { from: STU.scene, front: C.front, box: C.box });
   for (const [k, ln] of LAYOUT_LISTS) { const L = recs.filter(x => x.kind === k).map(x => Object.assign({ id: x.id }, x.rec)); if (L.length) o[ln] = L; }
   o.files = C.files.map(f => (f.folder ? { path: f.path, folder: true, bytes: f.bytes } : { path: f.path, bytes: f.bytes }));
-  const lines = Object.entries(o).map(([k, v]) => '  ' + JSON.stringify(k) + ': ' + (Array.isArray(v) && v.length && v.every(x => x && typeof x === 'object') ? '[\n' + v.map(x => '    ' + JSON.stringify(x)).join(',\n') + '\n  ]' : JSON.stringify(v)));
-  return '{\n' + lines.join(',\n') + '\n}\n';
+  return PREF.text(o);
 }
+const PF_LAYER = 29, PF_SOLID = ['o', 'p', 'v', 'd', 'k', 'w'], PF_EYE = [0.75, 0.5, 1];
+const PF_LT = { g: null };
+function pfLights() {
+  if (PF_LT.g) return PF_LT;
+  const g = new THREE.Group(), hemi = new THREE.HemisphereLight(0xe8eeff, 0x2a2f3a, 0.9), sun = new THREE.DirectionalLight(0xffffff, 0.9), rim = new THREE.DirectionalLight(0x9fc8ff, 0.35);
+  g.add(hemi, sun, sun.target, rim, rim.target);
+  g.traverse(o => o.layers.set(PF_LAYER));
+  return Object.assign(PF_LT, { g, hemi, sun, rim });
+}
+const _pfq = new THREE.Quaternion(), _pfv = new THREE.Vector3(), pfNone = () => {};
+function pfShot(ms, front) {
+  const R = GL.renderer;
+  if (!R || !ms.length) return null;
+  const list = ms.filter(m => PF_SOLID.includes(m.kind) && (m.kind !== 'o' || m.model) && m.holder && m.holder.parent), roots = list.map(m => m.holder);
+  if (!roots.length) return null;
+  const box = groupBox(list, new THREE.Box3(), true);
+  if (box.isEmpty()) return null;
+  const sz = box.getSize(_pfv);
+  box.expandByVector(sz.set(Math.max(0, 0.3 - sz.x) / 2, Math.max(0, 0.3 - sz.y) / 2, Math.max(0, 0.3 - sz.z) / 2));
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 1000);
+  pvAim(cam, box, new THREE.Vector3().fromArray(PREF.turnP(PF_EYE, front || 0)).normalize());
+  GL.items.updateWorldMatrix(true, false);
+  cam.updateMatrix(); cam.matrix.premultiply(GL.items.matrixWorld); cam.matrixAutoUpdate = false; cam.matrixWorldNeedsUpdate = true; cam.updateMatrixWorld(true);
+  cam.layers.set(PF_LAYER);
+  const L = pfLights();
+  for (const [a, b] of [[L.hemi, GL.hemi], [L.sun, GL.sun], [L.rim, GL.rim]]) { a.color.copy(b.color); a.intensity = b.intensity; if (a.groundColor && b.groundColor) a.groundColor.copy(b.groundColor); }
+  cam.matrixWorld.decompose(_pfv, _pfq, new THREE.Vector3());
+  L.hemi.position.set(0, 1, 0).transformDirection(GL.items.matrixWorld);
+  L.sun.position.set(-0.5, 0.8, 1).normalize().applyQuaternion(_pfq); L.sun.position.y = Math.max(L.sun.position.y, 0.4); L.sun.target.position.set(0, 0, 0);
+  L.rim.position.set(0.3, 0.5, -1).normalize().applyQuaternion(_pfq); L.rim.target.position.set(0, 0, 0);
+  const S = PV_PX * 2, rt = new THREE.WebGLRenderTarget(S, S), px = new Uint8Array(S * S * 4), on = [], bit = 1 << PF_LAYER;
+  const was = R.getRenderTarget(), xr = R.xr.enabled, cc = R.getClearColor(new THREE.Color()), ca = R.getClearAlpha(), ac = R.autoClear, bg = GL.scene.background;
+  const SC = GL.scene, hb = SC.onBeforeRender, ha = SC.onAfterRender;
+  const flip = [];
+  try {
+    for (const m of list) if (m.kind === 'o') {
+      for (const [o, v] of [[m.holder, true], [m.model.o, true], [m.hidBox, false]]) if (o && o.visible !== v) { o.visible = v; flip.push(o); }
+      if (flip.includes(m.model.o)) m.model.o.updateMatrixWorld(true);
+    }
+    for (const h of roots) h.traverse(o => { if (!(o.layers.mask & bit)) { o.layers.enable(PF_LAYER); on.push(o); } });
+    GL.scene.add(L.g); L.g.updateMatrixWorld(true); GL.scene.background = null; SC.onBeforeRender = SC.onAfterRender = pfNone;
+    R.xr.enabled = false; R.autoClear = false; R.setRenderTarget(rt); R.setClearColor(0x000000, 0); R.clear();
+    R.render(GL.scene, cam);
+    R.readRenderTargetPixels(rt, 0, 0, S, S, px);
+  } finally {
+    R.setRenderTarget(was); R.xr.enabled = xr; R.setClearColor(cc, ca); R.autoClear = ac; GL.scene.background = bg; SC.onBeforeRender = hb; SC.onAfterRender = ha;
+    GL.scene.remove(L.g);
+    for (const o of on) o.layers.disable(PF_LAYER);
+    for (const o of flip) o.visible = !o.visible;
+    rt.dispose();
+  }
+  let seen = false;
+  for (let i = 3; i < px.length && !seen; i += 4) if (px[i]) seen = true;
+  return seen ? pvBack(px, S) : null;
+}
+const pfShotSoon = (ms, front) => pvSoon(() => pfShot(ms, front));
+const pfLoading = ms => ms.some(m => m.kind === 'o' && !m.model && m.E && ['idle', 'loading', 'parsing', 'ready'].includes(m.E.state) && STU.fileMap.has(m.rec.file));
+const pfLive = it => (it && it.kind === 'g' ? members(it) : it ? [it] : []);
+async function pfPicKeep(path, cv, gen) {
+  if (cv) { try { return await pvKeep(path, cv, null, gen); } catch (e) { return ''; } }
+  if (PV.files.has(pvPath(path))) { try { await pfTrash(STU.scene, pvPath(path)); } catch (e) {   } }
+  return '';
+}
+const pfTrash = (scene, path) => getJSON(`${SRC.base}/api/scenes/${encodeURIComponent(scene)}/remove`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }) });
 async function pfAsk(id) {
   const it = STU.items.get(id);
   if (!it || !pfCanSave() || PFB.keyAsk) return;
@@ -22638,13 +22767,18 @@ async function pfSave(id, name, how) {
   if (PFB.save) PFB.save.busy = true;
   pfSay(id, `Saving ${stem(path)}...`, 'muted');
   try {
+    let shot = null;
+    for (let t = 0; t < 50 && pfLoading(pfLive(it)); t++) { await new Promise(r => later(r, 100)); if (gen !== STU.gen) return null; }
+    try { shot = await pfShotSoon(pfLive(it), C.front); } catch (e) { shot = null; }
+    if (gen !== STU.gen) return null;
     const j = await upSend(fileApi(scene, path, replace), new Blob([text], { type: 'application/json' }));
     if (gen !== STU.gen) return null;
-    const out = (j && j.path) || path;
+    const out = (j && j.path) || path, pic = await pfPicKeep(out, shot, gen);
+    if (gen !== STU.gen) return null;
     PFB.save = null;
-    pfSay(id, `Saved as the prefab ${stem(out)} (${n} item${n === 1 ? '' : 's'}): under Add, Prefabs.`, 'green', C.left.length ? 'Left out: ' + C.left.join('; ') + '.' : '');
+    pfSay(id, `Saved as the prefab ${stem(out)} (${n} item${n === 1 ? '' : 's'}): under Add, Prefabs.` + (pic ? '' : shot ? ' Its picture could not be kept.' : ' No picture of it was taken (no object, shape, screen, painting, link card or data network of it is drawn here): its card shows its largest model\'s, or PREFAB.'), 'green', C.left.length ? 'Left out: ' + C.left.join('; ') + '.' : '');
     sfxAct('ping', 'stage', 'centre', { gain: 0.6 });
-    STUDIO.prefabSaved = { path: out, text, left: C.left.slice() };
+    STUDIO.prefabSaved = { path: out, text, left: C.left.slice(), pic };
     refreshFiles(new Set([out]));
     return out;
   } catch (e) {
@@ -22708,6 +22842,7 @@ function pfRoomWhy(I) {
   const k = Object.keys(I.need).find(q => I.need[q] && countOf(q) + I.need[q] > LIMITS[q]);
   return k ? `No room for ${I.name}: a scene holds ${LIMITS[k]} ${KIND_PLURAL[k]} at most.` : '';
 }
+const pfCardPic = (path, I) => (pvHas(path) ? [path] : I.pic && STU.fileMap.has(I.pic) ? [I.pic] : undefined);
 const pfSize = b => (b && b.some(v => v > 0) ? `${metres(b[0]).replace(/ m$/, '')} × ${metres(b[1]).replace(/ m$/, '')} × ${metres(b[2])}` : '');
 function pfOthers(force) {
   if (SRC.kind !== 'relay' || !SRC.prefabs || PFB.othersBusy) return PFB.others || [];
@@ -22720,7 +22855,8 @@ function pfOthers(force) {
   PFB.othersP = getJSON(`${SRC.base}/api/prefabs`).then(j => {
     if (gen !== PFB.othersGen) return;
     PFB.others = (j && Array.isArray(j.prefabs) ? j.prefabs : []).filter(x => x && okScene(x.scene) && listedScene({ name: x.scene }) && isPfPath(x.path))
-      .map(x => ({ scene: x.scene, path: x.path, bytes: +x.bytes || 0, at: +x.at || 0, ...(typeof x.url === 'string' && /^https?:\/\//.test(x.url) ? { url: x.url } : {}) }));
+      .map(x => ({ scene: x.scene, path: x.path, bytes: +x.bytes || 0, at: +x.at || 0, ...(typeof x.url === 'string' && /^https?:\/\//.test(x.url) ? { url: x.url } : {}),
+        ...(x.pic && typeof x.pic === 'object' ? { pic: { path: pvPath(x.path), bytes: +x.pic.bytes || 0, at: +x.pic.at || 0, ...(typeof x.pic.url === 'string' && /^https?:\/\//.test(x.pic.url) ? { url: x.pic.url } : {}) } } : {}) }));
     ok = true;
   }).catch(() => { if (gen === PFB.othersGen && !PFB.others) PFB.others = []; }).then(() => {
     if (gen !== PFB.othersGen) return;
@@ -22744,7 +22880,7 @@ function pfAddBlocks(B) {
     if (why) full.push(why);
     const lack = here ? 0 : I.files.filter(x => !x.folder && !STU.fileMap.has(x.path)).reduce((s, x) => s + x.bytes, 0) + I.files.filter(x => x.folder && !STU.files.some(y => y.path.startsWith(x.path + '/'))).reduce((s, x) => s + x.bytes, 0);
     return { id: 'pfadd:' + scene + '/' + f.path, label: I.name, title: (here ? '' : scene + ': ') + f.path, act: 'pfadd', v: scene + '/' + f.path,
-      pic: here && I.pic && STU.fileMap.has(I.pic) ? [I.pic] : undefined, kind: 'PREFAB',
+      pic: here ? pfCardPic(f.path, I) : undefined, rpic: !here && f.pic ? { scene, f: f.pic } : undefined, kind: 'PREFAB',
       sub: busy ? 'placing...' : I.state === 'ok' ? `${I.n} item${I.n === 1 ? '' : 's'}` + (pfSize(I.box) ? ' · ' + pfSize(I.box) : '') : I.state === 'bad' ? 'could not be read' : 'reading...',
       sub2: here ? '' : `from ${scene}` + (lack ? ` · brings about ${mb(lack)}` : ''), warn: I.state === 'bad', dis: I.state !== 'ok' || !!why || !!PFB.busy };
   };
@@ -22758,12 +22894,19 @@ function pfAddBlocks(B) {
   }
   if (PFB.note) B.push({ p: PFB.note, c: PFB.noteC });
   for (const w of [...new Set(full)]) B.push({ p: w, c: 'amber' });
-  if (mine.length && canWrite() && SRC.prefabs) {
+  const rm = canWrite() && !!SRC.prefabs, dl = pfCanDl(), up = pfCanUp(), hs = onHeadset();
+  if ((mine.length && (rm || dl)) || up || (hs && pfCanSave())) {
     B.push({ row: [{ id: 'pfman', label: PFB.open ? 'Manage prefabs ▾' : 'Manage prefabs...', act: 'pfman', on: PFB.open }] });
     if (PFB.open) {
-      const asked = PFB.ask && performance.now() - PFB.askAt < 4000 ? PFB.ask : '';
-      B.push({ list: mine.map(f => { const I = pfInfo(STU.scene, f), sv = I.state === 'ok' && Date.parse(PFB.cache.get(pfKey(STU.scene, f.path)).j.saved); return { id: 'pfdel:' + f.path, label: asked === f.path ? `Press again to remove ${I.name}` : `Remove ${I.name}`, sub: f.path + (sv ? ' · saved ' + new Date(sv).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''), act: 'pfdel', v: f.path, col: 'red', on: asked === f.path, dis: !!PFB.busy }; }) },
-        { p: 'Remove takes it off the shelf of every scene; the relay keeps the file in the scene\'s hidden .trash/ folder. What was placed from it stays.', c: 'faint' });
+      if (mine.length && rm) {
+        const asked = PFB.ask && performance.now() - PFB.askAt < 4000 ? PFB.ask : '';
+        B.push({ list: mine.map(f => { const I = pfInfo(STU.scene, f), sv = I.state === 'ok' && Date.parse(PFB.cache.get(pfKey(STU.scene, f.path)).j.saved); return { id: 'pfdel:' + f.path, label: asked === f.path ? `Press again to remove ${I.name}` : `Remove ${I.name}`, sub: f.path + (sv ? ' · saved ' + new Date(sv).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''), act: 'pfdel', v: f.path, col: 'red', on: asked === f.path, dis: !!PFB.busy }; }) },
+          { p: 'Remove takes it off the shelf of every scene; the relay keeps the file in the scene\'s hidden .trash/ folder. What was placed from it stays.', c: 'faint' });
+      }
+      if (hs && SRC.kind === 'relay') B.push({ p: 'Download a prefab with its files, or upload one another relay made: on a laptop page, here under Manage prefabs...', c: 'faint' });
+      if (mine.length && dl) B.push({ page: true, label: 'Download (to take to another relay)', list: mine.map(f => { const I = pfInfo(STU.scene, f); return { id: 'pfdl:' + f.path, label: PFB.busy === 'dl:' + f.path ? `Gathering ${I.name}...` : `Download ${I.name}`, sub: `${baseName(f.path).replace(/\.json$/, '')}.zip: the prefab, the files it uses, its picture`, act: 'pfdl', v: f.path, dis: !!PFB.busy }; }) });
+      if (up) B.push({ page: true, row: [{ id: 'pfup', label: PFB.busy === 'up:' + STU.scene ? 'Uploading a prefab...' : 'Upload a prefab...', act: 'pfup', dis: !!PFB.busy }] },
+        { page: true, p: 'A prefab downloaded here or from another relay (its .zip): its files come into this scene first (the same file here is used; another one by that name stays, and the prefab\'s goes under from-<scene>/), then it is on the shelf. Dropping it under Upload does the same.', c: 'faint' });
     }
   }
 }
@@ -22893,30 +23036,11 @@ async function pfBring(from, recs, gen) {
   };
   const all = [...new Set(sets.flatMap(s => s.list))], theirs = await sums(from, all);
   if (gen !== STU.gen) return null;
-  const pre = i => safeSeg('from-' + from + (i > 1 ? ' ' + i : ''));
-  const under = (p, i) => {
-    if (i === 0) return p;
-    if (/^(recordings|paintings)\//.test(p)) return '';
-    const q = /^originals\//i.test(p) ? 'originals/' + pre(i) + '/' + p.slice(10) : pre(i) + '/' + p;
-    return q.split('/').length <= 5 && q.length <= 200 ? q : '';
-  };
-  const map = new Map(), copy = [], words = [];
-  let moved = 0;
-  for (const S of sets) {
-    let chose = null;
-    for (let i = 0; i < 6 && !chose; i++) {
-      const to = S.list.map(p => under(p, i));
-      if (to.some(q => !q)) continue;
-      const mine = await sums(scene, to.filter(q => STU.fileMap.has(q)));
-      if (gen !== STU.gen) return null;
-      if (to.every((q, j) => !STU.fileMap.has(q) || (mine.get(q) && mine.get(q) === theirs.get(S.list[j])))) chose = to;
-    }
-    if (!chose && S.folder) throw new Error(`the folder ${S.main} could not be brought from ${from}: this scene has another by that name, and from-${from}/ would be too deep`);
-    if (!chose) chose = S.list.map(p => freeName(p, q => STU.fileMap.has(q) || copy.some(c => c.to === q)));
-    if (chose[0] !== S.list[0]) moved++;
-    S.list.forEach((p, j) => { if (!STU.fileMap.has(chose[j]) && !copy.some(c => c.to === chose[j])) copy.push({ from: p, to: chose[j] }); });
-    map.set(S.main, S.folder ? chose[0].slice(0, chose[0].length - (S.list[0].length - S.main.length)) : chose[0]);
-  }
+  let stale = false;
+  const L = await PREF.lodge(sets, { from, seg: safeSeg, free: freeName, has: q => STU.fileMap.has(q),
+    same: async pairs => { const mine = await sums(scene, pairs.map(x => x[1])); if (gen !== STU.gen) stale = true; return pairs.map(([p, q]) => !!mine.get(q) && mine.get(q) === theirs.get(p)); } });
+  if (stale || gen !== STU.gen) return null;
+  const { map, copy } = L, moved = L.moved, words = [];
   for (const [i, c] of copy.entries()) {
     PFB.note = `Copying ${i + 1} of ${copy.length} files from ${from} (${baseName(c.from)})...`; dirty(true);
     try { await copyOne(scene, from, c.from, c.to); } catch (e) { if (e.status !== 409) throw new Error(`${baseName(c.from)} could not be copied from ${from} (${e.status === 403 ? 'this relay writes nothing' : e.status === 413 ? 'bigger than this relay takes' : e.message}); the files that came stay`); }
@@ -22924,7 +23048,6 @@ async function pfBring(from, recs, gen) {
     if (ff.some(x => x.path === pvPath(c.from)) && pvFits(pvPath(c.to))) { try { await copyOne(scene, from, pvPath(c.from), pvPath(c.to), true); } catch (e) {   } }
   }
   if (copy.length) { await refreshFiles(new Set()); if (gen !== STU.gen) return null; }
-  for (const [a, b] of [...map]) if (a === b) map.delete(a);
   if (copy.length) words.push(`${copy.length} file${copy.length === 1 ? '' : 's'} copied from ${from}`);
   if (moved) words.push(`${moved === 1 ? 'one' : moved} under from-${from}/, this scene having others by ${moved === 1 ? 'its name' : 'their names'}`);
   if (lost.length) words.push(`${from} lacks ${lost.slice(0, 3).join(', ')}${lost.length > 3 ? '...' : ''}`);
@@ -22938,7 +23061,10 @@ async function pfRemove(path) {
   PFB.ask = ''; PFB.busy = 'remove:' + path;
   const gen = STU.gen, scene = STU.scene;
   try {
-    await getJSON(`${SRC.base}/api/scenes/${encodeURIComponent(scene)}/remove`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }) });
+    await pfTrash(scene, path);
+    if (gen !== STU.gen) return false;
+    if (PV.files.has(pvPath(path))) { try { await pfTrash(scene, pvPath(path)); } catch (e) {   } }
+    pvDrop(PV.mem, path);
     if (gen !== STU.gen) return false;
     PFB.note = `Removed ${stem(path)} (kept in the scene's .trash/ folder on the relay).`; PFB.noteC = 'green';
     await refreshFiles(new Set([path]));
@@ -22948,23 +23074,152 @@ async function pfRemove(path) {
     return false;
   } finally { if (PFB.busy === 'remove:' + path) PFB.busy = ''; dirty(true); }
 }
+const pfCanDl = () => SRC.kind === 'relay' && SRC.state === 'ok' && !SRC.held && !OPT.visit && !onHeadset();
+const pfCanUp = () => pfCanSave() && !onHeadset();
+const pfSame = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+const pfN = (n, one, many) => `${n} ${n === 1 ? one : many || one + 's'}`;
+async function pfDownload(path) {
+  if (!pfCanDl() || PFB.busy || !isPfPath(path) || !STU.fileMap.has(path)) return null;
+  const gen = STU.gen, scene = STU.scene, tag = 'dl:' + path, name = stem(path), C = dnConv();
+  PFB.busy = tag; PFB.note = `Gathering ${name}...`; PFB.noteC = 'muted'; dirty(true);
+  try {
+    const bytesOf = async p => new Uint8Array(await getBytes(p.startsWith(PV_DIR) ? pvUrl(PV.files.get(p)) : fromUrl(scene, STU.fileMap.get(p))));
+    const own = await bytesOf(path);
+    if (gen !== STU.gen) return null;
+    let j = null;
+    try { j = JSON.parse(new TextDecoder().decode(own)); } catch (e) { j = null; }
+    if (!j || j.studio !== 1 || j.prefab !== 1) throw new Error('it is not a prefab (a layout with "prefab": 1)');
+    const sets = [], lost = [];
+    for (const n of PREF.files(readLayout(j).items)) {
+      if (n.folder) { const L = STU.files.filter(f => f.path.startsWith(n.path + '/')).map(f => f.path); if (L.length) sets.push({ main: n.path, folder: true, list: L }); else lost.push(n.path); continue; }
+      const f = STU.fileMap.get(n.path);
+      if (!f) { lost.push(n.path); continue; }
+      const S = await copySet(scene, f, STU.files);
+      if (gen !== STU.gen) return null;
+      sets.push({ main: n.path, list: [n.path].concat(S.deps) });
+    }
+    const pics = {};
+    for (const S of sets) if (!S.folder && PV.files.has(pvPath(S.main))) pics[S.main] = pvPath(S.main);
+    const pic = PV.files.has(pvPath(path)) ? pvPath(path) : '';
+    const paths = [...new Set(sets.flatMap(S => S.list))].concat(Object.values(pics), pic ? [pic] : []);
+    const about = paths.reduce((t, p) => t + ((STU.fileMap.get(p) || PV.files.get(p) || {}).bytes || 0), 0), list = [];
+    let got = 0;
+    for (const [i, p] of paths.entries()) {
+      PFB.note = `Gathering ${name}: ${i + 1} of ${paths.length} files (${mb(got)} of about ${mb(about)})...`; dirty(true);
+      const b = await bytesOf(p);
+      if (gen !== STU.gen) return null;
+      got += b.length;
+      list.push({ path: p, size: b.length, crc: C.crc32(b, 0), data: b });
+    }
+    const index = PREF.bundleOf({ prefab: path, pic, from: scene, made: new Date().toISOString(), sets, pics }), ib = new TextEncoder().encode(JSON.stringify(index, null, 1));
+    const all = [{ path: PREF.BUNDLE, size: ib.length, crc: C.crc32(ib, 0), data: ib }, { path, size: own.length, crc: C.crc32(own, 0), data: own }].concat(list);
+    const zip = new Blob(C.zipParts(all).map(x => (typeof x === 'number' ? all[x].data : x)), { type: 'application/zip' }), file = safeSeg(name) + '.zip';
+    STUDIO.prefabBundle = { name: file, bytes: zip.size, list: all.map(x => x.path), index, blob: zip, lost };
+    saveFile(zip, file);
+    const nf = paths.length - Object.keys(pics).length - (pic ? 1 : 0);
+    PFB.note = `Downloaded ${file} (${mb(zip.size)}): ${name}${nf ? ' with ' + pfN(nf, 'file') + ' it uses' : ''}${pic ? ' and its picture' : ''}.` +
+      (lost.length ? ` This scene lacks ${lost.slice(0, 3).join(', ')}${lost.length > 3 ? '...' : ''}: not in it.` : '') + ' On another relay\'s studio: Add, Manage prefabs..., Upload a prefab... (or drop it under Upload).';
+    PFB.noteC = lost.length ? 'amber' : 'green';
+    return file;
+  } catch (e) {
+    if (gen === STU.gen) { PFB.note = 'Not downloaded: ' + (e.status === 401 ? AUTH_NOTE : e.message); PFB.noteC = 'red'; }
+    return null;
+  } finally { if (PFB.busy === tag) PFB.busy = ''; dirty(true); }
+}
+async function pfBundleOpen(file) {
+  let src = null;
+  try { src = await dnConv().sourceOf(file); } catch (e) { throw new Error('it is not a ZIP'); }
+  if (!src.list.includes(PREF.BUNDLE)) throw new Error(`it is not a prefab bundle (no ${PREF.BUNDLE} in it: Download under Manage prefabs... makes one)`);
+  let raw = null;
+  try { if (src.size(PREF.BUNDLE) <= 4 << 20) raw = JSON.parse(await src.text(PREF.BUNDLE)); } catch (e) { raw = null; }
+  const m = PREF.bundleRead(raw, src.list);
+  if (m.why) throw new Error(m.why);
+  if (src.size(m.prefab) > PF_MAX) throw new Error('its prefab is bigger than 1 MB');
+  let j = null;
+  try { j = JSON.parse(await src.text(m.prefab)); } catch (e) { j = null; }
+  if (!j || j.studio !== 1 || j.prefab !== 1) throw new Error('its prefab is not one (a layout with "prefab": 1)');
+  return { src, m, j };
+}
+async function pfIsBundle(file) { try { const s = await dnConv().sourceOf(file); return s.list.includes(PREF.BUNDLE); } catch (e) { return false; } }
+async function pfUnpack(file, scene, say = () => {}) {
+  const { src, m, j } = await pfBundleOpen(file), from = m.from || (typeof j.from === 'string' ? j.from.slice(0, 64) : '') || 'elsewhere';
+  const max = SRC.maxUpload || 0, big = max ? [...new Set(m.sets.flatMap(S => S.list))].find(p => src.size(p) > max) : '';
+  if (big) throw new Error(`${baseName(big)} is ${mb(src.size(big))}: more than this relay takes (${mb(max)}; --max-upload)`);
+  say(`Reading what ${scene} has...`);
+  const J = await getJSON(`${SRC.base}/api/scenes/${encodeURIComponent(scene)}`), have = new Map();
+  for (const f of Array.isArray(J && J.files) ? J.files : []) if (f && okFile(f.path)) have.set(f.path, { path: f.path, bytes: +f.bytes || 0, at: +f.at || 0, ...(typeof f.url === 'string' && /^https?:\/\//.test(f.url) ? { url: f.url } : {}) });
+  const bytesHere = async p => new Uint8Array(await getBytes(fromUrl(scene, have.get(p))));
+  const L = await PREF.lodge(m.sets, { from, seg: safeSeg, free: freeName, has: q => have.has(q),
+    same: async pairs => { const out = []; for (const [p, q] of pairs) { const f = have.get(q); if (!f || f.bytes !== src.size(p)) { out.push(false); continue; } try { out.push(pfSame(await bytesHere(q), await src.bytes(p))); } catch (e) { out.push(false); } } return out; } });
+  const sent = (p, body, replace) => upSend(fileApi(scene, p, replace), body);
+  for (const [i, c] of L.copy.entries()) {
+    say(`Uploading ${i + 1} of ${L.copy.length} files (${baseName(c.to)})...`);
+    try { await sent(c.to, await src.blob(c.from), false); } catch (e) { if (e.status !== 409) throw Object.assign(new Error(`${baseName(c.to)} could not be uploaded (${e.status === 401 ? AUTH_NOTE : e.status === 403 ? 'this relay writes nothing' : e.status === 413 ? 'bigger than this relay takes' : e.message})` + (i ? '; the files that came stay' : '')), { status: e.status }); }
+    const pv = m.pics[c.from];
+    if (pv && pvFits(pvPath(c.to))) { try { await sent(pvPath(c.to), await src.blob(pv), true); } catch (e) {   } }
+  }
+  const R = PREF.refileLayout(j, L.map), nm = pfName(R.name) || stem(m.prefab);
+  let out = m.prefab, same = false, text = PREF.text(R);
+  for (let n = 2; have.has(out); n++) {
+    try { if (pfSame(await bytesHere(out), new TextEncoder().encode(text))) { same = true; break; } } catch (e) {   }
+    if (n >= 100) throw new Error(`no free name for ${nm}`);
+    out = pfPathOf(nm + ' ' + n); R.name = stem(out); text = PREF.text(R);
+  }
+  if (text.length > PF_MAX) throw new Error('as rewritten it would be bigger than 1 MB');
+  let pic = false;
+  if (m.pic) { say('Uploading its picture...'); try { await sent(pvPath(out), await src.blob(m.pic), true); pic = true; } catch (e) {   } }
+  else if (!same && have.has(pvPath(out))) { try { await pfTrash(scene, pvPath(out)); } catch (e) {   } }
+  if (!same) { say(`Writing ${stem(out)}...`); await sent(out, new Blob([text], { type: 'application/json' }), false); }
+  const there = p => have.has(p) || [...have.keys(), ...L.copy.map(c => c.to)].some(q => q === p || q.startsWith(p + '/'));
+  const lost = PREF.files(readLayout(R).items).map(f => f.path).filter(p => !there(p));
+  const words = [same ? `${stem(out)} is in ${scene} already` : `${stem(out)} is on the shelf of ${scene}` + (out !== m.prefab ? ` (numbered: ${scene} has another ${nm})` : '')];
+  if (L.copy.length) words.push(pfN(L.copy.length, 'file') + ' uploaded');
+  if (L.kept.length) words.push(`${pfN(L.kept.length, 'file')} ${scene} has already used as ${L.kept.length === 1 ? 'it is' : 'they are'}`);
+  if (L.moved) words.push(`${L.moved === 1 ? 'one' : L.moved} under from-${from}/, ${scene} having others by ${L.moved === 1 ? 'its name' : 'their names'}`);
+  if (lost.length) words.push(`the bundle lacks ${lost.slice(0, 3).join(', ')}${lost.length > 3 ? '...' : ''}`);
+  return { path: out, name: stem(out), copied: L.copy.map(c => c.to), kept: L.kept, moved: L.moved, map: Object.fromEntries(L.map), pic, same, lost, words: words.join('; ') + '.' };
+}
+async function pfImport(file) {
+  if (!pfCanUp() || PFB.busy || !file) return null;
+  const gen = STU.gen, scene = STU.scene, tag = 'up:' + scene;
+  PFB.busy = tag; PFB.note = `Reading ${file.name || 'the bundle'}...`; PFB.noteC = 'muted'; dirty(true);
+  try {
+    const R = await pfUnpack(file, scene, t => { if (gen === STU.gen) { PFB.note = t; dirty(true); } });
+    STUDIO.prefabUp = R;
+    if (gen !== STU.gen) return R.path;
+    await refreshFiles(new Set([R.path]));
+    if (gen !== STU.gen) return R.path;
+    PFB.note = R.words; PFB.noteC = R.lost.length ? 'amber' : 'green';
+    sfxAct('ping', 'stage', 'centre', { gain: 0.6 });
+    return R.path;
+  } catch (e) {
+    if (gen === STU.gen) { PFB.note = 'Not uploaded: ' + (e.dry ? 'the bench\'s dry run writes nothing.' : e.status === 401 ? AUTH_NOTE : e.status === 403 ? 'this relay writes nothing (--scenes-readonly).' : e.message); PFB.noteC = 'red'; }
+    return null;
+  } finally { if (PFB.busy === tag) PFB.busy = ''; dirty(true); }
+}
 const PF_ACT = {
   pfsave: v => pfAsk(v),
   pfput: () => { if (PFB.save) pfSave(PFB.save.id, PFB.save.name, 'ask'); },
   pfadd: v => { const i = String(v).indexOf('/'); if (i > 0) pfPlace(v.slice(0, i), v.slice(i + 1)); },
   pfman: () => { PFB.open = !PFB.open; PFB.ask = ''; },
   pfdel: v => pfRemove(v),
+  pfdl: v => pfDownload(v),
+  pfup: () => { const i = $('#stuPrefabZip'); if (i && pfCanUp() && !PFB.busy) i.click(); },
 };
 function pfInput(v) { if (PFB.save) { PFB.save.name = v; const b = $('#explore [data-act="pfput"]'); if (b) b.disabled = PFB.save.busy || !pfName(v); } }
 const PF_API = {
   state: () => ({ busy: PFB.busy, note: PFB.note, noteC: PFB.noteC, say: PFB.say, save: PFB.save, open: PFB.open, ask: PFB.ask, canSave: pfCanSave(),
-    mine: STU.files.filter(f => f.kind === 'prefab').map(f => Object.assign({ path: f.path }, pfInfo(STU.scene, f))),
-    others: (PFB.others || []).map(f => ({ scene: f.scene, path: f.path, bytes: f.bytes })) }),
+    mine: STU.files.filter(f => f.kind === 'prefab').map(f => Object.assign({ path: f.path }, pfInfo(STU.scene, f), { card: pfCardPic(f.path, pfInfo(STU.scene, f)) || null })),
+    others: (PFB.others || []).map(f => ({ scene: f.scene, path: f.path, bytes: f.bytes, pic: f.pic ? f.pic.path : '' })) }),
   capture: id => { const it = STU.items.get(id), C = it ? pfCapture(it) : { why: 'no such item' }; return C.why ? C : { recs: C.recs, left: C.left, pivot: C.pivot, box: C.box, front: C.front, files: C.files, text: pfFile(C, C.name) }; },
   save: (id, name, how) => pfSave(id, name, how || 'ask'),
   place: (path, scene) => pfPlace(scene || STU.scene, path),
   remove: path => pfRemove(path),
   others: () => { PFB.othersAt = 0; return pfOthers(); },
+  bundle: path => pfDownload(path),
+  isBundle: file => pfIsBundle(file),
+  bring: file => pfImport(file),
+  cardPic: path => { const f = STU.fileMap.get(path); return f ? pfCardPic(path, pfInfo(STU.scene, f)) || null : null; },
 };
 const TABS = [['scene', 'Scene'], ['add', 'Add'], ['item', 'Item'], ['items', 'Items'], ['upload', 'Upload'], ['paint', 'Paint']];
 const X = { tab: 'scene', view: 'orbit', tcMode: 'translate', dirty: false, drawn: 0, tcDrag: false, tcUp: 0, scroll: {}, scrollMax: {}, scrollView: 0, scrollF: { tab: '', v: 0, at: -1 }, orig: false, texAdd: null, texFor: null, sliding: false };
@@ -23865,7 +24120,8 @@ function buildExplore() {
     ${TABS.map(([k]) => `<div class="pane" id="pane-${k}" role="tabpanel"></div>`).join('')}
     <input type="file" id="stuUpload" accept=".json,application/json" hidden>
     <input type="file" id="stuTex" accept="image/*,.tga,.tif,.tiff,.psd,.psb,.dds" hidden>
-    <input type="file" id="stuFiles" multiple hidden><input type="file" id="stuFolder" webkitdirectory multiple hidden>`;
+    <input type="file" id="stuFiles" multiple hidden><input type="file" id="stuFolder" webkitdirectory multiple hidden>
+    <input type="file" id="stuPrefabZip" accept=".zip,application/zip" hidden>`;
   document.querySelectorAll('#explore .tabs button').forEach(b => b.addEventListener('click', () => pickTab(b.dataset.tab)));
   $('#explore').addEventListener('click', ev => {
     const cb = ev.target.closest('[data-cpk]');
@@ -23878,6 +24134,7 @@ function buildExplore() {
     const t = ev.target;
     if (t.id === 'stuUpload') { const f = t.files && t.files[0]; if (f) f.text().then(uploadLayout).catch(() => {}); t.value = ''; return; }
     if (t.id === 'stuTex') { const f = t.files && t.files[0]; t.value = ''; texFile(f); return; }
+    if (t.id === 'stuPrefabZip') { const f = t.files && t.files[0]; t.value = ''; if (f) pfImport(f); return; }
   });
   $('#viewctl').innerHTML = `<div class="grp"><span>View</span><div class="seg" data-ctl="view" role="group" aria-label="View">${[['orbit', 'Orbit'], ['walk', 'Walk']].map(([v, n]) => `<button type="button" data-v="${v}" aria-pressed="${X.view === v}">${n}</button>`).join('')}</div></div>` +
     `<div class="grp" id="stuWalkTip" style="display:none"><span>Click the view to look with the mouse, Esc lets go</span></div>`;
@@ -24856,7 +25113,12 @@ async function upPlan() {
   }
   const taken = new Set(rows.flatMap(r => [r.main, ...r.deps, ...r.names.map(x => x.entry).filter(Boolean)]));
   rows.push(...dsRows);
-  for (const e of E.filter(x => x.ext === 'zip')) { const r = await dnRow(e.file, null, e); if (gen !== UP.gen) return; if (r) { taken.add(e); rows.push(r); } }
+  for (const e of E.filter(x => x.ext === 'zip')) {
+    const pf = await pfIsBundle(e.file);
+    if (gen !== UP.gen) return;
+    if (pf) { taken.add(e); rows.push({ kind: 'prefab', main: e, src: [e], out: [], notes: [], state: 'plan', p: 0, msg: '', dl: [], title: e.path }); continue; }
+    const r = await dnRow(e.file, null, e); if (gen !== UP.gen) return; if (r) { taken.add(e); rows.push(r); }
+  }
   for (const e of E.filter(x => VIDEO_EXT.includes(x.ext) && !taken.has(x))) { taken.add(e); rows.push({ kind: 'video', main: e, src: [e], out: [], notes: [], state: 'plan', p: 0, msg: '', dl: [], title: e.path }); }
   for (const e of E.filter(x => SOUND_EXT.includes(x.ext) && !taken.has(x))) { taken.add(e); rows.push({ kind: 'sound', main: e, src: [e], out: [], notes: [], state: 'plan', p: 0, msg: 'Measuring...', dl: [], title: e.path, dur: undefined, rate: 0 }); }
   const lacking = rows.filter(r => r.kind === 'model' && r.names.filter(x => !x.entry).length === 1), left = E.filter(x => CONV.IM.isPicture(x.path) && CONV.IM.way(x.ext) !== 'refuse' && !taken.has(x));
@@ -24877,7 +25139,7 @@ async function upPlan() {
 function upRebuild() {
   const used = new Set();
   for (const r of UP.rows) {
-    if (r.kind === 'sound' || r.kind === 'video' || r.kind === 'dnet') used.add(r.main);
+    if (r.kind === 'sound' || r.kind === 'video' || r.kind === 'dnet' || r.kind === 'prefab') used.add(r.main);
     if (r.kind !== 'model') continue;
     if (r.state === 'plan') {
       r.src = [r.main, ...r.deps];
@@ -24936,6 +25198,7 @@ function upNames() {
     if (r.state === 'plan') continue;
     if (r.kind === 'dnet') { if (r.out[0]) dirs.add(r.out[0].toLowerCase()); continue; }
     for (const p of r.out) mine.add(p.toLowerCase());
+    if (r.kind === 'prefab') continue;
     const kept = r.kind === 'model' ? r.src.map((e, i) => [e, r.out[i + 1]]) : [[r.main, r.out[r.out.length - 1]]];
     for (const [e, p] of kept) if (p && !given.has(e)) given.set(e, p);
   }
@@ -24948,6 +25211,7 @@ function upNames() {
       dirs.add(f.toLowerCase()); r.out = [f];
       continue;
     }
+    if (r.kind === 'prefab') continue;
     const st = safeSeg(r.main.name.replace(/\.[^.]*$/, ''));
     if (r.kind === 'video') {
       r.conv = upConv();
@@ -24969,6 +25233,8 @@ function upNames() {
 }
 function rowPlan(r) {
   if (r.kind === 'dnet') return dnRowPlan(r);
+  if (r.kind === 'prefab') return upRelay() ? `A prefab (a studio's Download, under Add, Manage prefabs...): the files it uses into ${UP.scene || 'the scene'} (the same file there used as it is; another by that name kept, and the prefab's under from-<its scene>/), then the prefab onto its shelf.`
+    : 'A prefab: it goes into a scene on a relay that takes uploads (nothing here converts it).';
   const d = r.dur, len = d > 0 && isFinite(d) ? (d >= 60 ? `${Math.floor(d / 60)} min ${Math.round(d % 60)} s` : `${d.toFixed(d < 10 ? 1 : 0)} s`) : '';
   if (r.kind === 'model') {
     const more = r.src.length - 1;
@@ -25046,6 +25312,13 @@ async function upLoad(r, max) {
 }
 async function upRow(r, relay, scene, sent) {
   if (r.kind === 'dnet') return upDnet(r, relay, scene);
+  if (r.kind === 'prefab') {
+    if (!relay) throw new Error('a prefab goes into a scene on a relay that takes uploads');
+    const R = await pfUnpack(r.main.file, scene, t => { r.msg = t; r.p = Math.min(0.95, r.p + 0.05); upChanged(); });
+    r.out = [R.path, ...R.copied]; r.state = 'done'; r.p = 1; r.msg = R.words; r.pf = R;
+    STUDIO.prefabUp = R;
+    return;
+  }
   const prog = (a, b) => f => { r.p = a + (b - a) * f; dirty(); };
   const keep = async (e, p) => {
     const key = scene + '\0' + p;
@@ -25330,7 +25603,7 @@ async function upDnPlace(ri) {
   r.placed = id || '';
   upChanged();
 }
-const tooBig = r => (upRelay() && SRC.maxUpload ? r.src.filter(e => e.file.size > SRC.maxUpload).map(e => `${e.name} is ${mb(e.file.size)}: more than this relay takes (${mb(SRC.maxUpload)}; --max-upload).`) : []);
+const tooBig = r => (upRelay() && SRC.maxUpload && r.kind !== 'prefab' ? r.src.filter(e => e.file.size > SRC.maxUpload).map(e => `${e.name} is ${mb(e.file.size)}: more than this relay takes (${mb(SRC.maxUpload)}; --max-upload).`) : []);
 const blobOf = (data, type) => { const u = URL.createObjectURL(new Blob([data], { type })); UP.blobs.push(u); return u; };
 function upDrop(ri) {
   const r = UP.rows[ri];
@@ -25370,7 +25643,7 @@ async function readDropped(dt) {
 function uploadBlocks(B) {
   const relay = upRelay(), busy = UP.busy;
   B.push({ h: 'Upload', sub: 'Studio' });
-  B.push({ p: 'Drop models, textures, sounds and videos here (files or whole folders). Each model is converted to a GLB (metres, Y up, light enough for a headset), each sound made mono, everything sorted into the scene\'s models/, sounds/, videos/ and originals/ folders. A dataset (a wwiznet folder with nodes.tsv and edges.tsv, or a ZIP of one) becomes a data network in data/<its name>/.', c: 'muted' });
+  B.push({ p: 'Drop models, textures, sounds and videos here (files or whole folders). Each model is converted to a GLB (metres, Y up, light enough for a headset), each sound made mono, everything sorted into the scene\'s models/, sounds/, videos/ and originals/ folders. A dataset (a wwiznet folder with nodes.tsv and edges.tsv, or a ZIP of one) becomes a data network in data/<its name>/. A prefab\'s ZIP (Add, Manage prefabs..., Download) goes onto the scene\'s shelf with the files it uses.', c: 'muted' });
   if (relay) {
     B.push({ label: 'Into the scene', row: SRC.scenes.map(s => ({ id: 'up:scene:' + s.name, label: s.name, act: 'up:scene', v: s.name, on: s.name === UP.scene, dis: busy }))
       .concat({ id: 'up:new', label: 'New scene', act: 'up:new', on: UP.newOpen, dis: busy }) });
@@ -25403,7 +25676,7 @@ function uploadBlocks(B) {
       B.push({ label: 'Triangles kept, every model', range: { id: 'stuRangeUpAll', act: 'up:keepall', v: '', min: 2, max: 100, value: Math.round(ka * 100), out: Math.round(ka * 100) + ' %', dis: busy, aria: 'Triangles kept, every model' } });
       if (differ) B.push({ p: 'Some models below have a share of their own: moving this sets them all.', c: 'faint' });
     }
-    B.push({ label: `The plan: ${n('dnet') ? `${n('dnet')} data network${n('dnet') === 1 ? '' : 's'}, ` : ''}${n('model')} model${n('model') === 1 ? '' : 's'}, ${n('sound')} sound${n('sound') === 1 ? '' : 's'}, ${n('video')} video${n('video') === 1 ? '' : 's'}, ${n('keep')} kept as ${n('keep') === 1 ? 'it is' : 'they are'}`, plan: UP.rows });
+    B.push({ label: `The plan: ${n('dnet') ? `${n('dnet')} data network${n('dnet') === 1 ? '' : 's'}, ` : ''}${n('prefab') ? `${n('prefab')} prefab${n('prefab') === 1 ? '' : 's'}, ` : ''}${n('model')} model${n('model') === 1 ? '' : 's'}, ${n('sound')} sound${n('sound') === 1 ? '' : 's'}, ${n('video')} video${n('video') === 1 ? '' : 's'}, ${n('keep')} kept as ${n('keep') === 1 ? 'it is' : 'they are'}`, plan: UP.rows });
     if (UP.over) B.push({ p: `Not read: ${gbN(UP.over)} file${UP.over === 1 ? '' : 's'} past the ${gbN(UP_WALK)} a dropped folder is read to (a picture among them reads as not in the folder).`, c: 'amber' });
     if (UP.cut) B.push({ p: `Not planned: ${gbN(UP.cut)} file${UP.cut === 1 ? '' : 's'} past the ${gbN(2000)} one drop is planned to: drop ${UP.cut === 1 ? 'it' : 'them'} again on ${UP.cut === 1 ? 'its' : 'their'} own.`, c: 'amber' });
     if (UP.left.length) B.push({ p: `Left out: ${UP.left.length} hidden or system file${UP.left.length === 1 ? '' : 's'} (${UP.left.slice(0, 4).join(', ')}${UP.left.length > 4 ? '...' : ''}).`, c: 'faint' });
@@ -25423,7 +25696,7 @@ function uploadHTML(b) {
   if (b.plan) return `<p class="stu-l">${esc(b.label)}</p><ul class="stu-plan">${b.plan.map((r, ri) => {
     const st = { plan: '', work: 'working', done: 'done', failed: 'failed' }[r.state] || '';
     const x = r.state === 'plan' ? `<button class="btn stu-x" type="button" data-act="up:drop" data-v="${ri}" title="Take it out of the plan (it is not uploaded)" aria-label="Take ${esc(r.title)} out of the plan"${UP.busy || UP.planning ? ' disabled' : ''}>×</button>` : '';
-    return `<li class="${st}" data-kind="${r.kind}"${r.kind === 'model' && r.state === 'plan' ? ` data-row="${ri}"` : ''}>${x}<span class="k">${{ model: 'Model', sound: 'Sound', video: 'Video', keep: 'Kept', dnet: 'Data network' }[r.kind]}</span><span class="t">${esc(r.title)}${r.src.length > 1 ? `<small> + ${r.src.slice(1).map(e => esc(e.name)).join(', ')}</small>` : ''}</span>
+    return `<li class="${st}" data-kind="${r.kind}"${r.kind === 'model' && r.state === 'plan' ? ` data-row="${ri}"` : ''}>${x}<span class="k">${{ model: 'Model', sound: 'Sound', video: 'Video', keep: 'Kept', dnet: 'Data network', prefab: 'Prefab' }[r.kind]}</span><span class="t">${esc(r.title)}${r.src.length > 1 ? `<small> + ${r.src.slice(1).map(e => esc(e.name)).join(', ')}</small>` : ''}</span>
       <small class="w">${esc(rowPlan(r))}</small>${r.kind === 'model' ? liteRow(r, ri) + texRows(r, ri) : ''}${r.notes.concat(tooBig(r)).map(n => `<small class="n">${esc(n)}</small>`).join('')}
       ${r.state === 'work' || r.state === 'done' ? `<span class="bar"><i style="width:${Math.round(r.p * 100)}%"></i></span>` : ''}${r.msg ? `<small class="m">${esc(r.msg)}</small>` : ''}
       ${r.pic ? `<img class="stu-pv sm" src="${r.pic}" alt="${esc(r.title)}">` : ''}${r.kind === 'dnet' ? dnButtons(r, ri) : ''}${r.dl.map(d => `<a class="btn" href="${d.url}" download="${esc(d.name)}">Download ${esc(d.name)}</a>`).join('')}</li>`;
@@ -25958,7 +26231,7 @@ const isPv = p => typeof p === 'string' && p.startsWith(PV_DIR) && p.endsWith('.
 const pvFits = rel => rel.length <= 200 && rel.split('/').length <= 5 && rel.split('/').every(s => s && !/^\./.test(s) && !/[\0-\x1f\x7f\\:*?"<>|]/.test(s) && !/[ .]$/.test(s.replace(/\.jpg$/, 'x')));
 function pvListing(list) {
   PV.files = new Map(list.map(f => [f.path, f]));
-  for (const [rel, e] of [...PV.img]) { if (rel.startsWith(PV_FROM)) continue; const f = PV.files.get(rel); if (!f || f.at !== e.at) pvDrop(PV.img, rel); }
+  for (const [rel, e] of [...PV.img]) { if (rel.startsWith(PV_FROM) || rel.startsWith(PV_PF)) continue; const f = PV.files.get(rel); if (!f || f.at !== e.at) pvDrop(PV.img, rel); }
   PV.rev++;
 }
 function pvDrop(map, k) { const e = map.get(k); if (e && e.url) URL.revokeObjectURL(e.url); map.delete(k); }
@@ -26012,7 +26285,14 @@ function pvFrom(list, load = true) {
   return null;
 }
 function pvFromDrop() { for (const k of [...PV.img.keys()]) if (k.startsWith(PV_FROM)) pvDrop(PV.img, k); PV.rev++; }
-const cardPic = (x, load = true) => (x.from ? pvFrom(x.from, load) : pvAny(x.pic || [], load));
+const PV_PF = 'pf:';
+function pvRemote(R, load = true) {
+  const key = PV_PF + R.scene + ':' + R.f.path, e = PV.img.get(key), url = fromUrl(R.scene, R.f);
+  if (e && e.at === R.f.at && !(e.state === 'failed' && e.src !== url)) return e.state === 'ready' ? e : null;
+  if (load && !SRC.held) { if (e) pvDrop(PV.img, key); pvLoad(R.f, key, url); const n = PV.img.get(key); if (n) n.src = url; }
+  return null;
+}
+const cardPic = (x, load = true) => (x.from ? pvFrom(x.from, load) : x.rpic ? pvRemote(x.rpic, load) : pvAny(x.pic || [], load));
 function pvImage(e, blob, still) {
   e.url = URL.createObjectURL(blob);
   const im = new Image();
@@ -26032,17 +26312,7 @@ function pvShot(root) {
   root.traverse(n => { for (const m of [].concat(n.material || [])) for (const k of ['map', 'emissiveMap']) { const t = m[k]; if (t && t.isTexture && t.encoding !== THREE.LinearEncoding) { saved.push([t, t.encoding, m]); t.encoding = THREE.LinearEncoding; m.needsUpdate = true; } } });
   const box = new THREE.Box3().setFromObject(root);
   if (box.isEmpty()) box.set(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, 1, 0.5));
-  const c = box.getCenter(new THREE.Vector3()), d = new THREE.Vector3(0.75, 0.5, 1).normalize(), up = new THREE.Vector3(0, 1, 0);
-  const right = new THREE.Vector3().crossVectors(up, d).normalize(), u = new THREE.Vector3().crossVectors(d, right), th = Math.tan((cam.fov / 2) * D2R);
-  let D = 0, zmax = -Infinity, zmin = Infinity;
-  for (let i = 0; i < 8; i++) {
-    const v = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(c), z = v.dot(d);
-    D = Math.max(D, z + Math.max(Math.abs(v.dot(right)), Math.abs(v.dot(u))) / th);
-    zmax = Math.max(zmax, z); zmin = Math.min(zmin, z);
-  }
-  D = Math.max(1e-3, D * 1.08);
-  cam.position.copy(c).addScaledVector(d, D); cam.up.copy(up); cam.lookAt(c);
-  cam.near = Math.max(D * 1e-4, (D - zmax) * 0.5); cam.far = (D - zmin) * 2 + 1e-3; cam.updateProjectionMatrix();
+  pvAim(cam, box, new THREE.Vector3(0.75, 0.5, 1).normalize());
   const rt = new THREE.WebGLRenderTarget(S, S), px = new Uint8Array(S * S * 4);
   const was = R.getRenderTarget(), xr = R.xr.enabled, cc = R.getClearColor(new THREE.Color()), ca = R.getClearAlpha();
   try {
@@ -26054,6 +26324,22 @@ function pvShot(root) {
     for (const [t, e, m] of saved) { t.encoding = e; m.needsUpdate = true; }
     rt.dispose();
   }
+  return pvBack(px, S);
+}
+function pvAim(cam, box, d) {
+  const c = box.getCenter(new THREE.Vector3()), up = new THREE.Vector3(0, 1, 0);
+  const right = new THREE.Vector3().crossVectors(up, d).normalize(), u = new THREE.Vector3().crossVectors(d, right), th = Math.tan((cam.fov / 2) * D2R);
+  let D = 0, zmax = -Infinity, zmin = Infinity;
+  for (let i = 0; i < 8; i++) {
+    const v = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(c), z = v.dot(d);
+    D = Math.max(D, z + Math.max(Math.abs(v.dot(right)), Math.abs(v.dot(u))) / th);
+    zmax = Math.max(zmax, z); zmin = Math.min(zmin, z);
+  }
+  D = Math.max(1e-3, D * 1.08);
+  cam.position.copy(c).addScaledVector(d, D); cam.up.copy(up); cam.lookAt(c);
+  cam.near = Math.max(D * 1e-4, (D - zmax) * 0.5); cam.far = (D - zmin) * 2 + 1e-3; cam.updateProjectionMatrix();
+}
+function pvBack(px, S) {
   const big = document.createElement('canvas');
   big.width = big.height = S;
   const bx = big.getContext('2d'), gr = bx.createRadialGradient(S / 2, S * 0.42, S * 0.05, S / 2, S / 2, S * 0.75);
@@ -26075,15 +26361,16 @@ function pvShot(root) {
   cx.drawImage(big, 0, 0, PV_PX, PV_PX);
   return cv;
 }
-function pvShotSoon(root) {
-  if (!(XR.on && GL.renderer.xr.isPresenting)) return Promise.resolve(pvShot(root));
+function pvSoon(fn) {
+  if (!(XR.on && GL.renderer.xr.isPresenting)) return Promise.resolve(fn());
   return new Promise(res => {
     let done = false;
-    const job = () => { if (done) return; done = true; try { res(pvShot(root)); } catch (e) { res(null); } };
+    const job = () => { if (done) return; done = true; try { res(fn()); } catch (e) { res(null); } };
     PV.jobs.push(job);
     later(() => { if (!done) { done = true; PV.jobs = PV.jobs.filter(j => j !== job); res(null); } }, 5000);
   });
 }
+const pvShotSoon = root => pvSoon(() => pvShot(root));
 function pvJobs() { const L = PV.jobs; PV.jobs = []; for (const j of L) j(); }
 const pvJpeg = cv => new Promise(res => { const go = q => cv.toBlob(b => (b && b.size > PV_MAX && q > 0.4 ? go(q - 0.2) : res(b)), 'image/jpeg', q); go(0.86); });
 function pvInfo(root) {
@@ -30215,7 +30502,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '01ea9609a7c00778';
+const STUDIO_BUILD = 'f686bf1985861644';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
