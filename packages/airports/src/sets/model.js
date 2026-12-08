@@ -9,12 +9,16 @@
 // The globe itself (Natural Earth's land and lakes, its picture, its surface's and its glow's shaders and meshes) is the
 // shared globe parts' since 7 December 2026 (tools/engine/e2_scene.js, @globe-look; tools/engine/SPEC.md, "The globe
 // parts"), which buildScene calls: a program that pastes this file takes @globe-look too.
-// It is not a set by itself: two builds paste it, unchanged:
-//   - this story's src/build.mjs, from the line that starts the routes (NET_B64) to the end, inside a function of its own
-//     (AIRPORTS_GLOBE, so its names, GL and buildScene among them, never meet the engine's), which sets/globe.js turns
-//     into the story's one set (SETS.globe); its HOST.globe the story's globe options (GLOBE, engine/e2_scene.js);
-//   - the pass story's packages/pass/src/build.mjs, from the same line to the end, as PASS_AIRPORTS, which its own
-//     sets/globe.js turns into its globe (no HOST.globe: the defaults, this story's look).
+// It is not a set by itself: two builds paste it, each with its graph maths in place of the line //@@GRAPH@@ and
+// otherwise unchanged:
+//   - this story's src/build.mjs, from the line that starts the routes (NET_B64) to the end (sets/netk.js at that line
+//     since networks-v323), inside a function of its own (AIRPORTS_GLOBE, so its names, GL and buildScene among them,
+//     never meet the engine's), which sets/globe.js turns into the story's one set (SETS.globe) and makes once (AM), with
+//     the story's globe options (GLOBE, also in sets/globe.js since 7 December 2026);
+//   - the pass story's packages/pass/src/build.mjs, from the same line to the end, sets/graph.js at //@@GRAPH@@, as
+//     PASS_AIRPORTS, which its own sets/globe.js turns into its globe (no HOST.globe: the defaults, this story's look).
+// This story's src/test-globe.mjs runs it with each of the two in Node. (The protein story pastes a model.js of its own,
+// with sets/graph.js at its //@@GRAPH@@ too.)
 // The exposome took the land, the lakes and the globe's shaders from here by name until 7 December 2026; it takes the
 // shared parts now. So after editing this file, rebuild both (node packages/airports/src/build.mjs, node
 // packages/pass/src/build.mjs). Until the story was rebuilt on the shared engine (December 2026) this was the top of the
@@ -99,8 +103,9 @@ const A = i => NET.index.get(i);
 
 
 // ----------------------------------------------------------- graph maths --
-// bfs, bestPath, connectivity and mulberry: sets/graph.js, pasted in place of the next line by every build and test
-// that pastes this file (src/build.mjs; tools/engine/SPEC.md, "Taking another story's sets: uses")
+// bfs, bestPath, connectivity and mulberry, pasted in place of the next line: sets/netk.js by the airports story's build
+// (on the shared parts MATHS and NETG, since networks-v323), sets/graph.js by the pass story's (tools/engine/SPEC.md,
+// "Taking another story's sets: uses"); the airports story's src/test-globe.mjs runs both
 //@@GRAPH@@
 function permutation(seed) {
   const r = mulberry(seed), p = Array.from({ length: NET.N }, (_, i) => i);

@@ -3,20 +3,20 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 32: The folder (1.4 KB)
 - 55: The index: `tools/packages/scan.mjs` (1.6 KB)
-- 72: The shell (`index.html`, `HOST.packages`) (7.2 KB)
-- 136: The service worker (`sw.js`) (6.4 KB)
-- 199: The relay (`relay/server.mjs`) (0.8 KB)
-- 210: Shared rooms (1.2 KB)
-- 224: Miniatures (v190) (1.3 KB)
-- 238: The rules a package keeps (0.5 KB)
-- 246: The app's own stories as packages (v185) (3.9 KB)
-- 284: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
-- 366: Writing one (17.4 KB)
-  - 377: The template (`tools/packages/template/`) (4.8 KB)
-  - 427: The example (`packages/hello/`) (3.1 KB)
-  - 460: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 483: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 512: Checking one (`tools/packages/check.mjs`) (3.2 KB)
+- 72: The shell (`index.html`, `HOST.packages`) (7.5 KB)
+- 137: The service worker (`sw.js`) (6.4 KB)
+- 200: The relay (`relay/server.mjs`) (0.8 KB)
+- 211: Shared rooms (1.2 KB)
+- 225: Miniatures (v190) (1.3 KB)
+- 239: The rules a package keeps (0.5 KB)
+- 247: The app's own stories as packages (v185) (3.9 KB)
+- 285: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
+- 367: Writing one (17.4 KB)
+  - 378: The template (`tools/packages/template/`) (4.8 KB)
+  - 428: The example (`packages/hello/`) (3.1 KB)
+  - 461: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 484: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 513: Checking one (`tools/packages/check.mjs`) (3.2 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -106,8 +106,9 @@ keeps").
   "Stories put together when they open"; `tools/engine/SPEC.md`, "The land, a file of its own").
   No engine, or one whose `api` is below `n`, is the refusal below; an `engine` that is no whole number of 1 or more is
   refused as a story too new. Give such a package `needs`: the shell release whose `engine.js` its text was built
-  against (282 for every story in the form today: `engine.js` last changed in v282; never below 276). `check.mjs` reads the program put together and
-  refuses another `engine`; the scan copies the field. A story whose own text calls a shared name that only newer shells have needs at least that release: `NEEDS_FLOOR` in `tools/engine/story.mjs` (`textW`: 289) makes its build's `--check` refuse a lower `needs` (6 December 2026: ten stories call `textW` and carry 289). Likewise a `//#use` line naming a part only newer shells have: `PART_FLOOR` (step 11's parts, `chapterSections` ... `storyReturn`, `smin`, `smax`, `perp`: 308; the 22 stories that took them carry 308). The whole story: `docs/agents/shell.md`, "Stories put together
+  against, never below 276 (8 December 2026: 321 for 24 stories, the release of the framework's clean-ups; airports 323,
+  for `NETG`; the tutorial 308). `check.mjs` reads the program put together and
+  refuses another `engine`; the scan copies the field. A story whose own text calls a shared name that only newer shells have needs at least that release: `NEEDS_FLOOR` in `tools/engine/story.mjs` (`textW`: 289) makes its build's `--check` refuse a lower `needs` (6 December 2026: ten stories call `textW` and carry 289). Likewise a `//#use` line naming a part only newer shells have: `PART_FLOOR` (step 11's parts, `chapterSections` ... `storyReturn`, `smin`, `smax`, `perp`: 308; step 13's panes and state 309; step 15's search 311; step 16's timeline 312; the globe parts and the new pane rows 320; the clean-ups' `CLEAN_PARTS` and `tlNarration` 321; `NETG` and `NETK` 323, since shells 321 and 322 went out without them; the list and its floors: `tools/packages/AUTHORING.md`, section 1). The whole story: `docs/agents/shell.md`, "Stories put together
   when they open (the engine in the shell, v276)"; the form: `tools/packages/SPEC.md`, "Put together when it opens".
 - A package whose `api` is above `HOST.storyApi`, or whose `needs` is above the shell's release (`HOST.shell.n`, on a
   released shell), is never loaded (`refused: true`): its card's length line says *Needs a newer version of the app*

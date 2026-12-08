@@ -1,6 +1,6 @@
 # The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, panes and state described once, uses, search, the timeline as data, the narration as data, the globe parts, and the part-reach record
 
-Ten specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
+Twelve specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
 plan; from here to "The shell's side"), the story build's part groups (`//#use @xr`, `-name`), default engine files and
 duplicate-name check, with the tables of who takes what that `tools/engine/takenby.mjs` writes (slice P1-3; "Groups,
 defaults and the duplicate-name check"), the blocks and helpers the stories
@@ -276,8 +276,10 @@ and every older shell that opens the stories never see a group, and `node tools/
     takes `buildDefaults` or `keepCamera` and declares no `SET_ORDER` (`NEEDS_DECL` in `story.mjs`). The template built
     as a package gives the same program but for that one line's place (`progdiff`'s normalising: 2 lines, the line
     moved; the sorted lines the same) and passes `check.mjs --load --phone`.
-  - Of these four only `e1_head.js` is taken: by airports (since 7 December 2026, its own read as the default since
-    step 18, its description moved to `packages/airports/README.md`) and, since the framework's part 2 the same day, by
+  - Of these four only `e1_head.js` is taken by stories. Airports took it first (7 December 2026, its own read as the
+    default since step 18, its description moved to `packages/airports/README.md`), and holds its own again since the
+    airports pilot's part 2 the same day (the default and one more line, `//#use MATHS NETG`): a later change to the
+    default reaches airports only by hand. Since the framework's part 2 the same day it is taken by
     cellstress, crowds, dive, exposome, hello, ppicell, proteins, spatial and zoom, whose own heads differed from it only
     in comment and blank lines (their own description at the top): those nine files were deleted, `progdiff` 0 for each
     (their `main.js` lost only those comment lines); proteins' and spatial's descriptions moved to their package
@@ -478,7 +480,7 @@ base differs by itself (under 1% of pixels at a story moment, more in explore mo
 
   `tools/engine/hooks.mjs` lists the `e6_panels` ones as hooks (a story's own value is no NEW replacement).
 - **`needs` 321.** The new parts are in `CLEAN_PARTS` (`tools/engine/story.mjs`), each floored at 321 in `PART_FLOOR`:
-  every `story.json` but the tutorial's (308) says 321, and the template's floor test (`test-globe.mjs`) refuses 320. If
+  every `story.json` but the tutorial's (308) and airports' (323, for `NETG`: "The drawing parts") says 321, and the template's floor test (`test-globe.mjs`) refuses 320. If
   the release is not 321, change the number in `CLEAN_PARTS`' line of `PART_FLOOR` and in the `story.json` files
   (`node tools/engine/all.mjs --check` names every story below it). The second round of one-line parts (`FIT`,
   `CAM_ALIAS`, `narrationFile`, `hasNarration`, `frameLife`, and `SCENE_SHORT`, an older part, for five more) raises no
@@ -789,8 +791,10 @@ drawlab's own
   whatever takes `NETK` takes `NETG` before it: `//#use NETG NETK` (the studio, `tools/studio/taken.txt`;
   `tools/nets/netk.mjs` runs both parts' text), and a story's build refuses `NETK` without `NETG` before it (`NEEDS_DECL`
   and `PART_BEFORE`, `tools/engine/story.mjs`). `reach`, `best`, `joined` and the `skip` in `bfs` and `components` are new
-  for airports (`tools/nets/SPEC.md`, "NETG"), so `PART_FLOOR` holds `NETG` and `NETK` at 321: a story taking either
-  needs that shell. airports' whole program grew by about 12 KB (915,609 to 927,741 characters: `MATHS` and `NETG` in,
+  for airports (`tools/nets/SPEC.md`, "NETG"), so `PART_FLOOR` holds `NETG` and `NETK` at 323 (shells 321 and 322 went
+  out without them): a story taking either needs that shell, and airports' `story.json` says `"needs": 323`. airports'
+  whole program grew by about 12 KB (915,518 characters at v322 to 927,694 at v323, as its build gives them with
+  `--check`, comments counted: `MATHS` and `NETG` in,
   `graph.js`'s 67 lines out; 978,365 with all of `NETK`), which compiles in 6.2 ms in headless Chromium against 6.0 ms
   before (7.2 ms with all of `NETK`), best of 15.
 
@@ -805,7 +809,8 @@ of the three closures, the story's pairs): every path and count the same, 6,884 
 functions against brute force. `progdiff`: pass, the exposome and proteins 0 lines; airports `MATHS` and `NETK` in,
 `graph.js` out (`NETG` in place of `NETK` since the fix round). The globe set drawn by `shot.mjs` with five sets of params, before and after: the same PNG bytes and the
 same draws, triangles, points and lines. The whole story in headless Chromium, before and after in scratch copies stamped
-release 321 (airports needs it; with `NETK`, and again with `NETG` in the fix round): at 22 story times every picture the same (but 3 pixels of one, by a shade) and the
+release 321 (with `NETK`, and again with `NETG` in the fix round; the floor and airports' `needs` were raised to 323
+afterwards, since 321 and 322 had gone out without `NETG`): at 22 story times every picture the same (but 3 pixels of one, by a shade) and the
 renderer's draws, triangles, points and lines and the panel's text the same; in 11 explore states (an airport, two paths,
 three closures, a path with closures, a closed airport, the hubs, a community alone) the same draws, triangles, points,
 lines, pane text and camera, and the canvas the same pixel for pixel once explore's eases are run to their end; the page's
@@ -1738,9 +1743,11 @@ only for a story whose text names it.
 - `tools/engine/story.mjs`'s proof (each build's `--check`) runs `engine.js` and then each file `awayFor` names, joins
   their parts as the shell does, and puts the story together with that: airports, pass and the exposome are their whole
   programs byte for byte.
-- Sizes at `dev` 00a9615 (bytes; gzip -9): `engine.js` 750,667 (269,560) before, 616,728 (203,845) after; `globe-land.js`
-  134,426 (63,364). So every story's opening loads about 66 KB less over the wire and parses 134 KB less; a globe story's
-  first opening on a page loads the same, in two files fetched side by side.
+- Sizes as released (bytes; gzip -9): `engine.js` 750,667 (269,558) at v320, 620,439 (204,996) at v321 with the land
+  out and the framework's part 2 parts in (616,728, 203,845, on the branch at `dev` 00a9615 before the merge), 625,522
+  (206,709) at v323 with `NETG`; `globe-land.js` 134,426 (63,358), unchanged since v321. So every story's opening loads
+  about 64 KB less over the wire and parses about 130 KB less; a globe story's first opening on a page loads about the
+  same, in two files fetched side by side.
 - `HOST.mods.away` runs one regular expression a part name over the text: under 1 ms for zoom's 2.2 MB text in Node, before any
   fetch; not measured on the Quest.
 - The proof (7 December 2026, against `dev` at 00a9615, in scratch copies; this branch's stamped as release 321 by
