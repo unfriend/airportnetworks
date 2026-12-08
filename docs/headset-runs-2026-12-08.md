@@ -6,7 +6,8 @@ maths moved, networks-v323 (part 2), the short and long runs after networks-v324
 and the short run after networks-v326 (part 7); an adb capture (part 8); then every automatic run after networks-v326 to
 networks-v334 (parts 9 to 24: the long run after v326, and a short and a long run after each of v327 to v334 that ran, with the
 lost jobs and the two known stalls; the day's other releases came later than the night's text above, so the times
-run to 18:12 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
+run to 18:12 UTC); then, by hand after networks-v335, the data network's look, the datanet baseline and four stories played
+whole (part 25, to about 19:15 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
 <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -805,3 +806,79 @@ mean is 8.33 to 8.38 ms, as before it (8.34), the load and build times are the s
 difference is two frames of 20 and 22 ms at v329 and v330, gone in the three runs after (10.1 to 10.6 ms). So the dive's
 explore is no slower after v329. This measures the dive's explore mode only, not the long journey whose cut-off grew;
 the whole story on the headset (`bench.mjs whole dive`) was not run in these runs.
+
+## 25. networks-v335: the data network's look (plan row NA), the datanet baseline, four stories played whole (plan row M2)
+
+Measured by hand from the cloud after v335 reached the bench Quest 3 (`qt3r5nuh`, AR, 120 Hz, eye 1680 x 1760), about 18:35
+to 19:15 UTC. The first NA job (`20261208-183551-dk6h`) was lost at step 8: the headset was still running the automatic short
+run after v335. It was sent again once.
+
+**NA: the look rows on the meme scene** (job `20261208-184423-0yrt`, done, 63 of 63 steps, `errs` 0; 34,967 nodes and 397,360
+links; the view fixed, 5 s a measure). Every rung of the ladders (nodes x2 and x4, pictures x2 and x4, links 2, 4 and 6 px,
+nodes bright x2 and dim x0.5, links bright x4) has a mean of 8.33 to 8.34 ms and 0 missed frames; the worst frame is 9.3 to
+10.3 ms, GPU 58 to 64 %. The exception is link brightness x8 alone: 8.41 ms, p99 11.9, worst 17.7, 3 missed. Thick links
+are one instanced draw of 40 k triangles in place of 20,000 capped lines.
+
+| step | mean ms | p95 | worst | missed |
+|---|---:|---:|---:|---:|
+| as made (all x1, links 1 px) | 8.34 | 9.01 | 10.22 | 0 |
+| node size x4 | 8.33 | 8.79 | 9.26 | 0 |
+| pictures x4 | 8.34 | 8.88 | 10.02 | 0 |
+| links 6 px | 8.33 | 8.91 | 9.51 | 0 |
+| links bright x8 | 8.41 | 9.24 | 17.7 | 3 |
+| everything at the top (nodes x4, pictures x4, links 6 px, bright x8) | 8.85 | 11.17 | 14.7 | 21 |
+| near, as made | 8.33 | 8.97 | - | 0 |
+| near, nodes x4 | 8.36 | 9.18 | 13.1 | 2 |
+| near, nodes x4 and links 6 px | 8.39 | 9.29 | 15.0 | 4 |
+| near, names x2 (sharp pictures settled) | 8.33 | 9.21 | - | 0 |
+
+Everything at the top has GPU 84 to 97 % (near with nodes x4: 77 %; with links 6 px as well: 80 %). The first flip to 4 px
+(the bands built) cost one frame of 17.2 ms, as a uniform-only node flip does (16.6 ms): no extra hitch. Recommended tops:
+node size x4, picture size x4, links 6 px, node brightness x2 (x0.5 low), link brightness x4, name size x2. Link brightness
+x8 goes over alone, and the overrun with everything at the top is the combination of tops, so link brightness's top becomes
+x4 in v336 (plan row NA).
+
+Pictures (left eye, `bench.mjs pic`): 1 as made, a cluster of meme pictures with names; 3 links 6 px, dark thick links and
+the years' ruler; 4 links bright x8, bright thin whitish links; 5 everything at the top, the pictures smeared into a dense
+glitchy block with overlapping labels (it looks bad, as the 21 missed frames say); 6 near, nodes x4 and links 6 px, a large
+readable mosaic; 7 near, names x2, larger names, readable.
+
+**The datanet baseline** (job `20261208-184941-444j`, done, 25 steps, `errs` 0): the studio's 2,000-node, 6,000-link test
+network (not 100,000 nodes), 10 s a step. This is what the shared viewer's first step (V1) must match within 0.2 ms.
+
+| step | draws an eye | mean ms | worst | missed |
+|---|---:|---:|---:|---:|
+| fixed | 6 | 8.33 | 9.73 | 0 |
+| rays | 8.5 | 8.33 | 10.35 | 0 |
+| selected | 13 | 8.33 | 10.0 | 0 |
+| near | 5 | 8.33 | 10.53 | 0 |
+| rays near | 8.5 | 8.33 | 10.04 | 0 |
+| near and selected | 12 | 8.37 | 21.15 | 6 (one 41 ms stall) |
+
+Uploads 22,016 KB, 38 textures, 39 geometries, 32 programs.
+
+**M2: four stories played whole** (`bench.mjs whole`, 5 s slices; explore not measured):
+
+| story | job | mean ms | missed/s | longest | GPU |
+|---|---|---:|---:|---:|---:|
+| airports | `20261208-185301-up8v` | 8.40 | 0.87 | 33 ms | 77 % |
+| pet | `20261208-185809-1slf` | 8.39 | 0.84 | 62 ms | 73 % |
+| dive | `20261208-190458-ne43` | 9.45 | 10.2 | 27 ms | 91 % (98 % at worst) |
+| ovary | `20261208-190936-vw81` | 8.39 | 0.8 | 41 ms | no rows |
+
+- **Network theory.** Chapter 2 (from 0) has its worst frame, 33.1 ms, in the slice from 40.3 s, 5 missed; the GPU was 49 %
+  and the lowest frame rate 117 in that 10 s window, so it is not the GPU: a single hitch at the chapter's start (script or
+  load, cannot be told). The worst slice is at 83 s, chapter 4: 16 missed, 23.9 ms, GPU about 82 %.
+- **The pet story.** 62.1 ms in the slice from 95.7 s, the last of chapter 1 and about 6 s before chapter 2 at 101.9 s, 19
+  missed, GPU 84 %, lowest rate 106: most likely a hand-over or build hitch, not proved.
+- **The aging ovary.** Single frames of 37.6 ms (chapter 2, 181.7 s), 40.8 ms (chapter 3, 261.6 s) and 30 ms (chapter 5,
+  415 s); the cause is unknown, and its explore was not measured.
+- **The dive** is GPU-bound in stretches. Chapters (counted from 0): 1 9.78 ms, 2 10.25, 4 10.01, 5 11.74 (299 missed), 9
+  11.66, 10 10.99; chapters 0, 3, 6 to 8 and 11 are at 8.4 to 9.1 ms.
+
+**The dive against its earlier whole-story runs.** The dive's whole story was measured before (`docs/headset-runs-2026-12-03.md`,
+parts 2, 6 and 11): means 10.48 and 10.43 ms before that day's savings, 10.18 and 10.09 after them, and 9.64, 9.71 and 9.53 ms
+on 4 December, GPU 92 to 94 %. So v335's 9.45 ms, after v329's larger cut-off, is not slower than 4 December's; it is a
+little under it. The dive was over 8.33 ms whole before v329 as well: it is a GPU-bound story in its heavy chapters, and
+the larger cut-off did not make it worse. Part 24's reading of the dive's explore (no slower after v329) stands, and this
+is the whole-story half it said was not run.
