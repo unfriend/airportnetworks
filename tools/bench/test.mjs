@@ -1,4 +1,4 @@
-// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio|datanet|ghost|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|short|auto|adb]
+// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--unreleased] [--only studio|datanet|ghost|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|together|short|auto|adb]
 // Starts its own relay (relay/server.mjs on a free port, loopback only, --static . --bench --token <random> --notes <a
 // temporary folder>), opens the app in headless Chromium as the smoke test's pretend Quest (tools/smoke.mjs's XR_SEAT
 // and FPS_FAKE, read out of it as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 const arg = n => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : ''; };
+const UNRELEASED = process.argv.includes('--unreleased');   // (see page(): the shell's modules taken as they come)
 const SHOTS = arg('--shots') || fs.mkdtempSync(path.join(os.tmpdir(), 'bench-shots-'));
 fs.mkdirSync(SHOTS, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -191,7 +192,10 @@ function wholeChecks() {
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--host-resolver-rules=MAP stories.lbi-netmed.com 127.0.0.1',
-    '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });   // (the replay round's note: Chromium's fake microphone)
+    '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',   // (the replay round's note: Chromium's fake microphone)
+    // (--unreleased: a page whose index.html a route of ours answered has no address space of its own, and Chromium's local
+    // network checks then block its socket to this machine's relay)
+    ...(UNRELEASED ? ['--disable-features=LocalNetworkAccessChecks'] : [])] });
 const errors = [];
 async function page(url, o = {}) {
   // (o.ctx: another page of the same device, its storage shared, the context's scripts as they are)
@@ -219,6 +223,10 @@ async function page(url, o = {}) {
     // a real session's frame times are)
     await ctx.addInitScript(() => { setInterval(() => { const F = window.__fp; if (F && F.session && !F.session.ended && F.session.cbs.size) { F.time = performance.now() - 1000 / 72; F.step(1); } }, 15); });
   }
+  // (--unreleased: a builder's run before the release, tools/release.mjs being the main conversation's: index.html's MODS_FP
+  // names the last release's bench.js, which the page refuses; served unstamped, as an unreleased checkout's, it takes the
+  // shell's modules as they come)
+  if (UNRELEASED && !o.ctx) await ctx.route(u => /^\/(index\.html)?$/.test(u.pathname), async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace(/const MODS_FP = \{[^}\n]*\};/, 'const MODS_FP = {};') }); });
   const p = await ctx.newPage();
   p.setDefaultTimeout(120000);
   const tag = o.tag || 'page';
@@ -1306,6 +1314,98 @@ async function crowdRound() {
     if (RR.exitCode === null) RR.kill();
   }
 }
+// ------------------------------------------------------------ L4 (SPEC 37): several headsets in one bench room.
+// node tools/bench/test.mjs --only together runs this alone: a relay of its own (--bench, a copy of the studio's test scene read
+// only), two pretend headsets (each a browser context of its own: its own id, storage and session), bench/plans/together.json as
+// shipped, its stretches shortened, run as the cloud runs it (run <plan> --hs a,b: the first acts); then a second group whose
+// seer is cancelled while the actor waits at a sync point: the actor fails at once with the group's why, and both leave the room.
+// What it cannot prove: two real devices (both pages on this machine's clock, at one seat, each lined up by its own pretend hand
+// in its own memory), a worn headset, sound, frame times worth reading (software graphics)
+async function togetherRound() {
+  const ND = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-notes-')), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-together-')), SC = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-scenes-'));
+  notesDirs.push(ND, DIR, SC);
+  fs.cpSync(path.join(ROOT, 'tools', 'studio', 'test', 'scenes', 'test'), path.join(SC, 'test'), { recursive: true });
+  const port = await freePort(), RB = `http://127.0.0.1:${port}`, o = { relay: RB };
+  const RR = await relay(['--port', String(port), '--bench', '--token', PASS, '--notes', ND, '--bench-expire', '20', '--scenes', SC, '--scenes-readonly']);
+  const gview = async gid => { const a = await fetch(RB + '/api/bench/groups/' + gid, { headers: { Authorization: 'Bearer ' + PASS } }); return a.status === 200 ? a.json() : null; };
+  const rec = id => { const r = bench(['show', id, '--json'], o); try { return JSON.parse(r.out); } catch (e) { return null; } };
+  const gidOf = r => (/Group (g\d{8}-\d{6}-[a-z0-9]{4}) queued/.exec(r.err || '') || /\b(g\d{8}-\d{6}-[a-z0-9]{4})\b/.exec(r.out || '') || [])[1] || '';
+  const syncOut = (R, name) => (((R && R.result && R.result.steps) || []).find(x => x.cmd === 'group' && x.out && x.out.do === 'sync' && x.out.name === name) || null);
+  const left = (p, code) => p.evaluate(code => ({ code: HOST.collab.code || '', marker: localStorage.getItem('benchRoom'), held: HOST.collab.bench.held(code), copy: localStorage.getItem('collabRoom.' + code) !== null,
+    kept: HOST.collab.kept().some(r => r.code === code), hash: /s=/.test(location.hash) }), code);
+  const leftOk = x => !x.code && !x.marker && !x.held.length && !x.copy && !x.kept && !x.hash;
+  const url = `${RB}/index.html#dev=on&bench=on&benchplan=none`, po = { anchors: true, peerOff: true };
+  try {
+    const why = e => new Error(String(e && e.message || e).split('\n')[0] + ' (the page\'s errors: ' + (errors.slice(-5).join(' | ') || 'none') + ')');
+    const A = await sessionPage(url, 'together-a', po).catch(e => { throw why(e); }), Bp = await sessionPage(url, 'together-b', po).catch(e => { throw why(e); });
+    ok(A.hs !== Bp.hs, 'two pretend headsets, each its own id (' + A.hs + ', ' + Bp.hs + ')');
+    // ---- 1. the plan as shipped, its stretches shortened
+    const PL = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench', 'plans', 'together.json'), 'utf8'));
+    const short = PL.steps.map(s => (s.cmd === 'measure' ? { ...s, sec: 2 } : s.cmd === 'wait' && s.sec > 1 ? { ...s, sec: 1 } : s.cmd === 'edit' && s.do === 'move' ? { ...s, sec: 2 } : s));
+    const fA = path.join(DIR, 'together.json');
+    fs.writeFileSync(fA, JSON.stringify({ ...PL, steps: short }, null, 1));
+    const rG = await benchAsync(['run', fA, '--hs', A.hs + ',' + Bp.hs], { relay: RB, timeout: 420 });
+    const gid = gidOf(rG), V = gid ? await gview(gid) : null, ids = V ? V.members.map(m => m.id) : [], [jA, jB] = ids.map(rec);
+    const hardBad = J => ((J && J.result && J.result.steps) || []).filter(x => !x.ok && !((J.steps || [])[x.i] || {}).soft);
+    const all = J => !!(J && J.result && J.result.steps.length === (J.steps || []).length);
+    ok(rG.code === 0 && !!gid && jA && jB && jA.state === 'done' && jB.state === 'done' && all(jA) && all(jB) && !hardBad(jA).length && !hardBad(jB).length,
+      'bench/plans/together.json, shortened, on two pretend headsets: both members done, every step run, every one ok but soft ones (' + (rG.code === 0 ? 'ok' : 'exit ' + rG.code + ': ' + (rG.err || rG.out).trim().slice(-400))
+      + [jA, jB].map(J => (hardBad(J).length ? '; ' + J.hs + ': ' + hardBad(J).map(x => (x.i + 1) + ' ' + x.cmd + ' ' + ((x.out && x.out.do) || '') + ': ' + String(x.err || '').slice(0, 200)).join(' | ') : '')).join('') + ')');
+    const soft = [jA, jB].flatMap(J => ((J && J.result && J.result.steps) || []).filter(x => !x.ok).map(x => J.group.role + ' ' + (x.i + 1) + ' ' + (x.label || x.cmd) + ': ' + String(x.err || '').slice(0, 140)));
+    console.log('  (soft steps that failed here, two pretend Quests: ' + (soft.length ? soft.join(' | ') : 'none') + ')');
+    ok(V && V.n === 2 && V.room && V.members.map(m => m.role).join() === 'act,see' && V.members[0].hs === A.hs && V.members[1].hs === Bp.hs && V.members.every(m => m.state === 'done'),
+      'the group\'s view: two members, the first acts, the room made (' + JSON.stringify(V && { n: V.n, room: V.room, members: V.members.map(m => [m.hs, m.role, m.state]) }) + ')');
+    const names = [...new Set(PL.steps.filter(s => s.cmd === 'group' && s.do === 'sync').map(s => s.name))], sy = (V && V.syncs) || [];
+    ok(names.every(n => sy.some(y => y.name === n && y.state === 'done' && y.have === 2)) && sy.some(y => y.name === 'room' && y.state === 'done'),
+      'every sync point of the plan and the room\'s held by the relay, each done with both members (' + JSON.stringify(sy.map(y => [y.name, y.state, y.have, y.ms])) + ')');
+    const made = [...RR.out.matchAll(/\b([A-Z]{3}) created \(a bench room for group (g[\w-]+)/g)].filter(m => m[2] === gid), code = made.length ? made[0][1] : '';
+    ok(made.length === 1, 'the relay made the group\'s room once (' + made.length + ' created lines)');
+    const blob = JSON.stringify([V, jA, jB, bench(['jobs', '--json'], o).out]);
+    ok(!!code && !blob.includes('"' + code + '"') && !blob.includes(PASS), 'no room code and no password in the group\'s view, its members\' records or the job list');
+    const chk = (name, J) => { const x = syncOut(J, name); return x && x.ok && x.out.checks && Object.values(x.out.checks).every(Boolean) ? '' : name + ' ' + (J && J.group && J.group.role) + ': ' + JSON.stringify(x && { ok: x.ok, err: x.err, checks: x.out && x.out.checks, diff: x.out && x.out.diff }).slice(0, 400); };
+    const hardSyncs = ['in-story', 'seek-seen', 'play-seen', 'pause-seen', 'explore-seen'], bad = hardSyncs.flatMap(n => [chk(n, jA), chk(n, jB)]).filter(Boolean);
+    ok(!bad.length, 'one story at one circle, the others listed and drawn; time, play and pause in step; explore\'s state equal by value, on both (' + (bad.join(' | ') || hardSyncs.join(', ')) + ')');
+    const sa = ((jA && jA.result && jA.result.steps) || []).find(x => x.cmd === 'group' && x.out && x.out.do === 'same' && !x.out.off);
+    ok(sa && sa.ok && sa.out.story === 'hello' && !(jB && jB.result.steps.some(x => x.cmd === 'group' && x.out && x.out.do === 'same')), 'Everyone into one story from the actor alone: hello (' + JSON.stringify(sa && sa.out) + ')');
+    const j0 = [jA, jB].map(J => syncOut(J, 'joined'));
+    console.log('  (joined, soft: ' + JSON.stringify(j0.map(x => x && { ok: x.ok, checks: x.out && x.out.checks, hands: x.out && x.out.hands, err: String(x.err || '').slice(0, 120) })).slice(0, 900) + ')');
+    const st = [jA, jB].map(J => syncOut(J, 'in-story'));
+    ok(st.every(x => x && x.out && x.out.hands && x.out.look && x.out.look.st && x.out.look.story === 'hello'), 'each sync point with a look carries the headset\'s look and its hand lines (' + JSON.stringify(st.map(x => x && x.out && { st: x.out.look && x.out.look.st, hands: x.out.hands })).slice(0, 600) + ')');
+    const mv = [jA, jB].map(J => syncOut(J, 'move-seen'));
+    console.log('  (the studio part, soft: ' + JSON.stringify(mv.map(x => x && { ok: x.ok, checks: x.out && x.out.checks, item: x.out && x.out.look && x.out.look.item, err: String(x.err || '').slice(0, 160) })).slice(0, 900) + ')');
+    const sh = bench(['show', gid], o).out, tb = n => (sh.split('## Sync point ' + n)[1] || '').split('\n## ')[0].split('\n').filter(l => /^\| (?!headset|---)/.test(l));
+    ok(/## The group's room/.test(sh) && tb('in-story').length === 2 && tb('explore-seen').length === 2 && /## Frame time while together/.test(sh) && (sh.split('## Frame time while together')[1] || '').split('\n').filter(l => /hello together/.test(l)).length === 2,
+      'show <group>: the group\'s room, a table a sync point with a row a headset, the frame time of both while together (' + tb('in-story').length + ' rows at in-story)');
+    const sm = bench(['show', ids[1] || 'x'], o).out, jl = bench(['jobs'], o).out;
+    ok(sm.includes('Group: ' + gid) && jl.includes(gid), 'show <member> names its group, and jobs lists it');
+    const [lA, lB] = [await left(A.p, code), await left(Bp.p, code)];
+    ok(leftOk(lA) && leftOk(lB) && !!(jA.result.roomEnd && Array.isArray(jA.result.roomEnd.held) && !jA.result.roomEnd.held.length) && !!(jB.result.roomEnd && Array.isArray(jB.result.roomEnd.held) && !jB.result.roomEnd.held.length),
+      'after the group: neither headset in a room or holding anything of it (' + JSON.stringify({ lA, lB, eA: jA.result.roomEnd, eB: jB.result.roomEnd }) + ')');
+    ok(!!(await untilOk(async () => { const v = await gview(gid); return v && !v.roomAlive; }, 40000, 1000)), 'the group\'s room gone from the relay once both left');
+
+    // ---- 2. a member cancelled: the actor waiting at a sync point fails at once with the group's why, and both leave the room
+    const fB = path.join(DIR, 'broken.json');
+    fs.writeFileSync(fB, JSON.stringify({ v: 1, label: 'together test: a member cancelled', need: 'ar', view: 'asis', limit: 300, ttl: 600, group: { min: 2, max: 4 }, with: { occl: 'off', fps: false }, steps: [
+      { cmd: 'room', do: 'home' }, { cmd: 'room', do: 'wait', until: 'idle', sec: 30 }, { cmd: 'group', do: 'room', sec: 90 }, { cmd: 'room', do: 'join', all: false }, { cmd: 'room', do: 'wait', until: 'welcomed', sec: 20 },
+      { cmd: 'group', do: 'sync', name: 'a', sec: 60 }, { cmd: 'wait', sec: 120, who: 'see' }, { cmd: 'group', do: 'sync', name: 'b', sec: 200 }, { cmd: 'room', do: 'leave' }, { cmd: 'room', do: 'clean' }] }, null, 1));
+    const rN = bench(['run', fB, '--hs', A.hs + ',' + Bp.hs, '--no-wait'], { relay: RB, timeout: 60 }), g2 = gidOf(rN);
+    const atB = await untilOk(async () => { const v = await gview(g2); return v && v.syncs.some(y => y.name === 'a' && y.state === 'done') && v.members[1].step === 6 && v.members[0].step === 6 ? v : null; }, 180000, 500);
+    const V2 = atB ? await gview(g2) : null, seer = V2 && V2.members[1].id, actor = V2 && V2.members[0].id;
+    const tc = Date.now(), cn = seer ? bench(['cancel', seer], o) : { code: -1 };
+    const endA = await untilOk(async () => { const v = await gview(g2); return v && ['failed', 'cancelled', 'done'].includes(v.members[0].state) ? v : null; }, 60000, 250), ms = Date.now() - tc;
+    const ra = actor ? rec(actor) : null;
+    ok(!!atB && cn.code === 0 && endA && endA.members[0].state === 'failed' && /the group broke/.test(endA.members[0].why) && ms < 8000,
+      'a member cancelled while the actor waits at a sync point: the actor fails in ' + (ms / 1000).toFixed(1) + ' s, saying why (' + JSON.stringify(endA && endA.members.map(m => [m.role, m.state, m.why.slice(0, 160)])) + ')');
+    const endB = await untilOk(async () => { const v = await gview(g2); return v && v.members.every(m => ['failed', 'cancelled', 'done', 'expired'].includes(m.state)) ? v : null; }, 40000, 500);
+    const rb = seer ? rec(seer) : null, code2 = ([...RR.out.matchAll(/\b([A-Z]{3}) created \(a bench room for group (g[\w-]+)/g)].find(m => m[2] === g2) || [])[1] || '';
+    const [mA, mB] = [await left(A.p, code2), await left(Bp.p, code2)];
+    ok(!!endB && endB.members[1].state === 'cancelled' && !!code2 && leftOk(mA) && leftOk(mB) && !!(ra && ra.result && ra.result.roomEnd) && !!(rb && rb.result && rb.result.roomEnd),
+      'both left the room all the same: nothing of it on either headset, each record says so (' + JSON.stringify({ seer: endB && endB.members[1].state, mA, mB, eA: ra && ra.result && ra.result.roomEnd, eB: rb && rb.result && rb.result.roomEnd }) + ')');
+    await A.ctx.close(); await Bp.ctx.close();
+  } finally {
+    if (RR.exitCode === null) RR.kill();
+  }
+}
 // ------------------------------------------------------------ step 1c (SPEC 34): the short run after a new shell, the long run only
 // when the headset is quiet, one part at a time, the cloud first, once a shell; a newer shell's short run first; a lost job.
 // node tools/bench/test.mjs --only short runs this alone: a relay of its own, a page (no session) whose plans are stand-ins
@@ -1728,6 +1828,7 @@ try {
   if (ONLY === 'auto') { console.log('-- auto (' + el() + ')'); await autoSections(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'short') { console.log('-- short (' + el() + ')'); await shortRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'crowd') { console.log('-- crowd (' + el() + ')'); await crowdRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
+  if (ONLY === 'together') { console.log('-- together (' + el() + ')'); await togetherRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'adb') { console.log('-- adb (' + el() + ')'); const A = await page(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'adb' }); await waitPhase(A.p, 'enter'); await adbRows((await state(A.p)).hs); await A.ctx.close(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'ghost') { console.log('-- ghost (' + el() + ')'); await ghostRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'whole') { await wholeChecks(); await wholeLive(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }

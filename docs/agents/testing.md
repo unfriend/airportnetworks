@@ -5,17 +5,17 @@
 - 43: Which suite after which change (11.3 KB)
 - 88: Listing the tests and the docs' tools (3.9 KB)
 - 133: Every own test in one run (`tools/test-own.mjs`) (4.4 KB)
-- 178: The smoke test (`tools/smoke.mjs`) (65.0 KB)
+- 178: The smoke test (`tools/smoke.mjs`) (66.5 KB)
   - 225: Smoke blocks (40.3 KB)
   - 307: `--only <words>` and `--block <id>` (1.8 KB)
   - 327: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 337: The headset bench: testing on the real Quest from the cloud (v232) (17.6 KB)
-- 506: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (22.3 KB)
-- 593: Other tools (43.1 KB)
-- 658: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 670: Known red results on this machine (26.5 KB)
-- 724: Traps for a test writer (12.1 KB)
-- 837: Useful URL hashes and the console (4.8 KB)
+  - 337: The headset bench: testing on the real Quest from the cloud (v232) (19.1 KB)
+- 519: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (22.9 KB)
+- 611: Other tools (43.1 KB)
+- 676: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 688: Known red results on this machine (26.5 KB)
+- 742: Traps for a test writer (12.1 KB)
+- 855: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -456,6 +456,19 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   say nothing of a Quest's. At 60 bodies the pretend page falls behind its socket and the relay passes presences by
   (counted, not refused). After touching `peer crowd` or `room people` in `bench.js`, `shared.js`'s people overlay
   (`PPL`, `drawPeople`, the signs' atlas), `bodies.js`'s `CAP` or `relay/crowd.mjs`.
+- `node tools/bench/test.mjs --only together` (L4, about 90 s, a relay of its own with `--bench`, `--bench-expire 20` and a
+  copy of the studio's test scene read only; only with `--only`): two pretend Quests, each a browser context of its own,
+  in one bench room the relay made for their group (`tools/bench/SPEC.md` 37.7): `bench/plans/together.json` as shipped,
+  its stretches cut, run as `run <plan> --hs a,b`; every sync point done with both, the room made once, no code or
+  password in any record, the in-story, seek, play, pause and explore checks ok on both, Everyone into one story from the
+  actor alone, `show <gid>`'s tables and frame rows, `jobs`' group column, both out of the room and the room gone; then a
+  member cancelled while the actor waits at a sync point: the actor fails in under a second with *the group broke: ...*
+  and both leave. The studio part is soft in the plan, but passed here (the moved item's record the same on both). Before
+  a release add `--unreleased` (any round): `index.html` is served with an empty `MODS_FP` so the working tree's `bench.js`
+  runs (otherwise the page refuses a `bench.js` of another release and never reaches phase *enter*), and Chromium's local
+  network checks are off (a routed page has no address space, and its socket to the relay was blocked). What it cannot
+  prove: two real devices, a physical shared space (each page lines up by its own pretend hand in memory), Wi-Fi, a worn
+  headset. After touching `bench.js`'s group steps, `relay/server.mjs`'s groups or `tools/bench/cmd/group.mjs`.
 - `node tools/bench/test.mjs --only short` (step 1c, about 4 minutes, a relay of its own; the whole test runs it too): the
   automatic plans after a release on a page with no session, the plans stand-ins and the waits shortened
   (`tools/bench/SPEC.md` 34.4): the real `after.json` cut into six jobs; a new shell posts the short run, not the long
@@ -521,8 +534,13 @@ Since v293 it also checks the bench rooms (`node relay/test.mjs --bench`, `tools
 the room in no list (`/api/rooms`, `/api/near`, health) and at most four alive; `--bench-expire` and `--bench-life`; the
 code remembered (410 `bench`, a socket 4004, never given to a new ordinary room); the `--keep` file through a restart and
 its times; `&bench=1` the only way in; the plan's two parts taken by the relay and every step's fields checked; the
-log and the keep file free of the password. (v295: refusals of `room calibrate`'s `by` and `sec`, a `guide` field, `by` on `room wait`, a `saved` want out of range, and a good job with `calibrate`.) (v296, SPEC 33.6, *bench crowd: ...*: `relay/crowd.mjs`'s people in their bands and the timer's schedule after a stall (`nextAt`), the crowd message only from a bench room's peer, its refusals (a long `cid` echoed cut, a `crowd-` id refused), 40 heard at 15 a second each over 4 s and spread over the period (the presences' `ts`), none by the peer, a change in place and its figures (the CPU within `GET /api/bench`'s), a member that stops reading passed by (each member's figure, the end line, its own *passed by* line), the peer back on a new socket keeping its crowd, every end (`n: 0`, the peer gone, its life, `--bench-life`), `GET /api/bench`'s `crowds` and `cpu`, `relay/load.mjs` for 2 s with 4 clients, the steps' fields and `bench/plans/crowd.json`.) The relay's files carry ETags made from their content since v295: its own step ("ETags from the content") checks the tag `"<size36>-<16 hex of SHA-256>"` with its `-br` and `-gz` forms, that a touch (only the time moves) leaves the tag, 304 and the packed copies as they were, that other bytes of the same size with the time put back give a new tag, `If-Range` against the old and the new tag, and the scenes step's `model.glb` the same. Not tested: the 4,096-entry bound and a file changing while it is hashed (scratch checks only). `node tools/bench/test-tool.mjs` covers the cloud side (the plan cut at its
-reload, the hold, `--dry`, a main-site address refused). It checks every file `sw.js` `SHELL` names. After a relay change that delays replies (v220's
+log and the keep file free of the password. (v295: refusals of `room calibrate`'s `by` and `sec`, a `guide` field, `by` on `room wait`, a `saved` want out of range, and a good job with `calibrate`.) (v296, SPEC 33.6, *bench crowd: ...*: `relay/crowd.mjs`'s people in their bands and the timer's schedule after a stall (`nextAt`), the crowd message only from a bench room's peer, its refusals (a long `cid` echoed cut, a `crowd-` id refused), 40 heard at 15 a second each over 4 s and spread over the period (the presences' `ts`), none by the peer, a change in place and its figures (the CPU within `GET /api/bench`'s), a member that stops reading passed by (each member's figure, the end line, its own *passed by* line), the peer back on a new socket keeping its crowd, every end (`n: 0`, the peer gone, its life, `--bench-life`), `GET /api/bench`'s `crowds` and `cpu`, `relay/load.mjs` for 2 s with 4 clients, the steps' fields and `bench/plans/crowd.json`.) The relay's files carry ETags made from their content since v295: its own step ("ETags from the content") checks the tag `"<size36>-<16 hex of SHA-256>"` with its `-br` and `-gz` forms, that a touch (only the time moves) leaves the tag, 304 and the packed copies as they were, that other bytes of the same size with the time put back give a new tag, `If-Range` against the old and the new tag, and the scenes step's `model.glb` the same. Not tested: the 4,096-entry bound and a file changing while it is hashed (scratch checks only). (L4, SPEC 37.7, `--bench-group` runs it alone, 61 checks: a group's body and its refusals, the group's room made once
+with every member's avoid list and only for one format, sync points that hold, pass each member's look and time out, a
+failed, lost or cancelled member breaking the group at once (progress saying stop, a queued member never begun), a group
+cancelled, no room code in any record, listing, view or job file, the code only in the log's *created* line, the members
+after a restart.) `node tools/bench/test-tool.mjs` covers the cloud side (the plan cut at its
+reload, the hold, `--dry`, a main-site address refused; L4: `run together`'s `--dry`, refusals, posting, `show <gid>` and
+`jobs`). It checks every file `sw.js` `SHELL` names. After a relay change that delays replies (v220's
 20 ms corking) a straggler after a reply can break a `q.length = 0` pattern: the test waits 60 ms. The full list of what
 `relay/test.mjs` checks is `relay/docs/testing.md`; the old retelling is in `docs/history/testing.md`, section "relay/test.mjs".
 

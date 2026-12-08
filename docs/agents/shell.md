@@ -41,18 +41,18 @@
   - 2298: Run logs (*Record a run*) (15.8 KB)
   - 2444: Reading notes in a headset (v148) (2.4 KB)
 - 2470: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2600: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
-  - 2871: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
-- 2910: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2954: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 3019: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 3063: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 3150: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3216: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3331: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3376: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3484: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3575: From CLAUDE.md (6.1 KB)
+- 2600: The headset bench (`HOST.bench`, `bench.js`, v232) (35.4 KB)
+  - 2871: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (5.9 KB)
+- 2928: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2972: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 3037: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 3081: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 3168: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3234: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3349: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3394: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3502: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3593: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -2906,6 +2906,24 @@ out of every room, so no room was ever seen on the bench.
   `show` prints the crowd's table. The people overlay, the signs and the bodies take 64 since v296. `run drift`
   (`bench/plans/drift.json`, v299, SPEC 33.10): one pretend person standing still for 8 minutes, the tick's profile read
   each minute, the check that a room's cost does not grow with time (v297's sound zone did), only when asked.
+- **Several headsets together (L4, 8 December 2026, `tools/bench/SPEC.md` 37).** A job can be one member of a *group*: two
+  to four headsets, one acting, the others seeing, each with its own job (`group: { id, k, n, role, name }` on the record).
+  `group room` is the room's sync point at the relay: once every member has come it makes one bench room for all of them
+  and hands each page the code in its answer alone (`B.room`; no out or record holds it); the members then `room join` it
+  as any bench room. `group sync` waits at a named sync point the relay holds until all have come (a time-out or a member
+  that ended, was cancelled or went silent fails it for all), each member's *look* (its member id, the others it lists,
+  hears and draws, its circle, story, mode, time and play, `collab.state()` as fingerprints without `ts` and `h`, the
+  studio item the actor moved) passed to the others and compared with the actor's (`want`: present, heard, drawn, story, st,
+  mode, playing, t within `tol`, state, item). `group same` (Everyone into one story) and `group pick` (a pick at the All
+  stories circle; the studio with a relay scene) are the actor's alone. A broken group stops every member's job even in
+  a soft step (its progress answers `stop`, its sync answers `broken`), and every job's end still leaves the room. The hand
+  lines (`HOST.collab.handLog('on')`) are sampled every second from the group's room to the job's end. In a room `seek`,
+  `play` and `pause` go through the story's `togglePlay`, which `shared.js` wraps to publish the clock (setting
+  `A.playing` alone was taken back by the room); `room wait until studio` waits for the studio open with its scene. `node
+  tools/bench/bench.mjs run together --hs q3x,q3u[,q2s,q2c]` (`bench/plans/together.json`, the first named acts), only when
+  asked; `show <gid>` prints one table a sync point and the frame time of each while together (a Quest 2 noted, not
+  judged). `FORMAT` is unchanged. Untested on two real headsets: the pretend pair in `tools/bench/test.mjs --only together`
+  shares no physical space.
 
 ## Spaceships (`HOST.ships`, `ships.js`)
 

@@ -3476,3 +3476,119 @@ id changed). `tools/bench/test-tool.mjs`, "helpers by name": the name column, `-
 an unknown name, a name with no page yet (the message saying how the page gets opened), a helper that has read its page
 since and one whose page's id changed (the newest taken, not refused), a bad name, and the refusal without `--hs` naming
 the helper.
+
+## 37. Several headsets in one bench room together (L4, 8 December 2026)
+
+The owner, 8 December 2026: "i got two quest 3 for you and two quest 2 so we can also test multiplayer things". One command
+takes two to four named bench headsets into one bench room of their own, one of them acting and the others seeing, and
+meets them at sync points the relay holds: `node tools/bench/bench.mjs run together --hs q3x,q3u` (or `--hs
+q3x,q3u,q2s,q2c`; the first named acts). By hand only, like `run rooms` (32): no automatic plan holds a group step.
+Everything in 32 stays: a bench room only on a `--bench` relay, never on the main site, never a worn headset in one (bench
+mode's `benchBars`), no room code in a job, step, plan or record, the password and bench token in no record. `FORMAT` is
+unchanged (networks-74): a group changes no room key and no `collab.state()`; the comparisons read what `shared.js` already
+has (`HOST.collab.members`, `persons()`, `peopleDrawn()`, `live()`, `handLog()`, `same()`). **Untested on any real
+headset**: every check below has run on two pretend headsets in one machine's Chromium only (37.7).
+
+**37.1 The group at the relay.** `POST /api/bench/groups` (the password, as every bench endpoint) takes `{ v: 1, label,
+members: [{ role: 'act'|'see', name, job }] }` (`relay/bench.mjs` `parseGroup`): two to four members (`GROUP_MIN`,
+`GROUP_MAX`), exactly one acting, each job a page job (`parseJob(.., { group: true })`) for its own headset (`hs` set, no
+two the same), `from: cloud`, `need: ar`, `view: asis`, no `reload`, no peer step, no `room keep`; exactly one `group room`
+step, before it only `room home`, `room wait` and `room state`; the same sync points in the same order in every member;
+`group same` and `group pick` only in the acting member. Group steps in a job posted alone are refused (*group steps only
+in a group's job*). The relay queues one job a member (each with `group: { id, k, n, role, name, label }`; the group id
+`g<yyyymmdd>-<hhmmss>-<4>`, `GID`), counts them against `MAX_JOBS` and `MAX_QUEUED` together, logs *bench group <gid>
+queued N jobs <ids>* and answers `201 { group, ids }`. `GET /api/bench/groups` lists the groups of the jobs it keeps, `GET
+/api/bench/groups/<gid>` is the group's view (`gView`: label, members with their state, step and why, `broken`, `room`,
+`roomAlive`, each sync point's state, arrivals and time), `POST /api/bench/groups/<gid>/cancel` cancels every member (a
+queued one at once, a running one at its next progress). Nothing of a group is kept but its members' records: the sync
+points live in memory (`BG`), and a relay that restarts lists the members again with no sync point or room (a running
+job is lost there anyway, 34.3).
+
+**37.2 Sync points (the barriers).** A member's page arrives with `POST /api/bench/groups/<gid>/sync` (`parseArrive`: `hs`,
+`job`, `name`, `sec` 1 to 300, default 60, `look` at most 8 KB, `wait` the long poll, at most 20 s) and asks again until
+it settles. A sync point is **done** once every member has come (each member's arrival time and look handed to all),
+**failed** when `sec` has passed since the first came (*<names> (not taken yet) did not come within N s*) or a member will
+not come: its job ended before it (*<name> ended done before this sync point*, a soft step's time-out) or it sent no word
+for `LOST_MS` (30 s; a page posts progress every 10 s and asks again within 20 s while it waits). A group is **broken**
+once any member ends other than done (failed, lost, cancelled, expired) or a running member is cancelled (at once, not at
+its page's next progress): every sync point then fails at once with `broken: true` and *the group broke: <name> ended
+failed: <why>*; a member's progress with a sync point still ahead answers `stop: 'the group broke: ...'`, so a member in a
+long step stops within 10 s; a queued member of a broken group is never begun (cancelled, *not begun: ...*). A broken
+answer stops the page's job even where the step is soft (`Stop`): the others would wait at every later sync point for
+nobody. Every member still leaves the room at its job's end (32.3's `roomDrop` and the record's `roomEnd`).
+
+**37.3 The group's room.** The sync point `room` (`POST .../room`: `hs`, `job`, `version` the page's `FORMAT`, `avoid` the
+bench codes the device holds, `sec` 10 to 300, default 120) makes the room once every member has come: never on a main
+host (403), members whose `FORMAT`s differ get *the members run different formats: q3x networks-74, q2s networks-73* and no
+room; else one bench room (`benchRoomNew`, `BENCH_ROOMS` counted as in 32, its code avoiding every member's list, `bench:
+{ at, hs: the actor's, group }`), logged *<code> created (a bench room for group <gid>, <hs>, <format>)*, the one log line
+with the code. Only the answers to that sync point carry the code (with `bench`, `expire` and `life` as `POST
+/api/bench/rooms`); no record, listing or view does, and the page's step out leaves it out.
+
+**37.4 The page's steps (`bench.js`, `group`).** `PAGE_CMDS.group: do, name, sec, look, want, tol, story, off, scene`:
+
+- `group room` (sec, default 180): leaves any bench room it held, arrives, takes the code as `B.room` and `J.room` (the room
+  `room join` then joins, 32.2), and samples `HOST.collab.handLog('on')` every second to the job's end (v330's hand lines).
+  Out: `n`, `ms` (its own wait), `wait` (the relay's, first to last), `members`.
+- `group sync` (name, sec, default 60; `look: true` with `want` and `tol`): with a look, two frames, then `gLook()`: its
+  member id, the members it lists and hears (a head in the last 2 s), the people drawn (`peopleDrawn().shown`), aligned, its
+  circle (`live().id`), story, mode, t, playing, chapter, `collab.state()` as FNV-1a fingerprints of canonical JSON with `ts`
+  and `h` left out (the whole and each top key, at most 64), the studio item the actor moved (its record's fingerprint and
+  place). `want` compares this headset's look with the actor's: `present` and `heard` (each other member listed, heard),
+  `drawn` (at least the others' count shown), `story`, `st` (one circle), `mode`, `playing`, `t` (the actor's time, plus the
+  arrival gap while playing, within `tol` s, default 0.5), `state` (equal by value: the differing top keys named), `item` (the
+  record the actor moved, the distance named when it differs). Out: the rows of every member, its look, its hand lines
+  (`handLog()`: `sent`, `drawn`), `checks` and `diff`; any difference fails the step.
+- `group same` (actor only; `story`, or `off: true`): Everyone into one story (`HOST.collab.sameSet`, `sameRelease`; v321's
+  room key `same`, developer mode), waited for until the room holds it. Not the studio.
+- `group pick` (actor only; `story`, `scene` only with `studio`): a pick at its All stories circle (`allPickAt`); for the
+  studio it also writes the circle's state `{ scene }` with no items, so every headset there opens that relay scene fresh,
+  as a circle made for a scene does. Refused while `same` holds (`group same off` first).
+
+Also changed in `bench.js`: `seek`, `play` and `pause` in a room go through the story's own `togglePlay` (`playSet`), which
+`shared.js` wraps to publish the clock (setting `A.playing` alone was taken back by the room's clock); `room wait until
+studio` (the studio open with its scene, not busy, at this circle); the step limits of a group step (its `sec` plus 45 s).
+
+**37.5 The plan and the tool.** `bench/plans/together.json` (`group: { min: 2, max: 4 }`; limit 1500 s, ttl 1800 s): the
+Stories screen, the group's room, a join, the pretend hand's calibration (soft), sync *joined* (present, heard, drawn; soft)
+and a picture; the actor's *Everyone into one story: hello*, `room wait story`, sync *in-story* (story, circle, present,
+drawn); the actor seeks to 20 s paused, plays, pauses, opens explore and sets one control, each followed by a sync point and
+one comparing (time within 0.5 s, 0.75 s playing; explore's `collab.state()` equal); 10 s measured together; then (soft: it
+needs the relay scene `test`, `tools/studio/test/scenes/test`, in the relay's `--scenes`) `same` released, the studio
+picked with scene `test`, an object moved by the actor's pretend hand and its record compared on every headset, 10 s
+measured in the studio, the move undone; the room left, sync *left*, `room clean`. A step with `"who": "act"` or `"see"`
+goes to that role alone (`tools/bench/cmd/group.mjs` `groupBody`), every other to each member.
+
+`tools/bench/bench.mjs run <plan with a group> --hs a,b[,c,d]` (ids or helper names, 36.4; a list only for `run`): the
+group checked as the relay would (`groupRefusal`, `--dry` prints each member's steps without asking the relay), every
+headset listening (else exit 3 naming the deaf), the queue room for all, one `POST`, *Group <gid> queued: q3x <id>, q3u
+<id>*, then each member's step and each sync point as it changes, and the report: members and devices, *The group's room*
+(a row a headset), one table a sync point (headset, role, ok, came ms, waited ms, story, mode, t, playing, circle,
+lists/hears/drew, state, item, checks, hands sent, differs or error), *Frame time while together* (a row a measure step and
+headset, with its device: a Quest 2's frame times are noted, not judged). Exit 0 only when every member is done; `--no-wait`
+prints the gid. `show <gid>` prints the report again, `show <member>` names its group, `jobs` has a group column, `cancel
+<gid>` cancels every member.
+
+**37.6 What a failure looks like.** A member that fails a hard step (or is cancelled, lost, or its page reloaded) breaks the
+group: the others fail at their next sync point at once (at most 10 s later in a long step) with *the group broke: <name>
+ended failed: <its why>*; each leaves the room (`roomEnd`), and the relay drops the empty room after `--bench-expire`. A
+sync point whose `sec` runs out fails for everyone with who did not come. Different formats make no room. A soft group
+step that fails (the studio part when the relay has no scene `test`) is a row marked NO in its table, and the job goes on.
+
+**37.7 Tests.** `node relay/test.mjs --bench-group` (part of `--bench`): the body's checks, the group's room made once with
+the union of avoid lists, sync points that hold, pass the looks and time out, a failed, lost or cancelled member breaking the
+group at once (progress saying stop, a queued member never begun), formats that differ, a group cancelled, no code in any
+record, listing, view or job file, the log's one line, the members after a restart (61 checks). `node
+tools/bench/test-tool.mjs`, "run together": the plan as shipped cut for two and four headsets, `--dry`, the refusals (one
+headset, five, a list outside `run`, a plan without a group, the main site), the posting, `show <gid>`'s tables and `jobs`.
+`node tools/bench/test.mjs --only together` (add `--unreleased` before a release: it serves `index.html` with an empty
+`MODS_FP`, so the working tree's `bench.js` runs, and turns Chromium's local network checks off for that page): two pretend
+headsets, each a browser context of its own, in one bench room on a relay of its own with the studio's test scene; the
+plan as shipped, its stretches shortened, run as `run <plan> --hs a,b`; every sync point done with both, the room made
+once, no code or password in any record, one story at one circle, time, play, pause and explore's state the same, the
+studio item's record the same after the move, the report's tables, both out of the room after; then a member cancelled
+while the actor waits at a sync point: the actor fails in under a second with the group's why and both leave (16 checks,
+about 90 s). What it cannot prove: two real devices (both pages run on one machine's clock, at one seat, each lined up by
+its own pretend hand in memory, so the shared space is not a physical one), a worn headset, Wi-Fi between headsets, sound,
+frame times worth reading. On the Quest: the first run should be `run together --hs q3x,q3u`, its *joined* table (present,
+heard, drawn) read before the time checks, then all four.

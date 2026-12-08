@@ -2818,7 +2818,7 @@ async function benchGroupSteps(rq, H, T, PASS) {
       ok(/q2s ended failed/.test(v.broken) && v.room === true && v.members.length === 2 && v.syncs.some(y => y.name === 'a' && y.state === 'done') && v.syncs.some(y => y.name === 'c' && y.broken), 'GET /api/bench/groups/<gid>: broken, room made, members and sync points');
       await rq(P(), 'POST', `/api/bench/jobs/${ids[0]}/result`, { hs: 'grpa0001', ok: false, why: 'the group broke', steps: [] });
     });
-    await step('bench groups: a lost member breaks it; a queued member of a broken group is never begun; formats that differ make no room; a group cancelled', async () => {
+    await step('bench groups: a lost member breaks it; a queued member of a broken group is never begun; formats that differ make no room; a group cancelled; a running member cancelled breaks it at once', async () => {
       const g2 = (await rq(P(), 'POST', '/api/bench/groups', grp('grpc0001', 'grpd0001'))).json();
       await take('grpc0001', 11); await take('grpd0001', 22);
       await rq(P(), 'GET', '/api/bench/next?hs=grpd0001&xr=ar&wait=0&boot=22');   // (the same page asks again: its job lost)
@@ -2842,6 +2842,12 @@ async function benchGroupSteps(rq, H, T, PASS) {
       const cx = (await rq(P(), 'POST', `/api/bench/groups/${g5.group}/cancel`, {})).json();
       const st = await Promise.all(g5.ids.map(async i => (await rq(P(), 'GET', '/api/bench/jobs/' + i)).json()));
       ok(cx.ok && st[0].cancel === true && st[0].state === 'running' && st[1].state === 'cancelled', 'cancel: the running member marked, the queued one cancelled (' + cx.states + ')');
+      // (one running member cancelled by the cloud: the group broken at once, before its page learns it at its next progress)
+      const g6 = (await rq(P(), 'POST', '/api/bench/groups', grp('grpk0001', 'grpl0001'))).json();
+      await take('grpk0001'); await take('grpl0001');
+      await rq(P(), 'POST', `/api/bench/jobs/${g6.ids[1]}/cancel`, {});
+      const t6 = Date.now(), c6 = (await arrive(g6.group, 'room', { hs: 'grpk0001', job: g6.ids[0], version: FMT, wait: 10 })).json();
+      ok(c6.state === 'failed' && c6.broken === true && /the group broke: q2s was cancelled/.test(c6.why || '') && !c6.code && Date.now() - t6 < 2000, 'a running member cancelled: the other\'s room fails at once, broken, no room made (' + JSON.stringify(c6.why) + ')');
     });
     await step('bench groups: no room code in any job record, listing or group view; the password in no log line; the members rebuilt after a restart', async () => {
       const texts = [];

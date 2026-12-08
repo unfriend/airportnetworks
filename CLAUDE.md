@@ -187,6 +187,9 @@ checks it against the pushed release: while a builder has that file open, run th
 <commit>:bench/plans/rooms.json > <scratch>/rooms.json`, then `bench.mjs run <scratch>/rooms.json`).
 `node tools/bench/bench.mjs run crowd` (v296, `tools/bench/SPEC.md` 33): the relay plays 0, 20, 40 and 60 people into the
 headset's bench room (about 8 minutes, by hand only); `relay/load.mjs` measures the relay alone with 10 to 80 sockets.
+`node tools/bench/bench.mjs run together --hs q3x,q3u[,q2s,q2c]` (L4, `tools/bench/SPEC.md` 37): two to four named bench
+headsets in one bench room the relay makes for them, the first acting, compared at sync points (`show <gid>`, `cancel
+<gid>`); like `run rooms`, only when asked or in a plan, and q3u only when the owner allows it.
 
 **The shorter loop** (v250, `tools/bench/SPEC.md` 21 to 31). Try a package change on the headset before a push with
 `bench.mjs overlay put <key> --build` (then `overlay clear`; a shell change still goes by a push); decide between two ways

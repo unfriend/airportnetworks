@@ -165,6 +165,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   tool for the cloud: the relay under 10 to 80 real sockets in one ordinary room), `bench/plans/crowd.json` (0, 20, 40
   and 60 people on the headset); neither relay file is an app file (not in `SHELL` or `APP_FILES`). v299 (SPEC 33.10):
   `bench/plans/drift.json` (one pretend person for 8 minutes, the tick read each minute: a room's cost over time).
+  L4, 8 December 2026 (SPEC 37): `bench/plans/together.json` (two to four headsets in one bench room, by hand only: `run
+  together --hs a,b`) and `tools/bench/cmd/group.mjs` (the plan cut into one job a headset, the group's report); the
+  groups themselves live in `relay/server.mjs` (`benchGroups`) and `relay/bench.mjs` (`parseGroup`, `parseArrive`).
 - `takes.js` - takes (`HOST.takes`, v304): your head, hands and voice recorded in a headset while a story plays, kept in
   the story's copy on the relay (`recordings/takes.json`, `recordings/take-<n>.json`, `sounds/take-<n>.mp3`) and played
   back as the room's mannequin, with a live mirror while recording; loaded on demand (`HOST.mods`), linked to `shared.js`

@@ -3608,8 +3608,12 @@ async function groupOf(gid) {
   G.recs = recs;
   return G;
 }
-// why the group cannot go on: the first member to end other than done (failed, lost, cancelled, expired), or ''
-const gBroken = G => { const r = G.recs.filter(x => ENDED.has(x.state) && x.state !== 'done').sort((a, b) => (a.ended || 0) - (b.ended || 0))[0]; return r ? gEnded(r) : ''; };
+// why the group cannot go on: the first member to end other than done (failed, lost, cancelled, expired), or ''; a running
+// member the cloud cancelled counts at once (its page learns it only at its next progress, up to 10 s later)
+const gBroken = G => {
+  const r = G.recs.filter(x => (ENDED.has(x.state) && x.state !== 'done') || (x.state === 'running' && x.cancel)).sort((a, b) => (a.ended || 9e15) - (b.ended || 9e15))[0];
+  return !r ? '' : r.state === 'running' ? gName(r) + ' was cancelled' : gEnded(r);
+};
 // why a member that has not come to a sync point will not come: its job ended (done before it: a soft sync's time-out), or it
 // sent no word for LOST_MS (its page posts progress every 10 s, and asks again every 20 s while it waits at a sync point)
 function gGone(G, r, now) {
