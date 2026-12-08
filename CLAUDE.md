@@ -55,7 +55,9 @@ owner may see only the dialog); free text only where no options fit. A plan page
 (options, the recommended first), and a plan's reply to the owner ends with the dialog, not with open questions in prose.
 
 **The logbook after every release** (the owner, 7 December 2026: "yes keep adding to the logbook after each release and
-also make sure future sessions try and keep up the md files at the same time"). After each release pushed to `dev`, and
+also make sure future sessions try and keep up the md files at the same time"; 8 December 2026, night: "make sure to write the
+plan and each completed step into the md files and the dev logbook just in case we run out of tokens here": each step
+that finishes, not only a release, goes into the plan, the day's handover page and the logbook as it is done). After each release pushed to `dev`, and
 after each headset run written up in `docs/headset-runs-*.md`, the main conversation adds that day's posts to the
 developer logbook (`tools/logbook/README.md`, "Adding a day": `node tools/logbook/pull.mjs` brings the folder down from the
 relay into the scratchpad, the posts go at the top with the release in `tags`, the pictures as one sheet about 1,200 px
@@ -95,8 +97,8 @@ posts are not in yet is said in the reply to the owner.
 - A brief says: never end your turn while a command of yours still runs in the background; checks run in the
   foreground, one smoke block a command (3 December 2026: a fix agent's checks went unread, its work uncommitted).
 - One A/B round on the headset where an effect over 1 ms is expected, more only where one leaves the verdict open
-  (the owner, 3 December 2026: "dive checks takes forever, why?"). Where a session stopped: `docs/handover-2026-12-08-late.md` (21:35 on 8 December 2026: `dev` at v337, wave 2c, F3 and
-  V2, building in worktrees, what was in flight and how to pick it up); the running order from the
+  (the owner, 3 December 2026: "dive checks takes forever, why?"). Where a session stopped: `docs/handover-2026-12-08-late.md` (23:00 on 8 December 2026: `dev` at v339, wave 2d and
+  the automatic-quality fix building in worktrees, what is in flight and how to pick it up; kept current step by step); the running order from the
   evening of 8 December 2026 is `docs/plan-2026-12-08.md` (the line-up check from the laptop, the studio's network
   viewer, the framework for future stories; `dev` at v332, `main` at v331 for the event on 14 December);
   `docs/handover-2026-12-08.md` (the night before's state: the night's plan `docs/plan-2026-12-07.md` done, every suite run on the

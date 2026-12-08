@@ -1,79 +1,118 @@
-# Handover, 8 December 2026, late evening: `dev` at networks-v337, wave 2c building
+# Handover, 8 December 2026, night: `dev` at networks-v339, wave 2d and the automatic-quality fix building
 
-Written at about 21:35 UTC on 8 December 2026, when the owner warned that the five-hour usage limit might come soon ("we
-might run into a five hour token limit soon, so safe anything that needs it just in case"). The running order is still
-`docs/plan-2026-12-08.md`; this page says where each row stands and how to pick up what was in flight. The earlier pages
-are `docs/handover-2026-12-08.md` (v326), `docs/handover-2026-12-07.md`, `docs/handover-2026-12-06.md` and
+Rewritten at about 23:00 UTC on 8 December 2026, at the owner's word ("make sure to write the plan and each completed step
+into the md files and the dev logbook just in case we run out of tokens here"). The first version, at 21:35, was written
+when the owner warned of the five-hour usage limit; its state (v337, wave 2c) is in git history. The running order is still
+`docs/plan-2026-12-08.md`; this page says where each row stands and how to pick up what is in flight. Each step that
+finishes is written here, in the plan and in the logbook as it is done. The earlier pages are
+`docs/handover-2026-12-08.md` (v326), `docs/handover-2026-12-07.md`, `docs/handover-2026-12-06.md` and
 `docs/handover-2026-12-03.md`.
 
 ## Where things stand
 
-- `dev` is **networks-v337** (`FORMAT` `networks-74`); `main` stays at **v331** for the event on 14 December until the
-  owner says. Everything committed on `dev` is pushed, but for what the last section names.
-- This evening's releases: v335 (the data network's look, several headsets over adb, `//#extend`), v336 (prefab pictures,
-  prefabs between relays, the morning's small faults M1, the Logbook link M3), v337 (the shared network viewer's first
-  step V1: `NETVS` and `NETV`, groups `@netview-data` and `@netview`, floor 337, the studio its only user; linked prefab
-  copies P5, FORMAT 74). Their logbook posts are in, up to the Quest 2 captures at 21:12.
-- Headset runs written up: `docs/headset-runs-2026-12-08.md` parts 1 to 27 (26: the viewer's baseline on q3x at v336; 27:
-  the two Quest 2 with automatic quality on and off). Parts 28 and 29 are being written (below).
-- The bench's headsets since 8 December evening: **q3x** (Quest 3, page `zxtw6v8v`), **q2s** (`f0xb79lm`) and **q2c**
-  (`1zilbetj`), the two Quest 2; **q3u** (`qt3r5nuh`) is the owner's. The Quest 2 is not officially supported: its results
-  are noted, never fixed (AGENTS.md, CLAUDE.md).
+- `dev` is **networks-v339** (`FORMAT` `networks-75`); `main` stays at **v331** for the event on 14 December until the
+  owner says. Everything committed on `dev` is pushed.
+- This evening's releases:
+  - v335: the data network's look, several headsets over adb, `//#extend`.
+  - v336: prefab pictures, prefabs between relays, the morning's small faults (M1) and the Logbook link (M3).
+  - v337: the shared network viewer's first step (V1: `NETVS` and `NETV`, floor 337, the studio its only user) and linked
+    prefab copies (P5, FORMAT 74).
+  - v338: the standard story and explore mode as shared parts (F3: `@story-std`, `@story-end`, `@explore-std`, one list of
+    sets in `build.mjs`, `PART_FLOOR` 338; airports moved onto them, its panels and headset values unchanged).
+  - v339: the viewer used with editing off (V2: anyone moves a data network and changes its view, a shared node card, a
+    card of your own on `HOST.menuPage`, FORMAT 75, floor 339 for `NETVS` and `NETV`).
+- Tools: `tools/logbook/chart.mjs` draws frame-time charts for the logbook from bench jobs, one command each, no tokens
+  (`steps`, `gpu`, `whole`; README "Charts"; its test `tools/logbook/test-chart.mjs` is in `test-own`).
+- Headset runs written up in `docs/headset-runs-2026-12-08.md`:
+  - Part 28: V1 on q3x against v336. Every ordinary row holds, but *look at the top* costs 13.5 ms against 10.74 (row V1b).
+  - Part 29: q3x at the users' defaults. It stepped down to 72 Hz on single hitches at 30 to 42 % GPU (row AQ).
+  - Part 30: airports played whole on v338, 8.41 ms. F3 costs nothing; chapter 2's 32 ms hitch is still there (row M2b).
+  - Part 31: V2 on q3x. It costs nothing a frame, and moving the card redraws nothing; the top look is still V1's.
+- The logbook has every post up to 22:50 (the v339 release and its measurement, with two charts).
+- The bench's headsets: **q3x** (Quest 3, page `zxtw6v8v`), **q2s** (`f0xb79lm`) and **q2c** (`1zilbetj`), the two
+  Quest 2. **q3u** (`qt3r5nuh`) is the owner's, but the owner lent it for 6 to 8 hours from about 22:00 ("use the q3u
+  headset for the next 6 to 8 hours, ill be back then"), so until about 04:00 to 06:00 UTC on 9 December. Its twelve
+  hours of bench mode ran out at 22:25; it was put back with `bench.mjs send open --to adb --hs q3u` and asks again on
+  v339. The Quest 2 is not officially supported: its results are noted, never fixed.
 
 ## The owner's answers this evening (all in the plan)
 
 - *Move them too*: *Move the scene to this circle* takes screens, link cards and data networks (row SM).
 - Translations as data: "only do the framework parts and move airport, the others can follow later maybe, it should just
   be there for new stories" (row T1).
-- Standards for new stories: the cell, proteins, the body and organs, a zoom across scales, data and sources, all
-  *Framework only*: shared parts and a starter, no existing story moved (rows S1 to S5).
-- *Yes, one run on q3x* at the users' defaults (row M4).
-- The black rectangle on the Quest 2 Stories screen (19:31 on v335): not there on v337 (logbook post of 21:12); cause
-  never found.
+- Standards for new stories: the cell, proteins, the body and organs, a zoom across scales, data and sources. All
+  *Framework only*: shared parts and a starter, with no existing story moved (rows S1 to S5).
+- *Yes, one run on q3x* at the users' defaults (row M4, done as part 29).
+- Charts for the logbook, "only if its cheap to create them ... some terminal tool or something so no tokens are wasted"
+  (done: `chart.mjs`).
+- The black rectangle on the Quest 2 Stories screen (19:31 on v335) is not there on v337 (logbook post of 21:12). Its
+  cause was never found.
 
-## In flight at 21:35
+## In flight at 23:00
 
-1. **Wave 2c, a workflow of this session** (run `wf_696d7da2-aef`; its script, with every brief, is in the session's
-   folder, `/root/.claude/projects/-home-user-airportnetworks/<session>/workflows/scripts/framework-plumbing-and-viewer-outside-editing-wf_696d7da2-aef.js`,
-   as long as this machine lives). Each build is one Opus builder, one Sonnet review, one Opus fix round given every
-   finding.
-   - **F3, the plumbing out of the author's files** (branch `fw-std`, worktree `.claude/worktrees/fw-std`): built, commit
-     `51b492ee` (the standard story and explore mode as parts, one list of sets, airports onto them; `PART_FLOOR` 338 for
-     its new parts). Under review at 21:35.
-   - **V2, the viewer used outside editing** (branch `nv-v2`, worktree `.claude/worktrees/nv-v2`): the builder was still
-     writing at 21:35 (no commit yet; 8 files changed: `engine.js`, `shared.js`, `stories/studio.js`, `tools/collab.mjs`,
-     `tools/engine/e1_head.js`, `e2_scene.js`, `story.mjs`, `tools/nets/test.mjs`). It takes **FORMAT networks-75** (P5
-     took 74): the record's grab and view gates and the card's pose. The design is the plan's V2 row and "One network
-     viewer for stories and the studio (V1 to V3)".
-   - Neither branch is on GitHub: pushing them as backups (`wip/fw-std`, `wip/nv-v2`) was refused by Auto mode without
-     the owner's explicit word. They live in this machine's worktrees only.
-   - **If the session stopped mid-wave**: a workflow cannot be resumed from another session. Look at each worktree
-     (`git -C .claude/worktrees/<b> log dev..` and `status`). A finished builder's commit is reviewed (one Sonnet agent)
-     and fixed (one Opus agent, every finding) as before; an unfinished one is finished by one Opus agent given the plan
-     row and the brief from the script above. Then merge into `dev`: a conflict in a `docs/agents/*.md` contents table
-     takes either side by script, then `node tools/docs/toc.mjs`; `stories/studio.js` is rebuilt from the merged sources
-     (`node tools/studio/build.mjs`); `engine.js` packed (`node tools/engine/pack.mjs`); then release **v338** (`sw.js`
-     `VERSION`, `node tools/release.mjs`, `whatsnew.json` by hand, `node tools/docs/arch.mjs`, `docs/history.md`, the
-     plan rows, `AGENTS.md`'s lines for F3 and V2, logbook posts).
-2. **Bench jobs on q3x**: the every-story run at the users' defaults (row M4: `20261208-211903-k0vd`, `-211905-gr5n`,
-   `-211906-aoax`; automatic quality on, 90 Hz, the plan file a copy of `bench/plans/dev.json` with `with` {occl off,
-   auto true, hz 90, fps false, fov auto}), then the meme plan again (`20261208-212235-yt5b`; the first try `-211901-waro`
-   was lost when a docs push restarted the relay). A Sonnet agent waits for them and writes **part 28** (the viewer V1 on
-   q3x against part 26: every normal row within 0.08 ms, the one row over is *everything at the top*, 13.57 ms against
-   10.74, GPU 98 % in both; the rerun says whether that was a one-off) and **part 29** (q3x at the users' defaults: does a
-   Quest 3 step stories down to 72 Hz as the Quest 2 did in part 27). It commits them on `dev` without pushing; a
-   background command of the main conversation pushes `dev` once the jobs are over. If neither is there: read the jobs
-   with `node tools/bench/bench.mjs show <id>` and write the parts; the first V1 comparison's raw reports were in the
-   scratchpad (`v1after/`), and the plan's row V1b holds its findings.
-3. **V1b, small, after wave 2c's merge**: the studio's sweep warns *a move no mover touched: Group (w Memes)* at the meme
-   plan's hubs-off glide (step 36), new in v337: a mover in the shared viewer lost its touch
-   (`tools/studio/engine/e2_scene.js`, the sweep around line 316). Also the meme pack's load at 2.5 s against 1.5 s.
+Two workflows of this session run in the background. Their scripts, with every brief, are in the session's folder
+`/root/.claude/projects/-home-user-airportnetworks/<session>/workflows/scripts/`, as long as this machine lives. Each
+build is one Opus builder, one Sonnet review and one Opus fix round given every finding. A builder never bumps
+`VERSION`, runs `release.mjs` or pushes: the main conversation merges, releases and pushes, one release at a time.
+
+1. **Wave 2d** (run `wf_af852f95-65e`, script
+   `controls-narration-scene-move-and-multi-headset-rooms-wf_af852f95-65e.js`). It is based on `dev` at v338. Its briefs
+   give `PART_FLOOR`s of F4 340, F6 341, L4 342 and SM 343; these are renumbered at the merge to the release each one
+   actually gets. No row of the wave should bump `FORMAT`; if one must, it takes `networks-76` and says why.
+   - **F4, each control described once in `XDEF`** (`num`, `toggle`, `param`, the `toggle` row kind; airports' route
+     slider onto it). Branch `fw-ctl`; built, commit `effed70a`; in review and fix at 23:00.
+   - **L4, rooms with several real headsets on the bench** (one job puts two or more bench headsets into one bench room;
+     one acts, the others check; SPEC section 37). Branch `ev-multi`; two commits, the newest `9c68e208`; in review or
+     fix at 23:00. Once merged, its `together` plan runs on q3x and q3u first, then on all four headsets.
+   - **F6, narration as data in both templates**, proven end to end with a synthetic voice on a scratch copy. Branch
+     `fw-nar`; the builder was writing at 23:00 (13 files changed, no commit yet).
+   - **SM, *Move the scene to this circle* moves screens, link cards and data networks too.** Branch `st-move`; not begun
+     at 23:00 (the worktree exists; at most three builders run at once on this machine's four cores).
+2. **The automatic-quality fix, then the viewer's top look** (run `wf_4a0e666a-c40`, script
+   `automatic-quality-hitches-and-viewer-top-look-wf_4a0e666a-c40.js`), based on `dev` at v339.
+   - **AQ, automatic quality steps down only for a heavy scene, not for one hitch** (`index.html`, the block "Automatic
+     quality (v145"; a shell release). Branch `fix-aq`; built, commit `3f8e5533`; in review and fix at 23:00. Once
+     released, part 29's plan runs again on q3x (the copy `<scratch>/q3xdef/dev-defaults.json` is a copy of
+     `bench/plans/dev.json` with `with` {occl off, auto true, hz 90, fps false, fov auto}), and part 27's on a Quest 2.
+   - **V1b, the viewer's top look and the lost touch** (*look at the top* at 13.5 ms since v337 against 10.74 on v336,
+     GPU 98 %; the sweep's one-off warning *a move no mover touched: Group (w Memes)*). Branch `nv-v1b`; it starts after
+     AQ. Once released, the meme plan runs again on q3x: step 136 against v336's 10.74 ms.
+- Neither workflow's branches are on GitHub: pushing them as backups was refused by Auto mode without the owner's word. They
+  live in this machine's worktrees only.
+- **If the session stopped mid-wave**, note that a workflow cannot be resumed from another session.
+  - Look at each worktree (`git -C .claude/worktrees/<b> log --oneline dev..` and `status`).
+  - A finished builder's commit gets one Sonnet review and one Opus fix round (every finding), as before.
+  - An unfinished build is finished by one Opus agent given the plan row and the brief from the script above. If the
+    script is gone, use the plan row and this page.
+  - Then merge into `dev`, one at a time. A conflict in a `docs/agents/*.md` contents table takes either side by script,
+    then `node tools/docs/toc.mjs`. Rebuild `stories/studio.js` from the merged sources (`node tools/studio/build.mjs`)
+    and pack `engine.js` (`node tools/engine/pack.mjs`). Set each `PART_FLOOR` in `tools/engine/story.mjs` to the release
+    it ships in.
+  - Then release: `sw.js` `VERSION`, `node tools/release.mjs`, `whatsnew.json` by hand, `node tools/docs/arch.mjs`,
+    `docs/history.md`, the plan rows, `AGENTS.md`'s line, logbook posts, and a line on this page.
 
 ## Next, in order
 
-After wave 2c's merge and v338: measure V2 on q3x (datanet and memes plans against parts 26 and 28); V1b; wave 2d (F4,
-each control described once in `XDEF`, beside F6, narration as data in both templates, and SM); wave 2e (V3, the starter
-for network stories with real spheres); wave 2f (F8, the trial again); then T1 and S1 to S5 (framework only), M2b (the
-hitches, one A/B round each) and L4 (several real headsets in one bench room). Before each release: the cheap checks
-(`node --check`, the builds' `--check`, `scan.mjs --check`, `release.mjs --check`); the full suites only before `main`
-moves.
+1. Merge and release each built row as its fix round reports: AQ, F4, L4, F6, SM, V1b, in the order they finish, one
+   release each.
+2. Measure each on the headsets:
+   - AQ: part 29's plan again on q3x and part 27's on a Quest 2.
+   - F4: airports whole on q3x.
+   - L4: the `together` plan on q3x and q3u, then all four.
+   - V1b: the meme plan on q3x.
+3. Then wave 2e: V3, the starter for network stories with real spheres (after F4).
+4. Then F8, the trial of a small story from `new.mjs --net`.
+5. Then T1 (translations as data, the framework and airports), S1 to S5 (the standards, framework only) and M2b (the
+   hitches, one A/B round each).
+
+Before each release run the cheap checks: `node --check`, the builds' `--check`, `scan.mjs --check` and `release.mjs
+--check`. The full suites run only before `main` moves.
+
+## Done since 21:35, as it happened
+
+- 21:56: wave 2d started (F4, L4, F6, SM).
+- 22:00: v338 released (F3).
+- 22:10 to 22:20: parts 28 to 30 written, and the logbook charts tool merged.
+- 22:24: the AQ and V1b workflow started.
+- 22:35: v339 released (V2).
+- 22:50: part 31 written (V2 on q3x), the logbook's v339 posts with two charts, and q3u back in bench mode.
