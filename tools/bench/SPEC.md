@@ -624,7 +624,11 @@ kinds, marks, pics or names, flipped every `every` s, 2, inside a measure of `se
 stretch: its `seg.max` is the switch's hitch, its mean the rest; put back as it was) and `do: 'walk'` (the head moved through
 the network inside a measure of `sec` s, 10: `m` metres, 1.5, along where the bench's near view looks and back, `per` s,
 3, each way, through `HOST.xr.benchShift`, then put back; it returns the segment and what 'near' returns, so the sharp
-pictures' fetches, decodes and uploads and the names' painting are measured while they change). `bench/plans/memes.json`
+pictures' fetches, decodes and uploads and the names' painting are measured while they change). V2 (8 December 2026, the
+network viewer outside editing) adds `do: 'card'` (with a node's card shown, `k` 1 carries the card as a hand's grip does,
+through the viewer's own grip, carry and let go, to a shared place 0.5 m nearer along the network's facing and 0.35 m up;
+`k` 0 Back; it says the place, the record's card and `redrawn`, the card's draws meanwhile, which stay 0), and both plans
+measure each selection row again with the card moved (`... selected, card moved`, soft steps), then put it back. `bench/plans/memes.json`
 (90 steps, limit 2,400 s) measures at the fixed view each link kind alone, all of them, the first layout's glide, the hubs
 off (the glide to `net_memes`) and on, the hubs, the extra layer and the link kinds each flipped inside a measure, the extra
 layer on and off, the time layout with its labels and without; at the near view the sharp pictures settled, measured and

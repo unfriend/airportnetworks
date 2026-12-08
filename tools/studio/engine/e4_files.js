@@ -396,6 +396,7 @@ function readLayout(j) {
       if (!rec) { drop(ln, i, x, out.why.length >= 5 ? '' : !x || typeof x !== 'object' || Array.isArray(x) ? 'it is not a record' : x.id === undefined ? 'it has no id' : !okId(x.id) ? 'its id is not 6 lowercase letters or digits'
         : ids.has(x.id) ? 'its id is used twice' : n >= LIMITS[kind] ? `it is past the ${LIMITS[kind]} a scene keeps` : badField(kind, x, id)); continue; }
       if (kind === 'v') delete rec.play;   // (a scene opens paused at its first entry: play is never saved)
+      if (kind === 'w' && rec.card) delete rec.card.h;   // (nobody holds a data network's card in a file: V2, e6zp_dnet.js)
       if (kind === 'q') { evs += rec.ev.length; if (Array.isArray(x.ev)) out.seqBad += x.ev.length - rec.ev.length; }
       ids.add(id); n++; if (kind === 'g') gAt.set(id, i); if (rec.path) keys += pathN(rec.path); if (rec.strokes) ppts += ptsOf(rec.strokes);
       if (kind === 'c' && Array.isArray(x.tex)) out.texBad += x.tex.length - (rec.tex ? rec.tex.length : 0);
@@ -467,7 +468,7 @@ function layoutOut() {
   if (P.some(it => it.kind === 'd')) L.paintings = P.filter(it => it.kind === 'd').map(it => Object.assign({ id: it.id }, it.rec));   // (v144)
   if (P.some(it => it.kind === 'v')) L.screens = P.filter(it => it.kind === 'v').map(it => { const r = Object.assign({ id: it.id }, it.rec); delete r.play; return r; });   // (without play: v143)
   if (P.some(it => it.kind === 'k')) L.links = list('k');   // (link cards, v297: e6zp_link.js)
-  if (P.some(it => it.kind === 'w')) L.datanets = list('w');   // (data networks, slice N2: e6zp_dnet.js; their selection never)
+  if (P.some(it => it.kind === 'w')) L.datanets = list('w').map(r => (r.card && r.card.h ? Object.assign(r, { card: { p: r.card.p, q: r.card.q, ts: r.card.ts } }) : r));   // (data networks, slice N2: e6zp_dnet.js; their selection never; V2: a card held as it is saved, saved let go)
   L.settings = Object.assign({}, STU.settings);
   return L;
 }

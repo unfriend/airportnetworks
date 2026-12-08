@@ -60,7 +60,7 @@ function pfCapture(it) {
   // (a sequence that also acts on items outside stays behind, said)
   for (const q of seqs) if (!take.has(q.id) && q.rec.ev.some(e => take.has(e.on))) { const e = q.rec.ev.find(f => !take.has(f.on)); left.push(PREF.OUT['q ev[].on'].say(q.rec.name, pfNameOf(e.on), where)); }
   // (and a group's link to a prefab: a prefab's own group follows nothing, P5)
-  const clean = m => { const r = JSON.parse(JSON.stringify(m.rec)); delete r.locked; delete r.trk; delete r.puppet; delete r.pf; if (m.kind === 'v') delete r.play; return r; };
+  const clean = m => { const r = JSON.parse(JSON.stringify(m.rec)); delete r.locked; delete r.trk; delete r.puppet; delete r.pf; if (m.kind === 'v') delete r.play; if (m.kind === 'w') delete r.card; return r; };   // (a data network's card's place is this scene's, not the prefab's: V2)
   let recs = [...take.values()].map(m => ({ id: m.id, kind: m.kind, rec: clean(m) }));
   if (g) { const r = clean(g); r.items = ms.map(m => m.id); recs.push({ id: g.id, kind: 'g', rec: r }); }
   // (the references out, by rule, until none is left: a record left out may leave others pointing out)
@@ -83,7 +83,7 @@ function pfCapture(it) {
     if (gone.size) recs = recs.filter(x => !gone.has(x.id));
   }
   // (each record as norm keeps it: one it no longer takes is left out, said)
-  recs = recs.filter(x => { const r = norm(x.kind, Object.assign({ id: x.id }, x.rec), x.id); if (!r) { left.push(`${x.rec.name || KIND_NAME[x.kind]} could not be kept`); return false; } x.rec = r; if (x.kind === 'v') delete x.rec.play; return true; });
+  recs = recs.filter(x => { const r = norm(x.kind, Object.assign({ id: x.id }, x.rec), x.id); if (!r) { left.push(`${x.rec.name || KIND_NAME[x.kind]} could not be kept`); return false; } x.rec = r; if (x.kind === 'v') delete x.rec.play; if (x.kind === 'w') delete x.rec.card; return true; });
   // (its frame: the pivot, its members' middles on the floor where they are placed, not where their motions draw them; its
   // box; the quarter turn that faces you)
   const meas = ms.flatMap(m => (m.kind === 's' && followOf(m) ? [m, followOf(m)] : [m]));
@@ -1154,7 +1154,7 @@ async function pfFollowRun(o) {
   return out;
 }
 // one copy rebuilt in place, within the follow's change: each record of the new version written (only when it differs;
-// a record the copy holds keeps its name, its lock, a tracker and who wears it, a screen its play; a new one named as new
+// a record the copy holds keeps its name, its lock, a tracker and who wears it, a screen its play, a data network its card's place; a new one named as new
 // items are), the group's members and link (the version taken, kept and off cleared), then what the version lacks deleted
 function pfRebuild(P) {
   const g = STU.items.get(P.id), L = g && g.rec.pf, F = P.F;
@@ -1167,6 +1167,7 @@ function pfRebuild(P) {
       const was = STU.items.get(x.id), same = !!was && was.kind === q, w = same ? was.rec : {};
       const r = Object.assign({}, x.rec, { name: same ? w.name : nameFor(base(x.rec.name) || KIND_NAME[q]), locked: same ? w.locked : undefined, trk: same ? w.trk : undefined, puppet: same ? w.puppet : undefined });
       if (q === 'v') r.play = same ? w.play : undefined;
+      if (q === 'w') r.card = same ? w.card : undefined;   // (a data network's card stays where it was left here: V2)
       const nr = norm(q, r, x.id);
       if (!nr) continue;
       if (same && JSON.stringify(w) === JSON.stringify(nr)) continue;

@@ -189,8 +189,9 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // story taking either needs the release that has them: 323, since 321 and 322 went out without them)
   { NETG: 323, NETK: 323 },
   // (V1, 8 December 2026: the network viewer, its view state NETVS and the live viewer NETV, moved out of the studio; 337 if
-  // V1's release is 337: for another, change it here; no story takes them yet)
-  { NETVS: 337, NETV: 337 },
+  // V1's release is 337. V2, the same day: the card's shared place, the card of your own and the gates, released in 339 (after
+  // F3's 338): a story built on them needs that release; no story takes them yet)
+  { NETVS: 339, NETV: 339 },
   // (F3, 8 December 2026: the standard story and explore mode, the plumbing out of the author's files: STD_PARTS, above;
   // 338 if F3's release is 338: for another, change it here, then airports' story.json needs, which the build refuses below it)
   Object.fromEntries(STD_PARTS.map(n => [n, 338])));

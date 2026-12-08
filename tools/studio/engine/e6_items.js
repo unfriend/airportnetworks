@@ -206,8 +206,9 @@ function grabOf(x, r) {
 const GRAB_KINDS = ['o', 'p'];
 // what a cube may react to as its key (v140): an object, a shape or an empty
 const KEY_KINDS = ['o', 'p', 'e'];
-// a lock is no reason not to move it here; the room's story lock is (editLocked), as is its own lock (lockWhy)
-const visitMove = it => !!(it && it.rec && it.rec.grab && GRAB_KINDS.includes(it.kind) && !editOn() && STU.scene && !editLocked() && !it.rec.locked && !it.rec.trk && !it.rec.puppet);
+// a lock is no reason not to move it here; the room's story lock is (editLocked), as is its own lock (lockWhy). A data
+// network (V2, e6zp_dnet.js): anyone unless its record says only editing (grab 'edit')
+const visitMove = it => !!(it && it.rec && (it.kind === 'w' ? it.rec.grab !== 'edit' : it.rec.grab && GRAB_KINDS.includes(it.kind)) && !editOn() && STU.scene && !editLocked() && !it.rec.locked && !it.rec.trk && !it.rec.puppet);
 // a placed prefab's link (P5, e6zq_prefab.js; prefab.js has the plain parts): its prefab (scene, path, name), the version it
 // holds (saved, the prefab file's) and one Undo kept out (kept), its pose (at, a place within 1 km as a record's is; yaw, a
 // turn about the vertical; s, its size), each record its prefab placed (pids: the prefab's ids, ids: this scene's; a pair
@@ -1862,6 +1863,8 @@ function undoList(list) {
   for (const u of list.slice().reverse()) {
     // (a screen's play state is never taken back by Undo: what the bar did since stays, v143)
     if (u.kind === 'v' && u.before) { const cur = STU.items.get(u.id); if (cur && cur.kind === 'v') u.before = Object.assign({}, u.before, { play: cur.rec.play }); }
+    // (nor a data network's card's place, which anyone moves: V2, e6zp_dnet.js)
+    if (u.kind === 'w' && u.before) { const cur = STU.items.get(u.id), b = Object.assign({}, u.before); delete b.card; if (cur && cur.kind === 'w' && cur.rec.card) b.card = cur.rec.card; u.before = b; }
     if (u.kind === 'set') putSettings(u.before); else if (u.before) putItem(u.id, u.kind, u.before); else removeItem(u.id);
   }
   for (const it of STU.items.values()) { if (it.cutNote) it.cutNote = ''; if (it.note) it.note = ''; }   // (a cut-out, or a group's member, held at a limit by a sizing: undone)
@@ -2032,9 +2035,9 @@ function duplicateItem(id) {
   change(() => {
     // (a copy is never locked in place, follows no tracker and is worn by nobody: it is new, to be put where it goes; an
     // object's cut-outs stay locked on its copy as on it, as a group's Duplicate and a placed prefab keep them: the owner,
-    // 7 December 2026, "it is what a duplicate should do")
+    // 7 December 2026, "it is what a duplicate should do"; a data network's copy has its card beside it, V2)
     STREAMCUT = 0;
-    putItem(nid, it.kind, streamFit(norm(it.kind, Object.assign({}, it.rec, { name: nameFor(it.rec.name.replace(/ \d+$/, '')), p: [it.rec.p[0] + (it.kind === 'w' ? r2(it.rec.w + 0.3) : 0.5), it.rec.p[1], it.rec.p[2]], locked: undefined, trk: undefined, puppet: undefined },
+    putItem(nid, it.kind, streamFit(norm(it.kind, Object.assign({}, it.rec, { name: nameFor(it.rec.name.replace(/ \d+$/, '')), p: [it.rec.p[0] + (it.kind === 'w' ? r2(it.rec.w + 0.3) : 0.5), it.rec.p[1], it.rec.p[2]], locked: undefined, trk: undefined, puppet: undefined, card: undefined },
       it.kind === 's' && it.rec.on ? { o: [o[0] + 0.5, o[1], o[2]] } : {}))));   // (its streams only as far as the scene's 64 go: e6v_stream.js)
     // (each cut-out's copy in the cube lists its original is in: a door a cube opens opens in the copy too, cubeCopy)
     if (it.kind === 'o') for (const x of cutsOn(id)) { const xid = newId(); if (countOf('x') < LIMITS.x && putItem(xid, 'x', norm('x', Object.assign({}, x.rec, { on: nid, name: nameFor(x.rec.name.replace(/ \d+$/, '')), locked: undefined })))) cubeCopy(x.id, xid); }
@@ -2147,7 +2150,7 @@ const ITEM_ACT = {
 const PANE_ONLY = ['pnOnIt', 'pclearArm', 'keyPick', 'pickFor', 'followPick', 'bones', 'bonePage', 'cutPick', 'preview', 'gpick', 'flash', 'open', 'hold', 'rec', 'recStop', 'recCancel', 'recArm', 'restart'];   // (the card's own state, or this device's: no change to record)
 function itemAct(act, v, id) {
   const it = STU.items.get(id || STU.sel);
-  if (!it || !editOn() || !ITEM_ACT[act]) return;
+  if (!it || !ITEM_ACT[act] || !(editOn() || dnViewAct(it, act))) return;   // (V2: a data network's view anyone may change, editing off: e6zp_dnet.js)
   if (lockStops(it, act)) { lockRefused(it); return; }   // (locked in place: it does not move, turn, size or go; e6d_shapes.js)
   if (recStops(it, act)) return;   // (recording a path here: it is not sized meanwhile; e6f_path.js)
   if (PANE_ONLY.includes(act)) { ITEM_ACT[act](it, v); dirty(true); return; }

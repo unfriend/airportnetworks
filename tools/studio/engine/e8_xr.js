@@ -307,8 +307,16 @@ const _gw = new THREE.Vector3(), _gwq = new THREE.Quaternion();
 const itemGripLocked = () => { try { return !!(HOST.room && HOST.room.inRoom && HOST.room.inRoom() && HOST.room.gripLocked && HOST.room.gripLocked()); } catch (e) { return false; } };
 function xrGrab(c, on) {
   xrLetGo(c);
-  const h = on ? holdHover(c) : c.hover;
+  let h = on ? holdHover(c) : c.hover;
   if (!on || !h || h.kind === 'bar') return;   // (a screen's bar is pressed, not held)
+  // (V2, e6zp_dnet.js: a data network's card, anyone, carried by the grip anywhere on it (NETV); its node: the network,
+  // carried as an item anyone may move when its record lets anyone)
+  if (h.kind === 'dnet') {
+    if (XR.stories || h.menu || itemGripLocked()) return;
+    if (NETV.grip(c, h, c.g.matrix)) { buzz(c, 0.4, 25); sfxAct('grab', 'world', h.point ? h.point.toArray() : null); return; }
+    if (h.part !== 'node') return;
+    h = { kind: 'item', id: h.id, point: h.point };
+  }
   if (XR.stories || h.menu || (h.kind === 'item' ? itemGripLocked() : HOST.anchor.locked(h.kind))) return; // the Stories screen stays put, and so does an anchored place (in a shared room: only at its station, unless locked)
   if (h.kind === 'item') {   // an item (editing), taken where it is: it keeps its offset from the hand; a cube's corner stretches it
     const it = STU.items.get(h.id);
@@ -400,6 +408,7 @@ const holdStep = () => {
 // unless the other hand still holds it
 function xrLetGo(c) {
   paintLetGo(c);   // (a stroke being drawn ends with its controller: e6r_paint.js)
+  if (c.dnC) { NETV.letGo(c); sfxAct('drop', 'world', null); }   // (a data network's card carried: V2, e6zp_dnet.js)
   const G = c.grab;
   c.grab = null;
   if (G && G.target === 'panel' && Number.isFinite(G.ps)) { XR.pSpin = G.ps; XR.pYaw = yawOf(XR.panelGroup.quaternion, XR.panelGroup.rotation.y); }   // (the panel keeps its spin for its next carry, v270)
@@ -692,8 +701,9 @@ function carryItem(c, dt) {
   it.holder.position.copy(GL.world.worldToLocal(_gv));
   if (it.kind !== 's') {
     // (moving freely, not a cube: it turns with the hand and the sticks may tilt it; else level by the hand, only a yaw,
-    // and the sticks only spin it about its own upright axis, a tilt it had kept)
-    const tilts = XR.free && it.kind !== 'c';
+    // and the sticks only spin it about its own upright axis, a tilt it had kept. A data network carried with editing off,
+    // V2: never tilted, as a cube, whatever Moving freely says: e6zp_dnet.js)
+    const tilts = XR.free && it.kind !== 'c' && !(G.vis && it.kind === 'w');
     let q;
     if (tilts) q = _mq.copy(_gq).multiply(G.r0);
     else { _me.setFromQuaternion(_gq, 'YXZ'); q = _mq.setFromAxisAngle(_xY, _me.y).multiply(G.r0); }
@@ -906,12 +916,12 @@ function xrPoint(c, dt) {
     // (nothing else found, and the controller inside an object's unseen box: that object, as you stand in a room scan)
     // (the scene's matrices as xrBegin made them; again only when the other hand's press or carry moved something since)
     if (XR.pickStale && editOn()) { XR.pickStale = false; GL.world.updateMatrixWorld(true); }
-    const ih = !DEV.pick ? null : editOn() ? rayPick(XR.raycaster, { inside: true }) : visitPick(XR.raycaster);   // (without editing: only what anyone may move, v140; the switch pick: false, none)
+    const ih = !DEV.pick ? null : editOn() ? rayPick(XR.raycaster, { inside: true }) : visitPick(XR.raycaster, true);   // (without editing: only what anyone may move, v140, a data network's box too, V2; the switch pick: false, none)
     // a screen's bar (e6q_screens.js): pressed, never selected; a ray on a screen or its bar lights the bar for 3 s
     const bh = DEV.pick ? screenRay(XR.raycaster, performance.now()) : null;
     // a data network's node or card (editing off: its pick every 100 ms a hand, e6zp_dnet.js), when nearer than the rest
     const dh = DEV.pick ? dnetRay(XR.raycaster, c) : null;
-    if (dh && (!ih || dh.dist < ih.dist) && (!bh || dh.dist < bh.dist)) { hit = { kind: 'dnet', id: dh.id, i: dh.i, part: dh.part, point: dh.point }; dist = dh.dist; }
+    if (dh && (!ih || dh.dist < ih.dist || ih.id === dh.id) && (!bh || dh.dist < bh.dist)) { hit = { kind: 'dnet', id: dh.id, i: dh.i, part: dh.part, point: dh.point }; dist = dh.dist; }   // (its own box, V2, never stands in front of its nodes and card)
     else if (bh && (!ih || bh.dist <= ih.dist + 0.02)) { hit = { kind: 'bar', id: bh.id, key: bh.key, frac: bh.frac, point: bh.point }; dist = bh.dist; }
     else if (ih) { hit = { kind: 'item', id: ih.id, corner: ih.corner, point: ih.point, ray: ih.ray, inside: !!ih.inside }; dist = ih.dist; }
     else {
@@ -931,6 +941,7 @@ function xrPoint(c, dt) {
   // (v242: a carry no longer marks the scene stale, pickStale, for a whole walk of the rig in the next xrBegin: frame()'s walk
   // and the render's after the carry leave every matrix current for the next frame's picks; a press still does)
   if (c.grab) { const p0 = pT(); carry(c, dt); if (PRF.on) PRF.carry = (PRF.carry || 0) + performance.now() - p0; }
+  if (c.dnC) NETV.carry(c, g.matrix);   // (a data network's card carried by this hand: V2, e6zp_dnet.js)
   if (c.press && c.press.kind === 'panel' && c.press.r.drag && hit && hit.kind === 'panel' && hit.P === c.press.P) c.press.r.drag(hit.x, hit.y);
   // the sticks walk and turn (VR)
   const gp = c.src.gamepad;

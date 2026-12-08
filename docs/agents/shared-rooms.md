@@ -1,103 +1,104 @@
 # Shared rooms and the PC's Vive trackers
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 107: Shared rooms (`shared.js`, `relay/`) (7.8 KB)
-- 169: The All stories circle and Back to the lobby (38.4 KB)
-  - 194: The room's arc (3.7 KB)
-  - 231: Walking into it, picking and the switch (4.5 KB)
-  - 275: Back to the lobby, pages and Add (1.7 KB)
-  - 293: Everyone into one story (developer mode) (7.1 KB)
-  - 360: Everyone's settings back to the defaults (developer mode) (9.1 KB)
-  - 443: The join and leave sounds (developer mode) (2.2 KB)
-  - 467: Record every device (developer mode) (4.1 KB)
-  - 505: A pick waits for the presser's copy (3.2 KB)
-- 536: Joining a room: the client, peer to peer, rooms on this network (21.5 KB)
-  - 550: Peer to peer (4.6 KB)
-  - 597: A room on this device (1.8 KB)
-  - 617: Room names (2.4 KB)
-  - 644: Rooms on this network (7.4 KB)
-  - 715: Bench rooms (v293, `tools/bench/SPEC.md` 32) (2.4 KB)
-  - 742: A fresh shared space (1.1 KB)
-  - 759: Re-align (0.6 KB)
-- 770: The room setup guide and Touch the spot (21.9 KB)
-  - 814: The startup flow (2.3 KB)
-  - 840: The check by eye (4.5 KB)
-  - 885: Asking a headset from the laptop (5.4 KB)
-  - 939: A check on its own (1.3 KB)
-  - 954: Touch the spot (1.8 KB)
-  - 973: Presence carries `lu` (2.2 KB)
-- 997: Walking into circles, rings, cards and icons (14.8 KB)
-  - 1028: Circles asked first (5.7 KB)
-  - 1082: A station in a headset: ring and card (3.0 KB)
-  - 1114: In a circle, icons only (1.4 KB)
-  - 1131: Follow a person (pages only) (1.5 KB)
-- 1149: Cameras for people outside the headsets (25.6 KB)
-  - 1220: The desktop preview camera (18.1 KB)
-    - 1242: The pretend session and its place in the room (4.2 KB)
-    - 1284: Placing and fine-tuning on a computer (2.6 KB)
-    - 1310: Keys and the mouse (5.2 KB)
-    - 1360: From a headset, stopping, tests (4.0 KB)
-- 1398: The output page (MIDI and OSC) (9.1 KB)
-  - 1436: The page, its sends and its limits (5.4 KB)
-- 1487: Arranging stations and station icons (5.9 KB)
-  - 1499: Station icons and halos (0.7 KB)
-  - 1508: Station icons (`makeIcon`, `iconDef`, `miniDef`) (4.2 KB)
-- 1549: Pages that are not stories, in a room (6.7 KB)
-  - 1563: The studio in a room (5.3 KB)
-- 1617: Moving a station by hand, and the two locks (3.1 KB)
-  - 1636: Two locks (1.4 KB)
-- 1658: The headset's menu (30.8 KB)
-  - 1666: Getting around: how the menu opens, floats and is grabbed (8.0 KB)
-  - 1744: The menu: Story tab (1.2 KB)
-  - 1758: The menu: Settings tab (4.2 KB)
-  - 1797: The menu: Circles tab and the keypad (2.7 KB)
-  - 1824: The menu: Debug tab (6.5 KB)
-  - 1882: Limited and full menus (7.6 KB)
-- 1957: Drawing people, and the room's running costs (18.1 KB)
-  - 1975: A room's running costs cut (v222) (7.9 KB)
-  - 2050: The headset tick and its profile (v252) (1.5 KB)
-  - 2067: The menu's hover (0.8 KB)
-  - 2077: People's names (1.3 KB)
-  - 2090: Other people in a headset (5.0 KB)
-- 2141: People's bodies (13.0 KB)
-  - 2235: A story's own figures (3.2 KB)
-- 2267: At a station: the scene, the panel and the first question (6.0 KB)
-  - 2312: No Stories screen in a shared room (1.2 KB)
-  - 2328: The question the menu asks in VR (0.3 KB)
-- 2334: The room's floor, the shared space and calibration (34.7 KB)
-  - 2361: Floor spots (4.1 KB)
-  - 2405: The shared space (3.3 KB)
-  - 2440: Standby with the shared space in use (2.0 KB)
-  - 2460: Off and on again (2.6 KB)
-  - 2488: The browser's store of saved anchors can be full (0.9 KB)
-  - 2503: Calibrating (1.5 KB)
-  - 2521: Areas: more tape crosses in one room (7.2 KB)
-  - 2589: Places: a calibration kept per room (10.6 KB)
-- 2693: The explore view and others' moves (4.1 KB)
-  - 2704: Others' moves, smooth (3.1 KB)
-- 2737: The relay (28.9 KB)
-  - 2775: Updating a room (12.5 KB)
-  - 2894: The relay's password (2.8 KB)
-  - 2924: The studio's scenes on the relay (4.7 KB)
-  - 2971: The studio's scenes in R2 (5.1 KB)
-- 3022: How a story hooks into the room (14.9 KB)
-  - 3044: The hooks every story keeps (6.3 KB)
-  - 3113: The pointer, grab, begin and update lines (2.3 KB)
-  - 3145: The lines that changed in v145, and the idle frame (4.6 KB)
-- 3194: What stories share (16.8 KB)
-  - 3199: What each story shares (12.3 KB)
-  - 3229: The cell story's shared networks (1.7 KB)
-  - 3247: Rules that matter most (1.5 KB)
-  - 3273: Testing and what is not confirmed on headsets (1.3 KB)
-- 3288: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 3325: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 3341: The wire and who hears whom (3.3 KB)
-  - 3375: Sending, hearing and voices (4.0 KB)
-  - 3416: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 3472: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 3480: The bridge and the relay (v126) (3.6 KB)
-  - 3515: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 3589: From CLAUDE.md (2.0 KB)
+- 108: Shared rooms (`shared.js`, `relay/`) (8.0 KB)
+- 170: The All stories circle and Back to the lobby (38.4 KB)
+  - 195: The room's arc (3.7 KB)
+  - 232: Walking into it, picking and the switch (4.5 KB)
+  - 276: Back to the lobby, pages and Add (1.7 KB)
+  - 294: Everyone into one story (developer mode) (7.1 KB)
+  - 361: Everyone's settings back to the defaults (developer mode) (9.1 KB)
+  - 444: The join and leave sounds (developer mode) (2.2 KB)
+  - 468: Record every device (developer mode) (4.1 KB)
+  - 506: A pick waits for the presser's copy (3.2 KB)
+- 537: Joining a room: the client, peer to peer, rooms on this network (21.5 KB)
+  - 551: Peer to peer (4.6 KB)
+  - 598: A room on this device (1.8 KB)
+  - 618: Room names (2.4 KB)
+  - 645: Rooms on this network (7.4 KB)
+  - 716: Bench rooms (v293, `tools/bench/SPEC.md` 32) (2.4 KB)
+  - 743: A fresh shared space (1.1 KB)
+  - 760: Re-align (0.6 KB)
+- 771: The room setup guide and Touch the spot (21.9 KB)
+  - 815: The startup flow (2.3 KB)
+  - 841: The check by eye (4.5 KB)
+  - 886: Asking a headset from the laptop (5.4 KB)
+  - 940: A check on its own (1.3 KB)
+  - 955: Touch the spot (1.8 KB)
+  - 974: Presence carries `lu` (2.2 KB)
+- 998: Walking into circles, rings, cards and icons (14.8 KB)
+  - 1029: Circles asked first (5.7 KB)
+  - 1083: A station in a headset: ring and card (3.0 KB)
+  - 1115: In a circle, icons only (1.4 KB)
+  - 1132: Follow a person (pages only) (1.5 KB)
+- 1150: Cameras for people outside the headsets (25.6 KB)
+  - 1221: The desktop preview camera (18.1 KB)
+    - 1243: The pretend session and its place in the room (4.2 KB)
+    - 1285: Placing and fine-tuning on a computer (2.6 KB)
+    - 1311: Keys and the mouse (5.2 KB)
+    - 1361: From a headset, stopping, tests (4.0 KB)
+- 1399: The output page (MIDI and OSC) (9.1 KB)
+  - 1437: The page, its sends and its limits (5.4 KB)
+- 1488: Arranging stations and station icons (5.9 KB)
+  - 1500: Station icons and halos (0.7 KB)
+  - 1509: Station icons (`makeIcon`, `iconDef`, `miniDef`) (4.2 KB)
+- 1550: Pages that are not stories, in a room (6.7 KB)
+  - 1564: The studio in a room (5.3 KB)
+- 1618: Moving a station by hand, and the two locks (3.1 KB)
+  - 1637: Two locks (1.4 KB)
+- 1659: The headset's menu (34.3 KB)
+  - 1667: Getting around: how the menu opens, floats and is grabbed (8.0 KB)
+  - 1745: The menu: Story tab (1.2 KB)
+  - 1759: The menu: Settings tab (4.2 KB)
+  - 1798: The menu: Circles tab and the keypad (2.7 KB)
+  - 1825: The menu: Debug tab (6.5 KB)
+  - 1883: The menu: pages a story adds (3.0 KB)
+  - 1912: Limited and full menus (8.1 KB)
+- 1991: Drawing people, and the room's running costs (18.1 KB)
+  - 2009: A room's running costs cut (v222) (7.9 KB)
+  - 2084: The headset tick and its profile (v252) (1.5 KB)
+  - 2101: The menu's hover (0.8 KB)
+  - 2111: People's names (1.3 KB)
+  - 2124: Other people in a headset (5.0 KB)
+- 2175: People's bodies (13.0 KB)
+  - 2269: A story's own figures (3.2 KB)
+- 2301: At a station: the scene, the panel and the first question (6.0 KB)
+  - 2346: No Stories screen in a shared room (1.2 KB)
+  - 2362: The question the menu asks in VR (0.3 KB)
+- 2368: The room's floor, the shared space and calibration (34.7 KB)
+  - 2395: Floor spots (4.1 KB)
+  - 2439: The shared space (3.3 KB)
+  - 2474: Standby with the shared space in use (2.0 KB)
+  - 2494: Off and on again (2.6 KB)
+  - 2522: The browser's store of saved anchors can be full (0.9 KB)
+  - 2537: Calibrating (1.5 KB)
+  - 2555: Areas: more tape crosses in one room (7.2 KB)
+  - 2623: Places: a calibration kept per room (10.6 KB)
+- 2727: The explore view and others' moves (4.1 KB)
+  - 2738: Others' moves, smooth (3.1 KB)
+- 2771: The relay (28.9 KB)
+  - 2809: Updating a room (12.5 KB)
+  - 2928: The relay's password (2.8 KB)
+  - 2958: The studio's scenes on the relay (4.7 KB)
+  - 3005: The studio's scenes in R2 (5.1 KB)
+- 3056: How a story hooks into the room (14.9 KB)
+  - 3078: The hooks every story keeps (6.3 KB)
+  - 3147: The pointer, grab, begin and update lines (2.3 KB)
+  - 3179: The lines that changed in v145, and the idle frame (4.6 KB)
+- 3228: What stories share (17.1 KB)
+  - 3233: What each story shares (12.6 KB)
+  - 3263: The cell story's shared networks (1.7 KB)
+  - 3281: Rules that matter most (1.5 KB)
+  - 3307: Testing and what is not confirmed on headsets (1.3 KB)
+- 3322: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 3359: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 3375: The wire and who hears whom (3.3 KB)
+  - 3409: Sending, hearing and voices (4.0 KB)
+  - 3450: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 3506: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 3514: The bridge and the relay (v126) (3.6 KB)
+  - 3549: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3623: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -159,7 +160,7 @@ every device in the room records a run log while it is on; written only from a d
 networks-72: "Record every device" below). A station's clock `st.<id>.play` may carry `hold`
 (`{ by, at }`, FORMAT networks-71: a pick held at 0, paused, until the presser's own copy has loaded, "A pick waits for the
 presser's copy" below).
-The current `FORMAT` is networks-74 (`shared.js`, 8 December 2026, P5: the studio's group record `g.<id>` gains `pf`, a placed prefab's link to its prefab, below; before it networks-73, NA: the studio's data network record `w.<id>` gains `nodeK`, `nodeB`, `picK`, `linkW`, `linkB` and `nameK`, its look, each when not 1, below; before it networks-72, v330: the room's key `rec`, below; before it networks-71, v329: the room's key `hush` and a clock's `hold`, below; before it networks-70, the room's keys `reset` and `fresh`, below; before it networks-69, the room's key `same`, Everyone into one story, below; before it networks-68, airports on the template, its `state()` the shared `XDEF` form, `{ v: 1, tab, scene, ctl, closeMode, closeK, closed, sel, pathEnds, hubsBy, color, pillars, routes, iso }`, airports by index; before it networks-67, step 17: a data network's record gains `kinds`, `hide`, `layers` and `marks`; networks-66, slice N2: the studio's data networks, `w.<id>` and their selection `wr.<id>`; networks-65, v297: the studio's link cards, `k.<id>`; networks-64, v259: the studio's networks, `n.<id>` and `nr.<id>`); bump it whenever the keys or a story's `state()` change shape
+The current `FORMAT` is networks-75 (`shared.js`, 8 December 2026, V2: the studio's data network record `w.<id>` gains `grab` and `view` (`'edit'` when only editing may move it or change its view; absent, the default: anyone, a visitor too) and `card` (its node card's shared place, `{ p, q, ts, h }`), below; before it networks-74, P5: the studio's group record `g.<id>` gains `pf`, a placed prefab's link to its prefab, below; before it networks-73, NA: the studio's data network record `w.<id>` gains `nodeK`, `nodeB`, `picK`, `linkW`, `linkB` and `nameK`, its look, each when not 1, below; before it networks-72, v330: the room's key `rec`, below; before it networks-71, v329: the room's key `hush` and a clock's `hold`, below; before it networks-70, the room's keys `reset` and `fresh`, below; before it networks-69, the room's key `same`, Everyone into one story, below; before it networks-68, airports on the template, its `state()` the shared `XDEF` form, `{ v: 1, tab, scene, ctl, closeMode, closeK, closed, sel, pathEnds, hubsBy, color, pillars, routes, iso }`, airports by index; before it networks-67, step 17: a data network's record gains `kinds`, `hide`, `layers` and `marks`; networks-66, slice N2: the studio's data networks, `w.<id>` and their selection `wr.<id>`; networks-65, v297: the studio's link cards, `k.<id>`; networks-64, v259: the studio's networks, `n.<id>` and `nr.<id>`); bump it whenever the keys or a story's `state()` change shape
 (every bump but networks-68 only added fields and keys; networks-68 changed airports' state; their history is in `docs/history/shared-rooms.md` and `docs/history.md`). The shell's own circles: an All
 stories circle `st.<id>` = `{ story: 'all' | <a story's key>, kind: 'all', sync, arc, x, z, yaw }`, a lobby circle `{
 story: 'lobby', kind: 'lobby', x, z, yaw }`, with the room's key `allp` (`{ by, at }`, `pg: 1` while the arc is a
@@ -1879,6 +1880,35 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
     it showed. `HOST.collab.strip()` (`{ rows, patched, lines, at, x, w, lh, ver }`), `stripMs(ms)` and `fpsTest(v)`
     (the frame rate as a second's count would set it) are for tests.
 
+### The menu: pages a story adds
+
+- **`HOST.menuPage({ id, label, draw, sig, press })`** (`shared.js`, V2, 8 December 2026; `docs/plan-2026-12-08.md`, V2:
+  the network viewer's card of your own its first user): a page of the headset's menu that a story or a shared part
+  adds. `id`: letters, digits, `-` and `_`, at most 24 (another is refused, nothing added); `label`: its tab's word (24
+  characters at most); `draw(K)` draws it from `K.y` down and returns the `y` it ended at, with the kit `K` (`ctx`, `x`,
+  `y`, `w`, `h` the room left, `bw` half a row, `button(id, x, y, w, h, label, { on, primary, dis, px })`, `wrap(s, x, y,
+  w, lh, max)` its height, `fit(s, w)`, `font(px, weight)`, `ink`, `muted`, `faint`, `cyan`, `limited` in a room's limited
+  menu), within save and restore; `sig()` what it shows now, read with the menu's own signature (`panelSig`, at most ten
+  times a second: another, and the menu is drawn again; nothing that changes every frame); `press(id)` a button it drew
+  pressed (no press hook: its buttons greyed). The same id again takes its place. It returns a function that takes it away,
+  as `HOST.menuPage(id, null)` does (its tab shown then: the Story tab again).
+- On the full menu each page is a tab after the four (`tab:pg:<id>`; the tabs' words at 20 px once there are more than
+  four), its buttons' regions `pg:<id>:<button id>`; a page's tab is never kept in `xrMenuTab` (its page may not be there
+  at the next start). In a room's limited menu a row opens it ("Limited and full menus" below): the rows, two pages a
+  row, stand in the page's flow after the story's, sound, subtitles and language rows and before the circle's and Close,
+  so nothing overlaps; the tallest limited menu with one page's row (the relay's password, a question, the language and
+  calibrating rows too) comes to about 1,450 of the panel's 1,920 pixels, and a page drawn there is given `K.h` with
+  room left for *Back* (a menu taller than the panel is logged `menu too tall`, as for any tab). A draw hook that throws
+  shows *This page could not be drawn.* and a line `menu page failed` (`{ id, e }`, once a page); a press that throws, the
+  same line. A page is this device's only: never in the room, a `state()`, Undo or a log line's values.
+- The network viewer (`NETV`, `tools/engine/e2_scene.js`) adds the page `netcard` (*Card*) while a viewer that gives a card
+  of your own is made, and takes it away with the last one (`tools/engine/SPEC.md`, "The network viewer").
+- For tests (on `HOST.collab`): `menuPages()` the ids, `menuPageOpen(id)` its page in the limited menu (as its row's
+  press), `menuLevel({ limited: true })` the limited menu with no room (`ML.lim`, a test's); `menuIds` and `menuFind` go
+  over every tab, pages too. Smoke: the `studio datanet` block's pretend headset (the page `netcard`, its
+  rows, the limited menu's row and Back, the limited menu and the page within the panel's height (`OV.panel.need`) with
+  Close drawn, a test page drawn again on its `sig` and its press, a page that throws logged once, both taken away).
+
 ### Limited and full menus
 
 - **Limited and full menus** (v214; the owner, 26 November 2026: "limited menu (which should be the default in shared
@@ -1906,6 +1936,10 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
     (`lim:guide`: the guide by hand, `guideOpen(PNL.gs, 'hand')`, which leaves the flow as it is; only while
     `guideOn()`, else a note: on this headset alone; while the menu is limited the guide offers no room-wide row: no
     *Fresh shared space*, *Add spots for another area* and *Replace* greyed, the review of v220) and *Close*.
+  - Pages a story or a shared part added (V2, 8 December 2026: `HOST.menuPage`, "The menu: pages a story adds" below)
+    come as rows above *Close*, two a row (`lim:pg:<id>`, with *This headset only* beside a lone one), each opening its
+    page in the limited menu (`PNL.page = 'pg:<id>'`, *Back* at its foot, `lim:back`); so a visitor whose menu is limited
+    has the network viewer's card of your own too. A page taken away while open shows the limited page again.
   - In its place, as on the full menu, what comes by itself: a keypad (`PNL.kp`), the room setup guide's pages (its
     check, and Calibrate behind *Not lined up?*), the relay's password (its row and page) and the once-per-room
     question (`questionRows`, shared with the Circles tab); the check by eye, the circles' question and *Getting
@@ -3224,7 +3258,7 @@ What each story shares:
 | tutorial (an introduction, v173) | practice's network (`net`: `badge` or `grown`), the marker the guide stands at (`mk`, -1 at home), practice running (`run`, 0 or 1); never the ticks (each person's own, `sessionStorage`), practice's clock, the guide's reactions and glances, the narration hold or the copy: the guide is drawn by every device from the station's clock (a step apart after a pause or a marker change in practice; it nods at each person's own ticks) | `sig` (`{ n }`: a signal from node n, the same beads on every device, a pulse) |
 | hello (the example package) | tab, scene, the ring's controls (rewired links, view), the two people picked (`a`, `b`, 0 to 59, null none, taken only together), its own `v` 1 (`COLLAB_V`); from `XDEF` since v309 (the same JSON) | none |
 | design (not a story) | the prop on the stage (`pick`), and one field per miniature moved by hand (its key: `[x, y, z, qx, qy, qz, qw, s]` in the table's frame, mm, 3 decimals, 2 decimals) | none |
-| studio (not a story) | the scene's name (`scene`, `''` none) and one field per item, `o.<id>` (an object), `c.<id>` (a trigger cube, with its texture changes `tex` when it has any, v124, what it starts, `plays`, when it has anything, v136, `all: true` when it works for everyone here, v137, and `key` when it reacts to an item, v140), `s.<id>` (a sound, with what it follows: `on`, `bone`, `o`, and, a voice recorded with a movement, `sync`, `skip`, `len`, v125) or `x.<id>` (a cut-out: the object it cuts, `on`, and its `p`, `q` and `size` in that object's frame) or `g.<id>` (a group: its `name` and `items`, its members' ids, and a placed prefab's `pf`, its link to its prefab, `{ scene, path, name, saved, kept?, at, yaw, s, pids, ids, off? }`, P5, FORMAT networks-74: "Prefabs" in `docs/agents/studio.md`) or `p.<id>` (a shape: `shape`, `p`, `q`, `size`, `colour`, `look`) or `e.<id>` (an empty: `p`, `q`) or `d.<id>` (a painting: its strokes or the file that keeps them, v144) or `q.<id>` (a sequence: its record, v146) with `qr.<id>` (its shared play state, `{ n, on, at, t, ts, by }`) and `pr.<id>` (an item's last press, `{ n, at, by }`), `n.<id>` (a network: its record, v259) with `nr.<id>` (its room outcome, `{ g, at, pn?, nodes, links, best? }`: the game's number and start, the nodes as `'@'` and a member id or an item id, never a name, the threads `[a, b, t, s]`, the room's best; written by one referee, the lowest member id among the headsets at the station, at most 4 times a second, Forget by anyone; cleared by the next game, Forget, another scene and the room; present only in a scene that holds a network, never in `layout.json` or Undo: "Networks" in `docs/agents/studio.md`, FORMAT networks-64), `k.<id>` (a link card: its record, `name`, `p`, `q`, `w`, `title`, `text`, `to` (only an address the shell's link gate takes, else `''`), `col`, `pic` when set, v297, FORMAT networks-65; never a press, its asking or what it opened: "Link cards" in `docs/agents/studio.md`), `w.<id>` (a data network: its record, `name`, `p`, `q`, `w`, `src`, `look`, and `links`, `size`, `color`, `label`, `lay`, `sync: 'own'` when set, slice N2, FORMAT networks-66; `kinds`, `hide`, `layers` and `marks: false` when set, step 17, networks-67; `nodeK`, `nodeB`, `picK`, `linkW`, `linkB` and `nameK` when not 1, its look, NA, networks-73) with `wr.<id>` (its selection at the circle, `{ fp, n, at }`: the pack's fingerprint, at most 12 node indices, the room's clock, `n: []` cleared; absent while its `sync` is `'own'`, then each device's own in memory, and one the room still has then is not taken; a device whose pack has another fingerprint ignores it and says the network changed; never in `layout.json`, Undo, the draft or a log line), `sw.<id>` (an outside switch of an item or a cube, `{ on: 1 | 0, at, by }`, written only by the output page through `HOST.cur.out.act()`) and `bt` (the room's beat, `{ bpm, at, bar, by }`, likewise; `bar` beats a bar and `at` a downbeat since v158); a cube's, a press's and a sequence's record carries its `send` entries when set, and a motion its `beat` ("The output page", FORMAT networks-51); an object's, a shape's, an empty's, a sound's and a cube's record its `stream` entries, an object's, a shape's, an empty's and a sound's its `trail`, a recorded path its `sync: 'beat'` and `beats`, a sequence its `beats` (v158, FORMAT networks-52), and `settings` its `hands` (hand trails); an object's and a shape's record carries its `press` `{ do, hover, who }` when set; an object's record carries its `faces` when set, and its `tint` and `bright` (v125) when set, an object's, a shape's and an empty's its `motion` (v120) when set, an object's, a shape's, an empty's and a sound's its recorded `path` (its keys, or a recording kept as a file: `src`, `len`, `n`, v125), and an object's, a shape's and an empty's its `behaviour` (v120; a `follow` one's `side` when not in front, v127; a `follow` or `item` one's `face` when set from its card, v128; the kind `wall`, `{ at, who, range, speed, gap }`, v137) when set, an object's, a shape's and an empty's the tracker it follows, `trk` `{ id, o, q }` (v126), and an object's who wears it, `puppet` `{ on, rig, by, map, cal, s, floor }` (v126), when set, an object's, a sound's, a shape's and an empty's `shows` (`'ar'` or `'vr'`, v137) when set, and any record its `locked` when locked: its record as in `layout.json`, without `id` (an item absent from a state applied is removed there; a bad record is ignored and the item kept; changing the scene clears the items and the device that changed it writes the new scene's saved layout); and `settings` (the scene's: `others`, `real`; absent: a new scene's); never which cubes are active for whom (an everyone cube's heads are each device's from presence), what a cube has started for whom, where an item stands on a wall (each headset's own walls), editing, the selection, a group's picking, Walk, the stick walk, sound, a cut-out's *Preview*, a recording under way, Pause or *Start again*, a sequence's preview or an own-sync sequence's play state, what is pointed at (hover) or a press made with `who: 'own'`, or what the lobby made this device forget | `beh` (quiet, about ten times a second from the headset a behaviour reacts to, which drives it: `{ at, b: [[id, tx, tz, d, since], ...] }`, each item's move along the floor and turn from its placed pose in the scene's frame, a last `1` when it stops; the others draw it 120 ms behind: "Behaviours" under "The studio"), `send` (from a person's device, never a camera, the preview camera or the output page: `{ id, ev, at, t?, try? }`, a person walking into or out of their own cube opted in to send, or pointing at an item whose press sends on `hover`/`unhover`, or a card's *Try*; at most 10 a second; taken only by the output page: "The output page") |
+| studio (not a story) | the scene's name (`scene`, `''` none) and one field per item, `o.<id>` (an object), `c.<id>` (a trigger cube, with its texture changes `tex` when it has any, v124, what it starts, `plays`, when it has anything, v136, `all: true` when it works for everyone here, v137, and `key` when it reacts to an item, v140), `s.<id>` (a sound, with what it follows: `on`, `bone`, `o`, and, a voice recorded with a movement, `sync`, `skip`, `len`, v125) or `x.<id>` (a cut-out: the object it cuts, `on`, and its `p`, `q` and `size` in that object's frame) or `g.<id>` (a group: its `name` and `items`, its members' ids, and a placed prefab's `pf`, its link to its prefab, `{ scene, path, name, saved, kept?, at, yaw, s, pids, ids, off? }`, P5, FORMAT networks-74: "Prefabs" in `docs/agents/studio.md`) or `p.<id>` (a shape: `shape`, `p`, `q`, `size`, `colour`, `look`) or `e.<id>` (an empty: `p`, `q`) or `d.<id>` (a painting: its strokes or the file that keeps them, v144) or `q.<id>` (a sequence: its record, v146) with `qr.<id>` (its shared play state, `{ n, on, at, t, ts, by }`) and `pr.<id>` (an item's last press, `{ n, at, by }`), `n.<id>` (a network: its record, v259) with `nr.<id>` (its room outcome, `{ g, at, pn?, nodes, links, best? }`: the game's number and start, the nodes as `'@'` and a member id or an item id, never a name, the threads `[a, b, t, s]`, the room's best; written by one referee, the lowest member id among the headsets at the station, at most 4 times a second, Forget by anyone; cleared by the next game, Forget, another scene and the room; present only in a scene that holds a network, never in `layout.json` or Undo: "Networks" in `docs/agents/studio.md`, FORMAT networks-64), `k.<id>` (a link card: its record, `name`, `p`, `q`, `w`, `title`, `text`, `to` (only an address the shell's link gate takes, else `''`), `col`, `pic` when set, v297, FORMAT networks-65; never a press, its asking or what it opened: "Link cards" in `docs/agents/studio.md`), `w.<id>` (a data network: its record, `name`, `p`, `q`, `w`, `src`, `look`, and `links`, `size`, `color`, `label`, `lay`, `sync: 'own'` when set, slice N2, FORMAT networks-66; `kinds`, `hide`, `layers` and `marks: false` when set, step 17, networks-67; `nodeK`, `nodeB`, `picK`, `linkW`, `linkB` and `nameK` when not 1, its look, NA, networks-73; `grab: 'edit'` and `view: 'edit'` when only editing may move it or change its view, and `card`, its node card's shared place `{ p, q, ts, h }` in the items' frame, moved by hand with `ts` and `h: 1` while held, absent beside the network, never in Undo, V2, networks-75; the card of your own never in it) with `wr.<id>` (its selection at the circle, `{ fp, n, at }`: the pack's fingerprint, at most 12 node indices, the room's clock, `n: []` cleared; absent while its `sync` is `'own'`, then each device's own in memory, and one the room still has then is not taken; a device whose pack has another fingerprint ignores it and says the network changed; never in `layout.json`, Undo, the draft or a log line), `sw.<id>` (an outside switch of an item or a cube, `{ on: 1 | 0, at, by }`, written only by the output page through `HOST.cur.out.act()`) and `bt` (the room's beat, `{ bpm, at, bar, by }`, likewise; `bar` beats a bar and `at` a downbeat since v158); a cube's, a press's and a sequence's record carries its `send` entries when set, and a motion its `beat` ("The output page", FORMAT networks-51); an object's, a shape's, an empty's, a sound's and a cube's record its `stream` entries, an object's, a shape's, an empty's and a sound's its `trail`, a recorded path its `sync: 'beat'` and `beats`, a sequence its `beats` (v158, FORMAT networks-52), and `settings` its `hands` (hand trails); an object's and a shape's record carries its `press` `{ do, hover, who }` when set; an object's record carries its `faces` when set, and its `tint` and `bright` (v125) when set, an object's, a shape's and an empty's its `motion` (v120) when set, an object's, a shape's, an empty's and a sound's its recorded `path` (its keys, or a recording kept as a file: `src`, `len`, `n`, v125), and an object's, a shape's and an empty's its `behaviour` (v120; a `follow` one's `side` when not in front, v127; a `follow` or `item` one's `face` when set from its card, v128; the kind `wall`, `{ at, who, range, speed, gap }`, v137) when set, an object's, a shape's and an empty's the tracker it follows, `trk` `{ id, o, q }` (v126), and an object's who wears it, `puppet` `{ on, rig, by, map, cal, s, floor }` (v126), when set, an object's, a sound's, a shape's and an empty's `shows` (`'ar'` or `'vr'`, v137) when set, and any record its `locked` when locked: its record as in `layout.json`, without `id` (an item absent from a state applied is removed there; a bad record is ignored and the item kept; changing the scene clears the items and the device that changed it writes the new scene's saved layout); and `settings` (the scene's: `others`, `real`; absent: a new scene's); never which cubes are active for whom (an everyone cube's heads are each device's from presence), what a cube has started for whom, where an item stands on a wall (each headset's own walls), editing, the selection, a group's picking, Walk, the stick walk, sound, a cut-out's *Preview*, a recording under way, Pause or *Start again*, a sequence's preview or an own-sync sequence's play state, what is pointed at (hover) or a press made with `who: 'own'`, or what the lobby made this device forget | `beh` (quiet, about ten times a second from the headset a behaviour reacts to, which drives it: `{ at, b: [[id, tx, tz, d, since], ...] }`, each item's move along the floor and turn from its placed pose in the scene's frame, a last `1` when it stops; the others draw it 120 ms behind: "Behaviours" under "The studio"), `send` (from a person's device, never a camera, the preview camera or the output page: `{ id, ev, at, t?, try? }`, a person walking into or out of their own cube opted in to send, or pointing at an item whose press sends on `hover`/`unhover`, or a card's *Try*; at most 10 a second; taken only by the output page: "The output page") |
 
 ### The cell story's shared networks
 

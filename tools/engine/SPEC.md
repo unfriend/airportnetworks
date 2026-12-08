@@ -2082,12 +2082,51 @@ Rules it keeps: nothing allocated a frame (a hit is made only when a pick runs, 
 pointer); one loading stage a frame (the host runs `load()` once a frame across its viewers); the card is never drawn
 again because the network moved; draw hooks read only `camera.matrixWorld`; GL and HOST read only with `typeof`.
 
+### The network viewer outside editing
+
+V2 (8 December 2026; `docs/plan-2026-12-08.md`, V2): the API a host takes once, the studio first and V3's stories unchanged.
+
+- **`NETVS.pose(x)`**: the node card's shared place as a host keeps it, `{ p, q, ts, h }` (`p` 3 numbers within 1 km to the
+  millimetre, in the card's parent's frame; `q` 4 numbers normalised to 4 decimals; `ts` a whole number of the host's clock
+  when moved by hand, optional; `h: 1` only while held) or `null` when it is not one. `NETVS.samePose(a, b)`: the same place
+  (`p` and `q` only, as every comparison of a move by hand leaves `ts` and `h` out; `null` and `null` the same).
+- **The shared card** (`o.card: { shared: true, move(pose), can() }`; absent: the card beside the network, as before, and a
+  story's card is never shared unless the story asks). The card gains a top band (512 by 48 pixels in the viewer's colour,
+  drawn once; its cross at the right end, so with a shared card the cross is on the band, not on the words) and *Back*
+  beside the cross (its own mesh, shown only while the card stands away; both faces). Parts a hit names: `band`, `back`, and
+  as before `card`, `link`, `close`. A hand's grip anywhere on it (`NETV.grip(c, h, M)`, `carry(c, M)` each frame,
+  `letGo(c)`) carries it with the hand, upright (its turn about the parent's vertical only), its offset kept; a page's press
+  on the band (`pageGrab(h, rc)`, `pageDrag(rc)`, `pageUp()`) drags it in the plane facing the view through where it was
+  taken. Held, the viewer writes through `move` ten times a second (`h: 1`) and once as it is let go (no `h`, the place as
+  written, so its echo changes nothing); *Back* (`cardBack`, a press on `back`) calls `move(null)` and glides it beside the
+  network. The host gives its stored place back through `v.card.shared(pose | null, glide)` (from the room: gliding 250 ms
+  there; ignored while this device holds it; the same place changes nothing). `v.card.pose()` is the place in effect. A
+  move, a glide or Back never draws the card's canvases again (`draws`); `can()` false refuses taking and Back.
+- **The gates** (`o.gate: { grab(), view() }`): whether a hand or a drag may carry the network now (the host carries it:
+  NETV only reports, `v.canGrab()`) and whether its view may be changed now (`v.canView()`); none given, neither. The studio:
+  `visitMove(it)` and `editOn() || dnViewAny(it)`.
+- **The card of your own** (`o.own !== false`; `o.title()` the network's name on it): the node this device pressed last on
+  any viewer (`MINE`, module level: one a page), whatever others select since; `NETV.own()` gives `{ id, i, fp, ok, name,
+  pic }` (`ok`: its pack still the one drawn) or `null`, `v.card.own()` the same when it is that viewer's. Its picture is
+  fetched as the card's is, one request for both when they show the same node (each takes the other's while it holds or
+  fetches it). Shown in a headset as the menu page `netcard`, *Card* (`HOST.menuPage`, added while a viewer with one is
+  made, taken away with the last; also a row of a room's limited menu: *Show it here*, which selects its node as a press
+  would, and *Forget it*), and on a page as a small panel at the lower left (`.netv-own`, `NETV.ownEl()`: written only as it
+  changes, hidden in a headset session). Never stored, sent, in a `state()` or Undo; let go with its viewer or another
+  source. It is on unless the host says `own: false`: a V3 story that makes a viewer gets the menu's fifth tab *Card*
+  (the tabs' words drawn at 20 px instead of 24 while there are five) and the page's panel; one that wants neither passes
+  `own: false` (the `netcard` page is added while any viewer with one is made, so one such viewer is enough for the tab).
+- **Proof**: `tools/nets/test.mjs`'s NETV block makes a second viewer with a shared card (taken by a hand and by a page's
+  drag, written held and let go, its echo, Back, no redraw), its gates, the card of your own and the menu page through a
+  stub `HOST.menuPage`.
+
 ### The groups and the floors
 
 `@netview-data` (`e1_head`: `NETG NETK NETVS`) and `@netview` (`e2_scene`: `DRAW LABELD NETD NETV`), pinned in
 `tools/engine/test-groups.mjs`; the studio takes them by the groups on its own `//#use` lines (`engine/e1_head.js`,
-`engine/e2_scene.js`; its build resolves a group as a story's does, `tools/studio/build.mjs`). `PART_FLOOR` 337 for `NETVS` and
-`NETV` (337 if V1's release is 337: for another, change it in `tools/engine/story.mjs`); `NEEDS_DECL`: `NETV` reads
+`engine/e2_scene.js`; its build resolves a group as a story's does, `tools/studio/build.mjs`). `PART_FLOOR` 339 for `NETVS` and
+`NETV` (V1 made them 337; V2's API, `pose`, the shared card, the gates and the card of your own, 339 (after F3's 338): for another
+release, change it in `tools/engine/story.mjs`); `NEEDS_DECL`: `NETV` reads
 `NETVS` and `NETD` (`DECL_HOW` names the groups). NETD itself is unchanged.
 
 ### The proof (8 December 2026)

@@ -1118,6 +1118,76 @@ if (!A.includes('--no-browser')) {
           NETV.release(c3);
           out.gone = [NETV.all.length, v.card.parent === null, v.net === null, log.link.length - n0, c3.dnGo];
           out.log = { fx: log.fx, notes: log.note, changed: log.changed > 0 };
+          out.gates0 = [v.canGrab(), v.canView()];
+          // V2: a viewer whose card is shared (its band, Back, its place through the move hook), its gates as hooks, the card of
+          // your own (this device's last pick: kept through another's selection, on the menu page and the page's panel)
+          const pages = [], G = { grab: false, view: false }, moves = [];
+          let PG = null, dropped = 0, W2 = null;
+          HOST.menuPage = q => { pages.push(q.id); PG = q; return () => { dropped++; }; };
+          const v2 = NETV.make({ id: 'w2', name: 'nv test 2', renderer: V.renderer, basis: '../../basis/', col: '#ff6b8b', view: () => r, scale: () => 1, now: () => 7000,
+            sel: { get: () => W2, set: x => { W2 = x; } },
+            src: { page: () => Promise.reject(new Error('none')), get: (n, init) => fetch(n, init), bundle: () => '', image: () => null },
+            frame: { mid, parent: V.scene, holder, touch: () => {}, chk: () => {}, fit: () => {} },
+            usable: () => usable, tag, fx: { act: () => {}, buzz: () => {}, link: () => ({ ok: true }), why: () => '' }, note: () => {}, changed: () => {},
+            card: { shared: true, move: x => moves.push(x) }, gate: { grab: () => G.grab, view: () => G.view }, title: () => 'The test network' });
+          v2.reset('k3');
+          v2.take(await (await fetch('/kset/net.bin')).arrayBuffer());
+          for (let k = 0; k < 500 && v2.state !== 'ready' && v2.state !== 'failed'; k++) v2.load();
+          const st = () => v2.step(now(), cam, true, true, -1), wait = ms => new Promise(res => setTimeout(res, ms));
+          out.gates = [v2.canGrab(), v2.canView()]; G.grab = true; G.view = true; out.gates.push(v2.canGrab(), v2.canView()); usable = false; out.gates.push(v2.canGrab(), v2.cardCan()); usable = true;
+          out.page = [pages.slice(), typeof PG.draw, typeof PG.sig, typeof PG.press];
+          const sig0 = PG.sig();
+          st();
+          const i2 = h.i;
+          v2.press({ id: 'w2', part: 'node', i: i2, point: p }, null, false); st();
+          const e0 = v2.draws, beside = v2.card.position.toArray(), wpt = (x, y) => new T.Vector3(x, y, 0.004).applyMatrix4(v2.card.matrixWorld);
+          const hitAt = (x, y) => { v2.card.updateMatrixWorld(true); const q = wpt(x, y); rc.set(cam.position, q.sub(cam.position).normalize()); return NETV.hit(rc); };
+          const hb = hitAt(-0.2, 0.805), hx = hitAt(0.47, 0.805), hn = hitAt(0.3, -0.3);
+          out.parts2 = [hb && hb.part, hx && hx.part, hn && hn.part, v2.card.pose()];
+          // a hand's grip on its band, carried 0.3 m to the right: its place written while held (h: 1, ts) and as it is let go
+          const c4 = {}, M = new T.Matrix4().makeTranslation(0, 1, 1);
+          out.grip = NETV.grip(c4, hb, M);
+          NETV.carry(c4, M.clone().setPosition(0.3, 1, 1)); st();
+          const x1 = v2.card.position.x;
+          NETV.letGo(c4); st();
+          out.carried = [Math.round((x1 - beside[0]) * 1000) / 1000, moves.length, moves[0] && moves[0].h, moves[0] && moves[0].ts, moves[1] && moves[1].h, !!v2.card.pose(), !c4.dnC];
+          out.echo = v2.card.shared(moves[1], false);
+          // Back beside its cross, shown now; the room's place gliding there; a page's drag of the band; Back again
+          const hk = hitAt(0.2, 0.805);
+          out.back = hk && hk.part;
+          out.room = v2.card.shared({ p: [0.6, 1.3, -0.4], q: [0, 0.3827, 0, 0.9239], ts: 9 }, true); st();
+          const mid1 = v2.card.position.toArray();
+          await wait(320); st();
+          out.roomAt = [mid1[0] !== 0.6, v2.card.position.toArray().map(a => Math.round(a * 1000) / 1000), Math.round(v2.card.quaternion.y * 1e4) / 1e4];
+          const hb2 = hitAt(-0.2, 0.805), n1 = moves.length;
+          out.pg = NETV.pageGrab(hb2, rc);
+          const rc2 = new T.Raycaster(rc.ray.origin.clone(), rc.ray.direction.clone().applyAxisAngle(new T.Vector3(0, 1, 0), -0.05));
+          NETV.pageDrag(rc2); st(); NETV.pageUp(); st();
+          out.dragged = [moves.length - n1, moves[moves.length - 2] && moves[moves.length - 2].h, moves[moves.length - 1] && moves[moves.length - 1].h, v2.card.position.x > 0.6];
+          const hk2 = hitAt(0.2, 0.805);
+          v2.press(hk2, null, false); st();
+          out.backed = [hk2 && hk2.part, moves[moves.length - 1], v2.card.pose()];
+          await wait(320); st();
+          out.besideAgain = v2.card.position.toArray().map((a, k) => Math.abs(a - beside[k]) < 1e-3).every(Boolean);
+          out.draws2 = [e0, v2.draws];
+          // the card of your own: the node picked here; another's selection since leaves it; the menu page drawn, its signature
+          // changed; the page's panel shown; Forget it on the panel; disposed: gone, the page taken away
+          out.own = NETV.own();
+          v2.select([i2 === 1 ? 2 : 1]); st();
+          out.ownAfter = [NETV.own() && NETV.own().i, W2.n.slice()];
+          const cv = document.createElement('canvas'); cv.width = 720; cv.height = 900; const g2 = cv.getContext('2d'), btns = [];
+          const K = { ctx: g2, x: 34, y: 100, w: 652, h: 700, bw: 318, limited: false, font: (px, w) => `${w || 400} ${px}px sans-serif`, ink: '#fff', muted: '#aaa', faint: '#888', cyan: '#4df',
+            fit: q => q, wrap: () => 28, button: (id, x, y, w, hh, label, o2) => btns.push([id, label, !!(o2 && o2.dis)]) };
+          const end = PG.draw(K);
+          out.menu = [end > 100, btns.map(b => b[0] + (b[2] ? ':off' : '')), sig0 !== PG.sig()];
+          const el = NETV.ownEl();
+          out.panel = [!!el, el && el.style.display, el && el.textContent.includes(v2.name(i2))];
+          el.querySelector('button[title="Forget it"]').click();
+          out.forgot = [NETV.own(), el.style.display];
+          v2.press({ id: 'w2', part: 'node', i: i2, point: p }, null, false);
+          const had = !!NETV.own();
+          v2.dispose();
+          out.gone2 = [had, NETV.own(), NETV.ownEl(), dropped, NETV.all.length];
           return out;
         } catch (e) { return { err: String(e && e.stack || e) }; }
       });
@@ -1140,6 +1210,21 @@ if (!A.includes('--no-browser')) {
         ok(nv.glide[0] && nv.glide[1] === 'ready' && nv.remake === 'make' && nv.gone[0] === 0 && nv.gone[1] && nv.gone[2] && nv.gone[3] === 0 && nv.gone[4] === null && nv.log.changed && nv.log.fx.includes('pick') && nv.log.fx.includes('click'),
           'NETV: another layout glides in place, another look remakes it; disposed: let go, its card taken away, a trigger held on it opens nothing', JSON.stringify([nv.glide, nv.remake, nv.gone, nv.log]));
         say(`NETV: stages ${nv.stages.join(', ')}; node ${nv.hit.i} met and selected, the card drawn ${nv.card[2]} time(s) for a selection and a move, links opened ${nv.open2[0]}`);
+        // V2: the gates as hooks, the shared card (band, Back, its place by a hand, a page's drag and the room), never drawn
+        // again by a move, the card of your own
+        ok(JSON.stringify(nv.gates0) === '[false,false]' && JSON.stringify(nv.gates) === '[false,false,true,true,false,false]',
+          'NETV (V2): no gate hooks, neither grab nor view; the hooks\' word otherwise, nothing while it may not be used', JSON.stringify([nv.gates0, nv.gates]));
+        ok(JSON.stringify(nv.parts2) === '["band","close","card",null]' && nv.grip && nv.carried[0] === 0.3 && nv.carried[1] === 2 && nv.carried[2] === 1 && nv.carried[3] === 7000 && nv.carried[4] == null && nv.carried[5] && nv.carried[6] && nv.echo === false,
+          'NETV (V2): a shared card\'s band and its cross on it met; a hand\'s grip carries it 0.3 m, its place written held (h: 1, the host\'s clock) and let go (no h); its echo changes nothing', JSON.stringify([nv.parts2, nv.grip, nv.carried, nv.echo]));
+        ok(nv.back === 'back' && nv.room === true && nv.roomAt[0] && JSON.stringify(nv.roomAt[1]) === '[0.6,1.3,-0.4]' && nv.roomAt[2] === 0.3827,
+          'NETV (V2): Back shown beside the cross once it stands away; the room\'s place glides there (250 ms)', JSON.stringify([nv.back, nv.room, nv.roomAt]));
+        ok(nv.pg && nv.dragged[0] === 2 && nv.dragged[1] === 1 && nv.dragged[2] == null && nv.dragged[3] && nv.backed[0] === 'back' && nv.backed[1] === null && nv.backed[2] === null && nv.besideAgain,
+          'NETV (V2): a page\'s drag of the band moves it (written held, then let go); Back: null written, beside the network again', JSON.stringify([nv.pg, nv.dragged, nv.backed, nv.besideAgain]));
+        ok(nv.draws2[0] === 1 && nv.draws2[1] === 1, 'NETV (V2): carried, dragged, placed from the room and sent back, the card never drawn again', JSON.stringify(nv.draws2));
+        ok(nv.own && nv.own.id === 'w2' && nv.own.ok && nv.own.pic === 'none' && nv.ownAfter[0] === nv.own.i && nv.ownAfter[1][0] !== nv.own.i && JSON.stringify(nv.page) === '[["netcard"],"function","function","function"]',
+          'NETV (V2): the card of your own is the node picked here, kept through another\'s selection; its menu page added once (HOST.menuPage, netcard)', JSON.stringify([nv.own, nv.ownAfter, nv.page]));
+        ok(nv.menu[0] && JSON.stringify(nv.menu[1]) === '["show","forget"]' && nv.menu[2] && nv.panel[0] && nv.panel[1] === 'flex' && nv.panel[2] && nv.forgot[0] === null && nv.forgot[1] === 'none' && nv.gone2[0] && nv.gone2[1] === null && nv.gone2[2] === null && nv.gone2[3] === 1 && nv.gone2[4] === 0,
+          'NETV (V2): its menu page draws Show it and Forget it, its signature changed; the page\'s panel shows it, its cross forgets it; disposed: gone, the panel taken away, the page dropped', JSON.stringify([nv.menu, nv.panel, nv.forgot, nv.gone2]));
       }
       await Nv.page.close();
       const Gw = await open('&look=glow');
