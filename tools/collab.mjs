@@ -3494,7 +3494,8 @@ async function smallWorldRound() {
     const lok = await sUntil(L, `STU.scene === 'test' && STUDIO.ready() && !!STUDIO.net('net001')`, 90000);
     all = [A, HO, L]; names.push('late');
     const l1 = await waitFor(I => I.every(x => x && x.out === I[0].out), 20000, all, [HO]);
-    const lw = await Promise.all(all.map(p => sp(p, `[${at} + 5000, ${at} + 30000, Math.round(netClock())].map(T => netPhase(netDerive(netRec('net001')), T) + ': ' + netBoard('net001', T).lines.join(' / ')).slice(0, 2)`)));
+    // (a page without the network says so, and the check fails, rather than the round throwing: v324)
+    const lw = await Promise.all(all.map(p => sp(p, `netRec('net001') ? [${at} + 5000, ${at} + 30000, Math.round(netClock())].map(T => netPhase(netDerive(netRec('net001')), T) + ': ' + netBoard('net001', T).lines.join(' / ')).slice(0, 2) : 'no network on this page'`)));
     check('small world: a page joining late sees the same outcome (nodes, threads, game) and the same phase and words at the same room moments', lok && same(l1) && JSON.parse(l1[2].out).g === 1 && lw.every(w => JSON.stringify(w) === JSON.stringify(lw[0])), say(l1) + ' ' + JSON.stringify(lw));
 
     // ---- Forget on the page (not the referee): the headset first walks away from the stand-in; the threads cleared on every
