@@ -65,6 +65,11 @@ posts are not in yet is said in the reply to the owner.
 
 **Working with agents**
 
+- Plan codes (M1, P3, V1 ...) are references, not names (the owner, 8 December 2026: "m1 and p34 are not the best
+  descriptions, while they are fine for references also add what things are when you use these in starting background
+  tasks etc"). Every place the owner reads one says what it is in words with the code after it: an agent's or workflow's
+  description, label and meta name (*Build the small faults and prefab pictures*, labels such as `build:small-faults-M1`),
+  a reply, a commit subject; never a bare code alone.
 - Builders started with the Agent tool cannot start agents of their own: the main conversation starts the review
   itself when the builder reports, then one fix round.
 - The fix agent is given every review finding, the low ones too, not only the medium and high ones (3 December 2026:
