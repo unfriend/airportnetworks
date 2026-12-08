@@ -26,7 +26,7 @@
 //   --no-build                take the set program already written (packages/<key>/src/shots/set-program.js)
 //   --port <n>                the server's port (a free one by default)
 // Prints the build's line (and its warning, where the sets name a name the program leaves out), each picture's file and
-// its numbers (build ms, draws, triangles, points, lines, the sets' params and views), the page's notes, then its errors;
+// its numbers (build ms, draws, triangles, points, lines, the sets' params as drawn and their views), the page's notes, then its errors;
 // exits 1 on any error. Playwright with Chromium: PLAYWRIGHT_MODULE, CHROMIUM_PATH as the smoke test.
 import fs from 'fs';
 import path from 'path';
@@ -122,10 +122,11 @@ try {
     const f = path.resolve(outOf(k));
     fs.mkdirSync(path.dirname(f), { recursive: true });
     await pg.screenshot({ path: f });
-    const { params, cams: views, ...num } = st;
+    const { params, cams: views, drawn, ...num } = st;
     const rel = path.relative(process.cwd(), f);
     console.log(rel.startsWith('..') ? f : rel, JSON.stringify(num));
-    if (k === 0) console.log('params', JSON.stringify(params), 'views', JSON.stringify(views));
+    // (the params as drawn, --p and --params over the sets' defaults: F1, 8 December 2026; a harness of before, its defaults)
+    if (k === 0) console.log('params', JSON.stringify(drawn || params), 'views', JSON.stringify(views));
   }
 } finally {
   await b.close();

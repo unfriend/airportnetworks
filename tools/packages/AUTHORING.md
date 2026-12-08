@@ -1,13 +1,66 @@
 # Writing a story: the author's guide
 
+## Quick start
+
+From the repository's root:
+
+```
+node tools/packages/new.mjs <key> --title "Your title"            # packages/<key>/ from the template (--globe: the Earth)
+node packages/<key>/src/build.mjs && node tools/packages/scan.mjs  # main.js, then the index: after every change in src/
+node packages/<key>/src/test-data.mjs                              # your data's own test
+node tools/packages/check.mjs packages/<key> --load                # the rules, then the story in a page and the headset's panel
+node tools/engine/shot.mjs <key> <set> --t 3                       # one set in a picture (packages/<key>/src/shots/)
+node relay/server.mjs --static . --watch --build                   # look at it: http://localhost:8787/#<key>
+```
+
+`new.mjs` writes `story.json` (its `needs` the lowest the template's parts allow), `README.md` and `src/`, with your key
+and a first set (`--set <name>`; unsaid, the key without its dashes) put in everywhere: nothing to rename or delete.
+The fields only you know say *FILL IN*, and `check.mjs` warns while one does. `--build` builds and lists it at once. It
+refuses a key the app has and a folder that is there already, and a set's name the timeline or JavaScript keeps (`camera`,
+`panel`, `class`, `constructor` ...: where it comes from your key, keep the key and name the set with `--set`), and
+writes nothing outside `packages/<key>/` (but the index, with `--build`).
+
+The files you edit:
+
+| File | What goes there |
+| --- | --- |
+| `story.json`, `README.md` | its card (title, kick, colour, one sentence), who made it, its data and the permission to show it (section 1) |
+| `src/sets/data.js` | the data and every number the story quotes, `<KEY>_DATA`; its `facts` are `FACTS` in the text (section 3, "A file of data or helpers") |
+| `src/sets/<set>.js` | what the story draws, a file a set, each listed in `build.mjs`'s `SETS` (section 3) |
+| `src/timeline.json` | the chapters and every timed change (section 4) |
+| `src/engine/e3_story.js` | `SET_ORDER`, `FACTS`, each chapter's words (section 4) |
+| `src/engine/e4_explore.js` | explore mode: scenes, tabs, `PANES`, the shared state `XDEF` (section 5) |
+| `src/test-data.mjs` | a check for each number the story quotes (section 10) |
+
+The other engine files are shared defaults: copy one into `src/engine/` only to change it (section 2, "Your own engine
+file").
+
+What tells you what is wrong. The build fails, saying what to write, on: a `needs` too low (it prints the lowest your
+story can state; a higher one is a note), a pane row whose drawing part you do not take (the `//#use` line to add), a
+name declared twice, a timeline line or set your text does not have, a changed shared state without a new `COLLAB_V`.
+`check.mjs --load` then plays the story in a page, opens explore mode and paints the headset's panel on every tab. What
+passes both opens in a headset; how it looks and feels there stays untested until someone wears one (section 7).
+
+Playwright (for `check.mjs --load` and `shot.mjs`): Node must find it from the checkout. A new `git worktree` has no
+`node_modules`: link the global one (git ignores the link), or set `PLAYWRIGHT_MODULE` to its `index.mjs`; `check.mjs`
+says which, with the path, when it cannot find it (section 10):
+
+```
+ln -s "$(dirname "$(dirname "$(command -v node)")")/lib/node_modules" node_modules
+```
+
+Never in your story's shared state: the settings that belong to the device, such as labels and subtitles (section 6,
+"Settings that belong to the device").
+
+## About this guide
+
 This guide takes you from nothing to a published story. It follows one path, in the order you meet things: the
 folder, the template, sets, chapters, explore mode, shared rooms, the headset, the rules, replacing a part, testing and
 publishing. Every example comes from the example story, `packages/hello/` (*Six handshakes*: sixty people in a ring,
 and how a few shortcuts bring everyone close). Open it beside this guide.
 
-It describes the app as it is at networks-v323 (8 December 2026). Where something is planned but not built, the text
-says *Coming (step N)*: N is the step of `docs/plan-2026-12-06.md` that brings it. Until then, do it the way written
-here.
+It describes the app as it is at networks-v332 (8 December 2026). What is planned but not built is in section 12, "What
+is coming" (`docs/plan-2026-12-08.md`, steps F2 to F8). Until a step is done, do it the way written here.
 
 Three other files go with this one:
 
@@ -18,6 +71,7 @@ Three other files go with this one:
 
 ## Contents
 
+- Quick start (above)
 1. What a story is
 2. Making one from the template
 3. Sets: what the story draws
@@ -71,25 +125,15 @@ shared part reaches your story with no build of yours. `node packages/<key>/src/
 program put together is byte for byte the whole program; `--full <file>` writes it out (`--full -` to the screen).
 Every built story is in this form. Use it.
 
-`needs`. The oldest shell release your story works with. An older app shows its card as needing a newer app. Give it the
-release in `sw.js`'s `VERSION` when you build (`networks-v321`: `"needs": 321`). The build refuses anything below 276
-(`FIRST_SHELL` in `tools/engine/story.mjs`), below 289 if your code calls `textW(` (`NEEDS_FLOOR`), and below 308 if
-your `main.js` names one of step 11's parts (`PART_FLOOR`: `@chapters`, `cam`, `@init`, `initGo`, `storyReturn`,
-`smin`, `smax`, `perp`; the check reads `main.js`, where a group is already the plain `//#use` lines of its parts), and
-below 309 if it names one of step 13's (the panes and the state described once: `XKEYS`, `xFirst`, `xOk`, `xApply`,
-`collabState`, `collabApply`, `PANE_ACT`, `paneWords`, `paneRows`, `paneItems`, `paneCtl`, `paneKey`, `renderPane`,
-`renderPanes`, `paneClick`, `paneInput`, `sigMainX`, `drawPane`, `drawTabPane`), below 311 if it names one of step 15's
-(search: `searchBox`, `attachSuggest`, `drawKeyboard`, `xrPickSuggestion`), below 312 if it names one of step 16's (the
-timeline as data: `TL_KINDS`, `tlNorm`, `tlChapters`, `TLX`, `tlLines`, `tlCheck`, `tlBuild`, `tlRun`, `tlAt`,
-`tlApply`), below 320 if it names a globe part or one of the new pane rows' (`@globe-look`, `@globe`, `@globecam`,
-`@globe-orbit`, `legendHTML`, `globeXR`, the rows `list`, `seg`, `big`, `plot`, `ends`), and below 321 if it names one of
-the clean-ups' parts (`CLEAN_PARTS`, 7 December 2026: `audioInit~2`, `STRIP_FIT`, `DEF_MORE`, `FIT`, `MORPH`,
-`CAM_ALIAS`, `sigMainS`, `XR_HERE`, `XR_TITLE`, `XR_STEP_LINES`, `FLOW_BOLD`, `narrationFile`, `hasNarration`,
-`frameLife`; both templates and the default engine files take them, so a story made from either template needs 321),
-below 321 if it names `tlNarration` (the narration's timing as data, section 4), and below 323 if it names `NETG` or
-`NETK` (the graph part and the network kit built on it; shells 321 and 322 went out without `NETG`). `PART_FLOOR` in
-`tools/engine/story.mjs` is the whole list. Other parts are not checked: a story that takes a
-part newer than its `needs` would break on an older app. A set of yours that takes `smin`, `smax` or `perp` (a `//#use`
+`needs`. The oldest shell release your story works with. An older app shows its card as needing a newer app. The build
+prints the lowest `needs` your story can state: it reads the parts your `main.js` names (a group is already its plain
+`//#use` lines there), the pane rows and the few names your own text calls, and knows from which release each is there.
+A `needs` below that fails the build (the plain build and `--check` alike), which writes nothing and prints the number
+and what sets it; a higher one builds, with a note. `new.mjs` writes the lowest the template allows (321: both templates
+and the default engine files take the clean-ups' parts of 7 December 2026); take a part that came later (`NETG`, 323)
+and the build tells you to raise it. Keep a higher `needs` only where your story leans on a change made inside a part that
+kept its name, which no floor sees: an older app would open it and draw it wrong. The floors are in
+`tools/engine/story.mjs` (`FIRST_SHELL`, `NEEDS_FLOOR`, `PART_FLOOR`, `ROW_FLOOR` and the rest; `needsFloor`). A set of yours that takes `smin`, `smax` or `perp` (a `//#use`
 line in your own `engine/e1_head.js`, a copy of the default, before `//@@SETS@@`) is drawn by `tools/engine/shot.mjs`,
 not by a `harness.html` of your own that loads set files with the kit alone.
 
@@ -119,6 +163,11 @@ A first `story.json`:
 
 ## 2. Making one from the template
 
+`node tools/packages/new.mjs <key>` (the quick start) does steps 2 to 4 below and leaves nothing to rename: the template's
+set is your first set (`--set <name>`), its data `<KEY>_DATA`, and `story.json` and `README.md` are written with *FILL IN*
+where only you know the words. `--globe` starts from the globe template (section 13). Run `node tools/packages/new.mjs
+--help` for every switch. By hand, the same steps:
+
 1. Pick the key (above).
 2. Copy the template to `packages/<key>/src/`, all but its `minis.js`, from the repository's root:
 
@@ -128,7 +177,8 @@ A first `story.json`:
    ```
 
    That gives `build.mjs`, `README.md`, `timeline.json` (the chapters and every timed change, as data: section 4),
-   `sets/` (the template's set, `orb.js`) and `engine/` with two files of your own, `e3_story.js` (the chapters' words)
+   `sets/` (the template's set, `orb.js`, and its data, `data.js`, whose `YOURKEY_DATA` you may rename) and `engine/` with
+   two files of your own, `e3_story.js` (the chapters' words)
    and `e4_explore.js` (explore mode); the rest of the engine files are the shared defaults (below). The template's `README.md` is now your `src/README.md`: rewrite it to say what your story is, its sets and
    its data.
 3. The template's `minis.js` (left out above) is an example miniature named `yourkey`. Take it only when you make your
@@ -155,6 +205,7 @@ You now have the template's set (points in a ball) in a two-chapter story. Make 
 
 | File | What you write there |
 | --- | --- |
+| `sets/data.js` | the story's data and the numbers it quotes, one constant (`<KEY>_DATA`) with its `facts` (section 3, "A file of data or helpers"); first in `build.mjs`'s `SETS` |
 | `sets/<name>.js` | one file per set (section 3); list them in `build.mjs`'s `SETS`, helpers first (hello: `['net', 'ring', 'path']`); another story's set as `'<key>/<set>'` (section 3, "Another story's set") |
 | `timeline.json` | the chapters (key, name, start, end), the params' start values and every timed change: sets shown and hidden, params eased, camera waypoints, story labels, panel lines, sound cues (section 4) |
 | `engine/e3_story.js` | `SET_ORDER` (the sets in the order the story shows them), the numbers the story quotes (`FACTS`), each chapter's text, its lines named for the timeline, and `buildStory`, whose `tlRun` builds the timeline and runs what your code times itself (section 4) |
@@ -317,6 +368,26 @@ in metres (one unit is one metre, eyes 1.6 m above the floor), places itself wit
 and never moves `GL.rig`; the grip moves only its panel. The pass story mixes the two: its school of fish is life size
 inside a story that is not (`"life": false`, its own holder `XR.lifeOff`).
 
+**A file of data or helpers.** A file of `sets/` need not be a set: the story's data, the numbers it quotes, or helpers
+several sets share (hello's `net.js`, the trial's network). It declares one constant, made by a function run once, and
+ends with its Node export line:
+
+```js
+const TRIAL_DATA = (() => {
+  const N = 1500, SEED = 7;
+  const facts = { points: N };          // every number the text quotes, computed here
+  return { N, SEED, facts };
+})();
+if (typeof module !== 'undefined') module.exports = TRIAL_DATA;
+```
+
+List it in `build.mjs`'s `SETS` before the sets that read it (`['data', 'trial']`). The build drops the export line and
+pastes the rest inside the story's function, so in the story it is a plain constant every set, the scene and the text
+read; your `src/test-data.mjs` reads the same file in Node (with `vm`, as `new.mjs`'s stub does, or `require`). Name the
+constant after the story (`<KEY>_DATA`; `new.mjs` does), never a short name a part may have (`GL`, `X`, `S`): the
+build refuses a name declared twice and says where both are. `e3_story.js` then takes the numbers once:
+`const FACTS = TRIAL_DATA.facts;` (section 4, "The numbers it quotes").
+
 **Another story's set: `uses`** (step 15, 7 December 2026). Your build's list of sets may name another story's set
 as `'<key>/<set>'`: `const SETS = ['data', 'lbi/body', 'organ']` pastes `packages/lbi/src/sets/body.js` between your own
 `data.js` and `organ.js`, as it is (its Node export line dropped, as your own sets'). `{ use: 'micro/organs', upTo:
@@ -355,7 +426,9 @@ are story time in seconds. `C.ring.a` is a chapter's start; `T_END` the story's 
 
 **The numbers it quotes: `FACTS`.** Compute every number the story shows from the data, once, at load (hello:
 `FACTS.none.avg`, the average handshakes with no shortcut, from its own network). Never type a number in where it can
-be computed.
+be computed. Both templates (and so `new.mjs`) declare it in `e3_story.js` from the data file, `const FACTS =
+<KEY>_DATA.facts;`, and quote it in the text (`${fmt(FACTS.points)} points gather into a ball.`); computing the facts in
+`sets/data.js` keeps them where `src/test-data.mjs` can check each one (section 3, "A file of data or helpers").
 
 **The text: `buildStory()`.** Each chapter is a `<section>` of HTML, its lines shown and hidden on story time:
 
@@ -660,10 +733,15 @@ names one thing on the panel, for pointing), for such a pane or a custom row's `
 - `vSlider(ctx, P, id, x, y, w, value, lo, hi, colour, set)`: a slider 48 px high; dragging it calls `set(v)` with
   `v` not rounded.
 
-The parts a row kind needs are `//#use` lines of yours. The build checks those of the rows `search`, `list`, `seg`,
-`plot` and `ends` (it names a missing one and asks for `needs` 320, 311 for `search`); the others it does not: a missing one throws when the
-row is first drawn (on the page when its tab is first written, in the headset when it is first shown), so open each tab
-on both sides once (section 10). By kind, in `e4_explore.js` and in `e6_panels.js` (the default `e6_panels.js` takes
+The parts a row kind needs are `//#use` lines of yours. The build checks them for every kind but a custom row (since 8
+December 2026; before, only `search`, `list`, `seg`, `plot` and `ends`): a missing part fails the build, which names it,
+the `//#use` line to add and the file (and says when you take the default `e6_panels.js` and must copy it first), and a
+missing name of your own (a slider's `NUM`, `sOf`, `vOf`, `setNum`) says where to declare it; `list`, `seg`, `plot` and
+`ends` also ask for `needs` 320, `search` 311. A custom row's `html` and `draw` are yours: what they call throws when the
+row is first drawn, and `check.mjs --load` paints the page's pane and the headset's panel on every tab (section 10), so
+it shows there. The build reads as a row each object written in a tab's list (or pushed, concatenated or mapped into it):
+a `num` or `stats` key inside a row (a list's items), in a table or in a constant of yours is no row and asks for
+nothing; a row you first keep in a constant is not read, and only `check.mjs --load` meets it. By kind, in `e4_explore.js` and in `e6_panels.js` (the default `e6_panels.js` takes
 `drawTabPane drawPane flow head~2 vSlider stats`; a row that needs more, `numRow` or `stats~2`, needs your own copy):
 
 | Rows | `e4_explore.js` | `e6_panels.js` |
@@ -869,6 +947,15 @@ The rules:
 - The rest of the returned object's `collab` (`APP`, `scene`, `view`, `setView`, `hover`, `panel`, `place`) is the same
   in every story: keep the template's.
 
+**Settings that belong to the device.** The headset's own settings are the shell's or the device's, each person's for
+themselves: never a field of your `XDEF`, `X` or `collabState()`, and never a switch of your own that does the same
+(`AGENTS.md`, "The shell and stories"): labels, cards, free moving, subtitles, the two sound switches (sound effects and
+narration), panels, frame rate, refresh rate, automatic quality, occlusion and its smooth edges, moving with the sticks,
+menu sharing, my body, bodies, talk and the menu's level. So a story does not add a *Show labels* switch: the headset's
+Labels setting hides them, for that person. What your story shows by choice (which labels a scene names, a layer on or
+off) is an outcome and may be shared, under its own name. Anything else per device stays out of the state too: the pass
+story's language, its slideshow and its panels mode.
+
 A device without your package shows your station as *Not on this device*.
 
 ## 7. The headset
@@ -1022,14 +1109,18 @@ node tools/packages/check.mjs packages/<key> --load --phone
 
 `check.mjs --load` serves the app with your package alone, opens it headless (Playwright with Chromium), waits for it to
 load, plays a moment, opens explore mode, checks that `apply(state())` gives the same state back and fails on any
-console error; `--phone` does it again at a phone's size (390 x 844, touch); `--shots <dir>` keeps pictures. hello
-passes with `--load --phone`.
+console error. It also paints the headset's panel on the page as a headset does, once during the story and once on each
+of explore mode's tabs, and fails on a throw there, naming the tab (8 December 2026: a slider whose drawing part was
+missing passed every other check and threw only in a headset), or where there is no panel to paint at all. `--phone` does it again at a phone's size (390 x 844,
+touch); `--shots <dir>` keeps pictures, the panel's among them (`<key>-desktop-panel-<tab>.png`). hello passes with
+`--load --phone`.
 
 Playwright must be where Node finds it from the repository's folder: `npm i --no-save playwright` and
 `npx playwright install chromium` there, once (git ignores `node_modules`). With Playwright installed globally, set
 `PLAYWRIGHT_MODULE` to its `index.mjs` (for example `/usr/lib/node_modules/playwright/index.mjs`), or link the global
 `node_modules` folder into the repository's folder. A new `git worktree` has no `node_modules` of its own. Without it,
-`--load` stops with *Cannot find package 'playwright'*.
+`--load` stops with *Cannot find package 'playwright'* and says which of these to do (with the global copy's path where
+there is one beside your Node).
 
 *Fixed in networks-v301:* until then a package with `"list": "hidden"` failed `--load` with *TypeError: Cannot read
 properties of null (reading 'focus')*: the check's page holds only your package, a hidden one gives the Stories screen no
@@ -1105,7 +1196,8 @@ node tools/engine/shot.mjs soil field,net --t 2             # two sets in one fr
   `--call '<code>'` runs once first, with `set`, `sets`, `S`, `K` and `peek` (an expression read inside your program).
 - `--fov`, `--near`, `--far` (32, 0.01, 200), `--no-labels`, `--no-info`, `--bg rrggbb`, `--no-build`.
 
-It prints each picture's file and numbers (build ms, draws, triangles, points, lines, the params and views), the page's
+It prints each picture's file and numbers (build ms, draws, triangles, points, lines, the params as drawn, your `--p`
+and `--params` among them, and the views), the page's
 notes and errors, and exits 1 on an error. It refuses in words, with no picture: a switch it does not know, a number
 that is not one, a set your story does not have, a view your set does not name and a param name no set declares or reads
 (each with what there is, and *did you mean* where a name is a letter or two off). A `warning:` from the build names a
@@ -1163,7 +1255,9 @@ and `docs/agents/*` are brought up to date by the maintainers at a release. Your
 
 ## 12. What is coming
 
-From `docs/plan-2026-12-06.md`. Until a step is done, use the way this guide describes.
+From `docs/plan-2026-12-06.md` (the numbered steps, all done) and `docs/plan-2026-12-08.md` (the framework for future
+stories, F1 to F8: the preparations, with only airports moved onto them for now). Until a step is done, use the way this
+guide describes.
 
 | Step | What it brings an author |
 | --- | --- |
@@ -1180,6 +1274,14 @@ From `docs/plan-2026-12-06.md`. Until a step is done, use the way this guide des
 | 19 | done (7 December 2026, on networks-v312, all 25 stories): the budgets (`tools/bench/budgets/quest-3.json`) and `DRAWING.md`'s numbers measured again |
 | - | done (needs 320, 7 December 2026; airports, pass and the exposome): the globe parts, a globe, its camera, labels pinned to a set's point and a legend (section 13) |
 | - | done (needs 320, 7 December 2026; airports): the rest of airports on the template: its panes and the bar in `PANES` (the rows `list`, `seg`, `big`, `plot`, `ends`, section 5), its state in `XDEF` (the kind `int[]`, `COLLAB_V` 1, `FORMAT` `networks-68`), the shared `sfxPos`, `initKeys` with `SEARCH_KEY`, `xrPickSuggestion` |
+| F1 | done (8 December 2026, tools only): the build checks each pane row's drawing parts and `needs` (the plain build too, printing the lowest `needs`); `check.mjs --load` paints the headset's panel on every tab; `shot.mjs` prints the params as drawn (sections 1, 5 and 10) |
+| F5 | done (8 December 2026, tools only): `node tools/packages/new.mjs <key> [--globe]`, both templates with a data file and `FACTS`, the quick start at the top of this guide |
+| F2 | coming: defaults you add to instead of replacing (`//#extend`), and the build adding the drawing parts each pane row needs, so a slider needs no copy of `e6_panels.js`; airports first |
+| F3 | coming: the plumbing out of your files: `exploreTargets`, `buildExplore`, `pickTab`, `renderAll` and the pick stubs as default parts with small hooks, one list of sets; airports first |
+| F4 | coming: each control described once in `XDEF` (`num`, `toggle`, `param`): a slider or an on/off switch in a line or two, a `toggle` row kind |
+| F6 | coming: the narration as data in both templates, proven with a synthetic voice |
+| F7 | coming: a starter for network stories, `tools/packages/template-net/`: a small-network drawing part, a seeded generator, a Network tab, `NETG` usable from a set |
+| F8 | coming: the trial again, a small story from `new.mjs`, its friction logged |
 
 ## 13. A globe story
 
@@ -1187,7 +1289,8 @@ The Earth as the scene, the airports story's look (7 December 2026; `needs` 320,
 globe template takes; every part and option in
 `tools/engine/SPEC.md`, "The globe parts"). Two ways, the second building on the first.
 
-**The globe template** (`tools/packages/template-globe/`: the Earth as a set, the template's camera). Copy it instead of
+**The globe template** (`tools/packages/template-globe/`: the Earth as a set, the template's camera, the places in
+`sets/data.js`). `node tools/packages/new.mjs <key> --globe --build` starts one (Quick start). By hand: copy it instead of
 the template in section 2, step 2, and go on with steps 3 to 6 as there, with `"needs": 321` (or the release you build
 against) in `story.json`:
 

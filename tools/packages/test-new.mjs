@@ -1,0 +1,115 @@
+// tools/packages/new.mjs, the scaffolder (F5, 8 December 2026), on a made-up app folder in the temporary folder (--root):
+// - refused, writing nothing: a key that is not one, one the app has (hello), a page's (studio), a word the address uses,
+//   a folder there already, a set's name that is no name, a word JavaScript keeps, a word the timeline keeps or
+//   constructor, a key whose set's name (made from it) is such a word (the message says to keep the key and give --set),
+//   a switch it does not know;
+// - from the template, with --build and --title: story.json (the key, the title, hidden, engine 1, needs the build's floor:
+//   the plain build then says nothing on needs, and the floor is no higher than sw.js's shell), README.md, src/ with the key
+//   and the set's name put in everywhere (no orb left, the set's file and params, SET_ORDER, SCENES, the timeline, SETS),
+//   the data as <KEY>_DATA read as FACTS; main.js built, the build's --check passing, the index written and current
+//   (scan.mjs --root --check), its own test-data.mjs passing, check.mjs without --load ok with its FILL IN warnings;
+// - from the globe template (--globe --set world): the same, no earth left, the globe's places the data's;
+// - a set's name, made from the key, that the template's code also uses as a name (step: STEP, exploreStep, the step sound):
+//   built and listed (the set's name is never a name the code binds; the review of F5);
+// - (browser) check.mjs --load on both: loaded, played, explored, the headset's panel painted; skipped with --no-browser.
+// usage: node tools/packages/test-new.mjs [--no-browser]   (exits 1 on a failure, a throw too; its made-up app in the
+// temporary folder, removed when every check passed, else kept and named)
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { spawnSync } from 'child_process';
+import { fileURLToPath } from 'url';
+const here = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(here, '..', '..');
+let bad = 0, checks = 0;
+const ok = (c, m, more) => { checks++; if (!c) { bad++; console.log('FAIL ' + m + (more !== undefined ? ': ' + String(more).slice(0, 1500) : '')); } };
+const node = (args, o = {}) => { const r = spawnSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8', timeout: o.timeout || 120000 }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
+const NEW = path.join(here, 'new.mjs');
+// a made-up app folder: what the scan reads of one (stories/list.js, tools/packages/SPEC.md) and packages/
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'new-test-')), R = path.join(TMP, 'app');
+// (a throw ends the test before its last line: the made-up app is kept then too, and named; the review of F5)
+let summed = false;
+process.on('exit', () => { if (!summed) console.log(`FAIL test-new.mjs ended by a throw (above): the made-up app kept: ${R}`); });
+for (const f of ['stories/list.js', 'tools/packages/SPEC.md']) { fs.mkdirSync(path.dirname(path.join(R, f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(R, f)); }
+fs.mkdirSync(path.join(R, 'packages'));
+const shell = +/const VERSION = '[a-z-]*v(\d+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1];
+const has = k => fs.existsSync(path.join(R, 'packages', k));
+const textOf = dir => { const out = []; (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(js|mjs|json)$/.test(e.name) && !['program.json', 'shape.json'].includes(e.name)) out.push([path.relative(dir, p), fs.readFileSync(p, 'utf8')]); } })(dir); return out; };
+
+// ---- refused, nothing written
+const word = [...(/never a word the address already uses \(([^)]*)\)/.exec(fs.readFileSync(path.join(here, 'SPEC.md'), 'utf8')) || [])[1].matchAll(/`([a-z0-9-]+)`/g)].map(m => m[1]).find(w => /^[a-z][a-z0-9-]{1,30}$/.test(w));
+for (const [args, re, what] of [
+  [['Bad'], /is not a key/, 'a key with a capital'],
+  [['x'], /is not a key/, 'a key of one letter'],
+  [['hello'], /is a story the app has/, 'a story the app has (hello)'],
+  [['studio'], /stories\/list\.js/, 'a page of the app\'s own (studio)'],
+  [[word], /a word the app's address uses/, `a word the address uses (${word})`],
+  [['newx', '--set', 'Big'], /a set's name is a lower-case letter/, 'a set\'s name that is no name'],
+  [['newx', '--set', 'class'], /a word JavaScript keeps/, 'a set\'s name JavaScript keeps'],
+  [['newx', '--set', 'camera'], /--set camera: a word the timeline or the data names for itself/, 'a set\'s name the timeline keeps'],
+  [['newx', '--set', 'constructor'], /--set constructor: a name every object has/, 'a set\'s name every object has (constructor)'],
+  [['panel'], /the key panel is fine, but the first set's name is made from it \(panel: the key without its dashes\), and that is a word the timeline .*--set <name>/, 'a key whose set\'s name (made from it) the timeline keeps: keep the key, give --set'],
+  [['newx', '--frob'], /--frob: no such switch/, 'a switch it does not know'],
+]) {
+  const r = node([NEW, ...args, '--root', R]);
+  ok(r.code === 1 && re.test(r.out), `refused: ${what}`, r.out);
+}
+ok(fs.readdirSync(path.join(R, 'packages')).length === 0, 'the refused runs wrote nothing', fs.readdirSync(path.join(R, 'packages')).join(' '));
+
+// ---- one from each template
+const made = [];
+for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial network'], 'trialn', 'TRIALN_DATA', 'orb'], ['globex', ['--globe', '--set', 'world'], 'world', 'GLOBEX_DATA', 'earth']]) {
+  const r = node([NEW, key, ...extra, '--root', R, '--build']), pkg = path.join(R, 'packages', key), src = path.join(pkg, 'src');
+  ok(r.code === 0 && /^wrote \S*packages\/\w+\/: story\.json \(needs \d+: the lowest the template's parts allow\)/m.test(r.out) && new RegExp(`wrote \\S*packages/${key}/main\\.js`).test(r.out) && /packages\/index\.json written/.test(r.out), `${key}: written, built and listed (--build)`, r.out);
+  if (!has(key)) continue;
+  made.push(key);
+  const sj = JSON.parse(fs.readFileSync(path.join(pkg, 'story.json'), 'utf8'));
+  ok(sj.key === key && sj.api === 1 && sj.list === 'hidden' && sj.engine === 1 && Number.isInteger(sj.needs) && sj.needs >= 321 && sj.needs <= shell, `${key}: story.json's key, list, engine and needs (321 to ${shell})`, JSON.stringify(sj));
+  ok(key !== 'trialn' || sj.title === 'Trial network', `${key}: --title is story.json's title`, sj.title);
+  for (const f of ['README.md', 'src/README.md', 'src/build.mjs', 'src/timeline.json', 'src/engine/e3_story.js', 'src/engine/e4_explore.js', 'src/sets/data.js', `src/sets/${set}.js`, 'src/test-data.mjs', 'main.js'])
+    ok(fs.existsSync(path.join(pkg, f)), `${key}: ${f} is there`);
+  ok(!fs.existsSync(path.join(src, 'sets', gone + '.js')) && !fs.existsSync(path.join(src, 'minis.js')), `${key}: no example set (sets/${gone}.js) and no minis.js left to delete`);
+  const left = textOf(src).filter(([, t]) => new RegExp(`\\b${gone}\\b|\\b${gone}_|YOURKEY`).test(t)).map(([f]) => f);
+  ok(!left.length, `${key}: the template's set's name (${gone}) and YOURKEY gone from every source`, left.join(' '));
+  const T = f => fs.readFileSync(path.join(src, f), 'utf8');
+  ok(new RegExp(`^const SETS = \\['data', '${set}'\\];$`, 'm').test(T('build.mjs')) && new RegExp(`^const SET_ORDER = \\['${set}'\\];$`, 'm').test(T('engine/e3_story.js'))
+    && new RegExp(`^SETS\\.${set} = `, 'm').test(T(`sets/${set}.js`)) && new RegExp(`\\['${set}', `).test(T('engine/e4_explore.js')) && new RegExp(`"set": "${set}"`).test(T('timeline.json')),
+  `${key}: the set ${set} in build.mjs's SETS, SET_ORDER, SETS.${set}, SCENES and the timeline`);
+  ok(new RegExp(`^const ${data} = \\(\\(\\) => \\{$`, 'm').test(T('sets/data.js')) && new RegExp(`^if \\(typeof module !== 'undefined'\\) module\\.exports = ${data};$`, 'm').test(T('sets/data.js'))
+    && new RegExp(`^const FACTS = ${data}\\.facts;$`, 'm').test(T('engine/e3_story.js')) && /\$\{[^}]*FACTS\./.test(T('engine/e3_story.js')), `${key}: the data ${data} with its export line, read as FACTS and quoted in the text`);
+  ok(key !== 'globex' || /places: GLOBEX_DATA\.places/.test(T('engine/e2_scene.js')), `${key}: the globe's places are the data's`);
+  let b = node([path.join(src, 'build.mjs'), '--root', ROOT, '--check']);
+  ok(b.code === 0 && /is up to date/.test(b.out) && /byte for byte/.test(b.out), `${key}: the build's --check passes`, b.out);
+  b = node([path.join(src, 'build.mjs'), '--root', ROOT]);
+  ok(b.code === 0 && !/needs/.test(b.out), `${key}: a plain build says nothing on needs (new.mjs wrote the floor)`, b.out);
+  b = node([path.join(ROOT, 'tools', 'packages', 'scan.mjs'), '--root', R, '--check']);
+  ok(b.code === 0, `${key}: the index is current (scan.mjs --root --check)`, b.out);
+  b = node([path.join(src, 'test-data.mjs')]);
+  ok(b.code === 0 && /^(\d+) of \1 checks passed$/m.test(b.out), `${key}: its own test-data.mjs passes`, b.out);
+  b = node([path.join(here, 'check.mjs'), pkg]);
+  ok(b.code === 0 && /story\.json: kick still says "FILL IN/.test(b.out) && /story\.json: authors still says "FILL IN/.test(b.out), `${key}: check.mjs ok, warning on the fields to fill`, b.out);
+  // the refusal of a folder there already, now that there is one
+  b = node([NEW, key, '--root', R]);
+  ok(b.code === 1 && /is there already/.test(b.out), `${key}: a second new.mjs ${key} refused (the folder is there)`, b.out);
+}
+// ---- a set's name, made from the key, that the template's code also uses as a name (STEP, exploreStep, the step sound):
+// no clash, since the set's name is only ever a property, a key, a string or its params' start
+{
+  const r = node([NEW, 'step', '--root', R, '--build']), src = path.join(R, 'packages', 'step', 'src');
+  ok(r.code === 0 && /the set step, the data STEP_DATA/.test(r.out) && /wrote \S*packages\/step\/main\.js/.test(r.out), 'step: a set named step (from the key) written, built and listed', r.out);
+  const b = has('step') ? node([path.join(src, 'build.mjs'), '--root', ROOT, '--check']) : { code: -1, out: 'not written' };
+  ok(b.code === 0 && /byte for byte/.test(b.out), 'step: its build\'s --check passes', b.out);
+  const c = node([path.join(ROOT, 'tools', 'packages', 'scan.mjs'), '--root', R, '--check']);
+  ok(c.code === 0, 'step: the index is current (scan.mjs --root --check)', c.out);
+}
+// (browser) the story loads, plays, explores, and its headset panel paints
+if (!process.argv.includes('--no-browser')) {
+  for (const key of made) {
+    const r = node([path.join(here, 'check.mjs'), path.join(R, 'packages', key), '--load'], { timeout: 280000 });
+    ok(r.code === 0 && new RegExp(`loaded ${key} on a desktop page: \\d+ s of story, played, explored; the headset's panel painted [2-9]`).test(r.out), `${key} (browser): check.mjs --load passes, the headset's panel painted`, r.out);
+  }
+} else console.log('(--no-browser: check.mjs --load left out)');
+
+summed = true;
+if (!bad) fs.rmSync(TMP, { recursive: true, force: true });
+console.log(bad ? `${checks - bad} of ${checks} checks passed, ${bad} FAILED (the made-up app kept: ${R})` : `${checks} of ${checks} checks passed (a made-up app in ${R}, removed)`);
+process.exit(bad ? 1 : 0);

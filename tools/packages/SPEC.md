@@ -219,7 +219,13 @@ whole (no `engine` in `story.json`) gets a note instead: its own code cannot be 
 parts themselves are read by `node tools/packages/check.mjs --engine` (each part of `tools/engine/e*.js` by itself, and
 `kit.js`; each warning names its file, line and part; exits 0). With `--load` it also serves
 the app, opens the package headless (as `tools/engine/same.mjs` does), waits for it to load, plays a moment, opens explore
-mode and fails on any console error.
+mode and fails on any console error; since F1 (8 December 2026) it also paints the headset's main panel on the page as a
+headset does (`panelTick(XR.main, now, true)`, and the foot), once during the story and once on each of explore mode's
+tabs (`TABS`, each picked by `pickTab`), and fails on a throw there, naming the tab (`--shots` keeps each panel's picture);
+no panel to paint (no `XR.main` or no `panelTick`) fails a story the engine puts together (`engine: 1`, which always has
+one), once a page, and is a warning for any other.
+A Playwright it cannot load is a failure that says how to get one (the checkout's `node_modules` link,
+`PLAYWRIGHT_MODULE`). A `story.json` field that still says *FILL IN* (`tools/packages/new.mjs`'s placeholders) is warned.
 
 ## Frame time in a headset: a checklist (details: `docs/agents/stories.md`, "Frame time in a headset")
 
@@ -243,6 +249,13 @@ explore mode) and its own sets and story, as the built stories are made (`docs/a
 story's own code, put together by the shell when it opens, so the app's later changes to the shared parts reach it with
 no build ("Put together when it opens" below); without, the whole program, which the app's later changes reach only when
 its author builds it again. `packages/hello/` is the example (on the Experiments set, or `#hello`), in the new form.
+`node tools/packages/new.mjs <key> [--globe] [--set <name>] [--title "..."] [--build] [--root <dir>]` (8 December 2026)
+does the copying and renaming: it refuses a key that is not one or that `stories/list.js`, the address or a folder
+already has (with `--root` too: the app's own keys stay taken), and a set's name that is no plain name or one the
+timeline, the data or JavaScript keeps (`constructor` among them), copies the template (or `template-globe`) to `packages/<key>/src/` with its set and data renamed for the key
+(`<KEY>_DATA` in `sets/data.js`, a test of it in `src/test-data.mjs`), writes `story.json` (hidden, `engine` 1, the
+lowest `needs` the template's parts allow, the fields it cannot know as `FILL IN`, which `check.mjs` warns about) and a
+`README.md`, and with `--build` builds and scans (`AUTHORING.md`, "Quick start"; its test `test-new.mjs`).
 
 ### Put together when it opens (`engine`, v276)
 

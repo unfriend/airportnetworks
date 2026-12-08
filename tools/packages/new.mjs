@@ -1,0 +1,206 @@
+// A new story package from the template (F5, 8 December 2026: the trial of that day copied the template by hand, renamed
+// its example set in five places of four files and could delete nothing; tools/packages/AUTHORING.md, "Quick start").
+// usage (from anywhere): node tools/packages/new.mjs <key> [--globe] [--set <name>] [--title "<title>"] [--build] [--root <dir>]
+// It writes packages/<key>/ in the app's folder (the folder this tool is in, or --root's: a copy elsewhere, a test's):
+//   story.json   the key, the title (--title, else FILL IN), "list": "hidden", "engine": 1, needs the lowest the
+//                template's parts allow (the build's floor, tools/engine/story.mjs needsFloor; sw.js's shell number if it
+//                cannot be read), the fields only you know saying FILL IN (check.mjs warns while one does)
+//   README.md    who made it, what it shows, its data and the permission to show it: FILL IN
+//   src/         the template's (tools/packages/template, or template-globe with --globe) build.mjs, timeline.json and
+//                engine files, its set as sets/<set>.js and its data as sets/data.js, with the story's key and the set's
+//                name put in everywhere (build.mjs's SETS, SET_ORDER, NARROW, SCENES, the timeline, the set's params, the
+//                data's <KEY>_DATA): nothing left to rename or delete; src/README.md (what each file is for) and
+//                src/test-data.mjs (the story's own test of its data, a start)
+// --set <name>: the first set's name (a lower-case letter, then letters or digits; unsaid: the key without its dashes, or
+// earth with --globe). --build: then builds it (src/build.mjs) and writes the index (tools/packages/scan.mjs, --root's with
+// --root), the only file it writes outside packages/<key>/. It refuses, writing nothing: a key that is not one (a lower-case
+// letter, then 1 to 30 lower-case letters, digits or -), one the app has (stories/list.js, a story in packages/: the app
+// this tool is in, with --root too, since a story made in a copy is meant to come into the app, where that key is taken),
+// a word the address uses (SPEC.md's list), a folder packages/<key> that is there already (--root's); a set name that is
+// not one.
+import fs from 'fs';
+import path from 'path';
+import vm from 'vm';
+import { spawnSync } from 'child_process';
+import { fileURLToPath, pathToFileURL } from 'url';
+
+const here = path.dirname(fileURLToPath(import.meta.url)), APP = path.join(here, '..', '..');
+const A = process.argv.slice(2), val = f => { const i = A.indexOf(f); return i >= 0 ? A[i + 1] : null; };
+const VALUED = ['--set', '--title', '--root'], FLAGS = ['--globe', '--build', '--help', '-h'];
+const fail = m => { console.log(m); process.exit(1); };
+if (A.includes('--help') || A.includes('-h') || !A.length) {
+  const t = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n');
+  console.log(t.slice(0, t.findIndex(l => !l.startsWith('//'))).map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
+  process.exit(A.length ? 0 : 1);
+}
+for (let i = 0; i < A.length; i++) {
+  if (VALUED.includes(A[i])) { if (A[i + 1] === undefined || A[i + 1].startsWith('--')) fail(`${A[i]} wants a value`); i++; continue; }
+  if (A[i].startsWith('-') && !FLAGS.includes(A[i])) fail(`${A[i]}: no such switch (${[...VALUED, ...FLAGS.slice(0, 2)].join(' ')})`);
+}
+const key = A.find((a, i) => !a.startsWith('-') && !VALUED.includes(A[i - 1]));
+const GLOBE = A.includes('--globe'), ROOT = path.resolve(val('--root') || APP), TPL = path.join(here, GLOBE ? 'template-globe' : 'template');
+const TPL_SET = GLOBE ? 'earth' : 'orb';
+
+// ---- the key and the set's name, checked before anything is written
+if (!key) fail('usage: node tools/packages/new.mjs <key> [--globe] [--set <name>] [--title "<title>"] [--build] [--root <dir>]');
+if (!/^[a-z][a-z0-9-]{1,30}$/.test(key)) fail(`${key} is not a key: a lower-case letter, then 1 to 30 lower-case letters, digits or - (tools/packages/SPEC.md, "story.json")`);
+const ctx = { self: {} };
+vm.runInNewContext(fs.readFileSync(path.join(APP, 'stories', 'list.js'), 'utf8'), ctx, { filename: 'stories/list.js' });
+const taken = new Set([...(ctx.self.STORY_LIST || []), ...(ctx.self.STORY_EXTRA || [])].map(m => m && m.key));
+const words = (/never a word the address already uses \(([^)]*)\)/.exec(fs.readFileSync(path.join(here, 'SPEC.md'), 'utf8')) || [])[1] || '';
+const reserved = new Set([...words.matchAll(/`([a-z0-9-]+)`/g)].map(m => m[1]));
+if (taken.has(key)) fail(`${key} is a key of the app's own pages (stories/list.js): pick another`);
+if (reserved.has(key)) fail(`${key} is a word the app's address uses (tools/packages/SPEC.md, "story.json"): pick another`);
+if (fs.existsSync(path.join(APP, 'packages', key, 'story.json'))) fail(`${key} is a story the app has (packages/${key}/story.json): pick another`);
+// (paths said from the app's folder, where the commands below run; one outside it, whole)
+const pkg = path.join(ROOT, 'packages', key), rel = p => { const r = path.relative(APP, p); return !r ? '.' : r.startsWith('..') || path.isAbsolute(r) ? p : r; };
+if (fs.existsSync(pkg)) fail(`${rel(pkg)} is there already: new.mjs writes only a new folder (pick another key, or move that folder away first)`);
+// the set's name: a set's key is the start of each of its params (<set>_a, its fade) and SETS.<set>, so a plain name; not
+// one the timeline's events name for themselves (camera, panel, labels, sound, globe) nor the data's file, nor constructor
+// (every object has one: SETS.constructor, GL.sets.constructor would be Object's). In the template's text the set's name
+// is only ever a property (SETS.orb), a key (NARROW's), a string (SET_ORDER, SCENES, the timeline) or its params' start
+// (orb_grow), never a name the code binds, so it cannot clash with one (step, scene, main ...: test-new.mjs builds one)
+const JS_WORDS = new Set(('break case catch class const continue debugger default delete do else enum export extends false finally for function if '
+  + 'import in instanceof new null return super switch this throw true try typeof var void while with yield let static implements interface package '
+  + 'private protected public await arguments eval').split(' '));
+const NOT_SET = new Set(['camera', 'panel', 'labels', 'sound', 'globe', 'data', 'constructor']);
+const set = val('--set') || (GLOBE ? 'earth' : key.replace(/-/g, ''));
+if (!/^[a-z][a-z0-9]{0,23}$/.test(set)) fail(`--set ${set}: a set's name is a lower-case letter, then up to 23 lower-case letters or digits (its params are ${set}_a ...)`);
+if (JS_WORDS.has(set) || NOT_SET.has(set)) {
+  const why = JS_WORDS.has(set) ? 'a word JavaScript keeps' : set === 'constructor' ? 'a name every object has' : 'a word the timeline or the data names for itself';
+  fail(val('--set') ? `--set ${set}: ${why}; give the set another name` : `the key ${key} is fine, but the first set's name is made from it (${set}: the key without its dashes), and that is ${why}: keep the key and name the set with --set <name>`);
+}
+const title = val('--title') !== null ? val('--title').trim() : '';
+if (val('--title') !== null && !(title && title.length <= 120)) fail('--title: one line of words, at most 120 characters');
+const DATA = key.toUpperCase().replace(/-/g, '_') + '_DATA', Title = set[0].toUpperCase() + set.slice(1);
+
+// ---- the needs: the lowest the template's own text allows (the build's floor, read off the template as it is: putting in
+// the key and the set's name changes no part it takes)
+const { setsText, texts, needsFloor } = await import(pathToFileURL(path.join(APP, 'tools', 'engine', 'story.mjs')).href);
+const TL = await import(pathToFileURL(path.join(APP, 'tools', 'engine', 'timeline.mjs')).href);
+const shellOf = () => { const m = /const VERSION = '[a-z-]*v(\d+)'/.exec(fs.readFileSync(path.join(APP, 'sw.js'), 'utf8')); return m ? +m[1] : null; };
+const tplSets = (/const SETS = (\[[^\]]*\]);/.exec(fs.readFileSync(path.join(TPL, 'build.mjs'), 'utf8')) || [])[1];
+let needs = null, needsWhy = '';
+try {
+  const list = JSON.parse(tplSets.replace(/'/g, '"'));
+  needs = needsFloor(texts(TPL, key, setsText(TPL, list) + TL.pasteText(TL.read(TPL).data)).own).floor;
+  needsWhy = 'the lowest the template\'s parts allow';
+} catch (e) { needs = shellOf(); needsWhy = `sw.js's shell number (the floor could not be read: ${e.message.split('\n')[0]})`; }
+if (!Number.isInteger(needs)) fail('no needs: neither the build\'s floor nor sw.js\'s VERSION could be read');
+
+// ---- the files, made in memory first (nothing is written until every one is made)
+const out = new Map();   // (path in the package -> text)
+const read = f => fs.readFileSync(path.join(TPL, f), 'utf8');
+// the template's set's name, its params and its data's constant, renamed (orb_grow -> <set>_grow; orbit stays orbit)
+const rename = t => {
+  let s = t.split('YOURKEY_DATA').join(DATA);
+  if (set !== TPL_SET) {
+    s = s.replace(new RegExp(`\\b${TPL_SET}_`, 'g'), set + '_').replace(new RegExp(`\\b${TPL_SET}\\b`, 'g'), set);
+    if (!GLOBE) s = s.replace(/\bOrb\b/g, Title);
+  }
+  return s;
+};
+// a line of the template's own words that says what to copy, said for the new story instead (left as it is if not found)
+const say = (t, from, to) => (t.includes(from) ? t.split(from).join(to) : t);
+const copyLine = `Copy tools/packages/${GLOBE ? 'template-globe' : 'template'} to packages/&lt;key&gt;/src and make it yours.`;
+out.set('src/build.mjs', rename(read('build.mjs')));
+out.set('src/timeline.json', rename(read('timeline.json')));
+for (const f of fs.readdirSync(path.join(TPL, 'engine')).sort()) {
+  let t = rename(read('engine/' + f));
+  t = say(t, copyLine, `Its sources are packages/${key}/src: make them yours.`);
+  t = say(t, "'The template\\'s set: points in a ball. Grow and spread them.'", "'Points in a ball. Grow and spread them.'");
+  t = say(t, "'The Earth, the globe template\\'s set. Drag to turn it; pick a view.'", "'The Earth. Drag to turn it; pick a view.'");
+  out.set('src/engine/' + f, t);
+}
+let data = rename(read('sets/data.js'));
+data = say(data, ` (tools/packages/new.mjs names the constant after the story's key: TRIAL_DATA for trial.)`, '');
+out.set('src/sets/data.js', data);
+let first = rename(read(`sets/${TPL_SET}.js`));
+first = say(first, '// The template\'s set (replace it with your own): points', `// The story's first set, ${set} (the template's: replace it with your own): points`);
+out.set(`src/sets/${set}.js`, first);
+for (const f of fs.readdirSync(path.join(TPL, 'sets'))) if (!['data.js', TPL_SET + '.js'].includes(f)) out.set('src/sets/' + f, rename(read('sets/' + f)));
+// (the template's set's name must be gone from every file the story builds from: a slip here is new.mjs's own fault)
+if (set !== TPL_SET) for (const [f, t] of out) if (new RegExp(`(['"])${TPL_SET}\\1|SETS\\.${TPL_SET}\\b|\\b${TPL_SET}_`).test(t)) fail(`new.mjs's own fault: ${f} still names the template's set ${TPL_SET}`);
+
+const sj = { key, api: 1, version: '0.1.0', title: title || 'FILL IN: the story\'s title', kick: 'FILL IN: a short line above the title', col: '#8fd3ff',
+  desc: 'FILL IN: one sentence for its card', authors: 'FILL IN: who made it', list: 'hidden', needs, engine: 1 };
+out.set('story.json', '{\n' + Object.entries(sj).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n}\n');
+const T = title || key;
+out.set('README.md', `# ${T}
+
+FILL IN: what the story shows, in a sentence or two, for someone who has not opened it.
+
+- **Made by**: FILL IN (as \`story.json\`'s \`authors\`).
+- **Data**: FILL IN: where every number comes from. Until you replace them, the numbers are the template's made-up
+  example (\`src/sets/data.js\`).
+- **Permission**: FILL IN: who allowed the data and pictures to be shown here, and how (made-up example data needs none).
+
+Its sources are \`src/\` (\`src/README.md\` says what each file is for). Made with \`node tools/packages/new.mjs\` from the
+${GLOBE ? 'globe template (`tools/packages/template-globe/`)' : 'template (`tools/packages/template/`)'}.
+`);
+out.set('src/README.md', `# ${T}: its sources
+
+This folder is the \`src/\` of the story package \`packages/${key}/\`, made by \`node tools/packages/new.mjs\` from the
+${GLOBE ? 'globe template, `tools/packages/template-globe/`' : 'template, `tools/packages/template/`'}. The author's guide is \`tools/packages/AUTHORING.md\`: start with its
+quick start. Rewrite this file as the story grows: what it shows, its sets and where its data comes from.
+
+| File | What you write there |
+| --- | --- |
+| \`sets/data.js\` | the story's data and every number it quotes, \`${DATA}\` (its \`facts\` are \`FACTS\` in the text): a file that is not a set, first in \`build.mjs\`'s \`SETS\` |
+| \`sets/${set}.js\` | the first set, \`SETS.${set}\`: what the story draws (its params start \`${set}_\`); more sets go beside it, each listed in \`build.mjs\`'s \`SETS\` and in \`SET_ORDER\` |
+| \`timeline.json\` | the chapters and every timed change: sets shown and hidden, params eased, camera waypoints, labels, panel lines, sound cues |
+| \`engine/e3_story.js\` | \`SET_ORDER\`, \`FACTS\`, each chapter's text (its lines named for the timeline) |
+| \`engine/e4_explore.js\` | explore mode: the scenes, tabs and panes (\`PANES\`), the shared state (\`XDEF\`, \`COLLAB_V\`), picking |
+${GLOBE ? '| `engine/e2_scene.js` | the globe\'s options, `GLOBE` (its views; its places are the data\'s) |\n' : ''}| \`test-data.mjs\` | your own test of the data: a check for each number the story quotes |
+
+The other engine files are the shared defaults (\`tools/engine/defaults/\`); copy one into \`engine/\` only to change it
+(\`AUTHORING.md\`, section 2, "Your own engine file"). From the repository's root:
+
+\`\`\`
+node packages/${key}/src/build.mjs && node tools/packages/scan.mjs   # after every change in src/
+node packages/${key}/src/test-data.mjs                               # the data's own test
+node tools/packages/check.mjs packages/${key} --load                 # the rules, then the story in a page and the headset's panel
+node tools/engine/shot.mjs ${key} ${set} --t 3                          # one set in a picture
+\`\`\`
+`);
+const facts = GLOBE
+  ? `ok(D.places && typeof D.places === 'object' && D.facts.places === Object.keys(D.places).length, 'facts.places counts the places the data names', D.facts.places);
+for (const [n, p] of Object.entries(D.places || {})) ok(Array.isArray(p) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180, \`the place \${n} is [latitude, longitude] in range\`, JSON.stringify(p));`
+  : `ok(Number.isInteger(D.N) && D.N > 0 && D.facts.points === D.N, 'facts.points is the number of points the set draws', D.facts.points);`;
+out.set('src/test-data.mjs', `// ${key}'s own test (tools/packages/AUTHORING.md, section 10, "Your own tests"): its data, sets/data.js, read in Node as
+// the story reads it, and the numbers it quotes (${DATA}.facts, FACTS in the text). Add a check for each number the
+// story quotes, computed again here from the data. Exits 1 on a failure; the last line sums it up.
+// usage: node packages/${key}/src/test-data.mjs
+import fs from 'fs';
+import path from 'path';
+import vm from 'vm';
+import { fileURLToPath } from 'url';
+const here = path.dirname(fileURLToPath(import.meta.url));
+let bad = 0, n = 0;
+const ok = (c, m, more) => { n++; if (c) console.log('ok   ' + m); else { bad++; console.log('FAIL ' + m + (more !== undefined ? ': ' + more : '')); } };
+// (the data file as the story has it: its Node export line finds no module here, so the constant is read back by name)
+const ctx = vm.createContext({});
+vm.runInContext(fs.readFileSync(path.join(here, 'sets', 'data.js'), 'utf8') + '\\nthis.D = ${DATA};', ctx, { filename: 'sets/data.js' });
+const D = ctx.D;
+ok(D && D.facts && typeof D.facts === 'object', 'the data has its facts (FACTS in the story)');
+for (const [k, v] of Object.entries((D && D.facts) || {})) ok(typeof v !== 'number' || Number.isFinite(v), \`facts.\${k} is a finite number where it is a number\`, v);
+${facts}
+console.log(bad ? \`\${n - bad} of \${n} checks passed, \${bad} FAILED\` : \`\${n} of \${n} checks passed\`);
+process.exit(bad ? 1 : 0);
+`);
+
+// ---- written
+for (const [f, t] of out) { const p = path.join(pkg, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, t); }
+const R = ROOT === APP ? '' : ` --root ${rel(ROOT)}`;
+console.log(`wrote ${rel(pkg)}/: story.json (needs ${needs}: ${needsWhy}), README.md and src/ (${[...out.keys()].filter(f => f.startsWith('src/')).map(f => f.slice(4)).join(' ')}) from ${path.relative(APP, TPL)}; the set ${set}, the data ${DATA}`);
+if (A.includes('--build')) {
+  const run = (args, what) => { const r = spawnSync(process.execPath, args, { cwd: APP, encoding: 'utf8' }); process.stdout.write(r.stdout || ''); process.stderr.write(r.stderr || ''); if (r.status !== 0) fail(`${what} failed (exit ${r.status}): the files are written; fix what it says and run it again`); };
+  run([path.join(pkg, 'src', 'build.mjs'), '--root', APP], 'the build');
+  run([path.join(APP, 'tools', 'packages', 'scan.mjs'), ...(ROOT === APP ? [] : ['--root', ROOT])], 'the scan');
+}
+console.log(`next, from the repository's root:
+${A.includes('--build') ? '' : `  node ${rel(path.join(pkg, 'src', 'build.mjs'))}${ROOT === APP ? '' : ` --root ${rel(APP)}`} && node tools/packages/scan.mjs${R}   # after every change in src/\n`}  node ${rel(path.join(pkg, 'src', 'test-data.mjs'))}
+  node tools/packages/check.mjs ${rel(pkg)} --load
+  node tools/engine/shot.mjs ${key} ${set} --t 3${ROOT === APP ? '' : '   (shot.mjs reads packages/ of the app\'s own folder)'}
+  node relay/server.mjs --static . --watch --build, then http://localhost:8787/#${key}
+and write the fields that say FILL IN in story.json and README.md (check.mjs warns while one does)`);

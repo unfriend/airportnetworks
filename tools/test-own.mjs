@@ -6,7 +6,8 @@
 //   packages/<key>/src/test-*.mjs and packages/<key>/src/data/test-*.mjs   a story's maths, data and sets
 //   tools/engine/test-*.mjs                                                 the shared engine's parts, groups, uses, timeline
 //   tools/studio/test-*.mjs                                                 the studio's solver, pictures and textures
-//   tools/packages/test-*.mjs                                               check.mjs's story rules' warnings (lint.mjs)
+//   tools/packages/test-*.mjs                                               check.mjs's story rules' warnings (lint.mjs), the
+//                                                                           build's row parts and needs, new.mjs's scaffold
 //   relay/test-r2.mjs, tools/nets/test.mjs, tools/nets/test-convert.mjs, tools/nets/memes/test.mjs,
 //   packages/spatial/src/layout.mjs --check                                 cheap ones of other folders
 // Those that need more than a plain run are known by name (KNOWN below): tools/engine/test-bake.mjs is given --app (this
@@ -71,6 +72,9 @@ const KNOWN = {
   // when they are missing, and only when the build's --check says main.js is current, so no committed file changes)
   'packages/pass/src/test-sets.mjs': { before: { missing: 'packages/pass/src/gen/airports.js', build: 'packages/pass/src/build.mjs' } },
   'packages/crowds/src/test-cull.mjs': { timeout: 590 },
+  // (F1, 8 December 2026: check.mjs --load on a made-up package, a minute or two)
+  'tools/packages/test-check.mjs': { timeout: 590, browser: '--no-browser' },
+  'tools/packages/test-new.mjs': { timeout: 590, browser: '--no-browser' },
 };
 const EXTRA = ['relay/test-r2.mjs', 'tools/nets/test.mjs', 'tools/nets/test-convert.mjs', 'tools/nets/memes/test.mjs', 'packages/spatial/src/layout.mjs'];
 const LEFT = [

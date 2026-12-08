@@ -268,14 +268,12 @@ export function dupes(src, sets, files, kit) {
   };
   return twice(files, [[setFile, sets], [() => 'the kit (tools/engine/kit.js)', kit]]);
 }
-// what is wrong with a story put together, [] when nothing: the program from own must be full, by assemble on the
-// sources' parts (late.mjs) and by engine.js as it is (the shell's copy); story.json's needs a shell with engine.js
-export function proof(name, sj, own, full, open = []) {
-  const bad = [], P = packed();
-  // (a file whose last line is a //#use line with no newline after it: in the whole program its last part runs straight
-  // into the next file's first line, and no //#from line can stand between them; ending the file with a newline would add
-  // one newline to the program there, a change the proof must not hide)
-  for (const f of open) bad.push(`engine/${f}.js does not end with a newline: its last line runs into the next file's in the whole program, which a //#from line cannot keep`);
+// what is wrong with story.json's needs for the story's own text (main.js in the new form), [] when nothing: below
+// FIRST_SHELL, below a NEEDS_FLOOR name its text calls, a PART_FLOOR part its //#use lines name, ROW_FLOOR's row kinds,
+// SEARCH_KEY, an 'int[]' field or a search row. Asked by proof() (--check) and, since F1 (8 December 2026: a needs too low
+// passed the plain build), by the plain build too
+export function needsBad(sj, own) {
+  const bad = [];
   if (!(Number.isInteger(sj.needs) && sj.needs >= FIRST_SHELL)) bad.push(`story.json's needs is ${sj.needs}: a story put together when it opens needs ${FIRST_SHELL} or later (the shell release whose engine.js its text was built against)`);
   for (const [n, v] of Object.entries(NEEDS_FLOOR)) if (new RegExp(`\\b${n}\\s*\\(`).test(own) && !(sj.needs >= v)) bad.push(`story.json's needs is ${sj.needs}, but the story's own text calls ${n}, which a shell has from release ${v} (NEEDS_FLOOR): raise needs to ${v} or later`);
   const late = new Map();
@@ -286,6 +284,35 @@ export function proof(name, sj, own, full, open = []) {
   if (/^const SEARCH_KEY\b/m.test(own) && !(sj.needs >= SEARCH_KEY_FLOOR)) bad.push(`story.json's needs is ${sj.needs}, but the story states SEARCH_KEY, which a shell's initKeys reads from release ${SEARCH_KEY_FLOOR} (SEARCH_KEY_FLOOR): raise needs to ${SEARCH_KEY_FLOOR} or later`);
   if (/kind: *(?:\[[^\]]*)?'int\[\]/.test(own) && !(sj.needs >= LIST_KIND_FLOOR)) bad.push(`story.json's needs is ${sj.needs}, but its XDEF has a field of the kind 'int[]', which a shell's xOk takes from release ${LIST_KIND_FLOOR} (LIST_KIND_FLOOR): raise needs to ${LIST_KIND_FLOOR} or later`);
   if (!(sj.needs >= SEARCH_ROW_FLOOR) && paneSearch(own.replace(/^\/\/#use .*$/gm, ''))) bad.push(`story.json's needs is ${sj.needs}, but its PANES holds a search row, which a shell's renderPane and drawPane draw from release ${SEARCH_ROW_FLOOR} (SEARCH_ROW_FLOOR): raise needs to ${SEARCH_ROW_FLOOR} or later`);
+  return bad;
+}
+// (F1, 8 December 2026) the lowest needs the story's own text allows by the same floors (needsBad's): { floor, why }, why
+// the names that set it ([what, release], each once). The build prints it when needs is too low (and fails) or higher;
+// tools/packages/new.mjs writes it into a new story.json. What the floors cannot see (a part not in PART_FLOOR, a change
+// inside a part that kept its name) is not in it: a story that leans on such a change keeps the higher needs it says
+export function needsFloor(own) {
+  const why = new Map([['FIRST_SHELL', FIRST_SHELL]]), text = own.replace(/^\/\/#use .*$/gm, '');
+  for (const [n, v] of Object.entries(NEEDS_FLOOR)) if (new RegExp(`\\b${n}\\s*\\(`).test(own)) why.set(n + '()', v);
+  for (const m of own.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) if (PART_FLOOR[n]) why.set(n, PART_FLOOR[n]);
+  const kinds = Object.keys(ROW_DECL).filter(k => paneHas(text, [k]));
+  if (kinds.length) why.set(`PANES's ${kinds.join(', ')} rows`, ROW_FLOOR);
+  if (/^const SEARCH_KEY\b/m.test(own)) why.set('SEARCH_KEY', SEARCH_KEY_FLOOR);
+  if (/kind: *(?:\[[^\]]*)?'int\[\]/.test(own)) why.set('an XDEF field of the kind \'int[]\'', LIST_KIND_FLOOR);
+  if (paneSearch(text)) why.set('a PANES search row', SEARCH_ROW_FLOOR);
+  const floor = Math.max(...why.values());
+  return { floor, why: [...why].filter(([, v]) => v === floor).map(([n]) => n) };
+}
+// the line the build prints about needs: the lowest the story can state and what sets it
+const floorLine = (key, nf) => `the lowest needs packages/${key} can state is ${nf.floor} (${nf.why.length > 6 ? nf.why.slice(0, 6).join(' ') + ` and ${nf.why.length - 6} more` : nf.why.join(' ')}): "needs": ${nf.floor} in packages/${key}/story.json`;
+// what is wrong with a story put together, [] when nothing: the program from own must be full, by assemble on the
+// sources' parts (late.mjs) and by engine.js as it is (the shell's copy); story.json's needs a shell with engine.js
+export function proof(name, sj, own, full, open = []) {
+  const bad = [], P = packed();
+  // (a file whose last line is a //#use line with no newline after it: in the whole program its last part runs straight
+  // into the next file's first line, and no //#from line can stand between them; ending the file with a newline would add
+  // one newline to the program there, a change the proof must not hide)
+  for (const f of open) bad.push(`engine/${f}.js does not end with a newline: its last line runs into the next file's in the whole program, which a //#from line cannot keep`);
+  bad.push(...needsBad(sj, own));
   let a1 = null, a2 = null;
   try { a1 = assemble(own, P.parts, P.kit); } catch (e) { bad.push(`assemble failed on ${name}: ${e.message}`); }
   if (a1 !== null && a1 !== full) bad.push(`assemble(${name}) differs from the program the build pastes (${a1.length} against ${full.length} characters)`);
@@ -718,6 +745,108 @@ export function needDecl(own) {
       ? `main.js names ${n}, which reads SET_ORDER, but the story declares no SET_ORDER (const SET_ORDER = ['<set>', ...], the sets in the order the story shows them, in engine/e3_story.js: the default engine/e2_scene.js leaves it to the story; tools/engine/SPEC.md, "Defaults")`
       : `main.js names ${n}${r ? ` and its PANES holds a ${r === true ? 'search' : r} row` : ''}, which reads ${d}, but the story ${/^take the part/.test(DECL_HOW[d]) ? `neither takes nor declares ${d}` : `declares no ${d}`} (${DECL_HOW[d]})`);
 }
+// ---- (F1, 8 December 2026) each pane row's drawing parts, checked at build time
+// A num row (a slider) drew on the page and threw only on a headset's panel (numRow is not defined: the default
+// e6_panels.js does not take it, the trial of 8 December 2026). ROW_DECL above checks the rows of release 320 by the mere
+// key; these are the older kinds, each read as the row it is: the first kind a row gives, in the order renderPane (the
+// page) and drawPane (the headset) read them (a seg row with num is the page's slider and none in the headset; a head is
+// drawn above any row but a seg row). For each kind, the names each side reads besides the parts every pane takes: a
+// part (a name with ~ is that variant: head~2 is the panel's head(), not e6's file head) or a name the story declares
+// itself (NUM ...). A name counts when a part the story takes declares it or the story's own text does (a const list's
+// second name too). Asked only of a story that takes renderPane (page) or drawPane (xr), as needDecl does
+export const ROW_NEEDS = {
+  page: { chips: ['chip', 'paneItems'], ctl: ['chip', 'paneItems', 'paneCtl', 'ctlOf', 'ctlValue', 'sceneCtl'], stats: ['statsHtml'],
+    num: ['numOf', 'NUM', 'sOf'], 'seg+num': ['numOf', 'NUM', 'sOf'], 'title+col': ['inkCol'] },
+  xr: { head: ['head~2'], chips: ['flow', 'paneItems'], ctl: ['flow', 'paneItems', 'paneCtl', 'ctlOf', 'ctlValue', 'sceneCtl'], stats: ['stats'],
+    num: ['numRow', 'vSlider', 'NUM', 'numOf', 'sOf', 'vOf', 'setNum'] },
+};
+// a row's kind on each side (renderPane's order and drawPane's), from the keys it gives
+const PAGE_KINDS = ['search', 'ends', 'chips', 'ctl', 'list', 'seg', 'stats', 'big', 'plot', 'num', 'sub', 'title', 'note', 'html'];
+const XR_KINDS = ['search', 'ends', 'chips', 'ctl', 'list', 'stats', 'big', 'plot', 'num', 'sub', 'title', 'note', 'draw'];
+const ROW_KEYS = new Set([...PAGE_KINDS, ...XR_KINDS, 'head']);
+// how a story declares a name the row kinds read that is no part (rowParts' message)
+const ROW_OWN_HOW = { NUM: 'const NUM = { <key>: { label, min, max, step, col, text: v => words } }', sOf: 'const sOf = (o, v) => the slider\'s place', vOf: 'vOf = (o, s) => the value',
+  setNum: 'const setNum = (key, v, ui) => your setter' };
+// the rows of a story's PANES: each object literal in its declaration that gives a row kind's key (or head), read off the
+// text (tokens: strings, comments and template text skipped): [{ keys: Map(key -> a string value or true) }]. The
+// brackets are read as a tree from PANES's own literal (its keys are the tabs) down, and a row ends the walk: nothing
+// inside a row is one (a list's items { n, name, note }, a chips row's chips, a draw row's code), nor is an object that
+// is a key's value ({ label: { page, xr } }, a table { a: { stats: ... } }) or a name's (const W = { num: 1 }; o = {...}):
+// a row stands in a list ([...], rows.push(...), .concat([...]), .map(c => ({ ... }))) or is returned. Rows a function
+// outside PANES gives, or a row first kept in a name, are not seen (no fault then, nothing checked: check.mjs --load's
+// painting of the headset's panel still meets them; the review of F1, 8 December 2026)
+export function paneRowsOf(text) {
+  const T = declTokens(text, 'PANES');
+  if (!T) return [];
+  const top = { keys: null, kids: [] }, st = [top];
+  let val = -1;   // (the token after the last key's colon: an object that opens there is that key's value)
+  for (let k = 0; k < T.length; k++) {
+    const t = T[k], at = st[st.length - 1];
+    if (t.t === 'p' && '([{'.includes(t.v)) {
+      const n = { keys: t.v === '{' ? new Map() : null, kids: [], value: k === val || isP(T[k - 1], '=') };
+      at.kids.push(n); st.push(n); continue;
+    }
+    if (t.t === 'p' && ')]}'.includes(t.v)) { if (st.length > 1) st.pop(); continue; }
+    const name = t.t === 'id' ? t.v : t.t === 'v' && t.s !== undefined ? t.s : null;
+    if (at.keys && name !== null && isP(T[k + 1], ':') && (isP(T[k - 1], '{') || isP(T[k - 1], ','))) { const v = T[k + 2]; at.keys.set(name, v && v.t === 'v' && v.s !== undefined ? v.s : true); val = k + 2; }
+  }
+  const rows = [], isRow = n => !!n.keys && !n.value && [...n.keys.keys()].some(x => ROW_KEYS.has(x));
+  const walk = n => { for (const c of n.kids) if (isRow(c)) rows.push({ keys: c.keys }); else walk(c); };
+  for (const p of top.kids) walk(p);
+  return rows;
+}
+// the kinds a row is drawn as on each side: { page: [...], xr: [...] } (the names ROW_NEEDS keys)
+export function rowKinds(r) {
+  const has = k => r.keys.has(k), only = r.keys.get('only'), out = { page: [], xr: [] };
+  if (only !== 'xr') {
+    const k = PAGE_KINDS.find(has);
+    if (k === 'chips' && has('ctl')) out.page.push('ctl'); else if (k === 'seg' && has('num')) out.page.push('seg+num'); else if (k === 'title' && has('col')) out.page.push('title+col'); else if (k) out.page.push(k);
+  }
+  if (only !== 'page' && !has('seg')) {
+    const k = XR_KINDS.find(has);
+    if (has('head')) out.xr.push('head');
+    if (k === 'chips' && has('ctl')) out.xr.push('ctl'); else if (k) out.xr.push(k);
+  }
+  return out;
+}
+// the names the program declares at top level: those of the parts its engine files take (groups.mjs engineFile()'s uses)
+// and those of its own text (main.js in the new form, its //#use lines left out)
+export function declaredNames(files, own) {
+  const out = new Set();
+  for (const f of files) { const P = parts(f.area); for (const u of f.uses) if (P.has(u.name)) for (const d of topLevel(P.get(u.name))) out.add(d.name); }
+  for (const d of topLevel(own.replace(/^\/\/#(?:use|from) .*$/gm, ''), 1)) out.add(d.name);
+  return out;
+}
+// the area whose parts hold a name ('e6_panels' ...), or null (a name the story declares itself)
+const partArea = n => ['e1_head', ...ENGINE].find(a => parts(a).has(n)) || null;
+// what a story's PANES rows read that the program does not declare: [] or one message an engine file (the //#use line to
+// add, the parts of every row kind that need it) and one for the names the story declares itself
+export function rowParts(key, own, files) {
+  const take = new Set();
+  for (const m of own.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) take.add(n);
+  const sides = ['page', 'xr'].filter(s => take.has(s === 'page' ? 'renderPane' : 'drawPane'));
+  if (!sides.length) return [];
+  const rows = paneRowsOf(own.replace(/^\/\/#use .*$/gm, ''));
+  if (!rows.length) return [];
+  const have = declaredNames(files, own), miss = new Map();   // (area or '' -> Map(name -> Set of '<kind> row (side)'))
+  for (const r of rows) {
+    const K = rowKinds(r);
+    for (const s of sides) for (const kind of K[s]) for (const n of (ROW_NEEDS[s][kind] || [])) {
+      if (have.has(n.replace(/~\d+$/, ''))) continue;
+      const a = partArea(n) || '';
+      if (!miss.has(a)) miss.set(a, new Map());
+      if (!miss.get(a).has(n)) miss.get(a).set(n, new Set());
+      miss.get(a).get(n).add(`${kind.replace('+', ' with ')} row (${s === 'page' ? 'the page\'s pane, renderPane' : 'the headset\'s panel, drawPane'})`);
+    }
+  }
+  const out = [], what = m => [...new Set([...m.values()].flatMap(s => [...s]))].join(', ');
+  for (const [a, m] of miss) {
+    if (!a) { out.push(`its PANES holds a ${what(m)}, which reads ${[...m.keys()].join(', ')}, but the story declares no ${[...m.keys()].join(' and no ')}: declare ${[...m.keys()].map(n => ROW_OWN_HOW[n] || n).join('; ')} in engine/e4_explore.js (tools/packages/AUTHORING.md, section 5, "A number control: a slider")`); continue; }
+    const f = files.find(e => e.area === a), copy = f && f.isDefault ? ` (packages/${key} takes the default: copy tools/engine/defaults/${a}.js into packages/${key}/src/engine/ first, then add the line there)` : '';
+    out.push(`its PANES holds a ${what(m)}, which draws with ${[...m.keys()].join(' ')}, but the story neither takes nor declares ${m.size > 1 ? 'them' : 'it'}: add the line //#use ${[...m.keys()].join(' ')} to engine/${a}.js${copy} (tools/packages/AUTHORING.md, section 5, the table of the parts each row kind needs)`);
+  }
+  return out;
+}
 // a build's end: write, --check or --full, as the usage above says
 export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2) }) {
   if (String(src).startsWith('file:')) src = path.dirname(fileURLToPath(src));   // (src: the build's folder, or its import.meta.url)
@@ -757,6 +886,9 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   if (nc) fail(`packages/${key}: ${nc}`);
   const nd = needDecl(own);
   if (nd.length) fail(`packages/${key}: ${nd.join('\n')}`);
+  // (F1: each pane row's drawing parts, which a page never showed missing)
+  const rp = rowParts(key, own, files);
+  if (rp.length) fail(`packages/${key}: ${rp.join('\n')}`);
   const hc = helperCopies(key, own);
   if (hc.length) fail(`packages/${key}: ${hc.join('\n')}`);
   // (the v rule, slice P1-7: on a write and on --check, not for --full or --sets, which write no record)
@@ -794,6 +926,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
     console.log(same ? `${name} is up to date` : `${name} is out of date: run node packages/${key}/src/build.mjs${USED.length ? ` (it takes ${[...new Set(USED.map(u => u.key + '/' + u.set))].join(' ')}: a change there needs this build too)` : ''}`);
     const bad = late ? proof(name, sj, own, full, open) : [];
     for (const b of bad) console.log(b);
+    if (late && needsBad(sj, own).length) console.log(floorLine(key, needsFloor(own)));
     if (late && !bad.length) console.log(`${name} put together (late.mjs and engine.js) is the whole program byte for byte (${full.length} characters)`);
     // (a file of the story's own that reads as the default does: it may go, the build then takes the default)
     for (const e of files) if (!e.isDefault && DEFAULTABLE.includes(e.area) && fs.existsSync(path.join(DEFAULTS, e.area + '.js'))
@@ -802,6 +935,13 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
     else if (sc) console.log(`packages/${key}: the shared state's shape is the one src/${SHAPE_FILE} records with v ${sc.shape.v} (${sc.shape.fields.map(f => f[0]).join(' ') || 'no fields'}; ${Object.entries(sc.shape.ctl).map(([k, c]) => `${k} ${c.join(' ') || '-'}`).join(', ')})`);
     console.log(pc.stale ? pcLine : `packages/${key}: the program is the one src/${PROGRAM_FILE} records (${pc.now})`);
     process.exit(same && !bad.length && !(sc && sc.stale) && !pc.stale ? 0 : 1);
+  }
+  // (F1, 8 December 2026: the plain build checks needs as --check does, and says the lowest the story can state: a needs
+  // too low fails, nothing written; one higher than the floors ask is a note, never a failure)
+  if (late) {
+    const nb = needsBad(sj, own), nf = needsFloor(own);
+    if (nb.length) fail(`packages/${key}: ${nb.join('\n')}\n${floorLine(key, nf)}`);
+    if (sj.needs > nf.floor) console.log(`note: packages/${key}: story.json's needs is ${sj.needs}; the parts and rows the build checks ask for ${nf.floor} (${nf.why.slice(0, 4).join(' ')}${nf.why.length > 4 ? ' ...' : ''}). Keep the higher one if the story leans on a change the build cannot see (a part changed in place since ${nf.floor})`);
   }
   if (sc && sc.stale) { fs.writeFileSync(sc.file, shapeText(sc.shape)); console.log(`wrote packages/${key}/src/${SHAPE_FILE} (the shared state's shape, v ${sc.shape.v})`); }
   if (pc.stale) { fs.writeFileSync(pc.file, pc.text); console.log(`wrote packages/${key}/src/${PROGRAM_FILE} (${pc.rec ? (pc.rec === pc.now ? 'the program the same, its parts or takes recorded anew' : `the program changed: ${pc.rec} -> ${pc.now}`) : `the program ${pc.now}, the first record`})`); }
