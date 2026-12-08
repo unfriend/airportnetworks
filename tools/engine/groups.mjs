@@ -90,6 +90,12 @@ export const GROUPS = {
   // e4_explore: a globe story's explore camera and its view in a shared room, 8 parts, in place of orbit, flyTo, orbitStep,
   // collabView and collabSetView
   'globe-orbit': { area: 'e4_explore', text: '//#use orbit~2 flyTo~2 orbitStep~2 orbitZoom orbitDrag globeOrbitFrom collabView~3 collabSetView~3' },
+  // e1_head: the network viewer's data half (V1, 8 December 2026), 3 parts: the graph maths, a network as data (a pack) and
+  // the viewer's state, hints, card fields and controls (NETVS); no three.js, so Node tests run it
+  'netview-data': { area: 'e1_head', text: '//#use NETG NETK NETVS' },
+  // e2_scene: the network viewer itself (V1), 4 parts: what may be drawn, labels in batches, a pack drawn (NETD) and the
+  // live viewer (NETV: its loading, the card, the tip, picking and pressing through hooks); needs @netview-data
+  netview: { area: 'e2_scene', text: '//#use DRAW LABELD NETD NETV' },
 };
 
 const USE = /^\/\/#use (.+)$/;

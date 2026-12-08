@@ -13,8 +13,9 @@ HOST.register('studio', function (HOST) {
 
 //#use K d_smooth_clamp
 // (slice N2: networks as data, NETK, built on the graph maths NETG; drawn by NETD, e2_scene.js; the studio's Data network,
-// e6zp_dnet.js)
-//#use NETG NETK
+// e6zp_dnet.js; V1: its view state, hints, card fields and controls, NETVS, the viewer's data half; the three as the
+// group @netview-data, tools/engine/groups.mjs)
+//#use @netview-data
 
 // ================================================================ VENDOR ==
 //@@VENDOR@@

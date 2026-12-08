@@ -12,7 +12,8 @@
 // the same as in Node, NETD reads every page and draws within DRAW, its pick is the grid's. Step 17: links with kinds
 // (version 2: codes, names, hints, the limit, damage refused), a text field's codes, the k nearest; in Chromium the links
 // shared among the kinds on, hidden nodes, a selection's ribbons, the names near the eye, a caller's labels and the sharp
-// pictures near the eye. --set <dir>: a set gen.mjs
+// pictures near the eye. V1: the network viewer's state (NETVS) in Node, its clamps, hints, show, card fields, controls and
+// presses; in Chromium the live viewer (NETV) through its hooks: stages, pick, press, the card, the link, the tip. --set <dir>: a set gen.mjs
 // wrote (net.bin, pages/) is checked too, its page 0 read back and drawn. Needs playwright for the last part.
 import fs from 'node:fs';
 import http from 'node:http';
@@ -558,6 +559,81 @@ if (SET) {
   say(`--set: ${P.n.toLocaleString('en-GB')} nodes, pack ${(bin.length / 1e6).toFixed(2)} MB, ${files.length} pages ${(tot / 1e6).toFixed(2)} MB (${(tot / files.length / 1e6).toFixed(2)} MB a page), page 0 to ETC1 in ${tt} ms, ${(E.levels.reduce((s, L) => s + L.data.length, 0) / 1e6).toFixed(2)} MB on the chip`);
 }
 
+// ---- the network viewer's state (NETVS, V1): its very text run in Node, with the DRAW it reads (tools/engine/SPEC.md, "The
+// network viewer"): the view's clamps, a selection's checks, the pack's hints, what the view shows, the card's fields, the
+// controls as data and each press agreeing with them
+{
+  const DRAW = new Function(parts('e2_scene').get('DRAW') + '\nreturn DRAW;')();
+  const NV = new Function('DRAW', parts('e1_head').get('NETVS') + '\nreturn NETVS;')(DRAW), Pk = kindPack.P, Ps = small.P;
+  const J = x => JSON.stringify(x);
+  // the view: each field only when good, held within its range, kept only when it differs from 1; mid after lay
+  const r1 = NV.norm({ look: 'x', links: 70000, size: 'score_n', color: '', label: 'a\u0001', lay: 'ring', kinds: ['series', 'series', 5, ''], layers: [], hide: [], marks: false, nodeK: 4.444, nodeB: 1, picK: 0.1, linkW: 99, linkB: '2', junk: 1 },
+    { look: 'pictures' }, r => { r.sync = 'own'; });
+  ok(J(r1) === J({ look: 'pictures', links: DRAW.linksMax, size: 'score_n', lay: 'ring', sync: 'own', kinds: ['series'], layers: [], marks: false, nodeK: 4, picK: 0.5, linkW: 6 }),
+    'NETVS.norm: each field only when good, the links at most DRAW.linksMax, the look held within its range and kept only off 1, an empty list of layers kept (none on), mid after lay', J(r1));
+  ok(J(NV.norm(r1, { look: r1.look }, r => { r.sync = 'own'; })) === J(r1) && J(NV.norm({ links: -1, nodeK: 1.004, hide: ['a', 'a'] }, {})) === J({ hide: ['a'] }), 'NETVS.norm: a view read again is the same view; links below 0 and a look that rounds to 1 left out, a list each once');
+  const W0 = NV.sel({ fp: '0123456789abcdef', n: [3, 3, 1.5, -1, ...Array.from({ length: 20 }, (_, k) => k + 10)], at: 12.6 });
+  ok(W0 && W0.n.length === NV.SEL && W0.n[0] === 3 && !W0.n.includes(-1) && W0.at === 13 && [null, 5, [], { fp: 'XYZ', n: [], at: 1 }, { fp: '0123456789abcdef', n: [], at: -1 }, { fp: '0123456789abcdef', n: 3, at: 1 }].every(x => NV.sel(x) === null),
+    'NETVS.sel: whole nodes each once, at most SEL, its time rounded; anything else none', J(W0));
+  // the ladders: a step along each, nothing past its ends, 0 back to 1
+  const lk = (r, k, d) => NV.press('lk', k + ':' + d, { r });
+  ok(J(lk({}, 'nodeK', 1)) === '{"nodeK":1.5}' && lk({ nodeK: 4 }, 'nodeK', 1) === null && lk({ nodeB: 0.25 }, 'nodeB', -1) === null && J(lk({ linkW: 3 }, 'linkW', 0)) === '{}' && 'linkW' in lk({ linkW: 3 }, 'linkW', 0) && lk({}, 'nameK', 0) === null && lk({}, 'nope', 1) === null && J(lk({ picK: 1.2 }, 'picK', 1)) === '{"picK":1.5}' && 'picK' in lk({ picK: 1.2 }, 'picK', -1) && lk({ picK: 1.2 }, 'picK', -1).picK === undefined,
+    'NETVS.press lk: a step along its ladder, none past an end or back to where it is, an unknown field none, a value off the ladder to the next step');
+  // the links drawn along LINKS
+  const lp = (links, d) => NV.press('links', d, { r: links === undefined ? {} : { links } });
+  ok(lp(undefined, 1).links === 40000 && lp(undefined, -1).links === 10000 && lp(0, -1).links === 0 && lp(60000, 1).links === 60000 && 'links' in lp(10000, 1) && lp(10000, 1).links === undefined && lp(7, 1).links === 5000,
+    'NETVS.press links: a step along LINKS from DRAW.links, held at its ends, back to DRAW.links: the field goes');
+  // the hints, checked against the pack
+  const H = NV.hints(Pk), L = Pk.layouts;
+  ok(J(H.kindsOff) === '["looks"]' && J(H.layKinds) === '{"default":["series"]}' && H.hubCol === 'group_c' && J(H.hubs) === '["cluster 0"]' && J(H.without) === J({ ring: { layout: 'flat', without: ['cluster 0'] } }) && H.layerCol === 'group_c'
+    && H.layers.length > 1 && J(H.layersOff) === '["cluster 1"]' && H.layLabels.default === 'looks alike' && J(H.time) === J({ l: L.indexOf('flat'), x: 'score_n', z: 'group_c' }) && H.legend === 'score_n' && H.kindCols.every(c => c === null),
+    'NETVS.hints: the pack\'s hints as the studio had them (kinds off, a layout\'s own kinds, hubs, the layout without them, layers, labels, a time layout, the legend)', J(H));
+  const H0 = NV.hints(Ps);
+  ok(!H0.kindsOff.length && !H0.hubs.length && !H0.layers.length && H0.time === null && H0.legend === null && J(NV.hintCols(Pk)) === '["group_c"]' && !NV.hintCols(Ps).length, 'NETVS.hints: none in a pack without them; hintCols names each text column once');
+  // what the view shows
+  const D = { P: Pk, H, hide: null, hideK: '' }, grp = Pk.codes('group_c'), inG = (i, g) => grp.names[grp.of[i]] === g, cnt = (m, f) => { let c = 0; for (let i = 0; i < Pk.n; i++) if (!!m[i] !== !f(i)) c++; return c; };
+  const S0 = NV.show(D, {}), q = k => Pk.kinds.indexOf(k);
+  ok(S0.lay === 0 && S0.base === 0 && S0.on[q('series')] && !S0.on[q('mention')] && S0.sel[q('mention')] && !S0.sel[q('looks')] && !S0.lon.has('cluster 1') && S0.hide && cnt(S0.hide, i => !inG(i, 'cluster 1')) === 0,
+    'NETVS.show: the default layout draws its own kinds (a selection the others on too), the layer that starts off hidden', J([S0.on, S0.sel, [...S0.lon]]));
+  const S1 = NV.show(D, { lay: 'ring', hide: ['cluster 0'], layers: H.layers, kinds: ['looks'] }), S1b = NV.show(D, { lay: 'ring', hide: ['cluster 0'], layers: H.layers, kinds: ['looks'] });
+  ok(S1.lay === L.indexOf('flat') && S1.base === L.indexOf('ring') && S1.on.filter(Boolean).length === 1 && S1.on[q('looks')] && J(S1.sel) === J(S1.on) && cnt(S1.hide, i => !inG(i, 'cluster 0')) === 0 && S1b.hide === S1.hide,
+    'NETVS.show: the hub kind its hint names hidden: the layout made without it; the view\'s kinds on and in a selection; the mask kept while it is the same');
+  ok(NV.sameShow(r1, Object.assign({}, r1)) && !NV.sameShow(r1, Object.assign({}, r1, { kinds: ['mention'] })) && NV.sameShow(r1, Object.assign({}, r1, { look: 'glow', nodeK: 2 })) && NV.sameLook(r1, Object.assign({}, r1)) && !NV.sameLook(r1, Object.assign({}, r1, { nodeK: 2 })),
+    'NETVS.sameShow and sameLook: a view shown again only when a field each reads changed');
+  // the card's fields and the pack as the view shows it
+  const Q = NV.view(Pk, { size: 'degree', color: 'group_c' });
+  let qs = true; for (let i = 0; i < Pk.n; i++) if (!(Q.size[i] >= 0 && Q.size[i] <= 1) || Q.col[4 * i + 3] !== 255) qs = false;
+  ok(Object.getPrototypeOf(Q) === Pk && Q.size !== Pk.size && Q.col !== Pk.col && qs && NV.view(Pk, {}) === Pk, 'NETVS.view: sizes by links within 0 to 1 and colours a value, on a view of the pack (the pack unchanged)');
+  const vs = NV.values(Pk, { color: 'score_n', label: 'name' }, 5);
+  ok(NV.name(Pk, {}, 5) === Pk.name(5) && NV.name(Pk, { label: 'id' }, 5) === Pk.id(5) && NV.name(Pk, { label: 'group_c' }, 5) === Pk.str('group_c', 5) && vs.length === 3 && vs[0][0] === 'score' && !vs.some(([k]) => k === 'name') && NV.num(123456) === '1.23e+5' && NV.num(NaN) === '-',
+    'NETVS.name and values: the label\'s column, else its name; three values, the colour\'s column first, the label\'s never', J(vs));
+  // the controls as data, and each press agreeing with them: a seg's opt pressed is on afterwards, a switch flips
+  const st = { sharp: { on: true, n: 40, failed: 0 }, maxPt: 64 }, ctx = (r, S) => ({ r, P: Pk, H, S: S || NV.show(D, r), kc: Pk.kinds.map(() => '#46d9ff'), big: false, marks: true, st, dev: { pics: true, names: false } });
+  const C0 = NV.controls(ctx({ look: 'pictures' }));
+  ok(J(C0.filter(c => c.kind !== 'note').map(c => c.id)) === J(['near', 'look', 'nodeK', 'nodeB', 'lay', 'kinds', 'hubs', 'layers', 'marks', 'links', 'linkW', 'linkB', 'size', 'color', 'label', 'nameK']) && C0[0].dev && C0.filter(c => c.dev).length === 2,
+    'NETVS.controls: the pane\'s rows in the studio\'s order (no picture size without pages), this device\'s first', J(C0.map(c => c.id)));
+  const byId = (C, id) => C.find(c => c.id === id), lab = (C, id) => byId(C, id).label + ': ' + (byId(C, id).text || '') + '=' + byId(C, id).opts.map(o => o.label).join('/');
+  ok(lab(C0, 'nodeK') === 'Node size: ×1=Smaller/Larger/×1' && lab(C0, 'linkW') === 'Link thickness: 1 px=Thinner/Thicker/1 px' && lab(C0, 'near') === 'Near you, on this device: =Names' && lab(C0, 'lay') === 'Layout: =looks alike/ring/flat'
+    && lab(C0, 'kinds') === `Links of each kind: =${Pk.kinds.map(k => (k === '-' ? 'no kind' : k)).join('/')}/As the data says` && lab(C0, 'hubs') === 'Hubs: =cluster 0/All on/All off' && byId(C0, 'links').text === `at most ${DRAW.links.toLocaleString('en-GB')}, the strongest`,
+    'NETVS.controls: the rows\' words as the studio\'s pane says them', J(['nodeK', 'linkW', 'near', 'lay', 'kinds', 'hubs'].map(k => lab(C0, k))));
+  ok(byId(C0, 'look').opts.find(o => o.id === 'look:pictures').on && byId(NV.controls(ctx({ look: 'glow', nodeK: 4 })), 'nodeK').opts[1].dis && !byId(C0, 'nodeK').opts[1].dis && byId(NV.controls(ctx({ look: 'glow', links: 0 })), 'links').opts[0].dis && !NV.controls(Object.assign(ctx({}), { st: null })).some(c => c.id === 'near'),
+    'NETVS.controls: the one on lit, a ladder\'s end off, the near row only while it is drawn');
+  const bad = [];
+  for (const c of C0) {
+    if (c.dev || c.kind === 'note') continue;
+    for (const o of c.opts) {
+      if (o.dis) continue;
+      const r = { look: 'pictures' }, S = NV.show(D, r), p = NV.press(o.key, o.v, ctx(r, S));
+      if (p === null) { if (!o.on && c.kind === 'seg') bad.push(o.id + ': no change'); continue; }
+      const r2 = NV.norm(Object.assign({}, r, p), { look: p.look || r.look }), S2 = NV.show({ P: Pk, H, hide: null, hideK: '' }, r2), C2 = NV.controls(ctx(r2, S2)), o2 = byId(C2, c.id).opts.find(x => x.id === o.id);
+      if (c.kind === 'seg' && !(o2 && o2.on)) bad.push(o.id + ': not on after its press');
+      if (c.kind === 'toggle' && /^(k|h|ly):/.test(o.id) && !/:(reset|all|none)$/.test(o.id) && !(o2 && o2.on === !o.on)) bad.push(o.id + ': not flipped');
+      if (c.kind === 'step' && J(byId(C2, c.id).value) === J(byId(C0, c.id).value)) bad.push(o.id + ': same value');
+    }
+  }
+  ok(!bad.length, 'NETVS.press: every control\'s press as the controls say it (a seg\'s choice on afterwards, a switch flipped, a step moved)', J(bad));
+}
+
 // ---- headless Chromium: the pack the same as in Node, NETD drawing it within DRAW, its pick the grid's
 // (the same digest of a pack in both: counts, sums of every array, strings, a BFS, components, a pick)
 const digest = (P, NETK) => {
@@ -943,6 +1019,129 @@ if (!A.includes('--no-browser')) {
         'thick links off (1 px): their geometry freed, the lines back; a look field that is no number taken as 1, a width under one pixel as one', JSON.stringify([lk.off, lk.bad]));
       if (process.env.NETS_PICS) await Lk.page.screenshot({ path: path.join(process.env.NETS_PICS, 'view-look.png') });
       await Lk.page.close();
+      // the live viewer (NETV, V1) through its hooks, as engine.js carries it, on the pack with kinds and hints: its stages
+      // one a call, a node met and pressed, the card drawn once and not again for a move, its cross, its link at once (a
+      // page) and asked first (a hand), the trigger's release, a hand's pick kept 100 ms, the tip over the node
+      ok(['NETVS', 'NETV'].every(k => engine.includes(JSON.stringify(k) + ':')), 'engine.js carries NETVS and NETV (else: node tools/engine/pack.mjs)');
+      const Nv = await open('', '/kset/');
+      const nv = await Nv.page.evaluate(async () => {
+        try {
+          const E = HOST.engine.parts, src = ['e1_head NETG', 'e1_head NETK', 'e1_head NETVS', 'e2_scene DRAW', 'e2_scene LABELD', 'e2_scene NETD', 'e2_scene NETV'].map(s => E[s.split(' ')[0]][s.split(' ')[1]]).join('\n');
+          const { NETVS, NETV } = new Function('THREE', src + '\nreturn { NETVS, NETV };')(THREE);
+          const V = window.__view, T = THREE, out = {}, log = { fx: [], buzz: 0, link: [], note: [], changed: 0, touch: 0, tipN: 0, tip: '' };
+          V.net.group.visible = false;   // (view.html's own drawing out of the way)
+          const holder = new T.Object3D(), mid = new T.Group();
+          holder.position.set(-0.2, 0, 0); holder.add(mid); V.scene.add(holder);
+          let r = { look: 'discs' }, W = null, usable = true;
+          const tag = () => { const o = new T.Object3D(); o.userData.set = s => { log.tip = s; log.tipN++; }; o.userData.drop = () => {}; return o; };
+          const v = NETV.make({ id: 'w1', name: 'nv test', renderer: V.renderer, basis: '../../basis/', col: '#46d9ff', view: () => r, scale: () => 1, now: () => 5000,
+            sel: { get: () => W, set: x => { W = x; } },
+            src: { page: () => Promise.reject(new Error('none')), get: (n, init) => fetch(n, init), bundle: () => '', image: () => null },
+            frame: { mid, parent: V.scene, holder, touch: () => { log.touch++; }, chk: () => {}, fit: b => { log.box = b.slice(); } },
+            usable: () => usable, tag, fx: { act: n => log.fx.push(n), buzz: () => { log.buzz++; }, link: u => { log.link.push(u); return { ok: true }; }, why: () => '' },
+            note: (i, w) => log.note.push(w), changed: () => { log.changed++; } });
+          out.g = v.reset('k1');
+          v.take(await (await fetch('/kset/net.bin')).arrayBuffer());
+          const seen = [];
+          for (let k = 0; k < 500 && v.state !== 'ready' && v.state !== 'failed'; k++) { if (seen[seen.length - 1] !== v.state) seen.push(v.state); v.load(); }
+          out.stages = seen; out.state = v.state; out.why = v.why; out.box = log.box; out.inMid = v.net && v.net.group.parent === mid; out.all = NETV.all.length;
+          const cam = V.camera, now = () => performance.now();
+          cam.updateMatrixWorld();
+          v.step(now(), cam, true, true, -1);
+          // a node met by a ray from the eye and pressed: selected, a sound, the card drawn once
+          const P = v.P, p = new T.Vector3(), rc = new T.Raycaster();
+          let h = null;
+          for (let i = 0; i < P.n && !(h && h.part === 'node'); i += 7) { v.nodeAt(i, p); rc.set(cam.position, p.clone().sub(cam.position).normalize()); h = NETV.hit(rc); }
+          out.hit = h && { id: h.id, part: h.part, i: h.i, isV: NETV.of(h.id) === v, keys: Object.keys(h).join(' ') };
+          out.pressed = v.press(h, null, false);
+          out.W = W && { fp: W.fp === P.fp, n: W.n.slice(), at: W.at };
+          v.step(now(), cam, true, true, -1);
+          out.card = [v.card.visible, v.card.parent === V.scene, v.draws, v.cardK];
+          const x0 = v.card.position.x;
+          v.step(now(), cam, true, true, -1);
+          holder.position.x += 0.1; holder.quaternion.setFromAxisAngle(new T.Vector3(0, 1, 0), 0.3);
+          v.step(now(), cam, true, true, -1);
+          out.moved = [v.draws, Math.round((v.card.position.x - x0) * 1000) / 1000, Math.abs(v.card.quaternion.y - holder.quaternion.y) < 1e-9];
+          holder.quaternion.identity(); holder.position.x -= 0.1; v.step(now(), cam, true, true, -1);
+          // the card's words: a point at uv (u, w) on its front face, met by a ray from the eye
+          const at = (u, w) => { v.card.updateMatrixWorld(true); const q = new T.Vector3(u - 0.5, w - 0.5, 0).applyMatrix4(v.text.matrixWorld); rc.set(cam.position, q.sub(cam.position).normalize()); return NETV.hit(rc); };
+          const hc = at(0.95, 0.9), hl = at(0.5, 0.1), hw = at(0.3, 0.6);
+          out.parts = [hc && hc.part, hl && hl.part, hw && hw.part];
+          // the link: a page opens it at once; a hand asks first (the card says so), then its second press opens it as the
+          // trigger comes up
+          const sel0 = W.n[0];
+          v.press(hl, null, false);
+          out.open1 = [log.link.length, log.link[0] === P.url(sel0), log.note[log.note.length - 1]];
+          const c = {}, d0 = v.draws;
+          v.press(hl, c, false); v.step(now(), cam, true, true, -1);
+          out.asked = [log.note[log.note.length - 1], log.buzz, v.armed > now(), v.draws - d0, !c.dnGo];
+          v.press(hl, c, false);
+          out.go = [c.dnGo === v.id, c.dnGoI === sel0, log.link.length];
+          NETV.release(c);
+          out.open2 = [log.link.length, log.note[log.note.length - 1], !c.dnGo, v.armed];
+          // the cross: nothing selected, the card gone
+          v.press(hc, null, false); v.step(now(), cam, true, true, -1);
+          out.closed = [W.n.length, log.note[log.note.length - 1], v.card.visible];
+          // shift: in and out of the selection
+          v.press({ part: 'node', i: 3, point: p }, null, true); v.press({ part: 'node', i: 4, point: p }, null, true); const two = W.n.slice();
+          v.press({ part: 'node', i: 3, point: p }, null, true);
+          out.shift = [two, W.n.slice()];
+          // the tip over a node pointed at: its name set once, not again while it stays
+          v.step(now(), cam, true, true, 4); v.step(now(), cam, true, true, 4);
+          out.tip = [v.tip.visible, v.tip.parent === V.scene, log.tip === v.name(4), log.tipN];
+          v.step(now(), cam, true, true, -1);
+          out.tipOff = v.tip.visible;
+          // a hand's pick kept for 100 ms; nothing met while it may not be used
+          const hand = {}, a = NETV.ray(rc, hand), t1 = hand.dnT, b = NETV.ray(new T.Raycaster(new T.Vector3(9, 9, 9), new T.Vector3(1, 0, 0)), hand);
+          out.ray = [a === b, hand.dnT === t1];
+          usable = false;
+          out.unusable = [NETV.hit(rc), v.press(h, null, false)];
+          usable = true;
+          // another view: its layout glides, the kinds drawn anew; another look remakes it (its stages again)
+          r = Object.assign({}, r, { lay: 'ring' }); v.load();
+          out.glide = [v.net.gliding(), v.state];
+          r = Object.assign({}, r, { look: 'glow' }); v.load();
+          out.remake = v.state;
+          // made again (its prep through the viewer's own warm, no host hook here); a new pack (reset): the old one's asked
+          // link and words go with it, and a trigger held on it opens nothing
+          for (let k = 0; k < 500 && v.state !== 'ready' && v.state !== 'failed'; k++) v.load();
+          v.select([sel0]);
+          const c2 = {}, n0 = log.link.length;
+          v.press(hl, c2, false); v.press(hl, c2, false); v.say('a word', now());
+          const held = [v.state, v.armed > now(), c2.dnGo === v.id, !!v.said];
+          v.reset('k2');
+          NETV.release(c2);
+          out.reset = [held, v.said, v.armed, log.link.length - n0, c2.dnGo];
+          v.dispose();
+          // a trigger held on a viewer let go: nothing opened (the hand kept its id, not the viewer)
+          const c3 = { dnGo: 'w1', dnGoI: sel0 };
+          NETV.release(c3);
+          out.gone = [NETV.all.length, v.card.parent === null, v.net === null, log.link.length - n0, c3.dnGo];
+          out.log = { fx: log.fx, notes: log.note, changed: log.changed > 0 };
+          return out;
+        } catch (e) { return { err: String(e && e.stack || e) }; }
+      });
+      ok(!nv.err && !Nv.errs.length, 'NETV in Chromium: made from engine.js\'s parts with no error', JSON.stringify([nv.err, Nv.errs.slice(0, 3)]));
+      if (!nv.err) {
+        ok(JSON.stringify(nv.stages) === JSON.stringify(['verify', 'read', 'hints', 'make', 'marks', 'prep']) && nv.state === 'ready' && nv.inMid && nv.box && nv.box.length === 3 && nv.all === 1 && nv.g === 1,
+          'NETV: its stages one a call (verified, read, its hints, NETD made, the map\'s labels, made ready ahead), NETD in the frame\'s mid, the fitted box told', JSON.stringify([nv.stages, nv.state, nv.why]));
+        ok(nv.hit && nv.hit.id === 'w1' && nv.hit.part === 'node' && nv.hit.i >= 0 && nv.hit.isV && nv.hit.keys === 'id i part dist point' && nv.pressed && nv.W && nv.W.fp && JSON.stringify(nv.W.n) === JSON.stringify([nv.hit.i]) && nv.W.at === 5000,
+          'NETV: a ray from the eye meets a node (NETV.hit: plain fields, its viewer found by its id), pressed: selected alone through the sel hook, at the host\'s clock', JSON.stringify([nv.hit, nv.W]));
+        ok(nv.card[0] && nv.card[1] && nv.card[2] === 1 && nv.card[3] === 'drawn' && nv.moved[0] === 1 && nv.moved[1] !== 0 && nv.moved[2],
+          'NETV: the card shown beside the network, drawn once; the network moved and turned: the card follows, not drawn again', JSON.stringify([nv.card, nv.moved]));
+        ok(JSON.stringify(nv.parts) === JSON.stringify(['close', 'link', 'card']), 'NETV: the card\'s cross, its link and its words met where the card draws them', JSON.stringify(nv.parts));
+        ok(nv.open1[0] === 1 && nv.open1[1] && nv.open1[2] === 'opened' && nv.asked[0] === 'asked' && nv.asked[1] >= 1 && nv.asked[2] && nv.asked[3] === 1 && nv.asked[4] && nv.go[0] && nv.go[1] && nv.go[2] === 1 && nv.open2[0] === 2 && nv.open2[1] === 'opened' && nv.open2[2] && nv.open2[3] === 0,
+          'NETV: the link opened at once from a page; from a hand asked first (a buzz, the card drawn again once), the second press kept for the trigger\'s release, which opens it', JSON.stringify([nv.open1, nv.asked, nv.go, nv.open2]));
+        ok(nv.closed[0] === 0 && nv.closed[1] === 'closed' && !nv.closed[2] && JSON.stringify(nv.shift) === '[[3,4],[4]]', 'NETV: the cross clears (the card gone); shift puts nodes in and out', JSON.stringify([nv.closed, nv.shift]));
+        ok(nv.tip[0] && nv.tip[1] && nv.tip[2] && nv.tip[3] === 1 && !nv.tipOff && nv.ray[0] && nv.ray[1] && nv.unusable[0] === null && nv.unusable[1] === false,
+          'NETV: the tip over the node pointed at, its name set once; a hand\'s pick kept 100 ms; nothing met or pressed while it may not be used', JSON.stringify([nv.tip, nv.tipOff, nv.ray, nv.unusable]));
+        ok(JSON.stringify(nv.reset) === JSON.stringify([['ready', true, true, true], null, 0, 0, null]),
+          'NETV: made again after a remake; another pack (reset) lets go of the old one\'s asked link and words, and a trigger held on it opens nothing', JSON.stringify(nv.reset));
+        ok(nv.glide[0] && nv.glide[1] === 'ready' && nv.remake === 'make' && nv.gone[0] === 0 && nv.gone[1] && nv.gone[2] && nv.gone[3] === 0 && nv.gone[4] === null && nv.log.changed && nv.log.fx.includes('pick') && nv.log.fx.includes('click'),
+          'NETV: another layout glides in place, another look remakes it; disposed: let go, its card taken away, a trigger held on it opens nothing', JSON.stringify([nv.glide, nv.remake, nv.gone, nv.log]));
+        say(`NETV: stages ${nv.stages.join(', ')}; node ${nv.hit.i} met and selected, the card drawn ${nv.card[2]} time(s) for a selection and a move, links opened ${nv.open2[0]}`);
+      }
+      await Nv.page.close();
       const Gw = await open('&look=glow');
       const sg = await Gw.page.evaluate(() => window.__view.net.stats());
       ok(sg.mode === 'glow' && sg.draws === 2 && !Gw.errs.length, 'look=glow: every node in one additive draw', JSON.stringify(sg));

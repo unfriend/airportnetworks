@@ -1,6 +1,6 @@
-# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, panes and state described once, uses, search, the timeline as data, the narration as data, the globe parts, and the part-reach record
+# The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, panes and state described once, uses, search, the timeline as data, the narration as data, the globe parts, the part-reach record, and the network viewer
 
-Twelve specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
+Thirteen specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
 plan; from here to "The shell's side"), the story build's part groups (`//#use @xr`, `-name`), default engine files and
 duplicate-name check, with the tables of who takes what that `tools/engine/takenby.mjs` writes (slice P1-3; "Groups,
 defaults and the duplicate-name check"), the blocks and helpers the stories
@@ -14,7 +14,9 @@ back by `tools/engine/bake.mjs` (slice P1-9, step 16; "The timeline as data"), t
 only (7 December 2026; "The narration as data"), the globe parts: a globe, its camera, labels pinned to a set's point
 and a legend, which airports, pass and the exposome take (7 December 2026; "The globe parts"), and the record each story's
 build keeps of its program and the parts it takes, `src/program.json`, which shows in git which stories a change to a
-shared part reaches (7 December 2026; "The part-reach record").
+shared part reaches (7 December 2026; "The part-reach record"), and the network viewer moved out of the studio into
+shared parts, `NETVS` and `NETV`, which the studio's Data network takes and a story may (V1, 8 December 2026; "The network
+viewer").
 
 The owner, 18 and 19 November 2026: the stories stay as they are in git; "a copy button to copy them to the relay and
 then edit in case this is wanted"; what is edited is "rearranging and timing etc, no logic"; captions may be edited, the
@@ -236,6 +238,8 @@ and every older shell that opens the stories never see a group, and `node tools/
 | `@globe` | `e2_scene` | 21 | `@globe-look`, a globe as a set (`globeSet`, `globePrep`) and the globe's camera on a page (`globePose`, `applyCamera~2`) | airports (`-globeSet` `-globePrep`) |
 | `@globecam` | `e3_story` | 9 | a globe story's camera (`[lat, lon, height, tilt, heading]` waypoints, eased, the longitude unwrapped) and its labels' fade behind the globe | airports |
 | `@globe-orbit` | `e4_explore` | 8 | a globe story's explore camera and its view in a shared room | airports |
+| `@netview-data` | `e1_head` | 3 | the network viewer's data half: the graph maths, a network as data (a pack) and the viewer's view, hints, card fields and controls (`NETVS`; "The network viewer") | none (inside another group only) |
+| `@netview` | `e2_scene` | 4 | the network viewer itself: what may be drawn, labels in batches, a pack drawn (`NETD`) and the live viewer (`NETV`); needs `@netview-data` (V1: the studio takes the group, no story yet) | none (inside another group only) |
 
 <!-- /takenby -->
 
@@ -1998,3 +2002,97 @@ the build (it builds again after a merge) and commits the records of the stories
 - The second round of one-line parts ("The clean-ups": `FIT`, `CAM_ALIAS`, `SCENE_SHORT`, `narrationFile`,
   `hasNarration`, then `frameLife`) changed 16 and 12 records' `own` and `parts` and no `program`: the same proof
   `progdiff` gave (0 for all 26).
+
+## The network viewer (V1, 8 December 2026)
+
+The owner (8 December 2026, evening): "if we create a unified network viewer for the stories it should also be used by
+the network viewer in the studio scenes i guess so we do not write that twice?" (`docs/plan-2026-12-08.md`, "One network
+viewer for stories and the studio"). V1 moved the layer above the data and drawing parts (`NETG`, `NETK`, `NETD`,
+`LABELD`, `DRAW`) out of the studio's Data network (`tools/studio/engine/e6zp_dnet.js`, 1,148 lines before, 495 after)
+into two shared parts. The studio is their first user and takes them by name (`tools/studio/taken.txt`); no story takes
+them yet (V3 makes a starter for network stories). Every story's `main.js` and `src/program.json` stayed byte for byte
+(`all.mjs --check`); `engine.js` grew from 638,239 to 710,245 bytes (210,658 to 234,798 gzipped at level 9), the two
+parts with their comments.
+
+### `NETVS` (`e1_head`): the view state, the hints, the card's fields and the controls as data
+
+Plain JavaScript with no three.js and no page (as `NETK`), so `tools/nets/test.mjs` runs its very text in Node; nothing
+runs until called, and `DRAW` is read only with `typeof` (the links' budget). What it holds, each the same as it was in
+the studio:
+
+| Name | What | Was (e6zp_dnet.js) |
+| --- | --- | --- |
+| `norm(x, r, mid)` | the view's fields put on `r`, each optional one only when good, never `null`; the look held within `LK` and kept only off 1; `mid(r)` runs after `lay` (the studio's `sync` stands there, so its record's field order stays) | `normDnet`'s view fields |
+| `sel(v)` | a selection `{ fp, n (at most SEL, 12, each once), at }`, or `null` | `normWr` |
+| `LK`, `LKK`, `lkOf`, `lkTo`, `lv`, `lookOf`, `sameLook` | the six look ladders (node size and brightness, picture size, link thickness and brightness, name size), each naming NETD's field | `DN_LK`, `DN_LKK`, `dnLkTo`, `dnLv`, `dnLookOf`, `dnSameLook` |
+| `hints(P)`, `hintCols(P)` | the pack's hints (step 17), each checked against the pack; the text columns to decode first, one a frame | `dnHints` |
+| `show(D, r)`, `sameShow` | what the view and the hints make of it: the layout drawn (one without the hubs), the kinds on and in a selection, the layers, the hidden nodes' mask (kept while it is the same) | `dnShow`, `dnSameShow` |
+| `view(P, r)` | the pack as the view shows it (sizes by a column or by links, colours by a column) | `dnView` |
+| `name`, `values`, `num`, `kindName` | the node card's fields | `dnName`, `dnValues`, `dnNum`, `dnKindName` |
+| `mk`, `mkNot`, `lay` | what NETD is made with; another remakes it | `dnMk`, `dnMkNot`, `dnLay` |
+| `controls(c)` | the viewer's controls as data, in the pane's order: `{ id, kind ('seg', 'toggle', 'step', 'num'), label, text, value, ladder, dev, opts: [{ id, key, v, label, on, sw, dis }] }`, or a note `{ kind: 'note', text, tone, dev }`. `dev`: this device's (the sharp pictures and names near you), never the view's. An opt's `id` is the studio's block id without `dn:`; `dis` that its press would change nothing (a ladder's end) | `dnetBlocks`' rows |
+| `press(key, v, c)` | a press's change: a patch of the view (a field `undefined` goes), or `null` | the `ITEM_ACT` edits |
+
+`c` (for both): `{ r (the view), P, H (hints), S (show's, as drawn now), kc (each link kind's colour), big, marks (the map's
+labels made), st (NETD's `stats()`, `null` while nothing is drawn), dev ({ pics, names }) }`. The studio makes its pane's
+blocks from `controls` (`dnBlock`: a seg or toggle a row, a step a row of three with its value in the label, the links a
+row, a note a faint line) and sends each press through `press`, then `setRec` (Undo); its own rows (the folder, *Selection
+for*, the width, Turn, the selection's state) stay its own. A story makes its `PANES` rows from the same list and keeps the
+view in `XDEF` fields (V3).
+
+### `NETV` (`e2_scene`): the live viewer
+
+`NETV.make(o)` makes a viewer on hooks; the part's header lists every hook. In short:
+
+- `view()` (the view, read each frame and compared by reference: a new object each change), `scale()` (metres a layout
+  unit), `sel: { get, set }` (the selection's store: the studio's `wr.<id>` or `DN.own`), `now()` (the clock a selection's
+  `at` is read on).
+- `src: { page(i), get(name, init), bundle(b), image(s) }`: picture pages, a fetch, a bundle's name, a node's own picture
+  file (the studio: the scene's files through the relay, from the source's folder).
+- `frame: { mid, parent, holder, touch, chk, fit }`: where NETD's group goes, the card's and the tip's parent, the network's
+  pose, the studio's world keys, the fitted box.
+- `usable()`, `tag()` (the tip: a studio tag), `warm(o)` (optional: without it the card and NETD's prep compile on the
+  renderer given, with `GL.scene`'s lights), `dev`, `fx: { act, buzz, link, why }` (sounds only through
+  the host's effects; links through `HOST.link` unless given), `note(i, what)`, `changed()`.
+
+The viewer `v` keeps its state as fields (`state`, `why`, `P`, `H`, `show`, `net`, `ms`, `sel`, `selW`, `hov`, `cardK`,
+`draws`, `pic`, `said`, `armed`, `card`, `text`, `tip` ...), which the studio's `it.dn` is: `reset(key)` (another source,
+`gen` up), `take(buf)`, `load()` (one stage a call: `verify` a slice of the hash a call, `read`, `hints` a column a call,
+`make`, `marks` a part a call, `prep` a piece a call, `ready`, where a changed view is applied: the layout glides, another
+look remakes), `step(now, cam, drawn, here, hv)` (NETD's frame, the selection, the card placed and drawn again only when
+what it shows changes, never for a move, the tip), `restyle()`, `relabel()`, `dev(k, on)`, `picFor(i)` and `bigBlob(i)`
+(the 512-pixel picture by one byte-range request, 32 MB at most), `nodeAt`, `hit(rc, best)`, `press(h, c, shift)`,
+`select(n)`, `open(i)`, `say(text, t)`, `dispose()`. Module level: `NETV.hit(rc)` (every usable viewer; a hit is plain
+fields `{ id, i, part, dist, point }`, its viewer `NETV.of(id)`), `ray(rc, c)` (a hand's pick every 100 ms at most:
+`c.dnH`, `c.dnT`), `pressHand(c)`, `pagePoint(rc, other)`, `release(c)` (the link asked for, opened as the trigger comes
+up: `c.dnGo` the viewer's id, `c.dnGoI` the node, so a viewer let go meanwhile is not held and opens nothing), `all`.
+Another pack (`reset(key)`) lets go of the old one's asked link and words. One viewer's link waits for its second press at a time: asking on another card lets the
+first go and draws it again at once (in the studio before, the first card's words still said *press again*, though a
+press there no longer opened, until something else drew that card again).
+
+Rules it keeps: nothing allocated a frame (a hit is made only when a pick runs, at most every 100 ms a hand or a page's
+pointer); one loading stage a frame (the host runs `load()` once a frame across its viewers); the card is never drawn
+again because the network moved; draw hooks read only `camera.matrixWorld`; GL and HOST read only with `typeof`.
+
+### The groups and the floors
+
+`@netview-data` (`e1_head`: `NETG NETK NETVS`) and `@netview` (`e2_scene`: `DRAW LABELD NETD NETV`), pinned in
+`tools/engine/test-groups.mjs`; the studio takes them by the groups on its own `//#use` lines (`engine/e1_head.js`,
+`engine/e2_scene.js`; its build resolves a group as a story's does, `tools/studio/build.mjs`). `PART_FLOOR` 337 for `NETVS` and
+`NETV` (337 if V1's release is 337: for another, change it in `tools/engine/story.mjs`); `NEEDS_DECL`: `NETV` reads
+`NETVS` and `NETD` (`DECL_HOW` names the groups). NETD itself is unchanged.
+
+### The proof (8 December 2026)
+
+- `node tools/nets/test.mjs`: `NETVS` in Node (the view's clamps and field order, a selection's checks, the ladders and
+  the links' steps, the hints of the pack with kinds and of one without, `show` with the hubs' layout and the layers' mask,
+  `view`, the card's fields, the controls' rows and words as the studio's pane says them, and every control's press as the
+  controls say it: a seg's choice on afterwards, a switch flipped, a step moved); `NETV` in Chromium through stub hooks on
+  the pack with kinds (the stages one a call, a ray from the eye meeting a node, a press selecting it at the host's clock,
+  the card drawn once and not again for a move and a turn, its cross, link and words met where it draws them, the link
+  opened at once from a page and asked first from a hand, then opened on the trigger's release, shift in and out, the tip's
+  name set once, a hand's pick kept 100 ms, nothing met while not usable, a layout glide and a remake, `dispose`).
+- `node tools/engine/all.mjs --check`: every story byte for byte; `node tools/studio/build.mjs --check`,
+  `node tools/engine/pack.mjs --check`; smoke `studio datanet` and `studio dnetconv`; `collab --datanet`.
+- Untested on a headset: the memes and `datanet` plans' frame times against NA's (within 0.2 ms), the card, the tip and
+  the link in a worn headset.

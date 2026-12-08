@@ -21,6 +21,7 @@ import crypto from 'crypto';
 import vm from 'vm';
 import { fileURLToPath } from 'url';
 import { expand } from '../engine/parts.mjs';
+import { resolve } from '../engine/groups.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '../..');
 const read = f => fs.readFileSync(path.join(here, f), 'utf8');
 const SET_FILES = ['stage', 'looks'];
@@ -238,8 +239,9 @@ const sets = SET_FILES.map(f => read(`sets/${f}.js`).trimEnd() + '\n\n').join(''
 // ---- the stories' shared engine parts (v270: e8_xr.js; 5 December 2026: every file, docs/agents/studio.md, "Shared engine
 // parts"). A studio engine file whose pieces are the same text as whole parts of tools/engine/<area>.js opens with a line
 // //#from <area> (taken out, newline and all, as tools/engine/late.mjs takes a story's) and names them on //#use lines in
-// their places, expanded by tools/engine/parts.mjs as a story's build does: the same text in both. One area a file (a
-// story's engine file takes its parts from one area too). TAKEN: [file, area, part] of every part pasted.
+// their places, expanded by tools/engine/parts.mjs as a story's build does: the same text in both. A //#use line may name
+// a group (tools/engine/groups.mjs, as a story's: //#use @netview, V1), resolved first into its parts' lines. One area a
+// file (a story's engine file takes its parts from one area too). TAKEN: [file, area, part] of every part pasted.
 const TAKEN = [];
 function engine(f) {
   let t = read(`engine/${f}.js`);
@@ -252,6 +254,7 @@ function engine(f) {
   if (/^\/\/#use /m.test(before)) throw new Error(`tools/studio/engine/${f}.js has a //#use line before its //#from line`);
   if (/^\/\/#from /m.test(t)) throw new Error(`tools/studio/engine/${f}.js has more than one //#from line: one area a file`);
   if (!fs.existsSync(path.join(root, 'tools', 'engine', area + '.js'))) throw new Error(`tools/studio/engine/${f}.js: //#from ${area} names no tools/engine/${area}.js`);
+  try { t = resolve(t, area, `tools/studio/engine/${f}.js`).text; } catch (e) { throw new Error(`tools/studio/engine/${f}.js: ${e.message}`); }
   for (const u of t.matchAll(/^\/\/#use (.+)$/gm)) for (const n of u[1].trim().split(/\s+/)) TAKEN.push([f, area, n]);
   try { return expand(t, area); } catch (e) { throw new Error(`tools/studio/engine/${f}.js: ${e.message}`); }
 }

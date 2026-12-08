@@ -2577,6 +2577,646 @@ void main() {
   }
   return { make, caps, target, NONE };
 })();
+//#part NETV
+// ========================================================= NETWORK VIEWER ==
+// The live network viewer on a NETK pack (V1, 8 December 2026; tools/engine/SPEC.md, "The network viewer"): the stages that
+// read a pack (its fingerprint checked a slice a frame, read, its hints, NETD made, the map's own labels, made ready ahead),
+// the view applied to NETD (NETVS: its layout gliding, the kinds, hubs and layers, the look, the links drawn), the map's
+// labels (a time layout's years and lanes, the colours' legend), a node's 512-pixel picture by one byte-range request, the
+// node card (its picture and its words on two canvases, beside the network, upright as it is turned, drawn again only when
+// what it shows changes, never by a move), the pointed-at node's name over it, and pointing, pressing and the trigger's
+// release. Moved here from the studio's Data network (tools/studio/engine/e6zp_dnet.js: dnLoad's pack stages, dnApply,
+// dnYears ... dnLegend, dnMake, dnPicFor, dnBigBlob, dnCardDraw, dnCardWarm, dnCardPlace, the card and the tip of
+// dnetsStep, dnNodeAt, dnetHit ... dnOpen), each the same as it was there; the studio its first user, a story next (V3).
+// Nothing is allocated a frame; a pick every DN_HOV ms at most a hand; a host runs one loading stage a frame (load()).
+// Reads GL and HOST only with typeof; needs NETVS, NETK, NETD and DRAW (and LABELD for names and labels: @netview-data and
+// @netview, tools/engine/groups.mjs).
+// NETV.make(o) -> v, a network's viewer. o (the hooks): {
+//   id (the host's name for it: hits carry it), name (NETD's), renderer, basis ('basis/'), col (the card's band and the
+//   tip's colour), view() (the view, NETVS's: the studio's record; read each frame, compared by reference: a new object
+//   each change), scale() (metres a layout unit: the labels' height), sel: { get() (the selection, NETVS.sel's, or null),
+//   set(W) (store it: a new object each time) }, now() (the clock a selection's at is read on: the room's),
+//   src: { page(i) (picture page i: a Promise of its ArrayBuffer), get(name, init) (a Promise of a fetch Response),
+//   bundle(b) (the name of big-NN.bin, or '' when the folder has none), image(s) (a node's own picture file: { name, bytes }
+//   or null) }, frame: { mid (the Object3D NETD's group goes into), parent (the card's and the tip's: in the holder's
+//   frame), holder (the network's pose: position, quaternion, scale.x), touch(o) and chk(o) (a pose changed, or may have:
+//   the studio's world keys), fit(box) (the layout's fitted box changed) }, usable() (pointing and pressing allowed now),
+//   tag() (an Object3D with userData.set(text, colour, height) and userData.drop(): the tip; none, no tip), warm(o)
+//   (compile o with the scene's lights), dev ({ pics, names }: this device's switches, read when NETD is made),
+//   fx: { act(name, point) (a sound effect), buzz(c, s, ms), link(url) (HOST.link's { ok, why, ended }), why(url) (the
+//   gate's refusal, '' when it would open) }, note(i, what) (a press's outcome, for tests: never an address), changed()
+//   (a pane may say otherwise now) }
+// v: its state as fields (key, gen, state, why, P, H, show, net, ms, sel, selW, same, hov, cardK, draws, pic, said, armed,
+//   box ...; the host reads them, and writes state, why and its own fields while it fetches), and reset(key) (another
+//   source: the drawing let go, -> its gen), take(buf) (a pack's bytes: checked, read and drawn from the next load()),
+//   load() (one stage: 'verify' ... 'prep', then 'ready', where a changed view is applied), step(now, cam, drawn, here, hv)
+//   (each frame: NETD's frame when drawn, the selection when here, the card, hv the node pointed at or -1), restyle() (the
+//   view's look at once), relabel() (names from another column), name(i), values(i), nodeAt(i, out), hit(rc), press(h, c,
+//   shift), select(n), open(i), say(text, now), dev(k, on), picFor(i), bigBlob(i), usable(), dispose()
+// NETV.hit(rc) (what a ray meets first of every viewer that may be used: { id, i, part ('node', 'link', 'close',
+// 'card'), dist, point } or null), ray(rc, c) (a hand's pick, every DN_HOV ms at most: c.dnH, c.dnT), pressHand(c) (a
+// hand's trigger: picked again along c.o, c.d), pagePoint(rc, other) (the page's pick when nearer than other: the hit or
+// null), release(c) (the trigger up on a card's link asked for: opened, inside the press; the press keeps the viewer's
+// id and the node, c.dnGo and c.dnGoI, so a viewer let go meanwhile is not held), of(id) (the viewer of that id,
+// or null), all (the viewers made)
+const NETV = (() => {
+  const T = THREE;
+  const DN_PW = 512, DN_TW = 512, DN_TH = 256, DN_ARM = 8000, DN_SAY = 5000, DN_HOV = 100, DN_SLICE = 3, DN_BIG_MB = 32;
+  // the labels' height and the distance past which they grow, in metres (the names near the eye, the map's own labels):
+  // divided by the scale, as NETD takes them in the layout's fitted units (its longest side 1). 1.2 cm up to 0.35 m, NETD's
+  // own: about 2 degrees from there on (2 cm up to 0.6 m covered the near pictures in step 17's headless pictures)
+  const DN_LABEL_H = 0.012, DN_LABEL_NEAR = 0.35;
+  const FONT = '"Segoe UI", Arial, sans-serif';
+  const ALL = [];
+  let armedV = null;   // (the one viewer whose card's link waits for its second press: a press on another's lets it go)
+  const _v = new T.Vector3(), _ray = new T.Raycaster(), PLANE = new T.PlaneGeometry(1, 1);
+  const pad = i => String(i).padStart(2, '0');
+  const site = to => { try { return new URL(to).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+  const words = (s, n) => String(s).replace(/\s+/g, ' ').trim().slice(0, n);
+  const canvas = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; };
+  // (one line at px, smaller down to min until it fits w; words into lines no wider than w: the studio's cvsFit and cvsWrap)
+  function fit(x, s, px, wt, col, at, y, w, min) {
+    let f = px;
+    x.font = `${wt} ${f}px B612, ${FONT}`;
+    while (x.measureText(s).width > w && f > (min || 18)) { f -= 2; x.font = `${wt} ${f}px B612, ${FONT}`; }
+    x.fillStyle = col; x.fillText(s, at, y);
+    return f;
+  }
+  function wrap(x, s, w) {
+    const out = [];
+    let cur = '';
+    for (const word of s.split(' ')) { const t = cur ? cur + ' ' + word : word; if (cur && x.measureText(t).width > w) { out.push(cur); cur = word; } else cur = t; }
+    if (cur) out.push(cur);
+    return out;
+  }
+  // (a canvas's texture with mipmaps and some anisotropy: drawn much finer than a headset shows it, so it holds still)
+  function tex(cv, R) {
+    const t = new T.CanvasTexture(cv);
+    t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter;
+    try { t.anisotropy = Math.min(4, R.capabilities.getMaxAnisotropy()); } catch (e) { /* none */ }
+    return t;
+  }
+  const linkGo = url => (typeof HOST !== 'undefined' && HOST.link ? HOST.link(url) : { ok: false, why: 'refused' });
+  const linkWhy = to => (typeof HOST !== 'undefined' && HOST.link && HOST.link.why ? HOST.link.why(to) : 'this version of the app cannot open links');
+  const noop = () => {};
+  // The map's own labels (from the pack's own columns), in four parts, one a frame (the stage 'marks'): the time layout's
+  // years under its front edge (years: each year's median place along x, the first, the last and every fifth, none within
+  // a tenth of the box of the one before: a label grows with distance past DN_LABEL_NEAR, so from a step back a year is
+  // about that wide; the last kept in place of the one before it), its lanes beyond its left edge (lanes: each value of the
+  // lane column among its 24 commonest: the median place across z of its nodes, labelled where they are at least 40 in 100
+  // of the nodes within a 60th of the box, none within a twelfth of the box of another), both once a pack; and the
+  // colours' legend over the box (legendOf, then legend: the colours as drawn, in up to 8 stretches of the legend's column;
+  // only while they follow it), once a make. Each part a pass or two over the nodes into typed arrays sorted without a
+  // comparator (35,000 nodes: about 1 to 3 ms a part here, where the first version, with a walk of every node for each
+  // lane, took about 25 ms in one frame; the legend in one part was the longest, 9 ms here and, as marksMost, 17.1 ms on a
+  // Quest 3, so its picture is a part of its own). -> NETD.axes' list, the three together
+  const boxOf = b => Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) || 1;
+  const numCol = (P, c) => P[P.head.cols.find(y => y.name === c).a];
+  const isYear = y => Number.isFinite(y) && Math.abs(y) < 1e6;
+  function years(D) {
+    const P = D.P, TM = D.H.time, out = [];
+    if (!TM || !TM.x) return out;
+    const n = P.n, l = TM.l, pos = P.layout(l), b = P.head.layouts[l], ext = boxOf(b), y0 = b.lo[1] - 0.04 * ext, v = numCol(P, TM.x);
+    // (the years as whole numbers, counted, then each year's places along x together: a counting sort, no list a year)
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < n; i++) if (isYear(v[i])) { const k = Math.round(v[i]); if (k < lo) lo = k; if (k > hi) hi = k; }
+    if (!(hi >= lo) || hi - lo > 65535) return out;   // (no years, or whole values spanning more than any calendar: no ticks)
+    const W = hi - lo + 1, st = new Uint32Array(W + 1);
+    for (let i = 0; i < n; i++) if (isYear(v[i])) st[Math.round(v[i]) - lo + 1]++;
+    for (let k = 0; k < W; k++) st[k + 1] += st[k];
+    const xs = new Float32Array(st[W]), fill = st.slice(0, W);
+    for (let i = 0; i < n; i++) if (isYear(v[i])) xs[fill[Math.round(v[i]) - lo]++] = pos[3 * i];
+    const ys = []; for (let k = 0; k < W; k++) if (st[k + 1] - st[k] >= 3) ys.push(k + lo);
+    const gap = ext / 10, med = y => { const a = xs.subarray(st[y - lo], st[y - lo + 1]).sort(); return a[a.length >> 1]; };
+    let last = -Infinity, lastI = -1;
+    for (const y of ys) {
+      if (!(y % 5 === 0 || y === ys[0] || y === ys[ys.length - 1])) continue;
+      const x = med(y);
+      if (x - last < gap) { if (y === ys[ys.length - 1] && lastI >= 0) { out[lastI] = { pic: [String(y), '', ''], l, p: [x, y0, b.hi[2]] }; last = x; } continue; }
+      last = x; lastI = out.length; out.push({ pic: [String(y), '', ''], l, p: [x, y0, b.hi[2]] });
+    }
+    return out;
+  }
+  function lanes(D) {
+    const P = D.P, TM = D.H.time, out = [];
+    if (!TM || !TM.z) return out;
+    const n = P.n, l = TM.l, pos = P.layout(l), b = P.head.layouts[l], ext = boxOf(b), y0 = b.lo[1] - 0.04 * ext;
+    const C = P.codes(TM.z), NC = C.names.length, cnt = new Uint32Array(NC), band = ext / 60, taken = [];
+    for (let i = 0; i < n; i++) cnt[C.of[i]]++;
+    const top = [];
+    for (let c = 0; c < NC; c++) if (cnt[c] >= 5 && C.names[c].trim()) top.push(c);
+    top.sort((a, c) => cnt[c] - cnt[a]); top.length = Math.min(top.length, 24);
+    // (each lane's places across z together, and every node's sorted: a lane's share of a band is two binary searches)
+    const slot = new Int32Array(NC).fill(-1), ls = new Uint32Array(top.length + 1);
+    top.forEach((c, j) => { slot[c] = j; ls[j + 1] = ls[j] + cnt[c]; });
+    const lz = new Float32Array(ls[top.length]), lf = ls.slice(0, top.length), zs = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const z = pos[3 * i + 2], j = slot[C.of[i]]; zs[i] = z; if (j >= 0) lz[lf[j]++] = z; }
+    zs.sort();
+    const within = (a, zm) => {   // (how many of a sorted list lie within band of zm: |z - zm| <= band)
+      let lo = 0, hi = a.length;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (zm - a[m] > band) lo = m + 1; else hi = m; }
+      const s0 = lo; hi = a.length;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] - zm <= band) lo = m + 1; else hi = m; }
+      return lo - s0;
+    };
+    for (let j = 0; j < top.length; j++) {
+      const a = lz.subarray(ls[j], ls[j + 1]).sort(), zm = a[a.length >> 1];
+      if (within(a, zm) < within(zs, zm) * 0.4 || taken.some(z => Math.abs(z - zm) < ext / 12)) continue;
+      taken.push(zm); out.push({ pic: [words(C.names[top[j]], 30), '', ''], l, p: [b.lo[0] - 0.1 * ext, y0, zm] });
+    }
+    return out;
+  }
+  // (in two parts, a frame each: the stretches and their colours, legendOf -> { lg, m, k0, st, sum } or null; then its
+  // picture, legend)
+  function legendOf(D, r) {
+    const P = D.P, n = P.n, lg = D.H.legend, rc = r.color;
+    if (!lg || (rc && rc !== lg)) return null;
+    const v = numCol(P, lg), col = D.Q.col;
+    let f = 0; for (let i = 0; i < n; i++) if (Number.isFinite(v[i])) f++;
+    if (!f) return null;
+    const fin = new Float32Array(f); f = 0;
+    for (let i = 0; i < n; i++) if (Number.isFinite(v[i])) fin[f++] = v[i];
+    fin.sort();
+    const lo = fin[Math.floor(fin.length * 0.01)], hi = fin[Math.floor(fin.length * 0.99)], span = hi - lo || 1;
+    const st = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000].find(x => span / x <= 8) || Math.pow(10, Math.ceil(Math.log10(span / 8)));
+    const k0 = Math.floor(lo / st), k1 = Math.floor(hi / st), m = Math.min(8, k1 - k0 + 1), sum = new Float64Array(4 * m);
+    for (let i = 0; i < n; i++) { const x = v[i]; if (!Number.isFinite(x)) continue; const k = Math.max(0, Math.min(m - 1, Math.floor(x / st) - k0)); for (let a = 0; a < 3; a++) sum[4 * k + a] += col[4 * i + a]; sum[4 * k + 3]++; }
+    return { lg, m, k0, st, sum };
+  }
+  function legend(G) {
+    const out = [];
+    if (!G) return out;
+    const { lg, m, k0, st, sum } = G, W = 76, cv = canvas(100 + m * W, 64), g = cv.getContext('2d');
+    g.fillStyle = 'rgba(3,8,16,0.82)'; g.fillRect(0, 0, cv.width, 64);
+    g.font = `700 22px B612, ${FONT}`; g.fillStyle = '#c9d6e8'; g.textBaseline = 'middle'; g.fillText(words(lg.replace(/_[nca]$|_norm$/, ''), 8), 10, 32);
+    g.font = `400 20px B612, ${FONT}`;
+    for (let k = 0; k < m; k++) {
+      const c = sum[4 * k + 3] ? [0, 1, 2].map(a => Math.round(sum[4 * k + a] / sum[4 * k + 3])) : [40, 48, 60];
+      g.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; g.fillRect(100 + k * W, 36, W - 4, 22);
+      g.fillStyle = '#c9d6e8'; g.fillText(NETVS.num((k0 + k) * st), 100 + k * W, 18);
+    }
+    out.push({ pic: cv, l: -1, p: null });
+    return out;
+  }
+
+  function make(o) {
+    const R = o.renderer, F = o.frame, src = o.src, fx = o.fx || {}, dev = o.dev || { pics: true, names: true };
+    const touch = F.touch || noop, chk = F.chk || noop, changed = o.changed || noop, note = o.note || noop, now = o.now || (() => performance.now());
+    const act = fx.act || noop, buzz = fx.buzz || noop, link = fx.link || linkGo, why = fx.why || linkWhy;
+    const warm = x => {
+      if (o.warm) { o.warm(x); return; }
+      const sc = new T.Scene(), G = typeof GL !== 'undefined' ? GL : null;
+      try { sc.children = (G && G.scene ? G.scene.children.filter(c => c.isLight) : []).concat(x); R.compile(sc, G && G.camera ? G.camera : new T.PerspectiveCamera()); } catch (e) { /* compiled when first drawn */ }
+      sc.children = [];
+    };
+    // the card: a root of its own in the parent's frame (its picture above, its words below, each read the right way round
+    // from behind too), and the pointed-at node's name, a tag of its own
+    const card = new T.Group(), pcv = canvas(DN_PW, DN_PW), tcv = canvas(DN_TW, DN_TH), ptex = tex(pcv, R), ttex = tex(tcv, R);
+    const pm = new T.MeshBasicMaterial({ map: ptex, toneMapped: false }), tm = new T.MeshBasicMaterial({ map: ttex, toneMapped: false });
+    const cpic = new T.Mesh(PLANE, pm), cpicB = new T.Mesh(PLANE, pm), text = new T.Mesh(PLANE, tm), textB = new T.Mesh(PLANE, tm);
+    cpic.position.y = cpicB.position.y = 0.25; text.position.y = textB.position.y = -0.5; text.scale.y = textB.scale.y = 0.5;
+    cpicB.rotation.y = textB.rotation.y = Math.PI; cpicB.position.z = textB.position.z = -0.002;
+    card.add(cpic, cpicB, text, textB); card.visible = false;
+    const cardMeshes = [text, textB, cpic, cpicB];
+    const tip = o.tag ? o.tag() : null;
+    if (tip) tip.visible = false;
+    // v: the viewer and its data's state (a host reads these; the studio's it.dn). States: 'wait' (the host's, before a
+    // source), the host's own while it fetches ('fetch' ...), 'verify', 'read', 'hints', 'make', 'marks', 'prep', 'ready',
+    // 'failed'. ms: the long stages' times, for the bench (read and make each one frame's work: a pack's arrays; NETD made
+    // for 100,000 nodes; verify the hashing's sum and most, its frames; hints and marks their sums, marksMost the longest
+    // part; prep its sum, prepMost the longest frame)
+    const v = { id: o.id, key: '', gen: 0, state: 'wait', why: '', card, text, textB, cpic, cpicB, tip, pcv, tcv, box: [1, 1, 1], cardW: 0.5, said: null, armed: 0 };
+    const fresh = () => Object.assign(v, { P: null, H: null, Q: null, net: null, desc: '', ms: {}, buf: null, vf: null, cq: null, big: false, kc: null, mk: null, lay: 0, links: 0,
+      selW: undefined, same: false, sel: [], hov: -1, tipI: -1, tipR: null, rec: null, cardK: '', fk: '', marksOn: true, lw: 0, lk: null, marksN: 0, ar: null,
+      mkY: null, mkL: null, mkG: undefined, pw: 0, show: null, hide: null, hideK: '', draws: 0, pic: null });
+    fresh();
+    const dropPic = () => { if (v.pic && v.pic.url) URL.revokeObjectURL(v.pic.url); v.pic = null; };
+    const unmake = () => { if (v.net) { v.net.dispose(); v.net = null; touch(F.holder); } };
+    v.reset = key => {
+      unmake(); dropPic();
+      const g = v.gen + 1;
+      fresh();
+      v.said = null; v.armed = 0; if (armedV === v) armedV = null;   // (the old pack's asked link and words go with it)
+      Object.assign(v, { key, gen: g, state: 'fetch', why: '' });
+      card.visible = false;
+      return g;
+    };
+    v.take = buf => { v.buf = buf; v.vf = null; v.state = 'verify'; };
+    v.usable = () => !!(v.net && o.usable());
+    v.name = i => NETVS.name(v.P, o.view(), i);
+    v.values = i => NETVS.values(v.P, o.view(), i);
+    // the layout's box as NETD fits it (its longest side 1)
+    function fitBox() {
+      if (!v.P) return;
+      const b = v.P.head.layouts[v.lay || 0], e = Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) || 1;
+      v.box = [0, 1, 2].map(a => Math.max(0.02, (b.hi[a] - b.lo[a]) / e) + 0.04);
+      if (F.fit) F.fit(v.box);
+    }
+    // the view shown: its layout (gliding when glide), the kinds, hubs and layers (NETD's filter, only when they change), the
+    // labels' size at its scale, the map's labels on or off, the look. Worked out again only when a field show() reads
+    // changed (compared with the view shown last, item by item)
+    function apply(glide) {
+      const r = o.view(), net = v.net, sc = o.scale();
+      if (sc !== v.lw) { v.lw = sc; net.labelSize(DN_LABEL_H / sc, DN_LABEL_NEAR / sc); }
+      if (!NETVS.sameLook(v.lk, r)) { v.lk = r; net.look(NETVS.lookOf(r)); }   // (NA: sizes and brightness in place, the thick links made or dropped)
+      if (NETVS.sameShow(v.ar, r)) return;
+      v.ar = r;
+      const S = v.show = NETVS.show(v, r);
+      const fk = S.on.map(Number).join('') + '/' + S.sel.map(Number).join('') + '/' + S.hk;
+      if (fk !== v.fk) { v.fk = fk; net.filter({ on: S.on.length ? S.on : null, sel: S.sel.length ? S.sel : null, hide: S.hide }); }
+      if (S.lay !== v.lay) { v.lay = S.lay; net.layout(S.lay, performance.now() / 1000, glide ? 1.5 : 0); fitBox(); }
+      const mk = r.marks !== false;
+      if (mk !== v.marksOn) { v.marksOn = mk; net.axesOn(mk); }
+    }
+    // NETD made for the view: its pages from the source; pictures only where the chip takes a page that size
+    function build() {
+      const r = o.view(), P = v.P, pics = P.head.pics, sc = o.scale();
+      const maxT = R && R.capabilities ? R.capabilities.maxTextureSize : 4096;
+      v.big = !!(pics && Math.max(pics.w, pics.h) > maxT);
+      const Q = v.Q = NETVS.view(P, r), H = v.H || (v.H = NETVS.hints(P)), S = NETVS.show(v, r);
+      // (each link kind's colour: the hints', else the palette's; the ribbons and the pane's switches the same)
+      v.kc = (P.kinds || []).map((k, q) => H.kindCols[q] || NETVS.PAL[q % NETVS.PAL.length]);
+      try {
+        v.net = NETD.make(Q, { renderer: R, look: r.look, size: 1, layout: S.lay, links: r.links === undefined ? DRAW.links : r.links, name: o.name, basis: o.basis || 'basis/',
+          pages: pics && !v.big ? i => src.page(i) : null, kindColors: v.kc,
+          // (near the eye, per device: the 512-pixel pictures from the bundles, and the names as the card has them)
+          sharp: P.big && !v.big ? { get: i => v.bigBlob(i) } : null, names: i => v.name(i), labels: { h: DN_LABEL_H / sc, near: DN_LABEL_NEAR / sc } });
+      } catch (e) { v.state = 'failed'; v.why = String((e && e.message) || e); return; }
+      v.mk = NETVS.mk(r); v.lay = v.net.layoutNow(); v.links = r.links === undefined ? DRAW.links : r.links; v.selW = undefined; v.hov = -1; v.tipI = -1; v.rec = r; v.cardK = '';
+      v.fk = ''; v.marksOn = true; v.lw = sc; v.lk = null; v.marksN = 0; v.ar = null; v.mkG = undefined; v.pw = 0; v.ms.marks = 0; v.ms.marksMost = 0; v.ms.prep = 0; v.ms.prepMost = 0;
+      apply(false);
+      v.net.sharp(dev.pics); v.net.names(dev.names);
+      F.mid.add(v.net.group);
+      v.state = 'marks';
+      fitBox();
+      touch(F.holder);
+    }
+    // the card made ready at load, nothing shown (step 17's follow-up): its two canvases' contexts made and the card's fonts
+    // measured once (the first card drawn took about 18 ms of script, later ones under 2), its textures sent as they are
+    // (empty) and its material compiled with the scene's lights, so the first selection's frame does none of it
+    function cardWarm() {
+      try {
+        const t = tcv.getContext('2d'), x = pcv.getContext('2d');
+        for (const f of ['700 36px', '400 24px', '700 26px', '700 34px', '600 34px']) { t.font = x.font = `${f} B612, ${FONT}`; t.measureText('Warm 0123456789 · links ↗ ✕'); x.measureText('Loading its picture...'); }
+        R.initTexture(ptex); R.initTexture(ttex);
+        warm(card);
+      } catch (e) { /* made at the first card instead */ }
+    }
+    // One stage a call, so no frame does two long things: the pack's fingerprint checked, about 3 ms of it a frame
+    // (NETK.verifier: a pack of 100,000 nodes is about 25 MB, 15 to 35 ms to hash on the cloud machine); the pack read (its
+    // arrays checked); its hints (a column a frame, then the hints); NETD made; the map's labels (a part a frame); made
+    // ready ahead (a piece a frame). Unmeasured stages on a Quest past a frame are to be split into parts or put in a worker
+    v.load = () => {
+      const M = v.ms;
+      if (v.state === 'verify') {
+        const t0 = performance.now();
+        if (!v.vf) v.vf = NETK.verifier(v.buf);
+        let ok;
+        for (;;) { ok = v.vf.step(1 << 16); if (ok !== undefined || performance.now() - t0 >= DN_SLICE) break; }   // (256 KB a step)
+        const t = performance.now() - t0;
+        M.verify = Math.round(((M.verify || 0) + t) * 10) / 10; M.verifyMost = Math.max(M.verifyMost || 0, Math.round(t * 10) / 10); M.verifyFrames = (M.verifyFrames || 0) + 1;
+        if (ok === undefined) return;
+        v.vf = null;
+        if (ok) v.state = 'read'; else { v.state = 'failed'; v.why = 'a network pack whose fingerprint does not match its bytes'; v.buf = null; }
+        changed();
+        return;
+      }
+      if (v.state === 'read') {
+        const t0 = performance.now();
+        try { v.P = NETK.load(v.buf); v.state = 'hints'; } catch (e) { v.state = 'failed'; v.why = String((e && e.message) || e); }   // (its fingerprint checked: verify)
+        M.read = Math.round(performance.now() - t0);
+        v.buf = null;
+        changed();
+        return;
+      }
+      // (its hints read: first each text column they name decoded, one a frame (P.codes keeps it: the hubs', the layers',
+      // the time layout's lanes), then the hints in a frame of their own; ms.hints their sum)
+      if (v.state === 'hints') {
+        const t0 = performance.now();
+        if (!v.cq) v.cq = NETVS.hintCols(v.P);
+        try { if (v.cq.length) v.P.codes(v.cq.shift()); else { v.H = NETVS.hints(v.P); v.state = 'make'; changed(); } } catch (e) { v.state = 'failed'; v.why = String((e && e.message) || e); changed(); }
+        M.hints = Math.round(((M.hints || 0) + performance.now() - t0) * 10) / 10;
+        return;
+      }
+      if (v.state === 'make') { const t0 = performance.now(); build(); M.make = Math.round(performance.now() - t0); changed(); return; }
+      // (the map's own labels, from the pack's columns, one part a frame: a time layout's years, then its lanes (each once a
+      // pack), then the colours' legend's stretches and then its picture (once a make: it follows the colours drawn), given
+      // to NETD with it; ms.marks their sum, marksMost the longest frame)
+      if (v.state === 'marks') {
+        const t0 = performance.now();
+        if (!v.mkY) v.mkY = years(v);
+        else if (!v.mkL) v.mkL = lanes(v);
+        else if (v.mkG === undefined) v.mkG = legendOf(v, o.view());
+        else { v.marksN = v.net.axes(v.mkY.concat(v.mkL, legend(v.mkG))); v.mkG = undefined; v.state = 'prep'; changed(); }
+        const t = performance.now() - t0;
+        M.marks = Math.round(((M.marks || 0) + t) * 10) / 10; M.marksMost = Math.max(M.marksMost || 0, Math.round(t * 10) / 10);
+        return;
+      }
+      // (made ready ahead, a piece a frame (NETD's prep): the other layouts' pick grids, the sharp pictures' atlas, the
+      // shaders of what is drawn only later, each compiled with the scene's lights; then the card (cardWarm), so no switch,
+      // first selection or first walk near does that work in its own frame on the headset; ms.prep their sum, prepMost the
+      // longest frame)
+      if (v.state === 'prep') {
+        const t0 = performance.now();
+        if (!v.pw) { let more = false; try { more = v.net.prep(warm); } catch (e) { more = false; } if (!more) v.pw = 1; }
+        else { cardWarm(); v.pw = 0; v.state = 'ready'; changed(); }
+        const t = performance.now() - t0;
+        M.prep = Math.round(((M.prep || 0) + t) * 10) / 10; M.prepMost = Math.max(M.prepMost || 0, Math.round(t * 10) / 10);
+        return;
+      }
+      if (v.state === 'ready') {
+        // (looked at again only when the view is another, a new one each change: no work and no garbage in a frame that
+        // changes nothing; its look, size or colour column changed: made again from the same pack; its layout glides; its
+        // links drawn anew)
+        const r = o.view();
+        if (v.rec === r) return;
+        v.rec = r;
+        if (NETVS.mkNot(r, v.mk)) { unmake(); v.state = 'make'; v.rec = null; return; }
+        apply(true);   // (its layout glides; its kinds, hubs and layers drawn anew; its labels: only when one of them changed)
+        const k = r.links === undefined ? DRAW.links : r.links;
+        if (k !== v.links) { v.links = k; v.net.links(k); }
+      }
+    };
+    // (the view's look at once, as the host takes a new view: in place, no remake; names from another column: the card
+    // drawn again and the names near the eye painted again)
+    v.restyle = () => { const r = o.view(); if (v.net && !NETVS.sameLook(v.lk, r)) { v.lk = r; v.net.look(NETVS.lookOf(r)); } };
+    v.relabel = () => { v.cardK = ''; if (v.net) { v.net.names(false); v.net.names(dev.names); } };
+    v.dev = (k, on) => { if (v.net) { if (k === 'pics') v.net.sharp(on); else v.net.names(on); } };
+    // ---- its picture
+    // node i's 512-pixel picture: one byte-range request to its bundle; a server that sends the whole file is read only as
+    // far as the picture's end (32 MB at most), then let go; a part (206) whose Content-Range names another range (a
+    // proxy's) is refused, as is one of another length. As a Blob made into an image (never an address on the canvas).
+    // Kept a node, by its pack's version (v.key): a bundle replaced beside the same pack is read again only when the pack
+    // changes (a new pack names its bundles' places anew); one that failed is fetched again at the next selection
+    v.picFor = i => {
+      const P = v.P, B = P.bigOf ? P.bigOf(i) : null, key = v.key + '|' + i, g = v.gen;
+      if (v.pic && v.pic.key === key) return v.pic;
+      dropPic();
+      const e = v.pic = { key, i, state: 'loading', img: null, url: '' };
+      const still = () => v.pic === e && v.gen === g;
+      // (its picture's state changed: only the card's picture face drawn again and sent, cardK 'pic', unless the whole card
+      // waits already; an image decoded off the page's thread first (decode), so the frame that draws it does not. A decode
+      // refused leaves it to the draw only for an image that has its size (it loaded); one without is 'failed', never drawn)
+      const done = s => { if (still()) { e.state = s; if (v.cardK === 'drawn') v.cardK = 'pic'; changed(); } };
+      const decoded = im => { const fin = () => { if (!still()) return; if (im.naturalWidth > 0 && im.naturalHeight > 0) { e.img = im; done('ready'); } else done('failed'); }; if (im.decode) im.decode().then(fin, fin); else fin(); };
+      const show = b => { if (!still()) return; if (!b) throw new Error('none'); e.url = URL.createObjectURL(b); const im = new Image(); im.onload = () => { if (still()) decoded(im); }; im.onerror = () => done('failed'); im.src = e.url; };
+      if (!B) {
+        // (no bundle, as in tables packed by the host: the image column's own file in the folder, if it is there and not too big)
+        const f = src.image ? src.image(String(P.image ? P.image(i) : '').trim()) : null;
+        if (!f || f.bytes > DN_BIG_MB * 1048576) { e.state = 'none'; return e; }
+        src.get(f.name).then(x => { if (!x.ok) throw new Error('HTTP ' + x.status); return x.blob(); }).then(show).catch(() => done('failed'));
+        return e;
+      }
+      if (!src.bundle(B.b)) { e.state = 'none'; return e; }
+      v.bigBlob(i).then(show).catch(() => done('failed'));
+      return e;
+    };
+    // node i's 512-pixel picture from its bundle, as a Blob of its type (one byte-range request: picFor's rules), or null when
+    // it has none or its bundle is not in the folder; refused (rejected) when what came is not its picture. The card's
+    // picture and the sharp pictures near the eye (NETD's sharp.get, step 17: at most three under way)
+    v.bigBlob = i => {
+      const P = v.P, B = P && P.bigOf ? P.bigOf(i) : null, name = B ? src.bundle(B.b) : '';
+      if (!B || !name) return Promise.resolve(null);
+      return src.get(name, { headers: { Range: `bytes=${B.off}-${B.off + B.len - 1}` } }).then(async x => {
+        if (!x.ok) throw new Error('HTTP ' + x.status);
+        if (x.status === 206) {
+          const cr = /^bytes (\d+)-(\d+)\//.exec(x.headers.get('Content-Range') || '');   // (absent where a server keeps it unseen: the length still checked)
+          if (cr && (+cr[1] !== B.off || +cr[2] !== B.off + B.len - 1)) { try { x.body && x.body.cancel(); } catch (er) { /* gone */ } throw new Error('another range'); }
+          return x.blob();
+        }
+        if (B.off + B.len > DN_BIG_MB * 1048576) { try { x.body && x.body.cancel(); } catch (er) { /* gone */ } throw new Error('no byte ranges'); }
+        // (a whole file sent: read up to the picture's end, the rest let go)
+        const rd = x.body.getReader(), parts = [];
+        let got = 0;
+        while (got < B.off + B.len) { const s = await rd.read(); if (s.done) break; parts.push(s.value); got += s.value.length; }
+        try { rd.cancel(); } catch (er) { /* done */ }
+        const all = new Uint8Array(got); let p = 0; for (const q of parts) { all.set(q, p); p += q.length; }
+        if (got < B.off + B.len) throw new Error('cut short');
+        return new Blob([all.subarray(B.off, B.off + B.len)]);
+      }).then(b => {
+        if (b.size !== B.len) throw new Error('not its picture');
+        return new Blob([b], { type: B.type });
+      });
+    };
+    // ---- the card
+    // its two faces drawn again only when what they show changes (the selection, its picture's state, the link's asking)
+    function cardDraw(i, t, changedPack, picOnly) {
+      const P = v.P, x = pcv.getContext('2d'), w = tcv.getContext('2d');
+      const e = i >= 0 ? v.picFor(i) : null;
+      // the picture (or what stands for it)
+      x.fillStyle = '#0b1322'; x.fillRect(0, 0, DN_PW, DN_PW);
+      if (e && e.img) {
+        const iw = e.img.naturalWidth || DN_PW, ih = e.img.naturalHeight || DN_PW, k = Math.min(DN_PW / iw, DN_PW / ih);
+        x.drawImage(e.img, (DN_PW - iw * k) / 2, (DN_PW - ih * k) / 2, iw * k, ih * k);
+      } else {
+        x.textAlign = 'center'; x.textBaseline = 'middle';
+        fit(x, changedPack ? 'The network changed' : !e || e.state === 'none' ? 'No picture' : e.state === 'loading' ? 'Loading its picture...' : 'Its picture could not be read', 34, 600, '#8ea3bf', DN_PW / 2, DN_PW / 2, DN_PW - 40, 20);
+      }
+      ptex.needsUpdate = true;
+      v.draws++;
+      if (picOnly) return;
+      // the words: its name, its id and links, three values, its address (the link) at the bottom, a cross to close
+      w.fillStyle = '#0a121e'; w.fillRect(0, 0, DN_TW, DN_TH);
+      w.fillStyle = o.col; w.fillRect(0, 0, DN_TW, 6);
+      w.textAlign = 'left'; w.textBaseline = 'alphabetic';
+      fit(w, '✕', 34, 700, '#8ea3bf', DN_TW - 44, 46, 40, 20);
+      if (changedPack) {
+        fit(w, 'The network changed', 36, 700, '#f2f6fc', 20, 52, DN_TW - 80, 20);
+        w.font = `400 24px B612, ${FONT}`; w.fillStyle = '#c9d6e8';
+        wrap(w, 'This device has another version of its data than the one the selection was made in.', DN_TW - 40).slice(0, 3).forEach((s, k) => w.fillText(s, 20, 98 + k * 32));
+      } else {
+        fit(w, v.name(i), 36, 700, '#f2f6fc', 20, 52, DN_TW - 80, 20);
+        const deg = P.ro[i + 1] - P.ro[i];
+        fit(w, `${P.id(i)} · ${deg} link${deg === 1 ? '' : 's'}`, 24, 400, '#8ea3bf', 20, 88, DN_TW - 40, 16);
+        v.values(i).forEach(([k, val], j) => fit(w, `${k}: ${val}`, 24, 400, '#c9d6e8', 20, 124 + j * 30, DN_TW - 40, 16));
+        const to = P.url(i), ok = to && !why(to), sd = v.said, armed = v.armed > t;
+        w.fillStyle = ok ? 'rgba(70,217,255,0.14)' : 'rgba(255,255,255,0.05)'; w.fillRect(0, DN_TH - 56, DN_TW, 56);
+        const foot = sd && t < sd.until ? sd.text : armed ? 'This leaves the headset view: press again' : ok ? '↗ ' + site(to) : to ? 'Its address is not one a card opens' : 'No address';
+        fit(w, foot, 26, 700, ok ? '#46d9ff' : '#8ea3bf', 20, DN_TH - 19, DN_TW - 40, 16);
+      }
+      ttex.needsUpdate = true;
+    }
+    // where the card stands: beside the network's box, on its right, upright as the network is turned, its width a third of
+    // the network's (0.35 to 0.7 m)
+    function cardPlace() {
+      const h = F.holder, s = h.scale.x, cw = Math.min(0.7, Math.max(0.35, 0.3 * s));
+      v.cardW = cw;
+      card.position.copy(h.position).add(_v.set(v.box[0] * s / 2 + 0.06 + cw / 2, 0, 0).applyQuaternion(h.quaternion));
+      card.quaternion.copy(h.quaternion);
+      card.scale.setScalar(cw);
+      chk(card);
+    }
+    // node i where it is drawn now, in the world (its layout's place through NETD's fit)
+    v.nodeAt = (i, out) => {
+      const k = 3 * (v.net.layoutNow() * v.P.n + i), pos = v.P.pos;   // (the pack's places read in place: no view made a frame)
+      v.net.inner.updateWorldMatrix(true, false);
+      return out.set(pos[k], pos[k + 1], pos[k + 2]).applyMatrix4(v.net.inner.matrixWorld);
+    };
+    // ---- every frame
+    // NETD's frame (its pages, a glide) while drawn; its selection as the host stores it; its card and the pointed-at node's
+    // name. drawn: shown now (the frame and NETD's group seen); here: the selection may show (the host's own rules: a
+    // circle's, a session's); hv: the node pointed at (-1: none; none while its nodes glide)
+    v.step = (t, cam, drawn, here, hv) => {
+      if (v.armed && t > v.armed) { v.armed = 0; v.cardK = ''; if (armedV === v) armedV = null; }
+      if (v.said && t > v.said.until) { v.said = null; v.cardK = ''; }
+      const net = v.net;
+      if (net) {
+        if (drawn) net.update(t / 1000, cam);
+        if (net.gliding()) touch(F.holder);
+      }
+      // the selection: the host's when its pack is this one; another pack's said on the card. Worked out again only when it
+      // is another object (a new one each change)
+      const W = net && here ? o.sel.get() : null;
+      // (a new selection, anyone's: a picture that could not be read is fetched again)
+      if (net && W !== v.selW) {
+        v.selW = W; v.same = !!W && W.fp === v.P.fp; v.sel = v.same ? W.n.filter(i => i < v.P.n) : []; net.select(v.sel); v.cardK = '';
+        if (v.pic && v.pic.state === 'failed') dropPic();
+      }
+      const same = !!net && v.same, sel = net ? v.sel : null;
+      // (the card: this pack's selection of a node or more; another pack's, saying the network changed, only while it holds
+      // a node: a clear, kept as an empty list so it reaches everyone, shows none here either)
+      const showCard = !!net && !!W && (same ? sel.length > 0 : W.n.length > 0) && drawn;
+      if (showCard !== card.visible) { card.visible = showCard; touch(card); }
+      if (showCard) {
+        if (!card.parent) F.parent.add(card);
+        cardPlace();
+        // (its faces drawn again only when cardK was let go: a new selection, the link's asking, a word said, each of their
+        // ends; its picture's state alone ('pic'): only the picture's face, the words' unchanged (measured and sent again,
+        // the whole card was about 16 ms of script in the frame a picture came))
+        if (v.cardK !== 'drawn') { const k = v.cardK; v.cardK = 'drawn'; cardDraw(same ? sel[sel.length - 1] : -1, t, !same, k === 'pic'); }
+      }
+      // the pointed-at node's name, over it
+      if (!net || !here || net.gliding()) hv = -1;
+      if (net && hv !== v.hov) v.hov = net.hoverAt(hv);
+      const tipOn = hv >= 0 && !!tip;
+      if (tipOn) {
+        if (!tip.parent) F.parent.add(tip);
+        if (v.tipI !== hv || v.tipR !== o.view()) { v.tipI = hv; v.tipR = o.view(); tip.userData.set(v.name(hv), o.col, 0.06); }   // (its name read again only for another node or view)
+        v.nodeAt(hv, _v); F.parent.worldToLocal(_v); tip.position.copy(_v).y += 0.03 + 0.5 * net.size(hv) * F.holder.scale.x; chk(tip);   // (over its node as large as the look draws it, NA)
+      } else v.tipI = -1;
+      if (tip && tipOn !== tip.visible) { tip.visible = tipOn; touch(tip); }
+    };
+    // ---- pointing and pressing
+    // what a ray (a Raycaster in the world) meets first of this network, nearer than best (dist): a card's words (their link
+    // or cross) or a node; { id, i, part ('node', 'link', 'close', 'card'), dist, point } or best (plain fields: a test may
+    // read it whole; the viewer found again by its id, NETV.of). Never while its nodes
+    // glide
+    v.hit = (rc, best) => {
+      const net = v.net;
+      if (!net) return best || null;
+      if (card.visible) {
+        card.updateMatrixWorld(true);
+        const h = rc.intersectObjects(cardMeshes, false)[0];
+        if (h && (!best || h.distance < best.dist)) {
+          let part = 'card';
+          if ((h.object === text || h.object === textB) && h.uv) {
+            const px = h.uv.x * DN_TW, py = (1 - h.uv.y) * DN_TH;   // (the back is the plane turned half round: its u reads the same way)
+            part = py > DN_TH - 56 ? 'link' : px > DN_TW - 64 && py < 64 ? 'close' : 'card';
+          }
+          best = { id: v.id, i: -1, part, dist: h.distance, point: h.point.clone() };
+        }
+      }
+      if (net.gliding()) return best || null;
+      const i = net.pick(rc.ray.origin, rc.ray.direction);
+      if (i < 0) return best || null;
+      const p = v.nodeAt(i, new T.Vector3()), d = p.distanceTo(rc.ray.origin);
+      return !best || d < best.dist ? { id: v.id, i, part: 'node', dist: d, point: p } : best;
+    };
+    v.select = n => { if (v.P) o.sel.set({ fp: v.P.fp, n: n.slice(0, NETVS.SEL), at: Math.round(now()) }); };
+    v.say = (s, t) => { v.said = { text: s, until: t + DN_SAY }; v.cardK = ''; };
+    v.open = i => {
+      v.armed = 0; if (armedV === v) armedV = null;
+      const res = link(v.P.url(i));
+      note(i, res.ok ? (res.ended ? 'opened, session ended' : 'opened') : 'refused: ' + res.why);
+      if (!res.ok) v.say(res.why === 'bench' ? 'Links open nothing on the bench' : res.why === 'address' ? 'This address is refused' : 'The browser did not open it', performance.now());
+      v.cardK = '';
+      return res;
+    };
+    // a press (h: a hit): a node selects it alone (shift: in or out of the selection, SEL at most; the same node alone
+    // again: nothing selected); the card's cross clears; its link opens (no hand, a page: at once; a hand asks first, and
+    // its second press within DN_ARM ms opens it as the trigger comes up, NETV.release)
+    v.press = (h, c, shift) => {
+      if (!v.usable()) return false;
+      const W = o.sel.get(), cur = W && W.fp === v.P.fp ? W.n : [], t = performance.now();
+      if (h.part === 'node') {
+        let n;
+        if (shift) n = cur.includes(h.i) ? cur.filter(j => j !== h.i) : cur.concat(h.i).slice(-NETVS.SEL);
+        else n = cur.length === 1 && cur[0] === h.i ? [] : [h.i];
+        v.select(n);
+        v.armed = 0; if (armedV === v) armedV = null; v.said = null;
+        note(h.i, n.length ? 'selected' : 'cleared');
+        act(n.length ? 'pick' : 'click', h.point);
+        if (c) buzz(c, 0.3, 20);
+        return true;
+      }
+      if (h.part === 'close') { v.select([]); note(-1, 'closed'); act('click', h.point); return true; }
+      if (h.part !== 'link' || !(W && W.fp === v.P.fp && cur.length)) return true;
+      const i = cur[cur.length - 1], to = v.P.url(i);
+      if (!to || why(to)) { v.say(to ? 'Its address is not one a card opens' : 'No address', t); return true; }
+      act('click', h.point);
+      if (!c) { v.open(i); return true; }
+      if (v.armed >= t) { c.dnGo = v.id; c.dnGoI = i; return true; }
+      if (armedV && armedV !== v) { armedV.armed = 0; armedV.cardK = ''; }
+      armedV = v; v.armed = t + DN_ARM; v.cardK = '';
+      buzz(c, 0.3, 20);
+      note(i, 'asked');
+      return true;
+    };
+    v.dispose = () => {
+      unmake(); dropPic();
+      v.gen++;
+      if (card.parent) card.parent.remove(card);
+      if (tip && tip.parent) tip.parent.remove(tip);
+      pm.dispose(); tm.dispose(); ptex.dispose(); ttex.dispose();
+      if (tip) tip.userData.drop();
+      if (armedV === v) armedV = null;
+      const k = ALL.indexOf(v);
+      if (k >= 0) ALL.splice(k, 1);
+    };
+    ALL.push(v);
+    return v;
+  }
+  // the viewer of a hit's id (null: none now)
+  const of = id => { for (const v of ALL) if (v.id === id) return v; return null; };
+  // what a ray meets first of every viewer that may be used now (a viewer made earlier first at an equal distance)
+  function hit(rc) {
+    let best = null;
+    for (const v of ALL) if (v.usable()) best = v.hit(rc, best);
+    return best;
+  }
+  // a hand's ray: picked every DN_HOV ms at most a hand, its last pick kept between (c.dnH, c.dnT)
+  function ray(rc, c) {
+    if (!ALL.length) { c.dnH = null; return null; }
+    const t = performance.now();
+    if (c.dnT && t - c.dnT < DN_HOV) return c.dnH;
+    c.dnT = t;
+    return (c.dnH = hit(rc));
+  }
+  // a hand's trigger: picked again along the hand's ray as it is now (c.o, c.d), never the last pick's node (kept up to
+  // DN_HOV ms for the tip), so a press just after the ray left a node or the card's link presses what the ray is on;
+  // nothing there now, nothing pressed. One pick a press
+  function pressHand(c) {
+    _ray.set(c.o, c.d);
+    const h = ALL.length ? hit(_ray) : null;
+    c.dnH = h; c.dnT = performance.now();
+    const v = h ? of(h.id) : null;
+    return v ? v.press(h, c, false) : false;
+  }
+  // the page's pointer (its own pick, at most ten a second), against what else it meets: the hit when a network is nearer
+  function pagePoint(rc, other) {
+    const h = ALL.length ? hit(rc) : null;
+    return h && (!other || h.dist <= other.dist) ? h : null;
+  }
+  // the trigger up on a card's link asked for: opened, inside the press (c.dnGo the viewer's id: one let go or made anew
+  // since opens nothing)
+  function release(c) {
+    if (!c || c.dnGo == null) return;
+    const v = of(c.dnGo);
+    c.dnGo = null;
+    if (v && v.usable() && v.armed >= performance.now()) v.open(c.dnGoI);
+  }
+  return { make, hit, of, ray, pressHand, pagePoint, release, all: ALL, LABEL_H: DN_LABEL_H, LABEL_NEAR: DN_LABEL_NEAR, HOV: DN_HOV, ARM: DN_ARM };
+})();
 //#part GLOBE_LAND
 // ================================================================= GLOBE ==
 // The globe parts (tools/engine/SPEC.md, "The globe parts"; tools/packages/AUTHORING.md, "A globe story"): the Earth a

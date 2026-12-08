@@ -510,5 +510,7 @@ function updateLight(xr) {
   else K.U.uPx.value = GL.renderer.getDrawingBufferSize(_v2).y * 0.5;
 }
 // (slice N2) what may be drawn and a network pack drawn (tools/nets/SPEC.md): the studio's Data network, e6zp_dnet.js;
-// (step 17) its labels in batches (LABELD: the names near the eye, a time layout's years and lanes, the legend)
-//#use DRAW LABELD NETD
+// (step 17) its labels in batches (LABELD: the names near the eye, a time layout's years and lanes, the legend);
+// (V1) the network viewer itself, NETV: loading, the card, the tip, picking and pressing, through the studio's hooks (the
+// four as the group @netview: DRAW LABELD NETD NETV, tools/engine/groups.mjs)
+//#use @netview

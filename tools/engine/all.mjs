@@ -41,7 +41,7 @@ import { fileURLToPath } from 'url';
 import { parts } from './parts.mjs';
 import { assemble } from './late.mjs';
 import { packed } from './pack.mjs';
-import { engineFile, hasEngine } from './groups.mjs';
+import { engineFile, hasEngine, GROUPS, groupNames } from './groups.mjs';
 import { usesTable, reaches } from './uses.mjs';
 import { PROGRAM_MOVED, storyFiles } from './story.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), tools = path.join(here, '..'), root = path.join(tools, '..');
@@ -108,7 +108,8 @@ if (moved.size) {
 // that swallows the parts after it; no '/*' stands in a string or a regular expression of any part or built story)
 if (check && !only) {
   const code = t => t.split('\n').map(l => l.replace(/(^|\s+)\/\/.*$/, '')).join('\n').replace(/\/\*[\s\S]*?\*\//g, ' ').split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
-  const useOf = f => { const u = new Set(); if (fs.existsSync(f)) for (const m of fs.readFileSync(f, 'utf8').matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) u.add(n); return u; };
+  // (a group on a studio //#use line, //#use @netview: its parts, as the studio's build resolves it)
+  const useOf = f => { const u = new Set(); if (fs.existsSync(f)) for (const m of fs.readFileSync(f, 'utf8').matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) for (const x of n[0] === '@' && Object.prototype.hasOwnProperty.call(GROUPS, n.slice(1)) ? groupNames(n.slice(1)) : [n]) u.add(x); return u; };
   // (a story's engine file as its build reads it, P1-3: its own or the default, its groups resolved, tools/engine/groups.mjs;
   // F2: an //#extend file's default and own lines, and the parts the build adds for the rows of PANES, story.mjs storyFiles)
   const filesOf = new Map(), storyUse = (k, area) => {

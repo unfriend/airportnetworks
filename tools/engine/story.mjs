@@ -69,7 +69,9 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   // (7 December 2026: audioInit with the recording's guard reads the story's hasNarration)
   'audioInit~2': 'hasNarration',
   // (the airports pilot's fix round, 7 December 2026: NETK is built on NETG, which it reads as it is made: PART_BEFORE)
-  NETK: 'NETG' };
+  NETK: 'NETG',
+  // (V1, 8 December 2026: the network viewer reads its view state's part and the pack's drawing when a viewer is made)
+  NETV: ['NETVS', 'NETD'] };
 // a part another part reads as soon as the program runs (not only when called), so it must be pasted before it: the part,
 // and the one to take before it on the //#use lines (needDecl)
 export const PART_BEFORE = { NETK: 'NETG' };
@@ -116,6 +118,8 @@ const DECL_HOW = {
   hasNarration: 'take the part: //#use hasNarration audioInit~2 in engine/e7_app.js, as tools/engine/defaults/e7_app.js has it, or write a const hasNarration = () => ... of the story\'s own (whether the package has its recording)',
   GLOBE: 'const GLOBE = globeOptions({ ... }) in engine/e2_scene.js before //#use @globe; tools/engine/SPEC.md, "The globe parts"',
   NETG: 'take the part: //#use NETG NETK in engine/e1_head.js, NETG first (NETK is built on it); tools/nets/SPEC.md, "NETG"',
+  NETVS: 'take the group: //#use @netview-data in engine/e1_head.js; tools/engine/SPEC.md, "The network viewer"',
+  NETD: 'take the group: //#use @netview in engine/e2_scene.js; tools/engine/SPEC.md, "The network viewer"',
 };
 // (slice P1-9, step 16) the timeline as data's parts: each but the first two reads TIMELINE, the data the build pastes from
 // src/timeline.json (tools/engine/timeline.mjs)
@@ -169,7 +173,10 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // (the airports pilot, part 2, 7 December 2026: the graph maths as a part of their own, NETG, with reach, best, joined and
   // a skip in bfs and components, which airports' graph maths take; NETK, which kept its name, is built on it since, so a
   // story taking either needs the release that has them: 323, since 321 and 322 went out without them)
-  { NETG: 323, NETK: 323 });
+  { NETG: 323, NETK: 323 },
+  // (V1, 8 December 2026: the network viewer, its view state NETVS and the live viewer NETV, moved out of the studio; 337 if
+  // V1's release is 337: for another, change it here; no story takes them yet)
+  { NETVS: 337, NETV: 337 });
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {

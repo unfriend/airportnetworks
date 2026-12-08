@@ -1,96 +1,97 @@
 # The studio (`stories/studio.js`, `tools/studio/`)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 98: The studio is built the same way (9.6 KB)
-- 150: Scenes, models and converting (45.8 KB)
-  - 152: What it is (1.0 KB)
-  - 163: Scenes (1.8 KB)
-  - 182: Models (3.3 KB)
-  - 208: GLB first (2.1 KB)
-  - 229: Textures: found, added, converted (7.2 KB)
-  - 271: The upload page (6.5 KB)
-  - 332: Compressed textures (KTX2) (10.6 KB)
-  - 429: Pushing a folder (1.9 KB)
-  - 448: Fewer triangles and Change texture (6.7 KB)
-  - 498: The viewer (1.8 KB)
-  - 516: Pictures in the Add pane (3.0 KB)
-- 545: The layout and trigger cubes (16.0 KB)
-  - 547: `layout.json` (5.5 KB)
-  - 601: Trigger cubes (1.7 KB)
-  - 617: Cubes for everyone (2.1 KB)
-  - 638: Moved by anyone (1.1 KB)
-  - 650: Cubes with a key (0.9 KB)
-  - 661: Cubes that switch cubes (4.7 KB)
-- 704: Screens, paintings and the room scan (17.0 KB)
-  - 706: Screens: video and audio players (6.3 KB)
-  - 752: Link cards (4.2 KB)
-  - 792: Paintings: drawing in the air (4.3 KB)
-  - 826: The room scan (2.2 KB)
-- 853: Showing by kind of session, and cubes that change and start things (13.3 KB)
-  - 855: AR or VR only (1.2 KB)
-  - 869: Trigger cubes that change textures (4.0 KB)
-  - 906: Trigger cubes that start things (8.0 KB)
-- 978: Sounds (6.5 KB)
-  - 980: Sounds (1.8 KB)
-  - 999: Sounds that follow a model (4.7 KB)
-- 1034: Cut-outs, groups, faces, tint and the colour picker (44.7 KB)
-  - 1036: Cut-outs (7.8 KB)
-  - 1092: Groups (4.9 KB)
-  - 1131: Prefabs (28.1 KB)
-  - 1386: Faces (0.9 KB)
-  - 1396: Tint and brightness (1.4 KB)
-  - 1411: The colour picker (1.6 KB)
-- 1418: Sequences, pressing, sends to the output page, streams (18.2 KB)
-  - 1420: Sequences (3.8 KB)
-  - 1435: A story's timing in the lane view (6.0 KB)
-  - 1444: Press and hover (2.2 KB)
-  - 1453: Sends to the output page (MIDI and OSC) (2.5 KB)
-  - 1460: The dub techno demo (0.9 KB)
-  - 1471: Streams, trails and loops on the beat (2.7 KB)
-- 1495: Networks (17.1 KB)
-  - 1497: Networks (Small World): the contract (17.1 KB)
-- 1654: Data networks (21.9 KB)
-  - 1656: Data networks (slice N2): the item (12.7 KB)
-  - 1772: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.6 KB)
-  - 1818: Data networks (NA): the look, sizes and brightness (4.6 KB)
-- 1862: Shapes, locks, goggles and behaviours (17.4 KB)
-  - 1864: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
-  - 1922: VR goggles (2.3 KB)
-  - 1943: Behaviours (5.0 KB)
-  - 1986: Things on walls (3.7 KB)
-- 2019: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 2021: Motions (3.7 KB)
-  - 2056: Recorded paths (13.7 KB)
-  - 2174: The ghost, Pause and placing what moves (5.4 KB)
-  - 2223: A model's timeline (4.0 KB)
-  - 2261: As it moves: clip by distance (3.8 KB)
-- 2293: Editing, performance and saving (76.8 KB)
-  - 2295: Nothing see-through while editing (3.1 KB)
-  - 2325: Performance (4.6 KB)
-  - 2367: Editing without the cost (2.7 KB)
-  - 2393: Frame time while editing (v242) (48.8 KB)
-  - 2853: Editing (11.2 KB)
-  - 2953: The panes (5.3 KB)
-  - 3002: Saving (1.1 KB)
-- 3015: Example scenes, placement, shared rooms and trackers (20.7 KB)
-  - 3017: Example scenes (4.2 KB)
-  - 3055: Placement in a headset (3.0 KB)
-  - 3084: Shared rooms (0.7 KB)
-  - 3094: Trackers (0.5 KB)
-  - 3102: The Bliss XP room (example scene) (4.1 KB)
-  - 3137: The studio tour (example scene) (2.2 KB)
-  - 3160: Game screens (0.9 KB)
-  - 3171: The tracker guide (example scene) (2.9 KB)
-  - 3198: Untested on a headset (2.2 KB)
-- 3220: Live sound (v162) (0.9 KB)
-- 3231: Props on trackers and a character worn with them (6.5 KB)
-  - 3233: The trackers here (0.5 KB)
-  - 3240: Props (0.9 KB)
-  - 3251: A character worn with trackers (3.0 KB)
-  - 3280: Takes (0.6 KB)
-  - 3289: Mirror the visitor (1.5 KB)
-- 3306: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 3362: From CLAUDE.md (1.9 KB)
+- 99: The studio is built the same way (9.7 KB)
+- 152: Scenes, models and converting (45.8 KB)
+  - 154: What it is (1.0 KB)
+  - 165: Scenes (1.8 KB)
+  - 184: Models (3.3 KB)
+  - 210: GLB first (2.1 KB)
+  - 231: Textures: found, added, converted (7.2 KB)
+  - 273: The upload page (6.5 KB)
+  - 334: Compressed textures (KTX2) (10.6 KB)
+  - 431: Pushing a folder (1.9 KB)
+  - 450: Fewer triangles and Change texture (6.7 KB)
+  - 500: The viewer (1.8 KB)
+  - 518: Pictures in the Add pane (3.0 KB)
+- 547: The layout and trigger cubes (16.0 KB)
+  - 549: `layout.json` (5.5 KB)
+  - 603: Trigger cubes (1.7 KB)
+  - 619: Cubes for everyone (2.1 KB)
+  - 640: Moved by anyone (1.1 KB)
+  - 652: Cubes with a key (0.9 KB)
+  - 663: Cubes that switch cubes (4.7 KB)
+- 706: Screens, paintings and the room scan (17.0 KB)
+  - 708: Screens: video and audio players (6.3 KB)
+  - 754: Link cards (4.2 KB)
+  - 794: Paintings: drawing in the air (4.3 KB)
+  - 828: The room scan (2.2 KB)
+- 855: Showing by kind of session, and cubes that change and start things (13.3 KB)
+  - 857: AR or VR only (1.2 KB)
+  - 871: Trigger cubes that change textures (4.0 KB)
+  - 908: Trigger cubes that start things (8.0 KB)
+- 980: Sounds (6.5 KB)
+  - 982: Sounds (1.8 KB)
+  - 1001: Sounds that follow a model (4.7 KB)
+- 1036: Cut-outs, groups, faces, tint and the colour picker (44.7 KB)
+  - 1038: Cut-outs (7.8 KB)
+  - 1094: Groups (4.9 KB)
+  - 1133: Prefabs (28.1 KB)
+  - 1388: Faces (0.9 KB)
+  - 1398: Tint and brightness (1.4 KB)
+  - 1413: The colour picker (1.6 KB)
+- 1420: Sequences, pressing, sends to the output page, streams (18.2 KB)
+  - 1422: Sequences (3.8 KB)
+  - 1437: A story's timing in the lane view (6.0 KB)
+  - 1446: Press and hover (2.2 KB)
+  - 1455: Sends to the output page (MIDI and OSC) (2.5 KB)
+  - 1462: The dub techno demo (0.9 KB)
+  - 1473: Streams, trails and loops on the beat (2.7 KB)
+- 1497: Networks (17.1 KB)
+  - 1499: Networks (Small World): the contract (17.1 KB)
+- 1656: Data networks (26.6 KB)
+  - 1658: Data networks (slice N2): the item (12.8 KB)
+  - 1774: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.7 KB)
+  - 1820: Data networks (NA): the look, sizes and brightness (4.7 KB)
+  - 1864: Data networks (V1): the viewer moved into shared parts (4.5 KB)
+- 1907: Shapes, locks, goggles and behaviours (17.4 KB)
+  - 1909: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
+  - 1967: VR goggles (2.3 KB)
+  - 1988: Behaviours (5.0 KB)
+  - 2031: Things on walls (3.7 KB)
+- 2064: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 2066: Motions (3.7 KB)
+  - 2101: Recorded paths (13.7 KB)
+  - 2219: The ghost, Pause and placing what moves (5.4 KB)
+  - 2268: A model's timeline (4.0 KB)
+  - 2306: As it moves: clip by distance (3.8 KB)
+- 2338: Editing, performance and saving (76.8 KB)
+  - 2340: Nothing see-through while editing (3.1 KB)
+  - 2370: Performance (4.6 KB)
+  - 2412: Editing without the cost (2.7 KB)
+  - 2438: Frame time while editing (v242) (48.8 KB)
+  - 2898: Editing (11.2 KB)
+  - 2998: The panes (5.3 KB)
+  - 3047: Saving (1.1 KB)
+- 3060: Example scenes, placement, shared rooms and trackers (20.7 KB)
+  - 3062: Example scenes (4.2 KB)
+  - 3100: Placement in a headset (3.0 KB)
+  - 3129: Shared rooms (0.7 KB)
+  - 3139: Trackers (0.5 KB)
+  - 3147: The Bliss XP room (example scene) (4.1 KB)
+  - 3182: The studio tour (example scene) (2.2 KB)
+  - 3205: Game screens (0.9 KB)
+  - 3216: The tracker guide (example scene) (2.9 KB)
+  - 3243: Untested on a headset (2.2 KB)
+- 3265: Live sound (v162) (0.9 KB)
+- 3276: Props on trackers and a character worn with them (6.5 KB)
+  - 3278: The trackers here (0.5 KB)
+  - 3285: Props (0.9 KB)
+  - 3296: A character worn with trackers (3.0 KB)
+  - 3325: Takes (0.6 KB)
+  - 3334: Mirror the visitor (1.5 KB)
+- 3351: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 3407: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -127,7 +128,8 @@ timeline helpers (`e3_story.js`), the headset's mode switches, caption, panel po
 hooks, `xrResize`, `xrMsg` and visibility (`e8_xr.js`), the panel canvas basics and fades (`e9_panels.js`), the slideshow,
 sound-effect lines, `applyTheme`, `LOAD`, `loadStep` and `warm` (`e10_app.js`), and `XS`, `collabView~2`,
 `collabSetView~2`. Such a file opens with a line `//#from <area>` (one area a file, as a story's engine file) and names
-the parts on `//#use` lines where the pieces stood, expanded by `tools/engine/parts.mjs` as a story's build does. To list
+the parts on `//#use` lines where the pieces stood, expanded by `tools/engine/parts.mjs` as a story's build does (a line
+may name a group of `tools/engine/groups.mjs`, resolved first as a story's is: `//#use @netview`, V1). To list
 them: `grep -n '^//#from\|^//#use' tools/studio/engine/*.js`. A piece stays the studio's own only where it differs from
 the part (a word, a line, or a part that holds more than the studio has there: `AUD`, `_placed`, `viewDir`); the nearly
 identical ones came over in step E2b. The build fails, naming the name and the file, when a name a taken part
@@ -1666,7 +1668,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   most `DRAW.linksMax`); `size`, `color`, `label` a column of the nodes (`degree` for size by links; `id` for names; kept
   only when set, else the pack's own); `lay` a layout's name (kept only when set: else the first); `sync: 'own'` (kept only
   when set). `normDnet` checks every field; a column name is at most 64 characters without control characters.
-- **Made ready while loading** (v319): the pick grids, the sharp pictures' atlas and the programs are prepared a slice a call while the item loads (`prep`, `NETK.gridSteps`, `dnCardWarm`, `stages.prep`), so the first walk near and the first selection do not stall; see `tools/nets/SPEC.md`, "What a switch costs, and what is made ahead".
+- **Made ready while loading** (v319): the pick grids, the sharp pictures' atlas and the programs are prepared a slice a call while the item loads (`prep`, `NETK.gridSteps`, `dnCardWarm` (since V1 NETV's `cardWarm`), `stages.prep`), so the first walk near and the first selection do not stall; see `tools/nets/SPEC.md`, "What a switch costs, and what is made ahead".
 - **The data folder.** A folder holding `net.bin` (a pack made on a laptop: `tools/nets/pack.mjs` or `gen.mjs`) with its
   picture pages (`pages/page-00.bin ...`, KTX2) and its 512-pixel pictures in bundles (`big/big-00.bin ...`); or only
   wwiznet's tables (`nodes.tsv`, `edges.tsv`, `config.json` when there), which the studio packs itself for up to 20,000
@@ -1776,7 +1778,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   header `show`). A pack whose links carry kinds is version 2 (`k`, one byte a link); an older pack loads as one kind.
 - **The record** gains, each optional and kept only when it differs from what the hints start with: `kinds` (the link
   kinds drawn, by name; an empty list none), `hide` (the hub kinds hidden), `layers` (the layers on; an empty list none),
-  `marks: false` (the map's labels hidden); each a list of at most 32 names (`DN_LIST`). Each change is one Undo step,
+  `marks: false` (the map's labels hidden); each a list of at most 32 names (`DN_LIST`, since V1 `NETVS.LIST`). Each change is one Undo step,
   editing on only (never with `&visit`); a locked item still switches them, as it still changes its look.
   FORMAT networks-67 (`docs/agents/shared-rooms.md`).
 - **The pane** (page and headset alike, `dnetBlocks`): *Layout* by the hints' names (the meme set's first reads *looks
@@ -1806,7 +1808,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   the time layout's year ticks and lane names at their nodes' medians and the colours' legend, one `LABELD` batch with the
   names. Before it, the stage *hints* decodes each text column the hints name, one a frame, then reads the hints.
 - **Its frame each frame.** The pane's signature reads NETD's `brief()` (a few counts, nothing walked or made); the record
-  is shown again (`dnApply`) only when a field it reads changed, so moving or sizing the item works out none of it.
+  is shown again (`dnApply`, since V1 NETV's `apply`) only when a field it reads changed, so moving or sizing the item works out none of it.
 - **Tests and hooks.** `STUDIO.dnet(id)` adds `kinds`, `show`, `hints`, `marks` and `dev`; `STUDIO.dnetBench(op, k, id)`
   is the bench probe's (`bench/probes/datanet.js` `set` and `near`; `bench/plans/memes.json`). The test scene's small
   tables have kinds, hubs (`group_c`), a layer column and hints (`tools/studio/test/make.mjs`); the smoke block `studio
@@ -1821,7 +1823,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   needs way more options like node size/image size link size etc", "how thick they are and how bright they are, same for
   nodes", "it should be fully interactable in edit"; using it with editing off is NB): six factors of how the network is
   drawn, set in place by NETD's `look(l)` (`tools/nets/SPEC.md`, "The look"): nothing is made again, no data is read again.
-- **The record** gains, each optional and kept only when it differs from 1 (`normDnet`, `DN_LK`: each held in its range
+- **The record** gains, each optional and kept only when it differs from 1 (`normDnet`, `DN_LK`, since V1 `NETVS.norm`, `NETVS.LK`: each held in its range
   and rounded to two places): `nodeK` node size (0.25 to 4), `nodeB` node brightness (0.25 to 3), `picK` picture size on
   top of the node size (0.5 to 4), `linkW` link thickness in pixels (1 to 6), `linkB` link brightness (0.25 to 4; x8 missed frames on the Quest 3 by itself, v336), `nameK`
   the names' and the map's labels' size (0.5 to 3). FORMAT networks-73 (`docs/agents/shared-rooms.md`): an older device
@@ -1830,7 +1832,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   the record): *Node size*, *Node brightness*, *Picture size* (only for the pictures look of a pack with pictures, and
   not where the chip cannot take its picture pages, `D.big`), after *Links drawn* *Link thickness* (`1 px` ... `6 px`) and *Link
   brightness*, after *Names from* *Name size*. Each row is three buttons: one step down, one step up its ladder
-  (`DN_LK[k].steps`; `dnLkTo` gives both the press's step and the button's state, so a button is off exactly when its
+  (`DN_LK[k].steps`, `dnLkTo`, since V1 `NETVS.LK[k].steps`, `NETVS.lkTo`; it gives both the press's step and the button's state, so a button is off exactly when its
   press would change nothing, a value the bench set off the ladder included) and *×1* (the field gone). Each press is one Undo step (the act
   `i:dnLk`, `'<field>:1'`, `':-1'` or `':0'`); a locked item still changes them, as its look; with editing off they are
   refused. A faint note says the chip's largest point (`maxPt`, past which a near node stops growing) when a node or
@@ -1845,7 +1847,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   program compiled ahead on the loading card by NETD's `prep`, its ends written only when the links are chosen again, at a
   layout or a glide's end; dropped back at 1 px), and the
   selection's ribbons are never thinner than the links; name size scales the whole label batch (the names near the eye
-  and the map's labels). The record taken (`dnetRec`: an act, Undo, the room) applies the look at once; `dnApply` again
+  and the map's labels). The record taken (`dnetRec`: an act, Undo, the room) applies the look at once; `dnApply` (NETV's `apply`) again
   only when a look field changed.
 - **Tests and hooks.** `STUDIO.dnet(id).look` (NETD's `look()`: the factors as drawn, `thick` the bands drawn, `maxPt`);
   `STUDIO.dnetBench(op, k, id)` takes `nodeK`, `nodeB`, `picK`, `linkW`, `linkB`, `nameK` (k the value times 100: 200 is
@@ -1858,6 +1860,49 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
 - Untested on a headset: the frame time of thick links (20,000 bands, fill when near), of nodes and pictures at ×4 near
   the eye (each point capped at the chip's largest, `maxPt`), how 6 px and ×8 links read, whether the ladders' tops are
   sensible, the names at ×3.
+
+### Data networks (V1): the viewer moved into shared parts
+
+- **What moved** (V1, 8 December 2026; `docs/plan-2026-12-08.md`, "One network viewer for stories and the studio";
+  `tools/engine/SPEC.md`, "The network viewer"): the viewer above NETD left `engine/e6zp_dnet.js` (1,148 lines, now 495)
+  for two shared parts the studio takes by their groups (`//#use @netview-data` in `engine/e1_head.js`: `NETG NETK NETVS`;
+  `//#use @netview` in `engine/e2_scene.js`: `DRAW LABELD NETD NETV`; `tools/studio/taken.txt` lists the parts), the same
+  groups a network story will take (no story yet). The record `w.<id>`, the room's `wr.<id>` and FORMAT stay as they were.
+- **Where each went.** To `NETVS` (`tools/engine/e1_head.js`): the view's fields of `normDnet` (`NETVS.norm`, the record's
+  field order kept: `sync` stands after `lay` through its `mid`), `normWr` (`NETVS.sel`), `DN_LK` and its helpers
+  (`NETVS.LK`, `lkTo`, `lookOf`, `sameLook`), `dnHints`, `dnShow`, `dnView`, `dnName`, `dnValues`, `dnNum`, `dnKindName`,
+  `dnMk`, `dnLay`, and the rows and edits of the pane as data (`NETVS.controls`, `NETVS.press`). To `NETV`
+  (`tools/engine/e2_scene.js`): the pack's loading stages (`verify` ... `prep`), `dnApply`, the map's labels (`dnYears`,
+  `dnLanes`, `dnLegendOf`, `dnLegend`), `dnMake`, `dnPicFor`, `dnBigBlob`, the card (`dnCardDraw`, `dnCardWarm`,
+  `dnCardPlace`), the card and the tip of `dnetsStep`, `dnNodeAt`, `dnetHit` ... `dnOpen`, `dnSay`.
+- **What the studio kept**: the record (`normDnet`, `dnetSub`, `dnOwn`, `wrOf`, `wrSet`), its look as an item (`dnetLook`:
+  the hit box, the outline, the tag), `dnetRec`, `dnetBox`, the files and the relay (`dnSrcOf`, `dnFolders`, `dnGet`), its
+  own loading stages before the viewer's (`wait`, `fetch`, `tables`, `none`, `convert`: `dnLoad`), the viewer's hooks
+  (`dnViewer`: the record its view, `wr.<id>` or `DN.own` its selection, the scene's files through the relay its source,
+  the holder and `GL.items` its frame, `dnUsable`, a studio tag the tip, `sfxAct` and `buzz` its effects, `DN.log` its
+  notes), the eye's projection (`dnEyeP11`), editing's gates, adding (`addDnet`, `dnAddBlocks`), Undo (`ITEM_ACT`, each
+  press through `NETVS.press` and `setRec`), the pane's own rows (the folder, *Selection for*, the width, Turn), the
+  Upload pane's conversion, `dnPagesMB`, `dnPaneSig`, `STUDIO.dnet`, `STUDIO.dnetBench`, `STUDIO.dnetNode`.
+- **The pane from the list.** `dnetBlocks` makes each row from `NETVS.controls` (`dnBlock`): a seg or toggle a row of
+  buttons (a kind's colour its swatch), a step a row of three with its value in the label (*Node size: ×1*), the links a
+  row (*Links drawn: at most 20,000, the strongest*), a note a faint line; the block ids are `dn:` and the control's opt
+  id, the acts as before (`i:dnLook`, `i:dnLk`, `i:dnLay`, `i:dnKind`, `i:dnKinds`, `i:dnHub`, `i:dnHubs`, `i:dnLayer`,
+  `i:dnMarks`, `i:dnLinks`, `i:dnSize`, `i:dnColor`, `i:dnLabel`; `dnNearPics`, `dnNearNames`). The device's rows (the
+  sharp pictures and names near you) are never gated by editing, as before.
+- **Fields that moved on the item** (tests read them): `it.dnPic` is `it.dn.pic`; the card, its words and the tip are the
+  viewer's (`it.dn.card`, `it.dn.text`, `it.dn.tip`, no longer `it.look.card` ...); what a card says for a while and a
+  link asked for are the viewer's (`it.dn.said`, `it.dn.armed`, no longer the maps `DN.said`, `DN.armed`); a hand's link
+  asked for keeps its viewer's id and the node (`c.dnGo`, `c.dnGoI`) in place of the string `id:i` (a viewer let go before
+  the trigger comes up is not held, and opens nothing). A hit is plain fields
+  `{ id, i, part, dist, point }` as before (`NETV.of(id)` its viewer). `STUDIO.dnet(id)` keeps every field it had and adds
+  `said`; `bench/probes/datanet.js` reads no name that moved.
+- **What looks different**: nothing intended. One change of behaviour: asking on a second network's card link lets the
+  first card's asking go and draws that card again at once (before, its words still said *press again* until something
+  drew it again, though its press no longer opened).
+- **Tests**: `tools/nets/test.mjs` (NETVS in Node: the clamps, hints, show, the controls and every press; NETV in Chromium
+  through stub hooks: stages, pick, press, the card drawn once and never for a move, cross, link, release, tip, a hand's
+  pick held 100 ms); the smoke blocks `studio datanet` and `studio dnetconv` and collab's `--datanet` round unchanged
+  apart from the moved fields. Untested on a headset: the memes and `datanet` plans' frame times against NA's.
 
 ## Shapes, locks, goggles and behaviours
 
