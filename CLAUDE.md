@@ -80,8 +80,9 @@ posts are not in yet is said in the reply to the owner.
   foreground, one smoke block a command (3 December 2026: a fix agent's checks went unread, its work uncommitted).
 - One A/B round on the headset where an effect over 1 ms is expected, more only where one leaves the verdict open
   (the owner, 3 December 2026: "dive checks takes forever, why?"). Where a session stopped:
-  `docs/handover-2026-12-07.md` (the latest: plan steps 1 to 19 done except step 14, `dev` at networks-v320, what the owner
-  still tries by hand, open findings), `docs/handover-2026-12-06.md` (the Stories screen in rooms, rooms on the bench) and
+  `docs/handover-2026-12-08.md` (the latest: the night's plan `docs/plan-2026-12-07.md` done, every suite run on the
+  newest release, `dev` at networks-v326, what the owner still tries by hand, open findings), `docs/handover-2026-12-07.md`
+  (plan steps 1 to 19 done except step 14, v320), `docs/handover-2026-12-06.md` (the Stories screen in rooms, rooms on the bench) and
   `docs/handover-2026-12-03.md`.
 - `tools/studio/test/make.mjs` and an example's `make.mjs` rewrite the other scenes' `files.json` and `index.json`
   with new file times only: commit them with the change (the scan's `--check` calls them current), do not leave them.
