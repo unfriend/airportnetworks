@@ -140,7 +140,7 @@ file gets at most a line per feature, and only when an agent needs it before it 
   Everyone's settings back to the defaults (v328, the same two places): every other headset's settings to the defaults and
   developer mode off, once (`reset`) or on joining (`fresh`, the link's `&fresh`; FORMAT networks-70; collab `--reset`).
   v329: join and leave sounds off (`hush`), a pick held until the presser has loaded (`hold`), FORMAT networks-71 (`--hush`, `--hold`).
-  v330: Record every device (`rec`: every device in the room records a run log, 30 minutes at most), hand lines in every run log (`hands sent`, `people drawn`; `notes.mjs hands <id>`), FORMAT networks-72 (`--recall`). v331: a still ray tested by unit directions (`stillIn`, `hlDeg`: presences arrive rounded). v333: ask a headset from the laptop (developer mode, *Setting up a room*: *Ask to check*, *Re-align*, *Ask the unchecked*; one-off `q.ask`, answers on presence `lu`; collab `--staff`). v335: the studio's data network's look (`net.look()`, FORMAT networks-73). v337: the studio's linked prefab copies (a group's `pf`, FORMAT networks-74).
+  v330: Record every device (`rec`: every device in the room records a run log, 30 minutes at most), hand lines in every run log (`hands sent`, `people drawn`; `notes.mjs hands <id>`), FORMAT networks-72 (`--recall`). v331: a still ray tested by unit directions (`stillIn`, `hlDeg`: presences arrive rounded). v333: ask a headset from the laptop (developer mode, *Setting up a room*: *Ask to check*, *Re-align*, *Ask the unchecked*; one-off `q.ask`, answers on presence `lu`; collab `--staff`). v335: the studio's data network's look (`net.look()`, FORMAT networks-73). v337: the studio's linked prefab copies (a group's `pf`, FORMAT networks-74). v339: the studio's data network used with editing off (its record's `grab`, `view` and `card`, FORMAT networks-75; a headset menu page from `HOST.menuPage`).
 - A change to one package's files alone needs no new `VERSION`: its fingerprint in `packages/index.json`
   reaches devices. A story's author publishes with `node tools/packages/publish.mjs <key> "<what changed>"`
   (`docs/working-on-a-story.md`).
@@ -169,7 +169,8 @@ file gets at most a line per feature, and only when an agent needs it before it 
   itself is shared, `NETVS` (view state, clamps, hints, card fields, one list of controls as data, `e1_head.js`) and `NETV`
   (the live viewer with hooks: loading, map labels, pictures, the card, pick and press, `e2_scene.js`), groups `@netview-data`
   and `@netview`, floor 337; the studio is its first user (`e6zp_dnet.js` keeps the record, Undo and files), stories next
-  (`docs/plan-2026-12-08.md`, V2 and V3).
+  (`docs/plan-2026-12-08.md`, V3). v339 (row V2): the studio's data network used with editing off: anyone moves it and changes its view,
+  a shared node card anyone moves, a card of your own per device (`HOST.menuPage`), NETV's card and gate API for stories, floor 339.
 - Drawing parts (v307, step 10): `BALLD` (many balls in one draw), `MOLC` (molecule crowds at three distances), `LABELD`
   (label batches), `molCoarse` (`tools/engine/e2_scene.js`), `MATHS` and `SLICE` (build slices, `e1_head.js`), opt-in by
   `//#use`, their defaults the Quest's numbers in `DRAW` (`tools/packages/DRAWING.md`, "Shared drawing parts";
