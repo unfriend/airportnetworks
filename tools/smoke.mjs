@@ -177,6 +177,37 @@ page.off('request', onStartReq);
 const STORY_KEYS = await page.evaluate(() => HOST.stories().filter(s => !s.pkg || s.app).map(s => s.key));
 if (STORY_KEYS.length < 2) { console.log('FAIL the page gives no list of stories (stories/list.js)'); process.exit(1); }
 const EXTRA = await page.evaluate(() => (self.STORY_EXTRA || []).map(s => s.key));
+// The program the shell runs for a story (or a page in STORY_EXTRA, or 'home': home.js), as text, for the checks that read
+// the lines every story keeps (the hook lines, the session line, the away lines). Since v282 a story whose index entry says
+// engine is its own text with //#use lines, put together by engine.js when it opens (HOST.loadLate): its main.js alone
+// lacks the shared lines, so it is put together here the same way (HOST.engine.assemble, with the parts engine.js keeps
+// apart that it names, the globe's land) before a check reads it; any other file (the studio's stories/studio.js, built
+// whole) as it is fetched. progIn(p) gives page p window.__prog(key) (each key's text once a page load) and
+// window.__prog(null, text): a made-up story's text put together, a check's proof that it can fail. Call it before a
+// p.evaluate that uses it (a page that went elsewhere since needs it again). A program that cannot be had (engine.js or
+// the land refused, missing or old, a file that is not there) throws, naming the key and saying it is that, not a hook line
+// missing: the check that asked fails with that text, never as a story that lost its lines
+const progIn = p => p.evaluate(() => {
+  if (window.__prog) return;
+  const got = {};
+  const no = (k, why) => new Error('progIn: no program for ' + k + ' (' + why + '; not a missing hook line)');
+  const text = async (k, url) => { const r = await fetch(url); if (!r.ok) throw no(k, url + ' gave ' + r.status); return r.text(); };
+  const whole = async (k, t) => {
+    const E = await HOST.mods.load('engine', true);
+    if (!E || typeof E.assemble !== 'function') throw no(k, HOST.mods.failed('engine') ? 'engine.js did not load' : E ? 'engine.js has no assemble' : 'engine.js was refused as another release\'s, or made no HOST.engine');
+    const away = HOST.mods.away(t), came = await Promise.all(away.map(m => HOST.mods.load(m, true)));
+    if (away.some((m, i) => !came[i])) throw no(k, 'the parts engine.js keeps apart did not come: ' + away.filter((m, i) => !came[i]).join(', '));
+    HOST.mods.join();
+    try { return E.assemble(t, E.parts, E.kit); } catch (e) { throw no(k, 'engine.js could not put it together: ' + e.message); }
+  };
+  const one = async k => {
+    if (k === 'home') return text(k, 'home.js');
+    const m = HOST.meta(k), pk = m && m.pkg && HOST.packages.get(k);
+    const t = await text(k, m && m.pkg ? m.base + 'main.js' : 'stories/' + k + '.js');
+    return pk && pk.engine ? whole(k, t) : t;
+  };
+  window.__prog = (k, made) => (k === null ? whole('a made-up story', made) : got[k] || (got[k] = one(k)));
+});
 if (inGroup('start page')) {
 await step('start screen is the landing page', async () => {
   if (!await page.evaluate(() => HOST.picking)) errors.push('start screen not shown on load');
@@ -17072,7 +17103,9 @@ if (inGroup('headset settings') && (BLOCK || !ONLY || ONLY === 'headset settings
     await openXR('airports');
     const a1 = await at(140);
     if (!(a1.vis && await inPanel(a1.text))) bad.push('the airports at 140 s: no caption of its line: ' + JSON.stringify(a1));
-    const miss = await sp.evaluate(async keys => (await Promise.all(keys.map(async k => (await (await fetch((m => (m && m.pkg ? m.base + 'main.js' : 'stories/' + k + '.js'))(HOST.meta(k)))).text()).includes('caption: xrCaption') ? '' : k))).filter(Boolean),
+    // (in the program the shell runs: progIn)
+    await progIn(sp);
+    const miss = await sp.evaluate(async keys => (await Promise.all(keys.map(async k => (await window.__prog(k)).includes('caption: xrCaption') ? '' : k))).filter(Boolean),
       STORY_KEYS);
     if (miss.length) bad.push('no caption hook in ' + miss.join(', '));
     await sp.evaluate(() => HOST.xr.setSubs(false));
@@ -17095,8 +17128,10 @@ if (inGroup('headset settings') && (BLOCK || !ONLY || ONLY === 'headset settings
     const own = { studio: ['if (c.wantPress) { c.wantPress = false; if (!trigOnly(c)) { xrPress(c);'] }, every = ['if (c.wantPress && !trigOnly(c))'];
     const home = ['const xrCards = () => !!(HOST.room && HOST.room.cards && HOST.room.cards());', 'fn: () => (here && !xrCards() ? xrLandingClose() : HOST.go(s.key)) });',
       "if (XR.inStory && !xrCards()) vButton(ctx, P, 'back', "];
+    // (in the program the shell runs: progIn)
+    await progIn(sp);
     const miss = await sp.evaluate(async ([keys, lines, own, every, home]) => (await Promise.all(keys.map(async k => {
-      const t = await (await fetch(k === 'home' ? 'home.js' : (m => (m && m.pkg ? m.base + 'main.js' : 'stories/' + k + '.js'))(HOST.meta(k)))).text();
+      const t = await window.__prog(k);
       const m = (k === 'home' ? home : lines.concat(own[k] || every)).filter(l => !t.includes(l));
       // (xrLandingSetup: no engine part since v292, a guard against its return; the other two are the home's, never a story's)
       const gone = k === 'home' ? [] : ['function xrLandingCards(', 'function xrLandingSetup(', 'function drawLandCard('].filter(l => t.includes(l));
@@ -17107,7 +17142,8 @@ if (inGroup('headset settings') && (BLOCK || !ONLY || ONLY === 'headset settings
   // focus mode's framing line (v106): every story frames its scene for the whole page while HOST.focus() is true
   await step('every story keeps the focus mode framing lines', async () => {
     const lines = ['GL.bare = !!(HOST.focus && HOST.focus());', 'if (GL.bare) camera.setViewOffset(w, h, 0, 0.05 * h, w, h);'];
-    const miss = await sp.evaluate(async ([keys, lines]) => (await Promise.all(keys.map(async k => { const t = await (await fetch((m => (m && m.pkg ? m.base + 'main.js' : 'stories/' + k + '.js'))(HOST.meta(k)))).text(); const m = lines.filter(l => !t.includes(l)); return m.length ? k + ': ' + m.length : ''; }))).filter(Boolean),
+    await progIn(sp);   // (in the program the shell runs)
+    const miss = await sp.evaluate(async ([keys, lines]) => (await Promise.all(keys.map(async k => { const t = await window.__prog(k); const m = lines.filter(l => !t.includes(l)); return m.length ? k + ': ' + m.length : ''; }))).filter(Boolean),
       [[...STORY_KEYS, ...EXTRA], lines]);
     if (miss.length) errors.push('the focus mode framing lines are missing in ' + miss.join(', '));
   });
@@ -17193,8 +17229,9 @@ if (inGroup('headset settings') && (BLOCK || !ONLY || ONLY === 'headset settings
     if (dl.join(' ') !== 'hidden,controls -,-') bad.push('#soil&panels=hidden gave ' + dl.join(' '));
     await sp.evaluate(() => HOST.panels.set('soil', 'shown'));
     if (await vis() !== want.shown) bad.push('the soil story shown again: ' + await vis());
-    // the same lines in every story and the studio
-    const miss = await sp.evaluate(async keys => (await Promise.all(keys.map(async k => { const s = await (await fetch((m => (m && m.pkg ? m.base + 'main.js' : 'stories/' + k + '.js'))(HOST.meta(k)))).text();
+    // the same lines in every story and the studio (in the program the shell runs: progIn)
+    await progIn(sp);
+    const miss = await sp.evaluate(async keys => (await Promise.all(keys.map(async k => { const s = await window.__prog(k);
       // (the studio's line goes on with `&& !gogHide()`, the VR goggles' own, since v203: the shared part is what is checked)
       return s.includes("const pm = xrPanels(), pv = !land && !away && XR.cm !== 'hidden'") && s.includes('HOST.panels.sig(XR_HERE)') &&
         s.includes("const xrCardMode = () => (HOST.xr && HOST.xr.cards ? HOST.xr.cards() : xrLabelMode());") && s.includes("XR.lm = xrLabelMode(); XR.cm = xrCardMode();") &&
@@ -18972,7 +19009,8 @@ if (runs('away idle')) {
       6: '  audioSync(); try { GL.renderer.render(GL.scene, GL.camera); } finally { LOOKS.unhide(); } window.__frames = (window.__frames || 0) + 1;',
       8: '  if (xr) { xrBegin(xrFrame, dt); q = pT(); }\n  if (xrIdle(xr, dt)) {' } };
     const linesOf = k => lines.map((l, i) => (OWN[k] && OWN[k][i]) || l);
-    const miss = await page.evaluate(async keys => (await Promise.all(keys.map(async ([k, lines]) => { const t = await (await fetch((m => (m && m.pkg ? m.base + 'main.js' : 'stories/' + k + '.js'))(HOST.meta(k)))).text(); const m = lines.filter(l => !t.includes(l)); return m.length ? k + ': ' + m.length : ''; }))).filter(Boolean),
+    await progIn(page);   // (in the program the shell runs)
+    const miss = await page.evaluate(async keys => (await Promise.all(keys.map(async ([k, lines]) => { const t = await window.__prog(k); const m = lines.filter(l => !t.includes(l)); return m.length ? k + ': ' + m.length : ''; }))).filter(Boolean),
       [...STORY_KEYS, ...EXTRA].map(k => [k, linesOf(k)]));
     if (miss.length) errors.push('away idle: the away lines are missing in ' + miss.join(', '));
   });
@@ -20248,24 +20286,13 @@ if (runs('stick moving')) {
   });
 
   // the same lines in every story and every page in STORY_EXTRA: the helper beside xrSig, the explore stick waiting on it,
-  // and no story playing or pausing on A or X (button 4). Read in the program the shell runs: since v282 a story whose
-  // index entry says engine is its own text with //#use lines, put together by engine.js when it opens (HOST.loadLate), so
-  // its main.js is put together here the same way (HOST.engine.assemble, with the globe's land where it names it) before it is read. A made-up story whose program
-  // lacks the line proves the step can fail (its key, __nowalk, is the one name expected in the list)
+  // and no story playing or pausing on A or X (button 4). Read in the program the shell runs (progIn: a story whose index
+  // entry says engine put together as engine.js does when it opens). A made-up story whose program lacks the line proves the
+  // step can fail (its key, __nowalk, is the one name expected in the list)
   await step('stick moving: every story keeps the xrWalking line; none plays or pauses on A or X', async () => {
+    await progIn(wp);
     const miss = await wp.evaluate(async keys => {
-      const E = await HOST.mods.load('engine', true);
-      const prog = async k => {
-        if (k === '__nowalk') return E.assemble("HOST.register('__nowalk', function (HOST) { return {}; });", E.parts, E.kit);
-        const m = HOST.meta(k), t = await (await fetch(m && m.pkg ? m.base + 'main.js' : 'stories/' + k + '.js')).text();
-        const pk = m && m.pkg && HOST.packages.get(k);
-        if (!(pk && pk.engine)) return t;
-        if (!E || typeof E.assemble !== 'function') throw new Error('no engine.js to put ' + k + ' together');
-        // (the parts engine.js keeps apart that the text names, the globe's land, as HOST.loadLate takes them)
-        await Promise.all(HOST.mods.away(t).map(m => HOST.mods.load(m, true)));
-        HOST.mods.join();
-        return E.assemble(t, E.parts, E.kit);
-      };
+      const prog = k => (k === '__nowalk' ? window.__prog(null, "HOST.register('__nowalk', function (HOST) { return {}; });") : window.__prog(k));
       return (await Promise.all(keys.map(async k => {
       const t = await prog(k), why = [];
       if (!t.includes('const xrWalking = () => !!(HOST.xr && HOST.xr.walking && HOST.xr.walking());')) why.push('no xrWalking line');
@@ -21451,10 +21478,16 @@ if (runs('occlusion')) {
     await shows('a session after the context came back', '0101');
     const s = await st();
     if (!s.gl.vao || !s.gl.probe || !s.depth || !s.depth.decided || s.renews) errors.push('occlusion: a session after the context came back ' + JSON.stringify(s));
-    await op.evaluate(() => { HOST.occlusion.set('both'); return window.__occl.session.end(); });
+    // (ended as the page's own, at any age: a fraction of a second old, a plain end would step AR's ladder down, v249)
+    await op.evaluate(() => { HOST.occlusion.set('both'); return HOST.xr.endOwn(window.__occl.session); });
     await op.waitForTimeout(300);
   });
   await step('occlusion: CPU depth (as a phone gives it, in metres): the plane hidden where the real world is nearer', async () => {
+    // (v249, AR's own ladder: an AR session the page ends within its first 1.5 s counts as one that closed by itself, and the
+    // next AR asks for no depth, kept in localStorage's xrSteps for the next page too. This block's short sessions end as the
+    // page's own, HOST.xr.endOwn, so the ladder is still at its start here)
+    const lad = await op.evaluate(() => HOST.xr.line());
+    if (lad.includes('AR asks for')) errors.push('occlusion: AR\'s ladder stepped down before the CPU depth\'s session: ' + lad);
     await op.evaluate(() => { const F = window.__occl; F.o.cpu = true; F.near = 0.5; F.far = 4; HOST.occlusion.set('depth'); });
     await op.evaluate(() => HOST.cur.peek('xrStart("immersive-ar")'));
     await op.waitForFunction(() => window.__occl.session && !window.__occl.session.ended && window.__occl.session.cbs.size && HOST.session === window.__occl.session, null, { timeout: 20000 });
@@ -21467,7 +21500,7 @@ if (runs('occlusion')) {
     const bc = await blends();
     if (!bc.ok) errors.push('occlusion: Smooth edges with CPU depth: ' + JSON.stringify(bc));
     await op.evaluate(() => HOST.occlusion.setSmooth(false));
-    await op.evaluate(() => { window.__occl.o.cpu = false; HOST.occlusion.set('both'); return window.__occl.session.end(); });
+    await op.evaluate(() => { window.__occl.o.cpu = false; HOST.occlusion.set('both'); return HOST.xr.endOwn(window.__occl.session); });   // (the page's own end: AR's ladder kept at its start for the next page)
   });
   // a link sets it; the session's ladder (a page of its own, no story's session)
   await step('occlusion: #occl=off; a stored Smooth edges off stays off (v196); the request\'s ladder (a TypeError naming unsigned-short, another refusal), VR as ever', async () => {
@@ -21477,7 +21510,7 @@ if (runs('occlusion')) {
     const o = await op.evaluate(() => [HOST.occlusion.own(), localStorage.getItem('xrOccl'), HOST.occlusion.smooth(), localStorage.getItem('xrOcclSmooth')]);
     if (o.join() !== 'off,off,false,off') errors.push('occlusion: #occl=off (and Smooth edges stored off) gave ' + o);
     const r = await op.evaluate(async () => {
-      const F = window.__occl, out = {};
+      const F = window.__occl, out = { ladder: HOST.xr.line() };   // (AR's ladder at its start, as the block's sessions leave it: or no depth is asked for)
       F.o.refuseUS = true;
       let s = await HOST.xr.request('immersive-ar'); out.us = F.inits.map(i => i.init.depthSensing && i.init.depthSensing.dataFormatPreference.join('|')); out.usOK = !!s; await s.end();
       F.inits = []; F.o.refuseUS = false; F.o.failDepth = true;
@@ -21486,14 +21519,15 @@ if (runs('occlusion')) {
       s = await HOST.xr.request('immersive-vr'); out.vr = F.inits.map(i => JSON.stringify(i.init)); out.vrWant = JSON.stringify({ optionalFeatures: HOST.xr.features('immersive-vr') }); await s.end();
       return out;
     });
-    if (r.us.join() !== 'unsigned-short|luminance-alpha|float32,luminance-alpha|float32' || !r.usOK) errors.push('occlusion: a TypeError for unsigned-short: ' + JSON.stringify(r.us));
+    if (r.us.join() !== 'unsigned-short|luminance-alpha|float32,luminance-alpha|float32' || !r.usOK) errors.push('occlusion: a TypeError for unsigned-short: ' + JSON.stringify(r.us) + ' (' + r.ladder + ')');
     if (r.fail.join() !== 'true|true,false|false' || !r.failOK) errors.push('occlusion: another refusal: ' + JSON.stringify(r.fail));
     if (r.vr.length !== 1 || r.vr[0] !== r.vrWant) errors.push('occlusion: VR asked ' + JSON.stringify(r.vr) + ', not ' + r.vrWant);
     await op.evaluate(() => { HOST.occlusion.set('both'); });
   });
   await step('every story asks for its session through HOST.xr.request', async () => {
     const line = 'session = await (HOST.xr.request ? HOST.xr.request(mode) : navigator.xr.requestSession(mode, { optionalFeatures: HOST.xr.features(mode) }));';
-    const miss = await op.evaluate(async ([keys, line]) => (await Promise.all(keys.map(async k => ((await (await fetch((m => (m && m.pkg ? m.base + 'main.js' : 'stories/' + k + '.js'))(HOST.meta(k)))).text()).includes(line) ? '' : k)))).filter(Boolean), [[...STORY_KEYS, ...EXTRA], line]);
+    await progIn(op);   // (in the program the shell runs)
+    const miss = await op.evaluate(async ([keys, line]) => (await Promise.all(keys.map(async k => ((await window.__prog(k)).includes(line) ? '' : k)))).filter(Boolean), [[...STORY_KEYS, ...EXTRA], line]);
     if (miss.length) errors.push('the session line is missing in ' + miss.join(', '));
   });
   await ctx.close();

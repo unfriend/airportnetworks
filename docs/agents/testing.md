@@ -13,9 +13,9 @@
 - 477: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (12.1 KB)
 - 555: Other tools (38.5 KB)
 - 615: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 624: Known red results on this machine (10.7 KB)
-- 664: Traps for a test writer (7.4 KB)
-- 739: Useful URL hashes and the console (4.8 KB)
+- 624: Known red results on this machine (11.5 KB)
+- 665: Traps for a test writer (9.3 KB)
+- 757: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -648,6 +648,7 @@ written down in the repository: the first person to chase one writes it here and
 | smoke `phone ar`, *the welcome says how a phone points*: *the notice The menu said []* | no longer (27 November 2026; once in a block-by-block run) | the test's: *The menu* comes 2.5 s into the session only with the 3D menu closed (`shared.js`), and *The full menu* step had it open until about 100 ms before then. The first step now waits for the notice |
 | smoke `studio`, *studio v127: Play did not go on from where the slider held it*; `studio live`, *heard ... playing false* | once each in row K's full run (two blocks at a time, another builder's browsers too); green alone | timing under load (the live sound: the trap below, *the output page's live sound starves headlessly*) |
 | smoke `goggles: the game on a page`, *the game is not drawn in the scene* | once in row K's runs and once in v227's (green alone), on a loaded machine; then green with the seat and at the origin | a timing flake, not the seat's |
+| smoke `headset settings` (*no caption hook*, *the All stories hook lines*, *the focus mode framing lines*, *no panels or cards lines*), `away idle` (*the away lines*), `occlusion` (*the session line*, *CPU depth*, *the request's ladder*: *a TypeError for unsigned-short: [null]*) | no longer (8 December 2026; red for every story on v320 and v323 alike) | the tests': the line checks read each story's `main.js`, whose shared lines are in `engine.js`'s parts since v282 (now `progIn`, the program the shell runs); the occlusion block ended two AR sessions 0.2 s old with a plain `end()`, which AR's ladder (v249) counts as closing by itself, so the next sessions asked for no depth (now `HOST.xr.endOwn`). "Traps for a test writer" has both |
 | `relay/test.mjs --watch` (a relay stopped and restarted) | on Windows only: 5 failures about a relay stopped by SIGTERM | they come from Windows, with or without the fix; on this machine `--watch` passes |
 | `tools/live.mjs`, the step "within about 2 s" | misses by a little on a loaded machine (seen in v190 and v226) | it allows 3 s |
 | `tools/live.mjs`, *TypeError reading 'aXrm'* (airports' `setClosedAttributes` from `enterStory`) | no longer (row K) | the test's: the step after *a shell file touched* called the story's `APP.enterStory` on a page the relay's `--watch` reloaded a second time (one write of `index.html`, two reloads), on a story not yet built. The app calls `APP` only once a story is built (`HOST.putPlace` on its frame loop, `shared.js` after `collab.scene()`). The step waits for a built story on a page that has not reloaded for 2.5 s |
@@ -728,6 +729,23 @@ Found only by being bitten (the whole account is in `docs/history/testing.md`).
   (default 1600, `tools/engine/e5_xr.js`; `e2_scene.js` makes `uPx = viewH * 0.5 * R`), so a 400 px picture drawn with the
   default shows dots about four times too large and a "covered view" read from it is overstated (found by the dots
   builder, 4 December 2026): set `XR.viewH = 400`.
+- **A check that reads a story's lines reads the program the shell runs, not its `main.js`.** Since v282 a story whose index
+  entry says `engine` is its own text with `//#use` lines, put together by `engine.js` when it opens (`HOST.loadLate`): the
+  shared hook lines (the caption hook, the All stories lines, focus mode's framing, the panels and cards lines, the away
+  lines, the session line, `xrWalking`) are in `engine.js`'s parts, not in `main.js`. Six such smoke checks read `main.js`
+  and stayed red for every story until 8 December 2026; they now take `window.__prog(key)`, which `progIn(page)` in
+  `tools/smoke.mjs` puts into a page (`HOST.engine.assemble` with the globe's land where a story names it, as
+  `HOST.loadLate` does; `stories/studio.js` and `home.js` as fetched; `__prog(null, text)` puts a made-up story together,
+  the stick moving step's proof that the check can fail). A new check of a story's lines uses it. When the program cannot be
+  had (`engine.js` or the land refused, missing or old, a file that gave 404, a part `assemble` does not know), the check
+  fails with `progIn: no program for <key> (...; not a missing hook line)`: an engine fault, not a story that lost its lines.
+- **A pretend AR session the page ends in its first 1.5 s steps AR's ladder down (v249).** `HOST.xr.watch` counts a
+  headset's AR session that ends within 10 s, and not by the page after its first 1.5 s, as one that closed by itself:
+  the next AR asks for less (no depth first), and it is kept in `localStorage` `xrSteps` for the next page of the same
+  context too. The `occlusion` block's short sessions (the one after the context came back, the CPU depth's) ended with a
+  plain `session.end()` at 0.2 s, so the CPU depth's session and the next page's ladder were asked for no depth (red until
+  8 December 2026): a test ends such a session with `HOST.xr.endOwn(s)` (the page's own end at any age, v297), or lets it
+  live 1.5 s.
 - **A byte or hash comparison of a story's assembled program leaves out the `//# sourceURL` line.** `HOST.load` appends
   it with the story's address, which holds the test server's port, so the same program hashes differently on another
   port; with the line stripped it is stable (the engine proof's P4, 4 December 2026).
