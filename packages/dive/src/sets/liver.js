@@ -313,7 +313,7 @@ void main() {
   if (dot(pc, pc) > uRd * uRd) discard;
   // (around you, past the clear room's rim: the flat mean of this look, diveFlatAt)
   float fw = diveFlatAt(vP); vec3 cf = DL_FLAT;
-  if (fw >= 1.0) { gl_FragColor = vec4(diveFaceFog(cf, vP), 1.0); return; }
+  if (fw >= 1.0) { gl_FragColor = diveFaceFogA(cf, vP, 1.0); return; }
   vec2 q = (p.xz - uHex) / uD;
   float px = 1.0 / max(uPxl, 1e-6), aa = 1.2 * px;
   float tx = diveOctave(p / uD, 0.6, uPxl);
@@ -337,7 +337,7 @@ void main() {
   c = mix(DL_CAPS, c * mix(0.78, 1.0, smoothstep(0.0, 0.12, dep)), smoothstep(0.0, 0.06, dep));
   c = mix(c, DL_CAPS * 0.84, 1.0 - smoothstep(1.5, 4.0, dpx));
   c = mix(c, vec3(0.90, 0.80, 0.76), 0.22 * (1.0 - smoothstep(0.4, 1.4, dpx)));
-  gl_FragColor = vec4(diveFaceFog(mix(c, cf, fw), vP), 1.0);
+  gl_FragColor = diveFaceFogA(mix(c, cf, fw), vP, 1.0);
 }`,
       side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
     });

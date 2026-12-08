@@ -139,14 +139,14 @@ void main() { vec3 c = (uCI * modelMatrix * vec4(position, 1.0)).xyz; if (uDSur 
       // pulled in onto the dome by its eight corners, whose faces would cut in front of the nucleus's envelope)
       fragmentShader: `${fogF}
 uniform float uDSur, uDCeil, uCoreR, uK, uPxum, uDFar; uniform mat3 uQi; uniform vec3 uDEye, uDFog; uniform vec2 uDFade;
+${DIVE_FOGA}
 ${DIVE_CH}
 ${DIVE_OCTAVE}
 varying vec3 vN;
 void main() { if (uDSur > 0.5 && (diveCh(vC) || dot(vC, vC) > uDFar * uDFar)) discard; vec3 n = -normalize(vN); float l = 0.55 + 0.45 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
   if (uDSur > 0.5) { diveOctK = clamp(length(uDEye) / max(length(uDEye - vC), 1e-3), 0.05, 4.0); l *= 0.7 + 0.6 * diveOctave(uQi * vC * uK, 0.25, uPxum * ${Uc.toFixed(6)}); }
   vec3 col = dcellFog(vec3(0.68, 0.46, 0.47) * l);
-  if (uDFade.y > 0.0) col = mix(col, uDFog, smoothstep(uDFade.x, uDFade.y, length(vC)));
-  gl_FragColor = vec4(col, 1.0); }`,
+  gl_FragColor = diveFogA(col, 1.0, uDFade.y > 0.0 ? smoothstep(uDFade.x, uDFade.y, length(vC)) : 0.0); }`,
       side: THREE.BackSide,
     });
     mk.box = new THREE.Mesh(bg, bm);
@@ -280,6 +280,7 @@ void main() {
       fragmentShader: `${fogF}
 uniform float uPxum, uDSur, uDCeil, uCoreR, uMLim; varying vec3 vN, vL, vNV, vVV; varying float vDCap, vCut;
 uniform vec3 uDFog; uniform vec2 uDFade;
+${DIVE_FOGA}
 ${DIVE_CH}
 void main() {
   // (around you a mitochondrion can be larger than the clear room's margin: cut where it reaches in, as a shell)
@@ -310,8 +311,8 @@ void main() {
   c = dcellFog(c);
   // (in a ball the far ones sink into the deep fog before their ring stops drawing, uMLim view units out: no step)
   if (uDSur < 0.5) c = mix(c, ${DCELL_FOGC}, smoothstep(0.40, 0.80, length(vC) / uMLim));   // (from 0.4: the outer ones sink sooner, the near ones stand out)
-  if (uDFade.y > 0.0) c = mix(c, uDFog, smoothstep(uDFade.x, uDFade.y, length(vC)));   // (around you: gone by the far sphere)
-  gl_FragColor = vec4(c, 1.0);
+  // (around you: gone by the far sphere, to the backdrop's colour, in AR to the room: diveFogA)
+  gl_FragColor = diveFogA(c, 1.0, uDFade.y > 0.0 ? smoothstep(uDFade.x, uDFade.y, length(vC)) : 0.0);
 }`,
       side: THREE.DoubleSide,
     });
@@ -367,7 +368,8 @@ void main() { vC = (uCI * modelMatrix * vec4(position, 1.0)).xyz; gl_Position = 
   if (dcOut((uCI * modelMatrix * vec4(aM, 1.0)).xyz)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
       fragmentShader: `${fogF}
 uniform vec3 uDFog; uniform vec2 uDFade;
-void main() { vec3 c = dcellFog(vec3(0.62, 0.74, 0.92)); if (uDFade.y > 0.0) c = mix(c, uDFog, smoothstep(uDFade.x, uDFade.y, length(vC))); gl_FragColor = vec4(c, 1.0); }`,
+${DIVE_FOGA}
+void main() { vec3 c = dcellFog(vec3(0.62, 0.74, 0.92)); gl_FragColor = diveFogA(c, 1.0, uDFade.y > 0.0 ? smoothstep(uDFade.x, uDFade.y, length(vC)) : 0.0); }`,
     });
     mk.er = new THREE.LineSegments(mk.eg, lm);
     // ------------------------------------------------------------------------------------------------ glycogen --

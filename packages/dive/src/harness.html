@@ -18,6 +18,9 @@ canvas { display: block; }
 //   &sur              around you (a headset's default): the camera at your eyes (0.7 m over and 1.2 m behind the focus,
 //                     fov 90), the content level in the room, the chamber and the far sphere; &look=fwd (at the focus,
 //                     default), up (60 degrees up, ahead) or back (behind you, 20 degrees down)
+//   &ar               a pretend AR (with &sur or &xr): the clear transparent over a drawn room (a grey grid, the page's
+//                     background), no backdrop, fades to the room (diveApply's ar), as a headset's passthrough
+//   &far=12           the far sphere around you, metres (DIVE.sur.far; for measuring what a larger one draws)
 //   &az=20&dE=-10     turn the content about its up / tilt it by hand (degrees), as explore does
 //   &anim=1           play on from t (story time) at one second a second
 //   &bundle=<url>     another bundle (a set builder's private build: src/shot.mjs --bundle <file> routes it here)
@@ -36,10 +39,14 @@ window.addEventListener('error', e => window.__errors.push(String(e.message)));
 const Q = Q0;
 const K = makeKit(THREE);
 const W = innerWidth, H = innerHeight;
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const AR = Q0.has('ar');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: AR });
 renderer.setPixelRatio(1); renderer.setSize(W, H);
 document.body.appendChild(renderer.domElement);
-renderer.setClearColor(0x040912, 1);
+renderer.setClearColor(0x040912, AR ? 0 : 1);
+// (the pretend room behind a pretend AR: a light grey grid, so what lets the room through reads at a glance)
+if (AR) document.body.style.background = 'repeating-linear-gradient(0deg, #9a9890 0 2px, transparent 2px 40px), repeating-linear-gradient(90deg, #9a9890 0 2px, transparent 2px 40px), linear-gradient(#d8d4c8, #b9b4a6)';
+if (Q0.has('far')) DIVE.sur.far = parseFloat(Q0.get('far'));
 const SUR = Q0.has('sur'), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(SUR ? 90 : 32, W / H, 0.05, SUR ? 80 : 50);
 camera.position.set(0, 0, 3.5); camera.lookAt(0, 0, 0);
 if (SUR) {
@@ -81,9 +88,9 @@ function frame(now) {
   K.U.uPx.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y * 0.5;
   camera.updateMatrixWorld();
   const a0 = performance.now();
-  diveApply(Z, t, S, { xr: Q.has('xr') || SUR, sur: SUR, eye: [0, 0, 1], az: parseFloat(Q.get('az') || '0'), dE: parseFloat(Q.get('dE') || '0') });
+  diveApply(Z, t, S, { xr: Q.has('xr') || SUR, sur: SUR, ar: AR, eye: [0, 0, 1], az: parseFloat(Q.get('az') || '0'), dE: parseFloat(Q.get('dE') || '0') });
   if (only) for (const k of DIVE_CHAIN) if (!only.has(k)) GL.sets[k].group.visible = false;
-  if (SUR && typeof diveMed === 'function') { const c = diveMed(Z); renderer.setClearColor(new THREE.Color(c[0], c[1], c[2]), 1); }   // (as the engine: the medium's colour)
+  if (SUR && !AR && typeof diveMed === 'function') { const c = diveMed(Z); renderer.setClearColor(new THREE.Color(c[0], c[1], c[2]), 1); }   // (as the engine: the medium's colour)
   const sc = GL.sets.scale;
   sc.group.visible = !Q.has('noscale');
   sc.update(S, t, dt);

@@ -133,6 +133,10 @@ their defaults (nothing changes).
 - `dive.off` (default `''`): a comma list of what not to draw around you: `rooms`, `faces` (the rooms' floors), `bg` (the
   medium's ball), or a level's key. To find what fills the GPU (`node tools/bench/bench.mjs ab dive dive.off x faces --t
   150`).
+- `dive.asvr` (default `''`, v329): `1` (or `true`) draws an AR session as VR: the backdrop, the solid levels' rooms,
+  fades to the backdrop's colour and an opaque clear. The bench headset runs in AR, and since v329 AR draws no backdrop
+  and no rooms (`src/SPEC.md` "Surround", "AR"), so its dive runs measure the lighter AR picture: give `dive.asvr 1` to
+  measure what VR draws (`bench.mjs ab dive dive.asvr '' 1 --t 120`).
 - `dive.lod` (default `DIVE.sur.lod`, 0.12): where the floor's far detail starts, as a share of the clear room's radius
   (full detail inside it, the flat mean 0.3 and 0.4 further out).
 - The look round's switches (3 December 2026, `src/sets/dive.js` `dxAb`): each `DX_` constant of the look round, read
@@ -387,3 +391,13 @@ reworded spoken lines and the calm ladder (commits 2c23e61 to 34fefb0 on `dev`).
   already over 8.33 ms (the liver band's veil, dome and fat; the cells' relief and grain; the cell's capsules; the
   park's shadow dots and cloud shadows; if wanted back, the nucleus's stipple and grain); the spools' wipe when worn; the Alps' ridge light from the screen slope in both eyes; the cloud shadows' comfort around
   you; the atmosphere's additive glow in AR; the labels' shadow in a headset (off).
+- v329 (8 December 2026; the owner in the Quest, AR, at the park: the grey sky and "why is the reason rod cut off", then
+  "make the cutoff dome larger in general and let the real world through where it makes sense, also inside the body"):
+  the far sphere 12 m (8 m before) at every Z; the Giant Ferris Wheel stands whole over the floor around you
+  (`diveClip`'s `room: false`: it had been cut to a stub of its foot by the clear room's floor from Z 2.5 to 1.65); in AR
+  the room shows wherever the dive draws nothing: no sky's colour, no medium's ball, no rooms over the cut's floor, fades
+  at the far sphere to nothing (`src/SPEC.md` "Surround": "The far sphere's size", "AR"; `src/README.md`). Headless:
+  `test-dive.mjs` 19 passed; K nothing within 0.35 m; the pop sweeps of the city and the park as red as the base's
+  (they predict by flat magnification; the park 63 steps over against 59, worst 0.0357 against 0.0350, the city 45
+  against 44). Only the headset shows: the frame time of the larger far sphere and of AR without rooms, how the room
+  reads behind each band, the fades to nothing on the Quest's compositor (premultiplied, as written).

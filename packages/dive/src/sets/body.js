@@ -481,7 +481,7 @@ void main() {
   // (continuous into the opaque face: the rim's own fade gives way as uA reaches 1)
   if (uA < 0.999) a = uA * mix(smoothstep(0.0, 0.12 * uK, dv * kT), 1.0, uA * uA);
 #endif
-  gl_FragColor = vec4(diveFaceFog(c, vP), a);
+  gl_FragColor = diveFaceFogA(c, vP, a);
 }`,
       side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
     });

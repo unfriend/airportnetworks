@@ -39,6 +39,22 @@ direction `(-0.45, 0.6, 0.65)` in view space.
 - **`diveClip(mat, { plane: false })`**: no section plane and, around you, no clear room: only the clear ball about your
   head and the far sphere there, the core's radius and floor in a ball. For the leaf (the helix), which nothing lies
   under. Mixes with the other options (`shell`, `pos`, `points`). Run `shot.mjs --clear` after using it.
+- **`diveClip(mat, { room: false })`** (v329): around you no clear room, only the clear ball about your head and the far
+  sphere; in a ball and on a page the plane and the core as usual. For a tall landmark beyond the focus that should stand
+  whole over the floor: the Giant Ferris Wheel (park.js `dgrWheel`, its lines and its mesh), which the room's floor cut
+  to a stub from Z 2.5 to 1.65. Mixes with `shell`; `plane: false` wins over it.
+- **`DIVE_FOGA`** (v329; pasted by `DIVE_FADE_F` and `DIVE_FACE_F`, so every material through `diveClip` and every cut
+  face has it). `vec4 diveFogA(vec3 c, float a, float k)`: a fade by k towards the far sphere, to `uDFog` (the backdrop's
+  colour) in VR, to nothing in AR (`uDAR` 1: colour and alpha times 1 - k, premultiplied, so an opaque material's alpha
+  reaches the passthrough). `vec4 diveFaceFogA(vec3 c, vec3 p, float a)` (`DIVE_FACE_F`) is a cut face's whole
+  fragment colour, as `vec4(diveFaceFog(c, p), a)` was. A shader of a set's own that fades with `uDFade` pastes
+  `DIVE_FOGA` after declaring `uDFog` (cell.js's box, mitochondria and reticulum); `uDAR` is declared once whatever
+  pastes it (an `#ifndef` guard) and is in `DIVE.u`. Use it, never `mix(c, uDFog, k)`, for anything that fades at the far
+  sphere: in AR that painted a grey or wine rim over the room.
+- **AR around you** (v329, `src/SPEC.md` "Surround", "AR"): `diveApply(..., { ar })` (the engine: `xr && !XR.clear`,
+  unless the bench's `dive.asvr`) sets `DIVE.ar`, `uDAR`, hides `DIVE.bg` and, with `DIVE.arOpen` (true), leaves the
+  solid levels' rooms out; `engine/e2_scene.js` keeps the clear transparent. The harness fakes it with `&sur&ar` (the
+  clear transparent over a drawn grey grid for the room; `&far=<m>` sets the far sphere for measuring).
 - **`mat.userData.diveAdd = true`** before `diveClip` (S5): an additive material drawn with `CustomBlending` (rgb one,
   one; alpha one, one minus source alpha; alpha = how much it glows) still fades as an additive one around you.
 - **`dnucLit(K, set, o)`** (nucleus.js): any of `o.self` (0.10), `o.rimK` (0.34), `o.rimC` (`DPAL.rim`), `o.gloss`
