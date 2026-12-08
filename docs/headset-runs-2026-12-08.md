@@ -8,7 +8,7 @@ networks-v334 (parts 9 to 24: the long run after v326, and a short and a long ru
 lost jobs and the two known stalls; the day's other releases came later than the night's text above, so the times
 run to 18:12 UTC); then, by hand after networks-v335, the data network's look, the datanet baseline and four stories played
 whole (part 25, to about 19:15 UTC); and the shared viewer's baseline on the new bench Quest 3 `q3x` (part 26, about 20:04
-to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Part 28 compares the shared network viewer's first release (networks-v337) with part 26 on q3x (about 20:53 to 21:15 UTC). Part 29 is q3x at the users' defaults, automatic quality on at 90 Hz (about 21:19 to 21:46 UTC). Part 30 plays Network theory whole on q3x after networks-v338. Every number below is copied from the job reports (`node tools/bench/bench.mjs show
+to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Part 28 compares the shared network viewer's first release (networks-v337) with part 26 on q3x (about 20:53 to 21:15 UTC). Part 29 is q3x at the users' defaults, automatic quality on at 90 Hz (about 21:19 to 21:46 UTC). Part 30 plays Network theory whole on q3x on networks-v338 (about 22:04 to 22:09 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
 <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -1177,3 +1177,30 @@ Each cell reads mean / p95 / worst ms, missed frames. Chapter 2 and "into" (the 
 *Against automatic quality off.* There is no q3x run of the whole dev plan with automatic quality off at 120 Hz yet (q3x joined the bench on the evening of 8 December), so there is no q3x row to set these beside. For scale only, q3u (another Quest 3) at 120 Hz with automatic quality off held 8.33 to 8.55 ms in most stories' explore in part 1's table; a q3x baseline of its own is still to be taken.
 
 *What a user gives up.* A stepped-down story runs at 13.9 ms a frame instead of 11.1 ms. How a stepped-down level looks (foveation, a smaller view) is untested: nobody wore the headset and the pictures were not looked at.
+
+## 30. Network theory played whole on q3x (networks-v338, plan row F3)
+
+v338 moved Network theory onto the standard story and explore mode (plan row F3: the plumbing as shared parts; its panels and headset values were the same as v337's in the headless comparisons). The job is `20261208-220400-xsxx` (`bench.mjs whole airports`, q3x, page `zxtw6v8v`, nobody wearing it): done, 4 steps, no failure, release networks-v338, airports package 61192244, ended in explore mode, 233 s played, 190 s measured in 5 s slices (42 s between them, where each slice first settles). The story's chapters are counted from 0 below, as in part 25. The report's own *weakest chapter* line counts the same stretch from 1 and calls it chapter 4 (65 s on).
+
+Whole story: **8.41 ms mean**, 207 missed frames in 22,645 measured (1.09 a second), longest frame 46 ms. The headset's own rows (VrApi, step 3, the story): 119.3 fps (lowest 113), GPU 77 % (82 % in the last step), CPU 36 %, 42 C.
+
+| chapter (from 0) | from s | measured s | mean ms | p95 | worst | missed | missed/s | worst 5 s slice |
+|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 0 | 3.52 | 15 | 8.4 | 9.6 | 45.95 | 14 | 0.93 | from 3.52 s: 8.46 ms, 9 missed, 45.95 ms worst |
+| 1 | 22.03 | 15 | 8.36 | 9.09 | 17.87 | 6 | 0.40 | from 28.15 s: 8.39 ms, 4 missed, 17.87 ms worst |
+| 2 | 40.42 | 20 | 8.39 | 9.57 | 32.48 | 17 | 0.85 | from 58.83 s: 8.45 ms, 8 missed, 16.51 ms worst |
+| 3 | 64.98 | 15 | 8.48 | 9.77 | 32.35 | 29 | 1.93 | from 64.98 s: 8.5 ms, 11 missed, 32.35 ms worst |
+| 4 | 83.39 | 20 | 8.44 | 10.67 | 21.04 | 37 | 1.85 | from 83.39 s: 8.44 ms, 11 missed, 21.04 ms worst |
+| 5 | 107.94 | 25 | 8.48 | 11.03 | 17.79 | 37 | 1.48 | from 120.2 s: 8.72 ms, 14 missed, 17.79 ms worst |
+| 6 | 138.63 | 25 | 8.39 | 9.86 | 18.36 | 21 | 0.84 | from 163.25 s: 8.45 ms, 8 missed, 16.74 ms worst |
+| 7 | 169.39 | 10 | 8.38 | 9.51 | 17.03 | 7 | 0.70 | from 175.52 s: 8.4 ms, 5 missed, 17.03 ms worst |
+| 8 | 181.67 | 30 | 8.4 | 10.05 | 17.39 | 30 | 1.00 | from 200.05 s: 8.43 ms, 8 missed, 17.39 ms worst |
+| 9 | 218.45 | 15 | 8.37 | 9.95 | 16.91 | 9 | 0.60 | from 218.45 s: 8.46 ms, 9 missed, 16.91 ms worst |
+
+- **The longest frame, 45.95 ms, is the first slice** (from 3.52 s, chapter 0's start, 9 missed). The story had only just opened. Part 25 gave no figure for that slice.
+- **Chapter 2's start** (from 40.42 s): 32.48 ms, 4 missed, with the GPU not the cause (the story's GPU row is 77 % over the whole run and the chapter's mean is 8.39 ms). It is the same hitch as part 25's (33.1 ms, 5 missed, from 40.3 s, GPU 49 %): the same place in the story on another headset and on another release.
+- **Chapter 3's start** (from 64.98 s): 32.35 ms, 11 missed, the slice with the most missed frames (8.50 ms). It is the report's weakest chapter: 8.48 ms, 1.93 missed a second, GPU 89 %.
+- Chapters 4 and 5 have the most missed frames (37 each), at 8.44 and 8.48 ms; chapter 5's worst slice (from 120.2 s) has the highest slice mean, 8.72 ms, 14 missed. The GPU row for those two chapters is not in the job's report: only the whole story's 77 % and the weakest chapter's 89 % are.
+- No chapter's mean is over 8.5 ms; every chapter's p95 is 9.09 to 11.03 ms, highest in chapter 5.
+
+**Against part 25.** Part 25's airports whole run was on q3u, a different Quest 3, on networks-v335: 8.40 ms whole, 0.87 missed a second, longest 33 ms (chapter 2's start), GPU 77 %. This run on q3x, on v338: 8.41 ms, 1.09 missed a second, longest 46 ms (the story's first slice), GPU 77 % (78 % in the whole-story table). It is another device, so the comparison is rough, and one run each: the means are the same to 0.01 ms and the GPU the same, so v338's move onto the standard story and explore mode shows no cost in the whole story. The missed-frame rate is a little higher (1.09 against 0.87 a second) and the longest frame is longer, both inside what two devices and one run each can differ by. The hitch at chapter 2's start is still there. Explore mode was not measured in this job. How it looks and feels in a headset is untested.
