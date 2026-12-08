@@ -44,17 +44,25 @@ direction `(-0.45, 0.6, 0.65)` in view space.
   whole over the floor: the Giant Ferris Wheel (park.js `dgrWheel`, its lines and its mesh), which the room's floor cut
   to a stub from Z 2.5 to 1.65. Mixes with `shell`; `plane: false` wins over it.
 - **`DIVE_FOGA`** (v329; pasted by `DIVE_FADE_F` and `DIVE_FACE_F`, so every material through `diveClip` and every cut
-  face has it). `vec4 diveFogA(vec3 c, float a, float k)`: a fade by k towards the far sphere, to `uDFog` (the backdrop's
-  colour) in VR, to nothing in AR (`uDAR` 1: colour and alpha times 1 - k, premultiplied, so an opaque material's alpha
-  reaches the passthrough). `vec4 diveFaceFogA(vec3 c, vec3 p, float a)` (`DIVE_FACE_F`) is a cut face's whole
-  fragment colour, as `vec4(diveFaceFog(c, p), a)` was. A shader of a set's own that fades with `uDFade` pastes
-  `DIVE_FOGA` after declaring `uDFog` (cell.js's box, mitochondria and reticulum); `uDAR` is declared once whatever
-  pastes it (an `#ifndef` guard) and is in `DIVE.u`. Use it, never `mix(c, uDFog, k)`, for anything that fades at the far
-  sphere: in AR that painted a grey or wine rim over the room.
+  face has it). `vec4 diveFogA(vec3 c, float a, float k)`: a fade by k towards the far sphere, to `uDFog` (the
+  backdrop's colour) in VR around you (in a ball and on a page k is 0), to nothing in AR (`uDAR` 1). How depends on the
+  material's blending, `uDBl`: drawn opaque (0) colour and alpha times 1 - k, premultiplied, so its alpha reaches the
+  passthrough; while it blends (1: transparent, or not `NormalBlending`) the alpha alone (the blend multiplies the
+  colour by it again). `diveClip` gives each material its own `uDBl` (`diveBlU`, one per uniforms object, kept in
+  `mat.userData.diveBl`); a material that turns see-through while a level fades in does so with **`diveSee(m, see)`**
+  (transparent, depthWrite and `uDBl` together; body.js, liver.js, nucleus.js `dnucFade`, helix.js, the stub), never by
+  setting `transparent` alone (test L checks it); a cut face that turns see-through takes `diveBlU(mat, mat.uniforms)`
+  itself (body.js's face). `vec4 diveFaceFogA(vec3 c, vec3 p, float a)` (`DIVE_FACE_F`) is a cut face's whole fragment
+  colour, as `vec4(diveFaceFog(c, p), a)` was. A shader of a set's own that fades with `uDFade` pastes `DIVE_FOGA` after
+  declaring `uDFog` (cell.js's box, mitochondria and reticulum); `uDAR` is declared once whatever pastes it (an
+  `#ifndef` guard, with `uDBl`) and is in `DIVE.u` (`uDBl` is not: a material without its own reads 0). Use it, never
+  `mix(c, uDFog, k)`, for anything that fades at the far sphere: in AR that painted a grey or wine rim over the room.
 - **AR around you** (v329, `src/SPEC.md` "Surround", "AR"): `diveApply(..., { ar })` (the engine: `xr && !XR.clear`,
   unless the bench's `dive.asvr`) sets `DIVE.ar`, `uDAR`, hides `DIVE.bg` and, with `DIVE.arOpen` (true), leaves the
   solid levels' rooms out; `engine/e2_scene.js` keeps the clear transparent. The harness fakes it with `&sur&ar` (the
-  clear transparent over a drawn grey grid for the room; `&far=<m>` sets the far sphere for measuring).
+  clear transparent over a drawn grey grid for the room; `&far=<m>` sets the far sphere for measuring). The scale's dark
+  plate shows in AR around you too (`DIVE.xr && DIVE.ar`). Tests: `test-dive.mjs` L (the switches, `uDBl`, the wheel),
+  `shot.mjs --compile` M (every mode's shaders compile; the room's share per band).
 - **`mat.userData.diveAdd = true`** before `diveClip` (S5): an additive material drawn with `CustomBlending` (rgb one,
   one; alpha one, one minus source alpha; alpha = how much it glows) still fades as an additive one around you.
 - **`dnucLit(K, set, o)`** (nucleus.js): any of `o.self` (0.10), `o.rimK` (0.34), `o.rimC` (`DPAL.rim`), `o.gloss`

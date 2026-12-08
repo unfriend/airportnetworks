@@ -15,6 +15,10 @@
 //   G prewarm     every set's prime list sent (one thing a frame at 72 a second, in the engine's order) at least 2 decades
 //                 before its f reaches 10^-3
 //   H budget      per band, the sets' counts(Z) against section 7's table (and around you: src/SPEC.md, "Surround")
+//   L AR          (v329) a headset's AR around you: no backdrop (DIVE.bg), uDAR 1, no level's room (DIVE.arOpen), the
+//                 scale on its plate; VR around you keeps them (uDAR 0), a ball in AR has uDAR 0; every material with its
+//                 own uDBl has it 1 exactly while it blends; the wheel's (park.js, room: false) cut only by the head's
+//                 ball and the far sphere around you (that the shaders compile in every mode: src/shot.mjs --compile, M)
 // usage: node packages/dive/src/test-dive.mjs [--bundle <file>] [--only A,D]
 //   --bundle: a bundle built elsewhere (build.mjs --harness --out <file>: a set builder's private build); otherwise
 //   src/shots/bundle.js is built first
@@ -326,6 +330,59 @@ if (want('H')) for (const sur of [false, true]) {
   }
   apply(7.3, 0, SH, {});
   check(sur ? 'H budget around' : 'H budget', !over.length && !missing.size, `peaks (draws/tris/points/segments): ${rows.join(', ')}${over.length ? '; over: ' + over.slice(0, 6).join('; ') + (over.length > 6 ? ` (+${over.length - 6})` : '') : ''}${missing.size ? '; no counts(): ' + [...missing].join(', ') : ''}`);
+}
+
+// --------------------------------------------------------------------------------------------------- L AR --
+if (want('L')) {
+  const apply = G('diveApply'), Dv = G('DIVE'), U = Dv.u, SH = {}, sc = sets.scale;
+  const blends = m => (m.transparent || m.blending !== ctx.THREE.NormalBlending ? 1 : 0);
+  const rooms = () => CHAIN.reduce((n, k) => n + (sets[k].rooms ? sets[k].rooms.filter(r => r.room.visible).length : 0), 0);
+  const bl = [];
+  const blCheck = z => D.world.traverse(o => { const m = o.material; if (m && m.userData && m.userData.diveBl && m.userData.diveBl.value !== blends(m) && bl.length < 4) bl.push(`Z ${z.toFixed(2)} ${o.type}: uDBl ${m.userData.diveBl.value}, blends ${blends(m)}`); });
+  let arBad = [], vrBg = 0, vrRooms = 0, vrBad = [], ballBad = [], n = 0, plates = [0, 0];
+  for (let z = 7.3; z >= -8.4 - 1e-9; z -= 0.05, n++) {
+    const t = diveTAt(z);
+    apply(z, t, SH, { xr: true, sur: true, ar: true }); sc.update(SH, t, 0); blCheck(z);
+    if (Dv.bg && Dv.bg.visible) arBad.push(`Z ${z.toFixed(2)} backdrop drawn`);
+    if (U.uDAR.value !== 1) arBad.push(`Z ${z.toFixed(2)} uDAR ${U.uDAR.value}`);
+    if (rooms()) arBad.push(`Z ${z.toFixed(2)} ${rooms()} rooms`);
+    if (sc.counts().draws === 4) plates[0]++;
+    apply(z, t, SH, { xr: true, sur: true }); sc.update(SH, t, 0); blCheck(z);
+    if (Dv.bg && Dv.bg.visible) vrBg++;
+    vrRooms += rooms() ? 1 : 0;
+    if (U.uDAR.value !== 0) vrBad.push(`Z ${z.toFixed(2)} uDAR ${U.uDAR.value}`);
+    if (sc.counts().draws === 4) plates[1]++;
+    apply(z, t, SH, { xr: true, ar: true }); blCheck(z);
+    if (U.uDAR.value !== 0) ballBad.push(`Z ${z.toFixed(2)} uDAR ${U.uDAR.value}`);
+  }
+  apply(7.3, 0, SH, {}); sc.update(SH, 0, 0);
+  check('L AR', !arBad.length && plates[0] === n, `${n} Z around you in AR: ${arBad.length ? arBad.slice(0, 4).join('; ') : 'no backdrop, no room, uDAR 1'}; the scale's plate at ${plates[0]} of ${n}`);
+  check('L VR', !vrBad.length && !ballBad.length && vrBg > 0 && vrRooms > 0 && plates[1] === 0, `around you in VR: the backdrop at ${vrBg} Z, a room at ${vrRooms}, no plate (${plates[1]}), uDAR 0${vrBad.length ? ': ' + vrBad.slice(0, 3).join('; ') : ''}; a ball in AR: uDAR ${ballBad.length ? ballBad.slice(0, 3).join('; ') : '0'}`);
+  let nb = 0; D.world.traverse(o => { if (o.material && o.material.userData && o.material.userData.diveBl) nb++; });
+  check('L uDBl', !bl.length && nb > 0, bl.length ? bl.join('; ') : `${nb} objects' materials carry their own uDBl, each 1 exactly while it blends, at every Z in AR, VR and a ball`);
+  // the wheel: its two materials (renderOrder 20.2 and 20.4 in the park) cut by DIVE_OUT_NR, never by the clear room
+  const NR = G('DIVE_OUT_NR'), wh = sets.park.group.children.filter(o => o.renderOrder === 20.2 || o.renderOrder === 20.4);
+  const nrOk = wh.length === 2 && wh.every(o => o.material.vertexShader.includes(NR) && o.material.fragmentShader.includes(NR) && !/return diveCh\(c\)/.test(o.material.vertexShader + o.material.fragmentShader));
+  // and it never stands between your eyes and the next scale: wherever the park draws around you, the wheel's bounding
+  // ball (park units, focus-relative) and the picnic's ball, seen from your eyes, either do not overlap or the wheel's
+  // nearest point is farther than the picnic's farthest (so the clear room it now stands in hides nothing of the child)
+  const pk = sets.park, rot = G('dqRot'), Fp = pk.F, R = Dv.sur, eye = [0, R.below / R.m, R.ahead / R.m];
+  const wm = wh.find(o => o.renderOrder === 20.2), bs = wm && wm.geometry.boundingSphere, rc = Math.pow(10, sets.picnic.L - pk.L);
+  const cc = pk.child.at.map((x, i) => x - Fp[i]), sub = (a, b) => a.map((x, i) => x - b[i]), len = a => Math.hypot(...a);
+  let hide = [], zs = 0, near = 9;
+  for (let z = 3.6; z >= 0.4; z -= 0.01) {
+    apply(z, diveTAt(z), SH, { xr: true, sur: true });
+    if (!pk.group.visible || !bs) continue;
+    zs++;
+    const f = Math.pow(10, pk.L - z), q = Dv.Q.park, V = p => rot(q, p).map(x => x * f);
+    const w = sub(V([bs.center.x, bs.center.y, bs.center.z]), eye), rw = bs.radius * f, c = sub(V(cc), eye), r = rc * f;
+    const ang = Math.acos(Math.max(-1, Math.min(1, (w[0] * c[0] + w[1] * c[1] + w[2] * c[2]) / (len(w) * len(c)))));
+    const gap = ang - Math.asin(Math.min(1, rw / len(w))) - Math.asin(Math.min(1, r / len(c)));
+    if (gap <= 0 && len(w) - rw <= len(c) + r) hide.push(`Z ${z.toFixed(2)}`);
+    near = Math.min(near, (len(w) - rw) * R.m);
+  }
+  apply(7.3, 0, SH, {});
+  check('L wheel', nrOk && !hide.length && zs > 0, `${nrOk ? 'the wheel\'s lines and mesh: around you only the head\'s ball and the far sphere cut them (room: false)' : `${wh.length} wheel objects found; not cut by DIVE_OUT_NR alone`}; ${hide.length ? 'it stands before the picnic at ' + hide.slice(0, 4).join(', ') : `never before the picnic from your eyes (${zs} Z, its ball at least ${near.toFixed(2)} m from them)`}`);
 }
 
 console.log(`${fails ? 'FAIL' : 'ok'}: ${oks} passed, ${fails} failed`);

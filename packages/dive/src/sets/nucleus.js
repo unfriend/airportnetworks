@@ -124,7 +124,7 @@ void main() {
   return m;
 }
 // see-through only while fading (nothing written to depth then)
-const dnucFade = (m, w) => { m.uniforms.uW.value = w; m.transparent = w < 0.999; m.depthWrite = w >= 0.999; };
+const dnucFade = (m, w) => { m.uniforms.uW.value = w; diveSee(m, w < 0.999); };
 // a speck (section 4): one point of the level's colour, its area f^2, under a pixel its alpha the area it covers
 function dnucSpeck(K, set, key, at, d) {
   const { THREE } = K, col = K.rgb(DCOL[key]), g = new THREE.BufferGeometry();

@@ -334,6 +334,11 @@ renderer):
 - **F. Precision.** Section 3's rule at every Z.
 - **G. Prewarm.** Every set primed before f = 10^-3 at the highest rate.
 - **H. Budget.** Per band, the sets' `counts(Z)` summed against section 7's table.
+- **L. AR** (v329). Every 0.05 decades: around you in AR no backdrop, no level's room, `uDAR` 1 and the scale on its
+  plate; around you in VR the backdrop and the rooms where they stand, `uDAR` 0, no plate; a ball in AR `uDAR` 0. Every
+  material `diveClip` gave its own `uDBl` has it 1 exactly while it blends. The wheel's two materials are cut by
+  `DIVE_OUT_NR` alone, and from your eyes the wheel's bounding ball never stands before the picnic's ball wherever the
+  park draws (so the clear room it stands in hides nothing of the next scale).
 
 Pictures: `src/shot.mjs` and `src/harness.html` (zoom's, adapted), Playwright at 320 x 200, scale masked out:
 
@@ -341,6 +346,11 @@ Pictures: `src/shot.mjs` and `src/harness.html` (zoom's, adapted), Playwright at
   predicts frame n+1; mean absolute difference <= 0.03, 99th percentile of 16 x 16 tiles <= 0.15, luminance never falls
   over 30 % within 0.05 decades. Catches pops, cuts and blackouts. Run by band.
 - **J. Tier swaps.** At each tier boundary and each globe cap swap, forced tier A against tier B: mean difference <= 0.02.
+- **K. Your head's room** (`--clear`): around you nothing nearer your eyes than 0.35 m.
+- **M. The shaders in every mode** (`--compile [step]`, v329): the harness around you in AR, around you, in a ball in AR,
+  in a ball and on a page draws Z from 7.3 to -8.4 (every 0.25 decades) with the scale on; any page or console error
+  (three.js's shader errors among them) fails it, as does a wrong `uDBl`. In AR it prints the share of the view the room
+  shows through at each band's middle, and around you bands 1 to 4 must show some (no painted sky).
 
 Headset: `bench.mjs whole dive`, then `budget dive`. Comfort, stereo size, the tilt and the passes through surfaces stay
 untested until tried there; the voice unheard.
@@ -459,7 +469,9 @@ headset draws the world round you, not in the core; "In a ball" (sections 4 and 
   explore: the clear is transparent (alpha 0), there is no backdrop (`DIVE.bg`: neither the sky's colour over the Earth,
   the region, the city and the park nor the medium's ball inside the body), and what fades at the far sphere fades to
   nothing, not to the sky's or the medium's colour (`DIVE_FOGA`, `diveFogA`, `diveFaceFogA`: colour and alpha together,
-  so an opaque material's alpha reaches the passthrough). The haze inside the nucleus (`DIVE_HAZE`) and the balls' limbs
+  so an opaque material's alpha reaches the passthrough; while a material blends, see-through or additive, its alpha
+  alone, by its own `uDBl`, since the blend multiplies the colour by the alpha again: both together drew a darker rim,
+  the fix round's finding). The haze inside the nucleus (`DIVE_HAZE`) and the balls' limbs
   (`DIVE_BALL`) still go towards the medium's colour, on the models only: they give depth to the crowd and never paint
   the room. Per band: 1 to 4, the Earth, the region, the city and the park stand in your room, the room over them as
   their sky (the ground and the city still drawn, to the far sphere); 5 the picnic and the body in the room; 5 to 8 the
@@ -471,7 +483,9 @@ headset draws the world round you, not in the core; "In a ball" (sections 4 and 
   grain (chromatin we do not draw), but there the envelope closes round you and hides the backdrop anyway. VR and a page
   are unchanged; in a ball AR was already clear. The bench headset runs in AR, so from v329 its dive runs measure the AR
   picture (no rooms, no backdrop: lighter than VR); the switch `dive.asvr` (`HOST.bench.ab`, README "Switches for the
-  bench") draws AR as VR for measuring VR's cost.
+  bench") draws AR as VR for measuring VR's cost. The scale stands on its small opaque dark plate in AR around you as in
+  a ball in AR (from the fix round of v329; until then around you it sat on the opaque backdrop): one draw and four
+  triangles more, so its light names and values read against a bright room.
 - **What each band shows round you.** 1 the Earth a ball at your hip, the stars round and over you; 2 the region a curved
   ground to the room's horizon, the Alps, the Danube; 3 the city's ground to the horizon, blocks round you; 4 the park's
   meadow and trees all round, the wheel standing whole, the people; 5 the picnic, then the body's wall as a room of skin,

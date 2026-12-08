@@ -163,7 +163,7 @@ SETS.liver = function (K) {
       mk.coarse.visible = w.capsule; mk.patch.visible = w.patch;
       const pxu = divePxu(s), u = mk.lm.uniforms;
       u.uW.value = w.wB; u.uPxl.value = pxu * D;
-      mk.lm.transparent = mk.lm2.transparent = w.wB < 0.999; mk.lm.depthWrite = mk.lm2.depthWrite = w.wB >= 0.999;
+      diveSee(mk.lm, w.wB < 0.999); diveSee(mk.lm2, w.wB < 0.999);
       if (w.patch) { const r = rings(s), i0 = r[0], i1 = r[1]; mk.pg.setDrawRange(i0 * NA * 6, (i1 - i0) * NA * 6); }
       // (under lobule.js's face, the same picture, once that covers the view or the core: not drawn twice, WP9)
       // (around you: once the lobule's ball has the clear room's radius, its floor and room cover everything this face and

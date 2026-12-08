@@ -419,16 +419,27 @@ varying vec3 vDiveP;
 ${DIVE_OUT}
 `;
 // Around you, a fade towards the far sphere (v329, the owner in AR: "let the real world through where it makes sense"):
-// diveFogA(c, a, k), c the colour, a its alpha, k how far faded (0..1). In VR (and a ball, a page: k is 0 there) towards
-// the backdrop's colour uDFog; in AR (uDAR 1) to nothing, so the room shows through: colour and alpha together
-// (premultiplied: an opaque material draws without blending, so its alpha reaches the passthrough as it is written). Needs
-// uDFog declared first; uDAR is declared once whatever pastes it (the guard).
+// diveFogA(c, a, k), c the colour, a its alpha, k how far faded (0..1). In VR around you towards the backdrop's colour
+// uDFog (in a ball and on a page k is 0, nothing fades); in AR (uDAR 1) to nothing, so the room shows through. How
+// depends on the material's blending, uDBl (the fix round of v329): drawn opaque (uDBl 0, no blending, its alpha reaches
+// the passthrough as written) colour and alpha together, premultiplied; while it blends (uDBl 1: transparent, or an
+// additive one) the alpha alone, since the blend multiplies the colour by it again (both together drew a dark rim).
+// diveClip gives each material it clips its own uDBl (diveBlU) and diveSee keeps it in step when a material turns
+// see-through; a material without one reads 0 (opaque). Needs uDFog declared first; uDAR and uDBl are declared once
+// whatever pastes them (the guard).
 const DIVE_FOGA = `
 #ifndef DIVE_AR
 #define DIVE_AR
-uniform float uDAR;
+uniform float uDAR, uDBl;
 #endif
-vec4 diveFogA(vec3 c, float a, float k) { return uDAR > 0.5 ? vec4(c, a) * (1.0 - k) : vec4(mix(c, uDFog, k), a); }`;
+vec4 diveFogA(vec3 c, float a, float k) { return uDAR > 0.5 ? (uDBl > 0.5 ? vec4(c, a * (1.0 - k)) : vec4(c, a) * (1.0 - k)) : vec4(mix(c, uDFog, k), a); }`;
+// a material's uDBl for diveFogA: 1 while it blends (transparent, or not NormalBlending: three.js blends those even when
+// opaque), else 0
+const diveBl = m => (m.transparent || m.blending !== THREE.NormalBlending ? 1 : 0);
+// see-through or solid (a level fading in): transparent, depthWrite and its uDBl together
+function diveSee(m, see) { m.transparent = see; m.depthWrite = !see; const b = m.userData.diveBl; if (b) b.value = diveBl(m); }
+// a material's own uDBl (one per uniforms object: materials that share their uniforms share it, and turn see-through together)
+function diveBlU(m, u) { const b = (u && u.uDBl) || m.userData.diveBl || { value: diveBl(m) }; m.userData.diveBl = b; if (u) u.uDBl = b; return b; }
 // (the fade's own names, uDFade: from, to (0 to 0: none), so no set's own uniforms collide with it)
 const DIVE_FADE_F = `
 uniform vec3 uDFog;
@@ -502,12 +513,14 @@ function diveClip(mat, opts = {}) {
   // (opts.plane === false: no section plane, no clear room, DIVE_OUT_NP; mat.userData.diveAdd: an additive material drawn
   // with CustomBlending (alpha only as much as it glows, the AR lesson, S5) fades as an additive one)
   const np = opts.plane === false, nr = !np && opts.room === false, npf = s => (np ? s.replace(DIVE_OUT_RE, DIVE_OUT_NP) : nr ? s.replace(DIVE_OUT_RE, DIVE_OUT_NR) : s);
-  // (v329: in AR an opaque one, and a shell pulled onto the dome, fade to nothing, the room: diveFogA)
+  // (v329: in AR an opaque one, and a shell pulled onto the dome, fade to nothing, the room: diveFogA, by the material's
+  // own uDBl, solid or blending, so a shell that turns see-through while it fades in fades right in both)
   const fade = dome ? 'gl_FragColor = diveFogA(gl_FragColor.rgb, gl_FragColor.a, vDiveK);' : mat.blending === THREE.AdditiveBlending || mat.userData.diveAdd ? 'gl_FragColor.rgb *= 1.0 - diveFade();'
     : mat.transparent ? 'gl_FragColor.a *= 1.0 - diveFade();' : 'gl_FragColor = diveFogA(gl_FragColor.rgb, gl_FragColor.a, diveFade());';
   const pre = shell || big ? m => m + '\n  ' + fd : m => m;
   if (mat.isShaderMaterial) {
     mat.uniforms = Object.assign(mat.uniforms || {}, DIVE.u);
+    diveBlU(mat, mat.uniforms);
     const i = mat.vertexShader.lastIndexOf('}');
     mat.vertexShader = DIVE_CLIP_V + (dome ? 'varying float vDiveK;\n' : '') + mat.vertexShader.slice(0, i) + '  ' + tail + '\n' + mat.vertexShader.slice(i);
     // (the fade at the end of main: every set's fragment shader ends with its main)
@@ -517,9 +530,10 @@ function diveClip(mat, opts = {}) {
     if (np || nr) { mat.vertexShader = npf(mat.vertexShader); mat.fragmentShader = npf(mat.fragmentShader); }
   } else {
     const prev = mat.onBeforeCompile;
+    diveBlU(mat, null);
     mat.onBeforeCompile = (sh, r) => {
       if (prev) prev(sh, r);
-      Object.assign(sh.uniforms, DIVE.u);
+      Object.assign(sh.uniforms, DIVE.u); sh.uniforms.uDBl = mat.userData.diveBl;
       const p = '(\n#ifdef USE_INSTANCING\ninstanceMatrix * vec4(transformed, 1.0)\n#else\nvec4(transformed, 1.0)\n#endif\n).xyz';
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + DIVE_CLIP_V + (dome ? 'varying float vDiveK;\n' : ''))
         .replace('#include <project_vertex>', `#include <project_vertex>\n${tail.replace(`diveCP(${pos})`, `diveCP(${p})`)}`);
@@ -970,7 +984,7 @@ void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_Fr
       speck.visible = wS > 0.003; pm.uniforms.uW.value = wS;
       mesh.visible = wB > 0.003; sh.uniforms.uW.value = wB;
       const see = wB < 0.999;
-      sh.transparent = see; sh.depthWrite = !see;
+      diveSee(sh, see);
       // the cut face, where the plane crosses the ball: its centre (from the focus, content frame) and radius in view units
       const sc = f, c = dqRot(DIVE.Q[key], F0().map(x => -x)), u = fm.uniforms;
       u.uC.value.set(c[0] * sc, c[1] * sc, c[2] * sc); u.uR.value = R * sc; u.uS.value = sc; u.uPxu.value = divePxu(sc);

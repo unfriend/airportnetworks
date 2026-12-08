@@ -30,6 +30,12 @@
 //   from the last by 2D magnification about the focus's point, which leaves out the parallax of a 3D growth; small steps), --only a,b (draw only these levels), --pics <n> (the n worst steps as pictures, three
 //   panels: predicted, drawn, difference x4; default 2, 0 none), --bundle <file>. Exits 1 when a check fails.
 //   A whole sweep at 0.01 is about 1,570 frames: run it by band (--band all runs every band in one page, a line each).
+//   M  the shaders in every mode (the fix round of v329): node packages/dive/src/shot.mjs --compile [step] (default 0.25
+//      decades): the harness in each of five modes (around you in AR, around you, a ball in AR, a ball, the page) draws
+//      Z from 7.3 to -8.4 with the scale on, so every material's program is made in that mode's uniforms; any page error
+//      or console error or warning (three.js's shader errors among them) fails it. Also per mode: every material diveClip
+//      gave a uDBl has it 1 exactly while it blends (diveSee), and, in AR, the share of the view the room shows through at
+//      each band's middle (printed; around you in AR the bands over the ground, 1 to 4, must show some: no painted sky).
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
@@ -37,7 +43,8 @@ import { fileURLToPath, pathToFileURL } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..', '..');
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i >= 0 ? args.splice(i, 2)[1] : null; };
 const flag = n => { const i = args.indexOf(n); if (i >= 0) args.splice(i, 1); return i >= 0; };
-const sweepArg = opt('--sweep'), bandArg = opt('--band'), swapsArg = opt('--swaps'), clearArg = opt('--clear'), testing = !!(sweepArg || bandArg || swapsArg || clearArg);
+const sweepArg = opt('--sweep'), bandArg = opt('--band'), swapsArg = opt('--swaps'), clearArg = opt('--clear'), compileArg = args.includes('--compile') ? (/^[\d.]+$/.test(args[args.indexOf('--compile') + 1] || '') ? opt('--compile') : (flag('--compile'), '0.25')) : null;
+const testing = !!(sweepArg || bandArg || swapsArg || clearArg || compileArg);
 const out = path.resolve(opt('--out') || path.join(here, 'shots')), [w, h] = (opt('--size') || (testing ? '320x200' : '640x400')).split('x').map(Number);
 const bundle = opt('--bundle'), stepArg = opt('--step'), onlyArg = opt('--only'), picsArg = opt('--pics'), xr = flag('--xr'), sur = flag('--sur') || !!clearArg, lookArg = opt('--look');
 const pics = picsArg === null ? 2 : Math.max(0, +picsArg | 0);
@@ -79,6 +86,44 @@ if (!testing) {
   errLine();
   await b.close(); await srv.close();
   process.exit(0);
+}
+
+// ---------------------------------------------------------------------------------------------- M the shaders --
+if (compileArg) {
+  const st = +compileArg || 0.25, MODES = ['sur&ar', 'sur', 'xr&ar', 'xr', ''];
+  let failsM = 0;
+  for (const m of MODES) {
+    const name = m || 'page';
+    errs.length = 0;
+    await pg.goto('about:blank');
+    await pg.goto(harness(`z=7.3&nofocus${m ? '&' + m : ''}`));
+    try { await pg.waitForFunction('window.__ready === true', null, { timeout: 90000 }); } catch (e) { errs.push('timeout waiting for the harness'); }
+    await pg.waitForTimeout(300);
+    const r = await pg.evaluate(st => {
+      const xr = Q.has('xr') || Q.has('sur'), sur = Q.has('sur'), ar = Q.has('ar'), S2 = {}, gl = renderer.getContext(), cv = renderer.domElement, W = cv.width, H = cv.height;
+      const sc = GL.sets.scale, bl = [];
+      const step = z => { const t = diveTAt(z); K.U.uTime.value = t; diveApply(z, t, S2, { xr, sur, ar, eye: [0, 0, 1] }); sc.group.visible = true; sc.update(S2, t, 0); renderer.render(scene, camera); };
+      // (every material with its own uDBl: 1 exactly while it blends, after each frame's updates)
+      const blCheck = z => scene.traverse(o => { const m = o.material; if (!m || !m.userData || !m.userData.diveBl) return; const want = m.transparent || m.blending !== THREE.NormalBlending ? 1 : 0; if (m.userData.diveBl.value !== want && bl.length < 6) bl.push(`Z ${z.toFixed(2)} ${o.parent && o.parent.name || ''}/${o.type} ${m.type} uDBl ${m.userData.diveBl.value}, blends ${want}`); });
+      let n = 0;
+      for (let z = 7.3; z >= -8.4 - 1e-9; z -= st) { step(z); blCheck(z); n++; }
+      const bands = DIVE_BANDS.map((b, i) => {
+        step((b.z0 + b.z1) / 2);
+        const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        let c = 0; for (let j = 3; j < px.length; j += 4) if (px[j] < 8) c++;
+        return { i: i + 1, key: b.key, room: c / (W * H) };
+      });
+      return { n, bl, bands };
+    }, st);
+    const e = errs.filter(x => !/favicon|GL Driver/.test(x));
+    const arM = /&ar$/.test(m), low = arM && /^sur/.test(m) ? r.bands.filter(b => b.i <= 4 && b.room < 0.01) : [];
+    const okm = !e.length && !r.bl.length && !low.length;
+    if (!okm) failsM++;
+    console.log(`${okm ? 'ok  ' : 'FAIL'} M ${name} (${r.n} Z every ${st} decades): ${e.length} errors${e.length ? ': ' + e.slice(0, 3).join(' | ').slice(0, 600) : ''}; uDBl ${r.bl.length ? 'wrong: ' + r.bl.join('; ') : 'right'}${arM ? `; the room shows through ${r.bands.map(b => `${b.i} ${b.key} ${(100 * b.room).toFixed(0)}%`).join(', ')}${low.length ? ' (bands 1 to 4 must show some)' : ''}` : ''}`);
+  }
+  await b.close(); await srv.close();
+  console.log(failsM ? `FAIL: ${failsM} failed` : 'ok');
+  process.exit(failsM ? 1 : 0);
 }
 
 // ------------------------------------------------------------------------------------------- the picture tests --

@@ -400,4 +400,7 @@ reworded spoken lines and the calm ladder (commits 2c23e61 to 34fefb0 on `dev`).
   `test-dive.mjs` 19 passed; K nothing within 0.35 m; the pop sweeps of the city and the park as red as the base's
   (they predict by flat magnification; the park 63 steps over against 59, worst 0.0357 against 0.0350, the city 45
   against 44). Only the headset shows: the frame time of the larger far sphere and of AR without rooms, how the room
-  reads behind each band, the fades to nothing on the Quest's compositor (premultiplied, as written).
+  reads behind each band, the fades to nothing on the Quest's compositor (premultiplied, as written). The fix round:
+  a blending material fades by its alpha alone in AR (its own `uDBl`, `diveSee`: both together drew a darker rim), the
+  scale's dark plate in AR around you too (its names against a bright room), test L in `test-dive.mjs` (23 passed) and
+  `shot.mjs --compile` (M: every mode's shaders compile, no error).
