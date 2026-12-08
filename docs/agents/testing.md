@@ -10,12 +10,12 @@
   - 305: `--only <words>` and `--block <id>` (1.7 KB)
   - 324: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 334: The headset bench: testing on the real Quest from the cloud (v232) (15.2 KB)
-- 483: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (13.3 KB)
-- 562: Other tools (38.9 KB)
-- 623: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 635: Known red results on this machine (24.6 KB)
-- 687: Traps for a test writer (12.1 KB)
-- 800: Useful URL hashes and the console (4.8 KB)
+- 483: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (14.6 KB)
+- 564: Other tools (38.9 KB)
+- 625: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 637: Known red results on this machine (24.6 KB)
+- 689: Traps for a test writer (12.1 KB)
+- 802: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -523,9 +523,11 @@ browser is launched again and a dead main relay restarted on its port; the run e
 | `--near` | rooms on this network (main) | `/api/near` and a room listed on its members' network, with a proxy per pretend network |
 | `--names` | `namesRound` (main) | a room's name cleaned, kept and shown elsewhere |
 | `--code` | `codeRound` (main) | Join with a code from a headset's menu: keypad, Join greyed until three letters |
-| `--all` | `allRound` (main) | the All stories and Back to the lobby circles; a landing card starts a story for everyone |
+| `--all` | `allRound` (main) | the All stories and Back to the lobby circles; a landing card starts a story for everyone (since v329 held at 0 until the pressing headset's copy has loaded, then from 0) |
 | `--same` | `sameRound` (main), about a minute and a half | Everyone into one story (developer mode, the room's key `same`): a page in developer mode and two pretend headsets (one in a story's circle, one in none) pulled into the All stories circle made at the room's origin (turned on with the circles locked), the story from its start; the other circles not drawn; walking in, the Stories button, the lobby and another pick refused; a late page and its headset session pulled in; a relay restart (it restarts the run's relay); the circle's story written by another way put back; Release from the headset's Debug page; no control without developer mode; with `--shots <dir>` the Debug page, the Debug tab and the dialog's row as pictures |
 | `--reset` | `resetRound` (main), about three minutes | Everyone's settings back to the defaults (v328, developer mode, the room's keys `reset` and `fresh`): a page, a pretend headset in a VR session and a Quest's page (a headset by its user agent), each in developer mode with a dozen settings changed and a few kept keys (the bench's) written; the pretend headset's Debug tab has the new rows and fits its 1,920 px (`S.need`, Places and areas a page of its own); Reset asks twice; the Quest's page back to the defaults, developer mode off, kept keys untouched; the presser and the page keep theirs; a later joiner not reset by the old stamp; Defaults on joining from a headset's Shared dialog (Copy link with `&fresh`; no row and refused without developer mode); the switcher's reload not reset, a joiner reset; the link's `&fresh` with the switch off; with `--shots <dir>` the Debug tab and the dialog's row (`reset-*.png`) |
+| `--hush` | `hushRound` (main), about 15 s | The room's join and leave sounds (v329, developer mode, the room's key `hush`): a listening page (its `HOST.sfx.play` wrapped) hears the join and leave notes as a page comes and goes; switched off from the Shared dialog's row (a page without developer mode has no row, refused) it hears none; a pretend headset in developer mode (VR, off its origin) finds *Join and leave sounds* beside *Defaults on joining* on its Debug tab, switches them on again, and the tab fits its 1,920 px (1,446 px there); then the notes again |
+| `--hold` | `holdRound` (main), about 45 s | A pick waits for the presser's copy (v329, a clock's `hold`) and the Studio card at an All stories circle: a pretend headset (AR, lined up, off its origin) at an All stories circle opens the studio there (`HOST.go`, as the card) and stays at the circle, then Back to all stories; picks a story whose load is made 8 s slow (`HOST.load` wrapped): the clock held at 0 by it, a following page loaded and waiting at 0, paused; from 0, playing, once the headset has loaded (*loaded*); a page loading 6 s late joins at the room's time; with `holdMs(4000, 1500)` a load that never ends is started by the presser at the timeout (*time*), and a hold whose presser is gone is started once, by the first of the others by id |
 | `--guide` | `guideRound` (main) | the room setup guide and Touch the spot |
 | `--calib` | `calibRound` (not in the main run) | the owner's calibration alone in a fresh room in AR (limited menu, a new XRFrame each frame, the shell's frame before or after the story's): lined up, the crosses and their line on the spots |
 | `--places` | `placesRound` (main) | a calibration kept per room. Known red once: budget and one-anchor, see below |
