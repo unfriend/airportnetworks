@@ -3520,8 +3520,14 @@ function benchRoom(map, key, seen) {
   if (old !== null) map.delete(old);
 }
 // (the helpers by their page's id and their kind together, SPEC 26.3: two helpers still asking as adb, a Quest's and a phone's,
-// are both kept; L3, SPEC 36.4: and by their name, so several named helpers still asking as adb are each listed)
-const benchHelper = (hs, kind, t, name) => { const k = hs + ' ' + kind + (name ? ' ' + name : ''); benchRoom(BH.adb, k, v => v.seen); BH.adb.set(k, Object.assign({ hs, kind, seen: t }, name ? { name } : {})); };
+// are both kept; L3, SPEC 36.4: and by their name, so several named helpers still asking as adb are each listed; a name is
+// kept once, its newest ask dropping the same name's other entries: a helper that has read its page's id since, or whose
+// page's id changed, is listed beside that page alone, never still as adb or beside the old page)
+const benchHelper = (hs, kind, t, name) => {
+  const k = hs + ' ' + kind + (name ? ' ' + name : '');
+  if (name) for (const [k2, v] of BH.adb) if (k2 !== k && v.name === name) BH.adb.delete(k2);
+  benchRoom(BH.adb, k, v => v.seen); BH.adb.set(k, Object.assign({ hs, kind, seen: t }, name ? { name } : {}));
+};
 const benchJson = async (req, res, max, what) => {
   const text = await smallBody(req, res, max, `${what} is at most ${max >= 1 << 20 ? (max >> 20) + ' MB' : (max >> 10) + ' KB'}`);
   if (text === null) return undefined;

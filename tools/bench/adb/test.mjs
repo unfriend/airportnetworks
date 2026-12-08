@@ -16,6 +16,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseLine, splitFields, summarise, vrapiFor, parseDevices, parseSockets, pressPoint, parseBattery, batteryText, parseWifiIp, configFile, isNet,
   parsePower, parseThermal, phoneFor, PHONE_COLS, traceReducer, traceSendable, TRACE_UNLISTED, TRACE_NAMES, TRACE_CATS, TRACE_RECORD_ONLY } from './adb.mjs';
 import { traceMd } from '../cmd/show.mjs';
+import { parseMdns, mdnsHas } from './fleet.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HELPER = path.join(HERE, 'adb.mjs');
@@ -192,6 +193,11 @@ const site = (m) => BASE + '/' + m + '/';
 try {
   if (want('parse')) {
     console.log('Parsing (no device)');
+    // (L3 fix round: an mDNS entry matched to a remembered serial by its whole instance name, so a serial that itself ends in
+    // - and six letters or digits is found, though parseMdns's cut takes it for a shorter one)
+    const md = parseMdns('List of discovered mdns services\nadb-2G0YC1ZF8B0123-AbCdEf\t_adb-tls-connect._tcp\t192.168.1.31:37000\nadb-QX-123456\t_adb._tcp\t192.168.1.40:5555\nadb-QX-123456-xY9z0Q\t_adb-tls-connect._tcp\t192.168.1.41:40001\n');
+    ok(md.length === 3 && mdnsHas(md[0], '2G0YC1ZF8B0123') && !mdnsHas(md[0], '2G0YC1ZF8B012') && mdnsHas(md[1], 'QX-123456') && md[1].serial !== 'QX-123456' && mdnsHas(md[2], 'QX-123456') && !mdnsHas(md[2], 'QX') && !mdnsHas(md[0], ''),
+      'mDNS: an instance matched to a serial by its whole name (adb-<serial>, or with -<6>), a serial ending in -<6> never cut short', JSON.stringify(md));
     const a = parseLine('  1795850001.250  1234  1290 I VrApi   : FPS=72/72,Prd=45ms,Stale=1,CPU4/GPU=4/3,2419/525MHz,Free=1520MB,Temp=36.5C/0.0C,LCnt=1(DR72,LM0),GPU%=0.88,CPU%=0.41(W0.45)');
     ok(a && a.t === 1795850001250 && a.fps === 72 && a.stale === 1 && a.cpuLvl === 4 && a.gpuLvl === 3 && a.cpuPct === 0.41 && a.gpuPct === 0.88 && a.tempC === 36.5 && a.freeMB === 1520, 'a recent VrApi line is read', JSON.stringify(a));
     const b = parseLine('1795850002.000  10  11 I VrApi   : FPS=60,Prd=38ms,Stale=2,CPU/GPU=3/2,1478/490MHz,Temp=34.0C/0.0C');

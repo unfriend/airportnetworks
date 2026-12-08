@@ -5,17 +5,17 @@
 - 43: Which suite after which change (9.4 KB)
 - 86: Listing the tests and the docs' tools (3.9 KB)
 - 131: Every own test in one run (`tools/test-own.mjs`) (4.4 KB)
-- 176: The smoke test (`tools/smoke.mjs`) (59.9 KB)
+- 176: The smoke test (`tools/smoke.mjs`) (60.1 KB)
   - 223: Smoke blocks (36.5 KB)
   - 305: `--only <words>` and `--block <id>` (1.7 KB)
   - 324: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 334: The headset bench: testing on the real Quest from the cloud (v232) (16.3 KB)
-- 492: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (21.9 KB)
-- 579: Other tools (38.9 KB)
-- 640: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 652: Known red results on this machine (24.8 KB)
-- 704: Traps for a test writer (12.1 KB)
-- 817: Useful URL hashes and the console (4.8 KB)
+  - 334: The headset bench: testing on the real Quest from the cloud (v232) (16.5 KB)
+- 494: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (21.9 KB)
+- 581: Other tools (38.9 KB)
+- 642: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 654: Known red results on this machine (24.8 KB)
+- 706: Traps for a test writer (12.1 KB)
+- 819: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -396,7 +396,9 @@ the still was skipped. Since L3 (8 December 2026, `tools/bench/SPEC.md` 36) a ro
 headsets by name over Wi-Fi against the stand-in adb's `SHIM_DEVICES=fleet` (two Quest 3, two Quest 2, each with its own
 stand-in DevTools): `fleet add` and `pair`, `list` with a dropped address, a restart and a moved port, `shot`'s contact
 sheet and captures at once, `lu` with a lost room connection, `realign`, `reopen`, `forget`, `watch` of two, and the single
-headset's `wireless` keeping the names. `--only <round,round>` runs some rounds (`parse`, `find`, `open`, `watch`,
+headset's `wireless` keeping the names (its `parse` round matches mDNS instances to serials; `relay/test.mjs --bench` and
+`tools/bench/test-tool.mjs` check a helper's name kept once and `--hs <name>` taking the newest). An agent passes `--tmp
+<its scratch folder>` (else a folder in `TMPDIR`). `--only <round,round>` runs some rounds (`parse`, `find`, `open`, `watch`,
 `relayid`, `zoom`, `wireless`, `phone`, `traces`, `record`, `fleet`, `password`), so a run fits a ten-minute command: for
 example `--only parse,find,open,watch,relayid,zoom,wireless,phone` (about 2.5 minutes) and `--only
 traces,record,fleet,password` (about 3). The zoom round's out-of-view check waits 300 ms for the pinch zoom and failed once

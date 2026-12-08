@@ -103,7 +103,9 @@ node tools/bench/adb/adb.mjs fleet <add|pair|forget|list|shot|lu|realign|reopen|
   that dialog shows. It pairs (`adb pair`), finds the address to connect to by adb's mDNS (or `--connect <host:port>` from
   the *IP address & Port* line of the Wireless debugging screen), connects and remembers it. Its port changes whenever
   Wireless debugging restarts: every fleet command finds it again by mDNS and remembers the new one. After a headset
-  restart, turn Wireless debugging on again (pair again only if it asks).
+  restart, turn Wireless debugging on again (pair again only if it asks). The code is good for that one pairing only: it
+  is never printed or kept, but `adb pair` takes it on its command line, so the computer's process list shows it for the
+  second or two the pairing takes.
 - A headset adb reaches over Wi-Fi already: `fleet add <name> --connect <host:port>`.
 - `fleet forget <name>` drops a name (the headset is left as it is). A name already taken, a headset that has a name
   already, `all`, or eight letters and digits (that reads as a bench page's id) are refused.
@@ -123,15 +125,19 @@ Ctrl+C stops them all, each putting its headset's sleep back. Each bench page mu
 reopen`, or Quest Browser by hand) with the relay's password entered once.
 
 What the cloud sees: `node tools/bench/bench.mjs status` has a *name* column, the helper's name beside its page, and
-`--hs` takes the name (`send report --hs q2a`, `send devshot --to adb --hs q3a`): it is read as that page's id. Until a
-helper has read its page's id it asks as `adb` and takes no other headset's jobs.
+`--hs` takes the name (`send report --hs q2a`, `send devshot --to adb --hs q3a`): it is read as that page's id (the
+name's newest entry: the relay keeps one entry a name, so a helper whose page's id changed is beside the new page). Until a
+helper has read its page's id it asks as `adb`, takes no other headset's jobs, and `--hs <name>` is refused (exit 3): its
+bench page is not open, still loading, or the helper has just started. The helper opens the bench page by itself (when it
+starts, and again after two minutes without one); to open it at once, on this computer: `node tools/bench/adb/adb.mjs open
+--serial <its address>` (the address `fleet list` shows under *reached*), or Quest Browser by hand.
 
 | `fleet` command | Does |
 | --- | --- |
 | `list` (the default) `[--json]` | each named headset: serial, model (*Quest 3*, *Quest 2*), how reached, battery, awake or asleep, the bench page's id and release, its session, room and line-up; one line for each not reached (exit 3); a Quest adb sees without a name is listed too |
 | `shot [<name ...>\|all] [--out <dir>]` | a capture of every headset at the same moment (Meta's capture service, else `screencap`), saved as `<name>-<hhmmss>.png` in one folder (default the temporary folder's `airportnetworks-fleet/<time>`) with `index.html`, a contact sheet: each picture with its name, model, time and line-up. The pictures may show the room: delete the folder when done |
 | `lu [<name ...>\|all] [--json]` | each page's line-up, read over DevTools: room, connection (*LOST: reconnecting* when its room socket is gone: the reading is the headset's own, so it works then too), session, lined up or not and how, its check (*2 cm at spot A*, *by eye*), how far from another's calibration, what the headset says, who |
-| `realign <name ...\|all>` | `HOST.room.realignNow()` on each page, **at once and without asking the wearer** (the laptop's *Re-align* asks first): for headsets nobody wears, or by your choice; its line-up 3 s later |
+| `realign <name ...\|all>` | `HOST.room.realignNow()` on each page, **at once and without asking the wearer** (the laptop's *Re-align* asks first): for headsets nobody wears, or by your choice; its line-up 3 s later. The wearer still sees it: a *Re-aligning* notice, the orange crosses while it looks for its own spots, and in AR, once it has re-aligned, a question to check the line-up by eye |
 | `reopen <name> <room link>` | Quest Browser force-stopped, the link opened, *Enter AR* pressed over DevTools with a real input event, each step said; the wearer loses AR and the shared space for 10 to 30 s. A browser question (allow AR for this site) still needs a person once |
 | `add`, `pair`, `forget`, `watch` | above |
 
@@ -251,7 +257,7 @@ Devices, Headset settings, Developer mode). First give the shell the relay's pas
 
 `node tools/bench/adb/test.mjs [--tmp <folder>] [--only <round,round>]`: no headset (about six minutes whole; `--only` runs
 some of its rounds, `parse`, `find`, `open`, `watch`, `relayid`, `zoom`, `wireless`, `phone`, `traces`, `record`, `fleet`,
-`password`, so each run fits a ten-minute command). A stand-in adb (`shim/adb.mjs`, behind an executable `adb`
+`password`, so each run fits a ten-minute command; its temporary folder is `--tmp`, else one in `TMPDIR`). A stand-in adb (`shim/adb.mjs`, behind an executable `adb`
 the test writes into its temporary folder; on Windows it is given as `--adb shim/adb.mjs`), a headless Chromium with a
 remote-debugging port in place of Quest Browser's DevTools, a stand-in relay and a stand-in bench page. It checks no
 device, two devices, unauthorised, not a Quest, no adb; the battery read and a low one warned of; wireless on no Wi-Fi,
@@ -264,7 +270,7 @@ again after a reload, an adb job taken before any page is known (asked as `adb`,
 own job (devshot, vrapi, vrapi onto another job, vrapi with `sec` and with no window), the page's id from the relay when
 no page can be read, statistics of three line shapes with unreadable lines attached to a
 page job and none to `adb: false`, all with the headset's clock five minutes ahead of the computer's; Ctrl+C putting the
-awake setting back; a page at device pixel ratio 2, pinch-zoomed with the button in view (pressed) and out of view (said,
+awake setting back; an mDNS instance matched to a serial by its whole name; a page at device pixel ratio 2, pinch-zoomed with the button in view (pressed) and out of view (said,
 not pressed); the password in no output, adb command or address. Quest Browser's own page zoom (not pinch) is not
 tried: desktop Chromium has no stand-in for it. The shorter loop's rounds: a phone (`SHIM_DEVICES=phone` and `both`:
 `--phone` finding it beside a Quest, the Quest without it, a lone phone still refused, `open` starting Chrome and

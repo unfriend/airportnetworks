@@ -39,7 +39,8 @@ Several headsets at once, each by a name (a letter, then up to 15 letters, digit
                                folder with index.html, a contact sheet with each name, time and line-up
   lu [<name ...>|all] [--json] each page's line-up, read over DevTools (works when its room connection is lost)
   realign <name ...|all>       HOST.room.realignNow() on each page: AT ONCE, WITHOUT ASKING THE WEARER (the laptop's
-                               Re-align in Setting up a room asks first): for headsets nobody wears, or by your choice
+                               Re-align in Setting up a room asks first): for headsets nobody wears, or by your choice;
+                               the wearer still sees a notice and, in AR, a question to check the line-up by eye
   reopen <name> <room link>    Quest Browser force-stopped, the link opened, Enter AR pressed; each step reported (the
                                wearer loses AR and the shared space for 10 to 30 s)
   watch [<name ...>|all]       one helper per headset (adb.mjs watch --serial <its address> --name <name>), started
@@ -138,6 +139,14 @@ export function parseMdns(text) {
   }
   return out;
 }
+// (fix round) an mDNS entry for the remembered serial, its instance name matched against the serial itself (`adb-<serial>`,
+// or, as adb names a paired one, `adb-<serial>-` and six letters or digits), not parseMdns's cut, which takes a serial that
+// itself ends in `-` and six letters or digits for a shorter one
+export function mdnsHas(m, serial) {
+  if (!m || !serial) return false;
+  const i = String(m.inst || ''), p = 'adb-' + serial;
+  return i === p || (i.startsWith(p + '-') && /^[A-Za-z0-9]{6}$/.test(i.slice(p.length + 1)));
+}
 async function mdnsList() {
   const r = await adbRaw(['mdns', 'services'], { timeout: 8000 });
   return r.ok ? parseMdns(r.out) : [];
@@ -160,7 +169,7 @@ async function reach(names, { connect = true } = {}) {
     const md = await mdnsList();
     let moved = false;
     for (const it of lost) {
-      const e = md.find((m) => m.serial === it.rec.serial && connectType(m.type) && m.addr !== it.rec.addr);
+      const e = md.find((m) => mdnsHas(m, it.rec.serial) && connectType(m.type) && m.addr !== it.rec.addr);
       if (!e) continue;
       const c = await connectQuiet(e.addr, 6000);
       if (!c.ok) continue;
@@ -503,7 +512,10 @@ async function cmdLu() {
 
 async function cmdRealign() {
   const fl = fleetCfg(), names = namesOf(F.args, fl, { none: 'refuse' });
-  warn('Re-align acts AT ONCE, WITHOUT ASKING THE WEARER (the laptop\'s Re-align in Setting up a room asks them first): for headsets nobody wears, or by your choice.');
+  // (fix round: realignNow is not silent in the headset: it shows its Re-aligning notice, the orange crosses while it looks for
+  // its own spots, and in AR asks the wearer to check the line-up by eye once it has re-aligned, shared.js's eyeWant('realign'))
+  warn('Re-align acts AT ONCE, WITHOUT ASKING THE WEARER (the laptop\'s Re-align in Setting up a room asks them first): for headsets nobody wears, or by your choice. ' +
+    'The wearer still sees it: a Re-aligning notice, the orange crosses while it looks for its spots, and in AR, once it has re-aligned, a question to check the line-up by eye.');
   const { R, code } = await reached(names);
   let bad = code;
   await Promise.all(R.items.filter((it) => it.d).map(async (it) => {

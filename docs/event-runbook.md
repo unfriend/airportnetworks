@@ -476,7 +476,7 @@ https://stories.lbi-netmed.com/` (or the laptop relay's address) to each command
 | `node tools/bench/adb/adb.mjs fleet list` | every headset: reached or not (and why), battery, awake, room, lined up |
 | `node tools/bench/adb/adb.mjs fleet shot` | a picture of every headset at the same moment and a contact sheet (`index.html`, its path printed): open it and look at each headset's orange crosses (menu open on the headset) against the spots. The pictures may show the room and people: delete the folder after the event |
 | `node tools/bench/adb/adb.mjs fleet lu` | each headset's line-up as it reads it, also while its room connection is lost: lined up or not, how, checked how far, how far from another's calibration |
-| `node tools/bench/adb/adb.mjs fleet realign q2a` | **Re-align** on that headset **at once, without asking the wearer**: only for a headset nobody wears, or after telling its wearer. The laptop's **Re-align** (*Setting up a room*) asks them first |
+| `node tools/bench/adb/adb.mjs fleet realign q2a` | **Re-align** on that headset **at once, without asking the wearer**: only for a headset nobody wears, or after telling its wearer. The laptop's **Re-align** (*Setting up a room*) asks them first. The wearer still sees it: a *Re-aligning* notice, the orange crosses, and in AR afterwards a question to check the line-up by eye |
 | `node tools/bench/adb/adb.mjs fleet reopen q2a '<room link>'` | Quest Browser closed and opened at the room link, **Enter AR** pressed: for a headset stuck outside the room. Its wearer loses AR for 10 to 30 s |
 
 A headset that cannot be reached is one line saying why (off the Wi-Fi, asleep, or restarted: after a restart its wireless

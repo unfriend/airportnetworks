@@ -59,13 +59,18 @@ function statusMd(s) {
 // --hs's value as a page's id: an id as it is, else the page whose helper has that name
 const NAME_RE = /^[a-z][a-z0-9-]{0,15}$/;
 const nameOf = (s, hs) => { const a = (s.adb || []).filter(x => x.hs === hs && x.name).sort((x, y) => x.ago - y.ago)[0]; return a ? clean(a.name) : ''; };
+// (fix round: the name's newest entry, as nameOf takes it; the relay keeps one a name, and an older entry, such as one from
+// before its page's id changed, is never taken over the newest)
 function hsByName(s, v) {
   if (/^[a-z0-9]{8}$/.test(v)) return v;
-  const own = [...new Set((s.adb || []).filter(a => a.name === v && /^[a-z0-9]{8}$/.test(a.hs)).map(a => a.hs))];
-  if (own.length === 1) return own[0];
-  const names = [...new Set((s.adb || []).filter(a => a.name).map(a => a.name + (a.hs === 'adb' ? ' (no page read yet)' : ' = ' + a.hs)))].sort();
-  if (own.length > 1) die(`--hs ${v}: helpers named ${v} serve ${own.join(' and ')}: say which by its id.`);
-  if ((s.adb || []).some(a => a.name === v)) die(`--hs ${v}: its helper has not read its page's id yet (it asks as adb): wait until status shows it beside a page, or use the id.`, 3);
+  const a = (s.adb || []).filter(x => x.name === v).sort((x, y) => x.ago - y.ago)[0];
+  if (a && /^[a-z0-9]{8}$/.test(a.hs)) return a.hs;
+  // (its bench page not open or not read yet: the helper opens it by itself when it starts and after two minutes without one,
+  // adb.mjs's watch; at once from the owner's computer with the helper's open at the address fleet list shows)
+  if (a) die(`--hs ${v}: its helper has not read its page's id yet (it asks as adb): its bench page is not open, still loading, or the helper has just started. ` +
+    `The helper opens the bench page by itself (when it starts, and again after two minutes without one): wait until status shows it beside a page, or use the page's id. ` +
+    `To open it at once, on the owner's computer: node tools/bench/adb/adb.mjs open --serial <its address, as fleet list shows it> (or Quest Browser by hand).`, 3);
+  const names = [...new Set((s.adb || []).filter(x => x.name).map(x => x.name + (x.hs === 'adb' ? ' (no page read yet)' : ' = ' + x.hs)))].sort();
   die(`--hs ${v}: no adb helper goes by that name. ` + (names.length ? 'Named: ' + names.join(', ') + '.' : 'None is named (on the owner\'s computer: node tools/bench/adb/adb.mjs fleet watch).'), 3);
 }
 // a headset that asked within the last minute (the one named, or any)

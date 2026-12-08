@@ -3385,11 +3385,13 @@ nor `all`. Kept in the helper's own config (`configFile()`, outside the reposito
   already (`how: 'pair'` when adb's mDNS lists that address as `_adb-tls-connect._tcp`). Refused: a name taken by another
   headset, a headset that has another name (each said with `fleet forget`).
 - `fleet pair <name> <host:port> <code>`: `adb pair` with the six-digit code (refused unless six digits; hidden in
-  everything printed), then the address to connect to from `adb mdns services` (the `_adb-tls-connect._tcp` entry of the
+  everything printed, never kept; it is a one-time code, but `adb pair` takes it on its command line, so the process list
+  shows it while the pairing runs), then the address to connect to from `adb mdns services` (the `_adb-tls-connect._tcp` entry of the
   instance `adb pair` named, `adb-<serial>-<6>`, or the same host), or `--connect`; `how: 'pair'`.
 - Every command first runs `adb devices -l`, then `adb connect` to each remembered address that is not `device`
   (`connectQuiet`, 6 s, all at once; an `offline` entry disconnected first), then, for each still not reached, adb's mDNS
-  for its serial at another address (a paired headset's port changes whenever Wireless debugging restarts; DHCP may move
+  for its serial at another address (`mdnsHas`: the instance named `adb-<serial>` or `adb-<serial>-<6 letters or digits>`,
+  matched against the remembered serial whole, so a serial that itself ends in `-` and six of them is not cut short; a paired headset's port changes whenever Wireless debugging restarts; DHCP may move
   any): found and connected, the new address is remembered and said (*found again at ... (was ...; remembered)*). Each
   ready Quest's hardware serial is read, and a name takes the device with its serial (the remembered address first, then
   Wi-Fi, then the cable); an entry whose serial cannot be read counts only at its own address. One not reached: one line,
@@ -3416,7 +3418,10 @@ nor `all`. Kept in the helper's own config (`configFile()`, outside the reposito
   (*2 cm at spot A*, *by eye*, *with someone*, *not yet*); *N cm from another's calibration*.
 - `EXPR_REALIGN` (acts): `HOST.room.realignNow()` when the page is in a room and a session; else why not. It acts **at
   once, without asking the wearer** (the laptop's *Re-align* in *Setting up a room* asks the headset first, v333): `fleet
-  realign` says so on every run, needs names or `all` (none is refused), and reads `EXPR_LU` 3 s later.
+  realign` says so on every run, needs names or `all` (none is refused), and reads `EXPR_LU` 3 s later. It is not silent in
+  the headset: `realignNow` shows its *Re-aligning* notice, the orange crosses while it looks for its own spots, and, in AR
+  in a room, asks the wearer to check the line-up by eye once it has re-aligned (`eyeWant('realign')`); every run says
+  that too.
 - `EXPR_AR` (finds): *Enter AR to continue* (`#xrgo`, when it says AR) else the bar's `#btnAR`, its rectangle with the window
   and the pinch zoom as `EXPR_RECT` (9.1), pressed by `pressPoint` and `Input.dispatchMouseEvent` (a real input event).
 
@@ -3437,16 +3442,20 @@ its line-up (or why no picture), plain HTML, no image library. The pictures may 
 **36.4 The name at the relay and in the cloud's tool.** The helper's long poll carries its name: `GET
 /api/bench/next?role=adb&hs=<hs|adb>&kind=quest&name=<name>` (`adb.mjs --name`, which `fleet watch` gives each; checked
 against `HELPER_NAME` in `relay/bench.mjs`, 400 otherwise). The relay keeps the helpers by page id, kind and name
-(`benchHelper`; two named helpers still asking as `adb` are both listed) and lists the name in `GET /api/bench`, on the
+(`benchHelper`; two named helpers still asking as `adb` are both listed; a name is kept once: its newest ask drops the
+same name's other entries, so a helper that has read its page's id since, or whose page's id changed, is listed beside that
+page alone) and lists the name in `GET /api/bench`, on the
 helper (`adb[].name`) and on its page's row (`headsets[].adb.name`). Backward compatible both ways: an older helper sends
-no name and is listed as before; a newer helper's name is ignored by an older relay. `MAX_POLLS` 16 holds four pages and
-four helpers at once. A named helper never takes the page's id from the relay's guess (v238's *the one headset the relay
+no name and is listed as before; a newer helper's name is ignored by an older relay. `MAX_POLLS` (16, unchanged) holds
+four pages and four helpers at once. A named helper never takes the page's id from the relay's guess (v238's *the one headset the relay
 hears from*, which with four headsets is another's) and attaches statistics only once it has read its own page's id.
 
 `tools/bench/bench.mjs`: `status` has a *name* column (the name of the helper beside the page) and names each helper in
 its helpers line; `--hs` takes an id or a name (`NAME_RE`), a name read as the page its helper serves (`hsByName`, said on
-stderr: *--hs q2a: the page <id>.*); a name whose helper has not read its page's id yet, an unknown one (the known listed)
-or one that serves two pages is refused (exit 3, or 1). A job sent without `--hs` while several pages or helpers listen is
+stderr: *--hs q2a: the page <id>.*), the name's newest entry; a name whose newest entry has not read its page's id yet
+(exit 3, saying that the helper opens the bench page by itself, when it starts and after two minutes without one, and that
+`adb.mjs open --serial <its address>` on the owner's computer opens it at once) or an unknown one (exit 3, the known
+listed) is refused. A job sent without `--hs` while several pages or helpers listen is
 refused as before, its message naming each page's helper.
 
 **36.5 For the event PC and L4.** At the event: `fleet list`, `fleet shot` (every headset's crosses on one sheet) and
@@ -3460,7 +3469,10 @@ and `fleet reopen` and `fleet lu` to bring every headset into one room and check
 their own Wi-Fi addresses, batteries and DevTools, `fleet-net.json`'s knobs for the cable, a drop, a restart, sleep and
 Wireless debugging's ports; each headset's DevTools a stand-in on a free port listing only its own page of the local
 Chromium and naming `com.oculus.browser`; the room page `/fl/` with `HOST.collab`, `HOST.room` and `HOST.bench` as
-`shared.js` and `bench.js` give them): 28 checks, listed in the README's "Its test". `relay/test.mjs --bench`: a bad name
-400, three named helpers listed beside the unnamed one, the page's row naming its helper. `tools/bench/test-tool.mjs`,
-"helpers by name": the name column, `--hs` by name for a page job and an adb job, an unknown name, a name with no page
-yet, a bad name, and the refusal without `--hs` naming the helper.
+`shared.js` and `bench.js` give them): 28 checks, listed in the README's "Its test"; its `parse` round matches mDNS
+instances to serials (`mdnsHas`). `relay/test.mjs --bench`: a bad name 400, three named helpers listed beside the unnamed
+one, the page's row naming its helper, a name kept once (one that asked as `adb` and then beside a page, one whose page's
+id changed). `tools/bench/test-tool.mjs`, "helpers by name": the name column, `--hs` by name for a page job and an adb job,
+an unknown name, a name with no page yet (the message saying how the page gets opened), a helper that has read its page
+since and one whose page's id changed (the newest taken, not refused), a bad name, and the refusal without `--hs` naming
+the helper.

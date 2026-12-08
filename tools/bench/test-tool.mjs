@@ -209,7 +209,14 @@ try {
     const u = tool(['send', 'report', '--hs', 'q9z', '--no-wait']);
     ok(u.code === 3 && /no adb helper goes by that name/.test(u.err) && /q3a = pagea001/.test(u.err) && /q2b \(no page read yet\)/.test(u.err), 'an unknown name: exit 3, the names listed (' + u.err.trim() + ')');
     const w = tool(['send', 'report', '--hs', 'q2b', '--no-wait']);
-    ok(w.code === 3 && /has not read its page's id yet/.test(w.err), 'a name whose helper has read no page yet: exit 3, said (' + w.err.trim() + ')');
+    ok(w.code === 3 && /has not read its page's id yet/.test(w.err) && /opens the bench page by itself/.test(w.err) && /adb\.mjs open --serial/.test(w.err), 'a name whose helper has read no page yet: exit 3, said, with how the page gets opened (' + w.err.trim() + ')');
+    // (fix round: q2b reads its page's id: listed beside it alone, --hs q2b that page; its page's id changes: the new one)
+    await fetch(BASE + '/api/bench/next?role=adb&hs=paged004&kind=quest&name=q2b&wait=0', { headers: H });
+    const s2 = tool(['status']), w2 = tool(['send', 'report', '--hs', 'q2b', '--dry']);
+    ok(!/q2b asking as adb/.test(s2.out) && /q2b beside paged004/.test(s2.out) && /--hs q2b: the page paged004/.test(w2.err), 'a named helper that has read its page since: beside it alone, --hs takes it (' + s2.out.slice(-400) + ' / ' + w2.err.trim() + ')');
+    await fetch(BASE + '/api/bench/next?role=adb&hs=pagee005&kind=quest&name=q2b&wait=0', { headers: H });
+    const w3 = tool(['send', 'report', '--hs', 'q2b', '--dry']);
+    ok(/--hs q2b: the page pagee005/.test(w3.err) && !/two pages|serve/.test(w3.err), 'its page\'s id changed: --hs takes the new page, not refused as two (' + w3.err.trim() + ')');
     ok(tool(['send', 'report', '--hs', 'Bad Name', '--no-wait']).code === 1, '--hs neither an id nor a name: a usage error');
     const p = tool(['send', 'report', '--no-wait']);
     ok(p.code === 1 && /pagea001 \(q3a, Quest 3\)/.test(p.err) && /its helper's name/.test(p.err), 'without --hs among several pages: refused, each page with its helper\'s name (' + p.err.trim() + ')');
