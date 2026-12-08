@@ -397,12 +397,14 @@ function makePREF() {
     }
     return '';
   }
-  // what of a record is the prefab's: all but its name, its lock, a tracker, who wears it, a screen's play and a group's link
-  // (a copy renamed or locked still follows; one changed in anything else was changed here)
+  // what of a record is the prefab's: all but its name, its lock, a tracker, who wears it, a screen's play, a data network's
+  // card's place (V2: anyone moves it) and a group's link (a copy renamed or locked still follows; one changed in anything
+  // else was changed here)
   function content(kind, rec) {
     const r = copy(rec || {});
     for (const f of ['name', 'locked', 'trk', 'puppet']) delete r[f];
     if (kind === 'v') delete r.play;
+    if (kind === 'w') delete r.card;
     if (kind === 'g') delete r.pf;
     return r;
   }

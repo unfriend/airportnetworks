@@ -1313,12 +1313,18 @@ function bindCanvas() {
   cv.style.cursor = 'grab';
   cv.addEventListener('pointerdown', ev => {
     if (ev.pointerType === 'touch') DN.page = null;   // (a touch: no mouse points at a data network's node any more, e6zp_dnet.js)
-    if (screenDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* nothing to capture */ } return; }   // (a screen's bar: e6q_screens.js)
-    if (paintDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* nothing to capture */ } return; }   // (paint mode: a drag paints, e6r_paint.js)
-    if (dnetDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* nothing to capture */ } return; }   // (a data network's node or its card's band, editing off: V2, e6zp_dnet.js)
-    if (visitDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* nothing to capture */ } return; }   // (without editing: an item anyone may move, v140)
+    // (a second finger while the first presses a data network's node, not moving it yet: both the canvas's, a pinch; V2,
+    // e6zp_dnet.js)
+    const yd = dnetYield(ev);
+    if (yd) pts.set(yd.pid, [yd.x, yd.y]);
+    else {
+      if (screenDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* nothing to capture */ } return; }   // (a screen's bar: e6q_screens.js)
+      if (paintDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* nothing to capture */ } return; }   // (paint mode: a drag paints, e6r_paint.js)
+      if (dnetDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* nothing to capture */ } return; }   // (a data network's node or its card's band, editing off: V2, e6zp_dnet.js)
+      if (visitDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* nothing to capture */ } return; }   // (without editing: an item anyone may move, v140)
+    }
     pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
-    down = { x: ev.clientX, y: ev.clientY, moved: false, b: ev.button, shift: ev.shiftKey, tc: !!(GL.tc && (GL.tc.dragging || GL.tc.axis)) };
+    down = { x: ev.clientX, y: ev.clientY, moved: !!yd, b: ev.button, shift: ev.shiftKey, tc: !!(GL.tc && (GL.tc.dragging || GL.tc.axis)) };
     if (!down.tc && !GRAB.on) { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* the pointer locked: nothing to capture */ } }
     orbit.held = true;
     if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); }

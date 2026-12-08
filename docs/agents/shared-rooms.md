@@ -46,59 +46,59 @@
   - 1564: The studio in a room (5.3 KB)
 - 1618: Moving a station by hand, and the two locks (3.1 KB)
   - 1637: Two locks (1.4 KB)
-- 1659: The headset's menu (33.7 KB)
+- 1659: The headset's menu (34.3 KB)
   - 1667: Getting around: how the menu opens, floats and is grabbed (8.0 KB)
   - 1745: The menu: Story tab (1.2 KB)
   - 1759: The menu: Settings tab (4.2 KB)
   - 1798: The menu: Circles tab and the keypad (2.7 KB)
   - 1825: The menu: Debug tab (6.5 KB)
-  - 1883: The menu: pages a story adds (2.5 KB)
-  - 1908: Limited and full menus (8.1 KB)
-- 1987: Drawing people, and the room's running costs (18.1 KB)
-  - 2005: A room's running costs cut (v222) (7.9 KB)
-  - 2080: The headset tick and its profile (v252) (1.5 KB)
-  - 2097: The menu's hover (0.8 KB)
-  - 2107: People's names (1.3 KB)
-  - 2120: Other people in a headset (5.0 KB)
-- 2171: People's bodies (13.0 KB)
-  - 2265: A story's own figures (3.2 KB)
-- 2297: At a station: the scene, the panel and the first question (6.0 KB)
-  - 2342: No Stories screen in a shared room (1.2 KB)
-  - 2358: The question the menu asks in VR (0.3 KB)
-- 2364: The room's floor, the shared space and calibration (34.7 KB)
-  - 2391: Floor spots (4.1 KB)
-  - 2435: The shared space (3.3 KB)
-  - 2470: Standby with the shared space in use (2.0 KB)
-  - 2490: Off and on again (2.6 KB)
-  - 2518: The browser's store of saved anchors can be full (0.9 KB)
-  - 2533: Calibrating (1.5 KB)
-  - 2551: Areas: more tape crosses in one room (7.2 KB)
-  - 2619: Places: a calibration kept per room (10.6 KB)
-- 2723: The explore view and others' moves (4.1 KB)
-  - 2734: Others' moves, smooth (3.1 KB)
-- 2767: The relay (28.9 KB)
-  - 2805: Updating a room (12.5 KB)
-  - 2924: The relay's password (2.8 KB)
-  - 2954: The studio's scenes on the relay (4.7 KB)
-  - 3001: The studio's scenes in R2 (5.1 KB)
-- 3052: How a story hooks into the room (14.9 KB)
-  - 3074: The hooks every story keeps (6.3 KB)
-  - 3143: The pointer, grab, begin and update lines (2.3 KB)
-  - 3175: The lines that changed in v145, and the idle frame (4.6 KB)
-- 3224: What stories share (17.1 KB)
-  - 3229: What each story shares (12.6 KB)
-  - 3259: The cell story's shared networks (1.7 KB)
-  - 3277: Rules that matter most (1.5 KB)
-  - 3303: Testing and what is not confirmed on headsets (1.3 KB)
-- 3318: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 3355: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 3371: The wire and who hears whom (3.3 KB)
-  - 3405: Sending, hearing and voices (4.0 KB)
-  - 3446: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 3502: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 3510: The bridge and the relay (v126) (3.6 KB)
-  - 3545: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 3619: From CLAUDE.md (2.0 KB)
+  - 1883: The menu: pages a story adds (3.0 KB)
+  - 1912: Limited and full menus (8.1 KB)
+- 1991: Drawing people, and the room's running costs (18.1 KB)
+  - 2009: A room's running costs cut (v222) (7.9 KB)
+  - 2084: The headset tick and its profile (v252) (1.5 KB)
+  - 2101: The menu's hover (0.8 KB)
+  - 2111: People's names (1.3 KB)
+  - 2124: Other people in a headset (5.0 KB)
+- 2175: People's bodies (13.0 KB)
+  - 2269: A story's own figures (3.2 KB)
+- 2301: At a station: the scene, the panel and the first question (6.0 KB)
+  - 2346: No Stories screen in a shared room (1.2 KB)
+  - 2362: The question the menu asks in VR (0.3 KB)
+- 2368: The room's floor, the shared space and calibration (34.7 KB)
+  - 2395: Floor spots (4.1 KB)
+  - 2439: The shared space (3.3 KB)
+  - 2474: Standby with the shared space in use (2.0 KB)
+  - 2494: Off and on again (2.6 KB)
+  - 2522: The browser's store of saved anchors can be full (0.9 KB)
+  - 2537: Calibrating (1.5 KB)
+  - 2555: Areas: more tape crosses in one room (7.2 KB)
+  - 2623: Places: a calibration kept per room (10.6 KB)
+- 2727: The explore view and others' moves (4.1 KB)
+  - 2738: Others' moves, smooth (3.1 KB)
+- 2771: The relay (28.9 KB)
+  - 2809: Updating a room (12.5 KB)
+  - 2928: The relay's password (2.8 KB)
+  - 2958: The studio's scenes on the relay (4.7 KB)
+  - 3005: The studio's scenes in R2 (5.1 KB)
+- 3056: How a story hooks into the room (14.9 KB)
+  - 3078: The hooks every story keeps (6.3 KB)
+  - 3147: The pointer, grab, begin and update lines (2.3 KB)
+  - 3179: The lines that changed in v145, and the idle frame (4.6 KB)
+- 3228: What stories share (17.1 KB)
+  - 3233: What each story shares (12.6 KB)
+  - 3263: The cell story's shared networks (1.7 KB)
+  - 3281: Rules that matter most (1.5 KB)
+  - 3307: Testing and what is not confirmed on headsets (1.3 KB)
+- 3322: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 3359: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 3375: The wire and who hears whom (3.3 KB)
+  - 3409: Sending, hearing and voices (4.0 KB)
+  - 3450: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 3506: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 3514: The bridge and the relay (v126) (3.6 KB)
+  - 3549: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3623: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -1894,7 +1894,11 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
   as `HOST.menuPage(id, null)` does (its tab shown then: the Story tab again).
 - On the full menu each page is a tab after the four (`tab:pg:<id>`; the tabs' words at 20 px once there are more than
   four), its buttons' regions `pg:<id>:<button id>`; a page's tab is never kept in `xrMenuTab` (its page may not be there
-  at the next start). In a room's limited menu a row opens it ("Limited and full menus" below). A draw hook that throws
+  at the next start). In a room's limited menu a row opens it ("Limited and full menus" below): the rows, two pages a
+  row, stand in the page's flow after the story's, sound, subtitles and language rows and before the circle's and Close,
+  so nothing overlaps; the tallest limited menu with one page's row (the relay's password, a question, the language and
+  calibrating rows too) comes to about 1,450 of the panel's 1,920 pixels, and a page drawn there is given `K.h` with
+  room left for *Back* (a menu taller than the panel is logged `menu too tall`, as for any tab). A draw hook that throws
   shows *This page could not be drawn.* and a line `menu page failed` (`{ id, e }`, once a page); a press that throws, the
   same line. A page is this device's only: never in the room, a `state()`, Undo or a log line's values.
 - The network viewer (`NETV`, `tools/engine/e2_scene.js`) adds the page `netcard` (*Card*) while a viewer that gives a card
@@ -1902,8 +1906,8 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
 - For tests (on `HOST.collab`): `menuPages()` the ids, `menuPageOpen(id)` its page in the limited menu (as its row's
   press), `menuLevel({ limited: true })` the limited menu with no room (`ML.lim`, a test's); `menuIds` and `menuFind` go
   over every tab, pages too. Smoke: the `studio datanet` block's pretend headset (the page `netcard`, its
-  rows, the limited menu's row and Back, a test page drawn again on its `sig` and its press, a page that throws logged
-  once, both taken away).
+  rows, the limited menu's row and Back, the limited menu and the page within the panel's height (`OV.panel.need`) with
+  Close drawn, a test page drawn again on its `sig` and its press, a page that throws logged once, both taken away).
 
 ### Limited and full menus
 

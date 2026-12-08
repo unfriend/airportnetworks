@@ -67,14 +67,17 @@ const _dnv = new THREE.Vector3(), _dnm = new THREE.Matrix4(), _dno = new THREE.V
 // (required); look pictures, discs or glow; sync 'own' (kept only when set); the rest the view's fields, each as NETVS.norm
 // keeps them (tools/engine/e1_head.js: links, size, color, label, lay, kinds, layers, hide, marks, and NA's look nodeK ...
 // nameK); V2's grab and view ('edit': only while editing; absent or null: anyone; anything else makes it bad) and card (its
-// node card's shared place, NETVS.pose's { p, q, ts, h }: absent, beside the network; one that is not makes it bad)
+// node card's shared place, NETVS.pose's { p, q, ts, h }: in the items' frame (GL.items, grouped or not: a group parents no
+// holder), absent, beside the network; one that is not makes it bad; h: 1 only while a hand holds it, never read here and
+// dropped as a layout is read or saved, e4_files.js; a copy, Duplicate's, a group's or a prefab's, takes none)
 function normDnet(x, P, has, name, one) {
   const q = has('q') ? quatOf(x.q) : [0, 0, 0, 1], src = typeof x.src === 'string' ? x.src.replace(/\/+$/, '') : '';
   if (!q || (has('w') && !fin(x.w)) || !okFile(src) || src.length > 160) return null;
   const r = { name: name('Data network'), p: P, q, w: has('w') ? r2(clamp(x.w, 0.2, DN_WMAX)) : 2, src, look: one('look', DN_LOOKS, 'pictures') };
   NETVS.norm(x, r, o => { if (x.sync === 'own') o.sync = 'own'; });   // (sync between lay and kinds: the record's order as it was)
-  for (const k of ['grab', 'view']) if (x[k] === 'edit') r[k] = 'edit'; else if (x[k] != null) r[k] = null;
-  if (x.card != null) r.card = NETVS.pose(x.card);
+  // (a bad gate or card: the record bad, as a bad width is, never kept as null; null itself is absent)
+  for (const k of ['grab', 'view']) if (x[k] === 'edit') r[k] = 'edit'; else if (x[k] != null) return null;
+  if (x.card != null) { const c = NETVS.pose(x.card); if (!c) return null; r.card = c; }
   return lockOf(x, showsOf(x, r));
 }
 // (V2) who may change its view with editing off: anyone (a visitor too) unless only editing may (view 'edit'), never while
@@ -445,7 +448,7 @@ function dnetBlocks(it, B, dis, mv) {
     // (V2: its view with editing off, when anyone may change it: the view's rows (NETVS.controls), each change for everyone)
     if (dnViewAny(it)) { B.push({ label: 'Its view, for everyone here', p: 'Anyone may change how it is drawn; Only editing in its card while editing keeps that to editors.', c: 'faint' }); for (const c of C) if (!c.dev) B.push(dnBlock(c, false)); }
     else B.push({ p: r.view === 'edit' ? 'Only editing changes how it is drawn.' : 'Its view is not changed while the story is locked.', c: 'faint' });
-    if (visitMove(it)) B.push({ p: XR.on ? 'Anyone may move it: the grip carries it (on a node or anywhere in its box), and its card by its top band.' : 'Anyone may move it: drag a node (a click selects it), and its card by its top band.', c: 'faint' });
+    if (visitMove(it)) B.push({ p: XR.on ? 'Anyone may move it: the grip carries it (on a node or anywhere in its box), kept level and its size as it is, and its card by its top band.' : 'Anyone may move it: drag a node (a click selects it; a drag from its empty space turns your view, two fingers zoom), and its card by its top band.', c: 'faint' });
     return;
   }
   const fs = dnFolders();
@@ -539,7 +542,9 @@ function dnBench(op, k, id) {
 // move (visitMove) it waits: let go under 2 px it is a click (its node selected, Shift as a Shift-click), from 8 px the
 // network moves along the floor (on the level where it was taken, keeping its offset from the pointer), written for
 // everyone ten times a second and as it is let go, no Undo step (an item anyone may move: visitDown). Else the canvas's own
-// (an orbit, a click). The network's box is not taken on a page: a drag over its empty space orbits as before
+// (an orbit, a click). The network's box is not taken on a page: a drag over its empty space orbits as before. A second
+// finger down while a node is pressed and the network not yet moving: the press let go (no click) and both fingers the
+// canvas's, a pinch (dnetYield; a dense network's nodes cover most of its box, so a pinch starts on one more often than not)
 let DNDRAG = null;
 function dnetDown(ev) {
   if (APP.mode !== 'explore' || editOn() || XR.on || GRAB.on || ev.button !== 0 || DNDRAG || PDRAG || !DN.list.length) return false;
@@ -555,7 +560,7 @@ function dnetDown(ev) {
   }
   if (h.part !== 'node' || !visitMove(it)) return false;
   const at = GL.world.worldToLocal(h.point.clone());
-  DNDRAG = { kind: 'net', id: it.id, pid: ev.pointerId, h, x0: ev.clientX, y0: ev.clientY, d: 0, shift: ev.shiftKey, y: at.y, off: it.holder.position.clone().sub(at), go: false };
+  DNDRAG = { kind: 'net', id: it.id, pid: ev.pointerId, h, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y1: ev.clientY, d: 0, shift: ev.shiftKey, y: at.y, off: it.holder.position.clone().sub(at), go: false };
   orbit.held = true;
   return true;
 }
@@ -564,6 +569,7 @@ function dnetMoveTo(ev) {
   if (D.kind === 'card') { GL.world.updateMatrixWorld(true); NETV.pageDrag(pointerRay(ev.clientX, ev.clientY)); return; }
   const it = dnRec(D.id);
   if (!it || !visitMove(it)) { dnetUp(true); return; }
+  D.x = ev.clientX; D.y1 = ev.clientY;   // (where the pointer is now: a pinch starts from there, dnetYield)
   D.d = Math.max(D.d, Math.hypot(ev.clientX - D.x0, ev.clientY - D.y0));
   if (!D.go) {
     if (D.d < 8) return;
@@ -587,6 +593,14 @@ function dnetUp(lost) {
   const it = dnRec(D.id);
   if (D.go) { if (it) { carryWrite(it, true); it.carry = false; sfxAct('drop', 'world', it.holder.getWorldPosition(new THREE.Vector3()).toArray()); } return; }
   if (!lost && D.d < 2 && it) dnetPress(D.h, null, D.shift);   // (a click on its node)
+}
+// (a pointer down while another presses a node, the network not moving yet: that press let go, no click; -> its pointer's
+// id and where it is now, for the canvas's own pinch; else null: the pointer goes as it would)
+function dnetYield(ev) {
+  const D = DNDRAG;
+  if (!D || D.kind !== 'net' || D.go || ev.pointerId === D.pid) return null;
+  dnetUp(true);
+  return { pid: D.pid, x: D.x, y: D.y1 };
 }
 const _dnPl = new THREE.Plane(), _dnq = new THREE.Vector3();
 // (for tests) where a node is drawn now, in the page's pixels (x, y) and the world: a test points there

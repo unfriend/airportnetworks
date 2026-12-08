@@ -7322,6 +7322,7 @@ function readLayout(j) {
       if (!rec) { drop(ln, i, x, out.why.length >= 5 ? '' : !x || typeof x !== 'object' || Array.isArray(x) ? 'it is not a record' : x.id === undefined ? 'it has no id' : !okId(x.id) ? 'its id is not 6 lowercase letters or digits'
         : ids.has(x.id) ? 'its id is used twice' : n >= LIMITS[kind] ? `it is past the ${LIMITS[kind]} a scene keeps` : badField(kind, x, id)); continue; }
       if (kind === 'v') delete rec.play;
+      if (kind === 'w' && rec.card) delete rec.card.h;
       if (kind === 'q') { evs += rec.ev.length; if (Array.isArray(x.ev)) out.seqBad += x.ev.length - rec.ev.length; }
       ids.add(id); n++; if (kind === 'g') gAt.set(id, i); if (rec.path) keys += pathN(rec.path); if (rec.strokes) ppts += ptsOf(rec.strokes);
       if (kind === 'c' && Array.isArray(x.tex)) out.texBad += x.tex.length - (rec.tex ? rec.tex.length : 0);
@@ -7379,7 +7380,7 @@ function layoutOut() {
   if (P.some(it => it.kind === 'd')) L.paintings = P.filter(it => it.kind === 'd').map(it => Object.assign({ id: it.id }, it.rec));
   if (P.some(it => it.kind === 'v')) L.screens = P.filter(it => it.kind === 'v').map(it => { const r = Object.assign({ id: it.id }, it.rec); delete r.play; return r; });
   if (P.some(it => it.kind === 'k')) L.links = list('k');
-  if (P.some(it => it.kind === 'w')) L.datanets = list('w');
+  if (P.some(it => it.kind === 'w')) L.datanets = list('w').map(r => (r.card && r.card.h ? Object.assign(r, { card: { p: r.card.p, q: r.card.q, ts: r.card.ts } }) : r));
   L.settings = Object.assign({}, STU.settings);
   return L;
 }
@@ -13044,7 +13045,7 @@ function duplicateItem(id) {
   const nid = newId(), o = it.rec.o || [0, 0, 0];
   change(() => {
     STREAMCUT = 0;
-    putItem(nid, it.kind, streamFit(norm(it.kind, Object.assign({}, it.rec, { name: nameFor(it.rec.name.replace(/ \d+$/, '')), p: [it.rec.p[0] + (it.kind === 'w' ? r2(it.rec.w + 0.3) : 0.5), it.rec.p[1], it.rec.p[2]], locked: undefined, trk: undefined, puppet: undefined },
+    putItem(nid, it.kind, streamFit(norm(it.kind, Object.assign({}, it.rec, { name: nameFor(it.rec.name.replace(/ \d+$/, '')), p: [it.rec.p[0] + (it.kind === 'w' ? r2(it.rec.w + 0.3) : 0.5), it.rec.p[1], it.rec.p[2]], locked: undefined, trk: undefined, puppet: undefined, card: undefined },
       it.kind === 's' && it.rec.on ? { o: [o[0] + 0.5, o[1], o[2]] } : {}))));
     if (it.kind === 'o') for (const x of cutsOn(id)) { const xid = newId(); if (countOf('x') < LIMITS.x && putItem(xid, 'x', norm('x', Object.assign({}, x.rec, { on: nid, name: nameFor(x.rec.name.replace(/ \d+$/, '')), locked: undefined })))) cubeCopy(x.id, xid); }
     if (it.kind === 'o') texCopy(id, nid);
@@ -13720,7 +13721,7 @@ function duplicateGroup(g) {
       putItem(map.get(m.id), 'o', streamFit(norm('o', Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), locked: undefined, trk: undefined, puppet: undefined }))));
       for (const x of cutsOn(m.id)) putItem(map.get(x.id), 'x', norm('x', Object.assign({}, x.rec, { on: map.get(m.id), name: base(x.rec.name), locked: undefined })));
     }
-    for (const m of ms) if (m.kind === 'p' || m.kind === 'e' || m.kind === 'v' || m.kind === 'd' || m.kind === 'k' || m.kind === 'w') putItem(map.get(m.id), m.kind, streamFit(norm(m.kind, Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), locked: undefined, trk: undefined }))));
+    for (const m of ms) if (m.kind === 'p' || m.kind === 'e' || m.kind === 'v' || m.kind === 'd' || m.kind === 'k' || m.kind === 'w') putItem(map.get(m.id), m.kind, streamFit(norm(m.kind, Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), locked: undefined, trk: undefined, card: undefined }))));
     const mapL = l => [...new Set(l.map(i => map.get(i) || i))];
     const mapT = l => (l ? l.map(e => Object.assign({}, e, { on: map.get(e.on) || e.on })) : undefined);
     for (const m of ms) if (m.kind === 'c') putItem(map.get(m.id), 'c', streamFit(norm('c', Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), show: mapL(m.rec.show), hide: mapL(m.rec.hide), tex: mapT(m.rec.tex), plays: mapT(m.rec.plays), key: m.rec.key && map.get(m.rec.key) || m.rec.key, locked: undefined }))));
@@ -14042,6 +14043,7 @@ function makePREF() {
     const r = copy(rec || {});
     for (const f of ['name', 'locked', 'trk', 'puppet']) delete r[f];
     if (kind === 'v') delete r.play;
+    if (kind === 'w') delete r.card;
     if (kind === 'g') delete r.pf;
     return r;
   }
@@ -22834,8 +22836,8 @@ function normDnet(x, P, has, name, one) {
   if (!q || (has('w') && !fin(x.w)) || !okFile(src) || src.length > 160) return null;
   const r = { name: name('Data network'), p: P, q, w: has('w') ? r2(clamp(x.w, 0.2, DN_WMAX)) : 2, src, look: one('look', DN_LOOKS, 'pictures') };
   NETVS.norm(x, r, o => { if (x.sync === 'own') o.sync = 'own'; });
-  for (const k of ['grab', 'view']) if (x[k] === 'edit') r[k] = 'edit'; else if (x[k] != null) r[k] = null;
-  if (x.card != null) r.card = NETVS.pose(x.card);
+  for (const k of ['grab', 'view']) if (x[k] === 'edit') r[k] = 'edit'; else if (x[k] != null) return null;
+  if (x.card != null) { const c = NETVS.pose(x.card); if (!c) return null; r.card = c; }
   return lockOf(x, showsOf(x, r));
 }
 const DN_VIEW_ACTS = ['dnLook', 'dnLay', 'dnLinks', 'dnSize', 'dnColor', 'dnLabel', 'dnKind', 'dnKinds', 'dnHub', 'dnHubs', 'dnLayer', 'dnMarks', 'dnLk'];
@@ -23108,7 +23110,7 @@ function dnetBlocks(it, B, dis, mv) {
   if (dis) {
     if (dnViewAny(it)) { B.push({ label: 'Its view, for everyone here', p: 'Anyone may change how it is drawn; Only editing in its card while editing keeps that to editors.', c: 'faint' }); for (const c of C) if (!c.dev) B.push(dnBlock(c, false)); }
     else B.push({ p: r.view === 'edit' ? 'Only editing changes how it is drawn.' : 'Its view is not changed while the story is locked.', c: 'faint' });
-    if (visitMove(it)) B.push({ p: XR.on ? 'Anyone may move it: the grip carries it (on a node or anywhere in its box), and its card by its top band.' : 'Anyone may move it: drag a node (a click selects it), and its card by its top band.', c: 'faint' });
+    if (visitMove(it)) B.push({ p: XR.on ? 'Anyone may move it: the grip carries it (on a node or anywhere in its box), kept level and its size as it is, and its card by its top band.' : 'Anyone may move it: drag a node (a click selects it; a drag from its empty space turns your view, two fingers zoom), and its card by its top band.', c: 'faint' });
     return;
   }
   const fs = dnFolders();
@@ -23190,7 +23192,7 @@ function dnetDown(ev) {
   }
   if (h.part !== 'node' || !visitMove(it)) return false;
   const at = GL.world.worldToLocal(h.point.clone());
-  DNDRAG = { kind: 'net', id: it.id, pid: ev.pointerId, h, x0: ev.clientX, y0: ev.clientY, d: 0, shift: ev.shiftKey, y: at.y, off: it.holder.position.clone().sub(at), go: false };
+  DNDRAG = { kind: 'net', id: it.id, pid: ev.pointerId, h, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y1: ev.clientY, d: 0, shift: ev.shiftKey, y: at.y, off: it.holder.position.clone().sub(at), go: false };
   orbit.held = true;
   return true;
 }
@@ -23199,6 +23201,7 @@ function dnetMoveTo(ev) {
   if (D.kind === 'card') { GL.world.updateMatrixWorld(true); NETV.pageDrag(pointerRay(ev.clientX, ev.clientY)); return; }
   const it = dnRec(D.id);
   if (!it || !visitMove(it)) { dnetUp(true); return; }
+  D.x = ev.clientX; D.y1 = ev.clientY;
   D.d = Math.max(D.d, Math.hypot(ev.clientX - D.x0, ev.clientY - D.y0));
   if (!D.go) {
     if (D.d < 8) return;
@@ -23221,6 +23224,12 @@ function dnetUp(lost) {
   const it = dnRec(D.id);
   if (D.go) { if (it) { carryWrite(it, true); it.carry = false; sfxAct('drop', 'world', it.holder.getWorldPosition(new THREE.Vector3()).toArray()); } return; }
   if (!lost && D.d < 2 && it) dnetPress(D.h, null, D.shift);
+}
+function dnetYield(ev) {
+  const D = DNDRAG;
+  if (!D || D.kind !== 'net' || D.go || ev.pointerId === D.pid) return null;
+  dnetUp(true);
+  return { pid: D.pid, x: D.x, y: D.y1 };
 }
 const _dnPl = new THREE.Plane(), _dnq = new THREE.Vector3();
 function dnetNodeOnPage(id, i) {
@@ -23261,7 +23270,7 @@ function pfCapture(it) {
   const seqs = [...STU.items.values()].filter(q => q.kind === 'q' && q.rec.ev.length);
   for (let more = true; more;) { more = false; for (const q of seqs) if (!take.has(q.id) && q.rec.ev.every(e => take.has(e.on))) { take.set(q.id, q); more = true; } }
   for (const q of seqs) if (!take.has(q.id) && q.rec.ev.some(e => take.has(e.on))) { const e = q.rec.ev.find(f => !take.has(f.on)); left.push(PREF.OUT['q ev[].on'].say(q.rec.name, pfNameOf(e.on), where)); }
-  const clean = m => { const r = JSON.parse(JSON.stringify(m.rec)); delete r.locked; delete r.trk; delete r.puppet; delete r.pf; if (m.kind === 'v') delete r.play; return r; };
+  const clean = m => { const r = JSON.parse(JSON.stringify(m.rec)); delete r.locked; delete r.trk; delete r.puppet; delete r.pf; if (m.kind === 'v') delete r.play; if (m.kind === 'w') delete r.card; return r; };
   let recs = [...take.values()].map(m => ({ id: m.id, kind: m.kind, rec: clean(m) }));
   if (g) { const r = clean(g); r.items = ms.map(m => m.id); recs.push({ id: g.id, kind: 'g', rec: r }); }
   for (let round = 0; round < 8; round++) {
@@ -23281,7 +23290,7 @@ function pfCapture(it) {
     }
     if (gone.size) recs = recs.filter(x => !gone.has(x.id));
   }
-  recs = recs.filter(x => { const r = norm(x.kind, Object.assign({ id: x.id }, x.rec), x.id); if (!r) { left.push(`${x.rec.name || KIND_NAME[x.kind]} could not be kept`); return false; } x.rec = r; if (x.kind === 'v') delete x.rec.play; return true; });
+  recs = recs.filter(x => { const r = norm(x.kind, Object.assign({ id: x.id }, x.rec), x.id); if (!r) { left.push(`${x.rec.name || KIND_NAME[x.kind]} could not be kept`); return false; } x.rec = r; if (x.kind === 'v') delete x.rec.play; if (x.kind === 'w') delete x.rec.card; return true; });
   const meas = ms.flatMap(m => (m.kind === 's' && followOf(m) ? [m, followOf(m)] : [m]));
   const P = new THREE.Vector3(), B = new THREE.Box3();
   atPlaced(meas, () => { groupPivot(ms, P); groupBox(ms, B); });
@@ -24131,6 +24140,7 @@ function pfRebuild(P) {
       const was = STU.items.get(x.id), same = !!was && was.kind === q, w = same ? was.rec : {};
       const r = Object.assign({}, x.rec, { name: same ? w.name : nameFor(base(x.rec.name) || KIND_NAME[q]), locked: same ? w.locked : undefined, trk: same ? w.trk : undefined, puppet: same ? w.puppet : undefined });
       if (q === 'v') r.play = same ? w.play : undefined;
+      if (q === 'w') r.card = same ? w.card : undefined;
       const nr = norm(q, r, x.id);
       if (!nr) continue;
       if (same && JSON.stringify(w) === JSON.stringify(nr)) continue;
@@ -25380,12 +25390,16 @@ function bindCanvas() {
   cv.style.cursor = 'grab';
   cv.addEventListener('pointerdown', ev => {
     if (ev.pointerType === 'touch') DN.page = null;
-    if (screenDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) {   } return; }
-    if (paintDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) {   } return; }
-    if (dnetDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) {   } return; }
-    if (visitDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) {   } return; }
+    const yd = dnetYield(ev);
+    if (yd) pts.set(yd.pid, [yd.x, yd.y]);
+    else {
+      if (screenDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) {   } return; }
+      if (paintDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) {   } return; }
+      if (dnetDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) {   } return; }
+      if (visitDown(ev)) { try { cv.setPointerCapture(ev.pointerId); } catch (e) {   } return; }
+    }
     pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
-    down = { x: ev.clientX, y: ev.clientY, moved: false, b: ev.button, shift: ev.shiftKey, tc: !!(GL.tc && (GL.tc.dragging || GL.tc.axis)) };
+    down = { x: ev.clientX, y: ev.clientY, moved: !!yd, b: ev.button, shift: ev.shiftKey, tc: !!(GL.tc && (GL.tc.dragging || GL.tc.axis)) };
     if (!down.tc && !GRAB.on) { try { cv.setPointerCapture(ev.pointerId); } catch (e) {   } }
     orbit.held = true;
     if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); }
@@ -29888,7 +29902,7 @@ function carryItem(c, dt) {
   _gv.applyQuaternion(_gq).add(c.o);
   it.holder.position.copy(GL.world.worldToLocal(_gv));
   if (it.kind !== 's') {
-    const tilts = XR.free && it.kind !== 'c';
+    const tilts = XR.free && it.kind !== 'c' && !(G.vis && it.kind === 'w');
     let q;
     if (tilts) q = _mq.copy(_gq).multiply(G.r0);
     else { _me.setFromQuaternion(_gq, 'YXZ'); q = _mq.setFromAxisAngle(_xY, _me.y).multiply(G.r0); }
@@ -31531,7 +31545,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '2b2cf1791ee4c496';
+const STUDIO_BUILD = '56296d135fecbbca';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

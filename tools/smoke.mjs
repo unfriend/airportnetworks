@@ -14580,6 +14580,13 @@ if (runs('studio datanet')) {
     const C = 'const C = v => Array.isArray(v) ? \'[\' + v.map(C) + \']\' : v && typeof v === \'object\' ? \'{\' + Object.keys(v).sort().map(k => k + \':\' + C(v[k])) + \'}\' : JSON.stringify(v);';
     const n0 = await P(dp, `(() => { ${C} const d = norm('w', { p: [0, 1, 0], src: 'net', nodeK: 1, nodeB: 9, picK: 0.1, linkW: 2.5, linkB: 'x', nameK: 1.234 }); return { d, again: C(norm('w', JSON.parse(JSON.stringify(d)))) === C(d) }; })()`);
     if (!n0.d || 'nodeK' in n0.d || n0.d.nodeB !== 3 || n0.d.picK !== 0.5 || n0.d.linkW !== 2.5 || 'linkB' in n0.d || n0.d.nameK !== 1.23 || !n0.again) out.push('the record\'s look fields: ' + J(n0));
+    // (V2's fields: a bad gate or card makes the record bad, null is absent, a held card kept and read again the same; a
+    // layout read drops its h)
+    const n1 = await P(dp, `(() => { ${C} const b = { p: [0, 1, 0], src: 'net' }, w = x => norm('w', Object.assign({}, b, x)), g = w({ grab: 'edit', view: 'edit', card: { p: [0.5, 1.2, -1], q: [0, 0, 0, 2], ts: 5, h: 1 } });
+      const L = readLayout({ studio: 1, datanets: [Object.assign({ id: 'dnetz1' }, g)] }).items[0];
+      return { bad: [w({ grab: 'any' }), w({ view: 1 }), w({ card: { p: [0, 1] } }), w({ card: { p: [0, 1, 0], q: [0, 0, 0, 1], h: 2 } })], nul: w({ grab: null, view: null, card: null }), g, again: C(norm('w', JSON.parse(JSON.stringify(g)))) === C(g), file: L && L.rec.card }; })()`);
+    if (n1.bad.some(x => x !== null) || !n1.nul || ['grab', 'view', 'card'].some(k => k in n1.nul) || !n1.g || n1.g.grab !== 'edit' || n1.g.view !== 'edit' || J(n1.g.card) !== J({ p: [0.5, 1.2, -1], q: [0, 0, 0, 1], ts: 5, h: 1 }) || !n1.again || !n1.file || 'h' in n1.file || n1.file.ts !== 5)
+      out.push('the record\'s gates and card (V2): ' + J(n1));
     const rows = await P(dp, `(() => { const it = STU.items.get(${J(ID)}), lab = dis => { const B = []; dnetBlocks(it, B, dis, dis); return B.filter(b => b.label).map(b => b.label + (b.row ? '=' + b.row.map(x => x.label).join('/') : '')); };
       const o = { off: lab(true), on: lab(false) }; setRec(${J(ID)}, { view: 'edit' }); o.offEdit = lab(true); setRec(${J(ID)}, { view: undefined }); return o; })()`);
     const want = ['Node size: ×1=Smaller/Larger/×1', 'Node brightness: ×1=Dimmer/Brighter/×1', 'Picture size: ×1=Smaller/Larger/×1', 'Link thickness: 1 px=Thinner/Thicker/1 px', 'Link brightness: ×1=Dimmer/Brighter/×1', 'Name size: ×1=Smaller/Larger/×1'];
@@ -14642,17 +14649,20 @@ if (runs('studio datanet')) {
     const lk = await P(dp, `(() => { change(() => setRec(${J(id)}, { locked: true })); const r = JSON.stringify(STU.items.get(${J(id)}).rec);
       itemAct('dnWidthD', 0.2, ${J(id)}); itemAct('dnWidth', 0.5, ${J(id)}); itemAct('turn', null, ${J(id)}); itemAct('del', null, ${J(id)});
       const kept = STU.items.has(${J(id)}) && JSON.stringify(STU.items.get(${J(id)}).rec) === r; itemAct('dnLook', 'discs', ${J(id)}); const look = STU.items.get(${J(id)}).rec.look;
+      dnCardMove(STU.items.get(${J(id)}), { p: [1, 1.5, -2], q: [0, 0, 0, 1], ts: 2 }); const had = 'card' in STU.items.get(${J(id)}).rec;   // (V2: its card left somewhere; the copy's beside the copy)
       const n0 = countOf('w'); itemAct('dup', null, ${J(id)}); const cp = [...STU.items.values()].find(x => x.kind === 'w' && x.id !== ${J(id)} && x.id !== ${J(ID)});
-      return { kept, look, n: countOf('w') - n0, copy: cp && { p: cp.rec.p, w: cp.rec.w, src: cp.rec.src, locked: !!cp.rec.locked } }; })()`);
-    if (!lk.kept || lk.look !== 'discs' || lk.n !== 1 || !lk.copy || lk.copy.locked || lk.copy.src !== 'originals/small' || Math.abs(lk.copy.p[0] - (1.5 + 4.4 + 0.3)) > 1e-6) out.push('locked and duplicated: ' + J(lk));
+      return { kept, look, had, n: countOf('w') - n0, copy: cp && { p: cp.rec.p, w: cp.rec.w, src: cp.rec.src, locked: !!cp.rec.locked, card: 'card' in cp.rec } }; })()`);
+    if (!lk.kept || lk.look !== 'discs' || !lk.had || lk.n !== 1 || !lk.copy || lk.copy.locked || lk.copy.card || lk.copy.src !== 'originals/small' || Math.abs(lk.copy.p[0] - (1.5 + 4.4 + 0.3)) > 1e-6) out.push('locked and duplicated: ' + J(lk));
     // a group with the test network: turned about its pivot together, duplicated with both (the copy taken back first:
     // four a scene)
     const gr = await P(dp, `(() => { undo(); change(() => setRec(${J(id)}, { locked: undefined })); const gid = newId(), a0 = JSON.stringify(STU.items.get(${J(id)}).rec.p), b0 = JSON.stringify(STU.items.get(${J(ID)}).rec.p);
       change(() => putItem(gid, 'g', norm('g', { name: 'Two networks', items: [${J(id)}, ${J(ID)}] }))); itemAct('turn', null, gid);
       const turned = JSON.stringify(STU.items.get(${J(id)}).rec.p) !== a0 && JSON.stringify(STU.items.get(${J(ID)}).rec.p) !== b0;
-      const n0 = countOf('w'); itemAct('dup', null, gid); const n = countOf('w') - n0, n1 = countOf('w'); itemAct('dup', null, ${J(ID)});
-      return { turned, n, member: !!groupOf(${J(ID)}), past: countOf('w') - n1 }; })()`);
-    if (!gr.turned || gr.n !== 2 || !gr.member || gr.past !== 0) out.push('in a group (and a fifth refused): ' + J(gr));
+      dnCardMove(STU.items.get(${J(ID)}), { p: [0.4, 1.5, -2], q: [0, 0, 0, 1], ts: 3 });   // (V2: the copies' cards beside them)
+      const n0 = countOf('w'); itemAct('dup', null, gid); const n = countOf('w') - n0, n1 = countOf('w'), cards = [...STU.items.values()].filter(x => x.kind === 'w' && x.id !== ${J(id)} && x.id !== ${J(ID)} && 'card' in x.rec).map(x => x.id); itemAct('dup', null, ${J(ID)});
+      dnCardMove(STU.items.get(${J(ID)}), null);
+      return { turned, n, member: !!groupOf(${J(ID)}), past: countOf('w') - n1, cards }; })()`);
+    if (!gr.turned || gr.n !== 2 || !gr.member || gr.past !== 0 || gr.cards.length) out.push('in a group (and a fifth refused; the copies\' cards beside them): ' + J(gr));
     // Undo all of it: the scene as it was opened
     await P(dp, `(() => { while (UNDO.length > ${u0}) undo(); return 0; })()`);
     const back = await P(dp, `({ w: countOf('w'), g: countOf('g'), rec: STU.items.get(${J(ID)}).rec })`);
@@ -14710,6 +14720,17 @@ if (runs('studio datanet')) {
     if (!g.gates.grab || !g.gates.view || g.gates.edit) out.push('a visitor\'s gates: ' + J(g.gates));
     const rows = await P(dp, `(() => { const B = []; dnetBlocks(STU.items.get(${J(ID)}), B, true, true); return B.filter(b => b.label).map(b => b.label.replace(/:.*/, '') + (b.row && b.row.every(x => x.dis) ? '!' : '')); })()`);
     if (!rows.includes('Look') || !rows.some(x => /^Node size/.test(x)) || rows.some(x => /^(Data folder|Who can|Selection for|Width|Place)/.test(x))) out.push('a visitor\'s view rows: ' + J(rows));
+    // (as a visitor reaches them: the network's card pressed under Items, its Item pane with the view's rows, a row's
+    // buttons clicked: the record changed for everyone, then back)
+    const ip = [], pane = () => P(dp, `(renderPanes(), [STU.sel, X.tab, document.querySelector('#pane-item').textContent.includes('Its view, for everyone here'), STU.items.get(${J(ID)}).rec.nodeB === undefined ? 1 : STU.items.get(${J(ID)}).rec.nodeB, (HOST.cur.collab.state()['w.${ID}'] || {}).nodeB])`);
+    await P(dp, `(select(''), X.tab = 'items', renderPanes(), 0)`);
+    await dp.click(`#pane-items .stu-ic[data-card="${ID}"] .cm`, { timeout: 5000 }).catch(e => out.push('the Items card: ' + String(e).slice(0, 120)));
+    ip.push(await pane());
+    await dp.click('#pane-item [data-id="dn:nodeB:+"]', { timeout: 5000 }).catch(e => out.push('Node brightness, Brighter: ' + String(e).slice(0, 120)));
+    await dp.waitForTimeout(100); ip.push(await pane());
+    await dp.click('#pane-item [data-id="dn:nodeB:1"]', { timeout: 5000 }).catch(e => out.push('Node brightness, x1: ' + String(e).slice(0, 120)));
+    await dp.waitForTimeout(100); ip.push(await pane());
+    if (J(ip[0].slice(0, 4)) !== J([ID, 'item', true, 1]) || !(ip[1][3] > 1) || ip[1][4] !== ip[1][3] || ip[2][3] !== 1 || ip[2][4] != null) out.push('a visitor\'s Items card and view rows clicked: ' + J(ip));
     // a click, a 4 px press, a drag, each on a node
     await P(dp, `(act('dnClear', ${J(ID)}), 0)`);
     const F = await fronts(dp, 2);
@@ -14730,6 +14751,16 @@ if (runs('studio datanet')) {
     // the card by its band: dragged, a shared place; Back beside its cross (the network where it was first, so the card and
     // its Back stay on the page: dragged 20 px down along a floor seen this flat, it came 2 m nearer)
     await P(dp, `(change(() => setRec(${J(ID)}, { p: ${J(p0)} })), 0)`);
+    // (a second finger while a node is pressed, the network not moving yet: the press let go, both fingers a pinch, the
+    // view zoomed; nothing selected or moved; pointer events of a touch, as a phone sends them)
+    const pz = await P(dp, `(() => { const cv = GL.canvas, ev = (t, id, x, y) => cv.dispatchEvent(new PointerEvent(t, { pointerId: id, clientX: x, clientY: y, pointerType: 'touch', button: 0, buttons: t === 'pointerup' ? 0 : 1, isPrimary: id === 71 }));
+      const z0 = orbit.cur[2], q0 = JSON.stringify(STU.items.get(${J(ID)}).rec.p), s0 = JSON.stringify(STUDIO.dnet(${J(ID)}).sel), x = ${F[0].x}, y = ${F[0].y};
+      ev('pointerdown', 71, x, y); const took = !!(DNDRAG && DNDRAG.kind === 'net'); ev('pointermove', 71, x + 1, y);
+      ev('pointerdown', 72, x + 100, y); const gone = !DNDRAG;
+      ev('pointermove', 72, x + 160, y); ev('pointermove', 71, x - 60, y); const z1 = orbit.cur[2];
+      ev('pointerup', 72, x + 160, y); ev('pointerup', 71, x - 60, y);
+      return { took, gone, z: [z0, z1], moved: JSON.stringify(STU.items.get(${J(ID)}).rec.p) !== q0, sel: JSON.stringify(STUDIO.dnet(${J(ID)}).sel) === s0, held: orbit.held, drag: !!DNDRAG }; })()`);
+    if (!pz.took || !pz.gone || !(pz.z[1] < pz.z[0] * 0.6) || pz.moved || !pz.sel || pz.held || pz.drag) out.push('a pinch begun on a node: ' + J(pz));
     await atCard(dp);
     const d0 = (await S(dp)).cardDraws, B = await cardSpot(dp, 'band');
     const hb = await P(dp, `(() => { GL.world.updateMatrixWorld(true); const h = dnetHit(pointerRay(${B.x}, ${B.y})); return h && h.part; })()`);
@@ -14747,8 +14778,13 @@ if (runs('studio datanet')) {
     if (hk !== 'back' || r5 || c5.cardPose || c5.cardDraws !== d0 || !c5.card) out.push('Back: ' + J({ hk, r5, pose: c5.cardPose, draws: [d0, c5.cardDraws], card: c5.card }));
     // an Undo of a view change made before the card moved keeps the card where it is
     const uk = await P(dp, `(() => { const it = STU.items.get(${J(ID)}); select(${J(ID)}); act('i:dnLk', 'nodeK:1'); const k1 = it.rec.nodeK; dnCardMove(it, { p: [0.5, 1.6, -1.5], q: [0, 0, 0, 1], ts: 1 }); undo();
-      const o = { k1, k: it.rec.nodeK === undefined, card: it.rec.card }; act('dnBack', ${J(ID)}); o.gone = !('card' in it.rec); return o; })()`);
-    if (uk.k1 !== 1.5 || !uk.k || !uk.card || J(uk.card.p) !== J([0.5, 1.6, -1.5]) || !uk.gone) out.push('an Undo and the card: ' + J(uk));
+      return { k1, k: it.rec.nodeK === undefined, card: it.rec.card }; })()`);
+    // (and Back beside the network, the row on its Item pane clicked)
+    await P(dp, `(select(${J(ID)}), X.tab = 'item', renderPanes(), 0)`);
+    await dp.click('#pane-item [data-id="dn:back"]', { timeout: 5000 }).catch(e => out.push('Back beside the network, its row: ' + String(e).slice(0, 120)));
+    await dp.waitForTimeout(100);
+    uk.gone = await P(dp, `!('card' in STU.items.get(${J(ID)}).rec)`);
+    if (uk.k1 !== 1.5 || !uk.k || !uk.card || J(uk.card.p) !== J([0.5, 1.6, -1.5]) || !uk.gone) out.push('an Undo and the card, Back on its pane: ' + J(uk));
     // only editing moves it and changes its view: neither
     await facing(dp);
     const eo = await P(dp, `(() => { change(() => setRec(${J(ID)}, { grab: 'edit', view: 'edit' })); const it = STU.items.get(${J(ID)}), B = []; dnetBlocks(it, B, true, true); select(${J(ID)}); act('i:dnLook', 'glow');
@@ -14838,8 +14874,10 @@ if (runs('studio datanet')) {
       const ids = C.menuIds(); o.tab = ids.includes('tab:pg:netcard'); o.rows = ids.filter(k => /^pg:netcard:/.test(k)).sort();
       C.menuLevel({ limited: true }); await F.runUntil(null, 250);
       const li = C.menuIds(); o.lim = li.includes('lim:pg:netcard'); o.limTabs = li.some(k => /^tab:/.test(k));
+      o.need = [OV.panel.need, OV.panel.h]; o.closeRow = li.includes('close');   // (the limited menu with the page's row: within the panel, Close drawn)
       C.menuPageOpen('netcard'); OV.panel.sig = ''; await F.runUntil(null, 250);
       const lp = C.menuIds(); o.limPage = ['pg:netcard:forget', 'pg:netcard:show', 'lim:back'].every(k => lp.includes(k));
+      o.need.push(OV.panel.need);   // (and the page itself, Back at its foot)
       const bk = C.menuFind('lim:back'); if (bk) bk.fn();
       C.menuLevel({ limited: false }); await F.runUntil(null, 250);
       window.__t1 = 'a';
@@ -14860,7 +14898,8 @@ if (runs('studio datanet')) {
       return o;
     });
     const own = await S(hp);
-    if (JSON.stringify(mp.pages) !== '["netcard"]' || !mp.tab || J(mp.rows) !== J(['pg:netcard:forget', 'pg:netcard:show']) || !mp.lim || mp.limTabs || !mp.limPage || !own.mine || own.mine.i !== nodes[0] || own.ownEl)
+    if (JSON.stringify(mp.pages) !== '["netcard"]' || !mp.tab || J(mp.rows) !== J(['pg:netcard:forget', 'pg:netcard:show']) || !mp.lim || mp.limTabs || !mp.limPage || !own.mine || own.mine.i !== nodes[0] || own.ownEl
+      || !(mp.need[0] > 0 && mp.need[0] <= mp.need[1] && mp.need[2] > 0 && mp.need[2] <= mp.need[1]) || !mp.closeRow)
       out.push('the card of your own on the menu: ' + J({ mp, own: own.mine, el: own.ownEl }));
     if (J(mp.t1) !== J(['pg:t1:a', 'tab:pg:t1', 'tab:pg:t2']) || J(mp.t1press) !== J([['a'], true]) || mp.t2 !== 1 || J(mp.dropped) !== J([['netcard'], 'story'])) out.push('HOST.menuPage: ' + J(mp));
     // V2: the grip on the card (its band) carries it, its place written held (h: 1) and let go (ts, no h), never drawn again;

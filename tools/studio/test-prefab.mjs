@@ -536,7 +536,8 @@ const put = (o, at, v) => { let c = o; for (const k of at.slice(0, -1)) { if (!c
   const RL = T7.readLayout(JSON.parse(PREF.text(lay))), rg = RL.items.find(x => x.id === 'grpa01');
   ok(rg && J(rg.rec) === J(g1), 'a link survives a save and a reload (the layout\'s text, readLayout)', J(rg && rg.rec));
   // (content: what is the prefab's)
-  ok(J(PREF.content('v', { name: 'S', play: { i: 1 }, locked: true, trk: TRK, w: 2 })) === J({ w: 2 }) && J(PREF.content('g', g1)) === J({ items: g1.items }) && J(PREF.content('o', { name: 'A', puppet: {}, s: 1 })) === J({ s: 1 }), 'content: not a name, a lock, a tracker, who wears it, a screen\'s play, a group\'s link');
+  ok(J(PREF.content('v', { name: 'S', play: { i: 1 }, locked: true, trk: TRK, w: 2 })) === J({ w: 2 }) && J(PREF.content('g', g1)) === J({ items: g1.items }) && J(PREF.content('o', { name: 'A', puppet: {}, s: 1 })) === J({ s: 1 })
+    && J(PREF.content('w', { name: 'N', src: 'net', card: { p: [0, 1, 0], q: [0, 0, 0, 1], ts: 1 } })) === J({ src: 'net' }), 'content: not a name, a lock, a tracker, who wears it, a screen\'s play, a data network\'s card (V2), a group\'s link');
   // (posed: a quarter turn is placing's (fromFrame), exactly; another yaw as three.js turns it; sized as a group's size)
   const recs = SCENE.filter(x => x.kind !== 'n');
   for (const k of [0, 1, 2, 3]) ok(J(PREF.posed(recs, { at: [0.5, 0, -1], yaw: k * Math.PI / 2 + (k ? 1e-5 : 0), s: 1 })) === J(PREF.fromFrame(recs, [0.5, 0, -1], k)), `posed: a quarter turn (${k}) is fromFrame's`);

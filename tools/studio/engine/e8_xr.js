@@ -701,8 +701,9 @@ function carryItem(c, dt) {
   it.holder.position.copy(GL.world.worldToLocal(_gv));
   if (it.kind !== 's') {
     // (moving freely, not a cube: it turns with the hand and the sticks may tilt it; else level by the hand, only a yaw,
-    // and the sticks only spin it about its own upright axis, a tilt it had kept)
-    const tilts = XR.free && it.kind !== 'c';
+    // and the sticks only spin it about its own upright axis, a tilt it had kept. A data network carried with editing off,
+    // V2: never tilted, as a cube, whatever Moving freely says: e6zp_dnet.js)
+    const tilts = XR.free && it.kind !== 'c' && !(G.vis && it.kind === 'w');
     let q;
     if (tilts) q = _mq.copy(_gq).multiply(G.r0);
     else { _me.setFromQuaternion(_gq, 'YXZ'); q = _mq.setFromAxisAngle(_xY, _me.y).multiply(G.r0); }

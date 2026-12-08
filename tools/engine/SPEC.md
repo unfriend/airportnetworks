@@ -2105,7 +2105,9 @@ V2 (8 December 2026; `docs/plan-2026-12-08.md`, V2): the API a host takes once, 
   made, taken away with the last; also a row of a room's limited menu: *Show it here*, which selects its node as a press
   would, and *Forget it*), and on a page as a small panel at the lower left (`.netv-own`, `NETV.ownEl()`: written only as it
   changes, hidden in a headset session). Never stored, sent, in a `state()` or Undo; let go with its viewer or another
-  source.
+  source. It is on unless the host says `own: false`: a V3 story that makes a viewer gets the menu's fifth tab *Card*
+  (the tabs' words drawn at 20 px instead of 24 while there are five) and the page's panel; one that wants neither passes
+  `own: false` (the `netcard` page is added while any viewer with one is made, so one such viewer is enough for the tab).
 - **Proof**: `tools/nets/test.mjs`'s NETV block makes a second viewer with a shared card (taken by a hand and by a page's
   drag, written held and let go, its echo, Back, no redraw), its gates, the card of your own and the menu page through a
   stub `HOST.menuPage`.
