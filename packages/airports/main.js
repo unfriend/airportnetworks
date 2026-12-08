@@ -104,8 +104,9 @@ const A = i => NET.index.get(i);
 
 
 // ----------------------------------------------------------- graph maths --
-// bfs, bestPath, connectivity and mulberry: sets/graph.js, pasted in place of the next line by every build and test
-// that pastes this file (src/build.mjs; tools/engine/SPEC.md, "Taking another story's sets: uses")
+// bfs, bestPath, connectivity and mulberry, pasted in place of the next line: sets/netk.js by the airports story's build
+// (on the shared parts MATHS and NETG, since networks-v323), sets/graph.js by the pass story's (tools/engine/SPEC.md,
+// "Taking another story's sets: uses"); the airports story's src/test-globe.mjs runs both
 // The airports story's graph maths (bfs, bestPath, connectivity) and seeded random numbers (mulberry) on the shared parts
 // NETG (the network kit's graph maths) and MATHS (tools/engine/e1_head.js, taken in engine/e1_head.js), since 7 December
 // 2026: pasted in place of sets/model.js's line //@@GRAPH@@ by this story's build alone (src/build.mjs), under the names

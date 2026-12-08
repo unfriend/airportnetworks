@@ -1,33 +1,33 @@
 # The built stories (tour, muscle, endotype, PET, microanatomy, ovary, qubits, mutation, tissue topology, soil, CDK5, pass, flock, robots, tutorial, design room)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (17.9 KB)
-- 199: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (28.8 KB)
-- 457: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 497: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
-- 569: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 591: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 639: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 662: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 709: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 739: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 787: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 851: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
-- 930: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
-- 1034: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 1120: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1203: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1272: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1322: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1376: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
-- 1450: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1504: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1531: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1604: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
-- 1644: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1697: A free head (v280 to v282) (3.8 KB)
-- 1734: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.7 KB)
-- 1975: From CLAUDE.md (6.4 KB)
+- 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (18.1 KB)
+- 200: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (28.8 KB)
+- 458: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 498: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
+- 570: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 592: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 640: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 663: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 710: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 740: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 788: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 852: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
+- 931: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
+- 1035: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 1121: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1204: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1273: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1323: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1377: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
+- 1451: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1505: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1532: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1605: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
+- 1645: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1698: A free head (v280 to v282) (3.8 KB)
+- 1735: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.7 KB)
+- 1976: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -125,13 +125,14 @@ the `globe` set, a code through the set's `point`), `xrPickSuggestion`, `@audio`
 `src/README.md`, "The panes, the room's state and the keys".
 The pass story takes `@globe-look` (its pasted `buildScene` builds the globe with it) and the exposome too (its cut of
 `model.js`, `EXPO_GLOBE`, went): both draw as before, 0 pixels differ at their globe chapters.
-Since the framework's pilot, part 2 (7 December 2026, `needs` 321), airports is the first story on the shared maths and
+Since the framework's pilot, part 2 (7 December 2026; released in networks-v323, `needs` 323: `NETG` and `NETK` are
+floored at 323 in `PART_FLOOR`, since shells 321 and 322 went out without `NETG`), airports is the first story on the shared maths and
 network parts: its own head again (`src/engine/e1_head.js`, the default with `//#use MATHS NETG`), and its graph maths
 (`bfs`, `bestPath`, `connectivity`, `mulberry`) `src/sets/netk.js`, a few lines over `NETG.reach`, `best`, `joined` (which
 grew for it, with `skip`: `tools/nets/SPEC.md`, "NETG") and `MATHS.rng`, pasted at `model.js`'s line `//@@GRAPH@@` by its
 build alone. `NETG` is the network kit's graph maths, a part of their own since the pilot's fix round (about 7 KB; all of
 `NETK`, which is built on it, made airports' program 63 KB larger, `NETG` 12 KB), its `joined` a search over bytes that
-works out the Closures curve as fast as the story's own copy or faster. `sets/graph.js` (its old copies) stays for proteins and pass, `model.js` unchanged, so their programs are
+works out the Closures curve as fast as the story's own copy or faster. `sets/graph.js` (its old copies) stays for proteins and pass, `model.js`'s code unchanged, so their programs are
 the same (`progdiff` 0 lines, the exposome's too). `src/test-globe.mjs` runs both on the real network (and on 30 small ones with
 repeated routes and loops): every distance, order, path (equal-length ties and ties in weight), count, share and random
 number the same. It takes no drawing part:
@@ -253,7 +254,7 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   `STRIP_FIT` (e2), `DEF_MORE`, `FIT`, `MORPH` (e3), `CAM_ALIAS` and the older `SCENE_SHORT` (e4), `sigMainS`, `XR_HERE`,
   `XR_TITLE`, `XR_STEP_LINES`, `FLOW_BOLD` (e6), `narrationFile`, `hasNarration`, `frameLife` (e7). They are release
   321's (`CLEAN_PARTS` in `tools/engine/story.mjs`, floored in `PART_FLOOR`): every `story.json` but the tutorial's
-  (308) says `needs` 321. airports' and proteins' graph maths (`bfs`, `bestPath`, `connectivity`, `mulberry`, the same
+  (308) and airports' (323, for `NETG`, above) says `needs` 321. airports' and proteins' graph maths (`bfs`, `bestPath`, `connectivity`, `mulberry`, the same
   69 lines in both models) are one file, `packages/airports/src/sets/graph.js`, pasted at each `model.js`'s line
   `//@@GRAPH@@` (proteins by `use('airports/graph')`, pass by `ORIGINALS`' `fill`; airports itself pastes `sets/netk.js`
   there since the pilot's part 2, the same maths on `NETG`). Left, and why: SPEC.md, "Found repeated, not moved".

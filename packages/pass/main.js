@@ -99,15 +99,17 @@ const A = i => NET.index.get(i);
 
 
 // ----------------------------------------------------------- graph maths --
-// bfs, bestPath, connectivity and mulberry: sets/graph.js, pasted in place of the next line by every build and test
-// that pastes this file (src/build.mjs; tools/engine/SPEC.md, "Taking another story's sets: uses")
-// The graph maths of the airports story's network (bfs, bestPath, connectivity) and the seeded random numbers (mulberry),
-// which the protein story's model held the same, byte for byte, until 7 December 2026: kept once here. Not a set: each
-// model.js (this story's and packages/proteins/src/sets/model.js) has a line //@@GRAPH@@ in its "graph maths" section, and
-// every build and test that pastes a model.js puts this file's text in its place (this story's src/build.mjs and
-// src/test-globe.mjs, the protein story's src/build.mjs and src/test-proteins.mjs, the pass story's src/build.mjs; the two
-// others take it by use('airports/graph'), so tools/engine/all.mjs rebuilds them after a change here). Each function reads
-// the pasting model's NET ({ N, E, adjS, adj, deg, eu, ev }) when it runs, never at load.
+// bfs, bestPath, connectivity and mulberry, pasted in place of the next line: sets/netk.js by the airports story's build
+// (on the shared parts MATHS and NETG, since networks-v323), sets/graph.js by the pass story's (tools/engine/SPEC.md,
+// "Taking another story's sets: uses"); the airports story's src/test-globe.mjs runs both
+// The graph maths (bfs, bestPath, connectivity) and the seeded random numbers (mulberry) that the airports story's and the
+// protein story's models held the same, byte for byte, until 7 December 2026: kept once here. Not a set: each model.js
+// (this story's and packages/proteins/src/sets/model.js) has a line //@@GRAPH@@ in its "graph maths" section. The protein
+// story's src/build.mjs and src/test-proteins.mjs, and the pass story's src/build.mjs (which pastes this story's model.js),
+// put this file's text in its place; those two builds take it by use('airports/graph'), so tools/engine/all.mjs rebuilds
+// them after a change here. This story's own build pastes sets/netk.js there instead since networks-v323 (the same maths
+// on the shared parts MATHS and NETG); its src/test-globe.mjs runs both and finds every answer the same. Each function
+// reads the pasting model's NET ({ N, E, adjS, adj, deg, eu, ev }) when it runs, never at load.
 function bfs(s, removed) {
   const { N, adjS, adj } = NET;
   const dist = new Int16Array(N).fill(-1), order = new Int32Array(N);

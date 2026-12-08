@@ -5,7 +5,7 @@ folder, the template, sets, chapters, explore mode, shared rooms, the headset, t
 publishing. Every example comes from the example story, `packages/hello/` (*Six handshakes*: sixty people in a ring,
 and how a few shortcuts bring everyone close). Open it beside this guide.
 
-It describes the app as it is at networks-v320 (7 December 2026). Where something is planned but not built, the text
+It describes the app as it is at networks-v323 (8 December 2026). Where something is planned but not built, the text
 says *Coming (step N)*: N is the step of `docs/plan-2026-12-06.md` that brings it. Until then, do it the way written
 here.
 
@@ -85,8 +85,10 @@ timeline as data: `TL_KINDS`, `tlNorm`, `tlChapters`, `TLX`, `tlLines`, `tlCheck
 `@globe-orbit`, `legendHTML`, `globeXR`, the rows `list`, `seg`, `big`, `plot`, `ends`), and below 321 if it names one of
 the clean-ups' parts (`CLEAN_PARTS`, 7 December 2026: `audioInit~2`, `STRIP_FIT`, `DEF_MORE`, `FIT`, `MORPH`,
 `CAM_ALIAS`, `sigMainS`, `XR_HERE`, `XR_TITLE`, `XR_STEP_LINES`, `FLOW_BOLD`, `narrationFile`, `hasNarration`,
-`frameLife`; both templates and the default engine files take them, so a story made from either template needs 321).
-Other parts are not checked: a story that takes a
+`frameLife`; both templates and the default engine files take them, so a story made from either template needs 321),
+below 321 if it names `tlNarration` (the narration's timing as data, section 4), and below 323 if it names `NETG` or
+`NETK` (the graph part and the network kit built on it; shells 321 and 322 went out without `NETG`). `PART_FLOOR` in
+`tools/engine/story.mjs` is the whole list. Other parts are not checked: a story that takes a
 part newer than its `needs` would break on an older app. A set of yours that takes `smin`, `smax` or `perp` (a `//#use`
 line in your own `engine/e1_head.js`, a copy of the default, before `//@@SETS@@`) is drawn by `tools/engine/shot.mjs`,
 not by a `harness.html` of your own that loads set files with the kit alone.
@@ -104,7 +106,7 @@ A first `story.json`:
   "title": "Your title", "kick": "A short line above it", "col": "#8fd3ff",
   "desc": "One sentence for its card.",
   "authors": "Your name",
-  "list": "hidden", "needs": 320, "engine": 1
+  "list": "hidden", "needs": 321, "engine": 1
 }
 ```
 

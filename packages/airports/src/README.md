@@ -17,7 +17,7 @@ build used to write (`build.mjs --full <file>` writes that program, `--full -` t
 ## What is where
 
 - `sets/model.js`: the routes (`NET_B64`: never edited by hand), `HOP_DIST`, the network (`NET`) and its maths
-  (`permutation`, `km`; `bfs`, `bestPath`, `connectivity` and `mulberry` are `sets/netk.js` in this story, `sets/graph.js` in the two that paste this file with it, below), the communities, `STATS` (NetworkX on the full graph), the geometry,
+  (`permutation`, `km`; `bfs`, `bestPath`, `connectivity` and `mulberry` are `sets/netk.js` in this story, `sets/graph.js` in the pass story, which pastes this file, and in the protein story's own model, below), the communities, `STATS` (NetworkX on the full graph), the geometry,
   the airports' and routes' shaders, the globe's scene (`buildScene`), the highlights, the closures' and the path's marks,
   and the search (`matches`, `findAirport`). Since 7 December 2026 the globe itself (the land and the lakes, their
   decoders, the sphere's and the glow's shaders and meshes, the light) is the shared parts' (`tools/engine/e2_scene.js`,
@@ -37,9 +37,9 @@ build used to write (`build.mjs --full <file>` writes that program, `--full -` t
   (`use('airports/graph')`) and `test-proteins.mjs`, and the pass story's build (`ORIGINALS`' `fill`, pasting this
   story's `model.js`), put it in place of `//@@GRAPH@@`; `test-globe.mjs` runs it beside `netk.js`. After editing it,
   `node tools/engine/all.mjs packages/airports/src/sets/graph.js` rebuilds proteins and pass. Its header, and `model.js`'s
-  comment above `//@@GRAPH@@`, still name this story's build among those that paste `graph.js`: both are pasted into the
-  protein and pass stories' `main.js` (the header) or pass's (the comment), so they are put right at the next release that
-  rebuilds those two for their own reasons, not now (the pilot keeps their programs byte for byte as they were).
+  header and comment above `//@@GRAPH@@`, say who pastes which since networks-v323 (put right on 8 December 2026, after
+  the release: the protein and pass stories' `main.js` changed in those comments only, their programs' fingerprints in
+  `src/program.json` the same).
 - `sets/globe.js`: the story's one set (`SETS.globe`): the globe's scene in the set's group, faded with it, lit, its
   atmosphere placed and its airports sized by a draw hook (the camera read from its `matrixWorld`), and what the
   hand-written frame did to the globe (its `applyUniforms`) done from the set's params (`globe_nodes` ... `globe_selp`; the
@@ -51,7 +51,7 @@ build used to write (`build.mjs --full <file>` writes that program, `--full -` t
   (`node tools/engine/shot.mjs airports globe`; the same declarations, so the same story).
 - `engine/e1_head.js` (again since the pilot's part 2, 7 December 2026): the default head
   (`tools/engine/defaults/e1_head.js`) with one more line, `//#use MATHS NETG`, the shared maths and graph maths
-  `sets/netk.js` reads (`NETG` needs 321: `PART_FLOOR`). Its own head, byte for byte the default since step 18, had been
+  `sets/netk.js` reads (`NETG` needs 323: `PART_FLOOR`; shells 321 and 322 went out without it, so `story.json` says 323). Its own head, byte for byte the default since step 18, had been
   deleted earlier that day. The story's description, which its first comment held, is in `packages/airports/README.md`.
 - `engine/e2_scene.js`: the names the story uses taken from the globe (`AM`, made in `sets/globe.js` with `GLOBE`), the
   shared scene parts, and the globe's look and camera (`@globe` without `globeSet` and `globePrep`: `globePose`, the
@@ -116,7 +116,7 @@ person sees or a room sends changed (the proof: `tools/engine/SPEC.md`, "Search"
 
 What stayed its own then, and why:
 
-- `e2_scene.js`: the globe made once (`AM`). (Its own camera, `[lat, lon, height above the surface, tilt, heading]`, and
+- `e2_scene.js`: the globe made once (`AM`; moved to `sets/globe.js` later that day, above). (Its own camera, `[lat, lon, height above the surface, tilt, heading]`, and
   its waypoints' `buildCamera` became the shared globe parts on 7 December 2026, below; the fixed waypoints are `globe`
   events, the path's still code. The `cam` it gives `tlRun`, `globeSetCam`, maps a named view of the globe to its form,
   so a copy's `cam` events still play.)

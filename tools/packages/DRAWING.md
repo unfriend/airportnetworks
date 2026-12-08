@@ -390,9 +390,10 @@ parts", "Who takes what", has the proof). What it draws fits none of the drawing
   path's tube. `BALLD` and `MOLC` have nothing to draw.
 
 The cost to watch on a headset: first it took all of `NETK` (about 53 KB of program: tables, packs and the pick grid
-besides the graph maths), and its whole program grew from 915,609 to 978,365 characters; the review found that, so the
-graph maths became the part `NETG` (about 7 KB), which `NETK` is built on, and airports takes `NETG` alone: 927,741
-characters, compiled in 6.2 ms in headless Chromium against 6.0 ms before the pilot (7.2 ms with all of `NETK`). The
+besides the graph maths), and its whole program grew by about 63 KB (to 978,365 characters on the pilot's branch); the
+review found that, so the graph maths became the part `NETG` (about 7 KB), which `NETK` is built on, and airports takes
+`NETG` alone: 927,694 characters at v323 as its build gives them (`node packages/airports/src/build.mjs --check`, comments
+counted, so a comment's change moves it; 915,518 at v322), compiled in 6.2 ms in headless Chromium against 6.0 ms before the pilot (7.2 ms with all of `NETK`). The
 explore Closures tab's curve, worked out the first time the tab shows (186 calls of `NETG.joined`, a search of its own
 over bytes), takes about 29 ms the first time and 23 ms warm in a fresh headless Chromium page, against 34 to 41 and 27 ms
 with the story's own copies (32 to 70 and 27 ms with `NETK`'s first `joined`, through `components()`). On a Quest these

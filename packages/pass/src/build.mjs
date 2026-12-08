@@ -1,6 +1,6 @@
 // Assembles packages/pass/main.js from the tour's kit (tools/engine/kit.js), the airports story's globe and the cell map story's
-// cell (taken from packages/airports/src/sets/model.js, with its sets/graph.js pasted at //@@GRAPH@@ as airports' own build
-// does, and packages/spatial/src/sets/model.js as they are, see ORIGINALS), the sets and the engine parts in this folder.
+// cell (taken from packages/airports/src/sets/model.js, with its sets/graph.js pasted at //@@GRAPH@@ as the protein story's
+// build does, and packages/spatial/src/sets/model.js as they are, see ORIGINALS), the sets and the engine parts in this folder.
 // usage (from the repository root): node packages/pass/src/build.mjs        -> writes packages/pass/main.js (and gen/, for the harness)
 //                                   node packages/pass/src/build.mjs --check -> exits 1 if packages/pass/main.js is out of date
 //                                   node packages/pass/src/build.mjs --full <file> -> the whole program to <file>

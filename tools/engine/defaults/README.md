@@ -14,8 +14,10 @@ own.
   took it that day too, and holds its own again since the pilot's part 2 (the default and `//#use MATHS NETG`).
 - `e2_scene.js`: the scene's parts and `STRIP_FIT`; no `SET_ORDER`: the story declares its sets' order in its own
   `e3_story.js` (the build refuses a story that does not: `NEEDS_DECL` in `tools/engine/story.mjs`).
-- `e5_xr.js`: `//#use @xr`, the headset's 113 parts (micro, mutation, ovary, qubits, soil and topo take it: their own
-  byte-for-byte copies were deleted on 7 December 2026, the owner's word).
+- `e5_xr.js`: `//#use @xr`, the headset's 113 parts. Nine stories take it: micro, mutation, ovary, qubits, soil and topo
+  (their own byte-for-byte copies were deleted on 7 December 2026, the owner's word), and cellstress, crowds and hello
+  (theirs, the same but for one blank line, went the same day); both templates too. `tools/engine/SPEC.md`, "Defaults",
+  has the table of who takes each default, written by `tools/engine/takenby.mjs`.
 - `e6_panels.js`: the headset's panel: `@panel`, the story's points, the panes `PANES` describes (`drawTabPane`,
   `drawPane`), `sigMainX`.
 - `e7_app.js`: narration (only when the package has `audio/narration.mp3`: `narrationFile`, `hasNarration`,
