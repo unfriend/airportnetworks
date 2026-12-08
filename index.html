@@ -6738,10 +6738,17 @@ HOST.bare = (function () {
     const key = (back && back.key) || keys.find(k => hp.has(k)) || (first ? first.key : ((self.STORY_EXTRA || [])[0] || { key: 'studio' }).key);
     if (hp.has('panels')) HOST.panels.set(key, hp.get('panels'));   // (for the story the link opens)
     HOST.arrange.boot(hp, key);   // (#<key>&arr=<name>: the story plays that copy on the relay; &edit edits it)
+    // (a shared room's address naming no story: the room's station decides, and this first story only shows until it does.
+    // It is no one's pick: a station followed while it loads stays followed, an All stories circle's arc is not picked for
+    // everyone, and once the room has chosen it is not started at all; shared.js's booting)
+    const inRoom = !back && hp.has('s') && !keys.some(k => hp.has(k));
+    if (inRoom && HOST.collab.booting) HOST.collab.booting(key);
     // the Stories screen is the landing page (no address, or #stories); a shared story link opens that story
     HOST.start(key, true, back).then(() => {
       if (hp.has('experiments') && !back) HOST.menu.open('experiments');   // (#experiments: the Stories screen on its Experiments set)
-      if (back ? back.picking : !keys.some(k => hp.has(k)) && !hp.has('t') && !hp.has('explore')) HOST.openPicker();
+      // (in a room, not over the story of the station the room gave this page meanwhile)
+      const L = inRoom && HOST.collab.live(), atSt = !!L && L.story === HOST.curKey;
+      if (back ? back.picking : !keys.some(k => hp.has(k)) && !hp.has('t') && !hp.has('explore') && !atSt) HOST.openPicker();
       HOST.live.restored(back);
       HOST.dev.boot();   // (developer mode: what is new, over the Stories screen or the story the link opened)
     });

@@ -211,6 +211,9 @@
     net: '', netSrc: '', netState: '', netBusy: null, netAt: 0, pretend: '', near: null, nearErr: '', nearAt: 0, nearBusy: false, auto: '', autoRid: '', made: '', rejoining: false, stranger: '',
     listing: { dialog: false, menu: false },   // (the dialog and the headset's menu, open: what pump may update)
     st: [], stById: new Map(), mine: '', live: '', picked: false, follow: '', zone: '', cand: '', stood: new Set(), candAt: 0, going: new Map(), goAt: 0,
+    // (the page's own first story under a room's address, index.html's boot: no one's pick, so it never stops a station followed
+    // while it loads nor picks at an All stories circle, and once the room has chosen it is not started at all: booting)
+    boot: '',
     // a person followed (a page only): their member id and name, where their presence last put them, since when they are
     // gone from the members (0: there), and the name of one who left (said in the dialog while their last station stays)
     who: '', whoName: '', whoSt: '', whoGone: 0, whoLeft: '',
@@ -2681,7 +2684,8 @@
   // HOST.start is about to run a story: one the person picked themselves (the Stories screen, a headset's
   // menu) takes them away from their station, which stops following it here
   function starting(key) {
-    const asked = C.going.has(key), t = performance.now();
+    const boot = !!C.boot && C.boot === key, asked = C.going.has(key) || boot, t = performance.now();
+    C.boot = '';   // (the boot's first story, or anything after it: the next start is a person's or the room's again)
     C.going.delete(key);
     for (const [k, at] of C.going) if (t - at > 60000) C.going.delete(k);
     const L = liveSt();
@@ -2762,6 +2766,14 @@
   // HOST.start asks first: a person's story at an All stories circle (a card, the page's Stories screen) is its pick; a
   // story the room asked for (goTo), the one it runs already, or no such circle here: false, and HOST.start goes on
   function allPick(key) {
+    // (the page's own first story, index.html's boot: once the room has given this page a station or a person to follow, it is
+    // not started, the room's choice stands; before that it goes on as no one's pick, never this circle's: starting)
+    if (C.boot && C.boot === key) {
+      if (!(C.follow || C.live || C.mine || C.who)) return false;
+      log('boot story dropped', { story: key, st: C.follow || C.live || C.mine });
+      C.boot = '';
+      return true;
+    }
     // (Everyone into one story: a headset starts no story of its own, nor a page at its circle, but the one its circle runs;
     // a request of the room's that the circle no longer runs, C.going, is dropped quietly: it put its story back meanwhile)
     const N = sameNow();
@@ -14797,6 +14809,8 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     // introduction server ('' PeerJS's public one, 'off', or host[:port][/path])
     get via() { return C.via; }, get role() { return (C.ws && C.ws.role) || ''; }, get peer() { return C.peer; }, setPeer: s => setPeer(s, 'typed'),
     stations: () => C.st, station: id => C.stById.get(id) || null, mine: () => C.mine, live: () => liveSt(), following: () => C.follow,
+    // (index.html's boot, under a room's address with no story named: the first story it starts is no one's pick, allPick)
+    booting: key => { C.boot = String(key || ''); },
     arc: () => arcSt(),   // the room's arc (its first All stories circle while it has no other: everyone at it), or null
     // a person followed from this page (their member id; '' none): whichever station they stand at, switching as they walk
     followPerson: id => followPerson(id), followingWho: () => C.who,
