@@ -370,9 +370,9 @@ legible. No other story draws through them yet: a story takes them when it is ne
 
 **The first story to take them: airports** (the framework's pilot, part 2, 7 December 2026; the owner: "do as much of it
 now but only change it for the airports story for now", and for the shared drawing and network parts "Yes, with a headset
-check"). It takes `MATHS` (its seeded random numbers, `MATHS.rng`) and `NETK` (its shortest paths, the search from an
-airport and what stays joined as airports close: `NETK.reach`, `best`, `joined`, which grew for it), in its own
-`src/engine/e1_head.js`; its pictures, draws and triangles are the same as before (`tools/engine/SPEC.md`, "The drawing
+check"). It takes `MATHS` (its seeded random numbers, `MATHS.rng`) and `NETG` (its shortest paths, the search from an
+airport and what stays joined as airports close: `NETG.reach`, `best`, `joined`, which grew for it; the network kit
+`NETK`'s graph maths, a part of their own since the pilot's fix round), in its own `src/engine/e1_head.js`; its pictures, draws and triangles are the same as before (`tools/engine/SPEC.md`, "The drawing
 parts", "Who takes what", has the proof). What it draws fits none of the drawing parts, and the numbers here say why:
 
 - **Labels.** At most 6 on show at once in the story (the shortest path's airports) and, in explore mode, the eight hubs,
@@ -388,10 +388,14 @@ parts", "Who takes what", has the proof). What it draws fits none of the drawing
 - **Balls.** None: its airports are points (one draw), its pillars one instanced draw, the path's stops part of the
   path's tube. `BALLD` and `MOLC` have nothing to draw.
 
-The cost to watch on a headset: `NETK` is a large part (about 57 KB of program with its comments; tables, packs and the
-pick grid besides the graph maths), so airports' whole program grew from 915,518 to 978,272 characters, parsed when the
-story opens; and the explore Closures tab's curve, worked out the first time the tab shows (186 calls of `NETK.joined`),
-took 15 to 18 ms in headless Chromium with the story's own copies and 28 ms with `NETK` (Node: 19.5 against 23 ms).
+The cost to watch on a headset: first it took all of `NETK` (about 53 KB of program: tables, packs and the pick grid
+besides the graph maths), and its whole program grew from 915,609 to 978,365 characters; the review found that, so the
+graph maths became the part `NETG` (about 7 KB), which `NETK` is built on, and airports takes `NETG` alone: 927,741
+characters, compiled in 6.2 ms in headless Chromium against 6.0 ms before the pilot (7.2 ms with all of `NETK`). The
+explore Closures tab's curve, worked out the first time the tab shows (186 calls of `NETG.joined`, a search of its own
+over bytes), takes about 29 ms the first time and 23 ms warm in a fresh headless Chromium page, against 34 to 41 and 27 ms
+with the story's own copies (32 to 70 and 27 ms with `NETK`'s first `joined`, through `components()`). On a Quest these
+are one long frame, the first time the tab shows, as before.
 
 ## MOLC's middle level and the discard (7 December 2026)
 

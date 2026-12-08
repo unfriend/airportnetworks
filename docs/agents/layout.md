@@ -298,8 +298,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   in `tools/engine/e2_scene.js` (`MOLS molLoad molParse molMaterial molMesh molInstanced`) load and draw them, and
   `molCoarse` and `MOLC` (step 10) draw a crowd of them at three distances from the files' `coarse` lists;
   `view.html` (not part of the app) shows a model's looks and levels; `test/models.json` four test entries.
-- `tools/nets/` - networks as data (`SPEC.md`; the engine's parts `NETK` in `tools/engine/e1_head.js`, `DRAW` and
-  `NETD` in `e2_scene.js`): `netk.mjs` (NETK for Node, the part's own text), `pack.mjs` (a wwiznet folder to a `.bin`
+- `tools/nets/` - networks as data (`SPEC.md`; the engine's parts `NETG` and `NETK` in `tools/engine/e1_head.js`, `DRAW`
+  and `NETD` in `e2_scene.js`): `netk.mjs` (NETG and NETK for Node, the parts' own text), `pack.mjs` (a wwiznet folder to a `.bin`
   pack; `--check`), `gen.mjs` (a seeded test set of up to 100,000 nodes with its picture pages, written with `--out`
   outside the repository, never committed; its `makeSet` also makes the studio's small test scene, slice N2), `pages.mjs` (KTX2 ETC1S picture pages made and read back with the app's
   `basis/` encoder and transcoder; the bleeding check), `test.mjs` (the tables, the maths, the pack, the pick grid, the

@@ -420,7 +420,7 @@ bytes or 0 normalised lines, and every story's part-reach record (below) keeps i
   the line `//@@GRAPH@@` (airports' build and `test-globe.mjs`; proteins' build by `use('airports/graph')` and
   `test-proteins.mjs`; the pass story's build by `ORIGINALS`' `fill`): the functions stand where they stood in each
   program ("Taking another story's sets: uses"). Later the same day airports' own build pasted `sets/netk.js` there
-  instead, the same maths on `NETK` and `MATHS` ("The drawing parts", "Who takes what"); `graph.js` stays proteins' and
+  instead, the same maths on `NETG` and `MATHS` ("The drawing parts", "Who takes what"); `graph.js` stays proteins' and
   pass's, and `test-globe.mjs` runs both.
 
 ### Found repeated, not moved
@@ -680,10 +680,10 @@ drawlab's own
 - drawlab: `MATHS`, `SLICE` (its head), `molCoarse`, `BALLD`, `MOLC`, `LABELD` (its `e2_scene.js`): every part, the bench
   that measured them.
 - airports (the framework's pilot, part 2, 7 December 2026; the owner: "do as much of it now but only change it for the
-  airports story for now", "Yes, with a headset check"): `MATHS` and `NETK` in its own `engine/e1_head.js` (the default
-  head and that line). Its graph maths, `bfs`, `bestPath`, `connectivity` and `mulberry`, are `sets/netk.js`, a few lines
-  over `NETK.reach`, `NETK.best` (weight `Math.log(degree)`), `NETK.joined` and `MATHS.rng`, on `NETK.csr` of its routes in
-  their order (each row in `NET.adj`'s order, so ties go as before); its build pastes that file in place of `sets/model.js`'s
+  airports story for now", "Yes, with a headset check"): `MATHS` and `NETG` (the network kit's graph maths, below) in its own
+  `engine/e1_head.js` (the default head and that line). Its graph maths, `bfs`, `bestPath`, `connectivity` and `mulberry`,
+  are `sets/netk.js`, a few lines over `NETG.reach`, `NETG.best` (weight `Math.log(degree)`), `NETG.joined` and
+  `MATHS.rng`, on `NETG.csr` of its routes in their order (each row in `NET.adj`'s order, so ties go as before); its build pastes that file in place of `sets/model.js`'s
   line `//@@GRAPH@@`. The story's own copies, `sets/graph.js`, stay for the two that paste them with `model.js`: the
   protein story (`use('airports/graph')`) and the pass story (`ORIGINALS`' `fill`), whose programs are the same
   (`progdiff` 0 lines, and the exposome's); `model.js` is not changed, so what pass pastes is as it was (its own copies of
@@ -696,33 +696,44 @@ drawlab's own
   draw); `SLICE` (airports has no build slices: its globe is built in one load step, about 95 ms here, the routes' buffers
   sent in the load by the set's `prime`); `BALLD` and `MOLC` (no balls or molecules: its airports are points, its pillars
   one instanced draw, its paths' stops part of each path's tube).
-- `NETK` grew for airports (`reach`, `best`, `joined`, `skip` in `bfs` and `components`; `tools/nets/SPEC.md`, "NETK"),
-  so `PART_FLOOR` holds `NETK` at 321 (`tools/engine/story.mjs`): a story taking it needs that shell. The studio takes
-  `NETK` whole, so `stories/studio.js` holds the new functions too (the same code otherwise; `bfs` is `reach`'s distances).
-  airports' whole program grew by about 63 KB (915,518 to 978,272 characters: `NETK`, about 57 KB with its comments, and
-  `MATHS` in, `graph.js`'s 67 lines out), which a headset parses when the story opens.
+- `NETG` (the pilot's fix round, 7 December 2026): the graph maths, `csr`, `degree`, `bfs`, `reach`, `path`, `best`,
+  `components` and `joined`, a part of their own (about 7 KB of program) since the review found airports took the whole
+  of `NETK` (about 53 KB: tables, packs, picture pages, the pick grid) for four of them, its program 63 KB larger. `NETK`
+  is built on it and hands each on under the same name (`NETK.csr` is `NETG.csr`), so its callers are unchanged, but
+  whatever takes `NETK` takes `NETG` before it: `//#use NETG NETK` (the studio, `tools/studio/taken.txt`;
+  `tools/nets/netk.mjs` runs both parts' text), and a story's build refuses `NETK` without `NETG` before it (`NEEDS_DECL`
+  and `PART_BEFORE`, `tools/engine/story.mjs`). `reach`, `best`, `joined` and the `skip` in `bfs` and `components` are new
+  for airports (`tools/nets/SPEC.md`, "NETG"), so `PART_FLOOR` holds `NETG` and `NETK` at 321: a story taking either
+  needs that shell. airports' whole program grew by about 12 KB (915,609 to 927,741 characters: `MATHS` and `NETG` in,
+  `graph.js`'s 67 lines out; 978,365 with all of `NETK`), which compiles in 6.2 ms in headless Chromium against 6.0 ms
+  before (7.2 ms with all of `NETK`), best of 15.
 
 The proof (7 December 2026): `node packages/airports/src/test-globe.mjs` runs `model.js` twice in Node, with `netk.js`
-and with `graph.js`, on the real network: `NETK.csr`'s rows equal `NET.adj`; `mulberry` the copy's numbers (10,000 of
+and with `graph.js`, on the real network: `NETG.csr`'s rows equal `NET.adj`; `mulberry` the copy's numbers (10,000 of
 each of 12 seeds) and `permutation`'s shuffles; `connectivity`'s three numbers exactly the same under 206 closures (none,
-the story's, explore's whole curve, 20 at random); `bfs` from every airport with none and three closures (12,856
+the story's, explore's whole curve, 20 at random); on 30 small networks with routes repeated and loops (which the real
+one lacks), `connectivity`, `bfs` and `bestPath` the same in 126,210 calls; `bfs` from every airport with none and three closures (12,856
 searches: distances, order, reach); `bestPath` for 9,652 pairs (from every airport to two others, every third under each
 of the three closures, the story's pairs): every path and count the same, 6,884 of them with several shortest paths and
 77 of those with a step chosen between neighbours as heavy (the row order decides). `tools/nets/test.mjs` tests the new
 functions against brute force. `progdiff`: pass, the exposome and proteins 0 lines; airports `MATHS` and `NETK` in,
-`graph.js` out. The globe set drawn by `shot.mjs` with five sets of params, before and after: the same PNG bytes and the
+`graph.js` out (`NETG` in place of `NETK` since the fix round). The globe set drawn by `shot.mjs` with five sets of params, before and after: the same PNG bytes and the
 same draws, triangles, points and lines. The whole story in headless Chromium, before and after in scratch copies stamped
-release 321 (airports needs it): at 22 story times every picture the same (but 3 pixels of one, by a shade) and the
+release 321 (airports needs it; with `NETK`, and again with `NETG` in the fix round): at 22 story times every picture the same (but 3 pixels of one, by a shade) and the
 renderer's draws, triangles, points and lines and the panel's text the same; in 11 explore states (an airport, two paths,
 three closures, a path with closures, a closed airport, the hubs, a community alone) the same draws, triangles, points,
 lines, pane text and camera, and the canvas the same pixel for pixel once explore's eases are run to their end; the page's
 labels may settle a pixel or two apart, as they do between two pages of the same copy (their places are worked out frame
 by frame from where they were). `same.mjs` on airports, pass, the exposome and proteins differs no more than the before
-copy against itself; the smoke block `airports` and `check.mjs packages/airports --load` pass there. The cost: the same
-calls timed in Node, `connectivity` under the Closures curve's 186 closure sets 19.5 ms with the copies and 23 ms with
-`NETK.joined` (a search over the parts reads each link from both ends; a union-find over the rows came out slower, 31
-ms), `bfs` from 500 airports 37 against 44 ms, `bestPath` for 500 pairs 357 against 309 ms (headless Chromium: the curve
-15 to 18 against 28 ms): the curve is worked out once, the first time the Closures tab shows.
+copy against itself; the smoke block `airports` and `check.mjs packages/airports --load` pass there (and in the fix
+round the blocks `studio datanet` and `studio dnetconv`, `tools/nets/test.mjs`, 101 of 101, and `test-convert.mjs`, 60
+of 60, for the studio's `NETK` on `NETG`). The cost: `connectivity` under the Closures curve's 186 closure sets, each way
+in a fresh page of headless Chromium, about 29 ms the first time and 23 ms warm with `NETG.joined` (a search of its own
+over bytes), against 34 to 41 and 27 ms with the story's own union of parts, and 32 to 70 and 27 ms with the first
+`NETK.joined` (through `components()`, which the fix round dropped; a union of parts over the rows, 31 ms in Node, or over
+the links' ends came out slower); in Node 29 and 22 ms against 32 and 21. In Node, `bfs` from 500 airports 37 against 44
+ms, `bestPath` for 500 pairs 357 against 309 ms (the copies against the shared part). The curve is worked out once, the
+first time the Closures tab shows.
 
 ## Panes and state described once (slice P1-7, step 13, 7 December 2026)
 
