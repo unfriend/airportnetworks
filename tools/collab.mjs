@@ -198,6 +198,8 @@ const FLAGS = [
   ['--all', 'only the All stories and Back to the lobby circles: allRound, in a room of its own (main)'],
   ['--same', 'only Everyone into one story (developer mode): sameRound, in a room of its own (main)'],
   ['--reset', 'only everyone\'s settings back to the defaults (developer mode): resetRound, in a room of its own (main)'],
+  ['--hush', 'only the room\'s join and leave sounds on and off (developer mode): hushRound, in a room of its own (main)'],
+  ['--hold', 'only a pick\'s clock held until the presser\'s copy has loaded, its timeout, and the Studio card at an All stories circle: holdRound, in a room of its own (main)'],
   ['--guide', 'only the room setup guide and Touch the spot: guideRound, in a room of its own (main)'],
   ['--token', 'only the relay\'s password: tokenRound, a relay of its own with COLLAB_TOKEN (not in the main run)'],
   ['--studio', 'only the studio in a room: studioRound, relays of its own with --scenes (main)'],
@@ -480,6 +482,8 @@ const CODE_ONLY = argv.includes('--code');   // (only a room joined by its code 
 const ALL_ONLY = argv.includes('--all');   // (only the All stories and Back to the lobby circles: allRound, in a room of its own)
 const SAME_ONLY = argv.includes('--same');   // (only Everyone into one story: sameRound, in a room of its own)
 const RESET_ONLY = argv.includes('--reset');   // (only everyone's settings back to the defaults: resetRound, in a room of its own)
+const HUSH_ONLY = argv.includes('--hush');   // (only the room's join and leave sounds: hushRound, in a room of its own)
+const HOLD_ONLY = argv.includes('--hold');   // (only a pick's clock held for the presser, and the studio at an All stories circle: holdRound)
 const GUIDE_ONLY = argv.includes('--guide');   // (only the room setup guide and Touch the spot: guideRound, in a room of its own)
 const TOKEN_ONLY = argv.includes('--token');   // (only the relay's password: tokenRound, a relay of its own with COLLAB_TOKEN; not in the main run)
 const STUDIO_ONLY = argv.includes('--studio');   // (only the studio in a room: studioRound, relays of its own with --scenes)
@@ -4927,14 +4931,17 @@ async function allRound() {
   switched = switched && await ready(H, PK);
   if (switched) { await H.evaluate(() => HOST.cur.peek('xrAdopt()')); await frames(H, 600); }
   const okA = await ready(A, PK), okB = await ready(B, PK);
+  const play1 = await until(A, id => { const v = HOST.collab.val('st.' + id + '.play'); return !!v && v.playing === true; }, AID, 40000) ? await A.evaluate(id => HOST.collab.val('st.' + id + '.play'), AID) : null;
   await sleep(1500);
   await frames(H, 300);   // (the pretend headset's clock moves only in frames it is given: none while the pages loaded)
   const hc = await clockOf(H), bc = await clockOf(B), ac = await clockOf(A), still = await arcOf(A), hs = await H.evaluate(() => (HOST.cur.peek('xrUpdate(APP.mode === "story" ? storyState(storyT(APP.t)) : XS)'), { stories: HOST.cur.peek('XR.stories'), world: HOST.cur.peek('GL.world.visible'), placing: HOST.room.placing(), cards: HOST.room.cards() }));
-  // (from its start: no further on than the time since the pick, which a loaded machine's story load can make long)
-  const since = play0 ? (await A.evaluate(() => HOST.collab.now()) - play0.at) / 1000 : 0;
-  check('arc: a card pressed there picks its story for everyone: the arc\'s story its key (still the arc), from its start, playing, on the headset and both pages following it',
-    press && !!play0 && play0.mode === 'story' && play0.t === 0 && play0.playing === true && switched && okA && okB && hc[0] === 'story' && hc[1] && hc[2] < since + 2 && bc[0] === 'story' && bc[1] && Math.abs(bc[2] - hc[2]) < 3 &&
-    ac[0] === 'story' && ac[1] && !!still && still.story === PK && !hs.stories && hs.world && hs.placing && !hs.cards && !(await B.evaluate(() => HOST.picking)), JSON.stringify({ press, pk1, play0, switched, okA, okB, hc, bc, ac, since, still, hs }));
+  // (from its start: no further on than the time since the pick, which a loaded machine's story load can make long; v329: the
+  // pick held at 0, paused, until the pressing headset's own copy has loaded, then from 0, playing: since counts from then)
+  const held0 = !!play0 && play0.playing === false && !!play0.hold && play0.hold.by === hId;
+  const since = play1 ? (await A.evaluate(() => HOST.collab.now()) - play1.at) / 1000 : 0;
+  check('arc: a card pressed there picks its story for everyone: the arc\'s story its key (still the arc), from its start (held at 0 until the headset\'s own copy has loaded, then playing), on the headset and both pages following it',
+    press && !!play0 && play0.mode === 'story' && play0.t === 0 && (play0.playing === true || held0) && !!play1 && play1.t === 0 && !play1.hold && switched && okA && okB && hc[0] === 'story' && hc[1] && hc[2] < since + 2 && bc[0] === 'story' && bc[1] && Math.abs(bc[2] - hc[2]) < 3 &&
+    ac[0] === 'story' && ac[1] && !!still && still.story === PK && !hs.stories && hs.world && hs.placing && !hs.cards && !(await B.evaluate(() => HOST.picking)), JSON.stringify({ press, pk1, play0, play1, switched, okA, okB, hc, bc, ac, since, still, hs }));
   if (shots) await headView(H, path.join(shots, 'all-2-picked.png'), ALs.yaw, -0.2, [1280, 800]);   // (the story picked there, playing)
   // the story panel's Stories button: back to the cards, for everyone there (the arc's keys gone)
   await frames(H, 300);
@@ -5249,7 +5256,7 @@ async function sameRound(dir) {
   const a0 = await A.evaluate(id => { const s = HOST.collab.station(id); return { s: s && { x: s.x, z: s.z, yaw: s.yaw, arc: s.arc, sync: s.sync }, play: HOST.collab.val('st.' + id + '.play'), same: HOST.collab.val('same') }; }, AID);
   check('one story: Everyone into this story (the dialog, the circles locked) makes the room\'s All stories circle where a page makes the arc (the room had none: a circle beside the others) on that story, from its start, playing; the room\'s key names it',
     lk0 && !!on && on.on === true && on.st === AID && on.story === KS && made && !!a0.s && a0.s.x === 0 && a0.s.z === 0 && a0.s.arc === false && a0.s.sync === false &&
-    !!a0.play && a0.play.mode === 'story' && a0.play.t === 0 && a0.play.playing === true && !!a0.same && a0.same.by === aId && a0.same.on === true, JSON.stringify({ lk0, on, made, a0 }));
+    !!a0.play && a0.play.mode === 'story' && a0.play.t === 0 && (a0.play.playing === true || (!!a0.play.hold && a0.play.hold.by === aId)) && !!a0.same && a0.same.by === aId && a0.same.on === true, JSON.stringify({ lk0, on, made, a0 }));
   // every headset at that circle at once, wherever it was, with the story; the page follows it
   const pulled = async H => {
     let ok = false;
@@ -5260,8 +5267,10 @@ async function sameRound(dir) {
   };
   const pp = await Promise.all(hs.map(pulled));
   const okA = await until(A, id => HOST.collab.following() === id, AID, 8000) && await ready(A, KS);
+  // (v329: held at 0 until the page's own copy has loaded, then from 0, playing: since counts from then)
+  const p1 = await until(A, id => { const v = HOST.collab.val('st.' + id + '.play'); return !!v && v.playing === true; }, AID, 40000) ? await A.evaluate(id => HOST.collab.val('st.' + id + '.play'), AID) : null;
   await Promise.all(hs.map(H => frames(H, 300)));
-  const since = a0.play ? (await A.evaluate(() => HOST.collab.now()) - a0.play.at) / 1000 : 0;
+  const since = p1 ? (await A.evaluate(() => HOST.collab.now()) - p1.at) / 1000 : 0;
   const c1 = await clockOf(H1), c2 = await clockOf(H2), ca = await clockOf(A), w1 = await where(H1), w2 = await where(H2);
   const playing = c => c[0] === 'story' && c[1] && c[2] < since + 2;
   const lkP = await A.evaluate(() => HOST.collab.locked);
@@ -5486,6 +5495,193 @@ async function resetRound(dir) {
     await P.evaluate(() => HOST.collab.dialog(false));
   }
   for (const p of [P, H0, H1, H2, H3, H4]) await p.context().close().catch(() => {});
+}
+
+// The room's join and leave sounds (v329, FORMAT networks-71; the owner, 8 December 2026, headset Barbara: "Sometimes I hear
+// a beep when I or someone else joins a new room, give me an option to turn off this beep per room"): a page in developer
+// mode switches them off from the Shared dialog's row (the room's key hush); a page listening (its HOST.sfx.play wrapped)
+// hears the join and leave notes before, none while they are off, and them again once a pretend headset in developer mode
+// (in a session, off its origin) switches them on from its Debug tab's row, which fits its 1,920 px canvas with it. A page
+// without developer mode has no row and is refused
+async function hushRound() {
+  const A = await open('#stories');
+  await A.evaluate(() => HOST.dev.set(true));
+  await A.evaluate(async () => { await HOST.collab.detect(); HOST.collab.create(); });
+  await until(A, () => HOST.collab.status === 'open', null, 10000);
+  const rc = await A.evaluate(() => HOST.collab.code);
+  const B = await open('#s=' + rc, { width: 320, height: 200 });
+  await until(B, () => HOST.collab.status === 'open' && HOST.collab.internals().welcomed, null, 20000);
+  // (every sound B's shell asks for, by name: shared.js plays through HOST.sfx.play)
+  await B.evaluate(() => { const f = HOST.sfx.play; window.__played = []; HOST.sfx.play = function (n, o) { window.__played.push(n); return f.call(this, n, o); }; });
+  const heard = () => B.evaluate(() => window.__played.filter(n => n === 'join' || n === 'leave'));
+  const comeAndGo = async () => {
+    await B.evaluate(() => { window.__played = []; });
+    const n0 = await B.evaluate(() => HOST.collab.internals().members.length);
+    const V = await open('#s=' + rc, { width: 320, height: 200 });
+    await until(B, n => HOST.collab.internals().members.length > n, n0, 20000);
+    await sleep(2200);   // (the join note comes a second after the member list, so its presence can say where they stand)
+    await V.context().close().catch(() => {});
+    await until(B, n => HOST.collab.internals().members.length <= n, n0, 20000);
+    await sleep(1200);
+    return heard();
+  };
+  const h0 = await comeAndGo();
+  check('hush: with the room\'s join and leave sounds on (the default), a page hears the notes for someone joining and leaving', h0.includes('join') && h0.includes('leave'), JSON.stringify(h0));
+  // off from the dialog's row (developer mode); a page without developer mode has no row and is refused
+  const off = await A.evaluate(() => { HOST.collab.dialog(true); const r = document.querySelector('#shared .sh-hush'), b = document.querySelector('[data-sh="hush"]');
+    const shown = !!r && !r.hidden && getComputedStyle(r).display !== 'none', before = b && b.textContent; if (b) b.click(); const v = HOST.collab.hush();
+    return { shown, before, v }; });
+  await sleep(400);
+  const offLabel = await A.evaluate(() => { const b = document.querySelector('[data-sh="hush"]'), t = b && b.textContent; HOST.collab.dialog(false); return t; });
+  const bOff = await until(B, () => HOST.collab.hushed(), null, 5000);
+  const noRow = await B.evaluate(() => { HOST.collab.dialog(true); const r = document.querySelector('#shared .sh-hush'), out = { hidden: !r || getComputedStyle(r).display === 'none', set: HOST.collab.hushSet(false) }; HOST.collab.dialog(false); return out; });
+  check('hush: the Shared dialog\'s row (developer mode) switches them off for the room (its key hush on, by this page); a page without developer mode has no row and is refused',
+    off.shown && off.before === 'Join and leave sounds: on' && !!off.v && off.v.on === true && offLabel === 'Join and leave sounds: off' && bOff && noRow.hidden && noRow.set === false, JSON.stringify({ off, offLabel, bOff, noRow }));
+  const h1 = await comeAndGo();
+  const lg = await B.evaluate(() => window.__collabLog.filter(e => e.ev === 'join and leave sounds: off').length);
+  check('hush: while they are off, the page plays no note for someone joining or leaving', !h1.length && lg >= 1, JSON.stringify({ h1, lg }));
+  // on again from a pretend headset's Debug tab (developer mode, in a session): its row beside Defaults on joining, the tab
+  // within its canvas
+  const H = await open('#s=' + rc, { width: 320, height: 200 });
+  await until(H, () => HOST.collab.status === 'open', null, 20000);
+  await ready(H, 'airports', 150000);
+  await xrInstall(H, { mode: 'immersive-vr', features: ['local-floor'], local: LOCAL, floor: FLOOR, shared: SHARED, sharedId: '', head: [0.4, 1.6, -0.3, 0.7] });
+  await H.evaluate(() => window.__xr.begin());
+  await frames(H, 400);
+  await H.evaluate(() => HOST.dev.set(true));
+  await B.evaluate(() => { window.__played = []; });
+  const dbg = await H.evaluate(() => { const X = window.__xr; HOST.collab.panelOpen(true); HOST.collab.menuTab('debug'); X.step(); X.step();
+    const P = HOST.collab.overlay().panel, ids = HOST.collab.menuIds(), r = HOST.collab.menuFind('hush'), l1 = r && r.label, fj = HOST.collab.menuFind('freshjoin');
+    const row = !!(r && fj && Math.abs(r.y - fj.y) < 1);
+    if (r && r.fn) r.fn(); X.step(); X.step();
+    const r2 = HOST.collab.menuFind('hush'), l2 = r2 && r2.label, need = HOST.collab.overlay().panel.need;
+    return { l1, l2, row, has: ids.includes('hush'), need, h: P.h, tall: window.__collabLog.filter(e => e.ev === 'menu too tall').map(e => e.tab + ' ' + e.y) }; });
+  const on = await until(A, () => !HOST.collab.hush(), null, 5000) && await until(B, () => !HOST.collab.hushed(), null, 5000);
+  console.log(`note: the Debug tab here (a room, VR, developer mode) wants ${dbg.need} px of ${dbg.h}`);
+  check('hush: a pretend headset\'s Debug tab (developer mode) has Join and leave sounds beside Defaults on joining, says off, and its press puts them on again for the room; the tab fits its canvas',
+    dbg.has && dbg.l1 === 'Join and leave sounds: off' && dbg.l2 === 'Join and leave sounds: on' && dbg.row && on && dbg.need > 0 && dbg.need <= dbg.h && !dbg.tall.length, JSON.stringify({ dbg, on }));
+  const h2 = await comeAndGo();
+  check('hush: on again, the page hears the notes for someone joining and leaving', h2.includes('join') && h2.includes('leave'), JSON.stringify(h2));
+  await H.evaluate(() => window.__xr.end()).catch(() => {});
+  for (const p of [A, B, H]) await p.context().close().catch(() => {});
+}
+
+// A story picked at a circle waits for the presser's own copy (v329, FORMAT networks-71; the owner, 8 December 2026, headset
+// Emmy, the dive at an All stories circle: "It looks like stories start before they actually load it in the current version,
+// which means this story was actually at 0.11 instead of 0.0 when I actually loaded into it"); and the Studio card at an All
+// stories circle (headset Barbara: "it throws me out of the all-stories circle even"). A room of its own: a page that made it,
+// a pretend headset (AR, lined up, off its origin) walked into an All stories circle. The studio picked there (HOST.go, as its
+// card does) opens at that circle, the headset still at it. Then a page following the circle; the headset picks a story whose
+// file comes 8 s late on it: the room's clock held at 0, paused (hold: the headset), the page waiting at 0 with it loaded,
+// until the headset's copy has loaded, then from 0, playing, on both; a page whose file comes 6 s late joins at the room's
+// time. The timeout (shortened to 4 s, 1.5 s apart, on every page): a pick whose load never ends on the presser starts at
+// about 4 s; a hold whose presser has left starts once, by the first of the others by id
+async function holdRound() {
+  const K = 'qubits', K2 = 'mutation';
+  // (a slow load on that page: its HOST.load of key ends ms late, as a headset's slow fetch and build would)
+  const late = (page, key, ms) => page.evaluate(([k, ms]) => { const f = HOST.load; HOST.load = function (key, fresh) { const p = f.call(this, key, fresh); return key === k ? p.then(v => new Promise(r => setTimeout(() => r(v), ms))) : p; }; }, [key, ms]);
+  const A = await open('#stories');
+  await A.evaluate(async () => { await HOST.collab.detect(); HOST.collab.create(); });
+  await until(A, () => HOST.collab.status === 'open', null, 10000);
+  const rc = await A.evaluate(() => HOST.collab.code), aId = await A.evaluate(() => HOST.collab.id);
+  const SP = { x: 1.6, z: -1.9, yaw: 0.45 };
+  const AID = await A.evaluate(p => HOST.collab.add('all', p), SP);
+  await until(A, () => HOST.collab.stations().length === 1 && !HOST.collab.internals().pending.size, null, 5000);
+  const H = await open('#s=' + rc, { width: 320, height: 200 });
+  await until(H, () => HOST.collab.status === 'open' && HOST.collab.stations().length === 1, null, 20000);
+  await ready(H, 'airports', 150000);
+  const hId = await H.evaluate(() => HOST.collab.id);
+  await A.evaluate(f => HOST.collab.publish([[HOST.room.frameKey('U1'), f]]), frameFor(ROOM, 'U1', aId, Date.now() - 60000));
+  await until(A, () => !HOST.collab.internals().pending.size, null, 3000);
+  await H.evaluate(() => HOST.room.sharedAlign(true));
+  await xrInstall(H, { mode: 'immersive-ar', features: ['local-floor', 'anchors', 'shared'], local: LOCAL, floor: FLOOR, shared: SHARED, sharedId: '', head: [-6, 1.6, 6, 0] });
+  await H.evaluate(() => window.__xr.begin());
+  await frames(H, 400);
+  await H.evaluate(() => { const X = window.__xr; X.spaces.shared.UUId = 'U1'; for (const fn of X.resets.shared || []) fn({ transform: null }); });
+  const al = await alignedAll([H]);
+  await H.evaluate(h => window.__xr.head(h), headAt(SP, 0.3));
+  let at = false;
+  for (let i = 0; i < 30 && !at; i++) { await frames(H, 300); at = await H.evaluate(id => HOST.collab.mine() === id, AID); }
+  check('hold: a pretend headset (AR, lined up, off its origin) walks into the room\'s All stories circle (its cards)', al.every(Boolean) && at, JSON.stringify({ al, at }));
+  // (frames on the headset until fn holds there, ms at most)
+  const stepUntil = async (fn, arg, ms) => { const t0 = Date.now(); for (;;) { await frames(H, 300); if (await H.evaluate(fn, arg)) return true; if (Date.now() - t0 > ms) return false; } };
+  const playV = p => p.evaluate(id => HOST.collab.val('st.' + id + '.play'), AID);
+  // A: the Studio card at the circle (HOST.go, as the card's press): the circle's pick, the studio opening there, the
+  // headset still at the circle (before v329 HOST.start went on and it was taken out of the circle)
+  const sg = await H.evaluate(() => { HOST.go('studio'); return true; });
+  const sPick = await until(A, id => (HOST.collab.station(id) || {}).story === 'studio', AID, 8000);
+  const sp0 = await playV(A), s0 = await A.evaluate(id => HOST.collab.station(id), AID);
+  const sOpen = await stepUntil(() => HOST.curKey === 'studio' && !HOST.busy, null, 120000);
+  await frames(H, 1500);
+  const sw = await H.evaluate(id => ({ mine: HOST.collab.mine(), live: (HOST.collab.live() || {}).id, key: HOST.curKey, own: window.__collabLog.filter(e => e.ev === 'own story').length, away: HOST.room.away() }), AID);
+  check('hold: the Studio card at an All stories circle opens the studio at that circle (the circle\'s pick, still an All stories circle, its clock the studio\'s start), the headset still at it',
+    sg && sPick && !!s0 && s0.kind === 'all' && !!sp0 && sp0.mode === 'explore' && sp0.playing === false && sOpen && sw.mine === AID && sw.live === AID && sw.key === 'studio' && !sw.own && !sw.away,
+    JSON.stringify({ sPick, s0, sp0, sOpen, sw }));
+  // back to the cards (the menu's Back to all stories, allPickAt with 'all')
+  const bk = await H.evaluate(() => HOST.room.allBack());
+  const bc = await until(A, id => (HOST.collab.station(id) || {}).story === 'all', AID, 5000);
+  await frames(H, 600);
+  const bw = await H.evaluate(id => HOST.collab.mine() === id, AID);
+  check('hold: Back to all stories from the studio there: the circle\'s cards again, the headset still at it', bk && bc && bw, JSON.stringify({ bk, bc, bw }));
+  // C: a page following the circle; the headset picks K, whose file comes 8 s late on it
+  const B = await open('#s=' + rc, { width: 480, height: 300 });
+  await until(B, () => HOST.collab.status === 'open' && HOST.collab.stations().length === 1, null, 20000);
+  await B.evaluate(id => HOST.collab.follow(id), AID);
+  await until(B, id => HOST.collab.following() === id, AID, 5000);
+  await late(H, K, 8000);
+  await H.evaluate(k => HOST.go(k), K);
+  const picked = await until(A, ([id, k]) => (HOST.collab.station(id) || {}).story === k, [AID, K], 8000);
+  const p0 = await playV(A);
+  const bReady = await ready(B, K, 90000);
+  await sleep(1500);
+  const bc0 = await clockOf(B), p0b = await playV(A), hk = await H.evaluate(() => HOST.curKey);
+  check('hold: a story picked at the circle by the headset, whose own copy is still loading: the room\'s clock held at 0, paused (hold: the headset); the page following it, loaded, waits at 0 paused',
+    picked && !!p0 && p0.mode === 'story' && p0.t === 0 && p0.playing === false && !!p0.hold && p0.hold.by === hId && bReady && hk !== K && !!p0b && !!p0b.hold && bc0[0] === 'story' && bc0[1] === false && bc0[2] < 0.3,
+    JSON.stringify({ picked, p0, p0b, bReady, hk, bc0 }));
+  const hLoaded = await stepUntil(k => HOST.curKey === k && !HOST.busy && HOST.collab.internals().ready, K, 90000);
+  if (hLoaded) await H.evaluate(() => HOST.cur.peek('xrAdopt()'));
+  const run = await until(A, id => { const v = HOST.collab.val('st.' + id + '.play'); return !!v && v.playing === true; }, AID, 15000);
+  const p1 = await playV(A), tLoaded = await H.evaluate(() => { const e = window.__collabLog.filter(x => x.ev === 'clock held: start').pop(); return e ? e.why : ''; });
+  await frames(H, 1200);
+  await sleep(300);
+  const since = p1 ? (await A.evaluate(() => HOST.collab.now()) - p1.at) / 1000 : 0, hc1 = await clockOf(H), bc1 = await clockOf(B);
+  check('hold: once the headset\'s copy has loaded it starts the clock from 0, playing (no hold left); the headset and the page play from there',
+    hLoaded && run && !!p1 && p1.t === 0 && !p1.hold && p1.at >= p0.hold.at + 7000 && tLoaded === 'loaded' && hc1[0] === 'story' && hc1[1] && hc1[2] < since + 1 && bc1[1] && bc1[2] < since + 2 && bc1[2] > 0,
+    JSON.stringify({ hLoaded, run, p1, tLoaded, since, hc1, bc1, held: p1 && p0.hold ? p1.at - p0.hold.at : null }));
+  // a page whose copy loads 6 s late joins at the room's time
+  const D = await open('#s=' + rc, { width: 480, height: 300 });
+  await until(D, () => HOST.collab.status === 'open' && HOST.collab.stations().length === 1, null, 20000);
+  await late(D, K, 6000);
+  await D.evaluate(id => HOST.collab.follow(id), AID);
+  const dReady = await ready(D, K, 90000);
+  await sleep(1500);
+  const p2 = await playV(A), want = p2 ? (await A.evaluate(() => HOST.collab.now()) - p2.at) / 1000 : -1, dc = await clockOf(D);
+  check('hold: a page whose copy loads later than the start joins at the room\'s time (not from 0)', dReady && !!p2 && p2.playing && dc[1] && dc[2] > 3 && Math.abs(dc[2] - want) < 2.5,
+    JSON.stringify({ dReady, p2, want, dc }));
+  // the timeout, shortened on every page: a pick whose copy never loads on the presser starts after about 4 s, by the presser
+  for (const p of [A, B, D, H]) await p.evaluate(() => HOST.collab.holdMs(4000, 1500));
+  await late(H, K2, 120000);
+  await H.evaluate(k => HOST.go(k), K2);
+  const p3 = await until(A, ([id, k]) => (HOST.collab.station(id) || {}).story === k, [AID, K2], 8000) ? await playV(A) : null;
+  const run3 = await until(A, id => { const v = HOST.collab.val('st.' + id + '.play'); return !!v && v.playing === true; }, AID, 15000);
+  const p4 = await playV(A), why3 = await H.evaluate(() => { const e = window.__collabLog.filter(x => x.ev === 'clock held: start').pop(); return e ? e.why : ''; });
+  const ms3 = p3 && p3.hold && p4 ? p4.at - p3.hold.at : null;
+  check('hold: a pick whose copy never loads on the presser is not held for ever: the presser starts it at the timeout (4 s here, 30 s in a room)',
+    !!p3 && !!p3.hold && p3.hold.by === hId && run3 && why3 === 'time' && ms3 >= 3800 && ms3 < 9000, JSON.stringify({ p3, p4, why3, ms3 }));
+  // a hold whose presser is gone: started once, by the first of the others by id, after the timeout and its turn
+  const gone = 'zz' + Math.random().toString(36).slice(2, 7), t5 = await A.evaluate(() => Math.round(HOST.collab.now()));
+  const n0 = await Promise.all([A, B, D, H].map(p => p.evaluate(() => window.__collabLog.filter(e => e.ev === 'clock held: start').length)));
+  await A.evaluate(([id, g, t]) => HOST.collab.publish([['st.' + id + '.play', { mode: 'story', t: 0, playing: false, at: 0, hold: { by: g, at: t } }]]), [AID, gone, t5]);
+  const run5 = await until(A, id => { const v = HOST.collab.val('st.' + id + '.play'); return !!v && v.playing === true; }, AID, 20000);
+  await sleep(3500);
+  const p5 = await playV(A), n1 = await Promise.all([A, B, D, H].map(p => p.evaluate(() => window.__collabLog.filter(e => e.ev === 'clock held: start').map(e => e.why))));
+  const writes = n1.map((l, i) => l.slice(n0[i])), all5 = writes.flat(), ids = (await A.evaluate(() => HOST.collab.internals().members.map(m => m.id))).sort();
+  const first = [aId, hId, ...(await Promise.all([B, D].map(p => p.evaluate(() => HOST.collab.id))))].sort()[0], who = [A, B, D, H][writes.findIndex(l => l.length)];
+  const whoId = who ? await who.evaluate(() => HOST.collab.id) : '';
+  check('hold: a hold whose presser has left is started once, by the first of the others by id, after the timeout and its turn (no write from the rest)',
+    run5 && !!p5 && !p5.hold && all5.length === 1 && all5[0] === 'time, the presser silent' && whoId === first && p5.at - t5 >= 5200 && p5.at - t5 < 12000, JSON.stringify({ run5, p5, writes, ids, first, whoId, ms: p5 && p5.at - t5 }));
+  await H.evaluate(() => window.__xr.end()).catch(() => {});
+  for (const p of [A, B, D, H]) await p.context().close().catch(() => {});
 }
 
 async function smoothRound() {
@@ -9864,6 +10060,8 @@ try {
   if (ALL_ONLY) { await round('allRound', () => allRound()); break main; }
   if (SAME_ONLY) { await round('sameRound', () => sameRound(shots)); break main; }
   if (RESET_ONLY) { await round('resetRound', () => resetRound(shots)); break main; }
+  if (HUSH_ONLY) { await round('hushRound', () => hushRound()); break main; }
+  if (HOLD_ONLY) { await round('holdRound', () => holdRound()); break main; }
   if (GUIDE_ONLY) { await round('guideRound', () => guideRound()); break main; }
   if (TOKEN_ONLY) { await round('tokenRound', () => tokenRound()); break main; }
   if (STUDIO_ONLY) { await round('studioRound', () => studioRound(shots)); break main; }
@@ -12357,6 +12555,10 @@ try {
   await round('sameRound', () => sameRound(shots));
   // ------------------------------------- everyone's settings back to the defaults (a room of its own) --
   await round('resetRound', () => resetRound(shots));
+  // --------------------------------------- the room's join and leave sounds (a room of its own) --
+  await round('hushRound', () => hushRound());
+  // ------------------ a pick's clock held for the presser's copy, the studio at All stories (a room of its own) --
+  await round('holdRound', () => holdRound());
   // ------------------------------------------ the room setup guide and Touch the spot (a room of its own) --
   await round('guideRound', () => guideRound());
   // ------------------------------------------ places: a calibration kept per room (rooms of their own) --
@@ -12387,8 +12589,8 @@ try {
   await round('outputRound', () => outputRound(shots));
 
   }   // (main)
-  if (!NEAR_ONLY && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !CODE_ONLY && !ALL_ONLY && !SAME_ONLY && !RESET_ONLY && !GUIDE_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !NAMES_ONLY) await round('p2p', () => p2p());
-  if (!P2P && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !CODE_ONLY && !ALL_ONLY && !SAME_ONLY && !RESET_ONLY && !GUIDE_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !NAMES_ONLY) { await round('nearby', () => nearby()); if (!NEAR_ONLY) await round('namesRound', () => namesRound(shots)); }
+  if (!NEAR_ONLY && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !CODE_ONLY && !ALL_ONLY && !SAME_ONLY && !RESET_ONLY && !HUSH_ONLY && !HOLD_ONLY && !GUIDE_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !NAMES_ONLY) await round('p2p', () => p2p());
+  if (!P2P && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !CODE_ONLY && !ALL_ONLY && !SAME_ONLY && !RESET_ONLY && !HUSH_ONLY && !HOLD_ONLY && !GUIDE_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !NAMES_ONLY) { await round('nearby', () => nearby()); if (!NEAR_ONLY) await round('namesRound', () => namesRound(shots)); }
 } catch (e) {
   // (only the relay's start, outside every round, ends up here)
   console.log('FAIL ' + (e.stack || e.message));
