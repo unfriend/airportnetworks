@@ -3242,9 +3242,12 @@
   }
   // a presence heard (onFx): its count, the longest gap, and per hand and grip how far it moved in the 10 s
   function hlIn(P, prev) {
-    const W = P.hl || (P.hl = { t0: 0, n: 0, gap: 0, b: new Float64Array(12), bs: [false, false], mo: [0, 0], md: [0, 0], gb: new Float64Array(6), gs: [false, false], gm: [0, 0] });
-    if (W.t0 !== HL.t0) { W.t0 = HL.t0; W.n = 0; W.gap = 0; W.bs[0] = W.bs[1] = W.gs[0] = W.gs[1] = false; W.mo[0] = W.mo[1] = W.md[0] = W.md[1] = W.gm[0] = W.gm[1] = 0; }
+    const W = P.hl || (P.hl = { t0: 0, n: 0, gap: 0, nh: -1, sw: 0, b: new Float64Array(12), bs: [false, false], mo: [0, 0], md: [0, 0], gb: new Float64Array(6), gs: [false, false], gm: [0, 0] });
+    if (W.t0 !== HL.t0) { W.t0 = HL.t0; W.n = 0; W.gap = 0; W.sw = 0; W.bs[0] = W.bs[1] = W.gs[0] = W.gs[1] = false; W.mo[0] = W.mo[1] = W.md[0] = W.md[1] = W.gm[0] = W.gm[1] = 0; }
     W.n++;
+    // (h0 and h1 are the presence's list places, the left's first where both came: a ray that comes or goes moves the other one
+    // to another place, so each place's movement counts afresh then, as stillIn does; sw counts such changes in the 10 s)
+    if (W.nh !== P.hands.length) { if (W.nh >= 0) W.sw++; W.nh = P.hands.length; W.bs[0] = W.bs[1] = false; }
     if (prev) W.gap = Math.max(W.gap, P.at - prev);
     for (let i = 0; i < 2; i++) {
       const h = P.hands[i], j = i * 6;
@@ -3265,7 +3268,8 @@
     if (S.inLast) return '';
     if (vis && vis !== 'visible') return vis === 'visible-blurred' ? 'blurred' : vis;
     if (!C.code) return 'no room';
-    if (!R.aligned || !HL.pn) return 'not lined up';
+    if (!R.aligned) return 'not lined up';
+    if (!HL.pn) return 'no presence sent';
     if (!S.trk) return 'not tracked';
     if (!h) return 'no ray';
     return C.frameN - h.n > 2 ? 'stale' : 'not yet';
@@ -3277,7 +3281,7 @@
   }
   function handLog(arg) {
     const t = performance.now();
-    if (arg === 'on') { if (!HL.on) hlReset(t); HL.want = t; HL.on = true; return true; }
+    if (arg === 'on') { const fresh = !HL.on; if (fresh) hlReset(t); HL.want = t; HL.on = true; return fresh ? 'new' : true; }   // ('new': sampling began just now, a window of its own)
     if (arg === 'off') { HL.want = 0; HL.on = false; return false; }
     const s = R.session, vis = s ? String(s.visibilityState || 'visible') : '', secs = Math.max(0.001, (t - (HL.at || t)) / 1000), out = { sent: null, drawn: null };
     if (s) {
@@ -3302,7 +3306,7 @@
           return `h${i}=st:${st ? hlR((Math.min(t, P.at + STILL.lag) - st.t) / 1000, 1) : '-'}/aim:${hlR(h[6], 2)}/k:${hlR(stillK(P, i, t), 2)}/mv:${W && W.bs[i] ? hlR(W.mo[i], 1) : '-'}/deg:${W && W.bs[i] ? hlR(W.md[i], 1) : '-'}`;
         });
         const gs = [0, 1].map(i => `${i ? 'R' : 'L'}:${P.g && P.g[i] ? 1 : 0}:${W && W.gs[i] ? hlR(W.gm[i], 1) : '-'}`).join(',');
-        o['m' + (k + 1)] = `id=${id.slice(0, 4)} nm=${String(m.name || 'Someone').replace(/\s+/g, '_').slice(0, 12)} here=${m.here ? 1 : 0} same=${L && P.st === L.id ? 1 : 0} drawn=${drawn} as=${as} n=${W ? W.n : 0} gap=${hlR(Math.max(W ? W.gap : 0, t - P.at) / 1000, 2)} ${hs.join(' ')} g=${gs}`.slice(0, 200);
+        o['m' + (k + 1)] = `id=${id.slice(0, 4)} nm=${String(m.name || 'Someone').replace(/\s+/g, '_').slice(0, 12)} here=${m.here ? 1 : 0} same=${L && P.st === L.id ? 1 : 0} drawn=${drawn} as=${as} n=${W ? W.n : 0} nh=${P.hands.length}${W && W.sw ? ' sw=' + W.sw : ''} gap=${hlR(Math.max(W ? W.gap : 0, t - P.at) / 1000, 2)} ${hs.join(' ')} g=${gs}`.slice(0, 200);
       });
       out.drawn = o;
     }

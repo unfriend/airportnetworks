@@ -48,7 +48,7 @@ import { MAX_JOB, MAX_JOBS, MAX_QUEUED, MAX_BYTES, MAX_HEADS, MAX_POLLS, MAX_HEL
 import { makeOverlay } from './overlay.mjs';
 import { parseCrowd, crowdPose, crowdMembers, nextAt as crowdNext, idOf as crowdId, CROWD_HZ } from './crowd.mjs';
 import { MAX_BODY as NOTE_BODY, MAX_NOTES, MAX_UPDATE, NOTE_ID, newId, parseNote, parseUpdate, folderStore as notesFolder, r2Store as notesR2,
-  LOGS_DIR, MAX_LOGS, AUTO_KEEP, AUTO_DAYS, MAX_LOG_START, MAX_PART, parseLogStart, parseLogPart, logFolderStore, logR2Store } from './notes.mjs';
+  LOGS_DIR, MAX_LOGS, AUTO_KEEP, AUTO_DAYS, ROOM_KEEP, ROOM_DAYS, MAX_LOG_START, MAX_PART, parseLogStart, parseLogPart, logFolderStore, logR2Store } from './notes.mjs';
 
 const PROTO = 1;
 const OPT = { port: 8787, host: '0.0.0.0', cert: '', key: '', static: '', timeout: 40, expire: 6 * 3600, ping: 20, quiet: false, lan: false, logs: '', 'no-peer': false, watch: '', build: false, proxy: 0,
@@ -3326,16 +3326,18 @@ let LOG_NONCES = null;
 const logNonces = () => (LOG_NONCES ||= LOGS.list().then(rows => { const m = new Map(); for (const s of rows) if (s.nonce) m.set(s.nonce, s.id); return m; }).catch(err => { LOG_NONCES = null; throw err; }));
 // (v237) the runs recorded by themselves kept bounded, as one more begins: the newest AUTO_KEEP - 1 kept (the new one makes
 // AUTO_KEEP), none whose last part is older than AUTO_DAYS; a run still being sent (not ended, a part in the last ten
-// minutes) is left. Runs recorded by hand and performance runs (no auto) are never touched
-async function logsPrune(now = Date.now()) {
-  const auto = (await LOGS.list()).filter(s => s.auto);   // (newest first)
+// minutes) is left. Runs recorded by hand and performance runs (no auto) are never touched. room (v330): the runs the room's
+// switch started (why 'room') instead, ROOM_KEEP and ROOM_DAYS
+async function logsPrune(now = Date.now(), room = false) {
+  const [keep, days, what] = room ? [ROOM_KEEP, ROOM_DAYS, 'room'] : [AUTO_KEEP, AUTO_DAYS, 'automatic'];
+  const mine = (await LOGS.list()).filter(s => (room ? s.why === 'room' : s.auto));   // (newest first)
   let n = 0;
-  for (const [i, s] of auto.entries()) {
+  for (const [i, s] of mine.entries()) {
     const last = s.upd || s.got || 0;
-    if (!(i >= AUTO_KEEP - 1 || now - last > AUTO_DAYS * 86400000) || (!s.ended && now - last < 600000)) continue;
+    if (!(i >= keep - 1 || now - last > days * 86400000) || (!s.ended && now - last < 600000)) continue;
     if (await LOGS.del(s.id)) n++;
   }
-  if (n) log(`logs: ${n} automatic run${n === 1 ? '' : 's'} pruned`);
+  if (n) log(`logs: ${n} ${what} run${n === 1 ? '' : 's'} pruned`);
   return n;
 }
 async function logsApi(req, res, url) {
@@ -3358,7 +3360,7 @@ async function logsApi(req, res, url) {
       if (r.error) return json(res, 400, { error: r.error });
       const nx = r.log.nonce ? await logNonces() : null, was = nx && nx.get(r.log.nonce);
       if (was && await LOGS.exists(was)) return json(res, 200, { id: was, again: true }, noStore);
-      if (r.log.auto) await logsPrune(got);   // (a nonce of a pruned run left in nx is harmless: was is checked to exist)
+      if (r.log.auto || r.log.why === 'room') await logsPrune(got, r.log.why === 'room');   // (a nonce of a pruned run left in nx is harmless: was is checked to exist)
       if (await LOGS.count() >= MAX_LOGS) return json(res, 507, { error: `at most ${MAX_LOGS} run logs are kept: delete some` });
       let nid = newId(got);
       for (let i = 0; i < 5 && await LOGS.exists(nid); i++) nid = newId(got);

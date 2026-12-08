@@ -5668,9 +5668,11 @@ async function hushRound() {
 // by the switch on the two without developer mode); the headset's log gets 'hands sent' (its two controllers: tracked, in the
 // presences, the still one's ray moved under 1 mm, the swaying one's over 2 cm) and 'people drawn' (the still person's hand:
 // its still age grows from line to line and its fade k falls to 0; the moving one's k 1 and its moves over 2 cm); a page joining
-// while it is on starts recording; with the cap shortened to 4 s its run ends by itself and is not started again; switched
-// off, every device ends its run and the relay has them all, why room, ended, the headset's with its hand lines; the
-// headset's Debug tab in developer mode has Record every device beside Record a run and fits its canvas
+// while it is on starts recording; with the cap shortened to 4 s its run ends by itself and is not started again; a page whose
+// relay answers 401 (no password) leaves while it records: its run ends and is kept on the device; joined again, a new run
+// begins and the old one stays kept, and reaches the relay first once the relay takes logs; switched off, every device ends
+// its run and the relay has them all, why room, ended, the headset's with its hand lines, the last parts staggered by the
+// place in the members list (2 s a place here); the headset's Debug tab in developer mode has Record every device beside Record a run and fits its canvas
 async function recallRound() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'collab-recall-'));
   const RL = await relayOn(['--static', '.', '--notes', dir, '--quiet']), port0 = port;
@@ -5727,6 +5729,8 @@ async function recallRound() {
       }
     }, ms);
     await handFrames(1500);
+    // (the stagger 2 s a place in the members list on the first three, 1 s by default: each run takes it as it starts)
+    for (const p of [A, B, H]) await p.evaluate(() => HOST.collab.recGap(2000));
     // on from the page's Shared dialog (developer mode); the other page has no row and is refused
     const on = await A.evaluate(() => { HOST.collab.dialog(true); const row = document.querySelector('#shared .sh-rec'), b = document.querySelector('[data-sh="recall"]');
       const shown = !!row && !row.hidden && getComputedStyle(row).display !== 'none', before = b && b.textContent; if (b) b.click(); return { shown, before, v: HOST.collab.rec() }; });
@@ -5779,7 +5783,33 @@ async function recallRound() {
     const capD = await D.evaluate(() => ({ rs: HOST.notes.runState(), log: window.__collabLog.filter(e => e.ev === 'run stopped').map(e => e.why) }));
     check('recall: with the cap shortened to 4 s (30 minutes by default) the page\'s run ends by itself and is not started again while the switch stays on',
       capped && !capD.rs.on && capD.log.some(w => /is the most the room's recording lasts/.test(w)), JSON.stringify(capD));
-    // off from the page's dialog: every device ends its run; the relay has them all (each a second later by its place in the members list)
+    // a page whose relay refuses its logs (401: a device without the password) leaves while it records: its run ends, kept
+    // on the device, saying so; joined again while it is on, a new run begins and the old one stays kept; once the relay
+    // takes them, the kept run reaches it first, ended, the room's
+    const E = await open('#s=' + rc, { width: 320, height: 200 }); pages.push(E);
+    await until(E, () => HOST.collab.status === 'open' && HOST.collab.internals().welcomed, null, 20000);
+    const ranE = await recOn(E);
+    const no401 = r => r.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'a password is needed' }) });
+    await E.route('**/api/logs**', no401);
+    await E.evaluate(() => HOST.notes.runTest({ part: 2000 }));
+    const nE = await E.evaluate(() => HOST.notes.runState().nonce);
+    await E.evaluate(() => HOST.collab.leave());
+    const saidE = await until(E, () => window.__collabLog.some(e => e.ev === 'run log: the room\'s sent'), null, 45000);
+    const leftE = await E.evaluate(() => ({ stop: window.__collabLog.filter(e => e.ev === 'run stopped').map(e => e.why), said: window.__collabLog.filter(e => e.ev === 'run log: the room\'s sent'), rs: HOST.notes.runState() }));
+    check('recall: a device whose relay refuses its logs (401) leaves the room while it records: its run ends (this device left the room) and is kept on the device, not sent',
+      ranE && saidE && leftE.stop.includes('this device left the room') && leftE.said.length === 1 && leftE.said[0].sent === false && /401/.test(leftE.said[0].err) && !leftE.rs.on && leftE.rs.queued > 0, JSON.stringify(leftE));
+    await E.evaluate(c => HOST.collab.join(c), rc);
+    const backE = await until(E, () => HOST.collab.status === 'open' && HOST.collab.internals().welcomed && HOST.notes.runState().on, null, 20000);
+    const kE = await E.evaluate(() => HOST.notes.runState());
+    await E.unroute('**/api/logs**', no401);
+    let gotE = null;
+    for (let i = 0; i < 60 && !gotE; i++) { await sleep(500); gotE = ((await (await fetch(`http://127.0.0.1:${RL.port}/api/logs`)).json()).logs || []).find(g => g.nonce === nE && g.ended) || null; }
+    await until(E, () => HOST.notes.runState().kept === 0, null, 5000);
+    const kE2 = await E.evaluate(() => HOST.notes.runState());
+    check('recall: joined again while it is on, the device records again (a new run) and keeps the old one; once the relay takes logs the kept run reaches it, ended, the room\'s, and nothing stays kept',
+      backE && kE.on && kE.rec && kE.nonce !== nE && kE.kept === 1 && !!gotE && gotE.why === 'room' && !gotE.auto && kE2.kept === 0, JSON.stringify({ kE, gotE, kE2 }));
+    // off from the page's dialog: every device ends its run; the relay has them all (each 2 s later by its place in the members list)
+    const posABH = await Promise.all([A, B, H].map(p => p.evaluate(() => HOST.collab.recState().pos)));
     await A.evaluate(() => { HOST.collab.dialog(true); document.querySelector('[data-sh="recall"]').click(); HOST.collab.dialog(false); });
     const offAll = (await Promise.all([A, B, H].map(p => until(p, () => !HOST.notes.runState().on && HOST.notes.runState().ended && HOST.notes.runState().ended.rec, null, 10000)))).every(Boolean);
     await handFrames(500);
@@ -5791,6 +5821,11 @@ async function recallRound() {
     check('recall: switched off, every device ends its run and the relay has all four, why room, ended, none auto; the headset\'s with its hand lines and the rec event',
       offAll && ids.every(Boolean) && mine.length === 4 && mine.every(g => g.why === 'room' && g.ended && !g.auto) && hev.includes('hands sent') && hev.includes('people drawn') && hev.includes('rec'),
       JSON.stringify({ offAll, ids, mine: mine.map(g => [g.id, g.why, g.ended, g.auto]), hev: [...new Set(hev)] }));
+    // the stagger: each last part about 2 s a place later than the one before it in the members list (relay's upd, its arrival)
+    const upd = ids.slice(0, 3).map(id => (mine.find(g => g.id === id) || {}).upd || 0), byPos = [0, 1, 2].sort((i, j) => posABH[i] - posABH[j]);
+    const steps = byPos.slice(1).map((k, n) => ({ dpos: posABH[k] - posABH[byPos[n]], dt: upd[k] - upd[byPos[n]] }));
+    check('recall: the last parts come staggered by the place in the members list (2 s a place here, 1 s by default): no two at once',
+      new Set(posABH).size === 3 && upd.every(Boolean) && steps.every(x => x.dpos > 0 && x.dt >= x.dpos * 2000 - 800), JSON.stringify({ posABH, upd, steps }));
     // the headset's Debug tab in developer mode: Record every device beside Record a run, the tab within its canvas; its
     // press switches it on for the room again
     await H.evaluate(() => HOST.dev.set(true));

@@ -1462,6 +1462,19 @@ async function logsSteps() {
       ok(r.status === 201 && a && a.why === 'room' && a.auto === false && p.status === 200 && b && b.why === 'room' && b.auto === false,
         'a run begun with why room is listed why: room and not auto; an automatic run whose part carries rec { on: true } is the room\'s and not auto (' + JSON.stringify({ a, b: b && { why: b.why, auto: b.auto } }) + ')');
       A.kill();
+      // (the room's runs pruned to the newest 200 and 30 days as one more begins, so that twenty devices a switch never fill
+      // the relay's 500; runs by hand untouched)
+      const FL = path.join(F, '.logs'), now = Date.now(), DAY = 86400000, p2 = i => String(i).padStart(3, '0');
+      const put = (lid, o) => { fs.mkdirSync(path.join(FL, lid)); fs.writeFileSync(path.join(FL, lid, 'log.json'), JSON.stringify(Object.assign({ v: 1, id: lid, kind: 'log', at: 1, got: 1, upd: 1, cols: COLS, parts: [], rows: 0, stories: [], ended: true }, o))); };
+      for (let i = 0; i < 210; i++) put(`20261102-000${p2(i).slice(0, 1)}${p2(i).slice(1)}-r${p2(i)}`, { why: 'room', upd: now - DAY });
+      put('20250101-000000-rold', { why: 'room', upd: now - 40 * DAY });
+      put('20250101-000001-hand', { upd: now - 40 * DAY });
+      const B = await start(['--notes', F]);
+      const r3 = await rq(B.port, 'POST', '/api/logs', start0({ nonce: undefined, why: 'room' }));
+      const L3 = (await rq(B.port, 'GET', '/api/logs')).json().logs, room = L3.filter(s => s.why === 'room');
+      ok(r3.status === 201 && room.length === 200 && !room.some(s => s.id === '20250101-000000-rold') && L3.some(s => s.id === '20250101-000001-hand') && /logs: \d+ room runs pruned/.test(B.out),
+        'a room\'s run begun: the room\'s runs pruned to the newest 200 and 30 days, a run by hand untouched (' + JSON.stringify({ status: r3.status, room: room.length }) + ')');
+      B.kill();
     });
     await step('logs: in R2 (under <prefix>.notes/.logs/, against the stand-in S3); the notes\' listing steps over them', async () => {
       const { startFake } = await import('./s3fake.mjs');

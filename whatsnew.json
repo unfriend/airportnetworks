@@ -6,11 +6,12 @@
     "Run logs now carry hand lines every 10 seconds: what a headset sends of its controllers (tracked, moved, in the room's presence or why not, whether the headset is worn) and what each device draws of everyone else's hands (how long each has been still, whether it faded).",
     "To find the stuck hands: switch it on, leave the room as it is, switch it off, then read the logs with node tools/notes/notes.mjs hands <run id>.",
     "On the Debug tab Bench mode now sits beside Performance run and Hands-on test, so the new switch fits.",
+    "A device that cannot send its log keeps it and sends it later, even after a new run began; one hidden or closed sends its last part at once. The relay keeps the newest 200 runs the switch made.",
     "Shared rooms use format networks-72: an older release cannot join a newer room."
   ],
   "test": [
-    "The collab round --recall: a page switches it on, a page and a pretend headset without developer mode record, the headset's hand lines for a still and a moving person, a page joining while it is on, the cap, and every log on the relay once switched off.",
-    "The relay's logs test lists a room's run as the room's and never prunes it."
+    "The collab round --recall: a page switches it on, a page and a pretend headset without developer mode record, the headset's hand lines for a still and a moving person, a page joining while it is on, the cap, a page without the password that leaves and keeps its log, the uploads spread out, and every log on the relay once switched off.",
+    "The relay's logs test lists a room's run as the room's, never as automatic, and keeps the newest 200 of them."
   ],
   "untested": [
     "In a room of real headsets: the switch, twenty headsets recording and sending at once, a headset taken off while it records, and whether the hand lines show why hands stay hanging.",

@@ -292,6 +292,10 @@ export const MAX_LOGS = 500, MAX_LOG_START = 128 << 10, MAX_PART = 512 << 10, MA
 // (v237) a run recorded by itself (developer mode's automatic run, `auto: true` as it begins) is kept bounded: the newest
 // AUTO_KEEP and none older than AUTO_DAYS (by its last part); a run recorded by hand and a performance run are never pruned
 export const AUTO_KEEP = 60, AUTO_DAYS = 14;
+// (v330) the runs the room's switch started (Record every device, why 'room': one a device each time, twenty at once in a
+// room of twenty) kept bounded likewise, so that the relay's MAX_LOGS is never filled by them: the newest ROOM_KEEP, none
+// older than ROOM_DAYS
+export const ROOM_KEEP = 200, ROOM_DAYS = 30;
 export const partName = seq => `part-${String(seq).padStart(5, '0')}.json`;
 const prim = v => v === null || typeof v === 'boolean' || (typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.length <= 200);
 
@@ -305,7 +309,7 @@ export function parseLogStart(b, got = Date.now()) {
   const log = { v: 1, id: '', kind: 'log', at: b.at, got, upd: got, cols: b.cols.slice(), context: b.context || {}, parts: [], rows: 0, events: 0, size: 0, first: 0, last: 0, stories: [], storyAt: {}, ended: false };
   if (typeof b.nonce === 'string' && NONCE.test(b.nonce)) log.nonce = b.nonce;
   if (b.auto === true) log.auto = true;   // (recorded by itself: pruned, AUTO_KEEP)
-  // (v330: a run the room's switch started, Record every device: why 'room', never pruned)
+  // (v330: a run the room's switch started, Record every device: why 'room', pruned as ROOM_KEEP says, never as automatic)
   if (b.why === 'room') { log.why = 'room'; delete log.auto; }
   return { log };
 }
@@ -342,7 +346,7 @@ function foldPart(g, seq, rows, bytes, end, now) {
     const k = Array.isArray(r) ? (si >= 0 ? r[si] : '') : r.ev === 'story' ? r.story : '';
     // (the stories in the order they came, whatever order the parts arrive in: each by the first time it was seen)
     if (typeof k === 'string' && k && w > 0 && (k in g.storyAt ? g.storyAt[k] > w : Object.keys(g.storyAt).length < 40)) g.storyAt[k] = w;
-    // (v330: a run that went on as the room's, Record every device: its event rec marks it so, and it is pruned no more)
+    // (v330: a run that went on as the room's, Record every device: its event rec marks it so, pruned as the room's)
     if (!Array.isArray(r) && r.ev === 'rec' && r.on === true) { g.why = 'room'; delete g.auto; }
   }
   g.stories = Object.keys(g.storyAt).sort((a, b) => g.storyAt[a] - g.storyAt[b]);

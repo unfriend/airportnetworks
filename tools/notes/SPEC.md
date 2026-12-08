@@ -213,7 +213,8 @@ state, a room's names or the relay's password is in it.
 
 **v330.** A run's start may carry `why: 'room'` (*Record every device*, the room's key `rec`: every device in the room
 records, developer mode or not, at most 30 minutes); the relay keeps it in `log.json` and the listing (`why`), never prunes
-it, and takes a part's event `rec` `{ on: true }` as the same (a run that went on as the room's). Every run carries two
+it as an automatic run, prunes the room's runs as one more begins (`ROOM_KEEP` 200, `ROOM_DAYS` 30 in `relay/notes.mjs`,
+as `AUTO_KEEP` does; the log line `logs: <n> room runs pruned`), and takes a part's event `rec` `{ on: true }` as the same (a run that went on as the room's). Every run carries two
 events every 10 s, `hands sent` and `people drawn` (each member or input source one `key=value` string of at most 200
 characters; their names only as the room shows them); the fields: `docs/agents/shell.md`, "Run logs", **Hand logs**.
 

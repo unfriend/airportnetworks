@@ -516,7 +516,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
   const RUN_COLS = ['w', 'story', 'mode', 't', 'ch', 'sets', 'n', 'avg', 'p95', 'max', 'over', 'tri', 'calls', 'pts', 'js', 'hz', 'q', 'xr'];
   // (v330: recMax, a run the room's switch started, Record every device, at most 30 minutes; hands, the hand lines every 10 s)
   const RUNT = { part: 30000, max: 2 * 3600 * 1000, recMax: 30 * 60 * 1000, hands: 10000, keep: 7200, hzs: [30, 45, 48, 50, 60, 72, 75, 80, 90, 100, 120, 144, 165, 240] };
-  const R = { on: false, auto: false, rec: null, recLast: null, id: '', nonce: '', at: 0, p0: 0, seq: 0, rows: [], queue: [], sending: false, err: '', sent: 0, rowsN: 0, lastPart: 0,
+  const R = { on: false, auto: false, rec: null, recLast: null, id: '', nonce: '', at: 0, p0: 0, seq: 0, rows: [], queue: [], keep: [], sending: false, err: '', sent: 0, rowsN: 0, lastPart: 0,
     sec: null, lastT: 0, lastFrame: 0, lfN: -1, key: undefined, mode: undefined, xr: undefined, ch: undefined, q: undefined, chFor: null, CH: null, hzEst: 0, ended: null };
   const r1 = v => Math.round(v * 10) / 10;
   const runSec = () => ({ w0: Date.now(), p0: performance.now(), dts: [], js: 0, jsN: 0, tri: 0, calls: 0, pts: 0 });
@@ -586,7 +586,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     return o;
   }
   // a call to the relay's logs API: { ok, j } or { ok: false, err, drop } (drop: refused for good)
-  async function runPost(path, body, keep) {
+  async function runPost(path, body, keep, hush) {
     const r = L.relayFind ? await L.relayFind() : null;
     if (!r || !r.base) return { ok: false, err: 'no relay', none: true };
     const ab = new AbortController(), to = setTimeout(() => ab.abort(), 30000);
@@ -597,21 +597,45 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
       try { j = await res.json(); } catch (e) { /* not JSON */ }
       // (a run recorded by itself never brings up the password prompts: a 401 is only "no relay that takes logs here")
       // (nor one the room's switch started, v330: twenty headsets asking for a password at once)
-      try { if (L.relaySaw && !((R.auto || R.rec || R.recLast) && res.status === 401)) L.relaySaw(r.base, res.status, r.token || '', j); } catch (e) { /* no prompt */ }
+      try { if (L.relaySaw && !((hush || R.auto || R.rec || R.recLast) && res.status === 401)) L.relaySaw(r.base, res.status, r.token || '', j); } catch (e) { /* no prompt */ }
       if ((res.status === 201 || res.status === 200) && j) return { ok: true, j };
       return { ok: false, err: 'the relay answered ' + res.status + (j && j.error ? ': ' + j.error : ''), drop: res.status === 400 || res.status === 404 || res.status === 413 || res.status === 507, full: res.status === 413 || res.status === 507,
         none: res.status === 401 || res.status === 404 || res.status === 405 };
     } catch (e) { return { ok: false, err: navigator.onLine === false ? 'offline' : 'the relay could not be reached' }; }
     finally { clearTimeout(to); }
   }
+  // (v330) an earlier run's unsent parts, kept as a new run began (runStart): sent before the new run's, each run under its own
+  // id, at most three runs kept (a reload loses them, as it loses any unsent part). A part refused for good is let go
+  async function keptSend(keep) {
+    while (R.keep.length) {
+      const o = R.keep[0];
+      if (!o.id) {
+        const x = await runPost('/api/logs', JSON.stringify(Object.assign({ v: 1, nonce: o.nonce, at: o.at, cols: RUN_COLS, context: o.ctx }, o.room ? { why: 'room' } : {})), keep, o.room);
+        if (!x.ok || !x.j.id) { if (x.drop) { R.keep.shift(); log('run log kept: refused', { err: x.err }); continue; } return false; }
+        o.id = String(x.j.id);
+      }
+      while (o.queue.length) {
+        const x = await runPost('/api/logs/' + encodeURIComponent(o.id), JSON.stringify(o.queue[0]), keep, o.room);
+        if (x.ok || x.drop) { o.queue.shift(); continue; }
+        return false;
+      }
+      log('run log kept: sent', { id: o.id });
+      R.keep.shift();
+    }
+    return true;
+  }
   async function runSend(keep) {
     if (R.sending) return;
     R.sending = true;
     try {
+      if (R.keep.length) await keptSend(keep);
+      // (v330: a new run begun while this one's call was out (runStart, its parts kept): what came back is the kept run's)
+      const nc = R.nonce, q = R.queue, gone = () => R.nonce !== nc || R.queue !== q;
       if (!R.id) {
         // (v330: a run the room's switch started says why: 'room', and is never pruned)
         const rc = R.rec || R.recLast;
         const x = await runPost('/api/logs', JSON.stringify(Object.assign({ v: 1, nonce: R.nonce, at: R.at, cols: RUN_COLS, context: runContext() }, R.auto && !rc ? { auto: true } : {}, rc ? { why: 'room' } : {})), keep);
+        if (gone()) { const k = R.keep.find(o => o.nonce === nc); if (k && x.ok && x.j && x.j.id) k.id = String(x.j.id); return; }
         // (a run recorded by itself where no relay takes logs, or one that wants a password this device has not got: let go
         // without a word, its rows dropped; looked at again in ten minutes. Never the room's: it keeps its log, as by hand)
         if (R.auto && !rc && R.on && !x.ok && (x.none || x.full)) { autoDrop(x.err); return; }
@@ -619,8 +643,9 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
         R.id = String(x.j.id); R.err = '';
         log('run log', { id: R.id });
       }
-      while (R.queue.length) {
-        const p = R.queue[0], x = await runPost('/api/logs/' + encodeURIComponent(R.id), JSON.stringify(p), keep);
+      while (q.length) {
+        const p = q[0], x = await runPost('/api/logs/' + encodeURIComponent(R.id), JSON.stringify(p), keep);
+        if (gone()) { if (x.ok && q[0] === p) q.shift(); return; }
         if (x.ok) { R.queue.shift(); R.sent++; R.err = ''; continue; }
         R.err = x.err;
         if (x.drop) { R.queue.shift(); log('run log part refused', { err: x.err }); if (x.full) runStop('the run is at its limit'); }
@@ -640,14 +665,20 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
   function runStart(auto, rec) {
     if (R.on || (!devOn() && !rec)) return false;   // (v330: the room's switch records on every device, developer mode or not)
     errReset();
+    // (v330: the last run's parts not sent yet are kept and sent first, not thrown away; an automatic run's go, as autoDrop's)
+    if (R.queue.length && !R.auto) {
+      R.keep.push({ id: R.id, nonce: R.nonce, at: R.at, room: !!R.recLast, ctx: runContext(), queue: R.queue });
+      if (R.keep.length > 3) log('run log kept: dropped', { id: R.keep.shift().id || '' });
+      log('run log kept', { id: R.id, parts: R.queue.length });
+    }
     Object.assign(R, { on: true, auto: !!auto && !rec, rec: rec || null, recLast: null, id: '', nonce: nonce(), at: Date.now(), p0: performance.now(), seq: 0, rows: [], queue: [], err: '', sent: 0, rowsN: 0, lastPart: Date.now(),
       sec: null, lastT: 0, lastFrame: 0, lfN: -1, key: undefined, mode: undefined, xr: undefined, ch: undefined, q: undefined, chFor: null, CH: null, hzEst: 0, ended: null });
     runWatch();
     runEv('start', { story: R.key, mode: R.mode, xr: R.xr });
     log('run started', { auto: R.auto, room: !!rec });
+    HT.at = Date.now();   // (the hand lines' first window starts with the run, whatever ran before)
     if (rec) {
       runEv('rec', { on: true, code: rec.code, by: rec.by, pos: rec.pos });
-      HT.at = Date.now();
       notice(rec.mine ? 'Recording on every device' : 'Recording for the room', (rec.mine ? 'Every device in this room records' : rec.by + ' switched on Record every device: this device records') +
         ' a run log with its hands, for ' + recMaxSay() + ' at most, sent to the relay.', 5000);
       // (its parts each rec.pos x rec.gap later than the first in the members list: twenty headsets do not send at once)
@@ -699,27 +730,24 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
         bump();
         return true;
       }
-      // (the last run's parts still on their way, its last part waiting its turn: this one starts once they went, at most
-      // a minute later, so they are not lost)
-      if ((R.sending || R.queue.length) && R.ended && Date.now() - R.ended.at < 60000) {
-        const n = (o.n || 0) + 1;
-        setTimeout(() => { const c = HOST.collab, k = c && c.rec ? c.rec() : null; if (!R.on && k && k.at === rec.at && c.code === rec.code) roomRun(true, Object.assign({}, o, { n })); }, 1000);
-        return true;
-      }
+      // (the last run's parts still on their way, its last part waiting its turn: runStart keeps them, sent first)
       return runStart(false, rec) ? true : 'no run started';
     }
     if (!R.on || !R.rec) return false;
     return runStop(String(o.why || 'the room switched it off'));
   }
+  // (the page hidden or closed meanwhile sends it at once: flush. A new run begun meanwhile keeps this one's parts, R.keep)
   async function recEnd(rec, why, secs) {
+    const nc = R.nonce;
     await new Promise(r => setTimeout(r, rec.pos * rec.gap));
     for (let i = 0; i < 150 && R.sending; i++) await new Promise(r => setTimeout(r, 200));
     await runSend();
     for (let i = 0; i < 150 && R.sending; i++) await new Promise(r => setTimeout(r, 200));
-    const sent = !!R.id && !R.queue.length;
-    log('run log: the room\'s sent', { id: R.id, sent, err: R.err || '' });
-    notice('Recording ended (' + mmss(secs) + ')', (why ? cap1(why) + '. ' : '') + (sent ? 'Sent to the relay as run ' + R.id + '.' :
-      'Kept on this device: ' + (R.err || 'not sent yet') + '. It is sent again every 30 s while this page is open.'), 6000);
+    const k = R.nonce === nc ? null : R.keep.find(o => o.nonce === nc), id = R.nonce === nc ? R.id : k ? k.id : '';
+    const sent = R.nonce === nc ? !!R.id && !R.queue.length : !k;
+    log('run log: the room\'s sent', { id, sent, err: sent ? '' : R.err || '' });
+    notice('Recording ended (' + mmss(secs) + ')', (why ? cap1(why) + '. ' : '') + (sent ? 'Sent to the relay' + (id ? ' as run ' + id : '') + '.' :
+      'Kept on this device: ' + (R.err || 'not sent yet') + '. It is sent again every 30 s while this page is open (a reload loses it).'), 6000);
     bump();
   }
   const cap1 = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
@@ -731,8 +759,9 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     const c = HOST.collab;
     if (!c || typeof c.handLog !== 'function' || pbHeld()) return;
     try {
-      c.handLog('on');
-      if (!HT.at) HT.at = Date.now();
+      // (sampling that had stopped, after a bench job's or the performance run's hold, begins a new window: no line for the
+      // few seconds before it)
+      if (c.handLog('on') === 'new' || !HT.at) { HT.at = Date.now(); return; }
       if (Date.now() - HT.at < RUNT.hands) return;
       HT.at = Date.now();
       const o = c.handLog();
@@ -743,7 +772,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
   // a second's timer: a row when frames stop coming, the part every 30 s, developer mode, the two-hour limit
   function runTick() {
     xrVis();
-    if (!R.on) { if (R.queue.length && Date.now() - R.lastPart >= RUNT.part) { R.lastPart = Date.now(); runSend(); } autoTick(); return; }
+    if (!R.on) { if ((R.queue.length || R.keep.length) && Date.now() - R.lastPart >= RUNT.part) { R.lastPart = Date.now(); runSend(); } autoTick(); return; }
     if (!devOn() && !R.rec) { runStop('developer mode is off'); return; }
     if ((R.auto || R.rec) && (prOn() || benchOn())) { runStop(prOn() ? 'a performance run began' : 'the headset bench is on'); return; }
     if (performance.now() - R.p0 > RUNT.max) { runStop('two hours is the most a run lasts'); return; }
@@ -787,7 +816,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     const v = s ? String(s.visibilityState || 'visible') : 'visible';
     if (v === XV.vis) return;
     const was = XV.vis; XV.vis = v;
-    if (!R.on) return;
+    if (!R.on) { if (v === 'hidden') runFlush(); return; }
     if (v === 'visible') { if (was === 'hidden') { runEv('shown', { xr: v }); R.lastT = 0; } }
     else if (v === 'hidden') { runEv('hidden', { xr: v }); runCut(false, true); }
     // (v278: a system overlay over the session, and its end; the put-back trace below)
@@ -960,18 +989,21 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
   }
   let runSig = 0;
   const bump = () => { runSig++; paintRun(); };
+  // (v330) a run ended but not yet sent (a room run's last part waiting its turn, R.keep) as the page or the headset's session
+  // is hidden or closed: sent at once, keepalive, not lost with the page
+  const runFlush = () => { if (!R.on && (R.queue.length || R.keep.length)) runSend(true); };
   setInterval(runTick, 1000);
   quiet(() => {
     document.addEventListener('visibilitychange', () => {
-      if (!R.on) return;
+      if (!R.on) { if (document.hidden) runFlush(); return; }
       runEv(document.hidden ? 'hidden' : 'shown');
       R.lastT = 0;
       if (document.hidden) runCut(false, true);   // (best effort: the page may not come back)
     });
-    window.addEventListener('pagehide', () => { if (R.on) { runEv('hidden', { pagehide: true }); runCut(false, true); } });
+    window.addEventListener('pagehide', () => { if (R.on) { runEv('hidden', { pagehide: true }); runCut(false, true); } else runFlush(); });
   });
   function runState() {
-    return { on: R.on, auto: R.on && R.auto, rec: R.on && R.rec ? { code: R.rec.code, by: R.rec.by, at: R.rec.at, pos: R.rec.pos } : null, want: !AU.off && autoWant(), id: R.id, nonce: R.nonce, since: R.on ? +((performance.now() - R.p0) / 1000).toFixed(1) : 0, rows: R.rowsN, waiting: R.rows.length, queued: R.queue.length, sent: R.sent, err: R.err, ended: R.ended ? Object.assign({}, R.ended) : null };
+    return { on: R.on, auto: R.on && R.auto, rec: R.on && R.rec ? { code: R.rec.code, by: R.rec.by, at: R.rec.at, pos: R.rec.pos } : null, want: !AU.off && autoWant(), id: R.id, nonce: R.nonce, since: R.on ? +((performance.now() - R.p0) / 1000).toFixed(1) : 0, rows: R.rowsN, waiting: R.rows.length, queued: R.queue.length, kept: R.keep.length, sent: R.sent, err: R.err, ended: R.ended ? Object.assign({}, R.ended) : null };
   }
   // ------------------------------------------------------------------ the test list (tools/bench/SPEC.md 28.2) --
   // The release's own test lines (whatsnew.json's test, written by hand at every release), marked on this device: Pass,

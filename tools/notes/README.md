@@ -30,11 +30,12 @@ listed by `list` and on the page under the notes; `pull <run id>` writes `log.js
 *Record every device* (v330, developer mode, in a shared room: the Debug tab beside *Record a run*, or the Shared dialog)
 makes every device in the room record a run log, developer mode or not, for 30 minutes at most; switched off, each ends and
 sends its log, a second after the one before it in the members list. `list` marks those runs `room (Record every device)`;
-they are never pruned. For stray hands: switch it on, leave the room as it is for a minute or two (the hanging hands in
+the relay keeps the newest 200 of them (30 days at most), apart from the automatic runs' 60. A device that cannot send its
+log keeps it in memory and sends it again every 30 s, also after a new run began (a reload loses it). For stray hands: switch it on, leave the room as it is for a minute or two (the hanging hands in
 view), switch it off, then `hands <run id>` for each headset's run. Every run log carries the two hand lines every 10 s:
 `hands sent` (a headset's own: `worn` 0 or 1, the presences sent, and per controller `trk`, `in` (in the last presence),
 `why` not, `mv`/`deg` its largest move in mm and degrees) and `people drawn` (per other member: presences heard `n`, the
-longest `gap`, and per hand `st` its still age in s, `k` its fade (0 gone), `mv`/`deg`; the grips `g`). A hand with `k=0` and
+longest `gap`, `nh` the rays in its last presence, and per hand (`h0`, `h1`: list places, not left and right) `st` its still age in s, `k` its fade (0 gone), `mv`/`deg`; the grips `g`). A hand with `k=0` and
 a growing `st` here, whose headset's own run says `worn=0` with that controller `trk=1 in=1`, is a controller lying tracked
 on an unworn headset. Every field: `docs/agents/shell.md`, "Run logs", **Hand logs**.
 
