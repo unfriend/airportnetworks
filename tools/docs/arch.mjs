@@ -347,7 +347,7 @@ function figStories() {
   body += T(x1, 64, `the whole program of each, ${MB(TOT.full)} in all`, 'lb', ' text-anchor="end"');
   rows.forEach((p, i) => {
     const y = top + i * rh, a = sc(p.shared), b = sc(p.taken), c = sc(p.own);
-    body += `\n<g><title>${esc(`${p.title} (${p.key}): ${KB(p.full)} in all: shared parts ${KB(p.shared)}, taken from other stories ${KB(p.taken)}, its own ${KB(p.own)}; ${n3(p.lines)} lines without comments`)}</title>`
+    body += `\n<g><title>${esc(`${p.title} (${p.key}): ${KB(p.full)} in all: shared parts ${p.shared ? KB(p.shared) : 'none'}, ${p.taken ? `taken from other stories ${KB(p.taken)}` : 'nothing taken from other stories'}, its own ${KB(p.own)}; ${n3(p.lines)} lines without comments`)}</title>`
       + (i % 2 ? '' : Rect(8, y, x1 + 104, rh, 'row', 3))
       + T(16, y + 16, p.title) + T(250, y + 16, p.key, 'm', ' text-anchor="end"')
       + Rect(x0, y + 5, a, 14, 's-shared', 0) + (p.taken ? Rect(x0 + a, y + 5, b, 14, 's-taken', 0) : '') + Rect(x0 + a + b, y + 5, c, 14, 's-own', 0)
@@ -364,13 +364,20 @@ function figFramework() {
   const w = Math.max(1120, Math.ceil(Math.max(...COLS.map((c, k) => cx(k) + 6 + tw(c.name, 12.5) * cos), last + 6 + tw('Taken', 12.5) * cos) + 16));
   let body = COLS.map((c, k) => T(cx(k) + 4, head - 8, c.name, 'tt', ` transform="rotate(-${ang} ${f1(cx(k) + 4)} ${head - 8})"`)).join('')
     + T(last + 4, head - 8, 'Taken', 'tt', ` transform="rotate(-${ang} ${f1(last + 4)} ${head - 8})"`);
+  // (the key, in the corner left free by the slanted column names, so the SVG file explains itself on GitHub)
+  const dotKey = (x, m, v) => (v === 1 ? `<circle class="dot" cx="${x}" cy="${m}" r="6"/>` : v ? `<circle class="nodot" cx="${x}" cy="${m}" r="6"/><path class="dot" d="M${x} ${m - 6} A6 6 0 0 0 ${x} ${m + 6} Z"/>` : `<circle class="nodot" cx="${x}" cy="${m}" r="3"/>`);
+  const key = [...LISTS.map(([l, s]) => [Rect(16, -5, 10, 10, 'l-' + l, 2), `${s} (${count(l)})`]),
+    [dotKey(21, 0, 1), 'takes the feature'], ...(COLS.some(c => c.half) ? [[dotKey(21, 0, 0.5), 'the globe\'s look only']] : []),
+    [dotKey(21, 0, 0), 'does not take it']];
+  body += key.map(([mk, s], i) => `<g transform="translate(0 ${18 + i * 19})">${mk}${T(34, 4, s, 'q')}</g>`).join('')
+    + `<text class="q" x="16" y="${22 + key.length * 19}"><tspan class="tt">Taken</tspan>: how many of the ${COLS.length} it takes</text>`;
   rows.forEach((p, i) => {
     const y = head + i * rh, mid = y + rh / 2;
     body += '\n' + (i % 2 ? '' : Rect(8, y, last + 24, rh, 'row', 3))
       + Rect(16, mid - 5, 10, 10, 'l-' + p.list, 2) + T(34, mid + 4, p.title) + T(LW, mid + 4, p.key, 'm', ' text-anchor="end"')
       + COLS.map((c, k) => {
         const v = p.f[c.id], x = cx(k);
-        return v === 1 ? `<circle class="dot" cx="${x}" cy="${mid}" r="6"/>` : v ? `<circle class="nodot" cx="${x}" cy="${mid}" r="6"/><path class="dot" d="M${x} ${mid - 6} A6 6 0 0 0 ${x} ${mid + 6} Z"/>` : `<circle class="nodot" cx="${x}" cy="${mid}" r="3"/>`;
+        return dotKey(x, mid, v);
       }).join('') + T(last, mid + 4, p.nf, 'n', ' text-anchor="middle"');
   });
   const yc = head + rows.length * rh + 22;
@@ -516,7 +523,6 @@ const usesList = PROVIDERS.slice().sort((a, b) => EDGES.filter(e => e.from === b
   return `      <li><b>${esc(PK.find(p => p.key === k).title)}</b> (<code>${k}</code>): ` + sets.map(s => `<code>${esc(s)}</code> to ${EDGES.filter(e => e.from === k && e.set === s).map(e => esc(e.to) + (e.cut ? ' (part)' : '')).join(', ')}`).join('; ') + '</li>';
 }).join('\n');
 const colKey = COLS.map(c => `      <li><b>${esc(c.name)}</b> (${c.count}${c.half ? `, ${c.half} of them a part` : ''}): ${c.how}.</li>`).join('\n');
-const listKey = LISTS.map(([l, s]) => `<span class="lk ${l}">${esc(s)} (${count(l)})</span>`).join('');
 const relayOnly = RELAY_ONLY.map(f => `<code>${esc(f)}</code>`).join(', ');
 const pageText = `<!DOCTYPE html>
 <html lang="en">
@@ -577,9 +583,6 @@ ${SVGCSS.split('\n').map(l => '  ' + l).join('\n')}
   .strip { display: flex; height: 30px; border-radius: 6px; overflow: hidden; background: var(--host-bg); }
   .strip i { display: block; height: 100%; border-right: 2px solid var(--surface); }
   .wnote { grid-column: 2; font-size: .85rem; color: var(--muted); margin-top: -6px; }
-  .lks { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .85rem; color: var(--muted); }
-  .lk::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; border: 1.5px solid var(--story); }
-  .lk.stories::before { background: var(--story); } .lk.experiments::before { background: var(--story-bg); } .lk.hidden::before { border-style: dashed; }
   .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
   table { border-collapse: collapse; width: 100%; min-width: 820px; font-size: .92rem; }
   th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
@@ -590,6 +593,23 @@ ${SVGCSS.split('\n').map(l => '  ' + l).join('\n')}
   tr.grp th { background: var(--host-bg); font-size: .9rem; }
   td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
   td ul { margin: 0; padding-left: 1.1em; }
+  @media (max-width: 640px) {
+    /* (a phone: each row of the two tables stacked, so nothing hides past the right edge) */
+    table.owns, table.files { min-width: 0; }
+    table.owns thead, table.files thead { display: none; }
+    table.owns tr, table.owns th, table.owns td { display: block; }
+    table.owns tr, table.files tr { border-bottom: 1px solid var(--line); }
+    table.owns tbody tr:last-child, table.files tbody tr:last-child { border-bottom: 0; }
+    table.owns th, table.owns td { border-bottom: 0; padding: 4px 14px; }
+    table.owns tr { padding: 8px 0; }
+    table.owns td[data-l]::before { content: attr(data-l); display: block; font-size: .8rem; color: var(--muted); }
+    table.files tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 12px; padding: 8px 12px; }
+    table.files th, table.files td { display: block; padding: 0; border-bottom: 0; }
+    table.files tbody th { white-space: normal; overflow-wrap: anywhere; }
+    table.files td:last-child { grid-column: 1 / -1; margin-top: 4px; }
+    table.files tr.grp { display: block; background: var(--host-bg); }
+    table.files td.num + td.num::after { content: ' packed'; color: var(--muted); font-size: .8rem; }
+  }
   footer { color: var(--muted); font-size: .85rem; border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 8px; }
 </style>
 </head>
@@ -617,13 +637,13 @@ ${figure(FIGBY.device, 'The shell keeps the one renderer and any VR or AR sessio
 <section>
   <h2>Who owns what</h2>
   <div class="tablewrap">
-    <table>
+    <table class="owns">
       <thead><tr><th>Part</th><th>Files</th><th>Provides</th><th>Never does</th></tr></thead>
       <tbody>
         <tr>
           <th class="shell">The shell</th>
-          <td><code>index.html</code> ${KB(bytes('index.html'))}, <code>shared.js</code> ${MB(bytes('shared.js'))}, <code>engine.js</code> ${KB(eng)}${landF.length ? ` (and ${landF.map(f => `<code>${f}</code> ${KB(bytes(f))}`).join(', ')} for the globe stories)` : ''}, <code>home.js</code> ${KB(bytes('home.js'))}, <code>sfx.js</code>, <code>sw.js</code>; when needed: ${MODS.filter(m => !['engine.js', ...landF].includes(m.file)).map(m => `<code>${m.file}</code>`).join(', ')}, and the files <code>shared.js</code> loads for rooms.</td>
-          <td><ul>
+          <td data-l="Files"><code>index.html</code> ${KB(bytes('index.html'))}, <code>shared.js</code> ${MB(bytes('shared.js'))}, <code>engine.js</code> ${KB(eng)}${landF.length ? ` (and ${landF.map(f => `<code>${f}</code> ${KB(bytes(f))}`).join(', ')} for the globe stories)` : ''}, <code>home.js</code> ${KB(bytes('home.js'))}, <code>sfx.js</code>, <code>sw.js</code>; when needed: ${MODS.filter(m => !['engine.js', ...landF].includes(m.file)).map(m => `<code>${m.file}</code>`).join(', ')}, and the files <code>shared.js</code> loads for rooms.</td>
+          <td data-l="Provides"><ul>
             <li>The one renderer, the VR or AR session, placement and anchors.</li>
             <li>Loading, swapping and updating stories; the offline copy.</li>
             <li>The Stories screens: page cards, and the headset's own (<code>home.js</code>).</li>
@@ -632,41 +652,41 @@ ${figure(FIGBY.device, 'The shell keeps the one renderer and any VR or AR sessio
             <li>Shared rooms: circles, alignment, people's bodies, talk.</li>
             <li>Putting a story together when it opens (<code>engine.js</code>).</li>
           </ul></td>
-          <td>Draw a story's scene or decide its chapters.</td>
+          <td data-l="Never does">Draw a story's scene or decide its chapters.</td>
         </tr>
         <tr>
           <th class="story">A story</th>
-          <td><code>packages/&lt;key&gt;/</code>: <code>story.json</code>, <code>main.js</code> (its own code), <code>minis.js</code>, <code>audio/narration.mp3</code>, sources in <code>src/</code> (with <code>program.json</code>, the build's record of the parts and sets it takes).</td>
-          <td><ul>
+          <td data-l="Files"><code>packages/&lt;key&gt;/</code>: <code>story.json</code>, <code>main.js</code> (its own code), <code>minis.js</code>, <code>audio/narration.mp3</code>, sources in <code>src/</code> (with <code>program.json</code>, the build's record of the parts and sets it takes).</td>
+          <td data-l="Provides"><ul>
             <li>Its scene: sets, one 3D thing each, driven by time.</li>
             <li>Its data, derived numbers only.</li>
             <li>Chapters on story time, following its narration.</li>
             <li>Explore mode, each pane twice: page and headset.</li>
             <li>What it shares in a room: outcomes only, plus effects.</li>
           </ul></td>
-          <td>Make a renderer or an audio engine, navigate the page, keep headset settings, move the scene past an anchor.</td>
+          <td data-l="Never does">Make a renderer or an audio engine, navigate the page, keep headset settings, move the scene past an anchor.</td>
         </tr>
         <tr>
           <th class="studio">The studio</th>
-          <td>${studioFiles.map((f, i) => `<code>${f.replace(/^stories\//, i ? '' : 'stories/')}</code> ${size(bytes(f))}${i ? ' when needed' : ''}`).join(', ')}. Built from <code>tools/studio/</code>, with ${STUDIO_PARTS} shared parts pasted in.</td>
-          <td><ul>
+          <td data-l="Files">${studioFiles.map((f, i) => `<code>${f.replace(/^stories\//, i ? '' : 'stories/')}</code> ${size(bytes(f))}${i ? ' when needed' : ''}`).join(', ')}. Built from <code>tools/studio/</code>, with ${STUDIO_PARTS} shared parts pasted in.</td>
+          <td data-l="Provides"><ul>
             <li>Your own models, trigger cubes and sounds, life size.</li>
             <li>Screens, sequences, motions, the networks game, trackers.</li>
             <li>Editing, converting to GLB, saving <code>layout.json</code>.</li>
             <li>Prefabs: a group or an item saved, placed in any scene (v322).</li>
             <li>Example scenes in <code>examples/</code>.</li>
           </ul></td>
-          <td>Appear on a Stories screen, tell chapters, edit with <code>&amp;visit</code>.</td>
+          <td data-l="Never does">Appear on a Stories screen, tell chapters, edit with <code>&amp;visit</code>.</td>
         </tr>
         <tr>
           <th class="relay">The relay</th>
-          <td><code>relay/server.mjs</code> ${KB(bytes('relay/server.mjs'))}, Node, no packages.</td>
-          <td><ul>
+          <td data-l="Files"><code>relay/server.mjs</code> ${KB(bytes('relay/server.mjs'))}, Node, no packages.</td>
+          <td data-l="Provides"><ul>
             <li>A shared room's keys, live; everyone into one story (v321); peer-to-peer introductions.</li>
             <li>The studio's scenes, uploads, saved layouts and prefabs.</li>
             <li>On the test place: the app's files, tagged by content (v295), this page, the bench, the notes.</li>
           </ul></td>
-          <td>Put its password into a link, a log or a room key.</td>
+          <td data-l="Never does">Put its password into a link, a log or a room key.</td>
         </tr>
       </tbody>
     </table>
@@ -677,7 +697,7 @@ ${figure(FIGBY.device, 'The shell keeps the one renderer and any VR or AR sessio
   <h2>The shell's files, and when each loads</h2>
   <p>Every file of the offline copy (<code>SHELL</code> in <code>sw.js</code>) and the service worker itself, as a device fetches them; packed is gzip, as a server sends them.</p>
   <div class="tablewrap">
-    <table>
+    <table class="files">
       <thead><tr><th>File</th><th>Size</th><th>Packed</th><th>Gives, and when it loads</th></tr></thead>
       <tbody>
 ${shellTable}
@@ -723,7 +743,7 @@ ${figure(FIGBY.stories, `Shared parts are counted as the program has them (the p
 <section>
   <h2>Where the framework stands</h2>
   <p>A dot where a story takes a feature of the shared framework (read from the parts its <code>src/program.json</code> names). Columns run from the features every story takes to those only the pilots take; stories from the most to the fewest.</p>
-${figure(FIGBY.framework, `<span class="lks">${listKey}</span>`)}
+${figure(FIGBY.framework, `The key is in the grid's corner; what each column counts is below.`)}
   <ul class="plain">
 ${colKey}
   </ul>

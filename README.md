@@ -423,7 +423,8 @@ takes whose sets. `node tools/docs/arch.mjs` writes it and its figures (`docs/ar
 each release; `--check` says when it is stale.
 
 ![The shell, loaded first, with one slot for a story or the studio, and the relay beside it](docs/architecture/device.svg)
- Before a release to `main`, serve the folder and run the
+
+Before a release to `main`, serve the folder and run the
 smoke test (pushes to `dev` get only the cheap checks; needs Playwright and its Chromium; setting up a machine, every test
 and the release routine are in `docs/setup-and-release.md`):
 
