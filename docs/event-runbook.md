@@ -268,7 +268,8 @@ answers the menu's *Are you in the same room as the others?* before it talks or 
     *Following Ann (at The flock)*. It stops when the guide leaves the room (the laptop stays at their last station), or
     when someone at the laptop follows a station or picks a story by hand; **Stop following** ends it. Tell the laptop
     which name is the guide's (shown under **You** in the headset's menu; typed in the Shared dialog on the headset's
-    page before entering VR or AR, or **Another name** in the menu).
+    page before entering VR or AR, or **Another name** in the menu). Until someone picks one, each headset has a random
+    handle such as *Glitch* or *Nova*, never the same as another's in the room (v332).
 12. **Filming a session (camera mode)**: an Android phone with AR (Chrome, with Google Play Services for AR) shows the
     room through its camera as the headsets see it: the stories at their circles, the circles' models and cards, and
     the people in headsets (rays and name tags). It changes nothing in the room and no headset counts it as a headset.

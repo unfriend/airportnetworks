@@ -1,19 +1,16 @@
 {
-  "version": "networks-v331",
+  "version": "networks-v332",
   "date": "2026-12-08",
   "new": [
-    "Hands that hang still in a shared room now fade for everyone. Before, about four rays in ten never counted as still: their direction arrives rounded, and the still test read an unchanged ray as up to 3 degrees off itself. That is why set-down headsets kept their rays in mid air.",
-    "A controller held very still on empty space for 5 seconds now fades too, as v329 meant; it is back the moment it moves.",
-    "The hand logs' deg is now the true angle: a still hand reads 0, not the 1.2 to 2.9 degrees the v330 logs showed.",
-    "A shared menu or a scene held still no longer counts as moving because of rounding, so it sends less.",
-    "One run is one log: two starts of the same run at once now get the same run on the relay."
+    "People in a shared room get gender-neutral handles until they pick a name: Glitch, Nova, Cipher, Pixel and 36 more, in place of the sixteen scientists' first names.",
+    "Two people in one room no longer share a random name: whoever came in later takes one nobody in the room has. A name someone picked is never changed.",
+    "Another name in the headset's menu picks one nobody in the room has.",
+    "A headset that kept one of the old names from Another name gets a handle once; a name typed in the Shared dialog stays."
   ],
   "test": [
-    "The collab round --hands has a new person whose rays never move and whose directions are not unit length after rounding, as a headset's are: drawn at first, gone after 5 to 6 seconds, and its hand log line reads mv 0, deg 0, k 0. The same round on the old code keeps the rays and reads deg 2.8. The rounds --recall, --menus and --smooth pass.",
-    "The relay's test: three starts at once with one nonce give one run."
+    "The collab round --recall: a page given another page's random name takes a free one, without keeping it, and the page that was in the room first keeps its own. The rest of the round passes as before."
   ],
   "untested": [
-    "On real headsets: the fade of set-down hands, and of hands on hand tracking, is untested until tried in a room.",
-    "A controller held very still on empty space for 5 seconds now fades too: untested how often that happens to someone who is talking with their hands."
+    "On real headsets: the new names on the name tags and in the menu, and twenty headsets joining at once each ending with a name of its own."
   ]
 }

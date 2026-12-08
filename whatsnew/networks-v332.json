@@ -1,0 +1,16 @@
+{
+  "version": "networks-v332",
+  "date": "2026-12-08",
+  "new": [
+    "People in a shared room get gender-neutral handles until they pick a name: Glitch, Nova, Cipher, Pixel and 36 more, in place of the sixteen scientists' first names.",
+    "Two people in one room no longer share a random name: whoever came in later takes one nobody in the room has. A name someone picked is never changed.",
+    "Another name in the headset's menu picks one nobody in the room has.",
+    "A headset that kept one of the old names from Another name gets a handle once; a name typed in the Shared dialog stays."
+  ],
+  "test": [
+    "The collab round --recall: a page given another page's random name takes a free one, without keeping it, and the page that was in the room first keeps its own. The rest of the round passes as before."
+  ],
+  "untested": [
+    "On real headsets: the new names on the name tags and in the menu, and twenty headsets joining at once each ending with a name of its own."
+  ]
+}

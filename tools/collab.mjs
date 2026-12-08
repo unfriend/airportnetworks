@@ -5702,6 +5702,13 @@ async function recallRound() {
     const al = await alignedAll([H]);
     const dev0 = await Promise.all([B, H].map(p => p.evaluate(() => HOST.dev.on())));
     check('recall: a page in developer mode made the room; a page and a pretend headset (AR, lined up, off its origin) not in developer mode joined', al.every(Boolean) && dev0.every(d => !d), JSON.stringify({ al, dev0 }));
+    // v332: a name nobody picked (ownName '') that someone in the room longer already has gives way to one free in the room
+    const nA = await A.evaluate(() => HOST.collab.name);
+    await B.evaluate(n => HOST.collab.nameAs(n), nA);
+    await until(B, n => HOST.collab.name !== n && HOST.collab.members.filter(x => x.name === HOST.collab.name).length === 1, nA, 5000);
+    const nm = await Promise.all([A, B].map(p => p.evaluate(() => ({ name: HOST.collab.name, own: localStorage.getItem('collabName') }))));
+    check('recall: a name nobody picked that someone in the room longer has gives way to one free in the room (v332); the one longer in the room keeps it',
+      nm[0].name === nA && nm[1].name !== nA && !nm[1].own && /^[A-Z][a-z]+$/.test(nm[1].name), JSON.stringify({ nA, nm }));
     // two people by raw sockets: still (rays and grips never move) and moving (both sway 8 cm at 0.7 Hz)
     const mk = (name, x, z, still) => ({ W: writer(rc, name + Math.random().toString(36).slice(2, 7)), x, z, still });
     const P1 = mk('still', 1.5, -0.1, true), P2 = mk('moving', -0.5, -0.2, false);
