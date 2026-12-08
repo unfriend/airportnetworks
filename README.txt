@@ -325,7 +325,16 @@ its circle) moves every item there again, for everyone (one Undo step).
   box round it), a second click that member alone. The arrows, Turn 90°, the
   size steps and On the floor move, turn and size the group; in a headset the
   grip on a member carries it and both grips size it. Duplicate, Ungroup and
-  Delete on its card.
+  Delete on its card. Duplicate keeps a model's cut-outs locked as they were,
+  and a duplicated group's cube opens with the copy of its key.
+- Prefabs (v322): Save as prefab... on a group's or an item's card keeps it as
+  a file of the scene (a page names it in a field, a headset on the keypad).
+  Under Add, Prefabs lists this scene's and every other scene's; pressing one
+  places it 1.5 m in front of you, facing you, as a new group with its own
+  cubes, keys and sounds (another scene's files are brought in first; a
+  clashing name goes under from-<scene>/). Manage prefabs... removes one (press
+  twice): the relay moves it into the scene's hidden trash folder, never
+  deletes it. Needs a relay with saved scenes (--scenes).
 - Faces on a model's card: As in the file, Both sides (walls and leaves seen
   from behind too), or Inside out (a model whose faces point the wrong way, or a
   room to see from inside). Each placed copy has its own; the file is unchanged.
@@ -462,6 +471,13 @@ move them with the grip, then press Anchor. It uses the Quest Browser's room
 anchors (not in private browsing; clearing the site's data forgets the place);
 without them the place holds until you leave VR. #anchor=on (or #anchor=off) in
 a link sets it.
+Everyone into one story (v321, developer mode, in a shared room): the headset
+menu's Debug tab (Everyone into one story, beside Bench mode) or a page's
+Shared dialog (its own row, only in developer mode) picks a story, and every
+headset in the room goes into it at the room's All stories circle, from its
+start, late joiners and reloads too. They stay there until you press Release;
+the other circles are hidden meanwhile. Shared rooms use format networks-69
+since then: an older release cannot join a newer room.
 Room names: a room's three-letter code is its address, and anyone in the room can
 also give it a name (the Shared dialog's Name this room field, or Name in the
 headset menu's Circles tab, which opens a keypad with a Shift key). The name
@@ -693,7 +709,7 @@ Recenter; Anchor; Slideshow and Repeat for every story; four headset settings
 for every story; Frame rate and beside it Take all stories, My body, Developer mode, My menu and Real world hides, this headset's own; Sound, this headset's own on or
 off; the sound switches; the studio), Circles (the shared
 room: rooms to join, a room by its code, Room setup, the stations, the locks,
-Show all rings, circles walked into or asked first, the people, your name) and Debug (calibration and alignment, Check here, People, Bodies, Sound check, Trackers, Refresh rate, Foveation and Resolution, What is new, the version,
+Show all rings, circles walked into or asked first, the people, your name) and Debug (calibration and alignment, Check here, People, Bodies, Sound check, Trackers, Refresh rate, Foveation and Resolution, What is new, in developer mode Bench mode and Everyone into one story, the version,
 the connection and the frame rate). With hand tracking a fingertip presses its
 buttons too, or pinch while pointing. Labels,
 the small labels inside the scenes: on top (the default: drawn over
@@ -1089,7 +1105,10 @@ Files: index.html (the app), packages/ (every story and the tutorial, each a sto
 story.json, its narration in audio/, its sources in src/; story.json's order its place, index.json written by
 node tools/packages/scan.mjs), stories/ (the studio and list.js; design.js, the design room's, dropped on 3 December 2026),
 version.json (the latest release: running copies pick up new and changed stories from it, written by
-tools/release.mjs), proteins.html and
+tools/release.mjs), engine.js (the engine in the shell, v276: the shared parts every built story is put
+together with when it opens; packed by node tools/engine/pack.mjs, never edited by hand), globe-land.js
+(v321: the globe's land, kept out of engine.js and fetched beside it only by the three globe stories),
+home.js (the headset's Stories screen, v268, built by node tools/home/build.mjs), proteins.html and
 spatial.html (forward to the app), manifest.webmanifest, sw.js (offline cache), audio/,
 shared.js (shared rooms), sfx.js (sound effects; tools/sfx.html is its sound board), occlusion.js (real-world occlusion in AR) and ships.js (the spaceships), both loaded when a headset session starts, flight.js (the VR goggles' flight through the cell, loaded on demand by the studio), notes.js and notes/ (the developer notebook, loaded with developer mode, and its notes page), perfrun.js (the performance run: every story and some studio scenes played and measured by themselves, and a short hands-on test; developer mode or #perfrun), peerjs.min.js (PeerJS, MIT: peer-to-peer rooms), p2p/ (a test page: do devices link
 directly? Two laptops on a local network did, 29 October 2026), bench.js and bench/ (the headset bench: developer mode's bench mode runs tests the cloud sends; tools/bench/bench.mjs sends them, tools/bench/SPEC.md), relay/ (the shared rooms' server; with --scenes it also serves and saves the studio's scenes; with --trackers it takes the PC's Vive trackers), tools/trackers/ (the trackers' bridge for SteamVR, a fake one for tests, and the plan), docs/ (the shared rooms' plan and the handover notes), HANDOVER.md (start here when taking the project over),

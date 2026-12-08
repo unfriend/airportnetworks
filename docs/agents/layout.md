@@ -46,8 +46,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `tools/release.mjs`, in `sw.js` `SHELL` and the relay's `APP_FILES` and `SHELL_FILES`. `docs/agents/shell.md`, "The start
   screen and the address".
 - `engine.js` - the engine in the shell (v276, `HOST.engine`): every part of every `tools/engine/e*.js` and the kit, and
-  `assemble()`, with which `HOST.load` puts a story whose `story.json` says `engine` together when it opens (airports,
-  hello, cellstress, crowds, proteins, spatial); packed by `node tools/engine/pack.mjs` (never edit it by hand), loaded
+  `assemble()`, with which `HOST.load` puts a story whose `story.json` says `engine` together when it opens (every built
+  story); packed by `node tools/engine/pack.mjs` (never edit it by hand), loaded
   on demand by `HOST.mods` (`engine`), in `sw.js` `SHELL`, the relay's `APP_FILES` and `SHELL_FILES` and the shell's id. `docs/agents/shell.md`,
   "Stories put together when they open". Since 7 December 2026 without the globe's land (below).
 - `globe-land.js` - the globe's land (7 December 2026, `HOST.globeLand`): the part `GLOBE_LAND` of
@@ -273,6 +273,16 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   wire protocol) and `testing.md` (what `relay/test.mjs` checks); the README's "Where the rest is" table says which.
 - `tools/docs/` - `toc.mjs` (writes the table of contents at the top of each `docs/agents/*.md`; run it after editing one, `--check`
   says whether the tables are current) and `kept.mjs` (the loss check for a restructured doc: `--history`, `--exact`).
+- The dated pages in `docs/` (December 2026): `handover-2026-12-03.md`, `-06.md` and `-07.md` (where a session stopped:
+  what was done, what the owner still tries by hand, open findings; CLAUDE.md names the latest),
+  `handover-bench-and-frame-time.md` (1 December 2026: the shorter loop, the headset's frame, the studio's editing, v250 to
+  v258), `plan-2026-12-06.md` (the plan of steps 1 to 19) and `plan-2026-12-07.md` (the
+  night of 7 to 8 December: the framework's parts 1 to 4, prefabs P0 to P2, everyone into one story, the airports pilot;
+  its running-order table says each step's state and release), `headset-runs-2026-12-03.md` to `headset-runs-2026-12-08.md`
+  (each headset run written up: the jobs, the numbers, what they found; 8 December: v321's short run, airports whole and
+  its budget on v323), `details-to-agree-2026-12-06.md` (the owner's decisions asked for and given) and
+  `seven-questions-2026-12-06.md` (the owner's seven points of 6 December: what we have, what is missing, what to build).
+  Brought up to date at each release (AGENTS.md, "Releases and files").
 - `docs/working-on-a-story.md` (v193) - the guide for a story's author who is not the maintainer (the CDK5 story's):
   what to install, where things are, the preview, `tools/packages/publish.mjs`, what not to touch.
 - `tools/peer.mjs` - links two `p2p/` pages through the relay's `/peerjs` (`docs/agents/testing.md`); `tools/icons.html` - a page
@@ -463,9 +473,13 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `main.js` from `src/` (its `README.md` says what is where).
 - `packages/airports/` - Network theory, hand-written until December 2026, now built: `src/build.mjs` (`--check`) writes
   `main.js` from `src/engine/`, `src/sets/globe.js` and `src/sets/model.js` (the globe and its data, also pasted by the
-  pass story and, six declarations of it, the exposome), `src/sets/graph.js` (7 December 2026: the graph maths it and the
-  protein story's model held the same, pasted at each `model.js`'s line `//@@GRAPH@@`, by proteins and pass too);
-  `src/test-globe.mjs`, `src/README.md`, `src/SPEC.md`, the
+  pass story; the exposome took six declarations of it until 7 December 2026 and takes the shared globe parts now),
+  `src/sets/netk.js` (since networks-v323: its graph maths, `bfs`, `bestPath`, `connectivity` and `mulberry`, a few lines
+  over the shared parts `NETG` and `MATHS`, which its own `src/engine/e1_head.js` takes; its build pastes it at
+  `model.js`'s line `//@@GRAPH@@`), `src/sets/graph.js` (7 December 2026: the graph maths it and the protein story's model
+  held the same, airports' own until v323; pasted at `//@@GRAPH@@` by the protein and pass stories' builds since);
+  `src/timeline.json` (its chapters, timed changes and narration's timing as data), `src/shape.json`, `src/program.json`,
+  `src/test-globe.mjs` (runs `model.js` with `netk.js` and with `graph.js`: every answer the same), `src/README.md`, `src/SPEC.md`, the
   miniature's `src/minis.js` and `props.json`; `audio/narration.mp3` (the human recording).
 - `packages/spatial/` - the cell map, hand-written until December 2026, now built: `src/build.mjs` (`--check`) writes
   `main.js` from `src/engine/`, `src/sets/cell.js` and `src/sets/model.js` (the model cell, also pasted by the pass
@@ -496,7 +510,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `engine/e6l_puppet.js` (v126) a Mixamo character worn with trackers, its lining up and its takes; `engine/e6m_anim.js` (v127) a
   selected model's timeline while editing, held for its circle, and since v128 a recorded path's; `engine/e6n_plays.js` (v136)
   trigger cubes that start things: a clip, a sound, a recorded path or a motion as you walk in or out; `engine/e6o_walls.js` (v137)
-  things on the room's walls, from the room scan's planes; `engine/e6p_scan.js` (v141) the headset's room scan saved as a model of the scene; `engine/e6q_screens.js` (v143) screens, video and audio players with playlists; `engine/e6r_paint.js` (v144) paintings, strokes drawn in the air; `engine/e6s_seq.js` (v146) sequences, timelines of events on items; `engine/e7h_seqview.js` (v146) a sequence's lane view on a page (since step 16 also a story's timing); `engine/e7i_timing.js` (step 16) a story copy's timing (its timeline as data) opened from Copies of stories, edited in the lane view and saved into the copy's arrangement; `engine/e6t_press.js` (v146) press and hover reactions; `engine/e6u_send.js` (v157) sends to the output page (MIDI and OSC: send entries, the effect `send`, `sw`, `bt`, `HOST.cur.out`); `engine/e6v_stream.js` (v158) an item's streams (`stream`, `out.value`); `engine/e6w_loops.js` (v158) loops on the beat (paths and sequences locked to `bt`, the recorders on the beat); `engine/e6x_trails.js` (v158) trails of items and people's hands; `engine/e6y_walks.js` (v164) an object's clip played by the distance it covers (As it moves: its stride, standing, root motion taken out); `engine/e6zn_net.js` (v259) networks, Small World's core (people and stand-ins as nodes, threads by lingering, the game, the room's outcome `nr.<id>` and its referee, the drawing, the chimes); `engine/e6zo_board.js` (v259) a network's board drawn on a canvas and its card, and the canvas helpers shared with the goggles' GameScreen; `engine/e6zp_dnet.js` (slice N2) data networks (kind `w`): a pack or tables of the scene drawn by `NETD`, pointing, the selection `wr.<id>`, the card with its picture and link; `engine/e6zp_link.js` (v297) link cards (kind `k`): the card drawn in the scene, its two presses, `HOST.link` (`studio.md`, "Link cards"); `engine/e7h_colour.js` (v146) the shared colour picker; `engine/e7g_examples.js` (v137) the scenes that ship with the app,
+  things on the room's walls, from the room scan's planes; `engine/e6p_scan.js` (v141) the headset's room scan saved as a model of the scene; `engine/e6q_screens.js` (v143) screens, video and audio players with playlists; `engine/e6r_paint.js` (v144) paintings, strokes drawn in the air; `engine/e6s_seq.js` (v146) sequences, timelines of events on items; `engine/e7h_seqview.js` (v146) a sequence's lane view on a page (since step 16 also a story's timing); `engine/e7i_timing.js` (step 16) a story copy's timing (its timeline as data) opened from Copies of stories, edited in the lane view and saved into the copy's arrangement; `engine/e6t_press.js` (v146) press and hover reactions; `engine/e6u_send.js` (v157) sends to the output page (MIDI and OSC: send entries, the effect `send`, `sw`, `bt`, `HOST.cur.out`); `engine/e6v_stream.js` (v158) an item's streams (`stream`, `out.value`); `engine/e6w_loops.js` (v158) loops on the beat (paths and sequences locked to `bt`, the recorders on the beat); `engine/e6x_trails.js` (v158) trails of items and people's hands; `engine/e6y_walks.js` (v164) an object's clip played by the distance it covers (As it moves: its stride, standing, root motion taken out); `engine/e6zn_net.js` (v259) networks, Small World's core (people and stand-ins as nodes, threads by lingering, the game, the room's outcome `nr.<id>` and its referee, the drawing, the chimes); `engine/e6zo_board.js` (v259) a network's board drawn on a canvas and its card, and the canvas helpers shared with the goggles' GameScreen; `engine/e6zp_dnet.js` (slice N2) data networks (kind `w`): a pack or tables of the scene drawn by `NETD`, pointing, the selection `wr.<id>`, the card with its picture and link; `engine/e6zp_link.js` (v297) link cards (kind `k`): the card drawn in the scene, its two presses, `HOST.link` (`studio.md`, "Link cards"); `engine/e6zq_prefab.js` (v322, prefabs P1 and P2) Save as prefab on a group's or an item's card, the Add pane's shelf of every scene's prefabs, placing one (another scene's files brought in), Manage prefabs and removing into the scene's hidden trash (`studio.md`, "Prefabs"); `engine/e7h_colour.js` (v146) the shared colour picker; `engine/e7g_examples.js` (v137) the scenes that ship with the app,
   opened read only or copied to the relay), two sets (`stage`, the
   floor and sky round the scene, and `looks`, the items' looks: cubes, speaker markers, rings, grey boxes, shapes, empties' crosses), `vendor/`
   (three.js r128's own add-ons, unchanged, MIT: `GLTFLoader`, `FBXLoader`, `TGALoader`, `OBJLoader`, `MTLLoader`,
@@ -554,12 +568,13 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   how much a story can draw on a Quest 3 at 120 Hz, every number with its source and a tag, measured, derived or guess;
   advice, nothing refuses a count) and `template/` (a package's `src/`: `build.mjs`, `engine/e3_story.js` and
   `e4_explore.js` on the shared engine parts, the other five engine files the defaults of `tools/engine/defaults/` since 7
-  December 2026, `sets/orb.js`, `README.md`, `minis.js`) and `template-globe/` (the globe template, 7 December 2026: the
-  template with the Earth as its set, `sets/earth.js`, and its own `engine/e2_scene.js` with `GLOBE` and `@globe-look`, a
-  story with labels on places and a legend; `AUTHORING.md`, section 13). `packages/hello/` is the example built from it (*Six handshakes*, on the Experiments cards and `#hello`; its
+  December 2026, `sets/orb.js`, `timeline.json` (its chapters and timed changes as data since v321), `README.md`,
+  `minis.js`) and `template-globe/` (the globe template, 7 December 2026: the template with the Earth as its set,
+  `sets/earth.js`, its own `engine/e2_scene.js` with `GLOBE` and `@globe-look` and its `timeline.json`, a story with
+  labels on places and a legend; `AUTHORING.md`, section 13). `packages/hello/` is the example built from it (*Six handshakes*, on the Experiments cards and `#hello`; its
   `src/`, `story.json`, `main.js`, `icon.png`, `README.md`; since step 16 its chapters and timed changes are data,
   `src/timeline.json`, which its build pastes into `main.js` and `tools/engine/bake.mjs` writes). A package whose `e4_explore.js` declares `XDEF` (step 13:
-  hello, soil, one made from the template) has `src/shape.json` too: the shape of its shared state, written by its build
+  hello, soil, airports since v320, one made from the template) has `src/shape.json` too: the shape of its shared state, written by its build
   and checked by `--check` (`tools/engine/SPEC.md`, "Panes and state described once"); commit it. Every built package has
   `src/program.json` (7 December 2026, the part-reach record): its program's fingerprint, comments and spaces left out,
   and the parts it takes, written by its build, checked by `--check`, outside the package's fingerprint; commit it with

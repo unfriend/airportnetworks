@@ -55,43 +55,43 @@
   - 1789: Other people in a headset (0.9 KB)
 - 1803: People's bodies (13.0 KB)
   - 1897: A story's own figures (3.2 KB)
-- 1929: At a station: the scene, the panel and the first question (5.2 KB)
-  - 1966: No Stories screen in a shared room (1.2 KB)
-  - 1982: The question the menu asks in VR (0.3 KB)
-- 1988: The room's floor, the shared space and calibration (34.3 KB)
-  - 2015: Floor spots (4.1 KB)
-  - 2059: The shared space (3.3 KB)
-  - 2094: Standby with the shared space in use (2.0 KB)
-  - 2114: Off and on again (2.6 KB)
-  - 2142: The browser's store of saved anchors can be full (0.9 KB)
-  - 2157: Calibrating (1.5 KB)
-  - 2175: Areas: more tape crosses in one room (6.8 KB)
-  - 2240: Places: a calibration kept per room (10.6 KB)
-- 2344: The explore view and others' moves (4.1 KB)
-  - 2355: Others' moves, smooth (3.1 KB)
-- 2388: The relay (25.0 KB)
-  - 2426: Updating a room (8.7 KB)
-  - 2511: The relay's password (2.8 KB)
-  - 2541: The studio's scenes on the relay (4.7 KB)
-  - 2588: The studio's scenes in R2 (5.1 KB)
-- 2639: How a story hooks into the room (14.9 KB)
-  - 2661: The hooks every story keeps (6.3 KB)
-  - 2730: The pointer, grab, begin and update lines (2.3 KB)
-  - 2762: The lines that changed in v145, and the idle frame (4.6 KB)
-- 2811: What stories share (16.6 KB)
-  - 2816: What each story shares (12.0 KB)
-  - 2846: The cell story's shared networks (1.7 KB)
-  - 2864: Rules that matter most (1.5 KB)
-  - 2890: Testing and what is not confirmed on headsets (1.3 KB)
-- 2905: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 2942: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 2958: The wire and who hears whom (3.3 KB)
-  - 2992: Sending, hearing and voices (4.0 KB)
-  - 3033: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 3089: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 3097: The bridge and the relay (v126) (3.6 KB)
-  - 3132: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 3206: From CLAUDE.md (2.0 KB)
+- 1929: At a station: the scene, the panel and the first question (6.0 KB)
+  - 1974: No Stories screen in a shared room (1.2 KB)
+  - 1990: The question the menu asks in VR (0.3 KB)
+- 1996: The room's floor, the shared space and calibration (34.3 KB)
+  - 2023: Floor spots (4.1 KB)
+  - 2067: The shared space (3.3 KB)
+  - 2102: Standby with the shared space in use (2.0 KB)
+  - 2122: Off and on again (2.6 KB)
+  - 2150: The browser's store of saved anchors can be full (0.9 KB)
+  - 2165: Calibrating (1.5 KB)
+  - 2183: Areas: more tape crosses in one room (6.8 KB)
+  - 2248: Places: a calibration kept per room (10.6 KB)
+- 2352: The explore view and others' moves (4.1 KB)
+  - 2363: Others' moves, smooth (3.1 KB)
+- 2396: The relay (25.0 KB)
+  - 2434: Updating a room (8.7 KB)
+  - 2519: The relay's password (2.8 KB)
+  - 2549: The studio's scenes on the relay (4.7 KB)
+  - 2596: The studio's scenes in R2 (5.1 KB)
+- 2647: How a story hooks into the room (14.9 KB)
+  - 2669: The hooks every story keeps (6.3 KB)
+  - 2738: The pointer, grab, begin and update lines (2.3 KB)
+  - 2770: The lines that changed in v145, and the idle frame (4.6 KB)
+- 2819: What stories share (16.6 KB)
+  - 2824: What each story shares (12.0 KB)
+  - 2854: The cell story's shared networks (1.7 KB)
+  - 2872: Rules that matter most (1.5 KB)
+  - 2898: Testing and what is not confirmed on headsets (1.3 KB)
+- 2913: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 2950: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 2966: The wire and who hears whom (3.3 KB)
+  - 3000: Sending, hearing and voices (4.0 KB)
+  - 3041: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 3097: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 3105: The bridge and the relay (v126) (3.6 KB)
+  - 3140: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3214: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -1938,7 +1938,15 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
   no new key and no `FORMAT` bump, the shape is the same. `setLook` still strips `q` when free moving goes off, so a yaw
   persists only from the next move. The sticks' size and push go through `s` and `x, y, z`, as the hands' do).
   With mixed Free moving settings in one room a Free-off device reads a station's yaw `q` about another axis than a Free-on
-  device does (it spins the facing, which the Free-on device composes differently); both see a spin, not always the same one.
+  device does (it spins the facing, which the Free-on device composes differently); both see a spin, not always the same one
+  (at the home place 13 degrees apart at a quarter turn and 18.5 at a half turn, typically 20 to 50 once the scene has been
+  carried sideways; a Free-on spin is
+  never a pure yaw, so a Free-off device drops it whole). Free moving is the room's (`look.free`), so on one release such a
+  mix never lasts: a lasting one needs an older release in the room. What everyone does see: when the room turns Free
+  moving on, every headset's scene swings by the same angle (13 to 37 degrees in the cases simulated), because the room's
+  `q` was written in the Free-off meaning. The fix, one meaning for `q` in both modes, needs a new `FORMAT` and was left
+  for later (the owner, 7 December 2026: "do not change it for now"; `docs/plan-2026-12-07.md`, "A note on mixed Free
+  moving").
   A v269 device in the room ignores a free-off `q` and shows the scene unspun, and moving it clears the v270 device's spin: short-lived,
   because after its next reload v269 refuses every v270 story.
   - `placeSync` (every frame, from the shell's tick) sends what is held out at most every 66 ms while it moves

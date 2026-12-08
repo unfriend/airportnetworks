@@ -22,37 +22,37 @@
 - 1240: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
 - 1295: Moving with the sticks (5.3 KB)
 - 1345: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1392: The sticks while carrying (v270) (6.2 KB)
-- 1450: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1537: Focus mode (3.4 KB)
-- 1569: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1628: Panels per story (1.4 KB)
-- 1649: Developer mode (`HOST.dev`) (5.3 KB)
-- 1699: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
-- 1811: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1856: The two sound switches and the narration switch (4.4 KB)
-- 1909: What plays when, and the background (2.3 KB)
-- 1942: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1975: Sounds inside the stories (phase 2) (4.5 KB)
-- 2017: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 2068: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2131: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 2162: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
-  - 2194: Run logs (*Record a run*) (7.0 KB)
-  - 2259: Reading notes in a headset (v148) (2.4 KB)
-- 2285: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2415: The headset bench (`HOST.bench`, `bench.js`, v232) (32.9 KB)
-  - 2681: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
-- 2720: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2764: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2829: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2873: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2960: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3026: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3141: Links out of the app (`HOST.link`, v297) (3.9 KB)
-- 3180: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3288: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3379: From CLAUDE.md (6.1 KB)
+- 1392: The sticks while carrying (v270) (6.7 KB)
+- 1454: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1541: Focus mode (3.4 KB)
+- 1573: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1632: Panels per story (1.4 KB)
+- 1653: Developer mode (`HOST.dev`) (5.3 KB)
+- 1703: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
+- 1815: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1860: The two sound switches and the narration switch (4.4 KB)
+- 1913: What plays when, and the background (2.3 KB)
+- 1946: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1979: Sounds inside the stories (phase 2) (4.5 KB)
+- 2021: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 2072: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2135: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 2166: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
+  - 2198: Run logs (*Record a run*) (7.0 KB)
+  - 2263: Reading notes in a headset (v148) (2.4 KB)
+- 2289: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2419: The headset bench (`HOST.bench`, `bench.js`, v232) (32.9 KB)
+  - 2685: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
+- 2724: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2768: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2833: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2877: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2964: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3030: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3145: Links out of the app (`HOST.link`, v297) (3.9 KB)
+- 3184: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3292: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3383: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1417,7 +1417,11 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
   `XR.rot`; `xrFace` turns the facing by it (so the scene spins about its own upright as shown) and `xrSceneRot` keeps the
   yaw part of a `q` instead of clearing it. The spin stays after you let go and goes to the room as the station's `q`
   (see "Shared rooms"; no new key, no `FORMAT` bump). Turning Free moving from on to off clears the scene's turn (a tilt must go, and the room strips the station's `q` then); from off to on
-  it keeps what is shown, spin included. Recenter clears the spin, and a change of Free moving starts the panel's spin afresh. Free moving switched during a carry re-takes the carry
+  it keeps what is shown, spin included, outside a room only: in a room Free moving is the room's (`look.free`), and when
+  the room turns it on every headset's scene swings by the same angle (13 to 37 degrees in the cases simulated), since the
+  station's `q` was written in the Free-off meaning (`docs/plan-2026-12-07.md`, "A note on mixed Free moving"; not
+  changed for now, the owner, 7 December 2026: "sounds like a non issue for now, lets keep a note but do not change it for
+  now"; one meaning for `q` needs a new `FORMAT`). Recenter clears the spin, and a change of Free moving starts the panel's spin afresh. Free moving switched during a carry re-takes the carry
   (`G.free !== XR.free`), so a stale turn never jumps; a carried panel switched to off keeps the yaw it shows too (its `G.ps`
   set to that yaw less the facing one), not turned to face you at once.
 - **A carried panel** gets away and nearer and the spin, never a size and never a tilt: both sticks' left and right spin it.
