@@ -18999,9 +18999,11 @@ if (runs('bodies')) {
 // have requestViewportScale, which a stub gives; else it stops at L2), the refresh rate a step of its own (last on this
 // browser when set so, first by default since v151 and in its own step), a CPU-bound window logs 'cpu' and does not step,
 // frames on time step it back up, auto off leaves foveation the story's and the view whole, the step is kept per scene.
-// Plan row AQ (8 December 2026): a hitch (one or two late frames in one run, the rest on time) is not judged, a scene
-// slow all through still steps, a stall after a seek or while a story opens is not judged, a step down soon after such a
-// moment comes back after fewer clean windows, and the hold after a failed step up is a scene's own
+// Plan row AQ (8 December 2026): a hitch (one or two late frames in one run, the rest on time) is let pass as a clean
+// window unless hitches fill 6 of the last 10, a scene slow all through still steps, a stall after a seek or while a story
+// opens is not judged, nor after a chapter or a mode change, longer while sets build, a step down soon after such a moment
+// comes back after fewer clean windows, and the hold after a failed step up is a scene's own (one step with the shipped
+// counts and the shipped times scaled)
 if (runs('auto quality')) {
   const step = (name, fn) => smokeStep(name, async () => { try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } });
   const ctx = await browser.newContext({ viewport: { width: 320, height: 200 } });
@@ -19237,6 +19239,116 @@ if (runs('auto quality')) {
     const d3 = (await log()).filter(e => e.act === 'down').pop();
     if (!a.low || a.noUp > 0 || !d3 || d3.soft !== false) bad.push('late frames after the open: ' + JSON.stringify(a) + ' ' + JSON.stringify(d3));
     await fp.evaluate(() => { try { sessionStorage.removeItem('aqLevels'); } catch (e) { /* storage blocked */ } });
+    await end();
+    await fp.evaluate(() => { HOST.xr.setRateStep('last'); localStorage.removeItem('xrRateStep'); });
+    if (bad.length) errors.push(...bad.map(b => 'auto quality: ' + b));
+  });
+  await step('auto quality (plan row AQ, the review): the shipped counts (10 clean windows, 3 after a soft step, hitches of 2 let pass while under 6 of 10) with the shipped times scaled to 0.4 s windows; a hitch counts as a clean window; a hitch every other window never steps, one in every window is judged from the seventh; a chapter and a mode change are moments; sets still building lengthen the quiet; jitter around 14 ms with one late frame a second steps, jitter around the period does not', async () => {
+    const bad = [];
+    await open('airports');
+    await start({}, 'first');
+    // the shipped values (AQT0), every time scaled by 0.4 (windows of 0.4 s), the counts as shipped (never CPU-bound here)
+    const SH = await fp.evaluate(() => { HOST.xr.aqTest(null); return HOST.xr.aqTest({}); });
+    const TS = { cpu: 1000 };
+    for (const n of ['win', 'hold', 'warm', 'settle', 'upFail', 'rate', 'deep', 'light', 'open', 'moment', 'build', 'soon']) TS[n] = SH[n] * 0.4;
+    if (SH.up !== 10 || SH.upSoft !== 3 || SH.hitch !== 2 || SH.often !== 6 || SH.rest !== 1.1 || SH.soon !== 8000) bad.push('the shipped values: ' + JSON.stringify(SH));
+    const reset = () => fp.evaluate(T => { HOST.xr.aqTest(Object.assign({ reset: true }, T)); HOST.cur.collab.APP.playing = false; window.__collabLog.length = 0; }, TS);   // (paused: no chapter begins on its own)
+    const log = () => fp.evaluate(() => window.__collabLog.filter(e => e.ev === 'auto quality').map(e => ({ act: e.act, low: e.low, level: e.level, lateN: e.lateN, hitch: e.hitch, often: e.often, recent: e.recent, soft: e.soft, after: e.after, clean: e.clean, hitches: e.hitches, rest: e.rest })));
+    const last = async act => (await log()).filter(e => e.act === act).pop() || null;
+    // frames dts[i] ms apart, in one go
+    const seq = dts => fp.evaluate(dts => { const F = window.__fp; for (const dt of dts) { F.time += dt; const cbs = [...F.session.cbs.values()]; F.session.cbs.clear(); const fr = F.frame(); for (const cb of cbs) cb(F.time, fr); } }, dts);
+    const rep = (n, ...dts) => { const o = []; for (let i = 0; i < n; i++) o.push(...dts); return o; };
+    await reset();
+    await frames(40, 11.1);
+    // a step down long after any moment is not soft: back after 10 clean windows, not after 3
+    let a = await until(x => x.low, 22), d = await last('down');
+    if (!a.low || !d || d.soft !== false) bad.push('a step down with no moment: ' + JSON.stringify(a) + ' ' + JSON.stringify(d));
+    await frames(200, 13.9);   // (the rate's 0.8 s, then four or five 0.4 s windows)
+    a = await aq();
+    if (!a.low || !(a.clean >= 3 && a.clean <= 6)) bad.push('back too soon after a step down that is not soft: ' + JSON.stringify(a));
+    a = await until(x => !x.low, 13.9, 0, 60);
+    let u = await last('up');
+    if (a.low || !u || u.clean !== 10 || u.soft !== false) bad.push('not back after 10 clean windows: ' + JSON.stringify(a) + ' ' + JSON.stringify(u));
+    // a seek, a stall, then late frames: a soft step down (no hold, though a step up came 2 s before), back after 3 clean
+    // windows of which one is a hitch (two 30 ms frames at 72 Hz): a hitch counts as clean
+    await frames(80, 11.1);
+    await fp.evaluate(() => { const A = HOST.cur.collab.APP; A.seek(A.t > 60 ? 20 : A.t + 40); });
+    await frames(10, 40);
+    a = await until(x => x.low, 22);
+    d = await last('down');
+    if (!a.low || !a.soft || a.noUp > 0 || !d || d.soft !== true || d.after !== 'jump') bad.push('the soft step down after a seek: ' + JSON.stringify(a) + ' ' + JSON.stringify(d));
+    await frames(60, 13.9); await frames(2, 30); await frames(58, 13.9);   // (the rate's 0.8 s, then two windows, the first with the hitch)
+    a = await aq();
+    if (!a.low || a.hitches !== 1) bad.push('a soft step down taken back before 3 clean windows, or the hitch not let pass: ' + JSON.stringify(a));
+    await frames(30, 13.9);
+    a = await aq();
+    u = await last('up');
+    if (a.low || !u || u.clean !== 3 || u.soft !== true || u.hitches !== 1) bad.push('a soft step down not taken back after 3 clean windows, one a hitch: ' + JSON.stringify(a) + ' ' + JSON.stringify(u));
+    // hitches: two 40 ms frames each opening a 0.4 s window (35 frames), at 90 Hz; every other window (with 38 frames on
+    // time between) never steps; in every window, six are let pass and the seventh is judged on its numbers (5.7 %)
+    await frames(80, 11.1);
+    await reset();   // (the next frame opens a window: the hitches line up with the windows)
+    const H = [40, 40, ...rep(33, 11.1)], C = rep(38, 11.1);
+    for (let c = 0; c < 6; c++) await seq([...H, ...C]);
+    a = await aq();
+    if (a.steps !== 0 || a.low || a.hitches !== 6 || a.recent !== 5) bad.push('a hitch every other window: ' + JSON.stringify(a));
+    await reset();
+    for (let c = 0; c < 6; c++) await seq(H);
+    a = await aq();
+    if (a.steps !== 0 || a.low || a.hitches !== 6 || a.recent !== 6) bad.push('six hitches in a row: ' + JSON.stringify(a));
+    const hl = (await log()).filter(e => e.act === 'hitch');
+    if (hl.length !== 1 || hl[0].hitch !== true || hl[0].lateN !== 2) bad.push('the hitch line (one in 10 s): ' + JSON.stringify(hl));
+    await seq(H);
+    a = await aq();
+    d = await last('down');
+    if (!a.low || a.steps !== 1 || !d || d.hitch !== false || d.often !== true || d.lateN !== 2 || d.recent !== 6 || d.hitches !== 6) bad.push('the seventh hitch in a row not judged: ' + JSON.stringify(a) + ' ' + JSON.stringify(d));
+    // a chapter begun and a mode changed are moments; with the sets still building (GL.jobPend) the quiet runs on past the
+    // moment's 1 s (to 2.4 s here), and late frames once they are built step down softly
+    await reset();
+    await frames(80, 11.1);
+    // (the clock set by hand, paused: to just before chapter 2's start, a jump, then 0.06 s on into it, as playing would)
+    const na = await fp.evaluate(() => { const ch = HOST.cur.peek('CH'); return Array.isArray(ch) && ch.length > 1 ? +ch[1].na : NaN; });
+    if (!(na > 0.1)) bad.push('no chapter 2 start (CH[1].na): ' + na);
+    else {
+      await fp.evaluate(na => { HOST.cur.collab.APP.t = na - 0.05; }, na);
+      await frames(3, 11.1);
+      await fp.evaluate(na => { HOST.cur.collab.APP.t = na + 0.01; }, na);
+      await frames(2, 11.1);
+      a = await aq();
+      if (a.moment !== 'chapter') bad.push('a chapter begun is not a moment: ' + JSON.stringify(a));
+    }
+    await fp.evaluate(() => { HOST.cur.collab.APP.enterExplore(); HOST.cur.collab.APP.playing = false; });
+    await frames(2, 11.1);
+    a = await aq();
+    if (a.moment !== 'explore') bad.push('explore mode is not a moment: ' + JSON.stringify(a));
+    await fp.evaluate(() => { HOST.cur.collab.APP.enterStory(); HOST.cur.collab.APP.playing = false; });
+    await frames(2, 11.1);
+    a = await aq();
+    if (a.moment !== 'story') bad.push('story mode is not a moment: ' + JSON.stringify(a));
+    await frames(80, 11.1);
+    const s0 = a.steps;
+    await fp.evaluate(() => { HOST.cur.peek('GL').jobPend = true; const A = HOST.cur.collab.APP; A.seek(A.t > 60 ? 20 : A.t + 40); A.playing = false; });
+    await frames(10, 40);
+    await frames(73, 22);   // (2 s after the seek: past its 1 s, inside the 2.4 s while the sets build)
+    a = await aq();
+    if (a.steps !== s0 || a.low || a.moment !== 'jump') bad.push('late frames while the sets build after a seek were judged: ' + JSON.stringify(a));
+    await fp.evaluate(() => { HOST.cur.peek('GL').jobPend = false; });
+    a = await until(x => x.low, 22);
+    d = await last('down');
+    if (!a.low || !d || d.soft !== true || d.after !== 'jump') bad.push('late frames once built: ' + JSON.stringify(a) + ' ' + JSON.stringify(d));
+    // jitter in 1 s windows with one late frame (25 ms) each: around the period (9.6 and 12.6 ms) clean; around 14 ms (12
+    // and 16 ms, none late on its own: 1.4 %) a scene slow all through, to 72 Hz
+    await reset();
+    await fp.evaluate(() => HOST.xr.aqTest({ win: 1000 }));
+    await frames(80, 11.1);
+    for (let c = 0; c < 4; c++) await seq([25, ...rep(44, 9.6, 12.6)]);
+    a = await aq();
+    if (a.steps !== 0 || a.low) bad.push('jitter around the period stepped: ' + JSON.stringify(a) + ' ' + JSON.stringify(await last('down')));
+    for (let c = 0; c < 6 && !(await aq()).low; c++) await seq([25, ...rep(35, 12, 16)]);
+    a = await aq();
+    d = await last('down');
+    if (!a.low || a.rate !== 72 || !d || d.hitch !== false || d.often !== false || !(d.rest >= 13.5) || !(d.lateN >= 1 && d.lateN <= 2)) bad.push('jitter around 14 ms: ' + JSON.stringify(a) + ' ' + JSON.stringify(d));
+    await fp.evaluate(() => { HOST.xr.aqTest(null); try { sessionStorage.removeItem('aqLevels'); } catch (e) { /* storage blocked */ } });
     await end();
     await fp.evaluate(() => { HOST.xr.setRateStep('last'); localStorage.removeItem('xrRateStep'); });
     if (bad.length) errors.push(...bad.map(b => 'auto quality: ' + b));
