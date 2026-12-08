@@ -184,24 +184,29 @@ const EXTRA = await page.evaluate(() => (self.STORY_EXTRA || []).map(s => s.key)
 // apart that it names, the globe's land) before a check reads it; any other file (the studio's stories/studio.js, built
 // whole) as it is fetched. progIn(p) gives page p window.__prog(key) (each key's text once a page load) and
 // window.__prog(null, text): a made-up story's text put together, a check's proof that it can fail. Call it before a
-// p.evaluate that uses it (a page that went elsewhere since needs it again)
+// p.evaluate that uses it (a page that went elsewhere since needs it again). A program that cannot be had (engine.js or
+// the land refused, missing or old, a file that is not there) throws, naming the key and saying it is that, not a hook line
+// missing: the check that asked fails with that text, never as a story that lost its lines
 const progIn = p => p.evaluate(() => {
   if (window.__prog) return;
   const got = {};
-  const whole = async t => {
+  const no = (k, why) => new Error('progIn: no program for ' + k + ' (' + why + '; not a missing hook line)');
+  const text = async (k, url) => { const r = await fetch(url); if (!r.ok) throw no(k, url + ' gave ' + r.status); return r.text(); };
+  const whole = async (k, t) => {
     const E = await HOST.mods.load('engine', true);
-    if (!E || typeof E.assemble !== 'function') throw new Error('no engine.js to put a story together');
-    await Promise.all(HOST.mods.away(t).map(m => HOST.mods.load(m, true)));
+    if (!E || typeof E.assemble !== 'function') throw no(k, HOST.mods.failed('engine') ? 'engine.js did not load' : E ? 'engine.js has no assemble' : 'engine.js was refused as another release\'s, or made no HOST.engine');
+    const away = HOST.mods.away(t), came = await Promise.all(away.map(m => HOST.mods.load(m, true)));
+    if (away.some((m, i) => !came[i])) throw no(k, 'the parts engine.js keeps apart did not come: ' + away.filter((m, i) => !came[i]).join(', '));
     HOST.mods.join();
-    return E.assemble(t, E.parts, E.kit);
+    try { return E.assemble(t, E.parts, E.kit); } catch (e) { throw no(k, 'engine.js could not put it together: ' + e.message); }
   };
   const one = async k => {
-    if (k === 'home') return (await fetch('home.js')).text();
+    if (k === 'home') return text(k, 'home.js');
     const m = HOST.meta(k), pk = m && m.pkg && HOST.packages.get(k);
-    const t = await (await fetch(m && m.pkg ? m.base + 'main.js' : 'stories/' + k + '.js')).text();
-    return pk && pk.engine ? whole(t) : t;
+    const t = await text(k, m && m.pkg ? m.base + 'main.js' : 'stories/' + k + '.js');
+    return pk && pk.engine ? whole(k, t) : t;
   };
-  window.__prog = (k, made) => (k === null ? whole(made) : got[k] || (got[k] = one(k)));
+  window.__prog = (k, made) => (k === null ? whole('a made-up story', made) : got[k] || (got[k] = one(k)));
 });
 if (inGroup('start page')) {
 await step('start screen is the landing page', async () => {

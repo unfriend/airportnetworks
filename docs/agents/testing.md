@@ -14,8 +14,8 @@
 - 553: Other tools (38.3 KB)
 - 613: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
 - 622: Known red results on this machine (11.5 KB)
-- 663: Traps for a test writer (9.0 KB)
-- 753: Useful URL hashes and the console (4.8 KB)
+- 663: Traps for a test writer (9.3 KB)
+- 755: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -734,7 +734,9 @@ Found only by being bitten (the whole account is in `docs/history/testing.md`).
   and stayed red for every story until 8 December 2026; they now take `window.__prog(key)`, which `progIn(page)` in
   `tools/smoke.mjs` puts into a page (`HOST.engine.assemble` with the globe's land where a story names it, as
   `HOST.loadLate` does; `stories/studio.js` and `home.js` as fetched; `__prog(null, text)` puts a made-up story together,
-  the stick moving step's proof that the check can fail). A new check of a story's lines uses it.
+  the stick moving step's proof that the check can fail). A new check of a story's lines uses it. When the program cannot be
+  had (`engine.js` or the land refused, missing or old, a file that gave 404, a part `assemble` does not know), the check
+  fails with `progIn: no program for <key> (...; not a missing hook line)`: an engine fault, not a story that lost its lines.
 - **A pretend AR session the page ends in its first 1.5 s steps AR's ladder down (v249).** `HOST.xr.watch` counts a
   headset's AR session that ends within 10 s, and not by the page after its first 1.5 s, as one that closed by itself:
   the next AR asks for less (no depth first), and it is kept in `localStorage` `xrSteps` for the next page of the same
