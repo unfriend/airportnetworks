@@ -1,102 +1,103 @@
 # Shared rooms and the PC's Vive trackers
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 106: Shared rooms (`shared.js`, `relay/`) (7.5 KB)
-- 168: The All stories circle and Back to the lobby (38.4 KB)
-  - 193: The room's arc (3.7 KB)
-  - 230: Walking into it, picking and the switch (4.5 KB)
-  - 274: Back to the lobby, pages and Add (1.7 KB)
-  - 292: Everyone into one story (developer mode) (7.1 KB)
-  - 359: Everyone's settings back to the defaults (developer mode) (9.1 KB)
-  - 442: The join and leave sounds (developer mode) (2.2 KB)
-  - 466: Record every device (developer mode) (4.1 KB)
-  - 504: A pick waits for the presser's copy (3.2 KB)
-- 535: Joining a room: the client, peer to peer, rooms on this network (21.5 KB)
-  - 549: Peer to peer (4.6 KB)
-  - 596: A room on this device (1.8 KB)
-  - 616: Room names (2.4 KB)
-  - 643: Rooms on this network (7.4 KB)
-  - 714: Bench rooms (v293, `tools/bench/SPEC.md` 32) (2.4 KB)
-  - 741: A fresh shared space (1.1 KB)
-  - 758: Re-align (0.6 KB)
-- 769: The room setup guide and Touch the spot (16.5 KB)
-  - 813: The startup flow (2.3 KB)
-  - 839: The check by eye (4.5 KB)
-  - 884: A check on its own (1.3 KB)
-  - 899: Touch the spot (1.8 KB)
-  - 918: Presence carries `lu` (2.2 KB)
-- 942: Walking into circles, rings, cards and icons (14.8 KB)
-  - 973: Circles asked first (5.7 KB)
-  - 1027: A station in a headset: ring and card (3.0 KB)
-  - 1059: In a circle, icons only (1.4 KB)
-  - 1076: Follow a person (pages only) (1.5 KB)
-- 1094: Cameras for people outside the headsets (25.6 KB)
-  - 1165: The desktop preview camera (18.1 KB)
-    - 1187: The pretend session and its place in the room (4.2 KB)
-    - 1229: Placing and fine-tuning on a computer (2.6 KB)
-    - 1255: Keys and the mouse (5.2 KB)
-    - 1305: From a headset, stopping, tests (4.0 KB)
-- 1343: The output page (MIDI and OSC) (9.1 KB)
-  - 1381: The page, its sends and its limits (5.4 KB)
-- 1432: Arranging stations and station icons (5.9 KB)
-  - 1444: Station icons and halos (0.7 KB)
-  - 1453: Station icons (`makeIcon`, `iconDef`, `miniDef`) (4.2 KB)
-- 1494: Pages that are not stories, in a room (6.7 KB)
-  - 1508: The studio in a room (5.3 KB)
-- 1562: Moving a station by hand, and the two locks (3.1 KB)
-  - 1581: Two locks (1.4 KB)
-- 1603: The headset's menu (30.8 KB)
-  - 1611: Getting around: how the menu opens, floats and is grabbed (8.0 KB)
-  - 1689: The menu: Story tab (1.2 KB)
-  - 1703: The menu: Settings tab (4.2 KB)
-  - 1742: The menu: Circles tab and the keypad (2.7 KB)
-  - 1769: The menu: Debug tab (6.5 KB)
-  - 1827: Limited and full menus (7.6 KB)
-- 1902: Drawing people, and the room's running costs (17.9 KB)
-  - 1920: A room's running costs cut (v222) (7.9 KB)
-  - 1995: The headset tick and its profile (v252) (1.5 KB)
-  - 2012: The menu's hover (0.8 KB)
-  - 2022: People's names (1.1 KB)
-  - 2034: Other people in a headset (5.0 KB)
-- 2085: People's bodies (13.0 KB)
-  - 2179: A story's own figures (3.2 KB)
-- 2211: At a station: the scene, the panel and the first question (6.0 KB)
-  - 2256: No Stories screen in a shared room (1.2 KB)
-  - 2272: The question the menu asks in VR (0.3 KB)
-- 2278: The room's floor, the shared space and calibration (34.3 KB)
-  - 2305: Floor spots (4.1 KB)
-  - 2349: The shared space (3.3 KB)
-  - 2384: Standby with the shared space in use (2.0 KB)
-  - 2404: Off and on again (2.6 KB)
-  - 2432: The browser's store of saved anchors can be full (0.9 KB)
-  - 2447: Calibrating (1.5 KB)
-  - 2465: Areas: more tape crosses in one room (6.8 KB)
-  - 2530: Places: a calibration kept per room (10.6 KB)
-- 2634: The explore view and others' moves (4.1 KB)
-  - 2645: Others' moves, smooth (3.1 KB)
-- 2678: The relay (28.9 KB)
-  - 2716: Updating a room (12.5 KB)
-  - 2835: The relay's password (2.8 KB)
-  - 2865: The studio's scenes on the relay (4.7 KB)
-  - 2912: The studio's scenes in R2 (5.1 KB)
-- 2963: How a story hooks into the room (14.9 KB)
-  - 2985: The hooks every story keeps (6.3 KB)
-  - 3054: The pointer, grab, begin and update lines (2.3 KB)
-  - 3086: The lines that changed in v145, and the idle frame (4.6 KB)
-- 3135: What stories share (16.6 KB)
-  - 3140: What each story shares (12.0 KB)
-  - 3170: The cell story's shared networks (1.7 KB)
-  - 3188: Rules that matter most (1.5 KB)
-  - 3214: Testing and what is not confirmed on headsets (1.3 KB)
-- 3229: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 3266: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 3282: The wire and who hears whom (3.3 KB)
-  - 3316: Sending, hearing and voices (4.0 KB)
-  - 3357: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 3413: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 3421: The bridge and the relay (v126) (3.6 KB)
-  - 3456: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 3530: From CLAUDE.md (2.0 KB)
+- 107: Shared rooms (`shared.js`, `relay/`) (7.5 KB)
+- 169: The All stories circle and Back to the lobby (38.4 KB)
+  - 194: The room's arc (3.7 KB)
+  - 231: Walking into it, picking and the switch (4.5 KB)
+  - 275: Back to the lobby, pages and Add (1.7 KB)
+  - 293: Everyone into one story (developer mode) (7.1 KB)
+  - 360: Everyone's settings back to the defaults (developer mode) (9.1 KB)
+  - 443: The join and leave sounds (developer mode) (2.2 KB)
+  - 467: Record every device (developer mode) (4.1 KB)
+  - 505: A pick waits for the presser's copy (3.2 KB)
+- 536: Joining a room: the client, peer to peer, rooms on this network (21.5 KB)
+  - 550: Peer to peer (4.6 KB)
+  - 597: A room on this device (1.8 KB)
+  - 617: Room names (2.4 KB)
+  - 644: Rooms on this network (7.4 KB)
+  - 715: Bench rooms (v293, `tools/bench/SPEC.md` 32) (2.4 KB)
+  - 742: A fresh shared space (1.1 KB)
+  - 759: Re-align (0.6 KB)
+- 770: The room setup guide and Touch the spot (20.8 KB)
+  - 814: The startup flow (2.3 KB)
+  - 840: The check by eye (4.5 KB)
+  - 885: Asking a headset from the laptop (4.3 KB)
+  - 928: A check on its own (1.3 KB)
+  - 943: Touch the spot (1.8 KB)
+  - 962: Presence carries `lu` (2.2 KB)
+- 986: Walking into circles, rings, cards and icons (14.8 KB)
+  - 1017: Circles asked first (5.7 KB)
+  - 1071: A station in a headset: ring and card (3.0 KB)
+  - 1103: In a circle, icons only (1.4 KB)
+  - 1120: Follow a person (pages only) (1.5 KB)
+- 1138: Cameras for people outside the headsets (25.6 KB)
+  - 1209: The desktop preview camera (18.1 KB)
+    - 1231: The pretend session and its place in the room (4.2 KB)
+    - 1273: Placing and fine-tuning on a computer (2.6 KB)
+    - 1299: Keys and the mouse (5.2 KB)
+    - 1349: From a headset, stopping, tests (4.0 KB)
+- 1387: The output page (MIDI and OSC) (9.1 KB)
+  - 1425: The page, its sends and its limits (5.4 KB)
+- 1476: Arranging stations and station icons (5.9 KB)
+  - 1488: Station icons and halos (0.7 KB)
+  - 1497: Station icons (`makeIcon`, `iconDef`, `miniDef`) (4.2 KB)
+- 1538: Pages that are not stories, in a room (6.7 KB)
+  - 1552: The studio in a room (5.3 KB)
+- 1606: Moving a station by hand, and the two locks (3.1 KB)
+  - 1625: Two locks (1.4 KB)
+- 1647: The headset's menu (30.8 KB)
+  - 1655: Getting around: how the menu opens, floats and is grabbed (8.0 KB)
+  - 1733: The menu: Story tab (1.2 KB)
+  - 1747: The menu: Settings tab (4.2 KB)
+  - 1786: The menu: Circles tab and the keypad (2.7 KB)
+  - 1813: The menu: Debug tab (6.5 KB)
+  - 1871: Limited and full menus (7.6 KB)
+- 1946: Drawing people, and the room's running costs (17.9 KB)
+  - 1964: A room's running costs cut (v222) (7.9 KB)
+  - 2039: The headset tick and its profile (v252) (1.5 KB)
+  - 2056: The menu's hover (0.8 KB)
+  - 2066: People's names (1.1 KB)
+  - 2078: Other people in a headset (5.0 KB)
+- 2129: People's bodies (13.0 KB)
+  - 2223: A story's own figures (3.2 KB)
+- 2255: At a station: the scene, the panel and the first question (6.0 KB)
+  - 2300: No Stories screen in a shared room (1.2 KB)
+  - 2316: The question the menu asks in VR (0.3 KB)
+- 2322: The room's floor, the shared space and calibration (34.3 KB)
+  - 2349: Floor spots (4.1 KB)
+  - 2393: The shared space (3.3 KB)
+  - 2428: Standby with the shared space in use (2.0 KB)
+  - 2448: Off and on again (2.6 KB)
+  - 2476: The browser's store of saved anchors can be full (0.9 KB)
+  - 2491: Calibrating (1.5 KB)
+  - 2509: Areas: more tape crosses in one room (6.8 KB)
+  - 2574: Places: a calibration kept per room (10.6 KB)
+- 2678: The explore view and others' moves (4.1 KB)
+  - 2689: Others' moves, smooth (3.1 KB)
+- 2722: The relay (28.9 KB)
+  - 2760: Updating a room (12.5 KB)
+  - 2879: The relay's password (2.8 KB)
+  - 2909: The studio's scenes on the relay (4.7 KB)
+  - 2956: The studio's scenes in R2 (5.1 KB)
+- 3007: How a story hooks into the room (14.9 KB)
+  - 3029: The hooks every story keeps (6.3 KB)
+  - 3098: The pointer, grab, begin and update lines (2.3 KB)
+  - 3130: The lines that changed in v145, and the idle frame (4.6 KB)
+- 3179: What stories share (16.6 KB)
+  - 3184: What each story shares (12.0 KB)
+  - 3214: The cell story's shared networks (1.7 KB)
+  - 3232: Rules that matter most (1.5 KB)
+  - 3258: Testing and what is not confirmed on headsets (1.3 KB)
+- 3273: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 3310: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 3326: The wire and who hears whom (3.3 KB)
+  - 3360: Sending, hearing and voices (4.0 KB)
+  - 3401: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 3457: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 3465: The bridge and the relay (v126) (3.6 KB)
+  - 3500: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3574: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -880,6 +881,49 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
     the story's scene). How the crosses and the panel read on a real Quest, how the lit crosses, beams, letters and
     arrows read there (over a real room, from across it), whether the reasons come at the right moments there (a real
     wake's resets) and how often it asks are untested.
+
+### Asking a headset from the laptop
+
+- Asking a headset from the laptop (L1 and L2 of `docs/plan-2026-12-08.md`, for the event on 14 December 2026): a page
+  in developer mode asks one headset in the room to check its crosses by eye, or to line up again, and reads the answer
+  in its *Setting up a room* list. It is a one-off message (`fx` `q.ask`, `{ to, how, n, at }`, `how` `'check'` or
+  `'realign'`, as `q.check` is): nothing stored, no `FORMAT` change.
+  - The headset's side (`askIn`, `staffStep`, `staffEnd`, `staffEye`, `staffRealign`, `staffSheet`, `SQ`): only a
+    headset in its session takes an ask (`askable`); a page, a phone, a camera, the output page, a headset in bench mode
+    or on a performance run (`defHeld`) ignore it, and say so in their log (*asked: not here*). At most one ask per 10 s
+    (`SQ.gap`; one sooner is ignored, *asked: too soon*); a newer ask replaces an older one not yet answered.
+  - *Ask to check* shows the check by eye with the why *The room's staff asked you to check.* (`EYEQ.why` `'staff'`; it
+    shows even where the check's opening by itself is off, `GD.auto`). Where the check by eye cannot be asked (in VR, not
+    lined up yet, a room without spots: `eyeCan()`), the room setup guide opens in its place at the page that fits
+    (*Check* where it is lined up by the spots, *Line up*, or *Not lined up?*) with a notice why (*In VR there are no
+    crosses to check by eye: check as this page says.*), and the answer is *guide*.
+  - *Re-align* never re-aligns a worn headset by itself: the check by eye's panel asks first (cyan, *THE ROOM'S STAFF*,
+    *The staff would like to line you up again*, *Re-align* and *Later*; `drawEye` in mode `'staff'`). Re-align runs the
+    menu's `realignNow()`, which then asks by eye (*Re-aligned.*); that Yes or No becomes the ask's answer. Later answers
+    *later*.
+  - A question that cannot show yet (the menu or keypad open, calibrating, checking, re-aligning, the circles' question)
+    waits; 60 s after it came (`SQ.wait`) without showing, it is dropped and the page says so. A new session or room
+    forgets the last ask.
+  - The answer rides on presence (`lu`, `staffOut`): `qn` the last ask's number (0: none yet), `qh` (`'c'` or `'r'`) and
+    `qt` (when it was sent, the relay's time) while it is open, then `qa` (`yes`, `no`, `later`, `realigned`, `guide`,
+    `dropped`) and `qw` (why: `vr`, `lined`, `spots`, `waited`, `session`, `away`, `held`, `replaced`); `cm` and `cb`: how
+    far the shared space puts another headset's calibration from this one's (`R.cmp`), in cm, and whose. An older app
+    sends none of these, and an older page ignores them.
+  - The page's side (`staffAsk`, `uncheckedIds`, `askUnchecked`, `askPump`, `askLine`, `SAP`; `guideList`): in developer
+    mode only, each headset whose presence carries `qn` gets *Ask to check* and *Re-align* (greyed for 10 s after this
+    page asked it, `SAP.every`), and its row says what became of the ask: *asked 20 s ago, no answer yet* (after 60 s
+    *asked 75 s ago: no answer*, amber), *asked: checked by eye*, *asked: its crosses off the spots, by eye* (amber),
+    *asked: later*, *asked: re-aligned*, *asked: its room setup guide opened (in VR, no crosses to check by eye)*,
+    *could not ask (its question waited 60 s)*; and *12 cm from Anna's calibration* where the shared space measures one
+    (amber over 10 cm). Under the list *Ask the unchecked* asks each headset in AR, in the room, with no check this
+    session and none asked in the last 10 s, to check by eye, one a second (`SAP.gap`, from the pump). A page without
+    developer mode, and an older app's headset, read as before: no buttons, no new words. The list is not written again
+    for half a second after a press on it begins (`DLG.luDown`).
+  - For tests: `HOST.collab.staff()` (the headset's open ask, last answer and follow), `asks()` (`{ sent, queue,
+    unchecked }`), `askSend(id, how, force)`, `askUnchecked()` and `askTimes({ gap, wait, every, stagger })`; collab `--staff`
+    (`staffRound`). How a wearer takes a question nobody near them asked, how a remote Re-align lands on a real Quest,
+    the chime and the panel's place there, bench mode and a performance run holding asks back on a real Quest, and the
+    distance from another's calibration (two headsets each calibrated on the spots) are untested.
 
 ### A check on its own
 
