@@ -653,6 +653,10 @@ void main() {
       } finally { HOST.quiet = q; }
     }
     const cap = R.userData.cap;
+    // (nothing posed and nothing made yet, as with no room parts so far or a session without the room scan: the empty
+    // geometry has no buffers to write, which threw on every frame until v327's fix, "Cannot read properties of undefined
+    // (reading 'array')", the owner's log of 8 December 2026: hidden, merged as nothing)
+    if (!nv && !ni && !cap.v) { R.visible = false; S.dirty = 0; S.merges++; S.mverts = 0; return; }
     if (nv > cap.v || ni > cap.i) {
       const cv = Math.max(nv, cap.v * 2, 3072), ci = Math.max(ni, cap.i * 2, 4608), old = R.geometry, g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(cv * 3), 3).setUsage(THREE.DynamicDrawUsage));

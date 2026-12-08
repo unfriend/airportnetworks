@@ -18775,13 +18775,20 @@ if (runs('sharp text')) {
   const step = (name, fn) => smokeStep(name, async () => { try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } });
   // (Quest Browser's user agent: Sharp text is on by default only there, v176)
   const QUEST_UA = 'Mozilla/5.0 (X11; Linux x86_64; Quest 3) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/40.2.0.4.30 SamsungBrowser/4.0 Chrome/130.0.0.0 VR Safari/537.36';
-  const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, userAgent: QUEST_UA });
-  const fp = await ctx.newPage();
-  fp.on('pageerror', e => errors.push('sharp text: ' + (e.stack || e.message)));
-  fp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('sharp text: ' + m.text()); });
-  await fp.addInitScript(FPS_FAKE);
-  await fp.addInitScript(SHARP_FAKE);
-  await fp.addInitScript(() => { try { localStorage.setItem('xrRateStep', 'last'); } catch (e) { /* storage blocked */ } });
+  // (and a Pico 4's: AR's ladder steps only off a Quest since v327's fix, so its rules are checked there, below)
+  const PICO_UA = 'Mozilla/5.0 (Linux; Android 12; Pico 4) AppleWebKit/537.36 PicoBrowser/3.3 Chrome/105.0 VR Safari/537.36';
+  // a page with the pretend headset in a context of its own, as this user agent
+  const pageAs = async ua => {
+    const p = await (await browser.newContext({ viewport: { width: 640, height: 400 }, userAgent: ua })).newPage();
+    p.on('pageerror', e => errors.push('sharp text: ' + (e.stack || e.message)));
+    p.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('sharp text: ' + m.text()); });
+    await p.addInitScript(FPS_FAKE);
+    await p.addInitScript(SHARP_FAKE);
+    await p.addInitScript(() => { try { localStorage.setItem('xrRateStep', 'last'); } catch (e) { /* storage blocked */ } });
+    return p;
+  };
+  let fp = await pageAs(QUEST_UA);   // (every step's page: the Pico's only while AR's ladder is checked)
+  const ctx = fp.context();
   const open = async (hash, refuse) => {
     await fp.goto('about:blank', { timeout: 90000 });
     await fp.goto(base + 'index.html#' + hash, { timeout: 90000 });
@@ -18976,11 +18983,36 @@ if (runs('sharp text')) {
   // occlusion for good): an AR session that closed by itself early or went down with its page is a strike, the second in a
   // row steps AR down (no depth, room scan, shared space or layers), VR's list untouched, on down to nothing; a session
   // that lasts its 10 s clears the count; one blurred or hidden for 0.5 s before its end (the headset's own menu) is none,
-  // unless it was visible again before its end; a step stored before v327 (no av) is forgotten once
-  await step('sharp text: AR\'s own ladder (v249): an early close is a strike, the second in a row steps AR down (v327), a session that lasts its 10 s clears the count, one blurred or hidden for 0.5 s before its end (the headset\'s menu) changes nothing, a step stored before v327 is forgotten once; Sharp text set again puts AR back at the start', async () => {
-    const bad = [], FULL = 'local-floor,hand-tracking,anchors,plane-detection,mesh-detection,shared,layers';
-    const seed = o => fp.evaluate(o => localStorage.setItem('xrSteps', JSON.stringify(Object.assign({ ua: navigator.userAgent, vr: 0, open: 0, note: '', lay: 0, noLayers: 0, layFail: 0, lv: 2, av: 2 }, o))), o);
-    const arLook = () => fp.evaluate(() => ({ ar: HOST.xr.features('immersive-ar').join(), vr: HOST.xr.features('immersive-vr').join(), line: HOST.xr.line(), less: HOST.xr.arLess(), x: JSON.parse(localStorage.getItem('xrSteps') || '{}') }));
+  // unless it was visible again before its end; a step stored before v327 (no av) is forgotten once. Since v327's fix only
+  // off a Quest (the owner, 8 December 2026: "if that was only for pico lets just not do it for quest?"): these run on a
+  // Pico 4's page (Sharp text set to layer there by hand: its default is off), the next step on the Quest's
+  const FULL = 'local-floor,hand-tracking,anchors,plane-detection,mesh-detection,shared,layers';
+  const arSeed = o => fp.evaluate(o => localStorage.setItem('xrSteps', JSON.stringify(Object.assign({ ua: navigator.userAgent, vr: 0, open: 0, note: '', lay: 0, noLayers: 0, layFail: 0, lv: 2, av: 2 }, o))), o);
+  const arLook = () => fp.evaluate(() => ({ ar: HOST.xr.features('immersive-ar').join(), vr: HOST.xr.features('immersive-vr').join(), line: HOST.xr.line(), less: HOST.xr.arLess(), x: JSON.parse(localStorage.getItem('xrSteps') || '{}') }));
+  // (the story's own AR sessions ended by the browser (their 'end' event; the page's end() never called) after vis (the
+  // session's visibilitychange) and ms; back: visible again just before its end; what the last request asked for, last)
+  const arRun = (vis, ms, back) => fp.evaluate(async ([vis, ms, back]) => {
+    HOST.cur.peek('xrStart("immersive-ar")');
+    const t0 = performance.now();
+    while (!(window.__fp.session && window.__fp.session.cbs.size && HOST.session === window.__fp.session) && performance.now() - t0 < 15000) await new Promise(r => setTimeout(r, 5));
+    const s = HOST.session;
+    if (!s) return { err: 'no session' };
+    if (vis) { s.visibilityState = vis; s.dispatchEvent(new Event('visibilitychange')); }
+    await new Promise(r => setTimeout(r, ms));
+    const hid = JSON.parse(localStorage.getItem('xrSteps') || '{}').arHid || 0;
+    if (back) { s.visibilityState = 'visible'; s.dispatchEvent(new Event('visibilitychange')); }
+    const hb = JSON.parse(localStorage.getItem('xrSteps') || '{}').arHid || 0;
+    s.ended = true; s.dispatchEvent(new Event('end'));
+    await window.__fp.runUntil(() => !HOST.session, 3000).catch(() => 0);
+    const x = JSON.parse(localStorage.getItem('xrSteps') || '{}'), i = window.__fp.inits[window.__fp.inits.length - 1];
+    return { hid, hb, ar: x.ar, fail: x.arFail || 0, open: x.arOpen, h: x.arHid || 0, note: x.arNote, f: HOST.xr.features('immersive-ar').join(), still: !!HOST.session,
+      asked: i ? i.init.optionalFeatures.join() : '', depth: !!(i && i.init.depthSensing) };
+  }, [vis, ms, !!back]);
+  // (fn run with fp a Pico 4's page of its own; the Quest's page back after it, also after a throw)
+  const onPico = async fn => { const quest = fp; fp = await pageAs(PICO_UA); try { await fn(); } finally { await fp.context().close().catch(() => 0); fp = quest; } };
+  await step('sharp text: AR\'s own ladder (v249) on a Pico 4: an early close is a strike, the second in a row steps AR down (v327), a session that lasts its 10 s clears the count, one blurred or hidden for 0.5 s before its end (the headset\'s menu) changes nothing, a step stored before v327 is forgotten once; Sharp text set again puts AR back at the start', () => onPico(async () => {
+    const bad = [], seed = arSeed;
+    await open('airports&sharp=layer');
     // (a) seeded: a page gone with its session is one strike, nothing dropped; the second in a row steps AR down; on to
     // nothing; a page gone after the headset's menu had hidden its session for 0.5 s (arHid) changes nothing
     await seed({ arOpen: 1 });
@@ -19016,26 +19048,9 @@ if (runs('sharp text')) {
     await open('airports');
     d = await arLook();
     if (d.ar !== 'local-floor,hand-tracking,anchors' || d.x.ar !== 1 || d.less !== 'AR closed by itself after 4.7 s') bad.push('a step stored since v327 forgotten: ' + JSON.stringify(d));
-    // (c) the story's own AR sessions ended by the browser (their 'end' event; the page's end() never called) after vis
-    // (the session's visibilitychange) and ms: early twice in a row steps AR down; after 0.5 s blurred or hidden, nothing
-    // counted; blurred for less, a strike; one that lasts its 10 s clears the count; blurred 1.3 s, then visible again
-    // (back) just before its end, a strike, its arHid forgotten as it came back
-    const arRun = (vis, ms, back) => fp.evaluate(async ([vis, ms, back]) => {
-      HOST.cur.peek('xrStart("immersive-ar")');
-      const t0 = performance.now();
-      while (!(window.__fp.session && window.__fp.session.cbs.size && HOST.session === window.__fp.session) && performance.now() - t0 < 15000) await new Promise(r => setTimeout(r, 5));
-      const s = HOST.session;
-      if (!s) return { err: 'no session' };
-      if (vis) { s.visibilityState = vis; s.dispatchEvent(new Event('visibilitychange')); }
-      await new Promise(r => setTimeout(r, ms));
-      const hid = JSON.parse(localStorage.getItem('xrSteps') || '{}').arHid || 0;
-      if (back) { s.visibilityState = 'visible'; s.dispatchEvent(new Event('visibilitychange')); }
-      const hb = JSON.parse(localStorage.getItem('xrSteps') || '{}').arHid || 0;
-      s.ended = true; s.dispatchEvent(new Event('end'));
-      await window.__fp.runUntil(() => !HOST.session, 3000).catch(() => 0);
-      const x = JSON.parse(localStorage.getItem('xrSteps') || '{}');
-      return { hid, hb, ar: x.ar, fail: x.arFail || 0, open: x.arOpen, h: x.arHid || 0, note: x.arNote, f: HOST.xr.features('immersive-ar').join(), still: !!HOST.session };
-    }, [vis, ms, !!back]);
+    // (c) the story's own AR sessions ended by the browser (arRun): early twice in a row steps AR down; after 0.5 s
+    // blurred or hidden, nothing counted; blurred for less, a strike; one that lasts its 10 s clears the count; blurred
+    // 1.3 s, then visible again (back) just before its end, a strike, its arHid forgotten as it came back
     await seed({});
     await open('airports');
     let r = await arRun(null, 300);
@@ -19053,6 +19068,24 @@ if (runs('sharp text')) {
     if (r.err || r.fail || r.ar || r.open) bad.push('a session that lasted its 10 s did not clear the count: ' + JSON.stringify(r));
     r = await arRun('visible-blurred', 1300, true);
     if (r.err || r.hid !== 1 || r.hb || r.fail !== 1 || r.ar || r.open || r.h) bad.push('blurred 1.3 s, then visible again before an early end, not one strike: ' + JSON.stringify(r));
+    if (bad.length) errors.push(...bad.map(b => 'sharp text: ' + b));
+  }));
+  // (v327's fix) on any Quest AR's ladder never steps: two early closes in a row count nothing, a step and a strike stored
+  // by an earlier release are cleared on load, the request keeps asking for depth sensing and the room scan; arLess() ''
+  await step('sharp text: on a Quest AR\'s ladder never steps (the owner, 8 December 2026): a stored step and strike cleared on load, two early closes in a row count nothing, every AR request asks for depth sensing, the room scan and the shared space', async () => {
+    const bad = [];
+    await open('airports');
+    await arSeed({ ar: 1, arNote: 'AR closed by itself after 4.7 s', arFail: 1, arOpen: 1, arHid: 0 });
+    await open('airports');
+    const d = await arLook();
+    if (d.ar !== FULL || d.x.ar || d.x.arNote || d.x.arFail || d.x.arOpen || d.x.av !== 2 || d.less || /AR asks/.test(d.line)) bad.push('a stored step kept on a Quest: ' + JSON.stringify(d));
+    for (let k = 1; k <= 2; k++) {
+      const r = await arRun(null, 300);
+      if (r.err || r.fail || r.ar || r.open || r.note || r.f !== FULL || !r.depth || !r.asked.includes('depth-sensing') || !/plane-detection,mesh-detection,shared/.test(r.asked))
+        bad.push('early close ' + k + ' on a Quest: ' + JSON.stringify(r));
+    }
+    const l = await arLook();
+    if (l.less || /AR asks/.test(l.line)) bad.push('AR asks for less on a Quest: ' + JSON.stringify(l));
     await fp.evaluate(() => localStorage.removeItem('xrSteps'));
     if (bad.length) errors.push(...bad.map(b => 'sharp text: ' + b));
   });
@@ -21658,6 +21691,33 @@ if (runs('occlusion')) {
     if (!a.depth || /AR asks for less/.test(a.line) || a.less) errors.push('occlusion: the next session after the row\'s press: ' + JSON.stringify(a));
     await op.waitForFunction(() => !HOST.session, null, { timeout: 8000 }).catch(() => 0);
     await op.evaluate(() => { HOST.occlusion.set('both'); });
+  });
+  // (v327's fix) the room scan with nothing posed at its first merge (no planes or meshes yet, or a session without the
+  // room scan): the merged mesh had no buffers to write and threw on every frame ("Occlusion: the room: Cannot read
+  // properties of undefined (reading 'array')", the owner's log of 8 December 2026). A fresh page (the merged mesh is
+  // made once a page), the mode both, the fake's room empty; then its wall comes and is merged as ever
+  await step('occlusion: the room scan with nothing in it at first (v327\'s fix): no "Occlusion: the room" warning, the merge counted with nothing drawn; the wall merged once it comes', async () => {
+    const warns = [], w = m => { if (/Occlusion: the room/.test(m.text())) warns.push(m.text()); };
+    op.on('console', w);
+    try {
+      await op.goto('about:blank');
+      await op.goto(base + 'index.html#airports&labels=hidden&cards=hidden');
+      await ready('airports');
+      await op.evaluate(() => { window.__occl.planes = new Set(); HOST.occlusion.set('both'); return HOST.cur.peek('xrStart("immersive-ar")'); });
+      await op.waitForFunction(() => window.__occl.session && !window.__occl.session.ended && window.__occl.session.cbs.size && HOST.session === window.__occl.session, null, { timeout: 20000 });
+      const r = await op.evaluate(async () => {
+        const F = window.__occl;
+        F.step(6);
+        const a = HOST.occlusion.state().room;
+        F.newPlanes(); F.step(6);
+        const b = HOST.occlusion.state().room;
+        await HOST.xr.endOwn(F.session);   // (the page's own end: AR's ladder kept at its start)
+        await F.runUntil(() => !HOST.session, 2000);
+        return { a, b };
+      });
+      if (warns.length || !r.a || r.a.planes || !(r.a.merges >= 1) || r.a.verts || !r.b || r.b.planes !== 1 || !(r.b.merges > r.a.merges) || r.b.verts !== 4)
+        errors.push('occlusion: the room scan with nothing in it at first: ' + JSON.stringify({ warns, r }));
+    } finally { op.off('console', w); }
   });
   await step('every story asks for its session through HOST.xr.request', async () => {
     const line = 'session = await (HOST.xr.request ? HOST.xr.request(mode) : navigator.xr.requestSession(mode, { optionalFeatures: HOST.xr.features(mode) }));';
