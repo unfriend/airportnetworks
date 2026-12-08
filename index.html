@@ -900,7 +900,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 328, id: 'bb85c0a6ad11809a', format: 'networks-70' },
+  shell: { n: 328, id: 'bb1592a8821d75c1', format: 'networks-70' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -2281,6 +2281,8 @@ HOST.xr = (function () {
       try { localStorage.setItem('xrScale', String(c)); } catch (e) { /* storage blocked */ }
       scaleSet();
     },
+    // (v328, the room's settings reset: shared.js) automatic quality's learned 0.9 for the next session forgotten
+    scaleNextForget() { SC.next = 1; try { localStorage.removeItem('xrAqScale'); } catch (e) { /* storage blocked */ } scaleSet(); },
     layerStep,
     // this device's own value (shared.js: a sound switch a room never wrote stays each device's)
     mine: k => own[k],
