@@ -8,7 +8,7 @@ networks-v334 (parts 9 to 24: the long run after v326, and a short and a long ru
 lost jobs and the two known stalls; the day's other releases came later than the night's text above, so the times
 run to 18:12 UTC); then, by hand after networks-v335, the data network's look, the datanet baseline and four stories played
 whole (part 25, to about 19:15 UTC); and the shared viewer's baseline on the new bench Quest 3 `q3x` (part 26, about 20:04
-to 20:23 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
+to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
 <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -946,3 +946,128 @@ Each top alone stays within the frame. It is a look the owner chooses in the stu
 for the shared viewer's look rows (V1 to V3) and not fixed here. The 16 meme pictures and 4 datanet pictures were not
 looked at (28 to 61 KB each, not empty; `bench.mjs pic <id>`).
 
+## 27. The two Quest 2 with automatic quality on and off (networks-v336, the last part on v337)
+
+Both headsets are Quest 2, which is not officially supported (the owner, 8 December 2026). The app is made and optimised for the Quest 3. These numbers are noted, not faults to fix, and a story is never cut back for a Quest 2's sake. A Quest 2 shows no passthrough in its captures, and nobody wore either headset.
+
+The same plan, `bench/plans/dev.json`, ran on both at once, from the cloud, on networks-v336, with the refresh rate asked at 90 Hz in both. **q2s** (page `f0xb79lm`) had the app's automatic quality **on**, the user's defaults. **q2c** (page `1zilbetj`) had it **off**. Each headset ran a page part of 4 steps, then part 1 of 2 (199 steps, airports to robots), then part 2 of 2 (27 steps: tutorial, crowds, studio). Every job was done and none was lost.
+
+| job | q2s (auto on) | q2c (auto off) |
+|---|---|---|
+| page part | `20261208-202806-bb22`, ok | `20261208-202809-sjtw`, ok |
+| part 1, 199 steps | `20261208-202807-7xeq`, 1340 s | `20261208-202809-2qyg`, 1212 s |
+| part 2, 27 steps | `20261208-202808-13fd`, 249 s | `20261208-202810-ax67`, 366 s |
+
+- On q2s, part 2 waited 1545 s in the queue and ran on networks-v337.
+- A v337 push landed during the run. It changed the studio's build, so on both headsets step 19 (open the studio) failed: the site serves build 59009361, the job expects 4ee66825. Steps 22 to 26 (the edit steps) then failed with "the studio is not open". There are **no studio numbers** on either headset.
+- `errs` was 0 in every segment on both headsets.
+- The reports mark every q2s row *not comparable*, because automatic quality was on against the bench's usual off.
+
+Each cell below reads mean ms / p95 / worst ms, missed frames. Part 1's "chapter" is the 10 s measure of chapter 2, and "explore" is the 10 s `rays` step. GPU % and the frame rate come from the adb helper's VrApi row for the explore step.
+
+**Explore (rays)**
+
+| story | q2s explore | q2s GPU, fps | q2s rate | q2s level | q2c explore | q2c GPU, fps |
+|---|---|---|---|---|---|---|
+| airports | 14.00 / 15.66 / 18.33, 0 | 95 %, 71.9 | 72 | 0r | 14.25 / 16.08 / 19.16, 22 | 99 %, 70.6 |
+| lbi | 11.36 / 13.87 / 16.27, 0 | 54 %, 85.8 | 90 | 0 (q0 0r) | 11.11 / 11.6 / 12.17, 0 | 58 %, 90.7 |
+| nmd | 13.88 / 14.12 / 14.69, 0 | 59 %, 73 | 72 | 0r | 11.10 / 11.54 / 12.07, 0 | 75 %, 91 |
+| endo | 13.88 / 14.11 / 14.33, 0 | 83 %, 72.8 | 72 | 2r | 12.56 / 14.81 / 25.44, 12 | 98 %, 81.3 |
+| pet | 11.11 / 11.40 / 13.62, 0 | 67 %, 91 | 90 | 0 | 11.11 / 11.41 / 11.97, 0 | 68 %, 90.7 |
+| micro | 13.25 / 14.32 / 17.01, 1 | 52 %, 73.2 | 90 | 0 (q0 0r) | 11.14 / 11.54 / 22.27, 1 | 64 %, 90.4 |
+| ovary | 13.89 / 14.19 / 15.0, 0 | 55 %, 72.7 | 72 | 3r | 11.11 / 11.5 / 13.67, 0 | 71 %, 90.8 |
+| qubits | 11.11 / 11.47 / 11.77, 0 | 58 %, 90.7 | 90 | 0 | 11.11 / 11.51 / 11.86, 0 | 58 %, 90.7 |
+| mutation | 11.11 / 11.45 / 12.09, 0 | 67 %, 90.9 | 90 | 0 | 11.11 / 11.49 / 12.33, 0 | 68 %, 90.9 |
+| topo | 11.14 / 11.38 / 21.7, 3 | 77 %, 90.5 | 90 | 0 | 11.14 / 11.45 / 24.47, 3 | 77 %, 90.5 |
+| pass | 11.11 / 11.56 / 12.67, 0 | 54 %, 90.9 | 90 | 0 | 11.11 / 11.5 / 12.42, 0 | 53 %, 90.8 |
+| soil | 11.11 / 11.38 / 11.99, 0 | 80 %, 90.8 | 90 | 0 | 11.11 / 11.41 / 11.75, 0 | 80 %, 90.9 |
+| cdk5 | 11.18 / 11.61 / 32.83, 5 | 78 %, 89.9 | 90 | 0 | 11.13 / 11.6 / 33.41, 3 | 80 %, 90.5 |
+| exposome (step 143) | 17.36 / 20.86 / 23.65, 30 | 98 %, 60.4 | 72 | 2r, then 3r | 19.02 / 23.04 / 31.14, 438 | 99 %, 59.1 |
+| exposome (step 148) | 13.94 / 14.22 / 55.76, 4 | 73 %, 72.3 | - | - | 11.16 / 11.5 / 47.2, 5 | 83 %, 90.5 |
+| proteins | 11.14 / 11.43 / 24.53, 2 | 61 %, 90.7 | 90 | 0 | 11.11 / 11.42 / 12.32, 0 | 61 %, 90.7 |
+| spatial | 11.14 / 11.45 / 20.45, 3 | 69 %, 90.5 | 90 | 0 | 11.11 / 11.45 / 12.2, 0 | 70 %, 90.8 |
+| ppicell | 13.62 / 14.62 / 33.58, 5 | 83 %, 77.4 | 72 | 0r (q0 0) | 11.22 / 12.39 / 32.06, 8 | 92 %, 89.9 |
+| flock | 11.13 / 11.38 / 18.84, 3 | 51 %, 90.6 | 90 | 0 | 11.11 / 11.36 / 12.04, 0 | 49 %, 90.7 |
+| robots | 11.11 / 11.41 / 11.74, 0 | 65 %, 90.8 | 90 | 0 | 11.11 / 11.4 / 11.8, 0 | 66 %, 90.9 |
+| tutorial | 11.13 / 11.46 / 22.22, 3 | 50 to 58 %, about 90 | 90 | 0 | 11.11 / 11.47 / 12.11, 0 | 59 %, 90.4 |
+| crowds | 11.11 / 11.4 / 13.99, 0 | about 70 %, about 90 | 90 | 0 | 11.11 / 11.41 / 12.62, 0 | 74 %, 90.9 |
+
+- The tutorial and crowds GPU and fps cells on q2s were read from the step table, not mapped one to one. Treat them as approximate.
+- q2s did not report a quality level for the second exposome explore step, so its level cell is blank.
+- On q2c the level was 0 in every row, with no change and no step down to 72 Hz.
+
+**Chapter 2 and the start of the next chapter ("into")**
+
+| story | q2s chapter | q2s into | q2c chapter | q2c into |
+|---|---|---|---|---|
+| airports | 11.13 / 11.58 / 23.05, 2 | 11.11 / 11.41 / 13.35, 0 | 11.14 / 11.68 / 23.09, 4 | 11.11 / 11.48 / 13.93, 0 |
+| lbi | 13.92 / 14.31 / 27.76, 2 | 13.92 / 14.32 / 27.89, 1 | 11.28 / 11.95 / 28.57, 11 | 11.16 / 11.88 / 22.26, 5 |
+| nmd | 13.88 / 14.19 / 15.05, 0 | 13.92 / 14.31 / 26.11, 1 | 11.12 / 11.59 / 22.17, 1 | 11.25 / 12.14 / 31.2, 10 |
+| endo | 14.13 / 16.05 / 30.35, 2 | 13.88 / 14.23 / 17.01, 0 | 12.32 / 17.94 / 65.27, 75 | 11.15 / 11.57 / 22.36, 3 |
+| pet | 12.43 / 14.06 / 16.56, 0 | 11.12 / 11.54 / 22.9, 1 | 11.11 / 11.44 / 12.05, 0 | 11.15 / 11.53 / 26.07, 4 |
+| micro | 12.76 / 14.28 / 90.96, 8 | 11.11 / 11.57 / 14.7, 0 | 11.19 / 11.65 / 49.61, 9 | 11.12 / 11.72 / 22.46, 1 |
+| ovary | 14.02 / 14.9 / 58.9, 9 | 14.03 / 14.54 / 50.15, 11 | 11.37 / 12.63 / 44.19, 29 | 11.13 / 11.56 / 22.66, 1 |
+| qubits | 11.11 / 11.4 / 12.21, 0 | 11.10 / 11.5 / 13.9, 0 | 11.11 / 11.47 / 12.69, 0 | 11.18 / 11.77 / 33.37, 7 |
+| mutation | 11.12 / 11.45 / 22.2, 1 | 11.17 / 11.54 / 28.86, 5 | 11.17 / 11.54 / 25.61, 5 | 11.13 / 11.57 / 22.4, 2 |
+| topo | 13.01 / 14.14 / 22.41, 2 | 11.12 / 11.57 / 22.45, 1 | 11.16 / 11.63 / 18.23, 3 | 11.12 / 11.53 / 22.29, 1 |
+| pass | 12.44 / 15.26 / 16.57, 0 | 11.13 / 12.32 / 22.6, 2 | 11.11 / 11.61 / 12.89, 0 | 11.18 / 12.31 / 32.04, 8 |
+| soil | 12.57 / 14.23 / 22.41, 1 | 11.12 / 11.56 / 22.18, 1 | 11.12 / 11.54 / 22.43, 2 | 11.12 / 11.61 / 22.56, 1 |
+| cdk5 | 13.45 / 14.34 / 32.57, 3 | 11.15 / 11.57 / 29.57, 5 | 11.14 / 11.72 / 22.74, 3 | 11.13 / 11.59 / 22.29, 2 |
+| exposome | 13.96 / 14.33 / 27.65, 3 | 12.38 / 14.2 / 18.79, 2 | 11.15 / 11.4 / 33.38, 5 | 11.12 / 11.56 / 22.19, 1 |
+| proteins | 11.82 / 14.01 / 22.57, 3 | 12.48 / 14.11 / 16.79, 1 | 11.11 / 11.46 / 11.88, 0 | 11.18 / 11.57 / 26.77, 8 |
+| spatial | 13.96 / 14.42 / 32.38, 3 | 12.74 / 14.17 / 16.65, 0 | 11.13 / 11.83 / 22.34, 2 | 11.14 / 11.62 / 22.36, 4 |
+| ppicell | 12.25 / 14.2 / 25.59, 2 | 11.13 / 11.73 / 22.05, 1 | 11.18 / 11.88 / 30.97, 5 | 11.13 / 11.63 / 22.08, 2 |
+| flock | 11.14 / 11.69 / 19.64, 2 | 11.12 / 11.48 / 22.45, 1 | 11.14 / 11.65 / 24.9, 4 | 11.12 / 11.43 / 22.27, 1 |
+| robots | 11.11 / 11.46 / 11.94, 0 | 13.59 / 14.26 / 22.57, 3 | 11.11 / 11.54 / 13.15, 0 | 11.17 / 11.66 / 30.24, 5 |
+| tutorial | 12.20 / 14.36 / 16.91, 1 | 11.12 / 11.49 / 21.74, 1 | 11.19 / 11.7 / 29.36, 7 | 11.17 / 11.6 / 31.27, 7 |
+| crowds ("chapter 1") | 11.16 / 11.46 / 33.15, 3 | "bliss-xp": 11.12 / 11.48 / 26.46, 1 | 11.18 / 11.74 / 33.2, 6 | "bliss-xp": 11.13 / 11.51 / 24.06, 2 |
+
+Levels reached on q2s, chapter, into, explore (a number is the level, `r` means the refresh rate dropped to 72 Hz):
+
+| level path | stories |
+|---|---|
+| 0, 0, 0 | qubits, mutation, flock, crowds |
+| 0 [q0 0r], 0, 0 | pet, topo, pass, soil, tutorial |
+| 0r, 0r, 0 | lbi |
+| 0r, 0r, 0r | nmd |
+| 1r, 1r, 2r | endo |
+| 1r, 2r, 3r | ovary |
+| 0r [q0 1r], 0 [q0 0r], 2r then 3r | exposome |
+
+- Other level paths: micro 0, 0, 0; cdk5 0r, 0, 0; proteins 0r, 0, 0; spatial 0r, 0, 0; ppicell 0, 0, 0r; airports 0, 0, 0r; robots 0, 0r, 0.
+- The q2s report leaves `q0` out for many segments, so it is not guessed here.
+- The reported `qch` was 0 in every segment, even where `q0` and `q` differ, so it is not a count of changes.
+
+**Worst stalls.**
+- q2s, worst single frame: micro chapter 2 at 90.96 ms (8 missed); ovary chapter 2 at 58.9 ms, and into chapter 2 at 50.15 ms (stall total 96.2 ms); the second exposome explore step at 55.76 ms; ppicell explore at 33.58 ms; crowds chapter 1 at 33.15 ms; cdk5 chapter 2 at 32.57 ms; spatial chapter 2 at 32.38 ms; endo chapter 2 at 30.35 ms.
+- q2s, exposome's first explore step (143): stall total 64.8 ms, 30 missed (3.0 a second).
+- q2c, exposome's first explore step (143): a stall total of 5,370 ms over the 10 s (the time its 526 frames, 19.02 ms each, ran over the 11.1 ms frame), 438 missed (43.8 a second): a slow stretch, not one long frame.
+- Other q2c stalls: tutorial chapter 102.1 ms; ovary chapter 78.1 ms; airports explore 75.4 ms; lbi chapter 64.2 ms; nmd into 62.4 ms; ppicell explore 58.0 ms.
+- Worst q2c single frame: endo chapter at 65.27 ms (75 missed, 7.4 a second, p95 17.94 ms).
+
+**What it says.**
+
+*How far automatic quality goes.* On q2s the app steps the refresh rate to 72 Hz in six stories: airports, nmd, endo, ovary, exposome and ppicell. A 72 Hz frame is 13.9 ms, and the explore means sit there at 13.88 to 14.00 ms with 0 missed in airports, nmd, endo and ovary. The other q2s stories stay at 90 Hz and 11.1 ms, where q2c shows the same means.
+- **endo:** the clearest gain. q2c shows 12.56 ms in explore with 12 missed, and 75 missed in the chapter, with GPU at 98 % and 86 %. q2s ran endo at level 2r, 13.88 ms in explore with 0 missed, and only 2 missed in the chapter.
+- **ovary:** q2c's chapter had 29 missed. q2s reached level 3r and had 9 missed in the chapter and 11 in the into segment, 0 in explore.
+- **ppicell:** q2s's explore stayed at 13.62 ms with 5 missed, where q2c showed 8 missed.
+- **airports:** q2s's explore step reached 71.9 fps at 72 Hz, with 0 missed, against q2c's 70.6 fps and 22 missed.
+
+*Where it cannot help.* A window the script made slow is never stepped down (a smaller picture would not help), and a single long frame is not what the ladder answers. The worst single frames do not go away on q2s:
+- micro's 91 ms stall;
+- the 50 to 59 ms ovary stalls;
+- the second exposome explore step's 55.76 ms.
+
+On q2c these were 49.61, 44.19 and 47.2 ms. These stalls are frame-time spikes, so they are noted here and not fixed.
+- **exposome (step 143):** the GPU is at 98 %, 60.4 fps. q2s stepped to 2r and then 3r and still did not reach 72 fps. It went from 438 missed to 30, but the frame stayed over budget.
+- **airports:** GPU 95 % at 72 Hz, so it has no room left.
+
+*Stepping down and staying down.* q2s ran lbi's and nmd's chapters and the aging ovary's explore at 72 Hz (the ovary at level 3r), although q2c held 90 Hz there with few or no missed frames (lbi's chapter 11 missed, nmd's 1, the ovary's explore 0). The ladder steps down in a 1 s window with a few late frames, and a chapter's single stalls are enough; it keeps the level per scene and steps up only after ten clean windows. So a user can lose 90 Hz for a story that could hold it. Whether a Quest 3 at the user's defaults does the same has never been measured: the bench always measures with automatic quality off at 120 Hz.
+
+*What a user gives up.* The refresh rate falls from 90 Hz to 72 Hz in those six stories: 13.9 ms a frame instead of 11.1 ms. A level also carries foveation and a smaller view, but the reports do not break a level down, and this page did not measure how they look. How the stepped-down levels look is untested; it needs eyes on a headset.
+
+*Framebuffer left behind.* The reports give `fbScale` 1 at the first job and at the last job, on both headsets (q2s `bb22` and `13fd`; q2c `2qyg` and `ax67`). The last q2s jobs ran the tutorial and crowds at level 0 and 90 Hz. So the next session on q2s began at full framebuffer scale. A smaller one is not recorded as left behind.
+
+*Against the headset's own long run.* The headset's own automatic long run on q2s just before (from auto, automatic quality off, 120 Hz asked) ran at 120 Hz and held 8.3 to 8.8 ms in most stories' explore; endo, airports and the exposome were at 14.33 to 21.89 ms. So a Quest 2 holds 120 Hz in most stories with automatic quality off; with the user's defaults it runs at 90 Hz (11.1 ms), or 72 Hz (13.9 ms) where the ladder steps down.
+
+*What the bench could not show.* Nobody wore either headset, so comfort and look are unseen, and the pictures from both runs (20 and 3 on q2c, 20 on q2s) were not looked at. Behaviour in a worn headset is untested.
