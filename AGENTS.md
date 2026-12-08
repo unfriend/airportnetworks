@@ -87,6 +87,10 @@ The files an agent needs before it knows where to look; every file and folder is
   and output tools.
 - `docs/` - handover pages for people, `history.md` (why rules are as they are) and `docs/agents/`.
   `docs/narration.md` is a generated print-out for people: for one story's words Grep `#<key>` in it.
+- `architecture.html` - the architecture page for people (how the shell, the stories and the studio fit together, every
+  number counted from the builds), a public page beside the app (the relay's `APP_FILES`, not in `sw.js`), with its
+  figures in `docs/architecture/`; written by `node tools/docs/arch.mjs` after each release (`--check`). The logbook stays
+  internal: the page never names it (the owner, 8 December 2026).
 - `fonts/` - the app's font, B612; no page loads anything from Google.
 
 ## Detail files (read the one you need, when you need it)
@@ -317,6 +321,7 @@ of step).
 | `tools/output/cardinal/dub-techno.vcv` | `tools/output/cardinal/make.mjs` | the same (`--check`) |
 | `version.json`, `whatsnew/` | `sw.js` `VERSION`, `whatsnew.json` | `node tools/release.mjs` |
 | `docs/narration.md` | the running stories | `node tools/narration.mjs` |
+| `architecture.html`, `docs/architecture/*.svg` | the builds (`src/program.json`, `engine.js`, `sw.js`, `packages/index.json`) | `node tools/docs/arch.mjs` (`--check`), after each release |
 
 - No story is hand-written any more (December 2026). airports' globe is
   `packages/airports/src/sets/model.js`: after editing it, run airports', the pass story's and the exposome's builds. spatial's cell is `packages/spatial/src/sets/model.js`, its

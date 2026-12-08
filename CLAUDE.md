@@ -52,8 +52,9 @@ developer logbook (`tools/logbook/README.md`, "Adding a day": `node tools/logboo
 relay into the scratchpad, the posts go at the top with the release in `tags`, the pictures as one sheet about 1,200 px
 wide, `check.mjs`, then `push.mjs <folder> https://stories.lab.lbi-netmed.com --as logbook --replace`; the password only as
 `COLLAB_TOKEN="$NOTES_TOKEN"` with `NODE_USE_ENV_PROXY=1`). In the same step the md files are brought up to date:
-`whatsnew.json`, the headset-runs page, `docs/plan-*.md`, the `docs/agents/` detail files and `AGENTS.md`'s line for a
-feature. The logbook is the diary; the md files stay the reference and are never replaced by a post. A release whose
+`whatsnew.json`, the headset-runs page, `docs/plan-*.md`, the `docs/agents/` detail files, `AGENTS.md`'s line for a
+feature and the public architecture page (`node tools/docs/arch.mjs`; it never names the logbook, which is internal only:
+the owner, 8 December 2026, "logbook is internal only, so leave as is, add architecture to the regular page"). The logbook is the diary; the md files stay the reference and are never replaced by a post. A release whose
 posts are not in yet is said in the reply to the owner.
 
 **Working with agents**
