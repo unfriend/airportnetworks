@@ -567,6 +567,8 @@ body.focus:not(.picking) #top #fcMore { display: grid; place-items: center; widt
 }
 #fcMenu button { text-align: left; border: 0; background: none; padding: 10px 12px; border-radius: 6px; font-size: 15px; color: var(--ink); }
 #fcMenu button:hover, #fcMenu button:focus-visible { background: var(--chip); }
+#fcMenu a { padding: 10px 12px; border-radius: 6px; font-size: 15px; color: var(--ink); text-decoration: none; }   /* (developer mode: the architecture page) */
+#fcMenu a:hover, #fcMenu a:focus-visible { background: var(--chip); }
 #fcMenu .sep { height: 1px; margin: 4px 6px; background: var(--line); }
 body.focus:not(.picking) #bar {
   height: var(--fc-bot); gap: 4px; padding: 0 max(8px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(8px, env(safe-area-inset-left, 0px));
@@ -662,7 +664,7 @@ body.focus:not(.picking) #hhCard { top: calc(var(--fc-top) + 10px); }
 #hhCard p { margin: 0 0 12px; color: var(--muted); line-height: 1.4; }
 #hhCard .row { gap: 10px; }
 /* developer mode (HOST.dev): what is new in this release and what to test, a card over the Stories screen (or the story
-   a link opened), and the switch and What is new at the Stories screen's foot */
+   a link opened), and the switch, What is new and (while it is on) a link to the architecture page at the Stories screen's foot */
 #devCard { position: fixed; z-index: 11; left: 50%; top: calc(66px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); width: min(36rem, calc(100vw - 32px));
   max-height: calc(100dvh - 86px - env(safe-area-inset-top, 0px)); overflow-y: auto; overscroll-behavior: contain; background: var(--panel-solid); color: var(--ink);
   border: 1px solid var(--cyan); border-radius: 12px; padding: 16px 18px 18px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5); font-size: 15px; }
@@ -689,6 +691,7 @@ body.focus:not(.picking) #devCard #devBody { max-height: calc(100dvh - var(--fc-
 #devCard .row .quiet { margin-left: auto; color: var(--muted); background: transparent; } #devCard .row .quiet:hover { color: var(--ink); }
 #picker .devrow { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 #picker .rep.dev { font-size: 12px; padding: 5px 12px; color: #93a4ba; }
+#picker a.rep { text-decoration: none; }   /* (developer mode's link to the architecture page, #devArch, looks like its buttons) */
 #hhGo { font-size: 17px; padding: 11px 22px; display: inline-flex; align-items: center; gap: 8px; }
 #hhGo svg { width: 18px; height: 18px; }
 #hhGo[hidden] { display: none; }
@@ -801,7 +804,7 @@ body.focus:not(.picking) #devCard #devBody { max-height: calc(100dvh - var(--fc-
       </div>
       <pre aria-live="off"></pre>
     </div>
-    <div class="devrow"><button class="rep dev" type="button" id="btnDev" aria-pressed="false" title="For testers: what is new in this release and what to test, as the app opens and as each headset session starts">Developer mode: off</button><button class="rep dev" type="button" id="btnNews" title="What is new in this release, and what to test">What is new</button></div>
+    <div class="devrow"><button class="rep dev" type="button" id="btnDev" aria-pressed="false" title="For testers: what is new in this release and what to test, as the app opens and as each headset session starts">Developer mode: off</button><button class="rep dev" type="button" id="btnNews" title="What is new in this release, and what to test">What is new</button><a class="rep dev" id="devArch" href="architecture.html" target="_blank" rel="noopener noreferrer" hidden title="How the app is built: the architecture page, in a new tab">Architecture</a></div>
   </div>
 </div>
 <div id="shared" hidden role="dialog" aria-modal="true" aria-labelledby="shTitle">
@@ -4183,6 +4186,9 @@ HOST.link = (function () {
   }
   link.why = linkWhy;
   link.max = LINK_MAX;
+  // (for developer mode's link to the architecture page, a plain link of the app's own (HOST.dev): the same hold and words)
+  link.held = held;
+  link.hold = ev => { if (!held()) return false; if (ev && ev.preventDefault) ev.preventDefault(); tell('Links open nothing on the headset bench or in the performance run.'); return true; };
   return link;
 })();
 // (#linkend=keep, a tester's address word: a link opened in a headset leaves the session running; #linkend=end as before.
@@ -4525,7 +4531,8 @@ HOST.focus = (function () {
   }
   // More (focus mode's, and a narrow top bar's: HOST.handheld): what the top bar has no room for now (the mode button
   // stays there on a wide screen), then Full screen where the browser has it, Focus view in a story (the Stories
-  // screen has its own), Developer mode and What is new (HOST.dev; the Stories screen's foot has them too)
+  // screen has its own), Developer mode and What is new (HOST.dev; the Stories screen's foot has them too), and with it
+  // on the architecture page's link
   function menu(open) {
     const m = el('fcMenu'), b = el('fcMore');
     if (!open) { if (!m.hidden) { m.hidden = true; b.setAttribute('aria-expanded', 'false'); } return; }
@@ -4540,6 +4547,9 @@ HOST.focus = (function () {
     if (HOST.dev) more.push(HOST.dev.on() ? ['Developer mode: on', { dev: 'off' }, true] : ['Developer mode: off', { dev: 'on' }, false], ['What is new', { news: '1' }, null]);
     if (left.length && more.length) m.appendChild(Object.assign(document.createElement('div'), { className: 'sep' }));
     for (const [label, data, on] of more) { const x = add(label, data); if (on !== null) x.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    // (with developer mode on, the architecture page: a copy of the Stories screen's link, #devArch, in a new tab; HOST.dev)
+    const arch = el('devArch');
+    if (HOST.dev && HOST.dev.on() && arch) { const a = arch.cloneNode(true); a.removeAttribute('id'); a.removeAttribute('class'); a.hidden = false; a.dataset.arch = '1'; m.appendChild(a); }
     m.hidden = false; b.setAttribute('aria-expanded', 'true');
   }
   function close() {
@@ -4626,6 +4636,7 @@ HOST.focus = (function () {
   el('fcHandle').addEventListener('click', () => drawer(false));
   el('fcMore').addEventListener('click', () => menu(el('fcMenu').hidden));
   el('fcMenu').addEventListener('click', ev => {
+    if (ev.target.closest('a[data-arch]')) { menu(false); HOST.link.hold(ev); return; }   // (the link opens its page itself: only the bench and the performance run hold it)
     const b = ev.target.closest('button');
     if (!b) return;
     menu(false);
@@ -4958,9 +4969,19 @@ HOST.dev = (function () {
     card(true, 'start');
   }
   function sync() {
-    const b = el('btnDev');
+    const b = el('btnDev'), a = el('devArch');
     if (b) { b.textContent = D.on ? 'Developer mode: on' : 'Developer mode: off'; b.setAttribute('aria-pressed', D.on ? 'true' : 'false'); }
+    if (a) a.hidden = !D.on;
   }
+  // The architecture page (8 December 2026; the owner: "add a link to it on the start page in developer mode"):
+  // architecture.html beside the app (public, static, no script: tools/docs/arch.mjs), only while developer mode is on, at
+  // the Stories screen's foot (#devArch) and in More (HOST.focus's menu, a copy of it). A plain link in a new tab
+  // (target _blank, rel noopener noreferrer), not HOST.link: it is the app's own page on the same origin, its relative
+  // address resolved against the app's folder (the relay, GitHub Pages under its path, a local http server), where
+  // HOST.link's rule takes https only and would refuse a local test server; a real link also keeps a middle click and Copy
+  // link. What HOST.link holds back stays held: on the headset bench and in the performance run it opens nothing
+  // (HOST.link.hold). Never in a headset session: the headset menu has no such link
+  el('devArch').addEventListener('click', ev => HOST.link.hold(ev));
   function set(on) { D.on = !!on; put('devMode', D.on ? 'on' : 'off'); sync(); HOST.listRev++; if (HOST.cards) HOST.cards(); if (D.on && HOST.mods) HOST.mods.load('notes'); }   // (the hidden story packages' cards; v230: the Experiments set's performance run cards, every card arch built again, HOST.listRev)
   el('devGot').addEventListener('click', () => { gotIt(); D.later = true; card(false); });
   el('devLater').addEventListener('click', () => { D.later = true; card(false); });
