@@ -763,7 +763,7 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
     icons, people, the menu, calibration marks), and nothing of a story goes out to the room. A desktop page follows
     one from the Shared dialog (a page cannot walk). A story the person starts themselves leaves the station (no
     longer following, not pulled back). The first story a page's boot starts under a room's address that names no story
-    (`#s=XYZ`: airports, behind the Stories screen) is no one's (`HOST.collab.booting`, `C.boot`): a station or the arc
+    (`#s=XYZ`: airports, behind the Stories screen) is no one's (`HOST.collab.booting`, `C.boot`, let go once that start is over, however it ends): a station or the arc
     followed while it loads stays followed, the arc is not picked for everyone, and once the room has given the page a
     station (or a person to follow) it is not started at all and the boot opens no Stories screen over that station's
     story. Until 8 December 2026 it counted as the person's own (`own story` in the log): a page that followed within its
