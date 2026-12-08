@@ -15,45 +15,45 @@
 - 961: Placement in the headset (8.1 KB)
 - 1036: Labels, cards, free moving and subtitles (3.9 KB)
 - 1073: The frame rate and the refresh rate (4.6 KB)
-- 1115: Automatic quality (4.0 KB)
-- 1153: Sharp text: the modes (4.0 KB)
-- 1193: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 1247: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1273: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1328: Moving with the sticks (5.3 KB)
-- 1378: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1425: The sticks while carrying (v270) (6.7 KB)
-- 1487: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1574: Focus mode (3.4 KB)
-- 1606: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1665: Panels per story (1.4 KB)
-- 1686: Developer mode (`HOST.dev`) (9.3 KB)
-- 1770: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
-- 1882: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1927: The two sound switches and the narration switch (4.4 KB)
-- 1980: What plays when, and the background (2.3 KB)
-- 2013: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2046: Sounds inside the stories (phase 2) (4.5 KB)
-- 2088: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2147: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2210: Real-world occlusion: bias, what it hides, tests (3.5 KB)
-- 2244: The developer notebook (`HOST.notes`, `notes.js`) (23.6 KB)
-  - 2299: Run logs (*Record a run*) (15.8 KB)
-  - 2445: Reading notes in a headset (v148) (2.4 KB)
-- 2471: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2601: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
-  - 2872: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
-- 2911: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2955: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 3020: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 3064: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 3151: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3217: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3332: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3377: A page of the headset's menu (`HOST.menuPage`, V2) (0.8 KB)
-- 3387: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3495: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3586: From CLAUDE.md (6.1 KB)
+- 1115: Automatic quality (10.9 KB)
+- 1216: Sharp text: the modes (4.0 KB)
+- 1256: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 1310: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1336: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1391: Moving with the sticks (5.3 KB)
+- 1441: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1488: The sticks while carrying (v270) (6.7 KB)
+- 1550: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1637: Focus mode (3.4 KB)
+- 1669: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1728: Panels per story (1.4 KB)
+- 1749: Developer mode (`HOST.dev`) (9.3 KB)
+- 1833: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
+- 1945: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1990: The two sound switches and the narration switch (4.4 KB)
+- 2043: What plays when, and the background (2.3 KB)
+- 2076: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2109: Sounds inside the stories (phase 2) (4.5 KB)
+- 2151: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2210: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2273: Real-world occlusion: bias, what it hides, tests (3.5 KB)
+- 2307: The developer notebook (`HOST.notes`, `notes.js`) (23.6 KB)
+  - 2362: Run logs (*Record a run*) (15.8 KB)
+  - 2508: Reading notes in a headset (v148) (2.4 KB)
+- 2534: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2664: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
+  - 2935: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
+- 2974: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 3018: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 3083: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 3127: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 3214: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3280: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3395: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3440: A page of the headset's menu (`HOST.menuPage`, V2) (0.8 KB)
+- 3450: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3558: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3649: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1124,12 +1124,70 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
   frame hook beside the walk): L0 to L5 are fixed foveation 0.5, 0.75, 1, 1, 1, 1 and view scale 1, 1, 1, 0.9, 0.8, 0.7
   (the view scale through `requestViewportScale`, in the dress wrap of `getViewerPose`; without that API, and on a Pico
   (v166: its browser drew the smaller picture small, so everything shrank), the ladder stops at L2; the viewport that came back is logged once, `viewport`). A frame is late when its time is over 1.5 periods of the
-  rate the session runs at now; the first 1.5 s, a story loading, a hidden session, a scene change and a step's settle time
-  are not judged. A 1 s window steps down at 4 % late, or at 1.5 % twice running; a window where the script took over 0.6
+  rate the session runs at now; the first 1.5 s, a hidden session, a scene change and a step's settle time are not
+  judged. A 1 s window steps down at 4 % late, or at 1.5 % twice running; a window where the script took over 0.6
   of the period is CPU-bound, logged as act `cpu` and never stepped (a lower picture would not help). Ten clean windows
   step up; a step up that fails again within 15 s holds further steps up for 60 s. The level is kept per scene in
   `sessionStorage` `aqLevels`. L4 or deeper for 30 s makes the next session's framebuffer 0.9 (`xrAqScale`); 2 minutes at L1
   or lighter clears it.
+- Only a heavy scene steps down, not one hitch (plan row AQ, 8 December 2026). On q3x at the users' defaults
+  (`docs/headset-runs-2026-12-08.md` part 29) no story went past L0, but the rate fell to 72 Hz as stories opened: every
+  story whose build took over about 1.2 s (lbi, nmd, endo, pet, micro, the ovary, pass, the exposome, ppicell) began
+  chapter 2 at 72 Hz, at 30 to 42 % GPU, while the heaviest held 90 Hz in explore (airports 84 % GPU, endo 81 %, the
+  exposome 77 %); the Quest 2 (part 27) did the same with lbi's and nmd's chapters and the ovary's explore. Every story
+  that built in 1.03 s or less (airports, qubits, mutation, topo, soil, cdk5 and the rest) did not. Two faults: a story's build steps run
+  between the loading card's frames after `HOST.busy` is false (the factory has returned), so their slow frames were judged
+  once the 1.5 s were over; and the hold after a failed step up was the session's, not the scene's: micro stepped back up
+  to 90 Hz about 13 s before the ovary stepped down after its seek (the adb helper's rows: micro back at 90 Hz during its
+  picture step, about 404 s into the job; the ovary at 90 Hz through the 2 s wait after its seek, at 72 Hz from its
+  measure, about 417 s), so the ovary was held at 72 Hz for 60 s, through its chapter, the next and explore, until qubits
+  opened. Since then (all in `aqFrame`, `aqWatch`, `aqWindow`; nothing made a frame):
+  - Not judged while a story loads: `HOST.busy`, then until it gives its frame loop (`HOST.loading.ran`), and the first
+    3 s of its own frames (a moment, `open`: its first draws compile and upload).
+  - The story's moments, read once a frame from its `APP` and `CH` (`HOST.cur.collab.APP`, `peek('CH')`, taken once a
+    story): its clock moved other than by playing (more than the frame's time plus 0.25 s, or back: a seek, a chapter
+    jump, an arrangement's skip, the start again), its mode changed (story, explore) or a chapter began (played into).
+    The next 2.5 s are not judged, longer while its sets still build between frames (`GL.jobPend`, `buildTurn`'s) or wait
+    to go to the card (`PRIME`'s queue), up to 6 s after the moment. The narration's `seeked()` sees the same jumps but only
+    in a story with a recording; the shell reads the clock instead. A window at 1.5 % just before a moment does not make
+    two in a row with one after it (`aqMoment` clears it).
+  - A hitch is let pass: a window that would count against the scene (1.5 % late or more) for one or two late frames in
+    one run (late frames one after another), its other frames on time (their mean within 1.1 periods). It counts as a
+    clean window (towards the 3 or 10 that step up), while fewer than 6 of the last 10 judged windows were hitches let pass
+    (`AQ.hm`, a bit a window): a hitch every other second never steps; one in every window is judged on its numbers from
+    the seventh (at 1 s windows two late frames are 2.2 %, so the eighth steps). A window with a late frame that is under
+    1.5 % anyway (one late frame of 90) is clean, as it always was. Logged as act `hitch` (`lateN`, `runs`, `max`, `rest`,
+    `hitch: true`, `count` since the last line, `recent`: the hitches among the last 10 windows), at most every 10 s.
+    (The review of plan row AQ: the builder's first rule let a hitch pass only after a window with no late frame and
+    counted it neither clean nor bad, so a single late frame, clean before, held a step up back.)
+  - A scene slow all through still steps: where the session says its rate (`frameRate`; a browser without one may run at
+    72 Hz while 90 is assumed), a window with a late frame whose other frames average over 1.1 periods counts as one at
+    1.5 %, so two in a row step down (14 ms frames at 90 Hz with one late a second, 1.4 %, step to 72 Hz, where 14 ms is
+    on time). A steady pace with none late is the display's own (13.9 ms frames reported at 90 Hz just after a rate
+    change), not a slow scene.
+  - A step down within 8 s of a moment is soft: taken back after 3 clean windows instead of 10, so a story that can hold
+    90 Hz is back within a few seconds, and a step up it follows holds nothing (the moment explains it). Back at the top,
+    or a step down that is not soft, and the ten count again; the 60 s hold after a step up that fails stays. A scene
+    heavy all through can go soft down, up after 3 windows and down again; that second step down, no longer soft, holds
+    the next step up for 60 s.
+  - Each step's `auto quality` line carries the deciding window: `lateN`, `runs`, `n`, `rest` (the others' mean, ms),
+    `hitch` (false on a step down), `often` (a hitch's shape judged because hitches came too often), `recent`,
+    `hitches` (let pass since the last step), `soft`, `after` (the moment) and `ago` (s). `HOST.xr.aq()` adds `soft`,
+    `hitches`, `recent`, `moment`, `ago` and `quiet` (ms); `aqTest` takes `hitch`, `often`, `rest`, `open`, `moment`,
+    `build`, `soon`, `upSoft` (the shipped values in `AQT0`: 2, 6, 1.1, 3 s, 2.5 s, 6 s, 8 s, 3).
+  - The hold and the last step up are a scene's own (`aqCalm` at each scene, session and reset): a new scene starts with
+    none.
+  - Why the ovary stayed at 72 Hz, and whether this brings it back: its step down came about 4 s after its chapter 2 seek
+    (its 10 s measures then carry a run of two late frames, 30.7 ms worst, and one of 23.1 ms), and micro's step up about
+    13 s before held it for 60 s. The hold alone explains it: job `20261208-211905-gr5n`'s steps and VrApi rows put the
+    ovary at 72 Hz from about 416.6 s (its chapter 2 measure) to qubits' open at about 470 s, 53 s, inside the hold, which
+    ran to about 476.6 s; its frames there were light (*into chapter 2* 1 missed in 10 s, explore 0 missed, VrApi 2 stale
+    frames in each of the 8 s wait and the 10 s rays), so clean windows came and only the hold kept it down. Its single
+    stalls do not recur every window (on q3u 37.6, 40.8 and 30 ms frames tens of seconds apart, part 25). Under these rules
+    the seek's first 2.5 s are not judged (up to 6 s while its sets build: the ovary builds hidden sets between frames), a
+    lone run of one or two late frames is a hitch, a step down taken anyway is soft and comes back after 3 clean windows,
+    and micro's step up holds nothing in the ovary. Untested on a headset: part 29's plan again on q3x, part 27's on a
+    Quest 2.
 - The refresh rate as a ladder step (the owner, 16 November 2026: "fallback first to 72 fps before reducing resolution
   etc"; until v150 only a Quest 3S dropped to 72 Hz first): taken only where the session lists 72
   Hz, has `updateTargetFrameRate` and the wanted rate is above 72. `rate3S(ua)` (`/\bQuest\s?3S\b/i` on the user agent: a
@@ -1139,15 +1197,20 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
   `setRateStep(v)`, `rateSteps()`); stepping up reverses the order, so the wanted rate comes back last. `hzAsk`
   asks the lower of the two while the rate step is down; each rate step is logged as `auto quality` and as `frame rate`
   (why `auto quality`); the next 2 s are not judged.
-- Logs and hooks: `HOST.xr.aq()` (`{ level, fov, vs, why, auto, rate, low, rateStep, vsApi, steps, next, noUp, clean }`),
-  `aqTest({ win, up, hold, warm, settle, upFail, rate, minN, deep, light, cpu, late, reset, next })` (null restores the
-  defaults) and `frameTimes()` (`{ p50, p95, max, late, n, js, jsMax, calls, tri, fov, vs, level, hz }` over a 10 s ring, null
+- Logs and hooks: `HOST.xr.aq()` (`{ level, fov, vs, why, auto, rate, low, rateStep, vsApi, steps, next, noUp, clean,
+  soft, hitches, moment, ago, quiet }`: since plan row AQ a soft step, the hitch windows let pass since the last step, the
+  story's last moment (`open`, `jump`, `story`, `explore`, `chapter`) and how long ago in ms, and how long frames are not
+  judged yet), each step's `auto quality` line with the deciding window's `lateN`, `runs`, `rest` (the other frames' mean,
+  ms), `hitch: false`, `hitches`, `soft`, `after` (the moment) and `ago` (s), `up`'s `clean` (the count it took),
+  `aqTest({ win, up, hold, warm, settle, upFail, rate, minN, deep, light, cpu, late, hitch, rest, open, moment, build, soon,
+  upSoft, reset, next })` (null restores the defaults, `AQT0`) and `frameTimes()` (`{ p50, p95, max, late, n, js, jsMax, calls, tri, fov, vs, level, hz }` over a 10 s ring, null
   under 5 frames or with no session; `HOST.perf` measures the story's frame whenever a session runs with auto on). `shared.js`
   writes a `frame times` log line every 10 s of a session and `sample()` carries `pf`; occlusion's log counter must skip
   these (they carry their own `n`). The relay keeps a headset's log when the request brings the relay's password (Authorization
   or `?token=`) in place of the log token (`saveLog`; `--public --logs` starts with no log token when a password is set; a
   log without the password is 401; the password is in no log line): `relay/test.mjs`, "--public: a log with the relay's
-  password". Untested on a headset: every threshold and step (4 %, 1.5 periods, 10 clean windows, the levels' look),
+  password". Untested on a headset: every threshold and step (4 %, 1.5 periods, 10 clean windows, the levels' look; plan
+  row AQ's hitch, 1.1 periods, 3 s, 2.5 s, 6 s, 8 s and 3 clean windows),
   whether `requestViewportScale` is there and honoured, how a 3S behaves at 72 Hz and whether a step is seen, the gain.
 
 ## Sharp text: the modes
