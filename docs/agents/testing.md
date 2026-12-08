@@ -14,8 +14,8 @@
 - 561: Other tools (38.9 KB)
 - 622: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
 - 634: Known red results on this machine (24.6 KB)
-- 686: Traps for a test writer (11.8 KB)
-- 797: Useful URL hashes and the console (4.8 KB)
+- 686: Traps for a test writer (12.1 KB)
+- 799: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -784,7 +784,9 @@ Found only by being bitten (the whole account is in `docs/history/testing.md`).
   `HOST.xr.endOwn(s)` (the page's own end at any age, v297), or lets it live 1.5 s. On a Quest's user agent (`OculusBrowser`
   or `Quest`) none of this happens since v327's fix (AR's ladder never steps there, a stored AR step is cleared on load):
   a test of the strikes and steps runs on another headset's user agent (the `sharp text` block's Pico 4 page, `onPico`),
-  and one that seeds an AR step on a Quest's page sees it cleared.
+  and one that seeds an AR step on a Quest's page sees it cleared. The other blocks that seed or read an AR step
+  (`occlusion` and `studio links` on the default headless user agent, `phone ar` on an Android phone's) are on no Quest's,
+  so they keep the other headsets' rules; the Quest's own rule is checked only in `sharp text`.
 - **A byte or hash comparison of a story's assembled program leaves out the `//# sourceURL` line.** `HOST.load` appends
   it with the story's address, which holds the test server's port, so the same program hashes differently on another
   port; with the line stripped it is stable (the engine proof's P4, 4 December 2026).
