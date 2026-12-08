@@ -477,6 +477,7 @@
   // The files (XP.FF) are found by make.mjs (FONTS) and served to this page as /xp-fonts/<name>.ttf; XP.ready reads them.
   XP.FF = { big: 'LiberationSans-BoldItalic', uiBold: 'DejaVuSans-Bold' };   // (the faces of XP.F's big italic bold and ui bold)
   const outlines = {};
+  let fontsUsed = null;   // (the font files the part being made read its letters from: XP.make returns them, for make.mjs's messages)
   // a TrueType file: its glyph for a character (cmap format 12 or 4), the glyph's contours in font units ([x, y, on]
   // points, 'glyf'; a composite's parts placed and scaled), its advance ('hmtx') and the kerning of a pair ('kern' format 0)
   const readTTF = (buf, name) => {
@@ -566,6 +567,7 @@
   XP.textShapes = (s, font, height, o = {}) => {
     const F = outlines[font];
     if (!F) throw new Error(`no outlines for ${font} (XP.FF; XP.ready reads them)`);
+    if (fontsUsed) fontsUsed.add(font);
     const px = o.px || 180, k = px / F.upm, loops = [];
     let pen = 0, last = -1;
     for (const ch of s) {
@@ -709,7 +711,9 @@
   XP.make = async name => {
     const def = XP.parts[name];
     if (!def) throw new Error('no part ' + name);
-    const built = def.build();
+    fontsUsed = new Set();
+    const built = def.build(), fonts = [...fontsUsed].sort();
+    fontsUsed = null;
     const root = built.root;
     root.name = root.name || name;
     const glb = await new Promise((res, rej) => { try { new T.GLTFExporter().parse(root, res, { binary: true, animations: built.clips || [], onlyVisible: true, truncateDrawRange: true, embedImages: true, maxTextureSize: 1024 }); } catch (e) { rej(e); } });
@@ -720,7 +724,7 @@
     if (built.marks) info.marks = built.marks;   // (where pressable parts are, in metres in the part's own frame: layout.mjs places buttons from them)
     const pic = XP.picture(gltf.scene, def.view);
     dispose(gltf.scene);
-    return { glb: b64(glb), pic, info, file: def.file };
+    return { glb: b64(glb), pic, info, file: def.file, fonts };
   };
   XP.list = () => XP.order.map(n => ({ name: n, file: XP.parts[n].file }));
 })();

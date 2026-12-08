@@ -1228,6 +1228,16 @@ clips byte for byte, and the pictures by what they show (decoded in Chromium; no
 255): one letter changed in a window's text gives 93, which the old rule (each file's size within 2 %) would have let
 through. The other pictures were left as made in November, since they show the same.
 
+The review of that fix (the same day) found two low points, both taken up. A tolerance of 24 over 8 x 8 blocks alone let
+a small colour or tint change through (a mark of 16 px changed by 20, a patch of 64 px by 12, a tint of 4 over a whole
+preview), which the old byte comparison would not have. The pictures are now measured at three sizes, each channel's mean
+over an 8 x 8 block (at most 16), a 32 x 32 block (at most 8) and the whole picture (at most 2): between the two Chromiums
+they differ by at most 13.1, 4.7 and 0.64, and the three changes above give 21, 11.3 and 2.7, each caught at its own
+size and by none of the others. And the letters' geometry, now byte for byte, depends on the exact font files: `FONTS`
+keeps the version, size and SHA-256 of the two the room was made with (Debian's fonts-liberation 1:2.1.5-3 and
+fonts-dejavu-core 2.37-8), every run prints the files it read and whether they are those, and `--check` names the file
+beside a model with letters whose geometry differs.
+
 ### smoke: studio tour
 
 Its *studio tour* steps (`--only 'studio tour'`, about a minute) open the studio tour read only from `examples/`
