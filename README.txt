@@ -478,6 +478,10 @@ headset in the room goes into it at the room's All stories circle, from its
 start, late joiners and reloads too. They stay there until you press Release;
 the other circles are hidden meanwhile. Shared rooms use format networks-69
 since then: an older release cannot join a newer room.
+Architecture link (v326, developer mode): a small link at the foot of the Stories
+screen and in More opens architecture.html (how the app is built, every number
+counted from the builds) in a new tab. It opens nothing on the headset bench or in
+the performance run, and the headset's own menu has no such link.
 Room names: a room's three-letter code is its address, and anyone in the room can
 also give it a name (the Shared dialog's Name this room field, or Name in the
 headset menu's Circles tab, which opens a keypad with a Shift key). The name

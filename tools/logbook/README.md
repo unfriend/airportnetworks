@@ -3,7 +3,9 @@
 A blog-like page of what was decided, released, found, measured and fixed while the app was built, with the screenshots
 from the headset bench and the headless checks: one long scroll, newest first, a heading a day, filters by kind and by
 where it was seen. It is for the team only, so it may hold anything (the owner's words, numbers, pictures of the owner's
-data); for that reason its content is never in this repository.
+data); for that reason its content is never in this repository. It is internal only: no public page names or links it,
+the architecture page included (the owner, 8 December 2026: "logbook is internal only, so leave as is, add architecture to
+the regular page").
 
 The owner asked for it on 7 December 2026:
 

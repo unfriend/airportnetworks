@@ -14,8 +14,8 @@
 - 561: Other tools (38.9 KB)
 - 622: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
 - 634: Known red results on this machine (24.6 KB)
-- 686: Traps for a test writer (10.6 KB)
-- 789: Useful URL hashes and the console (4.8 KB)
+- 686: Traps for a test writer (10.9 KB)
+- 790: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -62,7 +62,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | the timeline as data (`TL_KINDS`, `tlNorm` ... `tlApply` in `tools/engine/e3_story.js`, `tools/engine/timeline.mjs`, `bake.mjs`, a story's `src/timeline.json`, `arrApply`'s `tlApply` in `e7_app.js`; step 16), the narration as data (`checkNarration`, `narrationWrite`, the part `tlNarration`, `narrate.mjs` and `pace.mjs` writing a timeline's `narration`; airports, 7 December 2026), the studio's timing (`tools/studio/engine/e7i_timing.js`, the lane view's timing mode and its voice lane in `e7h_seqview.js`) | `node tools/engine/test-timeline.mjs`, then `node tools/engine/all.mjs --check` and `node tools/engine/pack.mjs`; a change of how a timeline builds or of the studio's side: `node tools/engine/test-bake.mjs --app <a copy with the release hello and airports need>` (end to end); a story's narration moved into its file: its runtime `NARRATION_SYNC` and `NARRATION_ENDS` compared entry for entry against the base, and `node tools/voice/check.mjs <key>` the same before and after; a moved story: `same` and `panelsame` for it (0 at every paused moment) and its timed parts compared exactly against the base (`TR`, waypoints, cues, labels, panel lines; `docs/agents/stories.md`); the smoke blocks `engine` and `studio sequences`, and the collab round `--arr` for `arrApply` |
 | a story moved onto shared parts (a block or a helper taken by `//#use`, slice P1-5) | `node tools/engine/progdiff.mjs <base dir> <key ...>` at 0 lines, each moved story's `build.mjs --sets <file>` the same as the base's, its `needs` at least the part's release (`PART_FLOOR` in `story.mjs`, refused by the build's `--check`), then `node tools/engine/all.mjs --check` and the smoke block `engine` in a copy with the release stamped (`tools/engine/SPEC.md`, "Blocks and helpers as parts") |
 | `sw.js` or how files load | `git worktree add /tmp/old <commit> && node tools/update.mjs /tmp/old .` |
-| `shared.js`, the relay, a story's hooks or `state()` | `node relay/test.mjs` and `node tools/collab.mjs` (about 50 min, 27 rounds; one round with its flag) |
+| `shared.js`, the relay, a story's hooks or `state()` | `node relay/test.mjs` and `node tools/collab.mjs` (about 50 min, 30 rounds; one round with its flag) |
 | `output.js` | `node tools/output/test-page.mjs` |
 | a story's maths, data or sets | its `packages/<key>/src/test-*.mjs` (`node tools/test-own.mjs --only packages/<key>/`; every story's and the engine's own tests at once: `node tools/test-own.mjs`, "Every own test in one run"); a changed set: `node tools/engine/shot.mjs <key> <set>` (or the story's own `src/shot.mjs`: dive, flock, pass, tutorial and zoom keep one), then `sweep.mjs` |
 | a package or the template | `node tools/packages/check.mjs packages/<key> --load` |
@@ -500,7 +500,7 @@ reload, the hold, `--dry`, a main-site address refused). It checks every file `s
 20 ms corking) a straggler after a reply can break a `q.length = 0` pattern: the test waits 60 ms. The full list of what
 `relay/test.mjs` checks is `relay/docs/testing.md`; the old retelling is in `docs/history/testing.md`, section "relay/test.mjs".
 
-**`node tools/collab.mjs`** (a full run reaches its end in about 50 minutes on this machine, 27 rounds; starts its own relay
+**`node tools/collab.mjs`** (a full run reaches its end in about 50 minutes on this machine, 30 rounds; starts its own relay
 with `--static .` on a free port, so no server is needed). The main
 run is the per-story part (three pages in a room follow each story's station: play, pause, jumps, mode changes, Replay,
 the relay's clock, the explore state, the story's effect, its sound cues), then the rounds marked *main* below, then
@@ -781,6 +781,7 @@ Found only by being bitten (the whole account is in `docs/history/testing.md`).
 - **A byte or hash comparison of a story's assembled program leaves out the `//# sourceURL` line.** `HOST.load` appends
   it with the story's address, which holds the test server's port, so the same program hashes differently on another
   port; with the line stripped it is stable (the engine proof's P4, 4 December 2026).
+- **`tools/collab.mjs` survives SIGTERM** (8 December 2026): Playwright closes the browser and the script relaunches it, so a run under plain `timeout <s>` outlives its time-out. Run it as `timeout -k 20 <s> node tools/collab.mjs ...` (SIGKILL 20 s later). A `--quick` run capped at 590 s was green through the narration part and cut in `walkRound`: give a long round its own run.
 - **A scratch script that imports Playwright from the scratchpad** fails with `ERR_MODULE_NOT_FOUND: Cannot find package
   'playwright'` (the repository's tools reach it through the `node_modules` symlink, `tools/smoke.mjs`, or
   `PLAYWRIGHT_MODULE`): `import { createRequire } from 'node:module'; const { chromium } =

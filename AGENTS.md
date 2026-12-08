@@ -446,7 +446,7 @@ once (`--only`).
 | a story's cues or a sound | `node tools/sfx-cues.mjs <url> <key\|all>`, then `tools/sfx-render.mjs` (report how it sounds as unheard) |
 | `HOST.live`, `HOST.swap`, `HOST.load`, `tools/release.mjs`, the relay's `--watch` | `node tools/live.mjs` |
 | `sw.js` or how files load | `git worktree add /tmp/old <commit> && node tools/update.mjs /tmp/old .` |
-| `shared.js`, the relay, a story's hooks or `state()` | `node relay/test.mjs` and `node tools/collab.mjs` (about 50 min, 27 rounds; a throw ends only its round; one round with its flag) |
+| `shared.js`, the relay, a story's hooks or `state()` | `node relay/test.mjs` and `node tools/collab.mjs` (about 50 min, 30 rounds; a throw ends only its round; one round with its flag) |
 | `output.js` | `node tools/output/test-page.mjs` |
 | a story's maths, data or sets | its `packages/<key>/src/test-*.mjs`; a changed set: `node tools/engine/shot.mjs <key> <set>` (or its own `src/shot.mjs`), then `sweep.mjs` |
 | spatial's lists, cell or `solveLayout()` | `node packages/spatial/src/layout.mjs --check` |

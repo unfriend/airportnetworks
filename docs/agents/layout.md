@@ -85,7 +85,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   for a session without the bucket's keys) and `check.mjs` (checks a logbook folder before `tools/studio/push.mjs` sends it).
   The studio leaves the name `logbook` out of its scene lists and refuses it as a new scene's name (`listedScene`,
   `tools/studio/engine/e4_files.js`). The relay sends the page with a narrower policy of its own (`LOGBOOK_HEAD`).
-- `architecture.html` - the architecture page (8 December 2026): the shell, a story and the studio in its slot and the relay
+- `architecture.html` - the architecture page (8 December 2026; it began as the owner's artifact from another Claude session, rebuilt so every number is counted from the builds): the shell, a story and the studio in its slot and the relay
   drawn, the shell's files and when each loads, how a story is put together when it opens, what each story's program is
   made of, where each story stands on the shared framework, who takes whose sets, the sizes and what is left. A regular
   public page beside the app (GitHub Pages serves it with `main`; the relay names it in `APP_FILES` and sends it with a

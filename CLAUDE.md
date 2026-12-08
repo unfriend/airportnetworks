@@ -24,7 +24,7 @@ session and every agent and workflow it starts avoid them, and every agent promp
 - Temporary files go in the scratchpad (or another git-ignored place), never in the tree, so nothing has to be deleted
   before a commit. `node_modules` (folder or symlink) and `.claude/worktrees/` are git-ignored for this: a worktree's
   `ln -s /opt/node22/lib/node_modules node_modules` may stay.
-- A background server or test is stopped by letting it end (`timeout <s> ...`), not by killing it afterwards.
+- A background server or test is stopped by letting it end (`timeout <s> ...`, for `tools/collab.mjs` `timeout -k 20 <s> ...`: it survives SIGTERM), not by killing it afterwards.
 - Waiting for bench jobs is a background command with an until-loop (a foreground `sleep` is refused here); the loop
   must not end on one failed fetch: it ends only after two quiet checks in a row.
 - Every agent brief also forbids `git stash`, `kill` and `pkill`, any `git push` by the agent (the main conversation
