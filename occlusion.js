@@ -28,6 +28,10 @@ HOST.occlusion = (HOST.quietly || (fn => fn()))(function () {
   const SAY = { depth: 'yes', both: 'yes, with the room scan', room: 'room scan only', off: 'nothing' };
   const NOTE = { depth: 'Real things in front of a scene hide it, as in the room.', both: 'Real things and the room scan\'s walls and furniture hide a scene.',
     room: 'Only the room scan\'s walls and furniture hide a scene.', off: 'Nothing real hides a scene.' };
+  // (v327) while AR's ladder (index.html, HOST.xr) asks for less, no depth and no room scan are asked for, whatever the
+  // mode: the note says so first, and the menu's row asks for everything again (HOST.xr.arAgain)
+  const LESS = 'Off in this headset: AR asks for less since a session closed early. Press to ask for everything again.';
+  const lessWhy = () => { try { return (HOST.xr && HOST.xr.arLess && HOST.xr.arLess()) || ''; } catch (e) { return ''; } };
   // how far behind a real surface a thing must be to be hidden (metres along the view): a robot's trail on the floor, a
   // line along a wall's foot or a model standing on the floor is not hidden by the surface it stands on (the depth is
   // noisier than the room scan)
@@ -257,7 +261,8 @@ void main() {
       td: limiter(), tr: limiter(), back: { depth: false, room: false, at: 0, why: '' }, told: false, vis: null };
     const Q = S.depth;
     Q.enabled = has('depth-sensing') === true || (F === null && !!Q.usage);
-    if (!Q.enabled) Q.why = 'not given by the browser';
+    S.less = lessWhy();   // (why this session was asked for less, v327: the Debug line says it)
+    if (!Q.enabled) Q.why = S.less ? 'not asked for: AR asks for less' : 'not given by the browser';
     else if (Q.usage !== 'cpu-optimized' && !bind()) Q.enabled = false;
     // a sleep: the session hidden, then visible again (a short glance at the system menu is no sleep); answered on the
     // next frame (step)
@@ -817,7 +822,9 @@ void main() {
   return {
     MODES, SAY,
     // the mode in use (a story's own, else this headset's), this headset's own, the next after one, and the story's
-    mode, own: () => own, next: m => NEXT[MODES.includes(m) ? m : own], over: () => O.over, say: m => SAY[m] || SAY.off, note: m => NOTE[m] || NOTE.off,
+    mode, own: () => own, next: m => NEXT[MODES.includes(m) ? m : own], over: () => O.over, say: m => SAY[m] || SAY.off, note: m => (lessWhy() ? LESS + ' ' : '') + (NOTE[m] || NOTE.off),
+    // (v327) the note's line while AR's ladder asks for less ('' at its start): the headset menu shows it alone
+    less: () => (lessWhy() ? LESS : ''),
     // (written only when a person (or a link) chooses: a headset that never chose follows the default)
     set(m) { if (!MODES.includes(m)) return; own = m; try { localStorage.setItem('xrOccl', m); } catch (e) { /* storage blocked */ } },
     // Smooth edges (v195): this headset's own, on by default since v196 (it costs four reads a pixel in place of one)
@@ -826,7 +833,7 @@ void main() {
     // a story's own (the studio's scene: true is 'depth' since v195, as the default, 'both' only when asked by name;
     // false 'off', null this headset's own again); cleared when the story changes (detach)
     scene(m) { O.over = m === true ? 'depth' : m === false ? 'off' : MODES.includes(m) ? m : null; return O.over; },
-    sig: () => mode() + (O.over ? '!' : '') + (ar() ? 'a' : '') + (smooth ? 's' : '') + (S && (S.td.gave || S.tr.gave) ? 'x' : ''),
+    sig: () => mode() + (O.over ? '!' : '') + (ar() ? 'a' : '') + (smooth ? 's' : '') + (S && (S.td.gave || S.tr.gave) ? 'x' : '') + (lessWhy() ? 'l' : ''),
     ar, wrap,
     // the shell, before a story is disposed: out of its scene (hung in the next one's on its first frame) and its own
     // choice forgotten
@@ -849,7 +856,7 @@ void main() {
       const Q = S.depth, D = S.D, E = D && D.eyes.find(Boolean), t = performance.now(), ago = S.lastDepthAt ? Math.round((t - S.lastDepthAt) / 1000) : 0;
       if (S.td.gave) return what + ' · ' + (S.everDepth ? 'depth stopped ' + ago + ' s ago' : 'no depth came (' + (Q.why || 'none given') + ')') + ': leave AR and enter again';
       if (S.tr.gave) return what + ' · the room scan stopped: leave AR and enter again';
-      const dp = !Q.enabled ? 'no depth' : E ? 'depth ' + (E.cpu ? 'CPU' : 'GPU') + ', ' + (D.used || '?')
+      const dp = !Q.enabled ? 'no depth' + (S.less ? ' (AR asks for less: ' + S.less + ')' : '') : E ? 'depth ' + (E.cpu ? 'CPU' : 'GPU') + ', ' + (D.used || '?')
         : !(m === 'both' || m === 'depth') ? 'depth not used' : S.everDepth && S.missSince && t - S.missSince > 1000 ? 'depth stopped ' + ago + ' s ago, asked again ' + S.td.n : 'depth waiting';
       return what + ' · ' + dp + (smooth ? ' · smooth' : '') + ' · room ' + (S.planes.size + S.meshes.size) + (S.renews + S.roomRenews ? ' · renewed ' + (S.renews + S.roomRenews) : '');
     },

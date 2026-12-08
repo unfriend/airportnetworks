@@ -1,14 +1,18 @@
 {
-  "version": "networks-v326",
+  "version": "networks-v327",
   "date": "2026-12-08",
   "new": [
-    "With developer mode on, the Stories screen's foot and More have a small Architecture link. It opens the architecture page, how the app is built with every number counted from the builds, in a new tab.",
-    "On the headset bench and during the performance run the link opens nothing, by a click, a middle click or with Ctrl or Cmd held. The headset's own menu has no such link."
+    "Leaving AR through the headset's own menu no longer turns real-world occlusion off for later sessions. A session the menu hid for a second before it ended counts for nothing.",
+    "An AR session that closes by itself early is now a first warning only. AR asks for less, without the depth and the room scan, only after two such closes in a row, and a session that lasts ten seconds clears the count.",
+    "Headsets stuck asking for less since an earlier release ask for everything again once, at this release.",
+    "While AR asks for less, the Real world hides row on the Settings tab says so, and pressing it asks for everything again. The Debug tab's Real world line says why there is no depth."
   ],
   "test": [
-    "The smoke block developer mode checks the link: hidden with developer mode off, shown at once when it is switched on, its address the architecture page beside the app, a new tab, held on the bench, and last in More on a narrow screen."
+    "The smoke block sharp text checks AR's ladder: one early close is a warning, two in a row step down, a session that lasts clears the count, a session blurred or hidden for a second before its end counts for nothing, and an old stored step is forgotten once.",
+    "The smoke block occlusion checks that no depth is asked for while AR asks for less, the Debug line and the row's note say why, and the row's press brings depth back for the next session."
   ],
   "untested": [
-    "The link on a real phone or tablet, and in the Quest browser's flat page (whether it opens a new tab there)."
+    "Leaving AR through the Meta menu on a real Quest, and whether its session is blurred long enough before it ends.",
+    "How the row's note looks in the headset."
   ]
 }

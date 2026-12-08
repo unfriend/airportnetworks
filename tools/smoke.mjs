@@ -14037,7 +14037,7 @@ if (runs('studio links')) {
     // shell's endOwn: without it a session ended this young counts as one that closed by itself); the ladder put back in
     // memory too (HOST.xr.layersAgain), whatever the page's earlier sessions left there
     const ys0 = await hp.evaluate(() => { HOST.xr.layersAgain(); try { return JSON.parse(localStorage.getItem('xrSteps')); } catch (e) { return null; } });
-    if (!ys0 || ys0.ar || ys0.arNote) out.push('AR\'s ladder not put back before the young session: ' + J(ys0));
+    if (!ys0 || ys0.ar || ys0.arNote || ys0.arFail) out.push('AR\'s ladder not put back before the young session: ' + J(ys0));
     const [ypop, young] = await Promise.all([hpop(10000), hp.evaluate(async aim => {
       HOST.cur.peek('xrStart("immersive-ar")');
       const t0 = performance.now();
@@ -14054,7 +14054,7 @@ if (runs('studio links')) {
     await hp.waitForFunction(() => !HOST.session, null, { timeout: 8000 }).catch(() => out.push('the young session did not end'));
     await hp.waitForTimeout(200);
     const ys = await hp.evaluate(() => { try { return JSON.parse(localStorage.getItem('xrSteps')); } catch (e) { return null; } });
-    if (!ys || ys.ar || ys.arNote || ys.arOpen) out.push('a young session ended by a link stepped AR down: ' + J(ys));
+    if (!ys || ys.ar || ys.arNote || ys.arOpen || ys.arFail) out.push('a young session ended by a link stepped AR down (or counted a strike, v327): ' + J(ys));
     // (b) another story opened (no session, outside a room): the link's kept place and its button let go
     const k0 = await hp.evaluate(() => ({ keep: HOST.live.kept(), go: !document.getElementById('xrgo').hidden, P: !!sessionStorage.getItem('livePlace') }));
     if (!k0.keep || k0.keep.why !== 'link' || k0.keep.key !== 'studio' || !k0.go || !k0.P) out.push('kept before another story: ' + J(k0));
@@ -18949,7 +18949,7 @@ if (runs('sharp text')) {
   });
   await step('sharp text: two VR sessions in a row that asked for layers and closed by themselves make the next ask without them first (v202: one asks once more; AR always asks; a stored drop from before v202 forgotten; the ladder keeps its list); the Settings row asks for them again', async () => {
     const bad = [];
-    const seed = o => fp.evaluate(o => localStorage.setItem('xrSteps', JSON.stringify(Object.assign({ ua: navigator.userAgent, vr: 0, open: 1, note: '', lay: 1, noLayers: 0, layFail: 0, lv: 2 }, o))), o);
+    const seed = o => fp.evaluate(o => localStorage.setItem('xrSteps', JSON.stringify(Object.assign({ ua: navigator.userAgent, vr: 0, open: 1, note: '', lay: 1, noLayers: 0, layFail: 0, lv: 2, av: 2 }, o))), o);
     const look = () => fp.evaluate(() => ({ f: HOST.xr.features('immersive-vr').join(), ar: HOST.xr.features('immersive-ar').includes('layers'), dropped: HOST.xr.sharpState().dropped, fail: JSON.parse(localStorage.getItem('xrSteps') || '{}').layFail }));
     await seed({});
     await open('airports');
@@ -18969,24 +18969,85 @@ if (runs('sharp text')) {
     await start();
     const k = await fp.evaluate(async () => { const t0 = performance.now(); while (performance.now() - t0 < 1800) { window.__fp.step(1); await new Promise(r => setTimeout(r, 10)); } await HOST.session.end(); await window.__fp.runUntil(() => !HOST.session, 2000).catch(() => 0); const x = JSON.parse(localStorage.getItem('xrSteps') || '{}'); return [x.vr, x.noLayers, x.open, x.layFail, HOST.xr.features('immersive-vr').includes('layers')].join(); });
     if (k !== '0,0,0,0,true') bad.push('a session ended on purpose (vr, noLayers, open, layers asked): ' + k);
-    // AR's own ladder (v249): an AR session that went down with its page steps AR down (no depth, room scan, shared space
-    // or layers), VR's list untouched; further steps down to nothing
-    const arLook = () => fp.evaluate(() => ({ ar: HOST.xr.features('immersive-ar').join(), vr: HOST.xr.features('immersive-vr').join(), line: HOST.xr.line(), x: JSON.parse(localStorage.getItem('xrSteps') || '{}') }));
-    await seed({ open: 0, lay: 0, arOpen: 1 });
+    await fp.evaluate(() => localStorage.removeItem('xrSteps'));
+    if (bad.length) errors.push(...bad.map(b => 'sharp text: ' + b));
+  });
+  // AR's own ladder (v249; two strikes since v327, the owner's Quest 3 left AR through its Meta menu 4.7 s in and lost
+  // occlusion for good): an AR session that closed by itself early or went down with its page is a strike, the second in a
+  // row steps AR down (no depth, room scan, shared space or layers), VR's list untouched, on down to nothing; a session
+  // that lasts its 10 s clears the count; one blurred or hidden for 1 s before its end (the headset's own menu) is none; a
+  // step stored before v327 (no av) is forgotten once
+  await step('sharp text: AR\'s own ladder (v249): an early close is a strike, the second in a row steps AR down (v327), a session that lasts its 10 s clears the count, one blurred or hidden for 1 s before its end (the headset\'s menu) changes nothing, a step stored before v327 is forgotten once; Sharp text set again puts AR back at the start', async () => {
+    const bad = [], FULL = 'local-floor,hand-tracking,anchors,plane-detection,mesh-detection,shared,layers';
+    const seed = o => fp.evaluate(o => localStorage.setItem('xrSteps', JSON.stringify(Object.assign({ ua: navigator.userAgent, vr: 0, open: 0, note: '', lay: 0, noLayers: 0, layFail: 0, lv: 2, av: 2 }, o))), o);
+    const arLook = () => fp.evaluate(() => ({ ar: HOST.xr.features('immersive-ar').join(), vr: HOST.xr.features('immersive-vr').join(), line: HOST.xr.line(), less: HOST.xr.arLess(), x: JSON.parse(localStorage.getItem('xrSteps') || '{}') }));
+    // (a) seeded: a page gone with its session is one strike, nothing dropped; the second in a row steps AR down; on to
+    // nothing; a page gone after the headset's menu had hidden its session for 1 s (arHid) changes nothing
+    await seed({ arOpen: 1 });
+    await open('airports');
+    let d = await arLook();
+    if (d.ar !== FULL || d.x.ar || d.x.arFail !== 1 || d.x.arOpen || d.less || /AR asks/.test(d.line)) bad.push('one strike stepped AR down: ' + JSON.stringify(d));
+    await seed({ arOpen: 1, arFail: 1 });
     await open('airports');
     d = await arLook();
-    if (d.ar !== 'local-floor,hand-tracking,anchors' || d.vr !== 'local-floor,hand-tracking,anchors,layers' || d.x.ar !== 1 || d.x.arOpen || d.x.vr || !/AR asks for: local-floor, hand-tracking, anchors \(less than at first: the last AR session went down with its page\)/.test(d.line)) bad.push('AR stepped down: ' + JSON.stringify(d));
-    await seed({ open: 0, lay: 0, ar: 3, arOpen: 1 });
+    if (d.ar !== 'local-floor,hand-tracking,anchors' || d.vr !== 'local-floor,hand-tracking,anchors,layers' || d.x.ar !== 1 || d.x.arFail || d.x.arOpen || d.x.vr || d.less !== 'the last AR session went down with its page' ||
+      !/AR asks for: local-floor, hand-tracking, anchors \(less than at first: the last AR session went down with its page\)/.test(d.line)) bad.push('AR stepped down: ' + JSON.stringify(d));
+    await seed({ ar: 3, arOpen: 1, arFail: 1 });
     await open('airports');
     d = await arLook();
     if (d.ar !== '' || d.x.ar !== 4 || !/AR asks for: nothing extra/.test(d.line)) bad.push('AR down to nothing: ' + JSON.stringify(d));
     // Sharp text set again by hand puts AR back at the start (one early close is not for good)
-    d = await fp.evaluate(() => { HOST.xr.layersAgain(); const x = JSON.parse(localStorage.getItem('xrSteps') || '{}'); return { ar: HOST.xr.features('immersive-ar').join(), x: x.ar, note: x.arNote }; });
-    if (d.ar !== 'local-floor,hand-tracking,anchors,plane-detection,mesh-detection,shared,layers' || d.x || d.note) bad.push('AR back at the start: ' + JSON.stringify(d));
-    await seed({ open: 0, lay: 0 });
+    d = await fp.evaluate(() => { HOST.xr.layersAgain(); const x = JSON.parse(localStorage.getItem('xrSteps') || '{}'); return { ar: HOST.xr.features('immersive-ar').join(), x: x.ar, note: x.arNote, fail: x.arFail }; });
+    if (d.ar !== FULL || d.x || d.note || d.fail) bad.push('AR back at the start: ' + JSON.stringify(d));
+    await seed({ arOpen: 1, arHid: 1, arFail: 1 });
     await open('airports');
     d = await arLook();
-    if (d.ar !== 'local-floor,hand-tracking,anchors,plane-detection,mesh-detection,shared,layers' || /AR asks/.test(d.line)) bad.push('AR as at first: ' + JSON.stringify(d));
+    if (d.ar !== FULL || d.x.ar || d.x.arFail !== 1 || d.x.arOpen || d.x.arHid) bad.push('a page gone after the headset\'s menu hid its session counted: ' + JSON.stringify(d));
+    await seed({});
+    await open('airports');
+    d = await arLook();
+    if (d.ar !== FULL || /AR asks/.test(d.line) || d.less) bad.push('AR as at first: ' + JSON.stringify(d));
+    // (b) a step stored before v327 (no av) is forgotten once; one stored since is kept
+    await seed({ ar: 2, arNote: 'AR closed by itself after 4.7 s', av: undefined });
+    await open('airports');
+    d = await arLook();
+    if (d.ar !== FULL || d.x.ar || d.x.arNote || d.x.av !== 2 || d.less) bad.push('a step stored before v327 kept: ' + JSON.stringify(d));
+    await seed({ ar: 1, arNote: 'AR closed by itself after 4.7 s' });
+    await open('airports');
+    d = await arLook();
+    if (d.ar !== 'local-floor,hand-tracking,anchors' || d.x.ar !== 1 || d.less !== 'AR closed by itself after 4.7 s') bad.push('a step stored since v327 forgotten: ' + JSON.stringify(d));
+    // (c) the story's own AR sessions ended by the browser (their 'end' event; the page's end() never called) after vis
+    // (the session's visibilitychange) and ms: early twice in a row steps AR down; after 1 s blurred or hidden, nothing
+    // counted; blurred for less, a strike; one that lasts its 10 s clears the count
+    const arRun = (vis, ms) => fp.evaluate(async ([vis, ms]) => {
+      HOST.cur.peek('xrStart("immersive-ar")');
+      const t0 = performance.now();
+      while (!(window.__fp.session && window.__fp.session.cbs.size && HOST.session === window.__fp.session) && performance.now() - t0 < 15000) await new Promise(r => setTimeout(r, 5));
+      const s = HOST.session;
+      if (!s) return { err: 'no session' };
+      if (vis) { s.visibilityState = vis; s.dispatchEvent(new Event('visibilitychange')); }
+      await new Promise(r => setTimeout(r, ms));
+      const hid = JSON.parse(localStorage.getItem('xrSteps') || '{}').arHid || 0;
+      s.ended = true; s.dispatchEvent(new Event('end'));
+      await window.__fp.runUntil(() => !HOST.session, 3000).catch(() => 0);
+      const x = JSON.parse(localStorage.getItem('xrSteps') || '{}');
+      return { hid, ar: x.ar, fail: x.arFail || 0, open: x.arOpen, h: x.arHid || 0, note: x.arNote, f: HOST.xr.features('immersive-ar').join(), still: !!HOST.session };
+    }, [vis, ms]);
+    await seed({});
+    await open('airports');
+    let r = await arRun(null, 300);
+    if (r.err || r.fail !== 1 || r.ar || r.open || r.f !== FULL) bad.push('one early close: ' + JSON.stringify(r));
+    r = await arRun(null, 300);
+    if (r.err || r.fail || r.ar !== 1 || !/^AR closed by itself after \d+\.\d s$/.test(r.note || '') || r.f !== 'local-floor,hand-tracking,anchors') bad.push('two early closes in a row: ' + JSON.stringify(r));
+    await fp.evaluate(() => HOST.xr.arAgain());
+    for (const v of ['visible-blurred', 'hidden']) {
+      r = await arRun(v, 1300);
+      if (r.err || r.hid !== 1 || r.fail || r.ar || r.open || r.h) bad.push(v + ' for 1 s before its end (the headset\'s menu) counted: ' + JSON.stringify(r));
+    }
+    r = await arRun('visible-blurred', 200);
+    if (r.err || r.hid || r.fail !== 1 || r.ar) bad.push('blurred for less than 1 s before its end, not a strike: ' + JSON.stringify(r));
+    r = await arRun(null, 10400);
+    if (r.err || r.fail || r.ar || r.open) bad.push('a session that lasted its 10 s did not clear the count: ' + JSON.stringify(r));
     await fp.evaluate(() => localStorage.removeItem('xrSteps'));
     if (bad.length) errors.push(...bad.map(b => 'sharp text: ' + b));
   });
@@ -21500,14 +21561,15 @@ if (runs('occlusion')) {
     await shows('a session after the context came back', '0101');
     const s = await st();
     if (!s.gl.vao || !s.gl.probe || !s.depth || !s.depth.decided || s.renews) errors.push('occlusion: a session after the context came back ' + JSON.stringify(s));
-    // (ended as the page's own, at any age: a fraction of a second old, a plain end would step AR's ladder down, v249)
+    // (ended as the page's own, at any age: a fraction of a second old, a plain end would be a strike on AR's ladder, v249;
+    // two in a row step it down, v327)
     await op.evaluate(() => { HOST.occlusion.set('both'); return HOST.xr.endOwn(window.__occl.session); });
     await op.waitForTimeout(300);
   });
   await step('occlusion: CPU depth (as a phone gives it, in metres): the plane hidden where the real world is nearer', async () => {
-    // (v249, AR's own ladder: an AR session the page ends within its first 1.5 s counts as one that closed by itself, and the
-    // next AR asks for no depth, kept in localStorage's xrSteps for the next page too. This block's short sessions end as the
-    // page's own, HOST.xr.endOwn, so the ladder is still at its start here)
+    // (v249, AR's own ladder: an AR session the page ends within its first 1.5 s counts as one that closed by itself, a
+    // strike, and two in a row (v327) make the next AR ask for no depth, kept in localStorage's xrSteps for the next page too.
+    // This block's short sessions end as the page's own, HOST.xr.endOwn, so the ladder is still at its start here)
     const lad = await op.evaluate(() => HOST.xr.line());
     if (lad.includes('AR asks for')) errors.push('occlusion: AR\'s ladder stepped down before the CPU depth\'s session: ' + lad);
     await op.evaluate(() => { const F = window.__occl; F.o.cpu = true; F.near = 0.5; F.far = 4; HOST.occlusion.set('depth'); });
@@ -21544,6 +21606,49 @@ if (runs('occlusion')) {
     if (r.us.join() !== 'unsigned-short|luminance-alpha|float32,luminance-alpha|float32' || !r.usOK) errors.push('occlusion: a TypeError for unsigned-short: ' + JSON.stringify(r.us) + ' (' + r.ladder + ')');
     if (r.fail.join() !== 'true|true,false|false' || !r.failOK) errors.push('occlusion: another refusal: ' + JSON.stringify(r.fail));
     if (r.vr.length !== 1 || r.vr[0] !== r.vrWant) errors.push('occlusion: VR asked ' + JSON.stringify(r.vr) + ', not ' + r.vrWant);
+    await op.evaluate(() => { HOST.occlusion.set('both'); });
+  });
+  // (v327) AR's ladder stepped down (the owner's Quest 3: an early close then counted at once): no depth asked for; the
+  // Debug tab's Real world line and the Settings row's note say why; the row's press asks for everything again and steps
+  // the mode as ever, so the next session asks for depth again
+  await step('occlusion: while AR\'s ladder asks for less (v327) no depth is asked for, the Debug tab\'s line and the Real world hides row\'s note say why; the row\'s press puts AR back at the start and steps the mode, the next session asks for depth', async () => {
+    await op.evaluate(() => localStorage.setItem('xrSteps', JSON.stringify({ ua: navigator.userAgent, vr: 0, open: 0, note: '', lay: 0, noLayers: 0, layFail: 0, lv: 2, ar: 1, arOpen: 0, arNote: 'AR closed by itself after 4.7 s', arFail: 0, arHid: 0, av: 2 })));
+    await op.goto('about:blank');
+    await op.goto(base + 'index.html#airports&labels=hidden&cards=hidden');
+    await ready('airports');
+    const go = async () => {
+      await op.evaluate(() => { window.__occl.inits = []; return HOST.cur.peek('xrStart("immersive-ar")'); });
+      await op.waitForFunction(() => window.__occl.session && !window.__occl.session.ended && window.__occl.session.cbs.size && HOST.session === window.__occl.session, null, { timeout: 20000 });
+      await op.evaluate(() => window.__occl.step(4));
+    };
+    await op.evaluate(() => HOST.occlusion.set('depth'));
+    await go();
+    const r = await op.evaluate(async () => {
+      const O = HOST.occlusion, F = window.__occl, own0 = O.own();
+      const out = { asked: F.inits.map(i => [!!i.init.depthSensing, i.init.optionalFeatures.includes('depth-sensing'), i.init.optionalFeatures.includes('plane-detection')].join('|')),
+        line: O.line(), note: O.note(own0), less: O.less(), why: (O.state().depth || {}).why, own0 };
+      HOST.collab.panelOpen(true); HOST.collab.menuIdle(1e9); HOST.collab.menuTab('settings');
+      const b = HOST.collab.menuFind('occl');
+      out.found = !!(b && b.fn);
+      if (b && b.fn) b.fn();
+      HOST.collab.panelOpen(false);
+      const x = JSON.parse(localStorage.getItem('xrSteps') || '{}');
+      Object.assign(out, { own1: O.own(), less1: O.less(), note1: O.note(O.own()), arLess: HOST.xr.arLess(), x: [x.ar, x.arNote, x.arFail].join('|'), ar: HOST.xr.features('immersive-ar').join() });
+      await HOST.xr.endOwn(F.session);
+      await F.runUntil(() => !HOST.session, 2000);
+      return out;
+    });
+    const LESS = 'Off in this headset: AR asks for less since a session closed early. Press to ask for everything again.';
+    if (r.asked.join() !== 'false|false|false') errors.push('occlusion: AR stepped down still asked for depth or the room scan: ' + JSON.stringify(r.asked));
+    if (!/ · no depth \(AR asks for less: AR closed by itself after 4\.7 s\)/.test(r.line) || r.why !== 'not asked for: AR asks for less') errors.push('occlusion: the Debug tab\'s line while AR asks for less: ' + JSON.stringify([r.line, r.why]));
+    if (r.less !== LESS || !r.note.startsWith(LESS + ' ')) errors.push('occlusion: the row\'s note while AR asks for less: ' + JSON.stringify([r.note, r.less]));
+    if (!r.found || r.own0 !== 'depth' || r.own1 !== 'both' || r.less1 || r.note1.includes(LESS) || r.arLess || r.x !== '0||0' || !/plane-detection,mesh-detection,shared/.test(r.ar))
+      errors.push('occlusion: the Real world hides row\'s press while AR asks for less: ' + JSON.stringify(r));
+    await op.waitForFunction(() => !HOST.session, null, { timeout: 8000 }).catch(() => errors.push('occlusion: the session stepped down did not end'));
+    await go();
+    const a = await op.evaluate(() => { const F = window.__occl, i = F.inits[0]; const o = { depth: !!(i && i.init.depthSensing), line: HOST.occlusion.line() }; return HOST.xr.endOwn(F.session).then(() => o); });
+    if (!a.depth || /AR asks for less/.test(a.line)) errors.push('occlusion: the next session after the row\'s press: ' + JSON.stringify(a));
+    await op.waitForFunction(() => !HOST.session, null, { timeout: 8000 }).catch(() => 0);
     await op.evaluate(() => { HOST.occlusion.set('both'); });
   });
   await step('every story asks for its session through HOST.xr.request', async () => {
