@@ -24,7 +24,7 @@ const pvFits = rel => rel.length <= 200 && rel.split('/').length <= 5 && rel.spl
 // ---- the listing: its pictures said apart (setFiles), those whose file changed or went fetched again or forgotten
 function pvListing(list) {
   PV.files = new Map(list.map(f => [f.path, f]));
-  for (const [rel, e] of [...PV.img]) { if (rel.startsWith(PV_FROM)) continue; const f = PV.files.get(rel); if (!f || f.at !== e.at) pvDrop(PV.img, rel); }   // (another scene's: pvFromDrop)
+  for (const [rel, e] of [...PV.img]) { if (rel.startsWith(PV_FROM) || rel.startsWith(PV_PF)) continue; const f = PV.files.get(rel); if (!f || f.at !== e.at) pvDrop(PV.img, rel); }   // (another scene's: pvFromDrop, pvRemote)
   PV.rev++;
 }
 function pvDrop(map, k) { const e = map.get(k); if (e && e.url) URL.revokeObjectURL(e.url); map.delete(k); }
@@ -91,8 +91,18 @@ function pvFrom(list, load = true) {
   return null;
 }
 function pvFromDrop() { for (const k of [...PV.img.keys()]) if (k.startsWith(PV_FROM)) pvDrop(PV.img, k); PV.rev++; }
-// a card's picture: another scene's (from) or this scene's (pic)
-const cardPic = (x, load = true) => (x.from ? pvFrom(x.from, load) : pvAny(x.pic || [], load));
+// ---- another scene's prefab's picture on the shelf (P3, e6zq_prefab.js): R { scene, f: its picture's { path, at, url? } as
+// GET /api/prefabs lists it }, kept in PV.img under 'pf:<scene>:' (a listing of this scene leaves it; another scene opened
+// forgets it, pvClear); one that failed is fetched again once its link changed (R2: the list read again)
+const PV_PF = 'pf:';
+function pvRemote(R, load = true) {
+  const key = PV_PF + R.scene + ':' + R.f.path, e = PV.img.get(key), url = fromUrl(R.scene, R.f);
+  if (e && e.at === R.f.at && !(e.state === 'failed' && e.src !== url)) return e.state === 'ready' ? e : null;
+  if (load && !SRC.held) { if (e) pvDrop(PV.img, key); pvLoad(R.f, key, url); const n = PV.img.get(key); if (n) n.src = url; }
+  return null;
+}
+// a card's picture: another scene's (from), another scene's prefab's (rpic) or this scene's (pic)
+const cardPic = (x, load = true) => (x.from ? pvFrom(x.from, load) : x.rpic ? pvRemote(x.rpic, load) : pvAny(x.pic || [], load));
 // a JPEG's bytes as a picture to draw (an <img> for the page's grid and the headset's canvas alike)
 function pvImage(e, blob, still) {
   e.url = URL.createObjectURL(blob);
@@ -117,20 +127,9 @@ function pvShot(root) {
   const parent = root.parent, saved = [];
   sc.add(root); root.updateMatrixWorld(true);
   root.traverse(n => { for (const m of [].concat(n.material || [])) for (const k of ['map', 'emissiveMap']) { const t = m[k]; if (t && t.isTexture && t.encoding !== THREE.LinearEncoding) { saved.push([t, t.encoding, m]); t.encoding = THREE.LinearEncoding; m.needsUpdate = true; } } });
-  // framed: the camera far enough along its view that every corner of the box is inside the picture, with a margin
   const box = new THREE.Box3().setFromObject(root);
   if (box.isEmpty()) box.set(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, 1, 0.5));
-  const c = box.getCenter(new THREE.Vector3()), d = new THREE.Vector3(0.75, 0.5, 1).normalize(), up = new THREE.Vector3(0, 1, 0);
-  const right = new THREE.Vector3().crossVectors(up, d).normalize(), u = new THREE.Vector3().crossVectors(d, right), th = Math.tan((cam.fov / 2) * D2R);
-  let D = 0, zmax = -Infinity, zmin = Infinity;
-  for (let i = 0; i < 8; i++) {
-    const v = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(c), z = v.dot(d);
-    D = Math.max(D, z + Math.max(Math.abs(v.dot(right)), Math.abs(v.dot(u))) / th);
-    zmax = Math.max(zmax, z); zmin = Math.min(zmin, z);
-  }
-  D = Math.max(1e-3, D * 1.08);
-  cam.position.copy(c).addScaledVector(d, D); cam.up.copy(up); cam.lookAt(c);
-  cam.near = Math.max(D * 1e-4, (D - zmax) * 0.5); cam.far = (D - zmin) * 2 + 1e-3; cam.updateProjectionMatrix();
+  pvAim(cam, box, new THREE.Vector3(0.75, 0.5, 1).normalize());
   const rt = new THREE.WebGLRenderTarget(S, S), px = new Uint8Array(S * S * 4);
   const was = R.getRenderTarget(), xr = R.xr.enabled, cc = R.getClearColor(new THREE.Color()), ca = R.getClearAlpha();
   try {
@@ -142,8 +141,27 @@ function pvShot(root) {
     for (const [t, e, m] of saved) { t.encoding = e; m.needsUpdate = true; }
     rt.dispose();
   }
-  // the background: a dark, slightly lighter middle; the target's colours lie over it (cleared to nothing, so its colours
-  // are already weighed by how much of a pixel the model covers)
+  return pvBack(px, S);
+}
+// framed: the camera (its fov kept, aspect 1) far enough along d (unit, from the box's middle towards it) that every corner
+// of the box is inside the picture, with a margin, looking at its middle, upright; in the box's frame
+function pvAim(cam, box, d) {
+  const c = box.getCenter(new THREE.Vector3()), up = new THREE.Vector3(0, 1, 0);
+  const right = new THREE.Vector3().crossVectors(up, d).normalize(), u = new THREE.Vector3().crossVectors(d, right), th = Math.tan((cam.fov / 2) * D2R);
+  let D = 0, zmax = -Infinity, zmin = Infinity;
+  for (let i = 0; i < 8; i++) {
+    const v = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(c), z = v.dot(d);
+    D = Math.max(D, z + Math.max(Math.abs(v.dot(right)), Math.abs(v.dot(u))) / th);
+    zmax = Math.max(zmax, z); zmin = Math.min(zmin, z);
+  }
+  D = Math.max(1e-3, D * 1.08);
+  cam.position.copy(c).addScaledVector(d, D); cam.up.copy(up); cam.lookAt(c);
+  cam.near = Math.max(D * 1e-4, (D - zmax) * 0.5); cam.far = (D - zmin) * 2 + 1e-3; cam.updateProjectionMatrix();
+}
+// the picture made of a target's pixels (S x S, read bottom up): the background, a dark, slightly lighter middle; the
+// target's colours lie over it (cleared to nothing, so its colours are already weighed by how much of a pixel the model
+// covers); drawn at PV_PX
+function pvBack(px, S) {
   const big = document.createElement('canvas');
   big.width = big.height = S;
   const bx = big.getContext('2d'), gr = bx.createRadialGradient(S / 2, S * 0.42, S * 0.05, S / 2, S / 2, S * 0.75);
@@ -167,15 +185,17 @@ function pvShot(root) {
 }
 // in a headset session the picture is drawn at the start of the next frame (inside the session's own frame callback, where
 // the renderer's own target may be bound again), else at once; null if no frame comes within 5 s (the session hidden)
-function pvShotSoon(root) {
-  if (!(XR.on && GL.renderer.xr.isPresenting)) return Promise.resolve(pvShot(root));
+// (fn: what draws it; a prefab's picture too, e6zq_prefab.js)
+function pvSoon(fn) {
+  if (!(XR.on && GL.renderer.xr.isPresenting)) return Promise.resolve(fn());
   return new Promise(res => {
     let done = false;
-    const job = () => { if (done) return; done = true; try { res(pvShot(root)); } catch (e) { res(null); } };
+    const job = () => { if (done) return; done = true; try { res(fn()); } catch (e) { res(null); } };
     PV.jobs.push(job);
     later(() => { if (!done) { done = true; PV.jobs = PV.jobs.filter(j => j !== job); res(null); } }, 5000);
   });
 }
+const pvShotSoon = root => pvSoon(() => pvShot(root));
 function pvJobs() { const L = PV.jobs; PV.jobs = []; for (const j of L) j(); }
 // a picture as a JPEG of at most PV_MAX (a little under the relay's 200 KB)
 const pvJpeg = cv => new Promise(res => { const go = q => cv.toBlob(b => (b && b.size > PV_MAX && q > 0.4 ? go(q - 0.2) : res(b)), 'image/jpeg', q); go(0.86); });

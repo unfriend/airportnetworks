@@ -17,7 +17,16 @@
 //    (spin, sway, bob, pulse the same motion turned, a pulse's unused axis too; wobble and orbit their axis), cut-outs,
 //    offsets and other items' paths left alone, k then 4 - k back where it was, every result kept by norm as it is;
 //    quarterOf, turnFor, pivotOf;
-// 5. files: every file and folder once ('@live' and '' none), refile reaching every one.
+// 5. files: every file and folder once ('@live' and '' none), refile reaching every one;
+// 6. slices P3 and P4 (8 December 2026): LISTS against layout.json's lists, text against the relay's layoutText, a prefab's
+//    picture beside it where the relay keeps pictures; refileLayout; a bundle (a ZIP netconv.js writes, read back as the
+//    page reads one) carried from one scene to another that has a different file by one of its names (under
+//    from-<scene>/), the same file by another (used as it is), a recording by a third (numbered in recordings/) and a data
+//    network's folder by a fourth (under from-<scene>/), every record's path rewritten through the same table and kept by
+//    norm; bundleRead refusing what is not a bundle's and leaving out a set whose files are not all there; the shelf's card
+//    picture (pfCardPic): its own, else its largest model's as before P3, else none; the names a prefab tries when its own
+//    is taken (nameTries: Door 2 taken gives Door 3, never Door 2 2); why no picture was taken (pfNoPic: no frame came, nothing
+//    of it drawn, its models not loaded).
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -402,6 +411,97 @@ const put = (o, at, v) => { let c = o; for (const k of at.slice(0, -1)) { if (!c
   ok(J(R.map(x => x.rec.name)) === J(SCENE.map(x => x.rec.name)) && J(PREF.refile(SCENE, new Map())) === J(SCENE), 'refile: nothing else changes; a path the map has no name for is kept');
   ok(R.every(x => { const r = ST.norm(x.kind, x.rec, x.id); return r && J(r) === J(x.rec); }), 'refile: norm keeps every record as refile gives it');
   console.log(`files: ${L.length} files and folders, every one renamed by refile`);
+}
+
+// ---- 6. P3 and P4: the picture's place, the file's text, a bundle carried between scenes
+{
+  const RS = await import('../../relay/scenes.mjs'), T = studioTake(['freeName', 'safeSeg', 'pfCardPic', 'PV', 'STU', 'pvPath']);
+  ok(J(Object.entries(PREF.LISTS).sort()) === J(ST.LAYOUT_LISTS.map(x => x.slice()).sort()), 'LISTS: layout.json\'s lists, each kind\'s');
+  // (the file: a layout's text as the relay writes one, read back the same)
+  const lists = {};
+  for (const x of SCENE) { const ln = PREF.LISTS[x.kind]; (lists[ln] = lists[ln] || []).push(Object.assign({ id: x.id }, x.rec)); }
+  const FILE = Object.assign({ studio: 1, prefab: 1, name: 'Door set', saved: '2026-12-08T10:00:00.000Z', from: 'atelier', front: 1, box: [2, 1.5, 1] }, lists, { files: PREF.files(SCENE).map(f => Object.assign({ path: f.path, bytes: 10 }, f.folder ? { folder: true } : {})) });
+  ok(PREF.text(FILE) === RS.layoutText(FILE) && J(JSON.parse(PREF.text(FILE))) === J(FILE) && PREF.text({}) === RS.layoutText({}), 'text: the relay\'s layoutText, read back the same');
+  const pic = PREF.picOf('prefabs/Door set.json');
+  ok(pic === 'previews/prefabs/Door set.json.jpg' && RS.isPreview(pic) && RS.kindAt(pic) === 'preview' && !RS.uploadPath(pic).error && RS.uploadPath(pic).max === RS.MAX_PREVIEW, 'picOf: previews/<its path>.jpg, a picture the relay takes (at most 200 KB) and lists as one', J(RS.uploadPath(pic)));
+  ok(T.pvPath('prefabs/Door.json') === PREF.picOf('prefabs/Door.json'), 'picOf: the studio\'s pvPath, the same place');
+  // (refileLayout: the lists and the files list through one map; nothing else changes)
+  // (each renamed in its own folder, as 5: a recording and a painting keep to theirs)
+  const L0 = PREF.files(SCENE), mv = p => p.replace(/[^/]*$/, b => 'm-' + b), ren = new Map(L0.map(f => [f.path, mv(f.path)]));
+  const RF = PREF.refileLayout(FILE, ren), back = [];
+  for (const [k, ln] of Object.entries(PREF.LISTS)) for (const r of RF[ln] || []) back.push({ id: r.id, kind: k, rec: (({ id, ...q }) => q)(r) });
+  ok(J(PREF.files(back).map(f => f.path).sort()) === J(L0.map(f => mv(f.path)).sort()) && J(RF.files.map(f => f.path)) === J(L0.map(f => mv(f.path))), 'refileLayout: every record\'s file and folder and the files list through the map');
+  ok(RF.name === FILE.name && RF.front === FILE.front && J(RF.box) === J(FILE.box) && FILE.files[0].path === L0[0].path && J(Object.keys(RF)) === J(Object.keys(FILE)), 'refileLayout: the rest as it was, in its order; the file given unchanged');
+  ok(back.every(x => { const r = ST.norm(x.kind, x.rec, x.id); return r && J(r) === J(x.rec); }), 'refileLayout: norm keeps every record as it gives it');
+
+  // (scene A's files: each a few bytes of its own; a data network's folder two files)
+  const bytes = s => new Uint8Array(Buffer.from(s)), A = new Map();
+  for (const f of L0) { if (f.folder) { A.set(f.path + '/nodes.tsv', bytes('id\tname\n1\tA\n')); A.set(f.path + '/pack.json', bytes('{"v":2}')); } else A.set(f.path, bytes('A:' + f.path)); }
+  A.set(PREF.picOf('models/door.glb'), bytes('jpeg door'));
+  const sets = L0.map(f => (f.folder ? { main: f.path, folder: true, list: [...A.keys()].filter(p => p.startsWith(f.path + '/')) } : { main: f.path, list: [f.path] }));
+  const index = PREF.bundleOf({ prefab: 'prefabs/Door set.json', pic: pic, from: 'atelier', made: '2026-12-08T10:00:00.000Z', sets, pics: { 'models/door.glb': PREF.picOf('models/door.glb') } });
+  const C = load('netconv.js', 'makeNETC')(null, {}), ib = bytes(JSON.stringify(index)), fb = bytes(PREF.text(FILE));
+  const entries = [[PREF.BUNDLE, ib], ['prefabs/Door set.json', fb], ...[...A].filter(([p]) => !p.startsWith('previews/')), [PREF.picOf('models/door.glb'), A.get(PREF.picOf('models/door.glb'))], [pic, bytes('jpeg prefab')]];
+  const list = entries.map(([p, d]) => ({ path: p, size: d.length, crc: C.crc32(d, 0), data: d }));
+  const zip = Buffer.concat(C.zipParts(list).map(x => (typeof x === 'number' ? list[x].data : x)));
+  const src = await C.zipSource('Door set', async (o, n) => new Uint8Array(zip.subarray(o, o + n)), zip.length).open();
+  ok(J(src.list) === J(list.map(x => x.path)), 'the bundle: a ZIP of every file at its path, bundle.json first');
+  const m = PREF.bundleRead(JSON.parse(await src.text(PREF.BUNDLE)), src.list);
+  ok(!m.why && m.prefab === 'prefabs/Door set.json' && m.pic === pic && m.from === 'atelier' && J(m.sets) === J(sets.map(S => Object.assign({ main: S.main, folder: !!S.folder, list: S.list }))) && J(m.pics) === J({ 'models/door.glb': PREF.picOf('models/door.glb') }), 'bundleRead: its prefab, picture, sets and the models\' pictures', J(m));
+  let same = true;
+  for (const [p, d] of entries) if (J([...(await src.bytes(p))]) !== J([...d])) same = false;
+  ok(same, 'the bundle: each entry read back byte for byte');
+  // (bundleRead: what it refuses and what it leaves out)
+  const R0 = x => PREF.bundleRead(x, src.list);
+  ok(R0(null).why && R0({ studio: 1 }).why && R0(Object.assign({}, index, { prefab: 'layout.json' })).why && R0(Object.assign({}, index, { prefab: 'prefabs/Gone.json' })).why, 'bundleRead: refuses what is not a bundle\'s, a prefab not under prefabs/ or not in the ZIP');
+  const odd = R0(Object.assign({}, index, { pic: 'previews/x.jpg', pics: { 'models/box.glb': 'previews/models/door.glb.jpg' }, sets: index.sets.concat([{ main: 'models/gone.glb', list: ['models/gone.glb'] }, { main: '../up.glb', list: ['../up.glb'] }, { main: 'nets/memes', folder: true, list: ['models/box.glb'] }]) }));
+  ok(odd.pic === '' && J(odd.pics) === '{}' && J(odd.sets) === J(m.sets), 'bundleRead: a set whose files are not all there, a path out of the scene, a folder set with a file outside it, a picture not beside its own: left out', J(odd));
+
+  // (scene B: box.glb another file, sounds/b.mp3 the same, a recording by the name of one, the data network's folder taken)
+  const B = new Map([['models/box.glb', bytes('B: another box')], ['sounds/b.mp3', A.get('sounds/b.mp3')], ['recordings/door-1.json', bytes('B: its own')], ['nets/memes/nodes.tsv', bytes('B: its own net')], ['layout.json', bytes('{}')]]);
+  const asked = [];
+  const Lg = await PREF.lodge(m.sets, { from: 'atelier', seg: T.safeSeg, free: T.freeName, has: q => B.has(q),
+    same: async pairs => { asked.push(...pairs); const out = []; for (const [p, q] of pairs) out.push(J([...(await src.bytes(p))]) === J([...B.get(q)])); return out; } });
+  const want = { 'models/box.glb': 'from-atelier/models/box.glb', 'nets/memes': 'from-atelier/nets/memes', 'recordings/door-1.json': 'recordings/door-1 2.json' };
+  ok(J(Object.fromEntries([...Lg.map].sort())) === J(want), 'lodge: another box.glb under from-atelier/, the folder too, the recording numbered in recordings/', J([...Lg.map]));
+  ok(J(Lg.kept) === J(['sounds/b.mp3']) && Lg.moved === 3 && !Lg.copy.some(c => c.to === 'sounds/b.mp3' || B.has(c.to)) && Lg.copy.length === [...A.keys()].filter(p => !p.startsWith('previews/')).length - 1, 'lodge: the same sounds/b.mp3 used as it is, nothing copied over a file B has', J(Lg.copy));
+  ok(asked.every(([p, q]) => B.has(q)), 'lodge: only files B has are compared');
+  // (the prefab rewritten through that table: every record's path one B now has, norm keeping each)
+  const B2 = new Set([...B.keys(), ...Lg.copy.map(c => c.to)]), RB = PREF.refileLayout(JSON.parse(await src.text(m.prefab)), Lg.map), recs = [];
+  for (const [k, ln] of Object.entries(PREF.LISTS)) for (const r of RB[ln] || []) recs.push({ id: r.id, kind: k, rec: (({ id, ...q }) => q)(r) });
+  const need = PREF.files(recs);
+  ok(need.every(f => (f.folder ? [...B2].some(q => q.startsWith(f.path + '/')) : B2.has(f.path))) && need.some(f => f.path === 'from-atelier/models/box.glb') && need.some(f => f.path === 'sounds/b.mp3'), 'the prefab rewritten: every file and folder it names is in B', J(need.filter(f => !(f.folder ? [...B2].some(q => q.startsWith(f.path + '/')) : B2.has(f.path)))));
+  ok(recs.every(x => { const r = ST.norm(x.kind, x.rec, x.id); return r && J(r) === J(x.rec); }) && recs.length === SCENE.length, 'the prefab rewritten: norm keeps every record');
+  let cp = true;
+  for (const c of Lg.copy) if (J([...(await src.bytes(c.from))]) !== J([...A.get(c.from)])) cp = false;
+  ok(cp, 'each copy is A\'s file, byte for byte');
+  // (into a scene that holds none of them: every set at its own path, nothing moved)
+  const L2 = await PREF.lodge(m.sets, { from: 'atelier', seg: T.safeSeg, free: T.freeName, has: () => false, same: async () => [] });
+  ok(!L2.map.size && !L2.moved && L2.copy.every(c => c.from === c.to), 'lodge: into an empty scene, every file at its own path');
+
+  // (the card: its own picture, else its largest model's, else none)
+  T.STU.fileMap = new Map([['prefabs/Door.json', {}], ['models/door.glb', {}]]);
+  T.PV.files = new Map([['previews/prefabs/Door.json.jpg', { path: 'previews/prefabs/Door.json.jpg', at: 1 }]]);
+  T.PV.img = new Map(); T.PV.mem = new Map();
+  ok(J(T.pfCardPic('prefabs/Door.json', { pic: 'models/door.glb' })) === J(['prefabs/Door.json']), 'the card: its own picture');
+  T.PV.img.set('previews/prefabs/Door.json.jpg', { state: 'failed' });
+  ok(J(T.pfCardPic('prefabs/Door.json', { pic: 'models/door.glb' })) === J(['models/door.glb']), 'the card: its picture unreadable, its largest model\'s');
+  T.PV.files = new Map();
+  ok(J(T.pfCardPic('prefabs/Door.json', { pic: 'models/door.glb' })) === J(['models/door.glb']) && T.pfCardPic('prefabs/Door.json', { pic: 'models/gone.glb' }) === undefined && T.pfCardPic('prefabs/Door.json', { pic: '' }) === undefined, 'the card: a prefab saved before P3, its largest model\'s picture, else none (PREFAB)');
+  T.PV.mem.set('prefabs/Door.json', { state: 'ready' });
+  ok(J(T.pfCardPic('prefabs/Door.json', { pic: '' })) === J(['prefabs/Door.json']), 'the card: one made on this page only');
+  // (the names tried when its own is taken: a save in a headset, a bundle brought in; review of P4: Door 2 gave Door 2 2)
+  const NT = PREF.nameTries, first3 = x => J(NT(x).slice(0, 3));
+  ok(first3('Door') === J(['Door', 'Door 2', 'Door 3']) && first3('Door 2') === J(['Door 2', 'Door 3', 'Door 4']) && first3('Door 99') === J(['Door 99', 'Door 100', 'Door 101']), 'nameTries: Door, Door 2, Door 3; one numbered goes on from its number', J([NT('Door 2').slice(0, 3)]));
+  ok(first3('Room 101') === J(['Room 101', 'Room 101 2', 'Room 101 3']) && first3('Level 1') === J(['Level 1', 'Level 1 2', 'Level 1 3']) && first3('2') === J(['2', '2 2', '2 3']), 'nameTries: another number is part of its name');
+  ok(['Door', 'Door 7', 'Room 101'].every(x => NT(x).length === 100 && new Set(NT(x)).size === 100), 'nameTries: 100 names, each once');
+  // (why no picture was taken, in the save's words)
+  const NP = studioTake(['pfNoPic']).pfNoPic;
+  ok(NP([{ kind: 'o', model: {} }], { ran: false }) === 'no frame came from the headset within 5 s', 'pfNoPic: no frame came (a headset\'s view hidden)');
+  ok(NP([{ kind: 's' }, { kind: 'e' }, { kind: 'c' }, { kind: 'g' }], { ran: true }) === 'no object, shape, screen, painting, link card or data network of it is drawn here', 'pfNoPic: sounds, empties, cubes and groups alone');
+  ok(NP([{ kind: 'o', model: null }], { ran: true }) === 'its model did not load here' && NP([{ kind: 'o', model: null }, { kind: 'o', model: null }, { kind: 's' }], { ran: true }) === 'its models did not load here', 'pfNoPic: its models not loaded');
+  ok(NP([{ kind: 'o', model: {} }, { kind: 'p' }], { ran: true }) === 'nothing of it could be drawn here', 'pfNoPic: drawn, nothing seen');
+  console.log(`P3 and P4: the file's text and picture, a bundle of ${list.length} entries (${zip.length} bytes) carried into a scene with ${Lg.moved} names taken, ${Lg.copy.length} files copied, ${Lg.kept.length} used as it is`);
 }
 
 console.log(fails ? `${fails} of ${checks} checks failed` : `all ${checks} checks passed`);

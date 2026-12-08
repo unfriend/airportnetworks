@@ -8,7 +8,10 @@
 // selected, one Undo step; one from another scene copies the files it needs first) and Manage prefabs... (Remove: the
 // relay moves the file into the scene's hidden .trash/). The records' fields that name items and files come from one
 // table (PREF, prefab.js). Never in the room: the shelf, saving, removing, a prefab's name or file; placing writes the
-// placed items' ordinary records, as Duplicate does.
+// placed items' ordinary records, as Duplicate does. Slices P3 and P4 (8 December 2026): a picture of each prefab, taken as it
+// is saved (its members alone, kept beside it as previews/<its path>.jpg, shown on its card everywhere), and prefabs
+// between relays (Download: one ZIP of it with every file it uses; Upload a prefab...: such a ZIP into this scene, its files
+// brought in by P2's rule, then it is on the shelf). Neither is in the room either.
 const PFB = { cache: new Map(), rev: 0, others: null, othersAt: 0, othersBusy: false, othersGen: 0, othersP: null, othersErr: 0, othersAgain: false, othersT: 0,
   open: false, ask: '', askAt: 0,
   busy: '', note: '', noteC: 'muted', save: null, say: null, keyAsk: false, turnAt: -1, turnN: 0, q: [], reading: 0, revT: 0 };
@@ -112,9 +115,113 @@ function pfFile(C, name) {
   Object.assign(o, { from: STU.scene, front: C.front, box: C.box });
   for (const [k, ln] of LAYOUT_LISTS) { const L = recs.filter(x => x.kind === k).map(x => Object.assign({ id: x.id }, x.rec)); if (L.length) o[ln] = L; }
   o.files = C.files.map(f => (f.folder ? { path: f.path, folder: true, bytes: f.bytes } : { path: f.path, bytes: f.bytes }));
-  const lines = Object.entries(o).map(([k, v]) => '  ' + JSON.stringify(k) + ': ' + (Array.isArray(v) && v.length && v.every(x => x && typeof x === 'object') ? '[\n' + v.map(x => '    ' + JSON.stringify(x)).join(',\n') + '\n  ]' : JSON.stringify(v)));
-  return '{\n' + lines.join(',\n') + '\n}\n';
+  return PREF.text(o);
 }
+
+// ------------------------------------------------------------ its picture --
+// (P3, 8 December 2026) a picture of a prefab, taken as it is saved: its members alone, as they are drawn now (cut, posed,
+// in their looks), from a fixed three-quarter view in the scene's frame turned to its front (the side that faced the one
+// saving it, which a placing turns to face you), framed on their box, 256 px over a model picture's dark background
+// (pvBack). The objects, shapes, screens, paintings, link cards and data networks among them only: sounds, cubes and
+// empties have nothing of their own to draw (their editing looks are the studio's batches and decorations, looks.js), so a
+// prefab of only those has no picture. An object is drawn whole even where a cube hides it from you (its model shown
+// for that render); its models waited for first (pfLoading, 5 s at most). Drawn once, by the page's renderer, into a target of its
+// own: the scene itself rendered by a camera that sees only one layer (PF_LAYER), which the members' nodes join for that
+// one render, lit by three lights of its own on that layer only (as many and of the kinds the scene's are: a sky light
+// and two suns, so no material's program changes), nothing moved, nothing added to the items; in a
+// headset session at the start of the next frame, inside the session's own frame callback (pvSoon, as a model's picture
+// is), the renderer's headset off for that render and its target put back. null when nothing of it is drawn here (no
+// solid member, a model that did not load): the card then shows its largest model's picture, or PREFAB. Its materials are
+// the scene's own, drawn as the scene draws them, which is what a model's picture (pvShot) makes of a model it reads
+// itself: every picture of a model the studio loads made linear as it is read (libLoad, e5_models.js: the renderer's output
+// is linear), each copy's glTF material given the soft room to reflect (libClone), and the scene given no environment
+// of its own; so nothing is swapped here (review of P3, 8 December 2026; the smoke block 'studio prefabs' checks it)
+const PF_LAYER = 29, PF_SOLID = ['o', 'p', 'v', 'd', 'k', 'w'], PF_EYE = [0.75, 0.5, 1];
+const PF_LT = { g: null };
+function pfLights() {
+  if (PF_LT.g) return PF_LT;
+  const g = new THREE.Group(), hemi = new THREE.HemisphereLight(0xe8eeff, 0x2a2f3a, 0.9), sun = new THREE.DirectionalLight(0xffffff, 0.9), rim = new THREE.DirectionalLight(0x9fc8ff, 0.35);
+  g.add(hemi, sun, sun.target, rim, rim.target);
+  g.traverse(o => o.layers.set(PF_LAYER));
+  return Object.assign(PF_LT, { g, hemi, sun, rim });
+}
+const _pfq = new THREE.Quaternion(), _pfv = new THREE.Vector3(), pfNone = () => {};
+function pfShot(ms, front) {
+  const R = GL.renderer;
+  if (!R || !ms.length) return null;
+  const list = ms.filter(m => PF_SOLID.includes(m.kind) && (m.kind !== 'o' || m.model) && m.holder && m.holder.parent), roots = list.map(m => m.holder);
+  if (!roots.length) return null;
+  // (framed on their box in the scene's frame, at least 30 cm a side)
+  const box = groupBox(list, new THREE.Box3(), true);
+  if (box.isEmpty()) return null;
+  const sz = box.getSize(_pfv);
+  box.expandByVector(sz.set(Math.max(0, 0.3 - sz.x) / 2, Math.max(0, 0.3 - sz.y) / 2, Math.max(0, 0.3 - sz.z) / 2));
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 1000);
+  pvAim(cam, box, new THREE.Vector3().fromArray(PREF.turnP(PF_EYE, front || 0)).normalize());
+  // (then into the world as the scene's frame is drawn now: in a headset the scene stands where it was placed)
+  GL.items.updateWorldMatrix(true, false);
+  cam.updateMatrix(); cam.matrix.premultiply(GL.items.matrixWorld); cam.matrixAutoUpdate = false; cam.matrixWorldNeedsUpdate = true; cam.updateMatrixWorld(true);
+  cam.layers.set(PF_LAYER);
+  // (lit as the scene lights what you look at: the sky light upright in the scene's frame, the sun over the camera's left
+  // shoulder and the rim from behind, updateLight's way, in the scene's colours and strengths)
+  const L = pfLights();
+  for (const [a, b] of [[L.hemi, GL.hemi], [L.sun, GL.sun], [L.rim, GL.rim]]) { a.color.copy(b.color); a.intensity = b.intensity; if (a.groundColor && b.groundColor) a.groundColor.copy(b.groundColor); }
+  cam.matrixWorld.decompose(_pfv, _pfq, new THREE.Vector3());
+  L.hemi.position.set(0, 1, 0).transformDirection(GL.items.matrixWorld);
+  L.sun.position.set(-0.5, 0.8, 1).normalize().applyQuaternion(_pfq); L.sun.position.y = Math.max(L.sun.position.y, 0.4); L.sun.target.position.set(0, 0, 0);
+  L.rim.position.set(0.3, 0.5, -1).normalize().applyQuaternion(_pfq); L.rim.target.position.set(0, 0, 0);
+  const S = PV_PX * 2, rt = new THREE.WebGLRenderTarget(S, S), px = new Uint8Array(S * S * 4), on = [], bit = 1 << PF_LAYER;
+  const was = R.getRenderTarget(), xr = R.xr.enabled, cc = R.getClearColor(new THREE.Color()), ca = R.getClearAlpha(), ac = R.autoClear, bg = GL.scene.background;
+  // (and without the looks' fill, the scene's own hooks, looks.js: it would gather the batches for this camera, and hide
+  // from the render every holder with nothing drawn of its own, such as an object a cube hides from you)
+  const SC = GL.scene, hb = SC.onBeforeRender, ha = SC.onAfterRender;
+  const flip = [];
+  try {
+    // (an object drawn whole, as its prefab holds it: a model a cube hides from you while editing, drawn as its unseen box's
+    // edges, or one a developer's switch leaves out, shown for this one render, its nodes placed afresh: hidden, the walks
+    // did not place them, e2_scene.js)
+    for (const m of list) if (m.kind === 'o') {
+      for (const [o, v] of [[m.holder, true], [m.model.o, true], [m.hidBox, false]]) if (o && o.visible !== v) { o.visible = v; flip.push(o); }
+      if (flip.includes(m.model.o)) m.model.o.updateMatrixWorld(true);
+    }
+    for (const h of roots) h.traverse(o => { if (!(o.layers.mask & bit)) { o.layers.enable(PF_LAYER); on.push(o); } });
+    GL.scene.add(L.g); L.g.updateMatrixWorld(true); GL.scene.background = null; SC.onBeforeRender = SC.onAfterRender = pfNone;
+    R.xr.enabled = false; R.autoClear = false; R.setRenderTarget(rt); R.setClearColor(0x000000, 0); R.clear();
+    R.render(GL.scene, cam);
+    R.readRenderTargetPixels(rt, 0, 0, S, S, px);
+  } finally {
+    R.setRenderTarget(was); R.xr.enabled = xr; R.setClearColor(cc, ca); R.autoClear = ac; GL.scene.background = bg; SC.onBeforeRender = hb; SC.onAfterRender = ha;
+    GL.scene.remove(L.g);
+    for (const o of on) o.layers.disable(PF_LAYER);
+    for (const o of flip) o.visible = !o.visible;
+    rt.dispose();
+  }
+  let seen = false;
+  for (let i = 3; i < px.length && !seen; i += 4) if (px[i]) seen = true;
+  return seen ? pvBack(px, S) : null;
+}
+// -> { cv (the picture, or null), ran (false: no frame came within 5 s, a headset's view hidden) }
+async function pfShotSoon(ms, front) { let ran = false, cv = null; try { cv = await pvSoon(() => { ran = true; return pfShot(ms, front); }); } catch (e) { cv = null; } return { cv, ran }; }
+// why no picture was taken, in words (shot: pfShotSoon's)
+function pfNoPic(ms, shot) {
+  if (!shot.ran) return 'no frame came from the headset within 5 s';
+  const list = ms.filter(m => PF_SOLID.includes(m.kind));
+  if (!list.length) return 'no object, shape, screen, painting, link card or data network of it is drawn here';
+  if (list.every(m => m.kind === 'o' && !m.model)) return `${list.length === 1 ? 'its model' : 'its models'} did not load here`;
+  return 'nothing of it could be drawn here';
+}
+// an object among them whose model is still on its way (its file loading or read, or read and not built yet)
+const pfLoading = ms => ms.some(m => m.kind === 'o' && !m.model && m.E && ['idle', 'loading', 'parsing', 'ready'].includes(m.E.state) && STU.fileMap.has(m.rec.file));
+// the live items a prefab of it is taken from (it: a group, or one item)
+const pfLive = it => (it && it.kind === 'g' ? members(it) : it ? [it] : []);
+// its picture kept beside it (previews/<its path>.jpg, replacing one there: pvKeep), or, when none could be taken, one
+// there from before taken away (into the scene's .trash/, as Remove does): 'up', 'mem' (this page only) or ''
+async function pfPicKeep(path, cv, gen) {
+  if (cv) { try { return await pvKeep(path, cv, null, gen); } catch (e) { return ''; } }
+  if (PV.files.has(pvPath(path))) { try { await pfTrash(STU.scene, pvPath(path)); } catch (e) { /* stays; the card shows it */ } }
+  return '';
+}
+const pfTrash = (scene, path) => getJSON(`${SRC.base}/api/scenes/${encodeURIComponent(scene)}/remove`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }) });
 
 // -------------------------------------------------------------- saving --
 // Save as prefab... (a group's card, an item's): on a page a field (its name filled in) and Save it; in a headset the
@@ -147,7 +254,7 @@ async function pfSave(id, name, how) {
   if (C.why) { pfSay(id, 'Not saved: ' + C.why, 'red'); return null; }
   let path = pfPathOf(name), replace = how === 'replace';
   if (STU.fileMap.has(path) && !replace) {
-    if (how === 'number') { for (let n = 2; n < 100 && STU.fileMap.has(path); n++) path = pfPathOf(name + ' ' + n); name = stem(path); }
+    if (how === 'number') { const t = PREF.nameTries(name).find(x => !STU.fileMap.has(pfPathOf(x))); if (t) path = pfPathOf(t); name = stem(path); }
     else if (PFB.save && PFB.save.ask === path) replace = true;
     else { if (PFB.save) PFB.save.ask = path; pfSay(id, `A prefab named ${stem(path)} is there: press Save it again to replace it.`, 'amber'); return null; }
   }
@@ -157,13 +264,19 @@ async function pfSave(id, name, how) {
   if (PFB.save) PFB.save.busy = true;
   pfSay(id, `Saving ${stem(path)}...`, 'muted');
   try {
+    // (its picture, as it stands now: in a headset at the start of the next frame; P3)
+    // (its objects' models drawn first: one still loading or being built waited for, 5 s at most)
+    for (let t = 0; t < 50 && pfLoading(pfLive(it)); t++) { await new Promise(r => later(r, 100)); if (gen !== STU.gen) return null; }
+    const sh = await pfShotSoon(pfLive(it), C.front), shot = sh.cv;
+    if (gen !== STU.gen) return null;
     const j = await upSend(fileApi(scene, path, replace), new Blob([text], { type: 'application/json' }));
     if (gen !== STU.gen) return null;
-    const out = (j && j.path) || path;
+    const out = (j && j.path) || path, pic = await pfPicKeep(out, shot, gen);
+    if (gen !== STU.gen) return null;
     PFB.save = null;
-    pfSay(id, `Saved as the prefab ${stem(out)} (${n} item${n === 1 ? '' : 's'}): under Add, Prefabs.`, 'green', C.left.length ? 'Left out: ' + C.left.join('; ') + '.' : '');
+    pfSay(id, `Saved as the prefab ${stem(out)} (${n} item${n === 1 ? '' : 's'}): under Add, Prefabs.` + (pic ? '' : shot ? ' Its picture could not be kept.' : ` No picture of it was taken (${pfNoPic(pfLive(it), sh)}): its card shows its largest model's, or PREFAB.`), 'green', C.left.length ? 'Left out: ' + C.left.join('; ') + '.' : '');
     sfxAct('ping', 'stage', 'centre', { gain: 0.6 });
-    STUDIO.prefabSaved = { path: out, text, left: C.left.slice() };
+    STUDIO.prefabSaved = { path: out, text, left: C.left.slice(), pic };
     refreshFiles(new Set([out]));
     return out;
   } catch (e) {
@@ -239,6 +352,9 @@ function pfRoomWhy(I) {
   const k = Object.keys(I.need).find(q => I.need[q] && countOf(q) + I.need[q] > LIMITS[q]);
   return k ? `No room for ${I.name}: a scene holds ${LIMITS[k]} ${KIND_PLURAL[k]} at most.` : '';
 }
+// a card's picture, this scene's prefab (P3): its own (previews/<its path>.jpg, or one made on this page), else its largest
+// model's (as before P3), else none (the card says PREFAB); another scene's: its own when GET /api/prefabs gives one (rpic)
+const pfCardPic = (path, I) => (pvHas(path) ? [path] : I.pic && STU.fileMap.has(I.pic) ? [I.pic] : undefined);
 const pfSize = b => (b && b.some(v => v > 0) ? `${metres(b[0]).replace(/ m$/, '')} × ${metres(b[1]).replace(/ m$/, '')} × ${metres(b[2])}` : '');
 // every other scene's prefabs (P2): GET /api/prefabs, again after the watch told one changed
 // (again also when its signed links, on R2, are half their life old, as this scene's files are: linksOld, e7c_direct.js).
@@ -256,7 +372,8 @@ function pfOthers(force) {
   PFB.othersP = getJSON(`${SRC.base}/api/prefabs`).then(j => {
     if (gen !== PFB.othersGen) return;
     PFB.others = (j && Array.isArray(j.prefabs) ? j.prefabs : []).filter(x => x && okScene(x.scene) && listedScene({ name: x.scene }) && isPfPath(x.path))
-      .map(x => ({ scene: x.scene, path: x.path, bytes: +x.bytes || 0, at: +x.at || 0, ...(typeof x.url === 'string' && /^https?:\/\//.test(x.url) ? { url: x.url } : {}) }));
+      .map(x => ({ scene: x.scene, path: x.path, bytes: +x.bytes || 0, at: +x.at || 0, ...(typeof x.url === 'string' && /^https?:\/\//.test(x.url) ? { url: x.url } : {}),
+        ...(x.pic && typeof x.pic === 'object' ? { pic: { path: pvPath(x.path), bytes: +x.pic.bytes || 0, at: +x.pic.at || 0, ...(typeof x.pic.url === 'string' && /^https?:\/\//.test(x.pic.url) ? { url: x.pic.url } : {}) } } : {}) }));
     ok = true;
   }).catch(() => { if (gen === PFB.othersGen && !PFB.others) PFB.others = []; }).then(() => {
     if (gen !== PFB.othersGen) return;
@@ -285,7 +402,7 @@ function pfAddBlocks(B) {
     if (why) full.push(why);
     const lack = here ? 0 : I.files.filter(x => !x.folder && !STU.fileMap.has(x.path)).reduce((s, x) => s + x.bytes, 0) + I.files.filter(x => x.folder && !STU.files.some(y => y.path.startsWith(x.path + '/'))).reduce((s, x) => s + x.bytes, 0);
     return { id: 'pfadd:' + scene + '/' + f.path, label: I.name, title: (here ? '' : scene + ': ') + f.path, act: 'pfadd', v: scene + '/' + f.path,
-      pic: here && I.pic && STU.fileMap.has(I.pic) ? [I.pic] : undefined, kind: 'PREFAB',
+      pic: here ? pfCardPic(f.path, I) : undefined, rpic: !here && f.pic ? { scene, f: f.pic } : undefined, kind: 'PREFAB',
       sub: busy ? 'placing...' : I.state === 'ok' ? `${I.n} item${I.n === 1 ? '' : 's'}` + (pfSize(I.box) ? ' · ' + pfSize(I.box) : '') : I.state === 'bad' ? 'could not be read' : 'reading...',
       sub2: here ? '' : `from ${scene}` + (lack ? ` · brings about ${mb(lack)}` : ''), warn: I.state === 'bad', dis: I.state !== 'ok' || !!why || !!PFB.busy };
   };
@@ -300,13 +417,22 @@ function pfAddBlocks(B) {
   }
   if (PFB.note) B.push({ p: PFB.note, c: PFB.noteC });
   for (const w of [...new Set(full)]) B.push({ p: w, c: 'amber' });
-  // Manage prefabs... (who may write to the scene): Remove, two presses; the relay keeps it in the scene's .trash/
-  if (mine.length && canWrite() && SRC.prefabs) {
+  // Manage prefabs...: Remove (who may write to the scene; two presses, the relay keeps it in the scene's .trash/); on a
+  // page Download (P4: one ZIP of it with its files and picture; a read-only relay too) and Upload a prefab... (who may
+  // write: a bundle into this scene); a headset says both are on a laptop
+  const rm = canWrite() && !!SRC.prefabs, dl = pfCanDl(), up = pfCanUp(), hs = onHeadset();
+  if ((mine.length && (rm || dl)) || up || (hs && pfCanSave())) {
     B.push({ row: [{ id: 'pfman', label: PFB.open ? 'Manage prefabs ▾' : 'Manage prefabs...', act: 'pfman', on: PFB.open }] });
     if (PFB.open) {
-      const asked = PFB.ask && performance.now() - PFB.askAt < 4000 ? PFB.ask : '';
-      B.push({ list: mine.map(f => { const I = pfInfo(STU.scene, f), sv = I.state === 'ok' && Date.parse(PFB.cache.get(pfKey(STU.scene, f.path)).j.saved); return { id: 'pfdel:' + f.path, label: asked === f.path ? `Press again to remove ${I.name}` : `Remove ${I.name}`, sub: f.path + (sv ? ' · saved ' + new Date(sv).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''), act: 'pfdel', v: f.path, col: 'red', on: asked === f.path, dis: !!PFB.busy }; }) },
-        { p: 'Remove takes it off the shelf of every scene; the relay keeps the file in the scene\'s hidden .trash/ folder. What was placed from it stays.', c: 'faint' });
+      if (mine.length && rm) {
+        const asked = PFB.ask && performance.now() - PFB.askAt < 4000 ? PFB.ask : '';
+        B.push({ list: mine.map(f => { const I = pfInfo(STU.scene, f), sv = I.state === 'ok' && Date.parse(PFB.cache.get(pfKey(STU.scene, f.path)).j.saved); return { id: 'pfdel:' + f.path, label: asked === f.path ? `Press again to remove ${I.name}` : `Remove ${I.name}`, sub: f.path + (sv ? ' · saved ' + new Date(sv).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''), act: 'pfdel', v: f.path, col: 'red', on: asked === f.path, dis: !!PFB.busy }; }) },
+          { p: 'Remove takes it off the shelf of every scene; the relay keeps the file in the scene\'s hidden .trash/ folder. What was placed from it stays.', c: 'faint' });
+      }
+      if (hs && SRC.kind === 'relay') B.push({ p: 'Download a prefab with its files, or upload one another relay made: on a laptop page, here under Manage prefabs...', c: 'faint' });
+      if (mine.length && dl) B.push({ page: true, label: 'Download (to take to another relay)', list: mine.map(f => { const I = pfInfo(STU.scene, f); return { id: 'pfdl:' + f.path, label: PFB.busy === 'dl:' + f.path ? `Gathering ${I.name}...` : `Download ${I.name}`, sub: `${baseName(f.path).replace(/\.json$/, '')}.zip: the prefab, the files it uses, its picture`, act: 'pfdl', v: f.path, dis: !!PFB.busy }; }) });
+      if (up) B.push({ page: true, row: [{ id: 'pfup', label: PFB.busy === 'up:' + STU.scene ? 'Uploading a prefab...' : 'Upload a prefab...', act: 'pfup', dis: !!PFB.busy }] },
+        { page: true, p: 'A prefab downloaded here or from another relay (its .zip): its files come into this scene first (the same file here is used; another one by that name stays, and the prefab\'s goes under from-<scene>/), then it is on the shelf. Dropping it under Upload does the same.', c: 'faint' });
     }
   }
 }
@@ -465,41 +591,27 @@ async function pfBring(from, recs, gen) {
   };
   const all = [...new Set(sets.flatMap(s => s.list))], theirs = await sums(from, all);
   if (gen !== STU.gen) return null;
-  const pre = i => safeSeg('from-' + from + (i > 1 ? ' ' + i : ''));
-  const under = (p, i) => {
-    if (i === 0) return p;
-    if (/^(recordings|paintings)\//.test(p)) return '';   // (numbered in their folder, below)
-    const q = /^originals\//i.test(p) ? 'originals/' + pre(i) + '/' + p.slice(10) : pre(i) + '/' + p;
-    return q.split('/').length <= 5 && q.length <= 200 ? q : '';
-  };
-  const map = new Map(), copy = [], words = [];
-  let moved = 0;
-  for (const S of sets) {
-    let chose = null;
-    for (let i = 0; i < 6 && !chose; i++) {
-      const to = S.list.map(p => under(p, i));
-      if (to.some(q => !q)) continue;
-      const mine = await sums(scene, to.filter(q => STU.fileMap.has(q)));
-      if (gen !== STU.gen) return null;
-      if (to.every((q, j) => !STU.fileMap.has(q) || (mine.get(q) && mine.get(q) === theirs.get(S.list[j])))) chose = to;
-    }
-    // (a recording or a painting, or a set too deep for a folder of its own: each file under a new name of its folder; a
-    // data network's folder cannot be so)
-    if (!chose && S.folder) throw new Error(`the folder ${S.main} could not be brought from ${from}: this scene has another by that name, and from-${from}/ would be too deep`);
-    if (!chose) chose = S.list.map(p => freeName(p, q => STU.fileMap.has(q) || copy.some(c => c.to === q)));
-    if (chose[0] !== S.list[0]) moved++;
-    S.list.forEach((p, j) => { if (!STU.fileMap.has(chose[j]) && !copy.some(c => c.to === chose[j])) copy.push({ from: p, to: chose[j] }); });
-    map.set(S.main, S.folder ? chose[0].slice(0, chose[0].length - (S.list[0].length - S.main.length)) : chose[0]);
-  }
+  // (where each set goes: PREF.lodge, the rule a bundle's files follow too; same: by both scenes' content sums)
+  let stale = false;
+  const L = await PREF.lodge(sets, { from, seg: safeSeg, free: freeName, has: q => STU.fileMap.has(q),
+    same: async pairs => { const mine = await sums(scene, pairs.map(x => x[1])); if (gen !== STU.gen) stale = true; return pairs.map(([p, q]) => !!mine.get(q) && mine.get(q) === theirs.get(p)); } });
+  if (stale || gen !== STU.gen) return null;
+  const { map, copy } = L, moved = L.moved, words = [];
   for (const [i, c] of copy.entries()) {
     PFB.note = `Copying ${i + 1} of ${copy.length} files from ${from} (${baseName(c.from)})...`; dirty(true);
-    try { await copyOne(scene, from, c.from, c.to); } catch (e) { if (e.status !== 409) throw new Error(`${baseName(c.from)} could not be copied from ${from} (${e.status === 403 ? 'this relay writes nothing' : e.status === 413 ? 'bigger than this relay takes' : e.message}); the files that came stay`); }
+    try { await copyOne(scene, from, c.from, c.to); } catch (e) {
+      if (e.status !== 409) throw new Error(`${baseName(c.from)} could not be copied from ${from} (${e.status === 403 ? 'this relay writes nothing' : e.status === 413 ? 'bigger than this relay takes' : e.message}); the files that came stay`);
+      // (409: a file by that name came after this scene was read: used only if its content's sum is the other scene's file's,
+      // else nothing is placed, so nothing names the wrong bytes (as a bundle's, pfUnpack; review of P4, 8 December 2026))
+      let fine = false;
+      try { const mine = await sums(scene, [c.to]); fine = !!mine.get(c.to) && mine.get(c.to) === theirs.get(c.from); } catch (e2) { fine = false; }
+      if (!fine) throw new Error(`${c.to} came into this scene meanwhile, holding something else: place it again (${from}'s file then goes under from-${from}/)${i ? '; the files that came stay' : ''}`);
+    }
     if (gen !== STU.gen) return null;
     // (a model's picture for the Add pane, beside it when the other scene has one; never a reason the copy fails)
     if (ff.some(x => x.path === pvPath(c.from)) && pvFits(pvPath(c.to))) { try { await copyOne(scene, from, pvPath(c.from), pvPath(c.to), true); } catch (e) { /* Make pictures makes it again */ } }
   }
   if (copy.length) { await refreshFiles(new Set()); if (gen !== STU.gen) return null; }
-  for (const [a, b] of [...map]) if (a === b) map.delete(a);
   if (copy.length) words.push(`${copy.length} file${copy.length === 1 ? '' : 's'} copied from ${from}`);
   if (moved) words.push(`${moved === 1 ? 'one' : moved} under from-${from}/, this scene having others by ${moved === 1 ? 'its name' : 'their names'}`);
   if (lost.length) words.push(`${from} lacks ${lost.slice(0, 3).join(', ')}${lost.length > 3 ? '...' : ''}`);
@@ -508,7 +620,8 @@ async function pfBring(from, recs, gen) {
 }
 
 // -------------------------------------------------------------- removing --
-// Remove (Manage prefabs..., two presses): POST .../remove, the relay moves it into the scene's .trash/
+// Remove (Manage prefabs..., two presses): POST .../remove, the relay moves it into the scene's .trash/, and its picture
+// after it (P3; a picture that stays is never a reason it was not removed)
 async function pfRemove(path) {
   if (!canWrite() || !SRC.prefabs || !isPfPath(path) || !STU.fileMap.has(path) || PFB.busy) return false;
   const now = performance.now();
@@ -516,7 +629,10 @@ async function pfRemove(path) {
   PFB.ask = ''; PFB.busy = 'remove:' + path;
   const gen = STU.gen, scene = STU.scene;
   try {
-    await getJSON(`${SRC.base}/api/scenes/${encodeURIComponent(scene)}/remove`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }) });
+    await pfTrash(scene, path);
+    if (gen !== STU.gen) return false;
+    if (PV.files.has(pvPath(path))) { try { await pfTrash(scene, pvPath(path)); } catch (e) { /* stays: a prefab saved by that name again replaces it */ } }
+    pvDrop(PV.mem, path);
     if (gen !== STU.gen) return false;
     PFB.note = `Removed ${stem(path)} (kept in the scene's .trash/ folder on the relay).`; PFB.noteC = 'green';
     await refreshFiles(new Set([path]));
@@ -527,6 +643,205 @@ async function pfRemove(path) {
   } finally { if (PFB.busy === 'remove:' + path) PFB.busy = ''; dirty(true); }
 }
 
+// ------------------------------------------------------------- bundles --
+// (P4, 8 December 2026) a prefab between relays (or scenes). Download (Manage prefabs..., a page; a headset says on a
+// laptop) makes one file, <its name>.zip: the prefab's file, every file its records name at its path in the scene (each
+// with what it brings, as copySet finds it: a glTF's .bin, an FBX's or OBJ's pictures and MTL; a data network's folder
+// whole), those models' pictures, its own picture, and bundle.json, its index (PREF.bundleOf: which files go together,
+// where it came from). A plain ZIP of stored entries (netconv.js writes it, as the Upload pane's ZIP of a data network): any
+// unzip tool shows the scene's files as they are; stored, as the models and pictures in it are packed already; a Blob of
+// the files' own bytes. Upload a prefab... (the shelf, a page; into the open scene) or a bundle dropped on the Upload pane
+// (into the scene picked there): read back a part at a time (zipSource: a stored entry is the File's own slice), checked
+// (bundleRead), each file within the relay's --max-upload first, its files brought in by P2's rule (PREF.lodge: the same
+// file, by its bytes, used as it is; another of that name kept and the bundle's put under from-<scene>/; one by that name
+// that came meanwhile used only when it holds the same bytes, else nothing of the prefab written), the models' pictures
+// beside them, then the prefab (after its files, so no shelf shows one whose files are not there yet), every path in it
+// taken through the same table (PREF.refileLayout), numbered when the scene has another prefab by its name (PREF.nameTries;
+// never replacing one; the same one there already: nothing written), and its own picture last (a prefab that could not be
+// written leaves no picture behind). Nothing of it is in the room, a layout or Undo
+const pfCanDl = () => SRC.kind === 'relay' && SRC.state === 'ok' && !SRC.held && !OPT.visit && !onHeadset();
+const pfCanUp = () => pfCanSave() && !onHeadset();
+const pfSame = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+const pfN = (n, one, many) => `${n} ${n === 1 ? one : many || one + 's'}`;
+// a file of the scene fetched into a Blob, its CRC-32 taken on the way (crc32's running sum) and its size counted: never held
+// whole as bytes, its parts made a Blob every 16 MB as they come (the browser may keep a large Blob on disk), so a bundle
+// of tens of MB of models is held once, as Blobs, and the ZIP made of them copies nothing (review of P4, 8 December 2026:
+// read whole and then copied it was held twice) -> { blob, size, crc }; onN(bytes so far)
+async function pfGather(url, C, onN) {
+  const r = await call(url, { cache: 'no-cache' }), blobs = [];
+  let parts = [], held = 0, n = 0, crc = 0;
+  const take = b => { crc = C.crc32(b, crc); n += b.length; parts.push(b); held += b.length; if (held >= 16 << 20) { blobs.push(new Blob(parts)); parts = []; held = 0; } if (onN) onN(n); };
+  if (!r.body || !r.body.getReader) take(new Uint8Array(await r.arrayBuffer()));
+  else {
+    const rd = r.body.getReader();
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      take(value);
+      if (GL.gone) { try { rd.cancel(); } catch (e) { /* gone */ } throw new Error('gone'); }
+    }
+  }
+  if (parts.length) blobs.push(new Blob(parts));
+  return { blob: new Blob(blobs), size: n, crc };
+}
+// Download: -> the ZIP's name, or null (said on the pane); STUDIO.prefabBundle for the tests
+async function pfDownload(path) {
+  if (!pfCanDl() || PFB.busy || !isPfPath(path) || !STU.fileMap.has(path)) return null;
+  const gen = STU.gen, scene = STU.scene, tag = 'dl:' + path, name = stem(path), C = dnConv();
+  PFB.busy = tag; PFB.note = `Gathering ${name}...`; PFB.noteC = 'muted'; dirty(true);
+  try {
+    const urlOf = p => (p.startsWith(PV_DIR) ? pvUrl(PV.files.get(p)) : fromUrl(scene, STU.fileMap.get(p)));
+    const own = new Uint8Array(await getBytes(urlOf(path)));   // (1 MB at most)
+    if (gen !== STU.gen) return null;
+    let j = null;
+    try { j = JSON.parse(new TextDecoder().decode(own)); } catch (e) { j = null; }
+    if (!j || j.studio !== 1 || j.prefab !== 1) throw new Error('it is not a prefab (a layout with "prefab": 1)');
+    // (the sets of files its records name, each as P2 brings it: copySet, a folder whole; what the scene lacks, said)
+    const sets = [], lost = [];
+    for (const n of PREF.files(readLayout(j).items)) {
+      if (n.folder) { const L = STU.files.filter(f => f.path.startsWith(n.path + '/')).map(f => f.path); if (L.length) sets.push({ main: n.path, folder: true, list: L }); else lost.push(n.path); continue; }
+      const f = STU.fileMap.get(n.path);
+      if (!f) { lost.push(n.path); continue; }
+      const S = await copySet(scene, f, STU.files);
+      if (gen !== STU.gen) return null;
+      sets.push({ main: n.path, list: [n.path].concat(S.deps) });
+    }
+    const pics = {};
+    for (const S of sets) if (!S.folder && PV.files.has(pvPath(S.main))) pics[S.main] = pvPath(S.main);
+    const pic = PV.files.has(pvPath(path)) ? pvPath(path) : '';
+    const paths = [...new Set(sets.flatMap(S => S.list))].concat(Object.values(pics), pic ? [pic] : []);
+    const about = paths.reduce((t, p) => t + ((STU.fileMap.get(p) || PV.files.get(p) || {}).bytes || 0), 0), list = [];
+    let got = 0, shown = 0;
+    for (const [i, p] of paths.entries()) {
+      const say = n => { PFB.note = `Gathering ${name}: ${i + 1} of ${paths.length} files (${mb(got + n)} of about ${mb(about)})...`; dirty(true); };
+      say(0);
+      const g = await pfGather(urlOf(p), C, n => { if (n - shown >= 4 << 20) { shown = n; say(n); } });
+      if (gen !== STU.gen) return null;
+      got += g.size; shown = 0;
+      list.push({ path: p, size: g.size, crc: g.crc, data: g.blob });
+    }
+    const index = PREF.bundleOf({ prefab: path, pic, from: scene, made: new Date().toISOString(), sets, pics }), ib = new TextEncoder().encode(JSON.stringify(index, null, 1));
+    const all = [{ path: PREF.BUNDLE, size: ib.length, crc: C.crc32(ib, 0), data: ib }, { path, size: own.length, crc: C.crc32(own, 0), data: own }].concat(list);
+    const zip = new Blob(C.zipParts(all).map(x => (typeof x === 'number' ? all[x].data : x)), { type: 'application/zip' }), file = safeSeg(name) + '.zip';
+    STUDIO.prefabBundle = { name: file, bytes: zip.size, list: all.map(x => x.path), index, blob: zip, lost };
+    saveFile(zip, file);
+    const nf = paths.length - Object.keys(pics).length - (pic ? 1 : 0);
+    PFB.note = `Downloaded ${file} (${mb(zip.size)}): ${name}${nf ? ' with ' + pfN(nf, 'file') + ' it uses' : ''}${pic ? ' and its picture' : ''}.` +
+      (lost.length ? ` This scene lacks ${lost.slice(0, 3).join(', ')}${lost.length > 3 ? '...' : ''}: not in it.` : '') + ' On another relay\'s studio: Add, Manage prefabs..., Upload a prefab... (or drop it under Upload).' +
+      (zip.size > 2 * 1073741824 ? ' It is over 2 GB: some browsers do not download a file that large.' : '');
+    PFB.noteC = lost.length ? 'amber' : 'green';
+    return file;
+  } catch (e) {
+    if (gen === STU.gen) { PFB.note = 'Not downloaded: ' + (e.status === 401 ? AUTH_NOTE : e.message); PFB.noteC = 'red'; }
+    return null;
+  } finally { if (PFB.busy === tag) PFB.busy = ''; dirty(true); }
+}
+// a bundle opened (a File or a Blob): -> { src (its ZIP), m (bundleRead's), j (its prefab) }, or thrown in words
+async function pfBundleOpen(file) {
+  let src = null;
+  try { src = await dnConv().sourceOf(file); } catch (e) { throw new Error('it is not a ZIP'); }
+  if (!src.list.includes(PREF.BUNDLE)) throw new Error(`it is not a prefab bundle (no ${PREF.BUNDLE} in it: Download under Manage prefabs... makes one)`);
+  let raw = null;
+  try { if (src.size(PREF.BUNDLE) <= 4 << 20) raw = JSON.parse(await src.text(PREF.BUNDLE)); } catch (e) { raw = null; }
+  const m = PREF.bundleRead(raw, src.list);
+  if (m.why) throw new Error(m.why);
+  if (src.size(m.prefab) > PF_MAX) throw new Error('its prefab is bigger than 1 MB');
+  let j = null;
+  try { j = JSON.parse(await src.text(m.prefab)); } catch (e) { j = null; }
+  if (!j || j.studio !== 1 || j.prefab !== 1) throw new Error('its prefab is not one (a layout with "prefab": 1)');
+  return { src, m, j };
+}
+// (a dropped ZIP: its directory read once, nothing else: -> { src (the opened ZIP, null when it is not one), bundle (a
+// prefab's?) }; the Upload pane hands src on, so a dataset's ZIP is not indexed twice)
+async function pfZipOf(file) { try { const src = await dnConv().sourceOf(file); return { src, bundle: src.list.includes(PREF.BUNDLE) }; } catch (e) { return { src: null, bundle: false }; } }
+const pfIsBundle = async file => (await pfZipOf(file)).bundle;
+// a bundle into a scene of this relay (say: its progress in words): -> { path, name, copied, kept, moved, map, pic, same,
+// words } or thrown in words
+async function pfUnpack(file, scene, say = () => {}) {
+  const { src, m, j } = await pfBundleOpen(file), from = m.from || (typeof j.from === 'string' ? j.from.slice(0, 64) : '') || 'elsewhere';
+  // (each file within the relay's limit, before anything is written)
+  const max = SRC.maxUpload || 0, big = max ? [...new Set(m.sets.flatMap(S => S.list))].find(p => src.size(p) > max) : '';
+  if (big) throw new Error(`${baseName(big)} is ${mb(src.size(big))}: more than this relay takes (${mb(max)}; --max-upload)`);
+  say(`Reading what ${scene} has...`);
+  const J = await getJSON(`${SRC.base}/api/scenes/${encodeURIComponent(scene)}`), have = new Map();
+  for (const f of Array.isArray(J && J.files) ? J.files : []) if (f && okFile(f.path)) have.set(f.path, { path: f.path, bytes: +f.bytes || 0, at: +f.at || 0, ...(typeof f.url === 'string' && /^https?:\/\//.test(f.url) ? { url: f.url } : {}) });
+  const bytesHere = async p => new Uint8Array(await getBytes(fromUrl(scene, have.get(p))));
+  // (a file that came meanwhile, by the scene's list read again: -> its bytes, or null when it differs in size or is gone)
+  const cameBytes = async (q, size) => {
+    const J2 = await getJSON(`${SRC.base}/api/scenes/${encodeURIComponent(scene)}`), f = (Array.isArray(J2 && J2.files) ? J2.files : []).find(x => x && x.path === q);
+    if (!f || +f.bytes !== size) return null;
+    return new Uint8Array(await getBytes(fromUrl(scene, { path: f.path, at: +f.at || 0, ...(typeof f.url === 'string' && /^https?:\/\//.test(f.url) ? { url: f.url } : {}) })));
+  };
+  // (where each set goes: P2's rule; the same file is one of the same size and bytes)
+  const L = await PREF.lodge(m.sets, { from, seg: safeSeg, free: freeName, has: q => have.has(q),
+    same: async pairs => { const out = []; for (const [p, q] of pairs) { const f = have.get(q); if (!f || f.bytes !== src.size(p)) { out.push(false); continue; } try { out.push(pfSame(await bytesHere(q), await src.bytes(p))); } catch (e) { out.push(false); } } return out; } });
+  const sent = (p, body, replace) => upSend(fileApi(scene, p, replace), body);
+  for (const [i, c] of L.copy.entries()) {
+    say(`Uploading ${i + 1} of ${L.copy.length} files (${baseName(c.to)})...`);
+    try { await sent(c.to, await src.blob(c.from), false); } catch (e) {
+      if (e.status !== 409) throw Object.assign(new Error(`${baseName(c.to)} could not be uploaded (${e.status === 401 ? AUTH_NOTE : e.status === 403 ? 'this relay writes nothing' : e.status === 413 ? 'bigger than this relay takes' : e.message})` + (i ? '; the files that came stay' : '')), { status: e.status });
+      // (409: a file by that name came after the scene was read (another page, another upload; the relay never writes over
+      // one): used only if it is the bundle's, byte for byte, else the prefab is not written, so nothing names the wrong
+      // bytes, and an upload again puts the bundle's under from-<scene>/ (review of P4, 8 December 2026))
+      let fine = false;
+      try { const b = await cameBytes(c.to, src.size(c.from)); fine = !!b && pfSame(b, await src.bytes(c.from)); } catch (e2) { fine = false; }
+      if (!fine) throw new Error(`${c.to} came into ${scene} meanwhile, holding something else: ${stem(m.prefab)} was not written; upload it again (the bundle's file then goes under from-${from}/)` + (i ? '; the files that came stay' : ''));
+    }
+    // (a model's picture beside it, when the bundle has one; never a reason it fails: Make pictures makes it again)
+    const pv = m.pics[c.from];
+    if (pv && pvFits(pvPath(c.to))) { try { await sent(pvPath(c.to), await src.blob(pv), true); } catch (e) { /* made again */ } }
+  }
+  // its records' paths through the same table; its name its own, numbered when this scene has another prefab by it (Door 2
+  // taken: Door 3, PREF.nameTries)
+  const R = PREF.refileLayout(j, L.map), nm = pfName(R.name) || stem(m.prefab), tries = [...new Set([m.prefab].concat(PREF.nameTries(nm).slice(1).map(pfPathOf)))];
+  let out = '', same = false, text = '';
+  for (const q of tries) {
+    if (q !== m.prefab) R.name = stem(q);
+    out = q; text = PREF.text(R);
+    if (!have.has(q)) break;
+    // (the same prefab already here, byte for byte: nothing written)
+    try { if (pfSame(await bytesHere(q), new TextEncoder().encode(text))) { same = true; break; } } catch (e) { /* taken as another */ }
+    out = '';
+  }
+  if (!out) throw new Error(`no free name for ${nm}`);
+  if (text.length > PF_MAX) throw new Error('as rewritten it would be bigger than 1 MB');
+  if (!same) { say(`Writing ${stem(out)}...`); await sent(out, new Blob([text], { type: 'application/json' }), false); }
+  // its picture beside it, after it (a prefab that could not be written leaves none behind; until it is in, a moment, its
+  // card shows its largest model's); the same prefab with its picture there: nothing; one there from another prefab of that
+  // name before, the bundle having none: taken away
+  let pic = same && have.has(pvPath(out));
+  if (m.pic && !pic) { say('Uploading its picture...'); try { await sent(pvPath(out), await src.blob(m.pic), true); pic = true; } catch (e) { /* the card shows its largest model's */ } }
+  else if (!m.pic && !same && have.has(pvPath(out))) { try { await pfTrash(scene, pvPath(out)); } catch (e) { /* stays */ } }
+  // (what its records name that is neither in the scene nor came with it: a set the bundle lacked, said)
+  const there = p => have.has(p) || [...have.keys(), ...L.copy.map(c => c.to)].some(q => q === p || q.startsWith(p + '/'));
+  const lost = PREF.files(readLayout(R).items).map(f => f.path).filter(p => !there(p));
+  const words = [same ? `${stem(out)} is in ${scene} already` : `${stem(out)} is on the shelf of ${scene}` + (out !== m.prefab ? ` (numbered: ${scene} has another ${nm})` : '')];
+  if (L.copy.length) words.push(pfN(L.copy.length, 'file') + ' uploaded');
+  if (L.kept.length) words.push(`${pfN(L.kept.length, 'file')} ${scene} has already used as ${L.kept.length === 1 ? 'it is' : 'they are'}`);
+  if (L.moved) words.push(`${L.moved === 1 ? 'one' : L.moved} under from-${from}/, ${scene} having others by ${L.moved === 1 ? 'its name' : 'their names'}`);
+  if (lost.length) words.push(`the bundle lacks ${lost.slice(0, 3).join(', ')}${lost.length > 3 ? '...' : ''}`);
+  return { path: out, name: stem(out), copied: L.copy.map(c => c.to), kept: L.kept, moved: L.moved, map: Object.fromEntries(L.map), pic, same, lost, words: words.join('; ') + '.' };
+}
+// Upload a prefab... (the shelf, a page): a bundle into the open scene, said on the pane; -> its path, or null
+async function pfImport(file) {
+  if (!pfCanUp() || PFB.busy || !file) return null;
+  const gen = STU.gen, scene = STU.scene, tag = 'up:' + scene;
+  PFB.busy = tag; PFB.note = `Reading ${file.name || 'the bundle'}...`; PFB.noteC = 'muted'; dirty(true);
+  try {
+    const R = await pfUnpack(file, scene, t => { if (gen === STU.gen) { PFB.note = t; dirty(true); } });
+    STUDIO.prefabUp = R;
+    if (gen !== STU.gen) return R.path;
+    await refreshFiles(new Set([R.path]));
+    if (gen !== STU.gen) return R.path;
+    PFB.note = R.words; PFB.noteC = R.lost.length ? 'amber' : 'green';
+    sfxAct('ping', 'stage', 'centre', { gain: 0.6 });
+    return R.path;
+  } catch (e) {
+    if (gen === STU.gen) { PFB.note = 'Not uploaded: ' + (e.dry ? 'the bench\'s dry run writes nothing.' : e.status === 401 ? AUTH_NOTE : e.status === 403 ? 'this relay writes nothing (--scenes-readonly).' : e.message); PFB.noteC = 'red'; }
+    return null;
+  } finally { if (PFB.busy === tag) PFB.busy = ''; dirty(true); }
+}
+
 // ---------------------------------------------------------------- acts --
 const PF_ACT = {
   pfsave: v => pfAsk(v),
@@ -534,17 +849,24 @@ const PF_ACT = {
   pfadd: v => { const i = String(v).indexOf('/'); if (i > 0) pfPlace(v.slice(0, i), v.slice(i + 1)); },
   pfman: () => { PFB.open = !PFB.open; PFB.ask = ''; },
   pfdel: v => pfRemove(v),
+  pfdl: v => pfDownload(v),
+  pfup: () => { const i = $('#stuPrefabZip'); if (i && pfCanUp() && !PFB.busy) i.click(); },
 };
 // (a page's field: the name typed)
 function pfInput(v) { if (PFB.save) { PFB.save.name = v; const b = $('#explore [data-act="pfput"]'); if (b) b.disabled = PFB.save.busy || !pfName(v); } }
-// the tests' (STUDIO.prefab): the shelf as it stands, a capture, a save, a placing and a removing
+// the tests' (STUDIO.prefab): the shelf as it stands, a capture, a save, a placing, a removing, a bundle made and one
+// brought in (P4)
 const PF_API = {
   state: () => ({ busy: PFB.busy, note: PFB.note, noteC: PFB.noteC, say: PFB.say, save: PFB.save, open: PFB.open, ask: PFB.ask, canSave: pfCanSave(),
-    mine: STU.files.filter(f => f.kind === 'prefab').map(f => Object.assign({ path: f.path }, pfInfo(STU.scene, f))),
-    others: (PFB.others || []).map(f => ({ scene: f.scene, path: f.path, bytes: f.bytes })) }),
+    mine: STU.files.filter(f => f.kind === 'prefab').map(f => Object.assign({ path: f.path }, pfInfo(STU.scene, f), { card: pfCardPic(f.path, pfInfo(STU.scene, f)) || null })),
+    others: (PFB.others || []).map(f => ({ scene: f.scene, path: f.path, bytes: f.bytes, pic: f.pic ? f.pic.path : '' })) }),
   capture: id => { const it = STU.items.get(id), C = it ? pfCapture(it) : { why: 'no such item' }; return C.why ? C : { recs: C.recs, left: C.left, pivot: C.pivot, box: C.box, front: C.front, files: C.files, text: pfFile(C, C.name) }; },
   save: (id, name, how) => pfSave(id, name, how || 'ask'),
   place: (path, scene) => pfPlace(scene || STU.scene, path),
   remove: path => pfRemove(path),
   others: () => { PFB.othersAt = 0; return pfOthers(); },
+  bundle: path => pfDownload(path),
+  isBundle: file => pfIsBundle(file),
+  bring: file => pfImport(file),
+  cardPic: path => { const f = STU.fileMap.get(path); return f ? pfCardPic(path, pfInfo(STU.scene, f)) || null : null; },
 };

@@ -581,7 +581,14 @@ async function upPlan() {
   const taken = new Set(rows.flatMap(r => [r.main, ...r.deps, ...r.names.map(x => x.entry).filter(Boolean)]));
   // the datasets (slice N3): each dropped folder's (UP.sets), then each ZIP that holds one; a ZIP that holds none is kept
   rows.push(...dsRows);
-  for (const e of E.filter(x => x.ext === 'zip')) { const r = await dnRow(e.file, null, e); if (gen !== UP.gen) return; if (r) { taken.add(e); rows.push(r); } }
+  // (a prefab's ZIP, P4: its bundle.json says so; e6zq_prefab.js brings it in. Its directory read once, handed on: to the
+  // prefab's row, and to dnRow for a ZIP that is not one)
+  for (const e of E.filter(x => x.ext === 'zip')) {
+    const z = await pfZipOf(e.file);
+    if (gen !== UP.gen) return;
+    if (z.bundle) { taken.add(e); rows.push({ kind: 'prefab', main: e, pz: z.src, src: [e], out: [], notes: [], state: 'plan', p: 0, msg: '', dl: [], title: e.path }); continue; }
+    const r = await dnRow(z.src || e.file, null, e); if (gen !== UP.gen) return; if (r) { taken.add(e); rows.push(r); }
+  }
   for (const e of E.filter(x => VIDEO_EXT.includes(x.ext) && !taken.has(x))) { taken.add(e); rows.push({ kind: 'video', main: e, src: [e], out: [], notes: [], state: 'plan', p: 0, msg: '', dl: [], title: e.path }); }
   for (const e of E.filter(x => SOUND_EXT.includes(x.ext) && !taken.has(x))) { taken.add(e); rows.push({ kind: 'sound', main: e, src: [e], out: [], notes: [], state: 'plan', p: 0, msg: 'Measuring...', dl: [], title: e.path, dur: undefined, rate: 0 }); }
   // ('only': one model lacking one texture, one picture left over)
@@ -607,7 +614,7 @@ async function upPlan() {
 function upRebuild() {
   const used = new Set();
   for (const r of UP.rows) {
-    if (r.kind === 'sound' || r.kind === 'video' || r.kind === 'dnet') used.add(r.main);
+    if (r.kind === 'sound' || r.kind === 'video' || r.kind === 'dnet' || r.kind === 'prefab') used.add(r.main);
     if (r.kind !== 'model') continue;
     if (r.state === 'plan') {
       r.src = [r.main, ...r.deps];
@@ -673,6 +680,7 @@ function upNames() {
     if (r.state === 'plan') continue;
     if (r.kind === 'dnet') { if (r.out[0]) dirs.add(r.out[0].toLowerCase()); continue; }
     for (const p of r.out) mine.add(p.toLowerCase());
+    if (r.kind === 'prefab') continue;
     const kept = r.kind === 'model' ? r.src.map((e, i) => [e, r.out[i + 1]]) : [[r.main, r.out[r.out.length - 1]]];
     for (const [e, p] of kept) if (p && !given.has(e)) given.set(e, p);
   }
@@ -686,6 +694,7 @@ function upNames() {
       dirs.add(f.toLowerCase()); r.out = [f];
       continue;
     }
+    if (r.kind === 'prefab') continue;   // (its files' names: as it is brought in, against the scene then, pfUnpack)
     const st = safeSeg(r.main.name.replace(/\.[^.]*$/, ''));
     if (r.kind === 'video') {
       // (a video goes into videos/ as given; converted, as an MP4 there and the given file to originals/)
@@ -709,6 +718,8 @@ function upNames() {
 // what a row says it will make, in words
 function rowPlan(r) {
   if (r.kind === 'dnet') return dnRowPlan(r);
+  if (r.kind === 'prefab') return upRelay() ? `A prefab (a studio's Download, under Add, Manage prefabs...): the files it uses into ${UP.scene || 'the scene'} (the same file there used as it is; another by that name kept, and the prefab's under from-<its scene>/), then the prefab onto its shelf.`
+    : 'A prefab: it goes into a scene on a relay that takes uploads (nothing here converts it).';
   const d = r.dur, len = d > 0 && isFinite(d) ? (d >= 60 ? `${Math.floor(d / 60)} min ${Math.round(d % 60)} s` : `${d.toFixed(d < 10 ? 1 : 0)} s`) : '';
   if (r.kind === 'model') {
     const more = r.src.length - 1;
@@ -791,6 +802,13 @@ async function upLoad(r, max) {
 // one row: converted (a model, a sound) and its files uploaded, the given ones to originals/ (each once a run)
 async function upRow(r, relay, scene, sent) {
   if (r.kind === 'dnet') return upDnet(r, relay, scene);
+  if (r.kind === 'prefab') {
+    if (!relay) throw new Error('a prefab goes into a scene on a relay that takes uploads');
+    const R = await pfUnpack(r.pz || r.main.file, scene, t => { r.msg = t; r.p = Math.min(0.95, r.p + 0.05); upChanged(); });
+    r.out = [R.path, ...R.copied]; r.state = 'done'; r.p = 1; r.msg = R.words; r.pf = R;
+    STUDIO.prefabUp = R;
+    return;
+  }
   const prog = (a, b) => f => { r.p = a + (b - a) * f; dirty(); };
   const keep = async (e, p) => {
     const key = scene + '\0' + p;
@@ -1127,7 +1145,7 @@ async function upDnPlace(ri) {
   upChanged();
 }
 // a file the relay would refuse (over its --max-upload), said before anything is sent
-const tooBig = r => (upRelay() && SRC.maxUpload ? r.src.filter(e => e.file.size > SRC.maxUpload).map(e => `${e.name} is ${mb(e.file.size)}: more than this relay takes (${mb(SRC.maxUpload)}; --max-upload).`) : []);
+const tooBig = r => (upRelay() && SRC.maxUpload && r.kind !== 'prefab' ? r.src.filter(e => e.file.size > SRC.maxUpload).map(e => `${e.name} is ${mb(e.file.size)}: more than this relay takes (${mb(SRC.maxUpload)}; --max-upload).`) : []);
 const blobOf = (data, type) => { const u = URL.createObjectURL(new Blob([data], { type })); UP.blobs.push(u); return u; };
 // a row taken out of the plan before uploading (v127, the owner: "add option to remove items from upload list before
 // uploading"): its files leave what was dropped, a model's with the files it needs and its pictures, unless another row
@@ -1173,7 +1191,7 @@ async function readDropped(dt) {
 function uploadBlocks(B) {
   const relay = upRelay(), busy = UP.busy;
   B.push({ h: 'Upload', sub: 'Studio' });
-  B.push({ p: 'Drop models, textures, sounds and videos here (files or whole folders). Each model is converted to a GLB (metres, Y up, light enough for a headset), each sound made mono, everything sorted into the scene\'s models/, sounds/, videos/ and originals/ folders. A dataset (a wwiznet folder with nodes.tsv and edges.tsv, or a ZIP of one) becomes a data network in data/<its name>/.', c: 'muted' });
+  B.push({ p: 'Drop models, textures, sounds and videos here (files or whole folders). Each model is converted to a GLB (metres, Y up, light enough for a headset), each sound made mono, everything sorted into the scene\'s models/, sounds/, videos/ and originals/ folders. A dataset (a wwiznet folder with nodes.tsv and edges.tsv, or a ZIP of one) becomes a data network in data/<its name>/. A prefab\'s ZIP (Add, Manage prefabs..., Download) goes onto the scene\'s shelf with the files it uses.', c: 'muted' });
   if (relay) {
     B.push({ label: 'Into the scene', row: SRC.scenes.map(s => ({ id: 'up:scene:' + s.name, label: s.name, act: 'up:scene', v: s.name, on: s.name === UP.scene, dis: busy }))
       .concat({ id: 'up:new', label: 'New scene', act: 'up:new', on: UP.newOpen, dis: busy }) });
@@ -1210,7 +1228,7 @@ function uploadBlocks(B) {
       B.push({ label: 'Triangles kept, every model', range: { id: 'stuRangeUpAll', act: 'up:keepall', v: '', min: 2, max: 100, value: Math.round(ka * 100), out: Math.round(ka * 100) + ' %', dis: busy, aria: 'Triangles kept, every model' } });
       if (differ) B.push({ p: 'Some models below have a share of their own: moving this sets them all.', c: 'faint' });
     }
-    B.push({ label: `The plan: ${n('dnet') ? `${n('dnet')} data network${n('dnet') === 1 ? '' : 's'}, ` : ''}${n('model')} model${n('model') === 1 ? '' : 's'}, ${n('sound')} sound${n('sound') === 1 ? '' : 's'}, ${n('video')} video${n('video') === 1 ? '' : 's'}, ${n('keep')} kept as ${n('keep') === 1 ? 'it is' : 'they are'}`, plan: UP.rows });
+    B.push({ label: `The plan: ${n('dnet') ? `${n('dnet')} data network${n('dnet') === 1 ? '' : 's'}, ` : ''}${n('prefab') ? `${n('prefab')} prefab${n('prefab') === 1 ? '' : 's'}, ` : ''}${n('model')} model${n('model') === 1 ? '' : 's'}, ${n('sound')} sound${n('sound') === 1 ? '' : 's'}, ${n('video')} video${n('video') === 1 ? '' : 's'}, ${n('keep')} kept as ${n('keep') === 1 ? 'it is' : 'they are'}`, plan: UP.rows });
     if (UP.over) B.push({ p: `Not read: ${gbN(UP.over)} file${UP.over === 1 ? '' : 's'} past the ${gbN(UP_WALK)} a dropped folder is read to (a picture among them reads as not in the folder).`, c: 'amber' });
     if (UP.cut) B.push({ p: `Not planned: ${gbN(UP.cut)} file${UP.cut === 1 ? '' : 's'} past the ${gbN(2000)} one drop is planned to: drop ${UP.cut === 1 ? 'it' : 'them'} again on ${UP.cut === 1 ? 'its' : 'their'} own.`, c: 'amber' });
     if (UP.left.length) B.push({ p: `Left out: ${UP.left.length} hidden or system file${UP.left.length === 1 ? '' : 's'} (${UP.left.slice(0, 4).join(', ')}${UP.left.length > 4 ? '...' : ''}).`, c: 'faint' });
@@ -1231,7 +1249,7 @@ function uploadHTML(b) {
   if (b.plan) return `<p class="stu-l">${esc(b.label)}</p><ul class="stu-plan">${b.plan.map((r, ri) => {
     const st = { plan: '', work: 'working', done: 'done', failed: 'failed' }[r.state] || '';
     const x = r.state === 'plan' ? `<button class="btn stu-x" type="button" data-act="up:drop" data-v="${ri}" title="Take it out of the plan (it is not uploaded)" aria-label="Take ${esc(r.title)} out of the plan"${UP.busy || UP.planning ? ' disabled' : ''}>×</button>` : '';
-    return `<li class="${st}" data-kind="${r.kind}"${r.kind === 'model' && r.state === 'plan' ? ` data-row="${ri}"` : ''}>${x}<span class="k">${{ model: 'Model', sound: 'Sound', video: 'Video', keep: 'Kept', dnet: 'Data network' }[r.kind]}</span><span class="t">${esc(r.title)}${r.src.length > 1 ? `<small> + ${r.src.slice(1).map(e => esc(e.name)).join(', ')}</small>` : ''}</span>
+    return `<li class="${st}" data-kind="${r.kind}"${r.kind === 'model' && r.state === 'plan' ? ` data-row="${ri}"` : ''}>${x}<span class="k">${{ model: 'Model', sound: 'Sound', video: 'Video', keep: 'Kept', dnet: 'Data network', prefab: 'Prefab' }[r.kind]}</span><span class="t">${esc(r.title)}${r.src.length > 1 ? `<small> + ${r.src.slice(1).map(e => esc(e.name)).join(', ')}</small>` : ''}</span>
       <small class="w">${esc(rowPlan(r))}</small>${r.kind === 'model' ? liteRow(r, ri) + texRows(r, ri) : ''}${r.notes.concat(tooBig(r)).map(n => `<small class="n">${esc(n)}</small>`).join('')}
       ${r.state === 'work' || r.state === 'done' ? `<span class="bar"><i style="width:${Math.round(r.p * 100)}%"></i></span>` : ''}${r.msg ? `<small class="m">${esc(r.msg)}</small>` : ''}
       ${r.pic ? `<img class="stu-pv sm" src="${r.pic}" alt="${esc(r.title)}">` : ''}${r.kind === 'dnet' ? dnButtons(r, ri) : ''}${r.dl.map(d => `<a class="btn" href="${d.url}" download="${esc(d.name)}">Download ${esc(d.name)}</a>`).join('')}</li>`;

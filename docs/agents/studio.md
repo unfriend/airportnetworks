@@ -33,64 +33,64 @@
 - 978: Sounds (6.5 KB)
   - 980: Sounds (1.8 KB)
   - 999: Sounds that follow a model (4.7 KB)
-- 1034: Cut-outs, groups, faces, tint and the colour picker (34.1 KB)
+- 1034: Cut-outs, groups, faces, tint and the colour picker (44.7 KB)
   - 1036: Cut-outs (7.8 KB)
   - 1092: Groups (4.9 KB)
-  - 1131: Prefabs (17.5 KB)
-  - 1291: Faces (0.9 KB)
-  - 1301: Tint and brightness (1.4 KB)
-  - 1316: The colour picker (1.6 KB)
-- 1323: Sequences, pressing, sends to the output page, streams (18.2 KB)
-  - 1325: Sequences (3.8 KB)
-  - 1340: A story's timing in the lane view (6.0 KB)
-  - 1349: Press and hover (2.2 KB)
-  - 1358: Sends to the output page (MIDI and OSC) (2.5 KB)
-  - 1365: The dub techno demo (0.9 KB)
-  - 1376: Streams, trails and loops on the beat (2.7 KB)
-- 1400: Networks (17.1 KB)
-  - 1402: Networks (Small World): the contract (17.1 KB)
-- 1559: Data networks (21.9 KB)
-  - 1561: Data networks (slice N2): the item (12.7 KB)
-  - 1677: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.6 KB)
-  - 1723: Data networks (NA): the look, sizes and brightness (4.5 KB)
-- 1767: Shapes, locks, goggles and behaviours (17.4 KB)
-  - 1769: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
-  - 1827: VR goggles (2.3 KB)
-  - 1848: Behaviours (5.0 KB)
-  - 1891: Things on walls (3.7 KB)
-- 1924: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 1926: Motions (3.7 KB)
-  - 1961: Recorded paths (13.7 KB)
-  - 2079: The ghost, Pause and placing what moves (5.4 KB)
-  - 2128: A model's timeline (4.0 KB)
-  - 2166: As it moves: clip by distance (3.8 KB)
-- 2198: Editing, performance and saving (76.8 KB)
-  - 2200: Nothing see-through while editing (3.1 KB)
-  - 2230: Performance (4.6 KB)
-  - 2272: Editing without the cost (2.7 KB)
-  - 2298: Frame time while editing (v242) (48.8 KB)
-  - 2758: Editing (11.2 KB)
-  - 2858: The panes (5.3 KB)
-  - 2907: Saving (1.1 KB)
-- 2920: Example scenes, placement, shared rooms and trackers (20.7 KB)
-  - 2922: Example scenes (4.2 KB)
-  - 2960: Placement in a headset (3.0 KB)
-  - 2989: Shared rooms (0.7 KB)
-  - 2999: Trackers (0.5 KB)
-  - 3007: The Bliss XP room (example scene) (4.1 KB)
-  - 3042: The studio tour (example scene) (2.2 KB)
-  - 3065: Game screens (0.9 KB)
-  - 3076: The tracker guide (example scene) (2.9 KB)
-  - 3103: Untested on a headset (2.2 KB)
-- 3125: Live sound (v162) (0.9 KB)
-- 3136: Props on trackers and a character worn with them (6.5 KB)
-  - 3138: The trackers here (0.5 KB)
-  - 3145: Props (0.9 KB)
-  - 3156: A character worn with trackers (3.0 KB)
-  - 3185: Takes (0.6 KB)
-  - 3194: Mirror the visitor (1.5 KB)
-- 3211: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 3267: From CLAUDE.md (1.9 KB)
+  - 1131: Prefabs (28.1 KB)
+  - 1386: Faces (0.9 KB)
+  - 1396: Tint and brightness (1.4 KB)
+  - 1411: The colour picker (1.6 KB)
+- 1418: Sequences, pressing, sends to the output page, streams (18.2 KB)
+  - 1420: Sequences (3.8 KB)
+  - 1435: A story's timing in the lane view (6.0 KB)
+  - 1444: Press and hover (2.2 KB)
+  - 1453: Sends to the output page (MIDI and OSC) (2.5 KB)
+  - 1460: The dub techno demo (0.9 KB)
+  - 1471: Streams, trails and loops on the beat (2.7 KB)
+- 1495: Networks (17.1 KB)
+  - 1497: Networks (Small World): the contract (17.1 KB)
+- 1654: Data networks (21.9 KB)
+  - 1656: Data networks (slice N2): the item (12.7 KB)
+  - 1772: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.6 KB)
+  - 1818: Data networks (NA): the look, sizes and brightness (4.5 KB)
+- 1862: Shapes, locks, goggles and behaviours (17.4 KB)
+  - 1864: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
+  - 1922: VR goggles (2.3 KB)
+  - 1943: Behaviours (5.0 KB)
+  - 1986: Things on walls (3.7 KB)
+- 2019: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 2021: Motions (3.7 KB)
+  - 2056: Recorded paths (13.7 KB)
+  - 2174: The ghost, Pause and placing what moves (5.4 KB)
+  - 2223: A model's timeline (4.0 KB)
+  - 2261: As it moves: clip by distance (3.8 KB)
+- 2293: Editing, performance and saving (76.8 KB)
+  - 2295: Nothing see-through while editing (3.1 KB)
+  - 2325: Performance (4.6 KB)
+  - 2367: Editing without the cost (2.7 KB)
+  - 2393: Frame time while editing (v242) (48.8 KB)
+  - 2853: Editing (11.2 KB)
+  - 2953: The panes (5.3 KB)
+  - 3002: Saving (1.1 KB)
+- 3015: Example scenes, placement, shared rooms and trackers (20.7 KB)
+  - 3017: Example scenes (4.2 KB)
+  - 3055: Placement in a headset (3.0 KB)
+  - 3084: Shared rooms (0.7 KB)
+  - 3094: Trackers (0.5 KB)
+  - 3102: The Bliss XP room (example scene) (4.1 KB)
+  - 3137: The studio tour (example scene) (2.2 KB)
+  - 3160: Game screens (0.9 KB)
+  - 3171: The tracker guide (example scene) (2.9 KB)
+  - 3198: Untested on a headset (2.2 KB)
+- 3220: Live sound (v162) (0.9 KB)
+- 3231: Props on trackers and a character worn with them (6.5 KB)
+  - 3233: The trackers here (0.5 KB)
+  - 3240: Props (0.9 KB)
+  - 3251: A character worn with trackers (3.0 KB)
+  - 3280: Takes (0.6 KB)
+  - 3289: Mirror the visitor (1.5 KB)
+- 3306: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 3362: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1141,7 +1141,8 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   them, measured where they are placed, not where their motions draw them) on the floor at the origin, the scene's
   axes, heights kept. Never in the room: the shelf, saving, removing, a prefab's name or file; placing writes the placed
   items' ordinary records, as *Duplicate* does, so `FORMAT` is unchanged. A placed prefab is a plain group: nothing
-  records where it came from (linked copies, P5, and pictures of prefabs, P3, are not built).
+  records where it came from (linked copies, P5, are not built; a prefab's picture, P3, and prefabs between relays, P4:
+  below).
   - *Save as prefab...* (a group's card, and the card of any item a group may hold: an object, a sound, a cube, a shape,
     an empty, a screen, a painting, a link card, a data network), offered only while editing on a relay that takes
     uploads and answers `prefabs: true` on `/api/scenes` (an older relay: not offered), never with `&visit`, on a
@@ -1213,8 +1214,9 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   - *Manage prefabs...* (under the shelf, who may write to the scene): *Remove Door* per prefab with the day it was saved;
     the first press asks (*Press again to remove Door*, 4 s), the second sends `POST /api/scenes/<name>/remove { path }`:
     the relay moves the file into the scene's hidden `.trash/<time>/prefabs/<name>.json` (never deleted, never listed or
-    served; R2: copied there, then deleted from its place; only prefabs and their pictures, never through a link). What
-    was placed from it stays.
+    served; R2: copied there, then deleted from its place; only prefabs and their pictures, never through a link), then its
+    picture likewise (P3; a picture that stays is never a reason it was not removed). What was placed from it stays. On a
+    page it also holds *Download Door* per prefab and *Upload a prefab...* (P4, below).
   - Decided by the builder, 7 December 2026 (the owner's to change): a file path of a prefab taken in this scene by other
     content keeps both (the prefab's under `from-<scene>/`); a sequence also acting on items outside stays behind, said;
     a prefab is placed facing you by quarter turns; anyone who may edit may remove one (into `.trash/`, no cap: a scene's
@@ -1228,6 +1230,99 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
     on a fresh placement (before its models are built), the frame time of a large placement (the clones two a frame).
     Untested anywhere: another scene's prefab read through a signed link that really lapsed on R2 (the smoke block stands
     a failing address in for it).
+- **A prefab's picture, slice P3** (8 December 2026; the owner, plan row P3; `pfShot` in `engine/e6zq_prefab.js`). Taken
+  as it is saved, on a page or in a headset, and again each time it is saved again: its members alone, as they are drawn
+  now (cut, posed, in their looks), from a fixed three-quarter view (`PF_EYE`, a model picture's, turned to the prefab's
+  `front`: the side that faced the one saving it, which a placing turns to you, faces the picture), framed on their box
+  (`groupBox`'s solid members, the only ones drawn: the objects, shapes, screens, paintings, link cards and data networks
+  among them; at least 30 cm a side), drawn at 512 px and made 256 px over a model picture's dark background
+  (`pvBack`). Sounds, cubes and empties have nothing of their own to draw (their editing looks are the studio's batches
+  and decorations, `sets/looks.js`), so a prefab of only those has no picture. An object is drawn whole even where a
+  cube hides it from you while editing (its model shown for that one render, its unseen box's edges not), and a model
+  still loading is waited for first (`pfLoading`, 5 s at most). How: once, by the page's renderer, into a render target
+  of its own: the scene itself rendered by a camera that sees only layer 29 (`PF_LAYER`), which the members' nodes join
+  for that one render, lit by three lights of its own on that layer only (a sky light and two suns, as many and of the
+  kinds the scene's are, in the scene's colours and strengths, so no material's program changes), without the looks'
+  fill (the scene's `onBeforeRender` and `onAfterRender`, `sets/looks.js`: it would gather the batches for this camera and
+  hide from the render every holder with nothing drawn of its own, such as an object a cube hides from you); nothing is
+  moved, cloned or added to the items (the studio's own matrix walk stays as it is). In a headset session it is drawn at the start
+  of the next frame inside the session's own frame callback (`pvSoon`, as a model's picture is: `PV.jobs` in `frame()`),
+  the renderer's headset off for that one render and its target put back: never every frame, no whole-card upload.
+  Its materials are the scene's own, drawn as the scene draws them, which is what a model's picture (`pvShot`) makes of a
+  model it reads itself: every picture of a model the studio loads is made linear as it is read (`libLoad`,
+  `engine/e5_models.js`: the renderer's output is linear), each copy's glTF material is given the soft room to reflect
+  (`libClone`), and the scene has no environment of its own; so `pfShot` swaps nothing, and a prefab's picture and its
+  model's picture show the same model alike (the review of P3 asked; the smoke block checks every colour picture of its
+  members linear and every glTF material with the soft room, the textured figure too).
+  - Kept beside the prefab as `previews/prefabs/<name>.json.jpg` (a JPEG under 190 KB: the relay's rule for pictures,
+    `previews/<path>.jpg`, at most 200 KB, kind `preview`), replacing one there (`pvKeep`); a relay that takes no uploads:
+    for this page only. Why a file beside it and not inside the prefab's JSON: the relay already takes, lists, serves (R2:
+    by its signed link) and removes such a picture with the prefab (`.trash/`), the shelf fetches it as any model's
+    picture (a few at a time, kept by its time), and the prefab's file stays small (1 MB at most, read whole by every
+    shelf). Nothing of it drawn: no picture, said with the reason (`pfNoPic`): *No picture of it was taken (no object,
+    shape, screen, painting, link card or data network of it is drawn here): its card shows its largest model's, or
+    PREFAB.*, or in the brackets *its model did not load here*, *nothing of it could be drawn here*, or in a headset whose
+    view is hidden *no frame came from the headset within 5 s* (`pvSoon` gives up then); one there from before is moved
+    into `.trash/`. Not an edit: no Undo step, nothing in the room.
+  - The card (`pfCardPic`): this scene's shows its own picture, else (a prefab saved before P3, or none taken) its
+    largest model's picture as before, else the plain *PREFAB* tile; another scene's shows its own, which `GET
+    /api/prefabs` gives as `pic: { bytes, at, url? }` (fetched as that scene's files are, kept under `pf:<scene>:`,
+    `pvRemote`), else the *PREFAB* tile.
+- **Prefabs between relays, slice P4** (8 December 2026; the owner, plan row P4; `pfDownload`, `pfUnpack`, `pfImport` in
+  `engine/e6zq_prefab.js`; the plain parts `PREF.bundleOf`, `bundleRead`, `lodge`, `refileLayout`, `text` in
+  `engine/prefab.js`). Under *Manage prefabs...*, on a page only; a headset says *Download a prefab with its files, or
+  upload one another relay made: on a laptop page, here under Manage prefabs...*.
+  - *Download Door* (anyone reading the scene from a relay, a read-only one too): one file, `Door.zip`, holding
+    `bundle.json` (its index: `{ studio: 1, bundle: 1, prefab, pic, from, made, sets: [{ main, folder?, list }], pics: {
+    <a model>: its picture } }`), the prefab's file, every file its records name at its path in the scene with what each
+    brings (as P2 brings them: `copySet`; a data network's folder whole), those models' pictures and its own picture. A
+    plain ZIP of stored entries written by the studio's own code (`netconv.js`'s `zipParts` and `crc32`, as the Upload
+    pane's ZIP of a data network; ZIP64 where needed): any unzip tool shows the scene's files as they are, stored since
+    models and pictures are packed already. Each file is fetched into a Blob as it comes, its CRC-32 taken on the way
+    (`pfGather`, a Blob every 16 MB), never held whole as bytes, and the ZIP is a Blob of those Blobs: the page holds the
+    bundle once (the browser may keep a large Blob on disk), not twice as when each file was read whole and then copied
+    (the review of P4); over 2 GB the words add that some browsers do not download a file that large. Why a ZIP and not a JSON
+    bundle: tens of MB of models in JSON would be base64 (a third larger) and parsed whole; a ZIP is read a part at a time
+    (`zipSource`: a stored entry is the File's own slice) and opens by hand. The words: *Downloaded Door.zip (12 KB): Door
+    with 2 files it uses and its picture.*; a file the scene lacks is said and left out.
+  - *Upload a prefab...* (who may write to the scene; a file picker for a `.zip`, into this scene), or such a ZIP dropped
+    on the Upload pane (a row of its own, *Prefab*, into the scene picked there): read back and checked (`bundleRead`: a
+    bundle's `bundle.json`, its prefab under `prefabs/` and in the ZIP, every path relative; a set whose files are not all
+    there is left out, its paths kept and said as lacking), each file within the relay's `--max-upload` before anything is
+    written, then its files brought in by P2's rule (`PREF.lodge`, the code P2's `pfBring` now uses too): a file this
+    scene lacks is uploaded to its path; one it has the same of (the same size, then the same bytes read back from the
+    relay: no hash, WebCrypto being absent on a LAN address) is used as it is; one by that name holding something else
+    stays, and the bundle's set goes under `from-<scene>/` (the scene it was downloaded from; a recording or a painting
+    numbered in its folder; a data network's folder that cannot move refused). A file by one of those names that came
+    after the scene was read (the relay answers 409, never writing over one) is used only when it holds the bundle's
+    bytes; else the prefab is not written, so nothing names the wrong bytes, and the words say to upload it again (the
+    bundle's file then goes under `from-<scene>/`); P2's copy from another scene checks such a file by its content's sum
+    likewise. Then the models' pictures beside them, then the prefab, after its files, so no shelf shows one whose files
+    are not there yet: every path in it through the same table (`PREF.refileLayout`), written as the relay writes a layout
+    (`PREF.text`), under its own name, numbered when this scene has another prefab by it (`PREF.nameTries`: *Door 2*, and
+    *Door 2* taken gives *Door 3*, never *Door 2 2*, as a save in a headset numbers; never replacing one); the same prefab
+    there already, byte for byte, is not written again (*Door is in atelier already*). Its own picture comes last, after
+    the prefab, so a prefab that could not be written leaves no picture behind (until it is in, a moment, the card shows
+    its largest model's). It is then on the shelf. A ZIP dropped on the Upload pane has its directory read once (`pfZipOf`)
+    and handed on, to the prefab's row or, for a ZIP that is not a bundle, to the data network's (`dnRow`). The words: *Door is on
+    the shelf of atelier; 1 file uploaded; 1 file atelier has already used as it is; one under from-test/, atelier having
+    others by its name.* Never with `&visit` (the Add pane is editing only), never in a headset, nothing in the room or
+    Undo.
+  - What is shared: nothing. `FORMAT` stays networks-73: a prefab's picture and a bundle are files of a scene, never in
+    `state()`, a layout or Undo. The relay changed in one place: `GET /api/prefabs` gives each prefab's picture (`pic`)
+    for other scenes' cards (`relay/test.mjs`, `relay/docs/operations.md`). No new limit: each upload is one file within
+    `--max-upload`, a picture within 200 KB, a prefab within 1 MB.
+  - Decided by the builder, 8 December 2026 (the owner's to change): the picture a file beside the prefab; a ZIP with
+    `bundle.json`; *Download* on a read-only relay too, never from a folder source; a bundle's prefab never replaces
+    another by its name (numbered); an identical one is not written again; a set whose files are missing from the ZIP is
+    left out (its records keep their paths) rather than refusing the whole bundle; a picture made only on this page (a
+    relay that takes no uploads) is not in a download.
+  - Untested on a Quest: the picture taken in a real headset session (the smoke block's pretend headset takes one) and how
+    it looks there, and the frame it holds up (a 512 px render and a synchronous `readRenderTargetPixels`). Untested
+    anywhere: a bundle of tens of MB (the smoke block's is a few KB; one over 4 GB or of more than 65,535 files is written
+    with ZIP64 by `zipParts` and read back by `zipIndex`, untried at that size), a page's download of a data network's
+    folder (the folder set itself is in `test-prefab.mjs`'s round trip), a download and an upload on R2's signed links, and
+    a 409 race (the check of the bytes there is untried).
 - **The reference table, slice P0** (`engine/prefab.js`, `PREF = makePREF()`, built into `stories/studio.js` only, after
   the groups; placing and saving use it). A module as `images.js` is: plain records `[{ id, kind, rec }]` in, plain
   records out, no three.js, so `tools/studio/test-prefab.mjs` runs it in Node.

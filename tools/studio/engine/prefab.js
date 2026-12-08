@@ -28,6 +28,15 @@
 //   refile(records, map)       the records with every file and folder path taken through map (as remap's map)
 //   the frame, on plain arrays: quarterOf(dx, dz), turnFor(front, dx, dz), pivotOf(points), turnP, turnQ, turnYaw,
 //   turnKeys, turnMotion, toFrame(records, pivot), fromFrame(records, at, k): below
+// Slices P3 and P4 (8 December 2026): a prefab's picture and its bundle, the plain parts:
+//   LISTS                      per kind, its list in layout.json (objects, cubes ...)
+//   text(o)                    a layout's text as the relay writes one (relay/scenes.mjs, layoutText): a prefab's file
+//   picOf(path)                a prefab's picture beside it: previews/<its path>.jpg (the relay's rule for pictures)
+//   refileLayout(j, map)       a prefab's file (its lists and its files list) with every file and folder taken through map
+//   BUNDLE, bundleOf(o), bundleRead(m, names)   a bundle's index (bundle.json in the ZIP): written, and read back checked
+//   lodge(sets, o)             where the sets of files coming into a scene go (P2's rule): their paths, or under
+//                              from-<scene>/ when the scene holds another file by one of their names, or numbered
+//   nameTries(name)            the names a prefab tries in turn when its own is taken (Door, Door 2, Door 3 ...)
 function makePREF() {
   const KINDS = ['o', 'c', 's', 'x', 'g', 'p', 'e', 'v', 'd', 'q', 'n', 'k', 'w'];
   // (placed in the scene's frame: everything with a p but a cut-out, whose p and q are in its object's frame; a group, a
@@ -205,7 +214,106 @@ function makePREF() {
     });
   }
 
-  return { KINDS, PLACED, TURNED, REFS, FILES, FOLDERS, OUT, each, remap, refsOut, files, refile, quarterOf, turnFor, pivotOf, turnP, turnQ, turnYaw, turnKeys, turnMotion, toFrame, fromFrame };
+  // ---- slice P3 and P4: the file, its picture, its bundle (docs/agents/studio.md, "Prefabs")
+  const LISTS = { o: 'objects', c: 'cubes', s: 'sounds', x: 'cuts', g: 'groups', p: 'shapes', e: 'empties', v: 'screens', d: 'paintings', q: 'sequences', n: 'networks', k: 'links', w: 'datanets' };
+  // a layout's text, one item a line, as the relay writes layout.json (relay/scenes.mjs, layoutText: the same)
+  const text = o => {
+    const lines = Object.entries(o).map(([k, v]) => '  ' + JSON.stringify(k) + ': ' + (Array.isArray(v) && v.length && v.every(x => x && typeof x === 'object') ? '[\n' + v.map(x => '    ' + JSON.stringify(x)).join(',\n') + '\n  ]' : JSON.stringify(v)));
+    return lines.length ? '{\n' + lines.join(',\n') + '\n}\n' : '{}\n';
+  };
+  // (a prefab's picture: a picture as a model's is, previews/<the prefab's path>.jpg, which the relay takes (at most 200 KB)
+  // and removes with it into .trash/)
+  const picOf = p => 'previews/' + p + '.jpg';
+  // a prefab's file with its records' files and folders, and its files list, taken through map (the rest as it was)
+  function refileLayout(j, map) {
+    const get = getter(map), o = copy(j);
+    for (const k of KINDS) {
+      const ln = LISTS[k];
+      if (Array.isArray(o[ln])) o[ln] = refile(o[ln].filter(r => r && typeof r === 'object').map(r => ({ id: r.id, kind: k, rec: r })), map).map(x => x.rec);
+    }
+    if (Array.isArray(o.files)) o.files = o.files.map(f => (f && typeof f.path === 'string' && get(f.path) ? Object.assign({}, f, { path: get(f.path) }) : f));
+    return o;
+  }
+  // ---- a bundle (P4): a ZIP of stored entries (netconv.js writes and reads it), each file at its path in the scene, and
+  // its index, bundle.json: { studio: 1, bundle: 1, prefab (its path), pic (its picture's, or none), from (the scene it
+  // came from), made (when), sets: [{ main, folder?, list }] (each file its records name with what that file brings: a
+  // glTF's .bin, an FBX's pictures; a data network's folder with every file in it), pics: { main: its model's picture } }
+  const BUNDLE = 'bundle.json';
+  const bundleOf = o => ({ studio: 1, bundle: 1, prefab: o.prefab, ...(o.pic ? { pic: o.pic } : {}), from: o.from || '', made: o.made || '',
+    sets: o.sets.map(S => (S.folder ? { main: S.main, folder: true, list: S.list } : { main: S.main, list: S.list })), pics: o.pics || {} });
+  // (a path a bundle may carry: relative, no .., no dot file or folder, no backslash; the relay judges it again)
+  const okPath = p => typeof p === 'string' && p.length > 0 && p.length <= 200 && !p.startsWith('/') && !/[\\\0]/.test(p) && !p.split('/').some(s => !s || s.startsWith('.'));
+  // a bundle's index read back against the ZIP's entries (names): { prefab, pic, sets, pics, from } or { why }. A set whose
+  // files are not all there, or not in its folder, is left out (its records then keep the paths they name)
+  function bundleRead(m, names) {
+    const has = new Set(names || []);
+    if (!m || typeof m !== 'object' || m.studio !== 1 || m.bundle !== 1) return { why: `its ${BUNDLE} is not a prefab bundle's` };
+    if (!okPath(m.prefab) || !/^prefabs\/[^/]+\.json$/.test(m.prefab) || !has.has(m.prefab)) return { why: 'it holds no prefab' };
+    const sets = [];
+    for (const S of Array.isArray(m.sets) ? m.sets : []) {
+      if (!S || !okPath(S.main) || !Array.isArray(S.list) || !S.list.length || S.list.length > 100000) continue;
+      const list = [...new Set(S.list)];
+      if (!list.every(p => okPath(p) && has.has(p) && p !== m.prefab && p !== BUNDLE && !p.startsWith('previews/'))) continue;
+      if (S.folder ? !list.every(p => p.startsWith(S.main + '/')) : list[0] !== S.main) continue;
+      sets.push({ main: S.main, folder: !!S.folder, list });
+    }
+    const pics = {};
+    for (const [k, p] of Object.entries(m.pics && typeof m.pics === 'object' ? m.pics : {})) if (sets.some(S => !S.folder && S.main === k) && p === picOf(k) && has.has(p)) pics[k] = p;
+    const pic = m.pic === picOf(m.prefab) && has.has(m.pic) ? m.pic : '';
+    return { prefab: m.prefab, pic, sets, pics, from: typeof m.from === 'string' ? m.from.slice(0, 64) : '' };
+  }
+  // where the sets of files coming into a scene go (P2's rule, the same for another scene's prefab and for a bundle): a set
+  // whose files the scene lacks, or holds the same of (o.same: [[given, here]] -> Promise of [true/false]), goes to its own
+  // paths (the same ones used as they are); a set with a file by one of its names that holds something else goes under
+  // from-<scene>/ (an original under originals/from-<scene>/; from-<scene> 2/ when that too is taken, up to 5), so a model
+  // still finds what it names beside it and the scene's own file is never swapped; a recording or a painting, which keep to
+  // their folders, and a set too deep for a folder of its own, each file numbered where it is (o.free(path, taken)); a data
+  // network's folder that cannot go under from-<scene>/ is refused (thrown). o.has(path): the scene holds it; o.seg: a
+  // folder's name made safe; o.from: the scene it comes from.
+  // -> { map (each set's main path -> its new one, those that changed), copy: [{ from, to }], kept: [paths used as they
+  // are], moved (sets not at their own paths) }
+  async function lodge(sets, o) {
+    const seg = o.seg || (s => s), pre = i => seg('from-' + (o.from || 'elsewhere') + (i > 1 ? ' ' + i : ''));
+    const under = (p, i) => {
+      if (i === 0) return p;
+      if (/^(recordings|paintings)\//.test(p)) return '';   // (numbered in their folder, below)
+      const q = /^originals\//i.test(p) ? 'originals/' + pre(i) + '/' + p.slice(10) : pre(i) + '/' + p;
+      return q.split('/').length <= 5 && q.length <= 200 ? q : '';
+    };
+    const map = new Map(), copy = [], kept = [], planned = q => copy.find(c => c.to === q);
+    let moved = 0;
+    for (const S of sets) {
+      let chose = null;
+      for (let i = 0; i < 6 && !chose; i++) {
+        const to = S.list.map(p => under(p, i));
+        if (to.some(q => !q)) continue;
+        // (a path another set already brings a different file to is taken; the same file is fine)
+        if (to.some((q, j) => planned(q) && planned(q).from !== S.list[j])) continue;
+        const pairs = S.list.map((p, j) => [p, to[j]]).filter(([, q]) => o.has(q) && !planned(q));
+        const same = pairs.length ? await o.same(pairs) : [];
+        if (pairs.every((x, k) => same[k] === true)) chose = to;
+      }
+      if (!chose && S.folder) throw new Error(`the folder ${S.main} could not be brought from ${o.from || 'elsewhere'}: this scene has another by that name, and from-${o.from || 'elsewhere'}/ would be too deep`);
+      if (!chose) chose = S.list.map(p => o.free(p, q => o.has(q) || !!planned(q)));
+      if (chose[0] !== S.list[0]) moved++;
+      S.list.forEach((p, j) => { const q = chose[j]; if (planned(q)) return; if (o.has(q)) { if (!kept.includes(q)) kept.push(q); } else copy.push({ from: p, to: q }); });
+      map.set(S.main, S.folder ? chose[0].slice(0, chose[0].length - (S.list[0].length - S.main.length)) : chose[0]);
+    }
+    for (const [a, b] of [...map]) if (a === b) map.delete(a);
+    return { map, copy, kept, moved };
+  }
+
+  // the names a prefab tries in turn when its own is taken, 100 at most: Door, Door 2, Door 3 ...; one numbered as these are
+  // (2 to 99 after a space) goes on from its number, so Door 2 taken gives Door 3, never Door 2 2 (review of P4, 8
+  // December 2026); another number is part of its name (Room 101 gives Room 101 2, Level 1 gives Level 1 2)
+  function nameTries(name) {
+    const m = /^(.*\S) ([2-9]|[1-9]\d)$/.exec(name), base = m ? m[1] : name, out = [name];
+    for (let n = m ? +m[2] + 1 : 2; out.length < 100; n++) out.push(base + ' ' + n);
+    return out;
+  }
+
+  return { KINDS, PLACED, TURNED, REFS, FILES, FOLDERS, OUT, each, remap, refsOut, files, refile, quarterOf, turnFor, pivotOf, turnP, turnQ, turnYaw, turnKeys, turnMotion, toFrame, fromFrame,
+    LISTS, text, picOf, refileLayout, BUNDLE, bundleOf, bundleRead, lodge, nameTries };
 }
 // the studio's own (placing and saving prefabs: e6zq_prefab.js)
 const PREF = makePREF();
