@@ -1867,6 +1867,13 @@ with it and the round threw in nmd. It now steps the headset until `HOST.home.ca
 (`pressCard`). The same night `sameRound` learnt to read the developer-only row's computed display: `#shared .row`'s
 flex had kept a row with `hidden` on screen.
 
+`--net` (8 December 2026, red on v320 and v323 in every run, nine of fourteen checks, about 720 s) was the same fault:
+its pages B, C and E join by `#s=XYZ` and follow the ppicell station at once, and B's log on v323 reads `boot`, then
+`station ... how: follow` at 233 ms and `own story` (airports) at 307 ms. B then stayed unfollowed in story mode on the
+cell story the room had queued, so A's explore mode, limits, grouping, Sides and shared network never reached it and
+B's pick and limits never reached A; every check that needed B or the late joiner C following failed with it, and the
+last check's E likewise. On v324 (`HOST.collab.booting`) the round is green alone in 55 s with no change to the test.
+
 ### collab.mjs --quick
 
 `--quick` runs only the last story in the per-story part.
