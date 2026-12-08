@@ -9,8 +9,9 @@ The template for a story whose scene is the Earth: `tools/packages/template/` wi
 
 - `sets/earth.js`: the Earth as a set (`globeSet`, its land drawn in the load's steps by `globePrep`), with a View
   control for explore mode (Whole, Europe).
-- `engine/e2_scene.js`: your own copy of the default with the globe's options (`const GLOBE = globeOptions({ ... })`:
-  explore's first view, named views, named places; colours and limits unsaid are the airports story's) and the lines
+- `engine/e2_scene.js`: the default scene extended (its first line `//#extend`, since F2, 8 December 2026: the default's
+  lines and its later fixes stay yours) by the globe's options (`const GLOBE = globeOptions({ ... })`: explore's first
+  view, named views, named places; colours and limits unsaid are the airports story's) and the lines
   `//#use @globe-look` and `//#use globeSet globePrep`.
 - `timeline.json`: a two-chapter story on the globe as data: the camera on its views (`cam` events, `"view": "europe"`,
   `spin` in degrees of longitude), a label on a place by name (`"at": "vienna"`, one of `GLOBE.places`) and one by number

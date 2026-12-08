@@ -2,32 +2,32 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (18.1 KB)
-- 200: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (28.8 KB)
-- 458: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 498: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
-- 570: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 592: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 640: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 663: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 710: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 740: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 788: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 852: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
-- 931: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
-- 1035: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 1121: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1204: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1273: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1323: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1377: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
-- 1451: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1505: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1532: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1605: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
-- 1645: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1698: A free head (v280 to v282) (3.8 KB)
-- 1735: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.7 KB)
-- 1976: From CLAUDE.md (6.4 KB)
+- 200: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (29.3 KB)
+- 462: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 502: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
+- 574: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 596: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 644: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 667: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 714: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 744: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 792: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 856: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
+- 935: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
+- 1039: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 1125: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1208: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1277: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1327: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1381: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
+- 1455: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1509: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1536: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1609: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
+- 1649: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1702: A free head (v280 to v282) (3.8 KB)
+- 1739: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.7 KB)
+- 1980: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -233,7 +233,11 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   airports', which read as the default since step 18, was deleted on 7 December 2026, the owner's word, and the same day
   (the framework's part 2) the nine heads that differed from it only in comment lines, cellstress, crowds, dive, the
   exposome, hello, ppicell, proteins, spatial and zoom: each takes the default, `progdiff` 0; every other head differs in
-  code). Every build refuses a name declared at top level twice (a part
+  code). Since F2 (8 December 2026; `tools/engine/SPEC.md`, "Extending a default" and "The row parts the build adds") an
+  own file beginning `//#extend` is the default with the story's lines after its last `//#use` line (airports' head and
+  panel, the globe template's scene; `-name` on that line drops a default's part), and the build adds the headset's
+  drawing parts a story's `PANES` rows need to a default or `//#extend` file (only airports' panel gets any: the eight its
+  rows drew with in its old copy). Every build refuses a name declared at top level twice (a part
   taken and the story's own, a part taken twice, a variant beside a group's part, or twice by the story's own text),
   naming each place and the way out (`-name` on the group's line): the studio's guard, counting the depth of braces.
   Test: `node tools/engine/test-groups.mjs`.

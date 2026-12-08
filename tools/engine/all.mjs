@@ -43,7 +43,7 @@ import { assemble } from './late.mjs';
 import { packed } from './pack.mjs';
 import { engineFile, hasEngine } from './groups.mjs';
 import { usesTable, reaches } from './uses.mjs';
-import { PROGRAM_MOVED } from './story.mjs';
+import { PROGRAM_MOVED, storyFiles } from './story.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), tools = path.join(here, '..'), root = path.join(tools, '..');
 const check = process.argv.includes('--check');
 // (files given: only the builds a change to them reaches, from the who-takes-what table; a file outside packages/ means all)
@@ -109,8 +109,15 @@ if (moved.size) {
 if (check && !only) {
   const code = t => t.split('\n').map(l => l.replace(/(^|\s+)\/\/.*$/, '')).join('\n').replace(/\/\*[\s\S]*?\*\//g, ' ').split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
   const useOf = f => { const u = new Set(); if (fs.existsSync(f)) for (const m of fs.readFileSync(f, 'utf8').matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) u.add(n); return u; };
-  // (a story's engine file as its build reads it, P1-3: its own or the default, its groups resolved, tools/engine/groups.mjs)
-  const storyUse = (k, area) => { const src = path.join(root, 'packages', k, 'src'); return fs.existsSync(path.join(src, 'engine')) && hasEngine(src, area) ? new Set(engineFile(src, area).uses.map(u => u.name)) : new Set(); };
+  // (a story's engine file as its build reads it, P1-3: its own or the default, its groups resolved, tools/engine/groups.mjs;
+  // F2: an //#extend file's default and own lines, and the parts the build adds for the rows of PANES, story.mjs storyFiles)
+  const filesOf = new Map(), storyUse = (k, area) => {
+    const src = path.join(root, 'packages', k, 'src');
+    if (!fs.existsSync(path.join(src, 'engine')) || !hasEngine(src, area)) return new Set();
+    if (!filesOf.has(k)) { let F = null; try { F = new Map(storyFiles(src, k).map(e => [e.area, e])); } catch (e) { /* each file alone */ } filesOf.set(k, F); }
+    const F = filesOf.get(k);
+    return new Set(((F && F.get(area)) || engineFile(src, area)).uses.map(u => u.name));
+  };
   // (every part the studio takes: [area, name], from each studio engine file's //#from line and its //#use lines)
   const shared = [], SE = path.join(tools, 'studio', 'engine'), built = new Map();
   for (const f of fs.readdirSync(SE).filter(f => f.endsWith('.js')).sort()) {

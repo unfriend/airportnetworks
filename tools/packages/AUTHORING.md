@@ -32,12 +32,15 @@ The files you edit:
 | `src/engine/e4_explore.js` | explore mode: scenes, tabs, `PANES`, the shared state `XDEF` (section 5) |
 | `src/test-data.mjs` | a check for each number the story quotes (section 10) |
 
-The other engine files are shared defaults: copy one into `src/engine/` only to change it (section 2, "Your own engine
-file").
+The other engine files are shared defaults. To add to one (a part, a constant of your own), write a file of its name in
+`src/engine/` whose first line is `//#extend`: your lines join the default's, and its later fixes still reach you
+(section 2, "Your own engine file"). The parts your pane rows draw with in the headset (a slider's `numRow`, a list's
+`drawList` ...) the build adds itself.
 
 What tells you what is wrong. The build fails, saying what to write, on: a `needs` too low (it prints the lowest your
-story can state; a higher one is a note), a pane row whose drawing part you do not take (the `//#use` line to add), a
-name declared twice, a timeline line or set your text does not have, a changed shared state without a new `COLLAB_V`.
+story can state; a higher one is a note), a pane row whose page part you do not take (the `//#use` line to add to
+`e4_explore.js`), a name declared twice, a timeline line or set your text does not have, a changed shared state without a
+new `COLLAB_V`.
 `check.mjs --load` then plays the story in a page, opens explore mode and paints the headset's panel on every tab. What
 passes both opens in a headset; how it looks and feels there stays untested until someone wears one (section 7).
 
@@ -134,7 +137,7 @@ and the default engine files take the clean-ups' parts of 7 December 2026); take
 and the build tells you to raise it. Keep a higher `needs` only where your story leans on a change made inside a part that
 kept its name, which no floor sees: an older app would open it and draw it wrong. The floors are in
 `tools/engine/story.mjs` (`FIRST_SHELL`, `NEEDS_FLOOR`, `PART_FLOOR`, `ROW_FLOOR` and the rest; `needsFloor`). A set of yours that takes `smin`, `smax` or `perp` (a `//#use`
-line in your own `engine/e1_head.js`, a copy of the default, before `//@@SETS@@`) is drawn by `tools/engine/shot.mjs`,
+line in your own `engine/e1_head.js`: `//#extend`, then `//#use smin smax perp`, section 2) is drawn by `tools/engine/shot.mjs`,
 not by a `harness.html` of your own that loads set files with the kit alone.
 
 Your build also writes `src/program.json` (7 December 2026, the part-reach record): a fingerprint of your whole program,
@@ -217,9 +220,36 @@ headset's panel: each tab's pane drawn from `PANES`, the twin of its HTML pane) 
 explore mode, the address `#<key>&explore&...`, the returned object). Later improvements to them reach your story with
 no work of yours.
 
-**Your own engine file.** Where your story needs one of the five to say something else (a part added to or taken off a
-`//#use` line, `FRAME` for a set drawn in another's frame as hello's path lies on its ring, a pane drawn by hand, a
-field carried into explore mode, a place read from the address), copy the default into your `engine/` and change the
+**Your own engine file: add to the default** (`//#extend`, F2, 8 December 2026). Where your story needs one of the five
+to say more (a part added, a constant of your own such as `XR_CARRY`, a part of the default replaced by yours), write a
+file of the same name in your `engine/` whose first line is `//#extend`, then only your lines:
+
+```
+//#extend -XR_TITLE
+// the panel's title: the story's own name
+const XR_TITLE = 'My story';
+// the airport's stats with a swatch
+//#use stats~3
+```
+
+The build reads it as the default with your lines in it, so the default's later fixes still reach your story. Your lines
+go straight after the default's last `//#use` line: at the end of `e2_scene.js`, `e5_xr.js` and `e6_panels.js`; in
+`e1_head.js` before `KEY` and the sets (so a part your sets use as they load, `MATHS`, `smin`, goes there); in
+`e7_app.js` before the closing `});`. `-name` on the `//#extend` line drops a part of the default (as on a group's line:
+`//#extend -xrCap` in `e5_xr.js` makes its `//#use @xr` a `//#use @xr -xrCap`; a variant by its whole name, as the
+default's line writes it, `-audioInit~2`); then declare your own, or take another variant, among your lines. A part the default takes already may not be named again (drop it first to place it yourself),
+and a name declared twice fails the build, saying to write the `-name` on the `//#extend` line. Airports' head and panel
+are such files (`packages/airports/src/engine/e1_head.js`, `e6_panels.js`); `tools/engine/SPEC.md`, "Extending a
+default", has every rule.
+
+You need no file at all for the parts your pane rows draw with in the headset: the build adds them (a `num` row's
+`numRow`, a `list` row's `drawList`, a `search` row's `searchField KROWS drawKeyboard` and `xrPickSuggestion` ...) to the
+default and to an `//#extend` file, after its last `//#use` line with a comment saying so (`tools/engine/SPEC.md`, "The
+row parts the build adds"). The page's (in `e4_explore.js`, always yours) you add yourself; the build names them.
+
+**Your own engine file: a whole copy.** Only where your story must change the default's own lines (`FRAME` for a set
+drawn in another's frame as hello's path lies on its ring, a pane drawn by hand, a field carried into explore mode by
+`APP.enterExplore`, a place read from the address in `initEnd`), copy the default into your `engine/` and change the
 copy:
 
 ```
@@ -227,11 +257,12 @@ cp tools/engine/defaults/e2_scene.js packages/<key>/src/engine/
 ```
 
 From then on that file is yours: the build takes it instead of the default, and improvements to the default no longer
-reach it (`node tools/engine/groups.mjs` lists, for each default, the stories that take it). So copy only the file you
-must change, and change as little as you can. Where this guide says to add a part to `engine/e1_head.js`,
-`e2_scene.js`, `e5_xr.js`, `e6_panels.js` or `e7_app.js`, it means your own copy. A story that has its own file that
-reads exactly as the default does is told so by its build's `--check` (*it may go*): delete it, and the build takes the
-default with the same result. An own `e1_head.js` that differs from the default only in its first comment (the story's
+reach it (`node tools/engine/groups.mjs` lists, for each default, the stories that take it and those that extend it), nor
+does the build add your rows' parts to it (it fails, naming the `//#use` line to add). So copy only the file you must
+change, and change as little as you can. Where this guide says to add a part to `engine/e1_head.js`, `e2_scene.js`,
+`e5_xr.js`, `e6_panels.js` or `e7_app.js`, it means your own file: an `//#extend` one, or your copy. A story that has its
+own file that reads exactly as the default does is told so by its build's `--check` (*it may go*): delete it, and the
+build takes the default with the same result. An own `e1_head.js` that differs from the default only in its first comment (the story's
 description, as the older stories had it) is no reason to keep one: the default's comment points to the `README.md`
 beside `src/`, so move the description into `packages/<key>/README.md` and take the default (airports did, step 18). The
 build's note says *may go* only for a file that reads byte for byte as the default; `node tools/engine/groups.mjs` also
@@ -319,7 +350,7 @@ layers, no whole panel uploads, and measure on the headset.
 **Drawing many things: the shared parts.** Thousands of balls, a crowd of molecules or more than about 20 labels go
 through the engine's drawing parts rather than code of your own (`DRAWING.md`, "Shared drawing parts", has what each
 draws and its numbers; `tools/engine/SPEC.md`, "The drawing parts", its calls). Add their names to a `//#use` line of
-your own copies (section 2, "Your own engine file"): `MATHS` and `SLICE` to `engine/e1_head.js`'s (a set file may call
+your own files (section 2, "Your own engine file": an `//#extend` file is enough): `MATHS` and `SLICE` to `engine/e1_head.js`'s (a set file may call
 them as it loads), `BALLD`, `molCoarse`, `MOLC` and `LABELD` to `engine/e2_scene.js`'s (`MOLC` needs `BALLD`,
 `molCoarse` and the molecule parts `MOLS molLoad molParse molMaterial` before it; `packages/drawlab/src/engine/` has
 both lines). Then, in a set:
@@ -590,8 +621,9 @@ listener (lbi's '/' key to the search), `//#use @chapters -chapterItems`. A key 
 SEARCH_KEY = '/'` and the shared `initKeys` takes it (`needs` 320; airports). A story with effects in a room or more to
 dispose writes the whole returned object itself (the flock, the robots, crowds). `@init`, `initGo` and `storyReturn` are
 in the default `e7_app.js`: to change one, take your own copy (section 2, "Your own engine file"). A set's small helpers
-`smin`, `smax` and `perp` are parts of `e1_head` too: add them to its `//#use` line in your own copy (`...
-d_smooth_clamp smin smax`); the shared set harness (section 10) has them, a story's own old `harness.html` does not.
+`smin`, `smax` and `perp` are parts of `e1_head` too: take them in an `engine/e1_head.js` of `//#extend` and `//#use smin
+smax` (section 2), or on the `//#use` line of your own copy; the shared set harness (section 10) has them, a story's own
+old `harness.html` does not.
 Never write your own copy: since 7 December 2026 the build fails on a `smin`, `smax` or `perp` a story declares itself
 beyond the copies the older stories already held (`HELPER_COPIES` in `tools/engine/story.mjs`); a different function
 that happens to be called `perp` takes another name.
@@ -719,7 +751,7 @@ slider moves). Every kind, its HTML and its headset numbers: `tools/engine/SPEC.
 Section 10 shows how to look at both panes without a headset.
 
 A pane you would rather draw by hand stays possible: write your own `render<Tab>()` and, in your own
-`engine/e6_panels.js` (a copy of the default), your own `drawTabPane(ctx, P, x, y, W, bottom)` that calls
+`engine/e6_panels.js` (`//#extend -drawTabPane`, or a copy of the default), your own `drawTabPane(ctx, P, x, y, W, bottom)` that calls
 `drawPane(X.tab, ...)` for the tabs `PANES` describes and your `draw<Tab>Pane` for the others (soil's Scenes tab is the
 shared `drawScenesPane`). Then keep the two in step. The canvas's helpers (all in `tools/engine/e6_panels.js`; each `id`
 names one thing on the panel, for pointing), for such a pane or a custom row's `draw`:
@@ -733,16 +765,20 @@ names one thing on the panel, for pointing), for such a pane or a custom row's `
 - `vSlider(ctx, P, id, x, y, w, value, lo, hi, colour, set)`: a slider 48 px high; dragging it calls `set(v)` with
   `v` not rounded.
 
-The parts a row kind needs are `//#use` lines of yours. The build checks them for every kind but a custom row (since 8
-December 2026; before, only `search`, `list`, `seg`, `plot` and `ends`): a missing part fails the build, which names it,
-the `//#use` line to add and the file (and says when you take the default `e6_panels.js` and must copy it first), and a
-missing name of your own (a slider's `NUM`, `sOf`, `vOf`, `setNum`) says where to declare it; `list`, `seg`, `plot` and
+The parts a row kind needs on the page are `//#use` lines of yours in `e4_explore.js`; those it needs in the headset
+(the `e6_panels.js` column, and `xrPickSuggestion` in `e5_xr.js`) the build adds itself where the file is the default or
+an `//#extend` file (since F2, 8 December 2026: nothing to write; a slider needs no copy of `e6_panels.js`). The build
+checks them for every kind but a custom row (since 8 December 2026; before, only `search`, `list`, `seg`, `plot` and
+`ends`): a missing part it cannot add (a page part, or a headset part your own whole copy of `e6_panels.js` lacks) fails
+the build, which names it, the `//#use` line to add and the file, and a missing name of your own (a slider's `NUM`,
+`sOf`, `vOf`, `setNum`) says where to declare it; `list`, `seg`, `plot` and
 `ends` also ask for `needs` 320, `search` 311. A custom row's `html` and `draw` are yours: what they call throws when the
 row is first drawn, and `check.mjs --load` paints the page's pane and the headset's panel on every tab (section 10), so
 it shows there. The build reads as a row each object written in a tab's list (or pushed, concatenated or mapped into it):
 a `num` or `stats` key inside a row (a list's items), in a table or in a constant of yours is no row and asks for
 nothing; a row you first keep in a constant is not read, and only `check.mjs --load` meets it. By kind, in `e4_explore.js` and in `e6_panels.js` (the default `e6_panels.js` takes
-`drawTabPane drawPane flow head~2 vSlider stats`; a row that needs more, `numRow` or `stats~2`, needs your own copy):
+`drawTabPane drawPane flow head~2 vSlider stats`; the build adds the rest of this column for your rows; a variant, `stats~2`
+or `stats~3`, you take yourself: `//#extend -stats` and `//#use stats~3`):
 
 | Rows | `e4_explore.js` | `e6_panels.js` |
 | --- | --- | --- |
@@ -819,7 +855,8 @@ function syncNums() {
 }
 // in the tab's rows in PANES:   { num: 'n' }
 // in buildExplore(), once:      $('#explore').addEventListener('input', paneInput);
-// e6_panels.js (your own copy): //#use numRow vSlider (drawPane draws the row: its name, its value, the slider)
+// e6_panels.js: nothing (F2): the build adds numRow to the default (vSlider is the default's); drawPane draws the row,
+// its name, its value, the slider
 ```
 
 A room's value comes back through the same setter (XDEF's `set`), once it passed `ok`.
@@ -845,9 +882,10 @@ const searchItem = (i, side) => [ITEMS[i].sym, ITEMS[i].name, ITEMS[i].group];  
 function searchPick(i, text) { /* i picked (null: the query as typed, Enter with nothing marked) */ }
 ```
 
-and the parts on `//#use` lines: `searchBox attachSuggest` in `e4_explore.js`, `searchField KROWS drawKeyboard` in your
-own `e6_panels.js`, `xrPickSuggestion` in `e5_xr.js` (`needs` 311). The build refuses a search row while one of these is
-missing, naming it, and a `needs` below 311. On the page the box is written once and kept, so a redraw never loses what
+and the parts on `//#use` lines: `searchBox attachSuggest` in `e4_explore.js` (yours); `searchField KROWS drawKeyboard` in
+`e6_panels.js` and `xrPickSuggestion` in `e5_xr.js`, which the build adds to the defaults and to `//#extend` files (F2; a
+whole copy of yours takes them itself) (`needs` 311). The build refuses a search row while one of these is missing,
+naming it, and a `needs` below 311. On the page the box is written once and kept, so a redraw never loses what
 is typed; in the headset the row is a search button that opens the keyboard, which takes the pane while open (close it
 in your `pickTab`: `XR.kbd.open = false`). A fourth item from `searchItem(i, 'xr')` colours its note in the headset.
 `const KBD = { hint, noun, tip, row, digits, space, pair }` changes the keyboard: `hint` its hint line (words, or a
@@ -1036,14 +1074,14 @@ changes. Its timers it does not: that is `dispose()`.
 When no hook does what you need, replace the part:
 
 1. Find the part: `tools/engine/<file>.js`, its `//#part <name>` line and the comment above it.
-2. In your engine file of the same name (for `e1_head`, `e2_scene`, `e5_xr`, `e6_panels` or `e7_app`, first a copy of
-   the default: section 2, "Your own engine file"), take the name out of its `//#use` line.
+2. In your engine file of the same name, take the name out of its `//#use` line (for `e1_head`, `e2_scene`, `e5_xr`,
+   `e6_panels` or `e7_app` that you take as the default: a file `//#extend -<name>`, section 2, "Your own engine file").
 3. Write your own declaration with the same name, in the same file, where the part stood.
 4. Build, and read the whole program if in doubt: `node packages/<key>/src/build.mjs --full -`.
 
 The trap: forget step 2 and the name is declared twice. The build refuses that (since step 6): a name declared twice at
 top level, a part you take and your own declaration or two of your own, fails the build, and the message names both
-places and says to write `-name` on the group's line or to rename yours. Read `node tools/engine/hooks.mjs <key>` too:
+places and says to write `-name` on the group's line (or the `//#extend` line) or to rename yours. Read `node tools/engine/hooks.mjs <key>` too:
 your replacement shows as NEW (a warning, not a failure).
 
 Replace as little as you can. A replaced part no longer gets the shared fixes. Since slice S6 no built story replaces a
@@ -1276,7 +1314,7 @@ guide describes.
 | - | done (needs 320, 7 December 2026; airports): the rest of airports on the template: its panes and the bar in `PANES` (the rows `list`, `seg`, `big`, `plot`, `ends`, section 5), its state in `XDEF` (the kind `int[]`, `COLLAB_V` 1, `FORMAT` `networks-68`), the shared `sfxPos`, `initKeys` with `SEARCH_KEY`, `xrPickSuggestion` |
 | F1 | done (8 December 2026, tools only): the build checks each pane row's drawing parts and `needs` (the plain build too, printing the lowest `needs`); `check.mjs --load` paints the headset's panel on every tab; `shot.mjs` prints the params as drawn (sections 1, 5 and 10) |
 | F5 | done (8 December 2026, tools only): `node tools/packages/new.mjs <key> [--globe]`, both templates with a data file and `FACTS`, the quick start at the top of this guide |
-| F2 | coming: defaults you add to instead of replacing (`//#extend`), and the build adding the drawing parts each pane row needs, so a slider needs no copy of `e6_panels.js`; airports first |
+| F2 | done (8 December 2026, tools and airports' sources; airports' program the same lines, moved): defaults you add to instead of replacing (`//#extend`, `-name` to drop a part), and the build adding the headset's drawing parts each pane row needs, so a slider needs no copy of `e6_panels.js`; airports' head and panel and the globe template's scene extend the defaults (section 2) |
 | F3 | coming: the plumbing out of your files: `exploreTargets`, `buildExplore`, `pickTab`, `renderAll` and the pick stubs as default parts with small hooks, one list of sets; airports first |
 | F4 | coming: each control described once in `XDEF` (`num`, `toggle`, `param`): a slider or an on/off switch in a line or two, a `toggle` row kind |
 | F6 | coming: the narration as data in both templates, proven with a synthetic voice |
@@ -1315,12 +1353,11 @@ placed and faded, explore mode; `node tools/engine/test-globe.mjs` builds it as 
   Its views are `default` (`GLOBE.explore`) and each of `GLOBE.views`, so `cam(t, 'earth', 'europe')` and explore mode's
   View control take them as any set's; its anchors are `centre` and each of `GLOBE.places`; a place by number is
   `'lat_lon'`. A view or control you add to `GLOBE.views` goes into the View control's options too.
-- `engine/e2_scene.js`, your own copy of the default with the globe's options before the parts and its two lines after
-  them:
+- `engine/e2_scene.js`, the default scene extended (`//#extend`, section 2) with the globe's options and its two lines:
 
   ```js
+  //#extend
   const GLOBE = globeOptions({ explore: [30, 10, 2.2, 0, 0], views: { europe: [50, 12, 0.9] }, places: { vienna: [48.2, 16.4] } });
-  ...
   //#use @globe-look
   //#use globeSet globePrep
   ```

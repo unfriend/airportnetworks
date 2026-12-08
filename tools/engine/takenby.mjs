@@ -1,7 +1,8 @@
 // The who-takes-what tables of tools/engine/SPEC.md, written from the builds' own sources (7 December 2026), as
 // tools/docs/toc.mjs writes the detail files' tables of contents: what each story and each template takes is read as its
-// build reads it (tools/engine/groups.mjs engineFile: its own engine files or the defaults, groups resolved; the parts'
-// report tools/engine/parts.mjs reads them the same way) and, for another story's sets, from every build's --uses
+// build reads it (tools/engine/story.mjs storyFiles: its own engine files, the defaults or a default an //#extend file adds
+// to, groups resolved, and the parts the build adds for the rows of PANES; the parts' report tools/engine/parts.mjs reads
+// them the same way) and, for another story's sets, from every build's --uses
 // (tools/engine/uses.mjs). No list of who takes what is kept by hand.
 // usage (from anywhere): node tools/engine/takenby.mjs [--check] [file.md ...]   (default file: tools/engine/SPEC.md)
 //   rewrites only what stands between a marker line <!-- takenby: <kind> [args] (tools/engine/takenby.mjs) --> and the
@@ -16,8 +17,9 @@
 //             written: the groups that bring the part, each with who takes it through them, then who names it alone.
 //   list <area>:<name>,<name> ...   a table written whole: a row a part or group (@name) of that area in that order, rows
 //             with the same takers in a row of one area joined into one.
-//   defaults  a table written whole: each default engine file, who takes it, whose own file reads the same (it may go)
-//             and whose differs only in comment and blank lines.
+//   defaults  a table written whole: each default engine file, who takes it, who extends it (an own file beginning
+//             //#extend, F2, with its -drops), whose own file reads the same (it may go) and whose differs only in
+//             comment and blank lines.
 //   uses      a table written whole: each story file another story's build takes, and who takes it (uses.mjs --json),
 //             with the line of counts uses.mjs prints.
 // The takers: every packages/<key>/src/engine (the built stories on the shared engine, drawlab among them) and the two
@@ -29,6 +31,7 @@ import { fileURLToPath } from 'url';
 import { GROUPS, groupNames, engineFile, hasEngine, resolve, DEFAULTABLE, DEFAULTS } from './groups.mjs';
 import { parts } from './parts.mjs';
 import { usesTable } from './uses.mjs';
+import { storyFiles } from './story.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(here, '..', '..');
 const ARGS = process.argv.slice(2), check = ARGS.includes('--check');
 const files = ARGS.filter(a => !a.startsWith('--'));
@@ -59,19 +62,25 @@ export function survey(T = takers()) {
   for (const t of T) {
     const own = fs.readdirSync(path.join(t.src, 'engine')).filter(f => /^e\d.*\.js$/.test(f)).map(f => f.slice(0, -3));
     const areas = [...new Set([...own, ...DEFAULTABLE.filter(f => hasEngine(t.src, f))])].sort();
+    // (as the build reads them, F2: the parts the build adds for the rows of PANES among them; a taker without the seven
+    // engine files, which no build takes, is read file by file)
+    let F = null;
+    try { F = new Map(storyFiles(t.src, t.name).map(e => [e.area, e])); } catch (e) { /* read each alone below */ }
     for (const area of areas) {
-      const ef = engineFile(t.src, area);
+      const ef = (F && F.get(area)) || engineFile(t.src, area);
       for (const u of ef.uses) {
         let group = null;
         if (u.via) { const gs = USE.exec(u.via)[1].trim().split(/\s+/).filter(n => n[0] === '@').map(n => n.slice(1)); group = gs.find(g => isGroup(g) && groupNames(g).includes(u.name)) || null; }
         add(takes, area + ' ' + u.name, { who: t, group, def: ef.isDefault });
       }
-      for (const l of ef.raw.split('\n')) {
+      ef.raw.split('\n').forEach((l, i) => {
         const m = USE.exec(l.replace(/\r$/, ''));
-        if (!m) continue;
+        if (!m) return;
         const toks = m[1].trim().split(/\s+/), drops = toks.filter(n => n[0] === '-').map(n => n.slice(1));
-        for (const n of toks) if (n[0] === '@' && named.has(n.slice(1))) add(named, n.slice(1), { who: t, drops: drops.filter(d => groupNames(n.slice(1)).includes(d)), def: ef.isDefault });
-      }
+        // (a group line of the default an //#extend file adds to counts as taken through the default)
+        const def = ef.isDefault || !!(ef.lines && ef.lines[i] && ef.lines[i][2]);
+        for (const n of toks) if (n[0] === '@' && named.has(n.slice(1))) add(named, n.slice(1), { who: t, drops: drops.filter(d => groupNames(n.slice(1)).includes(d)), def });
+      });
     }
   }
   return { takes, named };
@@ -175,14 +184,20 @@ const KINDS = {
     for (const f of DEFAULTABLE) {
       const def = path.join(DEFAULTS, f + '.js');
       if (!fs.existsSync(def)) continue;
-      const want = resolve(fs.readFileSync(def, 'utf8'), f).text, take = [], same = [], near = [];
+      const want = resolve(fs.readFileSync(def, 'utf8'), f).text, take = [], ext = [], same = [], near = [];
       for (const t of ctx.T) {
-        if (!fs.existsSync(path.join(t.src, 'engine', f + '.js'))) take.push({ who: t });
-        else { const own = engineFile(t.src, f).text; if (own === want) same.push({ who: t }); else if (norm(own) === norm(want)) near.push({ who: t }); }
+        if (!fs.existsSync(path.join(t.src, 'engine', f + '.js'))) { take.push({ who: t }); continue; }
+        // (the story's own file as written, deliberately not storyFiles: whether that file may go is a question of its
+        // text. The row parts the build adds stay the same without it: an //#extend file's go to the default's text in
+        // its place, and a whole copy that builds lacks none, so the default gets none added either)
+        const e = engineFile(t.src, f), own = e.text;
+        if (own === want) same.push({ who: t });
+        else if (e.extends) ext.push({ who: t, drops: e.drops });
+        else if (norm(own) === norm(want)) near.push({ who: t });
       }
-      rows.push([code(`defaults/${f}.js`), who(take, ctx.T), same.length ? who(same, ctx.T) : 'none', near.length ? who(near, ctx.T) : 'none']);
+      rows.push([code(`defaults/${f}.js`), who(take, ctx.T), ext.length ? who(ext, ctx.T, { drops: true }) : 'none', same.length ? who(same, ctx.T) : 'none', near.length ? who(near, ctx.T) : 'none']);
     }
-    return ['', row(['Default', 'Taken by', 'Its own file the same (it may go)', 'Its own file the same but for comment and blank lines']), row(['---', '---', '---', '---']), ...rows.map(row), ''];
+    return ['', row(['Default', 'Taken by', 'Extended by (`//#extend`, with its drops)', 'Its own file the same (it may go)', 'Its own file the same but for comment and blank lines']), row(['---', '---', '---', '---', '---']), ...rows.map(row), ''];
   },
   async uses(lines, args, ctx) {
     const { table: U, errors } = await usesTable(ROOT);
