@@ -4814,6 +4814,20 @@ async function allRound() {
   // (every panel drawn: the Stories screen's cards are drawn two new ones a frame, XR.landN, so each counts as a frame here;
   // and the set of cards the story PK's card is in on show first, HOST.menu, v188: PICK_STORY is one of the Experiments)
   const redraw = () => H.evaluate(k => (HOST.menu.open(HOST.menu.of(k)), HOST.cur.peek('xrUpdate(APP.mode === "story" ? storyState(storyT(APP.t)) : XS), XR.panels.forEach(P => { XR.landN = 0; P.last = ""; P.t = -1e9; panelTick(P, performance.now() + 1e6); })')), PICK_STORY);
+  // (the card of story k on the headset's arch, pressed: its region's own press. The arch is the shell's, HOST.home's (v270),
+  // built again for the set on show only in its frame (HOST.menu.open counts HOST.listRev up, nothing more), so frames
+  // until HOST.home.cards() names k on a drawn, shown card; an index into HOST.menu.cards() read the arch still on the main
+  // set and pressed its third card, nmd. Returns the keys it found, or null)
+  const pressCard = k => H.evaluate(async k => {
+    const cards = () => HOST.home.cards();
+    for (let i = 0; i < 80; i++) {
+      const C = cards(), j = C.findIndex(c => c.key === k), P = j > 0 && C[j].visible && C[j].hash && HOST.home.parts().land[j], r = P && P.regions.find(r => r.id === 'card');
+      if (r) { r.fn(); return C.map(c => c.key); }
+      window.__xr.step(); HOST.cur.peek('xrUpdate(APP.mode === "story" ? storyState(storyT(APP.t)) : XS)');
+      await new Promise(res => setTimeout(res, 16));
+    }
+    return null;
+  }, k);
   // the first headset: aligned in the room, in AR, it moves the page's arc in front of its head, facing away from it
   await ready(H, 'airports');
   const aId = await A.evaluate(() => HOST.collab.id), hId = await H.evaluate(() => HOST.collab.id);
@@ -4862,9 +4876,8 @@ async function allRound() {
   if (shots) { fs.mkdirSync(shots, { recursive: true }); await headView(H, path.join(shots, 'all-1-arc.png'), HEAD.yaw, -0.08, [1280, 800]); }   // (the arc's cards, as the first headset sees them)
   // a card pressed on the headset (its landing card's region) picks that story for everyone at the arc: the pages too
   await redraw();
-  await redraw();   // (its set opened: the arch built again, drawn whole)
-  // (the card of story k on the headset's arch: its place in the set on show, after the header)
-  const press = await H.evaluate(k => { const P = HOST.home.parts().land[HOST.menu.cards().findIndex(m => m.key === k) + 1], r = P && P.regions.find(r => r.id === 'card'); if (r) r.fn(); return !!r; }, PK);   // (v270: the shell's hosted cards)
+  await redraw();   // (its set opened: the arch built again at the home's next frame, pressCard)
+  const pk1 = await pressCard(PK), press = !!pk1;
   await until(A, ([id, k]) => (HOST.collab.station(id) || {}).story === k, [AID, PK], 5000);
   const play0 = await A.evaluate(id => HOST.collab.val('st.' + id + '.play'), AID);
   let switched = false;
@@ -4879,7 +4892,7 @@ async function allRound() {
   const since = play0 ? (await A.evaluate(() => HOST.collab.now()) - play0.at) / 1000 : 0;
   check('arc: a card pressed there picks its story for everyone: the arc\'s story its key (still the arc), from its start, playing, on the headset and both pages following it',
     press && !!play0 && play0.mode === 'story' && play0.t === 0 && play0.playing === true && switched && okA && okB && hc[0] === 'story' && hc[1] && hc[2] < since + 2 && bc[0] === 'story' && bc[1] && Math.abs(bc[2] - hc[2]) < 3 &&
-    ac[0] === 'story' && ac[1] && !!still && still.story === PK && !hs.stories && hs.world && hs.placing && !hs.cards && !(await B.evaluate(() => HOST.picking)), JSON.stringify({ press, play0, switched, okA, okB, hc, bc, ac, since, still, hs }));
+    ac[0] === 'story' && ac[1] && !!still && still.story === PK && !hs.stories && hs.world && hs.placing && !hs.cards && !(await B.evaluate(() => HOST.picking)), JSON.stringify({ press, pk1, play0, switched, okA, okB, hc, bc, ac, since, still, hs }));
   if (shots) await headView(H, path.join(shots, 'all-2-picked.png'), ALs.yaw, -0.2, [1280, 800]);   // (the story picked there, playing)
   // the story panel's Stories button: back to the cards, for everyone there (the arc's keys gone)
   await frames(H, 300);
@@ -4980,7 +4993,8 @@ async function allRound() {
   await sleep(800);
   await redraw();
   await redraw();
-  await H.evaluate(k => { const P = HOST.home.parts().land[HOST.menu.cards().findIndex(m => m.key === k) + 1], r = P.regions.find(r => r.id === 'card'); r.fn(); }, PK);   // (v270: the shell's hosted cards)
+  const pk2 = await pressCard(PK);
+  if (!pk2) throw new Error('the headset\'s card for ' + PK + ' was not found on its arch at the All stories circle: ' + JSON.stringify(await H.evaluate(() => HOST.home.cards().map(c => c.key))));
   await until(A, ([id, k]) => (HOST.collab.station(id) || {}).story === k, [AID, PK], 5000);
   const live = () => frames(H, 5000);
   let run = live();
@@ -5157,12 +5171,14 @@ async function sameRound(dir) {
   const two = p => until(p, () => HOST.collab.status === 'open' && HOST.collab.stations().length === 2, null, 20000);
   await two(H1); await two(H2);
   await ready(H1, 'airports'); await ready(H2, 'airports');
-  // the control: the Shared dialog's row on a page in developer mode, none on a page without it (whose sameSet is refused)
-  const noDev = await H2.evaluate(k => { HOST.collab.dialog(true); const r = document.querySelector('#shared .sh-same'), out = { row: !!r, hidden: !r || r.hidden, set: HOST.collab.sameSet(k), dev: HOST.dev.on() }; HOST.collab.dialog(false); return out; }, KS);
+  // the control: the Shared dialog's row on a page in developer mode, none on a page without it (whose sameSet is refused).
+  // (shown read from its style, not only the attribute: '#shared .row' displays every row, and a row with hidden set still
+  // showed until index.html's '#shared .row[hidden]')
+  const noDev = await H2.evaluate(k => { HOST.collab.dialog(true); const r = document.querySelector('#shared .sh-same'), out = { row: !!r, hidden: !r || r.hidden, shown: !!r && getComputedStyle(r).display !== 'none', set: HOST.collab.sameSet(k), dev: HOST.dev.on() }; HOST.collab.dialog(false); return out; }, KS);
   const dlgA = await A.evaluate(() => { HOST.collab.dialog(true); const r = document.querySelector('#shared .sh-same'), rb = document.querySelector('[data-sh="samerelease"]');
-    const out = { shown: !!r && !r.hidden, n: document.querySelectorAll('#shSame option').length, want: HOST.stories().length, rel: !!rb && rb.hidden }; HOST.collab.dialog(false); return out; });
+    const out = { shown: !!r && !r.hidden && getComputedStyle(r).display !== 'none', n: document.querySelectorAll('#shSame option').length, want: HOST.stories().length, rel: !!rb && rb.hidden }; HOST.collab.dialog(false); return out; });
   check('one story: a page in developer mode has the Shared dialog\'s row (every story to pick, no Release yet); a page without developer mode has none, and its sameSet is refused',
-    noDev.row && noDev.hidden && noDev.set === false && !noDev.dev && dlgA.shown && dlgA.n === dlgA.want && dlgA.n > 2 && dlgA.rel, JSON.stringify({ noDev, dlgA }));
+    noDev.row && noDev.hidden && !noDev.shown && noDev.set === false && !noDev.dev && dlgA.shown && dlgA.n === dlgA.want && dlgA.n > 2 && dlgA.rel, JSON.stringify({ noDev, dlgA }));
   // both headsets line up through the shared space, standing far from every circle; the first then walks into the story's
   const hs = [H1, H2];
   await A.evaluate(f => HOST.collab.publish([[HOST.room.frameKey('U1'), f]]), frameFor(ROOM, 'U1', aId, Date.now() - 60000));
@@ -10101,15 +10117,19 @@ try {
   check('no ping-pong: no writes in 5 s of idle with three pages following', q1 === q0, `${q1 - q0} writes`);
 
   // ------------------------------------------------------- late joiner --
-  // at the station page A followed last
+  // at the station page A followed last. (D follows as soon as it has the stations, while its own first story, the boot's
+  // airports under a room's address, may still be loading: that start is no one's pick and must not stop the following,
+  // shared.js booting; until 8 December 2026 it did, 'own story' in D's log, and D stayed on the flock's start, following nothing)
   const key0 = Object.keys(STORIES).at(-1), id0 = await stationOf(A, key0);
   const D = await open('#s=' + code);
   await st7(D, NST);
   await D.evaluate(i => HOST.collab.follow(i), id0);
   await ready(D, key0);
   const sA = await stateOf(A);
-  check('a late joiner gets the stations, the clock and the explore state', await until(D, s => HOST.cur.peek('APP.mode') === 'explore' && JSON.stringify(HOST.cur.collab.state()) === s, sA, 5000),
-    `A ${sA}, D ${await stateOf(D)}`);
+  const lateOk = await until(D, s => HOST.cur.peek('APP.mode') === 'explore' && JSON.stringify(HOST.cur.collab.state()) === s, sA, 5000);
+  const lateWhy = p => p.evaluate(id => ({ key: HOST.curKey, mode: HOST.cur.peek('APP.mode'), t: HOST.cur.peek('APP.t'), playing: HOST.cur.peek('APP.playing'), fol: HOST.collab.following(), play: HOST.collab.val('st.' + id + '.play'), log: (window.__collabLog || []).slice(-14).map(e => e.ev + (e.st ? ' ' + e.st : '') + (e.story ? ' ' + e.story : '') + (e.how ? ' ' + e.how : '')) }), id0);
+  check('a late joiner gets the stations, the clock and the explore state', lateOk,
+    `A ${sA}, D ${await stateOf(D)}; A ${JSON.stringify(await lateWhy(A))}, D ${JSON.stringify(await lateWhy(D))}`);
   await D.context().close();
 
   // --------------------------------------------------- follow a person --

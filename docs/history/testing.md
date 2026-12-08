@@ -1853,6 +1853,20 @@ it, the first page back hosting it from its copy and the next linking to it; on 
 *Start room XYZ again* hosting it with one press; Leave on purpose, nothing by itself; the relay's log naming none of
 the pretend addresses.
 
+The late joiner, the arc's page B and the arc's card press (8 December 2026, red on v320 to v323, every run): the late
+joiner D opens `#s=XYZ`, waits for the stations and follows the flock's station at once, while its own boot still loads
+the first story behind the Stories screen (airports, started after up to 1.5 s for the packages' index). That start
+finished after the follow and `shared.js`'s `starting()` took it for the person's own story (`own story` in D's log), so D
+stopped following and stayed at the flock's start in story mode; `--all`'s page B lost the arc the same way under load, and
+`--datanet`'s fourth page its circle. Fixed in the app: the boot's first story under a room's address is no one's
+(`HOST.collab.booting`, `C.boot`): never a stop of a station followed, never a pick at the arc, and not started once the
+room has given the page a station. The arc's card press was the test's: it opened the Experiments set and at once pressed
+`HOST.home.parts().land[i + 1]` with `i` the story's place in `HOST.menu.cards()`, but the home builds its arch again only
+in its own frame, so the arch still held the main set and the press took nmd, not proteins; every later arc check failed
+with it and the round threw in nmd. It now steps the headset until `HOST.home.cards()` names the story on a drawn card
+(`pressCard`). The same night `sameRound` learnt to read the developer-only row's computed display: `#shared .row`'s
+flex had kept a row with `hidden` on screen.
+
 ### collab.mjs --quick
 
 `--quick` runs only the last story in the per-story part.
