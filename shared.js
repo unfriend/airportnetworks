@@ -6989,7 +6989,7 @@
     // you: your name and colour (headsets cannot type: Another name picks one)
     label('You');
     ctx.font = FONT(26, 700); ctx.fillStyle = C.color; ctx.fillText(fit(ctx, C.name, 260), x, y + 14);
-    button(S, 'name', x + 280, y, 220, 56, 'Another name', () => { const used = new Set(C.members.map(x => x.name)), free = NAMES.filter(s => s !== C.name && !used.has(s)); setMe({ name: any(free.length ? free : NAMES.filter(s => s !== C.name)) }); }, { px: 22 });
+    button(S, 'name', x + 280, y, 220, 56, 'Another name', () => setMe({ name: freeName(new Set(C.members.map(x => x.name)), C.name) || any(NAMES.filter(s => s !== C.name)) }), { px: 22 });
     if (C.code) button(S, 'leave', x + w - 140, y, 140, 56, 'Leave', () => leave(false, true), { px: 22 });
     y += 70;
     COLORS.forEach((c, i) => {
@@ -7784,16 +7784,25 @@
   }
   // a room on this device: why (shown in the dialog and the headset's menu)
   const whyLocal = () => (C.peer === 'off' && !C.relay ? 'peer to peer is off and no relay is known' : C.peerFail ? 'neither a relay nor the peer-to-peer introduction server answered' : 'no relay was reached');
+  // a name nobody in the room has (used: the members' names; not: this device's own): one of NAMES, else, with all forty
+  // taken, one of them with three digits after it (the owner, 8 December 2026: "just in case we ever are more than 40
+  // add random 3 numbers after the names"); '' if none was found
+  const freeName = (used, not) => {
+    const free = NAMES.filter(s => !used.has(s) && s !== not);
+    if (free.length) return any(free);
+    for (let i = 0; i < 50; i++) { const s = any(NAMES) + String(Math.floor(Math.random() * 1000)).padStart(3, '0'); if (!used.has(s) && s !== not) return s; }
+    return '';
+  };
   // a name not picked by the person (ownName '') that someone in the room longer already has: another one, free in the
-  // room (v332; none free: kept). The relay's since orders the two, so only one of them changes; a camera and the output
-  // page are named by their kind
+  // room (v332; with all forty taken, one with three digits after it, v334). The relay's since orders the two, so only
+  // one of them changes; a camera and the output page are named by their kind
   function nameFree() {
     if (ownName() || CAM.on || OUT.on) return;
     const me = C.members.find(x => x.id === C.id);
     if (!me || !C.members.some(x => x.id !== C.id && x.name === C.name && (x.since < me.since || (x.since === me.since && x.id < C.id)))) return;
-    const used = new Set(C.members.map(x => x.name)), free = NAMES.filter(s => !used.has(s));
-    if (!free.length) return;
-    const was = C.name; C.name = any(free);
+    const s = freeName(new Set(C.members.map(x => x.name)));
+    if (!s) return;
+    const was = C.name; C.name = s;
     log('name free', { was, now: C.name });
     hello();
   }
@@ -15708,7 +15717,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       marks: (a, b) => benchMarks(a, b) },
     // a page that is not a story at your feet as a circle (the menu's Studio button in a room), or the room's one moved
     // there: its station's id ('' refused: no room, or the circles locked; design, the design room's, until v217)
-    arrange, add, move, remove, studio: b => pageHere(STUDIO, b), follow: id => choose(id, 'follow'), pick: id => choose(id, 'pick'), unfollow, me: setMe, nameAs: s => { C.name = String(s).slice(0, 32); hello(); changed(); }, setHere,
+    arrange, add, move, remove, studio: b => pageHere(STUDIO, b), follow: id => choose(id, 'follow'), pick: id => choose(id, 'pick'), unfollow, me: setMe, nameAs: s => { C.name = String(s).slice(0, 32); hello(); changed(); }, freeName: (used, not) => freeName(new Set(used || []), not), setHere,
     // this device in the real room with the others (a headset in AR, VR answered "In this room", a camera, any headset in a
     // room on this device alone) or elsewhere (a page, VR answered "Somewhere else" or not yet): moving with the sticks in
     // VR (index.html) applies in a room only elsewhere

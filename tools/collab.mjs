@@ -5717,6 +5717,10 @@ async function recallRound() {
     const nm = await Promise.all([A, B].map(p => p.evaluate(() => ({ name: HOST.collab.name, own: localStorage.getItem('collabName') }))));
     check('recall: a name nobody picked that someone in the room longer has gives way to one free in the room (v332); the one longer in the room keeps it',
       nm[0].name === nA && nm[1].name !== nA && !nm[1].own && /^[A-Z][a-z]+$/.test(nm[1].name), JSON.stringify({ nA, nm }));
+    // v334: with all forty names in the room, a free one has three digits after it
+    const fn = await A.evaluate(() => { const names = [...new Set(Array.from({ length: 400 }, () => HOST.collab.freeName([])))]; return { n: names.length, full: HOST.collab.freeName(names), one: HOST.collab.freeName(names.slice(1)), gone: names[0] }; });
+    check('recall: forty names, each plain while one is free; with all forty in the room a free name has three digits after it (v334)',
+      fn.n === 40 && /^[A-Z][a-z]+\d{3}$/.test(fn.full) && fn.one === fn.gone, JSON.stringify(fn));
     // two people by raw sockets: still (rays and grips never move) and moving (both sway 8 cm at 0.7 Hz)
     const mk = (name, x, z, still) => ({ W: writer(rc, name + Math.random().toString(36).slice(2, 7)), x, z, still });
     const P1 = mk('still', 1.5, -0.1, true), P2 = mk('moving', -0.5, -0.2, false);

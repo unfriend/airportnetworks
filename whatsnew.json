@@ -1,20 +1,13 @@
 {
-  "version": "networks-v333",
+  "version": "networks-v334",
   "date": "2026-12-08",
   "new": [
-    "Ask a headset from the laptop (developer mode, the Shared dialog's Setting up a room): each headset has Ask to check and Re-align. The wearer is asked in AR whether both orange crosses sit on the tape, and the answer shows in the list: checked by eye, crosses off, later, or no answer yet.",
-    "Re-align from the laptop never moves a worn headset's scene by itself: the wearer is asked first, with Re-align and Later.",
-    "Ask the unchecked asks every lined-up headset in AR that has not been checked yet, one a second, and leaves out a headset that said Later in the last 5 minutes.",
-    "Where the shared space measures it, the list says how far a headset's calibration is from another's, in amber over 10 cm.",
-    "A headset in VR, not lined up or without spots opens its room setup guide instead, with a note why. Bench mode and the performance run ignore asks.",
-    "For story authors: node tools/packages/new.mjs <key> makes a new story package from the template, and the checks now catch a headset panel that throws, a slider without its drawing part, and a needs set too low."
+    "More people than names: once all forty handles are taken in a room, a newcomer gets one with three digits after it, such as Glitch427. Another name does the same."
   ],
   "test": [
-    "The collab round --staff (17 checks): the buttons in developer mode only, the check with the staff's reason and its Yes in the list, Re-align asked first with Later and with Re-align, Ask the unchecked staggered and its rules, the 10 s limit, two pages asking one headset, the distance line, bench mode and non-headsets ignoring an ask, an older app reading as before. The rounds --guide and the relay's test pass.",
-    "tools/packages/test-check.mjs (86 checks) and test-new.mjs (65 checks); every story still builds byte for byte; check.mjs --load paints the headset panel of airports, soil and hello on every tab."
+    "The collab round --recall: forty names, each plain while one is free; with all forty in use, a free name has three digits after it. The rest of the round passes as before."
   ],
   "untested": [
-    "On real headsets: how a wearer takes a question nobody near them asked, where the panel shows and its chime, how a remote Re-align lands, and the distance line from two headsets calibrated on the spots.",
-    "With twenty headsets at once: Ask the unchecked over a whole room."
+    "A real room of more than forty people."
   ]
 }

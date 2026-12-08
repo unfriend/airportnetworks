@@ -1,0 +1,13 @@
+{
+  "version": "networks-v334",
+  "date": "2026-12-08",
+  "new": [
+    "More people than names: once all forty handles are taken in a room, a newcomer gets one with three digits after it, such as Glitch427. Another name does the same."
+  ],
+  "test": [
+    "The collab round --recall: forty names, each plain while one is free; with all forty in use, a free name has three digits after it. The rest of the round passes as before."
+  ],
+  "untested": [
+    "A real room of more than forty people."
+  ]
+}

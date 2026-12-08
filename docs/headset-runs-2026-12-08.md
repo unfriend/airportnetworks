@@ -287,3 +287,15 @@ failed, `errs` 0.
 Against part 5 (v325): the same means (8.33 to 8.47 ms) and load times. The aging ovary's single stall comes a fourth
 time (66.04 ms, 11 missed); this time the pass story (62.44 ms) and the proteins story (50.06 ms) had one each, single
 frames inside the 5 s that were not there at v325.
+
+## 8. An adb capture of an AR page shows the room (plan row L0)
+
+Job `20261208-171637-i47v` (`send devshot n=2 --to adb`), 8 December 2026, 17:16 UTC, the bench Quest 3 at networks-v333
+in an AR session in the studio (the Bliss XP scene), lying on the bench. The helper took it through Meta's capture
+service (`how: metacam`, `com.oculus.metacam/.capture.CaptureService`, `TAKE_SCREENSHOT`), 2.1 s, one picture of
+1,440 x 1,440 (one eye), 156 KB JPEG. It shows the real room through passthrough (the floor, a chair and a desk in a dim
+room) with the app drawn over it (the scene's screen, its cards, the bench's notice), as the owner said ("screenshots
+from adb bring whole image but lets check again to be sure"). So an operator PC can see over adb whether a headset's
+orange crosses sit on the tape, given light in the room; the bench's own `pic`s (the page's render) stay black there.
+The picture stays on the test relay (14 days, as every devshot) and in the logbook; not in the repository.
+
