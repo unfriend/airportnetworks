@@ -3,6 +3,9 @@
 // SFXQ.spans, filled by sfxCue and sfxHold in buildStory). Checked, per story:
 //  - every name is a sound or a continuous sound the shell knows (SFX_LIB.SOUNDS, SFX_LIB.DRONES);
 //  - every place resolves to finite numbers (the story's sfxPos), and every time lies within the story (0 to T_END);
+//  - every set a cue names is one of the story's sets, and every place named by a word is one the story finds: one of
+//    its set's anchors, or a word the story's own sfxPos places elsewhere than where a cue naming none would sound (a
+//    set's point(word): a globe's airport by its code; the cell stories' own sfxPos: a protein's 'SYM' or 'SYM@place');
 //  - how many cues: 6 to 60 (the tour up to 80; the life-size stories and the studio, whose sounds are mostly live
 //    or explore's, at least 1);
 //  - density: no 3 s with more than 4 onsets, a marked sequence (seq: true in its options) aside, and no two cues of one
@@ -58,9 +61,23 @@ for (const key of keys) {
       const where = peek('SFXQ.cues.map(c => { const v = new THREE.Vector3(); return sfxPos(c.set, c.at, v) ? [v.x, v.y, v.z] : null; })');
       const spans = peek('SFXQ.spans.map(s => ({ id: s.id, n0: s.n0, n1: s.n1, name: s.name, set: s.set, o: s.o }))');
       const swhere = peek('SFXQ.spans.map(s => { const v = new THREE.Vector3(); return sfxPos(s.set, s.at, v) ? [v.x, v.y, v.z] : null; })');
-      // (a named anchor the set does not have would sound from the set's middle: finite, so look it up)
-      const lost = peek('typeof GL === "undefined" || !GL.sets ? [] : SFXQ.cues.concat(SFXQ.spans).filter(c => typeof c.at === "string" && !(GL.sets[c.set] && GL.sets[c.set].anchors && c.at in GL.sets[c.set].anchors)).map(c => c.name + " at " + c.set + "." + c.at)');
-      const out = { T, n: cues.length, spans: spans.length, bad: lost.map(l => `no such anchor: ${l}`), busy: { t: 0, k: 0 }, dense: { t: 0, k: 0 } };
+      // (a word the story cannot place sounds from where a cue naming no place would, its set's middle or, with no set, the
+      // story's own: finite, so each word is looked up through the story's own sfxPos. Found: a word sfxPos places
+      // elsewhere (the shared sfxPos reads a set's anchors and, where a set has one, its point(word): a globe's airport by
+      // its code, since v320; spatial's and proteins' own read a protein's name, with no set), or one of its set's anchors
+      // that itself lies at the set's middle (the globe's 'centre'). Until 8 December 2026 only a set's anchors were
+      // looked up, and those three stories' cues, all placed, read as lost)
+      const lost = peek(`typeof GL === "undefined" || !GL.sets ? [] : (() => {
+        const v = new THREE.Vector3(), w = new THREE.Vector3(), own = (o, k) => !!o && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k);
+        const middle = (s, at) => { let p = s.anchors[at]; if (typeof p === "function") p = p(); return !p || (+p[0] === 0 && +p[1] === 0 && +p[2] === 0); };
+        return SFXQ.cues.concat(SFXQ.spans).filter(c => {
+          if (c.set != null && !GL.sets[c.set]) return true;   // a set the story does not have: the world's origin
+          if (typeof c.at !== "string") return false;
+          sfxPos(c.set, c.at, v); sfxPos(c.set, null, w);
+          return v.distanceToSquared(w) < 1e-12 && !(c.set != null && own(GL.sets[c.set].anchors, c.at) && middle(GL.sets[c.set], c.at));
+        }).map(c => c.set != null && !GL.sets[c.set] ? "no such set: " + c.name + " at " + c.set : "no such anchor: " + c.name + " at " + (c.set == null ? "(no set)" : c.set) + "." + c.at);
+      })()`);
+      const out = { T, n: cues.length, spans: spans.length, bad: lost.slice(), busy: { t: 0, k: 0 }, dense: { t: 0, k: 0 } };
       const fmtT = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0');
       const what = c => `${c.name} at ${fmtT(c.n)} (story time ${c.t.toFixed(1)})`;
       cues.forEach((c, i) => {

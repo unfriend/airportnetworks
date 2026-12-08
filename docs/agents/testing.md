@@ -12,10 +12,10 @@
   - 334: The headset bench: testing on the real Quest from the cloud (v232) (14.6 KB)
 - 477: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (12.4 KB)
 - 555: Other tools (38.5 KB)
-- 615: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 624: Known red results on this machine (12.5 KB)
-- 666: Traps for a test writer (9.3 KB)
-- 758: Useful URL hashes and the console (4.8 KB)
+- 615: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 627: Known red results on this machine (13.7 KB)
+- 670: Traps for a test writer (9.3 KB)
+- 762: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -615,7 +615,10 @@ logs `showTab`. `xrsame` (S6) also runs the placing block `place`: the story's o
 ## `tools/sfx-cues.mjs` and `tools/sfx-render.mjs`
 
 After changing a story's sound cues, run `node tools/sfx-cues.mjs
-http://127.0.0.1:8123/ <key>` (seconds; `all` for every story and the studio; the app's own stories on either set of cards, the Experiments set's too since v189): every name a sound the shell knows, every place finite, every time within
+http://127.0.0.1:8123/ <key>` (seconds; `all` for every story and the studio; the app's own stories on either set of cards, the Experiments set's too since v189): every name a sound the shell knows, every place finite, every set a cue names one of the story's, every place named by a
+word one the story finds (looked up through the story's own `sfxPos`: one of its set's anchors, a set's `point(word)` such
+as a globe's airport by its code, or the cell stories' protein names, spatial's and proteins' own `sfxPos`; a word that
+sounds from where a cue naming no place would is lost, unless it is an anchor lying at the set's middle), every time within
 the story, 6 to 60 cues (the tour up to 80, the tutorial up to 70; the flock, the robots and the studio at least 1), at most 4 onsets in 3 s outside a marked sequence, no two of
 one sound closer than its gap, at most 6 cue voices and 2 continuous sounds at
 once; then render the story's track for the owner (`node tools/sfx-render.mjs
@@ -658,6 +661,7 @@ written down in the repository: the first person to chase one writes it here and
 | `tools/live.mjs` (threw at its first release) and smoke `developer mode`, *tools/release.mjs writes and checks whatsnew/* (no word from `--check`) | no longer (7 December 2026, the airports pilot's fix round) | the tests': their copies of the app lacked `takes.js`, part of the shell since v304, which `release.mjs` reads, so its run threw. Then live's *Reload now* and *a shell file touched* failed (red on `dev` ecd9497 too): they set airports' `sel` to a code (`'LHR'`, `'JFK'`), which its state refuses since v320 (an airport's index, `XDEF`); they now set `A('LHR')` and `A('JFK')` and check that index comes back |
 | `node tools/voice/check.mjs airports` | 26 FAIL lines, the same verdicts and words at `dev` ecd9497 (release 320) and after the airports pilot (7 December 2026) | expected: the check is for a voice made by `tools/voice/narrate.mjs` (each line 0.3 s after its cue, every chapter's words ending where `NARRATION_ENDS` says and before its slideshow stop, a jump landing the sound on a line's words), and airports' recording is a person's, timed by ear (silencedetect). It shows only that a change moved nothing; red there is not chased for airports |
 | `python3 tools/mol/build.py --check` | red for every shipped `.mol` file since step 10 (7 December 2026) until the models are rebuilt (step 18, or a story's own step) | expected: the files' `src_hash` includes the tool's own bytes, and step 10 changed the tool (the `coarse` list) without rebuilding the files (the brief: rebuild none unless byte-identical). The build also needs scipy, which this machine lacks. `molParse` reads both kinds (`tools/engine/test-draw.mjs`) |
+| `tools/sfx-cues.mjs`: *no such anchor* in airports (*whoosh at globe.LHR*, ten cues at airport codes), spatial (*link at null.EGFR@pm*, eight) and proteins (*pulse at null.POLR2A*, three) | no longer (8 December 2026; red on v320 to v324) | the test's: it looked a cue's word up only in its set's anchors, while the app places more. The shared `sfxPos` also reads a set's `point(word)` since the globe parts (v320: airports' cues name an airport by its code, its globe's `point`, as its labels do), and spatial and proteins keep their own `sfxPos` since their rebuild on the shared engine (a protein's `'SYM'` or `'SYM@place'`, with no set). Every one of the 21 words sounded from its airport or protein, none from the middle (probed through the story's own `sfxPos`). The check now asks the story's own `sfxPos` and calls a word lost when it sounds from where a cue naming no place would (unless it is an anchor lying at the set's middle, the globe's `centre`), and a set the story does not have is red too. Made-up words (`QQQQ`, `NOTAGENE`, `EGFR@nowhere`, `nowhere` on each story's first set, a set `gloob`) still fail in every story, every real anchor of every set passes, and an anchor of spatial's cell set fails, rightly: spatial's own `sfxPos` reads protein names only |
 
 A harness-only difference is never red: WebGL runs in software (SwiftShader), frame rates are low, and anything that
 needs a real headset (controllers, placement, comfort, sound, occlusion, ships, frame rate) is untested until tried
