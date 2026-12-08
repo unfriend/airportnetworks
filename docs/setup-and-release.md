@@ -311,6 +311,8 @@ is GitHub Pages' custom domain for `main`.
    - The story's `packages/<key>/README.md` and `src/README.md`, its `SPEC.md` and the set manifests.
    - The chapter timings in `docs/narration-timings.txt`.
    - [narration.md](narration.md) (with `tools/narration.mjs`) if a story's text changed.
+   - The architecture page: `node tools/docs/arch.mjs`, then commit `architecture.html` and `docs/architecture/` (its
+     `--check` says when the page is stale; every number on it is read from the release).
 7. **Run the tests** before `main` moves (for `dev`, only `node --check` on the changed files, the build check and
    `node tools/release.mjs --check`): the build check, `node tools/release.mjs --check`, smoke, update, live updates,
    relay and shared rooms, plus sound if you touched sound and the room test if you touched it. All of them must pass.

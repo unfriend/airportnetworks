@@ -288,6 +288,13 @@ a narrower content policy than the app's (`LOGBOOK_HEAD`: connections only to th
 never inside another page's frame). Pictures are kept only as `img/<name>`. The studio leaves the name `logbook` out of its
 scene lists. How to add a day and check the folder: `tools/logbook/README.md`.
 
+## The architecture page
+
+The relay also serves `architecture.html`, the app's architecture drawn as a public page beside the app (written by
+`node tools/docs/arch.mjs` after each release; not in `sw.js`, not part of the app). It is static, so it is sent with a
+policy that allows no script at all (`ARCH_HEAD`: its own inline style, its font from `fonts/`, nothing else).
+`node relay/test.mjs` checks that it is served with that policy.
+
 ## Where the rest is
 
 This file is for running a relay. The rest of what used to be here, word for word, is in `relay/docs/`:

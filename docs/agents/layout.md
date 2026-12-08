@@ -85,6 +85,14 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   for a session without the bucket's keys) and `check.mjs` (checks a logbook folder before `tools/studio/push.mjs` sends it).
   The studio leaves the name `logbook` out of its scene lists and refuses it as a new scene's name (`listedScene`,
   `tools/studio/engine/e4_files.js`). The relay sends the page with a narrower policy of its own (`LOGBOOK_HEAD`).
+- `architecture.html` - the architecture page (8 December 2026): the shell, a story and the studio in its slot and the relay
+  drawn, the shell's files and when each loads, how a story is put together when it opens, what each story's program is
+  made of, where each story stands on the shared framework, who takes whose sets, the sizes and what is left. A regular
+  public page beside the app (GitHub Pages serves it with `main`; the relay names it in `APP_FILES` and sends it with a
+  policy that allows no script, `ARCH_HEAD`), not in `sw.js` (not part of the app, no offline copy, no `VERSION` bump).
+  Static (no script), written with every number read from the repository by `tools/docs/arch.mjs`: never edit it by hand.
+  `docs/architecture/` - its figures as SVG files of their own (`device`, `assembly`, `stories`, `framework`, `uses`), in
+  the light colours, for `README.md` on GitHub; written by the same tool.
 - `sw.js` - service worker. Pages and shell files (outside `packages/`) come from the network first,
   checked with the server each time (`cache: 'no-cache'`), so the page and its
   files are always the same version; the cache is the offline copy (and
@@ -272,7 +280,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `relay/README.md` (running a relay) and `relay/docs/` - `operations.md` (hosting, R2, Coolify, the logs), `protocol.md` (the
   wire protocol) and `testing.md` (what `relay/test.mjs` checks); the README's "Where the rest is" table says which.
 - `tools/docs/` - `toc.mjs` (writes the table of contents at the top of each `docs/agents/*.md`; run it after editing one, `--check`
-  says whether the tables are current) and `kept.mjs` (the loss check for a restructured doc: `--history`, `--exact`).
+  says whether the tables are current), `kept.mjs` (the loss check for a restructured doc: `--history`, `--exact`) and
+  `arch.mjs` (writes `architecture.html` and `docs/architecture/*.svg` from the repository; run it after each release,
+  `--check` exits 1 while they are stale).
 - The dated pages in `docs/` (December 2026): `handover-2026-12-03.md`, `-06.md` and `-07.md` (where a session stopped:
   what was done, what the owner still tries by hand, open findings; CLAUDE.md names the latest),
   `handover-bench-and-frame-time.md` (1 December 2026: the shorter loop, the headset's frame, the studio's editing, v250 to
@@ -307,7 +317,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `tools/docs/` - the docs' own tools (see "Listing the tests and the docs' tools" in Testing): `toc.mjs` writes the
   table of contents (line numbers, section sizes) between the `<!-- toc (tools/docs/toc.mjs) -->` markers at the top of
   the big `docs/agents/` files, `--check` says whether it is current; `kept.mjs` is the loss check for a restructured
-  doc (every sentence of the old text found in the new files, or listed in an allow file). `tools/release.mjs` also
+  doc (every sentence of the old text found in the new files, or listed in an allow file); `arch.mjs` writes the
+  architecture page and its figures (`architecture.html`, `docs/architecture/`), `--check` says whether they are current. `tools/release.mjs` also
   writes the state lines between the `<!-- state (tools/release.mjs) -->` markers in `HANDOVER.md` and
   `docs/setup-and-release.md`.
 - `tools/mol/` - protein models for the stories (`README.md`, `SPEC.md`): `build.py` (Python with numpy, scikit-image

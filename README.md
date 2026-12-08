@@ -12,7 +12,8 @@ Meta Quest Browser).
 [`docs/data-and-permissions.md`](docs/data-and-permissions.md),
 [`docs/questions-for-authors.md`](docs/questions-for-authors.md),
 [`docs/event-runbook.md`](docs/event-runbook.md) and
-[`docs/narration.md`](docs/narration.md).
+[`docs/narration.md`](docs/narration.md). How it fits together, drawn: [`architecture.html`](architecture.html) (on the test
+place at <https://stories.lab.lbi-netmed.com/architecture.html>, beside the app).
 
 | Story | What you see | Ideas |
 | --- | --- | --- |
@@ -415,7 +416,15 @@ terms).
 
 Plain HTML and JavaScript, no framework or dependencies. `AGENTS.md` explains
 how the app shell and the stories fit together, the conventions, and the
-things that are easy to forget. Before a release to `main`, serve the folder and run the
+things that are easy to forget. The architecture page, [`architecture.html`](architecture.html) (on the test place at
+<https://stories.lab.lbi-netmed.com/architecture.html>, beside the app), draws it: the shell and its files, how a story is
+put together when it opens, what each story's program is made of, where each story stands on the shared framework and who
+takes whose sets. `node tools/docs/arch.mjs` writes it and its figures (`docs/architecture/`) from the repository after
+each release; `--check` says when it is stale.
+
+![The shell, loaded first, with one slot for a story or the studio, and the relay beside it](docs/architecture/device.svg)
+
+Before a release to `main`, serve the folder and run the
 smoke test (pushes to `dev` get only the cheap checks; needs Playwright and its Chromium; setting up a machine, every test
 and the release routine are in `docs/setup-and-release.md`):
 
