@@ -8,7 +8,7 @@ networks-v334 (parts 9 to 24: the long run after v326, and a short and a long ru
 lost jobs and the two known stalls; the day's other releases came later than the night's text above, so the times
 run to 18:12 UTC); then, by hand after networks-v335, the data network's look, the datanet baseline and four stories played
 whole (part 25, to about 19:15 UTC); and the shared viewer's baseline on the new bench Quest 3 `q3x` (part 26, about 20:04
-to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Part 28 compares the shared network viewer's first release (networks-v337) with part 26 on q3x (about 20:53 to 21:15 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
+to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Part 28 compares the shared network viewer's first release (networks-v337) with part 26 on q3x (about 20:53 to 21:15 UTC). Part 29 is q3x at the users' defaults, automatic quality on at 90 Hz (about 21:19 to 21:46 UTC). Part 30 plays Network theory whole on q3x after networks-v338. Every number below is copied from the job reports (`node tools/bench/bench.mjs show
 <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -1105,12 +1105,75 @@ Whole-job VrApi: v336 118.9 fps (lowest 76), GPU 66 %; v337 118.4 fps (lowest 71
 
 **The load** (20 s, 15 of 15 picture pages): mean 8.36 then 8.37, p95 9.10 then 9.29, worst 23.36 then 24.98, missed 9 then 16. The meme pack was ready in 1,520 ms on v336 and 2,540 ms on v337.
 
-**What it says.** V1 holds the bar for every normal row: means within 0.2 ms, draws identical, the datanet plan at 8.33 to 8.39 ms. One row is over: everything at the top, 10.74 ms with 26 missed on v336 and 13.57 ms with 334 missed on v337, GPU 98 % in both (VrApi fps fell from 93 to 74). Part 26 called that row a look at the GPU's limit, not a viewer fault. It is worse on v337, and one run cannot say whether that is noise at GPU saturation or something V1 added.
+**What it says.** V1 holds the bar for every normal row: means within 0.2 ms, draws identical, the datanet plan at 8.33 to 8.39 ms. One row is over: everything at the top, 10.74 ms with 26 missed on v336 and 13.57 ms with 334 missed on v337, GPU 98 % in both. Part 26 called that row a look at the GPU's limit, not a viewer fault. The rerun settles it as V1's and not noise: `20261208-212235-yt5b` (v337, 155 of 155 steps, done) gave 13.54 ms, p95 15.02, worst 16.3, 339 missed, against 13.57 and 334 in the first v337 run. The headset's VrApi rows say the same: 93 frames a second on v336 in steps 136 to 138, 74 on v337 in both runs (stale frames 237 and 205 on v336, 353 and 301 on the first v337 run, 301 and 306 on the rerun), GPU 98 to 99 %. So on v337 this one row runs at about 72 Hz and over its budget, and it does so every time. It is the one heavy row (every node, every link, labels and pictures at once, at the top); no normal row moved. It is not called a fault of the viewer until a look at what V1 added to that view says so, but it is V1's change and not a one-off.
 
-**Still open: the rerun was lost.** A rerun of the meme plan was queued to settle three things: the top row (13.57 against 10.74 ms), the slower pack load (2,540 against 1,520 ms) and the sweep warning below. The first try (`20261208-211901-waro`) was lost when a docs push restarted the relay; the second (`20261208-212235-yt5b`) was lost to a push to `dev` at about 21:38 and has not been resent. So these three verdicts are still to come, and V1 is not called clean until they are.
+**The rerun settled the other three.** The meme job `20261208-212235-yt5b` ran after a 1,540 s wait in the queue, on networks-v337, studio build 59009361 as expected, 681 s, `errs` 0.
+- **The load.** The probe's `ms` is 0 in the rerun (the pack was already ready when the probe looked, the open took 216 ms): 1,520 ms on v336 and 2,540 on the first v337 run are the two figures that were measured, and the rerun has none to put beside them. The load's own 20 s measure is the better answer: the rerun's was 2,409 frames, mean 8.33 ms, p95 9.04, worst 9.89, 0 missed, against 8.36, 9.10, 23.36 and 9 missed on v336 and 8.37, 9.29, 24.98 and 16 missed on the first v337 run. So the slower load is not shown again, and the load's missed frames did not come back.
+- **The warning.** The studio's sweep warning at step 36 did not come again: the rerun's report has no warning. One run with it and one without, so it is not a steady fault; it was seen once.
+- **Step 11 and step 83.** Step 11 (selected): 8.34 ms, p95 9.11, worst 13.14, 1 missed in the rerun, against worst 29.68 and 10 missed in the first v337 run and 9.74 and 0 on v336. Step 83 (rays near): 8.41 ms, 10 missed, worst 19.55 in the rerun; 16 missed on the first v337 run and 7 on v336. Both are inside the run-to-run spread.
+- **Every other row.** All 44 measured rows were compared across the three jobs: no row's mean moved more than 0.1 ms between the rerun and either earlier job, except step 136.
 
 **Odd things.**
-- A new warning at step 36 on v337: "studio: a move no mover touched, found by the sweep: Group (w Memes)". It comes from the studio's sweep (`tools/studio/engine/e2_scene.js`, around lines 316 to 336, which calls a mover that forgot its touch a bug). The v336 report has none. All steps passed and `errs` was 0.
-- Step 83's missed frames rose from 7 to 16 at the same mean; step 11's worst frame is 29.68 ms against 9.74.
+- A new warning at step 36 on v337: "studio: a move no mover touched, found by the sweep: Group (w Memes)". It comes from the studio's sweep (`tools/studio/engine/e2_scene.js`, around lines 316 to 336, which calls a mover that forgot its touch a bug). The v336 report has none. All steps passed and `errs` was 0. The rerun (`yt5b`) has no such warning.
+- Step 83's missed frames rose from 7 to 16 at the same mean (10 in the rerun); step 11's worst frame is 29.68 ms against 9.74 (13.14 in the rerun).
 - The first datanet measure step had a worst frame of 21.72 ms and 5 missed against 10.33 and 0.
 - The v337 pictures (meme 31 to 62 KB, datanet 32 to 58 KB) are not empty and about 10 to 20 % larger than v336's. They were not looked at.
+
+## 29. q3x at the users' defaults: automatic quality on, 90 Hz (networks-v337, plan row M4)
+
+The owner asked for one run on q3x (page `zxtw6v8v`) with the app's automatic quality on and the refresh rate at 90 Hz, the same settings as part 27's q2s run: the every-story dev plan with `with` occl off, auto true, hz 90, fps false, fov auto. Nobody wore the headset. The question: does a Quest 3 at the users' defaults step stories down (the refresh rate to 72 Hz, the level string's `r`, levels 1 to 5) as the Quest 2 did in part 27, including on single stalls in stories that hold 90 Hz?
+
+| job | what | steps | state |
+|---|---|---:|---|
+| `20261208-211903-k0vd` | page part | 4 | **lost**: the headset dropped it (a reload or a relay restart), no step failed |
+| `20261208-211905-gr5n` | part 1 of 2, airports to robots | 199 | done, 1,385 s, taken 205 s after it was asked |
+| `20261208-211906-aoax` | part 2 of 2, tutorial, crowds, studio | 27 | done, 158 s, taken 1,590 s after it was asked |
+
+Both done jobs ran on networks-v337, studio build 59009361 as expected, `errs` 0 in every row, no step failed and no warning. The page part was lost to a relay restart, so there are no page-part numbers. Every row is marked *not comparable* (automatic quality on against the bench's usual off). Whole-job VrApi: part 1 86.9 fps (lowest 7), GPU 45 %, CPU 31 %, 42 C; part 2 86.1 fps (lowest 9), GPU 38 %. The lows are the page and story opens.
+
+Each cell reads mean / p95 / worst ms, missed frames. Chapter 2 and "into" (the start of the next chapter) are the 10 s measures; explore is the 10 s `rays` step. A level is the report's `q` (a number, `r` meaning the refresh rate dropped to 72 Hz), `@` the rate the report gives, and `q0` the level the report gives for the segment's start. GPU % and fps are the adb helper's VrApi row for the explore step.
+
+
+| story | chapter 2 | level | into | explore (rays) | level | GPU %, fps (explore) |
+|---|---|---|---|---|---|---|
+| airports | 11.17 / 12.56 / 63.01, 8 | 0 @90 | 11.11 / 12.19 / 14.02, 0 | 11.11 / 11.82 / 12.73, 0 | 0 @90 | 84 %, 90.5 |
+| lbi | 11.72 / 14.48 / 22.86, 3 | 0 (q0 0r) @90 | 11.13 / 12 / 22.14, 1 | 11.11 / 11.88 / 13, 0 | 0 @90 | 37 %, 90.4 |
+| nmd | 12.05 / 14.41 / 27.74, 3 | 0 (q0 0r) @90 | 11.12 / 12.03 / 14.06, 0 | 11.11 / 11.88 / 13.08, 0 | 0 @90 | 51 %, 90.8 |
+| endo | 12.33 / 14.45 / 21.86, 6 | 0 (q0 0r) @90 | 11.12 / 11.98 / 21.99, 1 | 11.11 / 11.75 / 12.21, 0 | 0 @90 | 81 %, 90.5 |
+| pet | 11.99 / 14.23 / 15.05, 0 | 0 (q0 0r) @90 | 11.16 / 11.89 / 49.79, 5 | 11.11 / 11.81 / 12.75, 0 | 0 @90 | 45 %, 90.3 |
+| micro | 12.6 / 14.58 / 69.61, 11 | 0 (q0 0r) @90 | 11.12 / 12.03 / 21.32, 1 | 13.89 / 14.65 / 16.35, 0 | 0r @72 | 37 %, 74.6 |
+| ovary | 13.93 / 14.85 / 30.69, 2 | 0r @72 | 13.89 / 14.7 / 23.08, 1 | 13.89 / 14.74 / 15.33, 0 | 0r @72 | 37 %, 72.5 |
+| qubits | 11.11 / 12.01 / 12.99, 0 | 0 @90 | 11.11 / 11.98 / 13.78, 0 | 11.11 / 11.85 / 12.41, 0 | 0 @90 | 36 %, 90.7 |
+| mutation | 11.14 / 11.87 / 23.02, 2 | 0 @90 | 11.15 / 11.86 / 22.24, 3 | 11.11 / 11.83 / 15.45, 0 | 0 @90 | 43 %, 90.5 |
+| topo | 11.12 / 11.88 / 22.04, 1 | 0 @90 | 11.13 / 11.94 / 21.92, 1 | 11.12 / 12.3 / 18.62, 2 | 0 @90 | 36 %, 90.5 |
+| pass | 12.6 / 15.24 / 17.27, 1 | 0 (q0 0r) @90 | 11.12 / 12.95 / 21.66, 1 | 11.11 / 12.87 / 14.19, 0 | 0 @90 | 35 %, 90.5 |
+| soil | 11.11 / 11.8 / 13.85, 0 | 0 @90 | 11.13 / 12.1 / 21.92, 2 | 11.11 / 12.18 / 13.36, 0 | 0 @90 | 56 %, 90.6 |
+| cdk5 | 11.12 / 11.9 / 22.67, 1 | 0 @90 | 11.11 / 11.84 / 13.69, 0 | 11.16 / 12.19 / 33.23, 3 | 0 @90 | 45 %, 90.1 |
+| exposome (step 143) | 12.67 / 14.39 / 30.57, 4 | 0 (q0 0r) @90 | 11.12 / 11.82 / 22.01, 1 | 11.13 / 11.88 / 22.82, 3 | 0 @90 | 77 %, 90.6 |
+| exposome (step 148) | - | - | - | 11.13 / 11.96 / 34.56, 3 | 0 @90 | 55 %, 90.3 |
+| proteins | 11.11 / 12.15 / 13.74, 0 | 0 @90 | 11.12 / 12.3 / 18.94, 1 | 11.11 / 11.98 / 13.03, 0 | 0 @90 | 38 %, 90.7 |
+| spatial | 11.12 / 12.11 / 15.87, 0 | 0 @90 | 11.12 / 11.94 / 22.2, 1 | 11.12 / 11.87 / 20.21, 1 | 0 @90 | 44 %, 90.4 |
+| ppicell | 12.28 / 14.42 / 15.27, 0 | 0 (q0 0r) @90 | 11.12 / 11.86 / 22.08, 1 | 11.16 / 12.11 / 22.63, 5 | 0 @90 | 63 %, 90.2 |
+| flock | 11.15 / 12.92 / 22.68, 2 | 0 @90 | 11.14 / 12.38 / 20.84, 2 | 11.11 / 12.18 / 13.01, 0 | 0 @90 | 33 %, 90.6 |
+| robots | 11.11 / 12.2 / 14.04, 0 | 0 @90 | 11.14 / 12.2 / 21.79, 2 | 11.11 / 11.82 / 12.8, 0 | 0 @90 | 40 %, 90.6 |
+| tutorial | 11.14 / 11.84 / 38.31, 4 | 0 @90 | 11.11 / 11.74 / 13.32, 0 | 11.12 / 11.84 / 17.24, 1 | 0 @90 | 36 %, 90.5 |
+| crowds | 11.14 / 11.84 / 32.94, 3 | 0 @90 | - | 11.11 / 11.86 / 13.13, 0 | 0 @90 | 45 %, 90.7 |
+| studio (step 20, bliss-xp) | - | - | - | 13.89 / 14.92 / 19.02, 0 | 0r @72 | 32 %, 73.6 |
+| studio (step 23, edit idle) | - | - | - | 11.12 / 12.35 / 19.52, 1 | 0 @90 | 42 %, 87.8 |
+| studio (step 24, edit move) | - | - | - | 13.6 / 15.25 / 40.15, 6 | 0r (q0 0) @72 | 37 %, 77.4 |
+
+- The studio rows are part 2's last steps: step 20 the bliss-xp scene, step 23 editing idle, step 24 an edit move. Unlike part 27's q2s, the studio ran here (build 59009361 as expected).
+- Chapter 2's level is the level at the end, so a chapter marked `0 (q0 0r)` began at 72 Hz and ended at 90 Hz. Its mean (11.7 to 12.6 ms) sits between the 11.1 ms of 90 Hz and the 13.9 ms of 72 Hz, with 75 to 82 fps in the VrApi row.
+- Where the report leaves `q0` out, none is given here.
+
+**What it says.**
+
+*Which stories stepped down.* No level above 0 was reached on q3x: the ladder's only move was the refresh rate, 90 to 72 Hz (`0r`). Two stories ended up at 72 Hz and stayed: **ovary** (chapter 2, into and explore all at 72 Hz, 13.89 ms, GPU 30 to 37 %) and **micro** (explore at 72 Hz, 13.89 ms, GPU 37 %, after chapter 2 and into at 90 Hz). In the studio, the bliss-xp scene ran at 72 Hz (13.89 ms, GPU 32 %) and the edit-move step ended at `0r` (13.6 ms, 40.15 ms worst, 6 missed). Eight stories, micro among them, started chapter 2 at 72 Hz (`q0 0r`: lbi, nmd, endo, pet, micro, pass, exposome, ppicell) and were back at 90 Hz by the end of it; their "into" segments and, but for micro, their explore steps ran at 90 Hz and 11.1 ms. The other twelve rows' stories (airports, qubits, mutation, topo, soil, cdk5, proteins, spatial, flock, robots, tutorial, crowds) held 90 Hz throughout, at 11.11 to 11.16 ms in explore.
+
+*Load or single stalls.* The stepdowns follow single stalls, not GPU load. The stories that stepped down ran at 30 to 42 % GPU (ovary 30 to 37 %, micro 37 % in explore, the studio 32 to 42 %), and the stories with the highest GPU load held 90 Hz at level 0: airports (84 % in explore), endo (81 %), exposome's first explore step (77 %). The stalls that sit with the stepdowns are the opens and seeks: the chapter-2 stretch right after a story opens carries the worst single frames of the run in micro (69.61 ms, 11 missed), ovary (30.69 ms), exposome (30.57 ms), nmd (27.74 ms) and airports (63.01 ms, 8 missed, which did not step down), and pet's "into" segment has a 49.79 ms frame. So a single stall can cost a story its 90 Hz, and the ladder steps back up only after a stretch of clean frames: the ovary and micro never got that stretch in the 10 s windows measured, and the eight chapter-2 starts got it before the end of the chapter (micro then stepped down again in explore).
+
+*Against part 27's q2s table.* On the Quest 2 the ladder stepped six stories (airports, nmd, endo, ovary, exposome, ppicell) and went as far as level 3r (ovary, exposome); there the GPU was 95 to 98 % in airports and exposome, and the steps helped (endo's chapter had 75 missed on q2c, which stayed at 90 Hz, and 2 on q2s). On q3x the GPU was never over 84 % in an explore step, no level above 0 was reached, and the one story that is the heavy one on both, the exposome, held 90 Hz and 11.13 ms with 3 missed. The ovary is the one story that stepped down on both headsets, and on q3x it did so at 30 to 37 % GPU: a Quest 3 at the users' defaults does lose 90 Hz to single stalls in stories that could hold it (ovary, micro), as the Quest 2 did in lbi and nmd. This run does not say how often: it is one pass.
+
+*Against automatic quality off.* There is no q3x run of the whole dev plan with automatic quality off at 120 Hz yet (q3x joined the bench on the evening of 8 December), so there is no q3x row to set these beside. For scale only, q3u (another Quest 3) at 120 Hz with automatic quality off held 8.33 to 8.55 ms in most stories' explore in part 1's table; a q3x baseline of its own is still to be taken.
+
+*What a user gives up.* A stepped-down story runs at 13.9 ms a frame instead of 11.1 ms. How a stepped-down level looks (foveation, a smaller view) is untested: nobody wore the headset and the pictures were not looked at.
