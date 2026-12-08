@@ -762,3 +762,148 @@ const pickText = p => ['', ''];
 //#part choosePick
 // a pick clicked or pressed
 function choosePick(p) {}
+//#part xOf
+// ===================================== each control described once (F4) ==
+// (F4, 8 December 2026; tools/engine/SPEC.md, "Each control described once") a field of XDEF may carry its control and
+// its param: num: { label, min, max, step, col, text } (a slider), toggle: '<label>' (a switch, a field of the kind 'bool')
+// and param: '<set>_<param>' or a function of the value giving { <param>: value } (the field carried into the sets' params
+// in explore mode); an entry of several fields gives each as a list, one a field (null where none), as kind may be. From
+// them come NUM, TOGGLE, the setters by hand (setNum, xToggle), the readouts (syncNums), the rows ({ field: '<name>' },
+// paneRows~2), the targets (xParams, exploreTargets~2) and a room's value checked against min and max (xOk~2). xOf: a
+// field's entry, [its key in XDEF, the entry, the field's place in it], or null
+function xOf(n) { for (const k in XDEF) { const i = k.split(' ').indexOf(n); if (i >= 0) return [k, XDEF[k], i]; } return null; }
+//#part xCtl
+// (F4) one key of XDEF's entries by field, { <field>: its value } for each field whose entry gives it (an entry of several
+// fields: a list, one a field, null where none; a value that is no list stands for each of them alike): what NUM, TOGGLE and
+// xParams read of num, toggle and param
+function xCtl(key) {
+  const o = {};
+  for (const k in XDEF) {
+    const ns = k.split(' '), c = XDEF[k][key];
+    if (c !== undefined && c !== null) ns.forEach((n, i) => { const d = ns.length > 1 && Array.isArray(c) ? c[i] : c; if (d !== undefined && d !== null) o[n] = d; });
+  }
+  return o;
+}
+//#part NUM
+// (F4) the sliders, from XDEF's num, by field (renderPane's num row, numRow, paneInput, setNum, syncNums read it), with
+// what a num leaves out: label the field's name, col cyan, step 1 for a whole number ('int') and a hundredth of the range
+// else, text the value with as many decimals as the step. A slider on a log ruler (log: true, the story's own sOf and vOf)
+// that gives no step gets none, 0, no grid (a hundredth of the range is coarse at the ruler's low end; a whole number
+// still 1), and its text three figures
+const NUM = (() => {
+  const o = xCtl('num');
+  for (const n in o) {
+    const f = xOf(n), kd = String(Array.isArray(f[1].kind) ? f[1].kind[f[2]] : f[1].kind), d = o[n] = Object.assign({ label: n, col: '#46d9ff' }, o[n]);
+    if (d.step === undefined) d.step = /^int\b/.test(kd) ? 1 : d.log ? 0 : (d.max - d.min) / 100;
+    if (!d.text) { const k = (String(d.step).split('.')[1] || '').length; d.text = d.step ? v => (+v).toFixed(k) : v => String(+(+v).toPrecision(3)); }
+  }
+  return o;
+})();
+//#part TOGGLE
+// (F4) the switches, from XDEF's toggle, by field: its label (words, or { page, xr } where the page's and the headset's
+// differ), for the toggle rows (paneRows~2)
+const TOGGLE = xCtl('toggle');
+//#part sOf
+// (F4) a slider's place from its value (o: its NUM): on a straight ruler the value itself (a story with a log ruler,
+// log: true in its num, as topo's radius, drops sOf and vOf, -sOf -vOf, and writes its own)
+const sOf = (o, v) => v;
+//#part vOf
+// (F4) a slider's value from its place (sOf's inverse)
+const vOf = (o, s) => s;
+//#part xSet
+// (F4) a field of XDEF set by hand (a slider, a switch, a button of the story's own): through its entry's setter,
+// set(...the entry's values, ui) with its other fields as they are (ui true: by hand, so it may sound; a room's value comes
+// through xApply without it), or, where the entry has none, put into X
+function xSet(n, v, ui = true) {
+  const f = xOf(n);
+  if (!f) return;
+  if (f[1].set) f[1].set(...f[0].split(' ').map(m => (m === n ? v : X[m])), ui); else X[n] = v;
+}
+//#part setNum
+// (F4) a slider moved by hand (paneInput on the page, numRow in the headset; v not rounded): its value on its step's grid
+// (from min; a step that is a whole fraction, 0.05, as Math.round(v * 20) / 20; a step of 0, a log ruler's unless it gives
+// one, no grid) and within min and max (NUM); where that differs from X, set by hand (xSet), then the readouts and the
+// page's other sliders written again in place (syncNums: a whole redraw would cut a drag short). A drag that stays on one
+// value of the grid sets nothing
+function setNum(k, v, ui = true) {
+  const o = NUM[k], s = o.step;
+  let x = +v;
+  if (s) { const d = (String(s).split('.')[1] || '').length, q = Math.round(1 / s); x = +((Math.abs(q * s - 1) < 1e-9 ? Math.round((x - o.min) * q) / q : Math.round((x - o.min) / s) * s) + o.min).toFixed(d); }
+  x = clamp(x, o.min, o.max);
+  if (!Number.isFinite(x) || x === X[k]) return;
+  xSet(k, x, ui);
+  syncNums();
+}
+//#part syncNums
+// (F4) every slider's readout ([data-numv]) and the page's sliders not being dragged (input[data-num]) written again in
+// place from X, after a slider moved by hand
+function syncNums() {
+  for (const k in NUM) {
+    document.querySelectorAll(`[data-numv="${k}"]`).forEach(el => { el.textContent = NUM[k].text(numOf(k)); });
+    document.querySelectorAll(`input[data-num="${k}"]`).forEach(el => { if (document.activeElement !== el) el.value = sOf(NUM[k], numOf(k)); });
+  }
+}
+//#part xToggle
+// (F4) a toggle row pressed: its field turned over by hand (xSet), then every pane drawn again
+function xToggle(n) { xSet(n, !X[n], true); renderAll(); }
+//#part xParams
+// (F4) the fields of XDEF that give param, carried into the sets' params (exploreTargets~2, each frame, before the story's
+// exploreMore): '<set>_<param>' the field's value as that param (true and false as 1 and 0, so a switch's param eases as
+// any other), a function of the value its { <param>: value, ... }; read once from XDEF as the program starts
+const xParams = (() => {
+  const P = Object.entries(xCtl('param'));
+  return tg => {
+    for (const [n, q] of P) { const v = X[n]; if (typeof q === 'string') tg[q] = typeof v === 'boolean' ? +v : v; else if (typeof q === 'function') Object.assign(tg, q(v)); }
+  };
+})();
+//#part xOk~2
+// (F4) a value arriving for field n of an XDEF entry e (its i-th), as xOk: its kind, then the values allowed (in) and the
+// test (ok(x, n)); and, where the field has a slider (num), within its min and max, so a slider's ends are stated once.
+// null, where the kind allows it, needs none of them
+const xOk = (e, x, n, i) => {
+  const kd = String(Array.isArray(e.kind) ? e.kind[i] : e.kind || ''), base = kd.replace(/\|null$/, ''), o = Array.isArray(e.num) ? e.num[i] : e.num;
+  if (x === null) return kd.endsWith('|null');
+  if (!(base === 'int' ? Number.isInteger(x) : base === 'num' ? Number.isFinite(x) : base === 'str' ? typeof x === 'string' : base === 'bool' ? typeof x === 'boolean'
+    : base === 'int[]' ? Array.isArray(x) && x.every(Number.isInteger) : false)) return false;
+  if (o && !(x >= o.min && x <= o.max)) return false;
+  return (!e.in || e.in.includes(x)) && (!e.ok || !!e.ok(x, n));
+};
+//#part ctlRow
+// (F4) a row of XDEF's controls as the row the panes draw (paneRows~2): a field row { field: '<name>' } the control XDEF
+// gives that field (num: a num row; toggle: a toggle row; neither: left out), a toggle row { toggle: '<name>' } a chips
+// row of one button, '<its label>: on' or 'off' (as the headset's own switches read), lit while on, which turns the field
+// over by hand (xToggle); the row's other keys (head, when, only, gap, px, h) kept; any other row as it is. A toggle row
+// has no drawing of its own: renderPane and drawPane never see one, only the chips row it is made here, so the page writes
+// what the chips path writes for the button's id 'toggle:<name>' (data-act="toggle" data-v="<name>", aria-pressed its on)
+// and the headset flows it as any chip (its region 'toggle:<name>'); a switch drawn otherwise would need a toggle branch
+// in both
+function ctlRow(r) {
+  if (r.field !== undefined) {
+    const o = Object.assign({}, r), n = r.field;
+    delete o.field;
+    if (NUM[n]) o.num = n; else if (TOGGLE[n] !== undefined) o.toggle = n; else return null;
+    return ctlRow(o);
+  }
+  if (r.toggle === undefined) return r;
+  const n = r.toggle, on = !!X[n], w = side => paneWords(TOGGLE[n], side) + (on ? ': on' : ': off');
+  return Object.assign({}, r, { chips: [{ id: 'toggle:' + n, label: { page: w('page'), xr: w('xr') }, on, act: () => xToggle(n) }] });
+}
+//#part paneRows~2
+// (F4) a tab's rows now, as paneRows (PANES[tab], a list or a function giving one; none: []), with the rows of XDEF's
+// controls, field and toggle rows, made the rows the panes draw (ctlRow); a tab with none is its rows as they are
+const paneRows = tab => { const r = PANES[tab], rows = (typeof r === 'function' ? r() : r) || []; return rows.some(x => x.field !== undefined || x.toggle !== undefined) ? rows.map(ctlRow).filter(Boolean) : rows; };
+//#part exploreTargets~2
+// (F4) what the chosen scene and its controls ask for, as exploreTargets: that set fully in, every other set out, its
+// params as its explore(c) gives them; then XDEF's fields that give param (xParams), then the story's own exploreMore(tg, c)
+function exploreTargets(now = performance.now()) {
+  const k = X.scene, s = GL.sets[k], tg = Object.assign({}, s.params);
+  tg[k + '_a'] = 1;
+  const c = { t: (now - X.t0) / 1000 };
+  for (const ct of s.controls || []) c[ct.key] = ctlValue(k, ct);
+  if (s.explore) Object.assign(tg, s.explore(c));
+  xParams(tg);
+  if (typeof exploreMore === 'function') exploreMore(tg, c);
+  const out = {};
+  for (const n in DEF) out[n] = n in tg ? tg[n] : n.endsWith('_a') ? 0 : XS[n];
+  return out;
+}

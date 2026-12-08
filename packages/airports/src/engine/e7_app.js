@@ -58,7 +58,7 @@ function initEnd() {
     if (hp.get('tab') && TABS.some(t => t[0] === hp.get('tab'))) { showTab(hp.get('tab')); renderAll(); updateExtraLabels(); }
     if (COLORS.some(c => c[0] === hp.get('color'))) setView('color', hp.get('color'));
     if (PILLARS.some(c => c[0] === hp.get('pillars'))) setView('pillars', hp.get('pillars'));
-    if (hp.get('k')) setCloseK(+hp.get('k') || 0);
+    if (hp.get('k')) setNum('closeK', +hp.get('k') || 0);
     if (hp.get('iso')) { X.iso = clamp(Math.round(+hp.get('iso')) || 0, -1, COMM_NAMES.length - 1); renderAll(); }
     if (hp.get('q')) { if ($('#q')) $('#q').value = hp.get('q'); runQuery(hp.get('q')); }
     if (hp.get('nofly')) { orbit.cur = orbit.to || orbit.cur; orbit.to = null; }

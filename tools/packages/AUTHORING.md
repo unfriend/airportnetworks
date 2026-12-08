@@ -35,7 +35,7 @@ The files you edit:
 Your two engine files hold your story's content alone (8 December 2026, F3): everything else they need is three shared
 groups, `//#use @story-std` first in `e3_story.js`, `//#use @story-end` last in its `buildStory`, `//#use @explore-std` last
 in `e4_explore.js`. You add to them with functions of your own, which the shared code calls where you write one:
-`exploreMore(tg, c)` (a field of `XDEF` carried into a set's param, section 5), `tabPicked(k)` (what a tab picked by hand
+`exploreMore(tg, c)` (what a field's `param` cannot say, section 5), `tabPicked(k)` (what a tab picked by hand
 brings), `storyTimed()` and `storyVals()` (the timed code and the values of section 4). A part you write yourself you drop
 on the group's line: `//#use @explore-std -pickWith -pickPos -pickText -choosePick` and your own picking (section 5),
 `//#use @story-std -FIT` and your own `FIT`. The other engine files are shared defaults. To add to one (a part, a constant
@@ -43,9 +43,15 @@ of your own), write a file of its name in `src/engine/` whose first line is `//#
 its later fixes still reach you (section 2, "Your own engine file"). The parts your pane rows draw with in the headset (a
 slider's `numRow`, a list's `drawList` ...) the build adds itself.
 
+A slider or an on/off switch is one field of `XDEF` (8 December 2026, F4; `needs` 341): `num: { label, min, max, step }`
+or `toggle: '<its words>'`, and `param: '<set>_<param>'` for the set's param it drives in explore mode; a row
+`{ field: '<name>' }` in a tab's `PANES` places it, drawn on the page and in the headset (section 5, "A slider or a
+switch"). The template shows one of each (`size` and `core`; the globe template `pins` and `pinH`).
+
 What tells you what is wrong. The build fails, saying what to write, on: a `needs` too low (it prints the lowest your
 story can state; a higher one is a note), a pane row whose page part you do not take (the `//#use` line to add to
-`e4_explore.js`), a name declared twice, a timeline line or set your text does not have, a scene in `SCENES` that is no
+`e4_explore.js`), a slider on a field that is no number or a switch on one that is no `'bool'`, a field row whose field
+gives no control, a name declared twice, a timeline line or set your text does not have, a scene in `SCENES` that is no
 set of `build.mjs`'s list, a changed shared state without a new `COLLAB_V`.
 `check.mjs --load` then plays the story in a page, opens explore mode and paints the headset's panel on every tab. What
 passes both opens in a headset; how it looks and feels there stays untested until someone wears one (section 7).
@@ -159,7 +165,7 @@ A first `story.json`:
   "title": "Your title", "kick": "A short line above it", "col": "#8fd3ff",
   "desc": "One sentence for its card.",
   "authors": "Your name",
-  "list": "hidden", "needs": 321, "engine": 1
+  "list": "hidden", "needs": 341, "engine": 1
 }
 ```
 
@@ -711,13 +717,16 @@ const STEP = new Set(['path_from', 'path_to']);
   to B).
 - `CAM_ALIAS` names a control option's camera where it is not the view of the same name.
 
-hello wrote these before F3. The template (F3, 8 December 2026, `needs` 338) writes `SCENES`, `TABS`, `XDEF`, `COLLAB_V`
+hello wrote these before F3. The template (F3, 8 December 2026, `needs` 338; 341 since F4) writes `SCENES`, `TABS`, `XDEF`, `COLLAB_V`
 and `PANES` and then `//#use @explore-std`, which gives the rest: `X` (the first tab, the first set, every control at
-rest, Turn on, `...xFirst()`), `STEP` (none), `exploreTargets()` (the set's `explore(c)`, then your
-`exploreMore(tg, c)` where you write one: `function exploreMore(tg, c) { tg.ring_n = X.n; }`), `buildExplore()` (the
+rest, Turn on, `...xFirst()`), `STEP` (none), `exploreTargets()` (the set's `explore(c)`, then the params your fields
+name, `param: 'ring_n'` (F4), then your `exploreMore(tg, c)` where you write one, for what a `param` cannot say:
+`function exploreMore(tg, c) { tg.ring_spin = X.fast ? 2 : 0.5; }`), `buildExplore()` (the
 tabs, the panes and their listeners), `pickTab(k)` (then your `tabPicked(k)`), `renderAll()` and `sceneRows()` (the
 Scene tab's rows). A field that stays on this device (hello's `pickT`) needs an `X` of your own: `-X` on the group's line
-and your `const X = { ..., ...xFirst(), pickT: 0 };` after it. Params that jump: `-STEP` and your own `STEP`.
+and your `const X = { ..., ...xFirst(), pickT: 0 };` after it. Params that jump: `-STEP` and your own `STEP`. Since F4
+(`needs` 341) the group also holds each control described once: `NUM`, `TOGGLE`, `setNum`, `xToggle` and the rest
+("A slider or a switch", below).
 
 **Each pane described once.** Each tab is drawn as HTML on the page (`#pane-<tab>`) and on a canvas for the headset's
 panel. You describe it once, in `PANES` (`engine/e4_explore.js`), and the parts draw both: `renderPanes()` (in your
@@ -745,7 +754,8 @@ const PANES = {
 
 A tab's rows are a list, or a function giving one (soil's: its words computed once a pane). A row is of one kind: the
 first it gives of `search`, `ends`, `chips` or `ctl`, `list`, `seg`, `stats`, `big`, `plot`, `num`, `sub`, `title`,
-`note` and a custom row (`html`, `draw`); a `head` on it comes first, whatever the kind. The kinds, each drawn on both
+`note` and a custom row (`html`, `draw`); a `head` on it comes first, whatever the kind. A `field` or `toggle` row (F4) is
+first made the row of its field's control. The kinds, each drawn on both
 sides:
 
 - `sub`: a sentence under the tab (`p.sub`); `head`: a small grey heading (`p.grp-h`), on its own or above any other row
@@ -758,6 +768,9 @@ sides:
   its own `opts`, `id`, `on`, `sw` for a swatch, `act` and `attrs`, each a function of the option's value).
 - `stats`: rows of `[name, value, more, swatch]` (a list or a function), `dl.stats` on the page; `num: key`: a slider
   (below).
+- (`needs` 341, F4) `field: '<name>'`: the control your field of `XDEF` gives, its slider (`num`) or its switch
+  (`toggle`); `toggle: '<name>'`: that field's switch, one button `<its words>: on` or `off`, lit while on, a press
+  turning the field over. Both keep the row's `head`, `when`, `only` and sizes ("A slider or a switch", below).
 - (`needs` 320, airports' panes) `list`: rows of `{ id, n, name, line, note, sw, small, on, act }` (a list, or a function
   of the side, `'page'` or `'xr'`), drawn as `look` says: `'rank'` (numbered, a ranking: airports' hubs), `'legend'` (a
   swatch, the name, a note, a small line; a row with an `act` is a button: airports' communities) or `'hops'` (the legs
@@ -805,13 +818,13 @@ The parts a row kind needs on the page are `//#use` lines of yours in `e4_explor
 an `//#extend` file (since F2, 8 December 2026: nothing to write; a slider needs no copy of `e6_panels.js`). The build
 checks them for every kind but a custom row (since 8 December 2026; before, only `search`, `list`, `seg`, `plot` and
 `ends`): a missing part it cannot add (a page part, or a headset part your own whole copy of `e6_panels.js` lacks) fails
-the build, which names it, the `//#use` line to add and the file, and a missing name of your own (a slider's `NUM`,
-`sOf`, `vOf`, `setNum`) says where to declare it; `list`, `seg`, `plot` and
+the build, which names it, the `//#use` line to add and the file (a slider's `NUM`, `sOf`, `vOf`, `setNum` are parts
+since F4, in `@explore-std`; a story that keeps its own, as soil, is told where to declare a missing one); `list`, `seg`, `plot` and
 `ends` also ask for `needs` 320, `search` 311. A custom row's `html` and `draw` are yours: what they call throws when the
 row is first drawn, and `check.mjs --load` paints the page's pane and the headset's panel on every tab (section 10), so
 it shows there. The build reads as a row each object written in a tab's list (or pushed, concatenated or mapped into it):
-a `num` or `stats` key inside a row (a list's items), in a table or in a constant of yours is no row and asks for
-nothing; a row you first keep in a constant is not read, and only `check.mjs --load` meets it. By kind, in `e4_explore.js` and in `e6_panels.js` (the default `e6_panels.js` takes
+a `num`, `field` or `stats` key inside a row (a list's items), in a table or in a constant of yours is no row and asks
+for nothing; a row you first keep in a constant is not read, and only `check.mjs --load` meets it. By kind, in `e4_explore.js` and in `e6_panels.js` (the default `e6_panels.js` takes
 `drawTabPane drawPane flow head~2 vSlider stats`; the build adds the rest of this column for your rows; a variant, `stats~2`
 or `stats~3`, you take yourself: `//#extend -stats` and `//#use stats~3`):
 
@@ -822,7 +835,9 @@ or `stats~3`, you take yourself: `//#extend -stats` and `//#use stats~3`):
 | `chips`, `ctl` | `chip`; a `ctl` row also `ctlsOf ctlOf ctlValue sceneCtl` | `flow` |
 | `stats` | `statsHtml` | `stats` (`stats~2` with `kw`) |
 | `title` with `col` | `inkCol` (in `e3_story.js`) | |
-| `num` | `numOf paneInput`, and your `NUM`, `sOf`, `vOf`, `setNum` | `numRow vSlider` |
+| `num` | `numOf paneInput NUM sOf vOf setNum` (since F4 parts, from `XDEF`'s `num`; or your own, as soil's) | `numRow vSlider` |
+| `toggle` (F4) | `chip paneItems TOGGLE xToggle`, and `paneRows~2 ctlRow` in place of `paneRows` | `flow` (the default's) |
+| `field` (F4) | its control's row's (`num` or `toggle`), and `paneRows~2 ctlRow` | its control's row's |
 | `list` | `listHtml itemAttrs` (and `paneEnter` on `keydown` for a legend's rows) | `drawList` |
 | `seg` | `segHtml itemAttrs` (with `num`: `numOf paneInput`) | `drawSeg`; the bar: `drawFootX~2 sigFootX` |
 | `big` | | |
@@ -838,21 +853,24 @@ and the default `e6_panels.js` take those the template's rows use.
 entering explore mode. A field of your own (hello's `a` and `b`; a count, an age) is described once and then goes
 through a few places of yours:
 
-1. `XDEF` (`e4_explore.js`, before `//#use XKEYS xFirst` and `X`): `name: { first, kind, in, ok, set }`. `first` is its
+1. `XDEF` (`e4_explore.js`, before `//#use XKEYS xFirst` and `X`): `name: { first, kind, in, ok, set }`, and since F4
+   its control and param, `num`, `toggle`, `param` ("A slider or a switch", below). `first` is its
    value at the start (`X` takes it through `...xFirst()`); `kind` `'int'`, `'num'`, `'str'`, `'bool'` or `'int[]'` (a
    list of whole numbers, `needs` 320: airports' airports closed by hand, its path's two ends), with
    `'|null'` where null is allowed (a null passes then without `in` or `ok`); `in` the values allowed or `ok(x)` a test;
-   `set` the setter a room's value goes through (unstated: the value is put into `X`). An entry `'a b'` names fields set
+   `set` the setter a room's value goes through (unstated: the value is put into `X`; since F4 called `set(x, ui)`, `ui`
+   true when set here by hand through the field's slider or switch, so it may sound). An entry `'a b'` names fields set
    together (`first` an array, `set(a, b)`; `kind` may be a list, one a field); its `in` and `ok` apply to each field
    alike (`in` one list for all, `ok(x, name)` told which field by its name). Such an entry is taken all or nothing: one
    field of it that fails its check (airports' `closeK` over the slider's end) leaves every field of the entry as it was,
    so name fields together only where they mean one thing (airports' `closeMode closeK closed`, a closure). From it come the room's state (`collabState`, `collabApply`, section 6) and the headset panel's
    signature (`sigMainX`, below): nothing to write there.
 2. `exploreTargets()`: the params it asks for, after the set's `explore(c)` (`tg.ring_n = X.n`); under `@explore-std`
-   your `function exploreMore(tg, c) { tg.ring_n = X.n; }`, which the shared `exploreTargets` calls.
+   the field says it, `param: 'ring_n'` (F4), or for anything more your `function exploreMore(tg, c) { ... }`, which the
+   shared `exploreTargets` calls last.
 3. A setter that checks the value, changes `X` and redraws the panes (`renderAll()`; a slider's readout changes in
    place instead, below). Nothing else: section 6 says why it need not send anything.
-4. A row in `PANES` that shows it (both panes).
+4. A row in `PANES` that shows it (both panes): `{ field: 'n' }` for its slider or switch (F4).
 5. `APP.enterExplore()` (`e7_app.js`, your own copy): the value nearest to what the story showed. `S` there holds the
    story's params at that moment (`X.n = Math.round(clamp(S.ring_n, N0, N1))`).
 6. If a link or a picture should open there: `initEnd()` (`e7_app.js`, your own copy) reads it from the address (micro:
@@ -863,40 +881,59 @@ through a few places of yours:
 
 A field that stays on this device (a timer, a hover, `pickT`) goes into `X` by hand, never into `XDEF`.
 
-**A number control: a slider.** A `num` row draws one from your `NUM` (soil's threshold is the one to copy:
-`packages/soil/src/engine/e4_explore.js`). For a count `X.n` from 8 to 400 that sets the param `ring_n`:
+**A slider or a switch** (F4, 8 December 2026, `needs` 341). Each is said once, in its field of `XDEF`; the shared parts
+(`@explore-std`) make the rest. For a count `X.n` from 8 to 400 that sets the param `ring_n`, and a switch that sets
+`ring_glow`:
 
 ```js
-// e4_explore.js: the field (step 1 above), the slider's description, and the setter (step 3), before //#use @explore-std
-// (which declares X from XDEF and adds paneInput to the page's pane)
-const N0 = 8, N1 = 400;
-const XDEF = { n: { first: 200, kind: 'int', ok: n => n >= N0 && n <= N1, set: n => setN(n) } };
-const NUM = { n: { label: 'Balls', min: N0, max: N1, step: 1, col: '#46d9ff', text: v => String(v) } };
-const sOf = (o, v) => v, vOf = (o, s) => s;   // the slider's place from the value and back (micro's age: a log ruler)
-const setNum = (key, v, ui) => setN(v, ui);
-//#use numOf
-function setN(v, ui = false) {
+// e4_explore.js, before //#use @explore-std
+const XDEF = {
+  n: { first: 200, kind: 'int', num: { label: 'Balls', min: 8, max: 400 }, param: 'ring_n', set: (n, ui) => setN(n, ui) },
+  glow: { first: false, kind: 'bool', toggle: 'Glow', param: 'ring_glow' },
+};
+const PANES = { scenes: () => [...sceneRows(), { field: 'n' }, { field: 'glow' }] };
+// a setter only where something more happens (unstated: the value is put into X); ui: true when moved here by hand
+function setN(n, ui) {
   const n0 = X.n;
-  X.n = Math.round(clamp(+v, N0, N1));
-  if (X.n === n0) return;
-  if (ui && Math.floor(n0 / 50) !== Math.floor(X.n / 50)) sfxAct('step', X.scene, null);   // by hand: a tick each 50
-  syncNums();
+  X.n = n;
+  if (ui && Math.floor(n0 / 50) !== Math.floor(n / 50)) sfxAct('step', X.scene, null);   // by hand: a tick each 50
 }
-// the readout and the slider changed in place: a whole redraw would cut a drag short
-function syncNums() {
-  for (const k in NUM) {
-    document.querySelectorAll(`[data-numv="${k}"]`).forEach(el => { el.textContent = NUM[k].text(numOf(k)); });
-    document.querySelectorAll(`input[data-num="${k}"]`).forEach(el => { if (document.activeElement !== el) el.value = sOf(NUM[k], numOf(k)); });
-  }
-}
-// in the tab's rows in PANES:   { num: 'n' }   (the template's: scenes: () => [{ num: 'n' }, ...sceneRows()])
-// the page's input listener:     nothing (F3: the shared buildExplore adds paneInput); a buildExplore of your own adds
-//                                $('#explore').addEventListener('input', paneInput) once
-// e6_panels.js: nothing (F2): the build adds numRow to the default (vSlider is the default's); drawPane draws the row,
-// its name, its value, the slider
 ```
 
-A room's value comes back through the same setter (XDEF's `set`), once it passed `ok`.
+- `num: { label, min, max, step, col, text }`: the slider. Left out: `label` the field's name, `col` cyan, `step` 1 for an
+  `'int'` and a hundredth of the range for a `'num'`, `text` the value with as many decimals as the step. `min` and `max`
+  are said here once: a value moved by hand is put on the step's grid and within them (`setNum`), and a room's value
+  past them is refused (no `ok` repeating them).
+- `toggle: '<its words>'` (or `{ page, xr }`): the switch, on a `'bool'` field: one button, *Glow: on* or *Glow: off*, lit
+  while on, as the headset's own switches read; a press turns the field over (`xToggle`) and redraws the panes. It is
+  drawn as a chips row of that one button on both sides (no switch drawing of its own: `tools/engine/SPEC.md`, "Each
+  control described once", "The rows").
+- `param: '<set>_<param>'`, or `v => ({ ring_glow: v ? 1 : 0, ring_hue: ... })`: what the field drives in explore mode,
+  each frame (`true` and `false` as 1 and 0, so the set eases a switch as any param). Anything a `param` cannot say goes
+  into your `exploreMore(tg, c)`, called after it. In the story the field drives nothing: the param is the set's own
+  default (its `params`) all through unless `timeline.json` keys it, and the field's `first` is where explore mode starts,
+  the param easing from one to the other as explore opens. So choose the set's default for the story's look: the globe
+  template's `earth_pins: 0` keeps its story without pins, and `pins`' `first: true` shows them in explore mode.
+- `{ field: '<name>' }` in a tab's rows places the field's control; it keeps the row's `head`, `when` (the globe
+  template's pin height shows only while its pins are on: `{ field: 'pinH', when: () => X.pins }`), `only` and sizes.
+  `{ toggle: '<name>' }` writes the switch's row by name.
+- Nothing else to write: the page's input listener (`paneInput`), the readouts and sliders changed in place while one
+  is dragged (`syncNums`, a whole redraw would cut a drag short), the headset's slider (`numRow`, which the build adds to
+  the default `e6_panels.js`), the room's state and the panel's signature all come from the field.
+- The build refuses a `num` on a field that is no number (`'int'`, `'num'`), a `toggle` on one that is no `'bool'`, a
+  field row whose field gives neither, and a control whose part you dropped from the group, each naming the line to
+  write; it warns on a switch named as a setting that belongs to the device (*Labels*, *Subtitles* ...: section 6).
+- A slider drawn some other way (a radius on a log ruler, as topo's): give its `num` `log: true` (the page's and the
+  headset's slider then run 0 to 1000 along the ruler), drop `-sOf -vOf` on the group's line and write your own
+  `sOf(o, v)` (the slider's place from the value) and `vOf(o, s)` (back). A log ruler's `'num'` field gets no step when
+  it gives none, so a value moved by hand is only kept within `min` and `max`, not put on a grid (a hundredth of the
+  range is coarse at the ruler's low end), and its text shows three figures; give `step` for a grid of your own. A story outside `@explore-std` takes the parts
+  by name: airports, `//#use xOf xCtl NUM sOf vOf numOf xSet setNum syncNums` and `xOk~2` (`tools/engine/SPEC.md`, "Each
+  control described once"). A story before F4 (soil) keeps its own `NUM`, `setNum` and `syncNums`, and its `num` rows
+  draw from them as before.
+
+A room's value comes back through the same setter (XDEF's `set`, without `ui`), once it passed its kind, its `num`'s
+ends, `in` and `ok`.
 
 **When the headset's panel is drawn again.** The panel is repainted only when its signature changes. With `XDEF` it is
 the part `sigMainX` (`//#use sigMainX` in `e6_panels.js`): the tab, the scene, the controls and each of XDEF's fields.
@@ -972,12 +1009,15 @@ functions, and with `XDEF` (section 5) they are parts:
 
 ```js
 const COLLAB_V = 1;
-//#use collabView collabSetView xOk xApply collabState collabApply
+//#use collabView collabSetView xOk~2 xApply collabState collabApply
 ```
+
+(`@explore-std` holds them; `xOk~2`, F4, also refuses a value past a field's slider's ends, `num`'s `min` and `max`; a
+story before F4 takes `xOk`.)
 
 `collabState()` gives `{ v: COLLAB_V, tab, scene, ctl: every scene's controls, ...each of XDEF's fields in its order }`.
 `collabApply(v)` takes a state of the same `v`: the tab, the scene and each control where they are known, then each of
-XDEF's entries that passes its kind, `in` and `ok` and differs from `X`, through its setter, in XDEF's order; a field
+XDEF's entries that passes its kind, its slider's ends, `in` and `ok` and differs from `X`, through its setter, in XDEF's order; a field
 missing, bad or unknown is left alone. A story whose state has another form (computed fields) writes the two
 functions itself instead, as the template did before. XDEF sends each field as `X` holds it: keep it in `X` in the form
 it is sent (airports keeps the airports closed by hand as a list, `int[]`, and its path's ends as `[from, to]`, each an
@@ -1030,7 +1070,9 @@ themselves: never a field of your `XDEF`, `X` or `collabState()`, and never a sw
 (`AGENTS.md`, "The shell and stories"): labels, cards, free moving, subtitles, the two sound switches (sound effects and
 narration), panels, frame rate, refresh rate, automatic quality, occlusion and its smooth edges, moving with the sticks,
 menu sharing, my body, bodies, talk and the menu's level. So a story does not add a *Show labels* switch: the headset's
-Labels setting hides them, for that person. What your story shows by choice (which labels a scene names, a layer on or
+Labels setting hides them, for that person (since F4 the build warns on a `toggle` whose words name such a setting).
+A field's slider or switch (`num`, `toggle`, section 5) is shared as any field: its value is the room's, its look on each
+device the same. What your story shows by choice (which labels a scene names, a layer on or
 off) is an outcome and may be shared, under its own name. Anything else per device stays out of the state too: the pass
 story's language, its slideshow and its panels mode.
 
@@ -1356,7 +1398,7 @@ guide describes.
 | F5 | done (8 December 2026, tools only): `node tools/packages/new.mjs <key> [--globe]`, both templates with a data file and `FACTS`, the quick start at the top of this guide |
 | F2 | done (8 December 2026, tools and airports' sources; airports' program the same lines, moved): defaults you add to instead of replacing (`//#extend`, `-name` to drop a part), and the build adding the headset's drawing parts each pane row needs, so a slider needs no copy of `e6_panels.js`; airports' head and panel and the globe template's scene extend the defaults (section 2) |
 | F3 | done (8 December 2026, `needs` 338; airports the only story changed): the plumbing out of your files, the groups `@story-std`, `@story-end` and `@explore-std` (`exploreTargets`, `buildExplore`, `pickTab`, `renderAll`, `sceneRows`, `X`, `CH`, `chNarrT`, `storyRun` and the pick stubs as parts), the hooks `exploreMore`, `tabPicked`, `storyVals` and `storyTimed`, one list of sets (the build writes `SET_ORDER` from `build.mjs`'s list; Quick start, sections 2, 4 and 5; `tools/engine/SPEC.md`, "The standard story and explore mode") |
-| F4 | coming: each control described once in `XDEF` (`num`, `toggle`, `param`): a slider or an on/off switch in a line or two, a `toggle` row kind |
+| F4 | done (8 December 2026, `needs` 341; airports the only story changed, its two sliders): each control described once in `XDEF` (`num`, `toggle`, `param`): a slider or an on/off switch in a line or two, placed by a `field` row, a `toggle` row kind; both templates show one of each (Quick start, sections 5 and 6; `tools/engine/SPEC.md`, "Each control described once") |
 | F6 | coming: the narration as data in both templates, proven with a synthetic voice |
 | F7 | coming: a starter for network stories, `tools/packages/template-net/`: a small-network drawing part, a seeded generator, a Network tab, `NETG` usable from a set |
 | F8 | coming: the trial again, a small story from `new.mjs`, its friction logged |
@@ -1369,8 +1411,8 @@ globe template takes; every part and option in
 
 **The globe template** (`tools/packages/template-globe/`: the Earth as a set, the template's camera, the places in
 `sets/data.js`). `node tools/packages/new.mjs <key> --globe --build` starts one (Quick start). By hand: copy it instead of
-the template in section 2, step 2, and go on with steps 3 to 6 as there, with `"needs": 338` (the template's groups, F3;
-or the release you build against) in `story.json`:
+the template in section 2, step 2, and go on with steps 3 to 6 as there, with `"needs": 341` (the template's groups, F3,
+and its controls, F4; or the release you build against) in `story.json`:
 
 ```
 mkdir -p packages/<key>/src

@@ -1,0 +1,17 @@
+{
+  "version": "networks-v341",
+  "date": "2026-12-08",
+  "new": [
+    "For people who write stories: a slider or an on/off switch is now said once, in the story's list of shared fields, and the page panel, the headset panel, the shared room and a link all follow from it.",
+    "Network theory's two sliders, the closures' radius and the route lines' brightness, now come from that one description. They look and work as before.",
+    "Both story templates show the new controls: the plain one a size slider and a core switch, the globe one a Pins switch and a pin height slider in explore mode."
+  ],
+  "test": [
+    "The framework's own tests: the panes and controls (270 checks), the groups (131), the globe parts (80), a new story from the template (65) and the package check (96).",
+    "Network theory against v338: the same panels at 57 moments and 419 clicks, the same 14,430 headset values, the sliders dragged on a page to the same state."
+  ],
+  "untested": [
+    "Network theory's closures slider, its steps and the route lines' minus and plus in a headset.",
+    "The templates' slider and switch in a headset."
+  ]
+}

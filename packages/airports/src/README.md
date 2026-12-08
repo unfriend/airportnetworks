@@ -279,3 +279,24 @@ and explore mode"), and airports takes those that were its own the same way (`ne
 Its program differs from v337's in exactly those 23 normalised lines; the panel and the headset's values were compared
 with v337's (`panelsame.mjs`, `xrsame.mjs`: none differ). It keeps its own `X`, `exploreStep`, picks, `bindCanvas` and
 panes.
+
+## Each control described once (F4, 8 December 2026)
+
+Its two sliders are their fields' `num` in `XDEF` (`tools/engine/SPEC.md`, "Each control described once"; `needs` 341):
+the airports closed (`closeK`, in the closures' entry `'closeMode closeK closed'` as `num: [null, { ... }, null]`) and
+the route lines' brightness (`routes`), each with its label, ends, step, colour and readout stated once. What went:
+
+- its own `NUM`, `sOf`, `vOf` and `setNum` (which mapped the key to `setCloseK` or `setRoutes`), and `setCloseK`: the
+  shared `NUM` reads `XDEF`, and the shared `setNum` puts a value on the step's grid within the ends and sets it through
+  the field's setter (`xSet`; the closures' setter is given `ui` and passes it on), then writes the readouts in place
+  (`syncNums`). The headset's ±10 and ±1 and the link's `&k=` call `setNum('closeK', ...)`.
+- the ranges in `ok`: `xOk~2` (in place of `xOk`) refuses a room's value past a slider's ends, so the closures' `ok`
+  checks only the mode and the closed list, and `routes` has none. `setRoutes` and `setClosures` clamp to `NUM`'s ends.
+
+It keeps `paneRows` (its rows are `num` rows already), `setRoutes` (the bar's − and + in the headset step it by 0.15)
+and its own `exploreStep` (the routes' brightness is a globe param the step writes). The state's shape is the same
+(`COLLAB_V` 1, `FORMAT` `networks-74`). Its program differs from v338's in 61 normalised lines (13 out, 48 in: the shared
+parts pasted where its own were, the two `XDEF` entries, the two clamps, the ±10 and ±1, the link, `xOk~2`'s two lines).
+`panelsame.mjs` and `xrsame.mjs` against v338: none differ; the page's two sliders driven in both copies (`&k=37`, the
+closures dragged to 120, the route lines to 1.234 and 0): the state's JSON and the panes' HTML the same at every step.
+Untested in a worn headset: the closures' slider and its steps, the route lines' − and +.

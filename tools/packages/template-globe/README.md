@@ -8,7 +8,9 @@ The template for a story whose scene is the Earth: `tools/packages/template/` wi
   `GLOBE.places`, and counted in `facts` for the words), listed first in `SETS` before the Earth.
 
 - `sets/earth.js`: the Earth as a set (`globeSet`, its land drawn in the load's steps by `globePrep`), with a View
-  control for explore mode (Whole, Europe).
+  control for explore mode (Whole, Europe), and a pin at each place (its params `earth_pins`, on or off, and `earth_pinh`,
+  their height; `earth_pins` is 0 by default, so the story, which keys neither, shows no pins, and explore mode, whose
+  Pins switch starts on, shows them).
 - `engine/e2_scene.js`: the default scene extended (its first line `//#extend`, since F2, 8 December 2026: the default's
   lines and its later fixes stay yours) by the globe's options (`const GLOBE = globeOptions({ ... })`: explore's first
   view, named views, named places; colours and limits unsaid are the airports story's) and the lines
@@ -19,13 +21,15 @@ The template for a story whose scene is the Earth: `tools/packages/template/` wi
 - `engine/e3_story.js`: its words (the count of places from the data, `FACTS.places`), each line named for the data, the labels fading as their place turns behind the
   globe (`labelFade`), and a legend in the panel (`legendHTML`, each line's time the data's: `[colour, words,
   'places.vienna']`).
-- `engine/e4_explore.js`: the template's explore mode with the Earth as its scene. Both engine files hold the story's
-  content alone, the rest the shared groups `@story-std`, `@story-end` and `@explore-std` (F3, 8 December 2026:
-  `tools/engine/SPEC.md`, "The standard story and explore mode"); the set's order is `build.mjs`'s `SETS`.
+- `engine/e4_explore.js`: the template's explore mode with the Earth as its scene, and a switch and a slider described
+  once in `XDEF` (F4, 8 December 2026: `pins`, `toggle`, driving `earth_pins`; `pinH`, `num`, driving `earth_pinh`, shown
+  while the pins are on), placed by field rows after `sceneRows()`. Both engine files hold the story's content alone, the
+  rest the shared groups `@story-std`, `@story-end` and `@explore-std` (F3, 8 December 2026: `tools/engine/SPEC.md`, "The
+  standard story and explore mode", "Each control described once"); the set's order is `build.mjs`'s `SETS`.
 
 Start one with `node tools/packages/new.mjs <key> --globe --build` (`--set <name>` names the Earth's set, `earth` when
 unsaid; `tools/packages/AUTHORING.md`, "Quick start"), then `node tools/packages/check.mjs packages/<key> --load`. By
 hand: copy it as the template (`tools/packages/AUTHORING.md`, section 2, with `template-globe` for `template`), give
-`story.json` `"needs": 321` or later, build, scan and check. `tools/packages/AUTHORING.md`, section 13, "A globe story",
+`story.json` `"needs": 341` or later (the build prints the lowest), build, scan and check. `tools/packages/AUTHORING.md`, section 13, "A globe story",
 says what to change first, and how to go on to the airports story's globe camera (tilted views, the short way round,
 explore mode orbiting the globe: `@globecam`, `@globe-orbit`, `globeXR`).

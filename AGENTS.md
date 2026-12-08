@@ -193,6 +193,7 @@ file gets at most a line per feature, and only when an agent needs it before it 
   `@explore-std` (how a story starts, plays and opens explore mode, with guarded hooks) and keep only its content; a story
   lists its sets once in `build.mjs` (the build writes `SET_ORDER`); the templates and airports use them (`tools/engine/SPEC.md`,
   "The standard story and explore mode (F3)"; `tools/packages/AUTHORING.md`).
+- Each control described once (v341, plan row F4): a field of `XDEF` says its slider (`num`), switch (`toggle`, a `PANES` row kind) and the set `param` it drives; parts `CTL_PARTS` in `@explore-std`, floor 341; airports' two sliders and both templates use it (`tools/engine/SPEC.md`, "Each control described once (F4)"; `tools/packages/AUTHORING.md` 5).
 - The framework's checks (v321): each build writes `src/program.json` (the part-reach record: `all.mjs` names the stories a
   shared part's change reached and the proofs to run), `node tools/test-own.mjs` runs every story's and tool's own test in
   one go, and `tools/packages/check.mjs` warns (never fails) on the story rules nothing else checks (`AUTHORING.md` 8).

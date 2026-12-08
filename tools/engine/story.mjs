@@ -74,7 +74,12 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   NETV: ['NETVS', 'NETD'],
   // (F3, 8 December 2026: the standard explore mode; X reads TABS, SET_ORDER and xFirst as the program starts, the rest
   // when called)
-  X: ['TABS', 'SET_ORDER', 'xFirst'], buildExplore: ['TABS', 'PANES'], sceneRows: ['SCENES', 'SCENE_SHORT'] };
+  X: ['TABS', 'SET_ORDER', 'xFirst'], buildExplore: ['TABS', 'PANES'], sceneRows: ['SCENES', 'SCENE_SHORT'],
+  // (F4, 8 December 2026: each control described once; NUM, TOGGLE and xParams read XDEF as the program starts, through
+  // xCtl and xOf, which are function declarations: no order between them)
+  xOf: 'XDEF', xCtl: 'XDEF', NUM: ['XDEF', 'xCtl', 'xOf'], TOGGLE: ['XDEF', 'xCtl'], xParams: ['XDEF', 'xCtl'], xSet: ['XDEF', 'xOf'],
+  setNum: ['NUM', 'xSet', 'syncNums'], syncNums: ['NUM', 'numOf', 'sOf'], xToggle: ['xSet', 'renderAll'], ctlRow: ['NUM', 'TOGGLE', 'xToggle', 'paneWords'],
+  'paneRows~2': ['PANES', 'ctlRow'], 'exploreTargets~2': 'xParams' };
 // a part another part reads as soon as the program runs (not only when called), so it must be pasted before it: the part,
 // and the one to take before it on the //#use lines (needDecl)
 export const PART_BEFORE = { NETK: 'NETG', X: 'xFirst' };
@@ -128,6 +133,9 @@ const DECL_HOW = {
   SCENES: 'const SCENES = [[\'<set>\', \'<name>\', \'<words>\'], ...] in engine/e4_explore.js, before //#use @explore-std; tools/engine/SPEC.md, "The standard story and explore mode"',
   xFirst: 'take the part: //#use xFirst before X in engine/e4_explore.js (the group @explore-std takes both, in order); tools/engine/SPEC.md, "The standard story and explore mode"',
   SCENE_SHORT: 'take the part: //#use SCENE_SHORT in engine/e4_explore.js, or write a const SCENE_SHORT = { <scene>: \'<short name>\' } of the story\'s own',
+  // (F4: each control described once; the parts @explore-std holds)
+  ...Object.fromEntries(['xOf', 'xCtl', 'NUM', 'TOGGLE', 'xParams', 'xSet', 'syncNums', 'xToggle', 'ctlRow', 'numOf', 'sOf', 'renderAll', 'paneWords'].map(n => [n,
+    `take the part: //#use ${n} in engine/e4_explore.js (@explore-std holds it; the parts of a control described in XDEF: //#use xOf xCtl NUM TOGGLE sOf vOf numOf xSet setNum syncNums xToggle xParams); tools/engine/SPEC.md, "Each control described once"`])),
 };
 // (slice P1-9, step 16) the timeline as data's parts: each but the first two reads TIMELINE, the data the build pastes from
 // src/timeline.json (tools/engine/timeline.mjs)
@@ -157,6 +165,10 @@ const PANE_PARTS = ['XKEYS', 'xFirst', 'xOk', 'xApply', 'collabState', 'collabAp
 // control's sound, the page's panel, a tab picked, the panes drawn again, the Scene tab's rows, the four pick stubs)
 export const STD_PARTS = ['CH', 'NARRATION_SYNC', 'chNarrT', 'storyRun', 'X', 'STEP', 'exploreTargets', 'ctlSound', 'buildExplore', 'pickTab',
   'renderAll', 'renderAll~2', 'sceneRows', 'pickWith', 'pickPos', 'pickText', 'choosePick'];
+// (F4, 8 December 2026: tools/engine/SPEC.md, "Each control described once") the parts of a control described once in XDEF:
+// a field's slider and switch (NUM, TOGGLE), their setters by hand and readouts, the params (xParams, exploreTargets~2), a
+// room's value within a slider's ends (xOk~2) and the field and toggle rows (ctlRow, paneRows~2)
+export const CTL_PARTS = ['xOf', 'xCtl', 'NUM', 'TOGGLE', 'sOf', 'vOf', 'xSet', 'setNum', 'syncNums', 'xToggle', 'xParams', 'xOk~2', 'ctlRow', 'paneRows~2', 'exploreTargets~2'];
 export const CLEAN_PARTS = ['audioInit~2', 'STRIP_FIT', 'DEF_MORE', 'MORPH', 'sigMainS', 'XR_HERE', 'XR_TITLE', 'XR_STEP_LINES', 'FLOW_BOLD',
   'FIT', 'CAM_ALIAS', 'narrationFile', 'hasNarration', 'frameLife'];
 // a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
@@ -194,7 +206,10 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   { NETVS: 339, NETV: 339 },
   // (F3, 8 December 2026: the standard story and explore mode, the plumbing out of the author's files: STD_PARTS, above;
   // 338 if F3's release is 338: for another, change it here, then airports' story.json needs, which the build refuses below it)
-  Object.fromEntries(STD_PARTS.map(n => [n, 338])));
+  Object.fromEntries(STD_PARTS.map(n => [n, 338])),
+  // (F4, 8 December 2026: each control described once, CTL_PARTS, above; 341, F4's release (AQ took 340): for another, change it
+  // here, then airports' and the templates' needs, which the build refuses below it)
+  Object.fromEntries(CTL_PARTS.map(n => [n, 341])));
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
@@ -811,16 +826,23 @@ export function needDecl(own) {
 // part (a name with ~ is that variant: head~2 is the panel's head(), not e6's file head) or a name the story declares
 // itself (NUM ...). A name counts when a part the story takes declares it or the story's own text does (a const list's
 // second name too). Asked only of a story that takes renderPane (page) or drawPane (xr), as needDecl does
+// (F4, 8 December 2026) a toggle row, { toggle: '<field>' }, is drawn as a chips row of one button (paneRows~2 makes it so:
+// ctlRow), and a field row, { field: '<field>' }, as the control XDEF gives that field (a num row or a toggle row:
+// rowKinds reads XDEF's controls, xdefCtls); both ask for paneRows~2 itself (ROW_VARIANT, rowParts)
 export const ROW_NEEDS = {
   page: { chips: ['chip', 'paneItems'], ctl: ['chip', 'paneItems', 'paneCtl', 'ctlOf', 'ctlValue', 'sceneCtl'], stats: ['statsHtml'],
-    num: ['numOf', 'NUM', 'sOf'], 'seg+num': ['numOf', 'NUM', 'sOf'], 'title+col': ['inkCol'] },
+    num: ['numOf', 'NUM', 'sOf'], 'seg+num': ['numOf', 'NUM', 'sOf'], 'title+col': ['inkCol'], toggle: ['chip', 'paneItems', 'TOGGLE', 'xToggle'] },
   xr: { head: ['head~2'], chips: ['flow', 'paneItems'], ctl: ['flow', 'paneItems', 'paneCtl', 'ctlOf', 'ctlValue', 'sceneCtl'], stats: ['stats'],
-    num: ['numRow', 'vSlider', 'NUM', 'numOf', 'sOf', 'vOf', 'setNum'] },
+    num: ['numRow', 'vSlider', 'NUM', 'numOf', 'sOf', 'vOf', 'setNum'], toggle: ['flow', 'paneItems', 'TOGGLE', 'xToggle'] },
 };
-// a row's kind on each side (renderPane's order and drawPane's), from the keys it gives
-const PAGE_KINDS = ['search', 'ends', 'chips', 'ctl', 'list', 'seg', 'stats', 'big', 'plot', 'num', 'sub', 'title', 'note', 'html'];
-const XR_KINDS = ['search', 'ends', 'chips', 'ctl', 'list', 'stats', 'big', 'plot', 'num', 'sub', 'title', 'note', 'draw'];
-const ROW_KEYS = new Set([...PAGE_KINDS, ...XR_KINDS, 'head']);
+// (F4) the row keys that only the variant paneRows~2 turns into rows the panes draw: a story with such a row takes that part
+// itself (paneRows, which every story before F4 takes, declares the same name and leaves them undrawn)
+export const ROW_VARIANT = { toggle: 'paneRows~2', field: 'paneRows~2' };
+// a row's kind on each side (renderPane's order and drawPane's), from the keys it gives (a toggle row first: it is drawn as
+// the chips paneRows~2 gives it)
+const PAGE_KINDS = ['toggle', 'search', 'ends', 'chips', 'ctl', 'list', 'seg', 'stats', 'big', 'plot', 'num', 'sub', 'title', 'note', 'html'];
+const XR_KINDS = ['toggle', 'search', 'ends', 'chips', 'ctl', 'list', 'stats', 'big', 'plot', 'num', 'sub', 'title', 'note', 'draw'];
+const ROW_KEYS = new Set([...PAGE_KINDS, ...XR_KINDS, 'head', 'field']);
 // how a story declares a name the row kinds read that is no part (rowParts' message)
 const ROW_OWN_HOW = { NUM: 'const NUM = { <key>: { label, min, max, step, col, text: v => words } }', sOf: 'const sOf = (o, v) => the slider\'s place', vOf: 'vOf = (o, s) => the value',
   setNum: 'const setNum = (key, v, ui) => your setter' };
@@ -852,9 +874,16 @@ export function paneRowsOf(text) {
   for (const p of top.kids) walk(p);
   return rows;
 }
-// the kinds a row is drawn as on each side: { page: [...], xr: [...] } (the names ROW_NEEDS keys)
-export function rowKinds(r) {
-  const has = k => r.keys.has(k), only = r.keys.get('only'), out = { page: [], xr: [] };
+// the kinds a row is drawn as on each side: { page: [...], xr: [...] } (the names ROW_NEEDS keys). (F4) ctl: XDEF's controls
+// (xdefCtls): a field row is read as the row of its field's control, a num or a toggle (none: no kind)
+export function rowKinds(r, ctl) {
+  let keys = r.keys;
+  if (keys.has('field')) {
+    const f = keys.get('field'), c = ctl && typeof f === 'string' ? ctl.get(f) : null;
+    keys = new Map(keys); keys.delete('field');
+    if (c && c.num) keys.set('num', f); else if (c && c.toggle) keys.set('toggle', f);
+  }
+  const has = k => keys.has(k), only = keys.get('only'), out = { page: [], xr: [] };
   if (only !== 'xr') {
     const k = PAGE_KINDS.find(has);
     if (k === 'chips' && has('ctl')) out.page.push('ctl'); else if (k === 'seg' && has('num')) out.page.push('seg+num'); else if (k === 'title' && has('col')) out.page.push('title+col'); else if (k) out.page.push(k);
@@ -888,10 +917,10 @@ const partArea = n => ['e1_head', ...ENGINE].find(a => parts(a).has(n)) || null;
 export function rowAdds(own, files) {
   const take = new Set();
   for (const m of own.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) take.add(n);
-  const text = own.replace(/^\/\/#use .*$/gm, ''), want = [];
+  const text = own.replace(/^\/\/#use .*$/gm, ''), want = [], ctl = xdefCtls(text);
   for (const [side, pane] of [['page', 'renderPane'], ['xr', 'drawPane']]) {
     if (!take.has(pane)) continue;
-    for (const r of paneRowsOf(text)) for (const kind of rowKinds(r)[side]) want.push(...(ROW_NEEDS[side][kind] || []));
+    for (const r of paneRowsOf(text)) for (const kind of rowKinds(r, ctl)[side]) want.push(...(ROW_NEEDS[side][kind] || []));
     for (const kind in ROW_DECL) if (paneHas(text, [kind])) want.push(...[].concat(ROW_DECL[kind][pane] || []));
     if (paneSearch(text)) for (const n of SEARCH_ROW_DECL[pane]) want.push(n, ...[].concat(NEEDS_DECL[n] || []));
   }
@@ -916,9 +945,9 @@ export function rowParts(key, own, files) {
   if (!sides.length) return [];
   const rows = paneRowsOf(own.replace(/^\/\/#use .*$/gm, ''));
   if (!rows.length) return [];
-  const have = declaredNames(files, own), miss = new Map();   // (area or '' -> Map(name -> Set of '<kind> row (side)'))
+  const have = declaredNames(files, own), miss = new Map(), ctl = xdefCtls(own.replace(/^\/\/#use .*$/gm, ''));   // (miss: area or '' -> Map(name -> Set of '<kind> row (side)'))
   for (const r of rows) {
-    const K = rowKinds(r);
+    const K = rowKinds(r, ctl);
     for (const s of sides) for (const kind of K[s]) for (const n of (ROW_NEEDS[s][kind] || [])) {
       if (have.has(n.replace(/~\d+$/, ''))) continue;
       const a = partArea(n) || '';
@@ -935,6 +964,77 @@ export function rowParts(key, own, files) {
     const f = files.find(e => e.area === a), copy = f && !f.isDefault && !f.extends && DEFAULTABLE.includes(a) ? ` (packages/${key} holds its own whole ${a}.js; begun with //#extend, the default's lines left out, it would get such parts from the build: tools/engine/SPEC.md, "Extending a default")` : '';
     out.push(`its PANES holds a ${what(m)}, which draws with ${[...m.keys()].join(' ')}, but the story neither takes nor declares ${m.size > 1 ? 'them' : 'it'}: add the line //#use ${[...m.keys()].join(' ')} to engine/${a}.js${copy} (tools/packages/AUTHORING.md, section 5, the table of the parts each row kind needs)`);
   }
+  return out;
+}
+// ---- (F4, 8 December 2026) each control described once: XDEF's num, toggle and param, read off the text
+// A field of XDEF may carry its slider (num: { label, min, max, step, col, text }), its switch (toggle: '<label>', a field
+// of the kind 'bool') and its param (param: '<set>_<param>' or a function), each a list, one a field, in an entry of
+// several fields (tools/engine/SPEC.md, "Each control described once"). The build reads them off the text as it reads the
+// state's shape (nothing is run): Map(field -> { kind, num, toggle, param }), each of the three true where the field's
+// entry gives it (a value that is no list stands for each field of the entry alike; null or undefined in a list: none),
+// toggle its words where written as a string; null where the story has no XDEF
+export function xdefCtls(text) {
+  const T = declTokens(text, 'XDEF');
+  if (!T) return null;
+  const out = new Map(), entries = keysAt(T, 1), inner = keysAt(T, 2);
+  const none = x => !x || (x.t === 'id' && (x.v === 'null' || x.v === 'undefined'));
+  // (a list's items from its [ at a: the first token of each, null for an empty one)
+  const items = a => {
+    const L = [];
+    let first = null, d = 0;
+    for (let k = a + 1; k < T.length; k++) {
+      const x = T[k];
+      if (d === 0 && isP(x, ']')) { L.push(first); break; }
+      if (d === 0 && isP(x, ',')) { L.push(first); first = null; continue; }
+      if (first === null) first = x;
+      if (x.t === 'p') { if ('([{'.includes(x.v)) d++; else if (')]}'.includes(x.v)) d--; }
+    }
+    return L;
+  };
+  entries.forEach((e, j) => {
+    const names = e.key.trim().split(/\s+/), end = j + 1 < entries.length ? entries[j + 1].i : T.length;
+    const val = key => { const x = inner.find(y => y.key === key && y.i > e.i && y.i < end); if (!x) return names.map(() => null); const v = T[x.at]; return isP(v, '[') ? items(x.at) : names.map(() => v); };
+    const kd = val('kind'), nm = val('num'), tg = val('toggle'), pm = val('param');
+    names.forEach((n, i) => out.set(n, { kind: kd[i] && kd[i].s !== undefined ? kd[i].s : null, num: !none(nm[i]), toggle: none(tg[i]) ? false : tg[i].s !== undefined ? tg[i].s : true, param: !none(pm[i]) }));
+  });
+  return out;
+}
+// the settings that belong to the device (AGENTS.md, "The shell and stories"; tools/packages/AUTHORING.md, section 6), as
+// a switch's words would name them: a toggle so named is warned of (a story never repeats one in its state)
+const DEVICE_WORDS = /^(?:show\s+)?(?:labels?|cards?|free moving|subtitles?|sound(?: effects)?|narration|panels?|frame rate|refresh rate|automatic quality|occlusion|smooth edges|moving with the sticks|stick moving|menu sharing|my body|bodies|talk)$/i;
+// what XDEF's controls ask of the program: [] or one message each. A slider in XDEF (num) is read only by the part NUM (a
+// NUM of the story's own leaves it unread), and a room's value is checked against its ends only by xOk~2; a param is
+// carried only by xParams, which exploreTargets~2 calls (exploreTargets, F3's, does not); a field or toggle row is drawn
+// only by paneRows~2 (ROW_VARIANT). A num needs a number ('int' or 'num'), a toggle a 'bool'; a field row names a field
+// whose entry gives num or toggle, a toggle row one that gives toggle. own: main.js in the new form (its //#use lines)
+export function ctlFaults(own) {
+  const take = new Set(), out = [];
+  for (const m of own.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) take.add(n);
+  const text = own.replace(/^\/\/#use .*$/gm, ''), ctl = xdefCtls(text) || new Map(), F = [...ctl], with_ = k => F.filter(([, c]) => c[k]).map(([n]) => n);
+  const nums = with_('num'), togs = with_('toggle'), pars = with_('param'), and = a => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0]);
+  for (const [n, c] of F) {
+    if (c.num && c.kind && !/^(?:int|num)(?:\|null)?$/.test(c.kind)) out.push(`XDEF's ${n} gives a num (a slider) but its kind is '${c.kind}': a slider's field is a number, 'int' or 'num' (tools/engine/SPEC.md, "Each control described once")`);
+    if (c.toggle && c.kind && c.kind !== 'bool') out.push(`XDEF's ${n} gives a toggle (a switch) but its kind is '${c.kind}': a switch's field is 'bool' (tools/engine/SPEC.md, "Each control described once")`);
+  }
+  const need = (names, what, part, instead) => { if (names.length && !take.has(part)) out.push(`XDEF's ${and(names)} ${names.length > 1 ? 'give' : 'gives'} ${what}, which ${part} reads, but the story does not take ${part}${instead && take.has(instead) ? ` (it takes ${instead}, which leaves it unread)` : ''}: //#use ${part} in engine/e4_explore.js (@explore-std holds it; tools/engine/SPEC.md, "Each control described once")`); };
+  need(nums, 'a num (a slider)', 'NUM');
+  if (nums.length && take.has('xApply')) need(nums, 'a num, whose ends a room\'s value is checked against', 'xOk~2', 'xOk');
+  need(togs, 'a toggle (a switch)', 'TOGGLE');
+  need(pars, 'a param', 'xParams');
+  if (pars.length && take.has('exploreTargets')) out.push(`XDEF's ${and(pars)} ${pars.length > 1 ? 'give' : 'gives'} a param, which exploreTargets~2 carries (xParams), but the story takes exploreTargets, which does not: take exploreTargets~2 in its place (engine/e4_explore.js; @explore-std holds it)`);
+  for (const r of paneRowsOf(text)) {
+    for (const k of Object.keys(ROW_VARIANT)) if (r.keys.has(k) && !take.has(ROW_VARIANT[k])) out.push(`its PANES holds a ${k} row, which only ${ROW_VARIANT[k]} turns into a row the panes draw: take ${ROW_VARIANT[k]} in place of ${ROW_VARIANT[k].replace(/~\d+$/, '')} (engine/e4_explore.js; @explore-std holds it)`);
+    const f = r.keys.get('field'), t = r.keys.get('toggle');
+    if (r.keys.has('field') && !(typeof f === 'string' && ctl.has(f) && (ctl.get(f).num || ctl.get(f).toggle))) out.push(`its PANES holds a row { field: ${typeof f === 'string' ? `'${f}'` : '...'} }, but XDEF gives ${typeof f === 'string' ? `${f}` : 'it'} no num and no toggle${typeof f === 'string' ? '' : ' (write the field\'s name as a string)'}: a field row draws the control XDEF describes (tools/engine/SPEC.md, "Each control described once")`);
+    if (r.keys.has('toggle') && !(typeof t === 'string' && ctl.has(t) && ctl.get(t).toggle)) out.push(`its PANES holds a row { toggle: ${typeof t === 'string' ? `'${t}'` : '...'} }, but XDEF gives ${typeof t === 'string' ? t : 'it'} no toggle: write toggle: '<its words>' in its entry (tools/engine/SPEC.md, "Each control described once")`);
+  }
+  return [...new Set(out)];
+}
+// (F4) a switch whose words name a setting that belongs to the device: [] or a warning each (not a failure: a story may
+// show a choice of its own under such words, but it says so)
+export function ctlWarnings(own) {
+  const ctl = xdefCtls(own.replace(/^\/\/#use .*$/gm, '')) || new Map(), out = [];
+  for (const [n, c] of ctl) if (typeof c.toggle === 'string' && DEVICE_WORDS.test(c.toggle.trim())) out.push(`XDEF's ${n} is a switch named '${c.toggle}', which reads as a setting that belongs to the device (each person's own, never in a story's state): name what the story itself shows, or leave it to the headset's settings (tools/packages/AUTHORING.md, section 6, "Settings that belong to the device")`);
   return out;
 }
 // ---- (F3, 8 December 2026) one list of sets
@@ -1047,6 +1147,10 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   // (F1: each pane row's drawing parts, which a page never showed missing)
   const rp = rowParts(key, own, files);
   if (rp.length) fail(`packages/${key}: ${rp.join('\n')}`);
+  // (F4: XDEF's controls, a slider's, a switch's and a param's parts)
+  const cf = ctlFaults(own);
+  if (cf.length) fail(`packages/${key}: ${cf.join('\n')}`);
+  for (const w of ctlWarnings(own)) console.log(`warning: packages/${key}: ${w}`);
   const hc = helperCopies(key, own);
   if (hc.length) fail(`packages/${key}: ${hc.join('\n')}`);
   // (the v rule, slice P1-7: on a write and on --check, not for --full or --sets, which write no record)

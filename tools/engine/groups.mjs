@@ -114,16 +114,21 @@ export const GROUPS = {
   // e3_story: the end of buildStory (F3), 4 parts, a block where the story's html is written: the story panel's chapters
   // (@chapters), the part cam and everything timed built (storyRun: tlRun with the story's storyVals() and storyTimed())
   'story-end': { area: 'e3_story', text: ['//#use @chapters', '//#use cam storyRun'].join('\n') },
-  // e4_explore: the standard explore mode (F3), 61 parts: the state (X from XDEF), the scenes and their controls, the
+  // e4_explore: the standard explore mode (F3), 74 parts: the state (X from XDEF), the scenes and their controls, the
   // targets the sets ease to, the shared state, the page's panel (buildExplore, pickTab, renderAll, the Scene tab's rows
   // sceneRows) and its panes, and the canvas with nothing to pick (the four stubs); a story's engine/e4_explore.js takes it
-  // last, after its SCENES, TABS, XDEF, COLLAB_V and PANES, which X and the panes read as the program starts
+  // last, after its SCENES, TABS, XDEF, COLLAB_V and PANES, which X and the panes read as the program starts. (F4, 8
+  // December 2026) XDEF's controls described once: the sliders and switches from XDEF (NUM, TOGGLE), their setters by hand
+  // and readouts, the fields carried into the params (xParams in exploreTargets~2), a room's value within a slider's ends
+  // (xOk~2) and the field and toggle rows (paneRows~2)
   'explore-std': { area: 'e4_explore', text: [
     '//#use SCENE_SHORT ctlsOf ctlShown~2 XKEYS xFirst X XS STEP orbit ctlValue ctlOf CAM_ALIAS camFor viewCam viewIs~2 api NEXT',
-    '//#use exploreTargets exploreStep pushState openScene setCtl ctlSound showView flyTo orbitStep flyNear sceneCtl',
-    '//#use collabView collabSetView xOk xApply collabState collabApply',
+    '// each control described once (F4): a field\'s slider, switch and param, from XDEF',
+    '//#use xOf xCtl NUM TOGGLE sOf vOf numOf xSet setNum syncNums xToggle xParams',
+    '//#use exploreTargets~2 exploreStep pushState openScene setCtl ctlSound showView flyTo orbitStep flyNear sceneCtl',
+    '//#use collabView collabSetView xOk~2 xApply collabState collabApply',
     '//#use chip cap buildExplore setTurn showTab pickTab renderAll sceneRows',
-    '//#use PANE_ACT paneWords paneRows paneItems paneCtl paneKey renderPane renderPanes paneClick paneInput paneEnter updateExtraLabels',
+    '//#use PANE_ACT paneWords paneRows~2 ctlRow paneItems paneCtl paneKey renderPane renderPanes paneClick paneInput paneEnter updateExtraLabels',
     '// nothing to pick: a story with things to pick drops these four (-pickWith -pickPos -pickText -choosePick), writing its own',
     '//#use pickWith pickPos pickText choosePick',
     '//#use _rc pickAt bindCanvas',

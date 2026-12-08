@@ -64,8 +64,9 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   if (!has(key)) continue;
   made.push(key);
   const sj = JSON.parse(fs.readFileSync(path.join(pkg, 'story.json'), 'utf8'));
-  // (338: the template's plumbing is the standard story and explore mode's parts since F3, tools/engine/story.mjs STD_PARTS)
-  ok(sj.key === key && sj.api === 1 && sj.list === 'hidden' && sj.engine === 1 && Number.isInteger(sj.needs) && sj.needs >= 338 && sj.needs <= shell, `${key}: story.json's key, list, engine and needs (338 to ${shell})`, JSON.stringify(sj));
+  // (338: the template's plumbing is the standard story and explore mode's parts since F3, tools/engine/story.mjs STD_PARTS;
+  // 341: its controls described once in XDEF since F4, CTL_PARTS)
+  ok(sj.key === key && sj.api === 1 && sj.list === 'hidden' && sj.engine === 1 && Number.isInteger(sj.needs) && sj.needs >= 341 && sj.needs <= shell, `${key}: story.json's key, list, engine and needs (341 to ${shell})`, JSON.stringify(sj));
   ok(key !== 'trialn' || sj.title === 'Trial network', `${key}: --title is story.json's title`, sj.title);
   for (const f of ['README.md', 'src/README.md', 'src/build.mjs', 'src/timeline.json', 'src/engine/e3_story.js', 'src/engine/e4_explore.js', 'src/sets/data.js', `src/sets/${set}.js`, 'src/test-data.mjs', 'main.js'])
     ok(fs.existsSync(path.join(pkg, f)), `${key}: ${f} is there`);

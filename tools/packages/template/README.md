@@ -88,11 +88,12 @@ cannot know say `FILL IN`, and `check.mjs` warns until you write them. By hand, 
   `tools/packages/template-globe/`, instead of this folder; the airports story's globe camera on top of it:
   `tools/packages/AUTHORING.md`, section 13, "A globe story".
 - `engine/e4_explore.js` (content only since F3): explore mode: its scenes (`SCENES`), tabs (`TABS`), the shared state
-  described once (`XDEF`: each field of `X` a room shares, its first value, kind and setter; the template's is empty, a
-  state of the tab, the scene and the controls), its `v` (`COLLAB_V`) and each tab's pane described once (`PANES`: rows
-  the page and the headset both draw; the Scene tab the shared `sceneRows`), then `//#use @explore-std`, last: the state
-  `X`, the targets the sets ease to, the page's panel, the panes and the canvas. Your own goes in through functions of
-  your story's: `exploreMore(tg, c)` (a field of `XDEF` carried into a set's param) and `tabPicked(k)` (a tab picked by
+  described once (`XDEF`: each field of `X` a room shares, its first value, kind and setter, and since F4 its control and
+  param: the template's `size`, a slider, `num`, driving `orb_size`, and `core`, a switch, `toggle`, driving `orb_core`),
+  its `v` (`COLLAB_V`) and each tab's pane described once (`PANES`: rows the page and the headset both draw; the Scene tab
+  the shared `sceneRows`, then `{ field: 'size' }` and `{ field: 'core' }`), then `//#use @explore-std`, last: the state
+  `X`, the controls, the targets the sets ease to, the page's panel, the panes and the canvas. Your own goes in through
+  functions of your story's: `exploreMore(tg, c)` (what a field's `param` cannot say) and `tabPicked(k)` (a tab picked by
   hand); picking in the scene: drop the four stubs on the group's line (`-pickWith -pickPos -pickText -choosePick`) and
   write your own (`packages/hello`). The build keeps the state's shape in `src/shape.json` (commit it) and fails when the
   shape changes while `COLLAB_V` stays: raise it then (`tools/packages/AUTHORING.md`, sections 5 and 6;
