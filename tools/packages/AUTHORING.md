@@ -26,7 +26,7 @@ The files you edit:
 | --- | --- |
 | `story.json`, `README.md` | its card (title, kick, colour, one sentence), who made it, its data and the permission to show it (section 1) |
 | `src/sets/data.js` | the data and every number the story quotes, `<KEY>_DATA`; its `facts` are `FACTS` in the text (section 3, "A file of data or helpers") |
-| `src/sets/<set>.js` | what the story draws, a file a set, each listed once, in `build.mjs`'s `SETS`, in the order the story shows them (the build writes `SET_ORDER` from it; section 3) |
+| `src/sets/<set>.js` | what the story draws, a file a set, each listed once, in `build.mjs`'s `SETS`, in the order the story shows them (the build writes `SET_ORDER` from it; the first is the scene explore mode opens on; section 3) |
 | `src/timeline.json` | the chapters and every timed change (section 4) |
 | `src/engine/e3_story.js` | `NARROW`, `FACTS`, each chapter's words (section 4); the rest is `//#use @story-std` |
 | `src/engine/e4_explore.js` | explore mode: `SCENES`, `TABS`, the shared state `XDEF`, `COLLAB_V`, `PANES` (section 5); the rest is `//#use @explore-std` |
@@ -216,7 +216,7 @@ You now have the template's set (points in a ball) in a two-chapter story. Make 
 | File | What you write there |
 | --- | --- |
 | `sets/data.js` | the story's data and the numbers it quotes, one constant (`<KEY>_DATA`) with its `facts` (section 3, "A file of data or helpers"); first in `build.mjs`'s `SETS` |
-| `sets/<name>.js` | one file per set (section 3); list them in `build.mjs`'s `SETS`, helpers first (hello: `['net', 'ring', 'path']`), the sets in the order the story shows them: the build writes `SET_ORDER` from that list (F3, `tools/engine/SPEC.md`, "One list of sets"); another story's set as `'<key>/<set>'` (section 3, "Another story's set") |
+| `sets/<name>.js` | one file per set (section 3); list them in `build.mjs`'s `SETS`, helpers first (hello: `['net', 'ring', 'path']`), the sets in the order the story shows them: the build writes `SET_ORDER` from that list (F3, `tools/engine/SPEC.md`, "One list of sets"), and its first set is the scene explore mode opens on, so list `SCENES`' first scene first (the build warns otherwise); another story's set as `'<key>/<set>'` (section 3, "Another story's set") |
 | `timeline.json` | the chapters (key, name, start, end), the params' start values and every timed change: sets shown and hidden, params eased, camera waypoints, story labels, panel lines, sound cues (section 4) |
 | `engine/e3_story.js` | `//#use @story-std` first, then how far back a view stands on a phone (`NARROW`), the numbers the story quotes (`FACTS`), and `buildStory`: each chapter's text, its lines named for the timeline, and `//#use @story-end` last, which writes the panel and builds the timeline, running what your code times itself (`storyTimed()`, section 4) |
 | `engine/e4_explore.js` | explore mode: scenes, tabs, the shared state (`XDEF`, `COLLAB_V`), panes, then `//#use @explore-std` last; your own in `exploreMore(tg, c)`, `tabPicked(k)` and your picking (sections 5 and 6) |

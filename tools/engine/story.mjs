@@ -943,18 +943,57 @@ export function rowParts(key, own, files) {
 // one shown in another order, stays the story's to say). So a story names its sets once, in src/build.mjs's list. Its
 // SCENES (each a set explore mode shows: engine/e4_explore.js) may then name only those sets (orderFaults)
 export const ORDER_NOTE = '// the sets, in the order the build names them (src/build.mjs), written by the build (tools/engine/SPEC.md, "One list of sets")';
-export const declaresOrder = text => /^(?:const|let|var) SET_ORDER\b/m.test(text);
+// (read as the program's tokens, as setList reads the sets: a declaration with const, let or var at any indent, or a
+// further name of such a list, `, SET_ORDER =`; a comment or a string that names it is none)
+export function declaresOrder(text) {
+  if (!text.includes('SET_ORDER')) return false;
+  const T = tokens(text), p = (x, v) => x && x.t === 'p' && x.v === v;
+  return T.some((x, k) => x.t === 'id' && x.v === 'SET_ORDER' && k > 0
+    && ((T[k - 1].t === 'id' && /^(?:const|let|var)$/.test(T[k - 1].v)) || (p(T[k - 1], ',') && p(T[k + 1], '=') && !p(T[k + 2], '='))));
+}
 // the sets' text with the SET_ORDER line, where neither the story's engine files (text: their own text) nor the sets declare one
 export function withOrder(sets, text) {
   if (declaresOrder(text) || declaresOrder(sets)) return sets;
   return sets + `${ORDER_NOTE}\nconst SET_ORDER = [${setNames(sets).map(n => `'${n}'`).join(', ')}];\n\n`;
 }
+// SCENES as the story's engine files declare it (const, let or var), read as the program's tokens, never a line's text (an
+// entry over several lines, a comment after the list, words holding brackets or quotes all read right): null where none
+// is declared, else { list: false } where it is no list written out ([...]), else { list: true, names: the set's name of
+// each entry written ['<set>', ...] with a quoted string, odd: the places (1 on) of the entries that are not (a spread,
+// a name from a variable or a template string), which the build cannot check }
+export function sceneList(own) {
+  if (!own.includes('SCENES')) return null;
+  const T = tokens(own), p = (x, v) => x && x.t === 'p' && x.v === v;
+  const k = T.findIndex((x, k) => x.t === 'id' && x.v === 'SCENES' && k > 0 && T[k - 1].t === 'id' && /^(?:const|let|var)$/.test(T[k - 1].v) && p(T[k + 1], '=') && !p(T[k + 2], '='));
+  if (k < 0) return null;
+  if (!p(T[k + 2], '[')) return { list: false, names: [], odd: [] };
+  const names = [], odd = [];
+  let d = 1, start = true;
+  for (let j = k + 3; j < T.length && d > 0; j++) {
+    const x = T[j], y = T[j + 1];
+    if (start && d === 1 && !p(x, ']')) {
+      if (p(x, '[') && y && y.t === 'v' && typeof y.s === 'string') names.push(y.s); else odd.push(names.length + odd.length + 1);
+    }
+    start = false;
+    if (x.t === 'p') { if ('([{'.includes(x.v)) d++; else if (')]}'.includes(x.v)) d--; else if (x.v === ',' && d === 1) start = true; }
+  }
+  return { list: true, names, odd };
+}
 // each scene of the story's SCENES that is no set of the build's list (names): [] or one message a scene
 export function orderFaults(own, names) {
-  const m = /^const SCENES = \[([\s\S]*?)\];[ \t]*$/m.exec(own);
-  if (!m) return [];
-  const sc = [...m[1].matchAll(/\[\s*(['"])([^'"\\]+)\1/g)].map(x => x[2]);
-  return sc.filter(k => !names.includes(k)).map(k => `SCENES names ${k}, which is no set of the build's list (${names.join(' ') || 'none'}): each scene is a set explore mode shows, sets/${k}.js defining SETS.${k} and named in src/build.mjs's list (tools/engine/SPEC.md, "One list of sets")`);
+  const S = sceneList(own);
+  return !S ? [] : S.names.filter(k => !names.includes(k)).map(k => `SCENES names ${k}, which is no set of the build's list (${names.join(' ') || 'none'}): each scene is a set explore mode shows, sets/${k}.js defining SETS.${k} and named in src/build.mjs's list (tools/engine/SPEC.md, "One list of sets")`);
+}
+// what the build says but does not refuse, where it writes SET_ORDER (names: the build's list): a SCENES it cannot read
+// whole (those entries go unchecked), and a first scene that is not the list's first set, which explore mode opens on (the
+// part X: scene SET_ORDER[0])
+export function orderWarnings(own, names) {
+  const S = sceneList(own), out = [];
+  if (!S) return out;
+  if (!S.list) out.push('SCENES is not written as a list ([[\'<set>\', ...], ...]): its scenes are not checked against the build\'s list of sets (tools/engine/SPEC.md, "One list of sets")');
+  if (S.odd.length) out.push(`SCENES' entr${S.odd.length > 1 ? 'ies' : 'y'} ${S.odd.join(', ')} ${S.odd.length > 1 ? 'are' : 'is'} not written ['<set>', ...] with the set's name in quotes: not checked against the build's list of sets (tools/engine/SPEC.md, "One list of sets")`);
+  if (S.list && S.odd[0] !== 1 && S.names.length && names.length && S.names[0] !== names[0]) out.push(`explore mode opens on the first set of src/build.mjs's list, ${names[0]} (X: scene SET_ORDER[0]), which is not SCENES' first, ${S.names[0]}: list ${S.names[0]} first among the sets in build.mjs, or declare the story's own SET_ORDER (tools/engine/SPEC.md, "One list of sets")`);
+  return out;
 }
 // a build's end: write, --check or --full, as the usage above says
 export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2) }) {
@@ -982,6 +1021,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   sets = withOrder(sets, own0);
   const of = wrote ? orderFaults(own0, setNames(sets)) : [];
   if (of.length) fail(`packages/${key}: ${of.join('\n')}`);
+  if (wrote) for (const w of orderWarnings(own0, setNames(sets))) console.log(`warning: packages/${key}: ${w}`);
   let T;
   try { T = texts(src, key, sets, engine); } catch (e) { fail(`packages/${key}: ${e.message}`); }
   const { full, own, open, files, kit } = T;

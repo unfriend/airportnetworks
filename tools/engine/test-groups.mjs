@@ -19,7 +19,8 @@
 //   takes all five defaults and builds clean (no name twice, the whole program compiles, SET_ORDER declared), and a story
 //   that takes the default e2_scene.js without a SET_ORDER of its own is refused; (F3) the template declares no SET_ORDER
 //   and gets the one the build writes from its sets (withOrder; a story's own kept), its SCENES checked against them
-//   (orderFaults), and @story-std, @story-end and @explore-std are pinned, in the order the program reads them as it
+//   (orderFaults; both read as tokens, and orderWarnings says what it cannot read and a first set that is not the first
+//   scene), and @story-std, @story-end and @explore-std are pinned, in the order the program reads them as it
 //   starts; each real story whose own e1_head.js,
 //   e2_scene.js, e5_xr.js, e6_panels.js or e7_app.js reads as the default builds the same text without it (the files the
 //   main conversation may delete);
@@ -42,7 +43,7 @@ import crypto from 'crypto';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { GROUPS, groupNames, checkGroups, resolve, engineFile, topLevel, DEFAULTS } from './groups.mjs';
-import { texts, dupes, compiles, needDecl, ENGINE, programText, programCheck, PROGRAM_MOVED, withOrder, orderFaults, storyFiles } from './story.mjs';
+import { texts, dupes, compiles, needDecl, ENGINE, programText, programCheck, PROGRAM_MOVED, withOrder, orderFaults, orderWarnings, declaresOrder, storyFiles } from './story.mjs';
 import { read as readTimeline, pasteText } from './timeline.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 let fails = 0, checks = 0;
@@ -160,6 +161,19 @@ const ownOrder = 'const SET_ORDER = [\'b\', \'a\'];\n';
 ok(withOrder(TPL_SETS0, TPL_OWN + ownOrder) === TPL_SETS0 && withOrder(TPL_SETS0 + ownOrder, TPL_OWN) === TPL_SETS0 + ownOrder, 'a story that declares its own SET_ORDER (in an engine file or its sets) keeps it: the build writes none');
 ok(orderFaults(TPL_OWN, ['orb']).length === 0 && /SCENES names orb, which is no set of the build's list \(earth\)/.test(orderFaults(TPL_OWN, ['earth'])[0] || '')
   && orderFaults("const SCENES = [['a', 'A', 'x'], ['b', 'B', 'y']];\n", ['a']).length === 1, 'SCENES may name only the build\'s sets (orderFaults)', orderFaults(TPL_OWN, ['earth']).join(' | '));
+// (the fix round: both read as the program's tokens, never a line's text)
+ok(['  const SET_ORDER = [\'a\'];', 'if (x) {\n  let SET_ORDER = 1;\n}', 'const A = 1, SET_ORDER = [\'a\'];'].every(declaresOrder)
+  && !['// const SET_ORDER = 1\nfor (const k of SET_ORDER) f(k);', 'const s = \'const SET_ORDER\';', 'x = SET_ORDER == 1, y;'].some(declaresOrder),
+  'a SET_ORDER declared at any indent or as a further name of a list counts, one in a comment, a string or a comparison does not (declaresOrder)');
+const SC2 = "let SCENES = [\n  ['a', 'A', 'words that hold [\\'x and end ];'],\n  ['c', 'C', 'y'],\n]; // two\n";
+ok(orderFaults(SC2, ['a', 'b']).length === 1 && /SCENES names c,/.test(orderFaults(SC2, ['a', 'b'])[0]) && orderWarnings(SC2, ['a', 'c']).length === 0,
+  'SCENES over several lines, with let, a comment after it and brackets in its words: read whole, its words no scene', orderFaults(SC2, ['a', 'b']).join(' | '));
+const SC3 = "const SCENES = [['a', 'A', 'w'], ...MORE, [NAME, 'N', 'w']];\n", W3 = orderWarnings(SC3, ['a']), W4 = orderWarnings('const SCENES = SET_ORDER.map(k => [k, k, \'\']);\n', ['a']);
+ok(orderFaults(SC3, ['a']).length === 0 && W3.length === 1 && /^SCENES' entries 2, 3 are not written/.test(W3[0]) && W4.length === 1 && /^SCENES is not written as a list/.test(W4[0]),
+  'a SCENES entry or a whole SCENES the build cannot read: said, not refused, and not checked', W3.concat(W4).join(' | '));
+const W5 = orderWarnings(TPL_OWN, ['helper', 'orb']);
+ok(orderWarnings(TPL_OWN, ['orb']).length === 0 && W5.length === 1 && /^explore mode opens on the first set of src\/build\.mjs's list, helper \(X: scene SET_ORDER\[0\]\), which is not SCENES' first, orb/.test(W5[0]),
+  'a first set that is not SCENES\' first: said (explore mode opens on it)', W5.join(' | '));
 const TT = texts(tpl, 'tpl', TPL_SETS);
 ok(dupes(tpl, TPL_SETS, TT.files, 'function makeKit(THREE) { return {}; }\n').length === 0 && compiles(TT.full) === null && needDecl(TT.own).length === 0, 'the template with the defaults and its timeline as data: nothing declared twice, the whole program compiles, nothing undeclared that a part needs', needDecl(TT.own).join(' | '));
 ok(/^const TIMELINE = \{/m.test(TT.full) && /^function tlRun\(/m.test(TT.full) && /^\/\/#use cam storyRun$/m.test(TT.own) && /^ {2}tlRun\(wp, cam, typeof storyVals /m.test(TT.full) && !/^const CH = /m.test(TT.own.replace(/^\/\/#use .*$/gm, '')), 'the template times its story as data: TIMELINE pasted, tlRun taken and called (storyRun, F3), no CH of its own');

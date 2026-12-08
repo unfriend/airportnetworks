@@ -268,7 +268,10 @@ and explore mode"), and airports takes those that were its own the same way (`ne
 - `e4_explore.js`: `buildExplore` (the tabs and panes; `paneClick`, `paneInput` and `paneEnter` on `#explore` and the
   bar's `#viewctl`, since `PANES.bar` is there), `pickTab` (then its `tabPicked(k)`, which holds what its own `pickTab`
   did) and `renderAll~2` (the panes alone: its setters bring their labels up to date themselves), in place of its own
-  three.
+  three. One order moved: its own `pickTab` closed the headset's keyboard (`XR.kbd.open = false`) before `showTab`, the
+  shared one runs `showTab` first and `tabPicked` closes it after. Nothing can see the difference: the two run in one go
+  with no frame between, and `showTab` (the tab's buttons, its pane, `updateExtraLabels`) never reads the keyboard; how
+  it looks in a worn headset is untested.
 - `e3_story.js`: `CH` (`tlChapters()`) and `chNarrT` (each chapter's times on the recording's clock) in place of its two
   lines.
 - `e2_scene.js` declares no `SET_ORDER`: the build writes `['globe']` from `build.mjs`'s list.

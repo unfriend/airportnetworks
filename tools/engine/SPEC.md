@@ -2191,6 +2191,18 @@ whose `e2_scene.js` held `['globe']`: their `main.js` is byte for byte the same)
 listed once, in `build.mjs`, in the order the story shows it; a story with a set it never shows, or shows in another
 order, writes its own `SET_ORDER`.
 
+Both are read as the program's tokens (`story.mjs` `tokens`, as `setList` reads the sets), never as a line's text. A story
+declares its own `SET_ORDER` with `const`, `let` or `var` at any indent, or as a further name of such a list (`const A = 1,
+SET_ORDER = [...]`); one named in a comment, a string or a comparison is none (`declaresOrder`). `SCENES` is the one
+declared with `const`, `let` or `var` (`sceneList`), its entries read whole whatever their lines, a comment after the list
+or brackets and quotes in a scene's words; each entry's set is its first item where that is a quoted string
+(`['orb', 'Orb', '...']`). What the build cannot read it says and does not refuse (`orderWarnings`, a `warning:` line): a
+`SCENES` that is no list written out (`SET_ORDER.map(...)`), and an entry whose name is no quoted string (a spread, a
+variable, a template string); those go unchecked. The first set of the list is the scene explore mode opens on (the part
+`X`: `scene: SET_ORDER[0]`, as the template's own `X` before F3), so the build also says when it is not `SCENES`' first:
+list that scene first among the sets (helpers, which define no `SETS.<name>`, are not in the list), or declare the
+story's own `SET_ORDER`.
+
 ### Airports, the only story that changed
 
 `packages/airports` (`needs` 323 to 338): its `e4_explore.js` takes `buildExplore`, `pickTab` and `renderAll~2` in place of
