@@ -401,6 +401,8 @@ of step).
 
 ## Conventions
 
+- Questions to the owner are multiple choice wherever possible, the recommended answer first (the owner, 8 December
+  2026); free text only where no options fit.
 - Match the surrounding style: 2-space indent, single quotes, semicolons, compact one-line helpers, short
   comments that say why. No frameworks or bundlers; do not add dependencies. External scripts: none beyond the
   vendored ones.

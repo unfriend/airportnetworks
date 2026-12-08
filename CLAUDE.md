@@ -45,6 +45,12 @@ session and every agent and workflow it starts avoid them, and every agent promp
   discussed, or whose fix is not pushed, stays new. Sub-agents still leave notes alone: the main conversation marks
   them.
 
+**Questions to the owner are multiple choice** (the owner, 8 December 2026: "in case you have questions offer multiple
+choice where possible and make that multiple choice a general default in the md files"). Ask with the AskUserQuestion
+tool: two to four options, the recommended one first and marked *(Recommended)*, each question standing on its own (the
+owner may see only the dialog); free text only where no options fit. A plan page's questions are written the same way
+(options, the recommended first), and a plan's reply to the owner ends with the dialog, not with open questions in prose.
+
 **The logbook after every release** (the owner, 7 December 2026: "yes keep adding to the logbook after each release and
 also make sure future sessions try and keep up the md files at the same time"). After each release pushed to `dev`, and
 after each headset run written up in `docs/headset-runs-*.md`, the main conversation adds that day's posts to the
