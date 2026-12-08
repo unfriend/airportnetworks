@@ -18975,14 +18975,14 @@ if (runs('sharp text')) {
   // AR's own ladder (v249; two strikes since v327, the owner's Quest 3 left AR through its Meta menu 4.7 s in and lost
   // occlusion for good): an AR session that closed by itself early or went down with its page is a strike, the second in a
   // row steps AR down (no depth, room scan, shared space or layers), VR's list untouched, on down to nothing; a session
-  // that lasts its 10 s clears the count; one blurred or hidden for 1 s before its end (the headset's own menu) is none; a
-  // step stored before v327 (no av) is forgotten once
-  await step('sharp text: AR\'s own ladder (v249): an early close is a strike, the second in a row steps AR down (v327), a session that lasts its 10 s clears the count, one blurred or hidden for 1 s before its end (the headset\'s menu) changes nothing, a step stored before v327 is forgotten once; Sharp text set again puts AR back at the start', async () => {
+  // that lasts its 10 s clears the count; one blurred or hidden for 0.5 s before its end (the headset's own menu) is none,
+  // unless it was visible again before its end; a step stored before v327 (no av) is forgotten once
+  await step('sharp text: AR\'s own ladder (v249): an early close is a strike, the second in a row steps AR down (v327), a session that lasts its 10 s clears the count, one blurred or hidden for 0.5 s before its end (the headset\'s menu) changes nothing, a step stored before v327 is forgotten once; Sharp text set again puts AR back at the start', async () => {
     const bad = [], FULL = 'local-floor,hand-tracking,anchors,plane-detection,mesh-detection,shared,layers';
     const seed = o => fp.evaluate(o => localStorage.setItem('xrSteps', JSON.stringify(Object.assign({ ua: navigator.userAgent, vr: 0, open: 0, note: '', lay: 0, noLayers: 0, layFail: 0, lv: 2, av: 2 }, o))), o);
     const arLook = () => fp.evaluate(() => ({ ar: HOST.xr.features('immersive-ar').join(), vr: HOST.xr.features('immersive-vr').join(), line: HOST.xr.line(), less: HOST.xr.arLess(), x: JSON.parse(localStorage.getItem('xrSteps') || '{}') }));
     // (a) seeded: a page gone with its session is one strike, nothing dropped; the second in a row steps AR down; on to
-    // nothing; a page gone after the headset's menu had hidden its session for 1 s (arHid) changes nothing
+    // nothing; a page gone after the headset's menu had hidden its session for 0.5 s (arHid) changes nothing
     await seed({ arOpen: 1 });
     await open('airports');
     let d = await arLook();
@@ -19017,9 +19017,10 @@ if (runs('sharp text')) {
     d = await arLook();
     if (d.ar !== 'local-floor,hand-tracking,anchors' || d.x.ar !== 1 || d.less !== 'AR closed by itself after 4.7 s') bad.push('a step stored since v327 forgotten: ' + JSON.stringify(d));
     // (c) the story's own AR sessions ended by the browser (their 'end' event; the page's end() never called) after vis
-    // (the session's visibilitychange) and ms: early twice in a row steps AR down; after 1 s blurred or hidden, nothing
-    // counted; blurred for less, a strike; one that lasts its 10 s clears the count
-    const arRun = (vis, ms) => fp.evaluate(async ([vis, ms]) => {
+    // (the session's visibilitychange) and ms: early twice in a row steps AR down; after 0.5 s blurred or hidden, nothing
+    // counted; blurred for less, a strike; one that lasts its 10 s clears the count; blurred 1.3 s, then visible again
+    // (back) just before its end, a strike, its arHid forgotten as it came back
+    const arRun = (vis, ms, back) => fp.evaluate(async ([vis, ms, back]) => {
       HOST.cur.peek('xrStart("immersive-ar")');
       const t0 = performance.now();
       while (!(window.__fp.session && window.__fp.session.cbs.size && HOST.session === window.__fp.session) && performance.now() - t0 < 15000) await new Promise(r => setTimeout(r, 5));
@@ -19028,11 +19029,13 @@ if (runs('sharp text')) {
       if (vis) { s.visibilityState = vis; s.dispatchEvent(new Event('visibilitychange')); }
       await new Promise(r => setTimeout(r, ms));
       const hid = JSON.parse(localStorage.getItem('xrSteps') || '{}').arHid || 0;
+      if (back) { s.visibilityState = 'visible'; s.dispatchEvent(new Event('visibilitychange')); }
+      const hb = JSON.parse(localStorage.getItem('xrSteps') || '{}').arHid || 0;
       s.ended = true; s.dispatchEvent(new Event('end'));
       await window.__fp.runUntil(() => !HOST.session, 3000).catch(() => 0);
       const x = JSON.parse(localStorage.getItem('xrSteps') || '{}');
-      return { hid, ar: x.ar, fail: x.arFail || 0, open: x.arOpen, h: x.arHid || 0, note: x.arNote, f: HOST.xr.features('immersive-ar').join(), still: !!HOST.session };
-    }, [vis, ms]);
+      return { hid, hb, ar: x.ar, fail: x.arFail || 0, open: x.arOpen, h: x.arHid || 0, note: x.arNote, f: HOST.xr.features('immersive-ar').join(), still: !!HOST.session };
+    }, [vis, ms, !!back]);
     await seed({});
     await open('airports');
     let r = await arRun(null, 300);
@@ -19040,14 +19043,16 @@ if (runs('sharp text')) {
     r = await arRun(null, 300);
     if (r.err || r.fail || r.ar !== 1 || !/^AR closed by itself after \d+\.\d s$/.test(r.note || '') || r.f !== 'local-floor,hand-tracking,anchors') bad.push('two early closes in a row: ' + JSON.stringify(r));
     await fp.evaluate(() => HOST.xr.arAgain());
-    for (const v of ['visible-blurred', 'hidden']) {
-      r = await arRun(v, 1300);
-      if (r.err || r.hid !== 1 || r.fail || r.ar || r.open || r.h) bad.push(v + ' for 1 s before its end (the headset\'s menu) counted: ' + JSON.stringify(r));
+    for (const [v, ms] of [['visible-blurred', 800], ['hidden', 1300]]) {
+      r = await arRun(v, ms);
+      if (r.err || r.hid !== 1 || r.fail || r.ar || r.open || r.h) bad.push(v + ' for ' + ms + ' ms before its end (the headset\'s menu) counted: ' + JSON.stringify(r));
     }
     r = await arRun('visible-blurred', 200);
-    if (r.err || r.hid || r.fail !== 1 || r.ar) bad.push('blurred for less than 1 s before its end, not a strike: ' + JSON.stringify(r));
+    if (r.err || r.hid || r.fail !== 1 || r.ar) bad.push('blurred for less than 0.5 s before its end, not a strike: ' + JSON.stringify(r));
     r = await arRun(null, 10400);
     if (r.err || r.fail || r.ar || r.open) bad.push('a session that lasted its 10 s did not clear the count: ' + JSON.stringify(r));
+    r = await arRun('visible-blurred', 1300, true);
+    if (r.err || r.hid !== 1 || r.hb || r.fail !== 1 || r.ar || r.open || r.h) bad.push('blurred 1.3 s, then visible again before an early end, not one strike: ' + JSON.stringify(r));
     await fp.evaluate(() => localStorage.removeItem('xrSteps'));
     if (bad.length) errors.push(...bad.map(b => 'sharp text: ' + b));
   });
@@ -21609,9 +21614,10 @@ if (runs('occlusion')) {
     await op.evaluate(() => { HOST.occlusion.set('both'); });
   });
   // (v327) AR's ladder stepped down (the owner's Quest 3: an early close then counted at once): no depth asked for; the
-  // Debug tab's Real world line and the Settings row's note say why; the row's press asks for everything again and steps
-  // the mode as ever, so the next session asks for depth again
-  await step('occlusion: while AR\'s ladder asks for less (v327) no depth is asked for, the Debug tab\'s line and the Real world hides row\'s note say why; the row\'s press puts AR back at the start and steps the mode, the next session asks for depth', async () => {
+  // Debug tab's Real world line and the Settings row's note say why (no line while the mode hides nothing); the row's press
+  // asks for everything again and keeps the mode (as Sharp text's after a drop), the note then says to enter AR again, the
+  // next press steps the mode as ever, and the next session asks for depth again
+  await step('occlusion: while AR\'s ladder asks for less (v327) no depth is asked for, the Debug tab\'s line and the Real world hides row\'s note say why; the row\'s press puts AR back at the start and keeps the mode, the note says to enter AR again, the next press steps the mode; the next session asks for depth', async () => {
     await op.evaluate(() => localStorage.setItem('xrSteps', JSON.stringify({ ua: navigator.userAgent, vr: 0, open: 0, note: '', lay: 0, noLayers: 0, layFail: 0, lv: 2, ar: 1, arOpen: 0, arNote: 'AR closed by itself after 4.7 s', arFail: 0, arHid: 0, av: 2 })));
     await op.goto('about:blank');
     await op.goto(base + 'index.html#airports&labels=hidden&cards=hidden');
@@ -21627,27 +21633,29 @@ if (runs('occlusion')) {
       const O = HOST.occlusion, F = window.__occl, own0 = O.own();
       const out = { asked: F.inits.map(i => [!!i.init.depthSensing, i.init.optionalFeatures.includes('depth-sensing'), i.init.optionalFeatures.includes('plane-detection')].join('|')),
         line: O.line(), note: O.note(own0), less: O.less(), why: (O.state().depth || {}).why, own0 };
+      O.set('off'); out.offLess = O.less(); out.offNote = O.note('off'); O.set(own0);   // (nothing to hide: no line)
       HOST.collab.panelOpen(true); HOST.collab.menuIdle(1e9); HOST.collab.menuTab('settings');
-      const b = HOST.collab.menuFind('occl');
-      out.found = !!(b && b.fn);
-      if (b && b.fn) b.fn();
-      HOST.collab.panelOpen(false);
+      const press = () => { F.step(1); const b = HOST.collab.menuFind('occl'); if (b && b.fn) b.fn(); F.step(1); return !!(b && b.fn); };
+      out.found = press();
       const x = JSON.parse(localStorage.getItem('xrSteps') || '{}');
       Object.assign(out, { own1: O.own(), less1: O.less(), note1: O.note(O.own()), arLess: HOST.xr.arLess(), x: [x.ar, x.arNote, x.arFail].join('|'), ar: HOST.xr.features('immersive-ar').join() });
+      press();
+      HOST.collab.panelOpen(false);
+      Object.assign(out, { own2: O.own(), less2: O.less() });
       await HOST.xr.endOwn(F.session);
       await F.runUntil(() => !HOST.session, 2000);
       return out;
     });
-    const LESS = 'Off in this headset: AR asks for less since a session closed early. Press to ask for everything again.';
+    const LESS = 'Off here: AR asks for less since a session closed early. Press to ask for everything again.', AGAIN = 'Asked for everything again: leave AR and enter again.';
     if (r.asked.join() !== 'false|false|false') errors.push('occlusion: AR stepped down still asked for depth or the room scan: ' + JSON.stringify(r.asked));
     if (!/ · no depth \(AR asks for less: AR closed by itself after 4\.7 s\)/.test(r.line) || r.why !== 'not asked for: AR asks for less') errors.push('occlusion: the Debug tab\'s line while AR asks for less: ' + JSON.stringify([r.line, r.why]));
-    if (r.less !== LESS || !r.note.startsWith(LESS + ' ')) errors.push('occlusion: the row\'s note while AR asks for less: ' + JSON.stringify([r.note, r.less]));
-    if (!r.found || r.own0 !== 'depth' || r.own1 !== 'both' || r.less1 || r.note1.includes(LESS) || r.arLess || r.x !== '0||0' || !/plane-detection,mesh-detection,shared/.test(r.ar))
+    if (r.less !== LESS || !r.note.startsWith(LESS + ' ') || r.offLess || r.offNote !== 'Nothing real hides a scene.') errors.push('occlusion: the row\'s note while AR asks for less: ' + JSON.stringify([r.note, r.less, r.offLess, r.offNote]));
+    if (!r.found || r.own0 !== 'depth' || r.own1 !== 'depth' || r.less1 !== AGAIN || !r.note1.startsWith(AGAIN + ' ') || r.arLess || r.x !== '0||0' || !/plane-detection,mesh-detection,shared/.test(r.ar) || r.own2 !== 'both' || r.less2 !== AGAIN)
       errors.push('occlusion: the Real world hides row\'s press while AR asks for less: ' + JSON.stringify(r));
     await op.waitForFunction(() => !HOST.session, null, { timeout: 8000 }).catch(() => errors.push('occlusion: the session stepped down did not end'));
     await go();
-    const a = await op.evaluate(() => { const F = window.__occl, i = F.inits[0]; const o = { depth: !!(i && i.init.depthSensing), line: HOST.occlusion.line() }; return HOST.xr.endOwn(F.session).then(() => o); });
-    if (!a.depth || /AR asks for less/.test(a.line)) errors.push('occlusion: the next session after the row\'s press: ' + JSON.stringify(a));
+    const a = await op.evaluate(() => { const F = window.__occl, i = F.inits[0]; const o = { depth: !!(i && i.init.depthSensing), line: HOST.occlusion.line(), less: HOST.occlusion.less() }; return HOST.xr.endOwn(F.session).then(() => o); });
+    if (!a.depth || /AR asks for less/.test(a.line) || a.less) errors.push('occlusion: the next session after the row\'s press: ' + JSON.stringify(a));
     await op.waitForFunction(() => !HOST.session, null, { timeout: 8000 }).catch(() => 0);
     await op.evaluate(() => { HOST.occlusion.set('both'); });
   });
@@ -21752,7 +21760,8 @@ if (runs('eye lock')) {
 // the session, inside the window's top right; beforexrselect cancelled on the button and the sheet and not elsewhere; the
 // sheet's rows acting as the headset menu's and showing their state; The full menu opening the 3D menu; Close; Exit AR
 // ending the session; the welcome's words for a phone; a headset's user agent asking for nothing new; without the overlay,
-// two quick screen taps at nothing opening and closing the 3D menu, two slow ones and two at the menu not
+// two quick screen taps at nothing opening and closing the 3D menu, two slow ones and two at the menu not; while AR asks
+// for less (v327), the sheet's Real world hides row saying so and its press asking for everything again
 function PHONE_FAKE() {
   try { localStorage.setItem('arInvite', 'shown'); } catch (e) { /* storage blocked */ }
   const ident = () => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
@@ -22020,6 +22029,26 @@ if (runs('phone ar')) {
     const r = await q.evaluate(() => window.__phone.inits), s = await ph(q);
     if (r.length !== 1 || r[0].feats.includes('dom-overlay') || r[0].root || s.button || s.root || s.ar) errors.push('phone ar: in a headset ' + JSON.stringify({ r, s }));
     await c2.close();
+  });
+  // (v327) AR's ladder stepped down on this device (xrSteps, by its user agent): the sheet's Real world hides row says so
+  // first; its press asks for everything again and keeps the mode (as the headset menu's), then says to enter AR again
+  await step('phone ar: while AR asks for less (v327) the sheet\'s Real world hides row says so; its press puts AR back at the start and keeps the mode, then says to enter AR again', async () => {
+    const { ctx: c3, p: q } = await device(ANDROID);
+    await q.evaluate(() => localStorage.setItem('xrSteps', JSON.stringify({ ua: navigator.userAgent, vr: 0, open: 0, note: '', lay: 0, noLayers: 0, layFail: 0, lv: 2, ar: 1, arOpen: 0, arNote: 'AR closed by itself after 4.7 s', arFail: 0, arHid: 0, av: 2 })));
+    await q.reload();
+    await q.waitForFunction(() => HOST.curKey === 'airports' && HOST.cur && HOST.cur.collab.scene() && HOST.collab && HOST.collab.phone, null, { timeout: 40000 });
+    await start(q);
+    await q.evaluate(() => { HOST.occlusion.set('depth'); HOST.collab.phoneSheet(true); window.__phone.step(2); });
+    const look = () => q.evaluate(() => { const b = document.querySelector('#xrPhone [data-xp="occl"]'), n = b && b.nextElementSibling, x = JSON.parse(localStorage.getItem('xrSteps') || '{}');
+      return { text: b && b.textContent, note: n && n.classList.contains('xp-note') ? n.textContent : '', own: HOST.occlusion.own(), less: HOST.xr.arLess(), x: [x.ar, x.arNote, x.arFail].join('|') }; });
+    const LESS = 'Off here: AR asks for less since a session closed early. Press to ask for everything again.', AGAIN = 'Asked for everything again: leave AR and enter again.';
+    const a = await look();
+    await press(q, 'occl');
+    const b = await look();
+    if (!a.note.startsWith(LESS + ' ') || a.own !== 'depth' || a.less !== 'AR closed by itself after 4.7 s') errors.push('phone ar: the Real world hides row while AR asks for less ' + JSON.stringify(a));
+    if (b.own !== 'depth' || b.text !== 'Real world hides: yes' || b.less || b.x !== '0||0' || !b.note.startsWith(AGAIN + ' ')) errors.push('phone ar: the Real world hides row\'s press while AR asks for less ' + JSON.stringify(b));
+    await q.evaluate(() => { localStorage.removeItem('xrSteps'); return window.__phone.session && window.__phone.session.end(); });
+    await c3.close();
   });
 }
 // Focus mode (HOST.focus): on by default on a phone and an iPad (touch), the 3D on its own between two slim bars (nothing

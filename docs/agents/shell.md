@@ -12,47 +12,47 @@
 - 660: Loading, and taking over a headset session (3.1 KB)
 - 692: The start screen and the address (25.8 KB)
 - 922: Repeat and the slideshow (3.6 KB)
-- 960: Placement in the headset (6.3 KB)
-- 1019: Labels, cards, free moving and subtitles (3.9 KB)
-- 1056: The frame rate and the refresh rate (4.6 KB)
-- 1098: Automatic quality (4.0 KB)
-- 1136: Sharp text: the modes (4.0 KB)
-- 1176: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 1230: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1256: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1311: Moving with the sticks (5.3 KB)
-- 1361: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1408: The sticks while carrying (v270) (6.7 KB)
-- 1470: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1557: Focus mode (3.4 KB)
-- 1589: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1648: Panels per story (1.4 KB)
-- 1669: Developer mode (`HOST.dev`) (7.8 KB)
-- 1740: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
-- 1852: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1897: The two sound switches and the narration switch (4.4 KB)
-- 1950: What plays when, and the background (2.3 KB)
-- 1983: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2016: Sounds inside the stories (phase 2) (4.5 KB)
-- 2058: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.0 KB)
-- 2114: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2177: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 2208: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
-  - 2240: Run logs (*Record a run*) (7.0 KB)
-  - 2305: Reading notes in a headset (v148) (2.4 KB)
-- 2331: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2461: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
-  - 2732: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
-- 2771: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2815: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2880: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2924: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 3011: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3077: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3192: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3237: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3345: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3436: From CLAUDE.md (6.1 KB)
+- 960: Placement in the headset (6.8 KB)
+- 1023: Labels, cards, free moving and subtitles (3.9 KB)
+- 1060: The frame rate and the refresh rate (4.6 KB)
+- 1102: Automatic quality (4.0 KB)
+- 1140: Sharp text: the modes (4.0 KB)
+- 1180: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 1234: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1260: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1315: Moving with the sticks (5.3 KB)
+- 1365: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1412: The sticks while carrying (v270) (6.7 KB)
+- 1474: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1561: Focus mode (3.4 KB)
+- 1593: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1652: Panels per story (1.4 KB)
+- 1673: Developer mode (`HOST.dev`) (7.8 KB)
+- 1744: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
+- 1856: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1901: The two sound switches and the narration switch (4.4 KB)
+- 1954: What plays when, and the background (2.3 KB)
+- 1987: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2020: Sounds inside the stories (phase 2) (4.5 KB)
+- 2062: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.2 KB)
+- 2120: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2183: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 2214: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
+  - 2246: Run logs (*Record a run*) (7.0 KB)
+  - 2311: Reading notes in a headset (v148) (2.4 KB)
+- 2337: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2467: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
+  - 2738: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
+- 2777: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2821: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2886: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2930: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 3017: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3083: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3198: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3243: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3351: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3442: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1005,16 +1005,20 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
     rules above) is a strike (`arFail`); only the second in a row steps AR down (`arDown`; each step needs two, the count
     starting again at every step), as two VR sessions with layers drop them; a session that lasts its 10 s clears the
     count. A session that was blurred or hidden (`visibilityState` `visible-blurred` or `hidden`, from the session's
-    `visibilitychange`, a listener added with `HOST.quiet` set) for at least 1 s before it ended is the person's own
-    leaving through the headset's menu: it changes nothing, whatever its age; held 1 s, it is kept as `arHid`, so a page
-    that then goes with the session is no strike either. A state at the session's start without an event is not read (a
-    Pico whose AR starts blurred and then crashes still counts). VR's ladder is as before. An AR step stored before
-    v327 (no `av: 2` in the record) is forgotten once on load, as v202 forgot old layer drops (`lv`). While AR asks for
-    less, `HOST.xr.arLess()` says why (`arNote`; '' at the start): occlusion's note (`note(m)`, `less()`) says *Off in
-    this headset: AR asks for less since a session closed early. Press to ask for everything again.*, the Debug tab's
-    *Real world* line says *no depth (AR asks for less: <why>)*, and a press of the *Real world hides* row (the headset
-    menu's Settings tab and the phone's sheet) puts AR's ladder back at the start (`HOST.xr.arAgain()`: `ar`, `arNote`
-    and `arFail`) as well as stepping the mode as ever. `layersAgain()` (Sharp text) clears the strikes too.
+    `visibilitychange`, a listener added with `HOST.quiet` set) for at least 0.5 s (`BLUR`; the owner's was blurred 2.1 s
+    before its end) before it ended is the person's own leaving through the headset's menu: it changes nothing, whatever
+    its age; held 0.5 s, it is kept as `arHid`, so a page that then goes with the session is no strike either; visible
+    again before its end, it counts as any. A state at the session's start without an event is not read (a Pico whose AR
+    starts blurred and then crashes still counts). VR's ladder is as before. An AR step stored before v327 (no `av: 2` in
+    the record) is forgotten once on load, as v202 forgot old layer drops (`lv`); an older page that writes the record
+    again keeps `av` (it lays the stored record over its own), so the forgetting happens once. While AR asks for less,
+    `HOST.xr.arLess()` says why (`arNote`; '' at the start): occlusion's note (`note(m)`, `less()`) says *Off here: AR asks
+    for less since a session closed early. Press to ask for everything again.* (not while the mode in use is *nothing*),
+    the Debug tab's *Real world* line says *no depth (AR asks for less: <why>)*, and a press of the *Real world hides* row
+    (the headset menu's Settings tab and the phone's sheet) puts AR's ladder back at the start (`HOST.xr.arAgain()`: `ar`,
+    `arNote` and `arFail`) and keeps the mode, as Sharp text's press does after a drop; the note then says *Asked for
+    everything again: leave AR and enter again.* for the rest of the session that was asked for less, and the next press
+    steps the mode as ever (every press forgets AR's strikes too). `layersAgain()` (Sharp text) clears the strikes too.
 
 ## Labels, cards, free moving and subtitles
 
@@ -2078,10 +2082,12 @@ probe, `roomSync` and `shapeSig` it reuses.
   in the room.* / *Real things and the room scan's walls and furniture hide a scene.* / *Only the room scan's walls and
   furniture hide a scene.* / *Nothing real hides a scene.*, then *This headset's own.*; *Only in AR.* before it outside
   AR); the phone's sheet has the same row and notes. While AR's ladder asks for less (v327, "What a headset session asks
-  for" above: no depth and no room scan, whatever the mode), `note(m)` starts with *Off in this headset: AR asks for
-  less since a session closed early. Press to ask for everything again.* (`less()` alone; the headset menu shows only
-  that line under the row, in place of the mode's note or a scene's own, and `sig()` carries it), the row's press calls
-  `HOST.xr.arAgain()` before it steps the mode, and the Debug tab's line says *no depth (AR asks for less: <why>)*
+  for" above: no depth and no room scan, whatever the mode), `note(m)` starts with *Off here: AR asks for less since a
+  session closed early. Press to ask for everything again.* unless the mode in use is *nothing* (`less()` alone; the
+  headset menu shows only that line under the row, in place of the mode's note or a scene's own, as the Settings tab has
+  no room for a third line, and `sig()` carries it), the row's press calls `HOST.xr.arAgain()` and keeps the mode (as
+  Sharp text's after a drop); in the session that was asked for less the line is then *Asked for everything again: leave
+  AR and enter again.*, and the next press steps the mode. The Debug tab's line says *no depth (AR asks for less: <why>)*
   (the session's `depth.why` *not asked for: AR asks for less*, not *not given by the browser*). A story may ask for its own (`HOST.occlusion.scene(mode)`, also
   `true` for `'depth'` (`'both'` until v195; `'both'` by name still works) and `false` for `'off'`; `null` gives the
   headset's own back): the studio, for a scene that says always (`'depth'`) or never; cleared when the story changes

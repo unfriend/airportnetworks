@@ -899,7 +899,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 327, id: 'e96705bc63ed9980', format: 'networks-69' },
+  shell: { n: 327, id: '490fd34ebfcbf869', format: 'networks-69' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -1644,14 +1644,14 @@ HOST.audio = (function () {
 // v327 (the owner, 8 December 2026: "real world occlusion was not working for me, even after a restart": a Quest 3 left
 // through its Meta menu 4.7 s after entering AR, and every later AR asked for no depth): such a close is a strike
 // (arFail), and only the second in a row steps AR down, as two VR sessions with layers drop them; one that lasts its
-// 10 s clears the count. A session blurred or hidden (its visibilitychange) for at least 1 s before it ended is the
-// person's own leaving through the headset's menu: it changes nothing (arHid keeps it for a page that goes with it).
-// A step stored before v327 is forgotten once (av: 2). While AR asks for less, occlusion.js's note says so and the
-// menu's Real world hides row asks for everything again (arAgain).
+// 10 s clears the count. A session blurred or hidden (its visibilitychange) for at least 0.5 s before it ended is the
+// person's own leaving through the headset's menu (the owner's: blurred 2.1 s before its end): it changes nothing (arHid
+// keeps it for a page that goes with it). A step stored before v327 is forgotten once (av: 2). While AR asks for less,
+// occlusion.js's note says so and the menu's Real world hides row asks for everything again (arAgain), keeping its mode.
 HOST.xr = (function () {
   const AR = [['local-floor', 'hand-tracking', 'anchors', 'plane-detection', 'mesh-detection', 'shared'], ['local-floor', 'hand-tracking', 'anchors'], ['local-floor', 'hand-tracking'], ['local-floor'], []];
   const VR = [['local-floor', 'hand-tracking', 'anchors'], ['local-floor', 'hand-tracking'], ['local-floor'], []];
-  const KEY = 'xrSteps', ua = navigator.userAgent, SOON = 10000, BLUR = 1000;
+  const KEY = 'xrSteps', ua = navigator.userAgent, SOON = 10000, BLUR = 500;
   const fresh = () => ({ ua, vr: 0, open: 0, note: '', lay: 0, noLayers: 0, layFail: 0, lv: 2, ar: 0, arOpen: 0, arNote: '', arFail: 0, arHid: 0, av: 2 });
   let X = fresh(), asked = '', plain = false, cur = null, last = null, reqErr = null, endMine = null;   // (endMine: a session the page ends itself whenever it ends, HOST.xr.endOwn)
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(X)); } catch (e) { /* private window */ } };
@@ -1686,7 +1686,7 @@ HOST.xr = (function () {
   const wanted = mode => { const vr = mode === 'immersive-vr', f = (vr ? VR[X.vr] : AR[X.ar]).slice(); if (!(vr ? X.noLayers : X.ar) && HOST.xr.sharpAsk && HOST.xr.sharpAsk()) f.push('layers'); return f; };
   // a VR session still young when its page last went without a pagehide: the tab went down with it
   if (X.open) down('the last VR session went down with its page');
-  // (v327: one hidden by the headset's menu for 1 s first, arHid, was the person's own leaving: nothing counted)
+  // (v327: one hidden by the headset's menu for 0.5 s first, arHid, was the person's own leaving: nothing counted)
   if (X.arOpen) { if (X.arHid) { X.arOpen = 0; X.arHid = 0; save(); } else arStrike('the last AR session went down with its page'); }
   addEventListener('pagehide', () => { if (X.open || X.arOpen) { X.open = 0; X.arOpen = 0; X.arHid = 0; save(); } });
   function watch(s) {
@@ -1702,7 +1702,7 @@ HOST.xr = (function () {
       let mineA = false, blurAt = 0, hidT = 0;
       const endA = s.end;
       if (typeof endA === 'function') s.end = function () { if (performance.now() - t0 > 1500 || endMine === s) mineA = true; return endA.apply(s, arguments); };
-      // (v327) blurred or hidden by the headset's own menu: since when, kept as arHid once it has lasted 1 s (a page that
+      // (v327) blurred or hidden by the headset's own menu: since when, kept as arHid once it has lasted BLUR (a page that
       // goes with the session is then no strike either); visible again, forgotten
       const vis = () => {
         if (s.visibilityState === 'visible') { blurAt = 0; clearTimeout(hidT); if (X.arHid) { X.arHid = 0; save(); } return; }
@@ -3411,7 +3411,7 @@ HOST.mods = (function () {
       if (L && L.parts) for (const a of Object.keys(L.parts)) Object.assign(E.parts[a] || (E.parts[a] = {}), L.parts[a]);
     }
   }
-  const MODS_FP = {"occlusion":"4263d44606c370aa","ships":"19f2415c1d21bb67","notes":"62443c3782897a54","perfRun":"e618e84b1db225cc","bench":"151c899f0439e52a","engine":"ac1973fae1f7fcd9","globeLand":"84e279caa44e43c0","takes":"7f58950df1c3af11"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const MODS_FP = {"occlusion":"5bb02c3ec90bb6fa","ships":"19f2415c1d21bb67","notes":"62443c3782897a54","perfRun":"e618e84b1db225cc","bench":"151c899f0439e52a","engine":"ac1973fae1f7fcd9","globeLand":"84e279caa44e43c0","takes":"7f58950df1c3af11"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   function linked(name) {
     const m = HOST[name];
     try {

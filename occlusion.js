@@ -29,8 +29,10 @@ HOST.occlusion = (HOST.quietly || (fn => fn()))(function () {
   const NOTE = { depth: 'Real things in front of a scene hide it, as in the room.', both: 'Real things and the room scan\'s walls and furniture hide a scene.',
     room: 'Only the room scan\'s walls and furniture hide a scene.', off: 'Nothing real hides a scene.' };
   // (v327) while AR's ladder (index.html, HOST.xr) asks for less, no depth and no room scan are asked for, whatever the
-  // mode: the note says so first, and the menu's row asks for everything again (HOST.xr.arAgain)
-  const LESS = 'Off in this headset: AR asks for less since a session closed early. Press to ask for everything again.';
+  // mode: the note says so first (not while the mode in use hides nothing), and the menu's row asks for everything again
+  // (HOST.xr.arAgain), keeping its mode; in the session that was asked for less, the note then says to enter AR again
+  const LESS = 'Off here: AR asks for less since a session closed early. Press to ask for everything again.';
+  const AGAIN = 'Asked for everything again: leave AR and enter again.';
   const lessWhy = () => { try { return (HOST.xr && HOST.xr.arLess && HOST.xr.arLess()) || ''; } catch (e) { return ''; } };
   // how far behind a real surface a thing must be to be hidden (metres along the view): a robot's trail on the floor, a
   // line along a wall's foot or a model standing on the floor is not hidden by the surface it stands on (the depth is
@@ -57,6 +59,9 @@ HOST.occlusion = (HOST.quietly || (fn => fn()))(function () {
   const IDENT = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
   const mode = () => (O.over && MODES.includes(O.over) ? O.over : own);
   const ar = () => { const s = HOST.session; return !!s && (HOST.mode ? HOST.mode === 'immersive-ar' : !!s.environmentBlendMode && s.environmentBlendMode !== 'opaque'); };
+  // (v327) the Real world hides row's line: LESS while AR's ladder asks for less, AGAIN in a session asked for less once
+  // the ladder is back at its start, '' else and while the mode in use hides nothing
+  const lessLine = () => (mode() === 'off' ? '' : lessWhy() ? LESS : S && S.less ? AGAIN : '');
 
   // ---------------------------------------------------------------------------------------------- the shaders
   // The room test's own (room-test/index.html), less what only it needs (the picture, the depth's own view). Values are
@@ -822,9 +827,10 @@ void main() {
   return {
     MODES, SAY,
     // the mode in use (a story's own, else this headset's), this headset's own, the next after one, and the story's
-    mode, own: () => own, next: m => NEXT[MODES.includes(m) ? m : own], over: () => O.over, say: m => SAY[m] || SAY.off, note: m => (lessWhy() ? LESS + ' ' : '') + (NOTE[m] || NOTE.off),
-    // (v327) the note's line while AR's ladder asks for less ('' at its start): the headset menu shows it alone
-    less: () => (lessWhy() ? LESS : ''),
+    mode, own: () => own, next: m => NEXT[MODES.includes(m) ? m : own], over: () => O.over, say: m => SAY[m] || SAY.off, note: m => (l => (l ? l + ' ' : '') + (NOTE[m] || NOTE.off))(lessLine()),
+    // (v327) the note's line while AR's ladder asks for less, or a session asked for less waits to be entered again ('' at
+    // the ladder's start): the headset menu shows it alone (its two lines), a press only asks again while it is LESS
+    less: lessLine,
     // (written only when a person (or a link) chooses: a headset that never chose follows the default)
     set(m) { if (!MODES.includes(m)) return; own = m; try { localStorage.setItem('xrOccl', m); } catch (e) { /* storage blocked */ } },
     // Smooth edges (v195): this headset's own, on by default since v196 (it costs four reads a pixel in place of one)
@@ -833,7 +839,7 @@ void main() {
     // a story's own (the studio's scene: true is 'depth' since v195, as the default, 'both' only when asked by name;
     // false 'off', null this headset's own again); cleared when the story changes (detach)
     scene(m) { O.over = m === true ? 'depth' : m === false ? 'off' : MODES.includes(m) ? m : null; return O.over; },
-    sig: () => mode() + (O.over ? '!' : '') + (ar() ? 'a' : '') + (smooth ? 's' : '') + (S && (S.td.gave || S.tr.gave) ? 'x' : '') + (lessWhy() ? 'l' : ''),
+    sig: () => mode() + (O.over ? '!' : '') + (ar() ? 'a' : '') + (smooth ? 's' : '') + (S && (S.td.gave || S.tr.gave) ? 'x' : '') + (l => (l === LESS ? 'l' : l ? 'g' : ''))(lessLine()),
     ar, wrap,
     // the shell, before a story is disposed: out of its scene (hung in the next one's on its first frame) and its own
     // choice forgotten

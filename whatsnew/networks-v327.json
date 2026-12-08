@@ -2,14 +2,15 @@
   "version": "networks-v327",
   "date": "2026-12-08",
   "new": [
-    "Leaving AR through the headset's own menu no longer turns real-world occlusion off for later sessions. A session the menu hid for a second before it ended counts for nothing.",
+    "Leaving AR through the headset's own menu no longer turns real-world occlusion off for later sessions. A session the menu hid for half a second before it ended counts for nothing.",
     "An AR session that closes by itself early is now a first warning only. AR asks for less, without the depth and the room scan, only after two such closes in a row, and a session that lasts ten seconds clears the count.",
     "Headsets stuck asking for less since an earlier release ask for everything again once, at this release.",
-    "While AR asks for less, the Real world hides row on the Settings tab says so, and pressing it asks for everything again. The Debug tab's Real world line says why there is no depth."
+    "While AR asks for less, the Real world hides row on the Settings tab says so, and pressing it asks for everything again and keeps your choice. Leave AR and enter again to get it. The Debug tab's Real world line says why there is no depth."
   ],
   "test": [
-    "The smoke block sharp text checks AR's ladder: one early close is a warning, two in a row step down, a session that lasts clears the count, a session blurred or hidden for a second before its end counts for nothing, and an old stored step is forgotten once.",
-    "The smoke block occlusion checks that no depth is asked for while AR asks for less, the Debug line and the row's note say why, and the row's press brings depth back for the next session."
+    "The smoke block sharp text checks AR's ladder: one early close is a warning, two in a row step down, a session that lasts clears the count, a session blurred or hidden for half a second before its end counts for nothing, and an old stored step is forgotten once.",
+    "The smoke block occlusion checks that no depth is asked for while AR asks for less, the Debug line and the row's note say why, and the row's press keeps the mode and brings depth back for the next session.",
+    "The smoke block phone ar checks the same row on a phone's sheet."
   ],
   "untested": [
     "Leaving AR through the Meta menu on a real Quest, and whether its session is blurred long enough before it ends.",

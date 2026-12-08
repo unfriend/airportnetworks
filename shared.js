@@ -5901,11 +5901,12 @@
       // real-world occlusion in AR (occlusion.js): what real things hide (what the headset's depth sees, people, hands,
       // furniture, and with the room scan its walls and furniture too), each press the next; this headset's own, unless
       // the story on show asks for its own (a studio scene). Then Smooth edges (v195, in AR only, on by default since v196).
-      // v327: while AR's ladder asks for less (index.html, HOST.xr: no depth, no room scan) the note says so alone, and a
-      // press asks for everything again (HOST.xr.arAgain) as well as stepping the mode
+      // v327: while AR's ladder asks for less (index.html, HOST.xr: no depth, no room scan) the note says so alone (its two
+      // lines; then, in the session asked for less, to enter AR again), and a press only asks for everything again
+      // (HOST.xr.arAgain), keeping the mode, as Sharp text's does after a drop; else it steps the mode (AR's strikes forgotten)
       if (HOST.occlusion && HOST.occlusion.set) {
-        const O = HOST.occlusion, om = O.own(), nx = O.next(om), ov = O.over(), lt = O.less ? O.less() : '';
-        button(S, 'occl', x, y, w, 60, 'Real world hides: ' + O.say(om), () => { if (HOST.xr.arAgain) HOST.xr.arAgain(); O.set(nx); }, { on: om !== 'off', tog: nx === 'off', px: 23 });
+        const O = HOST.occlusion, om = O.own(), nx = O.next(om), ov = O.over(), lt = O.less ? O.less() : '', ag = !!lt && !!(HOST.xr.arLess && HOST.xr.arLess());
+        button(S, 'occl', x, y, w, 60, 'Real world hides: ' + O.say(om), () => { if (HOST.xr.arAgain) HOST.xr.arAgain(); if (!ag) O.set(nx); }, { on: om !== 'off', tog: !ag && nx === 'off', px: 23 });
         y += 68;
         ctx.font = FONT(21); ctx.fillStyle = MUTED;
         y += wrapText(ctx, lt || (ov ? 'This scene asks for its own: ' + O.say(ov) + '. Yours again in the next story.' : (!O.ar() ? 'Only in AR. ' : '') + (O.note ? O.note(om) : '') + ' This headset\'s own.'), x + 4, y, w - 8, 28, 2) + 14;
@@ -13355,8 +13356,8 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     add('panels', pm ? 'Panels: ' + PANELS_SAY[pm] : 'Panels', pm ? pm === 'shown' : null, pm ? () => HOST.panels.set(pk, HOST.panels.next(pk)) : null,
       { wide: true, note: !pm ? 'No story on show' : C.code ? 'Panels for this circle; labels, cards and sound effects for the room; subtitles for this device' : 'Panels: for ' + ((meta(pk) || {}).title || 'this story') + ' only' });
     if (HOST.occlusion && HOST.occlusion.set) {
-      const O = HOST.occlusion, om = O.own(), ov = O.over(), lt = O.less ? O.less() : '';   // (v327: AR asking for less said first, a press asks for everything again)
-      add('occl', 'Real world hides: ' + O.say(om), om !== 'off', () => { if (HOST.xr.arAgain) HOST.xr.arAgain(); O.set(O.next(om)); }, { wide: true, note: ov ? (lt ? lt + ' ' : '') + 'This scene asks for its own: ' + O.say(ov) + '. Yours again in the next story.' : O.note ? O.note(om) : '' });
+      const O = HOST.occlusion, om = O.own(), ov = O.over(), lt = O.less ? O.less() : '', ag = !!lt && !!(HOST.xr.arLess && HOST.xr.arLess());   // (v327: AR asking for less said first; a press then only asks for everything again)
+      add('occl', 'Real world hides: ' + O.say(om), om !== 'off', () => { if (HOST.xr.arAgain) HOST.xr.arAgain(); if (!ag) O.set(O.next(om)); }, { wide: true, note: ov ? (lt ? lt + ' ' : '') + 'This scene asks for its own: ' + O.say(ov) + '. Yours again in the next story.' : O.note ? O.note(om) : '' });
       if (O.setSmooth) { const so = O.smooth(); add('occlsmooth', 'Smooth edges: ' + (so ? 'on' : 'off'), so, () => O.setSmooth(!so), { wide: true, note: OCCL_SMOOTH_NOTE }); }
     }
     add('full', PNL.open ? 'Close the full menu' : 'The full menu', PNL.open, () => { menuOpen(!PNL.open, 'phone'); if (PNL.open) PH.open = false; },
