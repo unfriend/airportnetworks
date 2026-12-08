@@ -124,7 +124,7 @@ void main() {
   return m;
 }
 // see-through only while fading (nothing written to depth then)
-const dnucFade = (m, w) => { m.uniforms.uW.value = w; m.transparent = w < 0.999; m.depthWrite = w >= 0.999; };
+const dnucFade = (m, w) => { m.uniforms.uW.value = w; diveSee(m, w < 0.999); };
 // a speck (section 4): one point of the level's colour, its area f^2, under a pixel its alpha the area it covers
 function dnucSpeck(K, set, key, at, d) {
   const { THREE } = K, col = K.rgb(DCOL[key]), g = new THREE.BufferGeometry();
@@ -512,7 +512,7 @@ void main() { vP = diveFaceP(position); gl_Position = projectionMatrix * viewMat
 ${DIVE_OCTAVE}
 ${DNUC_FACE}
 ${DIVE_FACE_F}
-void main() { if ((uDSur < 0.5 && dot(vP.xz, vP.xz) > uCoreR * uCoreR) || diveFaceCut(vP)) discard; diveOctK = diveFarK(vP); vec4 c = dnucFace(uQi * vP * uK, uPxu); if (c.a < 0.5) discard; gl_FragColor = vec4(diveFaceFog(c.rgb, vP), 1.0); }`,
+void main() { if ((uDSur < 0.5 && dot(vP.xz, vP.xz) > uCoreR * uCoreR) || diveFaceCut(vP)) discard; diveOctK = diveFarK(vP); vec4 c = dnucFace(uQi * vP * uK, uPxu); if (c.a < 0.5) discard; gl_FragColor = diveFaceFogA(c.rgb, vP, 1.0); }`,
       side: THREE.DoubleSide, depthWrite: false,
     });
     Object.assign(mk.fm.uniforms, DIVE.u);

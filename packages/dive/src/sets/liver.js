@@ -163,7 +163,7 @@ SETS.liver = function (K) {
       mk.coarse.visible = w.capsule; mk.patch.visible = w.patch;
       const pxu = divePxu(s), u = mk.lm.uniforms;
       u.uW.value = w.wB; u.uPxl.value = pxu * D;
-      mk.lm.transparent = mk.lm2.transparent = w.wB < 0.999; mk.lm.depthWrite = mk.lm2.depthWrite = w.wB >= 0.999;
+      diveSee(mk.lm, w.wB < 0.999); diveSee(mk.lm2, w.wB < 0.999);
       if (w.patch) { const r = rings(s), i0 = r[0], i1 = r[1]; mk.pg.setDrawRange(i0 * NA * 6, (i1 - i0) * NA * 6); }
       // (under lobule.js's face, the same picture, once that covers the view or the core: not drawn twice, WP9)
       // (around you: once the lobule's ball has the clear room's radius, its floor and room cover everything this face and
@@ -313,7 +313,7 @@ void main() {
   if (dot(pc, pc) > uRd * uRd) discard;
   // (around you, past the clear room's rim: the flat mean of this look, diveFlatAt)
   float fw = diveFlatAt(vP); vec3 cf = DL_FLAT;
-  if (fw >= 1.0) { gl_FragColor = vec4(diveFaceFog(cf, vP), 1.0); return; }
+  if (fw >= 1.0) { gl_FragColor = diveFaceFogA(cf, vP, 1.0); return; }
   vec2 q = (p.xz - uHex) / uD;
   float px = 1.0 / max(uPxl, 1e-6), aa = 1.2 * px;
   float tx = diveOctave(p / uD, 0.6, uPxl);
@@ -337,7 +337,7 @@ void main() {
   c = mix(DL_CAPS, c * mix(0.78, 1.0, smoothstep(0.0, 0.12, dep)), smoothstep(0.0, 0.06, dep));
   c = mix(c, DL_CAPS * 0.84, 1.0 - smoothstep(1.5, 4.0, dpx));
   c = mix(c, vec3(0.90, 0.80, 0.76), 0.22 * (1.0 - smoothstep(0.4, 1.4, dpx)));
-  gl_FragColor = vec4(diveFaceFog(mix(c, cf, fw), vP), 1.0);
+  gl_FragColor = diveFaceFogA(mix(c, cf, fw), vP, 1.0);
 }`,
       side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
     });

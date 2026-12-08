@@ -323,7 +323,7 @@ void main() {
   float fine = smoothstep(150.0, 400.0, uPxl);
   // (around you, past the clear room's rim: the flat mean of this look, diveFlatAt)
   float fw = diveFlatAt(vP); vec3 cf = DL_FLAT;
-  if (fw >= 1.0) { gl_FragColor = vec4(diveFaceFog(cf, vP), 1.0); return; }
+  if (fw >= 1.0) { gl_FragColor = diveFaceFogA(cf, vP, 1.0); return; }
   float see = smoothstep(3.0, 8.0, uPxl), rel = see * (1.0 - diveLodW) * (1.0 - fw);
   vec2 w = dlWarp(q), cid = dlHexC(w), lc = w - cid;
   vec4 h = dlHexW(w);
@@ -333,7 +333,7 @@ void main() {
   // this face lies over them from 40 px)
   if (fine > 0.0) c = mix(c, dlobTissue(P, lc, cid, uPxl / DL_LOB, uT), fine);
   c = dlFeat(c, lc, cid, h, see, aa, rel);
-  gl_FragColor = vec4(diveFaceFog(mix(c, cf, fw), vP), 1.0);
+  gl_FragColor = diveFaceFogA(mix(c, cf, fw), vP, 1.0);
 }`;
     mk.fm = new THREE.ShaderMaterial({ uniforms: mk.fu, vertexShader: vs, fragmentShader: fs(false), side: THREE.DoubleSide });
     // (the same without the clear ball's discard, drawn while your head is well over the floor: a discard in this

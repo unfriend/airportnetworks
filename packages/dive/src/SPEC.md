@@ -334,6 +334,11 @@ renderer):
 - **F. Precision.** Section 3's rule at every Z.
 - **G. Prewarm.** Every set primed before f = 10^-3 at the highest rate.
 - **H. Budget.** Per band, the sets' `counts(Z)` summed against section 7's table.
+- **L. AR** (v329). Every 0.05 decades: around you in AR no backdrop, no level's room, `uDAR` 1 and the scale on its
+  plate; around you in VR the backdrop and the rooms where they stand, `uDAR` 0, no plate; a ball in AR `uDAR` 0. Every
+  material `diveClip` gave its own `uDBl` has it 1 exactly while it blends. The wheel's two materials are cut by
+  `DIVE_OUT_NR` alone, and from your eyes the wheel's bounding ball never stands before the picnic's ball wherever the
+  park draws (so the clear room it stands in hides nothing of the next scale).
 
 Pictures: `src/shot.mjs` and `src/harness.html` (zoom's, adapted), Playwright at 320 x 200, scale masked out:
 
@@ -341,6 +346,11 @@ Pictures: `src/shot.mjs` and `src/harness.html` (zoom's, adapted), Playwright at
   predicts frame n+1; mean absolute difference <= 0.03, 99th percentile of 16 x 16 tiles <= 0.15, luminance never falls
   over 30 % within 0.05 decades. Catches pops, cuts and blackouts. Run by band.
 - **J. Tier swaps.** At each tier boundary and each globe cap swap, forced tier A against tier B: mean difference <= 0.02.
+- **K. Your head's room** (`--clear`): around you nothing nearer your eyes than 0.35 m.
+- **M. The shaders in every mode** (`--compile [step]`, v329): the harness around you in AR, around you, in a ball in AR,
+  in a ball and on a page draws Z from 7.3 to -8.4 (every 0.25 decades) with the scale on; any page or console error
+  (three.js's shader errors among them) fails it, as does a wrong `uDBl`. In AR it prints the share of the view the room
+  shows through at each band's middle, and around you bands 1 to 4 must show some (no painted sky).
 
 Headset: `bench.mjs whole dive`, then `budget dive`. Comfort, stereo size, the tilt and the passes through surfaces stay
 untested until tried there; the voice unheard.
@@ -405,8 +415,13 @@ headset draws the world round you, not in the core; "In a ball" (sections 4 and 
   behind the eyes at their height, 0.68 m over the head: at least 0.61 m from the eyes everywhere, the floor 0.56 m. It is
   fixed in the room (both eyes agree). Besides it, a clear ball of 0.42 m about the head itself (`uDHead`, from the
   headset's pose every frame): whatever you lean, crouch or step, nothing draws within 0.35 m (test K `--lean`). Inside
-  the room nothing above the plane draws; outside it every level stands whole, out to the far sphere (8 m about the
-  focus).
+  the room nothing above the plane draws; outside it every level stands whole, out to the far sphere (12 m about the
+  focus; 8 m until v329). One exception (v329): the Giant Ferris Wheel is clipped with `diveClip`'s `{ room: false }`
+  (the clear ball about the head and the far sphere only), so it stands whole over the floor: it stands 150 m north-east
+  of the spot, beyond the focus as you look and going away from you as it grows, and the room's floor (the section
+  plane, 0.4 view units over the focus: 63 m at Z 2.5, 29 m at 2.16) left a stub of its foot from Z 2.5 to 1.65 (the
+  owner in the Quest, 8 December 2026: "why is the reason rod cut off"). In a ball and on a page the plane cuts it as
+  before.
 - **Surfaces we pass through** (skin, the liver's capsule, the cell membrane, the nuclear envelope; the box of our cell):
   a shell sweeps outwards through the chamber: inside it is cut (fragment discard, as before), outside it stands whole.
   The eye sees an opening round itself that grows with the zoom, the rest of the surface a dome round, over and behind
@@ -429,10 +444,48 @@ headset draws the world round you, not in the core; "In a ball" (sections 4 and 
   are in, not a sky: tissue, cytoplasm, nucleoplasm, a ball just inside the far sphere with a soft two-sample grain (twice
   as strong in the nucleus: chromatin we do not draw), still in the room, drawn last of the opaque things and depth
   tested (shaded only where nothing nearer stands). It is the clear colour and what far elements fade
-  to, so no upward view inside the body is one flat colour.
+  to, so no upward view inside the body is one flat colour. In VR only: in AR there is no medium (below, "AR").
 - **The far sphere** (`DIVE_FAR`, `diveFade`): a surface's far part is pulled in onto a dome at about 0.86 of it (each
   level a little nearer than the one it lies in), so the ground runs to the room's horizon and a membrane or the envelope
-  closes round you whole; elements and cut faces fade to the medium over its last fifth, never cut off at it.
+  closes round you whole; elements and cut faces fade to the medium over its last fifth (in AR to nothing: the room),
+  never cut off at it.
+- **The far sphere's size** (v329; the owner, 8 December 2026: "make the cutoff dome larger in general"): 12 m about the
+  focus at every Z (`DIVE.sur.far`; 8 m before), the same in every band. It is the cut that keeps the world small
+  enough to draw and lets the next scale take over: a level draws until its child's ball has passed it (`diveTMax`, now
+  0.18 decades longer, about 2.5 s at the mean rate), rings of elements and the faces reach it (`DIVE.lim`), shells are
+  pulled in onto the dome at 0.86 of it, and everything fades over its last fifth (9.6 to 12 m now, 6.4 to 8 m before).
+  The world's reach before the cut, at the middle of each band (before, after): the city (Z 3.8) 70 km, 110 km; the park
+  at its start (3.0) 11 km, 17 km; the park where the wheel was cut (2.16) 1.6 km, 2.4 km; the park at 63 s (1.55) 390
+  m, 590 m; the skin (-0.35) 5.0 m, 7.4 m; the liver (-1.5) 35 cm, 53 cm; the lobules (-2.7) 22 mm, 33 mm; the cells
+  (-3.95) 1.2 mm, 1.9 mm; one cell (-4.9) 140 µm, 210 µm; the nucleus (-5.95) 12 µm, 19 µm; the chromatin (-7.1) 0.9 µm,
+  1.3 µm; the helix (-8.0) 110 nm, 170 nm. Cost, headless (test H "budget around", the bands' peaks, draws unchanged):
+  triangles +1.4k in the river band, +0.5k the city, +0.1k the park, +0.2k the skin and the liver, +4.2k the nucleus;
+  points +0.7k in the helix band; the harness at 640 x 400 along the city and park (s 38 to 78, every 4 s): at most +7.4k
+  triangles and one draw (s 50), elsewhere under +1k (16 m was tried too: +15.7k at s 58, so 12). The fill hardly
+  changes (the horizon 3.3 degrees under the eye line, 5 before). The headset measures it later.
+- **AR** (v329; the owner in AR at the park: "why can i not see the ar here instead of this gray background", then "let
+  the real world through where it makes sense, also inside the body"). In a passthrough session (`XR.clear` false;
+  `diveApply`'s `ar`, uniform `uDAR`) around you the room shows wherever the dive draws nothing, in the story as in
+  explore: the clear is transparent (alpha 0), there is no backdrop (`DIVE.bg`: neither the sky's colour over the Earth,
+  the region, the city and the park nor the medium's ball inside the body), and what fades at the far sphere fades to
+  nothing, not to the sky's or the medium's colour (`DIVE_FOGA`, `diveFogA`, `diveFaceFogA`: colour and alpha together,
+  so an opaque material's alpha reaches the passthrough; while a material blends, see-through or additive, its alpha
+  alone, by its own `uDBl`, since the blend multiplies the colour by the alpha again: both together drew a darker rim,
+  the fix round's finding). The haze inside the nucleus (`DIVE_HAZE`) and the balls' limbs
+  (`DIVE_BALL`) still go towards the medium's colour, on the models only: they give depth to the crowd and never paint
+  the room. Per band: 1 to 4, the Earth, the region, the city and the park stand in your room, the room over them as
+  their sky (the ground and the city still drawn, to the far sphere); 5 the picnic and the body in the room; 5 to 8 the
+  solid levels (the body's wall, the liver, the lobules, the cells' plates) keep their cut floor and the 3D bodies round
+  you, but not their rooms (`diveRoom`'s tissue dome, `DIVE.arOpen`): over the floor the real room, so in AR you stand
+  over a slab of tissue rather than inside it (and the rooms' cost, about 3.4 ms of GPU among the lobules, is not paid
+  in AR); 9 to 12 the cell's box, the nuclear envelope and the chromatin round you as in VR, the room through the
+  openings and past the fading envelope. No band keeps a coloured surround in AR: the one candidate was the nucleus's
+  grain (chromatin we do not draw), but there the envelope closes round you and hides the backdrop anyway. VR and a page
+  are unchanged; in a ball AR was already clear. The bench headset runs in AR, so from v329 its dive runs measure the AR
+  picture (no rooms, no backdrop: lighter than VR); the switch `dive.asvr` (`HOST.bench.ab`, README "Switches for the
+  bench") draws AR as VR for measuring VR's cost. The scale stands on its small opaque dark plate in AR around you as in
+  a ball in AR (from the fix round of v329; until then around you it sat on the opaque backdrop): one draw and four
+  triangles more, so its light names and values read against a bright room.
 - **What each band shows round you.** 1 the Earth a ball at your hip, the stars round and over you; 2 the region a curved
   ground to the room's horizon, the Alps, the Danube; 3 the city's ground to the horizon, blocks round you; 4 the park's
   meadow and trees all round, the wheel standing whole, the people; 5 the picnic, then the body's wall as a room of skin,
@@ -440,7 +493,7 @@ headset draws the world round you, not in the core; "In a ball" (sections 4 and 
   walls and ceiling; 8 the plates of cells round you, our cell's box ahead, then round you; 9 the cytoplasm: mitochondria
   and reticulum round, over and behind you, the nucleus a dome ahead; 10 the envelope a dome with its pores, the
   territories round you; 11 the chromatin's chain and nucleosomes all round; 12 the beads and the helix round you.
-- **Detail rule.** Levels draw while their child's ball is inside the far sphere (`diveTMax`: log f up to log(8 m / view
+- **Detail rule.** Levels draw while their child's ball is inside the far sphere (`diveTMax`: log f up to log(12 m / view
   unit) + L - L_child + 0.3, never under 2.5), so beyond the child the parent still shows. Rings of elements reach the far
   sphere (`DIVE.lim`); cut faces reach it too (`uDFaceK`), their octaves thinned by distance (`diveFarK`: the noise's
   pixels shrink as the eye's distance grows), so far floors and walls cost one or two octaves, not ten.
@@ -465,8 +518,9 @@ headset draws the world round you, not in the core; "In a ball" (sections 4 and 
   only from s 134 to 143, identical from s 144 (README "Switches for the bench", `dive.mitoin`).
 - **Comfort.** The rate is unchanged; the scale and the panel are still; a still ring (one `LineLoop`, a centimetre
   over the floor, depth tested) marks the clear room's rim on the cut's floor, the one thing besides the scale (and the
-  medium's grain) that never moves with the zoom. The room is hidden
-  while the dive fills it, in AR too (an opaque backdrop, `diveSky`), in the story and in explore.
+  medium's grain) that never moves with the zoom. In VR the room is hidden while the dive fills it (an opaque backdrop,
+  `diveSky`), in the story and in explore; in AR (v329) it shows wherever the dive draws nothing (above, "AR"; until v328
+  the story hid it in AR too).
 - **The switch.** "Around you" (default) and "In a ball" (today's look, unchanged), this device's own (`localStorage`
   `dive.around`), never in `state()` or `collab.state()`: the canvas twin at the foot of the story's panel and in explore's
   pane (`diveSurButtons`), the HTML twin in the read-out strip and in explore's pane, only where the device can open a VR

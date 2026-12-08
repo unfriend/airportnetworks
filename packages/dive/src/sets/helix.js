@@ -48,10 +48,10 @@ SETS.helix = function (K) {
       if (DX_GROW) {
         // (both opaque: the tube sinks round the 3D helix, which stands whole from its first frame)
         u.uHide.value = 0; u.uSink.value = w.wD;
-        mk.tm.transparent = w.wB < 0.999; mk.tm.depthWrite = !mk.tm.transparent;
+        diveSee(mk.tm, w.wB < 0.999);
       } else {
         u.uHide.value = w.wD; u.uSink.value = 0;
-        mk.tm.transparent = w.wB < 0.999 || (w.wD > 0.003 && w.wD < 0.999); mk.tm.depthWrite = !mk.tm.transparent;
+        diveSee(mk.tm, w.wB < 0.999 || (w.wD > 0.003 && w.wD < 0.999));
         dnucFade(mk.dm, w.wD);
         mk.dm.depthWrite = true;   // (the 3D helix hides its own far side while it fades in too: no change of look when it turns opaque, WP9)
       }

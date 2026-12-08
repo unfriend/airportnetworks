@@ -33,7 +33,7 @@ function sceneJoin() { DIVE.check = diveCheck(); }
 // city comes; in a headset's VR the backdrop follows Z (diveSky). Hidden sets go to the graphics card meanwhile (PRIME),
 // all of them during the first band. GL.rig is never moved: in a headset the world is placed in front of you as in any
 // story (xrPlace) and the dive scales the levels inside it, about the focus.
-const DIVE_XR_EYE = [0, 0.17, 0.985], _dEye = [0, 0, 1], _dSky = new THREE.Color(), _dSkyA = [0, 0, 0], _dBlack = new THREE.Color(0, 0, 0);
+const _dAsVR = /^(1|true)$/, _dOpt = { xr: false, sur: false, ar: false, head: null, eye: null, az: 0, dE: 0 }, DIVE_XR_EYE = [0, 0.17, 0.985], _dEye = [0, 0, 1], _dSky = new THREE.Color(), _dSkyA = [0, 0, 0], _dBlack = new THREE.Color(0, 0, 0);
 // Around you or in a ball (src/SPEC.md, "Surround"): this device's choice, a headset's only (a page is unchanged), kept
 // in this browser, never in the room's state; Around you by default
 const DSUR = { on: true, key: 'dive.around' };
@@ -67,9 +67,14 @@ function updateSets(S, t, dt, story) {
   const Z = story ? diveZ(t) : X.z;
   diveFacing();
   if (!xr) { const p = GL.camera.position; _dEye[0] = p.x; _dEye[1] = p.y; _dEye[2] = p.z; }
-  const sur = xr && DSUR.on;
+  // (ar: a passthrough session, the room shows where the dive draws nothing, v329; the bench's switch dive.asvr, only in
+  // a bench job: '1' (or true) draws an AR session as VR (backdrop, rooms, opaque clear), so the bench headset, which runs in AR,
+  // can still measure what VR draws)
+  const sur = xr && DSUR.on, ar = xr && !XR.clear && !(HOST.bench && HOST.bench.ab && _dAsVR.test(String(HOST.bench.ab('dive.asvr', ''))));
   // (around you: your head as the headset last gave it, for the clear ball about it, wherever you lean or crouch)
-  diveApply(Z, t, S, { xr, sur, head: sur ? XR.head : null, eye: xr ? DIVE_XR_EYE : _dEye, az: story ? 0 : X.az, dE: story ? 0 : X.dE });
+  // (its options one object kept and refilled: no allocation a frame, the package check's warning until v329)
+  const o = _dOpt; o.xr = xr; o.sur = sur; o.ar = ar; o.head = sur ? XR.head : null; o.eye = xr ? DIVE_XR_EYE : _dEye; o.az = story ? 0 : X.az; o.dE = story ? 0 : X.dE;
+  diveApply(Z, t, S, o);
   // (the bench's switch dive.off, only in a bench job (HOST.bench.ab, src/../README.md "Switches for the bench"): a comma
   // list of what not to draw, to find what fills the headset's GPU: rooms, faces (the rooms' floors), bg, or a level's key)
   const off = HOST.bench && HOST.bench.ab ? HOST.bench.ab('dive.off', '') : '';
@@ -90,13 +95,14 @@ function updateSets(S, t, dt, story) {
   sc.group.visible = true; S.scale_a = 1;
   sc.update(S, t, dt);
   GL.stars.material.opacity = clamp((Z - 4.6) / 0.6, 0, 1);
-  // (stars only in VR, as every story: AR shows the room; around you the room is hidden while the story plays, in AR too:
-  // the backdrop is opaque, src/SPEC.md "Surround"; in explore in AR the room shows again wherever the dive draws
-  // nothing (the sky of bands 1 to 4, past the far sphere; the medium's ball is not drawn): you walk about more there)
-  const hide = sur && (story || XR.clear);
-  GL.stars.visible = Z > 4.6 && (!xr || XR.clear || hide);
-  if (sur && !hide && DIVE.bg) DIVE.bg.visible = false;
-  if (xr && (XR.clear || hide)) { const c = sur ? diveMed(Z, _dSkyA) : diveSky(Z, _dSkyA); GL.renderer.setClearColor(_dSky.setRGB(c[0], c[1], c[2]), 1); }
+  // (stars only in VR, as every story: AR shows the room. In AR the room shows wherever the dive draws nothing, in the
+  // story as in explore (v329, the owner: "let the real world through where it makes sense, also inside the body"): no
+  // sky over the city and park, no medium's ball inside the body, the clear transparent (alpha 0), and what fades at the
+  // far sphere fades to the room (diveApply's ar, src/sets/dive.js diveFogA); until v328 the story hid the room in AR
+  // too behind an opaque backdrop, src/SPEC.md "Surround")
+  GL.stars.visible = Z > 4.6 && (!xr || XR.clear);
+  if (ar && DIVE.bg) DIVE.bg.visible = false;
+  if (xr && !ar) { const c = sur ? diveMed(Z, _dSkyA) : diveSky(Z, _dSkyA); GL.renderer.setClearColor(_dSky.setRGB(c[0], c[1], c[2]), 1); }
   else if (xr) GL.renderer.setClearColor(_dBlack, 0);
   for (const k of SET_ORDER) { const s = GL.sets[k]; if (!s.primed) { primeCheck(s); if (s.primed) primeSmall(s); } }
   primeStep(dt);

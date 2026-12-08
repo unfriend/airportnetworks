@@ -245,7 +245,7 @@ SETS.body = function (K) {
       const u = mk.sm.uniforms;
       u.uW.value = w.wB; u.uGlass.value = w.glass; u.uPxm.value = divePxu(s) / B.Ub;
       const see = w.wB < 0.999 || w.glass > 0.001;
-      mk.sm.transparent = see; mk.sm.depthWrite = !see;
+      diveSee(mk.sm, see);
       // the organs: while the glass shows them; each hidden once the plane comes down to its top (it is under the cut
       // face then) or once it leaves the view (a headset: the core)
       const og = w.glass > 0.003 && on;
@@ -266,7 +266,7 @@ SETS.body = function (K) {
         c.uK.value = B.Ub / s; c.uPxm.value = divePxu(s) / B.Ub;
         c.uA.value = w.veil;
         const see = w.veil < 0.999;
-        mk.fm.transparent = see; mk.fm.depthWrite = !see;
+        diveSee(mk.fm, see);
       }
     },
     // around you, drawn while the liver's capsule (DBODY.Dl over the focus) is under one and a half times the clear
@@ -481,11 +481,12 @@ void main() {
   // (continuous into the opaque face: the rim's own fade gives way as uA reaches 1)
   if (uA < 0.999) a = uA * mix(smoothstep(0.0, 0.12 * uK, dv * kT), 1.0, uA * uA);
 #endif
-  gl_FragColor = vec4(diveFaceFog(c, vP), a);
+  gl_FragColor = diveFaceFogA(c, vP, a);
 }`,
       side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
     });
     Object.assign(mk.fm.uniforms, DIVE.u, { uUnder: { value: 0 } });
+    diveBlU(mk.fm, mk.fm.uniforms);   // (its own uDBl, diveFogA: the veil turns it see-through, diveSee)
     mk.face = new THREE.Mesh(fg, mk.fm); mk.face.frustumCulled = false;
     diveRoom(K, set, mk.face);   // (around you: the wall's layers round you as you pass through it)
     // (the bench's switches dive.veil, dive.dome, dive.fat, dive.js dxAb, 3 December 2026: each takes its define out of the

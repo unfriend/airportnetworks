@@ -81,7 +81,7 @@ const scaleLadZ = y => SCALE.nTop - (SCALE.lay.top - y) / SCALE.lay.per;
 const scaleReadout = Z => [diveBandAtZ(Z).name, 'the view: ' + diveSize(Math.pow(10, Z)) + ' across'];
 
 // the soft shadow behind the labels on a page (on), and in a headset's VR ball (off until a bench A/B: more blended pixels
-// in the labels' draw; around you the ladder is hidden while the story plays, in AR the opaque plate stands as before).
+// in the labels' draw; around you the ladder is hidden while the story plays, in AR the opaque plate stands, around you too).
 // The switches are the shadow only: the calmer page ladder (calmPage) and the labels' draw order stay either way
 const DX_PLATE_PAGE = true, DX_PLATE_VR = false;
 SETS.scale = function (K) {
@@ -316,7 +316,10 @@ void main() {
       U.uD3.value = Math.min(c3, 9);
       const lm2 = typeof XR !== 'undefined' && XR && XR.lm;
       U.uNames.value = DIVE.xr && lm2 === 'hidden' ? 0 : 1;
-      plate.visible = !!(DIVE.xr && !DIVE.sur.on && typeof XR !== 'undefined' && XR && !XR.clear);   // (AR: XR.clear is false there, the room shows; around you it is hidden)
+      // (AR, in a ball and, since the fix round of v329, around you too: the room shows behind the scale there now, no
+      // backdrop (DIVE.ar: a headset's AR, not drawn as VR by the bench's dive.asvr); until v329 around you sat on the
+      // opaque backdrop and had none)
+      plate.visible = !!(DIVE.xr && DIVE.ar);
       U.uOpq.value = plate.visible ? 1 : 0;
       // (the soft shadow: on a page; in a headset's VR ball only with DX_PLATE_VR (more blended area: bench A/B first))
       const P = SCALE.plate, ss = (x, a, b) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };

@@ -367,7 +367,11 @@ varying float vA;
 void main() { gl_FragColor = vec4(mix(vec3(0.85, 0.55, 0.36), vec3(0.62, 0.30, 0.24), uDay), vA); }`,
     transparent: true, depthWrite: false,
   });
-  diveClip(lm, { shell: true });
+  // (around you the wheel stands whole over the floor, v329: no clear room for it, only the clear ball about your head
+  // and the far sphere (diveClip's room: false). It stands 150 m north-east of the spot, beyond the focus as you look and
+  // going away from you as it grows: the room's cut left a stub of its foot from Z 2.5 to 1.65, the owner's "reason rod
+  // cut off". In a ball and on a page the plane cuts it as before.)
+  diveClip(lm, { shell: true, room: false });
   // the mesh: rims as square tubes, cabins, the axle, the towers' legs (vertex colours, a glow for the lit cabins)
   const MP = [], MN = [], MC = [], MG = [];
   const quad = (a, b2, c, d, n, col, gl) => { for (const p of [a, b2, c, a, c, d]) { MP.push(...p); MN.push(...n); MC.push(...col); MG.push(gl); } };
@@ -426,7 +430,7 @@ ${DGR_LAMBERT}
 void main() { gl_FragColor = vec4(vC * dgrLight(normalize(vN)) + vec3(1.0, 0.8, 0.5) * vG * 0.35 * (1.0 - 0.7 * uDay), 1.0); }`,
     side: THREE.DoubleSide,
   });
-  diveClip(wm, { shell: true });
+  diveClip(wm, { shell: true, room: false });
   // the cabins as dots while small (lit), and the wheel's glow (the park's speck) while it is under a few pixels
   S.wdots = CP.map(p => ({ p, c: [1, 1, 1], sz: 3.2 / unitM, k: 3, hide: 1 })).concat([{ p: at(0, axY, 0), c: [1.0, 0.62, 0.36], sz: D / unitM, k: 2 }]);
   set.mats.push(lm, wm);
