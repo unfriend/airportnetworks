@@ -1,97 +1,98 @@
 # Shared rooms and the PC's Vive trackers
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 101: Shared rooms (`shared.js`, `relay/`) (6.4 KB)
-- 155: The All stories circle and Back to the lobby (18.8 KB)
-  - 180: The room's arc (3.7 KB)
-  - 217: Walking into it, picking and the switch (3.5 KB)
-  - 253: Back to the lobby, pages and Add (1.7 KB)
-  - 271: Everyone into one story (developer mode) (7.1 KB)
-- 338: Joining a room: the client, peer to peer, rooms on this network (21.5 KB)
-  - 352: Peer to peer (4.6 KB)
-  - 399: A room on this device (1.8 KB)
-  - 419: Room names (2.4 KB)
-  - 446: Rooms on this network (7.4 KB)
-  - 517: Bench rooms (v293, `tools/bench/SPEC.md` 32) (2.4 KB)
-  - 544: A fresh shared space (1.1 KB)
-  - 561: Re-align (0.6 KB)
-- 572: The room setup guide and Touch the spot (16.5 KB)
-  - 616: The startup flow (2.3 KB)
-  - 642: The check by eye (4.5 KB)
-  - 687: A check on its own (1.3 KB)
-  - 702: Touch the spot (1.8 KB)
-  - 721: Presence carries `lu` (2.2 KB)
-- 745: Walking into circles, rings, cards and icons (14.8 KB)
-  - 776: Circles asked first (5.7 KB)
-  - 830: A station in a headset: ring and card (3.0 KB)
-  - 862: In a circle, icons only (1.4 KB)
-  - 879: Follow a person (pages only) (1.5 KB)
-- 897: Cameras for people outside the headsets (25.6 KB)
-  - 968: The desktop preview camera (18.1 KB)
-    - 990: The pretend session and its place in the room (4.2 KB)
-    - 1032: Placing and fine-tuning on a computer (2.6 KB)
-    - 1058: Keys and the mouse (5.2 KB)
-    - 1108: From a headset, stopping, tests (4.0 KB)
-- 1146: The output page (MIDI and OSC) (9.1 KB)
-  - 1184: The page, its sends and its limits (5.4 KB)
-- 1235: Arranging stations and station icons (5.9 KB)
-  - 1247: Station icons and halos (0.7 KB)
-  - 1256: Station icons (`makeIcon`, `iconDef`, `miniDef`) (4.2 KB)
-- 1297: Pages that are not stories, in a room (6.2 KB)
-  - 1311: The studio in a room (4.8 KB)
-- 1360: Moving a station by hand, and the two locks (3.1 KB)
-  - 1379: Two locks (1.4 KB)
-- 1401: The headset's menu (28.2 KB)
-  - 1409: Getting around: how the menu opens, floats and is grabbed (8.0 KB)
-  - 1487: The menu: Story tab (1.2 KB)
-  - 1501: The menu: Settings tab (4.2 KB)
-  - 1540: The menu: Circles tab and the keypad (2.7 KB)
-  - 1567: The menu: Debug tab (3.8 KB)
-  - 1604: Limited and full menus (7.6 KB)
-- 1679: Drawing people, and the room's running costs (12.6 KB)
-  - 1697: A room's running costs cut (v222) (7.9 KB)
-  - 1772: The headset tick and its profile (v252) (1.5 KB)
-  - 1789: The menu's hover (0.8 KB)
-  - 1799: Other people in a headset (0.9 KB)
-- 1813: People's bodies (13.0 KB)
-  - 1907: A story's own figures (3.2 KB)
-- 1939: At a station: the scene, the panel and the first question (6.0 KB)
-  - 1984: No Stories screen in a shared room (1.2 KB)
-  - 2000: The question the menu asks in VR (0.3 KB)
-- 2006: The room's floor, the shared space and calibration (34.3 KB)
-  - 2033: Floor spots (4.1 KB)
-  - 2077: The shared space (3.3 KB)
-  - 2112: Standby with the shared space in use (2.0 KB)
-  - 2132: Off and on again (2.6 KB)
-  - 2160: The browser's store of saved anchors can be full (0.9 KB)
-  - 2175: Calibrating (1.5 KB)
-  - 2193: Areas: more tape crosses in one room (6.8 KB)
-  - 2258: Places: a calibration kept per room (10.6 KB)
-- 2362: The explore view and others' moves (4.1 KB)
-  - 2373: Others' moves, smooth (3.1 KB)
-- 2406: The relay (25.0 KB)
-  - 2444: Updating a room (8.7 KB)
-  - 2529: The relay's password (2.8 KB)
-  - 2559: The studio's scenes on the relay (4.7 KB)
-  - 2606: The studio's scenes in R2 (5.1 KB)
-- 2657: How a story hooks into the room (14.9 KB)
-  - 2679: The hooks every story keeps (6.3 KB)
-  - 2748: The pointer, grab, begin and update lines (2.3 KB)
-  - 2780: The lines that changed in v145, and the idle frame (4.6 KB)
-- 2829: What stories share (16.6 KB)
-  - 2834: What each story shares (12.0 KB)
-  - 2864: The cell story's shared networks (1.7 KB)
-  - 2882: Rules that matter most (1.5 KB)
-  - 2908: Testing and what is not confirmed on headsets (1.3 KB)
-- 2923: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 2960: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 2976: The wire and who hears whom (3.3 KB)
-  - 3010: Sending, hearing and voices (4.0 KB)
-  - 3051: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 3107: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 3115: The bridge and the relay (v126) (3.6 KB)
-  - 3150: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 3224: From CLAUDE.md (2.0 KB)
+- 102: Shared rooms (`shared.js`, `relay/`) (6.8 KB)
+- 158: The All stories circle and Back to the lobby (26.0 KB)
+  - 183: The room's arc (3.7 KB)
+  - 220: Walking into it, picking and the switch (3.5 KB)
+  - 256: Back to the lobby, pages and Add (1.7 KB)
+  - 274: Everyone into one story (developer mode) (7.1 KB)
+  - 341: Everyone's settings back to the defaults (developer mode) (7.3 KB)
+- 409: Joining a room: the client, peer to peer, rooms on this network (21.5 KB)
+  - 423: Peer to peer (4.6 KB)
+  - 470: A room on this device (1.8 KB)
+  - 490: Room names (2.4 KB)
+  - 517: Rooms on this network (7.4 KB)
+  - 588: Bench rooms (v293, `tools/bench/SPEC.md` 32) (2.4 KB)
+  - 615: A fresh shared space (1.1 KB)
+  - 632: Re-align (0.6 KB)
+- 643: The room setup guide and Touch the spot (16.5 KB)
+  - 687: The startup flow (2.3 KB)
+  - 713: The check by eye (4.5 KB)
+  - 758: A check on its own (1.3 KB)
+  - 773: Touch the spot (1.8 KB)
+  - 792: Presence carries `lu` (2.2 KB)
+- 816: Walking into circles, rings, cards and icons (14.8 KB)
+  - 847: Circles asked first (5.7 KB)
+  - 901: A station in a headset: ring and card (3.0 KB)
+  - 933: In a circle, icons only (1.4 KB)
+  - 950: Follow a person (pages only) (1.5 KB)
+- 968: Cameras for people outside the headsets (25.6 KB)
+  - 1039: The desktop preview camera (18.1 KB)
+    - 1061: The pretend session and its place in the room (4.2 KB)
+    - 1103: Placing and fine-tuning on a computer (2.6 KB)
+    - 1129: Keys and the mouse (5.2 KB)
+    - 1179: From a headset, stopping, tests (4.0 KB)
+- 1217: The output page (MIDI and OSC) (9.1 KB)
+  - 1255: The page, its sends and its limits (5.4 KB)
+- 1306: Arranging stations and station icons (5.9 KB)
+  - 1318: Station icons and halos (0.7 KB)
+  - 1327: Station icons (`makeIcon`, `iconDef`, `miniDef`) (4.2 KB)
+- 1368: Pages that are not stories, in a room (6.2 KB)
+  - 1382: The studio in a room (4.8 KB)
+- 1431: Moving a station by hand, and the two locks (3.1 KB)
+  - 1450: Two locks (1.4 KB)
+- 1472: The headset's menu (29.8 KB)
+  - 1480: Getting around: how the menu opens, floats and is grabbed (8.0 KB)
+  - 1558: The menu: Story tab (1.2 KB)
+  - 1572: The menu: Settings tab (4.2 KB)
+  - 1611: The menu: Circles tab and the keypad (2.7 KB)
+  - 1638: The menu: Debug tab (5.5 KB)
+  - 1688: Limited and full menus (7.6 KB)
+- 1763: Drawing people, and the room's running costs (12.6 KB)
+  - 1781: A room's running costs cut (v222) (7.9 KB)
+  - 1856: The headset tick and its profile (v252) (1.5 KB)
+  - 1873: The menu's hover (0.8 KB)
+  - 1883: Other people in a headset (0.9 KB)
+- 1897: People's bodies (13.0 KB)
+  - 1991: A story's own figures (3.2 KB)
+- 2023: At a station: the scene, the panel and the first question (6.0 KB)
+  - 2068: No Stories screen in a shared room (1.2 KB)
+  - 2084: The question the menu asks in VR (0.3 KB)
+- 2090: The room's floor, the shared space and calibration (34.3 KB)
+  - 2117: Floor spots (4.1 KB)
+  - 2161: The shared space (3.3 KB)
+  - 2196: Standby with the shared space in use (2.0 KB)
+  - 2216: Off and on again (2.6 KB)
+  - 2244: The browser's store of saved anchors can be full (0.9 KB)
+  - 2259: Calibrating (1.5 KB)
+  - 2277: Areas: more tape crosses in one room (6.8 KB)
+  - 2342: Places: a calibration kept per room (10.6 KB)
+- 2446: The explore view and others' moves (4.1 KB)
+  - 2457: Others' moves, smooth (3.1 KB)
+- 2490: The relay (25.0 KB)
+  - 2528: Updating a room (8.7 KB)
+  - 2613: The relay's password (2.8 KB)
+  - 2643: The studio's scenes on the relay (4.7 KB)
+  - 2690: The studio's scenes in R2 (5.1 KB)
+- 2741: How a story hooks into the room (14.9 KB)
+  - 2763: The hooks every story keeps (6.3 KB)
+  - 2832: The pointer, grab, begin and update lines (2.3 KB)
+  - 2864: The lines that changed in v145, and the idle frame (4.6 KB)
+- 2913: What stories share (16.6 KB)
+  - 2918: What each story shares (12.0 KB)
+  - 2948: The cell story's shared networks (1.7 KB)
+  - 2966: Rules that matter most (1.5 KB)
+  - 2992: Testing and what is not confirmed on headsets (1.3 KB)
+- 3007: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 3044: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 3060: The wire and who hears whom (3.3 KB)
+  - 3094: Sending, hearing and voices (4.0 KB)
+  - 3135: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 3191: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 3199: The bridge and the relay (v126) (3.6 KB)
+  - 3234: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3308: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -144,8 +145,10 @@ the default; `full: true`, every headset's full menu: "Limited and full menus" u
 by anyone from a page's Shared dialog or a full menu's Circles tab, never refused by either lock; FORMAT networks-60),
 `same` (Everyone into one story, `{ on, st, story, by, at }`: every headset at the All stories circle `st` with `story`
 until released; written only from a device in developer mode, never refused by either lock; FORMAT networks-69:
-"Everyone into one story" below).
-The current `FORMAT` is networks-69 (`shared.js`, 7 December 2026: the room's key `same`, Everyone into one story, below; before it networks-68, airports on the template, its `state()` the shared `XDEF` form, `{ v: 1, tab, scene, ctl, closeMode, closeK, closed, sel, pathEnds, hubsBy, color, pillars, routes, iso }`, airports by index; before it networks-67, step 17: a data network's record gains `kinds`, `hide`, `layers` and `marks`; networks-66, slice N2: the studio's data networks, `w.<id>` and their selection `wr.<id>`; networks-65, v297: the studio's link cards, `k.<id>`; networks-64, v259: the studio's networks, `n.<id>` and `nr.<id>`); bump it whenever the keys or a story's `state()` change shape
+"Everyone into one story" below), `reset` (a one-shot stamp, `{ at, by }`: every other headset in the room back to the
+app's defaults once) and `fresh` (Defaults on joining, `{ on, by, at }`: every headset that joins starts from the defaults),
+both written only from a device in developer mode (FORMAT networks-70: "Everyone's settings back to the defaults" below).
+The current `FORMAT` is networks-70 (`shared.js`, 8 December 2026: the room's keys `reset` and `fresh`, below; before it networks-69, the room's key `same`, Everyone into one story, below; before it networks-68, airports on the template, its `state()` the shared `XDEF` form, `{ v: 1, tab, scene, ctl, closeMode, closeK, closed, sel, pathEnds, hubsBy, color, pillars, routes, iso }`, airports by index; before it networks-67, step 17: a data network's record gains `kinds`, `hide`, `layers` and `marks`; networks-66, slice N2: the studio's data networks, `w.<id>` and their selection `wr.<id>`; networks-65, v297: the studio's link cards, `k.<id>`; networks-64, v259: the studio's networks, `n.<id>` and `nr.<id>`); bump it whenever the keys or a story's `state()` change shape
 (every bump but networks-68 only added fields and keys; networks-68 changed airports' state; their history is in `docs/history/shared-rooms.md` and `docs/history.md`). The shell's own circles: an All
 stories circle `st.<id>` = `{ story: 'all' | <a story's key>, kind: 'all', sync, arc, x, z, yaw }`, a lobby circle `{
 story: 'lobby', kind: 'lobby', x, z, yaw }`, with the room's key `allp` (`{ by, at }`, `pg: 1` while the arc is a
@@ -334,6 +337,74 @@ page's); a studio circle made for a scene `{ story: 'studio', sc: true, x, z, ya
     Release from the headset's page gives everything back (everyone still at the circle,
     the other circles' icons back), and a headset that steps out of the circle it stood in and back walks into it. How it
     feels with twenty real headsets, the notices and the page in a headset are untested on a device.
+
+### Everyone's settings back to the defaults (developer mode)
+
+- The owner, 8 December 2026, after trying `main` with several headsets: "what i wanted was one toggle in the developer menu
+  where i can reset all settings of all joined headsets to their defaults, like sometimes one is in developer mode etc, for
+  some rooms i would even like it if joining them just sets everything to default"; asked, what resets: "All, dev mode
+  off"; who: "Everyone but me"; on join: "Both" (a switch for a running room, and a word in the room's link); devices:
+  "Headsets only". v328, FORMAT networks-70 (`shared.js`, `DEF`, `defStep`, `settingsDefaults`, `SETTINGS_DEFAULTS`).
+- The controls (developer mode, in a room; greyed outside one): the Debug tab's row *Everyone into one story* | *Reset
+  everyone's settings*, then *Defaults on joining: on/off* with its line beside it (buttons `resetall`, `freshjoin`); the
+  page's Shared dialog has a row of its own under the one-story row (`.sh-defaults`, shown only in developer mode;
+  `data-sh="resetall"`, `data-sh="freshjoin"`, its line `.sh-defsay`). A device without developer mode has neither, and its
+  `resetAsk` and `freshSet` are refused (`false`).
+- *Reset everyone's settings* asks once more: the first press arms it for 3 s (*Sure? Press again*, amber), the second
+  writes the room's one-shot key `reset` `{ at, by }` (`resetAsk`, `resetAll`) and says so to the presser (*Everyone's
+  settings reset*). Every other headset in the room resets once for each new stamp it sees while it is in the room
+  (`defStep`, from the pump): a stamp that was there when it joined (a later joiner, a reload, a page joined by hand) never
+  acts, nor one older than 2 minutes met after a socket's reconnect (`DEF_STALE`); the presser (`by`) never.
+- *Defaults on joining* writes `fresh` `{ on, by, at }` (`freshSet`), kept by the room while it lives (a relay restart
+  refills it as every key). A headset whose page joins the room while it is on resets once as it joins: once a page load and
+  room (`DEF.joined`), so a socket's reconnect of a live page does not, but every page load into the room does (a reload, a
+  new release, Update the room). A device joined before it was a headset (a PC's page that starts VR later) resets as its
+  headset session starts, still in that room. The device that switched it on is never reset by it, also after its own
+  reloads: it keeps the rooms it switched on in `localStorage` `roomFreshMine` (at most 20 codes; a code only, never the
+  relay's password). Off again from any device in developer mode.
+- The link's word: `#s=XYZ&fresh` (read in `boot` with the address's other words, `DEF.link`) makes the headset that opens
+  it start from the defaults as it joins that room, once a page load, the switch on or off. The page's own address never
+  carries it (`hash()`: Quest shared spaces are per page URL, and a reload must not reset again by the link); the Shared
+  dialog's *Copy link* (`link()`, `HOST.collab.roomLink()`) adds `&fresh` while the switch is on, and the dialog's line says
+  so.
+- Who is reached: headsets only (`headsetDev`): a headset's browser by its user agent (`IS_HEADSET`, the shell's own
+  classification: Quest, Pico, Wolvic; a Quest's flat page in the room is a headset too), or any device in a headset session
+  now (a PC's VR, the tests' pretend headsets). Never a phone (`phoneDev`), a camera, the desktop preview camera or the output
+  page, and never a laptop's page outside a headset session.
+- What is reset (`SETTINGS_DEFAULTS`, one list, live through the setters the menu uses, no reload; `HOST.collab.defaultsList()`):
+  labels on top, cards in 3D, moving free, subtitles off, sound effects on, narration off in a headset (this headset's own:
+  `xrLabels2`, `xrCards`, `xrFree`, `xrSubs`, `sfxOn`, `narrationOn`, `xrNarration`, its narration and subtitles chosen for a
+  room, `xrNarrRoom`; `HOST.xr.ownDefaults`); sound on in a headset session (`xrMuted`, `HOST.audio.xrDefault`); the
+  effects' volume 75 % (`sfxVolume`); the frame-rate read-out off (`xrFps`); My body off (`xrBody`); Sharp text as the
+  browser has it by default, its size too (`xrSharp2`, `xrSharpSize`, `HOST.xr.sharpDefaults`); moving with the sticks off,
+  turning smooth (`xrWalk`, `xrTurn`); Real world hides at its default and Smooth edges on (`xrOccl`, `xrOcclSmooth`,
+  `HOST.occlusion.defaults`, or the keys dropped while `occlusion.js` is not loaded); panels shown in every story (this
+  device's own `xrPanels`, `HOST.panels.defaults`); Slideshow off and Repeat off (`slideshow`, `slideshowStories`,
+  `storyRepeat`); My menu: only me (`xrMenuShare`); the room's live sound auto (`liveSound`); Talk off, its microphone on for
+  the next time (`talkOn`, `talkMic`, `talkRoom`); a staff unlock of the full menu ends (the room's limited menu again);
+  People: same circle, Bodies on, Trackers hidden (`collabPeople`, `collabBodies`, `xrTrackers`); the refresh rate 90 Hz
+  (`xrHz`); foveation auto, resolution auto, automatic quality on with its rate step *first* (`xrFov`, `xrScale`, `xrAuto`,
+  `xrRateStep`); developer mode off (`devMode`). A room's own values stay the room's and keep showing there (look's labels,
+  cards, free moving and sound effects, the subtitles' default, a station's panels, the room's narration).
+- Never reset: the relay's password (`relayTokens`), the bench (`benchOn`, `benchRoom`, `benchJob`, `benchBorrow`, `perfRun`:
+  a bench headset stays in bench mode), the packages' caches (`pkgMains`, `pkgAll`), the person's name and colour, the room
+  kept and its places, anchors and placement (`xrAnchor`, `xrPlace`), the room's alignment and calibration (marks,
+  `roomFrame`, the shared space's switch), the menu's place and its tab, the sound engine chosen in Sound check, Record a
+  run, the test switches (`collabAuto*`, `collabAskDefault`, `collabMenus`, `tutorialHold`, `runAuto` ...), focus mode
+  and a page's own settings, and every page, phone, camera and output page.
+- Each headset reset says so: the notice *Settings back to the defaults* in a headset session (the page's toast on a
+  Quest's flat page), naming why (the room's reset, the room's Defaults on joining, the room's link); logged as `settings
+  defaults` `{ why, n }`. `HOST.collab.defaults(why)` resets this device now (tests), `defaultsState()` says `{ headset,
+  last, due, base, armed, mine, link }`.
+- Tests: `tools/collab.mjs --reset` (`resetRound`, also in the main run): a page, a pretend headset in a VR session and a
+  Quest's page (a headset by its user agent), each in developer mode with a dozen settings changed and a few kept keys
+  written (the bench's among them); the pretend headset's Debug tab has the new rows (Places and areas a page of its own) and
+  fits its 1,920 px (`S.need`); its first press of Reset asks again, the second writes the stamp; the Quest's page comes back
+  to the defaults, developer mode off, its kept keys untouched; the presser and the page keep theirs; a headset that joins
+  after the stamp is not reset by it; Defaults on joining from a headset's Shared dialog (Copy link with `&fresh`; a page
+  without developer mode has no row and is refused); the switcher's reload is not reset; a headset that joins then is; with
+  the switch off, a headset opening `#s=XYZ&fresh` is. Untested on a device: real headsets in a room reset by it, and the
+  notice and the menu's new rows in a headset.
 
 ## Joining a room: the client, peer to peer, rooms on this network
 
@@ -1570,7 +1641,9 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
   the spot) and what the check says, the shared space's lines, Forget calibration, Shared space: on/off, Fresh shared
   space, then *I am elsewhere* / *in the room*), *Places* (v130, in a room or in none: *Join ABC: you are standing in
   its place* when offered, each place kept with its *Forget*, the anchor budget's line, and since v131 the room's
-  areas with *Forget area*: "Places" and "Areas" under "Shared rooms"), *People: same circle* / *everyone* and *Sound
+  areas with *Forget area*: "Places" and "Areas" under "Shared rooms"; since v328 on a page of their own, *Places and areas*
+  (`places`, its page `PNL.page` `places` with *Back*, `places:back`; the tab keeps *Join ABC* and the counts beside the
+  button; `menuFind` and `menuIds` look on that page too, so the tests find each *Forget* as before)), *People: same circle* / *everyone* and *Sound
   check* (a page in place of the rest of the tab: the two beeps, the engine choice, Reset the sound and
   `HOST.audio.report()`, redrawn twice a second; *Try the sound effects*; Back), *Trackers: shown / hidden* (v126: the
   PC's trackers as small pucks, this headset's own, a line beside it: "Vive trackers"), *Refresh rate: 90 Hz* and
@@ -1580,7 +1653,8 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
   page in place of the rest of the tab, read, played, marked and deleted there: "Reading notes in a headset" in
   `docs/agents/shell.md`), and with them *Performance run*, *Hands-on test* and *Bench mode*, and beside *Bench mode* (one
   row, so the tab grows no taller) *Everyone into one story* (in a room; a page in place of the tab: "Everyone into one
-  story (developer mode)" above), then read-outs (`debugLines`: the release and `FORMAT`, the room's code, relay or peer to
+  story (developer mode)" above); since v328 *Reset everyone's settings* and *Defaults on joining* ("Everyone's settings
+  back to the defaults (developer mode)" above), then read-outs (`debugLines`: the release and `FORMAT`, the room's code, relay or peer to
   peer and its round trip, Quest Browser's version, the frame rate, `FPS`, once a second, with the session's refresh
   rate, and since v150 the GPU's textures (`gpuInfo`): a line *Textures: at most 16,384 px · compressed: ASTC, ETC2,
   ETC1* (`MAX_TEXTURE_SIZE` and the compressed formats in `getSupportedExtensions()`; *no compressed formats* without
@@ -1589,6 +1663,16 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
   *Qualcomm, Adreno 740, OpenGL ES 3.2*), one line more so the tab stays under the smoke test's 1,500 px; read once
   per WebGL context and logged once as `gpu` (ASTC's profiles too); `HOST.collab.gpuInfo()` for tests; the owner, 16
   November 2026, before deciding on compressed (KTX2) textures: "add the debug lines so i can check").
+  - The tab within its canvas (v328): main v327 logged *menu too tall* `{ tab: 'debug', y: 2096, h: 1920 }` on a headset in a
+    room, in AR, at a circle, in developer mode, so its last read-outs were lost. Since v328: the places and areas are a page
+    of their own (above: up to eight places, three dropped and every area had drawn on the tab); *Trackers* and *Refresh
+    rate* share a row, their two notes one line under it; the foveation and resolution note is one line; the developer rows
+    go two to a row with one line under them for whichever runs (*Performance run* | *Hands-on test*, *Record a run* |
+    *Bench mode*, *Everyone into one story* | *Reset everyone's settings*, *Defaults on joining* with its line), where each
+    had a two-line note before. The tallest case (a room, AR, at a circle, the room setup's check and the shared space's
+    lines shown, *Join ABC* offered, developer mode with every row, eight read-outs) adds up to about 1,860 px of 1,920,
+    counted from the rows; `tools/collab.mjs --reset` measures 1,410 px in its case (a room, VR, the question not answered
+    yet, developer mode, seven read-outs). `S.need` (`HOST.collab.overlay().panel.need`) is the height the tab drawn last wanted, for tests.
   - The read-outs are drawn on their own as they change (v136; `stripStep`, `stripRow`, `sheetPatch`): the frame rate
     and the round trip are out of the menu's signature (`panelSig`), so the whole canvas (720 x 1920, 5.5 MB with its
     mipmaps) is no longer drawn and sent to the GPU each time they change; at most every 200 ms (`STRIP.ms`) a line

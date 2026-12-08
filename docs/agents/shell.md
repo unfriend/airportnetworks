@@ -27,32 +27,32 @@
 - 1573: Focus mode (3.4 KB)
 - 1605: Phones and tablets (`HOST.handheld`) (6.1 KB)
 - 1664: Panels per story (1.4 KB)
-- 1685: Developer mode (`HOST.dev`) (7.8 KB)
-- 1756: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
-- 1868: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1913: The two sound switches and the narration switch (4.4 KB)
-- 1966: What plays when, and the background (2.3 KB)
-- 1999: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2032: Sounds inside the stories (phase 2) (4.5 KB)
-- 2074: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2133: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2196: Real-world occlusion: bias, what it hides, tests (3.5 KB)
-- 2230: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
-  - 2262: Run logs (*Record a run*) (7.0 KB)
-  - 2327: Reading notes in a headset (v148) (2.4 KB)
-- 2353: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2483: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
-  - 2754: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
-- 2793: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2837: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2902: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2946: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 3033: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3099: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3214: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3259: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3367: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3458: From CLAUDE.md (6.1 KB)
+- 1685: Developer mode (`HOST.dev`) (8.5 KB)
+- 1762: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
+- 1874: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1919: The two sound switches and the narration switch (4.4 KB)
+- 1972: What plays when, and the background (2.3 KB)
+- 2005: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2038: Sounds inside the stories (phase 2) (4.5 KB)
+- 2080: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2139: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2202: Real-world occlusion: bias, what it hides, tests (3.5 KB)
+- 2236: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
+  - 2268: Run logs (*Record a run*) (7.0 KB)
+  - 2333: Reading notes in a headset (v148) (2.4 KB)
+- 2359: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2489: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
+  - 2760: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
+- 2799: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2843: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2908: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2952: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 3039: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3105: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3220: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3265: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3373: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3464: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1684,6 +1684,12 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
 
 ## Developer mode (`HOST.dev`)
 
+- Everyone's settings back to the defaults (v328, developer mode, in a shared room): the Debug tab's *Reset everyone's
+  settings* and *Defaults on joining*, and the Shared dialog's row, put every other headset's settings (everything its
+  menu's Settings tab shows, this headset's own Debug rows) back to the app's defaults and developer mode off, live through
+  the setters the menu uses (`HOST.xr.ownDefaults`, `HOST.audio.xrDefault`, `HOST.xr.sharpDefaults`, `HOST.panels.defaults`,
+  `HOST.occlusion.defaults`, then `HOST.dev.set(false)`); the list of what is reset and kept is `SETTINGS_DEFAULTS` in
+  `shared.js`: `docs/agents/shared-rooms.md`, "Everyone's settings back to the defaults (developer mode)".
 - Developer mode (`HOST.dev` in `index.html`, `NEWS` in `shared.js`: a box at the start of a session with the latest changes and what to test). This device's own, off by default (`devMode` in `localStorage`, `#dev=on|off`
   in a link); its switch is at the Stories screen's foot (`#btnDev`, small, beside *What is new*, `#btnNews`), in More
   (focus mode's and a narrow top bar's) and on the headset menu's Settings tab (*Developer mode: on/off*, under Frame

@@ -134,6 +134,8 @@ file gets at most a line per feature, and only when an agent needs it before it 
   limited one unless the room says full or staff hold both sticks 2 s. Everyone into one story (v321, developer mode: the
   headset menu's Debug tab or a page's Shared dialog): every headset into one story at the room's All stories circle, held
   until released, the other circles hidden (room key `same`, FORMAT networks-69; `shared-rooms.md`; collab `--same`).
+  Everyone's settings back to the defaults (v328, the same two places): every other headset's settings to the defaults and
+  developer mode off, once (`reset`) or on joining (`fresh`, the link's `&fresh`; FORMAT networks-70; collab `--reset`).
 - A change to one package's files alone needs no new `VERSION`: its fingerprint in `packages/index.json`
   reaches devices. A story's author publishes with `node tools/packages/publish.mjs <key> "<what changed>"`
   (`docs/working-on-a-story.md`).

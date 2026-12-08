@@ -478,6 +478,16 @@ headset in the room goes into it at the room's All stories circle, from its
 start, late joiners and reloads too. They stay there until you press Release;
 the other circles are hidden meanwhile. Shared rooms use format networks-69
 since then: an older release cannot join a newer room.
+Everyone's settings back to the defaults (v328, developer mode, in a shared
+room): the headset menu's Debug tab and a page's Shared dialog have Reset
+everyone's settings (press it twice) and Defaults on joining. Reset puts every
+other headset in the room back to the app's defaults once (every setting its
+menu shows, and developer mode off); Defaults on joining does the same for every
+headset that joins while it is on, never for the device that switched it on. A
+link with &fresh (#s=XYZ&fresh) starts the headset that opens it from the
+defaults. Laptops, phones, cameras, the output page and the device that pressed
+keep their own; the relay's password, the bench, places, anchors and the room's
+alignment are never reset. Shared rooms use format networks-70 since then.
 Architecture link (v326, developer mode): a small link at the foot of the Stories
 screen and in More opens architecture.html (how the app is built, every number
 counted from the builds) in a new tab. It opens nothing on the headset bench or in
@@ -713,7 +723,7 @@ Recenter; Anchor; Slideshow and Repeat for every story; four headset settings
 for every story; Frame rate and beside it Take all stories, My body, Developer mode, My menu and Real world hides, this headset's own; Sound, this headset's own on or
 off; the sound switches; the studio), Circles (the shared
 room: rooms to join, a room by its code, Room setup, the stations, the locks,
-Show all rings, circles walked into or asked first, the people, your name) and Debug (calibration and alignment, Check here, People, Bodies, Sound check, Trackers, Refresh rate, Foveation and Resolution, What is new, in developer mode Bench mode and Everyone into one story, the version,
+Show all rings, circles walked into or asked first, the people, your name) and Debug (calibration and alignment, Check here, People, Bodies, Sound check, Trackers, Refresh rate, Foveation and Resolution, What is new, in developer mode Bench mode, Everyone into one story, Reset everyone's settings and Defaults on joining, Places and areas (a page of their own), the version,
 the connection and the frame rate). With hand tracking a fingertip presses its
 buttons too, or pinch while pointing. Labels,
 the small labels inside the scenes: on top (the default: drawn over

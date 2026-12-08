@@ -10,12 +10,12 @@
   - 305: `--only <words>` and `--block <id>` (1.7 KB)
   - 324: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 334: The headset bench: testing on the real Quest from the cloud (v232) (15.2 KB)
-- 483: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (12.4 KB)
-- 561: Other tools (38.9 KB)
-- 622: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 634: Known red results on this machine (24.6 KB)
-- 686: Traps for a test writer (12.1 KB)
-- 799: Useful URL hashes and the console (4.8 KB)
+- 483: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (13.3 KB)
+- 562: Other tools (38.9 KB)
+- 623: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 635: Known red results on this machine (24.6 KB)
+- 687: Traps for a test writer (12.1 KB)
+- 800: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -525,6 +525,7 @@ browser is launched again and a dead main relay restarted on its port; the run e
 | `--code` | `codeRound` (main) | Join with a code from a headset's menu: keypad, Join greyed until three letters |
 | `--all` | `allRound` (main) | the All stories and Back to the lobby circles; a landing card starts a story for everyone |
 | `--same` | `sameRound` (main), about a minute and a half | Everyone into one story (developer mode, the room's key `same`): a page in developer mode and two pretend headsets (one in a story's circle, one in none) pulled into the All stories circle made at the room's origin (turned on with the circles locked), the story from its start; the other circles not drawn; walking in, the Stories button, the lobby and another pick refused; a late page and its headset session pulled in; a relay restart (it restarts the run's relay); the circle's story written by another way put back; Release from the headset's Debug page; no control without developer mode; with `--shots <dir>` the Debug page, the Debug tab and the dialog's row as pictures |
+| `--reset` | `resetRound` (main), about three minutes | Everyone's settings back to the defaults (v328, developer mode, the room's keys `reset` and `fresh`): a page, a pretend headset in a VR session and a Quest's page (a headset by its user agent), each in developer mode with a dozen settings changed and a few kept keys (the bench's) written; the pretend headset's Debug tab has the new rows and fits its 1,920 px (`S.need`, Places and areas a page of its own); Reset asks twice; the Quest's page back to the defaults, developer mode off, kept keys untouched; the presser and the page keep theirs; a later joiner not reset by the old stamp; Defaults on joining from a headset's Shared dialog (Copy link with `&fresh`; no row and refused without developer mode); the switcher's reload not reset, a joiner reset; the link's `&fresh` with the switch off; with `--shots <dir>` the Debug tab and the dialog's row (`reset-*.png`) |
 | `--guide` | `guideRound` (main) | the room setup guide and Touch the spot |
 | `--calib` | `calibRound` (not in the main run) | the owner's calibration alone in a fresh room in AR (limited menu, a new XRFrame each frame, the shell's frame before or after the story's): lined up, the crosses and their line on the spots |
 | `--places` | `placesRound` (main) | a calibration kept per room. Known red once: budget and one-anchor, see below |
