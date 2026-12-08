@@ -8,7 +8,7 @@ networks-v334 (parts 9 to 24: the long run after v326, and a short and a long ru
 lost jobs and the two known stalls; the day's other releases came later than the night's text above, so the times
 run to 18:12 UTC); then, by hand after networks-v335, the data network's look, the datanet baseline and four stories played
 whole (part 25, to about 19:15 UTC); and the shared viewer's baseline on the new bench Quest 3 `q3x` (part 26, about 20:04
-to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
+to 20:23 UTC); and the two Quest 2 with automatic quality on and off (part 27, about 20:28 to 21:00 UTC). Part 28 compares the shared network viewer's first release (networks-v337) with part 26 on q3x (about 20:53 to 21:15 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
 <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -1071,3 +1071,46 @@ On q2c these were 49.61, 44.19 and 47.2 ms. These stalls are frame-time spikes, 
 *Against the headset's own long run.* The headset's own automatic long run on q2s just before (from auto, automatic quality off, 120 Hz asked) ran at 120 Hz and held 8.3 to 8.8 ms in most stories' explore; endo, airports and the exposome were at 14.33 to 21.89 ms. So a Quest 2 holds 120 Hz in most stories with automatic quality off; with the user's defaults it runs at 90 Hz (11.1 ms), or 72 Hz (13.9 ms) where the ladder steps down.
 
 *What the bench could not show.* Nobody wore either headset, so comfort and look are unseen, and the pictures from both runs (20 and 3 on q2c, 20 on q2s) were not looked at. Behaviour in a worn headset is untested.
+
+## 28. networks-v337 on q3x: the shared network viewer (plan row V1) against part 26's baseline
+
+V1 moved the studio's data network viewer into shared parts (`NETVS`, `NETV`). The same two plans ran on q3x (page `zxtw6v8v`, nobody wearing it) as in part 26, so the comparison is the same device. The datanet job is `20261208-205318-h191` (done, 25 steps, 173.8 s, GPU 54 %, CPU 37 %, 119.6 frames a second, lowest 91, 42 C; baseline `fkzk`). The meme job is `20261208-210336-htmx` (done, 155 of 155 steps, 696.9 s, `errs` 0 in every row, studio build 59009361 as expected; baseline `m70l`). The headset's own short run after the release ran first; nothing was cancelled. Draws an eye were identical in every row.
+
+**The datanet plan** (v336 mean ms in brackets; GPU from the adb helper):
+
+| step | mean ms | p95 | worst | missed | draws an eye | GPU |
+|---|---:|---:|---:|---:|---:|---:|
+| fixed | 8.36 (8.34) | 9.21 | 21.72 | 5 | 6 | 52 % |
+| rays fixed | 8.33 (8.36) | 9.30 | 10.86 | 0 | 8.5 | 52 % |
+| selected | 8.36 (8.36) | 9.30 | 18.25 | 3 | 13 | 53 % |
+| near | 8.39 (8.35) | 9.36 | 19.01 | 8 | 6 | 55 % |
+| rays near | 8.33 (8.35) | 9.06 | 10.37 | 0 | 10.3 | 57 % |
+| near and selected | 8.33 (8.35) | 9.07 | 10.84 | 0 | 13 | 58 % |
+
+The budget step is the same: 7 draws an eye, 22,016 KB uploaded, 0 programs. The load measure (2,000 nodes, pack ready in 1 ms): mean 8.36, p95 9.23, worst 28.61, 7 missed (part 26 has no figure to compare).
+
+**The meme plan.** All 44 measured rows were compared. Every normal row's mean is within 0.2 ms of v336; the largest change is +0.08 ms (time with labels, 8.41 against 8.33). The rows that moved most in the other figures, v336 then v337:
+
+| step | mean ms | p95 | worst | missed | GPU |
+|---|---|---|---|---|---|
+| selected (11) | 8.33, 8.38 | 9.08, 9.15 | 9.74, 29.68 | 0, 10 | 62, 64 % |
+| time with labels (57) | 8.33, 8.41 | 9.28, 9.38 | 10.20, 20.20 | 0, 4 | 84, 82 % |
+| rays near (83) | 8.38, 8.43 | 9.27, 9.52 | 18.52, 20.57 | 7, 16 | 62, 65 % |
+| links 6 px (116) | 8.33, 8.39 | 9.07, 9.17 | 10.35, 15.66 | 0, 4 | 63, 66 % |
+| **everything at the top (136)** | **10.74, 13.57** | 12.52, 15.18 | 13.85, 16.33 | **26, 334** | 98, 98 % |
+
+Whole-job VrApi: v336 118.9 fps (lowest 76), GPU 66 %; v337 118.4 fps (lowest 71), GPU 68 %. In most rows the step GPU is 1 to 5 points higher on v337 (the datanet near rows 51 to 53 % up to 55 to 58 %) with the same means and draws.
+
+**Flips** (8 s each, v336 then v337, mean / p95 / worst / missed): hubs hidden and shown 8.42 / 9.81 / 19.43 / 12 then 8.39 / 9.34 / 16.84 / 5; the extra layer 8.39 / 9.14 / 18.59 / 9 then 8.40 / 9.06 / 16.87 / 9; every link kind 8.38 / 9.01 / 17.36 / 5 then 8.36 / 9.07 / 17.17 / 3; layouts tags and net 8.38 / 9.49 / 16.20 / 7 then 8.40 / 9.19 / 20.64 / 7; links 4 px and 1 px 8.41 / 9.46 / 19.78 / 9 then 8.37 / 9.33 / 17.02 / 4; node size x4 and x1 8.40 / 9.33 / 17.88 / 8 then 8.41 / 9.31 / 19.55 / 9. All inside the run-to-run spread.
+
+**The load** (20 s, 15 of 15 picture pages): mean 8.36 then 8.37, p95 9.10 then 9.29, worst 23.36 then 24.98, missed 9 then 16. The meme pack was ready in 1,520 ms on v336 and 2,540 ms on v337.
+
+**What it says.** V1 holds the bar for every normal row: means within 0.2 ms, draws identical, the datanet plan at 8.33 to 8.39 ms. One row is over: everything at the top, 10.74 ms with 26 missed on v336 and 13.57 ms with 334 missed on v337, GPU 98 % in both (VrApi fps fell from 93 to 74). Part 26 called that row a look at the GPU's limit, not a viewer fault. It is worse on v337, and one run cannot say whether that is noise at GPU saturation or something V1 added.
+
+**Still open: the rerun was lost.** A rerun of the meme plan was queued to settle three things: the top row (13.57 against 10.74 ms), the slower pack load (2,540 against 1,520 ms) and the sweep warning below. The first try (`20261208-211901-waro`) was lost when a docs push restarted the relay; the second (`20261208-212235-yt5b`) was lost to a push to `dev` at about 21:38 and has not been resent. So these three verdicts are still to come, and V1 is not called clean until they are.
+
+**Odd things.**
+- A new warning at step 36 on v337: "studio: a move no mover touched, found by the sweep: Group (w Memes)". It comes from the studio's sweep (`tools/studio/engine/e2_scene.js`, around lines 316 to 336, which calls a mover that forgot its touch a bug). The v336 report has none. All steps passed and `errs` was 0.
+- Step 83's missed frames rose from 7 to 16 at the same mean; step 11's worst frame is 29.68 ms against 9.74.
+- The first datanet measure step had a worst frame of 21.72 ms and 5 missed against 10.33 and 0.
+- The v337 pictures (meme 31 to 62 KB, datanet 32 to 58 KB) are not empty and about 10 to 20 % larger than v336's. They were not looked at.
