@@ -1367,6 +1367,34 @@ HOST.audio = (function () {
       return caches.has('networks-narration').then(h => h && caches.open('networks-narration').then(c => c.delete(at))).catch(() => {});
     } catch (e) { return Promise.resolve(); }
   }
+  // (M1, 8 December 2026: a package's narration played while an older worker looks after the page is kept for offline use.
+  // A worker from before story packages (main's v135) kept it only in its narrations' cache, which this release's worker
+  // empties at activate (sw.js narrPrune), so after the update it was gone. The page keeps its own copy where this release's
+  // worker looks for it, the packages' cache at the address it asked (one version a file, as the worker's pkgPut), if none
+  // is there a moment later: with a worker that knows packages its own copy is there by then and nothing is written. Only
+  // while a worker of an older release looks after the page: a release's cache older than this shell's (networks-vN, N
+  // under HOST.shell.n) says one is still in charge, as this release's worker drops them at activate; under this release's
+  // worker, or a newer one, nothing is held, timed or written (the review of M1). The update test from main's v135 proves
+  // it, tools/update.mjs)
+  function narrKeep(url, blob) {
+    try {
+      const sw = navigator.serviceWorker, n = +(HOST.shell && HOST.shell.n) || 0;
+      if (!sw || !sw.controller || !window.caches || !n) return;
+      const u = new URL(url, location.href);
+      if (u.origin !== location.origin || !/\/packages\/[^/]+\/audio\/narration(-[a-z]+)*\.mp3$/.test(u.pathname) || !u.searchParams.has('v')) return;
+      u.searchParams.delete('fresh');
+      const key = u.href, older = k => { const m = /^networks-v(\d+)$/.exec(k); return !!m && +m[1] < n; };
+      caches.keys().then(ks => {
+        if (!ks.some(older)) return;
+        setTimeout(() => caches.open('networks-packages').then(async c => {
+          if (await c.match(key)) return;
+          await c.delete(key, { ignoreSearch: true });
+          await c.put(key, new Response(blob, { headers: { 'Content-Type': blob.type || 'audio/mpeg' } }));
+          note('kept ' + u.pathname + ' for offline use (the worker had not)');
+        }).catch(() => {}), 3000);
+      }).catch(() => {});
+    } catch (e) { /* not kept: fetched again next time */ }
+  }
   // one file at a time (a decoded narration is tens of MB, which a headset feels)
   function load(url) {
     let f = A.files.get(url);
@@ -1375,7 +1403,7 @@ HOST.audio = (function () {
     // the bytes also become a blob URL for the <audio> element, before decoding uses them up
     f.data = oldNarr(url).then(() => fetch(url)).then(r => {
       if (!r.ok) throw new Error(r.status === 404 ? 'missing' : 'not loaded (' + r.status + ')');
-      return r.arrayBuffer().then(b => { f.blob = URL.createObjectURL(new Blob([b], { type: r.headers.get('Content-Type') || 'audio/mpeg' })); return b; });
+      return r.arrayBuffer().then(b => { const bl = new Blob([b], { type: r.headers.get('Content-Type') || 'audio/mpeg' }); f.blob = URL.createObjectURL(bl); narrKeep(url, bl); return b; });
     }, () => { throw new Error('not loaded (offline?)'); });
     f.data.catch(() => A.files.delete(url)); // try again next time (offline now, or the file added later)
     A.files.set(url, f);
@@ -4950,10 +4978,12 @@ HOST.dev = (function () {
         else { try { data = shape(await r.json()); } catch (e) { /* not JSON */ } if (!data) err = 'it is not in the expected shape'; }
       } catch (e) { err = navigator.onLine === false ? 'this device is offline' : 'it could not be reached'; }
       if (data) { D.data = data; D.err = ''; } else D.err = err;
-      // the history's index (whatsnew/index.json), once a load; none (or a bad one): only the newest, Older greyed
+      // the history's index (whatsnew/index.json), once a load; none (or a bad one): only the newest, Older greyed. At most
+      // 5000 releases (M1, 8 December 2026: 200 until then, so from v327, the 201st, the oldest fell off the end and Older
+      // greyed before the first release; the smoke step's history check timed out on it)
       try {
         const r = await fetch('whatsnew/index.json?t=' + Date.now(), { cache: 'no-store' }), j = r.ok ? await r.json() : null;
-        const vs = j && Array.isArray(j.versions) ? j.versions.filter(v => typeof v === 'string' && /^networks-v\d+$/.test(v)).slice(0, 200) : [];
+        const vs = j && Array.isArray(j.versions) ? j.versions.filter(v => typeof v === 'string' && /^networks-v\d+$/.test(v)).slice(0, 5000) : [];
         if (vs.length) D.versions = vs;
       } catch (e) { /* no history: the newest alone */ }
       if (D.data && D.data.version !== D.versions[0] && !D.versions.includes(D.data.version)) D.versions = [D.data.version].concat(D.versions);

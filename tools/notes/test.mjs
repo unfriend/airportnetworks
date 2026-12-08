@@ -12,7 +12,7 @@
 // the headset menu's page opens from the Debug tab, its buttons mark, and the Debug tab is as tall with Test list as
 // without it. console.error must stay clean. Needs Playwright (PLAYWRIGHT_MODULE, CHROMIUM_PATH as tools/smoke.mjs).
 // Exits 1 on a failure. --shots: the menu's Test list page and the page's dialog as PNGs.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -80,6 +80,8 @@ try {
         localStorage.setItem('relayTokens', JSON.stringify({ [origin]: pass }));
       } catch (e) { /* storage blocked */ }
     }, [new URL(url).origin, PASS]);
+    // (every getUserMedia counted with its time, M1: never asked on load)
+    await ctx.addInitScript(() => { window.__gumAt = []; const md = navigator.mediaDevices; if (!md || !md.getUserMedia) return; const g = md.getUserMedia.bind(md); window.__gumReal = g; md.getUserMedia = c => { window.__gumAt.push(performance.now()); return (window.__gumAs || g)(c); }; });
     if (o.xr !== false) {
       await ctx.addInitScript(`(${SEAT})(${JSON.stringify([1.8, 1.8, 37])});`);
       await ctx.addInitScript(`(${FAKE})();`);
@@ -211,6 +213,61 @@ try {
   const mh = await M.p.evaluate(async () => [location.hostname, await HOST.notes.replay.ping(), HOST.notes.replay.snap()]);
   ok(mh[0] === 'stories.lbi-netmed.com' && mh[1] === true && mh[2] === null, 'no snapshot on the main site\'s host, whatever its relay says (' + JSON.stringify(mh.slice(0, 2)) + ')');
   await leave(M.p); await M.ctx.close();
+
+  // ------------------------------------------------------------ no voice in a headset (M1, 8 December 2026: the owner's
+  // note on the main site, v327, whose microphone never answered, went without voice and without a word that said so).
+  // A page of its own on this machine's address (a secure context: the main site's mapped host above has no microphone)
+  const V = await page(`${RB.base}/index.html#hello&dev=on`, { tag: 'no voice' });
+  await enter(V.p);
+  ok(await V.p.evaluate(() => window.__gumAt.length) === 0, 'no microphone asked for on load or on entering the session (' + await V.p.evaluate(() => window.__gumAt.length) + ' asks)');
+  const sentNote = async (P, before) => {
+    await P.waitForFunction(b => HOST.notes.state().sent > b || (!HOST.notes.state().busy && HOST.notes.state().last.err), before, { timeout: 30000, polling: 200 });
+    const st = await P.evaluate(() => HOST.notes.state());
+    return { st, d: st.last.id ? (await api(RB.base, '/api/notes/' + encodeURIComponent(st.last.id))).j : null };
+  };
+  await V.p.evaluate(() => { window.__gumAs = () => new Promise(() => {}); });   // (a microphone that never answers)
+  let sent0 = await V.p.evaluate(() => HOST.notes.state().sent);
+  await V.p.evaluate(() => HOST.notes.start('hold'));
+  const nv = await V.p.evaluate(() => new Promise(res => { const t0 = performance.now(); (function go() {
+    const n = HOST.collab.notes().find(x => /^No voice/.test(x.title));
+    if (n || performance.now() - t0 > 7000) res({ n, ms: Math.round(performance.now() - t0), st: HOST.notes.state(), ro: HOST.collab.overlay().rec ? HOST.collab.overlay().rec.text : '' }); else setTimeout(go, 50); })(); }));
+  ok(nv.n && nv.n.title === 'No voice: the microphone did not answer' && /still goes, with its pictures and pins/.test(nv.n.text) && nv.ms < 5000 && nv.st.rec && nv.st.voice === 'no answer',
+    'a microphone that never answers: a notice in the headset at once, still recording (' + JSON.stringify({ title: nv.n && nv.n.title, ms: nv.ms, voice: nv.st.voice }) + ')');
+  ok(/\nNo voice: the microphone did not answer\n/.test(nv.ro), 'the read-out\'s second line says No voice while it records (' + JSON.stringify(nv.ro) + ')');
+  await V.p.evaluate(() => HOST.notes.stop(true));
+  const s1 = await sentNote(V.p, sent0);
+  ok(s1.d && s1.d.audio === null && s1.d.audioErr === 'no answer' && s1.d.shots.length >= 1, 'the note still goes, with its pictures, its record saying why (' + JSON.stringify(s1.d && { audio: s1.d.audio, audioErr: s1.d.audioErr, shots: s1.d.shots.length }) + ')');
+  const sentN = await V.p.evaluate(() => HOST.collab.notes().slice(-1)[0]);
+  ok(sentN && /^Note sent without voice \(0:0\d, 0 pins\)$/.test(sentN.title) && sentN.text === 'No voice: the microphone did not answer.', 'and its notice as it goes says so (' + JSON.stringify(sentN) + ')');
+  const row = ((await api(RB.base, '/api/notes')).j.notes || []).find(n => n.id === s1.st.last.id);
+  ok(row && row.audio === false && row.audioErr === 'no answer', 'the relay\'s list carries audioErr (' + JSON.stringify(row && { audio: row.audio, audioErr: row.audioErr }) + ')');
+  const cli = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'notes', 'notes.mjs'), 'list', '--all'], { encoding: 'utf8', env: { ...process.env, NOTES_RELAY: RB.base, NOTES_TOKEN: PASS, NODE_USE_ENV_PROXY: '' }, timeout: 30000 });
+  const line = (cli.stdout || '').split('\n').find(l => l.startsWith(s1.st.last.id)) || '';
+  ok(/  no voice \(microphone did not answer\)$/.test(line), 'notes.mjs list says it: ' + JSON.stringify(line || (cli.stderr || '').slice(0, 200)));
+  // (a note over before the microphone answered, its wait not run out: 'too short', no fault of the microphone's; the same
+  // request that never answers is waited for again, not asked twice; the review of M1)
+  sent0 = await V.p.evaluate(() => HOST.notes.state().sent);
+  await V.p.evaluate(() => HOST.notes.start('hold'));
+  await sleep(1000);
+  await V.p.evaluate(() => HOST.notes.stop(true));
+  const s1b = await sentNote(V.p, sent0);
+  const sentNb = await V.p.evaluate(() => HOST.collab.notes().slice(-1)[0]);
+  ok(s1b.d && s1b.d.audio === null && s1b.d.audioErr === 'too short' && sentNb && sentNb.text === 'No voice: the note was too short to record.',
+    'a note over before the microphone answered: too short, not a microphone fault (' + JSON.stringify({ audioErr: s1b.d && s1b.d.audioErr, notice: sentNb }) + ')');
+  // (a microphone that answers late, after the notice: the rest of the note has voice, audio.off from when)
+  // (the stuck request given up at once, test({ stale }), so this note asks afresh: in use after NOTE.askPage, 30 s)
+  await V.p.evaluate(() => { HOST.notes.test({ stale: 1 }); window.__gumAs = c => new Promise(r => setTimeout(r, 5500)).then(() => window.__gumReal(c)); });
+  sent0 = await V.p.evaluate(() => HOST.notes.state().sent);
+  await V.p.evaluate(() => HOST.notes.start('hold'));
+  await sleep(7500);
+  const lt = await V.p.evaluate(() => ({ st: HOST.notes.state(), ns: HOST.collab.notes().slice(-3).map(n => n.title) }));
+  await V.p.evaluate(() => HOST.notes.stop(true));
+  const s2 = await sentNote(V.p, sent0);
+  ok(lt.st.rec && lt.st.voice === '' && lt.st.mic === 'rec' && lt.ns.includes('No voice: the microphone did not answer') && lt.ns.includes('The microphone answered') && s2.d && s2.d.audio && s2.d.audio.off > 5 && !s2.d.audioErr,
+    'a microphone that answers late records the rest of the note (' + JSON.stringify({ notices: lt.ns, mic: lt.st.mic, off: s2.d && s2.d.audio && s2.d.audio.off, audioErr: s2.d && s2.d.audioErr }) + ')');
+  ok(await V.p.evaluate(() => window.__gumAt.length) === 2, 'the request that never answered given up: asked again once for the next note (' + await V.p.evaluate(() => window.__gumAt.length) + ' asks)');
+  await V.p.evaluate(() => { window.__gumAs = null; HOST.notes.test({ stale: 0 }); });
+  await leave(V.p); await V.ctx.close();
   const B = await page(`${RN.base}/index.html#hello&dev=on`, { tag: 'no bench' });
   await enter(B.p);
   const nb = await B.p.evaluate(async () => [await HOST.notes.replay.ping(), HOST.notes.replay.snap()]);
@@ -222,6 +279,7 @@ try {
   const W = JSON.parse(fs.readFileSync(path.join(ROOT, 'whatsnew.json'), 'utf8'));
   const ids = W.test.map((t, i) => i + '-' + fingerprint(String(t)).slice(0, 6));
   const D = await page(`${RB.base}/index.html#hello&dev=on`, { tag: 'test list', xr: false });
+  ok(await D.p.evaluate(() => window.__gumAt.length) === 0, 'a page asks for no microphone on load (M1)');
   let posts = 0;
   D.p.on('request', q => { if (q.method() === 'POST' && /\/api\/notes$/.test(q.url().replace(/\?.*$/, ''))) posts++; });
   await D.p.evaluate(() => HOST.notes.checks.open());
@@ -262,6 +320,76 @@ try {
   await D.p.click('#checksCard button[data-ck="close"]');
   ok(await D.p.evaluate(() => !document.getElementById('checksCard')), 'Close: the dialog is gone');
   ok(await D.p.evaluate(() => HOST.notes.checks.mark('9-zzzzzz', 'pass') === false && HOST.notes.checks.mark('0-' + 'x', 'maybe') === false), 'mark() refuses an unknown line and an unknown mark');
+
+  // ------------------------------------------------------------ no voice on a page (M1): the microphone asked for first
+  // (developer mode off and on lets the open microphone go, as the notebook's watch does, so each note asks again)
+  const closeMic = async P => { await P.evaluate(() => HOST.dev.set(false)); await sleep(1200); await P.evaluate(() => HOST.dev.set(true)); await sleep(1200); };
+  await closeMic(D.p);
+  await D.p.evaluate(() => { window.__gumAs = c => new Promise(r => setTimeout(r, 1000)).then(() => window.__gumReal(c)); });   // (the browser's question, answered after 1 s)
+  let ps0 = await D.p.evaluate(() => HOST.notes.state().sent);
+  await D.p.click('#noteBtn');
+  await sleep(300);
+  const a1 = await D.p.evaluate(() => ({ st: HOST.notes.state(), ask: document.getElementById('noteBtn').classList.contains('ask') }));
+  await D.p.waitForFunction(() => HOST.notes.state().rec, null, { timeout: 10000 });
+  const a2 = await D.p.evaluate(() => HOST.notes.state());
+  ok(a1.st.asking && !a1.st.rec && a1.ask && /^Asking for the microphone/.test(a1.st.strip) && a2.rec && a2.voice === '' && /^Recording:/.test(a2.strip),
+    'a page asks for the microphone first, as the button is pressed; the note starts once it answers (' + JSON.stringify({ asking: a1.st.asking, rec: a1.st.rec, strip: a1.st.strip, then: a2.strip }) + ')');
+  await sleep(1500);
+  await D.p.click('#noteBtn');
+  const p1 = await sentNote(D.p, ps0);
+  ok(p1.d && p1.d.audio && p1.d.audio.size > 0 && !p1.d.audioErr && /^Note sent \(/.test(p1.st.strip), 'with a microphone that answers nothing else changes: the voice, no audioErr, Note sent (' + JSON.stringify(p1.d && { audio: p1.d.audio, audioErr: p1.d.audioErr, strip: p1.st.strip }) + ')');
+  await closeMic(D.p);
+  await D.p.evaluate(() => { window.__gumAs = () => new Promise((r, j) => setTimeout(() => j(new DOMException('Permission denied', 'NotAllowedError')), 400)); });   // (refused)
+  ps0 = await D.p.evaluate(() => HOST.notes.state().sent);
+  await D.p.click('#noteBtn');
+  await D.p.waitForFunction(() => HOST.notes.state().rec, null, { timeout: 10000 });
+  const r1 = await D.p.evaluate(() => HOST.notes.state());
+  ok(r1.voice === 'NotAllowedError' && /^No voice: the microphone is not allowed here\. Your note keeps its pictures and pins/.test(r1.strip),
+    'a refusal is known before the person speaks: said at once in the strip, the note goes on without voice (' + JSON.stringify(r1.strip) + ')');
+  await sleep(800);
+  await D.p.click('#noteBtn');
+  const p2 = await sentNote(D.p, ps0);
+  ok(p2.d && p2.d.audio === null && p2.d.audioErr === 'NotAllowedError' && /^Note sent without voice \(0:0\d, 0 pins\)\. No voice: the microphone is not allowed here\.$/.test(p2.st.strip),
+    'and it goes, its record and the strip saying why (' + JSON.stringify(p2.d && { audioErr: p2.d.audioErr, strip: p2.st.strip }) + ')');
+  // (a microphone that hears only silence: a silent stream from the shell's own sound context, when that runs here)
+  await closeMic(D.p);
+  const ctxState = await D.p.evaluate(async () => { const c = HOST.audio && HOST.audio.fx && HOST.audio.fx(); if (!c) return 'none'; try { await c.resume(); } catch (e) { /* held */ } return c.state; });
+  if (ctxState === 'running') {
+    // (a source of zeros connected, as a muted microphone's samples: a destination with nothing connected records nothing)
+    await D.p.evaluate(() => { window.__gumAs = async () => { const c = HOST.audio.fx(), d = c.createMediaStreamDestination(), o = window.__zero = c.createConstantSource(); o.offset.value = 0; o.connect(d); o.start(); return d.stream; }; });
+    // (a person who pauses first and speaks after 4 s: never told No voice, the note's voice kept; the review of M1, 3 s was
+    // too soon. The zeros' offset raised to 0.3 as the voice)
+    ps0 = await D.p.evaluate(() => HOST.notes.state().sent);
+    await D.p.click('#noteBtn');
+    await D.p.waitForFunction(() => HOST.notes.state().rec, null, { timeout: 10000 });
+    await sleep(4300);
+    const q0 = await D.p.evaluate(() => HOST.notes.state());
+    await D.p.evaluate(() => { window.__zero.offset.value = 0.3; });
+    await sleep(1200);
+    const q0b = await D.p.evaluate(() => HOST.notes.state());
+    await D.p.click('#noteBtn');
+    const p0 = await sentNote(D.p, ps0);
+    ok(q0.rec && q0.voice === '' && /^Recording:/.test(q0.strip) && q0b.voice === '' && p0.d && p0.d.audio && !p0.d.audioErr && /^Note sent \(/.test(p0.st.strip),
+      'a quiet start, a voice after 4 s: no No voice while it records, the note goes with its voice and no audioErr (' + JSON.stringify({ at4: [q0.voice, q0.strip], then: q0b.voice, audioErr: p0.d && p0.d.audioErr, strip: p0.st.strip }) + ')');
+    // (then only silence: said after NOTE.hush, shortened to 3 s here by test({ hush }), as so far; the microphone kept open,
+    // its zeros back to 0, half a second for the analyser's window to hold only them)
+    await D.p.evaluate(() => { window.__zero.offset.value = 0; HOST.notes.test({ hush: 3 }); });
+    await sleep(500);
+    ps0 = await D.p.evaluate(() => HOST.notes.state().sent);
+    await D.p.click('#noteBtn');
+    await D.p.waitForFunction(() => HOST.notes.state().rec, null, { timeout: 10000 });
+    await sleep(3800);
+    const q1 = await D.p.evaluate(() => HOST.notes.state());
+    await D.p.click('#noteBtn');
+    const p3 = await sentNote(D.p, ps0);
+    await D.p.evaluate(() => HOST.notes.test({ hush: 0 }));
+    const cli3 = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'notes', 'notes.mjs'), 'list', '--all'], { encoding: 'utf8', env: { ...process.env, NOTES_RELAY: RB.base, NOTES_TOKEN: PASS, NODE_USE_ENV_PROXY: '' }, timeout: 30000 });
+    const line3 = (cli3.stdout || '').split('\n').find(l => l.startsWith(p3.st.last.id)) || '';
+    ok(q1.voice === 'silence' && /^No voice: the microphone has heard only silence so far\. Is it muted\?/.test(q1.strip) && p3.d && p3.d.audio && p3.d.audioErr === 'silence' &&
+      /^Note sent without voice \(0:0\d, 0 pins\)\. No voice: the microphone heard only silence\.$/.test(p3.st.strip) && /no voice \(microphone heard only silence\)$/.test(line3),
+      'a microphone that hears only silence: said while it records (so far), the audio still sent, audioErr silence, the list says so (' + JSON.stringify({ voice: q1.voice, strip: q1.strip, audioErr: p3.d && p3.d.audioErr, sent: p3.st.strip, line: line3.slice(-50) }) + ')');
+  } else console.log('  note  the shell\'s sound context is ' + ctxState + ' here: the silence check is not run');
+  await D.p.evaluate(() => { window.__gumAs = null; if (window.__zero) { window.__zero.stop(); window.__zero.disconnect(); } });
   await D.ctx.close();
 
   // ------------------------------------------------------------ the headset menu's page (SPEC 28.4)

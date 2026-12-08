@@ -1236,6 +1236,9 @@ async function notesSteps() {
     const ids3 = [(await post(mk({ audio: { type: 'audio/webm', data: AUDIO.toString('base64'), off: 99 }, shots: [], nonce: 'x' }))).json().id, (await post(mk({ audio: null, shots: [], audioErr: 'e'.repeat(300), nonce: 'ZZZZZZZZZZZZZZZZ' }))).json().id];
     const n3 = (await rq(A, 'GET', '/api/notes/' + ids3[0], undefined, H)).json(), n4 = (await rq(A, 'GET', '/api/notes/' + ids3[1], undefined, H)).json();
     ok(n1.audio.off === 1.235 && n3.audio.off === undefined && n3.nonce === undefined && n4.audioErr === 'e'.repeat(200) && n4.audio === null, label + ': audio.off kept to 3 decimals only from -10 to 60, audioErr cut to 200 characters, a bad nonce left out');
+    // (M1: the list's row carries audioErr too, cut likewise, so notes.mjs list can say why a note has no voice; none on a note with audio)
+    const l3 = (await rq(A, 'GET', '/api/notes', undefined, H)).json().notes, r3 = l3.find(x => x.id === ids3[0]), r4 = l3.find(x => x.id === ids3[1]);
+    ok(r4 && r4.audio === false && r4.audioErr === 'e'.repeat(200) && r3 && r3.audio === true && !('audioErr' in r3), label + ': the list row carries audioErr (cut to 200), none for a note with audio');
     // a deleted note's nonce can be sent again
     await rq(A, 'POST', `/api/notes/${o1.json().id}/delete`, undefined, H);
     const o3 = await post(mk({ nonce: NC, audio: null, shots: [] }));

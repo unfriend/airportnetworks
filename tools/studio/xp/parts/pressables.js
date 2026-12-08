@@ -40,8 +40,10 @@
   };
   // the part's tree: root > flat (lying on its back) > sheet (what the clip squashes and twists), and the ball beside the flat,
   // at rest tiny; Crumple (0.8 s): the sheet squashes and twists to nothing as the ball grows, then the ball drops 4 cm
+  // (`sheet` makes the sheet's mesh when the part is built, after XP.ready: drawn at load time, its text came out in the
+  // machine's fonts, before the page's own faces had loaded, XP.FACES; M1, 8 December 2026)
   const sheetPart = (name, file, size, sheet, ballR) => XP.part(name, { file, view: { dir: [0.25, 1, 0.55] }, build() {
-    const flat = XP.group('flat', XP.group('sheet', sheet)); flat.rotation.x = -Math.PI / 2;
+    const flat = XP.group('flat', XP.group('sheet', sheet())); flat.rotation.x = -Math.PI / 2;
     const ball = XP.mesh(crumpled(ballR, '#f2f2ea'), XP.lit({ roughness: 0.9 }), 'ball'); ball.position.set(0, ballR * 0.85, 0); ball.scale.setScalar(0.001);
     const s1 = [1, 1, 1], tiny = [0.001, 0.001, 0.001], b0 = ball.position.toArray();
     const clip = new T.AnimationClip('Crumple', 0.8, [
@@ -56,7 +58,7 @@
   // ---- a playing card: 9.5 x 13.3 cm (one and a half times life size), 1.5 mm thick, our own faces (pips only), a plain blue back
   const PIPS = { A: [[0.5, 0.5]], 3: [[0.5, 0.22], [0.5, 0.5], [0.5, 0.78]], 7: [[0.3, 0.22], [0.3, 0.5], [0.3, 0.78], [0.7, 0.22], [0.7, 0.5], [0.7, 0.78], [0.5, 0.36]],
     10: [[0.3, 0.2], [0.3, 0.4], [0.3, 0.6], [0.3, 0.8], [0.7, 0.2], [0.7, 0.4], [0.7, 0.6], [0.7, 0.8], [0.5, 0.3], [0.5, 0.7]] };
-  const card = (name, file, rank, suit, col) => sheetPart(name, file, 0, (() => {
+  const card = (name, file, rank, suit, col) => sheetPart(name, file, 0, () => {
     const w = 0.095, h = 0.133, F = XP.face(w, h, 256, { back: '#1d4fcf' }), { g, W, fh } = F;
     g.fillStyle = '#fbfbf6'; g.fillRect(0, 0, W, fh);
     g.strokeStyle = '#2a2a2a'; g.lineWidth = 3; XP.rr(g, 4, 4, W - 8, fh - 8, 14); g.stroke();
@@ -67,14 +69,14 @@
     const geo = XP.slab(F, 0.0015, { r: [0.006, 0.006, 0.006, 0.006], bevel: 0.0004 });
     geo.translate(0, 0, -0.00075);
     return XP.mesh(geo, XP.flat(XP.tex(F.cv)), 'card');
-  })(), 0.034);
+  }, 0.034);
   card('card-hearts', 'models/card-hearts.glb', 'A', '♥', '#d01010');
   card('card-spades', 'models/card-spades.glb', '7', '♠', '#111111');
   card('card-diamonds', 'models/card-diamonds.glb', '3', '♦', '#d01010');
   card('card-clubs', 'models/card-clubs.glb', '10', '♣', '#111111');
 
   // ---- an old printed page: A4, slightly curled, our own short lines
-  sheetPart('paper-draft', 'models/paper-draft.glb', 0, (() => {
+  sheetPart('paper-draft', 'models/paper-draft.glb', 0, () => {
     const w = 0.21, h = 0.297, F = XP.face(w, h, 512, { back: '#e4e4dc' }), { g, W, fh } = F;
     g.fillStyle = '#fbfbf6'; g.fillRect(0, 0, W, fh);
     XP.text(g, 'plans for today', 46, 88, { size: 40, weight: 'bold', font: XP.F.mono, color: '#222' });
@@ -86,5 +88,5 @@
     geo.computeVertexNormals();
     XP.paint(geo, (x, y) => [...F.uv(x, y), 1]);
     return XP.mesh(geo, XP.flat(XP.tex(F.cv), { side: T.DoubleSide }), 'page');
-  })(), 0.05);
+  }, 0.05);
 })();

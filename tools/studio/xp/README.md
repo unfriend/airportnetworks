@@ -20,14 +20,20 @@ node tools/studio/xp/make.mjs --only clippy,door --out /tmp/xp --sheet /tmp/xp/s
 ```
 
 It needs Playwright with a Chromium build, as `tools/smoke.mjs` and `tools/studio/convert.mjs` do (`PLAYWRIGHT_MODULE`
-and `CHROMIUM_PATH` as there), and two font files, Liberation Sans Bold Italic and DejaVu Sans Bold (`FONTS` in
-`make.mjs`: found through fontconfig or in the usual font folders; on Debian and Ubuntu `fonts-liberation` and
-`fonts-dejavu-core`); it takes about 15 s. The room's letters were made (8 December 2026) from Liberation Sans 2.1.5
-(Debian's `fonts-liberation` 1:2.1.5-3, `LiberationSans-BoldItalic.ttf`, 409,108 bytes) and DejaVu Sans 2.37
-(`fonts-dejavu-core` 2.37-8, `DejaVuSans-Bold.ttf`, 708,920 bytes): `FONTS` keeps each file's version, size and SHA-256,
-a run prints which file it read and whether it is that one, and another version of a font may give other letters (the
-titles "bliss" and "welcome back." and the safe-to-turn-off screen), which `--check` then reports beside the model with
-the file it read. Make the room again with the new fonts only on purpose, and update `FONTS`' `made` with them. It is
+and `CHROMIUM_PATH` as there), and no fonts on the machine: the font files it draws with are vendored in `fonts/` with
+their licences (M1, 8 December 2026; `fonts/README.md`): Liberation Sans Bold Italic 2.1.5 and DejaVu Sans Bold 2.37,
+whose own outlines the 3D letters are made of, and the faces the pictures' text is drawn in (`kit.js` `XP.FACES`: DejaVu
+Sans, DejaVu Sans Mono and its bold, Liberation Sans Bold, Liberation Serif Bold, loaded into the generator's page as web
+fonts, so a family named there is those files and never the machine's). Until then the letters' files were found through
+fontconfig or the system's font folders and the text drawn in the machine's fonts, so the check failed on a machine
+without them; with Chromium given an empty fontconfig it now passes with the same result. It takes about 15 s. The
+room was made (8 December 2026) from Debian's `fonts-liberation` 1:2.1.5-3, `fonts-dejavu-core` 2.37-8 and
+`fonts-dejavu-mono` 2.37-8: `FONTS` in `make.mjs` keeps each file's version, size and SHA-256, a run prints which file
+it read and whether it is that one, and another version of a font may give other letters (the titles "bliss" and
+"welcome back." and the safe-to-turn-off screen) or other text in the pictures, which `--check` then reports (a model
+with letters beside the file it read). Make the room again with new font files only on purpose: put them in `fonts/`
+and update `FONTS`' `made` with them. A part's pictures are drawn when it is built (after `XP.ready`), never while its
+script loads, or their text comes out in the machine's fonts (the cards and the paper did until M1). It is
 deterministic (every random number seeded): run it again and the same bytes come out. Under another Chromium only the
 pictures' bytes change (its text drawing and its JPEG and PNG encoders), never the geometry, the clips, the layout or
 the sounds: the 3D letters (the titles, the safe-to-turn-off screen) are read from the font files' own outlines, not

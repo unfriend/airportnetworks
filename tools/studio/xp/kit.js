@@ -17,7 +17,18 @@
   // (XP drew its title bars in Trebuchet MS bold and the rest in Tahoma: the nearest here are Liberation Sans bold and
   // DejaVu Sans, a wide humanist sans like Tahoma)
   XP.F = { ui: '"DejaVu Sans"', title: '"Liberation Sans"', big: '"Liberation Sans"', mono: '"DejaVu Sans Mono"' };
-  XP.fonts = () => Promise.all(['14px "DejaVu Sans"', 'bold 14px "DejaVu Sans"', 'bold 14px "Liberation Sans"', 'italic bold 14px "Liberation Sans"', '14px "Liberation Sans"', '14px "DejaVu Sans Mono"'].map(f => document.fonts.load(f)));
+  // The faces the pictures' text is drawn in, from the vendored files in fonts/ (make.mjs FONTS serves them as
+  // /xp-fonts/<file>.ttf), never the machine's (M1, 8 December 2026: on a machine without them the pictures' text came
+  // out in another face or not at all, and --check failed): a family named here is these faces only. Each was the face
+  // the machine's fontconfig gave for its family when the room was made; the info sign's bold serif "i" is Liberation
+  // Serif Bold, what Chromium's generic serif (Times New Roman) came to there.
+  XP.FACES = [['DejaVu Sans', 'DejaVuSans'], ['DejaVu Sans', 'DejaVuSans-Bold', { weight: 'bold' }], ['DejaVu Sans Mono', 'DejaVuSansMono'],
+    ['DejaVu Sans Mono', 'DejaVuSansMono-Bold', { weight: 'bold' }], ['Liberation Sans', 'LiberationSans-Bold', { weight: 'bold' }],
+    ['Liberation Sans', 'LiberationSans-BoldItalic', { weight: 'bold', style: 'italic' }], ['Liberation Serif', 'LiberationSerif-Bold', { weight: 'bold' }]];
+  XP.fonts = () => Promise.all(XP.FACES.map(([fam, file, d]) => fetch(`/xp-fonts/${file}.ttf`)
+    .then(r => { if (!r.ok) throw new Error(`no font file ${file}.ttf (make.mjs serves fonts/)`); return r.arrayBuffer(); })
+    .then(b => { const f = new FontFace(fam, b, d || {}); document.fonts.add(f); return f.load(); })))
+    .then(() => Promise.all(['14px "DejaVu Sans"', 'bold 14px "DejaVu Sans"', 'bold 14px "Liberation Sans"', 'italic bold 14px "Liberation Sans"', '14px "DejaVu Sans Mono"', 'bold 14px "DejaVu Sans Mono"', 'bold 14px "Liberation Serif"'].map(f => document.fonts.load(f))));
 
   // -------------------------------------------------------- canvases --
   XP.canvas = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return { cv, g: cv.getContext('2d') }; };
@@ -358,7 +369,7 @@
   };
   // the system's little icons, drawn in a box (x, y, s)
   XP.icons = {
-    info: (g, x, y, s) => { g.fillStyle = XP.grad(g, 0, y, 0, y + s, [[0, '#7fb2ff'], [1, '#1d4fcf']]); g.beginPath(); g.arc(x + s / 2, y + s / 2, s / 2, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = s * 0.06; g.stroke(); XP.text(g, 'i', x + s / 2, y + s * 0.78, { size: Math.round(s * 0.72), weight: 'bold', font: 'serif', align: 'center', color: '#fff' }); },
+    info: (g, x, y, s) => { g.fillStyle = XP.grad(g, 0, y, 0, y + s, [[0, '#7fb2ff'], [1, '#1d4fcf']]); g.beginPath(); g.arc(x + s / 2, y + s / 2, s / 2, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = s * 0.06; g.stroke(); XP.text(g, 'i', x + s / 2, y + s * 0.78, { size: Math.round(s * 0.72), weight: 'bold', font: '"Liberation Serif"', align: 'center', color: '#fff' }); },
     error: (g, x, y, s) => { g.fillStyle = XP.grad(g, 0, y, 0, y + s, [[0, '#ff8a6a'], [1, '#c2160a']]); g.beginPath(); g.arc(x + s / 2, y + s / 2, s / 2, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = s * 0.12; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + s * 0.32, y + s * 0.32); g.lineTo(x + s * 0.68, y + s * 0.68); g.moveTo(x + s * 0.68, y + s * 0.32); g.lineTo(x + s * 0.32, y + s * 0.68); g.stroke(); },
     question: (g, x, y, s) => { g.fillStyle = XP.grad(g, 0, y, 0, y + s, [[0, '#9fc4ff'], [1, '#2a5cd8']]); g.beginPath(); g.arc(x + s / 2, y + s / 2, s / 2, 0, Math.PI * 2); g.fill(); XP.text(g, '?', x + s / 2, y + s * 0.76, { size: Math.round(s * 0.7), weight: 'bold', align: 'center', color: '#fff' }); },
     warn: (g, x, y, s) => { g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(x + s / 2, y); g.lineTo(x + s, y + s * 0.92); g.lineTo(x, y + s * 0.92); g.closePath(); g.fill(); g.strokeStyle = '#8a6a00'; g.lineWidth = s * 0.05; g.stroke(); XP.text(g, '!', x + s / 2, y + s * 0.82, { size: Math.round(s * 0.62), weight: 'bold', align: 'center', color: '#000' }); },
@@ -474,7 +485,7 @@
   // Letters are read from the font file's own outlines (TrueType), never traced off Chromium's drawing of them: its text
   // drawing changes between its versions (8 December 2026: the "bliss" traced off a later Chromium, Playwright 1.63's,
   // came out with 1,244 triangles, not the 1,196 of 15 November, and examples/bliss-xp went stale), the file does not.
-  // The files (XP.FF) are found by make.mjs (FONTS) and served to this page as /xp-fonts/<name>.ttf; XP.ready reads them.
+  // The files (XP.FF) are vendored in fonts/ (make.mjs FONTS) and served to this page as /xp-fonts/<name>.ttf; XP.ready reads them.
   XP.FF = { big: 'LiberationSans-BoldItalic', uiBold: 'DejaVuSans-Bold' };   // (the faces of XP.F's big italic bold and ui bold)
   const outlines = {};
   let fontsUsed = null;   // (the font files the part being made read its letters from: XP.make returns them, for make.mjs's messages)

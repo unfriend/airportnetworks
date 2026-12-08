@@ -23598,8 +23598,12 @@ if (runs('developer mode')) {
     await dp.waitForFunction(v => !HOST.dev.busy() && new RegExp(v).test(document.getElementById('devTitle').textContent), short(idx.versions[1]), { timeout: 15000 });
     const f1 = await rel(idx.versions[1]), n1 = await nav(), c1 = await card();
     if (n1.got || !n1.newer || !n1.older || n1.pos !== `${short(idx.versions[1])} · 2 of ${N}` || n1.date !== f1.date || c1.lists.new.join('|') !== f1.new.join('|')) bad.push('Older: ' + JSON.stringify([n1, f1.date]));
+    // (every release in the index reachable: the page kept only the newest 200 until M1, so from v327 the oldest was not,
+    // and the wait below timed out)
+    const nv = await dp.evaluate(() => HOST.dev.versions().length);
+    if (nv !== N) bad.push('the card\'s history does not reach every release in whatsnew/index.json: ' + nv + ' of ' + N);
     await dp.evaluate(v => HOST.dev.show(v), idx.versions[N - 1]);
-    await dp.waitForFunction(v => !HOST.dev.busy() && HOST.dev.data() && HOST.dev.data().version === v, idx.versions[N - 1], { timeout: 15000 });
+    await dp.waitForFunction(v => !HOST.dev.busy() && HOST.dev.data() && HOST.dev.data().version === v, idx.versions[N - 1], { timeout: 15000 }).catch(() => bad.push('the oldest release (' + idx.versions[N - 1] + ') did not show'));
     const n2 = await nav();
     if (n2.older || !n2.newer || n2.got || n2.items < 1 || n2.pos !== `${short(idx.versions[N - 1])} · ${N} of ${N}`) bad.push('the oldest release (Older greyed): ' + JSON.stringify(n2));
     await dp.click('#devNewer');

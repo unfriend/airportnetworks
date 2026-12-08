@@ -14,13 +14,17 @@
 // never takes them)
 HOST.notes = (HOST.quietly || (fn => fn()))(function () {
   'use strict';
-  const NOTE = { max: 300, holdMs: 450, micKeep: 60000, shotW: 1280, outMax: 20, bytes: 16 * 1024 * 1024, pinsHeadset: 10000, pinsPage: 4000 };
+  // (askPage: how long a page waits for the browser's microphone question; quiet: the loudest sample under which the
+  // microphone counts as silent; hush: how long a recording must have stayed under it before it is said while recording,
+  // 8 s, so a person who pauses first or starts speaking late is not told wrongly (the review of M1: 3 s was too soon);
+  // hushEnd: the least a whole note is judged on as it stops. M1, 8 December 2026)
+  const NOTE = { max: 300, holdMs: 450, micKeep: 60000, shotW: 1280, outMax: 20, bytes: 16 * 1024 * 1024, pinsHeadset: 10000, pinsPage: 4000, askHeadset: 4000, askPage: 30000, quiet: 0.002, hush: 8, hushEnd: 2 };
   let L = {};   // what shared.js gives (link)
-  const T = { clock: null, noMic: false };   // for tests
+  const T = { clock: null, noMic: false, stale: 0, hush: 0 };   // for tests
   const clock = () => (T.clock ? T.clock() : performance.now());
   const N = { rec: false, how: '', kind: '', t0: 0, at: 0, pins: [], src: null, shots: [null, null], want: '', busy: 0, sent: 0, last: { id: '', err: '' }, pinsUntil: 0,
-    outN: 0, strip: '', level: 0, sess: false, endP: null, cancel: false, rel: '' };
-  const M = { stream: null, mr: null, type: '', chunks: [], state: 'off', timer: 0, an: null, src: null, buf: null, ctx: null, off: 0, err: '', blob: null, done: null };
+    outN: 0, strip: '', level: 0, sess: false, endP: null, cancel: false, rel: '', seq: 0, asking: null, told: '', heard: 0, peak: 0 };
+  const M = { stream: null, mr: null, type: '', chunks: [], state: 'off', timer: 0, an: null, src: null, buf: null, ctx: null, off: 0, err: '', blob: null, done: null, an2: null, buf2: null, pending: null, pendingAt: 0 };
   const quiet = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
   const devOn = () => !!(HOST.dev && HOST.dev.on && HOST.dev.on());
   const G = (fn, d) => { try { const v = fn(); return v === undefined ? d : v; } catch (e) { return d; } };
@@ -94,9 +98,12 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     finally { clearTimeout(to); }
   }
   const sum = n => mmss(n.dur) + ', ' + n.pins.length + (n.pins.length === 1 ? ' pin' : ' pins');
+  // (a note without voice says so as it goes, M1)
+  const sentT = n => 'Note sent' + (n.audioErr ? ' without voice' : '') + ' (' + sum(n) + ')', sentX = n => (n.audioErr ? 'No voice: ' + micWhy(n.audioErr) + '.' : '');
+  function sentSay(n) { notice(sentT(n), sentX(n), n.audioErr ? 6000 : 2500); strip(sentT(n) + '.' + (n.audioErr ? ' ' + sentX(n) : '')); }
   async function deliver(note) {
     const r = await post(note);
-    if (r.ok) { N.sent++; N.last = { id: r.id, err: '' }; ckNoted(note, r.id); log('note sent', { id: r.id, dur: note.dur, pins: note.pins.length }); notice('Note sent (' + sum(note) + ')', '', 2500); strip('Note sent (' + sum(note) + ').'); return true; }
+    if (r.ok) { N.sent++; N.last = { id: r.id, err: '' }; ckNoted(note, r.id); log('note sent', { id: r.id, dur: note.dur, pins: note.pins.length, voice: note.audioErr ? 'none: ' + note.audioErr : 'yes' }); sentSay(note); return true; }
     N.last = { id: '', err: r.err };
     log('note not sent', { err: r.err });
     if (r.drop) { notice('Note not sent', 'The relay refused it: ' + r.err + '.', 5000); strip('The note was not sent: ' + r.err + '.'); return false; }
@@ -112,7 +119,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     try {
       for (const e of await outAll()) {
         const r = await post(e.note);
-        if (r.ok) { await outDel(e.k); N.sent++; N.last = { id: r.id, err: '' }; ckNoted(e.note, r.id); log('note sent from outbox', { id: r.id }); notice('Note sent (' + sum(e.note) + ')', '', 2500); strip('Note sent (' + sum(e.note) + ').'); }
+        if (r.ok) { await outDel(e.k); N.sent++; N.last = { id: r.id, err: '' }; ckNoted(e.note, r.id); log('note sent from outbox', { id: r.id }); sentSay(e.note); }
         else if (r.drop) {   // (refused for good: dropped, but said)
           await outDel(e.k); log('note dropped from outbox', { err: r.err });
           notice('A kept note was not sent', 'The relay refused it: ' + r.err + '.', 5000); strip('A kept note was not sent: ' + r.err + '.');
@@ -130,8 +137,17 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
   function micLive() { return !!(M.stream && M.stream.getAudioTracks().some(t => t.readyState === 'live')); }
   function micAsk(ms) {
     if (micLive()) { clearTimeout(M.timer); return Promise.resolve(M.stream); }
-    if (!M.pending) {   // (one request at a time: one that is slow is waited for again, never asked twice)
-      const p = M.pending = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(s => { M.pending = null; M.stream = s; return s; }, e => { M.pending = null; throw e; });
+    // (one request at a time: one that is slow is waited for again, never asked twice; one that has not answered in
+    // NOTE.askPage is given up and asked afresh, so a note after a microphone that never answered can still have voice,
+    // the advice's 2D page among them; a stream it brings later is let go if another is open. M1)
+    if (M.pending && performance.now() - M.pendingAt > (T.stale || NOTE.askPage)) { log('note microphone asked again', { after: Math.round(performance.now() - M.pendingAt) }); M.pending = null; }
+    if (!M.pending) {
+      M.pendingAt = performance.now();
+      const p = M.pending = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(s => {
+        if (M.pending === p) M.pending = null;
+        if (micLive() && M.stream !== s) { for (const t of s.getTracks()) { try { t.stop(); } catch (e) { /* gone */ } } return M.stream; }
+        M.stream = s; return s;
+      }, e => { if (M.pending === p) M.pending = null; throw e; });
       p.then(() => { if (!N.rec) micKeepOpen(); }, () => {});   // (it came after all: kept for the next note)
     }
     const p = M.pending;
@@ -155,11 +171,45 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
       if (!ctx || !M.stream) return;
       M.src = ctx.createMediaStreamSource(M.stream); M.an = ctx.createAnalyser(); M.an.fftSize = 512; M.buf = new Uint8Array(M.an.fftSize); M.ctx = ctx;
       M.src.connect(M.an);   // (connected to nothing else: no sound out)
+      // (the silence check's own, a long window read four times a second, so no moment between two reads goes unheard)
+      try { M.an2 = ctx.createAnalyser(); M.an2.fftSize = 16384; M.buf2 = new Float32Array(M.an2.fftSize); M.src.connect(M.an2); } catch (e) { M.an2 = M.buf2 = null; }
     } catch (e) { meterOff(); }
   }
   function meterOff() {
     try { if (M.src) M.src.disconnect(); } catch (e) { /* gone */ }
-    M.src = M.an = M.buf = M.ctx = null; N.level = 0;
+    M.src = M.an = M.buf = M.ctx = M.an2 = M.buf2 = null; N.level = 0;
+  }
+  // a note's voice heard or not (M1, 8 December 2026: the owner's note on the main site lost its voice to a microphone that
+  // never answered): each recording's loudest sample, read while the shell's sound runs (a context held suspended hears
+  // nothing and is not judged); a track the browser marks muted counts as silent
+  function hear() {
+    if (!M.mr || M.state !== 'rec' || !M.an2 || !M.ctx || M.ctx.state !== 'running') return;
+    let pk = 0;
+    try { M.an2.getFloatTimeDomainData(M.buf2); for (let i = 0; i < M.buf2.length; i++) { const v = Math.abs(M.buf2[i]); if (v > pk) pk = v; } } catch (e) { return; }
+    if (M.stream && M.stream.getAudioTracks().every(t => t.muted)) pk = 0;
+    N.heard++; N.peak = Math.max(N.peak, pk);
+    if (silent()) noVoice('silence');
+    else if (N.told === 'silence') {   // (a voice after the notice: the read-out's line goes by itself, a page's strip says so)
+      N.told = ''; log('note voice heard', { at: +rel().toFixed(2) });
+      if (N.kind === 'page') strip('Recording, the microphone hears you now: tap or click anywhere to pin it. Press again to send.');
+    }
+  }
+  // silent so far, while recording (NOTE.hush s heard), or over the whole note as it stops (min: NOTE.hushEnd s at least)
+  const silent = min => N.heard >= (min || T.hush || NOTE.hush) * 4 && N.peak < NOTE.quiet;
+  // why a note has no voice, in words (its record's audioErr: 'no answer', a refusal's name, 'no microphone', 'too short',
+  // 'nothing recorded', 'silence'); live: while it records, when silence is only so far
+  const micWhy = (e, live) => (e === 'no answer' ? 'the microphone did not answer' : e === 'silence' ? (live ? 'the microphone has heard only silence so far' : 'the microphone heard only silence') :
+    e === 'no microphone' ? 'this browser cannot record the microphone' : e === 'too short' ? 'the note was too short to record' : e === 'nothing recorded' ? 'nothing was recorded' :
+    /NotAllowed|Security|Permission/i.test(e) ? 'the microphone is not allowed here' : /NotFound|Overconstrained|NotReadable/i.test(e) ? 'no microphone could be opened' : 'the microphone failed (' + String(e).slice(0, 40) + ')');
+  const micErr = e => (e && e.name === 'Timeout' ? 'no answer' : String((e && e.name) || e || 'error'));
+  // said at once where the person looks, once a note: a notice in front of you in a headset, the strip by the button on a page
+  function noVoice(why) {
+    if (!N.rec || N.told === why) return;
+    N.told = why;
+    log('note no voice', { why });
+    const t = 'No voice: ' + micWhy(why, true);
+    if (N.kind === 'headset') notice(t, why === 'silence' ? 'Is the microphone muted? The note still goes, with its pictures and pins.' : 'The note still goes, with its pictures and pins. For voice, allow the microphone once on the 2D page (its round button).', 8000);
+    else strip(t + '.' + (why === 'silence' ? ' Is it muted?' : '') + ' Your note keeps its pictures and pins: tap to pin, press again to send.');
   }
   function level() {
     if (!M.an) return 0;
@@ -424,31 +474,65 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
   const b64 = blob => new Promise(res => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).replace(/^data:[^,]*,/, '')); fr.onerror = () => res(''); fr.readAsDataURL(blob); });
   let tick = 0;
   function start(why) {
+    if (N.rec || N.asking || !devOn()) return false;
+    // (on a page the microphone is asked for first, as the button is pressed and never on load: the browser's question
+    // comes before the person speaks, and a refusal is known before; the note then goes without voice, said. M1)
+    if (!inSession() && micThere() && !micLive()) {
+      const ask = N.asking = { why: why || '', ck: CKV.next };
+      CKV.next = null;
+      log('note asks for the microphone', { why });
+      strip('Asking for the microphone: answer the browser\'s question, then speak.');
+      paint(); ckBump();
+      micAsk(NOTE.askPage).then(() => '', e => micErr(e)).then(err => {
+        if (N.asking !== ask) return;   // (cancelled meanwhile, or developer mode turned off)
+        N.asking = null; CKV.next = ask.ck;
+        if (!begin(ask.why, err)) CKV.next = null;
+        ckBump();
+      });
+      return true;
+    }
+    return begin(why, micThere() || inSession() ? '' : 'no microphone');
+  }
+  // the note itself: pre (a page's answer known before: '' the microphone is open, else why there is no voice)
+  function begin(why, pre) {
     if (N.rec || !devOn()) return false;
-    const headset = inSession();
+    const headset = inSession(), seq = ++N.seq;
     N.rec = true; N.how = why || ''; N.kind = headset ? 'headset' : 'page'; N.t0 = clock(); N.at = Date.now(); N.pins = []; N.shots = [null, null]; N.cancel = false; N.pinsUntil = 0;
-    N.sess = headset; N.noAudio = ''; N.denied = false; N.startP = wantShot('start');
+    N.sess = headset; N.noAudio = ''; N.told = ''; N.heard = 0; N.peak = 0; N.micP = null; N.startP = wantShot('start');
     // (a replay snapshot as Record is pressed, 24.2; a test line's tag when the test list started it, 28.2)
     N.snap = headset ? snap() : null; N.ck = CKV.next; CKV.next = null; ckBump();   // (the test list's Record off while any note records)
     log('note start', { kind: N.kind, why, snap: !!N.snap, check: N.ck ? N.ck.id : undefined });
     if (headset) { if (L.sfx) L.sfx('toggleOn'); if (L.pulse && N.src) L.pulse(N.src, 0.3, 40); }
     else strip('Recording: tap or click anywhere to pin it. Press again to send.');
-    // (asked as it begins, so the first words are not clipped while it opens; a refusal on a page stops it)
-    if (micThere()) {
-      N.micP = micAsk(headset ? 4000 : 15000).then(s => { if (!N.rec) { micKeepOpen(); return; } recStart(s); }, e => {
-        N.noAudio = e && e.name === 'Timeout' ? 'no answer' : String(e && e.name || e);
-        if (!headset && N.rec) { N.denied = true; N.cancel = true; stop(false); strip('The microphone is not allowed: allow it for this site in the browser\'s settings.'); return; }
-        if (N.rec) notice('The microphone is not allowed here', 'Record a note once on the 2D page first (the round button at the bottom right) and allow it there.', 6000);
+    const mine = () => N.rec && N.seq === seq;
+    // (a microphone that answers late, while this note still records, records the rest of it)
+    const late = () => {
+      const p = M.pending;
+      if (p && N.noAudio === 'no answer') p.then(s => {
+        if (!mine() || M.mr) return;
+        N.noAudio = ''; N.told = ''; recStart(s); log('note microphone late', { after: +rel().toFixed(2) });
+        if (headset) notice('The microphone answered', 'Your voice is recorded from now.', 4000); else strip('Recording, with voice from now: tap or click anywhere to pin it. Press again to send.');
+      }, () => {});
+    };
+    if (pre) { N.noAudio = pre; noVoice(pre); late(); }
+    else if (micThere()) {
+      // (asked as it begins in a headset, so the first words are not clipped while it opens; a page's is open already.
+      // No answer, a refusal: said at once, and the note goes on without voice)
+      N.micP = micAsk(headset ? NOTE.askHeadset : NOTE.askPage).then(s => { if (!mine()) { micKeepOpen(); return; } recStart(s); }, e => {
+        if (!mine()) return;
+        N.noAudio = micErr(e); noVoice(N.noAudio); late();
       });
-    } else if (!headset) { N.denied = true; N.cancel = true; N.rec = false; N.ck = null; ckBump(); strip('This browser cannot record the microphone.'); return false; }
-    else N.noAudio = 'no microphone';
+    } else { N.noAudio = 'no microphone'; noVoice(N.noAudio); }
     clearInterval(tick);
-    tick = setInterval(() => { if (N.rec && (clock() - N.t0) / 1000 >= NOTE.max) stop(true); }, 250);
+    tick = setInterval(() => { if (!N.rec) return; if ((clock() - N.t0) / 1000 >= NOTE.max) { stop(true); return; } hear(); }, 250);
     paint();
     return true;
   }
   async function stop(send) {
+    if (N.asking) { N.asking = null; log('note cancelled', { asking: true }); strip('Note cancelled.'); ckBump(); paint(); return; }   // (still asking: nothing recorded)
     if (!N.rec) return;
+    hear();   // (the last moments, before the recorder stops)
+    const quiet = silent(NOTE.hushEnd);   // (the whole note, NOTE.hushEnd s heard at least)
     N.rec = false; clearInterval(tick);
     const dur = Math.max(0, (clock() - N.t0) / 1000), cancel = !send || N.cancel, headset = N.kind === 'headset';
     N.pinsUntil = clock() + (headset ? NOTE.pinsHeadset : NOTE.pinsPage);
@@ -463,11 +547,14 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     const blob = mr ? await Promise.race([done, new Promise(r => setTimeout(() => r(null), 4000))]) : null;
     if (M.mr === mr) { M.mr = null; meterOff(); }
     if (micLive() && !N.rec) micKeepOpen();
-    if (cancel) { N.busy--; if (!N.denied) { notice('Note cancelled', '', 2000); strip('Note cancelled.'); } N.pinsUntil = 0; log('note cancelled', {}); paint(); return; }
+    if (cancel) { N.busy--; notice('Note cancelled', '', 2000); strip('Note cancelled.'); N.pinsUntil = 0; log('note cancelled', {}); paint(); return; }
     const shots = [await startP, await endP].filter(Boolean);
     const note = { v: 1, nonce: nonce(), at, dur: +dur.toFixed(2), kind, name: G(() => L.name(), '') || undefined, audio: null, shots, pins, context: context() };
-    if (blob && blob.size) { note.audio = { type: blob.type || 'audio/webm', data: await b64(blob), off: +offA.toFixed(2) }; }
-    else if (micP && noAudio) note.audioErr = noAudio;
+    // (no voice: the record says why, so the cloud's list says it; a silent recording still goes, its audioErr 'silence'.
+    // A note over before the microphone recorded, under 1 s or before its wait ran out, is 'too short', no fault of the
+    // microphone's: the review of M1)
+    if (blob && blob.size) { note.audio = { type: blob.type || 'audio/webm', data: await b64(blob), off: +offA.toFixed(2) }; if (quiet) note.audioErr = 'silence'; }
+    else note.audioErr = noAudio || (mr && dur >= 1 ? 'nothing recorded' : mr || micP ? 'too short' : 'no microphone');
     if (sn && replayOn()) note.snap = sn;
     if (ck) note.check = ck;
     N.busy--;
@@ -1081,7 +1168,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
   }
   // what shared.js's menu page draws, read without waiting: the lines (null until fetched), fetching, why not, the line a
   // note is being recorded for
-  const ckView = () => { const d = ckLines(); return { version: d ? d.version : '', lines: d ? d.lines : null, busy: !!CKV.busy, err: CKV.err, rec: N.rec && N.ck ? N.ck.id : '' }; };
+  const ckView = () => { const d = ckLines(); return { version: d ? d.version : '', lines: d ? d.lines : null, busy: !!CKV.busy, err: CKV.err, rec: N.rec && N.ck ? N.ck.id : N.asking && N.asking.ck ? N.asking.ck.id : '', asking: !!N.asking }; };
   // the page's dialog (#checksCard): the lines, Pass, Fail and Skip under each (Fail asks Say what went wrong? with Record
   // and No), Close. Its one listener is the shell's (HOST.quietly) and goes with the dialog
   const CK_CSS = `#checksCard { position: fixed; z-index: 12; left: 50%; top: calc(66px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); width: min(36rem, calc(100vw - 32px)); max-height: calc(100dvh - 86px - env(safe-area-inset-top, 0px)); overflow-y: auto; overscroll-behavior: contain; background: var(--panel-solid, #0a1322); color: var(--ink, #e7eef8); border: 1px solid var(--cyan, #46d9ff); border-radius: 12px; padding: 16px 18px 18px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5); font: 15px/1.4 system-ui, sans-serif; box-sizing: border-box; }
@@ -1118,7 +1205,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
       else if (a === 'fail') { ckMark(id, 'fail'); CKV.ask = id; ckPaint(); }
       else if (a === 'rec') { CKV.ask = ''; ckVoice(id); }
       else if (a === 'no') { CKV.ask = ''; ckPaint(); }
-      else if (a === 'stop') { if (N.rec) stop(true); }
+      else if (a === 'stop') { if (N.rec || N.asking) stop(true); }
     };
     quiet(() => c.addEventListener('click', onClick));
     CKV.off = () => c.removeEventListener('click', onClick);
@@ -1140,7 +1227,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     if (!devOn()) { ckClose(); return; }
     const v = ckView(), el = id => c.querySelector('#' + id), esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
     el('checksVer').textContent = v.version.replace(/^networks-/, '');
-    el('checksMsg').textContent = v.rec ? 'Recording: say what went wrong, then Stop and send (or the round button).' : !v.lines ? (v.busy ? 'Fetching the test lines...' : 'Could not fetch the test lines (whatsnew.json): ' + (v.err || 'not yet asked') + '.') :
+    el('checksMsg').textContent = v.asking ? 'Asking for the microphone: answer the browser\'s question, then say what went wrong.' : v.rec ? 'Recording: say what went wrong, then Stop and send (or the round button).' : !v.lines ? (v.busy ? 'Fetching the test lines...' : 'Could not fetch the test lines (whatsnew.json): ' + (v.err || 'not yet asked') + '.') :
       !v.lines.length ? 'This release has no test lines.' : 'Marks stay on this device. A fail can carry a voice note, sent to the relay as a developer note.';
     const html = (v.lines || []).map(l => {
       const rec = v.rec === l.id, ask = CKV.ask === l.id && !rec;
@@ -1175,6 +1262,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     st.textContent = `#noteBtn { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(var(--fc-bot, 0px) + 16px + env(safe-area-inset-bottom, 0px)); z-index: 9; width: 52px; height: 52px; border-radius: 50%; border: 1px solid #ffffff44; background: #1b2a42; color: #fff; display: grid; place-items: center; cursor: pointer; font: 600 13px/1 system-ui, sans-serif; box-shadow: 0 2px 10px #0008; padding: 0; }
 #noteBtn[hidden], #noteStrip[hidden], #noteMarks[hidden] { display: none; }
 #noteBtn.rec { background: #d93a3a; border-color: #fff; }
+#noteBtn.ask { background: #8a6a1c; border-color: #fff; }
 #noteBtn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #noteStrip { position: fixed; right: calc(max(16px, env(safe-area-inset-right, 0px)) + 62px); bottom: calc(var(--fc-bot, 0px) + 20px + env(safe-area-inset-bottom, 0px)); z-index: 9; max-width: min(320px, calc(100vw - 100px)); padding: 8px 12px; border-radius: 10px; background: #0b1424ee; color: #e6edf7; font: 14px/1.35 system-ui, sans-serif; border: 1px solid #ffffff22; pointer-events: none; }
 #runBtn { position: fixed; right: calc(max(16px, env(safe-area-inset-right, 0px)) + 4px); bottom: calc(var(--fc-bot, 0px) + 80px + env(safe-area-inset-bottom, 0px)); z-index: 9; min-width: 44px; height: 44px; border-radius: 22px; border: 1px solid #ffffff44; background: #1b2a42; color: #fff; display: grid; place-items: center; cursor: pointer; font: 600 12px/1 system-ui, sans-serif; box-shadow: 0 2px 10px #0008; padding: 0 8px; }
@@ -1195,9 +1283,9 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     document.body.append(b, s, m, rb);
     quiet(() => {
       rb.addEventListener('click', () => runSwitch());
-      b.addEventListener('click', () => { if (N.rec) stop(true); else start('button'); });
+      b.addEventListener('click', () => { if (N.rec || N.asking) stop(true); else start('button'); });
       document.addEventListener('pointerdown', pagePin, true);
-      document.addEventListener('keydown', e => { if (e.key === 'Escape' && N.rec && N.kind === 'page') { N.cancel = true; stop(false); } }, true);
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && ((N.rec && N.kind === 'page') || N.asking)) { N.cancel = true; stop(false); } }, true);
     });
   }
   function strip(text) {
@@ -1222,7 +1310,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     const on = devOn() && !inSession() && !(HOST.renderer && HOST.renderer.xr && HOST.renderer.xr.isPresenting);
     UI.btn.hidden = !on;
     const recording = on && N.rec && N.kind === 'page';
-    UI.btn.classList.toggle('rec', recording);
+    UI.btn.classList.toggle('rec', recording); UI.btn.classList.toggle('ask', on && !!N.asking);
     if (recording) UI.btn.textContent = mmss(rel()); else if (!UI.btn.querySelector('svg')) UI.btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
     paintRun();
     if (!on) { UI.strip.hidden = true; UI.marks.hidden = true; }
@@ -1246,7 +1334,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     const dev = devOn(), s = inSession();
     heldCheck();
     if (W.dev && !dev) {   // (developer mode turned off: a recording stops without sending, the microphone is let go)
-      if (N.rec) { N.cancel = true; stop(false); }
+      if (N.rec || N.asking) { N.cancel = true; stop(false); }
       micClose();
     }
     if (W.sess && !s) {   // (the session ended)
@@ -1271,7 +1359,10 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     // the headset bench's picture (bench.js, v232): the left eye's view as a note's picture is read (a page: its canvas), at
     // most maxW wide; called right after the story's frame (index.html's frame wrapper), throws when there is none
     grab: maxW => (inSession() ? grabXR(maxW) : grabPage(false, maxW)),
-    state: () => ({ rec: N.rec, since: N.rec ? +rel().toFixed(2) : 0, pins: N.pins.length, outbox: N.outN, sent: N.sent, last: Object.assign({}, N.last), mic: M.state, kind: N.kind, busy: N.busy, strip: N.strip }),
+    // (asking: a page waiting for the browser's microphone question; voice: '' while it is heard or not yet known, else why
+    // this note has none, its audioErr; M1)
+    state: () => ({ rec: N.rec, since: N.rec ? +rel().toFixed(2) : 0, pins: N.pins.length, outbox: N.outN, sent: N.sent, last: Object.assign({}, N.last), mic: M.state, kind: N.kind, busy: N.busy, strip: N.strip,
+      asking: !!N.asking, voice: N.rec ? N.noAudio || (silent() ? 'silence' : '') : '' }),
     can: src => !!(devOn() && src && !src.hand && HOST.session),
     // shared.js's sticks: B or Y (button 5) of a controller, its press began at dn (ms); true while it is a hold (0.45 s)
     hold(src, down, dn, t) {
@@ -1316,9 +1407,10 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     view() {
       const t = clock(), pinsOn = N.kind === 'headset' && N.pins.length && (N.rec || t < N.pinsUntil);
       if (!N.rec && !pinsOn) return null;
-      return { rec: N.rec && N.kind === 'headset', sec: N.rec ? rel() : 0, pins: N.kind === 'headset' && pinsOn ? N.pins.filter(p => p.p).map(p => ({ n: p.n, p: p.p })) : [], held: !!N.src, hand: N.src ? N.src.handedness : '', level: N.rec ? level() : 0, count: N.pins.length, mic: N.noAudio };
+      return { rec: N.rec && N.kind === 'headset', sec: N.rec ? rel() : 0, pins: N.kind === 'headset' && pinsOn ? N.pins.filter(p => p.p).map(p => ({ n: p.n, p: p.p })) : [], held: !!N.src, hand: N.src ? N.src.handedness : '', level: N.rec ? level() : 0, count: N.pins.length, mic: N.noAudio,
+        noVoice: N.rec && (N.noAudio || silent()) ? micWhy(N.noAudio || 'silence', true) : '' };   // (the read-out's second line, amber: M1)
     },
-    test(o) { if (o && 'clock' in o) T.clock = o.clock; if (o && 'noMic' in o) T.noMic = !!o.noMic; return { clock: !!T.clock, noMic: T.noMic }; },
+    test(o) { if (o && 'clock' in o) T.clock = o.clock; if (o && 'noMic' in o) T.noMic = !!o.noMic; if (o && 'stale' in o) T.stale = +o.stale || 0; if (o && 'hush' in o) T.hush = +o.hush || 0; return { clock: !!T.clock, noMic: T.noMic, stale: T.stale, hush: T.hush }; },
     // the replay snapshot (tools/bench/SPEC.md 24.2): snap() the snapshot now, or null; on() whether notes carry one (devReplay);
     // set(on) Snapshot with notes, off dropping it from notes in the outbox (a promise); ping() asks the relay again (a promise
     // of whether it runs the bench); bench() what its last ping said
@@ -1327,6 +1419,6 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     // 'skip', '' to clear) kept on this device only; voice(id) a fail's voice note; open() the page's dialog #checksCard;
     // close(); for the headset menu's page (shared.js): view() what is known now, load() fetched again, sig() a change count
     checks: { list: () => ckList(), mark: (id, r) => ckMark(String(id || ''), String(r == null ? '' : r)), voice: id => ckVoice(String(id || '')), open: () => ckOpen(), close: () => ckClose(),
-      view: () => ckView(), load: () => ckLoad(), sig: () => CKV.sig + (N.rec ? 'r' + N.how : '') + (CKV.busy ? 'b' : '') },
+      view: () => ckView(), load: () => ckLoad(), sig: () => CKV.sig + (N.rec ? 'r' + N.how : '') + (N.asking ? 'a' : '') + (CKV.busy ? 'b' : '') },
   };
 });

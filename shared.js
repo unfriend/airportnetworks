@@ -2659,7 +2659,10 @@
         // calibration from its own, and whose)
         const qn = Number.isFinite(lu.qn) ? Math.round(lu.qn) : null, qh = lu.qh === 'c' || lu.qh === 'r' ? lu.qh : '', qt = Number.isFinite(lu.qt) ? Math.round(lu.qt) : 0;
         const qa = s8(lu.qa), qw = s8(lu.qw), qe = Number.isFinite(lu.qe) ? Math.round(lu.qe) : 0, cm = Number.isFinite(lu.cm) ? Math.round(lu.cm) : null, cb = typeof lu.cb === 'string' ? lu.cb.slice(0, 64) : '';
-        if (!o || o.k !== k || o.h !== h || o.w !== w || o.c !== c || o.ck !== ck || o.qn !== qn || o.qh !== qh || o.qt !== qt || o.qa !== qa || o.qw !== qw || o.qe !== qe || o.cm !== cm || o.cb !== cb) P.lu = { k, h, w, c, ck, qn, qh, qt, qa, qw, qe, cm, cb };
+        // (pk, the area its check was made at or that lines it up, an area's id as luOut writes it, '' spots A and B: kept
+        // since M1, 8 December 2026; dropped here before, so the list never said *at spot C* or *Lab's spots*)
+        const pk = typeof lu.pk === 'string' && AREA_ID.test(lu.pk) ? lu.pk : '';
+        if (!o || o.k !== k || o.h !== h || o.w !== w || o.c !== c || o.ck !== ck || o.pk !== pk || o.qn !== qn || o.qh !== qh || o.qt !== qt || o.qa !== qa || o.qw !== qw || o.qe !== qe || o.cm !== cm || o.cb !== cb) P.lu = { k, h, w, c, ck, pk, qn, qh, qt, qa, qw, qe, cm, cb };
       }
       // (their spaceship, ships.js: a presence without one has landed; a camera flies none)
       if (HOST.ships && HOST.ships.presIn && !P.cam) { try { HOST.ships.presIn(id, v.sh, v.ts); } catch (e) { /* a bad one */ } }
@@ -8584,7 +8587,8 @@
     if (on) {
       const mm = Math.floor(V.sec / 60) + ':' + String(Math.floor(V.sec % 60)).padStart(2, '0'), lv = Math.round(V.level * 12);
       const btn = V.hand === 'right' ? 'B' : V.hand === 'left' ? 'Y' : 'the button';
-      const l1 = 'Recording a note ' + mm + ' · ' + V.count + (V.count === 1 ? ' pin' : ' pins'), l2 = V.held ? 'Let go of ' + btn + ' to send it' : 'Recording';
+      // (no voice, M1: the second line says why, in amber, for as long as it lasts; the notebook's notice said it once)
+      const l1 = 'Recording a note ' + mm + ' · ' + V.count + (V.count === 1 ? ' pin' : ' pins'), l2 = V.noVoice ? 'No voice: ' + V.noVoice : V.held ? 'Let go of ' + btn + ' to send it' : 'Recording';
       const txt = l1 + '\n' + l2 + '\n' + lv;
       if (txt !== S.text) {
         S.text = txt;
@@ -8593,7 +8597,7 @@
         rr(ctx, 2, 2, S.w - 4, S.h - 4, 18); ctx.fillStyle = 'rgba(8,15,28,0.85)'; ctx.fill();
         ctx.beginPath(); ctx.arc(34, 36, 11, 0, 7); ctx.fillStyle = '#ff4d4d'; ctx.fill();
         ctx.font = FONT(30, 700); ctx.fillStyle = INK; ctx.fillText(fit(ctx, l1, S.w - 100), 58, 18);
-        ctx.font = FONT(24); ctx.fillStyle = MUTED; ctx.fillText(fit(ctx, l2, S.w - 44), 22, 66);
+        ctx.font = FONT(24); ctx.fillStyle = V.noVoice ? AMBER : MUTED; ctx.fillText(fit(ctx, l2, S.w - 44), 22, 66);
         ctx.fillStyle = '#ffffff22'; ctx.fillRect(22, 102, S.w - 44, 6); ctx.fillStyle = lv > 9 ? '#ffb43b' : '#3ee08f'; ctx.fillRect(22, 102, (S.w - 44) * lv / 12, 6);
         S.tex.needsUpdate = true;
       }

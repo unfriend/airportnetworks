@@ -36,9 +36,21 @@ or Y does nothing (a hall of visitors at an event must never upload their voices
   once) and closed then, when developer mode goes off and when the session ends. `MediaRecorder` with the first of
   `audio/webm;codecs=opus`, `audio/webm`, `audio/ogg;codecs=opus`, `audio/mp4` the browser supports (a chunk a second).
   No `AudioContext` of its own (the shell's sound rule): the level meter, if drawn, is an analyser on
-  `HOST.audio.fx()`'s context connected to nothing else, or none. The microphone refused or not answering in 4 s: a
-  notice *The microphone is not allowed here* with *Record a note once on the 2D page first (the round button at the
-  bottom right) and allow it there.* The note is still made without audio (pictures, pins, context) and goes.
+  `HOST.audio.fx()`'s context connected to nothing else, or none. No voice (M1, 8 December 2026, after the owner's note
+  on the main site whose microphone never answered): the microphone not answering in 4 s (`NOTE.askHeadset`), refused,
+  or hearing only silence (its loudest sample under 0.002, `NOTE.quiet`, for the first 8 s, `NOTE.hush`, read four times
+  a second from a second analyser with a 16,384-sample window while the shell's sound runs, a track the browser marks
+  muted counting as silent; 8 s and not 3 since the review of M1, so a person who pauses first or starts speaking late is
+  not told wrongly): a notice at once, 8 s, *No voice: the microphone did not answer* (*... is not allowed here*, *... has
+  heard only silence so far*) with *The note still goes, with its pictures and pins. For voice, allow the microphone once
+  on the 2D page (its round button).* (for silence: *Is the microphone muted? ...*), and the read-out's second line says
+  *No voice: ...* in amber while it lasts (a voice heard after it clears the line). The note is still made without audio
+  (pictures, pins, context) and goes; its record's `audioErr` says why, and the notice as it goes says *Note sent without
+  voice (0:25, 0 pins)*. As it stops the whole note is judged for silence (at least 2 s heard, `NOTE.hushEnd`), so a
+  silent note shorter than 8 s still says so as it goes. A microphone that answers late, while the note still records,
+  records the rest of it (*The microphone answered*; `audio.off` says from when). A note over before the microphone
+  recorded (under 1 s, or before its 4 s wait ran out) is `too short`, *the note was too short to record*: no fault of
+  the microphone's.
 - **While recording**: a small read-out fixed to the head, as the frame-rate read-out is (`drawFps`, `OV.fps` in
   `shared.js`; its own sheet, `OV.note`, 0.36 m wide, 1 m away, 14 degrees under the gaze and centred, `renderOrder` 52):
   a red dot, *Recording a note 0:07*, *2 pins*, *Let go of B to send it* (the button held), and a level bar. A soft
@@ -75,9 +87,11 @@ or Y does nothing (a hall of visitors at an event must never upload their voices
 - While developer mode is on, a round button at the bottom right (`#noteBtn`, 52 px, a microphone icon, inside the
   safe areas, above focus mode's foot bar and the bottom sheet, `z-index` over the page's panels but under dialogs),
   on the Stories screen and in stories alike; hidden while a headset session runs.
-- A press starts (the microphone asked within the tap), the button turns red with the time (*0:07*) and a small strip
-  beside it says *Recording: tap or click anywhere to pin it. Press again to send.* A second press stops and sends.
-  Esc cancels (nothing sent, a notice *Note cancelled*).
+- A press asks for the microphone first when it is not open yet (never on load; M1): the button turns amber and the strip
+  says *Asking for the microphone: answer the browser's question, then speak.* while the browser's question is up (at
+  most 30 s, `NOTE.askPage`; a second press or Esc cancels). Once answered the note starts: the button turns red with the
+  time (*0:07*) and a small strip beside it says *Recording: tap or click anywhere to pin it. Press again to send.* A
+  second press stops and sends. Esc cancels (nothing sent, a notice *Note cancelled*).
 - **Pins** on a page: every `pointerdown` anywhere on the page while recording (capture phase, never stopped: the press
   still does what it does), except on the note button itself. A pin is `{ n, t, x, y, el }`: `x`, `y` in CSS pixels of
   the window; `el` the element under the point (`document.elementFromPoint` before any overlay of ours): `{ tag, id,
@@ -87,8 +101,14 @@ or Y does nothing (a hall of visitors at an event must never upload their voices
 - **Pictures**: the WebGL canvas as above, the start and end, with the pins' numbered markers drawn into the end
   picture at their places (scaled from the window to the canvas's rectangle; a pin outside the canvas drawn at the
   nearest edge with an arrow is not needed: left out of the picture, kept in the list).
-- The microphone refused: the note is not sent; the strip says *The microphone is not allowed: allow it for this site in
-  the browser's settings.*
+- The microphone refused, not answering in 30 s, or hearing only silence (as in a headset): the note still starts and
+  goes, without voice; the strip says so at once (*No voice: the microphone is not allowed here. Your note keeps its
+  pictures and pins: tap to pin, press again to send.*; for silence *No voice: the microphone has heard only silence so
+  far. Is it muted? ...*, and *Recording, the microphone hears you now ...* once a voice comes) and as it goes (*Note sent
+  without voice (0:07, 1 pin). No voice: ...*). Before M1 a refusal on a page cancelled the note (and said no *Note
+  cancelled*), and the microphone was asked within the tap with the recording already running. So on a page `start()`
+  returns true while it still asks (`state().asking`), and `state().rec` turns true only once the microphone has answered:
+  a caller that needs the recording waits for `rec`.
 
 ## The context (`context`, gathered as the recording stops; every read guarded, a failure leaves its field out)
 
@@ -116,21 +136,28 @@ or Y does nothing (a hall of visitors at an event must never upload their voices
 ```
 { v: 1, nonce: <16 random letters and digits, made with the note and kept with it in the outbox>, at: <ms, the device's clock>, dur: <s, 2 decimals>, kind: 'headset' | 'page', name: <the person's name in rooms, if any>,
   audio: { type: 'audio/webm;codecs=opus', data: <base64>, off: <s the microphone began after the recording did; a pin's place in the audio is its t less this> } | null,
-  audioErr: <why there is no audio, at most 200 characters, when audio is null and a microphone was asked for>,
+  audioErr: <why there is no voice, at most 200 characters: 'no answer', a refusal's name ('NotAllowedError' ...), 'no microphone',
+    'too short' (over before the microphone recorded: under 1 s, or before its wait ran out; no fault of the microphone's),
+    'nothing recorded' (a recorder that gave nothing for a note of 1 s or more) when audio is null; 'silence' beside audio
+    the meter heard as silent (M1)>,
   shots: [ { at: 'start' | 'end', type: 'image/jpeg', w, h, data: <base64> } | { at, err: '...' } ],
   pins: [ ... ], context: { ... } }
 ```
 
 The answer: `201 { id }`, or `200 { id, again: true }` when the relay has a note with the same `nonce` already (a retry after
 an answer was lost: stored once; the client treats both alike). The relay keeps `audio.off` (a finite number from -10 to 60,
-3 decimals), `audioErr` and `nonce` in `note.json`. A note refused with 400 or 413 is dropped from the outbox but said (a
+3 decimals), `audioErr` and `nonce` in `note.json`, and `audioErr` in the list's `summary` too (M1: `notes.mjs list` says
+*no voice (microphone did not answer)*; a note without audio on a relay before M1 reads *no voice*). A note refused with 400 or 413 is dropped from the outbox but said (a
 notice, the page's strip). On any other failure (no relay: `relayFind()` null; refused; offline) the note goes into an outbox
 (IndexedDB `networks-notes`, store `outbox`, at most 20 notes, the oldest dropped past that) and is sent again when the
 page loads, when it comes online, and every 60 s while one waits; a notice says *Note kept on this device: it goes once
 a relay answers* (headset) or the strip says so (page). Sent: a notice *Note sent (0:12, 2 pins)*.
 
-`HOST.notes`: `state()` ({ rec, since, pins, outbox, sent, last: { id, err }, mic }), `start(why)`, `stop(send)`,
-`frame(t, f)` (the wrap's hook), `context()`, `outbox()`; for tests `test({ clock, noMic })`.
+`HOST.notes`: `state()` ({ rec, since, pins, outbox, sent, last: { id, err }, mic, asking (a page waiting for the
+microphone's answer), voice ('' or why this note has none so far) }), `start(why)`, `stop(send)`,
+`frame(t, f)` (the wrap's hook), `context()`, `outbox()`; for tests `test({ clock, noMic, stale, hush })` (`stale`: ms after
+which a microphone request still pending is given up, instead of `NOTE.askPage`; `hush`: s of silence before it is said,
+instead of `NOTE.hush`).
 
 A note may also carry `snap` (v250, the replay snapshot: one head pose and the story's state, taken at Record in a
 headset in developer mode, sent and kept only by a relay with `--bench`; `HOST.notes.replay`): `tools/bench/SPEC.md` 24.3.

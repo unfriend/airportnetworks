@@ -18,9 +18,10 @@
 //   --sheet   also writes a contact sheet of every part's picture (for looking at them in one go)
 // Budgets (it stops when one is passed): every model under 30,000 triangles and the room under 250,000 as placed, its
 // pictures at most 1,024 px, the folder under 6 MB.
-// Needs Playwright with a Chromium build (as tools/smoke.mjs; PLAYWRIGHT_MODULE and CHROMIUM_PATH as there) and the font
-// files FONTS names (Liberation Sans Bold Italic and DejaVu Sans Bold: on Debian and Ubuntu fonts-liberation and
-// fonts-dejavu-core; the room was made with their versions 2.1.5 and 2.37, FONTS' `made`).
+// Needs Playwright with a Chromium build (as tools/smoke.mjs; PLAYWRIGHT_MODULE and CHROMIUM_PATH as there). The font
+// files FONTS names (the 3D letters' Liberation Sans Bold Italic 2.1.5 and DejaVu Sans Bold 2.37, and the faces the
+// pictures' text is drawn in, kit.js XP.FACES; FONTS' `made`) are vendored beside it (tools/studio/xp/fonts/, with their
+// licences: M1, 8 December 2026), so no fonts need be installed.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -39,25 +40,28 @@ const check = args.includes('--check'), only = opt('--only') ? opt('--only').spl
 const out = check ? fs.mkdtempSync(path.join(os.tmpdir(), 'bliss-xp-')) : path.resolve(opt('--out') || path.join(EXAMPLES, SCENE));
 const fail = m => { console.log('FAIL ' + m); process.exitCode = 1; };
 
-// ---- the font files whose own outlines the 3D letters are made of (kit.js XP.FF, XP.textShapes): asked of fontconfig,
-// else looked for in the usual folders; only a file of that very name will do, since fontconfig answers a missing font
-// with a stand-in. `made` is the file the room's letters were made from (MADE_WITH): another file (another version of the
-// font) may give other letters, so a run says which file it read and whether it is that one, and --check names it beside
-// a model with letters whose geometry differs.
+// ---- the font files: those whose own outlines the 3D letters are made of (kit.js XP.FF, XP.textShapes; `letters`) and
+// the faces the pictures' text is drawn in (kit.js XP.FACES, loaded into the page as web fonts), each the vendored copy in
+// fonts/ (M1, 8 December 2026: until then the letters' files were asked of fontconfig or looked for in the system's font
+// folders and the text was drawn in the machine's fonts, so the check failed on a machine without them; fonts/README.md
+// says where they came from and their licences), never the system's. `made` is the file the room was made from
+// (MADE_WITH): another file (another version of the font, put in fonts/ on purpose) may give other letters or text, so a
+// run says which file it read and whether it is that one, and --check names a letters' file beside a model with letters
+// whose geometry differs.
 const FONTS = {
-  'LiberationSans-BoldItalic': { ask: 'Liberation Sans:bold:italic', made: { version: 'Version 2.1.5', bytes: 409108, sha256: 'c80fa7f2ffa0e01d4d8dcd6a6d1e43eda665222d1b4db597dde1174c456006cf' } },
-  'DejaVuSans-Bold': { ask: 'DejaVu Sans:bold', made: { version: 'Version 2.37', bytes: 708920, sha256: '5c1247acef7f2b8522a31742c76d6adcb5569bacc0be7ceaa4dc39dd252ce895' } },
+  'LiberationSans-BoldItalic': { letters: 1, made: { version: 'Version 2.1.5', bytes: 409108, sha256: 'c80fa7f2ffa0e01d4d8dcd6a6d1e43eda665222d1b4db597dde1174c456006cf' } },
+  'DejaVuSans-Bold': { letters: 1, made: { version: 'Version 2.37', bytes: 708920, sha256: '5c1247acef7f2b8522a31742c76d6adcb5569bacc0be7ceaa4dc39dd252ce895' } },
+  'DejaVuSans': { made: { version: 'Version 2.37', bytes: 759720, sha256: 'ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280' } },
+  'DejaVuSansMono': { made: { version: 'Version 2.37', bytes: 343140, sha256: 'c805f9436dbc268644c1d9584f01a601a653e028e08fd74b9b949f6cf8304d88' } },
+  'DejaVuSansMono-Bold': { made: { version: 'Version 2.37', bytes: 334268, sha256: '3a3c502eeff669a231549e80df9f7c49de109bafe303170409e905d0b31a38fe' } },
+  'LiberationSans-Bold': { made: { version: 'Version 2.1.5', bytes: 414568, sha256: '3973aa5054fb467dd5627245d3dc82e37bf16fe075756156a570455871351582' } },
+  'LiberationSerif-Bold': { made: { version: 'Version 2.1.5', bytes: 370196, sha256: '9e66c25e20868756bf12eb24a520a4552727c9cd108f577f7ae33e3c0110e39c' } },
 };
-const PACKAGES = 'Debian and Ubuntu: fonts-liberation and fonts-dejavu-core';
-const MADE_WITH = "8 December 2026, Debian's fonts-liberation 1:2.1.5-3 and fonts-dejavu-core 2.37-8";
-const fontFile = name => {
-  try { const f = execFileSync('fc-match', ['-f', '%{file}', FONTS[name].ask], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); if (path.basename(f) === name + '.ttf' && fs.existsSync(f)) return f; } catch {}
-  const look = (d, depth) => { let es = []; try { es = fs.readdirSync(d, { withFileTypes: true }); } catch { return null; } for (const e of es) { if (e.isFile() && e.name === name + '.ttf') return path.join(d, e.name); } for (const e of es) { if (e.isDirectory() && depth < 4) { const f = look(path.join(d, e.name), depth + 1); if (f) return f; } } return null; };
-  for (const d of ['/usr/share/fonts', '/usr/local/share/fonts', path.join(os.homedir(), '.local/share/fonts'), path.join(os.homedir(), '.fonts'), '/Library/Fonts', path.join(os.homedir(), 'Library/Fonts'), 'C:\\Windows\\Fonts']) { const f = look(d, 0); if (f) return f; }
-  return null;
-};
+const FONT_DIR = path.join(HERE, 'fonts');
+const MADE_WITH = "8 December 2026, Debian's fonts-liberation 1:2.1.5-3, fonts-dejavu-core 2.37-8 and fonts-dejavu-mono 2.37-8";
+const fontFile = name => { const f = path.join(FONT_DIR, name + '.ttf'); return fs.existsSync(f) ? f : null; };
 const fontFiles = {};
-for (const n of Object.keys(FONTS)) { const f = fontFile(n); if (f) fontFiles[n] = f; else fail(`no font file ${n}.ttf here (${PACKAGES})`); }
+for (const n of Object.keys(FONTS)) { const f = fontFile(n); if (f) fontFiles[n] = f; else fail(`no font file ${n}.ttf in tools/studio/xp/fonts/ (vendored: fonts/README.md)`); }
 if (process.exitCode) { if (check) fs.rmSync(out, { recursive: true, force: true }); process.exit(); }
 // a TrueType file's version as its name table gives it (name 5, e.g. "Version 2.1.5")
 const fontVersion = b => {
@@ -78,11 +82,13 @@ const fontVersion = b => {
 const fontSays = {}, fontOther = [];   // (each file as found here, against the one the room was made with)
 for (const [n, f] of Object.entries(fontFiles)) {
   const b = fs.readFileSync(f), M = FONTS[n].made, same = crypto.createHash('sha256').update(b).digest('hex') === M.sha256;
-  fontSays[n] = `${f} (${fontVersion(b)}, ${b.length.toLocaleString('en-GB')} bytes: ${same ? 'the file the room was made with' : `not the file the room was made with, which was ${M.version} of ${M.bytes.toLocaleString('en-GB')} bytes, SHA-256 ${M.sha256.slice(0, 16)}...`})`;
+  fontSays[n] = `${path.relative(REPO, f).split(path.sep).join('/')} (${fontVersion(b)}, ${b.length.toLocaleString('en-GB')} bytes: ${same ? 'the file the room was made with' : `not the file the room was made with, which was ${M.version} of ${M.bytes.toLocaleString('en-GB')} bytes, SHA-256 ${M.sha256.slice(0, 16)}...`})`;
   if (!same) fontOther.push(n);
 }
-console.log('the letters from ' + Object.values(fontSays).join(', '));
-if (fontOther.length) console.log(`NOTE ${fontOther.join(' and ')}: not the font file the room was made with (above; it was made ${MADE_WITH}), so its 3D letters may come out otherwise`);
+const fontsFor = l => Object.keys(fontSays).filter(n => !FONTS[n].letters === !l).map(n => fontSays[n]).join(', ');
+console.log('the 3D letters from ' + fontsFor(true));
+console.log("the pictures' text in " + fontsFor(false));
+if (fontOther.length) console.log(`NOTE ${fontOther.join(' and ')}: not the font file the room was made with (above; it was made ${MADE_WITH}), so its 3D letters or its pictures' text may come out otherwise`);
 
 // ---- the page: served from the repository (only the generator, its libraries and three.js) and the font files
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
