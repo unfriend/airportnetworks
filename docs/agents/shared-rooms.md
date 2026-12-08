@@ -21,7 +21,7 @@
   - 686: A check on its own (1.3 KB)
   - 701: Touch the spot (1.8 KB)
   - 720: Presence carries `lu` (2.2 KB)
-- 744: Walking into circles, rings, cards and icons (14.0 KB)
+- 744: Walking into circles, rings, cards and icons (14.1 KB)
   - 769: Circles asked first (5.7 KB)
   - 823: A station in a headset: ring and card (3.0 KB)
   - 855: In a circle, icons only (1.4 KB)
@@ -763,8 +763,8 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
     one from the Shared dialog (a page cannot walk). A story the person starts themselves leaves the station (no
     longer following, not pulled back). A story whose load was under way when the room asked for another (a page's first
     story still loading as it follows a circle; `starting` in `shared.js`: the room's story waits behind it in
-    `HOST.queued`, one in `C.going`) does not: the station stays and the room's story runs next (v324; before, the page
-    ended in the circle's story without the circle, collab `--smallworld`'s and `--datanet`'s late page).
+    `HOST.queued`, one in `C.going`) does not: the station stays and the room's story runs next (8 December 2026; before,
+    the page ended in the circle's story without the circle, collab `--smallworld`'s and `--datanet`'s late page; `--follow` checks it first).
 
 ### Circles asked first
 

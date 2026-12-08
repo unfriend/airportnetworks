@@ -1169,8 +1169,8 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
     under *Prefabs in atelier (n)* (GET `/api/prefabs`, read again when the watch tells another scene's prefab changed or
     went, and on R2 when its signed links are half their life old, as this scene's files are; a read of the list that fails
     keeps the list it had and is tried again 5 s on, `PF_RETRY`, the shelf drawn again then; a change the watch tells while
-    a read is on its way leaves the list stale once that read is in, so it is read again: v324), each card with *from
-    atelier · brings about 12 MB* (its files this scene lacks by path). Another scene's read that fails (a lapsed signed
+    a read is on its way leaves the list stale once that read is in, so it is read again; 8 December 2026), each card
+    with *from atelier · brings about 12 MB* (its files this scene lacks by path). Another scene's read that fails (a lapsed signed
     link, say) sends for the list again, at most once a minute, and a card then reads again at once with its new link
     (else 10 s on); a press on another scene's prefab whose read failed reads the list again first and tries once more. A card is greyed, with the reason on the pane, when the
     scene has no room for it (*No room for Door: a scene holds 50 sequences at most.*). A read-only source (a folder, an

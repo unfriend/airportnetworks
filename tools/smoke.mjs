@@ -15094,9 +15094,9 @@ if (runs('studio prefabs')) {
         const n = STU.items.size, id = await pfPlace('atelier', 'prefabs/Crate.json'), g = pfOther('atelier', 'prefabs/Crate.json'), r = [!!id, STU.items.size - n, !!g && !g.url, PFB.note, STUDIO.prefabBrought && STUDIO.prefabBrought.copied];
         if (id) undo(); return r; })()`);
       if (!lapsed[0] || lapsed[1] !== 4 || !lapsed[2] || !/^Placed Crate \(3 items\) in front of you, selected\./.test(lapsed[3]) || J(lapsed[4]) !== '[]') out.push('a lapsed link: ' + J(lapsed));
-      // (the other scenes' list, v324 review: a read of it that fails keeps the list it had, is not tried again at once but
-      // PF_RETRY on, its timer gone once a read comes in; a change the watch tells while a read is on its way leaves the list
-      // stale once that read is in, so it is read again)
+      // (the other scenes' list, the review of 8 December 2026: a read of it that fails keeps the list it had, is not tried
+      // again at once but PF_RETRY on, its timer gone once a read comes in; a change the watch tells while a read is on its
+      // way leaves the list stale once that read is in, so it is read again)
       const relist = await ss(`(async () => {
         const f0 = window.fetch, names = () => (PFB.others || []).map(x => x.scene + '/' + x.path).join(), had = names();
         window.fetch = (u, o) => (/\\/api\\/prefabs/.test(String(u)) ? Promise.reject(new TypeError('Failed to fetch')) : f0(u, o));

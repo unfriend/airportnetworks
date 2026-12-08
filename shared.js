@@ -2681,8 +2681,8 @@
   // HOST.start is about to run a story: one the person picked themselves (the Stories screen, a headset's
   // menu) takes them away from their station, which stops following it here. Not a story whose load was under way when the
   // room asked for another, which waits behind it (HOST.queued, a story the room asked for: a page's first story still
-  // loading as it follows a circle, v324): that one runs next, at the station; dropping it here left the page in the
-  // circle's story without the circle (collab --smallworld's and --datanet's late page)
+  // loading as it follows a circle, 8 December 2026): that one runs next, at the station; dropping it here left the page
+  // in the circle's story without the circle (collab --smallworld's and --datanet's late page, and --follow's own check)
   function starting(key) {
     const asked = C.going.has(key), t = performance.now(), behind = !asked && !!HOST.queued && HOST.queued !== key && C.going.has(HOST.queued);
     C.going.delete(key);
