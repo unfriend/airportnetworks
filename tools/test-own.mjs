@@ -76,7 +76,7 @@ const KNOWN = {
   'tools/packages/test-check.mjs': { timeout: 590, browser: '--no-browser' },
   'tools/packages/test-new.mjs': { timeout: 590, browser: '--no-browser' },
 };
-const EXTRA = ['relay/test-r2.mjs', 'tools/nets/test.mjs', 'tools/nets/test-convert.mjs', 'tools/nets/memes/test.mjs', 'packages/spatial/src/layout.mjs'];
+const EXTRA = ['relay/test-r2.mjs', 'tools/nets/test.mjs', 'tools/nets/test-convert.mjs', 'tools/nets/memes/test.mjs', 'packages/spatial/src/layout.mjs', 'tools/logbook/test-chart.mjs'];
 const LEFT = [
   ['relay/test.mjs', 'the relay\'s own suite: relays of its own, many minutes (before main moves, after a change to the relay or shared.js)'],
   ['tools/collab.mjs', 'shared rooms: about 50 minutes, relays and pages of its own'],

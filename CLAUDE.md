@@ -60,7 +60,9 @@ after each headset run written up in `docs/headset-runs-*.md`, the main conversa
 developer logbook (`tools/logbook/README.md`, "Adding a day": `node tools/logbook/pull.mjs` brings the folder down from the
 relay into the scratchpad, the posts go at the top with the release in `tags`, the pictures as one sheet about 1,200 px
 wide, `check.mjs`, then `push.mjs <folder> https://stories.lab.lbi-netmed.com --as logbook --replace`; the password only as
-`COLLAB_TOKEN="$NOTES_TOKEN"` with `NODE_USE_ENV_PROXY=1`). In the same step the md files are brought up to date:
+`COLLAB_TOKEN="$NOTES_TOKEN"` with `NODE_USE_ENV_PROXY=1`). A measurement post that compares frame times gets a chart from
+`node tools/logbook/chart.mjs steps|gpu|whole <job ids> --out <scratch>/charts/<name>.png` (one command, no tokens: the
+owner, 8 December 2026; README "Charts"), its PNG copied into the folder's `img/`. In the same step the md files are brought up to date:
 `whatsnew.json`, the headset-runs page, `docs/plan-*.md`, the `docs/agents/` detail files, `AGENTS.md`'s line for a
 feature and the public architecture page (`node tools/docs/arch.mjs`; it never names the logbook, which is internal only:
 the owner, 8 December 2026, "logbook is internal only, so leave as is, add architecture to the regular page"). The logbook is the diary; the md files stay the reference and are never replaced by a post. A release whose

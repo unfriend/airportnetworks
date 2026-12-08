@@ -134,3 +134,41 @@ another session may have added posts on the relay since, and a stale `data.json`
 Pictures come from the bench (`node tools/bench/bench.mjs pic`) or headless screenshots; no tool of ours makes the sheet,
 ImageMagick does (`montage a.jpg b.jpg c.jpg -tile 3x -geometry 400x+4+4 -quality 82 <folder>/img/<name>.jpg`, about
 1,200 px wide; under 2 MB). Then: pull (step 1), add, `check.mjs`, `push.mjs ... --as logbook --replace` (step 4).
+
+## Charts
+
+Frame-time charts for a measurement post, one command a picture and no tokens (the owner, 8 December 2026: "The developer
+blog could do with some cool graphs for frametimes comparisons etc but only if its cheap to create them", "by cheap i mean
+we should use some terminal tool or something so no tokens are wasted"). `tools/logbook/chart.mjs` reads headset bench
+jobs (an id at the test relay, read through `tools/bench/cmd/lib.mjs`'s `call` with `NOTES_TOKEN` as `bench.mjs` reads it,
+or a file `bench.mjs show <id> --json` wrote), draws the chart as SVG and takes a PNG of it with Playwright's Chromium,
+1,200 px wide, the SVG beside it. It only reads: it never posts, cancels or runs a job. It prints the figures as a table
+too (the picture's table view, for the post's text).
+
+- `steps`: two to four jobs (one works too) compared step by step: a row a measured step (the words every step name starts
+  with are left out and said in the foot), a bar a job for the mean ms, a tick for the 95th percentile, a dot for the
+  worst frame (one past four budgets at the edge with its value), the frame budget dashed red (1000 / the job's Hz, or
+  `--hz`), and beside it on the same rows the missed frames. The mean is written on the slowest row when it is 5 % over
+  the budget, the missed frames on the row with the most.
+- `gpu`: the same with a third chart, the headset's GPU busy (%) over each step (the adb helper's VrApi rows).
+- `whole`: one or two `bench.mjs whole <key>` jobs: the mean ms of each 5 s slice over story time, the chapter starts as
+  faint lines with their numbers, the budget; under it the missed frames of each slice.
+
+Jobs are blue, orange, aqua and yellow in the order given (at most four, never cycled); the legend names them by
+`--labels` (default: each job's release). In a cloud session, with the same prefix as the bench (`NOTES_TOKEN` set):
+
+```
+NODE_USE_ENV_PROXY=1 node tools/logbook/chart.mjs steps 20261208-201155-m70l 20261208-210336-htmx 20261208-212235-yt5b \
+  --labels "v336,v337,v337 again" --title "The meme set on the shared viewer, step by step" --out <scratch>/charts/memes-steps.png
+NODE_USE_ENV_PROXY=1 node tools/logbook/chart.mjs gpu 20261208-201155-m70l 20261208-210336-htmx --steps "/near|top/" \
+  --labels "v336,v337" --out <scratch>/charts/memes-gpu.png
+NODE_USE_ENV_PROXY=1 node tools/logbook/chart.mjs whole 20261208-220400-xsxx --title "Network theory played whole on q3x" \
+  --out <scratch>/charts/whole-airports.png
+```
+
+`--steps "a,b"` takes step names (with or without the shared words), `--steps "/re/"` a regular expression; `--help` prints
+the rest. `--out` ends in `.png` and lies outside the repository (refused inside it, as `pull.mjs` refuses its folder).
+Write charts into a scratch folder of their own, not into the logbook's `img/` (`check.mjs` takes no SVG there), then copy
+the PNG into the pulled folder's `img/` and name it in the post's `pics` like any picture (`{ file: "img/memes-steps.png",
+caption: "...", where: "headset" }`). `node tools/logbook/test-chart.mjs` is its test (made-up records, no relay, no
+browser; `tools/test-own.mjs` runs it).
