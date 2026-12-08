@@ -7,7 +7,8 @@ and the short run after networks-v326 (part 7); an adb capture (part 8); then ev
 networks-v334 (parts 9 to 24: the long run after v326, and a short and a long run after each of v327 to v334 that ran, with the
 lost jobs and the two known stalls; the day's other releases came later than the night's text above, so the times
 run to 18:12 UTC); then, by hand after networks-v335, the data network's look, the datanet baseline and four stories played
-whole (part 25, to about 19:15 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
+whole (part 25, to about 19:15 UTC); and the shared viewer's baseline on the new bench Quest 3 `q3x` (part 26, about 20:04
+to 20:23 UTC). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
 <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -882,3 +883,66 @@ on 4 December, GPU 92 to 94 %. So v335's 9.45 ms, after v329's larger cut-off, i
 little under it. The dive was over 8.33 ms whole before v329 as well: it is a GPU-bound story in its heavy chapters, and
 the larger cut-off did not make it worse. Part 24's reading of the dive's explore (no slower after v329) stands, and this
 is the whole-story half it said was not run.
+
+## 26. networks-v336 on q3x: the shared network viewer's baseline (plan row V1)
+
+The first jobs on **q3x**, the bench's new Quest 3 (page `zxtw6v8v`, Quest Browser 158, AR at 120 Hz, eye 1680 x 1760,
+bench mode, nobody wearing it), measured by hand from the cloud at about 20:04 to 20:23 UTC on networks-v336. From 8
+December the bench's headsets are q3x and the two Quest 2 (`q2s`, `q2c`); `q3u` (`qt3r5nuh`, the Quest 3 of parts 1 to 25)
+is the owner's. So these are the numbers the shared viewer's first step (V1) is compared with, within 0.2 ms, and not part
+25's, which are another device's. Neither plan is 100,000 nodes: the datanet plan is the studio's 2,000-node test network,
+and the meme set (34,967 nodes, 397,360 links, 20,000 drawn) is the largest network on the bench.
+
+**The datanet plan** (job `20261208-200846-fkzk`, done, 25 steps, 175 s; the first try, `20261208-200412-o37y`, was lost
+after 265 s with no step failed, when a docs push restarted the test relay, and was sent again). GPU 52 % and CPU 39 % over
+the job, 119.5 frames a second (lowest 90), 42 C.
+
+| step | view | draws an eye | mean ms | p95 | worst | missed |
+|---|---|---:|---:|---:|---:|---:|
+| fixed | fixed | 6 | 8.34 | 9.24 | 10.33 | 0 |
+| rays (650 frames hovering) | fixed | 8.5 | 8.36 | 9.30 | 16.43 | 5 |
+| selected | fixed | 13 | 8.36 | 9.22 | 18.26 | 3 |
+| near | near | 6 | 8.35 | 9.13 | 20.47 | 2 |
+| rays (897 hovering) | near | 9.9 | 8.35 | 9.27 | 17.15 | 2 |
+| near and selected | near | 13 | 8.35 | 9.10 | 14.62 | 2 |
+
+**The meme plan** (job `20261208-201155-m70l`, done, 155 of 155 steps, 691 s, `errs` 0 in every row; draws 19 to 28 an
+eye). GPU from the adb helper's VrApi rows, step by step.
+
+| step | mean ms | p95 | worst | missed | GPU |
+|---|---:|---:|---:|---:|---:|
+| fixed | 8.36 | 9.09 | 17.57 | 2 | 61 % |
+| rays (23.5 draws, script 1.59 ms) | 8.36 | 9.19 | 16.43 | 3 | - |
+| selected (28 draws) | 8.33 | 9.08 | 9.74 | 0 | 62 % |
+| the looks map | 8.38 | 9.05 | 15.74 | 3 | 62 % |
+| one link kind alone (six rows) | 8.33 to 8.35 | 8.96 to 9.28 | 10.03 to 15.41 | 0 to 2 | 55 to 81 % |
+| every link kind | 8.35 | 9.24 | 16.88 | 2 | 74 % |
+| glide to net, net | 8.33, 8.33 | 8.84, 8.94 | 9.15, 9.77 | 0, 0 | 66, 65 % |
+| hubs off: glide, net | 8.33, 8.39 | 9.10, 9.12 | 9.80, 17.78 | 0, 2 | 65, 65 % |
+| the extra layer on | 8.36 | 8.91 | 13.84 | 2 | 68 % |
+| glide to tags, tags | 8.34, 8.33 | 8.99, 9.00 | 9.44, 9.78 | 0, 0 | 70, 70 % |
+| glide to time, time with labels, without | 8.38, 8.33, 8.34 | 9.25, 9.28, 8.98 | 18.15, 10.20, 10.15 | 2, 0, 0 | 84, 84, 85 % |
+| near; near sharp; no sharp; no names | 8.35; 8.36; 8.36; 8.33 | 9.15; 9.08; 9.31; 9.13 | 14.41; 12.56; 15.05; 9.70 | 3; 1; 2; 0 | 62 to 63 % |
+| rays near (23.1 draws, script 1.61 ms) | 8.38 | 9.27 | 18.52 | 7 | - |
+| near, selected, its ribbons (27 draws) | 8.33 | 9.04 | 10.60 | 0 | 63 % |
+| the look's rungs: as made, nodes x2, x4, pictures x2, x4, links 2, 4, 6 px, nodes bright x2, dim x0.5, links bright x4 | 8.33 to 8.38 | 9.02 to 9.23 | 9.43 to 19.34 | 0 to 2 | 61 to 70 % |
+| **everything at the top** (nodes x4, pictures x4, links 6 px, links bright x4) | **10.74** | 12.52 | 13.85 | **26** | **98 %** |
+| near, as made | 8.39 | 9.21 | 16.04 | 5 | 64 % |
+| near, nodes x4 | 8.49 | 10.06 | 19.61 | 13 | 83 % |
+| near, nodes x4 and links 6 px | 8.36 | 9.32 | 15.58 | 1 | 81 % |
+| near, and names x2 | 8.42 | 9.34 | 16.83 | 6 | 80 % |
+
+The flips (8 s each, four flips 2 s apart; worst frame, p95, missed): hubs hidden and shown 19.43, 9.81, 12; the extra
+layer 18.59, 9.14, 9; every link kind and back 17.36, 9.01, 5; the layouts tags and net (glides) 16.20, 9.49, 7; links 4
+px and 1 px 19.78, 9.46, 9; node size x4 and x1 17.88, 9.33, 8. The load (20 s from the opening; 15 of 15 picture pages,
+the pack ready in 1,520 ms): mean 8.36, p95 9.10, worst 23.36, 9 missed.
+
+**What it says.** The meme set holds 120 Hz on q3x in every row but one: means 8.33 to 8.42 ms, p95 about 9 to 9.3 ms,
+single stalls of 15 to 20 ms in about a third of the rows. The row that does not is **everything at the top**: GPU 98 %,
+10.74 ms, 26 missed, although link brightness's top is x4 since v336. On q3u (part 25) the same row, with brightness x8,
+was 8.85 ms with GPU 84 to 97 %. So the overrun is the tops of node size, picture size and link width together (the fill
+near a dense cloud), not link brightness, and q3x shows it more strongly; a different device, so not a regression of v336.
+Each top alone stays within the frame. It is a look the owner chooses in the studio, not a fault of the viewer; it is noted
+for the shared viewer's look rows (V1 to V3) and not fixed here. The 16 meme pictures and 4 datanet pictures were not
+looked at (28 to 61 KB each, not empty; `bench.mjs pic <id>`).
+
