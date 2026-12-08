@@ -9,6 +9,19 @@ says how much a story can draw in a headset.
 
 ## Starting
 
+The quick way (8 December 2026, `tools/packages/AUTHORING.md`, "Quick start"): one command does steps 1 to 4 below, with
+the key and the set's name put in everywhere:
+
+```
+node tools/packages/new.mjs <key> --title "Your title" --build    # --globe: from the globe template; --set <name>
+node tools/packages/check.mjs packages/<key> --load
+```
+
+It refuses a key that is not one, or that the app or the address uses, writes `packages/<key>/` (`story.json` with the
+lowest `needs` the template's parts allow, `README.md`, `src/` from this folder with `orb` renamed, the data as
+`<KEY>_DATA` in `sets/data.js` and its own `src/test-data.mjs`), builds `main.js` and lists it (`--build`). The fields it
+cannot know say `FILL IN`, and `check.mjs` warns until you write them. By hand, as follows.
+
 1. Pick a key: the folder's name, a lower-case letter then 1 to 30 lower-case letters, digits or `-`; not a key of
    `stories/list.js` and not one of the words the address uses (the list in `SPEC.md`).
 2. Copy this folder to `packages/<key>/src/`. Leave `minis.js` out until you make a miniature (or rename its `yourkey`
@@ -47,6 +60,10 @@ says how much a story can draw in a headset.
 
 - `sets/`: one file per set (`SETS.<name> = function (K) { ... }`, the contract in `packages/lbi/src/SPEC.md`, "What a set
   exports"), listed in `build.mjs`'s `SETS`; a file of helpers the sets share (the example's `net.js`) goes first.
+  `sets/data.js` is such a file: the story's data and the numbers its words quote (`YOURKEY_DATA`, `<KEY>_DATA` once
+  `new.mjs` has named it; one constant, its last line `if (typeof module !== 'undefined') module.exports = ...;`, which the
+  build drops, so a test in Node can read it), read by the set (`YOURKEY_DATA.N`) and by `e3_story.js` as `FACTS`
+  (`tools/packages/AUTHORING.md`, sections 3 and 4).
   Another story's set is `'<key>/<set>'` in the same list (`'lbi/body'`: `tools/packages/AUTHORING.md`, section 3,
   "Another story's set"). Replace `orb.js` with your own.
 - `timeline.json` (7 December 2026): the story's chapters and every timed change as data (`tools/packages/AUTHORING.md`,

@@ -33,6 +33,8 @@ const NARROW = { orb: { default: 1.15 } };
 //#use f2 word listOf
 //#use inkCol swCol
 const CYAN = '#46d9ff', AMBER = '#ffb43b', MAGENTA = '#ff5ad9';
+// the numbers the story quotes, computed once from the data (sets/data.js), never typed into the text
+const FACTS = YOURKEY_DATA.facts;
 
 function buildStory() {
   const step = (line, col, b, text) => `<li data-line="${line}" data-col="${col}" style="border-left-color:${swCol(col)}"><b style="color:${inkCol(col)}">${esc(b)}</b>${text}</li>`;
@@ -45,7 +47,7 @@ function buildStory() {
   const html = {
     title: `<h1 data-line="title.title">${esc(XR_TITLE)}</h1>
       <p class="lede" data-line="title.lede">A story package, made from the template</p>
-      ${turns(`<p data-line="title.points">Points gather into a ball.</p>
+      ${turns(`<p data-line="title.points">${fmt(FACTS.points)} points gather into a ball.</p>
         <ul class="steps">${step('title.set', CYAN, 'A set', 'one 3D scene, faded in and out by the story')}</ul>`,
       `<p data-line="title.copy">Copy tools/packages/template to packages/&lt;key&gt;/src and make it yours.</p>
         <p class="credits" data-line="title.credits">Made with the app's kit and engine.</p>`)}`,

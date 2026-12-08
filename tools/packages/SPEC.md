@@ -247,6 +247,12 @@ explore mode) and its own sets and story, as the built stories are made (`docs/a
 story's own code, put together by the shell when it opens, so the app's later changes to the shared parts reach it with
 no build ("Put together when it opens" below); without, the whole program, which the app's later changes reach only when
 its author builds it again. `packages/hello/` is the example (on the Experiments set, or `#hello`), in the new form.
+`node tools/packages/new.mjs <key> [--globe] [--set <name>] [--title "..."] [--build] [--root <dir>]` (8 December 2026)
+does the copying and renaming: it refuses a key that is not one or that `stories/list.js`, the address or a folder
+already has, copies the template (or `template-globe`) to `packages/<key>/src/` with its set and data renamed for the key
+(`<KEY>_DATA` in `sets/data.js`, a test of it in `src/test-data.mjs`), writes `story.json` (hidden, `engine` 1, the
+lowest `needs` the template's parts allow, the fields it cannot know as `FILL IN`, which `check.mjs` warns about) and a
+`README.md`, and with `--build` builds and scans (`AUTHORING.md`, "Quick start"; its test `test-new.mjs`).
 
 ### Put together when it opens (`engine`, v276)
 

@@ -1,11 +1,12 @@
-// The template's set (replace it with your own): points that gather into a ball and spread out, and a lit core.
+// The template's set (replace it with your own): points that gather into a ball and spread out, and a lit core; how many
+// and their seed are the data's (sets/data.js, YOURKEY_DATA).
 // The contract is packages/lbi/src/SPEC.md, "What a set exports": a group, params (names start with the set's key; <key>_a is
 // its fade, the engine's), update(S, t) depending only on the params and the time, anchors, labels, cam views,
 // controls and explore(c).
 SETS.orb = function (K) {
   const { THREE, clamp, lerp, prog } = K;
   const set = K.newSet('orb');
-  const r = K.rng(7), n = 1500, g = K.pointsGeo(n), P = g.attributes.position.array, home = new Float32Array(n * 3), far = new Float32Array(n * 3), when = new Float32Array(n);
+  const r = K.rng(YOURKEY_DATA.SEED), n = YOURKEY_DATA.N, g = K.pointsGeo(n), P = g.attributes.position.array, home = new Float32Array(n * 3), far = new Float32Array(n * 3), when = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const u = K.unit(r), d = 0.55 + 0.15 * r(), f = 1 + 0.5 * r();
     home.set([u[0] * d, u[1] * d, u[2] * d], 3 * i); far.set([u[0] * d * f, u[1] * d * f, u[2] * d * f], 3 * i);

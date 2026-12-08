@@ -35,6 +35,8 @@ const NARROW = { earth: { default: 1.15 } };
 //#use f2 word listOf
 //#use inkCol swCol
 const CYAN = '#46d9ff', AMBER = '#ffb43b', MAGENTA = '#ff5ad9';
+// the numbers the story quotes, computed once from the data (sets/data.js), never typed into the text
+const FACTS = YOURKEY_DATA.facts;
 
 function buildStory() {
   const step = (line, col, b, text) => `<li data-line="${line}" data-col="${col}" style="border-left-color:${swCol(col)}"><b style="color:${inkCol(col)}">${esc(b)}</b>${text}</li>`;
@@ -52,7 +54,7 @@ function buildStory() {
       `<p data-line="title.copy">Copy tools/packages/template-globe to packages/&lt;key&gt;/src and make it yours.</p>
         <p class="credits" data-line="title.credits">Made with the app's kit, engine and globe parts.</p>`)}`,
     places: `<h2 data-line="places.title">Places</h2>
-      <p data-line="places.fade">A label pinned to a place fades as the place turns away behind the globe.</p>
+      <p data-line="places.fade">A label pinned to a place fades as the place turns away behind the globe. The data names ${FACTS.places === 1 ? 'one place' : `${fmt(FACTS.places)} places`}.</p>
       ${legendHTML([[CYAN, 'Vienna, a place by name', 'places.vienna'], [AMBER, 'Tokyo, a place by number', 'places.tokyo']])}
       <p data-line="places.explore" class="amber">Explore mode follows: the globe's views as buttons.</p>
       <p data-line="places.go"><button class="btn primary" id="btnGoExplore" type="button">Explore</button></p>`,
