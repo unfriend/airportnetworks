@@ -1,16 +1,20 @@
 {
-  "version": "networks-v332",
+  "version": "networks-v333",
   "date": "2026-12-08",
   "new": [
-    "People in a shared room get gender-neutral handles until they pick a name: Glitch, Nova, Cipher, Pixel and 36 more, in place of the sixteen scientists' first names.",
-    "Two people in one room no longer share a random name: whoever came in later takes one nobody in the room has. A name someone picked is never changed.",
-    "Another name in the headset's menu picks one nobody in the room has.",
-    "A headset that kept one of the old names from Another name gets a handle once; a name typed in the Shared dialog stays."
+    "Ask a headset from the laptop (developer mode, the Shared dialog's Setting up a room): each headset has Ask to check and Re-align. The wearer is asked in AR whether both orange crosses sit on the tape, and the answer shows in the list: checked by eye, crosses off, later, or no answer yet.",
+    "Re-align from the laptop never moves a worn headset's scene by itself: the wearer is asked first, with Re-align and Later.",
+    "Ask the unchecked asks every lined-up headset in AR that has not been checked yet, one a second, and leaves out a headset that said Later in the last 5 minutes.",
+    "Where the shared space measures it, the list says how far a headset's calibration is from another's, in amber over 10 cm.",
+    "A headset in VR, not lined up or without spots opens its room setup guide instead, with a note why. Bench mode and the performance run ignore asks.",
+    "For story authors: node tools/packages/new.mjs <key> makes a new story package from the template, and the checks now catch a headset panel that throws, a slider without its drawing part, and a needs set too low."
   ],
   "test": [
-    "The collab round --recall: a page given another page's random name takes a free one, without keeping it, and the page that was in the room first keeps its own. The rest of the round passes as before."
+    "The collab round --staff (17 checks): the buttons in developer mode only, the check with the staff's reason and its Yes in the list, Re-align asked first with Later and with Re-align, Ask the unchecked staggered and its rules, the 10 s limit, two pages asking one headset, the distance line, bench mode and non-headsets ignoring an ask, an older app reading as before. The rounds --guide and the relay's test pass.",
+    "tools/packages/test-check.mjs (86 checks) and test-new.mjs (65 checks); every story still builds byte for byte; check.mjs --load paints the headset panel of airports, soil and hello on every tab."
   ],
   "untested": [
-    "On real headsets: the new names on the name tags and in the menu, and twenty headsets joining at once each ending with a name of its own."
+    "On real headsets: how a wearer takes a question nobody near them asked, where the panel shows and its chime, how a remote Re-align lands, and the distance line from two headsets calibrated on the spots.",
+    "With twenty headsets at once: Ask the unchecked over a whole room."
   ]
 }

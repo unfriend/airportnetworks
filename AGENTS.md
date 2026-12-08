@@ -137,7 +137,7 @@ file gets at most a line per feature, and only when an agent needs it before it 
   Everyone's settings back to the defaults (v328, the same two places): every other headset's settings to the defaults and
   developer mode off, once (`reset`) or on joining (`fresh`, the link's `&fresh`; FORMAT networks-70; collab `--reset`).
   v329: join and leave sounds off (`hush`), a pick held until the presser has loaded (`hold`), FORMAT networks-71 (`--hush`, `--hold`).
-  v330: Record every device (`rec`: every device in the room records a run log, 30 minutes at most), hand lines in every run log (`hands sent`, `people drawn`; `notes.mjs hands <id>`), FORMAT networks-72 (`--recall`). v331: a still ray tested by unit directions (`stillIn`, `hlDeg`: presences arrive rounded).
+  v330: Record every device (`rec`: every device in the room records a run log, 30 minutes at most), hand lines in every run log (`hands sent`, `people drawn`; `notes.mjs hands <id>`), FORMAT networks-72 (`--recall`). v331: a still ray tested by unit directions (`stillIn`, `hlDeg`: presences arrive rounded). v333: ask a headset from the laptop (developer mode, *Setting up a room*: *Ask to check*, *Re-align*, *Ask the unchecked*; one-off `q.ask`, answers on presence `lu`; collab `--staff`).
 - A change to one package's files alone needs no new `VERSION`: its fingerprint in `packages/index.json`
   reaches devices. A story's author publishes with `node tools/packages/publish.mjs <key> "<what changed>"`
   (`docs/working-on-a-story.md`).
@@ -178,6 +178,8 @@ file gets at most a line per feature, and only when an agent needs it before it 
   the template use them (`tools/engine/SPEC.md`, "Panes and state described once"; `tools/packages/AUTHORING.md` 5 and 6).
 - The timeline as data (v312, step 16): a story's chapters and timed changes in `src/timeline.json` (pasted as `TIMELINE`, the parts `TL_KINDS` ... `tlApply` in `tools/engine/e3_story.js`), a copy's Timing edited in the studio's lane view on a page, and `node tools/engine/bake.mjs <key>` writing a copy's timing back; hello and, since v320, airports (`tools/engine/SPEC.md`; `tools/packages/AUTHORING.md` 4); both templates start on it (v321);
   airports keeps its narration's timing beside it too (v321, `tlNarration`, the studio's Voice lane; SPEC "The narration as data").
+- A new story: `node tools/packages/new.mjs <key> [--globe]` (v333) writes a package from the template; the build checks each
+  pane row's drawing parts and `needs` (printing the lowest), `check.mjs --load` paints the headset panel (`AUTHORING.md`, "Quick start").
 - The framework's checks (v321): each build writes `src/program.json` (the part-reach record: `all.mjs` names the stories a
   shared part's change reached and the proofs to run), `node tools/test-own.mjs` runs every story's and tool's own test in
   one go, and `tools/packages/check.mjs` warns (never fails) on the story rules nothing else checks (`AUTHORING.md` 8).
