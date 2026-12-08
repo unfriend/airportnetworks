@@ -27,32 +27,32 @@
 - 1541: Focus mode (3.4 KB)
 - 1573: Phones and tablets (`HOST.handheld`) (6.1 KB)
 - 1632: Panels per story (1.4 KB)
-- 1653: Developer mode (`HOST.dev`) (7.5 KB)
-- 1722: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
-- 1834: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1879: The two sound switches and the narration switch (4.4 KB)
-- 1932: What plays when, and the background (2.3 KB)
-- 1965: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1998: Sounds inside the stories (phase 2) (4.5 KB)
-- 2040: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 2091: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2154: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 2185: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
-  - 2217: Run logs (*Record a run*) (7.0 KB)
-  - 2282: Reading notes in a headset (v148) (2.4 KB)
-- 2308: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2438: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
-  - 2709: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
-- 2748: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2792: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2857: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2901: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2988: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3054: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3169: Links out of the app (`HOST.link`, v297) (4.4 KB)
-- 3213: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3321: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3412: From CLAUDE.md (6.1 KB)
+- 1653: Developer mode (`HOST.dev`) (7.8 KB)
+- 1724: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
+- 1836: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1881: The two sound switches and the narration switch (4.4 KB)
+- 1934: What plays when, and the background (2.3 KB)
+- 1967: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2000: Sounds inside the stories (phase 2) (4.5 KB)
+- 2042: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 2093: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2156: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 2187: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
+  - 2219: Run logs (*Record a run*) (7.0 KB)
+  - 2284: Reading notes in a headset (v148) (2.4 KB)
+- 2310: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2440: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
+  - 2711: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
+- 2750: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2794: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2859: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2903: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2990: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3056: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3171: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3216: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3324: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3415: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1714,10 +1714,12 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
     refuse it (a real link also keeps a middle click and Copy link). What `HOST.link` holds back stays held: on the
     headset bench (`HOST.benchSoon`, `HOST.bench.on()` or `hold()`) and in the performance run a click opens nothing and
     the page's message line says *Links open nothing on the headset bench or in the performance run.* (`HOST.link.hold(ev)`,
-    `HOST.link.held()`; "Links out of the app" below). The headset menu has no such link: a session's own menu is not the
-    start page. Nothing in a room's keys or `collab.state()` (no `FORMAT` change), no new file for `SHELL`. The smoke block
-    `developer mode` checks it (hidden off, shown on at the foot and in More, the address, a new tab, held on the bench,
-    the page answering 200).
+    `HOST.link.held()`; "Links out of the app" below), with Ctrl, Cmd or Shift too (they come as a click) and a middle
+    click (an `auxclick`, button 1, held in its own listener at the foot and in More); only the browser's context menu
+    (*Open link in new tab*) is not held, a person's own choice. The headset menu has no such link: a session's own menu is
+    not the start page. Nothing in a room's keys or `collab.state()` (no `FORMAT` change), no new file for `SHELL`. The smoke block
+    `developer mode` checks it (hidden off, shown on at the foot and in More, the address, a new tab by a click and by a
+    middle click, held on the bench for a click, a middle click and Ctrl or Cmd, the page answering 200).
 
 ## Sound belongs to the shell (`HOST.audio`)
 
@@ -3207,8 +3209,9 @@ story or the studio never calls `window.open` itself (`tools/packages/check.mjs`
 - The one opening that does not go through `HOST.link` (8 December 2026): developer mode's link to the architecture page
   (`#devArch` and its copy in More, "Developer mode (`HOST.dev`)" above), a plain same-origin `<a target="_blank">` to
   `architecture.html` beside the app, since the address rule's https only would refuse it on a local http test server. It
-  keeps the gate's hold: `HOST.link.hold(ev)` (its click handler) stops it on the bench and in the performance run with the
-  same words, and `HOST.link.held()` says whether the gate holds now.
+  keeps the gate's hold: `HOST.link.hold(ev)` (its click handler, and its `auxclick` handler for a middle click) stops it on
+  the bench and in the performance run with the same words, and `HOST.link.held()` says whether the gate holds now; the
+  browser's context menu alone can still open it there.
 
 ## Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`)
 

@@ -4635,6 +4635,8 @@ HOST.focus = (function () {
   el('fcCtl').addEventListener('click', () => drawer(!F.drawer));
   el('fcHandle').addEventListener('click', () => drawer(false));
   el('fcMore').addEventListener('click', () => menu(el('fcMenu').hidden));
+  // (a middle click on the architecture page's link comes as auxclick, not click: held the same; HOST.dev)
+  el('fcMenu').addEventListener('auxclick', ev => { if (ev.button === 1 && ev.target.closest('a[data-arch]')) { menu(false); HOST.link.hold(ev); } });
   el('fcMenu').addEventListener('click', ev => {
     if (ev.target.closest('a[data-arch]')) { menu(false); HOST.link.hold(ev); return; }   // (the link opens its page itself: only the bench and the performance run hold it)
     const b = ev.target.closest('button');
@@ -4979,9 +4981,12 @@ HOST.dev = (function () {
   // (target _blank, rel noopener noreferrer), not HOST.link: it is the app's own page on the same origin, its relative
   // address resolved against the app's folder (the relay, GitHub Pages under its path, a local http server), where
   // HOST.link's rule takes https only and would refuse a local test server; a real link also keeps a middle click and Copy
-  // link. What HOST.link holds back stays held: on the headset bench and in the performance run it opens nothing
-  // (HOST.link.hold). Never in a headset session: the headset menu has no such link
+  // link. What HOST.link holds back stays held: on the headset bench and in the performance run a click opens nothing
+  // (HOST.link.hold), Ctrl, Cmd and Shift with it too (they come as click), and a middle click (auxclick, button 1); only
+  // the browser's own context menu (Open link in new tab) is not held, a person's own choice. Never in a headset session:
+  // the headset menu has no such link
   el('devArch').addEventListener('click', ev => HOST.link.hold(ev));
+  el('devArch').addEventListener('auxclick', ev => { if (ev.button === 1) HOST.link.hold(ev); });
   function set(on) { D.on = !!on; put('devMode', D.on ? 'on' : 'off'); sync(); HOST.listRev++; if (HOST.cards) HOST.cards(); if (D.on && HOST.mods) HOST.mods.load('notes'); }   // (the hidden story packages' cards; v230: the Experiments set's performance run cards, every card arch built again, HOST.listRev)
   el('devGot').addEventListener('click', () => { gotIt(); D.later = true; card(false); });
   el('devLater').addEventListener('click', () => { D.later = true; card(false); });

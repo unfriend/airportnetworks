@@ -23137,12 +23137,12 @@ if (runs('developer mode')) {
   // (8 December 2026; the owner: "add a link to it on the start page in developer mode") the architecture page: a plain link
   // (#devArch) at the Stories screen's foot and a copy in More, only while developer mode is on, architecture.html beside the
   // app in a new tab; the bench (HOST.benchSoon here) opens nothing, as HOST.link would not
-  await step('developer mode: the architecture page\'s link at the Stories screen\'s foot and in More: hidden when off, shown when on, architecture.html beside the app in a new tab; the bench holds it; the page answers 200', async () => {
+  await step('developer mode: the architecture page\'s link at the Stories screen\'s foot and in More: hidden when off, shown when on, architecture.html beside the app in a new tab; the bench holds it (a click, a middle click, Ctrl or Cmd); the page answers 200', async () => {
     const bad = [], J = x => JSON.stringify(x), want = new URL('architecture.html', base).href;
     const look = sel => dp.evaluate(sel => { const a = document.querySelector(sel); return a ? { shown: !a.hidden && getComputedStyle(a).display !== 'none' && a.getBoundingClientRect().width > 0, href: a.href, target: a.target, rel: a.rel, label: a.textContent, title: a.title } : null; }, sel);
     const fine = f => !!f && f.shown && f.href === want && f.target === '_blank' && /\bnoopener\b/.test(f.rel) && f.label === 'Architecture' && /architecture page/.test(f.title) && /new tab/.test(f.title);
     // (a click on it: the address of the tab it opened, or '' when none came)
-    const opens = async sel => { const [tab] = await Promise.all([ctx.waitForEvent('page', { timeout: 15000 }).catch(() => null), dp.click(sel)]); if (!tab) return ''; await tab.waitForLoadState('domcontentloaded').catch(() => {}); const u = tab.url(); await tab.close(); return u; };
+    const opens = async (sel, how) => { const [tab] = await Promise.all([ctx.waitForEvent('page', { timeout: 15000 }).catch(() => null), dp.click(sel, how)]); if (!tab) return ''; await tab.waitForLoadState('domcontentloaded').catch(() => {}); const u = tab.url(); await tab.close(); return u; };
     // the start page with developer mode off (switched on by hand below, so what is new does not come over the foot)
     await open('#dev=off');
     const f0 = await look('#devArch');
@@ -23152,14 +23152,25 @@ if (runs('developer mode')) {
     if (!fine(f1)) bad.push('with developer mode switched on, the foot\'s link: ' + J(f1) + ' (want ' + want + ')');
     const u1 = await opens('#devArch');
     if (u1 !== want || !(await dp.evaluate(() => HOST.picking))) bad.push('the foot\'s link opened ' + J(u1) + ', this page on the Stories screen: ' + await dp.evaluate(() => HOST.picking));
+    // (a middle click comes as auxclick, not click: it opens the page too while nothing holds it)
+    const u1m = await opens('#devArch', { button: 'middle' });
+    if (u1m !== want) bad.push('a middle click on the foot\'s link opened ' + J(u1m));
     // the bench (about to come on): the click opens nothing and says so, as HOST.link does
     const n0 = ctx.pages().length;
     await dp.evaluate(() => { window.__bs = HOST.benchSoon; HOST.benchSoon = true; });
     await dp.click('#devArch');
     await dp.waitForTimeout(1200);
     const held = { pages: ctx.pages().length - n0, say: await dp.evaluate(() => document.getElementById('xrmsg').textContent), url: dp.url() };
+    // (and a middle click (auxclick) and a Ctrl or Cmd click (a click): each held and said again, the line cleared first)
+    for (const how of [{ button: 'middle' }, { modifiers: ['ControlOrMeta'] }]) {
+      await dp.evaluate(() => { document.getElementById('xrmsg').textContent = ''; });
+      await dp.click('#devArch', how);
+      await dp.waitForTimeout(1200);
+      held[how.button || 'ctrl'] = { pages: ctx.pages().length - n0, said: (await dp.evaluate(() => document.getElementById('xrmsg').textContent)) === 'Links open nothing on the headset bench or in the performance run.' };
+    }
     await dp.evaluate(() => { HOST.benchSoon = window.__bs; delete window.__bs; });
     if (held.pages || held.say !== 'Links open nothing on the headset bench or in the performance run.' || /architecture/.test(held.url)) bad.push('on the bench the link was not held: ' + J(held));
+    if (held.middle.pages || !held.middle.said || held.ctrl.pages || !held.ctrl.said || /architecture/.test(dp.url())) bad.push('on the bench a middle or Ctrl click was not held: ' + J(held));
     await dp.click('#btnDev');
     const f2 = await look('#devArch');
     if (!f2 || f2.shown) bad.push('with developer mode switched off again, the foot\'s link: ' + J(f2));
@@ -23180,6 +23191,15 @@ if (runs('developer mode')) {
       const m1 = await dp.evaluate(() => [...document.querySelectorAll('#fcMenu > *')].map(x => x.tagName + ':' + x.textContent));
       const f3 = await look('#fcMenu a[data-arch]');
       if (!fine(f3) || m1[m1.length - 1] !== 'A:Architecture' || m1[m1.length - 2] !== 'BUTTON:What is new') bad.push('with developer mode on, More: ' + J([m1, f3]));
+      // (on the bench a middle click on More's link opens nothing either, and More closes)
+      const n1 = ctx.pages().length;
+      await dp.evaluate(() => { window.__bs = HOST.benchSoon; HOST.benchSoon = true; document.getElementById('xrmsg').textContent = ''; });
+      await dp.click('#fcMenu a[data-arch]', { button: 'middle' });
+      await dp.waitForTimeout(1200);
+      const mid = { pages: ctx.pages().length - n1, said: (await dp.evaluate(() => document.getElementById('xrmsg').textContent)) === 'Links open nothing on the headset bench or in the performance run.', closed: await dp.evaluate(() => document.getElementById('fcMenu').hidden) };
+      await dp.evaluate(() => { HOST.benchSoon = window.__bs; delete window.__bs; });
+      if (mid.pages || !mid.said || !mid.closed) bad.push('on the bench a middle click on More\'s link: ' + J(mid));
+      await dp.click('#fcMore');
       const u3 = await opens('#fcMenu a[data-arch]');
       const closed = await dp.evaluate(() => document.getElementById('fcMenu').hidden);
       if (u3 !== want || !closed) bad.push('More\'s link opened ' + J(u3) + ', More closed after: ' + closed);
