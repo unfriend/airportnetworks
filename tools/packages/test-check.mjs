@@ -3,10 +3,10 @@
 // - random: Math.random in a set's update, in a function of the set it calls, a clock that times a motion there; not a
 //   seeded draw at load, a clock that marks a start or budgets the update's own work, a live simulation AGENTS.md names
 //   (the flock), or a line kept by // check: allow random;
-// - alloc: an object or array literal and new ... in a set's update, its loop and its forEach, a draw hook, the story's own
-//   copy of a frame hook; not under an if, a ternary, || or after a guard's return, not a pattern being destructured, an
-//   index (P.in[0]), a function only defined there, or anything at load;
-// - traverse: in an update, not under an if;
+// - alloc: an object or array literal and new ... in a set's update, its for, while and do loops and its forEach, a draw
+//   hook, the story's own copy of a frame hook; not under an if (in a loop too), a ternary, || or after a guard's return, not
+//   a pattern being destructured, an index (P.in[0]), a function only defined there, or anything at load;
+// - traverse: in an update and its while loop, not under an if;
 // - timer: one whose handle is not kept, one kept and not cleared in dispose(), one kept where no dispose is found (said
 //   so); not one dispose clears (itself or by a function it calls, a list of them, a dispose whose return { is indented, a
 //   part read against the program it goes into), one that stops on LOAD.gone, an awaited sleep followed by a LOAD.gone
@@ -69,6 +69,8 @@ ok(has(story('    const p = [S.a_a, 0, 0];'), 'alloc'), 'alloc: an array literal
 ok(has(story('    const q = new THREE.Vector3(S.a_a, 0, 0);'), 'alloc'), 'alloc: new THREE.Vector3 in update warns');
 ok(has(story('    for (let i = 0; i < 4; i++) group.children[i].position.fromArray([i, 0, 0]);'), 'alloc'), 'alloc: an array in update\'s loop warns');
 ok(has(story('    group.children.forEach((c, i) => { c.userData.at = { i }; });'), 'alloc'), 'alloc: an object in a forEach of update warns');
+ok(has(story('    let k = 0;\n    while (k < 4) { group.children[k].position.fromArray([k, 0, 0]); k++; }'), 'alloc'), 'alloc: an array in update\'s while loop warns (a while\'s block is a loop\'s, not a condition\'s)');
+ok(has(story('    let k = 0;\n    do { buf = new Float32Array(k); k++; } while (k < 4);'), 'alloc'), 'alloc: new in update\'s do-while loop warns');
 ok(has(story('    cur = S.a_a;', { after: 'const mesh = new THREE.Mesh();\nmesh.onBeforeRender = (r, s, cam) => { const m = new THREE.Matrix4(); m.copy(cam.matrixWorld); };' }), 'alloc'), 'alloc: new THREE.Matrix4 in a draw hook warns');
 ok(has(story('    cur = S.a_a;', { after: 'function frameFloor(S) { const fl = [S.a, 0]; return fl; }' }), 'alloc'), 'alloc: an array in the story\'s own frameFloor (a frame hook) warns');
 ok(has(story('    cur = S.a_a;', { after: 'const frameLife = () => [0, 1];' }), 'alloc'), 'alloc: an array an arrow frame hook returns warns');
@@ -85,6 +87,7 @@ const quiet = [
   '    const later = () => [S.a_a];\n    set.later = later;',
   '    switch (S.a_a) { case 1: cur = { one: 1 }; break; default: cur = null; }',
   '    try { cur = JSON.parse(\'{}\'); } catch (e) { cur = { e }; }',
+  '    let k = 0;\n    while (k < 4) { if (S.a_a !== last) cur = { k }; k++; }',
 ];
 for (const q of quiet) ok(!has(story(q), 'alloc'), `alloc: no warning for ${JSON.stringify(q.trim().split('\n')[0])}`, none(story(q)));
 ok(!has(story('    cur = S.a_a;', { before: '  const kept = { a: [1, 2], b: new THREE.Color() };' }), 'alloc'), 'alloc: what a set makes at load does not warn');
@@ -92,6 +95,7 @@ ok(!has(story('    cur = { a: S.a_a };   // check: allow alloc (once a second at
 
 // ---- traverse
 ok(has(story('    group.traverse(o => { o.visible = S.a_a > 0; });'), 'traverse'), 'traverse: in update warns');
+ok(has(story('    let k = 0;\n    while (k < 2) { group.traverse(o => { o.visible = k > 0; }); k++; }'), 'traverse'), 'traverse: in update\'s while loop warns');
 ok(!has(story('    if (S.a_a !== last) { last = S.a_a; group.traverse(o => { o.visible = last > 0; }); }'), 'traverse'), 'traverse: under an if (when something changed) does not warn');
 
 // ---- timer

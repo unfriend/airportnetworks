@@ -2,20 +2,20 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 26: When the suites run (1.7 KB)
-- 43: Which suite after which change (9.3 KB)
+- 43: Which suite after which change (9.4 KB)
 - 86: Listing the tests and the docs' tools (3.9 KB)
-- 131: Every own test in one run (`tools/test-own.mjs`) (4.2 KB)
-- 174: The smoke test (`tools/smoke.mjs`) (56.9 KB)
-  - 221: Smoke blocks (35.2 KB)
-  - 303: `--only <words>` and `--block <id>` (1.7 KB)
-  - 322: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 332: The headset bench: testing on the real Quest from the cloud (v232) (14.6 KB)
-- 475: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (12.1 KB)
-- 553: Other tools (38.5 KB)
-- 613: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 622: Known red results on this machine (10.7 KB)
-- 662: Traps for a test writer (7.4 KB)
-- 737: Useful URL hashes and the console (4.8 KB)
+- 131: Every own test in one run (`tools/test-own.mjs`) (4.4 KB)
+- 176: The smoke test (`tools/smoke.mjs`) (56.9 KB)
+  - 223: Smoke blocks (35.2 KB)
+  - 305: `--only <words>` and `--block <id>` (1.7 KB)
+  - 324: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 334: The headset bench: testing on the real Quest from the cloud (v232) (14.6 KB)
+- 477: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (12.1 KB)
+- 555: Other tools (38.5 KB)
+- 615: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 624: Known red results on this machine (10.7 KB)
+- 664: Traps for a test writer (7.4 KB)
+- 739: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -66,7 +66,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | `output.js` | `node tools/output/test-page.mjs` |
 | a story's maths, data or sets | its `packages/<key>/src/test-*.mjs` (`node tools/test-own.mjs --only packages/<key>/`; every story's and the engine's own tests at once: `node tools/test-own.mjs`, "Every own test in one run"); a changed set: `node tools/engine/shot.mjs <key> <set>` (or the story's own `src/shot.mjs`: dive, flock, pass, tutorial and zoom keep one), then `sweep.mjs` |
 | a package or the template | `node tools/packages/check.mjs packages/<key> --load` |
-| `tools/packages/check.mjs` or `lint.mjs` (the story rules' warnings) | `node tools/packages/test-check.mjs` (under a second, a case that warns and one that does not for each kind), then `check.mjs` over every package (`for d in packages/*/; do node tools/packages/check.mjs $d; done`, about 30 s) and `node tools/packages/check.mjs --engine` (the engine's parts, under a second): each still `ok`, and a new or vanished `warn` line explained |
+| `tools/packages/check.mjs` or `lint.mjs` (the story rules' warnings) | `node tools/packages/test-check.mjs` (under a second, a case that warns and one that does not for each kind; `node tools/test-own.mjs` runs it too), then `check.mjs` over every package (`for d in packages/*/; do node tools/packages/check.mjs $d; done`, about 30 s) and `node tools/packages/check.mjs --engine` (the engine's parts, under a second): each still `ok`, and a new or vanished `warn` line explained |
 | `ik.js`, `bodies.js`'s mannequin | `node tools/studio/test-ik.mjs` |
 | the studio's images or converter | `node tools/studio/test-images.mjs`, `tools/studio/convert.mjs <model>` |
 | a studio record's fields (`norm` and the files it calls: a field that names an item or a file), `tools/studio/engine/prefab.js` | `node tools/studio/test-prefab.mjs` (after `node tools/studio/build.mjs`) |
@@ -141,13 +141,15 @@ this checkout by default; hello needs release 312), `--list` (what runs and what
 `--help`.
 
 - What runs, found afresh each time (a new `test-*.mjs` in these folders is in without a word): `packages/<key>/src/test-*.mjs`
-  and `packages/<key>/src/data/test-*.mjs` (ppicell's five), `tools/engine/test-*.mjs`, `tools/studio/test-*.mjs`, and
-  by name `relay/test-r2.mjs`, `tools/nets/test.mjs`, `tools/nets/test-convert.mjs`, `tools/nets/memes/test.mjs` (it
-  passes as *skipped* without its sample folder) and `node packages/spatial/src/layout.mjs --check`. Known by name
+  and `packages/<key>/src/data/test-*.mjs` (ppicell's five), `tools/engine/test-*.mjs`, `tools/studio/test-*.mjs`,
+  `tools/packages/test-*.mjs` (`test-check.mjs`, the story rules' warnings, since 8 December 2026), and by name
+  `relay/test-r2.mjs`, `tools/nets/test.mjs`, `tools/nets/test-convert.mjs`, `tools/nets/memes/test.mjs` (it passes as
+  *skipped* without its sample folder) and `node packages/spatial/src/layout.mjs --check`. Known by name
   (`KNOWN` in the file): test-bake given `--app` (a relay of its own for its minute, on a free port), the browser parts,
   the longer timeouts, and pass's `test-sets.mjs`, which reads the cut-out originals a plain build of pass writes into
   `packages/pass/src/gen/` (git-ignored): when they are missing the runner builds pass first, only after the build's
-  `--check` passes, so no committed file changes, and says so in a line; a run may leave that folder behind.
+  `--check` passes, so no committed file changes, and says so in a line; the two within the test's own timeout (a build
+  past it is stopped and the test reads `TIME`, since 8 December 2026); a run may leave that folder behind.
 - Temporary files and processes: not every test removes its own temporary files (`tools/nets/test-convert.mjs` keeps
   its dataset and sets; a test cut off leaves its folder), so each test runs with a folder of its own as `TMPDIR`, `TMP`
   and `TEMP`: with `--logs` under `<logs>/tmp/<test>`, all kept; else in one folder of the system's for the run, where a

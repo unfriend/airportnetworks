@@ -6,6 +6,7 @@
 //   packages/<key>/src/test-*.mjs and packages/<key>/src/data/test-*.mjs   a story's maths, data and sets
 //   tools/engine/test-*.mjs                                                 the shared engine's parts, groups, uses, timeline
 //   tools/studio/test-*.mjs                                                 the studio's solver, pictures and textures
+//   tools/packages/test-*.mjs                                               check.mjs's story rules' warnings (lint.mjs)
 //   relay/test-r2.mjs, tools/nets/test.mjs, tools/nets/test-convert.mjs, tools/nets/memes/test.mjs,
 //   packages/spatial/src/layout.mjs --check                                 cheap ones of other folders
 // Those that need more than a plain run are known by name (KNOWN below): tools/engine/test-bake.mjs is given --app (this
@@ -14,7 +15,8 @@
 // switch; test-bake and spatial's layout.mjs --check are browser runs only, so --no-browser leaves them out (said in the
 // table); pass's test-sets.mjs reads the cut-out originals a plain build of pass writes into its src/gen/ (git-ignored):
 // built first when they are missing, only when the build's --check passes (main.js then comes out byte for byte the
-// same), and said in a line; so a run may leave packages/pass/src/gen/ behind, and nothing else in the checkout.
+// same), the two within the test's own timeout (a build past it is stopped and the test reads TIME), and said in a line;
+// so a run may leave packages/pass/src/gen/ behind, and nothing else in the checkout.
 // Temporary files: not every test removes its own (tools/nets/test-convert.mjs keeps its dataset and sets; a test cut off
 // leaves its folder), so each test runs with a temporary folder of its own (TMPDIR, TMP and TEMP set to it): under
 // <logs>/tmp/<test> with --logs, all kept; else in one folder the system's (os.tmpdir()) gets for the run, where a passed
@@ -90,7 +92,7 @@ const LEFT = [
 const ls = (d, re) => { try { return fs.readdirSync(path.join(ROOT, d)).filter(f => re.test(f)).sort().map(f => d + '/' + f); } catch (e) { return []; } };
 const found = [];
 for (const k of fs.readdirSync(path.join(ROOT, 'packages')).sort()) found.push(...ls(`packages/${k}/src`, /^test-.*\.mjs$/), ...ls(`packages/${k}/src/data`, /^test-.*\.mjs$/));
-found.push(...ls('tools/engine', /^test-.*\.mjs$/), ...ls('tools/studio', /^test-.*\.mjs$/));
+found.push(...ls('tools/engine', /^test-.*\.mjs$/), ...ls('tools/studio', /^test-.*\.mjs$/), ...ls('tools/packages', /^test-.*\.mjs$/));
 for (const f of EXTRA) if (fs.existsSync(path.join(ROOT, f)) && !found.includes(f)) found.push(f);
 const tests = found.filter(f => !ONLY || ONLY.some(w => f.includes(w))).map(f => {
   const k = KNOWN[f] || {}, t = { file: f, args: [...(k.args || [])], timeout: CAP || k.timeout || 300, skip: '', before: k.before || null };
@@ -120,14 +122,20 @@ const firstErrors = out => {
   return (bad.length ? bad : L.slice(-3)).slice(0, 3).map(l => l.slice(0, 220));
 };
 // (a build a test reads the output of: its --check first, then the build itself, which then writes only what is not
-// committed; null when done, else why not)
-function prepare(b) {
+// committed; both together within the test's own timeout of s seconds, the build stopped past it (spawnSync's timeout: a
+// stuck build would hold the whole run, before the test's own timer exists); null when done, else [status, why])
+function prepare(b, s) {
   if (!b || fs.existsSync(path.join(ROOT, b.missing))) return null;
-  const go = a => spawnSync(process.execPath, [path.join(ROOT, b.build), ...a], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 });
-  if (go(['--check']).status !== 0) return `${b.missing} is missing and node ${b.build} --check fails: build it first`;
+  const by = Date.now() + s * 1000;
+  const go = a => spawnSync(process.execPath, [path.join(ROOT, b.build), ...a], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26, timeout: Math.max(1000, by - Date.now()) });
+  const over = (r, how) => (r.error && r.error.code === 'ETIMEDOUT' ? ['TIME', `node ${b.build}${how} (building what the test reads) took over ${s} s: stopped`] : null);
+  const c = go(['--check']);
+  if (over(c, ' --check')) return over(c, ' --check');
+  if (c.status !== 0) return ['FAIL', `${b.missing} is missing and node ${b.build} --check fails: build it first`];
   const r = go([]);
+  if (over(r, '')) return over(r, '');
   if (r.status === 0 && fs.existsSync(path.join(ROOT, b.missing))) { console.log(`        (built ${path.dirname(b.missing)}/, git-ignored, with node ${b.build}: its --check passed, so no committed file changed)`); return null; }
-  return `node ${b.build} did not write ${b.missing}`;
+  return ['FAIL', `node ${b.build} did not write ${b.missing}`];
 }
 // ---- each test's own temporary folder, and the process groups running
 const TMPBASE = LOGS ? path.join(LOGS, 'tmp') : null;
@@ -155,8 +163,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { for (const p of running) stop(p, 'SIGTERM'); console.log(`\n(${sig}: ${running.size} running test${running.size === 1 ? '' : 's'} stopped)`); process.exit(130); });
 function run(t) {
   if (t.skip) return Promise.resolve({ file: t.file, status: 'skip', s: 0, last: t.skip, first: [] });
-  const no = prepare(t.before);
-  if (no) return Promise.resolve({ file: t.file, status: 'FAIL', s: 0, last: no, first: [no] });
+  const p0 = Date.now(), no = prepare(t.before, t.timeout);
+  if (no) return Promise.resolve({ file: t.file, status: no[0], s: (Date.now() - p0) / 1000, last: no[1], first: [no[1]] });
   return new Promise(res => {
     const t0 = Date.now(), tmp = tmpFor(t);
     let out = '', timedOut = false, outlived = false, done = false;
