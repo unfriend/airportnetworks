@@ -17,7 +17,11 @@
 //   story with its own keeps it, a missing file with no default (a defaults folder without it; e3_story.js always) is
 //   refused; the template (tools/packages/template/engine: e3_story.js and e4_explore.js only, since 7 December 2026)
 //   takes all five defaults and builds clean (no name twice, the whole program compiles, SET_ORDER declared), and a story
-//   that takes the default e2_scene.js without a SET_ORDER of its own is refused; each real story whose own e1_head.js,
+//   that takes the default e2_scene.js without a SET_ORDER of its own is refused; (F3) the template declares no SET_ORDER
+//   and gets the one the build writes from its sets (withOrder; a story's own kept), its SCENES checked against them
+//   (orderFaults; both read as tokens, and orderWarnings says what it cannot read and a first set that is not the first
+//   scene), and @story-std, @story-end and @explore-std are pinned, in the order the program reads them as it
+//   starts; each real story whose own e1_head.js,
 //   e2_scene.js, e5_xr.js, e6_panels.js or e7_app.js reads as the default builds the same text without it (the files the
 //   main conversation may delete);
 // - the duplicate-name check: a part a group brings and the story's own declaration, the same part taken twice (a group
@@ -39,7 +43,7 @@ import crypto from 'crypto';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { GROUPS, groupNames, checkGroups, resolve, engineFile, topLevel, DEFAULTS } from './groups.mjs';
-import { texts, dupes, compiles, needDecl, ENGINE, programText, programCheck, PROGRAM_MOVED } from './story.mjs';
+import { texts, dupes, compiles, needDecl, ENGINE, programText, programCheck, PROGRAM_MOVED, withOrder, orderFaults, orderWarnings, declaresOrder, storyFiles } from './story.mjs';
 import { read as readTimeline, pasteText } from './timeline.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 let fails = 0, checks = 0;
@@ -59,13 +63,20 @@ ok(on.join(' ') === [...xr.slice(0, zi + 1), 'xrOn', ...xr.slice(zi + 1)].join('
 ok(groupNames('panel').length === 21 && groupNames('audio').length === 26, '@panel 21 parts, @audio 26');
 ok(groupNames('chapters').join(' ') === 'chapterSections chapterItems' && groupNames('init').join(' ') === 'initStart initKeys initPlay', '@chapters 2 parts (e3_story), @init 3 (e7_app), in order');
 ok(groupNames('netview-data').join(' ') === 'NETG NETK NETVS' && groupNames('netview').join(' ') === 'DRAW LABELD NETD NETV', '@netview-data 3 parts (e1_head), @netview 4 (e2_scene), in order (V1)');
+// (F3: the standard story and explore mode; the order is the one the program needs as it starts: CH before
+// NARRATION_SYNC before T_END and chNarrT, xFirst before X)
+const std = groupNames('story-std'), xstd = groupNames('explore-std'), at = (a, n) => a.indexOf(n);
+ok(std.length === 64 && groupNames('story-end').join(' ') === 'chapterSections chapterItems cam storyRun' && xstd.length === 61, '@story-std 64 parts, @story-end 4 (@chapters, cam, storyRun), @explore-std 61 (F3)', [std.length, xstd.length]);
+ok(at(std, 'tlChapters') < at(std, 'CH') && at(std, 'CH') < at(std, 'NARRATION_SYNC') && at(std, 'NARRATION_SYNC') < at(std, 'T_END') && at(std, 'T_END') < at(std, 'chNarrT') && at(std, 'CH') < at(std, 'C')
+  && at(xstd, 'XKEYS') < at(xstd, 'X') && at(xstd, 'xFirst') < at(xstd, 'X'), '@story-std and @explore-std in the order the program reads them as it starts');
 ok(Object.values(GROUPS).every(g => fs.existsSync(path.join(HERE, g.area + '.js'))), 'each group\'s area has a parts file');
 // (each group's lines as a main.js gets them, pinned: names, order and wrapping. A change meant: every story that names
 // the group changes its main.js (node tools/engine/all.mjs, then commit them); write the new hash here)
 const PINNED = { 'xr-core': '56842d6c13b36597', 'xr-home': '39555deb43655397', xr: 'a9abf2bd1bac4932', 'xr-on': 'b64da043e415cba5', panel: '7ed81eec85d85f88', audio: '1be10b08d21d8339',
   chapters: '241cc2a841403a1c', init: 'bd66631faa55f55b',
   'globe-look': 'ce73297e7d7b43fa', globe: '82c3b5764444ccd3', globecam: 'a6b7ca18d2c5a57e', 'globe-orbit': 'f3c6f5fe7d3bd162',
-  'netview-data': '4e4005c179e89f3b', netview: '0107ee456fc9b3a5' };
+  'netview-data': '4e4005c179e89f3b', netview: '0107ee456fc9b3a5',
+  'story-std': 'd72e8c3c9fa98878', 'story-end': '88e5c7665e7913d9', 'explore-std': 'b972a6271e10a275' };
 ok(Object.keys(PINNED).join(' ') === Object.keys(GROUPS).join(' '), 'every group pinned', Object.keys(GROUPS).join(' '));
 for (const g of Object.keys(GROUPS)) {
   const h = crypto.createHash('sha256').update(resolve('//#use @' + g, GROUPS[g].area).text).digest('hex').slice(0, 16);
@@ -141,16 +152,37 @@ const tplFiles = Object.fromEntries(['e1_head', ...ENGINE].map(f => [f, f === 'e
 const tpl = story('tpl', tplFiles), TF = ['e1_head', ...ENGINE].map(f => engineFile(tpl, f));
 ok(TF.filter(e => e.isDefault).map(e => e.area).join(' ') === 'e1_head e2_scene e5_xr e6_panels e7_app' && TF.every(e => e.isDefault || /tpl\/src\/engine\//.test(e.file)), 'the template takes the five defaults, its chapters and explore its own', TF.map(e => e.file).join(' '));
 // (its timeline as data, tools/packages/template/timeline.json, pasted after the sets as the build pastes it: TIMELINE)
-const TPL_TL = pasteText(readTimeline(path.join(ROOT, 'tools', 'packages', 'template')).data), TPL_SETS = 'SETS.orb = function (K) { return {}; };\n' + TPL_TL;
+// (F3: and the SET_ORDER the build writes from its list of sets, withOrder, as the template declares none)
+const TPL_TL = pasteText(readTimeline(path.join(ROOT, 'tools', 'packages', 'template')).data), TPL_SETS0 = 'SETS.orb = function (K) { return {}; };\n' + TPL_TL;
+const TPL_OWN = storyFiles(tpl, 'tpl').map(e => e.text).join('\n'), TPL_SETS = withOrder(TPL_SETS0, TPL_OWN);
+ok(!/SET_ORDER/.test(tplFile('e3_story').replace(/^\/\/.*$/gm, '')) && /^const SET_ORDER = \['orb'\];$/m.test(TPL_SETS) && withOrder(TPL_SETS0 + 'SETS.two = function (K) { return {}; };\n', TPL_OWN).includes("const SET_ORDER = ['orb', 'two'];"),
+  'the template declares no SET_ORDER: the build writes it from the sets, in their order (F3)', TPL_SETS.slice(-200));
+const ownOrder = 'const SET_ORDER = [\'b\', \'a\'];\n';
+ok(withOrder(TPL_SETS0, TPL_OWN + ownOrder) === TPL_SETS0 && withOrder(TPL_SETS0 + ownOrder, TPL_OWN) === TPL_SETS0 + ownOrder, 'a story that declares its own SET_ORDER (in an engine file or its sets) keeps it: the build writes none');
+ok(orderFaults(TPL_OWN, ['orb']).length === 0 && /SCENES names orb, which is no set of the build's list \(earth\)/.test(orderFaults(TPL_OWN, ['earth'])[0] || '')
+  && orderFaults("const SCENES = [['a', 'A', 'x'], ['b', 'B', 'y']];\n", ['a']).length === 1, 'SCENES may name only the build\'s sets (orderFaults)', orderFaults(TPL_OWN, ['earth']).join(' | '));
+// (the fix round: both read as the program's tokens, never a line's text)
+ok(['  const SET_ORDER = [\'a\'];', 'if (x) {\n  let SET_ORDER = 1;\n}', 'const A = 1, SET_ORDER = [\'a\'];'].every(declaresOrder)
+  && !['// const SET_ORDER = 1\nfor (const k of SET_ORDER) f(k);', 'const s = \'const SET_ORDER\';', 'x = SET_ORDER == 1, y;'].some(declaresOrder),
+  'a SET_ORDER declared at any indent or as a further name of a list counts, one in a comment, a string or a comparison does not (declaresOrder)');
+const SC2 = "let SCENES = [\n  ['a', 'A', 'words that hold [\\'x and end ];'],\n  ['c', 'C', 'y'],\n]; // two\n";
+ok(orderFaults(SC2, ['a', 'b']).length === 1 && /SCENES names c,/.test(orderFaults(SC2, ['a', 'b'])[0]) && orderWarnings(SC2, ['a', 'c']).length === 0,
+  'SCENES over several lines, with let, a comment after it and brackets in its words: read whole, its words no scene', orderFaults(SC2, ['a', 'b']).join(' | '));
+const SC3 = "const SCENES = [['a', 'A', 'w'], ...MORE, [NAME, 'N', 'w']];\n", W3 = orderWarnings(SC3, ['a']), W4 = orderWarnings('const SCENES = SET_ORDER.map(k => [k, k, \'\']);\n', ['a']);
+ok(orderFaults(SC3, ['a']).length === 0 && W3.length === 1 && /^SCENES' entries 2, 3 are not written/.test(W3[0]) && W4.length === 1 && /^SCENES is not written as a list/.test(W4[0]),
+  'a SCENES entry or a whole SCENES the build cannot read: said, not refused, and not checked', W3.concat(W4).join(' | '));
+const W5 = orderWarnings(TPL_OWN, ['helper', 'orb']);
+ok(orderWarnings(TPL_OWN, ['orb']).length === 0 && W5.length === 1 && /^explore mode opens on the first set of src\/build\.mjs's list, helper \(X: scene SET_ORDER\[0\]\), which is not SCENES' first, orb/.test(W5[0]),
+  'a first set that is not SCENES\' first: said (explore mode opens on it)', W5.join(' | '));
 const TT = texts(tpl, 'tpl', TPL_SETS);
 ok(dupes(tpl, TPL_SETS, TT.files, 'function makeKit(THREE) { return {}; }\n').length === 0 && compiles(TT.full) === null && needDecl(TT.own).length === 0, 'the template with the defaults and its timeline as data: nothing declared twice, the whole program compiles, nothing undeclared that a part needs', needDecl(TT.own).join(' | '));
-ok(/^const TIMELINE = \{/m.test(TT.full) && /^function tlRun\(/m.test(TT.full) && /^ {2}tlRun\(wp, cam, /m.test(TT.own) && !/^const CH = \[/m.test(TT.own), 'the template times its story as data: TIMELINE pasted, tlRun taken and called, no CH of its own');
-const TNT = needDecl(texts(tpl, 'tpl', 'SETS.orb = function (K) { return {}; };\n').own);
+ok(/^const TIMELINE = \{/m.test(TT.full) && /^function tlRun\(/m.test(TT.full) && /^\/\/#use cam storyRun$/m.test(TT.own) && /^ {2}tlRun\(wp, cam, typeof storyVals /m.test(TT.full) && !/^const CH = /m.test(TT.own.replace(/^\/\/#use .*$/gm, '')), 'the template times its story as data: TIMELINE pasted, tlRun taken and called (storyRun, F3), no CH of its own');
+const TNT = needDecl(texts(tpl, 'tpl', withOrder('SETS.orb = function (K) { return {}; };\n', TPL_OWN)).own);
 ok(TNT.length === 1 && /reads TIMELINE, but the story declares no TIMELINE \(write src\/timeline\.json/.test(TNT[0]), 'the template without its timeline.json: refused (write src/timeline.json)', TNT.join(' | '));
 ok(/^HOST\.register\('tpl', function \(HOST\) \{$/m.test(TT.own) && /^const KEY = 'tpl';$/m.test(TT.own), 'the default head takes the story\'s key (@@KEY@@)');
-const noOrder = story('noorder', { ...tplFiles, e3_story: tplFile('e3_story').replace(/^const SET_ORDER = .*\n/m, '') });
-const NO = needDecl(texts(noOrder, 'noorder', SETS + TPL_TL).own);
-ok(NO.length === 1 && /reads SET_ORDER, but the story declares no SET_ORDER/.test(NO[0]), 'the default e2_scene.js and no SET_ORDER of the story\'s own: refused', NO.join(' | '));
+// (the template's files, the sets without the line the build writes: what a tool that pastes the sets otherwise would get)
+const NO = needDecl(texts(tpl, 'tpl', TPL_SETS0).own);
+ok(NO.length === 1 && /reads SET_ORDER, but the story declares no SET_ORDER/.test(NO[0]), 'the default e2_scene.js and no SET_ORDER, neither the story\'s own nor the build\'s: refused', NO.join(' | '));
 // (the real stories whose own engine file reads as a default: without it, the same main.js text)
 for (const f of ['e1_head', 'e2_scene', 'e5_xr', 'e6_panels', 'e7_app']) {
   const def = path.join(DEFAULTS, f + '.js');

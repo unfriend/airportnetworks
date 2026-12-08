@@ -59,7 +59,9 @@ cannot know say `FILL IN`, and `check.mjs` warns until you write them. By hand, 
 ## Making it yours
 
 - `sets/`: one file per set (`SETS.<name> = function (K) { ... }`, the contract in `packages/lbi/src/SPEC.md`, "What a set
-  exports"), listed in `build.mjs`'s `SETS`; a file of helpers the sets share (the example's `net.js`) goes first.
+  exports"), listed once, in `build.mjs`'s `SETS`, in the order the story shows them: the build writes the story's
+  `SET_ORDER` from that list, and `SCENES` may name only those sets (8 December 2026, F3: `tools/engine/SPEC.md`, "One list
+  of sets"); a file of helpers the sets share (the example's `net.js`) goes first.
   `sets/data.js` is such a file: the story's data and the numbers its words quote (`YOURKEY_DATA`, `<KEY>_DATA` once
   `new.mjs` has named it; one constant, its last line `if (typeof module !== 'undefined') module.exports = ...;`, which the
   build drops, so a test in Node can read it), read by the set (`YOURKEY_DATA.N`) and by `e3_story.js` as `FACTS`
@@ -73,21 +75,28 @@ cannot know say `FILL IN`, and `check.mjs` warns until you write them. By hand, 
   waypoint on a set's named view (`cam`), a story label (`label`), a panel line coming in (`line`) and a sound effect
   (`cue`). Retime it in the studio's lane view on a copy of the story and bake it back (`node tools/engine/bake.mjs
   <key>`), or edit it here; `bake.mjs` writes it in its one form (a chapter and an event a line).
-- `engine/e3_story.js`: `SET_ORDER`, the sets in the order the story shows them (first, before the chapters); the
-  chapters from the data (`const CH = tlChapters()`), each chapter's text, its lines named for the data
-  (`data-line="title.lede"`), and `buildStory`, which builds the timeline with `tlRun(wp, cam, vals, code)`: the data's
-  events, then your own timed code in `code` (what is worked out from the data rather than placed, timed from the data's
-  events by `tlAt`; the template has none); the panel's sections from `html` are the parts `@chapters`
-  (`tools/packages/AUTHORING.md`, section 4, "What the parts write for you").
+- `engine/e3_story.js` (content only since 8 December 2026, F3): `//#use @story-std` first (the chapters from the data,
+  the params, views, camera, labels and the timeline: `tools/engine/SPEC.md`, "The standard story and explore mode"),
+  then `NARROW`, the numbers the story quotes (`FACTS`) and each chapter's text in `buildStory`, its lines named for the
+  data (`data-line="title.lede"`), which ends with `//#use @story-end`: the panel's sections from `html` (`@chapters`) and
+  everything timed built (`storyRun`: the data's events, then your own timed code where you write a function
+  `storyTimed()`, what is worked out from the data rather than placed, timed from the data's events by `tlAt`, and the
+  values the data names as `"$name"` in `storyVals()`; the template has none) (`tools/packages/AUTHORING.md`, section 4,
+  "What the parts write for you"). A part the group brings that your story writes itself is dropped on the group's line
+  (`//#use @story-std -FIT`, then `const FIT = { ... }`).
 - A globe (the Earth as a set, labels pinned to places and faded behind it, a legend): start from the globe template,
   `tools/packages/template-globe/`, instead of this folder; the airports story's globe camera on top of it:
   `tools/packages/AUTHORING.md`, section 13, "A globe story".
-- `engine/e4_explore.js`: explore mode: its scenes (`SCENES`), tabs (`TABS`), the shared state described once (`XDEF`:
-  each field of `X` a room shares, its first value, kind and setter; the template's is empty, a state of the tab, the
-  scene and the controls), each tab's pane described once (`PANES`: rows the page and the headset both draw), its `v`
-  (`COLLAB_V`), and picking in the scene (`pickWith` ...). The build keeps the state's shape in `src/shape.json` (commit
-  it) and fails when the shape changes while `COLLAB_V` stays: raise it then (`tools/packages/AUTHORING.md`, sections 5
-  and 6; `tools/engine/SPEC.md`, "Panes and state described once").
+- `engine/e4_explore.js` (content only since F3): explore mode: its scenes (`SCENES`), tabs (`TABS`), the shared state
+  described once (`XDEF`: each field of `X` a room shares, its first value, kind and setter; the template's is empty, a
+  state of the tab, the scene and the controls), its `v` (`COLLAB_V`) and each tab's pane described once (`PANES`: rows
+  the page and the headset both draw; the Scene tab the shared `sceneRows`), then `//#use @explore-std`, last: the state
+  `X`, the targets the sets ease to, the page's panel, the panes and the canvas. Your own goes in through functions of
+  your story's: `exploreMore(tg, c)` (a field of `XDEF` carried into a set's param) and `tabPicked(k)` (a tab picked by
+  hand); picking in the scene: drop the four stubs on the group's line (`-pickWith -pickPos -pickText -choosePick`) and
+  write your own (`packages/hello`). The build keeps the state's shape in `src/shape.json` (commit it) and fails when the
+  shape changes while `COLLAB_V` stays: raise it then (`tools/packages/AUTHORING.md`, sections 5 and 6;
+  `tools/engine/SPEC.md`, "Panes and state described once").
 - The rest is the defaults' (`tools/engine/defaults/`; `tools/engine/SPEC.md`, "Groups, defaults and the duplicate-name
   check"): the head (`e1_head.js`), the scene (`e2_scene.js`), the headset (`e5_xr.js`, `//#use @xr`), the headset's
   panel (`e6_panels.js`: the panes `PANES` describes, `drawTabPane`, `drawPane`, `sigMainX`) and the app
@@ -106,7 +115,8 @@ cannot know say `FILL IN`, and `check.mjs` warns until you write them. By hand, 
   the story opens (with `engine`; without it, pasted in by the build). Replace a name by your own code only where your
   story needs it. End every engine file with a newline.
 - A line `//#use @xr` names a group of parts (`tools/engine/groups.mjs`: `@xr`, `@xr-core`, `@xr-home`, `@xr-on` in
-  `e5_xr.js`, `@panel` in `e6_panels.js`, `@audio` and `@init` in `e7_app.js`, `@chapters` in `e3_story.js`), which the build
+  `e5_xr.js`, `@panel` in `e6_panels.js`, `@audio` and `@init` in `e7_app.js`, `@story-std`, `@story-end` and `@chapters` in
+  `e3_story.js`, `@explore-std` in `e4_explore.js`), which the build
   writes out as plain `//#use` lines (the defaults name `@xr`, `@panel`, `@audio` and `@init`).
   Where your story writes a part of a group itself, drop it on the same line: `//#use @xr -xrCap`. The build refuses a
   name declared twice at top level (a part and your own, or two of your own) and says where both are.
@@ -120,7 +130,8 @@ X, nothing loaded from another origin: everything the package loads goes through
 (`HOST.pkgUrl`). A set's `update` depends only on its params and the time; numbers shown are computed, not typed in,
 wherever possible. It warns (and refuses nothing) on dice or a moving clock in an update, an allocation or a walk every
 frame, a timer `dispose()` does not clear and a clock in a panel's signature (`AUTHORING.md`, section 8). Narration: none by default; `audio/narration.mp3` in the package is played once the index lists it
-(the default `e7_app.js`), with `NARRATION_SYNC` in `e3_story.js` to match it.
+(the default `e7_app.js`), with its timing as the timeline's data (`tools/engine/SPEC.md`, "The narration as data": `//#use
+tlNarration` before `//#use @story-std -NARRATION_SYNC` in `e3_story.js`).
 
 Frame time in a headset (8.33 ms at 120 Hz) has its own rules and a checklist: `tools/packages/SPEC.md`, "Frame time in a headset".
 

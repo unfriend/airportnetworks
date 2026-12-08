@@ -8,8 +8,8 @@
 //   README.md    who made it, what it shows, its data and the permission to show it: FILL IN
 //   src/         the template's (tools/packages/template, or template-globe with --globe) build.mjs, timeline.json and
 //                engine files, its set as sets/<set>.js and its data as sets/data.js, with the story's key and the set's
-//                name put in everywhere (build.mjs's SETS, SET_ORDER, NARROW, SCENES, the timeline, the set's params, the
-//                data's <KEY>_DATA): nothing left to rename or delete; src/README.md (what each file is for) and
+//                name put in everywhere (build.mjs's SETS, from which the build writes SET_ORDER, NARROW, SCENES, the
+//                timeline, the set's params, the data's <KEY>_DATA): nothing left to rename or delete; src/README.md (what each file is for) and
 //                src/test-data.mjs (the story's own test of its data, a start)
 // --set <name>: the first set's name (a lower-case letter, then letters or digits; unsaid: the key without its dashes, or
 // earth with --globe). --build: then builds it (src/build.mjs) and writes the index (tools/packages/scan.mjs, --root's with
@@ -58,7 +58,7 @@ if (fs.existsSync(pkg)) fail(`${rel(pkg)} is there already: new.mjs writes only 
 // the set's name: a set's key is the start of each of its params (<set>_a, its fade) and SETS.<set>, so a plain name; not
 // one the timeline's events name for themselves (camera, panel, labels, sound, globe) nor the data's file, nor constructor
 // (every object has one: SETS.constructor, GL.sets.constructor would be Object's). In the template's text the set's name
-// is only ever a property (SETS.orb), a key (NARROW's), a string (SET_ORDER, SCENES, the timeline) or its params' start
+// is only ever a property (SETS.orb), a key (NARROW's), a string (build.mjs's SETS, SCENES, the timeline) or its params' start
 // (orb_grow), never a name the code binds, so it cannot clash with one (step, scene, main ...: test-new.mjs builds one)
 const JS_WORDS = new Set(('break case catch class const continue debugger default delete do else enum export extends false finally for function if '
   + 'import in instanceof new null return super switch this throw true try typeof var void while with yield let static implements interface package '
@@ -76,14 +76,16 @@ const DATA = key.toUpperCase().replace(/-/g, '_') + '_DATA', Title = set[0].toUp
 
 // ---- the needs: the lowest the template's own text allows (the build's floor, read off the template as it is: putting in
 // the key and the set's name changes no part it takes)
-const { setsText, texts, needsFloor } = await import(pathToFileURL(path.join(APP, 'tools', 'engine', 'story.mjs')).href);
+const { setsText, texts, needsFloor, withOrder, storyFiles } = await import(pathToFileURL(path.join(APP, 'tools', 'engine', 'story.mjs')).href);
 const TL = await import(pathToFileURL(path.join(APP, 'tools', 'engine', 'timeline.mjs')).href);
 const shellOf = () => { const m = /const VERSION = '[a-z-]*v(\d+)'/.exec(fs.readFileSync(path.join(APP, 'sw.js'), 'utf8')); return m ? +m[1] : null; };
 const tplSets = (/const SETS = (\[[^\]]*\]);/.exec(fs.readFileSync(path.join(TPL, 'build.mjs'), 'utf8')) || [])[1];
 let needs = null, needsWhy = '';
 try {
   const list = JSON.parse(tplSets.replace(/'/g, '"'));
-  needs = needsFloor(texts(TPL, key, setsText(TPL, list) + TL.pasteText(TL.read(TPL).data)).own).floor;
+  // (with the SET_ORDER the build writes from the list, as the template declares none: F3)
+  const sets = withOrder(setsText(TPL, list) + TL.pasteText(TL.read(TPL).data), storyFiles(TPL, key).map(e => e.text).join('\n'));
+  needs = needsFloor(texts(TPL, key, sets).own).floor;
   needsWhy = 'the lowest the template\'s parts allow';
 } catch (e) { needs = shellOf(); needsWhy = `sw.js's shell number (the floor could not be read: ${e.message.split('\n')[0]})`; }
 if (!Number.isInteger(needs)) fail('no needs: neither the build\'s floor nor sw.js\'s VERSION could be read');
@@ -147,10 +149,10 @@ quick start. Rewrite this file as the story grows: what it shows, its sets and w
 | File | What you write there |
 | --- | --- |
 | \`sets/data.js\` | the story's data and every number it quotes, \`${DATA}\` (its \`facts\` are \`FACTS\` in the text): a file that is not a set, first in \`build.mjs\`'s \`SETS\` |
-| \`sets/${set}.js\` | the first set, \`SETS.${set}\`: what the story draws (its params start \`${set}_\`); more sets go beside it, each listed in \`build.mjs\`'s \`SETS\` and in \`SET_ORDER\` |
+| \`sets/${set}.js\` | the first set, \`SETS.${set}\`: what the story draws (its params start \`${set}_\`); more sets go beside it, each listed once, in \`build.mjs\`'s \`SETS\`, in the order the story shows them (the build writes \`SET_ORDER\` from it) |
 | \`timeline.json\` | the chapters and every timed change: sets shown and hidden, params eased, camera waypoints, labels, panel lines, sound cues |
-| \`engine/e3_story.js\` | \`SET_ORDER\`, \`FACTS\`, each chapter's text (its lines named for the timeline) |
-| \`engine/e4_explore.js\` | explore mode: the scenes, tabs and panes (\`PANES\`), the shared state (\`XDEF\`, \`COLLAB_V\`), picking |
+| \`engine/e3_story.js\` | \`NARROW\`, \`FACTS\`, each chapter's text (its lines named for the timeline); the rest is shared, \`//#use @story-std\` |
+| \`engine/e4_explore.js\` | explore mode: the scenes, tabs and panes (\`PANES\`), the shared state (\`XDEF\`, \`COLLAB_V\`); the rest is shared, \`//#use @explore-std\` (with \`exploreMore\`, \`tabPicked\` and picking of your own) |
 ${GLOBE ? '| `engine/e2_scene.js` | the globe\'s options, `GLOBE` (its views; its places are the data\'s), added to the default scene (`//#extend`) |\n' : ''}| \`test-data.mjs\` | your own test of the data: a check for each number the story quotes |
 
 The other engine files are the shared defaults (\`tools/engine/defaults/\`). To add to one, write a file of its name in

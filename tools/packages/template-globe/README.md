@@ -19,7 +19,9 @@ The template for a story whose scene is the Earth: `tools/packages/template/` wi
 - `engine/e3_story.js`: its words (the count of places from the data, `FACTS.places`), each line named for the data, the labels fading as their place turns behind the
   globe (`labelFade`), and a legend in the panel (`legendHTML`, each line's time the data's: `[colour, words,
   'places.vienna']`).
-- `engine/e4_explore.js`: the template's explore mode with the Earth as its scene.
+- `engine/e4_explore.js`: the template's explore mode with the Earth as its scene. Both engine files hold the story's
+  content alone, the rest the shared groups `@story-std`, `@story-end` and `@explore-std` (F3, 8 December 2026:
+  `tools/engine/SPEC.md`, "The standard story and explore mode"); the set's order is `build.mjs`'s `SETS`.
 
 Start one with `node tools/packages/new.mjs <key> --globe --build` (`--set <name>` names the Earth's set, `earth` when
 unsaid; `tools/packages/AUTHORING.md`, "Quick start"), then `node tools/packages/check.mjs packages/<key> --load`. By

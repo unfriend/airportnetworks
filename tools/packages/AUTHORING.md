@@ -26,21 +26,27 @@ The files you edit:
 | --- | --- |
 | `story.json`, `README.md` | its card (title, kick, colour, one sentence), who made it, its data and the permission to show it (section 1) |
 | `src/sets/data.js` | the data and every number the story quotes, `<KEY>_DATA`; its `facts` are `FACTS` in the text (section 3, "A file of data or helpers") |
-| `src/sets/<set>.js` | what the story draws, a file a set, each listed in `build.mjs`'s `SETS` (section 3) |
+| `src/sets/<set>.js` | what the story draws, a file a set, each listed once, in `build.mjs`'s `SETS`, in the order the story shows them (the build writes `SET_ORDER` from it; the first is the scene explore mode opens on; section 3) |
 | `src/timeline.json` | the chapters and every timed change (section 4) |
-| `src/engine/e3_story.js` | `SET_ORDER`, `FACTS`, each chapter's words (section 4) |
-| `src/engine/e4_explore.js` | explore mode: scenes, tabs, `PANES`, the shared state `XDEF` (section 5) |
+| `src/engine/e3_story.js` | `NARROW`, `FACTS`, each chapter's words (section 4); the rest is `//#use @story-std` |
+| `src/engine/e4_explore.js` | explore mode: `SCENES`, `TABS`, the shared state `XDEF`, `COLLAB_V`, `PANES` (section 5); the rest is `//#use @explore-std` |
 | `src/test-data.mjs` | a check for each number the story quotes (section 10) |
 
-The other engine files are shared defaults. To add to one (a part, a constant of your own), write a file of its name in
-`src/engine/` whose first line is `//#extend`: your lines join the default's, and its later fixes still reach you
-(section 2, "Your own engine file"). The parts your pane rows draw with in the headset (a slider's `numRow`, a list's
-`drawList` ...) the build adds itself.
+Your two engine files hold your story's content alone (8 December 2026, F3): everything else they need is three shared
+groups, `//#use @story-std` first in `e3_story.js`, `//#use @story-end` last in its `buildStory`, `//#use @explore-std` last
+in `e4_explore.js`. You add to them with functions of your own, which the shared code calls where you write one:
+`exploreMore(tg, c)` (a field of `XDEF` carried into a set's param, section 5), `tabPicked(k)` (what a tab picked by hand
+brings), `storyTimed()` and `storyVals()` (the timed code and the values of section 4). A part you write yourself you drop
+on the group's line: `//#use @explore-std -pickWith -pickPos -pickText -choosePick` and your own picking (section 5),
+`//#use @story-std -FIT` and your own `FIT`. The other engine files are shared defaults. To add to one (a part, a constant
+of your own), write a file of its name in `src/engine/` whose first line is `//#extend`: your lines join the default's, and
+its later fixes still reach you (section 2, "Your own engine file"). The parts your pane rows draw with in the headset (a
+slider's `numRow`, a list's `drawList` ...) the build adds itself.
 
 What tells you what is wrong. The build fails, saying what to write, on: a `needs` too low (it prints the lowest your
 story can state; a higher one is a note), a pane row whose page part you do not take (the `//#use` line to add to
-`e4_explore.js`), a name declared twice, a timeline line or set your text does not have, a changed shared state without a
-new `COLLAB_V`.
+`e4_explore.js`), a name declared twice, a timeline line or set your text does not have, a scene in `SCENES` that is no
+set of `build.mjs`'s list, a changed shared state without a new `COLLAB_V`.
 `check.mjs --load` then plays the story in a page, opens explore mode and paints the headset's panel on every tab. What
 passes both opens in a headset; how it looks and feels there stays untested until someone wears one (section 7).
 
@@ -182,7 +188,8 @@ where only you know the words. `--globe` starts from the globe template (section
    That gives `build.mjs`, `README.md`, `timeline.json` (the chapters and every timed change, as data: section 4),
    `sets/` (the template's set, `orb.js`, and its data, `data.js`, whose `YOURKEY_DATA` you may rename) and `engine/` with
    two files of your own, `e3_story.js` (the chapters' words)
-   and `e4_explore.js` (explore mode); the rest of the engine files are the shared defaults (below). The template's `README.md` is now your `src/README.md`: rewrite it to say what your story is, its sets and
+   and `e4_explore.js` (explore mode), each your story's content and one shared group (F3: `@story-std`, `@explore-std`;
+   "Groups and defaults", below); the rest of the engine files are the shared defaults (below). The template's `README.md` is now your `src/README.md`: rewrite it to say what your story is, its sets and
    its data.
 3. The template's `minis.js` (left out above) is an example miniature named `yourkey`. Take it only when you make your
    own: rename it and name it in `story.json` (`"minis": "minis.js"`, `"icon": "<key>.<set>"`). A `src/minis.js` that
@@ -209,10 +216,10 @@ You now have the template's set (points in a ball) in a two-chapter story. Make 
 | File | What you write there |
 | --- | --- |
 | `sets/data.js` | the story's data and the numbers it quotes, one constant (`<KEY>_DATA`) with its `facts` (section 3, "A file of data or helpers"); first in `build.mjs`'s `SETS` |
-| `sets/<name>.js` | one file per set (section 3); list them in `build.mjs`'s `SETS`, helpers first (hello: `['net', 'ring', 'path']`); another story's set as `'<key>/<set>'` (section 3, "Another story's set") |
+| `sets/<name>.js` | one file per set (section 3); list them in `build.mjs`'s `SETS`, helpers first (hello: `['net', 'ring', 'path']`), the sets in the order the story shows them: the build writes `SET_ORDER` from that list (F3, `tools/engine/SPEC.md`, "One list of sets"), and its first set is the scene explore mode opens on, so list `SCENES`' first scene first (the build warns otherwise); another story's set as `'<key>/<set>'` (section 3, "Another story's set") |
 | `timeline.json` | the chapters (key, name, start, end), the params' start values and every timed change: sets shown and hidden, params eased, camera waypoints, story labels, panel lines, sound cues (section 4) |
-| `engine/e3_story.js` | `SET_ORDER` (the sets in the order the story shows them), the numbers the story quotes (`FACTS`), each chapter's text, its lines named for the timeline, and `buildStory`, whose `tlRun` builds the timeline and runs what your code times itself (section 4) |
-| `engine/e4_explore.js` | explore mode: scenes, tabs, panes, picking, the shared state (sections 5 and 6) |
+| `engine/e3_story.js` | `//#use @story-std` first, then how far back a view stands on a phone (`NARROW`), the numbers the story quotes (`FACTS`), and `buildStory`: each chapter's text, its lines named for the timeline, and `//#use @story-end` last, which writes the panel and builds the timeline, running what your code times itself (`storyTimed()`, section 4) |
+| `engine/e4_explore.js` | explore mode: scenes, tabs, the shared state (`XDEF`, `COLLAB_V`), panes, then `//#use @explore-std` last; your own in `exploreMore(tg, c)`, `tabPicked(k)` and your picking (sections 5 and 6) |
 
 The other five engine files are the defaults in `tools/engine/defaults/`, which the build takes as if your `engine/`
 held them: `e1_head.js` (the head), `e2_scene.js` (the scene's parts), `e5_xr.js` (the headset), `e6_panels.js` (the
@@ -274,13 +281,16 @@ byte, and the build says so.
 **Groups and defaults** (step 6). Most engine code is shared parts named on `//#use` lines, and a group names many at
 once: `//#use @xr` in `engine/e5_xr.js` is the whole headset (113 parts), `//#use @panel` at the top of
 `engine/e6_panels.js` and `//#use @audio` in `engine/e7_app.js` the panel's and the sound's shared parts, `//#use @init`
-there and `//#use @chapters` in `engine/e3_story.js` the blocks of section 4 ("What the parts write for you"); `node
+there and `//#use @chapters` in `engine/e3_story.js` the blocks of section 4 ("What the parts write for you"); since F3
+(8 December 2026) `//#use @story-std`, `//#use @story-end` (inside `buildStory`) and `//#use @explore-std` hold the rest
+of your two own files' plumbing (`tools/engine/SPEC.md`, "The standard story and explore mode"); `node
 tools/engine/groups.mjs @xr` prints a group's names (`tools/engine/SPEC.md`, "Groups, defaults and the duplicate-name
 check"). The build writes the group out as plain `//#use` lines, so `main.js` is the same as if you had listed them. A
 missing `e1_head.js`, `e2_scene.js`, `e5_xr.js`, `e6_panels.js` or `e7_app.js` is the default of that name (`e5_xr.js`'s
 is the line `//#use @xr`); the template held its own `e1_head.js`, `e2_scene.js`, `e6_panels.js` and `e7_app.js` until 7
-December 2026, when they became the defaults. A story that takes the default `e2_scene.js` declares `SET_ORDER` itself
-(in `e3_story.js`): the build refuses it otherwise.
+December 2026, when they became the defaults. The default `e2_scene.js` declares no `SET_ORDER`: since F3 the build
+writes it from `build.mjs`'s list of sets, unless your engine files declare their own (a set you never show, or show in
+another order); `SCENES` may then name only those sets.
 
 ## 3. Sets: what the story draws
 
@@ -452,8 +462,9 @@ changes as code, which keeps working ("As code", at the end of this section). Th
 ],
 ```
 
-and in `e3_story.js`, where `CH` is made, `//#use TL_KINDS tlNorm tlChapters TLX` and `const CH = tlChapters();`. Times
-are story time in seconds. `C.ring.a` is a chapter's start; `T_END` the story's end.
+and in `e3_story.js` the group `//#use @story-std` makes `CH` from them (the part `CH`, `tlChapters()`; F3, 8 December
+2026: before, the lines `//#use TL_KINDS tlNorm tlChapters TLX` and `const CH = tlChapters();`, as hello still writes
+them). Times are story time in seconds. `C.ring.a` is a chapter's start; `T_END` the story's end.
 
 **The numbers it quotes: `FACTS`.** Compute every number the story shows from the data, once, at load (hello:
 `FACTS.none.avg`, the average handshakes with no shortcut, from its own network). Never type a number in where it can
@@ -476,9 +487,10 @@ be computed. Both templates (and so `new.mjs`) declare it in `e3_story.js` from 
 - Classes: `.lede` (the line under the title), `.amber` (the chapter's point), `.credits` (citations: small, never
   read out).
 - The last chapter's button `<button id="btnGoExplore">` opens explore mode.
-- You write `html`, one chapter's text a key; the line `//#use @chapters` after it writes the sections onto the panel
-  and times each `data-at` line (the parts `chapterSections` and `chapterItems`); `tlRun` (below) adds the `data-line`
-  ones among them in the panel's order. Each chapter's item in `ST.items` gets `grow: []`: a story whose bars grow on
+- You write `html`, one chapter's text a key; the line `//#use @story-end` after it (F3: `@chapters`, `cam` and
+  `storyRun`) writes the sections onto the panel and times each `data-at` line (the parts `chapterSections` and
+  `chapterItems`, the group `@chapters`, which an older story names by itself), then builds the timeline (`tlRun`, below,
+  which adds the `data-line` ones among them in the panel's order). Each chapter's item in `ST.items` gets `grow: []`: a story whose bars grow on
   story time (airports' `data-grow`) fills it on a line of its own straight after (`for (const it of ST.items) it.grow =
   ...`), and its own `updateStoryDOM` reads it.
 
@@ -505,10 +517,16 @@ be computed. Both templates (and so `new.mjs`) declare it in `e3_story.js` from 
   comes in), `cue` (a sound effect: `name`, `set`, `at`, `opt`). Times are story seconds from the story's start, not
   from the chapter's. A value the data computes is `"$name"`, given by your code (`$A0`: the person at A); `note` says why
   (words for the file's readers: a note changed leaves the copies' timings standing).
-- In `e3_story.js`: `//#use TL_KINDS tlNorm tlChapters TLX` and `const CH = tlChapters();` where `CH` was; after `const
-  wp = []`, `cam` and the panel, `tlRun(wp, cam, { A0, B0, L1 }, () => { ...your timed code... })`; and `//#use tlLines
-  tlCheck tlBuild tlRun tlAt tlApply` beside `buildCamera`. `"needs": 312` in `story.json`. The template holds all of it,
-  with an empty code argument.
+- In `e3_story.js` the templates hold all of it as two groups (F3, 8 December 2026, `"needs": 338`): `//#use @story-std`
+  first (the timeline's parts, `CH`) and `//#use @story-end` last in `buildStory` (the panel, `cam` and `storyRun`: `const
+  wp = []` and `tlRun(wp, cam, vals, code)`). Your timed code and the values the data names are functions of your own,
+  which `storyRun` passes to `tlRun` where you write them: `function storyVals() { return { A0, B0, L1 }; }` and
+  `function storyTimed() { ...your timed code... }` (top level in `e3_story.js`: they read what any function reads, not
+  `buildStory`'s own names). Code that needs `buildStory`'s own names (hello's, written before F3) drops the part,
+  `//#use @story-end -storyRun`, and writes `const wp = [];` and `tlRun(wp, cam, { A0, B0, L1 }, () => { ... })` after
+  that line itself. By hand without the groups (a story from before F3): `//#use TL_KINDS tlNorm tlChapters TLX` and
+  `const CH = tlChapters();` where `CH` was; after `const wp = []`, `cam` and the panel, the `tlRun` call; and `//#use
+  tlLines tlCheck tlBuild tlRun tlAt tlApply` beside `buildCamera`, `"needs": 312`.
 - What the kinds call is the engine's: a `cam` event calls the `cam` you give `tlRun` as `cam(t, set, view, spin, ease,
   nudge)` (the part `cam`: the line `//#use cam` after `const wp = []`), a `label` event the engine's `label(set, at,
   html, tIn, tOut, cls)`, and the end of every build of the timeline calls `buildCamera(wp)`, which makes the camera's
@@ -518,7 +536,8 @@ be computed. Both templates (and so `new.mjs`) declare it in `e3_story.js` from 
   some worked out from the path) stay in the code. A story whose `label` takes other arguments (airports': an airport and
   a pillar's height) makes its labels in the code, not as `label` events.
 - Code beside data: what is worked out rather than placed (hello's pulses along the path, the shortcuts' snaps as the
-  rewiring passes each link's level) stays code, in `tlRun`'s last argument, where the engine's own calls do it
+  rewiring passes each link's level) stays code, in `tlRun`'s last argument (`storyTimed()` under `@story-end`), where the
+  engine's own calls do it
   (`ramp(param, t0, t1, v0, v1)`, `key(param, t, v)`, `cam(...)`, `label(...)`, `sfxCue(...)`: "As code", below). It
   reads the data's times with `tlAt(lane, fields)`, the event on a lane that has those fields (`tlAt('ring_rw', { from:
   0, to: '$L1' })`: a retime moves an event and sets its length, never its values), so it follows when the data is
@@ -541,7 +560,10 @@ be computed. Both templates (and so `new.mjs`) declare it in `e3_story.js` from 
 
 Next to it you state: `DEF_MORE`, `LIN` and `LOG` (the engine's own params, and those keyed at an even pace or on a log
 scale), `FIT` (views nudged beside the side panel), `NARROW` (how much further back a view stands on an upright phone)
-and `MORPH` (a set that turns into another at a hand-over). hello leaves all but `NARROW` empty.
+and `MORPH` (a set that turns into another at a hand-over). hello leaves all but `NARROW` empty. `@story-std` brings the
+empty ones (the parts `DEF_MORE`, `FIT` and `MORPH`): a story with its own drops the part on the group's line and writes
+its own after it (`//#use @story-std -FIT -MORPH`, then `const FIT = { ... }, MORPH = { ... };`); `NARROW` is always
+yours.
 
 **Sound effects.** A `cue` event plays a sound at story time from a point in the scene (in code, `sfxCue(t, name, set,
 anchor, options)`); hello:
@@ -604,6 +626,8 @@ narration as data"). A story on the timeline as data may keep its narration's ti
   `NARRATION_ENDS` (recording seconds by chapter key); the build checks them and fails a fault with its place.
 - In `e3_story.js` the two tables go, and `//#use tlNarration` stands where they stood (before `//#use storyT narrT
   T_END`); `"needs": 321` in `story.json`. The build refuses the data without the part and the part without the data.
+  Under the group (F3): `//#use tlNarration` on the line before `//#use @story-std -NARRATION_SYNC` (the group's own
+  `NARRATION_SYNC` is the one without a recording, and `T_END` reads the story's as the program starts).
 - `node tools/voice/narrate.mjs <key>` and `node tools/pace.mjs <url> --write <key>` write the file's `narration` then
   (narrate the pairs and the ends, pace the pairs), keeping its `about` and the rest of the file, and build.
 - The narration is not part of a copy's timing (a retime moves the events, never the recording). In the lane view a copy
@@ -615,7 +639,9 @@ narration as data"). A story on the timeline as data may keep its narration's ti
 taken in place by a `//#use` line at column 0, inside a function where the block stood (`tools/engine/SPEC.md`, "Blocks
 and helpers as parts"). You no longer write: the panel's sections and their timing (`//#use @chapters` in `buildStory`,
 after `html`), `cam` (`//#use cam`, after `const wp = []`), the start of `initEnd` (`//#use @init`) and its end (`//#use
-initGo`), and the object the story returns (`//#use storyReturn`, last). Where your story needs its own, write your
+initGo`), and the object the story returns (`//#use storyReturn`, last); since F3 (8 December 2026) also the rest of
+the template's plumbing: `//#use @story-std`, `//#use @story-end` and `//#use @explore-std` (section 5, "What
+`@explore-std` writes for you"). Where your story needs its own, write your
 lines in place of the `//#use` line, or drop one block of a group: `//#use @init -initKeys` and then your own `keydown`
 listener (lbi's '/' key to the search), `//#use @chapters -chapterItems`. A key that focuses the search needs no listener of your own: `const
 SEARCH_KEY = '/'` and the shared `initKeys` takes it (`needs` 320; airports). A story with effects in a room or more to
@@ -685,11 +711,20 @@ const STEP = new Set(['path_from', 'path_to']);
   to B).
 - `CAM_ALIAS` names a control option's camera where it is not the view of the same name.
 
+hello wrote these before F3. The template (F3, 8 December 2026, `needs` 338) writes `SCENES`, `TABS`, `XDEF`, `COLLAB_V`
+and `PANES` and then `//#use @explore-std`, which gives the rest: `X` (the first tab, the first set, every control at
+rest, Turn on, `...xFirst()`), `STEP` (none), `exploreTargets()` (the set's `explore(c)`, then your
+`exploreMore(tg, c)` where you write one: `function exploreMore(tg, c) { tg.ring_n = X.n; }`), `buildExplore()` (the
+tabs, the panes and their listeners), `pickTab(k)` (then your `tabPicked(k)`), `renderAll()` and `sceneRows()` (the
+Scene tab's rows). A field that stays on this device (hello's `pickT`) needs an `X` of your own: `-X` on the group's line
+and your `const X = { ..., ...xFirst(), pickT: 0 };` after it. Params that jump: `-STEP` and your own `STEP`.
+
 **Each pane described once.** Each tab is drawn as HTML on the page (`#pane-<tab>`) and on a canvas for the headset's
 panel. You describe it once, in `PANES` (`engine/e4_explore.js`), and the parts draw both: `renderPanes()` (in your
 `renderAll()`) writes the page's, `drawTabPane` (`//#use drawTabPane drawPane` in the default `engine/e6_panels.js`) the
-headset's, and `paneClick` (`$('#explore').addEventListener('click', paneClick)` in `buildExplore()`) makes the page's
-buttons do what the rows say; the headset's do the same. hello's:
+headset's, and `paneClick` (`$('#explore').addEventListener('click', paneClick)` in `buildExplore()`; the shared
+`buildExplore` of `@explore-std` adds it, and `paneInput` and `paneEnter`) makes the page's buttons do what the rows say;
+the headset's do the same. hello's:
 
 ```js
 const PANES = {
@@ -796,7 +831,8 @@ or `stats~3`, you take yourself: `//#extend -stats` and `//#use stats~3`):
 | `stats` with a swatch | `statsHtml~2` | `stats~3` |
 | custom | what its `html()` calls | what its `draw()` calls |
 
-The template's `e4_explore.js` and the default `e6_panels.js` take those the template's rows use.
+The template's `e4_explore.js` (through `@explore-std`, which holds the first row's parts and `paneInput`, `paneEnter`)
+and the default `e6_panels.js` take those the template's rows use.
 
 **Your own fields in `X`.** A set's `controls` come with everything wired: both panes, the room, the address and
 entering explore mode. A field of your own (hello's `a` and `b`; a count, an age) is described once and then goes
@@ -812,7 +848,8 @@ through a few places of yours:
    field of it that fails its check (airports' `closeK` over the slider's end) leaves every field of the entry as it was,
    so name fields together only where they mean one thing (airports' `closeMode closeK closed`, a closure). From it come the room's state (`collabState`, `collabApply`, section 6) and the headset panel's
    signature (`sigMainX`, below): nothing to write there.
-2. `exploreTargets()`: the params it asks for, after the set's `explore(c)` (`tg.ring_n = X.n`).
+2. `exploreTargets()`: the params it asks for, after the set's `explore(c)` (`tg.ring_n = X.n`); under `@explore-std`
+   your `function exploreMore(tg, c) { tg.ring_n = X.n; }`, which the shared `exploreTargets` calls.
 3. A setter that checks the value, changes `X` and redraws the panes (`renderAll()`; a slider's readout changes in
    place instead, below). Nothing else: section 6 says why it need not send anything.
 4. A row in `PANES` that shows it (both panes).
@@ -830,11 +867,10 @@ A field that stays on this device (a timer, a hover, `pickT`) goes into `X` by h
 `packages/soil/src/engine/e4_explore.js`). For a count `X.n` from 8 to 400 that sets the param `ring_n`:
 
 ```js
-// e4_explore.js: the field (step 1 above), the slider's description, and the setter (step 3)
+// e4_explore.js: the field (step 1 above), the slider's description, and the setter (step 3), before //#use @explore-std
+// (which declares X from XDEF and adds paneInput to the page's pane)
 const N0 = 8, N1 = 400;
 const XDEF = { n: { first: 200, kind: 'int', ok: n => n >= N0 && n <= N1, set: n => setN(n) } };
-//#use XKEYS xFirst
-const X = { tab: 'scenes', scene: SET_ORDER[0], ctl: {}, t0: 0, turn: 'on', ...xFirst() };
 const NUM = { n: { label: 'Balls', min: N0, max: N1, step: 1, col: '#46d9ff', text: v => String(v) } };
 const sOf = (o, v) => v, vOf = (o, s) => s;   // the slider's place from the value and back (micro's age: a log ruler)
 const setNum = (key, v, ui) => setN(v, ui);
@@ -853,8 +889,9 @@ function syncNums() {
     document.querySelectorAll(`input[data-num="${k}"]`).forEach(el => { if (document.activeElement !== el) el.value = sOf(NUM[k], numOf(k)); });
   }
 }
-// in the tab's rows in PANES:   { num: 'n' }
-// in buildExplore(), once:      $('#explore').addEventListener('input', paneInput);
+// in the tab's rows in PANES:   { num: 'n' }   (the template's: scenes: () => [{ num: 'n' }, ...sceneRows()])
+// the page's input listener:     nothing (F3: the shared buildExplore adds paneInput); a buildExplore of your own adds
+//                                $('#explore').addEventListener('input', paneInput) once
 // e6_panels.js: nothing (F2): the build adds numRow to the default (vSlider is the default's); drawPane draws the row,
 // its name, its value, the slider
 ```
@@ -887,7 +924,7 @@ and the parts on `//#use` lines: `searchBox attachSuggest` in `e4_explore.js` (y
 whole copy of yours takes them itself) (`needs` 311). The build refuses a search row while one of these is missing,
 naming it, and a `needs` below 311. On the page the box is written once and kept, so a redraw never loses what
 is typed; in the headset the row is a search button that opens the keyboard, which takes the pane while open (close it
-in your `pickTab`: `XR.kbd.open = false`). A fourth item from `searchItem(i, 'xr')` colours its note in the headset.
+in your `tabPicked(k)`, F3, or your own `pickTab`: `XR.kbd.open = false`). A fourth item from `searchItem(i, 'xr')` colours its note in the headset.
 `const KBD = { hint, noun, tip, row, digits, space, pair }` changes the keyboard: `hint` its hint line (words, or a
 function that gives them each draw), `noun` (*No <noun> matches*), `tip` (a line while nothing is typed), `row` the
 suggestions' layout (`{ x, px, cut, note }`: where a suggestion's line starts, its font size in pixels, the line cut at
@@ -904,7 +941,8 @@ only when the search row is in the open tab's pane. A `SEARCH_KEY` (`const SEARC
 `initKeys` takes to open the tab with the search row and focus its box.
 
 Without a search row: a story whose one search box serves every tab and sits above them writes it itself, with the
-part: `${searchBox('Search ...', '<its aria-label>')}` in `buildExplore`'s HTML (the placeholder, then the
+part: `${searchBox('Search ...', '<its aria-label>')}` in `buildExplore`'s HTML (a `buildExplore` of its own:
+`-buildExplore` on the group's line; the placeholder, then the
 `aria-label`), then calls `attachSuggest($('#q'), $('#qs'), onPick)` once. `onPick(i, text)` is called as `searchPick`
 is: `i` the item picked (a click, or Enter on a marked suggestion) or `null` (Enter with nothing marked: run `text`, the
 query as typed); it sets the box's text itself if it should change (a search row's box does that for you). Its own
@@ -913,7 +951,9 @@ W)` while it is open. A story that writes its own `xrPickSuggestion(i)` (endo, l
 need not declare `searchPick`: only the shared `xrPickSuggestion` and a `PANES` search row call it.
 
 **Picking.** `pickWith(rc)` says what a ray (a `THREE.Raycaster`) points at (hello: `{ person: i }`); `pickPos(p)` where
-it is in its set's frame; `pickText(p)` the tip's two lines; `choosePick(p)` what a click does. Never test every object
+it is in its set's frame; `pickText(p)` the tip's two lines; `choosePick(p)` what a click does. `@explore-std` holds the
+four as stubs that pick nothing: a story with things to pick writes all four and drops the stubs,
+`//#use @explore-std -pickWith -pickPos -pickText -choosePick`. Never test every object
 every frame: sample where things are at load, or give a pick a time budget a frame.
 
 **Entering explore mode.** `APP.enterExplore()` in the default `engine/e7_app.js` carries the story's look over: the
@@ -1315,7 +1355,7 @@ guide describes.
 | F1 | done (8 December 2026, tools only): the build checks each pane row's drawing parts and `needs` (the plain build too, printing the lowest `needs`); `check.mjs --load` paints the headset's panel on every tab; `shot.mjs` prints the params as drawn (sections 1, 5 and 10) |
 | F5 | done (8 December 2026, tools only): `node tools/packages/new.mjs <key> [--globe]`, both templates with a data file and `FACTS`, the quick start at the top of this guide |
 | F2 | done (8 December 2026, tools and airports' sources; airports' program the same lines, moved): defaults you add to instead of replacing (`//#extend`, `-name` to drop a part), and the build adding the headset's drawing parts each pane row needs, so a slider needs no copy of `e6_panels.js`; airports' head and panel and the globe template's scene extend the defaults (section 2) |
-| F3 | coming: the plumbing out of your files: `exploreTargets`, `buildExplore`, `pickTab`, `renderAll` and the pick stubs as default parts with small hooks, one list of sets; airports first |
+| F3 | done (8 December 2026, `needs` 338; airports the only story changed): the plumbing out of your files, the groups `@story-std`, `@story-end` and `@explore-std` (`exploreTargets`, `buildExplore`, `pickTab`, `renderAll`, `sceneRows`, `X`, `CH`, `chNarrT`, `storyRun` and the pick stubs as parts), the hooks `exploreMore`, `tabPicked`, `storyVals` and `storyTimed`, one list of sets (the build writes `SET_ORDER` from `build.mjs`'s list; Quick start, sections 2, 4 and 5; `tools/engine/SPEC.md`, "The standard story and explore mode") |
 | F4 | coming: each control described once in `XDEF` (`num`, `toggle`, `param`): a slider or an on/off switch in a line or two, a `toggle` row kind |
 | F6 | coming: the narration as data in both templates, proven with a synthetic voice |
 | F7 | coming: a starter for network stories, `tools/packages/template-net/`: a small-network drawing part, a seeded generator, a Network tab, `NETG` usable from a set |
@@ -1329,8 +1369,8 @@ globe template takes; every part and option in
 
 **The globe template** (`tools/packages/template-globe/`: the Earth as a set, the template's camera, the places in
 `sets/data.js`). `node tools/packages/new.mjs <key> --globe --build` starts one (Quick start). By hand: copy it instead of
-the template in section 2, step 2, and go on with steps 3 to 6 as there, with `"needs": 321` (or the release you build
-against) in `story.json`:
+the template in section 2, step 2, and go on with steps 3 to 6 as there, with `"needs": 338` (the template's groups, F3;
+or the release you build against) in `story.json`:
 
 ```
 mkdir -p packages/<key>/src
@@ -1375,8 +1415,9 @@ placed and faded, explore mode; `node tools/engine/test-globe.mjs` builds it as 
   "set": "earth", "view": "europe", "spin": 100 }`, spin: degrees of longitude), a `label` event on a place by name
   (`"at": "vienna"`, `"html": "<b>Vienna</b>"`) and one on a place by number (`"at": "35.7_139.7"`), a sound from a place
   (a `cue` event, `"name": "pick", "set": "earth", "at": "vienna"`), and the panel's lines.
-- `engine/e3_story.js`: `SET_ORDER = ['earth']`, `//#use globeToView labelFade legendHTML` after `anchorOf`, the
-  chapters' words, and `tlRun` as the template's. Each label fades as its point slips behind the globe (`labelFade`,
+- `engine/e3_story.js`: the template's (`//#use @story-std`, `//#use @story-end`; the build writes `SET_ORDER` from
+  `build.mjs`'s list, `['earth']`), `//#use globeToView labelFade legendHTML` after `@story-std`, and the chapters'
+  words. Each label fades as its point slips behind the globe (`labelFade`,
   which the shared `placeLabels` and the headset's `placeLabelXR` ask; a set of yours with a body says how far a point
   shows with `shows(p, c)`, as `globeShows` does). A legend in a chapter's HTML: `legendHTML([['#46d9ff', 'Vienna',
   'places.vienna'], [[1, 0.7, 0.23], 'Tokyo', 'places.tokyo']])`, a swatch and words a line, each at its time (a
@@ -1427,5 +1468,6 @@ To, `list` rows for a ranking (`rank`), a legend that isolates a group (`legend`
 pillars and line brightness (the page's `#viewctl`, the headset's footer). Its state is `XDEF` with an `'int[]'` field
 for a list of nodes; its sound cues name the globe set and an airport's code (`sfxPos` reads the set's `point`); `const
 SEARCH_KEY = '/'` focuses the search. `packages/airports/src/engine/e4_explore.js` is the example to copy from, its
-`README.md` says what stays its own (the picking on the globe, a tab's side effects in `pickTab`).
+`README.md` says what stays its own (the picking on the globe, a tab's side effects in `tabPicked(k)`, which the shared
+`pickTab` calls since F3).
 

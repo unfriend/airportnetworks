@@ -803,6 +803,29 @@ function tlApply(T, drop) {
 // arrangement changes them in place (arrApply), TIMELINE stays as the build pasted it
 const NARRATION_SYNC = TIMELINE.narration.sync.map(p => p.slice());
 const NARRATION_ENDS = Object.assign({}, TIMELINE.narration.ends);
+//#part CH
+// ================================================ the standard story (F3) ==
+// (F3, 8 December 2026; tools/engine/SPEC.md, "The standard story and explore mode") the plumbing every story's chapters
+// share, as parts the groups @story-std and @story-end take, so that a story's engine/e3_story.js holds its content
+// alone. CH: the chapters, from the timeline's data (TIMELINE, tlChapters)
+const CH = tlChapters();
+//#part NARRATION_SYNC
+// the narration's timing without a recording ([time in the recording, story time] pairs: storyT, narrT, T_END): the
+// story keeps its own clock (captions only). A story with a recording takes tlNarration before the group and drops this
+// part: //#use tlNarration, then //#use @story-std -NARRATION_SYNC (tools/engine/SPEC.md, "The narration as data")
+const NARRATION_SYNC = [[0, 0], [CH[CH.length - 1].b, CH[CH.length - 1].b]];
+//#part chNarrT
+// each chapter's times on the recording's clock (c.na, c.nb), once NARRATION_SYNC is there
+CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); });
+//#part storyRun
+  // (F3, a block taken inside buildStory, last, after the story panel's chapters and the part cam: the group @story-end)
+  // everything timed built at once: the camera's waypoints (wp, which cam fills), then tlRun with the values the data
+  // names as "$name" and the story's own timed code, where the story states them as functions of its own: storyVals()
+  // gives the values ({ L1 } for "$L1"), storyTimed() makes what is worked out from the data rather than placed (run
+  // again when a copy builds a timeline of its own). A story whose timed code reads buildStory's own names drops this
+  // part (-storyRun) and writes its own const wp = [] and tlRun(wp, cam, vals, code) in its place
+  const wp = [];
+  tlRun(wp, cam, typeof storyVals === 'function' ? storyVals() : {}, typeof storyTimed === 'function' ? storyTimed : null);
 //#part globeToView
 // ============================================================ the globe's camera ==
 // (@globecam: a globe story's camera, its views [lat, lon, height above the surface, tilt, heading]: globePose and

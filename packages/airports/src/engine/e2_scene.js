@@ -6,8 +6,6 @@ const { NET, A, COMM_NAMES, COMM_COLORS, STATS, HOP_DIST, LIFT, PATH_COL, PATH_A
   findAirport, setClosedAttributes, setPathAttribute } = AM;
 // a bright overlay of routes (example edge, path, a hub's fan, a selection), faded with the set
 const setHighlight = (key, pairs, color, opts) => GL.sets.globe.highlight(key, pairs, color, opts);
-// the sets, in the order they appear in the story: the globe alone
-const SET_ORDER = ['globe'];
 // (no strip fit on a small screen held sideways: the hand-written story's framing)
 const STRIP_FIT = 0;
 //#use FRAME frameOf buildScene buildSet updateSets~2 _vd viewDir narrowK lowK _yA keepCamera resize

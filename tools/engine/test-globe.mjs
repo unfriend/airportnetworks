@@ -16,7 +16,8 @@
 //   views, shows, its sphere and glow faded with the set; label() on its point by number or a place by name, faded by
 //   labelFade through the engine's own anchorOf;
 // - the globe template (tools/packages/template-globe) copied to a made-up package and built by its own build (the whole
-//   program compiles; --check; the panel's legend lines and the timeline check);
+//   program compiles; --check; its needs refused below 338, the floor since F3's standard parts; the panel's legend lines
+//   and the timeline check);
 // - legendHTML: a line a swatch, data-at for a time, data-line for a timeline line;
 // - the timeline's globe events (tools/engine/timeline.mjs's norm: TL_KINDS and tlNorm as the shell runs them): a view by
 //   name or an ll, not both, an ll of 3 to 5 numbers with a height over 0, way only 'east'.
@@ -269,13 +270,18 @@ ok(J(path_([W(0, 0), W(5, 720)])) === J([0, 0]), 'buildCamera~4: a whole turn mo
   run(); r = run('--check');
   ok(r.code === 1 && /needs is 319/.test(r.out), 'the globe template put together when it opens with needs 319: refused (the globe parts are 320\'s)', r.out.slice(0, 300));
   // (since 7 December 2026 the template also takes the one-line settings' parts, STRIP_FIT, DEF_MORE and MORPH, which are
-  // 321's: CLEAN_PARTS in tools/engine/story.mjs; so 320 is refused too, and 321 is the floor)
+  // 321's: CLEAN_PARTS in tools/engine/story.mjs; so 320 is refused too)
   fs.writeFileSync(sj, JSON.stringify(Object.assign(j, { needs: 320, engine: 1 })) + '\n');
   run(); r = run('--check');
   ok(r.code === 1 && /needs is 320/.test(r.out) && /STRIP_FIT/.test(r.out), 'the globe template put together when it opens with needs 320: refused (the settings\' parts are 321\'s)', r.out.slice(0, 300));
-  fs.writeFileSync(sj, JSON.stringify(Object.assign(j, { needs: 321, engine: 1 })) + '\n');
+  // (F3, 8 December 2026: the template's plumbing is the standard story and explore mode's parts, 338's: STD_PARTS; so
+  // 337 is refused too, and 338 is the floor)
+  fs.writeFileSync(sj, JSON.stringify(Object.assign(j, { needs: 337, engine: 1 })) + '\n');
   run(); r = run('--check');
-  ok(r.code === 0, 'the globe template put together when it opens with needs 321: taken (the floor itself)', r.out.slice(0, 300));
+  ok(r.code === 1 && /needs is 337/.test(r.out) && /buildExplore/.test(r.out) && !/STRIP_FIT/.test(r.out), 'the globe template put together when it opens with needs 337: refused (the standard parts are 338\'s)', r.out.slice(0, 300));
+  fs.writeFileSync(sj, JSON.stringify(Object.assign(j, { needs: 338, engine: 1 })) + '\n');
+  run(); r = run('--check');
+  ok(r.code === 0, 'the globe template put together when it opens with needs 338: taken (the floor itself)', r.out.slice(0, 300));
   if (!process.argv.includes('--keep')) fs.rmSync(TMP, { recursive: true, force: true }); else console.log('kept ' + TMP);
 }
 

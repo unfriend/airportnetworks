@@ -12,8 +12,10 @@ own.
   `pkgMeta`, `SETS` and the sets (`//@@SETS@@`). cellstress, crowds, dive, the exposome, hello, ppicell,
   proteins, spatial and zoom take it (their own heads, the same but for comments, deleted on 7 December 2026); airports
   took it that day too, and holds its own again since the pilot's part 2 (the default and `//#use MATHS NETG`).
-- `e2_scene.js`: the scene's parts and `STRIP_FIT`; no `SET_ORDER`: the story declares its sets' order in its own
-  `e3_story.js` (the build refuses a story that does not: `NEEDS_DECL` in `tools/engine/story.mjs`).
+- `e2_scene.js`: the scene's parts and `STRIP_FIT`; no `SET_ORDER`: since F3 (8 December 2026) the build writes it from
+  `build.mjs`'s list of sets unless the story's engine files or its sets declare their own (`withOrder` in
+  `tools/engine/story.mjs`; `tools/engine/SPEC.md`, "One list of sets"). No package takes this file whole (each has its
+  own `e2_scene.js`); the templates do (the globe template by `//#extend`).
 - `e5_xr.js`: `//#use @xr`, the headset's 113 parts. Nine stories take it: micro, mutation, ovary, qubits, soil and topo
   (their own byte-for-byte copies were deleted on 7 December 2026, the owner's word), and cellstress, crowds and hello
   (theirs, the same but for one blank line, went the same day); both templates too. `tools/engine/SPEC.md`, "Defaults",

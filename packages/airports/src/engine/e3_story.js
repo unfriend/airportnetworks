@@ -7,9 +7,8 @@
 //#use storyT narrT T_END
 // the chapters and the placed changes are data, src/timeline.json (TIMELINE, pasted by the build; tools/engine/SPEC.md,
 // "The timeline as data"): retimed in the studio on a copy and baked back; what is worked out stays code (buildStory, tlRun)
-//#use TL_KINDS tlNorm tlChapters TLX
-const CH = tlChapters();
-CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); }); // chapter times on the recording's clock
+// (the chapters CH, then their times on the recording's clock: chNarrT)
+//#use TL_KINDS tlNorm tlChapters TLX CH chNarrT
 // the engine's own params beside the set's (DEF): none; none keyed at an even pace or on a log scale (evalTrack)
 //#use DEF_MORE C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
 // (the story's own lists beside the engine's: the path's hops, the camera's legs along it)

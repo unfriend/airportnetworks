@@ -224,10 +224,12 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   sj(shell);
   // the slider of AUTHORING.md section 5: a field n, its NUM, sOf, vOf, setNum, numOf, a num row in the Scene tab
   const e4 = path.join(src, 'engine', 'e4_explore.js'), e6 = path.join(src, 'engine', 'e6_panels.js');
+  // (F3: the template's explore is its content and //#use @explore-std; the slider's lines go before the group's line, its
+  // row before the Scene tab's shared rows, sceneRows)
   const e4o = fs.readFileSync(e4, 'utf8'), e4t = e4o.replace('const XDEF = {};', "const XDEF = { n: { first: 20, kind: 'int', ok: n => n >= 8 && n <= 400, set: n => setN(n) } };")
-    .replace(/^\/\/#use XS$/m, "//#use XS\nconst NUM = { n: { label: 'Balls', min: 8, max: 400, step: 1, col: '#46d9ff', text: v => String(v) } };\n"
-      + 'const sOf = (o, v) => v, vOf = (o, s) => s;\nconst setNum = (key, v, ui) => setN(v, ui);\n//#use numOf\nfunction setN(v) { X.n = Math.round(Math.min(400, Math.max(8, +v))); }')
-    .replace('      ...ctlsOf(X.scene)', "      { num: 'n' },\n      ...ctlsOf(X.scene)");
+    .replace(/^\/\/#use @explore-std$/m, "const NUM = { n: { label: 'Balls', min: 8, max: 400, step: 1, col: '#46d9ff', text: v => String(v) } };\n"
+      + 'const sOf = (o, v) => v, vOf = (o, s) => s;\nconst setNum = (key, v, ui) => setN(v, ui);\n//#use numOf\nfunction setN(v) { X.n = Math.round(Math.min(400, Math.max(8, +v))); }\n//#use @explore-std')
+    .replace('const PANES = { scenes: sceneRows };', "const PANES = {\n  scenes: () => {\n    return [\n      { num: 'n' },\n      ...sceneRows(),\n    ];\n  },\n};");
   ok(/\{ num: 'n' \}/.test(e4t) && /^const NUM = /m.test(e4t) && /^\/\/#use numOf$/m.test(e4t), 'F1: the made-up slider is written into the template\'s explore (the template changed under the test?)');
   fs.writeFileSync(e4, e4t);
   const build = () => { const r = spawnSync(process.execPath, [path.join(src, 'build.mjs'), '--root', ROOT], { cwd: ROOT, encoding: 'utf8' }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
@@ -247,7 +249,7 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   // default e6_panels.js (no numRow, and none added: F2) and no NUM of the story's own (the slider's row, its NUM and
   // numOf taken out; XDEF's field kept, so the shared state's shape stays the one recorded)
   fs.writeFileSync(e4, e4t.replace(/^const NUM = .*\n/m, '').replace(/^\/\/#use numOf\n/m, '').replace("      { num: 'n' },\n", '').replace('    return [\n', "    const W = { num: 'n' }, T = { k: { num: 'n', stats: [] } };\n    return [\n")
-    .replace('      { title: sc[1], only: \'page\' },', "      { chips: [{ id: 'nest', label: 'Nested', num: 'n', act: () => {} }], only: 'page' },\n      { title: sc[1], only: 'page' },"));
+    .replace('      ...sceneRows(),', "      { chips: [{ id: 'nest', label: 'Nested', num: 'n', act: () => {} }], only: 'page' },\n      ...sceneRows(),"));
   ok(/num: 'n', act/.test(fs.readFileSync(e4, 'utf8')) && /const W = \{ num: 'n' \}/.test(fs.readFileSync(e4, 'utf8')), 'F1 review: the nested num keys are written into the template\'s explore (the template changed under the test?)');
   r = build();
   ok(r.code === 0 && /wrote packages\/numx\/main\.js/.test(r.out) && !main().includes(ADD_NOTE), 'F1 review: a num key inside a row, in a table or a name\'s value asks for no numRow and no NUM (built, nothing added)', r.out);
@@ -256,7 +258,8 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   sj(300);
   r = build();
   const fl = /the lowest needs packages\/numx can state is (\d+) \(/.exec(r.out);
-  ok(r.code === 1 && /story\.json's needs is 300, but main\.js names /.test(r.out) && fl && +fl[1] >= 321 && +fl[1] <= shell, 'F1: needs too low refused by the plain build, with the lowest it can state', r.out);
+  // (338: the template's plumbing is the standard story and explore mode's parts since F3; the test asks a shell that has them)
+  ok(r.code === 1 && /story\.json's needs is 300, but main\.js names /.test(r.out) && fl && +fl[1] >= 338 && +fl[1] <= shell, 'F1: needs too low refused by the plain build, with the lowest it can state', r.out);
   if (fl) {
     sj(+fl[1]);
     r = build();
