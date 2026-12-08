@@ -838,7 +838,7 @@ node size x4, picture size x4, links 6 px, node brightness x2 (x0.5 low), link b
 x8 goes over alone, and the overrun with everything at the top is the combination of tops, so link brightness's top becomes
 x4 in v336 (plan row NA).
 
-Pictures (left eye, `bench.mjs pic`): 1 as made, a cluster of meme pictures with names; 3 links 6 px, dark thick links and
+Pictures (left eye, `bench.mjs pic`): 1 nodes x4, a cluster of meme pictures with names; 2 pictures x4; 3 links 6 px, dark thick links and
 the years' ruler; 4 links bright x8, bright thin whitish links; 5 everything at the top, the pictures smeared into a dense
 glitchy block with overlapping labels (it looks bad, as the 21 missed frames say); 6 near, nodes x4 and links 6 px, a large
 readable mosaic; 7 near, names x2, larger names, readable.
