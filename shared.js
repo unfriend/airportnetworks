@@ -27,7 +27,10 @@
 // (or #debug in a link) prints them as well.
 (function () {
   const PROTO = 1;
-  const FORMAT = 'networks-69';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  const FORMAT = 'networks-70';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  // networks-70 (8 December 2026): the room's keys reset ({ at, by }: every other headset's settings back to the defaults,
+  // once) and fresh ({ on, by, at }: every headset that joins starts from the defaults), written from a device in developer
+  // mode; an older device would ignore both and keep its settings
   // networks-69 (7 December 2026): the room's key same ({ on, st, story, by, at }: Everyone into one story, written from a
   // device in developer mode); an older device would ignore it, walk out of the story and show every circle while it holds
   // networks-68 (airports on the template): airports' state() is now the shared XDEF form (v 1): closeMode, closeK, closed
@@ -2888,6 +2891,127 @@
   }
   // a headset leaving the story by itself (the lobby, Go in): refused while it is on
   function sameHolds(what) { if (!HOST.session || CAM.on || !sameNow()) return false; sameSay(what); return true; }
+
+  // ===================================================== everyone's settings back to the defaults ==
+  // (v328, FORMAT networks-70; docs/agents/shared-rooms.md "Everyone's settings back to the defaults"; the owner, 8 December
+  // 2026: "what i wanted was one toggle in the developer menu where i can reset all settings of all joined headsets to their
+  // defaults, like sometimes one is in developer mode etc, for some rooms i would even like it if joining them just sets
+  // everything to default"). Developer mode, in a room (the Debug tab, the Shared dialog): Reset everyone's settings (two
+  // presses within 3 s) writes the room's one-shot key reset { at, by }: every OTHER headset in the room (headsetDev) resets
+  // once for each new stamp it sees while in the room; a stamp that was there when it joined (a later joiner, a reload) or is
+  // older than DEF_STALE (met after a reconnect) never; the presser, pages, phones, cameras and the output page never.
+  // Defaults on joining writes fresh { on, by, at }, kept by the room: a headset whose page joins the room while it is on (once
+  // a page load and room; a socket's reconnect is no join) resets once, as it joins (or, joined before it was a headset, as
+  // its headset session starts); never the device that switched it on, also after its reloads (freshMine: this device's
+  // list of rooms it switched on, localStorage roomFreshMine). The address's word &fresh (#s=XYZ&fresh, boot) does the same
+  // for the headset that opens that link, the switch on or not; the dialog's Copy link carries it while the switch is on.
+  // What is reset is SETTINGS_DEFAULTS, one list (the docs name the same); never the relay's password, the bench, the
+  // packages' caches, the name and colour, anchors, places, the room's alignment and calibration, the test switches
+  const DEF = { arm: 0, join: -1, base: 0, joined: new Set(), link: '', due: '', last: null };
+  const DEF_STALE = 120000, DEF_T = 'Settings back to the defaults';
+  const DEF_X = { reset: 'The room\'s reset: this headset\'s settings are the defaults again, and developer mode is off.',
+    join: 'This room starts every headset from the defaults: this headset\'s settings are the defaults again, and developer mode is off.',
+    link: 'The room\'s link starts a headset from the defaults: this headset\'s settings are the defaults again, and developer mode is off.' };
+  // a headset (what the reset reaches): a headset's browser by its user agent (IS_HEADSET: a Quest's flat page too), or any
+  // device in a headset session now (a PC's VR; the tests' pretend headsets); never a phone, a camera or the output page
+  const headsetDev = () => !OUT.on && !CAM.on && (IS_HEADSET || (!!HOST.session && !phoneDev()));
+  function resetKey() { const v = val('reset'); return v && typeof v === 'object' && Number.isFinite(v.at) && typeof v.by === 'string' ? v : null; }
+  function freshKey() { const v = val('fresh'); return v && typeof v === 'object' && v.on === true && typeof v.by === 'string' ? v : null; }
+  const freshOn = () => !!(C.code && freshKey());
+  const resetArmed = () => performance.now() < DEF.arm;
+  // the rooms this device switched Defaults on joining on in (it is never reset by its own switch, also after a reload)
+  const freshList = () => { try { const a = JSON.parse(get('roomFreshMine') || '[]'); return Array.isArray(a) ? a.filter(c => typeof c === 'string') : []; } catch (e) { return []; } };
+  const freshMine = code => !!code && freshList().includes(code);
+  function freshMineSet(code, on) { const a = freshList().filter(c => c !== code); if (on) a.push(code); put('roomFreshMine', a.length ? JSON.stringify(a.slice(-20)) : null); }
+  // Every setting a headset's menu shows (its Settings tab and this headset's own rows on the Debug tab) and developer mode,
+  // back to the app's defaults, live, through the same setters the menu uses: [what (the docs say the same), its keys on
+  // this device, the reset]. A room's own values (look's labels, cards, free moving, sound effects; a station's panels) stay
+  // the room's and keep showing there: only this headset's own go back
+  const SETTINGS_DEFAULTS = [
+    ['Labels on top, cards in 3D, moving free, subtitles off, sound effects on, narration off in a headset (this headset\'s own, and its narration and subtitles chosen for a room)',
+      'xrLabels2 xrCards xrFree xrSubs sfxOn narrationOn xrNarration xrNarrRoom', () => { if (HOST.xr.ownDefaults) HOST.xr.ownDefaults(); subsForget('defaults'); }],
+    ['Sound on in a headset session', 'xrMuted', () => { if (HOST.audio.xrDefault) HOST.audio.xrDefault(); }],
+    ['Effects volume 75 %', 'sfxVolume', () => { if (HOST.sfx && HOST.sfx.setVolume) HOST.sfx.setVolume(0.75); else put('sfxVolume', null); }],
+    ['Frame rate read-out off', 'xrFps', () => HOST.xr.setFps && HOST.xr.setFps(false)],
+    ['My body off', 'xrBody', () => HOST.xr.setBody && HOST.xr.setBody(false)],
+    ['Sharp text as the browser has it by default (Quest Browser: layer)', 'xrSharp2 xrSharpSize', () => HOST.xr.sharpDefaults && HOST.xr.sharpDefaults()],
+    ['Moving with the sticks off, turning smooth', 'xrWalk xrTurn', () => { if (HOST.xr.setWalk) HOST.xr.setWalk(false); if (HOST.xr.setTurn) HOST.xr.setTurn('smooth'); }],
+    ['Real world hides: its default, smooth edges on', 'xrOccl xrOcclSmooth', () => { if (HOST.occlusion && HOST.occlusion.defaults) HOST.occlusion.defaults(); else { put('xrOccl', null); put('xrOcclSmooth', null); } }],
+    ['Panels shown in every story (this device\'s own)', 'xrPanels', () => HOST.panels.defaults && HOST.panels.defaults()],
+    ['Slideshow off, Repeat off', 'slideshow slideshowStories storyRepeat', () => { if (HOST.slides) HOST.slides.setGlobal(false); if (HOST.setRepeat) HOST.setRepeat('off'); }],
+    ['My menu: only me', 'xrMenuShare', () => setMenuShare(false)],
+    ['The room\'s live sound: auto', 'liveSound', () => setLiveMode('auto')],
+    ['Talk off, its microphone on when next turned on', 'talkOn talkMic talkRoom', () => { setTalk(false, 'defaults'); TK.mic = true; TK.room = ''; talkSave(); }],
+    ['The menu: a room\'s limited one again (a staff unlock ends)', '', () => menuLock('defaults')],
+    ['People: same circle, bodies on, trackers hidden', 'collabPeople collabBodies xrTrackers', () => { setPeopleAll(false); setBodiesOn(true); trkShow(false); }],
+    ['Refresh rate 90 Hz', 'xrHz', () => HOST.xr.setHz && HOST.xr.setHz(90)],
+    ['Foveation auto, resolution auto, automatic quality on (its rate step: first)', 'xrFov xrScale xrAuto xrRateStep',
+      () => { if (HOST.xr.setFov) HOST.xr.setFov('auto'); if (HOST.xr.setScale) HOST.xr.setScale('auto'); if (HOST.xr.setRateStep) HOST.xr.setRateStep('first'); if (HOST.xr.setAuto) HOST.xr.setAuto(true); }],
+    ['Developer mode off', 'devMode', () => HOST.dev && HOST.dev.set && HOST.dev.set(false)],
+  ];
+  // this headset back to the defaults (why: 'reset', 'join', 'link'), saying so
+  function settingsDefaults(why) {
+    let n = 0;
+    for (const [what, , fn] of SETTINGS_DEFAULTS) try { fn(); n++; } catch (e) { log('settings defaults: a slip', { what: what.slice(0, 40), err: String(e && e.message || e).slice(0, 120) }); }
+    DEF.last = { why, at: Date.now(), n, code: C.code };
+    log('settings defaults', { why, n });
+    if (HOST.session && !CAM.on) notice(DEF_T, DEF_X[why] || DEF_X.reset, 6000); else toastSay(DEF_X[why] || DEF_X.reset, 6000, DEF_T);
+    if (OV.panel) OV.panel.sig = '';
+    changed();
+  }
+  // from the pump: the room's reset stamps as they change, Defaults on joining and the link's word as this page joins
+  function defStep() {
+    if (!C.code || !C.welcomed) return;
+    const r = resetKey(), at = r ? r.at : 0;
+    if (DEF.join !== C.joinN) {   // (joined: what the room holds now is its past; Defaults on joining once a page load and room)
+      DEF.join = C.joinN; DEF.base = at; DEF.due = '';
+      if (!DEF.joined.has(C.code)) {
+        DEF.joined.add(C.code);
+        const f = freshKey(), why = DEF.link === C.code ? 'link' : f && f.by !== C.id && !freshMine(C.code) ? 'join' : '';
+        if (DEF.link === C.code) DEF.link = '';
+        if (why) { DEF.due = C.code + '|' + why; log('settings defaults due', { why }); }
+      }
+    } else if (at !== DEF.base) {
+      DEF.base = at;
+      if (r && r.by !== C.id) {
+        if (headsetDev() && Math.abs(now() - at) < DEF_STALE) settingsDefaults('reset');
+        else log('settings reset: not here', { headset: headsetDev(), age: Math.round(now() - at) });
+      }
+    }
+    if (DEF.due) { const [c, why] = DEF.due.split('|'); if (c !== C.code) DEF.due = ''; else if (headsetDev()) { DEF.due = ''; settingsDefaults(why); } }
+  }
+  // Reset everyone's settings: the first press arms it (3 s), the second writes the stamp
+  function resetAsk(why) {
+    if (!C.code || !devOn()) return false;
+    if (!resetArmed()) { DEF.arm = performance.now() + 3000; setTimeout(changed, 3050); changed(); return 'armed'; }
+    DEF.arm = 0;
+    return resetAll(why);
+  }
+  function resetAll(why) {
+    if (!C.code || !devOn()) return false;
+    publish([['reset', { at: Math.round(now()), by: C.id }]], true);
+    log('settings reset sent', { why: why || 'api' });
+    const t = 'Every other headset in this room is back to the defaults, developer mode off. This device keeps its own.';
+    if (HOST.session && !CAM.on) notice('Everyone\'s settings reset', t, 4000); else toastSay(t, 4000, 'Everyone\'s settings reset');
+    changed();
+    return true;
+  }
+  // Defaults on joining, on or off (the room's, kept while it lives)
+  function freshSet(on, why) {
+    if (!C.code || !devOn()) return false;
+    publish([['fresh', { on: !!on, by: C.id, at: Math.round(now()) }]]);
+    freshMineSet(C.code, !!on);
+    log('defaults on joining', { on: !!on, why: why || 'api' });
+    changed();
+    return true;
+  }
+  // the line beside the switch (the menu: short) and in the dialog's row (long)
+  function defSay(long) {
+    const f = freshKey(), by = f && (f.by === C.id || freshMine(C.code) ? 'you' : (member(f.by) || {}).name || 'someone');
+    if (!long) return !C.code ? 'In a room: the other headsets to the defaults' : f ? `On, set by ${by}: each headset that joins starts fresh` : 'Reset: the other headsets now. On joining: each one that joins';
+    return f ? `On, set by ${by}: every headset that joins starts from the defaults, developer mode off; never the device that switched it on` :
+      'Developer mode: Reset puts every other headset in this room back to the app\'s defaults, developer mode off (laptops, phones and this device keep their own); Defaults on joining does the same for each headset that joins';
+  }
   function unfollow() {
     log('unfollow', { st: C.follow, who: C.who });
     if ((C.stById.get(C.follow) || {}).arc) C.arcOff = C.code + '|' + C.follow;   // (the room's arc: not followed again by itself)
@@ -3837,7 +3961,7 @@
     if (HOST.collab) { liveStep(); talkStep(); }   // (the room's live sound and Talk: subscribed or not, v162, v178; not while this file is still being read)
     // (in no room, with the dialog or the menu open: the rooms on this network looked for again now and then)
     if (!C.code) { if ((C.listing.dialog || (C.listing.menu && HOST.session)) && C.nearAt && t - C.nearAt > 15000 && !C.nearBusy) nearFind('again'); return; }
-    if (HOST.listRev !== C.iconRev) { C.iconRev = HOST.listRev; stationsChanged(); changed(); iconIdleKick(); }   // (the packages' index came, or changed: the stations' order and icons again, v222)
+    if (HOST.listRev !== C.iconRev) { C.iconRev = HOST.listRev; for (const [k, t] of ICON.ask) if (t === Infinity) ICON.ask.delete(k); stationsChanged(); changed(); iconIdleKick(); }   // (the packages' index came, or changed: the stations' order and icons again, v222)
     if (C.local) probe(t);
     slotStep(t);   // (a peer-to-peer host: shown on its network)
     if (C.ws && C.ws.readyState === 1) {
@@ -3851,6 +3975,7 @@
     whoStep(t);   // (a person followed: their station first)
     arcStep(t);   // (the room's arc: everyone at it)
     sameStep();   // (Everyone into one story: everyone at its circle)
+    defStep();   // (everyone's settings back to the defaults: the room's reset, Defaults on joining, the link's &fresh)
     trkPump(t);   // (the PC's trackers: whether the relay has them, the dialog's list)
     const L = liveSt(), S = sesSt();
     if (synced(S) && !HOST.picking) { if (!C.clockT) clockApply(false); statePoll(); }   // (the view: every frame, viewSync)
@@ -4132,11 +4257,16 @@
   const ICON = { y: 2.1, size: 0.3, ball: 0.2, turn: 12, tint: 0.55, defs: new Map(), mat: null, see: null, tex: null, halos: new Map(), ask: new Map(), built: -1 };
   // its file asked for (the first time an icon wants a miniature in it; a failed load again 30 s later): name a
   // miniature's name, or a key not on this device
+  // (v328: a story deleted from the app is never asked for, its polyhedron standing there: a room may still hold a circle of
+  // the design room, deleted on 7 December 2026, or the landing package, 6 December 2026, whose minis.js failed every 30 s;
+  // a key this device does not list, not found, is not asked again until the stories' list changes, iconRev)
+  const ICON_GONE = new Set(['design', 'landing']);
   function iconAsk(name) {
-    const now = performance.now();
-    if (!HOST.lowpoly || now < (ICON.ask.get(name) || 0)) return;
+    const now = performance.now(), key = String(name).split('.')[0];
+    if (!HOST.lowpoly || ICON_GONE.has(key) || now < (ICON.ask.get(name) || 0)) return;
     ICON.ask.set(name, now + 30000);
-    HOST.lowpoly(name).then(() => iconIdleKick(), e => log('icons', { name, err: String(e && e.message || e) }));   // (its file here: the icons built, v222)
+    const listed = name !== key || HOST.stories().some(m => m.key === key) || (self.STORY_EXTRA || []).some(m => m.key === key);
+    HOST.lowpoly(name).then(() => iconIdleKick(), e => { if (!listed) ICON.ask.set(name, Infinity); log('icons', { name, err: String(e && e.message || e) }); });   // (its file here: the icons built, v222)
   }
   // the miniature mk once its file is here (else asked for: null until then)
   function iconModel(mk) {
@@ -5202,7 +5332,7 @@
       C.code ? roomName() : (C.rooms || []).map(r => r.code + r.members + (r.title || '')), C.code ? '' : localRooms().map(r => r.code + r.name), C.roomsErr, C.relay, reloadArmed(), RL.busy, C.code ? nearShown() : [(C.near || []).map(r => r.code + r.members + r.name + r.title), C.netState, C.nearBusy, C.nearErr, (offer() || {}).code], sharedLine(), sourceLine(), versionNote(), scanNote(), fullNote(), floorNote(), forgetArmed(), freshArmed(), canFresh(), !!(R.saved || R.frame), R.sharedAlign, circlesLocked(), stLocked(sesSt()), peopleAll(),
       C.local, C.code ? 0 : localRooms().map(r => r.code + r.stations), !!R.again, HOST.slides ? HOST.slides.sig() : '', menuHint(), HOST.xr.sig(), showing(), showing() && HOST.panels.sig(showing()),
       PNL.page === 'sound' ? Math.floor(performance.now() / 500) + HOST.audio.pref : '', HOST.curKey, HOST.sfx ? HOST.sfx.sig() : '', HOST.xr.voice ? HOST.xr.voice() : '', (L => L && [L.vset, L.voice, L.vg])(look()), HOST.audio.muted, HOST.anchor && HOST.anchor.on, HOST.repeat,
-      PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '', PNL.tab === 'debug' ? [J(val('same')), !!sameNow(), PNL.page === 'same' ? [HERD.pick, HOST.listRev] : ''] : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', !!HOST.ships, !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() + takeSig() : '', PNL.tab === 'circles' ? TH.sig : '',
+      PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '', PNL.tab === 'debug' ? [J(val('same')), !!sameNow(), PNL.page === 'same' ? [HERD.pick, HOST.listRev] : '', J(val('fresh')), resetArmed(), C.id, freshMine(C.code)] : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', !!HOST.ships, !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() + takeSig() : '', PNL.tab === 'circles' ? TH.sig : '',
       PNL.tab === 'story' ? takesSig() : '',   // (v304: the takes' rows, takes.js)
       // (v214: the limited menu, the room's switch, and what the limited page shows that nothing above says)
       (L => [L, roomMenusFull(), subsDefault(), L ? (A => (A ? A.mode + A.playing : ''))(storyApp()) : '', L && HOST.curKey === 'pass' ? langButtons().map(o => o.l + o.on).join() : '', L ? R.state : '', L ? [guideOn(), (U => U.text + U.c)(lineUp()), !!R.calib, !!R.session, CAM.on] : ''])(menuLimited()),
@@ -5746,6 +5876,7 @@
     // (a tab taller than the canvas loses its last rows: logged once a height, v265, which the smoke take-all block reads)
     const finish = y => {
       const H = Math.min(S.h, Math.ceil(y));
+      S.need = Math.ceil(y);   // (v328: how tall the tab drawn last wanted to be, for tests: HOST.collab.overlay().panel.need)
       if (y > S.h && S.over !== Math.ceil(y)) { S.over = Math.ceil(y); log('menu too tall', { tab: PNL.tab, y: Math.ceil(y), h: S.h }); }
       ctx.globalCompositeOperation = 'destination-over';
       rr(ctx, 0, 0, W, H, 24); ctx.fillStyle = 'rgba(8,15,28,0.95)'; ctx.fill();
@@ -5976,6 +6107,51 @@
       if (PNL.page === 'checks') { if (devOn() && HOST.notes && HOST.notes.checks) { finish(checksPage(S, x, y, w)); return; } PNL.page = 'main'; }
       // Everyone into one story (developer mode, in a room): likewise
       if (PNL.page === 'same') { if (devOn() && C.code) { finish(samePage(S, x, y, w)); return; } PNL.page = 'main'; }
+      // Places and areas (v328: a page of its own, so the tab stays within its 1,920 px): the places this headset keeps,
+      // each with Forget (two presses; this room's is Forget calibration), how many anchors a calibration makes from now on,
+      // the places dropped, and the room's areas with Forget area; Back. Join ABC, when offered, on both
+      if (PNL.page === 'places') {
+        ctx.font = FONT(28, 700); ctx.fillStyle = INK; ctx.fillText('Places and areas', x, y);
+        button(S, 'places:back', x + w - 160, y - 8, 160, 48, 'Back', () => { PNL.page = 'main'; }, { px: 21 });
+        y += 52;
+        if (PLC.offer && PLC.offer !== C.code) {
+          const oc = PLC.offer;
+          button(S, 'placejoin', x, y, w, 60, 'Join ' + oc + ': you are standing in its place', () => placeJoin(oc, 'hand'), { px: 23, color: '#ffb43b' });
+          y += 76;
+        }
+        ctx.font = FONT(22); ctx.fillStyle = MUTED;
+        const aCap = placeCap(), used = PLC.list.reduce((n, q) => n + placeN(q), 0);
+        ctx.fillText(fit(ctx, 'Places on this headset: ' + PLC.list.length + (PLC.list.length ? ` · ${used} of ${aCap} anchors` : ' (calibrate in a room to keep one)'), w), x, y); y += 40;
+        for (const p of PLC.list.slice(0, 8)) {
+          const on = !!C.code && p === R.saved, id = p.code + (p.pair ? '|' + p.pair : ''), fa = placeArmed(id);
+          const h = (Date.now() - p.at) / 3600000, when = h < 1 ? 'this hour' : h < 24 ? Math.floor(h) + ' h ago' : h < 48 ? 'yesterday' : Math.floor(h / 24) + ' days ago';
+          const here1 = p.code && PLC.here === p.code && (p.code !== C.code || (PLC.hereArea || '') === (p.pair || ''));
+          const t = (p.code ? cap(roomSay(p.code, keptName(p.code))) : 'No room yet') + (p.pair ? ' · ' + (p.an || areaName(p.pair)) + ' (' + spotLetters(p).join(' ') + ')' : '') + (on ? ' · in use' : here1 ? ' · you are in it' : '') + ' · ' +
+            (placeKept(p) ? (nOf(p) === 1 ? 'one anchor' : 'two anchors') : 'this session only') + ' · ' + when;
+          ctx.font = FONT(21, on ? 700 : 400); ctx.fillStyle = on ? CYAN : INK; ctx.fillText(fit(ctx, t, w - 196), x, y + 15);
+          button(S, 'placeforget:' + (p.code || '-') + (p.pair ? '|' + p.pair : ''), x + w - 180, y, 180, 52, fa ? 'Sure? Again' : 'Forget', () => placeForgetAsk(id), { px: 20, color: fa ? '#ffb43b' : undefined, on: fa });
+          y += 62;
+        }
+        // (the anchor budget, v131: a line in place of v130's setting)
+        ctx.font = FONT(21); ctx.fillStyle = MUTED;
+        y += wrapText(ctx, `A new place keeps two anchors; past ${aCap} in all, the places made first keep one each (at their first cross), then the place used least recently goes.`, x, y, w, 28, 2) + 10;
+        for (const o of PLC.dropped.slice(0, 3)) { ctx.fillStyle = AMBER; ctx.fillText(fit(ctx, `Dropped: room ${o.code}'s ${o.name} (${o.why === 'gone' ? 'the area was forgotten' : 'spots A and B taped again'})`, w), x, y); y += 30; }
+        // the room's areas (v131): their letters and names, who measured each, and Forget area (two presses: its tombstone)
+        if (C.code) {
+          const as = areaList();
+          ctx.font = FONT(22); ctx.fillStyle = MUTED;
+          ctx.fillText(fit(ctx, as.length ? `Areas in this room: ${as.length + (area1() ? 1 : 0)} (spots A and B, and ${as.map(A => A.L.join(' ')).join(', ')})` : 'Areas in this room: spots A and B only (more under Room setup, Areas)', w), x, y); y += 40;
+          for (const A of as) {
+            const fa = AF.id === A.id && performance.now() < AF.until, m = member(A.by), who = A.by === C.id ? 'you' : (m && m.name) || 'someone';
+            ctx.font = FONT(21); ctx.fillStyle = areaStale(A) ? AMBER : INK;
+            ctx.fillText(fit(ctx, `${A.L.join(' ')} · ${A.name} · measured by ${who}` + (areaStale(A) ? ' · stale: measure again' : ''), w - 196), x, y + 15);
+            button(S, 'areaforget:' + A.id, x + w - 180, y, 180, 52, fa ? 'Sure? Again' : 'Forget area', () => areaForgetAsk(A.id), { px: 20, color: fa ? '#ffb43b' : undefined, on: fa });
+            y += 62;
+          }
+        }
+        finish(y + 10);
+        return;
+      }
       // the room's alignment: calibrate, re-align, here or elsewhere, the shared space and the frame it rests on
       label('Alignment');
       const cal = R.state === 'mark-a' || R.state === 'mark-b';
@@ -6015,9 +6191,8 @@
           y += 72;
         }
       }
-      // places (v130): the room this headset stands in, offered when it is not the one joined; the rooms it keeps a
-      // calibration for, each with Forget (two presses; this room's is Forget calibration); how many anchors a calibration
-      // makes from now on
+      // places (v130): the room this headset stands in, offered when it is not the one joined; then, since v328, one row
+      // that opens the page above (the places kept and the room's areas, each with its Forget), its counts beside it
       line();
       label('Places');
       if (PLC.offer && PLC.offer !== C.code) {
@@ -6025,37 +6200,12 @@
         button(S, 'placejoin', x, y, w, 60, 'Join ' + oc + ': you are standing in its place', () => placeJoin(oc, 'hand'), { px: 23, color: '#ffb43b' });
         y += 76;
       }
-      ctx.font = FONT(22); ctx.fillStyle = MUTED;
-      const aCap = placeCap(), used = PLC.list.reduce((n, q) => n + placeN(q), 0);
-      ctx.fillText(fit(ctx, 'Places on this headset: ' + PLC.list.length + (PLC.list.length ? ` · ${used} of ${aCap} anchors` : ' (calibrate in a room to keep one)'), w), x, y); y += 40;
-      for (const p of PLC.list.slice(0, 8)) {
-        const on = !!C.code && p === R.saved, id = p.code + (p.pair ? '|' + p.pair : ''), fa = placeArmed(id);
-        const h = (Date.now() - p.at) / 3600000, when = h < 1 ? 'this hour' : h < 24 ? Math.floor(h) + ' h ago' : h < 48 ? 'yesterday' : Math.floor(h / 24) + ' days ago';
-        const here1 = p.code && PLC.here === p.code && (p.code !== C.code || (PLC.hereArea || '') === (p.pair || ''));
-        const t = (p.code ? cap(roomSay(p.code, keptName(p.code))) : 'No room yet') + (p.pair ? ' · ' + (p.an || areaName(p.pair)) + ' (' + spotLetters(p).join(' ') + ')' : '') + (on ? ' · in use' : here1 ? ' · you are in it' : '') + ' · ' +
-          (placeKept(p) ? (nOf(p) === 1 ? 'one anchor' : 'two anchors') : 'this session only') + ' · ' + when;
-        ctx.font = FONT(21, on ? 700 : 400); ctx.fillStyle = on ? CYAN : INK; ctx.fillText(fit(ctx, t, w - 196), x, y + 15);
-        button(S, 'placeforget:' + (p.code || '-') + (p.pair ? '|' + p.pair : ''), x + w - 180, y, 180, 52, fa ? 'Sure? Again' : 'Forget', () => placeForgetAsk(id), { px: 20, color: fa ? '#ffb43b' : undefined, on: fa });
-        y += 62;
+      {
+        const aCap = placeCap(), used = PLC.list.reduce((n, q) => n + placeN(q), 0), na = C.code ? areaList().length : 0, np = PLC.list.length;
+        button(S, 'places', x, y, bw, 56, 'Places and areas', () => { PNL.page = 'places'; }, { px: 21 });
+        note(`${np} ${np === 1 ? 'place' : 'places'}, ${used} of ${aCap} anchors` + (C.code ? ` · ${na ? na + (na === 1 ? ' area' : ' areas') + ' and A, B' : 'spots A, B only'} here` : '') + (PLC.dropped.length ? ' · some dropped' : ''), y);
+        y += 72;
       }
-      // (the anchor budget, v131: a line in place of v130's setting)
-      ctx.font = FONT(21); ctx.fillStyle = MUTED;
-      y += wrapText(ctx, `A new place keeps two anchors; past ${aCap} in all, the places made first keep one each (at their first cross), then the place used least recently goes.`, x, y, w, 28, 2) + 10;
-      for (const o of PLC.dropped.slice(0, 3)) { ctx.fillStyle = AMBER; ctx.fillText(fit(ctx, `Dropped: room ${o.code}'s ${o.name} (${o.why === 'gone' ? 'the area was forgotten' : 'spots A and B taped again'})`, w), x, y); y += 30; }
-      // the room's areas (v131): their letters and names, who measured each, and Forget area (two presses: its tombstone)
-      if (C.code) {
-        const as = areaList();
-        ctx.font = FONT(22); ctx.fillStyle = MUTED;
-        ctx.fillText(fit(ctx, as.length ? `Areas in this room: ${as.length + (area1() ? 1 : 0)} (spots A and B, and ${as.map(A => A.L.join(' ')).join(', ')})` : 'Areas in this room: spots A and B only (more under Room setup, Areas)', w), x, y); y += 40;
-        for (const A of as) {
-          const fa = AF.id === A.id && performance.now() < AF.until, m = member(A.by), who = A.by === C.id ? 'you' : (m && m.name) || 'someone';
-          ctx.font = FONT(21); ctx.fillStyle = areaStale(A) ? AMBER : INK;
-          ctx.fillText(fit(ctx, `${A.L.join(' ')} · ${A.name} · measured by ${who}` + (areaStale(A) ? ' · stale: measure again' : ''), w - 196), x, y + 15);
-          button(S, 'areaforget:' + A.id, x + w - 180, y, 180, 52, fa ? 'Sure? Again' : 'Forget area', () => areaForgetAsk(A.id), { px: 20, color: fa ? '#ffb43b' : undefined, on: fa });
-          y += 62;
-        }
-      }
-      y += 10;
       line();
       // this headset's own: whose figures it draws (people at your circle only, or everyone: for debugging) and how (whole
       // bodies, v164, or heads and hands), Sound check; three to the row (the tab stays as tall as it was)
@@ -6065,29 +6215,26 @@
       button(S, 'bodies', x + b3h + 16, y, b3h, 56, bo ? (BOD.can === false ? 'Bodies: heads only' : 'Bodies: on') : 'Bodies: off', () => setBodiesOn(!bo), { px: 20, on: bo });
       button(S, 'sound', x + 2 * (b3h + 16), y, b3h, 56, 'Sound check', () => { PNL.page = 'sound'; }, { px: 21 });
       y += 72;
-      // the PC's trackers as small pucks where they are in the room (this headset's own, kept; v126)
-      const ts = TRK.show;
+      // the PC's trackers as small pucks where they are in the room (this headset's own, kept; v126) and beside it (v328: one
+      // row, the lines under both, so the tab fits) the refresh rate this headset asks for (v136, HOST.xr.hz: kept; each press
+      // the next rate the session lists), greyed where the browser has no frame-rate API
+      const ts = TRK.show, H = HOST.xr.hzState ? HOST.xr.hzState() : null;
       button(S, 'trackers', x, y, bw, 56, ts ? 'Trackers: shown' : 'Trackers: hidden', () => trkShow(!ts), { px: 21, on: ts });
-      note(trkMenuLine(), y);
-      y += 72;
-      // the refresh rate this headset asks for (v136, HOST.xr.hz: kept; each press the next rate the session lists), greyed
-      // with the reason where the browser has no frame-rate API; then two developer experiments, fixed foveation (from the
-      // next frame) and the resolution (from the next session), each press the next value
-      if (HOST.xr.hzState) {
-        const H = HOST.xr.hzState(), can = !!(H.api && H.list && H.list.length);
-        button(S, 'hz', x, y, bw, 56, 'Refresh rate: ' + (can && H.asked ? H.asked : H.want) + ' Hz', can ? () => HOST.xr.setHz(hzNext(H)) : null, { px: 21 });
-        note(hzLine(H), y);
-        y += 72;
-      }
+      if (H) { const can = !!(H.api && H.list && H.list.length); button(S, 'hz', x + bw + 16, y, bw, 56, 'Refresh rate: ' + (can && H.asked ? H.asked : H.want) + ' Hz', can ? () => HOST.xr.setHz(hzNext(H)) : null, { px: 21 }); }
+      y += 64;
+      ctx.font = FONT(21); ctx.fillStyle = MUTED;
+      ctx.fillText(fit(ctx, (H ? 'Refresh rate: ' + hzLine(H) + ' · ' : '') + 'Trackers: ' + trkMenuLine(), w), x, y); y += 36;
+      // two developer experiments, fixed foveation (from the next frame) and the resolution (from the next session), each
+      // press the next value; their line under them (one line since v328)
       if (HOST.xr.setFov && HOST.xr.setScale) {
         const fv = HOST.xr.fov(), fs = HOST.xr.fovs(), sc = HOST.xr.scale(), ss = HOST.xr.scales(), fn = HOST.xr.fovNow(), sn = HOST.xr.scaleNow(), Q = aqNow();
         // (v137, with the shell's automatic quality: both start on auto, which follows the ladder of HOST.xr.aq(); a value pressed wins over it)
         button(S, 'fov', x, y, bw, 56, 'Foveation: ' + (fv === 'story' ? 'the story\'s' : fv), () => HOST.xr.setFov(fs[(fs.indexOf(fv) + 1) % fs.length]), { px: 21, on: fv !== 'story' && fv !== 'auto' });
         button(S, 'scale', x + bw + 16, y, bw, 56, 'Resolution: ' + (sc === 'auto' ? 'auto' : Math.round(sc * 100) + ' %'), () => HOST.xr.setScale(ss[(ss.indexOf(sc) + 1) % ss.length]), { px: 21, on: sc !== 'auto' && sc !== 1 });
-        y += 66;
+        y += 64;
         ctx.font = FONT(21); ctx.fillStyle = MUTED;
-        y += wrapText(ctx, (fv === 'story' ? 'Foveation as the story sets it' : fv === 'auto' ? 'Foveation ' + (Q ? 'auto' + (Q.auto ? ', ' + Q.fov : ', as the story sets it') : 'auto') : 'Foveation ' + fv) + (fn !== null ? ' (now ' + Math.round(fn * 100) / 100 + ')' : '') +
-          '. Resolution from the next session' + (sn !== sc && sc !== 'auto' ? ' (this one ' + Math.round(sn * 100) + ' %)' : sc === 'auto' && sn !== 1 ? ' (this one ' + Math.round(sn * 100) + ' %)' : '') + '. Experiments, this headset\'s own.', x, y, w, 28, 2) + 16;
+        ctx.fillText(fit(ctx, (fv === 'story' ? 'Foveation as the story sets it' : fv === 'auto' ? 'Foveation ' + (Q ? 'auto' + (Q.auto ? ', ' + Q.fov : ', as the story sets it') : 'auto') : 'Foveation ' + fv) + (fn !== null ? ' (now ' + Math.round(fn * 100) / 100 + ')' : '') +
+          '. Resolution from the next session' + (sn !== sc && sc !== 'auto' ? ' (this one ' + Math.round(sn * 100) + ' %)' : sc === 'auto' && sn !== 1 ? ' (this one ' + Math.round(sn * 100) + ' %)' : '') + '. Experiments.', w), x, y); y += 36;
         if (HOST.xr.setAuto) {
           const au = Q ? !!Q.auto : true;
           button(S, 'aq', x, y, bw, 56, 'Automatic quality: ' + (au ? 'on' : 'off'), () => HOST.xr.setAuto(!au), { px: 21, on: au });
@@ -6098,52 +6245,54 @@
       // what is new in this release and what to test (whatsnew.json), any time; developer mode shows it as a session starts
       if (HOST.dev && HOST.dev.load) {
         const ckOn = !!(devOn() && HOST.notes && HOST.notes.checks);
-        if (!ckOn) button(S, 'whatsnew', x, y, bw, 56, 'What is new', () => devOpen('hand'), { px: 23 });
-        // (developer mode: the notebook's notes beside it, the note under both; and the release's test list on the same row,
-        // three to the row then, so the tab stays as tall as it was: tools/bench/SPEC.md 28.4)
+        // (developer mode: the notebook's notes beside it, and the release's test list on the same row, three to the row then
+        // (tools/bench/SPEC.md 28.4); since v328 without the line under them, so the tab fits)
         if (devOn() && HOST.notes) {
           if (ckOn) {
             const b3w = (w - 32) / 3;
             button(S, 'whatsnew', x, y, b3w, 56, 'What is new', () => devOpen('hand'), { px: 22 });
             button(S, 'notes', x + b3w + 16, y, b3w, 56, 'Notes', () => notesOpen(), { px: 22 });
             button(S, 'checks', x + 2 * (b3w + 16), y, b3w, 56, 'Test list', () => checksOpen(), { px: 22 });
-          } else button(S, 'notes', x + bw + 16, y, bw, 56, 'Notes', () => notesOpen(), { px: 23 });
-          y += 66;
-          ctx.font = FONT(21); ctx.fillStyle = MUTED;
-          y += wrapText(ctx, ckOn ? 'What is new: this release. Notes: the notebook\'s, on the relay. Test list: this release\'s tests.' : 'What is new: this release, what to test. Notes: the notebook\'s notes on the relay.', x, y, w, 28, 2) + 16;
-          // Record a run (run logs, notes.js; tools/notes/SPEC.md "Run logs"): frame times a second, sent to the relay
-          if (HOST.notes.run) {
-            const rs = HOST.notes.runState(), ron = !!rs.on;
-            // (v237: a switch, on by itself in developer mode where a relay takes logs; off keeps it off on this headset)
-            button(S, 'runlog', x, y, bw, 56, 'Record a run: ' + (ron ? (rs.auto ? 'by itself' : 'on') : 'off'), () => (HOST.notes.runSwitch ? HOST.notes.runSwitch() : HOST.notes.run(!ron)), { px: 21, on: ron });
-            note(ron ? (rs.err ? 'Not sent yet: ' + rs.err : rs.id ? 'Run ' + rs.id + ', ' + rs.sent + (rs.sent === 1 ? ' part' : ' parts') + ' sent' : 'Starting the run on the relay...')
-              : rs.ended ? (rs.queued ? 'Last run: ' + rs.queued + ' parts still to send' + (rs.err ? ' (' + rs.err + ')' : '') : 'Last run ' + (rs.id || '') + ' sent') : (rs.want ? 'Records by itself when a relay takes logs' : 'Frame times and errors, to the relay'), y);
-            y += 72;
+          } else {
+            button(S, 'whatsnew', x, y, bw, 56, 'What is new', () => devOpen('hand'), { px: 23 });
+            button(S, 'notes', x + bw + 16, y, bw, 56, 'Notes', () => notesOpen(), { px: 23 });
           }
+          y += 66;
         } else {
+          button(S, 'whatsnew', x, y, bw, 56, 'What is new', () => devOpen('hand'), { px: 23 });
           note('This release: what changed and what to test', y);
           y += 72;
         }
       }
-      // the performance run (perfrun.js, v228; developer mode): the run-through and the hands-on test, started here (the
-      // menu closes so it is not measured), or stopped
+      // developer mode: the performance run (perfrun.js, v228: the run-through and the hands-on test, started here, the menu
+      // closing so it is not measured, or stopped), Record a run (run logs, notes.js; tools/notes/SPEC.md "Run logs": frame
+      // times a second, sent to the relay; v237: a switch, on by itself in developer mode where a relay takes logs) and the
+      // headset bench (bench.js, v232), two to a row, then one line for whichever of them runs (v328: so the tab fits)
       if (devOn()) {
         const P = HOST.perfRun, ps = P ? nz(() => P.state(), null) : null, pon = !!(ps && (ps.on || ps.want || ps.paused));
         const go = k => { menuOpen(false, 'perf'); HOST.mods.load('perfRun').then(M => { if (!M) return; if (k === 'stop') M.stop('stopped from the menu'); else M.start({ part: k }); }); };
         button(S, 'perfrun', x, y, bw, 56, pon ? 'Stop the run' : 'Performance run', () => go(pon ? 'stop' : 'run'), { px: 21, on: pon, tog: null });
         button(S, 'handson', x + bw + 16, y, bw, 56, 'Hands-on test', pon ? null : () => go('hands'), { px: 21, tog: null });
         y += 66;
-        ctx.font = FONT(21); ctx.fillStyle = MUTED;
-        y += wrapText(ctx, ps ? ps.line : 'Performance run: every story and scene by itself, each frame measured. Hands-on test: about five minutes of steps.', x, y, w, 28, 2) + 16;
-        // the headset bench (bench.js, v232): switched on or off here; its line under the button
-        const Bn = HOST.bench, bon = !!(Bn && Bn.on());
-        button(S, 'bench', x, y, bw, 56, 'Bench mode: ' + (bon ? 'on' : 'off'), () => HOST.mods.load('bench').then(M => { if (M) M.set(!M.on(), 'bench mode was switched off from the menu'); }), { px: 21, on: bon });
-        // Everyone into one story (in a room): its page in place of the tab, on the same row (the tab stays as tall as it was)
-        const sk = sameKey();
-        button(S, 'same', x + bw + 16, y, bw, 56, sk ? 'One story: on' : 'Everyone into one story', C.code ? () => sameOpen() : null, { px: 21, on: !!sk, tog: null });
+        const Bn = HOST.bench, bon = !!(Bn && Bn.on()), RN = HOST.notes && HOST.notes.run ? HOST.notes : null, rs = RN ? RN.runState() : null, ron = !!(rs && rs.on);
+        if (RN) button(S, 'runlog', x, y, bw, 56, 'Record a run: ' + (ron ? (rs.auto ? 'by itself' : 'on') : 'off'), () => (RN.runSwitch ? RN.runSwitch() : RN.run(!ron)), { px: 21, on: ron });
+        button(S, 'bench', RN ? x + bw + 16 : x, y, bw, 56, 'Bench mode: ' + (bon ? 'on' : 'off'), () => HOST.mods.load('bench').then(M => { if (M) M.set(!M.on(), 'bench mode was switched off from the menu'); }), { px: 21, on: bon });
+        y += 64;
+        const runSay = !rs ? '' : ron ? (rs.err ? 'Run not sent yet: ' + rs.err : rs.id ? 'Run ' + rs.id + ', ' + rs.sent + (rs.sent === 1 ? ' part' : ' parts') + ' sent' : 'Starting the run on the relay...')
+          : rs.ended ? (rs.queued ? 'Last run: ' + rs.queued + ' parts still to send' + (rs.err ? ' (' + rs.err + ')' : '') : 'Last run ' + (rs.id || '') + ' sent') : '';
+        const dl = [ps && ps.line ? ps.line : '', runSay, bon ? nz(() => Bn.line(), '') : ''].filter(Boolean).join(' · ') ||
+          'Performance run: every story by itself. Bench mode: tests from the cloud, never in a room.';
+        ctx.font = FONT(21); ctx.fillStyle = MUTED; ctx.fillText(fit(ctx, dl, w), x, y); y += 36;
+        // the room for everyone (in a room): Everyone into one story (its page in place of the tab), Reset everyone's
+        // settings (v328: two presses; every other headset in the room back to the defaults, developer mode off) and
+        // Defaults on joining (v328: every headset that joins starts from the defaults), the line beside the switch
+        const sk = sameKey(), ra = resetArmed(), fo = freshOn();
+        button(S, 'same', x, y, bw, 56, sk ? 'One story: on' : 'Everyone into one story', C.code ? () => sameOpen() : null, { px: 21, on: !!sk, tog: null });
+        button(S, 'resetall', x + bw + 16, y, bw, 56, ra ? 'Sure? Press again' : 'Reset everyone\'s settings', C.code ? () => resetAsk('menu') : null, { px: ra ? 21 : 20, color: ra ? '#ffb43b' : undefined, on: ra, tog: null });
         y += 66;
-        ctx.font = FONT(21); ctx.fillStyle = MUTED;
-        y += wrapText(ctx, bon ? nz(() => Bn.line(), '') : 'Bench mode: the cloud may run tests on this headset (tools/bench). Never in a shared room.', x, y, w, 28, 2) + 16;
+        button(S, 'freshjoin', x, y, bw, 56, 'Defaults on joining: ' + (fo ? 'on' : 'off'), C.code ? () => freshSet(!fo, 'menu') : null, { px: 20, on: fo });
+        note(defSay(), y);
+        y += 72;
       }
       // what to tell someone helping: the release, the room's connection, the browser, the frame rate. Drawn here, and
       // then line by line as they change (stripStep, v136: the frame rate and the round trip change every second or so,
@@ -13496,6 +13645,8 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       else if (act === 'menus') setMenusFull(!roomMenusFull());   // (the headsets' menus, limited or full: the room's, never locked)
       else if (act === 'same') { const k = $('#shSame') && $('#shSame').value; if (k) sameSet(k); }   // (Everyone into one story: developer mode, never locked)
       else if (act === 'samerelease') sameRelease();
+      else if (act === 'resetall') { resetAsk('dialog'); setTimeout(renderDialog, 3050); }   // (v328: developer mode; two presses)
+      else if (act === 'freshjoin') freshSet(!freshOn(), 'dialog');
       else if (act === 'sfx') { if (HOST.sfx) HOST.sfx.set(!HOST.sfx.on()); }   // (in a room the room's; turned on, the click's own sound says so)
       else if (act === 'voice') { const L = look(); if (L) setVoiceAll(!L.voice); else HOST.xr.setVoice(!HOST.xr.voice()); }   // (in a room: for everyone, every headset's own going)
       else if (act === 'panels') { const S = sessOf(C.stById.get(arg)), v = stPanels(S); if (S) setStPanels(S.id, PANELS[(PANELS.indexOf(v) + 1) % 3]); }   // (not locked with the circles; an All stories circle's: its session's)
@@ -13602,8 +13753,10 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     }
     return { x: 0, z: 0, yaw: 0 };
   }
+  // (v328: while Defaults on joining is on, with &fresh, so a headset that opens it starts from the defaults even should the
+  // switch be turned off meanwhile; the page's own address never carries it: Quest shared spaces are per page URL)
   function link() {
-    return location.href.replace(/#.*$/, '') + hash();
+    return location.href.replace(/#.*$/, '') + hash() + (freshOn() ? '&fresh' : '');
   }
   function renderDialog() {
     if (!DLG.open || !DLG.el) return;
@@ -13733,6 +13886,17 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
           if (rb) rb.hidden = !sv;
           if (say) say.textContent = sv ? `On: everyone is in ${(meta(sv.story) || {}).title || sv.story}, set by ${sv.by === C.id ? 'you' : (member(sv.by) || {}).name || 'someone'}${sameNow() ? '' : ' (its circle is gone: release it)'}. Release lets them leave again.` :
             'Developer mode: every headset in this room goes into the story picked, at the room\'s All stories circle, from its start, and stays in it until released; the other circles are hidden meanwhile.';
+        }
+      }
+      // everyone's settings back to the defaults (v328, developer mode only): Reset (two presses) and Defaults on joining
+      const dr = $('.sh-defaults');
+      if (dr) {
+        dr.hidden = !dv;
+        if (dv) {
+          const rb = $('[data-sh="resetall"]'), ra = resetArmed(), jb = $('[data-sh="freshjoin"]'), fo = freshOn(), say = $('.sh-defsay');
+          if (rb) { rb.textContent = ra ? 'Sure? Press again' : 'Reset everyone\'s settings'; rb.classList.toggle('armed', ra); }
+          if (jb) { jb.textContent = 'Defaults on joining: ' + (fo ? 'on' : 'off'); jb.setAttribute('aria-pressed', String(fo)); jb.classList.toggle('on', fo); }
+          if (say) say.textContent = defSay(true) + (fo ? '. The link to hand out (Copy link) has &fresh.' : '.');
         }
       }
       const fb = $('[data-sh="fresh"]'), fa = freshArmed();
@@ -14931,6 +15095,8 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       if (r) return r;
       const tab = PNL.tab, page = PNL.page, code = PNL.code;
       for (const [k] of TABS) { if (k === tab) continue; PNL.tab = k; PNL.page = 'main'; if ((r = find())) return r; }
+      // (v328: the Debug tab's Places and areas, a page of rows that stood on the tab until then)
+      if (TABS.some(t => t[0] === 'debug')) { PNL.tab = 'debug'; PNL.page = 'places'; if ((r = find())) return r; }
       PNL.tab = tab; PNL.page = page; PNL.code = code; find();
       return null;
     },
@@ -14940,6 +15106,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       const S = OV.panel, draw = () => { S.sig = ''; drawPanel(); return S.regions.map(r => r.id); }, tab = PNL.tab, page = PNL.page, code = PNL.code;
       const ids = new Set(draw());
       for (const [k] of TABS) { if (k === tab) continue; PNL.tab = k; PNL.page = 'main'; for (const i of draw()) ids.add(i); }
+      if (TABS.some(t => t[0] === 'debug') && !(tab === 'debug' && page === 'places')) { PNL.tab = 'debug'; PNL.page = 'places'; for (const i of draw()) ids.add(i); }   // (v328: its Places and areas page)
       PNL.tab = tab; PNL.page = page; PNL.code = code; draw();
       return [...ids];
     },
@@ -15079,6 +15246,15 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     // Everyone into one story (developer mode): same() the room's key while it holds (null when off), sameSet(key) and
     // sameRelease() as the Debug tab's page and the dialog's row (false without developer mode or a room), sameOpen() that page
     same: () => sameKey(), sameSet: key => sameSet(key), sameRelease: () => sameRelease(), sameOpen: () => sameOpen(),
+    // everyone's settings back to the defaults (v328, developer mode, in a room): resetAsk() as the Debug tab's and the
+    // dialog's button (the first press arms it: 'armed'; false without developer mode or a room), resetAll() at once,
+    // freshSet(on) Defaults on joining, fresh() the room's switch (or null), defaults() this device back to the defaults
+    // now (as a headset that the reset reaches), defaultsList() what is reset ([{ what, keys }]: the docs say the same),
+    // defaultsState() for tests ({ headset, last, due, base, armed, mine, link })
+    resetAsk: why => resetAsk(why || 'api'), resetAll: why => resetAll(why || 'api'), freshSet: (on, why) => freshSet(on, why || 'api'), fresh: () => freshKey(),
+    defaults: why => settingsDefaults(why || 'reset'), defaultsList: () => SETTINGS_DEFAULTS.map(([what, keys]) => ({ what, keys: keys ? keys.split(' ') : [] })),
+    roomLink: () => link(),   // (the Shared dialog's Copy link)
+    defaultsState: () => ({ headset: headsetDev(), last: DEF.last, due: DEF.due, base: DEF.base, armed: resetArmed(), mine: freshMine(C.code), link: DEF.link }),
     debug(on) { DEBUG = !!on; put('collabDebug', on ? '1' : null); },
     // links: #s=XYZ joins room XYZ (&relay=wss://host:port when the relay is elsewhere; &peer=host[:port][/path] another
     // introduction server for peer to peer, &peer=off none); #net=<word> pretends a network (tests, no relay); #debug logs to
@@ -15095,6 +15271,8 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       if (hp.has('peer')) setPeer(hp.get('peer'), 'link');
       if (hp.has('net')) pretendNet(hp.get('net'));   // (a pretend network, for tests: #net=<word>, off)
       const code = (hp.get('s') || '').toUpperCase();
+      // (v328: #s=XYZ&fresh, the headset that opens it starts from the defaults as it joins that room, once: defStep)
+      if (hp.has('fresh') && /^[A-Z]{3}$/.test(code)) { DEF.link = code; log('boot: defaults on joining', { code }); }
       // no room in the link: a room this device used on this network in the last week is joined again by itself
       if (!/^[A-Z]{3}$/.test(code)) { if (localRooms().some(r => Date.now() - r.at < WEEK)) detect().then(() => netAgain('load')); return; }
       log('boot', { code });

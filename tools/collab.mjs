@@ -197,6 +197,7 @@ const FLAGS = [
   ['--code', 'only a room joined by its code from a headset\'s menu: codeRound (main)'],
   ['--all', 'only the All stories and Back to the lobby circles: allRound, in a room of its own (main)'],
   ['--same', 'only Everyone into one story (developer mode): sameRound, in a room of its own (main)'],
+  ['--reset', 'only everyone\'s settings back to the defaults (developer mode): resetRound, in a room of its own (main)'],
   ['--guide', 'only the room setup guide and Touch the spot: guideRound, in a room of its own (main)'],
   ['--token', 'only the relay\'s password: tokenRound, a relay of its own with COLLAB_TOKEN (not in the main run)'],
   ['--studio', 'only the studio in a room: studioRound, relays of its own with --scenes (main)'],
@@ -478,6 +479,7 @@ const SMOOTH_ONLY = argv.includes('--smooth');   // (only others' moves drawn sm
 const CODE_ONLY = argv.includes('--code');   // (only a room joined by its code from a headset's menu: codeRound)
 const ALL_ONLY = argv.includes('--all');   // (only the All stories and Back to the lobby circles: allRound, in a room of its own)
 const SAME_ONLY = argv.includes('--same');   // (only Everyone into one story: sameRound, in a room of its own)
+const RESET_ONLY = argv.includes('--reset');   // (only everyone's settings back to the defaults: resetRound, in a room of its own)
 const GUIDE_ONLY = argv.includes('--guide');   // (only the room setup guide and Touch the spot: guideRound, in a room of its own)
 const TOKEN_ONLY = argv.includes('--token');   // (only the relay's password: tokenRound, a relay of its own with COLLAB_TOKEN; not in the main run)
 const STUDIO_ONLY = argv.includes('--studio');   // (only the studio in a room: studioRound, relays of its own with --scenes)
@@ -5364,6 +5366,128 @@ async function sameRound(dir) {
   for (const p of [A, H1, H2, B]) await p.context().close().catch(() => {});
 }
 
+// Everyone's settings back to the defaults (v328, FORMAT networks-70; developer mode, in a room): a pretend headset in a
+// session presses Reset everyone's settings twice on its Debug tab; another headset (a Quest's page, a headset by its user
+// agent) in developer mode with its settings changed comes back to the defaults, developer mode off, its bench and other
+// kept keys untouched; the presser and a page keep their own; a headset that joins after the stamp is not reset by it.
+// Defaults on joining (switched on from a headset's Shared dialog): a headset that joins resets, the one that switched it on
+// does not, even after a reload; a link with &fresh resets the headset that opens it (the switch off). dir: pictures
+// (reset-*.png). The Debug tab's height (S.need) in developer mode in a room with the new rows: within 1,920 px
+async function resetRound(dir) {
+  const quest = hash => openDevice(hash, { width: 320, height: 200 }, QUEST_UA, false);
+  // (each page: its settings moved off the defaults through the setters the menu uses, and a few kept keys written)
+  const mess = page => page.evaluate(() => {
+    HOST.dev.set(true); HOST.xr.setFps(true); HOST.xr.setBody(true); HOST.xr.setWalk(true); HOST.xr.setTurn('steps'); HOST.xr.setHz(120);
+    HOST.xr.setFov(1); HOST.xr.setAuto(false); HOST.xr.setSubsDevice(true); HOST.xr.setSharp(HOST.xr.sharp() === 'text' ? 'front' : 'text');
+    HOST.slides.setGlobal(true); HOST.setRepeat('all'); localStorage.setItem('collabPeople', 'all'); localStorage.setItem('xrTrackers', 'shown');
+    for (const k of ['benchJob', 'benchBorrow', 'perfRunKeep']) localStorage.setItem(k, 'kept-' + k);
+    return true;
+  });
+  const snap = page => page.evaluate(() => ({ dev: HOST.dev.on(), fps: HOST.xr.fps(), body: HOST.xr.body(), walk: HOST.xr.walk(), turn: HOST.xr.turn(), hz: HOST.xr.hz(),
+    fov: HOST.xr.fov(), auto: HOST.xr.auto(), subs: HOST.xr.mine('subs'), sharp: HOST.xr.sharp(), sharpDef: HOST.xr.sharpDefault(navigator.userAgent), slides: HOST.slides.global(), repeat: HOST.repeat,
+    people: localStorage.getItem('collabPeople'), trk: localStorage.getItem('xrTrackers'), kept: ['benchJob', 'benchBorrow', 'perfRunKeep'].map(k => localStorage.getItem(k)),
+    turnKey: localStorage.getItem('xrTurn'), devKey: localStorage.getItem('devMode'), state: HOST.collab.defaultsState() }));
+  const isDefault = s => !s.dev && !s.fps && !s.body && !s.walk && s.turn === 'smooth' && s.hz === 90 && s.fov === 'auto' && s.auto && !s.subs && s.sharp === s.sharpDef &&
+    !s.slides && s.repeat === 'off' && s.people === null && s.trk === null && s.devKey === 'off';
+  const isMessed = s => s.dev && s.fps && s.body && s.walk && s.turn === 'steps' && s.hz === 120 && s.fov === 1 && !s.auto && s.subs && s.sharp !== s.sharpDef && s.slides && s.repeat === 'all' && s.people === 'all' && s.trk === 'shown';
+  const keptOk = s => s.kept.join() === 'kept-benchJob,kept-benchBorrow,kept-perfRunKeep';
+  const P = await open('#stories');
+  await P.evaluate(async () => { await HOST.collab.detect(); HOST.collab.create(); });
+  await until(P, () => HOST.collab.status === 'open', null, 10000);
+  const rc = await P.evaluate(() => HOST.collab.code);
+  await mess(P);
+  // the presser: a pretend headset in a session (a page in a headset session is a headset), in developer mode
+  const H0 = await open('#s=' + rc, { width: 320, height: 200 });
+  await until(H0, () => HOST.collab.status === 'open', null, 20000);
+  await ready(H0, 'airports', 150000);
+  await xrInstall(H0, { mode: 'immersive-vr', features: ['local-floor'], local: LOCAL, floor: FLOOR, shared: SHARED, sharedId: '', head: [0.4, 1.6, -0.3, 0.7] });
+  await H0.evaluate(() => window.__xr.begin());
+  await frames(H0, 400);
+  await mess(H0);
+  // the one to be reset: a Quest's page in the room (a headset by its user agent), developer mode, its settings changed
+  const H1 = await quest('#s=' + rc);
+  await until(H1, () => HOST.collab.status === 'open', null, 30000);
+  await mess(H1);
+  await frames(H0, 300);
+  const s0 = await Promise.all([P, H0, H1].map(snap));
+  check('defaults: a page, a pretend headset in a session and a Quest\'s page in one room, each in developer mode with its settings changed; the two headsets count as headsets, the page not',
+    s0.every(isMessed) && !s0[0].state.headset && s0[1].state.headset && s0[2].state.headset, JSON.stringify(s0.map(s => [isMessed(s), s.state.headset])));
+  // the Debug tab's new rows (developer mode, in a room): Reset everyone's settings asks once more, the second press writes
+  // the room's stamp; the tab within its 1,920 px canvas with them
+  const dbg = await H0.evaluate(() => { const X = window.__xr; HOST.collab.panelOpen(true); HOST.collab.menuTab('debug'); X.step(); X.step();
+    const P = HOST.collab.overlay().panel, ids = HOST.collab.menuIds(), r1 = HOST.collab.menuFind('resetall'), l1 = r1 && r1.label; if (r1 && r1.fn) r1.fn(); X.step();
+    const r2 = HOST.collab.menuFind('resetall'), l2 = r2 && r2.label, armed = HOST.collab.val('reset') === undefined; if (r2 && r2.fn) r2.fn(); X.step();
+    HOST.collab.menuTab('debug'); X.step(); X.step(); const need = HOST.collab.overlay().panel.need, places = ids.includes('places') && ids.includes('places:back');
+    return { l1, l2, armed, need, h: P.h, places, fj: ids.includes('freshjoin'), tall: window.__collabLog.filter(e => e.ev === 'menu too tall').map(e => e.tab + ' ' + e.y) }; });
+  const stamp = await until(P, () => { const v = HOST.collab.val('reset'); return !!v && typeof v.at === 'number' && typeof v.by === 'string'; }, null, 5000);
+  console.log(`note: the Debug tab here (a room, VR, developer mode) wants ${dbg.need} px of ${dbg.h}`);
+  check('defaults: the Debug tab in developer mode has Reset everyone\'s settings and Defaults on joining (Places and areas a page of its own); the first press asks again, the second writes the room\'s stamp; the tab fits its canvas',
+    dbg.l1 === 'Reset everyone\'s settings' && dbg.l2 === 'Sure? Press again' && dbg.armed && stamp && dbg.fj && dbg.places && dbg.need > 0 && dbg.need <= dbg.h && !dbg.tall.length, JSON.stringify(dbg));
+  // the other headset back to the defaults at once, developer mode off, its kept keys untouched, a notice or toast saying
+  // so; the presser and the page keep theirs
+  const back = await until(H1, () => !HOST.dev.on() && !!HOST.collab.defaultsState().last, null, 10000);
+  await frames(H0, 600);
+  const s1 = await Promise.all([P, H0, H1].map(snap));
+  check('defaults: the other headset (a Quest\'s page) is back to the defaults and out of developer mode, its bench and other kept keys untouched; the presser (a headset) and the page keep their own',
+    back && isDefault(s1[2]) && keptOk(s1[2]) && s1[2].state.last && s1[2].state.last.why === 'reset' && isMessed(s1[0]) && isMessed(s1[1]) && !s1[0].state.last && !s1[1].state.last,
+    JSON.stringify({ back, s1 }));
+  // a headset that joins after the stamp: not reset by it
+  const H2 = await quest('#stories');
+  await mess(H2);
+  await H2.evaluate(async c => { await HOST.collab.detect(); HOST.collab.join(c); }, rc);
+  const j2 = await until(H2, () => HOST.collab.status === 'open' && HOST.collab.via === 'relay' && !!HOST.collab.val('reset'), null, 30000);
+  await sleep(2500);
+  const s2 = await snap(H2);
+  check('defaults: a headset that joins after the stamp is not reset by it (developer mode and its settings kept)', j2 && isMessed(s2) && !s2.state.last && s2.state.base > 0, JSON.stringify({ j2, s2 }));
+  // Defaults on joining: switched on from a headset's Shared dialog (developer mode again); it reloads and is not reset by it
+  await mess(H1);
+  const sw = await H1.evaluate(() => { HOST.collab.dialog(true); const r = document.querySelector('#shared .sh-defaults'), b = document.querySelector('[data-sh="freshjoin"]');
+    const shown = !!r && !r.hidden && getComputedStyle(r).display !== 'none'; if (b) b.click(); const v = HOST.collab.fresh(); HOST.collab.dialog(false); return { shown, v, mine: HOST.collab.defaultsState().mine }; });
+  const on = await until(P, () => !!HOST.collab.fresh(), null, 5000), lk = await P.evaluate(() => HOST.collab.roomLink());
+  const noRow = await P.evaluate(() => { HOST.dev.set(false); HOST.collab.dialog(true); const r = document.querySelector('#shared .sh-defaults'), out = { hidden: !r || getComputedStyle(r).display === 'none', set: HOST.collab.freshSet(false), reset: HOST.collab.resetAsk() }; HOST.collab.dialog(false); HOST.dev.set(true); return out; });
+  check('defaults: Defaults on joining switched on from the Shared dialog\'s row (developer mode); Copy link carries &fresh while it is on; a page without developer mode has no row and is refused',
+    sw.shown && !!sw.v && sw.mine && on && /#s=[A-Z]{3}.*&fresh$/.test(lk) && noRow.hidden && noRow.set === false && noRow.reset === false, JSON.stringify({ sw, on, lk, noRow }));
+  await H1.reload();
+  await H1.waitForFunction(() => typeof HOST !== 'undefined' && HOST.collab, null, { timeout: 90000, polling: 100 });
+  await until(H1, c => HOST.collab.status === 'open' && HOST.collab.code === c && !!HOST.collab.fresh(), rc, 30000);
+  await sleep(2500);
+  const s3 = await snap(H1);
+  check('defaults: the headset that switched it on reloads into the room and is not reset by its own switch', isMessed(s3) && !s3.state.last && s3.state.mine, JSON.stringify(s3));
+  // a headset that joins while it is on: reset as it joins
+  const H3 = await quest('#stories');
+  await mess(H3);
+  await H3.evaluate(async c => { await HOST.collab.detect(); HOST.collab.join(c); }, rc);
+  const j3 = await until(H3, () => HOST.collab.status === 'open' && !HOST.dev.on() && !!HOST.collab.defaultsState().last, null, 30000);
+  const s4 = await snap(H3);
+  check('defaults: with Defaults on joining on, a headset that joins starts from the defaults, developer mode off, its kept keys untouched',
+    j3 && isDefault(s4) && keptOk(s4) && s4.state.last.why === 'join', JSON.stringify(s4));
+  // the switch off; a link with &fresh: the headset that opens it starts from the defaults as it joins
+  await H1.evaluate(() => HOST.collab.freshSet(false));
+  await until(P, () => !HOST.collab.fresh(), null, 5000);
+  const H4 = await quest('#stories');
+  await mess(H4);
+  await H4.evaluate(h => history.replaceState(null, '', h), '#s=' + rc + '&fresh');
+  await H4.reload();
+  await H4.waitForFunction(() => typeof HOST !== 'undefined' && HOST.collab, null, { timeout: 90000, polling: 100 });
+  const j4 = await until(H4, () => HOST.collab.status === 'open' && !HOST.dev.on() && !!HOST.collab.defaultsState().last, null, 30000);
+  const s5 = await snap(H4), fr5 = await H4.evaluate(() => HOST.collab.fresh());
+  check('defaults: a headset opening the room\'s link with &fresh (the switch off) starts from the defaults as it joins', j4 && !fr5 && isDefault(s5) && keptOk(s5) && s5.state.last.why === 'link', JSON.stringify(s5));
+  // nobody else was reset meanwhile
+  const s6 = await Promise.all([P, H0, H2].map(snap));
+  check('defaults: meanwhile nobody else was reset (the page, the presser, the late joiner)', s6.every(isMessed) && s6.every(s => !s.state.last), JSON.stringify(s6.map(s => [isMessed(s), s.state.last])));
+  if (dir) {
+    fs.mkdirSync(dir, { recursive: true });
+    const u = await H0.evaluate(() => { const X = window.__xr; HOST.collab.panelOpen(true); HOST.collab.menuTab('debug'); X.step(); X.step();
+      const P = HOST.collab.overlay().panel, h = P.vis || P.h, c = document.createElement('canvas'); c.width = P.w; c.height = Math.min(P.h, h); c.getContext('2d').drawImage(P.ctx.canvas, 0, 0); return c.toDataURL('image/png'); });
+    if (u) fs.writeFileSync(path.join(dir, 'reset-1-debug.png'), Buffer.from(u.split(',')[1], 'base64'));
+    await P.evaluate(() => { HOST.collab.dialog(true); document.querySelector('#shared .sh-defaults').scrollIntoView({ block: 'center' }); });
+    await sleep(400);
+    await P.screenshot({ path: path.join(dir, 'reset-2-dialog.png') });
+    await P.evaluate(() => HOST.collab.dialog(false));
+  }
+  for (const p of [P, H0, H1, H2, H3, H4]) await p.context().close().catch(() => {});
+}
+
 async function smoothRound() {
   const K = 'qubits';
   const A = await open('#stories');
@@ -9739,6 +9863,7 @@ try {
   if (CODE_ONLY) { await round('codeRound', () => codeRound()); break main; }
   if (ALL_ONLY) { await round('allRound', () => allRound()); break main; }
   if (SAME_ONLY) { await round('sameRound', () => sameRound(shots)); break main; }
+  if (RESET_ONLY) { await round('resetRound', () => resetRound(shots)); break main; }
   if (GUIDE_ONLY) { await round('guideRound', () => guideRound()); break main; }
   if (TOKEN_ONLY) { await round('tokenRound', () => tokenRound()); break main; }
   if (STUDIO_ONLY) { await round('studioRound', () => studioRound(shots)); break main; }
@@ -12230,6 +12355,8 @@ try {
   await round('allRound', () => allRound());
   // ------------------------------------------------ Everyone into one story (a room of its own) --
   await round('sameRound', () => sameRound(shots));
+  // ------------------------------------- everyone's settings back to the defaults (a room of its own) --
+  await round('resetRound', () => resetRound(shots));
   // ------------------------------------------ the room setup guide and Touch the spot (a room of its own) --
   await round('guideRound', () => guideRound());
   // ------------------------------------------ places: a calibration kept per room (rooms of their own) --
@@ -12260,8 +12387,8 @@ try {
   await round('outputRound', () => outputRound(shots));
 
   }   // (main)
-  if (!NEAR_ONLY && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !CODE_ONLY && !ALL_ONLY && !SAME_ONLY && !GUIDE_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !NAMES_ONLY) await round('p2p', () => p2p());
-  if (!P2P && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !CODE_ONLY && !ALL_ONLY && !SAME_ONLY && !GUIDE_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !NAMES_ONLY) { await round('nearby', () => nearby()); if (!NEAR_ONLY) await round('namesRound', () => namesRound(shots)); }
+  if (!NEAR_ONLY && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !CODE_ONLY && !ALL_ONLY && !SAME_ONLY && !RESET_ONLY && !GUIDE_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !NAMES_ONLY) await round('p2p', () => p2p());
+  if (!P2P && !FOLLOW_ONLY && !CIRCLES_ONLY && !SMOOTH_ONLY && !CODE_ONLY && !ALL_ONLY && !SAME_ONLY && !RESET_ONLY && !GUIDE_ONLY && !TOKEN_ONLY && !STUDIO_ONLY && !ASK_ONLY && !SCENES_ONLY && !ARR_ONLY && !NET_ONLY && !HOME_ONLY && !MENUS_ONLY && !BEHAVE_ONLY && !SMALLWORLD_ONLY && !DATANET_ONLY && !STANDBY_ONLY && !NARR_ONLY && !WALK_ONLY && !SHIPS_ONLY && !CAMERA_ONLY && !PREVIEW_ONLY && !TRACKERS_ONLY && !OUTPUT_ONLY && !PLACES_ONLY && !CALIB_ONLY && !AREAS_ONLY && !AUTOJOIN_ONLY && !RELOAD_ONLY && !TALK_ONLY && !NAMES_ONLY) { await round('nearby', () => nearby()); if (!NEAR_ONLY) await round('namesRound', () => namesRound(shots)); }
 } catch (e) {
   // (only the relay's start, outside every round, ends up here)
   console.log('FAIL ' + (e.stack || e.message));

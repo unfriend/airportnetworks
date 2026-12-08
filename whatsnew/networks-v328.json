@@ -1,0 +1,21 @@
+{
+  "version": "networks-v328",
+  "date": "2026-12-08",
+  "new": [
+    "Reset everyone's settings: in developer mode, in a shared room, the headset menu's Debug tab and a page's Shared dialog have a button that puts every other headset in the room back to the app's defaults, developer mode off. Press it twice.",
+    "Defaults on joining: a switch beside it. While it is on, every headset that joins the room starts from the defaults. The device that switched it on keeps its own, also after a reload.",
+    "A room's link with &fresh at its end (#s=XYZ&fresh) starts the headset that opens it from the defaults. Copy link adds it while the switch is on.",
+    "Laptops, phones, cameras, the output page and the device that pressed keep their own settings. The relay's password, the bench, places, anchors and the room's alignment are never reset.",
+    "The Debug tab fits the menu again: places and areas have a page of their own, and the developer buttons sit two to a row.",
+    "A room's circle of a story that no longer exists stops asking for its miniature every 30 seconds.",
+    "Shared rooms use format networks-70: an older release cannot join a newer room."
+  ],
+  "test": [
+    "The collab round --reset checks the reset with a page, a pretend headset and a Quest's page: the other headset back to the defaults, the presser and the page unchanged, a later joiner untouched, Defaults on joining, the switcher's reload and the link's &fresh.",
+    "The same round checks that the Debug tab with the new rows fits its 1,920 px canvas."
+  ],
+  "untested": [
+    "In a room of real headsets: the reset, Defaults on joining and the link's &fresh are untested until tried there.",
+    "How the notice Settings back to the defaults and the Debug tab's new rows look in a headset."
+  ]
+}

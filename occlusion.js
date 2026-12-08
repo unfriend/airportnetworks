@@ -840,6 +840,8 @@ void main() {
     // Smooth edges (v195): this headset's own, on by default since v196 (it costs four reads a pixel in place of one)
     smooth: () => smooth,
     setSmooth(on) { smooth = !!on; try { localStorage.setItem('xrOcclSmooth', smooth ? 'on' : 'off'); } catch (e) { /* storage blocked */ } },
+    // (v328, the room's settings reset: shared.js) both back to their defaults, nothing kept (as before a person chose)
+    defaults() { own = 'depth'; smooth = true; try { localStorage.removeItem('xrOccl'); localStorage.removeItem('xrOcclSmooth'); } catch (e) { /* storage blocked */ } },
     // a story's own (the studio's scene: true is 'depth' since v195, as the default, 'both' only when asked by name;
     // false 'off', null this headset's own again); cleared when the story changes (detach)
     scene(m) { O.over = m === true ? 'depth' : m === false ? 'off' : MODES.includes(m) ? m : null; return O.over; },
