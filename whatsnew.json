@@ -13,7 +13,7 @@
   "test": [
     "The collab round --recall: a page switches it on, a page and a pretend headset without developer mode record, the headset's hand lines for a still and a moving person, a page joining while it is on, the cap, a page without the password that leaves and keeps its log, the uploads spread out, and every log on the relay once switched off.",
     "The relay's logs test lists a room's run as the room's, never as automatic, and keeps the newest 200 of them.",
-    "The relay's test: a --keep file written at the start, ping's keepOk true, and an unwritable one said plainly at the start with keepOk false. The collab round --reload passes."
+    "The relay's test: a --keep file written at the start, ping's keepOk true, and an unwritable one said plainly at the start with keepOk false, written again once its folder can be written, and a file it cannot read never written over. The collab round --reload passes, with a new case: a device refused for its version keeps its own copy and brings the room back from it, and a camera alone never brings a lost room back."
   ],
   "untested": [
     "In a room of real headsets: the switch, twenty headsets recording and sending at once, a headset taken off while it records, and whether the hand lines show why hands stay hanging.",

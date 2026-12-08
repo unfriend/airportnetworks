@@ -156,7 +156,7 @@
 // pages in a room, the new page waiting and everyone back once the old ones reload; the switch for the same version (the
 // order of reloading, a pretend headset back at its station without walking in); across FORMAT from a refused page, with
 // old pages of this code and v135 pages, which ignore it; the relay restarted between press and reloads; peer to peer; two
-// presses at once, an old order, a stale shell; a few minutes; --cases 2,5 runs only those of its six cases);
+// presses at once, an old order, a stale shell; a few minutes; --cases 2,5 runs only those of its seven cases; 7: v330, a refused page keeps its copy, a camera never brings a room back);
 // --talk only Talk end to end (talkRound, v178, not in the main run: a room of its own, three pages elsewhere and the
 // browser's fake microphone; A talks, B hears it decoded and playing, C with Talk off reads that one person is talking,
 // A's Mic muted ends it, A's socket closed and back: heard again);
@@ -226,7 +226,7 @@ const FLAGS = [
   ['--trackers', 'only the PC\'s Vive trackers end to end: trackersRound, a relay of its own with --trackers and --scenes, and the fake bridge (main)'],
   ['--output', 'only the output page, MIDI and OSC, end to end: outputRound, a relay of its own with --osc-out, --osc-in, --trackers and --scenes, the fake bridge (main)'],
   ['--reload', 'only rooms across updates and Update the room: reloadRound, a relay of its own on a free port (main)'],
-  ['--cases <a,b>', 'with --reload: only those of its six cases'],
+  ['--cases <a,b>', 'with --reload: only those of its seven cases'],
   ['--talk', 'only Talk end to end: talkRound, a room of its own (not in the main run)'],
   ['--net', 'only the cell story\'s shared networks: netRound, relays of its own with --scenes and --no-nets (not in the main run)'],
   ['--list [--checks]', 'print the flags (with --checks: every check\'s name per round) and exit'],
@@ -10146,7 +10146,11 @@ async function talkRound() {
 // (6) a v135 page in a room with a page of this code ignores the order; two people pressing at once give one reload per
 //     device; an order older than 2 minutes is ignored; a reload that comes back with a stale shell (the page's
 //     index.html served old through page.route, as a service worker's cache would) reloads once more, twice at most, then
-//     says so
+//     says so;
+// (7) (v330) a page of the new version refused by the old room right after each welcome keeps its own copy of the room
+//     (the welcome's mirror called off) and, the old page gone and the relay restarted, brings the room back from that copy,
+//     not the refused room's keys; a camera (the preview camera) alone in a lost room never brings it back: it waits until a
+//     page with a copy has, then is in it again
 const RELOAD_ONLY = argv.includes('--reload');
 async function reloadRound() {
   const fmtN = v => +((/^networks-(\d+)$/.exec(v || '') || [])[1] || 0), J = v => JSON.stringify(v);
@@ -10217,6 +10221,8 @@ async function reloadRound() {
     // (an old page takes a new FORMAT by itself after a countdown while in a room, v136: off here, so the cases decide when
     // a page reloads; live.mjs checks the countdown)
     await ctx.addInitScript(n => { try { localStorage.setItem('collabName', n); localStorage.setItem('liveCountdown', 'off'); sessionStorage.setItem('__loads', String(+(sessionStorage.getItem('__loads') || 0) + 1)); } catch (e) { /* storage blocked */ } }, name);
+    // (o.seed [key, value]: a copy of a room kept on this device before it ever loads, once per context: case 7)
+    if (o.seed) await ctx.addInitScript(([k, v]) => { try { if (!localStorage.getItem('__seeded')) { localStorage.setItem(k, v); localStorage.setItem('__seeded', '1'); } } catch (e) { /* storage blocked */ } }, o.seed);
     const page = await ctx.newPage();
     if (o.peer) await page.route(/\/api\//, r => r.abort());   // (as on GitHub Pages: no relay, peer to peer through /peerjs)
     page.on('pageerror', e => errors.push('reload ' + name + ': ' + (e.stack || e.message)));
@@ -10467,6 +10473,52 @@ async function reloadRound() {
     const en = await ev(E, () => [HOST.live.state().note, HOST.shell.id]);
     check('reload (6): a reload that came back with a stale shell (its index.html old) reloads once more, twice at most, then says so (This device could not fetch the new version) and joins the room again',
       !!e9 && en[1] === 'ffffffffffffffff' && /could not fetch the new version/.test(en[0] || ''), JSON.stringify({ e9, en, s: await S(E) }));
+    await closeAll();
+    }
+    // ------------------------------------------------------------------ (7)
+    if (want(7)) {
+    await serving(OLD);
+    const Q1 = await ropen('Q1', '#airports'), c7 = await room(Q1, ST);
+    await deploy(NEW);
+    const q1 = await until2(Q1, s => s.status === 'open' && s.st === 't1,t2', 25000), i7 = await info(c7);
+    const mine = J({ f: G, seq: 1, at: Date.now(), keys: { 'st.m1': { v: { story: 'flock', x: 1, z: -3, yaw: 0 }, seq: 1, by: 'mine' } } });
+    const N7 = await ropen('N7', '#airports&s=' + c7, { seed: ['collabRoom.' + c7, mine] }), ctx7 = N7.context();
+    const n7 = await until2(N7, s => s.status === 'older', 20000);
+    await sleep(5000);   // (more tries, each a welcome and a refusal: a mirror would write the room's keys within 2 s of one)
+    const copyOf = p => ev(p, c => { try { const o = JSON.parse(localStorage.getItem('collabRoom.' + c) || 'null'); return o && Object.keys(o.keys).sort().join(); } catch (e) { return 'unreadable'; } }, c7);
+    const copy7 = await copyOf(N7);
+    check('reload (7): a page of the new version refused by the old room right after each welcome (older) keeps its own copy of the room, not the refused room\'s keys',
+      !!q1 && !!i7 && i7.version === F && !!n7 && copy7 === 'st.m1', J({ i7: i7 && i7.version, copy7, s: await S(N7) }));
+    await Q1.context().close();
+    await N7.evaluate(() => { HOST.collab.internals().tries = 0; });
+    await deploy(NEW);
+    const n7b = await until2(N7, s => s.status === 'open' && s.code === c7, 40000), i7b = await info(c7);
+    check('reload (7): the old page gone and the relay restarted (the room lost there), that page brings the room back from its own copy (its station st.m1, nothing of the refused room) on the new version',
+      !!n7b && !!i7b && i7b.version === G && !!(i7b.keys || {})['st.m1'] && !(i7b.keys || {})['st.t1'], J({ i7b: i7b && { v: i7b.version, keys: Object.keys(i7b.keys || {}) }, s: await S(N7) }));
+    // a camera: the preview camera on a page in the room
+    const K7 = await ropen('K7', '#flock&s=' + c7);
+    await until2(K7, s => s.status === 'open' && s.code === c7, 20000);
+    const k7up = await until(K7, () => typeof HOST !== 'undefined' && !!HOST.renderer && !!HOST.cur && HOST.curKey === 'flock' && !!document.getElementById('btnVR'), null, 60000);
+    let pcOn = false;
+    for (let k = 0; k < 3 && !pcOn; k++) {   // (the story may still be loading: pcStart says so, and is pressed again)
+      await K7.evaluate(() => HOST.collab.previewStart('test'));
+      pcOn = await until(K7, () => HOST.collab.previewOn() && !!HOST.session, null, 15000);
+    }
+    await pending(N7);
+    await sleep(2500);   // (N7's copy written: 2 s after the room's last change)
+    await N7.close();
+    await K7.evaluate(() => { HOST.collab.internals().tries = 0; });
+    await deploy(NEW);
+    await sleep(9000);   // (the camera's tries after 1, 2 and 4 s: each a 4004)
+    const gone7 = await info(c7), k7 = await S(K7);
+    check('reload (7): a camera (the preview camera) alone in the room when the relay restarted never brings it back: no room there 9 s later, its note says it waits for a device in the room',
+      pcOn && !!gone7 && gone7.status === 404 && /this camera waits for a device in the room/.test(k7.note), J({ k7up, pcOn, gone7, k7, log: await ev(K7, () => (window.__collabLog || []).filter(e => /preview|revive/.test(e.ev)).map(e => JSON.stringify(e)).slice(-8)) }));
+    const N7b = await ctx7.newPage();
+    N7b.on('pageerror', e => errors.push('reload N7b: ' + (e.stack || e.message)));
+    await N7b.goto(`http://127.0.0.1:${RP}/index.html#airports&s=${c7}`, { timeout: 90000 });
+    const back7 = await every([N7b, K7], s => s.status === 'open' && s.code === c7, 45000), i7c = await info(c7);
+    check('reload (7): a page with a copy brings the room back (its station), and the waiting camera is in it again',
+      !!back7 && !!i7c && !!(i7c.keys || {})['st.m1'], J({ i7c: i7c && Object.keys(i7c.keys || {}), s: await sAll([N7b, K7]) }));
     await closeAll();
     }
   } finally {

@@ -1125,7 +1125,24 @@ async function roomSteps() {
     ok(p6.keep === true && p6.keepOk === false && p6.keepErr === 'ENOTDIR', `a --keep file that cannot be written: ping keep true, keepOk false, keepErr the code only (${p6.keepErr})`);
     ok(/--keep: .*afile.rooms\.json cannot be written \(ENOTDIR\): rooms are NOT kept across restarts/.test(K6.out) && !/Rooms are kept in/.test(K6.out), 'the start line says plainly that the rooms are not kept');
     ok(fs.readFileSync(path.join(dir, 'afile'), 'utf8') === 'x', 'nothing there written over');
+    // (the folder made writable while it runs, no room changed: the 5 s timer writes it again, keepOk true and said)
+    fs.renameSync(path.join(dir, 'afile'), path.join(dir, 'afile.was')); fs.mkdirSync(path.join(dir, 'afile'));
+    let p6b = null;
+    for (let i = 0; i < 40 && !(p6b && p6b.keepOk); i++) { await sleep(250); p6b = (await rq(K6, 'GET', '/api/ping')).json(); }
+    ok(p6b && p6b.keepOk === true && !('keepErr' in p6b) && /afile.rooms\.json written again: rooms are kept/.test(K6.out) && fs.existsSync(path.join(dir, 'afile', 'rooms.json')),
+      'its folder writable later, with no room changed: written again within 10 s, keepOk true, said in the log');
     await new Promise(r => { K6.once('exit', r); K6.kill('SIGTERM'); });
+    // (a file there that is not JSON and cannot be put aside, its .bad a folder that is not empty: never written over, not
+    // even as the relay stops with a room in it; keepOk false, keepErr BADFILE)
+    const sf = path.join(dir, 'stuck', 'rooms.json');
+    fs.mkdirSync(sf + '.bad', { recursive: true }); fs.writeFileSync(path.join(sf + '.bad', 'x'), 'x'); fs.writeFileSync(sf, '{ not json');
+    const K7 = await start(['--keep', sf, '--timeout', '5']);
+    const p7 = (await rq(K7, 'GET', '/api/ping')).json();
+    ok(p7.keep === true && p7.keepOk === false && p7.keepErr === 'BADFILE' && /cannot be written \(BADFILE/.test(K7.out) && !/Rooms are kept in/.test(K7.out),
+      `a file that could not be read nor put aside: ping keepOk false, keepErr BADFILE, the start line says rooms are not kept (${p7.keepErr})`);
+    await rq(K7, 'POST', '/api/rooms', { body: N41 });
+    await new Promise(r => { K7.once('exit', r); K7.kill('SIGTERM'); });
+    ok(fs.readFileSync(sf, 'utf8') === '{ not json' && !fs.readdirSync(path.dirname(sf)).some(x => x.endsWith('.tmp')), 'that file never written over (a room made, the relay stopped), no temporary file left');
     const K5 = await start(['--timeout', '5']);
     const p5 = (await rq(K5, 'GET', '/api/ping')).json();
     ok(!('keep' in p5) && !('keepOk' in p5) && !/--keep/.test(K5.out), 'without --keep nothing of it');

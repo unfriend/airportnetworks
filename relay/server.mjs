@@ -967,7 +967,8 @@ const KEEP = OPT.keep ? path.resolve(String(OPT.keep)) : '';
 // (ok, err: whether the last write went in, and its error's code; v330: a Docker named volume new at /data took the image
 // folder's owner, root, and the relay running as node wrote nothing while /api/ping still said keep: so the file is written
 // once as the relay starts, and the start line and ping's keepOk say whether rooms are really kept)
-const KP = { dirty: false, busy: false, id: crypto.randomBytes(6).toString('hex'), mtime: 0, final: false, start: Date.now(), ok: null, err: '' };
+// (stuck: a file there that could not be read nor put aside: never written over, keepOk false with keepErr 'BADFILE')
+const KP = { dirty: false, busy: false, id: crypto.randomBytes(6).toString('hex'), mtime: 0, final: false, start: Date.now(), ok: null, err: '', stuck: false };
 function keepTouch() { if (KEEP) KP.dirty = true; }
 // (each room's keys as JSON kept until its next write, v219: every 5 s while anything changed, every room was stringified
 // again, up to 4 MB each)
@@ -981,7 +982,7 @@ function keepOut() {
   return `{"keep":1,"by":${J(KP.id)},"at":${now},"rooms":[${[...rooms.values()].map(one).join(',')}],"benchGone":${J(Object.fromEntries(benchGone))}}`;
 }
 function keepWrite(final) {
-  if (!KEEP || KP.final || (KP.busy && !final)) return;
+  if (!KEEP || KP.final || KP.stuck || (KP.busy && !final)) return;
   KP.dirty = false;
   const text = keepOut(), tmp = `${KEEP}.${KP.id}${final ? '-stop' : ''}.tmp`;
   const done = err => {
@@ -992,7 +993,10 @@ function keepWrite(final) {
   };
   if (final) { KP.final = true; try { fs.writeFileSync(tmp, text); fs.renameSync(tmp, KEEP); done(); } catch (err) { done(err); } return; }
   KP.busy = true;
-  fs.promises.writeFile(tmp, text).then(() => (KP.final ? fs.promises.unlink(tmp) : fs.promises.rename(tmp, KEEP))).then(() => done(), done);
+  // (the stop's write came meanwhile: it said how it went, so this one says nothing and only takes its temporary file away;
+  // a rename that did run before it is written over by the stop's)
+  const after = err => { if (!KP.final) return done(err); KP.busy = false; fs.promises.unlink(tmp).catch(() => {}); };
+  fs.promises.writeFile(tmp, text).then(() => (KP.final ? null : fs.promises.rename(tmp, KEEP))).then(() => after(), after);
 }
 // the outcome of a write kept for /api/ping (keepOk, keepErr: the code only, never a path) and said when it changes (not
 // every 5 s while a folder stays unwritable)
@@ -1009,11 +1013,20 @@ function keepProbe(state) {
   const tmp = `${KEEP}.${KP.id}.tmp`;
   try {
     fs.writeFileSync(tmp, state === 'stuck' ? '' : keepOut());
-    if (state === 'stuck') fs.unlinkSync(tmp); else { fs.renameSync(tmp, KEEP); KP.dirty = false; KP.mtime = fs.statSync(KEEP).mtimeMs; }
+    if (state === 'stuck') {
+      // (the folder can be written, but the file there is never written over: not kept, and said so, BADFILE)
+      fs.unlinkSync(tmp);
+      KP.stuck = true; KP.ok = false; KP.err = 'BADFILE';
+      log(`--keep: ${KEEP} could not be read nor put aside: it is not written over, so rooms are NOT kept (move it away and restart)`);
+      return;
+    }
+    fs.renameSync(tmp, KEEP); KP.dirty = false; KP.mtime = fs.statSync(KEEP).mtimeMs;
     keepSaid(null);
   } catch (err) {
     try { fs.unlinkSync(tmp); } catch { /* never made */ }
     keepSaid(err);
+    // (written again by the 5 s timer, so keepOk comes back once the folder can be written, rooms changed or not)
+    if (state !== 'stuck') KP.dirty = true;
   }
 }
 // the file read back: its rooms, each key checked as a write is (anything else left out); null: none, or not one
@@ -4162,6 +4175,7 @@ server.listen(OPT.port, OPT.host, () => {
   if (OPT.logs && LOG_TOKEN) console.log('Logs need the relay\'s log token (header X-Log-Token)');
   // (never the password itself)
   if (KEEP) console.log(KP.ok ? `Rooms are kept in ${KEEP} (written every 5 s when they changed and as the relay stops): a restart does not empty them` :
+    KP.stuck ? `--keep: ${KEEP} cannot be written (BADFILE: it could not be read nor put aside): rooms are NOT kept across restarts (move it away and restart)` :
     `--keep: ${KEEP} cannot be written (${KP.err}): rooms are NOT kept across restarts (the relay's user needs to write its folder; relay/README.md, --keep)`);
   if (TOKEN) console.log(`A password is needed (COLLAB_TOKEN or --token): everything but GET /api/health and the app's files; ${FAIL_MAX} failed attempts a minute from one address, then 429`);
   else if (PUB) console.log('No password (COLLAB_TOKEN): anyone who can reach the relay may use it');

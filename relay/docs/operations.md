@@ -259,7 +259,8 @@ November 2026): there, skip step 1, and the domain in step 5 works at once. A na
      Without the volume the file is the container's own and goes with each deploy (nothing worse than before).
      **How to check** (since v330): the start line reads `Rooms are kept in /data/rooms.json ...`, never `--keep:
      /data/rooms.json cannot be written (EACCES): rooms are NOT kept across restarts`; and `/api/ping` (with the
-     password) says `"keep":true,"keepOk":true` (`keepOk: false` comes with `keepErr`, the error's code). Since 8
+     password) says `"keep":true,"keepOk":true` (`keepOk: false` comes with `keepErr`, the error's code). Check both, on
+     both resources, right after the v330 deploy: a volume Coolify made before the v330 image ran stays root's. Since 8
      December 2026 both resources (the main relay and the test place) have `--keep /data/rooms.json --expire 604800` in
      `RELAY_ARGS` (main: `--proxy 1 --public --scenes r2 --keep /data/rooms.json --expire 604800`; the test place the same
      flags added to its own) and a *Persistent Storage* volume at `/data`, each its own volume and its own file: a room

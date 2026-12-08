@@ -925,9 +925,9 @@
   const olderNote = () => `Room ${C.code} still runs version ${C.roomVer} on a device that has not updated: joining as soon as it has.`;
   function versionRefused() {
     const rv = C.roomVer, a = fmtN(rv), b = fmtN(FORMAT), code = C.code;
-    // (v330) refused right after a welcome, before the relay answered the hello (no members list since: helloOk): the relay
-    // sends the welcome before it checks the hello's version, so welcome() has already taken C.refill and armed mirror() to
-    // write the refused room's keys over this device's copy within 2 s. That write is called off (the copy is written, if at
+    // (v330) refused right after a welcome, before the relay answered the hello (no members list with this device's version
+    // since: helloOk): the relay sends the welcome before it checks the hello's version, so welcome() has already taken
+    // C.refill and armed mirror() to write the refused room's keys over this device's copy within 2 s. That write is called off (the copy is written, if at
     // all, as it was) and the refill kept for the next try, so a device of another version keeps its own copy of the room
     const kept = !C.helloOk && LOC.code === code && LOC.mirror;
     if (!C.helloOk) { if (LOC.code === code) LOC.mirror = LOC.held = false; if (C.welRefill && !C.refill) C.refill = C.welRefill; }
@@ -996,6 +996,8 @@
     // (v330) a camera never brings a lost room back: it writes nothing to the room (camera mode), so a room it made again
     // would be empty and the first device back with a copy would find it there (409) and fill only what it lacks. It asks
     // again later, as after a lost connection, until a device that can write has brought the room back
+    // (with no end, as designed: a camera left filming waits for its room as long as it is on; at most one lookup every
+    // 15 s, 4 a minute against a --public relay's 30 unknown codes a minute per address)
     if (CAM.on) {
       C.note = 'Room ' + C.code + ' is not on the relay just now: this camera waits for a device in the room to bring it back.';
       rline('revive', () => ({ status: 0, cam: true }));
@@ -1006,8 +1008,10 @@
       if (!r.ok && r.status !== 409) throw new Error('answer ' + r.status);   // 409: someone else brought it back first
       // (v136: the relay says which version came back first; joining settles it, versionRefused)
       if (r.status === 409 && r.j && typeof r.j.version === 'string' && r.j.version) { C.roomVer = r.j.version; if (r.j.version !== FORMAT) log('revive: there already', { version: r.j.version }); }
-      // what this page knew goes back in where the room lacks it (a page that was never in it: this device's copy)
-      C.refill = new Map(C.keys.size ? C.keys : locLoad(C.code).keys);
+      // what this page knew goes back in where the room lacks it (a page that was never in it: this device's copy). A page
+      // whose last welcome the relay refused for its version (helloOk false: versionRefused) holds the refused room's keys,
+      // never its own: its kept refill, else its copy
+      C.refill = new Map(C.helloOk === false ? (C.refill && C.refill.size ? C.refill : locLoad(C.code).keys) : C.keys.size ? C.keys : locLoad(C.code).keys);
       log('revived', { code: C.code, keys: C.refill.size, first: r.ok });
       rline('revive', () => ({ status: r.status, keys: C.refill.size, st: [...C.refill.keys()].filter(k => ST_RE.test(k)).length }));
     } catch (e) { log('revive failed', { e: e.message }); rline('revive', () => ({ status: -1, err: String(e.message).slice(0, 60) })); later(); return; }
@@ -1054,7 +1058,9 @@
     else if (m.t === 'fx') onFx(m);
     else if (m.t === 'members') {
       const was = C.members; C.members = m.members || []; comeGo(was, C.members); presGone(was);
-      C.helloOk = true; C.welRefill = null;   // (the relay took the hello: versionRefused)
+      // (the relay took the hello: this device listed with its version, versionRefused. Not any members list: the relay
+      // sends one to everyone, this device too, right after the welcome and before the hello, its version still empty)
+      if (C.members.some(x => x.id === C.id && x.version === FORMAT)) { C.helloOk = true; C.welRefill = null; }
       if (C.status === 'older' && C.members.some(x => x.id === C.id && x.version === FORMAT)) movedOn();   // (the relay moved the room on with this device)
       changed();
     }
@@ -1129,8 +1135,8 @@
     // the relay's welcome: a room on this device that failed to reach it keeps it for the next try)
     const old = C.local ? null : C.refill;
     if (!C.local) C.refill = null;
-    // (v330: the refill kept until the relay has answered the hello, helloOk on its members list: a version refusal gives it
-    // back for the next try, versionRefused)
+    // (v330: the refill kept until the relay has answered the hello, helloOk on a members list with this device's version: a
+    // version refusal gives it back for the next try, versionRefused)
     C.welRefill = old && old.size ? old : null; C.helloOk = false;
     let ref = null;
     if (old && old.size) {
