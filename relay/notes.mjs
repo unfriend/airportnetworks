@@ -110,7 +110,7 @@ export function summary(n) {
   return { id: n.id, at: n.at, got: n.got, dur: n.dur, kind: n.kind, name: n.name || '', status: n.status,
     story: typeof c.story === 'string' ? c.story : '', station: st ? String(st.title || st.id || '') : '', release: typeof c.release === 'string' ? c.release : '',
     device: typeof c.device === 'string' ? c.device : '', pins: Array.isArray(n.pins) ? n.pins.length : 0, shots: (n.shots || []).filter(s => s.size).length,
-    audio: !!n.audio, nonce: typeof n.nonce === 'string' ? n.nonce : '', transcript: n.transcript && typeof n.transcript.text === 'string' ? n.transcript.text.slice(0, 200) : null,
+    audio: !!n.audio, ...(typeof n.audioErr === 'string' && n.audioErr ? { audioErr: n.audioErr.slice(0, 200) } : {}), nonce: typeof n.nonce === 'string' ? n.nonce : '', transcript: n.transcript && typeof n.transcript.text === 'string' ? n.transcript.text.slice(0, 200) : null,
     ...(isObj(n.snap) ? { snap: { story: String(n.snap.story || ''), mode: typeof n.snap.mode === 'string' ? n.snap.mode : '' } } : {}), ...(checkOf(n.check) ? { check: checkOf(n.check) } : {}) };
 }
 const newest = (a, b) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);

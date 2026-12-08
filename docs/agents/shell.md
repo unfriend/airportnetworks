@@ -27,32 +27,32 @@
 - 1573: Focus mode (3.4 KB)
 - 1605: Phones and tablets (`HOST.handheld`) (6.1 KB)
 - 1664: Panels per story (1.4 KB)
-- 1685: Developer mode (`HOST.dev`) (8.5 KB)
-- 1762: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
-- 1874: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1919: The two sound switches and the narration switch (4.4 KB)
-- 1972: What plays when, and the background (2.3 KB)
-- 2005: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2038: Sounds inside the stories (phase 2) (4.5 KB)
-- 2080: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2139: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2202: Real-world occlusion: bias, what it hides, tests (3.5 KB)
-- 2236: The developer notebook (`HOST.notes`, `notes.js`) (21.0 KB)
-  - 2268: Run logs (*Record a run*) (15.8 KB)
-  - 2414: Reading notes in a headset (v148) (2.4 KB)
-- 2440: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2570: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
-  - 2841: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
-- 2880: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2924: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2989: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 3033: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 3120: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3186: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3301: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3346: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3454: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3545: From CLAUDE.md (6.1 KB)
+- 1685: Developer mode (`HOST.dev`) (8.7 KB)
+- 1764: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
+- 1876: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1921: The two sound switches and the narration switch (4.4 KB)
+- 1974: What plays when, and the background (2.3 KB)
+- 2007: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2040: Sounds inside the stories (phase 2) (4.5 KB)
+- 2082: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2141: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2204: Real-world occlusion: bias, what it hides, tests (3.5 KB)
+- 2238: The developer notebook (`HOST.notes`, `notes.js`) (23.2 KB)
+  - 2289: Run logs (*Record a run*) (15.8 KB)
+  - 2435: Reading notes in a headset (v148) (2.4 KB)
+- 2461: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2591: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
+  - 2862: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
+- 2901: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2945: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 3010: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 3054: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 3141: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3207: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3322: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3367: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3475: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3566: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1700,8 +1700,10 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
   `whatsnew/index.json` (`{ versions, at }`, newest first), written by `node tools/release.mjs` from `whatsnew.json` when
   that names the release (`--check` fails while they are not current), never cached (the service worker passes them
   through, the relay serves the folder as an app folder, `no-store`). The card and the headset's page have *Older* and
-  *Newer* (`HOST.dev.show(v)`, `older()`, `newer()`, `position()`, `versions()`), a line *v142 · 2 of 18*, *Got it* only on
-  the newest, and always open at the newest; their lists scroll (the card's body; the headset's page an 860 px view with
+  *Newer* (`HOST.dev.show(v)`, `older()`, `newer()`, `position()`, `versions()`: every release the index names, up to
+  5,000; until M1, 8 December 2026, only the newest 200, so from v327, with 209, the oldest were out of reach and the
+  developer-mode smoke block's step for v127 timed out), a line *v142 · 2 of 18*, *Got it* only on the newest, and always
+  open at the newest; their lists scroll (the card's body; the headset's page an 860 px view with
   Up and More, and the stick pushed up or down while the ray is on the menu, `newsStick`; `HOST.collab.whatsNew()` adds
   `sc` and `max`). Untested on a Quest: the stick scroll's feel; with Moving with the sticks on, the left stick also
   moves you while it scrolls.
@@ -2246,12 +2248,28 @@ Spoken notes recorded in AR or VR (B or Y held), transcribed, with screenshots; 
   doing what it does. A held controller that goes, the session's end or developer mode off stops and sends it
   (`heldCheck`).
 - On a page: the round button at the bottom right (`#noteBtn`), press to record and again to send, Esc to cancel; every
-  pointer press meanwhile a pin with the element under it.
+  pointer press meanwhile a pin with the element under it. The press asks for the microphone first when it is not open
+  (M1, 8 December 2026: never on load; the button amber and the strip *Asking for the microphone: answer the browser's
+  question, then speak.*, at most 30 s, a second press or Esc cancels), so the browser's question comes before the person
+  speaks and a refusal is known before; the note starts once it is answered.
 - Two pictures, as it begins and ends, read back right after the story's frame (`HOST.notes.frame`, the outermost wrapper
   in `HOST.loading.wrap`): in a session the layer's framebuffer, the left eye; on a page the canvas. In AR they show
   only what the app draws.
 - The microphone: `getUserMedia` as B or Y goes down, kept 60 s after a note; `MediaRecorder`; no `AudioContext` of its
-  own (a level meter is an analyser on `HOST.audio.fx()`).
+  own (a level meter is an analyser on `HOST.audio.fx()`). A request that has not answered in 30 s is given up and asked
+  afresh by the next note (before M1 one that never answered held every later note without voice).
+- No voice (M1, 8 December 2026: the owner's note on the main site, v327, went without voice when the microphone never
+  answered, said only by a notice whose words, *The microphone is not allowed here*, were not what happened): the
+  microphone not answering (4 s in a headset), refused, or hearing only silence (its loudest sample under 0.002 for 3 s,
+  `hear()`, a second analyser read four times a second while the shell's sound runs) is said at once where the person
+  looks: in a headset a notice for 8 s, *No voice: the microphone did not answer* with *The note still goes, with its
+  pictures and pins. For voice, allow the microphone once on the 2D page (its round button).*, and the read-out's second
+  line *No voice: ...* in amber while it lasts; on a page the strip, *No voice: ... Your note keeps its pictures and pins:
+  tap to pin, press again to send.* The note still goes; its record's `audioErr` says why (`no answer`, the refusal's
+  name, `no microphone`, `nothing recorded`; `silence` beside the audio, which still goes), the relay's list carries it,
+  `notes.mjs list` shows *no voice (microphone did not answer)*, and the notice as it goes *Note sent without voice (0:25,
+  0 pins)*. A microphone that answers late, while the note records, records the rest (*The microphone answered*). A note
+  whose voice works sees nothing new. `HOST.notes.state()` has `asking` and `voice`.
 - The context: the release, the story, its mode, clock and `collab.state()`, the studio's scene and selection, the room,
   station and line-up, the settings, the frame rate, the last 60 log lines (the relay's password stripped).
 - Sent to the relay (`POST /api/notes`, the password as every relay call, a `nonce` the relay dedupes on); failing that
@@ -2262,8 +2280,11 @@ Spoken notes recorded in AR or VR (B or Y held), transcribed, with screenshots; 
 - A Claude session reads them: `NOTES_TOKEN=... node tools/notes/notes.mjs list|pull|transcribe|done` (transcribe:
   faster-whisper through `tools/notes/transcribe.py`, the transcript written back to the note).
 - Nothing of a note is in the repository, a room's keys or `collab.state()` (no `FORMAT` change).
-- Tests: `node relay/test.mjs --notes`. Untested on a headset: all of it (the microphone in a session, the framebuffer
-  read, holding B or Y, pins, the read-out), an iPhone's recording, the page on a phone.
+- Tests: `node relay/test.mjs --notes`; `node tools/notes/test.mjs` (the snapshot, the test list and, since M1, no voice:
+  a microphone that never answers, one that answers late, a page's refusal, silence, asking first). Untested on a headset:
+  all of it (the microphone in a session, the framebuffer read, holding B or Y, pins, the read-out and its *No voice*
+  line, the no-voice notice), an iPhone's recording, the page on a phone; whether a real microphone's quiet room ever
+  reads under the silence threshold.
 
 ### Run logs (*Record a run*)
 

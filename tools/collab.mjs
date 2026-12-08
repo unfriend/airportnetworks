@@ -8045,6 +8045,21 @@ async function areasRound() {
       JSON.stringify({ st2, c2, f2, fl2, f1, joins: l2.filter(e => /join/.test(e.ev)) }));
     check('areas: headset 2 draws Lab\'s crosses at its points, lettered C and D, its sign saying the area', x2.shown && near(x2.a, SC, 0.02) && near(x2.b, SD, 0.02) && x2.letters.join('') === 'CD' && x2.sign === 'Lab: C and D',
       JSON.stringify(x2));
+    // (M1, 8 December 2026) the page's line-up list names the area headset 2 lines up from, and after its check at C the
+    // spot: the page's presence parser kept k, h, w, c, ck and the asks' fields of lu but dropped pk, so the list said the
+    // room's spots and spot A (presence goes out only while a headset's frames run: frames, then the list read, until it says)
+    const luList = () => P.evaluate(() => [...document.querySelectorAll('#shared .sh-lu li')].map(li => li.textContent).join(' | '));
+    const luSays = async (re, ms) => { const t0 = Date.now(); let t = ''; for (;;) { await frames(H2, 300); t = await luList(); if (re.test(t) || Date.now() - t0 > ms) return t; } };
+    await P.evaluate(() => HOST.collab.dialog(true));
+    const lr1 = await luSays(/lined up \(Lab's spots/, 15000), pk2 = await H2.evaluate(() => HOST.collab.staff().lu.pk || '');
+    check('areas: the page\'s line-up list says headset 2 is lined up by Lab\'s spots (presence lu.pk kept)', pk2 === lab.id && /lined up \(Lab's spots, not checked yet\)/.test(lr1), JSON.stringify({ pk2, list: lr1 }));
+    const idle2 = await H2.evaluate(id => { const was = HOST.collab.menuIdle(); HOST.collab.panelOpen(true); HOST.collab.menuIdle(1e9); HOST.collab.checkArm(true, 'a', id); return was; }, lab.id);
+    const armed2 = await H2.evaluate(() => HOST.collab.guide().check.s);
+    await touch(H2, [SC[0] + 0.02, SC[1], SC[2]]); await free(H2);
+    const lr2 = await luSays(/Lab's spots, checked \d+ cm at spot C\)/, 15000), g2 = await H2.evaluate(() => HOST.collab.guide().check);
+    check('areas: after its check at C (2 cm off) the list says checked 2 cm at spot C, not spot A', armed2 === 'armed' && /lined up \(Lab's spots, checked 2 cm at spot C\)/.test(lr2), JSON.stringify({ armed2, g2, list: lr2 }));
+    await H2.evaluate(ms => { HOST.collab.panelOpen(false); HOST.collab.menuIdle(ms); }, idle2);
+    await P.evaluate(() => HOST.collab.dialog(false));
     // a calibration on C and D at the wrong spacing (the second cross 50 cm short): refused in words, back to C
     const dCD = Math.hypot(SD[0] - SC[0], SD[2] - SC[2]), SDs = [SC[0] + (SD[0] - SC[0]) * (1 - 0.5 / dCD), SD[1], SC[2] + (SD[2] - SC[2]) * (1 - 0.5 / dCD)];
     await H2.evaluate(id => HOST.room.calibrate(id), lab.id);

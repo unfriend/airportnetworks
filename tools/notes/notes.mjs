@@ -39,6 +39,19 @@ function pinText(p, off = 0) {
   else if (e) w = (e.tag || 'element') + (e.id ? '#' + e.id : '') + (e.text ? ' "' + e.text + '"' : '');
   return 'Pin ' + p.n + ' at ' + mmss(at(p, off)) + ': ' + (w || 'unknown') + (p.x != null ? ' at ' + Math.round(p.x) + ', ' + Math.round(p.y) : '');
 }
+// a note's voice in the list and the Markdown (M1, 8 December 2026): why it has none, from the record's audioErr ('no
+// answer', a refusal's name, 'no microphone', 'nothing recorded'; 'silence' beside audio the meter heard as silent). A relay
+// before M1 lists no audioErr: its notes without audio read "no voice"
+function voiceWhy(e) {
+  e = String(e || '');
+  return e === 'no answer' ? 'microphone did not answer' : e === 'silence' ? 'microphone heard only silence' : e === 'no microphone' ? 'no microphone in that browser' :
+    e === 'nothing recorded' ? 'nothing recorded' : /NotAllowed|Security|Permission/i.test(e) ? 'microphone not allowed' : /NotFound|Overconstrained|NotReadable/i.test(e) ? 'no microphone could be opened' : e;
+}
+function voiceText(n) {
+  if (n.transcript) return '"' + String(n.transcript).replace(/\s+/g, ' ').slice(0, 80) + '"';
+  if (!n.audio || n.audioErr === 'silence') return 'no voice' + (n.audioErr ? ' (' + voiceWhy(n.audioErr) + ')' : '');
+  return '(not transcribed)';
+}
 function markdown(d) {
   const c = d.context || {}, L = [];
   const where = [c.story, c.room && c.room.station && (c.room.station.title || c.room.station.story)].filter(Boolean).join(', ');
@@ -49,7 +62,7 @@ function markdown(d) {
     for (const s of segs) { L.push('[' + mmss(s.start) + '] ' + (s.text || '').trim()); while (pi < pins.length && at(pins[pi], off) < (s.end != null ? s.end : s.start + 1e9)) L.push('> ' + pinText(pins[pi++], off)); }
     while (pi < pins.length) L.push('> ' + pinText(pins[pi++], off));
   } else L.push(tr ? '(nothing was heard)' : '(not transcribed yet)');
-  if (!d.audio && d.audioErr) L.push('', 'No audio: ' + d.audioErr + '.');
+  if (d.audioErr) L.push('', 'No voice: ' + voiceWhy(d.audioErr) + ' (' + d.audioErr + ').');
   if (pins.length) { L.push('', '## Pins', ''); for (const p of pins) L.push('- ' + pinText(p, off) + (p.hit && p.hit.ud ? ' ' + JSON.stringify(p.hit.ud) : '')); }
   L.push('', '## Context', '');
   for (const k of ['url', 'ua', 'screen', 'story', 'mode', 'chapter', 'room', 'settings', 'perf']) if (c[k] != null) L.push('- ' + k + ': ' + (typeof c[k] === 'object' ? JSON.stringify(c[k]) : c[k]));
@@ -256,7 +269,7 @@ if (cmd === 'list') {
   const j = await call('/api/notes'), all = argv.includes('--all');
   const rows = j.notes.filter((n) => all || n.status !== 'done');
   if (!rows.length) console.log(all ? 'No notes.' : 'No new notes.');
-  for (const n of rows) console.log([n.id, n.status, mmss(n.dur), (n.pins || 0) + ' pins', n.device || n.kind, n.story || '', n.transcript ? '"' + n.transcript.replace(/\s+/g, ' ').slice(0, 80) + '"' : '(not transcribed)'].join('  '));
+  for (const n of rows) console.log([n.id, n.status, mmss(n.dur), (n.pins || 0) + ' pins', n.device || n.kind, n.story || '', voiceText(n)].join('  '));
   // the run logs (a relay older than them answers 404: none)
   const lg = await call('/api/logs', null, false, true);
   for (const g of (lg && lg.logs) || []) console.log([g.id, 'log', mmss(g.dur), g.rows + ' s', g.device || '', (g.stories || []).join(',') || '-', g.auto ? 'auto' : g.why === 'room' ? 'room (Record every device)' : '', g.ended ? '' : '(not ended)'].filter((x, i) => x || i < 6).join('  '));

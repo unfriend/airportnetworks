@@ -4,19 +4,19 @@
 - 32: The folder (1.4 KB)
 - 55: The index: `tools/packages/scan.mjs` (1.6 KB)
 - 72: The shell (`index.html`, `HOST.packages`) (7.5 KB)
-- 137: The service worker (`sw.js`) (6.9 KB)
-- 204: The relay (`relay/server.mjs`) (0.8 KB)
-- 215: Shared rooms (1.2 KB)
-- 229: Miniatures (v190) (1.3 KB)
-- 243: The rules a package keeps (0.5 KB)
-- 251: The app's own stories as packages (v185) (3.9 KB)
-- 289: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
-- 371: Writing one (17.9 KB)
-  - 382: The template (`tools/packages/template/`) (5.3 KB)
-  - 437: The example (`packages/hello/`) (3.1 KB)
-  - 470: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 493: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 522: Checking one (`tools/packages/check.mjs`) (3.2 KB)
+- 137: The service worker (`sw.js`) (7.7 KB)
+- 211: The relay (`relay/server.mjs`) (0.8 KB)
+- 222: Shared rooms (1.2 KB)
+- 236: Miniatures (v190) (1.3 KB)
+- 250: The rules a package keeps (0.5 KB)
+- 258: The app's own stories as packages (v185) (3.9 KB)
+- 296: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
+- 378: Writing one (17.9 KB)
+  - 389: The template (`tools/packages/template/`) (5.3 KB)
+  - 444: The example (`packages/hello/`) (3.1 KB)
+  - 477: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 500: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 529: Checking one (`tools/packages/check.mjs`) (3.2 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -185,6 +185,13 @@ A page of this release under a worker from before packages (main's v135, until t
 that cache's `audio/narration.mp3`, airports' old recording, for every package's narration (the old worker's rule takes any
 `.../audio/narration*.mp3` for the app's own): the narration loader (`index.html`, `HOST.audio`'s `load`, `oldNarr`) drops
 that copy first, so the old worker asks the network (8 December 2026; `tools/update.mjs` from main's v135 checks it).
+The old worker keeps what it fetched only in `networks-narration`, which this release's worker empties at activate, so a
+narration played in that window was not there offline after the update. Since M1 (8 December 2026) the loader keeps it
+itself (`narrKeep`): about 3 s after a package's narration (`packages/<key>/audio/narration*.mp3?v=...`) came whole while
+a worker looks after the page, it puts its copy in `PKG` at that address (without `fresh`, the other versions of the file
+dropped, as `pkgPut`) if nothing is there; under a worker that knows packages its own copy is there by then and nothing is
+written. `tools/update.mjs` checks it from main's v135 (the narration played in the window in `PKG` after the update, and
+offline as byte ranges).
 
 **Take all stories (v185, `takeAll`; the page's `HOST.offline`).** A page posts `{ type: 'take', hidden }`; the worker
 reads the index and takes every file of every listed package (hidden ones too in developer mode) into `PKG` at the

@@ -149,6 +149,7 @@ for (const visit of ['first visit after the update', 'next visit']) {
 // packages (main's v135) takes every .../audio/narration.mp3 for the app's own audio/narration.mp3 and answered airports'
 // old copy, or the story's played last, whatever story asked, until the shell cleared that copy first: index.html, HOST.audio's
 // load, 8 December 2026. `worker` is the active worker's cache, the oldest release's: an installing one's is newer)
+const WIN = { key: '', url: '', worker: '' };   // (the narration played in that window: kept for offline use, checked below; M1)
 {
   const own = k => path.join(newDir, 'packages', k, 'audio', 'narration.mp3');
   const air = fs.existsSync(own('airports')) ? fs.readFileSync(own('airports')) : null;
@@ -166,6 +167,7 @@ for (const visit of ['first visit after the update', 'next visit']) {
       return { key: k, state: N.state, bytes: b ? b.byteLength : -1, hex, worker, installing: !!(reg && (reg.installing || reg.waiting)) };
     }, key).catch(e => ({ err: String(e).split('\n')[0] }));
     report(`the shell's loader, before the new worker takes over: a package's narration (${key}) is its own file`, r.hex === want, JSON.stringify(Object.assign({}, r, { hex: undefined, want: fs.statSync(own(key)).size })));
+    if (r.hex === want) Object.assign(WIN, { key, url: await page.evaluate(k => new URL(HOST.pkgUrl(k, 'audio/narration.mp3'), location.href).href, key), worker: r.worker, size: fs.statSync(own(key)).size });
   }
 }
 // the worker answers byte ranges from the cached narration (the app's in audio/ while there was one; since v187 every
@@ -220,6 +222,17 @@ for (let i = 0; i < 360 && !(await settled(NEWV)); i++) await wait(250);
     !!kept && cur.every(f => kept.includes(f)) && kept.every(f => cur.includes(f) || (f === fresh && newAll.includes(f))), JSON.stringify({ held: kept, before: oldHeld, current: newAll }));
   if (old.length) report('narrations: old copies at addresses that are no longer narrations are dropped at activate', !!kept && old.every(f => !kept.includes(f)), JSON.stringify({ held: kept, dropped: old }));
 }
+// (M1, 8 December 2026) the narration the shell played in that window is kept for offline use: in the packages' cache at the
+// address the page asks for, whole. A worker from before story packages (main's v135) kept it only in its narrations' cache,
+// which this release's activate empties, so the page keeps its own copy there (index.html, HOST.audio's load: narrKeep)
+if (WIN.url) {
+  let got = null;
+  for (let i = 0; i < 40 && !(got && got.size === WIN.size); i++) {
+    got = await page.evaluate(async u => { const h = await (await caches.open('networks-packages')).match(u); return h ? { size: (await h.arrayBuffer()).byteLength } : null; }, WIN.url).catch(e => ({ err: String(e).split('\n')[0] }));
+    if (!(got && got.size === WIN.size)) await wait(250);
+  }
+  report(`the narration played in the update window (${WIN.key}, under the older worker) is in the packages' cache after the update`, !!got && got.size === WIN.size, JSON.stringify({ got, want: WIN.size, worker: WIN.worker }));
+}
 // (and waited for explicitly: every listed package's main.js and miniatures in the packages' cache, at the addresses the
 // page asks for, up to a minute more; the older page's copies were dropped before the update, so this is the install's)
 {
@@ -258,6 +271,7 @@ await page.reload().catch(() => {});
 const v = await versions();
 report('offline: the app opens from the cache', v && v.shell && v.story, JSON.stringify(v));
 if (narrUrl) { const ranges = await rangesOf(narrUrl); report('offline: a package\'s narration played before, answered as byte ranges from the cache', rangesOk(ranges), JSON.stringify(ranges)); }
+if (WIN.url) { const ranges = await rangesOf(WIN.url); report(`offline: the narration played in the update window (${WIN.key}) answered as byte ranges from the cache`, rangesOk(ranges), JSON.stringify(ranges)); }
 await page.evaluate(() => HOST.go('lbi'));
 await page.waitForFunction(() => HOST.curKey === 'lbi' && HOST.cur, null, { timeout: 30000 }).catch(() => {});
 report('offline: another story loads', await page.evaluate(() => HOST.curKey === 'lbi' && !!HOST.cur));

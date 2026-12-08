@@ -614,7 +614,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   in the room), `make.mjs` (`--check`; headless Chromium with three.js r128's own glTF exporter and loader), `page.html`,
   `kit.js` and `parts/*.js` (each component built in code: canvas pictures, procedural paintings, geometry, clips),
   `sounds.mjs` (every sound synthesised), `layout.mjs` (the room) and `README.md` (how, what, and the rules: our own
-  drawings and sounds only).
+  drawings and sounds only); `fonts/` (M1, 8 December 2026) the seven font files the generator draws with (the 3D
+  letters' outlines and the pictures' text; Liberation 2.1.5, SIL Open Font License, and DejaVu 2.37, the Bitstream Vera
+  and Arev licences), vendored unchanged from Debian's packages with their licence texts and a `README.md`, so that
+  `make.mjs --check` needs no fonts on the machine; only the generator reads them, never the app (not in `SHELL` or the
+  relay's `APP_FILES`).
 - `tools/lowpoly/` - the miniatures' tools (v190; until then the miniatures themselves, `models-a.js` and `models-b.js`):
   the two kits (`kit-a.js`, the bag of parts of the tour, muscle, endotype, PET and microanatomy stories' miniatures;
   `kit-b.js`, `Mini` and `def`, every other's, with shared looks such as the airports' globe and the cell map's cell),
