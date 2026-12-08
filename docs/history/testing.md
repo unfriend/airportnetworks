@@ -1874,6 +1874,15 @@ cell story the room had queued, so A's explore mode, limits, grouping, Sides and
 B's pick and limits never reached A; every check that needed B or the late joiner C following failed with it, and the
 last check's E likewise. On v324 (`HOST.collab.booting`) the round is green alone in 55 s with no change to the test.
 
+The review of that fix ran the round four times beside other work and saw one run (62 s) fail one check, not captured.
+Four plain runs at a load of 3.5 to 5.5 on four cores stayed green; with every page's scripts slowed (Chromium's
+`Emulation.setCPUThrottlingRate`, now `tools/lib/slow.mjs` as `PLAYWRIGHT_MODULE`) 4 and 8 times stayed green and 6 times
+failed the first check: A's tally `[83847,14445,1187]` against B's `[60618,13375,6730]`. One page taking the same four
+steps showed which drawing each was: A's the map's start (reliability 31, places 8191, grouping on, Sides 2), B's the
+four changes'. The check had waited for B to settle and read A as it stood, and A, whose four changes each began its
+rebuild again, can end after B's one rebuild. It now waits for A too (and says in its detail whether A was still
+rebuilding); slowed six times it was then green five times out of five, and plain in 46 s.
+
 ### collab.mjs --quick
 
 `--quick` runs only the last story in the per-story part.

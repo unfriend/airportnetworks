@@ -4534,10 +4534,14 @@ async function netRound(dir) {
     for (let i = 0; i < 400 && kept === null; i++) { const j = await peek(B, '[!!GL.sets.cell.job(), GL.sets.cell.stats().E, X.lim.grp]'); if (j[0] && j[2] === 0) kept = j[1]; else await sleep(20); }
     const bLim = await until(B, () => HOST.cur.peek("X.lim.rel === 29 && X.lim.pls === 8190 && X.lim.grp === 0 && ctlValue('cell', ctlOf('cell', 'sides')) === '0'"), null, 30000);
     await idle(B);
+    // (A settled too before the two are compared: each of its four changes began its own rebuild, and on a loaded machine
+    // A's last one can end after B's single one; a drawing half rebuilt then counted as A's, 8 December 2026)
+    const aBusy = await peek(A, '!!GL.sets.cell.job()');
+    await idle(A);
     const twins = await B.evaluate(() => ['[data-act="rel"][data-v="1"][aria-pressed="false"]', '[data-act="pls"][data-v="0"][aria-pressed="false"]', '[data-act="lim"][data-k="grp"][data-v="0"][aria-pressed="true"]'].every(q => !!document.querySelector(q)));
     const [ga, gb] = [await cellOf(A), await cellOf(B)];
     check('net: on the built-in network A\'s reliability, places, grouping and Sides reach B (its HTML pane\'s buttons too), the old drawing kept while the new one is built, both drawing the same',
-      bLim && twins && kept === was && JSON.stringify(ga.tally) === JSON.stringify(gb.tally), JSON.stringify({ bLim, twins, kept, was, ga: ga.tally, gb: gb.tally }));
+      bLim && twins && kept === was && JSON.stringify(ga.tally) === JSON.stringify(gb.tally), JSON.stringify({ bLim, twins, kept, was, aBusy, ga: [ga.E, ga.tally], gb: [gb.E, gb.tally] }));
     await peek(B, '(setPick(-1, 9, true), 1)');
     const aPlace = await until(A, () => HOST.cur.peek('X.pc === 9'), null, 20000);
     const s0 = (await roomInfo2(b, rc)).seq;
