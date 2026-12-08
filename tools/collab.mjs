@@ -5834,11 +5834,13 @@ async function smoothRound() {
 // 2026, "I see all these pretend hands in the air", and the owner: they "Hung still, nobody there"). A pretend headset in AR
 // stands at a circle (put down at xrInstall's spot, off its session's origin, turned by no multiple of 90 degrees); three people sent by raw
 // sockets (presence 15 times a second, as a headset sends it): one whose two rays never move (controllers put down), one
-// whose rays move all the while, one at another circle. The still one's rays and dots are drawn for STILL.ms and shrink
-// away by STILL.ms + STILL.fade (5 s and 1 s; never before 4.9 s), the moving one's never leave; the one at another
+// whose rays move all the while, one at another circle, one whose hands tremble 4 mm (a hand held still, as we guess it:
+// not measured on a Quest), one whose still rays point at something (a hover length). The still one's rays and dots are
+// drawn for STILL.ms and shrink away by STILL.ms + STILL.fade (5 s and 1 s; never before 4.9 s), the moving one's, the
+// trembling one's and the pointing one's (STILL.aim, 30 s, longer than this round looks) never leave; the one at another
 // circle is drawn only with People: everyone; a still hand that moves again is drawn again at once; one who leaves (the
 // socket closed) is gone from the presences and the drawing within 2 s (the relay's members message, not the 3 s that
-// presences stop for); a reload (gone, and back under a new id) leaves nothing of the old id and draws the new one
+// presences stop for), and a late presence of theirs after it draws them no more; a reload (gone, and back under a new id) leaves nothing of the old id and draws the new one
 async function handsRound() {
   const K = 'qubits';
   const A = await open('#stories');
@@ -5868,11 +5870,19 @@ async function handsRound() {
   // three people: still (its rays never move), moving (its rays sway 8 cm at 0.7 Hz), elsewhere (at another circle, moving)
   const mk = (name, st, x, z, still) => ({ W: writer(rc, name + Math.random().toString(36).slice(2, 7)), st, x, z, still, on: true, wiggle: false });
   const P1 = mk('still', S.id, S.x + 1, S.z - 1.1, true), P2 = mk('moving', S.id, S.x - 1, S.z - 1.2, false), P3 = mk('elsewhere', 'nowhere', S.x + 2.5, S.z + 1, false);
-  const all = [P1, P2, P3];
+  const P5 = mk('tremor', S.id, S.x + 0.2, S.z - 1.5, false), P6 = mk('pointing', S.id, S.x - 0.3, S.z + 1.2, true);
+  P5.tremor = true; P6.aim = 1.5;
+  const all = [P1, P2, P3, P5, P6];
   await Promise.all(all.map(p => p.W.open));
   const t0 = Date.now();
   const send = p => {
     const s = (Date.now() - t0) / 1000, w = p.still && !p.wiggle ? 0 : 0.08 * Math.sin(s * 2 * Math.PI * 0.7), r = x => Math.round(x * 1000) / 1000;
+    if (p.tremor) {   // (4 mm across and 4 mm up, at 2.3 Hz and 1.7 Hz, and the direction 0.4 degrees at 1.3 Hz: no sway at all)
+      const tx = 0.004 * Math.sin(s * 2 * Math.PI * 2.3), ty = 0.004 * Math.cos(s * 2 * Math.PI * 1.7), a = 0.4 * Math.PI / 180 * Math.sin(s * 2 * Math.PI * 1.3);
+      p.W.fx('p.' + p.W.id, { st: p.st, head: [r(p.x), 1.6, r(p.z), 0, 0, 0, 1], hands: [[r(p.x - 0.25 + tx), r(1.1 + ty), r(p.z - 0.2), r(Math.sin(a)), 0, r(-Math.cos(a)), 0], [r(p.x + 0.25 - ty), r(1.1 + tx), r(p.z - 0.2), 0.6, 0, -0.8, 0]], g: [null, null], ts: Date.now() });
+      return;
+    }
+    if (p.aim) { p.W.fx('p.' + p.W.id, { st: p.st, head: [r(p.x), 1.6, r(p.z), 0, 0, 0, 1], hands: [[r(p.x - 0.25), 1.1, r(p.z - 0.2), 0, 0, -1, p.aim], [r(p.x + 0.25), 1.1, r(p.z - 0.2), 0.6, 0, -0.8, p.aim]], g: [null, null], ts: Date.now() }); return; }
     p.W.fx('p.' + p.W.id, { st: p.st, head: [r(p.x), 1.6, r(p.z), 0, 0, 0, 1], hands: [[r(p.x - 0.25 + w), 1.1, r(p.z - 0.2), 0, 0, -1, 0], [r(p.x + 0.25), r(1.1 + (p.still ? 0 : w)), r(p.z - 0.2), 0.6, 0, -0.8, 0]], g: [null, null], ts: Date.now() });
   };
   const pump = setInterval(() => { for (const p of all) if (p.on) send(p); }, 66);
@@ -5902,8 +5912,13 @@ async function handsRound() {
       !!firstTwo && !!gone && gone[0] >= 4900 && gone[0] <= 8000 && !early && after.every(f => f[1] === 0) && dotsAfter.every(f => f[1] === 0), JSON.stringify({ firstTwo, gone, early, n: rec.length }));
     const r2on = r2.filter(f => firstTwo && f[0] > firstTwo[0]);
     check('hands: a person whose rays keep moving has both drawn in every frame meanwhile', r2on.length > 10 && r2on.every(f => f[1] === 2), JSON.stringify(r2on.filter(f => f[1] !== 2).slice(0, 5)));
+    const r5 = col(3, 0).filter(f => firstTwo && f[0] > firstTwo[0]), r6 = col(4, 0).filter(f => firstTwo && f[0] > firstTwo[0]);
+    check('hands: a person whose hands only tremble (4 mm, 0.4 degrees: no sway) keeps both rays drawn in every frame for 9 s', r5.length > 10 && r5.every(f => f[1] === 2), JSON.stringify(r5.filter(f => f[1] !== 2).slice(0, 5)));
+    check('hands: a person whose still rays point at something (a hover length) keeps both drawn for 9 s (STILL.aim, 30 s)', r6.length > 10 && r6.every(f => f[1] === 2), JSON.stringify(r6.filter(f => f[1] !== 2).slice(0, 5)));
     check('hands: a person at another circle is not drawn while People shows this circle only', r3s.length > 10 && r3s.every(f => f[1] === null || f[1] === -1), JSON.stringify(r3s.filter(f => f[1] !== null && f[1] !== -1).slice(0, 5)));
     const stillN = await H.evaluate(() => HOST.collab.peopleDrawn().still);
+    // (the page's room map, its Shared dialog open for a second while the still rays are left out there too: a page error fails the run)
+    await A.evaluate(() => HOST.collab.dialog(true)); await A.waitForTimeout(1000); await A.evaluate(() => HOST.collab.dialog(false));
     // People: everyone draws the one at another circle, rays and all; back to this circle only
     await H.evaluate(() => HOST.collab.seeAll(true));
     const r3all = await watch(4000, [P3.W.id], 'row[1] === 2');
@@ -5922,6 +5937,11 @@ async function handsRound() {
     const leftAt = left.find(r => r[1] === null && r[3] === false);
     console.log(`      a person who left: gone here ${leftAt ? leftAt[0] - tl : '-'} ms after the socket closed`);
     check('hands: a person who leaves is gone from the presences, rays, dots and all, within 2 s (the members message, not the 3 s presences stop for)', !!leftAt && leftAt[0] - tl <= 2000, JSON.stringify({ ms: leftAt ? leftAt[0] - tl : null, last: left.slice(-1) }));
+    // a last presence of theirs still on its way after the members message (peer to peer, where the two travel apart):
+    // played here by another socket under the leaver's key (the relay passes any p.<id>), three times in 0.4 s
+    for (let n = 0; n < 3; n++) { P3.W.fx('p.' + P2.W.id, { st: S.id, head: [P2.x, 1.6, P2.z, 0, 0, 0, 1], hands: [[P2.x, 1.1, P2.z - 0.2, 0, 0, -1, 0]], g: [null, null], ts: Date.now() }); await new Promise(r => setTimeout(r, 200)); }
+    const late = await watch(800, [P2.W.id]);
+    check('hands: a late presence of one who left (after the members message) draws nobody again (presOff)', late.length > 5 && late.every(r => r[1] === null && r[3] === false), JSON.stringify(late.filter(r => r[1] !== null || r[3] !== false).slice(0, 3)));
     // a reload: the first one gone, and back at once under a new id, moving: nothing of the old id, the new one drawn
     P1.on = false; P1.W.close();
     const P4 = mk('reloaded', S.id, P1.x, P1.z, false);

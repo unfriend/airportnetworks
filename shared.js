@@ -220,7 +220,7 @@
     // a person followed (a page only): their member id and name, where their presence last put them, since when they are
     // gone from the members (0: there), and the name of one who left (said in the dialog while their last station stays)
     who: '', whoName: '', whoSt: '', whoGone: 0, whoLeft: '',
-    pres: new Map(), rays: new Map(), hov: new Map(), presAt: 0, deskAt: 0,
+    pres: new Map(), presOff: new Map(), rays: new Map(), hov: new Map(), presAt: 0, deskAt: 0,
     cur: null, hook: null, ready: false, guard: 0, hush: false, pumpAt: 0, stage: null,
     // the All stories circles: the live station's story and session as last applied, a page showing its Stories screen for
     // one, and the first headset's circle and a page's arc (autoAll: tests turn both off, with HOST.collab.autoAll(false) or
@@ -621,7 +621,7 @@
       probeAt: 0, want: true, welcomed: false, took: false, note: '', tries: 0, status: 'connecting', keys: new Map(), synced: new Map(), pending: new Map(),
       members: [], st: [], stById: new Map(), mine: '', live: '', picked: false, follow: '', zone: '', cand: '', stood: new Set(), xb: null, rm: null,
       hereSet: typeof h === 'boolean' ? h : null });
-    C.pres.clear();
+    C.pres.clear(); C.presOff.clear();
     log('join', { code, relay: C.relay, via });
     menuLock('joined');   // (a staff unlock never carries into a room: its limited menu again, developer mode or not)
     subsForget('joined');   // (subtitles: the room's default again)
@@ -1027,10 +1027,14 @@
   // (v329, the note "pretend hands in the air", 8 December 2026) someone who left the room (a reload is a leave and a join
   // under a new id): their presence goes at once, and with it their head, rays, dots, hands and name next frame, not 3 s
   // later when their presences stop (pump); after comeGo, which plays the leave where they were last seen. Without was
-  // (a new socket's welcome): everyone the room no longer lists
+  // (a new socket's welcome): everyone the room no longer lists. presOff: when each went, so that a last presence of
+  // theirs still on its way (peer to peer, where the host's members and the presences travel apart) draws nobody again
+  // (onFx, PRES_OFF ms, while the members list does not have them)
+  const PRES_OFF = 10000;
   function presGone(was) {
-    const n = new Set(C.members.map(m => m.id)), gone = [];
-    for (const id of was ? was.map(m => m.id) : [...C.pres.keys()]) if (id !== C.id && !n.has(id) && C.pres.delete(id)) gone.push(id);
+    const n = new Set(C.members.map(m => m.id)), gone = [], t = performance.now();
+    for (const [id, at] of C.presOff) if (t - at > PRES_OFF || n.has(id)) C.presOff.delete(id);
+    for (const id of was ? was.map(m => m.id) : [...C.pres.keys()]) if (id !== C.id && !n.has(id)) { C.presOff.set(id, t); if (C.pres.delete(id)) gone.push(id); }
     if (gone.length) log('presence gone', { n: gone.length, why: was ? 'left' : 'welcome' });
   }
   // someone joined or left the room (not this page; at most three sounds at once): soft notes from where they stand in a
@@ -2543,7 +2547,15 @@
       const id = m.k.slice(2), v = m.v || {};
       if (id === C.id) return;
       let P = C.pres.get(id);
-      if (!P) C.pres.set(id, (P = { id }));
+      if (!P) {
+        // (v329: someone the members list dropped a moment ago, presGone: a late presence of theirs is not drawn again)
+        const off = C.presOff.get(id);
+        if (off !== undefined) {
+          if (performance.now() - off < PRES_OFF && C.members.length && !C.members.some(x => x.id === id)) return;
+          C.presOff.delete(id);
+        }
+        C.pres.set(id, (P = { id }));
+      }
       P.at = performance.now(); P.st = typeof v.st === 'string' ? v.st : '';
       P.cam = v.kind === 'cam';   // (a phone in camera mode: never drawn, never a person in a headset)
       P.pc = P.cam && v.pc === 1;   // (the desktop preview camera: on the room map as its place, pcam)
@@ -4915,10 +4927,14 @@
   // A ray (with its dot, and its hand's ball) that has not moved for STILL.ms, its origin within STILL.d and its direction
   // within STILL.deg of where it was then, shrinks to nothing over STILL.fade and stays away until it moves again: a
   // controller put down on a table or a sofa while its headset runs on (a headset set aside with its proximity sensor
-  // off, a reload or What is new left open), drawn here as a ray hanging where nobody is. A held controller drifts more
-  // than that within seconds, so a person who is there keeps their rays; their head, body and name are never faded.
-  // Measured on what arrives (presence, 15 a second, every sender's release alike), per hand in the order they are sent
-  const STILL = { ms: 5000, fade: 1000, d: 0.01, deg: 2 };
+  // off, a reload or What is new left open), drawn here as a ray hanging where nobody is. A ray on something (its hover
+  // length, h[6], says it points at a node or a panel) waits STILL.aim instead: someone explaining what they point at.
+  // That a held controller moves more than 5 mm or 1 degree within 5 s is our guess, not measured on a Quest (a lying
+  // one jitters well under a millimetre, and presence rounds to 1 mm); a hand held very still fades and is back the
+  // moment it moves. Their head, body (its hands too) and name are never faded.
+  // Measured on what arrives (presence, 15 a second, every sender's release alike), per hand in the order they are sent,
+  // on the arrival clock: a stall here (a page in the background) freezes the count rather than fading everyone at once
+  const STILL = { ms: 5000, aim: 30000, fade: 1000, d: 0.005, deg: 1, lag: 250 };
   STILL.cos = Math.cos(STILL.deg * Math.PI / 180);
   function stillIn(P, t) {
     const H = P.hands, S = P.still || (P.still = []);
@@ -4929,8 +4945,14 @@
       if (s) { for (let k = 0; k < 6; k++) s.p[k] = h[k]; s.t = t; } else S[i] = { p: h.slice(0, 6), t };
     }
   }
-  // hand i of a presence as drawn: 1 while it moves or for STILL.ms after, then down to 0 over STILL.fade (0: not drawn)
-  const stillK = (P, i, t) => { const s = P.still && P.still[i], x = s ? t - s.t - STILL.ms : 0; return x <= 0 ? 1 : Math.max(0, 1 - x / STILL.fade); };
+  // hand i of a presence as drawn: 1 while it moves or for STILL.ms (STILL.aim on something) after, then down to 0 over
+  // STILL.fade (0: not drawn); t the clock now, held at most STILL.lag past the last presence heard
+  const stillK = (P, i, t) => {
+    const s = P.still && P.still[i];
+    if (!s) return 1;
+    const h = P.hands[i], x = Math.min(t, P.at + STILL.lag) - s.t - (h && h[6] > 0.05 ? STILL.aim : STILL.ms);
+    return x <= 0 ? 1 : Math.max(0, 1 - x / STILL.fade);
+  };
   function peopleBuild() {
     if (PPL.g) return;
     const cap = PPL.cap, G = PPL.g = new THREE.Group(); G.name = 'people';
@@ -14053,11 +14075,13 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       boxes.push(b);
       ctx.fillText(m.title, b[0], b[1] + 8);
     }
+    const tNow = performance.now();
     for (const [id, P] of C.pres) {
       if (!P.head || P.pc) continue;   // (the desktop preview camera: drawn as its place, pcamDraw)
       const m = member(id) || {}, col = m.color || '#f2f6fc', h = P.head;
       ctx.strokeStyle = col; ctx.lineWidth = 1.5;
-      for (const r of P.hands) { const len = r[6] > 0.05 ? r[6] : 1.2; ctx.beginPath(); ctx.moveTo(X(r[0]), Y(r[2])); ctx.lineTo(X(r[0] + r[3] * len), Y(r[2] + r[5] * len)); ctx.stroke(); }
+      // (v329: a ray that hung still is left out here too, as in the headsets: stillK)
+      P.hands.forEach((r, i) => { const f = stillK(P, i, tNow); if (!f) return; const len = (r[6] > 0.05 ? r[6] : 1.2) * f; ctx.beginPath(); ctx.moveTo(X(r[0]), Y(r[2])); ctx.lineTo(X(r[0] + r[3] * len), Y(r[2] + r[5] * len)); ctx.stroke(); });
       const fq = new THREE.Vector3(0, 0, -1).applyQuaternion(_q.set(h[3], h[4], h[5], h[6])), a = Math.atan2(fq.x, -fq.z);
       ctx.save(); ctx.translate(X(h[0]), Y(h[2])); ctx.rotate(a);
       ctx.fillStyle = col; ctx.beginPath();
