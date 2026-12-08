@@ -36,6 +36,9 @@ session and every agent and workflow it starts avoid them, and every agent promp
 - `node tools/bench/bench.mjs cancel <id>` for the headset's own automatic jobs (`from auto`) was refused by Auto mode
   (7 December 2026, a stale v305 page running an *after an update* plan for stories that needed shell 308): do not
   cancel them; queue `send reload` and let the plan fail or run out (its stories do not start on an old shell).
+- A push of a building branch to GitHub as a backup (`git push origin <commit>:refs/heads/wip/<branch>`) was refused by
+  Auto mode on 8 December 2026 even with the owner's "safe anything that needs it just in case": only `dev` is pushed
+  unless the owner names the branch; ask first (multiple choice) and say the worktrees live only on this machine.
 - `rm -rf` of the session's own scratch folders (finished builds' copies, old caches) was refused by Auto mode on 7
   December 2026 even with the owner's "sure delete whatever is not needed anymore": leave the scratch alone (the
   container is reclaimed with it); `git worktree remove` of a clean, merged worktree and `git branch -d` of a merged
@@ -90,7 +93,8 @@ posts are not in yet is said in the reply to the owner.
 - A brief says: never end your turn while a command of yours still runs in the background; checks run in the
   foreground, one smoke block a command (3 December 2026: a fix agent's checks went unread, its work uncommitted).
 - One A/B round on the headset where an effect over 1 ms is expected, more only where one leaves the verdict open
-  (the owner, 3 December 2026: "dive checks takes forever, why?"). Where a session stopped: the running order from the
+  (the owner, 3 December 2026: "dive checks takes forever, why?"). Where a session stopped: `docs/handover-2026-12-08-late.md` (21:35 on 8 December 2026: `dev` at v337, wave 2c, F3 and
+  V2, building in worktrees, what was in flight and how to pick it up); the running order from the
   evening of 8 December 2026 is `docs/plan-2026-12-08.md` (the line-up check from the laptop, the studio's network
   viewer, the framework for future stories; `dev` at v332, `main` at v331 for the event on 14 December);
   `docs/handover-2026-12-08.md` (the night before's state: the night's plan `docs/plan-2026-12-07.md` done, every suite run on the
