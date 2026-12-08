@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 774" width="1120" height="774" role="img" aria-label="A grid of the 26 story packages against 16 features of the shared framework: a filled dot where a story takes one, the count under each column.">
-<!-- Written by node tools/docs/arch.mjs from the repository at networks-v330 (8 December 2026): do not edit by hand. The figure of architecture.html, in its light colours. -->
+<!-- Written by node tools/docs/arch.mjs from the repository at networks-v331 (8 December 2026): do not edit by hand. The figure of architecture.html, in its light colours. -->
 <title>A grid of the 26 story packages against 16 features of the shared framework: a filled dot where a story takes one, the count under each column.</title>
 <style>:root{--bg:#f5f7fb;--surface:#ffffff;--fg:#17202e;--muted:#566376;--line:#cdd5e1;--shell:#1466ad;--shell-bg:#e2effb;--story:#a85a04;--story-bg:#fdf0db;--studio:#7440ab;--studio-bg:#f1e8fa;--relay:#17755a;--relay-bg:#e0f3ec;--host-bg:#ebeff5;--font:'B612','Segoe UI','Helvetica Neue',Arial,sans-serif;--mono:ui-monospace,'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace;color:var(--fg)}
 svg text{font-family:var(--font);font-size:12px;fill:var(--fg)}
