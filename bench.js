@@ -720,7 +720,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   async function runJob(job, stale) {
     const J = B.job = { id: job.id, expect: job.expect && typeof job.expect === 'object' ? job.expect : {}, label: String(job.label || '').slice(0, 80), steps: job.steps || [], i: -1, of: (job.steps || []).length, cmd: '', stop: '', t0: Date.now(), limit: +job.limit || 300, sound: !!job.sound, picN: 0, need: job.need,
       vw: { mode: VIEWS.includes(job.view) ? job.view : 'fixed', applied: false, placed: false, lent: false, n: 0, why: '', real: null, head: null, rig: null, world: null, still: null, wait: null },
-      presses: { select: 0, squeeze: 0 }, realS: null, realF: null };   // (SPEC 35: the real sources' presses, counted)
+      presses: { select: 0, squeeze: 0 }, realS: null, realF: null,   // (SPEC 35: the real sources' presses, counted)
+      // (L4, SPEC 37: a group's member: its group as the relay tied it, the studio item the actor moved, the hand logs' sampling)
+      group: job.group && typeof job.group === 'object' && typeof job.group.id === 'string' ? job.group : null, gItem: '', gHL: 0 };
     const out = { hs: B.hs, ok: true, why: '', t0: J.t0, t1: 0, steps: [], report: null };
     if (stale) out.stale = stale;   // (v240: the site serves a newer shell and this page may not reload yet)
     const keep = () => put('benchJob', JSON.stringify({ id: J.id, step: Math.max(0, J.i), at: J.t0 }));
@@ -732,7 +734,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const rec = P && P.rec;
     if (rec) rec.errors(true);
     // (the job's heartbeat: progress every 10 s; a cancel is learnt from its answer)
-    const tell = async note => { try { const a = await send(J.id, 'progress', { hs: B.hs, step: J.i, of: J.of, note: red(note || J.cmd) }); if (a.j && a.j.cancel) J.stop = 'cancelled'; } catch (e) { /* the next one */ } };
+    // (L4, SPEC 37.2: a group's member learns from the answer that its group broke, so it waits at no later sync point)
+    const tell = async note => { try { const a = await send(J.id, 'progress', { hs: B.hs, step: J.i, of: J.of, note: red(note || J.cmd) }); if (a.j && a.j.cancel) J.stop = 'cancelled'; else if (a.j && typeof a.j.stop === 'string' && a.j.stop && !J.stop) J.stop = red(a.j.stop).slice(0, 200); } catch (e) { /* the next one */ } };
     const beat = setInterval(() => { if (!J.stop) tell(); ovRenew(); }, 10000);
     // (R1: the job's own bench room is not a stop; any other room is)
     const roomWatch = setInterval(() => { if (G(() => !!(HOST.collab && HOST.collab.code), false) && !roomMine()) J.stop = 'a shared room was joined'; }, 250);
@@ -787,6 +790,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       out.ok = false; out.why = red(String(e && e.message || e)).slice(0, 300);
     } finally {
       clearInterval(beat); clearInterval(roomWatch);
+      // (L4: the hand logs' sampling a group room began: no more asking; it stops by itself 3 s on (shared.js), unless a run
+      // log asks for it meanwhile, which 'off' would have cut)
+      if (J.gHL) { clearInterval(J.gHL); J.gHL = 0; }
       // (R1, SPEC 32.3: at every end the bench room is left on purpose and forgotten, the peer closed, the first headset's
       // circle as this device has it; only a job that ended room keep and reload leaves its marker and copy for the rejoin)
       if (J.roomed) {
@@ -837,7 +843,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // (v295, SPEC 32.10: a calibration its readiness wait and the hand, the head and the anchors' window on top)
   room: s.do === 'wait' ? num(s.sec, 20, 1, 120) * 1000 + 5000 : s.do === 'calibrate' ? num(s.sec, 10, 1, 30) * 1000 + 45000 : s.do === 'keep' || s.do === 'home' ? 45000 : s.do === 'people' ? num(s.sec, 5, 1, 30) * 1000 + 15000 : 20000,
   // (v296, SPEC 33: a crowd its presence wait and its members' wait, each sec, and the relay's answer)
-  peer: s.do === 'at' ? num(s.sec, 10, 1, 60) * 1000 + 15000 : s.do === 'crowd' ? num(s.sec, 15, 1, 60) * 2000 + 20000 : s.do === 'make' || s.do === 'again' ? 40000 : 20000 })[s.cmd] || 3600000);
+  peer: s.do === 'at' ? num(s.sec, 10, 1, 60) * 1000 + 15000 : s.do === 'crowd' ? num(s.sec, 15, 1, 60) * 2000 + 20000 : s.do === 'make' || s.do === 'again' ? 40000 : 20000,
+  // (L4, SPEC 37: a group room or sync point the relay's wait (sec) and a margin for its last answer; same and pick the room's)
+  group: s.do === 'room' ? num(s.sec, 180, 10, 300) * 1000 + 45000 : s.do === 'sync' ? num(s.sec, 60, 1, 300) * 1000 + 45000 : 20000 })[s.cmd] || 3600000);
 
   // ------------------------------------------------------------------ the commands (SPEC 5.2) --
   async function step(s, J, rec) {
@@ -872,7 +880,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         let t = +s.t;
         if (s.chapter !== undefined) { const c = CH[s.chapter]; if (!c) throw new Error('no such chapter: ' + s.chapter); t = (+(c.na !== undefined ? c.na : c.a) || 0) + 0.05; }
         if (A.mode !== 'story') A.enterStory(t); else A.seek(t);
-        A.playing = !!s.play;
+        playSet(A, !!s.play);
         await sleep(1000);
         await viewPlace(J, true);
         const w = where();
@@ -881,7 +889,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       case 'play': case 'pause': {
         const A = need(app());
         if (s.cmd === 'play' && A.mode !== 'story') A.enterStory(+A.t || 0);
-        A.playing = s.cmd === 'play';
+        playSet(A, s.cmd === 'play');
         await sleep(200);
         return { t: r2(+A.t), playing: !!A.playing };
       }
@@ -923,6 +931,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       case 'script': return runProbe('', s.args, J, s.code);
       case 'room': return roomStep(s, J);
       case 'peer': return peerStep(s, J);
+      case 'group': return groupStep(s, J);
       case 'wait':
         if (s.until === 'quiet') { const t0 = now(); await until(() => !HOST.busy, 60000, 'the app stayed busy', J); return { waited: r2((now() - t0) / 1000) }; }
         await sleep((+s.sec || 0) * 1000);
@@ -931,6 +940,12 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     }
   }
   function need(A) { if (!A) throw new Error('no story is open (open one first)'); return A; }
+  // (L4, SPEC 37.3) play or pause: in a shared room as a person's press does (the story's togglePlay, which shared.js wraps so
+  // the circle's clock is published to the room; a playing set by hand would be put back by the room's clock), else as before
+  function playSet(A, on) {
+    if (G(() => HOST.collab.joined, false) && typeof A.togglePlay === 'function') { if (!!A.playing !== on) A.togglePlay(); if (!!A.playing === on) return; }
+    A.playing = on;
+  }
   // (v240) the page's package index read again past every cache (HOST.packages.read, as HOST.live reads it: a package run
   // here whose fingerprint changed is marked to be fetched fresh), so the open that follows loads what the site serves. A
   // fingerprint the job expects for this story (tools/bench/bench.mjs from the local packages/index.json, or --fp): the
@@ -2090,6 +2105,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     idle: () => !HOST.busy && !G(() => HOST.bare.state().busy, false), joined: () => HOST.collab.joined, welcomed: () => HOST.collab.welcomed, taken: () => !!(HOST.collab.joined && HOST.collab.internals().took), aligned: () => !!(HOST.collab.joined && HOST.room.aligned),
     at: () => { const m = HOST.collab.mine(), L = HOST.collab.live(); return !!(m && L && L.id === m); }, story: () => !!(HOST.room.placing() && !HOST.busy), cards: () => !!HOST.room.cards(),
     away: () => !!HOST.room.away(), left: () => !HOST.collab.joined,
+    // (L4, SPEC 37.3: the studio open at this headset's circle, the room's scene in it, nothing loading)
+    studio: () => !!(HOST.curKey === 'studio' && !HOST.busy && HOST.room.placing() && (SB('state()') || {}).scene),
   };
   const menuShut = () => G(() => { if (HOST.collab.menu) HOST.collab.panelOpen(false); });
   // ---- room calibrate (v295, SPEC 32.10): the owner's two-spot calibration done for a lone headset in its bench room. by
@@ -2346,6 +2363,179 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         return out({ removed, remains });
       }
       default: throw new Error('not a room step: ' + s40(s.do));
+    }
+  }
+  // ---- (L4, SPEC 37) a group's job: one of two to four headsets in one bench room the relay made for the group (group room),
+  // meeting at sync points the relay holds (group sync: each member's look passed to the others and compared with the
+  // actor's), and the actor's changes of the room (group same: Everyone into one story; group pick: a pick at the All stories
+  // circle, the studio with a relay scene among them). No field carries a room code: it comes in the relay's answer to group
+  // room alone, to this page, and no step's out holds it
+  const fnv = t => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
+  // a value as JSON, its keys in order, without a move by hand's ts and h (left out of every comparison: AGENTS.md): only on an
+  // object that carries ts, as every such write does, so a key h of anything else (a height) is still compared
+  const canon = v => JSON.stringify(v === undefined ? null : v, (k, x) => {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return x;
+    const mark = Object.prototype.hasOwnProperty.call(x, 'ts');
+    return Object.keys(x).filter(q => !(mark && (q === 'ts' || q === 'h'))).sort().reduce((o, q) => { o[q] = x[q]; return o; }, {});
+  });
+  const r3g = v => (v == null || !isFinite(v) ? null : Math.round(v * 1000) / 1000);
+  // a studio item's id as it is, for looking it up on another headset (s40 prints it, but cuts and changes it): any string of
+  // 1 to 120 characters without control characters
+  const gIdOk = v => typeof v === 'string' && v.length >= 1 && v.length <= 120 && !/[\u0000-\u001f\u007f]/.test(v);
+  // what this headset makes of the room now, as the other members are given it: its member id, the others it lists and hears
+  // (a head in the last 2 s), the people it drew, its circle, story, mode, time and play, collab.state() as fingerprints (the
+  // whole and each top key, ts and h left out), the studio item the actor moved as its record's fingerprint and place
+  function gLook(J) {
+    const C = G(() => HOST.collab, null) || {}, L = G(() => C.live(), null), w = where(), D = G(() => C.peopleDrawn(), null), me = G(() => C.id, '');
+    let state = null;
+    try {
+      const S = HOST.cur && HOST.cur.collab && typeof HOST.cur.collab.state === 'function' ? HOST.cur.collab.state() : null;
+      if (S && typeof S === 'object') { const c = canon(S), parts = {}; Object.keys(S).sort().slice(0, 64).forEach(k => { parts[s40(k)] = fnv(canon(S[k])); }); state = { fp: fnv(c), bytes: c.length, parts }; }
+    } catch (e) { state = null; }
+    if (B.ed && B.ed.move && gIdOk(B.ed.move.id)) J.gItem = B.ed.move.id;
+    let item = null;
+    // (key: the id as the studio has it, what the others look up and compare; id: its printed form)
+    if (J.gItem && HOST.curKey === 'studio') { let r = null; try { r = JSON.parse(SB('rec(' + JSON.stringify(J.gItem) + ')') || 'null'); } catch (e) { r = null; } item = { id: s40(J.gItem), key: J.gItem, fp: r ? fnv(canon(r)) : '', p: r && Array.isArray(r.p) ? r.p.slice(0, 3).map(x => r3g(+x)) : null }; }
+    return { id: s40(me), members: (G(() => C.members, []) || []).filter(m => m && m.id !== me).map(m => s40(m.id)).slice(0, 8), heard: (G(() => C.persons(), []) || []).map(p => s40(p.id)).slice(0, 8),
+      shown: D ? D.shown : null, pres: D ? D.pres : null, age: D && D.age != null ? D.age : null, aligned: !!G(() => HOST.room.aligned, false), st: s40(L && L.id), story: HOST.curKey || '', mode: w.mode, t: w.t, playing: w.playing, chapter: w.chapter,
+      state, item, moved: B.ed && B.ed.move ? s40(B.ed.move.id) : '', movedId: B.ed && B.ed.move && gIdOk(B.ed.move.id) ? B.ed.move.id : '' };
+  }
+  // a member's row in a sync step's out: its arrival and what its look said, in short
+  const gRow = m => Object.assign({ k: m.k, hs: s40(m.hs), name: s40(m.name), role: m.role === 'act' ? 'act' : 'see' }, m.missing ? { missing: true, state: s40(m.state) } : { ms: m.ms },
+    m.look && typeof m.look === 'object' ? { story: s40(m.look.story), st: s40(m.look.st), mode: s40(m.look.mode), t: m.look.t, playing: m.look.playing, shown: m.look.shown, others: Array.isArray(m.look.members) ? m.look.members.length : null, heard: Array.isArray(m.look.heard) ? m.look.heard.length : null,
+      fp: m.look.state ? s40(m.look.state.fp) : '', item: m.look.item ? s40(m.look.item.fp) : '' } : {});
+  // the checks a sync point's want names, this headset's look against the actor's (each other member for present and heard)
+  function gCheck(want, me, mine, actor, mem, tol) {
+    const others = mem.filter(m => m.hs !== B.hs), A = (actor && actor.look) || {}, checks = {}, diff = [], nm = m => m.name || m.hs;
+    const need = (k, ok, why) => { checks[k] = !!ok; if (!ok) diff.push(k + ': ' + why); };
+    for (const w of want) {
+      if (w === 'present' || w === 'heard') { const list = (w === 'present' ? me.members : me.heard) || [], miss = others.filter(m => !(m.look && m.look.id && list.includes(m.look.id))); need(w, !miss.length, (w === 'present' ? 'not listed: ' : 'not heard: ') + miss.map(nm).join(', ')); }
+      // (the counts are the last frame the overlay drew: old ones once it stops drawing (out of the session, not lined up, its
+      // room not shown), so a count not drawn within 2 s does not pass)
+      else if (w === 'drawn') { const fresh = me.age != null && me.age < 2000; need(w, fresh && me.shown != null && me.shown >= others.length, 'drew ' + me.shown + ' of ' + others.length + (fresh ? '' : me.age == null ? ' (never drawn)' : ' (' + r2(me.age / 1000) + ' s ago)')); }
+      else if (w === 'story') need(w, !!A.story && me.story === A.story, 'runs ' + JSON.stringify(me.story) + ', the actor ' + JSON.stringify(A.story || ''));
+      else if (w === 'st') need(w, !!A.st && me.st === A.st, 'at circle ' + JSON.stringify(me.st) + ', the actor at ' + JSON.stringify(A.st || ''));
+      else if (w === 'mode') need(w, me.mode === A.mode, me.mode + ', the actor ' + A.mode);
+      else if (w === 'playing') need(w, me.playing === A.playing, (me.playing ? 'playing' : 'paused') + ', the actor ' + (A.playing ? 'playing' : 'paused'));
+      else if (w === 't') {
+        // (each look's moment at the relay: its arrival less its lag, the ms from the look to the asking that arrived)
+        const at = m => ((m && m.ms) || 0) - ((m && m.look && +m.look.lag) || 0);
+        const ok = typeof me.t === 'number' && typeof A.t === 'number', exp = ok ? A.t + (A.playing ? (at(mine) - at(actor)) / 1000 : 0) : null;
+        need(w, ok && Math.abs(me.t - exp) <= tol, ok ? 'at ' + r2(me.t) + ' s, the actor\'s ' + r2(exp) + ' s (tolerance ' + tol + ' s)' : 'no story time');
+      } else if (w === 'state') {
+        const a = A.state, b = me.state, ok = !!(a && b && a.fp === b.fp);
+        const keys = a && b ? [...new Set([...Object.keys(a.parts || {}), ...Object.keys(b.parts || {})])].filter(k => (a.parts || {})[k] !== (b.parts || {})[k]).slice(0, 8) : [];
+        need(w, ok, !a || !b ? 'no collab.state() to compare' : 'differs in ' + (keys.join(', ') || 'its order'));
+      } else if (w === 'item') {
+        const a = A.item, b = me.item, ok = !!(a && b && a.key === b.key && a.fp && a.fp === b.fp);
+        const dp = a && b && a.p && b.p ? r3g(Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1], a.p[2] - b.p[2])) : null;
+        need(w, ok, !a ? 'the actor named no item it moved' : !b ? 'no such item here' : 'its record differs' + (dp != null ? ' (' + dp + ' m apart)' : ''));
+      }
+    }
+    return { checks, diff };
+  }
+  // a member's arrival at the relay's sync point (sub 'sync') or the group's room ('room'), asked again until it settles: its
+  // answer and how long this member waited. A failed answer from a broken group (a member ended failed, lost or cancelled)
+  // stops the job, soft or not: the others would wait at every later sync point for nobody
+  // (lookT: when the look was taken; each asking's look carries lag, the ms from then to its sending, and the relay keeps the
+  // look of the asking that arrived, so the time check reads each member's look at its own moment, a retry after no answer too)
+  async function gArrive(J, sub, body, sec, lookT) {
+    const t0 = now(), path = '/api/bench/groups/' + encodeURIComponent(J.group.id) + '/' + sub;
+    // (a controller of its own for each asking: call's deadline aborts the one it is given, and one shared by every asking
+    // stayed aborted after one slow answer, so every later asking failed at once until the step gave up; the stopper aborts
+    // the asking under way, and a step that timed out (its token gone) or a job that ended asks no more)
+    let ac = null;
+    const tok = J.tok, left = () => J.over || J.tok !== tok;
+    const stopper = setInterval(() => { if ((J.stop || left()) && ac) ac.abort(); }, 250);
+    let last = '';
+    try {
+      for (;;) {
+        if (J.stop) throw new Stop(J.stop);
+        if (left()) throw new Stop('the step ended');
+        if (now() - t0 > sec * 1000 + 30000) throw new Error((sub === 'room' ? 'the group room' : 'sync ' + s40(body.name)) + ' did not settle at the relay (' + (last || 'no answer') + ')');
+        const t1 = now();
+        let a = null;
+        ac = new AbortController();
+        if (body.look && lookT) body.look.lag = Math.round(now() - lookT);
+        try { a = await call(path, { body: Object.assign({ hs: B.hs, job: J.id, sec, wait: 20 }, body), ms: 30000, ac }); } catch (e) { a = null; last = 'no answer'; }
+        if (J.stop) throw new Stop(J.stop);
+        if (a && a.status === 200 && a.j && (a.j.state === 'done' || a.j.state === 'failed')) {
+          if (a.j.state === 'failed' && a.j.broken) throw new Stop(red('the group broke: ' + String(a.j.why || '').replace(/^the group broke: /, '')).slice(0, 240));
+          return { a: a.j, ms: Math.round(now() - t0) };
+        }
+        if (a && a.status !== 200) {
+          last = a.status + (a.j && a.j.error ? ': ' + s40(a.j.error) : '');
+          if (a.status >= 400 && a.status < 500 && a.status !== 429) throw new Error('the relay refused ' + (sub === 'room' ? 'the group room' : 'the sync point') + ' (' + last + ')');
+        } else if (a && a.j) last = 'waiting for ' + (Array.isArray(a.j.missing) ? a.j.missing.map(s40).join(', ') : '?');
+        if (now() - t1 < 1000) await sleep(1000);
+      }
+    } finally { clearInterval(stopper); }
+  }
+  async function groupStep(s, J) {
+    const out = o => Object.assign({ do: s.do }, o);
+    const fail = (msg, o) => Object.assign(new Error(msg), { out: out(o) });
+    if (!J.group) throw new Error('group steps only in a group\'s job (tools/bench/bench.mjs run together)');
+    J.roomed = true;
+    if (J.pa0 === undefined) J.pa0 = handlesNow();   // (as a room step: the device's saved anchors as the job's room steps begin)
+    const inRoom = () => !!(J.room && G(() => HOST.collab.code, '') === J.room);
+    switch (s.do) {
+      case 'room': {
+        if (onMain()) throw new Error('main site: no bench room');
+        if (B.room) roomDrop('a group room');
+        await relay();
+        const avoid = (G(() => HOST.collab.bench.codes(), []) || []).filter(c => ROOMRE.test(c)).slice(0, 64), sec = num(s.sec, 180, 10, 300);
+        const { a, ms } = await gArrive(J, 'room', { version: G(() => HOST.collab.format, ''), avoid }, sec);
+        const mem = (Array.isArray(a.members) ? a.members : []).map(gRow);
+        if (a.state !== 'done') throw fail('group room: ' + red(String(a.why || 'failed')).slice(0, 240), { ms, members: mem });
+        const code = a.code;
+        if (!ROOMRE.test(code || '') || !a.bench) throw fail('the relay handed no bench room', { ms, members: mem });
+        if (avoid.includes(code)) throw fail('the relay handed a code this device holds', { ms, members: mem });
+        B.room = J.room = code;
+        // (v330's hand lines, sampled from here to the job's end: each sync point with look reads its window)
+        if (!J.gHL) { G(() => HOST.collab.handLog('on')); J.gHL = setInterval(() => G(() => HOST.collab.handLog('on')), 1000); }
+        return out({ n: a.n, ms, wait: a.ms, members: mem });
+      }
+      case 'sync': {
+        const sec = num(s.sec, 60, 1, 300), look = s.look === true;
+        if (look && HOST.session) await frames(2, J).catch(e => { if (e instanceof Stop) throw e; });
+        const me = look ? gLook(J) : null, lookT = now();
+        const { a, ms } = await gArrive(J, 'sync', { name: s.name, look: me }, sec, lookT);
+        const mem = Array.isArray(a.members) ? a.members : [], rows = mem.map(gRow);
+        if (a.state !== 'done') throw fail('sync ' + s40(s.name) + ': ' + red(String(a.why || 'failed')).slice(0, 240), { name: s40(s.name), ms, members: rows });
+        const actor = mem.find(m => m.role === 'act'), mine = mem.find(m => m.hs === B.hs);
+        if (actor && actor.look && gIdOk(actor.look.movedId)) J.gItem = actor.look.movedId;   // (the item the actor moved, its id as the studio has it: each member's next look reads it)
+        const o = { name: s40(s.name), n: a.n, ms, wait: a.ms, at: mine ? mine.ms : null, members: rows };
+        if (!look) return out(o);
+        const H = G(() => HOST.collab.handLog(), null);
+        Object.assign(o, { look: me, hands: H ? { sent: H.sent, drawn: H.drawn } : null });
+        const c = gCheck(Array.isArray(s.want) ? s.want : [], me, mine, actor, mem, num(s.tol, 0.5, 0.05, 10));
+        Object.assign(o, c);
+        if (c.diff.length) throw fail('sync ' + s40(s.name) + ': ' + c.diff.join('; ').slice(0, 260), o);
+        return out(o);
+      }
+      case 'same': {
+        if (!inRoom()) throw fail('not in this job\'s bench room', { state: roomState(J) });
+        if (s.off) {
+          if (!G(() => HOST.collab.sameRelease(), false)) throw fail('Everyone into one story was not released (none held, or developer mode is off)', {});
+          return out({ off: true });
+        }
+        if (!G(() => HOST.stories().some(m => m.key === s.story), false)) throw fail('no such story on this headset: ' + s40(s.story), {});
+        if (!G(() => HOST.collab.sameSet(s.story), false)) throw fail('Everyone into one story was refused (developer mode is needed)', {});
+        await until(() => { const v = G(() => HOST.collab.same(), null); return !!(v && v.story === s.story); }, 10000, 'the room did not take Everyone into one story', J);
+        const v = G(() => HOST.collab.same(), null) || {};
+        return out({ story: s40(s.story), st: s40(v.st) });
+      }
+      case 'pick': {
+        if (!inRoom()) throw fail('not in this job\'s bench room', { state: roomState(J) });
+        const L = G(() => HOST.collab.live(), null);
+        if (!L || L.kind !== 'all') throw fail('this headset is at no All stories circle', { st: s40(L && L.id) });
+        if (!G(() => HOST.collab.allPickAt(L.id, s.story), false)) throw fail('the pick was refused at the All stories circle' + (G(() => HOST.collab.same(), null) ? ' (Everyone into one story holds it: group same off first)' : ''), { st: s40(L.id) });
+        // (a relay scene for the studio's circle: its state names the scene and holds no item, so every device there opens it
+        // fresh, as a circle made for a scene does: e4_files.js openScene)
+        if (s.story === 'studio' && s.scene) G(() => HOST.collab.publish([['st.' + L.id + '.x', { scene: s.scene }]]));
+        return out({ story: s40(s.story), st: s40(L.id), scene: s.scene ? s40(s.scene) : '' });
+      }
+      default: throw new Error('not a group step: ' + s40(s.do));
     }
   }
   // the peer: the room's second member, this page's own plain socket, never a member of shared.js; what it heard, in memory

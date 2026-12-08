@@ -1,0 +1,382 @@
+{
+ "v": 1,
+ "label": "together: several headsets in one bench room, by hand only",
+ "need": "ar",
+ "view": "asis",
+ "limit": 1500,
+ "ttl": 1800,
+ "group": {
+  "min": 2,
+  "max": 4
+ },
+ "with": {
+  "occl": "off",
+  "auto": false,
+  "hz": 120,
+  "fps": false,
+  "fov": "story"
+ },
+ "steps": [
+  {
+   "cmd": "report"
+  },
+  {
+   "cmd": "room",
+   "do": "home",
+   "label": "the shell's Stories screen, no story"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "idle",
+   "sec": 30
+  },
+  {
+   "cmd": "group",
+   "do": "room",
+   "sec": 240,
+   "label": "the group's own bench room, made by the relay once every member has come"
+  },
+  {
+   "cmd": "room",
+   "do": "join",
+   "all": false,
+   "label": "join from the Stories screen"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "welcomed",
+   "sec": 20
+  },
+  {
+   "cmd": "room",
+   "do": "calibrate",
+   "sec": 20,
+   "soft": true,
+   "label": "the owner's two spots, touched by the pretend hand (SPEC 32.10)"
+  },
+  {
+   "cmd": "room",
+   "do": "calibrate",
+   "by": "spots",
+   "soft": true,
+   "label": "the bench's spots, if the hand did not line it up"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "aligned",
+   "sec": 10,
+   "soft": true,
+   "label": "lined up from the spots"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "joined",
+   "sec": 120,
+   "look": true,
+   "want": [
+    "present",
+    "heard",
+    "drawn"
+   ],
+   "soft": true,
+   "label": "every headset in the room lists, hears and draws the others"
+  },
+  {
+   "cmd": "pic",
+   "w": 640,
+   "soft": true,
+   "label": "the others as this headset draws them"
+  },
+  {
+   "cmd": "group",
+   "do": "same",
+   "story": "hello",
+   "who": "act",
+   "label": "Everyone into one story: hello, from the actor"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "story",
+   "sec": 60,
+   "label": "hello at the room's All stories circle on every headset"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "in-story",
+   "sec": 90,
+   "look": true,
+   "want": [
+    "story",
+    "st",
+    "present",
+    "drawn"
+   ],
+   "label": "one story, one circle, the others drawn there"
+  },
+  {
+   "cmd": "seek",
+   "t": 20,
+   "play": false,
+   "who": "act",
+   "label": "the actor seeks to 20 s, paused"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "seeked",
+   "sec": 60
+  },
+  {
+   "cmd": "wait",
+   "sec": 2
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "seek-seen",
+   "sec": 60,
+   "look": true,
+   "want": [
+    "story",
+    "mode",
+    "playing",
+    "t"
+   ],
+   "tol": 0.5,
+   "label": "every headset at 20 s, paused"
+  },
+  {
+   "cmd": "play",
+   "who": "act",
+   "label": "the actor plays"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "played",
+   "sec": 60
+  },
+  {
+   "cmd": "wait",
+   "sec": 3
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "play-seen",
+   "sec": 60,
+   "look": true,
+   "want": [
+    "mode",
+    "playing",
+    "t"
+   ],
+   "tol": 0.75,
+   "label": "every headset playing, in step"
+  },
+  {
+   "cmd": "pause",
+   "who": "act",
+   "label": "the actor pauses"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "paused",
+   "sec": 60
+  },
+  {
+   "cmd": "wait",
+   "sec": 2
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "pause-seen",
+   "sec": 60,
+   "look": true,
+   "want": [
+    "playing",
+    "t"
+   ],
+   "tol": 0.5,
+   "label": "every headset paused at the same time"
+  },
+  {
+   "cmd": "explore",
+   "who": "act",
+   "label": "the actor opens explore mode"
+  },
+  {
+   "cmd": "ctl",
+   "key": "rw",
+   "value": "0.3",
+   "who": "act",
+   "label": "one explore change: the rewiring at 0.3"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "explored",
+   "sec": 60
+  },
+  {
+   "cmd": "wait",
+   "sec": 2
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "explore-seen",
+   "sec": 60,
+   "look": true,
+   "want": [
+    "story",
+    "mode",
+    "state"
+   ],
+   "label": "explore mode and its state the same on every headset"
+  },
+  {
+   "cmd": "measure",
+   "sec": 10,
+   "name": "hello together",
+   "label": "frame time with the others in the room"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "measured",
+   "sec": 60
+  },
+  {
+   "cmd": "group",
+   "do": "same",
+   "off": true,
+   "who": "act",
+   "soft": true,
+   "label": "Everyone into one story released"
+  },
+  {
+   "cmd": "group",
+   "do": "pick",
+   "story": "studio",
+   "scene": "test",
+   "who": "act",
+   "soft": true,
+   "label": "the studio at the circle, the relay's scene test (tools/studio/test/scenes)"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "studio",
+   "sec": 90,
+   "soft": true,
+   "label": "the studio with the scene on every headset"
+  },
+  {
+   "cmd": "wait",
+   "sec": 3
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "in-studio",
+   "sec": 120,
+   "look": true,
+   "want": [
+    "story",
+    "st"
+   ],
+   "soft": true
+  },
+  {
+   "cmd": "edit",
+   "do": "on",
+   "who": "act",
+   "soft": true
+  },
+  {
+   "cmd": "edit",
+   "do": "move",
+   "sec": 6,
+   "who": "act",
+   "soft": true,
+   "label": "the actor moves an object with the pretend hand"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "moved",
+   "sec": 60,
+   "look": true,
+   "soft": true,
+   "label": "the actor names the item it moved"
+  },
+  {
+   "cmd": "wait",
+   "sec": 2
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "move-seen",
+   "sec": 60,
+   "look": true,
+   "want": [
+    "item",
+    "state"
+   ],
+   "soft": true,
+   "label": "the item's record and the studio's state the same on every headset"
+  },
+  {
+   "cmd": "measure",
+   "sec": 10,
+   "name": "studio together",
+   "soft": true,
+   "label": "frame time in the studio with the others"
+  },
+  {
+   "cmd": "edit",
+   "do": "undo",
+   "who": "act",
+   "soft": true,
+   "label": "the move taken back"
+  },
+  {
+   "cmd": "edit",
+   "do": "off",
+   "who": "act",
+   "soft": true
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "studio-done",
+   "sec": 60
+  },
+  {
+   "cmd": "room",
+   "do": "leave"
+  },
+  {
+   "cmd": "group",
+   "do": "sync",
+   "name": "left",
+   "sec": 60,
+   "label": "every headset has left"
+  },
+  {
+   "cmd": "room",
+   "do": "clean",
+   "label": "nothing of the bench room left on the headset"
+  }
+ ]
+}

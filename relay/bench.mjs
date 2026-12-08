@@ -33,13 +33,22 @@ const PAGE_CMDS = {
   // (SPEC 32: a bench room on the headset, its second member in the page; no field ever carries a room code, an address,
   // a password or code to run: the code comes from POST /api/bench/rooms to the page alone)
   peer: ['do', 'story', 'id', 'dist', 'sec', 'want', 'n', 'life', 'mine', 'walk', 'here', 'layout', 'seed'], room: ['do', 'until', 'sec', 'want', 'all', 'by'],   // (v295: room calibrate's by, SPEC 32.10; v296: peer crowd's, SPEC 33)
+  // (L4, SPEC 37: several headsets in one bench room, only in a group's job: the group's room, a sync point, Everyone into
+  // one story, a pick at the All stories circle)
+  group: ['do', 'name', 'sec', 'look', 'want', 'tol', 'story', 'off', 'scene'],
 };
+// (L4, SPEC 37: a group of two to four page jobs, one a headset, posted together (POST /api/bench/groups) and tied by the
+// relay: one bench room made for the group, sync points held by the relay; one member acts, the others see)
+export const GROUP_MIN = 2, GROUP_MAX = 4, GID = /^g\d{8}-\d{6}-[a-z0-9]{4}$/, SYNC_NAME = /^[\w.-]{1,32}$/, ROLES = ['act', 'see'];
+const GROUP_DO = { room: ['sec'], sync: ['name', 'sec', 'look', 'want', 'tol'], same: ['story', 'off'], pick: ['story', 'scene'] };
+// (what a sync point with look compares between the members, SPEC 37.4)
+export const SYNC_WANT = ['present', 'heard', 'drawn', 'story', 'st', 'mode', 'playing', 't', 'state', 'item'];
 // (SPEC 32.4: each do of peer and room with the fields it takes; the conditions room wait knows; the fields of room state a
 // check may compare, with plain values)
 // (v296, SPEC 33: peer crowd, the relay's pretend people in the bench room; room people, what the headset draws of them)
 const PEER_DO = { make: [], again: [], at: ['story', 'id', 'sec'], move: ['id', 'dist'], clear: [], seen: ['want'], crowd: ['n', 'life', 'mine', 'walk', 'here', 'layout', 'seed', 'sec'] };
 const ROOM_DO = { home: [], join: ['all'], wait: ['until', 'sec'], state: [], check: ['want'], leave: [], keep: ['until', 'sec'], clean: [], calibrate: ['by', 'sec'], people: ['sec'] };
-export const ROOM_UNTIL = ['idle', 'joined', 'welcomed', 'taken', 'aligned', 'at', 'story', 'cards', 'away', 'left'];
+export const ROOM_UNTIL = ['idle', 'joined', 'welcomed', 'taken', 'aligned', 'at', 'story', 'cards', 'away', 'left', 'studio'];   // (L4: studio, SPEC 37.3)
 export const ROOM_FIELDS = ['joined', 'via', 'status', 'welcomed', 'joinHow', 'endWhy', 'net', 'rstate', 'src', 'aligned', 'here', 'inRoom', 'away', 'cards', 'allHere', 'placing', 'mine', 'live',
   'story', 'busy', 'home', 'shown', 'same', 'pressJoined', 'pressWelcomed', 'kept', 'keptLeft', 'keptBench', 'listed', 'places', 'marker', 'guide', 'menu', 'saved', 'anchors'];
 const STID = /^[\w-]{1,32}$/, ROOMVAL = v => v === null || typeof v === 'boolean' || (typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && /^[\w .:-]{0,40}$/.test(v));
@@ -240,6 +249,28 @@ function stepError(s, i, to) {
       }
       break;
     }
+    case 'group': {
+      if (!Object.hasOwn(GROUP_DO, s.do)) return `${at}.do: ${Object.keys(GROUP_DO).join(', ')}`;
+      for (const k of Object.keys(s)) if (k !== 'cmd' && k !== 'label' && k !== 'soft' && k !== 'do' && !GROUP_DO[s.do].includes(k)) return `${at}.${k}: not a field of group ${s.do}`;
+      if (s.do === 'room' && has('sec') && !num(s.sec, 10, 300)) return `${at}.sec: 10 to 300 (how long the members wait for each other)`;
+      if (s.do === 'sync') {
+        if (typeof s.name !== 'string' || !SYNC_NAME.test(s.name) || s.name === 'room') return `${at}.name: the sync point's name (letters, digits, _ . -, at most 32; not room)`;
+        if (has('sec') && !num(s.sec, 1, 300)) return `${at}.sec: 1 to 300`;
+        if (has('look') && typeof s.look !== 'boolean') return `${at}.look: true or false`;
+        if (has('want') && (!s.look || !Array.isArray(s.want) || !s.want.length || s.want.length > SYNC_WANT.length || new Set(s.want).size !== s.want.length || !s.want.every(w => SYNC_WANT.includes(w)))) return `${at}.want: with look, a list of ${SYNC_WANT.join(', ')}`;
+        if (has('tol') && !num(s.tol, 0.05, 10)) return `${at}.tol: 0.05 to 10 story seconds`;
+      }
+      if (s.do === 'same') {
+        if (has('story') === (s.off === true)) return `${at}: a story's key, or off: true`;
+        if (has('off') && s.off !== true) return `${at}.off: true`;
+        if (has('story') && (typeof s.story !== 'string' || !KEYRE.test(s.story) || s.story === 'studio')) return `${at}.story: a story's key (not the studio: group pick)`;
+      }
+      if (s.do === 'pick') {
+        if (typeof s.story !== 'string' || !KEYRE.test(s.story)) return `${at}.story: a story's key, or studio`;
+        if (has('scene') && (s.story !== 'studio' || typeof s.scene !== 'string' || !NAMERE.test(s.scene))) return `${at}.scene: a relay scene's name, only with story studio`;
+      }
+      break;
+    }
     case 'vrapi':
       // (v238: from and to, ms on the headset's clock; or neither: the last sec seconds, 30 when not given, as the helper has them)
       if (has('from') !== has('to')) return `${at}: from and to (ms on the headset's clock) together, or neither (the last sec seconds, default 30)`;
@@ -252,7 +283,7 @@ function stepError(s, i, to) {
 }
 
 // the body of POST /api/bench/jobs: { error } naming the first bad field, or { job } (the posted fields, defaults filled)
-export function parseJob(b) {
+export function parseJob(b, o) {
   if (!isObj(b)) return { error: 'the body is a JSON object (tools/bench/SPEC.md, 5.1)' };
   for (const k of Object.keys(b)) if (!JOB_FIELDS.has(k)) return { error: `${k}: not a field of a job` + (k === 'page' ? ' (a plan\'s page part is posted as a job of its own: tools/bench/bench.mjs run)' : '') };
   if (b.v !== undefined && b.v !== 1) return { error: 'v: 1 is the only version' };
@@ -281,13 +312,16 @@ export function parseJob(b) {
   if (!Array.isArray(b.steps) || !b.steps.length || b.steps.length > MAX_STEPS) return { error: `steps: a list of 1 to ${MAX_STEPS} steps` };
   for (const [i, s] of b.steps.entries()) { const e = stepError(s, i, to); if (e) return { error: e }; }
   if (b.from === 'auto' && b.steps.some(s => s.cmd === 'script')) return { error: 'steps: an automatic plan never holds a script step' };
+  // (L4, SPEC 37.1: group steps only in a group's job, which parseGroup checks further)
+  const gi = b.steps.findIndex(s => s.cmd === 'group');
+  if (gi >= 0 && !(o && o.group)) return { error: `steps[${gi}]: group steps only in a group's job (POST /api/bench/groups: tools/bench/bench.mjs run together)` };
   // (SPEC 5.2: reload ends a page job; SPEC 32.6: room and peer steps only in a job sent by hand, in AR, seen as is, and
   // room keep only just before a last reload)
   if (to === 'page' && b.steps.some((s, i) => s.cmd === 'reload' && i !== b.steps.length - 1)) return { error: 'steps: reload is a job\'s last step only (a plan with one in the middle is cut there: tools/bench/bench.mjs run)' };
-  if (to === 'page' && b.steps.some(s => s.cmd === 'room' || s.cmd === 'peer')) {
+  if (to === 'page' && b.steps.some(s => s.cmd === 'room' || s.cmd === 'peer' || s.cmd === 'group')) {
     if (b.from === 'auto') return { error: 'steps: an automatic plan never holds a room or peer step' };
-    if (b.need !== 'ar') return { error: 'need: ar for a job with room or peer steps (a bench room is tried in AR)' };
-    if (b.view !== 'asis') return { error: 'view: asis for a job with room or peer steps (the fixed view assumes no room)' };
+    if (b.need !== 'ar') return { error: 'need: ar for a job with room, peer or group steps (a bench room is tried in AR)' };
+    if (b.view !== 'asis') return { error: 'view: asis for a job with room, peer or group steps (the fixed view assumes no room)' };
     const k = b.steps.findIndex(s => s.cmd === 'room' && s.do === 'keep');
     if (k >= 0 && (k !== b.steps.length - 2 || b.steps[b.steps.length - 1].cmd !== 'reload')) return { error: `steps[${k}]: room keep only just before a last reload` };
   }
@@ -298,6 +332,75 @@ export function parseJob(b) {
     ...(b.expect && Object.keys(b.expect).length ? { expect: b.expect } : {}), ...(to === 'adb' ? { kind: b.kind || 'quest' } : {}),
   };
   return { job };
+}
+
+// (L4, SPEC 37.1) the body of POST /api/bench/groups: { v, label, members: [{ role, name, job }] }: { error } naming the first
+// bad field, or { group: { v, label, members: [{ role, name, job }] } }, each job as parseJob gives it. Two to four members, each
+// a page job for its own headset (hs), in AR, as is, from the cloud; exactly one acts; each holds one group room before any
+// room join and sync point, no reload, no peer step and no room keep (the group's room is the relay's, made once for all), and
+// every member the same sync points in the same order (the relay holds each until all have come); only the actor changes the
+// room (group same and pick)
+export function parseGroup(b) {
+  if (!isObj(b)) return { error: 'the body is { v, label, members: [{ role, name, job }] } (tools/bench/SPEC.md 37.1)' };
+  for (const k of Object.keys(b)) if (!['v', 'label', 'members'].includes(k)) return { error: `${k}: not a field of a group` };
+  if (b.v !== undefined && b.v !== 1) return { error: 'v: 1 is the only version' };
+  if (b.label !== undefined && (typeof b.label !== 'string' || b.label.length > 80)) return { error: 'label: a string of at most 80 characters' };
+  if (!Array.isArray(b.members) || b.members.length < GROUP_MIN || b.members.length > GROUP_MAX) return { error: `members: ${GROUP_MIN} to ${GROUP_MAX} headsets` };
+  const out = [], hs = new Set();
+  let acts = 0, syncs = null;
+  for (const [k, m] of b.members.entries()) {
+    const at = `members[${k}]`;
+    if (!isObj(m)) return { error: `${at}: { role, name, job }` };
+    for (const f of Object.keys(m)) if (!['role', 'name', 'job'].includes(f)) return { error: `${at}.${f}: not a field of a group's member` };
+    if (!ROLES.includes(m.role)) return { error: `${at}.role: act or see` };
+    if (m.name !== undefined && m.name !== '' && (typeof m.name !== 'string' || !HELPER_NAME.test(m.name))) return { error: `${at}.name: the headset's name (a letter, then up to 15 letters, digits or -)` };
+    const r = parseJob(m.job, { group: true });
+    if (r.error) return { error: `${at}.job: ${r.error}` };
+    const j = r.job, st = j.steps, isG = d => s => s.cmd === 'group' && s.do === d;
+    if (j.to !== 'page') return { error: `${at}.job.to: page (each member is a headset's page)` };
+    if (!j.hs) return { error: `${at}.job.hs: each member names its headset` };
+    if (hs.has(j.hs)) return { error: `${at}.job.hs: two members on one headset` };
+    hs.add(j.hs);
+    if (j.from !== 'cloud') return { error: `${at}.job.from: cloud (a group is sent by hand)` };
+    if (j.need !== 'ar' || j.view !== 'asis') return { error: `${at}.job: need ar and view asis (a group meets in a bench room)` };
+    const bad = st.findIndex(s => s.cmd === 'reload' || s.cmd === 'peer' || (s.cmd === 'room' && s.do === 'keep'));
+    if (bad >= 0) return { error: `${at}.job.steps[${bad}]: no reload, peer step or room keep in a group's job (the group's room is the relay's)` };
+    const ri = st.findIndex(isG('room'));
+    if (ri < 0 || st.filter(isG('room')).length !== 1) return { error: `${at}.job.steps: exactly one group room` };
+    const early = st.findIndex((s, i) => i < ri && ((s.cmd === 'room' && s.do !== 'home' && s.do !== 'wait' && s.do !== 'state') || (s.cmd === 'group' && s.do !== 'room')));
+    if (early >= 0) return { error: `${at}.job.steps[${early}]: after the group room (only room home, wait and state before it)` };
+    const names = st.filter(isG('sync')).map(s => s.name);
+    if (new Set(names).size !== names.length) return { error: `${at}.job.steps: a sync point named twice` };
+    if (syncs === null) syncs = names;
+    else if (names.join('\n') !== syncs.join('\n')) return { error: `${at}.job.steps: its sync points (${names.join(', ').slice(0, 120) || 'none'}) are not the first member's (${syncs.join(', ').slice(0, 120) || 'none'}): every member meets the same ones in the same order` };
+    const actOnly = st.findIndex(s => s.cmd === 'group' && (s.do === 'same' || s.do === 'pick'));
+    if (m.role === 'see' && actOnly >= 0) return { error: `${at}.job.steps[${actOnly}]: group ${st[actOnly].do} only in the member that acts` };
+    if (m.role === 'act') acts++;
+    out.push({ role: m.role, name: m.name || '', job: j });
+  }
+  if (acts !== 1) return { error: `members: exactly one acts (role act), ${acts} do` };
+  return { group: { v: 1, label: b.label || out[0].job.label, members: out } };
+}
+// (L4, SPEC 37.2) a member's arrival at a sync point, or at the group's room: { hs, job, name, sec, look, wait } and for the
+// room { hs, job, version, avoid, sec }; the look any JSON object of at most 8 KB, passed to the other members as it is
+export const MAX_LOOK = 8 << 10;
+export function parseArrive(b, room) {
+  if (!isObj(b)) return { error: room ? 'the body is { hs, job, version, avoid, sec }' : 'the body is { hs, job, name, sec, look, wait }' };
+  const F = room ? ['hs', 'job', 'version', 'avoid', 'sec', 'wait'] : ['hs', 'job', 'name', 'sec', 'look', 'wait'];
+  for (const k of Object.keys(b)) if (!F.includes(k)) return { error: `${k}: not a field of ${room ? 'a group room\'s asking' : 'a sync'}` };
+  if (typeof b.hs !== 'string' || !HS.test(b.hs)) return { error: 'hs: the headset\'s id' };
+  if (typeof b.job !== 'string' || !NOTE_ID.test(b.job)) return { error: 'job: the member\'s job id' };
+  if (b.sec !== undefined && !num(b.sec, 1, 300)) return { error: 'sec: 1 to 300' };
+  if (b.wait !== undefined && !num(b.wait, 0, 25)) return { error: 'wait: 0 to 25 seconds' };
+  const base = { hs: b.hs, job: b.job, sec: b.sec || (room ? 120 : 60), wait: b.wait === undefined ? 20 : b.wait };
+  if (room) {
+    const r = parseBenchRoom({ hs: b.hs, version: b.version, ...(b.avoid !== undefined ? { avoid: b.avoid } : {}) });
+    if (r.error) return r;
+    return { ...base, name: 'room', version: r.version, avoid: r.avoid };
+  }
+  if (typeof b.name !== 'string' || !SYNC_NAME.test(b.name) || b.name === 'room') return { error: 'name: the sync point\'s name' };
+  if (b.look !== undefined && b.look !== null && (!isObj(b.look) || JSON.stringify(b.look).length > MAX_LOOK)) return { error: `look: an object of at most ${MAX_LOOK >> 10} KB` };
+  return { ...base, name: b.name, look: b.look || null };
 }
 
 // a headset's hello: { hs, report } (the report any JSON object, its size checked by the caller)
@@ -339,7 +442,7 @@ export const codeTag = code => ({ bytes: Buffer.byteLength(String(code)), sha: c
 // a job's row in the listing (a script step's code only as its length and hash: GET /api/bench/jobs/<id> gives the text)
 export const summary = r => {
   const sc = (r.steps || []).map((s, i) => (s && s.cmd === 'script' ? { i, ...codeTag(s.code) } : null)).filter(Boolean);
-  return { id: r.id, label: r.label, state: r.state, why: r.why || '', at: r.at, ended: r.ended || 0, hs: r.hs || '', steps: r.steps.length, ok: r.result ? !!r.result.ok : null, from: r.from, to: r.to, need: r.need, ...(r.to === 'adb' ? { kind: r.kind || 'quest' } : {}), ...(sc.length ? { scripts: sc } : {}), ...(r.lost ? { lost: true } : {}) };
+  return { id: r.id, label: r.label, state: r.state, why: r.why || '', at: r.at, ended: r.ended || 0, hs: r.hs || '', steps: r.steps.length, ok: r.result ? !!r.result.ok : null, from: r.from, to: r.to, need: r.need, ...(r.to === 'adb' ? { kind: r.kind || 'quest' } : {}), ...(sc.length ? { scripts: sc } : {}), ...(r.lost ? { lost: true } : {}), ...(r.group ? { group: r.group } : {}) };
 };
 // the bytes a job keeps: its pictures, device screenshots, result and helper's lines (rb and ab: their JSON's length,
 // stamped as they are posted)

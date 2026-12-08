@@ -134,3 +134,4 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
 - 00:15 (9 December): the AQ and V1b workflow finished (V1b fixed). **v341 released** (F4, each control described once;
   its floor renumbered 340 to 341 at the merge). Next: L4, then SM with V1b, then F6 when its fix round is in; the AQ
   measurement on q3x after those releases, so no push cuts it.
+- 00:30: **v342 released** (L4, several bench headsets in one room, `run together`, SPEC 37). Next: SM with V1b.

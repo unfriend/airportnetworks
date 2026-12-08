@@ -151,7 +151,7 @@ file gets at most a line per feature, and only when an agent needs it before it 
   test relay's `--bench` (`node tools/bench/bench.mjs status|send|run|show|pic|whole`; `tools/bench/SPEC.md`, shell.md;
   v293: `run rooms` takes it into a bench room, only when asked, SPEC 32; v296: `run crowd`, 0 to 60 people played by the relay, SPEC 33;
   v298: after a release a short run by itself (`bench/plans/after.json`, about 8 minutes), the long plan only when the
-  headset is idle, jobs a reload or relay restart dropped marked lost, SPEC 34; v335: several headsets by name over Wi-Fi, `node tools/bench/adb/adb.mjs fleet`, `--hs <name>`, SPEC 36).
+  headset is idle, jobs a reload or relay restart dropped marked lost, SPEC 34; v335: several headsets by name over Wi-Fi, `node tools/bench/adb/adb.mjs fleet`, `--hs <name>`, SPEC 36; v342: `run together --hs a,b`, two to four bench headsets in one bench room, one acting, SPEC 37).
   The shorter loop (v250, SPEC 21 to 31): an overlay of a package's uncommitted files (`--bench-overlay`), A/B, budgets,
   replay of a note's snapshot, a phone and traces on the adb helper, the test list (`HOST.notes.checks`), screen recording.
 - Links out of the app (v297): only `HOST.link(address)`, never `window.open` (`shell.md`, "Links out of the app").

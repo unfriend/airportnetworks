@@ -1,0 +1,16 @@
+{
+  "version": "networks-v342",
+  "date": "2026-12-09",
+  "new": [
+    "For testing: the bench can now put two to four of its headsets into one room. One headset acts, plays, seeks and moves things, and the others check that they see the same story, time, circle and people, with the hands drawn.",
+    "A group that breaks, because a member is cancelled, goes silent for 30 s or ends, stops every member, and each one leaves the room."
+  ],
+  "test": [
+    "The relay's bench tests (503 checks, 61 of them for groups) and the bench tool's (155).",
+    "Two pretend headsets in one bench room in software (18 checks): every sync point, the studio's moved item the same on both, a cancelled member and a silent one."
+  ],
+  "untested": [
+    "Real headsets together in one room: syncing over Wi-Fi, the studio move on a Quest, hands drawn on another device.",
+    "Frame times with several headsets in one room."
+  ]
+}

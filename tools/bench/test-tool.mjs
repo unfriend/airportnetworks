@@ -17,6 +17,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { fingerprint, sleep, gpuOf, cutPlan, planJobs, refusal, scriptSteps, STEPS } from './cmd/lib.mjs';
 import { lineId } from './cmd/checks.mjs';
+import { groupBody, groupRefusal } from './cmd/group.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.resolve(HERE, '..', '..'), TOOL = path.join(HERE, 'bench.mjs');
 const PASS = 'toolpass' + crypto.randomBytes(4).toString('hex');
@@ -493,6 +494,12 @@ try {
     for (const f of fs.readdirSync(dir).filter(n => n.endsWith('.json')).sort()) {
       const plan = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
       scriptSteps(plan.steps, dir); scriptSteps(plan.page, dir);   // (as run reads a script step's file in)
+      // (L4, SPEC 37: a plan with a group goes as a group, of two and of four headsets, each checked by the relay's parseGroup)
+      if (plan.group) {
+        const no = [2, 4].map(n => { const g = groupBody(plan, Array.from({ length: n }, (_, k) => ({ id: 'grpq000' + k, name: 'h' + k }))); return g.error || groupRefusal(g.body); }).filter(Boolean);
+        ok(!no.length, `bench/plans/${f}: a group of two and of four taken (${no.join('; ').slice(0, 300)})`);
+        continue;
+      }
       const pj = planJobs(plan);
       const no = pj.error ? [pj.error] : pj.jobs.map(j => refusal(j.body) && j.name + ': ' + refusal(j.body)).filter(Boolean);
       ok(!no.length && pj.jobs.every(j => j.body.steps.length <= STEPS && j.body.steps.filter(x => x.cmd === 'pic').length <= 20), `bench/plans/${f}: every job taken (${no.join('; ').slice(0, 300)})`);
@@ -561,6 +568,39 @@ try {
     ok(q0 === 49 && qr.code === 1 && /The relay's queue holds 49 waiting jobs, at most 50: these 2 jobs do not fit\. Nothing was posted\./.test(qr.err) && (await queued()).length === 49, 'run: a plan whose jobs do not fit the queue posts none (' + q0 + ' queued; ' + qr.err.trim().slice(-200) + ')');
     for (const id of fill) await api('/api/bench/jobs/' + id + '/cancel', {});
     ok((await queued()).length === q0 - fill.length, 'the fillers cancelled');
+  });
+  // ---- L4, SPEC 37: several headsets in one bench room: run together's checks, its group posted and read back as one report
+  await step('run together: --dry a job a headset, a list --hs only for a group, posted as one group, jobs and show by the group', async () => {
+    const d = tool(['run', 'together', '--hs', 'grpt0001,grpt0002,grpt0003', '--dry']);
+    ok(d.code === 0 && /^grpt0001 \(grpt0001, acts\): \d+ steps/m.test(d.out) && /^grpt0003 \(grpt0003, sees\): \d+ steps/m.test(d.out) && /group same, room wait/.test(d.out) && /passes the relay's own check \(relay\/bench\.mjs parseGroup\)/.test(d.err), 'run together --dry: each member\'s steps, the actor\'s own among them (' + d.all.slice(0, 300) + ')');
+    ok(tool(['run', 'together', '--hs', 'grpt0001', '--dry']).code === 1, 'a plan with a group and one headset: refused');
+    const five = tool(['run', 'together', '--hs', 'grpt0001,grpt0002,grpt0003,grpt0004,grpt0005', '--dry']);
+    ok(five.code === 1 && /two to four headsets/.test(five.err), 'five headsets: refused (' + five.err.trim().slice(0, 120) + ')');
+    ok(/only for run of a plan with a group|--hs takes a list only for a plan with a group/.test(tool(['run', 'rooms', '--hs', 'grpt0001,grpt0002', '--dry']).err), 'a list --hs for a plan with no group: refused');
+    ok(/only for run/.test(tool(['send', 'report', '--hs', 'grpt0001,grpt0002']).err), 'a list --hs for send: refused');
+    const m = tool(['run', 'together', '--hs', 'grpt0001,grpt0002', '--dry'], { NOTES_RELAY: 'https://main.lab.lbi-netmed.com' });
+    ok(m.code === 1 && /Never through/.test(m.err), 'never through the main site');
+    for (const h of ['grpt0001', 'grpt0002']) await api('/api/bench/hello', { hs: h, report: { phase: 'idle', xr: 'ar', model: h === 'grpt0001' ? 'Quest 3' : 'Quest 2' } });
+    const r = tool(['run', 'together', '--hs', 'grpt0001,grpt0002', '--no-wait']), gid = r.out.trim();
+    ok(r.code === 0 && /^g\d{8}-\d{6}-[a-z0-9]{4}$/.test(gid) && /Group \S+ queued: grpt0001 \S+, grpt0002 \S+/.test(r.err), 'posted as one group: its id (' + r.all.slice(0, 200) + ')');
+    const take = async hs => { const n = await fetch(BASE + `/api/bench/next?hs=${hs}&xr=ar&wait=1`, { headers: H }); return n.status === 200 ? (await n.json()).job : null; };
+    const a = await take('grpt0001'), b = await take('grpt0002');
+    ok(a && b && a.group.role === 'act' && b.group.role === 'see' && a.steps.some(x => x.cmd === 'group' && x.do === 'same') && !b.steps.some(x => x.cmd === 'group' && x.do === 'same'), 'each headset takes its own member\'s job: the actor\'s steps with group same, the other\'s without');
+    // (the members' results, as their pages would post them: the room, a sync point with looks, a measure each)
+    const si = j => j.steps.findIndex(x => x.cmd === 'group' && x.do === 'sync' && x.name === 'seek-seen'), ri = j => j.steps.findIndex(x => x.cmd === 'group' && x.do === 'room'), mi = j => j.steps.findIndex(x => x.cmd === 'measure');
+    const look = (id, t) => ({ id, members: ['x'], heard: ['x'], shown: 1, st: 'all01', story: 'hello', mode: 'story', t, playing: false, state: { fp: 'abcd1234', bytes: 40, parts: {} }, item: null, moved: '' });
+    const res = (j, hs, t, ok2) => api(`/api/bench/jobs/${j.id}/result`, { hs, ok: true, t0: Date.now() - 9000, t1: Date.now(), report: { model: hs === 'grpt0001' ? 'Quest 3' : 'Quest 2', hz: 120 }, steps: [
+      { i: ri(j), cmd: 'group', ok: true, t0: 1, t1: 2, out: { do: 'room', n: 2, ms: 900, wait: 850, members: [] } },
+      { i: si(j), cmd: 'group', ok: ok2, err: ok2 ? undefined : 'sync seek-seen: t: at 21 s, the actor\'s 20 s (tolerance 0.5 s)', t0: 3, t1: 4, out: { do: 'sync', name: 'seek-seen', n: 2, ms: 120, wait: 100, at: hs === 'grpt0001' ? 0 : 100, members: [], look: look(hs, t), checks: { t: ok2 }, diff: ok2 ? [] : ['t: at 21 s, the actor\'s 20 s (tolerance 0.5 s)'], hands: { sent: { pn: 300, rate: 30, worn: 0 }, drawn: null } } },
+      { i: mi(j), cmd: 'measure', ok: true, t0: 5, t1: 6, out: { n: 1200, dur: 10, mean: hs === 'grpt0001' ? 8.34 : 11.1, p95: 9, max: 20, miss: 3, calls: 50, tri: 90000, js: 1.2 } }] });
+    await res(a, 'grpt0001', 20, true); await res(b, 'grpt0002', 21, false);
+    const sh = tool(['show', gid]);
+    ok(sh.code === 0 && /# Bench group g\S+: together/.test(sh.out) && /## Sync point seek-seen/.test(sh.out) && /\| grpt0002 \| see \| NO \| 100 \| 120 \| hello \| story \| 21 \| no \| all01 \| 1\/1\/1 \| abcd1234 \| - \| t NO \| pn 300, 30\/s \| t: at 21 s/.test(sh.out) &&
+      /## Frame time while together/.test(sh.out) && /\| hello together \| grpt0002 \| see \| Quest 2, 120 Hz \| 1200 \| 11\.1 \|/.test(sh.out) && /## Sync point joined[\s\S]*not reached/.test(sh.out), 'show <group>: a table a sync point, a row a headset, its checks; the frame time each measured (' + sh.out.slice(0, 1600) + ')');
+    const one = tool(['show', b.id]);
+    ok(/- Group: g\S+, member 2 of 2, sees: node tools\/bench\/bench\.mjs show g/.test(one.out) && /sync seek-seen: 2 met in 100 ms/.test(one.out), 'show <member>: its group named, its sync step\'s line');
+    const js = tool(['jobs']);
+    ok(new RegExp(`\\| ${gid} 2/2 see \\|`).test(js.out), 'jobs: the group column');
   });
   await step('the log never says the password or the overlay\'s token', async () => {
     ok(!relay.out.includes(PASS) && /overlay hello on [0-9a-f]{8} \(1 files/.test(relay.out) && /overlay hello cleared/.test(relay.out), 'the relay\'s log: the overlay\'s lines, no password');
