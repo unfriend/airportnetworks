@@ -111,7 +111,7 @@
     const slab = XP.extrude(XP.rrShape(w - 0.012, h - 0.012, 0.01), d, 0.006, (x, y, z, nx, ny, nz) => [0, 0, XP.shade(nx, ny, nz) * (nz > 0.9 ? 0.05 : 0.18), [1, 1, 1]], { curve: 4 });
     const parts = [slab], col = [1, 0.58, 0.1];
     // (both lines one size, the longer filling 88 % of the slab's width)
-    const lines = [['You can switch off now.', 0.075], ['The grass will wait.', -0.085]].map(([s, y]) => [XP.textShapes(s, `bold $px ${XP.F.ui}`, 0.1, { tol: 1.4, px: 140 }), y]);
+    const lines = [['You can switch off now.', 0.075], ['The grass will wait.', -0.085]].map(([s, y]) => [XP.textShapes(s, XP.FF.uiBold, 0.1, { tol: 1.4, px: 140 }), y]);
     const k = Math.min(1, w * 0.88 / Math.max(...lines.map(([T]) => T.box.max.x - T.box.min.x)));
     for (const [{ shapes, box }, y] of lines) {
       const t = XP.extrude(shapes, 0.012, 0, (x, yy, z, nx, ny, nz) => [0, 0, XP.shade(nx, ny, nz), col]);

@@ -470,45 +470,110 @@
   // a smooth loop sampled: f(t) -> value for each of n+1 keys from 0 to dur (the last equal to the first)
   XP.sample = (dur, n, f) => { const t = [], v = []; for (let i = 0; i <= n; i++) { const s = i / n * dur; t.push(+s.toFixed(4)); v.push(f(i === n ? 0 : s)); } return [t, v]; };
 
-  // ------------------------------------------------- text traced to 3D --
-  // a line of text drawn big on a canvas, traced along its edge (marching squares), simplified, and turned into Shapes
-  // (outlines with their holes), height in metres; returns { shapes, w, h }
-  XP.textShapes = (s, font, height, o = {}) => {
-    const px = o.px || 180, pad = px * 0.3;
-    const probe = XP.canvas(8, 8).g; probe.font = `${font.replace('$', px)}`;
-    const tw = Math.ceil(probe.measureText(s).width + pad * 2), th = Math.ceil(px * 1.5 + pad);
-    const { cv, g } = XP.canvas(tw, th);
-    g.fillStyle = '#000'; g.fillRect(0, 0, tw, th); g.fillStyle = '#fff'; g.font = font.replace('$', px); g.textBaseline = 'alphabetic';
-    g.fillText(s, pad, px * 1.1 + pad * 0.5);
-    const D = g.getImageData(0, 0, tw, th).data, V = (x, y) => (x < 0 || y < 0 || x >= tw || y >= th ? 0 : D[(y * tw + x) * 4] / 255);
-    // marching squares: segments from where the inside begins to where it ends, clockwise round each cell, keyed by edge
-    const segs = new Map(), pts = new Map(), iso = 0.5;
-    const ekey = (x, y, side) => side === 'h' ? `h${x},${y}` : `v${x},${y}`;   // h: the edge from (x,y) to (x+1,y); v: (x,y) to (x,y+1)
-    const ept = (x, y, side) => {
-      const k = ekey(x, y, side);
-      if (!pts.has(k)) { const a = V(x, y), b = side === 'h' ? V(x + 1, y) : V(x, y + 1), t = clamp((iso - a) / ((b - a) || 1e-6), 0, 1); pts.set(k, side === 'h' ? [x + t, y] : [x, y + t]); }
-      return k;
+  // ------------------------------------------------- text made into 3D --
+  // Letters are read from the font file's own outlines (TrueType), never traced off Chromium's drawing of them: its text
+  // drawing changes between its versions (8 December 2026: the "bliss" traced off a later Chromium, Playwright 1.63's,
+  // came out with 1,244 triangles, not the 1,196 of 15 November, and examples/bliss-xp went stale), the file does not.
+  // The files (XP.FF) are found by make.mjs (FONTS) and served to this page as /xp-fonts/<name>.ttf; XP.ready reads them.
+  XP.FF = { big: 'LiberationSans-BoldItalic', uiBold: 'DejaVuSans-Bold' };   // (the faces of XP.F's big italic bold and ui bold)
+  const outlines = {};
+  // a TrueType file: its glyph for a character (cmap format 12 or 4), the glyph's contours in font units ([x, y, on]
+  // points, 'glyf'; a composite's parts placed and scaled), its advance ('hmtx') and the kerning of a pair ('kern' format 0)
+  const readTTF = (buf, name) => {
+    const v = new DataView(buf), u8 = o => v.getUint8(o), u16 = o => v.getUint16(o), i16 = o => v.getInt16(o), u32 = o => v.getUint32(o);
+    const tab = {};
+    for (let i = 0, n = u16(4); i < n; i++) { const o = 12 + i * 16; tab[String.fromCharCode(u8(o), u8(o + 1), u8(o + 2), u8(o + 3))] = u32(o + 8); }
+    for (const t of ['head', 'maxp', 'cmap', 'loca', 'glyf', 'hhea', 'hmtx']) if (tab[t] === undefined) throw new Error(`${name}: no ${t} table (a TrueType file with outlines is needed)`);
+    const upm = u16(tab.head + 18), longLoca = i16(tab.head + 50) === 1, nHM = u16(tab.hhea + 34);
+    const loca = g => (longLoca ? u32(tab.loca + g * 4) : u16(tab.loca + g * 2) * 2);
+    const subs = [];
+    for (let i = 0, n = u16(tab.cmap + 2); i < n; i++) { const o = tab.cmap + 4 + i * 8, st = tab.cmap + u32(o + 4); subs.push({ pid: u16(o), eid: u16(o + 2), st, fmt: u16(st) }); }
+    const cm = subs.find(s => s.fmt === 12 && (s.pid === 0 || (s.pid === 3 && s.eid === 10))) || subs.find(s => s.fmt === 4 && (s.pid === 0 || (s.pid === 3 && s.eid === 1)));
+    if (!cm) throw new Error(`${name}: no Unicode cmap`);
+    const glyph = c => {
+      if (cm.fmt === 12) { for (let i = 0, n = u32(cm.st + 12); i < n; i++) { const o = cm.st + 16 + i * 12; if (c >= u32(o) && c <= u32(o + 4)) return u32(o + 8) + c - u32(o); } return 0; }
+      const seg2 = u16(cm.st + 6), ends = cm.st + 14, starts = ends + seg2 + 2, deltas = starts + seg2, offs = deltas + seg2;
+      for (let i = 0; i < seg2 / 2; i++) {
+        if (c > u16(ends + i * 2)) continue;
+        const start = u16(starts + i * 2), ro = u16(offs + i * 2);
+        if (c < start) return 0;
+        if (!ro) return (c + i16(deltas + i * 2)) & 0xffff;
+        const g = u16(offs + i * 2 + ro + (c - start) * 2);
+        return g ? (g + i16(deltas + i * 2)) & 0xffff : 0;
+      }
+      return 0;
     };
-    for (let y = -1; y < th; y++) for (let x = -1; x < tw; x++) {
-      const c = [V(x, y) > iso, V(x + 1, y) > iso, V(x + 1, y + 1) > iso, V(x, y + 1) > iso];   // tl, tr, br, bl
-      if (c[0] === c[1] && c[1] === c[2] && c[2] === c[3]) continue;
-      // the cell's edges clockwise: top (tl->tr), right (tr->br), bottom (br->bl), left (bl->tl)
-      const E = [[0, 1, ekey(x, y, 'h'), () => ept(x, y, 'h')], [1, 2, ekey(x + 1, y, 'v'), () => ept(x + 1, y, 'v')], [2, 3, ekey(x, y + 1, 'h'), () => ept(x, y + 1, 'h')], [3, 0, ekey(x, y, 'v'), () => ept(x, y, 'v')]];
-      const outs = [], ins = [];   // in->out and out->in crossings, by their order round the cell
-      E.forEach(([a, b, , mk], i) => { if (c[a] && !c[b]) outs.push([i, mk()]); else if (!c[a] && c[b]) ins.push([i, mk()]); });
-      // each out->in crossing joins the next in->out crossing clockwise
-      for (const [i, k] of ins) {
-        let best = null;
-        for (const [j, kk] of outs) { const dd = (j - i + 4) % 4; if (!best || dd < best[0]) best = [dd, kk]; }
-        if (best) segs.set(k, best[1]);
+    const contours = (g, depth = 0) => {
+      const o = tab.glyf + loca(g);
+      if (loca(g + 1) <= loca(g)) return [];
+      const nc = i16(o);
+      if (nc >= 0) {
+        const ends = []; for (let i = 0; i < nc; i++) ends.push(u16(o + 10 + i * 2));
+        const n = nc ? ends[nc - 1] + 1 : 0, fl = [], xs = [], ys = [];
+        let p = o + 10 + nc * 2; p += 2 + u16(p);   // (past the instructions)
+        while (fl.length < n) { const f = u8(p++); fl.push(f); if (f & 8) for (let r = u8(p++); r > 0; r--) fl.push(f); }
+        let x = 0, y = 0;
+        for (const f of fl) { if (f & 2) { const d = u8(p++); x += f & 16 ? d : -d; } else if (!(f & 16)) { x += i16(p); p += 2; } xs.push(x); }
+        for (const f of fl) { if (f & 4) { const d = u8(p++); y += f & 32 ? d : -d; } else if (!(f & 32)) { y += i16(p); p += 2; } ys.push(y); }
+        let s = 0;
+        return ends.map(e => { const C = []; for (let i = s; i <= e; i++) C.push([xs[i], ys[i], fl[i] & 1]); s = e + 1; return C; });
+      }
+      const out = []; let p = o + 10, more = true;
+      while (more) {
+        const f = u16(p), sub = u16(p + 2); p += 4;
+        if (!(f & 2)) throw new Error(`${name}: glyph ${g} places a part by its points (not read here)`);
+        let dx, dy, a = 1, b = 0, c = 0, d = 1;
+        if (f & 1) { dx = i16(p); dy = i16(p + 2); p += 4; } else { dx = v.getInt8(p); dy = v.getInt8(p + 1); p += 2; }
+        if (f & 8) { a = d = i16(p) / 16384; p += 2; } else if (f & 0x40) { a = i16(p) / 16384; d = i16(p + 2) / 16384; p += 4; } else if (f & 0x80) { a = i16(p) / 16384; b = i16(p + 2) / 16384; c = i16(p + 4) / 16384; d = i16(p + 6) / 16384; p += 8; }
+        if (depth < 8) for (const C of contours(sub, depth + 1)) out.push(C.map(([x, y, on]) => [a * x + c * y + dx, b * x + d * y + dy, on]));
+        more = !!(f & 0x20);
+      }
+      return out;
+    };
+    const kern = new Map();
+    if (tab.kern !== undefined && u16(tab.kern) === 0) {
+      for (let i = 0, n = u16(tab.kern + 2), o = tab.kern + 4; i < n; i++) {
+        const len = u16(o + 2), cov = u16(o + 4);
+        if ((cov >> 8) === 0 && (cov & 7) === 1) for (let j = 0, np = u16(o + 6); j < np; j++) { const q = o + 14 + j * 6, key = u16(q) * 65536 + u16(q + 2); if (!kern.has(key)) kern.set(key, i16(q + 4)); }
+        o += len;
       }
     }
-    const loops = [], used = new Set();
-    for (const start of segs.keys()) {
-      if (used.has(start)) continue;
-      const L = []; let k = start;
-      while (k && !used.has(k)) { used.add(k); L.push(pts.get(k)); k = segs.get(k); }
-      if (L.length > 4) loops.push(L);
+    return { upm, glyph, contours, adv: g => u16(tab.hmtx + Math.min(g, nHM - 1) * 4), kern: (a, b) => kern.get(a * 65536 + b) || 0 };
+  };
+  XP.loadOutlines = () => Promise.all(Object.values(XP.FF).map(n => fetch(`/xp-fonts/${n}.ttf`)
+    .then(r => { if (!r.ok) throw new Error(`no font file ${n}.ttf (make.mjs finds and serves it)`); return r.arrayBuffer(); })
+    .then(b => { outlines[n] = readTTF(b, n); })));
+  // a contour of on- and off-curve points as a polygon, each quadratic piece in `steps` straight steps
+  const contourPoly = (C, steps) => {
+    const P = C.map(([x, y, on]) => ({ x, y, on })), n = P.length;
+    if (n < 2) return [];
+    const at = P.findIndex(q => q.on), mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, on: 1 });
+    const start = at >= 0 ? P[at] : mid(P[0], P[n - 1]);
+    const seq = at >= 0 ? P.slice(at + 1).concat(P.slice(0, at + 1)) : P.concat([start]);
+    const out = [[start.x, start.y]];
+    const quad = (a, c, b) => { for (let k = 1; k <= steps; k++) { const t = k / steps, u = 1 - t; out.push([u * u * a.x + 2 * u * t * c.x + t * t * b.x, u * u * a.y + 2 * u * t * c.y + t * t * b.y]); } };
+    let cur = start, ctrl = null;
+    for (const q of seq) {
+      if (q.on) { if (ctrl) quad(cur, ctrl, q); else out.push([q.x, q.y]); cur = q; ctrl = null; }
+      else { if (ctrl) { const m = mid(ctrl, q); quad(cur, ctrl, m); cur = m; } ctrl = q; }
+    }
+    out.pop();   // (the last point is the first again)
+    return out;
+  };
+  // a line of text as Shapes (outlines with their holes), the font one of XP.FF, height its size (one em) in metres: each
+  // letter's outlines laid out by its advance and kerning, simplified (o.tol: px at a size of o.px), sorted into outlines
+  // and holes; returns { shapes, box }
+  XP.textShapes = (s, font, height, o = {}) => {
+    const F = outlines[font];
+    if (!F) throw new Error(`no outlines for ${font} (XP.FF; XP.ready reads them)`);
+    const px = o.px || 180, k = px / F.upm, loops = [];
+    let pen = 0, last = -1;
+    for (const ch of s) {
+      const c = ch.codePointAt(0), g = F.glyph(c);
+      if (!g && c !== 32) throw new Error(`${font} has no letter "${ch}"`);
+      if (last >= 0) pen += F.kern(last, g);
+      for (const C of F.contours(g)) { const L = contourPoly(C, 8).map(([x, y]) => [(pen + x) * k, y * k]); if (L.length >= 3) loops.push(L); }
+      pen += F.adv(g); last = g;
     }
     // simplified (Douglas-Peucker on the closed loop, split at its farthest point), in metres with y up
     const tol = o.tol || 0.6, sc = height / px;
@@ -518,8 +583,7 @@
       if (m > tol) { dp(P, a, mi, keep); keep.push(mi); dp(P, mi, b, keep); }
     };
     const simp = L => { let far = 0, fd = -1; for (let i = 1; i < L.length; i++) { const d = Math.hypot(L[i][0] - L[0][0], L[i][1] - L[0][1]); if (d > fd) { fd = d; far = i; } } const P = L.concat([L[0]]), keep = [0]; dp(P, 0, far, keep); keep.push(far); dp(P, far, P.length - 1, keep); return keep.map(i => P[i]); };
-    const base = px * 1.1 + pad * 0.5;
-    const polys = loops.map(simp).filter(p => p.length >= 3).map(p => p.map(([x, y]) => new T.Vector2((x - pad) * sc, (base - y) * sc)));
+    const polys = loops.map(simp).filter(p => p.length >= 3).map(p => p.map(([x, y]) => new T.Vector2(x * sc, y * sc)));
     const area = p => { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i].x * q.y - q.x * p[i].y; } return a / 2; };
     const A = polys.map(area), big = A.reduce((m, a, i) => (Math.abs(a) > Math.abs(A[m]) ? i : m), 0), sign = Math.sign(A[big]);
     const inside = (pt, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.y > pt.y) !== (b.y > pt.y) && pt.x < (b.x - a.x) * (pt.y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; };
@@ -536,7 +600,7 @@
   };
   // a title as extruded 3D letters with a shadow behind them (one lit material, its colours in its corners)
   XP.title3d = (s, o = {}) => {
-    const H = o.height || 0.3, d = o.depth || H * 0.14, font = o.font || `italic bold $px ${XP.F.big}`;
+    const H = o.height || 0.3, d = o.depth || H * 0.14, font = o.font || XP.FF.big;
     const { shapes, box } = XP.textShapes(s, font, H, { tol: o.tol || 0.7 });
     const cx = (box.min.x + box.max.x) / 2, cy = (box.min.y + box.max.y) / 2;
     const front = XP.extrude(shapes, d, d * 0.3, (x, y, z, nx, ny, nz) => [0, 0, 1, nz > 0.9 ? o.col || [1, 1, 1] : o.side || [0.82, 0.88, 1]], { curve: 2, bevelSize: H * 0.012 });

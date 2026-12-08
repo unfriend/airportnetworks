@@ -1213,6 +1213,21 @@ pretend walls of a 3 x 3.5 m room (`STUDIO.walls`, an AR session pretended, `STU
 what rides on it inside the room, the anchors against a wall, failing when they have not settled within 48 s. After changing `tools/studio/xp/`, run
 `node tools/studio/xp/make.mjs` and its `--check`.
 
+The generator's `--check` was red on 8 December 2026 (v320 to v324) with no change to the generator since the room was
+made on 15 November (v146): *NOT CURRENT models/title-bliss.glb (34504 bytes, a fresh build 35800)*. The machine's
+Playwright Chromium (1.63) was newer. Taken apart, the two builds were byte for byte the same in every model without
+pictures or letters (the clouds, Clippy, the grass, the starfield); every texture differed in its bytes only (Chromium's
+text drawing and its JPEG and PNG encoders: up to 2 % in size, at most 13 of 255 in an 8 x 8 block's mean); and the two
+titles differed in their geometry, because their 3D letters were traced off Chromium's drawing of the text at 180 px
+(marching squares, then simplified), so a slightly different drawing of the italic letters gave 749 corners for
+"bliss" instead of 721. The safe-to-turn-off screen's upright DejaVu letters happened to trace the same. The letters
+are now read from the font files' own TrueType outlines (`kit.js` `XP.textShapes`; `make.mjs` finds the files through
+fontconfig and serves them to the page), so the geometry no longer depends on Chromium; the three models with letters
+were made again (their boxes within 1.5 mm of the traced ones). The check compares each model's glTF, geometry and
+clips byte for byte, and the pictures by what they show (decoded in Chromium; no 8 x 8 block off by more than 24 of
+255): one letter changed in a window's text gives 93, which the old rule (each file's size within 2 %) would have let
+through. The other pictures were left as made in November, since they show the same.
+
 ### smoke: studio tour
 
 Its *studio tour* steps (`--only 'studio tour'`, about a minute) open the studio tour read only from `examples/`
