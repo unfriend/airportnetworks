@@ -2651,11 +2651,12 @@
       if (!lu) P.lu = null;
       else {   // (v222: the one kept while it says the same, 15 times a second per person)
         const k = s8(lu.k), h = s8(lu.h), w = s8(lu.w), c = Number.isFinite(lu.c) ? Math.round(lu.c) : null, ck = typeof lu.ck === 'string' ? lu.ck.slice(0, 2) : undefined, o = P.lu;
-        // (asked from the laptop, L1: qn the last ask's number, null from an app that takes none; qh and qt while it is open,
-        // qa and qw once it ended; cm and cb: how far the shared space puts another's calibration from its own, and whose)
+        // (asked from the laptop, L1: qn the last ask's number, null from an app that takes none, and qt when it was sent; qh
+        // while it is open, qa, qw and qe (when it ended) once it ended; cm and cb: how far the shared space puts another's
+        // calibration from its own, and whose)
         const qn = Number.isFinite(lu.qn) ? Math.round(lu.qn) : null, qh = lu.qh === 'c' || lu.qh === 'r' ? lu.qh : '', qt = Number.isFinite(lu.qt) ? Math.round(lu.qt) : 0;
-        const qa = s8(lu.qa), qw = s8(lu.qw), cm = Number.isFinite(lu.cm) ? Math.round(lu.cm) : null, cb = typeof lu.cb === 'string' ? lu.cb.slice(0, 64) : '';
-        if (!o || o.k !== k || o.h !== h || o.w !== w || o.c !== c || o.ck !== ck || o.qn !== qn || o.qh !== qh || o.qt !== qt || o.qa !== qa || o.qw !== qw || o.cm !== cm || o.cb !== cb) P.lu = { k, h, w, c, ck, qn, qh, qt, qa, qw, cm, cb };
+        const qa = s8(lu.qa), qw = s8(lu.qw), qe = Number.isFinite(lu.qe) ? Math.round(lu.qe) : 0, cm = Number.isFinite(lu.cm) ? Math.round(lu.cm) : null, cb = typeof lu.cb === 'string' ? lu.cb.slice(0, 64) : '';
+        if (!o || o.k !== k || o.h !== h || o.w !== w || o.c !== c || o.ck !== ck || o.qn !== qn || o.qh !== qh || o.qt !== qt || o.qa !== qa || o.qw !== qw || o.qe !== qe || o.cm !== cm || o.cb !== cb) P.lu = { k, h, w, c, ck, qn, qh, qt, qa, qw, qe, cm, cb };
       }
       // (their spaceship, ships.js: a presence without one has landed; a camera flies none)
       if (HOST.ships && HOST.ships.presIn && !P.cam) { try { HOST.ships.presIn(id, v.sh, v.ts); } catch (e) { /* a bad one */ } }
@@ -7988,8 +7989,9 @@
   // that fits (Line up, or Not lined up?) with a note why. 'realign': never done by itself on a worn headset: a question in
   // front of the wearer first (Re-align, Later); Re-align is the menu's realignNow, which asks by eye afterwards (its answer
   // then becomes this ask's). A question that cannot show yet (the menu open, a calibration, the circles' question) waits,
-  // SQ.wait ms at most from its coming, then is dropped. What became of it rides on presence (lu, luOut: qn, and qh with qt
-  // while it is open, else qa and qw), for the pages' list (guideList)
+  // SQ.wait ms at most from its coming, then is dropped. What became of it rides on presence (lu, luOut: qn and qt, qh while
+  // it is open, else qa, qw and qe), for the pages' list (guideList). Only the page's buttons need developer mode: any member
+  // of the room could send one by hand (the room is trusted, as with q.frame and q.check); SQ.gap bounds how often it shows
   const SQ = { gap: 10000, wait: 60000, got: 0, cur: null, last: null, follow: 0, s: null, code: '' };
   // a headset in its session (a Quest's page outside one, a phone, a camera and the output page are not)
   const askable = () => !!(R.session && HOST.session && headsetDev());
@@ -8044,7 +8046,7 @@
     const Q = SQ.cur;
     if (!Q) return;
     SQ.cur = null;
-    SQ.last = { n: Q.n, a, w: w || '' };
+    SQ.last = { n: Q.n, a, w: w || '', at: Q.at, e: Math.round(now()) };   // (at: when it was sent; e: when it ended, the relay's time)
     if (Q.q === 'eye' && EYEQ.ask && EYEQ.why === 'staff' && a !== 'yes' && a !== 'no' && !keep) { EYEQ.ask = false; EYEQ.due = 0; }   // (dropped: not asked any more)
     log('asked: answer', { how: Q.how, a, w: w || '' });
     if (OV.eye && OV.eye.mode === 'staff') OV.eye.sig = '';
@@ -8054,7 +8056,7 @@
   // pressed for the staff, its answer by eye
   function staffEye(a, w) {
     if (SQ.cur && SQ.cur.q === 'eye') { staffEnd(a, w); return; }
-    if (SQ.follow && SQ.last && SQ.last.n === SQ.follow && (a === 'yes' || a === 'no')) { SQ.last.a = a; SQ.follow = 0; log('asked: answer', { how: 'realign', a }); changed(); }
+    if (SQ.follow && SQ.last && SQ.last.n === SQ.follow && (a === 'yes' || a === 'no')) { SQ.last.a = a; SQ.last.e = Math.round(now()); SQ.follow = 0; log('asked: answer', { how: 'realign', a }); changed(); }
   }
   function staffRealign() {
     const Q = SQ.cur;
@@ -8072,13 +8074,14 @@
     button(S, 'eye:realign', 30, 192, bw, 72, 'Re-align', staffRealign, { primary: true, px: 30, tog: null });
     button(S, 'eye:later', 30 + bw + 16, 192, bw, 72, 'Later', () => staffEnd('later'), { px: 28, tog: null });
   }
-  // what goes out with presence (luOut): qn the last ask's number (0: none yet; an older app sends no qn); while it is open
-  // qh (c check, r realign) and qt (when it was sent, the relay's time); once it ended qa and qw; cm and cb: how far the
-  // shared space puts another headset's calibration from this one's (compare, R.cmp), in cm, and whose
+  // what goes out with presence (luOut): qn the last ask's number (0: none yet; an older app sends no qn) and qt when it
+  // was sent (the relay's time: a page tells another page's ask from its own ignored one by it); while it is open qh (c
+  // check, r realign); once it ended qa, qw and qe (when it ended, the relay's time: the pages say how long ago); cm and
+  // cb: how far the shared space puts another headset's calibration from this one's (compare, R.cmp), in cm, and whose
   function staffOut(o) {
     const Q = SQ.cur, L = SQ.last;
     o.qn = Q ? Q.n : L ? L.n : 0;
-    if (Q) { o.qh = Q.how === 'realign' ? 'r' : 'c'; o.qt = Q.at; } else if (L) { o.qa = L.a; if (L.w) o.qw = L.w; }
+    if (Q) { o.qh = Q.how === 'realign' ? 'r' : 'c'; o.qt = Q.at; } else if (L) { o.qt = L.at; o.qa = L.a; if (L.w) o.qw = L.w; o.qe = L.e; }
     if (R.cmp && Number.isFinite(R.cmp.d)) { o.cm = Math.round(R.cmp.d * 100); o.cb = R.cmp.by; }
     return o;
   }
@@ -14541,15 +14544,17 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     const html = !hs.length ? '<li class="none">No headset in the room yet: start AR on one headset first, then the others one by one.</li>' :
       rows.map(([m, [c, s]]) => { const [x, b] = extra(m); return `<li class="${c}"><i style="background:${esc(m.color || '#888')}"></i><b>${esc(m.name || 'Someone')}</b><span>${esc(s)}${x}</span>${b}</li>`; }).join('') +
         (inRoom.length ? `<li class="none">${ok} of ${inRoom.length} ${inRoom.length === 1 ? 'headset' : 'headsets'} in the room lined up, ${ck} checked.</li>` : '') +
-        (dv ? `<li class="none sh-asks"><button class="btn" type="button" data-sh="lunchk"${unN && !SAP.queue.length ? '' : ' disabled'} title="Each headset in AR with no check this session is asked to check by eye, one a second">Ask the unchecked</button><span>${
-          SAP.queue.length ? `Asking: ${SAP.queue.length} more, one a second.` : unN ? `${unN} ${unN === 1 ? 'headset' : 'headsets'} in AR not checked this session.` : 'Every headset in AR that can be asked is checked, or was asked a moment ago.'}</span></li>` : '');
+        (dv ? `<li class="none sh-asks"><button class="btn" type="button" data-sh="lunchk"${unN && !SAP.queue.length ? '' : ' disabled'} title="Each headset in AR that is lined up and not checked this session is asked to check by eye, one a second (not one that said Later in the last 5 minutes)">Ask the unchecked</button><span>${
+          SAP.queue.length ? `Asking: ${SAP.queue.length} more, one a second.` : unN ? `${unN} lined-up ${unN === 1 ? 'headset' : 'headsets'} in AR not checked this session.` : 'Nothing to ask: every lined-up headset in AR is checked, was asked a moment ago, or said Later.'}</span></li>` : '');
     if ((DLG.lu !== html || !ul.firstChild) && !(t - (DLG.luDown || -1e9) < 500)) { DLG.lu = html; ul.innerHTML = html; }
   }
   // ---- asking a headset from the laptop (L1; the headset's side: askIn): Ask to check, Re-align and Ask the unchecked in
   // Setting up a room, developer mode only. SAP.sent: this page's last ask to each headset ({ n, how, at, t }); no second
   // one to the same headset within SAP.every ms (the headset ignores one within 10 s too); Ask the unchecked sends one every
   // SAP.gap ms from the pump (SAP.queue), never all in one frame; SAP.wait ms without an answer: said in the list
-  const SAP = { n: 0, sent: new Map(), log: [], queue: [], nextAt: 0, gap: 1000, every: 10000, wait: 60000 };
+  // (SAP.rest: a headset that said Later, or opened its guide in place of the crosses, is left out of Ask the unchecked that
+  // long; its row's buttons still ask it)
+  const SAP = { n: 0, sent: new Map(), log: [], queue: [], nextAt: 0, gap: 1000, every: 10000, wait: 60000, rest: 300000 };
   // a headset whose app takes asks: its presence's lu carries qn (an older app sends none, and is never asked)
   const askTakes = P => !!(P && P.lu && Number.isFinite(P.lu.qn));
   function staffAsk(id, how, why, force) {
@@ -14566,14 +14571,17 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     if (DLG.open) renderDialog();
     return true;
   }
-  // the headsets Ask the unchecked asks: in AR in the room, taking asks, no check of this session standing, none asked by
-  // this page in the last SAP.every ms, none with an ask still open
+  // the headsets Ask the unchecked asks: in AR in the room, taking asks, lined up (one not lined up yet, calibrating, or
+  // whose crosses were off the spots by eye has its guide on, or needs someone: never interrupted by a sweep), no check of
+  // this session standing, none asked by this page in the last SAP.every ms, none with an ask still open, none that said
+  // Later or opened its guide in the last SAP.rest ms
   function uncheckedIds() {
-    const t = performance.now();
+    const t = performance.now(), T = now();
     return C.members.filter(m => {
       if (m.id === C.id || m.kind !== 'ar' || m.here === false) return false;
       const P = C.pres.get(m.id), L = P && P.lu, A = SAP.sent.get(m.id);
-      if (!askTakes(P) || L.ck || Number.isFinite(L.c) || L.qt) return false;
+      if (!askTakes(P) || L.k !== 'ok' || L.ck || Number.isFinite(L.c) || L.qh) return false;
+      if ((L.qa === 'later' || L.qa === 'guide') && L.qe && T - L.qe < SAP.rest) return false;
       return !(A && (t - A.t < SAP.every || (L.qn !== A.n && t - A.t < SAP.wait)));
     }).map(m => m.id);
   }
@@ -14596,20 +14604,22 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     if (DLG.open) renderDialog();
   }
   // what became of the last ask to a headset, as the list says it ([words, amber]); null: nothing to say. The headset's
-  // presence says its last ask (qn): open (qt) or ended (qa); this page's own ask it has not said yet is waiting for an answer
+  // presence says its last ask (qn, sent at qt): open (qh) or ended (qa, at qe: how long ago). This page's own ask it has
+  // not said yet is waiting for an answer, unless the headset's last ask is another page's sent within SAP.every ms before
+  // this one (this one then ignored there as too soon: the headset's gap is as long) or after it: then that one is said
   const ASK_SAY = { yes: 'asked: checked by eye', no: 'asked: its crosses off the spots, by eye', later: 'asked: later', realigned: 'asked: re-aligned',
     guide: 'asked: its room setup guide opened', dropped: 'could not ask' };
   const ASK_WHY = { vr: 'in VR, no crosses to check by eye', lined: 'not lined up yet', spots: 'no spots in the room', waited: 'its question waited 60 s', session: 'it left AR',
     away: 'it is elsewhere', held: 'bench mode or a performance run', replaced: 'a newer ask' };
   function askLine(id, L) {
     if (!L || !Number.isFinite(L.qn)) return null;
-    const A = SAP.sent.get(id), t = performance.now();
+    const A = SAP.sent.get(id), t = performance.now(), T = now();
     const open = s => (s < SAP.wait / 1000 ? [`asked ${s} s ago, no answer yet`, false] : [`asked ${s} s ago: no answer`, true]);
-    if (A && L.qn !== A.n) return open(Math.max(0, Math.round((t - A.t) / 1000)));   // (sent, not said yet: on its way, or ignored)
-    if (L.qt && !L.qa) return open(Math.max(0, Math.round((now() - L.qt) / 1000)));   // (open: since it was sent, the relay's time)
+    if (A && L.qn !== A.n && !(L.qt > A.at - SAP.every)) return open(Math.max(0, Math.round((t - A.t) / 1000)));   // (sent, not said yet: on its way, or ignored)
+    if (L.qh && !L.qa) return open(Math.max(0, Math.round((T - L.qt) / 1000)));   // (open: since it was sent, the relay's time)
     if (!L.qa || !ASK_SAY[L.qa]) return null;
-    const w = ASK_WHY[L.qw] || '';
-    return [ASK_SAY[L.qa] + (w ? ' (' + w + ')' : ''), L.qa !== 'yes' && L.qa !== 'realigned'];
+    const w = ASK_WHY[L.qw] || '', s = L.qe ? Math.max(0, Math.round((T - L.qe) / 1000)) : -1;
+    return [ASK_SAY[L.qa] + (w ? ' (' + w + ')' : '') + (s < 0 ? '' : ', ' + (s < 5 ? 'just now' : s < 90 ? s + ' s ago' : Math.round(s / 60) + ' min ago')), L.qa !== 'yes' && L.qa !== 'realigned'];
   }
   // the room from above: stations (dots in their colours, a line to where the content floats, titles), people
   // (arrows where they stand and look, their rays); north (forward, -z) is up
@@ -15911,7 +15921,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     // asked from the laptop (L1), for tests: a headset's open ask, its last and whether the Re-align question shows (staff);
     // a page's asks sent (asks: { sent [{ to, how, n, t }], queue }), askSend(id, how, force: past this page's 10 s),
     // askUnchecked(), and the times shortened (askTimes: gap and wait on a headset, every, stagger and wait on a page)
-    staff: () => ({ cur: SQ.cur && { n: SQ.cur.n, how: SQ.cur.how, q: SQ.cur.q, shown: !!SQ.cur.shown }, last: SQ.last && Object.assign({}, SQ.last), follow: SQ.follow, shown: staffShown(), mode: OV.eye ? OV.eye.mode || '' : '' }),
+    staff: () => ({ cur: SQ.cur && { n: SQ.cur.n, how: SQ.cur.how, q: SQ.cur.q, shown: !!SQ.cur.shown }, last: SQ.last && Object.assign({}, SQ.last), follow: SQ.follow, shown: staffShown(), mode: OV.eye ? OV.eye.mode || '' : '', lu: luOut() }),
     asks: () => ({ sent: SAP.log.slice(), queue: SAP.queue.slice(), unchecked: uncheckedIds() }),
     askSend: (id, how, force) => staffAsk(id, how, 'api', !!force), askUnchecked: () => askUnchecked(),
     askTimes: o => { if (o && o.gap >= 0) SQ.gap = +o.gap; if (o && o.wait > 0) { SQ.wait = +o.wait; SAP.wait = +o.wait; } if (o && o.every >= 0) SAP.every = +o.every; if (o && o.stagger > 0) SAP.gap = +o.stagger;

@@ -64,8 +64,9 @@
 // --staff only a headset asked from the laptop (staffRound, also in the main run after the guide round: a room of its own
 // with three pretend AR headsets lined up from two spots and two pages, one in developer mode): Ask to check, the check by
 // eye with the staff's why, Yes on the page; one ask in 10 s; Re-align asked first, Later and Re-align; Ask the unchecked
-// one a second; a question that waited too long dropped; bench mode ignoring it; an older app's row as before; with
-// --shots staff-*.png);
+// one a second, never a headset not lined up or one that said Later a moment ago; a question that waited too long
+// dropped; bench mode, a page and a headset outside its session ignoring it; two pages asking one headset; the distance
+// from another's calibration; an older app's row as before; with --shots staff-*.png);
 // --token only the relay's password (tokenRound, not in the main run: a relay of its own with COLLAB_TOKEN; a page
 // without it sees the dialog's field and nothing starts or is joined peer to peer; a wrong one refused; the right one
 // starts the room and is kept; a second page joins by the link, which has no password; a pretend headset uses the menu's
@@ -7046,10 +7047,61 @@ async function staffRound(dir) {
     check('staff: Ask to check on a headset in VR (no crosses to check by eye) opens its room setup guide with a note why, at Check (lined up by the room\'s spots), and the page says so',
       v7 && b7 && g7 && s7.open && s7.guide === 2 && s7.note && !s7.eye && s7.staff.last && s7.staff.last.a === 'guide' && s7.staff.last.w === 'vr' && a7, JSON.stringify({ v7, b7, g7, s7, a7 }));
     await H4.evaluate(() => window.__xr.end()).catch(() => {});
-    // an older app: the first headset's presence without the new fields (its socket's messages stripped of them) reads as
-    // before on the developer-mode page: the same words as the other page's, no buttons, never asked by Ask the unchecked
-    await H1.evaluate(() => { const ws = HOST.collab.internals().ws, s0 = ws.send.bind(ws);
-      ws.send = d => { try { const m = JSON.parse(d); if (m.t === 'fx' && /^p\./.test(m.k) && m.v && m.v.lu) { for (const f of ['qn', 'qh', 'qt', 'qa', 'qw', 'cm', 'cb']) delete m.v.lu[f]; d = JSON.stringify(m); } } catch (e) { /* as it was */ } return s0(d); }; });
+    // not a headset in its session: a page and a headset's page outside its session ignore an ask sent to them (by hand on
+    // the socket, as any member of the room could), saying so in their log, nothing asked there
+    const idB = await B.evaluate(() => HOST.collab.id);
+    await A.evaluate(([b, h]) => { const ws = HOST.collab.internals().ws; for (const to of [b, h]) ws.send(JSON.stringify({ t: 'fx', k: 'q.ask', v: { to, how: 'check', n: 7, at: HOST.collab.now() } })); }, [idB, id4]);
+    const notHere = () => window.__collabLog.some(e => e.ev === 'asked: not here' && e.why === 'not a headset in a session');
+    const n8b = await until(B, notHere, null, 8000), n8h = await until(H4, notHere, null, 8000);
+    const s8 = await Promise.all([B, H4].map(P => P.evaluate(() => ({ cur: HOST.collab.staff().cur, eye: HOST.collab.eye().shown }))));
+    check('staff: a page and a headset\'s page outside its session ignore an ask sent to them (asked: not here, nothing asked there)',
+      n8b && n8h && s8.every(s => !s.cur && !s.eye), JSON.stringify({ n8b, n8h, s8 }));
+    // two pages ask one headset at once: it takes one ask and ignores the other (too soon); both pages' rows follow the one it
+    // took (no "no answer" left on the page whose ask it ignored), and its Yes reaches both, with how long ago
+    await B.evaluate(() => HOST.dev.set(true));
+    const too0 = await H2.evaluate(() => window.__collabLog.filter(e => e.ev === 'asked: too soon').length);
+    const two = [await A.evaluate(id => HOST.collab.askSend(id, 'check', true), ids[1]), await B.evaluate(id => HOST.collab.askSend(id, 'check', true), ids[1])];
+    const q9 = await until(H2, () => HOST.collab.eye().shown && HOST.collab.eye().why === 'staff' && HOST.collab.overlay().eye.mesh.visible, null, 15000);
+    const too9 = await until(H2, n => window.__collabLog.filter(e => e.ev === 'asked: too soon').length > n, too0, 5000);
+    const y9 = await press(H2, 'eye:yes');
+    const re9 = /asked: checked by eye, (just now|\d+ s ago)/;
+    const a9 = await says(A, NM[1], re9) && await says(B, NM[1], re9);
+    const r9 = [(await rows(A)).find(r => r.name === NM[1]), (await rows(B)).find(r => r.name === NM[1])];
+    check('staff: two pages ask one headset at once: it takes one and ignores the other (too soon); after its Yes both pages\' rows say asked: checked by eye with how long ago, neither no answer',
+      two[0] && two[1] && q9 && too9 && y9 === 'pressed' && a9 && r9.every(r => r && !/no answer/.test(r.text)), JSON.stringify({ two, q9, too9, y9, a9, r9 }));
+    await B.evaluate(() => HOST.dev.set(false));
+    // the headset's side of the distance: R.cmp (how far the shared space puts another's calibration, 12.3 cm) goes out with
+    // presence as cm 12 and whose (cb)
+    const so = await H1.evaluate(() => { const R = HOST.room.internals(), was = R.cmp; R.cmp = { d: 0.123, a: 1.5, by: 'zz' }; const lu = HOST.collab.staff().lu; R.cmp = was; return lu; });
+    // the first headset's presence patched from here on (window.__luPatch: each field set, or left out where null), as
+    // another state of it or an older app would send it
+    await H1.evaluate(() => { const ws = HOST.collab.internals().ws, s0 = ws.send.bind(ws); window.__luPatch = null;
+      ws.send = d => { try { const F = window.__luPatch, m = F && JSON.parse(d); if (m && m.t === 'fx' && /^p\./.test(m.k) && m.v && m.v.lu) { for (const f in F) { if (F[f] === null) delete m.v.lu[f]; else m.v.lu[f] = F[f]; } d = JSON.stringify(m); } } catch (e) { /* as it was */ } return s0(d); }; });
+    const patch = F => H1.evaluate(F => { window.__luPatch = F; }, F);
+    const row = (P, nm) => P.evaluate(nm => { const l = [...document.querySelectorAll('#shared .sh-lu li')].find(q => (q.querySelector('b') || {}).textContent === nm);
+      return l ? { cls: l.className, text: l.textContent, warn: [...l.querySelectorAll('.sh-ask.warn')].map(s => s.textContent) } : null; }, nm);
+    await patch({ cm: 12, cb: ids[1] });
+    const c10 = await says(A, NM[0], /12 cm from Birch's calibration/), r10 = await row(A, NM[0]), rb10 = await row(B, NM[0]);
+    await patch({ cm: 4, cb: ids[1] });
+    const c10b = await says(A, NM[0], /\b4 cm from Birch's calibration/), r10b = await row(A, NM[0]);
+    check('staff: the distance from another headset\'s calibration (R.cmp 12.3 cm) goes out with presence as cm 12 and whose; the developer-mode page\'s row says 12 cm from Birch\'s calibration in amber (over 10 cm), 4 cm not in amber; the page without developer mode says nothing of it',
+      !!so && so.cm === 12 && so.cb === 'zz' && c10 && !!r10 && r10.warn.some(s => /12 cm from Birch/.test(s)) && !!rb10 && !/calibration/.test(rb10.text) && c10b && !!r10b && !r10b.warn.some(s => /calibration/.test(s)),
+      JSON.stringify({ so, c10, r10, rb10, c10b, r10b }));
+    // Ask the unchecked leaves out a headset not lined up (the third: its crosses off the spots, by eye: its guide, or a
+    // person) and one that said Later in the last 5 minutes (the first, unchecked here by its patch); Later 6 minutes ago is
+    // asked again
+    const T1 = await H1.evaluate(() => HOST.collab.now());
+    await patch({ ck: '', qh: null, qa: 'later', qw: null, qe: T1 - 1000, cm: null, cb: null });
+    const l11 = await says(A, NM[0], /not checked yet.*asked: later, just now/);
+    const u11 = await A.evaluate(() => HOST.collab.asks().unchecked), r11 = await row(A, NM[2]);
+    await patch({ ck: '', qh: null, qa: 'later', qw: null, qe: T1 - 360000, cm: null, cb: null });
+    const l11b = await says(A, NM[0], /asked: later, 6 min ago/);
+    const u11b = await until(A, id => HOST.collab.asks().unchecked.includes(id), ids[0], 5000), u11c = await A.evaluate(() => HOST.collab.asks().unchecked);
+    check('staff: Ask the unchecked leaves out a headset not lined up (its crosses off the spots, by eye) and one that said Later a moment ago; Later 6 minutes ago is asked again',
+      l11 && !u11.includes(ids[0]) && !u11.includes(ids[2]) && !!r11 && r11.cls === 'bad' && l11b && u11b && !u11c.includes(ids[2]), JSON.stringify({ l11, u11, r11, l11b, u11b, u11c }));
+    // an older app: the first headset's presence without the new fields reads as before on the developer-mode page: the
+    // same words as the other page's, no buttons, never asked by Ask the unchecked
+    await patch({ qn: null, qh: null, qt: null, qa: null, qw: null, qe: null, cm: null, cb: null });
     const old = await until(A, nm => { const l = [...document.querySelectorAll('#shared .sh-lu li')].find(q => (q.querySelector('b') || {}).textContent === nm); return !!l && !l.querySelector('button') && !/asked/.test(l.textContent); }, NM[0], 15000);
     await sleep(600);
     const ro = (await rows(A)).find(r => r.name === NM[0]), rbo = (await rows(B)).find(r => r.name === NM[0]), uo = await A.evaluate(() => HOST.collab.asks().unchecked);

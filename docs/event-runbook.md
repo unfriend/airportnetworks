@@ -197,9 +197,12 @@ answers the menu's *Are you in the same room as the others?* before it talks or 
    Stories screen, or `#dev=on` in its link; never on guests' headsets). Each headset's row in *Setting up a room* then
    has **Ask to check** and **Re-align**, and under the list **Ask the unchecked**:
    - Keep the Shared dialog open on *Setting up a room* and watch it while people put headsets on.
-   - Press **Ask the unchecked** once the headsets are in AR: each one not checked this session is asked, one a second.
-     Its wearer sees the two orange crosses and *The room's staff asked you to check.*; **Yes** reads *asked: checked by
-     eye* on the laptop.
+   - Press **Ask the unchecked** once the headsets are in AR: each one lined up and not checked this session is asked,
+     one a second. Its wearer sees the two orange crosses and *The room's staff asked you to check.*; **Yes** reads
+     *asked: checked by eye, just now* on the laptop.
+   - **Ask the unchecked** leaves out a headset not lined up yet (its own *Room setup* is on: let it finish, or walk
+     over), one whose crosses were off (walk over) and one that said **Later** in the last 5 minutes. Press it again a
+     few minutes later for the rest. A row's own buttons ask any headset at once.
    - A row in amber (a check over 10 cm out, or *12 cm from Anna's calibration*): press **Ask to check** on that row.
      Crosses off: **Re-align** on the row asks the wearer first (*The staff would like to line you up again*, **Re-align**
      or **Later**); nothing moves until they press it, and its check by eye comes after.
@@ -208,6 +211,8 @@ answers the menu's *Are you in the same room as the others?* before it talks or 
    - One ask a headset every 10 s (the buttons grey meanwhile). A headset in VR opens its *Room setup* in place of the
      crosses (*asked: its room setup guide opened (in VR ...)*). A headset in bench mode or on a performance run ignores
      an ask. A headset on an older app has no buttons: walk over.
+   - Each answer says how long ago (*just now*, *40 s ago*, *3 min ago*): an answer from before a break is an old one.
+     Two laptops may ask: a headset takes one ask in 10 s, and both laptops show what it answered.
    A room starts as a shared Stories screen (since v109): the page that
    starts it (or the first headset, in a room started in a headset) makes the room's arc of story cards, and the first
    headset in the room (aligned, in the room with the others) puts it where it stands, the cards in front of it as on a headset on its own (in a room whose first headset calibrates on the spots, once that is done). Every
@@ -443,7 +448,7 @@ stands. Details: [tools/studio/README.md](../tools/studio/README.md) (the format
 | Headsets not lined up | **Check at A** (**Room setup**, *Check*) says how far one headset is from the spots, **Touch the spot** (**Check here**) how far two are apart. **Calibrate** on the two spots and check again; or the guide's last page: **Re-align** on the headset that is off, then check again; look at the orange crosses (menu open). *Not in the others' shared space* or *Shared space not usable*: calibrate on the spots, or press **Fresh shared space** twice (every page moves to `/s/1/` and the like, headsets leave AR; start one, wait for *Room ready*, then the others; rooms and calibrations stay). Last resort: relay/README.md, "Starting the shared space afresh". |
 | *Quest Browser ... here, ... on ...* | Versions differ: update both; meanwhile calibrate on the spots. |
 | *No shared space (check the WebXR flag ...)*, *No room scan here*, *Shared space switched off here* | Section 1's settings and Space Setup; **Shared space: off** switches it on. Or calibrate on the spots. |
-| A headset's row amber, or not checked | Laptop in developer mode, *Setting up a room*: **Ask to check** on its row (or **Ask the unchecked**). *asked: checked by eye*: done. *its crosses off the spots*: **Re-align** on its row (the wearer presses **Re-align**), then its check by eye; still off: walk over and **Calibrate** on the spots. *later*, *could not ask* or no answer in 60 s: walk over. |
+| A headset's row amber, or not checked | Laptop in developer mode, *Setting up a room*: **Ask to check** on its row (or **Ask the unchecked**, which skips a headset not lined up yet or that said *Later* in the last 5 minutes). *asked: checked by eye*: done. *its crosses off the spots*: **Re-align** on its row (the wearer presses **Re-align**), then its check by eye; still off: walk over and **Calibrate** on the spots. *later*, *could not ask* or no answer in 60 s: walk over. |
 | Off after standby | The headset asks *Are both crosses on your spots?* (AR, a room with spots) and looks for its spots again by itself (no message to leave AR since v124). Crosses off the spots: **No, calibrate again**. Through the shared space: wait 20 s, then **Re-align**. Still off: **Calibrate**. |
 | Calibrate after every restart, or *Anchors not saved (the store is full)* | Clear Quest Browser's cookies and site data on that headset, then calibrate. |
 | No sound | Every story has a narration. A page plays nothing until **Sound** is pressed (**Sound off** turns it on). In a headset session the effects play from the start and the narration is off until that headset turns it on (the story panel's **Narration** button or the menu's **Narration** row), or a guide presses **Narration for everyone here: On for all** (the menu's **Circles** tab) or **Narration** in the Shared dialog; the menu's **Sound** row is that headset's own mute. Then the headset's volume; stand within 1.5 m of the station's spot. **Sound check**: press both beeps; hearing one, choose it (**Web Audio** or **Audio element**); **Reset** unmutes and goes back to **Automatic**. Photograph its lines for the developer. |
