@@ -44,15 +44,29 @@ function statusMd(s) {
   const rel = R => (R.servedShell && R.shell && R.servedShell === R.shell.id && R.served ? R.served
     : R.release && R.served && R.served !== R.release ? `${R.release} (the site serves ${R.served}: not reloaded yet)` : R.release);
   // (SPEC 26.3: each helper's kind, quest or phone; SPEC 26.5: the page's wake lock when it says)
-  const rows = s.headsets.map(h => { const R = h.report || {}; return [h.hs, ago(h.ago), h.phase, h.why, h.xr || 'page', [R.device, R.model].filter(Boolean).join(' ') || null, R.story, R.mode, rel(R), R.battery, R.wake, h.job, h.adb ? ago(h.adb.ago) + (h.adb.kind === 'phone' ? ' (phone' + (h.adb.as === 'adb' ? ', as adb' : '') + ')' : h.adb.as === 'adb' ? ' (as adb)' : '') : '-']; });
-  L.push(rows.length ? table(['headset', 'seen', 'phase', 'why', 'session', 'device', 'story', 'mode', 'release', 'battery', 'wake', 'job', 'adb helper'], rows) : 'No headset seen in the last ten minutes.');
+  // (L3, SPEC 36.4: the name its own helper goes by, which --hs also takes; '-' none)
+  const rows = s.headsets.map(h => { const R = h.report || {}; return [h.hs, nameOf(s, h.hs) || '-', ago(h.ago), h.phase, h.why, h.xr || 'page', [R.device, R.model].filter(Boolean).join(' ') || null, R.story, R.mode, rel(R), R.battery, R.wake, h.job, h.adb ? ago(h.adb.ago) + (h.adb.kind === 'phone' ? ' (phone' + (h.adb.as === 'adb' ? ', as adb' : '') + ')' : h.adb.as === 'adb' ? ' (as adb)' : '') : '-']; });
+  L.push(rows.length ? table(['headset', 'name', 'seen', 'phase', 'why', 'session', 'device', 'story', 'mode', 'release', 'battery', 'wake', 'job', 'adb helper'], rows) : 'No headset seen in the last ten minutes.');
   // (SPEC 34: each headset's long run after a release, as its last report said it)
   const lr = s.headsets.map(h => [h.hs, h.report && h.report.long]).filter(([, g]) => g && typeof g === 'object' && g.n !== undefined).map(([hs, g]) => `${hs}: ${clean(String(g.plan || ''))} after shell ${clean(String(g.n || '?'))}, ` +
     (g.done ? (g.why ? 'stopped (' + clean(String(g.why)) + ')' : `all ${cell(g.of)} parts posted`) : (+g.k ? `${cell(g.k)} of ${cell(g.of)} parts posted, ` : 'not begun, ') + (+g.left > 0 ? `waits ${Math.ceil(+g.left / 60)} more min of quiet` : g.session ? `waits for a ${clean(String(g.session))} session` : 'next part when idle')));
   if (lr.length) L.push('', 'The long run (posted by itself only when the headset is quiet, SPEC 34): ' + lr.join('; ') + '.');
-  if (s.adb && s.adb.length) L.push('', 'The adb helper' + (s.adb.length > 1 ? 's' : '') + ': ' + s.adb.map(a => (a.hs === 'adb' ? 'asking as adb (it has not read the page\'s id)' : 'beside ' + a.hs) + ` (${a.kind || 'quest'}), ` + ago(a.ago) + ' ago').join('; ') + '.');
+  if (s.adb && s.adb.length) L.push('', 'The adb helper' + (s.adb.length > 1 ? 's' : '') + ': ' + s.adb.map(a => (a.name ? clean(a.name) + ' ' : '') + (a.hs === 'adb' ? 'asking as adb (it has not read the page\'s id)' : 'beside ' + a.hs) + ` (${a.kind || 'quest'}), ` + ago(a.ago) + ' ago').join('; ') + '.');
   L.push('', `Jobs: ${s.queued} queued, ${s.running} running. Script jobs: ${s.scripts ? 'on (--bench-scripts)' : 'off'}.`);
   return L.join('\n');
+}
+// (L3, SPEC 36.4) the name a page's own helper goes by (the adb helper's --name, which fleet watch gives each), '' none; and
+// --hs's value as a page's id: an id as it is, else the page whose helper has that name
+const NAME_RE = /^[a-z][a-z0-9-]{0,15}$/;
+const nameOf = (s, hs) => { const a = (s.adb || []).filter(x => x.hs === hs && x.name).sort((x, y) => x.ago - y.ago)[0]; return a ? clean(a.name) : ''; };
+function hsByName(s, v) {
+  if (/^[a-z0-9]{8}$/.test(v)) return v;
+  const own = [...new Set((s.adb || []).filter(a => a.name === v && /^[a-z0-9]{8}$/.test(a.hs)).map(a => a.hs))];
+  if (own.length === 1) return own[0];
+  const names = [...new Set((s.adb || []).filter(a => a.name).map(a => a.name + (a.hs === 'adb' ? ' (no page read yet)' : ' = ' + a.hs)))].sort();
+  if (own.length > 1) die(`--hs ${v}: helpers named ${v} serve ${own.join(' and ')}: say which by its id.`);
+  if ((s.adb || []).some(a => a.name === v)) die(`--hs ${v}: its helper has not read its page's id yet (it asks as adb): wait until status shows it beside a page, or use the id.`, 3);
+  die(`--hs ${v}: no adb helper goes by that name. ` + (names.length ? 'Named: ' + names.join(', ') + '.' : 'None is named (on the owner\'s computer: node tools/bench/adb/adb.mjs fleet watch).'), 3);
 }
 // a headset that asked within the last minute (the one named, or any)
 const listening = (s, hs) => s.headsets.filter(h => h.ago <= 60 && (!hs || h.hs === hs));
@@ -259,9 +273,9 @@ function ambiguous(s, job) {
   if (job.hs) return '';
   // (pages listening: asked within the last minute, as a page in bench mode asks at least every 25 s; one listed but
   // silent for minutes, a headset asleep or a closed tab, takes nothing and is not counted)
-  const pages = listening(s), name = h => { const R = h.report || {}; return h.hs + (R.model || R.device ? ' (' + [R.device, R.model].filter(Boolean).map(clean).join(', ') + ')' : ''); };
-  if (job.to !== 'adb' && pages.length > 1) return `${pages.length} bench pages are listed (${pages.map(name).join(', ')}): say which with --hs <id>.`;
-  if (job.to === 'adb' && job.kind !== 'phone' && (pages.length > 1 || helping(s).length > 1)) return `${helping(s).length} adb helpers listen beside ${pages.map(name).join(', ') || 'no page yet'}: say which with --hs <id> or --phone.`;
+  const pages = listening(s), name = h => { const R = h.report || {}, n = nameOf(s, h.hs), d = [n, R.device, R.model].filter(Boolean).map(clean); return h.hs + (d.length ? ' (' + d.join(', ') + ')' : ''); };
+  if (job.to !== 'adb' && pages.length > 1) return `${pages.length} bench pages are listed (${pages.map(name).join(', ')}): say which with --hs <id> (or its helper's name).`;
+  if (job.to === 'adb' && job.kind !== 'phone' && (pages.length > 1 || helping(s).length > 1)) return `${helping(s).length} adb helpers listen beside ${pages.map(name).join(', ') || 'no page yet'}: say which with --hs <id> (or its helper's name) or --phone.`;
   return '';
 }
 async function postJob(job, o) {
@@ -530,10 +544,14 @@ for (let i = 1; i < argv.length; i++) {
 const WAIT = O.wait ? +O.wait : 0;   // (0: as long as the job's own ttl and limit, v238)
 if (O.wait !== undefined && !(+O.wait > 0)) die('Usage: --wait <seconds>');
 if (O.hold !== undefined && !(+O.hold >= 10 && +O.hold <= 1800)) die('Usage: --hold <seconds> (10 to 1800)');
-if (O.hs !== undefined && !/^[a-z0-9]{8}$/.test(O.hs)) die('Usage: --hs <a headset\'s or phone\'s id: eight letters and digits, as status lists them>');
+if (O.hs !== undefined && !/^[a-z0-9]{8}$/.test(O.hs) && !NAME_RE.test(O.hs)) die('Usage: --hs <a headset\'s or phone\'s id: eight letters and digits, as status lists them; or the name its adb helper goes by, as status lists it>');
+// (L3, SPEC 36.4: a name read as its page's id, from the relay's list of helpers, before anything else)
+if (O.hs !== undefined && !/^[a-z0-9]{8}$/.test(O.hs)) { const id = hsByName(await heads(), O.hs); console.error(`--hs ${O.hs}: the page ${id}.`); O.hs = id; }
 if (O.view !== undefined && !['fixed', 'near', 'inside', 'asis'].includes(O.view)) die('Usage: --view fixed (the default: the story at one place in front of the eyes, however the headset lies), near (the head moved to a third of its distance from the scene\'s centre), inside (the head at the scene\'s centre) or asis');
 const USAGE = `Usage: node tools/bench/bench.mjs <command>
-  status                                    the headsets listening and the adb helpers, each a quest's or a phone's (exit 3: none)
+  status                                    the headsets listening and the adb helpers, each a quest's or a phone's, and the
+                                            name each helper goes by (exit 3: none)
+--hs takes a page's id, or the name its adb helper goes by (node tools/bench/adb/adb.mjs fleet watch names each).
   send <cmd> [key=value ...] [--need xr|ar|vr|page|any] [--with occl=off,auto=false|asis] [--view fixed|near|inside|asis] [--hs id] [--label text] [--limit s] [--wait s] [--no-wait] [--md out.md] [--json] [--trace]
                                             one step as a job (report, open story=cdk5, seek chapter=1 play=true, explore tab=0,
                                             set name=occl value=off, measure sec=10, rays preset=sweep sec=10 measure=true,

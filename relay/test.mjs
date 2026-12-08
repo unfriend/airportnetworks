@@ -2780,6 +2780,15 @@ async function benchLoopSteps(rq, B, H, T, PASS) {
     const st = (await rq(B, 'GET', '/api/bench')).json();
     const by = (hs, kind) => st.adb.some(a => a.hs === hs && a.kind === kind);
     ok(by(HSQ, 'quest') && by(HSP, 'phone') && by('adb', 'quest') && by('adb', 'phone'), 'GET /api/bench lists each helper with its kind, and two asking as adb both (' + JSON.stringify(st.adb.map(a => a.hs + ' ' + a.kind)) + ')');
+    // (L3, SPEC 36.4: a helper's name, listed beside it; several named ones still asking as adb each listed; a bad name refused)
+    ok((await rq(B, 'GET', `/api/bench/next?role=adb&hs=${HSQ}&kind=quest&name=Bad%20Name&wait=0`)).status === 400, 'a helper\'s name that is not one: 400');
+    await rq(B, 'GET', `/api/bench/next?role=adb&hs=${HSQ}&kind=quest&name=q3a&wait=0`);
+    await rq(B, 'GET', '/api/bench/next?role=adb&kind=quest&name=q2a&wait=0');
+    await rq(B, 'GET', '/api/bench/next?role=adb&kind=quest&name=q2b&wait=0');
+    const sn = (await rq(B, 'GET', '/api/bench')).json(), named = (hs, n) => sn.adb.some(a => a.hs === hs && a.name === n);
+    ok(named(HSQ, 'q3a') && named('adb', 'q2a') && named('adb', 'q2b') && sn.adb.some(a => a.hs === 'adb' && a.kind === 'quest' && !a.name), 'named helpers listed with their names, two named ones asking as adb both, the unnamed one still (' + JSON.stringify(sn.adb.map(a => a.hs + ' ' + (a.name || '-'))) + ')');
+    const hq = sn.headsets.find(x => x.hs === HSQ);
+    ok(!hq || (hq.adb && hq.adb.name === 'q3a'), 'the headset\'s own helper carries its name in its row (' + JSON.stringify(hq && hq.adb) + ')');
     const phone = { from: 1, to: 2, n: 2, cols: ['t', 'level', 'tempC', 'thermal'], rows: [[1, 80, 31.5, 0], [2, 79, 33.1, 1]], all: { tempC0: 31.5, tempC1: 33.1, thermalMax: 1, level0: 80, level1: 79 } };
     ok((await rq(B, 'POST', `/api/bench/jobs/${jp}/adb`, { vrapi: null, phone, notes: 'phone: 2 rows' })).status === 200, 'the phone\'s rows posted as phone');
     ok((await rq(B, 'POST', `/api/bench/jobs/${jp}/adb`, { phone: 'hot' })).status === 400, 'phone that is not an object: 400');

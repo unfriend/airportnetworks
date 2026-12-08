@@ -4,7 +4,7 @@
 // tools/bench/bench.mjs against it: overlay put from a scratch copy (only the changed file sent), status, clear, refused
 // through a main-site address, when the copy's shell differs and when a shell file changed there (the overlay's list of
 // them the relay's APP_FILES less the licences, README.txt and the logbook's page), --dry; a job without --hs refused while two bench pages
-// are listed (and an adb job while two helpers listen); send --trace (the trace job for the page job's measure step); ab --read (the verdict's order), budget --read --against --write
+// are listed (and an adb job while two helpers listen); helpers by name (status, --hs q3a, L3); send --trace (the trace job for the page job's measure step); ab --read (the verdict's order), budget --read --against --write
 // (a chapter list NOT COMPARABLE for the run's row), budget --stale, replay --read, checks (control characters stripped)
 // and show of a trace, a phone's rows and a recording, on records this test writes; every shipped plan cut into jobs the
 // relay's parseJob takes, and a plan it would refuse stopped by run (--dry too) and send before anything is posted. Exits 1 on a failure.
@@ -130,7 +130,7 @@ try {
     // missing from it until 8 December 2026, so a changed takes.js was overlaid over without a word)
     const set = (file, name) => { const m = new RegExp('const ' + name + ' = new Set\\(\\[([\\s\\S]*?)\\]\\)').exec(fs.readFileSync(path.join(REPO, file), 'utf8')); return new Set(m ? [...m[1].replace(/\/\/[^\n]*/g, '').matchAll(/'([^']+)'/g)].map(x => x[1]) : []); };
     const top = set('tools/bench/cmd/overlay.mjs', 'APP_TOP'), files = set('relay/server.mjs', 'APP_FILES');
-    const NOT = new Set(['three.LICENSE.txt', 'PEERJS-LICENSE.txt', 'LICENSE', 'NOTICE.md', 'README.txt', 'logbook.html', 'logbook.js', 'logbook.css']);
+    const NOT = new Set(['three.LICENSE.txt', 'PEERJS-LICENSE.txt', 'LICENSE', 'NOTICE.md', 'README.txt', 'logbook.html', 'logbook.js', 'logbook.css', 'architecture.html']);   // (architecture.html: a public page beside the app since v334, no story's page loads it)
     const missing = [...files].filter(f => !top.has(f) && !NOT.has(f)), extra = [...top].filter(f => !files.has(f));
     ok(top.size > 10 && files.size > 10 && !missing.length && !extra.length, 'APP_TOP is the relay\'s APP_FILES less the licences, README.txt and the logbook\'s page (missing: ' + (missing.join(', ') || 'none') + '; not the relay\'s: ' + (extra.join(', ') || 'none') + ')');
     const G = path.join(T, 'copy-shell');
@@ -179,7 +179,7 @@ try {
     await fetch(BASE + '/api/bench/next?role=adb&hs=pagea001&kind=quest&wait=0', { headers: H });
     await fetch(BASE + '/api/bench/next?role=adb&hs=pageb002&kind=phone&wait=0', { headers: H });
     const a = tool(['send', 'devshot', '--to', 'adb', '--no-wait']);
-    ok(a.code === 1 && /--hs <id> or --phone/.test(a.err), 'an adb job without --hs or --phone: refused (' + a.err.trim() + ')');
+    ok(a.code === 1 && /--hs <id> \(or its helper's name\) or --phone/.test(a.err), 'an adb job without --hs or --phone: refused (' + a.err.trim() + ')');
     const p = tool(['send', 'devshot', '--to', 'adb', '--phone', '--no-wait']);
     ok(p.code === 0, 'with --phone: posted (' + p.err.trim() + ')');
     const rec = (await api('/api/bench/jobs/' + p.out.trim())).j;
@@ -188,6 +188,31 @@ try {
     const st = tool(['status']);
     ok(/\(quest\)/.test(st.out) && /\(phone\)/.test(st.out), 'status names each helper\'s kind');
     ok(tool(['send', 'report', '--phone', '--no-wait']).code === 1, '--phone on a page job: a usage error');
+  });
+  // (L3, SPEC 36.4: helpers named by fleet watch, the name in status and taken by --hs)
+  await step('helpers by name: status names each page\'s helper, --hs takes the name, an unknown name or one not beside a page refused', async () => {
+    await api('/api/bench/hello', { hs: 'pagea001', report: { model: 'Quest 3', phase: 'idle' } });
+    await api('/api/bench/hello', { hs: 'pagec003', report: { model: 'Quest 2', phase: 'idle' } });
+    await fetch(BASE + '/api/bench/next?role=adb&hs=pagea001&kind=quest&name=q3a&wait=0', { headers: H });
+    await fetch(BASE + '/api/bench/next?role=adb&hs=pagec003&kind=quest&name=q2a&wait=0', { headers: H });
+    await fetch(BASE + '/api/bench/next?role=adb&kind=quest&name=q2b&wait=0', { headers: H });
+    const st = tool(['status']);
+    ok(/\| pagea001 \| q3a \|/.test(st.out) && /\| pagec003 \| q2a \|/.test(st.out) && /\| name \|/.test(st.out) && /q2b asking as adb/.test(st.out) && /q3a beside pagea001/.test(st.out), 'status: a name column, each page\'s helper by its name; a named helper still asking as adb said (' + st.out.slice(0, 900) + ')');
+    const g = tool(['send', 'report', '--hs', 'q2a', '--no-wait']);
+    const rec = g.code === 0 ? (await api('/api/bench/jobs/' + g.out.trim())).j : null;
+    ok(g.code === 0 && rec && rec.hs === 'pagec003' && /--hs q2a: the page pagec003/.test(g.err), '--hs q2a: the job goes to that helper\'s page (' + g.all.trim().slice(0, 300) + ')');
+    if (rec) await api('/api/bench/jobs/' + rec.id + '/delete', {});
+    const a = tool(['send', 'devshot', '--to', 'adb', '--hs', 'q3a', '--no-wait']);
+    const ra = a.code === 0 ? (await api('/api/bench/jobs/' + a.out.trim())).j : null;
+    ok(a.code === 0 && ra && ra.hs === 'pagea001' && ra.to === 'adb', 'an adb job --hs q3a: to that helper (' + a.all.trim().slice(0, 300) + ')');
+    if (ra) await api('/api/bench/jobs/' + ra.id + '/delete', {});
+    const u = tool(['send', 'report', '--hs', 'q9z', '--no-wait']);
+    ok(u.code === 3 && /no adb helper goes by that name/.test(u.err) && /q3a = pagea001/.test(u.err) && /q2b \(no page read yet\)/.test(u.err), 'an unknown name: exit 3, the names listed (' + u.err.trim() + ')');
+    const w = tool(['send', 'report', '--hs', 'q2b', '--no-wait']);
+    ok(w.code === 3 && /has not read its page's id yet/.test(w.err), 'a name whose helper has read no page yet: exit 3, said (' + w.err.trim() + ')');
+    ok(tool(['send', 'report', '--hs', 'Bad Name', '--no-wait']).code === 1, '--hs neither an id nor a name: a usage error');
+    const p = tool(['send', 'report', '--no-wait']);
+    ok(p.code === 1 && /pagea001 \(q3a, Quest 3\)/.test(p.err) && /its helper's name/.test(p.err), 'without --hs among several pages: refused, each page with its helper\'s name (' + p.err.trim() + ')');
   });
   // ---- records the test writes, read back as the tool reads a job's record
   await step('send --trace: the trace job posted for the page job\'s measure step, to the helper beside the page that took it', async () => {

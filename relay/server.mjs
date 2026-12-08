@@ -44,7 +44,7 @@ import { makeOsc, encode as oscEncode, parseTarget, parseIn, OSC_RATE, OSC_IN_RA
 import { MAX_BODY as NET_BODY, MAX_NETS, NET_ID, parseNet, gzip as netGzip, folderStore as netsFolder, r2Store as netsR2 } from './nets.mjs';
 import { MAX_JOB, MAX_JOBS, MAX_QUEUED, MAX_BYTES, MAX_HEADS, MAX_POLLS, MAX_HELLO, MAX_PROGRESS, MAX_RESULT, MAX_PIC, MAX_PICS, MAX_ADB, MAX_DEVSHOT, MAX_DEVSHOTS, BENCH_DIR, ENDED, HS as BENCH_HS,
   parseJob, parseHello, parseProgress, parseResult, parseAdb, summary as benchSummary, fits as benchFits, order as benchOrder, prune as benchPrune, picName, devshotName,
-  benchFolderStore, benchR2Store, benchMemoryStore, benchJobs, KINDS as BENCH_KINDS, MAIN_HOSTS, parseBenchRoom, lost as benchLost, LOST_WHY as BENCH_LOST_WHY } from './bench.mjs';
+  benchFolderStore, benchR2Store, benchMemoryStore, benchJobs, KINDS as BENCH_KINDS, HELPER_NAME as BENCH_NAME, MAIN_HOSTS, parseBenchRoom, lost as benchLost, LOST_WHY as BENCH_LOST_WHY } from './bench.mjs';
 import { makeOverlay } from './overlay.mjs';
 import { parseCrowd, crowdPose, crowdMembers, nextAt as crowdNext, idOf as crowdId, CROWD_HZ } from './crowd.mjs';
 import { MAX_BODY as NOTE_BODY, MAX_NOTES, MAX_UPDATE, NOTE_ID, newId, parseNote, parseUpdate, folderStore as notesFolder, r2Store as notesR2,
@@ -3520,8 +3520,8 @@ function benchRoom(map, key, seen) {
   if (old !== null) map.delete(old);
 }
 // (the helpers by their page's id and their kind together, SPEC 26.3: two helpers still asking as adb, a Quest's and a phone's,
-// are both kept)
-const benchHelper = (hs, kind, t) => { const k = hs + ' ' + kind; benchRoom(BH.adb, k, v => v.seen); BH.adb.set(k, { hs, kind, seen: t }); };
+// are both kept; L3, SPEC 36.4: and by their name, so several named helpers still asking as adb are each listed)
+const benchHelper = (hs, kind, t, name) => { const k = hs + ' ' + kind + (name ? ' ' + name : ''); benchRoom(BH.adb, k, v => v.seen); BH.adb.set(k, Object.assign({ hs, kind, seen: t }, name ? { name } : {})); };
 const benchJson = async (req, res, max, what) => {
   const text = await smallBody(req, res, max, `${what} is at most ${max >= 1 << 20 ? (max >> 20) + ' MB' : (max >> 10) + ' KB'}`);
   if (text === null) return undefined;
@@ -3586,9 +3586,9 @@ async function benchApi(req, res, url) {
       const anonFor = k => k === null ? null : helpers.filter(a => a.hs === 'adb' && (!k || a.kind === k)).sort((x, y) => y.seen - x.seen)[0] || null;
       for (const h of listed) {
         const own = helpers.filter(a => a.hs === h.hs).sort((x, y) => y.seen - x.seen)[0], a = own || (listed.length === 1 ? anonFor(kindOf(h)) : null);
-        heads.push({ hs: h.hs, seen: h.seen, ago: Math.round((now - h.seen) / 1000), phase: h.phase, why: h.why, xr: h.xr, job: h.job, adb: a ? Object.assign({ seen: a.seen, ago: Math.round((now - a.seen) / 1000), kind: a.kind }, own ? {} : { as: 'adb' }) : null, report: h.report });
+        heads.push({ hs: h.hs, seen: h.seen, ago: Math.round((now - h.seen) / 1000), phase: h.phase, why: h.why, xr: h.xr, job: h.job, adb: a ? Object.assign({ seen: a.seen, ago: Math.round((now - a.seen) / 1000), kind: a.kind }, a.name ? { name: a.name } : {}, own ? {} : { as: 'adb' }) : null, report: h.report });
       }
-      const helper = helpers.map(a => ({ hs: a.hs, kind: a.kind, seen: a.seen, ago: Math.round((now - a.seen) / 1000) }));
+      const helper = helpers.map(a => Object.assign({ hs: a.hs, kind: a.kind, seen: a.seen, ago: Math.round((now - a.seen) / 1000) }, a.name ? { name: a.name } : {}));
       // (v296, SPEC 33: the crowds playing now, by their headset, never a room's code; the relay's CPU so far (user and system
       // ms since it started, its memory), read twice for a stretch's share)
       const cpu = process.cpuUsage(), crowds = [...rooms.values()].filter(r => r.crowd).map(r => { const c = r.crowd; return { hs: r.bench ? r.bench.hs : '', n: c.cfg.n, layout: c.cfg.layout, mine: c.cfg.mine, walk: c.cfg.walk, here: c.cfg.here, sec: Math.round((now - c.t0) / 1000), left: Math.max(0, Math.round((c.until - now) / 1000)), frames: c.tot.frames + c.s.frames, skipped: c.tot.skipped + c.s.skipped }; });
@@ -3619,13 +3619,16 @@ async function benchApi(req, res, url) {
       // (SPEC 26.3: the helper's device, quest or phone; none is quest, an older helper)
       const kind = role === 'adb' ? q.get('kind') || 'quest' : '';
       if (role === 'adb' && !BENCH_KINDS.includes(kind)) return json(res, 400, { error: 'kind: quest or phone' });
+      // (L3, SPEC 36.4: a named helper's name, listed beside it; none from an older one)
+      const hname = role === 'adb' ? q.get('name') || '' : '';
+      if (hname && !BENCH_NAME.test(hname)) return json(res, 400, { error: 'name: the helper\'s name for its headset (a letter, then up to 15 letters, digits or -)' });
       // (SPEC 22.2: every answer to a page carries the overlay, with its token, while --bench-overlay is on; an empty one is
       // then 200 { job: null, ov } instead of 204, which can carry nothing)
       const ov = role === 'page' && !!OVERLAY;
       // (at most MAX_POLLS held at once: one more is answered after a single look)
       const held = BH.polls < MAX_POLLS;
       const wait = held ? Math.max(0, Math.min(25, +q.get('wait') || 0)) * 1000 : 0, ask = { hs, role, xr, kind };
-      if (role === 'adb') benchHelper(hs, kind, now); else benchSeen(hs, { xr });
+      if (role === 'adb') benchHelper(hs, kind, now, hname); else benchSeen(hs, { xr });
       // (a running job of this headset's that was cancelled ends as it asks again; SPEC 34.3: one it no longer runs is lost,
       // failed at once, so nobody waits for it until its limit and a minute)
       if (role === 'page') for (const r of await BENCH.list()) {
@@ -3645,7 +3648,7 @@ async function benchApi(req, res, url) {
           const r = await BENCH.update(c.id, x => { if (!benchFits(x, ask)) return false; x.own = !!x.hs; x.state = 'running'; x.hs = hs; x.taken = Date.now(); x.boot = boot; });   // (own: asked for this headset, kept as it is handed back; boot: the page's, SPEC 34.3)
           if (r && r.state === 'running' && r.hs === hs && r.taken >= now) {
             if (gone) { await BENCH.update(r.id, x => { x.state = 'queued'; x.taken = 0; if (!c.hs) x.hs = ''; }); benchWake(); return; }   // (the asker went meanwhile: back in the queue)
-            log(`bench job ${r.id} taken by ${role === 'adb' ? (hs === 'adb' ? 'the adb helper' : 'the adb helper of ' + hs) + (kind === 'phone' ? ' (phone)' : '') : hs}`);
+            log(`bench job ${r.id} taken by ${role === 'adb' ? (hs === 'adb' ? 'the adb helper' : 'the adb helper of ' + hs) + (hname ? ' named ' + hname : '') + (kind === 'phone' ? ' (phone)' : '') : hs}`);
             if (role === 'page') { const h = BH.heads.get(hs); if (h) h.job = r.id; }
             return json(res, 200, { job: r, ...(ov ? { ov: OVERLAY.next() } : {}) }, noStore);
           }
@@ -3661,7 +3664,7 @@ async function benchApi(req, res, url) {
         }
         await new Promise(r => { wake = r; BH.waiters.add(r); timer = setTimeout(r, Math.min(left, 5000)); });
         BH.waiters.delete(wake); clearTimeout(timer); wake = null;
-        if (role === 'adb') benchHelper(hs, kind, Date.now()); else { const h = BH.heads.get(hs); if (h) h.seen = Date.now(); }
+        if (role === 'adb') benchHelper(hs, kind, Date.now(), hname); else { const h = BH.heads.get(hs); if (h) h.seen = Date.now(); }
       } } finally { if (wait) BH.polls--; }
     }
     // jobs
