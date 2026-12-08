@@ -11,10 +11,13 @@
 // placed items' ordinary records, as Duplicate does. Slices P3 and P4 (8 December 2026): a picture of each prefab, taken as it
 // is saved (its members alone, kept beside it as previews/<its path>.jpg, shown on its card everywhere), and prefabs
 // between relays (Download: one ZIP of it with every file it uses; Upload a prefab...: such a ZIP into this scene, its files
-// brought in by P2's rule, then it is on the shelf). Neither is in the room either.
+// brought in by P2's rule, then it is on the shelf). Neither is in the room either. Slice P5 (8 December 2026): linked
+// copies, below: a placed copy's group keeps a link to its prefab (its record's pf, in the room, layout.json and Undo) and
+// follows the prefab when it is saved again, unless unlinked.
 const PFB = { cache: new Map(), rev: 0, others: null, othersAt: 0, othersBusy: false, othersGen: 0, othersP: null, othersErr: 0, othersAgain: false, othersT: 0,
   open: false, ask: '', askAt: 0,
-  busy: '', note: '', noteC: 'muted', save: null, say: null, keyAsk: false, turnAt: -1, turnN: 0, q: [], reading: 0, revT: 0 };
+  busy: '', note: '', noteC: 'muted', save: null, say: null, keyAsk: false, turnAt: -1, turnN: 0, q: [], reading: 0, revT: 0,
+  fT: 0, fBusy: false, fAgain: null, fNext: null, fSaving: new Set(), fP: null, fShelf: -1e9, fNote: null, hand: null, handNext: null, held: new Map() };
 const PF_TURN = 2;   // (the models a placed prefab clones a frame at most: a large placement builds across frames)
 const PF_READS = 3;   // (the shelf's prefab files read at once, each up to 1 MB: many scenes' prefabs come in a few at a time)
 const PF_MAX = 1 << 20;   // (a prefab's file at most: the relay's MAX_PREFAB)
@@ -26,7 +29,8 @@ const pfPathOf = name => 'prefabs/' + safeSeg(pfName(name) || 'Prefab') + '.json
 // bench's dry run)
 const pfCanSave = () => canWrite() && !!SRC.prefabs && editOn() && !benchDry();
 const pfSay = (id, text, c, left) => { PFB.say = { id, text: text || '', c: c || 'muted', left: left || '' }; dirty(true); };
-function pfSig() { return [PFB.rev, PFB.busy, PFB.note, PFB.noteC, PFB.open, PFB.ask, PFB.keyAsk, PFB.save && [PFB.save.id, PFB.save.name, PFB.save.ask, PFB.save.busy].join(), PFB.say && [PFB.say.id, PFB.say.text, PFB.say.left].join(), PFB.others ? PFB.others.length : -1, PFB.othersBusy, !!SRC.prefabs].join('/'); }
+function pfSig() { return [PFB.rev, PFB.busy, PFB.note, PFB.noteC, PFB.open, PFB.ask, PFB.keyAsk, PFB.save && [PFB.save.id, PFB.save.name, PFB.save.ask, PFB.save.busy].join(), PFB.say && [PFB.say.id, PFB.say.text, PFB.say.left].join(), PFB.others ? PFB.others.length : -1, PFB.othersBusy, !!SRC.prefabs,
+  PFB.fNote && PFB.fNote.text, PFB.hand && PFB.hand.text, [...PFB.held.values()].join(), PFB.fBusy, UNDO.length, UNDO[UNDO.length - 1] === (PFB.fNote && PFB.fNote.step), UNDO[UNDO.length - 1] === (PFB.hand && PFB.hand.step)].join('/'); }
 
 // ------------------------------------------------------------- the eye --
 // where you are, in the scene's frame: your head in a headset, the camera in Walk view and in Orbit view
@@ -55,7 +59,8 @@ function pfCapture(it) {
   for (let more = true; more;) { more = false; for (const q of seqs) if (!take.has(q.id) && q.rec.ev.every(e => take.has(e.on))) { take.set(q.id, q); more = true; } }
   // (a sequence that also acts on items outside stays behind, said)
   for (const q of seqs) if (!take.has(q.id) && q.rec.ev.some(e => take.has(e.on))) { const e = q.rec.ev.find(f => !take.has(f.on)); left.push(PREF.OUT['q ev[].on'].say(q.rec.name, pfNameOf(e.on), where)); }
-  const clean = m => { const r = JSON.parse(JSON.stringify(m.rec)); delete r.locked; delete r.trk; delete r.puppet; if (m.kind === 'v') delete r.play; return r; };
+  // (and a group's link to a prefab: a prefab's own group follows nothing, P5)
+  const clean = m => { const r = JSON.parse(JSON.stringify(m.rec)); delete r.locked; delete r.trk; delete r.puppet; delete r.pf; if (m.kind === 'v') delete r.play; return r; };
   let recs = [...take.values()].map(m => ({ id: m.id, kind: m.kind, rec: clean(m) }));
   if (g) { const r = clean(g); r.items = ms.map(m => m.id); recs.push({ id: g.id, kind: 'g', rec: r }); }
   // (the references out, by rule, until none is left: a record left out may leave others pointing out)
@@ -108,9 +113,9 @@ function pfDropEntry(rec, path, id) {
 }
 // the prefab's file: a layout.json's lists in the prefab's frame (its pivot the origin, the scene's axes), one item a line
 // as the relay writes a layout (relay/scenes.mjs, layoutText)
-function pfFile(C, name) {
+function pfFile(C, name, saved) {
   const recs = PREF.toFrame(C.recs, C.pivot), by = HOST.collab && HOST.collab.joined && HOST.collab.name;
-  const o = { studio: 1, prefab: 1, name, saved: new Date().toISOString() };
+  const o = { studio: 1, prefab: 1, name, saved: saved || new Date().toISOString() };
   if (by) o.by = String(by).slice(0, 40);
   Object.assign(o, { from: STU.scene, front: C.front, box: C.box });
   for (const [k, ln] of LAYOUT_LISTS) { const L = recs.filter(x => x.kind === k).map(x => Object.assign({ id: x.id }, x.rec)); if (L.length) o[ln] = L; }
@@ -145,8 +150,8 @@ function pfLights() {
   g.traverse(o => o.layers.set(PF_LAYER));
   return Object.assign(PF_LT, { g, hemi, sun, rim });
 }
-const _pfq = new THREE.Quaternion(), _pfv = new THREE.Vector3(), pfNone = () => {};
-function pfShot(ms, front) {
+const _pfq = new THREE.Quaternion(), _pfv = new THREE.Vector3(), _pfy = new THREE.Vector3(0, 1, 0), pfNone = () => {};
+function pfShot(ms, front, yaw) {
   const R = GL.renderer;
   if (!R || !ms.length) return null;
   const list = ms.filter(m => PF_SOLID.includes(m.kind) && (m.kind !== 'o' || m.model) && m.holder && m.holder.parent), roots = list.map(m => m.holder);
@@ -157,7 +162,8 @@ function pfShot(ms, front) {
   const sz = box.getSize(_pfv);
   box.expandByVector(sz.set(Math.max(0, 0.3 - sz.x) / 2, Math.max(0, 0.3 - sz.y) / 2, Math.max(0, 0.3 - sz.z) / 2));
   const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 1000);
-  pvAim(cam, box, new THREE.Vector3().fromArray(PREF.turnP(PF_EYE, front || 0)).normalize());
+  // (a linked copy saved as its prefab again, P5: its front turned with it, by its pose's yaw)
+  pvAim(cam, box, new THREE.Vector3().fromArray(PREF.turnP(PF_EYE, front || 0)).applyAxisAngle(_pfy, yaw || 0).normalize());
   // (then into the world as the scene's frame is drawn now: in a headset the scene stands where it was placed)
   GL.items.updateWorldMatrix(true, false);
   cam.updateMatrix(); cam.matrix.premultiply(GL.items.matrixWorld); cam.matrixAutoUpdate = false; cam.matrixWorldNeedsUpdate = true; cam.updateMatrixWorld(true);
@@ -201,7 +207,7 @@ function pfShot(ms, front) {
   return seen ? pvBack(px, S) : null;
 }
 // -> { cv (the picture, or null), ran (false: no frame came within 5 s, a headset's view hidden) }
-async function pfShotSoon(ms, front) { let ran = false, cv = null; try { cv = await pvSoon(() => { ran = true; return pfShot(ms, front); }); } catch (e) { cv = null; } return { cv, ran }; }
+async function pfShotSoon(ms, front, yaw) { let ran = false, cv = null; try { cv = await pvSoon(() => { ran = true; return pfShot(ms, front, yaw); }); } catch (e) { cv = null; } return { cv, ran }; }
 // why no picture was taken, in words (shot: pfShotSoon's)
 function pfNoPic(ms, shot) {
   if (!shot.ran) return 'no frame came from the headset within 5 s';
@@ -226,18 +232,23 @@ const pfTrash = (scene, path) => getJSON(`${SRC.base}/api/scenes/${encodeURIComp
 // -------------------------------------------------------------- saving --
 // Save as prefab... (a group's card, an item's): on a page a field (its name filled in) and Save it; in a headset the
 // shell's keypad, or without one its name as it is. A name taken: on a page Save it again replaces it; in a headset the
-// name is numbered (nothing replaced unasked). Not an edit of the scene: no Undo step (as Save and Make pictures)
+// name is numbered (nothing replaced unasked). Not an edit of the scene: no Undo step (as Save and Make pictures). A
+// linked copy (P5) offers its prefab's name: kept, it saves that prefab again (replacing it, unasked: the card says so and
+// why), in the prefab's own frame (pfInFrame), and every copy follows (this one relinked); another name saves a new
+// prefab, which this copy does not follow
+const pfSameLink = it => (it && it.kind === 'g' && it.rec.pf && it.rec.pf.scene === STU.scene ? it.rec.pf : null);
+const pfDefName = it => { const L = pfSameLink(it); return L ? L.name : it.rec.name; };
 async function pfAsk(id) {
   const it = STU.items.get(id);
   if (!it || !pfCanSave() || PFB.keyAsk) return;
   PFB.say = null;
   if (!XR.on) {
-    PFB.save = PFB.save && PFB.save.id === id ? null : { id, name: pfName(it.rec.name), ask: '', busy: false };
+    PFB.save = PFB.save && PFB.save.id === id ? null : { id, name: pfName(pfDefName(it)), ask: '', busy: false };
     if (PFB.save) later(() => { const i = $('#stuPrefabName'); if (i) { i.focus(); i.select(); } }, 50);
     dirty(true);
     return;
   }
-  let name = pfName(it.rec.name);
+  let name = pfName(pfDefName(it));
   if (HOST.collab && HOST.collab.keypad) {
     PFB.keyAsk = true; dirty(true);
     try { name = await HOST.collab.keypad({ title: 'Save as prefab', hint: 'Its name on the Add pane\'s shelf', value: name, max: 60 }); } catch (e) { name = null; } finally { PFB.keyAsk = false; dirty(true); }
@@ -250,50 +261,115 @@ async function pfSave(id, name, how) {
   const it = STU.items.get(id);
   name = pfName(name);
   if (!it || !name || !pfCanSave() || (PFB.save && PFB.save.busy)) return null;
-  const C = pfCapture(it);
+  let C = pfCapture(it);
   if (C.why) { pfSay(id, 'Not saved: ' + C.why, 'red'); return null; }
   let path = pfPathOf(name), replace = how === 'replace';
+  // (a linked copy under its prefab's name: that prefab again, replaced, in its own frame, P5)
+  const L = pfSameLink(it), same = !!L && L.path === path, link = it.kind === 'g' ? it.rec.pf || null : null;
+  if (same) {
+    replace = true;
+    // (its prefab read first, for its front and its group's id; a moment at most)
+    const f = STU.fileMap.get(path), g0 = STU.gen;
+    if (f) { const c = pfRead(STU.scene, f, true); if (c.state === 'loading') await c.p; if (g0 !== STU.gen || !STU.items.has(id)) return null; }
+    C = pfInFrame(it, C);
+  }
   if (STU.fileMap.has(path) && !replace) {
     if (how === 'number') { const t = PREF.nameTries(name).find(x => !STU.fileMap.has(pfPathOf(x))); if (t) path = pfPathOf(t); name = stem(path); }
     else if (PFB.save && PFB.save.ask === path) replace = true;
     else { if (PFB.save) PFB.save.ask = path; pfSay(id, `A prefab named ${stem(path)} is there: press Save it again to replace it.`, 'amber'); return null; }
   }
-  const text = pfFile(C, stem(path));
+  // (saved again from what it was saved from: its frame kept where its items say it stood, so its copies do not move, P5)
+  if (!same && STU.fileMap.has(path)) {
+    const f = STU.fileMap.get(path), g0 = STU.gen, c = pfRead(STU.scene, f, true);
+    if (c.state === 'loading') await c.p;
+    if (g0 !== STU.gen || !STU.items.has(id) || (PFB.save && PFB.save.busy)) return null;
+    if (c.state === 'ok') C = pfKeepFrame(C, c.j);
+  }
+  const saved = new Date().toISOString(), text = pfFile(C, stem(path), saved);
   if (text.length > PF_MAX) { pfSay(id, `Not saved: as a prefab it would be ${mb(text.length)}, and a prefab is at most 1 MB (a painting or a recorded path in its record is the usual cause).`, 'red'); return null; }
   const scene = STU.scene, gen = STU.gen, n = C.recs.filter(x => x.kind !== 'g').length;
   if (PFB.save) PFB.save.busy = true;
   pfSay(id, `Saving ${stem(path)}...`, 'muted');
+  PFB.fSaving.add(path);   // (its copies wait for this save's own check, so one step takes them all: P5)
   try {
     // (its picture, as it stands now: in a headset at the start of the next frame; P3)
     // (its objects' models drawn first: one still loading or being built waited for, 5 s at most)
     for (let t = 0; t < 50 && pfLoading(pfLive(it)); t++) { await new Promise(r => later(r, 100)); if (gen !== STU.gen) return null; }
-    const sh = await pfShotSoon(pfLive(it), C.front), shot = sh.cv;
+    const sh = await pfShotSoon(pfLive(it), C.front, C.yaw), shot = sh.cv;
     if (gen !== STU.gen) return null;
     const j = await upSend(fileApi(scene, path, replace), new Blob([text], { type: 'application/json' }));
     if (gen !== STU.gen) return null;
     const out = (j && j.path) || path, pic = await pfPicKeep(out, shot, gen);
     if (gen !== STU.gen) return null;
     PFB.save = null;
-    pfSay(id, `Saved as the prefab ${stem(out)} (${n} item${n === 1 ? '' : 's'}): under Add, Prefabs.` + (pic ? '' : shot ? ' Its picture could not be kept.' : ` No picture of it was taken (${pfNoPic(pfLive(it), sh)}): its card shows its largest model's, or PREFAB.`), 'green', C.left.length ? 'Left out: ' + C.left.join('; ') + '.' : '');
+    const picW = pic ? '' : shot ? ' Its picture could not be kept.' : ` No picture of it was taken (${pfNoPic(pfLive(it), sh)}): its card shows its largest model's, or PREFAB.`;
+    const head = same ? `Saved ${stem(out)} again (${n} item${n === 1 ? '' : 's'}), as this copy of it is now: in its own frame, so each copy takes it where it stands.`
+      : `Saved as the prefab ${stem(out)} (${n} item${n === 1 ? '' : 's'}): under Add, Prefabs.` + (link ? ` This copy still follows ${link.scene === STU.scene ? '' : link.scene + '\'s '}${link.name}.` : '');
+    pfSay(id, head + picW, 'green', C.left.length ? 'Left out: ' + C.left.join('; ') + '.' : '');
     sfxAct('ping', 'stage', 'centre', { gain: 0.6 });
-    STUDIO.prefabSaved = { path: out, text, left: C.left.slice(), pic };
-    refreshFiles(new Set([out]));
+    STUDIO.prefabSaved = { path: out, text, left: C.left.slice(), pic, same };
+    // (the linked copies of it here follow it now: the scene's own save, P5; the listing first, so its new time is known)
+    const copies = [...STU.items.values()].some(g => g.kind === 'g' && g.rec.pf && g.rec.pf.scene === scene && g.rec.pf.path === out);
+    if (!copies) { refreshFiles(new Set([out])); return out; }
+    await refreshFiles(new Set([out]));
+    if (gen !== STU.gen) return out;
+    const F = await pfFollow({ relink: same ? id : '', path: out });
+    if (gen === STU.gen && F && F.words && PFB.say && PFB.say.id === id) pfSay(id, head + picW + ' ' + F.words, F.held.length ? 'amber' : 'green', PFB.say.left);
     return out;
   } catch (e) {
     if (gen !== STU.gen) return null;
     if (PFB.save) { PFB.save.busy = false; if (e.status === 409) PFB.save.ask = path; }
     pfSay(id, e.dry ? 'Not saved: the bench\'s dry run writes nothing.' : e.status === 409 ? `A prefab named ${stem(path)} came meanwhile: press Save it again to replace it.` : 'Not saved: ' + (e.status === 401 ? AUTH_NOTE : e.status === 403 ? 'this relay writes nothing (--scenes-readonly).' : e.status === 413 ? 'it is bigger than this relay takes.' : e.message), e.status === 409 ? 'amber' : 'red');
     return null;
-  } finally { dirty(true); }
+  } finally { PFB.fSaving.delete(path); dirty(true); }
+}
+// a capture's frame where the prefab it replaces had it (P5): the offset most of the items both hold agree on (to 2 mm: one
+// moved since is outvoted), on the floor, and that prefab's front; none in common, the capture's own. Else a member added
+// or taken away would move the middle, and every copy with it
+function pfKeepFrame(C, j) {
+  const old = new Map(readLayout(j).items.filter(x => PREF.PLACED.includes(x.kind) && Array.isArray(x.rec.p)).map(x => [x.id, x.rec.p]));
+  const offs = C.recs.filter(x => PREF.PLACED.includes(x.kind) && Array.isArray(x.rec.p) && old.has(x.id)).map(x => [x.rec.p[0] - old.get(x.id)[0], x.rec.p[2] - old.get(x.id)[2]]);
+  if (!offs.length) return C;
+  let best = [];
+  for (const o of offs) { const n = offs.filter(q => Math.hypot(o[0] - q[0], o[1] - q[1]) <= 0.002); if (n.length > best.length) best = n; }
+  const pivot = [r3(best.reduce((t, o) => t + o[0], 0) / best.length), 0, r3(best.reduce((t, o) => t + o[1], 0) / best.length)];
+  return Object.assign({}, C, { pivot, front: [0, 1, 2, 3].includes(j.front) ? j.front : C.front });
+}
+// a linked copy's capture taken into its prefab's own frame (P5): its link's pose undone (PREF.unposed), its records by the
+// prefab's ids (one it added keeps its own id, or a word of its own where the prefab uses that one), the prefab's front kept
+// (its file's; else the side facing you, in its frame), its box in that frame: so every copy, this one too, takes the new
+// version where it stands
+function pfInFrame(g, C) {
+  const L = g.rec.pf, c = PFB.cache.get(pfKey(STU.scene, L.path)), old = c && c.state === 'ok' ? c.j : null;
+  const back = new Map(L.ids.map((id, i) => [id, L.pids[i]])), taken = new Set(L.pids);
+  const og = old && Array.isArray(old.groups) && old.groups[0] && okId(old.groups[0].id) ? old.groups[0].id : '';
+  if (og && !taken.has(og)) { back.set(g.id, og); taken.add(og); }
+  for (const x of C.recs) if (!back.has(x.id)) { const id = taken.has(x.id) ? PREF.idFor(g.id, x.id, q => taken.has(q)) : x.id; back.set(x.id, id); taken.add(id); }
+  const recs = PREF.remap(PREF.unposed(C.recs, L), back);
+  let front = old && [0, 1, 2, 3].includes(old.front) ? old.front : -1;
+  if (front < 0) { const e = pfEye(new THREE.Vector3()), dx = e.x - L.at[0], dz = e.z - L.at[2], c2 = Math.cos(-L.yaw), s2 = Math.sin(-L.yaw); front = PREF.quarterOf(dx * c2 + dz * s2, -dx * s2 + dz * c2); }
+  const k = PREF.quarterYaw(L.yaw), box = (k === 1 || k === 3 ? [C.box[2], C.box[1], C.box[0]] : C.box).map(v => r3(v / L.s));
+  return Object.assign({}, C, { recs, pivot: [0, 0, 0], front, box, yaw: L.yaw });
 }
 // its rows on a card (a group's, an item's): Save as prefab... and, on a page, the field; what the last save said
 function pfCardBlocks(it, B) {
   if (!pfCanSave()) return;
-  const S = PFB.save && PFB.save.id === it.id ? PFB.save : null;
+  const S = PFB.save && PFB.save.id === it.id ? PFB.save : null, L = it.kind === 'g' ? pfLink(it) : null, sameP = S && pfSameLink(it) && pfSameLink(it).path === pfPathOf(S.name);
   B.push({ label: 'Prefab', row: [{ id: 'pfsave', label: PFB.keyAsk ? 'Naming it...' : XR.on ? 'Save as prefab...' : 'Save as prefab' + (S ? ' ▾' : '...'), act: 'pfsave', v: it.id, on: !!S || PFB.keyAsk, dis: PFB.keyAsk }] });
-  if (S && !XR.on) B.push({ page: true, input: { id: 'stuPrefabName', value: S.name, ph: 'The prefab\'s name' }, row: [{ id: 'pfput', label: S.busy ? 'Saving...' : S.ask && S.ask === pfPathOf(S.name) ? 'Save it again: replace' : 'Save it', act: 'pfput', primary: true, dis: S.busy || !pfName(S.name), col: S.ask && S.ask === pfPathOf(S.name) ? 'red' : '' }] });
+  if (S && !XR.on) B.push({ page: true, input: { id: 'stuPrefabName', value: S.name, ph: 'The prefab\'s name' }, row: [{ id: 'pfput', label: S.busy ? 'Saving...' : sameP ? `Save ${pfSameLink(it).name} again` : S.ask && S.ask === pfPathOf(S.name) ? 'Save it again: replace' : 'Save it', act: 'pfput', primary: true, dis: S.busy || !pfName(S.name), col: S.ask && S.ask === pfPathOf(S.name) ? 'red' : '' }] });
+  // (a linked copy: which it saves, and why, P5)
+  if (S && !XR.on && L) B.push({ page: true, p: pfSaveWords(it, S.name), c: sameP ? 'amber' : 'muted' });
   if (PFB.say && PFB.say.id === it.id) { if (PFB.say.text) B.push({ p: PFB.say.text, c: PFB.say.c }); if (PFB.say.left) B.push({ p: PFB.say.left, c: 'amber' }); }
-  else B.push({ p: (it.kind === 'g' ? 'Its members' : 'It') + ' kept as a prefab of this scene: placed again from Add, here or in another scene, each copy on its own.', c: 'faint' });
+  else if (L && XR.on) B.push({ p: pfSaveWords(it, pfDefName(it)) + (pfSameLink(it) ? ` Another name on the keypad saves a new prefab instead.` : ''), c: 'faint' });
+  else if (!L || !S) B.push({ p: (it.kind === 'g' ? 'Its members' : 'It') + ' kept as a prefab of this scene: placed again from Add, here or in another scene, each copy on its own.', c: 'faint' });
+}
+// (which a linked copy's Save as prefab saves under this name, and why: P5)
+function pfSaveWords(it, name) {
+  const L = pfLink(it), nm = pfName(name);
+  if (!L) return '';
+  if (L.scene !== STU.scene) return `${L.name} is ${L.scene}'s prefab, which a save here never changes: this saves a new prefab of this scene${nm ? ', ' + nm : ''}, and this copy still follows ${L.scene}'s ${L.name}.`;
+  if (nm && pfPathOf(nm) === L.path) return `Under its prefab's name: saves ${L.name} again (replacing it) in ${L.name}'s own frame, because this group is a copy of it; every copy of ${L.name} follows the new version, this one too.`;
+  return `Under another name: saves a new prefab${nm ? ', ' + nm : ''}; this copy still follows ${L.name} (keep the name ${L.name} to save ${L.name}'s new version instead).`;
 }
 
 // ------------------------------------------------------------ the shelf --
@@ -397,6 +473,8 @@ function pfOthersStale() { PFB.othersAt = 0; if (PFB.othersBusy) PFB.othersAgain
 // the Add pane's shelf (after Models): this scene's prefabs as cards, Manage prefabs... (Remove), then other scenes'
 function pfAddBlocks(B) {
   const mine = STU.files.filter(f => f.kind === 'prefab'), full = [];
+  // (the shelf shown: linked copies behind their prefabs follow, P5; at most every 10 s, never each drawing)
+  if (performance.now() - PFB.fShelf > 10000) { PFB.fShelf = performance.now(); pfFollowSoon(PF_LATER); }
   const card = (scene, f) => {
     const I = pfInfo(scene, f), here = scene === STU.scene, why = I.state === 'ok' ? pfRoomWhy(I) : '', busy = PFB.busy === scene + '/' + f.path;
     if (why) full.push(why);
@@ -442,7 +520,8 @@ function pfAddBlocks(B) {
 // brought in first when it is another scene's (only once its records fit: nothing is copied for a placing refused), fresh
 // ids (every reference through PREF.remap), turned and moved to stand in front of you facing you (PREF.fromFrame), named
 // as new items are, written in one change() (one Undo step) with a new group named after it (two members or more),
-// selected. -> the group's id (or the one item's), '' when nothing was placed
+// selected; that group linked to the prefab (P5: its pf, the version placed and where its frame stands). -> the group's
+// id (or the one item's), '' when nothing was placed
 const pfOther = (scene, path) => (PFB.others || []).find(x => x.scene === scene && x.path === path);
 async function pfPlace(scene, path) {
   if (!editOn() || STU.listing !== 'ok' || PFB.busy) return '';
@@ -493,12 +572,12 @@ async function pfPlace(scene, path) {
       x.rec.path = await pathFileTurned({ rec: { name: x.rec.name } }, x.rec.path, [0, Math.sin(k * Math.PI / 4), 0, Math.cos(k * Math.PI / 4)]);
       if (gen !== STU.gen) return '';
     }
-    const id = pfPut(recs, name, [at[0], 0, at[1]], k);
+    const id = pfPut(recs, name, [at[0], 0, at[1]], k, { scene, path, name, saved: pfStamp(j, f) });
     if (!id) throw new Error('it could not be placed');
     const n = recs.filter(x => x.kind !== 'g').length;
     PFB.note = `Placed ${name} (${n} item${n === 1 ? '' : 's'}) in front of you, selected.` + (extra.length ? ' ' + extra.join('; ') + '.' : '');
     PFB.noteC = extra.length ? 'amber' : 'green';
-    STUDIO.prefabPlaced = { id, k, at: [at[0], 0, at[1]], words: PFB.note };
+    STUDIO.prefabPlaced = { id, k, at: [at[0], 0, at[1]], words: PFB.note, link: pfLink(STU.items.get(id)) };
     return id;
   } catch (e) {
     if (gen !== STU.gen) return '';
@@ -520,8 +599,9 @@ function pfFitWhy(recs, name) {
   return paintCopyWhy(R) || pathCopyWhy(R);
 }
 // the records written: fresh ids, turned by k quarters about the frame's origin and moved to at, named as new items are, a
-// group named after the prefab; one change(), selected. -> the group's id, the one item's, or ''
-function pfPut(recs, name, at, k) {
+// group named after the prefab, linked to it (link: { scene, path, name, saved }, P5: its pose at, k quarters, size 1; each
+// record placed by the prefab's id and its own); one change(), selected. -> the group's id, the one item's, or ''
+function pfPut(recs, name, at, k, link) {
   const used = new Set(), fresh = () => { let id; do id = newId(); while (used.has(id)); used.add(id); return id; }, map = new Map();
   for (const x of recs) map.set(x.id, fresh());
   const placed = PREF.fromFrame(PREF.remap(recs, map), at, k);
@@ -543,6 +623,11 @@ function pfPut(recs, name, at, k) {
     // (a group of two members or more: one the prefab held, else a new one)
     const ms = placed.filter(x => GROUP_KINDS.includes(x.kind) && STU.items.has(x.id)).map(x => x.id);
     if (!gid && ms.length >= 2 && countOf('g') < LIMITS.g) { gid = fresh(); putItem(gid, 'g', norm('g', { name: nameFor(name), items: ms }, gid)); }
+    // (the link: a group placed from a prefab whose version is known)
+    if (gid && STU.items.has(gid) && link && PF_STAMP.test(link.saved || '')) {
+      const pairs = recs.filter(x => x.kind !== 'g' && STU.items.has(map.get(x.id))).map(x => [x.id, map.get(x.id)]);
+      setRec(gid, { pf: { scene: link.scene, path: link.path, name: link.name, saved: link.saved, at: at.slice(), yaw: (k % 4) * Math.PI / 2, s: 1, pids: pairs.map(p => p[0]), ids: pairs.map(p => p[1]) } });
+    }
   });
   const sel = gid || one;
   if (sel) { select(sel); sfxAct('place', 'world', null); }
@@ -842,6 +927,282 @@ async function pfImport(file) {
   } finally { if (PFB.busy === tag) PFB.busy = ''; dirty(true); }
 }
 
+// -------------------------------------------------------- linked copies --
+// (P5, 8 December 2026) A copy placed from the shelf keeps a link to its prefab: its group's record's pf (normPf,
+// e6_items.js; prefab.js has the plain parts), in the room, layout.json and Undo like the rest of the record (FORMAT
+// networks-74). It names the prefab (scene, path, name), the version it holds (saved, the prefab file's own stamp), where
+// the prefab's frame stands (its pose: at, yaw, s, moved with the group as it moves, turns and sizes: groupMove, and as
+// Move the scene to this circle moves it: circleMove) and each record the prefab placed by both ids. Following: when an
+// editor has the scene open (the scene loaded, Edit put on, the shelf shown, at most every 10 s; this device's own save
+// of the prefab at once; the watch telling a prefab changed, here or in another scene), each prefab some copy links to is
+// looked up in the listings (this scene's, GET /api/prefabs for another's: the stamps there say whether the file changed,
+// so it is read only then, never polled) and read; a version that is neither the copy's nor one Undo kept out (kept) is
+// taken by every copy of it in place (pfRebuild): its pose kept, each record the copy holds by the prefab's id
+// written again (its name, its lock, a tracker kept), new ones added with ids the same on every device (PREF.idFor),
+// those the new version lacks deleted as a delete would (deleteItems), another scene's files brought in first by P2's
+// rule (pfBring), all copies of all prefabs in one change (one Undo step), said ("3 copies of Door follow its new
+// version: Undo to keep the old"). Undo takes the old records back with that version kept out, so it is not taken again
+// until a newer one comes. Only an editor's device follows (never &visit, a camera or the bench's dry run), once: what it
+// writes goes to the room, and every other editor then finds its copies current. A copy locked in place (its group, a
+// member, a cut-out or a sequence of it) keeps its version until unlocked, said; so does one with no room for the new
+// version's items. A copy whose prefab is gone (removed, or its scene's no longer lists it) stays as it is, said on its
+// card. Unlink (the group's card, one Undo step) and any change by hand to the copy (a member moved alone, recoloured,
+// deleted or added, a cut-out made: pfHand, in the same step) unlink it (off: true, the rest of the link kept, so Save as
+// prefab under its prefab's name still saves in the prefab's frame), said once; moving, turning or sizing it whole, a
+// rename or a lock do not. Duplicate of a linked copy gives a linked copy (duplicateGroup, e6c_groups.js)
+const PF_LATER = 1500;   // (a check this long after the scene loads or the watch speaks: the room has its say first)
+let PF_HUSH = 0;
+// a change that is no hand edit (a follow, Unlink, a layout put whole): pfHand looks away
+function pfHush(fn) { PF_HUSH++; try { return fn(); } finally { PF_HUSH--; } }
+const pfLink = g => (g && g.kind === 'g' && g.rec.pf) || null;
+// (a prefab's version: its file's saved, else its listing's time)
+const pfStamp = (j, f) => (j && typeof j.saved === 'string' && PF_STAMP.test(j.saved) ? j.saved : f && f.at > 0 ? new Date(f.at).toISOString() : '');
+// the linked copy an item belongs to (a member, a cut-out, a sequence its prefab placed), or null
+const PFO = { rev: -1, of: new Map() };
+function pfOwner(id) {
+  if (PFO.rev !== STU.rev) { PFO.rev = STU.rev; PFO.of = new Map(); for (const g of STU.items.values()) if (g.kind === 'g' && g.rec.pf) for (const i of g.rec.pf.ids) if (!PFO.of.has(i)) PFO.of.set(i, g); }
+  return PFO.of.get(id) || null;
+}
+// a linked copy's sequences, those its prefab placed (copied with it by Duplicate)
+const pfOwnSeqs = g => { const L = pfLink(g); return L ? L.ids.map(id => STU.items.get(id)).filter(q => q && q.kind === 'q') : []; };
+// what of a linked copy is locked in place (its group, its members, the cut-outs and sequences its prefab placed): names
+function pfLocks(g) {
+  const L = pfLink(g), out = [], add = it => { if (it && it.rec.locked && !out.includes(it.rec.name)) out.push(it.rec.name); };
+  add(g);
+  for (const m of members(g)) add(m);
+  if (L) for (const id of L.ids) add(STU.items.get(id));
+  return out;
+}
+// its prefab is gone: not in this scene's listing, or not in another scene's (once that list is known)
+function pfGone(L) {
+  if (!L) return false;
+  if (L.scene === STU.scene) return STU.listing === 'ok' && !STU.fileMap.has(L.path);
+  if (SRC.kind !== 'relay' || !SRC.prefabs) return false;
+  pfOthers();
+  return !!PFB.others && PFB.othersAt > 0 && !PFB.othersErr && !pfOther(L.scene, L.path);
+}
+const pfFollowCan = () => editOn() && STU.listing === 'ok' && !benchDry();
+const pfLinked = () => [...STU.items.values()].some(g => g.kind === 'g' && g.rec.pf && !g.rec.pf.off);
+// a check soon (ms on), unless one is waiting already
+function pfFollowSoon(ms) {
+  if (PFB.fT || !pfFollowCan() || !pfLinked()) return;
+  PFB.fT = later(() => { PFB.fT = 0; pfFollow(); }, ms || 0);
+}
+// (the watch: another scene's prefab changed; its linked copies here, if any, follow)
+function pfFollowFor(scene, path) { if ([...STU.items.values()].some(g => g.kind === 'g' && g.rec.pf && !g.rec.pf.off && g.rec.pf.scene === scene && g.rec.pf.path === path)) pfFollowSoon(PF_LATER); }
+// the check (o.relink: a copy just saved as its prefab, taken too though unlinked): -> { followed, held, words }; one at a
+// time: those asked meanwhile share one more run after it, and are answered by that run (a save's words are its own)
+function pfFollow(o) {
+  o = o || {};
+  if (PFB.fBusy) {
+    const n = PFB.fNext = PFB.fNext || {};
+    if (o.relink) n.relink = o.relink;
+    if (o.path) n.path = o.path;
+    if (!PFB.fAgain) PFB.fAgain = PFB.fP.then(() => { PFB.fAgain = null; const next = PFB.fNext; PFB.fNext = null; return pfFollow(next); });
+    return PFB.fAgain;
+  }
+  PFB.fBusy = true; dirty(true);
+  PFB.fP = pfFollowRun(o).catch(() => ({ followed: [], held: [], words: '' })).then(r => { PFB.fBusy = false; dirty(true); return r; });
+  return PFB.fP;
+}
+async function pfFollowRun(o) {
+  const out = { followed: [], held: [], words: '' };
+  if (!pfFollowCan()) return out;
+  const gen = STU.gen, due = g => g && g.kind === 'g' && g.rec.pf && (!g.rec.pf.off || g.id === o.relink);
+  const gs = [...STU.items.values()].filter(due);
+  if (!gs.length) return out;
+  // (another scene's prefabs: its list, read again when it is stale)
+  if (gs.some(g => g.rec.pf.scene !== STU.scene) && SRC.kind === 'relay' && SRC.prefabs) { pfOthers(); if (PFB.othersP) await PFB.othersP; if (gen !== STU.gen) return out; }
+  // (each prefab some copy links to, read when its file changed; the copies behind it)
+  const by = new Map();
+  for (const g of gs) { const k = pfKey(g.rec.pf.scene, g.rec.pf.path); if (!by.has(k)) by.set(k, []); by.get(k).push(g.id); }
+  const jobs = [];
+  for (const ids of by.values()) {
+    const g0 = STU.items.get(ids[0]);
+    if (!due(g0)) continue;
+    const { scene, path } = g0.rec.pf, here = scene === STU.scene, f = here ? STU.fileMap.get(path) : pfOther(scene, path);
+    if (!f) continue;   // (gone: its card says so, and it stays as it is)
+    if (here && PFB.fSaving.has(path) && o.path !== path) continue;   // (being saved: that save's check takes them)
+    const c = pfRead(scene, f, true);
+    if (c.state === 'loading') await c.p;
+    if (gen !== STU.gen) return out;
+    if (c.state !== 'ok') continue;
+    const saved = pfStamp(c.j, f);
+    if (!saved) continue;
+    const list = ids.map(id => STU.items.get(id)).filter(g => due(g) && (g.id === o.relink || (g.rec.pf.saved !== saved && g.rec.pf.kept !== saved)));
+    if (list.length) jobs.push({ scene, path, here, j: c.j, saved, ids: list.map(g => g.id), name: pfName(c.j.name) || stem(path), more: [] });
+  }
+  if (!jobs.length) return out;
+  // (each new version's records, read as a layout's; another scene's files brought in first)
+  for (const J of jobs) {
+    const L = readLayout(J.j);
+    let recs = L.items.filter(x => x.kind !== 'n');
+    if (!recs.some(x => GROUP_KINDS.includes(x.kind))) { J.why = `${J.name}'s new version holds nothing to place`; continue; }
+    if (!J.here) {
+      if (SRC.kind !== 'relay' || !canCopy()) { J.why = `its files cannot be brought from ${J.scene} here`; continue; }
+      try {
+        const R = await pfBring(J.scene, recs, gen);
+        if (!R || gen !== STU.gen) return out;
+        recs = PREF.refile(recs, R.map); J.more = R.words;
+      } catch (e) { if (gen !== STU.gen) return out; J.why = e.status === 401 ? AUTH_NOTE : e.message; continue; }
+    }
+    J.recs = recs;
+  }
+  // (each copy: refused while locked; its records worked out (PREF.follow); refused with no room for what it adds; a
+  // sound's own recorded path kept as a file turned into a new file first, as placing turns it)
+  const plan = [], planned = new Set(), need = {};
+  const hold = (id, why) => { PFB.held.set(id, why); out.held.push(id); };
+  for (const J of jobs) for (const id of J.ids) {
+    const g = STU.items.get(id);
+    if (!due(g)) continue;
+    if (!J.recs) { hold(id, `It keeps its version: ${J.why}.`); continue; }
+    const lk = id === o.relink ? [] : pfLocks(g);
+    if (lk.length) { hold(id, `${lk.join(', ')} ${lk.length > 1 ? 'are' : 'is'} locked in place: this copy keeps its version of ${J.name} until unlocked.`); continue; }
+    let recs = J.recs;
+    const yaw = g.rec.pf.yaw;
+    if (Math.abs(yaw) > 1e-4 && recs.some(x => x.kind === 's' && x.rec.path && x.rec.path.src)) {
+      recs = recs.map(x => ({ id: x.id, kind: x.kind, rec: JSON.parse(JSON.stringify(x.rec)) }));
+      for (const x of recs) if (x.kind === 's' && x.rec.path && x.rec.path.src) {
+        try { x.rec.path = await pathFileTurned({ rec: { name: x.rec.name } }, x.rec.path, [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)]); } catch (e) { /* the prefab's own, unturned */ }
+        if (gen !== STU.gen) return out;
+      }
+    }
+    const G = STU.items.get(id);
+    if (!due(G)) continue;
+    const have = q => { const it = STU.items.get(q); return it && G.rec.pf.ids.includes(q) ? { kind: it.kind, rec: it.rec } : null; };
+    const F = PREF.follow(recs, G.rec.pf, id, have, q => STU.items.has(q) || planned.has(q));
+    if (F.items.length < 2) { hold(id, `${J.name}'s new version holds fewer than two items: this copy keeps its version.`); continue; }
+    const add = {};
+    for (const x of F.recs) if (!STU.items.has(x.id)) add[x.kind] = (add[x.kind] || 0) + 1;
+    for (const q of F.gone) { const it = STU.items.get(q); if (it) add[it.kind] = (add[it.kind] || 0) - 1; }
+    const k = Object.keys(add).find(q => add[q] > 0 && countOf(q) + (need[q] || 0) + add[q] > LIMITS[q]);
+    if (k) { hold(id, `No room for ${J.name}'s new version here: a scene holds ${LIMITS[k]} ${KIND_PLURAL[k]} at most. This copy keeps its version.`); continue; }
+    const fresh = F.recs.filter(x => !STU.items.has(x.id)).map(x => x.rec), why = fresh.length ? paintCopyWhy(fresh) || pathCopyWhy(fresh) : '';
+    if (why) { hold(id, `${why} This copy keeps its version of ${J.name}.`); continue; }
+    for (const q of Object.keys(add)) need[q] = (need[q] || 0) + Math.max(0, add[q]);
+    for (const x of F.recs) planned.add(x.id);
+    plan.push({ id, J, F });
+  }
+  // (a save of one of these prefabs begun meanwhile: its copies left to that save's check)
+  for (let i = plan.length - 1; i >= 0; i--) if (plan[i].J.here && PFB.fSaving.has(plan[i].J.path) && o.path !== plan[i].J.path) plan.splice(i, 1);
+  if (plan.length) {
+    const top = UNDO[UNDO.length - 1];
+    pfHush(() => change(() => { for (const P of plan) pfRebuild(P); }));
+    const step = UNDO[UNDO.length - 1] !== top ? UNDO[UNDO.length - 1] : null;
+    // (Undo keeps the old: the links as they were, with this version kept out, so they do not take it again)
+    if (step) for (const P of plan) { const u = step.find(x => x.id === P.id && x.kind === 'g'); if (u && u.before && u.before.pf) u.before = Object.assign({}, u.before, { pf: Object.assign({}, u.before.pf, { kept: P.J.saved }) }); }
+    for (const P of plan) { PFB.held.delete(P.id); out.followed.push(P.id); }
+    const words = [];
+    for (const J of jobs) {
+      const n = plan.filter(P => P.J === J).length;
+      if (n) words.push(`${n} ${n === 1 ? 'copy' : 'copies'} of ${J.name} ${n === 1 ? 'follows' : 'follow'} its new version: Undo to keep the old.` + (J.more.length ? ` (${J.more.join('; ')}.)` : ''));
+    }
+    if (out.held.length) words.push(`${out.held.length} ${out.held.length === 1 ? 'copy keeps' : 'copies keep'} ${out.held.length === 1 ? 'its' : 'their'} version (said on ${out.held.length === 1 ? 'its card' : 'their cards'}).`);
+    out.words = words.join(' ');
+    PFB.fNote = { text: out.words, c: out.held.length ? 'amber' : 'green', step, ids: out.followed.slice() };
+    PFB.note = out.words; PFB.noteC = PFB.fNote.c;
+    sfxAct('ping', 'stage', 'centre', { gain: 0.5 });
+  } else if (out.held.length) {
+    out.words = `${out.held.length} ${out.held.length === 1 ? 'copy keeps' : 'copies keep'} ${out.held.length === 1 ? 'its' : 'their'} version (said on ${out.held.length === 1 ? 'its card' : 'their cards'}).`;
+  }
+  STUDIO.prefabFollowed = { followed: out.followed.slice(), held: out.held.slice(), words: out.words, versions: jobs.map(J => [J.path, J.saved]) };
+  dirty(true);
+  return out;
+}
+// one copy rebuilt in place, within the follow's change: each record of the new version written (only when it differs;
+// a record the copy holds keeps its name, its lock, a tracker and who wears it, a screen its play; a new one named as new
+// items are), the group's members and link (the version taken, kept and off cleared), then what the version lacks deleted
+function pfRebuild(P) {
+  const g = STU.items.get(P.id), L = g && g.rec.pf, F = P.F;
+  if (!L) return;
+  const base = n => String(n || '').replace(/ \d+$/, '');
+  for (const [q] of LAYOUT_LISTS) {
+    if (q === 'g' || q === 'n') continue;
+    for (const x of F.recs) {
+      if (x.kind !== q) continue;
+      const was = STU.items.get(x.id), same = !!was && was.kind === q, w = same ? was.rec : {};
+      const r = Object.assign({}, x.rec, { name: same ? w.name : nameFor(base(x.rec.name) || KIND_NAME[q]), locked: same ? w.locked : undefined, trk: same ? w.trk : undefined, puppet: same ? w.puppet : undefined });
+      if (q === 'v') r.play = same ? w.play : undefined;
+      const nr = norm(q, r, x.id);
+      if (!nr) continue;
+      if (same && JSON.stringify(w) === JSON.stringify(nr)) continue;
+      const file = same ? w.file : '';
+      putItem(x.id, q, same || q === 'x' || q === 'q' ? nr : streamFit(nr));
+      const it = STU.items.get(x.id);
+      if (it && q === 'o' && file !== nr.file) it.pfSlow = true;   // (its model cloned at most PF_TURN a frame)
+    }
+  }
+  const keep = new Set(F.ids.filter(id => STU.items.has(id)));
+  setRec(g.id, { items: F.items.filter(id => STU.items.has(id)), pf: Object.assign({}, L, { name: P.J.name, saved: P.J.saved, kept: undefined, off: undefined, pids: F.pids.filter((p, i) => keep.has(F.ids[i])), ids: F.ids.filter(id => keep.has(id)) }) });
+  const gone = F.gone.filter(id => STU.items.has(id) && !keep.has(id));
+  if (gone.length) deleteItems(gone);
+}
+// Unlink (a linked copy's card): it follows its prefab no more (off: the rest of its link kept), one Undo step
+function pfUnlink(id) {
+  const g = STU.items.get(id), L = pfLink(g);
+  if (!L || L.off || !editOn()) return false;
+  pfHush(() => change(() => setRec(id, { pf: Object.assign({}, L, { off: true }) })));
+  PFB.hand = { ids: [id], text: `Unlinked: ${g.rec.name} no longer follows ${L.name} (Undo links it again).`, step: UNDO[UNDO.length - 1] };
+  PFB.held.delete(id);
+  sfxAct('snap', 'world', null);
+  return true;
+}
+// (endChange, e6_items.js) a linked copy changed here by hand in this step (PREF.handEdits: not moved, turned or sized whole;
+// not only renamed or locked): unlinked in the same step, its record's before taken first (a step of some items only), said
+// once (pfStepped). -> whether any was
+function pfHand(list, before) {
+  if (PF_HUSH || OPT.visit) return false;
+  const links = new Map();
+  for (const g of STU.items.values()) if (g.kind === 'g' && g.rec.pf && !g.rec.pf.off) links.set(g.id, g.rec.pf);
+  for (const u of list) if (u.kind === 'g') { const b = u.before && u.before.pf; if (b && !b.off) links.set(u.id, b); else links.delete(u.id); }
+  if (!links.size) return false;
+  const step = list.filter(u => u.kind !== 'set').map(u => { const it = STU.items.get(u.id); return { id: u.id, kind: u.kind, before: u.before, now: it && it.kind === u.kind ? it.rec : null }; });
+  const hit = PREF.handEdits(step, links), words = [], ids = [];
+  for (const gid of hit.keys()) {
+    const g = STU.items.get(gid);
+    if (!g || g.kind !== 'g' || !g.rec.pf || g.rec.pf.off) continue;
+    if (!before.has(gid)) before.set(gid, snapOne(gid));
+    setRec(gid, { pf: Object.assign({}, g.rec.pf, { off: true }) });
+    ids.push(gid); words.push(`${g.rec.pf.name}'s copy no longer follows the prefab: changed here.`);
+  }
+  if (!ids.length) return false;
+  PFB.handNext = { ids, text: [...new Set(words)].join(' ') + ' (Undo takes the change back and links it again.)' };
+  return true;
+}
+// (endChange) a step pushed: the words of a copy it unlinked shown while it is the last step; a locked copy unlocked, or
+// one with no room, checked again
+function pfStepped(list) {
+  if (PFB.handNext) { PFB.hand = Object.assign(PFB.handNext, { step: list }); PFB.handNext = null; }
+  if (PFB.held.size && list.some(u => PFB.held.has(u.id) || (pfOwner(u.id) && PFB.held.has(pfOwner(u.id).id)) || (u.kind !== 'g' && u.before === null))) pfFollowSoon(PF_LATER);
+}
+// a words block shown while its step is the last (Undo takes it back)
+const pfTop = n => !!n && !!n.step && UNDO[UNDO.length - 1] === n.step;
+// a group's card: what it is a copy of, Unlink, why it keeps its version, what was just said of it
+function pfLinkBlocks(g, B, ed) {
+  const L = pfLink(g);
+  if (!L) return;
+  const other = L.scene !== STU.scene, of = `prefab ${L.name}` + (other ? ` of ${L.scene}` : ''), gone = !L.off && pfGone(L), lk = L.off ? [] : pfLocks(g);
+  const line = L.off ? `Copy of ${of}, unlinked: it no longer follows it.`
+    : gone ? `Copy of ${of}: ${L.name} is gone (${other ? `${L.scene} no longer has it` : 'removed from this scene'}), so it follows nothing now and stays as it is.`
+    : `Copy of ${of} (follows it)` + (lk.length ? `: locked in place, it keeps its version until unlocked.` : '.');
+  B.push({ label: 'Linked copy', p: line, c: gone ? 'amber' : 'muted' });
+  if (!L.off && !gone && ed) B.push({ row: [{ id: 'pfunlink', label: 'Unlink', act: 'pfunlink', v: g.id, dis: PFB.fBusy }] });
+  if (!L.off && !gone) B.push({ p: `When ${L.name} is saved again, this copy takes its new version where it stands (its place, turn and size kept), as one Undo step. Changing it here (a member moved alone, its colour, a member added or deleted) unlinks it, as Unlink does.`, c: 'faint' });
+  else if (!other && ed) B.push({ p: `Save as prefab... under the name ${L.name} saves this group as ${L.name}'s new version, which every copy follows (this one linked again).`, c: 'faint' });
+  if (PFB.held.has(g.id) && !L.off) B.push({ p: PFB.held.get(g.id), c: 'amber' });
+  if (pfTop(PFB.hand) && PFB.hand.ids.includes(g.id)) B.push({ p: PFB.hand.text, c: 'amber' });
+  if (pfTop(PFB.fNote) && PFB.fNote.ids.includes(g.id)) B.push({ p: PFB.fNote.text, c: PFB.fNote.c });
+}
+// a member's card (an item a linked copy's prefab placed): that changing it unlinks the copy; what was just said of it
+function pfPartBlocks(it, B) {
+  const g = pfOwner(it.id), L = pfLink(g);
+  if (!L) return;
+  if (pfTop(PFB.hand) && PFB.hand.ids.includes(g.id)) B.push({ p: PFB.hand.text, c: 'amber' });
+  else if (!L.off) B.push({ p: `Part of ${g.rec.name}, a copy of prefab ${L.name} that follows it: changing it here unlinks the copy.`, c: 'faint' });
+}
+// the Scene tab, under Undo: what the last follow did, while Undo would take it back
+function pfSceneBlocks(B) { if (pfTop(PFB.fNote)) B.push({ p: PFB.fNote.text, c: PFB.fNote.c }); }
+
 // ---------------------------------------------------------------- acts --
 const PF_ACT = {
   pfsave: v => pfAsk(v),
@@ -851,11 +1212,18 @@ const PF_ACT = {
   pfdel: v => pfRemove(v),
   pfdl: v => pfDownload(v),
   pfup: () => { const i = $('#stuPrefabZip'); if (i && pfCanUp() && !PFB.busy) i.click(); },
+  pfunlink: v => pfUnlink(v),
 };
 // (a page's field: the name typed)
-function pfInput(v) { if (PFB.save) { PFB.save.name = v; const b = $('#explore [data-act="pfput"]'); if (b) b.disabled = PFB.save.busy || !pfName(v); } }
+function pfInput(v) {
+  if (!PFB.save) return;
+  PFB.save.name = v;
+  const b = $('#explore [data-act="pfput"]'); if (b) b.disabled = PFB.save.busy || !pfName(v);
+  // (a linked copy: the card's words and button say which it saves under the name typed, P5; the field keeps its focus)
+  if (pfLink(STU.items.get(PFB.save.id))) dirty(true);
+}
 // the tests' (STUDIO.prefab): the shelf as it stands, a capture, a save, a placing, a removing, a bundle made and one
-// brought in (P4)
+// brought in (P4); linked copies (P5)
 const PF_API = {
   state: () => ({ busy: PFB.busy, note: PFB.note, noteC: PFB.noteC, say: PFB.say, save: PFB.save, open: PFB.open, ask: PFB.ask, canSave: pfCanSave(),
     mine: STU.files.filter(f => f.kind === 'prefab').map(f => Object.assign({ path: f.path }, pfInfo(STU.scene, f), { card: pfCardPic(f.path, pfInfo(STU.scene, f)) || null })),
@@ -869,4 +1237,10 @@ const PF_API = {
   isBundle: file => pfIsBundle(file),
   bring: file => pfImport(file),
   cardPic: path => { const f = STU.fileMap.get(path); return f ? pfCardPic(path, pfInfo(STU.scene, f)) || null : null; },
+  // (P5: a check now, Unlink, a group's link, the copy an item belongs to, the words said)
+  follow: o => pfFollow(o),
+  unlink: id => pfUnlink(id),
+  link: id => pfLink(STU.items.get(id)),
+  owner: id => { const g = pfOwner(id); return g ? g.id : ''; },
+  said: () => ({ fNote: pfTop(PFB.fNote) ? PFB.fNote.text : '', hand: pfTop(PFB.hand) ? PFB.hand.text : '', held: Object.fromEntries(PFB.held), busy: PFB.fBusy }),
 };

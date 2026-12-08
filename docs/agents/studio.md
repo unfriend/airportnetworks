@@ -33,64 +33,64 @@
 - 978: Sounds (6.5 KB)
   - 980: Sounds (1.8 KB)
   - 999: Sounds that follow a model (4.7 KB)
-- 1034: Cut-outs, groups, faces, tint and the colour picker (44.7 KB)
+- 1034: Cut-outs, groups, faces, tint and the colour picker (53.0 KB)
   - 1036: Cut-outs (7.8 KB)
   - 1092: Groups (4.9 KB)
-  - 1131: Prefabs (28.1 KB)
-  - 1386: Faces (0.9 KB)
-  - 1396: Tint and brightness (1.4 KB)
-  - 1411: The colour picker (1.6 KB)
-- 1418: Sequences, pressing, sends to the output page, streams (18.2 KB)
-  - 1420: Sequences (3.8 KB)
-  - 1435: A story's timing in the lane view (6.0 KB)
-  - 1444: Press and hover (2.2 KB)
-  - 1453: Sends to the output page (MIDI and OSC) (2.5 KB)
-  - 1460: The dub techno demo (0.9 KB)
-  - 1471: Streams, trails and loops on the beat (2.7 KB)
-- 1495: Networks (17.1 KB)
-  - 1497: Networks (Small World): the contract (17.1 KB)
-- 1654: Data networks (21.9 KB)
-  - 1656: Data networks (slice N2): the item (12.7 KB)
-  - 1772: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.6 KB)
-  - 1818: Data networks (NA): the look, sizes and brightness (4.6 KB)
-- 1862: Shapes, locks, goggles and behaviours (17.4 KB)
-  - 1864: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
-  - 1922: VR goggles (2.3 KB)
-  - 1943: Behaviours (5.0 KB)
-  - 1986: Things on walls (3.7 KB)
-- 2019: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 2021: Motions (3.7 KB)
-  - 2056: Recorded paths (13.7 KB)
-  - 2174: The ghost, Pause and placing what moves (5.4 KB)
-  - 2223: A model's timeline (4.0 KB)
-  - 2261: As it moves: clip by distance (3.8 KB)
-- 2293: Editing, performance and saving (76.8 KB)
-  - 2295: Nothing see-through while editing (3.1 KB)
-  - 2325: Performance (4.6 KB)
-  - 2367: Editing without the cost (2.7 KB)
-  - 2393: Frame time while editing (v242) (48.8 KB)
-  - 2853: Editing (11.2 KB)
-  - 2953: The panes (5.3 KB)
-  - 3002: Saving (1.1 KB)
-- 3015: Example scenes, placement, shared rooms and trackers (20.7 KB)
-  - 3017: Example scenes (4.2 KB)
-  - 3055: Placement in a headset (3.0 KB)
-  - 3084: Shared rooms (0.7 KB)
-  - 3094: Trackers (0.5 KB)
-  - 3102: The Bliss XP room (example scene) (4.1 KB)
-  - 3137: The studio tour (example scene) (2.2 KB)
-  - 3160: Game screens (0.9 KB)
-  - 3171: The tracker guide (example scene) (2.9 KB)
-  - 3198: Untested on a headset (2.2 KB)
-- 3220: Live sound (v162) (0.9 KB)
-- 3231: Props on trackers and a character worn with them (6.5 KB)
-  - 3233: The trackers here (0.5 KB)
-  - 3240: Props (0.9 KB)
-  - 3251: A character worn with trackers (3.0 KB)
-  - 3280: Takes (0.6 KB)
-  - 3289: Mirror the visitor (1.5 KB)
-- 3306: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 3362: From CLAUDE.md (1.9 KB)
+  - 1131: Prefabs (36.4 KB)
+  - 1459: Faces (0.9 KB)
+  - 1469: Tint and brightness (1.4 KB)
+  - 1484: The colour picker (1.6 KB)
+- 1491: Sequences, pressing, sends to the output page, streams (18.2 KB)
+  - 1493: Sequences (3.8 KB)
+  - 1508: A story's timing in the lane view (6.0 KB)
+  - 1517: Press and hover (2.2 KB)
+  - 1526: Sends to the output page (MIDI and OSC) (2.5 KB)
+  - 1533: The dub techno demo (0.9 KB)
+  - 1544: Streams, trails and loops on the beat (2.7 KB)
+- 1568: Networks (17.1 KB)
+  - 1570: Networks (Small World): the contract (17.1 KB)
+- 1727: Data networks (21.9 KB)
+  - 1729: Data networks (slice N2): the item (12.7 KB)
+  - 1845: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.6 KB)
+  - 1891: Data networks (NA): the look, sizes and brightness (4.6 KB)
+- 1935: Shapes, locks, goggles and behaviours (17.4 KB)
+  - 1937: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
+  - 1995: VR goggles (2.3 KB)
+  - 2016: Behaviours (5.0 KB)
+  - 2059: Things on walls (3.7 KB)
+- 2092: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 2094: Motions (3.7 KB)
+  - 2129: Recorded paths (13.7 KB)
+  - 2247: The ghost, Pause and placing what moves (5.4 KB)
+  - 2296: A model's timeline (4.0 KB)
+  - 2334: As it moves: clip by distance (3.8 KB)
+- 2366: Editing, performance and saving (76.8 KB)
+  - 2368: Nothing see-through while editing (3.1 KB)
+  - 2398: Performance (4.6 KB)
+  - 2440: Editing without the cost (2.7 KB)
+  - 2466: Frame time while editing (v242) (48.8 KB)
+  - 2926: Editing (11.2 KB)
+  - 3026: The panes (5.3 KB)
+  - 3075: Saving (1.1 KB)
+- 3088: Example scenes, placement, shared rooms and trackers (20.7 KB)
+  - 3090: Example scenes (4.2 KB)
+  - 3128: Placement in a headset (3.0 KB)
+  - 3157: Shared rooms (0.7 KB)
+  - 3167: Trackers (0.5 KB)
+  - 3175: The Bliss XP room (example scene) (4.1 KB)
+  - 3210: The studio tour (example scene) (2.2 KB)
+  - 3233: Game screens (0.9 KB)
+  - 3244: The tracker guide (example scene) (2.9 KB)
+  - 3271: Untested on a headset (2.2 KB)
+- 3293: Live sound (v162) (0.9 KB)
+- 3304: Props on trackers and a character worn with them (6.5 KB)
+  - 3306: The trackers here (0.5 KB)
+  - 3313: Props (0.9 KB)
+  - 3324: A character worn with trackers (3.0 KB)
+  - 3353: Takes (0.6 KB)
+  - 3362: Mirror the visitor (1.5 KB)
+- 3379: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 3435: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1140,9 +1140,9 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   file); their places are in the prefab's frame: its pivot (the mean of its members' middles as `groupPivot` takes
   them, measured where they are placed, not where their motions draw them) on the floor at the origin, the scene's
   axes, heights kept. Never in the room: the shelf, saving, removing, a prefab's name or file; placing writes the placed
-  items' ordinary records, as *Duplicate* does, so `FORMAT` is unchanged. A placed prefab is a plain group: nothing
-  records where it came from (linked copies, P5, are not built; a prefab's picture, P3, and prefabs between relays, P4:
-  below).
+  items' ordinary records, as *Duplicate* does, and since P5 the group's link to its prefab (`pf`, `FORMAT` networks-74).
+  A placed prefab is a group that keeps following its prefab until unlinked (linked copies, P5; a prefab's picture, P3,
+  and prefabs between relays, P4: below).
   - *Save as prefab...* (a group's card, and the card of any item a group may hold: an object, a sound, a cube, a shape,
     an empty, a screen, a painting, a link card, a data network), offered only while editing on a relay that takes
     uploads and answers `prefabs: true` on `/api/scenes` (an older relay: not offered), never with `&visit`, on a
@@ -1323,6 +1323,73 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
     with ZIP64 by `zipParts` and read back by `zipIndex`, untried at that size), a page's download of a data network's
     folder (the folder set itself is in `test-prefab.mjs`'s round trip), a download and an upload on R2's signed links, and
     a 409 race (the check of the bytes there is untried).
+- **Linked copies, slice P5** (8 December 2026; the owner, plan row P5; the linked copies' part of
+  `engine/e6zq_prefab.js`, `pfFollow` ... `pfSceneBlocks`; the plain parts `PREF.posed`, `unposed`, `poseMoved`, `follow`,
+  `handEdits`, `linkCopy`, `content`, `idFor` in `engine/prefab.js`; `normPf` in `engine/e6_items.js`). A placed copy keeps
+  a link to its prefab in its group's record, `pf` (`FORMAT` networks-74, `docs/agents/shared-rooms.md`; kept in
+  `layout.json`, the draft and Undo): `{ scene, path, name, saved, kept?, at, yaw, s, pids, ids, off? }`. `scene` and `path`
+  name the prefab (`prefabs/<name>.json` of that scene), `name` its name, `saved` the version this copy holds (the file's
+  `saved` stamp, else its listing's time), `kept` a version Undo kept out, `at`, `yaw`, `s` where the prefab's frame
+  stands (its origin in the scene, its turn about the vertical, its size), `pids` and `ids` the prefab's ids and this
+  scene's, pair by pair (the group's own id in neither: members, cut-outs and sequences its prefab placed), `off: true` once
+  unlinked (the rest kept). `norm` refuses a link with a path that is no prefab's, a bad scene, stamp or pose, or lists of
+  unequal length (the group then is bad, as any bad record); it wraps a yaw past half a turn, rounds `at` to the mm and
+  drops a pair with a bad or repeated id. A prefab's own file never holds one (`pfCapture` drops it).
+  - Its pose moves with it: moved, turned or sized as a group (`groupMove`, the arrows, a grip) or with its circle
+    (`circleMove`), its `at`, `yaw` and `s` follow (`PREF.poseMoved`, the same mapping as the group's move:
+    `x' = P + t + turn(k (x - P))`), so that it still follows. *Duplicate* of a linked copy gives a linked copy of the
+    same prefab (`PREF.linkCopy`: its ids the duplicate's, its pose moved with it); the copy's own sequences are copied
+    with it (acting on the duplicate's items) instead of gaining events for them, which would unlink the original.
+  - Following: on an editor's device (editing on, a scene listed, never `&visit` or the bench's dry run), when the scene
+    opens or its layout is put in, when the scene's files change (a prefab's time in the listing), when another scene's
+    prefab changes (the relay's file event), and right after this scene's own save of a prefab (no polling; the shelf's
+    own reads take the same stamps), each linked copy whose prefab's version (`pfStamp`) is neither its `saved` nor its
+    `kept` takes it (`pfFollow`, one check at a time; those asked meanwhile share one more): the prefab's records read as a
+    layout's, another scene's files brought in first by P2's rule (`pfBring`), then `PREF.follow` puts them where the copy
+    stands (`posed`: sized by `s` as a group's size sizes, turned by `yaw` (a quarter as placing turns, exactly; any other
+    as a group's turn, a sound's own recorded path with it, a recorded path kept as a file turned into a new file first),
+    moved to `at`), each record the copy holds keeping its id (and its name, lock, tracker, who wears it, a screen its
+    play), a new one a word of its own that is the same on every device (`idFor`: from the group's id and the prefab's),
+    what the version no longer holds deleted, the group's members and link (`saved` the new version, `kept` and `off`
+    cleared) written: every copy in one change, one Undo step, said on the Scene tab, the copies' cards and the note:
+    *3 copies of Door follow its new version: Undo to keep the old.* Undo puts the old back and marks the new version
+    `kept` in each link, so the next check leaves it. A copy is held, said on its card, when anything of it is locked in
+    place (its group, a member, a cut-out or sequence its prefab placed: *Box is locked in place: this copy keeps its
+    version of Door until unlocked.*; checked again once that changes), when the scene has no room for what it adds, when
+    the new version holds fewer than two items, or a painting's or recorded path's limits refuse it. The follow is a change like
+    any other, carried to the room: an editor whose copies arrive current writes nothing, and two checking at once write
+    the same records (the new ids are the same on every device). While this scene saves a prefab its copies wait for that save's own check (`PFB.fSaving`), so
+    one step takes them all.
+  - A prefab saved again from what it was saved from keeps its frame (`pfKeepFrame`): the offset most of the items the
+    file and the group both hold agree on (to 2 mm, so one moved since is outvoted), on the floor, and the file's front;
+    else adding or removing a member would move the middle, and every copy with it.
+  - A group's card says what it is: *Copy of prefab Door (follows it).* with *Unlink* and a faint line on what following
+    does; *Copy of prefab Door, unlinked: it no longer follows it.*; *Copy of prefab Door: Door is gone (removed from this
+    scene), so it follows nothing now and stays as it is.* (another scene's: *... of atelier: Door is gone (atelier no
+    longer has it) ...*; no *Unlink* then). A member's card: *Part of Door 2, a copy of prefab Door that follows it:
+    changing it here unlinks the copy.* *Unlink* sets `off`, one Undo step (*Unlinked: Door 2 no longer follows Door (Undo
+    links it again).*).
+  - A change by hand unlinks (`pfHand` in `endChange`, `PREF.handEdits`): a member moved, turned, sized or changed alone,
+    a member added or taken away, a cut-out made on one of its objects, a record its prefab placed deleted; not the copy
+    moved, turned or sized whole (its link's pose changed in the same step), nor a rename, a lock, a tracker, who wears it
+    or a screen's play (`PREF.content`: what is not the prefab's). It is unlinked in the same step (Undo takes the change
+    back and links it again) and said once, on its card and the member's: *Door's copy no longer follows the prefab:
+    changed here. (Undo takes the change back and links it again.)*
+  - *Save as prefab...* on a linked copy (of this scene's prefab) offers its prefab's name, the button *Save Door again*,
+    and says which it saves: under that name (amber) *Under its prefab's name: saves Door again (replacing it) in Door's own
+    frame, because this group is a copy of it; every copy of Door follows the new version, this one too.*; under another
+    *Under another name: saves a new prefab, Door B; this copy still follows Door (keep the name Door to save Door's new
+    version instead).* Under its prefab's name (`pfInFrame`) the copy is taken back into the prefab's frame (`unposed`),
+    its records by the prefab's ids (one it added keeps its own, or a word of its own), the group by the file's group id,
+    the file's front and its box in that frame: every copy, this one too (linked again, `off` cleared), takes it where it
+    stands. An unlinked copy may be saved so too: that is how a change made on one copy becomes everyone's. A copy of
+    another scene's prefab saves a new prefab of this scene and keeps following the other. In a headset the card says the
+    same, faint, for the keypad's name.
+  - Locked rules as P1 and P2: a placed copy is never locked in place (its cut-outs as they were); following never writes
+    a locked record. Nothing see-through: the cards' words only.
+  - Untested on a Quest: a follow in a headset session (models cloned two a frame as placing's are), Save as prefab... of a
+    copy from the keypad, and two editors in one room following at once (the smoke block has one page). Untested anywhere:
+    another scene's prefab followed on R2's signed links, and a recorded path kept as a file turned by a follow.
 - **The reference table, slice P0** (`engine/prefab.js`, `PREF = makePREF()`, built into `stories/studio.js` only, after
   the groups; placing and saving use it). A module as `images.js` is: plain records `[{ id, kind, rec }]` in, plain
   records out, no three.js, so `tools/studio/test-prefab.mjs` runs it in Node.
@@ -1378,7 +1445,13 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   scene, Remove, another scene's prefab (refused in a full scene before a file is copied; its files brought in, one under
   `from-atelier/`; a lapsed link read again; the list's failed read kept and tried again, a change told during a read),
   `&visit`, a read-only source, a pretend headset off the origin (in front,
-  facing it). `relay/test.mjs`: the kind, its limits, remove of a prefab and its picture (folder and R2), `GET
+  facing it); P5's linked copies (a prefab of its own, Gadget: its link on each copy and in the room, moved, turned and
+  sized whole and still where its pose puts it, Duplicate linked, saved again and followed by every copy in one Undo step
+  with the words (its post where it stood, a member changed, one gone, one new), Undo keeping the old, Unlink, a hand
+  change unlinking and Undo linking it again, Save as prefab... from a copy under another name and under its prefab's in
+  its own frame (the other copies following), the layout saved and read again, the prefab removed). `test-prefab.mjs`
+  also: the link's record (`norm`, a save and a reload), `posed` against `fromFrame` and three.js, `unposed`, sizes,
+  `poseMoved` against a group's move, `follow`, `handEdits`, `linkCopy`, `idFor`. `relay/test.mjs`: the kind, its limits, remove of a prefab and its picture (folder and R2), `GET
   /api/prefabs`. The test
   scene's `prefabs/door.json` (`tools/studio/test/make.mjs`: *Door*, the box *Panel*, a cube *Doorstep* showing it,
   *Chime* following it).

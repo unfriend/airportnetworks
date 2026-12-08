@@ -6277,6 +6277,7 @@ async function loadScene() {
     if (STU.write) { STU.write = false; for (const x of L.items) putItem(x.id, x.kind, x.rec); putSettings(L.settings); }
     if (!atStation()) offerDraft();
     for (const it of STU.items.values()) itemFile(it);
+    pfFollowSoon(PF_LATER);
   } catch (e) {
     if (gen !== STU.gen || GL.gone) return;
     STU.listing = e.status === 404 ? 'missing' : e.status === 401 ? 'auth' : 'error';
@@ -6314,6 +6315,7 @@ async function refreshFiles(changed) {
     for (const p of old.keys()) if (!STU.fileMap.has(p)) changed.add(p);
     for (const p of changed) fileChanged(p);
     for (const it of STU.items.values()) itemFile(it);
+    if ([...changed].some(isPfPath)) pfFollowSoon(PF_LATER);
   } catch (e) {   }
   dirty();
 }
@@ -6409,12 +6411,13 @@ function keyOf(items, settings) {
 }
 const unsaved = () => STU.listing === 'ok' && keyOf() !== STU.saved;
 function putLayout(items, settings) {
-  change(() => {
+  pfHush(() => change(() => {
     const keep = new Set(items.map(x => x.id));
     for (const id of [...STU.items.keys()]) if (!keep.has(id)) removeItem(id);
     for (const x of items) putItem(x.id, x.kind, x.rec);
     if (settings) putSettings(settings);
-  });
+  }));
+  pfFollowSoon(PF_LATER);
 }
 const canSave = () => SRC.kind === 'relay' && SRC.save && STU.listing === 'ok' && !!STU.scene && !OPT.visit;
 async function saveLayout() {
@@ -6615,7 +6618,7 @@ const fileQ = new Set();
 function onFileEvent(d) {
   if (!d || !okScene(d.name)) return;
   if (!scenesT) scenesT = later(() => { scenesT = 0; listScenes(SRC.gen); }, 600);
-  if (d.name !== STU.scene) { if (isPfPath(d.path)) pfOthersStale(); return; }
+  if (d.name !== STU.scene) { if (isPfPath(d.path)) { pfOthersStale(); pfFollowFor(d.name, d.path); } return; }
   if (okFile(d.path)) fileQ.add(d.path);
   if (!fileT) fileT = later(() => { fileT = 0; const s = new Set(fileQ); fileQ.clear(); refreshFiles(s); }, 300);
 }
@@ -10461,6 +10464,8 @@ function norm(kind, x, id) {
   if (kind === 'g') {
     if (!Array.isArray(x.items)) return null;
     const r = { name: name('Group'), items: [...new Set(x.items.filter(okId))].slice(0, GROUP_ITEMS) };
+    const pf = normPf(x.pf);
+    if (pf !== undefined) r.pf = pf;
     return lockOf(x, r);
   }
   if (kind === 'q') return normSeq(x, name, id);
@@ -10588,6 +10593,24 @@ function grabOf(x, r) {
 const GRAB_KINDS = ['o', 'p'];
 const KEY_KINDS = ['o', 'p', 'e'];
 const visitMove = it => !!(it && it.rec && it.rec.grab && GRAB_KINDS.includes(it.kind) && !editOn() && STU.scene && !editLocked() && !it.rec.locked && !it.rec.trk && !it.rec.puppet);
+const PF_STAMP = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,3})?Z$/, PF_IDS = 1000;
+function normPf(x) {
+  if (x === undefined || x === null) return undefined;
+  if (typeof x !== 'object' || Array.isArray(x) || !okScene(x.scene) || !isPfPath(x.path)) return null;
+  const stamp = v => typeof v === 'string' && PF_STAMP.test(v);
+  if (!stamp(x.saved) || (x.kept !== undefined && !stamp(x.kept)) || (x.name !== undefined && typeof x.name !== 'string') || (x.off !== undefined && typeof x.off !== 'boolean')) return null;
+  const at = vecOf(x.at, 3, 1000);
+  if (!at || !fin(x.yaw) || !fin(x.s) || !(x.s > 0) || !Array.isArray(x.pids) || !Array.isArray(x.ids) || x.pids.length !== x.ids.length) return null;
+  let yaw = x.yaw;
+  if (Math.abs(yaw) > 3.1416) yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+  const pids = [], ids = [], sp = new Set(), si = new Set();
+  x.ids.forEach((id, i) => { const p = x.pids[i]; if (okId(id) && okId(p) && !si.has(id) && !sp.has(p) && ids.length < PF_IDS) { sp.add(p); si.add(id); pids.push(p); ids.push(id); } });
+  const r = { scene: x.scene, path: x.path, name: x.name && x.name.trim() ? words(x.name, 60) : stem(x.path), saved: x.saved };
+  if (x.kept) r.kept = x.kept;
+  Object.assign(r, { at: at.map(v => nz(r3(v))), yaw: nz(r4(yaw)), s: Number(Math.min(1e4, Math.max(1e-4, x.s)).toPrecision(6)), pids, ids });
+  if (x.off === true) r.off = true;
+  return r;
+}
 function lockOf(x, r) {
   if (Object.values(r).includes(null)) return null;
   if (x.locked !== undefined && x.locked !== null && typeof x.locked !== 'boolean') return null;
@@ -11846,7 +11869,7 @@ const editOn = () => STU.edit && !OPT.visit && !camShows() && !!STU.scene && !ed
 function setEdit(on) {
   if (OPT.visit) return;
   STU.edit = !!on;
-  if (on) warmEdit('edit');
+  if (on) { warmEdit('edit'); pfFollowSoon(PF_LATER); }
   store.set('studioEdit', STU.edit ? '1' : null);
   if (!STU.edit) { cpkCancel(); STU.qprev = null; STU.pick = null; STU.txp = null; STU.plp = null; STU.prp = null; STU.follow = ''; STU.cutTo = ''; STU.keyPick = ''; if (STU.gpick) gpickEnd(); STU.whole.clear(); STU.cutF.clear(); select(''); }
   sfxAct(STU.edit ? 'pick' : 'click', 'stage', 'centre');
@@ -11868,15 +11891,20 @@ function endChange() {
   if (!SNAP) return;
   const { ids, before } = SNAP;
   SNAP = null;
-  const list = [];
-  for (const [id, b] of before) {
-    if (id === SET_ID) { if (JSON.stringify(STU.settings) !== b[1]) list.push({ id, kind: 'set', before: JSON.parse(b[1]) }); continue; }
-    const it = STU.items.get(id);
-    if (!b) { if (it) list.push({ id, kind: it.kind, before: null }); continue; }
-    if (!it || it.kind !== b[0] || JSON.stringify(it.rec) !== b[1]) list.push({ id, kind: b[0], before: JSON.parse(b[1]) });
-  }
-  if (!ids) for (const [id, it] of STU.items) if (!before.has(id)) list.push({ id, kind: it.kind, before: null });
-  if (list.length) { UNDO.push(list); if (UNDO.length > 30) UNDO.shift(); pC('undo steps'); }
+  const listOf = () => {
+    const list = [];
+    for (const [id, b] of before) {
+      if (id === SET_ID) { if (JSON.stringify(STU.settings) !== b[1]) list.push({ id, kind: 'set', before: JSON.parse(b[1]) }); continue; }
+      const it = STU.items.get(id);
+      if (!b) { if (it) list.push({ id, kind: it.kind, before: null }); continue; }
+      if (!it || it.kind !== b[0] || JSON.stringify(it.rec) !== b[1]) list.push({ id, kind: b[0], before: JSON.parse(b[1]) });
+    }
+    if (!ids) for (const [id, it] of STU.items) if (!before.has(id)) list.push({ id, kind: it.kind, before: null });
+    return list;
+  };
+  let list = listOf();
+  if (list.length && pfHand(list, before)) list = listOf();
+  if (list.length) { UNDO.push(list); if (UNDO.length > 30) UNDO.shift(); pC('undo steps'); pfStepped(list); }
   changed();
 }
 function change(fn, ids) { const outer = !!SNAP; if (!outer) beginChange(ids); try { fn(); } finally { if (!outer) endChange(); } }
@@ -12569,7 +12597,8 @@ function groupBase(g) {
   const ms = members(g), ids = new Set(ms.map(m => m.id));
   for (const m of groupMeasured(g)) poseRest(m);
   return { id: g.id, P: groupPivot(g, new THREE.Vector3()), list: ms.map(m => ({ id: m.id, kind: m.kind, rec: JSON.parse(JSON.stringify(m.rec)),
-    pos: m.kind === 's' ? soundPoint(m, new THREE.Vector3()) : m.holder.position.clone(), rides: m.kind === 's' && !!m.rec.on && ids.has(m.rec.on) && !!followOf(m) })) };
+    pos: m.kind === 's' ? soundPoint(m, new THREE.Vector3()) : m.holder.position.clone(), rides: m.kind === 's' && !!m.rec.on && ids.has(m.rec.on) && !!followOf(m) })),
+    pf: g.rec.pf ? JSON.parse(JSON.stringify(g.rec.pf)) : null };
 }
 const _gpy = new THREE.Vector3(0, 1, 0), _gpq = new THREE.Quaternion(), _gpv = new THREE.Vector3();
 function groupAt(B, x, t, th, k, out) { return out.copy(x).sub(B.P).multiplyScalar(k).applyAxisAngle(_gpy, th).add(B.P).add(t); }
@@ -12611,6 +12640,7 @@ function groupMove(B, t, th, k, write) {
       if (it.carry) it.holder.position.copy(p);
     }
   }
+  if (write && B.pf && g.rec.pf) setRec(g.id, { pf: Object.assign({}, g.rec.pf, PREF.poseMoved(B.pf, [B.P.x, B.P.y, B.P.z], [t.x, t.y, t.z], th, k)) });
   if (write) g.note = held.length ? `Sized this far, ${held.join(', ')} ${held.length > 1 ? 'are' : 'is'} held at the limit (an object a ten-thousandth to 10,000 times, a cube's side 5 cm to 100 m, a shape's 1 cm to 100 m, a sound's full volume within 10 cm to 20 m, a place within 1 km of the scene's origin): sizing back does not undo that; Undo does.` : '';
 }
 function groupFloor(g) {
@@ -12690,7 +12720,7 @@ function gpickEnd() {
   change(() => removeItem(g.id));
 }
 function groupDupWhy(g) {
-  const ms = members(g), need = { o: 0, c: 0, s: 0, x: 0, g: 1, p: 0, e: 0, v: 0, d: 0, k: 0, w: 0 };
+  const ms = members(g), need = { o: 0, c: 0, s: 0, x: 0, g: 1, p: 0, e: 0, v: 0, d: 0, k: 0, w: 0, q: pfOwnSeqs(g).length };
   if (!ms.length) return 'It has no members here.';
   for (const m of ms) { need[m.kind]++; if (m.kind === 'o') need.x += cutsOn(m.id).length; }
   const k = Object.keys(need).find(q => need[q] && countOf(q) + need[q] > LIMITS[q]);
@@ -12699,12 +12729,13 @@ function groupDupWhy(g) {
 }
 function duplicateGroup(g) {
   if (!editOn() || groupDupWhy(g)) return '';
-  const ms = members(g), ids = new Set(ms.map(m => m.id)), b = atPlaced(groupMeasured(g), () => groupBox(g, new THREE.Box3()));
+  const ms = members(g), ids = new Set(ms.map(m => m.id)), b = atPlaced(groupMeasured(g), () => groupBox(g, new THREE.Box3())), seqs = pfOwnSeqs(g);
   const d = new THREE.Vector3(b.isEmpty() ? 1 : r3(b.max.x - b.min.x + 0.5), 0, 0), add = v => v.map((x, i) => x + d.getComponent(i));
   const used = new Set(), fresh = () => { let id; do id = newId(); while (used.has(id)); used.add(id); return id; };
   const map = new Map(), base = n => nameFor(n.replace(/ \d+$/, '')), nid = fresh();
   change(() => {
     for (const m of ms) { map.set(m.id, fresh()); if (m.kind === 'o') for (const x of cutsOn(m.id)) map.set(x.id, fresh()); }
+    for (const q of seqs) map.set(q.id, fresh());
     for (const m of ms) if (m.kind === 'o') {
       putItem(map.get(m.id), 'o', streamFit(norm('o', Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), locked: undefined, trk: undefined, puppet: undefined }))));
       for (const x of cutsOn(m.id)) putItem(map.get(x.id), 'x', norm('x', Object.assign({}, x.rec, { on: map.get(m.id), name: base(x.rec.name), locked: undefined })));
@@ -12736,8 +12767,9 @@ function duplicateGroup(g) {
       if (!pr || ids.has(it.id) || used.has(it.id) || !PRESS_KINDS.includes(it.kind) || !prEntries(pr).some(e => map.has(e.on))) continue;
       setRec(it.id, { press: pressBuild(pr, { do: pr.do && withCopies(pr.do, e => map.get(e.on) || '', PRESS_MAX), hover: pr.hover && withCopies(pr.hover, e => map.get(e.on) || '', PRESS_MAX) }) });
     }
-    for (const q of [...STU.items.values()]) if (q.kind === 'q' && q.rec.ev.some(e => map.has(e.on))) setRec(q.id, { ev: withCopies(q.rec.ev, e => map.get(e.on) || '', SEQ_EV_MAX) });
-    putItem(nid, 'g', norm('g', { name: base(g.rec.name), items: ms.map(m => map.get(m.id)) }));
+    for (const q of seqs) putItem(map.get(q.id), 'q', norm('q', Object.assign({}, q.rec, { name: base(q.rec.name), ev: q.rec.ev.map(e => Object.assign({}, e, { on: map.get(e.on) || e.on })), locked: undefined })));
+    for (const q of [...STU.items.values()]) if (q.kind === 'q' && !used.has(q.id) && !seqs.includes(q) && q.rec.ev.some(e => map.has(e.on))) setRec(q.id, { ev: withCopies(q.rec.ev, e => map.get(e.on) || '', SEQ_EV_MAX) });
+    putItem(nid, 'g', norm('g', Object.assign({ name: base(g.rec.name), items: ms.map(m => map.get(m.id)) }, g.rec.pf ? { pf: PREF.linkCopy(g.rec.pf, map, [d.x, 0, d.z]) } : {})));
   });
   select(nid);
   sfxAct('place', 'world', null);
@@ -12769,7 +12801,7 @@ function makePREF() {
   const KINDS = ['o', 'c', 's', 'x', 'g', 'p', 'e', 'v', 'd', 'q', 'n', 'k', 'w'];
   const PLACED = ['o', 'c', 's', 'p', 'e', 'v', 'd', 'k', 'w'], TURNED = ['o', 'p', 'e', 'v', 'd', 'k', 'w'];
   const REFS = {
-    g: ['items[]'],
+    g: ['items[]', 'pf.ids[]'],
     c: ['show[]', 'hide[]', 'key', 'tex[].on', 'plays[].on'],
     x: ['on'],
     s: ['on', 'sync'],
@@ -12814,6 +12846,7 @@ function makePREF() {
   }
   const OUT = {
     'g items[]': { left: 'entry', say: (a, b, w) => `the group ${a} also holds ${b}, outside ${w}` },
+    'g pf.ids[]': { left: 'field', drop: ['pf'], say: (a, b, w) => `the group ${a} no longer follows its prefab (it names ${b}, outside ${w})` },
     'c show[]': { left: 'entry', say: (a, b, w) => `${a} no longer shows ${b}, outside ${w}` },
     'c hide[]': { left: 'entry', say: (a, b, w) => `${a} no longer hides ${b}, outside ${w}` },
     'c key': { left: 'field', drop: ['key'], say: (a, b, w) => `${a}'s key (${b}) is outside ${w}` },
@@ -12970,8 +13003,113 @@ function makePREF() {
     for (let n = m ? +m[2] + 1 : 2; out.length < 100; n++) out.push(base + ' ' + n);
     return out;
   }
+  const MEMBERS = ['o', 's', 'c', 'p', 'e', 'v', 'd', 'k', 'w'];
+  const J = JSON.stringify;
+  const poseOf = L => ({ at: L && Array.isArray(L.at) && L.at.length === 3 ? L.at : [0, 0, 0], yaw: L && typeof L.yaw === 'number' && isFinite(L.yaw) ? L.yaw : 0, s: L && L.s > 0 && isFinite(L.s) ? L.s : 1 });
+  const quarterYaw = y => { const k = Math.round(y / (Math.PI / 2)); return Math.abs(y - k * Math.PI / 2) < 1e-3 ? quarter(k) : -1; };
+  const clampTo = (v, a, b) => Math.min(b, Math.max(a, v));
+  const sKeep = v => Number(clampTo(v, 1e-4, 1e4).toPrecision(6));
+  const p4 = v => +v.toPrecision(4), r2 = v => Math.round(v * 100) / 100;
+  const SIZED = { o: [['s', 1e-4, 1e4, p4]], c: [['size', 0.05, 100, r3]], p: [['size', 0.01, 100, r3]], v: [['w', 0.2, 20, r2]], k: [['w', 0.2, 4, r2]], w: [['w', 0.2, 20, r2]], d: [['s', 0.05, 20, p4]], s: [['r', 0.1, 20, r2]], x: [['size', 0.01, 50, r3]] };
+  function sized(records, s) {
+    if (s === 1) return records.map(x => ({ id: x.id, kind: x.kind, rec: copy(x.rec) }));
+    const objs = new Set(records.filter(x => x.kind === 'o').map(x => x.id)), by = (v, a, b, r) => nz(r(clampTo(v * s, a, b)));
+    return records.map(x => {
+      const rec = copy(x.rec);
+      for (const [f, a, b, r] of SIZED[x.kind] || []) { if (Array.isArray(rec[f])) rec[f] = rec[f].map(v => by(v, a, b, r)); else if (typeof rec[f] === 'number') rec[f] = by(rec[f], a, b, r); }
+      if ((PLACED.includes(x.kind) || x.kind === 'x') && Array.isArray(rec.p)) rec.p = rec.p.map(v => by(v, -1000, 1000, r3));
+      if (x.kind === 's' && rec.on && objs.has(rec.on) && Array.isArray(rec.o)) rec.o = rec.o.map(v => by(v, -1000, 1000, r3));
+      return { id: x.id, kind: x.kind, rec };
+    });
+  }
+  function posed(records, pose) {
+    const P = poseOf(pose), k = quarterYaw(P.yaw), recs = sized(records, P.s);
+    if (k >= 0) return fromFrame(recs, P.at, k);
+    const c = Math.cos(P.yaw), sn = Math.sin(P.yaw), r = [0, Math.sin(P.yaw / 2), 0, Math.cos(P.yaw / 2)], ri = [0, -r[1], 0, r[3]];
+    const rot = p => [p[0] * c + p[2] * sn, p[1], -p[0] * sn + p[2] * c];
+    return recs.map(x => {
+      const rec = x.rec;
+      if (PLACED.includes(x.kind) && Array.isArray(rec.p)) rec.p = moved(rot(rec.p), P.at);
+      if (TURNED.includes(x.kind) && Array.isArray(rec.q)) rec.q = qkeep(qmul(r, rec.q));
+      if (x.kind === 'c' && typeof rec.yaw === 'number') rec.yaw = turnYaw(rec.yaw + P.yaw, 0);
+      if (x.kind === 's' && rec.path && Array.isArray(rec.path.k)) rec.path.k = rec.path.k.map(e => [e[0]].concat(rot(e.slice(1, 4)).map(v => nz(r3(v))), qkeep(qmul(qmul(r, e.slice(4, 8)), ri))));
+      return x;
+    });
+  }
+  function unposed(records, pose) {
+    const P = poseOf(pose), k = quarterYaw(P.yaw), back = P.at.map(v => -v);
+    const recs = records.map(x => { const rec = copy(x.rec); if (PLACED.includes(x.kind) && Array.isArray(rec.p)) rec.p = moved(rec.p, back); return { id: x.id, kind: x.kind, rec }; });
+    return sized(k >= 0 ? fromFrame(recs, [0, 0, 0], (4 - k) % 4) : posed(recs, { at: [0, 0, 0], yaw: -P.yaw, s: 1 }), 1 / P.s);
+  }
+  function poseMoved(pose, P, t, th, k) {
+    const A = poseOf(pose), c = Math.cos(th), sn = Math.sin(th), d = [0, 1, 2].map(i => (A.at[i] - (P[i] || 0)) * k);
+    const at = [(P[0] || 0) + t[0] + d[0] * c + d[2] * sn, (P[1] || 0) + t[1] + d[1], (P[2] || 0) + t[2] - d[0] * sn + d[2] * c];
+    return { at: at.map(v => nz(r3(clampTo(v, -1000, 1000)))), yaw: turnYaw(A.yaw + th, 0), s: sKeep(A.s * k) };
+  }
+  function idFor(gid, pid, taken) {
+    const T = taken || (() => false), A = '0123456789abcdefghijklmnopqrstuvwxyz';
+    for (let salt = 0; salt < 1000; salt++) {
+      const s = gid + ':' + pid + (salt ? ':' + salt : '');
+      let h = 2166136261, h2 = 5381;
+      for (let i = 0; i < s.length; i++) { const ch = s.charCodeAt(i); h = Math.imul(h ^ ch, 16777619) >>> 0; h2 = (Math.imul(h2, 33) + ch) >>> 0; }
+      let id = '';
+      for (let i = 0; i < 6; i++) { const src = i < 3 ? h : h2; id += A[Math.floor(src / Math.pow(36, i % 3)) % 36]; }
+      if (!T(id)) return id;
+    }
+    return '';
+  }
+  function content(kind, rec) {
+    const r = copy(rec || {});
+    for (const f of ['name', 'locked', 'trk', 'puppet']) delete r[f];
+    if (kind === 'v') delete r.play;
+    if (kind === 'g') delete r.pf;
+    return r;
+  }
+  function follow(recs, link, gid, have, taken) {
+    const by = new Map(link.pids.map((p, i) => [p, link.ids[i]])), map = new Map(), used = new Set([gid]);
+    let g = null;
+    for (const x of recs) {
+      if (x.kind === 'g') { if (!g) { g = x; map.set(x.id, gid); } continue; }
+      const id = by.get(x.id), h = id ? have(id) : null;
+      const nid = h && h.kind === x.kind && !used.has(id) ? id : idFor(gid, x.id, q => used.has(q) || (!!taken && taken(q)));
+      used.add(nid); map.set(x.id, nid);
+    }
+    const out = posed(remap(recs.filter(x => x.kind !== 'g'), map), link), kinds = new Map(out.map(x => [x.id, x.kind])), here = new Set(kinds.keys());
+    const items = g ? [...new Set((g.rec.items || []).map(i => map.get(i)).filter(i => i && MEMBERS.includes(kinds.get(i))))] : out.filter(x => MEMBERS.includes(x.kind)).map(x => x.id);
+    const pairs = [...map].filter(([, id]) => id !== gid);
+    return { recs: out, items, gone: link.ids.filter(id => !here.has(id) && !!have(id)), pids: pairs.map(p => p[0]), ids: pairs.map(p => p[1]) };
+  }
+  function poseOnly(a, b) {
+    if (!a || !b) return false;
+    const x = copy(a), y = copy(b);
+    let d = false;
+    for (const f of ['at', 'yaw', 's']) { if (J(x[f]) !== J(y[f])) d = true; delete x[f]; delete y[f]; }
+    return d && J(x) === J(y);
+  }
+  function handEdits(step, links) {
+    const owner = new Map(), hit = new Map(), moved = new Set();
+    for (const [gid, L] of links) for (const id of L.ids) owner.set(id, gid);
+    const add = (gid, id) => { const l = hit.get(gid) || []; if (!l.includes(id)) l.push(id); hit.set(gid, l); };
+    for (const u of step) if (u.kind === 'g' && links.has(u.id) && u.now && poseOnly(links.get(u.id), u.now.pf)) moved.add(u.id);
+    for (const u of step) {
+      if (u.kind === 'g') { if (links.has(u.id) && u.before && u.now && !moved.has(u.id) && J(content('g', u.before)) !== J(content('g', u.now))) add(u.id, u.id); continue; }
+      let gid = owner.get(u.id);
+      if (!gid && !u.before && u.now && u.kind === 'x') gid = owner.get(u.now.on);
+      if (!gid || moved.has(gid)) continue;
+      if (u.before && u.now && J(content(u.kind, u.before)) === J(content(u.kind, u.now))) continue;
+      add(gid, u.id);
+    }
+    return hit;
+  }
+  function linkCopy(link, map, d) {
+    const get = getter(map), pids = [], ids = [];
+    link.ids.forEach((id, i) => { const n = get(id); if (n) { pids.push(link.pids[i]); ids.push(n); } });
+    const at = poseOf(link).at;
+    return Object.assign(copy(link), { at: moved(at, [d[0] || 0, d[1] || 0, d[2] || 0]), pids, ids });
+  }
   return { KINDS, PLACED, TURNED, REFS, FILES, FOLDERS, OUT, each, remap, refsOut, files, refile, quarterOf, turnFor, pivotOf, turnP, turnQ, turnYaw, turnKeys, turnMotion, toFrame, fromFrame,
-    LISTS, text, picOf, refileLayout, BUNDLE, bundleOf, bundleRead, lodge, nameTries };
+    LISTS, text, picOf, refileLayout, BUNDLE, bundleOf, bundleRead, lodge, nameTries,
+    MEMBERS, poseOf, quarterYaw, posed, unposed, poseMoved, idFor, content, follow, poseOnly, handEdits, linkCopy };
 }
 const PREF = makePREF();
 const SHAPE_NAME = { cube: 'Box', sphere: 'Ball', cylinder: 'Cylinder', plane: 'Plane', goggles: 'VR goggles' };
@@ -13188,6 +13326,7 @@ function circleMove(S, pm) {
   const c = Math.cos(S.yaw), sn = Math.sin(S.yaw), r = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), S.yaw);
   const at = p => [clamp(S.x + c * p[0] + sn * p[2], -1000, 1000), p[1], clamp(S.z - sn * p[0] + c * p[2], -1000, 1000)];
   const turned = q => r.clone().multiply(new THREE.Quaternion().fromArray(q)).normalize().toArray();
+  const gs = [...STU.items.values()].filter(g => g.kind === 'g' && g.rec.pf);
   change(() => {
     for (const it of its) {
       const R = it.rec;
@@ -13195,7 +13334,8 @@ function circleMove(S, pm) {
       else if (it.kind === 's') setRec(it.id, Object.assign({ p: at(R.p) }, R.path ? { path: pm && pm.has(it.id) ? pm.get(it.id).path : pathTurned(R.path, r.toArray()) } : {}));
       else setRec(it.id, { p: at(R.p), q: turned(R.q) });
     }
-  }, its.map(it => it.id));
+    for (const g of gs) setRec(g.id, { pf: Object.assign({}, g.rec.pf, PREF.poseMoved(g.rec.pf, [0, 0, 0], [S.x, 0, S.z], S.yaw, 1)) });
+  }, its.map(it => it.id).concat(gs.map(g => g.id)));
   circleSay(`Moved: ${its.length} item${its.length === 1 ? '' : 's'} now stand${its.length === 1 ? 's' : ''} round this circle (Undo takes it back).` + (pm && pm.size ? ` ${pm.size === 1 ? 'A sound\'s recorded path kept as a file was' : pm.size + ' sounds\' recorded paths kept as files were'} turned into a new file.` : ''), 'muted');
   sfxAct('place', 'world', null);
   return true;
@@ -22591,7 +22731,8 @@ function dnetNodeOnPage(id, i) {
 }
 const PFB = { cache: new Map(), rev: 0, others: null, othersAt: 0, othersBusy: false, othersGen: 0, othersP: null, othersErr: 0, othersAgain: false, othersT: 0,
   open: false, ask: '', askAt: 0,
-  busy: '', note: '', noteC: 'muted', save: null, say: null, keyAsk: false, turnAt: -1, turnN: 0, q: [], reading: 0, revT: 0 };
+  busy: '', note: '', noteC: 'muted', save: null, say: null, keyAsk: false, turnAt: -1, turnN: 0, q: [], reading: 0, revT: 0,
+  fT: 0, fBusy: false, fAgain: null, fNext: null, fSaving: new Set(), fP: null, fShelf: -1e9, fNote: null, hand: null, handNext: null, held: new Map() };
 const PF_TURN = 2;
 const PF_READS = 3;
 const PF_MAX = 1 << 20;
@@ -22601,7 +22742,8 @@ const pfName = s => words(String(s || ''), 60).replace(/^[. ]+|[. ]+$/g, '');
 const pfPathOf = name => 'prefabs/' + safeSeg(pfName(name) || 'Prefab') + '.json';
 const pfCanSave = () => canWrite() && !!SRC.prefabs && editOn() && !benchDry();
 const pfSay = (id, text, c, left) => { PFB.say = { id, text: text || '', c: c || 'muted', left: left || '' }; dirty(true); };
-function pfSig() { return [PFB.rev, PFB.busy, PFB.note, PFB.noteC, PFB.open, PFB.ask, PFB.keyAsk, PFB.save && [PFB.save.id, PFB.save.name, PFB.save.ask, PFB.save.busy].join(), PFB.say && [PFB.say.id, PFB.say.text, PFB.say.left].join(), PFB.others ? PFB.others.length : -1, PFB.othersBusy, !!SRC.prefabs].join('/'); }
+function pfSig() { return [PFB.rev, PFB.busy, PFB.note, PFB.noteC, PFB.open, PFB.ask, PFB.keyAsk, PFB.save && [PFB.save.id, PFB.save.name, PFB.save.ask, PFB.save.busy].join(), PFB.say && [PFB.say.id, PFB.say.text, PFB.say.left].join(), PFB.others ? PFB.others.length : -1, PFB.othersBusy, !!SRC.prefabs,
+  PFB.fNote && PFB.fNote.text, PFB.hand && PFB.hand.text, [...PFB.held.values()].join(), PFB.fBusy, UNDO.length, UNDO[UNDO.length - 1] === (PFB.fNote && PFB.fNote.step), UNDO[UNDO.length - 1] === (PFB.hand && PFB.hand.step)].join('/'); }
 const _pfe = new THREE.Vector3();
 function pfEye(out) {
   GL.world.updateWorldMatrix(true, false);
@@ -22619,7 +22761,7 @@ function pfCapture(it) {
   const seqs = [...STU.items.values()].filter(q => q.kind === 'q' && q.rec.ev.length);
   for (let more = true; more;) { more = false; for (const q of seqs) if (!take.has(q.id) && q.rec.ev.every(e => take.has(e.on))) { take.set(q.id, q); more = true; } }
   for (const q of seqs) if (!take.has(q.id) && q.rec.ev.some(e => take.has(e.on))) { const e = q.rec.ev.find(f => !take.has(f.on)); left.push(PREF.OUT['q ev[].on'].say(q.rec.name, pfNameOf(e.on), where)); }
-  const clean = m => { const r = JSON.parse(JSON.stringify(m.rec)); delete r.locked; delete r.trk; delete r.puppet; if (m.kind === 'v') delete r.play; return r; };
+  const clean = m => { const r = JSON.parse(JSON.stringify(m.rec)); delete r.locked; delete r.trk; delete r.puppet; delete r.pf; if (m.kind === 'v') delete r.play; return r; };
   let recs = [...take.values()].map(m => ({ id: m.id, kind: m.kind, rec: clean(m) }));
   if (g) { const r = clean(g); r.items = ms.map(m => m.id); recs.push({ id: g.id, kind: 'g', rec: r }); }
   for (let round = 0; round < 8; round++) {
@@ -22663,9 +22805,9 @@ function pfDropEntry(rec, path, id) {
   if (segs[0] === 'press' && o === rec.press) { const p = pressBuild(rec.press, {}); if (p) rec.press = p; else delete rec.press; return; }
   if (!o[k].length && (k === 'tex' || k === 'plays')) delete o[k];
 }
-function pfFile(C, name) {
+function pfFile(C, name, saved) {
   const recs = PREF.toFrame(C.recs, C.pivot), by = HOST.collab && HOST.collab.joined && HOST.collab.name;
-  const o = { studio: 1, prefab: 1, name, saved: new Date().toISOString() };
+  const o = { studio: 1, prefab: 1, name, saved: saved || new Date().toISOString() };
   if (by) o.by = String(by).slice(0, 40);
   Object.assign(o, { from: STU.scene, front: C.front, box: C.box });
   for (const [k, ln] of LAYOUT_LISTS) { const L = recs.filter(x => x.kind === k).map(x => Object.assign({ id: x.id }, x.rec)); if (L.length) o[ln] = L; }
@@ -22681,8 +22823,8 @@ function pfLights() {
   g.traverse(o => o.layers.set(PF_LAYER));
   return Object.assign(PF_LT, { g, hemi, sun, rim });
 }
-const _pfq = new THREE.Quaternion(), _pfv = new THREE.Vector3(), pfNone = () => {};
-function pfShot(ms, front) {
+const _pfq = new THREE.Quaternion(), _pfv = new THREE.Vector3(), _pfy = new THREE.Vector3(0, 1, 0), pfNone = () => {};
+function pfShot(ms, front, yaw) {
   const R = GL.renderer;
   if (!R || !ms.length) return null;
   const list = ms.filter(m => PF_SOLID.includes(m.kind) && (m.kind !== 'o' || m.model) && m.holder && m.holder.parent), roots = list.map(m => m.holder);
@@ -22692,7 +22834,7 @@ function pfShot(ms, front) {
   const sz = box.getSize(_pfv);
   box.expandByVector(sz.set(Math.max(0, 0.3 - sz.x) / 2, Math.max(0, 0.3 - sz.y) / 2, Math.max(0, 0.3 - sz.z) / 2));
   const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 1000);
-  pvAim(cam, box, new THREE.Vector3().fromArray(PREF.turnP(PF_EYE, front || 0)).normalize());
+  pvAim(cam, box, new THREE.Vector3().fromArray(PREF.turnP(PF_EYE, front || 0)).applyAxisAngle(_pfy, yaw || 0).normalize());
   GL.items.updateWorldMatrix(true, false);
   cam.updateMatrix(); cam.matrix.premultiply(GL.items.matrixWorld); cam.matrixAutoUpdate = false; cam.matrixWorldNeedsUpdate = true; cam.updateMatrixWorld(true);
   cam.layers.set(PF_LAYER);
@@ -22727,7 +22869,7 @@ function pfShot(ms, front) {
   for (let i = 3; i < px.length && !seen; i += 4) if (px[i]) seen = true;
   return seen ? pvBack(px, S) : null;
 }
-async function pfShotSoon(ms, front) { let ran = false, cv = null; try { cv = await pvSoon(() => { ran = true; return pfShot(ms, front); }); } catch (e) { cv = null; } return { cv, ran }; }
+async function pfShotSoon(ms, front, yaw) { let ran = false, cv = null; try { cv = await pvSoon(() => { ran = true; return pfShot(ms, front, yaw); }); } catch (e) { cv = null; } return { cv, ran }; }
 function pfNoPic(ms, shot) {
   if (!shot.ran) return 'no frame came from the headset within 5 s';
   const list = ms.filter(m => PF_SOLID.includes(m.kind));
@@ -22743,17 +22885,19 @@ async function pfPicKeep(path, cv, gen) {
   return '';
 }
 const pfTrash = (scene, path) => getJSON(`${SRC.base}/api/scenes/${encodeURIComponent(scene)}/remove`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }) });
+const pfSameLink = it => (it && it.kind === 'g' && it.rec.pf && it.rec.pf.scene === STU.scene ? it.rec.pf : null);
+const pfDefName = it => { const L = pfSameLink(it); return L ? L.name : it.rec.name; };
 async function pfAsk(id) {
   const it = STU.items.get(id);
   if (!it || !pfCanSave() || PFB.keyAsk) return;
   PFB.say = null;
   if (!XR.on) {
-    PFB.save = PFB.save && PFB.save.id === id ? null : { id, name: pfName(it.rec.name), ask: '', busy: false };
+    PFB.save = PFB.save && PFB.save.id === id ? null : { id, name: pfName(pfDefName(it)), ask: '', busy: false };
     if (PFB.save) later(() => { const i = $('#stuPrefabName'); if (i) { i.focus(); i.select(); } }, 50);
     dirty(true);
     return;
   }
-  let name = pfName(it.rec.name);
+  let name = pfName(pfDefName(it));
   if (HOST.collab && HOST.collab.keypad) {
     PFB.keyAsk = true; dirty(true);
     try { name = await HOST.collab.keypad({ title: 'Save as prefab', hint: 'Its name on the Add pane\'s shelf', value: name, max: 60 }); } catch (e) { name = null; } finally { PFB.keyAsk = false; dirty(true); }
@@ -22765,47 +22909,99 @@ async function pfSave(id, name, how) {
   const it = STU.items.get(id);
   name = pfName(name);
   if (!it || !name || !pfCanSave() || (PFB.save && PFB.save.busy)) return null;
-  const C = pfCapture(it);
+  let C = pfCapture(it);
   if (C.why) { pfSay(id, 'Not saved: ' + C.why, 'red'); return null; }
   let path = pfPathOf(name), replace = how === 'replace';
+  const L = pfSameLink(it), same = !!L && L.path === path, link = it.kind === 'g' ? it.rec.pf || null : null;
+  if (same) {
+    replace = true;
+    const f = STU.fileMap.get(path), g0 = STU.gen;
+    if (f) { const c = pfRead(STU.scene, f, true); if (c.state === 'loading') await c.p; if (g0 !== STU.gen || !STU.items.has(id)) return null; }
+    C = pfInFrame(it, C);
+  }
   if (STU.fileMap.has(path) && !replace) {
     if (how === 'number') { const t = PREF.nameTries(name).find(x => !STU.fileMap.has(pfPathOf(x))); if (t) path = pfPathOf(t); name = stem(path); }
     else if (PFB.save && PFB.save.ask === path) replace = true;
     else { if (PFB.save) PFB.save.ask = path; pfSay(id, `A prefab named ${stem(path)} is there: press Save it again to replace it.`, 'amber'); return null; }
   }
-  const text = pfFile(C, stem(path));
+  if (!same && STU.fileMap.has(path)) {
+    const f = STU.fileMap.get(path), g0 = STU.gen, c = pfRead(STU.scene, f, true);
+    if (c.state === 'loading') await c.p;
+    if (g0 !== STU.gen || !STU.items.has(id) || (PFB.save && PFB.save.busy)) return null;
+    if (c.state === 'ok') C = pfKeepFrame(C, c.j);
+  }
+  const saved = new Date().toISOString(), text = pfFile(C, stem(path), saved);
   if (text.length > PF_MAX) { pfSay(id, `Not saved: as a prefab it would be ${mb(text.length)}, and a prefab is at most 1 MB (a painting or a recorded path in its record is the usual cause).`, 'red'); return null; }
   const scene = STU.scene, gen = STU.gen, n = C.recs.filter(x => x.kind !== 'g').length;
   if (PFB.save) PFB.save.busy = true;
   pfSay(id, `Saving ${stem(path)}...`, 'muted');
+  PFB.fSaving.add(path);
   try {
     for (let t = 0; t < 50 && pfLoading(pfLive(it)); t++) { await new Promise(r => later(r, 100)); if (gen !== STU.gen) return null; }
-    const sh = await pfShotSoon(pfLive(it), C.front), shot = sh.cv;
+    const sh = await pfShotSoon(pfLive(it), C.front, C.yaw), shot = sh.cv;
     if (gen !== STU.gen) return null;
     const j = await upSend(fileApi(scene, path, replace), new Blob([text], { type: 'application/json' }));
     if (gen !== STU.gen) return null;
     const out = (j && j.path) || path, pic = await pfPicKeep(out, shot, gen);
     if (gen !== STU.gen) return null;
     PFB.save = null;
-    pfSay(id, `Saved as the prefab ${stem(out)} (${n} item${n === 1 ? '' : 's'}): under Add, Prefabs.` + (pic ? '' : shot ? ' Its picture could not be kept.' : ` No picture of it was taken (${pfNoPic(pfLive(it), sh)}): its card shows its largest model's, or PREFAB.`), 'green', C.left.length ? 'Left out: ' + C.left.join('; ') + '.' : '');
+    const picW = pic ? '' : shot ? ' Its picture could not be kept.' : ` No picture of it was taken (${pfNoPic(pfLive(it), sh)}): its card shows its largest model's, or PREFAB.`;
+    const head = same ? `Saved ${stem(out)} again (${n} item${n === 1 ? '' : 's'}), as this copy of it is now: in its own frame, so each copy takes it where it stands.`
+      : `Saved as the prefab ${stem(out)} (${n} item${n === 1 ? '' : 's'}): under Add, Prefabs.` + (link ? ` This copy still follows ${link.scene === STU.scene ? '' : link.scene + '\'s '}${link.name}.` : '');
+    pfSay(id, head + picW, 'green', C.left.length ? 'Left out: ' + C.left.join('; ') + '.' : '');
     sfxAct('ping', 'stage', 'centre', { gain: 0.6 });
-    STUDIO.prefabSaved = { path: out, text, left: C.left.slice(), pic };
-    refreshFiles(new Set([out]));
+    STUDIO.prefabSaved = { path: out, text, left: C.left.slice(), pic, same };
+    const copies = [...STU.items.values()].some(g => g.kind === 'g' && g.rec.pf && g.rec.pf.scene === scene && g.rec.pf.path === out);
+    if (!copies) { refreshFiles(new Set([out])); return out; }
+    await refreshFiles(new Set([out]));
+    if (gen !== STU.gen) return out;
+    const F = await pfFollow({ relink: same ? id : '', path: out });
+    if (gen === STU.gen && F && F.words && PFB.say && PFB.say.id === id) pfSay(id, head + picW + ' ' + F.words, F.held.length ? 'amber' : 'green', PFB.say.left);
     return out;
   } catch (e) {
     if (gen !== STU.gen) return null;
     if (PFB.save) { PFB.save.busy = false; if (e.status === 409) PFB.save.ask = path; }
     pfSay(id, e.dry ? 'Not saved: the bench\'s dry run writes nothing.' : e.status === 409 ? `A prefab named ${stem(path)} came meanwhile: press Save it again to replace it.` : 'Not saved: ' + (e.status === 401 ? AUTH_NOTE : e.status === 403 ? 'this relay writes nothing (--scenes-readonly).' : e.status === 413 ? 'it is bigger than this relay takes.' : e.message), e.status === 409 ? 'amber' : 'red');
     return null;
-  } finally { dirty(true); }
+  } finally { PFB.fSaving.delete(path); dirty(true); }
+}
+function pfKeepFrame(C, j) {
+  const old = new Map(readLayout(j).items.filter(x => PREF.PLACED.includes(x.kind) && Array.isArray(x.rec.p)).map(x => [x.id, x.rec.p]));
+  const offs = C.recs.filter(x => PREF.PLACED.includes(x.kind) && Array.isArray(x.rec.p) && old.has(x.id)).map(x => [x.rec.p[0] - old.get(x.id)[0], x.rec.p[2] - old.get(x.id)[2]]);
+  if (!offs.length) return C;
+  let best = [];
+  for (const o of offs) { const n = offs.filter(q => Math.hypot(o[0] - q[0], o[1] - q[1]) <= 0.002); if (n.length > best.length) best = n; }
+  const pivot = [r3(best.reduce((t, o) => t + o[0], 0) / best.length), 0, r3(best.reduce((t, o) => t + o[1], 0) / best.length)];
+  return Object.assign({}, C, { pivot, front: [0, 1, 2, 3].includes(j.front) ? j.front : C.front });
+}
+function pfInFrame(g, C) {
+  const L = g.rec.pf, c = PFB.cache.get(pfKey(STU.scene, L.path)), old = c && c.state === 'ok' ? c.j : null;
+  const back = new Map(L.ids.map((id, i) => [id, L.pids[i]])), taken = new Set(L.pids);
+  const og = old && Array.isArray(old.groups) && old.groups[0] && okId(old.groups[0].id) ? old.groups[0].id : '';
+  if (og && !taken.has(og)) { back.set(g.id, og); taken.add(og); }
+  for (const x of C.recs) if (!back.has(x.id)) { const id = taken.has(x.id) ? PREF.idFor(g.id, x.id, q => taken.has(q)) : x.id; back.set(x.id, id); taken.add(id); }
+  const recs = PREF.remap(PREF.unposed(C.recs, L), back);
+  let front = old && [0, 1, 2, 3].includes(old.front) ? old.front : -1;
+  if (front < 0) { const e = pfEye(new THREE.Vector3()), dx = e.x - L.at[0], dz = e.z - L.at[2], c2 = Math.cos(-L.yaw), s2 = Math.sin(-L.yaw); front = PREF.quarterOf(dx * c2 + dz * s2, -dx * s2 + dz * c2); }
+  const k = PREF.quarterYaw(L.yaw), box = (k === 1 || k === 3 ? [C.box[2], C.box[1], C.box[0]] : C.box).map(v => r3(v / L.s));
+  return Object.assign({}, C, { recs, pivot: [0, 0, 0], front, box, yaw: L.yaw });
 }
 function pfCardBlocks(it, B) {
   if (!pfCanSave()) return;
-  const S = PFB.save && PFB.save.id === it.id ? PFB.save : null;
+  const S = PFB.save && PFB.save.id === it.id ? PFB.save : null, L = it.kind === 'g' ? pfLink(it) : null, sameP = S && pfSameLink(it) && pfSameLink(it).path === pfPathOf(S.name);
   B.push({ label: 'Prefab', row: [{ id: 'pfsave', label: PFB.keyAsk ? 'Naming it...' : XR.on ? 'Save as prefab...' : 'Save as prefab' + (S ? ' ▾' : '...'), act: 'pfsave', v: it.id, on: !!S || PFB.keyAsk, dis: PFB.keyAsk }] });
-  if (S && !XR.on) B.push({ page: true, input: { id: 'stuPrefabName', value: S.name, ph: 'The prefab\'s name' }, row: [{ id: 'pfput', label: S.busy ? 'Saving...' : S.ask && S.ask === pfPathOf(S.name) ? 'Save it again: replace' : 'Save it', act: 'pfput', primary: true, dis: S.busy || !pfName(S.name), col: S.ask && S.ask === pfPathOf(S.name) ? 'red' : '' }] });
+  if (S && !XR.on) B.push({ page: true, input: { id: 'stuPrefabName', value: S.name, ph: 'The prefab\'s name' }, row: [{ id: 'pfput', label: S.busy ? 'Saving...' : sameP ? `Save ${pfSameLink(it).name} again` : S.ask && S.ask === pfPathOf(S.name) ? 'Save it again: replace' : 'Save it', act: 'pfput', primary: true, dis: S.busy || !pfName(S.name), col: S.ask && S.ask === pfPathOf(S.name) ? 'red' : '' }] });
+  if (S && !XR.on && L) B.push({ page: true, p: pfSaveWords(it, S.name), c: sameP ? 'amber' : 'muted' });
   if (PFB.say && PFB.say.id === it.id) { if (PFB.say.text) B.push({ p: PFB.say.text, c: PFB.say.c }); if (PFB.say.left) B.push({ p: PFB.say.left, c: 'amber' }); }
-  else B.push({ p: (it.kind === 'g' ? 'Its members' : 'It') + ' kept as a prefab of this scene: placed again from Add, here or in another scene, each copy on its own.', c: 'faint' });
+  else if (L && XR.on) B.push({ p: pfSaveWords(it, pfDefName(it)) + (pfSameLink(it) ? ` Another name on the keypad saves a new prefab instead.` : ''), c: 'faint' });
+  else if (!L || !S) B.push({ p: (it.kind === 'g' ? 'Its members' : 'It') + ' kept as a prefab of this scene: placed again from Add, here or in another scene, each copy on its own.', c: 'faint' });
+}
+function pfSaveWords(it, name) {
+  const L = pfLink(it), nm = pfName(name);
+  if (!L) return '';
+  if (L.scene !== STU.scene) return `${L.name} is ${L.scene}'s prefab, which a save here never changes: this saves a new prefab of this scene${nm ? ', ' + nm : ''}, and this copy still follows ${L.scene}'s ${L.name}.`;
+  if (nm && pfPathOf(nm) === L.path) return `Under its prefab's name: saves ${L.name} again (replacing it) in ${L.name}'s own frame, because this group is a copy of it; every copy of ${L.name} follows the new version, this one too.`;
+  return `Under another name: saves a new prefab${nm ? ', ' + nm : ''}; this copy still follows ${L.name} (keep the name ${L.name} to save ${L.name}'s new version instead).`;
 }
 function pfRead(scene, f, first, force) {
   const k = pfKey(scene, f.path), c = PFB.cache.get(k), here = scene === STU.scene;
@@ -22886,6 +23082,7 @@ async function pfOthersFresh() {
 function pfOthersStale() { PFB.othersAt = 0; if (PFB.othersBusy) PFB.othersAgain = true; if (PFB.others) PFB.others = PFB.others.slice(); PFB.rev++; }
 function pfAddBlocks(B) {
   const mine = STU.files.filter(f => f.kind === 'prefab'), full = [];
+  if (performance.now() - PFB.fShelf > 10000) { PFB.fShelf = performance.now(); pfFollowSoon(PF_LATER); }
   const card = (scene, f) => {
     const I = pfInfo(scene, f), here = scene === STU.scene, why = I.state === 'ok' ? pfRoomWhy(I) : '', busy = PFB.busy === scene + '/' + f.path;
     if (why) full.push(why);
@@ -22965,12 +23162,12 @@ async function pfPlace(scene, path) {
       x.rec.path = await pathFileTurned({ rec: { name: x.rec.name } }, x.rec.path, [0, Math.sin(k * Math.PI / 4), 0, Math.cos(k * Math.PI / 4)]);
       if (gen !== STU.gen) return '';
     }
-    const id = pfPut(recs, name, [at[0], 0, at[1]], k);
+    const id = pfPut(recs, name, [at[0], 0, at[1]], k, { scene, path, name, saved: pfStamp(j, f) });
     if (!id) throw new Error('it could not be placed');
     const n = recs.filter(x => x.kind !== 'g').length;
     PFB.note = `Placed ${name} (${n} item${n === 1 ? '' : 's'}) in front of you, selected.` + (extra.length ? ' ' + extra.join('; ') + '.' : '');
     PFB.noteC = extra.length ? 'amber' : 'green';
-    STUDIO.prefabPlaced = { id, k, at: [at[0], 0, at[1]], words: PFB.note };
+    STUDIO.prefabPlaced = { id, k, at: [at[0], 0, at[1]], words: PFB.note, link: pfLink(STU.items.get(id)) };
     return id;
   } catch (e) {
     if (gen !== STU.gen) return '';
@@ -22989,7 +23186,7 @@ function pfFitWhy(recs, name) {
   const R = recs.map(x => x.rec);
   return paintCopyWhy(R) || pathCopyWhy(R);
 }
-function pfPut(recs, name, at, k) {
+function pfPut(recs, name, at, k, link) {
   const used = new Set(), fresh = () => { let id; do id = newId(); while (used.has(id)); used.add(id); return id; }, map = new Map();
   for (const x of recs) map.set(x.id, fresh());
   const placed = PREF.fromFrame(PREF.remap(recs, map), at, k);
@@ -23010,6 +23207,10 @@ function pfPut(recs, name, at, k) {
     }
     const ms = placed.filter(x => GROUP_KINDS.includes(x.kind) && STU.items.has(x.id)).map(x => x.id);
     if (!gid && ms.length >= 2 && countOf('g') < LIMITS.g) { gid = fresh(); putItem(gid, 'g', norm('g', { name: nameFor(name), items: ms }, gid)); }
+    if (gid && STU.items.has(gid) && link && PF_STAMP.test(link.saved || '')) {
+      const pairs = recs.filter(x => x.kind !== 'g' && STU.items.has(map.get(x.id))).map(x => [x.id, map.get(x.id)]);
+      setRec(gid, { pf: { scene: link.scene, path: link.path, name: link.name, saved: link.saved, at: at.slice(), yaw: (k % 4) * Math.PI / 2, s: 1, pids: pairs.map(p => p[0]), ids: pairs.map(p => p[1]) } });
+    }
   });
   const sel = gid || one;
   if (sel) { select(sel); sfxAct('place', 'world', null); }
@@ -23246,6 +23447,228 @@ async function pfImport(file) {
     return null;
   } finally { if (PFB.busy === tag) PFB.busy = ''; dirty(true); }
 }
+const PF_LATER = 1500;
+let PF_HUSH = 0;
+function pfHush(fn) { PF_HUSH++; try { return fn(); } finally { PF_HUSH--; } }
+const pfLink = g => (g && g.kind === 'g' && g.rec.pf) || null;
+const pfStamp = (j, f) => (j && typeof j.saved === 'string' && PF_STAMP.test(j.saved) ? j.saved : f && f.at > 0 ? new Date(f.at).toISOString() : '');
+const PFO = { rev: -1, of: new Map() };
+function pfOwner(id) {
+  if (PFO.rev !== STU.rev) { PFO.rev = STU.rev; PFO.of = new Map(); for (const g of STU.items.values()) if (g.kind === 'g' && g.rec.pf) for (const i of g.rec.pf.ids) if (!PFO.of.has(i)) PFO.of.set(i, g); }
+  return PFO.of.get(id) || null;
+}
+const pfOwnSeqs = g => { const L = pfLink(g); return L ? L.ids.map(id => STU.items.get(id)).filter(q => q && q.kind === 'q') : []; };
+function pfLocks(g) {
+  const L = pfLink(g), out = [], add = it => { if (it && it.rec.locked && !out.includes(it.rec.name)) out.push(it.rec.name); };
+  add(g);
+  for (const m of members(g)) add(m);
+  if (L) for (const id of L.ids) add(STU.items.get(id));
+  return out;
+}
+function pfGone(L) {
+  if (!L) return false;
+  if (L.scene === STU.scene) return STU.listing === 'ok' && !STU.fileMap.has(L.path);
+  if (SRC.kind !== 'relay' || !SRC.prefabs) return false;
+  pfOthers();
+  return !!PFB.others && PFB.othersAt > 0 && !PFB.othersErr && !pfOther(L.scene, L.path);
+}
+const pfFollowCan = () => editOn() && STU.listing === 'ok' && !benchDry();
+const pfLinked = () => [...STU.items.values()].some(g => g.kind === 'g' && g.rec.pf && !g.rec.pf.off);
+function pfFollowSoon(ms) {
+  if (PFB.fT || !pfFollowCan() || !pfLinked()) return;
+  PFB.fT = later(() => { PFB.fT = 0; pfFollow(); }, ms || 0);
+}
+function pfFollowFor(scene, path) { if ([...STU.items.values()].some(g => g.kind === 'g' && g.rec.pf && !g.rec.pf.off && g.rec.pf.scene === scene && g.rec.pf.path === path)) pfFollowSoon(PF_LATER); }
+function pfFollow(o) {
+  o = o || {};
+  if (PFB.fBusy) {
+    const n = PFB.fNext = PFB.fNext || {};
+    if (o.relink) n.relink = o.relink;
+    if (o.path) n.path = o.path;
+    if (!PFB.fAgain) PFB.fAgain = PFB.fP.then(() => { PFB.fAgain = null; const next = PFB.fNext; PFB.fNext = null; return pfFollow(next); });
+    return PFB.fAgain;
+  }
+  PFB.fBusy = true; dirty(true);
+  PFB.fP = pfFollowRun(o).catch(() => ({ followed: [], held: [], words: '' })).then(r => { PFB.fBusy = false; dirty(true); return r; });
+  return PFB.fP;
+}
+async function pfFollowRun(o) {
+  const out = { followed: [], held: [], words: '' };
+  if (!pfFollowCan()) return out;
+  const gen = STU.gen, due = g => g && g.kind === 'g' && g.rec.pf && (!g.rec.pf.off || g.id === o.relink);
+  const gs = [...STU.items.values()].filter(due);
+  if (!gs.length) return out;
+  if (gs.some(g => g.rec.pf.scene !== STU.scene) && SRC.kind === 'relay' && SRC.prefabs) { pfOthers(); if (PFB.othersP) await PFB.othersP; if (gen !== STU.gen) return out; }
+  const by = new Map();
+  for (const g of gs) { const k = pfKey(g.rec.pf.scene, g.rec.pf.path); if (!by.has(k)) by.set(k, []); by.get(k).push(g.id); }
+  const jobs = [];
+  for (const ids of by.values()) {
+    const g0 = STU.items.get(ids[0]);
+    if (!due(g0)) continue;
+    const { scene, path } = g0.rec.pf, here = scene === STU.scene, f = here ? STU.fileMap.get(path) : pfOther(scene, path);
+    if (!f) continue;
+    if (here && PFB.fSaving.has(path) && o.path !== path) continue;
+    const c = pfRead(scene, f, true);
+    if (c.state === 'loading') await c.p;
+    if (gen !== STU.gen) return out;
+    if (c.state !== 'ok') continue;
+    const saved = pfStamp(c.j, f);
+    if (!saved) continue;
+    const list = ids.map(id => STU.items.get(id)).filter(g => due(g) && (g.id === o.relink || (g.rec.pf.saved !== saved && g.rec.pf.kept !== saved)));
+    if (list.length) jobs.push({ scene, path, here, j: c.j, saved, ids: list.map(g => g.id), name: pfName(c.j.name) || stem(path), more: [] });
+  }
+  if (!jobs.length) return out;
+  for (const J of jobs) {
+    const L = readLayout(J.j);
+    let recs = L.items.filter(x => x.kind !== 'n');
+    if (!recs.some(x => GROUP_KINDS.includes(x.kind))) { J.why = `${J.name}'s new version holds nothing to place`; continue; }
+    if (!J.here) {
+      if (SRC.kind !== 'relay' || !canCopy()) { J.why = `its files cannot be brought from ${J.scene} here`; continue; }
+      try {
+        const R = await pfBring(J.scene, recs, gen);
+        if (!R || gen !== STU.gen) return out;
+        recs = PREF.refile(recs, R.map); J.more = R.words;
+      } catch (e) { if (gen !== STU.gen) return out; J.why = e.status === 401 ? AUTH_NOTE : e.message; continue; }
+    }
+    J.recs = recs;
+  }
+  const plan = [], planned = new Set(), need = {};
+  const hold = (id, why) => { PFB.held.set(id, why); out.held.push(id); };
+  for (const J of jobs) for (const id of J.ids) {
+    const g = STU.items.get(id);
+    if (!due(g)) continue;
+    if (!J.recs) { hold(id, `It keeps its version: ${J.why}.`); continue; }
+    const lk = id === o.relink ? [] : pfLocks(g);
+    if (lk.length) { hold(id, `${lk.join(', ')} ${lk.length > 1 ? 'are' : 'is'} locked in place: this copy keeps its version of ${J.name} until unlocked.`); continue; }
+    let recs = J.recs;
+    const yaw = g.rec.pf.yaw;
+    if (Math.abs(yaw) > 1e-4 && recs.some(x => x.kind === 's' && x.rec.path && x.rec.path.src)) {
+      recs = recs.map(x => ({ id: x.id, kind: x.kind, rec: JSON.parse(JSON.stringify(x.rec)) }));
+      for (const x of recs) if (x.kind === 's' && x.rec.path && x.rec.path.src) {
+        try { x.rec.path = await pathFileTurned({ rec: { name: x.rec.name } }, x.rec.path, [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)]); } catch (e) {   }
+        if (gen !== STU.gen) return out;
+      }
+    }
+    const G = STU.items.get(id);
+    if (!due(G)) continue;
+    const have = q => { const it = STU.items.get(q); return it && G.rec.pf.ids.includes(q) ? { kind: it.kind, rec: it.rec } : null; };
+    const F = PREF.follow(recs, G.rec.pf, id, have, q => STU.items.has(q) || planned.has(q));
+    if (F.items.length < 2) { hold(id, `${J.name}'s new version holds fewer than two items: this copy keeps its version.`); continue; }
+    const add = {};
+    for (const x of F.recs) if (!STU.items.has(x.id)) add[x.kind] = (add[x.kind] || 0) + 1;
+    for (const q of F.gone) { const it = STU.items.get(q); if (it) add[it.kind] = (add[it.kind] || 0) - 1; }
+    const k = Object.keys(add).find(q => add[q] > 0 && countOf(q) + (need[q] || 0) + add[q] > LIMITS[q]);
+    if (k) { hold(id, `No room for ${J.name}'s new version here: a scene holds ${LIMITS[k]} ${KIND_PLURAL[k]} at most. This copy keeps its version.`); continue; }
+    const fresh = F.recs.filter(x => !STU.items.has(x.id)).map(x => x.rec), why = fresh.length ? paintCopyWhy(fresh) || pathCopyWhy(fresh) : '';
+    if (why) { hold(id, `${why} This copy keeps its version of ${J.name}.`); continue; }
+    for (const q of Object.keys(add)) need[q] = (need[q] || 0) + Math.max(0, add[q]);
+    for (const x of F.recs) planned.add(x.id);
+    plan.push({ id, J, F });
+  }
+  for (let i = plan.length - 1; i >= 0; i--) if (plan[i].J.here && PFB.fSaving.has(plan[i].J.path) && o.path !== plan[i].J.path) plan.splice(i, 1);
+  if (plan.length) {
+    const top = UNDO[UNDO.length - 1];
+    pfHush(() => change(() => { for (const P of plan) pfRebuild(P); }));
+    const step = UNDO[UNDO.length - 1] !== top ? UNDO[UNDO.length - 1] : null;
+    if (step) for (const P of plan) { const u = step.find(x => x.id === P.id && x.kind === 'g'); if (u && u.before && u.before.pf) u.before = Object.assign({}, u.before, { pf: Object.assign({}, u.before.pf, { kept: P.J.saved }) }); }
+    for (const P of plan) { PFB.held.delete(P.id); out.followed.push(P.id); }
+    const words = [];
+    for (const J of jobs) {
+      const n = plan.filter(P => P.J === J).length;
+      if (n) words.push(`${n} ${n === 1 ? 'copy' : 'copies'} of ${J.name} ${n === 1 ? 'follows' : 'follow'} its new version: Undo to keep the old.` + (J.more.length ? ` (${J.more.join('; ')}.)` : ''));
+    }
+    if (out.held.length) words.push(`${out.held.length} ${out.held.length === 1 ? 'copy keeps' : 'copies keep'} ${out.held.length === 1 ? 'its' : 'their'} version (said on ${out.held.length === 1 ? 'its card' : 'their cards'}).`);
+    out.words = words.join(' ');
+    PFB.fNote = { text: out.words, c: out.held.length ? 'amber' : 'green', step, ids: out.followed.slice() };
+    PFB.note = out.words; PFB.noteC = PFB.fNote.c;
+    sfxAct('ping', 'stage', 'centre', { gain: 0.5 });
+  } else if (out.held.length) {
+    out.words = `${out.held.length} ${out.held.length === 1 ? 'copy keeps' : 'copies keep'} ${out.held.length === 1 ? 'its' : 'their'} version (said on ${out.held.length === 1 ? 'its card' : 'their cards'}).`;
+  }
+  STUDIO.prefabFollowed = { followed: out.followed.slice(), held: out.held.slice(), words: out.words, versions: jobs.map(J => [J.path, J.saved]) };
+  dirty(true);
+  return out;
+}
+function pfRebuild(P) {
+  const g = STU.items.get(P.id), L = g && g.rec.pf, F = P.F;
+  if (!L) return;
+  const base = n => String(n || '').replace(/ \d+$/, '');
+  for (const [q] of LAYOUT_LISTS) {
+    if (q === 'g' || q === 'n') continue;
+    for (const x of F.recs) {
+      if (x.kind !== q) continue;
+      const was = STU.items.get(x.id), same = !!was && was.kind === q, w = same ? was.rec : {};
+      const r = Object.assign({}, x.rec, { name: same ? w.name : nameFor(base(x.rec.name) || KIND_NAME[q]), locked: same ? w.locked : undefined, trk: same ? w.trk : undefined, puppet: same ? w.puppet : undefined });
+      if (q === 'v') r.play = same ? w.play : undefined;
+      const nr = norm(q, r, x.id);
+      if (!nr) continue;
+      if (same && JSON.stringify(w) === JSON.stringify(nr)) continue;
+      const file = same ? w.file : '';
+      putItem(x.id, q, same || q === 'x' || q === 'q' ? nr : streamFit(nr));
+      const it = STU.items.get(x.id);
+      if (it && q === 'o' && file !== nr.file) it.pfSlow = true;
+    }
+  }
+  const keep = new Set(F.ids.filter(id => STU.items.has(id)));
+  setRec(g.id, { items: F.items.filter(id => STU.items.has(id)), pf: Object.assign({}, L, { name: P.J.name, saved: P.J.saved, kept: undefined, off: undefined, pids: F.pids.filter((p, i) => keep.has(F.ids[i])), ids: F.ids.filter(id => keep.has(id)) }) });
+  const gone = F.gone.filter(id => STU.items.has(id) && !keep.has(id));
+  if (gone.length) deleteItems(gone);
+}
+function pfUnlink(id) {
+  const g = STU.items.get(id), L = pfLink(g);
+  if (!L || L.off || !editOn()) return false;
+  pfHush(() => change(() => setRec(id, { pf: Object.assign({}, L, { off: true }) })));
+  PFB.hand = { ids: [id], text: `Unlinked: ${g.rec.name} no longer follows ${L.name} (Undo links it again).`, step: UNDO[UNDO.length - 1] };
+  PFB.held.delete(id);
+  sfxAct('snap', 'world', null);
+  return true;
+}
+function pfHand(list, before) {
+  if (PF_HUSH || OPT.visit) return false;
+  const links = new Map();
+  for (const g of STU.items.values()) if (g.kind === 'g' && g.rec.pf && !g.rec.pf.off) links.set(g.id, g.rec.pf);
+  for (const u of list) if (u.kind === 'g') { const b = u.before && u.before.pf; if (b && !b.off) links.set(u.id, b); else links.delete(u.id); }
+  if (!links.size) return false;
+  const step = list.filter(u => u.kind !== 'set').map(u => { const it = STU.items.get(u.id); return { id: u.id, kind: u.kind, before: u.before, now: it && it.kind === u.kind ? it.rec : null }; });
+  const hit = PREF.handEdits(step, links), words = [], ids = [];
+  for (const gid of hit.keys()) {
+    const g = STU.items.get(gid);
+    if (!g || g.kind !== 'g' || !g.rec.pf || g.rec.pf.off) continue;
+    if (!before.has(gid)) before.set(gid, snapOne(gid));
+    setRec(gid, { pf: Object.assign({}, g.rec.pf, { off: true }) });
+    ids.push(gid); words.push(`${g.rec.pf.name}'s copy no longer follows the prefab: changed here.`);
+  }
+  if (!ids.length) return false;
+  PFB.handNext = { ids, text: [...new Set(words)].join(' ') + ' (Undo takes the change back and links it again.)' };
+  return true;
+}
+function pfStepped(list) {
+  if (PFB.handNext) { PFB.hand = Object.assign(PFB.handNext, { step: list }); PFB.handNext = null; }
+  if (PFB.held.size && list.some(u => PFB.held.has(u.id) || (pfOwner(u.id) && PFB.held.has(pfOwner(u.id).id)) || (u.kind !== 'g' && u.before === null))) pfFollowSoon(PF_LATER);
+}
+const pfTop = n => !!n && !!n.step && UNDO[UNDO.length - 1] === n.step;
+function pfLinkBlocks(g, B, ed) {
+  const L = pfLink(g);
+  if (!L) return;
+  const other = L.scene !== STU.scene, of = `prefab ${L.name}` + (other ? ` of ${L.scene}` : ''), gone = !L.off && pfGone(L), lk = L.off ? [] : pfLocks(g);
+  const line = L.off ? `Copy of ${of}, unlinked: it no longer follows it.`
+    : gone ? `Copy of ${of}: ${L.name} is gone (${other ? `${L.scene} no longer has it` : 'removed from this scene'}), so it follows nothing now and stays as it is.`
+    : `Copy of ${of} (follows it)` + (lk.length ? `: locked in place, it keeps its version until unlocked.` : '.');
+  B.push({ label: 'Linked copy', p: line, c: gone ? 'amber' : 'muted' });
+  if (!L.off && !gone && ed) B.push({ row: [{ id: 'pfunlink', label: 'Unlink', act: 'pfunlink', v: g.id, dis: PFB.fBusy }] });
+  if (!L.off && !gone) B.push({ p: `When ${L.name} is saved again, this copy takes its new version where it stands (its place, turn and size kept), as one Undo step. Changing it here (a member moved alone, its colour, a member added or deleted) unlinks it, as Unlink does.`, c: 'faint' });
+  else if (!other && ed) B.push({ p: `Save as prefab... under the name ${L.name} saves this group as ${L.name}'s new version, which every copy follows (this one linked again).`, c: 'faint' });
+  if (PFB.held.has(g.id) && !L.off) B.push({ p: PFB.held.get(g.id), c: 'amber' });
+  if (pfTop(PFB.hand) && PFB.hand.ids.includes(g.id)) B.push({ p: PFB.hand.text, c: 'amber' });
+  if (pfTop(PFB.fNote) && PFB.fNote.ids.includes(g.id)) B.push({ p: PFB.fNote.text, c: PFB.fNote.c });
+}
+function pfPartBlocks(it, B) {
+  const g = pfOwner(it.id), L = pfLink(g);
+  if (!L) return;
+  if (pfTop(PFB.hand) && PFB.hand.ids.includes(g.id)) B.push({ p: PFB.hand.text, c: 'amber' });
+  else if (!L.off) B.push({ p: `Part of ${g.rec.name}, a copy of prefab ${L.name} that follows it: changing it here unlinks the copy.`, c: 'faint' });
+}
+function pfSceneBlocks(B) { if (pfTop(PFB.fNote)) B.push({ p: PFB.fNote.text, c: PFB.fNote.c }); }
 const PF_ACT = {
   pfsave: v => pfAsk(v),
   pfput: () => { if (PFB.save) pfSave(PFB.save.id, PFB.save.name, 'ask'); },
@@ -23254,8 +23677,14 @@ const PF_ACT = {
   pfdel: v => pfRemove(v),
   pfdl: v => pfDownload(v),
   pfup: () => { const i = $('#stuPrefabZip'); if (i && pfCanUp() && !PFB.busy) i.click(); },
+  pfunlink: v => pfUnlink(v),
 };
-function pfInput(v) { if (PFB.save) { PFB.save.name = v; const b = $('#explore [data-act="pfput"]'); if (b) b.disabled = PFB.save.busy || !pfName(v); } }
+function pfInput(v) {
+  if (!PFB.save) return;
+  PFB.save.name = v;
+  const b = $('#explore [data-act="pfput"]'); if (b) b.disabled = PFB.save.busy || !pfName(v);
+  if (pfLink(STU.items.get(PFB.save.id))) dirty(true);
+}
 const PF_API = {
   state: () => ({ busy: PFB.busy, note: PFB.note, noteC: PFB.noteC, say: PFB.say, save: PFB.save, open: PFB.open, ask: PFB.ask, canSave: pfCanSave(),
     mine: STU.files.filter(f => f.kind === 'prefab').map(f => Object.assign({ path: f.path }, pfInfo(STU.scene, f), { card: pfCardPic(f.path, pfInfo(STU.scene, f)) || null })),
@@ -23269,6 +23698,11 @@ const PF_API = {
   isBundle: file => pfIsBundle(file),
   bring: file => pfImport(file),
   cardPic: path => { const f = STU.fileMap.get(path); return f ? pfCardPic(path, pfInfo(STU.scene, f)) || null : null; },
+  follow: o => pfFollow(o),
+  unlink: id => pfUnlink(id),
+  link: id => pfLink(STU.items.get(id)),
+  owner: id => { const g = pfOwner(id); return g ? g.id : ''; },
+  said: () => ({ fNote: pfTop(PFB.fNote) ? PFB.fNote.text : '', hand: pfTop(PFB.hand) ? PFB.hand.text : '', held: Object.fromEntries(PFB.held), busy: PFB.fBusy }),
 };
 const TABS = [['scene', 'Scene'], ['add', 'Add'], ['item', 'Item'], ['items', 'Items'], ['upload', 'Upload'], ['paint', 'Paint']];
 const X = { tab: 'scene', view: 'orbit', tcMode: 'translate', dirty: false, drawn: 0, tcDrag: false, tcUp: 0, scroll: {}, scrollMax: {}, scrollView: 0, scrollF: { tab: '', v: 0, at: -1 }, orig: false, texAdd: null, texFor: null, sliding: false };
@@ -23400,6 +23834,7 @@ function paneBlocks(tab) {
         { id: 'load', label: STU.loadAsk ? 'Press again to load' : 'Load saved', act: 'load', dis: STU.listing !== 'ok' || !ed, warn: !!STU.loadAsk },
       ].filter(Boolean) });
       if (lock) B.push({ p: 'This scene is locked (Lock this story): unlock it in the menu or the Shared dialog to edit.', c: 'amber' });
+      pfSceneBlocks(B);
       const sl = savedLine();
       if (sl) B.push({ p: sl, c: unsaved() ? 'amber' : 'muted' });
       if (STU.saveNote) B.push({ p: STU.saveNote, c: 'red' });
@@ -23769,6 +24204,7 @@ function itemBlocks(it, B, ed) {
     const grp = groupOf(it.id);
     B.push({ label: 'Group', row: [{ id: 'mkgroup', label: grp ? 'Make a new group...' : 'Make a group...', act: 'i:mkgroup', dis: dis || !canAdd('g') }] });
     if (grp) B.splice(1, 0, { p: `In group ${grp.rec.name}: it moves with it. Selected on its own, it moves alone.`, c: 'muted' }, { row: [{ id: 'selgroup', label: 'Select the group', act: 'sel', v: grp.id }] });
+    if (grp) { const P = []; pfPartBlocks(it, P); B.splice(3, 0, ...P); }
     if (!canAdd('g') && !dis && countOf('g') >= LIMITS.g) B.push({ p: `The scene has ${LIMITS.g} groups: the most it can hold.`, c: 'amber' });
     if (ed) pfCardBlocks(it, B);
   }
@@ -23820,6 +24256,7 @@ function groupBlocks(g, B, dis, ed) {
   const n = k => ms.filter(m => m.kind === k).length, parts = [['o', 'object'], ['s', 'sound'], ['c', 'cube']].filter(([k]) => n(k)).map(([k, w]) => `${n(k)} ${w}${n(k) > 1 ? 's' : ''}`);
   B.push({ h: g.rec.name, sub: 'Group' }, { kv: [['Members', ms.length ? `${ms.length}: ${parts.join(', ')}` : 'none here']].concat(sz ? [['Size', `${metres(sz.x)} × ${metres(sz.y)} × ${metres(sz.z)} (x, height, z)`]] : []) },
     { p: 'Its members move, turn and size together, about the middle of the group on the floor. A click on a member selects the group; a second click on it selects that member alone.', c: 'faint' });
+  pfLinkBlocks(g, B, ed && !dis);
   B.push({ label: `Members (${ms.length})`, row: [{ id: 'gpick', label: picking ? 'Done' : 'Add or remove items...', act: 'i:gpick', on: picking, primary: picking, dis }] });
   if (picking) B.push({ p: (XR.on ? 'Point at objects, sounds and cubes and pull the trigger' : 'Click objects, sounds and cubes, or their names under Items') + ' to put them in or take them out; Done when finished. One in another group moves into this one.', c: 'amber' });
   if (ms.length) B.push({ list: ms.map(m => ({ id: (picking ? 'gout:' : 'sel:') + m.id, label: (picking ? '✓ ' : '') + m.rec.name, sub: KIND_NAME[m.kind] + (picking ? ' · press to take it out' : ''), act: picking ? 'gtog' : 'sel', v: m.id, col: m.kind !== 'o' ? m.look.col : '' })) });
@@ -30551,7 +30988,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '4ee66825694a0271';
+const STUDIO_BUILD = 'a16021f6e69a1e74';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

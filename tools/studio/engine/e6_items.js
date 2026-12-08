@@ -46,6 +46,9 @@ function norm(kind, x, id) {
     // cube's lists drop them; which of them are here, and in which group, is worked out where it is used: groupOf)
     if (!Array.isArray(x.items)) return null;
     const r = { name: name('Group'), items: [...new Set(x.items.filter(okId))].slice(0, GROUP_ITEMS) };
+    // (a placed prefab's link, P5: normPf; a bad one makes the record bad, as any field does)
+    const pf = normPf(x.pf);
+    if (pf !== undefined) r.pf = pf;
     return lockOf(x, r);
   }
   if (kind === 'q') return normSeq(x, name, id);   // (a sequence: no place; e6s_seq.js)
@@ -205,6 +208,28 @@ const GRAB_KINDS = ['o', 'p'];
 const KEY_KINDS = ['o', 'p', 'e'];
 // a lock is no reason not to move it here; the room's story lock is (editLocked), as is its own lock (lockWhy)
 const visitMove = it => !!(it && it.rec && it.rec.grab && GRAB_KINDS.includes(it.kind) && !editOn() && STU.scene && !editLocked() && !it.rec.locked && !it.rec.trk && !it.rec.puppet);
+// a placed prefab's link (P5, e6zq_prefab.js; prefab.js has the plain parts): its prefab (scene, path, name), the version it
+// holds (saved, the prefab file's) and one Undo kept out (kept), its pose (at, a place within 1 km as a record's is; yaw, a
+// turn about the vertical; s, its size), each record its prefab placed (pids: the prefab's ids, ids: this scene's; a pair
+// with either not an id, or named twice, dropped), unlinked (off: true). undefined: none; null: bad
+const PF_STAMP = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,3})?Z$/, PF_IDS = 1000;
+function normPf(x) {
+  if (x === undefined || x === null) return undefined;
+  if (typeof x !== 'object' || Array.isArray(x) || !okScene(x.scene) || !isPfPath(x.path)) return null;
+  const stamp = v => typeof v === 'string' && PF_STAMP.test(v);
+  if (!stamp(x.saved) || (x.kept !== undefined && !stamp(x.kept)) || (x.name !== undefined && typeof x.name !== 'string') || (x.off !== undefined && typeof x.off !== 'boolean')) return null;
+  const at = vecOf(x.at, 3, 1000);
+  if (!at || !fin(x.yaw) || !fin(x.s) || !(x.s > 0) || !Array.isArray(x.pids) || !Array.isArray(x.ids) || x.pids.length !== x.ids.length) return null;
+  let yaw = x.yaw;
+  if (Math.abs(yaw) > 3.1416) yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+  const pids = [], ids = [], sp = new Set(), si = new Set();
+  x.ids.forEach((id, i) => { const p = x.pids[i]; if (okId(id) && okId(p) && !si.has(id) && !sp.has(p) && ids.length < PF_IDS) { sp.add(p); si.add(id); pids.push(p); ids.push(id); } });
+  const r = { scene: x.scene, path: x.path, name: x.name && x.name.trim() ? words(x.name, 60) : stem(x.path), saved: x.saved };
+  if (x.kept) r.kept = x.kept;
+  Object.assign(r, { at: at.map(v => nz(r3(v))), yaw: nz(r4(yaw)), s: Number(Math.min(1e4, Math.max(1e-4, x.s)).toPrecision(6)), pids, ids });
+  if (x.off === true) r.off = true;
+  return r;
+}
 // a record's lock, kept only when set (locked: true; absent, false or null: not locked; anything else makes it bad), last
 // of its fields; and the record itself checked (null when a field was bad)
 function lockOf(x, r) {
@@ -1780,7 +1805,7 @@ const editOn = () => STU.edit && !OPT.visit && !camShows() && !!STU.scene && !ed
 function setEdit(on) {
   if (OPT.visit) return;
   STU.edit = !!on;
-  if (on) warmEdit('edit');
+  if (on) { warmEdit('edit'); pfFollowSoon(PF_LATER); }   // (an editor's linked copies behind their prefabs follow: P5)
   store.set('studioEdit', STU.edit ? '1' : null);
   if (!STU.edit) { cpkCancel(); STU.qprev = null; STU.pick = null; STU.txp = null; STU.plp = null; STU.prp = null; STU.follow = ''; STU.cutTo = ''; STU.keyPick = ''; if (STU.gpick) gpickEnd(); STU.whole.clear(); STU.cutF.clear(); select(''); }   // (Preview is editing's only)
   sfxAct(STU.edit ? 'pick' : 'click', 'stage', 'centre');
@@ -1805,15 +1830,21 @@ function endChange() {
   if (!SNAP) return;
   const { ids, before } = SNAP;
   SNAP = null;
-  const list = [];
-  for (const [id, b] of before) {
-    if (id === SET_ID) { if (JSON.stringify(STU.settings) !== b[1]) list.push({ id, kind: 'set', before: JSON.parse(b[1]) }); continue; }
-    const it = STU.items.get(id);
-    if (!b) { if (it) list.push({ id, kind: it.kind, before: null }); continue; }
-    if (!it || it.kind !== b[0] || JSON.stringify(it.rec) !== b[1]) list.push({ id, kind: b[0], before: JSON.parse(b[1]) });
-  }
-  if (!ids) for (const [id, it] of STU.items) if (!before.has(id)) list.push({ id, kind: it.kind, before: null });
-  if (list.length) { UNDO.push(list); if (UNDO.length > 30) UNDO.shift(); pC('undo steps'); }
+  const listOf = () => {
+    const list = [];
+    for (const [id, b] of before) {
+      if (id === SET_ID) { if (JSON.stringify(STU.settings) !== b[1]) list.push({ id, kind: 'set', before: JSON.parse(b[1]) }); continue; }
+      const it = STU.items.get(id);
+      if (!b) { if (it) list.push({ id, kind: it.kind, before: null }); continue; }
+      if (!it || it.kind !== b[0] || JSON.stringify(it.rec) !== b[1]) list.push({ id, kind: b[0], before: JSON.parse(b[1]) });
+    }
+    if (!ids) for (const [id, it] of STU.items) if (!before.has(id)) list.push({ id, kind: it.kind, before: null });
+    return list;
+  };
+  let list = listOf();
+  // (a linked copy changed here by hand is unlinked in the same step, said once: pfHand, e6zq_prefab.js)
+  if (list.length && pfHand(list, before)) list = listOf();
+  if (list.length) { UNDO.push(list); if (UNDO.length > 30) UNDO.shift(); pC('undo steps'); pfStepped(list); }
   changed();
 }
 function change(fn, ids) { const outer = !!SNAP; if (!outer) beginChange(ids); try { fn(); } finally { if (!outer) endChange(); } }

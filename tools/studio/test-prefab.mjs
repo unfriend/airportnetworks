@@ -26,7 +26,13 @@
 //    norm; bundleRead refusing what is not a bundle's and leaving out a set whose files are not all there; the shelf's card
 //    picture (pfCardPic): its own, else its largest model's as before P3, else none; the names a prefab tries when its own
 //    is taken (nameTries: Door 2 taken gives Door 3, never Door 2 2); why no picture was taken (pfNoPic: no frame came, nothing
-//    of it drawn, its models not loaded).
+//    of it drawn, its models not loaded);
+// 7. slice P5 (8 December 2026), linked copies: a group's link (pf) kept by norm as given, a bad one refused, surviving a
+//    save and a reload (the layout's text read back by readLayout); posed against fromFrame (quarter turns) and three.js
+//    (another yaw), sized as a group's size, unposed undoing it; poseMoved against a group's move; follow (a new version:
+//    ids kept, a new one the same each time, one gone, in place at the copy's pose, references through the copy's ids);
+//    handEdits (a member moved alone, a cut-out made, a member added or deleted unlink; a move of the whole copy, a rename
+//    or a lock do not); linkCopy (Duplicate keeps the link); idFor.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -154,7 +160,8 @@ const RAW = [
   ['sndl01', 's', { name: 'Room', file: '@live', p: [0, 1.2, 0], sync: 'obja01', skip: 1, len: 2 }],
   ['sndb01', 's', { name: 'Voice', file: 'sounds/voice.mp3', p: [0.5, 1.5, -0.5], path: { src: 'recordings/voice-1.json', len: 10, n: 300 } }],
   ['cuta01', 'x', { name: 'Hole', on: 'obja01', p: [0, 1, 0], q: QY, size: [0.8, 2, 0.4], locked: true }],
-  ['grpa01', 'g', { name: 'Door set', items: ['obja01', 'cuba01', 'snda01', 'shpa01', 'empa01'], locked: true }],
+  ['grpa01', 'g', { name: 'Door set', items: ['obja01', 'cuba01', 'snda01', 'shpa01', 'empa01'], locked: true,
+    pf: { scene: 'Atelier', path: 'prefabs/Door.json', name: 'Door', saved: '2026-12-07T12:00:00.000Z', kept: '2026-12-08T09:00:00.000Z', at: [1, 0, -2], yaw: 1.5708, s: 1.5, pids: ['pfa001', 'pfa002', 'pfa003'], ids: ['obja01', 'cuba01', 'cuta01'], off: true } }],
   ['shpa01', 'p', { name: 'Ball', shape: 'sphere', p: [3, 0.5, 0], q: QY, size: [0.5, 0.5, 0.5], colour: '#00ff00', look: 'hide',
     behaviour: { kind: 'follow', who: 'nearest', range: 3, dist: 1, speed: 0.6, side: 'behind', face: 'along' }, motion: { kind: 'bob', speed: 15, amount: 0.1, axis: 'x', start: 'always' },
     path: { k: KEYS }, trk: TRK, press: { do: [{ on: 'obja01', what: 'hide' }, { on: 'obja01', what: 'clip', clip: 'Spin', how: 'once' }], hover: [{ on: 'cuba01', what: 'show' }, { on: 'obja01', what: 'clip', clip: 'Wave', how: 'hold' }] },
@@ -236,6 +243,7 @@ const NOT_IDS = {
   p: { 'trk.id': 'a tracker\'s serial', 'press.do[].clip': 'a clip\'s name', 'press.hover[].clip': 'a clip\'s name' },
   e: { 'trk.id': 'a tracker\'s serial' },
   c: { 'plays[].clip': 'a clip\'s name' },
+  g: { 'pf.pids[]': 'a linked copy\'s prefab\'s own ids (the records in its file, not this scene\'s items: P5)', 'pf.scene': 'the scene its prefab is in', 'pf.name': 'its prefab\'s name' },
   s: { bone: 'a bone of the model it follows' },
   q: { 'ev[].clip': 'a clip\'s name' },
   n: { 'on[].clip': 'a clip\'s name' },
@@ -502,6 +510,100 @@ const put = (o, at, v) => { let c = o; for (const k of at.slice(0, -1)) { if (!c
   ok(NP([{ kind: 'o', model: null }], { ran: true }) === 'its model did not load here' && NP([{ kind: 'o', model: null }, { kind: 'o', model: null }, { kind: 's' }], { ran: true }) === 'its models did not load here', 'pfNoPic: its models not loaded');
   ok(NP([{ kind: 'o', model: {} }, { kind: 'p' }], { ran: true }) === 'nothing of it could be drawn here', 'pfNoPic: drawn, nothing seen');
   console.log(`P3 and P4: the file's text and picture, a bundle of ${list.length} entries (${zip.length} bytes) carried into a scene with ${Lg.moved} names taken, ${Lg.copy.length} files copied, ${Lg.kept.length} used as it is`);
+}
+
+// ---- 7. P5 (8 December 2026): linked copies, the plain parts and the link's record
+{
+  const T7 = studioTake(['readLayout', 'GROUP_KINDS']), Y = new THREE.Vector3(0, 1, 0), near = (a, b, e) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= e);
+  const sameTurn = (a, b, e) => near(a, b, e) || near(a, b.map(v => -v), e), keeps = x => { const r = ST.norm(x.kind, x.rec, x.id); return !!r && J(r) === J(x.rec); };
+  ok(J(PREF.MEMBERS) === J(T7.GROUP_KINDS), 'MEMBERS: the studio\'s GROUP_KINDS');
+  // (the link's record: norm keeps it as given, the same again; a bad one makes the group bad; a pair with a bad id dropped)
+  const G = RAW.find(x => x[0] === 'grpa01')[2], g1 = ST.norm('g', G, 'grpa01');
+  ok(g1 && g1.pf && J(g1.pf) === J(Object.assign({}, G.pf, { yaw: 1.5708 })) && J(ST.norm('g', g1, 'grpa01')) === J(g1) && J(Object.keys(g1)) === J(['name', 'items', 'pf', 'locked']), 'norm keeps a group\'s link as given, the same again, before its lock', J(g1 && g1.pf));
+  const bad = f => ST.norm('g', Object.assign({}, G, { pf: Object.assign({}, G.pf, f) }), 'grpa01');
+  ok([{ path: 'layout.json' }, { path: 'prefabs/x.glb' }, { scene: 'a/b' }, { saved: 'yesterday' }, { kept: '' }, { at: [0, 0] }, { yaw: 'x' }, { s: 0 }, { pids: ['pfa001'] }, { off: 1 }].every(f => bad(f) === null) && ST.norm('g', Object.assign({}, G, { pf: 'x' }), 'grpa01') === null,
+    'norm: a link with a path that is no prefab\'s, a bad scene, stamp, pose, unpaired lists or a bad off makes the group bad');
+  const odd = bad({ yaw: 4.7124, s: 2.0000004, at: [1.00049, 0, -2], pids: ['pfa001', 'pfa002', 'pfa003', 'pfa004'], ids: ['obja01', 'NOT AN ID', 'obja01', 'cuba01'], kept: undefined, off: false, name: undefined });
+  ok(odd && odd.pf.yaw === -1.5708 && odd.pf.s === 2 && J(odd.pf.at) === J([1, 0, -2]) && J(odd.pf.pids) === J(['pfa001', 'pfa004']) && J(odd.pf.ids) === J(['obja01', 'cuba01']) && !('kept' in odd.pf) && !('off' in odd.pf) && odd.pf.name === 'Door', 'norm: a yaw past a half turn wrapped, the place to the mm, a pair with a bad or repeated id dropped, off false and no name (its path\'s) taken so', J(odd && odd.pf));
+  ok(J(ST.norm('g', { name: 'G', items: ['obja01'] }, 'g00001')) === J({ name: 'G', items: ['obja01'] }), 'norm: a group without a link has none');
+  // (the link survives a save and a reload: the layout's text, read back by the studio's readLayout)
+  const lay = { studio: 1, scene: 'test', objects: SCENE.filter(x => x.kind === 'o').map(x => Object.assign({ id: x.id }, x.rec)), cubes: SCENE.filter(x => x.kind === 'c').map(x => Object.assign({ id: x.id }, x.rec)), sounds: SCENE.filter(x => x.kind === 's').map(x => Object.assign({ id: x.id }, x.rec)),
+    shapes: SCENE.filter(x => x.kind === 'p').map(x => Object.assign({ id: x.id }, x.rec)), empties: SCENE.filter(x => x.kind === 'e').map(x => Object.assign({ id: x.id }, x.rec)), cuts: SCENE.filter(x => x.kind === 'x').map(x => Object.assign({ id: x.id }, x.rec)), groups: [Object.assign({ id: 'grpa01' }, g1)] };
+  const RL = T7.readLayout(JSON.parse(PREF.text(lay))), rg = RL.items.find(x => x.id === 'grpa01');
+  ok(rg && J(rg.rec) === J(g1), 'a link survives a save and a reload (the layout\'s text, readLayout)', J(rg && rg.rec));
+  // (content: what is the prefab's)
+  ok(J(PREF.content('v', { name: 'S', play: { i: 1 }, locked: true, trk: TRK, w: 2 })) === J({ w: 2 }) && J(PREF.content('g', g1)) === J({ items: g1.items }) && J(PREF.content('o', { name: 'A', puppet: {}, s: 1 })) === J({ s: 1 }), 'content: not a name, a lock, a tracker, who wears it, a screen\'s play, a group\'s link');
+  // (posed: a quarter turn is placing's (fromFrame), exactly; another yaw as three.js turns it; sized as a group's size)
+  const recs = SCENE.filter(x => x.kind !== 'n');
+  for (const k of [0, 1, 2, 3]) ok(J(PREF.posed(recs, { at: [0.5, 0, -1], yaw: k * Math.PI / 2 + (k ? 1e-5 : 0), s: 1 })) === J(PREF.fromFrame(recs, [0.5, 0, -1], k)), `posed: a quarter turn (${k}) is fromFrame's`);
+  const th = 0.7, at = [2, 0.25, -3], rq = new THREE.Quaternion().setFromAxisAngle(Y, th), P1 = PREF.posed(recs, { at, yaw: th, s: 1 }), wrong = [];
+  P1.forEach((y, i) => {
+    const r = recs[i].rec, s = y.rec;
+    if (!keeps(y)) wrong.push(y.id + ' not kept by norm');
+    if (PREF.PLACED.includes(y.kind)) { const v = new THREE.Vector3().fromArray(r.p).applyAxisAngle(Y, th); if (!near(s.p, [v.x + at[0], v.y + at[1], v.z + at[2]], 6e-4)) wrong.push(y.id + ' p'); }
+    else if (J(s) !== J(r)) wrong.push(y.id + ' changed');
+    if (PREF.TURNED.includes(y.kind) && !sameTurn(s.q, rq.clone().multiply(new THREE.Quaternion().fromArray(r.q)).toArray(), 1.5e-4)) wrong.push(y.id + ' q');
+    if (y.kind === 'c' && Math.abs(Math.atan2(Math.sin(s.yaw - r.yaw - th), Math.cos(s.yaw - r.yaw - th))) > 1.5e-4) wrong.push(y.id + ' yaw');
+    if (y.kind === 's' && r.path && r.path.k) { const t = ST.pathTurned(r.path, rq.toArray()); if (!s.path.k.every((e, j) => near(e.slice(0, 4), t.k[j].slice(0, 4), 1.5e-3) && sameTurn(e.slice(4), t.k[j].slice(4), 2e-4))) wrong.push(y.id + ' its path'); }
+    if (r.motion && J(s.motion) !== J(r.motion)) wrong.push(y.id + ' motion');
+  });
+  ok(!wrong.length, 'posed: another yaw as three.js turns places, turns and a cube\'s yaw, a sound\'s own path as pathTurned; motions and cut-outs left; norm keeps each', wrong.join(', '));
+  const S2 = PREF.posed(recs, { at: [0, 0, 0], yaw: 0, s: 2 }), by2 = id => S2.find(x => x.id === id).rec, by1 = id => recs.find(x => x.id === id).rec;
+  ok(by2('obja01').s === by1('obja01').s * 2 && J(by2('cuba01').size) === J(by1('cuba01').size.map(v => v * 2)) && by2('scra01').w === 4 && by2('lnka01').w === 2 && by2('pnta01').s === 2.4 && by2('snda01').r === 6 && J(by2('shpa01').size) === J([1, 1, 1]),
+    'posed at size 2: an object\'s size, a cube\'s and a shape\'s sides, a screen\'s and a link card\'s width, a painting\'s size, a sound\'s reach', J([by2('obja01').s, by2('scra01').w, by2('snda01').r]));
+  ok(J(by2('cuta01').p) === J(by1('cuta01').p.map(v => v * 2)) && J(by2('cuta01').size) === J(by1('cuta01').size.map(v => v * 2)) && J(by2('snda01').o) === J(by1('snda01').o.map(v => v * 2)) && J(by2('obja01').p) === J(by1('obja01').p.map(v => v * 2)), 'posed at size 2: places from the frame\'s origin, an object\'s cut-outs and the offset of the sound following it, as a group\'s size (scaleFollowers)');
+  ok(PREF.posed(recs, { at: [0, 0, 0], yaw: 0, s: 1e3 }).find(x => x.id === 'lnka01').rec.w === 4, 'posed: a size held at what a record takes (a link card 4 m at most)');
+  // (unposed undoes posed: quarter turns exactly, another yaw and a size to within the rounding)
+  for (const pose of [{ at: [1, 0, 2], yaw: Math.PI / 2, s: 1 }, { at: [-3, 0.5, 1], yaw: -2.2, s: 1 }, { at: [0.4, 0, 0], yaw: 0.9, s: 1.5 }, { at: [0, 0, 0], yaw: Math.PI, s: 0.5 }]) {
+    const back = PREF.unposed(PREF.posed(recs, pose), pose), drift = [];
+    back.forEach((y, i) => { const r = recs[i].rec, s = y.rec; if (r.p && !near(s.p, r.p, 3e-3)) drift.push(y.id + ' p'); if (r.q && !sameTurn(s.q, r.q, 3e-4)) drift.push(y.id + ' q'); if (typeof r.s === 'number' && Math.abs(s.s - r.s) > 1e-6 * r.s + 1e-9) drift.push(y.id + ' s'); if (r.motion && J(s.motion) !== J(r.motion)) drift.push(y.id + ' motion'); });
+    ok(!drift.length, `unposed undoes posed at ${J(pose)}`, drift.join(', '));
+  }
+  // (poseMoved: a pose moved with its group maps each point as the group's move does: x' = P + t + turn(k (x - P)))
+  const inScene = (pz, x) => { const c = Math.cos(pz.yaw), sn = Math.sin(pz.yaw), q = x.map(v => v * pz.s); return [pz.at[0] + q[0] * c + q[2] * sn, pz.at[1] + q[1], pz.at[2] - q[0] * sn + q[2] * c]; };
+  const pose0 = { at: [2, 0, 1], yaw: 0.4, s: 1.5 }, Pv = [0.5, 0, 0.5], tv = [1, 0.2, -1], pm = PREF.poseMoved(pose0, Pv, tv, 0.9, 1.2);
+  const pts = [[0, 0, 0], [0.3, 0.7, -0.4], [-1, 0.2, 2]], err = pts.map(x => { const a = new THREE.Vector3().fromArray(inScene(pose0, x)).sub(new THREE.Vector3().fromArray(Pv)).multiplyScalar(1.2).applyAxisAngle(Y, 0.9).add(new THREE.Vector3().fromArray(Pv)).add(new THREE.Vector3().fromArray(tv)); return a.distanceTo(new THREE.Vector3().fromArray(inScene(pm, x))); });
+  ok(Math.max(...err) < 2e-3 && pm.yaw === 1.3 && pm.s === 1.8, 'poseMoved: each point where the group\'s move puts it, its yaw and size with it', J([pm, err]));
+  ok(J(PREF.poseMoved({ at: [1, 0, 0], yaw: 3, s: 1 }, [0, 0, 0], [0, 0, 0], 0.5, 1).yaw) === J(Math.round(Math.atan2(Math.sin(3.5), Math.cos(3.5)) * 1e4) / 1e4), 'poseMoved: a yaw past a half turn wrapped as norm keeps it');
+  // (a copy placed (fresh ids, at a pose), then its prefab's new version: one record changed, one gone, one new)
+  const V1 = [
+    { id: 'pbox01', kind: 'o', rec: { name: 'Box', file: 'models/box.glb', p: [0.5, 0, 0], q: [0, 0, 0, 1], s: 1 } },
+    { id: 'pcut01', kind: 'x', rec: { name: 'Hole', on: 'pbox01', p: [0, 0.1, 0.2], q: [0, 0, 0, 1], size: [0.2, 0.2, 0.1] } },
+    { id: 'pgat01', kind: 'c', rec: { name: 'Gate', p: [-0.5, 1, 0], yaw: 0, size: [1, 2, 1], show: ['pbox01'], hide: ['pcut01'] } },
+    { id: 'pchi01', kind: 's', rec: { name: 'Chime', file: 'sounds/chime.ogg', p: [0.5, 0.8, 0], r: 1, on: 'pbox01', o: [0, 0.3, 0] } },
+    { id: 'pseq01', kind: 'q', rec: { name: 'Spin', ev: [{ t: 0, on: 'pbox01', what: 'show' }] } },
+    { id: 'pgrp01', kind: 'g', rec: { name: 'Door', items: ['pbox01', 'pgat01', 'pchi01'] } },
+  ].map(x => ({ id: x.id, kind: x.kind, rec: ST.norm(x.kind, x.rec, x.id) }));
+  const cmap = new Map([['pbox01', 'cbox01'], ['pcut01', 'ccut01'], ['pgat01', 'cgat01'], ['pchi01', 'cchi01'], ['pseq01', 'cseq01'], ['pgrp01', 'cgrp01']]), pose = { at: [3, 0, -2], yaw: Math.PI / 2 + 0.3, s: 1.2 };
+  const copy = PREF.posed(PREF.remap(V1, cmap), pose), link = Object.assign({ pids: ['pbox01', 'pcut01', 'pgat01', 'pchi01', 'pseq01'], ids: ['cbox01', 'ccut01', 'cgat01', 'cchi01', 'cseq01'] }, pose);
+  const V2 = V1.filter(x => x.id !== 'pchi01').map(x => (x.id === 'pgat01' ? { id: x.id, kind: 'c', rec: Object.assign({}, x.rec, { size: [1.5, 2, 1] }) } : x.id === 'pgrp01' ? { id: x.id, kind: 'g', rec: Object.assign({}, x.rec, { items: ['pbox01', 'pgat01', 'pknb01'] }) } : x))
+    .concat([{ id: 'pknb01', kind: 'p', rec: ST.norm('p', { name: 'Knob', shape: 'sphere', p: [0.5, 1, 0.3], size: [0.1, 0.1, 0.1] }, 'pknb01') }]);
+  const here = new Map(copy.map(x => [x.id, x])), have = id => (link.ids.includes(id) && here.has(id) ? { kind: here.get(id).kind, rec: here.get(id).rec } : null), taken = id => here.has(id);
+  const F = PREF.follow(V2, link, 'cgrp01', have, taken), F2 = PREF.follow(V2, link, 'cgrp01', have, taken), knob = F.recs.find(x => x.kind === 'p');
+  ok(J(F) === J(F2) && knob && /^[a-z0-9]{6}$/.test(knob.id) && !here.has(knob.id) && knob.id === PREF.idFor('cgrp01', 'pknb01', taken) && PREF.follow(V2, link, 'cgrp02', have, taken).recs.find(x => x.kind === 'p').id !== knob.id, 'follow: a new record\'s id is the same each time for the same copy (another copy, another), and none the scene has', J(knob && knob.id));
+  ok(J(F.recs.map(x => x.id).sort()) === J(['cbox01', 'ccut01', 'cgat01', 'cseq01', knob.id].sort()) && J(F.gone) === J(['cchi01']) && J(F.items) === J(['cbox01', 'cgat01', knob.id]), 'follow: the records the copy holds keep their ids, the one the version lacks is gone, its members the prefab\'s group\'s', J([F.recs.map(x => x.id), F.gone, F.items]));
+  ok(J(F.pids) === J(['pbox01', 'pcut01', 'pgat01', 'pseq01', 'pknb01']) && J(F.ids) === J(['cbox01', 'ccut01', 'cgat01', 'cseq01', knob.id]), 'follow: the link\'s pairs, the new one with them', J([F.pids, F.ids]));
+  const fx = PREF.posed([V2.find(x => x.id === 'pknb01')], pose)[0].rec, gate = F.recs.find(x => x.id === 'cgat01').rec;
+  ok(J(knob.rec.p) === J(fx.p) && J(knob.rec.q) === J(fx.q) && J(knob.rec.size) === J(fx.size) && J(gate.size) === J([1.8, 2.4, 1.2]) && J(F.recs.find(x => x.id === 'cbox01').rec) === J(here.get('cbox01').rec), 'follow: in place at the copy\'s pose (its turn and size kept), a record unchanged in the version the same as the copy\'s', J([knob.rec.p, gate.size]));
+  ok(J(gate.show) === J(['cbox01']) && J(gate.hide) === J(['ccut01']) && F.recs.find(x => x.id === 'ccut01').rec.on === 'cbox01' && J(F.recs.find(x => x.id === 'cseq01').rec.ev.map(e => e.on)) === J(['cbox01']) && F.recs.every(keeps), 'follow: every reference through the copy\'s ids; norm keeps every record');
+  // (a record the copy holds of another kind now: a new id for it)
+  const F3 = PREF.follow(V2.map(x => (x.id === 'pgat01' ? { id: 'pgat01', kind: 'e', rec: ST.norm('e', { name: 'Gate', p: [0, 0, 0] }, 'pgat01') } : x)), link, 'cgrp01', have, taken);
+  ok(!F3.recs.some(x => x.id === 'cgat01') && F3.gone.includes('cgat01') && F3.recs.some(x => x.kind === 'e'), 'follow: a record now of another kind is a new one, the old gone');
+  // (hand edits: which linked copies a step changed by hand)
+  const LK = new Map([['cgrp01', link]]), rec = id => here.get(id).rec, mv = (r, f) => Object.assign({}, r, f);
+  const H = st => [...PREF.handEdits(st, LK)].map(([g, l]) => g + ':' + l.join('+')).join();
+  ok(H([{ id: 'cbox01', kind: 'o', before: rec('cbox01'), now: mv(rec('cbox01'), { p: [9, 0, 9] }) }]) === 'cgrp01:cbox01', 'handEdits: a member moved alone');
+  ok(H([{ id: 'cgrp01', kind: 'g', before: { name: 'Door', items: ['cbox01'], pf: link }, now: { name: 'Door', items: ['cbox01'], pf: Object.assign({}, link, PREF.poseMoved(link, [0, 0, 0], [1, 0, 0], 0, 1)) } }, { id: 'cbox01', kind: 'o', before: rec('cbox01'), now: mv(rec('cbox01'), { p: [9, 0, 9] }) }]) === '', 'handEdits: a member moved with its copy moved whole (the link\'s pose changed in the step) is none');
+  ok(H([{ id: 'cbox01', kind: 'o', before: rec('cbox01'), now: mv(rec('cbox01'), { name: 'Front', locked: true }) }, { id: 'cgrp01', kind: 'g', before: { name: 'Door', items: ['cbox01'], pf: link }, now: { name: 'Front door', items: ['cbox01'], pf: link, locked: true } }]) === '', 'handEdits: renamed or locked is none');
+  ok(H([{ id: 'xnew01', kind: 'x', before: null, now: { name: 'Cut', on: 'cbox01', p: [0, 0, 0], size: [1, 1, 1] } }]) === 'cgrp01:xnew01', 'handEdits: a cut-out made on an object of the copy');
+  ok(H([{ id: 'cgrp01', kind: 'g', before: { name: 'Door', items: ['cbox01'], pf: link }, now: { name: 'Door', items: ['cbox01', 'zzz001'], pf: link } }]) === 'cgrp01:cgrp01' && H([{ id: 'cchi01', kind: 's', before: rec('cchi01'), now: null }]) === 'cgrp01:cchi01', 'handEdits: a member added, or one deleted');
+  ok(H([{ id: 'other1', kind: 'o', before: { name: 'A', p: [0, 0, 0] }, now: { name: 'A', p: [1, 0, 0] } }]) === '' && [...PREF.handEdits([{ id: 'cbox01', kind: 'o', before: rec('cbox01'), now: mv(rec('cbox01'), { s: 3 }) }], new Map())].length === 0, 'handEdits: an item of no copy, or no copy linked, is none');
+  // (Duplicate of a linked copy: its link through the new ids, moved with it)
+  const dup = PREF.linkCopy(Object.assign({ scene: 'test', path: 'prefabs/Door.json', name: 'Door', saved: '2026-12-08T10:00:00.000Z' }, link), new Map([['cbox01', 'dbox01'], ['ccut01', 'dcut01'], ['cgat01', 'dgat01'], ['cseq01', 'dseq01']]), [1.5, 0, 0]);
+  ok(J(dup.ids) === J(['dbox01', 'dcut01', 'dgat01', 'dseq01']) && J(dup.pids) === J(['pbox01', 'pcut01', 'pgat01', 'pseq01']) && J(dup.at) === J([4.5, 0, -2]) && dup.yaw === link.yaw && dup.saved === '2026-12-08T10:00:00.000Z' && link.ids[0] === 'cbox01', 'linkCopy: each id its duplicate\'s (one not copied left out), the pose moved with it, the link given unchanged', J(dup));
+  ok(ST.norm('g', { name: 'Door 2', items: ['dbox01', 'dgat01'], pf: dup }, 'dgrp01').pf.ids.length === 4, 'linkCopy: norm keeps the duplicate\'s link');
+  ok(PREF.idFor('g', 'p', id => id !== PREF.idFor('g', 'p', () => false) ? false : true) !== PREF.idFor('g', 'p') && /^[a-z0-9]{6}$/.test(PREF.idFor('g', 'p')), 'idFor: another word when its own is taken');
+  console.log(`P5: the link's record, posed and unposed, poseMoved, follow (${F.recs.length} records, ${F.gone.length} gone), handEdits, linkCopy`);
 }
 
 console.log(fails ? `${fails} of ${checks} checks failed` : `all ${checks} checks passed`);

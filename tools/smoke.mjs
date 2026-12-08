@@ -34,7 +34,7 @@
 // --only 'studio links': link cards and the shell's link gate (HOST.link): the address rule, a page's click, a pretend headset's two presses, the kept place, v297;
 // --only 'studio datanet': data networks (kind w, slice N2): the test scene's pack and tables, pointing, selecting, the card, its picture and link, the room's wr.<id>, a pretend headset's hands)
 // --only 'studio dnetconv': a dataset converted in the Upload pane (slice N3): its row, Cancel, uploaded into data/<name>/ with a relay of its own, placed and picked, again replaced; a ZIP download without a relay; an upload answered 503 once sent again, Cancel during a wait to try again
-// --only 'studio prefabs': prefabs (slices P1 and P2, 7 December 2026): Save as prefab... (a group's card, an item's), the file, the shelf, placing (fresh ids, references kept inside each copy, one Undo step), a full scene, &visit, a read-only source, Remove, another scene's prefab with its files brought in, a pretend headset off the origin; slices P3 and P4 (8 December 2026): a picture taken as it is saved (on a page and in the pretend headset; not mostly background; its members' materials as a model picture's), shown on its card here and in another scene, one saved before P3 still shown, Remove taking its picture too; Download (one ZIP) and Upload a prefab... into another scene (a name clash under from-<scene>/, the same file used), again (nothing written), the Upload pane's prefab row, neither offered in a headset
+// --only 'studio prefabs': prefabs (slices P1 and P2, 7 December 2026): Save as prefab... (a group's card, an item's), the file, the shelf, placing (fresh ids, references kept inside each copy, one Undo step), a full scene, &visit, a read-only source, Remove, another scene's prefab with its files brought in, a pretend headset off the origin; slices P3 and P4 (8 December 2026): a picture taken as it is saved (on a page and in the pretend headset; not mostly background; its members' materials as a model picture's), shown on its card here and in another scene, one saved before P3 still shown, Remove taking its picture too; Download (one ZIP) and Upload a prefab... into another scene (a name clash under from-<scene>/, the same file used), again (nothing written), the Upload pane's prefab row, neither offered in a headset; slice P5 (8 December 2026): linked copies (the link kept, carried by the room, moved with its copy, Duplicate's; the prefab saved again followed in place by every copy as one Undo step, Undo keeping the old; Unlink; a hand change unlinking; Save as prefab... from a copy under another name and under its prefab's, in its own frame; the layout saved and read again; the prefab removed)
 // A step that throws fails with its message and the run goes on (v218); --only that matches no block or step fails.
 // --skip-missing: what this machine lacks (ffmpeg for the studio's screens, a shell without HOST.collab.trkIn) is skipped
 // and stays green; without it, a missing one fails (v218).
@@ -14965,7 +14965,8 @@ if (runs('studio dnetconv')) {
 // file read back; placed twice from the Add pane's shelf (fresh ids, every reference inside its own copy, cut-outs still
 // locked, nothing locked in place, one Undo step each, numbered names, selected); the room's state; a full scene; &visit;
 // a read-only source; Remove with two presses; another scene's prefab (its files brought in: the same reused, another by
-// that name kept and the prefab's under from-atelier/); a pretend headset off the origin (in front, facing it)
+// that name kept and the prefab's under from-atelier/); P5's linked copies (a prefab of its own, Gadget: placed, moved,
+// duplicated, followed, unlinked, saved from a copy, removed); a pretend headset off the origin (in front, facing it)
 if (runs('studio prefabs')) {
   const { spawn } = await import('node:child_process');
   const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
@@ -15296,6 +15297,135 @@ if (runs('studio prefabs')) {
       if (!await until(`STU.scene === 'test' && STU.listing === 'ok' && STUDIO.ready()`, 60000)) { bad(out.concat(['test did not open again'])); return; }
       await ss(`(setEdit(true), PFB.othersAt = 0, X.tab = 'add', renderPanes(), 0)`);
       if (!await until(`(renderPanes(), !!document.querySelector('#explore [data-id="pfadd:atelier/prefabs/Door.json"] .pic img'))`, 20000)) out.push('atelier\'s Door on test\'s shelf, its picture: ' + J(await ss(`[STUDIO.prefab.state().others, paneBlocks('add').flatMap(b => b.grid || []).filter(c => /atelier/.test(c.id)).map(c => [c.id, c.rpic || null])]`)));
+      bad(out);
+    });
+
+    await step('studio prefabs: P5, linked copies: a placed copy keeps its link (its prefab, version, pose and ids; the room carries it); moved, turned and sized whole it still follows, its pose with it; Duplicate gives a linked copy; the prefab saved again: every linked copy takes the new version in place (its pose kept, a member changed, one gone, one new) as one Undo step, said; Undo keeps the old (not taken again); Unlink (one step, said); a member changed by hand unlinks its copy (said; Undo links it again); Save as prefab... from a copy: another name a new prefab, its prefab\'s name that prefab again in its own frame, the other copies following; the layout saved and read again keeps every link; the prefab removed: its copies stay and say so', async () => {
+      const out = [];
+      // (Gadget: a post, a lamp on it, a zone showing the lamp; saved as a prefab, placed twice)
+      await ss(`(setEdit(true), select(''), change(() => {
+        putItem('pst001', 'p', norm('p', { name: 'Post', shape: 'cube', p: [4, 0.5, 2], size: [0.2, 1, 0.2] }));
+        putItem('lmp001', 'p', norm('p', { name: 'Lamp', shape: 'sphere', p: [4, 1.15, 2], size: [0.3, 0.3, 0.3] }));
+        putItem('zon001', 'c', norm('c', { name: 'Zone', p: [4, 1, 2.8], size: [1, 2, 1], show: ['lmp001'] }));
+        putItem('gdg001', 'g', norm('g', { name: 'Gadget', items: ['pst001', 'lmp001', 'zon001'] }));
+      }), 0)`);
+      const sv1 = await ss(`STUDIO.prefab.save('gdg001', 'Gadget', 'number')`);
+      const gfile = () => (f => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null))(onDisk('prefabs/Gadget.json'));
+      const G1 = gfile();
+      if (sv1 !== 'prefabs/Gadget.json' || !G1 || !G1.saved) { bad(['Gadget not saved: ' + J([sv1, await ss('PFB.say')])]); return; }
+      const pl = await ss(`(async () => { const a = await STUDIO.prefab.place('prefabs/Gadget.json'), b = await STUDIO.prefab.place('prefabs/Gadget.json'); return [a, b]; })()`);
+      if (!pl[0] || !pl[1]) { bad(['not placed: ' + J([pl, await ss('PFB.note')])]); return; }
+      const [A, B] = pl;
+      // (in the page: a copy's link, its members by name, its card's words)
+      const LOOK = `(id => { const g = STU.items.get(id); if (!g) return null; const by = {}; for (const m of members(g)) by[m.rec.name.replace(/ \\d+$/, '')] = { id: m.id, p: m.rec.p, size: m.rec.size || null, show: m.rec.show || null };
+        select(id); X.tab = 'item'; const card = JSON.stringify(paneBlocks('item')); return { pf: g.rec.pf || null, name: g.rec.name, items: g.rec.items, by, card }; })`;
+      // (in the page: how far a copy's members stand from where its link's pose puts its version: mm)
+      const OFF = `(async id => { const g = STU.items.get(id), L = g.rec.pf, f = STU.fileMap.get(L.path), c = pfRead(STU.scene, f, true); if (c.state === 'loading') await c.p;
+        const recs = readLayout(c.j).items.filter(x => x.kind !== 'g' && L.pids.includes(x.id)), map = new Map(L.pids.map((p, i) => [p, L.ids[i]]));
+        const want = PREF.posed(PREF.remap(recs, map), L); return Math.round(1000 * Math.max(...want.map(x => { const it = STU.items.get(x.id); return it ? Math.hypot(...x.rec.p.map((v, i) => v - it.rec.p[i])) : 1e3; }))); })`;
+      for (const id of pl) {
+        const c = await ss(`${LOOK}(${J(id)})`), pids = G1.shapes.map(x => x.id).concat(G1.cubes.map(x => x.id)).sort();
+        if (!c || !c.pf || c.pf.scene !== 'test' || c.pf.path !== 'prefabs/Gadget.json' || c.pf.name !== 'Gadget' || c.pf.saved !== G1.saved || c.pf.off || c.pf.kept || c.pf.s !== 1 || J([...c.pf.pids].sort()) !== J(pids)
+          || !c.pf.ids.every(i => c.items.includes(i)) || c.pf.ids.length !== 3) out.push('placed, its link: ' + J(c && c.pf));
+        if (c && !c.card.includes('Copy of prefab Gadget (follows it).') || c && !c.card.includes('pfunlink')) out.push('placed, its card: ' + (c && c.card.slice(0, 400)));
+      }
+      const room = await ss(`(() => { const st = collabState(); collabApply(JSON.parse(JSON.stringify(st))); return [JSON.stringify(st).includes('prefabs/Gadget.json'), JSON.stringify(collabState()) === JSON.stringify(st)]; })()`);
+      if (J(room) !== '[true,true]') out.push('the room (its link in the state, apply(state()) gives state()): ' + J(room));
+      // (A moved, turned and sized whole: still linked, its pose moved with it, its members where that pose puts its version)
+      // (one Undo step: the last step before it is the one before the last after it; UNDO keeps 30 steps at most)
+      const MARK = '(window.__pfU = UNDO[UNDO.length - 1], 0)', ONE = 'UNDO.length > 1 && UNDO[UNDO.length - 2] === window.__pfU && UNDO[UNDO.length - 1] !== window.__pfU';
+      const a0 = await ss(`${LOOK}(${J(A)})`);
+      await ss(MARK);
+      await ss(`(() => { const g = STU.items.get(${J(A)}), B = groupHold(g); groupMove(B, new THREE.Vector3(1, 0, 0.5), 0.5, 1.5, true); groupRelease(g, B); endChange(); return 0; })()`);
+      const a1 = await ss(`${LOOK}(${J(A)})`), offA = await ss(`${OFF}(${J(A)})`);
+      if (!a1.pf || a1.pf.off || a1.pf.s !== 1.5 || Math.abs(Math.atan2(Math.sin(a1.pf.yaw - a0.pf.yaw - 0.5), Math.cos(a1.pf.yaw - a0.pf.yaw - 0.5))) > 2e-4 || !await ss(ONE) || offA > 3) out.push('moved whole: ' + J([a1.pf, offA, await ss(ONE), await ss('STUDIO.prefab.said()')]));
+      // (Duplicate of B: a linked copy of Gadget through its own ids)
+      const D = await ss(`duplicateGroup(STU.items.get(${J(B)}))`), b0 = await ss(`${LOOK}(${J(B)})`), d0 = D ? await ss(`${LOOK}(${J(D)})`) : null;
+      if (!d0 || !d0.pf || d0.pf.off || b0.pf.off || J(d0.pf.pids) !== J(b0.pf.pids) || !d0.pf.ids.every(i => d0.items.includes(i) && !b0.pf.ids.includes(i)) || Math.abs(d0.pf.at[2] - b0.pf.at[2]) > 1e-3 || !(d0.pf.at[0] > b0.pf.at[0]) || d0.pf.yaw !== b0.pf.yaw) out.push('Duplicate: ' + J([b0.pf, d0 && d0.pf]));
+      // (the prefab's new version: its lamp larger, its zone gone, a base added; saved again (its frame where its items say it
+      // was, so its copies' posts stay where they stand): the three copies follow, one step)
+      await ss(`(change(() => { setRec('lmp001', { size: [0.4, 0.4, 0.4] }); putItem('bas001', 'p', norm('p', { name: 'Base', shape: 'cylinder', p: [4, 0.05, 2], size: [0.6, 0.1, 0.6] })); setRec('gdg001', { items: ['pst001', 'lmp001', 'bas001'] }); }), deleteItems(['zon001']), 0)`);
+      const was = {}; for (const id of [A, B, D]) was[id] = await ss(`${LOOK}(${J(id)})`);
+      await ss(MARK);
+      await ss('(STUDIO.prefabFollowed = null, 0)');
+      const sv2 = await ss(`STUDIO.prefab.save('gdg001', 'Gadget', 'replace')`), G2 = gfile(), F = await ss('STUDIO.prefabFollowed');
+      if (sv2 !== 'prefabs/Gadget.json' || !G2 || G2.saved === G1.saved) out.push('saved again: ' + J([sv2, G2 && G2.saved]));
+      const words = '3 copies of Gadget follow its new version: Undo to keep the old.';
+      if (!F || J([...F.followed].sort()) !== J([A, B, D].sort()) || F.held.length || F.words !== words || !await ss(ONE) || await ss('PFB.note') !== words || await ss('STUDIO.prefab.said().fNote') !== words) out.push('followed: ' + J([F, await ss(ONE), await ss('PFB.note')]));
+      if (!JSON.stringify(await ss(`(X.tab = 'scene', paneBlocks('scene'))`)).includes(words)) out.push('the Scene tab does not say it');
+      const now = {};
+      for (const id of [A, B, D]) {
+        const c = now[id] = await ss(`${LOOK}(${J(id)})`), w = was[id], k = c.pf && c.pf.s, gone = w.by.Zone && await ss(`STU.items.has(${J(w.by.Zone.id)})`);
+        if (!c.pf || c.pf.saved !== (G2 && G2.saved) || c.pf.off || c.pf.kept || J(c.pf.at) !== J(w.pf.at) || c.pf.yaw !== w.pf.yaw || c.pf.s !== w.pf.s) out.push(c.name + ', its link after following: ' + J([w.pf, c.pf]));
+        if (!c.by.Base || !/^[a-z0-9]{6}$/.test(c.by.Base.id) || c.by.Zone || gone || !c.pf.ids.includes(c.by.Base.id) || c.items.length !== 3) out.push(c.name + ', its members after following: ' + J([Object.keys(c.by), gone, c.pf && c.pf.ids]));
+        if (!c.by.Lamp || J(c.by.Lamp.size) !== J([0.4, 0.4, 0.4].map(v => +(v * k).toFixed(3))) || c.by.Lamp.id !== w.by.Lamp.id || Math.max(...c.by.Post.p.map((v, i) => Math.abs(v - w.by.Post.p[i]))) > 0.003) out.push(c.name + ', in place (its post where it stood, its lamp the new size at its size): ' + J([w.by, c.by]));
+        if (await ss(`${OFF}(${J(id)})`) > 3) out.push(c.name + ': not where its pose puts the new version');
+      }
+      // (Undo: the old version back, the new one kept out: a check now takes nothing)
+      await ss('(undo(), 0)');
+      const back = {}; for (const id of [A, B, D]) back[id] = await ss(`${LOOK}(${J(id)})`);
+      for (const id of [A, B, D]) { const c = back[id], w = was[id]; if (!c.by.Zone || c.by.Zone.id !== w.by.Zone.id || c.by.Base || J(c.by.Lamp.size) !== J(w.by.Lamp.size) || c.pf.saved !== G1.saved || c.pf.kept !== (G2 && G2.saved)) out.push(c.name + ' after Undo: ' + J([Object.keys(c.by), c.pf])); }
+      const F2 = await ss('STUDIO.prefab.follow()');
+      if (!F2 || F2.followed.length || (await ss(`${LOOK}(${J(B)})`)).by.Base) out.push('after Undo, a check took it again: ' + J(F2));
+      // (Unlink A: one step, said; Undo links it again; Unlink again)
+      await ss(MARK);
+      await ss(`(select(${J(A)}), X.tab = 'item', renderPanes(), 0)`);
+      if (!await click('#pane-item [data-act="pfunlink"]')) out.push('no Unlink on its card');
+      const ua = await ss(`${LOOK}(${J(A)})`), uw = await ss('STUDIO.prefab.said().hand');
+      if (!ua.pf || !ua.pf.off || !await ss(ONE) || uw !== `Unlinked: ${ua.name} no longer follows Gadget (Undo links it again).` || !ua.card.includes('unlinked: it no longer follows it') || ua.card.includes('pfunlink')) out.push('Unlink: ' + J([ua.pf, uw, ua.card.slice(0, 300)]));
+      await ss('(undo(), 0)');
+      if ((await ss(`${LOOK}(${J(A)})`)).pf.off) out.push('Undo did not link it again');
+      await ss(`STUDIO.prefab.unlink(${J(A)})`);
+      // (a member of D moved by hand: D unlinked in the same step, said once on its card and the member's; Undo: both back)
+      const dl = back[D].by.Lamp;
+      await ss(MARK);
+      await ss(`(change(() => setRec(${J(dl.id)}, { p: [${dl.p[0]}, ${dl.p[1] + 0.2}, ${dl.p[2]}] }), [${J(dl.id)}]), 0)`);
+      const hd = await ss(`${LOOK}(${J(D)})`), hw = await ss('STUDIO.prefab.said().hand'), part = await ss(`(select(${J(dl.id)}), X.tab = 'item', JSON.stringify(paneBlocks('item')))`);
+      const hwant = 'Gadget\'s copy no longer follows the prefab: changed here. (Undo takes the change back and links it again.)';
+      if (!hd.pf || !hd.pf.off || hw !== hwant || !await ss(ONE) || !hd.card.includes(hwant) || !part.includes(hwant)) out.push('changed by hand: ' + J([hd.pf, hw, await ss(ONE)]));
+      await ss('(undo(), 0)');
+      const hu = await ss(`${LOOK}(${J(D)})`);
+      if (hu.pf.off || J(hu.by.Lamp.p) !== J(dl.p)) out.push('Undo of the hand change: ' + J([hu.pf, hu.by.Lamp]));
+      // (a rename and a lock are no change to what it is: still linked)
+      await ss(`(change(() => setRec(${J(D)}, { name: 'Gadget lamp' })), 0)`);
+      if ((await ss(`${LOOK}(${J(D)})`)).pf.off) out.push('renamed, it was unlinked');
+      // (Save as prefab... from B: its field offers its prefab's name and says what that does; another name a new prefab, B still
+      // following Gadget; then B's lamp raised by hand (unlinked) and saved as Gadget: Gadget again in its own frame (its ids,
+      // its frame's places), B linked again, D following it (its lamp raised as B's was), A (unlinked) not)
+      await ss(`(PFB.save = null, select(${J(B)}), X.tab = 'item', renderPanes(), 0)`);
+      if (!await click('#pane-item [data-act="pfsave"]')) out.push('no Save as prefab... on a copy\'s card');
+      const fv = await up.inputValue('#stuPrefabName').catch(() => null), fw = await ss(`(renderPanes(), JSON.stringify(paneBlocks('item')))`);
+      if (fv !== 'Gadget' || !fw.includes('Save Gadget again') || !fw.includes('Under its prefab\'s name: saves Gadget again')) out.push('a copy\'s Save as prefab...: ' + J([fv, fw.slice(0, 600)]));
+      const nb = await ss(`STUDIO.prefab.save(${J(B)}, 'Gadget B', 'number')`), sb = await ss('PFB.say && PFB.say.text'), GB = (f => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null))(onDisk('prefabs/Gadget B.json'));
+      if (nb !== 'prefabs/Gadget B.json' || !/This copy still follows Gadget\./.test(sb || '') || !GB || (GB.groups || []).some(g => g.pf) || (await ss(`${LOOK}(${J(B)})`)).pf.path !== 'prefabs/Gadget.json') out.push('saved under another name: ' + J([nb, sb, GB && GB.groups]));
+      const bl = back[B].by.Lamp, dB = await ss(`${LOOK}(${J(D)})`);
+      await ss(`(change(() => setRec(${J(bl.id)}, { p: [${bl.p[0]}, ${bl.p[1] + 0.25}, ${bl.p[2]}] }), [${J(bl.id)}]), 0)`);
+      if (!(await ss(`${LOOK}(${J(B)})`)).pf.off) out.push('B\'s lamp raised by hand, B not unlinked');
+      await ss('(STUDIO.prefabFollowed = null, STUDIO.prefabSaved = null, 0)');
+      const s3 = await ss(`STUDIO.prefab.save(${J(B)}, 'Gadget', 'ask')`), G3 = gfile(), F3 = await ss('STUDIO.prefabFollowed'), say3 = await ss('PFB.say && PFB.say.text');
+      const lampP = (L, id) => (L.shapes || []).find(x => x.id === id).p;
+      if (s3 !== 'prefabs/Gadget.json' || !(await ss('STUDIO.prefabSaved && STUDIO.prefabSaved.same')) || !/^Saved Gadget again \(3 items\), as this copy of it is now: in its own frame/.test(say3 || '')) out.push('saved as its prefab: ' + J([s3, say3]));
+      else if (J([...(G3.shapes || []), ...(G3.cubes || [])].map(x => x.id).sort()) !== J(['lmp001', 'pst001', 'zon001']) || (G3.groups || [])[0].id !== 'gdg001' || Math.abs(lampP(G3, 'lmp001')[1] - lampP(G1, 'lmp001')[1] - 0.25) > 2e-3 || Math.hypot(...[0, 2].map(i => lampP(G3, 'lmp001')[i] - lampP(G1, 'lmp001')[i])) > 2e-3) out.push('its file (the prefab\'s ids, its own frame): ' + J([G3.shapes, G3.cubes, G3.groups, G1.shapes]));
+      const b3 = await ss(`${LOOK}(${J(B)})`), d3 = await ss(`${LOOK}(${J(D)})`), a3 = await ss(`${LOOK}(${J(A)})`);
+      if (!F3 || J([...F3.followed].sort()) !== J([B, D].sort()) || !/2 copies of Gadget follow its new version/.test(say3 || '')) out.push('the copies following it: ' + J([F3, say3]));
+      if (b3.pf.off || b3.pf.saved !== (G3 && G3.saved) || Math.abs(d3.by.Lamp.p[1] - dB.by.Lamp.p[1] - 0.25) > 2e-3 || d3.pf.saved !== (G3 && G3.saved) || !a3.pf.off || a3.pf.saved !== G1.saved) out.push('after it: ' + J([b3.pf, d3.pf, d3.by.Lamp, dB.by.Lamp, a3.pf]));
+      // (the layout saved, then read again (Load saved): every link as it was)
+      const links = await ss(`[${J(A)}, ${J(B)}, ${J(D)}].map(id => JSON.stringify(STU.items.get(id).rec.pf))`);
+      await ss('saveLayout()');
+      const lj = fs.existsSync(onDisk('layout.json')) ? JSON.parse(fs.readFileSync(onDisk('layout.json'), 'utf8')) : null;
+      const onFile = lj ? [A, B, D].map(id => J((lj.groups || []).find(g => g.id === id) && (lj.groups || []).find(g => g.id === id).pf)) : [];
+      if (J(onFile) !== J(links)) out.push('layout.json\'s links: ' + J([onFile, links]));
+      await ss('(async () => { await loadSaved(); await loadSaved(); return 0; })()');
+      const re = await ss(`[${J(A)}, ${J(B)}, ${J(D)}].map(id => STU.items.get(id) ? JSON.stringify(STU.items.get(id).rec.pf) : null)`);
+      if (J(re) !== J(links)) out.push('read again: ' + J([re, links]));
+      // (the prefab removed: its copies stay as they are, their cards say so, a check takes nothing)
+      const keep = await ss(`JSON.stringify([${J(B)}, ${J(D)}].flatMap(id => [STU.items.get(id).rec].concat(members(STU.items.get(id)).map(m => m.rec))))`);
+      await ss(`(async () => { await STUDIO.prefab.remove('prefabs/Gadget.json'); await STUDIO.prefab.remove('prefabs/Gadget.json'); return 0; })()`);
+      if (!await until(`!PFB.busy && !STU.fileMap.has('prefabs/Gadget.json')`, 20000)) out.push('Gadget not removed: ' + J(await ss('PFB.note')));
+      const F4 = await ss('STUDIO.prefab.follow()'), gc = await ss(`${LOOK}(${J(B)})`);
+      if (!F4 || F4.followed.length || !gc || !gc.card.includes('Copy of prefab Gadget: Gadget is gone (removed from this scene), so it follows nothing now and stays as it is.') || gc.card.includes('pfunlink')
+        || await ss(`JSON.stringify([${J(B)}, ${J(D)}].flatMap(id => [STU.items.get(id).rec].concat(members(STU.items.get(id)).map(m => m.rec))))`) !== keep) out.push('its prefab removed: ' + J([F4, gc && gc.card.slice(0, 400)]));
+      await ss(`(select(''), 0)`);
       bad(out);
     });
 

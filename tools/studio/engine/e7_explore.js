@@ -154,6 +154,7 @@ function paneBlocks(tab) {
         { id: 'load', label: STU.loadAsk ? 'Press again to load' : 'Load saved', act: 'load', dis: STU.listing !== 'ok' || !ed, warn: !!STU.loadAsk },
       ].filter(Boolean) });
       if (lock) B.push({ p: 'This scene is locked (Lock this story): unlock it in the menu or the Shared dialog to edit.', c: 'amber' });
+      pfSceneBlocks(B);   // (what the last follow of linked copies did, while Undo would take it back: e6zq_prefab.js, P5)
       const sl = savedLine();
       if (sl) B.push({ p: sl, c: unsaved() ? 'amber' : 'muted' });
       if (STU.saveNote) B.push({ p: STU.saveNote, c: 'red' });
@@ -568,6 +569,7 @@ function itemBlocks(it, B, ed) {
     const grp = groupOf(it.id);
     B.push({ label: 'Group', row: [{ id: 'mkgroup', label: grp ? 'Make a new group...' : 'Make a group...', act: 'i:mkgroup', dis: dis || !canAdd('g') }] });
     if (grp) B.splice(1, 0, { p: `In group ${grp.rec.name}: it moves with it. Selected on its own, it moves alone.`, c: 'muted' }, { row: [{ id: 'selgroup', label: 'Select the group', act: 'sel', v: grp.id }] });
+    if (grp) { const P = []; pfPartBlocks(it, P); B.splice(3, 0, ...P); }   // (a linked copy's member: changing it unlinks the copy; e6zq_prefab.js, P5)
     if (!canAdd('g') && !dis && countOf('g') >= LIMITS.g) B.push({ p: `The scene has ${LIMITS.g} groups: the most it can hold.`, c: 'amber' });
     if (ed) pfCardBlocks(it, B);   // (Save as prefab..., one item: e6zq_prefab.js)
   }
@@ -638,6 +640,7 @@ function groupBlocks(g, B, dis, ed) {
   const n = k => ms.filter(m => m.kind === k).length, parts = [['o', 'object'], ['s', 'sound'], ['c', 'cube']].filter(([k]) => n(k)).map(([k, w]) => `${n(k)} ${w}${n(k) > 1 ? 's' : ''}`);
   B.push({ h: g.rec.name, sub: 'Group' }, { kv: [['Members', ms.length ? `${ms.length}: ${parts.join(', ')}` : 'none here']].concat(sz ? [['Size', `${metres(sz.x)} × ${metres(sz.y)} × ${metres(sz.z)} (x, height, z)`]] : []) },
     { p: 'Its members move, turn and size together, about the middle of the group on the floor. A click on a member selects the group; a second click on it selects that member alone.', c: 'faint' });
+  pfLinkBlocks(g, B, ed && !dis);   // (a copy placed from a prefab: what it follows, Unlink; e6zq_prefab.js, P5)
   B.push({ label: `Members (${ms.length})`, row: [{ id: 'gpick', label: picking ? 'Done' : 'Add or remove items...', act: 'i:gpick', on: picking, primary: picking, dis }] });
   if (picking) B.push({ p: (XR.on ? 'Point at objects, sounds and cubes and pull the trigger' : 'Click objects, sounds and cubes, or their names under Items') + ' to put them in or take them out; Done when finished. One in another group moves into this one.', c: 'amber' });
   if (ms.length) B.push({ list: ms.map(m => ({ id: (picking ? 'gout:' : 'sel:') + m.id, label: (picking ? '✓ ' : '') + m.rec.name, sub: KIND_NAME[m.kind] + (picking ? ' · press to take it out' : ''), act: picking ? 'gtog' : 'sel', v: m.id, col: m.kind !== 'o' ? m.look.col : '' })) });
