@@ -3376,13 +3376,19 @@ try {
     ok(r3.status === 304 && r3.headers.etag === rb.headers.etag, 'another kind\'s ETag of the same file: 304 (the same content)');
     const types = { '/shared.js': 'text/javascript', '/sw.js': 'text/javascript', '/manifest.webmanifest': 'application/manifest+json', '/icons/icon-192.png': 'image/png', '/three.min.js': 'text/javascript',
       '/three.LICENSE.txt': 'text/plain', '/README.txt': 'text/plain', '/proteins.html': 'text/html', '/peerjs.min.js': 'text/javascript',
-      '/PEERJS-LICENSE.txt': 'text/plain', '/logbook.html': 'text/html', '/logbook.js': 'text/javascript', '/logbook.css': 'text/css', '/p2p/': 'text/html', '/p2p/index.html': 'text/html',
+      '/PEERJS-LICENSE.txt': 'text/plain', '/logbook.html': 'text/html', '/logbook.js': 'text/javascript', '/logbook.css': 'text/css', '/architecture.html': 'text/html', '/p2p/': 'text/html', '/p2p/index.html': 'text/html',
       '/room-test/': 'text/html', '/room-test/index.html': 'text/html' };
     for (const [p, t] of Object.entries(types)) { r = await req('HEAD', p); ok(r.status === 200 && r.headers['content-type'].startsWith(t), `${p} is ${t}`); }
     ok((await req('GET', '/sw.js')).headers['cache-control'] === 'no-cache', 'files are revalidated (no-cache)');
     r = await req('HEAD', '/logbook.html');
     ok(/connect-src 'self'(;| )/.test(r.headers['content-security-policy'] || '') && /frame-ancestors 'none'/.test(r.headers['content-security-policy']) && !/unsafe-inline|https:;/.test(r.headers['content-security-policy']),
       'the logbook\'s page: its own narrow policy (connections to this relay and its bucket only, never framed)');
+    // (the architecture page, tools/docs/arch.mjs: a public page beside the app, static, so a policy that allows no script)
+    r = await req('GET', '/architecture.html');
+    const acsp = r.headers['content-security-policy'] || '';
+    ok(r.status === 200 && /^text\/html/.test(r.headers['content-type']) && r.buf.equals(file('architecture.html')) && /default-src 'none'/.test(acsp)
+      && !/script-src/.test(acsp) && /font-src 'self'/.test(acsp) && /base-uri 'none'/.test(acsp) && /form-action 'none'/.test(acsp)
+      && !/<script/i.test(r.buf.toString('utf8')), 'the architecture page: served, and a policy that allows no script (the page has none)');
     ok(!(await req('HEAD', '/index.html')).headers['content-security-policy'], 'the app\'s own pages: no such header');
     r = await req('GET', '/version.json');
     ok(r.status === 200 && r.headers['content-type'] === 'application/json' && r.headers['cache-control'] === 'no-store', 'the release\'s version file: never kept (no-store)');

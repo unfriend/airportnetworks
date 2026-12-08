@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" width="1120" height="640" role="img" aria-label="The shell, loaded first, provides nine things: renderer and VR/AR, loading stories, the Stories screens, sound, the menu and settings, shared rooms, story assembly, occlusion and spaceships, developer tools. Below it a slot runs one story (26 packages) or the studio. The relay beside it holds rooms, scenes, bench jobs and serves the test place&#39;s files.">
+<!-- Written by node tools/docs/arch.mjs from the repository at networks-v324 (8 December 2026): do not edit by hand. The figure of architecture.html, in its light colours. -->
+<title>The shell, loaded first, provides nine things: renderer and VR/AR, loading stories, the Stories screens, sound, the menu and settings, shared rooms, story assembly, occlusion and spaceships, developer tools. Below it a slot runs one story (26 packages) or the studio. The relay beside it holds rooms, scenes, bench jobs and serves the test place&#39;s files.</title>
+<style>:root{--bg:#f5f7fb;--surface:#ffffff;--fg:#17202e;--muted:#566376;--line:#cdd5e1;--shell:#1466ad;--shell-bg:#e2effb;--story:#a85a04;--story-bg:#fdf0db;--studio:#7440ab;--studio-bg:#f1e8fa;--relay:#17755a;--relay-bg:#e0f3ec;--host-bg:#ebeff5;--font:'B612','Segoe UI','Helvetica Neue',Arial,sans-serif;--mono:ui-monospace,'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace;color:var(--fg)}
+svg text{font-family:var(--font);font-size:12px;fill:var(--fg)}
+svg .h{font-size:12px;fill:var(--muted)} svg .th{font-size:14px;font-weight:700} svg .tt{font-size:12.5px;font-weight:700}
+svg .m{font-family:var(--mono);font-size:10.5px;fill:var(--muted)} svg .mb{font-family:var(--mono);font-size:11.5px;font-weight:700}
+svg .q{fill:var(--muted);font-size:11.5px} svg .lb{font-size:11px;fill:var(--muted)} svg .n{font-size:12px;font-weight:700;fill:var(--shell)}
+svg .c-shell{fill:var(--shell)} svg .c-story{fill:var(--story)} svg .c-studio{fill:var(--studio)} svg .c-relay{fill:var(--relay)}
+svg .b-shell{fill:var(--shell-bg);stroke:var(--shell)} svg .b-story{fill:var(--story-bg);stroke:var(--story)}
+svg .b-studio{fill:var(--studio-bg);stroke:var(--studio)} svg .b-relay{fill:var(--relay-bg);stroke:var(--relay)} svg .b-host{fill:var(--host-bg);stroke:var(--muted)}
+svg .tile{fill:var(--surface);stroke:var(--shell);stroke-opacity:.45} svg .chip{fill:var(--surface);stroke:var(--line)}
+svg .frame{fill:none;stroke:var(--line);stroke-width:1.5} svg .slot{fill:none;stroke:var(--muted);stroke-dasharray:5 4}
+svg .a{fill:none;stroke:currentColor;stroke-width:1.4} svg .ad{fill:none;stroke:currentColor;stroke-width:1.2;stroke-dasharray:4 4;opacity:.7}
+svg .s-shared{fill:var(--shell)} svg .s-taken{fill:var(--story-bg);stroke:var(--story);stroke-width:1} svg .s-own{fill:var(--story)}
+svg .row{fill:var(--host-bg);opacity:.55} svg .dot{fill:var(--shell)} svg .nodot{fill:none;stroke:var(--line);stroke-width:1.2}
+svg .l-stories{fill:var(--story)} svg .l-experiments{fill:var(--story-bg);stroke:var(--story);stroke-width:1.5}
+svg .l-hidden{fill:none;stroke:var(--story);stroke-width:1.2;stroke-dasharray:2 2}
+svg .node{fill:var(--story-bg);stroke:var(--story)} svg .e{fill:none;stroke:var(--story);stroke-width:1.3;opacity:.75}</style>
+<rect x="0" y="0" width="1120" height="640" style="fill:var(--surface)"/>
+<defs><marker id="ar-device" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>
+<text class="h" x="16" y="28">Where the files come from</text><text class="h" x="250" y="28">On one device: a laptop&#39;s, phone&#39;s or headset&#39;s browser</text><text class="h" x="880" y="28">A server a group hosts</text>
+<rect class="b-host" x="16" y="48" width="180" height="218" rx="10"/><text class="tt" x="30" y="72">Plain files over HTTPS</text><text class="q" x="30" y="90">nothing built on a server</text>
+<rect class="chip" x="28" y="104" width="156" height="44" rx="7"/><text class="tt" x="40" y="122">GitHub Pages</text><text class="q" x="40" y="139">the main site, main</text>
+<rect class="chip" x="28" y="156" width="156" height="44" rx="7"/><text class="tt" x="40" y="174">The relay</text><text class="q" x="40" y="191">the test place, dev</text>
+<rect class="chip" x="28" y="208" width="156" height="44" rx="7"/><text class="tt" x="40" y="226">Any HTTPS host</text><text class="q" x="40" y="243">a copy of the folder</text>
+<line class="a" x1="196" y1="132" x2="246" y2="132" marker-end="url(#ar-device)"/><text class="lb" x="221" y="124" text-anchor="middle">files</text>
+<rect class="frame" x="250" y="40" width="556" height="588" rx="14"/><rect class="b-shell" x="266" y="52" width="524" height="296" rx="10"/>
+<text class="th c-shell" x="280" y="78">The shell</text><text class="q" x="360" y="78">loads first, stays for the whole visit · index.html holds HOST</text>
+<rect class="tile" x="278" y="96" width="162" height="72" rx="7"/><text class="tt" x="290" y="118">Renderer, VR and AR</text><text class="q" x="290" y="136">one of each, kept</text><text class="m" x="290" y="155">index.html</text>
+<rect class="tile" x="448" y="96" width="162" height="72" rx="7"/><text class="tt" x="460" y="118">Loading stories</text><text class="q" x="460" y="136">open, swap, update</text><text class="m" x="460" y="155">index.html · sw.js</text>
+<rect class="tile" x="618" y="96" width="162" height="72" rx="7"/><text class="tt" x="630" y="118">Stories screens</text><text class="q" x="630" y="136">page cards, headset cards</text><text class="m" x="630" y="155">home.js</text>
+<rect class="tile" x="278" y="178" width="162" height="72" rx="7"/><text class="tt" x="290" y="200">Sound</text><text class="q" x="290" y="218">narration and effects</text><text class="m" x="290" y="237">index.html · sfx.js</text>
+<rect class="tile" x="448" y="178" width="162" height="72" rx="7"/><text class="tt" x="460" y="200">Menu and settings</text><text class="q" x="460" y="218">subtitles, placement</text><text class="m" x="460" y="237">index.html</text>
+<rect class="tile" x="618" y="178" width="162" height="72" rx="7"/><text class="tt" x="630" y="200">Shared rooms</text><text class="q" x="630" y="218">circles, people, talk</text><text class="m" x="630" y="237">shared.js</text>
+<rect class="tile" x="278" y="260" width="162" height="72" rx="7"/><text class="tt" x="290" y="282">Story assembly</text><text class="q" x="290" y="300">joins parts at opening</text><text class="m" x="290" y="319">engine.js · globe-land</text>
+<rect class="tile" x="448" y="260" width="162" height="72" rx="7"/><text class="tt" x="460" y="282">Occlusion, ships</text><text class="q" x="460" y="300">real walls, spaceships</text><text class="m" x="460" y="319">occlusion · ships</text>
+<rect class="tile" x="618" y="260" width="162" height="72" rx="7"/><text class="tt" x="630" y="282">Developer tools</text><text class="q" x="630" y="300">notebook, bench, takes</text><text class="m" x="630" y="319">notes · bench · takes</text>
+<line class="a" x1="300" y1="350" x2="300" y2="402" marker-end="url(#ar-device)"/><text class="mb" x="312" y="372">HOST.start · HOST.go</text><text class="lb" x="312" y="389">loads one into the slot, gives it HOST</text>
+<line class="a" x1="772" y1="402" x2="772" y2="352" marker-end="url(#ar-device)"/><text class="lb" x="760" y="372" text-anchor="end">returns its hooks:</text><text class="lb" x="760" y="389" text-anchor="end">panels, caption, room state</text>
+<rect class="slot" x="266" y="404" width="524" height="212" rx="10"/><text class="h" x="280" y="424">The slot: one runs at a time</text>
+<rect class="b-story" x="290" y="436" width="242" height="166" rx="8" opacity=".4"/><rect class="b-story" x="284" y="442" width="242" height="166" rx="8" opacity=".7"/><rect class="b-story" x="278" y="448" width="242" height="160" rx="8"/>
+<text class="th c-story" x="292" y="472">A story</text><text class="m" x="358" y="472">packages/&lt;key&gt;/</text>
+<text x="292" y="496">its scene, sets and data</text><text x="292" y="514">chapters timed to narration</text><text x="292" y="532">explore mode and its panels</text><text x="292" y="550">a small record for rooms</text>
+<text class="q" x="292" y="576">26 packages: 15 on the Stories</text><text class="q" x="292" y="593">screen, 10 Experiments, 1 hidden</text>
+<rect class="b-studio" x="548" y="448" width="230" height="160" rx="8"/><text class="th c-studio" x="562" y="472">The studio</text><text class="m" x="648" y="472">stories/studio.js</text>
+<text x="562" y="496">your models, cubes, sounds</text><text x="562" y="514">placed life size in the room</text><text x="562" y="532">editing, converting, saving</text><text x="562" y="550">prefabs from any scene</text>
+<text class="q" x="562" y="576">a page: no chapters, on no</text><text class="q" x="562" y="593">Stories screen; #studio</text>
+<rect class="b-relay" x="880" y="40" width="224" height="588" rx="14"/><text class="th c-relay" x="894" y="66">The relay</text><text class="m" x="972" y="66">relay/server.mjs</text>
+<rect class="chip" x="892" y="80" width="200" height="88" rx="8"/><text class="tt" x="904" y="100">Serves the app</text><text class="q" x="904" y="118">the test place&#39;s files,</text><text class="q" x="904" y="136">tagged by content (v295),</text><text class="q" x="904" y="154">and this page</text>
+<rect class="chip" x="892" y="182" width="200" height="124" rx="8"/><text class="tt" x="904" y="202">Rooms</text><text class="q" x="904" y="220">a room&#39;s keys, live: who</text><text class="q" x="904" y="238">stands where, play, jumps,</text><text class="q" x="904" y="256">each story&#39;s state; everyone</text><text class="q" x="904" y="274">into one story (v321);</text><text class="q" x="904" y="292">peer-to-peer introductions</text>
+<rect class="chip" x="892" y="320" width="200" height="74" rx="8"/><text class="tt" x="904" y="340">Bench and notes</text><text class="q" x="904" y="358">headset jobs from the cloud,</text><text class="q" x="904" y="376">the owner&#39;s logs</text>
+<rect class="chip" x="892" y="440" width="200" height="106" rx="8"/><text class="tt" x="904" y="460">Scenes</text><text class="q" x="904" y="478">the studio&#39;s models,</text><text class="q" x="904" y="496">layouts, uploads and</text><text class="q" x="904" y="514">prefabs (v322), behind</text><text class="q" x="904" y="532">its password</text>
+<text class="q" x="894" y="572">Node, no packages.</text><text class="q" x="894" y="590">A story plays alone</text><text class="q" x="894" y="608">without a relay.</text>
+<line class="a" x1="790" y1="226" x2="888" y2="226" marker-start="url(#ar-device)" marker-end="url(#ar-device)"/><text class="lb" x="843" y="218" text-anchor="middle">room keys</text>
+<line class="a" x1="790" y1="340" x2="888" y2="340" marker-start="url(#ar-device)" marker-end="url(#ar-device)"/><text class="lb" x="843" y="332" text-anchor="middle">jobs, logs</text>
+<line class="a" x1="778" y1="492" x2="888" y2="492" marker-start="url(#ar-device)" marker-end="url(#ar-device)"/><text class="lb" x="843" y="484" text-anchor="middle">scenes</text>
+</svg>
