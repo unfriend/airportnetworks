@@ -59,7 +59,7 @@ bench's own (R1: builder A the relay and the cloud, builder B the page).
 | `bench/probes/<name>.js`, `bench/plans/<name>.json` | ONE | served by the site (section 10) |
 | `relay/server.mjs`, `relay/bench.mjs`, `relay/test.mjs`, `relay/README.md` | ONE | section 4 |
 | `tools/bench/bench.mjs`, `tools/bench/test.mjs` | ONE | section 8; the page and relay test |
-| `tools/bench/adb/` (`adb.mjs`, `test.mjs`, `shim/`, `README.md`) | TWO | section 9 |
+| `tools/bench/adb/` (`adb.mjs`, `fleet.mjs` since L3, `test.mjs`, `shim/`, `README.md`) | TWO | section 9; several headsets by name, section 36 |
 | `tools/bench/SPEC.md` | this design | ONE adds what it learns while building, below section 12 |
 | docs (`docs/agents/shell.md` a section *The headset bench*, `testing.md`, `layout.md`, `AGENTS.md` at most two lines, `README.txt`), `whatsnew.json`, `version.json`, `whatsnew/` | ONE | release `networks-v232` |
 
@@ -381,7 +381,7 @@ Node 22, no packages; `NOTES_RELAY` (default the test place) and `NOTES_TOKEN` a
 
 - `status`: the headsets (id, seen ago, phase, why, session, story, release, battery) and the helper (seen ago) as a
   Markdown table; exit 3 with *No headset is listening: put bench mode on at the headset (developer mode, Debug tab).*
-  when none was seen in the last 60 s.
+  when none was seen in the last 60 s. Since L3 (36.4) a *name* column: the name of the adb helper beside each page, which `--hs` also takes.
 - `send <cmd> [key=value ...] [--need xr] [--with occl=off,auto=false|asis] [--hs id] [--wait 300] [--no-wait]`: one step
   as a job; values parsed as JSON where they parse, else strings. A job that needs a session borrows the fair settings
   (6.4) unless `--with` gives a value or says `asis`; `script` likewise. Waits for the result (polling the record every
@@ -464,7 +464,8 @@ DevTools (`adb forward tcp:<free port> localabstract:<socket>`, then `http://127
 URL begins with `--site`, its WebSocket): `Runtime.evaluate` of exactly `HOST.bench && HOST.bench.state()` (returned by
 value) and of `EXPR_RECT` in `adb.mjs`: `#benchEnter`'s `getBoundingClientRect()` with `innerWidth`, `innerHeight`,
 `devicePixelRatio` and `visualViewport`'s `scale`, `offsetLeft`, `offsetTop`, `width`, `height`, as one JSON string (or
-null with no button). Nothing else is evaluated in the page.
+null with no button). Nothing else is evaluated in the page. (`fleet`, section 36, has three fixed expressions of its own, `EXPR_LU`, `EXPR_REALIGN` and
+`EXPR_AR` in `fleet.mjs`.)
 
 `HOST.bench.state()` (fixed for builder TWO): `{ on, phase, why, hs, xr, want ('ar'|'vr'), job: { id, step, of } | null,
 press: { n, trusted, at, err }, rel (HOST.shell's release), url, now (the headset's Date.now()) }`.
@@ -533,7 +534,8 @@ Chromium (Playwright's, `--remote-debugging-port`) standing in for Quest Browser
 a relay started on a free port with `--static . --bench --token <random>`; checks: it finds the headset, opens the
 address, presses `#benchEnter` with a trusted event (`press.trusted`; headless has no WebXR, so `press.err` is
 expected and reported as such), attaches `vrapi` to a job a fake page posted (by HTTP, as the page would), posts a
-devshot, and puts the awake broadcast back on exit. Every real-device behaviour stays untested (section 12).
+devshot, and puts the awake broadcast back on exit. Every real-device behaviour stays untested (section 12). Since L3 its rounds run alone with `--only <round,round>`, and a round `fleet` with the shim's `SHIM_DEVICES=fleet`
+(36.6).
 
 ## 10. Probes and plans: where they live
 
@@ -3345,3 +3347,132 @@ the job's report and its report step name *0 hands, 2 controllers* and `show` pr
 run alone with `--only ghost` (a page of its own in a session, airports open). The presses counted are any real
 source's, a worn hand's too. **Untested on the
 Quest 3** until a job runs there: the disc gone from the pictures, and the line with real hands.
+
+## 36. Several headsets over Wi-Fi, each by a name (L3, 8 December 2026)
+
+The owner, 8 December 2026: "adb things can be done right away, we might not use it at the event yet but soon" and "also
+prepare for multiple headsets via wireless adb right away, i got two quest 3 for you and two quest 2 so we can also test
+multiplayer things". Tools only: no shell file, no `shared.js`, no `bench.js`; one small, backward-compatible relay change
+(36.4). User's guide: `tools/bench/adb/README.md`, "Several headsets over Wi-Fi". **Untested on any real headset**: every
+device-side behaviour below (adb over Wi-Fi to a Quest 2 or 3, pairing, adb's mDNS, a Quest's serial number over Wi-Fi,
+Meta's capture service on a Quest 2, the force-stop and reopen into AR, `realignNow` on a worn headset) is tested against
+the stand-in adb only.
+
+**36.1 One process or one per headset.** `node tools/bench/adb/adb.mjs fleet <command>` (`tools/bench/adb/fleet.mjs`;
+`adb.mjs` hands `fleet` on before reading its own options). `fleet watch` is a launcher: it starts one `adb.mjs watch
+--serial <the headset's adb address> --name <its name>` per named headset and marks each line with the name. Chosen over
+one process serving all because `adb.mjs` keeps one device's state in module globals (the page's DevTools connection, the
+`VrApi` log and its clock skew, the battery, the awake setting, the forwards, the capture under way, what it has said):
+a process each reuses all of it unchanged (the single headset's way is byte for byte the same code), and one headset's
+hung adb call, DevTools socket or crash never stalls the others. The launcher starts a helper that ended again (10 s,
+doubling to 60 s while it ends within a minute); one that has said *Lost the headset* for two minutes is looked for
+again (36.2) and, found at another address, started there. A headset not reached gets one line and is tried every
+minute. Ctrl+C (or `SIGTERM`) goes to each helper (not on Windows, where the console delivers Ctrl+C to each itself),
+which puts its awake setting back; the launcher waits up to 30 s and ends 130 (143). The one-off commands (`list`,
+`shot`, `lu`, `realign`, `reopen`) do their work themselves, every headset at once (`Promise.all`), each with `adb -s
+<its address>` and its own DevTools forward (`adb forward tcp:0 localabstract:<socket>`, removed before the command ends).
+
+**36.2 The names and reaching them.** A name: a letter, then up to 15 letters, digits or `-`, lower case
+(`NAME_RE`, `nameWhy` in `adb.mjs`); never eight letters and digits alone (a bench page's id, which `--hs` also takes)
+nor `all`. Kept in the helper's own config (`configFile()`, outside the repository, 0600) under `fleet`: `{ <name>: { addr
+(host:port adb connects to), serial (the hardware serial, `getprop ro.serialno`), model ('Quest 3', 'Quest 2', ...), how
+('tcpip' | 'pair'), at } }`, beside the single headset's `addr` and the phone's `phone`, which `adb.mjs` keeps as before
+(its `wireless` and `wireless off` keep `fleet`). Never the relay's password, never a pairing code.
+
+- `fleet add <name>` with the headset on the cable (the one Quest there, or `--serial`): its Wi-Fi address (`ip -f inet
+  addr show wlan0`, `ip route`, `getprop dhcp.wlan0.ipaddress`), `adb -s <serial> tcpip <--port, 5555>`, 2 s, `adb connect
+  <ip>:<port>` (up to six tries), remembered with `how: 'tcpip'`. `--connect <host:port>`: a headset adb reaches over Wi-Fi
+  already (`how: 'pair'` when adb's mDNS lists that address as `_adb-tls-connect._tcp`). Refused: a name taken by another
+  headset, a headset that has another name (each said with `fleet forget`).
+- `fleet pair <name> <host:port> <code>`: `adb pair` with the six-digit code (refused unless six digits; hidden in
+  everything printed, never kept; it is a one-time code, but `adb pair` takes it on its command line, so the process list
+  shows it while the pairing runs), then the address to connect to from `adb mdns services` (the `_adb-tls-connect._tcp` entry of the
+  instance `adb pair` named, `adb-<serial>-<6>`, or the same host), or `--connect`; `how: 'pair'`.
+- Every command first runs `adb devices -l`, then `adb connect` to each remembered address that is not `device`
+  (`connectQuiet`, 6 s, all at once; an `offline` entry disconnected first), then, for each still not reached, adb's mDNS
+  for its serial at another address (`mdnsHas`: the instance named `adb-<serial>` or `adb-<serial>-<6 letters or digits>`,
+  matched against the remembered serial whole, so a serial that itself ends in `-` and six of them is not cut short; a paired headset's port changes whenever Wireless debugging restarts; DHCP may move
+  any): found and connected, the new address is remembered and said (*found again at ... (was ...; remembered)*). Each
+  ready Quest's hardware serial is read, and a name takes the device with its serial (the remembered address first, then
+  Wi-Fi, then the cable); an entry whose serial cannot be read counts only at its own address. One not reached: one line,
+  *<name> (<model>, <serial>): cannot be reached: ...*: not allowed this computer; *refused*: for `tcpip`, wireless adb off
+  after a restart (*Plug it in once and run: ... fleet add <name>*), for `pair`, Wireless debugging off (turn it on; pair
+  again if it asks); else *does not answer at <addr>: is it switched on, awake and on the same Wi-Fi as this computer?*.
+  The others are served; the exit is 3.
+- The model in words (`modelName`): adb's `model:` with `_` as a space (`Quest_3`, `Quest_2`, `Quest_3S`, `Quest_Pro`), else
+  the product's code: `eureka` Quest 3, `panther` Quest 3S, `hollywood` Quest 2, `seacliff` Quest Pro, `monterey` Quest
+  (`isQuest` takes `monterey` too). The bench page's own report already names a Quest 2 from its user agent (`perfrun.js`'s
+  `/Quest\s?(3S|3|Pro|2)/`), so `status`'s device column needed nothing.
+
+**36.3 What fleet reads and does in a page.** Quest Browser's DevTools only (`/json/version`'s `Android-Package` is
+`com.oculus.browser`, or, without one, the socket is `chrome_devtools_remote` or named for the package); the page of
+`--site` (default the test place), a room's (`#s=`) before a bench page. Three fixed expressions in `fleet.mjs`, each by
+`Runtime.evaluate` returned by value, nothing else:
+
+- `EXPR_LU` (reads): the release (`HOST.shell.n`), the bench page's id and phase (`HOST.bench.state()`), the session
+  (`HOST.session`, AR or VR from `HOST.mode`), the story, and from `shared.js`: `HOST.collab`'s `code`, `status`, `via`,
+  `name`, `guide().status` (`lineUp()`: `k`, `h`, `text`), `guide().lined`, `staff().lu` (`luOut()`: `ck`, `c`, `cm`), and
+  `HOST.room`'s `state`, `aligned`, `src`. It is the headset's own reading, so it works while the room's socket is lost
+  (`status` `connecting`, said as *LOST: reconnecting*). In words (`luWords`): lined up *yes*, *lining up*, *NO*,
+  *elsewhere*, *on its own*; how (*the shared space*, *its own spots*, *the room's origin*, *the PC's trackers*); checked
+  (*2 cm at spot A*, *by eye*, *with someone*, *not yet*); *N cm from another's calibration*.
+- `EXPR_REALIGN` (acts): `HOST.room.realignNow()` when the page is in a room and a session; else why not. It acts **at
+  once, without asking the wearer** (the laptop's *Re-align* in *Setting up a room* asks the headset first, v333): `fleet
+  realign` says so on every run, needs names or `all` (none is refused), and reads `EXPR_LU` 3 s later. It is not silent in
+  the headset: `realignNow` shows its *Re-aligning* notice, the orange crosses while it looks for its own spots, and, in AR
+  in a room, asks the wearer to check the line-up by eye once it has re-aligned (`eyeWant('realign')`); every run says
+  that too.
+- `EXPR_AR` (finds): *Enter AR to continue* (`#xrgo`, when it says AR) else the bar's `#btnAR`, its rectangle with the window
+  and the pinch zoom as `EXPR_RECT` (9.1), pressed by `pressPoint` and `Input.dispatchMouseEvent` (a real input event).
+
+`fleet reopen <name> <room link>`: the link must be http(s) with no quote, space, backslash, backtick or `$` (it goes to
+the remote shell in single quotes); `adb shell am force-stop com.oculus.browser`, 1 s, `am start -a
+android.intent.action.VIEW -d '<link>' com.oculus.browser`, the page of the link's origin and path (45 s), its Enter AR
+button, the press, a session within 15 s (else exit 4: a browser question on the headset needs a person once). Each step
+said; the wearer is told to lose AR and the shared space for 10 to 30 s.
+
+`fleet shot`: on every headset at once `devshot(run)` (9.4's capture service, else `screencap`; `adb.mjs` exports it with
+the adb call of that headset) beside `EXPR_LU`; each picture `<name>-<hhmmss>.png|jpg` in `--out` or
+`<tmp>/airportnetworks-fleet/<time>`, and `index.html`: one figure each with its name, model, time, how it was taken and
+its line-up (or why no picture), plain HTML, no image library. The pictures may show the room: they stay on that computer.
+
+`fleet list` adds per headset `dumpsys battery` (level, charging) and `dumpsys power` (awake or asleep); `--json` for
+`list` and `lu` writes JSON alone on stdout (notes go to stderr).
+
+**36.4 The name at the relay and in the cloud's tool.** The helper's long poll carries its name: `GET
+/api/bench/next?role=adb&hs=<hs|adb>&kind=quest&name=<name>` (`adb.mjs --name`, which `fleet watch` gives each; checked
+against `HELPER_NAME` in `relay/bench.mjs`, 400 otherwise). The relay keeps the helpers by page id, kind and name
+(`benchHelper`; two named helpers still asking as `adb` are both listed; a name is kept once: its newest ask drops the
+same name's other entries, so a helper that has read its page's id since, or whose page's id changed, is listed beside that
+page alone) and lists the name in `GET /api/bench`, on the
+helper (`adb[].name`) and on its page's row (`headsets[].adb.name`). Backward compatible both ways: an older helper sends
+no name and is listed as before; a newer helper's name is ignored by an older relay. `MAX_POLLS` (16, unchanged) holds
+four pages and four helpers at once. A named helper never takes the page's id from the relay's guess (v238's *the one headset the relay
+hears from*, which with four headsets is another's) and attaches statistics only once it has read its own page's id.
+
+`tools/bench/bench.mjs`: `status` has a *name* column (the name of the helper beside the page) and names each helper in
+its helpers line; `--hs` takes an id or a name (`NAME_RE`), a name read as the page its helper serves (`hsByName`, said on
+stderr: *--hs q2a: the page <id>.*), the name's newest entry; a name whose newest entry has not read its page's id yet
+(exit 3, saying that the helper opens the bench page by itself, when it starts and after two minutes without one, and that
+`adb.mjs open --serial <its address>` on the owner's computer opens it at once) or an unknown one (exit 3, the known
+listed) is refused. A job sent without `--hs` while several pages or helpers listen is
+refused as before, its message naming each page's helper.
+
+**36.5 For the event PC and L4.** At the event: `fleet list`, `fleet shot` (every headset's crosses on one sheet) and
+`fleet lu` (`docs/event-runbook.md`, "adb at the event"). L4, rooms with several real headsets on the bench, builds on
+this: `fleet watch` with each headset's bench page open, its name in `status`, `--hs <name>` for each job, and the room
+plans' steps per headset; it still needs a job runner that sends one plan's parts to several pages at once and waits for
+all of them (`bench.mjs run` sends to one headset), the relay password entered once on each headset, bench mode on each,
+and `fleet reopen` and `fleet lu` to bring every headset into one room and check the line-up between steps.
+
+**36.6 Tests.** `tools/bench/adb/test.mjs --only fleet` (the shim's `SHIM_DEVICES=fleet`: two Quest 3 and two Quest 2 with
+their own Wi-Fi addresses, batteries and DevTools, `fleet-net.json`'s knobs for the cable, a drop, a restart, sleep and
+Wireless debugging's ports; each headset's DevTools a stand-in on a free port listing only its own page of the local
+Chromium and naming `com.oculus.browser`; the room page `/fl/` with `HOST.collab`, `HOST.room` and `HOST.bench` as
+`shared.js` and `bench.js` give them): 28 checks, listed in the README's "Its test"; its `parse` round matches mDNS
+instances to serials (`mdnsHas`). `relay/test.mjs --bench`: a bad name 400, three named helpers listed beside the unnamed
+one, the page's row naming its helper, a name kept once (one that asked as `adb` and then beside a page, one whose page's
+id changed). `tools/bench/test-tool.mjs`, "helpers by name": the name column, `--hs` by name for a page job and an adb job,
+an unknown name, a name with no page yet (the message saying how the page gets opened), a helper that has read its page
+since and one whose page's id changed (the newest taken, not refused), a bad name, and the refusal without `--hs` naming
+the helper.

@@ -445,7 +445,7 @@ stands. Details: [tools/studio/README.md](../tools/studio/README.md) (the format
 
 | Symptom | Try, in this order |
 | --- | --- |
-| Headsets not lined up | **Check at A** (**Room setup**, *Check*) says how far one headset is from the spots, **Touch the spot** (**Check here**) how far two are apart. **Calibrate** on the two spots and check again; or the guide's last page: **Re-align** on the headset that is off, then check again; look at the orange crosses (menu open). *Not in the others' shared space* or *Shared space not usable*: calibrate on the spots, or press **Fresh shared space** twice (every page moves to `/s/1/` and the like, headsets leave AR; start one, wait for *Room ready*, then the others; rooms and calibrations stay). Last resort: relay/README.md, "Starting the shared space afresh". |
+| Headsets not lined up | **Check at A** (**Room setup**, *Check*) says how far one headset is from the spots, **Touch the spot** (**Check here**) how far two are apart. **Calibrate** on the two spots and check again; or the guide's last page: **Re-align** on the headset that is off, then check again; look at the orange crosses (menu open; from the PC, every headset's at once: `fleet shot`, "adb at the event" below). *Not in the others' shared space* or *Shared space not usable*: calibrate on the spots, or press **Fresh shared space** twice (every page moves to `/s/1/` and the like, headsets leave AR; start one, wait for *Room ready*, then the others; rooms and calibrations stay). Last resort: relay/README.md, "Starting the shared space afresh". |
 | *Quest Browser ... here, ... on ...* | Versions differ: update both; meanwhile calibrate on the spots. |
 | *No shared space (check the WebXR flag ...)*, *No room scan here*, *Shared space switched off here* | Section 1's settings and Space Setup; **Shared space: off** switches it on. Or calibrate on the spots. |
 | A headset's row amber, or not checked | Laptop in developer mode, *Setting up a room*: **Ask to check** on its row (or **Ask the unchecked**, which skips a headset not lined up yet or that said *Later* in the last 5 minutes). *asked: checked by eye*: done. *its crosses off the spots*: **Re-align** on its row (the wearer presses **Re-align**), then its check by eye; still off: walk over and **Calibrate** on the spots. *later*, *could not ask* or no answer in 60 s: walk over. |
@@ -462,6 +462,25 @@ stands. Details: [tools/studio/README.md](../tools/studio/README.md) (the format
 | *This room runs another version of the app* | The devices need the same release: reload on every device, then join again. |
 | The relay restarted | With `--keep <file>` the rooms stay (relay/README.md, "Rooms across updates"). Without it rooms come back by themselves from any device that was in them. After a deploy that changed the app, press **Update the room** in each room in use. Calibrations stay if the laptop's address did not change; a new address means a new certificate and calibrating again. |
 | No page, or no **Enter VR** / **Enter AR** | `/api/ping` from the headset; the `https://` address on the Wi-Fi; devices kept apart by the network; the firewall. |
+
+### adb at the event: every headset at a glance (optional)
+
+Not needed to run a room, and **not yet tried on a real headset**: a way to look at every headset from the event PC
+without walking over (tools/bench/adb/README.md, "Several headsets over Wi-Fi"). Needs Android's `adb` and Node 22 on the
+PC, each headset's developer mode, and each headset named once at home (`node tools/bench/adb/adb.mjs fleet add q3a` on
+the cable, or `fleet pair`). The PC and the headsets on the same Wi-Fi; at the event add `--site
+https://stories.lbi-netmed.com/` (or the laptop relay's address) to each command below.
+
+| Command | What you get |
+| --- | --- |
+| `node tools/bench/adb/adb.mjs fleet list` | every headset: reached or not (and why), battery, awake, room, lined up |
+| `node tools/bench/adb/adb.mjs fleet shot` | a picture of every headset at the same moment and a contact sheet (`index.html`, its path printed): open it and look at each headset's orange crosses (menu open on the headset) against the spots. The pictures may show the room and people: delete the folder after the event |
+| `node tools/bench/adb/adb.mjs fleet lu` | each headset's line-up as it reads it, also while its room connection is lost: lined up or not, how, checked how far, how far from another's calibration |
+| `node tools/bench/adb/adb.mjs fleet realign q2a` | **Re-align** on that headset **at once, without asking the wearer**: only for a headset nobody wears, or after telling its wearer. The laptop's **Re-align** (*Setting up a room*) asks them first. The wearer still sees it: a *Re-aligning* notice, the orange crosses, and in AR afterwards a question to check the line-up by eye |
+| `node tools/bench/adb/adb.mjs fleet reopen q2a '<room link>'` | Quest Browser closed and opened at the room link, **Enter AR** pressed: for a headset stuck outside the room. Its wearer loses AR for 10 to 30 s |
+
+A headset that cannot be reached is one line saying why (off the Wi-Fi, asleep, or restarted: after a restart its wireless
+adb is off until it is plugged in once, or its Wireless debugging is turned on again).
 
 ## 6. After the event
 

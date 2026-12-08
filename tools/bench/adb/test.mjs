@@ -3,9 +3,10 @@
 // executable `adb` the test writes into its temporary folder), a local headless Chromium with a remote-debugging port
 // standing in for Quest Browser's DevTools, and a stand-in relay on a free port that also serves a stand-in bench page
 // (HOST.bench.state() and #benchEnter, recording whether the press was trusted).
-//   node tools/bench/adb/test.mjs [--tmp <folder>]     (PLAYWRIGHT_MODULE where Playwright is not found by name)
+//   node tools/bench/adb/test.mjs [--tmp <folder>] [--only <round,round>]   (PLAYWRIGHT_MODULE where Playwright is not found by name)
 // Every real-device behaviour stays untested here.
 import http from 'node:http';
+import net from 'node:net';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,11 +16,16 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseLine, splitFields, summarise, vrapiFor, parseDevices, parseSockets, pressPoint, parseBattery, batteryText, parseWifiIp, configFile, isNet,
   parsePower, parseThermal, phoneFor, PHONE_COLS, traceReducer, traceSendable, TRACE_UNLISTED, TRACE_NAMES, TRACE_CATS, TRACE_RECORD_ONLY } from './adb.mjs';
 import { traceMd } from '../cmd/show.mjs';
+import { parseMdns, mdnsHas } from './fleet.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HELPER = path.join(HERE, 'adb.mjs');
 const SHIM = path.join(HERE, 'shim', 'adb.mjs');
 const ti = process.argv.indexOf('--tmp');
+// (--only <round,round>: those rounds alone, so each run fits a command's ten minutes; the ids: parse, find, open, watch,
+// relayid, zoom, wireless, phone, traces, record, fleet, password)
+const oi = process.argv.indexOf('--only'), ONLY = oi > 0 ? String(process.argv[oi + 1] || '').split(',').filter(Boolean) : null;
+const want = (k) => !ONLY || ONLY.includes(k);
 const TMP = ti > 0 ? path.resolve(process.argv[ti + 1]) : fs.mkdtempSync(path.join(os.tmpdir(), 'bench-adb-'));
 fs.mkdirSync(TMP, { recursive: true });
 const RUN = fs.mkdtempSync(path.join(TMP, 'run-'));
@@ -75,6 +81,29 @@ document.querySelector('#benchEnter').addEventListener('click', (e) => {
 });
 </script>`;
 
+// ---------- the stand-in room page of four headsets (fleet, L3) ----------
+// Each headset's page knows which it is by window.__dev (an init script of its own Playwright page); its HOST as shared.js
+// gives it: collab's code, status, name, guide() and staff(), room's realignNow(), bench's state(), the release, the session.
+// #s=ABC in the address: in that room; &inar: in AR from the start; else #btnAR starts the session on a trusted press.
+const FPAGE = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>fleet stand-in</title>
+<body style="margin:0;background:#231">
+<button id="btnAR" style="position:fixed;left:100px;top:120px;width:200px;height:80px">Enter AR</button>
+<script>
+const dev = window.__dev || '', h = location.hash;
+const D = ({ q3a: { hs: 'fq3a0001', who: 'Glitch', st: 'open', k: 'ok', h: 'shared', ck: 'a', c: 2, cm: 3, text: 'Lined up with the shared space' },
+  q3b: { hs: 'fq3b0002', who: 'Nova', st: 'open', k: 'ok', h: 'marks', ck: 'e', cm: 1, text: 'Lined up on your own spots' },
+  q2a: { hs: 'fq2a0003', who: 'Cipher', st: 'open', k: 'wait', h: 'shared', ck: '', text: 'Lining up: look at the floor' },
+  q2b: { hs: 'fq2b0004', who: 'Pixel', st: 'connecting', k: 'ok', h: 'shared', ck: 'b', c: 4, cm: 5, text: 'Lined up with the shared space' } })[dev] || { hs: 'nonedev0' };
+const code = (h.match(/[#&]s=([A-Za-z]{3})/) || [])[1] || '', inar = /[#&]inar\\b/.test(h);
+const H = window.HOST = { shell: { n: 334 }, curKey: 'tutorial', session: inar ? {} : null, mode: inar ? 'immersive-ar' : '' };
+window.__realigned = 0; window.__press = null;
+H.bench = { state: () => ({ on: true, phase: 'idle', why: '', hs: D.hs, xr: H.session ? 'ar' : '', want: 'ar', job: null, press: { n: 0, trusted: false, at: 0, err: '' }, rel: 'networks-v334', url: location.href, now: Date.now() }) };
+if (code) H.collab = { code, status: D.st, name: D.who, via: 'relay', guide: () => ({ status: { k: D.k, h: D.h, w: '', c: D.c == null ? null : D.c, text: D.text }, lined: [] }),
+  staff: () => ({ lu: Object.assign({ k: D.k, h: D.h, ck: D.ck }, D.c == null ? {} : { c: D.c }, D.cm == null ? {} : { cm: D.cm }) }) };
+H.room = { state: code ? 'joined' : 'off', aligned: D.k === 'ok', src: D.h || '', realignNow() { window.__realigned++; D.k = 'wait'; D.text = 'Re-aligning: look at the floor'; } };
+document.querySelector('#btnAR').addEventListener('click', (e) => { window.__press = { trusted: e.isTrusted }; if (e.isTrusted) { H.session = {}; H.mode = 'immersive-ar'; } });
+</script>`;
+
 // ---------- the stand-in relay (SPEC section 4.2, the parts the helper uses) ----------
 const jobs = new Map();
 const reqs = [];
@@ -87,6 +116,7 @@ const relay = http.createServer(async (req, res) => {
   const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(obj === undefined ? '' : JSON.stringify(obj)); };
   if (!u.pathname.startsWith('/api/')) {
     if (/^\/(ok|sk|ask|err|dialog|pw|tr|ph)\/$/.test(u.pathname)) { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(PAGE); return; }
+    if (u.pathname === '/fl/') { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(FPAGE); return; }
     res.writeHead(404); res.end(); return;
   }
   reqs.push(req.method + ' ' + req.url + ' ' + JSON.stringify(Object.keys(req.headers)));
@@ -161,8 +191,13 @@ const pressOf = () => page.evaluate(() => window.HOST && window.HOST.bench.state
 const site = (m) => BASE + '/' + m + '/';
 
 try {
-  console.log('Parsing (no device)');
-  {
+  if (want('parse')) {
+    console.log('Parsing (no device)');
+    // (L3 fix round: an mDNS entry matched to a remembered serial by its whole instance name, so a serial that itself ends in
+    // - and six letters or digits is found, though parseMdns's cut takes it for a shorter one)
+    const md = parseMdns('List of discovered mdns services\nadb-2G0YC1ZF8B0123-AbCdEf\t_adb-tls-connect._tcp\t192.168.1.31:37000\nadb-QX-123456\t_adb._tcp\t192.168.1.40:5555\nadb-QX-123456-xY9z0Q\t_adb-tls-connect._tcp\t192.168.1.41:40001\n');
+    ok(md.length === 3 && mdnsHas(md[0], '2G0YC1ZF8B0123') && !mdnsHas(md[0], '2G0YC1ZF8B012') && mdnsHas(md[1], 'QX-123456') && md[1].serial !== 'QX-123456' && mdnsHas(md[2], 'QX-123456') && !mdnsHas(md[2], 'QX') && !mdnsHas(md[0], ''),
+      'mDNS: an instance matched to a serial by its whole name (adb-<serial>, or with -<6>), a serial ending in -<6> never cut short', JSON.stringify(md));
     const a = parseLine('  1795850001.250  1234  1290 I VrApi   : FPS=72/72,Prd=45ms,Stale=1,CPU4/GPU=4/3,2419/525MHz,Free=1520MB,Temp=36.5C/0.0C,LCnt=1(DR72,LM0),GPU%=0.88,CPU%=0.41(W0.45)');
     ok(a && a.t === 1795850001250 && a.fps === 72 && a.stale === 1 && a.cpuLvl === 4 && a.gpuLvl === 3 && a.cpuPct === 0.41 && a.gpuPct === 0.88 && a.tempC === 36.5 && a.freeMB === 1520, 'a recent VrApi line is read', JSON.stringify(a));
     const b = parseLine('1795850002.000  10  11 I VrApi   : FPS=60,Prd=38ms,Stale=2,CPU/GPU=3/2,1478/490MHz,Temp=34.0C/0.0C');
@@ -532,8 +567,8 @@ try {
     }
   }
 
-  console.log('Finding the headset');
-  {
+  if (want('find')) {
+    console.log('Finding the headset');
     let r = await helper(['check'], { SHIM_DEVICES: 'none' }).done;
     ok(r.code === 3 && /No headset found by adb/.test(r.out) && /allow USB debugging/.test(r.out), 'no device: exit 3 and what to do', r.out);
     r = await helper(['check'], { SHIM_DEVICES: 'two' }).done;
@@ -552,8 +587,8 @@ try {
     ok(r.code === 0 && /Battery: 15 %, on USB power but not charging/.test(r.out) && /below 20 % and not charging: put the headset on its charger/.test(r.out), 'check: a low battery on a weak USB port is said, with what to do', r.out);
   }
 
-  console.log('Opening and pressing Enter');
-  {
+  if (want('open')) {
+    console.log('Opening and pressing Enter');
     let r = await helper(['open', '--site', site('ok')]).done;
     await until(async () => page.url().includes('/ok/'), 5000);
     ok(r.code === 0 && page.url() === site('ok') + '#dev=on&bench=on&benchxr=ar', 'open: Quest Browser (the stand-in) shows the bench address', page.url() + '\n' + r.out);
@@ -607,8 +642,8 @@ try {
     page.removeAllListeners('dialog');
   }
 
-  console.log('Watching (awake, Enter after each load, jobs, statistics, Ctrl+C)');
-  {
+  if (want('watch')) {
+    console.log('Watching (awake, Enter after each load, jobs, statistics, Ctrl+C)');
     await page.goto('about:blank');
     const before = adbLog().length;
     // (an adb job queued before the helper has seen any page: taken at its first ask, as 'adb')
@@ -660,8 +695,8 @@ try {
     ok(log.some((l) => /forward --remove tcp:\d+/.test(l)), 'Ctrl+C: the port forward is removed');
   }
 
-  console.log('The page\'s id from the relay when the page cannot be read (v238)');
-  {
+  if (want('relayid')) {
+    console.log('The page\'s id from the relay when the page cannot be read (v238)');
     await page.goto('about:blank');
     const n0 = reqs.length;
     const r = await helper(['watch', '--once', '--no-awake', '--site', site('none')]).done;
@@ -676,8 +711,8 @@ try {
     ok(!/is the one the relay hears from/.test(r2.out) && asks2.length && asks2.every((x) => x.includes('hs=adb&')), "the one page heard is a phone's: not taken for the headset, the helper asks as adb", r2.out + '\n' + asks2.join('\n'));
   }
 
-  console.log('A page at twice the pixels, and pinch-zoomed');
-  {
+  if (want('zoom')) {
+    console.log('A page at twice the pixels, and pinch-zoomed');
     await page.goto('about:blank');
     const ctx2 = await browser.newContext({ viewport: { width: 800, height: 600 }, deviceScaleFactor: 2 });
     const p2 = await ctx2.newPage();
@@ -700,8 +735,8 @@ try {
     await ctx2.close();
   }
 
-  console.log('Wireless (so the headset can charge)');
-  {
+  if (want('wireless')) {
+    console.log('Wireless (so the headset can charge)');
     setNet({});
     const ADDR = '192.168.1.23:5555';
     let n0 = adbLog().length;
@@ -774,8 +809,8 @@ try {
   // (the stand-in hands a page job to whichever page asks first: what earlier rounds left queued is cancelled first)
   const clearQueue = () => { for (const j of jobs.values()) if (j.state === 'queued') j.state = 'cancelled'; };
 
-  console.log('A phone on the helper (SPEC 26)');
-  {
+  if (want('phone')) {
+    console.log('A phone on the helper (SPEC 26)');
     setNet({}); clearQueue();
     let r = await helper(['check'], { SHIM_DEVICES: 'phone' }).done;
     ok(r.code === 3 && /does not say it is a Quest/.test(r.out), 'a lone phone without --phone: still refused, as before', r.out);
@@ -844,8 +879,8 @@ try {
     ok(wr.code === 130 && !adbCmds(n1).some((l) => /automation_disable/.test(l)) && !/\] Error:|TypeError|ReferenceError/.test(wr.out), "Ctrl+C: the phone's helper stops, nothing to put back", wr.out);
   }
 
-  console.log('Traces (SPEC 27)');
-  {
+  if (want('traces')) {
+    console.log('Traces (SPEC 27)');
     setNet({}); clearQueue();
     const KEEP = path.join(RUN, 'traces'), TMPD = path.join(RUN, 'tmp-trace');
     fs.mkdirSync(TMPD, { recursive: true });
@@ -901,8 +936,8 @@ try {
     jobs.get(pj4.id).state = 'cancelled';
   }
 
-  console.log('Screen recording, an experiment (SPEC 29)');
-  {
+  if (want('record')) {
+    console.log('Screen recording, an experiment (SPEC 29)');
     setNet({}); clearQueue();
     const TMPD = path.join(RUN, 'tmp-rec'), BIN0 = path.join(RUN, 'emptybin');
     fs.mkdirSync(TMPD, { recursive: true }); fs.mkdirSync(BIN0, { recursive: true });
@@ -955,8 +990,218 @@ try {
     if (jobs.get(cj.id)) jobs.get(cj.id).state = 'cancelled';
   }
 
-  console.log('The password');
-  {
+  // (L3, tools/bench/SPEC.md 36: several headsets by name over Wi-Fi; the stand-in adb's fleet mode, two Quest 3 and two
+  // Quest 2, each with its own DevTools: a page of the local Chromium behind a stand-in that lists only that page and names
+  // Quest Browser as its package)
+  if (want('fleet')) {
+    console.log('Several headsets by name over Wi-Fi (fleet, L3)');
+    clearQueue();
+    const FL = { q3a: '2G0YC1ZF8B0123', q3b: '2G0YC1ZF8B0456', q2a: '1WMHH81A2B0001', q2b: '1WMHH81A2B0002' };
+    const FNET = path.join(RUN, 'fleet-net.json'), FSHOTS = path.join(RUN, 'fleet-shots.jsonl'), FSITE = BASE + '/fl/';
+    const setFleet = (o) => fs.writeFileSync(FNET, JSON.stringify(o));
+    const readCfg = () => { try { return JSON.parse(fs.readFileSync(CFG, 'utf8')); } catch { return {}; } };
+    const fctx = await browser.newContext({ viewport: { width: 800, height: 600 } });
+    const fpages = {}, proxies = [], MAP = {};
+    try {
+      for (const n of Object.keys(FL)) {
+        const p = await fctx.newPage();
+        await p.addInitScript((dev) => { window.__dev = dev; }, n);
+        const cs = await fctx.newCDPSession(p);
+        const id = (await cs.send('Target.getTargetInfo')).targetInfo.targetId;
+        await cs.detach();
+        const srv = http.createServer(async (req, res) => {
+          try {
+            let j = await (await fetch('http://127.0.0.1:' + DT + req.url)).json();
+            if (/^\/json(\/list)?\/?$/.test(req.url)) j = j.filter((t) => t.id === id);
+            if (req.url.startsWith('/json/version')) j['Android-Package'] = 'com.oculus.browser';
+            res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(j));
+          } catch { res.writeHead(502); res.end(); }
+        });
+        srv.on('upgrade', (req, sock, head) => {
+          if (!req.url.endsWith('/' + id)) { sock.destroy(); return; }
+          const up = net.connect(DT, '127.0.0.1', () => {
+            up.write(req.method + ' ' + req.url + ' HTTP/1.1\r\n' + Object.entries(req.headers).map(([k, v]) => k + ': ' + v).join('\r\n') + '\r\n\r\n');
+            if (head && head.length) up.write(head);
+            up.pipe(sock); sock.pipe(up);
+          });
+          up.on('error', () => sock.destroy()); sock.on('error', () => up.destroy());
+        });
+        await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+        proxies.push(srv); MAP[FL[n]] = srv.address().port; fpages[n] = p;
+        await p.goto(FSITE + '#s=ABC&inar');
+      }
+      const fenv = { SHIM_DEVICES: 'fleet', SHIM_DEVTOOLS_MAP: JSON.stringify(MAP) };
+      const fleet = (args, env = {}, ms = 90000) => {
+        const ch = spawn(process.execPath, [HELPER, 'fleet'].concat(args, ['--adb', ADB, '--site', FSITE]), {
+          env: Object.assign({}, process.env, CENV, { NOTES_TOKEN: TOKEN, SHIM_DIR: RUN, SHIM_LOG_SEC: '120' }, fenv, env), stdio: ['ignore', 'pipe', 'pipe'] });
+        const run = { ch, out: '', so: '', code: null };
+        ch.stdout.on('data', (d) => { run.out += d; run.so += d; });
+        ch.stderr.on('data', (d) => { run.out += d; });
+        const timer = setTimeout(() => { try { ch.kill('SIGINT'); } catch {} }, ms);
+        run.done = new Promise((r) => ch.on('exit', (code) => { clearTimeout(timer); run.code = code; outputs.push(run.out); r(run); }));
+        return run;
+      };
+      // (the single headset's address remembered before: it stays beside the names)
+      fs.mkdirSync(path.dirname(CFG), { recursive: true });
+      fs.writeFileSync(CFG, JSON.stringify({ addr: '192.168.1.23:5555', serial: '2G0YC1ZF8B0123', model: 'Quest_3', at: '2026-12-08T10:00:00.000Z' }));
+
+      // add on the cable, one and then several; pair
+      setFleet({ cable: [FL.q3a] });
+      let n0 = adbLog().length;
+      let r = await fleet(['add', 'q3a']).done, c = readCfg(), L = adbCmds(n0);
+      ok(r.code === 0 && /q3a: Quest 3 on the cable, 2G0YC1ZF8B0123\./.test(r.out) && /q3a: Quest 3, 2G0YC1ZF8B0123, answers at 192\.168\.1\.31:5555 \(remembered in /.test(r.out) &&
+        L.includes('-s 2G0YC1ZF8B0123 tcpip 5555') && L.includes('connect 192.168.1.31:5555') && c.fleet && c.fleet.q3a && c.fleet.q3a.addr === '192.168.1.31:5555' && c.fleet.q3a.how === 'tcpip' &&
+        c.fleet.q3a.model === 'Quest 3' && c.addr === '192.168.1.23:5555', 'add on the cable: adb tcpip 5555, adb connect, the name remembered beside the single headset\'s address', r.out + '\n' + JSON.stringify(c));
+      setFleet({ cable: [FL.q3b, FL.q2a] });
+      r = await fleet(['add', 'q3b']).done;
+      ok(r.code === 3 && /Several Quests on the cable: 2G0YC1ZF8B0456 \(Quest 3\); 1WMHH81A2B0001 \(Quest 2\)\. Say which with --serial <serial>\./.test(r.out), 'two Quests on the cable: say which, nothing switched', r.out);
+      r = await fleet(['add', 'q3b', '--serial', FL.q3b]).done;
+      const r2 = await fleet(['add', 'q2a', '--serial', FL.q2a]).done;
+      c = readCfg();
+      ok(r.code === 0 && r2.code === 0 && /answers at 192\.168\.1\.32:5555/.test(r.out) && /q2a: Quest 2, 1WMHH81A2B0001, answers at 192\.168\.1\.33:5555/.test(r2.out) && c.fleet.q2a.model === 'Quest 2' && c.fleet.q3b.model === 'Quest 3',
+        'add --serial: each of two on the cable, a Quest 2 known as a Quest 2 (hollywood)', r.out + r2.out);
+      r = await fleet(['add', 'q3x', '--serial', FL.q3b]).done;
+      const rb = await fleet(['add', 'k3v9q2ma', '--serial', FL.q3b]).done, rc = await fleet(['add', 'q2a', '--serial', FL.q3b]).done;
+      ok(r.code === 1 && /This headset \(2G0YC1ZF8B0456\) is already q3b/.test(r.out) && rb.code === 1 && /reads as a bench page's id/.test(rb.out) && rc.code === 1 && /q2a is already another headset/.test(rc.out),
+        'a headset named twice, a name that reads as a page id, a name already another headset\'s: refused', r.out + rb.out + rc.out);
+      setFleet({});   // (the cables out)
+      r = await fleet(['pair', 'q2b', '192.168.1.34:41234', '111111']).done;
+      ok(r.code === 3 && /The pairing was refused \(Failed: Wrong password or connection was dropped\.\)/.test(r.out) && !r.out.includes('111111') && !readCfg().fleet.q2b, 'pair with a wrong code: refused, what to do, the code never printed', r.out);
+      n0 = adbLog().length;
+      r = await fleet(['pair', 'q2b', '192.168.1.34:41234', '482913']).done;
+      c = readCfg(); L = adbCmds(n0);
+      ok(r.code === 0 && /q2b: paired with 192\.168\.1\.34:41234 \(adb-1WMHH81A2B0002-AbCdEf\)\./.test(r.out) && /q2b: Quest 2, 1WMHH81A2B0002, answers at 192\.168\.1\.34:37123/.test(r.out) && !r.out.includes('482913') &&
+        L.includes('mdns services') && L.includes('connect 192.168.1.34:37123') && c.fleet.q2b && c.fleet.q2b.how === 'pair' && c.fleet.q2b.addr === '192.168.1.34:37123',
+        'pair: paired with the code, its TLS address found by adb\'s mDNS, connected, remembered (the code never printed)', r.out + '\n' + L.join('\n'));
+      const cfgText = fs.readFileSync(CFG, 'utf8');
+      ok(Object.keys(c.fleet).sort().join() === 'q2a,q2b,q3a,q3b' && !cfgText.includes(TOKEN) && !cfgText.includes('482913') && (process.platform === 'win32' || (fs.statSync(CFG).mode & 0o077) === 0),
+        'the four names in the helper\'s own config (outside the repository, this user\'s alone), no password, no pairing code', cfgText);
+
+      // list
+      setFleet({ asleep: [FL.q2a] });
+      r = await fleet(['list']).done;
+      ok(r.code === 0 && /\| q3a \| 2G0YC1ZF8B0123 \| Quest 3 \| Wi-Fi 192\.168\.1\.31:5555 \| 87 %, charging \| awake \| fq3a0001 \| networks-v334 \| ar \| ABC \| yes \(the shared space\) \|/.test(r.out) &&
+        /\| q3b \| 2G0YC1ZF8B0456 \| Quest 3 \| Wi-Fi 192\.168\.1\.32:5555 \| 64 % \| awake \| fq3b0002 \| networks-v334 \| ar \| ABC \| yes \(its own spots\) \|/.test(r.out) &&
+        /\| q2a \| 1WMHH81A2B0001 \| Quest 2 \| Wi-Fi 192\.168\.1\.33:5555 \| 41 % \| asleep \| fq2a0003 \| networks-v334 \| ar \| ABC \| lining up \(the shared space\) \|/.test(r.out) &&
+        /\| q2b \| 1WMHH81A2B0002 \| Quest 2 \| Wi-Fi 192\.168\.1\.34:37123 \| 15 % \| awake \| fq2b0004 \| networks-v334 \| ar \| ABC \| yes \(the shared space\) \|/.test(r.out),
+        'list: each by its name, serial, model (two Quest 3, two Quest 2), Wi-Fi address, battery, awake, its bench id, release, session, room and line-up', r.out);
+      r = await fleet(['list', '--json']).done;
+      let J = null;
+      try { J = JSON.parse(r.so); } catch {}
+      ok(r.code === 0 && Array.isArray(J) && J.length === 4 && J.map((x) => x.name + ' ' + x.model).join() === 'q2a Quest 2,q2b Quest 2,q3a Quest 3,q3b Quest 3' && J.every((x) => /^f.{7}$/.test(x.bench)), 'list --json: the same as JSON, alone on stdout', r.out);
+      // one off the network, one restarted, one whose wireless debugging port changed
+      setFleet({ down: [FL.q3b], restart: [FL.q2a], wdPort: 37999 });
+      r = await fleet(['list']).done;
+      c = readCfg();
+      ok(r.code === 3 && /q3b \(Quest 3, 2G0YC1ZF8B0456\): cannot be reached: it does not answer at 192\.168\.1\.32:5555 \(failed to connect to '192\.168\.1\.32:5555': No route to host\): is it switched on, awake and on the same Wi-Fi as this computer\?/.test(r.out) &&
+        /q2a \(Quest 2, 1WMHH81A2B0001\): cannot be reached: 192\.168\.1\.33:5555 refused \([^)]*Connection refused\): wireless adb is off after a restart\. Plug it in once and run: node tools\/bench\/adb\/adb\.mjs fleet add q2a/.test(r.out) &&
+        /q2b: found again at 192\.168\.1\.34:37999 \(was 192\.168\.1\.34:37123; remembered\)\./.test(r.out) && c.fleet.q2b.addr === '192.168.1.34:37999' &&
+        /\| q3b \| 2G0YC1ZF8B0456 \| Quest 3 \| NOT REACHED \|/.test(r.out) && /\| q3a \| [^\n]*\| fq3a0001 \|/.test(r.out) && /\| q2b \| [^\n]*Wi-Fi 192\.168\.1\.34:37999 [^\n]*\| fq2b0004 \|/.test(r.out),
+        'a dropped address and a restarted headset: a clear line each, exit 3, the others listed; a paired one whose port changed found again by mDNS and remembered', r.out + '\n' + JSON.stringify(c.fleet));
+      setFleet({ wdPort: 37999 });
+      r = await fleet(['list']).done;
+      ok(r.code === 0 && !/NOT REACHED/.test(r.out) && (r.out.match(/\| networks-v334 \|/g) || []).length === 4, 'back on the network: every headset reached again by itself', r.out);
+
+      // shot: each at once, a folder with the contact sheet
+      const SD = path.join(RUN, 'fleet-shot'), nS = fs.existsSync(FSHOTS) ? fs.readFileSync(FSHOTS, 'utf8').split('\n').filter(Boolean).length : 0;
+      r = await fleet(['shot', '--out', SD]).done;
+      const files = fs.existsSync(SD) ? fs.readdirSync(SD) : [], idx = fs.existsSync(path.join(SD, 'index.html')) ? fs.readFileSync(path.join(SD, 'index.html'), 'utf8') : '';
+      const S = (fs.existsSync(FSHOTS) ? fs.readFileSync(FSHOTS, 'utf8').split('\n').filter(Boolean).slice(nS) : []).map((l) => JSON.parse(l));
+      const pngs = files.filter((f) => /\.png$/.test(f));
+      ok(r.code === 0 && Object.keys(FL).every((n) => pngs.some((f) => new RegExp('^' + n + '-\\d{6}\\.png$').test(f))) && pngs.every((f) => fs.readFileSync(path.join(SD, f)).subarray(0, 4).toString('hex') === '89504e47') &&
+        /4 of 4 captured/.test(idx) && Object.keys(FL).every((n) => idx.includes('<b>' + n + '</b>')) && /<b>q2a<\/b> Quest 2 &middot; \d\d:\d\d:\d\d &middot; screencap/.test(idx) &&
+        /<b>q3a<\/b> Quest 3 &middot; \d\d:\d\d:\d\d &middot; capture service<br>room ABC, lined up: yes \(the shared space\), checked: 2 cm at spot A\. Lined up with the shared space/.test(idx) &&
+        new RegExp('The contact sheet: ' + SD.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\\\/]index\\.html').test(r.out),
+        'shot: a picture of each (the capture service, a Quest 2 that refuses it by screencap), index.html with each name, time and line-up', r.out + '\n' + files.join(', ') + '\n' + idx.slice(0, 2000));
+      ok(S.length === 4 && S.filter((s) => s.how === 'metacam').length === 3 && S.find((s) => s.hw === FL.q2a).how === 'screencap' && Math.max(...S.map((s) => s.t0)) < Math.min(...S.map((s) => s.t1)),
+        'shot: the four captures at once (each 1.5 s, all four overlapping)', JSON.stringify(S));
+
+      // lu
+      r = await fleet(['lu']).done;
+      ok(r.code === 0 && /\| q3a \| ABC \| connected \| ar \| yes \| the shared space \| 2 cm at spot A \| 3 cm from another's calibration \| Lined up with the shared space \| Glitch \|/.test(r.out) &&
+        /\| q3b \| ABC \| connected \| ar \| yes \| its own spots \| by eye \| 1 cm from another's calibration \|/.test(r.out) && /\| q2a \| ABC \| connected \| ar \| lining up \| the shared space \| not yet \|/.test(r.out) &&
+        /\| q2b \| ABC \| LOST: reconnecting \| ar \| yes \| the shared space \| 4 cm at spot B \|/.test(r.out) && /Room connection lost on q2b: each reconnects by itself/.test(r.out),
+        'lu: each page\'s line-up over DevTools, also with its room connection lost (q2b)', r.out);
+      r = await fleet(['lu', 'q2b', '--json']).done;
+      J = null;
+      try { J = JSON.parse(r.so); } catch {}
+      ok(r.code === 0 && Array.isArray(J) && J.length === 1 && J[0].name === 'q2b' && J[0].page && J[0].page.hs === 'fq2b0004' && J[0].page.status === 'connecting' && J[0].words.conn === 'LOST: reconnecting', 'lu <name> --json', r.out);
+
+      // realign
+      const realigned = async () => Object.fromEntries(await Promise.all(Object.keys(FL).map(async (n) => [n, await fpages[n].evaluate(() => window.__realigned)])));
+      r = await fleet(['realign']).done;
+      ok(r.code === 1 && /Say which: a name, several, or all \(q2a, q2b, q3a, q3b\)/.test(r.out) && Object.values(await realigned()).every((v) => v === 0), 'realign with no name: refused, nothing done', r.out);
+      r = await fleet(['realign', 'q3a']).done;
+      let ra = await realigned();
+      ok(r.code === 0 && /Re-align acts AT ONCE, WITHOUT ASKING THE WEARER/.test(r.out) && /q3a: re-aligned \(room ABC\); 3 s later it says: Re-aligning: look at the floor\./.test(r.out) && ra.q3a === 1 && ra.q3b === 0 && ra.q2a === 0 && ra.q2b === 0,
+        'realign <name>: HOST.room.realignNow() on that page only, said to act without asking the wearer, its line-up 3 s later', r.out + JSON.stringify(ra));
+      r = await fleet(['realign', 'all']).done;
+      ra = await realigned();
+      ok(r.code === 0 && (r.out.match(/: re-aligned \(room ABC\)/g) || []).length === 4 && ra.q3a === 2 && ra.q3b === 1 && ra.q2a === 1 && ra.q2b === 1, 'realign all: every page at once', r.out + JSON.stringify(ra));
+
+      // reopen
+      r = await fleet(['reopen', 'q3b', FSITE + "#s=XYZ'x"]).done;
+      const rj = await fleet(['reopen', 'q3b', 'javascript:alert(1)']).done, rn = await fleet(['reopen', 'q9z', FSITE + '#s=XYZ']).done;
+      ok(r.code === 1 && /may not contain quotes/.test(r.out) && rj.code === 1 && /must be http or https/.test(rj.out) && rn.code === 1 && /Usage: fleet reopen <name> <room link> \(named: q2a, q2b, q3a, q3b\)/.test(rn.out), 'reopen: a link with a quote, not http(s), an unknown name: refused before anything is done', r.out + rj.out + rn.out);
+      n0 = adbLog().length;
+      r = await fleet(['reopen', 'q3b', FSITE + '#s=XYZ']).done;
+      L = adbCmds(n0);
+      const iK = L.indexOf('-s 192.168.1.32:5555 shell am force-stop com.oculus.browser'), iS = L.indexOf("-s 192.168.1.32:5555 shell am start -a android.intent.action.VIEW -d '" + FSITE + "#s=XYZ' com.oculus.browser");
+      const pr = await fpages.q3b.evaluate(() => window.__press);
+      ok(r.code === 0 && iK >= 0 && iS > iK && pr && pr.trusted === true && fpages.q3b.url() === FSITE + '#s=XYZ' && /the wearer loses AR and the shared space for 10 to 30 s/.test(r.out) &&
+        /q3b: Quest Browser force-stopped\./.test(r.out) && /q3b: opened [^ ]+#s=XYZ in Quest Browser\./.test(r.out) && /q3b: the page is up \(room XYZ, networks-v334\)\./.test(r.out) &&
+        /q3b: pressed Enter AR \(btnAR, a real input event\)\./.test(r.out) && /q3b: in AR, room XYZ \(connected\)\./.test(r.out) && !L.some((l) => /^-s 192\.168\.1\.(31|33|34)/.test(l) && /am (force-stop|start)/.test(l)),
+        'reopen: Quest Browser force-stopped, the link opened (in single quotes), Enter AR pressed with a real input event, each step said; no other headset touched', r.out + '\n' + L.join('\n'));
+      await fpages.q3b.goto('about:blank'); await fpages.q3b.goto(FSITE + '#s=ABC&inar');   // (a new load: a change of the hash alone keeps the page)
+
+      // forget, and add by an address adb reaches already
+      r = await fleet(['forget', 'q3b']).done;
+      c = readCfg();
+      const rl = await fleet(['list']).done;
+      ok(r.code === 0 && /Forgot q3b \(Quest 3, 2G0YC1ZF8B0456\) at 192\.168\.1\.32:5555/.test(r.out) && !c.fleet.q3b && c.fleet.q3a && rl.code === 0 && !/\| q3b \|/.test(rl.out) && (rl.out.match(/\| networks-v334 \|/g) || []).length === 3,
+        'forget: the name gone (adb disconnect), the others kept', r.out + rl.out);
+      r = await fleet(['add', 'q3b', '--connect', '192.168.1.32:5555']).done;
+      c = readCfg();
+      ok(r.code === 0 && c.fleet.q3b && c.fleet.q3b.addr === '192.168.1.32:5555' && c.fleet.q3b.how === 'tcpip' && c.fleet.q3b.serial === FL.q3b, 'add --connect: a headset adb reaches over Wi-Fi already, named without the cable', r.out);
+
+      // watch: one helper per headset, each asking by its name and its own page's id
+      const nR = reqs.length, nW = adbLog().length;
+      const w = fleet(['watch', 'q3a', 'q2a', '--relay', BASE], {}, 150000);
+      const asks = () => reqs.slice(nR).filter((x) => /\/next\?role=adb/.test(x));
+      ok(await until(() => asks().some((x) => x.includes('hs=fq3a0001&kind=quest&name=q3a&')) && asks().some((x) => x.includes('hs=fq2a0003&kind=quest&name=q2a&')), 40000) &&
+        /^q3a \| .*Watching 192\.168\.1\.31:5555 \(Quest_3\)/m.test(w.out) && /^q2a \| .*Watching 192\.168\.1\.33:5555 \(Quest_2\)/m.test(w.out) && !asks().some((x) => /name=q(3b|2b)/.test(x)),
+        'watch: one helper per named headset, its lines marked with its name, each asking the relay by its name with its own page\'s id', w.out + '\n' + asks().slice(0, 6).join('\n'));
+      setFleet({ wdPort: 37999, down: [FL.q3a] });
+      ok(await until(() => /^q3a \| .*Lost the headset 192\.168\.1\.31:5555/m.test(w.out), 20000), 'watch: one headset drops, its line says so', w.out);
+      setFleet({ wdPort: 37999 });
+      ok(await until(() => /^q3a \| .*The headset is back: 192\.168\.1\.31:5555 over Wi-Fi/m.test(w.out), 45000) && !/^q2a \| .*Lost the headset/m.test(w.out), 'it comes back by itself; the other headset never noticed', w.out);
+      w.ch.kill('SIGINT');
+      const wr = await w.done, LW = adbCmds(nW);
+      ok(wr.code === 130 && ['192.168.1.31:5555', '192.168.1.33:5555'].every((a) => LW.some((l) => l.startsWith('-s ' + a + ' shell am broadcast') && /automation_disable/.test(l))) &&
+        (wr.out.match(/The headset may sleep again/g) || []).length === 2 && !/TypeError|ReferenceError|uncaught/.test(wr.out),
+        'Ctrl+C: every helper puts its headset\'s sleep back, then the launcher ends (130)', 'code ' + wr.code + '\n' + wr.out.slice(-3000));
+
+      // the single headset's way beside the names
+      shim('disconnect');
+      const keep = JSON.stringify(readCfg().fleet);
+      r = await helper(['wireless']).done;
+      c = readCfg();
+      const rk = await helper(['check']).done;
+      const ro = await helper(['wireless', 'off']).done, co = readCfg();
+      const rk2 = await helper(['check']).done;
+      ok(r.code === 0 && c.addr === '192.168.1.23:5555' && JSON.stringify(c.fleet) === keep && rk.code === 0 && /Headset: 192\.168\.1\.23:5555 \(Quest_3, over Wi-Fi; also on the cable\)/.test(rk.out) &&
+        ro.code === 0 && !co.addr && JSON.stringify(co.fleet) === keep && rk2.code === 0 && /Headset: 2G0YC1ZF8B0123 \(Quest_3\)/.test(rk2.out),
+        'the single headset\'s wireless, check and wireless off work as before; the names stay in the config', [r.out, rk.out, ro.out, rk2.out].join('\n'));
+      r = await helper(['check'], { SHIM_DEVICES: 'two' }).done;
+      ok(r.code === 3 && /more than one device/.test(r.out) && /--serial/.test(r.out) && /node tools\/bench\/adb\/adb\.mjs fleet watch/.test(r.out), 'two Quests without --serial: as before, and the fleet named as the way to serve both', r.out);
+    } finally {
+      await fctx.close().catch(() => {});
+      for (const s of proxies) { s.closeAllConnections(); s.close(); }
+    }
+  }
+
+  if (want('password')) {
+    console.log('The password');
     const all = outputs.join('\n') + adbLog() + reqs.join('\n');
     ok(!all.includes(TOKEN) && !reqs.some((x) => /token|password/i.test(x.split(' ')[1])), 'the password is in no output, no adb command and no address');
     const r = await helper(['check'], { NOTES_TOKEN: 'wrong-password-123' }).done;

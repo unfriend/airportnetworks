@@ -50,6 +50,10 @@ Options:
   --browser <pkg>    the browser's package (default com.android.chrome with --phone, else com.oculus.browser); for the
                      phone a separate one is advised: --browser com.chrome.beta
   --keep-traces <dir>  keep each trace step's raw trace there (on this computer only; it covers every tab)
+  --name <name>      watch: the name this headset goes by (fleet watch starts one helper per named headset with it); the
+                     relay lists the helper by it, so the cloud's --hs takes it
+Several headsets at once, each by a name, over Wi-Fi: node tools/bench/adb/adb.mjs fleet (add, pair, list, shot, lu,
+  realign, reopen, watch; node tools/bench/adb/adb.mjs fleet --help)
 Environment: NOTES_TOKEN (the relay's password; never printed), NOTES_RELAY.
 Exit: 0 fine, 1 an error or usage, 2 the relay refused, 3 no headset or phone (none, several, or not allowed), 4 not
 entered.`;
@@ -59,13 +63,21 @@ entered.`;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const COMMANDS = ['check', 'wake', 'open', 'enter', 'stats', 'shot', 'watch', 'wireless'];
 const O = { cmd: 'check', site: 'https://stories.lab.lbi-netmed.com/', relay: '', serial: '', adb: 'adb', xr: '',
-  awake: true, once: false, sec: 30, out: '', gap: 15, port: 5555, off: false, userSerial: false, phone: false, browser: '', keep: '' };
+  awake: true, once: false, sec: 30, out: '', gap: 15, port: 5555, off: false, userSerial: false, phone: false, browser: '', keep: '', name: '' };
+// (L3) fleet.mjs runs adb through the same calls, with its own --adb
+export function useAdb(p) { if (p) O.adb = p; }
+// (L3) a headset's name: a letter, then up to 15 letters, digits or -, lower case; never eight letters and digits alone
+// (that reads as a bench page's id, which the cloud's --hs also takes) nor `all`
+export const NAME_RE = /^[a-z][a-z0-9-]{0,15}$/;
+export const nameWhy = (n) => (!NAME_RE.test(n) ? 'a name is a letter, then up to 15 letters, digits or - (lower case), such as q3a'
+  : /^[a-z0-9]{8}$/.test(n) ? 'a name of eight letters and digits reads as a bench page\'s id: choose a shorter or longer one, such as q3a'
+  : n === 'all' ? '"all" means every headset: choose another name' : '');
 // (SPEC 26: the device this helper drives, in what it says)
 const DEV = () => (O.phone ? 'phone' : 'headset');
 const BROWSER = () => (O.browser === 'com.oculus.browser' ? 'Quest Browser' : O.browser === 'com.android.chrome' ? 'Chrome' : O.browser === 'com.chrome.beta' ? 'Chrome Beta' : 'the browser (' + O.browser + ')');
 const TOKEN = process.env.NOTES_TOKEN || '';
 
-class Fail extends Error { constructor(msg, code = 1) { super(msg); this.code = code; } }
+export class Fail extends Error { constructor(msg, code = 1) { super(msg); this.code = code; } }
 
 function parseArgs(argv) {
   const a = argv.slice();
@@ -89,6 +101,7 @@ function parseArgs(argv) {
     else if (x === '--phone') O.phone = true;
     else if (x === '--browser') { O.browser = val(x); if (!/^[a-zA-Z][\w]*(\.[a-zA-Z_][\w]*)+$/.test(O.browser) || O.browser.length > 100) throw new Fail('--browser is an Android package name, such as com.chrome.beta.'); }
     else if (x === '--keep-traces') O.keep = path.resolve(val(x));
+    else if (x === '--name') { O.name = String(val(x)).toLowerCase(); const w = nameWhy(O.name); if (w) throw new Fail('--name: ' + w + '.'); }
     else if (!x.startsWith('-') && !named && COMMANDS.includes(x)) { O.cmd = x; named = true; }
     else if (O.cmd === 'wireless' && (x === 'off' || x === 'on') && !O.off) O.off = x === 'off';
     else throw new Fail('Not understood: ' + x + '\n\n' + USAGE);
@@ -125,7 +138,7 @@ const isScript = () => /\.(mjs|cjs|js)$/i.test(O.adb);
 const adbCmd = (args) => isScript() ? [process.execPath, [O.adb].concat(args)] : [O.adb, args];
 const serialArgs = () => (O.serial ? ['-s', O.serial] : []);
 
-function adbRaw(args, { binary = false, timeout = 20000 } = {}) {
+export function adbRaw(args, { binary = false, timeout = 20000 } = {}) {
   const [cmd, full] = adbCmd(args);
   return new Promise((res) => {
     execFile(cmd, full, { encoding: binary ? 'buffer' : 'utf8', timeout, maxBuffer: 64 << 20, windowsHide: true }, (err, out, errOut) => {
@@ -156,11 +169,20 @@ export function parseDevices(text) {
 
 // a device over Wi-Fi: adb names it by its address (192.168.1.23:5555), or by its mDNS name when the system paired it
 export const isNet = (s) => /^(\d{1,3}\.){3}\d{1,3}:\d+$|^\[[0-9a-f:]+\]:\d+$|_adb-tls-connect\._tcp/i.test(String(s || ''));
-const isQuest = (d) => /quest/i.test(d.model || '') || /eureka|hollywood|seacliff|panther/i.test(d.product || '');
+export const isQuest = (d) => /quest/i.test(d.model || '') || /eureka|hollywood|seacliff|panther|monterey/i.test(d.product || '');
+// (L3, 8 December 2026: the owner's two Quest 3 and two Quest 2) which Quest, in plain words: adb's model (Quest_3, Quest_2,
+// Quest_3S, Quest_Pro, Quest) with its underscore as a space, else the product's code name; '' when neither says
+const QUEST_CODES = { eureka: 'Quest 3', panther: 'Quest 3S', hollywood: 'Quest 2', seacliff: 'Quest Pro', monterey: 'Quest', vr_monterey: 'Quest' };
+export function modelName(d) {
+  const m = String((d && d.model) || '').replace(/_/g, ' ').trim();
+  if (/^(Meta |Oculus )?Quest\b/i.test(m)) return m.replace(/^(Meta |Oculus )/i, '').replace(/^quest/i, 'Quest');
+  const p = String((d && (d.product || d.device)) || '').toLowerCase();
+  return QUEST_CODES[p] || m || '';
+}
 // (SPEC 26.2: with --phone the one ready device that is not a Quest; a Quest beside it is ignored)
 const isMine = (d) => (O.phone ? !isQuest(d) : isQuest(d));
 const desc = (d) => d.serial + ' (' + (d.model || d.product || 'unknown model') + ', ' + (d.net ? 'Wi-Fi, ' : '') + d.state + ')';
-async function listDevices() {
+export async function listDevices() {
   const r = await adbRaw(['devices', '-l']);
   if (r.missing) throw noAdb();
   if (!r.ok) throw new Fail('adb could not list devices: ' + r.err.trim(), 3);
@@ -175,7 +197,7 @@ export function configFile(env = process.env, plat = process.platform, home = os
   return path.join(base, 'airportnetworks-bench', 'adb.json');
 }
 // (SPEC 26.2: a phone's address under `phone`, beside the headset's at the top)
-function cfgRaw() { try { const c = JSON.parse(fs.readFileSync(configFile(), 'utf8')); return c && typeof c === 'object' && !Array.isArray(c) ? c : {}; } catch { return {}; } }
+export function cfgRaw() { try { const c = JSON.parse(fs.readFileSync(configFile(), 'utf8')); return c && typeof c === 'object' && !Array.isArray(c) ? c : {}; } catch { return {}; } }
 function loadCfg() {
   const r = cfgRaw(), c = O.phone ? r.phone : r;
   return c && typeof c.addr === 'string' && isNet(c.addr) ? c : null;
@@ -184,6 +206,7 @@ function saveCfg(c) {
   const f = configFile(), raw = cfgRaw();
   const mine = { addr: c.addr, serial: c.serial || '', model: c.model || '', at: new Date().toISOString() };
   const all = O.phone ? Object.assign(pickCfg(raw), { phone: mine }) : Object.assign(mine, raw.phone ? { phone: raw.phone } : {});
+  if (raw.fleet && typeof raw.fleet === 'object') all.fleet = raw.fleet;   // (L3: the named headsets stay, fleet.mjs's)
   writeCfg(all);
   return f;
 }
@@ -192,9 +215,10 @@ const pickCfg = (r) => (typeof r.addr === 'string' ? { addr: r.addr, serial: r.s
 function forgetCfg() {
   const f = configFile(), raw = cfgRaw();
   const rest = O.phone ? pickCfg(raw) : raw.phone ? { phone: raw.phone } : {};
+  if (raw.fleet && typeof raw.fleet === 'object') rest.fleet = raw.fleet;   // (L3: the named headsets stay)
   if (Object.keys(rest).length) writeCfg(rest); else if (fs.existsSync(f)) fs.rmSync(f, { force: true });
 }
-function writeCfg(all) {
+export function writeCfg(all) {
   const f = configFile();
   // (v246: the folder 0700 and the file 0600, its address and serial this user's alone; chmod too, for a file or folder
   // made before with wider rights)
@@ -203,10 +227,10 @@ function writeCfg(all) {
   fs.writeFileSync(f, JSON.stringify(all, null, 2) + '\n', { mode: 0o600 });
   try { fs.chmodSync(f, 0o600); } catch (e) { /* as above */ }
 }
-const RESTART = 'Wireless adb is off after a restart: plug the cable in once and run: node tools/bench/adb/adb.mjs wireless';
+export const RESTART = 'Wireless adb is off after a restart: plug the cable in once and run: node tools/bench/adb/adb.mjs wireless';
 
 // adb connect, quietly and briefly (adb connect may hang until the network gives up: the timeout ends it)
-async function connectQuiet(addr, ms = 6000) {
+export async function connectQuiet(addr, ms = 6000) {
   const e = (await listDevices().catch(() => [])).find((d) => d.serial === addr);
   if (e && e.state === 'device') return { ok: true, text: 'already connected' };
   if (e && e.state === 'offline') await adbRaw(['disconnect', addr], { timeout: 4000 });   // (a stale entry blocks a new one)
@@ -215,7 +239,7 @@ async function connectQuiet(addr, ms = 6000) {
   return { ok: /connected to/i.test(text) && !/fail|cannot|unable/i.test(text), refused: /refused/i.test(text), text };
 }
 // a connected entry may say offline or connecting for a moment
-async function settle(addr, ms = 3000) {
+export async function settle(addr, ms = 3000) {
   const end = Date.now() + ms;
   for (;;) {
     const all = await listDevices();
@@ -224,7 +248,7 @@ async function settle(addr, ms = 3000) {
     await sleep(500);
   }
 }
-async function hwSerial(s) {
+export async function hwSerial(s) {
   const r = await adbRaw(['-s', s, 'shell', 'getprop', 'ro.serialno'], { timeout: 6000 });
   const v = r.ok ? String(r.out).trim() : '';
   return /^[\w.-]{4,64}$/.test(v) ? v : '';
@@ -288,7 +312,8 @@ async function findDevice({ usb = false, connect = true } = {}) {
       'switch developer options and USB debugging on for it, and allow this computer when the phone asks. Then \'adb devices\' lists it.', 3);
   }
   if (quests.length > 1 || (!quests.length && ready.length > 1)) {
-    throw new Fail('adb sees more than one device: ' + (quests.length ? quests : ready).map(desc).join('; ') + '. Say which with --serial <serial>.', 3);
+    throw new Fail('adb sees more than one device: ' + (quests.length ? quests : ready).map(desc).join('; ') + '. Say which with --serial <serial>' +
+      (quests.length > 1 ? ', or serve every headset at once, each by a name: node tools/bench/adb/adb.mjs fleet watch (tools/bench/adb/README.md, "Several headsets over Wi-Fi")' : '') + '.', 3);
   }
   const un = pool.find((d) => d.state === 'unauthorized');
   if (un) throw unauth(un.net);
@@ -508,7 +533,7 @@ async function findPage() {
   return { why: (seen.length ? 'no page of ' + O.site + ' is open (the browser shows ' + seen.length + ' other page' + (seen.length > 1 ? 's' : '') + ')' : skipped.length ? BROWSER() + ' has no page open that DevTools reaches' : 'the browser has no page open') + sk };
 }
 
-class Cdp {
+export class Cdp {
   constructor(ws) {
     this.ws = ws; this.n = 0; this.wait = new Map(); this.subs = new Map(); this.closed = false;
     ws.addEventListener('message', (ev) => {
@@ -772,8 +797,8 @@ function logcatStop() { if (LOG.child) { try { LOG.child.kill(); } catch {} LOG.
 const SHOTS = '/sdcard/Oculus/Screenshots';
 const isPng = (b) => b && b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
 const isJpg = (b) => b && b.length > 3 && b[0] === 0xff && b[1] === 0xd8;
-async function newestShot() {
-  const r = await adb(['shell', 'ls', '-t', SHOTS], { timeout: 8000 });
+async function newestShot(run = adb) {
+  const r = await run(['shell', 'ls', '-t', SHOTS], { timeout: 8000 });
   if (!r.ok) return '';
   const f = String(r.out).split(/\r?\n/).map((x) => x.trim()).find((x) => /^[\w.\-]+\.(png|jpe?g)$/i.test(x));
   return f || '';
@@ -789,23 +814,25 @@ async function pageShot() {
   return { how: 'devtools', type: 'image/png', buf };
 }
 // the headset's own capture service first (it sees the compositor's view), else the plain screencap
-export async function devshot() {
-  if (O.phone) return await pageShot();
-  const before = await newestShot();
-  const r = await adb(['shell', 'am', 'startservice', '-n', 'com.oculus.metacam/.capture.CaptureService', '-a', 'TAKE_SCREENSHOT'], { timeout: 10000 });
+// (L3: run is how adb is asked, this helper's device by default; fleet.mjs gives each headset's own, -s <its serial>)
+export async function devshot(run) {
+  if (!run && O.phone) return await pageShot();
+  run = run || adb;
+  const before = await newestShot(run);
+  const r = await run(['shell', 'am', 'startservice', '-n', 'com.oculus.metacam/.capture.CaptureService', '-a', 'TAKE_SCREENSHOT'], { timeout: 10000 });
   if (r.ok && !/Error|not found|Exception/i.test(r.out + r.err)) {
     for (let i = 0; i < 12; i++) {
       await sleep(500);
-      const f = await newestShot();
+      const f = await newestShot(run);
       if (f && f !== before) {
         await sleep(400); // let it finish writing
-        const g = await adb(['exec-out', 'cat', SHOTS + '/' + f], { binary: true, timeout: 20000 });
+        const g = await run(['exec-out', 'cat', SHOTS + '/' + f], { binary: true, timeout: 20000 });
         if (g.ok && (isPng(g.out) || isJpg(g.out))) return { how: 'metacam', type: isPng(g.out) ? 'image/png' : 'image/jpeg', buf: g.out };
         break;
       }
     }
   }
-  const s = await adb(['exec-out', 'screencap', '-p'], { binary: true, timeout: 20000 });
+  const s = await run(['exec-out', 'screencap', '-p'], { binary: true, timeout: 20000 });
   if (s.ok && isPng(s.out)) return { how: 'screencap', type: 'image/png', buf: s.out };
   throw new Error('no device screenshot: ' + (String(s.err || '').trim() || 'the headset sent no picture'));
 }
@@ -1734,7 +1761,9 @@ let hsAskedAt = 0;
 // whose helper is not a phone's: a phone page was taken for the one headset)
 const headsetPage = (h) => { const d = h.report && h.report.device; return (!d || d === 'headset') && !(h.adb && h.adb.kind === 'phone'); };
 async function hsFromRelay() {
-  if (O.phone || HS || Date.now() - hsAskedAt < 30000) return;   // (SPEC 26.3: a phone's helper reads its own page's id only)
+  // (SPEC 26.3: a phone's helper reads its own page's id only; L3: so does a named one, one of several, whose one headset
+  // the relay hears from may be another helper's)
+  if (O.phone || O.name || HS || Date.now() - hsAskedAt < 30000) return;
   hsAskedAt = Date.now();
   try {
     const r = await api('/api/bench', { ms: 8000 });
@@ -1748,7 +1777,8 @@ async function adbJobRound(wait) {
   // (until the page's id is known the helper asks as 'adb': it then takes the jobs for no headset in particular, an open
   // for a headset with no page of the site among them)
   // (SPEC 26.3: kind, so an adb job for no headset in particular reaches a helper of its device)
-  try { r = await api('/api/bench/next?role=adb&hs=' + encodeURIComponent(HS || 'adb') + '&kind=' + (O.phone ? 'phone' : 'quest') + '&wait=' + wait, { ms: (wait + 10) * 1000 }); }
+  // (L3: a named helper says its name, which the relay lists beside its headset; an older relay ignores it)
+  try { r = await api('/api/bench/next?role=adb&hs=' + encodeURIComponent(HS || 'adb') + '&kind=' + (O.phone ? 'phone' : 'quest') + (O.name ? '&name=' + encodeURIComponent(O.name) : '') + '&wait=' + wait, { ms: (wait + 10) * 1000 }); }
   catch (e) { relayCut(e); return 'cut'; }
   if (!relayOk(r)) return r.status === 401 || r.status === 404 ? 'no' : 'bad';
   if (r.status === 200 && r.data && r.data.job) await runAdbJob(r.data.job);
@@ -1764,8 +1794,9 @@ async function phonePages() {
   catch { return new Set(); }
 }
 async function attachRound() {
-  // (a phone's helper attaches only to its own page's jobs: none until it has read the page's id)
-  if (O.phone && !HS) return;
+  // (a phone's helper attaches only to its own page's jobs: none until it has read the page's id; L3: a named one, one of
+  // several, likewise, or it would put its headset's lines onto another headset's jobs)
+  if ((O.phone || O.name) && !HS) return;
   const phones = !O.phone && !HS ? await phonePages() : new Set();
   for (const state of ['done', 'failed']) {
     let r;
@@ -2175,8 +2206,10 @@ function quit(code) {
 }
 
 async function main() {
+  // (L3: several headsets by name, tools/bench/adb/fleet.mjs, its own options)
+  if (process.argv[2] === 'fleet') { const F = await import('./fleet.mjs'); process.exit(await F.main(process.argv.slice(3))); }
   try { parseArgs(process.argv.slice(2)); } catch (e) { console.error(scrub(e.message)); process.exit(e.code || 1); }
-  process.on('SIGINT', () => { say('Stopping.'); quit(130); });
+  process.on('SIGINT', () => { if (!stopping) say('Stopping.'); quit(130); });   // (L3: once, when Ctrl+C reaches a fleet helper twice, from the console and from fleet watch)
   process.on('SIGTERM', () => quit(143));
   if (process.platform === 'win32') process.on('SIGBREAK', () => quit(130));
   process.on('uncaughtException', (e) => { warn('Error: ' + (e && e.message || e)); quit(1); });

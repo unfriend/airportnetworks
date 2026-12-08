@@ -58,6 +58,9 @@ export function parseBenchRoom(b) {
 // (SPEC 27, 29: a trace timed to a page job's step; the screen recording, an experiment, the Quest's helper only)
 const ADB_CMDS = { devshot: ['n'], enter: [], open: [], vrapi: ['from', 'to', 'sec', 'job'], trace: ['sec', 'job', 'step'], record: ['sec', 'how'] };
 export const KINDS = ['quest', 'phone'];   // (SPEC 26.3: the device an adb helper drives; an older helper asks with none: quest)
+// (L3, SPEC 36.4: the name the owner gave the headset an adb helper serves, as tools/bench/adb/adb.mjs takes it: a letter, then
+// up to 15 letters, digits or -; listed beside the helper, so the cloud's --hs takes it. An older helper sends none)
+export const HELPER_NAME = /^[a-z][a-z0-9-]{0,15}$/;
 export const ABNAME = /^[a-z][a-z0-9-]{0,31}\.[a-z0-9-]{1,32}$/;   // (SPEC 23.2: the story's key, a dot, the switch)
 export const VIEWS = ['fixed', 'near', 'inside', 'asis'];
 const JOB_FIELDS = new Set(['v', 'label', 'to', 'need', 'hs', 'with', 'sound', 'limit', 'ttl', 'adb', 'from', 'why', 'steps', 'view', 'expect', 'kind']);

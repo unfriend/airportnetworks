@@ -1,0 +1,683 @@
+#!/usr/bin/env node
+// Several headsets at once, each by a name the owner gives, over Wi-Fi (L3, docs/plan-2026-12-08.md; tools/bench/SPEC.md,
+// section 36). The owner, 8 December 2026: "adb things can be done right away ... also prepare for multiple headsets via
+// wireless adb right away, i got two quest 3 for you and two quest 2 so we can also test multiplayer things".
+//   node tools/bench/adb/adb.mjs fleet <add|pair|forget|list|shot|lu|realign|reopen|watch> ... (or this file directly)
+// The names live beside the one Wi-Fi address adb.mjs keeps (configFile(), under `fleet`; outside the repository, never the
+// relay's password). Every command first connects each named headset that is not connected (adb connect, all at once), then
+// looks for any it cannot reach by adb's mDNS (a paired headset's port changes whenever its wireless debugging restarts),
+// then says one line for each it still cannot reach. `watch` starts one helper per headset (adb.mjs watch --serial <its
+// address> --name <name>): adb.mjs keeps one device's page, log, clock, awake setting and DevTools forwards in its own
+// state, so a process each reuses all of it unchanged, and one headset's hung adb call or crash never stalls the others.
+// What is evaluated in a page over DevTools: the fixed expressions below (EXPR_LU reads, EXPR_REALIGN acts, EXPR_AR finds
+// the Enter AR button), nothing else; the bench page's own two stay adb.mjs's (SPEC 9.1).
+import { spawn } from 'node:child_process';
+import { createInterface } from 'node:readline';
+import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { Fail, adbRaw, useAdb, listDevices, connectQuiet, settle, hwSerial, isNet, isQuest, modelName, parseSockets, parseBattery, parsePower,
+  parseWifiIp, pressPoint, Cdp, cfgRaw, writeCfg, configFile, devshot, nameWhy } from './adb.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ADB_MJS = path.join(HERE, 'adb.mjs');
+const BROWSER = 'com.oculus.browser';
+const SUBS = ['add', 'pair', 'forget', 'list', 'shot', 'lu', 'realign', 'reopen', 'watch'];
+const USAGE = `Usage: node tools/bench/adb/adb.mjs fleet <command> [options]
+Several headsets at once, each by a name (a letter, then up to 15 letters, digits or -, such as q3a, q2b), over Wi-Fi.
+  add <name>                   with the headset on the cable: its adb switched to Wi-Fi (adb tcpip 5555, adb connect) and
+                               remembered by the name; several on the cable: --serial <its serial>. Or, a headset that adb
+                               reaches over Wi-Fi already: add <name> --connect <host:port>
+  pair <name> <host:port> <code>   a headset that offers Wireless debugging (its developer settings, Pair device with
+                               pairing code): paired with the code it shows, connected (mDNS, or --connect <host:port>
+                               from its Wireless debugging screen), remembered
+  forget <name>                the name forgotten (adb disconnect); the headset is left as it is
+  list [--json]                each headset: name, serial, model, how reached, battery, awake, the page's bench id and
+                               release, its session, its room and line-up when a room page is open
+  shot [<name ...>|all] [--out <dir>]   a capture of each at once (Meta's capture service, else screencap), saved in a
+                               folder with index.html, a contact sheet with each name, time and line-up
+  lu [<name ...>|all] [--json] each page's line-up, read over DevTools (works when its room connection is lost)
+  realign <name ...|all>       HOST.room.realignNow() on each page: AT ONCE, WITHOUT ASKING THE WEARER (the laptop's
+                               Re-align in Setting up a room asks first): for headsets nobody wears, or by your choice;
+                               the wearer still sees a notice and, in AR, a question to check the line-up by eye
+  reopen <name> <room link>    Quest Browser force-stopped, the link opened, Enter AR pressed; each step reported (the
+                               wearer loses AR and the shared space for 10 to 30 s)
+  watch [<name ...>|all]       one helper per headset (adb.mjs watch --serial <its address> --name <name>), started
+                               again when it ends; the relay lists each by its name, so the cloud's --hs takes the name
+Options: --site <url> (the pages looked at; default https://stories.lab.lbi-netmed.com/; the main site at an event:
+  --site https://stories.lbi-netmed.com/), --adb <path>, --serial <s> (add), --port <n> (add, default 5555), --connect
+  <host:port> (add, pair), --out <dir> (shot), --json (list, lu); for watch, passed on to each helper: --relay <url>,
+  --xr ar|vr, --no-awake, --press-gap <s>, --keep-traces <dir>.
+Environment: NOTES_TOKEN (the relay's password, for watch's helpers; never printed), NOTES_RELAY.
+Exit: 0 fine, 1 an error or usage, 3 a headset not reached (the others still served), 4 not entered (reopen).`;
+
+const F = { sub: '', args: [], site: 'https://stories.lab.lbi-netmed.com/', adb: 'adb', serial: '', port: 5555, connect: '', out: '', json: false, pass: [] };
+
+function parse(argv) {
+  const a = argv.slice();
+  const val = (f) => { const v = a.shift(); if (v == null || v.startsWith('--')) throw new Fail(f + ' needs a value.\n\n' + USAGE); return v; };
+  while (a.length) {
+    const x = a.shift();
+    if (x === '--help' || x === '-h') { console.log(USAGE); process.exit(0); }
+    else if (x === '--site') F.site = val(x);
+    else if (x === '--adb') F.adb = val(x);
+    else if (x === '--serial') F.serial = val(x);
+    else if (x === '--port') { F.port = +val(x); if (!(Number.isInteger(F.port) && F.port >= 1024 && F.port <= 65535)) throw new Fail('--port is 1024 to 65535.'); }
+    else if (x === '--connect') { F.connect = val(x); if (!hostPort(F.connect)) throw new Fail('--connect is host:port, such as 192.168.1.34:37123.'); }
+    else if (x === '--out') F.out = path.resolve(val(x));
+    else if (x === '--json') F.json = true;
+    else if (['--relay', '--xr', '--press-gap', '--keep-traces'].includes(x)) F.pass.push(x, val(x));
+    else if (x === '--no-awake') F.pass.push(x);
+    else if (x.startsWith('-')) throw new Fail('Not understood: ' + x + '\n\n' + USAGE);
+    else if (!F.sub) { if (!SUBS.includes(x)) throw new Fail('Not a fleet command: ' + x + '\n\n' + USAGE); F.sub = x; }
+    else F.args.push(x);
+  }
+  F.sub = F.sub || 'list';
+  let site;
+  try { site = new URL(F.site); } catch { throw new Fail('--site is not an address: ' + F.site); }
+  if (!/^https?:$/.test(site.protocol)) throw new Fail('--site must be http or https.');
+  site.hash = ''; site.search = '';
+  F.site = site.href;
+  if (/\.(cmd|bat)$/i.test(F.adb)) throw new Fail('--adb: give adb itself (adb.exe) or a .mjs stand-in, not a .cmd or .bat file.');
+  if (F.adb !== 'adb') F.pass.push('--adb', F.adb);
+  if (F.site !== 'https://stories.lab.lbi-netmed.com/') F.pass.push('--site', F.site);
+  useAdb(F.adb);
+}
+
+// ---------- saying things (the relay's password never) ----------
+
+const TOKEN = process.env.NOTES_TOKEN || '';
+const scrub = (s) => { s = String(s); return TOKEN && TOKEN.length >= 4 ? s.split(TOKEN).join('***') : s; };
+const stamp = () => new Date().toTimeString().slice(0, 8);
+const say = (m) => console.log(scrub('[' + stamp() + '] ' + m));
+const warn = (m) => console.error(scrub('[' + stamp() + '] ' + m));
+const said = new Map();
+const sayOnce = (k, m, err) => { if (said.get(k) === m) return; said.set(k, m); (err ? warn : say)(m); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const firstLine = (r) => (String(r.err || '').trim() || String(r.out || '').trim()).split(/\r?\n/)[0] || 'no answer';
+const hostPort = (s) => /^(\d{1,3}\.){3}\d{1,3}:\d{1,5}$/.test(String(s || '')) && String(s).split(':')[0].split('.').every((x) => +x <= 255) && +String(s).split(':')[1] > 0 && +String(s).split(':')[1] <= 65535;
+const table = (head, rows) => ['| ' + head.join(' | ') + ' |', '| ' + head.map(() => '---').join(' | ') + ' |',
+  ...rows.map((r) => '| ' + r.map((c) => (c == null || c === '' ? '-' : String(c).replace(/\|/g, '/').replace(/\s+/g, ' '))).join(' | ') + ' |')].join('\n');
+
+// ---------- the named headsets (adb.json's `fleet`, beside the one address adb.mjs keeps) ----------
+
+export function fleetOf(raw) {
+  const f = raw && raw.fleet && typeof raw.fleet === 'object' && !Array.isArray(raw.fleet) ? raw.fleet : {}, out = {};
+  for (const [n, v] of Object.entries(f)) if (!nameWhy(n) && v && typeof v.addr === 'string' && typeof v.serial === 'string') out[n] = v;
+  return out;
+}
+const fleetCfg = () => fleetOf(cfgRaw());
+function saveFleet(fl) {
+  const raw = cfgRaw();
+  if (Object.keys(fl).length) raw.fleet = fl; else delete raw.fleet;
+  writeCfg(raw);
+}
+const label = (n, r) => n + ' (' + [r.model, r.serial].filter(Boolean).join(', ') + ')';
+// the names asked for: none or `all` every one remembered; an unknown one is an error naming the known
+function namesOf(args, fl, { none = 'all' } = {}) {
+  const known = Object.keys(fl).sort();
+  if (!args.length || args.includes('all')) {
+    if (!args.length && none === 'refuse') throw new Fail('Say which: a name, several, or all (' + (known.join(', ') || 'none named yet') + ').');
+    return known;
+  }
+  const want = [...new Set(args.map((x) => x.toLowerCase()))], bad = want.filter((n) => !fl[n]);
+  if (bad.length) throw new Fail('Not a named headset: ' + bad.join(', ') + '. Named: ' + (known.join(', ') || 'none yet (fleet add <name>)') + '.');
+  return want;
+}
+
+// ---------- adb's mDNS (a paired headset found again after its port or address changed) ----------
+
+// `adb mdns services`: [{ inst: 'adb-<serial>-<6 letters>', type: '_adb-tls-connect._tcp', addr: 'ip:port', serial }]
+export function parseMdns(text) {
+  const out = [];
+  for (const line of String(text || '').split(/\r?\n/)) {
+    const m = line.trim().match(/^(\S+)\s+(_adb[\w-]*\._tcp)\.?\s+(\S+)$/);
+    if (!m || !hostPort(m[3])) continue;
+    const s = m[1].match(/^adb-(.+?)(?:-[A-Za-z0-9]{6})?$/);
+    out.push({ inst: m[1], type: m[2], addr: m[3], serial: s ? s[1] : '' });
+  }
+  return out;
+}
+// (fix round) an mDNS entry for the remembered serial, its instance name matched against the serial itself (`adb-<serial>`,
+// or, as adb names a paired one, `adb-<serial>-` and six letters or digits), not parseMdns's cut, which takes a serial that
+// itself ends in `-` and six letters or digits for a shorter one
+export function mdnsHas(m, serial) {
+  if (!m || !serial) return false;
+  const i = String(m.inst || ''), p = 'adb-' + serial;
+  return i === p || (i.startsWith(p + '-') && /^[A-Za-z0-9]{6}$/.test(i.slice(p.length + 1)));
+}
+async function mdnsList() {
+  const r = await adbRaw(['mdns', 'services'], { timeout: 8000 });
+  return r.ok ? parseMdns(r.out) : [];
+}
+const connectType = (t) => t === '_adb-tls-connect._tcp' || t === '_adb._tcp';
+
+// ---------- reaching every named headset ----------
+
+// [{ name, rec, d (adb's entry, with hw: its serial number) or null, why (when null), note }], and the Quests no name holds
+async function reach(names, { connect = true } = {}) {
+  const fl = fleetCfg();
+  const items = names.map((n) => ({ name: n, rec: fl[n], d: null, why: '', note: '', tried: null }));
+  let all = await listDevices();
+  const readyAt = (a) => all.some((d) => d.serial === a && d.state === 'device');
+  if (connect) await Promise.all(items.map(async (it) => { if (it.rec.addr && !readyAt(it.rec.addr)) it.tried = await connectQuiet(it.rec.addr, 6000); }));
+  if (items.some((it) => it.tried)) all = await listDevices();
+  // (an address that no longer answers: the headset by its serial in adb's mDNS, at its new address)
+  const lost = connect ? items.filter((it) => it.rec.addr && !readyAt(it.rec.addr)) : [];
+  if (lost.length) {
+    const md = await mdnsList();
+    let moved = false;
+    for (const it of lost) {
+      const e = md.find((m) => mdnsHas(m, it.rec.serial) && connectType(m.type) && m.addr !== it.rec.addr);
+      if (!e) continue;
+      const c = await connectQuiet(e.addr, 6000);
+      if (!c.ok) continue;
+      it.note = 'found again at ' + e.addr + ' (was ' + it.rec.addr + '; remembered)';
+      fl[it.name].addr = e.addr; fl[it.name].at = new Date().toISOString(); moved = true;
+    }
+    if (moved) { saveFleet(fl); all = await listDevices(); }
+  }
+  const ready = all.filter((d) => d.state === 'device');
+  const addrs = new Set(items.map((it) => it.rec.addr));
+  await Promise.all(ready.map(async (d) => { d.hw = isQuest(d) || addrs.has(d.serial) ? await hwSerial(d.serial) : ''; }));
+  for (const it of items) {
+    const r = it.rec;
+    // (by its serial number; an entry whose number cannot be read counts only at its own remembered address. An address that
+    // answers with another headset's number is another headset, whose lease took the address)
+    const c = ready.filter((d) => (d.hw ? d.hw === r.serial : d.serial === r.addr || d.serial === r.serial));
+    c.sort((x, y) => (y.serial === r.addr) - (x.serial === r.addr) || (y.net ? 1 : 0) - (x.net ? 1 : 0));
+    it.d = c[0] || null;
+    if (it.d && !it.d.net && r.addr) it.note = 'on the cable; its Wi-Fi address ' + r.addr + ' does not answer' + (it.tried ? ' (' + it.tried.text + ')' : '');
+    if (!it.d) it.why = whyNot(it, all);
+  }
+  const held = new Set(items.filter((it) => it.d).map((it) => it.d.hw || it.d.serial)), serials = new Set(Object.values(fl).map((r) => r.serial)), seen = new Set();
+  const others = ready.filter((d) => isQuest(d) && !held.has(d.hw || d.serial) && !serials.has(d.hw) && !seen.has(d.hw || d.serial) && seen.add(d.hw || d.serial));
+  return { items, others };
+}
+function whyNot(it, all) {
+  const r = it.rec, n = it.name, e = all.find((d) => d.serial === r.addr), t = it.tried;
+  if (e && e.state === 'unauthorized') return 'it answers at ' + r.addr + ' but has not allowed this computer: put it on, allow the debugging question (tick Always allow), then run this again.';
+  if (t && t.refused) {
+    return r.how === 'pair'
+      ? r.addr + ' refused (' + t.text + '): its Wireless debugging is off (after a restart, or switched off). Turn it on again in its developer settings; if it asks, pair again: node tools/bench/adb/adb.mjs fleet pair ' + n + ' <host:port> <code>'
+      : r.addr + ' refused (' + t.text + '): wireless adb is off after a restart. Plug it in once and run: node tools/bench/adb/adb.mjs fleet add ' + n;
+  }
+  return 'it does not answer at ' + r.addr + (t ? ' (' + t.text + ')' : e ? ' (adb lists it as ' + e.state + ')' : '') + ': is it switched on, awake and on the same Wi-Fi as this computer?';
+}
+const runOf = (d) => (args, o) => adbRaw(['-s', d.serial].concat(args), o);
+const cantLine = (it) => label(it.name, it.rec) + ': cannot be reached: ' + it.why;
+// the reached ones, with a line for each not reached (code 3 when any)
+async function reached(names) {
+  const R = await reach(names);
+  let code = 0;
+  for (const it of R.items) {
+    if (it.note) (F.json ? warn : say)(it.name + ': ' + it.note + '.');   // (--json: stdout holds the JSON alone)
+    if (!it.d) { warn(cantLine(it)); code = 3; }
+  }
+  return { R, ok: R.items.filter((it) => it.d), code };
+}
+
+// ---------- DevTools, per headset (adb forward tcp:0 to Quest Browser's socket) ----------
+
+const FWD = [];   // [run, local port]: removed before the command ends
+async function unforward() { for (const [run, p] of FWD.splice(0)) await run(['forward', '--remove', 'tcp:' + p], { timeout: 5000 }).catch(() => {}); }
+async function getJson(port, p, ms = 4000) {
+  const r = await fetch('http://127.0.0.1:' + port + p, { signal: AbortSignal.timeout(ms) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+// the page of `site` in Quest Browser (another browser's socket never: its /json/version names its package, else the socket's
+// name must be Quest Browser's); `rank` orders several pages of the site
+async function pageOf(run, site, rank = () => 0) {
+  const r = await run(['shell', 'cat', '/proc/net/unix'], { timeout: 8000 });
+  if (!r.ok) return { why: 'adb could not read its sockets (' + firstLine(r) + ')' };
+  const socks = parseSockets(r.out).filter((s) => !/webview/.test(s));
+  if (!socks.length) return { why: 'Quest Browser offers no DevTools socket: it is closed' };
+  let seen = 0;
+  for (const s of socks) {
+    const f = await run(['forward', 'tcp:0', 'localabstract:' + s], { timeout: 8000 });
+    const port = parseInt(String(f.out).trim(), 10);
+    if (!f.ok || !(port > 0)) continue;
+    FWD.push([run, port]);
+    let ver = null;
+    try { ver = await getJson(port, '/json/version', 3000); } catch {}
+    const pkg = ver && typeof ver['Android-Package'] === 'string' ? ver['Android-Package'] : '';
+    if (pkg ? pkg !== BROWSER : !(s === 'chrome_devtools_remote' || s.startsWith(BROWSER))) continue;
+    let list;
+    try { list = await getJson(port, '/json/list'); } catch { continue; }
+    const pages = (Array.isArray(list) ? list : []).filter((t) => t && t.type === 'page' && typeof t.url === 'string' && typeof t.id === 'string');
+    seen += pages.length;
+    const mine = pages.filter((t) => t.url.startsWith(site)).sort((x, y) => rank(y.url) - rank(x.url));
+    if (mine[0]) return { port, target: mine[0] };
+  }
+  return { why: seen ? 'no page of ' + site + ' is open (Quest Browser shows ' + seen + ' other page' + (seen > 1 ? 's' : '') + ')' : 'Quest Browser has no page open' };
+}
+const roomFirst = (u) => (/[#&]s=[A-Za-z]{3}\b/.test(u) ? 2 : /bench=on/.test(u) ? 1 : 0);
+async function evalOn(cdp, expr, ms = 6000) {
+  const r = await cdp.send('Runtime.evaluate', { expression: expr, returnByValue: true }, ms);
+  if (r.exceptionDetails) return { err: ((r.exceptionDetails.exception && r.exceptionDetails.exception.description) || r.exceptionDetails.text || 'an error').split('\n')[0] };
+  return { v: r.result ? r.result.value : undefined };
+}
+async function withPage(run, site, rank, f) {
+  const p = await pageOf(run, site, rank);
+  if (!p.target) return { why: p.why };
+  let cdp;
+  try { cdp = await Cdp.open('ws://127.0.0.1:' + p.port + '/devtools/page/' + p.target.id); } catch (e) { return { why: 'DevTools: ' + e.message }; }
+  try { return Object.assign({ url: p.target.url }, await f(cdp)); } catch (e) { return { why: 'DevTools: ' + e.message }; } finally { cdp.close(); }
+}
+
+// The page's line-up, read only (HOST.collab's guide() and staff(), HOST.room's state; shared.js): the room, its connection,
+// the session, how this headset lines up, whether it was checked, how far it is from another's calibration; and the bench
+// page's id and the release. Returned by value. Works with the room's socket lost: it is the headset's own reading.
+export const EXPR_LU = "(() => { const H = window.HOST; if (!H) return null; " +
+  "const g = (f, d) => { try { const v = f(); return v === undefined || v === null ? d : v; } catch (e) { return d; } }; " +
+  "const C = H.collab || null, R = H.room || null, B = g(() => H.bench.state(), null), G = C ? g(() => C.guide(), null) : null, S = C ? g(() => C.staff(), null) : null, L = G && G.status ? G.status : null; " +
+  "return { rel: g(() => 'networks-v' + H.shell.n, ''), hs: B && typeof B.hs === 'string' ? B.hs : '', bench: B && B.on ? String(B.phase || '') : '', " +
+  "xr: H.session ? (/ar/i.test(H.mode || '') && !/vr/i.test(H.mode || '') ? 'ar' : 'vr') : '', story: String(H.curKey || ''), " +
+  "code: C ? String(g(() => C.code, '') || '') : '', status: C ? String(g(() => C.status, '') || '') : '', via: C ? String(g(() => C.via, '') || '') : '', who: C ? String(g(() => C.name, '') || '') : '', " +
+  "room: R ? { state: String(g(() => R.state, '') || ''), aligned: !!g(() => R.aligned, false), src: String(g(() => R.src, '') || '') } : null, " +
+  "lu: L ? { k: L.k, h: L.h, w: L.w, c: L.c, text: L.text } : null, out: S && S.lu ? S.lu : null, lined: G && Array.isArray(G.lined) ? G.lined : null }; })()";
+// Re-align now (the menu's Re-align, HOST.room.realignNow): acts at once, without asking the wearer
+export const EXPR_REALIGN = "(() => { const H = window.HOST; if (!H || !H.room || typeof H.room.realignNow !== 'function') return { done: false, why: 'the page has no Re-align (not the app, or an older one)' }; " +
+  "if (!H.collab || !H.collab.code) return { done: false, why: 'not in a shared room' }; if (!H.session) return { done: false, why: 'not in AR or VR: nothing to line up' }; " +
+  "H.room.realignNow(); return { done: true }; })()";
+// The page's Enter AR button: Enter AR to continue (#xrgo, when it says AR), else the bar's Enter AR (#btnAR); its rectangle
+// with the window and the pinch zoom, as adb.mjs's EXPR_RECT (pressPoint reads both)
+export const EXPR_AR = "(() => { const v = window.visualViewport, up = (b) => { if (!b || b.hidden) return false; const r = b.getBoundingClientRect(); return r.width >= 1 && r.height >= 1; }; " +
+  "const g = document.querySelector('#xrgo'), a = document.querySelector('#btnAR'), b = g && /\\bAR\\b/.test(g.textContent || '') && up(g) ? g : up(a) ? a : null; if (!b) return null; const r = b.getBoundingClientRect(); " +
+  "return JSON.stringify({ id: b.id, left: r.left, top: r.top, width: r.width, height: r.height, vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio, " +
+  "scale: v ? v.scale : 1, ox: v ? v.offsetLeft : 0, oy: v ? v.offsetTop : 0, w: v ? v.width : innerWidth, h: v ? v.height : innerHeight }); })()";
+
+// the line-up in words (shared.js's lineUp: k ok, wait, no, away, alone, off; h marks, shared, origin, trackers)
+const HOW = { marks: 'its own spots', shared: 'the shared space', origin: "the room's origin", trackers: "the PC's trackers" };
+const CONN = { open: 'connected', connecting: 'LOST: reconnecting', auth: "waits for the relay's password", refused: 'refused', off: 'off', older: 'an older room version', newer: 'a newer room version', done: 'ended' };
+export function luWords(x) {
+  if (!x) return { room: '', conn: '', lined: 'not the app', how: '', checked: '', others: '', text: '' };
+  const L = x.lu || {}, o = x.out || {};
+  const lined = !x.code ? 'not in a room' : !x.xr ? 'no session' : { ok: 'yes', wait: 'lining up', no: 'NO', away: 'elsewhere', alone: 'on its own', off: 'no' }[L.k] || '?';
+  // (how it was checked, in shared.js's luLine words less its leading "checked": a distance at spot A or B, by eye, with someone)
+  const ck = Number.isFinite(o.c) ? o.c + ' cm' + (o.ck === 'a' || o.ck === 'b' ? ' at spot ' + o.ck.toUpperCase() : '') : o.ck === 'e' ? 'by eye' : o.ck === 'a' || o.ck === 'b' ? 'at spot ' + o.ck.toUpperCase() : o.ck === 'p' ? 'with someone' : x.code && x.xr ? 'not yet' : '';
+  return { room: x.code || '', conn: x.code ? CONN[x.status] || x.status || '?' : '', lined, how: HOW[L.h] || '', checked: ck,
+    others: Number.isFinite(o.cm) ? o.cm + ' cm from another\'s calibration' : '', text: x.code && x.xr ? String(L.text || '') : '' };
+}
+const luRead = (run) => withPage(run, F.site, roomFirst, async (cdp) => { const r = await evalOn(cdp, EXPR_LU); return r.err ? { why: 'the page: ' + r.err } : { x: r.v || null }; });
+
+// ---------- add, pair, forget ----------
+
+async function wifiIp(run) {
+  for (const args of [['shell', 'ip', '-f', 'inet', 'addr', 'show', 'wlan0'], ['shell', 'ip', 'route'], ['shell', 'getprop', 'dhcp.wlan0.ipaddress']]) {
+    const r = await run(args, { timeout: 8000 });
+    const ip = r.ok ? parseWifiIp(r.out) : '';
+    if (ip) return ip;
+  }
+  return '';
+}
+function checkName(n) {
+  const w = nameWhy(String(n || '').toLowerCase());
+  if (!n) throw new Fail('Give the headset a name, such as q3a.\n\n' + USAGE);
+  if (w) throw new Fail(w[0].toUpperCase() + w.slice(1) + '.');
+  return n.toLowerCase();
+}
+// the name may take this headset: refused when the name is another headset's, or this headset already has another name
+function nameFree(fl, n, hw) {
+  if (fl[n] && fl[n].serial !== hw) throw new Fail(n + ' is already another headset (' + label(n, fl[n]) + '). Forget it first (fleet forget ' + n + ') or choose another name.');
+  const other = Object.keys(fl).find((k) => k !== n && fl[k].serial === hw);
+  if (other) throw new Fail('This headset (' + hw + ') is already ' + other + '. Forget that name first (fleet forget ' + other + '), or keep it.');
+}
+// connect to addr, wait for it to settle, and say what stands in the way: the entry
+async function connectTo(addr, what) {
+  let c = null;
+  for (let i = 0; i < 6; i++) { c = await connectQuiet(addr, 8000); if (c.ok) break; await sleep(1500); }
+  if (!c.ok) throw new Fail(what + ' did not answer over Wi-Fi at ' + addr + ' (' + c.text + '). This computer and the headset must be on the same Wi-Fi (a guest network often keeps devices apart).', 3);
+  const e = (await settle(addr, 5000)).find((x) => x.serial === addr);
+  if (e && e.state === 'unauthorized') throw new Fail(what + ' answered over Wi-Fi at ' + addr + ' but has not allowed this computer yet. Put it on, look for the question about debugging, allow it (tick Always allow), then run this again.', 3);
+  if (!e || e.state !== 'device') throw new Fail('adb connected to ' + addr + ' but lists it as ' + (e ? e.state : 'missing') + '. Run this again.', 3);
+  return e;
+}
+async function remember(n, e, addr, how) {
+  const hw = (await hwSerial(addr)) || e.serial;
+  const fl = fleetCfg();
+  nameFree(fl, n, hw);
+  fl[n] = { addr, serial: hw, model: modelName(e), how, at: new Date().toISOString() };
+  saveFleet(fl);
+  say(n + ': ' + [fl[n].model, hw].filter(Boolean).join(', ') + ', answers at ' + addr + ' (remembered in ' + configFile() + ').');
+  return 0;
+}
+async function cmdAdd() {
+  const n = checkName(F.args[0]);
+  if (F.args.length > 1) throw new Fail('add takes one name.\n\n' + USAGE);
+  if (F.connect) {   // (adb reaches it over Wi-Fi already: paired before, or switched by another tool)
+    const e = await connectTo(F.connect, 'The headset');
+    const paired = (await mdnsList()).some((m) => m.addr === F.connect && m.type === '_adb-tls-connect._tcp');
+    return await remember(n, e, F.connect, paired ? 'pair' : 'tcpip');
+  }
+  const all = await listDevices();
+  const cable = all.filter((d) => !d.net);
+  let d;
+  if (F.serial) {
+    d = cable.find((x) => x.serial === F.serial);
+    if (!d) throw new Fail('No device ' + F.serial + ' on the cable. adb sees: ' + (all.map((x) => x.serial + ' (' + (modelName(x) || x.state) + ')').join('; ') || 'nothing') + '.', 3);
+  } else {
+    const q = cable.filter((x) => x.state === 'device' && isQuest(x));
+    if (q.length > 1) throw new Fail('Several Quests on the cable: ' + q.map((x) => x.serial + ' (' + modelName(x) + ')').join('; ') + '. Say which with --serial <serial>.', 3);
+    d = q[0] || cable.find((x) => x.state === 'unauthorized');
+    if (!d) throw new Fail('No Quest on the cable. Plug the headset in with a data cable (once: after this it works over Wi-Fi), developer mode on for it, and allow USB debugging. Or, one that adb reaches over Wi-Fi already: fleet add ' + n + ' --connect <host:port>.', 3);
+  }
+  if (d.state === 'unauthorized') throw new Fail('The headset on the cable has not allowed this computer yet. Put it on, allow USB debugging (tick Always allow), then run this again.', 3);
+  if (d.state !== 'device') throw new Fail('The headset on the cable is ' + d.state + ': unplug it and plug it in again.', 3);
+  const run = runOf(d), hw = (await hwSerial(d.serial)) || d.serial;
+  nameFree(fleetCfg(), n, hw);
+  say(n + ': ' + modelName(d) + ' on the cable, ' + hw + '.');
+  const ip = await wifiIp(run);
+  if (!ip) throw new Fail('The headset is on no Wi-Fi (it has no Wi-Fi address). Put it on, join the same Wi-Fi as this computer (Settings, Wi-Fi), then run this again.', 3);
+  const addr = ip + ':' + F.port;
+  const t = await run(['tcpip', String(F.port)], { timeout: 15000 });
+  if (!t.ok || /error/i.test(t.out + t.err)) throw new Fail('The headset did not switch its adb to Wi-Fi: ' + firstLine(t) + '.');
+  say(n + ': its adb switched to Wi-Fi (port ' + F.port + '); connecting to ' + addr + ' ...');
+  await sleep(2000);   // (adb on the headset restarts)
+  const e = await connectTo(addr, 'The headset');
+  await remember(n, Object.assign({}, d, { serial: e.serial }), addr, 'tcpip');
+  console.log(['', 'The cable can go. Every fleet command finds ' + n + ' over Wi-Fi by itself; after a headset restart wireless adb is off:',
+    'plug it in once and run this again. All the headsets at once: node tools/bench/adb/adb.mjs fleet list', ''].join('\n'));
+  return 0;
+}
+async function cmdPair() {
+  const n = checkName(F.args[0]), hp = F.args[1], code = F.args[2];
+  if (!hostPort(hp) || !/^\d{6}$/.test(code || '') || F.args.length > 3) throw new Fail('Usage: fleet pair <name> <host:port> <code>: the address and the six-digit code its Wireless debugging shows under Pair device with pairing code.');
+  const hide = (s) => String(s).split(code).join('******');
+  const r = await adbRaw(['pair', hp, code], { timeout: 20000 });
+  const text = hide((String(r.out) + ' ' + String(r.err)).trim().split(/\r?\n/).find((l) => /pair|fail|error/i.test(l)) || firstLine(r));
+  if (!r.ok || !/successfully paired/i.test(text)) {
+    throw new Fail('The pairing was refused (' + text + '). The code and the port change each time the headset shows the pairing dialog: open it again (Wireless debugging, Pair device with pairing code) and run this with what it shows now.', 3);
+  }
+  const guid = (text.match(/guid=([^\]\s]+)/) || [])[1] || '';
+  say(n + ': paired with ' + hp + (guid ? ' (' + guid + ')' : '') + '.');
+  let addr = F.connect;
+  const ip = hp.split(':')[0];
+  for (let i = 0; i < 6 && !addr; i++) {
+    const e = (await mdnsList()).find((m) => m.type === '_adb-tls-connect._tcp' && (m.inst === guid || m.addr.split(':')[0] === ip));
+    if (e) addr = e.addr; else await sleep(1000);
+  }
+  if (!addr) throw new Fail('Paired, but adb did not find the address to connect to. On the headset\'s Wireless debugging screen, IP address & Port names it: run node tools/bench/adb/adb.mjs fleet add ' + n + ' --connect <host:port>.', 3);
+  const e = await connectTo(addr, 'The headset');
+  return await remember(n, e, addr, 'pair');
+}
+async function cmdForget() {
+  const fl = fleetCfg(), n = (F.args[0] || '').toLowerCase();
+  if (!fl[n] || F.args.length !== 1) throw new Fail('Usage: fleet forget <name> (named: ' + (Object.keys(fl).sort().join(', ') || 'none') + ').');
+  const r = fl[n];
+  delete fl[n];
+  saveFleet(fl);
+  if (r.addr && (await listDevices().catch(() => [])).some((d) => d.serial === r.addr)) await adbRaw(['disconnect', r.addr], { timeout: 5000 });
+  say('Forgot ' + label(n, r) + ' at ' + r.addr + '. The headset is left as it is (its adb goes back to the cable after its next restart).');
+  return 0;
+}
+
+// ---------- list, shot, lu ----------
+
+async function cmdList() {
+  const fl = fleetCfg(), names = namesOf(F.args, fl);
+  const { R, code } = await reached(names);
+  if (!names.length && !R.others.length) throw new Fail('No headset named yet, and adb sees no Quest. Name each once: node tools/bench/adb/adb.mjs fleet add <name> (on the cable), or fleet pair <name> <host:port> <code>.', 3);
+  const look = async (d) => {
+    const run = runOf(d), b = await run(['shell', 'dumpsys', 'battery'], { timeout: 8000 }), p = await run(['shell', 'dumpsys', 'power'], { timeout: 8000 });
+    const bat = b.ok ? parseBattery(b.out) : null, pw = p.ok ? parsePower(p.out) : null, lu = await luRead(run);
+    return { bat, awake: pw ? (pw.asleep ? 'asleep' : 'awake') : '', lu };
+  };
+  const rows = await Promise.all(R.items.map(async (it) => Object.assign({ it }, it.d ? await look(it.d) : {})).concat(R.others.map(async (d) => Object.assign({ it: { name: '', d, rec: null } }, await look(d)))));
+  await unforward();
+  const out = rows.map(({ it, bat, awake, lu }) => {
+    const x = lu && lu.x, w = luWords(x), d = it.d;
+    return { name: it.name || '', serial: d ? d.hw || d.serial : it.rec.serial, model: d ? modelName(d) || (it.rec && it.rec.model) : it.rec.model,
+      reached: d ? (d.net ? 'Wi-Fi ' + d.serial : 'cable') : 'NOT REACHED', battery: bat ? bat.level + ' %' + (bat.charging ? ', charging' : bat.full ? ', full' : '') : '', awake: awake || '',
+      bench: x ? x.hs : '', release: x ? x.rel : '', session: x ? x.xr || 'none' : '', room: w.room, lined: x && x.code ? w.lined + (w.how ? ' (' + w.how + ')' : '') : '',
+      page: lu && lu.why ? lu.why : '', why: it.d ? '' : it.why };
+  });
+  if (F.json) { console.log(JSON.stringify(out, null, 2)); return code; }
+  console.log(table(['name', 'serial', 'model', 'reached', 'battery', 'awake', 'bench id', 'release', 'session', 'room', 'lined up'],
+    out.map((o) => [o.name || '(no name)', o.serial, o.model, o.reached, o.battery, o.awake, o.bench, o.release, o.reached === 'NOT REACHED' ? '' : o.session, o.room, o.lined])));
+  for (const o of out) if (o.page && o.reached !== 'NOT REACHED') console.log((o.name || o.serial) + ': no page read: ' + o.page + '.');
+  if (R.others.length) console.log('A Quest without a name: node tools/bench/adb/adb.mjs fleet add <name> --connect <its address> (or on the cable: fleet add <name> --serial <its serial>).');
+  return code;
+}
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const hhmmss = (t) => new Date(t).toTimeString().slice(0, 8);
+// the contact sheet: one figure per headset, its picture (or why none), name, model, time, how and line-up; no image library
+export function sheetHtml(cells, at) {
+  const fig = (c) => c.file
+    ? `<figure><a href="${esc(c.file)}"><img src="${esc(c.file)}" alt="${esc(c.name)}"></a><figcaption><b>${esc(c.name)}</b> ${esc(c.model)} &middot; ${esc(hhmmss(c.t))} &middot; ${esc(c.how === 'metacam' ? 'capture service' : c.how)}${c.lu ? '<br>' + esc(c.lu) : ''}</figcaption></figure>`
+    : `<figure class="bad"><figcaption><b>${esc(c.name)}</b> ${esc(c.model)}: ${esc(c.why)}</figcaption></figure>`;
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Headsets at ${esc(hhmmss(at))}</title>
+<style>body{margin:16px;font:14px/1.4 system-ui,sans-serif;background:#111;color:#eee}h1{font-size:18px;margin:0 0 12px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:12px}figure{margin:0;padding:8px;background:#222;border-radius:6px}
+img{display:block;width:100%;height:auto;background:#000}figcaption{margin-top:6px}.bad{color:#f99}</style></head>
+<body><h1>Headsets at ${esc(hhmmss(at))} (${esc(new Date(at).toISOString().slice(0, 10))}): ${cells.filter((c) => c.file).length} of ${cells.length} captured</h1>
+<div class="g">
+${cells.map(fig).join('\n')}
+</div>
+<p>These pictures may show the room through the headsets' cameras: they stay on this computer; delete the folder when done.</p>
+</body></html>
+`;
+}
+async function cmdShot() {
+  const fl = fleetCfg(), names = namesOf(F.args, fl);
+  if (!names.length) throw new Fail('No headset named yet: node tools/bench/adb/adb.mjs fleet add <name>.', 3);
+  const { R, code } = await reached(names);
+  const at = Date.now(), dir = F.out || path.join(os.tmpdir(), 'airportnetworks-fleet', new Date(at).toISOString().replace(/[:.]/g, '-').slice(0, 19));
+  fs.mkdirSync(dir, { recursive: true });
+  // (each headset's capture at once; its line-up beside it, for the crosses)
+  const cells = await Promise.all(R.items.map(async (it) => {
+    const c = { name: it.name, model: it.d ? modelName(it.d) || it.rec.model : it.rec.model, t: Date.now() };
+    if (!it.d) return Object.assign(c, { why: 'cannot be reached: ' + it.why });
+    const run = runOf(it.d);
+    const [s, lu] = await Promise.all([devshot(run).catch((e) => ({ err: e.message })), luRead(run)]);
+    if (s.err) return Object.assign(c, { why: s.err });
+    c.t = Date.now(); c.how = s.how;
+    c.file = it.name + '-' + hhmmss(c.t).replace(/:/g, '') + (s.type === 'image/png' ? '.png' : '.jpg');
+    fs.writeFileSync(path.join(dir, c.file), s.buf);
+    const w = luWords(lu && lu.x);
+    if (lu && lu.x && lu.x.code) c.lu = 'room ' + w.room + ', lined up: ' + w.lined + (w.how ? ' (' + w.how + ')' : '') + (w.checked ? ', checked: ' + w.checked : '') + (w.text ? '. ' + w.text : '');
+    return c;
+  }));
+  await unforward();
+  const index = path.join(dir, 'index.html');
+  fs.writeFileSync(index, sheetHtml(cells, at));
+  for (const c of cells) if (c.file) say(c.name + ': ' + c.file + ' (' + (c.how === 'metacam' ? 'the capture service' : c.how) + ').'); else if (!c.why.startsWith('cannot be reached')) warn(c.name + ': no picture: ' + c.why);
+  say('The contact sheet: ' + index + ' (the pictures may show the room: delete the folder when done).');
+  return code || (cells.some((c) => !c.file) ? 3 : 0);
+}
+async function cmdLu() {
+  const fl = fleetCfg(), names = namesOf(F.args, fl);
+  if (!names.length) throw new Fail('No headset named yet: node tools/bench/adb/adb.mjs fleet add <name>.', 3);
+  const { R, code } = await reached(names);
+  const rows = await Promise.all(R.items.map(async (it) => ({ it, lu: it.d ? await luRead(runOf(it.d)) : null })));
+  await unforward();
+  if (F.json) { console.log(JSON.stringify(rows.map(({ it, lu }) => ({ name: it.name, reached: !!it.d, why: it.d ? (lu && lu.why) || '' : it.why, page: lu && lu.x ? lu.x : null, words: lu && lu.x ? luWords(lu.x) : null })), null, 2)); return code; }
+  console.log(table(['name', 'room', 'connection', 'session', 'lined up', 'how', 'checked', 'from the others', 'the headset says', 'who'],
+    rows.map(({ it, lu }) => {
+      if (!it.d) return [it.name, '', 'NOT REACHED'];
+      if (!lu || !lu.x) return [it.name, '', '', '', 'no page: ' + ((lu && lu.why) || 'not the app')];
+      const x = lu.x, w = luWords(x);
+      return [it.name, w.room || 'none', w.conn, x.xr || 'none', w.lined, w.how, w.checked, w.others, w.text, x.who];
+    })));
+  const lost = rows.filter(({ lu }) => lu && lu.x && lu.x.code && lu.x.status === 'connecting').map(({ it }) => it.name);
+  if (lost.length) console.log('Room connection lost on ' + lost.join(', ') + ': each reconnects by itself; the line-up shown is the headset\'s own reading.');
+  return code;
+}
+
+// ---------- realign, reopen ----------
+
+async function cmdRealign() {
+  const fl = fleetCfg(), names = namesOf(F.args, fl, { none: 'refuse' });
+  // (fix round: realignNow is not silent in the headset: it shows its Re-aligning notice, the orange crosses while it looks for
+  // its own spots, and in AR asks the wearer to check the line-up by eye once it has re-aligned, shared.js's eyeWant('realign'))
+  warn('Re-align acts AT ONCE, WITHOUT ASKING THE WEARER (the laptop\'s Re-align in Setting up a room asks them first): for headsets nobody wears, or by your choice. ' +
+    'The wearer still sees it: a Re-aligning notice, the orange crosses while it looks for its spots, and in AR, once it has re-aligned, a question to check the line-up by eye.');
+  const { R, code } = await reached(names);
+  let bad = code;
+  await Promise.all(R.items.filter((it) => it.d).map(async (it) => {
+    const run = runOf(it.d);
+    const r = await withPage(run, F.site, roomFirst, async (cdp) => {
+      const a = await evalOn(cdp, EXPR_REALIGN);
+      if (a.err || !a.v || !a.v.done) return { why: a.err || (a.v && a.v.why) || 'no answer' };
+      await sleep(3000);
+      const b = await evalOn(cdp, EXPR_LU);
+      return { x: b.v || null };
+    });
+    if (r.why) { warn(it.name + ': not re-aligned: ' + r.why + '.'); bad = bad || 1; return; }
+    const w = luWords(r.x);
+    say(it.name + ': re-aligned (room ' + w.room + '); 3 s later it says: ' + (w.text || w.lined) + '. Its crosses: fleet shot ' + it.name + '.');
+  }));
+  await unforward();
+  return bad;
+}
+async function cmdReopen() {
+  const fl = fleetCfg(), n = (F.args[0] || '').toLowerCase(), link = F.args[1] || '';
+  if (!fl[n] || F.args.length !== 2) throw new Fail('Usage: fleet reopen <name> <room link> (named: ' + (Object.keys(fl).sort().join(', ') || 'none') + ').');
+  let u;
+  try { u = new URL(link); } catch { throw new Fail('Not a link: ' + link); }
+  if (!/^https?:$/.test(u.protocol)) throw new Fail('The room link must be http or https.');
+  if (/['"\s\\`$]/.test(link)) throw new Fail('The room link may not contain quotes, spaces, backslashes, backticks or $.');
+  const site = u.origin + u.pathname;
+  const { R, code } = await reached([n]);
+  const it = R.items[0];
+  if (!it.d) return code;
+  const run = runOf(it.d), step = (m) => say(n + ': ' + m);
+  warn(n + ': the wearer loses AR and the shared space for 10 to 30 s.');
+  const k = await run(['shell', 'am', 'force-stop', BROWSER], { timeout: 15000 });
+  if (!k.ok || /Error|Exception/.test(k.out + k.err)) throw new Fail(n + ': Quest Browser was not force-stopped: ' + firstLine(k) + '.');
+  step('Quest Browser force-stopped.');
+  await sleep(1000);
+  // (the remote shell parses the line: the link goes in single quotes; it holds none, checked above)
+  const o = await run(['shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', "'" + link + "'", BROWSER], { timeout: 15000 });
+  if (!o.ok || /Error|Exception/.test(o.out + o.err)) throw new Fail(n + ': Quest Browser did not open the link: ' + firstLine(o) + '.');
+  step('opened ' + link + ' in Quest Browser.');
+  // the page, then its Enter AR button (up to 45 s: the browser starts, the app loads, the room joins)
+  let p = null, why = '';
+  const end = Date.now() + 45000;
+  while (Date.now() < end) {
+    p = await pageOf(run, site);
+    if (p.target) break;
+    why = p.why; await unforward(); await sleep(1500);
+  }
+  if (!p || !p.target) { await unforward(); throw new Fail(n + ': the page did not come up in 45 s: ' + why + '.', 4); }
+  let cdp;
+  try { cdp = await Cdp.open('ws://127.0.0.1:' + p.port + '/devtools/page/' + p.target.id); } catch (e) { await unforward(); throw new Fail(n + ': DevTools: ' + e.message, 4); }
+  try {
+    let rect = null, x = null;
+    while (Date.now() < end + 20000) {
+      const a = await evalOn(cdp, EXPR_AR).catch(() => ({}));
+      const b = await evalOn(cdp, EXPR_LU).catch(() => ({}));
+      x = b.v || x;
+      if (x && x.xr) { step('the page is in ' + x.xr.toUpperCase() + ' already.'); return 0; }
+      if (a.v) { try { rect = JSON.parse(a.v); } catch {} if (rect) break; }
+      await sleep(1000);
+    }
+    if (!rect) throw new Fail(n + ': the page shows no Enter AR button (is AR offered on this headset?).', 4);
+    step('the page is up' + (x ? ' (' + [x.code ? 'room ' + x.code : 'no room yet', x.rel].filter(Boolean).join(', ') + ')' : '') + '.');
+    const pt = pressPoint(rect);
+    if (pt.why) throw new Fail(n + ': ' + pt.why, 4);
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pt.x, y: pt.y, button: 'none', buttons: 0 });
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pt.x, y: pt.y, button: 'left', buttons: 1, clickCount: 1 });
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pt.x, y: pt.y, button: 'left', buttons: 0, clickCount: 1 });
+    step('pressed Enter AR (' + rect.id + ', a real input event).');
+    for (let i = 0; i < 30; i++) {
+      await sleep(500);
+      const b = await evalOn(cdp, EXPR_LU).catch(() => ({}));
+      if (b.v && b.v.xr) {
+        const w = luWords(b.v);
+        step('in ' + b.v.xr.toUpperCase() + (b.v.code ? ', room ' + b.v.code + ' (' + w.conn + ')' : '') + '. It lines up by itself (its kept spots or the shared space): fleet lu ' + n + ', fleet shot ' + n + '.');
+        return 0;
+      }
+    }
+    throw new Fail(n + ': pressed Enter AR, but no session started in 15 s. The browser may be asking a question on the headset (to allow AR for this site): someone has to answer it there once.', 4);
+  } finally { cdp.close(); await unforward(); }
+}
+
+// ---------- watch: one helper per headset ----------
+
+async function cmdWatch() {
+  const fl = fleetCfg(), names = namesOf(F.args, fl);
+  if (!names.length) throw new Fail('No headset named yet: node tools/bench/adb/adb.mjs fleet add <name>.', 3);
+  const w = Math.max(...names.map((n) => n.length));
+  const K = new Map(names.map((n) => [n, { ch: null, tries: 0, next: 0, busy: false, serial: '', lostAt: 0, look: 0, again: false }]));
+  let stopping = false;
+  say('Serving ' + names.join(', ') + ': one helper each (adb.mjs watch --serial <its address> --name <its name>). Ctrl+C stops them all.');
+  const pipe = (n, stream, err) => createInterface({ input: stream }).on('line', (l) => {
+    const k = K.get(n);
+    if (/Lost the headset/.test(l)) k.lostAt = k.lostAt || Date.now();
+    if (/The headset is back/.test(l)) k.lostAt = 0;
+    (err ? console.error : console.log)(n.padEnd(w) + ' | ' + scrub(l));
+  });
+  const start = async (n) => {
+    const k = K.get(n), [it] = (await reach([n])).items;
+    if (!it.d) { sayOnce('w:' + n, cantLine(it) + ' Trying again every minute.', true); k.next = Date.now() + 60000; return; }
+    said.delete('w:' + n);
+    if (it.note) say(n + ': ' + it.note + '.');
+    const ch = spawn(process.execPath, [ADB_MJS, 'watch', '--serial', it.d.serial, '--name', n, ...F.pass], { stdio: ['ignore', 'pipe', 'pipe'], env: process.env, windowsHide: true });
+    Object.assign(k, { ch, serial: it.d.serial, started: Date.now(), lostAt: 0, again: false });
+    pipe(n, ch.stdout, false); pipe(n, ch.stderr, true);
+    ch.on('exit', (c, sig) => {
+      k.ch = null;
+      if (stopping) return;
+      const quick = Date.now() - k.started < 60000 && !k.again;
+      k.tries = quick ? k.tries + 1 : 0;
+      const wait = k.again ? 0 : Math.min(60000, 10000 * 2 ** Math.min(k.tries - 1, 3));
+      k.next = Date.now() + Math.max(0, wait);
+      if (!k.again) say(n + ': its helper ended (' + (sig || 'exit ' + c) + '); starting it again in ' + Math.round(wait / 1000) + ' s.');
+    });
+  };
+  const tick = async () => {
+    for (const [n, k] of K) {
+      if (stopping || k.busy) continue;
+      k.busy = true;
+      try {
+        if (!k.ch && Date.now() >= k.next) await start(n);
+        // (its helper has tried the same address for two minutes: the headset may have another now; found, the helper is
+        // started again there)
+        else if (k.ch && k.lostAt && Date.now() - k.lostAt > 120000 && Date.now() > k.look) {
+          k.look = Date.now() + 60000;
+          const [it] = (await reach([n])).items;
+          if (it.d && it.d.serial !== k.serial) { say(n + ': found at ' + it.d.serial + ' (its helper looked at ' + k.serial + '): starting it there.'); k.again = true; k.ch.kill('SIGINT'); }
+        }
+      } catch (e) { sayOnce('e:' + n, n + ': ' + e.message, true); k.next = Date.now() + 60000; }
+      k.busy = false;
+    }
+  };
+  await tick();
+  const iv = setInterval(() => { tick().catch(() => {}); }, 2000);
+  return await new Promise((res) => {
+    const stop = (sig) => {
+      if (stopping) return;
+      stopping = true; clearInterval(iv);
+      say('Stopping every helper (each puts its headset\'s sleep back) ...');
+      // (on Windows Ctrl+C reaches each helper through the console; a kill there would end it before it puts sleep back)
+      for (const k of K.values()) if (k.ch && !(process.platform === 'win32' && sig === 'SIGINT')) { try { k.ch.kill(sig); } catch {} }
+      const end = Date.now() + 30000;
+      const wait = setInterval(() => { if ([...K.values()].every((k) => !k.ch) || Date.now() > end) { clearInterval(wait); res(sig === 'SIGTERM' ? 143 : 130); } }, 200);
+    };
+    process.on('SIGINT', () => stop('SIGINT'));
+    process.on('SIGTERM', () => stop('SIGTERM'));
+  });
+}
+
+// ---------- start ----------
+
+export async function main(argv) {
+  try { parse(argv); } catch (e) { console.error(scrub(e.message)); return e.code || 1; }
+  const quit = async () => { await unforward(); process.exit(130); };
+  if (F.sub !== 'watch') process.on('SIGINT', quit);
+  try {
+    return await ({ add: cmdAdd, pair: cmdPair, forget: cmdForget, list: cmdList, shot: cmdShot, lu: cmdLu, realign: cmdRealign, reopen: cmdReopen, watch: cmdWatch })[F.sub]();
+  } catch (e) {
+    await unforward();
+    if (e && e.missing) { warn('adb was not found.'); return 3; }
+    warn(e instanceof Fail ? e.message : 'Error: ' + ((e && e.message) || e));
+    return e instanceof Fail ? e.code : 1;
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv.slice(2)).then((c) => process.exit(c));

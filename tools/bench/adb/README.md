@@ -9,6 +9,8 @@ bench job, device screenshots, and is kept awake. The design is `tools/bench/SPE
 node tools/bench/adb/adb.mjs [check|wake|open|enter|stats|shot|watch|wireless [off]] [options]
 ```
 
+Several headsets at once, each by a name: `node tools/bench/adb/adb.mjs fleet ...` (below, "Several headsets over Wi-Fi").
+
 | Command | Does |
 | --- | --- |
 | `check` (the default) | finds the headset, its battery (level, charging or not, temperature), the browser's DevTools, the bench page's phase, and the relay's bench |
@@ -77,6 +79,73 @@ is off after every headset restart: the helper then says *plug the cable in once
 wireless*. A headset that sleeps may let its Wi-Fi sleep too (the helper keeps it awake while it runs). Charging warms
 the headset, and a warm headset slows itself down: the statistics show the temperature, and `check`, the watch log and
 the statistics' notes show the battery and whether it charges (a warning below 20 % and not charging).
+
+## Several headsets over Wi-Fi (L3, SPEC 36)
+
+For the owner's two Quest 3 and two Quest 2 (8 December 2026: "prepare for multiple headsets via wireless adb right away"):
+every headset goes by a short name you give it once (`q3a`, `q3b`, `q2a`, `q2b`: a letter, then up to 15 letters, digits or
+`-`), and `fleet` serves them all at once over Wi-Fi. The single headset's way above is unchanged; the names sit beside its
+one address in the same file (`adb.json`, under `fleet`; never the relay's password, never a pairing code). Not yet tried on
+a real headset: everything below is tested against a stand-in adb only.
+
+```
+node tools/bench/adb/adb.mjs fleet <add|pair|forget|list|shot|lu|realign|reopen|watch> [options]
+```
+
+**Once per headset** (each on the same Wi-Fi as this computer; developer mode on for it):
+
+- The cable way, any Quest: plug it in, then `node tools/bench/adb/adb.mjs fleet add q3a`. It switches the headset's adb
+  to Wi-Fi (`adb tcpip 5555`), connects (`adb connect <its address>:5555`) and remembers it as `q3a`. With several on the
+  cable it asks which: `fleet add q3b --serial <serial>` (`adb devices -l` lists them). Then the cable can go. After a
+  headset restart its wireless adb is off: plug it in once and run the same `fleet add` again (`fleet list` says so).
+- Pairing, without a cable (a headset whose developer settings offer *Wireless debugging*: on, then *Pair device with
+  pairing code*): `node tools/bench/adb/adb.mjs fleet pair q2b <host:port> <code>` with the address and the six-digit code
+  that dialog shows. It pairs (`adb pair`), finds the address to connect to by adb's mDNS (or `--connect <host:port>` from
+  the *IP address & Port* line of the Wireless debugging screen), connects and remembers it. Its port changes whenever
+  Wireless debugging restarts: every fleet command finds it again by mDNS and remembers the new one. After a headset
+  restart, turn Wireless debugging on again (pair again only if it asks). The code is good for that one pairing only: it
+  is never printed or kept, but `adb pair` takes it on its command line, so the computer's process list shows it for the
+  second or two the pairing takes.
+- A headset adb reaches over Wi-Fi already: `fleet add <name> --connect <host:port>`.
+- `fleet forget <name>` drops a name (the headset is left as it is). A name already taken, a headset that has a name
+  already, `all`, or eight letters and digits (that reads as a bench page's id) are refused.
+
+**Serving all four:** in one terminal, with the relay's password as in the first try below (`NOTES_TOKEN`):
+
+```
+node tools/bench/adb/adb.mjs fleet watch          (every named headset; or: fleet watch q3a q2a)
+```
+
+It starts one `adb.mjs watch --serial <its address> --name <its name>` per headset (one process each: adb.mjs keeps one
+device's page, log, clock and awake setting, so a process each reuses all of it, and one headset's hung adb call never
+stalls the others). Every line is marked with the headset's name (`q3a | ...`). A helper that ends is started again
+(after 10 s, backing off to 60 s); one that has lost its headset for two minutes is moved to wherever the headset answers
+now (mDNS). A headset that cannot be reached gets one clear line, and is tried again every minute; the others go on.
+Ctrl+C stops them all, each putting its headset's sleep back. Each bench page must be open on its headset (`fleet
+reopen`, or Quest Browser by hand) with the relay's password entered once.
+
+What the cloud sees: `node tools/bench/bench.mjs status` has a *name* column, the helper's name beside its page, and
+`--hs` takes the name (`send report --hs q2a`, `send devshot --to adb --hs q3a`): it is read as that page's id (the
+name's newest entry: the relay keeps one entry a name, so a helper whose page's id changed is beside the new page). Until a
+helper has read its page's id it asks as `adb`, takes no other headset's jobs, and `--hs <name>` is refused (exit 3): its
+bench page is not open, still loading, or the helper has just started. The helper opens the bench page by itself (when it
+starts, and again after two minutes without one); to open it at once, on this computer: `node tools/bench/adb/adb.mjs open
+--serial <its address>` (the address `fleet list` shows under *reached*), or Quest Browser by hand.
+
+| `fleet` command | Does |
+| --- | --- |
+| `list` (the default) `[--json]` | each named headset: serial, model (*Quest 3*, *Quest 2*), how reached, battery, awake or asleep, the bench page's id and release, its session, room and line-up; one line for each not reached (exit 3); a Quest adb sees without a name is listed too |
+| `shot [<name ...>\|all] [--out <dir>]` | a capture of every headset at the same moment (Meta's capture service, else `screencap`), saved as `<name>-<hhmmss>.png` in one folder (default the temporary folder's `airportnetworks-fleet/<time>`) with `index.html`, a contact sheet: each picture with its name, model, time and line-up. The pictures may show the room: delete the folder when done |
+| `lu [<name ...>\|all] [--json]` | each page's line-up, read over DevTools: room, connection (*LOST: reconnecting* when its room socket is gone: the reading is the headset's own, so it works then too), session, lined up or not and how, its check (*2 cm at spot A*, *by eye*), how far from another's calibration, what the headset says, who |
+| `realign <name ...\|all>` | `HOST.room.realignNow()` on each page, **at once and without asking the wearer** (the laptop's *Re-align* asks first): for headsets nobody wears, or by your choice; its line-up 3 s later. The wearer still sees it: a *Re-aligning* notice, the orange crosses while it looks for its own spots, and in AR, once it has re-aligned, a question to check the line-up by eye |
+| `reopen <name> <room link>` | Quest Browser force-stopped, the link opened, *Enter AR* pressed over DevTools with a real input event, each step said; the wearer loses AR and the shared space for 10 to 30 s. A browser question (allow AR for this site) still needs a person once |
+| `add`, `pair`, `forget`, `watch` | above |
+
+Options: `--site <url>` (the pages looked at; default the test place; at an event `--site https://stories.lbi-netmed.com/`),
+`--adb <path>`; for `watch`, passed to each helper: `--relay`, `--xr`, `--no-awake`, `--press-gap`, `--keep-traces`.
+What fleet evaluates in a page: three fixed expressions in `fleet.mjs` (`EXPR_LU` reads, `EXPR_REALIGN` acts, `EXPR_AR`
+finds the Enter AR button), nothing else. Exit: 0 fine, 1 an error or usage, 3 a headset not reached (the others still
+served), 4 not entered (`reopen`).
 
 ## A phone (SPEC 26)
 
@@ -186,7 +255,9 @@ Devices, Headset settings, Developer mode). First give the shell the relay's pas
 
 ## Its test
 
-`node tools/bench/adb/test.mjs [--tmp <folder>]`: no headset. A stand-in adb (`shim/adb.mjs`, behind an executable `adb`
+`node tools/bench/adb/test.mjs [--tmp <folder>] [--only <round,round>]`: no headset (about six minutes whole; `--only` runs
+some of its rounds, `parse`, `find`, `open`, `watch`, `relayid`, `zoom`, `wireless`, `phone`, `traces`, `record`, `fleet`,
+`password`, so each run fits a ten-minute command; its temporary folder is `--tmp`, else one in `TMPDIR`). A stand-in adb (`shim/adb.mjs`, behind an executable `adb`
 the test writes into its temporary folder; on Windows it is given as `--adb shim/adb.mjs`), a headless Chromium with a
 remote-debugging port in place of Quest Browser's DevTools, a stand-in relay and a stand-in bench page. It checks no
 device, two devices, unauthorised, not a Quest, no adb; the battery read and a low one warned of; wireless on no Wi-Fi,
@@ -199,7 +270,7 @@ again after a reload, an adb job taken before any page is known (asked as `adb`,
 own job (devshot, vrapi, vrapi onto another job, vrapi with `sec` and with no window), the page's id from the relay when
 no page can be read, statistics of three line shapes with unreadable lines attached to a
 page job and none to `adb: false`, all with the headset's clock five minutes ahead of the computer's; Ctrl+C putting the
-awake setting back; a page at device pixel ratio 2, pinch-zoomed with the button in view (pressed) and out of view (said,
+awake setting back; an mDNS instance matched to a serial by its whole name; a page at device pixel ratio 2, pinch-zoomed with the button in view (pressed) and out of view (said,
 not pressed); the password in no output, adb command or address. Quest Browser's own page zoom (not pinch) is not
 tried: desktop Chromium has no stand-in for it. The shorter loop's rounds: a phone (`SHIM_DEVICES=phone` and `both`:
 `--phone` finding it beside a Quest, the Quest without it, a lone phone still refused, `open` starting Chrome and
@@ -211,4 +282,14 @@ the raw trace only with `--keep-traces`; a stream of unlisted names, safe and no
 a thread and the rest counted, none of the unsafe ones in the table; blocked waits by their chains of callers and when
 in the frame, worked out by hand); the recording (`SHIM_RECORD=ok`, `none`, `empty`: `auto` falling back to
 `screenrecord`, the file saved and its size read back, the device file deleted after a good pull and not after an empty
-one, the still with `ffmpeg` and said without). Everything only the Quest or a phone can show stays untested.
+one, the still with `ffmpeg` and said without); several headsets (`SHIM_DEVICES=fleet`: two Quest 3 and two Quest 2, each with
+its own stand-in DevTools listing only its page as Quest Browser's): `fleet add` on the cable (one, several and `--serial`,
+a Quest 2 named as one, a name taken twice refused), `pair` (a wrong code refused and never printed, the TLS address by
+mDNS), the names in the config beside the single headset's address, `list` (each row; one off the network and one
+restarted, each a clear line and exit 3; a paired one whose port changed found again by mDNS and remembered; `--json`),
+`shot` (four captures overlapping in time, a Quest 2's by `screencap`, the contact sheet), `lu` (a lost room connection),
+`realign` (one, all, none refused), `reopen` (force-stop before the link, in single quotes, a trusted press, no other
+headset touched; bad links refused), `forget`, `add --connect`, `watch` of two (each line marked, each asking the relay
+with its name and own page's id, one dropping and coming back, Ctrl+C putting each headset's sleep back), and the single
+headset's `wireless`, `check` and `wireless off` keeping the names. Everything only the Quest or a phone can show stays
+untested.

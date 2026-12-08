@@ -152,7 +152,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   served by the site, never cached (`sw.js`), the relay's `APP_DIRS`/`APP_DEEP`. `relay/bench.mjs` - its jobs' store and
   checks (beside the notes, `.notes/.bench/`). `tools/bench/` - `SPEC.md` (the design), `bench.mjs` (the cloud's tool:
   status, send, run, whole, jobs, show, pic, devshot, cancel), `whole-step.js` (the whole-story run's script step,
-  SPEC 20), `test.mjs` (its test), `adb/` (the adb helper for the owner's computer). ("The headset bench" in shell.md.)
+  SPEC 20), `test.mjs` (its test), `adb/` (the adb helper for the owner's computer; its `fleet.mjs`, L3, 8 December 2026: several headsets by name over
+  Wi-Fi, `adb.mjs fleet ...`, SPEC 36). ("The headset bench" in shell.md.)
   v250 (the shorter loop, SPEC 21 to 31): `relay/overlay.mjs` (the overlay: a package's uncommitted files in the relay's
   memory, `--bench-overlay`); `tools/bench/cmd/` (the tool's commands split off: `lib`, `ab`, `budget`, `replay`,
   `checks`, `overlay`, `show`); `tools/bench/test-tool.mjs` (the tool's test, no browser); `tools/bench/budgets/` (the

@@ -234,7 +234,8 @@ hand-back of one never begun queues it again.
 **The shorter loop** (30 November 2026, `tools/bench/SPEC.md` 21 to 29) adds, on a relay with `--bench`: the page steps
 `ab`, `budget` and `replay`, the adb helper's `trace` and `record`, an adb job's `kind` (`quest`, the default, or `phone`:
 a job for no headset in particular goes only to a helper of its kind, which asks `GET /api/bench/next?role=adb&kind=...`;
-`GET /api/bench` lists each helper by its page's id and kind), and a phone's battery and thermal rows as `phone` in the
+`GET /api/bench` lists each helper by its page's id and kind; since L3, SPEC 36.4, a helper may add `&name=<name>`, the
+name the owner gave its headset, checked and listed beside it and on its page's row, which the cloud's `--hs` takes), and a phone's battery and thermal rows as `phone` in the
 helper's `/adb` lines. Notes keep a replay snapshot (`snap`, at most 24 KB, checked; dropped with `warn` when it is not
 right) only on a relay with `--bench` (another drops it without a word), and a failed test line's tag (`check`).
 

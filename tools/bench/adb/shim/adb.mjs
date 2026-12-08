@@ -4,7 +4,8 @@
 //   SHIM_DIR       folder for adb.log (required)
 //   SHIM_DEVICES   one (default) | none | two | unauth | other | wifi (no cable: only what adb connect reached) | phone (a
 //                  Pixel 8 alone: Chrome's DevTools socket, no VrApi lines, dumpsys battery, thermalservice and power,
-//                  screencap an error) | both (a Quest and that phone)
+//                  screencap an error) | both (a Quest and that phone) | fleet (two Quest 3 and two Quest 2 over Wi-Fi,
+//                  each with its own DevTools: SHIM_DEVTOOLS_MAP; see fleetMain below)
 //   SHIM_RECORD    ok (default: screenrecord writes a small valid MP4) | none (an error, no file) | empty (a zero-length file)
 //   SHIM_METACAM   (unset: the capture service refuses) | ok (START_CAPTURE and STOP_CAPTURE answered, no file made) | nostop
 //                  (START_CAPTURE answered, STOP_CAPTURE refused) | file (both answered, STOP_CAPTURE leaves a video in
@@ -97,7 +98,187 @@ const video = () => { const b = Buffer.from(MP4, 'base64'), f = Buffer.alloc(122
 const pad = (n) => String(n).padStart(5, ' ');
 const line = (t, body, tag = 'VrApi') => (t / 1000).toFixed(3).padStart(15, ' ') + pad(1234) + pad(1290) + ' I ' + tag.padEnd(8, ' ') + ': ' + body + '\n';
 
+// ---------- SHIM_DEVICES=fleet: four headsets at once (L3, tools/bench/adb/fleet.mjs) ----------
+// Two Quest 3 and two Quest 2, each with its own Wi-Fi address, battery and DevTools (SHIM_DEVTOOLS_MAP: {"<serial>": port},
+// each a stand-in for that headset's Quest Browser). On the cable only those $SHIM_DIR/fleet-net.json's `cable` names; q2b
+// offers Wireless debugging (pairing at pairPort with `code`, then a TLS port, wdPort, that adb's mDNS lists). The test's
+// knobs in fleet-net.json: cable, down (off the network), restart (wireless adb off), asleep, wdPort, pairPort, code. The
+// shim's own state in fleet-state.json: tcpip ports, the paired ones, the connected addresses, the woken. Each capture
+// (metacam's TAKE_SCREENSHOT or screencap) takes 1.5 s and is written to fleet-shots.jsonl with its start and end.
+const FLEET = [
+  { hw: '2G0YC1ZF8B0123', model: 'Quest_3', product: 'eureka', ip: '192.168.1.31', bat: { level: 87, status: 2, ac: true, usb: false, temp: 312 }, metacam: true },
+  { hw: '2G0YC1ZF8B0456', model: 'Quest_3', product: 'eureka', ip: '192.168.1.32', bat: { level: 64, status: 3, ac: false, usb: false, temp: 330 }, metacam: true },
+  { hw: '1WMHH81A2B0001', model: 'Quest_2', product: 'hollywood', ip: '192.168.1.33', bat: { level: 41, status: 3, ac: false, usb: false, temp: 305 }, metacam: false },
+  { hw: '1WMHH81A2B0002', model: 'Quest_2', product: 'hollywood', ip: '192.168.1.34', bat: { level: 15, status: 3, ac: false, usb: false, temp: 340 }, metacam: true, wd: true },
+];
+const PNG1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+async function fleetMain() {
+  const SF = path.join(dir, 'fleet-state.json'), NF = path.join(dir, 'fleet-net.json');
+  const fresh = () => Object.assign({ tcpip: {}, paired: [], connected: [], woken: [] }, rd(SF, {}));
+  const fs0 = fresh();
+  // (several shims run at once, as fleet.mjs asks each headset in parallel: a change of state is made under a lock, on the
+  // state read again, and written whole by a rename, so no reader sees half a file and no change is lost; adb's own server
+  // keeps one list)
+  const fsave = () => { const t = SF + '.' + process.pid; fs.writeFileSync(t, JSON.stringify(fs0)); fs.renameSync(t, SF); };
+  const locked = async (f) => {
+    const L = SF + '.lock';
+    let fd = null;
+    for (let i = 0; i < 300 && fd === null; i++) { try { fd = fs.openSync(L, 'wx'); } catch (e) { if (e.code !== 'EEXIST') throw e; await new Promise((r) => setTimeout(r, 10)); } }
+    try { Object.assign(fs0, fresh()); return f(); } finally { if (fd !== null) { fs.closeSync(fd); fs.unlinkSync(L); } }
+  };
+  const knobs = () => Object.assign({ cable: [], down: [], restart: [], asleep: [], wdPort: 37123, pairPort: 41234, code: '482913' }, rd(NF, {}));
+  let N = knobs();
+  const MAP = (() => { try { return JSON.parse(process.env.SHIM_DEVTOOLS_MAP || '{}'); } catch { return {}; } })();
+  const byIp = (addr) => FLEET.find((d) => d.ip === String(addr || '').split(':')[0]);
+  // an address adb connect reached: device; offline when the headset left the network, restarted, or the port is no longer one it listens on
+  const addrState = (addr) => {
+    if (!fs0.connected.includes(addr)) return null;
+    const d = byIp(addr), port = +addr.split(':')[1];
+    if (!d || N.down.includes(d.hw) || N.restart.includes(d.hw)) return 'offline';
+    return port === fs0.tcpip[d.hw] || (d.wd && port === N.wdPort && fs0.paired.includes(d.hw)) ? 'device' : 'offline';
+  };
+  const devOf = (x) => (isAddr(x) ? byIp(x) : FLEET.find((d) => d.hw === x && N.cable.includes(d.hw)));
+  const stOf = (x) => (isAddr(x) ? addrState(x) : N.cable.includes(x) && FLEET.some((d) => d.hw === x) ? 'device' : null);
+  const entry = (sr, d, how) => sr + '\tdevice ' + (how === 'usb' ? 'usb:1-' + (FLEET.indexOf(d) + 1) + ' ' : '') + 'product:' + d.product + ' model:' + d.model + ' device:' + d.product + ' transport_id:' + (FLEET.indexOf(d) + (how === 'usb' ? 3 : 11)) + '\n';
+  const c = a.join(' ');
+  if (a[0] === 'devices') {
+    let s = 'List of devices attached\n';
+    for (const d of FLEET) if (N.cable.includes(d.hw)) s += entry(d.hw, d, 'usb');
+    for (const addr of fs0.connected) { const x = addrState(addr), d = byIp(addr); s += x === 'device' ? entry(addr, d, 'net') : addr + '\t' + x + ' transport_id:20\n'; }
+    return say(s + '\n');
+  }
+  if (a[0] === 'connect') return locked(() => {
+    const addr = String(a[1] || ''), d = byIp(addr), port = +addr.split(':')[1];
+    if (!d || N.down.includes(d.hw)) return say("failed to connect to '" + addr + "': No route to host\n", 1);
+    if (N.restart.includes(d.hw)) return say("failed to connect to '" + addr + "': Connection refused\n", 1);
+    const tls = d.wd && port === N.wdPort;
+    if (!(port === fs0.tcpip[d.hw] || tls)) return say("failed to connect to '" + addr + "': Connection refused\n", 1);
+    if (tls && !fs0.paired.includes(d.hw)) return say('failed to authenticate to ' + addr + '\n', 1);
+    if (addrState(addr) === 'device') return say('already connected to ' + addr + '\n');
+    if (!fs0.connected.includes(addr)) fs0.connected.push(addr);
+    fsave();
+    return say('connected to ' + addr + '\n');
+  });
+  if (a[0] === 'disconnect') return locked(() => {
+    const addr = a[1];
+    if (addr && !fs0.connected.includes(addr)) return say("error: no such device '" + addr + "'\n", 1);
+    fs0.connected = addr ? fs0.connected.filter((x) => x !== addr) : []; fsave();
+    return say('disconnected ' + (addr || 'everything') + '\n');
+  });
+  if (a[0] === 'pair') return locked(() => {
+    const hp = String(a[1] || ''), d = byIp(hp);
+    if (!d || !d.wd || N.down.includes(d.hw)) return say('Failed: Unable to start pairing client.\n', 1);
+    if (+hp.split(':')[1] !== N.pairPort || a[2] !== N.code) return say('Failed: Wrong password or connection was dropped.\n', 1);
+    if (!fs0.paired.includes(d.hw)) fs0.paired.push(d.hw);
+    fsave();
+    return say('Successfully paired to ' + hp + ' [guid=adb-' + d.hw + '-AbCdEf]\n');
+  });
+  if (c === 'mdns services') {
+    let s = 'List of discovered mdns services\n';
+    for (const d of FLEET) if (d.wd && !N.down.includes(d.hw) && !N.restart.includes(d.hw)) s += 'adb-' + d.hw + '-AbCdEf\t_adb-tls-connect._tcp\t' + d.ip + ':' + N.wdPort + '\nadb-' + d.hw + '-AbCdEf\t_adb-tls-pairing._tcp\t' + d.ip + ':' + N.pairPort + '\n';
+    return say(s);
+  }
+  if (!target) {
+    const n = FLEET.filter((d) => N.cable.includes(d.hw)).length + fs0.connected.filter((x) => addrState(x) === 'device').length;
+    if (n !== 1) { process.stderr.write(n ? 'error: more than one device/emulator\n' : 'error: no devices/emulators found\n'); process.exitCode = 1; return; }
+  }
+  const x = target ? stOf(target) : 'device';
+  if (x !== 'device') { process.stderr.write(x ? 'error: device ' + x + '\n' : "error: device '" + target + "' not found\n"); process.exitCode = 1; return; }
+  const d = target ? devOf(target) : FLEET.find((e) => N.cable.includes(e.hw)) || byIp(fs0.connected.find((y) => addrState(y) === 'device'));
+  const port = +MAP[d.hw] || 0;
+  if (a[0] === 'get-state') return say('device\n');
+  if (a[0] === 'tcpip') {
+    if (isAddr(target)) return say('error: tcpip needs the device on the cable here\n', 1);
+    return locked(() => { fs0.tcpip[d.hw] = +a[1]; fsave(); return say('restarting in TCP mode port: ' + a[1] + '\n'); });
+  }
+  if (c === 'shell getprop ro.serialno') return say(d.hw + '\n');
+  if (c === 'shell ip -f inet addr show wlan0') return say('35: wlan0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500\n    inet ' + d.ip + '/24 brd 192.168.1.255 scope global wlan0\n');
+  if (c === 'shell ip route') return say('192.168.1.0/24 dev wlan0 proto kernel scope link src ' + d.ip + '\n');
+  if (c === 'shell cat /proc/net/unix') return say('Num       RefCount Protocol Flags    Type St Inode Path\n0000000000000000: 00000002 00000000 00010000 0001 01 51235 @chrome_devtools_remote\n');
+  if (a[0] === 'forward') {
+    if (a[1] === '--remove' || a[1] === '--remove-all') return say('');
+    if (a[2] === 'localabstract:chrome_devtools_remote' && port) return say(port + '\n');
+    return say('error: cannot bind listener: cannot connect to the socket\n', 1);
+  }
+  const nav = async (url) => {
+    // (this headset's page, through its DevTools stand-in)
+    const list = await (await fetch('http://127.0.0.1:' + port + '/json/list')).json();
+    const t = list.find((y) => y.type === 'page');
+    if (!t) return;
+    await new Promise((ok) => {
+      const ws = new WebSocket('ws://127.0.0.1:' + port + '/devtools/page/' + t.id);
+      ws.addEventListener('open', () => ws.send(JSON.stringify({ id: 1, method: 'Page.navigate', params: { url } })));
+      ws.addEventListener('message', () => { ws.close(); ok(); });
+      ws.addEventListener('error', () => ok());
+      setTimeout(ok, 3000);
+    });
+  };
+  if (c === 'shell am force-stop com.oculus.browser') { await nav('about:blank'); return say(''); }
+  if (a[0] === 'shell' && a[1] === 'am' && a[2] === 'start') {
+    const url = String(a[a.indexOf('-d') + 1] || '').replace(/^'|'$/g, '');
+    await nav(url);
+    return say('Starting: Intent { act=android.intent.action.VIEW dat=' + url.split('#')[0] + '... pkg=' + a[a.length - 1] + ' }\n');
+  }
+  if (a[0] === 'shell' && a[1] === 'am' && a[2] === 'broadcast') return say('Broadcasting: Intent { act=' + a[4] + ' flg=0x400000 }\nBroadcast completed: result=0\n');
+  if (a[0] === 'shell' && a[1] === 'dumpsys' && a[2] === 'battery') {
+    const b = d.bat;
+    return say('Current Battery Service state:\n  AC powered: ' + b.ac + '\n  USB powered: ' + b.usb + '\n  Wireless powered: false\n  status: ' + b.status + '\n  health: 2\n  present: true\n  level: ' + b.level + '\n  scale: 100\n  temperature: ' + b.temp + '\n');
+  }
+  if (a[0] === 'shell' && a[1] === 'dumpsys' && a[2] === 'power') {
+    const asleep = N.asleep.includes(d.hw) && !fs0.woken.includes(d.hw);
+    return say('Power Manager State:\n  mWakefulness=' + (asleep ? 'Asleep' : 'Awake') + '\n\nDisplay Power: state=' + (asleep ? 'OFF' : 'ON') + '\n');
+  }
+  if (a[0] === 'shell' && a[1] === 'dumpsys' && a[2] === 'thermalservice') return say('Thermal Status: 0\n');
+  if (a[0] === 'shell' && a[1] === 'input' && a[2] === 'keyevent' && a[3] === 'KEYCODE_WAKEUP') return locked(() => { if (!fs0.woken.includes(d.hw)) fs0.woken.push(d.hw); fsave(); return say(''); });
+  if (a[0] === 'shell' && (a[1] === 'input' || (a[1] === 'wm' && a[2] === 'dismiss-keyguard'))) return say('');
+  const shot = async (how) => {
+    const t0 = Date.now();
+    await new Promise((r) => setTimeout(r, 1500));
+    fs.appendFileSync(path.join(dir, 'fleet-shots.jsonl'), JSON.stringify({ hw: d.hw, how, t0, t1: Date.now() }) + '\n');
+  };
+  const SHOTD = path.join(dir, 'fleet-device', d.hw);
+  if (a[0] === 'shell' && a[1] === 'am' && a[2] === 'startservice') {
+    const act = a[a.indexOf('-a') + 1];
+    if (act === 'TAKE_SCREENSHOT' && d.metacam) {
+      await shot('metacam');
+      fs.mkdirSync(SHOTD, { recursive: true });
+      fs.writeFileSync(path.join(SHOTD, 'com.oculus.vrshell-' + Date.now() + '.png'), Buffer.from(PNG1, 'base64'));
+      return say('Starting service: Intent { act=' + act + ' cmp=com.oculus.metacam/.capture.CaptureService }\n');
+    }
+    return say('Error: Not found; no service started.\n');
+  }
+  if (a[0] === 'shell' && a[1] === 'ls' && a[a.length - 1] === '/sdcard/Oculus/Screenshots') {
+    const fl = fs.existsSync(SHOTD) ? fs.readdirSync(SHOTD).sort().reverse() : [];
+    if (fl.length) return say(fl.join('\n') + '\n');
+    process.stderr.write('ls: /sdcard/Oculus/Screenshots: No such file or directory\n'); process.exitCode = 1; return;
+  }
+  if (a[0] === 'exec-out' && a[1] === 'cat') {
+    const f = path.join(SHOTD, path.basename(String(a[2])));
+    if (!fs.existsSync(f)) { process.stderr.write(a[2] + ': No such file or directory\n'); process.exitCode = 1; return; }
+    process.stdout.write(fs.readFileSync(f));
+    return;
+  }
+  if (a[0] === 'exec-out' && a[1] === 'screencap') { await shot('screencap'); process.stdout.write(Buffer.from(PNG1, 'base64')); return; }
+  if (a[0] === 'logcat') {
+    // (one line a second while the headset answers at this address)
+    const sec = +process.env.SHIM_LOG_SEC || 120, t0 = Date.now();
+    let n = 0;
+    for (let k = 3; k >= 1; k--) out(line(Date.now() - k * 1000, SHAPES[n % 3](n++)));
+    await new Promise((done) => {
+      const iv = setInterval(() => {
+        Object.assign(fs0, fresh()); N = knobs();
+        out(line(Date.now(), SHAPES[n % 3](n++)));
+        if (Date.now() - t0 > sec * 1000) { clearInterval(iv); done(); }
+        if (target && stOf(target) !== 'device') { clearInterval(iv); process.exitCode = 1; done(); }
+      }, 1000);
+    });
+    return;
+  }
+  say('shim adb: not understood: ' + c + '\n', 1);
+}
+
 async function main() {
+  if (MODE === 'fleet') return fleetMain();
   const c = a.join(' ');
   if (target && a[0] !== 'devices') {
     const x = stateOf(target);
