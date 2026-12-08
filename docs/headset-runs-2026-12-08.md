@@ -1,8 +1,9 @@
 # The headset runs of 8 December 2026
 
 What the Quest 3 on the bench (`qt3r5nuh`, AR, 120 Hz, bench mode) measured in the night of 7 to 8 December 2026, after
-the page `docs/headset-runs-2026-12-07.md`: the short run after networks-v321 (part 1) and Network theory after its graph
-maths moved, networks-v323 (part 2). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
+the page `docs/headset-runs-2026-12-07.md`: the short run after networks-v321 (part 1), Network theory after its graph
+maths moved, networks-v323 (part 2), the short and long runs after networks-v324 (parts 3 and 4) and the short run after
+networks-v325 (part 5). Every number below is copied from the job reports (`node tools/bench/bench.mjs show
 <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -56,3 +57,140 @@ v323 (step D2) moved airports' paths, search and closures onto `MATHS` and the n
 Against v320's run of the same (`20261207-193933-b8tq`: 8.40 ms, 0.97 missed a second, 57 ms longest, GPU 77 %; chapter 6
 8.46 ms, 1.48 missed a second): the same within the run-to-run spread, a little better if anything. The Closures tab's first
 opening was not measured by itself (the whole run opens explore mode but measures its start only).
+
+
+## 3. After networks-v324: every story opened, explore measured 5 s
+
+v324 carries the night's test fixes (a page following a circle in its first seconds stays with it, the Everyone into one
+story row only in developer mode, the prefab shelf read again after a failed read); no story's own code changed but three
+comment-only rebuilds (airports, pass, proteins). The plan `bench/plans/after.json` ran by itself (*update: shell 324*),
+six jobs, `20261208-041429-jmbt` to `20261208-041431-z3f8`: all done, no step failed, no console error in any story
+(`errs` 0).
+
+| story | load ms | build ms | explore mean ms | p95 | worst | missed |
+|---|---:|---:|---:|---:|---:|---:|
+| airports | 774 | 471 | 8.38 | 9.14 | 20.6 | 3 |
+| lbi | 3545 | 3169 | 8.33 | 8.91 | 9.67 | 0 |
+| nmd | 2105 | 1632 | 8.37 | 9.23 | 14.54 | 4 |
+| endo | 2638 | 2254 | 8.39 | 9.15 | 22.65 | 5 |
+| pet | 2222 | 1825 | 8.35 | 9.28 | 15.6 | 1 |
+| micro | 2122 | 1842 | 8.33 | 9.19 | 10.45 | 0 |
+| ovary | 1469 | 1142 | 8.47 | 9.18 | 59.98 | 9 |
+| qubits | 596 | 317 | 8.33 | 8.99 | 9.6 | 0 |
+| mutation | 663 | 369 | 8.35 | 8.99 | 15.59 | 1 |
+| topo | 1295 | 934 | 8.33 | 9.09 | 9.89 | 0 |
+| pass | 1542 | 1248 | 8.35 | 9.55 | 14.95 | 1 |
+| soil | 1317 | 1020 | 8.33 | 8.95 | 9.84 | 0 |
+| cdk5 | 788 | 356 | 8.33 | 9.08 | 10.71 | 0 |
+| exposome | 2339 | 1684 | 8.33 | 9.15 | 10.11 | 0 |
+| proteins | 438 | 216 | 8.37 | 9.17 | 19.6 | 4 |
+| spatial | 448 | 211 | 8.35 | 9.14 | 16.53 | 1 |
+| ppicell | 3021 | 2290 | 8.42 | 9.29 | 53.04 | 6 |
+| flock | 502 | 323 | 8.38 | 9.46 | 23.48 | 5 |
+| robots | 983 | 724 | 8.33 | 9.15 | 10.47 | 0 |
+| tutorial | 483 | 146 | 8.33 | 9.35 | 10.37 | 0 |
+| crowds | 417 | 216 | 8.33 | 9.19 | 11.09 | 0 |
+| zoom | 3442 | 2925 | 8.38 | 9.31 | 15.05 | 4 |
+| dive | 6859 | 6095 | 8.33 | 8.98 | 10.35 | 0 |
+| studio (bliss-xp, scene) | 436 | - | 8.36 | 9.03 | 14.18 | 2 |
+
+Against part 1 (v321): airports' single stall is gone (worst 20.6 ms against 78.9, 3 missed against 16; it opened in
+774 ms against 1,191), mutation's too (15.59 against 47.1); the aging ovary's stays (59.98 ms, 9 missed, against 72.78
+and 12) and ppicell has one this time (53.04 ms against 16.68): single frames inside the 5 s, the means 8.42 to 8.47 ms,
+as before not chased. The long plan (*dev after shell 324*, seven parts) followed by itself.
+
+## 4. After networks-v324: the long run (dev plan, seven parts)
+
+The plan *dev: every story, a chapter (after 2 s) and its start played through* followed the short run by itself (*idle:
+the long run after shell 324*), seven jobs, `20261208-043632-6jco` to `20261208-045953-ypb8`: all done, no step failed,
+`errs` 0 in all 43 measured stretches. Against the same plan after v323 (`20261208-005829-erd6` to `20261208-012149-vxt5`):
+
+| story · stretch | mean v323 | mean v324 | p95 v323 | p95 v324 | worst v323 | worst v324 | missed v323 | missed v324 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| airports · chapter 2 | 8.4 | 8.43 | 9.13 | 9.12 | 56.31 | 60.35 | 12 | 14 |
+| airports · occlusion on | 8.35 | 8.34 | 9.15 | 9.23 | 17.82 | 16.72 | 1 | 1 |
+| airports · into chapter 2 | 8.37 | 8.38 | 9.14 | 9.14 | 16.96 | 16.62 | 5 | 7 |
+| lbi · chapter 2 | 8.42 | 8.48 | 9.47 | 9.66 | 17.18 | 18.66 | 13 | 19 |
+| lbi · into chapter 2 | 8.41 | 8.46 | 9.35 | 9.45 | 18.02 | 42.35 | 10 | 18 |
+| nmd · chapter 2 | 8.49 | 8.37 | 9.25 | 9.36 | 54.61 | 20.35 | 23 | 5 |
+| nmd · into chapter 2 | 8.38 | 8.4 | 9.15 | 9.3 | 17.55 | 17.02 | 7 | 10 |
+| endo · chapter 2 | 8.41 | 8.38 | 9.6 | 9.52 | 18.92 | 16.71 | 12 | 6 |
+| endo · into chapter 2 | 8.42 | 8.44 | 9.24 | 9.4 | 17.3 | 16.87 | 12 | 15 |
+| pet · chapter 2 | 8.35 | 8.44 | 9.1 | 9.15 | 16.09 | 82.58 | 2 | 14 |
+| pet · into chapter 2 | 8.38 | 8.37 | 9.17 | 9.22 | 17.23 | 17.15 | 7 | 5 |
+| micro · chapter 2 | 8.34 | 8.34 | 9.16 | 9.09 | 16.35 | 15.91 | 1 | 1 |
+| micro · into chapter 2 | 8.4 | 8.36 | 9.26 | 9.17 | 16.86 | 16.64 | 10 | 4 |
+| ovary · chapter 2 | 8.39 | 8.38 | 9.23 | 9.19 | 31.6 | 17.65 | 8 | 6 |
+| ovary · into chapter 2 | 8.41 | 8.36 | 9.15 | 9.2 | 16.71 | 16.71 | 10 | 4 |
+| qubits · chapter 2 | 8.36 | 8.35 | 9.12 | 9 | 16.74 | 16.91 | 4 | 3 |
+| qubits · into chapter 2 | 8.35 | 8.37 | 9.06 | 9.01 | 16.88 | 17.18 | 2 | 7 |
+| mutation · chapter 2 | 8.4 | 8.36 | 9.3 | 9.18 | 21.21 | 16.72 | 7 | 5 |
+| mutation · into chapter 2 | 8.38 | 8.4 | 9.39 | 9.29 | 16.85 | 16.97 | 7 | 9 |
+| topo · chapter 2 | 8.41 | 8.41 | 9.21 | 8.98 | 16.76 | 16.93 | 11 | 9 |
+| topo · into chapter 2 | 8.4 | 8.38 | 9.1 | 9.07 | 17.57 | 16.61 | 10 | 8 |
+| pass · chapter 2 | 8.37 | 8.37 | 9.27 | 9.3 | 17.38 | 18.04 | 6 | 6 |
+| pass · into chapter 2 | 8.42 | 8.38 | 9.2 | 9.13 | 17.54 | 17.28 | 12 | 7 |
+| soil · chapter 2 | 8.4 | 8.4 | 9.28 | 9.17 | 20.49 | 21.91 | 10 | 9 |
+| soil · into chapter 2 | 8.45 | 8.41 | 9.17 | 9.15 | 17.05 | 17.02 | 17 | 11 |
+| cdk5 · chapter 2 | 8.42 | 8.4 | 9.29 | 9.2 | 17.28 | 22.33 | 10 | 11 |
+| cdk5 · into chapter 2 | 8.39 | 8.41 | 9.3 | 9.19 | 16.85 | 16.75 | 9 | 11 |
+| exposome · chapter 2 | 8.36 | 8.36 | 9.18 | 9.02 | 24.69 | 21.49 | 4 | 4 |
+| exposome · into chapter 2 | 8.36 | 8.35 | 9.23 | 9.02 | 16.93 | 16.76 | 3 | 2 |
+| proteins · chapter 2 | 8.36 | 8.34 | 9.05 | 8.96 | 21.8 | 16.51 | 5 | 1 |
+| proteins · into chapter 2 | 8.37 | 8.35 | 9.04 | 9 | 16.88 | 17.05 | 5 | 3 |
+| spatial · chapter 2 | 8.35 | 8.37 | 9.14 | 9.19 | 17.26 | 16.56 | 2 | 6 |
+| spatial · into chapter 2 | 8.4 | 8.4 | 9.08 | 9.22 | 17.13 | 18.03 | 9 | 10 |
+| ppicell · chapter 2 | 8.37 | 8.38 | 9.18 | 9.54 | 17.13 | 17.98 | 6 | 8 |
+| ppicell · into chapter 2 | 8.42 | 8.43 | 9.24 | 9.28 | 16.93 | 17.11 | 12 | 14 |
+| flock · chapter 2 | 8.38 | 8.35 | 9.22 | 9.24 | 22.42 | 17.26 | 10 | 2 |
+| flock · into chapter 2 | 8.35 | 8.37 | 9.18 | 9.3 | 16.61 | 17.76 | 2 | 4 |
+| robots · chapter 2 | 8.38 | 8.38 | 9.34 | 9.32 | 16.86 | 17.09 | 7 | 6 |
+| robots · into chapter 2 | 8.42 | 8.45 | 9.28 | 9.45 | 16.87 | 17.87 | 13 | 16 |
+| tutorial · chapter 2 | 8.37 | 8.35 | 9.18 | 9.48 | 16.73 | 16.89 | 7 | 2 |
+| tutorial · into chapter 2 | 8.38 | 8.41 | 9.08 | 9.67 | 16.64 | 17.63 | 6 | 12 |
+| crowds · chapter 1 | 8.39 | 8.37 | 9.47 | 9.17 | 24.75 | 22.98 | 10 | 5 |
+| studio · bliss-xp | 8.33 | 8.34 | 9.11 | 9.08 | 11.74 | 13.74 | 0 | 2 |
+
+The means stay between 8.34 and 8.48 ms in both runs, as v324 changed no story's code (three comment-only rebuilds). The
+longest single frames move from run to run: pet's chapter 2 had one of 82.6 ms this time (16.1 before), nmd's 54.6 ms
+went (20.4), lbi's *into chapter 2* had one of 42.4 ms (18.0). One stall shows in both runs and in the earlier ones:
+airports' chapter 2, 56.3 and 60.4 ms (12 and 14 missed in 10 s); a single frame a run, not chased tonight.
+
+## 5. After networks-v325: every story opened, explore measured 5 s
+
+v325 carries the second batch of fixes: a story's own narration while a worker from before story packages (the main
+site's v135) still looks after the page, and What is new waiting for a bench job; no story's code changed. The short
+run ran by itself (*update: shell 325*), six jobs, `20261208-054745-d3se` to `20261208-054747-yd79`: all done, no step
+failed, `errs` 0.
+
+| story | load ms | build ms | explore mean ms | p95 | worst | missed | errs |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| airports | 854 | 482 | 8.36 | 9.17 | 14.95 | 2 | 0 |
+| lbi | 3799 | 3381 | 8.33 | 9.01 | 10.49 | 0 | 0 |
+| nmd | 2065 | 1655 | 8.4 | 9.12 | 25.42 | 3 | 0 |
+| endo | 2676 | 2239 | 8.33 | 9.27 | 9.98 | 0 | 0 |
+| pet | 2375 | 1903 | 8.35 | 9.28 | 16.11 | 1 | 0 |
+| micro | 2157 | 1834 | 8.33 | 9.17 | 10.01 | 0 | 0 |
+| ovary | 1596 | 1242 | 8.49 | 9.29 | 72.51 | 13 | 0 |
+| qubits | 705 | 378 | 8.35 | 9.11 | 16.56 | 1 | 0 |
+| mutation | 727 | 372 | 8.33 | 8.95 | 9.86 | 0 | 0 |
+| topo | 1304 | 950 | 8.34 | 9.12 | 10.13 | 0 | 0 |
+| pass | 1659 | 1300 | 8.33 | 9.63 | 10.83 | 0 | 0 |
+| soil | 1343 | 1016 | 8.33 | 9.08 | 9.98 | 0 | 0 |
+| cdk5 | 825 | 398 | 8.33 | 9.03 | 9.98 | 0 | 0 |
+| exposome | 2481 | 1763 | 8.36 | 9.34 | 18.94 | 2 | 0 |
+| proteins | 432 | 218 | 8.33 | 9.13 | 10.65 | 0 | 0 |
+| spatial | 424 | 222 | 8.35 | 9.12 | 15.15 | 1 | 0 |
+| ppicell | 2988 | 2256 | 8.33 | 9.12 | 9.8 | 0 | 0 |
+| flock | 539 | 331 | 8.33 | 9.35 | 10.01 | 0 | 0 |
+| robots | 1005 | 718 | 8.33 | 9.03 | 10.01 | 0 | 0 |
+| tutorial | 486 | 145 | 8.42 | 9.22 | 43.06 | 6 | 0 |
+| crowds | 503 | 234 | 8.33 | 9.1 | 10.07 | 0 | 0 |
+| zoom | 3491 | 2972 | 8.39 | 9.58 | 17.41 | 4 | 0 |
+| dive | 6823 | 6078 | 8.33 | 9.06 | 10.08 | 0 | 0 |
+| studio (bliss-xp, scene) | 525 | - | 8.35 | 9.16 | 15.33 | 2 | 0 |
+
+Against part 3 (v324): the same means (8.33 to 8.49 ms) and load times within about 10 %. The aging ovary's single stall
+in explore mode shows a third time (72.51 ms, 13 missed; 59.98 at v324, 72.78 at v321): it is the ovary's own, steady
+from release to release, and worth a look on its own day. ppicell's stall of v324 is gone (9.8 ms), the tutorial has one
+this time (43.06 ms, 6 missed): single frames inside the 5 s, as before not chased.
