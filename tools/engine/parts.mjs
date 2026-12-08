@@ -38,7 +38,10 @@ export function expand(text, area) {
     return P.get(n);
   }).join('\n'));
 }
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+// (F2: the report reads the stories as the build does, tools/engine/story.mjs storyFiles: an //#extend file's default and
+// own lines, and the parts the build adds for the rows of PANES. story.mjs imports this file, so it is imported once this
+// one has run, not awaited at its top level, where the two would wait for each other)
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) import('./story.mjs').then(({ storyFiles }) => {
   const tools = path.join(here, '..'), pk = path.join(here, '..', '..', 'packages'), used = new Map();
   const note = (area, n, k) => { const key = area + ' ' + n; if (!used.has(key)) used.set(key, []); if (!used.get(key).includes(k)) used.get(key).push(k); };
   // (the stories, packages/<key>/src/engine/, as their builds read them; then any tools/<dir>/engine/ but the engine's and
@@ -47,7 +50,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     const src = path.join(pk, k, 'src'), d = path.join(src, 'engine');
     if (!fs.existsSync(d)) continue;
     const areas = new Set([...fs.readdirSync(d).filter(f => /^e\d.*\.js$/.test(f)).map(f => f.slice(0, -3)), ...DEFAULTABLE.filter(f => hasEngine(src, f))]);
-    for (const area of areas) for (const u of engineFile(src, area).uses) note(area, u.name, k);
+    let F = null;
+    try { F = new Map(storyFiles(src, k).map(e => [e.area, e])); } catch (e) { /* each file alone */ }
+    for (const area of areas) for (const u of ((F && F.get(area)) || engineFile(src, area)).uses) note(area, u.name, k);
   }
   for (const k of fs.readdirSync(tools).sort()) {
     const d = path.join(tools, k, 'engine');
@@ -69,4 +74,4 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     }
   }
   if (unused) console.log(`${unused} parts no story uses`);
-}
+});

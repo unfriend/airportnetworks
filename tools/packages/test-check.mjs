@@ -18,16 +18,19 @@
 //   warnings"); a main.js built whole (the kit in it) not read, a note said;
 // - check.mjs --engine on the engine's own parts: exit 0, its summary, each warning naming its file, its line and the part
 //   that holds that line;
-// - (F1, 8 December 2026) the build on a made-up package from the template with a slider (a num row, AUTHORING.md section
-//   5): refused without numRow, naming the part, the //#use line and the default to copy, and writing nothing; built with
-//   it; refused without the story's NUM; story.json's needs too low refused by the plain build with the lowest it can
-//   state, the lowest itself built without a word, a higher one built with a note; check.mjs naming the fix when
-//   PLAYWRIGHT_MODULE cannot be loaded, and its FILL IN warning (new.mjs's placeholders);
+// - (F1, 8 December 2026; F2) the build on a made-up package from the template with a slider (a num row, AUTHORING.md
+//   section 5): built on the default e6_panels.js, the build adding //#use numRow (F2: no copy of the default); refused
+//   without the story's NUM; story.json's needs too low refused by the plain build with the lowest it can state, the
+//   lowest itself built without a word, a higher one built with a note; check.mjs naming the fix when PLAYWRIGHT_MODULE
+//   cannot be loaded, and its FILL IN warning (new.mjs's placeholders); then its own whole copy of the default without
+//   numRow refused (F1's message: the part, the //#use line, and //#extend named), and main.js left as it was; the copy
+//   with numRow built, nothing added; an //#extend panel built, numRow added;
 // - (the review of F1) what the build counts as a pane row (paneRowsOf): nothing inside a row (a list's items, a chips
 //   row's chips, a draw row's code), no key's value and no name's value, every row written in a list, pushed, concatenated,
 //   mapped or picked by a ternary; and the build on that package with a num key in a chips row's items, a table and a
 //   name's value, and the default e6_panels.js (no numRow, no NUM): built;
-// - (F1, browser) check.mjs --load on that package: passes with the slider (the headset's panel painted on every tab),
+// - (F1, browser) check.mjs --load on that package: passes with the slider (F2: on the default e6_panels.js; the headset's
+//   panel painted on every tab),
 //   fails once a row's headset drawing throws, naming the tab, and fails, once, where there is no headset panel to paint
 //   (XR.main taken away: a story the engine puts together always has one); skipped with --no-browser.
 // usage: node tools/packages/test-check.mjs [--no-browser]   (exits 1 on a failure)
@@ -228,28 +231,26 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   ok(/\{ num: 'n' \}/.test(e4t) && /^const NUM = /m.test(e4t) && /^\/\/#use numOf$/m.test(e4t), 'F1: the made-up slider is written into the template\'s explore (the template changed under the test?)');
   fs.writeFileSync(e4, e4t);
   const build = () => { const r = spawnSync(process.execPath, [path.join(src, 'build.mjs'), '--root', ROOT], { cwd: ROOT, encoding: 'utf8' }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
+  const main = () => (fs.existsSync(path.join(pkg, 'main.js')) ? fs.readFileSync(path.join(pkg, 'main.js'), 'utf8') : '');
+  const { ADD_NOTE } = await import('../engine/story.mjs');
+  const added = () => main().includes('//#from e6_panels\n') && main().split('//#from e6_panels\n')[1].split('//#from e7_app\n')[0].endsWith(`//#use sigFoot drawFoot drawFootX\n${ADD_NOTE}\n//#use numRow\n`);
+  // (F2) no e6_panels.js of its own: the default, and the build adds numRow after its last //#use line
+  ok(!fs.existsSync(e6), 'F2: the made-up package holds no e6_panels.js (the template changed under the test?)');
   let r = build();
-  ok(r.code === 1 && /PANES holds a num row \(the headset's panel, drawPane\), which draws with numRow\b/.test(r.out) && /add the line \/\/#use numRow to engine\/e6_panels\.js/.test(r.out)
-    && /takes the default: copy tools\/engine\/defaults\/e6_panels\.js into packages\/numx\/src\/engine\//.test(r.out), 'F1: a num row without numRow refused by the build, naming the part, the //#use line and the default to copy', r.out);
-  ok(!fs.existsSync(path.join(pkg, 'main.js')), 'F1: the refused build wrote no main.js');
+  ok(r.code === 0 && /wrote packages\/numx\/main\.js/.test(r.out) && added(), 'F2: the slider builds on the default e6_panels.js, the build adding //#use numRow (with its comment) after the default\'s last //#use line', r.out);
   const def = fs.readFileSync(path.join(ROOT, 'tools', 'engine', 'defaults', 'e6_panels.js'), 'utf8'), withNum = def.replace(/^(\/\/#use drawTabPane drawPane .*)$/m, '$1 numRow');
   ok(withNum !== def, 'F1: the default e6_panels.js has its drawPane line (the default changed under the test?)');
-  fs.writeFileSync(e6, withNum);
-  r = build();
-  ok(r.code === 0 && /wrote packages\/numx\/main\.js/.test(r.out), 'F1: with //#use numRow in its own e6_panels.js it builds', r.out);
   fs.writeFileSync(e4, e4t.replace(/^const NUM = .*\n/m, ''));
   r = build();
   ok(r.code === 1 && /reads NUM\b/.test(r.out) && /declares no NUM/.test(r.out) && /engine\/e4_explore\.js/.test(r.out), 'F1: a num row without the story\'s NUM refused, saying where to declare it', r.out);
   // (the review of F1) a num key in a chips row's items, in a table and in a name's value is no row: built with the
-  // default e6_panels.js (no numRow) and no NUM of the story's own (the slider's row, its NUM and numOf taken out; XDEF's
-  // field kept, so the shared state's shape stays the one recorded)
-  fs.writeFileSync(e6, def);
+  // default e6_panels.js (no numRow, and none added: F2) and no NUM of the story's own (the slider's row, its NUM and
+  // numOf taken out; XDEF's field kept, so the shared state's shape stays the one recorded)
   fs.writeFileSync(e4, e4t.replace(/^const NUM = .*\n/m, '').replace(/^\/\/#use numOf\n/m, '').replace("      { num: 'n' },\n", '').replace('    return [\n', "    const W = { num: 'n' }, T = { k: { num: 'n', stats: [] } };\n    return [\n")
     .replace('      { title: sc[1], only: \'page\' },', "      { chips: [{ id: 'nest', label: 'Nested', num: 'n', act: () => {} }], only: 'page' },\n      { title: sc[1], only: 'page' },"));
   ok(/num: 'n', act/.test(fs.readFileSync(e4, 'utf8')) && /const W = \{ num: 'n' \}/.test(fs.readFileSync(e4, 'utf8')), 'F1 review: the nested num keys are written into the template\'s explore (the template changed under the test?)');
   r = build();
-  ok(r.code === 0 && /wrote packages\/numx\/main\.js/.test(r.out), 'F1 review: a num key inside a row, in a table or a name\'s value asks for no numRow and no NUM (built)', r.out);
-  fs.writeFileSync(e6, withNum);
+  ok(r.code === 0 && /wrote packages\/numx\/main\.js/.test(r.out) && !main().includes(ADD_NOTE), 'F1 review: a num key inside a row, in a table or a name\'s value asks for no numRow and no NUM (built, nothing added)', r.out);
   fs.writeFileSync(e4, e4t);
   // needs: too low refused by the plain build with the lowest it can state; that lowest builds quietly; higher, a note
   sj(300);
@@ -291,6 +292,22 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
     ok(r.status === 1 && (r.stdout.match(/no headset panel to paint/g) || []).length === 1 && /FAIL \S*numx \(loaded\) desktop: no headset panel to paint \(XR\.main or panelTick missing\)/.test(r.stdout)
       && /the headset's panel painted 0 times/.test(r.stdout), 'F1 review (browser): no headset panel to paint fails check.mjs --load for a story the engine puts together, once', r.stdout + (r.stderr || ''));
   } else console.log('(--no-browser: check.mjs --load on the slider package left out)');
+  // (F1, F2) its own whole copy of the default without numRow: the story owns the file, so nothing is added and the build
+  // fails, naming the part, the line to add and //#extend; main.js stays as the last build wrote it
+  fs.writeFileSync(e4, e4t);
+  build();
+  const was = main();
+  fs.writeFileSync(e6, def);
+  r = build();
+  ok(r.code === 1 && /PANES holds a num row \(the headset's panel, drawPane\), which draws with numRow\b/.test(r.out) && /add the line \/\/#use numRow to engine\/e6_panels\.js/.test(r.out)
+    && /packages\/numx holds its own whole e6_panels\.js; begun with \/\/#extend/.test(r.out), 'F1: its own whole e6_panels.js without numRow refused by the build, naming the part, the //#use line and //#extend', r.out);
+  ok(main() === was, 'F1: the refused build left main.js as it was');
+  fs.writeFileSync(e6, withNum);
+  r = build();
+  ok(r.code === 0 && /wrote packages\/numx\/main\.js/.test(r.out) && !main().includes(ADD_NOTE), 'F1: with //#use numRow in its own whole e6_panels.js it builds, nothing added', r.out);
+  fs.writeFileSync(e6, '//#extend\n');
+  r = build();
+  ok(r.code === 0 && added() && main() === was, 'F2: an //#extend e6_panels.js (no lines of its own) builds as the default does, numRow added', r.out);
 }
 
 console.log(bad ? `${checks - bad} of ${checks} checks passed, ${bad} FAILED` : `${checks} of ${checks} checks passed`);

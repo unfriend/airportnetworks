@@ -151,10 +151,12 @@ quick start. Rewrite this file as the story grows: what it shows, its sets and w
 | \`timeline.json\` | the chapters and every timed change: sets shown and hidden, params eased, camera waypoints, labels, panel lines, sound cues |
 | \`engine/e3_story.js\` | \`SET_ORDER\`, \`FACTS\`, each chapter's text (its lines named for the timeline) |
 | \`engine/e4_explore.js\` | explore mode: the scenes, tabs and panes (\`PANES\`), the shared state (\`XDEF\`, \`COLLAB_V\`), picking |
-${GLOBE ? '| `engine/e2_scene.js` | the globe\'s options, `GLOBE` (its views; its places are the data\'s) |\n' : ''}| \`test-data.mjs\` | your own test of the data: a check for each number the story quotes |
+${GLOBE ? '| `engine/e2_scene.js` | the globe\'s options, `GLOBE` (its views; its places are the data\'s), added to the default scene (`//#extend`) |\n' : ''}| \`test-data.mjs\` | your own test of the data: a check for each number the story quotes |
 
-The other engine files are the shared defaults (\`tools/engine/defaults/\`); copy one into \`engine/\` only to change it
-(\`AUTHORING.md\`, section 2, "Your own engine file"). From the repository's root:
+The other engine files are the shared defaults (\`tools/engine/defaults/\`). To add to one, write a file of its name in
+\`engine/\` that begins with the line \`//#extend\`: your lines join the default's, whose later changes still reach you.
+The parts your pane rows draw with in the headset (a slider's \`numRow\` ...) the build adds itself (\`AUTHORING.md\`,
+section 2, "Your own engine file"). From the repository's root:
 
 \`\`\`
 node packages/${key}/src/build.mjs && node tools/packages/scan.mjs   # after every change in src/

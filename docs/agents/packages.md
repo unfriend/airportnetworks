@@ -11,12 +11,12 @@
 - 243: The rules a package keeps (0.5 KB)
 - 251: The app's own stories as packages (v185) (3.9 KB)
 - 289: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
-- 371: Writing one (17.4 KB)
-  - 382: The template (`tools/packages/template/`) (4.8 KB)
-  - 432: The example (`packages/hello/`) (3.1 KB)
-  - 465: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 488: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 517: Checking one (`tools/packages/check.mjs`) (3.2 KB)
+- 371: Writing one (17.9 KB)
+  - 382: The template (`tools/packages/template/`) (5.3 KB)
+  - 437: The example (`packages/hello/`) (3.1 KB)
+  - 470: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 493: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 522: Checking one (`tools/packages/check.mjs`) (3.2 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -418,8 +418,13 @@ packages/<key>/src/build.mjs` (its `README.md` says each step). It holds:
   `XR_HERE = KEY`, `XR_TITLE` (story.json's title), `sigMainS` and the parts `sigMainX`, `drawTabPane` and `drawPane`
   (the headset's pane from the same `PANES`) in `e6_panels.js`; `APP` (entering explore mode from the story's moment, as
   qubits does), `frameLife` and the others off, `initEnd` (a link's `&explore&scene=&<control>=&tab=&now`) and the
-  returned contract in `e7_app.js`; `e5_xr.js` is `//#use @xr`, all shared parts. A story that needs its own copies the
-  default into `engine/` and owns it (`tools/packages/AUTHORING.md`, section 2, "Your own engine file").
+  returned contract in `e7_app.js`; `e5_xr.js` is `//#use @xr`, all shared parts. A story that needs more in one writes
+  a file of its name beginning `//#extend` (F2, 8 December 2026: its own lines after the default's last `//#use` line,
+  `-name` on that line dropping a default's part; airports' `e1_head.js` and `e6_panels.js`, the globe template's
+  `e2_scene.js`; `tools/engine/SPEC.md`, "Extending a default"), and the build adds the headset's drawing parts its pane
+  rows need to a default or `//#extend` file ("The row parts the build adds"). Only a story that must change the
+  default's own lines copies the default into `engine/` and owns it (`tools/packages/AUTHORING.md`, section 2, "Your own
+  engine file").
 - Narration: none by default (`AUD` stays null). `narrationFile()` is
   `pkgUrl('audio/narration.mp3')`, and `audioInit` starts it only when the index lists that file for the package
   (`pkgMeta().files`), so a package without one never asks for it (no 404).

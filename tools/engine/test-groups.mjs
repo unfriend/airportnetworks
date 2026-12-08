@@ -21,8 +21,9 @@
 //   e2_scene.js, e5_xr.js, e6_panels.js or e7_app.js reads as the default builds the same text without it (the files the
 //   main conversation may delete);
 // - the duplicate-name check: a part a group brings and the story's own declaration, the same part taken twice (a group
-//   and its own //#use line), a variant beside the group's part, a default's part and the story's own, and two of the
-//   story's own, each refused with every place named; -name on the group line clears it; and every real story's build
+//   and its own //#use line), a variant beside the group's part, a default's part and the story's own (the way out: an own
+//   file beginning //#extend -name, F2), and two of the story's own, each refused with every place named; -name on the
+//   group line clears it (//#extend itself: tools/engine/test-extend.mjs); and every real story's build
 //   passes it with its real sets and the kit (node packages/<key>/src/build.mjs --full -, which writes nothing);
 // - the block parts (slice P1-5, a name declared inside a function): a story's own cam or hp beside the part is refused by
 //   the compile of the whole program (compiles(), as every build runs it), its line named; @init -initKeys with the story's
@@ -182,7 +183,7 @@ m = D(story('variant', { e5_xr: '//#use @xr\n//#use xrCap~2\n' }));
 ok(m.length === 1 && /the part e5_xr xrCap .* and the part e5_xr xrCap~2/.test(m[0]), 'a variant beside the group\'s part (the replaced part the story forgot to drop): refused', m.join(' | '));
 const e4 = fs.readFileSync(path.join(HELLO, 'engine', 'e4_explore.js'), 'utf8');
 m = D(story('defcap', { e5_xr: null, e4_explore: e4 + 'function xrCap(R0) { return R0; }\n' }));
-ok(m.length === 1 && /the part e5_xr xrCap \(tools\/engine\/defaults\/e5_xr\.js line 1, \/\/#use @xr\) and \S+defcap\/src\/engine\/e4_explore\.js line \d+/.test(m[0]) && /give the story its own engine\/e5_xr\.js \(it takes tools\/engine\/defaults\/e5_xr\.js\): \/\/#use @xr -xrCap/.test(m[0]), 'a default\'s part and the story\'s own: refused, the way out named', m.join(' | '));
+ok(m.length === 1 && /the part e5_xr xrCap \(tools\/engine\/defaults\/e5_xr\.js line 1, \/\/#use @xr\) and \S+defcap\/src\/engine\/e4_explore\.js line \d+/.test(m[0]) && /give the story its own engine\/e5_xr\.js beginning \/\/#extend -xrCap \(it takes tools\/engine\/defaults\/e5_xr\.js/.test(m[0]), 'a default\'s part and the story\'s own: refused, the way out named (F2: an //#extend file with the -name)', m.join(' | '));
 m = D(story('ownown', { e4_explore: e4 + 'function helper() {}\nfunction helper() {}\n' }));
 ok(m.length === 1 && /^helper is declared at top level 2 times: \S+ownown\/src\/engine\/e4_explore\.js line \d+ and \S+ line \d+\. Keep one: take out one of the story's own/.test(m[0]), 'two of the story\'s own: refused', m.join(' | '));
 m = dupes(story('inset', {}), SETS + 'function xrCap(R0) { return R0; }\n', files(path.join(TMP, 'inset', 'src')), kit);

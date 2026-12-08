@@ -228,7 +228,7 @@ and every older shell that opens the stories never see a group, and `node tools/
 | `@xr-home` | `e5_xr` | 20 | the shell's Stories screen and the sticks on a carried scene or panel (v270) | 15: cdk5, dive, endo, exposome, flock, lbi, nmd, pass, pet, ppicell, proteins, robots, spatial, tutorial, zoom |
 | `@xr` | `e5_xr` | 113 | `@xr-core`, the comment line `// the shell's Stories screen ... (v270)`, `@xr-home`: the nine stories' list | drawlab; through `defaults/e5_xr.js` (9: cellstress, crowds, hello, micro, mutation, ovary, qubits, soil, topo; the template, the globe template) |
 | `@xr-on` | `e5_xr` | 114 | `@xr` with `xrOn` straight after `xrZoom` (what a story hears of the headset) | airports |
-| `@panel` | `e6_panels` | 21 | a panel's drawing, painting and fades, the main panel's signature (`sigMain`) | 26: airports, cdk5, cellstress, crowds, dive, drawlab, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pass, pet, ppicell, proteins (`-sigMain`), qubits, robots, soil, spatial (`-sigMain`), topo, tutorial, zoom |
+| `@panel` | `e6_panels` | 21 | a panel's drawing, painting and fades, the main panel's signature (`sigMain`) | every story but airports (25); proteins (`-sigMain`), spatial (`-sigMain`) |
 | `@audio` | `e7_app` | 26 | the narration's sync, the slideshow, the sound effects | every story but dive (25); proteins (`-sfxPos`), spatial (`-sfxPos`), zoom (`-slideDOM`) |
 | `@chapters` | `e3_story` | 2 | the story panel's sections and `ST.items`, a block inside `buildStory` (P1-5) | 20: airports, cellstress, crowds, dive, endo, exposome, flock, hello, lbi, micro, mutation, nmd, ovary, pet, ppicell, qubits, soil, topo, tutorial, zoom; the template, the globe template |
 | `@init` | `e7_app` | 3 | the start of `initEnd`, a block (P1-5) | 19: airports, cdk5, cellstress, crowds, dive, exposome, flock, hello, micro, mutation, ovary, pet, ppicell, qubits, robots, soil, topo, tutorial, zoom; through `defaults/e7_app.js` (the template, the globe template) |
@@ -277,35 +277,116 @@ and every older shell that opens the stories never see a group, and `node tools/
     as a package gives the same program but for that one line's place (`progdiff`'s normalising: 2 lines, the line
     moved; the sorted lines the same) and passes `check.mjs --load --phone`.
   - Of these four only `e1_head.js` is taken by stories. Airports took it first (7 December 2026, its own read as the
-    default since step 18, its description moved to `packages/airports/README.md`), and holds its own again since the
-    airports pilot's part 2 the same day (the default and one more line, `//#use MATHS NETG`): a later change to the
-    default reaches airports only by hand. Since the framework's part 2 the same day it is taken by
+    default since step 18, its description moved to `packages/airports/README.md`), held its own again from the
+    airports pilot's part 2 the same day (the default and one more line, `//#use MATHS NETG`), and since F2 (8 December
+    2026) extends it (`//#extend` and that line: "Extending a default", below), so the default's later changes reach it
+    again. Since the framework's part 2 the same day it is taken by
     cellstress, crowds, dive, exposome, hello, ppicell, proteins, spatial and zoom, whose own heads differed from it only
     in comment and blank lines (their own description at the top): those nine files were deleted, `progdiff` 0 for each
     (their `main.js` lost only those comment lines); proteins' and spatial's descriptions moved to their package
     `README.md`, as airports' had, the other seven READMEs already saying more. Every other story's head differs in code,
-    and its scene, panel and app differ in code (`SET_ORDER`, panes, loads). The globe template holds its own
-    `e2_scene.js` (`GLOBE` and `@globe-look`). `node tools/engine/groups.mjs` lists, for each default, the stories that
-    take it, those whose own file reads as it does (they may go) and those whose own file differs from it only in comment
-    and blank lines (their `main.js` would lose those lines); `takenby.mjs` writes the same here, the templates among them:
+    and its scene, panel and app differ in code (`SET_ORDER`, panes, loads). The globe template extends the default
+    `e2_scene.js` since F2 (`GLOBE` and `@globe-look` after its last line; its own copy before). `node
+    tools/engine/groups.mjs` lists, for each default, the stories that take it, those that extend it (with their drops),
+    those whose own file reads as it does (they may go) and those whose own file differs from it only in comment and blank
+    lines (their `main.js` would lose those lines); `takenby.mjs` writes the same here, the templates among them:
 
 <!-- takenby: defaults (tools/engine/takenby.mjs) -->
 
-| Default | Taken by | Its own file the same (it may go) | Its own file the same but for comment and blank lines |
-| --- | --- | --- | --- |
-| `defaults/e1_head.js` | 9: cellstress, crowds, dive, exposome, hello, ppicell, proteins, spatial, zoom; the template, the globe template | none | none |
-| `defaults/e2_scene.js` | the template | none | none |
-| `defaults/e5_xr.js` | 9: cellstress, crowds, hello, micro, mutation, ovary, qubits, soil, topo; the template, the globe template | none | none |
-| `defaults/e6_panels.js` | the template, the globe template | none | none |
-| `defaults/e7_app.js` | the template, the globe template | none | none |
+| Default | Taken by | Extended by (`//#extend`, with its drops) | Its own file the same (it may go) | Its own file the same but for comment and blank lines |
+| --- | --- | --- | --- | --- |
+| `defaults/e1_head.js` | 9: cellstress, crowds, dive, exposome, hello, ppicell, proteins, spatial, zoom; the template, the globe template | airports | none | none |
+| `defaults/e2_scene.js` | the template | the globe template | none | none |
+| `defaults/e5_xr.js` | 9: cellstress, crowds, hello, micro, mutation, ovary, qubits, soil, topo; the template, the globe template | none | none | none |
+| `defaults/e6_panels.js` | the template, the globe template | airports (`-sigMainS` `-XR_TITLE` `-stats` `-drawFootX`) | none | none |
+| `defaults/e7_app.js` | the template, the globe template | none | none | none |
 
 <!-- /takenby -->
 
   - The defaults take the one-line parts of "Blocks and helpers as parts", "The clean-ups" (`STRIP_FIT` in
     `e2_scene.js`; `sigMainS`, `XR_HERE`, `XR_TITLE`, `XR_STEP_LINES`, `FLOW_BOLD` in `e6_panels.js`; `narrationFile`,
     `hasNarration`, `audioInit~2` and `frameLife` in `e7_app.js`), so a story on them needs release 321.
-- A story that needs its own copies the default into its `src/engine/` and owns it from then on (`AUTHORING.md`,
-  section 2, "Your own engine file").
+- A story that needs more than the default adds to it with an //#extend file (below); one that must change the default's
+  own lines copies the default into its `src/engine/` and owns it from then on (`AUTHORING.md`, section 2, "Your own
+  engine file").
+
+### Extending a default (`//#extend`, F2, 8 December 2026)
+
+Before F2 a story that needed one more part than a default took (a slider's `numRow`) copied the whole default and from
+then on missed its later fixes (the trial of 8 December 2026 copied the 20-line `e6_panels.js` for one word). Now an own
+engine file may add to the default instead (`tools/engine/groups.mjs`, `extended()`; read by `engineFile()`, so every tool
+that reads a story's engine files as its build does sees the same text):
+
+- A story's own `src/engine/<f>.js`, `f` one of `e1_head`, `e2_scene`, `e5_xr`, `e6_panels`, `e7_app`, whose first line
+  is `//#extend` is read as `tools/engine/defaults/<f>.js` with the own file's lines in it: the default's lines up to and
+  with its last `//#use` line, then the own file's lines after its first, then the rest of the default. So in
+  `e1_head.js` the own lines come before `KEY`, `pkgUrl`, `pkgMeta`, `SETS` and `//@@SETS@@` (a part the sets read as they
+  are pasted, `MATHS`, `NETG`, `smin`, goes there, as the head's rule asks); in `e7_app.js` before the closing `});` of
+  `HOST.register`'s function; in `e2_scene.js`, `e5_xr.js` and `e6_panels.js` at the end. Own code that reads `KEY` or
+  `SETS` as the program starts (not inside a function) cannot stand in an `//#extend` head: keep a whole copy there.
+- The own lines are any engine file's lines: `//#use` lines (groups resolved: `//#use @globe-look`), code, comments. The
+  `//#extend` line itself never reaches `main.js`, which holds the default's and the own lines together as plain
+  `//#use` lines, as for any story; `engine.js` and the shell never see it. A file that is only `//#extend` reads as the
+  default (its build's `--check` says it may go).
+- `-name` on the `//#extend` line (any number: `//#extend -sigMainS -XR_TITLE`) drops a part from the default's `//#use`
+  lines, as on a group's line: a plain line left with no part goes, with the comment lines just above it; a group line of
+  the default that holds the part gets the `-name` (`//#extend -xrCap` on `e5_xr.js` makes the default's `//#use @xr`
+  `//#use @xr -xrCap`). The story then declares its own (`const XR_TITLE = ...`) or takes another variant on its own lines
+  (`//#use stats~3`), in its own lines' place.
+- How `//#use` lines merge: the default's stay where they are (less the drops), the own lines' come after them; a part is
+  taken once. Refused, the file and line named: `//#extend` on any line but the first (a whole file too); on a file with
+  no default (`e3_story.js`, `e4_explore.js`, or a default not there); a word on the line that is no `-name`; a `-name` the
+  default does not take; a part the own lines name that the default (after the drops) takes too (*take it off this line,
+  or write -name on the //#extend line to take it here*). And, as for every story, the duplicate-name check: a variant
+  beside the default's part (`stats~3` beside `stats`) or the story's own `const` beside a default's part names the
+  default's line and says to write the `-name` on the `//#extend` line; a story that takes a default whole and declares
+  one of its parts is told to begin its own file with `//#extend -name`.
+- The messages name each line by the file it came from: the default's lines as `tools/engine/defaults/<f>.js line N`,
+  the own lines as `packages/<key>/src/engine/<f>.js line N`.
+- A change to a default reaches every story that takes it and every story that extends it: `node tools/engine/all.mjs`
+  rebuilds them all, as before. The part-reach record (`src/program.json`) adds `"extends": [...]` after `"defaults"`
+  where a story extends one (only there, so every other record stayed byte for byte); `groups.mjs` and `takenby.mjs`'s
+  defaults table (above) name the extenders with their drops.
+- Who extends (F2): airports' `e1_head.js` (`//#extend` and `//#use MATHS NETG`: its `main.js` byte for byte as with its
+  whole copy) and `e6_panels.js` (`//#extend -sigMainS -XR_TITLE -stats -drawFootX`, its own constants, `//#use stats~3
+  drawFootX~2 sigFootX`, its rows' parts added by the build: the same parts and lines, its own lines moved after the
+  default's, so its program changed in order only, `progdiff` 204 lines moved, the sorted lines the same, and
+  `same.mjs` 0.00 % at every moment on both views, `panelsame.mjs` 57 moments and 419 clicks the same, `xrsame.mjs` 14,430
+  values the same); airports' `e2_scene.js` stays whole (it drops three of the default's parts and puts its own code
+  between them: a globe story's scene, not the default with lines added). The globe template's `e2_scene.js`
+  (`//#extend`, `GLOBE` and its two lines; `GLOBE` now after the default's parts, which never read it as the program
+  starts). Test: `node tools/engine/test-extend.mjs`.
+
+### The row parts the build adds (F2, 8 December 2026)
+
+F1 made the build fail on a pane row whose drawing part the story does not take (`ROW_NEEDS`, `rowParts`, "Panes and
+state described once", below), telling the author to copy the default `e6_panels.js` and add the line. Since F2 the build
+adds them itself where the file is not the story's own whole copy (`tools/engine/story.mjs`, `rowAdds()` and
+`storyFiles()`):
+
+- What a story's rows draw with, read as the checks read them: each row's kinds on each side (`rowKinds`) and
+  `ROW_NEEDS`; the kinds `list`, `seg`, `plot` and `ends` (`ROW_DECL`) and a search row (`SEARCH_ROW_DECL`, and what its
+  `drawKeyboard` reads that is a part: `KROWS`, `xrPickSuggestion`) as `needDecl` finds them; a side only where the story
+  takes its pane part (`renderPane`, `drawPane`). A name counts as there when the program declares it (a part taken,
+  `stats~3` counting for `stats`, or the story's own text).
+- Only parts are added, and only to an engine file that is the default or an `//#extend` file: the page's parts live in
+  `e4_explore.js` (always the story's own), so in practice the headset's: `numRow`, `vSlider`, `flow`, `head~2`,
+  `stats`, `drawList`, `drawSeg`, `drawPlot`, `drawEnds`, `searchField`, `KROWS`, `drawKeyboard` to `e6_panels.js`,
+  `xrPickSuggestion` to `e5_xr.js`. A name no part declares (`NUM`, `sOf`, `matches`) is the story's to write, and the
+  build says where, as F1's did.
+- Where: one `//#use` line, the names in the order of the parts file (`tools/engine/<area>.js`), after the file's last
+  `//#use` line, with the comment line `// (the parts the rows of PANES draw with, added by the build: tools/engine/SPEC.md,
+  "The row parts the build adds")` above it. So `main.js` holds it as any `//#use` line (`engine.js` puts the parts in as
+  ever), and the part-reach record lists the parts.
+- A story that holds its own whole copy of the default gets nothing added: it chose to own the file, and its build fails
+  as F1's did, naming the part and the `//#use` line to add, and now saying that an `//#extend` file would get such parts
+  from the build.
+- Every story's `main.js` and `src/program.json` but airports' stayed byte for byte (`node tools/engine/all.mjs --check`):
+  none took the default `e6_panels.js` but the templates, whose rows asked for nothing more, and every story's rows had
+  their parts; `tools/engine/test-extend.mjs` proves on every story and both templates that the build adds parts to
+  airports alone, the eight its own panel named before (`numRow searchField KROWS drawKeyboard drawList drawSeg drawPlot
+  drawEnds`). Tools that read a story's engine files as its build does (`takenby.mjs`, the `parts.mjs` report, the
+  studio's shared-parts check in `all.mjs`) read the added parts too (`storyFiles`).
 
 ### The duplicate-name check
 
@@ -324,8 +405,10 @@ and every older shell that opens the stories never see a group, and `node tools/
 - The message names every place and the way out, for example:
   `xrCap is declared at top level 2 times: the part e5_xr xrCap (packages/zoom/src/engine/e5_xr.js line 1, //#use
   @xr-core) and packages/zoom/src/engine/e5_xr.js line 11. Keep one: write -xrCap on the group's line
-  (packages/zoom/src/engine/e5_xr.js line 1); or take out the story's own`. For a default's part: `give the story its own
-  engine/e5_xr.js (it takes tools/engine/defaults/e5_xr.js): //#use @xr -xrCap`.
+  (packages/zoom/src/engine/e5_xr.js line 1); or take out the story's own`. For a default's part (since F2): `give the
+  story its own engine/e5_xr.js beginning //#extend -xrCap (it takes tools/engine/defaults/e5_xr.js; tools/engine/SPEC.md,
+  "Extending a default")`; for a part of the default an `//#extend` file adds to: `write -stats on the //#extend line
+  (packages/<key>/src/engine/e6_panels.js line 1)`.
 - `node tools/engine/test-groups.mjs` (`--keep` leaves its made-up stories in the system's temporary folder; otherwise
   it removes them when it ends): the groups well formed and in order, each group's lines pinned (`PINNED`), `-name`,
   every refusal, a line ending in `\r`, a default taken, a story's own file kept, the template on the five defaults (built
@@ -339,8 +422,9 @@ and every older shell that opens the stories never see a group, and `node tools/
 
 The tables in this file that say who takes a group, a part, a default or another story's file are written by
 `node tools/engine/takenby.mjs`, in the manner of `tools/docs/toc.mjs`: no list of takers is kept by hand. It reads every
-story's engine files as its build reads them (`engineFile()` here: its own or the default, groups resolved; the same
-reading as the `parts.mjs` report) and, for another story's files, every build's `--uses` (`tools/engine/uses.mjs`). The
+story's engine files as its build reads them (`storyFiles()` in `story.mjs`: its own, the default or a default an
+`//#extend` file adds to, groups resolved, and the parts the build adds for its rows; the same reading as the `parts.mjs`
+report) and, for another story's files, every build's `--uses` (`tools/engine/uses.mjs`). The
 takers are every `packages/<key>/src/engine/` (drawlab among them) and the two templates, *the template*
 (`tools/packages/template/`) and *the globe template* (`tools/packages/template-globe/`); not the studio, which takes its
 parts through `tools/studio/taken.txt` (`docs/agents/studio.md`, "Shared engine parts").
@@ -351,7 +435,8 @@ parts through `tools/studio/taken.txt` (`docs/agents/studio.md`, "Shared engine 
   that is gone goes), `parts` (a table with Area and Part columns: its Taken by cells written, the groups that bring the
   part with who takes them, then who names it alone; the other cells kept), `list <area>:<name>,<name> ...` (a table
   written whole, a row a part or `@group`, rows of one area with the same takers joined), `defaults` (written whole: who
-  takes each default, whose own file reads the same, whose differs only in comment and blank lines) and `uses` (written
+  takes each default, who extends it with its drops (F2), whose own file reads the same, whose differs only in comment
+  and blank lines) and `uses` (written
   whole: each story file another build takes, and who, with `uses.mjs`'s count line).
 - The words: the stories by key, *every story but x, y (n)* where three or fewer are missing, a count before a list of
   five or more, a story's drops after it (`` (`-sigMain`) ``), then the templates; *none* for a part no one takes.
@@ -908,9 +993,10 @@ a row of a `head` alone is a heading.
   `ROW_DECL` in `story.mjs`: a missing one named, `needs` 311 or 320 asked); since F1 (8 December 2026) those of `head`,
   `chips`, `ctl`, `stats`, `num` and `title` with `col` too (`ROW_NEEDS`, `rowParts`: each row of `PANES` read as the kind
   it is on each side, `paneRowsOf` and `rowKinds`; a name counts when a part the story takes declares it or the story's own
-  text does): a missing part fails the build with the `//#use` line to add and the file (and, where the story takes the
-  default `e6_panels.js`, the default to copy first), a missing name of the story's own (`NUM`, `sOf`, `vOf`, `setNum`)
-  with where to declare it. Before F1 a slider without `numRow` passed every check and threw only in a headset's panel (the
+  text does): a missing part fails the build with the `//#use` line to add and the file, a missing name of the story's own
+  (`NUM`, `sOf`, `vOf`, `setNum`) with where to declare it. Since F2 the build adds a missing part itself to a default or
+  an `//#extend` file ("The row parts the build adds", above), so only a story's own whole copy (or `e4_explore.js`, the
+  page's parts) still fails so. Before F1 a slider without `numRow` passed every check and threw only in a headset's panel (the
   trial of 8 December 2026). A row is an object literal that stands in a list (`[...]`, `rows.push(...)`,
   `.concat([...])`, `.map(c => ({ ... }))`, a ternary there) or is returned, read as a tree from `PANES`'s own literal
   down: nothing inside a row counts (a list's items `{ n, name, note }`, a chips row's chips, a `draw` row's code), nor

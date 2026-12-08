@@ -11,14 +11,16 @@
 // - A story whose src/engine/ has no e1_head.js, e2_scene.js, e5_xr.js, e6_panels.js or e7_app.js takes the file of that
 //   name in tools/engine/defaults/ (all five since 7 December 2026: e5_xr.js is `//#use @xr`, the other four were the
 //   template's). A missing file with no default fails the build; e3_story.js and e4_explore.js are always the story's own.
+//   An own file that begins with the line //#extend adds its lines to the default instead of replacing it (F2, 8 December
+//   2026: extended() below).
 // - twice(): a name declared at top level more than once in a story's program (by a part it takes and again: another
 //   part, the same part taken twice, or the story's own text, its sets and the kit; or twice by its own text) fails the
 //   build, naming every place: a replaced part the story forgot to drop would otherwise win, or lose, silently by its
 //   place. Copied from the studio's guard (tools/studio/build.mjs, "the guard"): top level is column 0, as every engine
 //   file writes it, and (unlike the studio's) at the text's own depth of braces.
 // usage: node tools/engine/groups.mjs          (each group: its area, size and the stories that name it; each default and
-//                                               the stories that take it, hold a file equal to it, or one that differs
-//                                               only in comment and blank lines)
+//                                               the stories that take it, extend it, hold a file equal to it, or one that
+//                                               differs only in comment and blank lines)
 //        node tools/engine/groups.mjs @xr ...  (a group's lines as a story's main.js gets them, its parts' names in order)
 import fs from 'fs';
 import path from 'path';
@@ -146,16 +148,18 @@ export function checkGroups() {
 // unknown group, a group of another area, a -name not in the line's groups, a line that mixes groups and parts, a group
 // line that drops every part, groups on one line that name a part twice, or an indented //#use line naming a group (it
 // would be neither expanded nor taken out). A line ending in \r (a checkout with Windows line ends) is read without it,
-// and the group's lines it becomes end in \r too
-export function resolve(text, area, file = `engine/${area}.js`) {
+// and the group's lines it becomes end in \r too. map (an //#extend file, F2): for each line of text, [file, line, from
+// the default]: messages name that file and line, and each use carries file and def (true: a line of the default)
+export function resolve(text, area, file = `engine/${area}.js`, map = null) {
   const out = [], uses = [];
   text.split('\n').forEach((whole, i) => {
-    const at = `${file} line ${i + 1}`, cr = whole.endsWith('\r') ? '\r' : '', line = cr ? whole.slice(0, -1) : whole;
+    const at = map ? `${map[i][0]} line ${map[i][1]}` : `${file} line ${i + 1}`, cr = whole.endsWith('\r') ? '\r' : '', line = cr ? whole.slice(0, -1) : whole;
+    const where = map ? { line: map[i][1], file: map[i][0], def: map[i][2] } : { line: i + 1 };
     if (/^\s+\/\/#use\s(.*\s)?[@-]\S/.test(line)) throw new Error(`${at}: an indented //#use line with a group or a -name; write it at column 0`);
     const m = USE.exec(line);
     if (!m) { out.push(whole); return; }
     const t = toks(m[1]), gs = t.filter(n => n[0] === '@'), drops = t.filter(n => n[0] === '-');
-    if (!gs.length && !drops.length) { out.push(whole); for (const n of t) uses.push({ name: n, line: i + 1, via: null }); return; }
+    if (!gs.length && !drops.length) { out.push(whole); for (const n of t) uses.push({ name: n, ...where, via: null }); return; }
     if (!gs.length) throw new Error(`${at}: ${drops.join(' ')} with no group: a -name drops a part of a group named on the same line (//#use @group -name)`);
     const plain = t.filter(n => n[0] !== '@' && n[0] !== '-');
     if (plain.length) throw new Error(`${at}: a //#use line naming a group names only groups and -names; put ${plain.join(' ')} on a //#use line of its own`);
@@ -171,21 +175,86 @@ export function resolve(text, area, file = `engine/${area}.js`) {
     for (const d of D) if (!all.includes(d)) throw new Error(`${at}: -${d}: ${gs.join(' ')} has no part ${d}`);
     if (!lines.some(l => USE.test(l))) throw new Error(`${at}: the drops leave ${gs.join(' ')} no part`);
     out.push(...lines.map(l => l + cr));
-    for (const l of lines) { const u = USE.exec(l); if (u) for (const n of toks(u[1])) uses.push({ name: n, line: i + 1, via: line }); }
+    for (const l of lines) { const u = USE.exec(l); if (u) for (const n of toks(u[1])) uses.push({ name: n, ...where, via: line }); }
   });
   return { text: out.join('\n'), uses };
 }
 
-// a story's engine file f (e1_head, e5_xr ...) as the build reads it: its own (src/engine/<f>.js) or the default
-// (tools/engine/defaults/<f>.js), groups resolved. { text, raw, file, isDefault, uses }; file: the path from the repository
-// root. defaults: another checkout's defaults folder (tools/engine/hooks.mjs --root)
+// ---- //#extend (F2, 8 December 2026): an own engine file that adds to the default instead of replacing it
+// A story's own src/engine/<f>.js (f one of DEFAULTABLE) whose first line is //#extend is read as the default
+// tools/engine/defaults/<f>.js with the own file's lines in it: the default's lines up to and with its last //#use line,
+// then the own file's lines after its first, then the rest of the default (e1_head: the key, the files' addresses, SETS and
+// the line //@@SETS@@, so the own parts come before the sets; e7_app: the closing of HOST.register's function; e2_scene,
+// e5_xr and e6_panels: nothing, the own lines come last). So the default's later changes reach the story, as they reach a
+// story that takes it whole. -name on the //#extend line (any number) drops a part from the default's //#use lines, as on
+// a group's line: a plain line left with no part goes, with the comment lines just above it; a group line of the default
+// holding the part gets the -name. The own lines may name groups (resolved as anywhere). Refused, the file and the line
+// named: //#extend on any line but the first; on a file with no default (e3_story, e4_explore, or a default not there); a
+// word on it that is no -name; a -name the default does not take; a part the own lines name that the default (after the
+// drops) takes too (drop it there to take it here, in its place among the own lines); and, as for every story, a name
+// declared twice (twice(): a variant beside the default's part, or the story's own const beside a default's part, says
+// to write the -name on the //#extend line).
+const EXTEND = /^\/\/#extend(?=\s|$)/;
+export const isExtend = raw => EXTEND.test(raw);
+function extended(ownRaw, ownName, area, defaults) {
+  const OL = ownRaw.split('\n'), at = n => `${ownName} line ${n}`;
+  for (let i = 1; i < OL.length; i++) if (/^\s*\/\/#extend(?=\s|$)/.test(OL[i])) throw new Error(`${at(i + 1)}: //#extend stands only on the file's first line`);
+  const def = path.join(defaults, area + '.js');
+  if (!DEFAULTABLE.includes(area) || !fs.existsSync(def)) throw new Error(`${at(1)}: //#extend adds to the default of the same name, and tools/engine/defaults/ has none${DEFAULTABLE.includes(area) ? ` (no ${area}.js)` : ` (${area}.js is always the story's own: write it whole)`}`);
+  const words = OL[0].replace(/\r$/, '').slice('//#extend'.length).trim().split(/\s+/).filter(Boolean), bad = words.filter(w => !/^-[\w$~]+$/.test(w));
+  if (bad.length) throw new Error(`${at(1)}: //#extend takes only -names, the default's parts to drop (//#extend -sigMainS -XR_TITLE): not ${bad.join(' ')}`);
+  const drops = new Set(words.map(w => w.slice(1))), found = new Set(), defName = rel(def);
+  const D = fs.readFileSync(def, 'utf8').split('\n').map((l, i) => ({ l, at: [defName, i + 1, true] }));
+  let last = -1;
+  D.forEach((d, i) => { if (USE.test(d.l.replace(/\r$/, ''))) last = i; });
+  if (last < 0) last = D.length - 2;   // (a default with no //#use line: the own lines at its end)
+  for (let i = 0; i < D.length; i++) {
+    const cr = D[i].l.endsWith('\r') ? '\r' : '', m = USE.exec(D[i].l.replace(/\r$/, ''));
+    if (!m || !drops.size) continue;
+    const t = toks(m[1]);
+    if (t.some(n => n[0] === '@')) {   // a group line: the drops its groups hold, written on it
+      const held = [...drops].filter(d => t.some(g => g[0] === '@' && isGroup(g.slice(1)) && groupNames(g.slice(1)).includes(d)));
+      held.forEach(d => found.add(d));
+      const more = held.filter(d => !t.includes('-' + d));
+      if (more.length) D[i].l = D[i].l.replace(/\r$/, '') + ' ' + more.map(d => '-' + d).join(' ') + cr;
+      continue;
+    }
+    const keep = t.filter(n => !drops.has(n));
+    t.filter(n => drops.has(n)).forEach(n => found.add(n));
+    if (keep.length === t.length) continue;
+    if (keep.length) { D[i].l = '//#use ' + keep.join(' ') + cr; continue; }
+    D[i].gone = true;
+    for (let j = i - 1; j >= 0 && !D[j].gone && /^\/\/(?!#use |@@)/.test(D[j].l); j--) D[j].gone = true;
+  }
+  const miss = [...drops].filter(d => !found.has(d));
+  if (miss.length) throw new Error(`${at(1)}: ${miss.map(d => '-' + d).join(' ')}: ${defName} takes no part ${miss.join(', ')} (its //#use lines: node tools/engine/groups.mjs prints a group's parts)`);
+  const body = OL.slice(1).map((l, i) => ({ l, at: [ownName, i + 2, false] }));
+  if (body.length && body[body.length - 1].l === '') body.pop();   // (the own file's last newline: the default's next line follows)
+  const L = [...D.slice(0, last + 1), ...body, ...D.slice(last + 1)].filter(d => !d.gone);
+  return { raw: L.map(d => d.l).join('\n'), map: L.map(d => d.at), extends: defName, drops: [...drops] };
+}
+// a story's engine file f (e1_head, e5_xr ...) as the build reads it: its own (src/engine/<f>.js), the default
+// (tools/engine/defaults/<f>.js), or the default with the own lines of an //#extend file, groups resolved. { text, raw,
+// file, isDefault, uses, area } and for an //#extend file extends (the default's path), drops (its -names) and lines (for
+// each line of raw: [file, line, whether it is the default's]); file: the path from the repository root (an //#extend
+// file's own); raw: the text before the groups are resolved (an //#extend file's: the default's and its own lines
+// together). defaults: another checkout's defaults folder (tools/engine/hooks.mjs --root)
 export function engineFile(src, f, defaults = DEFAULTS) {
   const own = path.join(src, 'engine', f + '.js'), def = path.join(defaults, f + '.js');
   let file, isDefault = false;
   if (fs.existsSync(own)) file = own;
   else if (DEFAULTABLE.includes(f) && fs.existsSync(def)) { file = def; isDefault = true; }
   else throw new Error(`${rel(own)} is missing${DEFAULTABLE.includes(f) ? ` and tools/engine/defaults/ has no ${f}.js` : `: ${f}.js is always the story's own`}`);
-  const raw = fs.readFileSync(file, 'utf8'), name = rel(file), r = resolve(raw, f, name);
+  const raw = fs.readFileSync(file, 'utf8'), name = rel(file);
+  if (!isDefault && EXTEND.test(raw)) {
+    const x = extended(raw, name, f, defaults), r = resolve(x.raw, f, name, x.map);
+    // (a part named by the default and again by the own lines: refused, as twice() would refuse its names)
+    const byDef = new Map(r.uses.filter(u => u.def).map(u => [u.name, u])), two = r.uses.filter(u => !u.def && byDef.has(u.name));
+    if (two.length) throw new Error(two.map(u => `${u.file} line ${u.line}: ${u.name} is taken by ${x.extends} too (line ${byDef.get(u.name).line}): take it off this line, or write -${u.name} on the //#extend line to take it here`).join('\n'));
+    return { text: r.text, raw: x.raw, file: name, isDefault, uses: r.uses, area: f, extends: x.extends, drops: x.drops, lines: x.map };
+  }
+  if (!isDefault) { const i = raw.split('\n').findIndex(l => /^\s*\/\/#extend(?=\s|$)/.test(l)); if (i >= 0) throw new Error(`${name} line ${i + 1}: //#extend stands only on the file's first line`); }
+  const r = resolve(raw, f, name);
   return { text: r.text, raw, file: name, isDefault, uses: r.uses, area: f };
 }
 // whether a story has an engine file of that area (its own or a default)
@@ -283,19 +352,25 @@ export function twice(files, own = []) {
     const P = parts(f.area);
     for (const u of f.uses) {
       if (!P.has(u.name)) continue;   // (expand names an unknown part)
-      for (const d of topLevel(P.get(u.name))) say(d.name, { part: u.name, area: f.area, file: f.file, isDefault: f.isDefault, line: u.line, via: u.via });
+      // (u.file and u.def: an //#extend file's use, from the default's lines or the own file's; u.added: a part the build added
+      // for the rows of PANES, story.mjs rowAdds)
+      for (const d of topLevel(P.get(u.name))) say(d.name, { part: u.name, area: f.area, file: u.file || f.file, isDefault: f.isDefault, ext: u.def ? f.file : null, added: !!u.added, line: u.line, via: u.via });
     }
   }
   // (the story's own declarations count whether a part declares the name or not: no built story declares a name twice
-  // at top level, 6 December 2026, so two of its own fail too, which the studio's guard leaves alone)
-  for (const f of files) for (const d of topLevel(f.raw.replace(/^\/\/#use .*$/gm, ''), f.area === 'e1_head' ? 1 : 0)) say(d.name, { at: `${f.file} line ${d.line}` });
+  // at top level, 6 December 2026, so two of its own fail too, which the studio's guard leaves alone; an //#extend file's
+  // lines are named by the file and line each came from, the default's or its own)
+  const lineOf = (f, n) => (f.lines && f.lines[n - 1] ? `${f.lines[n - 1][0]} line ${f.lines[n - 1][1]}` : `${f.file} line ${n}`);
+  for (const f of files) for (const d of topLevel(f.raw.replace(/^\/\/#use .*$/gm, ''), f.area === 'e1_head' ? 1 : 0)) say(d.name, { at: lineOf(f, d.line) });
   for (const [where, t] of own) for (const d of topLevel(t)) say(d.name, { at: where(d.line, d.name) });
   const out = [];
   for (const [n, ps] of by) {
     if (ps.length < 2) continue;
-    const place = p => p.at || `the part ${p.area} ${p.part} (${p.file} line ${p.line}${p.via ? `, ${p.via.trim()}` : ''})`;
-    const fix = [...new Set(ps.filter(p => !p.at).map(p => p.isDefault
-      ? `give the story its own engine/${p.area}.js (it takes ${p.file}): ${p.via ? `${p.via.trim()} -${p.part}` : `without ${p.part}`}`
+    const place = p => p.at || `the part ${p.area} ${p.part} (${p.added ? `added by the build for the rows of PANES to ${p.file}` : `${p.file} line ${p.line}`}${p.via ? `, ${p.via.trim()}` : ''})`;
+    const fix = [...new Set(ps.filter(p => !p.at).map(p => p.added ? `declare no ${n} of the story's own, or take a part that declares it on a //#use line of ${p.file} (the build then adds none)`
+      : p.isDefault
+      ? `give the story its own engine/${p.area}.js beginning //#extend -${p.part} (it takes ${p.file}; tools/engine/SPEC.md, "Extending a default")`
+      : p.ext ? `write -${p.part} on the //#extend line (${p.ext} line 1)`
       : p.via ? `write -${p.part} on the group's line (${p.file} line ${p.line})` : `take ${p.part} off the //#use line (${p.file} line ${p.line})`))];
     if (ps.some(p => p.at)) fix.push(fix.length ? 'take out the story\'s own' : 'take out one of the story\'s own');
     out.push(`${n} is declared at top level ${ps.length} times: ${ps.map(place).join(' and ')}. Keep one: ${fix.join('; or ')}`);
@@ -331,14 +406,16 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   for (const f of DEFAULTABLE) {
     const def = path.join(DEFAULTS, f + '.js');
     if (!fs.existsSync(def)) continue;
-    const want = resolve(fs.readFileSync(def, 'utf8'), f, rel(def)).text, take = [], same = [], near = [];
+    const want = resolve(fs.readFileSync(def, 'utf8'), f, rel(def)).text, take = [], same = [], near = [], ext = [];
     for (const k of keys) {
       const src = path.join(ROOT, 'packages', k, 'src');
-      if (!fs.existsSync(path.join(src, 'engine', f + '.js'))) take.push(k);
-      else if (engineFile(src, f).text === want) same.push(k);
-      else if (norm(engineFile(src, f).text) === norm(want)) near.push(k);
+      if (!fs.existsSync(path.join(src, 'engine', f + '.js'))) { take.push(k); continue; }
+      const e = engineFile(src, f);
+      if (e.text === want) same.push(k);
+      else if (e.extends) ext.push(k + (e.drops.length ? ` (${e.drops.map(d => '-' + d).join(' ')})` : ''));
+      else if (norm(e.text) === norm(want)) near.push(k);
     }
-    console.log(`defaults/${f}.js: taken by ${take.length ? take.join(', ') : 'no story'}; the same text in ${same.length ? same.join(', ') + ' (each may go)' : 'no story\'s own file'}${near.length ? `; the same but for comment and blank lines in ${near.join(', ')}` : ''}`);
+    console.log(`defaults/${f}.js: taken by ${take.length ? take.join(', ') : 'no story'}${ext.length ? `; extended (//#extend) by ${ext.join(', ')}` : ''}; the same text in ${same.length ? same.join(', ') + ' (each may go)' : 'no story\'s own file'}${near.length ? `; the same but for comment and blank lines in ${near.join(', ')}` : ''}`);
   }
   process.exit(bad.length ? 1 : 0);
 }

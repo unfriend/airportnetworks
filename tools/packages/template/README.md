@@ -93,10 +93,15 @@ cannot know say `FILL IN`, and `check.mjs` warns until you write them. By hand, 
   panel (`e6_panels.js`: the panes `PANES` describes, `drawTabPane`, `drawPane`, `sigMainX`) and the app
   (`e7_app.js`: narration, entering explore mode, the start and a link's `#<key>&explore&...`, the object the story
   returns, `storyReturn`). The build takes each one as if this folder held it, so later improvements to them reach your
-  story. Where your story needs its own (a set drawn in another's frame, `FRAME`, in `e2_scene.js`; a pane drawn by hand
-  in `e6_panels.js`, the twin of its HTML; its own start in `e7_app.js`), copy the default into `engine/` and change the
-  copy: from then on it is yours, and improvements to the default no longer reach it (`tools/packages/AUTHORING.md`,
-  section 2, "Your own engine file").
+  story. The headset's drawing parts your pane rows need (a slider's `numRow`, a list's `drawList`, a search's keyboard
+  ...) the build adds to them itself (`tools/engine/SPEC.md`, "The row parts the build adds"). Where your story needs
+  more in one (a part, a constant of its own, a part of the default replaced by yours), write a file of its name in
+  `engine/` that begins `//#extend` (`-name` on that line drops a part of the default) and holds only your lines: they go
+  after the default's last `//#use` line, and the default's later fixes still reach you (`tools/engine/SPEC.md`,
+  "Extending a default"). Only where your story must change the default's own lines (a set drawn in another's frame,
+  `FRAME`, in `e2_scene.js`; its own start in `e7_app.js`), copy the default into `engine/` and change the copy: from
+  then on it is yours, and improvements to the default no longer reach it (`tools/packages/AUTHORING.md`, section 2,
+  "Your own engine file").
 - Lines `//#use name ...` are the shared engine parts (`tools/engine/<the same file name>.js`), put in by the app when
   the story opens (with `engine`; without it, pasted in by the build). Replace a name by your own code only where your
   story needs it. End every engine file with a newline.

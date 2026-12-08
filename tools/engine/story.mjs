@@ -248,15 +248,43 @@ const headText = (head, key, kit, sets) => expand(head, 'e1_head').split('@@KEY@
 // without engine; open: the engine files, but the last, that do not end with a newline; files: groups.mjs engineFile()'s
 // of e1_head and the engine files, in order; kit: the kit as pasted)
 export function texts(src, key, sets, engine = ENGINE) {
-  const files = ['e1_head', ...engine].map(f => engineFile(src, f)), E = new Map(files.map(e => [e.area, e]));
+  const files = storyFiles(src, key, sets, engine), E = new Map(files.map(e => [e.area, e]));
   const read = f => E.get(f).text;
   const open = ['e1_head', ...engine].slice(0, -1).filter(f => !read(f).endsWith('\n'));
   const kit = kitText(fs.readFileSync(path.join(root, 'tools', 'engine', 'kit.js'), 'utf8'));
   let full = headText(read('e1_head'), key, kit, sets);
   for (const f of engine) full += expand(read(f), f);
-  let own = '//#from e1_head\n' + read('e1_head').split('@@KEY@@').join(key).replace('//@@SETS@@\n', () => sets);
-  for (const f of engine) own += `//#from ${f}\n` + read(f);
-  return { full, own, open, files, kit };
+  return { full, own: ownText(files, key, sets), open, files, kit };
+}
+// main.js in the new form (texts' own): each engine file's text after its //#from line, the key and the sets in the head
+function ownText(files, key, sets) {
+  let own = '';
+  for (const e of files) own += `//#from ${e.area}\n` + (e.area === 'e1_head' ? e.text.split('@@KEY@@').join(key).replace('//@@SETS@@\n', () => sets) : e.text);
+  return own;
+}
+// ---- (F2, 8 December 2026) the parts each pane row draws with, added by the build
+// The story's engine files as its build reads them (groups.mjs engineFile(): its own, the default, or the default with an
+// //#extend file's lines), and in a file that is the default's or an //#extend file's, one more //#use line: the parts
+// the rows of its PANES draw with that the program neither takes nor declares (rowAdds), after the file's last //#use line,
+// with a comment line above it. A story that holds its own whole copy of a default gets none: it chose to own the file,
+// and the build fails as before (rowParts) naming the line to add. Every story built before F2 had every part its rows
+// need, so none got a line (tools/engine/test-extend.mjs proves it on every story); airports, whose e6_panels.js became an
+// //#extend file, gets its rows' parts this way. sets: the sets' text as the build pastes it ('' where only the engine
+// files are asked for: tools/engine/takenby.mjs, all.mjs, the parts.mjs report)
+export const ADD_NOTE = '// (the parts the rows of PANES draw with, added by the build: tools/engine/SPEC.md, "The row parts the build adds")';
+export function storyFiles(src, key, sets = '', engine = ENGINE) {
+  const files = ['e1_head', ...engine].map(f => engineFile(src, f));
+  const add = rowAdds(ownText(files, key, sets), files);
+  return add.size ? files.map(e => (add.has(e.area) ? withParts(e, add.get(e.area)) : e)) : files;
+}
+// an engine file with a //#use line of the parts the build adds (and the comment above it) after its last //#use line;
+// its uses get them (added: true) and the file the list (added)
+function withParts(e, names) {
+  const L = e.text.split('\n');
+  let last = -1;
+  L.forEach((l, i) => { if (/^\/\/#use /.test(l)) last = i; });
+  L.splice(last + 1, 0, ADD_NOTE, '//#use ' + names.join(' '));
+  return { ...e, text: L.join('\n'), uses: [...e.uses, ...names.map(name => ({ name, line: 0, via: null, added: true }))], added: names };
 }
 // the duplicate-name check of a story (groups.mjs twice()): [] or one message a name; the sets are named by the file of
 // src/sets/ that declares the name at column 0, where one does (a set pasted from another package: by its line)
@@ -527,7 +555,7 @@ const STANDS = new Set(['GL', 'XR', 'HOST', 'THREE']);
 // therefore leaves out: airports' AM, proteins' and spatial's CM; lazy: the sets call buildMs themselves, so they build in
 // their update a slice a frame, as crowds' crowd)
 export function setProgram(src, key, sets, engine = ENGINE) {
-  const files = ['e1_head', ...engine].map(f => engineFile(src, f));
+  const files = storyFiles(src, key, sets, engine);
   const kit = kitText(fs.readFileSync(path.join(root, 'tools', 'engine', 'kit.js'), 'utf8'));
   const head = headText(files[0].text, key, kit, sets), ps = setParts(files, sets);
   const own = new Map();
@@ -705,6 +733,8 @@ export function programText({ full, own, files }) {
     + 'When program changes, prove the story the same (tools/engine/all.mjs names the proofs). Not part of the package\'s fingerprint.';
   return `{\n  "about": ${JSON.stringify(about)},\n  "program": "${fp(full)}",\n  "lines": ${norm(full).split('\n').length},\n`
     + `  "own": "${fp(own.replace(/^\/\/#(?:use|from) .*\n/gm, ''))}",\n  "defaults": ${JSON.stringify(files.filter(e => e.isDefault).map(e => e.area))},\n`
+    // (F2: the defaults the story extends, //#extend files, only where there is one: every record before F2 stays as it was)
+    + (files.some(e => e.extends) ? `  "extends": ${JSON.stringify(files.filter(e => e.extends).map(e => e.area))},\n` : '')
     + `  "takes": ${JSON.stringify(takes)},\n  "parts": {\n${files.map(e => `    "${e.area}": ${JSON.stringify(names(e))}`).join(',\n')}\n  }\n}\n`;
 }
 // the record of a build: { text, rec, stale, file } (rec: the program fingerprint recorded, null with none)
@@ -819,6 +849,36 @@ export function declaredNames(files, own) {
 }
 // the area whose parts hold a name ('e6_panels' ...), or null (a name the story declares itself)
 const partArea = n => ['e1_head', ...ENGINE].find(a => parts(a).has(n)) || null;
+// (F2) the parts the build adds (storyFiles): Map(area -> [part names, in the order of tools/engine/<area>.js]), for each
+// engine file that is the default's or an //#extend file's. What the rows ask, by the same reading as the checks below:
+// each row's kinds (rowKinds) and ROW_NEEDS; ROW_DECL's kinds (list, seg, plot, ends) and a search row (SEARCH_ROW_DECL,
+// and what its drawKeyboard reads that is a part: KROWS, xrPickSuggestion) as needDecl finds them; a side only when the
+// story takes its pane part (renderPane, drawPane). A name counts as there when the program declares it (a part it takes,
+// a variant among them: stats~3 declares stats, or its own text); only parts are added (a name no part declares, NUM,
+// matches, is the story's to write), and only to a file the story did not write whole: the page's parts live in
+// e4_explore.js (always the story's own), so in practice the headset's, to e6_panels.js and e5_xr.js
+export function rowAdds(own, files) {
+  const take = new Set();
+  for (const m of own.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) take.add(n);
+  const text = own.replace(/^\/\/#use .*$/gm, ''), want = [];
+  for (const [side, pane] of [['page', 'renderPane'], ['xr', 'drawPane']]) {
+    if (!take.has(pane)) continue;
+    for (const r of paneRowsOf(text)) for (const kind of rowKinds(r)[side]) want.push(...(ROW_NEEDS[side][kind] || []));
+    for (const kind in ROW_DECL) if (paneHas(text, [kind])) want.push(...[].concat(ROW_DECL[kind][pane] || []));
+    if (paneSearch(text)) for (const n of SEARCH_ROW_DECL[pane]) want.push(n, ...[].concat(NEEDS_DECL[n] || []));
+  }
+  const out = new Map();
+  if (!want.length) return out;
+  const have = declaredNames(files, own);
+  for (const n of want) {
+    const a = partArea(n), f = a && files.find(e => e.area === a);
+    if (!f || have.has(n.replace(/~\d+$/, '')) || !(f.isDefault || f.extends)) continue;
+    if (!out.has(a)) out.set(a, []);
+    if (!out.get(a).includes(n)) out.get(a).push(n);
+  }
+  for (const [a, L] of out) { const order = [...parts(a).keys()]; L.sort((x, y) => order.indexOf(x) - order.indexOf(y)); }
+  return out;
+}
 // what a story's PANES rows read that the program does not declare: [] or one message an engine file (the //#use line to
 // add, the parts of every row kind that need it) and one for the names the story declares itself
 export function rowParts(key, own, files) {
@@ -842,7 +902,9 @@ export function rowParts(key, own, files) {
   const out = [], what = m => [...new Set([...m.values()].flatMap(s => [...s]))].join(', ');
   for (const [a, m] of miss) {
     if (!a) { out.push(`its PANES holds a ${what(m)}, which reads ${[...m.keys()].join(', ')}, but the story declares no ${[...m.keys()].join(' and no ')}: declare ${[...m.keys()].map(n => ROW_OWN_HOW[n] || n).join('; ')} in engine/e4_explore.js (tools/packages/AUTHORING.md, section 5, "A number control: a slider")`); continue; }
-    const f = files.find(e => e.area === a), copy = f && f.isDefault ? ` (packages/${key} takes the default: copy tools/engine/defaults/${a}.js into packages/${key}/src/engine/ first, then add the line there)` : '';
+    // (F2: a file that is the default's or an //#extend file's got the parts from the build, storyFiles; so this is a
+    // file the story holds whole, or e4_explore.js, which is always its own)
+    const f = files.find(e => e.area === a), copy = f && !f.isDefault && !f.extends && DEFAULTABLE.includes(a) ? ` (packages/${key} holds its own whole ${a}.js; begun with //#extend, the default's lines left out, it would get such parts from the build: tools/engine/SPEC.md, "Extending a default")` : '';
     out.push(`its PANES holds a ${what(m)}, which draws with ${[...m.keys()].join(' ')}, but the story neither takes nor declares ${m.size > 1 ? 'them' : 'it'}: add the line //#use ${[...m.keys()].join(' ')} to engine/${a}.js${copy} (tools/packages/AUTHORING.md, section 5, the table of the parts each row kind needs)`);
   }
   return out;
