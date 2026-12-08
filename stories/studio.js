@@ -5508,6 +5508,7 @@ void main() {
     const PK = { value: 1 };
     const group = new T.Group(), inner = new T.Group();
     group.name = o.name || 'net'; group.add(inner);
+    let mvN = 0;
     const obj = (g, m, ro) => { const x = new T.Points(g, m); x.frustumCulled = false; x.renderOrder = ro || 0; inner.add(x); return x; };
     const base = o.order | 0;
     for (const pg of pages) { pg.obj = obj(geo(pg.start, pg.count), disc, base + pg.p); pg.mat = null; }
@@ -5581,10 +5582,10 @@ void main() {
       g.instanceCount = 0;
       if (!thickM) thickM = new T.ShaderMaterial({ uniforms: { uMix: U.uMix, uHalfH: U.uHalfH, uCol: U.uCol, uPx: { value: LK.linkW }, uA: lineA }, vertexShader: THICK_V, fragmentShader: LINE_F, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
       const x = new T.Mesh(g, thickM);
-      x.frustumCulled = false; x.visible = false; x.renderOrder = linkO.renderOrder; inner.add(x);
+      x.frustumCulled = false; x.visible = false; x.renderOrder = linkO.renderOrder; inner.add(x); mvN++;
       return { g, A, o: x, cap };
     }
-    const thickFree = x => { inner.remove(x.o); x.g.dispose(); };
+    const thickFree = x => { inner.remove(x.o); x.g.dispose(); mvN++; };
     function thickDrop() { if (!thick) return; thickFree(thick); thick = null; }
     function thickFill(ends) {
       if (!thick) return;
@@ -5635,6 +5636,7 @@ void main() {
     const place = (f, g, x) => {
       const s = f.s + (g.s - f.s) * x;
       inner.scale.setScalar(s); inner.position.set(-(f.c[0] + (g.c[0] - f.c[0]) * x) * s, -(f.c[1] + (g.c[1] - f.c[1]) * x) * s, -(f.c[2] + (g.c[2] - f.c[2]) * x) * s); U.uFit.value = s;
+      mvN++;
     };
     let F = fit(cur);
     place(F, F, 0);
@@ -5831,6 +5833,7 @@ void main() {
     let LH0 = LO.h || 0.012, LH = LH0, LNEAR = LO.near || 0.35;
     const AX = 128, NMW = 1008, LB = (NN || o.axes !== false) && typeof LABELD === 'object' ? LABELD.make({ n: NN + AX, h: LH, near: LNEAR, page: [2048, 1024], order: base + pages.length + 8, renderer: r, name: group.name + ' labels', budget: o.budget }) : null;
     if (LB) inner.add(LB.group);
+    let lbN = 0;
     const nmOf = new Int32Array(Math.max(1, NN)).fill(-1), nmK = new Int32Array(Math.max(1, NN)).fill(-1), nmAt = new Map(), axK = [];
     let nmUsed = 0, axList = [], axUsed = 0, axesAt = -2, axesOn = true;
     const lpos = (i, out) => { const s = at[i], D = sizeAt(s) / U.uFit.value; out[0] = posA[3 * s]; out[1] = posA[3 * s + 1] + D * 0.6; out[2] = posA[3 * s + 2]; return out; };
@@ -5945,7 +5948,7 @@ void main() {
           if (!glide && axesAt !== cur && axList.length) axesShow();
           const s = U.uFit.value;
           LB.height(LH / s); if (LB.near) LB.near(LNEAR / s);
-          if (LB.pending()) LB.prep(1.2);
+          if (LB.pending()) { LB.prep(1.2); if (LB.group.children.length !== lbN) { lbN = LB.group.children.length; mvN++; } }
           LB.sort(camera, LH / s);
         }
       }
@@ -6035,7 +6038,7 @@ void main() {
       queue = [];
       if (group.parent) group.parent.remove(group);
     }
-    return { group, inner, P, update, layout, links, filter, select, pick, hover, hoverAt, stats, brief, over, ready, prep, dispose, mode, at: i => at[i], layoutNow: () => cur, gliding: () => !!glide,
+    return { group, inner, P, update, layout, links, filter, select, pick, hover, hoverAt, stats, brief, over, ready, prep, dispose, mode, at: i => at[i], layoutNow: () => cur, gliding: () => !!glide, moved: () => mvN,
       sharp: sharpOn, names: namesOnOff, axes, axesOn: axesOnOff, labelSize, hidden: i => !!hid[i], kinds: () => (P.kinds ? P.kinds.slice() : null), look, size: i => (i >= 0 && i < n ? sizeAt(at[i]) : 0) };
   }
   return { make, caps, target, NONE };
@@ -6211,7 +6214,7 @@ const NETV = (() => {
       title: typeof o.title === 'function' ? o.title : null };
     const fresh = () => Object.assign(v, { P: null, H: null, Q: null, net: null, desc: '', ms: {}, buf: null, vf: null, cq: null, big: false, kc: null, mk: null, lay: 0, links: 0,
       selW: undefined, same: false, sel: [], hov: -1, tipI: -1, tipR: null, rec: null, cardK: '', fk: '', marksOn: true, lw: 0, lk: null, marksN: 0, ar: null,
-      mkY: null, mkL: null, mkG: undefined, pw: 0, show: null, hide: null, hideK: '', draws: 0, pic: null });
+      mkY: null, mkL: null, mkG: undefined, pw: 0, show: null, hide: null, hideK: '', draws: 0, pic: null, mvN: -1 });
     fresh();
     const dropPic = () => { const e = v.pic; if (e && e.url) URL.revokeObjectURL(e.url); v.pic = null; if (e && !e.from && v.picLeft) v.picLeft(e); };
     const unmake = () => { if (v.net) { v.net.dispose(); v.net = null; touch(F.holder); } };
@@ -6263,7 +6266,7 @@ const NETV = (() => {
           sharp: P.big && !v.big ? { get: i => v.bigBlob(i) } : null, names: i => v.name(i), labels: { h: DN_LABEL_H / sc, near: DN_LABEL_NEAR / sc } });
       } catch (e) { v.state = 'failed'; v.why = String((e && e.message) || e); return; }
       v.mk = NETVS.mk(r); v.lay = v.net.layoutNow(); v.links = r.links === undefined ? DRAW.links : r.links; v.selW = undefined; v.hov = -1; v.tipI = -1; v.rec = r; v.cardK = '';
-      v.fk = ''; v.marksOn = true; v.lw = sc; v.lk = null; v.marksN = 0; v.ar = null; v.mkG = undefined; v.pw = 0; v.ms.marks = 0; v.ms.marksMost = 0; v.ms.prep = 0; v.ms.prepMost = 0;
+      v.fk = ''; v.marksOn = true; v.lw = sc; v.lk = null; v.marksN = 0; v.ar = null; v.mkG = undefined; v.pw = 0; v.mvN = -1; v.ms.marks = 0; v.ms.marksMost = 0; v.ms.prep = 0; v.ms.prepMost = 0;
       apply(false);
       v.net.sharp(dev.pics); v.net.names(dev.names);
       F.mid.add(v.net.group);
@@ -6525,7 +6528,8 @@ const NETV = (() => {
       const net = v.net;
       if (net) {
         if (drawn) net.update(t / 1000, cam);
-        if (net.gliding()) touch(F.holder);
+        const mv = net.moved();
+        if (mv !== v.mvN) { v.mvN = mv; touch(F.holder); }
       }
       const W = net && here ? o.sel.get() : null;
       if (net && W !== v.selW) {
@@ -31545,7 +31549,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '56296d135fecbbca';
+const STUDIO_BUILD = '332b632b7ee162ba';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

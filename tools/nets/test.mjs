@@ -969,8 +969,11 @@ if (!A.includes('--no-browser')) {
         await frames(2);
         // (thick links on and off)
         const m0 = R.info.memory.geometries, d0 = net.stats().draws, links0 = net.stats().links;
+        // (V1b: moved(), the count a host's walk is told by, grows when the thick links are made, through a glide, when they go)
+        const mvA = net.moved();
         const lw = net.look({ linkW: 4 });
         await frames(2);
+        out.mv = [net.moved() > mvA];
         const th = () => net.inner.children.find(x => x.isMesh && x.geometry.isInstancedBufferGeometry && x.material.uniforms.uA === lineO.material.uniforms.uA);
         const rib = net.inner.children.find(x => x.isMesh && x.geometry.isInstancedBufferGeometry && x !== th());
         const t1 = th(), slot = lineO.geometry.index.array[0], A = t1.geometry.attributes;
@@ -989,11 +992,15 @@ if (!A.includes('--no-browser')) {
         net.layout(0, performance.now() / 1000, 1.5);
         const s2 = lineO.geometry.index.array[0], A2 = th().geometry.attributes;
         out.glide = [net.gliding(), same3(A2.aA.array, lineO.geometry.attributes.position.array, s2), same3(A2.aAt.array, lineO.geometry.attributes.aTo.array, s2)];
+        const mvG = net.moved();
         await wait(1700); await frames(2);
+        out.mv.push(net.moved() > mvG);
         const s3 = lineO.geometry.index.array[0], A3 = th().geometry.attributes;
         out.glided = [net.gliding(), same3(A3.aA.array, lineO.geometry.attributes.position.array, s3) && same3(A3.aA.array, A3.aAt.array, 0)];
+        const mvO = net.moved();
         const off = net.look({ linkW: 1 });
         await frames(2);
+        out.mv.push(net.moved() > mvO);
         out.off = { thick: off.thick, mesh: !!th(), lines: lineO.visible, draws: net.stats().draws, geos: R.info.memory.geometries, m0, ribPx: rib.material.uniforms.uPx.value };
         out.bad = [net.look({ node: 'big', linkW: -3 }), net.look()];
         net.look({ node: 1, linkW: 1 });
@@ -1017,6 +1024,7 @@ if (!A.includes('--no-browser')) {
         'thick links follow the links drawn (100), a filter, an instant layout and a glide (from where the nodes are to where they go, then there)', JSON.stringify([lk.links, lk.hid, lk.lay, lk.glide, lk.glided]));
       ok(lk.off.thick === 0 && !lk.off.mesh && lk.off.lines && lk.off.draws === lk.on.d0 && lk.off.geos === lk.off.m0 && lk.off.ribPx === 1.5 && lk.bad[0].node === 1 && lk.bad[0].linkW === 1,
         'thick links off (1 px): their geometry freed, the lines back; a look field that is no number taken as 1, a width under one pixel as one', JSON.stringify([lk.off, lk.bad]));
+      ok(same(lk.mv, [true, true, true]), 'moved() grows when the thick links are made, through a glide and when they go (a host\'s walk told by it: V1b)', JSON.stringify(lk.mv));
       if (process.env.NETS_PICS) await Lk.page.screenshot({ path: path.join(process.env.NETS_PICS, 'view-look.png') });
       await Lk.page.close();
       // the live viewer (NETV, V1) through its hooks, as engine.js carries it, on the pack with kinds and hints: its stages
@@ -1100,6 +1108,13 @@ if (!A.includes('--no-browser')) {
           // another view: its layout glides, the kinds drawn anew; another look remakes it (its stages again)
           r = Object.assign({}, r, { lay: 'ring' }); v.load();
           out.glide = [v.net.gliding(), v.state];
+          // (V1b: the host told of the move in every frame of the glide and in its last, where the nodes are placed where they
+          // glided to and gliding() is already false; then, once nothing moves, not every frame)
+          const g0 = performance.now(), tc = [];
+          for (const dt of [100, 700, 3000]) { const k = log.touch; v.step(g0 + dt, cam, true, true, -1); tc.push([v.net.gliding(), log.touch - k]); }
+          let still = -1;
+          for (let k = 0; k < 60 && still < 0; k++) { const c = log.touch; v.step(g0 + 3100 + 16 * k, cam, true, true, -1); if (log.touch === c) still = k; }
+          out.glideTouch = [tc, still];
           r = Object.assign({}, r, { look: 'glow' }); v.load();
           out.remake = v.state;
           // made again (its prep through the viewer's own warm, no host hook here); a new pack (reset): the old one's asked
@@ -1207,6 +1222,8 @@ if (!A.includes('--no-browser')) {
           'NETV: the tip over the node pointed at, its name set once; a hand\'s pick kept 100 ms; nothing met or pressed while it may not be used', JSON.stringify([nv.tip, nv.tipOff, nv.ray, nv.unusable]));
         ok(JSON.stringify(nv.reset) === JSON.stringify([['ready', true, true, true], null, 0, 0, null]),
           'NETV: made again after a remake; another pack (reset) lets go of the old one\'s asked link and words, and a trigger held on it opens nothing', JSON.stringify(nv.reset));
+        ok(JSON.stringify(nv.glideTouch[0]) === '[[true,1],[true,1],[false,1]]' && nv.glideTouch[1] >= 0,
+          'NETV: the host touched in every frame of a glide and in its last, where gliding() is already false (the studio\'s sweep found that move untouched: V1b); then not every frame', JSON.stringify(nv.glideTouch));
         ok(nv.glide[0] && nv.glide[1] === 'ready' && nv.remake === 'make' && nv.gone[0] === 0 && nv.gone[1] && nv.gone[2] && nv.gone[3] === 0 && nv.gone[4] === null && nv.log.changed && nv.log.fx.includes('pick') && nv.log.fx.includes('click'),
           'NETV: another layout glides in place, another look remakes it; disposed: let go, its card taken away, a trigger held on it opens nothing', JSON.stringify([nv.glide, nv.remake, nv.gone, nv.log]));
         say(`NETV: stages ${nv.stages.join(', ')}; node ${nv.hit.i} met and selected, the card drawn ${nv.card[2]} time(s) for a selection and a move, links opened ${nv.open2[0]}`);

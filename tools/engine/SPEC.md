@@ -2058,7 +2058,9 @@ view in `XDEF` fields (V3).
 - `src: { page(i), get(name, init), bundle(b), image(s) }`: picture pages, a fetch, a bundle's name, a node's own picture
   file (the studio: the scene's files through the relay, from the source's folder).
 - `frame: { mid, parent, holder, touch, chk, fit }`: where NETD's group goes, the card's and the tip's parent, the network's
-  pose, the studio's world keys, the fitted box.
+  pose, the studio's world keys, the fitted box. `touch(holder)` comes in every frame whose `update` moved or added
+  something under NETD's group (NETD's `moved()` count changed: each frame of a glide and its last, where `gliding()` is
+  already false, the thick links made or dropped, a labels' page made; V1b), never for nothing.
 - `usable()`, `tag()` (the tip: a studio tag), `warm(o)` (optional: without it the card and NETD's prep compile on the
   renderer given, with `GL.scene`'s lights), `dev`, `fx: { act, buzz, link, why }` (sounds only through
   the host's effects; links through `HOST.link` unless given), `note(i, what)`, `changed()`.
@@ -2127,7 +2129,8 @@ V2 (8 December 2026; `docs/plan-2026-12-08.md`, V2): the API a host takes once, 
 `engine/e2_scene.js`; its build resolves a group as a story's does, `tools/studio/build.mjs`). `PART_FLOOR` 339 for `NETVS` and
 `NETV` (V1 made them 337; V2's API, `pose`, the shared card, the gates and the card of your own, 339 (after F3's 338): for another
 release, change it in `tools/engine/story.mjs`); `NEEDS_DECL`: `NETV` reads
-`NETVS` and `NETD` (`DECL_HOW` names the groups). NETD itself is unchanged.
+`NETVS` and `NETD` (`DECL_HOW` names the groups). NETD itself is unchanged but for `moved()` (V1b: a count, nothing drawn
+differs).
 
 ### The proof (8 December 2026)
 
@@ -2138,7 +2141,9 @@ release, change it in `tools/engine/story.mjs`); `NEEDS_DECL`: `NETV` reads
   the pack with kinds (the stages one a call, a ray from the eye meeting a node, a press selecting it at the host's clock,
   the card drawn once and not again for a move and a turn, its cross, link and words met where it draws them, the link
   opened at once from a page and asked first from a hand, then opened on the trigger's release, shift in and out, the tip's
-  name set once, a hand's pick kept 100 ms, nothing met while not usable, a layout glide and a remake, `dispose`).
+  name set once, a hand's pick kept 100 ms, nothing met while not usable, a layout glide and a remake, `dispose`); V1b:
+  NETD's `moved()` growing for thick links made and dropped and through a glide, and NETV touching the holder in every
+  frame of a glide, its last one too, then not every frame.
 - `node tools/engine/all.mjs --check`: every story byte for byte; `node tools/studio/build.mjs --check`,
   `node tools/engine/pack.mjs --check`; smoke `studio datanet` and `studio dnetconv`; `collab --datanet`.
 - Untested on a headset: the memes and `datanet` plans' frame times against NA's (within 0.2 ms), the card, the tip and

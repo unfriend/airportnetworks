@@ -1697,7 +1697,10 @@ const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, 
 //   links(k), filter({ on, sel, hide }), select(nodes), pick(origin, dir, r), hover(origin, dir, now, r), hoverAt(i),
 //   sharp(on), names(on), axes(list), axesOn(on), labelSize(h, near), hidden(i), kinds(), stats(), brief() (a few counts for a signature read each
 //   frame: { loaded, failed, pages, mode, hidden, links, sharpFailed }, one object kept), over(), mode(), ready (the pages
-//   read, from the first update on), dispose(), look(l), size(i) }. P comes from NETK.load; a pack fetched from elsewhere is loaded with { verify: true }.
+//   read, from the first update on), dispose(), look(l), size(i), gliding(), moved() (V1b: a count that grows whenever it
+//   moves or adds something under its group, the fit's place in each frame of a glide and its last, the thick links made or
+//   dropped, a labels' page made: a host whose walk of the scene must be told compares it each frame, as NETV does for the
+//   studio's touch) }. P comes from NETK.load; a pack fetched from elsewhere is loaded with { verify: true }.
 // look(l) (NA, 8 December 2026; tools/nets/SPEC.md, "The look"): l's fields, each optional, changed in place (uniforms,
 //   and only the thick links' own draw made or dropped), never a remake: node (the nodes' size, a factor on o.node), nodeB
 //   (their brightness, a factor on their colour; the glow look's on its glow; a selection's marks keep theirs), pics (the
@@ -1905,6 +1908,10 @@ void main() {
     const PK = { value: 1 };   // (the pictures' size, the look's pics: the pages' and the sharp pictures' uK, one value they share)
     const group = new T.Group(), inner = new T.Group();
     group.name = o.name || 'net'; group.add(inner);
+    // (V1b) what it moved or added under its group, counted: the fit's place (each frame of a glide and its last, where the
+    // glide ends), the thick links made or dropped, a labels' page made; moved() gives it, for a host whose walk of the scene
+    // must be told (the studio's touch: NETV)
+    let mvN = 0;
     const obj = (g, m, ro) => { const x = new T.Points(g, m); x.frustumCulled = false; x.renderOrder = ro || 0; inner.add(x); return x; };
     const base = o.order | 0;
     for (const pg of pages) { pg.obj = obj(geo(pg.start, pg.count), disc, base + pg.p); pg.mat = null; }
@@ -1995,10 +2002,10 @@ void main() {
       g.instanceCount = 0;
       if (!thickM) thickM = new T.ShaderMaterial({ uniforms: { uMix: U.uMix, uHalfH: U.uHalfH, uCol: U.uCol, uPx: { value: LK.linkW }, uA: lineA }, vertexShader: THICK_V, fragmentShader: LINE_F, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
       const x = new T.Mesh(g, thickM);
-      x.frustumCulled = false; x.visible = false; x.renderOrder = linkO.renderOrder; inner.add(x);
+      x.frustumCulled = false; x.visible = false; x.renderOrder = linkO.renderOrder; inner.add(x); mvN++;
       return { g, A, o: x, cap };
     }
-    const thickFree = x => { inner.remove(x.o); x.g.dispose(); };
+    const thickFree = x => { inner.remove(x.o); x.g.dispose(); mvN++; };
     function thickDrop() { if (!thick) return; thickFree(thick); thick = null; }
     // (ends: a glide's end, where each end's start is where it glided to: two copies; else every drawn link's ends and
     // colours from the nodes' places (where they are, where they glide to) and colours, in the lines' order)
@@ -2058,6 +2065,7 @@ void main() {
     const place = (f, g, x) => {   // (no closure made: it runs each frame of a glide)
       const s = f.s + (g.s - f.s) * x;
       inner.scale.setScalar(s); inner.position.set(-(f.c[0] + (g.c[0] - f.c[0]) * x) * s, -(f.c[1] + (g.c[1] - f.c[1]) * x) * s, -(f.c[2] + (g.c[2] - f.c[2]) * x) * s); U.uFit.value = s;
+      mvN++;
     };
     let F = fit(cur);
     place(F, F, 0);
@@ -2317,6 +2325,7 @@ void main() {
     // last one's there where that was wider: LABELD)
     const AX = 128, NMW = 1008, LB = (NN || o.axes !== false) && typeof LABELD === 'object' ? LABELD.make({ n: NN + AX, h: LH, near: LNEAR, page: [2048, 1024], order: base + pages.length + 8, renderer: r, name: group.name + ' labels', budget: o.budget }) : null;
     if (LB) inner.add(LB.group);
+    let lbN = 0;   // (its pages so far: one more is an object added under the group, moved())
     // (each name place's node and its label in LB; each named node's place; each of the caller's labels' label in LB: a
     // label's number is what LB.add gave it, in the order they were first wanted, names and the caller's mixed)
     const nmOf = new Int32Array(Math.max(1, NN)).fill(-1), nmK = new Int32Array(Math.max(1, NN)).fill(-1), nmAt = new Map(), axK = [];
@@ -2451,7 +2460,7 @@ void main() {
           if (!glide && axesAt !== cur && axList.length) axesShow();
           const s = U.uFit.value;
           LB.height(LH / s); if (LB.near) LB.near(LNEAR / s);
-          if (LB.pending()) LB.prep(1.2);
+          if (LB.pending()) { LB.prep(1.2); if (LB.group.children.length !== lbN) { lbN = LB.group.children.length; mvN++; } }   // (a page made: V1b)
           LB.sort(camera, LH / s);
         }
       }
@@ -2572,7 +2581,7 @@ void main() {
       queue = [];
       if (group.parent) group.parent.remove(group);
     }
-    return { group, inner, P, update, layout, links, filter, select, pick, hover, hoverAt, stats, brief, over, ready, prep, dispose, mode, at: i => at[i], layoutNow: () => cur, gliding: () => !!glide,
+    return { group, inner, P, update, layout, links, filter, select, pick, hover, hoverAt, stats, brief, over, ready, prep, dispose, mode, at: i => at[i], layoutNow: () => cur, gliding: () => !!glide, moved: () => mvN,
       sharp: sharpOn, names: namesOnOff, axes, axesOn: axesOnOff, labelSize, hidden: i => !!hid[i], kinds: () => (P.kinds ? P.kinds.slice() : null), look, size: i => (i >= 0 && i < n ? sizeAt(at[i]) : 0) };
   }
   return { make, caps, target, NONE };
@@ -2845,7 +2854,7 @@ const NETV = (() => {
       title: typeof o.title === 'function' ? o.title : null };
     const fresh = () => Object.assign(v, { P: null, H: null, Q: null, net: null, desc: '', ms: {}, buf: null, vf: null, cq: null, big: false, kc: null, mk: null, lay: 0, links: 0,
       selW: undefined, same: false, sel: [], hov: -1, tipI: -1, tipR: null, rec: null, cardK: '', fk: '', marksOn: true, lw: 0, lk: null, marksN: 0, ar: null,
-      mkY: null, mkL: null, mkG: undefined, pw: 0, show: null, hide: null, hideK: '', draws: 0, pic: null });
+      mkY: null, mkL: null, mkG: undefined, pw: 0, show: null, hide: null, hideK: '', draws: 0, pic: null, mvN: -1 });
     fresh();
     const dropPic = () => { const e = v.pic; if (e && e.url) URL.revokeObjectURL(e.url); v.pic = null; if (e && !e.from && v.picLeft) v.picLeft(e); };
     const unmake = () => { if (v.net) { v.net.dispose(); v.net = null; touch(F.holder); } };
@@ -2907,7 +2916,7 @@ const NETV = (() => {
           sharp: P.big && !v.big ? { get: i => v.bigBlob(i) } : null, names: i => v.name(i), labels: { h: DN_LABEL_H / sc, near: DN_LABEL_NEAR / sc } });
       } catch (e) { v.state = 'failed'; v.why = String((e && e.message) || e); return; }
       v.mk = NETVS.mk(r); v.lay = v.net.layoutNow(); v.links = r.links === undefined ? DRAW.links : r.links; v.selW = undefined; v.hov = -1; v.tipI = -1; v.rec = r; v.cardK = '';
-      v.fk = ''; v.marksOn = true; v.lw = sc; v.lk = null; v.marksN = 0; v.ar = null; v.mkG = undefined; v.pw = 0; v.ms.marks = 0; v.ms.marksMost = 0; v.ms.prep = 0; v.ms.prepMost = 0;
+      v.fk = ''; v.marksOn = true; v.lw = sc; v.lk = null; v.marksN = 0; v.ar = null; v.mkG = undefined; v.pw = 0; v.mvN = -1; v.ms.marks = 0; v.ms.marksMost = 0; v.ms.prep = 0; v.ms.prepMost = 0;
       apply(false);
       v.net.sharp(dev.pics); v.net.names(dev.names);
       F.mid.add(v.net.group);
@@ -3235,7 +3244,12 @@ const NETV = (() => {
       const net = v.net;
       if (net) {
         if (drawn) net.update(t / 1000, cam);
-        if (net.gliding()) touch(F.holder);
+        // (whatever NETD moved or added under its group since the last frame, the host told: each frame of a glide and its
+        // last one too, where update places the nodes where they glided to and ends the glide, so gliding() is already false
+        // then (V1b: the studio's sweep found that move untouched, 'a move no mover touched', at every glide's end since the
+        // glides came, as at the meme plan's hubs-off glide on v337); the thick links made or dropped; a labels' page made)
+        const mv = net.moved();
+        if (mv !== v.mvN) { v.mvN = mv; touch(F.holder); }
       }
       // the selection: the host's when its pack is this one; another pack's said on the card. Worked out again only when it
       // is another object (a new one each change)
