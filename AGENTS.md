@@ -188,6 +188,10 @@ file gets at most a line per feature, and only when an agent needs it before it 
 - A new story: `node tools/packages/new.mjs <key> [--globe]` (v333) writes a package from the template; the build checks each
   pane row's drawing parts and `needs` (printing the lowest), `check.mjs --load` paints the headset panel (`AUTHORING.md`, "Quick start"). v335: a story adds to the engine's defaults with
   `//#extend` instead of copying them, and the build adds the drawing parts a pane row needs (`tools/engine/SPEC.md`).
+- The standard story (v338, plan row F3): a story's `e3_story.js` and `e4_explore.js` take `@story-std`, `@story-end` and
+  `@explore-std` (how a story starts, plays and opens explore mode, with guarded hooks) and keep only its content; a story
+  lists its sets once in `build.mjs` (the build writes `SET_ORDER`); the templates and airports use them (`tools/engine/SPEC.md`,
+  "The standard story and explore mode (F3)"; `tools/packages/AUTHORING.md`).
 - The framework's checks (v321): each build writes `src/program.json` (the part-reach record: `all.mjs` names the stories a
   shared part's change reached and the proofs to run), `node tools/test-own.mjs` runs every story's and tool's own test in
   one go, and `tools/packages/check.mjs` warns (never fails) on the story rules nothing else checks (`AUTHORING.md` 8).

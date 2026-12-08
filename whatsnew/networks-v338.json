@@ -1,0 +1,18 @@
+{
+  "version": "networks-v338",
+  "date": "2026-12-08",
+  "new": [
+    "A new story's own files now hold mostly its content: how a story starts, plays and opens its explore mode are shared parts every new story takes.",
+    "A story lists its sets once, in its build file, and the build checks that every scene of the explore mode is one of them.",
+    "Network theory runs on the new shared parts. It looks and behaves as before."
+  ],
+  "test": [
+    "The shared parts: the groups' own test (131 checks), every other story built byte for byte the same.",
+    "Both story templates made, built and loaded with the headset panel painted (65 checks), and the package check (89 checks).",
+    "Network theory against v337: 57 moments and 419 clicks of its panels, and 14,430 headset values, none different."
+  ],
+  "untested": [
+    "Network theory in a worn headset: the keyboard now closes just after a tab change instead of just before.",
+    "A story made from the new templates in a headset."
+  ]
+}
