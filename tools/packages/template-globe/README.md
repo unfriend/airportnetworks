@@ -9,7 +9,8 @@ The template for a story whose scene is the Earth: `tools/packages/template/` wi
 
 - `sets/earth.js`: the Earth as a set (`globeSet`, its land drawn in the load's steps by `globePrep`), with a View
   control for explore mode (Whole, Europe), and a pin at each place (its params `earth_pins`, on or off, and `earth_pinh`,
-  their height).
+  their height; `earth_pins` is 0 by default, so the story, which keys neither, shows no pins, and explore mode, whose
+  Pins switch starts on, shows them).
 - `engine/e2_scene.js`: the default scene extended (its first line `//#extend`, since F2, 8 December 2026: the default's
   lines and its later fixes stay yours) by the globe's options (`const GLOBE = globeOptions({ ... })`: explore's first
   view, named views, named places; colours and limits unsaid are the airports story's) and the lines

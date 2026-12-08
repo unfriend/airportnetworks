@@ -988,7 +988,7 @@ a row of a `head` alone is a heading.
 | `stats` (rows or a function; `kw`) | `statsHtml` | `stats(rows, kw)`; gap 10 |
 | `num: key` | a `NUM` slider: its heading with the value, then the range | `numRow` (88); gap 0 |
 | `field: name` (F4) | its field's control: as `num` where `XDEF` gives it `num`, as `toggle` where `toggle`; neither: left out (the build refuses it) | the same |
-| `toggle: name` (F4) | a chips row of one button, `<its words>: on` or `off`, lit while on, `data-act="toggle" data-v="<name>"`; a press turns the field over (`xToggle`) | as chips: one `flow` button, `toggle:<name>`, the headset's words |
+| `toggle: name` (F4) | a chips row of one button, `<its words>: on` or `off`, lit while on, `data-act="toggle" data-v="<name>"` (the chips path's writing of the id `toggle:<name>`); a press turns the field over (`xToggle`). No drawing of its own: `ctlRow` makes it that chips row before `renderPane` sees it | as chips: one `flow` button, `toggle:<name>`, the headset's words (made a chips row before `drawPane` sees it) |
 | `note` (`room` 60, `lines` 4) | `<p class="note">` | `textBlock` 21 px, line 29, faint, as many lines as fit up to `lines`, only where `room` is left; gap 0 |
 | custom `{ html(), draw(ctx, P, x, y, W, bottom), acts }` | `html()` | `draw(...)`, which gives back its height; gap 0 |
 | `search` (words, `label`; step 15) | `searchBox` written once and kept, its suggestions (`attachSuggest`) | `searchField` (66 high); 90 under it; the keyboard in place of the pane while open |
@@ -2257,14 +2257,20 @@ and its row in `PANES`; a switch the same way, by hand, as a chips row; and a fi
 
 An entry of `XDEF` may give, besides `first`, `kind`, `in`, `ok` and `set`:
 
-- `num: { label, min, max, step, col, text }`: its slider. Left out: `label` the field's name, `col` cyan (`#46d9ff`),
-  `step` 1 for a whole number (`'int'`) and a hundredth of the range else, `text` the value with as many decimals as the
-  step. `min` and `max` are stated here only: they clamp a value set by hand (`setNum`) and refuse a room's value past
-  them (`xOk~2`), so `ok` no longer repeats them.
+- `num: { label, min, max, step, col, text, log }`: its slider. Left out: `label` the field's name, `col` cyan
+  (`#46d9ff`), `step` 1 for a whole number (`'int'`) and a hundredth of the range else, `text` the value with as many
+  decimals as the step. `min` and `max` are stated here only: they clamp a value set by hand (`setNum`) and refuse a
+  room's value past them (`xOk~2`), so `ok` no longer repeats them. `log: true` (a slider on a log ruler, drawn 0 to 1000
+  along it by the story's own `sOf` and `vOf`, as topo's radius): a `'num'` field's `step` left out is 0, no grid (a
+  hundredth of the range would be a coarse grid at the ruler's low end), and its `text` three figures; a whole number
+  keeps step 1, and a `step` given is kept.
 - `toggle: '<its words>'` (or `{ page, xr }`): its switch, on a field of the kind `'bool'`; drawn as the shell's own
-  switches read, one button `<its words>: on` or `off`, lit while on.
+  switches read, one button `<its words>: on` or `off`, lit while on (a chips row of one button: "The rows", below).
 - `param: '<set>_<param>'`, or a function of the value giving `{ <param>: value, ... }`: the set's param the field drives
-  in explore mode, each frame (`true` and `false` as 1 and 0, so a switch's param eases as any other).
+  in explore mode, each frame (`true` and `false` as 1 and 0, so a switch's param eases as any other). Only explore
+  mode: in the story the param is the set's own default (its `params`) unless the timeline keys it, and the field's
+  `first` is where explore mode starts; the param eases from one to the other as explore mode opens (the globe template:
+  `earth_pins: 0`, no pins in the story; `pins` `first: true`, pins in explore mode).
 - `set(...values, ui)`: the setter now also gets `ui` last, true when the value was set here by hand (a slider, a switch,
   a button of the story's own through `xSet`), so it may sound; a room's value comes through `xApply` without it.
 
@@ -2283,10 +2289,15 @@ const PANES = { scenes: () => [...sceneRows(), { field: 'size' }, { field: 'core
 
 - `{ field: '<name>' }`: the control `XDEF` gives that field, a `num` row for a `num`, a toggle row for a `toggle`; a field
   with neither is left out (and refused by the build). The row's other keys stay: `head`, `when`, `only`, `gap`, `px`, `h`.
-- `{ toggle: '<name>' }`: a toggle row: a chips row of one button, `toggle:<name>` (on the page `data-act="toggle"
-  data-v="<name>"`), its words for each side with `: on` or `: off`, lit while on, which turns the field over by hand
-  (`xToggle`: `xSet(n, !X[n], true)`, then `renderAll()`). So the page and the headset draw it as twins through the
-  chips path both already had (`renderPane`'s chips, `drawPane`'s `flow`), and `sigMainX` follows it as any field.
+- `{ toggle: '<name>' }`: a toggle row: a chips row of one button, `toggle:<name>` (on the page the chips path writes that
+  id as `data-act="toggle" data-v="<name>"`, with `aria-pressed` its on), its words for each side with `: on` or `: off`,
+  lit while on, which turns the field over by hand (`xToggle`: `xSet(n, !X[n], true)`, then `renderAll()`). So the page
+  and the headset draw it as twins through the chips path both already had (`renderPane`'s chips, `drawPane`'s `flow`),
+  and `sigMainX` follows it as any field.
+- A toggle row is a row kind of `PANES` but no drawing of its own: the plan (row F4) asked for a new kind drawn by
+  `renderPane` and `drawPane`; it was made instead a rewrite (`ctlRow`) into the chips row above before either sees it, so
+  neither has a toggle branch, the two twins stay in step by construction and no story's `renderPane` or `drawPane`
+  changed. A switch drawn otherwise (a sliding knob, say) would be a toggle branch in both, a variant of each.
 - Both are made the rows the panes draw by `paneRows~2` (with `ctlRow`); a tab without such rows is its rows as they are
   (the same list). `paneRows`, which every story before F4 takes, declares the same name and leaves them undrawn, so a
   story with such a row takes `paneRows~2` (`@explore-std` holds it).
@@ -2297,17 +2308,17 @@ const PANES = { scenes: () => [...sceneRows(), { field: 'size' }, { field: 'core
 | --- | --- |
 | `xOf(n)` | a field's entry: `[its key in XDEF, the entry, the field's place in it]`, or null |
 | `xCtl(key)` | one key of the entries by field (`num`, `toggle`, `param`), a list read one a field |
-| `NUM` | the sliders from `num`, with what a `num` leaves out filled in (read by `renderPane`'s num row, `numRow`, `paneInput`, `setNum`, `syncNums`) |
+| `NUM` | the sliders from `num`, with what a `num` leaves out filled in (read by `renderPane`'s num row, `numRow`, `paneInput`, `setNum`, `syncNums`); a `log` ruler's `'num'` field no step (0) and three figures |
 | `TOGGLE` | the switches' words from `toggle` |
 | `sOf`, `vOf` | a slider's place from its value and back: on a straight ruler the value itself (a story with a log ruler drops them, `-sOf -vOf`, and writes its own) |
 | `xSet(n, v, ui)` | a field set by hand: through its entry's setter, `set(...the entry's values, ui)` with its other fields as they are, or into `X` |
-| `setNum(k, v, ui)` | a slider moved by hand (`paneInput`, `numRow`, a button of the story's): its value on its step's grid from `min` (a step that is a whole fraction, 0.05, as `Math.round(v * 20) / 20`, the stories' own rounding before F4) and within `min` and `max`; where that differs from `X`, `xSet`, then `syncNums()`. A drag on one value of the grid sets nothing |
+| `setNum(k, v, ui)` | a slider moved by hand (`paneInput`, `numRow`, a button of the story's): its value on its step's grid from `min` (a step that is a whole fraction, 0.05, as `Math.round(v * 20) / 20`, the stories' own rounding before F4; a step of 0, no grid) and within `min` and `max`; where that differs from `X`, `xSet`, then `syncNums()`. A drag on one value of the grid sets nothing |
 | `syncNums()` | every slider's readout (`[data-numv]`) and the page's sliders not being dragged written again in place |
 | `xToggle(n)` | a toggle pressed: the field turned over by hand, every pane drawn again |
 | `xParams(tg)` | the fields that give `param`, carried into the targets (read once from `XDEF` as the program starts: no allocation a frame) |
 | `exploreTargets~2` | `exploreTargets` with `xParams(tg)` after the scene's `explore(c)` and before the story's `exploreMore(tg, c)` (which keeps the last word) |
 | `xOk~2` | `xOk`, and where the field has a `num`, within its `min` and `max` |
-| `ctlRow(r)`, `paneRows~2` | the field and toggle rows made the rows the panes draw |
+| `ctlRow(r)`, `paneRows~2` | the field and toggle rows made the rows the panes draw (a toggle row a chips row: no drawing of its own) |
 
 `@explore-std` takes them all (74 parts); a story outside the group takes what it uses (airports:
 `//#use xOf xCtl NUM sOf vOf numOf xSet setNum syncNums` and `xOk~2`). Each is 340's (`PART_FLOOR`; for another release,
@@ -2349,8 +2360,9 @@ normalised lines (13 out, 48 in: the parts pasted where its own were; `progdiff.
 ### The templates
 
 Both show one slider and one switch: the template `size` (`orb_size`, the ball's scale) and `core` (`orb_core`, the core
-and its label shown); the globe template `pins` (`earth_pins`, a pin at each of its places) and `pinH` (`earth_pinh`, the
-pins' height, shown while the pins are; `when: () => X.pins`). Their `PANES` place them after `sceneRows()` with field
+and its label shown); the globe template `pins` (`earth_pins`, a pin at each of its places; 0 in the story, which keys
+neither param, so the globe template's story looks as it did before F4, the pins only in explore mode) and `pinH`
+(`earth_pinh`, the pins' height, shown while the pins are; `when: () => X.pins`). Their `PANES` place them after `sceneRows()` with field
 rows; their sets read the params (`sets/orb.js`, `sets/earth.js`, which now makes the pins round `globeSet`'s set).
 
 ### The proof (8 December 2026)
@@ -2358,8 +2370,9 @@ rows; their sets read the params (`sets/orb.js`, `sets/earth.js`, which now make
 - `node tools/engine/all.mjs --check`: every story's `main.js` and `src/program.json` but airports' byte for byte (the
   studio's too); `node tools/engine/pack.mjs --check`; `engine.js` 718,512 to 727,358 bytes (8.8 KB more), gzipped
   (`gzip -9`) 237,542 to 240,356 (2.8 KB more).
-- `tools/engine/test-panes.mjs` (268 checks, 200 before): the parts in Node, field and toggle rows on the page and in the
-  headset against twins written by hand, their buttons and regions pressed, `setNum`'s grid and ends, `xOk~2`, `xParams`,
+- `tools/engine/test-panes.mjs` (268 checks, 200 before; 270 since the fix round): the parts in Node, field and toggle rows
+  on the page and in the headset against twins written by hand, their buttons and regions pressed, `setNum`'s grid and
+  ends (a log ruler's slider: no grid unless it gives a step), `xOk~2`, `xParams`,
   `exploreTargets~2`'s text, and the build's `xdefCtls`, `rowKinds`, every `ctlFaults` refusal, `ctlWarnings`;
   `test-groups.mjs` (the group's 74, its pin and order), `test-extend.mjs` (the templates' `numRow` added),
   `test-globe.mjs` (the globe template refused at 338, taken at 340), `tools/packages/test-check.mjs` (the template's own

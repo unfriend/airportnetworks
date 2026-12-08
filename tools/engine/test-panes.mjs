@@ -34,9 +34,10 @@
 //   and proof for those rows (ROW_DECL, ROW_FLOOR, LIST_KIND_FLOOR), paneHas.
 // - (F4, 8 December 2026) each control described once: xOf, xCtl, NUM (from XDEF's num, an entry of two's list, what a num
 //   leaves out), TOGGLE, xOk~2 (a slider's ends; collabApply past them refused), setNum (the step's grid, the ends, a drag
-//   on one value, an entry of two, ui), xSet, syncNums, xToggle, xParams, exploreTargets~2 (exploreTargets with xParams
-//   before exploreMore); field and toggle rows (paneRows~2, ctlRow) written on the page and drawn in the headset as twins
-//   written by hand, their buttons and regions pressed, paneInput, sigMainX; the build: xdefCtls, rowKinds with a field
+//   on one value, an entry of two, ui; a log ruler: no grid unless it gives a step), xSet, syncNums, xToggle, xParams,
+//   exploreTargets~2 (exploreTargets with xParams before exploreMore); field and toggle rows (paneRows~2, ctlRow) written
+//   on the page and drawn in the headset as twins written by hand, their buttons and regions pressed, paneInput,
+//   sigMainX; the build: xdefCtls, rowKinds with a field
 //   row, ROW_NEEDS and ROW_VARIANT, the parts' floor 340, every fault ctlFaults refuses and none for a story before F4,
 //   ctlWarnings.
 // The real stories' proofs (panelsame, the panes' HTML and the state's JSON at many states against the release before)
@@ -738,6 +739,20 @@ const PANES = {
   // xParams
   const tg = { ring_r: 0, other: 5 }; S.xParams(tg);
   eq(JSON.stringify(tg), '{"ring_r":10,"other":5,"ring_on":1,"ring_dim":1,"blob_dim":1}', 'xParams: a param by name the field\'s value (true as 1), a function\'s params; the rest left');
+  // a slider on a log ruler (log: true, the story's own sOf and vOf): no grid unless it gives a step (the review of F4)
+  {
+    const XD5 = `const XDEF = {
+  g: { first: 2, kind: 'num', num: { label: 'Radius', log: true, min: 1.5, max: 60 } },
+  h: { first: 4, kind: 'int', num: { log: true, min: 1, max: 500 } },
+  s: { first: 2, kind: 'num', num: { log: true, min: 1, max: 60, step: 0.5 } },
+};`;
+    const L = new Function(STUB + DOC + LIB4 + '\n' + XD5 + '\n' + take(P4, F4) + '\n' + take(P4, NEW4C) + '\n' + `const X = { tab: 'net', scene: 'ring', ctl: {}, t0: 0, ...xFirst() };\nconst PANES = { net: [] };\nreturn { X, NUM, setNum };`)();
+    ok(L.NUM.g.step === 0 && L.NUM.g.text(2.3456) === '2.35' && L.NUM.g.text(41.27) === '41.3' && L.NUM.h.step === 1 && L.NUM.h.text(7) === '7' && L.NUM.s.step === 0.5,
+      'NUM on a log ruler: no step (no grid) and three figures where it gives none; a whole number\'s step 1; a step it gives kept', JSON.stringify([L.NUM.g.step, L.NUM.g.text(2.3456), L.NUM.h.step, L.NUM.s.step]));
+    L.setNum('g', 2.3456); const g1 = L.X.g; L.setNum('g', 99); const g2 = L.X.g; L.setNum('g', 0.2); const g3 = L.X.g; L.setNum('g', 'x');
+    L.setNum('h', 7.4); L.setNum('s', 2.3);
+    ok(g1 === 2.3456 && g2 === 60 && g3 === 1.5 && L.X.g === 1.5 && L.X.h === 7 && L.X.s === 2.5, 'setNum on a log ruler: the value as given, within min and max (no grid of a hundredth of the range); a whole number on its grid; a step it gives kept', JSON.stringify([g1, g2, g3, L.X.h, L.X.s]));
+  }
   const e1 = P4.get('exploreTargets'), e2 = P4.get('exploreTargets~2'), code = t => t.split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
   eq(code(e2).replace('  xParams(tg);\n', ''), code(e1), 'exploreTargets~2 is exploreTargets with xParams(tg) before the story\'s exploreMore');
   ok(code(e2).indexOf('xParams(tg)') < code(e2).indexOf('exploreMore(tg, c)') && code(e2).indexOf('s.explore(c)') < code(e2).indexOf('xParams(tg)'), 'exploreTargets~2: the scene\'s explore, then xParams, then exploreMore (a story still has the last word)');

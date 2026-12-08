@@ -905,10 +905,15 @@ function setN(n, ui) {
   are said here once: a value moved by hand is put on the step's grid and within them (`setNum`), and a room's value
   past them is refused (no `ok` repeating them).
 - `toggle: '<its words>'` (or `{ page, xr }`): the switch, on a `'bool'` field: one button, *Glow: on* or *Glow: off*, lit
-  while on, as the headset's own switches read; a press turns the field over (`xToggle`) and redraws the panes.
+  while on, as the headset's own switches read; a press turns the field over (`xToggle`) and redraws the panes. It is
+  drawn as a chips row of that one button on both sides (no switch drawing of its own: `tools/engine/SPEC.md`, "Each
+  control described once", "The rows").
 - `param: '<set>_<param>'`, or `v => ({ ring_glow: v ? 1 : 0, ring_hue: ... })`: what the field drives in explore mode,
   each frame (`true` and `false` as 1 and 0, so the set eases a switch as any param). Anything a `param` cannot say goes
-  into your `exploreMore(tg, c)`, called after it.
+  into your `exploreMore(tg, c)`, called after it. In the story the field drives nothing: the param is the set's own
+  default (its `params`) all through unless `timeline.json` keys it, and the field's `first` is where explore mode starts,
+  the param easing from one to the other as explore opens. So choose the set's default for the story's look: the globe
+  template's `earth_pins: 0` keeps its story without pins, and `pins`' `first: true` shows them in explore mode.
 - `{ field: '<name>' }` in a tab's rows places the field's control; it keeps the row's `head`, `when` (the globe
   template's pin height shows only while its pins are on: `{ field: 'pinH', when: () => X.pins }`), `only` and sizes.
   `{ toggle: '<name>' }` writes the switch's row by name.
@@ -918,8 +923,11 @@ function setN(n, ui) {
 - The build refuses a `num` on a field that is no number (`'int'`, `'num'`), a `toggle` on one that is no `'bool'`, a
   field row whose field gives neither, and a control whose part you dropped from the group, each naming the line to
   write; it warns on a switch named as a setting that belongs to the device (*Labels*, *Subtitles* ...: section 6).
-- A slider drawn some other way (micro's age on a log ruler): drop `-sOf -vOf` on the group's line and write your own
-  `sOf(o, v)` (the slider's place from the value) and `vOf(o, s)` (back). A story outside `@explore-std` takes the parts
+- A slider drawn some other way (a radius on a log ruler, as topo's): give its `num` `log: true` (the page's and the
+  headset's slider then run 0 to 1000 along the ruler), drop `-sOf -vOf` on the group's line and write your own
+  `sOf(o, v)` (the slider's place from the value) and `vOf(o, s)` (back). A log ruler's `'num'` field gets no step when
+  it gives none, so a value moved by hand is only kept within `min` and `max`, not put on a grid (a hundredth of the
+  range is coarse at the ruler's low end), and its text shows three figures; give `step` for a grid of your own. A story outside `@explore-std` takes the parts
   by name: airports, `//#use xOf xCtl NUM sOf vOf numOf xSet setNum syncNums` and `xOk~2` (`tools/engine/SPEC.md`, "Each
   control described once"). A story before F4 (soil) keeps its own `NUM`, `setNum` and `syncNums`, and its `num` rows
   draw from them as before.

@@ -787,13 +787,15 @@ function xCtl(key) {
 //#part NUM
 // (F4) the sliders, from XDEF's num, by field (renderPane's num row, numRow, paneInput, setNum, syncNums read it), with
 // what a num leaves out: label the field's name, col cyan, step 1 for a whole number ('int') and a hundredth of the range
-// else, text the value with as many decimals as the step
+// else, text the value with as many decimals as the step. A slider on a log ruler (log: true, the story's own sOf and vOf)
+// that gives no step gets none, 0, no grid (a hundredth of the range is coarse at the ruler's low end; a whole number
+// still 1), and its text three figures
 const NUM = (() => {
   const o = xCtl('num');
   for (const n in o) {
     const f = xOf(n), kd = String(Array.isArray(f[1].kind) ? f[1].kind[f[2]] : f[1].kind), d = o[n] = Object.assign({ label: n, col: '#46d9ff' }, o[n]);
-    if (d.step === undefined) d.step = /^int\b/.test(kd) ? 1 : (d.max - d.min) / 100;
-    if (!d.text) { const k = (String(d.step).split('.')[1] || '').length; d.text = v => (+v).toFixed(k); }
+    if (d.step === undefined) d.step = /^int\b/.test(kd) ? 1 : d.log ? 0 : (d.max - d.min) / 100;
+    if (!d.text) { const k = (String(d.step).split('.')[1] || '').length; d.text = d.step ? v => (+v).toFixed(k) : v => String(+(+v).toPrecision(3)); }
   }
   return o;
 })();
@@ -802,8 +804,8 @@ const NUM = (() => {
 // differ), for the toggle rows (paneRows~2)
 const TOGGLE = xCtl('toggle');
 //#part sOf
-// (F4) a slider's place from its value (o: its NUM): on a straight ruler the value itself (a story with a log ruler, as
-// micro's age, drops sOf and vOf, -sOf -vOf, and writes its own)
+// (F4) a slider's place from its value (o: its NUM): on a straight ruler the value itself (a story with a log ruler,
+// log: true in its num, as topo's radius, drops sOf and vOf, -sOf -vOf, and writes its own)
 const sOf = (o, v) => v;
 //#part vOf
 // (F4) a slider's value from its place (sOf's inverse)
@@ -819,12 +821,15 @@ function xSet(n, v, ui = true) {
 }
 //#part setNum
 // (F4) a slider moved by hand (paneInput on the page, numRow in the headset; v not rounded): its value on its step's grid
-// (from min; a step that is a whole fraction, 0.05, as Math.round(v * 20) / 20) and within min and max (NUM); where that
-// differs from X, set by hand (xSet), then the readouts and the page's other sliders written again in place (syncNums: a
-// whole redraw would cut a drag short). A drag that stays on one value of the grid sets nothing
+// (from min; a step that is a whole fraction, 0.05, as Math.round(v * 20) / 20; a step of 0, a log ruler's unless it gives
+// one, no grid) and within min and max (NUM); where that differs from X, set by hand (xSet), then the readouts and the
+// page's other sliders written again in place (syncNums: a whole redraw would cut a drag short). A drag that stays on one
+// value of the grid sets nothing
 function setNum(k, v, ui = true) {
-  const o = NUM[k], d = (String(o.step).split('.')[1] || '').length, q = Math.round(1 / o.step);
-  const g = Math.abs(q * o.step - 1) < 1e-9 ? Math.round((+v - o.min) * q) / q : Math.round((+v - o.min) / o.step) * o.step, x = clamp(+(g + o.min).toFixed(d), o.min, o.max);
+  const o = NUM[k], s = o.step;
+  let x = +v;
+  if (s) { const d = (String(s).split('.')[1] || '').length, q = Math.round(1 / s); x = +((Math.abs(q * s - 1) < 1e-9 ? Math.round((x - o.min) * q) / q : Math.round((x - o.min) / s) * s) + o.min).toFixed(d); }
+  x = clamp(x, o.min, o.max);
   if (!Number.isFinite(x) || x === X[k]) return;
   xSet(k, x, ui);
   syncNums();
@@ -867,8 +872,11 @@ const xOk = (e, x, n, i) => {
 // (F4) a row of XDEF's controls as the row the panes draw (paneRows~2): a field row { field: '<name>' } the control XDEF
 // gives that field (num: a num row; toggle: a toggle row; neither: left out), a toggle row { toggle: '<name>' } a chips
 // row of one button, '<its label>: on' or 'off' (as the headset's own switches read), lit while on, which turns the field
-// over by hand (xToggle; on the page data-act="toggle" data-v="<name>"); the row's other keys (head, when, only, gap, px,
-// h) kept; any other row as it is
+// over by hand (xToggle); the row's other keys (head, when, only, gap, px, h) kept; any other row as it is. A toggle row
+// has no drawing of its own: renderPane and drawPane never see one, only the chips row it is made here, so the page writes
+// what the chips path writes for the button's id 'toggle:<name>' (data-act="toggle" data-v="<name>", aria-pressed its on)
+// and the headset flows it as any chip (its region 'toggle:<name>'); a switch drawn otherwise would need a toggle branch
+// in both
 function ctlRow(r) {
   if (r.field !== undefined) {
     const o = Object.assign({}, r), n = r.field;

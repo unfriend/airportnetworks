@@ -20,7 +20,9 @@ SETS.orb = function (K) {
   const A = g.attributes.aA.array;
   return Object.assign(set, {
     // (orb_size and orb_core: explore mode's Size slider and Core switch drive them, each a field of XDEF that names its
-    // param, engine/e4_explore.js; the story leaves them at rest)
+    // param, engine/e4_explore.js. The story keys neither, so it plays with these defaults, the whole ball and its core,
+    // all through: a param's default here is its value in the story unless timeline.json keys it; explore mode starts
+    // from the fields' first)
     params: { orb_a: 1, orb_grow: 1, orb_spread: 0, orb_size: 1, orb_core: 1 },
     update(S, t) {
       const s = clamp(S.orb_spread, 0, 1), z = S.orb_size;
