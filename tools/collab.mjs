@@ -5606,28 +5606,46 @@ async function holdRound() {
   // (frames on the headset until fn holds there, ms at most)
   const stepUntil = async (fn, arg, ms) => { const t0 = Date.now(); for (;;) { await frames(H, 300); if (await H.evaluate(fn, arg)) return true; if (Date.now() - t0 > ms) return false; } };
   const playV = p => p.evaluate(id => HOST.collab.val('st.' + id + '.play'), AID);
-  // A: the Studio card at the circle (HOST.go, as the card's press): the circle's pick, the studio opening there, the
-  // headset still at the circle (before v329 HOST.start went on and it was taken out of the circle)
-  const sg = await H.evaluate(() => { HOST.go('studio'); return true; });
+  // a page following the circle (for A: a second device that takes the circle's studio; for C: one that waits on the pick)
+  const B = await open('#s=' + rc, { width: 480, height: 300 });
+  await until(B, () => HOST.collab.status === 'open' && HOST.collab.stations().length === 1, null, 20000);
+  await B.evaluate(id => HOST.collab.follow(id), AID);
+  await until(B, id => HOST.collab.following() === id, AID, 5000);
+  // A: the Studio card on the headset's Experiments arch at the circle, pressed (its region's own press, as a ray's, the link
+  // card 'studio-card': HOST.menu.go, then HOST.start('studio') in a room): the circle's pick, the studio opening there,
+  // the headset still at the circle (before v329 HOST.start went on and it was taken out of the circle); the following
+  // page opens the studio too and still follows the circle; the pick's clock is the studio's start, never held
+  const sg = await H.evaluate(async () => {
+    HOST.menu.open('experiments');
+    for (let i = 0; i < 120; i++) {
+      const C = HOST.home.cards(), j = C.findIndex(c => c.key === 'studio-card'), P = j > 0 && C[j].visible && C[j].hash && HOST.home.parts().land[j], r = P && P.regions.find(r => r.id === 'card');
+      if (r) { r.fn(); return true; }
+      window.__xr.step(); if (HOST.cur) HOST.cur.peek('xrUpdate(APP.mode === "story" ? storyState(storyT(APP.t)) : XS)');
+      await new Promise(res => setTimeout(res, 16));
+    }
+    return HOST.home.cards().map(c => c.key + (c.visible ? '' : '(hidden)')).join(',') || 'no cards';
+  });
   const sPick = await until(A, id => (HOST.collab.station(id) || {}).story === 'studio', AID, 8000);
   const sp0 = await playV(A), s0 = await A.evaluate(id => HOST.collab.station(id), AID);
   const sOpen = await stepUntil(() => HOST.curKey === 'studio' && !HOST.busy, null, 120000);
   await frames(H, 1500);
   const sw = await H.evaluate(id => ({ mine: HOST.collab.mine(), live: (HOST.collab.live() || {}).id, key: HOST.curKey, own: window.__collabLog.filter(e => e.ev === 'own story').length, away: HOST.room.away() }), AID);
-  check('hold: the Studio card at an All stories circle opens the studio at that circle (the circle\'s pick, still an All stories circle, its clock the studio\'s start), the headset still at it',
-    sg && sPick && !!s0 && s0.kind === 'all' && !!sp0 && sp0.mode === 'explore' && sp0.playing === false && sOpen && sw.mine === AID && sw.live === AID && sw.key === 'studio' && !sw.own && !sw.away,
-    JSON.stringify({ sPick, s0, sp0, sOpen, sw }));
+  const bOpen = await until(B, () => HOST.curKey === 'studio' && !HOST.busy, null, 120000);
+  const sb = await B.evaluate(id => ({ fol: HOST.collab.following(), live: (HOST.collab.live() || {}).id, key: HOST.curKey, own: window.__collabLog.filter(e => e.ev === 'own story').length }), AID);
+  const sp1 = await playV(A);
+  check('hold: the Studio card pressed on the headset\'s Experiments arch at an All stories circle opens the studio at that circle (the circle\'s pick, still an All stories circle, its clock the studio\'s start with no hold), the headset still at it; the page following the circle opens the studio too, still following it',
+    sg === true && sPick && !!s0 && s0.kind === 'all' && !!sp0 && sp0.mode === 'explore' && sp0.playing === false && !sp0.hold && !!sp1 && !sp1.hold && sOpen && sw.mine === AID && sw.live === AID && sw.key === 'studio' && !sw.own && !sw.away &&
+    bOpen && sb.fol === AID && sb.live === AID && sb.key === 'studio' && !sb.own,
+    JSON.stringify({ sg, sPick, s0, sp0, sp1, sOpen, sw, bOpen, sb }));
+  await H.evaluate(() => HOST.menu.open('main'));
   // back to the cards (the menu's Back to all stories, allPickAt with 'all')
   const bk = await H.evaluate(() => HOST.room.allBack());
   const bc = await until(A, id => (HOST.collab.station(id) || {}).story === 'all', AID, 5000);
   await frames(H, 600);
   const bw = await H.evaluate(id => HOST.collab.mine() === id, AID);
-  check('hold: Back to all stories from the studio there: the circle\'s cards again, the headset still at it', bk && bc && bw, JSON.stringify({ bk, bc, bw }));
-  // C: a page following the circle; the headset picks K, whose file comes 8 s late on it
-  const B = await open('#s=' + rc, { width: 480, height: 300 });
-  await until(B, () => HOST.collab.status === 'open' && HOST.collab.stations().length === 1, null, 20000);
-  await B.evaluate(id => HOST.collab.follow(id), AID);
-  await until(B, id => HOST.collab.following() === id, AID, 5000);
+  const bf = await until(B, id => HOST.collab.following() === id, AID, 3000);
+  check('hold: Back to all stories from the studio there: the circle\'s cards again, the headset still at it, the page still following it', bk && bc && bw && bf, JSON.stringify({ bk, bc, bw, bf }));
+  // C: the page following the circle; the headset picks K, whose file comes 8 s late on it
   await late(H, K, 8000);
   await H.evaluate(k => HOST.go(k), K);
   const picked = await until(A, ([id, k]) => (HOST.collab.station(id) || {}).story === k, [AID, K], 8000);

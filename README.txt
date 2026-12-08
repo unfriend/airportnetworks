@@ -492,7 +492,7 @@ Join and leave sounds (v329, developer mode, in a shared room): the headset
 menu's Debug tab (beside Defaults on joining) and a page's Shared dialog (its own
 row) turn the two soft notes for someone joining or leaving off or on for
 everyone in the room; while off, no device plays them, nor the welcome card's
-chime there. A story picked at a circle (All stories, Everyone into one story)
+or the Joined by place notice's chime there. A story picked at a circle (All stories, Everyone into one story)
 now waits at its start until the device that picked it has loaded it (at most
 30 seconds), and the Studio card at an All stories circle opens the studio at
 that circle. Shared rooms use format networks-71 since then.

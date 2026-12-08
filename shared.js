@@ -2776,12 +2776,13 @@
   // loop given: HOST.loading.built). Every other device there waits at 0 meanwhile (clockApply: paused), and one that
   // loads later joins at the room's time, as ever. Never held for ever: the presser starts it HOLD_MS after the pick
   // whatever its load does; one that left or fell silent, the other devices one by one (by id, HOLD_ANY apart) after
-  // HOLD_MS + HOLD_ANY, so twenty headsets write it once or twice, not twenty times
+  // HOLD_MS + HOLD_ANY, so twenty headsets write it once or twice, not twenty times. A camera never holds (it writes nothing,
+  // publish, and its holdStep starts nothing)
   const PKH = { ms: 30000, any: 3000 };   // (HOLD_MS, HOLD_ANY: the pick's hold; tests shorten them: HOST.collab.holdMs)
   const storyBuilt = () => !HOST.loading || !HOST.loading.built || !!HOST.loading.built();
   function pickPlay(key, mine) {
     const at = Math.round(now());
-    if (mine && !(HOST.curKey === key && C.ready && storyBuilt())) return { mode: 'story', t: 0, playing: false, at: 0, hold: { by: C.id, at } };
+    if (mine && !CAM.on && !(HOST.curKey === key && C.ready && storyBuilt())) return { mode: 'story', t: 0, playing: false, at: 0, hold: { by: C.id, at } };
     return { mode: 'story', t: 0, playing: true, at };
   }
   const holdOf = P => (P && P.mode === 'story' && !P.playing && P.hold && typeof P.hold === 'object' && typeof P.hold.by === 'string' && Number.isFinite(P.hold.at) ? P.hold : null);
@@ -3071,8 +3072,9 @@
   // joins a new room, give me an option to turn off this beep per room"). Developer mode, in a room (the Debug tab beside
   // Defaults on joining, the Shared dialog's row): Join and leave sounds on or off, the room's key hush { on, by, at } (on:
   // hushed), kept while the room lives. While it is on no device in the room plays the join and leave notes (comeGo: someone
-  // came or went), nor its own chime as the welcome card (Getting around) comes up in that room; walking into a circle (enter), the
-  // questions and the notices keep theirs (Back in room, a rejoin by itself, chimes before the room's keys have come)
+  // came or went), nor its own chime as the welcome card (Getting around) comes up in that room or the notice Joined by place (placeTold)
+  // shows; walking into a circle (enter), the questions and the other notices keep theirs (Back in room, a rejoin by itself,
+  // chimes before the room's keys have come)
   function hushKey() { const v = val('hush'); return v && typeof v === 'object' && v.on === true && typeof v.by === 'string' ? v : null; }
   const hushOn = () => !!(C.code && C.welcomed && hushKey());
   function hushSet(on, why) {
@@ -7444,10 +7446,11 @@
 
   // notices: a small panel in front of you that closes by itself ("Lined up through the shared space", "Calibrate the room")
   const NOTE = { title: '', text: '', until: 0, sig: '' }, NOTES = [];
-  function notice(title, text, ms, logTitle) {
-    // (a soft chime from where it shows, a metre ahead; not again for the same notice within 2 s)
+  function notice(title, text, ms, logTitle, quiet) {
+    // (a soft chime from where it shows, a metre ahead; not again for the same notice within 2 s; quiet: none, as the room
+    // joined by its place while its join sounds are off, placeTold)
     const t = performance.now();
-    if (HOST.session && HD.ok && !CAM.on && !(NOTE.title === title && t - (NOTE.at || -1e9) < 2000)) sfx('notice', new THREE.Vector3(0, -0.22, -1).applyQuaternion(HD.q).add(HD.p));
+    if (!quiet && HOST.session && HD.ok && !CAM.on && !(NOTE.title === title && t - (NOTE.at || -1e9) < 2000)) sfx('notice', new THREE.Vector3(0, -0.22, -1).applyQuaternion(HD.q).add(HD.p));
     NOTE.at = t;
     NOTE.title = title; NOTE.text = text || ''; NOTE.until = ms === 0 ? Infinity : t + (ms || 4500);
     NOTES.push({ title, text: NOTE.text }); if (NOTES.length > 8) NOTES.shift();   // (the last few, for tests; kept on this page only)
@@ -10941,7 +10944,7 @@
     const T = PLC.tell;
     PLC.tell = null;
     if (!T || T.code !== C.code || C.byPlace !== C.code) return;
-    notice(cap(roomSay(T.code, keptName(T.code) || roomName())), 'You are in its place, so this headset joined it' + (T.was ? ' (it was in room ' + T.was + ')' : '') + '. It lines up from the spots calibrated there.', 9000, 'Joined by place');
+    notice(cap(roomSay(T.code, keptName(T.code) || roomName())), 'You are in its place, so this headset joined it' + (T.was ? ' (it was in room ' + T.was + ')' : '') + '. It lines up from the spots calibrated there.', 9000, 'Joined by place', hushOn());   // (v329: no chime where the room's join sounds are off)
   }
   EYEQ_WHY.place = 'Joined this room: you stand in its place.';
   EYEQ_WHY.area = 'Lined up at another area\'s spots.';
