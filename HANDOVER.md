@@ -72,7 +72,7 @@ origin/main origin/dev`. All twenty stories are packages (each with an `order` i
 `main`; `main` (what visitors get) moves only after the owner has tried `dev` and the full suites have run (`main` stayed
 at v135 until 8 December 2026, when the owner moved it to v327 by a fast-forward: "push current dev to main, no more tests
 needed, i will go and test it on multiple headsets next and then i will run all the tests later"; the full suites on that
-release are still the owner's to run; the same day it moved on to v328 the same way, the room-wide reset of headsets' settings: "once you are done also push this to main so i can test right away"). The developer notebook's open notes:
+release are still the owner's to run; the same day it moved on to v328 the same way, the room-wide reset of headsets' settings: "once you are done also push this to main so i can test right away"; and on to v329, the fixes from the morning's notes: "once v329 is done push it to main too"). The developer notebook's open notes:
 `node tools/notes/notes.mjs list` ("No new notes." on 26 November 2026).
 
 The log of every release from v96 to v213 (what it built, who asked, what was tested and what not) and the state as it was
