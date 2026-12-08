@@ -62,7 +62,8 @@ The files an agent needs before it knows where to look; every file and folder is
 - `stories/list.js` - `STORY_EXTRA` (the studio); `stories/studio.js` and its two parts loaded on demand
   (`studio-convert.js`, `studio-edit.js`) are built from `tools/studio/`.
 - `home.js` - the shell's own headset Stories screen (`HOST.home`, v268), built from `tools/home/` (`docs/agents/shell.md`).
-- `engine.js` - the engine in the shell (`HOST.engine`, v276): every shared part and the kit, with which `HOST.load` puts a story whose `story.json` says `engine` together when it opens (every built story; lbi last, in slice S1), packed by `tools/engine/pack.mjs` (`docs/agents/shell.md`, "Stories put together when they open").
+- `engine.js` - the engine in the shell (`HOST.engine`, v276): every shared part and the kit, with which `HOST.load` puts a story whose `story.json` says `engine` together when it opens (every built story; lbi last, in slice S1), packed by `tools/engine/pack.mjs` (`docs/agents/shell.md`, "Stories put together when they open"); the globe's land is
+  `globe-land.js` (v321, `HOST.globeLand`), fetched beside it only for a story whose build names it (the three globe stories).
 - `shared.js` - the shared-room client (`HOST.collab`, `HOST.room`) and the headset menu.
 - `sw.js` - the service worker (`VERSION`, `SHELL`); `version.json` and `whatsnew/` are written by
   `tools/release.mjs`, `whatsnew.json` by hand at every release.
@@ -126,7 +127,9 @@ file gets at most a line per feature, and only when an agent needs it before it 
 - In a shared room (`#s=XYZ`) the relay, a peer-to-peer host or this device holds the room's keys: stations
   (`st.<id>`) and room-wide keys (`look`, `lock`, `menus`, `trk`, `name` ...). The shell publishes play, pause,
   jumps, mode changes and `collab.state()`; stories send only effects. In a room a headset's menu is the
-  limited one unless the room says full or staff hold both sticks 2 s.
+  limited one unless the room says full or staff hold both sticks 2 s. Everyone into one story (v321, developer mode: the
+  headset menu's Debug tab or a page's Shared dialog): every headset into one story at the room's All stories circle, held
+  until released, the other circles hidden (room key `same`, FORMAT networks-69; `shared-rooms.md`; collab `--same`).
 - A change to one package's files alone needs no new `VERSION`: its fingerprint in `packages/index.json`
   reaches devices. A story's author publishes with `node tools/packages/publish.mjs <key> "<what changed>"`
   (`docs/working-on-a-story.md`).
@@ -165,7 +168,11 @@ file gets at most a line per feature, and only when an agent needs it before it 
   headset by `drawPane`) and `XDEF` (the shared fields, from which `collabState`, `collabApply` and `sigMainX` come); the
   build records the state's shape in `src/shape.json` and refuses a change without a new `COLLAB_V`; hello, soil, airports (since v320, FORMAT networks-68) and
   the template use them (`tools/engine/SPEC.md`, "Panes and state described once"; `tools/packages/AUTHORING.md` 5 and 6).
-- The timeline as data (v312, step 16): a story's chapters and timed changes in `src/timeline.json` (pasted as `TIMELINE`, the parts `TL_KINDS` ... `tlApply` in `tools/engine/e3_story.js`), a copy's Timing edited in the studio's lane view on a page, and `node tools/engine/bake.mjs <key>` writing a copy's timing back; hello and, since v320, airports (`tools/engine/SPEC.md`; `tools/packages/AUTHORING.md` 4).
+- The timeline as data (v312, step 16): a story's chapters and timed changes in `src/timeline.json` (pasted as `TIMELINE`, the parts `TL_KINDS` ... `tlApply` in `tools/engine/e3_story.js`), a copy's Timing edited in the studio's lane view on a page, and `node tools/engine/bake.mjs <key>` writing a copy's timing back; hello and, since v320, airports (`tools/engine/SPEC.md`; `tools/packages/AUTHORING.md` 4); both templates start on it (v321);
+  airports keeps its narration's timing beside it too (v321, `tlNarration`, the studio's Voice lane; SPEC "The narration as data").
+- The framework's checks (v321): each build writes `src/program.json` (the part-reach record: `all.mjs` names the stories a
+  shared part's change reached and the proofs to run), `node tools/test-own.mjs` runs every story's and tool's own test in
+  one go, and `tools/packages/check.mjs` warns (never fails) on the story rules nothing else checks (`AUTHORING.md` 8).
 - Globe stories (v320): the shared globe parts in `tools/engine` (`globeOptions`, `globeSet`, the groups `@globe-look`, `@globe`,
   `@globecam`, `@globe-orbit`; a globe camera whose views are timeline `globe` events; labels on a set's point; `legendHTML`),
   new shared pane rows (`list`, `seg`, `big`, `plot`, `ends`), all from shell 320 (`tools/engine/SPEC.md`, "The globe parts";
