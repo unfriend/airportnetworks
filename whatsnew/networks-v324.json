@@ -1,0 +1,18 @@
+{
+  "version": "networks-v324",
+  "date": "2026-12-08",
+  "new": [
+    "In a shared room, a page that joins by the room's link and follows a circle (or the room's arc) in its first seconds now stays with it. Before, its own first story finishing its load counted as a choice of its own and stopped the following, or left it in the circle's story without the circle.",
+    "The Shared dialog's Everyone into one story row shows only in developer mode, as meant; the room name's row is hidden in camera mode again.",
+    "The studio's shelf of other scenes' prefabs reads the list again 5 seconds after the relay failed to answer, and a prefab saved elsewhere while the list was being read is no longer missed."
+  ],
+  "test": [
+    "The shared-room rounds that were red since before v320 are green: the late joiner, All stories circles and the arc, the Small World network and the data network's fourth page; Everyone into one story now checks that its row is really hidden without developer mode.",
+    "The smoke blocks headset settings, away idle, occlusion and stick moving are green: their checks read the program the shell runs, and the occlusion block's short pretend AR sessions no longer step depth down.",
+    "The own-test runner runs the story-rules test too, the lint warns inside while loops, the bench overlay refuses a changed takes.js; the docs are level with v321 to v323."
+  ],
+  "untested": [
+    "Following a circle or the arc in the first seconds after joining, in a worn headset in a real room.",
+    "The prefab shelf coming back after a relay restart, in a headset."
+  ]
+}

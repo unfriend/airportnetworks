@@ -374,8 +374,9 @@ of step).
   at an item whose press has `hover`/`unhover` sends is sent likewise; nothing else of pointing is.
 - A sequence's play state (`qr.<id>`), a press stamp (`pr.<id>`) and a screen's `play` are never in
   `layout.json` or Undo.
-- Locked items refuse every move, size and delete; a copy is never locked; the room's records and Undo are
-  never refused.
+- Locked items refuse every move, size and delete; a copy (Duplicate, a group's, a placed prefab) is never locked in
+  place, though an object's cut-outs stay locked on its copy (`cutsLocked`: the owner, 7 December 2026); the room's
+  records and Undo are never refused.
 - A network's who-met-whom (`nr.<id>`) is in the room only for a scene that holds a network item, until the next game
   or Forget; never in `layout.json`, Undo, the draft or a log line (`docs/agents/studio.md`, "Networks").
 - Editing, Upload and conversion are never offered with `&visit`. Convert to GLB and adding textures are page
