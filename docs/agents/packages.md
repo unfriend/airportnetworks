@@ -4,19 +4,19 @@
 - 32: The folder (1.4 KB)
 - 55: The index: `tools/packages/scan.mjs` (1.6 KB)
 - 72: The shell (`index.html`, `HOST.packages`) (7.5 KB)
-- 137: The service worker (`sw.js`) (6.4 KB)
-- 200: The relay (`relay/server.mjs`) (0.8 KB)
-- 211: Shared rooms (1.2 KB)
-- 225: Miniatures (v190) (1.3 KB)
-- 239: The rules a package keeps (0.5 KB)
-- 247: The app's own stories as packages (v185) (3.9 KB)
-- 285: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
-- 367: Writing one (17.4 KB)
-  - 378: The template (`tools/packages/template/`) (4.8 KB)
-  - 428: The example (`packages/hello/`) (3.1 KB)
-  - 461: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 484: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 513: Checking one (`tools/packages/check.mjs`) (3.2 KB)
+- 137: The service worker (`sw.js`) (6.9 KB)
+- 204: The relay (`relay/server.mjs`) (0.8 KB)
+- 215: Shared rooms (1.2 KB)
+- 229: Miniatures (v190) (1.3 KB)
+- 243: The rules a package keeps (0.5 KB)
+- 251: The app's own stories as packages (v185) (3.9 KB)
+- 289: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.6 KB)
+- 371: Writing one (17.4 KB)
+  - 382: The template (`tools/packages/template/`) (4.8 KB)
+  - 432: The example (`packages/hello/`) (3.1 KB)
+  - 465: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 488: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 517: Checking one (`tools/packages/check.mjs`) (3.2 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -181,6 +181,10 @@ release's cache holds (a copy with only a date is fetched whole, v220: `If-Modif
 file answer 304 and keep the newer copy); a 304 keeps that copy, so a release downloads only what changed. `fresh()` (a shell file at every
 page start) writes the cache only when the answer's ETag (or date) differs from the copy held. `AUDIO`, `narrFetch` and
 the `audio/narration` rule are gone (v219); `narrPrune` still empties an old device's `networks-narration` at activate.
+A page of this release under a worker from before packages (main's v135, until this release's worker takes over) would get
+that cache's `audio/narration.mp3`, airports' old recording, for every package's narration (the old worker's rule takes any
+`.../audio/narration*.mp3` for the app's own): the narration loader (`index.html`, `HOST.audio`'s `load`, `oldNarr`) drops
+that copy first, so the old worker asks the network (8 December 2026; `tools/update.mjs` from main's v135 checks it).
 
 **Take all stories (v185, `takeAll`; the page's `HOST.offline`).** A page posts `{ type: 'take', hidden }`; the worker
 reads the index and takes every file of every listed package (hidden ones too in developer mode) into `PKG` at the

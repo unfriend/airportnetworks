@@ -1344,13 +1344,27 @@ HOST.audio = (function () {
       try { const q = A.ctx.decodeAudioData(data, ok, bad); if (q && q.catch) q.catch(bad); } catch (e) { bad(e); }
     });
   }
+  // (a worker from before story packages, main's networks-v135 among them, looks after a page of this release until this
+  // release's worker takes over: it takes every .../audio/narration<-name>.mp3 for the app's own narration in audio/ and
+  // answers the copy its narrations' cache holds there, airports' old recording or the story's played last, whatever story
+  // asks. That copy goes first, so it asks the network for this file; a worker that knows packages never answers a
+  // package's file from that cache, and this release's empties it at activate, sw.js narrPrune. The update test from main's
+  // v135, 8 December 2026)
+  function oldNarr(url) {
+    try {
+      const sw = navigator.serviceWorker, ctl = sw && sw.controller, m = /\/audio\/(narration(-[a-z]+)*\.mp3)$/.exec(new URL(url, location.href).pathname);
+      if (!ctl || !m || !window.caches) return Promise.resolve();
+      const at = new URL('audio/' + m[1], ctl.scriptURL).href;
+      return caches.has('networks-narration').then(h => h && caches.open('networks-narration').then(c => c.delete(at))).catch(() => {});
+    } catch (e) { return Promise.resolve(); }
+  }
   // one file at a time (a decoded narration is tens of MB, which a headset feels)
   function load(url) {
     let f = A.files.get(url);
     if (f) return f;
     f = { data: null, buf: null, blob: '' };
     // the bytes also become a blob URL for the <audio> element, before decoding uses them up
-    f.data = fetch(url).then(r => {
+    f.data = oldNarr(url).then(() => fetch(url)).then(r => {
       if (!r.ok) throw new Error(r.status === 404 ? 'missing' : 'not loaded (' + r.status + ')');
       return r.arrayBuffer().then(b => { f.blob = URL.createObjectURL(new Blob([b], { type: r.headers.get('Content-Type') || 'audio/mpeg' })); return b; });
     }, () => { throw new Error('not loaded (offline?)'); });

@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { stories } from './stories.mjs';
 import { serve as serveDir, freePort, portArg } from './lib/serve.mjs';
@@ -110,6 +111,8 @@ const dropped = await page.evaluate(async () => {
   return n;
 });
 console.log(`older version's stories dropped from the packages' cache: ${dropped} files`);
+// (the older page's story file, as it runs before the update: the check below proves it still runs after the new release is read)
+const fp0 = await page.evaluate(() => HOST.fp && HOST.fp.airports).catch(() => null);
 await stop(srv);
 srv = await serve(newDir);
 // (v270, T-17) the older page, still running, reads the new release: a story that needs a newer shell than its own (every
@@ -122,9 +125,16 @@ srv = await serve(newDir);
     // (its needs as the page read it: version.json's packages block until 4 December 2026, the package index's entry since)
     const S = HOST.live.state(), v = S.v || {}, pk = HOST.packages && HOST.packages.get && HOST.packages.get('airports');
     const e = (v.packages || {}).airports || (v.stories || {}).airports || (pk && Number.isInteger(pk.needs) ? { needs: pk.needs } : {});
-    return { n: HOST.shell && HOST.shell.n, ask: S.ask ? S.ask.kind : '', needs: +e.needs || 0, key: HOST.curKey, fp: HOST.fp && HOST.fp.airports };
+    return { n: HOST.shell && HOST.shell.n, ask: S.ask ? S.ask.kind : '', needs: +e.needs || 0, reads: !!(HOST.packages && HOST.packages.get), key: HOST.curKey, fp: HOST.fp && HOST.fp.airports };
   }).catch(e => ({ err: String(e) }));
-  if (nd > r.n) report('the older shell reading the new release: a package needing a newer shell is asked about (Reload), not taken', !!r.ask && ['needs', 'shell', 'format'].includes(r.ask) && r.needs === nd && r.key === 'airports', JSON.stringify(Object.assign(r, { want: nd })));
+  // (not taken: the story's file is the one it ran before, and its code still the older version's, word for word)
+  const run = await running().catch(() => null), old = !!run && isFrom({ ...run, shell: [] }, OLD);
+  // (a shell from before story packages, v187, such as main's v135, reads no package index and finds no package in
+  // version.json (its packages block was dropped on 4 December 2026), so it cannot read the needs: there it must ask its own
+  // question, the shell's or the room format's, which outranks needs and reloads the whole app. A shell that reads the
+  // index reads the needs right whatever it asks)
+  const needsOk = r.needs === nd || (!r.reads && r.needs === 0 && ['shell', 'format'].includes(r.ask));
+  if (nd > r.n) report('the older shell reading the new release: a package needing a newer shell is asked about (Reload), not taken', !!r.ask && ['needs', 'shell', 'format'].includes(r.ask) && needsOk && r.key === 'airports' && !!fp0 && r.fp === fp0 && old, JSON.stringify(Object.assign(r, { want: nd, fp0, old })));
   else console.log(`note the older shell (${r.n}) is not older than the new packages' needs (${nd}): the refusal is not checked here`);
 }
 for (const visit of ['first visit after the update', 'next visit']) {
@@ -134,14 +144,38 @@ for (const visit of ['first visit after the update', 'next visit']) {
   const why = v ? '' : ' ' + JSON.stringify(await page.evaluate(() => typeof HOST === 'undefined' ? 'no HOST' : { key: HOST.curKey, cur: !!HOST.cur, list: HOST.list.length, picking: HOST.picking, href: location.href }).catch(e => String(e)));
   report(visit + ': page and stories are new', v && v.shell && v.story, JSON.stringify(v) + why);
 }
+// (the shell's own narration loader in these first visits, before the new worker is asked for below, so the older worker may
+// still look after the page: a package's narration is that package's file, byte for byte. A worker from before story
+// packages (main's v135) takes every .../audio/narration.mp3 for the app's own audio/narration.mp3 and answered airports'
+// old copy, or the story's played last, whatever story asked, until the shell cleared that copy first: index.html, HOST.audio's
+// load, 8 December 2026. `worker` is the active worker's cache, the oldest release's: an installing one's is newer)
+{
+  const own = k => path.join(newDir, 'packages', k, 'audio', 'narration.mp3');
+  const air = fs.existsSync(own('airports')) ? fs.readFileSync(own('airports')) : null;
+  let key = '';
+  try { key = stories(newDir).order.find(k => k !== 'airports' && fs.existsSync(own(k)) && !(air && fs.readFileSync(own(k)).equals(air))) || ''; } catch (e) { /* none */ }
+  if (key) {
+    const want = crypto.createHash('sha256').update(fs.readFileSync(own(key))).digest('hex');
+    const r = await page.evaluate(async k => {
+      const u = HOST.pkgUrl(k, 'audio/narration.mp3'), reg = await navigator.serviceWorker.getRegistration();
+      const worker = (await caches.keys()).filter(n => /^networks-v\d+$/.test(n)).sort((a, b) => a.slice(10) - b.slice(10))[0] || '';
+      const N = HOST.audio.narration(u);
+      for (let i = 0; i < 240 && N.state === 'loading'; i++) await new Promise(r => setTimeout(r, 250));
+      const f = HOST.audio.state().files.get(u), b = f && f.blob ? await (await fetch(f.blob)).arrayBuffer() : null;
+      const hex = b ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('') : '';
+      return { key: k, state: N.state, bytes: b ? b.byteLength : -1, hex, worker, installing: !!(reg && (reg.installing || reg.waiting)) };
+    }, key).catch(e => ({ err: String(e).split('\n')[0] }));
+    report(`the shell's loader, before the new worker takes over: a package's narration (${key}) is its own file`, r.hex === want, JSON.stringify(Object.assign({}, r, { hex: undefined, want: fs.statSync(own(key)).size })));
+  }
+}
 // the worker answers byte ranges from the cached narration (the app's in audio/ while there was one; since v187 every
 // narration is in its package, kept in the packages' cache once fetched whole, and answered from there offline: below)
 const rangesOf = u => page.evaluate(async u => {
   // (no-store: the browser's own cache would answer a range it cannot satisfy with the whole file; the worker is asked)
   const get = async h => { const r = await fetch(u, { headers: { Range: h }, cache: 'no-store' }); return [r.status, (await r.arrayBuffer()).byteLength]; };
   return { first: await get('bytes=0-99'), last: await get('bytes=-100'), beyond: await get('bytes=999999999-') };
-}, u);
-const rangesOk = r => r.first.join() === '206,100' && r.last.join() === '206,100' && r.beyond[0] === 416;
+}, u).catch(e => ({ err: String(e).split('\n')[0] }));   // (a failed fetch is this check's red, not the end of the run)
+const rangesOk = r => !r.err && r.first.join() === '206,100' && r.last.join() === '206,100' && r.beyond[0] === 416;
 const pkgNarr = !fs.existsSync(path.join(newDir, 'audio', 'narration.mp3'));
 let narrUrl = '';
 if (!pkgNarr) { const ranges = await rangesOf('audio/narration.mp3'); report('narration byte ranges from the cache', rangesOk(ranges), JSON.stringify(ranges)); }
@@ -202,6 +236,22 @@ for (let i = 0; i < 360 && !(await settled(NEWV)); i++) await wait(250);
   let m = await mains();
   for (let i = 0; i < 60 && (!m.n || m.miss.length); i++) { await wait(1000); m = await mains(); }
   report('the new worker\'s install took every listed story\'s main.js and miniatures', m.n > 0 && !m.miss.length, JSON.stringify(m));
+}
+// (the package's narration played above, while the older worker could still be the one answering: a worker from v187 on
+// keeps it in the packages' cache, which outlives the update, and that copy is what the offline check below asks for. A
+// worker from before story packages (main's v135) takes every .../audio/narration.mp3 for the app's own narration of its
+// day: it answers from, or keeps the file under, ./audio/narration.mp3 in the narrations' cache, which the new worker's
+// activate empties (sw.js narrPrune), so no copy of it can outlive the update whatever this release does. Played once more
+// then, through the new worker, and said so: the offline check asks the worker this release ships)
+if (narrUrl) {
+  const pkgWorker = /networks-packages/.test(fs.readFileSync(path.join(oldDir, 'sw.js'), 'utf8'));
+  const kept = () => page.evaluate(async u => !!(await (await caches.open('networks-packages')).match(u)), narrUrl).catch(() => false);
+  if (!(await kept()) && !pkgWorker) {
+    await page.evaluate(u => fetch(u).then(r => r.arrayBuffer()), narrUrl);
+    let k = false;
+    for (let i = 0; i < 20 && !k; i++) { await wait(250); k = await kept(); }
+    console.log(`note the older worker predates story packages: the narration played while it answered was not kept (its own cache, emptied at activate); played again through the new worker: ${k ? 'kept' : 'not kept'}`);
+  }
 }
 await stop(srv);
 await page.reload().catch(() => {});

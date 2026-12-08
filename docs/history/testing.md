@@ -1413,6 +1413,37 @@ narrations' cache (v190): copies at old addresses (`audio/narration-proteins.mp3
 under the older worker where it held none, as a device that played them before v187 has) are dropped by the new worker's
 activate (`narrPrune`), and those its release still lists (`AUDIO`) are kept.
 
+From main's networks-v135 (8 December 2026; red on v320 and v323, green from v320). The check that the older page, still
+running, reads the new release and asks about a package needing a newer shell (v270, T-17) wanted the package's needs as
+the page read them; until 4 December 2026 it found them in the `version.json` the page had fetched (its packages block),
+since then only in the package index (`HOST.packages`), which a shell from before story packages (v187) does not have:
+`needs: 0`. That shell asks its own question all the same, the room format's (`format` ranks above `needs` in
+`HOST.live`'s `RANK` and reloads the whole app), and never takes the package (it does not know packages at all), so the
+check was the test's. It now accepts a page that cannot read the needs (`reads` false) only with the shell's or the
+format's question, and for every older version it proves the package was not taken: the story's fingerprint is the one
+from before the update and its code the older version's word for word (`isFrom` against the older tree). The run then
+threw at the offline byte ranges of the package narration (*Failed to fetch*): the narration played after the two
+visits was answered by the v135 worker (the new worker had not begun installing: no cache of its release yet; the test asks the
+browser for it with `update()` only later), and that worker takes every
+`.../audio/narration.mp3` for its own `./audio/narration.mp3` in the narrations' cache, which the new worker's activate
+empties. So with an older worker from before packages (its `sw.js` names no `networks-packages`) the narration is played
+once more through the new worker, with a note; an older worker from v187 on keeps the first copy in the packages' cache,
+which outlives the update, and is checked as before. A failed range fetch is now a red line instead of the end of the run.
+Found on the way, and the app's (the review's medium finding, fixed in the same round): in that window, before the new
+worker takes over, the v135 worker answered every package's narration with its cached airports narration (lbi's came as
+4,569,861 bytes, the size of airports' file), so a story opened on the first visits after main's update played airports'
+voice until the page was reloaded under the new worker. v135's `sw.js` cannot change, so the new shell steps round it: the
+narration loader (`index.html`, `HOST.audio`'s `load`) first drops, while a worker looks after the page, the copy
+`networks-narration` holds at the address an old worker takes the file for (`audio/narration.mp3`, or `audio/narration-de.mp3`
+for the pass story's German), so that worker finds nothing and asks the network for the file itself (it keeps the answer
+there again, which the next load drops and the new worker's activate empties). A worker that knows packages never answers a
+package's file from that cache (its packages rule comes first), so the step changes nothing under one. The test now plays lbi's narration through the shell's loader in that window and compares it
+with the package's file byte for byte (red without the fix: 4,569,861 bytes against 5,143,449; green from v135 and from v320).
+Two ways were left: waiting for the new worker before fetching (the story silent for up to its install's 90 s and more) and
+`registration.update()` at start (the window shorter, still there). The copy played in that window is still not kept for
+offline (the old worker keeps nothing in `networks-packages`): the next play under the new worker keeps it, as the test's
+second play shows.
+
 ## `relay/test.mjs` and `tools/collab.mjs` (shared rooms)
 
 ### relay/test.mjs
