@@ -22387,11 +22387,13 @@ function dnetNodeOnPage(id, i) {
   const p = dnNodeAt(it, i, new THREE.Vector3()), s = p.clone().project(GL.camera);
   return { x: (s.x + 1) / 2 * innerWidth, y: (1 - s.y) / 2 * innerHeight, world: p.toArray() };
 }
-const PFB = { cache: new Map(), rev: 0, others: null, othersAt: 0, othersBusy: false, othersGen: 0, othersP: null, open: false, ask: '', askAt: 0,
+const PFB = { cache: new Map(), rev: 0, others: null, othersAt: 0, othersBusy: false, othersGen: 0, othersP: null, othersErr: 0, othersAgain: false, othersT: 0,
+  open: false, ask: '', askAt: 0,
   busy: '', note: '', noteC: 'muted', save: null, say: null, keyAsk: false, turnAt: -1, turnN: 0, q: [], reading: 0, revT: 0 };
 const PF_TURN = 2;
 const PF_READS = 3;
 const PF_MAX = 1 << 20;
+const PF_RETRY = 5000;
 const pfKey = (scene, path) => scene + '\0' + path;
 const pfName = s => words(String(s || ''), 60).replace(/^[. ]+|[. ]+$/g, '');
 const pfPathOf = name => 'prefabs/' + safeSeg(pfName(name) || 'Prefab') + '.json';
@@ -22579,18 +22581,31 @@ const pfSize = b => (b && b.some(v => v > 0) ? `${metres(b[0]).replace(/ m$/, ''
 function pfOthers(force) {
   if (SRC.kind !== 'relay' || !SRC.prefabs || PFB.othersBusy) return PFB.others || [];
   const old = PFB.others && SRC.linkTtl > 0 && PFB.others.some(x => x.url) && Date.now() - PFB.othersAt > SRC.linkTtl * 500;
-  if (PFB.others && PFB.othersAt && !old && !force) return PFB.others;
+  const retry = PFB.othersErr && Date.now() - PFB.othersErr >= PF_RETRY;
+  if (PFB.others && PFB.othersAt && !old && !force && !retry) return PFB.others;
   const gen = ++PFB.othersGen;
-  PFB.othersBusy = true;
+  let ok = false;
+  PFB.othersBusy = true; PFB.othersAgain = false;
   PFB.othersP = getJSON(`${SRC.base}/api/prefabs`).then(j => {
     if (gen !== PFB.othersGen) return;
     PFB.others = (j && Array.isArray(j.prefabs) ? j.prefabs : []).filter(x => x && okScene(x.scene) && listedScene({ name: x.scene }) && isPfPath(x.path))
       .map(x => ({ scene: x.scene, path: x.path, bytes: +x.bytes || 0, at: +x.at || 0, ...(typeof x.url === 'string' && /^https?:\/\//.test(x.url) ? { url: x.url } : {}) }));
-  }).catch(() => { if (gen === PFB.othersGen) PFB.others = []; }).then(() => { if (gen === PFB.othersGen) { PFB.othersBusy = false; PFB.othersAt = Date.now(); PFB.rev++; dirty(true); } });
+    ok = true;
+  }).catch(() => { if (gen === PFB.othersGen && !PFB.others) PFB.others = []; }).then(() => {
+    if (gen !== PFB.othersGen) return;
+    PFB.othersBusy = false; PFB.othersErr = ok ? 0 : Date.now();
+    PFB.othersAt = PFB.othersAgain ? 0 : Date.now(); PFB.othersAgain = false;
+    unlater(PFB.othersT); PFB.othersT = ok ? 0 : later(() => { PFB.othersT = 0; PFB.rev++; dirty(true); }, PF_RETRY);
+    PFB.rev++; dirty(true);
+  });
   return PFB.others || [];
 }
-async function pfOthersFresh() { pfOthers(true); if (PFB.othersP) await PFB.othersP; }
-function pfOthersStale() { PFB.othersAt = 0; if (PFB.others) PFB.others = PFB.others.slice(); PFB.rev++; }
+async function pfOthersFresh() {
+  const was = PFB.othersBusy;
+  pfOthers(true); if (PFB.othersP) await PFB.othersP;
+  if (was) { pfOthers(true); if (PFB.othersP) await PFB.othersP; }
+}
+function pfOthersStale() { PFB.othersAt = 0; if (PFB.othersBusy) PFB.othersAgain = true; if (PFB.others) PFB.others = PFB.others.slice(); PFB.rev++; }
 function pfAddBlocks(B) {
   const mine = STU.files.filter(f => f.kind === 'prefab'), full = [];
   const card = (scene, f) => {
@@ -30069,7 +30084,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'ca7d140db19ae70d';
+const STUDIO_BUILD = 'a2502d17f7d72c7c';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

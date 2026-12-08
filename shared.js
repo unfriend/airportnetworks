@@ -2682,21 +2682,25 @@
     HOST.go(s.story);
   }
   // HOST.start is about to run a story: one the person picked themselves (the Stories screen, a headset's
-  // menu) takes them away from their station, which stops following it here
+  // menu) takes them away from their station, which stops following it here. Not a story whose load was under way when the
+  // room asked for another, which waits behind it (HOST.queued, a story the room asked for: a page's first story still
+  // loading as it follows a circle, 8 December 2026): that one runs next, at the station; dropping it here left the page
+  // in the circle's story without the circle (collab --smallworld's and --datanet's late page, and --follow's own check)
   function starting(key) {
-    const boot = !!C.boot && C.boot === key, asked = C.going.has(key) || boot, t = performance.now();
+    const boot = !!C.boot && C.boot === key, asked = C.going.has(key) || boot, t = performance.now(), behind = !asked && !!HOST.queued && HOST.queued !== key && C.going.has(HOST.queued);
     C.boot = '';   // (the boot's first story, or anything after it: the next start is a person's or the room's again)
     C.going.delete(key);
     for (const [k, at] of C.going) if (t - at > 60000) C.going.delete(k);
     const L = liveSt();
-    if (!asked && L && L.story !== key && (C.mine === L.id || C.follow === L.id || C.live === L.id)) {
+    if (behind) log('story before the room\'s', { story: key, next: HOST.queued, st: L ? L.id : '' });
+    else if (!asked && L && L.story !== key && (C.mine === L.id || C.follow === L.id || C.live === L.id)) {
       log('own story', { story: key, st: L.id });
       if (L.arc) C.arcOff = C.code + '|' + L.id;   // (the room's arc: not followed again by itself)
       C.follow = ''; C.mine = ''; C.live = ''; C.picked = false; C.liveSig = ''; C.cardsOpen = false;
       changed();
     }
     // (following a person not yet at a station: a story picked by hand stops it too)
-    if (!asked && C.who && key !== HOST.curKey) whoStop('own story');
+    if (!asked && !behind && C.who && key !== HOST.curKey) whoStop('own story');
     return adopt(key);
   }
   // back to the lobby: this headset's live station ends (no story: away, the room as before any circle). Walking into a

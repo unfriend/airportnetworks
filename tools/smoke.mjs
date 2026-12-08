@@ -15125,6 +15125,22 @@ if (runs('studio prefabs')) {
         const n = STU.items.size, id = await pfPlace('atelier', 'prefabs/Crate.json'), g = pfOther('atelier', 'prefabs/Crate.json'), r = [!!id, STU.items.size - n, !!g && !g.url, PFB.note, STUDIO.prefabBrought && STUDIO.prefabBrought.copied];
         if (id) undo(); return r; })()`);
       if (!lapsed[0] || lapsed[1] !== 4 || !lapsed[2] || !/^Placed Crate \(3 items\) in front of you, selected\./.test(lapsed[3]) || J(lapsed[4]) !== '[]') out.push('a lapsed link: ' + J(lapsed));
+      // (the other scenes' list, the review of 8 December 2026: a read of it that fails keeps the list it had, is not tried
+      // again at once but PF_RETRY on, its timer gone once a read comes in; a change the watch tells while a read is on its
+      // way leaves the list stale once that read is in, so it is read again)
+      const relist = await ss(`(async () => {
+        const f0 = window.fetch, names = () => (PFB.others || []).map(x => x.scene + '/' + x.path).join(), had = names();
+        window.fetch = (u, o) => (/\\/api\\/prefabs/.test(String(u)) ? Promise.reject(new TypeError('Failed to fetch')) : f0(u, o));
+        try { PFB.othersAt = 0; pfOthers(); await PFB.othersP; } finally { window.fetch = f0; }
+        const failed = [names() === had, PFB.othersErr > 0, !PFB.othersBusy, !!PFB.othersT];
+        pfOthers(); const soon = PFB.othersBusy;
+        PFB.othersErr = Date.now() - PF_RETRY; pfOthers(); const retried = PFB.othersBusy; await PFB.othersP;
+        const back = [PFB.othersErr, PFB.othersAt > 0, !PFB.othersT, names() === had];
+        pfOthers(true); pfOthersStale(); await PFB.othersP; const stale = [PFB.othersAt, PFB.othersAgain];
+        pfOthers(); const again = PFB.othersBusy; await PFB.othersP;
+        return { had, failed, soon, retried, back, stale, again, at: PFB.othersAt > 0 };
+      })()`);
+      if (!/atelier\/prefabs\/Crate\.json/.test(relist.had) || J(relist.failed) !== J([true, true, true, true]) || relist.soon || !relist.retried || J(relist.back) !== J([0, true, true, true]) || J(relist.stale) !== J([0, false]) || !relist.again || !relist.at) out.push('the other scenes\' list read again: ' + J(relist));
       bad(out);
     });
 

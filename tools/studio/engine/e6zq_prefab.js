@@ -9,11 +9,13 @@
 // relay moves the file into the scene's hidden .trash/). The records' fields that name items and files come from one
 // table (PREF, prefab.js). Never in the room: the shelf, saving, removing, a prefab's name or file; placing writes the
 // placed items' ordinary records, as Duplicate does.
-const PFB = { cache: new Map(), rev: 0, others: null, othersAt: 0, othersBusy: false, othersGen: 0, othersP: null, open: false, ask: '', askAt: 0,
+const PFB = { cache: new Map(), rev: 0, others: null, othersAt: 0, othersBusy: false, othersGen: 0, othersP: null, othersErr: 0, othersAgain: false, othersT: 0,
+  open: false, ask: '', askAt: 0,
   busy: '', note: '', noteC: 'muted', save: null, say: null, keyAsk: false, turnAt: -1, turnN: 0, q: [], reading: 0, revT: 0 };
 const PF_TURN = 2;   // (the models a placed prefab clones a frame at most: a large placement builds across frames)
 const PF_READS = 3;   // (the shelf's prefab files read at once, each up to 1 MB: many scenes' prefabs come in a few at a time)
 const PF_MAX = 1 << 20;   // (a prefab's file at most: the relay's MAX_PREFAB)
+const PF_RETRY = 5000;   // (the other scenes' list read again this long after a read of it failed: a relay restarting)
 const pfKey = (scene, path) => scene + '\0' + path;
 const pfName = s => words(String(s || ''), 60).replace(/^[. ]+|[. ]+$/g, '');
 const pfPathOf = name => 'prefabs/' + safeSeg(pfName(name) || 'Prefab') + '.json';
@@ -239,24 +241,42 @@ function pfRoomWhy(I) {
 }
 const pfSize = b => (b && b.some(v => v > 0) ? `${metres(b[0]).replace(/ m$/, '')} × ${metres(b[1]).replace(/ m$/, '')} × ${metres(b[2])}` : '');
 // every other scene's prefabs (P2): GET /api/prefabs, again after the watch told one changed
-// (again also when its signed links, on R2, are half their life old, as this scene's files are: linksOld, e7c_direct.js)
+// (again also when its signed links, on R2, are half their life old, as this scene's files are: linksOld, e7c_direct.js).
+// A read that failed keeps the list it had and is tried again PF_RETRY on (the shelf drawn again then: a relay that
+// restarted once never leaves the shelf without other scenes); a change the watch told while a read was on its way marks
+// the list stale again when that read is in (its answer may predate the change)
 function pfOthers(force) {
   if (SRC.kind !== 'relay' || !SRC.prefabs || PFB.othersBusy) return PFB.others || [];
   const old = PFB.others && SRC.linkTtl > 0 && PFB.others.some(x => x.url) && Date.now() - PFB.othersAt > SRC.linkTtl * 500;
-  if (PFB.others && PFB.othersAt && !old && !force) return PFB.others;
+  const retry = PFB.othersErr && Date.now() - PFB.othersErr >= PF_RETRY;
+  if (PFB.others && PFB.othersAt && !old && !force && !retry) return PFB.others;
   const gen = ++PFB.othersGen;
-  PFB.othersBusy = true;
+  let ok = false;
+  PFB.othersBusy = true; PFB.othersAgain = false;
   PFB.othersP = getJSON(`${SRC.base}/api/prefabs`).then(j => {
     if (gen !== PFB.othersGen) return;
     PFB.others = (j && Array.isArray(j.prefabs) ? j.prefabs : []).filter(x => x && okScene(x.scene) && listedScene({ name: x.scene }) && isPfPath(x.path))
       .map(x => ({ scene: x.scene, path: x.path, bytes: +x.bytes || 0, at: +x.at || 0, ...(typeof x.url === 'string' && /^https?:\/\//.test(x.url) ? { url: x.url } : {}) }));
-  }).catch(() => { if (gen === PFB.othersGen) PFB.others = []; }).then(() => { if (gen === PFB.othersGen) { PFB.othersBusy = false; PFB.othersAt = Date.now(); PFB.rev++; dirty(true); } });
+    ok = true;
+  }).catch(() => { if (gen === PFB.othersGen && !PFB.others) PFB.others = []; }).then(() => {
+    if (gen !== PFB.othersGen) return;
+    PFB.othersBusy = false; PFB.othersErr = ok ? 0 : Date.now();
+    PFB.othersAt = PFB.othersAgain ? 0 : Date.now(); PFB.othersAgain = false;
+    unlater(PFB.othersT); PFB.othersT = ok ? 0 : later(() => { PFB.othersT = 0; PFB.rev++; dirty(true); }, PF_RETRY);
+    PFB.rev++; dirty(true);
+  });
   return PFB.others || [];
 }
-// (the list read again now, and waited for: a placing whose read of another scene's prefab failed)
-async function pfOthersFresh() { pfOthers(true); if (PFB.othersP) await PFB.othersP; }
-// (the watch: a prefab of another scene added, changed or gone; read again when the shelf is shown next)
-function pfOthersStale() { PFB.othersAt = 0; if (PFB.others) PFB.others = PFB.others.slice(); PFB.rev++; }
+// (the list read again now, and waited for: a placing whose read of another scene's prefab failed; a read already on its
+// way when asked may predate that failure, so the list is read once more after it)
+async function pfOthersFresh() {
+  const was = PFB.othersBusy;
+  pfOthers(true); if (PFB.othersP) await PFB.othersP;
+  if (was) { pfOthers(true); if (PFB.othersP) await PFB.othersP; }
+}
+// (the watch: a prefab of another scene added, changed or gone; read again when the shelf is shown next, or once the read
+// on its way is in)
+function pfOthersStale() { PFB.othersAt = 0; if (PFB.othersBusy) PFB.othersAgain = true; if (PFB.others) PFB.others = PFB.others.slice(); PFB.rev++; }
 // the Add pane's shelf (after Models): this scene's prefabs as cards, Manage prefabs... (Remove), then other scenes'
 function pfAddBlocks(B) {
   const mine = STU.files.filter(f => f.kind === 'prefab'), full = [];
