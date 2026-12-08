@@ -8,7 +8,8 @@
 // (an index of its own, so the folder may be anywhere and packages/index.json need not be current), opens it headless,
 // waits for it to load, plays a moment, opens explore mode and fails on any console error; it also paints the headset's
 // panel on the page as a headset does (XR.main, panelTick: once during the story and once on each explore tab, F1, 8
-// December 2026), failing on a throw there (a pane row without its drawing part threw only on a headset).
+// December 2026), failing on a throw there (a pane row without its drawing part threw only on a headset) and, for a story
+// the engine puts together (engine: 1), where there is no panel to paint (any other story: a warning).
 // usage (from the repository root): node tools/packages/check.mjs packages/<key> [--build] [--load] [--shots <dir>] [--phone]
 // One line per finding (FAIL or warn), then a summary; exits 1 on any failure. --load needs Playwright with Chromium,
 // as the smoke test does (PLAYWRIGHT_MODULE, or `playwright` from node_modules; the failure says how to get it). --shots
@@ -393,7 +394,10 @@ async function load() {
   // (F1, 8 December 2026) the headset's main panel (XR.main) painted whole on the page as a headset paints it (panelTick
   // forced: AUTHORING.md, section 10), and its foot (XR.foot, explore mode's bar): a pane row whose drawing part is
   // missing threw only there, on a headset (the trial's slider, numRow). A throw fails the check; --shots keeps the main
-  // panel's picture (1,024 x 1,200)
+  // panel's picture (1,024 x 1,200). No panel to paint (no XR.main or no panelTick) is said once a page: a failure for a
+  // story the engine puts together (engine: 1), which always has one, so a slip there never passes unpainted as the
+  // trial's slider did (the review of F1); a warning for any other
+  const none = new Set();
   const panel = async (p, at, what, file) => {
     let r;
     try {
@@ -402,7 +406,10 @@ async function load() {
         const now = performance.now(); panelTick(XR.main, now, true); if (XR.foot) panelTick(XR.foot, now, true);
         return ${shot} ? XR.main.cv.toDataURL() : ''; })()`), !!SHOTS);
     } catch (e) { fail(at, `the headset's panel throws when painted (${what}): ${e.message.split('\n')[0].replace(/^page\.evaluate: /, '')}`); return; }
-    if (r === null) { console.log(`note ${at}: no headset panel to paint (XR.main, panelTick)`); return; }
+    if (r === null) {
+      if (!none.has(at)) { none.add(at); (sj.engine ? fail : warn)(at, `no headset panel to paint (XR.main or panelTick missing): the headset's panel went unchecked${sj.engine ? ' (a story the engine puts together always has one)' : ''}`); }
+      return;
+    }
     if (SHOTS && r) fs.writeFileSync(path.join(SHOTS, file), Buffer.from(r.split(',')[1], 'base64'));
     return true;
   };

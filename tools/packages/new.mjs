@@ -14,8 +14,10 @@
 // --set <name>: the first set's name (a lower-case letter, then letters or digits; unsaid: the key without its dashes, or
 // earth with --globe). --build: then builds it (src/build.mjs) and writes the index (tools/packages/scan.mjs, --root's with
 // --root), the only file it writes outside packages/<key>/. It refuses, writing nothing: a key that is not one (a lower-case
-// letter, then 1 to 30 lower-case letters, digits or -), one the app has (stories/list.js, a story in packages/), a word
-// the address uses (SPEC.md's list), a folder packages/<key> that is there already; a set name that is not one.
+// letter, then 1 to 30 lower-case letters, digits or -), one the app has (stories/list.js, a story in packages/: the app
+// this tool is in, with --root too, since a story made in a copy is meant to come into the app, where that key is taken),
+// a word the address uses (SPEC.md's list), a folder packages/<key> that is there already (--root's); a set name that is
+// not one.
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
@@ -54,14 +56,20 @@ if (fs.existsSync(path.join(APP, 'packages', key, 'story.json'))) fail(`${key} i
 const pkg = path.join(ROOT, 'packages', key), rel = p => { const r = path.relative(APP, p); return !r ? '.' : r.startsWith('..') || path.isAbsolute(r) ? p : r; };
 if (fs.existsSync(pkg)) fail(`${rel(pkg)} is there already: new.mjs writes only a new folder (pick another key, or move that folder away first)`);
 // the set's name: a set's key is the start of each of its params (<set>_a, its fade) and SETS.<set>, so a plain name; not
-// one the timeline's events name for themselves (camera, panel, labels, sound, globe) nor the data's file
+// one the timeline's events name for themselves (camera, panel, labels, sound, globe) nor the data's file, nor constructor
+// (every object has one: SETS.constructor, GL.sets.constructor would be Object's). In the template's text the set's name
+// is only ever a property (SETS.orb), a key (NARROW's), a string (SET_ORDER, SCENES, the timeline) or its params' start
+// (orb_grow), never a name the code binds, so it cannot clash with one (step, scene, main ...: test-new.mjs builds one)
 const JS_WORDS = new Set(('break case catch class const continue debugger default delete do else enum export extends false finally for function if '
   + 'import in instanceof new null return super switch this throw true try typeof var void while with yield let static implements interface package '
   + 'private protected public await arguments eval').split(' '));
-const NOT_SET = new Set(['camera', 'panel', 'labels', 'sound', 'globe', 'data']);
+const NOT_SET = new Set(['camera', 'panel', 'labels', 'sound', 'globe', 'data', 'constructor']);
 const set = val('--set') || (GLOBE ? 'earth' : key.replace(/-/g, ''));
 if (!/^[a-z][a-z0-9]{0,23}$/.test(set)) fail(`--set ${set}: a set's name is a lower-case letter, then up to 23 lower-case letters or digits (its params are ${set}_a ...)`);
-if (JS_WORDS.has(set) || NOT_SET.has(set)) fail(`${val('--set') ? '--set ' : 'the set\'s name, from the key, '}${set}: a word ${JS_WORDS.has(set) ? 'JavaScript keeps' : 'the timeline or the data names for itself'}; give another with --set <name>`);
+if (JS_WORDS.has(set) || NOT_SET.has(set)) {
+  const why = JS_WORDS.has(set) ? 'a word JavaScript keeps' : set === 'constructor' ? 'a name every object has' : 'a word the timeline or the data names for itself';
+  fail(val('--set') ? `--set ${set}: ${why}; give the set another name` : `the key ${key} is fine, but the first set's name is made from it (${set}: the key without its dashes), and that is ${why}: keep the key and name the set with --set <name>`);
+}
 const title = val('--title') !== null ? val('--title').trim() : '';
 if (val('--title') !== null && !(title && title.length <= 120)) fail('--title: one line of words, at most 120 characters');
 const DATA = key.toUpperCase().replace(/-/g, '_') + '_DATA', Title = set[0].toUpperCase() + set.slice(1);

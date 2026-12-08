@@ -16,8 +16,9 @@ node relay/server.mjs --static . --watch --build                   # look at it:
 `new.mjs` writes `story.json` (its `needs` the lowest the template's parts allow), `README.md` and `src/`, with your key
 and a first set (`--set <name>`; unsaid, the key without its dashes) put in everywhere: nothing to rename or delete.
 The fields only you know say *FILL IN*, and `check.mjs` warns while one does. `--build` builds and lists it at once. It
-refuses a key the app has and a folder that is there already, and writes nothing outside `packages/<key>/` (but the
-index, with `--build`).
+refuses a key the app has and a folder that is there already, and a set's name the timeline or JavaScript keeps (`camera`,
+`panel`, `class`, `constructor` ...: where it comes from your key, keep the key and name the set with `--set`), and
+writes nothing outside `packages/<key>/` (but the index, with `--build`).
 
 The files you edit:
 
@@ -738,7 +739,9 @@ the `//#use` line to add and the file (and says when you take the default `e6_pa
 missing name of your own (a slider's `NUM`, `sOf`, `vOf`, `setNum`) says where to declare it; `list`, `seg`, `plot` and
 `ends` also ask for `needs` 320, `search` 311. A custom row's `html` and `draw` are yours: what they call throws when the
 row is first drawn, and `check.mjs --load` paints the page's pane and the headset's panel on every tab (section 10), so
-it shows there. By kind, in `e4_explore.js` and in `e6_panels.js` (the default `e6_panels.js` takes
+it shows there. The build reads as a row each object written in a tab's list (or pushed, concatenated or mapped into it):
+a `num` or `stats` key inside a row (a list's items), in a table or in a constant of yours is no row and asks for
+nothing; a row you first keep in a constant is not read, and only `check.mjs --load` meets it. By kind, in `e4_explore.js` and in `e6_panels.js` (the default `e6_panels.js` takes
 `drawTabPane drawPane flow head~2 vSlider stats`; a row that needs more, `numRow` or `stats~2`, needs your own copy):
 
 | Rows | `e4_explore.js` | `e6_panels.js` |
@@ -1108,7 +1111,7 @@ node tools/packages/check.mjs packages/<key> --load --phone
 load, plays a moment, opens explore mode, checks that `apply(state())` gives the same state back and fails on any
 console error. It also paints the headset's panel on the page as a headset does, once during the story and once on each
 of explore mode's tabs, and fails on a throw there, naming the tab (8 December 2026: a slider whose drawing part was
-missing passed every other check and threw only in a headset). `--phone` does it again at a phone's size (390 x 844,
+missing passed every other check and threw only in a headset), or where there is no panel to paint at all. `--phone` does it again at a phone's size (390 x 844,
 touch); `--shots <dir>` keeps pictures, the panel's among them (`<key>-desktop-panel-<tab>.png`). hello passes with
 `--load --phone`.
 

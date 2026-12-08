@@ -768,19 +768,31 @@ const ROW_KEYS = new Set([...PAGE_KINDS, ...XR_KINDS, 'head']);
 const ROW_OWN_HOW = { NUM: 'const NUM = { <key>: { label, min, max, step, col, text: v => words } }', sOf: 'const sOf = (o, v) => the slider\'s place', vOf: 'vOf = (o, s) => the value',
   setNum: 'const setNum = (key, v, ui) => your setter' };
 // the rows of a story's PANES: each object literal in its declaration that gives a row kind's key (or head), read off the
-// text (tokens: strings, comments and template text skipped): [{ keys: Map(key -> a string value or true) }]. Rows a
-// function outside PANES gives are not seen (no fault then, nothing checked)
+// text (tokens: strings, comments and template text skipped): [{ keys: Map(key -> a string value or true) }]. The
+// brackets are read as a tree from PANES's own literal (its keys are the tabs) down, and a row ends the walk: nothing
+// inside a row is one (a list's items { n, name, note }, a chips row's chips, a draw row's code), nor is an object that
+// is a key's value ({ label: { page, xr } }, a table { a: { stats: ... } }) or a name's (const W = { num: 1 }; o = {...}):
+// a row stands in a list ([...], rows.push(...), .concat([...]), .map(c => ({ ... }))) or is returned. Rows a function
+// outside PANES gives, or a row first kept in a name, are not seen (no fault then, nothing checked: check.mjs --load's
+// painting of the headset's panel still meets them; the review of F1, 8 December 2026)
 export function paneRowsOf(text) {
   const T = declTokens(text, 'PANES');
   if (!T) return [];
-  const rows = [], st = [];
+  const top = { keys: null, kids: [] }, st = [top];
+  let val = -1;   // (the token after the last key's colon: an object that opens there is that key's value)
   for (let k = 0; k < T.length; k++) {
-    const t = T[k];
-    if (t.t === 'p' && '([{'.includes(t.v)) { st.push(t.v === '{' ? new Map() : null); continue; }
-    if (t.t === 'p' && ')]}'.includes(t.v)) { const m = st.pop(); if (m && [...m.keys()].some(x => ROW_KEYS.has(x))) rows.push({ keys: m }); continue; }
-    const top = st[st.length - 1], name = t.t === 'id' ? t.v : t.t === 'v' && t.s !== undefined ? t.s : null;
-    if (top && name !== null && isP(T[k + 1], ':') && (isP(T[k - 1], '{') || isP(T[k - 1], ','))) { const v = T[k + 2]; top.set(name, v && v.t === 'v' && v.s !== undefined ? v.s : true); }
+    const t = T[k], at = st[st.length - 1];
+    if (t.t === 'p' && '([{'.includes(t.v)) {
+      const n = { keys: t.v === '{' ? new Map() : null, kids: [], value: k === val || isP(T[k - 1], '=') };
+      at.kids.push(n); st.push(n); continue;
+    }
+    if (t.t === 'p' && ')]}'.includes(t.v)) { if (st.length > 1) st.pop(); continue; }
+    const name = t.t === 'id' ? t.v : t.t === 'v' && t.s !== undefined ? t.s : null;
+    if (at.keys && name !== null && isP(T[k + 1], ':') && (isP(T[k - 1], '{') || isP(T[k - 1], ','))) { const v = T[k + 2]; at.keys.set(name, v && v.t === 'v' && v.s !== undefined ? v.s : true); val = k + 2; }
   }
+  const rows = [], isRow = n => !!n.keys && !n.value && [...n.keys.keys()].some(x => ROW_KEYS.has(x));
+  const walk = n => { for (const c of n.kids) if (isRow(c)) rows.push({ keys: c.keys }); else walk(c); };
+  for (const p of top.kids) walk(p);
   return rows;
 }
 // the kinds a row is drawn as on each side: { page: [...], xr: [...] } (the names ROW_NEEDS keys)

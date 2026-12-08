@@ -911,10 +911,15 @@ a row of a `head` alone is a heading.
   text does): a missing part fails the build with the `//#use` line to add and the file (and, where the story takes the
   default `e6_panels.js`, the default to copy first), a missing name of the story's own (`NUM`, `sOf`, `vOf`, `setNum`)
   with where to declare it. Before F1 a slider without `numRow` passed every check and threw only in a headset's panel (the
-  trial of 8 December 2026). Rows a function outside `PANES` gives are not read, and a custom row's `html` and `draw`
-  are the story's: such a row throws when first drawn (on the page when its tab is first written, in the headset when it
-  is first shown), which `tools/packages/check.mjs --load` now shows for both sides (it paints the headset's panel on
-  every tab).
+  trial of 8 December 2026). A row is an object literal that stands in a list (`[...]`, `rows.push(...)`,
+  `.concat([...])`, `.map(c => ({ ... }))`, a ternary there) or is returned, read as a tree from `PANES`'s own literal
+  down: nothing inside a row counts (a list's items `{ n, name, note }`, a chips row's chips, a `draw` row's code), nor
+  an object that is a key's value (`{ label: { page, xr } }`, a table `{ a: { stats: ... } }`) or a name's (`const W = {
+  num: 1 }`), so a `num` or `stats` key there asks for nothing (the review of F1). Rows a function outside `PANES` gives,
+  or a row first kept in a name, are not read, and a custom row's `html` and `draw` are the story's: such a row throws
+  when first drawn (on the page when its tab is first written, in the headset when it is first shown), which
+  `tools/packages/check.mjs --load` now shows for both sides (it paints the headset's panel on every tab, and fails a story
+  the engine puts together that has no panel to paint).
   The `//#use` lines, by kind (`e1_head.js`, `e3_story.js`, `e4_explore.js`; `e6_panels.js`):
 
   | Rows | Page | Headset |

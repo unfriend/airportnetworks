@@ -1,15 +1,19 @@
 // tools/packages/new.mjs, the scaffolder (F5, 8 December 2026), on a made-up app folder in the temporary folder (--root):
 // - refused, writing nothing: a key that is not one, one the app has (hello), a page's (studio), a word the address uses,
-//   a folder there already, a set's name that is no name or a word JavaScript keeps, a switch it does not know;
+//   a folder there already, a set's name that is no name, a word JavaScript keeps, a word the timeline keeps or
+//   constructor, a key whose set's name (made from it) is such a word (the message says to keep the key and give --set),
+//   a switch it does not know;
 // - from the template, with --build and --title: story.json (the key, the title, hidden, engine 1, needs the build's floor:
 //   the plain build then says nothing on needs, and the floor is no higher than sw.js's shell), README.md, src/ with the key
 //   and the set's name put in everywhere (no orb left, the set's file and params, SET_ORDER, SCENES, the timeline, SETS),
 //   the data as <KEY>_DATA read as FACTS; main.js built, the build's --check passing, the index written and current
 //   (scan.mjs --root --check), its own test-data.mjs passing, check.mjs without --load ok with its FILL IN warnings;
 // - from the globe template (--globe --set world): the same, no earth left, the globe's places the data's;
+// - a set's name, made from the key, that the template's code also uses as a name (step: STEP, exploreStep, the step sound):
+//   built and listed (the set's name is never a name the code binds; the review of F5);
 // - (browser) check.mjs --load on both: loaded, played, explored, the headset's panel painted; skipped with --no-browser.
-// usage: node tools/packages/test-new.mjs [--no-browser]   (exits 1 on a failure; its made-up app in the temporary
-// folder, removed when every check passed)
+// usage: node tools/packages/test-new.mjs [--no-browser]   (exits 1 on a failure, a throw too; its made-up app in the
+// temporary folder, removed when every check passed, else kept and named)
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -22,6 +26,9 @@ const node = (args, o = {}) => { const r = spawnSync(process.execPath, args, { c
 const NEW = path.join(here, 'new.mjs');
 // a made-up app folder: what the scan reads of one (stories/list.js, tools/packages/SPEC.md) and packages/
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'new-test-')), R = path.join(TMP, 'app');
+// (a throw ends the test before its last line: the made-up app is kept then too, and named; the review of F5)
+let summed = false;
+process.on('exit', () => { if (!summed) console.log(`FAIL test-new.mjs ended by a throw (above): the made-up app kept: ${R}`); });
 for (const f of ['stories/list.js', 'tools/packages/SPEC.md']) { fs.mkdirSync(path.dirname(path.join(R, f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(R, f)); }
 fs.mkdirSync(path.join(R, 'packages'));
 const shell = +/const VERSION = '[a-z-]*v(\d+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1];
@@ -38,7 +45,9 @@ for (const [args, re, what] of [
   [[word], /a word the app's address uses/, `a word the address uses (${word})`],
   [['newx', '--set', 'Big'], /a set's name is a lower-case letter/, 'a set\'s name that is no name'],
   [['newx', '--set', 'class'], /a word JavaScript keeps/, 'a set\'s name JavaScript keeps'],
-  [['newx', '--set', 'camera'], /the timeline or the data names for itself/, 'a set\'s name the timeline keeps'],
+  [['newx', '--set', 'camera'], /--set camera: a word the timeline or the data names for itself/, 'a set\'s name the timeline keeps'],
+  [['newx', '--set', 'constructor'], /--set constructor: a name every object has/, 'a set\'s name every object has (constructor)'],
+  [['panel'], /the key panel is fine, but the first set's name is made from it \(panel: the key without its dashes\), and that is a word the timeline .*--set <name>/, 'a key whose set\'s name (made from it) the timeline keeps: keep the key, give --set'],
   [['newx', '--frob'], /--frob: no such switch/, 'a switch it does not know'],
 ]) {
   const r = node([NEW, ...args, '--root', R]);
@@ -82,6 +91,16 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   b = node([NEW, key, '--root', R]);
   ok(b.code === 1 && /is there already/.test(b.out), `${key}: a second new.mjs ${key} refused (the folder is there)`, b.out);
 }
+// ---- a set's name, made from the key, that the template's code also uses as a name (STEP, exploreStep, the step sound):
+// no clash, since the set's name is only ever a property, a key, a string or its params' start
+{
+  const r = node([NEW, 'step', '--root', R, '--build']), src = path.join(R, 'packages', 'step', 'src');
+  ok(r.code === 0 && /the set step, the data STEP_DATA/.test(r.out) && /wrote \S*packages\/step\/main\.js/.test(r.out), 'step: a set named step (from the key) written, built and listed', r.out);
+  const b = has('step') ? node([path.join(src, 'build.mjs'), '--root', ROOT, '--check']) : { code: -1, out: 'not written' };
+  ok(b.code === 0 && /byte for byte/.test(b.out), 'step: its build\'s --check passes', b.out);
+  const c = node([path.join(ROOT, 'tools', 'packages', 'scan.mjs'), '--root', R, '--check']);
+  ok(c.code === 0, 'step: the index is current (scan.mjs --root --check)', c.out);
+}
 // (browser) the story loads, plays, explores, and its headset panel paints
 if (!process.argv.includes('--no-browser')) {
   for (const key of made) {
@@ -90,6 +109,7 @@ if (!process.argv.includes('--no-browser')) {
   }
 } else console.log('(--no-browser: check.mjs --load left out)');
 
+summed = true;
 if (!bad) fs.rmSync(TMP, { recursive: true, force: true });
 console.log(bad ? `${checks - bad} of ${checks} checks passed, ${bad} FAILED (the made-up app kept: ${R})` : `${checks} of ${checks} checks passed (a made-up app in ${R}, removed)`);
 process.exit(bad ? 1 : 0);
