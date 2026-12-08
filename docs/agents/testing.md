@@ -13,9 +13,9 @@
 - 483: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (12.4 KB)
 - 561: Other tools (38.9 KB)
 - 622: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 634: Known red results on this machine (22.8 KB)
-- 685: Traps for a test writer (10.0 KB)
-- 783: Useful URL hashes and the console (4.8 KB)
+- 634: Known red results on this machine (24.5 KB)
+- 686: Traps for a test writer (10.6 KB)
+- 789: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -666,6 +666,7 @@ written down in the repository: the first person to chase one writes it here and
 | smoke `studio`, *studio v127: Play did not go on from where the slider held it*; `studio live`, *heard ... playing false* | once each in row K's full run (two blocks at a time, another builder's browsers too); green alone | timing under load (the live sound: the trap below, *the output page's live sound starves headlessly*) |
 | smoke `goggles: the game on a page`, *the game is not drawn in the scene* | once in row K's runs and once in v227's (green alone), on a loaded machine; then green with the seat and at the origin | a timing flake, not the seat's |
 | smoke `headset settings` (*no caption hook*, *the All stories hook lines*, *the focus mode framing lines*, *no panels or cards lines*), `away idle` (*the away lines*), `occlusion` (*the session line*, *CPU depth*, *the request's ladder*: *a TypeError for unsigned-short: [null]*) | no longer (8 December 2026; red for every story on v320 and v323 alike) | the tests': the line checks read each story's `main.js`, whose shared lines are in `engine.js`'s parts since v282 (now `progIn`, the program the shell runs); the occlusion block ended two AR sessions 0.2 s old with a plain `end()`, which AR's ladder (v249) counts as closing by itself, so the next sessions asked for no depth (now `HOST.xr.endOwn`). "Traps for a test writer" has both |
+| smoke `occlusion`, *people (depth): the plane hidden where the real world is nearer ... read as a depth buffer's* (its depth state: `decided` false, `probe` null, `probeN` 0 after `frames` 7, `gl` `vao` false) | no longer (8 December 2026; red on v324 and v326 alike after the cloud machine restarted at about 06:00 UTC, 4 of 20 unfixed runs here; before the restart green alone, red once under load) | the test's: the probe that decides the reading (`occlusion.js` `depthStep`) looks when `performance.now() - S.probeAt > 1000`, and `S.probeAt` starts at 0, so its first look waits until the page is a second old, not for a second of the session. The block's page is fresh: the session's first frame came 830 to 1,110 ms into it and the check read after seven frames stepped within 50 to 110 ms, so on a quick machine all seven fell in the page's first second and the probe never looked (measured with each frame's `performance.now()`: red with the seventh frame at 925, 931 and 962 ms; green whenever a frame came at 1,005 ms or later, the probe running on it). Not a throw caught (`probeN` counts before the probe runs) and not a session renewed (`frames` 7 on one `S`); the fake XR clock plays no part (the probe's clock is the page's). Now the step runs frames for up to 3 s of real time until the reading is decided (`F.runUntil`: 15 to 17 frames when the session came early, one otherwise), as a headset's frames keep coming, and the check is unchanged (decided, *window*, the probe's `buf`, both eyes, the three pictures); a red names the frames waited and the page's age. Not the app's: an AR session starts on a press, never in a page's first second, and until the probe has looked the reading follows the depth's own range (*window* on a Quest), as the probe's verdict does |
 | `relay/test.mjs --watch` (a relay stopped and restarted) | on Windows only: 5 failures about a relay stopped by SIGTERM | they come from Windows, with or without the fix; on this machine `--watch` passes |
 | `tools/live.mjs`, the step "within about 2 s" | misses by a little on a loaded machine (seen in v190 and v226) | it allows 3 s |
 | `tools/live.mjs`, *TypeError reading 'aXrm'* (airports' `setClosedAttributes` from `enterStory`) | no longer (row K) | the test's: the step after *a shell file touched* called the story's `APP.enterStory` on a page the relay's `--watch` reloaded a second time (one write of `index.html`, two reloads), on a story not yet built. The app calls `APP` only once a story is built (`HOST.putPlace` on its frame loop, `shared.js` after `collab.scene()`). The step waits for a built story on a page that has not reloaded for 2.5 s |
@@ -700,6 +701,11 @@ Found only by being bitten (the whole account is in `docs/history/testing.md`).
 - **Steps wait on frames, not time.** In this suite's software drawing a layer's write takes a few hundred ms (Sharp text:
   only that block's page, and any page given Quest Browser's user agent, as the `phone ar` block's Quest is, asks for `layers`;
   every other pretend headset has Sharp text off by default, as a desktop browser does).
+- **Some of the app's waits count from the page's start.** A wait written as `performance.now() - at > T` with `at`
+  starting at 0 (the occlusion probe's first look) waits until the page is `T` ms old, not for `T` ms of the session: a
+  fresh test page that starts a session and reads after a fixed few stepped frames can read inside that first stretch on a
+  quick machine (the `occlusion` block, 8 December 2026, the known-red table). Step frames over real time until the state
+  the check wants is there (`window.__occl.runUntil(fn, ms)`), and keep the check itself whole.
 - **The pretend headsets stand off the origin: never assume the head at 0, 0, 0.** Since 27 November 2026 every pretend
   headset stands at its seat (`XR_SEATS`, about 1.8 m out in x and z, 1.6 m up, turned by a yaw that is no multiple of 90
   degrees; "The smoke test" above; the exception is `tools/room-test.mjs`, still at the origin), and its controllers move with its head. A check places what it looks at, aims a ray,

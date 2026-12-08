@@ -21235,10 +21235,16 @@ if (runs('occlusion')) {
   await step('occlusion: people (depth): the plane hidden where the real world is nearer, drawn where it is farther, both eyes; read as a depth buffer\'s', async () => {
     await plane();
     await op.evaluate(() => HOST.occlusion.set('depth'));
+    // (the probe that decides the reading looks first when the page is a second old, then at most once a second:
+    // occlusion.js times it on performance.now() from a probeAt of 0, the page's start. This page is fresh, and on a fast
+    // machine the session's first seven frames all came before its first second, so the probe had not looked yet (8
+    // December 2026, v324 and v326: red every few runs, the last of seven frames 925 ms into the page). Frames for up to 3
+    // s of real time until it has decided, as a headset's frames keep coming; the check below is unchanged)
+    const wait = await op.evaluate(async () => { const n = await window.__occl.runUntil(() => { const s = HOST.occlusion.state(); return !!(s.depth && s.depth.decided); }, 3000); return { n, ms: Math.round(performance.now()) }; });
     await shows('depth, near on the left', '0101');
     const s = await st();
     if (!s.quad || s.roomShown || !s.inScene || !s.depth || !s.depth.enabled || s.depth.used !== 'window' || !s.depth.decided || s.depth.eyes.join() !== 'true,true' || !(s.depth.probe && s.depth.probe.buf))
-      errors.push('occlusion: depth state ' + JSON.stringify(s));
+      errors.push('occlusion: depth state (after ' + wait.n + ' frames, the page ' + wait.ms + ' ms old) ' + JSON.stringify(s));
     await op.evaluate(() => { window.__occl.near = 4; window.__occl.far = 0.5; });
     await shows('depth, near on the right', '1010');
     // an eye without depth this frame: nothing hidden in it

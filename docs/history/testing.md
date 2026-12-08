@@ -1332,6 +1332,39 @@ CPU-bound windows (act `cpu`) never stepping; the rate-first order on a 3S; the 
 changed in v145: `frame rate` (Foveation and Resolution default to auto, a whole menu redraw is a patch so count `S.draws`, not
 `tex.version`), `away idle` (the cards branch of `xrIdle`), `occlusion` (`frame times` lines skipped by the log counter).
 
+### smoke: occlusion
+
+The block's steps are told with the other blocks above ("real-world occlusion ..."). Its depth step, *people (depth):
+the plane hidden where the real world is nearer, drawn where it is farther, both eyes; read as a depth buffer's*, went
+red on 8 December 2026 after the cloud machine restarted (about 06:00 UTC), on networks-v324 (44409c3b) and networks-v326
+(26bafc98) alike, the block's other 19 steps green: the depth state said `used` *window*, `eyes` both, `frames` and
+`valid` 7, but `decided` false, `probe` null, `probeN` 0 and the probe's GL objects never made (`gl` `vao` false). Before
+the restart the same block had been green alone and red once under load.
+
+The cause was the test's timing against a clock in `occlusion.js`. The probe that decides the reading (`depthStep`: a
+16 x 16 grid of each eye's raw values read back, *window* when they bunch below 1) looks when `performance.now() -
+S.probeAt > 1000` and at most six times, and `S.probeAt` starts at 0 (in `begin`, `renew` and `redecide`), so its first
+look comes at once only on a page more than a second old; on a younger page it waits until the page is a second old. The
+block's page is fresh (`op.goto`, airports built, `HOST.mods.xr()`, the session), the earlier step steps four frames and
+the depth step's first picture three more, all within 50 to 110 ms. Measured by pushing each stepped frame's
+`performance.now()` (a copy of the test, the app untouched): the first frame came 830 to 1,110 ms into the page; the
+step was red whenever all seven frames fell before 1,000 ms (the seventh at 925, 931 and 962 ms) and green whenever one
+came at 1,005 ms or later (the probe running on that frame, its shader taking about 200 ms). It was not a probe that threw
+and was caught (`probeN` is counted before the probe runs and stayed 0) nor a session state renewed between the steps (one
+`S`, `frames` 7), and the fake session's own clock (`F.time`, 1000 / 72 ms a frame) plays no part. Unfixed, red in 4 of
+20 runs here that morning (2 of 7 on v326, 2 of 13 on v324), the machine quicker after its restart than in the loaded
+night before.
+
+The step now runs frames for up to 3 s of real time until the state says decided (`window.__occl.runUntil`, a frame every
+5 ms), as a headset's frames keep coming; then the pictures and the same check: decided, `used` *window*, the probe's
+`buf` (its values a depth buffer's), both eyes, and the three pictures after it. When the session came early the wait ran
+15 to 17 frames (the page 1.38 to 1.41 s old), otherwise one; green three times alone on the branch and six times in the
+copy that logged it. The failure message now names the frames waited and the page's age. The app was left as it is: an AR
+session starts on a press, never in a page's first second, and until the probe has looked the reading follows the
+depth's own range (*window* for a Quest's, which gives its own near and far), the same as the probe's verdict, so a
+headset never reads its depth wrongly meanwhile. Starting `S.probeAt` at `-1e9` would make the first look truly at once,
+but it changes nothing on a device and `occlusion.js` is a shell module (a release, `MODS_FP`).
+
 ## `tools/perf.mjs` (measuring, not a test)
 
 `node tools/perf.mjs` (a measuring tool, exits 0 always, not a test): serves the folder itself (and a heavy synthetic
