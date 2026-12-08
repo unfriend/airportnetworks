@@ -26,8 +26,8 @@
 - 1609: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
 - 1649: The design room (`stories/design.js`) is built the same way (5.2 KB)
 - 1702: A free head (v280 to v282) (3.8 KB)
-- 1739: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.7 KB)
-- 1980: From CLAUDE.md (6.4 KB)
+- 1739: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (27.0 KB)
+- 1984: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1743,6 +1743,10 @@ the performance fixes so they do not happen again in future stories." Each rule 
 (`tools/engine/`, so every built story) already keeps it, and the second half of each says where. The three once hand-written
 stories (airports, proteins, spatial) take them from the engine too since December 2026. The exposome's and crowds' numbers are also in their sections above and in
 `packages/crowds/src/README.md`.
+
+**Which headset counts.** The rules here are the Quest 3's; the app is optimised for it (later perhaps the Quest 3S too).
+The Quest 2 is not officially supported (the owner, 8 December 2026): the bench has two, a slow frame there is noted and
+never a fault to fix, and nothing is cut back for it.
 
 **Healthy, and what is noise.** Healthy is a mean of 8.33 ms, a p95 of about 9.1 ms and 0 to 5 frames missed of 1,200 (10
 s). Missed counts move by about 25 % between identical runs, so judge a change by a gap that is clearly larger (22 missed

@@ -5,6 +5,9 @@ balls, points, lines, triangles, labels, panels, textures, build time and script
 count, at build time or while a story runs. The bench warns when a story grows ("How the bench warns" below), and a
 story may go past any number here where it needs to, once it has measured what that costs.
 
+The app is optimised for the Quest 3 (later perhaps the Quest 3S too). The Quest 2 is not officially supported: it runs
+the app, but its numbers are no budget here, and a story is never cut back for its sake (the owner, 8 December 2026).
+
 Every number has its source and a tag. `AUTHORING.md` beside this file is the author's guide; the measured faults
 behind the rules are `docs/agents/stories.md`, "Frame time in a headset".
 

@@ -158,6 +158,9 @@ owner's, used only when a job truly needs it (say so). Every job names its heads
 refused once several listen. Quest 3 numbers measured on q3u before 8 December evening (NA's, the datanet baseline, every
 earlier headset-runs page) are another device's: a comparison on q3x takes its own baseline first. A Quest 2 has no depth
 sensing and its captures show no passthrough (black where the room is); its frame times are not a Quest 3's.
+The Quest 2 is not officially supported (the owner, 8 December 2026: "the quest 2 are not officially supported by our app
+and ... we do not expect them to be perfect all the time, we will optimise for 3, maybe 3s"): a slow or odd Quest 2 result
+is noted, not a finding to fix, and never a reason to cut a story back; budgets, verdicts and A/B rounds are read on q3x.
 
 **What the bench cannot show** (4 December 2026, v279). Bench mode holds back every join a headset makes by itself
 (the rejoin of its last room, a place's: `benchBars` in `shared.js`; since v293 only a rooms job's own bench room gets

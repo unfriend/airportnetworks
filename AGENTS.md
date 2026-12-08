@@ -6,7 +6,10 @@ the details are in `docs/agents/`, read on demand.
 ## What this is
 
 An installable web app that teaches network science in narrated stories, each followed by an explore mode. It
-works on desktop, phones and in VR/AR headsets (built for Meta Quest Browser, WebXR). No build step, no
+works on desktop, phones and in VR/AR headsets (built for Meta Quest Browser, WebXR). The headsets it is made and
+optimised for are the Quest 3 (and later perhaps the Quest 3S); the Quest 2 is not officially supported: it runs the
+app and the bench uses two, but nobody expects it to be perfect all the time, and a story is never cut back for its
+sake (the owner, 8 December 2026). No build step, no
 framework, no package.json: plain HTML/JS plus `three.min.js` (three.js r128, vendored, MIT) and `peerjs.min.js`
 (PeerJS 1.5.5, vendored, MIT, loaded only for a peer-to-peer room); the studio pastes three.js r128's own loaders
 and exporter and meshoptimizer's simplifier (`tools/studio/vendor/`, MIT) into its built file. The app is

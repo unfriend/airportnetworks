@@ -76,6 +76,11 @@ Network stories - installable web app
      in a headset, then a few tasks to practise (packages/tutorial/main.js; the last
      story card on the Stories screen)
 
+Headsets: the app is made for the Meta Quest 3 (and perhaps the Quest 3S
+later). A Quest 2 runs it too, but it is not officially supported: it has no
+depth sensing (real things never hide the stories), it misses frames in the
+busiest scenes, and it may not be perfect all the time.
+
 Experiments: the last card on the Stories screen, Experiments, opens a second
 set of cards (in a headset a second arch of cards), with a card back to the
 main set; #experiments opens it too. In it:
