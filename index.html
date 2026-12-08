@@ -1932,23 +1932,51 @@ HOST.xr = (function () {
   // little of the picture, one step at a time, and takes it back when the scene is light again.
   //  - Frames: the session's own frame callback (the walk hook below calls aqFrame with the frame's time) measures the time
   //    between frames. A frame is late when that is over 1.5 periods of the rate the session runs at now (hzNow). Not
-  //    counted: the first 1.5 s of a session, a story, a rate or a quality step; a story loading; the session not visible.
-  //  - Windows of 1 s: at 4 % late, or 1.5 % in two windows in a row, it steps down, unless the window is CPU-bound (the
-  //    story's script, which HOST.perf measures, over 0.6 of the period: less picture does not help the CPU): that is logged
-  //    as 'cpu' and not stepped. After 10 clean windows (under 1.5 % late) it steps back up; a step up that has to be taken
-  //    back within 15 s holds further steps up for 60 s. The step is kept per scene (sessionStorage).
+  //    counted: the first 1.5 s of a session, a story, a rate or a quality step; the session not visible.
+  //  - Only a heavy scene steps down, not one hitch (plan row AQ, 8 December 2026: on q3x at the users' defaults nine
+  //    stories dropped to 72 Hz as they opened and the ovary stayed there, at 30 to 42 % GPU, while airports, endo and the
+  //    exposome held 90 Hz at 77 to 84 %; docs/headset-runs-2026-12-08.md parts 27 and 29). Not judged:
+  //    - a story loading: HOST.busy, then its build steps between frames until it gives its frame loop
+  //      (HOST.loading.ran: every story that built for over about 1.2 s stepped down there before), and the first 3 s of
+  //      its own frames;
+  //    - 2.5 s after a moment of the story's, read from its APP and CH (HOST.cur.collab.APP, peek('CH')): its clock
+  //      jumped (a seek, a chapter jump, the start again; not by playing), its mode changed (story, explore) or a chapter
+  //      began; longer while its sets still build between frames (GL.jobPend) or wait to go to the card (PRIME), up to 6 s;
+  //    - a hitch: a window with one or two late frames in one run, its other frames on time (their mean within 1.1
+  //      periods), after a window with none. Logged as act 'hitch' (at most every 10 s, with the count since); it
+  //      neither steps nor counts as clean.
+  //  - Windows of 1 s: at 4 % late, or 1.5 % in two windows in a row (or, where the session says its rate, a late frame
+  //    and the others over 1.1 periods on average, twice: a scene slow all through), it steps down, unless the
+  //    window is CPU-bound (the story's script, which HOST.perf measures, over 0.6 of the period: less picture does not
+  //    help the CPU): that is logged as 'cpu' and not stepped. After 10 clean windows (under 1.5 % late) it steps back
+  //    up, after 3 where the step down came within 8 s of a moment (soft: a story that can hold 90 Hz is back in a few
+  //    seconds); a step up that has to be taken back within 15 s holds further steps up for 60 s (not for a soft step
+  //    down, which the moment explains). The step is kept per scene (sessionStorage), and the hold too: a new scene starts
+  //    without one (plan row AQ: micro's step up held the ovary's 72 Hz).
   //  - The ladder: L0 to L5 are the picture (fixed foveation 0.5, 0.75, 1, 1; the view's scale 1, 1, 1, 0.9, 0.8, 0.7, the
   //    latter by requestViewportScale on the views of getViewerPose, in dress: without that API it stops at L2). The refresh
   //    rate is one more step (90 to 72 Hz, where the session lists 72 and updateTargetFrameRate exists): the first step down
   //    on every headset (rateStep 'first', v151; the owner, 16 November 2026: "fallback first to 72 fps before reducing
   //    resolution etc"; until then only a Quest 3S), the last ('last') or none ('never') when set so on the Debug tab;
-  //    stepping up reverses it. Each step is logged as 'auto quality'.
+  //    stepping up reverses it. Each step is logged as 'auto quality' with the deciding window's late frames (lateN, runs,
+  //    the others' mean as rest), hitch false, the hitch windows let pass since the last step, and soft with its moment.
   //  - L4 or deeper for 30 s makes the next session's framebuffer 0.9 (Resolution auto); 2 minutes at L1 or lighter takes it back.
   //  - Off (setAuto(false), #aq=off): the story's foveation and a scale of 1, as before.
   const LV = [{ fov: 0.5, vs: 1 }, { fov: 0.75, vs: 1 }, { fov: 1, vs: 1 }, { fov: 1, vs: 0.9 }, { fov: 1, vs: 0.8 }, { fov: 1, vs: 0.7 }];
   const AQ = { auto: true, lv: 0, low: false, lowHz: 72, why: '', vs: 1, vsSent: 1, vsApi: null, vp: null, vpLogged: false, s: null, key: null,
-    t: 0, skipUntil: 0, started: 0, win: null, bad: false, clean: 0, noUp: 0, upAt: -1e9, cpuAt: -1e9, deep: 0, light: 0, ring: [], rs: 'first', frames: 0, steps: 0, lowSent: false };
-  const AQT = { win: 1000, up: 10, hold: 60000, warm: 1500, settle: 1000, upFail: 15000, deep: 30000, light: 120000, rate: 2000, cpu: 0.6, late: 1.5, minN: 8 };
+    t: 0, skipUntil: 0, started: 0, win: null, bad: false, clean: 0, noUp: 0, upAt: -1e9, cpuAt: -1e9, deep: 0, light: 0, ring: [], rs: 'first', frames: 0, steps: 0, lowSent: false,
+    // (plan row AQ) the story built (its first own frame seen), its last moment (mo: when, moWhy: what), a soft step
+    // down, the late frames' run, the window before had late frames, hitch windows let pass (hitches; hitchN since the
+    // last 'hitch' line)
+    built: false, mo: -1e9, moWhy: '', soft: false, lastLate: false, prevLate: false, hitches: 0, hitchN: 0, hitchAt: -1e9,
+    // the story's own, read once a story (HOST.cur): its APP, CH, GL and PRIME; its clock, mode and chapter last frame
+    cur: null, app: null, ch: null, gl: null, pr: null, at: null, tw: 0, mode: '', ci: -1 };
+  // (hitch: a hitch's late frames at most; rest: the mean of a window's other frames, in periods, over which it is slow;
+  // open: not judged after a story's first frame; moment: after a jump, a mode change or a chapter; build: longer while its
+  // sets build, up to; soon: a step down this soon after a moment is soft; upSoft: clean windows that take a soft one back)
+  const AQT0 = { win: 1000, up: 10, hold: 60000, warm: 1500, settle: 1000, upFail: 15000, deep: 30000, light: 120000, rate: 2000, cpu: 0.6, late: 1.5, minN: 8,
+    hitch: 2, rest: 1.1, open: 3000, moment: 2500, build: 6000, soon: 8000, upSoft: 3 };
+  const AQT = Object.assign({}, AQT0);
   // a Quest 3S by what Quest Browser says about itself ('Quest 3S'; a 'Quest 3' is not one)
   const rate3S = ua => /\bQuest\s?3S\b/i.test(String(ua === undefined ? (navigator.userAgent || '') : ua));
   const RSTEPS = ['first', 'last', 'never'];
@@ -1988,7 +2016,44 @@ HOST.xr = (function () {
     if (AQ.s === s) return;
     AQ.s = s; AQ.t = 0; AQ.skipUntil = 0; AQ.started = 0; AQ.win = null; AQ.bad = false; AQ.clean = 0; AQ.ring.length = 0; AQ.vsSent = 1; AQ.vsApi = null; AQ.vp = null; AQ.vpLogged = false; AQ.key = null; AQ.deep = AQ.light = 0;
     AQ.lv = 0; AQ.low = false; AQ.vs = 1; AQ.lowSent = false;
+    AQ.built = false; aqCalm(); AQ.cur = null;
   }
+  // (plan row AQ) a new scene or session, or the tests' reset: no moment, no soft step, no hold carried over from
+  // another scene
+  function aqCalm() {
+    AQ.mo = -1e9; AQ.moWhy = ''; AQ.soft = false; AQ.lastLate = AQ.prevLate = false; AQ.hitchN = 0; AQ.hitchAt = -1e9; AQ.noUp = 0; AQ.upAt = -1e9;
+  }
+  // a moment of the story's (plan row AQ): the next ms are not judged, and a step down within AQT.soon of it is soft
+  function aqMoment(t, ms, why) {
+    AQ.skipUntil = Math.max(AQ.skipUntil, t + ms); AQ.mo = t; AQ.moWhy = why; AQ.win = null; AQ.lastLate = AQ.prevLate = false;
+  }
+  // the story's moments as the shell sees them, once a frame (nothing made): its APP's clock and mode, and its CH's chapter
+  // (chAt as focus mode's); its GL and PRIME for the sets still building. Read from HOST.cur once a story
+  function aqWatch(t) {
+    const c = HOST.cur;
+    if (c !== AQ.cur) {
+      AQ.cur = c; AQ.app = AQ.ch = AQ.gl = AQ.pr = null; AQ.at = null; AQ.mode = ''; AQ.ci = -1;
+      const peek = src => { try { return c && typeof c.peek === 'function' ? c.peek(src) : null; } catch (e) { return null; } };   // (a part the story has not: null)
+      try { const A = c && c.collab && c.collab.APP; AQ.app = A && typeof A === 'object' ? A : null; } catch (e) { AQ.app = null; }
+      const ch = AQ.app && peek('CH'), gl = AQ.app && peek('GL'), pr = AQ.app && peek('PRIME');
+      if (Array.isArray(ch) && ch.length > 1) AQ.ch = ch;
+      if (gl && typeof gl === 'object') AQ.gl = gl;
+      if (pr && typeof pr === 'object' && Array.isArray(pr.q)) AQ.pr = pr;
+    }
+    const A = AQ.app;
+    if (!A) return;
+    const mode = String(A.mode || ''), at = +A.t || 0, ch = AQ.ch;
+    let ci = -1;
+    if (ch && mode === 'story') { ci = 0; for (let k = 1; k < ch.length; k++) if (at >= ch[k].na) ci = k; }
+    if (AQ.at !== null) {
+      const dReal = Math.max(0, t - AQ.tw) / 1000;   // (playing moves the clock by the frame's time at most: more, or back, is a jump)
+      const why = mode !== AQ.mode ? mode || 'mode' : at < AQ.at - 0.25 || at > AQ.at + dReal + 0.25 ? 'jump' : ci !== AQ.ci ? 'chapter' : '';
+      if (why) aqMoment(t, AQT.moment, why);
+    }
+    AQ.at = at; AQ.tw = t; AQ.mode = mode; AQ.ci = ci;
+  }
+  // the story's sets still building between frames (buildTurn's GL.jobPend) or waiting to go to the card (PRIME's queue)
+  const aqBuilding = () => !!((AQ.gl && AQ.gl.jobPend === true) || (AQ.pr && AQ.pr.q.length));
   const aqPeriod = s => 1000 / rateNow(s);
   // the frame the session gives (the walk hook, before any callback draws): its time, ms
   function aqFrame(s, t) {
@@ -1996,7 +2061,8 @@ HOST.xr = (function () {
     if (AQ.s !== s) aqSession(s);
     const prev = AQ.t; AQ.t = t;
     if (!AQ.started) { AQ.started = t; AQ.skipUntil = Math.max(AQ.skipUntil, t + AQT.warm); }
-    // the scene: its step kept apart, and put back when it comes again
+    // the scene: its step kept apart, and put back when it comes again (plan row AQ: no hold or moment carried over
+    // from another)
     const key = HOST.curKey || '';
     if (key !== AQ.key) {
       if (AQ.key !== null) aqKeep();
@@ -2004,56 +2070,85 @@ HOST.xr = (function () {
       const st = aqLoad(key) || { lv: 0, low: false };
       AQ.lv = st.lv; AQ.low = st.low; AQ.clean = 0; AQ.bad = false; AQ.win = null;
       AQ.skipUntil = Math.max(AQ.skipUntil, t + AQT.warm);
+      aqCalm();
       aqApply('scene ' + key, t);
     }
-    if (HOST.busy || s.visibilityState !== 'visible') { AQ.skipUntil = Math.max(AQ.skipUntil, t + AQT.warm); AQ.win = null; return; }
+    // a story loading (plan row AQ: after HOST.busy its build steps run between the loading card's frames until it gives
+    // its frame loop, HOST.loading.ran) or the session hidden: not judged, nor the next 1.5 s; then the story's first own
+    // frame is a moment of its own (open: its first draws compile and upload)
+    const loading = HOST.busy || (!!key && !!HOST.loading && HOST.loading.ran === false);
+    if (loading || s.visibilityState !== 'visible') { AQ.skipUntil = Math.max(AQ.skipUntil, t + AQT.warm); AQ.win = null; if (loading) AQ.built = false; return; }
+    if (!AQ.built) { AQ.built = true; aqMoment(t, AQT.open, 'open'); }
+    aqWatch(t);
     if (!prev || t <= prev) return;
     const dt = t - prev, per = aqPeriod(s), late = dt > AQT.late * per;
-    if (t < AQ.skipUntil) { AQ.win = null; return; }
+    if (t < AQ.skipUntil || (t - AQ.mo < AQT.build && aqBuilding())) { AQ.win = null; AQ.lastLate = false; return; }
     if (dt > 1000) return;
     const e = { t, dt, late, js: -1, tri: 0, calls: 0 };
     AQ.ring.push(e);
     while (AQ.ring.length > 1 && t - AQ.ring[0].t > 10000) AQ.ring.shift();
     if (dt > 250) return;   // (a stall, the next story or a system menu: in the numbers, not a reason to lower the picture)
-    const w = AQ.win || (AQ.win = { t0: t, n: 0, late: 0, js: 0, jsN: 0, max: 0 });
-    w.n++; if (late) w.late++; if (dt > w.max) w.max = dt;
+    const w = AQ.win || (AQ.win = { t0: t, n: 0, late: 0, runs: 0, sum: 0, lateMs: 0, js: 0, jsN: 0, max: 0 });
+    w.n++; w.sum += dt; if (dt > w.max) w.max = dt;
+    if (late) { w.late++; w.lateMs += dt; if (!AQ.lastLate) w.runs++; }   // (runs: late frames one after another are one)
+    AQ.lastLate = late;
     if (t - w.t0 >= AQT.win) { AQ.win = null; aqWindow(s, t, w, per); }
   }
+  const r1 = x => Math.round(x * 10) / 10;
   function aqWindow(s, t, w, per) {
     if (!AQ.auto || w.n < AQT.minN) return;
     const frac = w.late / w.n, js = w.jsN ? w.js / w.jsN : 0, cpu = js > AQT.cpu * per;
-    const bad4 = frac >= 0.04, bad15 = frac >= 0.015;
-    const down = bad4 || (bad15 && AQ.bad);
-    AQ.bad = bad15;
+    // (plan row AQ) the window's other frames, between the late ones: their mean over AQT.rest periods, with a late frame
+    // among them, is a scene slow all through (a steady pace with none late is the display's own, as when the session's
+    // rate has just changed; and only where the session says its rate: a browser without one may run at 72 Hz while 90
+    // is assumed). One or two late frames in one run, the others on time, after a window with none, is a hitch: neither
+    // a step nor clean
+    const rest = w.n > w.late ? (w.sum - w.lateMs) / (w.n - w.late) : per, slow = w.late > 0 && hzNow(s) > 0 && rest > AQT.rest * per;
+    const hitch = !slow && w.late >= 1 && w.late <= AQT.hitch && w.runs <= 1 && !AQ.prevLate;
+    AQ.prevLate = w.late > 0;
     // time at the deep and light ends, for the next session's framebuffer
     if (AQ.lv >= 4) { AQ.deep += AQT.win; AQ.light = 0; } else if (AQ.lv <= 1 && !AQ.low) { AQ.light += AQT.win; AQ.deep = 0; } else AQ.deep = AQ.light = 0;
     if (SC.v === 'auto') {
       if (AQ.deep >= AQT.deep && SC.next !== 0.9) { SC.next = 0.9; try { localStorage.setItem('xrAqScale', '0.9'); } catch (e) { /* storage blocked */ } aqLog('scale', { next: 0.9, why: 'L4 or deeper for ' + Math.round(AQ.deep / 1000) + ' s: the next session is drawn at 0.9' }); }
       else if (AQ.light >= AQT.light && SC.next !== 1) { SC.next = 1; try { localStorage.removeItem('xrAqScale'); } catch (e) { /* storage blocked */ } aqLog('scale', { next: 1, why: 'light for ' + Math.round(AQ.light / 1000) + ' s' }); }
     }
+    if (hitch) {
+      AQ.bad = false; AQ.hitches++; AQ.hitchN++;
+      if (t - AQ.hitchAt >= 10000) { AQ.hitchAt = t; aqLog('hitch', { lateN: w.late, runs: w.runs, n: w.n, max: r1(w.max), rest: r1(rest), period: r1(per), hitch: true, count: AQ.hitchN, why: w.late + ' late of ' + w.n + ' in one run, the others on time: not judged' }); AQ.hitchN = 0; }
+      return;
+    }
+    const bad4 = frac >= 0.04, bad15 = frac >= 0.015 || slow;
+    const down = bad4 || (bad15 && AQ.bad);
+    AQ.bad = bad15;
     const L = ladder(), i = L.findIndex(x => x.lv === AQ.lv && x.low === AQ.low);
     if (down) {
       AQ.clean = 0;
-      if (cpu) { if (t - AQ.cpuAt > 10000) { AQ.cpuAt = t; aqLog('cpu', { late: Math.round(frac * 1000) / 10, n: w.n, js: Math.round(js * 10) / 10, period: Math.round(per * 10) / 10, why: 'script ' + js.toFixed(1) + ' ms of ' + per.toFixed(1) + ' ms: not stepped' }); } AQ.why = 'cpu'; return; }
+      if (cpu) { if (t - AQ.cpuAt > 10000) { AQ.cpuAt = t; aqLog('cpu', { late: Math.round(frac * 1000) / 10, lateN: w.late, n: w.n, js: r1(js), period: r1(per), hitch: false, why: 'script ' + js.toFixed(1) + ' ms of ' + per.toFixed(1) + ' ms: not stepped' }); } AQ.why = 'cpu'; return; }
       if (i < L.length - 1) {
-        const n = L[i + 1], from = { lv: AQ.lv, low: AQ.low };
-        if (t - AQ.upAt < AQT.upFail) AQ.noUp = t + AQT.hold;
-        AQ.lv = n.lv; AQ.low = n.low; AQ.bad = false; AQ.steps++;
-        aqApply((frac * 100).toFixed(1) + ' % of ' + w.n + ' frames late', t);
+        // (plan row AQ) soft: within AQT.soon of the story's last moment, taken back after AQT.upSoft clean windows,
+        // and a step up it follows holds nothing (the moment explains it); else as before
+        const n = L[i + 1], from = { lv: AQ.lv, low: AQ.low }, ago = t - AQ.mo, soft = ago < AQT.soon;
+        if (t - AQ.upAt < AQT.upFail && !soft) AQ.noUp = t + AQT.hold;
+        AQ.lv = n.lv; AQ.low = n.low; AQ.bad = false; AQ.steps++; AQ.soft = soft;
+        aqApply(w.late + ' of ' + w.n + ' frames late' + (slow ? ', the others ' + rest.toFixed(1) + ' ms' : '') + (soft ? ', ' + (ago / 1000).toFixed(1) + ' s after ' + AQ.moWhy : ''), t);
         AQ.skipUntil = Math.max(AQ.skipUntil, t + AQT.settle);
         aqKeep();
-        aqLog('down', { from: from.lv + (from.low ? 'r' : ''), late: Math.round(frac * 1000) / 10, n: w.n, js: Math.round(js * 10) / 10, period: Math.round(per * 10) / 10, why: AQ.why, hold: AQ.noUp > t ? Math.round((AQ.noUp - t) / 1000) : 0 });
+        aqLog('down', { from: from.lv + (from.low ? 'r' : ''), late: Math.round(frac * 1000) / 10, lateN: w.late, runs: w.runs, n: w.n, rest: r1(rest), hitch: false, hitches: AQ.hitches, soft, after: soft ? AQ.moWhy : '', ago: soft ? r1(ago / 1000) : null, js: r1(js), period: r1(per), why: AQ.why, hold: AQ.noUp > t ? Math.round((AQ.noUp - t) / 1000) : 0 });
+        AQ.hitches = 0;
       } else AQ.why = 'at the lowest step';
       return;
     }
     if (!bad15) AQ.clean++; else AQ.clean = 0;
-    if (AQ.clean >= AQT.up && i > 0 && t >= AQ.noUp) {
+    const need = AQ.soft ? AQT.upSoft : AQT.up;
+    if (AQ.clean >= need && i > 0 && t >= AQ.noUp) {
       const n = L[i - 1], from = { lv: AQ.lv, low: AQ.low };
       AQ.lv = n.lv; AQ.low = n.low; AQ.clean = 0; AQ.upAt = t; AQ.steps++;
-      aqApply('clean for ' + AQT.up + ' windows', t);
+      if (i - 1 === 0) AQ.soft = false;   // (back at the top: the next step down is judged afresh)
+      aqApply('clean for ' + need + ' windows' + (need !== AQT.up ? ' (soft)' : ''), t);
       AQ.skipUntil = Math.max(AQ.skipUntil, t + AQT.settle);
       aqKeep();
-      aqLog('up', { from: from.lv + (from.low ? 'r' : ''), n: w.n, why: AQ.why });
+      aqLog('up', { from: from.lv + (from.low ? 'r' : ''), lateN: w.late, n: w.n, hitch: false, hitches: AQ.hitches, clean: need, soft: need !== AQT.up, why: AQ.why });
+      AQ.hitches = 0;
     }
   }
   // the story's frame, from HOST.perf: script ms, triangles and draw calls
@@ -2099,7 +2194,10 @@ HOST.xr = (function () {
     return { p50: r(pct(0.5)), p95: r(pct(0.95)), max: r(max), late, n, js: jn ? r(js / jn) : 0, jsMax: r(jmax), calls: jn ? Math.round(calls / jn) : 0, tri: jn ? Math.round(tri / jn) : 0, fov, vs: AQ.vs, level: AQ.lv, hz: rateNow(HOST.session) };
   }
   function aq() {
-    return { level: AQ.lv, fov: fovEff(), vs: AQ.vs, why: AQ.why, auto: AQ.auto, rate: AQ.s ? rateNow(AQ.s) : 0, low: AQ.low, rateStep: AQ.rs, vsApi: AQ.vsApi, steps: AQ.steps, next: SC.next, noUp: AQ.noUp > AQ.t ? Math.round(AQ.noUp - AQ.t) : 0, clean: AQ.clean };
+    return { level: AQ.lv, fov: fovEff(), vs: AQ.vs, why: AQ.why, auto: AQ.auto, rate: AQ.s ? rateNow(AQ.s) : 0, low: AQ.low, rateStep: AQ.rs, vsApi: AQ.vsApi, steps: AQ.steps, next: SC.next, noUp: AQ.noUp > AQ.t ? Math.round(AQ.noUp - AQ.t) : 0, clean: AQ.clean,
+      // (plan row AQ) a soft step down, hitch windows let pass since the last step, the story's last moment and how long
+      // ago (ms), and how long frames are not judged yet (ms)
+      soft: AQ.soft, hitches: AQ.hitches, moment: AQ.moWhy, ago: AQ.mo > -1e8 ? Math.round(AQ.t - AQ.mo) : null, quiet: AQ.skipUntil > AQ.t ? Math.round(AQ.skipUntil - AQ.t) : 0 };
   }
   const keepOwn = () => {
     try {
@@ -2278,7 +2376,8 @@ HOST.xr = (function () {
     },
     // automatic quality (v145): on by default (xrAuto, #aq=on|off); aq() { level, fov, vs, why, auto, rate, rateStep, ... };
     // the refresh rate as a step of it ('first' by default, v151; 'last' or 'never': xrRateStep); frameTimes() the last
-    // 10 s of frames (shared.js logs it); aqTest({ win, up, hold, warm, settle, ... }) shortens its times for tests
+    // 10 s of frames (shared.js logs it); aqTest({ win, up, hold, warm, settle, ..., hitch, rest, open, moment, build,
+    // soon, upSoft }) shortens its times for tests (null: the defaults, AQT0)
     auto: () => AQ.auto,
     setAuto(on) {
       AQ.auto = !!on;
@@ -2294,10 +2393,10 @@ HOST.xr = (function () {
       aqApply('rate step ' + v, AQ.t);
     },
     aqTest(o) {
-      if (o === null) { Object.assign(AQT, { win: 1000, up: 10, hold: 60000, warm: 1500, settle: 1000, upFail: 15000, deep: 30000, light: 120000, rate: 2000, cpu: 0.6, late: 1.5, minN: 8 }); }
+      if (o === null) Object.assign(AQT, AQT0);
       else if (o && typeof o === 'object') {
         for (const k of Object.keys(AQT)) if (o[k] > 0) AQT[k] = +o[k];
-        if (o.reset) { AQ.lv = 0; AQ.low = false; AQ.clean = 0; AQ.bad = false; AQ.noUp = 0; AQ.upAt = -1e9; AQ.cpuAt = -1e9; AQ.win = null; AQ.ring.length = 0; AQ.deep = AQ.light = 0; AQ.steps = 0; AQ.skipUntil = 0; try { sessionStorage.removeItem('aqLevels'); } catch (e) { /* storage blocked */ } aqApply('reset', AQ.t); }
+        if (o.reset) { AQ.lv = 0; AQ.low = false; AQ.clean = 0; AQ.bad = false; AQ.cpuAt = -1e9; AQ.win = null; AQ.ring.length = 0; AQ.deep = AQ.light = 0; AQ.steps = 0; AQ.skipUntil = 0; AQ.hitches = 0; aqCalm(); try { sessionStorage.removeItem('aqLevels'); } catch (e) { /* storage blocked */ } aqApply('reset', AQ.t); }
         if (o.next === 0.9 || o.next === 1) SC.next = o.next;
       }
       return Object.assign({}, AQT);
