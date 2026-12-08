@@ -1,0 +1,15 @@
+{
+  "version": "networks-v340",
+  "date": "2026-12-08",
+  "new": [
+    "Automatic quality no longer gives up a headset's frame rate for one stutter. The moments after a story opens, a jump in time, a mode change or a chapter's start are not judged; a short run of one or two late frames counts as a hitch, not as a slow scene.",
+    "A frame rate taken down soon after such a moment comes back after three smooth seconds instead of ten, and a story that opens starts with no hold left over from the one before.",
+    "A scene that is slow all through, its frames over the frame time though few are late, now steps down as it should."
+  ],
+  "test": [
+    "The automatic quality block of the smoke test: single stutters and short runs do not step down, a stall after a jump or an opening is not judged, a step down soon after one comes back after three clean windows, a scene slow all through steps down, a hitch every window steps down from the seventh."
+  ],
+  "untested": [
+    "Every new threshold on a real headset: whether the ovary, micro and the stories that started a chapter at 72 Hz now keep 90 Hz on a Quest 3 at the default settings."
+  ]
+}

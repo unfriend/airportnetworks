@@ -1,19 +1,15 @@
 {
-  "version": "networks-v339",
+  "version": "networks-v340",
   "date": "2026-12-08",
   "new": [
-    "A data network in the studio can now be used with editing off: anyone in the room can move it, with the grip in a headset or by dragging a node on a page, and change its view for everyone from a small view panel.",
-    "Every data network saved before this release can be moved and its view changed by anyone. Where that is not wanted, set Only while editing on its card.",
-    "The node card has one shared place that anyone can move by its top band. Back puts it beside the network again.",
-    "A card of your own: a Card page in the headset menu, also for visitors in a room's short menu, and a small panel on a page, showing the node this device picked last. Nobody else sees it."
+    "Automatic quality no longer gives up a headset's frame rate for one stutter. The moments after a story opens, a jump in time, a mode change or a chapter's start are not judged; a short run of one or two late frames counts as a hitch, not as a slow scene.",
+    "A frame rate taken down soon after such a moment comes back after three smooth seconds instead of ten, and a story that opens starts with no hold left over from the one before.",
+    "A scene that is slow all through, its frames over the frame time though few are late, now steps down as it should."
   ],
   "test": [
-    "The network viewer's own tests (144 checks), the data network's smoke blocks with a visitor's page, two-finger zoom on a node, bad records refused, and the headset block.",
-    "The shared-room round for data networks: a visitor's move, view change and card move reach the others, and the card of your own stays on its device.",
-    "The relay's tests (1,776 checks) and the prefab test (775 checks): copies and prefabs keep no card place of their own."
+    "The automatic quality block of the smoke test: single stutters and short runs do not step down, a stall after a jump or an opening is not judged, a step down soon after one comes back after three clean windows, a scene slow all through steps down, a hitch every window steps down from the seventh."
   ],
   "untested": [
-    "The grip on the network and on the card in a headset, and the Card page on the full and short menus.",
-    "How the view panel and the card of your own look in a headset, and the frame time with the card moved."
+    "Every new threshold on a real headset: whether the ovary, micro and the stories that started a chapter at 72 Hz now keep 90 Hz on a Quest 3 at the default settings."
   ]
 }

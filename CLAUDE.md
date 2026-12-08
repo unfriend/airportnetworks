@@ -100,7 +100,7 @@ posts are not in yet is said in the reply to the owner.
   (the owner, 3 December 2026: "dive checks takes forever, why?"). Where a session stopped: `docs/handover-2026-12-08-late.md` (23:00 on 8 December 2026: `dev` at v339, wave 2d and
   the automatic-quality fix building in worktrees, what is in flight and how to pick it up; kept current step by step); the running order from the
   evening of 8 December 2026 is `docs/plan-2026-12-08.md` (the line-up check from the laptop, the studio's network
-  viewer, the framework for future stories; `dev` at v332, `main` at v331 for the event on 14 December);
+  viewer, the framework for future stories; written when `dev` was at v332; `dev` is at v340 now, `main` at v331 for the event on 14 December);
   `docs/handover-2026-12-08.md` (the night before's state: the night's plan `docs/plan-2026-12-07.md` done, every suite run on the
   newest release, `dev` at networks-v326, what the owner still tries by hand, open findings), `docs/handover-2026-12-07.md`
   (plan steps 1 to 19 done except step 14, v320), `docs/handover-2026-12-06.md` (the Stories screen in rooms, rooms on the bench) and

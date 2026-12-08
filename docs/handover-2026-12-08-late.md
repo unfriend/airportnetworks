@@ -72,8 +72,10 @@ build is one Opus builder, one Sonnet review and one Opus fix round given every 
    `automatic-quality-hitches-and-viewer-top-look-wf_4a0e666a-c40.js`), based on `dev` at v339.
    - **AQ, automatic quality steps down only for a heavy scene, not for one hitch** (`index.html`, the block "Automatic
      quality (v145"; a shell release). Branch `fix-aq`; built, commit `3f8e5533`; in review and fix at 23:00. Once
-     released, part 29's plan runs again on q3x (the copy `<scratch>/q3xdef/dev-defaults.json` is a copy of
-     `bench/plans/dev.json` with `with` {occl off, auto true, hz 90, fps false, fov auto}), and part 27's on a Quest 2.
+     released, part 29's plan runs again on q3x: `node tools/bench/bench.mjs run <file> --hs q3x`, where the file is
+     `/tmp/claude-0/s/480176727735/scratchpad/q3xdef/dev-defaults.json` on this machine, or else a copy of
+     `bench/plans/dev.json` with its `with` set to {occl off, auto true, hz 90, fps false, fov auto} (part 29's job ids
+     are in the headset-runs page). Part 27's runs on a Quest 2 the same way with `--hs q2s`.
    - **V1b, the viewer's top look and the lost touch** (*look at the top* at 13.5 ms since v337 against 10.74 on v336,
      GPU 98 %; the sweep's one-off warning *a move no mover touched: Group (w Memes)*). Branch `nv-v1b`; it starts after
      AQ. Once released, the meme plan runs again on q3x: step 136 against v336's 10.74 ms.
@@ -90,6 +92,12 @@ build is one Opus builder, one Sonnet review and one Opus fix round given every 
     it ships in.
   - Then release: `sw.js` `VERSION`, `node tools/release.mjs`, `whatsnew.json` by hand, `node tools/docs/arch.mjs`,
     `docs/history.md`, the plan rows, `AGENTS.md`'s line, logbook posts, and a line on this page.
+  - Logbook posts: `tools/logbook/README.md`, "Adding a day" (pull the folder from the relay into the scratchpad with
+    `pull.mjs`, add posts at the top of `originals/data.json`, `check.mjs`, then `tools/studio/push.mjs <folder>
+    https://stories.lab.lbi-netmed.com --as logbook --replace`, the password only as `COLLAB_TOKEN="$NOTES_TOKEN"` with
+    `NODE_USE_ENV_PROXY=1`); a measurement post gets a chart from `tools/logbook/chart.mjs`. The posts live on the relay,
+    not in the repository: pull first to see the newest.
+  - L4 has no shared part, so its brief's floor 342 needs no `PART_FLOOR` at the merge.
 
 ## Next, in order
 
@@ -116,3 +124,10 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
 - 22:24: the AQ and V1b workflow started.
 - 22:35: v339 released (V2).
 - 22:50: part 31 written (V2 on q3x), the logbook's v339 posts with two charts, and q3u back in bench mode.
+- 23:50, the branches: `fw-ctl` (F4) built, reviewed, fixed (`82c7c54e`); `ev-multi` (L4) the same (`b62591d6`; its SPEC
+  section 37 is on the branch until merged); `st-move` (SM) the same (`187f2dd5`); `fix-aq` (AQ) the same (`71532b19`);
+  `fw-nar` (F6) built and reviewed (`90b91b82`), its fix round running; `nv-v1b` (V1b) built and reviewed (`17f857d2`),
+  its fix round running. Trust `git log --oneline dev..<branch>` and `git status` over this list: a later line may be
+  missing if the session stopped.
+- 23:55: **v340 released** (AQ, automatic quality: a hitch is not a slow scene; merge of `fix-aq`). Next: part 29's plan
+  again on q3x.
