@@ -1,98 +1,100 @@
 # Shared rooms and the PC's Vive trackers
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 102: Shared rooms (`shared.js`, `relay/`) (6.8 KB)
-- 158: The All stories circle and Back to the lobby (27.9 KB)
-  - 183: The room's arc (3.7 KB)
-  - 220: Walking into it, picking and the switch (3.5 KB)
-  - 256: Back to the lobby, pages and Add (1.7 KB)
-  - 274: Everyone into one story (developer mode) (7.1 KB)
-  - 341: Everyone's settings back to the defaults (developer mode) (9.1 KB)
-- 424: Joining a room: the client, peer to peer, rooms on this network (21.5 KB)
-  - 438: Peer to peer (4.6 KB)
-  - 485: A room on this device (1.8 KB)
-  - 505: Room names (2.4 KB)
-  - 532: Rooms on this network (7.4 KB)
-  - 603: Bench rooms (v293, `tools/bench/SPEC.md` 32) (2.4 KB)
-  - 630: A fresh shared space (1.1 KB)
-  - 647: Re-align (0.6 KB)
-- 658: The room setup guide and Touch the spot (16.5 KB)
-  - 702: The startup flow (2.3 KB)
-  - 728: The check by eye (4.5 KB)
-  - 773: A check on its own (1.3 KB)
-  - 788: Touch the spot (1.8 KB)
-  - 807: Presence carries `lu` (2.2 KB)
-- 831: Walking into circles, rings, cards and icons (14.8 KB)
-  - 862: Circles asked first (5.7 KB)
-  - 916: A station in a headset: ring and card (3.0 KB)
-  - 948: In a circle, icons only (1.4 KB)
-  - 965: Follow a person (pages only) (1.5 KB)
-- 983: Cameras for people outside the headsets (25.6 KB)
-  - 1054: The desktop preview camera (18.1 KB)
-    - 1076: The pretend session and its place in the room (4.2 KB)
-    - 1118: Placing and fine-tuning on a computer (2.6 KB)
-    - 1144: Keys and the mouse (5.2 KB)
-    - 1194: From a headset, stopping, tests (4.0 KB)
-- 1232: The output page (MIDI and OSC) (9.1 KB)
-  - 1270: The page, its sends and its limits (5.4 KB)
-- 1321: Arranging stations and station icons (5.9 KB)
-  - 1333: Station icons and halos (0.7 KB)
-  - 1342: Station icons (`makeIcon`, `iconDef`, `miniDef`) (4.2 KB)
-- 1383: Pages that are not stories, in a room (6.2 KB)
-  - 1397: The studio in a room (4.8 KB)
-- 1446: Moving a station by hand, and the two locks (3.1 KB)
-  - 1465: Two locks (1.4 KB)
-- 1487: The headset's menu (29.8 KB)
-  - 1495: Getting around: how the menu opens, floats and is grabbed (8.0 KB)
-  - 1573: The menu: Story tab (1.2 KB)
-  - 1587: The menu: Settings tab (4.2 KB)
-  - 1626: The menu: Circles tab and the keypad (2.7 KB)
-  - 1653: The menu: Debug tab (5.5 KB)
-  - 1703: Limited and full menus (7.6 KB)
-- 1778: Drawing people, and the room's running costs (16.0 KB)
-  - 1796: A room's running costs cut (v222) (7.9 KB)
-  - 1871: The headset tick and its profile (v252) (1.5 KB)
-  - 1888: The menu's hover (0.8 KB)
-  - 1898: Other people in a headset (4.3 KB)
-- 1942: People's bodies (13.0 KB)
-  - 2036: A story's own figures (3.2 KB)
-- 2068: At a station: the scene, the panel and the first question (6.0 KB)
-  - 2113: No Stories screen in a shared room (1.2 KB)
-  - 2129: The question the menu asks in VR (0.3 KB)
-- 2135: The room's floor, the shared space and calibration (34.3 KB)
-  - 2162: Floor spots (4.1 KB)
-  - 2206: The shared space (3.3 KB)
-  - 2241: Standby with the shared space in use (2.0 KB)
-  - 2261: Off and on again (2.6 KB)
-  - 2289: The browser's store of saved anchors can be full (0.9 KB)
-  - 2304: Calibrating (1.5 KB)
-  - 2322: Areas: more tape crosses in one room (6.8 KB)
-  - 2387: Places: a calibration kept per room (10.6 KB)
-- 2491: The explore view and others' moves (4.1 KB)
-  - 2502: Others' moves, smooth (3.1 KB)
-- 2535: The relay (25.0 KB)
-  - 2573: Updating a room (8.7 KB)
-  - 2658: The relay's password (2.8 KB)
-  - 2688: The studio's scenes on the relay (4.7 KB)
-  - 2735: The studio's scenes in R2 (5.1 KB)
-- 2786: How a story hooks into the room (14.9 KB)
-  - 2808: The hooks every story keeps (6.3 KB)
-  - 2877: The pointer, grab, begin and update lines (2.3 KB)
-  - 2909: The lines that changed in v145, and the idle frame (4.6 KB)
-- 2958: What stories share (16.6 KB)
-  - 2963: What each story shares (12.0 KB)
-  - 2993: The cell story's shared networks (1.7 KB)
-  - 3011: Rules that matter most (1.5 KB)
-  - 3037: Testing and what is not confirmed on headsets (1.3 KB)
-- 3052: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 3089: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 3105: The wire and who hears whom (3.3 KB)
-  - 3139: Sending, hearing and voices (4.0 KB)
-  - 3180: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 3236: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 3244: The bridge and the relay (v126) (3.6 KB)
-  - 3279: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 3353: From CLAUDE.md (2.0 KB)
+- 104: Shared rooms (`shared.js`, `relay/`) (7.2 KB)
+- 164: The All stories circle and Back to the lobby (34.3 KB)
+  - 189: The room's arc (3.7 KB)
+  - 226: Walking into it, picking and the switch (4.5 KB)
+  - 270: Back to the lobby, pages and Add (1.7 KB)
+  - 288: Everyone into one story (developer mode) (7.1 KB)
+  - 355: Everyone's settings back to the defaults (developer mode) (9.1 KB)
+  - 438: The join and leave sounds (developer mode) (2.2 KB)
+  - 462: A pick waits for the presser's copy (3.2 KB)
+- 493: Joining a room: the client, peer to peer, rooms on this network (21.5 KB)
+  - 507: Peer to peer (4.6 KB)
+  - 554: A room on this device (1.8 KB)
+  - 574: Room names (2.4 KB)
+  - 601: Rooms on this network (7.4 KB)
+  - 672: Bench rooms (v293, `tools/bench/SPEC.md` 32) (2.4 KB)
+  - 699: A fresh shared space (1.1 KB)
+  - 716: Re-align (0.6 KB)
+- 727: The room setup guide and Touch the spot (16.5 KB)
+  - 771: The startup flow (2.3 KB)
+  - 797: The check by eye (4.5 KB)
+  - 842: A check on its own (1.3 KB)
+  - 857: Touch the spot (1.8 KB)
+  - 876: Presence carries `lu` (2.2 KB)
+- 900: Walking into circles, rings, cards and icons (14.8 KB)
+  - 931: Circles asked first (5.7 KB)
+  - 985: A station in a headset: ring and card (3.0 KB)
+  - 1017: In a circle, icons only (1.4 KB)
+  - 1034: Follow a person (pages only) (1.5 KB)
+- 1052: Cameras for people outside the headsets (25.6 KB)
+  - 1123: The desktop preview camera (18.1 KB)
+    - 1145: The pretend session and its place in the room (4.2 KB)
+    - 1187: Placing and fine-tuning on a computer (2.6 KB)
+    - 1213: Keys and the mouse (5.2 KB)
+    - 1263: From a headset, stopping, tests (4.0 KB)
+- 1301: The output page (MIDI and OSC) (9.1 KB)
+  - 1339: The page, its sends and its limits (5.4 KB)
+- 1390: Arranging stations and station icons (5.9 KB)
+  - 1402: Station icons and halos (0.7 KB)
+  - 1411: Station icons (`makeIcon`, `iconDef`, `miniDef`) (4.2 KB)
+- 1452: Pages that are not stories, in a room (6.7 KB)
+  - 1466: The studio in a room (5.3 KB)
+- 1520: Moving a station by hand, and the two locks (3.1 KB)
+  - 1539: Two locks (1.4 KB)
+- 1561: The headset's menu (30.3 KB)
+  - 1569: Getting around: how the menu opens, floats and is grabbed (8.0 KB)
+  - 1647: The menu: Story tab (1.2 KB)
+  - 1661: The menu: Settings tab (4.2 KB)
+  - 1700: The menu: Circles tab and the keypad (2.7 KB)
+  - 1727: The menu: Debug tab (6.0 KB)
+  - 1781: Limited and full menus (7.6 KB)
+- 1856: Drawing people, and the room's running costs (16.0 KB)
+  - 1874: A room's running costs cut (v222) (7.9 KB)
+  - 1949: The headset tick and its profile (v252) (1.5 KB)
+  - 1966: The menu's hover (0.8 KB)
+  - 1976: Other people in a headset (4.3 KB)
+- 2020: People's bodies (13.0 KB)
+  - 2114: A story's own figures (3.2 KB)
+- 2146: At a station: the scene, the panel and the first question (6.0 KB)
+  - 2191: No Stories screen in a shared room (1.2 KB)
+  - 2207: The question the menu asks in VR (0.3 KB)
+- 2213: The room's floor, the shared space and calibration (34.3 KB)
+  - 2240: Floor spots (4.1 KB)
+  - 2284: The shared space (3.3 KB)
+  - 2319: Standby with the shared space in use (2.0 KB)
+  - 2339: Off and on again (2.6 KB)
+  - 2367: The browser's store of saved anchors can be full (0.9 KB)
+  - 2382: Calibrating (1.5 KB)
+  - 2400: Areas: more tape crosses in one room (6.8 KB)
+  - 2465: Places: a calibration kept per room (10.6 KB)
+- 2569: The explore view and others' moves (4.1 KB)
+  - 2580: Others' moves, smooth (3.1 KB)
+- 2613: The relay (25.0 KB)
+  - 2651: Updating a room (8.7 KB)
+  - 2736: The relay's password (2.8 KB)
+  - 2766: The studio's scenes on the relay (4.7 KB)
+  - 2813: The studio's scenes in R2 (5.1 KB)
+- 2864: How a story hooks into the room (14.9 KB)
+  - 2886: The hooks every story keeps (6.3 KB)
+  - 2955: The pointer, grab, begin and update lines (2.3 KB)
+  - 2987: The lines that changed in v145, and the idle frame (4.6 KB)
+- 3036: What stories share (16.6 KB)
+  - 3041: What each story shares (12.0 KB)
+  - 3071: The cell story's shared networks (1.7 KB)
+  - 3089: Rules that matter most (1.5 KB)
+  - 3115: Testing and what is not confirmed on headsets (1.3 KB)
+- 3130: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 3167: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 3183: The wire and who hears whom (3.3 KB)
+  - 3217: Sending, hearing and voices (4.0 KB)
+  - 3258: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 3314: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 3322: The bridge and the relay (v126) (3.6 KB)
+  - 3357: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3431: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -147,8 +149,12 @@ by anyone from a page's Shared dialog or a full menu's Circles tab, never refuse
 until released; written only from a device in developer mode, never refused by either lock; FORMAT networks-69:
 "Everyone into one story" below), `reset` (a one-shot stamp, `{ at, by }`: every other headset in the room back to the
 app's defaults once) and `fresh` (Defaults on joining, `{ on, by, at }`: every headset that joins starts from the defaults),
-both written only from a device in developer mode (FORMAT networks-70: "Everyone's settings back to the defaults" below).
-The current `FORMAT` is networks-70 (`shared.js`, 8 December 2026: the room's keys `reset` and `fresh`, below; before it networks-69, the room's key `same`, Everyone into one story, below; before it networks-68, airports on the template, its `state()` the shared `XDEF` form, `{ v: 1, tab, scene, ctl, closeMode, closeK, closed, sel, pathEnds, hubsBy, color, pillars, routes, iso }`, airports by index; before it networks-67, step 17: a data network's record gains `kinds`, `hide`, `layers` and `marks`; networks-66, slice N2: the studio's data networks, `w.<id>` and their selection `wr.<id>`; networks-65, v297: the studio's link cards, `k.<id>`; networks-64, v259: the studio's networks, `n.<id>` and `nr.<id>`); bump it whenever the keys or a story's `state()` change shape
+both written only from a device in developer mode (FORMAT networks-70: "Everyone's settings back to the defaults" below),
+`hush` (the room's join and leave sounds off, `{ on, by, at }`: no device in the room plays them; written only from a device
+in developer mode; FORMAT networks-71: "The join and leave sounds" below). A station's clock `st.<id>.play` may carry `hold`
+(`{ by, at }`, FORMAT networks-71: a pick held at 0, paused, until the presser's own copy has loaded, "A pick waits for the
+presser's copy" below).
+The current `FORMAT` is networks-71 (`shared.js`, 8 December 2026, v329: the room's key `hush` and a clock's `hold`, below; before it networks-70, the room's keys `reset` and `fresh`, below; before it networks-69, the room's key `same`, Everyone into one story, below; before it networks-68, airports on the template, its `state()` the shared `XDEF` form, `{ v: 1, tab, scene, ctl, closeMode, closeK, closed, sel, pathEnds, hubsBy, color, pillars, routes, iso }`, airports by index; before it networks-67, step 17: a data network's record gains `kinds`, `hide`, `layers` and `marks`; networks-66, slice N2: the studio's data networks, `w.<id>` and their selection `wr.<id>`; networks-65, v297: the studio's link cards, `k.<id>`; networks-64, v259: the studio's networks, `n.<id>` and `nr.<id>`); bump it whenever the keys or a story's `state()` change shape
 (every bump but networks-68 only added fields and keys; networks-68 changed airports' state; their history is in `docs/history/shared-rooms.md` and `docs/history.md`). The shell's own circles: an All
 stories circle `st.<id>` = `{ story: 'all' | <a story's key>, kind: 'all', sync, arc, x, z, yaw }`, a lobby circle `{
 story: 'lobby', kind: 'lobby', x, z, yaw }`, with the room's key `allp` (`{ by, at }`, `pg: 1` while the arc is a
@@ -232,7 +238,15 @@ page's); a studio circle made for a scene `{ story: 'studio', sc: true, x, z, ya
   picker) never leaves the station: it is the circle's pick, written for everyone there, `st.<id>` with that story
   and, on its own keys, `st.<id>.play` `{ mode: 'story', t: 0, playing: true, at }` in the same batch (the relay drops
   the circle's other keys first: the epoch rule), so every headset and page at the circle switches to it from its
-  start, playing, as a station given another story does. The story panel's Stories button there (and *Back to all
+  start, playing, as a station given another story does. Since v329 the presser's own pick (it stands at or follows
+  that circle and has not loaded the story yet) is written held, `{ mode: 'story', t: 0, playing: false, at: 0, hold: { by,
+  at } }`, and starts once its own copy has loaded ("A pick waits for the presser's copy" below). The studio (a page that is
+  not a story, `STORY_EXTRA`) is picked there too since v329 (`pickable`): the Experiments set's Studio card opens the
+  studio at that circle, its clock the studio's start (`startClock`: explore, nothing playing), the person still at the
+  circle; before, `allPick` let `HOST.start` go on with a key outside `HOST.stories()`, `starting` took it for the person's
+  own story and the headset left the circle (the owner, 8 December 2026, headset Barbara, main v327, room FJV: "it throws me
+  out of the all-stories circle even"). With the switch on it joins the room's plain studio circle (`pageOne`), never a
+  circle made for a scene; it opens as at a plain studio circle (no scene named: the studio's own scene list). The story panel's Stories button there (and *Back to all
   stories* in the menu's Circles tab, and *Choosing a story* in the dialog's picker) writes `story: 'all'` again: its
   keys go. Repeat does not run at a station (a story's end opens explore mode there, as at any circle).
 - The switch (`sync`; *Own stories*, the default, or *With the room's circles*; `setAllSync`): the menu's Circles tab
@@ -420,6 +434,61 @@ page's); a studio circle made for a scene `{ story: 'studio', sc: true, x, z, ya
   older than the newest seen, then that one again, acts on nobody; with the switch on, a headset's socket reconnect and a
   page joining by `&fresh` reset nothing; the first press's question ends after 3 s, nothing written. Untested on a device: real headsets in a room reset by it, and the
   notice and the menu's new rows in a headset.
+
+### The join and leave sounds (developer mode)
+
+- The owner, 8 December 2026, headset Barbara, main v327: "Sometimes I hear a beep when I or someone else joins a new room,
+  give me an option to turn off this beep per room." v329, FORMAT networks-71 (`shared.js`, `hushKey`, `hushOn`, `hushSet`,
+  `hushSay`).
+- The control (developer mode, in a room; greyed outside one): the Debug tab's *Defaults on joining* | *Join and leave
+  sounds: on/off* (button `hush`), with one line under the two for both (`defSay()`'s short words and `hushSay()`'s); the
+  page's Shared dialog has a row of its own under the defaults row (`.sh-hush`, shown only in developer mode;
+  `data-sh="hush"`, its line `.sh-hushsay`). It writes the room's key `hush` `{ on, by, at }` (`on: true` means the sounds
+  are off), kept by the room while it lives; any device in developer mode turns it back. A device without developer mode has
+  neither, and its `hushSet` is refused (`false`).
+- What it covers on every device in the room: the two soft notes for someone joining (`join`) and leaving (`leave`,
+  `comeGo`, checked again as each note is due; logged once a change as `join and leave sounds: off`), and this device's own
+  chime as the welcome card (*Getting around*) first comes up in that room and as the notice *Joined by place* shows
+  (`placeTold`, after the room's welcome: `notice`'s `quiet`). What it leaves: walking into a circle (`enter`,
+  a swell that is the circle's, not the room's), the circles' question and the other notices, and *Back in room* (a rejoin
+  by itself: its chime comes before the room's keys have, so the room's switch cannot be known yet). No sound is played for
+  this device's own join (`comeGo` skips it), so the owner's "when I join" is the welcome card's chime or another device's
+  note for a member who came back at that moment.
+- `HOST.collab.hush()` (the key while the sounds are off, else null), `hushSet(on)`, `hushed()` (whether this device plays
+  none now). Tests: `tools/collab.mjs --hush` (`hushRound`): a page hears both notes, none while off (from the dialog's row),
+  both again once a pretend headset in developer mode switches them on from its Debug tab, which fits its canvas (1,446 px of
+  1,920 in that case). Unheard on a device.
+
+### A pick waits for the presser's copy
+
+- The owner, 8 December 2026, headset Emmy, dev v326, AR, room CWB, at the All stories circle, the dive: "It looks like
+  stories start before they actually load it in the current version, which means this story was actually at 0.11 instead of
+  0.0 when I actually loaded into it." The station's clock started when the card was pressed, so the presser's own load
+  (eleven seconds of the dive in a headset) landed that far into the story. v329, FORMAT networks-71 (`shared.js`,
+  `pickPlay`, `holdStep`, `PKH`).
+- A pick that the presser opens itself writes the clock held: `{ mode: 'story', t: 0, playing: false, at: 0, hold: { by, at
+  } }` (`pickPlay`): at an All stories circle (`allPickAt`, the presser at or following it), Everyone into one story
+  (`sameSet`, `sameFix`: the device that set it follows the circle too) and so the room's arc. A presser that has the story
+  loaded already, a pick from the dialog's picker for a circle this page does not follow, a pick in sync mode (it joins
+  the other circle's running clock) and the studio (nothing plays) are not held.
+- Meanwhile every device there loads the story and waits at 0, paused (`clockApply`: the five-a-second check stops a story
+  that plays by itself). The presser's `holdStep` (the pump) starts it, `{ t: 0, playing: true, at: now }`, once its own
+  copy has loaded: `HOST.curKey` is the story, nothing loading, its hooks attached (`C.ready`: the story's scene, which a
+  built story gives only once its load steps are done) and its frame loop given (`HOST.loading.built()`), and applies it to
+  itself at once. Everyone plays from 0 then; a device that loads later than the start joins at the room's time, as ever.
+- Never held for ever: the presser starts it 30 s after the pick whatever its load does (`PKH.ms`, why *time*); if it left or
+  fell silent, the others in id order (cameras and the output page left out: they write nothing) after 30 s and 3 s more for
+  each place in that order (`PKH.any`, why *time, the presser silent*), so one write ends it, two at most, never twenty.
+  A camera never holds a pick (`pickPlay`: it writes nothing, and its `holdStep` starts nothing).
+  Each start is logged as `clock held: start` `{ st, why, ms }`.
+- `HOST.collab.held(id)` (a station's hold or null), `holdMs(ms, any)` for tests. Tests: `tools/collab.mjs --hold`
+  (`holdRound`): the Studio card pressed on the Experiments arch at an All stories circle (a pretend headset, AR, lined up,
+  off its origin) opens the studio there, its clock never held, the headset stays at the circle, and a page following the
+  circle opens the studio too and still follows it; Back to all stories; a pick by the headset whose load is made 8 s slow: the
+  clock held at 0 and a following page loaded and waiting at 0, paused; started from 0 once the headset has loaded, both
+  playing; a page loading 6 s late joins at the room's time; with the timeout shortened to 4 s, a pick whose load never ends
+  starts at the timeout, and a hold whose presser is gone is started once, by the first of the others by id. `--all` and
+  `--same` take the held pick. Untested on a device: twenty headsets in one room, the dive's real load.
 
 ## Joining a room: the client, peer to peer, rooms on this network
 
@@ -1405,6 +1474,11 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
   whatever circles of scenes stand beside it; `pageOne`, `pageHere`, `HOST.collab.studio(b)`; a room may
   hold several studio circles), refused while the circles are locked; never Arrange all. Its clock starts in explore
   mode.
+  - At an All stories circle (v329): the Experiments set's Studio card there is the circle's pick, as a story's card is
+    (`pickable`, `allPickAt`): the studio opens at that circle for everyone there, with the studio's clock (explore,
+    nothing playing), and Back to all stories gives the cards again; with the circle's switch on it joins the room's plain
+    studio circle, never one made for a scene. Before v329 the card took the person out of the circle ("Walking into it,
+    picking and the switch" above).
   - Scenes as circles (v118; the owner: "add scenes as possible circles"): the page's Add and the headset's Add here
     list after *Studio* one entry per scene of the studio's relay (*Studio: <scene>*; `SCN`, `scenesFetch`:
     `relayFind()`, then `GET /api/scenes` with the kept password through `api()`, asked again whenever the dialog or
@@ -1669,7 +1743,8 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
   `docs/agents/shell.md`), and with them *Performance run*, *Hands-on test* and *Bench mode*, and beside *Bench mode* (one
   row, so the tab grows no taller) *Everyone into one story* (in a room; a page in place of the tab: "Everyone into one
   story (developer mode)" above); since v328 *Reset everyone's settings* and *Defaults on joining* ("Everyone's settings
-  back to the defaults (developer mode)" above), then read-outs (`debugLines`: the release and `FORMAT`, the room's code, relay or peer to
+  back to the defaults (developer mode)" above), since v329 *Join and leave sounds* beside *Defaults on joining* ("The join
+  and leave sounds (developer mode)" above), then read-outs (`debugLines`: the release and `FORMAT`, the room's code, relay or peer to
   peer and its round trip, Quest Browser's version, the frame rate, `FPS`, once a second, with the session's refresh
   rate, and since v150 the GPU's textures (`gpuInfo`): a line *Textures: at most 16,384 px · compressed: ASTC, ETC2,
   ETC1* (`MAX_TEXTURE_SIZE` and the compressed formats in `getSupportedExtensions()`; *no compressed formats* without
@@ -1687,7 +1762,10 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
     had a two-line note before. The tallest case (a room, AR, at a circle, the room setup's check and the shared space's
     lines shown, *Join ABC* offered, developer mode with every row, eight read-outs) adds up to about 1,860 px of 1,920,
     counted from the rows; `tools/collab.mjs --reset` measures 1,410 px in its case (a room, VR, the question not answered
-    yet, developer mode, seven read-outs). `S.need` (`HOST.collab.overlay().panel.need`) is the height the tab drawn last wanted, for tests.
+    yet, developer mode, seven read-outs). v329: *Defaults on joining* | *Join and leave sounds* share a row, their two
+    notes one line under it (66 + 36 px where the row with its note beside it took 72): 30 px more, so the tallest case is
+    about 1,890 px of 1,920, counted from the rows; `tools/collab.mjs --hush` measures 1,446 px in its case (a room, VR,
+    developer mode). A row more there would not fit: the next one has to share a row or go to a page of its own. `S.need` (`HOST.collab.overlay().panel.need`) is the height the tab drawn last wanted, for tests.
   - The read-outs are drawn on their own as they change (v136; `stripStep`, `stripRow`, `sheetPatch`): the frame rate
     and the round trip are out of the menu's signature (`panelSig`), so the whole canvas (720 x 1920, 5.5 MB with its
     mipmaps) is no longer drawn and sent to the GPU each time they change; at most every 200 ms (`STRIP.ms`) a line

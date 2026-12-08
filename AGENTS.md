@@ -136,6 +136,7 @@ file gets at most a line per feature, and only when an agent needs it before it 
   until released, the other circles hidden (room key `same`, FORMAT networks-69; `shared-rooms.md`; collab `--same`).
   Everyone's settings back to the defaults (v328, the same two places): every other headset's settings to the defaults and
   developer mode off, once (`reset`) or on joining (`fresh`, the link's `&fresh`; FORMAT networks-70; collab `--reset`).
+  v329: join and leave sounds off (`hush`), a pick held until the presser has loaded (`hold`), FORMAT networks-71 (`--hush`, `--hold`).
 - A change to one package's files alone needs no new `VERSION`: its fingerprint in `packages/index.json`
   reaches devices. A story's author publishes with `node tools/packages/publish.mjs <key> "<what changed>"`
   (`docs/working-on-a-story.md`).

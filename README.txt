@@ -488,6 +488,14 @@ link with &fresh (#s=XYZ&fresh) starts the headset that opens it from the
 defaults. Laptops, phones, cameras, the output page and the device that pressed
 keep their own; the relay's password, the bench, places, anchors and the room's
 alignment are never reset. Shared rooms use format networks-70 since then.
+Join and leave sounds (v329, developer mode, in a shared room): the headset
+menu's Debug tab (beside Defaults on joining) and a page's Shared dialog (its own
+row) turn the two soft notes for someone joining or leaving off or on for
+everyone in the room; while off, no device plays them, nor the welcome card's
+or the Joined by place notice's chime there. A story picked at a circle (All stories, Everyone into one story)
+now waits at its start until the device that picked it has loaded it (at most
+30 seconds), and the Studio card at an All stories circle opens the studio at
+that circle. Shared rooms use format networks-71 since then.
 Architecture link (v326, developer mode): a small link at the foot of the Stories
 screen and in More opens architecture.html (how the app is built, every number
 counted from the builds) in a new tab. It opens nothing on the headset bench or in

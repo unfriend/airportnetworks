@@ -27,7 +27,11 @@
 // (or #debug in a link) prints them as well.
 (function () {
   const PROTO = 1;
-  const FORMAT = 'networks-70';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  const FORMAT = 'networks-71';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  // networks-71 (8 December 2026, v329): the room's key hush ({ on, by, at }: no join and leave sounds on any device in the
+  // room, written from a device in developer mode), and a station's clock may carry hold ({ by, at }: a story picked at a
+  // circle held at 0, paused, until the presser's own copy has loaded, at most 30 s); an older device would play the
+  // sounds and start the story on its own as the pick came
   // networks-70 (8 December 2026): the room's keys reset ({ at, by }: every other headset's settings back to the defaults,
   // once) and fresh ({ on, by, at }: every headset that joins starts from the defaults), written from a device in developer
   // mode; an older device would ignore both and keep its settings
@@ -1039,12 +1043,14 @@
   }
   // someone joined or left the room (not this page; at most three sounds at once): soft notes from where they stand in a
   // headset (a newcomer's place once its presence has come, a second later; one who left where they were last seen)
+  // (v329: none while the room's Join and leave sounds are off, hush; checked again as each note is due)
   function comeGo(was, is) {
     if (!C.welcomed || !HOST.sfx) return;
+    if (hushOn()) { log('join and leave sounds: off', { came: is.length - was.length }); return; }
     const ids = a => new Set(a.map(m => m.id)), w = ids(was), n = ids(is);
     const at = id => { const P = C.pres.get(id); return P && P.head ? roomAt(P.head[0], P.head[1], P.head[2]) : null; };
-    is.filter(m => m.id !== C.id && !w.has(m.id)).slice(0, 3).forEach((m, k) => setTimeout(() => { if (C.members.some(x => x.id === m.id)) sfx('join', at(m.id)); }, 1000 + k * 450));
-    was.filter(m => m.id !== C.id && !n.has(m.id)).slice(0, 3).forEach((m, k) => { const p = at(m.id); setTimeout(() => sfx('leave', p), k * 450); });
+    is.filter(m => m.id !== C.id && !w.has(m.id)).slice(0, 3).forEach((m, k) => setTimeout(() => { if (C.members.some(x => x.id === m.id) && !hushOn()) sfx('join', at(m.id)); }, 1000 + k * 450));
+    was.filter(m => m.id !== C.id && !n.has(m.id)).slice(0, 3).forEach((m, k) => { const p = at(m.id); setTimeout(() => { if (!hushOn()) sfx('leave', p); }, k * 450); });
   }
   // dependencies first: stations, then their clocks, their explore states, their panels, then the rest
   const rank = k => (ST_RE.test(k) ? 0 : /\.play$/.test(k) ? 1 : /\.x$/.test(k) ? 2 : /\.panel$/.test(k) ? 3 : 4);
@@ -2688,7 +2694,8 @@
   // at its own spot (their rig, the sound zone, their presence's station)
   function sessOf(s) {
     if (!s || s.kind !== ALL || !s.sync || !runs(s)) return s;
-    const O = C.st.find(o => !o.kind && o.story === s.story);   // (C.st: by the list's order, then by id)
+    // (C.st: by the list's order, then by id; v329: the studio the room's plain studio circle, never one made for a scene)
+    const O = s.story === STUDIO ? pageOne(STUDIO) : C.st.find(o => !o.kind && o.story === s.story);
     return O ? Object.assign({}, s, { id: O.id, at: s.id }) : s;
   }
   const sesSt = () => sessOf(liveSt());
@@ -2779,15 +2786,63 @@
   // changes), so every headset and page there switches to it from its start, as a story starts in single player. In sync
   // mode with a circle of that story, only its story: it joins that circle's session (never restarts its clock). 'all':
   // back to its cards
+  // (v329: the studio too, a page that is not a story, picked from the Experiments set's Studio card there: it opens at that
+  // circle as a story does, at its start, which for the studio is explore with nothing playing (startClock), as at a studio
+  // circle; before, HOST.start went on and the person was taken out of the circle: the owner, 8 December 2026, headset
+  // Barbara: "it throws me out of the all-stories circle even". v329 too: the presser's own pick waits at 0, paused, until
+  // its own copy has loaded (pickPlay, holdStep)
+  // The clock a story picked at a circle starts with (v329, FORMAT networks-71; the owner, 8 December 2026, headset Emmy, the
+  // dive at an All stories circle: "It looks like stories start before they actually load it in the current version, which
+  // means this story was actually at 0.11 instead of 0.0 when I actually loaded into it"). The presser (mine: it opens the
+  // story itself, at that circle) writes it held: at 0, paused, with hold { by, at }, unless its copy is loaded already; its
+  // holdStep starts it from 0, playing, once its own copy has loaded (HOST.curKey, the story's hooks attached and its frame
+  // loop given: HOST.loading.built). Every other device there waits at 0 meanwhile (clockApply: paused), and one that
+  // loads later joins at the room's time, as ever. Never held for ever: the presser starts it HOLD_MS after the pick
+  // whatever its load does; one that left or fell silent, the other devices one by one (by id, HOLD_ANY apart) after
+  // HOLD_MS + HOLD_ANY, so twenty headsets write it once or twice, not twenty times. A camera never holds (it writes nothing,
+  // publish, and its holdStep starts nothing)
+  const PKH = { ms: 30000, any: 3000 };   // (HOLD_MS, HOLD_ANY: the pick's hold; tests shorten them: HOST.collab.holdMs)
+  const storyBuilt = () => !HOST.loading || !HOST.loading.built || !!HOST.loading.built();
+  function pickPlay(key, mine) {
+    const at = Math.round(now());
+    if (mine && !CAM.on && !(HOST.curKey === key && C.ready && storyBuilt())) return { mode: 'story', t: 0, playing: false, at: 0, hold: { by: C.id, at } };
+    return { mode: 'story', t: 0, playing: true, at };
+  }
+  const holdOf = P => (P && P.mode === 'story' && !P.playing && P.hold && typeof P.hold === 'object' && typeof P.hold.by === 'string' && Number.isFinite(P.hold.at) ? P.hold : null);
+  // from the pump: every station's held clock, started when it is this device's to start
+  function holdStep() {
+    if (!C.welcomed || CAM.on) return;
+    const t = now();
+    for (const s of C.st) {
+      if (!runs(s) || C.pending.has(kPlay(s.id))) continue;
+      const P = playOf(s), h = holdOf(P);
+      if (!h) continue;
+      const age = t - h.at, mine = h.by === C.id;
+      let why = '';
+      if (mine && HOST.curKey === s.story && !HOST.busy && C.ready && storyBuilt()) why = 'loaded';
+      else if (mine && age > PKH.ms) why = 'time';
+      else if (!mine && age > PKH.ms) {
+        // (the others in id order after the presser's own turn, cameras and the output page left out, as they write nothing)
+        const ids = C.members.filter(m => m.kind !== 'cam' && !m.out && m.id !== h.by).map(m => m.id).sort(), k = ids.indexOf(C.id);
+        if (k >= 0 && age > PKH.ms + PKH.any * (k + 1)) why = 'time, the presser silent';
+      }
+      if (!why) continue;
+      log('clock held: start', { st: s.id, why, ms: Math.round(age) });
+      publish([[kPlay(s.id), { mode: 'story', t: 0, playing: true, at: Math.round(now()) }]], true);
+      const L = sesSt();
+      if (L && L.id === s.id && synced(L)) clockApply(true);   // (this device's own copy too: the five-a-second check leaves a pause alone)
+    }
+  }
+  const pickable = key => HOST.stories().some(m => m.key === key) || (key === STUDIO && !!meta(STUDIO) && !meta(STUDIO).unknown && (self.STORY_EXTRA || []).some(m => m && m.key === STUDIO));
   function allPickAt(id, key) {
     const s = C.stById.get(id), cur = s && val('st.' + id);
-    if (!C.code || !s || s.kind !== ALL || !cur || (key !== ALL && !HOST.stories().some(m => m.key === key))) return false;
+    if (!C.code || !s || s.kind !== ALL || !cur || (key !== ALL && !pickable(key))) return false;
     const N = sameNow();
     if (N && N.s.id === id && key !== N.v.story) { sameSay('pick'); return false; }   // (Everyone into one story: its circle keeps its story)
     const v = Object.assign({}, bare(cur), { story: key, kind: ALL, sync: s.sync === true }), next = Object.assign({}, s, { story: key });
     delete v.ts; delete v.h;
     const pairs = [['st.' + id, v]];
-    if (key !== ALL && sessOf(next).id === id) pairs.push([kPlay(id), { mode: 'story', t: 0, playing: true, at: Math.round(now()) }]);
+    if (key !== ALL && sessOf(next).id === id) pairs.push([kPlay(id), key === STUDIO ? startClock(STUDIO) : pickPlay(key, C.mine === id || C.follow === id)]);
     log('all stories', { st: id, story: key, sync: v.sync });
     publish(pairs, true);
     changed();
@@ -2811,7 +2866,7 @@
     const L = liveSt();
     // (the room only ever asks for the circle's own story, so L.story === key covers its switches: an older request that
     // never ran, C.going, must not turn a person's pick into this device's alone)
-    if (!L || L.kind !== ALL || L.story === key || (C.mine !== L.id && C.follow !== L.id) || !HOST.stories().some(m => m.key === key)) return false;
+    if (!L || L.kind !== ALL || L.story === key || (C.mine !== L.id && C.follow !== L.id) || !pickable(key)) return false;
     return allPickAt(L.id, key);
   }
   // the switch (Own stories, or With the room's circles): never refused by either lock. Turned off with a story running in
@@ -2867,7 +2922,7 @@
       pairs.push(['st.' + id, { story: key, kind: ALL, sync: false, arc, x: 0, z: 0, yaw: 0 }]);
       if (val('allp') === undefined) pairs.push(['allp', Object.assign({ by: C.id, at }, arc ? { pg: 1 } : {})]);
     }
-    pairs.push([kPlay(id), { mode: 'story', t: 0, playing: true, at }], ['same', { on: true, st: id, story: key, by: C.id, at }]);
+    pairs.push([kPlay(id), pickPlay(key, !OUT.on)], ['same', { on: true, st: id, story: key, by: C.id, at }]);   // (v329: held until this device's own copy has loaded)
     log('one story', { on: true, st: id, story: key });
     publish(pairs, true);
     changed();
@@ -2904,7 +2959,7 @@
     const v = Object.assign({}, bare(cur), { story: N.v.story, kind: ALL, sync: false });
     delete v.ts; delete v.h;
     log('one story: put back', { st: id, was: N.s.story, story: N.v.story });
-    publish([['st.' + id, v], [kPlay(id), { mode: 'story', t: 0, playing: true, at: Math.round(now()) }]], true);
+    publish([['st.' + id, v], [kPlay(id), pickPlay(N.v.story, !OUT.on)]], true);
     changed();
   }
   // refused while it is on: a notice in a headset, the toast on a page
@@ -3050,9 +3105,33 @@
   // the line beside the switch (the menu: short) and in the dialog's row (long)
   function defSay(long) {
     const f = freshKey(), by = f && (freshMine(f) ? 'you' : (member(f.by) || {}).name || 'someone');
-    if (!long) return !C.code ? 'In a room: the other headsets to the defaults' : f ? `On, set by ${by}: each headset that joins starts fresh` : 'Reset: the other headsets now. On joining: each one that joins';
+    if (!long) return !C.code ? 'In a room: the other headsets to the defaults, the join sounds' : f ? `Joining: from the defaults (${by})` : 'Reset: every other headset now';   // (v329: one line with hushSay's)
     return f ? `On, set by ${by}: every headset that joins starts from the defaults, developer mode off; never the device that switched it on` :
       'Developer mode: Reset puts every other headset in this room back to the app\'s defaults, developer mode off (laptops, phones and this device keep their own); Defaults on joining does the same for each headset that joins';
+  }
+  // ===================================================== the join and leave sounds, for everyone in the room ==
+  // (v329, FORMAT networks-71; the owner, 8 December 2026, on headset Barbara: "Sometimes I hear a beep when I or someone else
+  // joins a new room, give me an option to turn off this beep per room"). Developer mode, in a room (the Debug tab beside
+  // Defaults on joining, the Shared dialog's row): Join and leave sounds on or off, the room's key hush { on, by, at } (on:
+  // hushed), kept while the room lives. While it is on no device in the room plays the join and leave notes (comeGo: someone
+  // came or went), nor its own chime as the welcome card (Getting around) comes up in that room or the notice Joined by place (placeTold)
+  // shows; walking into a circle (enter), the questions and the other notices keep theirs (Back in room, a rejoin by itself,
+  // chimes before the room's keys have come)
+  function hushKey() { const v = val('hush'); return v && typeof v === 'object' && v.on === true && typeof v.by === 'string' ? v : null; }
+  const hushOn = () => !!(C.code && C.welcomed && hushKey());
+  function hushSet(on, why) {
+    if (!C.code || !devOn()) return false;
+    publish([['hush', { on: !!on, by: C.id, at: Math.round(now()) }]]);
+    log('join and leave sounds', { on: !on, why: why || 'api' });
+    changed();
+    return true;
+  }
+  // the line beside the switch (the menu: short, with Defaults on joining's) and in the dialog's row (long)
+  function hushSay(long) {
+    const h = hushKey(), by = h && (h.by === C.id ? 'you' : (member(h.by) || {}).name || 'someone');
+    if (!long) return h ? `Join sounds off (${by})` : 'Join sounds on';
+    return h ? `Off, set by ${by}: no device in this room plays the notes for someone joining or leaving, nor its own chime as it joins` :
+      'On: every device plays two soft notes when someone joins or leaves the room. Off silences them for everyone here.';
   }
   function unfollow() {
     log('unfollow', { st: C.follow, who: C.who });
@@ -4018,6 +4097,7 @@
     arcStep(t);   // (the room's arc: everyone at it)
     sameStep();   // (Everyone into one story: everyone at its circle)
     defStep();   // (everyone's settings back to the defaults: the room's reset, Defaults on joining, the link's &fresh)
+    holdStep();   // (v329: a pick's clock held at 0 until the presser's copy has loaded, at most HOLD_MS)
     trkPump(t);   // (the PC's trackers: whether the relay has them, the dialog's list)
     const L = liveSt(), S = sesSt();
     if (synced(S) && !HOST.picking) { if (!C.clockT) clockApply(false); statePoll(); }   // (the view: every frame, viewSync)
@@ -5409,7 +5489,7 @@
       C.code ? roomName() : (C.rooms || []).map(r => r.code + r.members + (r.title || '')), C.code ? '' : localRooms().map(r => r.code + r.name), C.roomsErr, C.relay, reloadArmed(), RL.busy, C.code ? nearShown() : [(C.near || []).map(r => r.code + r.members + r.name + r.title), C.netState, C.nearBusy, C.nearErr, (offer() || {}).code], sharedLine(), sourceLine(), versionNote(), scanNote(), fullNote(), floorNote(), forgetArmed(), freshArmed(), canFresh(), !!(R.saved || R.frame), R.sharedAlign, circlesLocked(), stLocked(sesSt()), peopleAll(),
       C.local, C.code ? 0 : localRooms().map(r => r.code + r.stations), !!R.again, HOST.slides ? HOST.slides.sig() : '', menuHint(), HOST.xr.sig(), showing(), showing() && HOST.panels.sig(showing()),
       PNL.page === 'sound' ? Math.floor(performance.now() / 500) + HOST.audio.pref : '', HOST.curKey, HOST.sfx ? HOST.sfx.sig() : '', HOST.xr.voice ? HOST.xr.voice() : '', (L => L && [L.vset, L.voice, L.vg])(look()), HOST.audio.muted, HOST.anchor && HOST.anchor.on, HOST.repeat,
-      PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '', PNL.tab === 'debug' ? [J(val('same')), !!sameNow(), PNL.page === 'same' ? [HERD.pick, HOST.listRev] : '', J(val('fresh')), resetArmed(), C.id, freshMine(freshKey())] : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', !!HOST.ships, !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() + takeSig() : '', PNL.tab === 'circles' ? TH.sig : '',
+      PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '', PNL.tab === 'debug' ? [J(val('same')), !!sameNow(), PNL.page === 'same' ? [HERD.pick, HOST.listRev] : '', J(val('fresh')), J(val('hush')), resetArmed(), C.id, freshMine(freshKey())] : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', !!HOST.ships, !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() + takeSig() : '', PNL.tab === 'circles' ? TH.sig : '',
       PNL.tab === 'story' ? takesSig() : '',   // (v304: the takes' rows, takes.js)
       // (v214: the limited menu, the room's switch, and what the limited page shows that nothing above says)
       (L => [L, roomMenusFull(), subsDefault(), L ? (A => (A ? A.mode + A.playing : ''))(storyApp()) : '', L && HOST.curKey === 'pass' ? langButtons().map(o => o.l + o.on).join() : '', L ? R.state : '', L ? [guideOn(), (U => U.text + U.c)(lineUp()), !!R.calib, !!R.session, CAM.on] : ''])(menuLimited()),
@@ -6367,9 +6447,12 @@
         button(S, 'same', x, y, bw, 56, sk ? 'One story: on' : 'Everyone into one story', C.code ? () => sameOpen() : null, { px: 21, on: !!sk, tog: null });
         button(S, 'resetall', x + bw + 16, y, bw, 56, ra ? 'Sure? Press again' : 'Reset everyone\'s settings', C.code ? () => resetAsk('menu') : null, { px: ra ? 21 : 20, color: ra ? '#ffb43b' : undefined, on: ra, tog: null });
         y += 66;
+        // (v329: Join and leave sounds beside it, the room's for everyone; the two notes one line under them, so the tab fits)
+        const hu = !!(C.code && hushKey());
         button(S, 'freshjoin', x, y, bw, 56, 'Defaults on joining: ' + (fo ? 'on' : 'off'), C.code ? () => freshSet(!fo, 'menu') : null, { px: 20, on: fo });
-        note(defSay(), y);
-        y += 72;
+        button(S, 'hush', x + bw + 16, y, bw, 56, 'Join and leave sounds: ' + (hu ? 'off' : 'on'), C.code ? () => hushSet(!hu, 'menu') : null, { px: 20, on: !hu });
+        y += 66;
+        ctx.font = FONT(21); ctx.fillStyle = MUTED; ctx.fillText(fit(ctx, defSay() + (C.code ? ' \u00b7 ' + hushSay() : ''), w), x, y); y += 36;
       }
       // what to tell someone helping: the release, the room's connection, the browser, the frame rate. Drawn here, and
       // then line by line as they change (stripStep, v136: the frame rate and the round trip change every second or so,
@@ -7442,10 +7525,11 @@
 
   // notices: a small panel in front of you that closes by itself ("Lined up through the shared space", "Calibrate the room")
   const NOTE = { title: '', text: '', until: 0, sig: '' }, NOTES = [];
-  function notice(title, text, ms, logTitle) {
-    // (a soft chime from where it shows, a metre ahead; not again for the same notice within 2 s)
+  function notice(title, text, ms, logTitle, quiet) {
+    // (a soft chime from where it shows, a metre ahead; not again for the same notice within 2 s; quiet: none, as the room
+    // joined by its place while its join sounds are off, placeTold)
     const t = performance.now();
-    if (HOST.session && HD.ok && !CAM.on && !(NOTE.title === title && t - (NOTE.at || -1e9) < 2000)) sfx('notice', new THREE.Vector3(0, -0.22, -1).applyQuaternion(HD.q).add(HD.p));
+    if (!quiet && HOST.session && HD.ok && !CAM.on && !(NOTE.title === title && t - (NOTE.at || -1e9) < 2000)) sfx('notice', new THREE.Vector3(0, -0.22, -1).applyQuaternion(HD.q).add(HD.p));
     NOTE.at = t;
     NOTE.title = title; NOTE.text = text || ''; NOTE.until = ms === 0 ? Infinity : t + (ms || 4500);
     NOTES.push({ title, text: NOTE.text }); if (NOTES.length > 8) NOTES.shift();   // (the last few, for tests; kept on this page only)
@@ -7868,7 +7952,7 @@
     }
     // a metre ahead and a little below eye level, turned to you, eased as the notices are (above where they show)
     _v.set(0, -0.02, -1.05).applyQuaternion(HD.q).add(HD.p);
-    if (!WEL.placed) { S.mesh.position.copy(_v); WEL.placed = true; sfx('notice', _v.clone()); } else S.mesh.position.lerp(_v, 0.08);
+    if (!WEL.placed) { S.mesh.position.copy(_v); WEL.placed = true; if (!hushOn()) sfx('notice', _v.clone()); } else S.mesh.position.lerp(_v, 0.08);   // (v329: no chime in a room whose join sounds are off)
     S.mesh.lookAt(HD.p);
     S.mesh.visible = true;
   }
@@ -10939,7 +11023,7 @@
     const T = PLC.tell;
     PLC.tell = null;
     if (!T || T.code !== C.code || C.byPlace !== C.code) return;
-    notice(cap(roomSay(T.code, keptName(T.code) || roomName())), 'You are in its place, so this headset joined it' + (T.was ? ' (it was in room ' + T.was + ')' : '') + '. It lines up from the spots calibrated there.', 9000, 'Joined by place');
+    notice(cap(roomSay(T.code, keptName(T.code) || roomName())), 'You are in its place, so this headset joined it' + (T.was ? ' (it was in room ' + T.was + ')' : '') + '. It lines up from the spots calibrated there.', 9000, 'Joined by place', hushOn());   // (v329: no chime where the room's join sounds are off)
   }
   EYEQ_WHY.place = 'Joined this room: you stand in its place.';
   EYEQ_WHY.area = 'Lined up at another area\'s spots.';
@@ -13726,6 +13810,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       else if (act === 'samerelease') sameRelease();
       else if (act === 'resetall') { resetAsk('dialog'); setTimeout(renderDialog, 3050); }   // (v328: developer mode; two presses)
       else if (act === 'freshjoin') freshSet(!freshOn(), 'dialog');
+      else if (act === 'hush') hushSet(!hushKey(), 'dialog');   // (v329: developer mode; the room's join and leave sounds)
       else if (act === 'sfx') { if (HOST.sfx) HOST.sfx.set(!HOST.sfx.on()); }   // (in a room the room's; turned on, the click's own sound says so)
       else if (act === 'voice') { const L = look(); if (L) setVoiceAll(!L.voice); else HOST.xr.setVoice(!HOST.xr.voice()); }   // (in a room: for everyone, every headset's own going)
       else if (act === 'panels') { const S = sessOf(C.stById.get(arg)), v = stPanels(S); if (S) setStPanels(S.id, PANELS[(PANELS.indexOf(v) + 1) % 3]); }   // (not locked with the circles; an All stories circle's: its session's)
@@ -13976,6 +14061,16 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
           if (rb) { rb.textContent = ra ? 'Sure? Press again' : 'Reset everyone\'s settings'; rb.classList.toggle('armed', ra); }
           if (jb) { jb.textContent = 'Defaults on joining: ' + (fo ? 'on' : 'off'); jb.setAttribute('aria-pressed', String(fo)); jb.classList.toggle('on', fo); }
           if (say) say.textContent = defSay(true) + (fo ? '. The link to hand out (Copy link) has &fresh.' : '.');
+        }
+      }
+      // the join and leave sounds (v329, developer mode only): on or off for everyone in the room
+      const hr = $('.sh-hush');
+      if (hr) {
+        hr.hidden = !dv;
+        if (dv) {
+          const hb = $('[data-sh="hush"]'), hu = !!hushKey(), say = $('.sh-hushsay');
+          if (hb) { hb.textContent = 'Join and leave sounds: ' + (hu ? 'off' : 'on'); hb.setAttribute('aria-pressed', String(!hu)); hb.classList.toggle('on', !hu); }
+          if (say) say.textContent = hushSay(true);
         }
       }
       const fb = $('[data-sh="fresh"]'), fa = freshArmed();
@@ -15334,6 +15429,12 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     // freshSet(on) Defaults on joining, fresh() the room's switch (or null), defaults() this device back to the defaults
     // now (as a headset that the reset reaches), defaultsList() what is reset ([{ what, keys }]: the docs say the same),
     // defaultsState() for tests ({ headset, last, due, base, armed, mine, link })
+    // the room's join and leave sounds (v329, developer mode, in a room): hush() the room's key while they are off (or null),
+    // hushSet(on) on: off for everyone (hushed), hushed() whether this device plays none now
+    // a pick's clock held until the presser's copy has loaded (v329): held(id) its hold { by, at } or null; holdMs(ms, any)
+    // for tests (30,000 and 3,000 ms by default)
+    held: id => { const s = C.stById.get(id); return s ? holdOf(playOf(s)) : null; }, holdMs: (ms, any) => { if (Number.isFinite(ms)) PKH.ms = ms; if (Number.isFinite(any)) PKH.any = any; return Object.assign({}, PKH); },
+    hush: () => hushKey(), hushSet: (on, why) => hushSet(on, why || 'api'), hushed: () => hushOn(),
     resetAsk: why => resetAsk(why || 'api'), resetAll: why => resetAll(why || 'api'), freshSet: (on, why) => freshSet(on, why || 'api'), fresh: () => freshKey(),
     defaults: why => settingsDefaults(why || 'reset'), defaultsList: () => SETTINGS_DEFAULTS.map(([what, keys]) => ({ what, keys: keys ? keys.split(' ') : [] })),
     roomLink: () => link(),   // (the Shared dialog's Copy link)
