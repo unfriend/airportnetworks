@@ -79,8 +79,10 @@ posts are not in yet is said in the reply to the owner.
 - A brief says: never end your turn while a command of yours still runs in the background; checks run in the
   foreground, one smoke block a command (3 December 2026: a fix agent's checks went unread, its work uncommitted).
 - One A/B round on the headset where an effect over 1 ms is expected, more only where one leaves the verdict open
-  (the owner, 3 December 2026: "dive checks takes forever, why?"). Where a session stopped:
-  `docs/handover-2026-12-08.md` (the latest: the night's plan `docs/plan-2026-12-07.md` done, every suite run on the
+  (the owner, 3 December 2026: "dive checks takes forever, why?"). Where a session stopped: the running order from the
+  evening of 8 December 2026 is `docs/plan-2026-12-08.md` (the line-up check from the laptop, the studio's network
+  viewer, the framework for future stories; `dev` at v332, `main` at v331 for the event on 14 December);
+  `docs/handover-2026-12-08.md` (the night before's state: the night's plan `docs/plan-2026-12-07.md` done, every suite run on the
   newest release, `dev` at networks-v326, what the owner still tries by hand, open findings), `docs/handover-2026-12-07.md`
   (plan steps 1 to 19 done except step 14, v320), `docs/handover-2026-12-06.md` (the Stories screen in rooms, rooms on the bench) and
   `docs/handover-2026-12-03.md`.
