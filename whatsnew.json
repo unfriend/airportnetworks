@@ -1,21 +1,22 @@
 {
-  "version": "networks-v328",
+  "version": "networks-v329",
   "date": "2026-12-08",
   "new": [
-    "Reset everyone's settings: in developer mode, in a shared room, the headset menu's Debug tab and a page's Shared dialog have a button that puts every other headset in the room back to the app's defaults, developer mode off. Press it twice.",
-    "Defaults on joining: a switch beside it. While it is on, every headset that joins the room starts from the defaults. The device that switched it on keeps its own, also after a reload.",
-    "A room's link with &fresh at its end (#s=XYZ&fresh) starts the headset that opens it from the defaults. Copy link adds it while the switch is on.",
-    "Laptops, phones, cameras, the output page and the device that pressed keep their own settings. The relay's password, the bench, places, anchors and the room's alignment are never reset. A headset in bench mode or on a performance run is not reset at all.",
-    "The Debug tab fits the menu again: places and areas have a page of their own, and the developer buttons sit two to a row.",
-    "A room's circle of a story that no longer exists stops asking for its miniature every 30 seconds.",
-    "Shared rooms use format networks-70: an older release cannot join a newer room."
+    "The dive in AR shows your room: no painted sky over the city and park, no coloured medium inside the body; what fades, fades to the room. VR and the page look as before.",
+    "The dive's cut-off reaches half as far again at every stage (12 m around you, was 8 m), and the Ferris wheel in the Prater stands whole.",
+    "In a shared room another person's ray that has not moved for 5 seconds (a controller put down) fades away and comes back as soon as it moves; a ray pointing at something waits 30 seconds. Someone who leaves or reloads disappears at once instead of after 3 seconds.",
+    "A story picked at a circle now waits at its start until the device that picked it has loaded it (at most 30 seconds), so nobody arrives seconds into it.",
+    "The Studio card at an All stories circle opens the studio at that circle instead of taking you out of it.",
+    "Developer mode: Join and leave sounds on or off for everyone in a shared room (the Debug tab beside Defaults on joining, and the Shared dialog). While off, no device plays the notes for someone joining or leaving, nor the chime of its own welcome card or of Joined by place.",
+    "Shared rooms use format networks-71: an older release cannot join a newer room."
   ],
   "test": [
-    "The collab round --reset checks the reset with a page, a pretend headset and a Quest's page: the other headset back to the defaults, the presser and the page unchanged, a later joiner untouched, Defaults on joining, the switcher's reload and the link's &fresh. It now changes one value in every setting the reset covers, and also checks bench mode, old stamps, a reconnect and a page opening &fresh.",
-    "The same round checks that the Debug tab with the new rows fits its 1,920 px canvas."
+    "The collab rounds --hands, --hush and --hold: still rays fading and coming back, a leaver and a reload gone at once; the join sounds off and on; a pick held until the presser's copy has loaded, its 30 s timeout, and the real Studio card pressed at an All stories circle.",
+    "The dive's own test checks AR around you at every step (no backdrop, no rooms, the ruler's plate), and a new compile test draws the whole dive in five modes without a shader error."
   ],
   "untested": [
-    "In a room of real headsets: the reset, Defaults on joining and the link's &fresh are untested until tried there.",
-    "How the notice Settings back to the defaults and the Debug tab's new rows look in a headset."
+    "On a headset: the dive's frame time with the larger cut-off, and how the real room looks behind the city, the park and the body.",
+    "On real headsets: whether a controller put down fades while a hand held still keeps its ray; if stray rays still hang where nobody stands, the headsets were lined up differently.",
+    "In a room of real headsets: the join sounds switch, a pick waiting for its presser, and the studio at an All stories circle; how the sounds sound is unheard."
   ]
 }

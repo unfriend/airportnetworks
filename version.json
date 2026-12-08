@@ -1,10 +1,10 @@
 {
   "app": "networks",
-  "version": "networks-v328",
-  "format": "networks-70",
+  "version": "networks-v329",
+  "format": "networks-71",
   "shell": {
-    "n": 328,
-    "id": "bb1592a8821d75c1"
+    "n": 329,
+    "id": "31f75767840a445a"
   },
   "list": "d095202279b28c9e",
   "stories": {
