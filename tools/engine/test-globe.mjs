@@ -259,7 +259,8 @@ ok(J(path_([W(0, 0), W(5, 720)])) === J([0, 0]), 'buildCamera~4: a whole turn mo
   ok(r.code === 0, 'the globe template: --check passes', r.out);
   const main = fs.existsSync(path.join(pkg, 'main.js')) ? fs.readFileSync(path.join(pkg, 'main.js'), 'utf8') : '';
   ok(compiles(main) === null, 'the globe template: the whole program compiles', compiles(main));
-  ok(/SETS\.earth = K => Object\.assign\(globeSet\(K, GLOBE, 'earth'\)/.test(main) && /^function globeSet\(/m.test(main) && /^function labelFade\(/m.test(main) && /^function legendHTML\(/m.test(main) && /^const GLOBE_LAND = /m.test(main), 'the globe template: its set, globeSet, labelFade, legendHTML and the land in the program');
+  // (F4: its set makes the pins, the toggle and slider's param, around globeSet's set)
+  ok(/SETS\.earth = K => \{[^]*?\bset = globeSet\(K, GLOBE, 'earth'\)/.test(main) && /^function globeSet\(/m.test(main) && /^function labelFade\(/m.test(main) && /^function legendHTML\(/m.test(main) && /^const GLOBE_LAND = /m.test(main), 'the globe template: its set, globeSet, labelFade, legendHTML and the land in the program');
   // (its timeline as data since 7 December 2026: timeline.json pasted as TIMELINE, the labels two of its events, the
   // legend's lines named by the data)
   const TL = extract(main), labs = TL ? TL.ev.filter(e => e.what === 'label').map(e => e.at).join(' ') : '';
@@ -279,9 +280,14 @@ ok(J(path_([W(0, 0), W(5, 720)])) === J([0, 0]), 'buildCamera~4: a whole turn mo
   fs.writeFileSync(sj, JSON.stringify(Object.assign(j, { needs: 337, engine: 1 })) + '\n');
   run(); r = run('--check');
   ok(r.code === 1 && /needs is 337/.test(r.out) && /buildExplore/.test(r.out) && !/STRIP_FIT/.test(r.out), 'the globe template put together when it opens with needs 337: refused (the standard parts are 338\'s)', r.out.slice(0, 300));
+  // (F4, 8 December 2026: its controls described once in XDEF, NUM, TOGGLE, xParams ..., 340's: CTL_PARTS; so 338 is
+  // refused too, naming those parts and no standard part, and 340 is the floor)
   fs.writeFileSync(sj, JSON.stringify(Object.assign(j, { needs: 338, engine: 1 })) + '\n');
   run(); r = run('--check');
-  ok(r.code === 0, 'the globe template put together when it opens with needs 338: taken (the floor itself)', r.out.slice(0, 300));
+  ok(r.code === 1 && /needs is 338/.test(r.out) && /\bNUM\b/.test(r.out) && /xParams/.test(r.out) && !/buildExplore/.test(r.out), 'the globe template put together when it opens with needs 338: refused (the controls\' parts are 340\'s)', r.out.slice(0, 300));
+  fs.writeFileSync(sj, JSON.stringify(Object.assign(j, { needs: 340, engine: 1 })) + '\n');
+  run(); r = run('--check');
+  ok(r.code === 0, 'the globe template put together when it opens with needs 340: taken (the floor itself)', r.out.slice(0, 300));
   if (!process.argv.includes('--keep')) fs.rmSync(TMP, { recursive: true, force: true }); else console.log('kept ' + TMP);
 }
 

@@ -18,7 +18,8 @@
 //   comment; to a default and to an //#extend file, never to a whole copy (whose build still fails, naming the line); none
 //   for a name the story declares or a variant it takes (stats~3), none on the page's side (e4_explore.js is the story's);
 // - every real story and both templates: the build adds nothing but to airports, whose added parts are the eight its own
-//   e6_panels.js named before F2; airports' head (an //#extend file) reads as its whole copy did, byte for byte; the
+//   e6_panels.js named before F2, and to both templates numRow (F4: their slider is a field row, { field: 'size' } and
+//   { field: 'pinH' }, read as its field's num row); airports' head (an //#extend file) reads as its whole copy did, byte for byte; the
 //   part-reach record names the defaults extended only where there is one.
 import fs from 'fs';
 import os from 'os';
@@ -145,14 +146,11 @@ const lines = t => t.split('\n');
   ok(!rowAdds(own, W).has('e6_panels') && rowAdds(own, W).has('e5_xr'), 'a whole copy of e6_panels.js gets nothing (the default e5_xr.js still does)');
   const X = files(story('extrows', { e6_panels: '//#extend -stats\n//#use stats~3\n' }));
   ok(JSON.stringify(rowAdds(own, X).get('e6_panels')) === JSON.stringify(['numRow', 'searchField', 'KROWS', 'drawKeyboard', 'drawList']), 'an //#extend file gets them; its stats~3 counts for stats');
-  // through the build's own reading: the template with a slider row (AUTHORING.md section 5), its e6_panels.js the default
-  // (F3: the template's explore is its content and @explore-std; the slider's lines go before the group's line, its row
-  // before the Scene tab's shared rows)
-  const e4 = tplFile('e4_explore').replace('const XDEF = {};', "const XDEF = { n: { first: 20, kind: 'int', ok: n => n >= 8 && n <= 400, set: n => setN(n) } };")
-    .replace(/^\/\/#use @explore-std$/m, "const NUM = { n: { label: 'Balls', min: 8, max: 400, step: 1, col: '#46d9ff', text: v => String(v) } };\n"
-      + 'const sOf = (o, v) => v, vOf = (o, s) => s;\nconst setNum = (key, v, ui) => setN(v, ui);\n//#use numOf\nfunction setN(v) { X.n = Math.round(Math.min(400, Math.max(8, +v))); }\n//#use @explore-std')
-    .replace('const PANES = { scenes: sceneRows };', "const PANES = { scenes: () => [{ num: 'n' }, ...sceneRows()] };");
-  ok(/\{ num: 'n' \}/.test(e4), 'the slider written into the template\'s explore (the template changed under the test?)');
+  // through the build's own reading: the template with its slider (AUTHORING.md section 5), its e6_panels.js the default
+  // (F4: the template's own slider, XDEF's size with its num, placed by the row { field: 'size' }, which the build reads as
+  // a num row; before F4 the test wrote a NUM, setNum and a num row of its own into the template)
+  const e4 = tplFile('e4_explore');
+  ok(/\{ field: 'size' \}/.test(e4) && /^ {2}size: \{[^\n]*\bnum: \{/m.test(e4), 'the template\'s slider: XDEF\'s size with its num, its field row (the template changed under the test?)');
   const sl = story('slider', { e4_explore: e4 }), S = storyFiles(sl, 'slider'), S6 = S.find(e => e.area === 'e6_panels');
   ok(S6.isDefault && S6.added.join(' ') === 'numRow' && S6.text === DEF('e6_panels') + ADD_NOTE + '\n//#use numRow\n', 'the slider on the default panel: //#use numRow and its comment after the default\'s last //#use line', JSON.stringify(S6.text.slice(-200)));
   const T = texts(sl, 'slider', SETS);
@@ -169,7 +167,7 @@ const lines = t => t.split('\n');
   ok(JSON.stringify(P.extends) === '["e6_panels"]' && !('extends' in P0) && P.parts.e6_panels.includes('numRow') && P0.parts.e6_panels.includes('numRow'), 'the part-reach record: extends only where there is one, the added part among the parts');
 }
 
-// ---- every real story and both templates: nothing added but to airports, its eight
+// ---- every real story and both templates: nothing added but to airports, its eight, and to the templates, numRow (F4)
 {
   const AIR = ['numRow', 'searchField', 'KROWS', 'drawKeyboard', 'drawList', 'drawSeg', 'drawPlot', 'drawEnds'];
   const keys = fs.readdirSync(path.join(ROOT, 'packages')).sort().filter(k => fs.existsSync(path.join(ROOT, 'packages', k, 'src', 'engine', 'e3_story.js')));
@@ -180,7 +178,7 @@ const lines = t => t.split('\n');
     try { F = storyFiles(src, k); } catch (e) { ok(false, `${k}: its engine files read`, e.message); continue; }
     for (const e of F) if (e.added) added.push(`${k} ${e.area}: ${e.added.join(' ')}`);
   }
-  ok(added.length === 1 && added[0] === `airports e6_panels: ${AIR.join(' ')}`, 'the build adds parts to airports alone, the eight its own panel named before F2', added.join(' | '));
+  ok(added.join(' | ') === `airports e6_panels: ${AIR.join(' ')} | template e6_panels: numRow | template-globe e6_panels: numRow`, 'the build adds parts to airports, the eight its own panel named before F2, and numRow to both templates (F4: their field rows\' sliders), to no other story', added.join(' | '));
   const ext = takers.filter(([k, src]) => ['e1_head', 'e2_scene', 'e5_xr', 'e6_panels', 'e7_app'].some(f => fs.existsSync(path.join(src, 'engine', f + '.js')) && engineFile(src, f).extends)).map(([k]) => k);
   ok(ext.join(' ') === 'airports template-globe', 'the //#extend files: airports\' and the globe template\'s', ext.join(' '));
   const A1 = engineFile(path.join(ROOT, 'packages', 'airports', 'src'), 'e1_head');

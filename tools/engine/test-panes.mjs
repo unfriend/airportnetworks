@@ -32,6 +32,13 @@
 //   in a seg, written into #viewctl for the tab 'bar'), big, plot and ends: their HTML, their acts by paneClick (#viewctl
 //   too), their headset regions pressed, drawFootX and sigFootX; the kind 'int[]' (xOk, xApply's list compare); needDecl
 //   and proof for those rows (ROW_DECL, ROW_FLOOR, LIST_KIND_FLOOR), paneHas.
+// - (F4, 8 December 2026) each control described once: xOf, xCtl, NUM (from XDEF's num, an entry of two's list, what a num
+//   leaves out), TOGGLE, xOk~2 (a slider's ends; collabApply past them refused), setNum (the step's grid, the ends, a drag
+//   on one value, an entry of two, ui), xSet, syncNums, xToggle, xParams, exploreTargets~2 (exploreTargets with xParams
+//   before exploreMore); field and toggle rows (paneRows~2, ctlRow) written on the page and drawn in the headset as twins
+//   written by hand, their buttons and regions pressed, paneInput, sigMainX; the build: xdefCtls, rowKinds with a field
+//   row, ROW_NEEDS and ROW_VARIANT, the parts' floor 340, every fault ctlFaults refuses and none for a story before F4,
+//   ctlWarnings.
 // The real stories' proofs (panelsame, the panes' HTML and the state's JSON at many states against the release before)
 // are the builders' runs, not this test (tools/engine/SPEC.md, "Panes and state described once").
 // usage: node tools/engine/test-panes.mjs [--keep]   (exits 1 on a failure; --keep keeps the made-up packages)
@@ -658,6 +665,149 @@ const PANES = {
   ok(['listHtml', 'itemAttrs', 'drawList', 'segHtml', 'drawSeg', 'plotHtml', 'drawPlot', 'endsHtml', 'drawEnds'].every(n => nd.includes('reads ' + n)) && /its PANES holds a list row/.test(nd), 'needDecl: each new row kind asks for its parts', nd.slice(0, 300));
   const pf2 = n => proof('x', { needs: n }, '//#from e1_head\n' + PN + "const XDEF = { c: { first: [], kind: 'int[]' } };\n", '').filter(m => /ROW_FLOOR|LIST_KIND_FLOOR/.test(m));
   ok(pf2(ROW_FLOOR - 1).length === 2 && pf2(ROW_FLOOR).length === 0 && ROW_FLOOR === LIST_KIND_FLOOR, `proof: rows and 'int[]' need ${ROW_FLOOR}`, pf2(ROW_FLOOR - 1).join(' / '));
+}
+// ---- (F4, 8 December 2026) each control described once: XDEF's num, toggle and param (xOf ... xParams, xOk~2, ctlRow,
+// paneRows~2, exploreTargets~2), and the build's reading of them (xdefCtls, rowKinds, ctlFaults, ctlWarnings, the floor)
+{
+  const F4 = ['xOf', 'xCtl', 'NUM', 'TOGGLE', 'sOf', 'vOf', 'xSet', 'setNum', 'syncNums', 'xToggle', 'xParams'];
+  const NEW4C = NEW4.flatMap(n => (n === 'xOk' ? ['xOk~2'] : n === 'paneRows' ? ['paneRows~2', 'ctlRow'] : [n]));
+  for (const n of [...F4, 'xOk~2', 'ctlRow', 'paneRows~2', 'exploreTargets~2']) ok(P4.has(n), `F4: e4_explore.js has the part ${n}`);
+  const LIB4 = take(P1, ['esc']) + '\n' + take(P3, ['swCol', 'inkCol']) + '\n' + take(P4, ['chip', 'statsHtml', 'numOf', 'ctlsOf', 'ctlOf', 'ctlValue', 'sceneCtl']) + '\n'
+    + take(P6, ['VC', 'vfont', 'rr', 'wrapLines', 'textBlock', 'fitText', 'vButton', 'swatch', 'head~2', 'vSlider', 'flow', 'stats~2', 'numRow']);
+  // (a page's elements for syncNums: each with the selector it answers)
+  const DOC = `const document = { els: [], activeElement: null, querySelectorAll(s) { return this.els.filter(e => e.sel === s); } };\n`;
+  const XD4 = `const XDEF = {
+  'a b': { first: [3, 9], kind: 'int|null', ok: i => i >= 0 && i < 20, set: (a, b, ui) => { CALLS.push('setPair ' + a + ' ' + b + ' ' + ui); X.a = a; X.b = b; }, num: [{ label: 'A', min: 0, max: 15 }, null] },
+  r: { first: 2.5, kind: 'num', num: { label: 'Radius', min: 0, max: 10, step: 0.5, text: v => v.toFixed(1) + ' mm' }, param: 'ring_r' },
+  w: { first: 0.3, kind: 'num', num: { min: 0, max: 2 } },
+  on: { first: false, kind: 'bool', toggle: { page: 'Show (click)', xr: 'Show' }, param: 'ring_on', set: (v, ui) => { CALLS.push('setOn ' + v + ' ' + ui); X.on = v; } },
+  dim: { first: true, kind: 'bool', toggle: 'Dim', param: v => ({ ring_dim: v ? 0.4 : 1, blob_dim: v ? 0.2 : 1 }) },
+  mode: { first: 'all', kind: 'str', in: ['all', 'some'] },
+};`;
+  const RS4 = `const X = { tab: 'net', scene: 'ring', ctl: {}, t0: 0, ...xFirst(), pickT: 0 };
+const PANES = {
+  net: [{ field: 'r' }, { field: 'on', head: 'Look' }, { toggle: 'dim', when: () => X.r > 1 }, { field: 'mode' }, { field: 'w', only: 'page' }],
+  twin: () => [
+    { num: 'r' },
+    { head: 'Look', chips: [{ id: 'toggle:on', label: { page: 'Show (click): ' + (X.on ? 'on' : 'off'), xr: 'Show: ' + (X.on ? 'on' : 'off') }, on: X.on, act: () => xToggle('on') }] },
+    { chips: [{ id: 'toggle:dim', label: { page: 'Dim: ' + (X.dim ? 'on' : 'off'), xr: 'Dim: ' + (X.dim ? 'on' : 'off') }, on: X.dim, act: () => xToggle('dim') }], when: () => X.r > 1 },
+    { num: 'w', only: 'page' },
+  ],
+  plain: [{ sub: 'Plain' }, { num: 'r' }],
+};`;
+  const OUT4 = 'X, XDEF, collabState, collabApply, renderPane, paneClick, paneInput, paneRows, drawPane, sigMainX, PAGE, CALLS, PANES, xOf, xCtl, NUM, TOGGLE, xSet, setNum, syncNums, xToggle, xParams, xOk, document';
+  const S = new Function(STUB + DOC + LIB4 + '\n' + XD4 + '\n' + take(P4, F4) + '\n' + take(P4, NEW4C) + '\n' + take(P6, ['sigMainX', 'drawPane', 'drawTabPane']) + '\n' + RS4 + `\nreturn { ${OUT4} };`)();
+  // xOf, xCtl, NUM, TOGGLE
+  const xo = S.xOf('b');
+  ok(xo && xo[0] === 'a b' && xo[1] === S.XDEF['a b'] && xo[2] === 1 && S.xOf('zz') === null, 'xOf: a field\'s entry, its key and its place in it (b: the second of a b); none: null');
+  eq(['num', 'toggle', 'param'].map(k => Object.keys(S.xCtl(k)).join(',')).join(' | '), 'a,r,w | on,dim | r,on,dim', 'xCtl: num, toggle and param by field (an entry of two fields: its list, null for none)');
+  const N = S.NUM;
+  ok(N.a.label === 'A' && N.a.step === 1 && N.a.text(7) === '7' && N.a.col === '#46d9ff' && !('b' in N), "NUM: a's num from its entry's list (b's null: none), step 1 for 'int|null', its text with no decimals", JSON.stringify(N.a));
+  ok(N.r.label === 'Radius' && N.r.step === 0.5 && N.r.text(2.5) === '2.5 mm', 'NUM: r as written (its own text)');
+  ok(N.w.label === 'w' && N.w.col === '#46d9ff' && Math.abs(N.w.step - 0.02) < 1e-12 && N.w.text(0.3) === '0.30', 'NUM: what w leaves out: label its name, col cyan, step a hundredth of the range, text as many decimals as the step', JSON.stringify({ l: N.w.label, s: N.w.step, t: N.w.text(0.3) }));
+  ok(S.TOGGLE.on.xr === 'Show' && S.TOGGLE.dim === 'Dim' && Object.keys(S.TOGGLE).join(',') === 'on,dim', 'TOGGLE: the switches\' words by field, words for each side kept');
+  // xOk~2: a slider's ends stated once
+  const E = S.XDEF;
+  eq([S.xOk(E['a b'], 15, 'a', 0), S.xOk(E['a b'], 16, 'a', 0), S.xOk(E['a b'], 16, 'b', 1), S.xOk(E['a b'], null, 'a', 0), S.xOk(E.r, 10, 'r', 0), S.xOk(E.r, 10.5, 'r', 0), S.xOk(E.r, -0.5, 'r', 0), S.xOk(E.w, 2.01, 'w', 0), S.xOk(E.mode, 'all', 'mode', 0), S.xOk(E.r, '3', 'r', 0)].join(' '),
+    'true false true true true false false false true false', 'xOk~2: a value within its num\'s min and max (a: up to 15 though ok allows 19; b, with none, up to 19; null where the kind allows it), then kind, in and ok as xOk');
+  S.CALLS.length = 0; S.collabApply({ a: 16, b: 4, r: 11, w: 1 });
+  ok(S.X.a === 3 && S.X.b === 9 && S.X.r === 2.5 && S.X.w === 1 && !S.CALLS.some(c => /setPair/.test(c)), 'collabApply: a room\'s value past a slider\'s ends refused (a b taken only whole), one within it set', JSON.stringify([S.X.a, S.X.b, S.X.r, S.X.w]));
+  S.X.w = 0.3;
+  // setNum, xSet, syncNums
+  const els = { rv: { sel: '[data-numv="r"]', textContent: '' }, ri: { sel: 'input[data-num="r"]', value: '' }, wi: { sel: 'input[data-num="w"]', value: 'dragged' }, wv: { sel: '[data-numv="w"]', textContent: '' } };
+  S.document.els.push(...Object.values(els)); S.document.activeElement = els.wi;
+  S.CALLS.length = 0;
+  S.setNum('r', 4.26);
+  ok(S.X.r === 4.5 && els.rv.textContent === '4.5 mm' && els.ri.value === 4.5 && els.wi.value === 'dragged' && els.wv.textContent === '0.30', 'setNum: on its step\'s grid (4.26 to 4.5), no setter: put into X; syncNums: the readouts and the sliders not dragged written in place', JSON.stringify([S.X.r, els.rv.textContent, els.ri.value, els.wi.value, els.wv.textContent]));
+  els.rv.textContent = 'untouched';
+  S.setNum('r', 4.4);
+  eq(els.rv.textContent, 'untouched', 'setNum: a drag that stays on one value of the grid sets nothing (no syncNums)');
+  S.setNum('r', 99); S.setNum('r', 'x');
+  ok(S.X.r === 10 && els.rv.textContent === '10.0 mm', 'setNum: past max: max; no number: nothing', S.X.r);
+  S.setNum('w', 0.333);
+  eq(S.X.w, 0.34, 'setNum: a step that is a whole fraction (0.02) rounds as Math.round(v * 50) / 50');
+  S.setNum('w', 0.075 + 0.0001); S.setNum('w', 0.07);
+  eq(S.X.w, 0.08, 'setNum: 0.07 from 0.08 on a 0.02 grid (0.07 * 50 = 3.5, up): the same rounding as the stories before F4');
+  S.CALLS.length = 0;
+  S.setNum('a', 7.4); S.setNum('a', 7, false); S.setNum('a', 8, false);
+  eq(S.CALLS.join('; '), 'setPair 7 9 true; setPair 8 9 false', 'setNum on a field of an entry of two: its setter with the other field as it is and ui (true by hand, as given)');
+  S.CALLS.length = 0; S.xSet('mode', 'some'); S.xSet('zz', 1);
+  ok(S.X.mode === 'some' && S.CALLS.length === 0 && !('zz' in S.X), 'xSet: a field with no setter put into X; no such field: nothing');
+  S.CALLS.length = 0; S.xToggle('on'); S.xToggle('dim');
+  ok(S.CALLS.join('; ') === 'setOn true true; renderAll; renderAll' && S.X.on === true && S.X.dim === false, 'xToggle: the field turned over by hand through its setter (ui true), or in X; every pane drawn again', S.CALLS.join('; '));
+  // xParams
+  const tg = { ring_r: 0, other: 5 }; S.xParams(tg);
+  eq(JSON.stringify(tg), '{"ring_r":10,"other":5,"ring_on":1,"ring_dim":1,"blob_dim":1}', 'xParams: a param by name the field\'s value (true as 1), a function\'s params; the rest left');
+  const e1 = P4.get('exploreTargets'), e2 = P4.get('exploreTargets~2'), code = t => t.split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
+  eq(code(e2).replace('  xParams(tg);\n', ''), code(e1), 'exploreTargets~2 is exploreTargets with xParams(tg) before the story\'s exploreMore');
+  ok(code(e2).indexOf('xParams(tg)') < code(e2).indexOf('exploreMore(tg, c)') && code(e2).indexOf('s.explore(c)') < code(e2).indexOf('xParams(tg)'), 'exploreTargets~2: the scene\'s explore, then xParams, then exploreMore (a story still has the last word)');
+  // the rows: field and toggle rows drawn as their hand-written twins, on the page and in the headset
+  ok(S.paneRows('plain') === S.PANES.plain, 'paneRows~2: a tab with no field or toggle row is its rows as they are (the same list)');
+  const kinds = S.paneRows('net').map(r => (r.num ? 'num:' + r.num : r.chips ? 'chips:' + r.chips[0].id : '?') + (r.head ? '+head' : '') + (r.when ? '+when' : '') + (r.only ? '+' + r.only : '')).join(' ');
+  eq(kinds, 'num:r chips:toggle:on+head chips:toggle:dim+when num:w+page', 'paneRows~2: a field row its control (num or a toggle\'s chips), a toggle row its chips, the row\'s own keys kept; a field with neither (mode) left out');
+  for (const [r, d] of [[2.5, true], [0.5, false]]) {
+    S.X.r = r; S.X.on = false; S.X.dim = d;
+    S.PAGE['#pane-net'] = { innerHTML: '' }; S.PAGE['#pane-twin'] = { innerHTML: '' };
+    S.renderPane('net'); S.renderPane('twin');
+    eq(S.PAGE['#pane-net'].innerHTML, S.PAGE['#pane-twin'].innerHTML, `the page (r ${r}, dim ${d}): the field and toggle rows written as the rows written by hand`);
+    const c1 = recCtx(), c2 = recCtx(), P1x = { w: 1024, h: 1536, regions: [] }, P2x = { w: 1024, h: 1536, regions: [] };
+    S.drawPane('net', c1, P1x, 40, 40, 944, 1500); S.drawPane('twin', c2, P2x, 40, 40, 944, 1500);
+    ok(c1.log.length > 10 && c1.log.join('\n') === c2.log.join('\n') && regs(P1x) === regs(P2x), `the headset (r ${r}, dim ${d}): drawPane's calls and regions the same as the twin's`, regs(P1x));
+  }
+  const h = S.PAGE['#pane-net'].innerHTML;
+  ok(/<p class="grp-h">Look<\/p><div class="chips"><button type="button" data-act="toggle" data-v="on" aria-pressed="false">Show \(click\): off<\/button><\/div>/.test(h) && !/Dim/.test(h) && /data-num="w"/.test(h), 'the page: a toggle as one button, its page words with on or off, data-act="toggle"; a row hidden by when() and a page-only slider', h);
+  S.CALLS.length = 0;
+  const b = { dataset: { act: 'toggle', v: 'on' } }; b.closest = s => (s === '[data-act]' ? b : { id: 'pane-net' });
+  ok(S.paneClick({ target: b }) && S.X.on === true && S.CALLS.join('; ') === 'setOn true true; renderAll', 'paneClick: the toggle\'s button turns its field over (its setter by hand, the panes drawn again)', S.CALLS.join('; '));
+  S.CALLS.length = 0; S.paneInput({ target: { dataset: { num: 'w' }, value: '1.234' } });
+  eq(S.X.w, 1.24, 'paneInput: a field\'s slider on the page sets it through setNum, on its grid');
+  S.X.r = 2.5; S.X.dim = true; S.X.on = true;
+  const c3 = recCtx(), P3x = { w: 1024, h: 1536, regions: [] };
+  S.drawPane('net', c3, P3x, 40, 40, 944, 1500);
+  ok(c3.log.some(l => /^fillText\(Show: on,/.test(l)) && c3.log.some(l => /^fillText\(Dim: on,/.test(l)), 'the headset: the toggles\' headset words with on', c3.log.filter(l => /^fillText\((Show|Dim)/.test(l)).join(' / '));
+  S.CALLS.length = 0; P3x.regions.find(x => x.id === 'toggle:dim').fn();
+  ok(S.X.dim === false && S.CALLS.join('; ') === 'renderAll', 'the headset: the toggle\'s region pressed turns its field over', S.CALLS.join('; '));
+  const sg = S.sigMainX(); S.xToggle('dim'); ok(S.sigMainX() !== sg, 'sigMainX changes when a toggle\'s field turns over (the headset\'s panel drawn again)');
+}
+// the build's reading of XDEF's controls
+{
+  const { xdefCtls, rowKinds, ctlFaults, ctlWarnings, PART_FLOOR, CTL_PARTS, ROW_NEEDS, ROW_VARIANT } = await import('./story.mjs');
+  const XT = `const XDEF = {
+  'a b': { first: [3, 9], kind: ['int|null', 'int'], num: [{ min: 0, max: 15 }, null], set: (a, b) => 0 },
+  r: { first: 2.5, kind: 'num', num: { min: 0, max: 10, text: v => v + ' [mm]' }, param: 'ring_r' },
+  on: { first: false, kind: 'bool', toggle: 'Show', param: v => ({ ring_on: +v }) },
+  d: { first: true, kind: 'bool', toggle: { page: 'P', xr: 'X' } },
+  m: { first: 'x', kind: 'str' }, // num: { min: 0 } in a comment
+};\n`;
+  const C = xdefCtls(XT), s = n => { const c = C.get(n); return c ? [c.kind, +c.num, c.toggle, +c.param].join(',') : 'none'; };
+  eq(['a', 'b', 'r', 'on', 'd', 'm'].map(s).join(' | '), 'int|null,1,false,0 | int,0,false,0 | num,1,false,1 | bool,0,Show,1 | bool,0,true,0 | str,0,false,0', 'xdefCtls: each field\'s kind, num, toggle (its words where a string) and param, read off the text (an entry of two: its lists; a comment no control)');
+  ok(xdefCtls('const PANES = {};\n') === null, 'xdefCtls: no XDEF: null');
+  const rk = (keys, c = C) => { const k = rowKinds({ keys: new Map(keys) }, c); return k.page.join(',') + '/' + k.xr.join(','); };
+  eq([rk([['field', 'r']]), rk([['field', 'on']]), rk([['field', 'm']]), rk([['toggle', 'on']]), rk([['field', 'r'], ['only', 'page']]), rk([['field', 'on'], ['head', true]]), rk([['field', 'r']], null)].join(' | '),
+    'num/num | toggle/toggle | / | toggle/toggle | num/ | toggle/head,toggle | /', 'rowKinds: a field row read as its field\'s control (num, toggle; neither: none), only and head as before; no XDEF read: none');
+  ok(ROW_NEEDS.page.toggle.join(' ') === 'chip paneItems TOGGLE xToggle' && ROW_NEEDS.xr.toggle.join(' ') === 'flow paneItems TOGGLE xToggle' && ROW_VARIANT.field === 'paneRows~2' && ROW_VARIANT.toggle === 'paneRows~2', 'ROW_NEEDS: a toggle row draws with chip or flow, paneItems, TOGGLE and xToggle; ROW_VARIANT: field and toggle rows need paneRows~2');
+  ok(CTL_PARTS.length === 15 && CTL_PARTS.every(n => PART_FLOOR[n] === 340), 'PART_FLOOR: each of the controls\' parts (CTL_PARTS) is 340\'s', CTL_PARTS.filter(n => PART_FLOOR[n] !== 340).join(' '));
+  const USE = '//#use NUM TOGGLE xParams xOk~2 xApply exploreTargets~2 paneRows~2 ctlRow\n';
+  const PN = "const PANES = { s: [{ field: 'r' }, { field: 'on' }, { toggle: 'd' }, { field: 'a' }] };\n";
+  eq(ctlFaults(USE + XT + PN).join(' / '), '', 'ctlFaults: every control with its part, each row naming a field that gives it: none');
+  const F = (t, re, what) => { const f = ctlFaults(t); ok(f.some(m => re.test(m)), `ctlFaults: ${what}`, f.join(' / ') || '(none)'); };
+  F(USE + XT.replace("kind: 'bool', toggle: 'Show'", "kind: 'bool', num: { min: 0, max: 1 }, toggle: 'Show'") + PN, /XDEF's on gives a num \(a slider\) but its kind is 'bool'/, 'a num on a bool');
+  F(USE + XT.replace("kind: 'num', num:", "kind: 'num', toggle: 'R', num:") + PN, /XDEF's r gives a toggle \(a switch\) but its kind is 'num'/, 'a toggle on a number');
+  F(USE.replace('NUM ', '') + XT + PN, /XDEF's a and r give a num \(a slider\), which NUM reads, but the story does not take NUM: \/\/#use NUM in engine\/e4_explore\.js/, 'a num without the part NUM (the fields named with and)');
+  F(USE.replace('xOk~2', 'xOk') + XT + PN, /which xOk~2 reads, but the story does not take xOk~2 \(it takes xOk, which leaves it unread\)/, 'a num with xApply and xOk, not xOk~2');
+  ok(!ctlFaults(USE.replace('xOk~2 xApply ', '') + XT + PN).some(m => /xOk~2/.test(m)), 'ctlFaults: a num in a story with no xApply (no shared state) does not ask for xOk~2');
+  F(USE.replace('TOGGLE ', '') + XT + PN, /XDEF's on and d give a toggle \(a switch\), which TOGGLE reads/, 'a toggle without TOGGLE');
+  F(USE.replace('xParams ', '') + XT + PN, /XDEF's r and on give a param, which xParams reads/, 'a param without xParams');
+  F(USE.replace('exploreTargets~2', 'exploreTargets') + XT + PN, /the story takes exploreTargets, which does not: take exploreTargets~2 in its place/, 'a param with exploreTargets (F3\'s), not exploreTargets~2');
+  F(USE.replace('paneRows~2', 'paneRows') + XT + PN, /its PANES holds a field row, which only paneRows~2 turns into a row the panes draw: take paneRows~2 in place of paneRows/, 'a field row without paneRows~2');
+  F(USE.replace('paneRows~2', 'paneRows') + XT + PN, /its PANES holds a toggle row, which only paneRows~2/, 'a toggle row without paneRows~2');
+  F(USE + XT + "const PANES = { s: [{ field: 'm' }] };\n", /its PANES holds a row \{ field: 'm' \}, but XDEF gives m no num and no toggle/, 'a field row whose field gives neither');
+  F(USE + XT + "const PANES = { s: [{ field: 'zz' }] };\n", /its PANES holds a row \{ field: 'zz' \}, but XDEF gives zz no num and no toggle/, 'a field row naming no field');
+  F(USE + XT + "const F = 'r';\nconst PANES = { s: [{ field: F }] };\n", /\(write the field's name as a string\)/, 'a field row whose field is a name, not a string');
+  F(USE + XT + "const PANES = { s: [{ toggle: 'r' }] };\n", /its PANES holds a row \{ toggle: 'r' \}, but XDEF gives r no toggle/, 'a toggle row whose field gives no toggle');
+  ok(!ctlFaults("//#use paneRows\nconst XDEF = { n: { first: 1, kind: 'int' } };\nconst PANES = { s: [{ num: 'n' }, { sub: 'x' }] };\n").length, 'ctlFaults: a story before F4 (no control in XDEF, no field row): none');
+  const W = t => ctlWarnings(XT.replace("toggle: 'Show'", `toggle: '${t}'`));
+  ok(W('Labels').length === 1 && W('Subtitles').length === 1 && W('Show labels').length === 1 && W('sound effects').length === 1 && /reads as a setting that belongs to the device/.test(W('Labels')[0]) && !W('Show').length && !W('Labels on the map').length, 'ctlWarnings: a switch named as a device\'s setting (Labels, Subtitles, Show labels, sound effects) warned; Show and words of the story\'s own not', W('Labels').join(' / '));
 }
 console.log(`${checks - fails} of ${checks} checks ${fails ? 'passed, ' + fails + ' FAILED' : 'passed'} (made-up packages in ${TMP}${KEEP ? ', kept' : ', removed'})`);
 process.exit(fails ? 1 : 0);

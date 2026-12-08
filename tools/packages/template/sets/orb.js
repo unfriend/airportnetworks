@@ -19,19 +19,22 @@ SETS.orb = function (K) {
   set.group.add(core);
   const A = g.attributes.aA.array;
   return Object.assign(set, {
-    params: { orb_a: 1, orb_grow: 1, orb_spread: 0 },
+    // (orb_size and orb_core: explore mode's Size slider and Core switch drive them, each a field of XDEF that names its
+    // param, engine/e4_explore.js; the story leaves them at rest)
+    params: { orb_a: 1, orb_grow: 1, orb_spread: 0, orb_size: 1, orb_core: 1 },
     update(S, t) {
-      const s = clamp(S.orb_spread, 0, 1);
+      const s = clamp(S.orb_spread, 0, 1), z = S.orb_size;
       for (let i = 0; i < n; i++) {
         A[i] = prog(S.orb_grow, when[i] * 0.8, when[i] * 0.8 + 0.2);
-        for (let j = 0; j < 3; j++) P[3 * i + j] = lerp(home[3 * i + j], far[3 * i + j], s) * (0.9 + 0.1 * A[i]);
+        for (let j = 0; j < 3; j++) P[3 * i + j] = lerp(home[3 * i + j], far[3 * i + j], s) * (0.9 + 0.1 * A[i]) * z;
       }
       g.attributes.position.needsUpdate = true; g.attributes.aA.needsUpdate = true;
       core.rotation.set(t * 0.3, t * 0.4, 0);
-      core.scale.setScalar(0.6 + 0.4 * clamp(S.orb_grow, 0, 1));
+      core.scale.setScalar((0.6 + 0.4 * clamp(S.orb_grow, 0, 1)) * z * clamp(S.orb_core, 0, 1));
+      core.visible = S.orb_core > 0.01;
     },
     anchors: { core: [0, 0.25, 0], edge: () => [0.8, 0.3, 0] },
-    labels: [{ text: ['Core', 'a lit mesh'], at: 'edge', cls: 'amb', alpha: S => prog(S.orb_grow, 0.6, 1) }],
+    labels: [{ text: ['Core', 'a lit mesh'], at: 'edge', cls: 'amb', alpha: S => prog(S.orb_grow, 0.6, 1) * clamp(S.orb_core, 0, 1) }],
     cam: { default: [20, 14, 3.6, 0, 0, 0], close: [35, 8, 2.6, 0, 0, 0] },
     controls: [
       { key: 'view', label: 'View', options: [['default', 'Whole'], ['close', 'Close']] },

@@ -14,16 +14,20 @@ const isAirport = i => Number.isInteger(i) && i >= 0 && i < NET.N;
 // the shared state beyond the tab and the scene, described once (XDEF: its first value, its kind and check, its setter, which
 // with ui false changes its field and redraws, nothing more): the closures first (the pick and the path are worked out
 // with them), the airport picked (-1 none), the path's two ends (null: none; -1 an end not found), the hubs' order, the
-// globe's colour, pillars and route lines, the community shown (-1 none). Airports go by their index in the network
+// globe's colour, pillars and route lines, the community shown (-1 none). Airports go by their index in the network. The
+// two sliders the panes hold are their fields' num (F4: NUM, setNum, a room's value within its ends: tools/engine/SPEC.md,
+// "Each control described once"): the airports closed in the Closures tab (closeK) and the route lines' brightness in the
+// bar (routes); a slider moved by hand comes through the field's setter with ui true
 const XDEF = {
-  'closeMode closeK closed': { first: ['btw', 0, []], kind: ['str', 'int', 'int[]'], set: (m, k, c) => setClosures(m, k, c, false),
-    ok: (x, n) => (n === 'closeMode' ? MODES.some(m => m[0] === x) : n === 'closeK' ? x >= 0 && x <= 300 : x.every(isAirport) && new Set(x).size === x.length) },
+  'closeMode closeK closed': { first: ['btw', 0, []], kind: ['str', 'int', 'int[]'], set: (m, k, c, ui) => setClosures(m, k, c, !!ui),
+    num: [null, { label: 'Airports closed', min: 0, max: 300, step: 1, col: '#ff5a4b', text: v => v + (X.closed.length ? ` plus ${X.closed.length} by hand` : '') }, null],
+    ok: (x, n) => (n === 'closeMode' ? MODES.some(m => m[0] === x) : n === 'closed' ? x.every(isAirport) && new Set(x).size === x.length : true) },
   sel: { first: -1, kind: 'int', ok: i => i === -1 || isAirport(i), set: i => selectAirport(i, false) },
   pathEnds: { first: null, kind: 'int[]|null', ok: p => p.length === 2 && p.every(i => i === -1 || isAirport(i)), set: p => (p ? runPath(p[0], p[1], false) : xrClearPath()) },
   hubsBy: { first: 'deg', kind: 'str', in: ['deg', 'btw'] },
   color: { first: 'plain', kind: 'str', in: COLORS.map(c => c[0]), set: v => setView('color', v) },
   pillars: { first: 'off', kind: 'str', in: PILLARS.map(c => c[0]), set: v => setView('pillars', v) },
-  routes: { first: 0.65, kind: 'num', ok: r => r >= 0 && r <= 1.6, set: r => setRoutes(r) },
+  routes: { first: 0.65, kind: 'num', num: { label: 'Route line brightness', min: 0, max: 1.6, step: 0.05, col: '#46d9ff', text: v => v.toFixed(2) }, set: r => setRoutes(r) },
   iso: { first: -1, kind: 'int', ok: k => k >= -1 && k < COMM_NAMES.length },
 };
 //#use XKEYS xFirst
@@ -91,7 +95,7 @@ function setView(name, v) {
   X[name] = v;
   renderPane('bar'); updateExtraLabels();
 }
-const setRoutes = v => { X.routes = clamp(Math.round(v * 20) / 20, 0, 1.6); renderPane('bar'); };
+const setRoutes = v => { X.routes = clamp(Math.round(v * 20) / 20, NUM.routes.min, NUM.routes.max); renderPane('bar'); };
 function setHubsBy(b) { X.hubsBy = b; X.pillars = b; X.color = b; renderAll(); updateExtraLabels(); }
 function toggleIso(k) { X.iso = X.iso === k ? -1 : k; if (X.iso >= 0) sfxAct('grow', null, null, { dur: 1.5, pitch: 0.7 }); X.color = 'comm'; renderAll(); }
 // the airport picked, its routes lit (the ones the closures leave)
@@ -158,8 +162,7 @@ function xrSetPathEnd(i) {
 }
 const xrPathPreset = (s, t) => runPath(s, t);
 // the closures: the mode and how many close in its order, and those closed by hand (a list of airports)
-function setClosures(m, k, c, ui = true) { X.closeMode = m; X.closeK = clamp(Math.round(k), 0, 300); X.closed = c; updateClosures(ui); }
-const setCloseK = k => { k = clamp(Math.round(k), 0, 300); if (k !== X.closeK) setClosures(X.closeMode, k, X.closed); };
+function setClosures(m, k, c, ui = true) { X.closeMode = m; X.closeK = clamp(Math.round(k), NUM.closeK.min, NUM.closeK.max); X.closed = c; updateClosures(ui); }
 const toggleClosed = i => setClosures(X.closeMode, X.closeK, X.closed.includes(i) ? X.closed.filter(j => j !== i) : X.closed.concat(i));
 const setClosed = list => setClosures(X.closeMode, X.closeK, list);
 function updateClosures(ui = true) {
@@ -176,13 +179,9 @@ function updateClosures(ui = true) {
   if (X.pathEnds) runPath(X.pathEnds[0], X.pathEnds[1], ui, false);
   renderAll(); updateExtraLabels();
 }
-// the sliders the panes hold (NUM: the airports closed in the Closures tab, the route lines' brightness in the bar), set
-// in place (paneInput, numRow): a slider dragged on the page is kept while the pane is written again round it
-const NUM = { closeK: { label: 'Airports closed', min: 0, max: 300, step: 1, col: '#ff5a4b', text: v => v + (X.closed.length ? ` plus ${X.closed.length} by hand` : '') },
-  routes: { label: 'Route line brightness', min: 0, max: 1.6, step: 0.05, col: '#46d9ff', text: v => v.toFixed(2) } };
-const sOf = (o, v) => v, vOf = (o, s) => s;
-const setNum = (key, v) => (key === 'closeK' ? setCloseK(v) : key === 'routes' ? setRoutes(v) : 0);
-//#use numOf
+// the sliders the panes hold, from XDEF's num (NUM), set in place by hand (setNum: paneInput, numRow, the Closures tab's
+// steps in the headset): a slider dragged on the page is kept while the pane is written again round it
+//#use xOf xCtl NUM sOf vOf numOf xSet setNum syncNums
 
 // ------------------------------------------------------------ worked out --
 // an airport's reach and the network's connectedness, worked out once while the closures stay as they are
@@ -336,7 +335,7 @@ const PANES = {
       { sub: 'Close airports and see how much of the network still hangs together.', lines: 2 },
       { chips: MODES.map(([m, n]) => ({ id: 'cm:' + m, label: n, on: X.closeMode === m, act: () => setClosures(m, X.closeK, X.closed) })), ...B },
       { num: 'closeK' },
-      { chips: [-10, -1, 1, 10].map(d => ({ id: 'k' + (d > 0 ? '+' : '') + d, label: (d > 0 ? '+' : '−') + Math.abs(d), act: () => setCloseK(X.closeK + d) })), only: 'xr', px: 22, h: 52 },
+      { chips: [-10, -1, 1, 10].map(d => ({ id: 'k' + (d > 0 ? '+' : '') + d, label: (d > 0 ? '+' : '−') + Math.abs(d), act: () => setNum('closeK', X.closeK + d) })), only: 'xr', px: 22, h: 52 },
       { big: (r.pairs * 100).toFixed(1) + '%', col: r.pairs > 0.9 ? 'green' : r.pairs > 0.7 ? 'amber' : 'red', h: 72 },
       { sub: 'of airport pairs can still reach each other', lines: 1 },
       { stats: [['Largest group', `${(r.lcc * 100).toFixed(1)}%`, 'of airports in one connected piece'], ['Routes lost', fmt(r.lost), `of ${fmt(NET.E)}`]], only: 'page' },
@@ -377,7 +376,7 @@ function tabPicked(k) {
 // scene, then its fields); the camera, the headset's keyboard and the Paths tab's ends being picked are each person's own.
 // v: the shape of this state (7 December 2026: 1, the first described once; FORMAT networks-68)
 const COLLAB_V = 1;
-//#use xOk xApply collabState collabApply
+//#use xOk~2 xApply collabState collabApply
 function updateExtraLabels() {
   LBL.extra.forEach(L => { L.el.remove(); dropSprite(L); });
   LBL.extra = [];

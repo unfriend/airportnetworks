@@ -18,19 +18,22 @@
 //   warnings"); a main.js built whole (the kit in it) not read, a note said;
 // - check.mjs --engine on the engine's own parts: exit 0, its summary, each warning naming its file, its line and the part
 //   that holds that line;
-// - (F1, 8 December 2026; F2) the build on a made-up package from the template with a slider (a num row, AUTHORING.md
-//   section 5): built on the default e6_panels.js, the build adding //#use numRow (F2: no copy of the default); refused
-//   without the story's NUM; story.json's needs too low refused by the plain build with the lowest it can state, the
+// - (F1, 8 December 2026; F2; F4) the build on a made-up package from the template with its slider (since F4 XDEF's size,
+//   which gives num, placed by a field row; AUTHORING.md section 5): built on the default e6_panels.js, the build adding
+//   //#use numRow (F2: no copy of the default); refused without the part NUM (dropped from @explore-std), naming the line
+//   to add; (F4) refused: a toggle on a number field, a field row whose field gives neither control, a toggle row whose
+//   field gives no toggle (main.js as it was), and built with a warning: a switch named as a device's setting (Subtitles);
+//   the needs it states are the controls' floor (340) even while the checkout's shell is older; story.json's needs too low refused by the plain build with the lowest it can state, the
 //   lowest itself built without a word, a higher one built with a note; check.mjs naming the fix when PLAYWRIGHT_MODULE
 //   cannot be loaded, and its FILL IN warning (new.mjs's placeholders); then its own whole copy of the default without
 //   numRow refused (F1's message: the part, the //#use line, and //#extend named), and main.js left as it was; the copy
 //   with numRow built, nothing added; an //#extend panel built, numRow added;
 // - (the review of F1) what the build counts as a pane row (paneRowsOf): nothing inside a row (a list's items, a chips
 //   row's chips, a draw row's code), no key's value and no name's value, every row written in a list, pushed, concatenated,
-//   mapped or picked by a ternary; and the build on that package with a num key in a chips row's items, a table and a
-//   name's value, and the default e6_panels.js (no numRow, no NUM): built;
-// - (F1, browser) check.mjs --load on that package: passes with the slider (F2: on the default e6_panels.js; the headset's
-//   panel painted on every tab),
+//   mapped or picked by a ternary; and the build on that package with a num or field key in a chips row's items, a table
+//   and a name's value (its field rows taken out), and the default e6_panels.js: built, no numRow added;
+// - (F1, browser) check.mjs --load on that package: passes with the slider and the switch (F2: on the default
+//   e6_panels.js; the headset's panel painted on every tab; a shell of 340 or later, F4),
 //   fails once a row's headset drawing throws, naming the tab, and fails, once, where there is no headset panel to paint
 //   (XR.main taken away: a story the engine puts together always has one); skipped with --no-browser.
 // usage: node tools/packages/test-check.mjs [--no-browser]   (exits 1 on a failure)
@@ -211,55 +214,72 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   ok(got === 'chips | list,look | sub | draw | head,ctl | title,col | sub | num', 'paneRowsOf: the rows in lists, pushed, concatenated, picked and mapped; nothing inside a row, no key\'s or name\'s value', got);
 }
 
-// ---- (F1) the build: a slider row and its drawing parts, and needs; check.mjs --load painting the headset's panel
+// ---- (F1, F4) the build: the template's slider (since F4 a field of XDEF that gives num, placed by its row { field: 'size' })
+// and its drawing parts, and needs; the controls' faults the build refuses (F4); check.mjs --load painting the headset's panel
 {
   const TMP = tmp('check-f1-'), pkg = path.join(TMP, 'packages', 'numx'), src = path.join(pkg, 'src');
   fs.mkdirSync(src, { recursive: true });
   const TPL = path.join(ROOT, 'tools', 'packages', 'template');
   for (const f of fs.readdirSync(TPL)) if (!['README.md', 'minis.js'].includes(f)) fs.cpSync(path.join(TPL, f), path.join(src, f), { recursive: true });
-  const shell = +/const VERSION = '[a-z-]*v(\d+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1];
+  const { ADD_NOTE, PART_FLOOR } = await import('../engine/story.mjs');
+  // (F4: the template's controls are parts of PART_FLOOR.NUM's release, 340; the builds here state that floor even while the
+  // checkout's shell is older, and the browser part asks a shell of that release or later)
+  const shell = +/const VERSION = '[a-z-]*v(\d+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1], NEED = Math.max(shell, PART_FLOOR.NUM);
   const sj = (needs, more = {}) => fs.writeFileSync(path.join(pkg, 'story.json'), JSON.stringify({ key: 'numx', api: 1, version: '0.1.0', title: 'Slider test', kick: 'Test', col: '#8fd3ff',
     desc: 'A made-up package with a slider.', authors: 'test', list: 'experiments', needs, engine: 1, ...more }) + '\n');
   fs.writeFileSync(path.join(pkg, 'README.md'), 'A made-up package for tools/packages/test-check.mjs.\n');
-  sj(shell);
-  // the slider of AUTHORING.md section 5: a field n, its NUM, sOf, vOf, setNum, numOf, a num row in the Scene tab
+  sj(NEED);
+  // the slider of AUTHORING.md section 5 as the template writes it (F4): XDEF's size with its num and param, core with its
+  // toggle, each placed by a field row after the Scene tab's shared rows (sceneRows)
   const e4 = path.join(src, 'engine', 'e4_explore.js'), e6 = path.join(src, 'engine', 'e6_panels.js');
-  // (F3: the template's explore is its content and //#use @explore-std; the slider's lines go before the group's line, its
-  // row before the Scene tab's shared rows, sceneRows)
-  const e4o = fs.readFileSync(e4, 'utf8'), e4t = e4o.replace('const XDEF = {};', "const XDEF = { n: { first: 20, kind: 'int', ok: n => n >= 8 && n <= 400, set: n => setN(n) } };")
-    .replace(/^\/\/#use @explore-std$/m, "const NUM = { n: { label: 'Balls', min: 8, max: 400, step: 1, col: '#46d9ff', text: v => String(v) } };\n"
-      + 'const sOf = (o, v) => v, vOf = (o, s) => s;\nconst setNum = (key, v, ui) => setN(v, ui);\n//#use numOf\nfunction setN(v) { X.n = Math.round(Math.min(400, Math.max(8, +v))); }\n//#use @explore-std')
-    .replace('const PANES = { scenes: sceneRows };', "const PANES = {\n  scenes: () => {\n    return [\n      { num: 'n' },\n      ...sceneRows(),\n    ];\n  },\n};");
-  ok(/\{ num: 'n' \}/.test(e4t) && /^const NUM = /m.test(e4t) && /^\/\/#use numOf$/m.test(e4t), 'F1: the made-up slider is written into the template\'s explore (the template changed under the test?)');
-  fs.writeFileSync(e4, e4t);
+  const e4t = fs.readFileSync(e4, 'utf8');
+  ok(/^ {2}size: \{ first: 1, kind: 'num', num: \{ label: 'Size'/m.test(e4t) && /^ {2}core: \{ first: true, kind: 'bool', toggle: 'Core'/m.test(e4t) && /\{ field: 'size' \}, \{ field: 'core' \}/.test(e4t) && /^\/\/#use @explore-std$/m.test(e4t),
+    'F1, F4: the template\'s slider and switch are XDEF\'s size and core, placed by field rows (the template changed under the test?)');
   const build = () => { const r = spawnSync(process.execPath, [path.join(src, 'build.mjs'), '--root', ROOT], { cwd: ROOT, encoding: 'utf8' }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
   const main = () => (fs.existsSync(path.join(pkg, 'main.js')) ? fs.readFileSync(path.join(pkg, 'main.js'), 'utf8') : '');
-  const { ADD_NOTE } = await import('../engine/story.mjs');
   const added = () => main().includes('//#from e6_panels\n') && main().split('//#from e6_panels\n')[1].split('//#from e7_app\n')[0].endsWith(`//#use sigFoot drawFoot drawFootX\n${ADD_NOTE}\n//#use numRow\n`);
-  // (F2) no e6_panels.js of its own: the default, and the build adds numRow after its last //#use line
+  // (F2) no e6_panels.js of its own: the default, and the build adds numRow after its last //#use line (the field row read
+  // as its field's slider; the switch's row draws with parts the default and @explore-std hold)
   ok(!fs.existsSync(e6), 'F2: the made-up package holds no e6_panels.js (the template changed under the test?)');
   let r = build();
-  ok(r.code === 0 && /wrote packages\/numx\/main\.js/.test(r.out) && added(), 'F2: the slider builds on the default e6_panels.js, the build adding //#use numRow (with its comment) after the default\'s last //#use line', r.out);
+  ok(r.code === 0 && /wrote packages\/numx\/main\.js/.test(r.out) && added(), 'F2, F4: the slider\'s field row builds on the default e6_panels.js, the build adding //#use numRow (with its comment) after the default\'s last //#use line', r.out);
   const def = fs.readFileSync(path.join(ROOT, 'tools', 'engine', 'defaults', 'e6_panels.js'), 'utf8'), withNum = def.replace(/^(\/\/#use drawTabPane drawPane .*)$/m, '$1 numRow');
   ok(withNum !== def, 'F1: the default e6_panels.js has its drawPane line (the default changed under the test?)');
-  fs.writeFileSync(e4, e4t.replace(/^const NUM = .*\n/m, ''));
+  // (F4) the slider without the part NUM (dropped from the group): refused, naming the part and the line to add
+  fs.writeFileSync(e4, e4t.replace(/^\/\/#use @explore-std$/m, '//#use @explore-std -NUM'));
   r = build();
-  ok(r.code === 1 && /reads NUM\b/.test(r.out) && /declares no NUM/.test(r.out) && /engine\/e4_explore\.js/.test(r.out), 'F1: a num row without the story\'s NUM refused, saying where to declare it', r.out);
-  // (the review of F1) a num key in a chips row's items, in a table and in a name's value is no row: built with the
-  // default e6_panels.js (no numRow, and none added: F2) and no NUM of the story's own (the slider's row, its NUM and
-  // numOf taken out; XDEF's field kept, so the shared state's shape stays the one recorded)
-  fs.writeFileSync(e4, e4t.replace(/^const NUM = .*\n/m, '').replace(/^\/\/#use numOf\n/m, '').replace("      { num: 'n' },\n", '').replace('    return [\n', "    const W = { num: 'n' }, T = { k: { num: 'n', stats: [] } };\n    return [\n")
-    .replace('      ...sceneRows(),', "      { chips: [{ id: 'nest', label: 'Nested', num: 'n', act: () => {} }], only: 'page' },\n      ...sceneRows(),"));
-  ok(/num: 'n', act/.test(fs.readFileSync(e4, 'utf8')) && /const W = \{ num: 'n' \}/.test(fs.readFileSync(e4, 'utf8')), 'F1 review: the nested num keys are written into the template\'s explore (the template changed under the test?)');
+  ok(r.code === 1 && /\bNUM\b/.test(r.out) && /\/\/#use NUM\b/.test(r.out) && /engine\/e4_explore\.js/.test(r.out), 'F1, F4: a slider without the part NUM refused, saying the //#use line and where', r.out);
+  // (F4) the controls' faults: a toggle on a number, a field row whose field gives neither control, a toggle row whose
+  // field gives no toggle; each refused, main.js left as the last build wrote it; a switch named as a device's setting warned
+  const good = main();
+  for (const [t, re, what] of [
+    [e4t.replace("kind: 'num', num: { label: 'Size'", "kind: 'num', toggle: 'Big', num: { label: 'Size'"), /XDEF's size gives a toggle \(a switch\) but its kind is 'num'/, 'a toggle on a number field'],
+    [e4t.replace(/num: \{ label: 'Size'.*?\}, param/, 'param'), /its PANES holds a row \{ field: 'size' \}, but XDEF gives size no num and no toggle/, 'a field row whose field gives neither control'],
+    [e4t.replace("{ field: 'size' }, { field: 'core' }", "{ toggle: 'size' }, { field: 'core' }"), /its PANES holds a row \{ toggle: 'size' \}, but XDEF gives size no toggle/, 'a toggle row whose field gives no toggle'],
+  ]) {
+    ok(t !== e4t, `F4: ${what} written into the template's explore (the template changed under the test?)`);
+    fs.writeFileSync(e4, t);
+    r = build();
+    ok(r.code === 1 && re.test(r.out) && main() === good, `F4: ${what} refused by the build, main.js as it was`, r.out);
+  }
+  fs.writeFileSync(e4, e4t.replace("toggle: 'Core'", "toggle: 'Subtitles'"));
   r = build();
-  ok(r.code === 0 && /wrote packages\/numx\/main\.js/.test(r.out) && !main().includes(ADD_NOTE), 'F1 review: a num key inside a row, in a table or a name\'s value asks for no numRow and no NUM (built, nothing added)', r.out);
+  ok(r.code === 0 && /warning: .*XDEF's core is a switch named 'Subtitles', which reads as a setting that belongs to the device/.test(r.out), 'F4: a switch named as a device\'s setting builds, with a warning', r.out);
+  // (the review of F1) a num or field key in a chips row's items, in a table and in a name's value is no row: built with
+  // the default e6_panels.js (no numRow, and none added: F2); the field rows taken out (XDEF kept, so the shared state's
+  // shape stays the one recorded)
+  fs.writeFileSync(e4, e4t.replace("const PANES = { scenes: () => [...sceneRows(), { field: 'size' }, { field: 'core' }] };",
+    "const PANES = {\n  scenes: () => {\n    const W = { num: 'size' }, T = { k: { field: 'size', stats: [] } };\n    return [\n      { chips: [{ id: 'nest', label: 'Nested', num: 'size', field: 'size', act: () => {} }], only: 'page' },\n      ...sceneRows(),\n    ];\n  },\n};"));
+  ok(/num: 'size', field: 'size', act/.test(fs.readFileSync(e4, 'utf8')) && /const W = \{ num: 'size' \}/.test(fs.readFileSync(e4, 'utf8')), 'F1 review: the nested num and field keys are written into the template\'s explore (the template changed under the test?)');
+  r = build();
+  ok(r.code === 0 && /wrote packages\/numx\/main\.js/.test(r.out) && !main().includes(ADD_NOTE), 'F1 review, F4: a num or field key inside a row, in a table or a name\'s value asks for no numRow (built, nothing added)', r.out);
   fs.writeFileSync(e4, e4t);
   // needs: too low refused by the plain build with the lowest it can state; that lowest builds quietly; higher, a note
   sj(300);
   r = build();
   const fl = /the lowest needs packages\/numx can state is (\d+) \(/.exec(r.out);
-  // (338: the template's plumbing is the standard story and explore mode's parts since F3; the test asks a shell that has them)
-  ok(r.code === 1 && /story\.json's needs is 300, but main\.js names /.test(r.out) && fl && +fl[1] >= 338 && +fl[1] <= shell, 'F1: needs too low refused by the plain build, with the lowest it can state', r.out);
+  // (338: the template's plumbing is the standard story and explore mode's parts since F3; 340: its controls since F4)
+  ok(r.code === 1 && /story\.json's needs is 300, but main\.js names /.test(r.out) && fl && +fl[1] >= 340 && +fl[1] <= NEED, 'F1: needs too low refused by the plain build, with the lowest it can state', r.out);
   if (fl) {
     sj(+fl[1]);
     r = build();
@@ -270,21 +290,21 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
     const c = spawnSync(process.execPath, [path.join(src, 'build.mjs'), '--root', ROOT, '--check'], { cwd: ROOT, encoding: 'utf8' });
     ok(c.status === 0, 'F1: --check passes on what the plain build wrote', c.stdout);
   }
-  sj(shell);
+  sj(NEED);
   build();
   // check.mjs: PLAYWRIGHT_MODULE that cannot be loaded names the fix; new.mjs's placeholders warned
   r = spawnSync(process.execPath, [path.join(here, 'check.mjs'), pkg, '--load'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, PLAYWRIGHT_MODULE: path.join(TMP, 'none', 'index.mjs') } });
   ok(r.status === 1 && /could not start Chromium through Playwright: .*PLAYWRIGHT_MODULE names .*which Node cannot load: give a copy's index\.mjs/.test(r.stdout) && /AUTHORING\.md, section 10/.test(r.stdout), 'F1: check.mjs --load names the fix when Playwright cannot be loaded', r.stdout);
-  sj(shell, { kick: 'FILL IN: a short line above the title' });
+  sj(NEED, { kick: 'FILL IN: a short line above the title' });
   r = spawnSync(process.execPath, [path.join(here, 'check.mjs'), pkg], { cwd: ROOT, encoding: 'utf8' });
   ok(r.status === 0 && /^warn \S*numx\/story\.json: kick still says "FILL IN: a short line/m.test(r.stdout), 'F5: check.mjs warns on a field new.mjs left to fill', r.stdout);
-  sj(shell);
+  sj(NEED);
   if (!process.argv.includes('--no-browser')) {
     const load = () => spawnSync(process.execPath, [path.join(here, 'check.mjs'), pkg, '--load'], { cwd: ROOT, encoding: 'utf8', timeout: 280000 });
     r = load();
-    ok(r.status === 0 && /the headset's panel painted 2 times \(the story, 1 tab\)/.test(r.stdout), 'F1 (browser): check.mjs --load passes with the slider, the headset\'s panel painted in the story and on the tab', r.stdout + (r.stderr || ''));
+    ok(r.status === 0 && /the headset's panel painted 2 times \(the story, 1 tab\)/.test(r.stdout), 'F1 (browser): check.mjs --load passes with the slider and the switch, the headset\'s panel painted in the story and on the tab', r.stdout + (r.stderr || ''));
     // a row whose headset drawing throws: the page is fine, only the panel fails
-    fs.writeFileSync(e4, e4t.replace("      { num: 'n' },", "      { num: 'n' },\n      { html: () => '', draw: () => { throw new Error('a panel row that throws'); } },"));
+    fs.writeFileSync(e4, e4t.replace("{ field: 'size' },", "{ field: 'size' }, { html: () => '', draw: () => { throw new Error('a panel row that throws'); } },"));
     build();
     r = load();
     ok(r.status === 1 && /FAIL \S*numx \(loaded\) desktop: the headset's panel throws when painted \(explore's tab scenes\): Error: a panel row that throws/.test(r.stdout), 'F1 (browser): a row that throws in the headset\'s panel fails check.mjs --load, naming the tab', r.stdout + (r.stderr || ''));
