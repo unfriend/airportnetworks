@@ -69,8 +69,10 @@ sw.js` is the same number) and what it brought is `whatsnew.json` (the same box 
 test, what is untested); every earlier release has its own `whatsnew/networks-v<n>.json`. The room format is
 `grep -n "FORMAT = " shared.js | head -2`. Which commit each branch is at: `git fetch origin && git log --oneline -1
 origin/main origin/dev`. All twenty stories are packages (each with an `order` in its `story.json`). `dev` is the test place and goes ahead of
-`main`; `main` (what visitors get) moves only after the owner has tried `dev` and the full suites have run (as of 26
-November 2026 `main` was still at v135, so everything since is on `dev` only). The developer notebook's open notes:
+`main`; `main` (what visitors get) moves only after the owner has tried `dev` and the full suites have run (`main` stayed
+at v135 until 8 December 2026, when the owner moved it to v327 by a fast-forward: "push current dev to main, no more tests
+needed, i will go and test it on multiple headsets next and then i will run all the tests later"; the full suites on that
+release are still the owner's to run). The developer notebook's open notes:
 `node tools/notes/notes.mjs list` ("No new notes." on 26 November 2026).
 
 The log of every release from v96 to v213 (what it built, who asked, what was tested and what not) and the state as it was
