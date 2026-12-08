@@ -37,22 +37,22 @@
 - 2080: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
 - 2139: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
 - 2202: Real-world occlusion: bias, what it hides, tests (3.5 KB)
-- 2236: The developer notebook (`HOST.notes`, `notes.js`) (18.1 KB)
-  - 2268: Run logs (*Record a run*) (12.9 KB)
-  - 2384: Reading notes in a headset (v148) (2.4 KB)
-- 2410: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2540: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
-  - 2811: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
-- 2850: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2894: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2959: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 3003: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 3090: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3156: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3271: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3316: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3424: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3515: From CLAUDE.md (6.1 KB)
+- 2236: The developer notebook (`HOST.notes`, `notes.js`) (20.7 KB)
+  - 2268: Run logs (*Record a run*) (15.5 KB)
+  - 2411: Reading notes in a headset (v148) (2.4 KB)
+- 2437: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2567: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
+  - 2838: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
+- 2877: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2921: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2986: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 3030: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 3117: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3183: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3298: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3343: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3451: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3542: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -2368,6 +2368,33 @@ Spoken notes recorded in AR or VR (B or Y held), transcribed, with screenshots; 
     with still grips is that hand. `k=1` with `mv` near 0 and `aim` over 0.05 is someone pointing (30 s). A hand drawn with
     `n` 0 and a growing `gap` is a member whose presences stopped (3 s net). Hands that move on the sender (`mv` large) but
     are drawn where nobody stands point at the line-up (`al`, the room's shared space): compare two headsets' heads.
+- **Room lines** (v330; after the owner's "last time i lost my room circles setup when upgrading"): while a run records
+  (any run), the shared client writes one event, `room relay`, as its connection to the room changes (`shared.js`
+  `rline`, through `HOST.notes.roomLine(what, o)`; nothing is built while no run records: its fields come from a
+  function called only then). Every line has `what`, `code` (the room's), `via` (`relay`, `peer`, `local`) and
+  `bench: 1` for a bench room; then by `what`:
+  - `close`: `close` (the socket's close code), `reason` (its short reason, 40 characters). Example: `{ ev: 'room relay',
+    what: 'close', code: 'KQX', via: 'relay', close: 1001, reason: 'relay stopping' }`.
+  - `reconnect`: `in` (ms to the next try), `tries`. Example: `{ what: 'reconnect', code: 'KQX', via: 'relay', in: 2000,
+    tries: 2 }`.
+  - `no room` (a 4004): `copy` (this device was in it or keeps a copy, so it brings it back), `cam` (a camera, which
+    never does). Example: `{ what: 'no room', code: 'KQX', via: 'relay', copy: true, cam: false }`.
+  - `revive`: `status` (201 this device brought it back, 409 another was first, 0 a camera waiting, -1 failed with `err`),
+    `keys` (its refill), `st` (stations among them), `cam`. Example: `{ what: 'revive', code: 'KQX', via: 'relay',
+    status: 201, keys: 14, st: 3 }`.
+  - `welcome`: `st` (stations in the room as it came), `keys`, `members`, `refilled` (keys this device filled in),
+    `refilledSt` (stations among them). Example: `{ what: 'welcome', code: 'KQX', via: 'relay', st: 0, keys: 0, members: 1,
+    refilled: 14, refilledSt: 3 }`: the first device back after a restart that kept nothing.
+  - `version` (a 4006): `was` (`older`, `newer`, `other`), `room` (the room's version), `mine`, `kept` (a mirror write
+    of the refused room called off), `refill` (keys kept for the next try). Example: `{ what: 'version', code: 'KQX', via:
+    'relay', was: 'newer', room: 'networks-73', mine: 'networks-72', kept: true, refill: 0 }`.
+  - `fallback`: `to` (`peer`, `local`), `why`. Example: `{ what: 'fallback', code: 'KQX', via: 'relay', to: 'peer', why:
+    'no relay' }`.
+  - `back` (the relay again, `relayBack`): `made` (the room made there from this copy), `keys`; or `other` (a room of
+    another version there), or `cam: true` (a camera that found none and made none). Example: `{ what: 'back', code: 'KQX',
+    via: 'local', made: true, keys: 22 }`.
+  Read them with `node tools/notes/notes.mjs rooms <run id|log.json>`: a line each, beside the `room` rows and the run's
+  start and stop. Untested on a headset and on the real relays.
 - While on, `HOST.notes.frame(t)` takes every frame's interval and `HOST.perf.last()` (the story's script ms, triangles,
   draw calls, points; `HOST.perf` measures while a run is on, on a page too, and calls `aqStory` only in a session); a
   row a second (`RUN_COLS`), events for the story, mode, chapter, quality, session, visibility; parts to the relay's

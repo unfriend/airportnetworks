@@ -191,6 +191,14 @@
     if (LOG.length > 1000) LOG.splice(0, LOG.length - 1000);
     if (DEBUG) console.log('[shared]', ev, data || '');
   }
+  // the room lines of a run log (v330, notes.js roomLine; docs/agents/shell.md, "Room lines"): the relay's socket closing,
+  // reconnecting, a lost room and whether this device brought it back, each welcome, a version refusal, peer to peer or this
+  // device and back to the relay. Only while a run log records: o is a function, so nothing is built otherwise
+  function rline(what, o) {
+    const N = HOST.notes;
+    if (!N || typeof N.roomLine !== 'function' || !N.running()) return;
+    try { N.roomLine(what, Object.assign({ code: C.code, via: C.via || '' }, o ? o() : null, benchIs(C.code) ? { bench: 1 } : null)); } catch (e) { /* never in the way */ }
+  }
   // the shell's sound effects (sfx.js, HOST.sfx; on unless turned off): in a headset each comes from where it happens
   // (scene coordinates: the menu, a station's spot, a person), on a screen plain stereo (pan, -1 .. 1). sfxN counts the
   // sounds played, so a press that made a sound of its own (a lock, the menu closing) gets no click on top
@@ -833,10 +841,13 @@
   function later() {
     if (!C.want) return;
     clearTimeout(C.timer);
-    C.timer = setTimeout(connect, Math.min(15000, 1000 * Math.pow(2, Math.min(4, C.tries++))));
+    const ms = Math.min(15000, 1000 * Math.pow(2, Math.min(4, C.tries++)));
+    rline('reconnect', () => ({ in: ms, tries: C.tries }));
+    C.timer = setTimeout(connect, ms);
   }
   function closed(code, reason) {
     log('close', { code, reason, via: C.via });
+    rline('close', () => ({ close: code, reason: String(reason || '').slice(0, 40) }));
     if (!C.want) { C.status = 'off'; changed(); return; }
     C.status = 'connecting';
     // the relay (or its introduction server) wants its password: asked for, and the room waits (no peer to peer, no room on
@@ -857,7 +868,9 @@
       if (benchIs(C.code)) { benchGone(reason === 'bench' ? 'bench room gone' : 'no bench room'); return; }
       if (reason === 'bench') { const c = C.code; leave(false, false, 'a bench room'); autoFailed(c, 'a bench room'); changed(); return; }
       // (a room this device keeps a copy of: the relay forgot it, overnight or in a restart, and it comes back from here)
-      if (C.welcomed || localRooms().some(r => r.code === C.code)) { revive(); return; }
+      const copy = C.welcomed || localRooms().some(r => r.code === C.code);
+      rline('no room', () => ({ copy, cam: !!CAM.on }));
+      if (copy) { revive(); return; }
       const c = C.code, self = byItself();
       leave(false, false, 'no room');
       // (one joined by itself, by its place: the relay forgot it and nothing here brings it back; not again by itself, v279)
@@ -912,6 +925,14 @@
   const olderNote = () => `Room ${C.code} still runs version ${C.roomVer} on a device that has not updated: joining as soon as it has.`;
   function versionRefused() {
     const rv = C.roomVer, a = fmtN(rv), b = fmtN(FORMAT), code = C.code;
+    // (v330) refused right after a welcome, before the relay answered the hello (no members list since: helloOk): the relay
+    // sends the welcome before it checks the hello's version, so welcome() has already taken C.refill and armed mirror() to
+    // write the refused room's keys over this device's copy within 2 s. That write is called off (the copy is written, if at
+    // all, as it was) and the refill kept for the next try, so a device of another version keeps its own copy of the room
+    const kept = !C.helloOk && LOC.code === code && LOC.mirror;
+    if (!C.helloOk) { if (LOC.code === code) LOC.mirror = LOC.held = false; if (C.welRefill && !C.refill) C.refill = C.welRefill; }
+    C.welRefill = null;
+    rline('version', () => ({ was: a && b ? (a < b ? 'older' : a > b ? 'newer' : 'same') : 'other', room: rv || '', mine: FORMAT, kept, refill: C.refill ? C.refill.size : 0 }));
     if (a && b && a < b) {
       const t = performance.now();
       if (!C.olderAt) { C.olderAt = t; log('room older', { room: rv, mine: FORMAT }); }
@@ -972,6 +993,14 @@
   // the relay restarted and forgot the room: bring it back under its code, with what this page knew
   async function revive() {
     if (benchIs(C.code)) { benchGone('no revive of a bench room'); return; }   // (R1: a relay restarted without --keep would make it an ordinary room)
+    // (v330) a camera never brings a lost room back: it writes nothing to the room (camera mode), so a room it made again
+    // would be empty and the first device back with a copy would find it there (409) and fill only what it lacks. It asks
+    // again later, as after a lost connection, until a device that can write has brought the room back
+    if (CAM.on) {
+      C.note = 'Room ' + C.code + ' is not on the relay just now: this camera waits for a device in the room to bring it back.';
+      rline('revive', () => ({ status: 0, cam: true }));
+      later(); changed(); return;
+    }
     try {
       const r = await api('rooms', { app: 'networks', version: FORMAT, code: C.code });
       if (!r.ok && r.status !== 409) throw new Error('answer ' + r.status);   // 409: someone else brought it back first
@@ -980,7 +1009,8 @@
       // what this page knew goes back in where the room lacks it (a page that was never in it: this device's copy)
       C.refill = new Map(C.keys.size ? C.keys : locLoad(C.code).keys);
       log('revived', { code: C.code, keys: C.refill.size, first: r.ok });
-    } catch (e) { log('revive failed', { e: e.message }); later(); return; }
+      rline('revive', () => ({ status: r.status, keys: C.refill.size, st: [...C.refill.keys()].filter(k => ST_RE.test(k)).length }));
+    } catch (e) { log('revive failed', { e: e.message }); rline('revive', () => ({ status: -1, err: String(e.message).slice(0, 60) })); later(); return; }
     if (!C.want) return;
     C.tries = 0; connect();
   }
@@ -1024,6 +1054,7 @@
     else if (m.t === 'fx') onFx(m);
     else if (m.t === 'members') {
       const was = C.members; C.members = m.members || []; comeGo(was, C.members); presGone(was);
+      C.helloOk = true; C.welRefill = null;   // (the relay took the hello: versionRefused)
       if (C.status === 'older' && C.members.some(x => x.id === C.id && x.version === FORMAT)) movedOn();   // (the relay moved the room on with this device)
       changed();
     }
@@ -1098,11 +1129,17 @@
     // the relay's welcome: a room on this device that failed to reach it keeps it for the next try)
     const old = C.local ? null : C.refill;
     if (!C.local) C.refill = null;
+    // (v330: the refill kept until the relay has answered the hello, helloOk on its members list: a version refusal gives it
+    // back for the next try, versionRefused)
+    C.welRefill = old && old.size ? old : null; C.helloOk = false;
+    let ref = null;
     if (old && old.size) {
       const pairs = [...old].filter(([k]) => !C.keys.has(k)).map(([k, e]) => [k, e.v]).sort((a, b) => rank(a[0]) - rank(b[0]));
       for (let i = 0; i < pairs.length; i += 400) publish(pairs.slice(i, i + 400), true);
       log('refilled', { keys: pairs.length });
+      ref = pairs;
     }
+    rline('welcome', () => ({ st: Object.keys(m.keys || {}).filter(k => ST_RE.test(k)).length, keys: Object.keys(m.keys || {}).length, members: C.members.length, refilled: ref ? ref.length : 0, refilledSt: ref ? ref.filter(p => ST_RE.test(p[0])).length : 0 }));
     roomChanged(null, false);
     mirror();
     if (RL.keep && HOST.session) reloadKeep();   // (a headset back from Update the room, in its session before the room came)
@@ -1755,6 +1792,7 @@
   const fallback = why => (benchIs(C.code) ? benchGone('relay only: ' + why) : peerOn() ? goPeer(why) : goLocal(why));
   function goPeer(why) {
     log('peer to peer', { code: C.code, why });
+    rline('fallback', () => ({ to: 'peer', why: String(why || '').slice(0, 40) }));
     clearTimeout(C.openTimer);
     Object.assign(C, { via: 'peer', local: false, note: '', tries: 0 });
     connect(); changed();
@@ -1762,6 +1800,7 @@
   // failed: peer to peer could not be had (asked again, probe)
   function goLocal(why, failed) {
     log('local room', { code: C.code, why });
+    rline('fallback', () => ({ to: 'local', why: String(why || '').slice(0, 40) }));
     clearTimeout(C.openTimer);
     Object.assign(C, { via: 'local', local: true, peerNew: false, peerFail: !!failed && peerOn(), note: '', tries: 0, probeAt: performance.now() });
     connect(); changed();
@@ -1788,11 +1827,13 @@
     if (!p || !p.ok || !p.j || !p.j.proto) return false;
     const r = await api('rooms/' + code);
     if (r.ok && r.j && r.j.version && r.j.version !== FORMAT) {   // another version of the app there: asked again in 2 minutes
-      log('relay back', { code, other: r.j.version }); C.probeAt = performance.now() + 105000;
+      log('relay back', { code, other: r.j.version }); rline('back', () => ({ other: r.j.version })); C.probeAt = performance.now() + 105000;
       C.note = 'The relay has a room ' + code + ' of another version of the app: this one stays on this device.'; changed(); return true;
     }
     let made = false;
     if (r.status === 404) {
+      // (v330: a camera never makes a lost room again, revive; it stays here and asks again)
+      if (CAM.on) { rline('back', () => ({ cam: true, status: 404 })); return true; }
       const c = await api('rooms', { app: 'networks', version: FORMAT, code });
       if (!c.ok && c.status !== 409) return true;
       made = c.ok;
@@ -1804,6 +1845,7 @@
   }
   function toRelay(made) {
     log('relay back', { code: C.code, made });
+    rline('back', () => ({ made, keys: made ? C.keys.size : 0 }));
     locFlush();
     C.refill = made ? new Map(C.keys) : null;   // a room made there gets this device's keys (welcome)
     const ws = C.ws;

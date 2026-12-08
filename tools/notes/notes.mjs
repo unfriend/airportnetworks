@@ -286,6 +286,19 @@ if (cmd === 'list') {
     for (const k of keys.filter(k => /^(s|m)\d+$/.test(k))) if (!who || (k[0] === 'm' && new RegExp('(id|nm)=' + who.replace(/[^\w-]/g, ''), 'i').test(r[k])) || (who && k[0] === 's')) L.push('        ' + k + ' ' + r[k]);
   }
   console.log(L.join('\n'));
+} else if (cmd === 'rooms' && target) {
+  // (v330: the room lines of a run log, a line each: 'room relay' { what, code, via, ... } from the shared client (the relay's
+  // socket closing, reconnecting, a lost room and who brought it back, welcomes, version refusals, peer to peer or this device
+  // and back), beside the 'room' rows (joined, left) and the run's start and stop; docs/agents/shell.md, "Room lines")
+  let g;
+  if (existsSync(target)) { try { g = JSON.parse(readFileSync(target, 'utf8')); } catch (e) { die(target + ': not JSON'); } } else g = await getLog(target);
+  const evs = (g.rows || []).filter(r => !Array.isArray(r) && (r.ev === 'room relay' || r.ev === 'room' || r.ev === 'start' || r.ev === 'stop'));
+  const t0 = g.first || g.at || 0, L = ['Run ' + g.id + ': ' + evs.filter(r => r.ev === 'room relay').length + ' room lines'];
+  for (const r of evs) {
+    const keys = Object.keys(r).filter(k => k !== 'w' && k !== 'ev' && k !== 'what');
+    L.push(mmss(((r.w || t0) - t0) / 1000) + '  ' + (r.ev === 'room relay' ? pad(String(r.what || '?'), 10, true) : pad(r.ev, 10, true)) + '  ' + keys.map(k => k + '=' + r[k]).join(' '));
+  }
+  console.log(L.join('\n'));
 } else if (cmd === 'pull' && target) {
   for (const id of await ids(target)) { const r = await pull(id, out); console.log(join(r.dir, r.log ? 'perf.txt' : 'note.md')); }
 } else if (cmd === 'transcribe' && target) {
@@ -309,5 +322,5 @@ if (cmd === 'list') {
   await call('/api/notes/' + encodeURIComponent(target), { status: 'done' });
   console.log(target + ' marked done');
 } else {
-  die('Usage: node tools/notes/notes.mjs list [--all] | pull <id|new> [--out dir] | transcribe <id|new> [--model small] | done <id> | perf <run id|log.json> | hands <run id|log.json> [--who name] | perfrun <run id|result.json> [<run id|result.json>] [--md out.md]\nEnvironment: NOTES_RELAY, NOTES_TOKEN');
+  die('Usage: node tools/notes/notes.mjs list [--all] | pull <id|new> [--out dir] | transcribe <id|new> [--model small] | done <id> | perf <run id|log.json> | hands <run id|log.json> [--who name] | rooms <run id|log.json> | perfrun <run id|result.json> [<run id|result.json>] [--md out.md]\nEnvironment: NOTES_RELAY, NOTES_TOKEN');
 }

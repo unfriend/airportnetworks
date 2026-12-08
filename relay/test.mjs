@@ -1060,16 +1060,18 @@ async function roomSteps() {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-keep-')), file = path.join(dir, 'data', 'rooms.json');
     const args = ['--keep', file, '--timeout', '5', '--ping', '0.5', '--expire', '60'];
     const K1 = await start(args), rq = (P, m, p, o = {}) => req(m, p, { ...o, at: P.port });
-    ok((await rq(K1, 'GET', '/api/ping')).json().keep === true, '/api/ping says keep');
-    ok(/--keep: no .*rooms\.json yet/.test(K1.out), 'no file yet: said');
+    const p1 = (await rq(K1, 'GET', '/api/ping')).json();
+    ok(p1.keep === true && p1.keepOk === true && !('keepErr' in p1), '/api/ping says keep, and keepOk (v330: the file written at the start)');
+    ok(/--keep: no .*rooms\.json yet/.test(K1.out) && /Rooms are kept in .*rooms\.json/.test(K1.out), 'no file yet: said; the start line says the rooms are kept');
+    let o0 = null;
+    try { o0 = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* not written */ }
+    ok(o0 && o0.keep === 1 && o0.rooms.length === 0 && !fs.readdirSync(path.dirname(file)).some(f => f.endsWith('.tmp')), 'written once as it starts (no rooms yet), its folder made, no temporary file left');
     const code = (await rq(K1, 'POST', '/api/rooms', { body: N41 })).json().code;
     const m = await joinAt(K1, code, 'k1', { name: 'Kim', version: 'networks-41' });
     m.send({ t: 'set', batch: [['st.s1', { story: 'flock', x: 1, z: -2, yaw: 0 }], ['st.s1.x', { birds: 300 }]], cid: 'k-1' });
     await m.next(is('set', x => x.cid === 'k-1'));
-    for (let i = 0; i < 60 && !fs.existsSync(file); i++) await sleep(200);
-    let o = null;
-    try { o = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* not yet */ }
-    const row = o && o.rooms.find(r => r.code === code);
+    let o = null, row = null;
+    for (let i = 0; i < 60 && !row; i++) { await sleep(200); try { o = JSON.parse(fs.readFileSync(file, 'utf8')); row = o.rooms.find(r => r.code === code); } catch { /* not yet */ } }
     ok(row && row.seq === 1 && row.version === 'networks-41' && row.keys['st.s1.x'].v.birds === 300, 'written within 6 s of the change (its folder made), atomically (no temporary file left)');
     ok(!fs.readdirSync(path.dirname(file)).some(f => f.endsWith('.tmp')), 'no temporary file left');
     m.send({ t: 'set', batch: [['look', { labels: 'face', by: 'k1', at: 1 }]], cid: 'k-2' });
@@ -1115,8 +1117,18 @@ async function roomSteps() {
     const K4 = await start(args);
     ok(/could not be read/.test(K4.out) && fs.existsSync(file + '.bad') && (await rq(K4, 'GET', '/api/health')).json().rooms === 0, 'a file that is not JSON: said, kept aside as .bad, the relay starts with no rooms');
     await new Promise(r => { K4.once('exit', r); K4.kill('SIGTERM'); });
+    // (v330) a file the relay cannot write: said at the start, and ping's keepOk false with the error's code only (a path under
+    // a file, ENOTDIR, which fails for every user; a folder made read only would not stop root)
+    fs.writeFileSync(path.join(dir, 'afile'), 'x');
+    const K6 = await start(['--keep', path.join(dir, 'afile', 'rooms.json'), '--timeout', '5']);
+    const p6 = (await rq(K6, 'GET', '/api/ping')).json();
+    ok(p6.keep === true && p6.keepOk === false && p6.keepErr === 'ENOTDIR', `a --keep file that cannot be written: ping keep true, keepOk false, keepErr the code only (${p6.keepErr})`);
+    ok(/--keep: .*afile.rooms\.json cannot be written \(ENOTDIR\): rooms are NOT kept across restarts/.test(K6.out) && !/Rooms are kept in/.test(K6.out), 'the start line says plainly that the rooms are not kept');
+    ok(fs.readFileSync(path.join(dir, 'afile'), 'utf8') === 'x', 'nothing there written over');
+    await new Promise(r => { K6.once('exit', r); K6.kill('SIGTERM'); });
     const K5 = await start(['--timeout', '5']);
-    ok(!('keep' in (await rq(K5, 'GET', '/api/ping')).json()) && !/--keep/.test(K5.out), 'without --keep nothing of it');
+    const p5 = (await rq(K5, 'GET', '/api/ping')).json();
+    ok(!('keep' in p5) && !('keepOk' in p5) && !/--keep/.test(K5.out), 'without --keep nothing of it');
     K5.kill();
   });
 }

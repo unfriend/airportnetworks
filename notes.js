@@ -1298,6 +1298,15 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
       runEv(ev, x);
       return true;
     },
+    // (v330: the shared client's room lines, shared.js rline: one event, 'room relay', what first; the fields as runEvent's.
+    // docs/agents/shell.md, "Room lines"; node tools/notes/notes.mjs rooms <run> reads them)
+    roomLine(what, o) {
+      if (!R.on) return false;
+      const x = { what: String(what).slice(0, 20) };
+      for (const [k, v] of Object.entries(o || {}).slice(0, 20)) if (k !== 'w' && k !== 'ev' && k !== 'what') x[k] = typeof v === 'string' ? v.slice(0, 120) : typeof v === 'number' ? (isFinite(v) ? v : null) : typeof v === 'boolean' || v === null ? v : String(v).slice(0, 120);
+      runEv('room relay', x);
+      return true;
+    },
     runRows: () => R.rows.slice(), runCols: () => RUN_COLS.slice(),
     // (v330: recMax and hands, the room's recording's cap and the hand lines' interval, shortened by tests)
     runTest(o) { if (o && o.part) RUNT.part = +o.part; if (o && o.recMax) RUNT.recMax = +o.recMax; if (o && o.hands) RUNT.hands = +o.hands; if (o && 'tick' in o) runTick(); if (o && 'autoNext' in o) AU.next = +o.autoNext || 0; return Object.assign({}, RUNT); },

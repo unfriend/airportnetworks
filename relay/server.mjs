@@ -964,7 +964,10 @@ function setsSay(room) {
 // this relay does not have; one it read and that nobody has changed here since, when the file's is newer: its members
 // reconnect to it, 1012)
 const KEEP = OPT.keep ? path.resolve(String(OPT.keep)) : '';
-const KP = { dirty: false, busy: false, id: crypto.randomBytes(6).toString('hex'), mtime: 0, final: false, start: Date.now() };
+// (ok, err: whether the last write went in, and its error's code; v330: a Docker named volume new at /data took the image
+// folder's owner, root, and the relay running as node wrote nothing while /api/ping still said keep: so the file is written
+// once as the relay starts, and the start line and ping's keepOk say whether rooms are really kept)
+const KP = { dirty: false, busy: false, id: crypto.randomBytes(6).toString('hex'), mtime: 0, final: false, start: Date.now(), ok: null, err: '' };
 function keepTouch() { if (KEEP) KP.dirty = true; }
 // (each room's keys as JSON kept until its next write, v219: every 5 s while anything changed, every room was stringified
 // again, up to 4 MB each)
@@ -983,17 +986,40 @@ function keepWrite(final) {
   const text = keepOut(), tmp = `${KEEP}.${KP.id}${final ? '-stop' : ''}.tmp`;
   const done = err => {
     KP.busy = false;
-    if (err) { KP.dirty = true; log(`--keep: cannot write ${KEEP} (${err.code || err.message})`); return; }
+    keepSaid(err);
+    if (err) { KP.dirty = true; return; }
     try { KP.mtime = fs.statSync(KEEP).mtimeMs; } catch { /* gone */ }
   };
   if (final) { KP.final = true; try { fs.writeFileSync(tmp, text); fs.renameSync(tmp, KEEP); done(); } catch (err) { done(err); } return; }
   KP.busy = true;
   fs.promises.writeFile(tmp, text).then(() => (KP.final ? fs.promises.unlink(tmp) : fs.promises.rename(tmp, KEEP))).then(() => done(), done);
 }
+// the outcome of a write kept for /api/ping (keepOk, keepErr: the code only, never a path) and said when it changes (not
+// every 5 s while a folder stays unwritable)
+function keepSaid(err) {
+  const code = err ? String(err.code || 'error').slice(0, 32) : '';
+  if (err && (KP.ok !== false || KP.err !== code)) log(`--keep: cannot write ${KEEP} (${code}): rooms are NOT kept across restarts`);
+  else if (!err && KP.ok === false) log(`--keep: ${KEEP} written again: rooms are kept`);
+  KP.ok = !err; KP.err = code;
+}
+// the write at the start (v330): the rooms read back, or none, by the same temporary file and rename, so a folder the relay
+// cannot write is known at once. A file there that could not be read and could not be put aside is never written over: then
+// only the temporary file is tried (and removed: this relay's own)
+function keepProbe(state) {
+  const tmp = `${KEEP}.${KP.id}.tmp`;
+  try {
+    fs.writeFileSync(tmp, state === 'stuck' ? '' : keepOut());
+    if (state === 'stuck') fs.unlinkSync(tmp); else { fs.renameSync(tmp, KEEP); KP.dirty = false; KP.mtime = fs.statSync(KEEP).mtimeMs; }
+    keepSaid(null);
+  } catch (err) {
+    try { fs.unlinkSync(tmp); } catch { /* never made */ }
+    keepSaid(err);
+  }
+}
 // the file read back: its rooms, each key checked as a write is (anything else left out); null: none, or not one
 function keepRead() {
   let text = '';
-  try { text = fs.readFileSync(KEEP, 'utf8'); KP.mtime = fs.statSync(KEEP).mtimeMs; } catch (err) { return err.code === 'ENOENT' ? null : { error: err.code || err.message }; }
+  try { text = fs.readFileSync(KEEP, 'utf8'); KP.mtime = fs.statSync(KEEP).mtimeMs; } catch (err) { return err.code === 'ENOENT' || err.code === 'ENOTDIR' ? null : { error: err.code || err.message }; }
   let o;
   try { o = JSON.parse(text); } catch { return { error: 'not JSON' }; }
   if (!o || o.keep !== 1 || !Array.isArray(o.rooms)) return { error: 'not a file of rooms' };
@@ -1020,13 +1046,14 @@ function keepRead() {
   }
   return { by: typeof o.by === 'string' ? o.by : '', rooms: out, gone };
 }
+// (first: what the start's write may do: 'none' no file, 'read' read, 'aside' a bad one put aside, 'stuck' a bad one still there)
 function keepLoad(first) {
   const got = keepRead();
-  if (!got) { if (first) log(`--keep: no ${KEEP} yet (it is written once there is a room)`); return; }
+  if (!got) { if (first) log(`--keep: no ${KEEP} yet (written now, with no rooms)`); return 'none'; }
   if (got.error) {
     log(`--keep: ${KEEP} could not be read (${got.error})${first ? ': starting with no rooms, the file kept as ' + path.basename(KEEP) + '.bad' : ''}`);
-    if (first) try { fs.renameSync(KEEP, KEEP + '.bad'); } catch { /* gone */ }
-    return;
+    if (first) try { fs.renameSync(KEEP, KEEP + '.bad'); return 'aside'; } catch { return fs.existsSync(KEEP) ? 'stuck' : 'aside'; }
+    return 'stuck';
   }
   if (!first && got.by === KP.id) return;   // (this relay's own)
   let n = 0;
@@ -1044,10 +1071,11 @@ function keepLoad(first) {
   }
   if (first) KP.dirty = false;   // (the file has them as they are)
   if (n || first) log(`--keep: ${n} room${n === 1 ? '' : 's'} read ${first ? 'back' : 'again'} from ${KEEP}${first ? '' : ' (written by another relay)'}`);
+  return 'read';
 }
 if (KEEP) {
   try { fs.mkdirSync(path.dirname(KEEP), { recursive: true }); } catch { /* said as it is written */ }
-  keepLoad(true);
+  keepProbe(keepLoad(true));
   setInterval(() => { if (KP.dirty) keepWrite(false); }, 5000).unref();
   const look = setInterval(() => {
     if (Date.now() - KP.start > 120000) return clearInterval(look);
@@ -1336,7 +1364,7 @@ function api(req, res, url) {
   if (p === '/api/health' && req.method === 'GET') return json(res, 200, { ok: true, protocol: PROTO, rooms: rooms.size - benchLive() });   // (the bench's rooms not counted: SPEC 32.2)
   if (!authOk(req, res, givenToken(req, url))) return;
   // (versions: a room moves on to a newer version of the app, takeOver; reload: POST /api/rooms/<code>/reload, v136)
-  if (p === '/api/ping' && req.method === 'GET') return json(res, 200, { now: Date.now(), proto: PROTO, net: netOf(req), versions: 1, reload: true, ...(KEEP ? { keep: true } : {}), ...(WATCH ? { watch: true } : {}), ...(SCENES_ON ? { scenes: true } : {}), ...(NOTES_ON ? { notes: true } : {}), ...(BENCH ? { bench: true, benchScripts: BENCH_SCRIPTS, benchOverlay: !!OVERLAY, overlay: OVERLAY ? OVERLAY.ping() : null } : {}), ...(NETS_ON ? { nets: true } : {}), ...(UNLISTED ? { unlisted: true } : {}), ...(TRK ? TRK.ping() : {}), ...(OSC ? { osc: { out: OSC_OUT.length, in: OSC.inPort, trk: !!TRK } } : {}), snd: true, talk: true });
+  if (p === '/api/ping' && req.method === 'GET') return json(res, 200, { now: Date.now(), proto: PROTO, net: netOf(req), versions: 1, reload: true, ...(KEEP ? { keep: true, keepOk: KP.ok === true, ...(KP.ok ? {} : { keepErr: KP.err }) } : {}), ...(WATCH ? { watch: true } : {}), ...(SCENES_ON ? { scenes: true } : {}), ...(NOTES_ON ? { notes: true } : {}), ...(BENCH ? { bench: true, benchScripts: BENCH_SCRIPTS, benchOverlay: !!OVERLAY, overlay: OVERLAY ? OVERLAY.ping() : null } : {}), ...(NETS_ON ? { nets: true } : {}), ...(UNLISTED ? { unlisted: true } : {}), ...(TRK ? TRK.ping() : {}), ...(OSC ? { osc: { out: OSC_OUT.length, in: OSC.inPort, trk: !!TRK } } : {}), snd: true, talk: true });
   if (p === '/api/near' && req.method === 'GET') { const net = netOf(req); return json(res, 200, { net, rooms: nearRooms(net) }); }
   if (p === '/api/watch' && req.method === 'GET') return watchStream(req, res);
   if (p === '/api/rooms' && req.method === 'GET') {   // (--unlisted: none; a room is joined by its code, a link or on its network)
@@ -4133,7 +4161,8 @@ server.listen(OPT.port, OPT.host, () => {
   if (STORE) console.log(`All rooms together hold at most ${+(STORE / (1 << 20)).toFixed(2)} MB`);
   if (OPT.logs && LOG_TOKEN) console.log('Logs need the relay\'s log token (header X-Log-Token)');
   // (never the password itself)
-  if (KEEP) console.log(`Rooms are kept in ${KEEP} (written every 5 s when they changed and as the relay stops): a restart does not empty them`);
+  if (KEEP) console.log(KP.ok ? `Rooms are kept in ${KEEP} (written every 5 s when they changed and as the relay stops): a restart does not empty them` :
+    `--keep: ${KEEP} cannot be written (${KP.err}): rooms are NOT kept across restarts (the relay's user needs to write its folder; relay/README.md, --keep)`);
   if (TOKEN) console.log(`A password is needed (COLLAB_TOKEN or --token): everything but GET /api/health and the app's files; ${FAIL_MAX} failed attempts a minute from one address, then 429`);
   else if (PUB) console.log('No password (COLLAB_TOKEN): anyone who can reach the relay may use it');
   if ((per.length || PUB) && !OPT.proxy) console.log('No --proxy: behind a reverse proxy (Coolify\'s) every device would seem to be the proxy, one address for all (add --proxy 1)');

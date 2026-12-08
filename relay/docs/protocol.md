@@ -23,7 +23,7 @@ shared password](../README.md#the-shared-password-collab_token)).
 | request | answer |
 | --- | --- |
 | `GET /api/health` | `{ ok: true, protocol, rooms }`: the protocol number (1) and how many rooms (a count); open even with a password (health checks), and nothing more |
-| `GET /api/ping` | `{ now, proto, net, versions: 1, reload: true }`: relay time (ms), protocol number (1), the asker's network id (see [Rooms on this network](../README.md#rooms-on-this-network)), and since v136 that a room moves on to a newer version (`versions`) and takes reload orders (`reload`, below); with `--keep` also `keep: true`; with `--watch` also `watch: true`; with `--scenes` also `scenes: true`; with the notebook on (`--scenes`, `--notes`) also `notes: true`; with shared networks on (`--scenes`, `--nets`) also `nets: true`; with `--unlisted` (`--public`) also `unlisted: true` (no list of open rooms here); with `--trackers` also `trackers: true` and `trackersSeen` (how many trackers the bridge has sent in the last 5 s); with `--osc-out` or `--osc-in` also `osc: { out, in, trk }` (the number of targets, the UDP port or 0, `--trackers` on; never an address) |
+| `GET /api/ping` | `{ now, proto, net, versions: 1, reload: true }`: relay time (ms), protocol number (1), the asker's network id (see [Rooms on this network](../README.md#rooms-on-this-network)), and since v136 that a room moves on to a newer version (`versions`) and takes reload orders (`reload`, below); with `--keep` also `keep: true` and, since v330, `keepOk` (whether the file's last write, the first one at the start, went in) and with `keepOk: false` `keepErr` (the error's code only, such as `EACCES`, never a path); with `--watch` also `watch: true`; with `--scenes` also `scenes: true`; with the notebook on (`--scenes`, `--notes`) also `notes: true`; with shared networks on (`--scenes`, `--nets`) also `nets: true`; with `--unlisted` (`--public`) also `unlisted: true` (no list of open rooms here); with `--trackers` also `trackers: true` and `trackersSeen` (how many trackers the bridge has sent in the last 5 s); with `--osc-out` or `--osc-in` also `osc: { out, in, trk }` (the number of targets, the UDP port or 0, `--trackers` on; never an address) |
 | `GET /api/near` | `{ net, rooms: [{ code, name, members, stations, version }] }`: the rooms on the asker's network, those with people first (at most 20): `name` the first member's (by when they came), `members` a count. Never an address; with `--unlisted` no `name` either. A room that has a name (the room key `name`, `{ v, by, at }`, v146: a label for people, the code stays the address) gains `title` (cleaned: control, zero-width and bidi characters out, spaces collapsed, at most 40 characters; absent when the room has none), also with `--unlisted` and `--public`: the label is the room's own, shown on its network, and no member's name. `GET /api/rooms` rows gain `title` likewise. No log line prints a title |
 | `GET /api/watch` | with `--watch`: a stream of Server-Sent Events (see [Hot reload](operations.md#hot-reload---watch)); 404 without, 503 at 200 pages |
 | `POST /api/rooms` `{ app, version, code? }` | 201 `{ code }`: a new room, 3 letters A-Z. With `code`, that code if it is free (409 `{ error: 'taken', version }` if not, the room's version since v136): how a client brings back its room after a relay restart. 400 for a body that is not JSON or a bad code, 413 over 16 KB, 503 at 2000 rooms. With `--creates`: 429 (`Retry-After`) past an address's new rooms; a chosen `code` is also a lookup (`--guesses`: 409 counts, 429 past the budget) |
@@ -197,6 +197,12 @@ peer the room's id names the version, so the first updated device hosted a secon
   updates ask it to reload.
 - **`--keep <file>`** keeps the rooms across restarts (above): with it a deploy no longer empties them, so the old pages
   never make them again. On Coolify: step 6 of [Public hosting on Coolify](operations.md#public-hosting-on-coolify).
+  Until v330 neither Coolify relay ran with it (the owner, 8 December 2026: "last time i lost my room circles setup when
+  upgrading"): every deploy emptied every room, the first device back brought it back from its copy (`revive`), the
+  others filled in only what it lacked, and then each mirrored the room over its own copy. Since v330 the relay writes the
+  file once as it starts and says whether it could (`keepOk` in `/api/ping`, the start line), a camera never brings a
+  lost room back (it waits for a device in the room, which can write), and a device refused by version right after its
+  welcome keeps its own copy and its refill for the next try (`docs/agents/shared-rooms.md`, "Updating a room").
 - **Peer to peer** (no relay): every device that gets the order lets go of the old id as it reloads and claims the new
   version's (`lbinet-<FORMAT>-<code>`); the first back hosts from its copy, written as it went, and the rest link to it,
   so the room does not split as long as every device got the order. Not yet: a device of a newer version that finds no
@@ -204,7 +210,7 @@ peer the room's id names the version, so the first updated device hosted a secon
   the old id until its own live update reloads it.
 - What is still untested until tried on real devices: the timings over real Wi-Fi with ten headsets (the service worker's
   4 s fallback there), *Enter VR to continue* after an order on a Quest, `--keep` on Coolify's volume through a rolling
-  deploy, and frozen tabs on Android.
+  deploy (both relays have it from the v330 deploy on), and frozen tabs on Android.
 
 ## Introduction server for peer to peer (`/peerjs`)
 

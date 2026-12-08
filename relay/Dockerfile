@@ -12,6 +12,9 @@ WORKDIR /app
 RUN apk add --no-cache ffmpeg
 # the app and the relay; .dockerignore leaves out the tools, their data and the git history
 COPY . .
+# /data for --keep (relay/README.md, --keep; v330): a named volume new at /data takes the owner of the image's folder there, so
+# it is made here for node; without it the volume would be root's and the relay (USER node) could keep no rooms in it
+RUN mkdir -p /data && chown node:node /data
 USER node
 EXPOSE 8787
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \

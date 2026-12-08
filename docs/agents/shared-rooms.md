@@ -73,29 +73,29 @@
   - 2510: Places: a calibration kept per room (10.6 KB)
 - 2614: The explore view and others' moves (4.1 KB)
   - 2625: Others' moves, smooth (3.1 KB)
-- 2658: The relay (25.0 KB)
-  - 2696: Updating a room (8.7 KB)
-  - 2781: The relay's password (2.8 KB)
-  - 2811: The studio's scenes on the relay (4.7 KB)
-  - 2858: The studio's scenes in R2 (5.1 KB)
-- 2909: How a story hooks into the room (14.9 KB)
-  - 2931: The hooks every story keeps (6.3 KB)
-  - 3000: The pointer, grab, begin and update lines (2.3 KB)
-  - 3032: The lines that changed in v145, and the idle frame (4.6 KB)
-- 3081: What stories share (16.6 KB)
-  - 3086: What each story shares (12.0 KB)
-  - 3116: The cell story's shared networks (1.7 KB)
-  - 3134: Rules that matter most (1.5 KB)
-  - 3160: Testing and what is not confirmed on headsets (1.3 KB)
-- 3175: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 3212: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 3228: The wire and who hears whom (3.3 KB)
-  - 3262: Sending, hearing and voices (4.0 KB)
-  - 3303: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 3359: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 3367: The bridge and the relay (v126) (3.6 KB)
-  - 3402: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 3476: From CLAUDE.md (2.0 KB)
+- 2658: The relay (28.0 KB)
+  - 2696: Updating a room (11.7 KB)
+  - 2807: The relay's password (2.8 KB)
+  - 2837: The studio's scenes on the relay (4.7 KB)
+  - 2884: The studio's scenes in R2 (5.1 KB)
+- 2935: How a story hooks into the room (14.9 KB)
+  - 2957: The hooks every story keeps (6.3 KB)
+  - 3026: The pointer, grab, begin and update lines (2.3 KB)
+  - 3058: The lines that changed in v145, and the idle frame (4.6 KB)
+- 3107: What stories share (16.6 KB)
+  - 3112: What each story shares (12.0 KB)
+  - 3142: The cell story's shared networks (1.7 KB)
+  - 3160: Rules that matter most (1.5 KB)
+  - 3186: Testing and what is not confirmed on headsets (1.3 KB)
+- 3201: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 3238: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 3254: The wire and who hears whom (3.3 KB)
+  - 3288: Sending, hearing and voices (4.0 KB)
+  - 3329: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 3385: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 3393: The bridge and the relay (v126) (3.6 KB)
+  - 3428: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3502: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -2709,7 +2709,8 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
     older app, which ignores the order, 3 s after the move; an older newcomer is refused (4006, its words naming the
     room's version: `the room runs version networks-42`); other versions only the same; the log `XYZ version
     networks-41 -> networks-42`.
-    - `/api/ping` says `versions: 1` and `reload: true` (and `keep: true` with `--keep`); a taken code's 409 names its
+    - `/api/ping` says `versions: 1` and `reload: true` (and `keep: true` with `--keep`, since v330 with `keepOk` and,
+      when that is false, `keepErr`, the error's code only); a taken code's 409 names its
       `version`. `POST /api/rooms/<code>/reload { n, to, shell, from }`: the order `{ t: 'fx', k: 'q.reload', v: { n,
       to, shell, by: '', from, at }, by: '' }` to every member whatever its version, `room.next` = `to` for 2 minutes;
       200 `{ ok, members, version }`, 404, 400, 405, 429 within 10 s of the last order to the room; the password as
@@ -2719,12 +2720,27 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
       starts (expired rooms and keys a write would refuse left out; a file that cannot be read kept aside as `.bad`),
       and for 2 minutes after the start the file looked at every second, another relay's write taken (a rolling
       update: a room missing here, or one nobody changed here since it was read, its members reconnecting).
+    - v330 (the owner, 8 December 2026: "last time i lost my room circles setup when upgrading, how can i best avoid
+      that?"; neither Coolify relay ran with `--keep` until then): the file is written once as the relay starts (the rooms
+      read back, or none, by the same temporary file and rename; `keepProbe`; a file there that could not be read nor
+      put aside is never written over), and the outcome kept (`KP.ok`, `KP.err`): the start line says `Rooms are kept in
+      <file>` or `--keep: <file> cannot be written (<code>): rooms are NOT kept across restarts`, ping's `keepOk` follows
+      every later write, and a failing write is logged when the outcome changes, not every 5 s (`keepSaid`). The image
+      makes `/data` for `node` (`relay/Dockerfile`). Both Coolify relays have `--keep /data/rooms.json --expire 604800`
+      and a volume at `/data` since 8 December 2026 (`relay/docs/operations.md`, step 6).
   - Waiting or reloading (`shared.js`, `versionRefused`, `movedOn`): the welcome's `version` is kept (`C.roomVer`,
     also from the refusal's words and a revive's 409). Refused (4006) by an older room: status `older`, the note *Room
     XYZ still runs version networks-41 on a device that has not updated: joining as soon as it has.*, tried again
     every 3 s (`C.want` kept; the welcome then keeps `older` until the relay takes it in, its members saying so, so
     the note does not flicker), given up after 2 minutes on a relay whose ping lacks `versions` (each try would keep
     the old room from expiring: `capsGet`).
+    - Refused right after a welcome (v330): the relay sends the welcome before it checks the hello's version, so
+      `welcome()` has already taken `C.refill` (published, but after the hello, so the relay drops it with the socket)
+      and armed `mirror()` to write the refused room's keys over this device's copy (`collabRoom.<code>`) within 2 s.
+      Until the relay has answered the hello (its members list: `C.helloOk`), a 4006 calls that write off
+      (`LOC.mirror` false: the copy is written, if at all, as it was) and gives the refill back (`C.welRefill`) for the
+      next try, so a device of another version keeps its own copy of the room and fills in what the room lacks once it
+      is taken in. A refusal later (the room moved on under a member: `takeOver`) leaves both alone.
     - By a newer room: status `newer`, `HOST.live.roomNewer` (above); log `room newer`; but while a reload order
       counts down here (`RL.pend`) it reloads in its turn as it was going to, neither at once nor asked in a headset
       (log `room newer: reloading in turn`, the note *... this device reloads in its turn.*), falling back to
@@ -2768,6 +2784,15 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
     reload`; the room not in yet: as its welcome comes; not the room's arc, which `arcStep` takes), instead of dropping it
     as every new session does; then `roomReload` goes. Alignment comes back as for any session (marks by their anchors,
     places, the check by eye).
+  - A lost room (4004 on a socket, as after a relay restart without `--keep`): a device that was in it or keeps a copy
+    brings it back (`revive`: `POST /api/rooms { code, version }`, 201, or 409 when another device was first, then its
+    keys as `C.refill` for the welcome to fill in what the room lacks, stations first). The first device back defines
+    the room; every device then mirrors the relay's keys over its own copy within 2 s (`mirror`, `locFlush`). A camera
+    never brings a lost room back (v330): it writes nothing (camera mode), so a room it made again would be empty and
+    others would only fill it in; it does not POST, says *Room XYZ is not on the relay just now: this camera waits for a
+    device in the room to bring it back.* and tries again with the lost connection's back-off (1, 2, 4, 8, 15 s) until a
+    device that can write has brought it back (`revive`; `relayBack` likewise makes no room for a camera). The run log's
+    room lines say each step (`docs/agents/shell.md`, "Room lines").
   - Peer to peer: each device that gets the order lets go of the old id as it reloads (`pagehide`) and claims the new
     version's; the first back hosts from its copy (written as it went), the rest link to it, so the room does not split
     as long as every device got the order. Not yet: a newer device finding no host on the new id does not look on the
@@ -2776,7 +2801,8 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
     `reloadState()`, `reloadTest(fn)` (fn(order) in place of the reload), `reloadClear()` and `format`; `HOST.live.roomNewer(code)`,
     `HOST.live.times(...)`. Untested on real devices: *Enter VR to continue* after an order on a Quest, the timings over
     real Wi-Fi with ten headsets and the service worker's 4 s fallback there, `--keep` on Coolify's volume through a
-    rolling deploy, frozen tabs on Android.
+    rolling deploy (both relays have it from the v330 deploy on: check the start line or ping's `keepOk`), a camera
+    waiting for a lost room and a refused device keeping its copy on real devices, frozen tabs on Android.
 
 ### The relay's password
 

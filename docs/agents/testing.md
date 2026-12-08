@@ -10,12 +10,12 @@
   - 305: `--only <words>` and `--block <id>` (1.7 KB)
   - 324: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 334: The headset bench: testing on the real Quest from the cloud (v232) (15.2 KB)
-- 483: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (18.6 KB)
-- 566: Other tools (38.9 KB)
-- 627: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 639: Known red results on this machine (24.8 KB)
-- 691: Traps for a test writer (12.1 KB)
-- 804: Useful URL hashes and the console (4.8 KB)
+- 483: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (18.8 KB)
+- 567: Other tools (38.9 KB)
+- 628: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 640: Known red results on this machine (24.8 KB)
+- 692: Traps for a test writer (12.1 KB)
+- 805: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -489,7 +489,8 @@ prints every flag, `--list --checks` every check's name under its round (689 at 
 rule, `fx`, timeouts, bad frames, static serving, the password), rooms on this network (`/api/near`, `--proxy`), the
 introduction server at `/peerjs`, `--watch`, the logs, the notebook, video conversion, OSC, live sound, Talk, trackers
 and the shared networks. Its parts run alone with `--nets`, `--logs`, `--notes`, `--video`, `--rooms`, `--osc`, `--snd`,
-`--talk` or `--trackers`.
+`--talk` or `--trackers`. Since v330 `--rooms` also checks that `--keep` writes its file as the relay starts and says
+whether it can (ping's `keepOk`, `keepErr`; the start line), with a writable folder and a path under a file.
 Since v293 it also checks the bench rooms (`node relay/test.mjs --bench`, `tools/bench/SPEC.md` 32.8): `POST /api/bench/rooms` only on a relay with
 `--bench`, with the password, POST only, its body checked, refused 403 through either of the main site's host names;
 the room in no list (`/api/rooms`, `/api/near`, health) and at most four alive; `--bench-expire` and `--bench-life`; the

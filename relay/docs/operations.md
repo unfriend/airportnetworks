@@ -249,10 +249,21 @@ November 2026): there, skip step 1, and the domain in step 5 works at once. A na
    - **`--keep /data/rooms.json`** (v136), added to `RELAY_ARGS` (`--proxy 1 --public --keep /data/rooms.json`), with a
      *Persistent Storage* volume mounted at `/data` (the resource's *Storages* tab: **+ Add**, *Volume Mount*, a name
      such as `relay-rooms`, *Destination Path* **`/data`**; the user `node` the image runs as must be able to write
-     there: Coolify's named volumes are, a bind mount of a host folder needs `chown 1000` on the host). Then a deploy no
+     there). A named volume is not writable by `node` as it is: new and empty, it takes the owner of the image's folder at
+     that place, and before v330 the image had no `/data`, so the volume was root's and the relay wrote nothing
+     (`--keep: cannot write` in the log) while `/api/ping` still said `keep: true`. Since v330 the image makes `/data`
+     for `node` (`relay/Dockerfile`), so a new volume there is writable; a volume made earlier that is still root's, or a
+     bind mount of a host folder, needs `chown 1000` on the host. Then a deploy no
      longer empties the rooms: the relay writes them there every 5 s when they change and as it stops, and the new one
      reads them back, so the pages still open simply reconnect to their room ([Rooms across updates](protocol.md#rooms-across-updates-v136)).
      Without the volume the file is the container's own and goes with each deploy (nothing worse than before).
+     **How to check** (since v330): the start line reads `Rooms are kept in /data/rooms.json ...`, never `--keep:
+     /data/rooms.json cannot be written (EACCES): rooms are NOT kept across restarts`; and `/api/ping` (with the
+     password) says `"keep":true,"keepOk":true` (`keepOk: false` comes with `keepErr`, the error's code). Since 8
+     December 2026 both resources (the main relay and the test place) have `--keep /data/rooms.json --expire 604800` in
+     `RELAY_ARGS` (main: `--proxy 1 --public --scenes r2 --keep /data/rooms.json --expire 604800`; the test place the same
+     flags added to its own) and a *Persistent Storage* volume at `/data`, each its own volume and its own file: a room
+     kept on one is never seen by the other. `--expire 604800` keeps an empty room a week (the default is 6 hours).
    - Logs stay off (they are off unless asked for), and that is right for now: the app sends no log token, so a
      public relay could not take a headset's alignment log anyway. To turn them on later (for a test that needs two
      headsets' numbers): a second variable **`RELAY_LOG_TOKEN`** = a long random string (`openssl rand -hex 24`; at least
@@ -333,7 +344,8 @@ proxy answers 502 Bad Gateway though the relay runs, as it did at first), `RELAY
 ([Scenes in Cloudflare R2](#scenes-in-cloudflare-r2), with `R2_PREFIX` as chosen, such as `main`). A GitHub webhook
 with *Auto Deploy* (step 9) makes it follow every push to `dev` within a minute or two (the image's layers with Node and
 ffmpeg stay cached; each deploy restarts the relay, and open rooms come back from the pages within seconds, or stay with
-`--keep /data/rooms.json` and a volume at `/data`, step 6, which both Coolify resources should have since v136).
+`--keep /data/rooms.json` and a volume at `/data`, step 6, which both Coolify resources have since 8 December 2026, written
+by the relay from v330 on: check the start line or ping's `keepOk`).
 
 **The headset bench on the test place** (`relay/README.md`, "The headset bench"; `tools/bench/SPEC.md` 21.6): `--bench`
 in its `RELAY_ARGS`, and since 30 November 2026 also `--bench-overlay` beside it (`--proxy 1 --public --scenes r2 --bench

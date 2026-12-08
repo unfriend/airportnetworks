@@ -7,14 +7,17 @@
     "To find the stuck hands: switch it on, leave the room as it is, switch it off, then read the logs with node tools/notes/notes.mjs hands <run id>.",
     "On the Debug tab Bench mode now sits beside Performance run and Hands-on test, so the new switch fits.",
     "A device that cannot send its log keeps it and sends it later, even after a new run began; one hidden or closed sends its last part at once. The relay keeps the newest 200 runs the switch made.",
+    "Rooms survive an update of the relay: the relay keeps them in a file, says at its start whether it can write that file, and a camera never brings a lost room back by itself. A device refused for another version keeps its own copy of the room, and run logs now say what happened to the room's connection.",
     "Shared rooms use format networks-72: an older release cannot join a newer room."
   ],
   "test": [
     "The collab round --recall: a page switches it on, a page and a pretend headset without developer mode record, the headset's hand lines for a still and a moving person, a page joining while it is on, the cap, a page without the password that leaves and keeps its log, the uploads spread out, and every log on the relay once switched off.",
-    "The relay's logs test lists a room's run as the room's, never as automatic, and keeps the newest 200 of them."
+    "The relay's logs test lists a room's run as the room's, never as automatic, and keeps the newest 200 of them.",
+    "The relay's test: a --keep file written at the start, ping's keepOk true, and an unwritable one said plainly at the start with keepOk false. The collab round --reload passes."
   ],
   "untested": [
     "In a room of real headsets: the switch, twenty headsets recording and sending at once, a headset taken off while it records, and whether the hand lines show why hands stay hanging.",
-    "On a headset: the new Debug tab rows and their notice."
+    "On a headset: the new Debug tab rows and their notice.",
+    "Keeping the rooms on the real relays across a deploy: untested until the v330 deploy (check the start line or ping's keepOk). A camera waiting for a lost room and the new room lines on real headsets."
   ]
 }
