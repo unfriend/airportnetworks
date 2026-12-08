@@ -52,6 +52,9 @@ HOST.bench.probe('datanet', async (api, args) => {
     + " best = { i, cos: Math.round(cos * 1000) / 1000, dist: Math.round(dist * 100) / 100, o: o.toArray(), p: p.toArray(), name: dnName(it, i) }; }"
     + " return best ? Object.assign(best, { tried }) : { none: true, tried }; })()";
   const S = () => api.peek(STATE);
+  // (what hand 1 points at now, as the studio's own pointing holds it; the network's last presses)
+  const HOVER = "(() => { const c = XR.ctrls[1], h = c && c.hover; return h ? { kind: h.kind, i: h.i === undefined ? null : h.i, part: h.part || null } : null; })()";
+  const LOG = '(DN.log || []).slice(-3)';
   const r2 = v => Math.round(v * 100) / 100;
   // (step 17: the fixed steps 'set' may take, each a fixed expression; and what is drawn after one)
   const SETS = { kinds: "STUDIO.dnetBench('kinds', 0)", reset: "STUDIO.dnetBench('reset', 0)" };
@@ -154,12 +157,17 @@ HOST.bench.probe('datanet', async (api, args) => {
   if (!a || a.none) throw new Error('no node a ray from the hand finds first (' + (a ? a.tried : 0) + ' tried)');
   const run = pressAt(a, 2.5, 1);
   await api.wait(800);   // (the pick held: what the hand points at, before its trigger)
-  const mid = S();
+  const mid = S(), midH = api.peek(HOVER);
+  // (the shell's thing the ray met first, when it did: the shell's own record of a press there, HOST.notesLink.pinHit)
+  let midShell = null;
+  if (midH && midH.kind === 'shell') try { const ph = HOST.notesLink && HOST.notesLink.pinHit ? HOST.notesLink.pinHit(1) : null; midShell = ph ? ph.hit : null; } catch (e) { midShell = String(e && e.message || e).slice(0, 80); }
   const r = await run;
   await api.frames(3);
   const after = S();
   const ok = after.sel.length === 1 && after.sel[0] === a.i;
-  if (!ok) throw new Error('the trigger on node ' + a.i + ' left the selection ' + JSON.stringify(after.sel));
+  // (a failure says what the hand pointed at before its trigger, the presses and frames the step made, and the network's
+  // last presses: where the trigger went)
+  if (!ok) throw new Error('the trigger on node ' + a.i + ' left the selection ' + JSON.stringify(after.sel) + ' (' + JSON.stringify({ hover: midH, shell: midShell, hov: mid.hov, pressed: r.pressed, frames: r.frames, hovers: r.hovers, usable: after.usable, log: api.peek(LOG) }) + ')');
   return { story: api.story(), item: s.id, node: a.i, name: a.name, dist: a.dist, cos: a.cos, tried: a.tried, hovered: mid.hov === a.i, tip: mid.tip, frames: r.frames, hovers: r.hovers, pressed: r.pressed,
     sel: after.sel, lit: after.stats ? after.stats.lit : null, card: after.card, picture: after.picture, draws: after.stats ? after.stats.draws : null, at: { o: a.o.map(r2), p: a.p.map(r2) } };
 });

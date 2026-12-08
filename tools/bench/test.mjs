@@ -1,4 +1,4 @@
-// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio|datanet|ghost|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|short|auto]
+// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio|datanet|ghost|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|short|auto|adb]
 // Starts its own relay (relay/server.mjs on a free port, loopback only, --static . --bench --token <random> --notes <a
 // temporary folder>), opens the app in headless Chromium as the smoke test's pretend Quest (tools/smoke.mjs's XR_SEAT
 // and FPS_FAKE, read out of it as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
@@ -1593,15 +1593,33 @@ async function autoSections() {
     const r2 = a2.length ? await api('/api/bench/jobs/' + a2[0].id) : { steps: [] };
     ok(a2.length === 1 && (await api('/api/bench/jobs/' + a1[0].id)).state === 'cancelled' && (await autos()).length === 1 && r2.steps.filter(s => s.cmd === 'open').map(s => s.story).join() === 'cdk5,crowds',
       'a newer update replaces the automatic plan still queued (cancelled) with one that measures both (' + (a2[0] ? a2[0].label : 'none') + ')');
-    // a cloud job queued for this headset: no automatic plan is posted until it has gone, then the newer update folded in
-    const cj = await api('/api/bench/jobs', { need: 'xr', hs: vhs, label: 'cloud waits', steps: [{ cmd: 'report' }] });
+    // a cloud job queued for this headset that this page can take now: no automatic plan is posted until it has gone, then
+    // the newer update folded in. (v246: only such a job holds the plan, as the relay hands them out; this page is in no
+    // session, so the job needs a page. The relay hands such a job to the page's next ask at once: the job stays queued only
+    // between two asks, so here the page's asks are answered "nothing" by this test, as an empty long poll is, without
+    // reaching the relay, until the job has gone; an ask already on its way when the route came is over 4 s on)
+    const noJob = async route => { await sleep(1500); await route.fulfill({ status: 204, body: '' }).catch(() => {}); };
+    await ctx.route('**/api/bench/next*', noJob);
+    await sleep(4000);
+    const cj = await api('/api/bench/jobs', { need: 'page', hs: vhs, label: 'cloud waits', steps: [{ cmd: 'report' }] });
     await vp.evaluate(() => { const s = JSON.parse(localStorage.getItem('benchSig')); s.pk = 'z'; s.fps.lbi = '0000000000000000'; localStorage.setItem('benchSig', JSON.stringify(s)); });
     await sleep(8000);
-    const held = await autos(), rep = await vp.evaluate(() => HOST.bench.state());
-    ok(held.length === 1 && held[0].id === a2[0].id, 'while a cloud job is queued for the headset no automatic plan is posted or replaced (' + held.map(r => r.label).join('; ') + ', ' + JSON.stringify(rep.auto || null) + ')');
+    const held = await autos(), rep = await vp.evaluate(() => HOST.bench.state()), cjNow = await api('/api/bench/jobs/' + cj.id);
+    ok(held.length === 1 && held[0].id === a2[0].id && cjNow.state === 'queued' && rep.auto && rep.auto.err === 'waits for the cloud\'s jobs',
+      'while a cloud job is queued for the headset no automatic plan is posted or replaced (' + held.map(r => r.label).join('; ') + ', the cloud job ' + cjNow.state + ', ' + JSON.stringify(rep.auto || null) + ')');
     await api('/api/bench/jobs/' + cj.id + '/cancel', {});
+    await ctx.unroute('**/api/bench/next*', noJob);
     const a3 = await waitAuto(/^after an update: lbi, cdk5, crowds$/);
     ok(a3.length === 1 && (await autos()).length === 1, 'once the cloud job has gone the newer update is posted, the one it replaced folded in (' + (a3[0] ? a3[0].label : (await autos()).map(r => r.label).join('; ')) + ')');
+    // (v246) a cloud job queued for a session this page is not in (need xr, no session here) holds nothing: the relay never
+    // hands it to this page, so the plan would wait for ever; a newer update replaces the plan still queued as before
+    const cx = await api('/api/bench/jobs', { need: 'xr', hs: vhs, label: 'cloud waits for a session', steps: [{ cmd: 'report' }] });
+    await vp.evaluate(() => { const s = JSON.parse(localStorage.getItem('benchSig')); s.pk = 'w'; s.fps.pet = '0000000000000000'; localStorage.setItem('benchSig', JSON.stringify(s)); });
+    const a4 = await waitAuto(/^after an update: pet, lbi, cdk5, crowds$/);
+    const cxNow = await api('/api/bench/jobs/' + cx.id);
+    ok(a4.length === 1 && (await autos()).length === 1 && !!a3[0] && (await api('/api/bench/jobs/' + a3[0].id)).state === 'cancelled' && cxNow.state === 'queued',
+      'a cloud job queued for a session this page is not in holds no automatic plan (v246): the newer update posted beside it (' + (a4[0] ? a4[0].label : (await autos()).map(r => r.label).join('; ')) + ', the cloud job ' + cxNow.state + ')');
+    await api('/api/bench/jobs/' + cx.id + '/cancel', {});
     for (const r of await autos()) await api('/api/bench/jobs/' + r.id + '/cancel', {});
     // (benchAsync from here: this page's version.json is answered by a route of this process)
     // a fingerprint the job expects that the site does not serve: the page waits (here 3 s), then fails the open saying both
@@ -1653,6 +1671,39 @@ async function ghostChecks(P, hs) {
   ok(ghIn && ghIn.controllers === 2 && ghIn.hands === 0 && /^0 hands, 2 controllers$/.test(ghIn.line) && ghStep && ghStep.inputs && ghStep.inputs.line === ghIn.line && /Inputs: 0 hands, 2 controllers; real presses 3 \(select 2, squeeze 1\)/.test(bench(['show', ghId]).out),
     'the job\'s report and its report step name the inputs, show says them and the presses (' + JSON.stringify({ ghIn, step: ghStep && ghStep.inputs }) + ')');
 }
+// ------------------------------------------------------------ the adb helper asking as adb (v238, v251)
+// node tools/bench/test.mjs --only adb runs this alone (the main test's relay, a page of its own there; the whole test runs it
+// on its headset's page). A helper that has not read the page's id asks as adb; with one page listed the relay puts it
+// beside that page, (as adb) in status's row, but only a page of the helper's own kind (v251: a Quest's helper never beside
+// a phone's or a desktop's page). The pretend headset is headless Chromium, whose report says desktop (perfrun.js's device,
+// from the browser's own user agent): there the helper is listed asking as adb and put beside no page. The page of the
+// helper's kind is a hello posted as a Quest's page posts it (its report's device headset), on a relay of its own, so that
+// it is the only page listed there
+async function adbRows(hs) {
+  const H = { Authorization: 'Bearer ' + PASS };
+  const rowOf = (out, id) => out.split('\n').find(l => l.includes(id)) || '';
+  // (the page's first hello may go before perfrun.js, which names the device, has loaded: a report naming none is an older
+  // page's, beside which any helper goes; the page says hello again within a minute)
+  let sa = bench(['status']), row = rowOf(sa.out, hs);
+  for (let i = 0; i < 75 && !/\| desktop \|/.test(row); i++) { await sleep(1000); sa = bench(['status']); row = rowOf(sa.out, hs); }
+  await fetch(BASE + '/api/bench/next?role=adb&wait=0', { headers: H });
+  sa = bench(['status']); row = rowOf(sa.out, hs);
+  ok(sa.code === 0 && /\| desktop \|/.test(row) && /\| - \|$/.test(row.trim()) && /asking as adb \(it has not read the page's id\) \(quest\)/.test(sa.out),
+    'status: a helper asking as adb is listed so, and put beside no desktop page (v251) (' + row.trim() + ')');
+  const ND = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-notes-'));
+  notesDirs.push(ND);
+  const RA = await relay(['--bench', '--token', PASS, '--notes', ND]), so = { relay: `http://127.0.0.1:${RA.port}` };
+  const QHS = 'quest' + crypto.randomBytes(2).toString('hex').slice(0, 3);
+  const hi = await fetch(so.relay + '/api/bench/hello', { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ hs: QHS, report: { phase: 'enter', device: 'headset', model: 'Quest 3', release: 'networks-v999' } }) });
+  await fetch(so.relay + '/api/bench/next?role=adb&kind=phone&wait=0', { headers: H });
+  const sp = bench(['status'], so), rp = rowOf(sp.out, QHS);
+  ok(hi.status === 200 && sp.code === 0 && /\| - \|$/.test(rp.trim()) && /asking as adb \(it has not read the page's id\) \(phone\)/.test(sp.out),
+    'status: a phone\'s helper asking as adb is put beside no Quest\'s page (v251) (' + rp.trim() + ')');
+  await fetch(so.relay + '/api/bench/next?role=adb&wait=0', { headers: H });
+  const sq = bench(['status'], so), rq = rowOf(sq.out, QHS);
+  ok(sq.code === 0 && /\| headset Quest 3 \|/.test(rq) && /\| \d+ s \(as adb\) \|$/.test(rq.trim()), 'status: a helper asking as adb is shown beside the one headset listening (' + rq.trim() + ')');
+}
 async function ghostRound() {
   const G = await page(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'ghost' });
   await waitPhase(G.p, 'enter');
@@ -1677,6 +1728,7 @@ try {
   if (ONLY === 'auto') { console.log('-- auto (' + el() + ')'); await autoSections(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'short') { console.log('-- short (' + el() + ')'); await shortRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'crowd') { console.log('-- crowd (' + el() + ')'); await crowdRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
+  if (ONLY === 'adb') { console.log('-- adb (' + el() + ')'); const A = await page(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'adb' }); await waitPhase(A.p, 'enter'); await adbRows((await state(A.p)).hs); await A.ctx.close(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'ghost') { console.log('-- ghost (' + el() + ')'); await ghostRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'whole') { await wholeChecks(); await wholeLive(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   await wholeChecks();
@@ -1699,11 +1751,7 @@ try {
   ok(st.code === 0 && st.out.includes(s0.hs) && st.out.includes('enter'), 'bench.mjs status: the headset listens (' + st.code + ')');
   ok(!st.out.includes(PASS) && !st.err.includes(PASS), 'the password is never printed');
   const HS = s0.hs;
-  // (v238) a helper that has not read the page's id asks as adb: with one headset listening, status shows it beside it
-  await fetch(BASE + '/api/bench/next?role=adb&wait=0', { headers: { Authorization: 'Bearer ' + PASS } });
-  const sa = bench(['status']);
-  const row = sa.out.split('\n').find(l => l.includes(HS)) || '';
-  ok(sa.code === 0 && /\| \d+ s \(as adb\) \|$/.test(row.trim()) && /asking as adb/.test(sa.out), 'status: a helper asking as adb is shown beside the one headset listening (' + row.trim() + ')');
+  await adbRows(HS);
   // (v238) a vrapi step for the helper without from and to (the last 30 s) or with sec; from without to refused
   const adbPost = b => fetch(BASE + '/api/bench/jobs', { method: 'POST', headers: { Authorization: 'Bearer ' + PASS, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(async x => ({ status: x.status, j: await x.json().catch(() => ({})) }));
   const va1 = await adbPost({ to: 'adb', steps: [{ cmd: 'vrapi' }] }), va2 = await adbPost({ to: 'adb', steps: [{ cmd: 'vrapi', sec: 10 }] }), va3 = await adbPost({ to: 'adb', steps: [{ cmd: 'vrapi', from: 5 }] });
