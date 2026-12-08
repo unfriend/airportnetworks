@@ -21,78 +21,78 @@
   - 641: Moved by anyone (1.1 KB)
   - 653: Cubes with a key (0.9 KB)
   - 664: Cubes that switch cubes (4.7 KB)
-- 707: Screens, paintings and the room scan (17.0 KB)
-  - 709: Screens: video and audio players (6.3 KB)
-  - 755: Link cards (4.2 KB)
-  - 795: Paintings: drawing in the air (4.3 KB)
-  - 829: The room scan (2.2 KB)
-- 856: Showing by kind of session, and cubes that change and start things (13.3 KB)
-  - 858: AR or VR only (1.2 KB)
-  - 872: Trigger cubes that change textures (4.0 KB)
-  - 909: Trigger cubes that start things (8.0 KB)
-- 981: Sounds (6.5 KB)
-  - 983: Sounds (1.8 KB)
-  - 1002: Sounds that follow a model (4.7 KB)
-- 1037: Cut-outs, groups, faces, tint and the colour picker (56.4 KB)
-  - 1039: Cut-outs (7.8 KB)
-  - 1095: Groups (4.9 KB)
-  - 1134: Prefabs (39.8 KB)
-  - 1493: Faces (0.9 KB)
-  - 1503: Tint and brightness (1.4 KB)
-  - 1518: The colour picker (1.6 KB)
-- 1525: Sequences, pressing, sends to the output page, streams (18.2 KB)
-  - 1527: Sequences (3.8 KB)
-  - 1542: A story's timing in the lane view (6.0 KB)
-  - 1551: Press and hover (2.2 KB)
-  - 1560: Sends to the output page (MIDI and OSC) (2.5 KB)
-  - 1567: The dub techno demo (0.9 KB)
-  - 1578: Streams, trails and loops on the beat (2.7 KB)
-- 1602: Networks (17.1 KB)
-  - 1604: Networks (Small World): the contract (17.1 KB)
-- 1761: Data networks (33.4 KB)
-  - 1763: Data networks (slice N2): the item (12.8 KB)
-  - 1879: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.7 KB)
-  - 1925: Data networks (NA): the look, sizes and brightness (4.7 KB)
-  - 1969: Data networks (V1): the viewer moved into shared parts (4.5 KB)
-  - 2012: Data networks (V2): outside editing (6.8 KB)
-- 2075: Shapes, locks, goggles and behaviours (17.4 KB)
-  - 2077: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
-  - 2135: VR goggles (2.3 KB)
-  - 2156: Behaviours (5.0 KB)
-  - 2199: Things on walls (3.7 KB)
-- 2232: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 2234: Motions (3.7 KB)
-  - 2269: Recorded paths (13.7 KB)
-  - 2387: The ghost, Pause and placing what moves (5.4 KB)
-  - 2436: A model's timeline (4.0 KB)
-  - 2474: As it moves: clip by distance (3.8 KB)
-- 2506: Editing, performance and saving (76.8 KB)
-  - 2508: Nothing see-through while editing (3.1 KB)
-  - 2538: Performance (4.6 KB)
-  - 2580: Editing without the cost (2.7 KB)
-  - 2606: Frame time while editing (v242) (48.8 KB)
-  - 3066: Editing (11.2 KB)
-  - 3166: The panes (5.3 KB)
-  - 3215: Saving (1.1 KB)
-- 3228: Example scenes, placement, shared rooms and trackers (20.7 KB)
-  - 3230: Example scenes (4.2 KB)
-  - 3268: Placement in a headset (3.0 KB)
-  - 3297: Shared rooms (0.7 KB)
-  - 3307: Trackers (0.5 KB)
-  - 3315: The Bliss XP room (example scene) (4.1 KB)
-  - 3350: The studio tour (example scene) (2.2 KB)
-  - 3373: Game screens (0.9 KB)
-  - 3384: The tracker guide (example scene) (2.9 KB)
-  - 3411: Untested on a headset (2.2 KB)
-- 3433: Live sound (v162) (0.9 KB)
-- 3444: Props on trackers and a character worn with them (6.5 KB)
-  - 3446: The trackers here (0.5 KB)
-  - 3453: Props (0.9 KB)
-  - 3464: A character worn with trackers (3.0 KB)
-  - 3493: Takes (0.6 KB)
-  - 3502: Mirror the visitor (1.5 KB)
-- 3519: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 3575: From CLAUDE.md (1.9 KB)
+- 707: Screens, paintings and the room scan (17.2 KB)
+  - 709: Screens: video and audio players (6.4 KB)
+  - 756: Link cards (4.3 KB)
+  - 796: Paintings: drawing in the air (4.3 KB)
+  - 830: The room scan (2.2 KB)
+- 857: Showing by kind of session, and cubes that change and start things (13.3 KB)
+  - 859: AR or VR only (1.2 KB)
+  - 873: Trigger cubes that change textures (4.0 KB)
+  - 910: Trigger cubes that start things (8.0 KB)
+- 982: Sounds (6.5 KB)
+  - 984: Sounds (1.8 KB)
+  - 1003: Sounds that follow a model (4.7 KB)
+- 1038: Cut-outs, groups, faces, tint and the colour picker (56.5 KB)
+  - 1040: Cut-outs (7.8 KB)
+  - 1096: Groups (4.9 KB)
+  - 1135: Prefabs (39.9 KB)
+  - 1495: Faces (0.9 KB)
+  - 1505: Tint and brightness (1.4 KB)
+  - 1520: The colour picker (1.6 KB)
+- 1527: Sequences, pressing, sends to the output page, streams (18.2 KB)
+  - 1529: Sequences (3.8 KB)
+  - 1544: A story's timing in the lane view (6.0 KB)
+  - 1553: Press and hover (2.2 KB)
+  - 1562: Sends to the output page (MIDI and OSC) (2.5 KB)
+  - 1569: The dub techno demo (0.9 KB)
+  - 1580: Streams, trails and loops on the beat (2.7 KB)
+- 1604: Networks (17.1 KB)
+  - 1606: Networks (Small World): the contract (17.1 KB)
+- 1763: Data networks (33.6 KB)
+  - 1765: Data networks (slice N2): the item (12.8 KB)
+  - 1881: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.7 KB)
+  - 1927: Data networks (NA): the look, sizes and brightness (4.7 KB)
+  - 1971: Data networks (V1): the viewer moved into shared parts (4.5 KB)
+  - 2014: Data networks (V2): outside editing (7.0 KB)
+- 2079: Shapes, locks, goggles and behaviours (17.4 KB)
+  - 2081: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
+  - 2139: VR goggles (2.3 KB)
+  - 2160: Behaviours (5.0 KB)
+  - 2203: Things on walls (3.7 KB)
+- 2236: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 2238: Motions (3.7 KB)
+  - 2273: Recorded paths (13.7 KB)
+  - 2391: The ghost, Pause and placing what moves (5.4 KB)
+  - 2440: A model's timeline (4.0 KB)
+  - 2478: As it moves: clip by distance (3.8 KB)
+- 2510: Editing, performance and saving (76.8 KB)
+  - 2512: Nothing see-through while editing (3.1 KB)
+  - 2542: Performance (4.6 KB)
+  - 2584: Editing without the cost (2.7 KB)
+  - 2610: Frame time while editing (v242) (48.8 KB)
+  - 3070: Editing (11.2 KB)
+  - 3170: The panes (5.3 KB)
+  - 3219: Saving (1.1 KB)
+- 3232: Example scenes, placement, shared rooms and trackers (22.2 KB)
+  - 3234: Example scenes (4.2 KB)
+  - 3272: Placement in a headset (4.5 KB)
+  - 3314: Shared rooms (0.7 KB)
+  - 3324: Trackers (0.5 KB)
+  - 3332: The Bliss XP room (example scene) (4.1 KB)
+  - 3367: The studio tour (example scene) (2.2 KB)
+  - 3390: Game screens (0.9 KB)
+  - 3401: The tracker guide (example scene) (2.9 KB)
+  - 3428: Untested on a headset (2.2 KB)
+- 3450: Live sound (v162) (0.9 KB)
+- 3461: Props on trackers and a character worn with them (6.5 KB)
+  - 3463: The trackers here (0.5 KB)
+  - 3470: Props (0.9 KB)
+  - 3481: A character worn with trackers (3.0 KB)
+  - 3510: Takes (0.6 KB)
+  - 3519: Mirror the visitor (1.5 KB)
+- 3536: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 3592: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -728,7 +728,8 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   videos into `videos/` as given, or with *Convert videos to MP4 (H.264)* on (off by default, kept on the device) through
   the relay's job (`POST /api/scenes/<name>/video`, `GET .../jobs/<job>`, its `ffmpeg` with libx264 and aac, 720p for
   Quest else 1080p, `--ffmpeg-video-limit`, the original under `originals/`; "Converting a video" in `relay/README.md`).
-  `STUDIO.screen(id)` and `STUDIO.screenClock` for tests. Untested on devices: a Quest's video decoder and the cost of a
+  Moved with the scene by *Move the scene to this circle* as an object is (since row SM, 8 December 2026: "Placement in
+  a headset"). `STUDIO.screen(id)` and `STUDIO.screenClock` for tests. Untested on devices: a Quest's video decoder and the cost of a
   1080p `VideoTexture`, the bar with a real ray, a screen's sound through HRTF, iPhone's video element through the context,
   a long video converted on Coolify.
   - Also from the v165 contract (`docs/history/studio-spec.md`, moved from `tools/studio/SPEC.md`):
@@ -761,8 +762,8 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   most 80 characters, `text` at most 200, `to` the address it opens (kept only when the shell's rule takes it, else `''`:
   a layout or a room record with a refused address shows a card that opens nothing), `col` its colour band (#rrggbb),
   `pic` one of the scene's own pictures (PNG, JPEG, WebP or GIF, at most 8 MB; never the linked site's). Placed, moved,
-  turned, sized, locked, grouped, duplicated, shown or hidden by a trigger cube or a sequence like a shape or a screen; a
-  trigger cube never opens one. FORMAT `networks-65`.
+  turned, sized, locked, grouped, duplicated, shown or hidden by a trigger cube or a sequence like a shape or a screen, and
+  moved with the scene by *Move the scene to this circle* (since row SM, 8 December 2026); a trigger cube never opens one. FORMAT `networks-65`.
 - **Its look:** a story card (kicker, title, text, a bottom line, a colour band) marked as a link: a link glyph and *LINK*
   as the kicker, the site's name with an arrow out of a box on the bottom line, and a folded top right corner. One
   canvas, 768 x 480, mipmapped (`scrTex`), drawn again only when its record, its picture, a colour preview or its asking
@@ -1344,10 +1345,11 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
     `x' = P + t + turn(k (x - P))`), so that it still follows. *Duplicate* of a linked copy gives a linked copy of the
     same prefab (`PREF.linkCopy`: its ids the duplicate's, its pose moved with it); the copy's own sequences are copied
     with it (acting on the duplicate's items) instead of gaining events for them, which would unlink the original. With
-    its circle only a copy with a member that moves there moves its pose (*Move the scene to this circle* moves objects,
-    shapes, empties, cubes, sounds and paintings, not screens, link cards or data networks: a copy of those alone keeps its
-    pose as they keep their places; a mixed one moves its pose with the rest, and its next version puts those members
-    where the pose says). Known drift: the pose moves by the move as asked, while a member held at a limit (a size at its
+    its circle a copy with a member that moves there moves its pose; since row SM (8 December 2026) *Move the scene to
+    this circle* moves every member kind (objects, shapes, empties, cubes, sounds, paintings, screens, link cards and data
+    networks), so every copy with a member here moves its pose, a copy made only of screens, link cards and data networks
+    too (until SM such a copy kept its pose as they kept their places), and stays linked (its pose changed in the same step:
+    `PREF.handEdits`). Known drift: the pose moves by the move as asked, while a member held at a limit (a size at its
     kind's limit, a place 1 km out) or rounded to the mm stays where its record takes it, so the pose and the members can
     part by millimetres (or by the held amount); the next follow puts the members where the pose says (each size held at
     the same limits by `PREF.posed`), and Undo takes it back.
@@ -2051,7 +2053,9 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   let go, kept through new selections, and written as the record's `card` (`dnCardMove`, `setRec`, no Undo step: `h: 1`
   ten times a second while held, then without `h`). *Back* beside the cross (shown only while it stands away) puts it
   beside the network again, for everyone (`dnBack`). Neither a move nor Back draws its canvases again (`cardDraws`). An Undo
-  of anything else never takes the card's place back (`undoList` keeps its current `card`); a locked story refuses moves.
+  of anything else never takes the card's place back (`undoList` keeps its current `card`), but for an Undo of *Move the
+  scene to this circle*, which moved the card with its network and takes it back with it (as it was, or, moved by hand
+  since, back through the circle: `circleBack`; row SM, "Placement in a headset"); a locked story refuses moves.
 - **The card of your own** (NETV's, `NETV.own()`): the node this device pressed last, its name, values and picture (one
   request with the shared card's of the same node), in the headset's menu as the page *Card* (`HOST.menuPage`, also a
   row of a room's limited menu: `docs/agents/shared-rooms.md`, "The menu: pages a story adds") with *Show it here* (its
@@ -3283,14 +3287,27 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   circle** (the Scene pane while editing at a studio station in a room, page and headset alike, with a note that the
   scene now stands on the room's spots and its circle is only the way in; `sceneToCircle`, `circleBlocks` in
   `engine/e6d_shapes.js`) takes every item's placed pose through this circle's spot (`x' = spot + turn(yaw) x`, the
-  station's record's `x`, `z` and `yaw`): the objects', shapes' and empties' places and turns, the cubes' places and yaws,
-  the sounds' places (one following something keeps its offset `o`; its own `p` is where it stands when what it follows
-  is not there) and a sound's own recorded path (its keys are in the scene's axes, so turned with it: `pathTurned`);
-  nothing in an item's own frame (cut-outs, offsets, the other items' paths, motions, behaviours; a motion about the
-  scene's x or z axis keeps that axis, so turns by other than quarter turns change its direction in the room). One change
-  (one Undo step), every record written, shared and saved; refused while the scene is locked (*Lock this story*: editing
-  is off then, so it is not offered) or while an item is locked in place (*Refused: Box is locked in place...*, naming
-  each, as a group's move does). The grip on nothing moves only the panel. In VR a dark floor with a faint 1 m grid and a
+  station's record's `x`, `z` and `yaw`): every kind with a place (`CIRC_KINDS`, the same kinds as `GROUP_KINDS`): the
+  objects', shapes', empties' and paintings' places and turns, and since row SM (the owner, 8 December 2026, late
+  evening, asked whether they should move too: *Move them too*) the screens', link cards' and data networks' too, a data
+  network's card where it was left with it (its record's `card`, V2: in the items' frame as its place is, so its place and
+  turn go through the spot, its `ts` kept and `h` let go); the cubes' places and yaws, the sounds' places (one following
+  something keeps its offset `o`; its own `p` is where it stands when what it follows is not there), a sound's own
+  recorded path (its keys are in the scene's axes, so turned with it: `pathTurned`) and a linked copy's pose (`pf`'s `at`
+  and `yaw`, P5: "Prefabs"); nothing in an item's own frame (cut-outs, offsets, the other items' paths, motions,
+  behaviours, a data network's nodes, pictures and labels; a motion about the scene's x or z axis keeps that axis, so turns
+  by other than quarter turns change its direction in the room). One change (one Undo step), every record written, shared
+  and saved; refused while the scene is locked (*Lock this story*: editing is off then, so it is not offered) or while an
+  item is locked in place (*Refused: Box is locked in place...*, naming each, as a group's move does; a screen, a link
+  card or a data network too). Undo keeps a data network's card where it stands (V2), except Undo of this move: each
+  data network's entry in the step keeps the circle and the card the move wrote (`circ`), and `undoList` puts the card
+  back as it was when nobody moved it since, else (moved by hand since, or first left somewhere after the move) back
+  through the circle with its network (`circleBack`), so it stays where it was left beside it. What does not move: what has no place (a group but for a linked copy's pose, a sequence, a Small World
+  network: its nodes and board are items and move), what is each device's own (hand trails, a data network's selection,
+  the card of your own), and the stage's floor and sky, drawn round the scene's origin. Known: a room scan is an object
+  (`addScan`, "The room scan") and moves as one, so after the move it no longer lines up with the real room; a thing on a
+  wall *in its direction* takes that direction from the scene's origin, so its wall can change. The grip on nothing moves
+  only the panel. In VR a dark floor with a faint 1 m grid and a
   soft sky (`stage`, round the scene's origin: at a station the room's); in passthrough none of it. Untested on a
   headset: how a scene on the room's frame feels at a circle across the room, and that a real room's frame lines it up.
 

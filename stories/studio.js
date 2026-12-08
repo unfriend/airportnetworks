@@ -12898,7 +12898,7 @@ function undo() {
 function undoList(list) {
   for (const u of list.slice().reverse()) {
     if (u.kind === 'v' && u.before) { const cur = STU.items.get(u.id); if (cur && cur.kind === 'v') u.before = Object.assign({}, u.before, { play: cur.rec.play }); }
-    if (u.kind === 'w' && u.before) { const cur = STU.items.get(u.id), b = Object.assign({}, u.before); delete b.card; if (cur && cur.kind === 'w' && cur.rec.card) b.card = cur.rec.card; u.before = b; }
+    if (u.kind === 'w' && u.before) { const cur = STU.items.get(u.id), b = Object.assign({}, u.before); delete b.card; if (cur && cur.kind === 'w' && cur.rec.card) b.card = u.circ ? circleBack(cur.rec.card, u.circ, u.before.card) : cur.rec.card; u.before = b; }
     if (u.kind === 'set') putSettings(u.before); else if (u.before) putItem(u.id, u.kind, u.before); else removeItem(u.id);
   }
   for (const it of STU.items.values()) { if (it.cutNote) it.cutNote = ''; if (it.note) it.note = ''; }
@@ -14260,7 +14260,7 @@ function settingsStep() {
 }
 function hooksOff() { HOOK.hide = false; HOOK.occ = null; hookCall('hide', false); hookCall('occ', null); }
 const CIRC = { note: '', c: '', at: 0, sc: '' };
-const CIRC_KINDS = ['o', 'p', 'e', 'c', 's', 'd'];
+const CIRC_KINDS = ['o', 'p', 'e', 'c', 's', 'd', 'v', 'k', 'w'];
 function circleSay(note, c) {
   Object.assign(CIRC, { note, c, at: performance.now(), sc: STU.scene });
   later(() => { if (CIRC.note && performance.now() - CIRC.at >= 11900) { CIRC.note = ''; dirty(true); } }, 12000);
@@ -14315,19 +14315,29 @@ function circleMove(S, pm) {
   const c = Math.cos(S.yaw), sn = Math.sin(S.yaw), r = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), S.yaw);
   const at = p => [clamp(S.x + c * p[0] + sn * p[2], -1000, 1000), p[1], clamp(S.z - sn * p[0] + c * p[2], -1000, 1000)];
   const turned = q => r.clone().multiply(new THREE.Quaternion().fromArray(q)).normalize().toArray();
+  const cardAt = C => Object.assign({ p: at(C.p), q: turned(C.q) }, C.ts !== undefined ? { ts: C.ts } : {});
   const gs = [...STU.items.values()].filter(g => g.kind === 'g' && g.rec.pf && members(g).some(m => CIRC_KINDS.includes(m.kind)));
+  const last = UNDO[UNDO.length - 1];
   change(() => {
     for (const it of its) {
       const R = it.rec;
       if (it.kind === 'c') setRec(it.id, { p: at(R.p), yaw: R.yaw + S.yaw });
       else if (it.kind === 's') setRec(it.id, Object.assign({ p: at(R.p) }, R.path ? { path: pm && pm.has(it.id) ? pm.get(it.id).path : pathTurned(R.path, r.toArray()) } : {}));
-      else setRec(it.id, { p: at(R.p), q: turned(R.q) });
+      else setRec(it.id, Object.assign({ p: at(R.p), q: turned(R.q) }, it.kind === 'w' && R.card ? { card: cardAt(R.card) } : {}));
     }
     for (const g of gs) setRec(g.id, { pf: Object.assign({}, g.rec.pf, PREF.poseMoved(g.rec.pf, [0, 0, 0], [S.x, 0, S.z], S.yaw, 1)) });
   }, its.map(it => it.id).concat(gs.map(g => g.id)));
+  const step = UNDO[UNDO.length - 1];
+  if (step && step !== last) for (const u of step) { const it = u.kind === 'w' && u.before ? STU.items.get(u.id) : null; if (it && it.kind === 'w') u.circ = { x: S.x, z: S.z, yaw: S.yaw, card: it.rec.card || null }; }
   circleSay(`Moved: ${its.length} item${its.length === 1 ? '' : 's'} now stand${its.length === 1 ? 's' : ''} round this circle (Undo takes it back).` + (pm && pm.size ? ` ${pm.size === 1 ? 'A sound\'s recorded path kept as a file was' : pm.size + ' sounds\' recorded paths kept as files were'} turned into a new file.` : ''), 'muted');
   sfxAct('place', 'world', null);
   return true;
+}
+function circleBack(now, C, was) {
+  if (was && NETVS.samePose(now, C.card)) return was;
+  const c = Math.cos(C.yaw), sn = Math.sin(C.yaw), dx = now.p[0] - C.x, dz = now.p[2] - C.z;
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -C.yaw).multiply(new THREE.Quaternion().fromArray(now.q)).normalize().toArray();
+  return Object.assign({ p: [clamp(c * dx - sn * dz, -1000, 1000), now.p[1], clamp(sn * dx + c * dz, -1000, 1000)], q }, now.ts !== undefined ? { ts: now.ts } : {});
 }
 function circleBlocks(B, st) {
   if (!st || !circleSpot()) return;
@@ -31545,7 +31555,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '56296d135fecbbca';
+const STUDIO_BUILD = '725b27f0e3d69b50';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

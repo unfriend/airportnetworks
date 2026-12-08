@@ -9257,10 +9257,17 @@ async function studioRound(dir) {
     // moving every item to the circle's spot transform of its old place (within 1 mm), one Undo step, every device's
     // records the same and the headset drawing them there; Undo takes it back. Set up first, so that nothing from the
     // round's earlier steps moves them: the four items without a motion, a path or a behaviour, nothing locked in place,
-    // no cube listing them (shown on every device), and the circle moved to a known spot away from the room's origin
+    // no cube listing them (shown on every device), and the circle moved to a known spot away from the room's origin. Since
+    // SM (the owner, 8 December 2026: "Move them too") a screen, a link card and a data network (its card left beside it, V2)
+    // are added here and move with the rest
     {
-    const IDS = ['box001', 'fig001', 'cube01', 'snd001'];
+    const IDS = ['box001', 'fig001', 'cube01', 'snd001', 'scr001', 'lnk001', 'dnt001'];
     await sp(B, `(() => { setEdit(true); select('');
+      change(() => {
+        putItem('scr001', 'v', norm('v', { name: 'Screen', p: [0.8, 1.6, -2.2], q: [0, 0.2588, 0, 0.9659], w: 1.2, list: ['tone.wav'] }));
+        putItem('lnk001', 'k', norm('k', { name: 'Link card', p: [-0.6, 1.4, -1.8], q: [0, -0.3827, 0, 0.9239], title: 'Network stories', to: 'https://stories.lbi-netmed.com/' }));
+        putItem('dnt001', 'w', norm('w', { name: 'Data network', p: [1.4, 1.1, -0.6], q: [0, 0.5, 0, 0.866], w: 1.5, src: 'data/none', card: { p: [2.3, 1.2, -0.4], q: [0, 0.5, 0, 0.866], ts: 1765000000000 } }));
+      });
       const ids = ${JSON.stringify(IDS)};
       for (const it of [...STU.items.values()]) {
         const patch = {};
@@ -9326,28 +9333,39 @@ async function studioRound(dir) {
     const u2 = await undoNow(), unl = await recs(A);
     const pr2 = await click(A, '#pane-scene [data-act="circle"]');
     const u3 = await undoNow();
-    const nMoved = await sp(A, `[...STU.items.values()].filter(it => ['o', 'p', 'e', 'c', 's'].includes(it.kind)).length`);
+    const KS = ['o', 'p', 'e', 'c', 's', 'd', 'v', 'k', 'w'];   // (every kind with a place: GROUP_KINDS; SM added screens, link cards and data networks)
+    const nMoved = await sp(A, `[...STU.items.values()].filter(it => ${JSON.stringify(KS)}.includes(it.kind)).length`);
     // (the move's step: every item it moved, once each, each with its record as it was just before the move)
     const unlMap = new Map(JSON.parse(unl)), step3 = JSON.parse(u3[1]);
     const stepOk = step3.length === nMoved && new Set(step3.map(u => u[0])).size === nMoved &&
-      step3.every(([id, kind, b]) => ['o', 'p', 'e', 'c', 's'].includes(kind) && unlMap.has(id) && JSON.stringify(b) === JSON.stringify(unlMap.get(id)));
+      step3.every(([id, kind, b]) => KS.includes(kind) && unlMap.has(id) && JSON.stringify(b) === JSON.stringify(unlMap.get(id)));
     const c = Math.cos(st1.yaw), sn = Math.sin(st1.yaw), want = {};
     for (const [id, r] of before) if (IDS.includes(id) && !(r.on)) want[id] = [st1.x + c * r.p[0] + sn * r.p[2], r.p[1], st1.z - sn * r.p[0] + c * r.p[2]];
     const after = await recs(A), same = [];
     for (const p of [B, C, H]) same.push(await sUntil(p, `${JSON.stringify(after)} === JSON.stringify([...STU.items.values()].filter(it => it.kind !== 'g').map(it => [it.id, it.rec]).sort((a, b) => (a[0] < b[0] ? -1 : 1)))`, 10000));
     const A2 = new Map(JSON.parse(after)), mvd = Math.max(...Object.entries(want).map(([id, w]) => dist(A2.get(id).p, w)));
     const cubeYaw = A2.get('cube01') ? A2.get('cube01').yaw : null, cube0 = before.find(b => b[0] === 'cube01')[1].yaw;
+    // (SM: the screen's, the link card's and the data network's turns turned with it, and the data network's card where it was
+    // left moved and turned as its network, its moment kept)
+    const qm = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+    const qa = (a, b) => { const n = x => Math.hypot(...x), d = Math.abs(a.reduce((s, v, i) => s + v * b[i], 0)) / (n(a) * n(b)); return 2 * Math.acos(Math.min(1, d)); };
+    const ry = [0, Math.sin(st1.yaw / 2), 0, Math.cos(st1.yaw / 2)], B0 = new Map(before), turns = {};
+    for (const id of ['scr001', 'lnk001', 'dnt001']) turns[id] = B0.has(id) && A2.has(id) ? +qa(A2.get(id).q, qm(ry, B0.get(id).q)).toFixed(5) : null;
+    const cb = B0.has('dnt001') && B0.get('dnt001').card, ca = A2.has('dnt001') && A2.get('dnt001').card;
+    const card = cb && ca ? [+dist(ca.p, [st1.x + c * cb.p[0] + sn * cb.p[2], cb.p[1], st1.z - sn * cb.p[0] + c * cb.p[2]]).toFixed(5), +qa(ca.q, qm(ry, cb.q)).toFixed(5), ca.ts === cb.ts] : null;
+    const smOk = ['scr001', 'lnk001', 'dnt001'].every(id => want[id] && turns[id] !== null && turns[id] < 0.001) && !!card && card[0] < 0.001 && card[1] < 0.001 && card[2];
     // (the room's records glide in over 0.25 s on the headset's own frames: drawn once they have landed)
     let R2 = await hRoom();
     for (let k = 0; k < 40 && off(R2) >= 0.001; k++) { await sleep(250); R2 = await hRoom(); }
-    check(`studio: Move the scene to this circle on a page is refused while an item is locked (it says which, nothing changes), then moves every item to the circle's spot transform of its old place (within ${(mvd * 1000).toFixed(3)} mm; the cube turned with it), one Undo step, every device's records the same and the headset drawing them there (within ${(off(R2) * 1000).toFixed(3)} mm)`,
+    check(`studio: Move the scene to this circle on a page is refused while an item is locked (it says which, nothing changes), then moves every item to the circle's spot transform of its old place (within ${(mvd * 1000).toFixed(3)} mm; the cube turned with it; a screen, a link card and a data network turned with it too, the data network's card where it was left with it), one Undo step, every device's records the same and the headset drawing them there (within ${(off(R2) * 1000).toFixed(3)} mm)`,
       locked0 && pr1 && /Box/.test(refused[0]) && /locked/.test(refused[0]) && u1[0] === 0 && refused[1] === JSON.stringify(before.find(b => b[0] === 'box001')[1].p) &&
-        u2[0] === 1 && pr2 && u3[0] === u2[0] + 1 && stepOk && Object.keys(want).length >= 3 && mvd < 0.001 && angle(cubeYaw, cube0 + st1.yaw) < 0.001 && same.every(Boolean) && off(R2) < 0.001,
-      JSON.stringify({ locked0, pr1, refused, u1: u1[0], u2: u2[0], u3: u3[0], stepOk, step3: step3.map(u => u[0]), nMoved, pr2, mvd, cubeYaw, cube0, yaw: st1.yaw, same, note: await sp(A, 'CIRC.note'), R2 }));
+        u2[0] === 1 && pr2 && u3[0] === u2[0] + 1 && stepOk && Object.keys(want).length >= 6 && mvd < 0.001 && angle(cubeYaw, cube0 + st1.yaw) < 0.001 && smOk && same.every(Boolean) && off(R2) < 0.001,
+      JSON.stringify({ locked0, pr1, refused, u1: u1[0], u2: u2[0], u3: u3[0], stepOk, step3: step3.map(u => u[0]), nMoved, pr2, mvd, cubeYaw, cube0, yaw: st1.yaw, turns, card, same, note: await sp(A, 'CIRC.note'), R2 }));
     await sp(A, 'undo()');
     const back = [];
     for (const p of [A, B, C, H]) back.push(await sUntil(p, `${JSON.stringify(JSON.stringify(before))} === JSON.stringify([...STU.items.values()].filter(it => it.kind !== 'g').map(it => [it.id, it.rec]).sort((a, b) => (a[0] < b[0] ? -1 : 1)))`, 10000));
-    check('studio: Undo takes the move back on every page and the headset', back.every(Boolean), JSON.stringify({ back }));
+    check('studio: Undo takes the move back on every page and the headset (the data network\'s card too, as it was)', back.every(Boolean), JSON.stringify({ back }));
+    await sp(B, `(deleteItems(['scr001', 'lnk001', 'dnt001']), select(''), 0)`);   // (SM's three gone again: the round goes on as before)
     }
 
     // ---- a circle made for one scene, as the shell writes it (st.<id> with the studio, st.<id>.x naming the scene, in one
