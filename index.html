@@ -6746,7 +6746,9 @@ HOST.bare = (function () {
     // the Stories screen is the landing page (no address, or #stories); a shared story link opens that story
     HOST.start(key, true, back).then(() => {
       if (hp.has('experiments') && !back) HOST.menu.open('experiments');   // (#experiments: the Stories screen on its Experiments set)
-      // (in a room, not over the story of the station the room gave this page meanwhile)
+      // (in a room, not over the story of the station the room gave this page meanwhile; the boot's start is over, run,
+      // dropped or refused, so a later start of the same story is a person's again)
+      if (inRoom && HOST.collab.booting) HOST.collab.booting('');
       const L = inRoom && HOST.collab.live(), atSt = !!L && L.story === HOST.curKey;
       if (back ? back.picking : !keys.some(k => hp.has(k)) && !hp.has('t') && !hp.has('explore') && !atSt) HOST.openPicker();
       HOST.live.restored(back);
