@@ -1,0 +1,14 @@
+{
+  "version": "networks-v326",
+  "date": "2026-12-08",
+  "new": [
+    "With developer mode on, the Stories screen's foot and More have a small Architecture link. It opens the architecture page, how the app is built with every number counted from the builds, in a new tab.",
+    "On the headset bench and during the performance run the link opens nothing, by a click, a middle click or with Ctrl or Cmd held. The headset's own menu has no such link."
+  ],
+  "test": [
+    "The smoke block developer mode checks the link: hidden with developer mode off, shown at once when it is switched on, its address the architecture page beside the app, a new tab, held on the bench, and last in More on a narrow screen."
+  ],
+  "untested": [
+    "The link on a real phone or tablet, and in the Quest browser's flat page (whether it opens a new tab there)."
+  ]
+}
