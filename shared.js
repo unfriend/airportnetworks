@@ -1016,13 +1016,22 @@
     else if (m.t === 'set') onSet(m);
     else if (m.t === 'fx') onFx(m);
     else if (m.t === 'members') {
-      const was = C.members; C.members = m.members || []; comeGo(was, C.members);
+      const was = C.members; C.members = m.members || []; comeGo(was, C.members); presGone(was);
       if (C.status === 'older' && C.members.some(x => x.id === C.id && x.version === FORMAT)) movedOn();   // (the relay moved the room on with this device)
       changed();
     }
     else if (m.t === 'pong') pong(m);
     else if (m.t === 'error') onError(m);
     else if (m.t === 'host') { C.next = typeof m.to === 'string' ? m.to : ''; log('handing over', { to: C.next }); }   // (peer to peer: who takes the room next)
+  }
+  // (v329, the note "pretend hands in the air", 8 December 2026) someone who left the room (a reload is a leave and a join
+  // under a new id): their presence goes at once, and with it their head, rays, dots, hands and name next frame, not 3 s
+  // later when their presences stop (pump); after comeGo, which plays the leave where they were last seen. Without was
+  // (a new socket's welcome): everyone the room no longer lists
+  function presGone(was) {
+    const n = new Set(C.members.map(m => m.id)), gone = [];
+    for (const id of was ? was.map(m => m.id) : [...C.pres.keys()]) if (id !== C.id && !n.has(id) && C.pres.delete(id)) gone.push(id);
+    if (gone.length) log('presence gone', { n: gone.length, why: was ? 'left' : 'welcome' });
   }
   // someone joined or left the room (not this page; at most three sounds at once): soft notes from where they stand in a
   // headset (a newcomer's place once its presence has come, a second later; one who left where they were last seen)
@@ -1067,6 +1076,7 @@
     for (const [k, e] of C.keys) C.synced.set(k, sig(k, e.v));
     BUF.clear();   // (others' moves start again from what comes next)
     C.members = m.members || [];
+    presGone(null);   // (v329: a presence of someone who left while this socket was away goes at once too)
     // a new socket (perhaps after a sleep, or to another relay): the clock is measured again from its pings
     C.samples = [];
     if (typeof m.now === 'number') C.offset = m.now - clock();
@@ -2547,6 +2557,7 @@
       // HOST.collab.body; an older headset sends none)
       const g7 = h => (Array.isArray(h) && h.length === 7 && h.every(Number.isFinite) ? h : null);
       P.g = Array.isArray(v.g) ? [g7(v.g[0]), g7(v.g[1])] : [null, null];
+      stillIn(P, P.at);   // (v329: how long each ray has not moved, for drawPeople's fade)
       // (where the head and hands were when it was sent: drawn smoothly from the samples, drawPeople; always moving, so held)
       if (P.head && Number.isFinite(v.ts)) bufPush(P.buf || (P.buf = { s: [], seed: false }), v.ts, { head: P.head, hands: P.hands, g: P.g }, true); else P.buf = null;
       // how it lines up with the room (the room setup guide's lineUp), for the pages' list; an older headset sends none
@@ -4899,7 +4910,27 @@
   // people (the owner, 6 December 2026: "test with 40 maybe even 60", an event with 40 planned): every cap 64 (until then 48,
   // and 32 signs), the signs' atlas 8 x 8 slots in about the bytes it had; n: what the last frame drew (the bench's room
   // people, HOST.collab.peopleDrawn), written in place a frame
-  const PPL = { cap: 64, g: null, slots: null, n: { shown: 0, heads: 0, hands: 0, dots: 0, rays: 0, signs: 0, bodies: 0, unsigned: 0 }, at: 0 };
+  const PPL = { cap: 64, g: null, slots: null, n: { shown: 0, heads: 0, hands: 0, dots: 0, rays: 0, signs: 0, bodies: 0, unsigned: 0, still: 0 }, at: 0 };
+  // (v329, the note "I see all these pretend hands in the air", 8 December 2026; the owner: they "Hung still, nobody there")
+  // A ray (with its dot, and its hand's ball) that has not moved for STILL.ms, its origin within STILL.d and its direction
+  // within STILL.deg of where it was then, shrinks to nothing over STILL.fade and stays away until it moves again: a
+  // controller put down on a table or a sofa while its headset runs on (a headset set aside with its proximity sensor
+  // off, a reload or What is new left open), drawn here as a ray hanging where nobody is. A held controller drifts more
+  // than that within seconds, so a person who is there keeps their rays; their head, body and name are never faded.
+  // Measured on what arrives (presence, 15 a second, every sender's release alike), per hand in the order they are sent
+  const STILL = { ms: 5000, fade: 1000, d: 0.01, deg: 2 };
+  STILL.cos = Math.cos(STILL.deg * Math.PI / 180);
+  function stillIn(P, t) {
+    const H = P.hands, S = P.still || (P.still = []);
+    if (S.length !== H.length) S.length = 0;   // (a hand came or went: the list's order changed, every hand counts afresh)
+    for (let i = 0; i < H.length; i++) {
+      const h = H[i], s = S[i];
+      if (s && Math.hypot(h[0] - s.p[0], h[1] - s.p[1], h[2] - s.p[2]) <= STILL.d && h[3] * s.p[3] + h[4] * s.p[4] + h[5] * s.p[5] >= STILL.cos) continue;
+      if (s) { for (let k = 0; k < 6; k++) s.p[k] = h[k]; s.t = t; } else S[i] = { p: h.slice(0, 6), t };
+    }
+  }
+  // hand i of a presence as drawn: 1 while it moves or for STILL.ms after, then down to 0 over STILL.fade (0: not drawn)
+  const stillK = (P, i, t) => { const s = P.still && P.still[i], x = s ? t - s.t - STILL.ms : 0; return x <= 0 ? 1 : Math.max(0, 1 - x / STILL.fade); };
   function peopleBuild() {
     if (PPL.g) return;
     const cap = PPL.cap, G = PPL.g = new THREE.Group(); G.name = 'people';
@@ -4970,7 +5001,7 @@
     let o = OV.people.get(id);
     if (o) return o;
     peopleBuild();
-    o = { g: new THREE.Group(), avatar: new THREE.Group(), rays: [], dots: [], hands: [{ visible: false }, { visible: false }], head: { visible: true }, color: '', rgb: [1, 1, 1], name: null, e: null, slot: tagSlot(id), drawnSlot: -2 };
+    o = { g: new THREE.Group(), avatar: new THREE.Group(), rays: [], dots: [], hands: [{ visible: false }, { visible: false }], fade: [0, 0], head: { visible: true }, color: '', rgb: [1, 1, 1], name: null, e: null, slot: tagSlot(id), drawnSlot: -2 };
     for (let i = 0; i < 2; i++) { const line = new THREE.Object3D(), dot = new THREE.Object3D(); o.rays.push(line); o.dots.push(dot); o.g.add(line, dot); }
     o.tagCv = document.createElement('canvas'); o.tagCv.width = 384; o.tagCv.height = 84;
     o.tagTex = new THREE.CanvasTexture(o.tagCv);
@@ -4997,7 +5028,7 @@
   // cards its Cards; shown: as the room has them, in 3D where the room hides them (pcShown, the preview camera below)
   const tagMode = () => (CAM.pc ? pcShown(PC.opt.labels, cardMode(), 'fixed') : cardMode());
   const stCardMode = () => (CAM.pc ? pcShown(PC.opt.cards, cardMode(), 'fixed') : cardMode());
-  const _M = new THREE.Matrix4(), _c = new THREE.Color(), _ONE = new THREE.Vector3(1, 1, 1);
+  const _M = new THREE.Matrix4(), _c = new THREE.Color(), _ONE = new THREE.Vector3(1, 1, 1), _fs = new THREE.Vector3(1, 1, 1);
   const NOM = Object.freeze({});   // (a person the members list does not have yet)
   function drawPeople(dt) {
     const k0 = 1 - Math.exp(-dt / 0.06);   // without ts: eased towards the latest presence (time constant 60 ms)
@@ -5005,7 +5036,8 @@
     // (a camera, camera mode: never drawn; a camera itself draws everyone in a headset, or nobody: its People switch)
     for (const id of OV.people.keys()) if (!C.pres.has(id) || !C.pres.get(id).head || C.pres.get(id).cam || (CAM.on && !CAM.people)) dropPerson(id);
     const L = liveSt(), all = !L || peopleAll() || CAM.on;
-    let nH = 0, nHa = 0, nD = 0, nR = 0, nS = 0, nV = 0, nB = 0, nU = 0;
+    let nH = 0, nHa = 0, nD = 0, nR = 0, nS = 0, nV = 0, nB = 0, nU = 0, nSt = 0;
+    const tNow = performance.now();
     const cones = eyeCones();   // (v222: bodies out of view are not solved or drawn)
     const cap = PPL.cap, B = PPL.g ? { h: PPL.heads, ha: PPL.hands, d: PPL.dots, s: PPL.signs, r: PPL.rays } : null;
     for (const [id, P] of C.pres) {
@@ -5056,30 +5088,34 @@
         }
       }
       for (let i = 0; i < 2; i++) {
-        const H = hands[i], on = !!H;
+        // (v329: a ray that has hung still for STILL.ms shrinks away, STILL above; f its size now, 0 gone)
+        const H = hands[i], f = H ? stillK(P, i, tNow) : 0, on = f > 0;
+        if (H && !on) nSt++;
+        o.fade[i] = f;
         // (a hand drawn: a ball where its ray starts, or the body's own, both of them, held or hanging)
         o.rays[i].visible = o.dots[i].visible = on; o.hands[i].visible = o.avatar.visible && (on || o.asBody);
         if (!on) { o.e.hands[i] = null; continue; }
         let E = o.e.hands[i];
         if (!E) E = o.e.hands[i] = { o: new THREE.Vector3(H[0], H[1], H[2]), d: new THREE.Vector3(H[3], H[4], H[5]), len: H[6] };
         E.o.lerp(_v.set(H[0], H[1], H[2]), k); E.d.lerp(_v.set(H[3], H[4], H[5]), k).normalize(); E.len += (H[6] - E.len) * k;
-        const len = E.len > 0.05 ? E.len : 1.2;
+        const len = (E.len > 0.05 ? E.len : 1.2) * f;
         // the line runs along its +z: turned to the ray's direction in room coordinates (lookAt would want world ones)
         o.rays[i].position.copy(E.o); o.rays[i].quaternion.setFromUnitVectors(_Z, E.d); o.rays[i].scale.set(1, 1, len);
         o.dots[i].position.copy(E.o).addScaledVector(E.d, len);
+        _fs.setScalar(f);
         if (nR < cap * 2) {
           const pa = B.r.geometry.attributes.position.array, ca = B.r.geometry.attributes.color.array, j = nR * 6;
           pa[j] = E.o.x; pa[j + 1] = E.o.y; pa[j + 2] = E.o.z; pa[j + 3] = o.dots[i].position.x; pa[j + 4] = o.dots[i].position.y; pa[j + 5] = o.dots[i].position.z;
           for (let v = 0; v < 2; v++) { ca[j + v * 3] = o.rgb[0]; ca[j + v * 3 + 1] = o.rgb[1]; ca[j + v * 3 + 2] = o.rgb[2]; }
-          if (nD < cap * 2) { _M.compose(o.dots[i].position, _q.identity(), _ONE).toArray(B.d.instanceMatrix.array, nD * 16); const ic = B.d.instanceColor.array; for (let c = 0; c < 3; c++) ic[nD * 3 + c] = o.rgb[c] + (1 - o.rgb[c]) * 0.5; nD++; }
+          if (nD < cap * 2) { _M.compose(o.dots[i].position, _q.identity(), _fs).toArray(B.d.instanceMatrix.array, nD * 16); const ic = B.d.instanceColor.array; for (let c = 0; c < 3; c++) ic[nD * 3 + c] = o.rgb[c] + (1 - o.rgb[c]) * 0.5; nD++; }
           nR++;
         }
-        if (o.hands[i].visible && !o.asBody && nHa < cap * 2) { _M.compose(E.o, _q.identity(), _ONE).toArray(B.ha.instanceMatrix.array, nHa * 16); B.ha.instanceColor.array.set(o.rgb, nHa * 3); nHa++; }
+        if (o.hands[i].visible && !o.asBody && nHa < cap * 2) { _M.compose(E.o, _q.identity(), _fs).toArray(B.ha.instanceMatrix.array, nHa * 16); B.ha.instanceColor.array.set(o.rgb, nHa * 3); nHa++; }
       }
       if (o.asBody && !bodyOf(o, id, S ? S.g : P.g, k, jump, dt, cones && !bodySeen(o.e.p))) o.asBody = false;   // (no room left: the head next frame)
       if (o.asBody) nB++;
     }
-    { const N = PPL.n; N.shown = nV; N.heads = nH; N.hands = nHa; N.dots = nD; N.rays = nR; N.signs = nS; N.bodies = nB; N.unsigned = nU; PPL.at = performance.now(); }
+    { const N = PPL.n; N.shown = nV; N.heads = nH; N.hands = nHa; N.dots = nD; N.rays = nR; N.signs = nS; N.bodies = nB; N.unsigned = nU; N.still = nSt; PPL.at = performance.now(); }
     if (!B) return;
     const set = (m, n, cl) => {
       m.count = n; m.visible = n > 0;
@@ -15062,7 +15098,8 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       stats: BOD.ready ? HOST.bodies.stats() : null, self: BOD.ready && SELF.B ? HOST.bodies.info(SELF.B) : null, selfFloor: SELF.I.floor }),
     // (v296, the bench's room people: what the last frame drew of the others: shown (at this circle, or everyone), heads,
     // hands, dots, rays and signs as instances, bodies (posed in place of a head: those out of view counted, never drawn),
-    // unsigned (no atlas slot); pres, members: the people heard and listed; cap the overlay's; age: ms since that frame,
+    // unsigned (no atlas slot), still (v329: hands whose rays hung still and were shrunk away, STILL); pres, members: the
+    // people heard and listed; cap the overlay's; age: ms since that frame,
     // null before any (the overlay draws only in a session, lined up, its room shown: past that the counts are old ones)
     peopleDrawn: () => Object.assign({ pres: C.pres.size, members: C.members.length, cap: PPL.cap, slots: PPL.slots ? PPL.slots.length : 0 }, PPL.n, { age: PPL.at ? Math.round(performance.now() - PPL.at) : null }),
     allRings: on => { if (on !== undefined) setRingsAll(on); return ringsAll(); },   // Show all rings (this headset's own)

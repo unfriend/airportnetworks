@@ -49,50 +49,50 @@
   - 1626: The menu: Circles tab and the keypad (2.7 KB)
   - 1653: The menu: Debug tab (5.5 KB)
   - 1703: Limited and full menus (7.6 KB)
-- 1778: Drawing people, and the room's running costs (12.6 KB)
+- 1778: Drawing people, and the room's running costs (14.6 KB)
   - 1796: A room's running costs cut (v222) (7.9 KB)
   - 1871: The headset tick and its profile (v252) (1.5 KB)
   - 1888: The menu's hover (0.8 KB)
-  - 1898: Other people in a headset (0.9 KB)
-- 1912: People's bodies (13.0 KB)
-  - 2006: A story's own figures (3.2 KB)
-- 2038: At a station: the scene, the panel and the first question (6.0 KB)
-  - 2083: No Stories screen in a shared room (1.2 KB)
-  - 2099: The question the menu asks in VR (0.3 KB)
-- 2105: The room's floor, the shared space and calibration (34.3 KB)
-  - 2132: Floor spots (4.1 KB)
-  - 2176: The shared space (3.3 KB)
-  - 2211: Standby with the shared space in use (2.0 KB)
-  - 2231: Off and on again (2.6 KB)
-  - 2259: The browser's store of saved anchors can be full (0.9 KB)
-  - 2274: Calibrating (1.5 KB)
-  - 2292: Areas: more tape crosses in one room (6.8 KB)
-  - 2357: Places: a calibration kept per room (10.6 KB)
-- 2461: The explore view and others' moves (4.1 KB)
-  - 2472: Others' moves, smooth (3.1 KB)
-- 2505: The relay (25.0 KB)
-  - 2543: Updating a room (8.7 KB)
-  - 2628: The relay's password (2.8 KB)
-  - 2658: The studio's scenes on the relay (4.7 KB)
-  - 2705: The studio's scenes in R2 (5.1 KB)
-- 2756: How a story hooks into the room (14.9 KB)
-  - 2778: The hooks every story keeps (6.3 KB)
-  - 2847: The pointer, grab, begin and update lines (2.3 KB)
-  - 2879: The lines that changed in v145, and the idle frame (4.6 KB)
-- 2928: What stories share (16.6 KB)
-  - 2933: What each story shares (12.0 KB)
-  - 2963: The cell story's shared networks (1.7 KB)
-  - 2981: Rules that matter most (1.5 KB)
-  - 3007: Testing and what is not confirmed on headsets (1.3 KB)
-- 3022: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 3059: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 3075: The wire and who hears whom (3.3 KB)
-  - 3109: Sending, hearing and voices (4.0 KB)
-  - 3150: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 3206: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 3214: The bridge and the relay (v126) (3.6 KB)
-  - 3249: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 3323: From CLAUDE.md (2.0 KB)
+  - 1898: Other people in a headset (2.8 KB)
+- 1929: People's bodies (13.0 KB)
+  - 2023: A story's own figures (3.2 KB)
+- 2055: At a station: the scene, the panel and the first question (6.0 KB)
+  - 2100: No Stories screen in a shared room (1.2 KB)
+  - 2116: The question the menu asks in VR (0.3 KB)
+- 2122: The room's floor, the shared space and calibration (34.3 KB)
+  - 2149: Floor spots (4.1 KB)
+  - 2193: The shared space (3.3 KB)
+  - 2228: Standby with the shared space in use (2.0 KB)
+  - 2248: Off and on again (2.6 KB)
+  - 2276: The browser's store of saved anchors can be full (0.9 KB)
+  - 2291: Calibrating (1.5 KB)
+  - 2309: Areas: more tape crosses in one room (6.8 KB)
+  - 2374: Places: a calibration kept per room (10.6 KB)
+- 2478: The explore view and others' moves (4.1 KB)
+  - 2489: Others' moves, smooth (3.1 KB)
+- 2522: The relay (25.0 KB)
+  - 2560: Updating a room (8.7 KB)
+  - 2645: The relay's password (2.8 KB)
+  - 2675: The studio's scenes on the relay (4.7 KB)
+  - 2722: The studio's scenes in R2 (5.1 KB)
+- 2773: How a story hooks into the room (14.9 KB)
+  - 2795: The hooks every story keeps (6.3 KB)
+  - 2864: The pointer, grab, begin and update lines (2.3 KB)
+  - 2896: The lines that changed in v145, and the idle frame (4.6 KB)
+- 2945: What stories share (16.6 KB)
+  - 2950: What each story shares (12.0 KB)
+  - 2980: The cell story's shared networks (1.7 KB)
+  - 2998: Rules that matter most (1.5 KB)
+  - 3024: Testing and what is not confirmed on headsets (1.3 KB)
+- 3039: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 3076: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 3092: The wire and who hears whom (3.3 KB)
+  - 3126: Sending, hearing and voices (4.0 KB)
+  - 3167: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 3223: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 3231: The bridge and the relay (v126) (3.6 KB)
+  - 3266: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3340: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -1908,6 +1908,23 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
   `HOST.collab.seeAll(on)`). Pages' room maps still show everyone. Heads, hands and rays are drawn where the
   presence put them `SMOOTH.DELAY` ago, between its samples (`ts` in each); presence without `ts` eases to the latest
   (a 60 ms time constant), as before.
+- When people's drawings go (v329; the note of 8 December 2026, "I see all these pretend hands in the air", and the owner:
+  they "Hung still, nobody there"). A person who leaves the room is dropped from the presences (`C.pres`) as soon as the
+  relay's `members` message no longer lists them (`presGone`, after `comeGo` has played the leave where they were last
+  seen), and their head, rays, dots, hands and name go the next frame; a new socket's `welcome` drops everyone it does
+  not list. A reload is a leave and a join under a new id (`C.id` is made per page), so the old id goes at once too.
+  Before, a presence went only 3 s after the last one came (`pump`: 3 s with a head, 8 s without), which stays as the
+  net under it. A ray that hangs still is shrunk away: each presence's rays are compared on arrival (`stillIn`, per hand
+  in the order sent) with where they were when they last moved; one whose origin stayed within 1 cm and whose direction
+  within 2 degrees for `STILL.ms` (5 s) shrinks to nothing over `STILL.fade` (1 s: the line's length, its dot and its
+  hand's ball scaled down, no material change) and stays away until it moves again, when it is drawn at once
+  (`stillK`; `o.fade` per hand; `peopleDrawn().still` counts the hands held back). That is a controller put down on a
+  table or sofa while its headset runs on (a headset set aside with its proximity sensor off, What is new or an update
+  left open). A held controller drifts past 1 cm or 2 degrees within seconds, so a person who is there keeps their
+  rays; heads, bodies (their grips, `g`) and name tags are never faded. A controller the headset no longer tracks sends
+  no ray already (three.js hides its target ray, the story stops calling `HOST.collab.ray`, and presence skips a ray
+  older than 2 frames), and People's choice (same circle or everyone) decides as before who is drawn at all. Every
+  sender's release alike: it is all on the receiving side, no key or `FORMAT` change (collab `--hands`).
 
 ## People's bodies
 
