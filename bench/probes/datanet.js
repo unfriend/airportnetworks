@@ -15,8 +15,11 @@
 //   kind on), 'hubs' (k 0 every hub kind hidden, 1 shown), 'layers' (k 1 every layer on, 0 as the data says), 'lay'
 //   (layout k: it glides 1.5 s, so a measure step right after it measures the glide), 'marks' (the map's labels, k 0 or
 //   1), 'pics' and 'names' (this device's sharp pictures and names near the eye, k 0 or 1), 'reset' (as the data says,
-//   the first layout, this device's switches on); says what is drawn after three frames (the kinds on and their links,
-//   the hidden nodes, the layout, gliding or not, the draws);
+//   the first layout, this device's switches on, the look as made); NA, the look (k the value times 100, one of 25, 50,
+//   75, 100, 150, 200, 300, 400, 600, 800; held within the record's range): 'nodeK' (node size), 'nodeB' (node
+//   brightness), 'picK' (picture size), 'linkW' (link thickness, 100 a pixel), 'linkB' (link brightness), 'nameK' (name
+//   size), 'look' (every look field back to 1); says what is drawn after three frames (the kinds on and their links,
+//   the hidden nodes, the layout, gliding or not, the draws, the look as NETD draws it and the thick links drawn);
 // - 'near' (step 17): waits (args.wait s, default 20) until the sharp pictures near the eye stop changing (none asked
 //   for or under way, the same shown for 1 s), and says them (wanted, on the chip, shown, sent, failed, the atlas's
 //   bytes), the names near the eye and the labels, the draws and the budgets it is over, and the eye's projection: the
@@ -29,7 +32,8 @@
 //   every node, the links are chosen again, the selection lit again; hubs in the net layout also glide): args.set 'hubs'
 //   (every hub kind hidden, then shown), 'layers' (every layer on, then as the data says), 'kinds' (every kind, then as
 //   the data says), 'marks', 'pics' or 'names' (off, then on), 'lays' (layout 3, then layout 1: each a 1.5 s glide; the
-//   meme set's tags and net); left as it was;
+//   meme set's tags and net), NA: 'thick' (links 4 px, then 1 px: the thick links made and filled, then dropped) or
+//   'node' (node size x4, then x1: uniforms only); left as it was;
 // - 'walk' (the review of step 17): the head moved through the network while args.sec s (10) are measured: from where
 //   the job's view put it, args.m metres (1.5) straight ahead and back again, args.per s (3) each way, a step every
 //   args.step s (0.1), through the shell's own bench offset (HOST.xr.benchShift: the story sees a head that moves; the
@@ -61,7 +65,10 @@ HOST.bench.probe('datanet', async (api, args) => {
   for (let k = -1; k < 32; k++) SETS['kind' + k] = "STUDIO.dnetBench('kind', " + k + ')';
   for (let k = 0; k < 8; k++) SETS['lay' + k] = "STUDIO.dnetBench('lay', " + k + ')';
   for (const op of ['hubs', 'layers', 'marks', 'pics', 'names']) for (const k of [0, 1]) SETS[op + k] = "STUDIO.dnetBench('" + op + "', " + k + ')';
-  const DRAWN = "(() => { const it = DN.list[0], net = it && it.dn && it.dn.net; if (!net) return null; const s = net.stats(); return { gliding: net.gliding(), layout: net.layoutNow(), links: s.links, kinds: s.kinds, hidden: s.hidden, draws: s.draws, sel: s.sel, lit: s.lit, near: s.near, nearPx: s.nearPx, p11: s.p11, guess: DN_XR_P11, sharp: s.sharp, names: s.names, axes: s.axes, labels: s.labels, over: net.over() }; })()";
+  // (NA: the look, k the value times 100: nodeK200 is node size x2, linkW400 links 4 px; 'look' every look field back to 1)
+  SETS.look = "STUDIO.dnetBench('look', 0)";
+  for (const op of ['nodeK', 'nodeB', 'picK', 'linkW', 'linkB', 'nameK']) for (const k of [25, 50, 75, 100, 150, 200, 300, 400, 600, 800]) SETS[op + k] = "STUDIO.dnetBench('" + op + "', " + k + ')';
+  const DRAWN = "(() => { const it = DN.list[0], net = it && it.dn && it.dn.net; if (!net) return null; const s = net.stats(); return { gliding: net.gliding(), layout: net.layoutNow(), links: s.links, kinds: s.kinds, hidden: s.hidden, draws: s.draws, sel: s.sel, lit: s.lit, near: s.near, nearPx: s.nearPx, p11: s.p11, guess: DN_XR_P11, sharp: s.sharp, names: s.names, axes: s.axes, labels: s.labels, look: s.look, over: net.over() }; })()";
   // (the eye's own projection, its vertical scale: the first eye camera the shell locked (HOST.xrEyes, the ArrayCamera
   // left out), its matrix read and nothing asked of it; null on a page)
   const eyeP11 = () => { try { const E = HOST.xrEyes ? [...HOST.xrEyes].filter(c => c && !c.isArrayCamera && c.projectionMatrix) : []; return E.length ? Math.round(E[0].projectionMatrix.elements[5] * 1000) / 1000 : null; } catch (e) { return null; } };
@@ -83,14 +90,14 @@ HOST.bench.probe('datanet', async (api, args) => {
     return out;
   }
   if (what === 'set') {
-    const key = String(A.set || '') + (A.set === 'kinds' || A.set === 'reset' ? '' : String(Number.isInteger(+A.k) ? +A.k : 0));
+    const key = String(A.set || '') + (A.set === 'kinds' || A.set === 'reset' || A.set === 'look' ? '' : String(Number.isInteger(+A.k) ? +A.k : 0));
     if (!Object.prototype.hasOwnProperty.call(SETS, key)) throw new Error('no such step: ' + key.slice(0, 40));
     const r = api.peek(SETS[key]);
     if (!r) throw new Error('the network is not ready (state ' + s.state + ')');
     await api.frames(3);
     const d = api.peek(DRAWN);
-    return { story: api.story(), item: s.id, set: key, kinds: r.kinds, show: r.show, rec: { lay: r.rec.lay || null, kinds: r.rec.kinds || null, hide: r.rec.hide || null, layers: r.rec.layers || null, marks: r.rec.marks !== false }, dev: r.dev, marks: r.marks,
-      drawn: d && { gliding: d.gliding, layout: s.layouts[d.layout], links: d.links, kinds: d.kinds.map((x, q) => (r.kinds ? r.kinds[q] : 'all') + ' ' + (x.on ? x.drawn : 'off')), hidden: d.hidden, draws: d.draws, axes: d.axes, over: d.over } };
+    return { story: api.story(), item: s.id, set: key, kinds: r.kinds, show: r.show, rec: { lay: r.rec.lay || null, kinds: r.rec.kinds || null, hide: r.rec.hide || null, layers: r.rec.layers || null, marks: r.rec.marks !== false }, dev: r.dev, marks: r.marks, look: r.look,
+      drawn: d && { gliding: d.gliding, layout: s.layouts[d.layout], links: d.links, kinds: d.kinds.map((x, q) => (r.kinds ? r.kinds[q] : 'all') + ' ' + (x.on ? x.drawn : 'off')), hidden: d.hidden, draws: d.draws, axes: d.axes, thick: d.look ? d.look.thick : 0, over: d.over } };
   }
   if (what === 'near') {
     const sec = Math.min(120, Math.max(2, +A.wait || 20)), t0 = performance.now();
@@ -107,7 +114,7 @@ HOST.bench.probe('datanet', async (api, args) => {
     return Object.assign({ story: api.story(), item: s.id, ms: Math.round(performance.now() - t0), late }, nearOut(api.peek(DRAWN)));
   }
   if (what === 'flip') {
-    const FLIPS = { hubs: ['hubs0', 'hubs1'], layers: ['layers1', 'layers0'], kinds: ['kinds', 'kind-1'], marks: ['marks0', 'marks1'], pics: ['pics0', 'pics1'], names: ['names0', 'names1'], lays: ['lay3', 'lay1'] };
+    const FLIPS = { hubs: ['hubs0', 'hubs1'], layers: ['layers1', 'layers0'], kinds: ['kinds', 'kind-1'], marks: ['marks0', 'marks1'], pics: ['pics0', 'pics1'], names: ['names0', 'names1'], lays: ['lay3', 'lay1'], thick: ['linkW400', 'linkW100'], node: ['nodeK400', 'nodeK100'] };
     const key = Object.prototype.hasOwnProperty.call(FLIPS, A.set) ? A.set : 'hubs', pair = FLIPS[key];
     const sec = Math.min(60, Math.max(2, +A.sec || 8)), every = Math.min(10, Math.max(0.5, +A.every || 2));
     if (!api.peek(SETS[pair[1]])) throw new Error('the network is not ready (state ' + s.state + ')');   // (from where it is put back)

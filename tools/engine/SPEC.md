@@ -750,6 +750,14 @@ renderer properties made afresh (no listener on the shared canvas, which the she
 orders each page's labels farthest first (when the eye has moved more than a label's height, or a label was placed,
 moved or let go since; an insertion sort in place). `dispose()` frees the pages: the set's own `dispose` calls it.
 
+**NETD's look** (NA, 8 December 2026; NETD itself is `tools/nets/SPEC.md`'s, "NETD", "The look"). `net.look({ node,
+nodeB, pics, linkW, linkA, names })` sets node size and brightness, picture size, link thickness (pixels) and strength
+and the label batch's size in place: uniforms and materials only, nothing made again, the pick radius, the near query and
+the names' anchor following the node size; `net.size(i)` is a node's diameter as drawn. Past 1 pixel the drawn links are
+one instanced draw of bands facing the eye (`THICK_V`), made the first time, their ends written only when the links are
+chosen again, freed back at 1 pixel. Only the studio takes NETD (its Data network's record fields `nodeK` ... `nameK`,
+`docs/agents/studio.md`); `engine.js` packs it, so a change to it is a shell change.
+
 **Tests.** `node tools/engine/test-draw.mjs` (`--no-browser`; `--pics <dir>` saves its pictures): MATHS against the copies
 it replaces, SLICE's slices against `finish()`, molCoarse against the `.mol` lists `tools/mol/build.py` wrote, then in a
 page BALLD, MOLC and LABELD (draws, budgets, levels and the cross-fade, a seek, a pick, uploads in slices, no whole page

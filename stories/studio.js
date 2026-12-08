@@ -5180,8 +5180,8 @@ void main() {
   vBias = min(0.0, uLodMax - lod);
   vIn = 0.5 * exp2(clamp(ceil(lod), 0.0, uLodMax)) / uCellPx;
 }`;
-  const PIC_F = `uniform sampler2D uMap; uniform vec2 uGrid; varying vec2 vCell; varying float vBias, vIn;
-void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_FragColor = vec4(texture2D(uMap, (vCell + pc) / uGrid, vBias).rgb, 1.0); }`;
+  const PIC_F = `uniform sampler2D uMap; uniform vec2 uGrid; uniform float uB; varying vec2 vCell; varying float vBias, vIn;
+void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_FragColor = vec4(texture2D(uMap, (vCell + pc) / uGrid, vBias).rgb * uB, 1.0); }`;
   const DOT_V = HEAD + `void main() { ${OFF} vec4 mv = netMv(); gl_Position = projectionMatrix * mv; gl_PointSize = netPx(mv); }`;
   const SH_V = HEAD + `
 attribute float aSh; uniform float uMinPx, uCellPx, uLodMax; uniform vec2 uGrid;
@@ -5210,10 +5210,21 @@ void main() {
 }`;
   const RIB_F = `uniform float uA; varying vec3 vC; void main() { gl_FragColor = vec4(vC, uA); }`;
   const KIND_COLS = ['#46d9ff', '#ffd166', '#ff6b8b', '#7ae582', '#b388ff', '#ff9f43', '#4dd0e1', '#f78fb3', '#c5e1a5', '#90caf9', '#ffab91', '#e6ee9c'];
-  const DISC_F = `varying vec3 vC; void main() { vec2 c = gl_PointCoord - 0.5; float d = dot(c, c); if (d > 0.25) discard; gl_FragColor = vec4(vC * (1.0 - 0.9 * d), 1.0); }`;
-  const GLOW_F = `uniform float uA; varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(mix(vC, vec3(1.0), 0.45), pow(max(0.0, 1.0 - d), 1.5) * uA); }`;
+  const DISC_F = `uniform float uB; varying vec3 vC; void main() { vec2 c = gl_PointCoord - 0.5; float d = dot(c, c); if (d > 0.25) discard; gl_FragColor = vec4(vC * (1.0 - 0.9 * d) * uB, 1.0); }`;
+  const GLOW_F = `uniform float uA, uB; varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(mix(vC, vec3(1.0), 0.45), pow(max(0.0, 1.0 - d), 1.5) * uA * uB); }`;
   const LINE_V = HEAD + `void main() { gl_Position = projectionMatrix * netMv(); }`;
   const LINE_F = `uniform float uA; varying vec3 vC; void main() { gl_FragColor = vec4(vC, uA); }`;
+  const THICK_V = `
+attribute vec3 aA, aAt, aB, aBt; attribute vec4 aCa, aCb;
+uniform float uMix, uHalfH, uPx; uniform vec3 uCol; varying vec3 vC;
+void main() {
+  vec4 a = modelViewMatrix * vec4(mix(aA, aAt, uMix), 1.0), b = modelViewMatrix * vec4(mix(aB, aBt, uMix), 1.0);
+  bool e = position.x < 0.5; vec4 p = e ? a : b; vec4 c = e ? aCa : aCb;
+  vec3 s = cross(b.xyz - a.xyz, p.xyz); float l = length(s);
+  s = l > 1e-12 ? s / l : vec3(0.0, 1.0, 0.0);
+  p.xyz += s * (position.y * 0.5 * uPx * max(-p.z, 1e-4) / (uHalfH * projectionMatrix[1][1]));
+  vC = c.a > 0.5 ? c.rgb : uCol; gl_Position = projectionMatrix * p;
+}`;
   function make(P, o) {
     o = o || {};
     const T = THREE, n = P.n, r = o.renderer || (typeof GL !== 'undefined' && GL.renderer) || null;
@@ -5251,14 +5262,16 @@ void main() {
       g.setDrawRange(start, count);
       return g;
     };
-    const col = o.color ? new T.Color(o.color) : new T.Color(0.55, 0.72, 1.0), nodeD = o.node || [0.006, 0.02];
-    const U = { uMix: { value: 0 }, uHalfH: { value: 400 }, uFit: { value: 1 }, uMaxPt: { value: cap.maxPt }, uNode: { value: new T.Vector2(nodeD[0], nodeD[1]) }, uCol: { value: col } };
+    const col = o.color ? new T.Color(o.color) : new T.Color(0.55, 0.72, 1.0), nodeD0 = (o.node || [0.006, 0.02]).slice(0, 2), nodeD = nodeD0.slice();
+    const U = { uMix: { value: 0 }, uHalfH: { value: 400 }, uFit: { value: 1 }, uMaxPt: { value: cap.maxPt }, uNode: { value: new T.Vector2(nodeD[0], nodeD[1]) }, uCol: { value: col }, uB: { value: 1 } };
+    const LK = { node: 1, nodeB: 1, pics: 1, linkW: 1, linkA: 1, names: 1 };
     const mat = (vs, fs, more, look) => new T.ShaderMaterial(Object.assign({ uniforms: Object.assign({}, U, more), vertexShader: vs, fragmentShader: fs }, look || {}));
     const add = { transparent: true, depthWrite: false, blending: T.AdditiveBlending };
     const disc = mat(DOT_V, DISC_F, { uK: { value: 1 } });
-    const lineA = { value: o.linkA === undefined ? 0.08 : o.linkA };
+    const linkA0 = o.linkA === undefined ? 0.08 : o.linkA, lineA = { value: linkA0 };
     const lineM = mat(LINE_V, LINE_F, { uK: { value: 1 }, uA: lineA }, add);
-    const glowM = mat(DOT_V, GLOW_F, { uK: { value: 2.4 }, uA: { value: 0.75 } }, add), markM = mat(DOT_V, GLOW_F, { uK: { value: 3.6 }, uA: { value: 1 } }, add);
+    const glowM = mat(DOT_V, GLOW_F, { uK: { value: 2.4 }, uA: { value: 0.75 }, uB: { value: 1 } }, add), markM = mat(DOT_V, GLOW_F, { uK: { value: 3.6 }, uA: { value: 1 }, uB: { value: 1 } }, add);
+    const PK = { value: 1 };
     const group = new T.Group(), inner = new T.Group();
     group.name = o.name || 'net'; group.add(inner);
     const obj = (g, m, ro) => { const x = new T.Points(g, m); x.frustumCulled = false; x.renderOrder = ro || 0; inner.add(x); return x; };
@@ -5319,8 +5332,40 @@ void main() {
       }
       drawn = t;
       const u = linkG.index.updateRange; u.offset = 0; u.count = Math.max(1, 2 * t); linkG.index.needsUpdate = true;
-      linkG.setDrawRange(0, 2 * drawn); linkO.visible = drawn > 0;
+      linkG.setDrawRange(0, 2 * drawn); linkO.visible = drawn > 0 && !thick;
+      thickFill(false);
       return drawn;
+    }
+    let thick = null, thickM = null;
+    function thickMake(cap) {
+      const g = new T.InstancedBufferGeometry(), A = {};
+      g.setAttribute('position', new T.BufferAttribute(new Float32Array([0, -1, 0, 0, 1, 0, 1, -1, 0, 1, 1, 0]), 3));
+      g.setIndex([0, 2, 1, 1, 2, 3]);
+      for (const k of ['aA', 'aAt', 'aB', 'aBt']) g.setAttribute(k, A[k] = new T.InstancedBufferAttribute(new Float32Array(3 * cap), 3));
+      for (const k of ['aCa', 'aCb']) g.setAttribute(k, A[k] = new T.InstancedBufferAttribute(new Uint8Array(4 * cap), 4, true));
+      for (const k in A) A[k].setUsage(T.DynamicDrawUsage);
+      g.instanceCount = 0;
+      if (!thickM) thickM = new T.ShaderMaterial({ uniforms: { uMix: U.uMix, uHalfH: U.uHalfH, uCol: U.uCol, uPx: { value: LK.linkW }, uA: lineA }, vertexShader: THICK_V, fragmentShader: LINE_F, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+      const x = new T.Mesh(g, thickM);
+      x.frustumCulled = false; x.visible = false; x.renderOrder = linkO.renderOrder; inner.add(x);
+      return { g, A, o: x, cap };
+    }
+    function thickDrop() { if (!thick) return; inner.remove(thick.o); thick.g.dispose(); thick = null; }
+    function thickFill(ends) {
+      if (!thick) return;
+      if (drawn > thick.cap) { thickDrop(); thick = thickMake(Math.max(drawn, want)); }
+      const A = thick.A, m = drawn;
+      if (ends) { A.aA.array.set(A.aAt.array.subarray(0, 3 * m)); A.aB.array.set(A.aBt.array.subarray(0, 3 * m)); }
+      else {
+        const a0 = A.aA.array, a1 = A.aAt.array, b0 = A.aB.array, b1 = A.aBt.array, ca = A.aCa.array, cb = A.aCb.array;
+        for (let t = 0; t < m; t++) {
+          const a = li[2 * t], b = li[2 * t + 1];
+          for (let c = 0; c < 3; c++) { a0[3 * t + c] = posA[3 * a + c]; a1[3 * t + c] = toA[3 * a + c]; b0[3 * t + c] = posA[3 * b + c]; b1[3 * t + c] = toA[3 * b + c]; }
+          for (let c = 0; c < 4; c++) { ca[4 * t + c] = colA[4 * a + c]; cb[4 * t + c] = colA[4 * b + c]; }
+        }
+      }
+      for (const k of ends ? ['aA', 'aB'] : ['aA', 'aAt', 'aB', 'aBt', 'aCa', 'aCb']) { const x = A[k], u = x.updateRange; u.offset = 0; u.count = Math.max(1, m * x.itemSize); x.needsUpdate = true; }
+      thick.g.instanceCount = m; thick.o.visible = m > 0;
     }
     const links = kk => { want = Math.max(0, Math.min(LM, kk === undefined ? B.links : kk | 0)); return relink(); };
     links(o.links);
@@ -5396,6 +5441,7 @@ void main() {
       select(sel);
       return drawn;
     }
+    const pickK = () => (mode() !== 'pictures' ? 1 : rest.count ? Math.max(1, LK.pics) : LK.pics);
     const M4 = new T.Matrix4(), V1 = new T.Vector3(), V2 = new T.Vector3();
     function pick(origin, dir, rr) {
       if (glide || dead) return -1;
@@ -5403,7 +5449,7 @@ void main() {
       M4.copy(inner.matrixWorld).invert();
       V1.copy(origin).applyMatrix4(M4); V2.copy(origin).add(dir).applyMatrix4(M4).sub(V1);
       const k2 = V2.length() / (dir.length() || 1); V2.normalize();
-      return gridOf(cur).ray(V1.x, V1.y, V1.z, V2.x, V2.y, V2.z, rr === undefined ? nodeD[1] * 0.75 / U.uFit.value : rr * k2, hidAny ? hid : null).i;
+      return gridOf(cur).ray(V1.x, V1.y, V1.z, V2.x, V2.y, V2.z, rr === undefined ? nodeD[1] * 0.75 * pickK() / U.uFit.value : rr * k2, hidAny ? hid : null).i;
     }
     function hover(origin, dir, now, rr) {
       if (glide) { if (hov >= 0) { hov = -1; marks(); } return -1; }
@@ -5430,13 +5476,14 @@ void main() {
       F = G; cur = l; hov = -1;
       marks();
       if (selN) ribFill();
+      thickFill(false);
       labelsOff();
       if (!(glide.secs > 0)) step(glide.t0 + 1);
     }
     function step(now) {
       const g = glide, x = Math.min(1, Math.max(0, (now - g.t0) / g.secs)), e = x * x * (3 - 2 * x);
       U.uMix.value = e; place(g.from, g.to, e);
-      if (x >= 1) { posA.set(toA); aPos.needsUpdate = true; U.uMix.value = 0; glide = null; place(g.to, g.to, 0); if (selN) ribFill(); nearT = -1; axesAt = -2; }
+      if (x >= 1) { posA.set(toA); aPos.needsUpdate = true; U.uMix.value = 0; glide = null; place(g.to, g.to, 0); if (selN) ribFill(); thickFill(true); nearT = -1; axesAt = -2; }
       if (sel.length || hov >= 0 || mkO.visible) marks();
     }
     const NEAR_S = 0.2, SH = o.sharp && typeof o.sharp.get === 'function' && (o.look || 'pictures') === 'pictures' ? o.sharp : null;
@@ -5446,11 +5493,12 @@ void main() {
     let nearT = -1, nearOn = !!SH, namesOn = NN > 0, nearCount = 0, nearPx = 0, nearP11 = 0;
     const camE = new T.Vector3();
     function nearQuery(cam, p11, minPx) {
-      const k = CK, D1 = nodeD[1] / U.uFit.value, K1 = U.uHalfH.value * p11, R = D1 * K1 / Math.max(1, minPx), TC = 1.3 / Math.max(0.1, p11);
+      const kp = mode() === 'pictures' ? LK.pics : 1;
+      const k = CK, D1 = nodeD[1] * Math.max(1, kp) / U.uFit.value, K1 = U.uHalfH.value * p11, R = D1 * K1 / Math.max(1, minPx), TC = 1.3 / Math.max(0.1, p11);
       const got = gridOf(cur).nearest(cam.x, cam.y, cam.z, k, R, cand, cd2, hidAny ? hid : null);
       let m = 0;
       for (let q = 0; q < got; q++) {
-        const i = cand[q], d = Math.sqrt(cd2[q]), s = at[i], D = (nodeD[0] + (nodeD[1] - nodeD[0]) * size0[s]) / U.uFit.value, px = Math.min(cap.maxPt, D * K1 / Math.max(d, 1e-6));
+        const i = cand[q], d = Math.sqrt(cd2[q]), s = at[i], D = (nodeD[0] + (nodeD[1] - nodeD[0]) * size0[s]) / U.uFit.value * (picA[s] >= 0 ? kp : 1), px = Math.min(cap.maxPt, D * K1 / Math.max(d, 1e-6));
         if (px < minPx) continue;
         const al = (posA[3 * s] - cam.x) * fwdL.x + (posA[3 * s + 1] - cam.y) * fwdL.y + (posA[3 * s + 2] - cam.z) * fwdL.z;
         if (al <= 0 || d * d - al * al > (al * TC + D) ** 2) continue;
@@ -5471,7 +5519,7 @@ void main() {
     let shTex = null, shM = null, shO = null, shW = 0, shAsk = 0, shUp = 0, shBytes = 0, shFail = 0, shMade = false, shTick = 0, shShown = 0;
     if (SN) {
       const g = geo(0, 0, shIdx); g.setAttribute('aSh', aSh);
-      shM = mat(SH_V, PIC_F, { uK: { value: 1 }, uMap: { value: null }, uMinPx: { value: SMIN }, uCellPx: { value: SPX }, uLodMax: { value: SLV }, uGrid: { value: new T.Vector2(SC, SR) } });
+      shM = mat(SH_V, PIC_F, { uK: PK, uMap: { value: null }, uMinPx: { value: SMIN }, uCellPx: { value: SPX }, uLodMax: { value: SLV }, uGrid: { value: new T.Vector2(SC, SR) } });
       shO = obj(g, shM, base + pages.length + 1); shO.visible = false;
     }
     const shSend = (i, c) => { const s = at[i]; shA[s] = c; const u = aSh.updateRange; if (u.count < 0) { u.offset = s; u.count = 1; } else { const e = Math.max(u.offset + u.count, s + 1); u.offset = Math.min(u.offset, s); u.count = e - u.offset; } aSh.needsUpdate = true; };
@@ -5532,12 +5580,12 @@ void main() {
       else if (y.st === 'none' && shNow - y.at >= SRETRY) shSt.delete(i);
     }
     const LO = o.labels || {};
-    let LH = LO.h || 0.012, LNEAR = LO.near || 0.35;
+    let LH0 = LO.h || 0.012, LH = LH0, LNEAR = LO.near || 0.35;
     const AX = 128, NMW = 1008, LB = (NN || o.axes !== false) && typeof LABELD === 'object' ? LABELD.make({ n: NN + AX, h: LH, near: LNEAR, page: [2048, 1024], order: base + pages.length + 8, renderer: r, name: group.name + ' labels', budget: o.budget }) : null;
     if (LB) inner.add(LB.group);
     const nmOf = new Int32Array(Math.max(1, NN)).fill(-1), nmK = new Int32Array(Math.max(1, NN)).fill(-1), nmAt = new Map(), axK = [];
     let nmUsed = 0, axList = [], axUsed = 0, axesAt = -2, axesOn = true;
-    const lpos = (i, out) => { const s = at[i], D = (nodeD[0] + (nodeD[1] - nodeD[0]) * size0[s]) / U.uFit.value; out[0] = posA[3 * s]; out[1] = posA[3 * s + 1] + D * 0.6; out[2] = posA[3 * s + 2]; return out; };
+    const lpos = (i, out) => { const s = at[i], D = sizeAt(s) / U.uFit.value; out[0] = posA[3 * s]; out[1] = posA[3 * s + 1] + D * 0.6; out[2] = posA[3 * s + 2]; return out; };
     const LP = [0, 0, 0];
     function labelsOff() { if (!LB) return; for (let q = 0; q < nmUsed; q++) LB.alpha(nmK[q], 0); for (let q = 0; q < axUsed; q++) LB.alpha(axK[q], 0); nmAt.clear(); nmOf.fill(-1); axesAt = -2; }
     const nmKeep = new Set();
@@ -5617,7 +5665,7 @@ void main() {
         tex.minFilter = T.LinearMipmapLinearFilter; tex.magFilter = T.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
         tex.onUpdate = () => { tex.mipmaps = []; tex.onUpdate = null; held -= m.bytes; };
         pg.tex = tex; pg.state = 2; loaded++;
-        pg.mat = mat(PIC_V, PIC_F, { uK: { value: 1 }, uMap: { value: tex }, uLodMax: { value: lodMax }, uCellPx: { value: pics.px }, uGrid: { value: new T.Vector2(pics.w / pics.px, pics.h / pics.px) } });
+        pg.mat = mat(PIC_V, PIC_F, { uK: PK, uMap: { value: tex }, uLodMax: { value: lodMax }, uCellPx: { value: pics.px }, uGrid: { value: new T.Vector2(pics.w / pics.px, pics.h / pics.px) } });
         pg.obj.material = pg.mat;
       }
       if (camera) {
@@ -5655,7 +5703,32 @@ void main() {
     function sharpOn(on) { nearOn = !!on && !!SN; if (shO) shO.visible = nearOn && shO.geometry.drawRange.count > 0; if (!nearOn) shW = 0; if (nearOn && prepQ && !prepQ.length && mode() === 'pictures') shMake(r); nearT = -1; return nearOn; }
     function namesOnOff(on) { namesOn = !!on && NN > 0; if (!namesOn && LB) { for (let k = 0; k < nmUsed; k++) { nmOf[k] = -1; LB.alpha(nmK[k], 0); } nmAt.clear(); } nearT = -1; return namesOn; }
     function axesOnOff(on) { axesOn = !!on; axesAt = -2; return axesOn; }
-    function labelSize(h, nr) { if (h > 0) LH = h; if (nr > 0) LNEAR = nr; }
+    function labelSize(h, nr) { if (h > 0) { LH0 = h; LH = LH0 * LK.names; } if (nr > 0) LNEAR = nr; }
+    const lkNum = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : 1);
+    function look(l) {
+      if (l && typeof l === 'object' && !dead) {
+        if (l.node !== undefined) { LK.node = lkNum(l.node, 0.05, 16); nodeD[0] = nodeD0[0] * LK.node; nodeD[1] = nodeD0[1] * LK.node; U.uNode.value.set(nodeD[0], nodeD[1]); }
+        if (l.nodeB !== undefined) U.uB.value = LK.nodeB = lkNum(l.nodeB, 0, 8);
+        if (l.pics !== undefined) {
+          PK.value = LK.pics = lkNum(l.pics, 0.05, 16);
+          const g = tgt ? LK.pics : 1;
+          glowM.uniforms.uK.value = 2.4 * g; markM.uniforms.uK.value = 3.6 * g;
+        }
+        if (l.linkA !== undefined) { LK.linkA = lkNum(l.linkA, 0, 16); lineA.value = linkA0 * LK.linkA; }
+        if (l.linkW !== undefined) {
+          LK.linkW = lkNum(l.linkW, 1, 16);
+          if (LK.linkW > 1) { if (!thick) { thick = thickMake(Math.max(1, want, drawn)); thickFill(false); } thickM.uniforms.uPx.value = LK.linkW; }
+          else thickDrop();
+          linkO.visible = drawn > 0 && !thick;
+          ribM.uniforms.uPx.value = Math.max(RW[1], LK.linkW);
+        }
+        if (l.names !== undefined) { LK.names = lkNum(l.names, 0.1, 10); LH = LH0 * LK.names; }
+        if (l.node !== undefined || l.pics !== undefined) { nearT = -1; namesPlace(); }
+      }
+      return { node: LK.node, nodeB: LK.nodeB, pics: LK.pics, linkW: LK.linkW, linkA: LK.linkA, names: LK.names, thick: thick ? thick.g.instanceCount : 0, maxPt: cap.maxPt };
+    }
+    function sizeAt(s) { return (nodeD[0] + (nodeD[1] - nodeD[0]) * size0[s]) * (picA[s] >= 0 && mode() === 'pictures' ? LK.pics : 1); }
+    function namesPlace() { if (!LB) return; for (let k = 0; k < nmUsed; k++) { const i = nmOf[k]; if (i >= 0) { lpos(i, LP); LB.move(nmK[k], LP[0], LP[1], LP[2]); } } }
     const PREP_MS = 4;
     let prepQ = null;
     const compileOne = (x, warm) => {
@@ -5678,11 +5751,12 @@ void main() {
         });
         prepQ.push(() => (nearOn && mode() === 'pictures' && shMake(r) ? 1 : 0));
         for (const x of [selO, nbO, mkO, shO].concat(LB ? LB.objects() : [])) if (x) prepQ.push(() => (compileOne(x, warm) ? 1 : 0));
+        prepQ.push(() => (thick && compileOne(thick.o, warm) ? 1 : 0));
       }
       while (prepQ.length) { const k = prepQ[0](); if (k !== 2) prepQ.shift(); if (k) break; }
       return prepQ.length > 0;
     }
-    const draws = () => pages.length + (restObj ? 1 : 0) + (linkO.visible ? 1 : 0) + (selO.visible ? 1 : 0) + (nbO.visible ? 1 : 0) + (mkO.visible ? 1 : 0) + (shO && shO.visible ? 1 : 0) + (LB ? LB.stats().draws : 0);
+    const draws = () => pages.length + (restObj ? 1 : 0) + (linkO.visible ? 1 : 0) + (thick && thick.o.visible ? 1 : 0) + (selO.visible ? 1 : 0) + (nbO.visible ? 1 : 0) + (mkO.visible ? 1 : 0) + (shO && shO.visible ? 1 : 0) + (LB ? LB.stats().draws : 0);
     const mode = () => (tgt && !(pages.length && failed === pages.length) ? 'pictures' : glowAll ? 'glow' : 'discs');
     const stats = () => {
       const hidden = hidN;
@@ -5693,7 +5767,7 @@ void main() {
       const kinds = []; for (let q = 0; q < K; q++) kinds.push({ on: kOn[q], sel: selOn[q], drawn: kGive[q] });
       return { nodes: n, pictures: mode() === 'pictures' ? n - rest.count : 0, pages: pages.length, loaded, failed, why, held, links: drawn, sel: selN, lit: nbG.drawRange.count, draws: draws(), mode: mode(), maxPt: cap.maxPt,
         hidden, kinds, near: nearCount, nearPx: Math.round(nearPx * 10) / 10, p11: nearP11, sharp: { on: nearOn, n: SN, px: SPX, want: shW, resident, shown, asking: shAsk, uploads: shUp, bytes: shBytes, failed: shFail, atlas: shMade ? SC * SPX * SR * SPX * 4 * 4 / 3 : 0 },
-        names: { on: namesOn, n: NN, named, drawn: nmDrawn }, axes: { n: axList.length, shown: axOn, drawn: axDrawn }, labels: LB ? LB.stats() : null };
+        names: { on: namesOn, n: NN, named, drawn: nmDrawn }, axes: { n: axList.length, shown: axOn, drawn: axDrawn }, labels: LB ? LB.stats() : null, look: look(), thick: thick ? thick.g.instanceCount : 0 };
     };
     const BR = { loaded: 0, failed: 0, pages: pages.length, mode: '', hidden: 0, links: 0, sharpFailed: 0 };
     const brief = () => { BR.loaded = loaded; BR.failed = failed; BR.mode = mode(); BR.hidden = hidN; BR.links = drawn; BR.sharpFailed = shFail; return BR; };
@@ -5705,7 +5779,7 @@ void main() {
       if (kick) { const k = kick; kick = null; k(); }
       held = 0;
       inner.traverse(x => { if (x.geometry) x.geometry.dispose(); });
-      for (const m of [disc, lineM, ribM, glowM, markM, glowAll, shM]) if (m) m.dispose();
+      for (const m of [disc, lineM, ribM, glowM, markM, glowAll, shM, thickM]) if (m) m.dispose();
       if (shTex) shTex.dispose();
       for (const [, x] of shSt) shClose(x.bmp);
       shSt.clear();
@@ -5715,7 +5789,7 @@ void main() {
       if (group.parent) group.parent.remove(group);
     }
     return { group, inner, P, update, layout, links, filter, select, pick, hover, hoverAt, stats, brief, over, ready, prep, dispose, mode, at: i => at[i], layoutNow: () => cur, gliding: () => !!glide,
-      sharp: sharpOn, names: namesOnOff, axes, axesOn: axesOnOff, labelSize, hidden: i => !!hid[i], kinds: () => (P.kinds ? P.kinds.slice() : null) };
+      sharp: sharpOn, names: namesOnOff, axes, axesOn: axesOnOff, labelSize, hidden: i => !!hid[i], kinds: () => (P.kinds ? P.kinds.slice() : null), look, size: i => (i >= 0 && i < n ? sizeAt(at[i]) : 0) };
   }
   return { make, caps, target, NONE };
 })();
@@ -21562,8 +21636,21 @@ function normDnet(x, P, has, name, one) {
   const h = dnList(x.hide);
   if (h && h.length) r.hide = h;
   if (x.marks === false) r.marks = false;
+  for (const k of DN_LKK) if (fin(x[k])) { const L = DN_LK[k], v = r2(clamp(x[k], L.lo, L.hi)); if (v !== 1) r[k] = v; }
   return lockOf(x, showsOf(x, r));
 }
+const DN_LK = {
+  nodeK: { lo: 0.25, hi: 4, steps: [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4], net: 'node' },
+  nodeB: { lo: 0.25, hi: 3, steps: [0.25, 0.5, 0.75, 1, 1.5, 2, 3], net: 'nodeB' },
+  picK: { lo: 0.5, hi: 4, steps: [0.5, 0.75, 1, 1.5, 2, 3, 4], net: 'pics' },
+  linkW: { lo: 1, hi: 6, steps: [1, 2, 3, 4, 6], net: 'linkW' },
+  linkB: { lo: 0.25, hi: 8, steps: [0.25, 0.5, 1, 2, 4, 8], net: 'linkA' },
+  nameK: { lo: 0.5, hi: 3, steps: [0.5, 0.75, 1, 1.5, 2, 3], net: 'names' },
+};
+const DN_LKK = Object.keys(DN_LK), dnLkOf = k => (Object.prototype.hasOwnProperty.call(DN_LK, k) ? DN_LK[k] : null);
+const dnLv = (r, k) => (r[k] === undefined ? 1 : r[k]);
+const dnLookOf = r => { const o = {}; for (const k of DN_LKK) o[DN_LK[k].net] = dnLv(r, k); return o; };
+const dnSameLook = (a, b) => { if (!a) return false; for (let j = 0; j < DN_LKK.length; j++) if (a[DN_LKK[j]] !== b[DN_LKK[j]]) return false; return true; };
 const dnOwn = it => it.rec.sync === 'own';
 function normWr(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v) || typeof v.fp !== 'string' || !/^[0-9a-f]{16}$/.test(v.fp) || !Array.isArray(v.n) || !fin(v.at) || v.at < 0) return null;
@@ -21607,6 +21694,7 @@ function dnetLook(id) {
 }
 function dnetRec(it, was, room) {
   it.look.name.userData.set(tagName(it.rec) + ' · data network', it.look.col, 0.075);
+  if (it.dn && it.dn.net && !dnSameLook(it.dn.lk, it.rec)) { it.dn.lk = it.rec; it.dn.net.look(dnLookOf(it.rec)); }
   if (was && was.label !== it.rec.label && it.dn) { it.dn.cardK = ''; if (it.dn.net) { it.dn.net.names(false); it.dn.net.names(DN.dev.names); } }
   if (!was || was.sync === it.rec.sync) return;
   if (it.dn) it.dn.selW = undefined;
@@ -21797,6 +21885,7 @@ const dnSameShow = (a, b) => !!a && a.lay === b.lay && a.marks === b.marks && dn
 function dnApply(it, glide) {
   const D = it.dn, r = it.rec, net = D.net;
   if (r.w !== D.lw) { D.lw = r.w; net.labelSize(DN_LABEL_H / r.w, DN_LABEL_NEAR / r.w); }
+  if (!dnSameLook(D.lk, r)) { D.lk = r; net.look(dnLookOf(r)); }
   if (dnSameShow(D.ar, r)) return;
   D.ar = r;
   const S = D.show = dnShow(D, r);
@@ -21902,7 +21991,7 @@ function dnMake(it) {
       sharp: P.big && !D.big ? { get: i => dnBigBlob(it, i) } : null, names: i => dnName(it, i), labels: { h: DN_LABEL_H / r.w, near: DN_LABEL_NEAR / r.w } });
   } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); return; }
   D.mk = dnMk(r); D.lay = D.net.layoutNow(); D.links = r.links === undefined ? DRAW.links : r.links; D.selW = undefined; D.hov = -1; D.tipI = -1; D.rec = r; D.cardK = '';
-  D.fk = ''; D.marksOn = true; D.lw = r.w; D.marksN = 0; D.ar = null; D.mkG = undefined; D.pw = 0; D.ms.marks = 0; D.ms.marksMost = 0; D.ms.prep = 0; D.ms.prepMost = 0;
+  D.fk = ''; D.marksOn = true; D.lw = r.w; D.lk = null; D.marksN = 0; D.ar = null; D.mkG = undefined; D.pw = 0; D.ms.marks = 0; D.ms.marksMost = 0; D.ms.prep = 0; D.ms.prepMost = 0;
   dnApply(it, false);
   D.net.sharp(DN.dev.pics); D.net.names(DN.dev.names);
   it.look.mid.add(D.net.group);
@@ -22120,7 +22209,7 @@ function dnetsStep(editing, now) {
     if (tipOn) {
       if (!L.tip.parent) GL.items.add(L.tip);
       if (D.tipI !== hv || D.tipR !== it.rec) { D.tipI = hv; D.tipR = it.rec; L.tip.userData.set(dnName(it, hv), L.col, 0.06); }
-      dnNodeAt(it, hv, _dnv); GL.items.worldToLocal(_dnv); L.tip.position.copy(_dnv).y += 0.03; wkChk(L.tip);
+      dnNodeAt(it, hv, _dnv); GL.items.worldToLocal(_dnv); L.tip.position.copy(_dnv).y += 0.03 + 0.5 * net.size(hv) * it.holder.scale.x; wkChk(L.tip);
     } else if (D) D.tipI = -1;
     if (tipOn !== L.tip.visible) { L.tip.visible = tipOn; wkTouch(L.tip); }
   }
@@ -22274,6 +22363,15 @@ Object.assign(ITEM_ACT, {
     dnSet(it, { layers: on.join('\n') === dflt.join('\n') ? undefined : on });
   },
   dnMarks: (it, v) => dnSet(it, { marks: v === 'off' ? false : undefined }),
+  dnLk: (it, v) => {
+    const [k, d] = String(v).split(':'), L = dnLkOf(k), dd = +d || 0, cur = dnLv(it.rec, k);
+    if (!L) return;
+    let to = 1;
+    if (dd > 0) to = L.steps.find(x => x > cur + 1e-6);
+    else if (dd < 0) { to = undefined; for (const x of L.steps) if (x < cur - 1e-6) to = x; }
+    if (to === undefined || to === cur) return;
+    dnSet(it, { [k]: to === 1 ? undefined : to });
+  },
 });
 MOVE_ACTS.push('dnWidth', 'dnWidthD');
 const dnKindName = k => (k === '-' ? 'no kind' : k);
@@ -22305,6 +22403,15 @@ function dnetBlocks(it, B, dis, mv) {
   const fs = dnFolders();
   if (fs.length > 1) B.push({ label: 'Data folder', list: fs.map(f => ({ id: 'dn:src:' + f.path, label: f.path, sub: (f.pack ? 'a pack' : 'tables') + ' · ' + mb(f.bytes), act: 'i:dnSrc', v: f.path, on: f.path === r.src, dis })) });
   B.push({ label: 'Look', row: [['pictures', 'Pictures'], ['discs', 'Discs'], ['glow', 'Glow']].map(([k, n]) => ({ id: 'dn:look:' + k, label: n, act: 'i:dnLook', v: k, on: r.look === k, dis })) });
+  const lkRow = (k, lab, less, more, one, f) => {
+    const v = dnLv(r, k), S = DN_LK[k].steps;
+    return { label: `${lab}: ${f(v)}`, row: [{ id: `dn:${k}:-`, label: less, act: 'i:dnLk', v: k + ':-1', dis: dis || v <= S[0] }, { id: `dn:${k}:+`, label: more, act: 'i:dnLk', v: k + ':1', dis: dis || v >= S[S.length - 1] },
+      { id: `dn:${k}:1`, label: one, act: 'i:dnLk', v: k + ':0', on: v === 1, dis }] };
+  };
+  const times = v => '×' + v, pics = !!(P && P.head.pics && !D.big && r.look === 'pictures');
+  B.push(lkRow('nodeK', 'Node size', 'Smaller', 'Larger', '×1', times), lkRow('nodeB', 'Node brightness', 'Dimmer', 'Brighter', '×1', times));
+  if (pics) B.push(lkRow('picK', 'Picture size', 'Smaller', 'Larger', '×1', times));
+  if (st && (dnLv(r, 'nodeK') > 1 || (pics && dnLv(r, 'picK') > 1))) B.push({ p: `Near you a node stops growing at ${st.maxPt} pixels, the most this device's graphics draw a point.`, c: 'faint' });
   const H = D && D.H, S = D && D.show;
   if (P && P.layouts.length > 1) {
     B.push({ label: 'Layout', row: P.layouts.map((n, k) => ({ id: 'dn:lay:' + k, label: (H && H.layLabels[n]) || n, act: 'i:dnLay', v: n, on: dnLay(P, r) === k, dis })) });
@@ -22322,13 +22429,16 @@ function dnetBlocks(it, B, dis, mv) {
   if (H && H.layers.length > 1 && S) B.push({ label: 'Layers', row: H.layers.map(x => ({ id: 'dn:ly:' + x, label: H.layerLabels[x] || x, act: 'i:dnLayer', v: x, on: S.lon.has(x), dis })) });
   if (D && D.marksN) B.push({ label: 'Labels on the map', row: [{ id: 'dn:mk:on', label: 'Shown', act: 'i:dnMarks', v: 'on', on: r.marks !== false, dis }, { id: 'dn:mk:off', label: 'Hidden', act: 'i:dnMarks', v: 'off', on: r.marks === false, dis }] });
   const k = r.links === undefined ? DRAW.links : r.links;
-  B.push({ label: `Links drawn: at most ${k.toLocaleString('en-GB')}, the strongest`, row: [{ id: 'dn:lk:-', label: 'Fewer', act: 'i:dnLinks', v: -1, dis: dis || k <= 0 }, { id: 'dn:lk:+', label: 'More', act: 'i:dnLinks', v: 1, dis: dis || k >= DRAW.linksMax }] });
+  B.push({ label: `Links drawn: at most ${k.toLocaleString('en-GB')}, the strongest`, row: [{ id: 'dn:lk:-', label: 'Fewer', act: 'i:dnLinks', v: -1, dis: dis || k <= 0 }, { id: 'dn:lk:+', label: 'More', act: 'i:dnLinks', v: 1, dis: dis || k >= DRAW.linksMax }] },
+    lkRow('linkW', 'Link thickness', 'Thinner', 'Thicker', '1 px', v => v + ' px'), lkRow('linkB', 'Link brightness', 'Dimmer', 'Brighter', '×1', times));
+  if (dnLv(r, 'linkW') > 1) B.push({ p: 'Past one pixel each link is a band facing you: more for the graphics to fill than lines, the more so near.', c: 'faint' });
   if (P) {
     const nums = P.head.cols.filter(c => c.a).slice(0, 8), all = P.head.cols.slice(0, 8), texts = P.head.cols.filter(c => !c.a).slice(0, 6);
     B.push({ label: 'Size by', row: [{ id: 'dn:sz:', label: 'Its own', act: 'i:dnSize', v: '', on: !r.size, dis }, { id: 'dn:sz:degree', label: 'Links', act: 'i:dnSize', v: 'degree', on: r.size === 'degree', dis }].concat(nums.map(c => ({ id: 'dn:sz:' + c.name, label: c.name, act: 'i:dnSize', v: c.name, on: r.size === c.name, dis }))) },
       { label: 'Colour by', row: [{ id: 'dn:co:', label: 'Its own', act: 'i:dnColor', v: '', on: !r.color, dis }].concat(all.map(c => ({ id: 'dn:co:' + c.name, label: c.name, act: 'i:dnColor', v: c.name, on: r.color === c.name, dis }))) },
       { label: 'Names from', row: [{ id: 'dn:lb:', label: 'name', act: 'i:dnLabel', v: '', on: !r.label, dis }, { id: 'dn:lb:id', label: 'id', act: 'i:dnLabel', v: 'id', on: r.label === 'id', dis }].concat(texts.map(c => ({ id: 'dn:lb:' + c.name, label: c.name, act: 'i:dnLabel', v: c.name, on: r.label === c.name, dis }))) });
   }
+  B.push(lkRow('nameK', 'Name size', 'Smaller', 'Larger', '×1', times));
   B.push({ label: `Width: ${metres(r.w)}`, row: [{ id: 'dn:w:-', label: '−0.2 m', act: 'i:dnWidthD', v: -0.2, dis: mv }, { id: 'dn:w:+', label: '+0.2 m', act: 'i:dnWidthD', v: 0.2, dis: mv }, { id: 'dn:w:h', label: '×0.5', act: 'i:dnWidth', v: 0.5, dis: mv }, { id: 'dn:w:d', label: '×2', act: 'i:dnWidth', v: 2, dis: mv }] },
     { label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }] },
     { label: 'Selection for', row: [{ id: 'dn:sync:all', label: 'Everyone here', act: 'i:dnSync', v: 'all', on: !dnOwn(it), dis }, { id: 'dn:sync:own', label: 'Each person', act: 'i:dnSync', v: 'own', on: dnOwn(it), dis }] });
@@ -22362,8 +22472,10 @@ function dnetState(id) {
     desc: D.desc || '', log: DN.log.slice(), armed: (DN.armed.get(id) || 0) > performance.now(), stages: Object.assign({}, D.ms || {}), pagesMB: Math.round(dnPagesMB() * 10) / 10, page: DN.page && DN.page.id === id ? DN.page.i : -1,
     kinds: D.P && D.P.kinds ? D.P.kinds.slice() : null, show: D.show ? { lay: D.show.lay, base: D.show.base, on: D.show.on.map(Number), sel: D.show.sel.map(Number), hidden: [...D.show.hidden], layers: [...D.show.lon], hiddenNodes: net ? net.stats().hidden : 0 } : null,
     hints: D.H ? { kindsOff: D.H.kindsOff, layKinds: D.H.layKinds, hubs: D.H.hubs, without: D.H.without, layers: D.H.layers, layersOff: D.H.layersOff, layLabels: D.H.layLabels, time: D.H.time, legend: D.H.legend } : null,
-    marks: D.marksN || 0, dev: Object.assign({}, DN.dev) };
+    marks: D.marksN || 0, dev: Object.assign({}, DN.dev),
+    look: net ? net.look() : null };
 }
+const dnLookNone = () => { const o = {}; for (const k of DN_LKK) o[k] = undefined; return o; };
 function dnBench(op, k, id) {
   const it = id ? dnRec(id) : DN.list[0], D = it && it.dn;
   if (!it || !D || !D.P || !D.H) return null;
@@ -22377,7 +22489,9 @@ function dnBench(op, k, id) {
   else if (op === 'marks') set({ marks: k ? undefined : false });
   else if (op === 'pics') dnDev('pics', !!k);
   else if (op === 'names') dnDev('names', !!k);
-  else if (op === 'reset') { set({ kinds: undefined, hide: undefined, layers: undefined, marks: undefined, lay: undefined }); dnDev('pics', true); dnDev('names', true); }
+  else if (op === 'reset') { set(Object.assign({ kinds: undefined, hide: undefined, layers: undefined, marks: undefined, lay: undefined }, dnLookNone())); dnDev('pics', true); dnDev('names', true); }
+  else if (dnLkOf(op)) { const L = dnLkOf(op), v = k > 0 ? r2(clamp(k / 100, L.lo, L.hi)) : 1; set({ [op]: v === 1 ? undefined : v }); }
+  else if (op === 'look') set(dnLookNone());
   else return null;
   return dnetState(it.id);
 }
@@ -30084,7 +30198,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'a2502d17f7d72c7c';
+const STUDIO_BUILD = 'a3137d9eaa9a7913';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

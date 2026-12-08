@@ -27,7 +27,10 @@
 // (or #debug in a link) prints them as well.
 (function () {
   const PROTO = 1;
-  const FORMAT = 'networks-72';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  const FORMAT = 'networks-73';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  // networks-73 (8 December 2026, NA): the studio's data network record (w.<id>) gains the look, nodeK, nodeB, picK, linkW,
+  // linkB and nameK (node size and brightness, picture size, link thickness in pixels and brightness, name size), each
+  // kept only when it differs from 1; an older device would drop them and draw the network as made
   // networks-72 (8 December 2026, v330): the room's key rec ({ on, by, at }: Record every device, written from a device in
   // developer mode): every device in the room records a run log (with the hand lines) while it is on, at most 30 minutes;
   // an older device would record nothing

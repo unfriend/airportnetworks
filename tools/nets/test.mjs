@@ -788,6 +788,120 @@ if (!A.includes('--no-browser')) {
       ok(sr.order[0] === 3 && sr.order[1] === 3 && sr.order[2] > 0 && sr.order[3] === sr.order[2] && sr.order[4] === 3 + sr.order[2], 'a caller\'s labels wanted before the names: both drawn, each in its own label', JSON.stringify(sr.order));
       if (process.env.NETS_PICS) await Sh.page.screenshot({ path: path.join(process.env.NETS_PICS, 'view-sharp.png') });
       await Sh.page.close();
+      // NA, the look (net.look, 8 December 2026): at node size x0.25, x1 and x4 a pick at a node's middle meets a node, the
+      // grid's own first ball at the radius that size gives (a ray off the middle by half the x4 ball meets its node far more
+      // often at x4); the sizes, brightness and names changed in place (the same geometries and attributes, no program
+      // made, the same draws); what is drawn follows (the pixels darker at nodeB 0.25, brighter at linkA x8); the near
+      // query's pixels (the sharp pictures' threshold, the names) and size(i) follow the size; thick links on (one instanced
+      // draw in the lines' place, a band a link drawn, following links(k), a filter, an instant layout and a glide) and off
+      // again (its geometry freed, the lines back)
+      const Lk = await open('&names=1&cam=0,0.02,0.6');
+      const lk = await Lk.page.evaluate(async () => {
+        const V = window.__view, net = V.net, P = V.P, T = THREE, R = V.renderer, out = {};
+        const frames = k => new Promise(res => { let c = 0; const f = () => (++c >= k ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); });
+        const wait = ms => new Promise(res => setTimeout(res, ms));
+        await frames(3);
+        // (the pick at three sizes against the grid's own ray on the layout's places)
+        const L = P.layout(net.layoutNow()), G = V.NETK.grid(L, P.n), o = V.camera.position.clone(), up = new T.Vector3(0, 1, 0);
+        net.inner.updateWorldMatrix(true, false);
+        const inv = net.inner.matrixWorld.clone().invert(), sc = net.inner.matrixWorld.elements[0], gs = 1;   // (view.html: size 1, the group unscaled)
+        const lp = v => v.clone().applyMatrix4(inv);
+        out.pick = [];
+        for (const K of [0.25, 1, 4]) {
+          net.look({ node: K });
+          const r = 0.75 * 0.02 * K / sc, half4 = 0.5 * 0.75 * 0.02 * 4 * gs;
+          const c = { K, tot: 0, same: 0, any: 0, onI: 0, offSame: 0, offOnI: 0 };
+          for (let i = 0; i < P.n; i += 37) {
+            const p = new T.Vector3(L[3 * i], L[3 * i + 1], L[3 * i + 2]).applyMatrix4(net.inner.matrixWorld), d = p.clone().sub(o).normalize();
+            const k = net.pick(o, d), lo = lp(o), ld = lp(p).sub(lo).normalize(), ex = G.ray(lo.x, lo.y, lo.z, ld.x, ld.y, ld.z, r).i;
+            c.tot++; if (k === ex) c.same++; if (k >= 0) c.any++; if (k === i) c.onI++;
+            const q = p.clone().addScaledVector(new T.Vector3().crossVectors(d, up).normalize(), half4), dq = q.clone().sub(o).normalize();
+            const kq = net.pick(o, dq), lq = lp(q).sub(lo).normalize(), exq = G.ray(lo.x, lo.y, lo.z, lq.x, lq.y, lq.z, r).i;
+            if (kq === exq) c.offSame++; if (kq === i) c.offOnI++;
+          }
+          out.pick.push(c);
+        }
+        net.look({ node: 1 });
+        // (the look changes no geometry: the same geometries and programs on the chip, the nodes' and links' attributes not
+        // sent again, the same objects and draws; the names and sharp pictures near the eye off meanwhile, as larger nodes
+        // bring names, and with them a page of labels, and pass the sharp pictures' threshold, and with it their draw; and
+        // view.html's hover held off, as a larger node under its pointer would show the hover mark)
+        const g0 = net.inner.children.find(x => x.isPoints).geometry, lineO = net.inner.children.find(x => x.isLineSegments);
+        const vers = () => ['position', 'aTo', 'aCol', 'aSize', 'aPic'].map(k => g0.attributes[k].version).concat(lineO.geometry.index.version).join();
+        const kids = () => net.inner.children.map(x => x.uuid).join();
+        const shown = () => net.inner.children.map(x => (x.visible ? (x.isPoints ? 'p' : x.isLineSegments ? 'l' : 'm') : '-') + (x.material && x.material.uniforms && x.material.uniforms.uMap && x.material.uniforms.uMap.value ? 'P' : '')).join('') + ' ' + net.stats().loaded + '/' + net.stats().pages;   // (for a failure's words)
+        // (every page read and on the chip first: a page arriving between the two counts would be its draw, its geometry and
+        // the pictures' program)
+        for (let t = 0; t < 200; t++) { const s = net.stats(); if (s.loaded + s.failed >= s.pages && !s.held) break; await wait(100); }
+        await wait(300); await frames(3);
+        const n0 = net.stats().nearPx;
+        const hover0 = net.hover;
+        net.names(false); net.sharp(false); net.hover = () => -1; net.hoverAt(-1);
+        await frames(2);
+        const b0 = { geos: R.info.memory.geometries, progs: R.info.programs.length, vers: vers(), kids: kids(), draws: net.stats().draws, shown: shown(), size: net.size(5), nearPx: n0 };
+        const lk0 = net.look({ node: 4, nodeB: 0.5, pics: 2, linkA: 2, names: 2 });
+        await frames(3);
+        const pm = net.inner.children.find(x => x.material && x.material.uniforms && x.material.uniforms.uMap && x.material.uniforms.uMap.value).material.uniforms;
+        const b1 = { geos: R.info.memory.geometries, progs: R.info.programs.length, vers: vers(), kids: kids(), draws: net.stats().draws, shown: shown(), size: net.size(5) };
+        net.names(true); net.sharp(true); net.hover = hover0;
+        await wait(300); await frames(3);
+        b1.nearPx = net.stats().nearPx;
+        out.inPlace = { b0, b1, lk0, pic5: !!P.pic && P.pic[5] !== V.NETK.NONE, uB: pm.uB.value, uK: pm.uK.value, uNode: pm.uNode.value.toArray(), uA: lineO.material.uniforms.uA.value, maxPt: net.stats().maxPt, mode: net.mode() };
+        net.look({ node: 1, nodeB: 1, pics: 1, linkA: 1, names: 1 });
+        await frames(2);
+        // (what is drawn: the mean of the pixels, read in the frame it is drawn)
+        const lum = () => { net.update(performance.now() / 1000, V.camera); R.render(V.scene, V.camera); const gl = R.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); let s = 0; for (let k = 0; k < px.length; k += 4) s += px[k] + px[k + 1] + px[k + 2]; return s / (w * h); };
+        const l1 = lum(); net.look({ nodeB: 0.25 }); const lD = lum(); net.look({ nodeB: 1, linkA: 8 }); const lA = lum(); net.look({ linkA: 1, linkW: 4 }); const lW = lum(); net.look({ linkW: 1 });
+        out.lum = [l1, lD, lA, lW].map(v => Math.round(v * 10) / 10);
+        await frames(2);
+        // (thick links on and off)
+        const m0 = R.info.memory.geometries, d0 = net.stats().draws, links0 = net.stats().links;
+        const lw = net.look({ linkW: 4 });
+        await frames(2);
+        const th = () => net.inner.children.find(x => x.isMesh && x.geometry.isInstancedBufferGeometry && x.material.uniforms.uA === lineO.material.uniforms.uA);
+        const rib = net.inner.children.find(x => x.isMesh && x.geometry.isInstancedBufferGeometry && x !== th());
+        const t1 = th(), slot = lineO.geometry.index.array[0], A = t1.geometry.attributes;
+        const same3 = (a, b, k) => [0, 1, 2].every(c => Math.abs(a[c] - b[3 * k + c]) < 1e-6);
+        out.on = { thick: lw.thick, links: links0, inst: t1.geometry.instanceCount, vis: t1.visible, lines: lineO.visible, draws: net.stats().draws, d0, calls: R.info.render.calls, geos: R.info.memory.geometries, m0, ribPx: rib.material.uniforms.uPx.value, px: t1.material.uniforms.uPx.value,
+          ends: same3(A.aA.array, lineO.geometry.attributes.position.array, slot) && same3(A.aAt.array, lineO.geometry.attributes.aTo.array, slot) };
+        out.links = [net.links(100), th().geometry.instanceCount];
+        net.links();
+        const hide = new Uint8Array(P.n); for (let i = 0; i < P.n; i += 3) hide[i] = 1;
+        out.hid = [net.filter({ hide }), th().geometry.instanceCount];
+        net.filter({});
+        // (an instant layout: each band's ends where the nodes now are; a glide: from where they are to where they go)
+        net.layout(1, performance.now() / 1000, 0);
+        const s1 = lineO.geometry.index.array[0], A1 = th().geometry.attributes;
+        out.lay = [net.layoutNow(), net.gliding(), same3(A1.aA.array, lineO.geometry.attributes.position.array, s1) && same3(A1.aAt.array, lineO.geometry.attributes.position.array, s1)];
+        net.layout(0, performance.now() / 1000, 1.5);
+        const s2 = lineO.geometry.index.array[0], A2 = th().geometry.attributes;
+        out.glide = [net.gliding(), same3(A2.aA.array, lineO.geometry.attributes.position.array, s2), same3(A2.aAt.array, lineO.geometry.attributes.aTo.array, s2)];
+        await wait(1700); await frames(2);
+        const s3 = lineO.geometry.index.array[0], A3 = th().geometry.attributes;
+        out.glided = [net.gliding(), same3(A3.aA.array, lineO.geometry.attributes.position.array, s3) && same3(A3.aA.array, A3.aAt.array, 0)];
+        const off = net.look({ linkW: 1 });
+        await frames(2);
+        out.off = { thick: off.thick, mesh: !!th(), lines: lineO.visible, draws: net.stats().draws, geos: R.info.memory.geometries, m0, ribPx: rib.material.uniforms.uPx.value };
+        out.bad = [net.look({ node: 'big', linkW: -3 }), net.look()];
+        net.look({ node: 1, linkW: 1 });
+        return out;
+      });
+      const pk3 = lk.pick, ip = lk.inPlace;
+      ok(!Lk.errs.length && pk3.every(c => c.same === c.tot && c.any === c.tot && c.offSame === c.tot) && pk3[0].onI >= pk3[2].onI && pk3[2].offOnI > pk3[0].offOnI * 2,
+        'the look\'s node size x0.25, x1, x4: a pick at a node\'s middle meets a node, the grid\'s own first ball at the radius that size gives; off its middle by half the x4 ball it meets its node far more often at x4', JSON.stringify([Lk.errs.slice(0, 2), pk3]));
+      ok(ip.b0.geos === ip.b1.geos && ip.b0.progs === ip.b1.progs && ip.b0.vers === ip.b1.vers && ip.b0.kids === ip.b1.kids && ip.b0.draws === ip.b1.draws,
+        'the look changes no geometry: the same geometries and programs, the nodes\' and links\' attributes not sent again, the same objects and draws', JSON.stringify([ip.b0, ip.b1]));
+      ok(ip.uB === 0.5 && ip.uK === 2 && Math.abs(ip.uNode[1] - 0.08) < 1e-9 && Math.abs(ip.uA - 0.16) < 1e-9 && ip.lk0.names === 2 && ip.mode === 'pictures' && ip.pic5 && Math.abs(ip.b1.size / ip.b0.size - 8) < 1e-6 && ip.b0.nearPx > 0 && (ip.b1.nearPx >= ip.b0.nearPx * 7.95 || ip.b1.nearPx >= ip.maxPt - 0.1),
+        'the look in place: brightness, the pictures\' size, the nodes\' size and the links\' brightness as uniforms; size(i) and the near query\'s pixels follow (x4 by x2 pictures: x8, or the chip\'s largest point)', JSON.stringify(ip));
+      ok(lk.lum[1] < lk.lum[0] * 0.8 && lk.lum[2] > lk.lum[0] * 1.05 && lk.lum[3] > lk.lum[0] * 1.02, 'what is drawn follows: darker at node brightness x0.25, brighter at link brightness x8 and with 4-pixel links', JSON.stringify(lk.lum));
+      ok(lk.on.thick === lk.on.links && lk.on.inst === lk.on.links && lk.on.vis && !lk.on.lines && lk.on.draws === lk.on.d0 && lk.on.calls === lk.on.draws && lk.on.geos === lk.on.m0 + 1 && lk.on.ribPx === 4 && lk.on.px === 4 && lk.on.ends,
+        'thick links on (4 px): one instanced draw in the lines\' place, a band a link drawn with its ends where the nodes are, the same draws; a selection\'s ribbons as wide', JSON.stringify(lk.on));
+      ok(lk.links[0] === 100 && lk.links[1] === 100 && lk.hid[1] === lk.hid[0] && lk.hid[0] < lk.on.links && same(lk.lay, [1, false, true]) && same(lk.glide, [true, true, true]) && same(lk.glided, [false, true]),
+        'thick links follow the links drawn (100), a filter, an instant layout and a glide (from where the nodes are to where they go, then there)', JSON.stringify([lk.links, lk.hid, lk.lay, lk.glide, lk.glided]));
+      ok(lk.off.thick === 0 && !lk.off.mesh && lk.off.lines && lk.off.draws === lk.on.d0 && lk.off.geos === lk.off.m0 && lk.off.ribPx === 1.5 && lk.bad[0].node === 1 && lk.bad[0].linkW === 1,
+        'thick links off (1 px): their geometry freed, the lines back; a look field that is no number taken as 1, a width under one pixel as one', JSON.stringify([lk.off, lk.bad]));
+      if (process.env.NETS_PICS) await Lk.page.screenshot({ path: path.join(process.env.NETS_PICS, 'view-look.png') });
+      await Lk.page.close();
       const Gw = await open('&look=glow');
       const sg = await Gw.page.evaluate(() => window.__view.net.stats());
       ok(sg.mode === 'glow' && sg.draws === 2 && !Gw.errs.length, 'look=glow: every node in one additive draw', JSON.stringify(sg));
