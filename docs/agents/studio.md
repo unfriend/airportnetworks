@@ -71,25 +71,25 @@
   - 2713: Editing (11.2 KB)
   - 2813: The panes (5.3 KB)
   - 2862: Saving (1.1 KB)
-- 2875: Example scenes, placement, shared rooms and trackers (20.4 KB)
+- 2875: Example scenes, placement, shared rooms and trackers (20.7 KB)
   - 2877: Example scenes (4.2 KB)
   - 2915: Placement in a headset (3.0 KB)
   - 2944: Shared rooms (0.7 KB)
   - 2954: Trackers (0.5 KB)
-  - 2962: The Bliss XP room (example scene) (3.8 KB)
-  - 2995: The studio tour (example scene) (2.2 KB)
-  - 3018: Game screens (0.9 KB)
-  - 3029: The tracker guide (example scene) (2.9 KB)
-  - 3056: Untested on a headset (2.2 KB)
-- 3078: Live sound (v162) (0.9 KB)
-- 3089: Props on trackers and a character worn with them (6.5 KB)
-  - 3091: The trackers here (0.5 KB)
-  - 3098: Props (0.9 KB)
-  - 3109: A character worn with trackers (3.0 KB)
-  - 3138: Takes (0.6 KB)
-  - 3147: Mirror the visitor (1.5 KB)
-- 3164: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 3220: From CLAUDE.md (1.9 KB)
+  - 2962: The Bliss XP room (example scene) (4.1 KB)
+  - 2997: The studio tour (example scene) (2.2 KB)
+  - 3020: Game screens (0.9 KB)
+  - 3031: The tracker guide (example scene) (2.9 KB)
+  - 3058: Untested on a headset (2.2 KB)
+- 3080: Live sound (v162) (0.9 KB)
+- 3091: Props on trackers and a character worn with them (6.5 KB)
+  - 3093: The trackers here (0.5 KB)
+  - 3100: Props (0.9 KB)
+  - 3111: A character worn with trackers (3.0 KB)
+  - 3140: Takes (0.6 KB)
+  - 3149: Mirror the visitor (1.5 KB)
+- 3166: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 3222: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -2981,7 +2981,9 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   something an overlapping cube hides, and a sound it starts once is on an object that is always shown, placed where it
   belongs (`o`): an emitter is heard only as much as its object is shown (`layout.mjs`'s `checkLayout`). Made by `node
   tools/studio/xp/make.mjs` (deterministic; a failed build writes nothing; `--check` says whether the folder is current:
-  the layout and the sounds byte for byte), never by hand.
+  the layout, the sounds and every model's glTF, geometry and clips byte for byte, the pictures Chromium paints by what
+  they show, since its text drawing and encoders change between its versions; the 3D letters come from the font files'
+  own outlines, not Chromium's drawing: `tools/studio/xp/README.md`), never by hand.
   It is interactive: icons open their windows, the start button opens the Start menu, the media player plays our own
   music, balloons burst, Clippy waves and dances, cards and pages can be picked up and crumpled in the bin, all by the studio's
   presses, hovers and sequences ("Things to press" and "What anyone can pick up" in `tools/studio/xp/README.md`; every

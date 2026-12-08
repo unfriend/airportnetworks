@@ -20,11 +20,30 @@ node tools/studio/xp/make.mjs --only clippy,door --out /tmp/xp --sheet /tmp/xp/s
 ```
 
 It needs Playwright with a Chromium build, as `tools/smoke.mjs` and `tools/studio/convert.mjs` do (`PLAYWRIGHT_MODULE`
-and `CHROMIUM_PATH` as there); it takes about 15 s. It is deterministic (every random number seeded): run it again and
-the same bytes come out. A build whose checks or budgets fail writes nothing, so the folder keeps the last good build.
-`--check` builds into a temporary folder and compares: the same files, `layout.json` and the sounds (made in Node) byte
-for byte, the models and their pictures (made in the browser) each within 2 % of its size; then
-`tools/studio/scan.mjs examples --check`.
+and `CHROMIUM_PATH` as there), and two font files, Liberation Sans Bold Italic and DejaVu Sans Bold (`FONTS` in
+`make.mjs`: found through fontconfig or in the usual font folders; on Debian and Ubuntu `fonts-liberation` and
+`fonts-dejavu-core`); it takes about 15 s. The room's letters were made (8 December 2026) from Liberation Sans 2.1.5
+(Debian's `fonts-liberation` 1:2.1.5-3, `LiberationSans-BoldItalic.ttf`, 409,108 bytes) and DejaVu Sans 2.37
+(`fonts-dejavu-core` 2.37-8, `DejaVuSans-Bold.ttf`, 708,920 bytes): `FONTS` keeps each file's version, size and SHA-256,
+a run prints which file it read and whether it is that one, and another version of a font may give other letters (the
+titles "bliss" and "welcome back." and the safe-to-turn-off screen), which `--check` then reports beside the model with
+the file it read. Make the room again with the new fonts only on purpose, and update `FONTS`' `made` with them. It is
+deterministic (every random number seeded): run it again and the same bytes come out. Under another Chromium only the
+pictures' bytes change (its text drawing and its JPEG and PNG encoders), never the geometry, the clips, the layout or
+the sounds: the 3D letters (the titles, the safe-to-turn-off screen) are read from the font files' own outlines, not
+traced off Chromium's drawing of them, which made the titles' geometry change with Chromium (8 December 2026). A build
+whose checks or budgets fail writes nothing, so the folder keeps the last good build; `--out <folder>` builds elsewhere
+and leaves the listings alone.
+`--check` builds into a temporary folder and compares: the same files; `layout.json` and the sounds (made in Node) byte
+for byte; every model's glTF (its nodes, meshes, materials, clips and accessors) and its geometry and clips byte for
+byte; the pictures the browser paints and encodes (a model's textures and the previews) by what they show: the same
+size, and in no channel a mean off by more than 16 of 255 over an 8 x 8 block (a letter or a small mark changed), 8 over
+a 32 x 32 block (a colour or tint changed over a patch) or 2 over the whole picture (a tint over all of it) (`PIC_TOL`).
+Between the Chromium of 15 November 2026 and Playwright 1.63's the pictures differ by at most 13.1, 4.7 and 0.64; one
+letter changed in a window's text gives 93 over its block, a mark of 16 px changed by 20 gives 21, a patch of 64 px by
+12 gives 11.3 over its 32 x 32 block and a tint of 4 over a whole preview 2.7. A newer Chromium whose text drawing moves
+a block by more than 16 makes `--check` red: look at the pictures and, if they show the same, make the room again (`node
+tools/studio/xp/make.mjs`) and commit it. Then `tools/studio/scan.mjs examples --check`.
 
 ## What is here
 
@@ -37,7 +56,7 @@ for byte, the models and their pictures (made in the browser) each within 2 % of
 - `page.html`, `kit.js`: the generator's page and its kit: seeded numbers, canvas painting (our own rolling hill under a
   blue sky with clouds, `XP.hill`; a meadow; our emblem, a little green hill in a rounded square), the Luna look (title
   bars, buttons, menus), slabs whose face carries a canvas picture and whose raised parts (buttons, keys, tiles) show the
-  same picture on their tops and its border on their sides, balloons, text traced off a canvas and extruded in 3D, merging
+  same picture on their tops and its border on their sides, balloons, text read from a font file's outlines and extruded in 3D, merging
   into one indexed geometry per material, and the export and pictures.
 - `parts/*.js`: one module per family of components (the screens, titles, landscape and starfield, clouds, grass, icons
   and the bin, the taskbar and Start menu, the windows, the media player, the drag trail, solitaire, balloons, cursors,
