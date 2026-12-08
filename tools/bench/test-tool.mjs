@@ -2,7 +2,8 @@
 // Test of the cloud's tool's shorter loop (tools/bench/SPEC.md 30.1, builder R): no browser, about a minute. Starts the relay
 // (--bench --bench-overlay, a password, notes in a scratch folder, serving this checkout) on a free port and runs
 // tools/bench/bench.mjs against it: overlay put from a scratch copy (only the changed file sent), status, clear, refused
-// through a main-site address and when the copy's shell differs, --dry; a job without --hs refused while two bench pages
+// through a main-site address, when the copy's shell differs and when a shell file changed there (the overlay's list of
+// them the relay's APP_FILES less the licences, README.txt and the logbook's page), --dry; a job without --hs refused while two bench pages
 // are listed (and an adb job while two helpers listen); send --trace (the trace job for the page job's measure step); ab --read (the verdict's order), budget --read --against --write
 // (a chapter list NOT COMPARABLE for the run's row), budget --stale, replay --read, checks (control characters stripped)
 // and show of a trace, a phone's rows and a recording, on records this test writes; every shipped plan cut into jobs the
@@ -123,6 +124,23 @@ try {
     fs.writeFileSync(path.join(G, 'version.json'), JSON.stringify(v, null, 2) + '\n');
     const r2 = tool(['overlay', 'put', 'hello', '--root', G]);
     ok(r2.code === 1 && /version\.json changed here: shell files are not overlaid/.test(r2.err) && (await api('/api/overlay')).j.on === false, 'another package\'s entry changed too: refused, nothing on (' + r2.all.slice(0, 300) + ')');
+  });
+  await step('overlay refused when a shell file changed here (takes.js, a module the shell loads on demand), and its list the relay\'s', async () => {
+    // (overlay.mjs's APP_TOP: relay/server.mjs's APP_FILES less what no story's page loads, as its comment says; takes.js was
+    // missing from it until 8 December 2026, so a changed takes.js was overlaid over without a word)
+    const set = (file, name) => { const m = new RegExp('const ' + name + ' = new Set\\(\\[([\\s\\S]*?)\\]\\)').exec(fs.readFileSync(path.join(REPO, file), 'utf8')); return new Set(m ? [...m[1].replace(/\/\/[^\n]*/g, '').matchAll(/'([^']+)'/g)].map(x => x[1]) : []); };
+    const top = set('tools/bench/cmd/overlay.mjs', 'APP_TOP'), files = set('relay/server.mjs', 'APP_FILES');
+    const NOT = new Set(['three.LICENSE.txt', 'PEERJS-LICENSE.txt', 'LICENSE', 'NOTICE.md', 'README.txt', 'logbook.html', 'logbook.js', 'logbook.css']);
+    const missing = [...files].filter(f => !top.has(f) && !NOT.has(f)), extra = [...top].filter(f => !files.has(f));
+    ok(top.size > 10 && files.size > 10 && !missing.length && !extra.length, 'APP_TOP is the relay\'s APP_FILES less the licences, README.txt and the logbook\'s page (missing: ' + (missing.join(', ') || 'none') + '; not the relay\'s: ' + (extra.join(', ') || 'none') + ')');
+    const G = path.join(T, 'copy-shell');
+    fs.cpSync(C, G, { recursive: true });
+    const git = (...a) => spawnSync('git', ['-C', G, '-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { encoding: 'utf8' });
+    git('init', '-q'); git('add', '-A'); git('commit', '-qm', 'copy');
+    fs.writeFileSync(path.join(G, 'takes.js'), '// changed here, not pushed\n');
+    const r = tool(['overlay', 'put', 'hello', '--root', G]);
+    ok(r.code === 1 && /takes\.js changed here: shell files are not overlaid/.test(r.err) && (await api('/api/overlay')).j.on === false, 'a changed takes.js: refused, nothing on (' + r.all.slice(0, 300) + ')');
+    if (r.code === 0) tool(['overlay', 'clear']);   // (put through all the same: cleared, so the next steps start with none)
   });
   await step('overlay refused through a main-site address, when the shell differs, and on a relay without it', async () => {
     for (const m of ['https://main.lab.lbi-netmed.com', 'https://stories.lbi-netmed.com', 'https://Stories.LBI-netmed.com/', 'http://main.lab.lbi-netmed.com:8443/s/1']) {
