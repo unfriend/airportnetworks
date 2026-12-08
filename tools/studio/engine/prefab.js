@@ -36,6 +36,7 @@
 //   BUNDLE, bundleOf(o), bundleRead(m, names)   a bundle's index (bundle.json in the ZIP): written, and read back checked
 //   lodge(sets, o)             where the sets of files coming into a scene go (P2's rule): their paths, or under
 //                              from-<scene>/ when the scene holds another file by one of their names, or numbered
+//   nameTries(name)            the names a prefab tries in turn when its own is taken (Door, Door 2, Door 3 ...)
 function makePREF() {
   const KINDS = ['o', 'c', 's', 'x', 'g', 'p', 'e', 'v', 'd', 'q', 'n', 'k', 'w'];
   // (placed in the scene's frame: everything with a p but a cut-out, whose p and q are in its object's frame; a group, a
@@ -302,8 +303,17 @@ function makePREF() {
     return { map, copy, kept, moved };
   }
 
+  // the names a prefab tries in turn when its own is taken, 100 at most: Door, Door 2, Door 3 ...; one numbered as these are
+  // (2 to 99 after a space) goes on from its number, so Door 2 taken gives Door 3, never Door 2 2 (review of P4, 8
+  // December 2026); another number is part of its name (Room 101 gives Room 101 2, Level 1 gives Level 1 2)
+  function nameTries(name) {
+    const m = /^(.*\S) ([2-9]|[1-9]\d)$/.exec(name), base = m ? m[1] : name, out = [name];
+    for (let n = m ? +m[2] + 1 : 2; out.length < 100; n++) out.push(base + ' ' + n);
+    return out;
+  }
+
   return { KINDS, PLACED, TURNED, REFS, FILES, FOLDERS, OUT, each, remap, refsOut, files, refile, quarterOf, turnFor, pivotOf, turnP, turnQ, turnYaw, turnKeys, turnMotion, toFrame, fromFrame,
-    LISTS, text, picOf, refileLayout, BUNDLE, bundleOf, bundleRead, lodge };
+    LISTS, text, picOf, refileLayout, BUNDLE, bundleOf, bundleRead, lodge, nameTries };
 }
 // the studio's own (placing and saving prefabs: e6zq_prefab.js)
 const PREF = makePREF();

@@ -581,12 +581,13 @@ async function upPlan() {
   const taken = new Set(rows.flatMap(r => [r.main, ...r.deps, ...r.names.map(x => x.entry).filter(Boolean)]));
   // the datasets (slice N3): each dropped folder's (UP.sets), then each ZIP that holds one; a ZIP that holds none is kept
   rows.push(...dsRows);
-  // (a prefab's ZIP, P4: its bundle.json says so; e6zq_prefab.js brings it in)
+  // (a prefab's ZIP, P4: its bundle.json says so; e6zq_prefab.js brings it in. Its directory read once, handed on: to the
+  // prefab's row, and to dnRow for a ZIP that is not one)
   for (const e of E.filter(x => x.ext === 'zip')) {
-    const pf = await pfIsBundle(e.file);
+    const z = await pfZipOf(e.file);
     if (gen !== UP.gen) return;
-    if (pf) { taken.add(e); rows.push({ kind: 'prefab', main: e, src: [e], out: [], notes: [], state: 'plan', p: 0, msg: '', dl: [], title: e.path }); continue; }
-    const r = await dnRow(e.file, null, e); if (gen !== UP.gen) return; if (r) { taken.add(e); rows.push(r); }
+    if (z.bundle) { taken.add(e); rows.push({ kind: 'prefab', main: e, pz: z.src, src: [e], out: [], notes: [], state: 'plan', p: 0, msg: '', dl: [], title: e.path }); continue; }
+    const r = await dnRow(z.src || e.file, null, e); if (gen !== UP.gen) return; if (r) { taken.add(e); rows.push(r); }
   }
   for (const e of E.filter(x => VIDEO_EXT.includes(x.ext) && !taken.has(x))) { taken.add(e); rows.push({ kind: 'video', main: e, src: [e], out: [], notes: [], state: 'plan', p: 0, msg: '', dl: [], title: e.path }); }
   for (const e of E.filter(x => SOUND_EXT.includes(x.ext) && !taken.has(x))) { taken.add(e); rows.push({ kind: 'sound', main: e, src: [e], out: [], notes: [], state: 'plan', p: 0, msg: 'Measuring...', dl: [], title: e.path, dur: undefined, rate: 0 }); }
@@ -803,7 +804,7 @@ async function upRow(r, relay, scene, sent) {
   if (r.kind === 'dnet') return upDnet(r, relay, scene);
   if (r.kind === 'prefab') {
     if (!relay) throw new Error('a prefab goes into a scene on a relay that takes uploads');
-    const R = await pfUnpack(r.main.file, scene, t => { r.msg = t; r.p = Math.min(0.95, r.p + 0.05); upChanged(); });
+    const R = await pfUnpack(r.pz || r.main.file, scene, t => { r.msg = t; r.p = Math.min(0.95, r.p + 0.05); upChanged(); });
     r.out = [R.path, ...R.copied]; r.state = 'done'; r.p = 1; r.msg = R.words; r.pf = R;
     STUDIO.prefabUp = R;
     return;

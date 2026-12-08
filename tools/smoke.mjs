@@ -34,7 +34,7 @@
 // --only 'studio links': link cards and the shell's link gate (HOST.link): the address rule, a page's click, a pretend headset's two presses, the kept place, v297;
 // --only 'studio datanet': data networks (kind w, slice N2): the test scene's pack and tables, pointing, selecting, the card, its picture and link, the room's wr.<id>, a pretend headset's hands)
 // --only 'studio dnetconv': a dataset converted in the Upload pane (slice N3): its row, Cancel, uploaded into data/<name>/ with a relay of its own, placed and picked, again replaced; a ZIP download without a relay; an upload answered 503 once sent again, Cancel during a wait to try again
-// --only 'studio prefabs': prefabs (slices P1 and P2, 7 December 2026): Save as prefab... (a group's card, an item's), the file, the shelf, placing (fresh ids, references kept inside each copy, one Undo step), a full scene, &visit, a read-only source, Remove, another scene's prefab with its files brought in, a pretend headset off the origin; slices P3 and P4 (8 December 2026): a picture taken as it is saved (on a page and in the pretend headset), shown on its card here and in another scene, one saved before P3 still shown, Remove taking its picture too; Download (one ZIP) and Upload a prefab... into another scene (a name clash under from-<scene>/, the same file used), again (nothing written), the Upload pane's prefab row, neither offered in a headset
+// --only 'studio prefabs': prefabs (slices P1 and P2, 7 December 2026): Save as prefab... (a group's card, an item's), the file, the shelf, placing (fresh ids, references kept inside each copy, one Undo step), a full scene, &visit, a read-only source, Remove, another scene's prefab with its files brought in, a pretend headset off the origin; slices P3 and P4 (8 December 2026): a picture taken as it is saved (on a page and in the pretend headset; not mostly background; its members' materials as a model picture's), shown on its card here and in another scene, one saved before P3 still shown, Remove taking its picture too; Download (one ZIP) and Upload a prefab... into another scene (a name clash under from-<scene>/, the same file used), again (nothing written), the Upload pane's prefab row, neither offered in a headset
 // A step that throws fails with its message and the run goes on (v218); --only that matches no block or step fails.
 // --skip-missing: what this machine lacks (ffmpeg for the studio's screens, a shell without HOST.collab.trkIn) is skipped
 // and stays green; without it, a missing one fails (v218).
@@ -14983,6 +14983,20 @@ if (runs('studio prefabs')) {
     files: [{ path: 'box.glb', bytes: 1 }, { path: 'figure.fbx', bytes: 1 }, { path: 'tone.wav', bytes: 1 }] }));
   const bad = (list, who) => { if (list.length) errors.push(...list.map(b => 'studio prefabs: ' + (who ? who + ': ' : '') + b)); };
   const J = JSON.stringify, onDisk = rel => path.join(SC, 'test', ...rel.split('/'));
+  // (a prefab's picture, P3: the share of its pixels away from a model picture's dark background (pvBack's gradient), read
+  // in a page from the JPEG's bytes; review of P3: a picture of nothing would pass the checks of its kind and size)
+  const cover = (pg, b) => pg.evaluate(async b64 => {
+    const bm = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: 'image/jpeg' })), S = bm.width, cv = document.createElement('canvas');
+    cv.width = cv.height = S;
+    const x = cv.getContext('2d'), gr = x.createRadialGradient(S / 2, S * 0.42, S * 0.05, S / 2, S / 2, S * 0.75);
+    gr.addColorStop(0, '#1d2c44'); gr.addColorStop(1, '#070c16'); x.fillStyle = gr; x.fillRect(0, 0, S, S);
+    const bg = x.getImageData(0, 0, S, S).data;
+    x.drawImage(bm, 0, 0);
+    const d = x.getImageData(0, 0, S, S).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - bg[i]) + Math.abs(d[i + 1] - bg[i + 1]) + Math.abs(d[i + 2] - bg[i + 2]) > 36) n++;
+    return +(n / (S * S)).toFixed(3);
+  }, b.toString('base64'));
   let RL = null;
   for (let p = 9010; p < 9040 && !RL; p++) {
     const R = { proc: null, port: 0, out: '' };
@@ -15064,6 +15078,15 @@ if (runs('studio prefabs')) {
       // (P3: its picture, taken as it was saved: previews/prefabs/Door.json.jpg, a JPEG within the relay's 200 KB; its card's)
       const pj = onDisk('previews/prefabs/Door.json.jpg'), pb = fs.existsSync(pj) ? fs.readFileSync(pj) : null, sp = await ss('STUDIO.prefabSaved && STUDIO.prefabSaved.pic');
       if (sp !== 'up' || !pb || pb[0] !== 0xff || pb[1] !== 0xd8 || pb.length > 200 << 10) out.push('its picture: ' + J([sp, pb && pb.length, pb && [pb[0], pb[1]], say]));
+      const cv = pb ? await cover(up, pb) : 0;
+      if (!(cv > 0.05)) out.push('its picture is mostly background: ' + cv + ' of its pixels show something');
+      // (drawn as a model's picture draws a model (pvShot): every colour picture of its members linear, every glTF material
+      // with the soft room to reflect, the scene with no environment of its own; the figure, a textured FBX, too)
+      const mats = await ss(`(() => { const o = []; for (const id of ['box001', 'fig001']) { const it = STU.items.get(id); if (!it || !it.holder) { o.push(id + ': not built'); continue; }
+        it.holder.traverse(n => { for (const m of [].concat(n.material || [])) { for (const k of ['map', 'emissiveMap']) if (m[k] && m[k].encoding !== THREE.LinearEncoding) o.push(id + ' ' + k + ' encoding ' + m[k].encoding);
+          if (m.isMeshStandardMaterial && GL.env && m.envMap !== GL.env) o.push(id + ' ' + (m.name || m.type) + ' without the soft room'); } }); }
+        if (GL.scene.environment) o.push('the scene has an environment'); return o; })()`);
+      if (mats.length) out.push('its members not drawn as a model picture draws them: ' + mats.slice(0, 4).join('; '));
       if (!await until(`(x => !!x && JSON.stringify(x.card) === '["prefabs/Door.json"]')(STUDIO.prefab.state().mine.find(x => x.path === 'prefabs/Door.json'))`, 15000)) out.push('its card\'s picture: ' + J(await ss(`STUDIO.prefab.state().mine.map(x => [x.path, x.card])`)));
       const tp = pb ? fs.statSync(pj).mtimeMs : 0;
       // (the same name again: asked, then replaced)
@@ -15345,6 +15368,7 @@ if (runs('studio prefabs')) {
         await hp.evaluate(() => window.__fp.runUntil(() => HOST.cur.peek('!!STUDIO.prefabSaved'), 10000));
         const hsv = await hs(`[STUDIO.prefabSaved && STUDIO.prefabSaved.path, STUDIO.prefabSaved && STUDIO.prefabSaved.pic, GL.renderer.xr.enabled, PV.jobs.length, PFB.say && PFB.say.text]`);
         if (hsv[0] !== 'prefabs/Seen.json' || hsv[1] !== 'up' || !hsv[2] || hsv[3] || !fs.existsSync(onDisk('previews/prefabs/Seen.json.jpg'))) out.push('saved in the headset, its picture: ' + J(hsv));
+        else { const c = await cover(hp, fs.readFileSync(onDisk('previews/prefabs/Seen.json.jpg'))); if (!(c > 0.05)) out.push('its picture in the headset is mostly background: ' + c + ' of its pixels show something'); }
         const man = await hs(`(PFB.open = true, (A => [A.some(b => b.p && /on a laptop page/.test(b.p)), A.some(b => (b.list || []).some(x => x.act === 'pfdl')), A.some(b => (b.row || []).some(x => x.act === 'pfup'))])(paneBlocks('add')))`);
         if (J(man) !== '[true,false,false]') out.push('Manage prefabs... in the headset (laptop words, Download, Upload): ' + J(man));
       } finally { await hctx.close(); }

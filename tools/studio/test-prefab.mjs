@@ -24,7 +24,9 @@
 //    from-<scene>/), the same file by another (used as it is), a recording by a third (numbered in recordings/) and a data
 //    network's folder by a fourth (under from-<scene>/), every record's path rewritten through the same table and kept by
 //    norm; bundleRead refusing what is not a bundle's and leaving out a set whose files are not all there; the shelf's card
-//    picture (pfCardPic): its own, else its largest model's as before P3, else none.
+//    picture (pfCardPic): its own, else its largest model's as before P3, else none; the names a prefab tries when its own
+//    is taken (nameTries: Door 2 taken gives Door 3, never Door 2 2); why no picture was taken (pfNoPic: no frame came, nothing
+//    of it drawn, its models not loaded).
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -488,6 +490,17 @@ const put = (o, at, v) => { let c = o; for (const k of at.slice(0, -1)) { if (!c
   ok(J(T.pfCardPic('prefabs/Door.json', { pic: 'models/door.glb' })) === J(['models/door.glb']) && T.pfCardPic('prefabs/Door.json', { pic: 'models/gone.glb' }) === undefined && T.pfCardPic('prefabs/Door.json', { pic: '' }) === undefined, 'the card: a prefab saved before P3, its largest model\'s picture, else none (PREFAB)');
   T.PV.mem.set('prefabs/Door.json', { state: 'ready' });
   ok(J(T.pfCardPic('prefabs/Door.json', { pic: '' })) === J(['prefabs/Door.json']), 'the card: one made on this page only');
+  // (the names tried when its own is taken: a save in a headset, a bundle brought in; review of P4: Door 2 gave Door 2 2)
+  const NT = PREF.nameTries, first3 = x => J(NT(x).slice(0, 3));
+  ok(first3('Door') === J(['Door', 'Door 2', 'Door 3']) && first3('Door 2') === J(['Door 2', 'Door 3', 'Door 4']) && first3('Door 99') === J(['Door 99', 'Door 100', 'Door 101']), 'nameTries: Door, Door 2, Door 3; one numbered goes on from its number', J([NT('Door 2').slice(0, 3)]));
+  ok(first3('Room 101') === J(['Room 101', 'Room 101 2', 'Room 101 3']) && first3('Level 1') === J(['Level 1', 'Level 1 2', 'Level 1 3']) && first3('2') === J(['2', '2 2', '2 3']), 'nameTries: another number is part of its name');
+  ok(['Door', 'Door 7', 'Room 101'].every(x => NT(x).length === 100 && new Set(NT(x)).size === 100), 'nameTries: 100 names, each once');
+  // (why no picture was taken, in the save's words)
+  const NP = studioTake(['pfNoPic']).pfNoPic;
+  ok(NP([{ kind: 'o', model: {} }], { ran: false }) === 'no frame came from the headset within 5 s', 'pfNoPic: no frame came (a headset\'s view hidden)');
+  ok(NP([{ kind: 's' }, { kind: 'e' }, { kind: 'c' }, { kind: 'g' }], { ran: true }) === 'no object, shape, screen, painting, link card or data network of it is drawn here', 'pfNoPic: sounds, empties, cubes and groups alone');
+  ok(NP([{ kind: 'o', model: null }], { ran: true }) === 'its model did not load here' && NP([{ kind: 'o', model: null }, { kind: 'o', model: null }, { kind: 's' }], { ran: true }) === 'its models did not load here', 'pfNoPic: its models not loaded');
+  ok(NP([{ kind: 'o', model: {} }, { kind: 'p' }], { ran: true }) === 'nothing of it could be drawn here', 'pfNoPic: drawn, nothing seen');
   console.log(`P3 and P4: the file's text and picture, a bundle of ${list.length} entries (${zip.length} bytes) carried into a scene with ${Lg.moved} names taken, ${Lg.copy.length} files copied, ${Lg.kept.length} used as it is`);
 }
 
