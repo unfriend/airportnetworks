@@ -1884,6 +1884,21 @@ save there reaches the other page, *Own story* ends it on both. A story whose en
 made from its own `CH`, `NARRATION_SYNC` and `TR` (`ARR_STANDIN`, the test's only); one that has it is wrapped to count
 the calls.
 
+Its two station checks were red on v320 to v323 (8 December 2026, the night's red tests; *both* false, then *again* and
+*own* false after 20 s each, so the round took about 70 s against about 10 s green). Step 16 (7 December 2026) had put
+this down to a scratch copy with `VERSION` bumped and `whatsnew.json` still naming the last release, as a trap for test
+writers, since it went green once both files named the same release. It was not that: the night's suite ran on v323 with
+both files at v323 and was red, and v324 with `VERSION` bumped to v325 and `whatsnew.json` left at v324 is green (two runs).
+The page's own log named the cause: the page D that joins by `#s=` followed the qubits station at about 380 ms, and 30 ms
+later its own first story, airports, started and was logged `own story`, which dropped the station (`starting()` in
+`shared.js` took that start for the person's own choice); qubits then ran by itself (`attach` with no station), so its
+`HOST.arrange` never looked at `st.<id>.arr`, and the save and *Own story* checks waited on the same page. v324 fixed
+the race for `--all`, `--smallworld`, `--datanet` and `--follow` (the boot's first story under a room's address is no
+one's, `HOST.collab.booting`; a story loading while the room's story waits behind it keeps the station), and with it
+this round: green three times on v324. Whether a run hit the race depended on whether the boot's first story started
+before or after the follow, which is why a change as unrelated as `whatsnew.json` seemed to decide it. The first
+check's detail now prints each page's station, the copy it lays over and its `own story` entries (`at`).
+
 ### collab.mjs --net
 
 `--net` (v208, not in the main run; `netRound`, a few minutes) runs only the cell story's room behaviour and shared

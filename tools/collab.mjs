@@ -4451,8 +4451,11 @@ async function arrRound() {
     await C.evaluate(([k, n]) => HOST.arrange.open(k, n), [ARR_KEY, name]);
     const both = (await Promise.all([C, D].map(p => until(p, n => HOST.arrange.state().applied === n && !!HOST.cur.arrange._S.A, name, 20000)))).every(Boolean);
     const key = (await roomInfo2(b, rc)).keys['st.' + sid + '.arr'], st = await D.evaluate(() => JSON.stringify(HOST.cur.collab.state ? HOST.cur.collab.state() : null));
+    // (each page's station, the copy it lays over and any 'own story' in its log: red on v320 to v323, the page joined by #s=
+    // left the station when its own first story, airports, started after the follow, and so never played the copy)
+    const at = await Promise.all([C, D].map(p => p.evaluate(() => { const l = HOST.collab.live ? HOST.collab.live() : null; return { st: l ? l.id : '', applied: HOST.arrange.state().applied, own: (window.__collabLog || []).filter(e => e.ev === 'own story').map(e => e.story) }; })));
     check('arr: a copy opened at a station is the station\'s key st.<id>.arr { v, story, by, at } and both pages following it play it; it is not in collab.state()',
-      both && !!key && key.v.v === name && key.v.story === ARR_KEY && !String(st).includes(name), JSON.stringify({ both, key }));
+      both && !!key && key.v.v === name && key.v.story === ARR_KEY && !String(st).includes(name), JSON.stringify({ both, key, at }));
     const n0 = await D.evaluate(() => HOST.cur.arrange._S.n);
     await C.evaluate(async n => { const A = HOST.arrange.current().A; A.place = { [HOST.cur.peek('SET_ORDER[0]')]: [0, 0.2, 0, 0, 1] }; await HOST.arrange.save(n, A); }, name);
     const again = await until(D, n0 => HOST.cur.arrange._S.n > n0 && !!(HOST.cur.arrange._S.A && HOST.cur.arrange._S.A.place), n0, 20000);
