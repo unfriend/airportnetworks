@@ -12,47 +12,47 @@
 - 660: Loading, and taking over a headset session (3.1 KB)
 - 692: The start screen and the address (25.8 KB)
 - 922: Repeat and the slideshow (3.6 KB)
-- 960: Placement in the headset (6.8 KB)
-- 1023: Labels, cards, free moving and subtitles (3.9 KB)
-- 1060: The frame rate and the refresh rate (4.6 KB)
-- 1102: Automatic quality (4.0 KB)
-- 1140: Sharp text: the modes (4.0 KB)
-- 1180: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 1234: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1260: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1315: Moving with the sticks (5.3 KB)
-- 1365: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1412: The sticks while carrying (v270) (6.7 KB)
-- 1474: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1561: Focus mode (3.4 KB)
-- 1593: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1652: Panels per story (1.4 KB)
-- 1673: Developer mode (`HOST.dev`) (7.8 KB)
-- 1744: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
-- 1856: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1901: The two sound switches and the narration switch (4.4 KB)
-- 1954: What plays when, and the background (2.3 KB)
-- 1987: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2020: Sounds inside the stories (phase 2) (4.5 KB)
-- 2062: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.2 KB)
-- 2120: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2183: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 2214: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
-  - 2246: Run logs (*Record a run*) (7.0 KB)
-  - 2311: Reading notes in a headset (v148) (2.4 KB)
-- 2337: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2467: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
-  - 2738: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
-- 2777: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2821: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2886: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2930: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 3017: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3083: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3198: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 3243: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3351: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3442: From CLAUDE.md (6.1 KB)
+- 960: Placement in the headset (8.1 KB)
+- 1035: Labels, cards, free moving and subtitles (3.9 KB)
+- 1072: The frame rate and the refresh rate (4.6 KB)
+- 1114: Automatic quality (4.0 KB)
+- 1152: Sharp text: the modes (4.0 KB)
+- 1192: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 1246: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1272: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1327: Moving with the sticks (5.3 KB)
+- 1377: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1424: The sticks while carrying (v270) (6.7 KB)
+- 1486: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1573: Focus mode (3.4 KB)
+- 1605: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1664: Panels per story (1.4 KB)
+- 1685: Developer mode (`HOST.dev`) (7.8 KB)
+- 1756: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
+- 1868: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1913: The two sound switches and the narration switch (4.4 KB)
+- 1966: What plays when, and the background (2.3 KB)
+- 1999: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2032: Sounds inside the stories (phase 2) (4.5 KB)
+- 2074: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2133: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2196: Real-world occlusion: bias, what it hides, tests (3.5 KB)
+- 2230: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
+  - 2262: Run logs (*Record a run*) (7.0 KB)
+  - 2327: Reading notes in a headset (v148) (2.4 KB)
+- 2353: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2483: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
+  - 2754: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
+- 2793: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2837: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2902: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2946: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 3033: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3099: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3214: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 3259: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3367: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3458: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1019,6 +1019,18 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
     `arNote` and `arFail`) and keeps the mode, as Sharp text's press does after a drop; the note then says *Asked for
     everything again: leave AR and enter again.* for the rest of the session that was asked for less, and the next press
     steps the mode as ever (every press forgets AR's strikes too). `layersAgain()` (Sharp text) clears the strikes too.
+  - Never on a Quest (v327's fix; the owner, 8 December 2026: "if that was only for pico lets just not do it for quest?"
+    and "oh one more thing, it should not happen on quest 2 or quest 1 since they dont have depth sensing iirc (we do not
+    really support them but if it works it works)"). The ladder came in v249 only for a Pico 4; on the owner's Quest 3 it
+    fired only on the owner's own quick exits, twice that day, each time taking occlusion and the shared space away, while
+    the full list was granted there (depth sensing, plane and mesh detection and layers, depth on 709 of 709 frames through
+    the bench). So on Quest Browser (`quest`: a user agent with `OculusBrowser` or `Quest`, every Quest from the 1 to the
+    3S) AR's ladder never steps: an early AR close counts no strike and no step (`watch` leaves a Quest's AR alone), a step,
+    strike, open session or note kept in `xrSteps` by an earlier release is cleared on load, and AR always asks for its full
+    list with depth, so `arLess()` is '' there and occlusion's note and Debug line never say AR asks for less. A Quest 2 or 1
+    simply is not granted the optional depth sensing (occlusion's Debug line then says *no depth*, its state's `why` *not
+    given by the browser*). Every other headset (a Pico, anything else) keeps the two strikes above; VR's ladder is the
+    same everywhere.
 
 ## Labels, cards, free moving and subtitles
 
@@ -2088,7 +2100,8 @@ probe, `roomSync` and `shapeSig` it reuses.
   no room for a third line, and `sig()` carries it), the row's press calls `HOST.xr.arAgain()` and keeps the mode (as
   Sharp text's after a drop); in the session that was asked for less the line is then *Asked for everything again: leave
   AR and enter again.*, and the next press steps the mode. The Debug tab's line says *no depth (AR asks for less: <why>)*
-  (the session's `depth.why` *not asked for: AR asks for less*, not *not given by the browser*). A story may ask for its own (`HOST.occlusion.scene(mode)`, also
+  (the session's `depth.why` *not asked for: AR asks for less*, not *not given by the browser*). On a Quest AR never asks
+  for less (v327's fix, above), so none of these lines shows there. A story may ask for its own (`HOST.occlusion.scene(mode)`, also
   `true` for `'depth'` (`'both'` until v195; `'both'` by name still works) and `false` for `'off'`; `null` gives the
   headset's own back): the studio, for a scene that says always (`'depth'`) or never; cleared when the story changes
   (`detach`, from `HOST.teardown`), and the menu's note says so while it holds.
@@ -2198,7 +2211,10 @@ probe, `roomSync` and `shapeSig` it reuses.
   40 planes was 80 draws and 40 uniform sets a frame), each part's geometry kept in its own space and transformed by its pose
   into one growing buffer; it is made again at once when a shape, a part or whether a part has a pose changes, and otherwise at
   most four times a second when a pose moved by over 1 mm (`POSE_TOL`: a scanned space's poses refine all the time), sending
-  only the used range. Test it with `OCCL_FAKE` (`--only occlusion`).
+  only the used range. Its first buffers are made with the first posed part: a merge with nothing posed and nothing made yet
+  (no room parts so far, or a session without the room scan, in the mode *both* or *room*) hides the mesh and counts as
+  done (v327's fix: before it the empty geometry threw on every frame, the owner's log of 8 December 2026, *Occlusion: the
+  room: Cannot read properties of undefined (reading 'array')*). Test it with `OCCL_FAKE` (`--only occlusion`).
 - **Untested on a headset**: all of it on a real Quest in the app (the room test page proved the depth pass and the
   room there, not this code in the stories), how the 4 cm and 2 cm read (people's edges, hands near panels, things on
   the floor), the cost with a big room scan and depth together in a heavy story, depth sensing left running while the setting is *nothing*,
