@@ -1429,10 +1429,20 @@ browser for it with `update()` only later), and that worker takes every
 empties. So with an older worker from before packages (its `sw.js` names no `networks-packages`) the narration is played
 once more through the new worker, with a note; an older worker from v187 on keeps the first copy in the packages' cache,
 which outlives the update, and is checked as before. A failed range fetch is now a red line instead of the end of the run.
-Found on the way and not fixed (it is the old worker's rule, and no check covers it): in that window, before the new
-worker takes over, the v135 worker answers every package's narration with its cached airports narration (lbi's came as
-4,569,861 bytes, the size of airports' file), so a story opened on the first visits after main's update can play the wrong
-narration until the new worker has taken over.
+Found on the way, and the app's (the review's medium finding, fixed in the same round): in that window, before the new
+worker takes over, the v135 worker answered every package's narration with its cached airports narration (lbi's came as
+4,569,861 bytes, the size of airports' file), so a story opened on the first visits after main's update played airports'
+voice until the page was reloaded under the new worker. v135's `sw.js` cannot change, so the new shell steps round it: the
+narration loader (`index.html`, `HOST.audio`'s `load`) first drops, while a worker looks after the page, the copy
+`networks-narration` holds at the address an old worker takes the file for (`audio/narration.mp3`, or `audio/narration-de.mp3`
+for the pass story's German), so that worker finds nothing and asks the network for the file itself (it keeps the answer
+there again, which the next load drops and the new worker's activate empties). A worker that knows packages never answers a
+package's file from that cache (its packages rule comes first), so the step changes nothing under one. The test now plays lbi's narration through the shell's loader in that window and compares it
+with the package's file byte for byte (red without the fix: 4,569,861 bytes against 5,143,449; green from v135 and from v320).
+Two ways were left: waiting for the new worker before fetching (the story silent for up to its install's 90 s and more) and
+`registration.update()` at start (the window shorter, still there). The copy played in that window is still not kept for
+offline (the old worker keeps nothing in `networks-packages`): the next play under the new worker keeps it, as the test's
+second play shows.
 
 ## `relay/test.mjs` and `tools/collab.mjs` (shared rooms)
 

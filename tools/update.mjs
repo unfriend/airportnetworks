@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { stories } from './stories.mjs';
 import { serve as serveDir, freePort, portArg } from './lib/serve.mjs';
@@ -142,6 +143,30 @@ for (const visit of ['first visit after the update', 'next visit']) {
   // (none: what the page shows instead, to say why)
   const why = v ? '' : ' ' + JSON.stringify(await page.evaluate(() => typeof HOST === 'undefined' ? 'no HOST' : { key: HOST.curKey, cur: !!HOST.cur, list: HOST.list.length, picking: HOST.picking, href: location.href }).catch(e => String(e)));
   report(visit + ': page and stories are new', v && v.shell && v.story, JSON.stringify(v) + why);
+}
+// (the shell's own narration loader in these first visits, before the new worker is asked for below, so the older worker may
+// still look after the page: a package's narration is that package's file, byte for byte. A worker from before story
+// packages (main's v135) takes every .../audio/narration.mp3 for the app's own audio/narration.mp3 and answered airports'
+// old copy, or the story's played last, whatever story asked, until the shell cleared that copy first: index.html, HOST.audio's
+// load, 8 December 2026. `worker` is the active worker's cache, the oldest release's: an installing one's is newer)
+{
+  const own = k => path.join(newDir, 'packages', k, 'audio', 'narration.mp3');
+  const air = fs.existsSync(own('airports')) ? fs.readFileSync(own('airports')) : null;
+  let key = '';
+  try { key = stories(newDir).order.find(k => k !== 'airports' && fs.existsSync(own(k)) && !(air && fs.readFileSync(own(k)).equals(air))) || ''; } catch (e) { /* none */ }
+  if (key) {
+    const want = crypto.createHash('sha256').update(fs.readFileSync(own(key))).digest('hex');
+    const r = await page.evaluate(async k => {
+      const u = HOST.pkgUrl(k, 'audio/narration.mp3'), reg = await navigator.serviceWorker.getRegistration();
+      const worker = (await caches.keys()).filter(n => /^networks-v\d+$/.test(n)).sort((a, b) => a.slice(10) - b.slice(10))[0] || '';
+      const N = HOST.audio.narration(u);
+      for (let i = 0; i < 240 && N.state === 'loading'; i++) await new Promise(r => setTimeout(r, 250));
+      const f = HOST.audio.state().files.get(u), b = f && f.blob ? await (await fetch(f.blob)).arrayBuffer() : null;
+      const hex = b ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('') : '';
+      return { key: k, state: N.state, bytes: b ? b.byteLength : -1, hex, worker, installing: !!(reg && (reg.installing || reg.waiting)) };
+    }, key).catch(e => ({ err: String(e).split('\n')[0] }));
+    report(`the shell's loader, before the new worker takes over: a package's narration (${key}) is its own file`, r.hex === want, JSON.stringify(Object.assign({}, r, { hex: undefined, want: fs.statSync(own(key)).size })));
+  }
 }
 // the worker answers byte ranges from the cached narration (the app's in audio/ while there was one; since v187 every
 // narration is in its package, kept in the packages' cache once fetched whole, and answered from there offline: below)
