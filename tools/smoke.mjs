@@ -23535,9 +23535,22 @@ if (runs('developer mode')) {
     await dp.evaluate(() => { HOST.benchSoon = window.__bs; delete window.__bs; });
     if (held.pages || held.say !== 'Links open nothing on the headset bench or in the performance run.' || /architecture/.test(held.url)) bad.push('on the bench the link was not held: ' + J(held));
     if (held.middle.pages || !held.middle.said || held.ctrl.pages || !held.ctrl.said || /architecture/.test(dp.url())) bad.push('on the bench a middle or Ctrl click was not held: ' + J(held));
+    // (the developer logbook beside it, v336: the test place's logbook.html, shown only while developer mode is on, held on
+    // the bench; never clicked open here, as it is another site)
+    const l1 = await look('#devLog');
+    if (!l1 || !l1.shown || l1.href !== 'https://stories.lab.lbi-netmed.com/logbook.html' || l1.target !== '_blank' || !/\bnoopener\b/.test(l1.rel) || l1.label !== 'Logbook' || !/logbook/.test(l1.title)) bad.push('with developer mode on, the foot\'s logbook link: ' + J(l1));
+    await dp.evaluate(() => { window.__bs = HOST.benchSoon; HOST.benchSoon = true; document.getElementById('xrmsg').textContent = ''; });
+    const nl = ctx.pages().length;
+    await dp.click('#devLog');
+    await dp.waitForTimeout(1200);
+    const lh = { pages: ctx.pages().length - nl, said: (await dp.evaluate(() => document.getElementById('xrmsg').textContent)) === 'Links open nothing on the headset bench or in the performance run.', url: dp.url() };
+    await dp.evaluate(() => { HOST.benchSoon = window.__bs; delete window.__bs; });
+    if (lh.pages || !lh.said || /logbook/.test(lh.url)) bad.push('on the bench the logbook link was not held: ' + J(lh));
     await dp.click('#btnDev');
     const f2 = await look('#devArch');
     if (!f2 || f2.shown) bad.push('with developer mode switched off again, the foot\'s link: ' + J(f2));
+    const l2 = await look('#devLog');
+    if (!l2 || l2.shown) bad.push('with developer mode switched off again, the foot\'s logbook link: ' + J(l2));
     // the page itself, served beside the app
     const code = await dp.evaluate(u => fetch(u, { cache: 'no-store' }).then(r => r.status, () => 0), want);
     if (code !== 200) bad.push('architecture.html answered ' + code);
@@ -23554,7 +23567,9 @@ if (runs('developer mode')) {
       await dp.click('#fcMore');
       const m1 = await dp.evaluate(() => [...document.querySelectorAll('#fcMenu > *')].map(x => x.tagName + ':' + x.textContent));
       const f3 = await look('#fcMenu a[data-arch]');
-      if (!fine(f3) || m1[m1.length - 1] !== 'A:Architecture' || m1[m1.length - 2] !== 'BUTTON:What is new') bad.push('with developer mode on, More: ' + J([m1, f3]));
+      if (!fine(f3) || m1[m1.length - 1] !== 'A:Logbook' || m1[m1.length - 2] !== 'A:Architecture' || m1[m1.length - 3] !== 'BUTTON:What is new') bad.push('with developer mode on, More: ' + J([m1, f3]));
+      const fl = await look('#fcMenu a[data-log]');
+      if (!fl || !fl.shown || fl.href !== 'https://stories.lab.lbi-netmed.com/logbook.html' || fl.target !== '_blank' || !/\bnoopener\b/.test(fl.rel)) bad.push('with developer mode on, More\'s logbook link: ' + J(fl));
       // (on the bench a middle click on More's link opens nothing either, and More closes)
       const n1 = ctx.pages().length;
       await dp.evaluate(() => { window.__bs = HOST.benchSoon; HOST.benchSoon = true; document.getElementById('xrmsg').textContent = ''; });

@@ -21728,7 +21728,7 @@ const DN_LK = {
   nodeB: { lo: 0.25, hi: 3, steps: [0.25, 0.5, 0.75, 1, 1.5, 2, 3], net: 'nodeB' },
   picK: { lo: 0.5, hi: 4, steps: [0.5, 0.75, 1, 1.5, 2, 3, 4], net: 'pics' },
   linkW: { lo: 1, hi: 6, steps: [1, 2, 3, 4, 6], net: 'linkW' },
-  linkB: { lo: 0.25, hi: 8, steps: [0.25, 0.5, 1, 2, 4, 8], net: 'linkA' },
+  linkB: { lo: 0.25, hi: 4, steps: [0.25, 0.5, 1, 2, 4], net: 'linkA' },
   nameK: { lo: 0.5, hi: 3, steps: [0.5, 0.75, 1, 1.5, 2, 3], net: 'names' },
 };
 const DN_LKK = Object.keys(DN_LK), dnLkOf = k => (Object.prototype.hasOwnProperty.call(DN_LK, k) ? DN_LK[k] : null);
@@ -30551,7 +30551,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'cd37182072f22ab7';
+const STUDIO_BUILD = '4ee66825694a0271';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

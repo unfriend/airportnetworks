@@ -1,21 +1,24 @@
 {
-  "version": "networks-v335",
+  "version": "networks-v336",
   "date": "2026-12-08",
   "new": [
-    "The studio's data network has new look rows while editing: node size and brightness, picture size, link thickness (1 to 6 pixels) and brightness, and name size. Each saves with the scene and looks the same for everyone in the room.",
-    "Links thicker than one pixel are drawn as bands that face you; back at one pixel the plain lines return.",
-    "The room format is now networks-73: every device in a room needs this release.",
-    "For the bench: several headsets over Wi-Fi by name (two Quest 3 and two Quest 2 to come), with captures of all of them at once, each page's line-up, Re-align and reopening a room link from the PC.",
-    "For new stories: a story can add to the engine's default files instead of copying them, and the build adds the drawing parts a panel row needs. Network theory is the first to use it."
+    "Prefabs have pictures: saving one takes a picture of the whole group, and its card on the shelf shows it. Older prefabs keep their old card.",
+    "Prefabs between relays: Download on a laptop page saves a prefab and every file it uses as one ZIP file, and Upload a prefab adds it to a scene on any relay. A file whose name is taken with other contents is renamed, and the prefab points to the new name.",
+    "A developer note whose microphone does not answer, is refused or hears only silence now says so at once, and the note still goes with its text and pictures. On a page the microphone is asked for before recording starts.",
+    "Developer mode has a Logbook link at the bottom of the Stories screen beside Architecture, and in More. It opens the test place's logbook.",
+    "The pages' line-up list names a headset's area again (at spot C, Lab's spots).",
+    "A narration played while an update is still arriving is kept for offline use.",
+    "The data network's link brightness now goes up to x4: x8 missed frames on the Quest 3."
   ],
   "test": [
-    "The network's own test: 110 checks, picks at a quarter, one and four times the node size, and a pick near the eye as drawn. The studio's data network smoke block and the shared-room round for it pass.",
-    "The adb tools' fleet round: 28 checks with two pretend Quest 3 and two Quest 2; the relay's bench checks and the bench tool's own tests pass.",
-    "The engine's tests for adding to defaults (50 checks) and the groups (116 checks); every story's build is unchanged but Network theory's, whose program is the same."
+    "Saving a prefab and its picture, Download and Upload between two scenes with taken names, and a prefab without a picture: the studio's prefab test (715 checks) and its smoke block.",
+    "The notebook's own test with a microphone that never answers, answers late, is refused or hears silence, and a note too short to record.",
+    "The developer mode smoke block passes again: the What is new list stopped at 200 releases. It also checks the Logbook link.",
+    "The shared-room round for areas, and the update test from the main site's release."
   ],
   "untested": [
-    "The frame time of thick links and of nodes and pictures at four times their size on a headset, and whether the tops of the ladders are sensible: the bench measures them next.",
-    "The new rows in the headset's panel.",
-    "Wi-Fi adb, pairing and the fleet commands on real Quest 2 and Quest 3 headsets."
+    "Saving a prefab's picture in a real headset, and its one-frame pause.",
+    "Download and Upload of prefabs tens of megabytes large.",
+    "The No voice notice and the silence threshold with real headset microphones."
   ]
 }

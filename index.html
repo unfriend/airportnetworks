@@ -807,7 +807,7 @@ body.focus:not(.picking) #devCard #devBody { max-height: calc(100dvh - var(--fc-
       </div>
       <pre aria-live="off"></pre>
     </div>
-    <div class="devrow"><button class="rep dev" type="button" id="btnDev" aria-pressed="false" title="For testers: what is new in this release and what to test, as the app opens and as each headset session starts">Developer mode: off</button><button class="rep dev" type="button" id="btnNews" title="What is new in this release, and what to test">What is new</button><a class="rep dev" id="devArch" href="architecture.html" target="_blank" rel="noopener noreferrer" hidden title="How the app is built: the architecture page, in a new tab">Architecture</a></div>
+    <div class="devrow"><button class="rep dev" type="button" id="btnDev" aria-pressed="false" title="For testers: what is new in this release and what to test, as the app opens and as each headset session starts">Developer mode: off</button><button class="rep dev" type="button" id="btnNews" title="What is new in this release, and what to test">What is new</button><a class="rep dev" id="devArch" href="architecture.html" target="_blank" rel="noopener noreferrer" hidden title="How the app is built: the architecture page, in a new tab">Architecture</a><a class="rep dev" id="devLog" href="https://stories.lab.lbi-netmed.com/logbook.html" target="_blank" rel="noopener noreferrer" hidden title="The developer logbook: the test place's, behind the room's password, in a new tab">Logbook</a></div>
   </div>
 </div>
 <div id="shared" hidden role="dialog" aria-modal="true" aria-labelledby="shTitle">
@@ -905,7 +905,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 335, id: 'c0651102372865cb', format: 'networks-73' },
+  shell: { n: 336, id: 'e76d9adc48c1318a', format: 'networks-73' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -3469,7 +3469,7 @@ HOST.mods = (function () {
       if (L && L.parts) for (const a of Object.keys(L.parts)) Object.assign(E.parts[a] || (E.parts[a] = {}), L.parts[a]);
     }
   }
-  const MODS_FP = {"occlusion":"f3e93643a61128b9","ships":"19f2415c1d21bb67","notes":"149933a367c74677","perfRun":"e618e84b1db225cc","bench":"151c899f0439e52a","engine":"720ae78210a4d583","globeLand":"84e279caa44e43c0","takes":"7f58950df1c3af11"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const MODS_FP = {"occlusion":"f3e93643a61128b9","ships":"19f2415c1d21bb67","notes":"e73a3d3666c7f2f4","perfRun":"e618e84b1db225cc","bench":"151c899f0439e52a","engine":"720ae78210a4d583","globeLand":"84e279caa44e43c0","takes":"7f58950df1c3af11"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   function linked(name) {
     const m = HOST[name];
     try {
@@ -4640,6 +4640,9 @@ HOST.focus = (function () {
     // (with developer mode on, the architecture page: a copy of the Stories screen's link, #devArch, in a new tab; HOST.dev)
     const arch = el('devArch');
     if (HOST.dev && HOST.dev.on() && arch) { const a = arch.cloneNode(true); a.removeAttribute('id'); a.removeAttribute('class'); a.hidden = false; a.dataset.arch = '1'; m.appendChild(a); }
+    // (and the developer logbook after it, #devLog's copy, held the same way: data-arch marks both links for More's handlers)
+    const lg = el('devLog');
+    if (HOST.dev && HOST.dev.on() && lg) { const a = lg.cloneNode(true); a.removeAttribute('id'); a.removeAttribute('class'); a.hidden = false; a.dataset.arch = '1'; a.dataset.log = '1'; m.appendChild(a); }
     m.hidden = false; b.setAttribute('aria-expanded', 'true');
   }
   function close() {
@@ -5066,6 +5069,7 @@ HOST.dev = (function () {
     const b = el('btnDev'), a = el('devArch');
     if (b) { b.textContent = D.on ? 'Developer mode: on' : 'Developer mode: off'; b.setAttribute('aria-pressed', D.on ? 'true' : 'false'); }
     if (a) a.hidden = !D.on;
+    const g = el('devLog'); if (g) g.hidden = !D.on;
   }
   // The architecture page (8 December 2026; the owner: "add a link to it on the start page in developer mode"):
   // architecture.html beside the app (public, static, no script: tools/docs/arch.mjs), only while developer mode is on, at
@@ -5079,6 +5083,12 @@ HOST.dev = (function () {
   // the headset menu has no such link
   el('devArch').addEventListener('click', ev => HOST.link.hold(ev));
   el('devArch').addEventListener('auxclick', ev => { if (ev.button === 1) HOST.link.hold(ev); });
+  // The developer logbook (8 December 2026; the owner: "when you have time add a link to the developer logbook at the bottom
+  // next to developer mode: on"): #devLog beside #devArch and its copy in More, only while developer mode is on, held as
+  // the architecture link is. Always the test place's logbook.html (tools/logbook/): the logbook lives only on the test
+  // relay, behind the room's password, so the main site and a local server link there too; no public page names it
+  el('devLog').addEventListener('click', ev => HOST.link.hold(ev));
+  el('devLog').addEventListener('auxclick', ev => { if (ev.button === 1) HOST.link.hold(ev); });
   function set(on) { D.on = !!on; put('devMode', D.on ? 'on' : 'off'); sync(); HOST.listRev++; if (HOST.cards) HOST.cards(); if (D.on && HOST.mods) HOST.mods.load('notes'); }   // (the hidden story packages' cards; v230: the Experiments set's performance run cards, every card arch built again, HOST.listRev)
   el('devGot').addEventListener('click', () => { gotIt(); D.later = true; card(false); });
   el('devLater').addEventListener('click', () => { D.later = true; card(false); });

@@ -52,7 +52,7 @@
 - 1654: Data networks (21.9 KB)
   - 1656: Data networks (slice N2): the item (12.7 KB)
   - 1772: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.6 KB)
-  - 1818: Data networks (NA): the look, sizes and brightness (4.5 KB)
+  - 1818: Data networks (NA): the look, sizes and brightness (4.6 KB)
 - 1862: Shapes, locks, goggles and behaviours (17.4 KB)
   - 1864: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
   - 1922: VR goggles (2.3 KB)
@@ -1823,7 +1823,7 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   drawn, set in place by NETD's `look(l)` (`tools/nets/SPEC.md`, "The look"): nothing is made again, no data is read again.
 - **The record** gains, each optional and kept only when it differs from 1 (`normDnet`, `DN_LK`: each held in its range
   and rounded to two places): `nodeK` node size (0.25 to 4), `nodeB` node brightness (0.25 to 3), `picK` picture size on
-  top of the node size (0.5 to 4), `linkW` link thickness in pixels (1 to 6), `linkB` link brightness (0.25 to 8), `nameK`
+  top of the node size (0.5 to 4), `linkW` link thickness in pixels (1 to 6), `linkB` link brightness (0.25 to 4; x8 missed frames on the Quest 3 by itself, v336), `nameK`
   the names' and the map's labels' size (0.5 to 3). FORMAT networks-73 (`docs/agents/shared-rooms.md`): an older device
   drops them and draws the network as made.
 - **The pane** (page and headset alike, `dnetBlocks`, after *Look*; editing on only, never with `&visit`, as every row of

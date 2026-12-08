@@ -1,0 +1,24 @@
+{
+  "version": "networks-v336",
+  "date": "2026-12-08",
+  "new": [
+    "Prefabs have pictures: saving one takes a picture of the whole group, and its card on the shelf shows it. Older prefabs keep their old card.",
+    "Prefabs between relays: Download on a laptop page saves a prefab and every file it uses as one ZIP file, and Upload a prefab adds it to a scene on any relay. A file whose name is taken with other contents is renamed, and the prefab points to the new name.",
+    "A developer note whose microphone does not answer, is refused or hears only silence now says so at once, and the note still goes with its text and pictures. On a page the microphone is asked for before recording starts.",
+    "Developer mode has a Logbook link at the bottom of the Stories screen beside Architecture, and in More. It opens the test place's logbook.",
+    "The pages' line-up list names a headset's area again (at spot C, Lab's spots).",
+    "A narration played while an update is still arriving is kept for offline use.",
+    "The data network's link brightness now goes up to x4: x8 missed frames on the Quest 3."
+  ],
+  "test": [
+    "Saving a prefab and its picture, Download and Upload between two scenes with taken names, and a prefab without a picture: the studio's prefab test (715 checks) and its smoke block.",
+    "The notebook's own test with a microphone that never answers, answers late, is refused or hears silence, and a note too short to record.",
+    "The developer mode smoke block passes again: the What is new list stopped at 200 releases. It also checks the Logbook link.",
+    "The shared-room round for areas, and the update test from the main site's release."
+  ],
+  "untested": [
+    "Saving a prefab's picture in a real headset, and its one-frame pause.",
+    "Download and Upload of prefabs tens of megabytes large.",
+    "The No voice notice and the silence threshold with real headset microphones."
+  ]
+}

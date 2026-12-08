@@ -150,6 +150,15 @@ muscle story's chapters 6 and 7, topology's chapter 4). So after a change to a s
 story on the headset (`node tools/bench/bench.mjs whole <key>`), and read the job's GPU-busy rows (adb `vrapi`) before
 blaming script.
 
+**Which headsets** (the owner, 8 December 2026: "use this one and the 2 quest2 for benches from now on and if possible
+keep q3u free for me but you can also use it if needed"). Four headsets serve the bench over Wi-Fi adb by name
+(`tools/bench/adb/README.md`, "Several headsets over Wi-Fi"; `bench.mjs status` has a *name* column): **q3x** (Quest 3)
+and **q2s**, **q2c** (Quest 2) are the bench's; **q3u** (Quest 3, page `qt3r5nuh`, the bench headset until then) is the
+owner's, used only when a job truly needs it (say so). Every job names its headset (`--hs q3x`); a job without `--hs` is
+refused once several listen. Quest 3 numbers measured on q3u before 8 December evening (NA's, the datanet baseline, every
+earlier headset-runs page) are another device's: a comparison on q3x takes its own baseline first. A Quest 2 has no depth
+sensing and its captures show no passthrough (black where the room is); its frame times are not a Quest 3's.
+
 **What the bench cannot show** (4 December 2026, v279). Bench mode holds back every join a headset makes by itself
 (the rejoin of its last room, a place's: `benchBars` in `shared.js`; since v293 only a rooms job's own bench room gets
 through), and nobody wears the headset there. So a fault

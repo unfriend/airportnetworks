@@ -190,7 +190,8 @@ file gets at most a line per feature, and only when an agent needs it before it 
   `tools/packages/AUTHORING.md` 13; the starter `tools/packages/template-globe/`; the test `tools/engine/test-globe.mjs`).
 - Studio prefabs (v322): a group or an item saved as a file of its scene, the Add pane's shelf listing every scene's prefabs,
   placing one (another scene's files brought in), removing into the scene's hidden trash; Duplicate keeps cut-outs locked and
-  gives a copied cube the copied key (`docs/agents/studio.md`; `tools/studio/engine/prefab.js`, `test-prefab.mjs`).
+  gives a copied cube the copied key (`docs/agents/studio.md`; `tools/studio/engine/prefab.js`, `test-prefab.mjs`). v336: a
+  picture of each prefab as it is saved, and Download and Upload of a prefab with its files as one ZIP between relays.
 - Takes (`takes.js`, `HOST.takes`, v304): developer mode records your head, hands and voice in a headset into a story's copy on
   the relay, with a live mirror while recording; every device playing the copy plays them as the room's mannequin
   (`shell.md`, "Takes: record and play"; smoke block `takes`, which needs ffmpeg and ffprobe).
