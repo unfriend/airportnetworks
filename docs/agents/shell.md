@@ -27,32 +27,32 @@
 - 1541: Focus mode (3.4 KB)
 - 1573: Phones and tablets (`HOST.handheld`) (6.1 KB)
 - 1632: Panels per story (1.4 KB)
-- 1653: Developer mode (`HOST.dev`) (5.3 KB)
-- 1703: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
-- 1815: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1860: The two sound switches and the narration switch (4.4 KB)
-- 1913: What plays when, and the background (2.3 KB)
-- 1946: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1979: Sounds inside the stories (phase 2) (4.5 KB)
-- 2021: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 2072: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2135: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 2166: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
-  - 2198: Run logs (*Record a run*) (7.0 KB)
-  - 2263: Reading notes in a headset (v148) (2.4 KB)
-- 2289: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2419: The headset bench (`HOST.bench`, `bench.js`, v232) (32.9 KB)
-  - 2685: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
-- 2724: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2768: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2833: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2877: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2964: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3030: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
-- 3145: Links out of the app (`HOST.link`, v297) (3.9 KB)
-- 3184: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3292: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3383: From CLAUDE.md (6.1 KB)
+- 1653: Developer mode (`HOST.dev`) (5.5 KB)
+- 1704: Sound belongs to the shell (`HOST.audio`) (10.7 KB)
+- 1816: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1861: The two sound switches and the narration switch (4.4 KB)
+- 1914: What plays when, and the background (2.3 KB)
+- 1947: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1980: Sounds inside the stories (phase 2) (4.5 KB)
+- 2022: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 2073: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2136: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 2167: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
+  - 2199: Run logs (*Record a run*) (7.0 KB)
+  - 2264: Reading notes in a headset (v148) (2.4 KB)
+- 2290: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2420: The headset bench (`HOST.bench`, `bench.js`, v232) (33.3 KB)
+  - 2691: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
+- 2730: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2774: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2839: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2883: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2970: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3036: Takes: record and play (`HOST.takes`, `takes.js`, v304) (12.6 KB)
+- 3151: Links out of the app (`HOST.link`, v297) (3.9 KB)
+- 3190: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3298: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3389: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1683,8 +1683,9 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
     itself: after the startup flow in a shared room (the room setup guide, the check by eye) and after the welcome
     (*Getting around*: once it has shown and gone; with it off, where it would have come, 2.5 s in), 0.8 s after the last
     of them (so about 3.3 s into the session with the welcome off), never over the open menu (it waits until it is
-    closed), the questions, a calibration or a check, never in camera mode. The Debug tab's *What is new* opens the page
-    any time (*Got it* and *Back*).
+    closed), the questions, a calibration or a check, never in camera mode, and never while a bench job runs
+    (`HOST.bench.hold()`; 8 December 2026: it opened over a job begun in a session's first seconds, see the bench's holds).
+    The Debug tab's *What is new* opens the page any time (*Got it* and *Back*).
   - A file that cannot be fetched is said in one line (*Could not fetch what is new (whatsnew.json): the server answered
     404.*; a release fetched earlier in the page is kept and shown instead), and while it is fetched *Fetching what is
     new...*: then the card has *Later* alone and the headset's page *Later* (or *Back*) alone, since Got it names a
@@ -2490,7 +2491,12 @@ how the shell does it.
 - **Holds while a job runs** (`hold()`, beside the performance run's in `index.html`): no slideshow stop, no Repeat
   (`HOST.ended`), no live swap or reload (`HOST.live` `quiet()` and `held()`, `HOST.reloadIfUpdated`), `HOST.perf`'s
   `meas()` on, sound quiet through `HOST.audio`'s `muted()` (`hush()`) unless the job says `sound: true`. As a job
-  begins in a session the headset's menu is closed (developer mode opens it on What is new as a session begins).
+  begins in a session the headset's menu is closed (developer mode opens it on What is new as a session begins), and
+  What is new does not open by itself while the job runs (`shared.js` `devCan`; 8 December 2026: a job begun in the
+  session's first seconds, before the page came, had it open over its story a moment later, kept open until used, so its
+  pictures showed the menu and its pretend rays pressed the menu: `tools/bench/test.mjs`'s datanet round, red in the whole
+  test's runs, where it comes after the studio round, and green alone). It comes once the job has ended; the next job
+  closes it, as Later.
 - **The seam** (`index.html`, `makeRenderer`'s frame wrapper, the only frame hook): `HOST.bench.pre(t, frame)` before the
   story's frame (after three.js's controllers' update) and `post(t, frame)` after it; nothing runs there until
   `bench.js` has come, and `pre` returns at once unless a `rays` step runs. `rays` writes the hand's group

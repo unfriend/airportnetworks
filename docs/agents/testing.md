@@ -5,17 +5,17 @@
 - 43: Which suite after which change (9.4 KB)
 - 86: Listing the tests and the docs' tools (3.9 KB)
 - 131: Every own test in one run (`tools/test-own.mjs`) (4.4 KB)
-- 176: The smoke test (`tools/smoke.mjs`) (56.9 KB)
+- 176: The smoke test (`tools/smoke.mjs`) (57.4 KB)
   - 223: Smoke blocks (35.2 KB)
   - 305: `--only <words>` and `--block <id>` (1.7 KB)
   - 324: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 334: The headset bench: testing on the real Quest from the cloud (v232) (14.6 KB)
-- 477: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (12.4 KB)
-- 555: Other tools (38.9 KB)
-- 616: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 628: Known red results on this machine (20.5 KB)
-- 676: Traps for a test writer (10.0 KB)
-- 774: Useful URL hashes and the console (4.8 KB)
+  - 334: The headset bench: testing on the real Quest from the cloud (v232) (15.2 KB)
+- 483: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (12.4 KB)
+- 561: Other tools (38.9 KB)
+- 622: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 634: Known red results on this machine (22.8 KB)
+- 685: Traps for a test writer (10.0 KB)
+- 783: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -461,8 +461,14 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   from the near view, nothing selected at the end; each measured stretch has an eye's draws; the budget step runs (the
   studio's one chapter, its intro, then the scene). After touching `e6zp_dnet.js`'s pointing or the probe.
 - `node tools/bench/test.mjs --only auto` (about a minute, the main test's relay): the whole test's automatic-plan
-  sections alone, v238's cut (tried on `after.json`) and v240's packages-only plans; two of its checks are the known red
-  of `tools/bench/SPEC.md` 31.2 (a need-xr job on a page without a session, the deadbeef message).
+  sections alone, v238's cut (tried on `after.json`) and v240's packages-only plans; a cloud job this page can take holds
+  the plan (kept queued by the test answering the page's asks itself), one queued for a session the page is not in holds
+  nothing (v246). Green since 8 December 2026 (the two known red of `tools/bench/SPEC.md` 31.2 are gone: the known-red
+  table below).
+- `node tools/bench/test.mjs --only adb` (a few seconds, the main test's relay and one of its own; the whole test runs it
+  in its main flow): the adb helper asking as adb in `status` (v238, v251): listed so and put beside no desktop page (the
+  pretend headset is headless Chromium, whose report says desktop); beside a page that says hello as a Quest's does, a
+  phone's helper is not put, a Quest's is.
 - `node relay/load.mjs` (v296, the cloud only, about 90 s, no browser): the relay under 10 to 80 real sockets in one
   ordinary room, each a presence 15 times a second; prints the relay's CPU and memory, what each client got, presences
   missing and passed by, the delay (`tools/bench/SPEC.md` 33.8, its numbers of 6 December 2026). A measuring tool, not a
@@ -634,6 +640,9 @@ written down in the repository: the first person to chase one writes it here and
 | Where | What is red | What is known |
 | --- | --- | --- |
 | `tools/bench/test.mjs --only studio`: *studio-edit (shortened) ... did not change while held*, then move, undo, panel and the measured table | red in most runs on 29 November 2026, at v243 (HEAD, a timing probe added) as at v244 | the machine's: software WebGL stalls 3.8 to 4 s in single renders (programs compiled) about when the job's `edit move` begins; the pretend hand's button events are timed by the frame's clock, one a frame, so after such a stall the grip goes down and up in consecutive frames and the hand never moved (its circle is over by then). Green when the stall falls elsewhere |
+| `tools/bench/test.mjs`, the main flow: *status: a helper asking as adb is shown beside the one headset listening* | no longer (8 December 2026; red on v320 to v324) | the test's, since v251: the relay puts a helper still asking as adb beside a page of its own kind only (a Quest's helper beside a headset's page, a phone's beside a phone's, none beside a desktop's), and the pretend headset is headless Chromium, whose report says desktop. The check (`adbRows`, `--only adb`) now proves all three: the helper listed asking as adb and beside no desktop page; on a relay of its own, beside a page that says hello as a Quest's does, a phone's helper not put, a Quest's helper put (`(as adb)` in its row) |
+| `tools/bench/test.mjs --only auto`: *while a cloud job is queued for the headset no automatic plan is posted or replaced* | no longer (8 December 2026; red on v320 to v324, written down in `tools/bench/SPEC.md` 31.2) | the test's, since v246: only a cloud job this page can take now holds the automatic plan (`bench.js` `autoPlan`'s `canRun`, the relay's `fits`), and the check queued a need-xr job on a page in no session. It now queues a page job, kept queued by answering the page's asks itself (an empty long poll, as the relay's 204) while it looks, and proves the plan held (*waits for the cloud's jobs*, the job still queued); a new check proves the need-xr job holds nothing (the newer update posted beside it) |
+| `tools/bench/test.mjs`, the datanet round in the whole run: *the trigger on node 898 left the selection []*, then the pick on node null, near, the end, the measured stretches and the budget step's draws (undefined) | no longer (8 December 2026; red in the whole run on v320 to v324, green with `--only datanet`) | the app's (`shared.js`): developer mode's What is new opens by itself about 3.3 s into a headset session and stays until used; a bench job closes the menu as it begins, but a job begun before then had the menu open over its story a moment later, so the pretend hand's trigger pressed the menu, not the node (in the whole run, after the studio round; reproduced with the studio round run first). Since then What is new does not open by itself while a bench job runs (`devCan`, `HOST.bench.hold()`; `shell.md`, the bench's holds), and the probe's error says what the hand pointed at (the shell's menu then) and the network's last presses |
 | smoke, `anchored placement: no word while the saved place is being looked for` | no longer (row K, 27 November 2026) | the test's: its `N.wait` of 60 ms ran out during the first frames of a story just started under `--only`, so the status said *not found* before it was read. Now 2 s, and frames until *not found* (up to 10 s) instead of one sleep of 100 ms: it proves the status says *Finding* while the place is looked for and *not found* once the wait has passed |
 | collab `--walk` (`walkRound`): the `headAt` crash | fixed (row K, 27 November 2026) | the test's: the room-on-this-device block walked to the flock's station, and Arrange all never places Experiments, so `headAt(undefined)` threw. It walks to a station the room has |
 | collab main run: *a late joiner gets the stations, the clock and the explore state*; `--all`: *a page joining the room follows the arc*, *a card pressed there picks its story for everyone* and every arc check after it (then *allRound threw ... reading 'add'*); `--datanet`: *a fourth page joining ...* | fixed (8 December 2026; red on v320 to v323) | two causes. The app's: a page joining by `#s=XYZ` starts its own first story (airports) after up to 1.5 s, and one that finished loading after the page had followed a station (or taken the arc) counted as the person's own story and stopped the following (`own story` in the page's `__collabLog`); since then that start is no one's (`HOST.collab.booting`, `docs/agents/shared-rooms.md`). The test's: `allRound` pressed the headset's card by its index in `HOST.menu.cards()` right after opening the Experiments set, while the arch (`HOST.home`, rebuilt only in its frame) still showed the main set, so it pressed nmd; it now steps frames until `HOST.home.cards()` names the story (`pressCard`) |

@@ -7669,6 +7669,10 @@
   function devCan(t) {
     if (!R.session || !HD.ok || !OV.root || !OV.root.visible || CAM.on || camMode()) return false;
     if (PNL.open || PNL.kp || ASK.id || askHere() || eyeShown() || tipMode() || R.calib || R.again) return false;
+    // never while a bench job runs (bench.js): the job closes the menu as it begins, but a job begun in the session's first
+    // seconds had What is new open over its story a moment later, kept open until used: its pictures showed the menu and its
+    // pretend rays pressed it (8 December 2026, tools/bench/test.mjs's datanet round). It comes once the job has ended
+    if (HOST.bench && HOST.bench.hold && HOST.bench.hold()) return false;
     // after the welcome: shown and gone (with it off, a moment into the session, as it would come)
     if (WEL.auto ? !WEL.done || welShown() : t - NEWS.t0 < WEL.wait) return false;
     // after the startup flow in a shared room: not while it is to come or shows (WEL.late into the session, as the

@@ -705,7 +705,9 @@ text left open.
 - **Pretend rays** are relative to the head's place and heading at the step's start, not its pitch and roll: a headset
   lying on a table points anywhere. Presses also dispatch `select` before `selectend`.
 - **`pic` on a page** reads the canvas (the notebook's `grabPage`); its `out` says `xr`. The headset's menu is closed as a
-  job begins in a session (developer mode opens it on What is new), so pictures show the story.
+  job begins in a session (developer mode opens it on What is new), so pictures show the story; and What is new does
+  not open by itself while a job runs (`shared.js` `devCan`, `HOST.bench.hold()`, 8 December 2026), so a job begun in a
+  session's first seconds, before the page came, does not get it over its story a moment later.
 - **The probe API** adds `rays(o)` (a `rays` step from inside a probe: `hand`, `preset`, `sec`, `measure`, and since v268
   `path`, `press` and `world`, so a script can aim at a card of the shell's own Stories screen, and since v270 `grip` and
   `axes`, so it can carry a story's scene and steer it with the stick) and
@@ -2353,7 +2355,9 @@ for whoever owns them next, not chased on `dev`): the lying headset's *asis* pic
 comparison after it fails for want of it); the v240 block's *no automatic plan while a cloud job is queued* expects a
 need-xr job on a page without a session to hold the plan, which v246's `autoPlan` no longer does; the deadbeef open
 expects a message ending *(not deployed yet?)*, which `siteFresh` has not said since `--any-fp`; and *status shows it*
-once read its row before the page's hello (timing).
+once read its row before the page's hello (timing). (8 December 2026: the need-xr check brought level with v246, a page
+job held queued by the test answering the page's asks, and a check of its own that a need-xr job holds nothing; the
+deadbeef message green; `docs/agents/testing.md`, known red results.)
 
 **31.3 Untested** (until tried as in 30.2)
 
