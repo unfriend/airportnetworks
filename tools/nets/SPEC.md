@@ -10,6 +10,13 @@ the laptop's converter and the Upload pane's row (below, "The conversion (slice 
 N4. The meme set's tables from a scrape of Know Your Meme (step 17, part 1, `tools/nets/memes/`): below, "The meme set". One
 story takes one of them: airports takes `NETG`, the graph maths (7 December 2026, the framework's pilot).
 
+The network viewer (V1, 8 December 2026): the layer above these parts, written for the studio's Data network until then,
+is two more shared parts, `NETVS` (`e1_head`: the view state, the hints, the card's fields and the controls as data) and
+`NETV` (`e2_scene`: the live viewer on a pack, its loading stages, the map's labels, the card, its picture, the tip,
+picking and pressing), in `tools/engine/SPEC.md`, "The network viewer"; the groups `@netview-data` (`NETG NETK NETVS`) and
+`@netview` (`DRAW LABELD NETD NETV`). The studio takes them by name; no story yet. What this spec says of the studio's
+viewer below ("In the studio", "Step 17", the hints) is NETV's and NETVS's now, the same as it was; NETD is unchanged.
+
 ## The parts
 
 All four are parts of `tools/engine/` (`//#part`), so `engine.js` carries them (`node tools/engine/pack.mjs`) and a story
@@ -585,8 +592,16 @@ off, the network's own `hover`: the node the pick meets, its mark a draw more, t
 (every node hidden but the outermost, the eye within the distance where the ×16 node is drawn capped: a ray beside it
 inside its ×16 ball but outside the drawn one picks nothing, one within the drawn one picks it; the grid's own ray at the
 ×16 ball meets it, so the uncapped ball would have), and `prep` making the bands' program (a first width of 4 pixels draws
-with no program more). Also `node tools/engine/pack.mjs --check` and `node tools/engine/all.mjs --check`
-(every `main.js`, `home.js` and the studio unchanged).
+with no program more). V1 (8 December 2026) adds the network viewer: `NETVS` run in Node with the `DRAW` it reads (the
+view's clamps, field order and `mid`, a selection's checks, the ladders and the links' steps, the hints of the pack with
+kinds and of one without, `show` with the hubs' layout and the layers' mask kept, `view`, the card's fields, the controls'
+rows and words as the studio's pane says them, every control's press as the controls say it); `NETV` in Chromium through
+stub hooks on the pack with kinds (its stages one a call, a node met from the eye and selected at the host's clock, the
+card drawn once and not again for a move or a turn, its cross, link and words met where it draws them, the link opened at
+once from a page and asked first from a hand, then opened on the trigger's release, shift in and out, the tip's name set
+once, a hand's pick kept 100 ms, nothing met while not usable, a layout glide and a remake, `dispose`). Also
+`node tools/engine/pack.mjs --check` and `node tools/engine/all.mjs --check` (every `main.js`, `home.js` and the studio
+unchanged).
 
 `node tools/nets/test-convert.mjs` (about a minute; `--time` about two more): the bundles laid as `NETK.bundles` lays
 them, the ZIP reader (stored, deflated, a folder inside, ZIP64's fields) and writer (read back, its CRC, ZIP64's end
@@ -604,7 +619,9 @@ Node's, read back by the shipped transcoder. The smoke block `studio dnetconv` d
 ## In the studio (slice N2)
 
 The studio's *Data network* item (kind `w`, `tools/studio/engine/e6zp_dnet.js`; `docs/agents/studio.md`, "Data networks")
-is the parts' first user. What it does with each:
+is the parts' first user, since V1 through the shared viewer (`NETV`, `NETVS`: the stages after the studio's own fetch and
+tables, the pick, the card and its picture below are the viewer's; the folder, the relay and the 20,000-node packing in
+the page stay the studio's). What it does with each:
 
 - **The folder.** A data folder of the scene's own files (`src`), found in the scene's listing: `net.bin` (a pack made on a
   laptop by `pack.mjs` or `gen.mjs`) with `pages/page-NN.bin` and `big/big-NN.bin` beside it, or wwiznet's `nodes.tsv` and

@@ -997,6 +997,312 @@ const NETK = (() => {
   return { LIMITS, NONE, f32, tsv, tables, write, layouts, csr, degree, bfs, reach, path, best, components, joined, order, keep, strongest, top,
     selLinks, slots, pack, load, hash, hashing, verifier, grid, gridSteps, bundles, pageFor, SHARP };
 })();
+//#part NETVS
+// ===================================================== NETWORK VIEW STATE ==
+// The network viewer's view, the pack's hints, a node card's fields and the viewer's controls as data (V1, 8 December
+// 2026; the owner: "if we create a unified network viewer for the stories it should also be used by the network viewer in
+// the studio scenes i guess so we do not write that twice?"; tools/engine/SPEC.md, "The network viewer"). Plain JavaScript
+// with no three.js and no page, as NETK (tools/nets/test.mjs runs it in Node); nothing here runs until called; DRAW read
+// only with typeof (the links' budget). NETV (e2_scene.js) is the live viewer that draws it; the studio's Data network
+// (tools/studio/engine/e6zp_dnet.js) its first user, which keeps the view in its record w.<id>; a story keeps it in XDEF
+// fields (V3). Moved here from the studio (normDnet's view fields, DN_LK, dnHints, dnShow, dnView, dnName, dnValues, its
+// pane rows and its edits), each the same as it was there.
+// The view (what is shown: outcomes only, the same on every device): { look ('pictures' | 'discs' | 'glow'), links (at
+//   most so many drawn, kept only when set: else DRAW.links), size, color, label (a column of the nodes, kept only when
+//   set: else the pack's own; size 'degree': by links, label 'id': its id), lay (a layout's name, kept only when set: else
+//   the first), kinds (the link kinds drawn, by name, else as the hints say by layout), layers (the layers on, else all but
+//   those the hints start off), hide (the hub kinds hidden), marks (false: the map's own labels off; at most LIST names a
+//   list), and the look: nodeK, nodeB, picK, linkW, linkB, nameK (each kept only when it differs from 1, within LK's
+//   range; LK's net names NETD's look field it sets) }
+// NETVS.norm(x, r, mid) -> r: x's view fields put on r, each optional one only when good and never as null (a view read
+//   again is the same view; r.look is the caller's, its default its own); mid(r), when given, runs after lay and before
+//   kinds (the studio's sync stands there: its record's order kept)
+// NETVS.sel(v) -> a selection { fp (the pack's fingerprint), n (at most SEL nodes, each once; empty: nothing selected, kept
+//   so a clear reaches everyone), at (a clock's ms) }, or null when v is not one
+// NETVS.hints(P), show(D, r), view(P, r), name(P, r, i), values(P, r, i), num(v): below, each where it is written
+// NETVS.controls(c) -> the viewer's controls as data, in the pane's order; NETVS.press(key, v, c) -> the change a press
+//   makes, a patch of the view (a field undefined: it goes) or null (none). c: { r (the view), P, H (hints'), S (show's, as
+//   drawn now), kc (each link kind's colour), big (pages larger than the chip takes: discs), marks (the map's labels made),
+//   st (NETD's stats(), null while nothing is drawn), dev ({ pics, names }: this device's switches) }. A control: { id,
+//   kind, label, dev (this device's, not the view's: anyone may press it), opts: [{ id, key, v, label, on, sw, dis }] },
+//   where kind is 'seg' (one of the opts), 'toggle' (each on or off, and buttons for all at once), 'step' (a ladder of
+//   LK's steps: less, more and back to 1; value, text the value as said, ladder) or 'num' (the links drawn along LINKS:
+//   fewer, more; value, text, ladder); or a note { kind: 'note', text, tone, dev }. An opt's key and v are what its press
+//   gives NETVS.press (the device's keys pics and names give none: the host switches them), dis that it would change
+//   nothing (a ladder's end); a host adds its own gate (the studio's editing). The studio makes its pane's blocks from
+//   them (dnetBlocks), a story its PANES rows (V3)
+const NETVS = (() => {
+  const LOOKS = ['pictures', 'discs', 'glow'], LINKS = [0, 2000, 5000, 10000, 20000, 40000, 60000], SEL = 12, LIST = 32;
+  const PAL = ['#46d9ff', '#ff6b8b', '#ffd166', '#7ae582', '#b388ff', '#ff9f43', '#4dd0e1', '#f78fb3', '#c5e1a5', '#90caf9', '#ffab91', '#e6ee9c'];
+  // the look (NA, 8 December 2026; docs/plan-2026-12-08.md, NA; the owner: "Network viewer in studio mode needs way more
+  // options like node size/image size link size etc", and of links and nodes "how thick they are and how bright they
+  // are"): each 1 by default and kept only when it differs, held within lo and hi; a press steps along steps (the tops set
+  // from the headset's numbers: bench/plans/memes.json's look part). Each names NETD's look field (net): node size and
+  // brightness (a factor), picture size (a factor on top of the node's, where pictures are drawn: they stop growing at the
+  // chip's largest point), link thickness (pixels: past 1 every drawn link a band, NETD's thick links), link brightness (a
+  // factor), name size (the names' and the map's labels' height, a factor)
+  const LK = {
+    nodeK: { lo: 0.25, hi: 4, steps: [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4], net: 'node' },
+    nodeB: { lo: 0.25, hi: 3, steps: [0.25, 0.5, 0.75, 1, 1.5, 2, 3], net: 'nodeB' },
+    picK: { lo: 0.5, hi: 4, steps: [0.5, 0.75, 1, 1.5, 2, 3, 4], net: 'pics' },
+    linkW: { lo: 1, hi: 6, steps: [1, 2, 3, 4, 6], net: 'linkW' },
+    linkB: { lo: 0.25, hi: 4, steps: [0.25, 0.5, 1, 2, 4], net: 'linkA' },   // (x8 missed frames alone on the Quest 3: headset-runs 2026-12-08 part 25)
+    nameK: { lo: 0.5, hi: 3, steps: [0.5, 0.75, 1, 1.5, 2, 3], net: 'names' },
+  };
+  const LKK = Object.keys(LK), lkOf = k => (Object.prototype.hasOwnProperty.call(LK, k) ? LK[k] : null);
+  const fin = v => typeof v === 'number' && isFinite(v), r2 = v => Math.round(v * 100) / 100, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+  const words = (s, n) => String(s).replace(/\s+/g, ' ').trim().slice(0, n);
+  const budget = () => (typeof DRAW !== 'undefined' ? DRAW : { links: 20000, linksMax: 60000 });
+  // a column's or a name's text: 1 to 64 characters, no control characters; a list of them, each once, at most LIST
+  const col = v => (typeof v === 'string' && v.trim() && v.length <= 64 && !/[\u0000-\u001f\u007f]/.test(v) ? v : null);
+  const list = v => (Array.isArray(v) ? [...new Set(v.filter(s => col(s)))].slice(0, LIST) : null);
+  function norm(x, r, mid) {
+    if (Number.isInteger(x.links) && x.links >= 0) r.links = Math.min(x.links, budget().linksMax);
+    for (const k of ['size', 'color', 'label', 'lay']) if (col(x[k])) r[k] = x[k];
+    if (mid) mid(r);
+    for (const k of ['kinds', 'layers']) { const l = list(x[k]); if (l) r[k] = l; }   // (an empty list kept: none on)
+    const h = list(x.hide);
+    if (h && h.length) r.hide = h;
+    if (x.marks === false) r.marks = false;
+    for (const k of LKK) if (fin(x[k])) { const L = LK[k], v = r2(clamp(x[k], L.lo, L.hi)); if (v !== 1) r[k] = v; }
+    return r;
+  }
+  function sel(v) {
+    if (!v || typeof v !== 'object' || Array.isArray(v) || typeof v.fp !== 'string' || !/^[0-9a-f]{16}$/.test(v.fp) || !Array.isArray(v.n) || !fin(v.at) || v.at < 0) return null;
+    const n = [...new Set(v.n.filter(i => Number.isInteger(i) && i >= 0 && i < 1e7))].slice(0, SEL);
+    return { fp: v.fp, n, at: Math.round(v.at) };
+  }
+  const lv = (r, k) => (r[k] === undefined ? 1 : r[k]);
+  // (the next step from cur along field k's ladder: d 1 the next above, -1 the next below (undefined past its ends), 0 back
+  // to 1; the press and its button's state both from here, so a button is off exactly when its press would change nothing,
+  // a value off the ladder (the bench's) included)
+  const lkTo = (k, cur, d) => {
+    const S = LK[k].steps;
+    if (d > 0) return S.find(x => x > cur + 1e-6);
+    if (d < 0) { let to; for (const x of S) if (x < cur - 1e-6) to = x; return to; }
+    return 1;
+  };
+  // (the view's look as NETD takes it; the same as the one applied last: compared field by field, nothing made, as a move
+  // makes a new record each frame of its gesture)
+  const lookOf = r => { const o = {}; for (const k of LKK) o[LK[k].net] = lv(r, k); return o; };
+  const sameLook = (a, b) => { if (!a) return false; for (let j = 0; j < LKK.length; j++) if (a[LKK[j]] !== b[LKK[j]]) return false; return true; };
+  // what NETD is made with (its look, size and colour columns): another one remakes it (compared field by field, no string
+  // made for it)
+  const mk = r => ({ look: r.look, size: r.size || '', color: r.color || '' });
+  const mkNot = (r, m) => !m || r.look !== m.look || (r.size || '') !== m.size || (r.color || '') !== m.color;
+  const lay = (P, r) => Math.max(0, r.lay ? P.layouts.indexOf(r.lay) : 0);
+  // The pack's hints (step 17: head.show, as tools/nets/ copied them from config.json's preset; tools/nets/SPEC.md, "The
+  // studio's hints"), each checked against the pack and left out when it is not as expected: { kindsOff (link kinds that
+  // start off), layKinds (layout name -> the kinds it draws by itself), kindCols, hubCol (a text column) and hubs (its
+  // values that are hubs, a switch each), without (layout name -> { layout (the one made without them), without (hub
+  // kinds) }), layerCol and layers (its values, at most 16), layersOff, layerLabels, layLabels (layout name -> its name
+  // shown), time ({ l, x (a number column: the years), z (a text column: the lanes) }), legend (the number column the
+  // colours follow) }
+  function hints(P) {
+    const S = P.head.show && typeof P.head.show === 'object' && !Array.isArray(P.head.show) ? P.head.show : {}, K = P.kinds || [], L = P.layouts;
+    const obj = v => !!v && typeof v === 'object' && !Array.isArray(v), of = (v, among) => (list(v) || []).filter(x => among.includes(x));
+    const text = c => (col(c) && P.head.fields.includes(c) ? c : null), num = c => (col(c) && P.head.cols.some(y => y.name === c && y.a) ? c : null);
+    const H = { kindsOff: of(S.edgeKindsOff, K), layKinds: {}, kindCols: K.map(() => null), hubCol: text(S.nodeKindAttribute), hubs: [], without: {}, layerCol: null, layers: [], layersOff: [], layerLabels: {}, layLabels: {}, time: null, legend: num(S.colorLegend) };
+    if (obj(S.layoutEdgeKinds)) for (const l of L) if (S.layoutEdgeKinds[l] !== undefined) H.layKinds[l] = of(S.layoutEdgeKinds[l], K);
+    if (obj(S.edgeKindColors)) K.forEach((k, q) => { const c = S.edgeKindColors[k]; if (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)) H.kindCols[q] = c; });
+    if (H.hubCol) H.hubs = of(S.hubKinds, P.codes(H.hubCol).names);
+    if (obj(S.layoutWithoutHubs)) for (const l of L) { const w = S.layoutWithoutHubs[l]; if (obj(w) && L.includes(w.layout) && w.layout !== l) { const wo = of(w.without, H.hubs); if (wo.length) H.without[l] = { layout: w.layout, without: wo }; } }
+    const lc = text(S.nodeLayerAttribute), ln = lc ? P.codes(lc).names : [];
+    if (lc && ln.length <= 16 && ln.every(x => col(x))) {
+      H.layerCol = lc; H.layers = ln.slice(); H.layersOff = of(S.layersOff, ln);
+      if (obj(S.layerLabels)) for (const x of ln) if (col(S.layerLabels[x])) H.layerLabels[x] = S.layerLabels[x];
+    }
+    if (obj(S.layoutLabels)) for (const l of L) if (col(S.layoutLabels[l])) H.layLabels[l] = S.layoutLabels[l];
+    const T = S.timeAxes;
+    if (obj(T) && L.includes(T.layout)) { const x = num(T.x), z = text(T.z); if (x || z) H.time = { l: L.indexOf(T.layout), x, z }; }
+    return H;
+  }
+  // the text columns the hints name, which hints() decodes (P.codes keeps each): a host decodes them first, one a frame (the
+  // meme set's lanes, 5,297 values, about 8 ms the first time), then calls hints() in a frame of its own
+  const hintCols = P => { const S = P.head.show || {}, F = P.head.fields; return [S.nodeKindAttribute, S.nodeLayerAttribute, S.timeAxes && S.timeAxes.z].filter((c, k, a) => typeof c === 'string' && F.includes(c) && a.indexOf(c) === k); };
+  // what the view and the hints make of it: { lay (the layout drawn: one made with the hubs, once every hub kind its hint
+  // names is hidden, the one made without them), base (the view's own), on and sel (a flag a link kind: drawn; kept in a
+  // selection's ribbons), lon (the layers on), hidden (the hub kinds hidden), hide (a byte a node, or null), hk (what hides
+  // them: the mask made again only when it changes) }. The kinds: the view's when it names them (on and in a selection
+  // alike); else the chosen layout's own (in a selection with those that start on), else all but those that start off.
+  // D: { P, H } and the cache of the mask, D.hide and D.hideK (written here)
+  function show(D, r) {
+    const P = D.P, H = D.H, K = P.kinds || [], base = lay(P, r), ln = P.layouts[base];
+    const hidden = new Set((r.hide || []).filter(x => H.hubs.includes(x))), lon = new Set(r.layers ? r.layers.filter(x => H.layers.includes(x)) : H.layers.filter(x => !H.layersOff.includes(x)));
+    const wo = H.without[ln], l = wo && wo.without.every(x => hidden.has(x)) ? P.layouts.indexOf(wo.layout) : base;
+    const dflt = K.map(k => !H.kindsOff.includes(k)), lk = H.layKinds[ln];
+    const on = r.kinds ? K.map(k => r.kinds.includes(k)) : lk ? K.map(k => lk.includes(k)) : dflt;
+    const sl = r.kinds ? on : lk ? K.map((k, q) => dflt[q] || on[q]) : dflt;
+    const layHid = H.layers.some(x => !lon.has(x)), hk = [...hidden].sort().join('|') + '/' + (layHid ? H.layers.filter(x => lon.has(x)).join('|') : '*');
+    let hide = null;
+    if (hidden.size || layHid) {
+      if (D.hideK === hk && D.hide) hide = D.hide;
+      else {
+        hide = new Uint8Array(P.n);
+        if (hidden.size) { const C = P.codes(H.hubCol), off = C.names.map(x => hidden.has(x)); for (let i = 0; i < P.n; i++) if (off[C.of[i]]) hide[i] = 1; }
+        if (layHid) { const C = P.codes(H.layerCol), off = C.names.map(x => !lon.has(x)); for (let i = 0; i < P.n; i++) if (off[C.of[i]]) hide[i] = 1; }
+        D.hide = hide; D.hideK = hk;
+      }
+    }
+    return { lay: l, base, on, sel: sl, lon, hidden, hide, hk };
+  }
+  // (a view shown again only when a field show() reads changed: compared with the view shown last, item by item; each change
+  // makes a new view and new lists, and a move or a size makes one each frame of its gesture, which none of this need follow)
+  const sameL = (a, b) => { if (a === b) return true; if (!a || !b || a.length !== b.length) return false; for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return false; return true; };
+  const sameShow = (a, b) => !!a && a.lay === b.lay && a.marks === b.marks && sameL(a.kinds, b.kinds) && sameL(a.hide, b.hide) && sameL(a.layers, b.layers);
+  // the pack as the view shows it: its sizes from another number column (or by links), its colours from a column (a number
+  // column a ramp from blue to amber, a text column a colour a value); the pack itself never changed
+  function view(P, r) {
+    if (!r.size && !r.color) return P;
+    const Q = Object.create(P), n = P.n, C = P.head.cols, cs = name => C.find(c => c.name === name) || null;
+    const sc = r.size && r.size !== 'degree' ? cs(r.size) : null;
+    if (r.size === 'degree' || (sc && sc.a)) {
+      const v = i => (sc ? P[sc.a][i] : Math.log1p(P.ro[i + 1] - P.ro[i])), out = new Float32Array(n);
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i < n; i++) { const x = v(i); if (Number.isFinite(x)) { if (x < lo) lo = x; if (x > hi) hi = x; } }
+      for (let i = 0; i < n; i++) { const x = v(i); out[i] = !Number.isFinite(x) ? 0 : hi > lo ? (x - lo) / (hi - lo) : 0.5; }
+      Q.size = out;
+    }
+    const cc = r.color ? cs(r.color) : null;
+    if (cc) {
+      const out = new Uint8Array(4 * n), put = (i, c) => { out[4 * i] = (c >> 16) & 255; out[4 * i + 1] = (c >> 8) & 255; out[4 * i + 2] = c & 255; out[4 * i + 3] = 255; };
+      if (cc.a) {
+        const a = P[cc.a];
+        let lo = Infinity, hi = -Infinity;
+        for (let i = 0; i < n; i++) if (Number.isFinite(a[i])) { if (a[i] < lo) lo = a[i]; if (a[i] > hi) hi = a[i]; }
+        const A = [0x2c, 0x7b, 0xd6], B = [0xff, 0xb3, 0x3b];
+        for (let i = 0; i < n; i++) { const t = Number.isFinite(a[i]) && hi > lo ? (a[i] - lo) / (hi - lo) : 0.5; put(i, (Math.round(A[0] + (B[0] - A[0]) * t) << 16) | (Math.round(A[1] + (B[1] - A[1]) * t) << 8) | Math.round(A[2] + (B[2] - A[2]) * t)); }
+      } else {
+        const seen = new Map();
+        for (let i = 0; i < n; i++) { const s = P.str(cc.f, i); let k = seen.get(s); if (k === undefined) { k = seen.size; seen.set(s, k); } put(i, parseInt(PAL[k % PAL.length].slice(1), 16)); }
+      }
+      Q.col = out;
+    }
+    return Q;
+  }
+  // a node card's fields: what node i is called (the view's label column, else its name, else its id), a number as the card
+  // says it, and three of its values (the colour's and the size's columns first, the label's never)
+  const num = v => (Number.isFinite(v) ? (Math.abs(v) >= 1e5 || (Math.abs(v) < 1e-3 && v !== 0) ? v.toExponential(2) : String(+v.toPrecision(4))) : '-');
+  function name(P, r, i) {
+    const c = r.label ? P.head.cols.find(x => x.name === r.label) : null;
+    let s = '';
+    if (r.label === 'id') s = P.id(i); else if (c) s = c.a ? num(P[c.a][i]) : P.str(c.f, i);
+    return words(s || P.name(i) || P.id(i), 80);
+  }
+  function values(P, r, i) {
+    const C = P.head.cols, first = [r.color, r.size].filter(Boolean), out = [];
+    const order = C.filter(c => first.includes(c.name)).concat(C.filter(c => !first.includes(c.name) && c.name !== r.label));
+    for (const c of order) {
+      if (out.length >= 3) break;
+      const v = c.a ? num(P[c.a][i]) : words(P.str(c.f, i), 40);
+      if (v !== '') out.push([c.name.replace(/_[nca]$|_norm$/, ''), v]);
+    }
+    return out;
+  }
+  // (a link kind's name on its switch: an empty cell's kind, '-', said in words)
+  const kindName = k => (k === '-' ? 'no kind' : k);
+  const times = v => '×' + v, px = v => v + ' px';
+  // a ladder's row: its three opts (less, more, back to 1), their ids as the studio's pane has them
+  const step = (r, k, label, less, more, one, f) => {
+    const v = lv(r, k);
+    return { id: k, kind: 'step', label, value: v, text: f(v), ladder: LK[k].steps, opts: [{ id: k + ':-', key: 'lk', v: k + ':-1', label: less, dis: lkTo(k, v, -1) === undefined },
+      { id: k + ':+', key: 'lk', v: k + ':1', label: more, dis: lkTo(k, v, 1) === undefined }, { id: k + ':1', key: 'lk', v: k + ':0', label: one, on: v === 1 }] };
+  };
+  const note = (text, dev) => ({ kind: 'note', text, tone: 'faint', dev: !!dev });
+  function controls(c) {
+    const r = c.r, P = c.P, H = c.H, S = c.S, st = c.st, out = [];
+    // this device's, anyone may switch them: the sharp pictures near you, the names near you (only while it is drawn)
+    if (st) {
+      const sharp = !!(P.big && !c.big && r.look === 'pictures'), dev = c.dev || {};
+      out.push({ id: 'near', kind: 'toggle', dev: true, label: 'Near you, on this device', opts: (sharp ? [{ id: 'near:pics', key: 'pics', label: 'Sharp pictures', on: !!dev.pics }] : []).concat([{ id: 'near:names', key: 'names', label: 'Names', on: !!dev.names }]) });
+      // (no live count here: a picture coming would redraw the pane, in a headset the whole card; the bench reads the counts)
+      if (st.sharp.on && st.sharp.n) out.push(note(`Sharp pictures: at most ${st.sharp.n} near you at once` + (st.sharp.failed ? '; some could not be read, asked again later' : '') + '.', true));
+    }
+    // the view's: its look, sizes and brightness, a step a press along each ladder (changed in place), the layout, the
+    // links' kinds (each in its colour), the hubs of each kind, the layers, the map's own labels, the links drawn, what the
+    // sizes, colours and names follow
+    out.push({ id: 'look', kind: 'seg', label: 'Look', opts: [['pictures', 'Pictures'], ['discs', 'Discs'], ['glow', 'Glow']].map(([k, n]) => ({ id: 'look:' + k, key: 'look', v: k, label: n, on: r.look === k })) });
+    const pics = !!(P && P.head.pics && !c.big && r.look === 'pictures');
+    out.push(step(r, 'nodeK', 'Node size', 'Smaller', 'Larger', '×1', times), step(r, 'nodeB', 'Node brightness', 'Dimmer', 'Brighter', '×1', times));
+    if (pics) out.push(step(r, 'picK', 'Picture size', 'Smaller', 'Larger', '×1', times));
+    if (st && (lv(r, 'nodeK') > 1 || (pics && lv(r, 'picK') > 1))) out.push(note(`Near you a node stops growing at ${st.maxPt} pixels, the most this device's graphics draw a point.`));
+    if (P && P.layouts.length > 1) {
+      const at = lay(P, r);
+      out.push({ id: 'lay', kind: 'seg', label: 'Layout', opts: P.layouts.map((n, k) => ({ id: 'lay:' + k, key: 'lay', v: n, label: (H && H.layLabels[n]) || n, on: at === k })) });
+      if (S && S.lay !== S.base) out.push(note(`Its hubs hidden: drawn as ${(H.layLabels[P.layouts[S.lay]]) || P.layouts[S.lay]}, the layout made without them.`));
+    }
+    if (P && P.kinds && S) {
+      const lk = H.layKinds[P.layouts[S.base]];
+      out.push({ id: 'kinds', kind: 'toggle', label: 'Links of each kind', opts: P.kinds.map((k, q) => ({ id: 'k:' + q, key: 'kind', v: k, label: kindName(k), on: !!S.on[q], sw: c.kc ? c.kc[q] : undefined })).concat([{ id: 'k:reset', key: 'kinds', label: 'As the data says', on: !r.kinds }]) });
+      if (!r.kinds && lk) out.push(note(`This layout draws ${lk.length ? lk.map(kindName).join(', ') : 'no'} links by itself; a selection shows its node's other links too.`));
+    }
+    if (H && H.hubs.length) {
+      const hid = S ? S.hidden : new Set();
+      out.push({ id: 'hubs', kind: 'toggle', label: 'Hubs', opts: H.hubs.map(h => ({ id: 'h:' + h, key: 'hub', v: h, label: h, on: !hid.has(h) })).concat([{ id: 'h:all', key: 'hubs', v: 'on', label: 'All on', on: !hid.size }, { id: 'h:none', key: 'hubs', v: 'off', label: 'All off', on: hid.size === H.hubs.length }]) });
+    }
+    if (H && H.layers.length > 1 && S) out.push({ id: 'layers', kind: 'toggle', label: 'Layers', opts: H.layers.map(x => ({ id: 'ly:' + x, key: 'layer', v: x, label: H.layerLabels[x] || x, on: S.lon.has(x) })) });
+    if (c.marks) out.push({ id: 'marks', kind: 'seg', label: 'Labels on the map', opts: [{ id: 'mk:on', key: 'marks', v: 'on', label: 'Shown', on: r.marks !== false }, { id: 'mk:off', key: 'marks', v: 'off', label: 'Hidden', on: r.marks === false }] });
+    const k = r.links === undefined ? budget().links : r.links;
+    out.push({ id: 'links', kind: 'num', label: 'Links drawn', value: k, text: `at most ${k.toLocaleString('en-GB')}, the strongest`, ladder: LINKS, opts: [{ id: 'lk:-', key: 'links', v: -1, label: 'Fewer', dis: k <= 0 }, { id: 'lk:+', key: 'links', v: 1, label: 'More', dis: k >= budget().linksMax }] },
+      step(r, 'linkW', 'Link thickness', 'Thinner', 'Thicker', '1 px', px), step(r, 'linkB', 'Link brightness', 'Dimmer', 'Brighter', '×1', times));
+    if (lv(r, 'linkW') > 1) out.push(note('Past one pixel each link is a band facing you: more for the graphics to fill than lines, the more so near.'));
+    if (P) {
+      const nums = P.head.cols.filter(x => x.a).slice(0, 8), all = P.head.cols.slice(0, 8), texts = P.head.cols.filter(x => !x.a).slice(0, 6);
+      out.push({ id: 'size', kind: 'seg', label: 'Size by', opts: [{ id: 'sz:', key: 'size', v: '', label: 'Its own', on: !r.size }, { id: 'sz:degree', key: 'size', v: 'degree', label: 'Links', on: r.size === 'degree' }].concat(nums.map(x => ({ id: 'sz:' + x.name, key: 'size', v: x.name, label: x.name, on: r.size === x.name }))) },
+        { id: 'color', kind: 'seg', label: 'Colour by', opts: [{ id: 'co:', key: 'color', v: '', label: 'Its own', on: !r.color }].concat(all.map(x => ({ id: 'co:' + x.name, key: 'color', v: x.name, label: x.name, on: r.color === x.name }))) },
+        { id: 'label', kind: 'seg', label: 'Names from', opts: [{ id: 'lb:', key: 'label', v: '', label: 'name', on: !r.label }, { id: 'lb:id', key: 'label', v: 'id', label: 'id', on: r.label === 'id' }].concat(texts.map(x => ({ id: 'lb:' + x.name, key: 'label', v: x.name, label: x.name, on: r.label === x.name }))) });
+    }
+    out.push(step(r, 'nameK', 'Name size', 'Smaller', 'Larger', '×1', times));   // (the names near you and the map's labels)
+    return out;
+  }
+  // a press: the view's change (a field undefined goes), or null. c as controls() takes it (r, and P, H, S where a press
+  // reads them: a layout, a kind, a hub or a layer pressed before they are known changes nothing)
+  function press(key, v, c) {
+    const r = c.r, P = c.P, H = c.H, S = c.S, K = P && P.kinds;
+    const colOr = x => (x ? col(x) || undefined : undefined);
+    switch (key) {
+      case 'look': return LOOKS.includes(v) ? { look: v } : null;
+      case 'lay': return P && P.layouts.includes(v) ? { lay: P.layouts.indexOf(v) ? v : undefined } : null;
+      case 'links': {
+        const B = budget(), k = r.links === undefined ? B.links : r.links, j = LINKS.findIndex(x => x >= k), n = LINKS[clamp((j < 0 ? LINKS.length - 1 : j) + (+v || 0), 0, LINKS.length - 1)];
+        return { links: n === B.links ? undefined : n };
+      }
+      case 'size': return { size: colOr(v) };
+      case 'color': return { color: colOr(v) };
+      case 'label': return { label: colOr(v) };
+      // (a link kind switched on or off, from what is drawn now: the view then names the kinds on, in every layout; kinds:
+      // back to the hints')
+      case 'kind': return K && S && K.includes(v) ? { kinds: K.filter((k, q) => (k === v ? !S.on[q] : S.on[q])) } : null;
+      case 'kinds': return { kinds: undefined };
+      // (a hub kind shown or hidden; every hub kind at once)
+      case 'hub': {
+        if (!H || !H.hubs.includes(v)) return null;
+        const h = new Set((r.hide || []).filter(x => H.hubs.includes(x)));
+        if (h.has(v)) h.delete(v); else h.add(v);
+        return { hide: h.size ? H.hubs.filter(x => h.has(x)) : undefined };
+      }
+      case 'hubs': return H && H.hubs.length ? { hide: v === 'off' ? H.hubs.slice() : undefined } : null;
+      // (a layer on or off; as the hints start them: the field goes)
+      case 'layer': {
+        if (!H || !S || !H.layers.includes(v)) return null;
+        const on = H.layers.filter(x => (x === v ? !S.lon.has(x) : S.lon.has(x))), dflt = H.layers.filter(x => !H.layersOff.includes(x));
+        return { layers: on.join('\n') === dflt.join('\n') ? undefined : on };
+      }
+      case 'marks': return { marks: v === 'off' ? false : undefined };
+      // (the look: v 'field:d', a step along the field's ladder (d -1 or 1; nothing past its ends), d 0 back to 1 (the field
+      // gone))
+      case 'lk': {
+        const [k, d] = String(v).split(':');
+        if (!lkOf(k)) return null;
+        const cur = lv(r, k), to = lkTo(k, cur, +d || 0);
+        return to === undefined || to === cur ? null : { [k]: to === 1 ? undefined : to };
+      }
+    }
+    return null;
+  }
+  return { LOOKS, LINKS, PAL, SEL, LIST, LK, LKK, lkOf, col, list, norm, sel, lv, lkTo, lookOf, sameLook, mk, mkNot, lay, hints, hintCols, show, sameShow, view,
+    num, name, values, kindName, controls, press };
+})();
 //#part smin
 // (slice P1-5) a smooth minimum of a and b over a width k: the soft union of two distances, which the sets' bodies and
 // organs are shaped with (seven copies, the same code: lbi's body, micro's organs, nmd's muscle, the ovary, pet's liver,

@@ -14136,7 +14136,7 @@ if (runs('studio datanet')) {
       if (out.some(o => Math.hypot(o.x - a.x, o.y - a.y) < 24)) continue; const h = dnetHit(pointerRay(a.x, a.y)); if (h && h.part === 'node' && h.i === i) out.push({ i, x: a.x, y: a.y }); }
     return out; })()`);
   // the card's words on the page: its link row (the bottom), its cross (top right)
-  const cardSpot = (pg, part) => P(pg, `(() => { const L = STU.items.get(${J(ID)}).look; GL.world.updateMatrixWorld(true); L.card.updateMatrixWorld(true);
+  const cardSpot = (pg, part) => P(pg, `(() => { const L = STU.items.get(${J(ID)}).dn; GL.world.updateMatrixWorld(true); L.card.updateMatrixWorld(true);
     const v = L.text.localToWorld(new THREE.Vector3(${part === 'close' ? '0.45, 0.4' : '0, -0.4'}, 0)).project(GL.camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; })()`);
   const atCard = async pg => { await P(pg, '(orbit.cur = [0, 8, 3.8, 0.7, 1.4, -2.2], orbit.to = null, 0)'); await pg.waitForTimeout(350); };
   let FP = '';
@@ -14259,15 +14259,15 @@ if (runs('studio datanet')) {
     await P(dp, `(() => { const P = STU.items.get(${J(ID)}).dn.P, u = P.url; P.__url = u; P.url = j => j === ${i} ? 'https://example.org/n/?token=abc' : u.call(P, j); return 0; })()`);
     const [p2] = await Promise.all([popup(dctx, 2500), dp.mouse.click(L.x, L.y)]);
     if (p2) { out.push('a refused address opened a page'); await p2.close(); }
-    const said = await P(dp, `(DN.said.get(${J(ID)}) || {}).text || ''`);
+    const said = await P(dp, `(STU.items.get(${J(ID)}).dn.said || {}).text || ''`);
     if (said !== 'Its address is not one a card opens') out.push('a refused address: ' + J(said));
-    await P(dp, `(() => { const P = STU.items.get(${J(ID)}).dn.P; P.url = P.__url; delete P.__url; DN.said.clear(); STU.items.get(${J(ID)}).dn.cardK = ''; return 0; })()`);
+    await P(dp, `(() => { const P = STU.items.get(${J(ID)}).dn.P; P.url = P.__url; delete P.__url; STU.items.get(${J(ID)}).dn.said = null; STU.items.get(${J(ID)}).dn.cardK = ''; return 0; })()`);
     // the bench: HOST.link opens nothing there
     await dp.evaluate(() => { HOST.benchSoon = true; });
     const [p3] = await Promise.all([popup(dctx, 2500), dp.mouse.click(L.x, L.y)]);
     await dp.evaluate(() => { HOST.benchSoon = false; });
     if (p3) { out.push('the bench opened a page'); await p3.close(); }
-    const b = await S(dp), bs = await P(dp, `(DN.said.get(${J(ID)}) || {}).text || ''`);
+    const b = await S(dp), bs = await P(dp, `(STU.items.get(${J(ID)}).dn.said || {}).text || ''`);
     if (b.log[b.log.length - 1].what !== 'refused: bench' || bs !== 'Links open nothing on the bench') out.push('the bench: ' + J({ log: b.log.slice(-1), said: bs }));
     // the cross: nothing selected, the card gone, the room's wr an empty list (so the clear reaches everyone)
     const X = await cardSpot(dp, 'close');
@@ -14385,8 +14385,8 @@ if (runs('studio datanet')) {
     // (picOf: node i selected anew, its picture once this selection is the one drawn)
     const picOf = async i => {
       await P(dp, `(wrSet(STU.items.get(${J(ID)}), [${i}]), window.__dnW = STU.wr.get(${J(ID)}), 0)`);
-      await dp.waitForFunction(k => HOST.cur.peek(`(() => { const it = STU.items.get('dnet01'); return it.dn.selW === window.__dnW && it.dnPic && it.dnPic.i === ${k} && ['ready', 'failed', 'none'].includes(it.dnPic.state); })()`), i, { timeout: 15000 }).catch(() => 0);
-      return P(dp, `(() => { const it = STU.items.get('dnet01'); return it.dnPic && it.dnPic.i === ${i} ? it.dnPic.state : 'not drawn'; })()`);
+      await dp.waitForFunction(k => HOST.cur.peek(`(() => { const it = STU.items.get('dnet01'); return it.dn.selW === window.__dnW && it.dn.pic && it.dn.pic.i === ${k} && ['ready', 'failed', 'none'].includes(it.dn.pic.state); })()`), i, { timeout: 15000 }).catch(() => 0);
+      return P(dp, `(() => { const it = STU.items.get('dnet01'); return it.dn.pic && it.dn.pic.i === ${i} ? it.dn.pic.state : 'not drawn'; })()`);
     };
     const BG = await P(dp, `[3, 4].map(i => STU.items.get(${J(ID)}).dn.P.bigOf(i))`), parts = [];
     await dctx.unroute('**/scenes/datanet/net/big/big-00.bin*');
@@ -14400,7 +14400,7 @@ if (runs('studio datanet')) {
     // the node whose picture failed selected again (anew, as by another press): fetched again, read; its bundle not in the
     // scene's listing: none
     const again = await picOf(4);
-    const missing = await P(dp, `(() => { const k = 'net/big/big-00.bin', f = STU.fileMap.get(k); STU.fileMap.delete(k); wrSet(STU.items.get(${J(ID)}), [6]); const it = STU.items.get(${J(ID)}); dnetsStep(false, performance.now()); const st = it.dnPic ? it.dnPic.state : ''; STU.fileMap.set(k, f); return st; })()`);
+    const missing = await P(dp, `(() => { const k = 'net/big/big-00.bin', f = STU.fileMap.get(k); STU.fileMap.delete(k); wrSet(STU.items.get(${J(ID)}), [6]); const it = STU.items.get(${J(ID)}); dnetsStep(false, performance.now()); const st = it.dn.pic ? it.dn.pic.state : ''; STU.fileMap.set(k, f); return st; })()`);
     if (again !== 'ready' || missing !== 'none') out.push('a failed picture again, no bundle file: ' + J({ again, missing }));
     // net.bin refused (500) or cut short: its network failed, said
     const nb = fs.readFileSync(path.join(root, 'tools/studio/test/scenes/datanet/net/net.bin')), packs = [];
@@ -14700,8 +14700,8 @@ if (runs('studio datanet')) {
   hp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) herr.push(m.text()); });
   // hand k (0 right, 1 left) 0.8 m in front of node i (along the network's facing), pointing at it, or at the card's link
   // row; xrPoint then: what it found
-  const AIM = (k, at) => `(() => { const it = STU.items.get(${J(ID)}), a = XR.ctrls[${k}]; GL.world.updateMatrixWorld(true); it.look.card.updateMatrixWorld(true);
-    const w = ${at === 'link' ? 'it.look.text.localToWorld(new THREE.Vector3(0, -0.4, 0))' : `dnNodeAt(it, ${at}, new THREE.Vector3())`}, n = new THREE.Vector3(0, 0, 1).applyQuaternion(it.holder.getWorldQuaternion(new THREE.Quaternion()));
+  const AIM = (k, at) => `(() => { const it = STU.items.get(${J(ID)}), a = XR.ctrls[${k}]; GL.world.updateMatrixWorld(true); it.dn.card.updateMatrixWorld(true);
+    const w = ${at === 'link' ? 'it.dn.text.localToWorld(new THREE.Vector3(0, -0.4, 0))' : `dnNodeAt(it, ${at}, new THREE.Vector3())`}, n = new THREE.Vector3(0, 0, 1).applyQuaternion(it.holder.getWorldQuaternion(new THREE.Quaternion()));
     a.src = a.src || { targetRayMode: 'tracked-pointer', handedness: ${k ? "'left'" : "'right'"}, gamepad: { axes: [0, 0, 0, 0], buttons: [] } }; a.g.visible = true;
     a.g.matrix.compose(w.clone().addScaledVector(n, 0.8), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), n.clone().negate()), new THREE.Vector3(1, 1, 1));
     a.dnT = 0; xrPoint(a, 0.1); return a.hover && a.hover.kind === 'dnet' ? { part: a.hover.part, i: a.hover.i } : { none: a.hover && a.hover.kind }; })()`;

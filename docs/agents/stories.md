@@ -2,32 +2,32 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (18.1 KB)
-- 200: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (29.3 KB)
-- 462: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 502: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
-- 574: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 596: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 644: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 667: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 714: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 744: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 792: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 856: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
-- 935: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
-- 1039: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 1125: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1208: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1277: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1327: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1381: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
-- 1455: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1509: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1536: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1609: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
-- 1649: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1702: A free head (v280 to v282) (3.8 KB)
-- 1739: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.7 KB)
-- 1980: From CLAUDE.md (6.4 KB)
+- 200: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (29.8 KB)
+- 467: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 507: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
+- 579: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 601: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 649: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 672: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 719: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 749: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 797: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 861: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
+- 940: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
+- 1044: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 1130: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1213: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1282: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1332: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1386: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
+- 1460: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1514: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1541: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1614: Draw lab (`packages/drawlab/`, a hidden test bench) (4.2 KB)
+- 1654: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1707: A free head (v280 to v282) (3.8 KB)
+- 1744: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.7 KB)
+- 1985: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -347,6 +347,11 @@ reaches them through `engine.js`, a shell file, with no build of theirs.
   second, hover every 100 ms, layouts gliding on the chip; nothing thinned out or faded up close (only the chip's
   largest point caps a node, and a point whose middle leaves the view goes). No story or studio item uses
   them yet (N2); the format, the numbers and what is untested: `tools/nets/SPEC.md`.
+- The network viewer (V1, 8 December 2026): the layer above `NETK` and `NETD` that the studio's Data network wrote for
+  itself (the view, the hints, the loading stages, the map's labels, the node card and its picture, the tip, picking and
+  pressing) is shared parts, `NETVS` (`e1_head.js`, no three.js) and `NETV` (`e2_scene.js`), in the groups `@netview-data`
+  and `@netview` (`PART_FLOOR` 337). The studio takes them; no story uses them yet (V3 makes a starter for network
+  stories): `tools/engine/SPEC.md`, "The network viewer".
 
 **Step 1b (v168): one version of each engine family.** The versions that still differed (engine generations, and real
 story differences) were brought onto one shared version each, with the story differences as small per-story

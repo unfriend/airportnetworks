@@ -58,12 +58,14 @@ const on = groupNames('xr-on'), zi = xr.indexOf('xrZoom');
 ok(on.join(' ') === [...xr.slice(0, zi + 1), 'xrOn', ...xr.slice(zi + 1)].join(' '), '@xr-on is @xr with xrOn straight after xrZoom');
 ok(groupNames('panel').length === 21 && groupNames('audio').length === 26, '@panel 21 parts, @audio 26');
 ok(groupNames('chapters').join(' ') === 'chapterSections chapterItems' && groupNames('init').join(' ') === 'initStart initKeys initPlay', '@chapters 2 parts (e3_story), @init 3 (e7_app), in order');
+ok(groupNames('netview-data').join(' ') === 'NETG NETK NETVS' && groupNames('netview').join(' ') === 'DRAW LABELD NETD NETV', '@netview-data 3 parts (e1_head), @netview 4 (e2_scene), in order (V1)');
 ok(Object.values(GROUPS).every(g => fs.existsSync(path.join(HERE, g.area + '.js'))), 'each group\'s area has a parts file');
 // (each group's lines as a main.js gets them, pinned: names, order and wrapping. A change meant: every story that names
 // the group changes its main.js (node tools/engine/all.mjs, then commit them); write the new hash here)
 const PINNED = { 'xr-core': '56842d6c13b36597', 'xr-home': '39555deb43655397', xr: 'a9abf2bd1bac4932', 'xr-on': 'b64da043e415cba5', panel: '7ed81eec85d85f88', audio: '1be10b08d21d8339',
   chapters: '241cc2a841403a1c', init: 'bd66631faa55f55b',
-  'globe-look': 'ce73297e7d7b43fa', globe: '82c3b5764444ccd3', globecam: 'a6b7ca18d2c5a57e', 'globe-orbit': 'f3c6f5fe7d3bd162' };
+  'globe-look': 'ce73297e7d7b43fa', globe: '82c3b5764444ccd3', globecam: 'a6b7ca18d2c5a57e', 'globe-orbit': 'f3c6f5fe7d3bd162',
+  'netview-data': '4e4005c179e89f3b', netview: '0107ee456fc9b3a5' };
 ok(Object.keys(PINNED).join(' ') === Object.keys(GROUPS).join(' '), 'every group pinned', Object.keys(GROUPS).join(' '));
 for (const g of Object.keys(GROUPS)) {
   const h = crypto.createHash('sha256').update(resolve('//#use @' + g, GROUPS[g].area).text).digest('hex').slice(0, 16);

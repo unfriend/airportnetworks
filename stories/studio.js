@@ -868,6 +868,227 @@ const NETK = (() => {
   return { LIMITS, NONE, f32, tsv, tables, write, layouts, csr, degree, bfs, reach, path, best, components, joined, order, keep, strongest, top,
     selLinks, slots, pack, load, hash, hashing, verifier, grid, gridSteps, bundles, pageFor, SHARP };
 })();
+const NETVS = (() => {
+  const LOOKS = ['pictures', 'discs', 'glow'], LINKS = [0, 2000, 5000, 10000, 20000, 40000, 60000], SEL = 12, LIST = 32;
+  const PAL = ['#46d9ff', '#ff6b8b', '#ffd166', '#7ae582', '#b388ff', '#ff9f43', '#4dd0e1', '#f78fb3', '#c5e1a5', '#90caf9', '#ffab91', '#e6ee9c'];
+  const LK = {
+    nodeK: { lo: 0.25, hi: 4, steps: [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4], net: 'node' },
+    nodeB: { lo: 0.25, hi: 3, steps: [0.25, 0.5, 0.75, 1, 1.5, 2, 3], net: 'nodeB' },
+    picK: { lo: 0.5, hi: 4, steps: [0.5, 0.75, 1, 1.5, 2, 3, 4], net: 'pics' },
+    linkW: { lo: 1, hi: 6, steps: [1, 2, 3, 4, 6], net: 'linkW' },
+    linkB: { lo: 0.25, hi: 4, steps: [0.25, 0.5, 1, 2, 4], net: 'linkA' },
+    nameK: { lo: 0.5, hi: 3, steps: [0.5, 0.75, 1, 1.5, 2, 3], net: 'names' },
+  };
+  const LKK = Object.keys(LK), lkOf = k => (Object.prototype.hasOwnProperty.call(LK, k) ? LK[k] : null);
+  const fin = v => typeof v === 'number' && isFinite(v), r2 = v => Math.round(v * 100) / 100, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+  const words = (s, n) => String(s).replace(/\s+/g, ' ').trim().slice(0, n);
+  const budget = () => (typeof DRAW !== 'undefined' ? DRAW : { links: 20000, linksMax: 60000 });
+  const col = v => (typeof v === 'string' && v.trim() && v.length <= 64 && !/[\u0000-\u001f\u007f]/.test(v) ? v : null);
+  const list = v => (Array.isArray(v) ? [...new Set(v.filter(s => col(s)))].slice(0, LIST) : null);
+  function norm(x, r, mid) {
+    if (Number.isInteger(x.links) && x.links >= 0) r.links = Math.min(x.links, budget().linksMax);
+    for (const k of ['size', 'color', 'label', 'lay']) if (col(x[k])) r[k] = x[k];
+    if (mid) mid(r);
+    for (const k of ['kinds', 'layers']) { const l = list(x[k]); if (l) r[k] = l; }
+    const h = list(x.hide);
+    if (h && h.length) r.hide = h;
+    if (x.marks === false) r.marks = false;
+    for (const k of LKK) if (fin(x[k])) { const L = LK[k], v = r2(clamp(x[k], L.lo, L.hi)); if (v !== 1) r[k] = v; }
+    return r;
+  }
+  function sel(v) {
+    if (!v || typeof v !== 'object' || Array.isArray(v) || typeof v.fp !== 'string' || !/^[0-9a-f]{16}$/.test(v.fp) || !Array.isArray(v.n) || !fin(v.at) || v.at < 0) return null;
+    const n = [...new Set(v.n.filter(i => Number.isInteger(i) && i >= 0 && i < 1e7))].slice(0, SEL);
+    return { fp: v.fp, n, at: Math.round(v.at) };
+  }
+  const lv = (r, k) => (r[k] === undefined ? 1 : r[k]);
+  const lkTo = (k, cur, d) => {
+    const S = LK[k].steps;
+    if (d > 0) return S.find(x => x > cur + 1e-6);
+    if (d < 0) { let to; for (const x of S) if (x < cur - 1e-6) to = x; return to; }
+    return 1;
+  };
+  const lookOf = r => { const o = {}; for (const k of LKK) o[LK[k].net] = lv(r, k); return o; };
+  const sameLook = (a, b) => { if (!a) return false; for (let j = 0; j < LKK.length; j++) if (a[LKK[j]] !== b[LKK[j]]) return false; return true; };
+  const mk = r => ({ look: r.look, size: r.size || '', color: r.color || '' });
+  const mkNot = (r, m) => !m || r.look !== m.look || (r.size || '') !== m.size || (r.color || '') !== m.color;
+  const lay = (P, r) => Math.max(0, r.lay ? P.layouts.indexOf(r.lay) : 0);
+  function hints(P) {
+    const S = P.head.show && typeof P.head.show === 'object' && !Array.isArray(P.head.show) ? P.head.show : {}, K = P.kinds || [], L = P.layouts;
+    const obj = v => !!v && typeof v === 'object' && !Array.isArray(v), of = (v, among) => (list(v) || []).filter(x => among.includes(x));
+    const text = c => (col(c) && P.head.fields.includes(c) ? c : null), num = c => (col(c) && P.head.cols.some(y => y.name === c && y.a) ? c : null);
+    const H = { kindsOff: of(S.edgeKindsOff, K), layKinds: {}, kindCols: K.map(() => null), hubCol: text(S.nodeKindAttribute), hubs: [], without: {}, layerCol: null, layers: [], layersOff: [], layerLabels: {}, layLabels: {}, time: null, legend: num(S.colorLegend) };
+    if (obj(S.layoutEdgeKinds)) for (const l of L) if (S.layoutEdgeKinds[l] !== undefined) H.layKinds[l] = of(S.layoutEdgeKinds[l], K);
+    if (obj(S.edgeKindColors)) K.forEach((k, q) => { const c = S.edgeKindColors[k]; if (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)) H.kindCols[q] = c; });
+    if (H.hubCol) H.hubs = of(S.hubKinds, P.codes(H.hubCol).names);
+    if (obj(S.layoutWithoutHubs)) for (const l of L) { const w = S.layoutWithoutHubs[l]; if (obj(w) && L.includes(w.layout) && w.layout !== l) { const wo = of(w.without, H.hubs); if (wo.length) H.without[l] = { layout: w.layout, without: wo }; } }
+    const lc = text(S.nodeLayerAttribute), ln = lc ? P.codes(lc).names : [];
+    if (lc && ln.length <= 16 && ln.every(x => col(x))) {
+      H.layerCol = lc; H.layers = ln.slice(); H.layersOff = of(S.layersOff, ln);
+      if (obj(S.layerLabels)) for (const x of ln) if (col(S.layerLabels[x])) H.layerLabels[x] = S.layerLabels[x];
+    }
+    if (obj(S.layoutLabels)) for (const l of L) if (col(S.layoutLabels[l])) H.layLabels[l] = S.layoutLabels[l];
+    const T = S.timeAxes;
+    if (obj(T) && L.includes(T.layout)) { const x = num(T.x), z = text(T.z); if (x || z) H.time = { l: L.indexOf(T.layout), x, z }; }
+    return H;
+  }
+  const hintCols = P => { const S = P.head.show || {}, F = P.head.fields; return [S.nodeKindAttribute, S.nodeLayerAttribute, S.timeAxes && S.timeAxes.z].filter((c, k, a) => typeof c === 'string' && F.includes(c) && a.indexOf(c) === k); };
+  function show(D, r) {
+    const P = D.P, H = D.H, K = P.kinds || [], base = lay(P, r), ln = P.layouts[base];
+    const hidden = new Set((r.hide || []).filter(x => H.hubs.includes(x))), lon = new Set(r.layers ? r.layers.filter(x => H.layers.includes(x)) : H.layers.filter(x => !H.layersOff.includes(x)));
+    const wo = H.without[ln], l = wo && wo.without.every(x => hidden.has(x)) ? P.layouts.indexOf(wo.layout) : base;
+    const dflt = K.map(k => !H.kindsOff.includes(k)), lk = H.layKinds[ln];
+    const on = r.kinds ? K.map(k => r.kinds.includes(k)) : lk ? K.map(k => lk.includes(k)) : dflt;
+    const sl = r.kinds ? on : lk ? K.map((k, q) => dflt[q] || on[q]) : dflt;
+    const layHid = H.layers.some(x => !lon.has(x)), hk = [...hidden].sort().join('|') + '/' + (layHid ? H.layers.filter(x => lon.has(x)).join('|') : '*');
+    let hide = null;
+    if (hidden.size || layHid) {
+      if (D.hideK === hk && D.hide) hide = D.hide;
+      else {
+        hide = new Uint8Array(P.n);
+        if (hidden.size) { const C = P.codes(H.hubCol), off = C.names.map(x => hidden.has(x)); for (let i = 0; i < P.n; i++) if (off[C.of[i]]) hide[i] = 1; }
+        if (layHid) { const C = P.codes(H.layerCol), off = C.names.map(x => !lon.has(x)); for (let i = 0; i < P.n; i++) if (off[C.of[i]]) hide[i] = 1; }
+        D.hide = hide; D.hideK = hk;
+      }
+    }
+    return { lay: l, base, on, sel: sl, lon, hidden, hide, hk };
+  }
+  const sameL = (a, b) => { if (a === b) return true; if (!a || !b || a.length !== b.length) return false; for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return false; return true; };
+  const sameShow = (a, b) => !!a && a.lay === b.lay && a.marks === b.marks && sameL(a.kinds, b.kinds) && sameL(a.hide, b.hide) && sameL(a.layers, b.layers);
+  function view(P, r) {
+    if (!r.size && !r.color) return P;
+    const Q = Object.create(P), n = P.n, C = P.head.cols, cs = name => C.find(c => c.name === name) || null;
+    const sc = r.size && r.size !== 'degree' ? cs(r.size) : null;
+    if (r.size === 'degree' || (sc && sc.a)) {
+      const v = i => (sc ? P[sc.a][i] : Math.log1p(P.ro[i + 1] - P.ro[i])), out = new Float32Array(n);
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i < n; i++) { const x = v(i); if (Number.isFinite(x)) { if (x < lo) lo = x; if (x > hi) hi = x; } }
+      for (let i = 0; i < n; i++) { const x = v(i); out[i] = !Number.isFinite(x) ? 0 : hi > lo ? (x - lo) / (hi - lo) : 0.5; }
+      Q.size = out;
+    }
+    const cc = r.color ? cs(r.color) : null;
+    if (cc) {
+      const out = new Uint8Array(4 * n), put = (i, c) => { out[4 * i] = (c >> 16) & 255; out[4 * i + 1] = (c >> 8) & 255; out[4 * i + 2] = c & 255; out[4 * i + 3] = 255; };
+      if (cc.a) {
+        const a = P[cc.a];
+        let lo = Infinity, hi = -Infinity;
+        for (let i = 0; i < n; i++) if (Number.isFinite(a[i])) { if (a[i] < lo) lo = a[i]; if (a[i] > hi) hi = a[i]; }
+        const A = [0x2c, 0x7b, 0xd6], B = [0xff, 0xb3, 0x3b];
+        for (let i = 0; i < n; i++) { const t = Number.isFinite(a[i]) && hi > lo ? (a[i] - lo) / (hi - lo) : 0.5; put(i, (Math.round(A[0] + (B[0] - A[0]) * t) << 16) | (Math.round(A[1] + (B[1] - A[1]) * t) << 8) | Math.round(A[2] + (B[2] - A[2]) * t)); }
+      } else {
+        const seen = new Map();
+        for (let i = 0; i < n; i++) { const s = P.str(cc.f, i); let k = seen.get(s); if (k === undefined) { k = seen.size; seen.set(s, k); } put(i, parseInt(PAL[k % PAL.length].slice(1), 16)); }
+      }
+      Q.col = out;
+    }
+    return Q;
+  }
+  const num = v => (Number.isFinite(v) ? (Math.abs(v) >= 1e5 || (Math.abs(v) < 1e-3 && v !== 0) ? v.toExponential(2) : String(+v.toPrecision(4))) : '-');
+  function name(P, r, i) {
+    const c = r.label ? P.head.cols.find(x => x.name === r.label) : null;
+    let s = '';
+    if (r.label === 'id') s = P.id(i); else if (c) s = c.a ? num(P[c.a][i]) : P.str(c.f, i);
+    return words(s || P.name(i) || P.id(i), 80);
+  }
+  function values(P, r, i) {
+    const C = P.head.cols, first = [r.color, r.size].filter(Boolean), out = [];
+    const order = C.filter(c => first.includes(c.name)).concat(C.filter(c => !first.includes(c.name) && c.name !== r.label));
+    for (const c of order) {
+      if (out.length >= 3) break;
+      const v = c.a ? num(P[c.a][i]) : words(P.str(c.f, i), 40);
+      if (v !== '') out.push([c.name.replace(/_[nca]$|_norm$/, ''), v]);
+    }
+    return out;
+  }
+  const kindName = k => (k === '-' ? 'no kind' : k);
+  const times = v => '×' + v, px = v => v + ' px';
+  const step = (r, k, label, less, more, one, f) => {
+    const v = lv(r, k);
+    return { id: k, kind: 'step', label, value: v, text: f(v), ladder: LK[k].steps, opts: [{ id: k + ':-', key: 'lk', v: k + ':-1', label: less, dis: lkTo(k, v, -1) === undefined },
+      { id: k + ':+', key: 'lk', v: k + ':1', label: more, dis: lkTo(k, v, 1) === undefined }, { id: k + ':1', key: 'lk', v: k + ':0', label: one, on: v === 1 }] };
+  };
+  const note = (text, dev) => ({ kind: 'note', text, tone: 'faint', dev: !!dev });
+  function controls(c) {
+    const r = c.r, P = c.P, H = c.H, S = c.S, st = c.st, out = [];
+    if (st) {
+      const sharp = !!(P.big && !c.big && r.look === 'pictures'), dev = c.dev || {};
+      out.push({ id: 'near', kind: 'toggle', dev: true, label: 'Near you, on this device', opts: (sharp ? [{ id: 'near:pics', key: 'pics', label: 'Sharp pictures', on: !!dev.pics }] : []).concat([{ id: 'near:names', key: 'names', label: 'Names', on: !!dev.names }]) });
+      if (st.sharp.on && st.sharp.n) out.push(note(`Sharp pictures: at most ${st.sharp.n} near you at once` + (st.sharp.failed ? '; some could not be read, asked again later' : '') + '.', true));
+    }
+    out.push({ id: 'look', kind: 'seg', label: 'Look', opts: [['pictures', 'Pictures'], ['discs', 'Discs'], ['glow', 'Glow']].map(([k, n]) => ({ id: 'look:' + k, key: 'look', v: k, label: n, on: r.look === k })) });
+    const pics = !!(P && P.head.pics && !c.big && r.look === 'pictures');
+    out.push(step(r, 'nodeK', 'Node size', 'Smaller', 'Larger', '×1', times), step(r, 'nodeB', 'Node brightness', 'Dimmer', 'Brighter', '×1', times));
+    if (pics) out.push(step(r, 'picK', 'Picture size', 'Smaller', 'Larger', '×1', times));
+    if (st && (lv(r, 'nodeK') > 1 || (pics && lv(r, 'picK') > 1))) out.push(note(`Near you a node stops growing at ${st.maxPt} pixels, the most this device's graphics draw a point.`));
+    if (P && P.layouts.length > 1) {
+      const at = lay(P, r);
+      out.push({ id: 'lay', kind: 'seg', label: 'Layout', opts: P.layouts.map((n, k) => ({ id: 'lay:' + k, key: 'lay', v: n, label: (H && H.layLabels[n]) || n, on: at === k })) });
+      if (S && S.lay !== S.base) out.push(note(`Its hubs hidden: drawn as ${(H.layLabels[P.layouts[S.lay]]) || P.layouts[S.lay]}, the layout made without them.`));
+    }
+    if (P && P.kinds && S) {
+      const lk = H.layKinds[P.layouts[S.base]];
+      out.push({ id: 'kinds', kind: 'toggle', label: 'Links of each kind', opts: P.kinds.map((k, q) => ({ id: 'k:' + q, key: 'kind', v: k, label: kindName(k), on: !!S.on[q], sw: c.kc ? c.kc[q] : undefined })).concat([{ id: 'k:reset', key: 'kinds', label: 'As the data says', on: !r.kinds }]) });
+      if (!r.kinds && lk) out.push(note(`This layout draws ${lk.length ? lk.map(kindName).join(', ') : 'no'} links by itself; a selection shows its node's other links too.`));
+    }
+    if (H && H.hubs.length) {
+      const hid = S ? S.hidden : new Set();
+      out.push({ id: 'hubs', kind: 'toggle', label: 'Hubs', opts: H.hubs.map(h => ({ id: 'h:' + h, key: 'hub', v: h, label: h, on: !hid.has(h) })).concat([{ id: 'h:all', key: 'hubs', v: 'on', label: 'All on', on: !hid.size }, { id: 'h:none', key: 'hubs', v: 'off', label: 'All off', on: hid.size === H.hubs.length }]) });
+    }
+    if (H && H.layers.length > 1 && S) out.push({ id: 'layers', kind: 'toggle', label: 'Layers', opts: H.layers.map(x => ({ id: 'ly:' + x, key: 'layer', v: x, label: H.layerLabels[x] || x, on: S.lon.has(x) })) });
+    if (c.marks) out.push({ id: 'marks', kind: 'seg', label: 'Labels on the map', opts: [{ id: 'mk:on', key: 'marks', v: 'on', label: 'Shown', on: r.marks !== false }, { id: 'mk:off', key: 'marks', v: 'off', label: 'Hidden', on: r.marks === false }] });
+    const k = r.links === undefined ? budget().links : r.links;
+    out.push({ id: 'links', kind: 'num', label: 'Links drawn', value: k, text: `at most ${k.toLocaleString('en-GB')}, the strongest`, ladder: LINKS, opts: [{ id: 'lk:-', key: 'links', v: -1, label: 'Fewer', dis: k <= 0 }, { id: 'lk:+', key: 'links', v: 1, label: 'More', dis: k >= budget().linksMax }] },
+      step(r, 'linkW', 'Link thickness', 'Thinner', 'Thicker', '1 px', px), step(r, 'linkB', 'Link brightness', 'Dimmer', 'Brighter', '×1', times));
+    if (lv(r, 'linkW') > 1) out.push(note('Past one pixel each link is a band facing you: more for the graphics to fill than lines, the more so near.'));
+    if (P) {
+      const nums = P.head.cols.filter(x => x.a).slice(0, 8), all = P.head.cols.slice(0, 8), texts = P.head.cols.filter(x => !x.a).slice(0, 6);
+      out.push({ id: 'size', kind: 'seg', label: 'Size by', opts: [{ id: 'sz:', key: 'size', v: '', label: 'Its own', on: !r.size }, { id: 'sz:degree', key: 'size', v: 'degree', label: 'Links', on: r.size === 'degree' }].concat(nums.map(x => ({ id: 'sz:' + x.name, key: 'size', v: x.name, label: x.name, on: r.size === x.name }))) },
+        { id: 'color', kind: 'seg', label: 'Colour by', opts: [{ id: 'co:', key: 'color', v: '', label: 'Its own', on: !r.color }].concat(all.map(x => ({ id: 'co:' + x.name, key: 'color', v: x.name, label: x.name, on: r.color === x.name }))) },
+        { id: 'label', kind: 'seg', label: 'Names from', opts: [{ id: 'lb:', key: 'label', v: '', label: 'name', on: !r.label }, { id: 'lb:id', key: 'label', v: 'id', label: 'id', on: r.label === 'id' }].concat(texts.map(x => ({ id: 'lb:' + x.name, key: 'label', v: x.name, label: x.name, on: r.label === x.name }))) });
+    }
+    out.push(step(r, 'nameK', 'Name size', 'Smaller', 'Larger', '×1', times));
+    return out;
+  }
+  function press(key, v, c) {
+    const r = c.r, P = c.P, H = c.H, S = c.S, K = P && P.kinds;
+    const colOr = x => (x ? col(x) || undefined : undefined);
+    switch (key) {
+      case 'look': return LOOKS.includes(v) ? { look: v } : null;
+      case 'lay': return P && P.layouts.includes(v) ? { lay: P.layouts.indexOf(v) ? v : undefined } : null;
+      case 'links': {
+        const B = budget(), k = r.links === undefined ? B.links : r.links, j = LINKS.findIndex(x => x >= k), n = LINKS[clamp((j < 0 ? LINKS.length - 1 : j) + (+v || 0), 0, LINKS.length - 1)];
+        return { links: n === B.links ? undefined : n };
+      }
+      case 'size': return { size: colOr(v) };
+      case 'color': return { color: colOr(v) };
+      case 'label': return { label: colOr(v) };
+      case 'kind': return K && S && K.includes(v) ? { kinds: K.filter((k, q) => (k === v ? !S.on[q] : S.on[q])) } : null;
+      case 'kinds': return { kinds: undefined };
+      case 'hub': {
+        if (!H || !H.hubs.includes(v)) return null;
+        const h = new Set((r.hide || []).filter(x => H.hubs.includes(x)));
+        if (h.has(v)) h.delete(v); else h.add(v);
+        return { hide: h.size ? H.hubs.filter(x => h.has(x)) : undefined };
+      }
+      case 'hubs': return H && H.hubs.length ? { hide: v === 'off' ? H.hubs.slice() : undefined } : null;
+      case 'layer': {
+        if (!H || !S || !H.layers.includes(v)) return null;
+        const on = H.layers.filter(x => (x === v ? !S.lon.has(x) : S.lon.has(x))), dflt = H.layers.filter(x => !H.layersOff.includes(x));
+        return { layers: on.join('\n') === dflt.join('\n') ? undefined : on };
+      }
+      case 'marks': return { marks: v === 'off' ? false : undefined };
+      case 'lk': {
+        const [k, d] = String(v).split(':');
+        if (!lkOf(k)) return null;
+        const cur = lv(r, k), to = lkTo(k, cur, +d || 0);
+        return to === undefined || to === cur ? null : { [k]: to === 1 ? undefined : to };
+      }
+    }
+    return null;
+  }
+  return { LOOKS, LINKS, PAL, SEL, LIST, LK, LKK, lkOf, col, list, norm, sel, lv, lkTo, lookOf, sameLook, mk, mkNot, lay, hints, hintCols, show, sameShow, view,
+    num, name, values, kindName, controls, press };
+})();
 // three.js r128's own add-ons (three@0.128.0, examples/js; MIT, as three.min.js: three.LICENSE.txt), and r133's
 // KTX2Loader and WorkerPool (three@0.133.0, examples/js: the KTX2 textures; MIT likewise), unchanged, and
 // fflate 0.6.9 (MIT, Arjun Barrett, https://github.com/101arrowz/fflate), which the FBX loader needs to unpack
@@ -5805,6 +6026,496 @@ void main() {
       sharp: sharpOn, names: namesOnOff, axes, axesOn: axesOnOff, labelSize, hidden: i => !!hid[i], kinds: () => (P.kinds ? P.kinds.slice() : null), look, size: i => (i >= 0 && i < n ? sizeAt(at[i]) : 0) };
   }
   return { make, caps, target, NONE };
+})();
+const NETV = (() => {
+  const T = THREE;
+  const DN_PW = 512, DN_TW = 512, DN_TH = 256, DN_ARM = 8000, DN_SAY = 5000, DN_HOV = 100, DN_SLICE = 3, DN_BIG_MB = 32;
+  const DN_LABEL_H = 0.012, DN_LABEL_NEAR = 0.35;
+  const FONT = '"Segoe UI", Arial, sans-serif';
+  const ALL = [];
+  let armedV = null;
+  const _v = new T.Vector3(), _ray = new T.Raycaster(), PLANE = new T.PlaneGeometry(1, 1);
+  const pad = i => String(i).padStart(2, '0');
+  const site = to => { try { return new URL(to).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+  const words = (s, n) => String(s).replace(/\s+/g, ' ').trim().slice(0, n);
+  const canvas = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; };
+  function fit(x, s, px, wt, col, at, y, w, min) {
+    let f = px;
+    x.font = `${wt} ${f}px B612, ${FONT}`;
+    while (x.measureText(s).width > w && f > (min || 18)) { f -= 2; x.font = `${wt} ${f}px B612, ${FONT}`; }
+    x.fillStyle = col; x.fillText(s, at, y);
+    return f;
+  }
+  function wrap(x, s, w) {
+    const out = [];
+    let cur = '';
+    for (const word of s.split(' ')) { const t = cur ? cur + ' ' + word : word; if (cur && x.measureText(t).width > w) { out.push(cur); cur = word; } else cur = t; }
+    if (cur) out.push(cur);
+    return out;
+  }
+  function tex(cv, R) {
+    const t = new T.CanvasTexture(cv);
+    t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter;
+    try { t.anisotropy = Math.min(4, R.capabilities.getMaxAnisotropy()); } catch (e) {   }
+    return t;
+  }
+  const linkGo = url => (typeof HOST !== 'undefined' && HOST.link ? HOST.link(url) : { ok: false, why: 'refused' });
+  const linkWhy = to => (typeof HOST !== 'undefined' && HOST.link && HOST.link.why ? HOST.link.why(to) : 'this version of the app cannot open links');
+  const noop = () => {};
+  const boxOf = b => Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) || 1;
+  const numCol = (P, c) => P[P.head.cols.find(y => y.name === c).a];
+  const isYear = y => Number.isFinite(y) && Math.abs(y) < 1e6;
+  function years(D) {
+    const P = D.P, TM = D.H.time, out = [];
+    if (!TM || !TM.x) return out;
+    const n = P.n, l = TM.l, pos = P.layout(l), b = P.head.layouts[l], ext = boxOf(b), y0 = b.lo[1] - 0.04 * ext, v = numCol(P, TM.x);
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < n; i++) if (isYear(v[i])) { const k = Math.round(v[i]); if (k < lo) lo = k; if (k > hi) hi = k; }
+    if (!(hi >= lo) || hi - lo > 65535) return out;
+    const W = hi - lo + 1, st = new Uint32Array(W + 1);
+    for (let i = 0; i < n; i++) if (isYear(v[i])) st[Math.round(v[i]) - lo + 1]++;
+    for (let k = 0; k < W; k++) st[k + 1] += st[k];
+    const xs = new Float32Array(st[W]), fill = st.slice(0, W);
+    for (let i = 0; i < n; i++) if (isYear(v[i])) xs[fill[Math.round(v[i]) - lo]++] = pos[3 * i];
+    const ys = []; for (let k = 0; k < W; k++) if (st[k + 1] - st[k] >= 3) ys.push(k + lo);
+    const gap = ext / 10, med = y => { const a = xs.subarray(st[y - lo], st[y - lo + 1]).sort(); return a[a.length >> 1]; };
+    let last = -Infinity, lastI = -1;
+    for (const y of ys) {
+      if (!(y % 5 === 0 || y === ys[0] || y === ys[ys.length - 1])) continue;
+      const x = med(y);
+      if (x - last < gap) { if (y === ys[ys.length - 1] && lastI >= 0) { out[lastI] = { pic: [String(y), '', ''], l, p: [x, y0, b.hi[2]] }; last = x; } continue; }
+      last = x; lastI = out.length; out.push({ pic: [String(y), '', ''], l, p: [x, y0, b.hi[2]] });
+    }
+    return out;
+  }
+  function lanes(D) {
+    const P = D.P, TM = D.H.time, out = [];
+    if (!TM || !TM.z) return out;
+    const n = P.n, l = TM.l, pos = P.layout(l), b = P.head.layouts[l], ext = boxOf(b), y0 = b.lo[1] - 0.04 * ext;
+    const C = P.codes(TM.z), NC = C.names.length, cnt = new Uint32Array(NC), band = ext / 60, taken = [];
+    for (let i = 0; i < n; i++) cnt[C.of[i]]++;
+    const top = [];
+    for (let c = 0; c < NC; c++) if (cnt[c] >= 5 && C.names[c].trim()) top.push(c);
+    top.sort((a, c) => cnt[c] - cnt[a]); top.length = Math.min(top.length, 24);
+    const slot = new Int32Array(NC).fill(-1), ls = new Uint32Array(top.length + 1);
+    top.forEach((c, j) => { slot[c] = j; ls[j + 1] = ls[j] + cnt[c]; });
+    const lz = new Float32Array(ls[top.length]), lf = ls.slice(0, top.length), zs = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const z = pos[3 * i + 2], j = slot[C.of[i]]; zs[i] = z; if (j >= 0) lz[lf[j]++] = z; }
+    zs.sort();
+    const within = (a, zm) => {
+      let lo = 0, hi = a.length;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (zm - a[m] > band) lo = m + 1; else hi = m; }
+      const s0 = lo; hi = a.length;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] - zm <= band) lo = m + 1; else hi = m; }
+      return lo - s0;
+    };
+    for (let j = 0; j < top.length; j++) {
+      const a = lz.subarray(ls[j], ls[j + 1]).sort(), zm = a[a.length >> 1];
+      if (within(a, zm) < within(zs, zm) * 0.4 || taken.some(z => Math.abs(z - zm) < ext / 12)) continue;
+      taken.push(zm); out.push({ pic: [words(C.names[top[j]], 30), '', ''], l, p: [b.lo[0] - 0.1 * ext, y0, zm] });
+    }
+    return out;
+  }
+  function legendOf(D, r) {
+    const P = D.P, n = P.n, lg = D.H.legend, rc = r.color;
+    if (!lg || (rc && rc !== lg)) return null;
+    const v = numCol(P, lg), col = D.Q.col;
+    let f = 0; for (let i = 0; i < n; i++) if (Number.isFinite(v[i])) f++;
+    if (!f) return null;
+    const fin = new Float32Array(f); f = 0;
+    for (let i = 0; i < n; i++) if (Number.isFinite(v[i])) fin[f++] = v[i];
+    fin.sort();
+    const lo = fin[Math.floor(fin.length * 0.01)], hi = fin[Math.floor(fin.length * 0.99)], span = hi - lo || 1;
+    const st = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000].find(x => span / x <= 8) || Math.pow(10, Math.ceil(Math.log10(span / 8)));
+    const k0 = Math.floor(lo / st), k1 = Math.floor(hi / st), m = Math.min(8, k1 - k0 + 1), sum = new Float64Array(4 * m);
+    for (let i = 0; i < n; i++) { const x = v[i]; if (!Number.isFinite(x)) continue; const k = Math.max(0, Math.min(m - 1, Math.floor(x / st) - k0)); for (let a = 0; a < 3; a++) sum[4 * k + a] += col[4 * i + a]; sum[4 * k + 3]++; }
+    return { lg, m, k0, st, sum };
+  }
+  function legend(G) {
+    const out = [];
+    if (!G) return out;
+    const { lg, m, k0, st, sum } = G, W = 76, cv = canvas(100 + m * W, 64), g = cv.getContext('2d');
+    g.fillStyle = 'rgba(3,8,16,0.82)'; g.fillRect(0, 0, cv.width, 64);
+    g.font = `700 22px B612, ${FONT}`; g.fillStyle = '#c9d6e8'; g.textBaseline = 'middle'; g.fillText(words(lg.replace(/_[nca]$|_norm$/, ''), 8), 10, 32);
+    g.font = `400 20px B612, ${FONT}`;
+    for (let k = 0; k < m; k++) {
+      const c = sum[4 * k + 3] ? [0, 1, 2].map(a => Math.round(sum[4 * k + a] / sum[4 * k + 3])) : [40, 48, 60];
+      g.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; g.fillRect(100 + k * W, 36, W - 4, 22);
+      g.fillStyle = '#c9d6e8'; g.fillText(NETVS.num((k0 + k) * st), 100 + k * W, 18);
+    }
+    out.push({ pic: cv, l: -1, p: null });
+    return out;
+  }
+  function make(o) {
+    const R = o.renderer, F = o.frame, src = o.src, fx = o.fx || {}, dev = o.dev || { pics: true, names: true };
+    const touch = F.touch || noop, chk = F.chk || noop, changed = o.changed || noop, note = o.note || noop, now = o.now || (() => performance.now());
+    const act = fx.act || noop, buzz = fx.buzz || noop, link = fx.link || linkGo, why = fx.why || linkWhy;
+    const warm = x => {
+      if (o.warm) { o.warm(x); return; }
+      const sc = new T.Scene(), G = typeof GL !== 'undefined' ? GL : null;
+      try { sc.children = (G && G.scene ? G.scene.children.filter(c => c.isLight) : []).concat(x); R.compile(sc, G && G.camera ? G.camera : new T.PerspectiveCamera()); } catch (e) {   }
+      sc.children = [];
+    };
+    const card = new T.Group(), pcv = canvas(DN_PW, DN_PW), tcv = canvas(DN_TW, DN_TH), ptex = tex(pcv, R), ttex = tex(tcv, R);
+    const pm = new T.MeshBasicMaterial({ map: ptex, toneMapped: false }), tm = new T.MeshBasicMaterial({ map: ttex, toneMapped: false });
+    const cpic = new T.Mesh(PLANE, pm), cpicB = new T.Mesh(PLANE, pm), text = new T.Mesh(PLANE, tm), textB = new T.Mesh(PLANE, tm);
+    cpic.position.y = cpicB.position.y = 0.25; text.position.y = textB.position.y = -0.5; text.scale.y = textB.scale.y = 0.5;
+    cpicB.rotation.y = textB.rotation.y = Math.PI; cpicB.position.z = textB.position.z = -0.002;
+    card.add(cpic, cpicB, text, textB); card.visible = false;
+    const cardMeshes = [text, textB, cpic, cpicB];
+    const tip = o.tag ? o.tag() : null;
+    if (tip) tip.visible = false;
+    const v = { id: o.id, key: '', gen: 0, state: 'wait', why: '', card, text, textB, cpic, cpicB, tip, pcv, tcv, box: [1, 1, 1], cardW: 0.5, said: null, armed: 0 };
+    const fresh = () => Object.assign(v, { P: null, H: null, Q: null, net: null, desc: '', ms: {}, buf: null, vf: null, cq: null, big: false, kc: null, mk: null, lay: 0, links: 0,
+      selW: undefined, same: false, sel: [], hov: -1, tipI: -1, tipR: null, rec: null, cardK: '', fk: '', marksOn: true, lw: 0, lk: null, marksN: 0, ar: null,
+      mkY: null, mkL: null, mkG: undefined, pw: 0, show: null, hide: null, hideK: '', draws: 0, pic: null });
+    fresh();
+    const dropPic = () => { if (v.pic && v.pic.url) URL.revokeObjectURL(v.pic.url); v.pic = null; };
+    const unmake = () => { if (v.net) { v.net.dispose(); v.net = null; touch(F.holder); } };
+    v.reset = key => {
+      unmake(); dropPic();
+      const g = v.gen + 1;
+      fresh();
+      Object.assign(v, { key, gen: g, state: 'fetch', why: '' });
+      card.visible = false;
+      return g;
+    };
+    v.take = buf => { v.buf = buf; v.vf = null; v.state = 'verify'; };
+    v.usable = () => !!(v.net && o.usable());
+    v.name = i => NETVS.name(v.P, o.view(), i);
+    v.values = i => NETVS.values(v.P, o.view(), i);
+    function fitBox() {
+      if (!v.P) return;
+      const b = v.P.head.layouts[v.lay || 0], e = Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) || 1;
+      v.box = [0, 1, 2].map(a => Math.max(0.02, (b.hi[a] - b.lo[a]) / e) + 0.04);
+      if (F.fit) F.fit(v.box);
+    }
+    function apply(glide) {
+      const r = o.view(), net = v.net, sc = o.scale();
+      if (sc !== v.lw) { v.lw = sc; net.labelSize(DN_LABEL_H / sc, DN_LABEL_NEAR / sc); }
+      if (!NETVS.sameLook(v.lk, r)) { v.lk = r; net.look(NETVS.lookOf(r)); }
+      if (NETVS.sameShow(v.ar, r)) return;
+      v.ar = r;
+      const S = v.show = NETVS.show(v, r);
+      const fk = S.on.map(Number).join('') + '/' + S.sel.map(Number).join('') + '/' + S.hk;
+      if (fk !== v.fk) { v.fk = fk; net.filter({ on: S.on.length ? S.on : null, sel: S.sel.length ? S.sel : null, hide: S.hide }); }
+      if (S.lay !== v.lay) { v.lay = S.lay; net.layout(S.lay, performance.now() / 1000, glide ? 1.5 : 0); fitBox(); }
+      const mk = r.marks !== false;
+      if (mk !== v.marksOn) { v.marksOn = mk; net.axesOn(mk); }
+    }
+    function build() {
+      const r = o.view(), P = v.P, pics = P.head.pics, sc = o.scale();
+      const maxT = R && R.capabilities ? R.capabilities.maxTextureSize : 4096;
+      v.big = !!(pics && Math.max(pics.w, pics.h) > maxT);
+      const Q = v.Q = NETVS.view(P, r), H = v.H || (v.H = NETVS.hints(P)), S = NETVS.show(v, r);
+      v.kc = (P.kinds || []).map((k, q) => H.kindCols[q] || NETVS.PAL[q % NETVS.PAL.length]);
+      try {
+        v.net = NETD.make(Q, { renderer: R, look: r.look, size: 1, layout: S.lay, links: r.links === undefined ? DRAW.links : r.links, name: o.name, basis: o.basis || 'basis/',
+          pages: pics && !v.big ? i => src.page(i) : null, kindColors: v.kc,
+          sharp: P.big && !v.big ? { get: i => v.bigBlob(i) } : null, names: i => v.name(i), labels: { h: DN_LABEL_H / sc, near: DN_LABEL_NEAR / sc } });
+      } catch (e) { v.state = 'failed'; v.why = String((e && e.message) || e); return; }
+      v.mk = NETVS.mk(r); v.lay = v.net.layoutNow(); v.links = r.links === undefined ? DRAW.links : r.links; v.selW = undefined; v.hov = -1; v.tipI = -1; v.rec = r; v.cardK = '';
+      v.fk = ''; v.marksOn = true; v.lw = sc; v.lk = null; v.marksN = 0; v.ar = null; v.mkG = undefined; v.pw = 0; v.ms.marks = 0; v.ms.marksMost = 0; v.ms.prep = 0; v.ms.prepMost = 0;
+      apply(false);
+      v.net.sharp(dev.pics); v.net.names(dev.names);
+      F.mid.add(v.net.group);
+      v.state = 'marks';
+      fitBox();
+      touch(F.holder);
+    }
+    function cardWarm() {
+      try {
+        const t = tcv.getContext('2d'), x = pcv.getContext('2d');
+        for (const f of ['700 36px', '400 24px', '700 26px', '700 34px', '600 34px']) { t.font = x.font = `${f} B612, ${FONT}`; t.measureText('Warm 0123456789 · links ↗ ✕'); x.measureText('Loading its picture...'); }
+        R.initTexture(ptex); R.initTexture(ttex);
+        warm(card);
+      } catch (e) {   }
+    }
+    v.load = () => {
+      const M = v.ms;
+      if (v.state === 'verify') {
+        const t0 = performance.now();
+        if (!v.vf) v.vf = NETK.verifier(v.buf);
+        let ok;
+        for (;;) { ok = v.vf.step(1 << 16); if (ok !== undefined || performance.now() - t0 >= DN_SLICE) break; }
+        const t = performance.now() - t0;
+        M.verify = Math.round(((M.verify || 0) + t) * 10) / 10; M.verifyMost = Math.max(M.verifyMost || 0, Math.round(t * 10) / 10); M.verifyFrames = (M.verifyFrames || 0) + 1;
+        if (ok === undefined) return;
+        v.vf = null;
+        if (ok) v.state = 'read'; else { v.state = 'failed'; v.why = 'a network pack whose fingerprint does not match its bytes'; v.buf = null; }
+        changed();
+        return;
+      }
+      if (v.state === 'read') {
+        const t0 = performance.now();
+        try { v.P = NETK.load(v.buf); v.state = 'hints'; } catch (e) { v.state = 'failed'; v.why = String((e && e.message) || e); }
+        M.read = Math.round(performance.now() - t0);
+        v.buf = null;
+        changed();
+        return;
+      }
+      if (v.state === 'hints') {
+        const t0 = performance.now();
+        if (!v.cq) v.cq = NETVS.hintCols(v.P);
+        try { if (v.cq.length) v.P.codes(v.cq.shift()); else { v.H = NETVS.hints(v.P); v.state = 'make'; changed(); } } catch (e) { v.state = 'failed'; v.why = String((e && e.message) || e); changed(); }
+        M.hints = Math.round(((M.hints || 0) + performance.now() - t0) * 10) / 10;
+        return;
+      }
+      if (v.state === 'make') { const t0 = performance.now(); build(); M.make = Math.round(performance.now() - t0); changed(); return; }
+      if (v.state === 'marks') {
+        const t0 = performance.now();
+        if (!v.mkY) v.mkY = years(v);
+        else if (!v.mkL) v.mkL = lanes(v);
+        else if (v.mkG === undefined) v.mkG = legendOf(v, o.view());
+        else { v.marksN = v.net.axes(v.mkY.concat(v.mkL, legend(v.mkG))); v.mkG = undefined; v.state = 'prep'; changed(); }
+        const t = performance.now() - t0;
+        M.marks = Math.round(((M.marks || 0) + t) * 10) / 10; M.marksMost = Math.max(M.marksMost || 0, Math.round(t * 10) / 10);
+        return;
+      }
+      if (v.state === 'prep') {
+        const t0 = performance.now();
+        if (!v.pw) { let more = false; try { more = v.net.prep(o.warm); } catch (e) { more = false; } if (!more) v.pw = 1; }
+        else { cardWarm(); v.pw = 0; v.state = 'ready'; changed(); }
+        const t = performance.now() - t0;
+        M.prep = Math.round(((M.prep || 0) + t) * 10) / 10; M.prepMost = Math.max(M.prepMost || 0, Math.round(t * 10) / 10);
+        return;
+      }
+      if (v.state === 'ready') {
+        const r = o.view();
+        if (v.rec === r) return;
+        v.rec = r;
+        if (NETVS.mkNot(r, v.mk)) { unmake(); v.state = 'make'; v.rec = null; return; }
+        apply(true);
+        const k = r.links === undefined ? DRAW.links : r.links;
+        if (k !== v.links) { v.links = k; v.net.links(k); }
+      }
+    };
+    v.restyle = () => { const r = o.view(); if (v.net && !NETVS.sameLook(v.lk, r)) { v.lk = r; v.net.look(NETVS.lookOf(r)); } };
+    v.relabel = () => { v.cardK = ''; if (v.net) { v.net.names(false); v.net.names(dev.names); } };
+    v.dev = (k, on) => { if (v.net) { if (k === 'pics') v.net.sharp(on); else v.net.names(on); } };
+    v.picFor = i => {
+      const P = v.P, B = P.bigOf ? P.bigOf(i) : null, key = v.key + '|' + i, g = v.gen;
+      if (v.pic && v.pic.key === key) return v.pic;
+      dropPic();
+      const e = v.pic = { key, i, state: 'loading', img: null, url: '' };
+      const still = () => v.pic === e && v.gen === g;
+      const done = s => { if (still()) { e.state = s; if (v.cardK === 'drawn') v.cardK = 'pic'; changed(); } };
+      const decoded = im => { const fin = () => { if (!still()) return; if (im.naturalWidth > 0 && im.naturalHeight > 0) { e.img = im; done('ready'); } else done('failed'); }; if (im.decode) im.decode().then(fin, fin); else fin(); };
+      const show = b => { if (!still()) return; if (!b) throw new Error('none'); e.url = URL.createObjectURL(b); const im = new Image(); im.onload = () => { if (still()) decoded(im); }; im.onerror = () => done('failed'); im.src = e.url; };
+      if (!B) {
+        const f = src.image ? src.image(String(P.image ? P.image(i) : '').trim()) : null;
+        if (!f || f.bytes > DN_BIG_MB * 1048576) { e.state = 'none'; return e; }
+        src.get(f.name).then(x => { if (!x.ok) throw new Error('HTTP ' + x.status); return x.blob(); }).then(show).catch(() => done('failed'));
+        return e;
+      }
+      if (!src.bundle(B.b)) { e.state = 'none'; return e; }
+      v.bigBlob(i).then(show).catch(() => done('failed'));
+      return e;
+    };
+    v.bigBlob = i => {
+      const P = v.P, B = P && P.bigOf ? P.bigOf(i) : null, name = B ? src.bundle(B.b) : '';
+      if (!B || !name) return Promise.resolve(null);
+      return src.get(name, { headers: { Range: `bytes=${B.off}-${B.off + B.len - 1}` } }).then(async x => {
+        if (!x.ok) throw new Error('HTTP ' + x.status);
+        if (x.status === 206) {
+          const cr = /^bytes (\d+)-(\d+)\//.exec(x.headers.get('Content-Range') || '');
+          if (cr && (+cr[1] !== B.off || +cr[2] !== B.off + B.len - 1)) { try { x.body && x.body.cancel(); } catch (er) {   } throw new Error('another range'); }
+          return x.blob();
+        }
+        if (B.off + B.len > DN_BIG_MB * 1048576) { try { x.body && x.body.cancel(); } catch (er) {   } throw new Error('no byte ranges'); }
+        const rd = x.body.getReader(), parts = [];
+        let got = 0;
+        while (got < B.off + B.len) { const s = await rd.read(); if (s.done) break; parts.push(s.value); got += s.value.length; }
+        try { rd.cancel(); } catch (er) {   }
+        const all = new Uint8Array(got); let p = 0; for (const q of parts) { all.set(q, p); p += q.length; }
+        if (got < B.off + B.len) throw new Error('cut short');
+        return new Blob([all.subarray(B.off, B.off + B.len)]);
+      }).then(b => {
+        if (b.size !== B.len) throw new Error('not its picture');
+        return new Blob([b], { type: B.type });
+      });
+    };
+    function cardDraw(i, t, changedPack, picOnly) {
+      const P = v.P, x = pcv.getContext('2d'), w = tcv.getContext('2d');
+      const e = i >= 0 ? v.picFor(i) : null;
+      x.fillStyle = '#0b1322'; x.fillRect(0, 0, DN_PW, DN_PW);
+      if (e && e.img) {
+        const iw = e.img.naturalWidth || DN_PW, ih = e.img.naturalHeight || DN_PW, k = Math.min(DN_PW / iw, DN_PW / ih);
+        x.drawImage(e.img, (DN_PW - iw * k) / 2, (DN_PW - ih * k) / 2, iw * k, ih * k);
+      } else {
+        x.textAlign = 'center'; x.textBaseline = 'middle';
+        fit(x, changedPack ? 'The network changed' : !e || e.state === 'none' ? 'No picture' : e.state === 'loading' ? 'Loading its picture...' : 'Its picture could not be read', 34, 600, '#8ea3bf', DN_PW / 2, DN_PW / 2, DN_PW - 40, 20);
+      }
+      ptex.needsUpdate = true;
+      v.draws++;
+      if (picOnly) return;
+      w.fillStyle = '#0a121e'; w.fillRect(0, 0, DN_TW, DN_TH);
+      w.fillStyle = o.col; w.fillRect(0, 0, DN_TW, 6);
+      w.textAlign = 'left'; w.textBaseline = 'alphabetic';
+      fit(w, '✕', 34, 700, '#8ea3bf', DN_TW - 44, 46, 40, 20);
+      if (changedPack) {
+        fit(w, 'The network changed', 36, 700, '#f2f6fc', 20, 52, DN_TW - 80, 20);
+        w.font = `400 24px B612, ${FONT}`; w.fillStyle = '#c9d6e8';
+        wrap(w, 'This device has another version of its data than the one the selection was made in.', DN_TW - 40).slice(0, 3).forEach((s, k) => w.fillText(s, 20, 98 + k * 32));
+      } else {
+        fit(w, v.name(i), 36, 700, '#f2f6fc', 20, 52, DN_TW - 80, 20);
+        const deg = P.ro[i + 1] - P.ro[i];
+        fit(w, `${P.id(i)} · ${deg} link${deg === 1 ? '' : 's'}`, 24, 400, '#8ea3bf', 20, 88, DN_TW - 40, 16);
+        v.values(i).forEach(([k, val], j) => fit(w, `${k}: ${val}`, 24, 400, '#c9d6e8', 20, 124 + j * 30, DN_TW - 40, 16));
+        const to = P.url(i), ok = to && !why(to), sd = v.said, armed = v.armed > t;
+        w.fillStyle = ok ? 'rgba(70,217,255,0.14)' : 'rgba(255,255,255,0.05)'; w.fillRect(0, DN_TH - 56, DN_TW, 56);
+        const foot = sd && t < sd.until ? sd.text : armed ? 'This leaves the headset view: press again' : ok ? '↗ ' + site(to) : to ? 'Its address is not one a card opens' : 'No address';
+        fit(w, foot, 26, 700, ok ? '#46d9ff' : '#8ea3bf', 20, DN_TH - 19, DN_TW - 40, 16);
+      }
+      ttex.needsUpdate = true;
+    }
+    function cardPlace() {
+      const h = F.holder, s = h.scale.x, cw = Math.min(0.7, Math.max(0.35, 0.3 * s));
+      v.cardW = cw;
+      card.position.copy(h.position).add(_v.set(v.box[0] * s / 2 + 0.06 + cw / 2, 0, 0).applyQuaternion(h.quaternion));
+      card.quaternion.copy(h.quaternion);
+      card.scale.setScalar(cw);
+      chk(card);
+    }
+    v.nodeAt = (i, out) => {
+      const k = 3 * (v.net.layoutNow() * v.P.n + i), pos = v.P.pos;
+      v.net.inner.updateWorldMatrix(true, false);
+      return out.set(pos[k], pos[k + 1], pos[k + 2]).applyMatrix4(v.net.inner.matrixWorld);
+    };
+    v.step = (t, cam, drawn, here, hv) => {
+      if (v.armed && t > v.armed) { v.armed = 0; v.cardK = ''; if (armedV === v) armedV = null; }
+      if (v.said && t > v.said.until) { v.said = null; v.cardK = ''; }
+      const net = v.net;
+      if (net) {
+        if (drawn) net.update(t / 1000, cam);
+        if (net.gliding()) touch(F.holder);
+      }
+      const W = net && here ? o.sel.get() : null;
+      if (net && W !== v.selW) {
+        v.selW = W; v.same = !!W && W.fp === v.P.fp; v.sel = v.same ? W.n.filter(i => i < v.P.n) : []; net.select(v.sel); v.cardK = '';
+        if (v.pic && v.pic.state === 'failed') dropPic();
+      }
+      const same = !!net && v.same, sel = net ? v.sel : null;
+      const showCard = !!net && !!W && (same ? sel.length > 0 : W.n.length > 0) && drawn;
+      if (showCard !== card.visible) { card.visible = showCard; touch(card); }
+      if (showCard) {
+        if (!card.parent) F.parent.add(card);
+        cardPlace();
+        if (v.cardK !== 'drawn') { const k = v.cardK; v.cardK = 'drawn'; cardDraw(same ? sel[sel.length - 1] : -1, t, !same, k === 'pic'); }
+      }
+      if (!net || !here || net.gliding()) hv = -1;
+      if (net && hv !== v.hov) v.hov = net.hoverAt(hv);
+      const tipOn = hv >= 0 && !!tip;
+      if (tipOn) {
+        if (!tip.parent) F.parent.add(tip);
+        if (v.tipI !== hv || v.tipR !== o.view()) { v.tipI = hv; v.tipR = o.view(); tip.userData.set(v.name(hv), o.col, 0.06); }
+        v.nodeAt(hv, _v); F.parent.worldToLocal(_v); tip.position.copy(_v).y += 0.03 + 0.5 * net.size(hv) * F.holder.scale.x; chk(tip);
+      } else v.tipI = -1;
+      if (tip && tipOn !== tip.visible) { tip.visible = tipOn; touch(tip); }
+    };
+    v.hit = (rc, best) => {
+      const net = v.net;
+      if (!net) return best || null;
+      if (card.visible) {
+        card.updateMatrixWorld(true);
+        const h = rc.intersectObjects(cardMeshes, false)[0];
+        if (h && (!best || h.distance < best.dist)) {
+          let part = 'card';
+          if ((h.object === text || h.object === textB) && h.uv) {
+            const px = h.uv.x * DN_TW, py = (1 - h.uv.y) * DN_TH;
+            part = py > DN_TH - 56 ? 'link' : px > DN_TW - 64 && py < 64 ? 'close' : 'card';
+          }
+          best = { id: v.id, i: -1, part, dist: h.distance, point: h.point.clone() };
+        }
+      }
+      if (net.gliding()) return best || null;
+      const i = net.pick(rc.ray.origin, rc.ray.direction);
+      if (i < 0) return best || null;
+      const p = v.nodeAt(i, new T.Vector3()), d = p.distanceTo(rc.ray.origin);
+      return !best || d < best.dist ? { id: v.id, i, part: 'node', dist: d, point: p } : best;
+    };
+    v.select = n => { if (v.P) o.sel.set({ fp: v.P.fp, n: n.slice(0, NETVS.SEL), at: Math.round(now()) }); };
+    v.say = (s, t) => { v.said = { text: s, until: t + DN_SAY }; v.cardK = ''; };
+    v.open = i => {
+      v.armed = 0; if (armedV === v) armedV = null;
+      const res = link(v.P.url(i));
+      note(i, res.ok ? (res.ended ? 'opened, session ended' : 'opened') : 'refused: ' + res.why);
+      if (!res.ok) v.say(res.why === 'bench' ? 'Links open nothing on the bench' : res.why === 'address' ? 'This address is refused' : 'The browser did not open it', performance.now());
+      v.cardK = '';
+      return res;
+    };
+    v.press = (h, c, shift) => {
+      if (!v.usable()) return false;
+      const W = o.sel.get(), cur = W && W.fp === v.P.fp ? W.n : [], t = performance.now();
+      if (h.part === 'node') {
+        let n;
+        if (shift) n = cur.includes(h.i) ? cur.filter(j => j !== h.i) : cur.concat(h.i).slice(-NETVS.SEL);
+        else n = cur.length === 1 && cur[0] === h.i ? [] : [h.i];
+        v.select(n);
+        v.armed = 0; if (armedV === v) armedV = null; v.said = null;
+        note(h.i, n.length ? 'selected' : 'cleared');
+        act(n.length ? 'pick' : 'click', h.point);
+        if (c) buzz(c, 0.3, 20);
+        return true;
+      }
+      if (h.part === 'close') { v.select([]); note(-1, 'closed'); act('click', h.point); return true; }
+      if (h.part !== 'link' || !(W && W.fp === v.P.fp && cur.length)) return true;
+      const i = cur[cur.length - 1], to = v.P.url(i);
+      if (!to || why(to)) { v.say(to ? 'Its address is not one a card opens' : 'No address', t); return true; }
+      act('click', h.point);
+      if (!c) { v.open(i); return true; }
+      if (v.armed >= t) { c.dnGo = v; c.dnGoI = i; return true; }
+      if (armedV && armedV !== v) { armedV.armed = 0; armedV.cardK = ''; }
+      armedV = v; v.armed = t + DN_ARM; v.cardK = '';
+      buzz(c, 0.3, 20);
+      note(i, 'asked');
+      return true;
+    };
+    v.dispose = () => {
+      unmake(); dropPic();
+      v.gen++;
+      if (card.parent) card.parent.remove(card);
+      if (tip && tip.parent) tip.parent.remove(tip);
+      pm.dispose(); tm.dispose(); ptex.dispose(); ttex.dispose();
+      if (tip) tip.userData.drop();
+      if (armedV === v) armedV = null;
+      const k = ALL.indexOf(v);
+      if (k >= 0) ALL.splice(k, 1);
+    };
+    ALL.push(v);
+    return v;
+  }
+  const of = id => { for (const v of ALL) if (v.id === id) return v; return null; };
+  function hit(rc) {
+    let best = null;
+    for (const v of ALL) if (v.usable()) best = v.hit(rc, best);
+    return best;
+  }
+  function ray(rc, c) {
+    if (!ALL.length) { c.dnH = null; return null; }
+    const t = performance.now();
+    if (c.dnT && t - c.dnT < DN_HOV) return c.dnH;
+    c.dnT = t;
+    return (c.dnH = hit(rc));
+  }
+  function pressHand(c) {
+    _ray.set(c.o, c.d);
+    const h = ALL.length ? hit(_ray) : null;
+    c.dnH = h; c.dnT = performance.now();
+    const v = h ? of(h.id) : null;
+    return v ? v.press(h, c, false) : false;
+  }
+  function pagePoint(rc, other) {
+    const h = ALL.length ? hit(rc) : null;
+    return h && (!other || h.dist <= other.dist) ? h : null;
+  }
+  function release(c) {
+    const v = c && c.dnGo;
+    if (!v) return;
+    c.dnGo = null;
+    if (v.usable() && v.armed >= performance.now()) v.open(c.dnGoI);
+  }
+  return { make, hit, of, ray, pressHand, pagePoint, release, all: ALL, LABEL_H: DN_LABEL_H, LABEL_NEAR: DN_LABEL_NEAR, HOV: DN_HOV, ARM: DN_ARM };
 })();
 const NARRATION_SYNC = [[0, 0], [5, 5]];
 function storyT(t) {
@@ -21689,13 +22400,11 @@ function linkState(id) {
   return { rec: it.rec, foot: lkFoot(it, now), armed: (LK.armed.get(id) || 0) > now, draws: L.draws, size: [L.cv.width, L.cv.height], shown: it.shown, visible: it.holder.visible,
     panel: L.panel.visible, linkable: linkable(it), log: LK.log.slice(), picture: it.rec.pic ? ((LKP.get(it.rec.pic) || {}).state || '') : '', faces: lkFaces(L), w: it.holder.scale.x, h: it.holder.scale.x * LK_ASP, draft: LK.draft && LK.draft.id === id ? Object.assign({}, LK.draft) : null };
 }
-const DN_WMAX = 20, DN_TAB = 20000, DN_TAB_MB = 32, DN_SEL = 12, DN_BIG_MB = 32, DN_ARM = 8000, DN_SAY = 5000, DN_HOV = 100, DN_SLICE = 3;
-const DN_LOOKS = ['pictures', 'discs', 'glow'], DN_LINKS = [0, 2000, 5000, 10000, 20000, 40000, 60000];
-const DN_PAL = ['#46d9ff', '#ff6b8b', '#ffd166', '#7ae582', '#b388ff', '#ff9f43', '#4dd0e1', '#f78fb3', '#c5e1a5', '#90caf9', '#ffab91', '#e6ee9c'];
+const DN_WMAX = 20, DN_TAB = 20000, DN_TAB_MB = 32;
+const DN_LOOKS = NETVS.LOOKS;
 const DN_ADD = 'A network from a folder of the scene\'s files: a pack made on a laptop (net.bin, its picture pages and pictures), or wwiznet\'s tables (nodes.tsv, edges.tsv) for up to 20,000 nodes with coordinates. Pointing at a node shows its name; a press shows its card, for everyone here.';
-const DN_PW = 512, DN_TW = 512, DN_TH = 256;
 const DN_XR_P11 = 0.835;
-const DN = { list: [], rev: -1, page: null, pageCam: new THREE.Matrix4(), eye: null, shift: false, armed: new Map(), said: new Map(), own: new Map(), log: [], folders: null, fRev: -1, cam: { matrixWorld: new THREE.Matrix4(), projectionMatrix: new THREE.Matrix4() }, bad: 0,
+const DN = { list: [], rev: -1, page: null, pageCam: new THREE.Matrix4(), eye: null, shift: false, own: new Map(), log: [], folders: null, fRev: -1, cam: { matrixWorld: new THREE.Matrix4(), projectionMatrix: new THREE.Matrix4() }, bad: 0,
   lookO: { a: 0, hid: false, editing: false, hot: false, selected: false },
   dev: { pics: store.get('studioDnetPics') !== '0', names: store.get('studioDnetNames') !== '0' } };
 Object.assign(STU, { wr: new Map() });
@@ -21703,89 +22412,41 @@ const dnRec = id => { const it = STU.items.get(id); return it && it.kind === 'w'
 let DN_CONV = null;
 const dnConv = () => DN_CONV || (DN_CONV = makeNETC(NETK, { inflate: (b, n) => fflate.inflateSync(b, new Uint8Array(n)), basis: basisUrl }));
 const dnPad = i => String(i).padStart(2, '0');
-const dnSite = to => { try { return new URL(to).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
-const _dnv = new THREE.Vector3(), _dnv2 = new THREE.Vector3(), _dnm = new THREE.Matrix4(), _dno = new THREE.Vector3(1, 1, 1), _dnq = new THREE.Quaternion(), _dnWhite = new THREE.Color(1, 1, 1);
-const _dnRay = new THREE.Raycaster();
-const dnCol = v => (typeof v === 'string' && v.trim() && v.length <= 64 && !/[\u0000-\u001f\u007f]/.test(v) ? v : null);
-const DN_LIST = 32;
-const dnList = v => (Array.isArray(v) ? [...new Set(v.filter(s => dnCol(s)))].slice(0, DN_LIST) : null);
+const _dnv = new THREE.Vector3(), _dnm = new THREE.Matrix4(), _dno = new THREE.Vector3(1, 1, 1), _dnWhite = new THREE.Color(1, 1, 1);
 function normDnet(x, P, has, name, one) {
   const q = has('q') ? quatOf(x.q) : [0, 0, 0, 1], src = typeof x.src === 'string' ? x.src.replace(/\/+$/, '') : '';
   if (!q || (has('w') && !fin(x.w)) || !okFile(src) || src.length > 160) return null;
   const r = { name: name('Data network'), p: P, q, w: has('w') ? r2(clamp(x.w, 0.2, DN_WMAX)) : 2, src, look: one('look', DN_LOOKS, 'pictures') };
-  if (Number.isInteger(x.links) && x.links >= 0) r.links = Math.min(x.links, DRAW.linksMax);
-  for (const k of ['size', 'color', 'label', 'lay']) if (dnCol(x[k])) r[k] = x[k];
-  if (x.sync === 'own') r.sync = 'own';
-  for (const k of ['kinds', 'layers']) { const l = dnList(x[k]); if (l) r[k] = l; }
-  const h = dnList(x.hide);
-  if (h && h.length) r.hide = h;
-  if (x.marks === false) r.marks = false;
-  for (const k of DN_LKK) if (fin(x[k])) { const L = DN_LK[k], v = r2(clamp(x[k], L.lo, L.hi)); if (v !== 1) r[k] = v; }
+  NETVS.norm(x, r, o => { if (x.sync === 'own') o.sync = 'own'; });
   return lockOf(x, showsOf(x, r));
 }
-const DN_LK = {
-  nodeK: { lo: 0.25, hi: 4, steps: [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4], net: 'node' },
-  nodeB: { lo: 0.25, hi: 3, steps: [0.25, 0.5, 0.75, 1, 1.5, 2, 3], net: 'nodeB' },
-  picK: { lo: 0.5, hi: 4, steps: [0.5, 0.75, 1, 1.5, 2, 3, 4], net: 'pics' },
-  linkW: { lo: 1, hi: 6, steps: [1, 2, 3, 4, 6], net: 'linkW' },
-  linkB: { lo: 0.25, hi: 4, steps: [0.25, 0.5, 1, 2, 4], net: 'linkA' },
-  nameK: { lo: 0.5, hi: 3, steps: [0.5, 0.75, 1, 1.5, 2, 3], net: 'names' },
-};
-const DN_LKK = Object.keys(DN_LK), dnLkOf = k => (Object.prototype.hasOwnProperty.call(DN_LK, k) ? DN_LK[k] : null);
-const dnLv = (r, k) => (r[k] === undefined ? 1 : r[k]);
-const dnLkTo = (k, cur, d) => {
-  const S = DN_LK[k].steps;
-  if (d > 0) return S.find(x => x > cur + 1e-6);
-  if (d < 0) { let to; for (const x of S) if (x < cur - 1e-6) to = x; return to; }
-  return 1;
-};
-const dnLookOf = r => { const o = {}; for (const k of DN_LKK) o[DN_LK[k].net] = dnLv(r, k); return o; };
-const dnSameLook = (a, b) => { if (!a) return false; for (let j = 0; j < DN_LKK.length; j++) if (a[DN_LKK[j]] !== b[DN_LKK[j]]) return false; return true; };
 const dnOwn = it => it.rec.sync === 'own';
-function normWr(v) {
-  if (!v || typeof v !== 'object' || Array.isArray(v) || typeof v.fp !== 'string' || !/^[0-9a-f]{16}$/.test(v.fp) || !Array.isArray(v.n) || !fin(v.at) || v.at < 0) return null;
-  const n = [...new Set(v.n.filter(i => Number.isInteger(i) && i >= 0 && i < 1e7))].slice(0, DN_SEL);
-  return { fp: v.fp, n, at: Math.round(v.at) };
-}
+const normWr = v => NETVS.sel(v);
 const wrOf = it => (dnOwn(it) ? DN.own.get(it.id) : STU.wr.get(it.id)) || null;
-function wrSet(it, n) {
-  const D = it.dn;
-  if (!D || !D.P) return;
-  const v = { fp: D.P.fp, n: n.slice(0, DN_SEL), at: Math.round(behNow()) };
-  if (dnOwn(it)) DN.own.set(it.id, v); else STU.wr.set(it.id, v);
-  dirty();
-}
+function wrSet(it, n) { if (it.dn) it.dn.select(n); }
 const dnetSub = r => 'Data network · ' + r.src;
-const DN_BOX = new THREE.BoxGeometry(1, 1, 1), DN_EDGE = new THREE.EdgesGeometry(DN_BOX), DN_PLANE = new THREE.PlaneGeometry(1, 1);
-function dnCanvas(w, h) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; }
+const DN_BOX = new THREE.BoxGeometry(1, 1, 1), DN_EDGE = new THREE.EdgesGeometry(DN_BOX);
 function dnetLook(id) {
   const body = new THREE.Group(), deco = new THREE.Group(), col = LOOKS.colOf(id), mid = new THREE.Group();
   const hit = LOOKS.unseen(new THREE.Mesh(DN_BOX, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })));
   const line = LOOKS.batched(new THREE.LineSegments(DN_EDGE, new THREE.LineBasicMaterial({ color: 0xffffff })), 'line'); line.renderOrder = 6; line.visible = false;
   body.add(mid, hit, line);
   const name = LOOKS.tag(30); deco.add(name);
-  const card = new THREE.Group(), pcv = dnCanvas(DN_PW, DN_PW), tcv = dnCanvas(DN_TW, DN_TH), ptex = scrTex(pcv), ttex = scrTex(tcv);
-  const pm = new THREE.MeshBasicMaterial({ map: ptex, toneMapped: false }), tm = new THREE.MeshBasicMaterial({ map: ttex, toneMapped: false });
-  const pic = new THREE.Mesh(DN_PLANE, pm), picB = new THREE.Mesh(DN_PLANE, pm), text = new THREE.Mesh(DN_PLANE, tm), textB = new THREE.Mesh(DN_PLANE, tm);
-  pic.position.y = picB.position.y = 0.25; text.position.y = textB.position.y = -0.5; text.scale.y = textB.scale.y = 0.5;
-  picB.rotation.y = textB.rotation.y = Math.PI; picB.position.z = textB.position.z = -0.002;
-  card.add(pic, picB, text, textB); card.visible = false;
-  const tip = LOOKS.tag(30); tip.visible = false;
-  const L = { body, deco, mid, hit, line, name, col, card, pcv, tcv, ptex, ttex, pm, tm, pic, picB, text, textB, tip, box: [1, 1, 1], cardW: 0.5,
+  const L = { body, deco, mid, hit, line, name, col, box: [1, 1, 1],
     look(o) {
       line.visible = !!o.editing && (o.hid || o.hot || o.selected);
       if (line.visible) line.material.color.set(col).lerp(_dnWhite, o.selected || o.hot ? 0.6 : 0.1);
       mid.visible = !o.hid && o.a > 0.002;
       name.visible = !!o.editing && !(o.hot || o.selected);
     },
-    drop() { for (const m of [hit.material, line.material, pm, tm]) m.dispose(); ptex.dispose(); ttex.dispose(); name.userData.drop(); tip.userData.drop(); },
+    drop() { for (const m of [hit.material, line.material]) m.dispose(); name.userData.drop(); },
   };
   return L;
 }
 function dnetRec(it, was, room) {
   it.look.name.userData.set(tagName(it.rec) + ' · data network', it.look.col, 0.075);
-  if (it.dn && it.dn.net && !dnSameLook(it.dn.lk, it.rec)) { it.dn.lk = it.rec; it.dn.net.look(dnLookOf(it.rec)); }
-  if (was && was.label !== it.rec.label && it.dn) { it.dn.cardK = ''; if (it.dn.net) { it.dn.net.names(false); it.dn.net.names(DN.dev.names); } }
+  if (it.dn) it.dn.restyle();
+  if (was && was.label !== it.rec.label && it.dn) it.dn.relabel();
   if (!was || was.sync === it.rec.sync) return;
   if (it.dn) it.dn.selW = undefined;
   const own = it.rec.sync === 'own';
@@ -21796,14 +22457,8 @@ function dnetRec(it, was, room) {
   DN.own.delete(it.id);
 }
 function dnetDrop(it) {
-  dnUnmake(it);
-  if (it.dn) { it.dn.gen++; it.dn = null; }
-  if (it.dnPic && it.dnPic.url) URL.revokeObjectURL(it.dnPic.url);
-  it.dnPic = null;
-  const L = it.look;
-  if (L.card.parent) L.card.parent.remove(L.card);
-  if (L.tip.parent) L.tip.parent.remove(L.tip);
-  DN.armed.delete(it.id); DN.said.delete(it.id); DN.own.delete(it.id); STU.wr.delete(it.id);
+  if (it.dn) { it.dn.dispose(); it.dn = null; }
+  DN.own.delete(it.id); STU.wr.delete(it.id);
   if (DN.page && DN.page.id === it.id) DN.page = null;
 }
 function dnetBox(it, out) {
@@ -21836,22 +22491,35 @@ function dnFolders() {
   return DN.folders;
 }
 const dnGet = (p, o) => call(fileUrl(p), Object.assign({ cache: 'no-cache' }, o || {}));
+function dnViewer(it) {
+  const L = it.look;
+  let D = null;
+  const inFolder = name => D.folder + '/' + name;
+  D = NETV.make({ id: it.id, name: 'dnet ' + it.id, renderer: GL.renderer, basis: 'basis/', col: L.col, dev: DN.dev,
+    view: () => it.rec, scale: () => it.rec.w, now: () => behNow(),
+    sel: { get: () => wrOf(it), set: W => { if (dnOwn(it)) DN.own.set(it.id, W); else STU.wr.set(it.id, W); dirty(); } },
+    src: { page: i => dnGet(inFolder('pages/page-' + dnPad(i) + '.bin')).then(x => x.arrayBuffer()), get: (name, init) => dnGet(name, init),
+      bundle: b => { const p = inFolder('big/big-' + dnPad(b) + '.bin'); return STU.fileMap.has(p) ? p : ''; },
+      image: s => { if (!s || !okFile(s) || kindOf(s) !== 'image') return null; const f = STU.fileMap.get(inFolder(s)); return f ? { name: f.path, bytes: f.bytes } : null; } },
+    frame: { mid: L.mid, parent: GL.items, holder: it.holder, touch: wkTouch, chk: wkChk,
+      fit: box => { L.box = box; L.hit.scale.fromArray(box); L.line.scale.fromArray(box); wkTouch(it.holder); } },
+    usable: () => dnUsable(it), tag: () => LOOKS.tag(30), warm: warmModel,
+    fx: { act: (n, p) => sfxAct(n, 'world', p ? p.toArray() : null), buzz },
+    note: (i, what) => dnNote(it, i, what), changed: () => dirty() });
+  return D;
+}
 function dnLoad(it) {
-  const r = it.rec;
-  if (STU.listing !== 'ok') { if (!it.dn) it.dn = { key: '', gen: 0, state: 'wait', why: '' }; return; }
+  const r = it.rec, D = it.dn || (it.dn = dnViewer(it));
+  if (STU.listing !== 'ok') return;
   const S = dnSrcOf(r.src);
-  let D = it.dn;
-  if (!D || D.key !== S.key) {
-    dnUnmake(it);
-    D = it.dn = { key: S.key, gen: (D ? D.gen : 0) + 1, state: 'fetch', why: '', P: null, net: null, desc: '', ms: {} };
-    it.dnPic = null; it.look.card.visible = false;
-    const g = D.gen, still = () => it.dn === D && D.gen === g && STU.items.get(it.id) === it;
+  if (D.key !== S.key) {
+    const g = D.reset(S.key), F = D.folder = r.src;
+    const still = () => it.dn === D && D.gen === g && STU.items.get(it.id) === it;
     const fail = e => { if (still()) { D.state = 'failed'; D.why = String((e && e.message) || e); dirty(); } };
-    const F = r.src;
     const dd = [F + '/data_description.txt', 'originals/' + F + '/data_description.txt'].find(p => STU.fileMap.has(p));
     if (dd) dnGet(dd).then(x => x.text()).then(t => { if (still()) { D.desc = words(t, 600); dirty(); } }, () => {});
     if (S.kind === 'none') { D.state = 'none'; D.why = `No network in ${F}: it needs net.bin, or nodes.tsv and edges.tsv.`; return; }
-    if (S.kind === 'pack') { dnGet(F + '/net.bin').then(x => x.arrayBuffer()).then(b => { if (still()) { D.buf = b; D.state = 'verify'; } }, fail); return; }
+    if (S.kind === 'pack') { dnGet(F + '/net.bin').then(x => x.arrayBuffer()).then(b => { if (still()) D.take(b); }, fail); return; }
     if (S.bytes > DN_TAB_MB * 1048576) { D.state = 'convert'; D.why = `Its tables are over ${DN_TAB_MB} MB: convert it on a laptop (tools/nets/pack.mjs).`; return; }
     const txt = p => (STU.fileMap.has(p) ? dnGet(p).then(x => x.text()) : Promise.resolve(null));
     Promise.all([txt(F + '/nodes.tsv'), txt(F + '/edges.tsv'), txt(F + '/config.json')]).then(([nodes, edges, config]) => { if (still()) { D.files = { nodes, edges, config }; D.state = 'tables'; } }, fail);
@@ -21865,402 +22533,21 @@ function dnLoad(it) {
       if (T.n > DN_TAB) { D.state = 'convert'; D.why = `${T.n.toLocaleString('en-GB')} nodes: over the ${DN_TAB.toLocaleString('en-GB')} the studio packs itself. Convert it on a laptop (tools/nets/pack.mjs).`; return; }
       if (!T.nodes.cols.some(c => /^x(_|$)/.test(c.name))) { D.state = 'convert'; D.why = 'Its nodes have no coordinates (x, y, z): lay it out and convert it on a laptop.'; return; }
       const u = NETK.pack(T, { pics: false });
-      D.buf = u.buffer.byteLength === u.length ? u.buffer : u.slice().buffer; D.state = 'verify';
+      D.take(u.buffer.byteLength === u.length ? u.buffer : u.slice().buffer);
     } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); }
     D.ms.tables = Math.round(performance.now() - t0);
     dirty();
     return;
   }
-  if (D.state === 'verify') {
-    const t0 = performance.now();
-    if (!D.vf) D.vf = NETK.verifier(D.buf);
-    let ok;
-    for (;;) { ok = D.vf.step(1 << 16); if (ok !== undefined || performance.now() - t0 >= DN_SLICE) break; }
-    const t = performance.now() - t0, M = D.ms;
-    M.verify = Math.round(((M.verify || 0) + t) * 10) / 10; M.verifyMost = Math.max(M.verifyMost || 0, Math.round(t * 10) / 10); M.verifyFrames = (M.verifyFrames || 0) + 1;
-    if (ok === undefined) return;
-    D.vf = null;
-    if (ok) D.state = 'read'; else { D.state = 'failed'; D.why = 'a network pack whose fingerprint does not match its bytes'; D.buf = null; }
-    dirty();
-    return;
-  }
-  if (D.state === 'read') {
-    const t0 = performance.now();
-    try { D.P = NETK.load(D.buf); D.state = 'hints'; } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); }
-    D.ms.read = Math.round(performance.now() - t0);
-    D.buf = null;
-    dirty();
-    return;
-  }
-  if (D.state === 'hints') {
-    const t0 = performance.now(), S = D.P.head.show || {}, F = D.P.head.fields;
-    if (!D.cq) D.cq = [S.nodeKindAttribute, S.nodeLayerAttribute, S.timeAxes && S.timeAxes.z].filter((c, k, a) => typeof c === 'string' && F.includes(c) && a.indexOf(c) === k);
-    try { if (D.cq.length) D.P.codes(D.cq.shift()); else { D.H = dnHints(D.P); D.state = 'make'; dirty(); } } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); dirty(); }
-    D.ms.hints = Math.round(((D.ms.hints || 0) + performance.now() - t0) * 10) / 10;
-    return;
-  }
-  if (D.state === 'make') { const t0 = performance.now(); dnMake(it); D.ms.make = Math.round(performance.now() - t0); dirty(); return; }
-  if (D.state === 'marks') {
-    const t0 = performance.now();
-    if (!D.mkY) D.mkY = dnYears(D);
-    else if (!D.mkL) D.mkL = dnLanes(D);
-    else if (D.mkG === undefined) D.mkG = dnLegendOf(it);
-    else { D.marksN = D.net.axes(D.mkY.concat(D.mkL, dnLegend(it, D.mkG))); D.mkG = undefined; D.state = 'prep'; dirty(); }
-    const t = performance.now() - t0, M = D.ms;
-    M.marks = Math.round(((M.marks || 0) + t) * 10) / 10; M.marksMost = Math.max(M.marksMost || 0, Math.round(t * 10) / 10);
-    return;
-  }
-  if (D.state === 'prep') {
-    const t0 = performance.now();
-    if (!D.pw) { let more = false; try { more = D.net.prep(warmModel); } catch (e) { more = false; } if (!more) D.pw = 1; }
-    else { dnCardWarm(it); D.pw = 0; D.state = 'ready'; dirty(); }
-    const t = performance.now() - t0, M = D.ms;
-    M.prep = Math.round(((M.prep || 0) + t) * 10) / 10; M.prepMost = Math.max(M.prepMost || 0, Math.round(t * 10) / 10);
-    return;
-  }
-  if (D.state === 'ready') {
-    if (D.rec === r) return;
-    D.rec = r;
-    if (dnMkNot(r, D.mk)) { dnUnmake(it); D.state = 'make'; D.rec = null; return; }
-    dnApply(it, true);
-    const k = r.links === undefined ? DRAW.links : r.links;
-    if (k !== D.links) { D.links = k; D.net.links(k); }
-  }
-}
-const dnMk = r => ({ look: r.look, size: r.size || '', color: r.color || '' });
-const dnMkNot = (r, m) => !m || r.look !== m.look || (r.size || '') !== m.size || (r.color || '') !== m.color;
-const dnLay = (P, r) => Math.max(0, r.lay ? P.layouts.indexOf(r.lay) : 0);
-const DN_LABEL_H = 0.012, DN_LABEL_NEAR = 0.35;
-function dnHints(P) {
-  const S = P.head.show && typeof P.head.show === 'object' && !Array.isArray(P.head.show) ? P.head.show : {}, K = P.kinds || [], L = P.layouts;
-  const obj = v => !!v && typeof v === 'object' && !Array.isArray(v), of = (v, among) => (dnList(v) || []).filter(x => among.includes(x));
-  const text = c => (dnCol(c) && P.head.fields.includes(c) ? c : null), num = c => (dnCol(c) && P.head.cols.some(y => y.name === c && y.a) ? c : null);
-  const H = { kindsOff: of(S.edgeKindsOff, K), layKinds: {}, kindCols: K.map(() => null), hubCol: text(S.nodeKindAttribute), hubs: [], without: {}, layerCol: null, layers: [], layersOff: [], layerLabels: {}, layLabels: {}, time: null, legend: num(S.colorLegend) };
-  if (obj(S.layoutEdgeKinds)) for (const l of L) if (S.layoutEdgeKinds[l] !== undefined) H.layKinds[l] = of(S.layoutEdgeKinds[l], K);
-  if (obj(S.edgeKindColors)) K.forEach((k, q) => { const c = S.edgeKindColors[k]; if (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)) H.kindCols[q] = c; });
-  if (H.hubCol) H.hubs = of(S.hubKinds, P.codes(H.hubCol).names);
-  if (obj(S.layoutWithoutHubs)) for (const l of L) { const w = S.layoutWithoutHubs[l]; if (obj(w) && L.includes(w.layout) && w.layout !== l) { const wo = of(w.without, H.hubs); if (wo.length) H.without[l] = { layout: w.layout, without: wo }; } }
-  const lc = text(S.nodeLayerAttribute), ln = lc ? P.codes(lc).names : [];
-  if (lc && ln.length <= 16 && ln.every(x => dnCol(x))) {
-    H.layerCol = lc; H.layers = ln.slice(); H.layersOff = of(S.layersOff, ln);
-    if (obj(S.layerLabels)) for (const x of ln) if (dnCol(S.layerLabels[x])) H.layerLabels[x] = S.layerLabels[x];
-  }
-  if (obj(S.layoutLabels)) for (const l of L) if (dnCol(S.layoutLabels[l])) H.layLabels[l] = S.layoutLabels[l];
-  const T = S.timeAxes;
-  if (obj(T) && L.includes(T.layout)) { const x = num(T.x), z = text(T.z); if (x || z) H.time = { l: L.indexOf(T.layout), x, z }; }
-  return H;
-}
-function dnShow(D, r) {
-  const P = D.P, H = D.H, K = P.kinds || [], base = dnLay(P, r), ln = P.layouts[base];
-  const hidden = new Set((r.hide || []).filter(x => H.hubs.includes(x))), lon = new Set(r.layers ? r.layers.filter(x => H.layers.includes(x)) : H.layers.filter(x => !H.layersOff.includes(x)));
-  const wo = H.without[ln], lay = wo && wo.without.every(x => hidden.has(x)) ? P.layouts.indexOf(wo.layout) : base;
-  const dflt = K.map(k => !H.kindsOff.includes(k)), lk = H.layKinds[ln];
-  const on = r.kinds ? K.map(k => r.kinds.includes(k)) : lk ? K.map(k => lk.includes(k)) : dflt;
-  const sel = r.kinds ? on : lk ? K.map((k, q) => dflt[q] || on[q]) : dflt;
-  const layHid = H.layers.some(x => !lon.has(x)), hk = [...hidden].sort().join('|') + '/' + (layHid ? H.layers.filter(x => lon.has(x)).join('|') : '*');
-  let hide = null;
-  if (hidden.size || layHid) {
-    if (D.hideK === hk && D.hide) hide = D.hide;
-    else {
-      hide = new Uint8Array(P.n);
-      if (hidden.size) { const C = P.codes(H.hubCol), off = C.names.map(x => hidden.has(x)); for (let i = 0; i < P.n; i++) if (off[C.of[i]]) hide[i] = 1; }
-      if (layHid) { const C = P.codes(H.layerCol), off = C.names.map(x => !lon.has(x)); for (let i = 0; i < P.n; i++) if (off[C.of[i]]) hide[i] = 1; }
-      D.hide = hide; D.hideK = hk;
-    }
-  }
-  return { lay, base, on, sel, lon, hidden, hide, hk };
-}
-const dnSameL = (a, b) => { if (a === b) return true; if (!a || !b || a.length !== b.length) return false; for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return false; return true; };
-const dnSameShow = (a, b) => !!a && a.lay === b.lay && a.marks === b.marks && dnSameL(a.kinds, b.kinds) && dnSameL(a.hide, b.hide) && dnSameL(a.layers, b.layers);
-function dnApply(it, glide) {
-  const D = it.dn, r = it.rec, net = D.net;
-  if (r.w !== D.lw) { D.lw = r.w; net.labelSize(DN_LABEL_H / r.w, DN_LABEL_NEAR / r.w); }
-  if (!dnSameLook(D.lk, r)) { D.lk = r; net.look(dnLookOf(r)); }
-  if (dnSameShow(D.ar, r)) return;
-  D.ar = r;
-  const S = D.show = dnShow(D, r);
-  const fk = S.on.map(Number).join('') + '/' + S.sel.map(Number).join('') + '/' + S.hk;
-  if (fk !== D.fk) { D.fk = fk; net.filter({ on: S.on.length ? S.on : null, sel: S.sel.length ? S.sel : null, hide: S.hide }); }
-  if (S.lay !== D.lay) { D.lay = S.lay; net.layout(S.lay, performance.now() / 1000, glide ? 1.5 : 0); dnFit(it); }
-  const mk = r.marks !== false;
-  if (mk !== D.marksOn) { D.marksOn = mk; net.axesOn(mk); }
-}
-const dnBox = b => Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) || 1;
-const dnNumCol = (P, c) => P[P.head.cols.find(y => y.name === c).a];
-const dnYear = y => Number.isFinite(y) && Math.abs(y) < 1e6;
-function dnYears(D) {
-  const P = D.P, T = D.H.time, out = [];
-  if (!T || !T.x) return out;
-  const n = P.n, l = T.l, pos = P.layout(l), b = P.head.layouts[l], ext = dnBox(b), y0 = b.lo[1] - 0.04 * ext, v = dnNumCol(P, T.x);
-  let lo = Infinity, hi = -Infinity;
-  for (let i = 0; i < n; i++) if (dnYear(v[i])) { const k = Math.round(v[i]); if (k < lo) lo = k; if (k > hi) hi = k; }
-  if (!(hi >= lo) || hi - lo > 65535) return out;
-  const W = hi - lo + 1, st = new Uint32Array(W + 1);
-  for (let i = 0; i < n; i++) if (dnYear(v[i])) st[Math.round(v[i]) - lo + 1]++;
-  for (let k = 0; k < W; k++) st[k + 1] += st[k];
-  const xs = new Float32Array(st[W]), fill = st.slice(0, W);
-  for (let i = 0; i < n; i++) if (dnYear(v[i])) xs[fill[Math.round(v[i]) - lo]++] = pos[3 * i];
-  const ys = []; for (let k = 0; k < W; k++) if (st[k + 1] - st[k] >= 3) ys.push(k + lo);
-  const gap = ext / 10, med = y => { const a = xs.subarray(st[y - lo], st[y - lo + 1]).sort(); return a[a.length >> 1]; };
-  let last = -Infinity, lastI = -1;
-  for (const y of ys) {
-    if (!(y % 5 === 0 || y === ys[0] || y === ys[ys.length - 1])) continue;
-    const x = med(y);
-    if (x - last < gap) { if (y === ys[ys.length - 1] && lastI >= 0) { out[lastI] = { pic: [String(y), '', ''], l, p: [x, y0, b.hi[2]] }; last = x; } continue; }
-    last = x; lastI = out.length; out.push({ pic: [String(y), '', ''], l, p: [x, y0, b.hi[2]] });
-  }
-  return out;
-}
-function dnLanes(D) {
-  const P = D.P, T = D.H.time, out = [];
-  if (!T || !T.z) return out;
-  const n = P.n, l = T.l, pos = P.layout(l), b = P.head.layouts[l], ext = dnBox(b), y0 = b.lo[1] - 0.04 * ext;
-  const C = P.codes(T.z), NC = C.names.length, cnt = new Uint32Array(NC), band = ext / 60, taken = [];
-  for (let i = 0; i < n; i++) cnt[C.of[i]]++;
-  const top = [];
-  for (let c = 0; c < NC; c++) if (cnt[c] >= 5 && C.names[c].trim()) top.push(c);
-  top.sort((a, c) => cnt[c] - cnt[a]); top.length = Math.min(top.length, 24);
-  const slot = new Int32Array(NC).fill(-1), ls = new Uint32Array(top.length + 1);
-  top.forEach((c, j) => { slot[c] = j; ls[j + 1] = ls[j] + cnt[c]; });
-  const lz = new Float32Array(ls[top.length]), lf = ls.slice(0, top.length), zs = new Float32Array(n);
-  for (let i = 0; i < n; i++) { const z = pos[3 * i + 2], j = slot[C.of[i]]; zs[i] = z; if (j >= 0) lz[lf[j]++] = z; }
-  zs.sort();
-  const within = (a, zm) => {
-    let lo = 0, hi = a.length;
-    while (lo < hi) { const m = (lo + hi) >> 1; if (zm - a[m] > band) lo = m + 1; else hi = m; }
-    const s0 = lo; hi = a.length;
-    while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] - zm <= band) lo = m + 1; else hi = m; }
-    return lo - s0;
-  };
-  for (let j = 0; j < top.length; j++) {
-    const a = lz.subarray(ls[j], ls[j + 1]).sort(), zm = a[a.length >> 1];
-    if (within(a, zm) < within(zs, zm) * 0.4 || taken.some(z => Math.abs(z - zm) < ext / 12)) continue;
-    taken.push(zm); out.push({ pic: [words(C.names[top[j]], 30), '', ''], l, p: [b.lo[0] - 0.1 * ext, y0, zm] });
-  }
-  return out;
-}
-function dnLegendOf(it) {
-  const D = it.dn, P = D.P, n = P.n, lg = D.H.legend, rc = it.rec.color;
-  if (!lg || (rc && rc !== lg)) return null;
-  const v = dnNumCol(P, lg), col = D.Q.col;
-  let f = 0; for (let i = 0; i < n; i++) if (Number.isFinite(v[i])) f++;
-  if (!f) return null;
-  const fin = new Float32Array(f); f = 0;
-  for (let i = 0; i < n; i++) if (Number.isFinite(v[i])) fin[f++] = v[i];
-  fin.sort();
-  const lo = fin[Math.floor(fin.length * 0.01)], hi = fin[Math.floor(fin.length * 0.99)], span = hi - lo || 1;
-  const st = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000].find(x => span / x <= 8) || Math.pow(10, Math.ceil(Math.log10(span / 8)));
-  const k0 = Math.floor(lo / st), k1 = Math.floor(hi / st), m = Math.min(8, k1 - k0 + 1), sum = new Float64Array(4 * m);
-  for (let i = 0; i < n; i++) { const x = v[i]; if (!Number.isFinite(x)) continue; const k = Math.max(0, Math.min(m - 1, Math.floor(x / st) - k0)); for (let a = 0; a < 3; a++) sum[4 * k + a] += col[4 * i + a]; sum[4 * k + 3]++; }
-  return { lg, m, k0, st, sum };
-}
-function dnLegend(it, G) {
-  const out = [];
-  if (!G) return out;
-  const { lg, m, k0, st, sum } = G, W = 76, cv = dnCanvas(100 + m * W, 64), g = cv.getContext('2d');
-  g.fillStyle = 'rgba(3,8,16,0.82)'; g.fillRect(0, 0, cv.width, 64);
-  g.font = `700 22px B612, ${CVS_FONT}`; g.fillStyle = '#c9d6e8'; g.textBaseline = 'middle'; g.fillText(words(lg.replace(/_[nca]$|_norm$/, ''), 8), 10, 32);
-  g.font = `400 20px B612, ${CVS_FONT}`;
-  for (let k = 0; k < m; k++) {
-    const c = sum[4 * k + 3] ? [0, 1, 2].map(a => Math.round(sum[4 * k + a] / sum[4 * k + 3])) : [40, 48, 60];
-    g.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; g.fillRect(100 + k * W, 36, W - 4, 22);
-    g.fillStyle = '#c9d6e8'; g.fillText(dnNum((k0 + k) * st), 100 + k * W, 18);
-  }
-  out.push({ pic: cv, l: -1, p: null });
-  return out;
-}
-function dnMake(it) {
-  const D = it.dn, r = it.rec, P = D.P, F = r.src, pics = P.head.pics;
-  const maxT = GL.renderer && GL.renderer.capabilities ? GL.renderer.capabilities.maxTextureSize : 4096;
-  D.big = !!(pics && Math.max(pics.w, pics.h) > maxT);
-  const Q = D.Q = dnView(P, r), H = D.H || (D.H = dnHints(P)), S = dnShow(D, r);
-  D.kc = (P.kinds || []).map((k, q) => H.kindCols[q] || DN_PAL[q % DN_PAL.length]);
-  try {
-    D.net = NETD.make(Q, { renderer: GL.renderer, look: r.look, size: 1, layout: S.lay, links: r.links === undefined ? DRAW.links : r.links, name: 'dnet ' + it.id, basis: 'basis/',
-      pages: pics && !D.big ? i => dnGet(F + '/pages/page-' + dnPad(i) + '.bin').then(x => x.arrayBuffer()) : null, kindColors: D.kc,
-      sharp: P.big && !D.big ? { get: i => dnBigBlob(it, i) } : null, names: i => dnName(it, i), labels: { h: DN_LABEL_H / r.w, near: DN_LABEL_NEAR / r.w } });
-  } catch (e) { D.state = 'failed'; D.why = String((e && e.message) || e); return; }
-  D.mk = dnMk(r); D.lay = D.net.layoutNow(); D.links = r.links === undefined ? DRAW.links : r.links; D.selW = undefined; D.hov = -1; D.tipI = -1; D.rec = r; D.cardK = '';
-  D.fk = ''; D.marksOn = true; D.lw = r.w; D.lk = null; D.marksN = 0; D.ar = null; D.mkG = undefined; D.pw = 0; D.ms.marks = 0; D.ms.marksMost = 0; D.ms.prep = 0; D.ms.prepMost = 0;
-  dnApply(it, false);
-  D.net.sharp(DN.dev.pics); D.net.names(DN.dev.names);
-  it.look.mid.add(D.net.group);
-  D.state = 'marks';
-  dnFit(it);
-  wkTouch(it.holder);
-}
-function dnUnmake(it) { const D = it.dn; if (D && D.net) { D.net.dispose(); D.net = null; wkTouch(it.holder); } }
-function dnFit(it) {
-  const D = it.dn, L = it.look;
-  if (!D || !D.P) return;
-  const b = D.P.head.layouts[D.lay || 0], e = Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) || 1;
-  L.box = [0, 1, 2].map(a => Math.max(0.02, (b.hi[a] - b.lo[a]) / e) + 0.04);
-  L.hit.scale.fromArray(L.box); L.line.scale.fromArray(L.box);
-  wkTouch(it.holder);
-}
-function dnView(P, r) {
-  if (!r.size && !r.color) return P;
-  const Q = Object.create(P), n = P.n, C = P.head.cols, cs = name => C.find(c => c.name === name) || null;
-  const sc = r.size && r.size !== 'degree' ? cs(r.size) : null;
-  if (r.size === 'degree' || (sc && sc.a)) {
-    const v = i => (sc ? P[sc.a][i] : Math.log1p(P.ro[i + 1] - P.ro[i])), out = new Float32Array(n);
-    let lo = Infinity, hi = -Infinity;
-    for (let i = 0; i < n; i++) { const x = v(i); if (Number.isFinite(x)) { if (x < lo) lo = x; if (x > hi) hi = x; } }
-    for (let i = 0; i < n; i++) { const x = v(i); out[i] = !Number.isFinite(x) ? 0 : hi > lo ? (x - lo) / (hi - lo) : 0.5; }
-    Q.size = out;
-  }
-  const cc = r.color ? cs(r.color) : null;
-  if (cc) {
-    const out = new Uint8Array(4 * n), put = (i, c) => { out[4 * i] = (c >> 16) & 255; out[4 * i + 1] = (c >> 8) & 255; out[4 * i + 2] = c & 255; out[4 * i + 3] = 255; };
-    if (cc.a) {
-      const a = P[cc.a];
-      let lo = Infinity, hi = -Infinity;
-      for (let i = 0; i < n; i++) if (Number.isFinite(a[i])) { if (a[i] < lo) lo = a[i]; if (a[i] > hi) hi = a[i]; }
-      const A = [0x2c, 0x7b, 0xd6], B = [0xff, 0xb3, 0x3b];
-      for (let i = 0; i < n; i++) { const t = Number.isFinite(a[i]) && hi > lo ? (a[i] - lo) / (hi - lo) : 0.5; put(i, (Math.round(A[0] + (B[0] - A[0]) * t) << 16) | (Math.round(A[1] + (B[1] - A[1]) * t) << 8) | Math.round(A[2] + (B[2] - A[2]) * t)); }
-    } else {
-      const seen = new Map();
-      for (let i = 0; i < n; i++) { const s = P.str(cc.f, i); let k = seen.get(s); if (k === undefined) { k = seen.size; seen.set(s, k); } put(i, parseInt(DN_PAL[k % DN_PAL.length].slice(1), 16)); }
-    }
-    Q.col = out;
-  }
-  return Q;
-}
-function dnName(it, i) {
-  const P = it.dn.P, r = it.rec, c = r.label ? P.head.cols.find(x => x.name === r.label) : null;
-  let s = '';
-  if (r.label === 'id') s = P.id(i); else if (c) s = c.a ? dnNum(P[c.a][i]) : P.str(c.f, i);
-  return words(s || P.name(i) || P.id(i), 80);
-}
-const dnNum = v => (Number.isFinite(v) ? (Math.abs(v) >= 1e5 || (Math.abs(v) < 1e-3 && v !== 0) ? v.toExponential(2) : String(+v.toPrecision(4))) : '-');
-function dnValues(it, i) {
-  const P = it.dn.P, r = it.rec, C = P.head.cols, first = [r.color, r.size].filter(Boolean), out = [];
-  const order = C.filter(c => first.includes(c.name)).concat(C.filter(c => !first.includes(c.name) && c.name !== r.label));
-  for (const c of order) {
-    if (out.length >= 3) break;
-    const v = c.a ? dnNum(P[c.a][i]) : words(P.str(c.f, i), 40);
-    if (v !== '') out.push([c.name.replace(/_[nca]$|_norm$/, ''), v]);
-  }
-  return out;
-}
-function dnPicFor(it, i) {
-  const D = it.dn, P = D.P, B = P.bigOf ? P.bigOf(i) : null, key = D.key + '|' + i;
-  if (it.dnPic && it.dnPic.key === key) return it.dnPic;
-  if (it.dnPic && it.dnPic.url) URL.revokeObjectURL(it.dnPic.url);
-  const e = it.dnPic = { key, i, state: 'loading', img: null, url: '' };
-  const still = () => it.dnPic === e && STU.items.get(it.id) === it;
-  const done = s => { if (still()) { e.state = s; if (it.dn && it.dn.cardK === 'drawn') it.dn.cardK = 'pic'; dirty(); } };
-  const decoded = im => { const fin = () => { if (!still()) return; if (im.naturalWidth > 0 && im.naturalHeight > 0) { e.img = im; done('ready'); } else done('failed'); }; if (im.decode) im.decode().then(fin, fin); else fin(); };
-  if (!B) {
-    const im = String(P.image ? P.image(i) : '').trim(), f = im && okFile(im) && kindOf(im) === 'image' ? STU.fileMap.get(it.rec.src + '/' + im) : null;
-    if (!f || f.bytes > DN_BIG_MB * 1048576) { e.state = 'none'; return e; }
-    dnGet(f.path).then(x => { if (!x.ok) throw new Error('HTTP ' + x.status); return x.blob(); }).then(b => {
-      if (!still()) return;
-      e.url = URL.createObjectURL(b);
-      const g = new Image();
-      g.onload = () => { if (still()) decoded(g); };
-      g.onerror = () => done('failed');
-      g.src = e.url;
-    }).catch(() => done('failed'));
-    return e;
-  }
-  if (!STU.fileMap.has(dnBigPath(it, B))) { e.state = 'none'; return e; }
-  dnBigBlob(it, i).then(b => {
-    if (!still()) return;
-    if (!b) throw new Error('none');
-    e.url = URL.createObjectURL(b);
-    const im = new Image();
-    im.onload = () => { if (still()) decoded(im); };
-    im.onerror = () => done('failed');
-    im.src = e.url;
-  }).catch(() => done('failed'));
-  return e;
-}
-const dnBigPath = (it, B) => it.rec.src + '/big/big-' + dnPad(B.b) + '.bin';
-function dnBigBlob(it, i) {
-  const D = it.dn, P = D && D.P, B = P && P.bigOf ? P.bigOf(i) : null, path = B ? dnBigPath(it, B) : '';
-  if (!B || !STU.fileMap.has(path)) return Promise.resolve(null);
-  return dnGet(path, { headers: { Range: `bytes=${B.off}-${B.off + B.len - 1}` } }).then(async x => {
-    if (!x.ok) throw new Error('HTTP ' + x.status);
-    if (x.status === 206) {
-      const cr = /^bytes (\d+)-(\d+)\//.exec(x.headers.get('Content-Range') || '');
-      if (cr && (+cr[1] !== B.off || +cr[2] !== B.off + B.len - 1)) { try { x.body && x.body.cancel(); } catch (er) {   } throw new Error('another range'); }
-      return x.blob();
-    }
-    if (B.off + B.len > DN_BIG_MB * 1048576) { try { x.body && x.body.cancel(); } catch (er) {   } throw new Error('no byte ranges'); }
-    const rd = x.body.getReader(), parts = [];
-    let got = 0;
-    while (got < B.off + B.len) { const s = await rd.read(); if (s.done) break; parts.push(s.value); got += s.value.length; }
-    try { rd.cancel(); } catch (er) {   }
-    const all = new Uint8Array(got); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
-    if (got < B.off + B.len) throw new Error('cut short');
-    return new Blob([all.subarray(B.off, B.off + B.len)]);
-  }).then(b => {
-    if (b.size !== B.len) throw new Error('not its picture');
-    return new Blob([b], { type: B.type });
-  });
-}
-function dnCardDraw(it, i, now, changed, picOnly) {
-  const L = it.look, D = it.dn, P = D.P, x = L.pcv.getContext('2d'), t = L.tcv.getContext('2d');
-  const e = i >= 0 ? dnPicFor(it, i) : null;
-  x.fillStyle = '#0b1322'; x.fillRect(0, 0, DN_PW, DN_PW);
-  if (e && e.img) {
-    const w = e.img.naturalWidth || DN_PW, h = e.img.naturalHeight || DN_PW, k = Math.min(DN_PW / w, DN_PW / h);
-    x.drawImage(e.img, (DN_PW - w * k) / 2, (DN_PW - h * k) / 2, w * k, h * k);
-  } else {
-    x.textAlign = 'center'; x.textBaseline = 'middle';
-    cvsFit(x, changed ? 'The network changed' : !e || e.state === 'none' ? 'No picture' : e.state === 'loading' ? 'Loading its picture...' : 'Its picture could not be read', 34, 600, '#8ea3bf', DN_PW / 2, DN_PW / 2, DN_PW - 40, 20);
-  }
-  L.ptex.needsUpdate = true;
-  D.draws = (D.draws || 0) + 1;
-  if (picOnly) return;
-  t.fillStyle = '#0a121e'; t.fillRect(0, 0, DN_TW, DN_TH);
-  t.fillStyle = L.col; t.fillRect(0, 0, DN_TW, 6);
-  t.textAlign = 'left'; t.textBaseline = 'alphabetic';
-  cvsFit(t, '✕', 34, 700, '#8ea3bf', DN_TW - 44, 46, 40, 20);
-  if (changed) {
-    cvsFit(t, 'The network changed', 36, 700, '#f2f6fc', 20, 52, DN_TW - 80, 20);
-    t.font = `400 24px B612, ${CVS_FONT}`; t.fillStyle = '#c9d6e8';
-    cvsWrap(t, 'This device has another version of its data than the one the selection was made in.', DN_TW - 40).slice(0, 3).forEach((s, k) => t.fillText(s, 20, 98 + k * 32));
-  } else {
-    cvsFit(t, dnName(it, i), 36, 700, '#f2f6fc', 20, 52, DN_TW - 80, 20);
-    const deg = P.ro[i + 1] - P.ro[i];
-    cvsFit(t, `${P.id(i)} · ${deg} link${deg === 1 ? '' : 's'}`, 24, 400, '#8ea3bf', 20, 88, DN_TW - 40, 16);
-    dnValues(it, i).forEach(([k, v], j) => cvsFit(t, `${k}: ${v}`, 24, 400, '#c9d6e8', 20, 124 + j * 30, DN_TW - 40, 16));
-    const to = P.url(i), ok = to && !linkRule(to), sd = DN.said.get(it.id), armed = (DN.armed.get(it.id) || 0) > now;
-    t.fillStyle = ok ? 'rgba(70,217,255,0.14)' : 'rgba(255,255,255,0.05)'; t.fillRect(0, DN_TH - 56, DN_TW, 56);
-    const foot = sd && now < sd.until ? sd.text : armed ? 'This leaves the headset view: press again' : ok ? '↗ ' + dnSite(to) : to ? 'Its address is not one a card opens' : 'No address';
-    cvsFit(t, foot, 26, 700, ok ? '#46d9ff' : '#8ea3bf', 20, DN_TH - 19, DN_TW - 40, 16);
-  }
-  L.ttex.needsUpdate = true;
-}
-function dnCardWarm(it) {
-  const L = it.look;
-  try {
-    const t = L.tcv.getContext('2d'), x = L.pcv.getContext('2d');
-    for (const f of ['700 36px', '400 24px', '700 26px', '700 34px', '600 34px']) { t.font = x.font = `${f} B612, ${CVS_FONT}`; t.measureText('Warm 0123456789 · links ↗ ✕'); x.measureText('Loading its picture...'); }
-    GL.renderer.initTexture(L.ptex); GL.renderer.initTexture(L.ttex);
-    warmModel(L.card);
-  } catch (e) {   }
-}
-function dnCardPlace(it) {
-  const L = it.look, s = it.holder.scale.x, cw = clamp(0.3 * s, 0.35, 0.7);
-  L.cardW = cw;
-  L.card.position.copy(it.holder.position).add(_dnv.set(L.box[0] * s / 2 + 0.06 + cw / 2, 0, 0).applyQuaternion(it.holder.quaternion));
-  L.card.quaternion.copy(it.holder.quaternion);
-  L.card.scale.setScalar(cw);
-  wkChk(L.card);
+  D.load();
 }
 function dnetsStep(editing, now) {
   if (DN.rev !== STU.rev) { DN.rev = STU.rev; DN.list = []; for (const it of STU.items.values()) if (it.kind === 'w') DN.list.push(it); }
   if (!DN.list.length) return;
-  if (DN.armed.size) for (const [id, t] of DN.armed) if (now > t) { DN.armed.delete(id); const it = dnRec(id); if (it && it.dn) it.dn.cardK = ''; }
-  if (DN.said.size) for (const [id, s] of DN.said) if (now > s.until) { DN.said.delete(id); const it = dnRec(id); if (it && it.dn) it.dn.cardK = ''; }
   if (XR.on && GL.renderer.xr.isPresenting) { DN.cam.matrixWorld.makeTranslation(XR.head.x, XR.head.y, XR.head.z); DN.cam.projectionMatrix.elements[5] = dnEyeP11(); }
   else { GL.camera.updateMatrixWorld(); DN.cam.matrixWorld.copy(GL.camera.matrixWorld); DN.cam.projectionMatrix.copy(GL.camera.projectionMatrix); }
   if (DN.page && (editing || dnMoved(DN.cam.matrixWorld, DN.pageCam))) DN.page = null;
   const O = DN.lookO;
-  const secs = now / 1000;
   let did = false;
   for (const it of DN.list) {
     const L = it.look;
@@ -22271,37 +22558,14 @@ function dnetsStep(editing, now) {
     L.deco.visible = editing && it.holder.visible;
     if (L.deco.visible) { L.deco.position.copy(it.holder.position); L.deco.quaternion.copy(it.holder.quaternion); L.name.position.set(0, it.holder.scale.x * L.box[1] / 2 + 0.06, 0); decoChk(L); }
     if (!did || (it.dn && it.dn.state === 'ready')) { const st = it.dn && it.dn.state; dnLoad(it); if (!it.dn || it.dn.state !== st || st === 'verify' || st === 'hints' || st === 'marks' || st === 'prep') did = true; }
-    const D = it.dn, net = D && D.net;
-    if (net) {
-      if (it.holder.visible && L.mid.visible) net.update(secs, DN.cam);
-      if (net.gliding()) wkTouch(it.holder);
-    }
-    const W = net && it.shown && !it.notHere ? wrOf(it) : null;
-    if (net && W !== D.selW) {
-      D.selW = W; D.same = !!W && W.fp === D.P.fp; D.sel = D.same ? W.n.filter(i => i < D.P.n) : []; net.select(D.sel); D.cardK = '';
-      if (it.dnPic && it.dnPic.state === 'failed') { if (it.dnPic.url) URL.revokeObjectURL(it.dnPic.url); it.dnPic = null; }
-    }
-    const same = !!net && D.same, sel = net ? D.sel : null;
-    const showCard = !!net && !!W && (same ? sel.length > 0 : W.n.length > 0) && it.holder.visible && L.mid.visible;
-    if (showCard !== L.card.visible) { L.card.visible = showCard; wkTouch(L.card); }
-    if (showCard) {
-      if (!L.card.parent) GL.items.add(L.card);
-      dnCardPlace(it);
-      if (D.cardK !== 'drawn') { const k = D.cardK; D.cardK = 'drawn'; dnCardDraw(it, same ? sel[sel.length - 1] : -1, now, !same, k === 'pic'); }
-    }
+    const D = it.dn;
+    if (!D) continue;
     let hv = -1;
-    if (net && !editing && it.shown && !it.notHere && !net.gliding()) {
+    if (!editing) {
       if (DN.page && DN.page.id === it.id && DN.page.part === 'node') hv = DN.page.i;
       for (const c of XR.ctrls || []) if (hv < 0 && c.dnH && c.dnH.id === it.id && c.dnH.part === 'node' && c.hover && c.hover.kind === 'dnet') hv = c.dnH.i;
     }
-    if (net && hv !== D.hov) { D.hov = net.hoverAt(hv); }
-    const tipOn = hv >= 0;
-    if (tipOn) {
-      if (!L.tip.parent) GL.items.add(L.tip);
-      if (D.tipI !== hv || D.tipR !== it.rec) { D.tipI = hv; D.tipR = it.rec; L.tip.userData.set(dnName(it, hv), L.col, 0.06); }
-      dnNodeAt(it, hv, _dnv); GL.items.worldToLocal(_dnv); L.tip.position.copy(_dnv).y += 0.03 + 0.5 * net.size(hv) * it.holder.scale.x; wkChk(L.tip);
-    } else if (D) D.tipI = -1;
-    if (tipOn !== L.tip.visible) { L.tip.visible = tipOn; wkTouch(L.tip); }
+    D.step(now, DN.cam, it.holder.visible && L.mid.visible, it.shown && !it.notHere, hv);
   }
 }
 function dnEyeP11() {
@@ -22311,107 +22575,37 @@ function dnEyeP11() {
   const v = c ? Math.abs(c.projectionMatrix.elements[5]) : 0;
   return v > 0.2 && v < 20 ? v : DN_XR_P11;
 }
-function dnNodeAt(it, i, out) {
-  const D = it.dn, k = 3 * (D.net.layoutNow() * D.P.n + i), pos = D.P.pos;
-  D.net.inner.updateWorldMatrix(true, false);
-  return out.set(pos[k], pos[k + 1], pos[k + 2]).applyMatrix4(D.net.inner.matrixWorld);
-}
+const dnNodeAt = (it, i, out) => it.dn.nodeAt(i, out);
+const dnName = (it, i) => it.dn.name(i);
 const dnUsable = it => !!(it && it.kind === 'w' && it.dn && it.dn.net && STU.scene && !editOn() && it.shown && !it.notHere && it.holder.visible && it.look.mid.visible && APP.mode === 'explore');
-function dnetHit(rc) {
-  let best = null;
-  for (const it of DN.list) {
-    if (!dnUsable(it)) continue;
-    const L = it.look, net = it.dn.net;
-    if (L.card.visible) {
-      L.card.updateMatrixWorld(true);
-      const h = rc.intersectObjects([L.text, L.textB, L.pic, L.picB], false)[0];
-      if (h && (!best || h.distance < best.dist)) {
-        let part = 'card';
-        if ((h.object === L.text || h.object === L.textB) && h.uv) {
-          const px = h.uv.x * DN_TW, py = (1 - h.uv.y) * DN_TH;
-          part = py > DN_TH - 56 ? 'link' : px > DN_TW - 64 && py < 64 ? 'close' : 'card';
-        }
-        best = { id: it.id, i: -1, part, dist: h.distance, point: h.point.clone() };
-      }
-    }
-    if (net.gliding()) continue;
-    const i = net.pick(rc.ray.origin, rc.ray.direction);
-    if (i < 0) continue;
-    const p = dnNodeAt(it, i, new THREE.Vector3()), d = p.distanceTo(rc.ray.origin);
-    if (!best || d < best.dist) best = { id: it.id, i, part: 'node', dist: d, point: p };
-  }
-  return best;
-}
+const dnetHit = rc => NETV.hit(rc);
 function dnetRay(rc, c) {
   if (!DN.list.length || editOn()) { c.dnH = null; return null; }
-  const now = performance.now();
-  if (c.dnT && now - c.dnT < DN_HOV) return c.dnH;
-  c.dnT = now;
-  return (c.dnH = dnetHit(rc));
+  return NETV.ray(rc, c);
 }
 function dnetPagePoint(rc, other) {
-  const h = DN.list.length && !editOn() ? dnetHit(rc) : null, on = !!h && (!other || h.dist <= other.dist);
-  DN.page = on ? h : null;
-  if (on) { GL.camera.updateMatrixWorld(); DN.pageCam.copy(GL.camera.matrixWorld); }
-  return on;
+  const h = DN.list.length && !editOn() ? NETV.pagePoint(rc, other) : null;
+  DN.page = h;
+  if (h) { GL.camera.updateMatrixWorld(); DN.pageCam.copy(GL.camera.matrixWorld); }
+  return !!h;
 }
 function dnMoved(a, b) { const x = a.elements, y = b.elements; for (let k = 0; k < 16; k++) if (Math.abs(x[k] - y[k]) > 1e-3) return true; return false; }
 function dnetPressHand(c) {
-  _dnRay.set(c.o, c.d);
-  const h = DN.list.length && !editOn() ? dnetHit(_dnRay) : null;
-  c.dnH = h; c.dnT = performance.now();
-  return h ? dnetPress(h, c, false) : false;
+  if (!DN.list.length || editOn()) { c.dnH = null; c.dnT = performance.now(); return false; }
+  return NETV.pressHand(c);
 }
 function dnetPress(h, c, shift) {
   const it = dnRec(h && h.id);
-  if (!dnUsable(it)) return false;
-  const D = it.dn, W = wrOf(it), cur = W && W.fp === D.P.fp ? W.n : [], now = performance.now();
-  if (h.part === 'node') {
-    let n;
-    if (shift) n = cur.includes(h.i) ? cur.filter(j => j !== h.i) : cur.concat(h.i).slice(-DN_SEL);
-    else n = cur.length === 1 && cur[0] === h.i ? [] : [h.i];
-    wrSet(it, n);
-    DN.armed.delete(it.id); DN.said.delete(it.id);
-    dnNote(it, h.i, n.length ? 'selected' : 'cleared');
-    sfxAct(n.length ? 'pick' : 'click', 'world', h.point.toArray());
-    if (c) buzz(c, 0.3, 20);
-    return true;
-  }
-  if (h.part === 'close') { wrSet(it, []); dnNote(it, -1, 'closed'); sfxAct('click', 'world', h.point.toArray()); return true; }
-  if (h.part !== 'link' || !(W && W.fp === D.P.fp && cur.length)) return true;
-  const i = cur[cur.length - 1], to = D.P.url(i);
-  if (!to || linkRule(to)) { dnSay(it, to ? 'Its address is not one a card opens' : 'No address', now); return true; }
-  sfxAct('click', 'world', h.point.toArray());
-  if (!c) { dnOpen(it, i); return true; }
-  if ((DN.armed.get(it.id) || 0) >= now) { c.dnGo = it.id + ':' + i; return true; }
-  DN.armed.clear(); DN.armed.set(it.id, now + DN_ARM); D.cardK = '';
-  buzz(c, 0.3, 20);
-  dnNote(it, i, 'asked');
-  return true;
+  return dnUsable(it) ? it.dn.press(h, c, shift) : false;
 }
-function dnetRelease(c) {
-  const v = c && c.dnGo;
-  if (!v) return;
-  c.dnGo = '';
-  const [id, s] = v.split(':'), it = dnRec(id), i = +s;
-  if (dnUsable(it) && (DN.armed.get(id) || 0) >= performance.now()) dnOpen(it, i);
-}
-function dnOpen(it, i) {
-  DN.armed.delete(it.id);
-  const res = HOST.link ? HOST.link(it.dn.P.url(i)) : { ok: false, why: 'refused' };
-  dnNote(it, i, res.ok ? (res.ended ? 'opened, session ended' : 'opened') : 'refused: ' + res.why);
-  if (!res.ok) dnSay(it, res.why === 'bench' ? 'Links open nothing on the bench' : res.why === 'address' ? 'This address is refused' : 'The browser did not open it', performance.now());
-  if (it.dn) it.dn.cardK = '';
-  return res;
-}
-function dnSay(it, text, now) { DN.said.set(it.id, { text, until: now + DN_SAY }); if (it.dn) it.dn.cardK = ''; }
+const dnetRelease = c => NETV.release(c);
 function dnNote(it, i, what) { DN.log.push({ id: it.id, i, what, at: Math.round(performance.now()) }); if (DN.log.length > 20) DN.log.shift(); }
 const DN_ACT = { dnClear: id => { const it = dnRec(id || STU.sel); if (it && it.dn && it.dn.P) wrSet(it, []); },
   dnNearPics: () => dnDev('pics', !DN.dev.pics), dnNearNames: () => dnDev('names', !DN.dev.names) };
 function dnDev(k, on) {
   DN.dev[k] = !!on;
   store.set(k === 'pics' ? 'studioDnetPics' : 'studioDnetNames', on ? null : '0');
-  for (const it of DN.list) { const net = it.dn && it.dn.net; if (net) { if (k === 'pics') net.sharp(on); else net.names(on); } }
+  for (const it of DN.list) if (it.dn) it.dn.dev(k, on);
 }
 function addDnet(src) {
   if (!canAdd('w') || !dnFolders().some(f => f.path === src)) return '';
@@ -22431,39 +22625,36 @@ function dnAddBlocks(B, full) {
   if (!fs.length) B.push({ p: 'No data folder in the scene: drop a dataset (a wwiznet folder or a ZIP of one) on the Upload pane of a laptop\'s page to convert it into data/<its name>/; or a folder holding net.bin (tools/nets/convert.mjs or pack.mjs), or nodes.tsv and edges.tsv (as uploaded: under originals/).', c: 'faint' });
 }
 const dnSet = (it, patch) => { if (it.kind === 'w') setRec(it.id, patch); };
+const dnCtx = it => { const D = it.dn; return { r: it.rec, P: D && D.P, H: D && D.H, S: D && D.show }; };
+const dnPress = (it, key, v) => { const p = NETVS.press(key, v, dnCtx(it)); if (p) dnSet(it, p); };
 Object.assign(ITEM_ACT, {
   dnSrc: (it, v) => { if (dnFolders().some(f => f.path === v)) dnSet(it, { src: v, size: undefined, color: undefined, label: undefined, lay: undefined, kinds: undefined, hide: undefined, layers: undefined, marks: undefined }); },
-  dnLook: (it, v) => { if (DN_LOOKS.includes(v)) dnSet(it, { look: v }); },
-  dnLay: (it, v) => { const P = it.dn && it.dn.P; if (P && P.layouts.includes(v)) dnSet(it, { lay: P.layouts.indexOf(v) ? v : undefined }); },
-  dnLinks: (it, d) => { const k = it.rec.links === undefined ? DRAW.links : it.rec.links, j = DN_LINKS.findIndex(x => x >= k), n = DN_LINKS[clamp((j < 0 ? DN_LINKS.length - 1 : j) + (+d || 0), 0, DN_LINKS.length - 1)]; dnSet(it, { links: n === DRAW.links ? undefined : n }); },
-  dnSize: (it, v) => dnSet(it, { size: v ? dnCol(v) || undefined : undefined }),
-  dnColor: (it, v) => dnSet(it, { color: v ? dnCol(v) || undefined : undefined }),
-  dnLabel: (it, v) => dnSet(it, { label: v ? dnCol(v) || undefined : undefined }),
+  dnLook: (it, v) => dnPress(it, 'look', v),
+  dnLay: (it, v) => dnPress(it, 'lay', v),
+  dnLinks: (it, d) => dnPress(it, 'links', d),
+  dnSize: (it, v) => dnPress(it, 'size', v),
+  dnColor: (it, v) => dnPress(it, 'color', v),
+  dnLabel: (it, v) => dnPress(it, 'label', v),
   dnSync: (it, v) => { const own = v === 'own'; if (own !== dnOwn(it)) dnSet(it, { sync: own ? 'own' : undefined }); },
   dnWidth: (it, v) => { if ([0.5, 2].includes(+v)) dnSet(it, { w: r2(clamp(it.rec.w * +v, 0.2, DN_WMAX)) }); },
   dnWidthD: (it, d) => dnSet(it, { w: r2(clamp(it.rec.w + (+d || 0), 0.2, DN_WMAX)) }),
-  dnKind: (it, v) => { const D = it.dn, K = D && D.P && D.P.kinds, S = D && D.show; if (K && S && K.includes(v)) dnSet(it, { kinds: K.filter((k, q) => (k === v ? !S.on[q] : S.on[q])) }); },
-  dnKinds: it => dnSet(it, { kinds: undefined }),
-  dnHub: (it, v) => { const H = it.dn && it.dn.H; if (!H || !H.hubs.includes(v)) return; const h = new Set((it.rec.hide || []).filter(x => H.hubs.includes(x))); if (h.has(v)) h.delete(v); else h.add(v); dnSet(it, { hide: h.size ? H.hubs.filter(x => h.has(x)) : undefined }); },
-  dnHubs: (it, v) => { const H = it.dn && it.dn.H; if (H && H.hubs.length) dnSet(it, { hide: v === 'off' ? H.hubs.slice() : undefined }); },
-  dnLayer: (it, v) => {
-    const D = it.dn, H = D && D.H, S = D && D.show;
-    if (!H || !S || !H.layers.includes(v)) return;
-    const on = H.layers.filter(x => (x === v ? !S.lon.has(x) : S.lon.has(x))), dflt = H.layers.filter(x => !H.layersOff.includes(x));
-    dnSet(it, { layers: on.join('\n') === dflt.join('\n') ? undefined : on });
-  },
-  dnMarks: (it, v) => dnSet(it, { marks: v === 'off' ? false : undefined }),
-  dnLk: (it, v) => {
-    const [k, d] = String(v).split(':');
-    if (!dnLkOf(k)) return;
-    const cur = dnLv(it.rec, k), to = dnLkTo(k, cur, +d || 0);
-    if (to === undefined || to === cur) return;
-    dnSet(it, { [k]: to === 1 ? undefined : to });
-  },
+  dnKind: (it, v) => dnPress(it, 'kind', v),
+  dnKinds: it => dnPress(it, 'kinds'),
+  dnHub: (it, v) => dnPress(it, 'hub', v),
+  dnHubs: (it, v) => dnPress(it, 'hubs', v),
+  dnLayer: (it, v) => dnPress(it, 'layer', v),
+  dnMarks: (it, v) => dnPress(it, 'marks', v),
+  dnLk: (it, v) => dnPress(it, 'lk', v),
 });
 MOVE_ACTS.push('dnWidth', 'dnWidthD');
-const dnKindName = k => (k === '-' ? 'no kind' : k);
 const DN_STATE = { wait: 'waiting for the scene\'s files', fetch: 'reading its files', tables: 'reading its tables', verify: 'checking its pack', read: 'reading its pack', hints: 'reading its pack', make: 'drawing it', marks: 'labelling its map', prep: 'getting it ready', ready: 'shown', none: 'no network in its folder', convert: 'to convert on a laptop', failed: 'could not be read' };
+const DN_KEY_ACT = { look: 'i:dnLook', lk: 'i:dnLk', lay: 'i:dnLay', kind: 'i:dnKind', kinds: 'i:dnKinds', hub: 'i:dnHub', hubs: 'i:dnHubs', layer: 'i:dnLayer', marks: 'i:dnMarks',
+  links: 'i:dnLinks', size: 'i:dnSize', color: 'i:dnColor', label: 'i:dnLabel', pics: 'dnNearPics', names: 'dnNearNames' };
+function dnBlock(c, dis) {
+  if (c.kind === 'note') return { p: c.text, c: c.tone };
+  const g = !c.dev && dis;
+  return { label: c.text ? `${c.label}: ${c.text}` : c.label, row: c.opts.map(o => ({ id: 'dn:' + o.id, label: o.label, act: DN_KEY_ACT[o.key], v: o.v, on: o.on, sw: o.sw, dis: g || !!o.dis })) };
+}
 function dnetBlocks(it, B, dis, mv) {
   const r = it.rec, D = it.dn, P = D && D.P, net = D && D.net, st = net ? net.stats() : null;
   B.push({ h: r.name, sub: 'Data network' + hiddenSub(it, it.shown) },
@@ -22482,51 +22673,12 @@ function dnetBlocks(it, B, dis, mv) {
   if (W && W.fp !== P.fp) B.push({ p: 'Its selection was made in another version of its data: the network changed.', c: 'amber' });
   else if (W && W.n.length) B.push({ p: 'Selected: ' + W.n.filter(i => i < P.n).map(i => dnName(it, i)).join(', '), c: 'muted' }, { row: [{ id: 'dn:clear', label: 'Clear the selection', act: 'dnClear', v: it.id }] });
   B.push({ p: 'With editing off, anyone pointing at a node sees its name; a press shows its card (its picture, its values, its link), for everyone here or each person on their own. Shift-click adds nodes (12 at most).', c: 'faint' });
-  if (net) {
-    const pics = !!(P.big && !D.big && r.look === 'pictures');
-    B.push({ label: 'Near you, on this device', row: (pics ? [{ id: 'dn:near:pics', label: 'Sharp pictures', act: 'dnNearPics', on: DN.dev.pics }] : []).concat([{ id: 'dn:near:names', label: 'Names', act: 'dnNearNames', on: DN.dev.names }]) });
-    if (st.sharp.on && st.sharp.n) B.push({ p: `Sharp pictures: at most ${st.sharp.n} near you at once` + (st.sharp.failed ? '; some could not be read, asked again later' : '') + '.', c: 'faint' });
-  }
+  const C = NETVS.controls({ r, P, H: D && D.H, S: D && D.show, kc: D && D.kc, big: !!(D && D.big), marks: D ? D.marksN : 0, st, dev: DN.dev });
+  for (const c of C) if (c.dev) B.push(dnBlock(c, dis));
   if (dis) return;
   const fs = dnFolders();
   if (fs.length > 1) B.push({ label: 'Data folder', list: fs.map(f => ({ id: 'dn:src:' + f.path, label: f.path, sub: (f.pack ? 'a pack' : 'tables') + ' · ' + mb(f.bytes), act: 'i:dnSrc', v: f.path, on: f.path === r.src, dis })) });
-  B.push({ label: 'Look', row: [['pictures', 'Pictures'], ['discs', 'Discs'], ['glow', 'Glow']].map(([k, n]) => ({ id: 'dn:look:' + k, label: n, act: 'i:dnLook', v: k, on: r.look === k, dis })) });
-  const lkRow = (k, lab, less, more, one, f) => {
-    const v = dnLv(r, k);
-    return { label: `${lab}: ${f(v)}`, row: [{ id: `dn:${k}:-`, label: less, act: 'i:dnLk', v: k + ':-1', dis: dis || dnLkTo(k, v, -1) === undefined }, { id: `dn:${k}:+`, label: more, act: 'i:dnLk', v: k + ':1', dis: dis || dnLkTo(k, v, 1) === undefined },
-      { id: `dn:${k}:1`, label: one, act: 'i:dnLk', v: k + ':0', on: v === 1, dis }] };
-  };
-  const times = v => '×' + v, pics = !!(P && P.head.pics && !D.big && r.look === 'pictures');
-  B.push(lkRow('nodeK', 'Node size', 'Smaller', 'Larger', '×1', times), lkRow('nodeB', 'Node brightness', 'Dimmer', 'Brighter', '×1', times));
-  if (pics) B.push(lkRow('picK', 'Picture size', 'Smaller', 'Larger', '×1', times));
-  if (st && (dnLv(r, 'nodeK') > 1 || (pics && dnLv(r, 'picK') > 1))) B.push({ p: `Near you a node stops growing at ${st.maxPt} pixels, the most this device's graphics draw a point.`, c: 'faint' });
-  const H = D && D.H, S = D && D.show;
-  if (P && P.layouts.length > 1) {
-    B.push({ label: 'Layout', row: P.layouts.map((n, k) => ({ id: 'dn:lay:' + k, label: (H && H.layLabels[n]) || n, act: 'i:dnLay', v: n, on: dnLay(P, r) === k, dis })) });
-    if (S && S.lay !== S.base) B.push({ p: `Its hubs hidden: drawn as ${(H.layLabels[P.layouts[S.lay]]) || P.layouts[S.lay]}, the layout made without them.`, c: 'faint' });
-  }
-  if (P && P.kinds && S) {
-    const lk = H.layKinds[P.layouts[S.base]];
-    B.push({ label: 'Links of each kind', row: P.kinds.map((k, q) => ({ id: 'dn:k:' + q, label: dnKindName(k), act: 'i:dnKind', v: k, on: !!S.on[q], sw: D.kc[q], dis })).concat([{ id: 'dn:k:reset', label: 'As the data says', act: 'i:dnKinds', on: !r.kinds, dis }]) });
-    if (!r.kinds && lk) B.push({ p: `This layout draws ${lk.length ? lk.map(dnKindName).join(', ') : 'no'} links by itself; a selection shows its node's other links too.`, c: 'faint' });
-  }
-  if (H && H.hubs.length) {
-    const hid = S ? S.hidden : new Set();
-    B.push({ label: 'Hubs', row: H.hubs.map(h => ({ id: 'dn:h:' + h, label: h, act: 'i:dnHub', v: h, on: !hid.has(h), dis })).concat([{ id: 'dn:h:all', label: 'All on', act: 'i:dnHubs', v: 'on', on: !hid.size, dis }, { id: 'dn:h:none', label: 'All off', act: 'i:dnHubs', v: 'off', on: hid.size === H.hubs.length, dis }]) });
-  }
-  if (H && H.layers.length > 1 && S) B.push({ label: 'Layers', row: H.layers.map(x => ({ id: 'dn:ly:' + x, label: H.layerLabels[x] || x, act: 'i:dnLayer', v: x, on: S.lon.has(x), dis })) });
-  if (D && D.marksN) B.push({ label: 'Labels on the map', row: [{ id: 'dn:mk:on', label: 'Shown', act: 'i:dnMarks', v: 'on', on: r.marks !== false, dis }, { id: 'dn:mk:off', label: 'Hidden', act: 'i:dnMarks', v: 'off', on: r.marks === false, dis }] });
-  const k = r.links === undefined ? DRAW.links : r.links;
-  B.push({ label: `Links drawn: at most ${k.toLocaleString('en-GB')}, the strongest`, row: [{ id: 'dn:lk:-', label: 'Fewer', act: 'i:dnLinks', v: -1, dis: dis || k <= 0 }, { id: 'dn:lk:+', label: 'More', act: 'i:dnLinks', v: 1, dis: dis || k >= DRAW.linksMax }] },
-    lkRow('linkW', 'Link thickness', 'Thinner', 'Thicker', '1 px', v => v + ' px'), lkRow('linkB', 'Link brightness', 'Dimmer', 'Brighter', '×1', times));
-  if (dnLv(r, 'linkW') > 1) B.push({ p: 'Past one pixel each link is a band facing you: more for the graphics to fill than lines, the more so near.', c: 'faint' });
-  if (P) {
-    const nums = P.head.cols.filter(c => c.a).slice(0, 8), all = P.head.cols.slice(0, 8), texts = P.head.cols.filter(c => !c.a).slice(0, 6);
-    B.push({ label: 'Size by', row: [{ id: 'dn:sz:', label: 'Its own', act: 'i:dnSize', v: '', on: !r.size, dis }, { id: 'dn:sz:degree', label: 'Links', act: 'i:dnSize', v: 'degree', on: r.size === 'degree', dis }].concat(nums.map(c => ({ id: 'dn:sz:' + c.name, label: c.name, act: 'i:dnSize', v: c.name, on: r.size === c.name, dis }))) },
-      { label: 'Colour by', row: [{ id: 'dn:co:', label: 'Its own', act: 'i:dnColor', v: '', on: !r.color, dis }].concat(all.map(c => ({ id: 'dn:co:' + c.name, label: c.name, act: 'i:dnColor', v: c.name, on: r.color === c.name, dis }))) },
-      { label: 'Names from', row: [{ id: 'dn:lb:', label: 'name', act: 'i:dnLabel', v: '', on: !r.label, dis }, { id: 'dn:lb:id', label: 'id', act: 'i:dnLabel', v: 'id', on: r.label === 'id', dis }].concat(texts.map(c => ({ id: 'dn:lb:' + c.name, label: c.name, act: 'i:dnLabel', v: c.name, on: r.label === c.name, dis }))) });
-  }
-  B.push(lkRow('nameK', 'Name size', 'Smaller', 'Larger', '×1', times));
+  for (const c of C) if (!c.dev) B.push(dnBlock(c, dis));
   B.push({ label: `Width: ${metres(r.w)}`, row: [{ id: 'dn:w:-', label: '−0.2 m', act: 'i:dnWidthD', v: -0.2, dis: mv }, { id: 'dn:w:+', label: '+0.2 m', act: 'i:dnWidthD', v: 0.2, dis: mv }, { id: 'dn:w:h', label: '×0.5', act: 'i:dnWidth', v: 0.5, dis: mv }, { id: 'dn:w:d', label: '×2', act: 'i:dnWidth', v: 2, dis: mv }] },
     { label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }] },
     { label: 'Selection for', row: [{ id: 'dn:sync:all', label: 'Everyone here', act: 'i:dnSync', v: 'all', on: !dnOwn(it), dis }, { id: 'dn:sync:own', label: 'Each person', act: 'i:dnSync', v: 'own', on: dnOwn(it), dis }] });
@@ -22548,22 +22700,22 @@ function dnetsDispose() {
   if (DN_CONV) DN_CONV.stop();
   for (const r of UP.rows) if (r.abort) r.abort();
   for (const it of DN.list) dnetDrop(it);
-  DN.list = []; DN.rev = -1; DN.page = null; DN.armed.clear(); DN.said.clear(); DN.own.clear(); DN.folders = null; DN.fRev = null;
+  DN.list = []; DN.rev = -1; DN.page = null; DN.own.clear(); DN.folders = null; DN.fRev = null;
 }
 function dnetState(id) {
   const it = dnRec(id);
   if (!it) return null;
-  const D = it.dn || {}, net = D.net, W = wrOf(it), L = it.look;
+  const D = it.dn || {}, net = D.net, W = wrOf(it), now = performance.now();
   return { rec: it.rec, state: D.state || '', why: D.why || '', fp: D.P ? D.P.fp : '', n: D.P ? D.P.n : 0, m: D.P ? D.P.m : 0, layouts: D.P ? D.P.layouts : [], layout: net ? net.layoutNow() : -1,
     stats: net ? net.stats() : null, over: net ? net.over() : [], sel: W ? { fp: W.fp, n: W.n.slice(), at: W.at } : null, room: STU.wr.has(id), own: DN.own.has(id), hov: D.hov === undefined ? -1 : D.hov,
-    card: L.card.visible, cardDraws: D.draws || 0, picture: it.dnPic ? it.dnPic.state : '', tip: L.tip.visible ? L.tip.userData.text : '', box: L.box.slice(), visible: it.holder.visible, usable: dnUsable(it),
-    desc: D.desc || '', log: DN.log.slice(), armed: (DN.armed.get(id) || 0) > performance.now(), stages: Object.assign({}, D.ms || {}), pagesMB: Math.round(dnPagesMB() * 10) / 10, page: DN.page && DN.page.id === id ? DN.page.i : -1,
+    card: !!(D.card && D.card.visible), cardDraws: D.draws || 0, picture: D.pic ? D.pic.state : '', tip: D.tip && D.tip.visible ? D.tip.userData.text : '', box: it.look.box.slice(), visible: it.holder.visible, usable: dnUsable(it),
+    desc: D.desc || '', log: DN.log.slice(), armed: (D.armed || 0) > now, said: D.said && now < D.said.until ? D.said.text : '', stages: Object.assign({}, D.ms || {}), pagesMB: Math.round(dnPagesMB() * 10) / 10, page: DN.page && DN.page.id === id ? DN.page.i : -1,
     kinds: D.P && D.P.kinds ? D.P.kinds.slice() : null, show: D.show ? { lay: D.show.lay, base: D.show.base, on: D.show.on.map(Number), sel: D.show.sel.map(Number), hidden: [...D.show.hidden], layers: [...D.show.lon], hiddenNodes: net ? net.stats().hidden : 0 } : null,
     hints: D.H ? { kindsOff: D.H.kindsOff, layKinds: D.H.layKinds, hubs: D.H.hubs, without: D.H.without, layers: D.H.layers, layersOff: D.H.layersOff, layLabels: D.H.layLabels, time: D.H.time, legend: D.H.legend } : null,
     marks: D.marksN || 0, dev: Object.assign({}, DN.dev),
     look: net ? net.look() : null };
 }
-const dnLookNone = () => { const o = {}; for (const k of DN_LKK) o[k] = undefined; return o; };
+const dnLookNone = () => { const o = {}; for (const k of NETVS.LKK) o[k] = undefined; return o; };
 function dnBench(op, k, id) {
   const it = id ? dnRec(id) : DN.list[0], D = it && it.dn;
   if (!it || !D || !D.P || !D.H) return null;
@@ -22578,7 +22730,7 @@ function dnBench(op, k, id) {
   else if (op === 'pics') dnDev('pics', !!k);
   else if (op === 'names') dnDev('names', !!k);
   else if (op === 'reset') { set(Object.assign({ kinds: undefined, hide: undefined, layers: undefined, marks: undefined, lay: undefined }, dnLookNone())); dnDev('pics', true); dnDev('names', true); }
-  else if (dnLkOf(op)) { const L = dnLkOf(op), v = k > 0 ? r2(clamp(k / 100, L.lo, L.hi)) : 1; set({ [op]: v === 1 ? undefined : v }); }
+  else if (NETVS.lkOf(op)) { const L = NETVS.lkOf(op), v = k > 0 ? r2(clamp(k / 100, L.lo, L.hi)) : 1; set({ [op]: v === 1 ? undefined : v }); }
   else if (op === 'look') set(dnLookNone());
   else return null;
   return dnetState(it.id);
@@ -30551,7 +30703,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '4ee66825694a0271';
+const STUDIO_BUILD = '8642e2aba0bd4df1';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
