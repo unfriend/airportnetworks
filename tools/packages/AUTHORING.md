@@ -660,10 +660,13 @@ names one thing on the panel, for pointing), for such a pane or a custom row's `
 - `vSlider(ctx, P, id, x, y, w, value, lo, hi, colour, set)`: a slider 48 px high; dragging it calls `set(v)` with
   `v` not rounded.
 
-The parts a row kind needs are `//#use` lines of yours. The build checks those of the rows `search`, `list`, `seg`,
-`plot` and `ends` (it names a missing one and asks for `needs` 320, 311 for `search`); the others it does not: a missing one throws when the
-row is first drawn (on the page when its tab is first written, in the headset when it is first shown), so open each tab
-on both sides once (section 10). By kind, in `e4_explore.js` and in `e6_panels.js` (the default `e6_panels.js` takes
+The parts a row kind needs are `//#use` lines of yours. The build checks them for every kind but a custom row (since 8
+December 2026; before, only `search`, `list`, `seg`, `plot` and `ends`): a missing part fails the build, which names it,
+the `//#use` line to add and the file (and says when you take the default `e6_panels.js` and must copy it first), and a
+missing name of your own (a slider's `NUM`, `sOf`, `vOf`, `setNum`) says where to declare it; `list`, `seg`, `plot` and
+`ends` also ask for `needs` 320, `search` 311. A custom row's `html` and `draw` are yours: what they call throws when the
+row is first drawn, and `check.mjs --load` paints the page's pane and the headset's panel on every tab (section 10), so
+it shows there. By kind, in `e4_explore.js` and in `e6_panels.js` (the default `e6_panels.js` takes
 `drawTabPane drawPane flow head~2 vSlider stats`; a row that needs more, `numRow` or `stats~2`, needs your own copy):
 
 | Rows | `e4_explore.js` | `e6_panels.js` |
@@ -1022,14 +1025,18 @@ node tools/packages/check.mjs packages/<key> --load --phone
 
 `check.mjs --load` serves the app with your package alone, opens it headless (Playwright with Chromium), waits for it to
 load, plays a moment, opens explore mode, checks that `apply(state())` gives the same state back and fails on any
-console error; `--phone` does it again at a phone's size (390 x 844, touch); `--shots <dir>` keeps pictures. hello
-passes with `--load --phone`.
+console error. It also paints the headset's panel on the page as a headset does, once during the story and once on each
+of explore mode's tabs, and fails on a throw there, naming the tab (8 December 2026: a slider whose drawing part was
+missing passed every other check and threw only in a headset). `--phone` does it again at a phone's size (390 x 844,
+touch); `--shots <dir>` keeps pictures, the panel's among them (`<key>-desktop-panel-<tab>.png`). hello passes with
+`--load --phone`.
 
 Playwright must be where Node finds it from the repository's folder: `npm i --no-save playwright` and
 `npx playwright install chromium` there, once (git ignores `node_modules`). With Playwright installed globally, set
 `PLAYWRIGHT_MODULE` to its `index.mjs` (for example `/usr/lib/node_modules/playwright/index.mjs`), or link the global
 `node_modules` folder into the repository's folder. A new `git worktree` has no `node_modules` of its own. Without it,
-`--load` stops with *Cannot find package 'playwright'*.
+`--load` stops with *Cannot find package 'playwright'* and says which of these to do (with the global copy's path where
+there is one beside your Node).
 
 *Fixed in networks-v301:* until then a package with `"list": "hidden"` failed `--load` with *TypeError: Cannot read
 properties of null (reading 'focus')*: the check's page holds only your package, a hidden one gives the Stories screen no
@@ -1105,7 +1112,8 @@ node tools/engine/shot.mjs soil field,net --t 2             # two sets in one fr
   `--call '<code>'` runs once first, with `set`, `sets`, `S`, `K` and `peek` (an expression read inside your program).
 - `--fov`, `--near`, `--far` (32, 0.01, 200), `--no-labels`, `--no-info`, `--bg rrggbb`, `--no-build`.
 
-It prints each picture's file and numbers (build ms, draws, triangles, points, lines, the params and views), the page's
+It prints each picture's file and numbers (build ms, draws, triangles, points, lines, the params as drawn, your `--p`
+and `--params` among them, and the views), the page's
 notes and errors, and exits 1 on an error. It refuses in words, with no picture: a switch it does not know, a number
 that is not one, a set your story does not have, a view your set does not name and a param name no set declares or reads
 (each with what there is, and *did you mean* where a name is a letter or two off). A `warning:` from the build names a

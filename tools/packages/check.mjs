@@ -6,10 +6,13 @@
 // in a set's update, an allocation or a walk of every object each frame, a timer dispose() does not clear, the clock in
 // a panel signature's first part (tools/packages/AUTHORING.md, section 8). With --load it also serves the app with this package
 // (an index of its own, so the folder may be anywhere and packages/index.json need not be current), opens it headless,
-// waits for it to load, plays a moment, opens explore mode and fails on any console error.
+// waits for it to load, plays a moment, opens explore mode and fails on any console error; it also paints the headset's
+// panel on the page as a headset does (XR.main, panelTick: once during the story and once on each explore tab, F1, 8
+// December 2026), failing on a throw there (a pane row without its drawing part threw only on a headset).
 // usage (from the repository root): node tools/packages/check.mjs packages/<key> [--build] [--load] [--shots <dir>] [--phone]
 // One line per finding (FAIL or warn), then a summary; exits 1 on any failure. --load needs Playwright with Chromium,
-// as the smoke test does (PLAYWRIGHT_MODULE, or `playwright` from node_modules).
+// as the smoke test does (PLAYWRIGHT_MODULE, or `playwright` from node_modules; the failure says how to get it). --shots
+// keeps the page's pictures and the headset panel's (<key>-<page>-panel-story.png, -panel-<tab>.png).
 // node tools/packages/check.mjs --link <address>: what the shell's link gate (HOST.link, v297) says of an address: ok, or why
 // it is refused (exits 1 then).
 // node tools/packages/check.mjs --engine: the same warnings for the engine's shared parts (tools/engine/e*.js part by part,
@@ -129,6 +132,8 @@ if (sj) {
   if (sj.order !== undefined && sj.needs === undefined) fail(sjf, 'has an order but no needs (the shell release it needs, a whole number)');
   if (sj.order !== undefined && sj.list === 'hidden') warn(sjf, 'a hidden story with an order: the scan leaves it out of the order');
   if (Number.isInteger(sj.api) && sj.api > 1) warn(sjf, `api ${sj.api}: this app's Story API is 1, so it would refuse it`);
+  // (F5: tools/packages/new.mjs writes FILL IN in the fields it cannot know)
+  for (const k of Object.keys(sj)) if (typeof sj[k] === 'string' && /^FILL IN\b/.test(sj[k])) warn(sjf, `${k} still says ${JSON.stringify(sj[k]).slice(0, 70)}: write the story's own`);
 }
 
 // ------------------------------------------------------------------- files --
@@ -336,6 +341,17 @@ if (ARGS.includes('--load') && !fails) await load();
 console.log(`${show}: ${fails ? `${fails} failure${fails > 1 ? 's' : ''}` : 'ok'}${warns ? `, ${warns} warning${warns > 1 ? 's' : ''}` : ''}`);
 process.exit(fails ? 1 : 0);
 
+// (F1, 8 December 2026) what to do when Playwright is not found or has no Chromium, said with the failure: a new git
+// worktree has no node_modules of its own (AUTHORING.md, section 10); where a global copy sits beside this Node, its paths
+function playwrightFix(msg) {
+  if (/Executable doesn't exist|browserType\.launch|playwright install/i.test(msg)) return '. Chromium is missing: run npx playwright install chromium (tools/packages/AUTHORING.md, section 10)';
+  if (!/Cannot find (package|module)/i.test(msg)) return '';
+  const glob = path.join(path.dirname(process.execPath), '..', 'lib', 'node_modules'), has = fs.existsSync(path.join(glob, 'playwright', 'package.json'));
+  if (process.env.PLAYWRIGHT_MODULE) return `. PLAYWRIGHT_MODULE names ${process.env.PLAYWRIGHT_MODULE}, which Node cannot load: give a copy's index.mjs${has ? ` (here: ${path.join(glob, 'playwright', 'index.mjs')})` : ''}, or leave it unset to take playwright from the checkout's node_modules (tools/packages/AUTHORING.md, section 10)`;
+  return `. Node finds no playwright from ${root} (a new git worktree has no node_modules of its own): ${has
+    ? `link the global one into the checkout, ln -s ${glob} ${path.join(root, 'node_modules')} (git ignores it), or run with PLAYWRIGHT_MODULE=${path.join(glob, 'playwright', 'index.mjs')}`
+    : 'install it there, npm i --no-save playwright && npx playwright install chromium, or set PLAYWRIGHT_MODULE to a copy\'s index.mjs'} (tools/packages/AUTHORING.md, section 10)`;
+}
 async function load() {
   // the index of this package alone, fingerprinted as tools/packages/scan.mjs does
   function fingerprint(s) {
@@ -369,11 +385,27 @@ async function load() {
   try {
     const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
     browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  } catch (e) { fail(where, `could not start Chromium through Playwright: ${e.message.split('\n')[0]}`); server.close(); return; }
+  } catch (e) { fail(where, `could not start Chromium through Playwright: ${e.message.split('\n')[0]}${playwrightFix(e.message)}`); server.close(); return; }
   const views = [['desktop', { viewport: { width: 960, height: 600 } }]];
   if (ARGS.includes('--phone')) views.push(['phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]);
   const settle = ms => new Promise(r => setTimeout(r, ms));
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+  // (F1, 8 December 2026) the headset's main panel (XR.main) painted whole on the page as a headset paints it (panelTick
+  // forced: AUTHORING.md, section 10), and its foot (XR.foot, explore mode's bar): a pane row whose drawing part is
+  // missing threw only there, on a headset (the trial's slider, numRow). A throw fails the check; --shots keeps the main
+  // panel's picture (1,024 x 1,200)
+  const panel = async (p, at, what, file) => {
+    let r;
+    try {
+      r = await p.evaluate(shot => HOST.cur.peek(`(() => { if (typeof XR !== 'object' || !XR || !XR.main || typeof panelTick !== 'function') return null;
+        XR.stories = false; if (XR.kbd) XR.kbd.open = false;
+        const now = performance.now(); panelTick(XR.main, now, true); if (XR.foot) panelTick(XR.foot, now, true);
+        return ${shot} ? XR.main.cv.toDataURL() : ''; })()`), !!SHOTS);
+    } catch (e) { fail(at, `the headset's panel throws when painted (${what}): ${e.message.split('\n')[0].replace(/^page\.evaluate: /, '')}`); return; }
+    if (r === null) { console.log(`note ${at}: no headset panel to paint (XR.main, panelTick)`); return; }
+    if (SHOTS && r) fs.writeFileSync(path.join(SHOTS, file), Buffer.from(r.split(',')[1], 'base64'));
+    return true;
+  };
   for (const [vn, vo] of views) {
     const c = await browser.newContext({ ...vo, serviceWorkers: 'block' });
     // (as every test page: no automatic welcome or All stories in a room)
@@ -410,6 +442,7 @@ async function load() {
       await p.evaluate(f => HOST.cur.peek(`APP.playing = false; APP.t = ${f}`), T * 0.5);
       await settle(1500);
       if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${name}-${vn}-story.png`) });
+      let painted = await panel(p, at, 'the story half way', `${name}-${vn}-panel-story.png`) ? 1 : 0;
       // explore mode, and its shared state given back unchanged (apply(state()) is state())
       await p.evaluate(() => HOST.cur.peek('APP.enterExplore()'));
       await settle(2500);
@@ -417,10 +450,20 @@ async function load() {
       const same = await p.evaluate(() => { const c = HOST.cur.collab, a = JSON.stringify(c.state()); c.apply(JSON.parse(a)); return a === JSON.stringify(c.state()) ? '' : a; });
       if (same) fail(at, `collab.apply(collab.state()) changes the state (${same.slice(0, 120)})`);
       if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${name}-${vn}-explore.png`) });
+      // the headset's panel on every explore tab (TABS; each picked as a hand picks it, pickTab, then the first again)
+      const tabs = await p.evaluate(() => HOST.cur.peek("typeof TABS !== 'undefined' && Array.isArray(TABS) ? TABS.map(t => (Array.isArray(t) ? t[0] : t && (t.key || t.id))).filter(k => typeof k === 'string') : []"));
+      const tab0 = await p.evaluate(() => HOST.cur.peek("typeof X === 'object' && X && typeof X.tab === 'string' ? X.tab : null"));
+      const pick = k => p.evaluate(t => HOST.cur.peek(`typeof pickTab === 'function' ? pickTab(${JSON.stringify(t)}) : (X.tab = ${JSON.stringify(t)})`), k);
+      for (const tab of tabs) {
+        try { await pick(tab); } catch (e) { fail(at, `explore's tab ${tab} does not open: ${e.message.split('\n')[0].replace(/^page\.evaluate: /, '')}`); continue; }
+        await settle(400);
+        if (await panel(p, at, `explore's tab ${tab}`, `${name}-${vn}-panel-${tab.replace(/[^\w-]/g, '_')}.png`)) painted++;
+      }
+      if (tab0 && tabs.length) { await pick(tab0).catch(() => {}); await settle(300); }
       // and back to the story's start
       await p.evaluate(() => HOST.cur.peek('APP.enterStory(0)'));
       await settle(800);
-      console.log(`loaded ${name} on a ${vn} page: ${Math.round(T)} s of story, played, explored`);
+      console.log(`loaded ${name} on a ${vn} page: ${Math.round(T)} s of story, played, explored; the headset's panel painted ${painted} time${painted === 1 ? '' : 's'} (the story, ${tabs.length} tab${tabs.length === 1 ? '' : 's'})`);
     } catch (e) { fail(at, e.message.split('\n')[0]); }
     for (const e of [...new Set(errs)]) fail(at, 'console: ' + e);
     await c.close();

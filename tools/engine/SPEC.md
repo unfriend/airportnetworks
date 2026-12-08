@@ -386,7 +386,11 @@ from the stories into one version") and made each a part.
 - `needs`: `PART_FLOOR` in `tools/engine/story.mjs` names each new part with the release whose `engine.js` first has it
   (308: step 10's release takes 307; the main conversation changes the one number if the release differs). A story whose
   `main.js` names one and whose `needs` is lower fails its build's `--check`: an older shell's `assemble()` finds no such
-  part and the story does not open. The check reads `main.js`, where a group is already its plain `//#use` lines, so a part
+  part and the story does not open. Since F1 (8 December 2026) the plain build refuses it too (`needsBad`, the same
+  checks), writing nothing, and prints the lowest `needs` the story can state (`needsFloor`: the highest of the floors its
+  text meets, and what sets it); a `needs` above that floor is a note, never a failure (a story may lean on a change inside
+  a part that kept its name, which no floor sees); `tools/packages/new.mjs` writes the floor into a new `story.json`.
+  The check reads `main.js`, where a group is already its plain `//#use` lines, so a part
   a group brings is checked as one named alone. If the release is not 308: change the number in `PART_FLOOR`, then
   `node tools/engine/all.mjs --check` names every story below it (each that takes one: the table below); the docs' 308 (this section,
   `AUTHORING.md`, the template's `README.md`, `docs/agents/stories.md`) by a search for 308 in those files.
@@ -901,8 +905,16 @@ a row of a `head` alone is a heading.
   gives back true when it took the click: a story with buttons of its own writes `if (!paneClick(ev)) ...`.
   `paneInput(ev)` (the `input` listener) sets a `NUM` slider's value in place (`setNum(key, vOf(NUM[key], value), true)`).
 - The parts the rows `search`, `list`, `seg`, `plot` and `ends` read are checked by the build (`SEARCH_ROW_DECL`,
-  `ROW_DECL` in `story.mjs`: a missing one named, `needs` 311 or 320 asked); those of the other kinds are not (its
-  compile is syntax only): a story takes those its rows use, or the row throws when first drawn (on the page when its tab is first written, in the headset when it is first shown).
+  `ROW_DECL` in `story.mjs`: a missing one named, `needs` 311 or 320 asked); since F1 (8 December 2026) those of `head`,
+  `chips`, `ctl`, `stats`, `num` and `title` with `col` too (`ROW_NEEDS`, `rowParts`: each row of `PANES` read as the kind
+  it is on each side, `paneRowsOf` and `rowKinds`; a name counts when a part the story takes declares it or the story's own
+  text does): a missing part fails the build with the `//#use` line to add and the file (and, where the story takes the
+  default `e6_panels.js`, the default to copy first), a missing name of the story's own (`NUM`, `sOf`, `vOf`, `setNum`)
+  with where to declare it. Before F1 a slider without `numRow` passed every check and threw only in a headset's panel (the
+  trial of 8 December 2026). Rows a function outside `PANES` gives are not read, and a custom row's `html` and `draw`
+  are the story's: such a row throws when first drawn (on the page when its tab is first written, in the headset when it
+  is first shown), which `tools/packages/check.mjs --load` now shows for both sides (it paints the headset's panel on
+  every tab).
   The `//#use` lines, by kind (`e1_head.js`, `e3_story.js`, `e4_explore.js`; `e6_panels.js`):
 
   | Rows | Page | Headset |

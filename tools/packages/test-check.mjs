@@ -17,8 +17,15 @@
 // - check.mjs itself on a made-up package: the warnings as warn lines with their kind, never a failure (exit 0, "ok, N
 //   warnings"); a main.js built whole (the kit in it) not read, a note said;
 // - check.mjs --engine on the engine's own parts: exit 0, its summary, each warning naming its file, its line and the part
-//   that holds that line.
-// usage: node tools/packages/test-check.mjs   (exits 1 on a failure)
+//   that holds that line;
+// - (F1, 8 December 2026) the build on a made-up package from the template with a slider (a num row, AUTHORING.md section
+//   5): refused without numRow, naming the part, the //#use line and the default to copy, and writing nothing; built with
+//   it; refused without the story's NUM; story.json's needs too low refused by the plain build with the lowest it can
+//   state, the lowest itself built without a word, a higher one built with a note; check.mjs naming the fix when
+//   PLAYWRIGHT_MODULE cannot be loaded, and its FILL IN warning (new.mjs's placeholders);
+// - (F1, browser) check.mjs --load on that package: passes with the slider (the headset's panel painted on every tab),
+//   fails once a row's headset drawing throws, naming the tab; skipped with --no-browser.
+// usage: node tools/packages/test-check.mjs [--no-browser]   (exits 1 on a failure)
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -175,6 +182,76 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
     return (head ? head.slice(8).trim() : undefined) !== m[3];
   });
   ok(!wrong.length, 'check.mjs --engine: each warning names its file, its line and the part that holds it', wrong.join('\n'));
+}
+
+// ---- (F1) the build: a slider row and its drawing parts, and needs; check.mjs --load painting the headset's panel
+{
+  const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'check-f1-')), pkg = path.join(TMP, 'packages', 'numx'), src = path.join(pkg, 'src');
+  fs.mkdirSync(src, { recursive: true });
+  const TPL = path.join(ROOT, 'tools', 'packages', 'template');
+  for (const f of fs.readdirSync(TPL)) if (!['README.md', 'minis.js'].includes(f)) fs.cpSync(path.join(TPL, f), path.join(src, f), { recursive: true });
+  const shell = +/const VERSION = '[a-z-]*v(\d+)'/.exec(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'))[1];
+  const sj = (needs, more = {}) => fs.writeFileSync(path.join(pkg, 'story.json'), JSON.stringify({ key: 'numx', api: 1, version: '0.1.0', title: 'Slider test', kick: 'Test', col: '#8fd3ff',
+    desc: 'A made-up package with a slider.', authors: 'test', list: 'experiments', needs, engine: 1, ...more }) + '\n');
+  fs.writeFileSync(path.join(pkg, 'README.md'), 'A made-up package for tools/packages/test-check.mjs.\n');
+  sj(shell);
+  // the slider of AUTHORING.md section 5: a field n, its NUM, sOf, vOf, setNum, numOf, a num row in the Scene tab
+  const e4 = path.join(src, 'engine', 'e4_explore.js'), e6 = path.join(src, 'engine', 'e6_panels.js');
+  const e4t = fs.readFileSync(e4, 'utf8').replace('const XDEF = {};', "const XDEF = { n: { first: 20, kind: 'int', ok: n => n >= 8 && n <= 400, set: n => setN(n) } };")
+    .replace(/^\/\/#use XS$/m, "//#use XS\nconst NUM = { n: { label: 'Balls', min: 8, max: 400, step: 1, col: '#46d9ff', text: v => String(v) } };\n"
+      + 'const sOf = (o, v) => v, vOf = (o, s) => s;\nconst setNum = (key, v, ui) => setN(v, ui);\n//#use numOf\nfunction setN(v) { X.n = Math.round(Math.min(400, Math.max(8, +v))); }')
+    .replace('      ...ctlsOf(X.scene)', "      { num: 'n' },\n      ...ctlsOf(X.scene)");
+  ok(/\{ num: 'n' \}/.test(e4t) && /^const NUM = /m.test(e4t) && /^\/\/#use numOf$/m.test(e4t), 'F1: the made-up slider is written into the template\'s explore (the template changed under the test?)');
+  fs.writeFileSync(e4, e4t);
+  const build = () => { const r = spawnSync(process.execPath, [path.join(src, 'build.mjs'), '--root', ROOT], { cwd: ROOT, encoding: 'utf8' }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
+  let r = build();
+  ok(r.code === 1 && /PANES holds a num row \(the headset's panel, drawPane\), which draws with numRow\b/.test(r.out) && /add the line \/\/#use numRow to engine\/e6_panels\.js/.test(r.out)
+    && /takes the default: copy tools\/engine\/defaults\/e6_panels\.js into packages\/numx\/src\/engine\//.test(r.out), 'F1: a num row without numRow refused by the build, naming the part, the //#use line and the default to copy', r.out);
+  ok(!fs.existsSync(path.join(pkg, 'main.js')), 'F1: the refused build wrote no main.js');
+  const def = fs.readFileSync(path.join(ROOT, 'tools', 'engine', 'defaults', 'e6_panels.js'), 'utf8'), withNum = def.replace(/^(\/\/#use drawTabPane drawPane .*)$/m, '$1 numRow');
+  ok(withNum !== def, 'F1: the default e6_panels.js has its drawPane line (the default changed under the test?)');
+  fs.writeFileSync(e6, withNum);
+  r = build();
+  ok(r.code === 0 && /wrote packages\/numx\/main\.js/.test(r.out), 'F1: with //#use numRow in its own e6_panels.js it builds', r.out);
+  fs.writeFileSync(e4, e4t.replace(/^const NUM = .*\n/m, ''));
+  r = build();
+  ok(r.code === 1 && /reads NUM\b/.test(r.out) && /declares no NUM/.test(r.out) && /engine\/e4_explore\.js/.test(r.out), 'F1: a num row without the story\'s NUM refused, saying where to declare it', r.out);
+  fs.writeFileSync(e4, e4t);
+  // needs: too low refused by the plain build with the lowest it can state; that lowest builds quietly; higher, a note
+  sj(300);
+  r = build();
+  const fl = /the lowest needs packages\/numx can state is (\d+) \(/.exec(r.out);
+  ok(r.code === 1 && /story\.json's needs is 300, but main\.js names /.test(r.out) && fl && +fl[1] >= 321 && +fl[1] <= shell, 'F1: needs too low refused by the plain build, with the lowest it can state', r.out);
+  if (fl) {
+    sj(+fl[1]);
+    r = build();
+    ok(r.code === 0 && !/needs/.test(r.out), 'F1: the lowest it can state builds without a word on needs', r.out);
+    sj(+fl[1] + 1);
+    r = build();
+    ok(r.code === 0 && new RegExp(`note: packages/numx: story\\.json's needs is ${+fl[1] + 1}; the parts and rows the build checks ask for ${fl[1]} `).test(r.out), 'F1: a higher needs builds, with a note naming the lowest', r.out);
+    const c = spawnSync(process.execPath, [path.join(src, 'build.mjs'), '--root', ROOT, '--check'], { cwd: ROOT, encoding: 'utf8' });
+    ok(c.status === 0, 'F1: --check passes on what the plain build wrote', c.stdout);
+  }
+  sj(shell);
+  build();
+  // check.mjs: PLAYWRIGHT_MODULE that cannot be loaded names the fix; new.mjs's placeholders warned
+  r = spawnSync(process.execPath, [path.join(here, 'check.mjs'), pkg, '--load'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, PLAYWRIGHT_MODULE: path.join(TMP, 'none', 'index.mjs') } });
+  ok(r.status === 1 && /could not start Chromium through Playwright: .*PLAYWRIGHT_MODULE names .*which Node cannot load: give a copy's index\.mjs/.test(r.stdout) && /AUTHORING\.md, section 10/.test(r.stdout), 'F1: check.mjs --load names the fix when Playwright cannot be loaded', r.stdout);
+  sj(shell, { kick: 'FILL IN: a short line above the title' });
+  r = spawnSync(process.execPath, [path.join(here, 'check.mjs'), pkg], { cwd: ROOT, encoding: 'utf8' });
+  ok(r.status === 0 && /^warn \S*numx\/story\.json: kick still says "FILL IN: a short line/m.test(r.stdout), 'F5: check.mjs warns on a field new.mjs left to fill', r.stdout);
+  sj(shell);
+  if (!process.argv.includes('--no-browser')) {
+    const load = () => spawnSync(process.execPath, [path.join(here, 'check.mjs'), pkg, '--load'], { cwd: ROOT, encoding: 'utf8', timeout: 280000 });
+    r = load();
+    ok(r.status === 0 && /the headset's panel painted 2 times \(the story, 1 tab\)/.test(r.stdout), 'F1 (browser): check.mjs --load passes with the slider, the headset\'s panel painted in the story and on the tab', r.stdout + (r.stderr || ''));
+    // a row whose headset drawing throws: the page is fine, only the panel fails
+    fs.writeFileSync(e4, e4t.replace("      { num: 'n' },", "      { num: 'n' },\n      { html: () => '', draw: () => { throw new Error('a panel row that throws'); } },"));
+    build();
+    r = load();
+    ok(r.status === 1 && /FAIL \S*numx \(loaded\) desktop: the headset's panel throws when painted \(explore's tab scenes\): Error: a panel row that throws/.test(r.stdout), 'F1 (browser): a row that throws in the headset\'s panel fails check.mjs --load, naming the tab', r.stdout + (r.stderr || ''));
+  } else console.log('(--no-browser: check.mjs --load on the slider package left out)');
+  fs.rmSync(TMP, { recursive: true, force: true });
 }
 
 console.log(bad ? `${checks - bad} of ${checks} checks passed, ${bad} FAILED` : `${checks} of ${checks} checks passed`);

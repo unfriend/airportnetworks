@@ -219,7 +219,11 @@ whole (no `engine` in `story.json`) gets a note instead: its own code cannot be 
 parts themselves are read by `node tools/packages/check.mjs --engine` (each part of `tools/engine/e*.js` by itself, and
 `kit.js`; each warning names its file, line and part; exits 0). With `--load` it also serves
 the app, opens the package headless (as `tools/engine/same.mjs` does), waits for it to load, plays a moment, opens explore
-mode and fails on any console error.
+mode and fails on any console error; since F1 (8 December 2026) it also paints the headset's main panel on the page as a
+headset does (`panelTick(XR.main, now, true)`, and the foot), once during the story and once on each of explore mode's
+tabs (`TABS`, each picked by `pickTab`), and fails on a throw there, naming the tab (`--shots` keeps each panel's picture).
+A Playwright it cannot load is a failure that says how to get one (the checkout's `node_modules` link,
+`PLAYWRIGHT_MODULE`). A `story.json` field that still says *FILL IN* (`tools/packages/new.mjs`'s placeholders) is warned.
 
 ## Frame time in a headset: a checklist (details: `docs/agents/stories.md`, "Frame time in a headset")
 

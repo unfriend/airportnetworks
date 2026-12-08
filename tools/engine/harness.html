@@ -237,7 +237,11 @@ function frame1(now) {
   info.textContent = `${key}: ${keys.join('+')} · build ${buildMs.toFixed(0)} ms${buildFrames ? ` (${buildFrames} frames)` : ''} · ${I.calls} calls · ${I.triangles} tris · ${I.points} pts · ${I.lines} lines · t=${t.toFixed(2)}`;
   sig0 = sig; sig = `${I.calls} draws, ${I.triangles} triangles, ${I.points} points, ${I.lines} lines`;
   if (!refused) window.__stats = { key, sets: keys, build: mode, buildMs, buildFrames, calls: I.calls, tris: I.triangles, pts: I.points, lns: I.lines, frameMs: ms / frames, t,
-    params: Object.fromEntries(keys.map(k => [k, GL.sets[k].params])), cams: Object.fromEntries(keys.map(k => [k, Object.keys(GL.sets[k].cam || {})])) };
+    params: Object.fromEntries(keys.map(k => [k, GL.sets[k].params])), cams: Object.fromEntries(keys.map(k => [k, Object.keys(GL.sets[k].cam || {})])),
+    // (F1, 8 December 2026) the params as drawn: each set's own with the values S gave it (p= and params= over the defaults),
+    // and those asked that no set declares, as read
+    drawn: Object.assign(Object.fromEntries(keys.map(k => [k, Object.fromEntries(Object.keys(GL.sets[k].params).map(n => [n, S[n]]))])),
+      Object.keys(given).some(n => !known.has(n)) ? { '(asked)': Object.fromEntries(Object.keys(given).filter(n => !known.has(n)).map(n => [n, S[n]])) } : {}) };
   // (ready after the third frame, and three more once a load the set asked of the shell has come: needBodies)
   settled = HOST.pending.size ? 0 : settled + 1;
   if (frames >= 3 && settled >= 3 && !window.__ready) {
