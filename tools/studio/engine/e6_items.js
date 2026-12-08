@@ -1863,8 +1863,9 @@ function undoList(list) {
   for (const u of list.slice().reverse()) {
     // (a screen's play state is never taken back by Undo: what the bar did since stays, v143)
     if (u.kind === 'v' && u.before) { const cur = STU.items.get(u.id); if (cur && cur.kind === 'v') u.before = Object.assign({}, u.before, { play: cur.rec.play }); }
-    // (nor a data network's card's place, which anyone moves: V2, e6zp_dnet.js)
-    if (u.kind === 'w' && u.before) { const cur = STU.items.get(u.id), b = Object.assign({}, u.before); delete b.card; if (cur && cur.kind === 'w' && cur.rec.card) b.card = cur.rec.card; u.before = b; }
+    // (nor a data network's card's place, which anyone moves: V2, e6zp_dnet.js; a move to the circle's step takes it back with
+    // its network: circleBack, e6d_shapes.js)
+    if (u.kind === 'w' && u.before) { const cur = STU.items.get(u.id), b = Object.assign({}, u.before); delete b.card; if (cur && cur.kind === 'w' && cur.rec.card) b.card = u.circ ? circleBack(cur.rec.card, u.circ, u.before.card) : cur.rec.card; u.before = b; }
     if (u.kind === 'set') putSettings(u.before); else if (u.before) putItem(u.id, u.kind, u.before); else removeItem(u.id);
   }
   for (const it of STU.items.values()) { if (it.cutNote) it.cutNote = ''; if (it.note) it.note = ''; }   // (a cut-out, or a group's member, held at a limit by a sizing: undone)

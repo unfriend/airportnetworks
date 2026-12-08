@@ -230,14 +230,21 @@ function hooksOff() { HOOK.hide = false; HOOK.occ = null; hookCall('hide', false
 // moving or turning the circle moves nothing of it. A layout made before v125 was placed round its circle (the scene's
 // origin at the circle's spot, facing its way). Move the scene to this circle (the Scene pane while editing at a studio
 // station in a room, page and headset alike) puts it back there: every item's placed pose taken through this circle's
-// spot (x' = spot + its turn x): the objects', shapes' and empties' places and turns, the cubes' places and yaws, the
-// sounds' places (one following something keeps its offset on it; its own place is where it stands when what it follows
-// is not there) and a sound's own recorded path (its keys are in the scene's axes: turned with it). Nothing in an
-// item's own frame changes (cut-outs, offsets, the others' paths, motions, behaviours). One change (one Undo step),
-// every record written, for everyone at the circle and saved as any change. Refused while the scene is locked (Lock
-// this story: not offered then, editing being off) or while an item is locked in place (it says which)
+// spot (x' = spot + its turn x): the objects', shapes', empties', paintings', screens', link cards' and data networks'
+// places and turns (SM, the owner, 8 December 2026: "Move them too"; a data network's card where it was left, its record's
+// card in the items' frame as its place is, with it), the cubes' places and yaws, the sounds' places (one following
+// something keeps its offset on it; its own place is where it stands when what it follows is not there), a sound's own
+// recorded path (its keys are in the scene's axes: turned with it) and a linked copy's pose (P5). Every kind with a place
+// (GROUP_KINDS); a group, a sequence and a network have none. Nothing in an item's own frame changes (cut-outs, offsets,
+// the others' paths, motions, behaviours, a data network's nodes, pictures and labels). One change (one Undo step), every
+// record written, for everyone at the circle and saved as any change. Refused while the scene is locked (Lock this
+// story: not offered then, editing being off), while an item is locked in place (it says which; a screen, link card or
+// data network in a locked group too, since SM) or while a change is open here (something carried or recorded: its step
+// would take the move in without the moved items' places, so Undo could not take them back)
 const CIRC = { note: '', c: '', at: 0, sc: '' };
-const CIRC_KINDS = ['o', 'p', 'e', 'c', 's', 'd'];
+// (the kinds a group holds are the kinds with a place: one list, so a new one moves too; circleMove reads each one's p, a
+// cube's yaw, a sound's p alone, every other's q)
+const CIRC_KINDS = GROUP_KINDS;
 // what the last press came to, on the Scene pane for 12 s (for that scene only)
 function circleSay(note, c) {
   Object.assign(CIRC, { note, c, at: performance.now(), sc: STU.scene });
@@ -266,6 +273,9 @@ function circleCan() {
   if (!S) return null;
   const its = [...STU.items.values()].filter(it => CIRC_KINDS.includes(it.kind));
   if (!its.length) { circleSay('Nothing is placed here yet.', 'muted'); return null; }
+  // (a change open here, a hand or a drag carrying something or Record to Stop running: change() would join it, its step
+  // knowing only its own items, so the move could not be taken back; and a data network's card would not go back with it)
+  if (SNAP) { circleSay('Refused (nothing moved): something here is still carried or recorded. Press it again once that ends.', 'amber'); return null; }
   const held = [];
   for (const it of its) for (const n of lockNames(it)) if (!held.includes(n)) held.push(n);
   if (held.length) {
@@ -298,21 +308,37 @@ function circleMove(S, pm) {
   const c = Math.cos(S.yaw), sn = Math.sin(S.yaw), r = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), S.yaw);
   const at = p => [clamp(S.x + c * p[0] + sn * p[2], -1000, 1000), p[1], clamp(S.z - sn * p[0] + c * p[2], -1000, 1000)];
   const turned = q => r.clone().multiply(new THREE.Quaternion().fromArray(q)).normalize().toArray();
-  // (and a linked copy's pose with its items, P5: its next version is put where it stands then; a copy none of whose members
-  // moves here (screens, link cards, data networks only) keeps its pose, as they keep their places)
+  // (a data network's card where it was left: its place and turn as the network's, its moment kept, no longer held)
+  const cardAt = C => Object.assign({ p: at(C.p), q: turned(C.q) }, C.ts !== undefined ? { ts: C.ts } : {});
+  // (and a linked copy's pose with its items, P5: its next version is put where it stands then; every member kind moves
+  // here (SM: screens, link cards and data networks too), so a copy with any member moves its pose)
   const gs = [...STU.items.values()].filter(g => g.kind === 'g' && g.rec.pf && members(g).some(m => CIRC_KINDS.includes(m.kind)));
+  const last = UNDO[UNDO.length - 1];
   change(() => {
     for (const it of its) {
       const R = it.rec;
       if (it.kind === 'c') setRec(it.id, { p: at(R.p), yaw: R.yaw + S.yaw });
       else if (it.kind === 's') setRec(it.id, Object.assign({ p: at(R.p) }, R.path ? { path: pm && pm.has(it.id) ? pm.get(it.id).path : pathTurned(R.path, r.toArray()) } : {}));
-      else setRec(it.id, { p: at(R.p), q: turned(R.q) });
+      else setRec(it.id, Object.assign({ p: at(R.p), q: turned(R.q) }, it.kind === 'w' && R.card ? { card: cardAt(R.card) } : {}));
     }
     for (const g of gs) setRec(g.id, { pf: Object.assign({}, g.rec.pf, PREF.poseMoved(g.rec.pf, [0, 0, 0], [S.x, 0, S.z], S.yaw, 1)) });
   }, its.map(it => it.id).concat(gs.map(g => g.id)));
+  // (Undo keeps a data network's card where it stands now (V2: anyone moves it, undoList); in this step it goes back with its
+  // network instead: each data network's entry keeps the circle and the card the move wrote (null: none), for circleBack)
+  const step = UNDO[UNDO.length - 1];
+  if (step && step !== last) for (const u of step) { const it = u.kind === 'w' && u.before ? STU.items.get(u.id) : null; if (it && it.kind === 'w') u.circ = { x: S.x, z: S.z, yaw: S.yaw, card: it.rec.card || null }; }
   circleSay(`Moved: ${its.length} item${its.length === 1 ? '' : 's'} now stand${its.length === 1 ? 's' : ''} round this circle (Undo takes it back).` + (pm && pm.size ? ` ${pm.size === 1 ? 'A sound\'s recorded path kept as a file was' : pm.size + ' sounds\' recorded paths kept as files were'} turned into a new file.` : ''), 'muted');
   sfxAct('place', 'world', null);
   return true;
+}
+// (undoList, e6_items.js) a data network's card on Undo of a move to the circle (C: its entry's circ): the card as the move
+// left it goes back as it was before (was); one moved by hand since (or left somewhere first after the move) goes back
+// through the circle as its network does, so it stays where it was left beside it
+function circleBack(now, C, was) {
+  if (was && NETVS.samePose(now, C.card)) return was;
+  const c = Math.cos(C.yaw), sn = Math.sin(C.yaw), dx = now.p[0] - C.x, dz = now.p[2] - C.z;
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -C.yaw).multiply(new THREE.Quaternion().fromArray(now.q)).normalize().toArray();
+  return Object.assign({ p: [clamp(c * dx - sn * dz, -1000, 1000), now.p[1], clamp(sn * dx + c * dz, -1000, 1000)], q }, now.ts !== undefined ? { ts: now.ts } : {});
 }
 function circleBlocks(B, st) {
   if (!st || !circleSpot()) return;

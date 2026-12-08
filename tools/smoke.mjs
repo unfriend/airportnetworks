@@ -34,7 +34,7 @@
 // --only 'studio links': link cards and the shell's link gate (HOST.link): the address rule, a page's click, a pretend headset's two presses, the kept place, v297;
 // --only 'studio datanet': data networks (kind w, slice N2): the test scene's pack and tables, pointing, selecting, the card, its picture and link, the room's wr.<id>, a pretend headset's hands)
 // --only 'studio dnetconv': a dataset converted in the Upload pane (slice N3): its row, Cancel, uploaded into data/<name>/ with a relay of its own, placed and picked, again replaced; a ZIP download without a relay; an upload answered 503 once sent again, Cancel during a wait to try again
-// --only 'studio prefabs': prefabs (slices P1 and P2, 7 December 2026): Save as prefab... (a group's card, an item's), the file, the shelf, placing (fresh ids, references kept inside each copy, one Undo step), a full scene, &visit, a read-only source, Remove, another scene's prefab with its files brought in, a pretend headset off the origin; slices P3 and P4 (8 December 2026): a picture taken as it is saved (on a page and in the pretend headset; not mostly background; its members' materials as a model picture's), shown on its card here and in another scene, one saved before P3 still shown, Remove taking its picture too; Download (one ZIP) and Upload a prefab... into another scene (a name clash under from-<scene>/, the same file used), again (nothing written), the Upload pane's prefab row, neither offered in a headset; slice P5 (8 December 2026): linked copies (the link kept, carried by the room, moved with its copy, Duplicate's; the prefab saved again followed in place by every copy as one Undo step, Undo keeping the old; Unlink; a hand change unlinking; Save as prefab... from a copy under another name and under its prefab's, in its own frame; the layout saved and read again; the prefab removed)
+// --only 'studio prefabs': prefabs (slices P1 and P2, 7 December 2026): Save as prefab... (a group's card, an item's), the file, the shelf, placing (fresh ids, references kept inside each copy, one Undo step), a full scene, &visit, a read-only source, Remove, another scene's prefab with its files brought in, a pretend headset off the origin; slices P3 and P4 (8 December 2026): a picture taken as it is saved (on a page and in the pretend headset; not mostly background; its members' materials as a model picture's), shown on its card here and in another scene, one saved before P3 still shown, Remove taking its picture too; Download (one ZIP) and Upload a prefab... into another scene (a name clash under from-<scene>/, the same file used), again (nothing written), the Upload pane's prefab row, neither offered in a headset; slice P5 (8 December 2026): linked copies (the link kept, carried by the room, moved with its copy, Duplicate's; the prefab saved again followed in place by every copy as one Undo step, Undo keeping the old; Unlink; a hand change unlinking; Save as prefab... from a copy under another name and under its prefab's, in its own frame; the layout saved and read again; the prefab removed); row SM (8 December 2026): Move the scene to this circle moving a screen, a link card and a data network (its card where it was left), a linked copy of only those its pose, Undo taking the card back with its network; refused for a locked screen, their locked plain group and a change open here
 // A step that throws fails with its message and the run goes on (v218); --only that matches no block or step fails.
 // --skip-missing: what this machine lacks (ffmpeg for the studio's screens, a shell without HOST.collab.trkIn) is skipped
 // and stays green; without it, a missing one fails (v218).
@@ -15692,6 +15692,131 @@ if (runs('studio prefabs')) {
         if (J(man) !== '[true,false,false]') out.push('Manage prefabs... in the headset (laptop words, Download, Upload): ' + J(man));
       } finally { await hctx.close(); }
       bad(out, 'headset');
+    });
+
+    // Move the scene to this circle (row SM; the owner, 8 December 2026: "Move them too"): screens, link cards and data
+    // networks move with the rest (a data network's card where it was left too: V2's record card) and a linked copy made only
+    // of them moves its pose (P5). A pretend circle as the recorder's step has it (atStation, circleSpot), its spot off the
+    // origin and turned by no multiple of 90 degrees; everything locked by the steps before unlocked first, as the move
+    // refuses while anything is locked in place
+    await step('studio prefabs: Move the scene to this circle (SM): a locked screen refuses, naming it, nothing moved, as their locked plain group does for them, naming it, and a change open here (something carried); then a screen, a link card and a data network move with every placed item (places through the spot, turns with it), the data network\'s card where it was left with it (its moment kept), and a linked copy made only of a screen, a link card and a data network moves its pose (still linked, its members where its pose puts its version), one Undo step; Undo takes it all back, a card moved by hand since going back with its network (where it was left beside it), and, not moved since, exactly as it was', async () => {
+      const out = [];
+      // (Panels: a screen, a link card and a data network (its card left beside it), grouped, saved as a prefab and placed: a
+      // linked copy of nothing but those kinds)
+      await ss(`(setEdit(true), select(''), change(() => {
+        for (const it of [...STU.items.values()]) if (it.rec.locked) setRec(it.id, { locked: undefined });
+        putItem('scr901', 'v', norm('v', { name: 'Panel screen', p: [-2, 1.6, 3], q: [0, 0.3827, 0, 0.9239], w: 1.2, list: ['tone.wav'] }));
+        putItem('lnk901', 'k', norm('k', { name: 'Panel link', p: [-1, 1.4, 3], q: [0, 0, 0, 1], title: 'Panels', to: 'https://stories.lbi-netmed.com/' }));
+        putItem('dnt901', 'w', norm('w', { name: 'Panel net', p: [-3, 1.2, 4], q: [0, -0.2588, 0, 0.9659], w: 1.5, src: 'data/panels', card: { p: [-2.1, 1.3, 4.2], q: [0, 0.1305, 0, 0.9914], ts: 1765000000000, h: 1 } }));
+        putItem('pgr901', 'g', norm('g', { name: 'Panels', items: ['scr901', 'lnk901', 'dnt901'] }));
+      }), 0)`);
+      const made = await ss(`['scr901', 'lnk901', 'dnt901', 'pgr901'].map(id => STU.items.has(id))`);
+      if (made.some(x => !x)) { bad(['not made (screen, link card, data network, group): ' + J(made)], 'SM'); return; }
+      const sv = await ss(`STUDIO.prefab.save('pgr901', 'Panels', 'number')`);
+      const C = sv === 'prefabs/Panels.json' ? await ss(`STUDIO.prefab.place('prefabs/Panels.json')`) : '';
+      const pc = C ? await ss(`(async () => { const f = STU.fileMap.get('prefabs/Panels.json'), c = f ? pfRead(STU.scene, f, true) : null; if (c && c.state === 'loading') await c.p;
+        const g = STU.items.get(${J(C)}); return [c && c.state, !!(g && g.rec.pf && !g.rec.pf.off), g ? members(g).map(m => m.kind).sort().join() : '']; })()`) : null;
+      if (!C || !pc || pc[0] !== 'ok' || !pc[1] || pc[2] !== 'k,v,w') { bad(['Panels not saved and placed as a linked copy of a screen, a link card and a data network: ' + J([sv, C, pc, await ss('PFB.note'), await ss('PFB.say')])], 'SM'); return; }
+      const S = { x: 2.2, z: -1.3, yaw: 1.9 };
+      const R = await ss(`(() => {
+        const S = ${J(S)}, as = atStation, cs = circleSpot, out = {};
+        const recs = () => new Map([...STU.items.values()].map(it => [it.id, JSON.parse(JSON.stringify(it.rec))]));
+        const c = Math.cos(S.yaw), sn = Math.sin(S.yaw), r = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), S.yaw);
+        const at = p => [S.x + c * p[0] + sn * p[2], p[1], S.z - sn * p[0] + c * p[2]], dP = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+        const Q = a => new THREE.Quaternion().fromArray(a).normalize(), ang = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(Q(a).dot(Q(b)))));
+        const turned = q => r.clone().multiply(Q(q)).normalize().toArray(), wrap = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+        atStation = () => true; circleSpot = () => S;
+        try {
+          // (a locked screen: refused in words, nothing moved, no step)
+          setRec('scr901', { locked: true });
+          const l0 = UNDO[UNDO.length - 1], p0 = JSON.stringify(STU.items.get('scr901').rec.p);
+          CIRC.note = ''; sceneToCircle();
+          out.refused = [CIRC.note, UNDO[UNDO.length - 1] === l0, JSON.stringify(STU.items.get('scr901').rec.p) === p0];
+          setRec('scr901', { locked: undefined });
+          // (their own group, Panels, a plain one (saving it as a prefab links nothing): locked, it refuses the move for them,
+          // naming it (new with SM: before, the move left a screen, a link card and a data network where they stood))
+          const pk0 = JSON.stringify(STU.items.get('lnk901').rec.p), pw0 = JSON.stringify(STU.items.get('dnt901').rec.p);
+          out.plain = !STU.items.get('pgr901').rec.pf;
+          setRec('pgr901', { locked: true });
+          CIRC.note = ''; sceneToCircle();
+          out.grp = [CIRC.note, UNDO[UNDO.length - 1] === l0, JSON.stringify(STU.items.get('lnk901').rec.p) === pk0, JSON.stringify(STU.items.get('dnt901').rec.p) === pw0];
+          setRec('pgr901', { locked: undefined });
+          // (a change open here, a hand carrying the link card: refused, as its step would take the move in without the moved
+          // items' places; nothing moved, and the open change ends with no step)
+          beginChange(['lnk901']);
+          CIRC.note = ''; const so = sceneToCircle(), sn0 = CIRC.note, mv0 = JSON.stringify(STU.items.get('dnt901').rec.p) !== pw0;
+          endChange();
+          out.open = [so, sn0, !mv0, UNDO[UNDO.length - 1] === l0];
+          // (the move: every placed item through the spot, one step)
+          const B = recs(), last = UNDO[UNDO.length - 1];
+          CIRC.note = ''; out.ok = sceneToCircle(); out.note = CIRC.note;
+          const A = recs(), step = UNDO[UNDO.length - 1];
+          out.one = !!step && step !== last;
+          out.stepIds = step ? step.map(u => u.id) : [];
+          out.circ = step ? step.filter(u => u.kind === 'w').map(u => [u.id, !!u.circ, !!(u.circ && u.circ.card)]).sort() : [];
+          let wp = 0, wq = 0;
+          const left = [], kinds = new Set();
+          for (const [id, b] of B) {
+            const it = STU.items.get(id), a = A.get(id);
+            if (!it || !GROUP_KINDS.includes(it.kind) || !Array.isArray(b.p)) continue;
+            kinds.add(it.kind);
+            const d = dP(a.p, at(b.p));
+            wp = Math.max(wp, d);
+            if (d > 0.0015) left.push(id + ' (' + it.kind + ')');
+            if (Array.isArray(b.q)) wq = Math.max(wq, ang(a.q, turned(b.q)));
+            if (it.kind === 'c') wq = Math.max(wq, wrap(a.yaw - b.yaw - S.yaw));
+          }
+          out.moved = { mm: +(wp * 1000).toFixed(3), turn: +wq.toFixed(5), left, kinds: [...kinds].sort().join() };
+          // (the data network's card where it was left: through the spot, its moment kept, no longer held)
+          const bc = B.get('dnt901').card, ac = A.get('dnt901').card;
+          out.card = ac ? [+(dP(ac.p, at(bc.p)) * 1000).toFixed(3), +ang(ac.q, turned(bc.q)).toFixed(5), ac.ts === bc.ts, bc.h === 1 && ac.h === undefined] : null;
+          // (the linked copy: its pose with it, still linked, its members where its pose puts its version)
+          const g = STU.items.get(${J(C)}), bp = B.get(${J(C)}).pf, ap = A.get(${J(C)}).pf, pc = pfRead(STU.scene, STU.fileMap.get(ap.path), true);
+          out.pose = [+(dP(ap.at, at(bp.at)) * 1000).toFixed(3), +wrap(ap.yaw - bp.yaw - S.yaw).toFixed(5), ap.s === bp.s, !ap.off, members(g).map(m => m.id)];
+          if (pc.state === 'ok') {
+            const prs = readLayout(pc.j).items.filter(x => x.kind !== 'g' && ap.pids.includes(x.id)), map = new Map(ap.pids.map((p, i) => [p, ap.ids[i]]));
+            out.off = Math.round(1000 * Math.max(...PREF.posed(PREF.remap(prs, map), ap).map(x => { const it = STU.items.get(x.id); return it ? dP(x.rec.p, it.rec.p) : 1e3; })));
+          } else out.off = 'the prefab not read: ' + pc.state;
+          // (the card moved by hand half a metre along the room's x (V2: no Undo step), then Undo: every record back as it was
+          // but that card, which goes back through the circle with its network: half a metre along the scene's turned x from
+          // where it was, its turn as it was, its moment the hand's)
+          const hc = { p: [ac.p[0] + 0.5, ac.p[1], ac.p[2]], q: ac.q, ts: Date.now() };
+          dnCardMove(STU.items.get('dnt901'), hc);
+          // (and the copy's data network, whose card stood beside it, its card first left 1 m along the room's x from its middle)
+          const cw = members(g).find(m => m.kind === 'w').id, aw = A.get(cw).p, hw = { p: [aw[0] + 1, 1.3, aw[2]], q: [0, 0, 0, 1], ts: Date.now() };
+          dnCardMove(STU.items.get(cw), hw);
+          const n2 = UNDO.length; undo();
+          const U = recs(), diff = [];
+          for (const [id, b] of B) { const x = Object.assign({}, b), y = Object.assign({}, U.get(id) || {}); if (id === 'dnt901' || id === cw) { delete x.card; delete y.card; } if (JSON.stringify(x) !== JSON.stringify(y)) diff.push(id); }
+          for (const id of U.keys()) if (!B.has(id)) diff.push('+' + id);
+          const uc = U.get('dnt901').card, uw = U.get(cw).card, bw = B.get(cw).p;
+          out.undo = [n2 - UNDO.length, diff, uc ? [+(dP(uc.p, [bc.p[0] + 0.5 * c, bc.p[1], bc.p[2] + 0.5 * sn]) * 1000).toFixed(3), +ang(uc.q, bc.q).toFixed(5), uc.ts === hc.ts] : null,
+            uw ? [+(dP(uw.p, [bw[0] + c, 1.3, bw[2] + sn]) * 1000).toFixed(3), +ang(uw.q, [0, -Math.sin(S.yaw / 2), 0, Math.cos(S.yaw / 2)]).toFixed(5)] : null];
+          // (moved again and Undo at once: every record exactly as it was, the card too)
+          const B2 = recs();
+          CIRC.note = ''; sceneToCircle();
+          const moved2 = dP(STU.items.get('dnt901').rec.card.p, B2.get('dnt901').card.p) > 0.1;
+          undo();
+          const U2 = recs(), diff2 = [];
+          for (const [id, b] of B2) if (JSON.stringify(b) !== JSON.stringify(U2.get(id))) diff2.push(id);
+          out.again = [moved2, diff2];
+        } finally { atStation = as; circleSpot = cs; CIRC.note = ''; }
+        return out;
+      })()`);
+      if (!/^Refused: Panel screen is locked in place: the scene does not move until that is unlocked\.$/.test(R.refused[0]) || !R.refused[1] || !R.refused[2]) out.push('a locked screen (the note, no step, not moved): ' + J(R.refused));
+      if (!R.plain || !/^Refused: Panels is locked in place: the scene does not move until that is unlocked\.$/.test(R.grp[0]) || !R.grp[1] || !R.grp[2] || !R.grp[3]) out.push('their plain group Panels locked (not linked, the note, no step, the link card and the data network not moved): ' + J([R.plain, R.grp]));
+      if (R.open[0] !== false || !/^Refused \(nothing moved\): something here is still carried or recorded\. Press it again once that ends\.$/.test(R.open[1]) || !R.open[2] || !R.open[3]) out.push('a change open here (pressed, the note, nothing moved, no step after it ends): ' + J(R.open));
+      if (!R.ok || !/^Moved: \d+ items now stand round this circle \(Undo takes it back\)\.$/.test(R.note) || !R.one) out.push('the move (pressed, its note, one step): ' + J([R.ok, R.note, R.one]));
+      const ms = R.pose[4];
+      const cw = R.circ.find(x => x[0] !== 'dnt901');
+      if (!['scr901', 'lnk901', 'dnt901', C].concat(ms).every(id => R.stepIds.includes(id)) || R.circ.length !== 2 || J(R.circ.find(x => x[0] === 'dnt901')) !== '["dnt901",true,true]' || !cw || !ms.includes(cw[0]) || !cw[1] || cw[2]) out.push('the step (the screen, link card, data network, the copy and its members; each data network\'s entry with the circle, the card the move wrote kept for Undo): ' + J([R.stepIds, R.circ]));
+      if (R.moved.left.length || !(R.moved.mm <= 1.5) || !(R.moved.turn < 1e-3) || !['k', 'v', 'w'].every(k => R.moved.kinds.split(',').includes(k))) out.push('every placed item through the spot (mm, turn, left behind, kinds): ' + J(R.moved));
+      if (!R.card || !(R.card[0] <= 1.5) || !(R.card[1] < 1e-3) || !R.card[2] || !R.card[3]) out.push('the data network\'s card (mm, turn, its moment kept, no longer held): ' + J(R.card));
+      if (!(R.pose[0] <= 1.5) || !(R.pose[1] < 1e-3) || !R.pose[2] || !R.pose[3] || !(R.off <= 3)) out.push('the linked copy of a screen, a link card and a data network (its pose mm, turn, size, still linked; its members off its pose, mm): ' + J([R.pose, R.off]));
+      if (R.undo[0] !== 1 || R.undo[1].length || !R.undo[2] || !(R.undo[2][0] <= 2) || !(R.undo[2][1] < 1e-3) || !R.undo[2][2] || !R.undo[3] || !(R.undo[3][0] <= 2) || !(R.undo[3][1] < 1e-3)) out.push('Undo after the cards were moved by hand (one step, records not back, the card off where it was left beside it mm, turn, its moment the hand\'s; the copy\'s card first left after the move: mm, turn): ' + J(R.undo));
+      if (!R.again[0] || R.again[1].length) out.push('moved again and Undo at once (the card moved, records not exactly back): ' + J(R.again));
+      await ss(`(select(''), 0)`);
+      bad(out, 'SM');
     });
   } finally {
     bad(perr, 'the page');
