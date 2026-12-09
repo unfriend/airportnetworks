@@ -239,6 +239,15 @@ name the owner gave its headset, checked and listed beside it and on its page's 
 helper's `/adb` lines. Notes keep a replay snapshot (`snap`, at most 24 KB, checked; dropped with `warn` when it is not
 right) only on a relay with `--bench` (another drops it without a word), and a failed test line's tag (`check`).
 
+**The helper's output** (9 December 2026, `tools/bench/SPEC.md` 40): on a relay with `--bench`, behind the password like every
+bench path, `POST`/`GET /api/bench/jobs/<id>/systrace/<i>/raw` and `.../names` keep a system trace's raw text and its names
+file, gzip-compressed, beside a running adb job's `systrace` step (the id, the step and the part checked before anything is
+read, the file's name the relay's own; at most 48 MB a trace and 4 MB of names, 512 MB in all with the oldest going first,
+each 7 days; the job's `sysraw` lists them), and `POST`/`GET /api/bench/preflight` keeps preflight's newest row of each
+headset (numbers, true or false and fixed words, the Wi-Fi as its signal only, never a network's name; 14 days, in the
+bench's store as `preflight/last.json`). The log says a job's id, a step, a part and its bytes, or a count of rows; never a
+name from them.
+
 **Bench rooms** (R1, December 2026, `tools/bench/SPEC.md` 32): on a relay with `--bench`, `POST /api/bench/rooms
 { hs, version, avoid }` makes a shared room for a page in bench mode (the `room` and `peer` steps): marked as the bench's,
 in no list (`/api/rooms`, `/api/near`, `/api/health`'s count), at most 4 at once, gone `--bench-expire` seconds after it

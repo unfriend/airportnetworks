@@ -8,7 +8,10 @@
 // Exits: 0 done, 1 a job failed or a usage error, 2 the relay refused (401; 404: this relay has no bench; a script job on a
 // relay without --bench-scripts), 3 no headset
 // is listening (checked before sending, and again when a wait ends with the job still queued).
-import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync, createWriteStream } from 'node:fs';
+import { createGunzip } from 'node:zlib';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -18,7 +21,7 @@ import { budgetJob, budgetMd, budgetWrite, budgetStale, readBase, BASE, sizeOf }
 import { replayJob, replayMd, noteOk } from './cmd/replay.mjs';
 import { checksCmd } from './cmd/checks.mjs';
 import { overlayCmd, overlayLine } from './cmd/overlay.mjs';
-import { traceLine, traceMd, systraceLine, systraceMd, recordLine, recordMd, phoneMd, crowdLine, crowdMd, careLine } from './cmd/show.mjs';
+import { traceLine, traceMd, systraceLine, systraceMd, recordLine, recordMd, phoneMd, crowdLine, crowdMd, careLine, sysrawLine, preflightMd, preflightLine } from './cmd/show.mjs';
 import { groupBody, groupRefusal, groupLine, groupMd, groupOf, jobHz, pickScenes, sceneNote } from './cmd/group.mjs';
 
 const NOSCRIPTS = 'This relay runs no scripts: a script step needs a relay started with --bench-scripts (relay/README.md; never the main site\'s relay).';
@@ -138,6 +141,7 @@ function figures(s) {
     case 'replay': return o.story ? `${o.story} ${o.fpSame === false ? '(fingerprint NOT as recorded)' : '(as recorded)'}; ${o.same ? 'same state' : 'state DIFFERS'}${o.err ? `; ${cell(o.err.mm)} mm, ${cell(o.err.deg)} degrees` : ''}` : '';
     case 'trace': return traceLine(o);
     case 'systrace': return systraceLine(o);   // (SPEC 38)
+    case 'preflight': return preflightLine(o);   // (SPEC 40.3)
     case 'record': return recordLine(o);
     // (v296, SPEC 33.5: a crowd's and room people's own figures)
     case 'room': case 'peer': return o.do === 'crowd' || o.do === 'people' ? crowdLine(o) : roomLine(s.cmd, o);
@@ -222,7 +226,8 @@ function showMd(r) {
       if (s.cmd === 'budget' && first('budget')) L.push('', budgetMd([r], null).md.replace(/^# /, '## ').trim());
       if (s.cmd === 'replay' && first('replay')) L.push('', replayMd(r).md.replace(/^# /, '## ').trim());
       if (s.cmd === 'trace') L.push('', traceMd(s.out, s.i));
-      if (s.cmd === 'systrace') L.push('', systraceMd(s.out, s.i));
+      if (s.cmd === 'systrace') { L.push('', systraceMd(s.out, s.i)); const rl = sysrawLine(r, s); if (rl) L.push('', rl); }   // (SPEC 40.1)
+      if (s.cmd === 'preflight' && s.out.name) L.push('', `## Preflight (step ${s.i + 1})`, '', preflightMd([s.out], Date.now()));   // (SPEC 40.3)
       if (s.cmd === 'record') L.push('', recordMd(s.out, s.i, r.id));
     }
   }
@@ -612,11 +617,102 @@ async function runGroup(plan, f) {
   return recs.every(r => r.state === 'done') ? 0 : 1;
 }
 
+// ---- SPEC 40: the helper's output at the relay
+// (40.3) fleet preflight from the cloud: one adb job a headset (--hs <name or id>, or all: every Quest's helper listening beside a
+// page), read only, or with fix=true the same fixes as fleet preflight --fix (the volume read only); refused for a headset whose
+// page runs a job, since a fix mid-measurement changes what it measures. Waits, then prints the rows as preflight does: exit 0
+// every headset ready, 5 problems left, 1 a job failed or a headset was refused
+async function preflightSend() {
+  if (O.to !== 'adb') die('Usage: node tools/bench/bench.mjs send preflight [fix=true] --to adb --hs <name|id|all> (the adb helper\'s step)');
+  if (O.phone) die('Usage: preflight is the Quest\'s helper\'s only (no --phone)');
+  const step = { cmd: 'preflight' };
+  for (const kv of pos.slice(1)) {
+    const i = kv.indexOf('=');
+    if (i < 1 || kv.slice(0, i) !== 'fix') die('Usage: send preflight [fix=true] --to adb --hs <name|id|all> (fix is its only key)');
+    step.fix = parseVal(kv.slice(i + 1));
+    if (typeof step.fix !== 'boolean') die('Usage: fix=true or fix=false');
+  }
+  const s = await heads(), pages = s.headsets || [];
+  const quest = helping(s, '', 'quest').filter(a => /^[a-z0-9]{8}$/.test(a.hs));
+  let want = O.hsAll ? [...new Set(quest.map(a => a.hs))] : O.hs ? [O.hs] : quest.length === 1 ? [quest[0].hs] : [];
+  if (O.hsAll && !want.length) die('No Quest\'s adb helper is listening beside a bench page: nothing to send (node tools/bench/bench.mjs status).', 3);
+  if (!want.length) die(quest.length ? `${quest.length} adb helpers listen: say which with --hs <name or id>, or --hs all.` : NOHELPER, quest.length ? 1 : 3);
+  const nm = hs => nameOf(s, hs) || hs, busy = [];
+  want = want.filter(hs => { const h = pages.find(x => x.hs === hs); if (h && h.job) { busy.push(`${nm(hs)}: its page runs job ${h.job}`); return false; } return true; });
+  for (const b of busy) console.error(`Not sent to ${b} (a measuring job: preflight waits until it has ended; send it again then).`);
+  if (!want.length) die('Nothing sent: every headset named runs a job.', 1);
+  await queueFits(want.length);
+  const ids = [];
+  for (const hs of want) {
+    const job = { v: 1, to: 'adb', hs, label: `preflight ${nm(hs)}${step.fix ? ' with fixes' : ''}`.slice(0, 80), steps: [step], limit: 180 };
+    const id = await postJob(job, Object.assign({}, O, { hs }));
+    ids.push(id);
+    console.error(`Job ${id} queued: ${job.label}`);
+  }
+  if (O['no-wait']) { console.log(ids.join('\n')); return busy.length ? 1 : 0; }
+  const recs = [];
+  for (const id of ids) recs.push(await waitFor(id, WAIT, '', false));
+  const rows = [], bad = [];
+  for (const r of recs) {
+    const st = ((r.result && r.result.steps) || [])[0];
+    if (r.state === 'done' && st && st.ok && st.out && st.out.name) rows.push(st.out);
+    else bad.push(`${r.id} (${clean(r.label || '')}): ${r.lost ? 'lost' : r.state}${(st && st.err) || r.why ? ' (' + clean(String((st && st.err) || r.why)).slice(0, 200) + ')' : ''}`);
+  }
+  if (O.json) console.log(JSON.stringify({ rows, failed: bad, busy }, null, 1));
+  else {
+    if (rows.length) console.log(preflightMd(rows, Date.now()));
+    for (const b of bad) console.log('Failed: ' + b);
+    const unsent = rows.filter(x => !x.sent).map(x => clean(x.name));
+    if (unsent.length) console.log(`Not kept at the relay (the helper said why): ${unsent.join(', ')}.`);
+  }
+  return bad.length || busy.length ? 1 : rows.some(x => (x.problems || []).length) ? 5 : 0;
+}
+// (40.2) the relay's last preflight row of each headset, from fleet preflight or the cloud's step: exit 0 every one ready, 5
+// problems, 3 none kept
+async function preflightCmd() {
+  const r = await call('/api/bench/preflight', undefined, { soft: true });
+  if (r.status === 404 && r.j && r.j.error === 'no such endpoint') die('This relay keeps no preflight tables yet (an older relay): ' + RELAY, 2);
+  if (r.status !== 200) die('The relay answered ' + r.status + (r.j && r.j.error ? ': ' + r.j.error : ''));
+  const rows = (r.j && r.j.rows) || [];
+  if (O.json) { console.log(JSON.stringify(r.j, null, 1)); return rows.length ? 0 : 3; }
+  if (!rows.length) { console.log('No preflight table at the relay yet (each kept 14 days): on the owner\'s computer, node tools/bench/adb/adb.mjs fleet preflight; from here, node tools/bench/bench.mjs send preflight --to adb --hs all.'); return 3; }
+  console.log(preflightMd(rows, +r.j.now || Date.now()));
+  return rows.some(x => (x.problems || []).length) ? 5 : 0;
+}
+// (40.1) a system trace's raw text and the names behind its labels, fetched and unpacked into --out (never into the repository:
+// every process and thread is named in them)
+async function sysrawCmd(id) {
+  if (!O.out) die('Usage: node tools/bench/bench.mjs systrace-raw <job id> [--step <i>] --out <folder> (the raw text names every process and thread: a folder of your own, never the repository)');
+  if (O.step !== undefined && !/^\d{1,3}$/.test(O.step)) die('Usage: --step <the systrace step\'s index, counting from 0>');
+  const r = await call('/api/bench/jobs/' + encodeURIComponent(id)), have = Array.isArray(r.sysraw) ? r.sysraw : [];
+  const sys = (r.steps || []).map((x, i) => (x && x.cmd === 'systrace' ? i : -1)).filter(i => i >= 0);
+  const steps = O.step !== undefined ? [+O.step] : sys;
+  if (!sys.length) die(`Job ${r.id} has no systrace step.`);
+  if (O.step !== undefined && !sys.includes(+O.step)) die(`Job ${r.id}'s step ${O.step} is no systrace step (its systrace steps: ${sys.join(', ')}, counting from 0).`);
+  const why = i => { const st = ((r.result && r.result.steps) || []).find(x => x.i === i), o = st && st.out && st.out.raw; return o && o.sent === false ? 'not sent: ' + clean(String(o.why || '?')) : o && o.sent ? 'sent, no longer kept (7 days, the oldest first past the total)' : r.state === 'running' || r.state === 'queued' ? 'the job is still ' + r.state : st ? (st.ok ? 'none sent (a helper before SPEC 40)' : 'the step failed') : 'the step did not run'; };
+  mkdirSync(O.out, { recursive: true });
+  let n = 0;
+  for (const i of steps) {
+    const parts = ['raw', 'names'].filter(p => have.some(e => e.i === i && e.part === p));
+    if (!parts.length) { console.error(`Step ${i}: no raw trace at the relay (${why(i)}).`); continue; }
+    for (const part of parts) {
+      const buf = await call(`/api/bench/jobs/${r.id}/systrace/${i}/${part}`, undefined, { raw: true });
+      const f = join(O.out, `${r.id}-${i}.systrace${part === 'names' ? '-names' : ''}.txt`);
+      try { await pipeline(Readable.from([buf]), createGunzip(), createWriteStream(f)); } catch (e) { die(`Step ${i}'s ${part === 'names' ? 'names' : 'raw text'} would not unpack: ${e.message}`); }
+      console.log(f);
+      n++;
+    }
+  }
+  if (!n) return 1;
+  console.error('They name every process and thread on the headset: keep them on this computer, never commit or share them.');
+  return 0;
+}
+
 // ---- the command line
 const argv = process.argv.slice(2), cmd = argv[0];
 const flags = new Set(['--no-wait', '--json', '--dry', '--any-fp', '--read', '--play', '--explore', '--phone', '--trace', '--systrace', '--stale', '--no-measure', '--build', '--why']);
 const withVal = new Set(['--need', '--with', '--view', '--hs', '--wait', '--md', '--out', '--state', '--label', '--limit', '--to', '--args', '--open', '--fp', '--cap', '--against',
-  '--sec', '--rounds', '--order', '--settle', '--t', '--tab', '--rays', '--write', '--ttl', '--root', '--version', '--chapters', '--hold']);
+  '--sec', '--rounds', '--order', '--settle', '--t', '--tab', '--rays', '--write', '--ttl', '--root', '--version', '--chapters', '--hold', '--step']);
 const O = {}, pos = [];
 for (let i = 1; i < argv.length; i++) {
   const a = argv[i];
@@ -639,6 +735,8 @@ if (O.hs !== undefined && O.hs.includes(',')) {
   console.error(`--hs: ${O.group.map(h => (h.name ? h.name + ' = ' : '') + h.id).join(', ')} (the first acts).`);
   delete O.hs;
 }
+// (SPEC 40.3: --hs all, every listening Quest's helper, for send preflight only)
+if (O.hs === 'all') { if (!(cmd === 'send' && pos[0] === 'preflight')) die('Usage: --hs all is for send preflight --to adb only'); O.hsAll = true; delete O.hs; }
 if (O.hs !== undefined && !/^[a-z0-9]{8}$/.test(O.hs) && !NAME_RE.test(O.hs)) die('Usage: --hs <a headset\'s or phone\'s id: eight letters and digits, as status lists them; or the name its adb helper goes by, as status lists it>');
 // (L3, SPEC 36.4: a name read as its page's id, from the relay's list of helpers, before anything else)
 if (O.hs !== undefined && !/^[a-z0-9]{8}$/.test(O.hs)) { const id = hsByName(await heads(), O.hs); console.error(`--hs ${O.hs}: the page ${id}.`); O.hs = id; }
@@ -647,6 +745,9 @@ const USAGE = `Usage: node tools/bench/bench.mjs <command>
   status                                    the headsets listening and the adb helpers, each a quest's or a phone's, and the
                                             name each helper goes by; each helper's fleet care: heat, Wi-Fi, free storage,
                                             the app in front, the proximity override (L5, SPEC 39) (exit 3: none)
+  preflight [--json]                        each headset's last bench-day settings as fleet preflight or the cloud's step
+                                            sent them (SPEC 40.2): when, the cells, the Wi-Fi as its signal (never the
+                                            network's name), the problems (exit 5: problems, 3: none kept)
 --hs takes a page's id, or the name its adb helper goes by (node tools/bench/adb/adb.mjs fleet watch names each).
   send <cmd> [key=value ...] [--need xr|ar|vr|page|any] [--with occl=off,auto=false|asis] [--view fixed|near|inside|asis] [--hs id] [--label text] [--limit s] [--wait s] [--no-wait] [--md out.md] [--json] [--trace|--systrace]
                                             one step as a job (report, open story=cdk5, seek chapter=1 play=true, explore tab=0,
@@ -665,7 +766,10 @@ const USAGE = `Usage: node tools/bench/bench.mjs <command>
                                             kgsl files: each process's and thread's CPU time, clocks and GPU busy a 10 ms
                                             window, frames over 20 ms and what ran in them; SPEC 38, first run 9 December
                                             2026; step=<i> counts from 0; the Quest's helper only); record [sec=8]
-                                            [how=auto|screenrecord|metacam]: the Quest's screen recording, an experiment);
+                                            [how=auto|screenrecord|metacam]: the Quest's screen recording, an experiment;
+                                            preflight [fix=true]: fleet preflight for that headset, its row to the relay,
+                                            refused while its page runs a job; --hs all: one job each listening Quest's
+                                            helper, a table after (SPEC 40.3; exit 5: problems left));
                                             --phone: for the phone's helper (adb.mjs --watch --phone)
                                             --trace (a page job): the helper traces its first measure, measured rays or ab step
                                             --systrace (a page job): the same step, with a system trace instead (its 25 s
@@ -723,6 +827,9 @@ const USAGE = `Usage: node tools/bench/bench.mjs <command>
   checks [--version networks-vN] [--json]   the release's test lines and the notes sent for a failed one
   jobs [--state queued,running,...]        the jobs, newest first
   show <id|file.json> [--md out.md] [--json]  a job's steps and figures (a trace's table, a system trace's tables, a recording's tries, a phone's rows)
+  systrace-raw <id> [--step <i>] --out <dir>  a system trace's raw text and the names behind its labels, as the helper sent
+                                            them (SPEC 40.1; kept 7 days), unpacked into dir: <id>-<i>.systrace.txt and
+                                            <id>-<i>.systrace-names.txt (every process and thread named: never commit them)
   pic <id> [n] [--out dir|file.jpg]         its pictures, saved (default: the system's temporary folder; a path with an
                                             extension is a file, numbered -2, -3 ... after the first, its extension the image's own)
   devshot <id> [n] [--out dir|file.png]     the adb helper's device screenshots, likewise
@@ -738,6 +845,12 @@ if (cmd === 'status') {
   const s = await heads();
   console.log(statusMd(s));
   if (!listening(s).length) die('\n' + NOBODY, 3);
+} else if (cmd === 'preflight') {
+  process.exit(await preflightCmd());
+} else if (cmd === 'systrace-raw' && pos[0]) {
+  process.exit(await sysrawCmd(pos[0]));
+} else if (cmd === 'send' && pos[0] === 'preflight') {
+  process.exit(await preflightSend());
 } else if (cmd === 'send' && pos[0]) {
   const step = { cmd: pos[0] };
   for (const kv of pos.slice(1)) { const i = kv.indexOf('='); if (i < 1) die('Usage: key=value, not ' + kv); step[kv.slice(0, i)] = parseVal(kv.slice(i + 1)); }

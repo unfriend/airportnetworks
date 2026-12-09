@@ -171,6 +171,10 @@ limits there, routes in `server.mjs` as `benchApi`). `/api/ping` adds `bench: tr
 | `POST /api/bench/jobs/<id>/cancel` | cloud | | `{ ok, state }`; a queued job becomes `cancelled` at once, a running one when the page next asks (`progress` or `next`) |
 | `POST /api/bench/jobs/<id>/delete` | cloud | | `{ ok }`, its pictures with it |
 | `POST /api/bench/rooms` | page | `{ hs, version, avoid }` | 201 `{ code, version, bench, expire, life }`: a bench room for this page (section 32.1, R1); 403 through a main-site host, 429 past 4 alive |
+| `POST /api/bench/jobs/<id>/systrace/<i>/raw` (or `/names`) | adb helper | `application/gzip`, at most 48 MB (names 4 MB), while the adb job runs and `<i>` is its `systrace` step | `{ ok, bytes, days: 7 }`; 404, 409, 413, 415, 400 (section 40.1) |
+| `GET /api/bench/jobs/<id>/systrace/<i>/raw` (or `/names`) | cloud | | the gzip as sent, kept 7 days (section 40.1) |
+| `GET /api/bench/preflight` | cloud | | `{ now, rows }`: the newest preflight row of each headset, 14 days (section 40.2) |
+| `POST /api/bench/preflight` | owner's computer, adb helper | `{ rows }`, at most 64 KB, 1 to 32 rows (section 40.2) | `{ ok, rows, kept }`; 400 naming the first bad field |
 
 **Keeping and limits.** An ended job (`done`, `failed`, `cancelled`, `expired`) is deleted with its pictures 14 days
 after it ended (the 5 s sweep). A new job that would make 1001 deletes the oldest ended job first; a picture or device
@@ -3876,7 +3880,10 @@ pid from its first line, its children by `task_newtask`). The raw text stays onl
 and beside it the names behind the labels (`<job id>.systrace-names.txt`, the reducer's `names()`: each label's processes as
 `ps` names them, the threads labelled `other` or `kernel` by their own names, the thermal zones by name, with busy ms and
 counts; *the raw trace and the names behind the labels are kept on the owner's computer*), so the lists can grow by hand
-from a real run; never sent. A job whose id is not a bench
+from a real run. Since 40.1 (the owner, 9 December 2026, multiple choice: "All, --fix too"; q3u: "q3u too") the same raw
+text and names file also go to the relay after every system trace, on every headset, q3u included, compressed and behind
+the password, kept 7 days: **the raw upload carries every process and thread name, by the owner's choice**; the reduced
+record (the step's `out`, `show`, the listing) still names only what the fixed lists above name. A job whose id is not a bench
 job's (`JOB_ID`: `^\d{8}-\d{6}-[a-z0-9]{4}$`) is left alone before anything runs, so no id goes into a file name unchecked
 (*A job whose id is not a bench job id was left alone (nothing run, nothing written).*).
 
@@ -3888,7 +3895,7 @@ windows around the three longest frames, the heat, the D sleeps and the notes (`
 *the figures 0 to 4987.2 ms of 9964.1 (CPU 3's buffer filled)*), the GPU's files read, each CPU's events with their first and last ms, the
 events by kind and the buffer's entries held and written.
 
-**38.6 Tests.** `node tools/bench/adb/test.mjs --only systrace` (48 checks): the made-up trace (two clusters of four CPUs, the renderer
+**38.6 Tests.** `node tools/bench/adb/test.mjs --only systrace` (51 checks since 40.5): the made-up trace (two clusters of four CPUs, the renderer
 waking every 11.1 ms, one 50 ms frame while an app's thread holds its CPU with a direct reclaim and the GPU busier, a D
 sleep, 12 events lost, an app's mark with a secret and a path) reduced: its labels, frames, the long frame's figures, the
 windows, the clock, under 120 KB, nothing of the app, the mark or the path; the same without `ps` or policies; `gpubusy`'s
@@ -3916,7 +3923,8 @@ before step 2 (step=1): it was cancelled at step 1 (step=0)*), atrace ending wit
 (`--async_stop` run and said), a 12 MB buffer refused at once (the shim's `atraceMaxKB`: asked again with 5120 KB, the note
 in fixed words, atrace's own words, which name an app's package, on the console only), the wait's length (`sysWaitS` at
 limits 300, 60 and 1) and `exitWord`, a job id that is not a bench id (nothing run, no file), the minute's looks held while a job
-runs and SIGHUP ending the helper with 129, a build without atrace (*not found, exit 127*) and a phone's helper refusing it. `relay/test.mjs`: the step's
+runs and SIGHUP ending the helper with 129, a build without atrace (*not found, exit 127*) and a phone's helper refusing it (the raw upload's
+three checks: 40.5). `relay/test.mjs`: the step's
 fields (good, a step without a job, half a second, a path for a job, on a page job). `tools/bench/test-tool.mjs`: `send
 --systrace` (the job posted for the measure step, its tables shown), its four refusals, `send systrace --to adb --hs q3a`,
 the step named first for `job=` and `step=` (and a step the job does not have), `run --systrace --dry` with the wait before
@@ -4053,18 +4061,22 @@ timeout, battery saver, camera, proximity, Wi-Fi, Quest Browser, guardian; the v
 LOW)*, *MUTED, 6/15 (40 %)*), a clear line for each problem with what fixes it, a note for what a build cannot report (*could
 not be read on this headset (unknown); not counted*), and *n problems left* or *Every headset reached is ready*. `--fix`
 (`PF_FIX`, each a list of tries): Do Not Disturb only ever switched off, `cmd notification set_dnd off`, else `settings put
-global zen_mode 0` (nothing turns it on); the volume to round(0.3 x max), at least 1, `cmd media_session volume --stream 3
---set <n>`, else `media volume --stream 3 --set <n>` (a volume of 1 or more unmutes the stream: AudioService's own rule);
-`settings put system screen_off_timeout 14400000`; `cmd power set-mode 0`, else `settings put global low_power 0`; `pm
+global zen_mode 0` (nothing turns it on); the volume is read only (since 9 December 2026, about 14:00: all four headsets
+read 0 of 15 on the speaker, and a Quest kept that volume against `cmd media_session volume --stream 3 --set`, `--adj
+raise` and an injected volume key, so `--fix` sets none and its line says *Set it with the volume buttons to about a third
+(5 of 15[, unmuted]): a Quest keeps its volume against adb's commands, so preflight only reads it.*; the owner: "do not
+further go into this"); `settings put system screen_off_timeout 14400000`; `cmd power set-mode 0`, else `settings put global low_power 0`; `pm
 grant com.oculus.browser <permission>`; `prox_close`. After each try that key is read again, and the next try runs only
 while it still reads wrong; a try that fails or whose words say it was refused (`PF_REFUSED`: an exception, *Unknown
 command*, a usage text, *not found*, *Can't find service*) goes on to the next without counting. Then everything is read
 again for the table (*(fixed)*, *(fix refused)*). The Wi-Fi network, the browser's version and the guardian are checked
-only, never written. Exit 5 while a problem is left (after `--fix`: one it cannot set), 3 a headset not reached. **Tried on
-no headset**: the commands are AOSP's; a Quest build that answers neither volume command, or prints neither format, gives
-*unknown*, not counted.
+only, never written. Exit 5 while a problem is left (after `--fix`: one it cannot set, the volume among them), 3 a headset not
+reached. Since 40.2 the table also goes to the relay (`bench.mjs preflight` shows it), and since 40.3 the cloud starts the
+same check on one headset or all (`bench.mjs send preflight [fix=true] --to adb --hs <name|all>`). **Tried on the four
+headsets on 9 December 2026** for the volume (above); the other commands are AOSP's; a Quest build that answers neither
+volume command, or prints neither format, gives *unknown*, not counted.
 
-**39.6 Tests.** `node tools/bench/adb/test.mjs --only care` (22 checks): the readers on Android 12's and 10's outputs, the
+**39.6 Tests.** `node tools/bench/adb/test.mjs --only care` (26 checks since 40.5): the readers on Android 12's and 10's outputs, the
 numbers to the relay with no name (`heat` and `soc` apart, the HOT rule: 9 December's readings at status 0 and 1, up to
 64 C and 87 C, shown and never flagged, status 2 flagged whatever the readings), `check`'s lines, its flags and a build without the override, an Android 10 build's
 `dumpsys wifi`; a long `watch` over Wi-Fi: the override read back, each ask carrying `front=page` and `prox=close`, never a
@@ -4073,12 +4085,127 @@ name; a restart (the link down, back with a new boot id: said, the override sent
 read back; a build without the override and one that will not take it. `--only fleet`: the list's care columns, flag lines
 and `--json`, the heat cell's kind; `parseVolume` on Android 12's and 10's words, muted and not, `PF_REFUSED` on refusals
 and on harmless output; `preflight` (each column, Do Not Disturb on three headsets, a low, a loud and a muted volume, 14
-problems and their lines), `--fix` (each fix and its read-back: `set_dnd off` and `--set 5`, never `set_dnd on` or
-`zen_mode` 1, nothing written to the Wi-Fi, the browser or the guardian, two left, exit 5), an Android 10 build's
-fallbacks (`zen_mode 0`, `media volume`, `low_power 0`) with `--ssid`, a build with no volume command (*not counted*),
+problems and their lines), `--fix` (each fix and its read-back: `set_dnd off`, never a volume `--set`, `set_dnd on` or
+`zen_mode` 1, nothing written to the Wi-Fi, the browser or the guardian, five left with the volume's line, exit 5), an
+Android 10 build's fallbacks (`zen_mode 0`, `low_power 0`) with `--ssid` (one left: its loud volume), a build with no volume command (*not counted*),
 `--json`; `adb.json` cut off: `forget` refuses, the file left as it was, no `.tmp-` file left. The
 shim (`tools/bench/adb/shim/adb.mjs`, `careReply`): each headset's care profile (`FLEET[].care`; single mode `net.json`'s
 `care`; `zen`, `vol`, `volMax`, `muted`, `novol`), its settings written by a fix kept in its state file. `relay/test.mjs`: care listed beside its helper, out of range
 values, an app's and a network's name dropped, `soc` kept and an out-of-range one dropped, an ask with nothing readable
 keeping the last. `tools/bench/test-tool.mjs`: `status`' care line, HOT at thermal status 2 and not for 88 C CPU/GPU at
 status 0.
+
+## 40. The helper's output straight to the relay (9 December 2026)
+
+The owner, 9 December 2026, about 15:15: "can you not make the adb tool write its output directly into the relay?"; asked
+which parts (multiple choice), "All, --fix too", and whether q3u, the owner's own Quest 3, takes part: "q3u too". Three
+parts, tools only (no release): a system trace's raw text beside its reduced record (40.1), preflight's table (40.2), and
+preflight started from the cloud, read only or with its fixes (40.3). Every new endpoint is behind the relay's password
+(`authOk` runs before `benchApi`, as for every bench path); the password travels only in the `Authorization` header and is
+never in a log line, a file or an address (AGENTS.md). The helper keeps working against an older relay (40.1, 40.2). The
+owner, once after pulling: restart `node tools/bench/adb/adb.mjs fleet watch` (the relay takes the change with the `dev`
+deploy).
+
+**40.1 Raw system traces.** After each system trace (38), on every headset (q3u included), the helper sends the raw atrace
+text and the names behind its labels (38.4's names file), each gzip-compressed, beside that job's step:
+
+- `POST /api/bench/jobs/<id>/systrace/<i>/raw` and `.../names`, `Content-Type: application/gzip`, while the job runs.
+  The path is checked before anything is read: the id a bench job's (`^\d{8}-\d{6}-[a-z0-9]{4}$`) that the relay holds,
+  the step `<i>` that adb job's own `systrace` step, the part `raw` or `names`; else 404 (*no such job*, *not a system trace
+  step of this job*). The file's name is the relay's own (`systrace-<i>.txt.gz`, `systrace-<i>-names.txt.gz`,
+  `sysrawName` in `relay/bench.mjs`), never the request's. 415 unless `application/gzip`, 409 unless the job is running,
+  413 over the limit (`binBody`), 400 when the body is not gzip (`isGzip`: the magic and the method). The answer: `{ ok,
+  bytes, days: 7 }`. Log line: the job's id, the step, the part and its bytes; never a name or a line of the text.
+- Limits (`MAX_SYSRAW`, `MAX_SYSNAMES`, `SYSRAW_ALL`, `KEEP_SYSRAW`; the helper's `SYSRAW_MAX` and `SYSNAMES_MAX` are the same
+  numbers and its test compares them): **48 MB compressed for the text**, since a 10 s trace is tens of MB of text and a
+  30 s one at atrace's largest buffer (96 MB) about 2 million lines, about 30 MB compressed, so 48 MB leaves room; 4 MB for
+  the names; **512 MB in all**, kept apart from the jobs' own bytes (`MAX_BYTES`), the oldest going first when a new one
+  would pass it (`sysrawPrune`, before the write, never counting the one being written over); **7 days**, then the sweep
+  (every minute) deletes it. The job record lists them (`sysraw: [{ i, part, bytes, at }]`); a job deleted (14 days, or by
+  the jobs' own limits) takes its files with it.
+- `GET` the same paths gives the file as it was sent (`application/gzip`), or 404 *no raw trace of that step here (the
+  helper sends it as the step ends; kept 7 days)*.
+- The helper (`gzPack` in `adb.mjs`): the reducer's lines compressed as they come, in the order `--keep-traces` writes them
+  (the sampler's lines too), so nothing whole is held in memory; past 48 MB compressed what came is let go at once and the
+  step says *The raw system trace was over 48.0 MB compressed (the relay's limit): not sent to the relay.* Before the
+  upload a progress word (*systrace: sending the raw trace*) keeps the relay from expiring the job during a long send; the
+  upload waits up to 5 minutes. Sent: *The raw system trace went to the relay (N MB compressed, its names beside it; kept
+  7 days): node tools/bench/bench.mjs systrace-raw <id> --step <i> --out <folder>.*; the step's `out.raw` is `{ sent:
+  true, bytes, names }` or `{ sent: false, why }` in fixed words (over the limit, the password, the job had ended, an older
+  relay, not reached), and its notes say so. **An older relay** (404 *no such endpoint*, or 405) is said once a helper's
+  run (*The relay <origin> takes no raw system traces yet (an older relay): none reaches it until it is updated (said
+  once).*), with where the trace is kept: `--keep-traces <dir>` keeps it as before (38.4, unchanged), else the line names
+  that switch. A refused upload never fails the step.
+- `node tools/bench/bench.mjs systrace-raw <job id> [--step <i>] --out <folder>` fetches each systrace step's parts (or the
+  one step named) and unpacks them into `<folder>/<id>-<i>.systrace.txt` and `<id>-<i>.systrace-names.txt` (streamed:
+  a 30 MB trace never whole in memory); a step without one says why (*not sent: ...*, *sent, no longer kept*, *the job is
+  still running*, *a helper before SPEC 40*), exit 1 when nothing was written. It ends with *They name every process and
+  thread on the headset: keep them on this computer, never commit or share them.* `--out` is required.
+- `bench.mjs show` of the job adds, under the system trace's tables, *Raw trace at the relay: 9.8 MB compressed, the names
+  behind its labels beside it (0.1 MB), kept until 2026-12-16 15:30 UTC: node tools/bench/bench.mjs systrace-raw <id> --step
+  <i> --out <folder> (it names every process and thread: keep it on your own computer).*, or why it is not there
+  (`sysrawLine` in `tools/bench/cmd/show.mjs`).
+
+**40.2 Preflight's table at the relay.** `fleet preflight` (39.5), with or without `--fix`, posts its table after printing
+it (`pfRelayRow`, `pfSend` in `fleet.mjs`): to `--relay`, else `NOTES_RELAY`, else the site's origin, with `NOTES_TOKEN`
+as the password. *Preflight's table went to the relay (no Wi-Fi network's name): node tools/bench/bench.mjs preflight shows
+it.*; not taken: *Preflight's table was not sent: <why>; it stays on this computer.* (the password, an older relay, no
+bench, not reached), and the command's exit code is preflight's own either way (0, 5, 3).
+
+- `POST /api/bench/preflight { rows }` (at most 64 KB, 1 to 32 rows; `parsePreflight` in `relay/bench.mjs`): a row is `{
+  name, at, fix, how, job?, dnd, vol, timeout, saver, camera, prox, browser, guardian, wifi, problems, fixed, refused,
+  unknown }`. `name` a helper's name (a letter, then up to 15 letters, digits or `-`) or a page's id; `how` `fleet` (the
+  owner's computer) or `job` (40.3, with that job's id); each cell `{ ok: true, false or null, say }`, `say` at most 80
+  characters of letters, digits, spaces and `. , : % ( ) / + ? - _` (the helper turns any other character into `?`); the
+  Wi-Fi only `{ ok, on, connected, rssi, same }`, numbers and true or false, **never the network's name or a password**
+  (there is no string field for it); `problems`, `fixed`, `refused` and `unknown` lists of the cells' keys. Unknown fields
+  are left out, a bad value is a 400 naming it. Log line: the count of rows.
+- The relay keeps the newest row of each headset (`mergePreflight`), each 14 days, at most 32, in one file beside the jobs
+  (`preflight/last.json`, through the bench's store, so R2 where the bench is on R2); `GET /api/bench/preflight` gives `{
+  now, rows }`, newest first.
+- `node tools/bench/bench.mjs preflight [--json]`: one table, a row a headset (name, when it was read, how: *fleet
+  preflight* on the owner's computer or *from the cloud*, each with *, with fixes* where asked, each cell with *(fixed)* or *(fix REFUSED)*, the Wi-Fi as its
+  signal and *another network* where the helper saw one, the problems), then a line where Quest Browser's versions differ,
+  one for cells a build could not read, and the volume's reminder (set by hand, 39.5) where it is a problem (`preflightMd`).
+  Exit 0 every headset ready, 5 a problem left, 3 none kept, 2 an older relay.
+
+**40.3 Preflight from the cloud.** `node tools/bench/bench.mjs send preflight [fix=true] --to adb --hs <name|id|all>`: an
+adb job of one step `{ cmd: 'preflight', fix? }` (`ADB_CMDS.preflight: ['fix']`, `fix` true or false) for each headset
+named, `--hs all` every Quest's helper listening beside a bench page (`--hs all` is taken by this command only). The
+helper (`preflightStep` in `adb.mjs`) reads the same settings as `fleet preflight` for its own headset and, with
+`fix=true`, makes the same fixes as `--fix` (Do Not Disturb off, the screen timeout, battery saver, the proximity override,
+the camera permission; **the volume read only**, 39.5); one headset alone compares no Wi-Fi network (`same` is null) and
+no browser version. Its row goes to the relay (`how: 'job'`, the job's id) and is the step's `out` (`sent` says whether the
+relay took it). **Refused while a measuring job runs on that headset**, since a fix mid-measurement would change what it
+measures: `bench.mjs` leaves out a headset whose page runs a job (*Not sent to q3x: its page runs job <id> (a measuring
+job: preflight waits until it has ended; send it again then).*; none left: *Nothing sent: every headset named runs a
+job.*, exit 1), and the helper refuses again on its own side (a page job seen within 15 s, or the relay's word on its
+page) with the same words, so a job queued just before a page job starts still does nothing. Refused on a phone's
+helper, and for a helper that knows neither its name nor its page's id. Without `--no-wait` it waits for every job and
+prints the rows as `bench.mjs preflight` does, then a line for any job that failed: exit 0 every headset ready, 5 a
+problem left, 1 a job failed or a headset was left out. The job's limit is 180 s.
+
+**40.4 Privacy.** The rule of 38.4 changes by the owner's choice (9 December 2026, multiple choice: "All, --fix too";
+q3u: "q3u too"): **the reduced record keeps names only from the fixed lists; the raw upload carries every name** (every
+process, thread, app and thermal zone the trace saw, on every headset, q3u included), behind the password, kept 7 days,
+fetched only by `systrace-raw` into a folder of one's own and never committed. Preflight's table carries no network's
+name and no password (40.2: no field can hold one). The relay's log names jobs, steps, parts, bytes and counts only.
+
+**40.5 Tests.** `node relay/test.mjs --bench` (566 checks at the time): the limits as above and the helper's equal; the
+prune (the oldest past 7 days, then the oldest past the total, the one being written over never chosen); the merge (newest
+a headset, 14 days, at most 32); each refusal of the raw path (no password 401, a bad or unknown id, a step that is not the
+job's systrace step or a page job's, a path in the id or the part, a wrong type 415, a job queued or ended 409, a names
+file over 4 MB 413, not gzip 400), a write and its read byte for byte, the record's `sysraw`, a second write replacing the
+first, still read after the job ended, an eight-day-old one swept after a restart (its job kept); preflight's refusals (no
+password, no rows, a bad name, a string in the Wi-Fi, a signal past 0 dBm, a cell's text with quotes, a problem that is no
+key, `how` neither word, a job that is a path), a network's name given anyway left out, one row a headset newest first,
+kept over a restart and never listed as a job; the preflight step's field (`fix` true or false, no other, adb only); the
+log never naming a process, a network or a cell. `node tools/bench/adb/test.mjs --only systrace` (51): the upload equal to the files
+`--keep-traces` keeps (text and names), `gzPack` over its limit, an older relay said once and the step still done; `--only
+care` (26): the preflight step read only (no write command run, the row at the relay), with `fix=true` (the fixes made, no
+volume `--set`), refused while a page job runs, `preflightMd`; `--only fleet` (39): `fleet preflight`'s table at the relay
+(no network's name, the fixes by key), the volume only read (*five problems left after --fix*), an older relay said and
+nothing else changed. `node tools/bench/test-tool.mjs` (185): `preflight`, `send preflight` (one headset, `fix=true`, the
+refusals, `--hs all` with one headset busy and `--hs` that headset alone, the wait and its table, `show` of the job),
+`systrace-raw` (`--out` required, a step that is no systrace refused, both files unpacked byte for byte), `show`'s raw
+line (never a name from the files) and an older relay's line.

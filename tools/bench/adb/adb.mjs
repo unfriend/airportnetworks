@@ -9,6 +9,8 @@
 // The shorter loop (SPEC 26, 27, 29): `--phone` drives an Android phone's Chrome instead (its page jobs, its battery and
 // thermal rows, pictures of the bench page only, through DevTools); a `trace` step reduces a DevTools trace to a small
 // table on this computer; a `record` step tries the Quest's screen recording (an experiment) and keeps the video here.
+// Straight to the relay (SPEC 40): a `systrace` step sends its raw text and names file there, gzip-compressed, beside its
+// reduced record; a `preflight` step reads (and with fix=true sets) this headset's bench-day settings and sends the row.
 //   node tools/bench/adb/adb.mjs [check|wake|open|enter|stats|shot|watch|wireless [off]] [--site url] [--relay url] ...
 // NOTES_RELAY and NOTES_TOKEN as tools/notes/notes.mjs takes them: the password is never printed, logged or written.
 import { execFile, spawn } from 'node:child_process';
@@ -17,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { systraceReducer, parseCats, parsePolicies, parsePs, mergePs, SYS_CATS, KGSL, KGSL_FILES } from './systrace.mjs';
 
 const USAGE = `Usage: node tools/bench/adb/adb.mjs [command] [options]
@@ -30,8 +33,9 @@ Commands:
           and thermal status every 5 s)
   shot    take a device screenshot (--out <file>; default the system's temporary folder; a phone: the bench page only)
   watch   all of it until Ctrl+C: awake, open, Enter after every page load, the relay's adb jobs (systrace among them:
-          SPEC 38), frame statistics onto each bench job (also: --watch); reconnects by itself when the headset drops,
-          at a new address too (found by its serial number); fleet care once a minute, sent with each ask for a job
+          SPEC 38, its raw text sent to the relay too, SPEC 40.1; preflight, SPEC 40.3), frame statistics onto each bench
+          job (also: --watch); reconnects by itself when the headset drops, at a new address too (found by its serial
+          number); fleet care once a minute, sent with each ask for a job
   wireless      with the headset on the cable: switch its adb to Wi-Fi and remember the address, so the cable can go
                 and the headset can charge; every command then finds it over Wi-Fi
   wireless off  forget the address and switch the headset's adb back to the cable
@@ -51,8 +55,8 @@ Options:
                      second helper with it beside the Quest's
   --browser <pkg>    the browser's package (default com.android.chrome with --phone, else com.oculus.browser); for the
                      phone a separate one is advised: --browser com.chrome.beta
-  --keep-traces <dir>  keep each trace and systrace step's raw trace there (on this computer only; it covers every tab,
-                     or every process)
+  --keep-traces <dir>  keep each trace and systrace step's raw trace there (on this computer; it covers every tab, or
+                     every process); a systrace's raw text goes to the relay as well, with or without it (SPEC 40.1)
   --name <name>      watch: the name this headset goes by (fleet watch starts one helper per named headset with it); the
                      relay lists the helper by it, so the cloud's --hs takes it
 Several headsets at once, each by a name, over Wi-Fi: node tools/bench/adb/adb.mjs fleet (add, pair, list, preflight,
@@ -1869,8 +1873,60 @@ async function atraceStop() {
 // capture, 120 s kept for arming, atrace's dump, ps and the heat after (the relay expires a running job after its limit and a
 // minute with no word, and this step's only word is its start); at least 60 s where the limit allows it, never past the limit
 // less the capture (a limit of 60 and 10 s: 50 s), at least 5 s, at most 900
+// (SPEC 40.1) the raw text's limits, the relay's own (relay/bench.mjs MAX_SYSRAW, MAX_SYSNAMES; the helper's test compares them):
+// 48 MB compressed for the text (a 30 s trace at atrace's largest buffer is about 2 million lines, about 30 MB compressed), 4 MB
+// for the names
+export const SYSRAW_MAX = 48 << 20, SYSNAMES_MAX = 4 << 20;
+// the raw text gzip-compressed as it comes (the reducer's lines, in the order --keep-traces keeps them): add(line), end() ->
+// { buf, bytes } or { over: true } past max compressed (what came before let go at once), or { err }
+export function gzPack(max = SYSRAW_MAX) {
+  const gz = zlib.createGzip(), bufs = [];
+  let bytes = 0, over = false, err = '';
+  gz.on('data', (b) => { if (over) return; bytes += b.length; if (bytes > max) { over = true; bufs.length = 0; } else bufs.push(b); });
+  const done = new Promise((res) => { gz.on('end', res); gz.on('error', (e) => { err = String(e.message || e); res(); }); });
+  return {
+    add(l) { if (!over && !err) gz.write(l + '\n'); },
+    async end() { gz.end(); await done; return over ? { over: true } : err ? { err } : { buf: Buffer.concat(bufs), bytes }; },
+  };
+}
+const mbOf = (n) => (n / 1048576).toFixed(1) + ' MB';
+// (SPEC 40.1) the raw text and the names behind the labels to the relay, beside the reduced record of this job's step i: every
+// headset; a relay that takes none yet (an older one) said once and the step goes on (--keep-traces still keeps them here).
+// { sent: true, bytes, names } or { sent: false, why }
+async function sysrawSend(job, i, pack, names, notes) {
+  const got = await pack.end();
+  const not = (why, m) => { notes.push('the raw trace was not sent to the relay: ' + why); if (m) warn(m); return { sent: false, why }; };
+  const kept = O.keep ? ' It is kept in ' + O.keep + '.' : ' node tools/bench/adb/adb.mjs watch --keep-traces <folder> keeps it on this computer.';
+  if (got.over) return not('over ' + mbOf(SYSRAW_MAX) + ' compressed', 'The raw system trace was over ' + mbOf(SYSRAW_MAX) + ' compressed (the relay\'s limit): not sent to the relay.' + kept);
+  if (got.err) return not('it could not be compressed', 'The raw system trace could not be compressed (' + got.err + '): not sent to the relay.' + kept);
+  let nb = null;
+  try { nb = zlib.gzipSync(Buffer.from(String(names || ''))); } catch {}
+  if (nb && nb.length > SYSNAMES_MAX) nb = null;
+  // (a word to the relay first: an upload of 30 MB takes a while, and the relay expires a running job after its limit and a
+  // minute with no word)
+  const steps = Array.isArray(job.steps) ? job.steps : [];
+  try { await api('/api/bench/jobs/' + job.id + '/progress', { method: 'POST', json: { hs: job.hs || HS || 'adb', step: i, of: steps.length, note: 'systrace: sending the raw trace' } }); } catch {}
+  const post = (part, buf) => api('/api/bench/jobs/' + job.id + '/systrace/' + i + '/' + part, { method: 'POST', body: buf, type: 'application/gzip', ms: 300000 });
+  const why = (r) => r.status === 401 ? 'the relay wants its password' : r.status === 413 ? 'over the relay\'s limit' : r.status === 409 ? 'the job had ended on the relay'
+    : (r.status === 404 && r.data && r.data.error === 'no such endpoint') || r.status === 405 ? 'the relay takes none yet (an older relay)' : 'the relay answered ' + r.status + (r.data && r.data.error ? ': ' + r.data.error : '');
+  let r;
+  try { r = await post('raw', got.buf); } catch (e) { return not('the relay could not be reached (' + (e.name === 'TimeoutError' ? 'timed out' : e.message) + ')', 'The raw system trace did not reach the relay (' + (e.name === 'TimeoutError' ? 'timed out' : e.message) + ').' + kept); }
+  if (r.status !== 200) {
+    const w = why(r);
+    if (/older relay/.test(w)) { sayOnce('sysraw', 'The relay ' + O.relay + ' takes no raw system traces yet (an older relay): none reaches it until it is updated (said once).' + kept, true); notes.push('the raw trace was not sent to the relay: ' + w); return { sent: false, why: w }; }
+    return not(w, 'The relay refused the raw system trace: ' + w + '.' + kept);
+  }
+  let nbytes = 0;
+  if (nb) {
+    try { const n = await post('names', nb); if (n.status === 200) nbytes = nb.length; else notes.push('the names behind the labels were not sent (' + why(n) + ')'); }
+    catch (e) { notes.push('the names behind the labels did not reach the relay'); }
+  } else notes.push('the names behind the labels were not sent (' + (names ? 'over ' + mbOf(SYSNAMES_MAX) + ' compressed' : 'none') + ')');
+  notes.push('the raw trace' + (nbytes ? ' and the names behind the labels' : '') + ' went to the relay (every name in them, kept 7 days: bench.mjs systrace-raw)');
+  say('The raw system trace went to the relay (' + mbOf(got.bytes) + ' compressed' + (nbytes ? ', its names beside it' : '') + '; kept 7 days): node tools/bench/bench.mjs systrace-raw ' + job.id + ' --step ' + i + ' --out <folder>.');
+  return { sent: true, bytes: got.bytes, names: nbytes };
+}
 export const sysWaitS = (limit, sec) => { const lim = +limit > 0 ? +limit : 300; return Math.max(5, Math.min(900, Math.round(Math.max(Math.min(60, lim - sec), lim - sec - 120)))); };
-async function systraceStep(st, job) {
+async function systraceStep(st, job, i = 0) {
   if (O.phone) throw new Error('not on a phone (the Quest\'s helper only)');
   const sec = num(st.sec) >= 1 ? Math.min(30, num(st.sec)) : 10;
   if ((st.job === undefined) !== (st.step === undefined)) throw new Error('systrace: job and step together, or neither');
@@ -1913,7 +1969,13 @@ async function systraceStep(st, job) {
     try { fs.mkdirSync(O.keep, { recursive: true }); rawFile = path.join(O.keep, idFile(job, '.systrace.txt')); raw = fs.openSync(rawFile, 'w'); }
     catch (e) { keepErr = String(e.message || e); raw = null; rawFile = ''; }
   }
-  const keepLine = (l) => { if (raw == null) return; try { fs.writeSync(raw, l + '\n'); } catch (e) { keepErr = String(e.message || e); try { fs.closeSync(raw); } catch {} raw = null; rawFile = ''; } };
+  // (SPEC 40.1: the same lines, gzip-compressed as they come, for the relay)
+  const pack = gzPack();
+  const keepLine = (l) => {
+    pack.add(l);
+    if (raw == null) return;
+    try { fs.writeSync(raw, l + '\n'); } catch (e) { keepErr = String(e.message || e); try { fs.closeSync(raw); } catch {} raw = null; rawFile = ''; }
+  };
   let kb = sysBufKB(sec, ncpu);
   const t0h = hNow();
   const samp = kfiles.length ? adbLines(['shell', samplerScript(sec, kfiles)], (l) => { red.feedSample(l); keepLine(l); }, (sec + 15) * 1000) : Promise.resolve({ ok: true });
@@ -1929,12 +1991,13 @@ async function systraceStep(st, job) {
     systracing = false;
     // (a capture that did not end by itself, cut by the timeout or an error: tracing off and the buffer given back on the headset)
     if (!at || !at.ok) { const st = await atraceStop(); notes.push('atrace did not end by itself: stopped afterwards (atrace --async_stop' + (st ? ', ' + st : '') + ')'); }
-    if (raw != null) { try { fs.closeSync(raw); } catch {} }
+    // (closed and let go: a sampler line after it is never written to a closed file's number, which the system may give out again)
+    if (raw != null) { try { fs.closeSync(raw); } catch {} raw = null; }
   }
   const t1h = hNow();
   const sr = await samp;
   if (!at.ok) sayRaw('atrace -t', at);
-  if (!at.ok && !red.events()) throw new Error('atrace would not trace (' + exitWord(at) + ')');
+  if (!at.ok && !red.events()) { pack.end(); throw new Error('atrace would not trace (' + exitWord(at) + ')'); }
   if (!sr.ok) notes.push('the kgsl sampler stopped early');
   else if (kfiles.length) notes.push('the kgsl sampler read every ' + SAMPLE_S * 1000 + ' ms or so, about ' + Math.round(1 / SAMPLE_S) + ' short processes a second of its own (adb shell)');
   // (after: which thread is whose, with the listing before, and the heat)
@@ -1949,13 +2012,17 @@ async function systraceStep(st, job) {
   const t0 = out.sync && out.first != null ? Math.round(out.first / 1000 + out.sync.offset) : t0h, t1 = out.sync && out.last ? Math.round(out.last / 1000 + out.sync.offset) : t1h;
   if (!out.sync) notes.push("no clock marker in the trace: t0 and t1 are this helper's reading of the headset's clock around the capture");
   delete out.first; delete out.last; delete out.sync;
+  const names = red.names();
   if (rawFile) {
-    // (the names behind the labels, beside the raw text: so the fixed lists can grow by hand; never sent)
-    try { fs.writeFileSync(path.join(O.keep, idFile(job, '.systrace-names.txt')), red.names()); } catch (e) { keepErr = keepErr || String(e.message || e); }
+    // (the names behind the labels, beside the raw text: so the fixed lists can grow by hand)
+    try { fs.writeFileSync(path.join(O.keep, idFile(job, '.systrace-names.txt')), names); } catch (e) { keepErr = keepErr || String(e.message || e); }
   }
   if (keepErr) { notes.push("the raw trace could not be kept on the owner's computer"); warn('The raw system trace could not be kept in ' + O.keep + ': ' + keepErr); }
   if (rawFile) { notes.push("the raw trace and the names behind the labels are kept on the owner's computer"); say('The raw system trace is kept in ' + rawFile + ', the names behind its labels beside it (they name every process and thread: never commit or share them).'); }
-  return Object.assign({ tool: 'atrace', cats, bufKB: kb, kgsl: kfiles, t0, t1 }, out, { heat: { before: heat0, after: h1.ok ? parseHeat(h1.out) : null }, notes: notes.concat(out.notes || []).join('; ') });
+  // (SPEC 40.1: the raw text and the names to the relay, every name in them by the owner's choice; the reduced record above
+  // still names only the fixed lists)
+  const sent = await sysrawSend(job, i, pack, names, notes);
+  return Object.assign({ tool: 'atrace', cats, bufKB: kb, kgsl: kfiles, t0, t1 }, out, { heat: { before: heat0, after: h1.ok ? parseHeat(h1.out) : null }, raw: sent, notes: notes.concat(out.notes || []).join('; ') });
 }
 
 // ---------- the screen recording, an experiment (SPEC 29: the Quest's helper only) ----------
@@ -2108,7 +2175,7 @@ const ADB_CMDS = {
   // (SPEC 27.2: a trace of the browser for sec seconds, from a page job's step when job and step are given)
   async trace(st, job) { return await traceStep(st, job); },
   // (SPEC 38: the system trace, atrace and kgsl reduced here; from a page job's step when job and step are given)
-  async systrace(st, job) { return await systraceStep(st, job); },
+  async systrace(st, job, i) { return await systraceStep(st, job, i); },
   // (SPEC 29.2: the screen recording, an experiment; the Quest's helper only)
   async record(st, job) { return await recordStep(st, job); },
   // (onto the job named by `job`, else this adb job's own record; the summary is the step's out either way)
@@ -2122,7 +2189,30 @@ const ADB_CMDS = {
     if (r.status >= 300) throw new Error('the relay refused the statistics for job ' + onto + ' (' + r.status + ')');
     return { onto, from, to, n: v.vrapi ? v.vrapi.n : 0, all: v.vrapi ? v.vrapi.all : null, notes: v.notes };
   },
+  // (SPEC 40.3: fleet preflight from the cloud, for this headset alone: its settings read, with fix the same fixes as fleet
+  // preflight --fix (the volume read only), the row to the relay; refused while a measuring job runs on this headset, since a
+  // fix mid-measurement would change what it measures)
+  async preflight(st, job) { return await preflightStep(st, job); },
 };
+async function preflightStep(st, job) {
+  if (O.phone) throw new Error('not on a phone (the Quest\'s helper only)');
+  if (st.fix !== undefined && typeof st.fix !== 'boolean') throw new Error('preflight: fix is true or false');
+  const busy = 'a measuring job runs on this headset: preflight waits until it has ended (send it again then)';
+  if (Date.now() - pageJobAt < 15000) throw new Error(busy);
+  // (the relay's word too: a page job taken since this helper last read the page)
+  let h = null;
+  try { const b = await api('/api/bench'); h = b.status === 200 && b.data && Array.isArray(b.data.headsets) ? b.data.headsets.find((x) => x.hs === (job.hs || HS)) : null; } catch {}
+  if (h && h.job) throw new Error(busy + ' (job ' + h.job + ')');
+  const name = O.name || job.hs || HS;
+  if (!name || name === 'adb') throw new Error('this helper knows neither its name (--name) nor its page\'s id: no row to send');
+  const fl = await import('./fleet.mjs');
+  const x = await fl.pfOne((args, o) => adb(args, o), !!st.fix);
+  // (one headset alone: the Wi-Fi as on and connected, its network not compared; any browser version)
+  fl.pfFinish([x], { compare: false });
+  const row = fl.pfRelayRow(name, x, { fix: !!st.fix, how: 'job', job: job.id });
+  const sent = await fl.pfSend([row], (p, body) => api(p, { method: 'POST', json: body }), say);
+  return Object.assign({ sent }, row);
+}
 // (L5 review: a job id goes into the relay's paths and the kept files' names, so only the relay's own shape is taken)
 export const JOB_ID = /^\d{8}-\d{6}-[a-z0-9]{4}$/;
 const idFile = (job, ext) => { if (!JOB_ID.test(String(job && job.id))) throw new Error('the job id is not a bench job id: nothing is kept under it'); return job.id + ext; };
@@ -2153,7 +2243,7 @@ async function runAdbJobSteps(job) {
     try {
       const f = Object.prototype.hasOwnProperty.call(ADB_CMDS, st.cmd) ? ADB_CMDS[st.cmd] : null;
       if (!f) throw new Error('not a helper command: ' + e.cmd);
-      e.out = await f(st, job);
+      e.out = await f(st, job, i);
     } catch (err) { e.ok = false; e.err = String(err.message || err); }
     e.t1 = Date.now();
     res.steps.push(e);

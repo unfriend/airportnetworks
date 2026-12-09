@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// The adb helper's test (tools/bench/SPEC.md, sections 9.7, 26.6, 27.4, 29.3, 36, 38 and 39): no headset, no phone. A stand-in adb (shim/adb.mjs, behind an
+// The adb helper's test (tools/bench/SPEC.md, sections 9.7, 26.6, 27.4, 29.3, 36, 38, 39 and 40): no headset, no phone. A stand-in adb (shim/adb.mjs, behind an
 // executable `adb` the test writes into its temporary folder), a local headless Chromium with a remote-debugging port
 // standing in for Quest Browser's DevTools, and a stand-in relay on a free port that also serves a stand-in bench page
 // (HOST.bench.state() and #benchEnter, recording whether the press was trusted).
 //   node tools/bench/adb/test.mjs [--tmp <folder>] [--only <round,round>]   (PLAYWRIGHT_MODULE where Playwright is not found by name)
-// Rounds: parse, find, open, watch, relayid, zoom, wireless, phone, traces, record, systrace (SPEC 38), care (L5, SPEC 39),
-// fleet (L3 and L5's preflight), password.
+// Rounds: parse, find, open, watch, relayid, zoom, wireless, phone, traces, record, systrace (SPEC 38; its raw text to the relay,
+// SPEC 40.1), care (L5, SPEC 39; the preflight step, SPEC 40.3), fleet (L3 and L5's preflight; its table to the relay, SPEC 40.2),
+// password.
 // Every real-device behaviour stays untested here.
 import http from 'node:http';
 import net from 'node:net';
@@ -17,9 +18,10 @@ import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseLine, splitFields, summarise, vrapiFor, parseDevices, parseSockets, pressPoint, parseBattery, batteryText, parseWifiIp, configFile, cfgRead, isNet,
   parsePower, parseThermal, phoneFor, PHONE_COLS, traceReducer, traceSendable, TRACE_UNLISTED, TRACE_NAMES, TRACE_CATS, TRACE_RECORD_ONLY,
-  parseHeat, heatTop, heatHot, parseWifi, parseDf, parseFront, parseProx, parsePackage, careQuery, frontWord, careFlags, samplerScript, JOB_ID, FRONT_EVERY, sysWaitS, exitWord } from './adb.mjs';
+  parseHeat, heatTop, heatHot, parseWifi, parseDf, parseFront, parseProx, parsePackage, careQuery, frontWord, careFlags, samplerScript, JOB_ID, FRONT_EVERY, sysWaitS, exitWord, gzPack } from './adb.mjs';
+import zlib from 'node:zlib';
 import { systraceReducer, parsePs, mergePs, parsePolicies, parseCats, safeName, procLabel, threadLabel, forkLabel, KGSL_FILES } from './systrace.mjs';
-import { traceMd, systraceMd, careLine } from '../cmd/show.mjs';
+import { traceMd, systraceMd, careLine, preflightMd } from '../cmd/show.mjs';
 import { parseMdns, mdnsHas, parseVolume, PF_REFUSED } from './fleet.mjs';
 import { makeSystrace, makeFilled } from './shim/systrace.mjs';
 
@@ -115,6 +117,8 @@ const SECRET_APP = 'com.secret.other';
 // ---------- the stand-in relay (SPEC section 4.2, the parts the helper uses) ----------
 const jobs = new Map();
 const reqs = [];
+// (SPEC 40: preflight's tables as posted, and each raw trace by '<id>/<step>/<part>'; OLD.on: an older relay, which has neither)
+const pfPosts = [], sysraw = new Map(), OLD = { on: false };
 let seq = 0, heads = null;   // (heads: the pages GET /api/bench lists, when a check sets them; else HS's alone)
 const newId = () => '20261128-' + String(142210 + (seq++)) + '-t' + crypto.randomBytes(2).toString('hex').slice(0, 3);   // (the relay's own shape: the helper takes no other)
 const summary = (j) => ({ id: j.id, label: j.label, state: j.state, why: j.why || '', at: j.at, ended: j.ended || 0, hs: j.hs || '', steps: j.steps.length, ok: j.result ? j.result.ok : null });
@@ -151,6 +155,21 @@ const relay = http.createServer(async (req, res) => {
   if (p === '/api/bench/jobs' && req.method === 'GET') {
     const st = u.searchParams.get('state');
     return send(200, { jobs: [...jobs.values()].filter((j) => !st || j.state === st).reverse().map(summary) });
+  }
+  if (p === '/api/bench/preflight') {
+    if (OLD.on) return send(404, { error: 'no such endpoint' });
+    if (req.method === 'POST') { const b = json(); pfPosts.push({ body: b, raw: raw.toString(), type: req.headers['content-type'] }); return send(200, { ok: true, rows: (b.rows || []).length, kept: 1 }); }
+    return send(200, { now: Date.now(), rows: pfPosts.length ? pfPosts[pfPosts.length - 1].body.rows : [] });
+  }
+  const sr = p.match(/^\/api\/bench\/jobs\/([\w-]+)\/systrace\/(\d+)\/(raw|names)$/);
+  if (sr) {
+    if (OLD.on) return send(404, { error: 'no such endpoint' });
+    const jj = jobs.get(sr[1]);
+    if (!jj) return send(404, { error: 'no such job' });
+    if (req.method === 'POST') { sysraw.set(sr[1] + '/' + sr[2] + '/' + sr[3], { buf: raw, type: req.headers['content-type'], state: jj.state, note: jj.progress && jj.progress.note }); return send(200, { ok: true, bytes: raw.length, days: 7 }); }
+    const e = sysraw.get(sr[1] + '/' + sr[2] + '/' + sr[3]);
+    if (!e) return send(404, { error: 'none' });
+    res.writeHead(200, { 'Content-Type': 'application/gzip' }); res.end(e.buf); return;
   }
   const m = p.match(/^\/api\/bench\/jobs\/([\w-]+)(?:\/(progress|result|adb|devshot|pic|cancel))?$/);
   const j = m && jobs.get(m[1]);
@@ -1218,6 +1237,23 @@ try {
     ok(kept.join() === [sj.id + '.systrace-names.txt', sj.id + '.systrace.txt'].join() && kt.includes('SecretGameThr') && /^s 0\.\d+ - - 40 /m.test(kt) && /^app\tcom\.secret\.game\t/m.test(kn) && /^app\tSecretGameThr\t/m.test(kn) && /gpuss-0-usr/.test(kn) &&
       /The raw system trace is kept in .*, the names behind its labels beside it/.test(w.out) && /the raw trace and the names behind the labels are kept on the owner's computer/.test(so.notes),
       '--keep-traces: the raw text, the sampler\'s lines and the names behind the labels on this computer only, said', kept.join() + '\n' + kn.slice(0, 600) + '\n' + w.out);
+    // (SPEC 40.1: the same raw text and names to the relay, gzip-compressed, beside the step's record, said; the record keeps numbers)
+    {
+      const R = sysraw.get(sj.id + '/0/raw'), N = sysraw.get(sj.id + '/0/names');
+      const rt = R ? zlib.gunzipSync(R.buf).toString() : '', nt = N ? zlib.gunzipSync(N.buf).toString() : '';
+      ok(R && N && R.type === 'application/gzip' && N.type === 'application/gzip' && rt === kt && nt === kn && R.state === 'running' && R.note === 'systrace: sending the raw trace' &&
+        so.raw && so.raw.sent === true && so.raw.bytes === R.buf.length && so.raw.names === N.buf.length &&
+        /The raw system trace went to the relay \(\d+\.\d MB compressed, its names beside it; kept 7 days\): node tools\/bench\/bench\.mjs systrace-raw \S+ --step 0 --out <folder>\./.test(w.out) &&
+        /the raw trace and the names behind the labels went to the relay \(every name in them, kept 7 days: bench\.mjs systrace-raw\)/.test(so.notes),
+        'the raw text and the names to the relay: gzip, the same bytes as the kept files once unpacked, sent while the job runs after a word to the relay; the record says sent and the sizes', JSON.stringify(so.raw) + '\n' + (R ? R.type + ' ' + R.state + ' ' + R.note : 'none') + '\n' + w.out.slice(-800));
+      // (gzPack: the lines compressed as they come; past its limit nothing kept, said as over)
+      const g1 = gzPack(1 << 20); for (let k = 0; k < 500; k++) g1.add('line ' + k);
+      const e1 = await g1.end();
+      const g2 = gzPack(64); for (let k = 0; k < 5000; k++) g2.add(crypto.randomBytes(16).toString('hex'));
+      const e2 = await g2.end();
+      ok(e1.buf && zlib.gunzipSync(e1.buf).toString() === Array.from({ length: 500 }, (x, k) => 'line ' + k + '\n').join('') && e1.bytes === e1.buf.length && e2.over === true && !e2.buf,
+        'gzPack: the lines gzip-compressed in order; past its limit: over, nothing kept', JSON.stringify([e1.bytes, e2]));
+    }
     // (the page job cancelled while the system trace waits for it: said both ways, with where it had got to)
     {
       const pc = await api('/api/bench/jobs', { v: 1, label: 'systraced page job, cancelled', to: 'page', need: 'any', steps: [{ cmd: 'wait', sec: 5 }, { cmd: 'measure', sec: 2 }] });
@@ -1266,6 +1302,17 @@ try {
     const bw = await helper(['watch', '--once', '--no-awake', '--site', site('ok'), '--keep-traces', KEEP], {}, 60000).done;
     ok(/A job whose id is not a bench job id was left alone \(nothing run, nothing written\)\./.test(bw.out) && fs.readdirSync(KEEP).length === 2 && !fs.existsSync(path.join(RUN, 'evil.systrace.txt')), 'a job whose id is not the relay\'s shape: left alone, no file', bw.out);
     jobs.get('../evil').state = 'cancelled';
+    // (SPEC 40.1: an older relay, which takes no raw traces: said once for two steps, each step done, the trace still kept here)
+    {
+      OLD.on = true;
+      const KEEP2 = path.join(RUN, 'systraces-old'), oj = await api('/api/bench/jobs', { v: 1, label: 'systrace, an older relay', to: 'adb', steps: [{ cmd: 'systrace', sec: 1 }, { cmd: 'systrace', sec: 1 }] });
+      const ow = await helper(['watch', '--once', '--no-awake', '--site', site('ok'), '--keep-traces', KEEP2], {}, 90000).done;
+      OLD.on = false;
+      const O = jobs.get(oj.id), os0 = (O.result && O.result.steps) || [];
+      ok(O.state === 'done' && os0.length === 2 && os0.every((x) => x.ok && x.out.raw && x.out.raw.sent === false && /older relay/.test(x.out.raw.why) && /the raw trace was not sent to the relay: the relay takes none yet \(an older relay\)/.test(x.out.notes)) &&
+        (ow.out.match(/takes no raw system traces yet \(an older relay\)/g) || []).length === 1 && /It is kept in /.test(ow.out) && fs.existsSync(path.join(KEEP2, oj.id + '.systrace.txt')) && !sysraw.has(oj.id + '/0/raw'),
+        'an older relay: the refusal said once for two steps, each step done with sent false and why, the raw text still kept with --keep-traces', JSON.stringify(os0.map((x) => x.out && x.out.raw)) + '\n' + ow.out.slice(-1200));
+    }
     // (L5 review: while a job runs the minute's looks leave the headset alone, the activities at most every five minutes; a closed
     // terminal (SIGHUP) gives the override back as Ctrl+C does)
     const nM = adbLog().length;
@@ -1326,6 +1373,42 @@ try {
       careLine({ name: 'q3a', care: { heat: 49 } }) === 'q3a: 49 C' && careLine({ name: 'q3a', care: { heat: 40, soc: 60, therm: 2 } }) === 'q3a: 40 C, CPU/GPU 60 C (thermal 2) HOT' &&
       careFlags({ heat: dec9[0], wifi: null, disk: null, front: null, browser: 'com.oculus.browser' }, {}).length === 0,
       'HOT: the thermal status 2 or more alone; 9 December\'s readings at thermal status 0 (up to 64 C skin, 87 C CPU) shown and never flagged', careLine({ name: 'q3u', care: { heat: 64, soc: 87, therm: 0 } }));
+
+    // (SPEC 40.3: preflight from the cloud, for this headset alone: read only, then with fix; its row to the relay, never the
+    // network's name; refused while a measuring job runs on the headset)
+    {
+      await page.goto(site('ok') + '#dev=on&bench=on&benchxr=ar');
+      setNet({ care: { zen: 1, timeout: 15000, saver: 0, vol: 2, wifi: { ssid: 'BenchNet', rssi: -60, mbps: 866, mhz: 5180 } } });
+      const nP = adbLog().length, nF = pfPosts.length;
+      const j1 = await api('/api/bench/jobs', { v: 1, label: 'preflight', to: 'adb', hs: HS, steps: [{ cmd: 'preflight' }] });
+      let r = await helper(['watch', '--once', '--no-awake', '--name', 'q3t', '--site', site('ok')], {}, 60000).done;
+      const J1 = jobs.get(j1.id), o1 = (J1.result && J1.result.steps[0] && J1.result.steps[0].out) || {}, P1 = pfPosts[nF], L1 = adbCmds(nP);
+      ok(J1.state === 'done' && o1.name === 'q3t' && o1.how === 'job' && o1.job === j1.id && o1.fix === false && o1.sent === true && o1.dnd.ok === false && o1.vol.ok === false && o1.timeout.ok === false && o1.saver.ok === true &&
+        o1.wifi.on === true && o1.wifi.connected === true && o1.wifi.rssi === -60 && o1.wifi.same === null && o1.wifi.ok === true && ['dnd', 'vol', 'timeout'].every((k) => o1.problems.includes(k)) && !o1.problems.includes('saver') && !o1.fixed.length && !o1.refused.length &&
+        P1 && P1.body.rows.length === 1 && P1.body.rows[0].name === 'q3t' && !/BenchNet|192\.168|ssid/i.test(P1.raw) && !/BenchNet/.test(JSON.stringify(J1)) &&
+        !L1.some((l) => /settings put|set_dnd|set-mode|pm grant|--set|prox_close/.test(l)) && /Preflight's table went to the relay/.test(r.out),
+        'the preflight step: this headset\'s settings read, nothing written, the row by its name to the relay (the Wi-Fi as its signal, its network not compared), the step\'s out the same row', JSON.stringify(o1).slice(0, 900) + '\n' + r.out.slice(-800));
+      const j2 = await api('/api/bench/jobs', { v: 1, label: 'preflight with fixes', to: 'adb', hs: HS, steps: [{ cmd: 'preflight', fix: true }] });
+      const nQ = adbLog().length;
+      r = await helper(['watch', '--once', '--no-awake', '--site', site('ok')], {}, 60000).done;
+      const o2 = (jobs.get(j2.id).result && jobs.get(j2.id).result.steps[0].out) || {}, L2 = adbCmds(nQ);
+      ok(jobs.get(j2.id).state === 'done' && o2.name === HS && o2.fix === true && /^dnd,timeout(,prox)?$/.test(o2.fixed.join()) && o2.problems.join() === 'vol' && o2.dnd.ok === true && o2.vol.ok === false &&
+        L2.some((l) => l.endsWith(' shell cmd notification set_dnd off')) && L2.some((l) => l.endsWith(' shell settings put system screen_off_timeout 14400000')) &&
+        !L2.some((l) => /media_session volume --stream 3 --set|media volume --stream 3 --set|set_dnd on|cmd power/.test(l)) && pfPosts.length === nF + 2 && pfPosts[nF + 1].body.rows[0].fix === true,
+        'fix=true: the same fixes as fleet preflight --fix (Do Not Disturb off, the timeout, the override), the volume only read; without --name the page\'s id names the row', JSON.stringify(o2).slice(0, 700) + '\n' + L2.join('\n'));
+      heads = [{ hs: HS, seen: Date.now(), ago: 1, job: '20261128-142299-tbsy' }];
+      const j3 = await api('/api/bench/jobs', { v: 1, label: 'preflight, busy', to: 'adb', hs: HS, steps: [{ cmd: 'preflight', fix: true }] });
+      const nB = adbLog().length;
+      await helper(['watch', '--once', '--no-awake', '--site', site('ok')], {}, 60000).done;
+      heads = null;
+      ok(jobs.get(j3.id).state === 'failed' && /a measuring job runs on this headset: preflight waits until it has ended \(send it again then\) \(job 20261128-142299-tbsy\)/.test(jobs.get(j3.id).why) &&
+        !adbCmds(nB).some((l) => /settings put|set_dnd|pm grant|prox_close/.test(l)) && pfPosts.length === nF + 2,
+        'a page job running on the headset: refused, nothing read or written, nothing posted', jobs.get(j3.id).why);
+      const md = preflightMd([o1, o2], Date.now());
+      ok(/\| q3t \| now \| from the cloud \| ON \| 2\/15 \(13 %, LOW\) \|/.test(md) && /\| k3v9q2ma \| now \| from the cloud, with fixes \| off \(fixed\) \|/.test(md) && /-60 dBm/.test(md) && /set by hand/.test(md) && !/BenchNet/.test(md),
+        'show and preflight\'s table: when and how, the cells, a fix beside its cell, the Wi-Fi as its signal', md);
+      setNet({});
+    }
 
     // check on a headset over Wi-Fi: each a line
     shim('disconnect');
@@ -1427,7 +1510,7 @@ try {
       const fenv = { SHIM_DEVICES: 'fleet', SHIM_DEVTOOLS_MAP: JSON.stringify(MAP) };
       const fleet = (args, env = {}, ms = 90000) => {
         const ch = spawn(process.execPath, [HELPER, 'fleet'].concat(args, ['--adb', ADB, '--site', FSITE]), {
-          env: Object.assign({}, process.env, CENV, { NOTES_TOKEN: TOKEN, SHIM_DIR: RUN, SHIM_LOG_SEC: '120' }, fenv, env), stdio: ['ignore', 'pipe', 'pipe'] });
+          env: Object.assign({}, process.env, CENV, { NOTES_TOKEN: TOKEN, NOTES_RELAY: '', SHIM_DIR: RUN, SHIM_LOG_SEC: '120' }, fenv, env), stdio: ['ignore', 'pipe', 'pipe'] });
         const run = { ch, out: '', so: '', code: null };
         ch.stdout.on('data', (d) => { run.out += d; run.so += d; });
         ch.stderr.on('data', (d) => { run.out += d; });
@@ -1518,24 +1601,32 @@ try {
         /\| q2b \| ON \| MUTED, 6\/15 \(40 %\) \| 240 min \| off \| CAMERA, HEADSET_CAMERA \| FAR \(not held\) \| "BenchNet" -58 dBm \| 38\.1\.0\.7\.52 \| not reported \|/.test(r.out),
         'preflight: Do Not Disturb, the media volume, the screen timeout, battery saver, the camera permission, the proximity override, the Wi-Fi, the browser and the guardian, a row each', r.out);
       ok(!/^q3a: Do Not Disturb/m.test(r.out) && !/^q3a: the media volume/m.test(r.out) && /^q3b: Do Not Disturb is on: .*--fix switches it off\.$/m.test(r.out) &&
-        /^q3b: the media volume is 1\/15 \(7 %, LOW\): too low, .*about 30 %\)\. --fix sets it to 5 of 15\.$/m.test(r.out) && /^q2a: the media volume is 15\/15 \(100 %, LOUD\): too loud, /m.test(r.out) &&
-        /^q2b: the media volume is MUTED, 6\/15 \(40 %\): muted, .*--fix sets it to 5 of 15 and unmutes it\.$/m.test(r.out) && /^q2a: Do Not Disturb is on/m.test(r.out) && /^q2b: Do Not Disturb is on/m.test(r.out) &&
+        /^q3b: the media volume is 1\/15 \(7 %, LOW\): too low, .*about 30 %\)\. Set it with the volume buttons to about a third \(5 of 15\): a Quest keeps its volume against adb's commands, so preflight only reads it\.$/m.test(r.out) && /^q2a: the media volume is 15\/15 \(100 %, LOUD\): too loud, /m.test(r.out) &&
+        /^q2b: the media volume is MUTED, 6\/15 \(40 %\): muted, .*about a third \(5 of 15, unmuted\): a Quest keeps its volume/m.test(r.out) && /^q2a: Do Not Disturb is on/m.test(r.out) && /^q2b: Do Not Disturb is on/m.test(r.out) &&
         /^q3a: the proximity override is not held \(FAR\)/m.test(r.out) && /^q3b: the screen timeout is 15 s: .*--fix sets it to 4 hours\.$/m.test(r.out) &&
         /^q3b: battery saver is on: .*--fix switches it off\.$/m.test(r.out) && /^q3b: Quest Browser lacks its camera permission \(CAMERA NOT granted, HEADSET_CAMERA NOT granted\)/m.test(r.out) &&
         /^q3b: note: the guardian is paused \(debug\.oculus\.guardian_pause\): read only, left as it is\.$/m.test(r.out) &&
         /^q2a: Wi-Fi is on "Guest", not "BenchNet" like the others: connect it in its Wi-Fi settings \(preflight never changes the network\)\.$/m.test(r.out) &&
         /^q2a: note: the proximity override could not be read on this headset \(not reported\); not counted\.$/m.test(r.out) &&
         /^q2b: Quest Browser is 38\.1\.0\.7\.52, the others 39\.2\.0\.10\.65: update it/m.test(r.out) && /^14 problems left: run again with --fix for the ones it can set\.$/m.test(r.out),
-        'preflight: a clear line per problem (Do Not Disturb on, the volume low, loud or muted), what --fix would do, notes for the guardian and what a Quest 2 cannot report; exit 5', r.out);
+        'preflight: a clear line per problem (Do Not Disturb on, the volume low, loud or muted, set by hand), what --fix would do, notes for the guardian and what a Quest 2 cannot report; exit 5', r.out);
+      // (SPEC 40.2: the table to the relay too: numbers, true or false and fixed words, the Wi-Fi as its signal, never its network's
+      // name or a headset's address)
+      {
+        const P = pfPosts[pfPosts.length - 1], rows = P ? P.body.rows : [], q2a = rows.find((x) => x.name === 'q2a'), q3b = rows.find((x) => x.name === 'q3b');
+        ok(P && P.type === 'application/json' && rows.length === 4 && rows.every((x) => x.how === 'fleet' && x.fix === false && x.at > 0) && q2a.wifi.same === false && q2a.wifi.ok === false && q2a.wifi.rssi === -74 &&
+          q3b.problems.join() === 'dnd,vol,timeout,saver,camera,prox' && q3b.vol.say === '1/15 (7 %, LOW)' && rows.find((x) => x.name === 'q2b').browser.ok === false && q2a.unknown.join() === 'prox' &&
+          !/BenchNet|Guest|192\.168|ssid|address/.test(P.raw) && /Preflight's table went to the relay \(no Wi-Fi network's name\): node tools\/bench\/bench\.mjs preflight shows it\./.test(r.out),
+          'preflight\'s table to the relay: a row a headset (the problems, the Wi-Fi as signal and whether it is the others\' network), never the network\'s name or an address; said', (P ? P.raw.slice(0, 900) : 'nothing posted') + '\n' + r.out.slice(-400));
+      }
       n0 = adbLog().length;
       r = await fleet(['preflight', '--fix']).done;
       let LP = adbCmds(n0);
       const iD = LP.indexOf('-s 192.168.1.33:5555 shell cmd notification set_dnd off'), iZ = LP.indexOf('-s 192.168.1.33:5555 shell settings put global zen_mode 0');
-      const iV = LP.indexOf('-s 192.168.1.33:5555 shell cmd media_session volume --stream 3 --set 5'), iW = LP.indexOf('-s 192.168.1.33:5555 shell media volume --stream 3 --set 5');
       ok(r.code === 5 && LP.includes('-s 192.168.1.32:5555 shell cmd notification set_dnd off') && LP.includes('-s 192.168.1.34:37999 shell cmd notification set_dnd off') &&
-        LP.includes('-s 192.168.1.32:5555 shell cmd media_session volume --stream 3 --set 5') && LP.includes('-s 192.168.1.34:37999 shell cmd media_session volume --stream 3 --set 5') &&
-        !LP.some((l) => /^-s 192\.168\.1\.31:5555 shell (cmd notification|settings put global zen_mode|cmd media_session volume --stream 3 --set|media volume)/.test(l)) &&
-        iD >= 0 && iZ > iD && iV >= 0 && iW > iV && !LP.some((l) => /set_dnd on|zen_mode [1-9]/.test(l)) &&
+        !LP.some((l) => /media_session volume --stream 3 --set|media volume --stream 3 --set/.test(l)) &&
+        !LP.some((l) => /^-s 192\.168\.1\.31:5555 shell (cmd notification|settings put global zen_mode)/.test(l)) &&
+        iD >= 0 && iZ > iD && !LP.some((l) => /set_dnd on|zen_mode [1-9]/.test(l)) &&
         LP.includes('-s 192.168.1.32:5555 shell settings put system screen_off_timeout 14400000') &&
         LP.includes('-s 192.168.1.32:5555 shell cmd power set-mode 0') && LP.includes('-s 192.168.1.32:5555 shell pm grant com.oculus.browser android.permission.CAMERA') &&
         LP.includes('-s 192.168.1.32:5555 shell pm grant com.oculus.browser horizonos.permission.HEADSET_CAMERA') &&
@@ -1543,25 +1634,33 @@ try {
         !LP.some((l) => /^-s 192\.168\.1\.33:5555 shell (cmd power|pm grant|am broadcast)/.test(l)) &&
         !LP.some((l) => /setprop|svc wifi|cmd wifi (connect|add|set|forget)|settings put global wifi|pm install|guardian_pause [01]/.test(l)) &&
         /\| q3a \| off \| 5\/15 \(33 %\) \| 240 min \| off \| CAMERA, HEADSET_CAMERA \| held \(fixed\) \|/.test(r.out) &&
-        /\| q3b \| off \(fixed\) \| 5\/15 \(33 %\) \(fixed\) \| 240 min \(fixed\) \| off \(fixed\) \| CAMERA, HEADSET_CAMERA \(fixed\) \| held \(fixed\) \|/.test(r.out) &&
-        /\| q2a \| off \(fixed\) \| 5\/15 \(33 %\) \(fixed\) \| 60 min \| off \|/.test(r.out) && /\| q2b \| off \(fixed\) \| 5\/15 \(33 %\) \(fixed\) \| 240 min \| off \|/.test(r.out) &&
-        /^2 problems left after --fix\.$/m.test(r.out) && /^q2a: Wi-Fi is on "Guest"/m.test(r.out) && /^q2b: Quest Browser is 38\.1\.0\.7\.52/m.test(r.out),
-        'preflight --fix: Do Not Disturb off (never on), the volume to 5 of 15 and unmuted, the timeout 4 hours, battery saver off, the camera granted, the override held, each read back; an older build: cmd refused, the setting or `media volume` instead; never the Wi-Fi, the browser or the guardian; the two left said', r.out + '\n' + LP.join('\n'));
+        /\| q3b \| off \(fixed\) \| 1\/15 \(7 %, LOW\) \| 240 min \(fixed\) \| off \(fixed\) \| CAMERA, HEADSET_CAMERA \(fixed\) \| held \(fixed\) \|/.test(r.out) &&
+        /\| q2a \| off \(fixed\) \| 15\/15 \(100 %, LOUD\) \| 60 min \| off \|/.test(r.out) && /\| q2b \| off \(fixed\) \| MUTED, 6\/15 \(40 %\) \| 240 min \| off \|/.test(r.out) &&
+        /^5 problems left after --fix\.$/m.test(r.out) && /^q2a: Wi-Fi is on "Guest"/m.test(r.out) && /^q2b: Quest Browser is 38\.1\.0\.7\.52/m.test(r.out) && /^q3b: the media volume is 1\/15 \(7 %, LOW\): .*so preflight only reads it\.$/m.test(r.out),
+        'preflight --fix: Do Not Disturb off (never on), the timeout 4 hours, battery saver off, the camera granted, the override held, each read back; an older build: cmd refused, the setting instead; the volume never set (a Quest keeps its own), never the Wi-Fi, the browser or the guardian; the five left said', r.out + '\n' + LP.join('\n'));
+      ok(pfPosts[pfPosts.length - 1].body.rows.every((x) => x.fix === true) && pfPosts[pfPosts.length - 1].body.rows.find((x) => x.name === 'q3b').fixed.join() === 'dnd,timeout,saver,prox,camera',
+        '--fix\'s table to the relay: fix true, the fixes made by key', JSON.stringify(pfPosts[pfPosts.length - 1].body.rows.map((x) => [x.name, x.fixed, x.refused])));
       // (a Quest 2 on Android 10: no set-mode; the setting itself written instead; the Wi-Fi asked by name)
       setFleet({ wdPort: 37999, care: { [FL.q2a]: { saver: 1 } } });
       n0 = adbLog().length;
       r = await fleet(['preflight', 'q2a', '--fix', '--ssid', 'Guest']).done;
       LP = adbCmds(n0);
       const iM = LP.indexOf('-s 192.168.1.33:5555 shell cmd power set-mode 0'), iL = LP.indexOf('-s 192.168.1.33:5555 shell settings put global low_power 0');
-      ok(r.code === 0 && iM >= 0 && iL > iM && /\| q2a \| off \| 5\/15 \(33 %\) \| 60 min \| off \(fixed\) \|/.test(r.out) && /^Every headset reached is ready \(after --fix\)\.$/m.test(r.out) && !/\| q3a \|/.test(r.out),
-        'preflight on an older build: cmd refused, the setting written instead; --ssid Guest: its network is the one asked for; exit 0', r.out + '\n' + LP.join('\n'));
+      ok(r.code === 5 && iM >= 0 && iL > iM && /\| q2a \| off \| 15\/15 \(100 %, LOUD\) \| 60 min \| off \(fixed\) \|/.test(r.out) && /^1 problem left after --fix\.$/m.test(r.out) && !/^q2a: Wi-Fi/m.test(r.out) && !/\| q3a \|/.test(r.out),
+        'preflight on an older build: cmd refused, the setting written instead; --ssid Guest: its network is the one asked for; the volume left (exit 5)', r.out + '\n' + LP.join('\n'));
+      // (an older relay: said, the table stays here, the exit as before)
+      OLD.on = true;
+      r = await fleet(['preflight', 'q2a']).done;
+      OLD.on = false;
+      ok(r.code === 5 && /Preflight's table was not sent: the relay takes no preflight tables yet \(an older relay\); it stays on this computer\./.test(r.out), 'an older relay: said, nothing else changes', r.out.slice(-500));
       // (a build that answers neither the volume command nor dumpsys audio: said, not counted)
       setFleet({ wdPort: 37999, care: { [FL.q3a]: { novol: true } } });
       r = await fleet(['preflight', 'q3a', '--json']).done;
       J = null;
       try { J = JSON.parse(r.so); } catch {}
       ok(r.code === 0 && Array.isArray(J) && J.length === 1 && J[0].name === 'q3a' && J[0].dnd.ok === true && J[0].vol.ok === null && J[0].prox.say === 'held' && J[0].guardian.say === 'on' && J[0].wifi.ok === true &&
-        /q3a: note: the media volume could not be read on this headset \(unknown\); not counted\./.test(r.out),
+        /q3a: note: the media volume could not be read on this headset \(unknown\); not counted\./.test(r.out) && /Preflight's table went to the relay/.test(r.out) && !/Preflight's table/.test(r.so) &&
+        pfPosts[pfPosts.length - 1].body.rows[0].unknown.join() === 'vol',
         'preflight --json: alone on stdout; a volume no command answers: a note, not counted', r.out);
       setFleet({ wdPort: 37999 });
 

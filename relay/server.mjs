@@ -45,7 +45,8 @@ import { MAX_BODY as NET_BODY, MAX_NETS, NET_ID, parseNet, gzip as netGzip, fold
 import { MAX_JOB, MAX_JOBS, MAX_QUEUED, MAX_BYTES, MAX_HEADS, MAX_POLLS, MAX_HELLO, MAX_PROGRESS, MAX_RESULT, MAX_PIC, MAX_PICS, MAX_ADB, MAX_DEVSHOT, MAX_DEVSHOTS, BENCH_DIR, ENDED, HS as BENCH_HS,
   parseJob, parseHello, parseProgress, parseResult, parseAdb, summary as benchSummary, fits as benchFits, order as benchOrder, prune as benchPrune, picName, devshotName,
   benchFolderStore, benchR2Store, benchMemoryStore, benchJobs, KINDS as BENCH_KINDS, HELPER_NAME as BENCH_NAME, parseCare as benchCare, MAIN_HOSTS, parseBenchRoom, lost as benchLost, LOST_WHY as BENCH_LOST_WHY,
-  LOST_MS as BENCH_LOST_MS, GID as BENCH_GID, GROUP_MAX, MAX_LOOK, parseGroup, parseArrive } from './bench.mjs';
+  LOST_MS as BENCH_LOST_MS, GID as BENCH_GID, GROUP_MAX, MAX_LOOK, parseGroup, parseArrive,
+  MAX_SYSRAW, MAX_SYSNAMES, KEEP_SYSRAW, sysrawName, isGzip, sysrawPrune, parsePreflight, mergePreflight, MAX_PREFLIGHT, PREFLIGHT_ID, PREFLIGHT_FILE } from './bench.mjs';
 import { makeOverlay } from './overlay.mjs';
 import { parseCrowd, crowdPose, crowdMembers, nextAt as crowdNext, idOf as crowdId, CROWD_HZ } from './crowd.mjs';
 import { MAX_BODY as NOTE_BODY, MAX_NOTES, MAX_UPDATE, NOTE_ID, newId, parseNote, parseUpdate, folderStore as notesFolder, r2Store as notesR2,
@@ -3496,6 +3497,8 @@ async function benchSweep() {
   if (OVERLAY) OVERLAY.sweep(now);
   // (ended jobs past their fortnight, or past the jobs' bytes, are deleted with their pictures)
   await benchDrop(benchPrune(await BENCH.list(), now).ids);
+  // (SPEC 40.1: the raw system traces past their 7 days, or past their own bytes, deleted; looked at once a minute)
+  if (now - (BH.sysAt || 0) > 60000) { BH.sysAt = now; await benchOne(async () => sysrawDrop(sysrawPrune(await BENCH.list(), Date.now()))); }
   for (const r of await BENCH.list()) {
     let why = '';
     if (r.state === 'queued' && now - r.at > r.ttl * 1000) why = `not taken within ${r.ttl} s`;
@@ -3767,6 +3770,87 @@ async function benchGroups(req, res, url, no) {
   if (sub === 'room' && S.done && G.room) Object.assign(ans, { code: G.room.code, version: G.room.version, bench: true, expire: OPT['bench-expire'], life: OPT['bench-life'] });
   return json(res, 200, ans, noStore);
 }
+// ---- the helper's output straight to the relay (tools/bench/SPEC.md 40; the owner, 9 December 2026). Log lines: a job's id,
+// a step's index, a part's name and its bytes, a count of rows; never a row's cells, a name or a trace's text
+// (40.1) a system trace's raw text or its names file, gzip-compressed, beside the adb job's systrace step that made it: posted
+// by the helper while that job runs, read by the cloud (bench.mjs systrace-raw). Kept apart from the jobs' bytes: at most
+// SYSRAW_ALL in all, the oldest going first, and KEEP_SYSRAW (the sweep's sysrawDrop). The path's id, step and part are each
+// checked before anything is read: the id a job's (NOTE_ID) that the relay holds, the step that job's own systrace step, the
+// part raw or names; the file's name is the relay's own (sysrawName), never the request's
+async function sysrawDrop(list) {
+  for (const e of list) {
+    await BENCH.dropFile(e.id, sysrawName(e.i, e.part));
+    await BENCH.update(e.id, x => { if (!Array.isArray(x.sysraw)) return false; x.sysraw = x.sysraw.filter(y => !(y.i === e.i && y.part === e.part)); });
+    log(`bench job ${e.id} systrace ${e.i} ${e.part} deleted (old)`);
+  }
+}
+async function benchSysraw(req, res, m, no) {
+  const [, id, si, part] = m, i = +si;
+  try {
+    if (!NOTE_ID.test(id)) return no(404, 'no such job');
+    const rec = await BENCH.get(id);
+    if (!rec) return no(404, 'no such job');
+    if (rec.to !== 'adb' || !Array.isArray(rec.steps) || !(i < rec.steps.length) || !rec.steps[i] || rec.steps[i].cmd !== 'systrace') return no(404, 'not a system trace step of this job');
+    const name = sysrawName(i, part);
+    if (req.method === 'GET') {
+      const e = (Array.isArray(rec.sysraw) ? rec.sysraw : []).find(x => x.i === i && x.part === part), buf = e ? await BENCH.getFile(id, name) : null;
+      if (!buf) return no(404, `no raw trace ${part === 'names' ? 'names file ' : ''}of that step here (the helper sends it as the step ends; kept ${KEEP_SYSRAW / 86400000} days)`);
+      return sendBytes(req, res, Buffer.from(buf), 'application/gzip');
+    }
+    if (req.method !== 'POST') return no(405, 'method not allowed', { Allow: 'GET, POST' });
+    const type = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+    if (type !== 'application/gzip') return no(415, 'a raw trace is application/gzip');
+    if (rec.state !== 'running') return no(409, `the job is ${rec.state}, not running`);
+    const max = part === 'raw' ? MAX_SYSRAW : MAX_SYSNAMES;
+    const buf = await binBody(req, res, max, `a raw trace's ${part === 'raw' ? 'text' : 'names file'} is at most ${max >> 20} MB compressed`);
+    if (buf === null) return;
+    if (!isGzip(buf)) return json(res, 400, { error: 'the body is not gzip' });
+    const kept = await benchOne(async () => {
+      if (!(await BENCH.get(id))) return false;   // (deleted while the body came: nothing written)
+      await sysrawDrop(sysrawPrune(await BENCH.list(), Date.now(), buf.length, { id, i, part }));
+      await BENCH.putFile(id, name, buf);
+      await BENCH.update(id, x => { const L = Array.isArray(x.sysraw) ? x.sysraw : (x.sysraw = []), e = { i, part, bytes: buf.length, at: Date.now() }, k = L.findIndex(y => y.i === i && y.part === part); if (k >= 0) L[k] = e; else L.push(e); });
+      return true;
+    });
+    if (!kept) return no(404, 'no such job');
+    log(`bench job ${id} systrace ${i} ${part} ${buf.length}`);
+    return json(res, 200, { ok: true, bytes: buf.length, days: KEEP_SYSRAW / 86400000 }, noStore);
+  } catch (err) {
+    log('bench: storage error (' + (err instanceof R2Error ? storeSays(err) : err.code || err.message) + ')');
+    if (!res.headersSent) json(res, err instanceof R2Error ? 502 : 500, { error: err instanceof R2Error ? storeSays(err) : 'cannot read or write the bench\'s raw traces' });
+  }
+}
+// (40.2) preflight's last row of each headset: GET lists them (newest first), POST { rows } puts each in, as fleet preflight on
+// the owner's computer or a helper's preflight step sends them (parsePreflight: numbers, true or false and fixed words; the
+// Wi-Fi's signal, never its name). One file beside the jobs (preflight/last.json), read once
+let PF_KEPT = null;
+async function pfKept() {
+  if (PF_KEPT) return PF_KEPT;
+  let k = {};
+  try { const b = await BENCH.getFile(PREFLIGHT_ID, PREFLIGHT_FILE); if (b) k = JSON.parse(String(b)); } catch { k = {}; }
+  return (PF_KEPT = mergePreflight(k, [], Date.now()));
+}
+async function benchPreflight(req, res, no) {
+  try {
+    if (req.method === 'GET') return json(res, 200, { now: Date.now(), rows: Object.values(mergePreflight(await pfKept(), [], Date.now())) }, noStore);
+    if (req.method !== 'POST') return no(405, 'method not allowed', { Allow: 'GET, POST' });
+    const b = await benchJson(req, res, MAX_PREFLIGHT, 'preflight\'s table');
+    if (b === undefined) return;
+    const u = parsePreflight(b, Date.now());
+    if (u.error) return json(res, 400, { error: u.error });
+    const n = await benchOne(async () => {
+      const k = mergePreflight(await pfKept(), u.rows, Date.now());
+      await BENCH.putFile(PREFLIGHT_ID, PREFLIGHT_FILE, Buffer.from(JSON.stringify(k)));
+      PF_KEPT = k;
+      return Object.keys(k).length;
+    });
+    log(`bench preflight ${u.rows.length} row${u.rows.length === 1 ? '' : 's'}`);
+    return json(res, 200, { ok: true, rows: u.rows.length, kept: n }, noStore);
+  } catch (err) {
+    log('bench: storage error (' + (err instanceof R2Error ? storeSays(err) : err.code || err.message) + ')');
+    if (!res.headersSent) json(res, err instanceof R2Error ? 502 : 500, { error: err instanceof R2Error ? storeSays(err) : 'cannot read or write preflight\'s table' });
+  }
+}
 async function benchApi(req, res, url) {
   const no = (status, error, extra) => answerEarly(req, res, status, { error }, extra);
   if (!BENCH) return no(404, 'this relay has no bench');
@@ -3775,6 +3859,10 @@ async function benchApi(req, res, url) {
   if (!TOKEN && req.headers.origin !== undefined && !originAllowed(req.headers.origin, req)) return no(403, 'origin not allowed: this bench has no password, so only its own pages may use it');
   if (url.pathname === '/api/bench/rooms') return benchRoomMake(req, res, no);
   if (url.pathname === '/api/bench/groups' || url.pathname.startsWith('/api/bench/groups/')) return benchGroups(req, res, url, no);
+  // (SPEC 40: preflight's table, a system trace's raw text)
+  if (url.pathname === '/api/bench/preflight') return benchPreflight(req, res, no);
+  const sr = /^\/api\/bench\/jobs\/([^/]+)\/systrace\/(\d{1,3})\/(raw|names)$/.exec(url.pathname);
+  if (sr) return benchSysraw(req, res, sr, no);
   const m = /^\/api\/bench(?:\/(hello|next|jobs)(?:\/([^/]+)(?:\/(progress|result|pic|adb|devshot|cancel|delete|back)(?:\/(\d{1,2}))?)?)?)?$/.exec(url.pathname);
   if (!m) return no(404, 'no such endpoint');
   const [, what, id, sub, nth] = m, q = url.searchParams, now = Date.now();

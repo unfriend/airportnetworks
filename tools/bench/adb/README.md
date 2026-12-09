@@ -210,15 +210,33 @@ the range), the screen timeout (`screen_off_timeout`, an hour or more), battery 
 network (against `--ssid`, else the same on every headset), Quest Browser's version (the same on every headset) and the
 guardian (`getprop debug.oculus.guardian_pause`: read only, never written). A clear line for each problem, with what fixes
 it; a note for what a build cannot report (*could not be read on this headset ...; not counted*). With `--fix` it sets
-the first six: Do Not Disturb **off**, never on (`cmd notification set_dnd off`, else `settings put global zen_mode 0`),
-the volume to round(0.3 x its maximum), at least 1, which also unmutes it (`cmd media_session volume --stream 3 --set <n>`,
-else `media volume ...`), the timeout 4 hours (`settings put system screen_off_timeout 14400000`), battery saver off (`cmd
-power set-mode 0`, else `settings put global low_power 0`), the camera granted (`pm grant`), the override held (undo: `adb
--s <address> shell am broadcast -a com.oculus.vrpowermanager.automation_disable`, or a restart). Each try is read back, and
-the next is tried only when the headset refused it or the setting still reads wrong; the table says what the headset holds
-now (*(fixed)*, or *(fix refused)* with what to do by hand). The Wi-Fi, the browser and the guardian are never
-changed. Exit 5 while a problem is left. Run it once after pulling: `node tools/bench/adb/adb.mjs fleet preflight`, then
-with `--fix` if it lists problems it can set.
+Do Not Disturb **off**, never on (`cmd notification set_dnd off`, else `settings put global zen_mode 0`), the timeout 4
+hours (`settings put system screen_off_timeout 14400000`), battery saver off (`cmd power set-mode 0`, else `settings put
+global low_power 0`), the camera granted (`pm grant`), the override held (undo: `adb -s <address> shell am broadcast -a
+com.oculus.vrpowermanager.automation_disable`, or a restart). **The volume is only read** (9 December 2026: all four
+headsets read 0 of 15, and a Quest kept its volume against adb's `--set`, `--adj raise` and an injected volume key): its
+line says to set it with the volume buttons to about a third (5 of 15). Each try is read back, and the next is tried only
+when the headset refused it or the setting still reads wrong; the table says what the headset holds now (*(fixed)*, or
+*(fix refused)* with what to do by hand). The Wi-Fi, the browser and the guardian are never changed. Exit 5 while a
+problem is left (the volume among them until it is set by hand). Run it once after pulling: `node
+tools/bench/adb/adb.mjs fleet preflight`, then with `--fix` if it lists problems it can set.
+
+**Preflight's table at the relay** (SPEC 40.2): after printing, `fleet preflight` (with or without `--fix`) sends its table
+to the relay (`--relay`, else `NOTES_RELAY`, else the site's origin; the password from `NOTES_TOKEN`): *Preflight's table
+went to the relay (no Wi-Fi network's name): node tools/bench/bench.mjs preflight shows it.* Each row has the cells above
+as short fixed words, the Wi-Fi as its signal only (on, connected, dBm, the same network as the others or not: never the
+network's name), the problems, the fixes made and refused, and what could not be read; never a password. The relay keeps the
+newest row of each headset 14 days. An older relay, a wrong password or no relay: *Preflight's table was not sent: ...; it
+stays on this computer.*, and the exit code is preflight's own. From the cloud, `node tools/bench/bench.mjs preflight`
+shows the last row of each headset with when and how it was read (exit 5 while a problem is left, 3 none kept).
+
+**Preflight from the cloud** (SPEC 40.3): `node tools/bench/bench.mjs send preflight [fix=true] --to adb --hs <name|all>`
+asks each named headset's helper (under `watch` or `fleet watch`; `all`: every Quest's helper listening beside a bench
+page) to run the same check on its own headset, read only, or with `fix=true` the same fixes as `--fix` (the volume only
+read). A headset alone compares no Wi-Fi network and no browser version. Its row goes to the relay and back to the cloud,
+which prints the table as `bench.mjs preflight` does. It is refused for a headset whose page runs a job (*a measuring job
+runs on this headset: preflight waits until it has ended (send it again then)*), by the cloud's tool and again by the
+helper, since a fix in the middle of a measurement would change what it measures.
 
 ## A phone (SPEC 26)
 
@@ -340,8 +358,21 @@ headset's wall clock (`t0`, `t1`: the stretch the figures cover). The raw text s
 (`<dir>/<job id>.systrace.txt`, with the sampler's lines) and beside it the names behind the labels
 (`<job id>.systrace-names.txt`: each label's processes as `ps` names them, the threads labelled `other` or `kernel`, the
 thermal zones by name), so the fixed lists can grow by hand; both name every process and thread: never commit or share
-them. `bench.mjs show` prints the tables (processes, threads, the frames over 20 ms, a summary of the windows and the
-windows around the three longest frames, each CPU's events, the kinds of event, the GPU's files read).
+them.
+
+**The raw trace at the relay** (SPEC 40.1; the owner, 9 December 2026: "All, --fix too", and "q3u too"): after every system
+trace, on every headset, the helper also sends the same raw text and names file to the relay, gzip-compressed, beside the
+job's step, behind the password: *The raw system trace went to the relay (N MB compressed, its names beside it; kept 7
+days): node tools/bench/bench.mjs systrace-raw <id> --step <i> --out <folder>.* The relay takes at most 48 MB compressed a
+trace (a 30 s trace at atrace's largest buffer is about 30 MB) and 4 MB of names, keeps 512 MB of them in all (the oldest
+go first) and deletes each after 7 days. These carry every process and thread name, by the owner's choice; the step's
+tables and `show` still name only what the fixed lists name. `node tools/bench/bench.mjs systrace-raw <job id> [--step
+<i>] --out <folder>` fetches and unpacks them (`<id>-<i>.systrace.txt`, `<id>-<i>.systrace-names.txt`) into a folder of
+your own, never the repository. A trace over the limit, a wrong password or an older relay is said (an older relay once a
+run: *takes no raw system traces yet ...*), the step still done; `--keep-traces <dir>` keeps the files on this computer as
+before, whether or not the relay took them. `bench.mjs show` prints the tables (processes, threads, the frames over 20 ms, a summary of the windows and the
+windows around the three longest frames, each CPU's events, the kinds of event, the GPU's files read) and a line saying
+whether the raw trace is at the relay, until when, or why not.
 atrace's own cost (a few per cent of a CPU) is in the numbers: compare traced stretches with traced ones.
 
 ## Screen recording, an experiment (SPEC 29)
@@ -443,14 +474,18 @@ and no clusters; then a job through the stand-in adb, armed first and started on
 the sampler and `ps` before and after, the headset's clock from atrace's marker, the raw text and the names file only with
 `--keep-traces`; a page job cancelled while the system trace waits; an atrace ending in an error (stopped afterwards with `--async_stop`); a job id of another shape left
 alone; the minute's looks held while a job runs (`BENCH_ADB_LOOK_MS` shortens them for the test) and SIGHUP; a build
-without atrace and a phone refused.
+without atrace and a phone refused; the raw text and the names sent to the stand-in relay equal to the files
+`--keep-traces` keeps, the compressor over its limit, and an older relay said once with the step still done (SPEC 40.1).
 Fleet care (L5, `care`): the readers on Android 12's and 10's outputs (heat, Wi-Fi, storage, the app in front, the
 override, a package), the numbers sent with no name, `check`'s lines and flags (hot by the thermal status alone, weak Wi-Fi, little storage, another
 app in front, no override), a long `watch` over Wi-Fi (the override read back, the care numbers with each ask, a restart
 by its new boot id with the override put on again, a new address found by its serial number in mDNS and remembered, its
-jobs going on there, Ctrl+C read back), a Quest 2 without the override and a build that will not take it. In `fleet`: the
+jobs going on there, Ctrl+C read back), a Quest 2 without the override and a build that will not take it; the preflight
+step from the cloud (SPEC 40.3: read only with nothing written and its row at the relay without the network's name, with
+`fix=true` the fixes and no volume `--set`, refused while a page job runs, and its table). In `fleet`: the
 list's care columns and flag lines, `preflight` (each column, Do Not Disturb on and the volume low, loud or muted among
 fourteen problems and their lines, the volume readers on Android 12's and 10's outputs), `--fix` (each fix and its
-read-back, Do Not Disturb only ever off, the volume to 5 of 15, never the Wi-Fi, the browser or the guardian, two left), an
-Android 10 build's fallbacks (`zen_mode 0`, `media volume`, `low_power 0`) with `--ssid`, a build whose volume cannot be
-read (a note), `--json`, and a cut-off `adb.json` left as it is. Everything only the Quest or a phone can show stays untested.
+read-back, Do Not Disturb only ever off, the volume only read, never the Wi-Fi, the browser or the guardian, five left), an
+Android 10 build's fallbacks (`zen_mode 0`, `low_power 0`) with `--ssid`, a build whose volume cannot be read (a note),
+`--json`, the table at the stand-in relay (no network's name, the fixes by key) and an older relay said, and a cut-off
+`adb.json` left as it is. Everything only the Quest or a phone can show stays untested.

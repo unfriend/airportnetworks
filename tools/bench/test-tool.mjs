@@ -5,7 +5,8 @@
 // through a main-site address, when the copy's shell differs and when a shell file changed there (the overlay's list of
 // them the relay's APP_FILES less the licences, README.txt and the logbook's page), --dry; a job without --hs refused while two bench pages
 // are listed (and an adb job while two helpers listen); helpers by name (status, --hs q3a, L3); each helper's fleet care in status (L5, SPEC 39.4);
-// send --trace and --systrace (the trace or system trace job for the page job's measure step) and their refusals; ab --read (the verdict's order), budget --read --against --write
+// send --trace and --systrace (the trace or system trace job for the page job's measure step) and their refusals; preflight, send
+// preflight (--hs a name or all, refused while a page job runs) and systrace-raw (SPEC 40); ab --read (the verdict's order), budget --read --against --write
 // (a chapter list NOT COMPARABLE for the run's row), budget --stale, replay --read, checks (control characters stripped)
 // and show of a trace, a system trace, a phone's rows and a recording, on records this test writes; every shipped plan cut into jobs the
 // relay's parseJob takes, and a plan it would refuse stopped by run (--dry too) and send before anything is posted. Exits 1 on a failure.
@@ -15,6 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { fingerprint, sleep, gpuOf, cutPlan, planJobs, refusal, scriptSteps, STEPS } from './cmd/lib.mjs';
 import { lineId } from './cmd/checks.mjs';
@@ -316,6 +318,82 @@ try {
     await Promise.race([edone, sleep(20000)]);
     ok(JE && new RegExp(`--systrace: job ${JE.id} ended \\(failed\\) before the relay heard it reach step 1 \\(step=0, the wait put before step 2\\); the relay had no progress from it: no trace`).test(eerr),
       'a page job that ended before the gate: said with the step the system trace waited for (both counts) and the relay\'s last progress (' + eerr.trim().slice(0, 300) + ')');
+  });
+  // (SPEC 40: the helper's output at the relay: preflight's table, the preflight step sent from here, a system trace's raw text)
+  await step('preflight: the relay\'s table (SPEC 40.2); send preflight --to adb --hs <name>|all, refused while a page job runs (40.3); systrace-raw and show\'s line (40.1)', async () => {
+    const ask = async () => { for (const [hs, n] of [['pagea001', 'q3a'], ['pagec003', 'q2a'], ['pagee005', 'q2b']]) await fetch(BASE + `/api/bench/next?role=adb&hs=${hs}&kind=quest&name=${n}&wait=0`, { headers: H }); };
+    const e = tool(['preflight']);
+    ok(e.code === 3 && /No preflight table at the relay yet/.test(e.out), 'none kept yet: said, exit 3 (' + e.all.trim().slice(0, 200) + ')');
+    const row = (name, o = {}) => ({ name, at: Date.now() - 120000, fix: false, how: 'fleet', dnd: { ok: true, say: 'off' }, vol: { ok: false, say: '1/15 (7 %, LOW)' }, timeout: { ok: true, say: '240 min' }, saver: { ok: true, say: 'off' },
+      camera: { ok: true, say: 'CAMERA, HEADSET_CAMERA' }, prox: { ok: true, say: 'held' }, browser: { ok: true, say: '39.2.0.10.65' }, guardian: { ok: null, say: 'on' }, wifi: { ok: true, on: true, connected: true, rssi: -55, same: true },
+      problems: ['vol'], fixed: [], refused: [], unknown: [], ...o });
+    const pp = await api('/api/bench/preflight', { rows: [row('q3a'), row('q2a', { fix: true, fixed: ['dnd'], vol: { ok: true, say: '5/15 (33 %)' }, browser: { ok: false, say: '38.1.0.7.52' }, wifi: { ok: false, on: true, connected: true, rssi: -74, same: false }, problems: ['wifi', 'browser'] })] });
+    ok(pp.status === 200, 'two rows posted (' + pp.status + ')');
+    const p = tool(['preflight']);
+    ok(p.code === 5 && /\| q3a \| 2 min ago \| fleet preflight \| off \| 1\/15 \(7 %, LOW\) \| 240 min \|/.test(p.out) && /\| q2a \| 2 min ago \| fleet preflight, with fixes \| off \(fixed\) \| 5\/15 \(33 %\) \|/.test(p.out) && /-74 dBm weak, ANOTHER network/.test(p.out) &&
+      /\| Wi-Fi, Quest Browser \|/.test(p.out) && /Quest Browser differs between the headsets: q3a 39\.2\.0\.10\.65, q2a 38\.1\.0\.7\.52/.test(p.out) && /set by hand/.test(p.out),
+      'preflight: a row a headset, when and how it was read, a fix beside its cell, the Wi-Fi as its signal, the problems, the browsers that differ; exit 5 (' + p.out.slice(0, 900) + ')');
+    const pj = tool(['preflight', '--json']);
+    let J = null; try { J = JSON.parse(pj.out); } catch {}
+    ok(pj.code === 0 && J && J.rows.length === 2 && J.now > 0, 'preflight --json: the relay\'s rows');
+    // send preflight: one job for that helper, its field; the refusals
+    await ask();
+    const s1 = tool(['send', 'preflight', '--to', 'adb', '--hs', 'q3a', '--no-wait']), r1 = s1.code === 0 ? (await api('/api/bench/jobs/' + s1.out.trim())).j : null;
+    ok(r1 && r1.to === 'adb' && r1.hs === 'pagea001' && r1.steps.length === 1 && r1.steps[0].cmd === 'preflight' && r1.steps[0].fix === undefined && r1.label === 'preflight q3a', 'send preflight --to adb --hs q3a: one adb job to that helper, read only (' + s1.all.trim().slice(0, 300) + ')');
+    const s2 = tool(['send', 'preflight', 'fix=true', '--to', 'adb', '--hs', 'q3a', '--no-wait']), r2 = s2.code === 0 ? (await api('/api/bench/jobs/' + s2.out.trim())).j : null;
+    ok(r2 && r2.steps[0].fix === true && r2.label === 'preflight q3a with fixes', 'fix=true: the step with fix, said in its label');
+    for (const r of [r1, r2]) if (r) await api('/api/bench/jobs/' + r.id + '/delete', {});
+    const u1 = tool(['send', 'preflight', 'fix=maybe', '--to', 'adb', '--hs', 'q3a', '--no-wait']), u2 = tool(['send', 'preflight', '--hs', 'q3a', '--no-wait']), u3 = tool(['send', 'preflight', 'ssid=x', '--to', 'adb', '--hs', 'q3a', '--no-wait']), u4 = tool(['send', 'report', '--hs', 'all', '--no-wait']);
+    ok(u1.code === 1 && /fix=true or fix=false/.test(u1.err) && u2.code === 1 && /--to adb/.test(u2.err) && u3.code === 1 && /fix is its only key/.test(u3.err) && u4.code === 1 && /--hs all is for send preflight --to adb only/.test(u4.err),
+      'refused: fix not true or false, without --to adb, another key, --hs all for another command (' + [u1, u2, u3, u4].map(x => x.code + ' ' + x.err.trim()).join(' / ') + ')');
+    // (a page job running on q2a's headset: --hs all sends to the others and says so; --hs q2a alone: nothing sent, exit 1)
+    const busy = (await api('/api/bench/jobs', { hs: 'pagec003', need: 'page', steps: [{ cmd: 'wait', sec: 5 }] })).j.id;
+    await fetch(BASE + '/api/bench/next?hs=pagec003&xr=&wait=1', { headers: H });
+    await api(`/api/bench/jobs/${busy}/progress`, { hs: 'pagec003', step: 0, of: 1, note: 'wait' });
+    await ask();
+    const a = tool(['send', 'preflight', '--to', 'adb', '--hs', 'all', '--no-wait']), ids = a.out.trim().split('\n').filter(Boolean), recs = [];
+    for (const id of ids) recs.push((await api('/api/bench/jobs/' + id)).j);
+    ok(a.code === 1 && ids.length >= 2 && recs.every(r => r && r.to === 'adb' && r.steps[0].cmd === 'preflight' && r.hs !== 'pagec003') && recs.some(r => r.hs === 'pagea001') && recs.some(r => r.hs === 'pagee005') &&
+      new RegExp(`Not sent to q2a: its page runs job ${busy} \\(a measuring job: preflight waits until it has ended; send it again then\\)\\.`).test(a.err),
+      '--hs all: one job each listening Quest\'s helper beside a page, not the phone\'s; the one whose page runs a job left out and said, exit 1 (' + a.all.trim().slice(0, 500) + ')');
+    for (const id of ids) await api('/api/bench/jobs/' + id + '/delete', {});
+    const b = tool(['send', 'preflight', 'fix=true', '--to', 'adb', '--hs', 'q2a', '--no-wait']);
+    ok(b.code === 1 && /Nothing sent: every headset named runs a job\./.test(b.err) && !b.out.trim(), '--hs q2a while its page runs a job: nothing sent, exit 1 (' + b.err.trim() + ')');
+    await api(`/api/bench/jobs/${busy}/result`, { hs: 'pagec003', ok: true, steps: [] });
+    // (waiting: the helper's row back, shown as preflight shows it; exit 5 for a problem left)
+    await ask();
+    const sp = spawn(process.execPath, [TOOL, 'send', 'preflight', '--to', 'adb', '--hs', 'q3a', '--wait', '30'], { env: { ...process.env, NOTES_RELAY: BASE, NOTES_TOKEN: PASS } });
+    let sout = '', serr = '';
+    sp.stdout.on('data', d => { sout += d; }); sp.stderr.on('data', d => { serr += d; });
+    const sdone = new Promise(r => sp.on('exit', r));
+    let Pj = null;
+    for (let i = 0; i < 20 && !Pj; i++) { const n = await fetch(BASE + '/api/bench/next?role=adb&hs=pagea001&kind=quest&name=q3a&wait=1', { headers: H }); if (n.status === 200) Pj = (await n.json()).job; }
+    if (Pj) await api(`/api/bench/jobs/${Pj.id}/result`, { hs: 'pagea001', ok: true, steps: [{ i: 0, cmd: 'preflight', ok: true, t0: 1, t1: 2, out: Object.assign(row('q3a', { at: Date.now(), how: 'job', job: Pj.id }), { sent: true }) }] });
+    const scode = await Promise.race([sdone, sleep(20000).then(() => 'timeout')]);
+    ok(Pj && Pj.steps[0].cmd === 'preflight' && scode === 5 && /\| q3a \| now \| from the cloud \| off \| 1\/15 \(7 %, LOW\) \|/.test(sout) && /set by hand/.test(sout) && /queued: preflight q3a/.test(serr),
+      'send preflight waits for the helper\'s row and prints it as preflight does; exit 5 for the volume left (' + scode + ' ' + sout.slice(0, 400) + ' / ' + serr.slice(0, 200) + ')');
+    const sh = Pj ? tool(['show', Pj.id]) : { out: '' };
+    ok(/q3a: problems: volume; sent to the relay/.test(sh.out) && /## Preflight \(step 1\)/.test(sh.out), 'show of a preflight job: its line in the steps\' table and its table (' + sh.out.slice(0, 400) + ')');
+    // systrace-raw: an adb job's raw trace at the relay, fetched and unpacked; show's line
+    const sj = (await api('/api/bench/jobs', { to: 'adb', hs: 'pagea001', steps: [{ cmd: 'systrace', sec: 2 }] })).j.id;
+    let took = false;
+    for (let i = 0; i < 10 && !took; i++) { const n = await fetch(BASE + '/api/bench/next?role=adb&hs=pagea001&kind=quest&name=q3a&wait=1', { headers: H }); took = n.status === 200 && (await n.json()).job.id === sj; }
+    const rawText = 'tracer: nop\n  RenderThread-1  [001] ...1 1.000: sched_switch: prev_comm=SecretApp\n'.repeat(50), namesText = 'app\tcom.secret.game\t1234\n';
+    const up = async (part, text) => (await fetch(BASE + `/api/bench/jobs/${sj}/systrace/0/${part}`, { method: 'POST', headers: { ...H, 'Content-Type': 'application/gzip' }, body: zlib.gzipSync(Buffer.from(text)) })).status;
+    const u = [await up('raw', rawText), await up('names', namesText)];
+    await api(`/api/bench/jobs/${sj}/result`, { hs: 'pagea001', ok: true, steps: [{ i: 0, cmd: 'systrace', ok: true, t0: 1, t1: 2, out: Object.assign({}, sysOut, { raw: { sent: true, bytes: 100, names: 40 } }) }] });
+    ok(took && u.join() === '200,200', 'the helper\'s raw trace and names at the relay (' + took + ' ' + u.join() + ')');
+    const OUTD = path.join(T, 'raw'), n0 = tool(['systrace-raw', sj]), n1 = tool(['systrace-raw', sj, '--step', '1', '--out', OUTD]), n2 = tool(['systrace-raw', sj, '--out', OUTD]);
+    const f1 = path.join(OUTD, sj + '-0.systrace.txt'), f2 = path.join(OUTD, sj + '-0.systrace-names.txt');
+    ok(n0.code === 1 && /--out <folder>/.test(n0.err) && n1.code === 1 && /step 1 is no systrace step/.test(n1.err) &&
+      n2.code === 0 && n2.out.trim().split('\n').length === 2 && fs.existsSync(f1) && fs.readFileSync(f1, 'utf8') === rawText && fs.readFileSync(f2, 'utf8') === namesText && /never commit or share them/.test(n2.err),
+      'systrace-raw: --out required, a step that is no systrace refused; the raw text and the names unpacked into <id>-<i>.systrace.txt and -names.txt, said not to be shared (' + [n0, n1, n2].map(x => x.code + ' ' + x.all.trim().slice(0, 160)).join(' / ') + ')');
+    const sw = tool(['show', sj]);
+    ok(new RegExp(`Raw trace at the relay: 0\\.0 MB compressed, the names behind its labels beside it \\(0\\.0 MB\\), kept until \\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d UTC: node tools/bench/bench\\.mjs systrace-raw ${sj} --step 0 --out <folder>`).test(sw.out) && !/SecretApp|secret\.game/.test(sw.out),
+      'show of the system trace: a line saying the raw trace is at the relay, until when and the command; never its names (' + (sw.out.match(/Raw trace[^\n]*/) || [''])[0] + ')');
+    const old = { id: '20261209-120000-sy02', label: 'systrace, an older relay', state: 'done', to: 'adb', steps: [{ cmd: 'systrace' }], result: { ok: true, steps: [{ i: 0, cmd: 'systrace', ok: true, out: Object.assign({}, sysOut, { raw: { sent: false, why: 'the relay takes none yet (an older relay)' } }) }] } };
+    const so = tool(['show', write('sy-old.json', old)]);
+    ok(/Raw trace not at the relay: the relay takes none yet \(an older relay\)\./.test(so.out), 'a raw trace the relay did not take: show says why (' + (so.out.match(/Raw trace[^\n]*/) || [''])[0] + ')');
   });
   await step('ab --read: the table and the verdict in its order (missed, GPU, script)', async () => {
     const t0 = 1796100000000, order = 'ABBAABBA', segs = [], rows = [];
