@@ -10,7 +10,7 @@ finishes is written here, in the plan and in the logbook as it is done. The earl
 
 ## Where things stand
 
-- `dev` is **networks-v344** (`FORMAT` `networks-75`) since 00:15 on 9 December; `main` stays at **v331** for the event on 14 December until the
+- `dev` is **networks-v344** (`FORMAT` `networks-75`) since 00:14 on 9 December; `main` stays at **v331** for the event on 14 December until the
   owner says. Everything committed on `dev` is pushed.
 - This evening's releases:
   - v335: the data network's look, several headsets over adb, `//#extend`.
@@ -144,7 +144,7 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
 - 00:01 (9 December): wave 2d's workflow finished (F6 fixed too). **v343 released** (SM, the circle move takes every kind; V1b, the
   lost touch; the top look explained, its plan `bench/plans/memes-top.json`). Next: F6 as v344, then the headset runs:
   AQ (part 29's plan on q3x), F4 (airports), L4 (`run together --hs q3x,q3u`), V1b (`memes-top`).
-- 00:20: **v344 released** (F6, narration as data in both templates). Wave 2d and V1b are all in; every worktree
+- 00:14: **v344 released** (F6, narration as data in both templates). Wave 2d and V1b are all in; every worktree
   branch of the night is merged. One red result from the merge of F4 and F6: `tools/packages/test-check.mjs`'s browser
   part, `check.mjs --load` on its slider package (a template story with F4's slider and switch) times out at 180 s in
   the page (`page.waitForFunction`); each passed alone, every story's `main.js` is unchanged. A fix workflow takes it
@@ -156,17 +156,17 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
     (`/tmp/claude-0/s/480176727735/scratchpad/f4/airports-f4.json`); on q3u `bench/plans/memes-top.json` (V1b); then
     `run together` on all four.
   - The fix workflow for the package check (run `wf_80f3107f-80f`, worktree `.claude/worktrees/fix-f4f6`) runs beside them.
-- 00:25: L4's first real run (group `g20261209-001753-2x5q`, q3x and q3u): every sync point passed (joined, one story,
+- 00:19: L4's first real run (group `g20261209-001753-2x5q`, q3x and q3u): every sync point passed (joined, one story,
   seek, play, pause, explore; times within 0.2 s; frame time 8.33 to 8.36 ms together), but the studio move did not run
   (on a real headset in a bench room the studio panel shows no edit button; test pages get the full menu) and the device
   column showed q3x's idle 72 Hz. A fix workflow (run `wf_cf3cb7c8-5be`, branch `fix-l4`) takes both. Queued then:
   q3x `20261209-002023-w5e0`, `-002024-a3kt`, `-002025-rnut` (AQ, part 29's plan), `-002032-d2sq` (airports whole),
   `-002039-hrqr` (F4's slider plan); q3u `20261209-002027-rkml` (`memes-top`, V1b).
-- 00:32: wave 2e started: **V3, the starter for network stories with real spheres** (run `wf_44c4f2e7-031`, branch
+- 00:22: V1b's top look measured on q3u (`memes-top`, `20261209-002027-rkml`): the same 22 draws take 13.24 ms with the scene
+  3.59 m under the head, 10.51 at 4.04 m (v336's height), 8.85 at q3u's own 4.24 m: the scene's height, not the viewer.
+  New small row V1c (the bench's fixed view fixes the studio's floor too), after `fix-l4` (both near the bench's code).
+  The push at 00:23 did not drop the running jobs on q3x and q2s.
+- 00:23: wave 2e started: **V3, the starter for network stories with real spheres** (run `wf_44c4f2e7-031`, branch
   `nv-v3`, worktree `.claude/worktrees/nv-v3`, from `ebdf3373`; builder, review, fix round; its floor 346, renumbered at the
   merge). If the session stops: the brief is in the script (`network-story-starter-with-real-spheres-wf_44c4f2e7-031.js`)
   and the plan row V3.
-- 00:40: V1b's top look measured on q3u (`memes-top`, `20261209-002027-rkml`): the same 22 draws take 13.24 ms with the scene
-  3.59 m under the head, 10.51 at 4.04 m (v336's height), 8.85 at q3u's own 4.24 m: the scene's height, not the viewer.
-  New small row V1c (the bench's fixed view fixes the studio's floor too), after `fix-l4` (both near the bench's code).
-  The push at 00:35 did not drop the running jobs on q3x and q2s.
