@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Hidden balls</title></head>
+<body style="margin:0;background:#111">
+<!-- The page tools/engine/hidden.mjs drives (plan row HB: how many balls in a crowd are hidden behind others). It builds a
+crowd's balls with the stories' own code (the protein crowds bed's CROWDS.build, ppicell's CROWD.pack; the protein starter's
+crowd comes from Node, tools/engine/protk.mjs) and draws them in WebGL 2 with the stories' own impostor maths (a point as big
+as the ball, its true depth written per pixel, or flat at its front), into an id picture (each ball's number as its colour,
+no blending, no anti-aliasing), into float counters (fragments drawn, fragments that pass the depth test in draw order) and,
+for the owner, shaded. Nothing here is the app's: a test page only. -->
+<script>var SETS = {}, HOST = {};</script>
+<script src="../../three.min.js"></script>
+<script src="../../packages/ppicell/src/sets/structs.js"></script>
+<script src="../../packages/ppicell/src/sets/balls.js"></script>
+<script src="../../packages/ppicell/src/sets/crowd.js"></script>
+<script src="../../packages/crowds/src/sets/cull.js"></script>
+<script src="../../packages/crowds/src/sets/crowds.js"></script>
+<script>
+'use strict';
+const HB = (() => {
+  const D2R = Math.PI / 180, FOV = 32, NEAR = 0.01, FAR = 400;   // (the stories' page camera: GL.camera, 32 degrees)
+  let cv = null, gl = null, MAXPT = 1023, CF = null;
+  // ------------------------------------------------------------------ maths
+  const rng = seed => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const dirOf = (az, el) => { const A = az * D2R, E = clamp(el, -85, 85) * D2R; return [Math.cos(E) * Math.sin(A), Math.sin(E), Math.cos(E) * Math.cos(A)]; };
+  function lookAt(e, t) {
+    let zx = e[0] - t[0], zy = e[1] - t[1], zz = e[2] - t[2]; const zl = Math.hypot(zx, zy, zz) || 1; zx /= zl; zy /= zl; zz /= zl;
+    let ux = 0, uy = 1, uz = 0;
+    if (Math.abs(zy) > 0.999) { ux = 0; uy = 0; uz = 1; }
+    let xx = uy * zz - uz * zy, xy = uz * zx - ux * zz, xz = ux * zy - uy * zx; const xl = Math.hypot(xx, xy, xz); xx /= xl; xy /= xl; xz /= xl;
+    const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+    return new Float32Array([xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0, -(xx * e[0] + xy * e[1] + xz * e[2]), -(yx * e[0] + yy * e[1] + yz * e[2]), -(zx * e[0] + zy * e[1] + zz * e[2]), 1]);
+  }
+  function persp(fov, asp, n, f) { const t = 1 / Math.tan(fov * D2R / 2); return new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]); }
+  function ortho(hw, hh, n, f) { return new Float32Array([1 / hw, 0, 0, 0, 0, 1 / hh, 0, 0, 0, 0, -2 / (f - n), 0, 0, 0, -(f + n) / (f - n), 1]); }
+  // a camera: { V, P, eye, W, H, half, ortho }; a view { az, el, dist, t } as the stories' [az, el, dist, tx, ty, tz]
+  function camOf(v, W, H) {
+    const d = dirOf(v.az, v.el), t = v.t || [0, 0, 0], eye = v.eye || [t[0] + d[0] * v.dist, t[1] + d[1] * v.dist, t[2] + d[2] * v.dist];
+    return { V: lookAt(eye, t), P: persp(FOV, W / H, NEAR, FAR), eye, W, H, half: H / 2, ortho: false };
+  }
+  function camOrtho(d, t, hw, W) {
+    const eye = [t[0] + d[0] * hw * 4, t[1] + d[1] * hw * 4, t[2] + d[2] * hw * 4];
+    return { V: lookAt(eye, t), P: ortho(hw, hw, hw * 2, hw * 6), eye, W, H: W, half: W / 2, ortho: true };
+  }
+  // a point in the view: [x px, y px, view z (negative ahead), depth 0..1] (y from the bottom, as readPixels)
+  // (dz: moved along the view's z first, as a flat impostor's point is)
+  function proj(c, x, y, z, out, dz) {
+    const V = c.V, P = c.P;
+    const vx = V[0] * x + V[4] * y + V[8] * z + V[12], vy = V[1] * x + V[5] * y + V[9] * z + V[13], vz = V[2] * x + V[6] * y + V[10] * z + V[14] + (dz || 0);
+    const cx = P[0] * vx + P[8] * vz, cy = P[5] * vy + P[9] * vz, cz = P[10] * vz + P[14], cw = c.ortho ? 1 : -vz;
+    out[0] = (cx / cw * 0.5 + 0.5) * c.W; out[1] = (cy / cw * 0.5 + 0.5) * c.H; out[2] = vz; out[3] = cz / cw * 0.5 + 0.5; out[4] = cw;
+    return out;
+  }
+  const depthAt = (c, vz) => { const P = c.P; return c.ortho ? (P[10] * vz + P[14]) * 0.5 + 0.5 : (P[10] * vz + P[14]) / -vz * 0.5 + 0.5; };
+  // ------------------------------------------------------------------ WebGL 2
+  const PV = `#version 300 es
+in vec4 aB; in vec4 aC; in vec4 aE;
+uniform mat4 uV, uP; uniform float uHalf, uMaxPt, uShrink, uOrtho;
+out vec3 vC; out vec3 vP; out float vR; out float vA; flat out float vId; flat out float vFlat; flat out float vK;
+void main() {
+  vec4 mv = uV * vec4(aB.xyz, 1.0);
+  float r = aB.w;
+  if (aE.y > 0.5 && aE.y < 1.5) mv.z += r;   // (flat 1: the point at the ball's front, as crowds' far impostors; 2: at its middle)
+  gl_Position = uP * mv;
+  float want = 2.0 * r * uP[1][1] * uHalf / (uOrtho > 0.5 ? 1.0 : max(-mv.z, 1e-4)), size = clamp(want, 1.0, uMaxPt);
+  gl_PointSize = size;
+  vR = uShrink > 0.5 ? r * min(1.0, size / max(want, 1e-6)) : r;
+  vC = aC.rgb; vA = aC.a; vP = mv.xyz; vId = aE.x; vFlat = aE.y; vK = aE.w;
+}`;
+  const SHADE = `
+vec3 shade(vec3 c, vec3 n) {
+  vec3 L = normalize(vec3(-0.45, 0.6, 0.66));
+  float diff = max(dot(n, L), 0.0), spec = pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 28.0), rim = pow(1.0 - n.z, 2.0);
+  return c * (0.42 + 0.62 * diff) * (0.78 + 0.22 * n.z) + 0.22 * spec + 0.18 * rim * c;
+}
+vec4 idc(float id) { float v = id + 1.0; return vec4(mod(v, 256.0), mod(floor(v / 256.0), 256.0), floor(v / 65536.0), 255.0) / 255.0; }`;
+  const PF = `#version 300 es
+precision highp float;
+uniform mat4 uP; uniform float uMode, uAo;
+in vec3 vC; in vec3 vP; in float vR; in float vA; flat in float vId; flat in float vFlat; flat in float vK;
+out vec4 o;
+${SHADE}
+void main() {
+  vec2 c = gl_PointCoord * 2.0 - 1.0; c.y = -c.y;
+  float d2 = dot(c, c);
+  if (uMode > 1.5 && uMode < 2.5) { o = vec4(d2 <= 1.0 ? 1.0 : 0.0, 1.0, vK < 0.5 ? 1.0 : 0.0, 0.0); gl_FragDepth = gl_FragCoord.z; return; }
+  if (d2 > 1.0) discard;
+  vec3 n = vec3(c, sqrt(1.0 - d2));
+  float z = gl_FragCoord.z;
+  if (vFlat < 0.5) { vec4 q = uP * vec4(vP + n * vR, 1.0); z = clamp(q.z / q.w * 0.5 + 0.5, 0.0, 1.0); }
+  gl_FragDepth = z;
+  if (uMode < 0.5) o = vec4(shade(vC * mix(1.0, 1.0 - 0.6 * vA, uAo), n), 1.0);
+  else if (uMode < 1.5) o = idc(vId);
+  else if (uMode < 3.5) o = vec4(1.0, vK > 0.5 && vK < 1.5 ? 1.0 : 0.0, vK > 1.5 ? 1.0 : 0.0, 0.0);
+  else o = vec4(z, 0.0, 0.0, 1.0);
+}`;
+  const MV = `#version 300 es
+in vec3 aPos; in vec4 aB; in vec4 aC; in vec4 aE;
+uniform mat4 uV, uP;
+out vec3 vC; out vec3 vN; out float vA; flat out float vId;
+void main() {
+  vec4 mv = uV * vec4(aB.xyz + aPos * aB.w, 1.0);
+  vN = mat3(uV) * aPos; vC = aC.rgb; vA = aC.a; vId = aE.x;
+  gl_Position = uP * mv;
+}`;
+  const MF = `#version 300 es
+precision highp float;
+uniform float uMode, uAo;
+in vec3 vC; in vec3 vN; in float vA; flat in float vId;
+out vec4 o;
+${SHADE}
+void main() {
+  vec3 n = normalize(vN);
+  if (uMode < 0.5) o = vec4(shade(vC * mix(1.0, 1.0 - 0.6 * vA, uAo), n), 1.0);
+  else if (uMode < 1.5) o = idc(vId);
+  else if (uMode < 2.5) o = vec4(1.0, 1.0, 0.0, 0.0);
+  else if (uMode < 3.5) o = vec4(1.0, 0.0, 1.0, 0.0);
+  else o = vec4(gl_FragCoord.z, 0.0, 0.0, 1.0);
+}`;
+  let PP = null, MP = null;
+  function prog(vs, fs) {
+    const p = gl.createProgram();
+    for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+      const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+      gl.attachShader(p, sh);
+    }
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const u = {}, a = {};
+    for (const n of ['uV', 'uP', 'uHalf', 'uMaxPt', 'uShrink', 'uOrtho', 'uMode', 'uAo']) u[n] = gl.getUniformLocation(p, n);
+    for (const n of ['aPos', 'aB', 'aC', 'aE']) a[n] = gl.getAttribLocation(p, n);
+    return { p, u, a };
+  }
+  // an indexed icosphere of radius 1 (BALLD's: detail 1, 80 triangles; 2, 320: crowds' near meshes)
+  const ICO = {};
+  function ico(detail) {
+    if (ICO[detail]) return ICO[detail];
+    const t = (1 + Math.sqrt(5)) / 2, V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(v => { const l = Math.hypot(...v); return v.map(x => x / l); });
+    let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+    for (let d = 0; d < detail; d++) {
+      const mid = new Map(), m = (a, b) => { const k = a < b ? a + '_' + b : b + '_' + a; if (!mid.has(k)) { const v = [0, 1, 2].map(i => V[a][i] + V[b][i]), l = Math.hypot(...v); V.push(v.map(x => x / l)); mid.set(k, V.length - 1); } return mid.get(k); };
+      F = F.flatMap(([a, b, c]) => { const ab = m(a, b), bc = m(b, c), ca = m(c, a); return [[a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]]; });
+    }
+    const pb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([].concat(...V)), gl.STATIC_DRAW);
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([].concat(...F)), gl.STATIC_DRAW);
+    return (ICO[detail] = { pb, ib, n: F.length * 3, tris: F.length, verts: V.length });
+  }
+  const FBS = {};
+  function fbo(w, h, float) {
+    const k = w + 'x' + h + (float ? 'f' : '');
+    if (FBS[k]) return FBS[k];
+    const f = gl.createFramebuffer(), c = gl.createRenderbuffer(), d = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, c); gl.renderbufferStorage(gl.RENDERBUFFER, float ? CF : gl.RGBA8, w, h);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, c);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('framebuffer ' + k + ' incomplete');
+    return (FBS[k] = { f, w, h, float });
+  }
+  function init() {
+    if (gl) return info();
+    cv = document.createElement('canvas'); cv.width = 16; cv.height = 16; document.body.appendChild(cv);
+    gl = cv.getContext('webgl2', { antialias: false, depth: true, alpha: false, preserveDrawingBuffer: true });
+    if (!gl) throw new Error('no WebGL 2');
+    const cbf = gl.getExtension('EXT_color_buffer_float'), fbl = gl.getExtension('EXT_float_blend');
+    CF = cbf && fbl ? gl.RGBA32F : cbf ? gl.RGBA16F : null;
+    if (!CF) throw new Error('no float colour buffer');
+    MAXPT = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1];
+    PP = prog(PV, PF); MP = prog(MV, MF);
+    return info();
+  }
+  const info = () => ({ maxPt: MAXPT, counters: CF === gl.RGBA32F ? 'RGBA32F' : 'RGBA16F', renderer: gl.getParameter(gl.RENDERER) });
+  // ------------------------------------------------------------------ the drawn list
+  // a plan: what one draw of the crowd draws, in its order: idx (the ball's number), id (the number written: the ball, or
+  // its molecule), rad (its radius as drawn: thinned balls enlarged), flat (1: flat at its front, no depth of its own),
+  // lev (0 near, 1 middle, 2 far), mesh (0 a point; 2: an icosphere of 320 triangles, 1: of 80)
+  // cls: how the GPU shades it (0 a point with its own depth: every pixel of its square, the depth test after; 1 a flat point:
+  // early depth test; 2 early depth test, no discard: a mesh, or the protein crowd's surfaces stood for by their balls)
+  function emptyPlan(n) { return { n: 0, idx: new Uint32Array(n), id: new Float32Array(n), rad: new Float32Array(n), flat: new Uint8Array(n), lev: new Uint8Array(n), mesh: new Uint8Array(n), cls: new Uint8Array(n) }; }
+  function push(pl, i, id, r, flat, lev, mesh, cls) { const k = pl.n++; pl.idx[k] = i; pl.id[k] = id; pl.rad[k] = r; pl.flat[k] = flat; pl.lev[k] = lev; pl.mesh[k] = mesh; pl.cls[k] = cls !== undefined ? cls : mesh ? 2 : flat ? 1 : 0; }
+  // a plan filtered or changed entry by entry: f(k) -> false (left out) or true; ch(k, out) may change out { flat, mesh, rad }
+  function mapPlan(pl, f, ch) {
+    const q = emptyPlan(pl.n), o = { flat: 0, mesh: 0, rad: 0, cls: 0 };
+    for (let k = 0; k < pl.n; k++) {
+      if (f && !f(k)) continue;
+      o.flat = pl.flat[k]; o.mesh = pl.mesh[k]; o.rad = pl.rad[k]; o.cls = pl.cls[k];
+      if (ch) { ch(k, o); if (o.mesh !== pl.mesh[k] || o.flat !== pl.flat[k]) o.cls = o.mesh ? 2 : o.flat ? 1 : 0; }
+      push(q, pl.idx[k], pl.id[k], o.rad, o.flat, pl.lev[k], o.mesh, o.cls);
+    }
+    return q;
+  }
+  function catPlan(a, b) { const q = emptyPlan(a.n + b.n); for (const p of [a, b]) for (let k = 0; k < p.n; k++) push(q, p.idx[k], p.id[k], p.rad[k], p.flat[k], p.lev[k], p.mesh[k], p.cls[k]); return q; }
+  // an eye inside a crowd moved to the most open spot within R of where the view puts it (n tries, seeded): the stories'
+  // inside views put the eye wherever the crowd is, often against a ball -> { eye, clear (to the nearest ball's skin) }
+  function gapEye(eye, R, n) {
+    const S = CUR, near = [], reach = R + 0.1 * S.half;
+    for (let i = 0; i < S.N; i++) { const dx = S.P[4 * i] - eye[0], dy = S.P[4 * i + 1] - eye[1], dz = S.P[4 * i + 2] - eye[2]; if (dx * dx + dy * dy + dz * dz < reach * reach) near.push(i); }
+    const r = rng(5), best = { eye: eye.slice(), clear: -Infinity };
+    for (let t = 0; t <= n; t++) {
+      let p = eye;
+      if (t) { let x, y, z; do { x = 2 * r() - 1; y = 2 * r() - 1; z = 2 * r() - 1; } while (x * x + y * y + z * z > 1); p = [eye[0] + R * x, eye[1] + R * y, eye[2] + R * z]; }
+      let c = Infinity;
+      for (const i of near) { const d = Math.hypot(S.P[4 * i] - p[0], S.P[4 * i + 1] - p[1], S.P[4 * i + 2] - p[2]) - S.P[4 * i + 3]; if (d < c) c = d; }
+      if (c > best.clear) { best.clear = c; best.eye = p.slice(); }
+    }
+    return best;
+  }
+  // the GPU's copy of a plan: points and each mesh kind, entries in plan order
+  const BUF = { pts: null, m1: null, m2: null };
+  function upload(pl) {
+    const S = CUR, out = { pts: [], m1: [], m2: [] };
+    for (let k = 0; k < pl.n; k++) out[pl.mesh[k] === 2 ? 'm2' : pl.mesh[k] === 1 ? 'm1' : 'pts'].push(k);
+    for (const w of ['pts', 'm1', 'm2']) {
+      const L = out[w], f = new Float32Array(8 * L.length), c = new Uint8Array(4 * L.length);
+      for (let j = 0; j < L.length; j++) {
+        const k = L[j], i = pl.idx[k];
+        f[8 * j] = S.P[4 * i]; f[8 * j + 1] = S.P[4 * i + 1]; f[8 * j + 2] = S.P[4 * i + 2]; f[8 * j + 3] = pl.rad[k];
+        f[8 * j + 4] = pl.id[k]; f[8 * j + 5] = pl.flat[k]; f[8 * j + 6] = pl.lev[k]; f[8 * j + 7] = pl.cls[k];
+        c[4 * j] = S.C[4 * i]; c[4 * j + 1] = S.C[4 * i + 1]; c[4 * j + 2] = S.C[4 * i + 2]; c[4 * j + 3] = S.C[4 * i + 3];
+      }
+      const B = BUF[w] || (BUF[w] = { f: gl.createBuffer(), c: gl.createBuffer(), n: 0 });
+      gl.bindBuffer(gl.ARRAY_BUFFER, B.f); gl.bufferData(gl.ARRAY_BUFFER, f, gl.STREAM_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, B.c); gl.bufferData(gl.ARRAY_BUFFER, c, gl.STREAM_DRAW);
+      B.n = L.length;
+    }
+  }
+  function attribs(Pg, B, div) {
+    for (let i = 0; i < 16; i++) gl.disableVertexAttribArray(i);
+    gl.bindBuffer(gl.ARRAY_BUFFER, B.f);
+    gl.enableVertexAttribArray(Pg.a.aB); gl.vertexAttribPointer(Pg.a.aB, 4, gl.FLOAT, false, 32, 0); gl.vertexAttribDivisor(Pg.a.aB, div);
+    gl.enableVertexAttribArray(Pg.a.aE); gl.vertexAttribPointer(Pg.a.aE, 4, gl.FLOAT, false, 32, 16); gl.vertexAttribDivisor(Pg.a.aE, div);
+    gl.bindBuffer(gl.ARRAY_BUFFER, B.c);
+    gl.enableVertexAttribArray(Pg.a.aC); gl.vertexAttribPointer(Pg.a.aC, 4, gl.UNSIGNED_BYTE, true, 4, 0); gl.vertexAttribDivisor(Pg.a.aC, div);
+  }
+  // one draw of what was uploaded: mode 0 shaded, 1 ids, 2 every fragment counted (R: in the disc, G: in the point's
+  // square; no depth test), 3 fragments that pass the depth test when drawn, in order, 4 the depth left (R)
+  function draw(cam, mode) {
+    const S = CUR, fl = mode >= 2, F = fbo(cam.W, cam.H, fl);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, F.f); gl.viewport(0, 0, cam.W, cam.H);
+    const bg = S.bg || [0.043, 0.07, 0.11];
+    if (mode === 0) gl.clearColor(bg[0], bg[1], bg[2], 1); else if (mode === 4) gl.clearColor(1, 0, 0, 1); else gl.clearColor(0, 0, 0, 0);
+    gl.clearDepth(1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (mode === 2) gl.disable(gl.DEPTH_TEST); else { gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); }
+    if (mode === 2 || mode === 3) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.blendEquation(gl.FUNC_ADD); } else gl.disable(gl.BLEND);
+    gl.disable(gl.CULL_FACE);
+    // meshes first (the nearest balls), then the points
+    for (const [w, det] of [['m2', 2], ['m1', 1]]) {
+      const B = BUF[w]; if (!B || !B.n) continue;
+      const I = ico(det);
+      gl.useProgram(MP.p);
+      gl.uniformMatrix4fv(MP.u.uV, false, cam.V); gl.uniformMatrix4fv(MP.u.uP, false, cam.P); gl.uniform1f(MP.u.uMode, mode); gl.uniform1f(MP.u.uAo, S.ao || 0);
+      attribs(MP, B, 1);
+      gl.bindBuffer(gl.ARRAY_BUFFER, I.pb); gl.enableVertexAttribArray(MP.a.aPos); gl.vertexAttribPointer(MP.a.aPos, 3, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(MP.a.aPos, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, I.ib);
+      gl.drawElementsInstanced(gl.TRIANGLES, I.n, gl.UNSIGNED_SHORT, 0, B.n);
+    }
+    const B = BUF.pts;
+    if (B && B.n) {
+      gl.useProgram(PP.p);
+      gl.uniformMatrix4fv(PP.u.uV, false, cam.V); gl.uniformMatrix4fv(PP.u.uP, false, cam.P);
+      gl.uniform1f(PP.u.uHalf, cam.half); gl.uniform1f(PP.u.uMaxPt, cam.maxPt || Math.min(MAXPT, S.maxPt || MAXPT)); gl.uniform1f(PP.u.uShrink, S.shrink ? 1 : 0);
+      gl.uniform1f(PP.u.uOrtho, cam.ortho ? 1 : 0); gl.uniform1f(PP.u.uMode, mode); gl.uniform1f(PP.u.uAo, S.ao || 0);
+      attribs(PP, B, 0);
+      gl.drawArrays(gl.POINTS, 0, B.n);
+    }
+    if (fl) { const a = new Float32Array(4 * cam.W * cam.H); gl.readPixels(0, 0, cam.W, cam.H, gl.RGBA, gl.FLOAT, a); return a; }
+    const a = new Uint8Array(4 * cam.W * cam.H); gl.readPixels(0, 0, cam.W, cam.H, gl.RGBA, gl.UNSIGNED_BYTE, a); return a;
+  }
+  // the ids seen in an id picture: seen (Uint8Array over ids), the pixels covered
+  function seenOf(px, nId, seen) {
+    seen = seen || new Uint8Array(nId);
+    let cov = 0;
+    for (let p = 0; p < px.length; p += 4) { const v = px[p] | (px[p + 1] << 8) | (px[p + 2] << 16); if (v) { cov++; if (v - 1 < nId) seen[v - 1] = 1; } }
+    return { seen, cov };
+  }
+  const sumR = a => { let s = 0; for (let p = 0; p < a.length; p += 4) s += a[p]; return s; };
+  const sumG = a => { let s = 0; for (let p = 1; p < a.length; p += 4) s += a[p]; return s; };
+  const sumB = a => { let s = 0; for (let p = 2; p < a.length; p += 4) s += a[p]; return s; };
+  // ------------------------------------------------------------------ the crowds
+  let CUR = null;
+  // the protein crowds bed (packages/crowds): CROWDS.build as the story builds it (seed 11 + n + 7 what), the packed
+  // proteins; its grid, cells, mean radii as the story keeps them
+  function loadCrowds(n, what) {
+    init();
+    if (what === undefined) what = 1;
+    while (!CROWDS.pack(1e9)) { /* the tile, packed in one go */ }
+    const it = CROWDS.build({ rng, clamp }, n, what, 11 + n + 7 * what, 0);
+    let r = it.next(); while (!r.done) r = it.next();
+    const R = r.value, N = R.n, cellOf = new Uint16Array(N);
+    for (let c = 0; c < R.NC; c++) for (let j = R.start[c]; j < R.start[c + 1]; j++) cellOf[j] = c;
+    CUR = { name: 'crowds', N, nId: N, P: R.P, C: R.C, R, cellOf, maxPt: MAXPT, shrink: true, ao: 1, half: CROWDS.D / 2, centre: [0, 0, 0], plan: planCrowds,
+      levels: ['near (true depth)', 'middle (flat)', 'far (thinned)'] };
+    return { name: CUR.name, balls: N, cells: R.NC, grid: R.G, meanR: R.rMean.reduce((a, b) => a + b, 0) / R.NC, maxR: R.maxR };
+  }
+  // crowds' choice a frame (sets/crowds.js, cull: cells out of view, Automatic detail at its page budget, front to back,
+  // the near meshes), for one page eye; hidden cells left out as the story's rule would (at its own size the rule leaves
+  // out nothing: README, "Hidden cells"), the join of a row's cells ignored (cells drawn nearest first)
+  function planCrowds(cam) {
+    const S = CUR, R = S.R, NC = R.NC, KMAX = 1 / Math.sqrt(0.02), SQ3 = Math.sqrt(3), p11 = cam.P[5], half = cam.half;
+    const pad = R.maxR * (KMAX + SQ3 * 0.12), e = cam.eye, planes = frustum(cam);
+    const on = new Uint8Array(NC), px = new Float32Array(NC), dist = new Float32Array(NC);
+    for (let c = 0; c < NC; c++) {
+      if (!R.count[c]) continue;
+      const cx = R.cen[3 * c], cy = R.cen[3 * c + 1], cz = R.cen[3 * c + 2], d = Math.hypot(cx - e[0], cy - e[1], cz - e[2]);
+      let inside = true;
+      for (const pl of planes) if (pl[0] * cx + pl[1] * cy + pl[2] * cz + pl[3] < -(R.rad[c] + pad)) { inside = false; break; }
+      if (!inside) continue;
+      on[c] = 1; dist[c] = d; px[c] = R.rMean[c] * p11 * half / Math.max(d - (R.rad[c] + R.maxR), 1e-3);
+    }
+    const B = 250000 * 3;   // (BUDGET.pts a page: 250,000 x 3)
+    const cost = F => { const th = 1.5 * F; let s = 0; for (let c = 0; c < NC; c++) if (on[c]) s += (px[c] < th ? Math.max(0.02, px[c] * px[c] / (th * th)) : 1) * R.count[c]; return s; };
+    let F = 1;
+    if (cost(1) > B) { let lo = 0, hi = 12; if (cost(2 ** hi) > B) lo = hi; else for (let it = 0; it < 14; it++) { const m = (lo + hi) / 2; if (cost(2 ** m) > B) lo = m; else hi = m; } F = 2 ** hi; }
+    const ord = []; for (let c = 0; c < NC; c++) if (on[c]) ord.push(c);
+    ord.sort((a, b) => dist[a] - dist[b]);
+    const tx = 1 / cam.P[0], ty = 1 / p11, kc = 2 * p11 * half / Math.min(MAXPT, S.maxPt) * Math.sqrt(1 + tx * tx + ty * ty), k2 = kc * kc;
+    const pl = emptyPlan(S.N);
+    for (const c of ord) {
+      const th = 1.5 * F, f = px[c] < th ? Math.max(0.02, (px[c] / th) ** 2) : 1, flat = px[c] >= 4 * F ? 0 : 1;
+      const kept = f < 1 ? Math.max(1, Math.round(f * R.count[c])) : R.count[c], k = f < 1 ? Math.min(KMAX, Math.pow(f, -0.5)) : 1;
+      for (let j = R.start[c]; j < R.start[c] + kept; j++) {
+        const r = R.P[4 * j + 3], dx = R.P[4 * j] - e[0], dy = R.P[4 * j + 1] - e[1], dz = R.P[4 * j + 2] - e[2];
+        const near = dx * dx + dy * dy + dz * dz < k2 * r * r;
+        push(pl, j, j, r * (near ? 1 : k), near ? 0 : flat, f < 1 ? 2 : flat, near ? 2 : 0);
+      }
+    }
+    pl.F = F;
+    return pl;
+  }
+  // a camera's frustum planes in the world [a, b, c, d] (inside: a x + b y + c z + d >= 0)
+  function frustum(cam) {
+    const m = mul(cam.P, cam.V), P = [];
+    const row = i => [m[i], m[4 + i], m[8 + i], m[12 + i]];
+    const r0 = row(0), r1 = row(1), r2 = row(2), r3 = row(3);
+    for (const [s, r] of [[1, r0], [-1, r0], [1, r1], [-1, r1], [1, r2], [-1, r2]]) {
+      const p = [r3[0] + s * r[0], r3[1] + s * r[1], r3[2] + s * r[2], r3[3] + s * r[3]], l = Math.hypot(p[0], p[1], p[2]);
+      P.push(p.map(v => v / l));
+    }
+    return P;
+  }
+  function mul(a, b) { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; }
+  // Back into the cell's crowd (packages/ppicell, chapter 2): CROWD.pack, every ball one point with its true depth
+  // (BALLS.mat: at most 256 pixels, its depth that of the whole ball), at the story's spot AT, open, the jiggle at time 0
+  function loadPpicell() {
+    init();
+    while (!CROWD.pack(1e9)) { /* packed in one go */ }
+    const P0 = CROWD.P, N = P0.balls.length, AT = [0.5, 0.22, 0.42], P = new Float32Array(4 * N), C = new Uint8Array(4 * N), mol = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const b = P0.balls[i], m = P0.mols[b[4]], k = CROWD.KINDS[m.k], ph = m.ph, J = CROWD.JIG;
+      P[4 * i] = AT[0] + b[0] + J * Math.sin(ph); P[4 * i + 1] = AT[1] + b[1] + J * Math.sin(ph * 2.1); P[4 * i + 2] = AT[2] + b[2] + J * Math.sin(ph * 0.7); P[4 * i + 3] = b[3];
+      C[4 * i] = k.c[0] * 255; C[4 * i + 1] = k.c[1] * 255; C[4 * i + 2] = k.c[2] * 255; C[4 * i + 3] = 0; mol[i] = b[4];
+    }
+    CUR = { name: 'ppicell', N, nId: N, P, C, mol, maxPt: 256, shrink: false, ao: 0, half: CROWD.HALF, centre: AT, cellOf: gridCells(P, N, AT, CROWD.HALF, 4),
+      plan: cam => { const pl = emptyPlan(N); for (let i = 0; i < N; i++) push(pl, i, i, P[4 * i + 3], 0, 0, 0); return pl; }, levels: ['one level (true depth)'] };
+    return { name: CUR.name, balls: N, molecules: P0.mols.length };
+  }
+  // the protein starter's crowd (tools/packages/template-protein, protSet: MOLC), made in Node by protk.mjs and handed in:
+  // { n, kind, pos (angstroms), quat, coarse [[x, y, z, r] angstroms] a kind, per (units an angstrom), cols }. Far
+  // molecules are BALLD's balls (true depth, shrunk past the chip's largest point); middle and near ones are surfaces in
+  // the story (molMaterial, no discard: early depth rejection works), stood for here by their coarse balls with true
+  // depth (their surfaces are fitted to the same residues). Ids are molecules.
+  function loadProtein(D) {
+    init();
+    const n = D.n, first = new Uint32Array(n + 1);
+    for (let i = 0; i < n; i++) first[i + 1] = first[i] + D.coarse[D.kind[i]].length;
+    const N = first[n], P = new Float32Array(4 * N), C = new Uint8Array(4 * N), mol = new Float32Array(N), s = D.per, q = new THREE.Quaternion(), v = new THREE.Vector3();
+    const reach = D.coarse.map(B => Math.max(0, ...B.map(b => Math.hypot(b[0], b[1], b[2]) + b[3])) * s);
+    for (let i = 0; i < n; i++) {
+      q.set(D.quat[4 * i], D.quat[4 * i + 1], D.quat[4 * i + 2], D.quat[4 * i + 3]);
+      const B = D.coarse[D.kind[i]], c = D.cols[D.kind[i]];
+      for (let j = 0, b = first[i]; j < B.length; j++, b++) {
+        v.set(B[j][0] * s, B[j][1] * s, B[j][2] * s).applyQuaternion(q);
+        P[4 * b] = D.pos[3 * i] * s + v.x; P[4 * b + 1] = D.pos[3 * i + 1] * s + v.y; P[4 * b + 2] = D.pos[3 * i + 2] * s + v.z; P[4 * b + 3] = B[j][3] * s;
+        C[4 * b] = c[0] * 255; C[4 * b + 1] = c[1] * 255; C[4 * b + 2] = c[2] * 255; C[4 * b + 3] = 0; mol[b] = i;
+      }
+    }
+    CUR = { name: 'protein', N, nId: n, P, C, mol, first, kind: D.kind, reach, mpos: D.pos.map(x => x * s), maxPt: MAXPT, shrink: true, ao: 0, half: D.side * s / 2, centre: [0, 0, 0],
+      cellOf: gridCells(P, N, [0, 0, 0], D.side * s / 2, 4), plan: planProtein, levels: ['near (surface)', 'middle (surface)', 'far (balls)'] };
+    return { name: CUR.name, balls: N, molecules: n };
+  }
+  // MOLC's levels as its settle() gives them: a molecule's reach on screen over px [110, 14], the near level at most 100
+  // (molNear: the largest kept), the middle at most 3,000
+  function planProtein(cam) {
+    const S = CUR, n = S.nId, pk = cam.half * cam.P[5], e = cam.eye, p = new Float32Array(n), L = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      const R = S.reach[S.kind[i]], d = Math.hypot(S.mpos[3 * i] - e[0], S.mpos[3 * i + 1] - e[1], S.mpos[3 * i + 2] - e[2]);
+      p[i] = R / Math.max(d - R * 0.5, R * 0.2, 1e-9) * pk; L[i] = p[i] > 110 ? 2 : p[i] > 14 ? 1 : 0;
+    }
+    for (const [lv, cap] of [[2, 100], [1, 3000]]) {
+      const ids = []; for (let i = 0; i < n; i++) if (L[i] === lv) ids.push(i);
+      if (ids.length > cap) { ids.sort((a, b) => p[b] - p[a]); for (let j = cap; j < ids.length; j++) L[ids[j]]--; }
+    }
+    const pl = emptyPlan(S.N);
+    for (let i = 0; i < n; i++) for (let b = S.first[i]; b < S.first[i + 1]; b++) push(pl, b, i, S.P[4 * b + 3], 0, 2 - L[i], 0, L[i] ? 2 : 0);
+    return pl;
+  }
+  // a fine grid of cells over a cube (g a side) for the per-cell tests: each ball's cell
+  function gridCells(P, N, c, h, g) { const o = new Uint16Array(N), q = v => clamp(Math.floor((v + h) / (2 * h) * g), 0, g - 1); for (let i = 0; i < N; i++) o[i] = q(P[4 * i] - c[0]) + g * (q(P[4 * i + 1] - c[1]) + g * q(P[4 * i + 2] - c[2])); return o; }
+  // ------------------------------------------------------------------ counting one view
+  const V5 = new Float64Array(5);
+  // the balls of a plan whose middle is inside the view (the rest the GPU clips whole), by level
+  function inView(cam, pl) {
+    const S = CUR, A = new Uint8Array(pl.n);
+    for (let k = 0; k < pl.n; k++) {
+      const i = pl.idx[k];
+      if (pl.mesh[k]) {
+        proj(cam, S.P[4 * i], S.P[4 * i + 1], S.P[4 * i + 2], V5);
+        const r = pl.rad[k], sr = r * cam.P[5] * cam.half / Math.max(-V5[2] - r, NEAR) * 1.25;
+        if (V5[2] - r < -NEAR && V5[0] > -sr && V5[0] < cam.W + sr && V5[1] > -sr && V5[1] < cam.H + sr) A[k] = 1;
+        continue;
+      }
+      proj(cam, S.P[4 * i], S.P[4 * i + 1], S.P[4 * i + 2], V5, pl.flat[k] ? pl.rad[k] : 0);
+      if (!cam.ortho && V5[2] > -NEAR) continue;
+      if (V5[0] < 0 || V5[0] > cam.W || V5[1] < 0 || V5[1] > cam.H) continue;
+      A[k] = 1;
+    }
+    return A;
+  }
+  // a view counted: balls drawn (in view), seen (their id in the picture), by level; molecules for the protein crowd;
+  // fragments: every one in a disc and in a point's square (no depth test), those that pass the depth test as drawn in
+  // order (what perfect early depth rejection would still shade), and pixels covered
+  function countPlan(cam, pl) {
+    const S = CUR;
+    upload(pl);
+    const idp = draw(cam, 1), sv = seenOf(idp, S.nId), A = inView(cam, pl);
+    const lv = S.levels.map(() => ({ drawn: 0, seen: 0 })), mDrawn = new Uint8Array(S.nId);
+    for (let k = 0; k < pl.n; k++) { if (!A[k]) continue; const L = lv[pl.lev[k]]; L.drawn++; mDrawn[pl.id[k]] = 1; }
+    // balls seen: a ball whose id shows (for molecule ids, every ball of a molecule seen counts as seen: an upper bound)
+    for (let k = 0; k < pl.n; k++) if (A[k] && sv.seen[pl.id[k]]) lv[pl.lev[k]].seen++;
+    let drawn = 0, seen = 0, mols = 0, molsSeen = 0;
+    for (const L of lv) { drawn += L.drawn; seen += L.seen; }
+    if (S.nId !== S.N) for (let i = 0; i < S.nId; i++) if (mDrawn[i]) { mols++; if (sv.seen[i]) molsSeen++; }
+    const all = draw(cam, 2), pass = draw(cam, 3);
+    // fragments the GPU shades, a model: a point with its own depth runs its shader on every pixel of its square (the depth
+    // test after the shader); a flat point (no gl_FragDepth) only where it passes the depth test when drawn, counted over
+    // its disc and times 4 / pi for the corners its discard drops after the shader ran; a mesh only where it passes
+    const lateSq = sumB(all), flatPass = sumG(pass), meshPass = sumB(pass), shaded = lateSq + flatPass * 4 / Math.PI + meshPass;
+    return { drawn, seen, hidden: drawn ? 1 - seen / drawn : 0, levels: lv, mols, molsSeen, fragDisc: sumR(all), fragSquare: sumG(all), fragPass: sumR(pass), shaded, covered: sv.cov, px: cam.W * cam.H, F: pl.F, seenIds: sv.seen };
+  }
+  // ------------------------------------------------------------------ the trials
+  // (a) the balls some outside view reaches: every ball first hit by parallel rays from `dirs` directions (Fibonacci on
+  // the sphere), res x res each, all at their own size and true depth. Every ray from an eye outside the crowd's box, run
+  // backwards, stays outside it, so what any outside eye sees, some parallel view sees too: the set is the union over
+  // directions (a sample of them, at a resolution)
+  let OUT = null;
+  function trainOutside(dirs, res) {
+    const S = CUR, pl = emptyPlan(S.N), seen = new Uint8Array(S.nId), hw = S.half * Math.sqrt(3) * 1.05 + 0.02 * S.half, t0 = performance.now();
+    for (let i = 0; i < S.N; i++) push(pl, i, S.nId === S.N ? i : S.mol[i], S.P[4 * i + 3], 0, 0, 0);
+    upload(pl);
+    const grow = [];
+    for (let k = 0; k < dirs; k++) {
+      const y = 1 - 2 * (k + 0.5) / dirs, r = Math.sqrt(1 - y * y), a = k * 2.399963229728653, d = [r * Math.cos(a), y, r * Math.sin(a)];
+      seenOf(draw(camOrtho(d, S.centre, hw, res), 1), S.nId, seen);
+      if ((k & 7) === 7) { let c = 0; for (let i = 0; i < S.nId; i++) c += seen[i]; grow.push([k + 1, c]); }
+    }
+    let c = 0; for (let i = 0; i < S.nId; i++) c += seen[i];
+    OUT = seen;
+    return { dirs, res, ids: S.nId, outside: c, share: c / S.nId, grow, ms: Math.round(performance.now() - t0) };
+  }
+  // (c) cellVIEW's two passes in a WebGL form: what was seen from the last pose drawn first; its depth (full size, or a
+  // small one of 1 / sub the pixels, its balls shrunk by a texel's half diagonal there so that a texel counts as covered
+  // only where the whole of it is) made into a pyramid keeping the deepest value; every ball tested against it in the
+  // vertex shader (here in JavaScript, the same sums): left out when its nearest depth lies behind the deepest value under
+  // its square. Per cell (Mol*: on the CPU) the same test on each cell's bounding sphere
+  function pyramid(D, W, H) {
+    const L = [{ d: D, w: W, h: H }];
+    while (L[L.length - 1].w > 1 || L[L.length - 1].h > 1) {
+      const p = L[L.length - 1], w = Math.max(1, Math.ceil(p.w / 2)), h = Math.max(1, Math.ceil(p.h / 2)), d = new Float32Array(w * h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        let m = 0;
+        for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) { const X = Math.min(p.w - 1, 2 * x + dx), Y = Math.min(p.h - 1, 2 * y + dy), v = p.d[X + Y * p.w]; if (v > m) m = v; }
+        d[x + y * w] = m;
+      }
+      L.push({ d, w, h });
+    }
+    return L;
+  }
+  // the deepest value under a rectangle of pixels [x0, x1] x [y0, y1] (full-size pixels; sub: the pyramid's base is 1 / sub
+  // of them), from the level where it spans at most 2 x 2 texels and the texels it touches there
+  function deepest(Py, sub, x0, y0, x1, y1) {
+    x0 /= sub; x1 /= sub; y0 /= sub; y1 /= sub;
+    const base = Py[0];
+    x0 = clamp(x0, 0, base.w - 1e-3); x1 = clamp(x1, 0, base.w - 1e-3); y0 = clamp(y0, 0, base.h - 1e-3); y1 = clamp(y1, 0, base.h - 1e-3);
+    const L = clamp(Math.ceil(Math.log2(Math.max(x1 - x0, y1 - y0, 1) / 2)), 0, Py.length - 1), lv = Py[L], s = 2 ** L;
+    let m = 0;
+    for (let y = Math.floor(y0 / s); y <= Math.floor(y1 / s); y++) for (let x = Math.floor(x0 / s); x <= Math.floor(x1 / s); x++) { const v = lv.d[Math.min(lv.w - 1, x) + Math.min(lv.h - 1, y) * lv.w]; if (v > m) m = v; }
+    return m;
+  }
+  function depthOf(cam, pl) {
+    upload(pl);
+    const a = draw(cam, 4), D = new Float32Array(cam.W * cam.H);
+    for (let p = 0; p < D.length; p++) D[p] = a[4 * p];
+    return D;
+  }
+  // one pose: prevSeen (ids seen from the last pose), pl (this pose's plan), sub (1 or the small pyramid's factor)
+  // prevSeen null: no first pass; every ball's disc at its middle's depth drawn into the depth target first (a pre-pass:
+  // flat, so early rejection works, and never in front of what the picture shows)
+  function twoPass(cam, pl, prevSeen, sub, cellsOf) {
+    const S = CUR, pre = !prevSeen;
+    if (pre) prevSeen = new Uint8Array(S.nId);
+    const first = mapPlan(pl, k => !!prevSeen[pl.id[k]]);
+    let occ = pre ? mapPlan(pl, null, (k, o) => { o.flat = 2; o.mesh = 0; }) : first;
+    const camS = sub > 1 ? Object.assign({}, cam, { W: Math.ceil(cam.W / sub), H: Math.ceil(cam.H / sub), half: Math.ceil(cam.H / sub) / 2, maxPt: Math.max(1, Math.min(MAXPT, S.maxPt) / sub) }) : cam;
+    if (sub > 1) {
+      // (shrunk by half a small texel's diagonal, in world units at the ball's depth: z / (p11 half) a full pixel)
+      const k1 = Math.SQRT1_2 * sub / (cam.P[5] * cam.half);
+      occ = mapPlan(first, k => { const i = first.idx[k]; proj(cam, S.P[4 * i], S.P[4 * i + 1], S.P[4 * i + 2], V5); return first.rad[k] - k1 * -V5[2] > 0; },
+        (k, o) => { const i = first.idx[k]; proj(cam, S.P[4 * i], S.P[4 * i + 1], S.P[4 * i + 2], V5); o.rad = first.rad[k] - k1 * -V5[2]; o.mesh = 0; });
+    }
+    const Py = pyramid(depthOf(camS, occ), camS.W, camS.H);
+    const keep = new Uint8Array(pl.n), p11 = cam.P[5], mx = Math.min(MAXPT, S.maxPt);
+    let culled = 0;
+    for (let k = 0; k < pl.n; k++) {
+      if (prevSeen[pl.id[k]]) { keep[k] = 1; continue; }
+      const i = pl.idx[k], r = pl.rad[k], fl = pl.flat[k] ? r : 0;
+      proj(cam, S.P[4 * i], S.P[4 * i + 1], S.P[4 * i + 2], V5, fl);
+      const vz = V5[2] - fl;
+      if (pl.mesh[k] || vz + r > -NEAR) { keep[k] = 1; continue; }   // (an eye inside its reach: always drawn)
+      const s = Math.min(mx, Math.max(1, 2 * r * p11 * cam.half / Math.max(-vz - fl, 1e-4))) / 2 + 1;
+      const zn = depthAt(cam, vz + r);
+      if (zn > deepest(Py, sub, V5[0] - s, V5[1] - s, V5[0] + s, V5[1] + s)) { culled++; continue; }
+      keep[k] = 1;
+    }
+    // per cell: the same test on each cell's bounding sphere (its balls as drawn)
+    const cells = [];
+    for (const cof of cellsOf || []) {
+      const NCm = cof.n, lo = new Float32Array(4 * NCm).fill(NaN), cnt = new Uint32Array(NCm);
+      const cx = new Float64Array(NCm), cy = new Float64Array(NCm), cz = new Float64Array(NCm), rr = new Float64Array(NCm);
+      for (let k = 0; k < pl.n; k++) { const i = pl.idx[k], c = cof.of[i]; cnt[c]++; cx[c] += S.P[4 * i]; cy[c] += S.P[4 * i + 1]; cz[c] += S.P[4 * i + 2]; }
+      for (let c = 0; c < NCm; c++) if (cnt[c]) { cx[c] /= cnt[c]; cy[c] /= cnt[c]; cz[c] /= cnt[c]; }
+      for (let k = 0; k < pl.n; k++) { const i = pl.idx[k], c = cof.of[i]; rr[c] = Math.max(rr[c], Math.hypot(S.P[4 * i] - cx[c], S.P[4 * i + 1] - cy[c], S.P[4 * i + 2] - cz[c]) + pl.rad[k]); }
+      const out = new Uint8Array(NCm);
+      let nc = 0, nb = 0;
+      for (let c = 0; c < NCm; c++) {
+        if (!cnt[c]) continue;
+        proj(cam, cx[c], cy[c], cz[c], V5);
+        const vz = V5[2];
+        if (vz + rr[c] > -NEAR) continue;
+        const s = rr[c] * p11 * cam.half / (-vz - rr[c]) * 1.25 + 1;   // (the sphere's screen radius at its nearest depth, a quarter more for its spread off the axis)
+        if (depthAt(cam, vz + rr[c]) > deepest(Py, sub, V5[0] - s, V5[1] - s, V5[0] + s, V5[1] + s)) { out[c] = 1; nc++; }
+      }
+      // (a cell holding a ball seen from the last pose is drawn first anyway: its balls never left out)
+      for (let k = 0; k < pl.n; k++) if (out[cof.of[pl.idx[k]]] && !prevSeen[pl.id[k]]) nb++;
+      cells.push({ name: cof.name, cells: NCm, culledCells: nc, culledBalls: nb });
+    }
+    const after = catPlan(first, mapPlan(pl, k => !!keep[k] && !prevSeen[pl.id[k]]));
+    return { first: first.n, firstPlan: pre ? occ : first, culled, kept: after.n, after, cells };
+  }
+  // ------------------------------------------------------------------ pictures
+  function shadePx(cam, pl) { upload(pl); return draw(cam, 0); }
+  function diff(a, b) { let n = 0, any = 0; for (let p = 0; p < a.length; p += 4) { const d = Math.abs(a[p] - b[p]) + Math.abs(a[p + 1] - b[p + 1]) + Math.abs(a[p + 2] - b[p + 2]); if (d) any++; if (d > 24) n++; } return { over24: n / (a.length / 4), any: any / (a.length / 4) }; }
+  // a picture (readPixels' rows, bottom up) as a PNG data URL at w x h (box-filtered down)
+  function png(a, W, H, w, h) {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'), im = x.createImageData(W, H);
+    for (let y = 0; y < H; y++) im.data.set(a.subarray(4 * W * (H - 1 - y), 4 * W * (H - y)), 4 * W * y);
+    for (let p = 3; p < im.data.length; p += 4) im.data[p] = 255;
+    x.putImageData(im, 0, 0);
+    if (w === W && h === H) return c.toDataURL('image/png');
+    const d = document.createElement('canvas'); d.width = w; d.height = h;
+    const y2 = d.getContext('2d'); y2.imageSmoothingEnabled = true; y2.imageSmoothingQuality = 'high'; y2.drawImage(c, 0, 0, w, h);
+    return d.toDataURL('image/png');
+  }
+  // a contact sheet: tiles [{ url, label }] in cols columns, each tw x th, a title on top; -> PNG data URL
+  async function sheet(title, tiles, cols, tw, th) {
+    const rows = Math.ceil(tiles.length / cols), lh = 34, top = 30, c = document.createElement('canvas');
+    c.width = cols * tw; c.height = top + rows * (th + lh);
+    const x = c.getContext('2d');
+    x.fillStyle = '#0d0f14'; x.fillRect(0, 0, c.width, c.height);
+    x.fillStyle = '#e8eef6'; x.font = 'bold 16px sans-serif'; x.fillText(title, 8, 21);
+    for (let i = 0; i < tiles.length; i++) {
+      const t = tiles[i], im = new Image(); im.src = t.url; await im.decode();
+      const X = (i % cols) * tw, Y = top + Math.floor(i / cols) * (th + lh);
+      x.drawImage(im, X + 2, Y + lh - 2, tw - 4, th - 4);
+      x.fillStyle = '#e8eef6'; x.font = '13px sans-serif';
+      const L = String(t.label).split('\n');
+      L.forEach((s, j) => x.fillText(s, X + 6, Y + 14 + j * 15));
+    }
+    return c.toDataURL('image/png');
+  }
+  return { init, info, loadCrowds, loadPpicell, loadProtein, camOf, countPlan, trainOutside, twoPass, mapPlan, catPlan, gapEye, shadePx, diff, png, sheet, gridCells,
+    cur: () => CUR, out: () => OUT, plan: cam => CUR.plan(cam), dirOf };
+})();
+window.HB = HB;
+</script>
+</body></html>
