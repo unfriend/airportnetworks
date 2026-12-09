@@ -193,6 +193,10 @@ const DECL_HOW = {
   ZOOMK: 'take the group: //#use @zoom-data in engine/e1_head.js; tools/engine/SPEC.md, "The zoom across scales (S4)"',
   ...Object.fromEntries(['zoomKit', 'zoomDraw', 'zoomMake'].map(n => [n, 'take the group: //#use @zoom in engine/e2_scene.js, after @zoom-data in engine/e1_head.js; tools/engine/SPEC.md, "The zoom across scales (S4)"'])),
   ...Object.fromEntries(['zoomOf', 'zoomPress', 'zoomTick'].map(n => [n, 'take the group: //#use @zoom-pane in engine/e4_explore.js, before XDEF; tools/engine/SPEC.md, "The zoom across scales (S4)"'])),
+  // (S5: data and sources, tools/engine/SPEC.md, "Data and sources (S5)")
+  DATAK: 'take the group: //#use @data-data in engine/e1_head.js; tools/engine/SPEC.md, "Data and sources (S5)"',
+  dataSpots: 'take the group: //#use @data in engine/e2_scene.js, after @data-data in engine/e1_head.js; tools/engine/SPEC.md, "Data and sources (S5)"',
+  ...Object.fromEntries(['dataLook', 'dataOf', 'dataPress', 'dataSrcPress'].map(n => [n, 'take the group: //#use @data-pane in engine/e4_explore.js, before XDEF; tools/engine/SPEC.md, "Data and sources (S5)"'])),
   // (F3: the standard explore mode, @explore-std, after the story's own)
   TABS: 'const TABS = [[\'<tab>\', \'<name>\'], ...] in engine/e4_explore.js, before //#use @explore-std; tools/engine/SPEC.md, "The standard story and explore mode"',
   SCENES: 'const SCENES = [[\'<set>\', \'<name>\', \'<words>\'], ...] in engine/e4_explore.js, before //#use @explore-std; tools/engine/SPEC.md, "The standard story and explore mode"',
@@ -258,6 +262,9 @@ export const BODY_PARTS = ['BODYK', 'ORGANK', 'bodyCloud', 'bodyPrep', 'bodySet'
 // (@zoom-pane)
 export const ZOOM_PARTS = ['ZOOMK', 'zoomKit', 'zoomDraw', 'zoomPrep', 'zoomMake', 'zoomSet', 'zoomOk', 'zoomOf', 'zoomSelP', 'zoomPress', 'zoomRows', 'zoomTick', 'zoomPanelSig', 'zoomSig',
   'pickWith~6', 'pickPos~6', 'pickText~6', 'choosePick~6'];
+// (S5, 9 December 2026: tools/engine/SPEC.md, "Data and sources (S5)") the data pack's lookup and its sources (the group
+// @data-data), the numbers a set draws made pickable (@data) and the Sources tab (@data-pane)
+export const DATA_PARTS = ['DATAK', 'dataSpots', 'dataLook', 'dataOk', 'dataOf', 'dataPress', 'dataRows', 'dataSig', 'pickWith~7', 'pickPos~7', 'pickText~7', 'choosePick~7'];
 export const CLEAN_PARTS = ['audioInit~2', 'STRIP_FIT', 'DEF_MORE', 'MORPH', 'sigMainS', 'XR_HERE', 'XR_TITLE', 'XR_STEP_LINES', 'FLOW_BOLD',
   'FIT', 'CAM_ALIAS', 'narrationFile', 'hasNarration', 'frameLife'];
 // a shared part a story's main.js names on a //#use line, which only a shell whose engine.js has it can put in: the part and
@@ -323,7 +330,11 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // (S4, 9 December 2026: the zoom, ZOOM_PARTS, above. 357, the next release (353 to 356 went out without them; a different
   // release would be changed here); the zoom template has no story.json (new.mjs writes the floor into a new story's), and
   // no published story takes these)
-  Object.fromEntries(ZOOM_PARTS.map(n => [n, 357])));
+  Object.fromEntries(ZOOM_PARTS.map(n => [n, 357])),
+  // (S5, 9 December 2026: data and sources, DATA_PARTS, above. 360, the next release (a different release would be changed
+  // here); the data template has no story.json (new.mjs writes the floor into a new story's), and no published story takes
+  // these: topo, soil and cdk5 keep their own lookups)
+  Object.fromEntries(DATA_PARTS.map(n => [n, 360])));
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {

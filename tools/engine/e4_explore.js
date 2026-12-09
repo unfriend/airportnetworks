@@ -1431,3 +1431,120 @@ function choosePick(p) {
   if (typeof sfxAct === 'function') sfxAct('pick', p.zoom, null);
   renderAll();
 }
+//#part dataLook
+// ===================================================== THE SOURCES TAB (S5) ==
+// (S5, 9 December 2026; tools/engine/SPEC.md, "Data and sources (S5)") a data story's Sources tab, the group @data-pane:
+// the number picked (its value with its unit, what it is, its source and how that number was got), or the field picked
+// (how many numbers, from which sources), the fields as chips, the sources as a list (each its label, who, how its numbers
+// were got in a word and a colour), the source picked (what, where, how, what it is shown under, its note), and the pack's
+// about line; the numbers picked, pointed at and pressed in the scene (four pick parts in place of @explore-std's stubs,
+// which the story drops: -STEP -pickWith -pickPos -pickText -choosePick, writing its STEP). Its fields, each optional (the
+// tab shows a control only where its field is in XDEF): dataField (str: a field's key, '' none), dataIx (int: an item,
+// -1 none; its param the set's selection, '<set>_sel'), dataCol (int: a column, -1 none) and dataSrc (str: a source's id,
+// '' none), all outcomes, so a shared room sees one number and one source. The lookup is the story's LOOK (DATAK.open of
+// its data, in engine/e3_story.js); the numbers a set shows are its datav (dataSpots). The rows' words are the engine's,
+// in English (as the Cell and Body tabs'), the sources' and the fields' the data's.
+// dataLook: the story's lookup, LOOK, or null (a story without one)
+const dataLook = () => (typeof LOOK !== 'undefined' && LOOK ? LOOK : null);
+//#part dataOk
+// (S5) the tests of the Sources tab's fields, for XDEF's ok: a field the lookup has ('' none), an item and a column (-1
+// none: one past the field's last counts as none in the rows), a source it lists ('' none)
+const dataOk = {
+  field: v => v === '' || (!!dataLook() && dataLook().has(v)), item: i => i >= -1 && i < 1048576, col: j => j >= -1 && j < 4096,
+  source: v => v === '' || (!!dataLook() && !!dataLook().source(v)),
+};
+//#part dataOf
+// (S5) the set whose numbers a pick reads: the scene on show's datav (dataSpots), else the first of SET_ORDER's that has
+// one, or null
+const dataOf = () => {
+  const s = GL.sets && GL.sets[X.scene];
+  if (s && s.datav) return s.datav;
+  for (const k of SET_ORDER) { const t = GL.sets && GL.sets[k]; if (t && t.datav) return t.datav; }
+  return null;
+};
+//#part dataPress
+// (S5) a field's chip pressed: that field picked (no number in it), or none when it was; a source's row pressed: that
+// source picked, or none when it was; each by hand
+function dataPress(k) {
+  const was = X.dataField === k && !(xOf('dataIx') && X.dataIx >= 0);
+  xSet('dataField', was ? '' : k, true);
+  if (xOf('dataIx')) xSet('dataIx', -1, true);
+  if (xOf('dataCol')) xSet('dataCol', -1, true);
+  if (typeof sfxAct === 'function') sfxAct('step', X.scene, null);
+  renderAll();
+}
+function dataSrcPress(id) {
+  xSet('dataSrc', X.dataSrc === id ? '' : id, true);
+  if (typeof sfxAct === 'function') sfxAct('step', X.scene, null);
+  renderAll();
+}
+//#part dataRows
+// (S5) the Sources tab's rows, for PANES: { sources: dataRows } (or () => [...dataRows(), ...rows of the story's own]): the
+// number picked (big, in the colour of how it was got) and what it is and where it comes from, else the field picked, else
+// how to pick one; the fields with a name as chips (where XDEF has dataField); the sources as a list, at most four in the
+// headset; the source picked; the pack's about line. Read as the lookup reads them: a field it lacks, an item or a column
+// past its last, a source it does not list, are none
+function dataRows() {
+  const L = dataLook();
+  if (!L || !L.D) return [{ sub: 'This story has no data pack.', px: 22, lh: 30, lines: 1 }];
+  if (!L.done) return [{ sub: 'The data is being read...', px: 24, lh: 34, lines: 2 }];
+  const out = [], f = xOf('dataField') && L.has(X.dataField) ? X.dataField : '', i = f && xOf('dataIx') ? X.dataIx : -1, j = f && xOf('dataCol') ? X.dataCol : -1;
+  const v = f && i >= 0 ? L.get(f, i, j >= 0 ? j : 0) : null;
+  if (v !== null) {
+    const s = L.sourceOf(f, i, j);
+    out.push({ big: L.text(f, i, j >= 0 ? j : 0), col: DATAK.colour(s), px: 46, h: 58, gap: 4 });
+    out.push({ sub: `${L.label(f, i, j)}. ${s ? `From ${s.label}: ${DATAK.howWords(s)}.` : 'No source given.'}`, px: 22, lh: 30, lines: 3, gap: 14 });
+  } else if (f) {
+    const m = L.field(f), ss = L.sourcesOf(f);
+    out.push({ title: m.name || f, px: 26, gap: 4 });
+    out.push({ sub: `${DATAK.fmt(m.n * m.d)} number${m.n * m.d === 1 ? '' : 's'}${m.unit ? ' in ' + m.unit : ''}, from ${ss.map(s => s.label).join(' and ') || 'no source given'}.`, px: 22, lh: 30, lines: 2, gap: 14 });
+  } else out.push({ sub: dataOf() ? 'Point at a number for its value; press it for where it comes from.' : 'Pick a field for where its numbers come from.', px: 22, lh: 30, lines: 2, gap: 14 });
+  if (xOf('dataField') && L.shown().length) out.push({ head: 'Numbers', chips: L.shown().map(k => ({ id: 'dfield:' + k, label: L.field(k).name, on: k === f, act: () => dataPress(k) })), px: 22, h: 46, gap: 12 });
+  const S = L.sources(), on = xOf('dataSrc') ? X.dataSrc : '';
+  out.push({ head: 'Sources', look: 'legend', max: { page: 12, xr: 4 }, more: m => `${m} more on the page.`,
+    list: () => S.map(s => ({ id: 'dsrc:' + s.id, name: s.label, note: DATAK.short(s), small: s.by + (s.example ? ' (made up)' : ''), sw: DATAK.colour(s), on: on === s.id,
+      act: xOf('dataSrc') ? () => dataSrcPress(s.id) : undefined })) });
+  const s = on ? L.source(on) : null;
+  if (s) {
+    out.push({ sub: `${s.what}${s.where ? '. ' + s.where : ''}. ${DATAK.howWords(s)[0].toUpperCase() + DATAK.howWords(s).slice(1)}.`, px: 22, lh: 30, lines: 3, gap: 4 });
+    out.push({ sub: `Shown under: ${s.permission}${s.note ? '. ' + s.note : ''}`, px: 22, lh: 30, lines: 3, gap: 12 });
+  }
+  if (L.about) out.push({ note: L.about });
+  return out;
+}
+//#part dataSig
+// (S5) the story's pickSig (pickMemo, e5_xr.js): what a pick reads beyond the ray and the sets' matrices (the scene on show
+// and its numbers' spots), so a still ray over still numbers is not tested again each frame; no set with numbers: test the
+// ray. A story with a pickSig of its own drops it (-dataSig) and calls dataOf().sig(out) in its own
+function pickSig(out) { const v = dataOf(); if (!v) return false; out.push(X.scene); v.sig(out); }
+//#part pickWith~7
+// (S5) what a ray (a THREE.Raycaster in world coordinates) points at among the numbers the scene on show draws in explore
+// mode ({ data (the set), f, i, j }), or null; no ray distance (the headset's tip keys on the pick's JSON: S1's reason)
+function pickWith(rc) {
+  const v = dataOf();
+  if (!v || APP.mode !== 'explore' || X.scene !== v.key) return null;
+  const h = v.hit(rc);
+  return h ? { data: v.key, f: h.f, i: h.i, j: h.j } : null;
+}
+//#part pickPos~7
+// (S5) where a pick is, in its set's own frame (the headset's ray and tip): its number's spot
+function pickPos(p) { return p && p.data && GL.sets[p.data] && GL.sets[p.data].datav ? GL.sets[p.data].datav.pos(p.f, p.i, p.j) : null; }
+//#part pickText~7
+// (S5) a pick's tip: the number with its unit, then what it is and its source's label
+const pickText = p => {
+  const L = dataLook();
+  if (!p || !p.data || !L || !L.has(p.f)) return ['', ''];
+  const s = L.sourceOf(p.f, p.i, p.j);
+  return [L.text(p.f, p.i, p.j >= 0 ? p.j : 0), `${L.label(p.f, p.i, p.j)}${s ? ' · ' + s.label : ''}`];
+};
+//#part choosePick~7
+// (S5) a pick clicked or pressed: its number picked (dataField, dataIx, dataCol, by hand), or none when it was
+function choosePick(p) {
+  if (!p || !p.data || !xOf('dataField')) return;
+  const was = X.dataField === p.f && xOf('dataIx') && X.dataIx === p.i && (!xOf('dataCol') || X.dataCol === p.j);
+  xSet('dataField', was ? '' : p.f, true);
+  if (xOf('dataIx')) xSet('dataIx', was ? -1 : p.i, true);
+  if (xOf('dataCol')) xSet('dataCol', was ? -1 : p.j, true);
+  if (typeof sfxAct === 'function') sfxAct('pick', p.data, null);
+  renderAll();
+}
