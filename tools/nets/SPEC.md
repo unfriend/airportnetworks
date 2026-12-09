@@ -103,7 +103,9 @@ or -1; `r` in world units, three quarters of the largest node by default), `hove
 every 100 ms), `hoverAt(i)` (the hover mark on node i, -1 none, from the caller's own pick: the studio's pointer and two
 hands, N2), `stats()` (counts, draws, `held`: bytes of page levels not yet on the chip), `over()`, `mode()`
 (`'pictures'`, or `'discs'` where the chip takes no picture format or every page failed), `ready` (a promise: every page
-read or failed; the reading starts at the first `update`), `dispose()`, `layoutNow()`, `gliding()`, `at(i)` (a node's
+read or failed; the reading starts at the first `update`), `dispose()`, `layoutNow()`, `gliding()`, `moved()` (V1b: a count that grows whenever `update` or a call moves or adds
+something under the group: the fit's place each frame of a glide and its last, thick links made or dropped, a labels' page;
+not `prep`'s stand-in band, made and let go in one call; a host whose walk of the scene must be told compares it each frame, as `NETV` does), `at(i)` (a node's
 place in the draw order). Step 17: `filter({ on, sel, hide })` (what is drawn: `on` a flag a link kind in `P.kinds`' order,
 null all; `sel` the kinds a selection's ribbons show, null as `on`; `hide` a byte a node whose nodes are hidden with their
 links, null none; the links drawn chosen again, the selection lit again, the sizes sent once -> the links drawn),

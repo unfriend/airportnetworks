@@ -1,0 +1,18 @@
+{
+  "version": "networks-v343",
+  "date": "2026-12-09",
+  "new": [
+    "In the studio, Move the scene to this circle now takes screens, link cards and data networks too, with a data network's node card, and a linked prefab copy made only of them. A locked one refuses, naming it, and the move is still one Undo step.",
+    "The move is refused while something on this device is still carried or recorded: press it again once that ends.",
+    "Undo of the move puts a node card back beside its network, also when someone moved the card since.",
+    "The studio no longer warns of a move it was not told of after a data network's layout glides: the viewer now tells it of every move."
+  ],
+  "test": [
+    "The prefab test (775 checks) and the studio's smoke blocks for prefabs (with a new step for the circle move) and the data network, and the studio's shared-room round with a screen, a link card and a data network moved by a circle.",
+    "The network viewer's own tests (148 checks), with new ones for the glide's last frame and a labels page made in an update."
+  ],
+  "untested": [
+    "The circle move with screens, link cards and data networks in a headset in a room.",
+    "Whether the meme set's top look is slower since v337 because the scene stands nearer the head on the bench (a plan, memes-top, measures it)."
+  ]
+}

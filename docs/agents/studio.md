@@ -1,98 +1,99 @@
 # The studio (`stories/studio.js`, `tools/studio/`)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 100: The studio is built the same way (9.7 KB)
-- 153: Scenes, models and converting (45.8 KB)
-  - 155: What it is (1.0 KB)
-  - 166: Scenes (1.8 KB)
-  - 185: Models (3.3 KB)
-  - 211: GLB first (2.1 KB)
-  - 232: Textures: found, added, converted (7.2 KB)
-  - 274: The upload page (6.5 KB)
-  - 335: Compressed textures (KTX2) (10.6 KB)
-  - 432: Pushing a folder (1.9 KB)
-  - 451: Fewer triangles and Change texture (6.7 KB)
-  - 501: The viewer (1.8 KB)
-  - 519: Pictures in the Add pane (3.0 KB)
-- 548: The layout and trigger cubes (16.0 KB)
-  - 550: `layout.json` (5.5 KB)
-  - 604: Trigger cubes (1.7 KB)
-  - 620: Cubes for everyone (2.1 KB)
-  - 641: Moved by anyone (1.1 KB)
-  - 653: Cubes with a key (0.9 KB)
-  - 664: Cubes that switch cubes (4.7 KB)
-- 707: Screens, paintings and the room scan (17.2 KB)
-  - 709: Screens: video and audio players (6.4 KB)
-  - 756: Link cards (4.3 KB)
-  - 796: Paintings: drawing in the air (4.3 KB)
-  - 830: The room scan (2.2 KB)
-- 857: Showing by kind of session, and cubes that change and start things (13.3 KB)
-  - 859: AR or VR only (1.2 KB)
-  - 873: Trigger cubes that change textures (4.0 KB)
-  - 910: Trigger cubes that start things (8.0 KB)
-- 982: Sounds (6.5 KB)
-  - 984: Sounds (1.8 KB)
-  - 1003: Sounds that follow a model (4.7 KB)
-- 1038: Cut-outs, groups, faces, tint and the colour picker (56.5 KB)
-  - 1040: Cut-outs (7.8 KB)
-  - 1096: Groups (4.9 KB)
-  - 1135: Prefabs (39.9 KB)
-  - 1495: Faces (0.9 KB)
-  - 1505: Tint and brightness (1.4 KB)
-  - 1520: The colour picker (1.6 KB)
-- 1527: Sequences, pressing, sends to the output page, streams (18.2 KB)
-  - 1529: Sequences (3.8 KB)
-  - 1544: A story's timing in the lane view (6.0 KB)
-  - 1553: Press and hover (2.2 KB)
-  - 1562: Sends to the output page (MIDI and OSC) (2.5 KB)
-  - 1569: The dub techno demo (0.9 KB)
-  - 1580: Streams, trails and loops on the beat (2.7 KB)
-- 1604: Networks (17.1 KB)
-  - 1606: Networks (Small World): the contract (17.1 KB)
-- 1763: Data networks (33.6 KB)
-  - 1765: Data networks (slice N2): the item (12.8 KB)
-  - 1881: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.7 KB)
-  - 1927: Data networks (NA): the look, sizes and brightness (4.7 KB)
-  - 1971: Data networks (V1): the viewer moved into shared parts (4.5 KB)
-  - 2014: Data networks (V2): outside editing (7.0 KB)
-- 2079: Shapes, locks, goggles and behaviours (17.4 KB)
-  - 2081: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
-  - 2139: VR goggles (2.3 KB)
-  - 2160: Behaviours (5.0 KB)
-  - 2203: Things on walls (3.7 KB)
-- 2236: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 2238: Motions (3.7 KB)
-  - 2273: Recorded paths (13.7 KB)
-  - 2391: The ghost, Pause and placing what moves (5.4 KB)
-  - 2440: A model's timeline (4.0 KB)
-  - 2478: As it moves: clip by distance (3.8 KB)
-- 2510: Editing, performance and saving (76.8 KB)
-  - 2512: Nothing see-through while editing (3.1 KB)
-  - 2542: Performance (4.6 KB)
-  - 2584: Editing without the cost (2.7 KB)
-  - 2610: Frame time while editing (v242) (48.8 KB)
-  - 3070: Editing (11.2 KB)
-  - 3170: The panes (5.3 KB)
-  - 3219: Saving (1.1 KB)
-- 3232: Example scenes, placement, shared rooms and trackers (23.2 KB)
-  - 3234: Example scenes (4.2 KB)
-  - 3272: Placement in a headset (5.4 KB)
-  - 3322: Shared rooms (0.7 KB)
-  - 3332: Trackers (0.5 KB)
-  - 3340: The Bliss XP room (example scene) (4.1 KB)
-  - 3375: The studio tour (example scene) (2.2 KB)
-  - 3398: Game screens (0.9 KB)
-  - 3409: The tracker guide (example scene) (2.9 KB)
-  - 3436: Untested on a headset (2.2 KB)
-- 3458: Live sound (v162) (0.9 KB)
-- 3469: Props on trackers and a character worn with them (6.5 KB)
-  - 3471: The trackers here (0.5 KB)
-  - 3478: Props (0.9 KB)
-  - 3489: A character worn with trackers (3.0 KB)
-  - 3518: Takes (0.6 KB)
-  - 3527: Mirror the visitor (1.5 KB)
-- 3544: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 3600: From CLAUDE.md (1.9 KB)
+- 101: The studio is built the same way (9.7 KB)
+- 154: Scenes, models and converting (45.8 KB)
+  - 156: What it is (1.0 KB)
+  - 167: Scenes (1.8 KB)
+  - 186: Models (3.3 KB)
+  - 212: GLB first (2.1 KB)
+  - 233: Textures: found, added, converted (7.2 KB)
+  - 275: The upload page (6.5 KB)
+  - 336: Compressed textures (KTX2) (10.6 KB)
+  - 433: Pushing a folder (1.9 KB)
+  - 452: Fewer triangles and Change texture (6.7 KB)
+  - 502: The viewer (1.8 KB)
+  - 520: Pictures in the Add pane (3.0 KB)
+- 549: The layout and trigger cubes (16.0 KB)
+  - 551: `layout.json` (5.5 KB)
+  - 605: Trigger cubes (1.7 KB)
+  - 621: Cubes for everyone (2.1 KB)
+  - 642: Moved by anyone (1.1 KB)
+  - 654: Cubes with a key (0.9 KB)
+  - 665: Cubes that switch cubes (4.7 KB)
+- 708: Screens, paintings and the room scan (17.2 KB)
+  - 710: Screens: video and audio players (6.4 KB)
+  - 757: Link cards (4.3 KB)
+  - 797: Paintings: drawing in the air (4.3 KB)
+  - 831: The room scan (2.2 KB)
+- 858: Showing by kind of session, and cubes that change and start things (13.3 KB)
+  - 860: AR or VR only (1.2 KB)
+  - 874: Trigger cubes that change textures (4.0 KB)
+  - 911: Trigger cubes that start things (8.0 KB)
+- 983: Sounds (6.5 KB)
+  - 985: Sounds (1.8 KB)
+  - 1004: Sounds that follow a model (4.7 KB)
+- 1039: Cut-outs, groups, faces, tint and the colour picker (56.5 KB)
+  - 1041: Cut-outs (7.8 KB)
+  - 1097: Groups (4.9 KB)
+  - 1136: Prefabs (39.9 KB)
+  - 1496: Faces (0.9 KB)
+  - 1506: Tint and brightness (1.4 KB)
+  - 1521: The colour picker (1.6 KB)
+- 1528: Sequences, pressing, sends to the output page, streams (18.2 KB)
+  - 1530: Sequences (3.8 KB)
+  - 1545: A story's timing in the lane view (6.0 KB)
+  - 1554: Press and hover (2.2 KB)
+  - 1563: Sends to the output page (MIDI and OSC) (2.5 KB)
+  - 1570: The dub techno demo (0.9 KB)
+  - 1581: Streams, trails and loops on the beat (2.7 KB)
+- 1605: Networks (17.1 KB)
+  - 1607: Networks (Small World): the contract (17.1 KB)
+- 1764: Data networks (38.6 KB)
+  - 1766: Data networks (slice N2): the item (12.8 KB)
+  - 1882: Data networks (step 17): kinds, hubs, layers, sharp pictures, names, labels (4.7 KB)
+  - 1928: Data networks (NA): the look, sizes and brightness (4.7 KB)
+  - 1972: Data networks (V1): the viewer moved into shared parts (4.5 KB)
+  - 2015: Data networks (V2): outside editing (7.0 KB)
+  - 2080: Data networks (V1b): every move the viewer makes told to the walk (5.0 KB)
+- 2125: Shapes, locks, goggles and behaviours (17.4 KB)
+  - 2127: Shapes, empties, locks, the scene's settings and the lobby (6.3 KB)
+  - 2185: VR goggles (2.3 KB)
+  - 2206: Behaviours (5.0 KB)
+  - 2249: Things on walls (3.7 KB)
+- 2282: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 2284: Motions (3.7 KB)
+  - 2319: Recorded paths (13.7 KB)
+  - 2437: The ghost, Pause and placing what moves (5.4 KB)
+  - 2486: A model's timeline (4.0 KB)
+  - 2524: As it moves: clip by distance (3.8 KB)
+- 2556: Editing, performance and saving (76.8 KB)
+  - 2558: Nothing see-through while editing (3.1 KB)
+  - 2588: Performance (4.6 KB)
+  - 2630: Editing without the cost (2.7 KB)
+  - 2656: Frame time while editing (v242) (48.8 KB)
+  - 3116: Editing (11.2 KB)
+  - 3216: The panes (5.3 KB)
+  - 3265: Saving (1.1 KB)
+- 3278: Example scenes, placement, shared rooms and trackers (23.2 KB)
+  - 3280: Example scenes (4.2 KB)
+  - 3318: Placement in a headset (5.4 KB)
+  - 3368: Shared rooms (0.7 KB)
+  - 3378: Trackers (0.5 KB)
+  - 3386: The Bliss XP room (example scene) (4.1 KB)
+  - 3421: The studio tour (example scene) (2.2 KB)
+  - 3444: Game screens (0.9 KB)
+  - 3455: The tracker guide (example scene) (2.9 KB)
+  - 3482: Untested on a headset (2.2 KB)
+- 3504: Live sound (v162) (0.9 KB)
+- 3515: Props on trackers and a character worn with them (6.5 KB)
+  - 3517: The trackers here (0.5 KB)
+  - 3524: Props (0.9 KB)
+  - 3535: A character worn with trackers (3.0 KB)
+  - 3564: Takes (0.6 KB)
+  - 3573: Mirror the visitor (1.5 KB)
+- 3590: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 3646: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -2075,6 +2076,51 @@ Since networks-v291 (slice T3) it takes 163 (`--taken`, counting the lines that 
   your own staying on its device); `tools/nets/test.mjs` (NETV's shared card, its gates, the card of your own and its
   menu page). Untested on a headset: the grip on the card and the network, the menu's page *Card*, the frame times with
   the card moved.
+
+### Data networks (V1b): every move the viewer makes told to the walk
+
+- **The lost touch** (V1b, 8 December 2026; `docs/plan-2026-12-08.md`): the meme plan's hubs-off glide on v337 (job
+  20261208-210336-htmx, step 36) said *a move no mover touched, found by the sweep: Group (w Memes)*. The mover was NETD's
+  glide end: in the frame a glide ends, `update` places the nodes where they glided to (`place(to, to, 0)`, under the
+  group) and ends the glide, so `gliding()` is already false when the viewer asks after `update`, and its touch, *while
+  it glides*, skipped that last move (v336's `dnetsStep` had the same line: the miss is as old as the glides). A labels'
+  page made in `update` (`LABELD`'s `prep`: a new mesh under the group, as after *Node size* or *Names*) was a second one.
+  Headless (the test scene `datanet` in the pretend headset, `STUDIO.bench.stale().roots`): a miss at each of three
+  layouts' glide ends on v336 and on v339 and one after node size x4 (the tree under the holder before and after: a new
+  `labels:page0`); with the fix none through every layout, the node, picture and link sizes and brightness, hubs, layers,
+  kinds, a selection and names. The bench says it only now and then: the sweep says a name once (`ROOT.warned`), and a
+  job's warnings are those met inside a measured stretch (in htmx the glide ended about 40 ms into measure 36's).
+- **The fix**: NETD counts what it moves or adds under its group (`moved()`: the fit's place each frame of a glide and in
+  its last, the thick links made or dropped, a labels' page made; not `prep`'s stand-in thick band, made and let go in one
+  call and never walked), and `NETV`'s `step` touches the holder whenever that count changed since its last frame
+  (`v.mvN`) in place of while `gliding()`. Nothing drawn changes. What else NETD changes under its group after it is made
+  (the selection's ribbons, the lit neighbours, the marks, the sharp pictures, the labels' order and places) changes
+  visibility, draw ranges and attributes only, never a node's place, parent or a new node, which is all the sweep finds
+  (`wkMoved`, `walkNode` in `tools/studio/engine/e2_scene.js`); the card and the tip are roots of their own, told by `chk`
+  and `touch` where they move. `tools/nets/test.mjs` proves it on the code before: on v339 the glide's last frame is
+  `[false, 0]` (gliding over, the holder not touched) and three labels' pages made in update are told none.
+- **The top look's frame time** (the same row, finding 1; open: explained, not yet measured): the meme plan's *memes look
+  at the top* (step 136, 10.74 ms on v336, 13.57 and 13.54 ms on v337, 13.59 ms on v339 as step 144) is not NETV's
+  drawing as far as a page can show: the top look on the test scene in a pretend headset draws the same 8 calls
+  (programs, counts, state, uniforms, textures) on v336 and now, the pictures byte for byte. Headless shows no fill cost,
+  so this alone does not rule a fill difference out. What the jobs show instead is the scene's place: part 26 (v336,
+  20261208-201155-m70l) has the headset at -0.45 m, the scene's root 4.04 m under the head and the network's ball 3.26 m
+  from it (the near view's line); every job since the v337 reload (20261208-210336-htmx, 20261208-212235-yt5b,
+  20261208-222645-h5gr) 0 m, 3.59 (3.58) m and 2.94 (2.93) m, all on the same page (zxtw6v8v). Why: the bench's fixed view
+  answers three.js from an offset space for the head, the hands and the joints only (`index.html`, `dress`: `getPose`
+  takes the offset space only for `moves(space)`), while the studio's floor is read in the session's own space
+  (`xrFloorRead`, `tools/engine/e5_xr.js`, called from `tools/studio/engine/e8_xr.js` `xrBegin`), so how high the scene
+  stands under the head depends on where the session's own origin was when it began (0.45 m here, exactly the lay's
+  change). The network 3.26 / 2.94 = 1.11 times nearer is about 1.23 times the nodes' and pictures' area (the thick links,
+  a fixed width in pixels, 1.11 times longer); the frame went 1.26 times longer at GPU 98 %, and the job's GPU-busy rows
+  (adb `vrapi`, the same GPU level 2) rose with it in the rows held at 120 Hz: the look as made (step 98) 62 to 64 %, node x4
+  (102 to 104) 68-70 to 73-74 %, pictures x4 (108 to 110) 68-70 to 73-75 %. The confirming plan is `bench/plans/memes-top.json` (`node tools/bench/bench.mjs
+  run memes-top --hs q3x`, a relay with `--bench-scripts`): the top look measured as placed, then with the fixed view's
+  head moved (`HOST.xr.benchShift`) until the scene's root is 3.59 m and then 4.04 m under it (each script step's `under`
+  says how far it was before). If the 4.04 m row reads about 10.7 ms and the 3.59 m row about 13.5 ms, the height is the
+  cause and what is left is the fixed view's floor, not NETV; if both read about 13.5 ms, V1 adds GPU work and the search
+  goes on. Not changed here: a fixed view that also fixes the studio's floor moves every studio baseline (the owner's or the
+  main conversation's call); until the plan has run, step 136 (144 since v339) is not called fixed.
 
 ## Shapes, locks, goggles and behaviours
 

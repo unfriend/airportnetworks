@@ -135,3 +135,6 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   its floor renumbered 340 to 341 at the merge). Next: L4, then SM with V1b, then F6 when its fix round is in; the AQ
   measurement on q3x after those releases, so no push cuts it.
 - 00:30: **v342 released** (L4, several bench headsets in one room, `run together`, SPEC 37). Next: SM with V1b.
+- 00:50: wave 2d's workflow finished (F6 fixed too). **v343 released** (SM, the circle move takes every kind; V1b, the
+  lost touch; the top look explained, its plan `bench/plans/memes-top.json`). Next: F6 as v344, then the headset runs:
+  AQ (part 29's plan on q3x), F4 (airports), L4 (`run together --hs q3x,q3u`), V1b (`memes-top`).
