@@ -1,0 +1,17 @@
+{
+  "version": "networks-v360",
+  "date": "2026-12-09",
+  "new": [
+    "Data and sources as a standard: one shared lookup of a story's numbers, each with where it comes from (who, what, where, how it was got, what it is shown under).",
+    "A standard Sources tab, on the page and in the headset: the number you pick, the fields, the sources, and the source you pick.",
+    "A new data story starts from a template with a small made-up data pack and its generator: node tools/packages/new.mjs <key> --data.",
+    "No story moves onto it yet: the tissue topology, soil and brain kinase stories keep their own lookups, and every built story is unchanged."
+  ],
+  "test": [
+    "The shared lookup gives the very numbers the tissue topology, soil and brain kinase lookups give, to the last bit, for a sample of their fields.",
+    "A story made from the data template builds, its own test passes, and its page and headset panel paint on every tab."
+  ],
+  "untested": [
+    "The Sources tab and pointing at a number in a headset: not yet tried on a Quest."
+  ]
+}
