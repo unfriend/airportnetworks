@@ -13,13 +13,16 @@
 // how much further back a view stands on a phone held upright: { set: { view: factor } }
 const NARROW = { net: { default: 1.15 } };
 const CYAN = '#46d9ff', AMBER = '#ffb43b', MAGENTA = '#ff5ad9';
-// the numbers the story quotes, computed once from the data (sets/data.js), never typed into the text
+// the numbers the story quotes, computed once from the data (sets/data.js), never typed into the text: the recipe's (facts),
+// and the made network's (madeFacts(NET.deg, NET.hub): each node's links and the hub, known once netPrep has made the
+// network, before buildStory, which merges them in first)
 const FACTS = YOURKEY_DATA.facts;
 // the values timeline.json names as "$name" (tools/engine/SPEC.md, "The timeline as data"): the hub, the node with the most
 // links, known once the network is made (netPrep, before the story is built): net_sel jumps to it
 function storyVals() { return { hub: NET.hub || 0 }; }
 
 function buildStory() {
+  if (NET.deg) Object.assign(FACTS, YOURKEY_DATA.madeFacts(NET.deg, NET.hub));
   const step = (line, col, b, text) => `<li data-line="${line}" data-col="${col}" style="border-left-color:${swCol(col)}"><b style="color:${inkCol(col)}">${esc(b)}</b>${text}</li>`;
   // ------------------------------------------------------------ panel copy
   // Each chapter's text. A line carries a name, data-line="<chapter>.<name>": its line event in timeline.json says when it
@@ -31,7 +34,7 @@ function buildStory() {
     title: `<h1 data-line="title.title">${esc(XR_TITLE)}</h1>
       <p class="lede" data-line="title.lede">A network story, made from the network template</p>
       ${turns(`<p data-line="title.nodes">${fmt(FACTS.nodes)} nodes round a ring, each linked to its ${FACTS.near} nearest; ${FACTS.moved} in 100 links moved at random.</p>
-        <ul class="steps">${step('title.hub', AMBER, 'Its hub', 'the node with the most links, selected by the story')}</ul>`,
+        <ul class="steps">${step('title.hub', AMBER, 'Its hub', `the node with the most links, ${FACTS.hubLinks}, selected by the story`)}</ul>`,
       `<p data-line="title.copy">Copy tools/packages/template-net to packages/&lt;key&gt;/src and make it yours.</p>
         <p class="credits" data-line="title.credits">Made with the app's kit, engine and network viewer.</p>`)}`,
     shape: `<h2 data-line="shape.title">Its shape</h2>

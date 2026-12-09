@@ -9,13 +9,15 @@
 //   writes SET_ORDER from SETS since F3, so main.js has it and the engine files do not), the data as <KEY>_DATA read as
 //   FACTS; main.js built, the build's --check passing, the index written and current
 //   (scan.mjs --root --check), its own test-data.mjs passing, check.mjs without --load ok with its FILL IN warnings;
+//   (F8) src/shape.json a draft, under which a field added keeps COLLAB_V (recorded again, the draft kept);
 //   (F6) its timeline holding the narration's timing, the story's own clock, which main.js takes (tlNarration, through
 //   @story-std) and its TIMELINE holds; the build refusing chapters that end after the narration's last pair and a
 //   timeline without the narration, each saying what to write;
 // - from the globe template (--globe --set world): the same, no earth left, the globe's places the data's;
 // - (V3) from the network template (--net --set web): the same, no net left, needs the network parts' floor (PART_FLOOR's
 //   netSet: above the shell's release, index.html's stamp, until V3's release stamps it), main.js taking the network's parts (netGen, @netset,
-//   @netview-pane) and the Network tab as PANES' function (netRows), the data's recipe netGen's options, its test passing;
+//   @netview-pane) and the Network tab as PANES' function (netRows), the data's recipe netGen's options, its test passing
+//   with the made network's checks (F8: tools/nets/netgen.mjs, madeFacts merged into FACTS and quoted);
 // - a set's name, made from the key, that the template's code also uses as a name (step: STEP, exploreStep, the step sound):
 //   built and listed (the set's name is never a name the code binds; the review of F5);
 // - (browser) check.mjs --load on each: loaded, played, explored, the headset's panel painted; skipped with --no-browser,
@@ -143,6 +145,24 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   }
   b = node([path.join(src, 'test-data.mjs')]);
   ok(b.code === 0 && /^(\d+) of \1 checks passed$/m.test(b.out), `${key}: its own test-data.mjs passes`, b.out);
+  // (F8) a network story's test makes the same network in Node (tools/nets/netgen.mjs) and checks madeFacts on it; its
+  // words quote a number of the made network, merged into FACTS as buildStory begins
+  if (key === 'netx') ok(/^ok {3}the made network has as many nodes as the recipe$/m.test(b.out) && /^ok {3}madeFacts: hubLinks is the most links any node has \(the hub\)$/m.test(b.out)
+    && /^ {2}if \(NET\.deg\) Object\.assign\(FACTS, NETX_DATA\.madeFacts\(NET\.deg, NET\.hub\)\);$/m.test(T('engine/e3_story.js')) && /\$\{FACTS\.hubLinks\}/.test(T('engine/e3_story.js')),
+    `${key}: its test checks the made network's numbers (madeFacts), which e3_story.js merges into FACTS and quotes`, b.out);
+  // (F8) the shared state's shape starts as a draft: a field added under the same COLLAB_V is recorded again, not refused,
+  // until the story's first publication seals the record (publish.mjs); the file put back, the build current again
+  {
+    const e4f = path.join(src, 'engine', 'e4_explore.js'), was = T('engine/e4_explore.js');
+    ok(JSON.parse(T('shape.json')).draft === true && JSON.parse(T('shape.json')).v === 1, `${key}: src/shape.json is a draft, v 1`, T('shape.json'));
+    fs.writeFileSync(e4f, was.replace(/^const XDEF = \{\n/m, "const XDEF = {\n  zz: { first: 0, kind: 'int' },\n"));
+    let f = node([path.join(src, 'build.mjs'), '--root', ROOT]);
+    ok(f.code === 0 && /a draft: changed \(field zz \(int\) new\) and recorded again under the same v/.test(f.out) && JSON.parse(T('shape.json')).draft === true,
+      `${key}: a field added under the same COLLAB_V while the record is a draft: built, recorded again, the draft kept`, f.out);
+    fs.writeFileSync(e4f, was);
+    f = node([path.join(src, 'build.mjs'), '--root', ROOT]);
+    ok(f.code === 0 && node([path.join(src, 'build.mjs'), '--root', ROOT, '--check']).code === 0, `${key}: the file put back, built and current again`, f.out);
+  }
   b = node([path.join(here, 'check.mjs'), pkg]);
   ok(b.code === 0 && /story\.json: kick still says "FILL IN/.test(b.out) && /story\.json: authors still says "FILL IN/.test(b.out), `${key}: check.mjs ok, warning on the fields to fill`, b.out);
   // the refusal of a folder there already, now that there is one

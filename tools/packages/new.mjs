@@ -132,6 +132,9 @@ for (const f of fs.readdirSync(path.join(TPL, 'sets'))) if (!['data.js', TPL_SET
 // (the template's set's name must be gone from every file the story builds from: a slip here is new.mjs's own fault)
 if (set !== TPL_SET) for (const [f, t] of out) if (new RegExp(`(['"])${TPL_SET}\\1|SETS\\.${TPL_SET}\\b|\\b${TPL_SET}_`).test(t)) fail(`new.mjs's own fault: ${f} still names the template's set ${TPL_SET}`);
 
+// (F8) the shared state's shape, a draft: the build fills it in, and while it says draft the v rule waits (a changed shape is
+// recorded again under the same COLLAB_V) until the story's first publication seals it (tools/packages/publish.mjs)
+out.set('src/shape.json', '{\n  "about": "The shape of this story\'s shared state, recorded by its build (tools/engine/story.mjs, the v rule): a draft until the story is first published.",\n  "draft": true\n}\n');
 const sj = { key, api: 1, version: '0.1.0', title: title || 'FILL IN: the story\'s title', kick: 'FILL IN: a short line above the title', col: '#8fd3ff',
   desc: 'FILL IN: one sentence for its card', authors: 'FILL IN: who made it', list: 'hidden', needs, engine: 1 };
 out.set('story.json', '{\n' + Object.entries(sj).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n}\n');
@@ -176,9 +179,19 @@ ${NETT ? `node tools/packages/check.mjs packages/${key} --load --shots <dir>   #
 node tools/voice/narrate.mjs ${key} --lines                          # what a synthetic voice would read (the folder served first: tools/voice/README.md)
 \`\`\`
 `);
+// (F8: a network story's test makes the very network the story makes, tools/nets/netgen.mjs, and checks the numbers the
+// data computes from it, madeFacts; the app's folder found as the build finds it, or from where the command runs)
 const facts = NETT
   ? `ok(D.gen && typeof D.gen === 'object' && Number.isInteger(D.gen.n) && D.gen.n >= 4 && D.gen.n <= 10000, 'the recipe of the network (gen, the options of netGen) has 4 to 10,000 nodes', JSON.stringify(D.gen));
-ok(D.facts.nodes === D.gen.n, 'facts.nodes is the number of nodes the network is made with', D.facts.nodes);`
+ok(D.facts.nodes === D.gen.n, 'facts.nodes is the number of nodes the network is made with', D.facts.nodes);
+// the made network: the very network the story makes from gen (tools/nets/netgen.mjs: netGen's text run here), its links
+// counted as the story counts them (deg and hub: NET.deg and NET.hub), and the numbers madeFacts gives from them (FACTS)
+const { made } = await import(pathToFileURL(path.join(app, 'tools', 'nets', 'netgen.mjs')).href);
+const G = made(D.gen), M = typeof D.madeFacts === 'function' ? D.madeFacts(G.deg, G.hub) : {};
+ok(G.n === D.gen.n, 'the made network has as many nodes as the recipe', \`\${G.n} nodes, \${G.m} links, the hub node \${G.hub + 1} with \${G.deg[G.hub]}\`);
+for (const [k, v] of Object.entries(M)) ok(typeof v !== 'number' || Number.isFinite(v), \`madeFacts: \${k} is a finite number where it is a number\`, v);
+ok(M.hubLinks === undefined || M.hubLinks === G.deg[G.hub], 'madeFacts: hubLinks is the most links any node has (the hub)', M.hubLinks);
+ok(M.links === undefined || M.links === G.m, 'madeFacts: links is the number of links of the made network', M.links);`
   : GLOBE
   ? `ok(D.places && typeof D.places === 'object' && D.facts.places === Object.keys(D.places).length, 'facts.places counts the places the data names', D.facts.places);
 for (const [n, p] of Object.entries(D.places || {})) ok(Array.isArray(p) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180, \`the place \${n} is [latitude, longitude] in range\`, JSON.stringify(p));`
@@ -186,13 +199,18 @@ for (const [n, p] of Object.entries(D.places || {})) ok(Array.isArray(p) && Math
 out.set('src/test-data.mjs', `// ${key}'s own test (tools/packages/AUTHORING.md, section 10, "Your own tests"): its data, sets/data.js, read in Node as
 // the story reads it, and the numbers it quotes (${DATA}.facts, FACTS in the text). Add a check for each number the
 // story quotes, computed again here from the data. Exits 1 on a failure; the last line sums it up.
-// usage: node packages/${key}/src/test-data.mjs
+// usage: node packages/${key}/src/test-data.mjs${NETT ? ' [--root <the app\'s folder>]' : ''}
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
-import { fileURLToPath } from 'url';
+import { fileURLToPath${NETT ? ', pathToFileURL' : ''} } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
-let bad = 0, n = 0;
+${NETT ? `// (the app's folder, which holds tools/nets/netgen.mjs: --root <dir>, else the first folder up from here or from where the
+// command runs)
+const ri = process.argv.indexOf('--root'), up = d => { for (let p = path.resolve(d); ; p = path.dirname(p)) { if (fs.existsSync(path.join(p, 'tools', 'nets', 'netgen.mjs'))) return p; if (path.dirname(p) === p) return null; } };
+const app = ri >= 0 ? path.resolve(process.argv[ri + 1] || '.') : up(here) || up(process.cwd());
+if (!app || !fs.existsSync(path.join(app, 'tools', 'nets', 'netgen.mjs'))) { console.log('FAIL no tools/nets/netgen.mjs found: run it from the folder of the app, or give that folder with --root <dir>'); process.exit(1); }
+` : ''}let bad = 0, n = 0;
 const ok = (c, m, more) => { n++; if (c) console.log('ok   ' + m); else { bad++; console.log('FAIL ' + m + (more !== undefined ? ': ' + more : '')); } };
 // (the data file as the story has it: its Node export line finds no module here, so the constant is read back by name)
 const ctx = vm.createContext({});

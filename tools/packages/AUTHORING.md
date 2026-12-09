@@ -343,11 +343,15 @@ What a set gives (the full contract: `packages/lbi/src/SPEC.md`, "What a set exp
   A param that picks something by number (a person, a gene) goes into `STEP` (`e4_explore.js`): it jumps instead.
 - `update(S, t, dt)`: makes the picture from `S` (the params) and `t` (seconds) alone. Caches are fine; anything that
   piles up from frame to frame is not. Why: the story can be sought to any moment, and a shared room jumps.
-- `anchors`: named points in the set's own frame, for labels, sounds and the camera.
+- `anchors`: named points in the set's own frame, for labels, sounds and the camera. Another set reads one in its own
+  `update` with `anchorOf('<set>', '<anchor>')` (an array, in that set's frame, which is yours while neither set moves its
+  group: a ring drawn round a network's hub, section 14).
 - `labels`: `[bold, rest]`, an anchor, a colour class (`''`, `'mag'`, `'amb'`, `'grn'`, `'cyn'`) and when to show it.
   Few and short: about six on show at once.
-- `cam`: named views `[az, el, dist, tx, ty, tz]` in degrees and set units. `default` is required. A set fits a ball of
-  radius about 1.1; at `dist` 3.6 the field of view (32 degrees) frames radius 1.
+- `cam`: named views `[az, el, dist, tx, ty, tz]` in degrees and set units. `default` is required of a set the camera
+  looks at (a scene of explore mode, a set a `cam` event names); a set that is never either (drawn beside another, as a
+  ring round a network's hub) may leave `cam` out. A set fits a ball of radius about 1.1; at `dist` 3.6 the field of view
+  (32 degrees) frames radius 1.
 - `controls` and `explore(c)`: explore mode's buttons, and the params they ask for (`c.t`: seconds since the scene
   opened).
 - `api()`: what the rest of your story may ask the set (hello: `pick`, `pos`, `now`).
@@ -529,7 +533,9 @@ be computed. Both templates (and so `new.mjs`) declare it in `e3_story.js` from 
 - The kinds: `show` and `hide` a set (`dur`, 1 when unsaid: the set fades in or out over it), `ramp` (`dur`, `from`,
   `to`: a param eased), `key` (`v`: a param set at a moment) and `jump` (`from`, `to`: a step param's change) a param,
   `cam` (a camera waypoint: a set's named view, turned by `spin` degrees; `"ease": "spin"` eases it as a slow turn),
-  `label` (a story label the sets do not have: `set`, `at`, the anchor, `html`, `dur`, `cls`), `line` (a panel line
+  `label` (a story label the sets do not have: `set`, `at`, the anchor, `html`, `dur`, `cls`; its `html` is words as
+  written, with no `$name`: a label that quotes a number worked out from the data is made in `storyTimed()`, timed from
+  the data by `tlAt`, "Code beside data" below), `line` (a panel line
   comes in), `cue` (a sound effect: `name`, `set`, `at`, `opt`). Times are story seconds from the story's start, not
   from the chapter's. A value the data computes is `"$name"`, given by your code (`$A0`: the person at A); `note` says why
   (words for the file's readers: a note changed leaves the copies' timings standing).
@@ -557,7 +563,9 @@ be computed. Both templates (and so `new.mjs`) declare it in `e3_story.js` from 
   (`ramp(param, t0, t1, v0, v1)`, `key(param, t, v)`, `cam(...)`, `label(...)`, `sfxCue(...)`: "As code", below). It
   reads the data's times with `tlAt(lane, fields)`, the event on a lane that has those fields (`tlAt('ring_rw', { from:
   0, to: '$L1' })`: a retime moves an event and sets its length, never its values), so it follows when the data is
-  retimed, even when a lane's events change places or one is deleted (then `null`: make nothing of it). `tlAt(lane, i)`,
+  retimed, even when a lane's events change places or one is deleted (then `null`: make nothing of it). A label quoting
+  a number of the data, shown as the story selects its hub: `const j = tlAt('net_sel', { to: '$hub' }); if (j)
+  label('net', 'hub', `<b>The hub</b> · ${FACTS.hubLinks} links`, j.t, j.t + 12, 'amb');`. `tlAt(lane, i)`,
   the i-th in time order, only for a lane of one event. Make nothing timed before `tlRun` (it would be lost when a copy builds its own timeline: the console says so).
   The code runs again each time a copy builds its timeline: `tlBuild` empties the keys, waypoints, cues and story labels
   first, but a list of your own that the code fills (airports' `ST.hopEnds` and `ST.cam`) the code empties itself, at
@@ -937,6 +945,10 @@ function setN(n, ui) {
   default (its `params`) all through unless `timeline.json` keys it, and the field's `first` is where explore mode starts,
   the param easing from one to the other as explore opens. So choose the set's default for the story's look: the globe
   template's `earth_pins: 0` keeps its story without pins, and `pins`' `first: true` shows them in explore mode.
+  Explore mode shows its scene's set alone (that set's `<set>_a` 1, every other set's 0), so a field that drives a param
+  of a set that is no scene there (a ring beside a network) drives its fade too: `param: v => ({ halo_a: v ? 1 : 0,
+  halo_on: v ? 1 : 0 })`, or `exploreMore` sets it. The build warns where neither does (*halo is no scene there ... its
+  fade halo_a stays 0*), and so does `check.mjs`: the switch would read *on* and draw nothing.
 - `{ field: '<name>' }` in a tab's rows places the field's control; it keeps the row's `head`, `when` (the globe
   template's pin height shows only while its pins are on: `{ field: 'pinH', when: () => X.pins }`), `only` and sizes.
   `{ toggle: '<name>' }` writes the switch's row by name.
@@ -1076,7 +1088,10 @@ The rules:
   story with `XDEF` to it: it reads the shape (XDEF's fields and kinds, each scene's control keys) and keeps it in
   `src/shape.json` (commit it; it is not part of the package's fingerprint, so it reaches no device). A build or
   `--check` whose shape differs from the record while `COLLAB_V` is the same fails and says *raise COLLAB_V*; with
-  `COLLAB_V` raised, the build records the new shape. A story with `XDEF` and no `COLLAB_V` (soil) is told to add one
+  `COLLAB_V` raised, the build records the new shape. A story `new.mjs` writes starts with the record as a draft
+  (`"draft": true`, F8): until its first publication the build records a changed shape again under the same `COLLAB_V`
+  (and says so), since no other device holds a copy yet; `publish.mjs` seals the record then (the draft line goes), and from
+  that change on the rule holds. A story with `XDEF` and no `COLLAB_V` (soil) is told to add one
   once its shape changes. A story without `XDEF` is not checked: its shape is yours to keep. What the check
   cannot see is yours to judge: a set's controls not written as a literal list (`controls: [ { key: '...' } ]`; one
   built by a function or a spread is not read), and values (a control's options, XDEF's `in` and `ok`: an option added,
@@ -1550,11 +1565,21 @@ mode). `node tools/packages/new.mjs <key> --net --build` starts one (Quick start
 floor. Built, it is a working story: the ring shown, its hub labelled and selected, the ring pulling into its springs'
 shape, then explore mode with the Network tab. Its files beside the template's:
 
-- `sets/data.js`: the network's recipe, `gen` (netGen's options), and the numbers the words quote (`facts`):
+- `sets/data.js`: the network's recipe, `gen` (netGen's options), the numbers the words quote of the recipe (`facts`),
+  and those of the made network (`madeFacts(deg, hub)`, F8):
 
   ```js
   const gen = { kind: 'smallworld', n: 300, k: 4, p: 0.1, seed: 7, layouts: ['ring', 'force'], labels: { ring: 'Ring', force: 'Springs' } };
+  const facts = { nodes: gen.n, near: gen.k, moved: Math.round(gen.p * 100) };
+  const madeFacts = (deg, hub) => ({ hubLinks: deg[hub], links: deg.reduce((a, d) => a + d, 0) / 2 });
   ```
+
+  A number of the network as it is made (its hub's links, the median, a share of link ends) cannot be worked out from
+  the recipe alone: the story makes the network in the load's steps, then knows `NET.deg` (each node's links, in node
+  order) and `NET.hub` (the node with the most links, the first such), before `buildStory` runs. `engine/e3_story.js`
+  merges `madeFacts(NET.deg, NET.hub)` into `FACTS` as `buildStory` begins, so the words quote `${FACTS.hubLinks}` as any
+  fact, and `src/test-data.mjs` makes the same network in Node (`tools/nets/netgen.mjs`: `made(gen)` gives `{ n, m, deg,
+  hub }`, counted as the story counts them) and checks each number again; add a check there for each one you add.
 
   Another kind: `'scalefree'`, `'communities'` (with `groups` and `out`: its nodes coloured by group and a `group` column),
   `'ring'`, `'grid'`; up to 10,000 nodes (keep it under 2,000 for spheres; netGen makes 300 in a few frames of the load, 10,000
@@ -1565,8 +1590,13 @@ shape, then explore mode with the Network tab. Its files beside the template's:
   which the load runs until done before it makes the set; a set made sooner takes the network once it is made).
   Its params: `net_la` and `net_lb` (two layouts by number), `net_mix` (0 the first, 1 the second: a blend between that
   seeking finds again), `net_node`, `net_bright`, `net_links`, `net_linkw`, `net_names` (the look), `net_sel` (a node the
-  story selects, -1 none), `net_view` (explore mode's view, set by explore mode itself). Its anchors: `centre` and `hub`
-  (the node with the most links), and any you name in `NET.anchors` (`{ seed: 12 }`).
+  story selects, -1 none), `net_view` (explore mode's view, set by explore mode itself). In explore mode the Network tab's
+  fields stand in for the story's layout and selection: `netLay` (the layout, glided to) for `net_la`, `net_lb` and
+  `net_mix`, `netSel` for `net_sel`; a field of your own that drives one of those four does nothing there (a slider
+  blending two layouts in explore mode is not built yet). Its anchors: `centre` and `hub` (the node with the most links),
+  and any you name in `NET.anchors` (`{ seed: 12 }`), each where its node is drawn now, through a blend too. Its views:
+  `default` frames the whole network; `close` stands nearer its middle, for a layout that gathers the nodes there (the
+  springs), not a ring, whose middle holds only its chords.
 - `engine/e1_head.js` and `engine/e2_scene.js`, the defaults extended (`//#extend`) by the network's parts and its options:
 
   ```js
@@ -1574,6 +1604,9 @@ shape, then explore mode with the Network tab. Its files beside the template's:
   //#use @netview @netset
   ```
 
+  Others, each unsaid in the template: `size` (`'degree'`: each node sized by its links), `color` and `label` (the
+  columns its colours and names follow), `anchors`. Explore mode's Network tab starts from `look`, `size`, `color` and
+  `label` (the template's `XDEF` takes its firsts from `NET`), so each is said once.
   `card: true` shows the node card beside the network while a node is selected (the template's story selects its hub);
   leave it out and there is no card at all (the owner: "not always shown, only if the story needs it"). The card of your
   own (`own: true`: the headset menu's *Card* page) and a card anyone moves (`card: { shared: true, move, can }`) are there
@@ -1582,7 +1615,8 @@ shape, then explore mode with the Network tab. Its files beside the template's:
   the story's selection jumping to it (`{ "on": "net_sel", "what": "jump", "from": -1, "to": "$hub" }`: `$hub` is
   `storyVals()`'s in `engine/e3_story.js`), the layouts blended (`{ "on": "net_mix", "what": "ramp", "dur": 8, "from": 0,
   "to": 1 }`, with `net_la` 0 and `net_lb` 1 in `start`), the nodes grown (`net_node`). A step param (`net_la`, `net_lb`,
-  `net_sel`) jumps; `net_mix` ramps.
+  `net_sel`) jumps; `net_mix` ramps. A label that quotes a number of the made network (*The hub · 39 links*) is made in
+  `storyTimed()` (section 4, "Code beside data"), since a label's `html` takes no `$name`.
 - `engine/e4_explore.js`: the Network tab, `//#use @netview-pane` before `XDEF`, `PANES.network = netRows`, and the fields
   it shows, each written out in `XDEF` (a field you leave out is a control the tab leaves out):
 
@@ -1600,7 +1634,12 @@ shape, then explore mode with the Network tab. Its files beside the template's:
   `net_la`, `net_lb`, `net_sel`, `net_view`).
 
 Make it yours: the recipe, its layouts and their names, the words, more chapters; another kind of network, other sets beside it
-(the Network tab drives the first network set of `build.mjs`'s list). A network of your own data (a pack made by `node tools/nets/convert.mjs`, pictures and all) loaded from the
+(the Network tab drives the first network set of `build.mjs`'s list).
+
+**A set beside the network** (a ring round the hub, an arrow to a node): a set of your own, listed after the network's
+set in `build.mjs`, that places itself each frame at the network's anchor, `const p = anchorOf('net', 'hub')` in its
+`update` (section 3). It is never a scene, so it needs no `cam`; in explore mode it shows only where a field brings its
+fade in (`param: v => ({ halo_a: v ? 1 : 0, halo_on: v ? 1 : 0 })`, section 5), and the build warns where none does. A network of your own data (a pack made by `node tools/nets/convert.mjs`, pictures and all) loaded from the
 story's own files is the next step, not built yet: `netPrep` makes its network from `gen` alone. What only a headset shows
 (spheres' frame time, the tab in a worn headset) stays untested until someone wears one (section 7).
 

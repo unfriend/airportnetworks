@@ -39,7 +39,8 @@
 //   on the page and drawn in the headset as twins written by hand, their buttons and regions pressed, paneInput,
 //   sigMainX; the build: xdefCtls, rowKinds with a field
 //   row, ROW_NEEDS and ROW_VARIANT, the parts' floor 341, every fault ctlFaults refuses and none for a story before F4,
-//   ctlWarnings.
+//   ctlWarnings (a switch named as a device's setting; F8: a field driving a set that is no scene of explore mode, without
+//   its fade), the draft record of the v rule (F8: a changed shape recorded again under the same v while it says draft).
 // The real stories' proofs (panelsame, the panes' HTML and the state's JSON at many states against the release before)
 // are the builders' runs, not this test (tools/engine/SPEC.md, "Panes and state described once").
 // usage: node tools/engine/test-panes.mjs [--keep]   (exits 1 on a failure; --keep keeps the made-up packages)
@@ -536,6 +537,7 @@ const PANES = { find: [
   ok(needDecl('const XDEF = {};\nconst PANES = {};\n//#use collabState renderPane\n').length === 0, 'needDecl: both declared, nothing refused');
   ok(needDecl('//#use collabView collabSetView\n').length === 0, 'needDecl: a story that takes none of the new parts, nothing refused');
   ok(JSON.parse(shapeText({ v: 1, fields: [['a', 'int']], ctl: { r: ['x'] } })).v === 1, 'shapeText: the record\'s text reads back as JSON');
+  ok(JSON.parse(shapeText({ v: 1, fields: [], ctl: {} }, true)).draft === true && !('draft' in JSON.parse(shapeText({ v: 1, fields: [], ctl: {} }))), 'shapeText (F8): a draft record says draft, a sealed one does not');
 }
 
 // ---- the v rule: made-up packages built by hello's own build
@@ -569,6 +571,16 @@ const PANES = { find: [
   r = run();
   ok(r.code === 0 && /shape, v 2\)/.test(r.out) && JSON.parse(fs.readFileSync(rec, 'utf8')).fields.map(f => f[0]).join(' ') === 'zz a b', 'COLLAB_V raised: the write passes and records v 2 with zz', r.out);
   ok(run('--check').code === 0, '--check then passes');
+  // (F8) a draft record, as new.mjs starts one: a changed shape under the same COLLAB_V recorded again, the draft kept and
+  // said; the record then sealed again by hand for the steps below, as publish.mjs seals it
+  fs.writeFileSync(rec, fs.readFileSync(rec, 'utf8').replace('\n  "v": ', '\n  "draft": true,\n  "v": '));
+  edit(t => addZ(t).replace('const COLLAB_V = 1;', 'const COLLAB_V = 2;').replace('  zz: {', "  zy: { first: 0, kind: 'int' },\n  zz: {"));
+  r = run();
+  ok(r.code === 0 && /a draft: changed \(field zy \(int\) new\) and recorded again under the same v/.test(r.out) && JSON.parse(fs.readFileSync(rec, 'utf8')).draft === true && JSON.parse(fs.readFileSync(rec, 'utf8')).fields.map(f => f[0]).join(' ') === 'zy zz a b',
+    'a draft record (F8): a changed shape under the same COLLAB_V recorded again, the draft kept, said', r.out);
+  r = run('--check');
+  ok(r.code === 0 && /records with v 2, a draft until the story is first published/.test(r.out), 'a draft record: --check passes and says it is a draft', r.out);
+  fs.writeFileSync(rec, fs.readFileSync(rec, 'utf8').replace('\n  "draft": true,', ''));
   edit(t => addZ(t).replace('const COLLAB_V = 1;', 'const COLLAB_V = 2;').replace("first: [A0, B0], kind: 'int|null'", "first: [A0, B0], kind: 'int'"));
   r = run();
   ok(r.code === 1 && /field a int\|null -> int/.test(r.out) && /COLLAB_V is still 2/.test(r.out), 'a kind changed under the same COLLAB_V: fails', r.out);
@@ -821,6 +833,13 @@ const PANES = {
   F(USE + XT + "const F = 'r';\nconst PANES = { s: [{ field: F }] };\n", /\(write the field's name as a string\)/, 'a field row whose field is a name, not a string');
   F(USE + XT + "const PANES = { s: [{ toggle: 'r' }] };\n", /its PANES holds a row \{ toggle: 'r' \}, but XDEF gives r no toggle/, 'a toggle row whose field gives no toggle');
   ok(!ctlFaults("//#use paneRows\nconst XDEF = { n: { first: 1, kind: 'int' } };\nconst PANES = { s: [{ num: 'n' }, { sub: 'x' }] };\n").length, 'ctlFaults: a story before F4 (no control in XDEF, no field row): none');
+  // (F8) a field driving a param of a set that is no scene of explore mode, without that set's fade: warned (the switch
+  // would read on and draw nothing); with the fade, with exploreMore setting it, a scene's param or no set's: not
+  const H = (p, more = '') => ctlWarnings(`SETS.ring = K => ({});\nSETS.halo = K => ({});\nconst SCENES = [['ring', 'Ring', 'x']];\nconst XDEF = {\n  hr: { first: true, kind: 'bool', toggle: 'Hub ring', param: ${p} },\n};\n${more}`);
+  ok(H("'halo_on'").length === 1 && /XDEF's hr drives halo_on in explore mode, but halo is no scene there \(SCENES\), so its fade halo_a stays 0/.test(H("'halo_on'")[0])
+    && !H('v => ({ halo_a: v ? 1 : 0, halo_on: v ? 1 : 0 })').length && !H("'halo_on'", 'function exploreMore(tg, c) { tg.halo_a = X.hr ? 1 : 0; }\n').length
+    && !H("'ring_glow'").length && !H("'nope_x'").length && H('v => ({ halo_on: v ? 1 : 0 })').length === 1,
+  'ctlWarnings (F8): a param of a set that is no scene, without its fade, warned; with the fade, exploreMore setting it, a scene\'s param, no set\'s: not', H("'halo_on'").join(' / '));
   const W = t => ctlWarnings(XT.replace("toggle: 'Show'", `toggle: '${t}'`));
   ok(W('Labels').length === 1 && W('Subtitles').length === 1 && W('Show labels').length === 1 && W('sound effects').length === 1 && /reads as a setting that belongs to the device/.test(W('Labels')[0]) && !W('Show').length && !W('Labels on the map').length, 'ctlWarnings: a switch named as a device\'s setting (Labels, Subtitles, Show labels, sound effects) warned; Show and words of the story\'s own not', W('Labels').join(' / '));
 }

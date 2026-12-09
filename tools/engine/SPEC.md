@@ -1117,7 +1117,11 @@ the check cannot read (a spread, a computed key) fail too. A story with no XDEF 
 skip the check. `NEEDS_DECL`: a story whose `main.js` names `XKEYS`, `xFirst`, `xApply`, `collabState`, `collabApply` or
 `sigMainX` must declare `XDEF`, and one that names `paneRows`, `renderPane`, `renderPanes`, `drawPane` or `drawTabPane`
 must declare `PANES`, or its build fails saying so. A new story's first build writes its record; from then on a change
-of shape needs a new `COLLAB_V`, also while it is hidden.
+of shape needs a new `COLLAB_V`, also while it is hidden. One exception (F8, 9 December 2026): a record that says
+`"draft": true`, which `tools/packages/new.mjs` writes for the story it makes, is recorded again under the same `v` when
+the shape changes (the build says *a draft: changed (...) and recorded again under the same v*), since no other device
+holds a copy before the story is first published; `tools/packages/publish.mjs` seals it then (the draft line goes, after
+its build), and from that change on the rule holds. No story before F8 has a draft record.
 
 What the check cannot see, so the author raises `COLLAB_V` by hand where it matters:
 
@@ -2666,3 +2670,38 @@ them. The groups are pinned in `tools/engine/test-groups.mjs` (`netset`, `netvie
 - Untested on a headset: everything a frame costs (2,000 spheres at 80 triangles fixed, near and at x4, a glide, the
   budget: `bench/plans/netballs.json`, written for the main conversation), the Network tab in a worn headset, the pick on
   spheres with a hand.
+
+### The second trial (F8, 9 December 2026)
+
+Row F8 of `docs/plan-2026-12-08.md`: a small network story (*The few with many*: netGen's scale-free kind, 120 nodes, its
+hub selected and ringed, four chapters, a switch of its own) written from `new.mjs --net` in a throwaway copy, its
+friction logged. About 71 in 100 of the lines written were the story's content (the first trial, before F3 to F6: under
+half); every check passed. What it found, by cost, and what changed:
+
+- **Numbers of the made network** (the hub's links, the median): known only once the network is made (`NET.deg`,
+  `NET.hub`), named nowhere in the guide, and the data's test could not make the network. Now the template's
+  `sets/data.js` gives `madeFacts(deg, hub)` beside `facts`, `engine/e3_story.js` merges it into `FACTS` as `buildStory`
+  begins (`if (NET.deg) Object.assign(FACTS, ...)`) and quotes `FACTS.hubLinks`; `tools/nets/netgen.mjs` (new: `netGen`
+  and `made(gen)` -> `{ n, m, deg, hub, P }`, the network packed and counted as `netPrep` and `netPrepRead` do) lets the
+  data's test, which `new.mjs --net` writes, check each number on the same network made in Node.
+- **The blend in explore mode**: a field driving `net_mix` does nothing there (`netSet` lets go of the blend while
+  `net_view` is 1). Said now (`AUTHORING.md` 14, the template's `XDEF` comment): the Network tab's `netLay` and `netSel`
+  stand in for `net_la`, `net_lb`, `net_mix` and `net_sel`. Not built: a blend slider in explore mode (a field `netMix`,
+  or the params' blend kept where `XDEF` has no `netLay`): a change of `netSet`, so of `engine.js` and its floor, a shell
+  release.
+- **A second set hidden in explore mode, silently**: a switch driving only `halo_on` read *on* and drew nothing (explore
+  mode brings only the scene's `<set>_a` to 1). The build's `ctlWarnings` now warns on a field whose `param` names a
+  param of a set that is no scene of `SCENES` without that set's `_a` (nor `exploreMore` setting it), and
+  `tools/packages/check.mjs` gives the same warnings (`xdefCtls` reads the names a param holds: `params`). The engine's
+  `xParams` was left alone: airports and hello take it, and their programs stay byte for byte.
+- **A label quoting a computed number** needs `storyTimed()` (a label's `html` takes no `$name`): said now in
+  `AUTHORING.md` 4 and 14, with the line. Filling `{name}` in `tlApply` would change a part airports and hello take.
+- **Sizing nodes by their links** (`NET.size: 'degree'`), said twice: the template's `NET` comment names `size`,
+  `color`, `label` and `anchors`, and its `XDEF` takes `netLook`, `netSize`, `netColor` and `netLabel`'s firsts from
+  `NET`. Left: with `NET.size` set, the Network tab's *Its own* chip cannot undo it (`netViewX` leaves a `''` column out
+  and `netSet`'s view keeps `NET`'s): a change of `netViewX`, a shell release.
+- **A set beside the network** (`anchorOf('net', 'hub')` in its `update`), **the close view inside a ring** (close frames
+  the middle: for the springs), **`cam` on a set that is never a scene** (it may go: only a scene or a `cam` event's set
+  needs `default`): each a sentence in `AUTHORING.md` 3 and 14, the template's `README.md` and `timeline.json`'s `about`.
+- **`COLLAB_V` raised on a story nobody shares yet**: the draft record above.
+

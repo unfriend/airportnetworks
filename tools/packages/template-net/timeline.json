@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "about": "The network template's chapters and timed changes, the story's timeline as data: the build pastes it as TIMELINE (tools/engine/SPEC.md, \"The timeline as data\"; tools/packages/AUTHORING.md, section 4). Times are story seconds from the story's start. The network's layouts blend by net_mix between net_la and net_lb (by number: 0 the ring, 1 the springs, the data's gen.layouts), seekable; net_sel jumps to $hub, the node with the most links (storyVals in engine/e3_story.js). Edit it here, or retime a copy in the studio's lane view and bake it back (node tools/engine/bake.mjs <key>).",
+  "about": "The network template's chapters and timed changes, the story's timeline as data: the build pastes it as TIMELINE (tools/engine/SPEC.md, \"The timeline as data\"; tools/packages/AUTHORING.md, section 4). Times are story seconds from the story's start. The network's layouts blend by net_mix between net_la and net_lb (by number: 0 the ring, 1 the springs, the data's gen.layouts), seekable; net_sel jumps to $hub, the node with the most links (storyVals in engine/e3_story.js). The network set's views: default frames the whole network; close stands nearer its middle, for a layout that gathers the nodes there (the springs), never a ring, whose middle holds only its chords. Edit it here, or retime a copy in the studio's lane view and bake it back (node tools/engine/bake.mjs <key>).",
   "chapters": [
     { "key": "title", "name": "A network", "a": 0, "b": 20 },
     { "key": "shape", "name": "Its shape", "a": 20, "b": 40 }

@@ -755,7 +755,10 @@ function shapeDiff(a, b) {
   return out.join(', ') || 'v only';
 }
 // the record's text (src/shape.json)
-export const shapeText = sh => `{\n  "about": "The shape of this story's shared state (collab.state()), recorded by its build (tools/engine/story.mjs, the v rule): change it only together with COLLAB_V.",\n  "v": ${JSON.stringify(sh.v)},\n  "fields": [${sh.fields.map(f => JSON.stringify(f)).join(', ')}],\n  "ctl": ${JSON.stringify(sh.ctl)}\n}\n`;
+// (F8, 9 December 2026: draft, a record tools/packages/new.mjs starts as a draft, for a story not yet published, under which
+// the v rule waits: a changed shape is recorded again under the same v, until the story's first publication seals it,
+// tools/packages/publish.mjs, which drops the line. A story nobody shares yet needs no raised COLLAB_V for each field it adds)
+export const shapeText = (sh, draft) => `{\n  "about": "The shape of this story's shared state (collab.state()), recorded by its build (tools/engine/story.mjs, the v rule): change it only together with COLLAB_V.",\n${draft ? '  "draft": true,\n' : ''}  "v": ${JSON.stringify(sh.v)},\n  "fields": [${sh.fields.map(f => JSON.stringify(f)).join(', ')}],\n  "ctl": ${JSON.stringify(sh.ctl)}\n}\n`;
 // the v rule for a story's build: null with no XDEF, else { shape, rec, bad, stale, file }: bad, the messages that fail the
 // build (XDEF unreadable; the shape changed while v is the recorded one); stale, the record to be written (none yet, or the
 // shape or v changed)
@@ -765,11 +768,11 @@ export function shapeCheck(src, files, sets) {
   const file = path.join(src, SHAPE_FILE), bad = S.bad.slice(), sh = S.shape;
   let rec = null;
   try { rec = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { rec = null; }
-  const body = s => JSON.stringify([s.fields, s.ctl]), changed = !!rec && body(rec) !== body(sh);
-  if (!bad.length && changed && rec.v === sh.v) bad.push(sh.v === null
+  const body = s => JSON.stringify([s.fields, s.ctl]), changed = !!rec && body(rec) !== body(sh), draft = !!rec && rec.draft === true;
+  if (!bad.length && changed && rec.v === sh.v && !draft) bad.push(sh.v === null
     ? `the shared state's shape changed (${shapeDiff(rec, sh)}) and the story states no COLLAB_V: add one (const COLLAB_V = 1; in engine/e4_explore.js, which collabState then sends as v), then build again; src/${SHAPE_FILE} records the shape (the v rule: tools/engine/SPEC.md, "Panes and state described once")`
     : `the shared state's shape changed (${shapeDiff(rec, sh)}) but COLLAB_V is still ${sh.v}: raise COLLAB_V (engine/e4_explore.js), then build again, so an older copy on another device ignores the new state; src/${SHAPE_FILE} records the shape with its v (the v rule: tools/engine/SPEC.md, "Panes and state described once")`);
-  return { shape: sh, rec, bad, stale: !rec || changed || rec.v !== sh.v, file };
+  return { shape: sh, rec, bad, stale: !rec || changed || rec.v !== sh.v, file, draft, changed: changed && !!rec.fields };
 }
 // ---- the part-reach record (7 December 2026): src/program.json, beside src/shape.json and like it out of the package's
 // fingerprint (the scan leaves src/ out), so it reaches no device. Every build writes it when it is out of date and
@@ -1020,7 +1023,20 @@ export function xdefCtls(text) {
     const names = e.key.trim().split(/\s+/), end = j + 1 < entries.length ? entries[j + 1].i : T.length;
     const val = key => { const x = inner.find(y => y.key === key && y.i > e.i && y.i < end); if (!x) return names.map(() => null); const v = T[x.at]; return isP(v, '[') ? items(x.at) : names.map(() => v); };
     const kd = val('kind'), nm = val('num'), tg = val('toggle'), pm = val('param');
-    names.forEach((n, i) => out.set(n, { kind: kd[i] && kd[i].s !== undefined ? kd[i].s : null, num: !none(nm[i]), toggle: none(tg[i]) ? false : tg[i].s !== undefined ? tg[i].s : true, param: !none(pm[i]) }));
+    // (F8: the params a param names, read off its text: a string's, or the <set>_<param> names a function's text holds, its
+    // keys among them; null for a list, one a field, which is not read)
+    const px = inner.find(y => y.key === 'param' && y.i > e.i && y.i < end);
+    let pn = null;
+    if (px && !isP(T[px.at], '[')) {
+      pn = [];
+      for (let k = px.at, d = 0; k < end; k++) {
+        const x = T[k];
+        if (x.t === 'p') { if ('([{'.includes(x.v)) d++; else if (')]}'.includes(x.v)) { if (d === 0) break; d--; } else if (x.v === ',' && d === 0) break; continue; }
+        const w = x.t === 'id' ? x.v : x.s;
+        if (typeof w === 'string' && /^[a-z][a-z0-9]*_\w+$/.test(w) && !pn.includes(w)) pn.push(w);
+      }
+    }
+    names.forEach((n, i) => out.set(n, { kind: kd[i] && kd[i].s !== undefined ? kd[i].s : null, num: !none(nm[i]), toggle: none(tg[i]) ? false : tg[i].s !== undefined ? tg[i].s : true, param: !none(pm[i]), params: pn }));
   });
   return out;
 }
@@ -1060,6 +1076,36 @@ export function ctlFaults(own) {
 export function ctlWarnings(own) {
   const ctl = xdefCtls(own.replace(/^\/\/#use .*$/gm, '')) || new Map(), out = [];
   for (const [n, c] of ctl) if (typeof c.toggle === 'string' && DEVICE_WORDS.test(c.toggle.trim())) out.push(`XDEF's ${n} is a switch named '${c.toggle}', which reads as a setting that belongs to the device (each person's own, never in a story's state): name what the story itself shows, or leave it to the headset's settings (tools/packages/AUTHORING.md, section 6, "Settings that belong to the device")`);
+  // (F8, 9 December 2026) a param of a set that is no scene of explore mode: explore mode shows the scene's set alone (its
+  // <set>_a 1, every other set's 0: exploreTargets), so a field driving such a set's param draws nothing unless the field,
+  // or the story's exploreMore, brings that set's fade in too (a trial's switch read "on" and drew nothing, and every check
+  // passed). Read off the text: SCENES written out as strings, the sets as SETS.<name> =, exploreMore's text
+  const text = own.replace(/^\/\/#use .*$/gm, ''), S = declTokens(text, 'SCENES'), sets = new Set([...text.matchAll(/^SETS\.([a-z][a-z0-9]*) = /gm)].map(m => m[1]));
+  let scenes = S ? [] : null;
+  if (S) for (let k = 1, d = 1; k < S.length; k++) {
+    const x = S[k];
+    if (x.t !== 'p') continue;
+    if ('([{'.includes(x.v)) { d++; if (d === 2 && x.v === '[') { const y = S[k + 1]; if (y && y.s !== undefined) scenes.push(y.s); else { scenes = null; break; } } }
+    else if (')]}'.includes(x.v)) d--;
+  }
+  const more = new Set(), E = /(?:^|\n)(?:function exploreMore\b|(?:const|let|var) exploreMore = )/.exec(text);
+  if (E) {
+    const Tm = tokens(text.slice(E.index));
+    for (let k = 0, d = 0, open = false; k < Tm.length; k++) {
+      const x = Tm[k];
+      if (x.t === 'p') { if ('([{'.includes(x.v)) { d++; if (x.v === '{') open = true; } else if (')]}'.includes(x.v) && --d === 0 && open) break; continue; }
+      const w = x.t === 'id' ? x.v : x.s;
+      if (typeof w === 'string') more.add(w);
+    }
+  }
+  if (scenes) for (const [n, c] of ctl) {
+    if (!c.params) continue;
+    const off = [...new Set(c.params.map(p => p.split('_')[0]))].filter(k => sets.has(k) && !scenes.includes(k) && !c.params.includes(k + '_a') && !more.has(k + '_a'));
+    for (const k of off) {
+      const ps = c.params.filter(p => p.startsWith(k + '_'));
+      out.push(`XDEF's ${n} drives ${ps.join(' and ')} in explore mode, but ${k} is no scene there (SCENES), so its fade ${k}_a stays 0 and nothing of it is drawn: drive ${k}_a with it (param: v => ({ ${k}_a: v ? 1 : 0, ${ps[0]}: v ? 1 : 0 })), or set it in exploreMore(tg, c) (tools/packages/AUTHORING.md, section 5, "A slider or a switch")`);
+    }
+  }
   return out;
 }
 // ---- (F3, 8 December 2026) one list of sets
@@ -1225,7 +1271,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
     for (const e of files) if (!e.isDefault && DEFAULTABLE.includes(e.area) && fs.existsSync(path.join(DEFAULTS, e.area + '.js'))
       && resolve(fs.readFileSync(path.join(DEFAULTS, e.area + '.js'), 'utf8'), e.area).text === e.text) console.log(`note: ${e.file} reads as tools/engine/defaults/${e.area}.js does: it may go (a story with no ${e.area}.js takes the default)`);
     if (sc && sc.stale) console.log(`packages/${key}/src/${SHAPE_FILE} is ${sc.rec ? 'out of date' : 'missing'}: run node packages/${key}/src/build.mjs (it records the shared state's shape with v ${sc.shape.v})`);
-    else if (sc) console.log(`packages/${key}: the shared state's shape is the one src/${SHAPE_FILE} records with v ${sc.shape.v} (${sc.shape.fields.map(f => f[0]).join(' ') || 'no fields'}; ${Object.entries(sc.shape.ctl).map(([k, c]) => `${k} ${c.join(' ') || '-'}`).join(', ')})`);
+    else if (sc) console.log(`packages/${key}: the shared state's shape is the one src/${SHAPE_FILE} records with v ${sc.shape.v}${sc.draft ? ', a draft until the story is first published' : ''} (${sc.shape.fields.map(f => f[0]).join(' ') || 'no fields'}; ${Object.entries(sc.shape.ctl).map(([k, c]) => `${k} ${c.join(' ') || '-'}`).join(', ')})`);
     console.log(pc.stale ? pcLine : `packages/${key}: the program is the one src/${PROGRAM_FILE} records (${pc.now})`);
     process.exit(same && !bad.length && !(sc && sc.stale) && !pc.stale ? 0 : 1);
   }
@@ -1236,7 +1282,10 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
     if (nb.length) fail(`packages/${key}: ${nb.join('\n')}\n${floorLine(key, nf)}`);
     if (sj.needs > nf.floor) console.log(`note: packages/${key}: story.json's needs is ${sj.needs}; the parts and rows the build checks ask for ${nf.floor} (${nf.why.slice(0, 4).join(' ')}${nf.why.length > 4 ? ' ...' : ''}). Keep the higher one if the story leans on a change the build cannot see (a part changed in place since ${nf.floor})`);
   }
-  if (sc && sc.stale) { fs.writeFileSync(sc.file, shapeText(sc.shape)); console.log(`wrote packages/${key}/src/${SHAPE_FILE} (the shared state's shape, v ${sc.shape.v})`); }
+  if (sc && sc.stale) {
+    fs.writeFileSync(sc.file, shapeText(sc.shape, sc.draft));
+    console.log(`wrote packages/${key}/src/${SHAPE_FILE} (the shared state's shape, v ${sc.shape.v}${sc.draft ? `, a draft: ${sc.changed && sc.rec.v === sc.shape.v ? `changed (${shapeDiff(sc.rec, sc.shape)}) and ` : ''}recorded again under the same v until the story is first published, which seals it (tools/packages/publish.mjs); from then on a changed shape needs a raised COLLAB_V` : ''})`);
+  }
   if (pc.stale) { fs.writeFileSync(pc.file, pc.text); console.log(`wrote packages/${key}/src/${PROGRAM_FILE} (${pc.rec ? (pc.rec === pc.now ? 'the program the same, its parts or takes recorded anew' : `the program changed: ${pc.rec} -> ${pc.now}`) : `the program ${pc.now}, the first record`})`); }
   fs.writeFileSync(target, out);
   console.log(`wrote ${name} (${(out.length / 1024).toFixed(0)} KB${late ? `, ${(full.length / 1024).toFixed(0)} KB put together` : ''}); then node tools/packages/scan.mjs`);

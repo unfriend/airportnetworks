@@ -26,6 +26,8 @@ import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { strip, lint } from './lint.mjs';
 import { shellRelease } from '../lib/shell.mjs';
+// (the build's warnings on XDEF's controls, ctlWarnings: none where tools/engine/story.mjs cannot be read)
+const CTL_WARN = await import('../engine/story.mjs').then(m => m.ctlWarnings, () => null);
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..');
 const ARGS = process.argv.slice(2), opt = n => { const i = ARGS.indexOf(n); return i >= 0 ? ARGS[i + 1] : null; };
@@ -274,6 +276,9 @@ for (const r of served.filter(r => /\.m?js$/i.test(r))) {
 function storyCode(where, raw, whole) {
   if (!late && /^function makeKit\s*\(/m.test(raw)) { console.log(`note ${where}: built whole (no engine in story.json), so the story rules' warnings, which read a story's own code, are not given`); return; }
   for (const f of lint(raw, whole, { key: name })) warn(`${where}:${f.line}${srcOf(raw, f.line)}`, `${f.kind}: ${f.msg}`);
+  // (F8: the warnings the build gives on XDEF's controls, here too, where an author reads the story's findings: a switch
+  // named as a device's setting, a field driving a set that is no scene of explore mode; tools/engine/story.mjs)
+  for (const w of CTL_WARN ? CTL_WARN(raw) : []) warn(where, w);
 }
 // where a line of main.js comes from: ' (src/sets/ring.js:41)', or '' when its text is not found exactly once
 function srcOf(raw, ln) {
