@@ -5,11 +5,13 @@
 // is shared: the group @explore-std, last (tools/engine/SPEC.md, "The standard story and explore mode"); a story adds to it
 // with functions of its own, exploreMore(tg, c) and tabPicked(k)
 //#use @netview-pane
-// the scenes: [set, name, words]; each a set of build.mjs's list
+// the scenes: [set, name, words]; each a set of build.mjs's list. Their words, as the tabs' names, are the story's (text.json:
+// scene.<set> and scene.<set>.about, tab.<tab>), named again by the language switch (setLang); the Network tab's rows are
+// the viewer's own words (netRows), in English
 const SCENES = [
-  ['net', 'Network', 'A network made from a seed. Point at a node for its name; press it to select it.'],
+  ['net', T('scene.net'), T('scene.net.about')],
 ];
-const TABS = [['scenes', 'Scene'], ['network', 'Network']];
+const TABS = [['scenes', T('tab.scenes')], ['network', T('tab.network')]];
 // the shared state beyond the tab, the scene and the sets' controls, each field once (tools/engine/SPEC.md, "Panes and
 // state described once"; written out: the build reads its shape off the text). The Network tab's fields (each optional:
 // the tab shows a control only where its field is here): the look, the layout by number (first: the story's last, the
@@ -30,14 +32,15 @@ const XDEF = {
   netLinkB: { first: 1, kind: 'num', num: NETNUM.linkB, param: 'net_links' },
   netNameK: { first: 1, kind: 'num', num: NETNUM.nameK, param: 'net_names' },
   netSel: { first: [], kind: 'int[]', ok: netOk.sel },
-  netCard: { first: true, kind: 'bool', toggle: 'Node card' },
+  netCard: { first: true, kind: 'bool', toggle: () => T('x.netCard') },
 };
 // the shape of the shared state (FORMAT is the app's: a package that changes its state's shape raises it, and a room's
 // state of another v is ignored; the build records the shape in src/shape.json and refuses a changed shape under the same v)
 const COLLAB_V = 1;
-// each tab's pane described once (tools/packages/AUTHORING.md, section 5): the Scene tab's shared rows, and the Network tab
-// from the viewer's controls (netRows)
-const PANES = { scenes: () => sceneRows(), network: netRows };
+// each tab's pane described once (tools/packages/AUTHORING.md, section 5): the Scene tab's shared rows with the language
+// switch where the story has more than one language (langRows: none with one), and the Network tab from the viewer's
+// controls (netRows)
+const PANES = { scenes: () => [...sceneRows(), ...langRows()], network: netRows };
 // params that pick something by number jump to their new value instead of easing: the layouts, the story's selection and
 // explore mode's view
 const STEP = new Set(['net_la', 'net_lb', 'net_sel', 'net_view']);

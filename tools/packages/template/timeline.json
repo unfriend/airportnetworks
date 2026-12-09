@@ -23,7 +23,7 @@
     { "t": 2, "on": "sound", "what": "cue", "name": "grow", "set": "orb", "at": "core", "opt": { "dur": 8, "gain": 0.4 }, "note": "the points gather" },
     { "t": 3, "on": "panel", "what": "line", "line": "title.points", "dur": 8.5 },
     { "t": 6, "on": "panel", "what": "line", "line": "title.set", "dur": 5.5 },
-    { "t": 6, "on": "labels", "what": "label", "set": "orb", "at": "core", "html": "<b>A set</b> · its points", "dur": 13, "cls": "cyn" },
+    { "t": 6, "on": "labels", "what": "label", "set": "orb", "at": "core", "html": "{lbl.set}", "dur": 13, "cls": "cyn" },
     { "t": 12, "on": "panel", "what": "line", "line": "title.copy" },
     { "t": 15, "on": "panel", "what": "line", "line": "title.credits" },
     { "t": 19, "on": "camera", "what": "cam", "set": "orb", "view": "default", "spin": 10, "ease": "spin" },

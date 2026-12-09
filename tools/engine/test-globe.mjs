@@ -16,7 +16,7 @@
 //   views, shows, its sphere and glow faded with the set; label() on its point by number or a place by name, faded by
 //   labelFade through the engine's own anchorOf;
 // - the globe template (tools/packages/template-globe) copied to a made-up package and built by its own build (the whole
-//   program compiles; --check; its needs refused below 338, the floor since F3's standard parts; the panel's legend lines
+//   program compiles; --check; its needs refused below 350, the floor since T1's words parts (338 F3's standard parts, 341 F4's controls); the panel's legend lines
 //   and the timeline check);
 // - legendHTML: a line a swatch, data-at for a time, data-line for a timeline line;
 // - the timeline's globe events (tools/engine/timeline.mjs's norm: TL_KINDS and tlNorm as the shell runs them): a view by
@@ -264,8 +264,11 @@ ok(J(path_([W(0, 0), W(5, 720)])) === J([0, 0]), 'buildCamera~4: a whole turn mo
   // (its timeline as data since 7 December 2026: timeline.json pasted as TIMELINE, the labels two of its events, the
   // legend's lines named by the data)
   const TL = extract(main), labs = TL ? TL.ev.filter(e => e.what === 'label').map(e => e.at).join(' ') : '';
-  ok(labs === 'vienna 35.7_139.7' && /legendHTML\(\[\[CYAN, '[^']+', 'places\.vienna'\], \[AMBER, '[^']+', 'places\.tokyo'\]\]\)/.test(main)
-    && TL.ev.some(e => e.what === 'line' && e.line === 'places.tokyo') && /^ {2}tlRun\(wp, cam, /m.test(main), 'the globe template: its labels on a place by name and by number and its legend, timed as data (TIMELINE, tlRun)', labs);
+  // (T1: the legend's words and the labels' the story's words, T('<key>') and {<key>}, src/text.json pasted as TEXT)
+  const TX = /^const TEXT = (\{.*\});$/m.exec(main), tx = TX ? JSON.parse(TX[1]) : null;
+  ok(labs === 'vienna 35.7_139.7' && /legendHTML\(\[\[CYAN, T\('places\.vienna'\), 'places\.vienna'\], \[AMBER, T\('places\.tokyo'\), 'places\.tokyo'\]\]\)/.test(main)
+    && TL.ev.filter(e => e.what === 'label').map(e => e.html).join(' ') === '{lbl.vienna} {lbl.tokyo}' && tx && tx.strings['lbl.vienna'].en === '<b>Vienna</b>'
+    && TL.ev.some(e => e.what === 'line' && e.line === 'places.tokyo') && /^ {2}tlRun\(wp, cam, /m.test(main), 'the globe template: its labels on a place by name and by number and its legend, timed as data (TIMELINE, tlRun), their words the story\'s (TEXT)', labs);
   const sj = path.join(pkg, 'story.json'), j = JSON.parse(fs.readFileSync(sj, 'utf8'));
   fs.writeFileSync(sj, JSON.stringify(Object.assign(j, { needs: 319, engine: 1 })) + '\n');
   run(); r = run('--check');
@@ -285,9 +288,14 @@ ok(J(path_([W(0, 0), W(5, 720)])) === J([0, 0]), 'buildCamera~4: a whole turn mo
   fs.writeFileSync(sj, JSON.stringify(Object.assign(j, { needs: 338, engine: 1 })) + '\n');
   run(); r = run('--check');
   ok(r.code === 1 && /needs is 338/.test(r.out) && /\bNUM\b/.test(r.out) && /xParams/.test(r.out) && !/buildExplore/.test(r.out), 'the globe template put together when it opens with needs 338: refused (the controls\' parts are 341\'s)', r.out.slice(0, 300));
+  // (T1, 9 December 2026: its words as data, LANGS, T, setLang ..., 350's: LANG_PARTS; so 341 is refused too, naming those
+  // parts and no control's part, and 350 is the floor)
   fs.writeFileSync(sj, JSON.stringify(Object.assign(j, { needs: 341, engine: 1 })) + '\n');
   run(); r = run('--check');
-  ok(r.code === 0, 'the globe template put together when it opens with needs 341: taken (the floor itself)', r.out.slice(0, 300));
+  ok(r.code === 1 && /needs is 341/.test(r.out) && /\bLANGS\b/.test(r.out) && /setLang/.test(r.out) && !/\bxParams\b/.test(r.out), 'the globe template put together when it opens with needs 341: refused (the words\' parts are 350\'s)', r.out.slice(0, 300));
+  fs.writeFileSync(sj, JSON.stringify(Object.assign(j, { needs: 350, engine: 1 })) + '\n');
+  run(); r = run('--check');
+  ok(r.code === 0, 'the globe template put together when it opens with needs 350: taken (the floor itself)', r.out.slice(0, 300));
   if (!process.argv.includes('--keep')) fs.rmSync(TMP, { recursive: true, force: true }); else console.log('kept ' + TMP);
 }
 

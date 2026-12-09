@@ -763,6 +763,10 @@ SETS.globe = function (K) {
 // the timeline as data: src/timeline.json, pasted by the build with its fingerprint (tools/engine/SPEC.md, "The timeline as data")
 const TIMELINE = {"v":1,"chapters":[{"key":"title","name":"Intro","a":0,"b":11},{"key":"nodes","name":"Nodes","a":11,"b":26},{"key":"edges","name":"Edges","a":26,"b":48},{"key":"degree","name":"Degree","a":48,"b":68},{"key":"hubs","name":"Hubs","a":68,"b":86},{"key":"paths","name":"Shortest paths","a":86,"b":116},{"key":"betweenness","name":"Betweenness","a":116,"b":142},{"key":"communities","name":"Communities","a":142,"b":166},{"key":"robustness","name":"Robustness","a":166,"b":202},{"key":"outro","name":"Recap","a":202,"b":216}],"start":{"globe_a":1},"ev":[{"t":0,"on":"camera","what":"globe","ll":[20,-48,3.6],"note":"the globe, the Atlantic"},{"t":0.2,"on":"sound","what":"cue","name":"rise","opt":{"dur":2.5,"gain":0.5},"note":"the globe appears"},{"t":1.2,"on":"panel","what":"line","line":"title.h"},{"t":2.4,"on":"panel","what":"line","line":"title.lede"},{"t":3.6,"on":"panel","what":"line","line":"title.count"},{"t":11,"on":"camera","what":"globe","ll":[24,-28,3.1]},{"t":11.6,"on":"panel","what":"line","line":"nodes.h"},{"t":12.2,"on":"panel","what":"line","line":"nodes.node"},{"t":12.8,"on":"sound","what":"cue","name":"grow","opt":{"dur":8,"gain":0.45},"note":"every airport lights up"},{"t":13,"on":"globe_nodes","what":"ramp","dur":8,"from":0,"to":1,"note":"every airport lights up"},{"t":18.5,"on":"panel","what":"line","line":"nodes.rules"},{"t":25,"on":"camera","what":"globe","ll":[28,2,3]},{"t":26.6,"on":"panel","what":"line","line":"edges.h"},{"t":27.2,"on":"panel","what":"line","line":"edges.edge"},{"t":29.4,"on":"sound","what":"cue","name":"whoosh","set":"globe","at":"LHR","opt":{"dur":3,"pitch":1.2},"note":"London to New York draws"},{"t":29.6,"on":"globe_ex","what":"ramp","dur":3,"from":0,"to":1,"note":"London to New York, the example edge"},{"t":29.8,"on":"labels","what":"label","set":"globe","at":"LHR","html":"<b>LHR</b>London","dur":11.2,"note":"on the ground (a word of the set's point: an airport's code)"},{"t":30.2,"on":"camera","what":"globe","ll":[47,-38,1.95],"note":"close over the Atlantic: London to New York"},{"t":32.2,"on":"labels","what":"label","set":"globe","at":"JFK","html":"<b>JFK</b>New York","dur":8.8},{"t":32.6,"on":"sound","what":"cue","name":"link","set":"globe","at":"JFK","note":"and lands"},{"t":34,"on":"globe_routes","what":"ramp","dur":11,"from":0,"to":1,"note":"all the routes weave in"},{"t":34,"on":"sound","what":"cue","name":"grow","opt":{"dur":11,"pitch":0.8,"gain":0.35},"note":"all the routes weave in"},{"t":34,"on":"camera","what":"globe","ll":[47,-38,1.95]},{"t":36,"on":"panel","what":"line","line":"edges.all"},{"t":41,"on":"panel","what":"line","line":"edges.note"},{"t":43,"on":"globe_ex_a","what":"ramp","dur":2,"from":1,"to":0},{"t":45,"on":"camera","what":"globe","ll":[34,-12,3.1]},{"t":48,"on":"camera","what":"globe","ll":[36,-6,3]},{"t":48.6,"on":"panel","what":"line","line":"degree.h"},{"t":49,"on":"globe_route_a","what":"ramp","dur":2,"from":1,"to":0.35},{"t":49.2,"on":"panel","what":"line","line":"degree.def"},{"t":51,"on":"globe_ams","what":"ramp","dur":4.2,"from":0,"to":1,"note":"Amsterdam's routes fan out"},{"t":51,"on":"sound","what":"cue","name":"grow","set":"globe","at":"AMS","opt":{"dur":4,"pitch":1.3,"gain":0.4},"note":"Amsterdam's routes fan out"},{"t":52,"on":"camera","what":"globe","ll":[44,10,1.75,42],"note":"tilted over Europe: Amsterdam's routes"},{"t":54,"on":"globe_degh","what":"ramp","dur":5,"from":0,"to":1,"note":"pillars grow by degree"},{"t":54,"on":"globe_wdeg","what":"ramp","dur":3,"from":0,"to":1},{"t":54,"on":"sound","what":"cue","name":"rise","opt":{"dur":5,"pitch":1.2},"note":"pillars grow by degree"},{"t":57.2,"on":"panel","what":"line","line":"degree.pillars"},{"t":60,"on":"globe_ams_a","what":"ramp","dur":2,"from":1,"to":0},{"t":61,"on":"camera","what":"globe","ll":[45,14,1.7,45]},{"t":65.6,"on":"camera","what":"globe","ll":[38,-84,1.85,42],"note":"tilted over North America"},{"t":68,"on":"camera","what":"globe","ll":[37,-80,2,38]},{"t":68.6,"on":"panel","what":"line","line":"hubs.h"},{"t":69.2,"on":"panel","what":"line","line":"hubs.unequal"},{"t":71,"on":"panel","what":"line","line":"hubs.caption"},{"t":71,"on":"panel","what":"line","line":"hubs.bars"},{"t":71,"on":"camera","what":"globe","ll":[24,-55,3,22]},{"t":74.4,"on":"panel","what":"line","line":"hubs.tail"},{"t":84,"on":"globe_degh","what":"key","v":1},{"t":86,"on":"globe_wdeg","what":"ramp","dur":2,"from":1,"to":0},{"t":86,"on":"camera","what":"globe","ll":[24,15,3,22]},{"t":86.6,"on":"panel","what":"line","line":"paths.h"},{"t":87,"on":"globe_focus","what":"ramp","dur":2,"from":0,"to":1},{"t":87,"on":"globe_route_a","what":"ramp","dur":2,"from":0.35,"to":0.12},{"t":87.2,"on":"panel","what":"line","line":"paths.def"},{"t":87.2,"on":"globe_degh","what":"key","v":0},{"t":90.2,"on":"panel","what":"line","line":"paths.count"},{"t":108.4,"on":"panel","what":"line","line":"paths.caption"},{"t":108.4,"on":"panel","what":"line","line":"paths.bars"},{"t":109.4,"on":"panel","what":"line","line":"paths.small"},{"t":114,"on":"globe_focus","what":"ramp","dur":2,"from":1,"to":0},{"t":114,"on":"globe_path_a","what":"ramp","dur":2,"from":1,"to":0},{"t":114,"on":"globe_route_a","what":"ramp","dur":2,"from":0.12,"to":0.45},{"t":116.6,"on":"panel","what":"line","line":"betweenness.h"},{"t":117,"on":"globe_degh","what":"ramp","dur":3,"from":0,"to":1},{"t":117,"on":"globe_wdeg","what":"ramp","dur":2,"from":0,"to":1},{"t":117.2,"on":"panel","what":"line","line":"betweenness.def"},{"t":119,"on":"camera","what":"globe","ll":[40,-50,3,20],"note":"betweenness: the North Atlantic"},{"t":122,"on":"globe_degh","what":"ramp","dur":5,"from":1,"to":0,"note":"the pillars switch from degree to betweenness"},{"t":122,"on":"globe_btwh","what":"ramp","dur":5,"from":0,"to":1},{"t":122,"on":"globe_wdeg","what":"ramp","dur":4,"from":1,"to":0},{"t":122,"on":"globe_wbtw","what":"ramp","dur":4,"from":0,"to":1},{"t":122,"on":"sound","what":"cue","name":"whoosh","opt":{"dur":4,"pitch":0.8},"note":"the pillars switch to betweenness"},{"t":128.6,"on":"panel","what":"line","line":"betweenness.atl"},{"t":132,"on":"camera","what":"globe","ll":[40,-56,3,20]},{"t":133.2,"on":"globe_route_a","what":"ramp","dur":2,"from":0.45,"to":0.22},{"t":135.2,"on":"globe_anc","what":"ramp","dur":3.2,"from":0,"to":1,"note":"Anchorage, the bridge, lights up"},{"t":135.2,"on":"sound","what":"cue","name":"link","set":"globe","at":"ANC","opt":{"pitch":0.8},"note":"Anchorage, the bridge, lights up"},{"t":135.2,"on":"camera","what":"globe","ll":[55,-150,2.05,30],"note":"Anchorage"},{"t":140.4,"on":"globe_anc_a","what":"ramp","dur":1.6,"from":1,"to":0},{"t":140.8,"on":"globe_btwh","what":"key","v":1},{"t":141,"on":"globe_route_a","what":"ramp","dur":2.6,"from":0.22,"to":0.9},{"t":142,"on":"globe_wbtw","what":"ramp","dur":2,"from":1,"to":0},{"t":142,"on":"camera","what":"globe","ll":[53,-152,2.15,28]},{"t":142.6,"on":"panel","what":"line","line":"communities.h"},{"t":143.2,"on":"panel","what":"line","line":"communities.def"},{"t":143.8,"on":"globe_btwh","what":"key","v":0},{"t":144,"on":"globe_wcomm","what":"ramp","dur":3,"from":0,"to":1,"note":"the regions wash into colour"},{"t":144,"on":"sound","what":"cue","name":"grow","opt":{"dur":3,"pitch":0.7},"note":"the regions wash into colour"},{"t":145,"on":"camera","what":"globe","ll":[24,-150,3.15],"note":"communities: once round, eastward"},{"t":166,"on":"globe_wcomm","what":"ramp","dur":2,"from":1,"to":0},{"t":166,"on":"camera","what":"globe","ll":[16,150,3.15],"way":"east"},{"t":166.6,"on":"panel","what":"line","line":"robustness.h"},{"t":167,"on":"globe_route_a","what":"ramp","dur":2,"from":0.9,"to":0.8},{"t":167.2,"on":"panel","what":"line","line":"robustness.q"},{"t":169.2,"on":"panel","what":"line","line":"robustness.pct"},{"t":169.2,"on":"panel","what":"line","line":"robustness.caption"},{"t":171,"on":"camera","what":"globe","ll":[34,40,3],"note":"robustness"},{"t":172,"on":"panel","what":"line","line":"robustness.random","dur":11,"note":"the random closures, until the central ones take its place"},{"t":173.2,"on":"globe_rnd","what":"ramp","dur":2.8,"from":0,"to":1,"note":"100 random airports close (the share shown follows its end)"},{"t":173.2,"on":"sound","what":"cue","name":"patter","opt":{"dur":2.8,"gain":0.35},"note":"100 random airports close"},{"t":180.8,"on":"globe_rnd","what":"ramp","dur":2,"from":1,"to":0,"note":"and open again"},{"t":184,"on":"panel","what":"line","line":"robustness.central"},{"t":184.8,"on":"globe_tgt","what":"ramp","dur":2.2,"from":0,"to":1,"note":"the most central close, 25 at a time (the share shown follows each end)"},{"t":184.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":1},"note":"the most central, 25 at a time"},{"t":187.8,"on":"globe_tgt","what":"ramp","dur":2.2,"from":1,"to":2},{"t":187.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":0.94}},{"t":190.8,"on":"globe_tgt","what":"ramp","dur":2.2,"from":2,"to":3},{"t":190.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":0.89}},{"t":193.8,"on":"globe_tgt","what":"ramp","dur":2.2,"from":3,"to":4},{"t":193.8,"on":"sound","what":"cue","name":"knock","opt":{"pitch":0.84}},{"t":197.2,"on":"panel","what":"line","line":"robustness.price"},{"t":202,"on":"camera","what":"globe","ll":[34,-10,3]},{"t":202.6,"on":"panel","what":"line","line":"outro.h","dur":13.35,"note":"out 0.05 s before the story ends, as every chapter's lines"},{"t":202.8,"on":"globe_tgt","what":"ramp","dur":3.6,"from":4,"to":0,"note":"every airport opens again"},{"t":202.8,"on":"sound","what":"cue","name":"rise","opt":{"dur":3.6,"gain":0.5},"note":"every airport opens again"},{"t":203.4,"on":"panel","what":"line","line":"outro.concepts","dur":12.55},{"t":204.6,"on":"panel","what":"line","line":"outro.turn","dur":11.35},{"t":205.4,"on":"panel","what":"line","line":"outro.go","dur":10.55},{"t":206.2,"on":"panel","what":"line","line":"outro.credits","dur":9.75},{"t":216,"on":"camera","what":"globe","ll":[26,-55,3.5],"note":"the end: explore mode's first view"}],"fp":"d4bb6396","narration":{"sync":[[0,0],[4,3.6],[16.8,11],[18,12.2],[30,18.5],[38.8,26],[40,27.2],[46,29.6],[50,36],[56,41],[61.8,48],[63,49.2],[66,51],[74,57.2],[77.8,68],[79,69.2],[95,74.4],[104.8,86],[106,87.2],[111,90],[121,107.6],[122,109.4],[137.8,116],[139,117.2],[145,122],[150,128.6],[158,134.8],[166.8,142],[168,143.2],[179.8,166],[181,167.2],[189,172],[197,176],[203,184],[210,196],[213,197.2],[220,204.6],[231.4,216]],"ends":{"title":17.15,"nodes":39.3,"edges":62.25,"degree":77.7,"hubs":105.6,"paths":137.4,"communities":180.55,"robustness":219.3}}};
 
+// ================================================================= TEXT ==
+// the story's words by key and language: src/text.json, pasted by the build (tools/engine/SPEC.md, "Translations as data (T1)")
+const TEXT = {"langs":["en"],"strings":{"ch.title":{"en":"Intro"},"ch.nodes":{"en":"Nodes"},"ch.edges":{"en":"Edges"},"ch.degree":{"en":"Degree"},"ch.hubs":{"en":"Hubs"},"ch.paths":{"en":"Shortest paths"},"ch.betweenness":{"en":"Betweenness"},"ch.communities":{"en":"Communities"},"ch.robustness":{"en":"Robustness"},"ch.outro":{"en":"Recap"},"title.h":{"en":"Network theory"},"title.lede":{"en":"told with the world's airline network"},"title.count":{"en":"{0} airports and {1} non-stop routes, plotted where they really are. Eight ideas, one story, then the network is yours to explore."},"nodes.h":{"en":"Nodes"},"nodes.node":{"en":"Every airport is a node: a single point in the network. These are all {0} airports with scheduled non-stop flights, each at its true position."},"nodes.rules":{"en":"A network doesn't care what its nodes are. People, web pages, power stations and proteins all follow the same rules."},"edges.h":{"en":"Edges"},"edges.edge":{"en":"A non-stop route between two airports is an edge, also called a link. London Heathrow to New York JFK is one edge."},"edges.all":{"en":"All together, {0} routes tie the airports into one network."},"edges.note":{"en":"Each route counts once, whichever way you fly it, so this network is undirected."},"degree.h":{"en":"Degree"},"degree.def":{"en":"A node's degree is its number of edges. Amsterdam has {0}: direct flights to {0} airports."},"degree.pillars":{"en":"Pillar height shows degree. The tallest towers are the great hubs."},"hubs.h":{"en":"Hubs and heavy tails"},"hubs.unequal":{"en":"Degrees are wildly unequal. {0} airports have only one or two routes, while {1} hubs have more than 128 each and take part in {2}% of all routes."},"hubs.caption":{"en":"Airports by number of routes"},"hubs.tail":{"en":"Few hubs, many spokes: a heavy-tailed degree distribution, a signature shared by many real networks, from the web to protein interactions."},"paths.h":{"en":"Shortest paths"},"paths.def":{"en":"A shortest path uses the fewest edges between two nodes."},"paths.example":{"en":"{0} to {1}: {2} km apart, yet only {3} flights."},"paths.flight":{"en":"flight"},"paths.flights":{"en":"flights"},"paths.caption":{"en":"Share of all airport pairs, by flights needed"},"paths.small":{"en":"On average any two airports are {0} flights apart, and {1}% of pairs need 6 or fewer: a small world. Even the most remote pair, {2} to {3}, needs only {4}."},"betweenness.h":{"en":"Betweenness"},"betweenness.def":{"en":"Betweenness counts how many shortest paths pass through a node: who sits between everyone else. Watch the pillars switch from degree to betweenness."},"betweenness.atl":{"en":"Atlanta has {0} routes but ranks only #{1}, because most of them stay inside the US. Anchorage has just {2}, yet ranks #{3}: it is the bridge between remote Alaska and the rest of the world."},"communities.h":{"en":"Communities"},"communities.def":{"en":"Communities are groups of nodes linked densely to each other and sparsely to the rest. The Louvain algorithm found these from the route list alone. It never saw a map, yet it traced the world's regions."},"comm.more":{"en":"{0} smaller clusters"},"robustness.h":{"en":"Robustness"},"robustness.q":{"en":"What happens when airports close? Track the share of airport pairs that can still reach each other."},"robustness.caption":{"en":"of airport pairs still connected"},"robustness.random":{"en":"First we close 100 random airports: barely a dent. Most airports are small, so random failures rarely hit a hub."},"robustness.central":{"en":"Now we close the 100 most central airports, the ones with the highest betweenness."},"robustness.price":{"en":"Robust to random failure, fragile under targeted attack: the price of relying on hubs."},"outro.h":{"en":"Network theory"},"outro.turn":{"en":"Now it's your turn. Search any airport, trace shortest paths, isolate communities, or close airports and watch what breaks."},"outro.go":{"en":"Explore the network"},"outro.credits":{"en":"Routes: OpenFlights.org (Open Database License), 2014 snapshot. Coastlines: Natural Earth (public domain). Statistics computed with NetworkX on the full graph."},"lbl.anc":{"en":"<b>ANC</b>#{0} with {1} routes"},"tab.airport":{"en":"Airport"},"tab.path":{"en":"Paths"},"tab.hubs":{"en":"Hubs"},"tab.communities":{"en":"Communities"},"tab.closures":{"en":"Closures"},"scene.globe":{"en":"Globe"},"scene.globe.about":{"en":"The world's airports and their routes."},"color.plain":{"en":"Plain"},"color.deg":{"en":"Routes"},"color.btw":{"en":"Betweenness"},"color.comm":{"en":"Community"},"pillars.off":{"en":"Off"},"pillars.deg":{"en":"Routes"},"pillars.btw":{"en":"Betweenness"},"mode.btw":{"en":"Most central first"},"mode.deg":{"en":"Most routes first"},"mode.rnd":{"en":"Random"},"bar.color":{"en":"Color"},"bar.pillars":{"en":"Pillars"},"bar.lines":{"en":"Route lines"},"bar.lines.xr":{"en":"Lines"},"bar.zoom":{"en":"Zoom"},"bar.routes":{"en":"Route line brightness"},"n.routes":{"en":"{0} routes"},"n.airports":{"en":"{0} airports"},"n.more":{"en":"and {0} more"},"a.search":{"en":"Search an airport, or type AMS to SYD"},"a.search.xr":{"en":"Search an airport or city"},"a.search.label":{"en":"Search airports or a route"},"a.miss":{"en":"No airport matches “{0}”. Try a three-letter code like LHR, or a city name."},"a.none":{"en":"Search above, or click any airport on the globe, to see its routes, rank and reach."},"a.none.xr":{"en":"Point at any airport on the globe and pull the trigger (or pinch) to see its routes, rank and reach. Drag the globe to turn it, push the thumbstick to spin and zoom, hold the grip to move it (both grips: resize it)."},"a.routes":{"en":"Routes"},"a.routes.note":{"en":"degree, rank {0} of {1}"},"a.btw":{"en":"Betweenness"},"a.btw.note":{"en":"of shortest paths between other airports pass through, rank {0}"},"a.comm":{"en":"Community"},"a.reach":{"en":"Reach"},"a.closed":{"en":"Closed"},"a.reach.avg":{"en":"{0} flights on average to {1} airports"},"a.reach.far":{"en":"farthest: {0} flights, to {1} {2}"},"a.reach.none":{"en":"No connections"},"a.findPath":{"en":"Find a path from here"},"a.reopen":{"en":"Reopen this airport"},"a.close":{"en":"Close this airport"},"a.direct":{"en":"Direct flights to {0} airports, biggest first"},"p.title":{"en":"Shortest paths"},"p.sub":{"en":"Fewest flights between any two airports. Closed airports are avoided."},"p.from":{"en":"From"},"p.to":{"en":"To"},"p.hint":{"en":"(pick on the globe)"},"p.search":{"en":"Search the airport for the end that is lit"},"p.go":{"en":"Find shortest path"},"p.ex.ushIks":{"en":"Ushuaia to Tiksi"},"p.ex.remote":{"en":"Most remote pair"},"p.ex.random":{"en":"Random pair"},"p.err.ends":{"en":"Pick two airports from the suggestions, for example AMS and SYD."},"p.err.same":{"en":"Pick two different airports."},"p.err.closed":{"en":"One of these airports is closed. Reopen it in Closures."},"p.err.none":{"en":"No route connects these airports."},"p.err.noneClosed":{"en":"No route connects these airports with the current closures."},"p.choose":{"en":"Choose two airports, or try one of the examples."},"p.choose.xr":{"en":"Point at two airports on the globe, or try one of the examples."},"p.flights.one":{"en":"{0} flight"},"p.flights":{"en":"{0} flights"},"p.km":{"en":"{0} and {1} are {2} km apart; this routing flies {3} km."},"p.count":{"en":"It is one of {0} equally short routes."},"p.only":{"en":"It is the only route this short."},"p.hop":{"en":"{0} to {1}"},"p.hop.km":{"en":"{0} km"},"p.more.one":{"en":"and {0} more flight"},"p.more":{"en":"and {0} more flights"},"h.title":{"en":"Hubs"},"h.sub":{"en":"The 32 biggest airports (1% of all) hold {0}% of all route ends."},"h.byDeg":{"en":"Most routes"},"h.byBtw":{"en":"Highest betweenness"},"h.marked":{"en":", with {0} marked"},"c.title":{"en":"Communities"},"c.sub":{"en":"Louvain found {0} communities (modularity {1}). Select one to isolate it on the globe."},"c.grouped":{"en":"Grouped together here"},"c.small":{"en":"Hubs {0}. {1}% of its routes stay inside."},"cl.title":{"en":"Closures"},"cl.sub":{"en":"Close airports and see how much of the network still hangs together."},"cl.closed":{"en":"Airports closed"},"cl.byHand":{"en":" plus {0} by hand"},"cl.pairs":{"en":"of airport pairs can still reach each other"},"cl.lcc":{"en":"Largest group"},"cl.lcc.note":{"en":"of airports in one connected piece"},"cl.lcc.xr":{"en":"{0}% of airports"},"cl.lost":{"en":"Routes lost"},"cl.of":{"en":"of {0}"},"cl.lost.xr":{"en":"{0} of {1}"},"cl.plot":{"en":"Connected pairs as airports close"},"cl.plot.btw":{"en":"Most central first"},"cl.plot.deg":{"en":"most routes first"},"cl.plot.rnd":{"en":"random"},"cl.plot.tail":{"en":", up to 300 closures."},"cl.hand":{"en":"Closed by hand"},"cl.hand.none":{"en":"None yet. Use Close this airport on any airport."},"cl.reopen":{"en":"Reopen all airports"},"kbd.hint":{"en":"Search an airport by code or city"},"kbd.end":{"en":"Search the {0} airport"},"kbd.noun":{"en":"airport"},"kbd.tip":{"en":"Tip: type two codes with TO between them, like AMS TO SYD, to find a route."},"kbd.pair":{"en":"Press Find route for the shortest path between these two airports."},"kbd.go":{"en":"Find route"}}};
+
 // the sets, in the order the build names them (src/build.mjs), written by the build (tools/engine/SPEC.md, "One list of sets")
 const SET_ORDER = ['globe'];
 
@@ -798,8 +802,12 @@ function sceneJoin() { GL.sets.globe.prime(); }
 //#use storyT narrT T_END
 // the chapters and the placed changes are data, src/timeline.json (TIMELINE, pasted by the build; tools/engine/SPEC.md,
 // "The timeline as data"): retimed in the studio on a copy and baked back; what is worked out stays code (buildStory, tlRun)
+// the story's words (T1, the group @lang: tools/engine/SPEC.md, "Translations as data (T1)"): src/text.json, each by its key
+// in each of the story's languages (English only: "langs": ["en"]), read by T('<key>', ...values), its numbers by num();
+// before the chapters, whose names are its ch.<key> (tlChapters~2: chName)
+//#use LANGS langStart LANG T num chName langSwitch storyPanel langRows setLang
 // (the chapters CH, then their times on the recording's clock: chNarrT)
-//#use TL_KINDS tlNorm tlChapters TLX CH chNarrT
+//#use TL_KINDS tlNorm tlChapters~2 TLX CH chNarrT
 // the engine's own params beside the set's (DEF): none; none keyed at an even pace or on a log scale (evalTrack)
 //#use DEF_MORE C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
 // (the story's own lists beside the engine's: the path's hops, the camera's legs along it)
@@ -811,6 +819,9 @@ const FIT = {}, NARROW = {};
 // (explore's chips and stats)
 //#use legendHTML swCol
 
+// the numbers the panel's words quote, worked out once as the story is built (buildStory) and read by its text (storyHTML),
+// which is written again when the language changes
+const FIG = {};
 function buildStory() {
   const { deg, code, city } = NET;
   const ams = A('AMS'), atl = A('ATL'), anc = A('ANC');
@@ -830,71 +841,22 @@ function buildStory() {
   ST.rob = { base, rnd, tg };
 
   // ------------------------------------------------------------ panel copy
+  // (the numbers the text quotes: FIG, read by storyHTML below)
   const bins = [[1, 1], [2, 2], [3, 4], [5, 8], [9, 16], [17, 32], [33, 64], [65, 128], [129, 256]];
   const counts = bins.map(([lo, hi]) => Array.from(deg).filter(d => d >= lo && d <= hi).length);
   const mx = Math.max(...counts), lmax = Math.log1p(NET.maxDeg);
   const degColor = x => { const c = x < 0.45 ? [[0.12, 0.34, 1], [0.16, 0.86, 1], x / 0.45] : x < 0.78 ? [[0.16, 0.86, 1], [1, 0.72, 0.18], (x - 0.45) / 0.33] : [[1, 0.72, 0.18], [1, 0.42, 0.12], (x - 0.78) / 0.22];
     return 'rgb(' + c[0].map((v, k) => Math.round(255 * (v + (c[1][k] - v) * c[2]))).join(',') + ')'; };
-  const degBars = bins.map(([lo, hi], k) => `<div class="bar"><span class="v">${fmt(counts[k])}</span>
+  FIG.degBars = bins.map(([lo, hi], k) => `<div class="bar"><span class="v">${num(counts[k])}</span>
     <div class="fill" data-grow="${3.2 + 0.24 * k}" style="height:${(100 * counts[k] / mx).toFixed(1)}%;background:${degColor(Math.log1p(Math.sqrt(lo * hi)) / lmax)}"></div>
     <span class="k">${lo === hi ? lo : k === bins.length - 1 ? lo + '+' : lo + '–' + hi}</span></div>`).join('');
   const hm = Math.max(...HOP_DIST);
-  const hopBars = HOP_DIST.slice(0, 10).map((f, k) => `<div class="bar"><span class="v">${f >= 0.01 ? Math.round(f * 100) + '%' : f > 0 ? '<1%' : ''}</span>
+  FIG.hopBars = HOP_DIST.slice(0, 10).map((f, k) => `<div class="bar"><span class="v">${f >= 0.01 ? Math.round(f * 100) + '%' : f > 0 ? '<1%' : ''}</span>
     <div class="fill" data-grow="${22.6 + 0.18 * k}" style="height:${(100 * f / hm).toFixed(1)}%;background:var(--violet)"></div><span class="k">${k + 1}</span></div>`).join('');
-  // (the communities' legend, a line each, one after another: legendHTML)
-  const legend = legendHTML(COMM_NAMES.map((n, k) => [COMM_COLORS[k], k === 9 ? STATS.nComm - 9 + ' smaller clusters' : n, 4.8 + 0.24 * k]));
-  const kmUI = path ? fmt(Math.round(km(path[0], path[L]) / 10) * 10) : '';
-  const html = {
-    title: `<svg class="route-mark" viewBox="0 0 360 44" aria-hidden="true"><path id="titleArc" d="M8 36 Q180 -16 352 36" fill="none" stroke="var(--magenta)" stroke-width="2.2" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><circle cx="8" cy="36" r="4.5" fill="var(--magenta)"/><circle cx="352" cy="36" r="4.5" fill="var(--magenta)" id="titleDot" opacity="0"/></svg>
-      <h1 data-line="title.h">Network theory</h1>
-      <p class="lede" data-line="title.lede">told with the world's airline network</p>
-      <p data-line="title.count">${fmt(NET.N)} airports and ${fmt(NET.E)} non-stop routes, plotted where they really are. Eight ideas, one story, then the network is yours to explore.</p>`,
-    nodes: `<h2 data-line="nodes.h">Nodes</h2>
-      <p data-line="nodes.node">Every airport is a node: a single point in the network. These are all ${fmt(NET.N)} airports with scheduled non-stop flights, each at its true position.</p>
-      <p data-line="nodes.rules">A network doesn't care what its nodes are. People, web pages, power stations and proteins all follow the same rules.</p>`,
-    edges: `<h2 data-line="edges.h">Edges</h2>
-      <p data-line="edges.edge">A non-stop route between two airports is an edge, also called a link. London Heathrow to New York JFK is one edge.</p>
-      <p data-line="edges.all">All together, ${fmt(NET.E)} routes tie the airports into one network.</p>
-      <p class="note" data-line="edges.note">Each route counts once, whichever way you fly it, so this network is undirected.</p>`,
-    degree: `<h2 data-line="degree.h">Degree</h2>
-      <p data-line="degree.def">A node's degree is its number of edges. Amsterdam has ${deg[ams]}: direct flights to ${deg[ams]} airports.</p>
-      <p data-line="degree.pillars">Pillar height shows degree. The tallest towers are the great hubs.</p>`,
-    hubs: `<h2 data-line="hubs.h">Hubs and heavy tails</h2>
-      <p data-line="hubs.unequal">Degrees are wildly unequal. ${fmt(small)} airports have only one or two routes, while ${big} hubs have more than 128 each and take part in ${Math.round(100 * touch / NET.E)}% of all routes.</p>
-      <p class="caption" data-line="hubs.caption">Airports by number of routes</p>
-      <div class="bars" data-line="hubs.bars">${degBars}</div>
-      <p data-line="hubs.tail">Few hubs, many spokes: a heavy-tailed degree distribution, a signature shared by many real networks, from the web to protein interactions.</p>`,
-    paths: `<h2 data-line="paths.h">Shortest paths</h2>
-      <p data-line="paths.def">A shortest path uses the fewest edges between two nodes. ${path ? `${esc(city[path[0]])} to ${esc(city[path[L]])}: ${kmUI} km apart, yet only ${L} flights.` : ''}</p>
-      <div class="big violet" data-line="paths.count"><span id="flights">0</span><small id="flightsWord">flights</small></div>
-      <p class="caption" data-line="paths.caption">Share of all airport pairs, by flights needed</p>
-      <div class="bars" data-line="paths.bars">${hopBars}</div>
-      <p data-line="paths.small">On average any two airports are ${STATS.avgHops} flights apart, and ${Math.round(STATS.within6 * 100)}% of pairs need 6 or fewer: a small world. Even the most remote pair, ${STATS.diamPair[0]} to ${STATS.diamPair[1]}, needs only ${STATS.diameter}.</p>`,
-    betweenness: `<h2 data-line="betweenness.h">Betweenness</h2>
-      <p data-line="betweenness.def">Betweenness counts how many shortest paths pass through a node: who sits between everyone else. Watch the pillars switch from degree to betweenness.</p>
-      <p data-line="betweenness.atl">Atlanta has ${deg[atl]} routes but ranks only #${NET.btwRank[atl]}, because most of them stay inside the US. Anchorage has just ${deg[anc]}, yet ranks #${NET.btwRank[anc]}: it is the bridge between remote Alaska and the rest of the world.</p>`,
-    communities: `<h2 data-line="communities.h">Communities</h2>
-      <p data-line="communities.def">Communities are groups of nodes linked densely to each other and sparsely to the rest. The Louvain algorithm found these from the route list alone. It never saw a map, yet it traced the world's regions.</p>
-      ${legend}`,
-    robustness: `<h2 data-line="robustness.h">Robustness</h2>
-      <p data-line="robustness.q">What happens when airports close? Track the share of airport pairs that can still reach each other.</p>
-      <div class="big" data-line="robustness.pct" id="robPct">${Math.round(base * 100)}%</div>
-      <p class="caption" data-line="robustness.caption">of airport pairs still connected</p>
-      <div style="display:grid">
-        <p data-line="robustness.random" style="grid-area:1/1">First we close 100 random airports: barely a dent. Most airports are small, so random failures rarely hit a hub.</p>
-        <p data-line="robustness.central" style="grid-area:1/1">Now we close the 100 most central airports, the ones with the highest betweenness.</p>
-      </div>
-      <p data-line="robustness.price" class="amber">Robust to random failure, fragile under targeted attack: the price of relying on hubs.</p>`,
-    outro: `<h2 data-line="outro.h">Network theory</h2>
-      <ul class="concepts" data-line="outro.concepts">${CH.slice(1, 9).map(c => `<li>${c.name}</li>`).join('')}</ul>
-      <p data-line="outro.turn">Now it's your turn. Search any airport, trace shortest paths, isolate communities, or close airports and watch what breaks.</p>
-      <p data-line="outro.go"><button class="btn primary" id="btnGoExplore" type="button">Explore the network</button></p>
-      <p class="credits" data-line="outro.credits">Routes: OpenFlights.org (Open Database License), 2014 snapshot. Coastlines: Natural Earth (public domain). Statistics computed with NetworkX on the full graph.</p>`,
-  };
-  // the panel's sections and their timed lines (chapterSections, chapterItems), then the bars of the degrees and the hops,
-  // which grow one after another (data-grow: their times worked out from their place; updateStoryDOM grows them)
-//#use chapterSections chapterItems
-  for (const it of ST.items) it.grow = Array.from(it.sec.querySelectorAll('[data-grow]')).map(el => ({ el, at: it.ch.a + parseFloat(el.dataset.grow), s: -1 }));
+  Object.assign(FIG, { ams, atl, anc, big, touch, small, path, L, base, kmUI: path ? num(Math.round(km(path[0], path[L]) / 10) * 10) : '' });
+  // the panel's sections and their timed lines from the story's words (panelWrite: storyPanel), then the bars of the
+  // degrees and the hops, which grow one after another (storyItems below)
+//#use panelWrite
 
   // ------------------------------------------------------------ highlights
   setHighlight('ex', [[A('LHR'), A('JFK')]], [0.85, 0.95, 1.0], { radius: 0.0034 });
@@ -941,7 +903,7 @@ function buildStory() {
     }
     a = C.betweenness.a; b = C.betweenness.b;
     ['CDG', 'LAX', 'FRA', 'ATL'].forEach((c, k) => label('globe', G.at(A(c), true), `<b>${c}</b>#${NET.btwRank[A(c)]}`, a + 11.2 + 0.6 * k, a + 16.8, 'grn'));
-    label('globe', G.at(anc, true), `<b>ANC</b>#${NET.btwRank[anc]} with ${deg[anc]} routes`, a + 18.8, b - 0.8, 'grn');
+    label('globe', G.at(anc, true), T('lbl.anc', NET.btwRank[anc], deg[anc]), a + 18.8, b - 0.8, 'grn');
     // the share of pairs still connected as airports close (updateStoryDOM): base until the random closures' ramp ends,
     // then each ramp's end brings its number (a step whose ramp a copy took out is left out)
     const end = e => (e ? e.t + e.dur : null), pct = TLX.lines.get('robustness.pct');
@@ -978,6 +940,63 @@ function buildStory() {
     }
   });
 }
+// Each chapter's text (the panel), from the story's words in the language on show (T: src/text.json) and the numbers
+// buildStory worked out (FIG): written as the story is built (panelWrite) and again when the language changes (setLang)
+function storyHTML() {
+  const { deg, city } = NET, { ams, atl, anc, big, touch, small, path, L, base } = FIG;
+  // (the communities' legend, a line each, one after another: legendHTML)
+  const legend = legendHTML(COMM_NAMES.map((n, k) => [COMM_COLORS[k], k === 9 ? T('comm.more', STATS.nComm - 9) : n, 4.8 + 0.24 * k]));
+  return {
+    title: `<svg class="route-mark" viewBox="0 0 360 44" aria-hidden="true"><path id="titleArc" d="M8 36 Q180 -16 352 36" fill="none" stroke="var(--magenta)" stroke-width="2.2" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><circle cx="8" cy="36" r="4.5" fill="var(--magenta)"/><circle cx="352" cy="36" r="4.5" fill="var(--magenta)" id="titleDot" opacity="0"/></svg>
+      <h1 data-line="title.h">${T('title.h')}</h1>
+      <p class="lede" data-line="title.lede">${T('title.lede')}</p>
+      <p data-line="title.count">${T('title.count', num(NET.N), num(NET.E))}</p>`,
+    nodes: `<h2 data-line="nodes.h">${T('nodes.h')}</h2>
+      <p data-line="nodes.node">${T('nodes.node', num(NET.N))}</p>
+      <p data-line="nodes.rules">${T('nodes.rules')}</p>`,
+    edges: `<h2 data-line="edges.h">${T('edges.h')}</h2>
+      <p data-line="edges.edge">${T('edges.edge')}</p>
+      <p data-line="edges.all">${T('edges.all', num(NET.E))}</p>
+      <p class="note" data-line="edges.note">${T('edges.note')}</p>`,
+    degree: `<h2 data-line="degree.h">${T('degree.h')}</h2>
+      <p data-line="degree.def">${T('degree.def', deg[ams])}</p>
+      <p data-line="degree.pillars">${T('degree.pillars')}</p>`,
+    hubs: `<h2 data-line="hubs.h">${T('hubs.h')}</h2>
+      <p data-line="hubs.unequal">${T('hubs.unequal', num(small), big, Math.round(100 * touch / NET.E))}</p>
+      <p class="caption" data-line="hubs.caption">${T('hubs.caption')}</p>
+      <div class="bars" data-line="hubs.bars">${FIG.degBars}</div>
+      <p data-line="hubs.tail">${T('hubs.tail')}</p>`,
+    paths: `<h2 data-line="paths.h">${T('paths.h')}</h2>
+      <p data-line="paths.def">${T('paths.def')} ${path ? T('paths.example', esc(city[path[0]]), esc(city[path[L]]), FIG.kmUI, L) : ''}</p>
+      <div class="big violet" data-line="paths.count"><span id="flights">0</span><small id="flightsWord">${T('paths.flights')}</small></div>
+      <p class="caption" data-line="paths.caption">${T('paths.caption')}</p>
+      <div class="bars" data-line="paths.bars">${FIG.hopBars}</div>
+      <p data-line="paths.small">${T('paths.small', STATS.avgHops, Math.round(STATS.within6 * 100), STATS.diamPair[0], STATS.diamPair[1], STATS.diameter)}</p>`,
+    betweenness: `<h2 data-line="betweenness.h">${T('betweenness.h')}</h2>
+      <p data-line="betweenness.def">${T('betweenness.def')}</p>
+      <p data-line="betweenness.atl">${T('betweenness.atl', deg[atl], NET.btwRank[atl], deg[anc], NET.btwRank[anc])}</p>`,
+    communities: `<h2 data-line="communities.h">${T('communities.h')}</h2>
+      <p data-line="communities.def">${T('communities.def')}</p>
+      ${legend}`,
+    robustness: `<h2 data-line="robustness.h">${T('robustness.h')}</h2>
+      <p data-line="robustness.q">${T('robustness.q')}</p>
+      <div class="big" data-line="robustness.pct" id="robPct">${Math.round(base * 100)}%</div>
+      <p class="caption" data-line="robustness.caption">${T('robustness.caption')}</p>
+      <div style="display:grid">
+        <p data-line="robustness.random" style="grid-area:1/1">${T('robustness.random')}</p>
+        <p data-line="robustness.central" style="grid-area:1/1">${T('robustness.central')}</p>
+      </div>
+      <p data-line="robustness.price" class="amber">${T('robustness.price')}</p>`,
+    outro: `<h2 data-line="outro.h">${T('outro.h')}</h2>
+      <ul class="concepts" data-line="outro.concepts">${CH.slice(1, 9).map(c => `<li>${c.name}</li>`).join('')}</ul>
+      <p data-line="outro.turn">${T('outro.turn')}</p>
+      <p data-line="outro.go"><button class="btn primary" id="btnGoExplore" type="button">${T('outro.go')}</button></p>
+      <p class="credits" data-line="outro.credits">${T('outro.credits')}</p>`,
+  };
+}
+// the bars of the degrees and the hops grow one after another (data-grow: their times worked out from their place;
+// updateStoryDOM grows them): each chapter's, once its panel is written (storyPanel)
+function storyItems() { for (const it of ST.items) it.grow = Array.from(it.sec.querySelectorAll('[data-grow]')).map(el => ({ el, at: it.ch.a + parseFloat(el.dataset.grow), s: -1 })); }
 // the timeline built from the data and the code above (tlRun), and a copy's laid in its place (tlApply, from the
 // arrangement: tools/engine/SPEC.md, "A copy plays its timeline")
 //#use tlLines tlCheck tlBuild tlRun tlAt tlApply
@@ -987,7 +1006,8 @@ function buildStory() {
 //#use globeToView globeFromView globeCam globeSetCam buildCamera~4 globeCamAt storyCam~3 setYaw~2 labelFade
 // the labels: the story's on the globe's points (an airport by its code in the data, 'LHR' or 'AMS.top'; G.at(i) in the
 // code), shown from tIn to tOut, and the sets' (none)
-//#use LBL labelEl label sfxSpan buildSetLabels setLabelAlpha~2 _v labelPos _placed placeLabels
+// (label~2: a label's words may name the story's words, {<key>}, T1)
+//#use LBL labelEl label~2 sfxSpan buildSetLabels setLabelAlpha~2 _v labelPos _placed placeLabels
 
 //#use curCh
 function updateStoryDOM(t) {
@@ -1022,7 +1042,7 @@ function updateStoryDOM(t) {
   if (c.key === 'paths') {
     const n = ST.hopEnds.filter(x => t >= x).length;
     $('#flights').textContent = n;
-    $('#flightsWord').textContent = n === 1 ? 'flight' : 'flights';
+    $('#flightsWord').textContent = T(n === 1 ? 'paths.flight' : 'paths.flights');
   }
   if (c.key === 'robustness') {
     let s = ST.robSteps[0];
@@ -1039,12 +1059,16 @@ function updateStoryDOM(t) {
 // described once (XDEF: collabState, collabApply and the main panel's signature come from it). What the panes pick reaches
 // the globe through its params (exploreStep) and its marks (setPathAttribute, setClosedAttributes, setHighlight).
 // (7 December 2026: airports on the template; tools/engine/SPEC.md, "Panes and state described once")
-const TABS = [['airport', 'Airport'], ['path', 'Paths'], ['hubs', 'Hubs'], ['communities', 'Communities'], ['closures', 'Closures']];
+// Every word the panes show is the story's (src/text.json, T1: T('<key>') where the pane is written, so the language switch,
+// setLang, names them again): the tabs' names (tab.<tab>) and the scene's (scene.globe, scene.globe.about), which setLang
+// writes into TABS and SCENES; the colours', pillars' and closing orders' names by their value (color.<v>, pillars.<v>,
+// mode.<v>), read as the bar and the Closures tab are drawn
+const TABS = [['airport', T('tab.airport')], ['path', T('tab.path')], ['hubs', T('tab.hubs')], ['communities', T('tab.communities')], ['closures', T('tab.closures')]];
 // the one scene, the globe (its set has no controls: the panes and the bar are the story's)
-const SCENES = [['globe', 'Globe', 'The world\'s airports and their routes.']];
-const COLORS = [['plain', 'Plain'], ['deg', 'Routes'], ['btw', 'Betweenness'], ['comm', 'Community']];
-const PILLARS = [['off', 'Off'], ['deg', 'Routes'], ['btw', 'Betweenness']];
-const MODES = [['btw', 'Most central first'], ['deg', 'Most routes first'], ['rnd', 'Random']];
+const SCENES = [['globe', T('scene.globe'), T('scene.globe.about')]];
+const COLORS = [['plain'], ['deg'], ['btw'], ['comm']].map(([v]) => [v, () => T('color.' + v)]);
+const PILLARS = [['off'], ['deg'], ['btw']].map(([v]) => [v, () => T('pillars.' + v)]);
+const MODES = [['btw'], ['deg'], ['rnd']].map(([v]) => [v, () => T('mode.' + v)]);
 const isAirport = i => Number.isInteger(i) && i >= 0 && i < NET.N;
 // the shared state beyond the tab and the scene, described once (XDEF: its first value, its kind and check, its setter, which
 // with ui false changes its field and redraws, nothing more): the closures first (the pick and the path are worked out
@@ -1055,14 +1079,14 @@ const isAirport = i => Number.isInteger(i) && i >= 0 && i < NET.N;
 // bar (routes); a slider moved by hand comes through the field's setter with ui true
 const XDEF = {
   'closeMode closeK closed': { first: ['btw', 0, []], kind: ['str', 'int', 'int[]'], set: (m, k, c, ui) => setClosures(m, k, c, !!ui),
-    num: [null, { label: 'Airports closed', min: 0, max: 300, step: 1, col: '#ff5a4b', text: v => v + (X.closed.length ? ` plus ${X.closed.length} by hand` : '') }, null],
+    num: [null, { label: () => T('cl.closed'), min: 0, max: 300, step: 1, col: '#ff5a4b', text: v => v + (X.closed.length ? T('cl.byHand', X.closed.length) : '') }, null],
     ok: (x, n) => (n === 'closeMode' ? MODES.some(m => m[0] === x) : n === 'closed' ? x.every(isAirport) && new Set(x).size === x.length : true) },
   sel: { first: -1, kind: 'int', ok: i => i === -1 || isAirport(i), set: i => selectAirport(i, false) },
   pathEnds: { first: null, kind: 'int[]|null', ok: p => p.length === 2 && p.every(i => i === -1 || isAirport(i)), set: p => (p ? runPath(p[0], p[1], false) : xrClearPath()) },
   hubsBy: { first: 'deg', kind: 'str', in: ['deg', 'btw'] },
   color: { first: 'plain', kind: 'str', in: COLORS.map(c => c[0]), set: v => setView('color', v) },
   pillars: { first: 'off', kind: 'str', in: PILLARS.map(c => c[0]), set: v => setView('pillars', v) },
-  routes: { first: 0.65, kind: 'num', num: { label: 'Route line brightness', min: 0, max: 1.6, step: 0.05, col: '#46d9ff', text: v => v.toFixed(2) }, set: r => setRoutes(r) },
+  routes: { first: 0.65, kind: 'num', num: { label: () => T('bar.routes'), min: 0, max: 1.6, step: 0.05, col: '#46d9ff', text: v => v.toFixed(2) }, set: r => setRoutes(r) },
   iso: { first: -1, kind: 'int', ok: k => k >= -1 && k < COMM_NAMES.length },
 };
 //#use XKEYS xFirst
@@ -1104,7 +1128,7 @@ function exploreStep(dt) {
 // headset, whose Paths tab has a search row of its own there: a pick fills its From, then its To): the globe's
 // matches(q, limit) (sets/model.js), each airport as its code, its city and country, its routes; two codes with TO (or a
 // dash) between them are a route, which shows no suggestions (searchSkip) and is found by runQuery
-const searchItem = i => [NET.code[i], `${NET.city[i]}, ${NET.country[i]}`, `${NET.deg[i]} routes`];
+const searchItem = i => [NET.code[i], `${NET.city[i]}, ${NET.country[i]}`, T('n.routes', NET.deg[i])];
 const searchSkip = /\s(to|-|–|>)\s/i;
 // the '/' key brings up the search box in explore mode (the shared initKeys)
 const SEARCH_KEY = '/';
@@ -1157,10 +1181,11 @@ function selectAirport(i, ui = true, tab = true) {
 function runPath(s, t, ui = true, draw = true) {
   const before = X.path ? X.path.join() : '';
   X.pathErr = null;
-  if (s < 0 || t < 0) X.pathErr = 'Pick two airports from the suggestions, for example AMS and SYD.';
-  else if (s === t) X.pathErr = 'Pick two different airports.';
+  // (why none, as the key of its words: the Paths tab says it in the language on show)
+  if (s < 0 || t < 0) X.pathErr = 'p.err.ends';
+  else if (s === t) X.pathErr = 'p.err.same';
   const res = X.pathErr ? null : bestPath(s, t, anyRemoved() ? removed : null);
-  if (!X.pathErr && !res) X.pathErr = removed[s] || removed[t] ? 'One of these airports is closed. Reopen it in Closures.' : 'No route connects these airports' + (anyRemoved() ? ' with the current closures.' : '.');
+  if (!X.pathErr && !res) X.pathErr = removed[s] || removed[t] ? 'p.err.closed' : anyRemoved() ? 'p.err.noneClosed' : 'p.err.none';
   X.path = res ? res.path : null; X.count = res ? res.count : 0; X.pathEnds = [s, t];
   XR.pf = s; XR.pt = t; XR.pick = 'to';
   XS.globe_path = 0;
@@ -1289,56 +1314,56 @@ function nbChips(ctx, P, nb, x, y, W, bottom) {
   }
   const h = n ? flow(ctx, P, nb.slice(0, n).map(j => ({ id: 'nb:' + j, label: NET.code[j], fn: () => selectAirport(j) })), x, y, W, max, { px: 23, h: 44 }) : 0;
   if (n >= nb.length) return h;
-  setFont(ctx, vfont(21)); ctx.fillStyle = VC.muted; ctx.fillText(`and ${nb.length - n} more`, x, y + h + 8);
+  setFont(ctx, vfont(21)); ctx.fillStyle = VC.muted; ctx.fillText(T('n.more', nb.length - n), x, y + h + 8);
   return h + 38;
 }
 const B = { px: 23, h: 56 };   // (the headset's buttons in the panes)
 const PANES = {
   airport: () => {
     const i = X.sel, { code, name, city, country, deg, btw, comm } = NET;
-    const rows = [{ search: { page: 'Search an airport, or type AMS to SYD', xr: 'Search an airport or city' }, label: 'Search airports or a route' }];
+    const rows = [{ search: { page: T('a.search'), xr: T('a.search.xr') }, label: T('a.search.label') }];
     if (i < 0) return rows.concat([
-      { sub: { page: X.qMiss ? `No airport matches “${X.qMiss}”. Try a three-letter code like LHR, or a city name.` : 'Search above, or click any airport on the globe, to see its routes, rank and reach.',
-        xr: 'Point at any airport on the globe and pull the trigger (or pinch) to see its routes, rank and reach. Drag the globe to turn it, push the thumbstick to spin and zoom, hold the grip to move it (both grips: resize it).' }, px: 28, lh: 41, lines: 6, gap: 22 },
+      { sub: { page: X.qMiss ? T('a.miss', X.qMiss) : T('a.none'),
+        xr: T('a.none.xr') }, px: 28, lh: 41, lines: 6, gap: 22 },
       { chips: QUICK.map(c => ({ id: 'quick:' + c, label: `${c} ${NET.city[A(c)]}`, act: () => selectAirport(A(c)) })), px: 23, h: 44 },
     ]);
     const info = airportInfo(i), closed = removed[i], nb = info.nb;
     return rows.concat([
       { title: `${code[i]} ${name[i]}`, px: 34, lh: 42, lines: 2 },
       { sub: `${city[i]}, ${country[i]}`, px: 25, lh: 34, lines: 1, gap: 18 },
-      { stats: [['Routes', `${deg[i]}`, `degree, rank ${fmt(NET.degRank[i])} of ${fmt(NET.N)}`],
-        ['Betweenness', `${(btw[i] * 100).toFixed(2)}%`, `of shortest paths between other airports pass through, rank ${fmt(NET.btwRank[i])}`],
-        ['Community', COMM_NAMES[comm[i]], '', commColor(comm[i])],
-        closed ? ['Reach', 'Closed'] : info.n > 1 ? ['Reach', `${(info.sum / (info.n - 1)).toFixed(2)} flights on average to ${fmt(info.n - 1)} airports`, `farthest: ${info.farD} flights, to ${code[info.far]} ${city[info.far]}`] : ['Reach', 'No connections']] },
-      { chips: [{ id: 'apath', label: 'Find a path from here', act: () => { xrClearPath(); XR.pf = i; XR.pt = -1; XR.pick = 'to'; pickTab('path'); } },
-        { id: 'aclose', label: closed && X.closed.includes(i) ? 'Reopen this airport' : 'Close this airport', act: () => toggleClosed(i) }], ...B },
-      { head: `Direct flights to ${deg[i]} airports, biggest first` },
+      { stats: [[T('a.routes'), `${deg[i]}`, T('a.routes.note', num(NET.degRank[i]), num(NET.N))],
+        [T('a.btw'), `${(btw[i] * 100).toFixed(2)}%`, T('a.btw.note', num(NET.btwRank[i]))],
+        [T('a.comm'), COMM_NAMES[comm[i]], '', commColor(comm[i])],
+        closed ? [T('a.reach'), T('a.closed')] : info.n > 1 ? [T('a.reach'), T('a.reach.avg', (info.sum / (info.n - 1)).toFixed(2), num(info.n - 1)), T('a.reach.far', info.farD, code[info.far], city[info.far])] : [T('a.reach'), T('a.reach.none')]] },
+      { chips: [{ id: 'apath', label: T('a.findPath'), act: () => { xrClearPath(); XR.pf = i; XR.pt = -1; XR.pick = 'to'; pickTab('path'); } },
+        { id: 'aclose', label: closed && X.closed.includes(i) ? T('a.reopen') : T('a.close'), act: () => toggleClosed(i) }], ...B },
+      { head: T('a.direct', deg[i]) },
       { chips: nb.slice(0, 48).map(j => ({ id: 'nb:' + j, label: code[j], act: () => selectAirport(j) })), only: 'page' },
-      { note: `and ${nb.length - 48} more`, when: () => nb.length > 48, only: 'page' },
+      { note: T('n.more', nb.length - 48), when: () => nb.length > 48, only: 'page' },
       { draw: (ctx, P, x, y, W, bottom) => nbChips(ctx, P, nb, x, y, W, bottom), only: 'xr', gap: 14 },
     ]);
   },
   path: () => {
     const { code, city } = NET, p = X.path, L = p ? p.length - 1 : 0, end = i => (i >= 0 ? code[i] : '');
     const rows = [
-      { title: 'Shortest paths', px: 34, lh: 42 },
-      { sub: 'Fewest flights between any two airports. Closed airports are avoided.', gap: 18 },
-      { ends: [['pf', 'From', 'from'], ['pt', 'To', 'to']].map(([id, label, k]) => ({ id, label, hint: '(pick on the globe)', value: () => end(XR[id]),
+      { title: T('p.title'), px: 34, lh: 42 },
+      { sub: T('p.sub'), gap: 18 },
+      { ends: [['pf', T('p.from'), 'from'], ['pt', T('p.to'), 'to']].map(([id, label, k]) => ({ id, label, hint: T('p.hint'), value: () => end(XR[id]),
         show: () => (XR[id] >= 0 ? `${code[XR[id]]}  ${city[XR[id]]}` : ''), on: () => XR.pick === k, act: () => { XR.pick = k; },
         pick: (i, text) => { const v = i !== null && i !== undefined ? i : findAirport(text); if (v >= 0) { XR.pick = k; xrSetPathEnd(v); } } })) },
-      { search: 'Search the airport for the end that is lit', only: 'xr' },
-      { chips: [{ id: 'pgo', label: 'Find shortest path', act: () => runPath(findAirport($('#pf').value), findAirport($('#pt').value)) }], only: 'page' },
-      { chips: [{ id: 'pre:USH:IKS', label: 'Ushuaia to Tiksi', act: () => xrPathPreset(A('USH'), A('IKS')) }, { id: 'pre:YZG:YPO', label: 'Most remote pair', act: () => xrPathPreset(A('YZG'), A('YPO')) },
-        { id: 'prand', label: 'Random pair', act: () => xrPathPreset(Math.floor(Math.random() * NET.N), Math.floor(Math.random() * NET.N)) }], ...B, gap: 24 },
+      { search: T('p.search'), only: 'xr' },
+      { chips: [{ id: 'pgo', label: T('p.go'), act: () => runPath(findAirport($('#pf').value), findAirport($('#pt').value)) }], only: 'page' },
+      { chips: [{ id: 'pre:USH:IKS', label: T('p.ex.ushIks'), act: () => xrPathPreset(A('USH'), A('IKS')) }, { id: 'pre:YZG:YPO', label: T('p.ex.remote'), act: () => xrPathPreset(A('YZG'), A('YPO')) },
+        { id: 'prand', label: T('p.ex.random'), act: () => xrPathPreset(Math.floor(Math.random() * NET.N), Math.floor(Math.random() * NET.N)) }], ...B, gap: 24 },
     ];
-    if (X.pathErr) rows.push({ sub: X.pathErr, px: 26, lh: 38 });
-    else if (!p) rows.push({ sub: { page: 'Choose two airports, or try one of the examples.', xr: 'Point at two airports on the globe, or try one of the examples.' }, px: 26, lh: 38 });
+    if (X.pathErr) rows.push({ sub: T(X.pathErr), px: 26, lh: 38 });
+    else if (!p) rows.push({ sub: { page: T('p.choose'), xr: T('p.choose.xr') }, px: 26, lh: 38 });
     else {
       const direct = km(p[0], p[L]), flown = p.slice(0, -1).reduce((s, a, k) => s + km(a, p[k + 1]), 0);
-      rows.push({ big: `${L} ${L === 1 ? 'flight' : 'flights'}`, col: 'violet' },
-        { sub: `${city[p[0]]} and ${city[p[L]]} are ${fmt(direct)} km apart; this routing flies ${fmt(flown)} km. ${X.count > 1 ? `It is one of ${fmt(X.count)} equally short routes.` : 'It is the only route this short.'}`, lines: 4 },
-        { list: p.slice(0, -1).map((a, k) => ({ n: k + 1, name: `${code[a]} to ${code[p[k + 1]]}`, line: `${city[a]} to ${city[p[k + 1]]}`, note: `${fmt(km(a, p[k + 1]))} km` })),
-          look: 'hops', col: 'violet', more: n => `and ${n} more ${n === 1 ? 'flight' : 'flights'}` });
+      rows.push({ big: T(L === 1 ? 'p.flights.one' : 'p.flights', L), col: 'violet' },
+        { sub: `${T('p.km', city[p[0]], city[p[L]], num(direct), num(flown))} ${X.count > 1 ? T('p.count', num(X.count)) : T('p.only')}`, lines: 4 },
+        { list: p.slice(0, -1).map((a, k) => ({ n: k + 1, name: T('p.hop', code[a], code[p[k + 1]]), line: T('p.hop', city[a], city[p[k + 1]]), note: T('p.hop.km', num(km(a, p[k + 1]))) })),
+          look: 'hops', col: 'violet', more: n => T(n === 1 ? 'p.more.one' : 'p.more', n) });
     }
     return rows;
   },
@@ -1346,47 +1371,48 @@ const PANES = {
     const by = X.hubsBy, ord = by === 'deg' ? NET.degOrd : NET.btwOrd, { code, city, deg, btw } = NET;
     const top = NET.degOrd.slice(0, 32).reduce((s, i) => s + deg[i], 0) / (2 * NET.E);
     return [
-      { title: 'Hubs', px: 34, lh: 42 },
-      { sub: `The 32 biggest airports (1% of all) hold ${Math.round(top * 100)}% of all route ends.`, gap: 16 },
-      { chips: [{ id: 'by:deg', label: 'Most routes', on: by === 'deg', act: () => setHubsBy('deg') }, { id: 'by:btw', label: 'Highest betweenness', on: by === 'btw', act: () => setHubsBy('btw') }], ...B },
+      { title: T('h.title'), px: 34, lh: 42 },
+      { sub: T('h.sub', Math.round(top * 100)), gap: 16 },
+      { chips: [{ id: 'by:deg', label: T('h.byDeg'), on: by === 'deg', act: () => setHubsBy('deg') }, { id: 'by:btw', label: T('h.byBtw'), on: by === 'btw', act: () => setHubsBy('btw') }], ...B },
       { list: ord.slice(0, 15).map((i, k) => ({ id: 'hub:' + i, n: k + 1, name: code[i], line: city[i], note: by === 'deg' ? String(deg[i]) : (btw[i] * 100).toFixed(2) + '%', on: X.sel === i,
         act: () => { selectAirport(i, true, false); } })), max: { page: 15, xr: 12 } },
-      { html: () => `<p class="caption" style="margin-top:18px">Airports by number of routes${X.sel >= 0 ? `, with ${esc(code[X.sel])} marked` : ''}</p>${degBarsHTML(X.sel >= 0 ? deg[X.sel] : -1)}`, only: 'page' },
+      { html: () => `<p class="caption" style="margin-top:18px">${T('hubs.caption')}${X.sel >= 0 ? T('h.marked', esc(code[X.sel])) : ''}</p>${degBarsHTML(X.sel >= 0 ? deg[X.sel] : -1)}`, only: 'page' },
     ];
   },
   communities: () => {
     const s = commStats();
     return [
-      { title: 'Communities', px: 34, lh: 42 },
-      { sub: `Louvain found ${STATS.nComm} communities (modularity ${STATS.q.toFixed(2)}). Select one to isolate it on the globe.`, gap: 14 },
-      { list: COMM_NAMES.map((n, k) => ({ id: 'comm:' + k, name: k === 9 ? STATS.nComm - 9 + ' smaller clusters' : n, note: `${fmt(s[k].n)} airports`, sw: commColor(k), on: X.iso === k,
-        small: k === 9 ? 'Grouped together here' : `Hubs ${s[k].hubs.join(', ')}. ${Math.round(100 * s[k].inside / s[k].touch)}% of its routes stay inside.`, act: () => toggleIso(k) })), look: 'legend' },
+      { title: T('c.title'), px: 34, lh: 42 },
+      { sub: T('c.sub', STATS.nComm, STATS.q.toFixed(2)), gap: 14 },
+      { list: COMM_NAMES.map((n, k) => ({ id: 'comm:' + k, name: k === 9 ? T('comm.more', STATS.nComm - 9) : n, note: T('n.airports', num(s[k].n)), sw: commColor(k), on: X.iso === k,
+        small: k === 9 ? T('c.grouped') : T('c.small', s[k].hubs.join(', '), Math.round(100 * s[k].inside / s[k].touch)), act: () => toggleIso(k) })), look: 'legend' },
     ];
   },
   closures: () => {
     const r = closureInfo(), man = X.closed.map(i => ({ id: 'man:' + i, label: NET.code[i] + ' ✕', act: () => toggleClosed(i) }));
     return [
-      { title: 'Closures', px: 34, lh: 42 },
-      { sub: 'Close airports and see how much of the network still hangs together.', lines: 2 },
-      { chips: MODES.map(([m, n]) => ({ id: 'cm:' + m, label: n, on: X.closeMode === m, act: () => setClosures(m, X.closeK, X.closed) })), ...B },
+      { title: T('cl.title'), px: 34, lh: 42 },
+      { sub: T('cl.sub'), lines: 2 },
+      { chips: MODES.map(([m, n]) => ({ id: 'cm:' + m, label: n(), on: X.closeMode === m, act: () => setClosures(m, X.closeK, X.closed) })), ...B },
       { num: 'closeK' },
       { chips: [-10, -1, 1, 10].map(d => ({ id: 'k' + (d > 0 ? '+' : '') + d, label: (d > 0 ? '+' : '−') + Math.abs(d), act: () => setNum('closeK', X.closeK + d) })), only: 'xr', px: 22, h: 52 },
       { big: (r.pairs * 100).toFixed(1) + '%', col: r.pairs > 0.9 ? 'green' : r.pairs > 0.7 ? 'amber' : 'red', h: 72 },
-      { sub: 'of airport pairs can still reach each other', lines: 1 },
-      { stats: [['Largest group', `${(r.lcc * 100).toFixed(1)}%`, 'of airports in one connected piece'], ['Routes lost', fmt(r.lost), `of ${fmt(NET.E)}`]], only: 'page' },
-      { stats: [['Largest group', `${(r.lcc * 100).toFixed(1)}% of airports`], ['Routes lost', `${fmt(r.lost)} of ${fmt(NET.E)}`]], only: 'xr' },
+      { sub: T('cl.pairs'), lines: 1 },
+      { stats: [[T('cl.lcc'), `${(r.lcc * 100).toFixed(1)}%`, T('cl.lcc.note')], [T('cl.lost'), num(r.lost), T('cl.of', num(NET.E))]], only: 'page' },
+      { stats: [[T('cl.lcc'), T('cl.lcc.xr', (r.lcc * 100).toFixed(1))], [T('cl.lost'), T('cl.lost.xr', num(r.lost), num(NET.E))]], only: 'xr' },
       { plot: () => { const cd = X.tab === 'closures' ? curveData() : X.curve; return cd && { xs: cd.ks, max: 300, base: 0.5, lines: [[cd.rnd, 'green'], [cd.deg, 'amber'], [cd.tgt, 'red']], mark: X.closeK }; },
-        label: 'Connected pairs as airports close', keys: [['Most central first', 'red'], ['most routes first', 'amber'], ['random', 'green']], tail: { page: ', up to 300 closures.', xr: '' }, h: 120 },
-      man.length ? { head: 'Closed by hand', chips: man } : { head: 'Closed by hand', sub: 'None yet. Use Close this airport on any airport.', lines: 1 },
-      { chips: [{ id: 'reopen', label: 'Reopen all airports', act: () => setClosures(X.closeMode, 0, []) }], ...B },
+        label: T('cl.plot'), keys: [[T('cl.plot.btw'), 'red'], [T('cl.plot.deg'), 'amber'], [T('cl.plot.rnd'), 'green']], tail: { page: T('cl.plot.tail'), xr: '' }, h: 120 },
+      man.length ? { head: T('cl.hand'), chips: man } : { head: T('cl.hand'), sub: T('cl.hand.none'), lines: 1 },
+      { chips: [{ id: 'reopen', label: T('cl.reopen'), act: () => setClosures(X.closeMode, 0, []) }], ...B },
     ];
   },
-  bar: [
-    { seg: 'Color', items: () => COLORS.map(([v, n]) => ({ id: 'color:' + v, label: n, on: X.color === v, act: () => setView('color', v) })) },
-    { seg: 'Pillars', items: () => PILLARS.map(([v, n]) => ({ id: 'pillars:' + v, label: n, on: X.pillars === v, act: () => setView('pillars', v) })) },
-    { seg: 'Route lines', num: 'routes', cls: 'opt', only: 'page' },
-    { seg: 'Lines', same: true, only: 'xr', items: [{ id: 'rt-', label: '−', w: 56, px: 28, act: () => setRoutes(X.routes - 0.15) }, { id: 'rt+', label: '+', w: 56, px: 28, act: () => setRoutes(X.routes + 0.15) }] },
-    { seg: 'Zoom', same: true, only: 'xr', items: [{ id: 'z-', label: '−', w: 56, px: 28, act: () => xrZoom(1.3) }, { id: 'z+', label: '+', w: 56, px: 28, act: () => xrZoom(1 / 1.3) }] },
+  // (the bar's words as it is drawn: a function, as the tabs')
+  bar: () => [
+    { seg: T('bar.color'), items: () => COLORS.map(([v, n]) => ({ id: 'color:' + v, label: n(), on: X.color === v, act: () => setView('color', v) })) },
+    { seg: T('bar.pillars'), items: () => PILLARS.map(([v, n]) => ({ id: 'pillars:' + v, label: n(), on: X.pillars === v, act: () => setView('pillars', v) })) },
+    { seg: T('bar.lines'), num: 'routes', cls: 'opt', only: 'page' },
+    { seg: T('bar.lines.xr'), same: true, only: 'xr', items: [{ id: 'rt-', label: '−', w: 56, px: 28, act: () => setRoutes(X.routes - 0.15) }, { id: 'rt+', label: '+', w: 56, px: 28, act: () => setRoutes(X.routes + 0.15) }] },
+    { seg: T('bar.zoom'), same: true, only: 'xr', items: [{ id: 'z-', label: '−', w: 56, px: 28, act: () => xrZoom(1.3) }, { id: 'z+', label: '+', w: 56, px: 28, act: () => xrZoom(1 / 1.3) }] },
   ],
 };
 //#use PANE_ACT paneWords paneRows paneItems paneCtl paneKey renderPane renderPanes paneClick paneInput paneEnter
@@ -1473,7 +1499,7 @@ function bindCanvas() {
     const i = pickAirport(ev.clientX, ev.clientY);
     cv.style.cursor = i >= 0 ? 'pointer' : 'grab';
     if (i >= 0) {
-      tip.innerHTML = `<b>${esc(NET.code[i])}</b>${esc(NET.city[i])}, ${NET.deg[i]} routes`;
+      tip.innerHTML = `<b>${esc(NET.code[i])}</b>${esc(NET.city[i])}, ${T('n.routes', NET.deg[i])}`;
       tip.style.transform = `translate(${ev.clientX + 14}px, ${ev.clientY + 12}px)`;
       tip.style.opacity = 1;
     } else tip.style.opacity = 0;
@@ -1507,7 +1533,7 @@ function pickWith(rc) {
   return i >= 0 ? { i } : null;
 }
 const _pickP = [0, 0, 0], pickPos = p => (p ? GL.sets.globe.top(p.i, 'deg', 0, _pickP) : null);   // (one kept array: read at once)
-const pickText = p => [NET.code[p.i], `${NET.city[p.i]}, ${NET.deg[p.i]} routes`];
+const pickText = p => [NET.code[p.i], `${NET.city[p.i]}, ${T('n.routes', NET.deg[p.i])}`];
 function choosePick(p) {
   if (!p || APP.mode !== 'explore') return;
   XR.kbd.open = false;
@@ -1558,6 +1584,8 @@ xrOn('end', () => GL.sets.globe.hlScale(1));
 // (FLOW_BOLD); a story with its own value writes that const here and takes the name off this line
 //#use XR_HERE XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
 //#use xrHint drawMain
+// under the story the line and the hint, and with more than one language the language switch (T1)
+//#use drawMainFoot
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl
 //#use drawExplorePane
@@ -1586,12 +1614,12 @@ const XR_CARRY = 'the globe';
 // the on-panel keyboard for searching airports (the shared drawKeyboard, in place of the Airport and Paths panes while
 // open: their search rows): its hint names the end the Paths tab fills; two codes with TO between them are a route (pair),
 // found with Find route; no digits, a Space key; each suggestion an airport's code, its city and country, its routes
-// (searchItem, e4_explore.js)
+// (searchItem, e4_explore.js); its words the story's (T1: read as the keyboard is drawn, in the language on show)
 const KBD = {
-  hint: () => (X.tab === 'path' ? `Search the ${XR.pick === 'from' ? 'From' : 'To'} airport` : 'Search an airport by code or city'),
-  noun: 'airport', tip: 'Tip: type two codes with TO between them, like AMS TO SYD, to find a route.',
+  hint: () => (X.tab === 'path' ? T('kbd.end', T(XR.pick === 'from' ? 'p.from' : 'p.to')) : T('kbd.hint')),
+  get noun() { return T('kbd.noun'); }, get tip() { return T('kbd.tip'); },
   row: { x: 106, px: 23, cut: 300 }, digits: false, space: true,
-  pair: { test: /\s(to|-|>)\s/i, say: 'Press Find route for the shortest path between these two airports.', label: 'Find route',
+  pair: { test: /\s(to|-|>)\s/i, get say() { return T('kbd.pair'); }, get label() { return T('kbd.go'); },
     go(q) { XR.kbd.open = false; XR.kbd.q = ''; runQuery(q); } },
 };
 // the airport's stats wrapped, with the community's swatch (stats~3); explore mode's footer described once, PANES.bar
@@ -1604,7 +1632,9 @@ const KBD = {
 // ------------------------------------------------------------- narration --
 // The story's recording, audio/narration.mp3 (a human voice, recorded for this story: the clock runs on the recording's
 // time, and NARRATION_SYNC, src/timeline.json's narration, maps it to story time, piecewise, 38 pairs, as in the hand-written story), played as soon as the index lists it (node tools/packages/scan.mjs).
-//#use narrationFile hasNarration audioInit~2
+// (T1) a recording a language, audio/narration-<language>.mp3 beside it for a language more (the first's where it has
+// none), changed with the language (audioLang): tools/engine/SPEC.md, "Translations as data (T1)"
+//#use narrationName narrationFile~2 hasNarration~2 audioInit~2 audioLang
 // the sound effects' places: an airport by its code on the globe set ('LHR': the set's point), none the globe's middle
 // (the shared sfxPos)
 //#use audioSync audioFollow audioLabel audioToggle SLIDE slidesOn slideStop slideVoice slideStep slideTail slideSound

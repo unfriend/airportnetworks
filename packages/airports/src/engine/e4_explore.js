@@ -4,12 +4,16 @@
 // described once (XDEF: collabState, collabApply and the main panel's signature come from it). What the panes pick reaches
 // the globe through its params (exploreStep) and its marks (setPathAttribute, setClosedAttributes, setHighlight).
 // (7 December 2026: airports on the template; tools/engine/SPEC.md, "Panes and state described once")
-const TABS = [['airport', 'Airport'], ['path', 'Paths'], ['hubs', 'Hubs'], ['communities', 'Communities'], ['closures', 'Closures']];
+// Every word the panes show is the story's (src/text.json, T1: T('<key>') where the pane is written, so the language switch,
+// setLang, names them again): the tabs' names (tab.<tab>) and the scene's (scene.globe, scene.globe.about), which setLang
+// writes into TABS and SCENES; the colours', pillars' and closing orders' names by their value (color.<v>, pillars.<v>,
+// mode.<v>), read as the bar and the Closures tab are drawn
+const TABS = [['airport', T('tab.airport')], ['path', T('tab.path')], ['hubs', T('tab.hubs')], ['communities', T('tab.communities')], ['closures', T('tab.closures')]];
 // the one scene, the globe (its set has no controls: the panes and the bar are the story's)
-const SCENES = [['globe', 'Globe', 'The world\'s airports and their routes.']];
-const COLORS = [['plain', 'Plain'], ['deg', 'Routes'], ['btw', 'Betweenness'], ['comm', 'Community']];
-const PILLARS = [['off', 'Off'], ['deg', 'Routes'], ['btw', 'Betweenness']];
-const MODES = [['btw', 'Most central first'], ['deg', 'Most routes first'], ['rnd', 'Random']];
+const SCENES = [['globe', T('scene.globe'), T('scene.globe.about')]];
+const COLORS = [['plain'], ['deg'], ['btw'], ['comm']].map(([v]) => [v, () => T('color.' + v)]);
+const PILLARS = [['off'], ['deg'], ['btw']].map(([v]) => [v, () => T('pillars.' + v)]);
+const MODES = [['btw'], ['deg'], ['rnd']].map(([v]) => [v, () => T('mode.' + v)]);
 const isAirport = i => Number.isInteger(i) && i >= 0 && i < NET.N;
 // the shared state beyond the tab and the scene, described once (XDEF: its first value, its kind and check, its setter, which
 // with ui false changes its field and redraws, nothing more): the closures first (the pick and the path are worked out
@@ -20,14 +24,14 @@ const isAirport = i => Number.isInteger(i) && i >= 0 && i < NET.N;
 // bar (routes); a slider moved by hand comes through the field's setter with ui true
 const XDEF = {
   'closeMode closeK closed': { first: ['btw', 0, []], kind: ['str', 'int', 'int[]'], set: (m, k, c, ui) => setClosures(m, k, c, !!ui),
-    num: [null, { label: 'Airports closed', min: 0, max: 300, step: 1, col: '#ff5a4b', text: v => v + (X.closed.length ? ` plus ${X.closed.length} by hand` : '') }, null],
+    num: [null, { label: () => T('cl.closed'), min: 0, max: 300, step: 1, col: '#ff5a4b', text: v => v + (X.closed.length ? T('cl.byHand', X.closed.length) : '') }, null],
     ok: (x, n) => (n === 'closeMode' ? MODES.some(m => m[0] === x) : n === 'closed' ? x.every(isAirport) && new Set(x).size === x.length : true) },
   sel: { first: -1, kind: 'int', ok: i => i === -1 || isAirport(i), set: i => selectAirport(i, false) },
   pathEnds: { first: null, kind: 'int[]|null', ok: p => p.length === 2 && p.every(i => i === -1 || isAirport(i)), set: p => (p ? runPath(p[0], p[1], false) : xrClearPath()) },
   hubsBy: { first: 'deg', kind: 'str', in: ['deg', 'btw'] },
   color: { first: 'plain', kind: 'str', in: COLORS.map(c => c[0]), set: v => setView('color', v) },
   pillars: { first: 'off', kind: 'str', in: PILLARS.map(c => c[0]), set: v => setView('pillars', v) },
-  routes: { first: 0.65, kind: 'num', num: { label: 'Route line brightness', min: 0, max: 1.6, step: 0.05, col: '#46d9ff', text: v => v.toFixed(2) }, set: r => setRoutes(r) },
+  routes: { first: 0.65, kind: 'num', num: { label: () => T('bar.routes'), min: 0, max: 1.6, step: 0.05, col: '#46d9ff', text: v => v.toFixed(2) }, set: r => setRoutes(r) },
   iso: { first: -1, kind: 'int', ok: k => k >= -1 && k < COMM_NAMES.length },
 };
 //#use XKEYS xFirst
@@ -69,7 +73,7 @@ function exploreStep(dt) {
 // headset, whose Paths tab has a search row of its own there: a pick fills its From, then its To): the globe's
 // matches(q, limit) (sets/model.js), each airport as its code, its city and country, its routes; two codes with TO (or a
 // dash) between them are a route, which shows no suggestions (searchSkip) and is found by runQuery
-const searchItem = i => [NET.code[i], `${NET.city[i]}, ${NET.country[i]}`, `${NET.deg[i]} routes`];
+const searchItem = i => [NET.code[i], `${NET.city[i]}, ${NET.country[i]}`, T('n.routes', NET.deg[i])];
 const searchSkip = /\s(to|-|–|>)\s/i;
 // the '/' key brings up the search box in explore mode (the shared initKeys)
 const SEARCH_KEY = '/';
@@ -122,10 +126,11 @@ function selectAirport(i, ui = true, tab = true) {
 function runPath(s, t, ui = true, draw = true) {
   const before = X.path ? X.path.join() : '';
   X.pathErr = null;
-  if (s < 0 || t < 0) X.pathErr = 'Pick two airports from the suggestions, for example AMS and SYD.';
-  else if (s === t) X.pathErr = 'Pick two different airports.';
+  // (why none, as the key of its words: the Paths tab says it in the language on show)
+  if (s < 0 || t < 0) X.pathErr = 'p.err.ends';
+  else if (s === t) X.pathErr = 'p.err.same';
   const res = X.pathErr ? null : bestPath(s, t, anyRemoved() ? removed : null);
-  if (!X.pathErr && !res) X.pathErr = removed[s] || removed[t] ? 'One of these airports is closed. Reopen it in Closures.' : 'No route connects these airports' + (anyRemoved() ? ' with the current closures.' : '.');
+  if (!X.pathErr && !res) X.pathErr = removed[s] || removed[t] ? 'p.err.closed' : anyRemoved() ? 'p.err.noneClosed' : 'p.err.none';
   X.path = res ? res.path : null; X.count = res ? res.count : 0; X.pathEnds = [s, t];
   XR.pf = s; XR.pt = t; XR.pick = 'to';
   XS.globe_path = 0;
@@ -254,56 +259,56 @@ function nbChips(ctx, P, nb, x, y, W, bottom) {
   }
   const h = n ? flow(ctx, P, nb.slice(0, n).map(j => ({ id: 'nb:' + j, label: NET.code[j], fn: () => selectAirport(j) })), x, y, W, max, { px: 23, h: 44 }) : 0;
   if (n >= nb.length) return h;
-  setFont(ctx, vfont(21)); ctx.fillStyle = VC.muted; ctx.fillText(`and ${nb.length - n} more`, x, y + h + 8);
+  setFont(ctx, vfont(21)); ctx.fillStyle = VC.muted; ctx.fillText(T('n.more', nb.length - n), x, y + h + 8);
   return h + 38;
 }
 const B = { px: 23, h: 56 };   // (the headset's buttons in the panes)
 const PANES = {
   airport: () => {
     const i = X.sel, { code, name, city, country, deg, btw, comm } = NET;
-    const rows = [{ search: { page: 'Search an airport, or type AMS to SYD', xr: 'Search an airport or city' }, label: 'Search airports or a route' }];
+    const rows = [{ search: { page: T('a.search'), xr: T('a.search.xr') }, label: T('a.search.label') }];
     if (i < 0) return rows.concat([
-      { sub: { page: X.qMiss ? `No airport matches “${X.qMiss}”. Try a three-letter code like LHR, or a city name.` : 'Search above, or click any airport on the globe, to see its routes, rank and reach.',
-        xr: 'Point at any airport on the globe and pull the trigger (or pinch) to see its routes, rank and reach. Drag the globe to turn it, push the thumbstick to spin and zoom, hold the grip to move it (both grips: resize it).' }, px: 28, lh: 41, lines: 6, gap: 22 },
+      { sub: { page: X.qMiss ? T('a.miss', X.qMiss) : T('a.none'),
+        xr: T('a.none.xr') }, px: 28, lh: 41, lines: 6, gap: 22 },
       { chips: QUICK.map(c => ({ id: 'quick:' + c, label: `${c} ${NET.city[A(c)]}`, act: () => selectAirport(A(c)) })), px: 23, h: 44 },
     ]);
     const info = airportInfo(i), closed = removed[i], nb = info.nb;
     return rows.concat([
       { title: `${code[i]} ${name[i]}`, px: 34, lh: 42, lines: 2 },
       { sub: `${city[i]}, ${country[i]}`, px: 25, lh: 34, lines: 1, gap: 18 },
-      { stats: [['Routes', `${deg[i]}`, `degree, rank ${fmt(NET.degRank[i])} of ${fmt(NET.N)}`],
-        ['Betweenness', `${(btw[i] * 100).toFixed(2)}%`, `of shortest paths between other airports pass through, rank ${fmt(NET.btwRank[i])}`],
-        ['Community', COMM_NAMES[comm[i]], '', commColor(comm[i])],
-        closed ? ['Reach', 'Closed'] : info.n > 1 ? ['Reach', `${(info.sum / (info.n - 1)).toFixed(2)} flights on average to ${fmt(info.n - 1)} airports`, `farthest: ${info.farD} flights, to ${code[info.far]} ${city[info.far]}`] : ['Reach', 'No connections']] },
-      { chips: [{ id: 'apath', label: 'Find a path from here', act: () => { xrClearPath(); XR.pf = i; XR.pt = -1; XR.pick = 'to'; pickTab('path'); } },
-        { id: 'aclose', label: closed && X.closed.includes(i) ? 'Reopen this airport' : 'Close this airport', act: () => toggleClosed(i) }], ...B },
-      { head: `Direct flights to ${deg[i]} airports, biggest first` },
+      { stats: [[T('a.routes'), `${deg[i]}`, T('a.routes.note', num(NET.degRank[i]), num(NET.N))],
+        [T('a.btw'), `${(btw[i] * 100).toFixed(2)}%`, T('a.btw.note', num(NET.btwRank[i]))],
+        [T('a.comm'), COMM_NAMES[comm[i]], '', commColor(comm[i])],
+        closed ? [T('a.reach'), T('a.closed')] : info.n > 1 ? [T('a.reach'), T('a.reach.avg', (info.sum / (info.n - 1)).toFixed(2), num(info.n - 1)), T('a.reach.far', info.farD, code[info.far], city[info.far])] : [T('a.reach'), T('a.reach.none')]] },
+      { chips: [{ id: 'apath', label: T('a.findPath'), act: () => { xrClearPath(); XR.pf = i; XR.pt = -1; XR.pick = 'to'; pickTab('path'); } },
+        { id: 'aclose', label: closed && X.closed.includes(i) ? T('a.reopen') : T('a.close'), act: () => toggleClosed(i) }], ...B },
+      { head: T('a.direct', deg[i]) },
       { chips: nb.slice(0, 48).map(j => ({ id: 'nb:' + j, label: code[j], act: () => selectAirport(j) })), only: 'page' },
-      { note: `and ${nb.length - 48} more`, when: () => nb.length > 48, only: 'page' },
+      { note: T('n.more', nb.length - 48), when: () => nb.length > 48, only: 'page' },
       { draw: (ctx, P, x, y, W, bottom) => nbChips(ctx, P, nb, x, y, W, bottom), only: 'xr', gap: 14 },
     ]);
   },
   path: () => {
     const { code, city } = NET, p = X.path, L = p ? p.length - 1 : 0, end = i => (i >= 0 ? code[i] : '');
     const rows = [
-      { title: 'Shortest paths', px: 34, lh: 42 },
-      { sub: 'Fewest flights between any two airports. Closed airports are avoided.', gap: 18 },
-      { ends: [['pf', 'From', 'from'], ['pt', 'To', 'to']].map(([id, label, k]) => ({ id, label, hint: '(pick on the globe)', value: () => end(XR[id]),
+      { title: T('p.title'), px: 34, lh: 42 },
+      { sub: T('p.sub'), gap: 18 },
+      { ends: [['pf', T('p.from'), 'from'], ['pt', T('p.to'), 'to']].map(([id, label, k]) => ({ id, label, hint: T('p.hint'), value: () => end(XR[id]),
         show: () => (XR[id] >= 0 ? `${code[XR[id]]}  ${city[XR[id]]}` : ''), on: () => XR.pick === k, act: () => { XR.pick = k; },
         pick: (i, text) => { const v = i !== null && i !== undefined ? i : findAirport(text); if (v >= 0) { XR.pick = k; xrSetPathEnd(v); } } })) },
-      { search: 'Search the airport for the end that is lit', only: 'xr' },
-      { chips: [{ id: 'pgo', label: 'Find shortest path', act: () => runPath(findAirport($('#pf').value), findAirport($('#pt').value)) }], only: 'page' },
-      { chips: [{ id: 'pre:USH:IKS', label: 'Ushuaia to Tiksi', act: () => xrPathPreset(A('USH'), A('IKS')) }, { id: 'pre:YZG:YPO', label: 'Most remote pair', act: () => xrPathPreset(A('YZG'), A('YPO')) },
-        { id: 'prand', label: 'Random pair', act: () => xrPathPreset(Math.floor(Math.random() * NET.N), Math.floor(Math.random() * NET.N)) }], ...B, gap: 24 },
+      { search: T('p.search'), only: 'xr' },
+      { chips: [{ id: 'pgo', label: T('p.go'), act: () => runPath(findAirport($('#pf').value), findAirport($('#pt').value)) }], only: 'page' },
+      { chips: [{ id: 'pre:USH:IKS', label: T('p.ex.ushIks'), act: () => xrPathPreset(A('USH'), A('IKS')) }, { id: 'pre:YZG:YPO', label: T('p.ex.remote'), act: () => xrPathPreset(A('YZG'), A('YPO')) },
+        { id: 'prand', label: T('p.ex.random'), act: () => xrPathPreset(Math.floor(Math.random() * NET.N), Math.floor(Math.random() * NET.N)) }], ...B, gap: 24 },
     ];
-    if (X.pathErr) rows.push({ sub: X.pathErr, px: 26, lh: 38 });
-    else if (!p) rows.push({ sub: { page: 'Choose two airports, or try one of the examples.', xr: 'Point at two airports on the globe, or try one of the examples.' }, px: 26, lh: 38 });
+    if (X.pathErr) rows.push({ sub: T(X.pathErr), px: 26, lh: 38 });
+    else if (!p) rows.push({ sub: { page: T('p.choose'), xr: T('p.choose.xr') }, px: 26, lh: 38 });
     else {
       const direct = km(p[0], p[L]), flown = p.slice(0, -1).reduce((s, a, k) => s + km(a, p[k + 1]), 0);
-      rows.push({ big: `${L} ${L === 1 ? 'flight' : 'flights'}`, col: 'violet' },
-        { sub: `${city[p[0]]} and ${city[p[L]]} are ${fmt(direct)} km apart; this routing flies ${fmt(flown)} km. ${X.count > 1 ? `It is one of ${fmt(X.count)} equally short routes.` : 'It is the only route this short.'}`, lines: 4 },
-        { list: p.slice(0, -1).map((a, k) => ({ n: k + 1, name: `${code[a]} to ${code[p[k + 1]]}`, line: `${city[a]} to ${city[p[k + 1]]}`, note: `${fmt(km(a, p[k + 1]))} km` })),
-          look: 'hops', col: 'violet', more: n => `and ${n} more ${n === 1 ? 'flight' : 'flights'}` });
+      rows.push({ big: T(L === 1 ? 'p.flights.one' : 'p.flights', L), col: 'violet' },
+        { sub: `${T('p.km', city[p[0]], city[p[L]], num(direct), num(flown))} ${X.count > 1 ? T('p.count', num(X.count)) : T('p.only')}`, lines: 4 },
+        { list: p.slice(0, -1).map((a, k) => ({ n: k + 1, name: T('p.hop', code[a], code[p[k + 1]]), line: T('p.hop', city[a], city[p[k + 1]]), note: T('p.hop.km', num(km(a, p[k + 1]))) })),
+          look: 'hops', col: 'violet', more: n => T(n === 1 ? 'p.more.one' : 'p.more', n) });
     }
     return rows;
   },
@@ -311,47 +316,48 @@ const PANES = {
     const by = X.hubsBy, ord = by === 'deg' ? NET.degOrd : NET.btwOrd, { code, city, deg, btw } = NET;
     const top = NET.degOrd.slice(0, 32).reduce((s, i) => s + deg[i], 0) / (2 * NET.E);
     return [
-      { title: 'Hubs', px: 34, lh: 42 },
-      { sub: `The 32 biggest airports (1% of all) hold ${Math.round(top * 100)}% of all route ends.`, gap: 16 },
-      { chips: [{ id: 'by:deg', label: 'Most routes', on: by === 'deg', act: () => setHubsBy('deg') }, { id: 'by:btw', label: 'Highest betweenness', on: by === 'btw', act: () => setHubsBy('btw') }], ...B },
+      { title: T('h.title'), px: 34, lh: 42 },
+      { sub: T('h.sub', Math.round(top * 100)), gap: 16 },
+      { chips: [{ id: 'by:deg', label: T('h.byDeg'), on: by === 'deg', act: () => setHubsBy('deg') }, { id: 'by:btw', label: T('h.byBtw'), on: by === 'btw', act: () => setHubsBy('btw') }], ...B },
       { list: ord.slice(0, 15).map((i, k) => ({ id: 'hub:' + i, n: k + 1, name: code[i], line: city[i], note: by === 'deg' ? String(deg[i]) : (btw[i] * 100).toFixed(2) + '%', on: X.sel === i,
         act: () => { selectAirport(i, true, false); } })), max: { page: 15, xr: 12 } },
-      { html: () => `<p class="caption" style="margin-top:18px">Airports by number of routes${X.sel >= 0 ? `, with ${esc(code[X.sel])} marked` : ''}</p>${degBarsHTML(X.sel >= 0 ? deg[X.sel] : -1)}`, only: 'page' },
+      { html: () => `<p class="caption" style="margin-top:18px">${T('hubs.caption')}${X.sel >= 0 ? T('h.marked', esc(code[X.sel])) : ''}</p>${degBarsHTML(X.sel >= 0 ? deg[X.sel] : -1)}`, only: 'page' },
     ];
   },
   communities: () => {
     const s = commStats();
     return [
-      { title: 'Communities', px: 34, lh: 42 },
-      { sub: `Louvain found ${STATS.nComm} communities (modularity ${STATS.q.toFixed(2)}). Select one to isolate it on the globe.`, gap: 14 },
-      { list: COMM_NAMES.map((n, k) => ({ id: 'comm:' + k, name: k === 9 ? STATS.nComm - 9 + ' smaller clusters' : n, note: `${fmt(s[k].n)} airports`, sw: commColor(k), on: X.iso === k,
-        small: k === 9 ? 'Grouped together here' : `Hubs ${s[k].hubs.join(', ')}. ${Math.round(100 * s[k].inside / s[k].touch)}% of its routes stay inside.`, act: () => toggleIso(k) })), look: 'legend' },
+      { title: T('c.title'), px: 34, lh: 42 },
+      { sub: T('c.sub', STATS.nComm, STATS.q.toFixed(2)), gap: 14 },
+      { list: COMM_NAMES.map((n, k) => ({ id: 'comm:' + k, name: k === 9 ? T('comm.more', STATS.nComm - 9) : n, note: T('n.airports', num(s[k].n)), sw: commColor(k), on: X.iso === k,
+        small: k === 9 ? T('c.grouped') : T('c.small', s[k].hubs.join(', '), Math.round(100 * s[k].inside / s[k].touch)), act: () => toggleIso(k) })), look: 'legend' },
     ];
   },
   closures: () => {
     const r = closureInfo(), man = X.closed.map(i => ({ id: 'man:' + i, label: NET.code[i] + ' ✕', act: () => toggleClosed(i) }));
     return [
-      { title: 'Closures', px: 34, lh: 42 },
-      { sub: 'Close airports and see how much of the network still hangs together.', lines: 2 },
-      { chips: MODES.map(([m, n]) => ({ id: 'cm:' + m, label: n, on: X.closeMode === m, act: () => setClosures(m, X.closeK, X.closed) })), ...B },
+      { title: T('cl.title'), px: 34, lh: 42 },
+      { sub: T('cl.sub'), lines: 2 },
+      { chips: MODES.map(([m, n]) => ({ id: 'cm:' + m, label: n(), on: X.closeMode === m, act: () => setClosures(m, X.closeK, X.closed) })), ...B },
       { num: 'closeK' },
       { chips: [-10, -1, 1, 10].map(d => ({ id: 'k' + (d > 0 ? '+' : '') + d, label: (d > 0 ? '+' : '−') + Math.abs(d), act: () => setNum('closeK', X.closeK + d) })), only: 'xr', px: 22, h: 52 },
       { big: (r.pairs * 100).toFixed(1) + '%', col: r.pairs > 0.9 ? 'green' : r.pairs > 0.7 ? 'amber' : 'red', h: 72 },
-      { sub: 'of airport pairs can still reach each other', lines: 1 },
-      { stats: [['Largest group', `${(r.lcc * 100).toFixed(1)}%`, 'of airports in one connected piece'], ['Routes lost', fmt(r.lost), `of ${fmt(NET.E)}`]], only: 'page' },
-      { stats: [['Largest group', `${(r.lcc * 100).toFixed(1)}% of airports`], ['Routes lost', `${fmt(r.lost)} of ${fmt(NET.E)}`]], only: 'xr' },
+      { sub: T('cl.pairs'), lines: 1 },
+      { stats: [[T('cl.lcc'), `${(r.lcc * 100).toFixed(1)}%`, T('cl.lcc.note')], [T('cl.lost'), num(r.lost), T('cl.of', num(NET.E))]], only: 'page' },
+      { stats: [[T('cl.lcc'), T('cl.lcc.xr', (r.lcc * 100).toFixed(1))], [T('cl.lost'), T('cl.lost.xr', num(r.lost), num(NET.E))]], only: 'xr' },
       { plot: () => { const cd = X.tab === 'closures' ? curveData() : X.curve; return cd && { xs: cd.ks, max: 300, base: 0.5, lines: [[cd.rnd, 'green'], [cd.deg, 'amber'], [cd.tgt, 'red']], mark: X.closeK }; },
-        label: 'Connected pairs as airports close', keys: [['Most central first', 'red'], ['most routes first', 'amber'], ['random', 'green']], tail: { page: ', up to 300 closures.', xr: '' }, h: 120 },
-      man.length ? { head: 'Closed by hand', chips: man } : { head: 'Closed by hand', sub: 'None yet. Use Close this airport on any airport.', lines: 1 },
-      { chips: [{ id: 'reopen', label: 'Reopen all airports', act: () => setClosures(X.closeMode, 0, []) }], ...B },
+        label: T('cl.plot'), keys: [[T('cl.plot.btw'), 'red'], [T('cl.plot.deg'), 'amber'], [T('cl.plot.rnd'), 'green']], tail: { page: T('cl.plot.tail'), xr: '' }, h: 120 },
+      man.length ? { head: T('cl.hand'), chips: man } : { head: T('cl.hand'), sub: T('cl.hand.none'), lines: 1 },
+      { chips: [{ id: 'reopen', label: T('cl.reopen'), act: () => setClosures(X.closeMode, 0, []) }], ...B },
     ];
   },
-  bar: [
-    { seg: 'Color', items: () => COLORS.map(([v, n]) => ({ id: 'color:' + v, label: n, on: X.color === v, act: () => setView('color', v) })) },
-    { seg: 'Pillars', items: () => PILLARS.map(([v, n]) => ({ id: 'pillars:' + v, label: n, on: X.pillars === v, act: () => setView('pillars', v) })) },
-    { seg: 'Route lines', num: 'routes', cls: 'opt', only: 'page' },
-    { seg: 'Lines', same: true, only: 'xr', items: [{ id: 'rt-', label: '−', w: 56, px: 28, act: () => setRoutes(X.routes - 0.15) }, { id: 'rt+', label: '+', w: 56, px: 28, act: () => setRoutes(X.routes + 0.15) }] },
-    { seg: 'Zoom', same: true, only: 'xr', items: [{ id: 'z-', label: '−', w: 56, px: 28, act: () => xrZoom(1.3) }, { id: 'z+', label: '+', w: 56, px: 28, act: () => xrZoom(1 / 1.3) }] },
+  // (the bar's words as it is drawn: a function, as the tabs')
+  bar: () => [
+    { seg: T('bar.color'), items: () => COLORS.map(([v, n]) => ({ id: 'color:' + v, label: n(), on: X.color === v, act: () => setView('color', v) })) },
+    { seg: T('bar.pillars'), items: () => PILLARS.map(([v, n]) => ({ id: 'pillars:' + v, label: n(), on: X.pillars === v, act: () => setView('pillars', v) })) },
+    { seg: T('bar.lines'), num: 'routes', cls: 'opt', only: 'page' },
+    { seg: T('bar.lines.xr'), same: true, only: 'xr', items: [{ id: 'rt-', label: '−', w: 56, px: 28, act: () => setRoutes(X.routes - 0.15) }, { id: 'rt+', label: '+', w: 56, px: 28, act: () => setRoutes(X.routes + 0.15) }] },
+    { seg: T('bar.zoom'), same: true, only: 'xr', items: [{ id: 'z-', label: '−', w: 56, px: 28, act: () => xrZoom(1.3) }, { id: 'z+', label: '+', w: 56, px: 28, act: () => xrZoom(1 / 1.3) }] },
   ],
 };
 //#use PANE_ACT paneWords paneRows paneItems paneCtl paneKey renderPane renderPanes paneClick paneInput paneEnter
@@ -438,7 +444,7 @@ function bindCanvas() {
     const i = pickAirport(ev.clientX, ev.clientY);
     cv.style.cursor = i >= 0 ? 'pointer' : 'grab';
     if (i >= 0) {
-      tip.innerHTML = `<b>${esc(NET.code[i])}</b>${esc(NET.city[i])}, ${NET.deg[i]} routes`;
+      tip.innerHTML = `<b>${esc(NET.code[i])}</b>${esc(NET.city[i])}, ${T('n.routes', NET.deg[i])}`;
       tip.style.transform = `translate(${ev.clientX + 14}px, ${ev.clientY + 12}px)`;
       tip.style.opacity = 1;
     } else tip.style.opacity = 0;
@@ -472,7 +478,7 @@ function pickWith(rc) {
   return i >= 0 ? { i } : null;
 }
 const _pickP = [0, 0, 0], pickPos = p => (p ? GL.sets.globe.top(p.i, 'deg', 0, _pickP) : null);   // (one kept array: read at once)
-const pickText = p => [NET.code[p.i], `${NET.city[p.i]}, ${NET.deg[p.i]} routes`];
+const pickText = p => [NET.code[p.i], `${NET.city[p.i]}, ${T('n.routes', NET.deg[p.i])}`];
 function choosePick(p) {
   if (!p || APP.mode !== 'explore') return;
   XR.kbd.open = false;

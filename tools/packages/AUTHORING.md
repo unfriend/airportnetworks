@@ -29,7 +29,8 @@ The files you edit:
 | `src/sets/data.js` | the data and every number the story quotes, `<KEY>_DATA`; its `facts` are `FACTS` in the text (section 3, "A file of data or helpers") |
 | `src/sets/<set>.js` | what the story draws, a file a set, each listed once, in `build.mjs`'s `SETS`, in the order the story shows them (the build writes `SET_ORDER` from it; the first is the scene explore mode opens on; section 3) |
 | `src/timeline.json` | the chapters, every timed change and the narration's timing (section 4) |
-| `src/engine/e3_story.js` | `NARROW`, `FACTS`, each chapter's words (section 4); the rest is `//#use @story-std` |
+| `src/text.json` | the story's words by key and language: chapter names, panel lines, labels, tabs and controls (section 15) |
+| `src/engine/e3_story.js` | `NARROW`, `FACTS`, each chapter's panel (`storyHTML()`, its words `T('<key>')`: section 4, 15); the rest is `//#use @story-std` |
 | `src/engine/e4_explore.js` | explore mode: `SCENES`, `TABS`, the shared state `XDEF`, `COLLAB_V`, `PANES` (section 5); the rest is `//#use @explore-std` |
 | `src/test-data.mjs` | a check for each number the story quotes (section 10) |
 
@@ -106,6 +107,7 @@ Three other files go with this one:
 12. What is coming
 13. A globe story
 14. A network story
+15. Words in more than one language
 
 ## 1. What a story is
 
@@ -197,10 +199,11 @@ where only you know the words. `--globe` starts from the globe template (section
 
    ```
    mkdir -p packages/<key>/src
-   cp -r tools/packages/template/build.mjs tools/packages/template/engine tools/packages/template/sets tools/packages/template/timeline.json tools/packages/template/README.md packages/<key>/src/
+   cp -r tools/packages/template/build.mjs tools/packages/template/engine tools/packages/template/sets tools/packages/template/timeline.json tools/packages/template/text.json tools/packages/template/README.md packages/<key>/src/
    ```
 
    That gives `build.mjs`, `README.md`, `timeline.json` (the chapters and every timed change, as data: section 4),
+   `text.json` (the story's words by key and language: section 15),
    `sets/` (the template's set, `orb.js`, and its data, `data.js`, whose `YOURKEY_DATA` you may rename) and `engine/` with
    two files of your own, `e3_story.js` (the chapters' words)
    and `e4_explore.js` (explore mode), each your story's content and one shared group (F3: `@story-std`, `@explore-std`;
@@ -233,7 +236,8 @@ You now have the template's set (points in a ball) in a two-chapter story. Make 
 | `sets/data.js` | the story's data and the numbers it quotes, one constant (`<KEY>_DATA`) with its `facts` (section 3, "A file of data or helpers"); first in `build.mjs`'s `SETS` |
 | `sets/<name>.js` | one file per set (section 3); list them in `build.mjs`'s `SETS`, helpers first (hello: `['net', 'ring', 'path']`), the sets in the order the story shows them: the build writes `SET_ORDER` from that list (F3, `tools/engine/SPEC.md`, "One list of sets"), and its first set is the scene explore mode opens on, so list `SCENES`' first scene first (the build warns otherwise); another story's set as `'<key>/<set>'` (section 3, "Another story's set") |
 | `timeline.json` | the chapters (key, name, start, end), the params' start values and every timed change: sets shown and hidden, params eased, camera waypoints, story labels, panel lines, sound cues (section 4) |
-| `engine/e3_story.js` | `//#use @story-std` first, then how far back a view stands on a phone (`NARROW`), the numbers the story quotes (`FACTS`), and `buildStory`: each chapter's text, its lines named for the timeline, and `//#use @story-end` last, which writes the panel and builds the timeline, running what your code times itself (`storyTimed()`, section 4) |
+| `text.json` | the story's words, each by its key in each of its languages (`"langs": ["en"]`): chapter names (`ch.<chapter>`), panel lines, labels' words (`{lbl.*}` in a timeline label), tabs and scenes (`tab.*`, `scene.*`), controls' labels (`x.*`); the story reads them by `T('<key>', ...values)` (section 15) |
+| `engine/e3_story.js` | `//#use @story-std` first, then how far back a view stands on a phone (`NARROW`), the numbers the story quotes (`FACTS`), `storyHTML()`: each chapter's text, its lines named for the timeline, its words `T('<key>')` (section 15), and `buildStory` with `//#use @story-end` last, which writes the panel and builds the timeline, running what your code times itself (`storyTimed()`, section 4) |
 | `engine/e4_explore.js` | explore mode: scenes, tabs, the shared state (`XDEF`, `COLLAB_V`), panes, then `//#use @explore-std` last; your own in `exploreMore(tg, c)`, `tabPicked(k)` and your picking (sections 5 and 6) |
 
 The other five engine files are the defaults in `tools/engine/defaults/`, which the build takes as if your `engine/`
@@ -491,10 +495,12 @@ ending at 50, while there is no recording); the build refuses the story until yo
 **The numbers it quotes: `FACTS`.** Compute every number the story shows from the data, once, at load (hello:
 `FACTS.none.avg`, the average handshakes with no shortcut, from its own network). Never type a number in where it can
 be computed. Both templates (and so `new.mjs`) declare it in `e3_story.js` from the data file, `const FACTS =
-<KEY>_DATA.facts;`, and quote it in the text (`${fmt(FACTS.points)} points gather into a ball.`); computing the facts in
+<KEY>_DATA.facts;`, and quote it in the text (`${T('title.points', num(FACTS.points))}`, the words `"{0} points gather into
+a ball."` in `text.json`: section 15); computing the facts in
 `sets/data.js` keeps them where `src/test-data.mjs` can check each one (section 3, "A file of data or helpers").
 
-**The text: `buildStory()`.** Each chapter is a `<section>` of HTML, its lines shown and hidden on story time:
+**The text: `storyHTML()`.** Each chapter is a `<section>` of HTML, its lines shown and hidden on story time, its words
+the story's own by key, `T('<key>')`, from `src/text.json` (section 15: a second language is a column of that file):
 
 - `data-line="ring.lede"`: the line's name (the template's are `<chapter>.<name>`); a `line` event of the timeline gives
   its time: it comes in at `t` and goes at `t + dur`, else at its chapter's end, except in the last chapter, whose lines
@@ -509,9 +515,11 @@ be computed. Both templates (and so `new.mjs`) declare it in `e3_story.js` from 
 - Classes: `.lede` (the line under the title), `.amber` (the chapter's point), `.credits` (citations: small, never
   read out).
 - The last chapter's button `<button id="btnGoExplore">` opens explore mode.
-- You write `html`, one chapter's text a key; the line `//#use @story-end` after it (F3: `@chapters`, `cam` and
-  `storyRun`) writes the sections onto the panel and times each `data-at` line (the parts `chapterSections` and
-  `chapterItems`, the group `@chapters`, which an older story names by itself), then builds the timeline (`tlRun`, below,
+- You write `storyHTML()`, returning one chapter's text a key (T1, 9 December 2026: a function, so the panel is
+  written again in another language); the line `//#use @story-end` in `buildStory` (`panelWrite`, `cam` and
+  `storyRun`) writes the sections onto the panel with the language switch above them and times each `data-at` line
+  (`storyPanel`; before T1 the parts `chapterSections` and `chapterItems`, the group `@chapters`, which an older story
+  names by itself after its `html`), then builds the timeline (`tlRun`, below,
   which adds the `data-line` ones among them in the panel's order). Each chapter's item in `ST.items` gets `grow: []`: a story whose bars grow on
   story time (airports' `data-grow`) fills it on a line of its own straight after (`for (const it of ST.items) it.grow =
   ...`), and its own `updateStoryDOM` reads it.
@@ -1116,7 +1124,8 @@ Labels setting hides them, for that person (since F4 the build warns on a `toggl
 A field's slider or switch (`num`, `toggle`, section 5) is shared as any field: its value is the room's, its look on each
 device the same. What your story shows by choice (which labels a scene names, a layer on or
 off) is an outcome and may be shared, under its own name. Anything else per device stays out of the state too: the pass
-story's language, its slideshow and its panels mode.
+story's language, its slideshow and its panels mode, and a story's language from `text.json` (section 15: the parts
+keep it per device for you).
 
 A device without your package shows your station as *Not on this device*.
 
@@ -1445,6 +1454,7 @@ guide describes.
 | F6 | done (8 December 2026, release 344): the narration as data in both templates, `@story-std` taking `tlNarration`, a new story's `timeline.json` holding its narration on its own clock until `node tools/voice/narrate.mjs <key>` writes the voice's (section 4) |
 | F7 | done as V3 (9 December 2026, `needs` 347 until its release; no story changed): a starter for network stories, `tools/packages/template-net/` and `new.mjs <key> --net`: a small network's nodes as spheres, a seekable network set (`@netset`), a seeded generator (`netGen`), the Network tab (`@netview-pane`) (section 14; `tools/engine/SPEC.md`, "Network stories (V3)") |
 | F8 | done (9 December 2026, `needs` 349 for a network story, `netViewX`; no story changed): the trial again, a small network story from `new.mjs --net`, its friction logged and fixed: the made network's numbers (`madeFacts`, `tools/nets/netgen.mjs`), a warning for a switch that drives a set explore mode hides, a draft shape record while the story is hidden, *Its own* over `NET` (sections 4, 5, 6 and 14; `tools/engine/SPEC.md`, "The second trial (F8)") |
+| T1 | done (9 December 2026, `needs` 350 until its release; airports the only story changed, English only): a story's words as data, `src/text.json` by key and language, `T('<key>', ...values)`, one language switch a device on the page and the headset's panel, a recording a language (section 15) |
 
 ## 13. A globe story
 
@@ -1652,3 +1662,62 @@ The set harness (`node tools/engine/shot.mjs <key> <set>`) cannot draw a network
 parts and the story's own `NET`, which the harness does not paste. Pictures of a network story come from
 `node tools/packages/check.mjs packages/<key> --load --shots <dir>` (the story played, explore mode, the panel), which
 `new.mjs --net` prints in its next steps.
+
+## 15. Words in more than one language
+
+A story's words are data (9 December 2026, T1; `needs` 350 until that release is out, the build prints the lowest; every
+part in `tools/engine/SPEC.md`, "Translations as data (T1)"): `src/text.json`, each word by its key in each of the story's
+languages. A second language is a column more in that file, and nothing else. The templates and `new.mjs` start on it,
+English only. The language is each device's own, never shared in a room.
+
+**The file.**
+
+```json
+{ "about": "...", "langs": ["en", "de"], "strings": {
+  "ch.title": { "en": "Hello", "de": "Hallo" },
+  "title.points": { "en": "{0} points gather into a ball.", "de": "{0} Punkte sammeln sich zu einer Kugel." },
+  "lbl.set": { "en": "<b>A set</b> · its points", "de": "<b>Ein Set</b> · seine Punkte" },
+  "x.size": { "en": "Size", "de": "Größe" } } }
+```
+
+- `langs`: the first is the language the story is written in (its recording `audio/narration.mp3`; a chapter's name in
+  it is the one in `timeline.json`, which the studio and the bake read).
+- Every key has every language listed: the build refuses one that lacks one, naming both:
+
+  ```
+  packages/<key>: src/text.json:
+    "title.lede" has no "de", a language the story lists (langs: en, de): write its words in de
+  ```
+
+- `{0}`, `{1}` ... are what the story fills in: `T('title.points', num(FACTS.points))`. `num(n)` writes a number as the
+  language does (12,345; 12.345). A translation that fills other values than the first language's is warned.
+- Words go where HTML goes (the panel, a label) as HTML: a `<b>` may stand in them; in the panes as plain text.
+
+**Which key goes where.**
+
+| Key | Where the shared parts put it |
+| --- | --- |
+| `ch.<chapter>` | the chapter's name, in the chapter list and the headset's panel (in the first language as `timeline.json` names it: the build checks) |
+| `tab.<tab>` | the tab's name in explore mode (`TABS`) |
+| `scene.<set>`, `scene.<set>.about` | a scene's name and its words (`SCENES`) |
+| `{<key>}` in a timeline label's `html` | put in by the label (`"html": "<b>LHR</b>{lbl.london}"`) |
+| any other | yours: `T('<key>')` in `storyHTML()`, `PANES`, a control's label (`num: { label: () => T('x.size') }`, `toggle: () => T('x.core')`: a function, read each time it is drawn) |
+
+`T('<key>')` written whole that the file lacks is refused by the build; `tools/packages/check.mjs` warns on a key the story
+names nowhere. A key built at run time is counted as named when the story writes its start, `T('color.' + c)`.
+
+**The switch.** With more than one language, the parts show one switch a device: on the page above the story panel's
+chapters, in the headset under the story panel (at the hint's right), and in explore mode where your `PANES` put
+`...langRows()` (the templates: at the end of the Scene tab; nothing with one language). A device starts in the link's
+`&lang=<code>`, else the language last chosen in this story on this device, else the device's own, else the first.
+Pressing another writes every word again: the panel and its timing, the chapter names, the labels, tabs, scenes and
+panes, both headset panels. A set with words of its own may give `setLang(l)`; the parts call it.
+
+**A recording a language.** `audio/narration.mp3` is the first language's; `audio/narration-<code>.mp3` beside it is
+another's (`node tools/packages/scan.mjs` lists it). A language without its own plays the first's, the words staying in
+the language chosen. Every recording keeps the narration's timing in `timeline.json` (one timeline for all), so record a
+second language to the first's chapter times.
+
+**Testing.** `node tools/packages/check.mjs packages/<key> --load` with two languages puts each on, checks the words
+change and both panels paint, in the story and in explore mode. Untested on a headset until someone wears one: the
+switch on the headset's panels and a second recording swapped in a headset session (section 7).

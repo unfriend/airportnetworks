@@ -2,7 +2,9 @@
 // ------------------------------------------------------------- narration --
 // The story's recording, audio/narration.mp3 (a human voice, recorded for this story: the clock runs on the recording's
 // time, and NARRATION_SYNC, src/timeline.json's narration, maps it to story time, piecewise, 38 pairs, as in the hand-written story), played as soon as the index lists it (node tools/packages/scan.mjs).
-//#use narrationFile hasNarration audioInit~2
+// (T1) a recording a language, audio/narration-<language>.mp3 beside it for a language more (the first's where it has
+// none), changed with the language (audioLang): tools/engine/SPEC.md, "Translations as data (T1)"
+//#use narrationName narrationFile~2 hasNarration~2 audioInit~2 audioLang
 // the sound effects' places: an airport by its code on the globe set ('LHR': the set's point), none the globe's middle
 // (the shared sfxPos)
 //#use @audio

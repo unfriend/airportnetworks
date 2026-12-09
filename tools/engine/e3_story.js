@@ -921,3 +921,126 @@ const legendCss = c => (Array.isArray(c) ? 'rgb(' + c.map(v => Math.round(v * 25
 function legendHTML(items, out) {
   return `<ul class="legend">${items.map(([c, w, at]) => `<li ${typeof at === 'string' ? `data-line="${at}"` : `data-at="${at}"`}${out !== undefined ? ` data-out="${out}"` : ''}><span class="sw" style="background:${legendCss(c)}"></span>${w}</li>`).join('')}</ul>`;
 }
+//#part LANGS
+// ============================================================ the story's words (T1) ==
+// (T1, 9 December 2026; tools/engine/SPEC.md, "Translations as data (T1)") A story's words by key and language: its
+// src/text.json, which the build pastes as TEXT ({ langs, strings: { <key>: { <language>: <words> } } }, every key in every
+// language the story lists: the build refuses one without). The language is each device's own (LANG), never in a room's
+// state; LANGS the story's languages, the first the one it is written in (its recording audio/narration.mp3)
+const LANGS = TEXT.langs.slice();
+//#part langStart
+// the language a device starts the story in: with one language that one, nothing read or kept; else the link's &lang=<code>
+// (kept), this story's choice kept on this device (localStorage '<key>Lang', as the pass story keeps passLang: a choice in
+// one story's switch is not another's, whose languages may differ), the device's own languages in its order ('de-AT' is
+// de where the story has no de-AT), and else the first
+function langStart() {
+  if (LANGS.length < 2) return LANGS[0];
+  const find = c => { const l = String(c || '').toLowerCase(); return LANGS.find(x => x.toLowerCase() === l) || LANGS.find(x => x.toLowerCase() === l.split('-')[0]) || null; };
+  const h = new URLSearchParams(location.hash.slice(1)).get('lang'), mine = KEY + 'Lang';
+  if (h && LANGS.some(x => x.toLowerCase() === h.toLowerCase())) { const l = find(h); try { localStorage.setItem(mine, l); } catch (e) { /* private mode */ } return l; }
+  try { const s = localStorage.getItem(mine); if (LANGS.includes(s)) return s; } catch (e) { /* private mode */ }
+  for (const n of [...(navigator.languages || []), navigator.language]) { const l = find(n); if (l) return l; }
+  return LANGS[0];
+}
+//#part LANG
+// the language on show on this device (setLang changes it)
+let LANG = langStart();
+//#part T
+// a word of the story by its key, in the language on show (each key has every language: the build checks it); {0}, {1} ...
+// filled with the values given. A key the story lacks gives itself (the build refuses T('<key>') written whole that names none)
+function T(k, ...a) {
+  const s = Object.prototype.hasOwnProperty.call(TEXT.strings, k) ? TEXT.strings[k] : null;
+  if (!s) return k;
+  const t = typeof s[LANG] === 'string' ? s[LANG] : s[LANGS[0]];
+  return a.length ? t.replace(/\{(\d+)\}/g, (m, i) => (+i < a.length ? String(a[+i]) : m)) : t;
+}
+//#part num
+// a whole number as the language on show writes it: 12,345 in English (as the kit's fmt), 12.345 in German
+const num = n => Math.round(n).toLocaleString(LANG === 'en' ? 'en-US' : LANG);
+//#part chName
+// a chapter's name in the language on show: its words, ch.<key>, where the story has them (in the first language the
+// timeline's name: the build checks they are the same), else the timeline's
+const chName = c => (Object.prototype.hasOwnProperty.call(TEXT.strings, 'ch.' + c.key) ? T('ch.' + c.key) : TIMELINE.chapters.find(x => x.key === c.key).name);
+//#part tlChapters~2
+// (T1) the chapters from the timeline's data (const CH = tlChapters(); a copy of each), their names in the language on show
+// (chName; setLang names them again)
+const tlChapters = () => TIMELINE.chapters.map(c => ({ key: c.key, name: chName(c), a: c.a, b: c.b }));
+//#part label~2
+// (T1) a story label (label): its words may name the story's words, {<key>} (a timeline's label: "<b>LHR</b>{lbl.london}"),
+// each put in, in the language on show (a {<key>} the story has no words for stays as written)
+function label(set, at, html, tIn, tOut, cls) {
+  if (typeof at === 'string' && (GL.sets[set].labels || []).some(L => L.at === at)) return; // the set labels this point itself
+  // (a point the set names that is none of its anchors: its point(at), a function or [x, y, z] (a globe's place 'lat_lon',
+  // an airport by its code); a label's point then follows it as anchorOf follows an anchor)
+  const s = GL.sets[set];
+  if (typeof at === 'string' && s.point && !(s.anchors && Object.prototype.hasOwnProperty.call(s.anchors, at))) at = s.point(at) || at;
+  html = String(html).replace(/\{([A-Za-z][\w.-]*)\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(TEXT.strings, k) ? T(k) : m));
+  ST.labels.push({ kind: 'story', el: labelEl(html, cls), set, at, tIn, tOut, o: -1 });
+}
+//#part langSwitch
+// the language switch on the page's story panel, above the chapters (storyPanel; none with one language): a button a
+// language, its code, pressed for the one on show (a click: setLang, storyPanel's listener)
+const langSwitch = () => (LANGS.length < 2 ? '' : `<div class="seg" data-lang role="group" aria-label="Language" style="float:right;margin:2px 0 6px 10px">${LANGS.map(l =>
+  `<button type="button" data-lang="${l}" lang="${l}" aria-pressed="${l === LANG}">${l.toUpperCase()}</button>`).join('')}</div>`);
+//#part storyPanel
+// (T1) the story panel written from the story's words: storyHTML() (the story's own function: one chapter's panel text a
+// key, in the language on show) as a section a chapter in CH's order, the language switch above them, and each chapter's
+// timed elements (ST.items: those with a data-at, as chapterItems makes them; the lines the data times are tlLines'); then
+// the story's own storyItems() where it states one (airports' growing bars). At the build (panelWrite, or the story's call
+// in place of @chapters) and again when the language changes (setLang, which times the lines again)
+function storyPanel() {
+  const html = storyHTML(), story = $('#story');
+  if (LANGS.length > 1) {
+    story.lang = LANG;
+    if (!storyPanel.on) { storyPanel.on = true; story.addEventListener('click', ev => { const b = ev.target.closest('button[data-lang]'); if (b) setLang(b.dataset.lang); }); }
+  }
+  story.innerHTML = langSwitch() + CH.map(c => `<section class="ch" data-ch="${c.key}">${html[c.key]}</section>`).join('');
+  ST.items.length = 0;
+  CH.forEach(c => {
+    const sec = story.querySelector(`[data-ch="${c.key}"]`);
+    ST.items.push({ sec, ch: c, els: Array.from(sec.querySelectorAll('[data-at]')).map(el => ({
+      el, at: c.a + parseFloat(el.dataset.at), out: el.dataset.out ? c.a + parseFloat(el.dataset.out) : c === CH[CH.length - 1] ? Infinity : c.b - 0.05, o: -1 })),
+      grow: [] });
+  });
+  if (typeof storyItems === 'function') storyItems();
+  curCh = null; XR.elInfo = null;
+}
+//#part panelWrite
+  // (T1, a block taken inside buildStory where @chapters stood: the group @story-end) the story panel from the story's words,
+  // storyHTML() (storyPanel: its chapters, the language switch, their timed elements)
+  storyPanel();
+//#part langRows
+// (T1) the language switch as explore mode's row, for PANES (...langRows() where the story wants it): a chips row, a button
+// a language, lit for the one on show; none with one language. The page's pane and the headset's both draw it (the chips
+// path both have), so the two stay twins
+const langRows = () => (LANGS.length < 2 ? [] : [{ chips: LANGS.map(l => ({ id: 'lang:' + l, label: l.toUpperCase(), on: l === LANG, act: () => setLang(l) })), px: 22, h: 52 }]);
+//#part setLang
+// (T1) the language changed on this device (the switch on the page's story panel, in explore mode's panes and at the foot of
+// the headset's story panel; &lang in a link at the start): kept for this story on this device (keep false: not kept), never
+// in a room's state; then every word on show again in it: the chapters' names, the story panel and everything timed (the
+// timeline built again from its events as they are, its labels with them, an arrangement laid over it again), the chapter
+// list, the tabs' and scenes' words (TABS' and SCENES' from tab.<key>, scene.<key> and scene.<key>.about where the story
+// has them), the sets' own (a set's setLang), the panes, the labels explore mode adds, the headset's panels (drawn again
+// whole), and the recording in that language (audioLang)
+function setLang(l, keep = true) {
+  if (!LANGS.includes(l) || l === LANG) return;
+  LANG = l;
+  if (keep) { try { localStorage.setItem(KEY + 'Lang', l); } catch (e) { /* private mode */ } }
+  const has = k => Object.prototype.hasOwnProperty.call(TEXT.strings, k), A = ARR.A;
+  CH.forEach(c => { c.name = chName(c); });
+  if (A) arrApply(null);   // (the story's own back first: its timing and words, as the arrangement found them)
+  storyPanel(); tlLines(); tlBuild(TLX.cur || TLX.own);
+  if (ARR.o) { arrTimed(ARR.o); ARR.tx = []; }   // (what an arrangement is laid over: the story's own, in the new words)
+  if (A) arrApply(A);
+  trackHTML(); lastTick = -1;
+  for (const t of TABS) if (has('tab.' + t[0])) t[1] = T('tab.' + t[0]);
+  for (const s of SCENES) { if (has('scene.' + s[0])) s[1] = T('scene.' + s[0]); if (has('scene.' + s[0] + '.about')) s[2] = T('scene.' + s[0] + '.about'); }
+  document.querySelectorAll('#explore .tabs button[data-tab]').forEach(b => { const t = TABS.find(x => x[0] === b.dataset.tab); if (t) b.textContent = t[1]; });
+  for (const k of SET_ORDER) if (GL.sets[k] && GL.sets[k].setLang) GL.sets[k].setLang(l);
+  if (typeof labelText === 'function') for (const L of LBL.sets) { L.tx = ''; labelText(L); }
+  renderAll(); if (typeof updateExtraLabels === 'function') updateExtraLabels();
+  if (XR.tip) { dropSprite(XR.tip); XR.tip = null; XR.tipI = -1; }
+  for (const P of [XR.main, XR.foot]) if (P) P.last = '';
+  if (APP.mode === 'story') updateStoryDOM(storyT(APP.t));
+  if (typeof audioLang === 'function') audioLang();
+}

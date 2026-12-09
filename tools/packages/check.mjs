@@ -4,12 +4,16 @@
 // own peek, nothing fetched from another origin, no draw hook moving the camera it is handed), and the sizes; and warns
 // (tools/packages/lint.mjs: never a failure) where the story's own code breaks a rule nothing else checks: dice or a clock
 // in a set's update, an allocation or a walk of every object each frame, a timer dispose() does not clear, the clock in
-// a panel signature's first part (tools/packages/AUTHORING.md, section 8). With --load it also serves the app with this package
+// a panel signature's first part (tools/packages/AUTHORING.md, section 8), and a key of src/text.json the story names nowhere
+// (T1, 9 December 2026: tools/engine/text.mjs, unused; AUTHORING.md, section 15). With --load it also serves the app with this package
 // (an index of its own, so the folder may be anywhere and packages/index.json need not be current), opens it headless,
 // waits for it to load, plays a moment, opens explore mode and fails on any console error; it also paints the headset's
 // panel on the page as a headset does (XR.main, panelTick: once during the story and once on each explore tab, F1, 8
 // December 2026), failing on a throw there (a pane row without its drawing part threw only on a headset) and, for a story
 // the engine puts together (engine: 1), where there is no panel to paint (any other story: a warning).
+// A story with more than one language (T1): the page's switch and the headset's lang:<code> regions found, each other
+// language put on (setLang, not kept), its words changed and both panels painted in the story and in explore mode, then
+// the first put back.
 // usage (from the repository root): node tools/packages/check.mjs packages/<key> [--build] [--load] [--shots <dir>] [--phone]
 // One line per finding (FAIL or warn), then a summary; exits 1 on any failure. --load needs Playwright with Chromium,
 // as the smoke test does (PLAYWRIGHT_MODULE, or `playwright` from node_modules; the failure says how to get it). --shots
@@ -28,6 +32,8 @@ import { strip, lint } from './lint.mjs';
 import { shellRelease } from '../lib/shell.mjs';
 // (the build's warnings on XDEF's controls, ctlWarnings: none where tools/engine/story.mjs cannot be read)
 const CTL_WARN = await import('../engine/story.mjs').then(m => m.ctlWarnings, () => null);
+// (T1) the story's words: the keys main.js names nowhere (tools/engine/text.mjs)
+const WORDS = await import('../engine/text.mjs').catch(() => null);
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..');
 const ARGS = process.argv.slice(2), opt = n => { const i = ARGS.indexOf(n); return i >= 0 ? ARGS[i + 1] : null; };
@@ -279,6 +285,11 @@ function storyCode(where, raw, whole) {
   // (F8: the warnings the build gives on XDEF's controls, here too, where an author reads the story's findings: a switch
   // named as a device's setting, a field driving a set that is no scene of explore mode; tools/engine/story.mjs)
   for (const w of CTL_WARN ? CTL_WARN(raw) : []) warn(where, w);
+  // (T1: words of src/text.json, pasted as TEXT, that main.js names nowhere: neither quoted whole, nor {key} in a label,
+  // nor under a prefix T is given with a value, nor a chapter's, tab's or scene's name the shared parts look up; a warning,
+  // since words looked up another way are named too: tools/engine/SPEC.md, "Translations as data (T1)")
+  const words = WORDS && WORDS.extract(raw), un = words ? WORDS.unused(words, raw) : [];
+  if (un.length) warn(where, `src/text.json has words the story names nowhere: ${un.slice(0, 12).join(', ')}${un.length > 12 ? ` and ${un.length - 12} more` : ''} (take them out, or name them: T('<key>'))`);
 }
 // where a line of main.js comes from: ' (src/sets/ring.js:41)', or '' when its text is not found exactly once
 function srcOf(raw, ln) {
@@ -495,7 +506,35 @@ async function load() {
       // and back to the story's start
       await p.evaluate(() => HOST.cur.peek('APP.enterStory(0)'));
       await settle(800);
-      console.log(`loaded ${name} on a ${vn} page: ${Math.round(T)} s of story, played, explored; the headset's panel painted ${painted} time${painted === 1 ? '' : 's'} (the story, ${tabs.length} tab${tabs.length === 1 ? '' : 's'})`);
+      // (T1) a story in more than one language (LANGS, its src/text.json): the switch on the page's story panel (a button a
+      // language), on the headset's main panel under the story (a region lang:<language>) and in explore mode's panes (the
+      // langRows chips, where the story puts them); each language put on as a press of the switch does (setLang, not kept:
+      // the device's choice is left alone), the panels painted in it, the story panel's words changed, and the first again
+      const langs = await p.evaluate(() => HOST.cur.peek("typeof LANGS !== 'undefined' && Array.isArray(LANGS) ? LANGS.slice() : []"));
+      let langNote = '';
+      if (langs.length > 1) {
+        const seen = await p.evaluate(() => HOST.cur.peek(`(() => { const XRp = XR.main; XR.stories = false; panelTick(XRp, performance.now(), true);
+          return { page: Array.from(document.querySelectorAll('#story [data-lang] button[data-lang]')).map(b => b.dataset.lang), xr: XRp.regions.filter(r => /^lang:/.test(r.id)).map(r => r.id.slice(5)), lang: LANG }; })()`));
+        if (seen.page.join() !== langs.join()) fail(at, `the language switch on the page's story panel shows ${seen.page.join(', ') || 'nothing'}, the story's languages ${langs.join(', ')}`);
+        if (seen.xr.join() !== langs.join()) fail(at, `the language switch on the headset's panel (its regions lang:<language>) shows ${seen.xr.join(', ') || 'nothing'}, the story's languages ${langs.join(', ')}`);
+        const first = seen.lang;
+        for (const l of langs.filter(x => x !== first)) {
+          const before = await p.evaluate(() => document.querySelector('#story').textContent);
+          await p.evaluate(x => HOST.cur.peek(`setLang(${JSON.stringify(x)}, false)`), l);
+          await settle(500);
+          const now = await p.evaluate(() => ({ lang: HOST.cur.peek('LANG'), text: document.querySelector('#story').textContent, on: (document.querySelector('#story [data-lang] button[aria-pressed="true"]') || {}).dataset }));
+          if (now.lang !== l || !now.on || now.on.lang !== l) fail(at, `the language ${l} put on (setLang): LANG ${now.lang}, the page's switch lit ${now.on ? now.on.lang : 'none'}`);
+          if (now.text === before) fail(at, `the language ${l} put on (setLang): the story panel's words did not change`);
+          if (await panel(p, at, `the story in ${l}`, `${name}-${vn}-panel-story-${l}.png`)) painted++;
+          await p.evaluate(() => HOST.cur.peek('APP.enterExplore()')); await settle(800);
+          if (await panel(p, at, `explore mode in ${l}`, `${name}-${vn}-panel-explore-${l}.png`)) painted++;
+          await p.evaluate(() => HOST.cur.peek('APP.enterStory(0)')); await settle(500);
+        }
+        await p.evaluate(x => HOST.cur.peek(`setLang(${JSON.stringify(x)}, false)`), first);
+        await settle(400);
+        langNote = `; the language switch on the page and the headset's panel, ${langs.join(', ')}, each put on and painted`;
+      }
+      console.log(`loaded ${name} on a ${vn} page: ${Math.round(T)} s of story, played, explored; the headset's panel painted ${painted} time${painted === 1 ? '' : 's'} (the story, ${tabs.length} tab${tabs.length === 1 ? '' : 's'})${langNote}`);
     } catch (e) { fail(at, e.message.split('\n')[0]); }
     for (const e of [...new Set(errs)]) fail(at, 'console: ' + e);
     await c.close();

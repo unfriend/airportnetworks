@@ -76,6 +76,13 @@ cannot know say `FILL IN`, and `check.mjs` warns until you write them. By hand, 
   (`cue`), and the narration's timing (`narration`, F6: the story's own clock, `[[0, 0], [40, 40]]`, until
   `node tools/voice/narrate.mjs <key>` writes a synthetic voice's; its last pair moves with the last chapter's end). Retime it in the studio's lane view on a copy of the story and bake it back (`node tools/engine/bake.mjs
   <key>`), or edit it here; `bake.mjs` writes it in its one form (a chapter and an event a line).
+- `text.json` (T1, 9 December 2026): the story's words, each by its key in each of its languages, English only here
+  (`"langs": ["en"]`): the chapters' names (`ch.title`, `ch.grow`, as `timeline.json` names them), every panel line
+  (`title.lede` ...), the label's words (`lbl.set`, which `timeline.json`'s label names as `{lbl.set}`), the tab and the
+  scene (`tab.scenes`, `scene.orb`, `scene.orb.about`) and the two controls' labels (`x.size`, `x.core`). The build checks
+  it and pastes it into `main.js` as `TEXT`; the story reads it by `T('<key>', ...values)`. A second language is a column
+  more, every key in it (the build refuses a key without it), and then a switch shows on the page and the headset's
+  panel (`tools/packages/AUTHORING.md`, section 15; `tools/engine/SPEC.md`, "Translations as data (T1)").
 - `engine/e3_story.js` (content only since 8 December 2026, F3): `//#use @story-std` first (the chapters from the data,
   the params, views, camera, labels and the timeline: `tools/engine/SPEC.md`, "The standard story and explore mode"),
   then `NARROW`, the numbers the story quotes (`FACTS`) and each chapter's text in `buildStory`, its lines named for the

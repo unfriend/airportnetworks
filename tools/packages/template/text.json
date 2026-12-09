@@ -1,0 +1,24 @@
+{
+  "about": "The story's words, each by its key in each of its languages: the build pastes them as TEXT and the story reads them by T('<key>') (tools/engine/SPEC.md, \"Translations as data (T1)\"; tools/packages/AUTHORING.md, section 15). The first language is the one the story is written in. A language more: add its code to langs and its words to every key (the build refuses a key without it); a second language shows a switch on the panel, page and headset alike. ch.<key> is a chapter's name (in the first language the same as timeline.json's), tab.<key> a tab's, scene.<set> and scene.<set>.about a scene's name and words, lbl.* a label's words ({lbl.set} in a timeline label), x.* a control's; {0}, {1} ... are the numbers and names the story fills in.",
+  "langs": ["en"],
+  "strings": {
+    "ch.title": { "en": "Hello" },
+    "ch.grow": { "en": "Grow" },
+    "title.lede": { "en": "A story package, made from the template" },
+    "title.points": { "en": "{0} points gather into a ball." },
+    "title.set.name": { "en": "A set" },
+    "title.set": { "en": "one 3D scene, faded in and out by the story" },
+    "title.copy": { "en": "Copy tools/packages/template to packages/&lt;key&gt;/src and make it yours." },
+    "title.credits": { "en": "Made with the app's kit and engine." },
+    "grow.title": { "en": "It grows" },
+    "grow.spread": { "en": "The ball spreads out as a param of its set is keyed on the timeline." },
+    "grow.explore": { "en": "Explore mode follows: the set's controls as buttons." },
+    "grow.go": { "en": "Explore" },
+    "lbl.set": { "en": "<b>A set</b> · its points" },
+    "tab.scenes": { "en": "Scene" },
+    "scene.orb": { "en": "Orb" },
+    "scene.orb.about": { "en": "The template's set: points in a ball. Grow and spread them." },
+    "x.size": { "en": "Size" },
+    "x.core": { "en": "Core" }
+  }
+}

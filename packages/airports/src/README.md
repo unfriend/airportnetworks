@@ -64,6 +64,9 @@ build used to write (`build.mjs --full <file>` writes that program, `--full -` t
   the hand-written story; `ends`, where each chapter's words end in the human recording, measured; its `about` says how;
   never written by `tools/voice/narrate.mjs`; the test pins both; `tools/engine/SPEC.md`, "The narration as data"). A
   copy's Timing in the studio shows the spoken lines as a lane of their own, read only, against the events.
+- `text.json` (T1, 9 December 2026): the story's words by key, English only (`"langs": ["en"]`), 157 keys: the
+  chapters' names (`ch.*`, as `timeline.json` names them), every panel line, the tabs and scenes, the panes' words and
+  their errors, the headset keyboard's words (`kbd.*`); read by `T('<key>')` ("The story's words as data", below).
 - `engine/e3_story.js`: the narration's timing taken from `timeline.json` (`//#use tlNarration`: `NARRATION_SYNC` and
   `NARRATION_ENDS`, copies of the file's; `needs` 321), `buildStory` (the panel's words, `@chapters` and its growing bars, the highlights, then `tlRun`:
   the data's events, and the code for what is worked out: the airports' labels, the path's keys, labels, legs and cues,
@@ -300,3 +303,28 @@ parts pasted where its own were, the two `XDEF` entries, the two clamps, the ±1
 `panelsame.mjs` and `xrsame.mjs` against v338: none differ; the page's two sliders driven in both copies (`&k=37`, the
 closures dragged to 120, the route lines to 1.234 and 0): the state's JSON and the panes' HTML the same at every step.
 Untested in a worn headset: the closures' slider and its steps, the route lines' − and +.
+
+## The story's words as data (T1, 9 December 2026)
+
+Its words are `src/text.json`, by key, English only (`tools/engine/SPEC.md`, "Translations as data (T1)";
+`tools/packages/AUTHORING.md` 15; `needs` 350). What changed:
+
+- `engine/e3_story.js` takes the group `@lang` and `tlChapters~2`, `label~2` on lines of their own; the panel's text is
+  `storyHTML()`, each line's words `T('<key>')` (numbers by `num()` or the kit's `fmt`, as before), written by
+  `storyPanel` (the part `panelWrite` in `buildStory` where `@chapters` stood); the legend is a part of that text, and the
+  growing bars are `storyItems()`, which `storyPanel` calls, so both come again with the panel.
+- `engine/e4_explore.js`: the tabs, scenes, pane rows, chips, errors and the two sliders' labels (`() => T('cl.closed')`,
+  `() => T('bar.routes')`) by key; the colour, pillar, mode and bar words by a prefix (`T('color.' + c)`).
+- `engine/e6_panels.js`: the keyboard's hint, noun, tip and the pair's words are getters, read as the keyboard is drawn.
+- `engine/e7_app.js`: `narrationName narrationFile~2 hasNarration~2 audioInit~2 audioLang` (a recording a language:
+  `audio/narration-<code>.mp3` beside `audio/narration.mp3`, which stays the first language's).
+
+Still English, not in the file: the cities' and airports' names (the data), the communities' names (`COMM_NAMES`, the
+data), `sets/model.js`'s own words (never changed), and the shell's and engine's words (the mode button among them).
+With one language nothing shows a switch, and every pixel, panel and value is as before: `same.mjs` (desk and phone),
+`panelsame.mjs` (57 moments, 419 clicks), `xrsame.mjs` (14,430 values), `shot.mjs airports globe` and the page's texts
+and `collabState()` in 19 steps against `10bd0015`: none differ. `collab.state()`, `shape.json`, `COLLAB_V` 1,
+`timeline.json` and `FORMAT` are unchanged. A German column is a column of `text.json` and a recording,
+`audio/narration-de.mp3`, timed to the English chapters. The studio's Voice lane reads a line's words from `main.js`
+and finds none of airports' spoken lines until the studio reads `T('<key>')` (`tools/engine/SPEC.md`, "Translations
+as data (T1)", the proof).

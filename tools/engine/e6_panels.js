@@ -1231,3 +1231,15 @@ const sigFootX = () => paneRows('bar').filter(r => r.only !== 'page' && !(r.when
 // explore mode's pane for each tab (drawExplorePane): the tab's rows in PANES (drawPane); a story with panes of its own
 // too writes its own drawTabPane, calling drawPane(X.tab, ...) for the tabs it describes
 function drawTabPane(ctx, P, x, y, W, bottom) { drawPane(X.tab, ctx, P, x, y, W, bottom); }
+//#part drawMainFoot
+// (T1) under the story on the headset's main panel (drawMain): the line and the hint, as drawMain draws them where a story
+// states no drawMainFoot, and with more than one language (LANGS) the language switch at the hint's right, a button a
+// language, lit for the one on show (setLang); under explore mode nothing, its switch being a row of its panes (langRows).
+// So a story with one language draws exactly what it drew before
+function drawMainFoot(ctx, P, story) {
+  if (!story) return;
+  const L = typeof LANGS !== 'undefined' && LANGS.length > 1 ? LANGS : [], bw = 78, sw = L.length ? L.length * (bw + 8) + 12 : 0;
+  ctx.fillStyle = VC.line; ctx.fillRect(36, P.h - 96, P.w - 72, 2);
+  textBlock(ctx, HOST.room && HOST.room.inRoom() ? HOST.room.gripHint : xrHint(), 44, P.h - 74, P.w - 88 - sw, 22, 30, VC.faint);
+  L.forEach((l, i) => vButton(ctx, P, 'lang:' + l, P.w - 44 - (L.length - i) * (bw + 8) + 8, P.h - 82, bw, 56, l.toUpperCase(), () => setLang(l), { on: LANG === l, px: 24 }));
+}
