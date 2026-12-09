@@ -3540,7 +3540,16 @@ most), `bar(W, frac, out)` (the longest round length within `frac` of a view `W`
   load and 31 at the end (before: 29, then 38 by the first frame, 40 at the end); from 20 to 28 s and from 61 to 70 s no
   program linked and no picture sent (before: the note's link and eight pictures at 24.9 to 27.1 s, the surface's 6.2 ms
   link at 68.7 s and the protein's label at 69.0 s), after a seek straight to 63 s too; the organs' labels made at 13.6 s,
-  one a frame (`test-zoom.mjs`, "the warm").
+  one a frame (`test-zoom.mjs`, "the warm"). A compile `primeStep` makes for `PRIME.warm` is a whole link, 1 to 13 ms on a
+  Quest, in its frame: while the frame is already more than 4 ms into its work (`performance.now() - lastNow`, from the
+  story's frame time) it goes back to the end of the queue, at most 30 times, then is compiled anyway, still well before its
+  level shows; a long one can still miss a frame at 120 Hz, alone rather than beside the level's first frame, so a level's
+  materials are best made with its set and its switch-to materials named in `userData.alt` (compiled in the load). The
+  story's `dispose` lets the queue go (`PRIME.off`, `PRIME.q` emptied: its items hold the story's objects and materials) and
+  disposes each object's `userData.alt` with its own material (compiled at the load now, or the shell's renderer would
+  keep their programs). In a headset a label that cannot be made ahead (its words or its picture throw) is left to be made
+  as it shows, as before, and never tried ahead again; a set label with no words takes no turn (a fixed one is never made
+  ahead, one whose words come later is made once they have come).
 
 ### The Zoom tab (`e4_explore`, the group `@zoom-pane`)
 

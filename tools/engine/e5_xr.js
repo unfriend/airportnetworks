@@ -922,8 +922,11 @@ function xrUpdate(S) {
   // card (compileLate) then, not on the frame it first shows (the zoom starter's organ names, seven pictures in one frame of
   // a headset; its protein's name, beside the dithered surface's link). A timed label any time before its time where its
   // set says labelsAhead (a zoom: a chip or a seek may put its view at any level, and it has a timed label or so a beat);
-  // a set label once its set says it will show soon (its warm(S): a zoom's next level), tried once (wt): one with no words
-  // yet is made as it shows. Other stories' labels are made as they show, as before
+  // a set label once its set says it will show soon (its warm(S): a zoom's next level), made once (wt). A label with no
+  // words takes no turn: a fixed one is never made ahead, one whose words come later (its text a function, read at most
+  // ten times a second, labelText) is made once they have come. One that cannot be made ahead (its words or picture
+  // throw) is left to be made as it shows, as before, and never tried ahead again (ah, wt): the failure stays where it
+  // was, on the frame it shows, not on every frame from the first. Other stories' labels are made as they show, as before
   let lw = XR.lm === 'hidden';
   for (let i = 0; i < ST.labels.length; i++) {
     const L = ST.labels[i];
@@ -933,15 +936,18 @@ function xrUpdate(S) {
     if (L.ah === undefined) L.ah = !!(GL.sets[L.set] && GL.sets[L.set].labelsAhead);
     if (lw || !L.ah || a > 0.001 || !(ts < L.tIn) || L.sprite || L.sign) continue;
     lw = true;
-    (XR.lm === 'fixed' ? labelSign(L) : labelSprite(L)).visible = false;
+    try { (XR.lm === 'fixed' ? labelSign(L) : labelSprite(L)).visible = false; } catch (e) { L.ah = false; hideLabelXR(L); }
   }
   for (let i = 0; i < LBL.sets.length; i++) {
     const L = LBL.sets[i], a = setLabelAlpha(L, S);
     placeLabelXR(L, a, S);
     if (lw || a > 0.001 || !L.warm || L.wt || L.sprite || L.sign || !L.warm(S)) continue;
-    lw = true; L.wt = 1;
-    if (L.fn && typeof labelText === 'function') labelText(L);
-    if (!L.none) (XR.lm === 'fixed' ? labelSign(L) : labelSprite(L)).visible = false;
+    try {
+      if (L.fn && typeof labelText === 'function') labelText(L);
+      if (L.none) { if (!L.fn) L.wt = 1; continue; }
+      lw = true; L.wt = 1;
+      (XR.lm === 'fixed' ? labelSign(L) : labelSprite(L)).visible = false;
+    } catch (e) { lw = true; L.wt = 1; hideLabelXR(L); }
   }
   for (let i = 0; i < LBL.extra.length; i++) {
     const L = LBL.extra[i];

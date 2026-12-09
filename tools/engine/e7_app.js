@@ -942,9 +942,13 @@ return {
     LOAD.gone = true; clearTimeout(LOAD.t); clearTimeout(xrMsg.t);
     if (GL.mo) GL.mo.disconnect();
     if (XR.session) XR.session.removeEventListener('visibilitychange', xrVisibility);
+    // (S4's warm) nothing more sent to the card for a story that has gone: its queue let go (PRIME.warm's items hold its
+    // objects and materials), and an object's other materials (userData.alt, compiled at the load since) disposed with its
+    // own, or the shell's renderer would keep their programs
+    if (typeof PRIME !== 'undefined') { PRIME.off = true; PRIME.q.length = 0; }
     if (GL.scene) GL.scene.traverse(o => {
       if (o.geometry) o.geometry.dispose();
-      if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture) u.value.dispose(); m.dispose(); });
+      if (o.material) [].concat(o.material, o.userData && Array.isArray(o.userData.alt) ? o.userData.alt.filter(m => m && m.isMaterial) : []).forEach(m => { if (m.map) m.map.dispose(); if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture) u.value.dispose(); m.dispose(); });
     });
   },
 };

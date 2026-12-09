@@ -2150,7 +2150,11 @@ coming in has its pictures sent and anything still uncompiled compiled, one thin
 made then, hidden, one a frame, and the story's timed labels on the zoom from the start. `ZOOM.warm` is that distance in
 decades of the view (2 unsaid; 0 turns it off). Headless in the pretend Quest the starter now links no shader after its
 first frame and sends no picture from 20 to 28 s or from 61 to 70 s (`tools/engine/SPEC.md`, "The zoom drawn", the warm);
-what the two moments cost on a worn Quest 3 is the bench's to say (`bench.mjs whole <key>`).
+what the two moments cost on a worn Quest 3 is the bench's to say (`bench.mjs whole <key>`). The load is where a shader
+costs nothing seen: a shader compiled while the story runs is a whole link, 1 to 13 ms on a Quest, in one frame. The zoom
+waits for a frame not already busy for it (at most 30 tries), well before the level shows, but a long link can still cost
+a frame at 120 Hz. So make a level's materials when its set is made, not later in its update, and name the ones an object
+switches to in `userData.alt`: then the load compiles them all and the warm finds nothing left to link.
 
 The set harness draws it alone: `node tools/engine/shot.mjs <key> zoom --p zoom_z:0.6,body_org:7,body_names:1` (the
 person, the scale bar at 1 m), `--p zoom_z:-4.6,cell_org:10,cell_prot:1` (the cell, at 10 µm). Pictures of the story come

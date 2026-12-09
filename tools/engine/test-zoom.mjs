@@ -380,6 +380,25 @@ ok(WR.every(r => !r.bad.length && r.calls === 4 && r.left === 0),
   J(WR.map(r => [r.bad, r.fw, r.fr, r.fl, r.calls, r.left])));
 ok(W0.calls === 0 && W0.bad.filter(b => /on the card/.test(b)).length === 3 && W0.bad.includes('labelsAhead not set'),
   'the warm: warm 0 does none of it (a hidden level\'s first frame on show then compiles and sends: what the check above would see)', J(W0.bad));
+// (a queued material's link waits for a frame not already 4 ms into its work, counted from the frame's own time, lastNow:
+// put back at the end of the queue, a picture behind it sent meanwhile, at most 30 times, then compiled anyway; with no
+// frame time (0, or none at all as above) at once)
+const linkWait = since => {
+  const props = new WeakMap(), PP = { get: o => { let v = props.get(o); if (!v) props.set(o, v = {}); return v; } }, log = [];
+  const R = { properties: PP, xr: { enabled: false, isPresenting: true }, outputEncoding: THREE.LinearEncoding, autoClear: true,
+    compile(sc) { sc.traverse(o => { for (const m of [].concat(o.material || [])) { PP.get(m).currentProgram = {}; log.push('link'); } }); },
+    initTexture(t) { PP.get(t).__version = t.version; log.push('picture'); }, getRenderTarget: () => null, setRenderTarget() {}, render() {} };
+  const lastNow = since === null ? 0 : performance.now() - since;
+  const XL = new Function('THREE', 'GL', 'lastNow', take('e2_scene', ['PRIME', 'primeStep']) + '\nreturn { PRIME, primeStep };')(THREE, { renderer: R, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera() }, lastNow);
+  const me = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()), alt = new THREE.MeshBasicMaterial(), t = new THREE.Texture({ width: 8, height: 8 });
+  t.needsUpdate = true; XL.PRIME.q.push({ o: me, m: alt }, t);
+  let f = 0;
+  for (; f < 40 && !PP.get(alt).currentProgram; f++) XL.primeStep(1 / 120);
+  return { f, log: log.slice(0, 2), left: XL.PRIME.q.length, back: me.material !== alt };
+};
+const LW = [linkWait(null), linkWait(10)];
+ok(LW[0].f === 1 && J(LW[0].log) === J(['link']) && LW[1].f === 32 && J(LW[1].log) === J(['picture', 'link']) && LW[1].left === 0 && LW.every(r => r.back),
+  'the warm: a material\'s link waits for a frame not already 4 ms into its work (put back at the end of the queue, the picture behind it sent first; at most 30 times, then compiled anyway); with no frame time at once', J(LW));
 
 // ---- the real levels: bodySet, cellSet and two protSets as the template makes them (its options, sets/zoom.js), in a zoom
 // with its levels' own parts: a ray on each names its thing, and the words the tab gives the thing selected (text with

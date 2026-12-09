@@ -119,6 +119,11 @@ function primeStep(dt) {
     sc.fog = sl ? sl.fog : null; sc.environment = sl ? sl.environment : null;
     if (!o.isObject3D) {   // (PRIME.warm's { o, m }: m compiled as o draws it, o's own material put back at once)
       if (r.properties.get(o.m).currentProgram) return;
+      // (a link, 1 to 13 ms on a Quest, all of it in this frame: not in a frame already more than 4 ms into its work,
+      // counted from its own time (lastNow, the story's frame); put back at the end of the queue instead, at most 30 times,
+      // then compiled anyway, still well before its level shows (ZOOM.warm's decades ahead). A long link may still miss a
+      // frame at 120 Hz, alone rather than beside the level's first frame; a frame time that reads oddly only moves it later)
+      if (typeof lastNow === 'number' && lastNow > 0 && performance.now() - lastNow > 4 && (o.n = (o.n || 0) + 1) <= 30) { PRIME.q.push(o); return; }
       const ob = o.o;
       sc.children.push({ traverse: f => { const m0 = ob.material; ob.material = o.m; try { f(ob); } finally { ob.material = m0; } }, traverseVisible() {} });
       r.compile(sc, GL.camera);
