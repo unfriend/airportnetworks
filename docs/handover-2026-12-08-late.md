@@ -141,9 +141,9 @@ change; its long explore frame is not a collection, cause open).
 2. Row M2b, what is left: the panel's whole repaint in a text frame and `updateStoryDOM`'s page layout while a headset
    presents (the ovary's rare long explore frame was traced at 05:47, part 45: not caught, outside the story's script; one
    coincidence with the hand input left open).
-3. Row L4: `run together` on all four headsets once the owner says q3u may join.
+3. Row L4: `run together` on all four headsets (q3u allowed since 08:39 on 9 December, "use it for now"), once q3x is free.
 4. (Done at 05:47: the meme set's near node x4 rows are the scene's height, part 44.)
-5. Rows S1 to S5 (the standards, framework only), one at a time.
+5. Rows S1 to S5: S1 done (v351), S2 building; then **no new builds** (the owner, 9 December, morning): after S2 and its headset run, every md file checked and brought up to date; S3 to S5 wait for the owner.
 
 Before each release run the cheap checks: `node --check`, the builds' `--check`, `scan.mjs --check` and `release.mjs
 --check`. The full suites run only before `main` moves.
@@ -395,3 +395,7 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   detail 1) and the overlay cleared; nothing committed. `wf_047916d1-2e8` builds row S2 (proteins as a standard, framework
   only) on `std-prot` from 7fae5fc0 (a reader, an Opus builder, review, fix round); a shell release follows. No push while
   the overlay holds: a push restarts the relay and drops it.
+- **08:39** The owner's answers (multiple choice): q3u may be used until the owner asks for it back ("use it for now");
+  after S2's release and its headset run, **no new builds**: every md file checked and brought up to date; `bliss-xp` on
+  the relay left for the owner ("maybe its just too many items"); `main` decided later. Next: the four-headset room run
+  (row L4) once the cell measurement frees q3x.
