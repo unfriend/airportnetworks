@@ -179,8 +179,9 @@ const FRAME = {};
 // show each set as far as S fades it in, and let the visible ones update (the hidden ones idle); in the story a set
 // may be turned to meet the camera (see buildCamera)
 function updateSets(S, t, dt, story) {
-  for (const k of SET_ORDER) {
-    const s = GL.sets[k], a = S[k + '_a'] || 0;
+  const ak = updateSets.ak || (updateSets.ak = SET_ORDER.map(k => k + '_a'));   // (the names kept, an indexed loop: no garbage a frame, M5)
+  for (let i = 0; i < SET_ORDER.length; i++) {
+    const k = SET_ORDER[i], s = GL.sets[k], a = S[ak[i]] || 0;
     s.group.rotation.y = story ? setYaw(k, t) * D2R : 0;
     s.setAlpha(a);
     if (a > 0.003) s.update(S, t, dt);
@@ -213,8 +214,9 @@ function track(o, x, w, g, dz, gain, top, dt) {
 // show each set as far as S fades it in, and let the visible ones update; in the story a set
 // may be turned to meet the camera (see buildCamera)
 function updateSets(S, t, dt, story) {
-  for (const k of SET_ORDER) {
-    const s = GL.sets[k], a = S[k + '_a'] || 0;
+  const ak = updateSets.ak || (updateSets.ak = SET_ORDER.map(k => k + '_a'));   // (the names kept, an indexed loop: no garbage a frame, M5)
+  for (let i = 0; i < SET_ORDER.length; i++) {
+    const k = SET_ORDER[i], s = GL.sets[k], a = S[ak[i]] || 0;
     s.group.rotation.y = story ? setYaw(k, t) * D2R : 0;
     s.setAlpha(a);
     if (a > 0.003) s.update(S, t, dt);
@@ -226,8 +228,9 @@ function updateSets(S, t, dt, story) {
 // may be turned to meet the camera (see buildCamera)
 function updateSets(S, t, dt, story) {
   const hid = [];
-  for (const k of SET_ORDER) {
-    const s = GL.sets[k], a = S[k + '_a'] || 0;
+  const ak = updateSets.ak || (updateSets.ak = SET_ORDER.map(k => k + '_a'));   // (the names kept, an indexed loop: no garbage a frame, M5)
+  for (let i = 0; i < SET_ORDER.length; i++) {
+    const k = SET_ORDER[i], s = GL.sets[k], a = S[ak[i]] || 0;
     s.group.rotation.y = story ? setYaw(k, t) * D2R : 0;
     s.setAlpha(a);
     if (a > 0.003) s.update(S, t, dt);

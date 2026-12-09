@@ -444,8 +444,9 @@ function pickMemo(o, d, fn, a, b) {
   K.length = 0;
   if (typeof pickSig !== 'function' || pickSig(K) === false) return fn(a, b);
   K.push(o.x, o.y, o.z, d.x, d.y, d.z);
-  for (const e of GL.world.matrixWorld.elements) K.push(e);
-  for (const k of SET_ORDER) for (const e of GL.sets[k].group.matrixWorld.elements) K.push(e);
+  const W = GL.world.matrixWorld.elements;   // (indexed: for...of made garbage a controller a frame, M5)
+  for (let i = 0; i < 16; i++) K.push(W[i]);
+  for (let k = 0; k < SET_ORDER.length; k++) { const E = GL.sets[SET_ORDER[k]].group.matrixWorld.elements; for (let i = 0; i < 16; i++) K.push(E[i]); }
   for (let j = 0; j < 2; j++) {
     const P = PKM.k[j];
     if (P.length !== K.length) continue;
@@ -870,14 +871,16 @@ function xrBegin(frame, dt) {
   }
   GL.rig.updateMatrixWorld(true);
   _xinv.copy(GL.world.matrixWorld).invert();
-  for (const c of XR.ctrls) xrPoint(c, dt);
+  for (let i = 0; i < XR.ctrls.length; i++) xrPoint(XR.ctrls[i], dt);   // (indexed loops in the per-frame parts: for...of made garbage a frame, M5)
   // away from its station in a shared room the story waits, silent (hidden in xrUpdate, not pointable in xrPoint); a
   // pause made here is not the room's (the shell takes no clock or state from a headset that is not at a station)
   if (xrAway() || xrCards()) { APP.playing = false; SLIDE.tail = null; }
   xrPointed(frame, ref);
-  for (const P of XR.panels) {
+  for (let j = 0; j < XR.panels.length; j++) {
+    const P = XR.panels[j];
     let hv = null;
-    for (const c of XR.ctrls) {
+    for (let i = 0; i < XR.ctrls.length; i++) {
+      const c = XR.ctrls[i];
       if (c.hover && c.hover.kind === 'panel' && c.hover.P === P) { const r = P.at(c.hover.x, c.hover.y); if (r) hv = r.id; }
     }
     P.hover = hv;
@@ -910,13 +913,15 @@ function xrUpdate(S) {
   // labels in 3D: each sign turns to you (placeLabelXR) from the world's frame back to the rig's, where your head is
   XR.signL.copy(GL.world.quaternion).invert();
   GL.rig.worldToLocal(XR.signH.copy(XR.head));
-  const story = APP.mode === 'story';
-  for (const L of ST.labels) {
-    if (story) placeLabelXR(L, fadeVal(storyT(APP.t), L.tIn, L.tOut, 0.5) * (S[L.set + '_a'] > 0.5 ? 1 : 0), S);
+  const story = APP.mode === 'story', ts = story ? storyT(APP.t) : 0;
+  for (let i = 0; i < ST.labels.length; i++) {
+    const L = ST.labels[i];
+    if (story) placeLabelXR(L, fadeVal(ts, L.tIn, L.tOut, 0.5) * (S[L.sa || (L.sa = L.set + '_a')] > 0.5 ? 1 : 0), S);
     else hideLabelXR(L);
   }
-  for (const L of LBL.sets) placeLabelXR(L, setLabelAlpha(L, S), S);
-  for (const L of LBL.extra) {
+  for (let i = 0; i < LBL.sets.length; i++) placeLabelXR(LBL.sets[i], setLabelAlpha(LBL.sets[i], S), S);
+  for (let i = 0; i < LBL.extra.length; i++) {
+    const L = LBL.extra[i];
     if (!story) placeLabelXR(L, xrExtraAlpha(L), S);
     else hideLabelXR(L);
   }
@@ -924,7 +929,7 @@ function xrUpdate(S) {
   const now = performance.now();
   XR.landN = 0;   // (the Stories screen's cards drawn for the first time this frame: panelTick)
   // (a panel kept hidden, P.want false, returns at once in panelTick but for the story's two: only those are called)
-  for (const P of XR.panels) if (P.want !== false || P === XR.main || P === XR.foot) panelTick(P, now);
+  for (let i = 0; i < XR.panels.length; i++) { const P = XR.panels[i]; if (P.want !== false || P === XR.main || P === XR.foot) panelTick(P, now); }
 }
 //#part xrExtraAlpha
 // how much an explore label of the story's own (LBL.extra) shows in the headset
@@ -1214,7 +1219,7 @@ function xrSetup() {
 // a new canvas and texture at every change stalled a headset's GPU; pointing at nothing hides it
 function xrTip(S) {
   let h = null;
-  if (APP.mode === 'explore') for (const c of XR.ctrls) if (c.hover && c.hover.kind === 'globe' && c.hover.pk) { h = c.hover; break; }
+  if (APP.mode === 'explore') for (let j = 0; j < XR.ctrls.length; j++) { const c = XR.ctrls[j]; if (c.hover && c.hover.kind === 'globe' && c.hover.pk) { h = c.hover; break; } }   // (indexed: M5)
   const id = h ? JSON.stringify(h.pk) + X.scene : '', now = performance.now();
   // (v236) new words at most every 100 ms (XR.tipT): a fast sweep changed them about 45 times a second, each a redraw and
   // upload of the tip's canvas and a missed frame; held, the tip keeps its last words (a hidden one stays hidden) and
@@ -1246,7 +1251,7 @@ function xrPoint(c, dt) {
   // (the panels on show gathered into one kept array and their hits into another, each frame: no new arrays or closures)
   const pv = XR.pvis || (XR.pvis = []), hs = XR.phits || (XR.phits = []);
   pv.length = 0; hs.length = 0;
-  for (const m of XR.panelMeshes) if (m.visible) pv.push(m);
+  for (let i = 0; i < XR.panelMeshes.length; i++) if (XR.panelMeshes[i].visible) pv.push(XR.panelMeshes[i]);   // (indexed: M5)
   XR.raycaster.intersectObjects(pv, false, hs);
   // then the shared room's own things (its panel, the other stations, a calibration), if nearer than a panel
   const sh = HOST.collab.ray(c.i, c.o, c.d, hs.length ? hs[0].distance : Infinity);
@@ -1256,7 +1261,7 @@ function xrPoint(c, dt) {
   else if (hs.length) {
     const h = hs[0];
     let P = null;
-    for (const q of XR.panels) if (q.mesh === h.object) { P = q; break; }
+    for (let i = 0; i < XR.panels.length; i++) if (XR.panels[i].mesh === h.object) { P = XR.panels[i]; break; }
     hit = { kind: 'panel', P, x: h.uv.x * P.w, y: (1 - h.uv.y) * P.h, point: h.point };
     dist = h.distance;
   } else if (!XR.stories) {
@@ -1333,7 +1338,7 @@ function xrTip() {}
 // The same 100 ms rule (v236) and the one tip kept for the session (v235) as xrTip
 function xrTip(S) {
   let i = -1;
-  if (APP.mode === 'explore') for (const c of XR.ctrls) if (c.hover && c.hover.kind === 'globe' && c.hover.i >= 0) { i = c.hover.i; break; }
+  if (APP.mode === 'explore') for (let j = 0; j < XR.ctrls.length; j++) { const c = XR.ctrls[j]; if (c.hover && c.hover.kind === 'globe' && c.hover.i >= 0) { i = c.hover.i; break; } }   // (indexed: M5)
   const now = performance.now();
   if (i !== XR.tipI && (i < 0 || now - XR.tipT >= 100)) {
     XR.tipI = i;

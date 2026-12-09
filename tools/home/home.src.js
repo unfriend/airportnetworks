@@ -305,7 +305,8 @@ function loop(t, f) {
   if (XR.landRev !== HOST.listRev) quietly(xrLandingCards);
   XR.landN = 0;
   const hb = bands() ? XR_LAND.hb : null;   // (v274: whole, or the bench's bands)
-  for (const P of XR.land) {
+  for (let j = 0; j < XR.land.length; j++) {   // (indexed: for...of made garbage a frame, M5)
+    const P = XR.land[j];
     let hv = null;
     for (let i = 0; i < 2; i++) { const h = H.hov[i]; if (h && h.P === P && h.r && fresh(h)) hv = h.r.id; }
     P.hover = hv; P.want = H.show;
@@ -445,7 +446,8 @@ function hosted(hook) {
   // screen opens in the cards stay as they are and are looked at the next frame, whatever the throttle, where the rays are
   // (a card whose look changed while hidden shows its old look one frame longer)
   const hb = bands() ? XR_LAND.hb : null, flip = H.show && !H.wasShow;
-  for (const P of XR.land) {
+  for (let j = 0; j < XR.land.length; j++) {   // (indexed: for...of made garbage a frame, M5)
+    const P = XR.land[j];
     let hv = null;
     for (let i = 0; i < 2; i++) { const h = H.hov[i]; if (h && h.P === P && h.r && fresh(h)) hv = h.r.id; }
     if (H.show && !flip) P.hover = hv;
@@ -515,7 +517,7 @@ function warmTick(s, now, away) {
   // drawn yet, or drawn and not sent; else, now and then, the next card looked at again
   let P = H.wUp, sweep = false;
   if (P && !(XR.land.includes(P) && P.nd && !onGpu(P))) P = H.wUp = null;
-  if (!P) for (const Q of XR.land) if (!Q.wBad && (!Q.nd || !onGpu(Q) || Q.wUsed !== Q.tex.version)) { P = Q; break; }
+  if (!P) for (let i = 0; i < XR.land.length; i++) { const Q = XR.land[i]; if (!Q.wBad && (!Q.nd || !onGpu(Q) || Q.wUsed !== Q.tex.version)) { P = Q; break; } }   // (indexed: M5)
   if (!P) { if (now < H.wSweep) return; sweep = true; P = XR.land[H.wK % XR.land.length]; if (P.wBad) { H.wK++; return; } }
   const fr = s && s.frameRate > 0 ? 1000 / s.frameRate : 0, per = Math.max(H.wMin, 0.9 * fr);
   if (!(dt > 0 && dt < per * WARM.slow + 1)) { H.wWhy = 'late'; return; }   // (only after a frame that came on time)

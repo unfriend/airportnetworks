@@ -6908,14 +6908,14 @@ function storyT(t) {
   const W = NARRATION_SYNC;
   if (t <= 0) return 0;
   for (let i = 1; i < W.length; i++) {
-    if (t <= W[i][0]) { const [n0, o0] = W[i - 1], [n1, o1] = W[i]; return o0 + (o1 - o0) * (t - n0) / (n1 - n0); }
+    if (t <= W[i][0]) { const a = W[i - 1], b = W[i]; return a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]); }
   }
   return W[W.length - 1][1] + (t - W[W.length - 1][0]);
 }
 function narrT(o) {
   const W = NARRATION_SYNC;
   for (let i = 1; i < W.length; i++) {
-    if (o <= W[i][1]) { const [n0, o0] = W[i - 1], [n1, o1] = W[i]; return n0 + (n1 - n0) * (o - o0) / (o1 - o0); }
+    if (o <= W[i][1]) { const a = W[i - 1], b = W[i]; return a[0] + (b[0] - a[0]) * (o - a[1]) / (b[1] - a[1]); }
   }
   return W[W.length - 1][0] + (o - W[W.length - 1][1]);
 }
@@ -6923,7 +6923,7 @@ let T_END = NARRATION_SYNC[NARRATION_SYNC.length - 1][0];
 const CH = [{ key: 'studio', name: 'Your own scenes', a: 0, b: 5 }];
 CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); });
 const C = Object.fromEntries(CH.map(c => [c.key, c]));
-const DEF = {};
+const DEF = {}, DEFK = [];
 function buildDefaults() {
   for (const k of SET_ORDER) Object.assign(DEF, GL.sets[k].params);
   for (const k of SET_ORDER) DEF[k + '_a'] = 0;
@@ -6943,11 +6943,12 @@ function evalTrack(n, t) {
   }
   return ks[ks.length - 1][1];
 }
-function storyState(t) {
-  const s = {};
-  for (const n in DEF) s[n] = evalTrack(n, t);
+function storyState(t, out) {
+  const s = out || {};
+  for (let i = 0; i < DEFK.length; i++) { const n = DEFK[i]; s[n] = evalTrack(n, t); }
   return s;
 }
+function storyOwn() { return storyState.own || (storyState.own = {}); }
 const fadeVal = (t, a, b, d) => (t <= a || t >= b ? 0 : Math.min(smooth((t - a) / d), smooth((b - t) / d)));
 const ST = { labels: [], items: [] };
 const view = (k, name) => { const c = GL.sets[k].cam; return (c[name] || c.default).slice(); };
@@ -7025,7 +7026,7 @@ function labelSet(L, txt) {
   labelRedraw(L);
 }
 const setLabelAlpha = (L, S) => {
-  const a = S[L.set + '_a'] || 0;
+  const a = S[L.sa || (L.sa = L.set + '_a')] || 0;
   if (a < 0.5 || (L.minor && !GL.wide && !XR.on)) return 0;
   return (2 * a - 1) * clamp(L.alpha ? L.alpha(S) : 1, 0, 1);
 };
@@ -31732,7 +31733,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'bc4bbbc83c7f88fb';
+const STUDIO_BUILD = '841d3e668c138652';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
