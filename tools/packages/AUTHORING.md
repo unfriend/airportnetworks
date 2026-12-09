@@ -53,9 +53,11 @@ What tells you what is wrong. The build fails, saying what to write, on: a `need
 story can state; a higher one is a note), a pane row whose page part you do not take (the `//#use` line to add to
 `e4_explore.js`), a slider on a field that is no number or a switch on one that is no `'bool'`, a field row whose field
 gives no control, a name declared twice, a timeline line or set your text does not have, a scene in `SCENES` that is no
-set of `build.mjs`'s list, a changed shared state without a new `COLLAB_V`, a narration whose last pair is not the last
+set of `build.mjs`'s list, a changed shared state without a new `COLLAB_V` once the story is published (before, the build
+records it again and says so: section 6), a narration whose last pair is not the last
 chapter's end (you lengthened or shortened the last chapter: it prints the pair to write, `"sync": [[0, 0], [<end>,
-<end>]]` while there is no recording; section 4).
+<end>]]` while there is no recording; section 4). It warns (and `check.mjs` with it) on a slider or switch that drives a set
+explore mode never shows (section 5, "A slider or a switch").
 `check.mjs --load` then plays the story in a page, opens explore mode and paints the headset's panel on every tab. What
 passes both opens in a headset; how it looks and feels there stays untested until someone wears one (section 7).
 
