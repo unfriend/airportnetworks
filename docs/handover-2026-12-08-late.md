@@ -468,3 +468,6 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   the owner as pictures first, and a reading of cellVIEW and the work citing it. Round 1 started at about 11:20: M5's
   first traces on q3x, S3's build, L5 with the system trace (the owner pulls `dev` and restarts the adb helper once it is
   pushed), the cellVIEW reading.
+- **11:45** Row M5's first hunt on q3x done (headset runs part 51): collections in the big-heap stories, a likely bench
+  artefact at the start of the rays steps, no shared chapter-start cost, the threads' first fade-in no stall; the rest needs
+  the system trace. Also written: `docs/cellview-research.md` (cellVIEW and the 82 works citing it).

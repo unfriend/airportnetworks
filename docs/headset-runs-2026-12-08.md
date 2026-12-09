@@ -29,6 +29,7 @@ On networks-v351 (released 08:24 UTC): part 47 is a cell story from the starter,
 Part 48 is all four headsets in one bench room (09:02 to 09:07 UTC).
 On networks-v352 (released 09:16 UTC): part 49 is a protein story from the starter, served by an overlay (09:22 to 09:42 UTC).
 Part 50 is the automatic short and long runs of networks-v352 on q3x and the two Quest 2 (09:20 to 10:22 UTC), the first q3x long run with all seven parts done.
+Part 51 hunts the stalls' causes on q3x with the browser's traces and a frame logger (plan row M5, 10:55 to about 11:45 UTC).
 Every number below is copied from the job reports (`node tools/bench/bench.mjs show <id>`, `whole --read`, `budget --read`); none is estimated.
 
 ## 1. After networks-v321: every story opened, explore measured 5 s
@@ -1909,3 +1910,38 @@ these are two single runs, not a change shown.
 theory's explore on both). Long runs 14 of 14 done, `errs` 0, means 8.33 to 21.93 ms. Both show slow stretches q3x does not:
 the exposome's rays (q2s 21.93 ms, q2c 21.82; q3x 8.36), endo's chapter 2 (about 12.1 ms on both; q3x 8.47) and ppicell's
 rays (about 11.9; q3x 8.55). Stretches with a frame of 25 ms or more: 23 on q2s, 17 on q2c (q3x 10).
+
+## 51. The stalls' causes, first hunt (networks-v352, q3x, plan row M5)
+
+26 jobs on q3x (10:55 to about 11:45 UTC), each the dev plan's steps with every `measure` replaced by a script step that
+logs every frame over 17 ms with the page's own script time and the heap, texture and geometry change (a heap drop is a
+collection), and a DevTools trace job beside most of them (`send trace --to adb job= step=`, 12 to 23 s; a 30 s trace of a
+heavy stretch did not finish). Jobs: airports `20261209-105622-p6vl` and traced `4ukd` (page `lg73`); soil, cdk5, exposome
+and proteins `20261209-105731-9c5w`; tutorial, crowds and studio `20261209-110427-xol8`; the exposome traced `w1cf`,
+`w2ry` (page `7q9i`), its threads `342e` (page `r7bd`) and its end `m7p5` (page `p6g7`); crowds traced `c0cx`, `bdwl`,
+`df0a`, `hdfr`, `0dl1`; logged only `20261209-111809-ei0u`, `20261209-111955-241u`. Three runs carried a main-thread probe
+that itself cost about 17 % of the main thread (noted). The traces sum over their window, so a single long frame cannot be
+read out of them; no trace caught a named task over 10 ms on the renderer's main thread; its longest wait in every trace
+was `OnFrame > CommandBuffer::GetGpuFenceHandle`, 5.69 to 8.15 ms.
+
+- **No shared cost at a chapter's start.** No long frame fell on a chapter's first frames, and no long frame had a texture,
+  geometry or program added. *Into chapter 2* was not reproduced as one long frame: Network theory's stretch had a run of
+  17 to 18 ms frames (20 missed) and a clean rerun (16.4 ms at most); the tutorial and soil were clean.
+- **Collections.** Several long frames are major collections, the heap dropping by 40 to 100 MB: proteins 19.4 ms (203.5 to
+  143.1 MB), the exposome 26.1 ms (291.6 to 184 MB), crowds 69.4 ms (224.1 to 123 MB) and two of exactly 38.8 MB costing
+  about 32 to 34 ms of main thread. The exposome, crowds and proteins hold 150 to 290 MB of heap and swing by 100 MB.
+- **Script spikes.** The exposome once had an 18 ms frame of its own script inside chapter 2 (story time 69.08), no
+  collection.
+- **A frame about 1.1 s into the rays steps.** 27 to 34 ms, at 1,109 to 1,168 ms into the step in four stories (the
+  exposome three times, cdk5, crowds): likely the bench's pretend hand starting (its first hover or pick), not the story;
+  not proven.
+- **Crowds** stalls often: at the story's end and explore's start (17 to 33 ms) and in explore and rays (38 to 69 ms), some
+  collections, others 35 to 50 ms blocks of the main thread with no heap change.
+- **The studio's edit move**: 34.77 ms again (10 missed), not traced; its scene's first frames had a 41.4 ms gap.
+- **The exposome's 96.65 ms frame** was not seen again (the largest 34.3 ms).
+- **The exposome's threads (row LB).** They first fade in at story time 16 to 22 (`cloud_links`, its `e3b_substances.js`);
+  one traced run had no frame over 17.3 ms there. So their first appearance is not a stall on q3x in this run; the threads
+  chapter's ramp to the full 22,500 was not run.
+- **Left unexplained**: single 37 to 41 ms frames with the main thread blocked outside the page's script (airports,
+  tutorial, proteins, soil, the studio, the ovary). They wait for the system trace (row L5's builder).
+- q3u was not used: no bench page listened on it (only its adb helper).
