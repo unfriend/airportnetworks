@@ -553,3 +553,12 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   proven. The owner: use q3u freely and run on both Quest 3s in parallel (CLAUDE.md, "Which headsets"). Workflow
   `wf_2c732802-cd2`: a big-hub network on the relay, then the same plan on q3x and q3u at once (V5 at a real hub, the
   ovary's cold open with system and browser traces, q3u's census), compared side by side.
+
+**16:20.** Hidden balls (HB) counted (branch `hb-count`, 359ac7de: `tools/engine/hidden.mjs`, an id picture of each crowd's
+balls; numbers in the plan's HB row). Cut c (depth pyramid) is exact, cut b2 faceted near, b1 visibly flat, a has holes. The four
+contact sheets went to the owner, who asked for an interactive scene in the Quest to decide in and send the choice back, with
+live performance. Workflow `wf_1d032d7b-ac9` builds it as a Draw lab scene *Hidden balls* in the worktree
+`.claude/worktrees/hb-scene` (branch `hb-scene`, hb-count merged in): Opus build, Sonnet review, Opus fix. A package change
+only, pushed without a release when done; then the owner opens `#drawlab` in developer mode on q3u and q3x measures the scene's
+bench plan `bench/plans/hidden.json`. Still running beside it: S4 (`wf_766e770d-57e`), the helper's output to the relay
+(`wf_77815fce-137`), both Quest 3s measured side by side (`wf_2c732802-cd2`).
