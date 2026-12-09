@@ -1,0 +1,58 @@
+{
+  "v": 1,
+  "about": "The data template's chapters and timed changes, the story's timeline as data: the build pastes it as TIMELINE (tools/engine/SPEC.md, \"The timeline as data\"; tools/packages/AUTHORING.md, section 4). Times are story seconds from the story's start. The island's columns rise by island_grow (0 none, 1 all, one after another), show a month by island_month (0 to 11, easing from one month's numbers to the next; $last the last month, from storyVals in engine/e3_story.js), the year by island_year (0 a month, 1 the year), their colours by island_src (0 plain, 1 how each number was got) and one gauge selected by island_sel ($wet, the wettest; -1 none: a step param); all seekable. Labels stand on the set's anchors: centre, wet, read, sel and g0, g1 ... (each gauge's top). The set's views: default (the whole island) and close. Edit it here, or retime a copy in the studio's lane view and bake it back (node tools/engine/bake.mjs <key>).",
+  "chapters": [
+    { "key": "title", "name": "Rain on an island", "a": 0, "b": 14 },
+    { "key": "months", "name": "A year of rain", "a": 14, "b": 32 },
+    { "key": "year", "name": "The year", "a": 32, "b": 44 },
+    { "key": "sources", "name": "Where it comes from", "a": 44, "b": 56 },
+    { "key": "explore", "name": "Explore", "a": 56, "b": 64 }
+  ],
+  "start": { "island_grow": 0, "island_month": 0, "island_year": 0, "island_src": 0, "island_sel": -1 },
+  "narration": {
+    "about": "The narration's timing (tools/engine/SPEC.md, \"The narration as data\"): sync, [time in the recording, story time] pairs, by which the story is stretched to its voice, and ends, where each chapter's words end in the recording (seconds by chapter key; a slideshow stop lets the voice finish there). node tools/voice/narrate.mjs <key> writes both from a synthetic voice, with audio/narration.mp3 (tools/voice/README.md). Before that the story keeps its own clock: one pair at its start and one at its end, [[0, 0], [its end, its end]], and no ends; the last pair is the last chapter's end (the build checks it), so change it with the chapters.",
+    "sync": [
+      [0, 0],
+      [64, 64]
+    ],
+    "ends": {}
+  },
+  "ev": [
+    { "t": 0, "on": "camera", "what": "cam", "set": "island", "view": "default", "spin": -10 },
+    { "t": 0.2, "on": "island", "what": "show", "dur": 1.8 },
+    { "t": 0.6, "on": "panel", "what": "line", "line": "title.title" },
+    { "t": 1.6, "on": "panel", "what": "line", "line": "title.lede" },
+    { "t": 2, "on": "island_grow", "what": "ramp", "dur": 7, "from": 0, "to": 1 },
+    { "t": 2, "on": "sound", "what": "cue", "name": "grow", "set": "island", "at": "centre", "opt": { "dur": 7, "gain": 0.3 }, "note": "the columns rise" },
+    { "t": 3.5, "on": "panel", "what": "line", "line": "title.gauges" },
+    { "t": 10, "on": "panel", "what": "line", "line": "title.credits" },
+    { "t": 14, "on": "camera", "what": "cam", "set": "island", "view": "default", "spin": 8 },
+    { "t": 14.6, "on": "panel", "what": "line", "line": "months.title" },
+    { "t": 15.5, "on": "panel", "what": "line", "line": "months.each" },
+    { "t": 16, "on": "island_month", "what": "ramp", "dur": 14, "from": 0, "to": "$last" },
+    { "t": 18, "on": "island_src", "what": "ramp", "dur": 2, "from": 0, "to": 1 },
+    { "t": 18, "on": "sound", "what": "cue", "name": "step", "set": "island", "at": "read", "note": "the colours of the sources" },
+    { "t": 18.5, "on": "panel", "what": "line", "line": "months.read", "dur": 6 },
+    { "t": 19, "on": "labels", "what": "label", "set": "island", "at": "read", "html": "{lbl.read}", "dur": 5, "cls": "amb" },
+    { "t": 25, "on": "panel", "what": "line", "line": "months.one" },
+    { "t": 32, "on": "camera", "what": "cam", "set": "island", "view": "close", "spin": 10 },
+    { "t": 32.5, "on": "island_year", "what": "ramp", "dur": 3, "from": 0, "to": 1 },
+    { "t": 32.5, "on": "sound", "what": "cue", "name": "grow", "set": "island", "at": "centre", "opt": { "dur": 3, "gain": 0.3 }, "note": "the year" },
+    { "t": 32.6, "on": "panel", "what": "line", "line": "year.title" },
+    { "t": 33.5, "on": "panel", "what": "line", "line": "year.sum" },
+    { "t": 37, "on": "island_sel", "what": "jump", "from": -1, "to": "$wet" },
+    { "t": 37, "on": "sound", "what": "cue", "name": "pick", "set": "island", "at": "wet", "note": "the wettest" },
+    { "t": 37.2, "on": "panel", "what": "line", "line": "year.wet" },
+    { "t": 37.5, "on": "labels", "what": "label", "set": "island", "at": "wet", "html": "{lbl.wet}", "dur": 6, "cls": "grn" },
+    { "t": 44, "on": "camera", "what": "cam", "set": "island", "view": "default", "spin": 12 },
+    { "t": 44.6, "on": "panel", "what": "line", "line": "sources.title" },
+    { "t": 45.5, "on": "panel", "what": "line", "line": "sources.each" },
+    { "t": 50, "on": "panel", "what": "line", "line": "sources.how" },
+    { "t": 55.9, "on": "island_sel", "what": "jump", "from": "$wet", "to": -1 },
+    { "t": 56, "on": "sound", "what": "cue", "name": "whoosh", "set": "island", "at": "centre", "note": "explore mode" },
+    { "t": 56.6, "on": "panel", "what": "line", "line": "explore.title" },
+    { "t": 57.5, "on": "panel", "what": "line", "line": "explore.how" },
+    { "t": 60, "on": "panel", "what": "line", "line": "explore.go" },
+    { "t": 64, "on": "camera", "what": "cam", "set": "island", "view": "default", "spin": 14, "ease": "spin" }
+  ]
+}
