@@ -186,3 +186,8 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   slider plan (`-hrqr`) expired, not taken within 900 s behind the 199-step plan: sent again as `20261209-005222-rmns` on q3x.
   Next: headset-runs parts 32 on (L4's first run, V1b's heights, the defaults on q3x against part 29, q2s against part 27,
   airports whole against part 30 with the slider plan), with charts and logbook posts.
+- 00:57: F4's slider plan done (`20261209-005222-rmns`): every step ok, 0 missed at 90 Hz; q3x's own stored settings are
+  the app's defaults (90 Hz, automatic quality on, occlusion depth) and this plan borrows none, so its rows are a check
+  that the controls work, not a baseline. Charts drawn (scratchpad `charts/`: `aq-q3x-v337-v344-p1/p2`,
+  `aq-q2s-v336-v344-p1`, `aq-q2s-v337-v344-p2`, `airports-whole-v338-v344`). The write-up of parts 32 to 36 runs as a
+  workflow (run `wf_1c9a959d-734`, a Sonnet writer and a checker; it edits only `docs/headset-runs-2026-12-08.md`).
