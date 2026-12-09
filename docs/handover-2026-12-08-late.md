@@ -310,3 +310,8 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   lateN 5, runs 5, n 90, rest 10.6, soft false: 5 of 90 frames late`: five separate late frames in one second, which the rule
   steps on by design. Row AQ2 is **done with no change**; the ovary's scattered late frames in chapter 2 go to row M2b (the
   ovary's explore work running now may share their cause).
+- 04:33: the q3x baselines all done on v348: `datanet` (`dfpn`, 120 Hz, 8.33 to 8.36 ms), `memes-top` (`jhnz`), `memes`
+  (`xl59`, 163 steps; it outlived the relay's restart at 04:17), `netballs` (`wn0f`; whether it drew spheres is checked in the
+  write-up: its probes say look `discs`), `studio-edit` again (`fgrd`): the edit steps 9.25 to 9.91 ms, script 4.4 to 5.0 ms,
+  about 50 calls, against part 38's room (17.8 ms, 11.7, 205): row ST1's cost is mostly the room. The write-up of parts 39 to
+  42 started (run `wf_2ce82137-3e7`: a Sonnet writer with charts, a Sonnet checker).
