@@ -162,3 +162,7 @@ Before each release run the cheap checks: `node --check`, the builds' `--check`,
   column showed q3x's idle 72 Hz. A fix workflow (run `wf_cf3cb7c8-5be`, branch `fix-l4`) takes both. Queued then:
   q3x `20261209-002023-w5e0`, `-002024-a3kt`, `-002025-rnut` (AQ, part 29's plan), `-002032-d2sq` (airports whole),
   `-002039-hrqr` (F4's slider plan); q3u `20261209-002027-rkml` (`memes-top`, V1b).
+- 00:32: wave 2e started: **V3, the starter for network stories with real spheres** (run `wf_44c4f2e7-031`, branch
+  `nv-v3`, worktree `.claude/worktrees/nv-v3`, from `ebdf3373`; builder, review, fix round; its floor 346, renumbered at the
+  merge). If the session stops: the brief is in the script (`network-story-starter-with-real-spheres-wf_44c4f2e7-031.js`)
+  and the plan row V3.
