@@ -3010,11 +3010,14 @@ Object.assign(HOST.xr, (function () {
     const w2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
     const was = [gl.getParameter(gl.TEXTURE_BINDING_2D), gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL), gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL),
       gl.getParameter(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL), gl.getParameter(gl.UNPACK_ALIGNMENT)];
-    // (UNPACK_ROW_LENGTH is put back to 0, WebGL's own value, not read: nothing leaves it set between frames (three.js's
-    // copyTextureToTexture3D puts its own back), and Chromium's GL client keeps no copy of it, so its read waited for the
-    // GPU process to run the whole frame's commands, 1.5 ms on average and up to 5 ms a write on a Quest 3: plan row
-    // M2b, single-frame hitches, December 2026. Every other value read here is answered in the page. The bench's switch
-    // sharp.read, 1: read as before, for one A/B job; read each write)
+    // (UNPACK_ROW_LENGTH is put back to 0, WebGL's own value, not read: no file of this app leaves it set between frames
+    // (the shell's files, the stories, the studio and three.js r128, whose copyTextureToTexture3D puts its own back,
+    // searched in December 2026; a new part or a newer three.js that sets it must put it back too), and Chromium's GL
+    // client keeps no copy of it, so its read waited for the GPU process to run the whole frame's commands, 1.5 ms on
+    // average and up to 5 ms a write in q3u's traces at v346: plan row M2b, single-frame hitches. Every other value read
+    // here is answered in the page (Blink's own copies; the GL client's copies of UNPACK_ALIGNMENT and UNPACK_SKIP_*,
+    // which it never sends to the GPU process). The bench's switch sharp.read, 1: read as before, for one A/B job; read
+    // each write)
     const rr = HOST.bench && HOST.bench.ab ? HOST.bench.ab('sharp.read', 0) : 0;
     const was2 = w2 ? [rr ? gl.getParameter(gl.UNPACK_ROW_LENGTH) : 0, gl.getParameter(gl.UNPACK_SKIP_PIXELS), gl.getParameter(gl.UNPACK_SKIP_ROWS), gl.getParameter(gl.PIXEL_UNPACK_BUFFER_BINDING)] : null;
     try {
