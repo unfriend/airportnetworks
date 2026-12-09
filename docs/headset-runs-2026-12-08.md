@@ -2508,4 +2508,5 @@ owner left AR to answer it is not known. The adb helper pressed Enter AR again a
   calibration of our own.
 - Not checked: a browser flag that enables `camera-access`, a later browser version, q3x or a Quest 2, whether the question
   raised by part C takes a wearer out of AR.
-- The picture of part E was looked at by the owner only.
+- The picture of part E was looked at only in the owner's chat, by the session that showed it and by the owner (a dim
+  wall of the room; "that is the cam indeed", the owner). Nothing was measured from it.
